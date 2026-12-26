@@ -50,7 +50,7 @@ check()
 for (const [file, from, to, expected] of [
   [benefitsPath, 'MONTH = 2', 'MONTH = 3', /the HD benefit matches the route/],
   [benefitsPath, 'up to ${savedCharacters}', 'up to 12', /the real saved-character/],
-  [stagePath, 'planValueForPage(TIER_CREDITS.pro).films', 'planValueForPage(TIER_CREDITS.basic).films', /legacy lists Studio units/],
+  [stagePath, 'planValueForPage(TIER_CREDITS.pro, useRegraDaCompra()).films', 'planValueForPage(TIER_CREDITS.basic, useRegraDaCompra()).films', /legacy lists Studio units/],
   [valuePath, 'Math.floor(safeCredits / each)', 'Math.ceil(safeCredits / each)', /legacy lists Studio units/],
   [stagePath, "const studio = props.tier === 'pro'", 'const studio = false', /engine counts are alternatives/],
   [stagePath, '<summary>See 60-second films by engine</summary>', '<summary>See films by engine</summary>', /duration is visible/],

@@ -39,7 +39,7 @@ for(const [from,to] of [
 ]) {assert.ok(source.includes(from));assert.throws(()=>contract(source.replace(from,to)),from)}
 function wiring(component,studio) {
   assert.ok(component.includes('if (!MRR_FIRST_FILM_ENABLED || !offer) return null'))
-  assert.ok(component.includes('committed.current || !firstFilmOffer(facts)'))
+  assert.ok(component.includes('committed.current || !firstFilmOffer(facts, regra)'))
   const click=component.indexOf('onClick={() => {')
   assert.ok(click>0 && component.indexOf('router.push(')>click)
   assert.equal((component.match(/router\.push\(/g)||[]).length,1)
@@ -52,7 +52,7 @@ function wiring(component,studio) {
 }
 const c=read('components/MrrFirstFilm.tsx'),s=read('app/(dashboard)/studio/StudioClient.tsx')
 wiring(c,s)
-for(const [from,to] of [['committed.current || !firstFilmOffer(facts)','false'],['!MRR_FIRST_FILM_ENABLED || !offer','!offer']])
+for(const [from,to] of [['committed.current || !firstFilmOffer(facts, regra)','false'],['!MRR_FIRST_FILM_ENABLED || !offer','!offer']])
   assert.throws(()=>wiring(c.replaceAll(from,to),s))
 assert.throws(()=>wiring(c,s.replace('d?.historyReliable === true && d?.completedCount === 0','true')))
 console.log('MRR first film: eligibility, canonical cost, explicit single intent, reliable history, visible impression; 9 mutants killed PASS')

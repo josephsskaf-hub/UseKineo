@@ -67,7 +67,7 @@ check('o plano do servidor e derivado dos booleanos da tela',
 check('o calculo do pai recebe o plano', /isSubscriber: isStarter \|\| isCreator \|\| isStudio,\n\s+plan: serverPlanName,/.test(GC))
 check('o modal recebe o plano no call site', /plan=\{serverPlanName\}/.test(GC))
 check('o modal repassa o plano ao calculo',
-  /calculateLimitPurchaseFit\(\{ balance, requiredCredits, isSubscriber, plan \}\)/.test(GC))
+  /calculateLimitPurchaseFit\(\{ balance, requiredCredits, isSubscriber, plan, regra: regraDaCompra, requiredNaCompra \}\)/.test(GC))
 check('a escadinha nao voltou a ser incondicional', !/\{\(\n\s+<div style=\{\{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 \}\}>/.test(GC))
 
 // ── 3. Starter continua fora da recarga (a regra do servidor nao afrouxou) ──
@@ -75,7 +75,7 @@ check('a escadinha nao voltou a ser incondicional', !/\{\(\n\s+<div style=\{\{ m
 check('topupEligibility inclui starter (16/09) e segue sem free', /'starter'/.test(ELIG) && !/'free'/.test(ELIG))
 
 // ── 4. A caixa substituta nao digita numero de preco nem de credito ────────
-check('a caixa deriva os creditos de TIER_CREDITS', /TIER_CREDITS\[tier\]/.test(NOTE))
+check('a caixa deriva os creditos de TIER_CREDITS', /creditosDoPlano\(tier, regra\)/.test(NOTE))
 check('a caixa nao digita cifrao', !/\$\d/.test(NOTE))
 check('a caixa protege o divisor (sem "Infinity films")', /if \(cost < 1\) return 1/.test(NOTE))
 

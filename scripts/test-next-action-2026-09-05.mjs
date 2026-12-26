@@ -36,7 +36,7 @@ const check = (nome, cond) => {
 
 // ── 1. REGRA 1: o preco nunca e inventado ──────────────────────────────────
 check('custo do proximo vem de credits_used pago', /ultimoCusto\s*=\s*\n?\s*ultimo && typeof ultimo\.credits_used === 'number'/.test(src))
-check('alternativas usam a fonte unica do cobrador', src.includes('creditCostForDuration(m.quality, isPaidUser, segundos)'))
+check('alternativas usam a fonte unica do cobrador', src.includes('creditCostForDuration(m.quality, isPaidUser, segundos, regra)'))
 check('creditCostForDuration existe na fonte unica', /export function creditCostForDuration/.test(custo))
 check('nenhuma tabela de custo local na rota', !/cost:\s*\d+/.test(src.replace(/cost: acessiveis\[0\]\.cost/g, '')))
 check('MOTORES so tem quality+label (sem preco)', !/\{\s*quality: '[a-z_]+', label: '[^']+', cost/.test(src))
@@ -65,7 +65,7 @@ check('nao classifica seco sem saldo lido', src.indexOf('balanceKnown: false') <
 
 // ── 5. o filtro de acessivel e honesto ─────────────────────────────────────
 check('so entra motor que o saldo cobre', /\.filter\(\(m\) => m\.cost <= balance\)/.test(src))
-check('compara na MESMA duracao do filme feito', /creditCostForDuration\(m\.quality, isPaidUser, segundos\)/.test(src))
+check('compara na MESMA duracao do filme feito', /creditCostForDuration\(m\.quality, isPaidUser, segundos, regra\)/.test(src))
 check('segundos vem do filme real, com padrao 60', /duration_seconds === 'number' && ultimo\.duration_seconds > 0/.test(src))
 check('melhor motor que cabe vem primeiro', /\.sort\(\(a, b\) => b\.cost - a\.cost\)/.test(src))
 check('Seedance 2.5 (gated) fica fora da vitrine', !/s25|seedance 2\.5/i.test(srcCodigo))

@@ -137,7 +137,7 @@ async function bateria(over = {}) {
     rf.creditosDoRefazer(6, 'cinematic_ai') === 6 && rf.creditosDoRefazer(8, 'cinematic_ai') === 8 && rf.creditosDoRefazer(1, 'fast') === 1 && rf.creditosDoRefazer(21, 'cinematic_ai') === 21 &&
     rf.creditosDoRefazer(45, 'cinematic_hollywood') === 40 && rf.creditosDoRefazer(150, 'cinematic_ai') === 40 && rf.creditosDoRefazer(9.7, 'clip') === 9)
   await checa('E5 a rota passa o quality_mode do vídeo no GET e no POST e credita só pelo add_video_credits de sempre (um RPC, o valor de creditosDoRefazer)', () =>
-    rota.includes('creditosDoRefazer(r.video.credits_used, r.video.quality_mode)') && rota.includes('const credits = creditosDoRefazer(video.credits_used, video.quality_mode)') &&
+    rota.includes('creditosDoRefazer(r.video.credits_used, r.video.quality_mode, r.regra)') && rota.includes('const credits = creditosDoRefazer(video.credits_used, video.quality_mode, regra)') &&
     rota.split('.rpc(').length === 2 && rota.includes("admin.rpc('add_video_credits', { p_user: user.id, p_amount: credits })") && rota.includes(".select('id, user_id, status, credits_used, created_at, prompt, topic, quality_mode')"))
   return falhas
 }
@@ -165,7 +165,7 @@ const MUTANTES = [
   ['E3m o piso vale para todo produto', troca(REFAZER, '  if (qualityMode === REFAZER_QUALIDADE_FILME_PADRAO && c === REFAZER_PRECO_ANTIGO_FILME_15S &&', '  if (c === REFAZER_PRECO_ANTIGO_FILME_15S &&')],
   ['E4m o piso vale para todo filme padrão mais barato', troca(REFAZER, ' && c === REFAZER_PRECO_ANTIGO_FILME_15S && c < REFAZER_CREDITOS_FILME_GRATIS)', ' && c < REFAZER_CREDITOS_FILME_GRATIS)')],
   ['E5m o teto de 40 some', troca(REFAZER, '  return Math.min(c, REFAZER_TETO_CREDITOS)\n}', '  return c\n}')],
-  ['E6m o POST não passa o quality_mode', troca(REDO, 'const credits = creditosDoRefazer(video.credits_used, video.quality_mode)', 'const credits = creditosDoRefazer(video.credits_used)')],
+  ['E6m o POST não passa o quality_mode', troca(REDO, 'const credits = creditosDoRefazer(video.credits_used, video.quality_mode, regra)', 'const credits = creditosDoRefazer(video.credits_used)')],
   ['M14 o escritor usa a chave de mentira', troca(SCRIPT, 'modo: FILME_15S_SEM_H3_0212, casaExata: contaDaCasaExata0212(user.email)', "modo: 'public', casaExata: contaDaCasaExata0212(user.email)")],
 ]
 let mortos = 0

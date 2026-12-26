@@ -178,7 +178,7 @@ function verificar({ load, fonte }) {
   const ready = fonte(F.ready)
   assert(ready.includes("import { MONEY_BACK_GUARANTEE, TIER_CREDITS } from '@/lib/checkoutPricing'"))
   assert(ready.includes('>{MONEY_BACK_GUARANTEE}</p>'), '(3) a garantia aparece')
-  assert(ready.includes("const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds) : null"))
+  assert(ready.includes("const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds, regra) : null"))
   const botao = trecho(ready, 'data-cta-primario=""', '</a>')
   assert(botao.includes('{filmsLine && !historia ?') && botao.includes('{historia.button}'), '(3) o número de filmes está DENTRO do botão; com as próximas cenas na tela (24/12) o botão leva só a ação')
   assert(ready.includes('{copy.more && !umaOferta ?'), '(3) no quadro único, uma oferta só')

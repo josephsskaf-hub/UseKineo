@@ -115,7 +115,7 @@ function t3(libSrc = rd(F.lib), gen = rd(F.gen)) {
 function t4(tpl = rd(F.tpl), libSrc = rd(F.lib), rota = rd(F.rota)) {
   const p = []
   const code = semComentario(tpl)
-  if (!code.includes("return creditCostForDuration('cinematic_ai', true, seconds)")) p.push('o preço da tela não é creditCostForDuration(cinematic_ai, true, s)')
+  if (!code.includes("return creditCostForDuration('cinematic_ai', true, seconds, regra)")) p.push('o preço da tela não é creditCostForDuration(cinematic_ai, true, s)')
   if (!rota.includes('const cost = creditCostForDuration(costQuality, true, duration)')) p.push('o débito do servidor mudou de função')
   const iCusto = code.indexOf('<p className="kkc-cost" data-enough={String(costLine.enough)}>')
   const iBotao = code.indexOf('onClick={make}')
@@ -236,7 +236,7 @@ mut('M3 status sem resume=1', F.tpl, "resume: '1', rapido", "rapido", (s) => t2(
 mut('M4 cenas sem a retomada', F.tpl, "fetch('/api/retry-hollywood-scene'", "fetch('/api/nada'", (s) => t2(s))
 mut('M5 corpo do filme sem verbatim', F.lib, "script_mode: 'verbatim' as const,", "script_mode: 'ai' as const,", (s) => t3(s))
 mut('M6 corpo sem kids_cartoon', F.lib, '    engine: KIDS_CARTOON_ENGINE,\n    kids_cartoon: i.request.character,\n', '    engine: KIDS_CARTOON_ENGINE,\n', (s) => t3(s))
-mut('M7 preço inventado na tela', F.tpl, "return creditCostForDuration('cinematic_ai', true, seconds)", 'return Math.round(seconds * 0.6)', (s) => t4(s))
+mut('M7 preço inventado na tela', F.tpl, "return creditCostForDuration('cinematic_ai', true, seconds, regra)", 'return Math.round(seconds * 0.6)', (s) => t4(s))
 mut('M8 linha de custo DEPOIS do botão', F.tpl, /(\s*<p className="kkc-cost" data-enough=\{String\(costLine\.enough\)\}><i aria-hidden="true" \/>\{costLine\.text\}<\/p>)([\s\S]*?\{error \? <p className="kkc-err" role="alert">\{error\}<\/p> : null\}\n                \{stage === 'failed')/, (_m, a, b) => `${b.replace(/\n                \{stage === 'failed'$/, '')}${a}\n                {stage === 'failed'`, (s) => t4(s))
 mut('M9 saldo curto sem dizer quanto falta', F.lib, 'return { enough: false, text: `You need ${c} ${cr} — you have ${b}.` }', 'return { enough: false, text: `Not enough credits` }', (s) => t4(undefined, s))
 mut('M10 sobra errada', F.lib, 'const left = kidsNum(i.balance - i.cost, l)', 'const left = kidsNum(i.balance, l)', (s) => t4(undefined, s))

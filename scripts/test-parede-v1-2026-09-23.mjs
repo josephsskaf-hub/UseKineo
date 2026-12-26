@@ -117,7 +117,7 @@ check('(6b) TopupUnavailableNote sem cifrão', !/\$\d/.test(NOTE))
 check('(6c) a copy nova aponta para o plano de cima e para o desbloqueio da recarga',
   /Pick the plan above that covers this film\. One-time top-ups unlock once you are on a plan\./.test(NOTE) && /covers this film and \$\{films - 1\} more like it this month\. One-time top-ups unlock once you are on a plan\./.test(NOTE))
 check('(6d) TIER_CREDITS, filmsCoveredByTier, guarda do divisor e evento continuam',
-  /TIER_CREDITS\[tier\]/.test(NOTE) && /export function filmsCoveredByTier/.test(NOTE) && /if \(cost < 1\) return 1/.test(NOTE) && /topup_unavailable_note_shown/.test(NOTE))
+  /creditosDoPlano\(tier, regra\)/.test(NOTE) && /export function filmsCoveredByTier/.test(NOTE) && /if \(cost < 1\) return 1/.test(NOTE) && /topup_unavailable_note_shown/.test(NOTE))
 
 // ── (7) DfyOfferCard ────────────────────────────────────────────────────────
 check('(7a) DfyOfferCard importa isDfyCandidate, isDfyOfferLive e dfyPaymentLink do módulo puro',

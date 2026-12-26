@@ -103,12 +103,12 @@ ok(/^export const PRECOS_DOIS_PRODUTOS_PUBLIC = true\b/m.test(MODEL_SRC), 'PRECO
 // Só uma das duas é desenhada por visita; em cada uma as tabelas aparecem uma vez, atrás do interruptor e recolhidas.
 const tabelasNoLugar = (fonte) => {
   const i = fonte.indexOf('<div className="pc"')
-  const atras = '{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}'
-  const acordeao = /<details className="(?:pc-gaveta|pricing-engines)" data-pricing-engines [^\n]*>\s*<summary>See credits by engine<\/summary>\s*<CreditosPorMotor \/>\s*\{PRECOS_DOIS_PRODUTOS_PUBLIC \? <TwoProductsPricing \/> : null\}\s*<\/details>/g
-  return i > 0 && [fonte.slice(0, i), fonte.slice(i)].every(p => p.split(atras).length === 2 && p.split('<TwoProductsPricing />').length === 2 && (p.match(acordeao) || []).length === 1) && !/pricing-compare/.test(fonte)
+  const atras = '{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing regra={regra} /> : null}'
+  const acordeao = /<details className="(?:pc-gaveta|pricing-engines)" data-pricing-engines [^\n]*>\s*<summary>See credits by engine<\/summary>\s*<CreditosPorMotor \/>\s*\{PRECOS_DOIS_PRODUTOS_PUBLIC \? <TwoProductsPricing regra=\{regra\} \/> : null\}\s*<\/details>/g
+  return i > 0 && [fonte.slice(0, i), fonte.slice(i)].every(p => p.split(atras).length === 2 && p.split('<TwoProductsPricing regra={regra} />').length === 2 && (p.match(acordeao) || []).length === 1) && !/pricing-compare/.test(fonte)
 }
 ok(tabelasNoLugar(CLIENT_SRC), 'o /pricing só monta as tabelas atrás do interruptor, dentro do acordeão "See credits by engine"')
-ok(!tabelasNoLugar(CLIENT_SRC.replaceAll('{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}', '<TwoProductsPricing />')), 'contraprova: tabelas sem o interruptor reprovam')
+ok(!tabelasNoLugar(CLIENT_SRC.replaceAll('{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing regra={regra} /> : null}', '<TwoProductsPricing regra={regra} />')), 'contraprova: tabelas sem o interruptor reprovam')
 ok(!tabelasNoLugar(CLIENT_SRC.replace(/(            <CreditosPorMotor \/>\n)            \{PRECOS_DOIS_PRODUTOS_PUBLIC[^\n]*\n/, '$1')), 'contraprova: página pública sem as tabelas reprova')
 ok((CLIENT_SRC.match(/TwoProductsPricing|PRECOS_DOIS_PRODUTOS_PUBLIC/g) || []).length === 7, 'PricingClient: só o import, o interruptor e a linha do bloco em cada página')
 
@@ -158,7 +158,7 @@ const mut = (file, from, to) => {
   return { [file]: base.replace(from, to) }
 }
 const MUTANTS = [
-  ['filme com preço fixo de 60 s', mut(COMP, "creditCostForDuration('cinematic_ai', true, seconds)", "creditCostForDuration('cinematic_ai', true, 60)")],
+  ['filme com preço fixo de 60 s', mut(COMP, "creditCostForDuration('cinematic_ai', true, seconds, regra)", "creditCostForDuration('cinematic_ai', true, 60, regra)")],
   ['volta a coluna de 90 s', mut(MODEL, ' = [15, 30, 60]', ' = [15, 30, 60, 90]')],
   ['volta a oferecer filme H3', mut(COMP, 'filmListed: isPublicFilmEngine', 'filmListed: () => true')],
   ['filme mostra 30 s em todo motor', mut(MODEL, 'if (!offered.includes(seconds)) return null', 'if (false) return null')],

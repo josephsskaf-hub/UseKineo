@@ -50,6 +50,7 @@ function webhookGrant(src, mods) {
     TIER_CREDITS: mods.Pr.TIER_CREDITS, CARD_TRIAL_GRANT_CREDITS: mods.Pr.CARD_TRIAL_GRANT_CREDITS, TRIAL_GRANT_CREDITS: mods.TRIAL_GRANT_CREDITS,
     renewalCreditsFor: mods.Pr.renewalCreditsFor, renewalCreditsForInvoice: mods.S.renewalCreditsForInvoice,
     creditosPeloValorDoPlano0812: mods.S.creditosPeloValorDoPlano0812,
+    cotaDaAssinatura: mods.cotaDaAssinatura, // KINEO-CREDITO-POR-SEGUNDO-2612
     RetryableEntitlementError: class extends Error {},
   })
   return module.exports
@@ -82,11 +83,12 @@ async function problemas(repl = {}) {
   const p = []
   const checa = (nome, c) => { if (!c) p.push(nome) }
   const src = (rel) => repl[rel] ?? SRC[rel]
-  let R, Pr, S, D, C, K, TRIAL_GRANT_CREDITS
+  let R, Pr, S, D, C, K, TRIAL_GRANT_CREDITS, cotaDaAssinatura
   try {
     const carrega = createOfflineLoader({ source: (rel, t) => repl[rel] ?? t, mocks: { '@/lib/stripe': { stripe: null } } })
     R = carrega(F.regra); Pr = carrega(F.precos); S = carrega(F.moeda); D = carrega(F.parceiro); C = carrega(F.cupom); K = carrega(F.caixa)
     TRIAL_GRANT_CREDITS = carrega('lib/reverseTrial.ts').TRIAL_GRANT_CREDITS
+    cotaDaAssinatura = carrega('lib/credits/regraDoCredito2701.ts').cotaDaAssinatura
   } catch (e) { return ['módulos carregam: ' + String(e?.message)] }
 
   // 1. elegibilidade
@@ -135,7 +137,7 @@ async function problemas(repl = {}) {
 
   // 3. CRÉDITO — a lógica real do webhook com a sessão de um 1º mês a 30%
   let W
-  try { W = webhookGrant(src(F.webhook), { Pr, S, TRIAL_GRANT_CREDITS }) } catch (e) { p.push('webhook: ' + String(e?.message)); W = null }
+  try { W = webhookGrant(src(F.webhook), { Pr, S, TRIAL_GRANT_CREDITS, cotaDaAssinatura }) } catch (e) { p.push('webhook: ' + String(e?.message)); W = null }
   if (W) {
     for (const t of TIERS) {
       for (const [cur, cheio] of [['usd', Pr.TIER_PRICES[t].usd], ['brl', S.BRL_PLAN_PRICES_MINOR[t].monthly]]) {
@@ -154,7 +156,7 @@ async function problemas(repl = {}) {
   }
   const wh = src(F.webhook)
   checa('a 1ª fatura (subscription_create) não passa pela régua do valor', /const billingReason = invoice\.billing_reason\n\s+if \(billingReason === 'subscription_create'\) break/.test(wh))
-  checa('a renovação usa o valor da fatura (2ª fatura cheia = grant cheio)', wh.includes('const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)'))
+  checa('a renovação usa o valor da fatura (2ª fatura cheia = grant cheio)', wh.includes('const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))'))
   // por que o caminho importa: se o 1º mês fosse pela régua do valor, o desconto daria o grant legado
   checa('(controle) a régua do valor dá outro grant para o valor com desconto em pelo menos um plano', TIERS.some((t) => Pr.renewalCreditsFor(t, R.monthlyFirstMonthMinor(Pr.TIER_PRICES[t].usd)) !== Pr.TIER_CREDITS[t]))
   checa('o carimbo não tem intro', !Object.keys(R.monthlyFirstMonthStamp(T0)).some((k) => /intro|plan_credits/.test(k)))

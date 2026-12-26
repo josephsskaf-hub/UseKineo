@@ -70,7 +70,7 @@ for (const billing of ['monthly', 'annual']) {
   }
   if (conversionOn) check(!html.includes('data-kineo="credit-minutes"'), `${billing} conversion layout does not claim the retired minutes placement`)
 }
-check(read('app/pricing/PricingClient.tsx').includes('!MRR_CONVERSION_ENABLED && <CreditMinutesSummary credits={TIER_CREDITS[p.tier as PaidTier]} />'), 'the retained minutes layout still derives from the real tier grant')
+check(read('app/pricing/PricingClient.tsx').includes('!MRR_CONVERSION_ENABLED && <CreditMinutesSummary credits={TIER_CREDITS[p.tier as PaidTier]} regra={regra} />'), 'the retained minutes layout still derives from the real tier grant')
 
 // Evaluate the real pass description expression only, never the payment route.
 const route = read('app/api/stripe/checkout/route.ts')

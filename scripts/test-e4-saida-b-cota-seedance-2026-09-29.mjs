@@ -274,7 +274,7 @@ checa('mutante (hold alheio ignorado) → vermelho', !exclusivo(criaLoader({ sob
 const COTA = ECOST.creditCostForDuration('cinematic_ai', true, FW.FREE_WEEKLY_FILM_SECONDS)
 const semAcumular = (M) => M.FREE_WEEKLY_FILM_CREDITS === COTA && M.freeWeeklyTopUp(0) === COTA && M.freeWeeklyTopUp(3) === COTA - 3 && M.freeWeeklyTopUp(COTA) === 0 && M.freeWeeklyTopUp(40) === 0 && M.freeWeeklyTopUp(null) === COTA
 checa('recarga completa até o custo canônico do filme e nunca além', semAcumular(FW))
-checa('mutante (recarga soma a cota sempre) → vermelho', !semAcumular(criaLoader({ sobrescritas: muta('lib/freeWeeklyFilm.ts', '  return Math.max(0, FREE_WEEKLY_FILM_CREDITS - b)', '  return FREE_WEEKLY_FILM_CREDITS') })('lib/freeWeeklyFilm.ts')))
+checa('mutante (recarga soma a cota sempre) → vermelho', !semAcumular(criaLoader({ sobrescritas: muta('lib/freeWeeklyFilm.ts', '  return Math.max(0, freeWeeklyFilmCredits(regra) - b)', '  return FREE_WEEKLY_FILM_CREDITS') })('lib/freeWeeklyFilm.ts')))
 const admite = (M) =>
   M.freeWeeklyFilmAdmissible({ quality: 'cinematic_ai', durationSeconds: 15, eligibility: 'eligible', recentSeedanceFilms: 0 }) === true &&
   M.freeWeeklyFilmAdmissible({ quality: 'cinematic_ai', durationSeconds: 35, eligibility: 'eligible', recentSeedanceFilms: 0 }) === false &&

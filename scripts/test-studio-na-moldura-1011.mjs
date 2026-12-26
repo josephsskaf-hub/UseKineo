@@ -397,7 +397,7 @@ const mutants = [
   ['Generate da moldura não chama o gerar() do Studio', { 'components/create/StudioNaMoldura.tsx': src('components/create/StudioNaMoldura.tsx').replace('onClick={c.gerar}', "onClick={() => c.setDuracao(60)}") }],
   ['escrever não mede a ideia', { 'components/studio/StudioSimples.tsx': src('components/studio/StudioSimples.tsx').replace("if (v.trim()) registrar('mrr_idea_entered')", 'void v') }],
   ['moldura muda a campanha do pedido', { 'components/studio/StudioSimples.tsx': src('components/studio/StudioSimples.tsx').replace('if (moldura) {', "if (moldura) { campanha = 'moldura';") }],
-  ['preço inventado', { 'lib/create/filmNaMoldura.ts': src('lib/create/filmNaMoldura.ts').replace("creditCostForDuration('cinematic_ai', true, f.duracao)", '40') }],
+  ['preço inventado', { 'lib/create/filmNaMoldura.ts': src('lib/create/filmNaMoldura.ts').replace("creditCostForDuration('cinematic_ai', true, f.duracao, f.regra)", '40') }],
   ['preço fora do botão', { 'components/create/StudioNaMoldura.tsx': src('components/create/StudioNaMoldura.tsx').replace('<small>{c.duracao} s · {c.formato} ', '<small>{c.duracao} s · {c.formato} · ✦ {preco} ') }],
   ['nome de motor na tela', { 'components/create/StudioNaMoldura.tsx': src('components/create/StudioNaMoldura.tsx').replace('<span>Details</span>', '<span>Details · Seedance</span>') }],
   ['Details aberto por padrão', { 'components/create/StudioNaMoldura.tsx': src('components/create/StudioNaMoldura.tsx').replace('<details className="rc-adjustments">', '<details className="rc-adjustments" open>') }],

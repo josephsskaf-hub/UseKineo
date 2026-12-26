@@ -63,7 +63,7 @@ const s = p => read(p)
 const mutants = [
   ['nome do grátis volta ao Seedance 1.5', { [ENGINE]: s(ENGINE).replace("Kling 4.0 / MiniMax H3 Turbo` : 'MiniMax H3 Turbo'", "Kling 4.0 / Seedance 1.5` : 'Seedance 1.5'") /* KINEO-NOME-HONESTO-2511: a âncora nova */ }],
   ['reserva volta ao Seedance e o nome não acompanha', { [CLAIM]: s(CLAIM).replace("export const RESERVA_SEEDANCE_MODEL = 'minimax/h3-max-turbo/text-to-video'", "export const RESERVA_SEEDANCE_MODEL = 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video'") }],
-  ['FAQ volta a contar em Seedance', { [PRICING]: s(PRICING).replace("videosPerMonth('starter', 'cinematic_ai'), 'standard film')", "videosPerMonth('starter', 'cinematic_ai'), 'Seedance film')") }],
+  ['FAQ volta a contar em Seedance', { [PRICING]: s(PRICING).replace("videosPerMonth('starter', 'cinematic_ai', regra), 'standard film')", "videosPerMonth('starter', 'cinematic_ai', regra), 'Seedance film')") }],
   ['FAQ promete top-up sem top-up', { [PRICING]: s(PRICING).replace("${TOPUPS_LIVE ? '; you can add extra credits when needed' : ''}", '; you can add extra credits when needed') }],
   ['ponte volta a vender Seedance 1.5', { [BRIDGE]: s(BRIDGE).replace('>FILM EXAMPLE</p>', '>GENERATED SCENES · SEEDANCE 1.5</p>') }],
   ['ponte volta a dizer "1 films"', { [BRIDGE]: s(BRIDGE).replace("The plan covers {films} {films === 1 ? 'film' : 'films'} of", 'The plan covers {films} films of') }],

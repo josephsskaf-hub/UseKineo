@@ -293,7 +293,7 @@ const broken = [
   [F.create, 'Turn one character into a series', 'Keep the same character in every episode', /episode promise: create/],
   [F.opening, '!signedIn && daPagina?.gratis', 'daPagina?.gratis', /account sees no visitor line/],
   [F.opening, 'data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}', 'data-home-free="">{"1st film free"}', /free film by the button/],
-  [F.plans, 'filmesPorTamanho(TIER_CREDITS[tier], tamanho)', 'filmesPorTamanho(TIER_CREDITS[tier], 60)', /films starter/],
+  [F.plans, 'filmesPorTamanho(TIER_CREDITS[tier], tamanho, regra)', 'filmesPorTamanho(TIER_CREDITS[tier], 60, regra)', /films starter/],
   [F.plans, '<CadaFilme filmes={quantos} segundos={tamanho} />', '<CadaFilme filmes={quantos} segundos={30} />', /each film starter/],
   [F.scenes, "nome: 'menina'", "nome: 'menino'", /missing file/],
   [F.plans, 'anual ? links[tier].anual : links[tier].mensal', 'links[tier].mensal', /annual starter/],

@@ -91,6 +91,7 @@ async function verifyPricingPage(overrides = {}) {
     ...React,
     useEffect: effect => effects.push(effect),
     useRef: current => ({ current }),
+    useContext: context => context._currentValue, // KINEO-CREDITO-POR-SEGUNDO-2612 — o valor de quem não tem provedor
     useState(initial) {
       const slot = nextState++
       if (!Object.hasOwn(state, slot)) state[slot] = typeof initial === 'function' ? initial() : initial
@@ -144,7 +145,8 @@ async function verifyPricingPage(overrides = {}) {
   const { formatCheckoutMoney, getTierPrice, getAnnualPrice } = load('lib/checkoutPricing')
   const { planSettlementAmountMinor, settlementNote } = load('lib/settlementCurrency')
   const { pricingTierCardId } = load('lib/growth/pricingTierHandoff')
-  const route = load('app/pricing/page.tsx').default({ searchParams: { billing: 'monthly' } })
+  const naRegra = load('app/pricing/page.tsx').default({ searchParams: { billing: 'monthly' } })
+  const route = (await naRegra.type(naRegra.props)).props.children // KINEO-CREDITO-POR-SEGUNDO-2612 — por fora, só a regra do crédito de quem está olhando
   const Client = load(pricingClient).default
   const page = route.type === Client ? route : await route.type(route.props)
   assert.equal(page.type, Client, 'the resolved route mounts the real pricing client')
@@ -231,7 +233,7 @@ for (const [file, before, after, reason] of [
   [component, "settlement === 'brl' ? settlementNote(", "settlement === 'usd' ? settlementNote(", /Brazil sees the existing settlement amount/],
   [component, "'#' + pricingTierCardId(tier)", "'/api/stripe/checkout'", /entry links to its pricing card/],
   [component, 'onChoose(tier)', "onChoose('starter')", /Creator click tracks/],
-  [component, 'contaDeFilmes(TIER_CREDITS[tier]).padrao60', 'contaDeFilmes(TIER_CREDITS.starter).padrao60', /film capacity follows/],
+  [component, 'contaDeFilmes(TIER_CREDITS[tier], regra).padrao60', 'contaDeFilmes(TIER_CREDITS.starter, regra).padrao60', /film capacity follows/],
   [component, 'per month · 60 s', '· 60 s', /film capacity follows/],
 ]) {
   const src = read(file).replaceAll('\r\n', '\n')

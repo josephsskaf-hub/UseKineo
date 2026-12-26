@@ -179,7 +179,7 @@ check('28c. as DUAS cartas em lote passam o teto curto', /timeoutMs: 10_000/.tes
 check('29. o unico insert e o da memoria em events', (escritor.match(/\.insert\(/g) ?? []).length === 1 && /name: TEMPORADA_EVENT/.test(escritor) && !/\.insert\(/.test(rota))
 check('29b. nem a rota nem o escritor fazem UPDATE em nada', !/\.update\(/.test(rota) && !/\.update\(/.test(escritor))
 // Fonte unica de custo e de entitlement (memoria `predicado-do-cobrador-nao-se-redigita`).
-check('30. o custo vem de creditCostForDuration, nao de numero digitado', /creditCostForDuration\(q, pago, seg\)/.test(rota))
+check('30. o custo vem de creditCostForDuration, nao de numero digitado', /creditCostForDuration\(q, pago, seg, regra\)/.test(rota))
 check('31. free/pago vem de getEffectiveEntitlement().treatAsPaid', /getEffectiveEntitlement\(/.test(rota) && /ent\.treatAsPaid/.test(rota))
 check('32. `affordable` e posicional, derivado de custo, saldo e cota, nunca digitado', rota.includes('episodiosQueCabem({ custo, saldo: balance, cotaRestante, total: TOTAL_EPISODIOS })') && /affordable: cabem === null \? custo !== null : i < cabem/.test(rota))
 // Preco publico e do fundador: a rota nao pode conter cifrao nem nome de plano.

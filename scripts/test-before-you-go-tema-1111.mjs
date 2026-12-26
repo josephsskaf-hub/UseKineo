@@ -37,7 +37,7 @@ function suite(S) {
   // B
   const iRec = S.modal.indexOf('{recarga ? (')
   const bloco = iRec > 0 ? S.modal.slice(iRec, S.modal.indexOf(')}', S.modal.indexOf('<CreditMinutesSummary', iRec)) + 2) : ''
-  t(iRec > 0 && /RECARGA_ASSINANTE_COPY\.films/.test(bloco) && /recargaAssinanteMinFilmCredits\(\)/.test(bloco) && /: \(\s*<CreditMinutesSummary credits=\{amount\} live \/>/.test(bloco), 'B1 barra do assinante: filmes curtos; o resumo por motor só fora do modo recarga')
+  t(iRec > 0 && /RECARGA_ASSINANTE_COPY\.films/.test(bloco) && /custoDoFilme\('cinematic_ai', true, 15\)/.test(bloco) && /: \(\s*<CreditMinutesSummary credits=\{amount\} live \/>/.test(bloco), 'B1 barra do assinante: filmes curtos; o resumo por motor só fora do modo recarga')
   const films = /films: '([^']+)'/.exec(S.copy)?.[1] ?? ''
   t(films.includes('{films}') && !/Kling|Seedance|MiniMax|H3|Veo|Hailuo|Omni|Sora/i.test(films), 'B2 o texto da barra não tem nome de motor')
   t(!/Kling|Seedance|MiniMax|H3 |Veo|Hailuo|Omni|Sora/.test(bloco.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')), 'B3 nenhum nome de motor no trecho da barra do assinante')

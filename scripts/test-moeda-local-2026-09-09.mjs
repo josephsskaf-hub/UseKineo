@@ -112,7 +112,7 @@ checa('a rota NÃO fixa payment_method_types (a Stripe escolhe pela moeda: Pix s
 console.log('== webhook e régua ==')
 const wh = rd('app/api/stripe/webhook/route.ts')
 const cp = rd('lib/checkoutPricing.ts')
-checa('renovação passa a moeda da fatura pela régua com moeda', /const renewalCredits = renewalCreditsForInvoice\(renewalTier, invoice\.amount_paid, invoice\.currency\)/.test(wh) && /import \{ renewalCreditsForInvoice \} from '@\/lib\/settlementCurrency'/.test(wh))
+checa('renovação passa a moeda da fatura pela régua com moeda', /const renewalCredits = cotaDaAssinatura\(renewalTier, subscription\.metadata, renewalCreditsForInvoice\(renewalTier, invoice\.amount_paid, invoice\.currency\)\)/.test(wh) && /import \{ renewalCreditsForInvoice \} from '@\/lib\/settlementCurrency'/.test(wh))
 // KINEO-PRECO-V8-A-2026-09-28 — reancorado com motivo: o vigente em reais é R$ 274,90; quem paga a tabela V5 (R$ 199,90)
 // comprou 300 e MANTÉM; só abaixo do piso V5 cai para o legado V6 (180).
 checa('régua executada: fatura em reais no preço vigente (R$ 274,90) → grant vigente 300', m.renewalCreditsForInvoice('pro', 27490, 'brl') === 300)

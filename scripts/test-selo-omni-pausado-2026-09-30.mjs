@@ -75,7 +75,7 @@ function modalViolations(s, paused, retired) {
     if (SUPERLATIVE.test(p)) v.push(`perk com superlativo sem prova: ${p.trim().slice(0, 140)}`)
     if (/plus change/i.test(p)) v.push('perk promete "plus change" (sobra não derivada)')
   }
-  if (!perks.some((p) => /videosPerMonth\('pro', studioLead\.quality\)/.test(p))) v.push('perk do Studio não deriva o número do motor-âncora (videosPerMonth(\'pro\', studioLead.quality))')
+  if (!perks.some((p) => /videosPerMonth\('pro', studioLead\.quality, regra\)/.test(p))) v.push('perk do Studio não deriva o número do motor-âncora (videosPerMonth(\'pro\', studioLead.quality))')
   return v
 }
 
@@ -139,7 +139,7 @@ function mutant(name, key, from, to) {
 mutant('Omni sai da pausa no servidor', 'engineLaunch',
   "export const PAUSED_ENGINE_KEYS: readonly PausedEngineKey[] = ['omni']", 'export const PAUSED_ENGINE_KEYS: readonly PausedEngineKey[] = []')
 mutant('linha velha do pop-up reintroduzida', 'modal',
-  /perks: \[`\$\{formatResultCount\(videosPerMonth\('pro', studioLead\.quality\), studioLead\.film\)\}[^`]*`, /,
+  /perks: \[`\$\{formatResultCount\(videosPerMonth\('pro', studioLead\.quality, regra\), studioLead\.film\)\}[^`]*`, /,
   "perks: [`${formatResultCount(videosPerMonth('pro', 'cinematic_omni'), 'film')} on Omni Flash — the #1 model — plus change`, ")
 mutant('interruptor do Omni de volta no pop-up', 'modal',
   'const studioLead = KLING3_LEAD', "const OMNI_LEAD = { quality: 'cinematic_omni', film: 'Omni Flash film' } as const\nconst studioLead = enginePaused('omni') ? KLING3_LEAD : OMNI_LEAD")

@@ -208,7 +208,7 @@ const MUTANTES = [
   ['Standard mantém o 1080p', 'qualidade', TELA, 'onClick={() => { hd?.escolher(false); c.escolherMotor(MOTOR_PADRAO); f() }}', 'onClick={() => { c.escolherMotor(MOTOR_PADRAO); f() }}'],
   ['1080p some com outro motor', 'qualidade', SIMPLES, '...(hd1080Aberto ? { hd1080:', "...(hd1080Aberto && motor === 'seedance' ? { hd1080:"],
   ['1080p mantém o Kling', 'qualidade', TELA, 'onClick={() => { c.escolherMotor(MOTOR_PADRAO); hd.escolher(true); f() }}', 'onClick={() => { hd.escolher(true); f() }}'],
-  ['preço do motor errado', 'qualidade', TELA, 'custoNoBotao(motor, segundos, c.kling4)', 'custoNoBotao(motor, 15, c.kling4)'],
+  ['preço do motor errado', 'qualidade', TELA, 'custoNoBotao(motor, segundos, c.kling4, regra)', 'custoNoBotao(motor, 15, c.kling4, regra)'],
   ['gerar vazio vai em frente', 'vazia', TELA, "else { setFalta(true); c.caixa.current?.focus() }\n  }\n  /** Texto", 'else gerar()\n  }\n  /** Texto'],
   ['dois cliques, dois pedidos', 'dois', SIMPLES, 'if (enviado.current.texto === t && Date.now() - enviado.current.em < 6_000) return', ''],
   ['trava presa ao texto novo', 'dois', SIMPLES, 'enviado.current.texto === t && ', ''],

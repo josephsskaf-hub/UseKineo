@@ -41,7 +41,7 @@ ok('uma carta por filme até o maço ficar cheio', () => {
     if (tier === 'starter') assert.ok(filmes.length >= filmesPorTamanho(TIER_CREDITS[tier], 15))
     assert.equal(new Set(filmes).size, filmes.length)
   }
-  assert.match(cartas, /const filmes = filmesPorTamanho\(props\.credits, props\.segundos\)/)
+  assert.match(cartas, /const filmes = filmesPorTamanho\(props\.credits, props\.segundos, useRegraDaCompra\(\)\)/)
   assert.match(cartas, /<Maco tier=\{props\.tier\} quantos=\{filmes\} \/>/)
 })
 ok('todo trecho tem capa e filme no nosso site, com 720 de largura ou mais', () => {

@@ -279,7 +279,7 @@ const MUTANTES = [
   ['parceiro inelegível', muta(F.parceiro, "return input.affiliatePresent &&", "return false && input.affiliatePresent &&")],
   ['frase do dólar volta', muta(F.guia, "return description.trim() || CHECKOUT_LINE_ITEM_FALLBACK", "return `${description.trim()} · Charged in USD worldwide.`")],
   ['linha longa volta', muta(F.linha, '`${head} · Cancel anytime`', '`${credits} credits / month — up to 2 Seedance films`')],
-  ['anual volta a "billed yearly, credits arrive monthly"', muta(F.valor, "checkoutPlanLine(input.credits, 'annual')", '`${monthly.lineItemDescription} · billed yearly, credits arrive monthly`')],
+  ['anual volta a "billed yearly, credits arrive monthly"', muta(F.valor, "checkoutPlanLine(input.credits, 'annual', input.regra)", '`${monthly.lineItemDescription} · billed yearly, credits arrive monthly`')],
   ['termo de reembolso some do anual', muta(F.linha, 'at the price shown. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`', 'at the price shown.`')],
   ['chip volta', muta(F.pricing, 'Up to {ANNUAL_WELCOME_DISCOUNT_PERCENT}%', 'SAVE {ANNUAL_DISCOUNT_PERCENT}%')],
   ['relógio inventado no /pricing', muta(F.relogio, 'const msLeft = j.endsAtMs - j.nowMs', 'const msLeft = 3 * 3600000')],
