@@ -108,7 +108,7 @@ for(const [file,from,to,reason] of [
 const reader = 'lib/admin/readGrowthDays0612.ts'
 for (const [from,to] of [
   ["receipts15.get(v.id)?.engine ?? verifiedFilmEngine(v.engine_used, v.render_id ? events.get(v.render_id) : undefined)",'v.engine_used'],
-  [".or('fonte.is.null,fonte.neq.auto')",''],
+  [".eq('fonte','gemini')",''],
 ]) {
   let applied = false
   await assert.rejects(checkRead((file,src) => {
@@ -116,7 +116,7 @@ for (const [from,to] of [
     assert.ok(src.includes(from))
     applied = true
     return src.replace(from,to)
-  }), /Cada filme deve usar a nota do revisor e o motor comprovado/)
+  }), /Cada filme deve usar a nota do Gemini e o motor comprovado/)
   assert.ok(applied)
 }
 const scoreDate='const day = byDay.get(brasilDay(note.quando))!'

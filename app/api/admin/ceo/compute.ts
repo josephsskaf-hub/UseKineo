@@ -395,7 +395,7 @@ export async function computeCeoData(): Promise<CeoData | null> {
     .filter(currentSubscriber)
     .map((p) => (p as { stripe_subscription_id?: string | null }).stripe_subscription_id ?? '')
     .filter(Boolean)
-  const reviewed = new Set(filmNotes.filter(n => n.fonte !== 'auto' && n.nota != null &&
+  const reviewed = new Set(filmNotes.filter(n => n.fonte === 'gemini' && n.nota != null &&
     n.updated_at && Date.parse(n.updated_at) >= now - 30 * 86400000).map(n => n.link))
   const owners = videos.flatMap(v => v.user_id && externalIds.has(v.user_id) && v.status === 'completed' && v.video_url && reviewed.has(v.video_url) ? [v.user_id] : [])
   const [stripeMrr, bloqueados] = await Promise.all([
