@@ -44,7 +44,8 @@ export const K4_PRAZO_DA_MEDICAO_MS = 20_000
 export const K4_PRAZO_GEMINI_2212 = { medicao: 28_000, voz: 18_000 } as const
 
 export type MotivoDaFalaK4 = 'fits' | 'narration_over_kling4_15s' | 'narration_unmeasured_kling4' | 'narration_measure_timeout_kling4' | 'narration_short_unscaled_kling4' // KINEO-RESERVA-GRATIS-1911 (a): o último só nasce em lib/kling4TrialReserva1911.ts
-export interface FalaK4 { seconds: number | null; maxSeconds: number; cabe: boolean; reason: MotivoDaFalaK4 }
+/** `reserva`: a voz medida foi a de antes, porque a Gemini não veio a tempo. A medida viaja no pedido assinado (narration_fit), e a montagem usa essa mesma voz. */
+export interface FalaK4 { seconds: number | null; maxSeconds: number; cabe: boolean; reason: MotivoDaFalaK4; reserva?: true } // VOZ-INGLES-TEMPO-2612
 
 /** A decisão, só sobre a duração medida: ≤ 15,5 s cabe; acima ou sem medida, não. KINEO-K4-GRATIS-20S-1711 — `teto` (padrão 15,5) vem de
  *  kling4TrialTetoDaFala; o motivo acima do teto continua 'narration_over_kling4_15s' (o selo da tela lê esse nome). */
@@ -77,6 +78,8 @@ type ArgsDaFalaK4 = {
   prazoMs?: number
   /** KINEO-K4-GRATIS-20S-1711 — teto da fala medida (s); padrão K4_TETO_MEDIDO_SEGUNDOS (o de hoje). */
   tetoSegundos?: number
+  /** VOZ-INGLES-TEMPO-2612 — este pedido já foi medido e aceito na voz de antes: mesmo texto e ritmo, a mesma tomada; a Gemini que chegou depois não troca a medida. */
+  reserva?: boolean
 }
 
 const tetoDaMedicao = (a: ArgsDaFalaK4) => typeof a.tetoSegundos === 'number' && Number.isFinite(a.tetoSegundos) && a.tetoSegundos > 0 ? a.tetoSegundos : K4_TETO_MEDIDO_SEGUNDOS // KINEO-K4-GRATIS-20S-1711
@@ -95,9 +98,10 @@ async function medirSemPrazo(a: ArgsDaFalaK4, deps?: DepsDaFalaK4): Promise<Fala
     const d = deps ?? await depsDeProducao()
     const voz = d.aquecivel({ script: narracao, speed: explicitSpeed ?? 1.0, vertical: assinada.vertical, language: a.language, quality: a.quality, log: a.log, ...(usaVozGemini2212(a.language) ? { prazoMs: Math.min(K4_PRAZO_GEMINI_2212.voz, (a.prazoMs ?? K4_PRAZO_GEMINI_2212.medicao) - 8_000) } : {}) })
     if (!voz) return kling4TrialFalaCabe(null, teto)
+    if (a.reserva) { const aceita = await d.lookup(chaveDaReserva2212(voz.chave)); if (aceita) return { ...kling4TrialFalaCabe(aceita.audioDuration, teto), reserva: true } }
     if (!(await voz.produzir())) return kling4TrialFalaCabe(null, teto)
-    const pronta = await d.lookup(voz.chave) ?? (usaVozGemini2212(a.language) ? await d.lookup(chaveDaReserva2212(voz.chave)) : null) // VOZ-GEMINI-2212 — a Gemini falhou: a medida é a da voz de antes
-    return kling4TrialFalaCabe(pronta?.audioDuration ?? null, teto)
+    const principal = await d.lookup(voz.chave), pronta = principal ?? (usaVozGemini2212(a.language) ? await d.lookup(chaveDaReserva2212(voz.chave)) : null) // VOZ-GEMINI-2212 — a Gemini falhou: a medida é a da voz de antes
+    return { ...kling4TrialFalaCabe(pronta?.audioDuration ?? null, teto), ...(pronta && !principal ? { reserva: true as const } : {}) }
   } catch (e) {
     console.warn('[kling4-trial] KINEO-K4-NARRACAO-CABE-0111 medição da fala falhou (→ Seedance):', e instanceof Error ? e.message : String(e))
     return kling4TrialFalaCabe(null, teto)

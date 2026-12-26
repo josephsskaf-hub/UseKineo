@@ -1,4 +1,4 @@
-import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
+import { narrationLanguage, narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 // NOTE: do NOT statically `import { openai } from '@/lib/openai'` here.
 // The compose-status route only needs the Creatomate helpers and we don't
 // want to trigger OpenAI client instantiation (which reads OPENAI_API_KEY at
@@ -660,6 +660,13 @@ export function velocidadeDaPersonaNaTts1112(
   try { const v = selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed; return Number.isFinite(v) && v > 0 ? v : 1 } catch { return 1 }
 }
 
+/** VOZ-INGLES-TEMPO-2612 — a fala deste texto foi medida na voz de antes: por 15 minutos toda gravação dele sai nela, mesmo que a Gemini volte. A montagem regrava em vários pontos, e nenhum pode trocar de voz no meio. */
+const presasNaReserva2612 = new Map<string, number>(), chaveDaPresa2612 = (texto: string, lingua: unknown) => `${narrationLanguage(lingua) ?? '?'}|${String(texto ?? '').trim()}`
+export function prenderNaReserva2612(texto: string, lingua: unknown): void {
+  const agora = Date.now(); for (const [k, ate] of presasNaReserva2612) if (ate < agora) presasNaReserva2612.delete(k)
+  presasNaReserva2612.set(chaveDaPresa2612(texto, lingua), agora + 15 * 60_000)
+}
+const presaNaReserva2612 = (texto: string, lingua: unknown): boolean => (presasNaReserva2612.get(chaveDaPresa2612(texto, lingua)) ?? 0) > Date.now()
 /** VOZ-GEMINI-2212 — os áudios que saíram na voz de antes no lugar da Gemini: nunca são guardados com o nome dela. */
 const vozesDaReserva2212 = new WeakSet<Buffer>()
 
@@ -691,7 +698,7 @@ export async function generateTTS(
   if (usaVozGemini2212(language) && !opcoes?.reserva) {
     const { narrarComGemini2212 } = await import('@/lib/vozGeminiServidor2212')
     const vozDaCasa = vertical ? selectPersonaForScript(cleaned, vertical, userTier, language, genero).voice : vozComGenero('onyx', genero)
-    const gemini = await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes })
+    const gemini = presaNaReserva2612(script, language) ? null : await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes })
     if (gemini) return gemini
     const deAntes = await generateTTS(script, speed, vertical, userTier, language, genero, { reserva: true })
     vozesDaReserva2212.add(deAntes)

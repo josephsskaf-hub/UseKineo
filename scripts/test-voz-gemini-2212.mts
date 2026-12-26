@@ -1,4 +1,4 @@
-// VOZ-GEMINI-2212 — a voz fora do inglês é a Gemini, com a voz de antes de reserva. Rede toda simulada: nada sai para a fal nem para a OpenAI.
+// VOZ-GEMINI-2212 — a voz dos filmes é a Gemini (o inglês desde 26/12), com a voz de antes de reserva. Rede toda simulada: nada sai para a fal nem para a OpenAI.
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 
@@ -57,7 +57,8 @@ const C = await import('../lib/compose'), F = await import('../lib/vozDoFilmeCur
 
 // 1. A escolha
 ok('fora do inglês usa a Gemini', ['pt', 'es', 'hi', 'ar', 'fr', 'ja'].every((l) => V.usaVozGemini2212(l)))
-ok('inglês e sem língua seguem na voz de antes', ['en', '', null, undefined, 'xx'].every((l) => !V.usaVozGemini2212(l)))
+ok('inglês também', V.usaVozGemini2212('en') && V.usaVozGemini2212('EN'))
+ok('sem língua segue na voz de antes', ['', null, undefined, 'xx'].every((l) => !V.usaVozGemini2212(l)))
 ok('homem vira Charon; mulher e neutra viram Kore', V.vozGemini2212('onyx') === 'Charon' && V.vozGemini2212('echo') === 'Charon' && V.vozGemini2212('nova') === 'Kore' && V.vozGemini2212('alloy') === 'Kore')
 ok('o estilo diz a língua', V.estiloGemini2212('pt').includes('Brazilian Portuguese') && V.estiloGemini2212('hi').includes('Hindi') && V.estiloGemini2212('ar').includes('Modern Standard Arabic'))
 ok('ritmo com passo próprio e limites', V.ritmoGemini2212('Charon', 1) === 1.04 && V.ritmoGemini2212('Kore', 1) === 1.1 && V.ritmoGemini2212('Kore', 9) === 1.35 && V.ritmoGemini2212('Charon', NaN) === 1.04)
@@ -95,7 +96,8 @@ ok('e a tomada boa de antes continua guardada', (await C.generateTTS(PT, 1, 'mys
 zera(); await C.generateTTS(PT, 1, 'mystery', 'cinematic', 'pt', 'female'); await C.generateTTS(PT, 1, 'mystery', 'cinematic', 'pt', 'male')
 ok('o gênero pedido manda na voz', fala.map((f) => f.voice).join() === 'Kore,Charon', fala.map((f) => f.voice))
 zera(); await C.generateTTS('The lighthouse went dark on a stormy night.', 1, 'mystery', 'cinematic', 'en')
-ok('inglês continua na OpenAI', fala.length === 0 && openai.length === 1)
+ok('inglês sai na Gemini, em homem, com o estilo em inglês', fala.length === 1 && openai.length === 0 && fala[0].voice === 'Charon', fala)
+zera(); modo = 'erro'; ok('inglês com a Gemini fora do ar: a voz de antes', (await C.generateTTS('The lighthouse went dark on a stormy night again.', 1, 'mystery', 'cinematic', 'en')).toString() === 'OPENAI' && openai.length === 1)
 zera(); atraso = 150
 await Promise.all([C.generateTTS(PT, 1, 'mystery', 'cinematic', 'pt'), C.generateTTS(PT, 1.1, 'mystery', 'cinematic', 'pt')])
 ok('dois pedidos juntos pagam uma gravação só', fala.length === 1, fala.length)
@@ -136,7 +138,15 @@ ok('a voz de antes vai para a chave da reserva', !guardados.has('caiu.mp3') && g
 const medir = (language: 'pt' | 'en', tem: string) => K.medirFalaDoKling4Trial({ voiceoverScript: PT, verbatim: true, scriptSpeed: 1, voz: F.vozDoFilmeCurto({ engine: 'cinematic_ai', seconds: 15, narration: PT, vertical: 'mystery', language }), language, quality: 'cinematic_ai' },
   { aquecivel: () => ({ chave: 'x', produzir: async () => true }), lookup: async (c) => (c === tem ? { audioDuration: 14.2 } : null) })
 ok('a medição do filme grátis aceita a reserva: o filme não é cancelado', (await medir('pt', 'x-reserva')).reason === 'fits' && (await medir('pt', 'x')).reason === 'fits', await medir('pt', 'x-reserva'))
-ok('no inglês a medição não procura reserva', (await medir('en', 'x-reserva')).reason === 'narration_unmeasured_kling4')
+ok('a medida diz quando foi a voz de antes', (await medir('en', 'x-reserva')).reserva === true && (await medir('en', 'x')).reserva === undefined && (await medir('pt', 'x-reserva')).reserva === true)
+{ const EN = 'The lighthouse went dark and the keeper never came home that winter.'; zera(); C.prenderNaReserva2612(EN, 'en')
+  const uma = await C.generateTTS(EN, 1, 'mystery', 'cinematic', 'en'), outra = await C.generateTTS(EN, 1.08, 'mystery', 'cinematic', 'en', null, { novaTomada: true })
+  ok('texto medido na voz de antes: nenhuma regravação troca de voz', fala.length === 0 && openai.length === 2 && uma.toString() === 'OPENAI' && outra.toString() === 'OPENAI', { fala: fala.length, openai: openai.length })
+  await C.storeCachedVoiceover('presa-reserva', uma, [], 14); ok('e o sufixo da reserva é um só', guardados.has('presa-reserva.mp3') && !guardados.has('presa-reserva-reserva.mp3'), [...guardados.keys()])
+  await C.generateTTS(EN + ' Not once.', 1, 'mystery', 'cinematic', 'en'); ok('outro texto segue na Gemini', fala.length === 1) }
+ok('a primeira medida aceita vale até o fim do pedido', await (async () => { const lidas: string[] = []; const r = await K.medirFalaDoKling4Trial({ voiceoverScript: PT, verbatim: true, scriptSpeed: 1, voz: F.vozDoFilmeCurto({ engine: 'cinematic_ai', seconds: 15, narration: PT, vertical: 'mystery', language: 'en' }), language: 'en', quality: 'cinematic_ai', reserva: true },
+  { aquecivel: () => ({ chave: 'x', produzir: async () => { lidas.push('gravou'); return true } }), lookup: async (c) => { lidas.push(c); return c === 'x' ? { audioDuration: 17 } : { audioDuration: 14 } } }); return r.seconds === 14 && r.cabe && r.reserva === true && lidas.join() === 'x-reserva' })())
+ok('no inglês também', (await medir('en', 'x-reserva')).reason === 'fits' && (await medir('en', 'x')).reason === 'fits', await medir('en', 'x-reserva'))
 zera(); await dizer('caiu')
 ok('a Gemini voltou: o mesmo roteiro ganha a voz dela', guardados.has('caiu.mp3') && guardados.get('caiu.mp3')?.toString() !== 'OPENAI')
 
