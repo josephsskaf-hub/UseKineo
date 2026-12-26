@@ -8,7 +8,7 @@
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
-export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v9'
+export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v10'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
@@ -171,9 +171,12 @@ export async function lerObjeto2512(f: { historia: string; planos: readonly stri
 
 const MARCA = 'KEY OBJECT:'
 /** A cena mostra o objeto: cita o nome ou a parte dele, não diz que ele falta e não é uma das que a leitura deixou de fora. */
-const inteiroNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual))
-/** "Macro shot of the gears. No watch in frame.": a peça está, e a cena diz que o objeto não. Vale o que ela diz. */
-const negado = (texto: string, o: ObjetoDaHistoria2512): boolean => cita(o.nome, o.visual).test(texto) && !inteiroNaCena(texto, o)
+/** "watch gears", "the truck door": o nome só diz de quem é a peça. As peças são as da ficha e as que as cenas usam. */
+const pecaDepois = (o: ObjetoDaHistoria2512) => new RegExp(`^['’]?s?\\s+(?:${[...new Set([...o.palavras, ...(o.visual.toLowerCase().match(/[a-z-]{3,}/g) ?? []).filter((w) => !/^(?:with|and|the|its|one|two|three|four)$/.test(w))])].map(escapa).join('|')})(?![\\p{L}])`, 'iu')
+const citacoes = (texto: string, o: ObjetoDaHistoria2512) => [...texto.matchAll(new RegExp(cita(o.nome, o.visual).source, 'giu'))].map((m) => ({ antes: texto.slice(0, m.index), depois: texto.slice(m.index + m[0].length) }))
+const inteiroNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => { const peca = pecaDepois(o); return citacoes(texto, o).some((c) => !peca.test(c.depois)) }
+/** "Macro shot of the gears. No watch in frame.": a cena diz que o objeto não está. Vale para a cena toda: na dúvida, o filme de hoje. */
+const negado = (texto: string, o: ObjetoDaHistoria2512): boolean => citacoes(texto, o).some((c) => AUSENTE_ANTES.test(c.antes) || AUSENTE_DEPOIS.test(c.depois))
 const estaNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual, o.palavras)) && !negado(texto, o) && !o.fora.some((p) => limpa(texto).includes(p))
 const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Never more than one ${nucleo(o.nome)} in frame.` : ''}`
 /** O pedido ao gerador de vídeo: a primeira linha é o cabeçalho, as outras são as cenas. A ficha entra no fim do cabeçalho, e só quando alguma cena deste pedido cita o objeto. */
