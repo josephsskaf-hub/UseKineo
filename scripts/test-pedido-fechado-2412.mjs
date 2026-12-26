@@ -95,7 +95,7 @@ for (const recusada of [true, false]) { const v = abrir(), Folha = v.m('componen
   if (!recusada) await v.clicar((p, t) => t === 'button' && p.className === 'rl-ir', 'encurtar')
   checa(`D folha (${recusada ? 'recusada' : 'antes do pedido'}): sem versão boa, nada é filmado e editar segue`, feito.length === 0 && tudo().startsWith('Edit it myself') && tudo().includes('Use my text as it is') === !recusada) }
 { const v = abrir(), Folha = v.m('components/create/FalaLongaGratis').default, feito = []; let pedidos = 0
-  await v.montar(React.createElement(Folha, { fala: { segundos: 24, palavras: 52, palavrasQueCabem: 34 }, creditos: null, recusada: true, encurtar: async () => { pedidos++; return { texto: 'A short version.', reescrita: false } }, aoFilmar: x => feito.push(x), aoEditar() {} }))
+  await v.montar(React.createElement(Folha, { fala: { segundos: 24, palavras: 52, palavrasQueCabem: 34 }, creditos: null, recusada: true, encurtar: async () => { pedidos++; return 'A short version.' }, aoFilmar: x => feito.push(x), aoEditar() {} }))
   checa('D folha recusada: abre encurtando, uma vez, e mostra a versão para ler', pedidos === 1 && v.texto(v.um((p, t) => t === 'blockquote', 'versão')) === 'A short version.' && feito.length === 0)
   await v.clicar((p, t) => t === 'button' && p.className === 'rl-ir', 'filmar'); checa('D só filma quando a pessoa aprova', feito.join() === 'A short version.') }
 

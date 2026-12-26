@@ -9,7 +9,6 @@ import { falaNaReguaDaTela, narracaoDoContador, reguaDoServidorNaTela } from '@/
 import { parseSpeed } from '@/lib/scriptParser'
 import { K4_PASSO_REAL_MAIS_RAPIDO } from '@/lib/shortNarrationGuide'
 import { narrationWordCount, type NarrationLanguage } from '@/lib/textLanguage'
-import { segundosDaVoz2512, vozEnche2512 } from '@/lib/create/vozDeVerdade2512'
 
 /** A voz cabe no filme de 15 s até aqui (K4_TETO_MEDIDO_SEGUNDOS) e, com a fala 1,08x mais rápida, até o teto (GRATIS_TETO_DO_RITMO_S_2212). */
 export const GRATIS_CABE_S = 15.5
@@ -22,10 +21,9 @@ export function palavrasNoRitmo(palavras: number, segundos: number | null | unde
   return Math.max(1, Math.min(palavras - 1, Math.floor((palavras * GRATIS_CABE_S) / segundos)))
 }
 
-/** A fala deste texto, em segundos, pela conta de cima. Fora do inglês, pelas letras por segundo medidas na língua. null = sem medida para afirmar (língua ou escrita sem medida, ou velocidade escrita no texto). */
+/** A fala deste texto, em segundos, pela conta de cima. null = sem base para estimar (outra língua, outra escrita ou velocidade escrita no texto). */
 export function falaEstimadaDoGratis(texto: string, language: string): number | null {
-  if (parseSpeed(texto) !== null) return null
-  if (language !== 'en') return segundosDaVoz2512(texto, language, 'depressa')
+  if (language !== 'en' || parseSpeed(texto) !== null) return null // as letras só foram medidas com a voz do inglês
   const fala = narracaoDoContador(texto).narration.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim()
   const letras = fala.match(/\p{L}/gu)?.length ?? 0
   if (!letras || (fala.match(/\p{Script=Latin}/gu)?.length ?? 0) < letras * 0.9) return null
@@ -50,8 +48,7 @@ export function falaLongaDoGratis(texto: string, language: string): FalaLongaDoG
  */
 export function falaDaRecusa(texto: string, language: string, medido: { segundos?: number; palavras?: number } = {}): FalaLongaDoGratis | null {
   const palavras = narrationWordCount(narracaoDoContador(texto).narration, language)
-  // Sem a medida dele, a velocidade do meio: pedir palavras demais ao encurtador seria recusado outra vez.
-  const s = medido.segundos ?? Math.max(falaEstimadaDoGratis(texto, language) ?? 0, segundosDaVoz2512(texto, language, 'meio') ?? 0, palavras / 2.5, GRATIS_TETO_S)
+  const s = medido.segundos ?? Math.max(falaEstimadaDoGratis(texto, language) ?? 0, palavras / 2.5, GRATIS_TETO_S)
   const cabem = Math.min(palavrasNoRitmo(palavras, s) ?? 0, medido.palavras ?? 60, 60)
   return cabem >= 8 && cabem < palavras ? { segundos: Math.max(16, Math.round(s)), palavras, palavrasQueCabem: cabem } : null
 }
@@ -59,8 +56,7 @@ export function falaDaRecusa(texto: string, language: string, medido: { segundos
 /** Letras por segundo que nenhuma voz medida alcançou (a mais rápida fez 14,8): serve de prova de que o texto ENCHE o filme. */
 export const LETRAS_POR_SEGUNDO_LIMITE = 17
 /** Poucas palavras, mas compridas: a fala enche `segundos` mesmo na voz mais rápida? Quem encurtou até o número sugerido não pode ouvir "curto demais". */
-export function letrasEnchem(narracao: string, segundos: number, language?: string): boolean {
-  if (language && vozEnche2512(narracao, language, segundos)) return true // fora do inglês, a medida da língua
+export function letrasEnchem(narracao: string, segundos: number): boolean {
   const fala = narracao.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(), letras = fala.match(/\p{L}/gu)?.length ?? 0
   return letras > 0 && (fala.match(/\p{Script=Latin}/gu)?.length ?? 0) >= letras * 0.9 && fala.length / LETRAS_POR_SEGUNDO_LIMITE >= segundos
 }

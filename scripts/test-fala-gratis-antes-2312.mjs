@@ -43,9 +43,9 @@ checa('C texto curto de verdade continua recusado', F.letrasEnchem('A cat sat on
 
 // D — o encurtador a pedido
 const boa = "Underwater divers discovered bright corridors beneath Alexandria, with forgotten manuscripts and strange machinery, and someone waiting patiently inside, holding tomorrow's newspaper upside down, smiling quietly."
-const pede = (respostas, n = longa.palavrasQueCabem) => { const alvos = []; return E.encurtarParaCaber({ texto: LONGO, palavras: n, language: 'en', reescrever: async () => null, conferir: async a => a.versoes.map(() => true), encurtar: async (_f, alvo) => { alvos.push(alvo); const r = respostas.shift(); if (r instanceof Error) throw r; return r ?? null } }).then(r => ({ r, alvos })) }
-checa('D a versão que cabe volta', (await pede([[boa]])).r?.texto === boa)
-{ const v = await pede([[LONGO], [boa]]); checa('D a que não encurtou é recusada e tenta uma vez mais, menor', v.r?.texto === boa && v.alvos.length === 2 && v.alvos[1] < v.alvos[0]) }
+const pede = (respostas, n = longa.palavrasQueCabem) => { const alvos = []; return E.encurtarParaCaber({ texto: LONGO, palavras: n, language: 'en', encurtar: async (_f, alvo) => { alvos.push(alvo); const r = respostas.shift(); if (r instanceof Error) throw r; return r ?? null } }).then(r => ({ r, alvos })) }
+checa('D a versão que cabe volta', (await pede([[boa]])).r === boa)
+{ const v = await pede([[LONGO], [boa]]); checa('D a que não encurtou é recusada e tenta uma vez mais, menor', v.r === boa && v.alvos.length === 2 && v.alvos[1] < v.alvos[0]) }
 checa('D fato novo é recusado', (await pede([['In 1999 divers found gold ships near Cairo with 40 robots.'], ['Aliens built everything overnight, and nobody noticed anything.']])).r === null)
 checa('D erro do serviço: nada volta, nada quebra', (await pede([new Error('x'), null])).r === null)
 checa('D só números inteiros de 8 a 60 são este pedido', E.palavrasPedidas(26) === 26 && [undefined, null, '26', 7, 61, 26.5, true].every(v => E.palavrasPedidas(v) === null))
@@ -74,14 +74,14 @@ const abreAviso = async (encurtar, creditos = 7) => {
   return { t, feito, botoes: () => botoes().map(b => t.texto(b)), clicar: async i => { clicar(i); await t.assentar() }, tudo: () => t.texto(t.um(p => p.role === 'dialog', 'aviso')) }
 }
 {
-  const a = await abreAviso(async () => ({ texto: boa, reescrita: false }))
+  const a = await abreAviso(async () => boa)
   checa('G três saídas, com o número que cabe', a.botoes().join('|') === 'Shorten it for me|Edit it myself|Use my text as it is' && a.tudo().includes(`about ${longa.palavrasQueCabem} fit`) && a.feito.length === 0)
   await a.clicar(0)
   checa('G a pessoa lê a versão antes de filmar, com o preço', a.tudo().includes(boa) && a.botoes()[0] === 'Film this version · 7 credits' && a.feito.length === 0)
   await a.clicar(0); await a.clicar(0)
   checa('G o clique filma aquela versão, uma vez só', JSON.stringify(a.feito) === JSON.stringify([['filmar', boa]]))
 }
-{ const a = await abreAviso(async () => ({ texto: boa, reescrita: false }), null); await a.clicar(0); checa('G no primeiro filme grátis, o botão não fala em créditos', a.botoes()[0] === 'Film this version · first film free' && !/credit/i.test(a.botoes().join())) }
+{ const a = await abreAviso(async () => boa, null); await a.clicar(0); checa('G no primeiro filme grátis, o botão não fala em créditos', a.botoes()[0] === 'Film this version · first film free' && !/credit/i.test(a.botoes().join())) }
 checa('G grátis só com o teste ativo e nenhum filme entregue', G.includes('creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)}'))
 { const a = await abreAviso(async () => null); await a.clicar(0); checa('G sem versão boa: editar vem primeiro', a.botoes()[0] === 'Edit it myself' && a.feito.length === 0); await a.clicar(0); checa('G editar volta para a caixa', a.feito[0]?.[0] === 'editar') }
 { const a = await abreAviso(async () => { throw new Error('rede') }); await a.clicar(0); checa('G rede caída não prende ninguém', a.botoes().length === 2); await a.clicar(1); checa('G "Use my text as it is" filma o texto dela', a.feito.length === 1 && a.feito[0][0] === 'filmar' && a.feito[0][1] === undefined) }

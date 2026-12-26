@@ -56,7 +56,7 @@ async function semConta(fontes = {}) {
   const aviso = () => t.texto(t.um(p => p['data-roteiro-longo'] !== undefined, 'aviso')), esperou = t.um(seguir, 'seguir').props.disabled === true && /Checking your account/.test(aviso())
   if (esperou) { quem = 'conta-de-teste'; await t.assentar() }
   await t.clicar(seguir, 'seguir')
-  return { esperou, saiu: t.log.pushes.length === 1, guardou: [...t.log.local.keys()].some(k => k.startsWith('kineo:script-part-2:v1:')) }
+  return { esperou, saiu: t.log.pushes.length === 1, guardou: t.log.local.has('kineo:script-part-2:v1') }
 }
 const conta = await semConta()
 checa('conta sendo lida: o botão espera, e depois segue com a parte 2 guardada', conta.esperou && conta.saiu && conta.guardou)
