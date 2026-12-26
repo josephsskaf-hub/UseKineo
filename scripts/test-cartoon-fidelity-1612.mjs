@@ -371,7 +371,9 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) {
         narracoes:blocos.map(b=>b.narracaoDoBloco)
       })})
     const last=captured.at(-1).split('\n').at(-1)
-    assert.ok(last.includes(eixoCurtoKling4(n-1)+'. The girl watches the box.'))
+    // The stock axis stays only when it fits the action (KINEO-ENQUADRAMENTO-CABE-2612); the corrected action always stays.
+    const fits=load('lib/cinematic/enquadramento2612.ts').enquadramentoCabe2612(eixoCurtoKling4(n-1),'The girl opens the box.')
+    assert.ok(last.includes((fits?eixoCurtoKling4(n-1)+'. ':'film. ')+'The girl watches the box.'))
     assert.doesNotMatch(last,/opens the box|Final shot, medium-wide/)
     assert.equal(r.narracoes.join(' '),story)
     assert.equal(r.clipSeconds.reduce((a,b)=>a+b,0),seconds)

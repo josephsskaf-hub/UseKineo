@@ -71,7 +71,7 @@ function prova(g) {
   const curta = 'Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed. A lamp swings in the wind.'
   assert.ok(g.K.promptDaCenaKling4(curta, g.st, 0).includes(g.K.eixoCurtoKling4(0)) && g.K.promptDaCenaKling4(curta, g.st, 0, false, { gemini: true }).includes(g.K.eixoCurtoKling4(0)), 'a câmera de hoje continua')
   const perto = 'Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed. A close-up of a lamp swinging in the wind.'
-  assert.ok(g.K.promptDaCenaKling4(perto, g.st, 0).includes(g.K.eixoCurtoKling4(0)) && !g.K.promptDaCenaKling4(perto, g.st, 0, false, { gemini: true }).includes(g.K.eixoCurtoKling4(0)), 'o close que a cena pede não vira plano aberto')
+  assert.ok(!g.K.promptDaCenaKling4(perto, g.st, 0).includes(g.K.eixoCurtoKling4(0)) /* KINEO-ENQUADRAMENTO-CABE-2612: nem no texto de hoje */ && !g.K.promptDaCenaKling4(perto, g.st, 0, false, { gemini: true }).includes(g.K.eixoCurtoKling4(0)), 'o close que a cena pede não vira plano aberto')
   // lugar: o deduzido do filme só onde já entrava; o que o cliente pediu, sempre
   assert.ok(!plano(g, PARTES[4][0], 2, ' Setting of this film: a wet platform.').includes('Place: '))
   assert.ok(plano(g, PARTES[4][0], 2, ' Setting as the customer asked: a quiet station.').includes('Place: a quiet station. '))
@@ -124,7 +124,7 @@ const MUTANTES = [
   [NUM, 'NUCLEO_DO_GEMINI_2612 = 1_300', 'NUCLEO_DO_GEMINI_2612 = 410'], [NUM, 'FICHA_DO_GEMINI_2612 = 600', 'FICHA_DO_GEMINI_2612 = 220'],
   [QUAL, 'const nucleoMax2612 = gemini2612 ? NUCLEO_DO_GEMINI_2612 : 410', 'const nucleoMax2612 = NUCLEO_DO_GEMINI_2612'], [QUAL, 'const nucleoMax2612 = gemini2612 ? NUCLEO_DO_GEMINI_2612 : 410', 'const nucleoMax2612 = 410'],
   [QUAL, 'let core = gemini2612 ? ', 'let core = false ? '], [QUAL, 'if (gemini2612) action = acaoLimpaDoGemini2612(action, origemCurta)', ''],
-  [CENA, '&& !planoQueACenaJaTem(gratis ? semEixoDoFilmeGratis(prompt) : prompt, style)', ''], [CENA, 'hoje.includes(`${eixo}. `) && ', ''],
+  /* a condição do plano dito aqui só vale com ENQUADRAMENTO_CABE_2612 desligado: ligado, o texto de hoje já sai sem ele */ [CENA, 'hoje.includes(`${eixo}. `) && ', ''],
   [CENA, "!hoje.includes('Place: ') && !/Setting as the customer asked:/.test(prompt) ? plano", "false ? plano"], [CENA, " && !/Setting as the customer asked:/.test(prompt) ? plano", " ? plano"],
   [BLOCO, 'fichaNoFim: true', 'fichaNoFim: false'], [DESP, 'comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco))', 'comBlocos2512(bloco.input as unknown as Record<string, unknown>)'], [DESP, 'input: naCamera2612(bloco.input, bloco) }', 'input: bloco.input }'], [NUM, 'm[2] === (volta ? t.para : t.de)', 'true'], [NUM, 'TETO_DO_PLANO_2612 = 1_600', 'TETO_DO_PLANO_2612 = 512'],
 ]

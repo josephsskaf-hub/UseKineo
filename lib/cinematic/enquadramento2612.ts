@@ -12,7 +12,7 @@ export const ENQUADRAMENTO_CABE_2612: ModoEnquadramento2612 = 'public'
 export const ENQUADRAMENTO_CABE_2612_VERSAO = 'enquadramento_cabe_2612_v1'
 
 /** O que vem no plano e não é a cena: moldura, ficha, época, proteção de texto, vínculo com a foto. */
-const NAO_E_CENA = /^(?:film visual medium|(?:photoreal|3d animated|anime|illustrated) film\b|photorealistic|opening shot:|9:16|16:9|identity:|the same (?:main )?character|main character|main subject|period setting|people in the shot|everyone shown|every (?:bottle|page|screen|sign|comic|storefront|board)|any writing|no readable|no people|mouth closed|place:|setting (?:as|of)|lighting as|the board is|characters act|same )|reference image|<image_ref_|consistent design|exactly as the author wrote/i
+const NAO_E_CENA = /^(?:film visual medium|(?:photoreal|3d animated|anime|illustrated) film\b|photorealistic|opening shot:|9:16|16:9|identity:|the same (?:main )?character|main character|main subject|period setting|people in the shot|everyone shown|every (?:bottle|page|screen|sign|comic|storefront|board)|any writing|no readable|no people|mouth closed|place:|setting (?:as|of)|lighting as|the board is|characters act|same )|reference image|<image_ref_|consistent design|^lead character:|exactly as the author wrote/i
 export function cenaDoPlano2612(plano: string): string {
   return String(plano ?? '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map((f) => f.replace(/^[\s,.;]+/, '').replace(/^(?:final moment of the story|medium detail shot of the action described in this scene)[^.]*?(?:showing how it ends|in this scene),\s*/i, ''))
     .filter((f) => f && !NAO_E_CENA.test(f)).join(' ').trim()
@@ -36,15 +36,24 @@ export const PLANO_DITO_2612 = /\b(?:close[- ]?ups?|(?:wide|medium|long|full|aer
 /** Maiúscula que não é artigo: "Nils lights a huge lamp". Pode ser gente. */
 const COMECA_COM_NOME = /^(?!(?:A|An|The|One|Two|Three|Some|His|Her|Their)\s)[A-Z]/
 /** Depois da coisa, só onde ela está ou como está: "on a table", "wrapped in a cloth". "The letter burns", "a flower field" e "a ring of fire" não são um detalhe parado. */
-const PARADA = /^(?:$|[.,]|\s+(?:on|in|with|under|beside|against|inside|between|near|next to|above|below|wrapped|resting|lying|hanging|held|covered|dripping|glowing|blinking|shining|sitting on|of (?:a|an|the|his|her|their|two|(?:[a-z]+ ){0,3}?(?:bread|cake|paper|sauce|soup|honey|water|blood|ink)))(?![a-z-]))/
+const PARADA = /^(?:$|[.,]|\s+(?:(?:rests|lies|sits|hangs|waits|glows|shines|gleams)\s+(?:on|in|under|beside|against|inside|between|near|above|from)|on|in|with|under|beside|against|inside|between|near|next to|above|below|wrapped|resting|lying|hanging|held|covered|dripping|glowing|blinking|shining|sitting on|of (?:a|an|the|his|her|their|two|(?:[a-z]+ ){0,3}?(?:bread|cake|paper|sauce|soup|honey|water|blood|ink)))(?![a-z-]))/
 const OUTRA_HISTORIA = /(?<![a-z-])(?:as|while|when|until|crowd|crowded|field|fields|city|village|horizon|mountain|mountains)(?![a-z-])/
+/** O cabeçalho de câmera desta cena. Quem corrige a ação reconhece a cena pelo enquadramento do número dela; a que a regra deixou SEM enquadramento é reconhecida só pelo meio.
+ *  Enquadramento que falta por outro motivo (não coube no limite, foi reescrito) continua sem ser reconhecido, como antes: ''. */
+export function cabecalhoDaCena2612(plano: string, meio: string, eixo: string): string {
+  const inteiro = `${meio}${eixo}. `
+  if (plano.startsWith(inteiro)) return inteiro
+  const resto = plano.startsWith(meio) ? plano.slice(meio.length) : ''
+  return resto && !PLANO_DITO_2612.test(resto) && !enquadramentoCabe2612(eixo, resto) ? meio : '' // plano escrito pelo roteiro nunca é mexido
+}
 /** O assunto da cena é uma coisa pequena e parada, ou uma mão? */
 export function cenaDeDetalhe2612(cena: string): boolean {
   const c = String(cena ?? '').trim().replace(/[.\s]+$/, '')
   if (COMECA_COM_NOME.test(c)) return false // pode ser um nome: na dúvida, não é a coisa
   const t = c.toLowerCase(), abre = DE_COISA.exec(t)?.[0]
   if (!abre) return false
-  const antes = abre.replace(/\S+$/, ''), depois = t.slice(abre.length)
+  const antes = abre.replace(/\S+$/, ''), [depois, ...outrasFrases] = t.slice(abre.length).split(/(?<=[.!?;])\s+/), resto = outrasFrases.join(' ')
+  if (CORPO.test(resto) || GENTE.test(resto) || ANDA.test(resto)) return false // "A photo on a table. Nora picks it up and runs outside."
   if (GENTE.test(antes) || CORPO.test(antes) || AMBIENTE.test(t) || OUTRA_HISTORIA.test(depois)) return false
   return MAO.test(t) || (PARADA.test(depois) && !GENTE.test(depois))
 }
@@ -67,6 +76,8 @@ export function enquadramentoCabe2612(eixo: string, plano: string, modo: ModoEnq
 
 // ── o fecho ──
 export const FECHO_MESMO_LUGAR_2612 = 'final moment of the story, a different angle from the opening shot, showing how it ends'
+/** Só a forma nova, no começo da ação (a outra é de filmQuality). */
+export const FECHO_MESMO_LUGAR_RE_2612 = /^final moment of the story[,.:;]\s*a different angle from the opening shot[,.:;]\s*showing how it ends[,.:;]?\s*/i
 /** As duas formas do fecho, com a pontuação que o corte deixa. */
 export const FECHO_RE_2612 = /final moment of the story[,.:;]\s*a different (?:place and )?angle from the opening shot[,.:;]\s*showing how it ends[,.:;]?\s*/i
 /** Lugares por vizinhança: a padaria e a porta da loja, o barco e o convés são o mesmo lugar para este fim. Corredor, escada e porta existem em todo prédio e não provam nada. */
@@ -76,11 +87,13 @@ const VIZINHANCAS = [
   'kitchen|restaurant|cafe|bar|bakery|shop|store|workshop|market',
   'street|alley|road|highway|bridge|square|market|park|playground|city|village|town',
   'forest|woods|jungle|desert|mountains?|hill|cave|field|meadow|farm|barn|stable|camp|tent|cabin|snow',
-  'school|classroom|library', 'office|factory|warehouse|garage', 'hospital', 'church|temple|cemetery|graveyard', 'museum|theatre|theater|stage|cinema', 'stadium|arena|gym', 'prison|cell|courtroom',
-  'station|platform|train|railway|tracks?', 'airport|plane', 'space station|spaceship|moon|planet',
+  'school|classroom|library', 'office|factory|warehouse|garage', 'hospital', 'church|temple|cemetery|graveyard', 'museum|theatre|theater|stage|cinema', 'stadium|arena|gym', 'prison|cell(?! ?phone)|courtroom',
+  'station|platform|train|railway|tracks?', 'airport|plane', 'space station|spaceship|on the moon|planet',
 ]
 const LUGARES = new RegExp(`(?<![a-z-])(?:${VIZINHANCAS.join('|')})(?![a-z-])`, 'gi')
-const vizinhancasDe = (plano: string) => { const ditos = cenaDoPlano2612(plano).toLowerCase().replace(/space station/g, 'spaceship').match(LUGARES) ?? []; return new Set(ditos.flatMap((x) => VIZINHANCAS.flatMap((z, i) => (new RegExp(`^(?:${z})$`).test(x) ? [i] : [])))) }
+/** Só o lugar onde a cena ACONTECE ("in a small bakery"); "under the moon", "near the lake" e "a plane flies by" não dizem onde ela é. */
+const ONDE = new RegExp(`(?<![a-z-])(?:in|on|at|inside|into|onto|through|across|along|down|up|around|within)\\s+(?:(?!near\\b|under\\b|toward|from\\b|with\\b)[a-z'-]+\\s+){0,4}?(${VIZINHANCAS.join('|').replace('on the moon', 'moon')})(?![a-z-])`, 'gi')
+const vizinhancasDe = (plano: string) => { const ditos = [...cenaDoPlano2612(plano).toLowerCase().replace(/space station/g, 'spaceship').matchAll(ONDE)].map((m) => (m[1] === 'moon' ? 'on the moon' : m[1])); return new Set(ditos.flatMap((x) => VIZINHANCAS.flatMap((z, i) => (new RegExp(`^(?:${z})$`).test(x) ? [i] : [])))) }
 /** Só com prova: as duas cenas dizem onde são, e os lugares não são vizinhos. */
 export function mudouDeLugar2612(primeira: string, ultima: string): boolean {
   const a = vizinhancasDe(primeira), b = vizinhancasDe(ultima)

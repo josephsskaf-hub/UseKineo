@@ -76,6 +76,7 @@ export const PLANOS_DO_FILME_GRATIS: ReadonlyArray<readonly [string, string]> = 
   ['alto', 'High-angle shot looking down over the scene, slow descending crane move'],
 ]
 const FRASE: Record<string, string> = Object.fromEntries(PLANOS_DO_FILME_GRATIS)
+const CLOSE_CURTO_2612 = FRASE.close.split(', ').slice(0, 2).join(', ').length
 /** Preferência por posição: abertura médio; meio detalhe; fecho o momento final com o sujeito reconhecível (nunca close, nunca encolhe objeto pequeno). */
 const PREFERENCIA: Record<'abertura' | 'meio' | 'fecho', ReadonlyArray<string>> = {
   abertura: ['medio', 'lateral', 'baixo', 'final', 'alto'],
@@ -113,7 +114,8 @@ export function eixosDoFilmeGratis(prompts: ReadonlyArray<string>, style?: Style
     if (proprio[i]) return p
     const lista = n > 1 && i === n - 1 ? PREFERENCIA.fecho : i === 0 ? PREFERENCIA.abertura : PREFERENCIA.meio
     const cabem = lista.filter((f) => enquadramentoCabe2612(FRASE[f], p)) // KINEO-ENQUADRAMENTO-CABE-2612 — "close-up on a telling detail" não cai em cima de quem se vira ou da luz que apaga
-    const familia = cabem.find((f) => !usadas.has(f)) ?? cabem[0] ?? 'medio'
+    if (!cabem.length) return p // o roteiro já disse de onde se olha
+    const familia = cabem.find((f) => !usadas.has(f)) ?? cabem[0]
     usadas.add(familia)
     const { trava, corpo } = corpoDoPrompt(p)
     return `${trava}${FRASE[familia]}. ${corpo}`
@@ -159,7 +161,9 @@ export function promptDaCenaKling4Com(compactar: (p: string, s: StyleAnchor) => 
   // KINEO-ENQUADRAMENTO-CABE-2612 — no filme pago o rodízio não lia a cena: sai quando ela já diz o plano ou quando não cabe na ação. No grátis quem escolhe é eixosDoFilmeGratis
   const cabe = gratis || ENQUADRAMENTO_CABE_2612 !== 'public' || (!!eixo && !planoQueACenaJaTem(prompt, style) && enquadramentoCabe2612(eixo, prompt))
   const comEixo = eixo && comCamera && cabe ? `${medio}${eixo}. ${curto.slice(medio.length)}` : curto // KINEO-REPETICAO-FREE15-1011
-  const base = Array.from(comEixo).length <= camada ? comEixo : curto
+  // KINEO-ENQUADRAMENTO-CABE-2612 — o que entra no lugar do "close-up" cabe exatamente onde ele cabia (a diferença é de poucas letras, dentro da folga da camada): a troca não muda quais cenas levam enquadramento nem o espaço das proteções
+  const folga = gratis && eixo && ENQUADRAMENTO_CABE_2612 === 'public' && /^(?:Tracking|Low-angle|High-angle)/.test(eixo) ? CLOSE_CURTO_2612 - eixo.length : 0
+  const base = Array.from(comEixo).length + folga <= camada ? comEixo : curto
   // KINEO-CENA-PEDIDO-3010 — defeito 3: a superfície que costuma ganhar letra (lousa, tela, página, placa) vai descrita em positivo,
   // antes da cauda "Mouth closed", só se couber nos 512 (lib/cinematic/superficieSemTexto).
   const superficie = fraseUnicaDeSuperficie(prompt)

@@ -1,4 +1,5 @@
 import { repairContact } from './propPlacement'
+import { cabecalhoDaCena2612 } from './enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 import { alignDoor } from './sceneAnchor'
 import { correctActionInPlace, scenePlace } from './scenePlace'
 import { actors, items, colors, english, fold, vocab, cast, objects, hues, readBeat, definiteBeat, fields, withoutPageDirection, comparisonLines, type Beat } from './shotBeat'
@@ -64,6 +65,12 @@ function restoreObservation(shot: string, speech: string, card?: { label: string
 // "Leaves" can still be a departure, and a character or object can turn.
 // Keep the original text for every other decision, including timing.
 const ambientSentence = /(^|[.!] )(?:(?:the )?(?:(?:morning|evening) )?(?:light|sunlight) turns (?:gold|golden|red|pink|orange)(?: on the (?:garden )?wall)?|(?:the |autumn )leaves (?:fall|rustle|flutter)(?: in the wind)?)(?=[.!](?: |$))/gi
+// With no stock camera text left to drop, drop optional light notes from the end instead.
+function semLuzOpcional(shot: string, limit: number): string {
+  let s = shot
+  while (Array.from(s).length > limit && / (?:Warm light|Soft daylight|Natural light|Soft lighting)\.(?= Mouth closed, no speaking\.$|$)/.test(s)) s = s.replace(/ (?:Warm light|Soft daylight|Natural light|Soft lighting)\.(?= Mouth closed, no speaking\.$|$)/, '')
+  return s
+}
 export function restoreObservations(shots: string[], lines: readonly string[],
     framing?: { axis: (index: number) => string; limit: number }) {
   if (shots.length !== lines.length || shots.some(s => guarded.test(s)) ||
@@ -74,8 +81,8 @@ export function restoreObservations(shots: string[], lines: readonly string[],
     if (!framing) return
     const medium = /^(?:Photoreal|3D animated|Anime|Illustrated) film\. /.exec(shot)?.[0]
     if (!medium) return
-    const full = medium + framing.axis(i) + '. '
-    if (shot.startsWith(full)) return { medium, full }
+    const full = cabecalhoDaCena2612(shot, medium, framing.axis(i))
+    if (full) return { medium, full }
   })
   const bodies = shots.map((shot,i) => shot.slice(headers[i]?.full.length ?? 0))
   // A card never supplies a missing subject. Only use a repeated outfit
@@ -91,7 +98,7 @@ export function restoreObservations(shots: string[], lines: readonly string[],
     const framed = (header?.full ?? '') + next
     // As in promptDaCenaKling4, leave out optional camera text if it would
     // truncate a corrected action, its location or the safety instructions.
-    shots[i] = framing && header && Array.from(framed).length > framing.limit ? header.medium + next : framed
+    shots[i] = framing && header && Array.from(framed).length > framing.limit ? semLuzOpcional(header.medium + next, framing.limit) : framed
     restored.add(i)
   }
   return restored
@@ -157,6 +164,8 @@ const visualColor = new RegExp('^'+camera+'(?:(?:the |an? )?('+english(actors)+'
 // Only remove known camera/style wrappers for matching. Preserve every byte
 // around the action, including speech restrictions added by the provider adapter.
 const prefix = /^(?:(?:Photoreal|3D animated|Anime|Illustrated) film\. )?(?:(?:Medium shot, subject centered and clearly readable|Close-up on a telling detail of the action, shallow depth of field|Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back)\. )?/
+// KINEO-ENQUADRAMENTO-CABE-2612: the free film may carry any of its six stock directions. Longer films match theirs by index (restoreObservations), so they keep the short list.
+const freePrefix = /^(?:(?:Photoreal|3D animated|Anime|Illustrated) film\. )?(?:(?:Medium shot, subject centered and clearly readable|Close-up on a telling detail of the action, shallow depth of field|Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back|Tracking shot gliding alongside the subject, steady lateral travelling|Low-angle shot looking up at the subject, slow upward tilt|High-angle shot looking down over the scene, slow descending crane move)\. )?/
 const suffix = /(?:, (?:slow push-in|shallow depth of field|warm light|soft daylight|natural light|soft lighting|gentle tracking shot)(?:, (?:warm light|soft daylight|natural light|soft lighting))?\.)?(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?: The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\.)?(?:,? no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
 type Fact = { owner: string | undefined; item: string; hue: string }
 function uncertainBeat(line: string) {
@@ -413,8 +422,7 @@ export function directAfterOpening(shots: string[], lines: readonly string[], ax
   const heads = shots.map((s,i) => {
     if (!axis) return ''
     const medium = /^(?:Photoreal|3D animated|Anime|Illustrated) film\. /.exec(s)?.[0]
-    const head = medium && medium + axis(i) + '. '
-    return head && s.startsWith(head) ? head : ''
+    return medium ? cabecalhoDaCena2612(s, medium, axis(i)) : ''
   })
   const visuals = shots.map((s,i) => s.slice(heads[i].length))
   const repair = isolatedDetail(visuals,comparisonLines(lines))
@@ -454,7 +462,7 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
     const withoutPlace = scenePlace(line).core
     const location = withoutPlace.replace(/\bporta no (chao|piso)\b/g, 'porta em $1')
     if (!line || change.test(location) || guarded.test(original)) return original
-    const start = prefix.exec(original)?.[0].length ?? 0
+    const start = freePrefix.exec(original)?.[0].length ?? 0
     const end = suffix.exec(original)?.index ?? original.length
     const subject = original.slice(start, end)
     const rewrap = (value: string) => original.slice(0, start) + value + original.slice(end)
@@ -542,7 +550,7 @@ function returningCast(shots: readonly string[], lines: readonly string[]) {
   if (shots.length !== lines.length || shots.length < 2) return
   // "No jardim" is a place, but "não abre" still vetoes the whole sequence.
   if (!independentBeats(lines) || unconfirmedClaim(lines.join(' '))) return
-  const cards = shots.map(s => singleCard.exec(s.slice(prefix.exec(s)?.[0].length ?? 0)))
+  const cards = shots.map(s => singleCard.exec(s.slice(freePrefix.exec(s)?.[0].length ?? 0)))
   const first = cards[0]
   if (!first || cards.some((c,i) => (c && c[0] !== first[0]) ||
       /(?:Identity|Visible)\b[^.:\n]*:|@(?:Image|Video|Audio)|<IMAGE_REF_/i.test(c ? shots[i].replace(c[0],'') : shots[i]))) return
@@ -571,7 +579,7 @@ export function directReturningAction(shots: string[], lines: readonly string[],
     const line = fold(lines[i])
     // An intervening shot can introduce a different lead even if the
     // planner repeated the old card. A prop cutaway alone proves no change.
-    const body = shot.slice(prefix.exec(shot)?.[0].length ?? 0)
+    const body = shot.slice(freePrefix.exec(shot)?.[0].length ?? 0)
     const shown = visibleOutfit.exec(body.slice(card?.[0].length ?? 0))
     if (shown && shown[1].toLowerCase() === first[1].toLowerCase() && shown[2].toLowerCase() !== expectedOutfit) break
     if (!card || guarded.test(shot)) continue
@@ -611,7 +619,7 @@ export function directReturningAction(shots: string[], lines: readonly string[],
 // the original shot, a different object, or a gesture inferred from a name.
 export function holdConfirmedResult(visual: string, speech: string): string | undefined {
   if (guarded.test(visual)) return
-  const start = prefix.exec(visual)?.[0].length ?? 0
+  const start = freePrefix.exec(visual)?.[0].length ?? 0
   const end = suffix.exec(visual)?.index ?? visual.length
   const core = visual.slice(start,end)
   const line = fold(speech)

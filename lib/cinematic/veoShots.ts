@@ -27,11 +27,13 @@ import {
   kling25WordsFit,
   kling25SceneWordStarts,
   kling25ApplyShotAxis,
+  kling25ShotAxis, // KINEO-ENQUADRAMENTO-CABE-2612
   kling25StripShotAxis,
   KLING25_SHORT_FIT_SLACK_SECONDS,
   kling25FootageNeeded, // [TRAVA 8.2] VEO-MODO-IA-2026-09-29
   KLING25_PLAN_WPS, // [TRAVA 8.2] VEO-MODO-IA-2026-09-29
 } from './klingShots'
+import { enquadramentoCabe2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 
 /** Os únicos valores que o schema da fal do Veo 3.1 Fast aceita (t2v e i2v). Ordem crescente. */
 export const VEO_SHOT_STEPS: ReadonlyArray<number> = [4, 6, 8]
@@ -255,6 +257,7 @@ export const VEO_PROMPT_MAX_CHARS = 2500
 
 /** Eixo de variedade prefixado ao prompt do plano `index` (a rotação de 12 eixos do Kling; vizinhos nunca repetem). */
 export function veoApplyShotAxis(prompt: string, index: number): string {
+  if (prompt.length <= VEO_PROMPT_MAX_CHARS && !enquadramentoCabe2612(kling25ShotAxis(index), prompt)) return prompt // KINEO-ENQUADRAMENTO-CABE-2612
   return kling25ApplyShotAxis(prompt, index, VEO_PROMPT_MAX_CHARS)
 }
 
