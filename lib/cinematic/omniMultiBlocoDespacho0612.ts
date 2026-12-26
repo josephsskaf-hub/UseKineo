@@ -246,7 +246,7 @@ function protectPropSequence(plan: PlanoOmniMultiBloco0612, lines: readonly stri
       const binding = cast.at(shot.cenaIndice,lines[shot.cenaIndice])
       if (binding?.missing && binding.first !== undefined) anchors.add(binding.first)
       if (!rows[i+1].endsWith('hard cut): '+shot.prompt) ||
-          Array.from(next).length > OMNI_SHOT_MAX_CODEPOINTS) return
+          Array.from(next).length > (shot.inteiro ? OMNI_SHOT_MAX_CODEPOINTS : 512)) return
       rows[i+1] = rows[i+1].slice(0,-shot.prompt.length)+next
     }
     const prompt = rows.join('\n')

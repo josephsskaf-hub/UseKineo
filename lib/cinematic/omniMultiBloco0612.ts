@@ -635,13 +635,15 @@ function distribuirCenas(
       const held = confirmedSequence ? holdConfirmedResult(source.prompt,source.voiceover) : undefined
       // KINEO-EPOCA-POR-CENA-2512 — a continuação segue a ÚLTIMA frase da cena: numa cena que juntou 1907 e 1942, ela é de 1942
       const ultimaFrase2512 = source.epocaDasFrases?.[source.epocaDasFrases.length - 1]
-      const daVez2512 = held ?? alvo.cena.prompt
-      const prompt = `Continuation of the same moment: ${limpaEspaco(ultimaFrase2512 ? trocarCarimbo2512(daVez2512, ultimaFrase2512.data) : daVez2512).replace(/^Continuation of the same moment: /, ultimaFrase2512 ? '' : '$&')}`
+      const continua = (daVez2512: string) => `Continuation of the same moment: ${limpaEspaco(ultimaFrase2512 ? trocarCarimbo2512(daVez2512, ultimaFrase2512.data) : daVez2512).replace(/^Continuation of the same moment: /, ultimaFrase2512 ? '' : '$&')}`
+      const prompt = continua(held ?? alvo.cena.prompt)
+      // KINEO-PLANO-DO-GEMINI-2612 — o plano curto continua junto, com o mesmo prefixo
+      const resumo = alvo.cena.resumo ? continua((confirmedSequence && source.resumo ? holdConfirmedResult(source.resumo, source.voiceover) : undefined) ?? alvo.cena.resumo) : undefined
       const cont: typeof alvo = {
         indice: alvo.indice,
         peso: metade,
-        ...(held && Array.from(prompt).length <= OMNI_SHOT_MAX_CODEPOINTS ? { held: true as const } : {}),
-        cena: { ...alvo.cena, prompt, voiceover: '', partes: undefined, ...(ultimaFrase2512 ? { epocaDasFrases: [ultimaFrase2512] } : {}) },
+        ...(held && Array.from(prompt).length <= tetoDoPlano2612(alvo.cena.resumo) ? { held: true as const } : {}),
+        cena: { ...alvo.cena, prompt, ...(resumo ? { resumo } : {}), voiceover: '', partes: undefined, ...(ultimaFrase2512 ? { epocaDasFrases: [ultimaFrase2512] } : {}) },
       }
       expandido[idxMaior] = { ...alvo, peso: metade, cena: alvo.cena.partes ? { ...alvo.cena, partes: undefined } : alvo.cena } // KINEO-PLANO-POR-PARTE-2412 — cena esticada em 2 blocos: como antes
       expandido.splice(idxMaior + 1, 0, cont)
@@ -800,7 +802,7 @@ export function montarBlocosOmni0612(args: {
   const confirmedSequence = confirmedPlan && independentBeats(lines) && !unconfirmedClaim(narracaoCompleta)
   // Resolve the plan once so that the next block cannot inherit an invented action.
   const observations = autoCast && confirmedMotion
-    ? restoreObservations(corrected, lines, { axis: eixoCurtoKling4, limit: OMNI_SHOT_MAX_CODEPOINTS })
+    ? restoreObservations(corrected, lines, { axis: eixoCurtoKling4, limit: (i) => tetoDoPlano2612(cenasOriginais[i]?.resumo) })
     : undefined
   const afterOpening = confirmedMotion && args.openingStillOnly === true && !cartoon?.editor &&
     !args.referencias?.length && cenasOriginais[0].stillUrl && !cenasOriginais.slice(1).some(c => c.stillUrl)
@@ -851,7 +853,7 @@ export function montarBlocosOmni0612(args: {
     : (p: string) => p
   const visibleObservation = (index: number, prompt: string) => {
     if (!observations?.has(index) && !afterOpening?.has(index)) return false
-    const visible = cabePlano1112(preparaPlano0912(corrected[index]))
+    const visible = cabePlano1112(preparaPlano0912(corrected[index]), tetoDoPlano2612(cenasValidas[index]?.resumo))
     return !!visible && (afterOpening?.has(index) || visible.includes(' watches ')) && prompt.includes(visible)
   }
   // Match the original card before it is moved to the end of a shot. Only
@@ -893,7 +895,7 @@ export function montarBlocosOmni0612(args: {
       if (transfer) value = transfer.text
       else if (!confirmed || !confirmed.has(i)) return
       const after = preparaPlano0912(value)
-      if (Array.from(after).length <= OMNI_SHOT_MAX_CODEPOINTS) {
+      if (Array.from(after).length <= tetoDoPlano2612(cenasValidas[i]?.resumo)) {
         gestures.set(i, {before: preparaPlano0912(corrected[i]), after})
         if (transfer) memoryChange = transfer
       }

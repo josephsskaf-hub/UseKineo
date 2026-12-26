@@ -66,7 +66,7 @@ function restoreObservation(shot: string, speech: string, card?: { label: string
 // Keep the original text for every other decision, including timing.
 const ambientSentence = /(^|[.!] )(?:(?:the )?(?:(?:morning|evening) )?(?:light|sunlight) turns (?:gold|golden|red|pink|orange)(?: on the (?:garden )?wall)?|(?:the |autumn )leaves (?:fall|rustle|flutter)(?: in the wind)?)(?=[.!](?: |$))/gi
 export function restoreObservations(shots: string[], lines: readonly string[],
-    framing?: { axis: (index: number) => string; limit: number }) {
+    framing?: { axis: (index: number) => string; limit: number | ((index: number) => number) }) {
   if (shots.length !== lines.length || shots.some(s => guarded.test(s)) ||
       unconfirmedClaim(lines.join(' ')) || !independentBeats(lines.map(l => l.replace(ambientSentence, '$1ambient')))) return
   // Longer films rotate through stock camera instructions. Match only the
@@ -92,7 +92,7 @@ export function restoreObservations(shots: string[], lines: readonly string[],
     const framed = (header?.full ?? '') + next
     // As in promptDaCenaKling4, leave out optional camera text if it would
     // truncate a corrected action, its location or the safety instructions.
-    shots[i] = framing && header && Array.from(framed).length > framing.limit ? header.medium + next : framed
+    shots[i] = framing && header && Array.from(framed).length > (typeof framing.limit === 'function' ? framing.limit(i) : framing.limit) ? header.medium + next : framed
     restored.add(i)
   }
   return restored

@@ -44,8 +44,8 @@ function monta(g, caso, inteiro) {
   const curto = (a, i) => g.K.promptDaCenaKling4(pleno(a, ficha), g.st, i)
   const longo = (a, i) => g.K.promptDaCenaKling4(pleno(a, ficha), g.st, i, false, { gemini: true })
   const texto = (a, i) => (inteiro ? { prompt: longo(a, i), resumo: curto(a, i) } : { prompt: curto(a, i) })
-  const cenas = [0, 1, 2, 3].map((i) => ({ ...texto(acoes[2 * i], i), voiceover: partes || caso.duas ? `${falas[2 * i]} ${falas[2 * i + 1]}` : falas[2 * i], seconds: 7.5, stillUrl: `https://example.invalid/s${i}.jpg`, ...(partes ? { partes: [0, 1].map((k) => ({ ...texto(acoes[2 * i + k], i), voiceover: falas[2 * i + k] })) } : {}) }))
-  return g.B.montarBlocosOmni0612({ modo: 'public', casaExata: !!caso.casa, ...(caso.casa ? { palavrasPorSegundo: caso.casa } : {}), segundosAlvo: 30, aspecto: '9:16', manualShots: manual, guias0812: natural, estiloVisual: g.st.lookPhrase + g.st.suffix, cenas, narracaoCompleta: cenas.map((c) => c.voiceover).join(' '), referencias: refs })
+  const cenas = [0, 1, 2, 3].slice(0, caso.cenas).map((i) => ({ ...texto(acoes[2 * i], i), voiceover: partes || caso.duas ? `${falas[2 * i]} ${falas[2 * i + 1]}` : falas[2 * i], seconds: 7.5, stillUrl: `https://example.invalid/s${i}.jpg`, ...(partes ? { partes: [0, 1].map((k) => ({ ...texto(acoes[2 * i + k], i), voiceover: falas[2 * i + k] })) } : {}) }))
+  return g.B.montarBlocosOmni0612({ modo: 'public', casaExata: !!caso.casa, ...(caso.casa ? { palavrasPorSegundo: caso.casa } : {}), segundosAlvo: caso.cenas < 4 ? 60 : 30, aspecto: '9:16', manualShots: manual, guias0812: natural, estiloVisual: g.st.lookPhrase + g.st.suffix, cenas, narracaoCompleta: cenas.map((c) => c.voiceover).join(' '), referencias: refs })
 }
 function* casos() {
   let semente = 7
@@ -54,7 +54,7 @@ function* casos() {
   for (const casa of [0, 1.7, 2.4]) for (const [A, B] of PARES) for (const f of FICHAS) for (const manual of [true, false]) for (const natural of [true, false]) for (const partes of manual ? [true, false] : [false]) for (let v = 0; v < 6; v++) {
     const nome = (t) => t.replaceAll('%A', A).replaceAll('%B', B)
     const refs = [{ url: 'https://example.invalid/a.jpg', tipo: 'humano', descricao: `${A}, tall young woman` }, { url: 'https://example.invalid/b.jpg', tipo: 'humano', descricao: `${B}, older, grey hair` }].slice(0, v % 3 === 2 ? 1 : 2)
-    yield { acoes: Array.from({ length: 8 }, () => nome(sorteia(ACOES) + (sorteia([0, 1]) ? LONGA : ''))), falas: Array.from({ length: 8 }, () => nome(sorteia(FALAS))), ficha: nome(f), refs, manual, natural, partes, duas: !manual && v % 2 === 1, casa }
+    yield { acoes: Array.from({ length: 8 }, () => nome(sorteia(ACOES) + (sorteia([0, 1]) ? LONGA : ''))), falas: Array.from({ length: 8 }, () => nome(sorteia(FALAS))), ficha: nome(f), refs, manual, natural, partes, duas: !manual && v % 2 === 1, casa, cenas: v % 3 === 1 ? 2 : 4 }
   }
 }
 export function grade(novo, velho) {
