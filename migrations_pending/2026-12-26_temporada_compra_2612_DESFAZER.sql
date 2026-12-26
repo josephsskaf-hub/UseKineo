@@ -20,6 +20,8 @@ begin
   drop function if exists public.season_retry_cart_2612(uuid, uuid, integer, text, integer, integer, text, integer);
   drop function if exists public.season_due_carts_2612(timestamptz, integer);
   drop function if exists public.season_keep_pilot_2612();
+  drop function if exists public.season_cart_recorded_2612(uuid, text);
+  alter table public.season_stories drop column if exists version;
   drop function if exists public.season_cart_session_2612(uuid, uuid, integer, text);
   drop function if exists public.season_pay_cart_2612(uuid, uuid, text, integer, text);
   drop function if exists public.season_release_cart_2612(uuid, text);

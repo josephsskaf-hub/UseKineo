@@ -11,8 +11,9 @@ export function precoDaTemporada2612(episodios: number): { centavos: number; tex
   const c = Object.prototype.hasOwnProperty.call(SEASON_PRICES_USD_MINOR, episodios) ? SEASON_PRICES_USD_MINOR[episodios as keyof typeof SEASON_PRICES_USD_MINOR] : null
   return c === null ? null : { centavos: c, texto: '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)) }
 }
-/** Para onde o navegador vai depois de o carrinho estar guardado. */
-export const paginaDoPagamento = (carrinho: string): string => `/api/stripe/checkout?pack=${PACOTE_DA_TEMPORADA}&cart=${carrinho}`
+/** Para onde o navegador vai depois de o carrinho estar guardado. O endereço leva também o que ela viu, preço e versão da história: se outra aba mudar a compra depois, este link
+ *  não leva ao conteúdo novo sem ela ver. */
+export const paginaDoPagamento = (carrinho: string, visto: number, versao: string | null): string => `/api/stripe/checkout?pack=${PACOTE_DA_TEMPORADA}&cart=${carrinho}&visto=${visto}${versao ? `&versao=${versao}` : ''}`
 
 type Sessao = { mode?: string | null; metadata?: Record<string, string> | null }
 export const ehCompraDaTemporada = (s: Sessao | null | undefined): boolean => s?.mode === 'payment' && s.metadata?.pack === PACOTE_DA_TEMPORADA

@@ -46,10 +46,14 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
   if (!lido) return volta('season')
   const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency
   let c = lido
+  const visto = Number(req.nextUrl.searchParams.get('visto')), versao = req.nextUrl.searchParams.get('versao')
   const porta = portaDaStripe(stripe)
   // Três voltas bastam: a página velha expirou, outra aba andou no mesmo instante, a história estava presa numa página já fechada. A quarta é defeito, e não se tenta para sempre.
   for (let i = 0; i < 4; i++) {
     if (c.order_id && c.stripe_session_id) return pago(c.stripe_session_id)
+    // O link vale para o que ela viu. Outra aba pode ter mudado a compra: a história, ou o tamanho e o preço.
+    if (c.story_id && c.story_version !== versao) return volta('story_changed')
+    if (precoDaTemporada2612(c.episodes)?.centavos !== visto) return volta(c.story_id ? 'story_changed' : 'price_changed')
     if (c.stripe_session_id && !c.session_closed_at) {
       let s: Stripe.Checkout.Session
       // Sem saber como está a página anterior, não se abre outra: ela pode estar paga.

@@ -10,13 +10,13 @@ export async function historiasProntas(db: SupabaseClient | null): Promise<Pront
   if (!db) return []
   try {
     const [h, v] = await Promise.all([
-      db.from(STORIES).select('id, title, line, pilot_url, pilot_poster, episodes:bible->episodios').eq('active', true).order('position', { ascending: true }).range(0, 49),
+      db.from(STORIES).select('id, title, line, pilot_url, pilot_poster, version, episodes:bible->episodios').eq('active', true).order('position', { ascending: true }).range(0, 49),
       db.from(ORDERS).select('story_id').not('story_id', 'is', null).neq('status', 'cancelled').range(0, 999)])
     // Sem saber quais foram vendidas, nenhuma aparece: a mesma história não se vende duas vezes.
     if (h.error || v.error) return []
     const vendidas = new Set(((v.data ?? []) as { story_id: string }[]).map(x => x.story_id))
-    return ((h.data ?? []) as { id: string; title: string; line: string; pilot_url: string | null; pilot_poster: string | null; episodes: unknown }[]).filter(x => !vendidas.has(x.id) && x.pilot_url?.startsWith('https://') && Array.isArray(x.episodes)).slice(0, NO_MAXIMO)
-      .map(x => ({ id: x.id, titulo: x.title, linha: x.line, episodios: (x.episodes as unknown[]).length, video: x.pilot_url!, capa: x.pilot_poster }))
+    return ((h.data ?? []) as { id: string; title: string; line: string; pilot_url: string | null; pilot_poster: string | null; version?: string | null; episodes: unknown }[]).filter(x => !vendidas.has(x.id) && x.pilot_url?.startsWith('https://') && Array.isArray(x.episodes)).slice(0, NO_MAXIMO)
+      .map(x => ({ id: x.id, titulo: x.title, linha: x.line, episodios: (x.episodes as unknown[]).length, video: x.pilot_url!, capa: x.pilot_poster, versao: x.version ?? null }))
   } catch { return [] }
 }
 
