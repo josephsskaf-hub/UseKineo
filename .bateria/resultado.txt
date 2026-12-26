@@ -1,0 +1,26 @@
+execucao 52013529777 · tipos success · montagem success
+
+## RESUMO
+total 15 · verdes 7 · novos 0 · vermelhos nos dois 8 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-kling25-variedade-2026-09-28.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-trilha-15s-1610.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-modelos-openai-inventario-1410.mjs
+test-plano-sem-lugar-2511.mjs
+test-veo-marcado-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
