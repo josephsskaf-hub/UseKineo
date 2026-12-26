@@ -23,6 +23,7 @@ import { generoDoNarradorPedido } from '@/lib/narration/generoDoNarrador0112' //
 import { planoComCloseSemMarca0112 } from '@/lib/cinematic/closeSemMarca0112' // KINEO-FILTROS-2-3-0112 (d) — close de relógio, placa ou documento sem marca nem letra
 import { travarElencoCanonico, pedidoSemGente, planoComElencoCanonico, elencoCanonicoLigado, ELENCO_CANONICO_0112_VERSAO, EVENTO_ELENCO_CANONICO_0112, type ElencoCanonico } from '@/lib/cinematic/elencoCanonico0112' // KINEO-ELENCO-CANONICO-0112 [dono 01/12 18:49 "B: só construir"] — uma ficha por personagem, descritor fixo, sem gente na maquete
 import { comSuperficieSemTexto } from '@/lib/cinematic/superficieSemTexto' // KINEO-CENA-PEDIDO-3010
+import { COM_VOZ_NA_CENA_2612, semSomNaCena2612 } from '@/lib/cinematic/somNaCena2612' // KINEO-SOM-NA-CENA-2612
 import { comSuperficieNoPlano } from '@/lib/cinematic/superficieSemTexto' // KINEO-BALAO-SEM-LETRA-1111
 import { enquadramentoCabe2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 import { comEmbalagemDoFilme2612, filmeComMaterial2612 } from '@/lib/cinematic/embalagemDoMaterial2612' // KINEO-EMBALAGEM-DO-MATERIAL-2612 — uma regra só por filme
@@ -1302,7 +1303,8 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
     if (best.filter(Boolean).length >= scenes.length) break
     console.warn(`[cinematic] #441 descritor devolveu ${best.filter(Boolean).length}/${scenes.length} cenas (tentativa ${tentativa + 1})`)
   }
-  return best
+  // KINEO-SOM-NA-CENA-2612 — filme narrado: o que só se ouve sai da descrição (o motor falaria por cima da narração). No falado, a voz é o pedido.
+  return typeof semSomNaCena2612 === 'function' && !COM_VOZ_NA_CENA_2612.has(visualPolicy) ? best.map((d) => semSomNaCena2612(d)) : best
 }
 
 // #369 — clip count = ceil(duration/9), capped 2..6. One ~9-10s clip per
@@ -4669,6 +4671,7 @@ ${prompt}`) } catch { return null } })()
     }
     if (typeof medidor2612 !== 'undefined' && medidor2612 !== null) CENA_MEDIDA_2612.set(classicVisualPolicy, medidor2612) // LEITURAS-DE-JANEIRO-2612
     if (typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) PISTA_DE_CLIMA_2511.add(classicVisualPolicy) // KINEO-PLANO-SEM-LUGAR-2511 (A) — o descritor deste pedido lê a regra da pista de entorno
+    if (faladoPedido2511 && typeof COM_VOZ_NA_CENA_2612 !== 'undefined') COM_VOZ_NA_CENA_2612.add(classicVisualPolicy) // KINEO-SOM-NA-CENA-2612
     if (typeof cameraNoDeslocamento2511 !== 'undefined' && cameraNoDeslocamento2511) CAMERA_NO_DESLOCAMENTO_POLITICAS_2511.add(classicVisualPolicy) // KINEO-CAMERA-NO-DESLOCAMENTO-2511 — o descritor deste pedido lê a regra da câmera
     const semRosto1911 = (): boolean => classicVisualPolicy.mode === 'documentary_faceless' // KINEO-SEM-ROSTO-2011 — o modo sem rosto do filme (o mesmo que a cena usa)
     // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-ESTRELA-DO-FILME-2026-09-29 — com a estrela, o personagem de TODA cena é a pessoa
