@@ -12,7 +12,7 @@ function suite(f = {}) {
   assert.equal(cola(true, 'x'.repeat(25)), 'x'.repeat(25)); assert.equal(cola(true, '🚗'.repeat(24)), null, 'emoji conta como uma letra')
   // as duas caixas usam a regra: a do filme com a frase exata de uma cena ou ideia nossa, a do desenho com a sugestão da vez, e nunca na revisão nem na continuação
   const filme = ler(FILME), desenho = ler(DESENHO)
-  assert.match(filme, /<textarea id="cx-ideia"[\s\S]{0,700}onPaste=\{colar\}/); assert.match(filme, /colarPorCima2512\(Boolean\(cenaDoTexto\(c\.texto\) \?\? prontaDoTexto\(c\.texto\)\), e\.clipboardData\?\.getData\('text\/plain'\)\)/)
+  assert.match(filme, /<textarea id="cx-ideia"[\s\S]{0,700}onPaste=\{colar\}/); assert.match(filme, /colarPorCima2512\(Boolean\(c\.proximo\?\.intacto \|\| \(cenaDoTexto\(c\.texto\) \?\? prontaDoTexto\(c\.texto\)\)\), e\.clipboardData\?\.getData\('text\/plain'\)\)/)
   assert.match(desenho, /<textarea id="cx-ideia"[\s\S]{0,900}onPaste=\{colar\}/); assert.match(desenho, /const nossa = !revisando && !k\.sequel && \(/)
   for (const t of [filme, desenho]) { const corpo = t.slice(t.indexOf('function colar('), t.indexOf('function colar(') + 700); assert.match(corpo, /if \(v === null\) return\n\s+e\.preventDefault\(\)\n/); assert.match(corpo, /\n\s+escrever\(v\)\n/) }
 }

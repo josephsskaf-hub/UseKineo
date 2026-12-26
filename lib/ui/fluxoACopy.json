@@ -97,7 +97,10 @@
     "From your idea": "De tu idea",
     "When the character talks, it comes from your idea. Write the idea in English.": "Cuando el personaje habla, sale de tu idea. Escribe la idea en inglés.",
     "Your first {n} s cartoon is free.": "Tu primer dibujo de {n} s es gratis.",
-    "Your browser could not save this draft. Allow session storage and try again.": "Tu navegador no pudo guardar este borrador. Permite el almacenamiento de sesión e inténtalo otra vez."
+    "Your browser could not save this draft. Allow session storage and try again.": "Tu navegador no pudo guardar este borrador. Permite el almacenamiento de sesión e inténtalo otra vez.",
+    "Episode {n} of {title}": "Episodio {n} de {title}",
+    "Clear": "Borrar",
+    "See the whole season": "Ver la temporada completa"
   },
   "de": {
     "Idea": "Idee",
@@ -197,7 +200,10 @@
     "From your idea": "Aus deiner Idee",
     "When the character talks, it comes from your idea. Write the idea in English.": "Wenn die Figur spricht, entsteht sie aus deiner Idee. Schreib die Idee auf Englisch.",
     "Your first {n} s cartoon is free.": "Dein erster Cartoon mit {n} s ist kostenlos.",
-    "Your browser could not save this draft. Allow session storage and try again.": "Dein Browser konnte diesen Entwurf nicht speichern. Erlaube den Sitzungsspeicher und versuche es noch einmal."
+    "Your browser could not save this draft. Allow session storage and try again.": "Dein Browser konnte diesen Entwurf nicht speichern. Erlaube den Sitzungsspeicher und versuche es noch einmal.",
+    "Episode {n} of {title}": "Folge {n} von {title}",
+    "Clear": "Leeren",
+    "See the whole season": "Die ganze Staffel ansehen"
   },
   "fr": {
     "Idea": "Idée",
@@ -297,7 +303,10 @@
     "From your idea": "De votre idée",
     "When the character talks, it comes from your idea. Write the idea in English.": "Quand le personnage parle, il vient de votre idée. Écrivez l’idée en anglais.",
     "Your first {n} s cartoon is free.": "Votre premier dessin animé de {n} s est gratuit.",
-    "Your browser could not save this draft. Allow session storage and try again.": "Votre navigateur n’a pas pu enregistrer ce brouillon. Autorisez le stockage de session et réessayez."
+    "Your browser could not save this draft. Allow session storage and try again.": "Votre navigateur n’a pas pu enregistrer ce brouillon. Autorisez le stockage de session et réessayez.",
+    "Episode {n} of {title}": "Épisode {n} de {title}",
+    "Clear": "Effacer",
+    "See the whole season": "Voir toute la saison"
   },
   "it": {
     "Idea": "Idea",
@@ -397,7 +406,10 @@
     "From your idea": "Dalla tua idea",
     "When the character talks, it comes from your idea. Write the idea in English.": "Quando il personaggio parla, nasce dalla tua idea. Scrivi l’idea in inglese.",
     "Your first {n} s cartoon is free.": "Il tuo primo cartone di {n} s è gratis.",
-    "Your browser could not save this draft. Allow session storage and try again.": "Il browser non ha potuto salvare questa bozza. Consenti l’archiviazione di sessione e riprova."
+    "Your browser could not save this draft. Allow session storage and try again.": "Il browser non ha potuto salvare questa bozza. Consenti l’archiviazione di sessione e riprova.",
+    "Episode {n} of {title}": "Episodio {n} di {title}",
+    "Clear": "Svuota",
+    "See the whole season": "Vedi tutta la stagione"
   },
   "ru": {
     "Idea": "Идея",
@@ -497,7 +509,10 @@
     "From your idea": "Из вашей идеи",
     "When the character talks, it comes from your idea. Write the idea in English.": "Говорящий персонаж создаётся из вашей идеи. Напишите идею на английском.",
     "Your first {n} s cartoon is free.": "Первый мультфильм на {n} с бесплатно.",
-    "Your browser could not save this draft. Allow session storage and try again.": "Браузер не смог сохранить черновик. Разрешите хранение данных сеанса и попробуйте ещё раз."
+    "Your browser could not save this draft. Allow session storage and try again.": "Браузер не смог сохранить черновик. Разрешите хранение данных сеанса и попробуйте ещё раз.",
+    "Episode {n} of {title}": "Серия {n} · {title}",
+    "Clear": "Очистить",
+    "See the whole season": "Посмотреть весь сезон"
   },
   "he": {
     "Idea": "רעיון",
@@ -597,7 +612,10 @@
     "From your idea": "מתוך הרעיון שלכם",
     "When the character talks, it comes from your idea. Write the idea in English.": "כשהדמות מדברת, היא נוצרת מהרעיון שלכם. כתבו את הרעיון באנגלית.",
     "Your first {n} s cartoon is free.": "הסרטון המצויר הראשון שלכם, {n} שניות, בחינם.",
-    "Your browser could not save this draft. Allow session storage and try again.": "הדפדפן לא הצליח לשמור את הטיוטה. אפשרו אחסון של הסשן ונסו שוב."
+    "Your browser could not save this draft. Allow session storage and try again.": "הדפדפן לא הצליח לשמור את הטיוטה. אפשרו אחסון של הסשן ונסו שוב.",
+    "Episode {n} of {title}": "פרק {n} של {title}",
+    "Clear": "ניקוי",
+    "See the whole season": "לצפייה בכל העונה"
   },
   "nl": {
     "Idea": "Idee",
@@ -697,7 +715,10 @@
     "From your idea": "Uit je idee",
     "When the character talks, it comes from your idea. Write the idea in English.": "Als het personage praat, komt het uit je idee. Schrijf het idee in het Engels.",
     "Your first {n} s cartoon is free.": "Je eerste cartoon van {n} s is gratis.",
-    "Your browser could not save this draft. Allow session storage and try again.": "Je browser kon dit concept niet bewaren. Sta sessieopslag toe en probeer het opnieuw."
+    "Your browser could not save this draft. Allow session storage and try again.": "Je browser kon dit concept niet bewaren. Sta sessieopslag toe en probeer het opnieuw.",
+    "Episode {n} of {title}": "Aflevering {n} van {title}",
+    "Clear": "Wissen",
+    "See the whole season": "Bekijk het hele seizoen"
   },
   "pl": {
     "Idea": "Pomysł",
@@ -797,6 +818,9 @@
     "From your idea": "Z Twojego pomysłu",
     "When the character talks, it comes from your idea. Write the idea in English.": "Gdy postać mówi, powstaje z Twojego pomysłu. Napisz pomysł po angielsku.",
     "Your first {n} s cartoon is free.": "Twoja pierwsza kreskówka ({n} s) jest za darmo.",
-    "Your browser could not save this draft. Allow session storage and try again.": "Przeglądarka nie zapisała tego szkicu. Zezwól na pamięć sesji i spróbuj ponownie."
+    "Your browser could not save this draft. Allow session storage and try again.": "Przeglądarka nie zapisała tego szkicu. Zezwól na pamięć sesji i spróbuj ponownie.",
+    "Episode {n} of {title}": "Odcinek {n}: {title}",
+    "Clear": "Wyczyść",
+    "See the whole season": "Zobacz cały sezon"
   }
 }

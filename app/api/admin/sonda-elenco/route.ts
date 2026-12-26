@@ -1,6 +1,7 @@
 // KINEO-LEITOR-DO-ELENCO-2512 — a sonda das duas leituras (lib/cinematic/leitorDoElenco2512.ts): só a conta exata da casa, uma por vez, com teto por instância. Só texto,
 // ~US$ 0,0005 por leitura. Não gera imagem nem filme, não grava no banco, não cobra crédito, não escreve o texto em log.
 //   POST { tipo: 'objeto', historia, planos } → { objeto, recusa, video, fotos }: a ficha do objeto da história (lib/cinematic/objetoDaHistoria2512.ts) e como ela entraria no pedido
+//   POST { tipo: 'ficha', pedido, falas, fichas: [{ nome, canonica }] } → { correcoes, recusas, ms, erro }: quem a história diz que o personagem é (lib/cinematic/fichaCerta2612.ts)
 //   POST { tipo: 'trecho', pedido, nomes } → { lidos: [{ nome, trecho, inicio, recusa, idade }] }  ·  POST { tipo: 'onde', planos, nomes } → { perguntas, onde, regra } · modelo: 'atual' (de hoje) ou 'substituto' (o que fica depois de 14/01/2027)
 //   POST { tipo: 'medir', leitura: 'elenco', texto } ou { tipo: 'medir', leitura: 'critico', imagem, mostra, fala } + medir: 'hoje' | 'luna' | 'luna-low' → a resposta, o tempo e os tokens (lib/cinematic/medirLeituras2612.ts)
 import { NextRequest, NextResponse } from 'next/server'
@@ -9,6 +10,7 @@ import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { lerOnde2512, lerPedidoDaSonda2512, lerTrechos2512, opcoesDoModelo2512, LEITOR_DO_ELENCO_2512_VERSAO } from '@/lib/cinematic/leitorDoElenco2512'
 import { pessoaEmCena2512 } from '@/lib/cinematic/pessoaEmCena2512'
 import { lerPedidoDaMedida2612, medirLeitura2612 } from '@/lib/cinematic/medirLeituras2612'
+import { FICHA_CERTA_2612_VERSAO, lerFichasCertas2612, lerPedidoDaFicha2612 } from '@/lib/cinematic/fichaCerta2612'
 import { comObjeto2512, comObjetoNaFoto2512, lerObjeto2512, lerPedidoDoObjeto2512, opcoesDoObjeto2512, OBJETO_DA_HISTORIA_2512_VERSAO } from '@/lib/cinematic/objetoDaHistoria2512'
 
 export const dynamic = 'force-dynamic'
@@ -21,13 +23,14 @@ const estado = { ocupada: false, feitas: 0 }
 export async function POST(req: NextRequest) {
   const { data: { user } } = await createClient().auth.getUser()
   if (!user || !contaDaCasaExata(user.email)) return NextResponse.json({ erro: 'nao_e_da_casa' }, { status: 403 })
-  const corpo: unknown = await req.json().catch(() => null), medida = lerPedidoDaMedida2612(corpo), objeto = medida ? null : lerPedidoDoObjeto2512(corpo), pedido = medida || objeto ? null : lerPedidoDaSonda2512(corpo)
-  if (!medida && !objeto && !pedido) return NextResponse.json({ erro: 'pedido_invalido' }, { status: 400 })
+  const corpo: unknown = await req.json().catch(() => null), medida = lerPedidoDaMedida2612(corpo), objeto = medida ? null : lerPedidoDoObjeto2512(corpo), ficha = medida || objeto ? null : lerPedidoDaFicha2612(corpo), pedido = medida || objeto || ficha ? null : lerPedidoDaSonda2512(corpo)
+  if (!medida && !objeto && !ficha && !pedido) return NextResponse.json({ erro: 'pedido_invalido' }, { status: 400 })
   if (estado.ocupada) return NextResponse.json({ erro: 'ocupada' }, { status: 409 })
   if (estado.feitas >= TETO_POR_INSTANCIA) return NextResponse.json({ erro: 'teto' }, { status: 429 })
   estado.ocupada = true; estado.feitas++
   try {
     if (medida) return NextResponse.json(await medirLeitura2612(medida))
+    if (ficha) return NextResponse.json({ versao: FICHA_CERTA_2612_VERSAO, ...(await lerFichasCertas2612(ficha)) })
     if (objeto) { const r = await lerObjeto2512(objeto, opcoesDoObjeto2512()); return NextResponse.json({ versao: OBJETO_DA_HISTORIA_2512_VERSAO, ...r, video: comObjeto2512(['HEADER.', ...objeto.planos].join('\n'), r.objeto), fotos: objeto.planos.map((p) => comObjetoNaFoto2512(p, r.objeto)) }) }
     if (!pedido) return NextResponse.json({ erro: 'pedido_invalido' }, { status: 400 })
     const opts = opcoesDoModelo2512(pedido.qual)

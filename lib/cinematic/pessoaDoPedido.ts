@@ -416,6 +416,19 @@ export function lugarDoPedido(ideiaOriginal: unknown): string | null {
   return lugar.split(/\s+/u).length <= 7 ? lugar : null
 }
 
+// KINEO-LUGAR-DA-CENA-2612 — a lista de lugares não conhecia o farol: com duas cenas na praia e três no farol, o filme tinha "um lugar só", e "Place: a gray beach" ia aos planos de dentro do farol.
+// Só lugares que a lista de cima não conhece. Eles não viram o lugar do filme; só provam que a história passa por outro lugar, e aí nenhum lugar vale para todas as cenas.
+export type ModoLugarDaCena2612 = 'off' | 'public'
+export const LUGAR_DA_CENA_2612: ModoLugarDaCena2612 = 'public'
+const NOME_DE_OUTRO_LUGAR_2612 = String.raw`(?:light\s?house|motel|hostel|hallway|corridor|staircase|cellar|dining\s+room|control\s+room|waiting\s+room|chapel|cathedral|tower|shed|dock|cabin|hut|cottage|barn|greenhouse|workshop|garage|theater|theatre|cinema|gallery|diner|jail|police\s+station|radio\s+station|gas\s+station|pier|submarine|airplane|spaceship|space\s+station|graveyard|tunnel|bunker|elevator|balcony|farol|igreja|castelo|torre|cabana|porão|sótão|corredor|navio|trem|faro|iglesia|castillo|sótano|barco|tren|leuchtturm|kirche|schloss|keller|phare|église|château|grenier)(?:e?s)?(?![\p{L}])`
+/** Estar lá: "in the lighthouse", "down a long hallway", "climbs the old tower". A palavra solta não prova nada: "folds a paper airplane", "looks at the tower", "sheds a tear" não tiram ninguém da praia. */
+const DENTRO_2612 = String.raw`(?:(?<!(?:look|star|gaz|point|glanc|wav|smil|shout|laugh)\p{L}*\s)at|in|inside|into|within|through|down|up|along|across|aboard|atop|on|onto|enter(?:s|ed|ing)?|climb(?:s|ed|ing)?|cross(?:es|ed|ing)?|explor(?:es|ed|ing)|no|na|num|numa|em|do|da|pel[oa]|en|dans|im|in\s+der|in\s+dem|auf)`
+const OUTRO_LUGAR_2612 = new RegExp(`(?<![\\p{L}])${DENTRO_2612}\\s+((?:(?:an?|the|his|her|their|this|that|uma?|o|a|os|as|la|el|le|un|une|der|dem|den|einem|einer)\\s+)?(?:(?!(?:an?|the|his|her|their|with|of|and|by|in|on|at|to|near|for|from)\\s)[\\p{L}'’-]+\\s+){0,3}?)${NOME_DE_OUTRO_LUGAR_2612}`, 'giu')
+/** De brinquedo, de papel, desenhado, ou parte do nome de outra coisa: é objeto, não cenário. */
+const DE_BRINQUEDO_2612 = /(?<![\p{L}])(?:toy|paper|model|miniature|tiny|lego|cardboard|painted|drawn|carved|origami|plastic|sand|photo|picture|drawing|painting|postcard|brinquedo|papel|juguete|spielzeug|papier)(?![\p{L}])/iu, OUTRA_COISA_2612 = /^\s+(?:ticket|poster|keeper|postcard|painting|drawing|model|toy|shaped|cake|mug|keychain|sticker|logo)s?(?![\p{L}])/iu
+/** Alguma cena se passa num lugar que não é este? Na dúvida, não: o lugar do filme continua valendo, como antes. */
+export const passaPorOutroLugar2612 = (acoes: readonly string[], lugar: string, modo: ModoLugarDaCena2612 = LUGAR_DA_CENA_2612): boolean => modo === 'public' && acoes.some((a) => [...a.matchAll(OUTRO_LUGAR_2612)].some((m) => !DE_BRINQUEDO_2612.test(m[1]) && !OUTRA_COISA_2612.test(a.slice((m.index ?? 0) + m[0].length)) && !(/^no\s/iu.test(m[0]) && !/(?:farol|castelo|porão|sótão|corredor|navio|trem)s?$/iu.test(m[0])) /* "there is no tower" */ && !lugar.toLowerCase().includes(m[0].split(/\s+/).pop()!.toLowerCase())))
+
 /** KINEO-LUGAR-UNICO-1111 [CEO 11/11, vigia do filme 4eb0c0c9: floresta → biblioteca → parque sem motivo] — quando o pedido não cita lugar,
  *  o lugar do FILME: se as cenas (a ação de cada uma) citam UM tipo de lugar só e alguma cena não cita nenhum, esse lugar vale para todas
  *  (a cena sem lugar deixava a imagem-chave inventar o seu). Nenhum lugar, dois tipos de lugar, ou toda cena já com o seu: null. */
@@ -425,6 +438,7 @@ export function lugarDasCenas(acoes: readonly unknown[], roteiro: unknown = null
   const nomes = new Set(porCena.flatMap((s) => [...s]))
   if (subterraneoConta1811(textos.reduce((soma, t) => comSubterraneo1811(t, soma), new Set(nomes)))) return null // KINEO-LUGAR-SUBTERRANEO-1811 — as cenas passam por rua e esgoto: dois lugares
   if (nomes.size !== 1 || porCena.every((s) => s.size > 0)) return null
+  if (passaPorOutroLugar2612(textos, [...nomes][0])) return null // KINEO-LUGAR-DA-CENA-2612
   for (const t of textos) {
     const tp = comPontuacaoDoRoteiro(t, roteiro) // KINEO-LUGAR-DA-FALA-1411 (i) — a frase do lugar para na pontuação do roteiro
     const m = fraseDoLugar(tp) // KINEO-LUGAR-DO-ROTEIRO-1411 · KINEO-LUGAR-DA-FALA-1411 (iii, iv)

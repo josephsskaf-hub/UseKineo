@@ -26,7 +26,7 @@ import { cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena 
 import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import Ideias from './Ideias'
-import { HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'
+import { EtiquetaDoProximo, HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'
 import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
 
 const CENAS = cenasDe('film')
@@ -111,7 +111,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   }
   /** COLAR-POR-CIMA-2512 — o texto colado entra no lugar da nossa ideia, e a cena dela sai da frente. */
   function colar(e: ClipboardEvent<HTMLTextAreaElement>) {
-    const v = colarPorCima2512(Boolean(cenaDoTexto(c.texto) ?? prontaDoTexto(c.texto)), e.clipboardData?.getData('text/plain'))
+    const v = colarPorCima2512(Boolean(c.proximo?.intacto || (cenaDoTexto(c.texto) ?? prontaDoTexto(c.texto))), e.clipboardData?.getData('text/plain'))
     if (v === null) return
     e.preventDefault()
     origem.current = null; ultimoTexto.current = c.texto
@@ -240,10 +240,11 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const longe = c.texto.length > c.limiteMax * .8
   const frases = VIVO ? frasesDoTexto(c.texto, 4) : roteiro ? frasesDoTexto(c.texto) : []
   // TELA-ANTIGA-SAI-2412 — o episódio abre com o filme anterior na carta da frente.
-  const episodio = Boolean(c.origem?.episodioDe || c.origem?.serieDe)
-  const primeira = episodio && c.anterior ? { video: c.anterior.video, ...(c.anterior.poster ? { imagem: c.anterior.poster } : {}) } : pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
+  const episodio = Boolean(c.origem?.episodioDe || c.origem?.serieDe) && !c.proximo
+  const continua = episodio || Boolean(c.proximo)
+  const primeira = continua && c.anterior ? { video: c.anterior.video, ...(c.anterior.poster ? { imagem: c.anterior.poster } : {}) } : pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
 
-  const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} rows={roteiro ? 1 : 3} dir="auto"
+  const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
     onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
@@ -272,7 +273,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     const doEstilo = desenho ? cenasDe('cartoon') : CENAS, daVez = doEstilo.find(x => x.nome === cenaId) ?? doEstilo[0]
     const cenas = [daVez, ...doEstilo.filter(x => x !== daVez)]
     // O filme anterior do episódio abre sempre; a ideia pronta e a referência, só quando o estilo é o delas.
-    const abre = (episodio && c.anterior) || (!desenho && (pronta || !daCena)) ? primeira : undefined
+    const abre = (continua && c.anterior) || (!desenho && (pronta || !daCena)) ? primeira : undefined
     const cartas = cartasDoStudio({ frases, cenas, primeira: abre, deitada, vazio: t('Your story starts here.'), quem: t(voz === 'Narrator' ? 'Narrator' : 'Character speaking') })
     return <Palco tela="studio" luz={LUZ_DO_STUDIO} fundo={<Fundo filme={filmeDaCena(cenas[0], celular)} apagado />}
       dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
@@ -281,6 +282,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {trocarEstilo && <TiposDeFilme look={estilo} escolher={trocarEstilo} />}
         <h1 id="fa-titulo" className="fa-pergunta">{t(titulo)}</h1>
+        {c.proximo && <EtiquetaDoProximo {...c.proximo} />}
         {episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
         <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
           <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
@@ -292,7 +294,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         {linhaDaOferta}
         <div className="fa-acoes"><GoogleNoTopo c={c} /></div>
         {antesDeGerar}
-        {!c.visitor && <HistoriasDaPessoa guarda={temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)} />}
+        {!c.visitor && <HistoriasDaPessoa guarda={temTexto && !c.proximo?.intacto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)} />}
         {!c.visitor && <LugarDoAviso />}
       </section>
       {ideias && <Ideias fechar={() => setIdeias(false)} cartas={[...ideiasProntas, ...CENAS.map(x => ({ id: 'cena-' + x.nome, texto: t(x.frase), imagem: capaZero(x.nome, true), dados: { 'data-cx-exemplo': x.nome }, usar: () => usarCena(x.nome, x.frase) }))]} />}
@@ -305,6 +307,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [...(daCena && !pronta ? [] : [cena]), ...CENAS.filter(x => x !== cena)], primeira)} legenda={t('Example images. Your film gets its own.')} />}
     <section className="fa-coluna" aria-labelledby="fa-titulo">
       <h1 id="fa-titulo" className={roteiro ? 'fa-leitor' : 'fa-pergunta'}>{t(roteiro ? 'Your script' : titulo)}</h1>
+      {roteiro && c.proximo && <EtiquetaDoProximo {...c.proximo} />}
       {roteiro && episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
       {roteiro ? campo : <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
         <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>

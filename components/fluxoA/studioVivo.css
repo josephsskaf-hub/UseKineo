@@ -15,6 +15,11 @@ main.fa.fa[data-fa-tela=studio] { --ch:min(64svh,680px); grid-template-columns:m
 .fa .sv-tipos button:is(:hover,[aria-pressed=true]) img { opacity:1; }
 .fa .sv-tipos button[aria-pressed=true] { box-shadow:0 0 0 2px var(--luz); }
 
+/* EPISODIO-NA-CAIXA-2612 — a etiqueta em uma linha: o nome comprido encurta, o Clear fica */
+.fa .sv-proximo { display:flex; align-items:center; gap:4px 16px; min-width:0; max-width:none; margin-block:-10px -18px; }
+.fa .sv-proximo p { flex:0 1 auto; min-width:0; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fa .sv-proximo.fa-suave .fa-link { flex:none; min-width:44px; min-height:44px; padding:0; border:0; background:none; color:var(--luz); font:inherit; font-weight:650; text-decoration:underline; text-decoration-color:var(--fio); text-underline-offset:5px; cursor:pointer; }
+
 /* A caixa: texto, opções e o botão, dentro da mesma borda âmbar */
 .fa[data-fa-tela=studio] .fa-caixa { gap:14px; padding:22px 24px 20px; }
 .fa[data-fa-tela=studio] .fa-caixa::before { background:rgba(10,10,12,.82); -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 0 80px -14px color-mix(in srgb,var(--luz) 26%,transparent); }
@@ -83,6 +88,8 @@ main.fa.fa[data-fa-tela=studio] { --ch:min(64svh,680px); grid-template-columns:m
   .fa[data-fa-tela=studio] .fa-pe .fa-vai { order:-1; flex:1 1 100%; margin:0; min-height:52px; }
   .fa[data-fa-tela=studio] .fa-pe .fa-mais-ideias { min-height:44px; }
   .fa .sv-historias>div { grid-template-columns:minmax(0,1fr); gap:8px; }
+  /* O nosso texto rola dentro da caixa, para o botão continuar na primeira tela. */
+  .fa[data-fa-tela=studio] .fa-caixa .fa-texto[data-proximo-texto] { max-height:7em; }
 }
 /* Celular baixo: o baralho cede a altura para o botão continuar na primeira tela. */
 @media (max-width:860px) and (max-height:720px) { main.fa.fa[data-fa-tela=studio] { --ch:clamp(96px,18svh,130px); } .fa[data-fa-tela=studio] .fa-carta>span { padding-inline:7px; font-size:11px; } }
