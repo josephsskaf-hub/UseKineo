@@ -884,6 +884,12 @@ async function recordPaymentSuccess(
       browserSessionId = recoveredSessionId
     }
   }
+  if (ehCompraDaTemporada(session)) { // TEMPORADA-2612 — o começo do pagamento dela tem nome próprio: a leitura de cima não acha nada, e a origem vem desta
+    const { data: inicio } = await supabase.from('events').select('session_id, metadata').eq('name', 'season_checkout_started').contains('metadata', { stripe_session_id: session.id }).limit(1)
+    paidClickMetadata = paidClickMetadataFromEvent(inicio?.[0]?.metadata)
+    const aba = inicio?.[0]?.session_id
+    if (!browserSessionId && typeof aba === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(aba)) browserSessionId = aba
+  }
   const eventHex = createHash('sha256').update(`payment_success:${session.id}`).digest('hex').slice(0, 32)
   const row = {
     id: `${eventHex.slice(0, 8)}-${eventHex.slice(8, 12)}-${eventHex.slice(12, 16)}-${eventHex.slice(16, 20)}-${eventHex.slice(20)}`,
@@ -2522,6 +2528,10 @@ export async function POST(req: NextRequest) {
         //   );
         const expiredSession = event.data.object as Stripe.Checkout.Session
         await soltarTemporada2612(supabase, expiredSession) // TEMPORADA-2612 — a história pronta volta para a lista; outra compra não faz nada aqui
+        if (ehCompraDaTemporada(expiredSession)) { // TEMPORADA-2612 — e para aqui: checkout_abandoned e checkout_session_expired são o livro de quem largou um PLANO, e é deles que saem as cartas de plano
+          await writeServerEvent({ name: 'season_checkout_expired', userId: expiredSession.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: expiredSession.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: expiredSession.id, season_cart: expiredSession.metadata?.season_cart ?? null, episodes: Number(expiredSession.metadata?.season_episodes) || null } }).catch(() => false)
+          break
+        }
         const abandonedUserId = expiredSession.metadata?.supabase_user_id ?? null
         const abandonedTier = expiredSession.metadata?.tier ?? null
 
