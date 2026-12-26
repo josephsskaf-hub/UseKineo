@@ -24,12 +24,12 @@ export const SISTEMA_OBJETO_2512 = 'You are the props master of a short film. Re
   + 'People, animals, body parts, places, buildings, weather, light, food eaten in passing and crowds of things are not key objects. '
   + '"object": the plain English noun for it, one to three words, as the shots call it ("watch"). null when there is no such object, when several objects matter equally, or when the story turns it into something else on purpose. '
   + '"kind": the exact kind, two to four words ending with that noun, as a collector would name it: "pocket watch" or "wristwatch", never just "watch"; "wooden rowing boat", never just "boat"; "passenger jet plane", never just "plane". Follow the story. Where it is silent, choose the one kind that fits every shot, the period and the place. '
-  + '"look": one line for the camera in English, 6 to 18 words, starting with "a", "an" or "one" and containing the kind, then the material, the colour and one visible mark. Keep every detail the story gives. Where the story is silent, choose the most ordinary version. '
+  + '"look": one line for the camera in English, 8 to 24 words, starting with "a", "an" or "one" and containing the kind, then the material and colour of EVERY main part the camera will see: for a wristwatch the case, the dial and the strap; for a plane the body, the wings, the propeller and the wheels or skis; for a bicycle the frame, the saddle and the handlebars. A part you leave out will change from shot to shot. Keep every detail the story gives. Where the story is silent, choose the most ordinary version. '
   + 'Never describe a state that changes in the story (broken, lit, full, dusty, wet). Nothing painted or written on it: no name, no brand, no words, no numbers. '
   + '"one": true only when the story itself says there is exactly one ("one loaf", "the only key"), otherwise false. '
   + '"use": only for a vehicle, a machine or a musical instrument, and only when a shot shows someone riding, driving, piloting or playing it: at most 20 words saying where that person sits or stands and where the part that matters is ("the pilot sits in the open cockpit between the wings, and the round engine is at the nose behind the propeller"). Otherwise null. '
   + '"shots": the numbers of all the shots where the camera sees this same object, also when the shot gives it another name or shows only a part of it. '
-  + '"names": the other words those shots use for it or for its part, copied exactly ("biplane", "propeller"; "gears"). Empty when there are none. '
+  + '"names": the other words those shots use for it or for its part, copied exactly ("biplane", "propeller"; "gears"), never the word for another thing near it. Empty when there are none. '
   + '"word": the word the narration itself uses for it, copied exactly in the language of the narration ("llave", "Leiter"), or null when the narration never names it.'
 export const ESQUEMA_OBJETO_2512 = { type: 'object', additionalProperties: false, required: ['object', 'kind', 'look', 'one', 'use', 'shots', 'names', 'word'], properties: { object: { type: ['string', 'null'] }, kind: { type: ['string', 'null'] }, look: { type: ['string', 'null'] }, one: { type: 'boolean' }, use: { type: ['string', 'null'] }, shots: { type: 'array', items: { type: 'integer' } }, names: { type: 'array', items: { type: 'string' } }, word: { type: ['string', 'null'] } } } as const
 
@@ -83,8 +83,8 @@ function visualPronto(look: unknown, tipo: string, nome: string): string {
   const semEstado = v.replace(new RegExp(`${ESTADO.source},?\\s+(?=[a-z])`, 'gi'), '')
   if (semEstado !== v) v = semEstado.replace(/^an? (?=[a-z])/i, (m, i: number, s: string) => (/^(?:[aeio](?!ne\b)|u(?!ni|se)|hour)/i.test(s.slice(i + m.length)) ? 'an ' : 'a '))
   const n = nucleo(nome), faltam = tipo.split(' ').filter((w) => w !== n && !inteira(w).test(v))
-  if (!tipo || !faltam.length || !tipo.endsWith(n)) return v
-  return tipo.split(' ').pop() === n ? v.replace(inteira(n), `${faltam.join(' ')} ${n}`) : v.replace(inteira(n), faltam.join(' '))
+  const completa = !tipo || !faltam.length || !tipo.endsWith(n) ? v : tipo.split(' ').pop() === n ? v.replace(inteira(n), `${faltam.join(' ')} ${n}`) : v.replace(inteira(n), faltam.join(' '))
+  return completa.replace(/^an (?=[b-df-gj-np-tv-z])/i, 'a ').replace(/^a (?=(?:[aei]|o(?!ne\b)))/i, 'an ')
 }
 
 /** A cor do próprio objeto na ficha: a que vem antes do nome; sem ela, a que vem logo depois, antes do primeiro "with"; por último, a do corpo ou da pintura. Em "a red biplane with a silver propeller" é red. */
@@ -107,7 +107,7 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
   if ((VIVO.test(n) && !deBrinquedo) || LUGAR.test(n)) return nao('ser_vivo')
   if (!planos.some((p) => mostra(p, cita(nome, visual)))) return nao('nao_aparece')
   const conta = visual.split(' ').length
-  if (!/^(?:an?|one) [a-z][a-z ,'’-]{8,159}$/i.test(visual) || conta < 5 || conta > 24 || !new RegExp(`(?<![\\p{L}])[\\p{L}-]*${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').test(visual)) return nao('visual')
+  if (!/^(?:an?|one) [a-z][a-z ,'’-]{8,219}$/i.test(visual) || conta < 5 || conta > 32 || !new RegExp(`(?<![\\p{L}])[\\p{L}-]*${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').test(visual)) return nao('visual')
   if (ESTADO.test(visual)) return nao('estado')
   if (ESCRITA.test(visual)) return nao('escrita')
   // o tipo: num nome que serve para coisas diferentes, a palavra colada ao nome tem de dizer qual ("pocket watch", "wristwatch"), e não só o material
