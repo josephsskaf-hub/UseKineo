@@ -2,6 +2,7 @@
 -- A página de pagamento que ainda não acabou também deixa comprovante. Se a conta for excluída com o dinheiro a caminho, o carrinho vai junto com ela, e o aviso da Stripe pode se
 -- perder: é por este comprovante que o servidor ainda sabe que há uma sessão a conferir. Continua sem dono: sessão, carrinho, valor, moeda e como acabou.
 --   pending = a página existe, e ninguém sabe ainda como acabou · expired = acabou sem pagamento · delivered, refund_due e refunded como antes
+-- pendente: a última vez que se perguntou à Stripe · a devolver: a última vez que o aviso ficou escrito
 alter table public.season_receipts add column if not exists checked_at timestamptz;
 alter table public.season_receipts drop constraint if exists season_receipts_outcome_check;
 alter table public.season_receipts add constraint season_receipts_outcome_check check (outcome in ('pending', 'expired', 'delivered', 'refund_due', 'refunded'));
@@ -49,7 +50,7 @@ begin
     return 'not_orphan';
   end if;
   insert into season_receipts (stripe_session_id, cart_id, amount_minor, currency, outcome) values (p_session, p_cart, p_amount, lower(p_currency), 'refund_due')
-    on conflict (stripe_session_id) do update set outcome = 'refund_due', amount_minor = excluded.amount_minor, currency = excluded.currency where season_receipts.outcome in ('pending', 'expired');
+    on conflict (stripe_session_id) do update set outcome = 'refund_due', amount_minor = excluded.amount_minor, currency = excluded.currency, checked_at = null where season_receipts.outcome in ('pending', 'expired');
   return (select outcome from season_receipts where stripe_session_id = p_session);
 end
 $function$;
@@ -80,6 +81,19 @@ begin
 end
 $function$;
 
-revoke all on function public.season_receipt_follows_cart_2612(), public.season_orphan_payment_2612(text, uuid, uuid, integer, text), public.season_due_receipts_2612(timestamptz, integer), public.season_receipt_expired_2612(text) from public, anon, authenticated;
+-- O aviso de que há dinheiro a devolver ficou escrito: a vez é da próxima, e esta volta a ser lembrada amanhã. Marcar como devolvido é de gente.
+create or replace function public.season_refund_reminded_2612(p_session text)
+returns boolean
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+begin
+  update season_receipts set checked_at = clock_timestamp() where stripe_session_id = p_session and outcome = 'refund_due';
+  return found;
+end
+$function$;
+
+revoke all on function public.season_receipt_follows_cart_2612(), public.season_refund_reminded_2612(text), public.season_orphan_payment_2612(text, uuid, uuid, integer, text), public.season_due_receipts_2612(timestamptz, integer), public.season_receipt_expired_2612(text) from public, anon, authenticated;
 revoke all on function public.season_receipt_follows_cart_2612() from service_role;
-grant execute on function public.season_orphan_payment_2612(text, uuid, uuid, integer, text), public.season_due_receipts_2612(timestamptz, integer), public.season_receipt_expired_2612(text) to service_role;
+grant execute on function public.season_orphan_payment_2612(text, uuid, uuid, integer, text), public.season_due_receipts_2612(timestamptz, integer), public.season_receipt_expired_2612(text), public.season_refund_reminded_2612(text) to service_role;

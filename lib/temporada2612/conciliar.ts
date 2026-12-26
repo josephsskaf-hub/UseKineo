@@ -73,19 +73,25 @@ async function conciliarSemCarrinho(db: SupabaseClient, porta: Porta, antes: str
   } catch (e) { console.error('[temporada] receipt:', e instanceof Error ? e.message : String(e)) }
   return devidas
 }
-/** Dinheiro a devolver: fica escrito uma vez por dia, até alguém marcar na tabela que devolveu. Só gente devolve. */
-async function lembrarDevolucoes(db: SupabaseClient): Promise<number> {
-  const { data, error } = await db.from('season_receipts').select('stripe_session_id, cart_id, amount_minor, currency').eq('outcome', 'refund_due').order('created_at', { ascending: true }).limit(20), l = (data ?? []) as { stripe_session_id: string; cart_id: string; amount_minor: number; currency: string }[]
-  if (error) return 0
-  for (const r of l) await writeServerEvent({ name: 'season_refund_due', userId: null, path: 'lib/temporada2612/conciliar', sessionId: r.stripe_session_id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: r.stripe_session_id, season_cart: r.cart_id, amount: r.amount_minor, currency: r.currency } }).catch(() => false)
-  return l.length
+/** Dinheiro a devolver: fica escrito uma vez por dia, até alguém marcar na tabela que devolveu. Só gente devolve. Vinte por vez, e quem já foi lembrado hoje dá a vez ao seguinte; só conta
+ *  como lembrado o aviso que ficou mesmo escrito. null = não deu para ler, que não é o mesmo que não haver nenhum. */
+const LEMBRA_DE_NOVO_MS = 20 * 60 * 60_000
+async function lembrarDevolucoes(db: SupabaseClient, agora: number): Promise<number | null> {
+  const { data, error } = await db.from('season_receipts').select('stripe_session_id, cart_id, amount_minor, currency').eq('outcome', 'refund_due').or(`checked_at.is.null,checked_at.lt.${new Date(agora - LEMBRA_DE_NOVO_MS).toISOString()}`).order('checked_at', { ascending: true, nullsFirst: true }).order('created_at', { ascending: true }).limit(20), l = (data ?? []) as { stripe_session_id: string; cart_id: string; amount_minor: number; currency: string }[]
+  if (error) { console.error('[temporada] refunds due:', error.message); return null }
+  let lembradas = 0
+  for (const r of l) {
+    const escrito = await writeServerEvent({ name: 'season_refund_due', userId: null, path: 'lib/temporada2612/conciliar', sessionId: r.stripe_session_id, dedupeMinutes: LEMBRA_DE_NOVO_MS / 60_000, metadata: { stripe_session_id: r.stripe_session_id, season_cart: r.cart_id, amount: r.amount_minor, currency: r.currency } }).catch(() => false)
+    if (escrito && !(await db.rpc('season_refund_reminded_2612', { p_session: r.stripe_session_id })).error) lembradas++
+  }
+  return lembradas
 }
-export async function conciliarPendentes(db: SupabaseClient, porta: Porta, agora = Date.now()): Promise<{ vistas: number; pagas: number; fechadas: number; registradas: number; semCarrinho: number; aDevolver: number }> {
+export async function conciliarPendentes(db: SupabaseClient, porta: Porta, agora = Date.now()): Promise<{ vistas: number; pagas: number; fechadas: number; registradas: number; semCarrinho: number; /** Quantas devoluções foram lembradas agora. null = não deu para ler. */ aDevolver: number | null }> {
   // O banco escolhe e anota quem foi perguntado: na próxima hora, a vez é de quem ficou de fora.
-  const r = { vistas: 0, pagas: 0, fechadas: 0, registradas: 0, semCarrinho: 0, aDevolver: 0 }, antes = new Date(agora - ESPERA_O_AVISO_MS).toISOString(), { data, error } = await db.rpc('season_due_carts_2612', { p_before: antes, p_limit: 20 })
+  const r = { vistas: 0, pagas: 0, fechadas: 0, registradas: 0, semCarrinho: 0, aDevolver: 0 as number | null }, antes = new Date(agora - ESPERA_O_AVISO_MS).toISOString(), { data, error } = await db.rpc('season_due_carts_2612', { p_before: antes, p_limit: 20 })
   if (error) return r // sem a tabela, ou sem leitura: na próxima hora
   for (const c of ((data ?? []) as unknown[]).map(lerCarrinho)) if (c) { r.vistas++; if (c.order_id) { if (c.stripe_session_id && await conferirRegistro(db, c, porta)) r.registradas++; continue } const d = await conciliar(db, c, porta); if (d === 'paga') r.pagas++; if (d === 'fechada') r.fechadas++ }
   r.semCarrinho = await conciliarSemCarrinho(db, porta, antes)
-  r.aDevolver = await lembrarDevolucoes(db)
+  r.aDevolver = await lembrarDevolucoes(db, agora)
   return r
 }
