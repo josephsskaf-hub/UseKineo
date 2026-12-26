@@ -10,7 +10,7 @@ import { semEstiloNegado } from './sceneStyle'
 export type ModoFormatoInteiro2612 = 'off' | 'public'
 /** 'off' = o estilo de antes, byte a byte. */
 export const FORMATO_INTEIRO_2612: ModoFormatoInteiro2612 = 'public'
-export const FORMATO_INTEIRO_2612_VERSAO = 'formato_inteiro_2612_v3'
+export const FORMATO_INTEIRO_2612_VERSAO = 'formato_inteiro_2612_v4'
 const TETO_2612 = 4_000
 
 const FILME = String.raw`(?:films?|movies?|shorts?|series|drama|story|stories|episodes?|cartoons?|tiktok|youtube)`
@@ -44,9 +44,9 @@ const REALISMO = /realis|fotoreal|photo-?real|live[- ]action|real footage|medica
 const EVITA = /(?<!\p{L})(?:no|not|never|without|avoid|avoiding|generic|instead of|rather than|don'?t|do not|sem|sin|não|nao|evit\p{L}*|nunca|sans|ohne|kein\p{L}*|nicht|keine|bez|nie|be|без|не|senza|non)(?!\p{L})/iu
 
 /** Realismo dito sem dúvida, em qualquer ponto do pedido. */
-const REALISMO_FORTE = /photo-?\s?real\p{L}*|foto-?r{1,2}eal\p{L}*|hyper-?\s?real\p{L}*|hiper-?r{1,2}eal\p{L}*|live[- ]action|(?:real|raw)\s+footage|real\s+(?:people|actors|humans)|(?:personas|gente|actores)\s+real(?:es)?|(?:pessoas|atores)\s+reais|echte[nrs]?\s+(?:menschen|schauspieler)|prawdziw\p{L}+\s+(?:ludzi\p{L}*|aktor\p{L}*)|vraies?\s+(?:personnes|gens)|persone\s+(?:reali|vere)|(?<!\p{L})(?:styles?|estilos?|stile?|styl\p{L}{0,3})\s*:?\s+(?:[\p{L}-]+[\s,]+){0,2}r[eé]alis\p{L}*|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})/giu
+const REALISMO_FORTE = /photo-?\s?real\p{L}*|foto-?r{1,2}eal\p{L}*|hyper-?\s?real\p{L}*|hiper-?r{1,2}eal\p{L}*|live[- ]action|(?:real|raw)\s+footage|real\s+(?:people|actors|humans)|(?:personas|gente|actores)\s+real(?:es)?|(?:pessoas|atores)\s+reais|echte[nrs]?\s+(?:menschen|schauspieler)|prawdziw\p{L}+\s+(?:ludzi\p{L}*|aktor\p{L}*)|vraies?\s+(?:personnes|gens)|persone\s+(?:reali|vere)|(?<!\p{L})(?:styles?|estilos?|stile?|styl\p{L}{0,3}|visuals?|visuel|visivo|look|aesthetics?|estética|formatos?|formats?|imagem|imagen|bild|obraz)(?:[\s:,;–—-]+[\p{L}]+){0,3}?[\s:,;–—-]+r[eé]alis\p{L}*|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})/giu
 /** Quem assiste, joga ou mostra; e o aparelho onde passa. */
-const ASSISTE = String.raw`watch\p{L}*|view(?:s|ing|ed)|sees?|saw|seeing|look(?:s|ing|ed)?\s+at|play(?:s|ed|ing)|show(?:s|n|ed|ing)|display\p{L}*|stream(?:s|ed|ing)|turn(?:s|ed|ing)?\s+(?:on|off)|ven?|vea|viendo|vieron|vio|mir(?:a|an|ando|aron|ó)|assist(?:e|em|ir|indo|iu|iram|ia|iam|imos)|vê|veem|vendo|viu|viram|ogląda\p{L}*|obejrza\p{L}*|schau(?:t|en|te|ten)|sieht|sehen|sah(?:en)?|gucken|guckt|regard(?:e|ent|ait|aient|ant|er)|guarda(?:no|va|vano|re|ndo)?|žiūr\p{L}*|смотр\p{L}*`
+const ASSISTE = String.raw`watch\p{L}*|view(?:s|ing|ed)|sees?|saw|seeing|look(?:s|ing|ed)?\s+at|play(?:s|ed|ing)|show(?:s|n|ed|ing)|display\p{L}*|stream(?:s|ed|ing)|turn(?:s|ed|ing)?\s+(?:on|off)|ven?|vea|viendo|vieron|vio|mir(?:a|an|ando|aron|ó)|assist(?:e|em|ir|indo|iu|iram|ia|iam|imos)|vê|veem|vendo|viu|viram|ogląda\p{L}*|obejrza\p{L}*|schau(?:t|en|te|ten)|sieht|sehen|sah(?:en)?|gucken|guckt|regard(?:e|ent|ait|aient|ant|er)|guarda(?:no|va|vano|re|ndo)?|proje[ck]\p{L}*|proyect\p{L}*|projet\p{L}*|proiett\p{L}*|projizier\p{L}*|wyświetl\p{L}*|exib\p{L}*|exhib\p{L}*|screen(?:ed|ing)|broadcast\p{L}*|transmit\p{L}*|emit\p{L}*|paus\p{L}*|žiūr\p{L}*|смотр\p{L}*`
 const APARELHO = String.raw`tvs?|tele|televi\p{L}*|telewi\p{L}*|fernseh\p{L}*|télé\p{L}*|(?:the|a|an|his|her|their|my|your|big|cinema|phone|laptop)\s+screens?|pantallas?|telas?|bildschirm\p{L}*|leinwand|ekran\p{L}*|écrans?|schermo|cinemas?|theaters?|theatres?|kinos?|kinie|posters?|laptops?|tablets?|phones?|teléfono|celular|telefon\p{L}*`
 const inteira = (fonte: string) => new RegExp(String.raw`(?<!\p{L})(?:${fonte})(?!\p{L})`, 'iu')
 const CENA = inteira(`${ASSISTE}|${APARELHO}`)
@@ -65,16 +65,19 @@ const PRODUCAO = String.raw`it|this|me|my|em|in|as|into|to|de|the|la|el|o|videos
 const MEIO = new RegExp(String.raw`^[\s,"“”'()–—-]*(?:(?:${JEITO}|${PRODUCAO})(?![\p{L}\p{N}])[\s,"“”'()–—-]*)*$`, 'iu')
 const SEGUE = /^\s*(?:$|[.,;:!?()\n"”–—-]|(?:story|stories|series|films?|movies?|shorts?|videos?|episodes?|animation|game|about|of|for|in|with|near|by|set|featuring|where|starring|style|vertical|horizontal|sobre|acerca|de|do|da|para|con|com|en|em|donde|onde|estilo|über|von|für|mit|im|in|o|dla|z|w|apie|vaikams|su|pour|avec|sur|di|per|3d|9:16)(?!\p{L}))/iu
 
+/** Frase com verbo de estado depois do formato conta o que acontece ("um filme animado sobre baleias é projetado na parede"): não é pedido. */
+const CONTA = /(?<!\p{L})(?:is|are|was|were|has|had|gets|got|é|são|foi|era|está|estava|es|son|fue|estaba|è|sono|viene|est|sont|était|ist|sind|war|wird|wurde|jest|są|był\p{L}*|został\p{L}*|yra|buvo)(?!\p{L})/iu
+
 /** O formato foi pedido, ou é só o que aparece na cena? */
 function pedido2612(antes: string, casou: string, depois: string): boolean {
   if (CENA.test(antes) || PASSA_EM.test(depois)) return false
   if (ESTILO_COLADO.test(antes) || /stil$/iu.test(casou)) return true
   const o = ROTULO.exec(antes) ?? ORDEM.exec(antes)
   if (o) return MEIO.test(antes.slice(o.index + o[0].length))
-  return ABRE.test(antes) && SEGUE.test(depois) && !CENA.test(depois)
+  return ABRE.test(antes) && SEGUE.test(depois) && !CENA.test(depois) && !CONTA.test(depois)
 }
 function realismoForte(t: string): boolean {
-  for (const m of t.matchAll(REALISMO_FORTE)) if (!EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)) return true
+  for (const m of t.matchAll(REALISMO_FORTE)) if (!EVITA.test(m[0]) && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)) return true
   return false
 }
 

@@ -47,6 +47,21 @@ const NAO_E_PEDIDO = [
 ]
 // pares por língua: quem a cena mostra lendo, jogando, vendo ou desligando × o pedido de verdade; e "estilo realista" escrito em outra frase vence
 const CENA_OU_REAL = [
+  "Estilo visual: realista. Um filme animado sobre baleias é projetado na parede da sala de aula. A professora pausa a projeção.",
+  "Um filme animado sobre baleias é projetado na parede da sala de aula.",
+  "Estilo visual: realista. Crie um filme animado sobre baleias.",
+  "Visual: realista. Quero um vídeo animado.",
+  "Visual style – realistic. Crea un vídeo animado.",
+  "Styl wizualny: realistyczny. Stwórz film animowany o wielorybach.",
+  "Visueller Stil: sehr realistisch. Animierter Film über Wale.",
+  "Style visuel : réaliste. Crée une Roblox story.",
+  "Una película animada sobre ballenas se proyecta en la pared.",
+  "Krótki film animowany o wielorybach jest wyświetlany na ścianie.",
+  "Ein animierter Film über Wale wird an die Wand projiziert.",
+  "Animazione 3D di balene viene proiettata sul muro.",
+  "Um filme animado sobre baleias foi pausado pela professora.",
+  "Um filme animado sobre baleias foi feito pela turma.",
+  "A Roblox adventure story is loading in the classroom.",
   "Create a girl reading a Roblox horror story.",
   "Create a boy playing a Minecraft gameplay level.",
   "A girl reads a Roblox adventure story.",
@@ -81,6 +96,10 @@ const CENA_OU_REAL = [
   "Style: a boy reading a Roblox story."
 ]
 const PEDIDO_DE_VERDADE = [
+  "Crie um filme animado sobre baleias.",
+  "Um filme animado sobre baleias.",
+  "Una película animada sobre ballenas.",
+  "Estilo: não realista. Crie um filme animado sobre baleias.",
   "Quiero un vídeo animado sobre un faro.",
   "Crie um filme animado sobre um farol.",
   "Animazione 3D di un orso.",
@@ -129,7 +148,7 @@ const MUTANTES = [
   [TRAVA, "typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal", 'ideiaOriginal'],
   [TRAVA, 'return inteiro ? `${prompt}\\n${inteiro}` : prompt', 'return prompt'],
   [TELA, "return !inteiro ? 'photoreal' : inteiro === 'anime style' ? 'anime' : 'animated3d'", "return 'photoreal'"],
-  [MOD, ' || !pedido2612(f.antes, m[0], f.depois)', ''], [MOD, "  if (realismoForte(t)) return ''\n", ''], [MOD, 'if (CENA.test(antes) || PASSA_EM.test(depois)) return false', ''], [MOD, 'if (o) return MEIO.test(antes.slice(o.index + o[0].length))', 'if (o) return true'], [MOD, String.raw`|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})`, ''], [MOD, String.raw`|(?<!\p{L})(?:styles?|estilos?|stile?|styl\p{L}{0,3})\s*:?\s+(?:[\p{L}-]+[\s,]+){0,2}r[eé]alis\p{L}*`, ''], [MOD, ' && SEGUE.test(depois)', ''], [MOD, 'if (!EVITA.test(frase(t, m.index', 'if (true || !EVITA.test(frase(t, m.index'],
+  [MOD, ' || !pedido2612(f.antes, m[0], f.depois)', ''], [MOD, "  if (realismoForte(t)) return ''\n", ''], [MOD, 'if (CENA.test(antes) || PASSA_EM.test(depois)) return false', ''], [MOD, ' && !CONTA.test(depois)', ''], [MOD, '!EVITA.test(m[0]) && ', ''], [MOD, 'if (o) return MEIO.test(antes.slice(o.index + o[0].length))', 'if (o) return true'], [MOD, String.raw`|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})`, ''], [MOD, String.raw`(?:[\s:,;–—-]+[\p{L}]+){0,3}?[\s:,;–—-]+r[eé]alis\p{L}*`, 'nunca'], [MOD, ' && SEGUE.test(depois)', ''], [MOD, ' && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)', ''],
   [MOD, 'REALISMO.test(f.toda) || ', ''], [MOD, 'EVITA.test(f.antes) || ', ''], [MOD, ' || DE_OUTRA_COISA.test(t.slice(fim))', ''],
   [MOD, "if (acha(t, BLOCOS)) return 'Roblox-style 3D animated film'", ''], [MOD, "if (acha(t, ANIME)) return 'anime style'", ''],
   [MOD, 'semEstiloNegado(pedido.slice(0, TETO_2612))', 'pedido.slice(0, 600)'], [MOD, String.raw`  /\bfully\s+animated\b/iu,`, ''],
