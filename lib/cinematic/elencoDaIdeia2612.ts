@@ -6,6 +6,7 @@
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { ehPalavraDeGente2612 } from '@/lib/cinematic/fichaLimpa2612'
 import { generoDoNome } from '@/lib/cinematic/elencoEpoca'
+import { ehDaPessoa2612 } from '@/lib/cinematic/retratoFiel2612'
 import { DO_PEDIDO_2612 } from '@/lib/cinematic/fichaFielChave2612'
 
 export type ModoElencoDaIdeia2612 = 'off' | 'public'
@@ -80,14 +81,18 @@ export function comUmNomeSo2612(texto: string, papel: string, apelidos: readonly
 const NEUTRA = new Set(('with and the his her its their from hangs hanging around neck belt chest back side waist wearing wears wear distinctive detail small large long short thin round one single over under made that which has have having body face eyes hair skin fur scales tail wings head hands feet arms legs ears nose'
   + ' red blue green yellow orange purple pink brown black white grey gray golden gold silver dark light pale bright deep soft old young tall big tiny').split(' '))
 const palavras = (t: string) => (t.toLowerCase().match(/[\p{L}-]{3,}/gu) ?? []).map((w) => w.replace(/(?<=\p{L}{3})s$/u, ''))
+/** Neste pedaço a palavra é a coisa em si ("a golden bell hangs from its neck"), e não o tipo de outra ("wavy chestnut hair" numa história com "a wavy river"). Roupa, cabelo e corpo são da pessoa: nunca saem. */
+const ehACoisa = (pedaco: string, w: string): boolean => !ehDaPessoa2612(w) && new RegExp('(?<![\\p{L}])' + escapa(w) + 's?(?=\\s*(?:$|[,.;])|\\s+(?:hang|dangl|rest|tuck|slung|pinned|strapp|clipp|attach|tied|around|on|in|at|from|of|with|and|over|under|by|that|which)\\p{L}*)', 'iu').test(pedaco)
 /** A ficha que NÓS inventamos, sem o pedaço que fala de uma coisa da história. */
 export function semObjetoDaHistoria2612<F extends Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'canonica' | 'origem'>>(f: F, historia: string): F {
   if (f.origem === 'autor' || f.canonica.includes(DO_PEDIDO_2612)) return f
   // só COISA da história conta: palavra que ela usa com artigo ou dono ("a golden bell"). "late again" não tira "in their late sixties"
   const coisas = [...historia.matchAll(/(?<![\p{L}])(?:an?|the|his|her|their|its|my|your|this|that|one|two|no|um|uma|o|a|os|as|un|una|el|la|seu|sua|su)\s+((?:[\p{L}-]+\s*){1,3})/giu)].flatMap((m) => palavras(m[1])), daHistoria = new Set(coisas.filter((w) => !NEUTRA.has(w))), dele = new Set(palavras(f.nome + ' ' + f.nucleo)), [descricao, ...resto] = f.canonica.split('; ')
-  const pedacos = descricao.split(/(?=,\s)|(?=\s(?:with|and\s+an?|wearing|holding|carrying)\s)/u), ficam = pedacos.filter((p, i) => i === 0 || palavras(p).some((w) => dele.has(w)) || ehPalavraDeGente2612(p) || /(?<![\p{L}])(?:years?\s+old|teens|twenties|thirties|forties|fifties|sixties|seventies|eighties)(?![\p{L}])/iu.test(p) || !palavras(p).some((w) => daHistoria.has(w) && !dele.has(w) && !ehPalavraDeGente2612(w)))
+  const pedacos = descricao.split(/(?=,\s)|(?=\s(?:with|and\s+an?|wearing|holding|carrying)\s)/u), ficam = pedacos.filter((p, i) => i === 0 || palavras(p).some((w) => dele.has(w)) || ehPalavraDeGente2612(p) || /(?<![\p{L}])(?:years?\s+old|teens|twenties|thirties|forties|fifties|sixties|seventies|eighties)(?![\p{L}])/iu.test(p) || !palavras(p).some((w) => daHistoria.has(w) && !dele.has(w) && !ehPalavraDeGente2612(w) && ehACoisa(p, w)))
   if (ficam.length === pedacos.length) return f
-  return { ...f, canonica: [ficam.join('').replace(/[\s,]+$/u, '').replace(/\s+(?:with|and|wearing)$/iu, ''), ...resto].join('; ') }
+  // "with a satchel and a red scarf" sem a bolsa: "with a red scarf"
+  const comLigacao = ficam.map((p) => { const antes = pedacos[pedacos.indexOf(p) - 1], liga = antes !== undefined && !ficam.includes(antes) ? /^\s(with|wearing|holding|carrying)\s/iu.exec(antes)?.[1] : null; return liga ? p.replace(/^\sand\s/iu, ' ' + liga + ' ') : p })
+  return { ...f, canonica: [comLigacao.join('').replace(/[\s,]+$/u, '').replace(/\s+(?:with|and|wearing)$/iu, ''), ...resto].join('; ') }
 }
 
 // ── 4. a fala entre aspas ──
@@ -97,8 +102,9 @@ const COM_VERBO = new RegExp('(?:,\\s*|\\s+)(?:(?:and|while|as\\s+(?:he|she|it|t
 /** No filme narrado ninguém fala: "exclaiming, 'Master!'" sai, e o gesto fica. Texto escrito em objeto ("a sign that says…") tem regra própria e passa. */
 export function semFalaNaCena2612(cena: string): string {
   if (!/["“«'‘]/u.test(cena) || /(?<![\p{L}])(?:sign|label|letter|note|poster|banner|book|page|screen|headline|title|plaque|card)s?\s+(?:that\s+)?(?:say|read|show)/iu.test(cena)) return cena
-  // "He whispers 'run' to the boy": sem o verbo a frase fica sem gesto
-  const t = cena.replace(COM_VERBO, (m, p: string | undefined) => (/^\s*[,]|^\s*(?:and|while|as)\s|ing\b/iu.test(m.split(/["“«'‘]/u)[0]) ? p ?? '.' : ' gestures' + (p ?? ''))).replace(SO_A_FALA, (_m, p: string | undefined) => p ?? '')
+  // "He whispers 'run' to the boy": sem o verbo a frase fica sem gesto. A frase só ganha ponto quando acaba ali: "whispers "Wait!" and grabs his hand" continua
+  const fecho = (p: string | undefined, antes: string, resto: string) => p ?? (/^\s*(?:$|\p{Lu})/u.test(resto) && antes.trim() && !/[.!?]\s*$/u.test(antes) ? '.' : '')
+  const t = cena.replace(COM_VERBO, (m: string, p: string | undefined, i: number, toda: string) => (/^\s*[,]|^\s*(?:and|while|as)\s|ing\b/iu.test(m.split(/["“«'‘]/u)[0]) ? '' : ' gestures') + fecho(p, toda.slice(0, i), toda.slice(i + m.length))).replace(SO_A_FALA, (m: string, p: string | undefined, i: number, toda: string) => fecho(p, toda.slice(0, i), toda.slice(i + m.length)))
   return t === cena ? cena : t.replace(/\.(?=\s*[,.;])/gu, '').replace(/\s+(?=[.,;!?])/gu, '').replace(/([.!?])(?:\s*[.,])+/gu, '$1').replace(/[^\S\n]{2,}/gu, ' ')
 }
 

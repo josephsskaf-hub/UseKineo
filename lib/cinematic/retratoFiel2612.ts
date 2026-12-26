@@ -41,6 +41,8 @@ const COMECA_NEGANDO = /^(?:as\s+\p{L}+\s+as|like|once|formerly|not|never|no\s+l
 /** Os verbos que só querem dizer vestir. Todo outro ("usa uma lanterna", "lleva una caja", "porte une valise", "trägt eine Kiste") também é carregar: só conta com roupa ou acessório depois. */
 const SO_DE_VESTIR = /^(?:wears?|wore|wearing|(?:is|are|was)\s+wearing|(?:is|was)\s+dressed\s+in|dresses\s+in|veste|vestia|está\s+vestindo|viste|vestía|indossa)(?=\s)/iu, NAO_SE_VESTE = /^(?:an?\s+)?(?:\p{L}+\s+)?(?:smile|grin|frown|expression|look|mask\s+of\s+\p{L}+)(?![\p{L}])/iu
 const ACESSORIO = pal('glasses|sunglasses|necklaces?|earrings?|rings?|bracelets?|watch|crown|tiara|headphones|backpack|belt|mask|eyepatch|badge|óculos|colar|brincos?|anel|pulseira|relógio|coroa|mochila|cinto|máscara|gafas|collar|aretes|pendientes|anillo|reloj|corona|cinturón|lunettes|collier|bague|montre|couronne|ceinture|masque|brille|kette|ring|gürtel|krone|maske')
+/** Roupa, cabelo ou traço do corpo: é da pessoa. */
+export const ehDaPessoa2612 = (t: string): boolean => temRoupa(t) || temCabelo(t) || CORPO.test(t)
 /** Só brinco, óculos, anel: enfeita, não veste. A roupa de verdade continua faltando. */
 export const soAcessorio2612 = (t: string): boolean => ACESSORIO.test(t) && !temRoupa(t)
 /** Onde cada peça fica. O figurino da ficha é o primeiro que o pedido veste: a peça seguinte só entra onde ainda não há nada ("a red coat" + "heavy boots"), nunca por cima ("a school uniform" + "pink pajamas"). */
