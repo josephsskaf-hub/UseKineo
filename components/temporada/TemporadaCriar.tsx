@@ -2,7 +2,7 @@
 
 // TEMPORADA-2612 (T1) — à esquerda as escolhas, já marcadas; à direita a temporada escrita, que a pessoa muda sem gastar. Nada é filmado nem cobrado aqui.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Palco, Topo } from '@/components/fluxoA/Palco'
+import { LugarDoAviso, Palco, Topo } from '@/components/fluxoA/Palco'
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { menuLanguages } from '@/lib/ui/interfaceLanguage'
@@ -144,7 +144,8 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': escrevendo ? 'escreve' : cartas ? 'pronta' : 'vazia' }}>
     <Topo visitante={conta === null} />
     <section className="tp-lado">
-      <h1>{t('One idea. A whole season.')}</h1>
+      {/* Cada frase inteira na sua linha: "One idea. A" sozinho não diz nada. */}
+      <h1>{t('One idea. A whole season.').split(/(?<=[.!?])\s+/).map(f => <span key={f}>{f} </span>)}</h1>
       <div className="tp-caixa" data-falta={erro === 'Write your idea first.' || undefined}>
         <textarea ref={caixa} value={ideia} maxLength={IDEIA_MAX} rows={3} dir="auto" aria-label={t('What is your story about?')} placeholder={t('A lighthouse keeper finds a door under the sea.')} onChange={x => { setIdeia(x.target.value); setErro(null) }} />
       </div>
@@ -159,6 +160,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
       <label className="tp-lingua"><span>{t('Language')}</span><select value={e.lingua} onChange={x => { linguaTocada.current = true; mudar({ lingua: x.target.value as Lingua }) }}>{nativas.map(o => <option key={o.code} value={o.code}>{o.native}</option>)}</select></label>
       {erro && <p className="tp-erro" role="alert">{t(erro)}</p>}
       <button type="button" className="fa-vai tp-vai" disabled={escrevendo} data-temporada-escrever="" onClick={() => void escrever()}>{t(escrevendo ? 'Writing your season…' : cartas ? 'Write another season' : 'Show me my season')}</button>
+      <LugarDoAviso />
     </section>
     <section className="tp-temporada" ref={resultado} aria-busy={escrevendo}>
       {cartas ? <>
