@@ -1,0 +1,23 @@
+execucao 51913023627 · tipos success · montagem success
+
+## RESUMO
+total 2 · verdes 1 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-cena-publica-1911.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-cena-publica-1911.mjs
+FAIL test-cena-publica-1911:
+  P3 com o teto gasto, a próxima espera nem começa (o caminho de hoje)
