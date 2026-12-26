@@ -9,8 +9,8 @@ import { stripe } from '@/lib/stripe'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 import type { KitBfCheckoutDeps } from '@/lib/stripe/kitBfCheckout'
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco'
-import { carrinhoDaPessoa, guardarSessao, outraTentativa } from '@/lib/temporada2612/carrinho'
-import { assentar, desocupar, fimDaPagina, lerNaStripe } from '@/lib/temporada2612/conciliar'
+import { carrinhoDaPessoa, guardarSessao, outraTentativa, rostoDaCompra } from '@/lib/temporada2612/carrinho'
+import { assentar, desocupar, fimDaPagina, portaDaStripe } from '@/lib/temporada2612/conciliar'
 import { ehNumero, PACOTE_DA_TEMPORADA, precoDaTemporada2612, TELA_DA_TEMPORADA, type MotivoDaCompra } from '@/lib/temporada2612/compra'
 import { temporadaVisivel2612 } from '@/lib/temporada2612/release'
 
@@ -46,28 +46,31 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
   if (!lido) return volta('season')
   const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency
   let c = lido
-  const ler = lerNaStripe(stripe)
+  const porta = portaDaStripe(stripe)
   // Três voltas bastam: a página velha expirou, outra aba andou no mesmo instante, a história estava presa numa página já fechada. A quarta é defeito, e não se tenta para sempre.
   for (let i = 0; i < 4; i++) {
     if (c.order_id && c.stripe_session_id) return pago(c.stripe_session_id)
     if (c.stripe_session_id) {
       let s: Stripe.Checkout.Session
       // Sem saber como está a página anterior, não se abre outra: ela pode estar paga.
-      try { s = await ler(c.stripe_session_id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
+      try { s = await porta.ler(c.stripe_session_id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
       const fim = fimDaPagina(s)
       if (fim === 'aberta' && s.url) return NextResponse.redirect(s.url)
       // Paga: o pedido nasce agora, se o aviso ainda não chegou. Morta: fica anotado, e a história volta para a lista antes de tentar de novo.
-      await assentar(db, s)
+      await assentar(db, s, porta)
       // Só a página que morreu dá lugar a outra. Pagamento lento a caminho, ou resposta que não se entende, vai para a tela que espera por ele: nunca uma segunda cobrança.
       if (fim !== 'morta') return pago(s.id)
     }
     if (c.stripe_session_id || agora() - Date.parse(c.opened_at) > PARA_NASCER_MS) {
       let outra = await outraTentativa(db, c, moeda)
-      if (!outra.ok && outra.motivo === 'story_held' && c.story_id && await desocupar(db, c.story_id, c.id, ler)) outra = await outraTentativa(db, c, moeda)
+      if (!outra.ok && outra.motivo === 'story_held' && c.story_id && await desocupar(db, c.story_id, c.id, porta)) outra = await outraTentativa(db, c, moeda)
       if (!outra.ok) return volta(outra.motivo)
       c = outra.carrinho
       continue
     }
+    // Página nova só com o rosto ainda de pé: entre guardar o carrinho e pagar, o piloto pode ter deixado de servir.
+    const rosto = await rostoDaCompra(db, user.id, { historia: c.story_id, piloto: c.face_video_id })
+    if (!rosto) return volta(rosto === null ? 'database' : c.story_id ? 'story_unavailable' : 'face')
     Object.assign(contexto, { season_cart: c.id, episodes: c.episodes, ready_story: c.story_id !== null, unit_amount: precoDaTemporada2612(c.episodes)?.centavos ?? null, settlement_currency: c.currency, charge_amount: c.price_minor, attempt: c.attempt })
     const perfil = await db.from('profiles').select('email, stripe_customer_id').eq('id', user.id).maybeSingle(), p = perfil.data as { email?: string | null; stripe_customer_id?: string | null } | null
     const metadata: Record<string, string> = { pack: PACOTE_DA_TEMPORADA, supabase_user_id: user.id, season_cart: c.id, season_episodes: String(c.episodes) }

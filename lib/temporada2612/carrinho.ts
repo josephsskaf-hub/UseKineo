@@ -4,17 +4,19 @@ import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { settlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { ehCompraDaTemporada, ehNumero, precoDaTemporada2612, type MotivoDaCompra } from './compra'
+import { carregarHerancaDoFilme1_0612 } from '@/lib/cinematic/herancaPersonagemServer0612'
+import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople'
 import type { Conteudo } from './estoque'
-import { creditosPorEpisodio, STORIES } from './pedido'
+import { creditosPorEpisodio, rostoServe2612, STORIES } from './pedido'
 
 export const CARTS = 'season_carts'
-export type Carrinho = { id: string; user_id: string; story_id: string | null; episodes: number; price_minor: number; currency: string; attempt: number; opened_at: string; stripe_session_id: string | null; /** Quando se soube que a página não recebe mais pagamento. */ session_closed_at: string | null; order_id: string | null }
-export const CARRINHO_COLUNAS = 'id, user_id, story_id, episodes, price_minor, currency, attempt, opened_at, stripe_session_id, session_closed_at, order_id'
+export type Carrinho = { id: string; user_id: string; story_id: string | null; face_video_id: string | null; episodes: number; price_minor: number; currency: string; attempt: number; opened_at: string; stripe_session_id: string | null; /** Quando se soube que a página não recebe mais pagamento. */ session_closed_at: string | null; order_id: string | null }
+export const CARRINHO_COLUNAS = 'id, user_id, story_id, face_video_id, episodes, price_minor, currency, attempt, opened_at, stripe_session_id, session_closed_at, order_id'
 /** O banco devolve a linha inteira; daqui para fora a história não sai. */
 export const lerCarrinho = (x: unknown): Carrinho | null => {
   const c = (Array.isArray(x) ? x[0] : x) as Carrinho | null | undefined
   return c && ehNumero(c.id) && Number.isInteger(c.episodes) && Number.isInteger(c.price_minor) && c.price_minor > 0 && typeof c.currency === 'string' && Number.isInteger(c.attempt)
-    ? { id: c.id, user_id: c.user_id, story_id: c.story_id ?? null, episodes: c.episodes, price_minor: c.price_minor, currency: c.currency, attempt: c.attempt, opened_at: c.opened_at, stripe_session_id: c.stripe_session_id ?? null, session_closed_at: c.session_closed_at ?? null, order_id: c.order_id ?? null } : null
+    ? { id: c.id, user_id: c.user_id, story_id: c.story_id ?? null, face_video_id: c.face_video_id ?? null, episodes: c.episodes, price_minor: c.price_minor, currency: c.currency, attempt: c.attempt, opened_at: c.opened_at, stripe_session_id: c.stripe_session_id ?? null, session_closed_at: c.session_closed_at ?? null, order_id: c.order_id ?? null } : null
 }
 /** Quanto a Stripe cobra, na moeda desta pessoa. Sai da tabela: nada vem do navegador. */
 export function cobrancaDaTemporada(episodios: number, moeda: SettlementCurrency): { valor: number; moeda: SettlementCurrency } | null {
@@ -22,7 +24,20 @@ export function cobrancaDaTemporada(episodios: number, moeda: SettlementCurrency
   return p ? { valor: settlementAmountMinor(p.centavos, moeda), moeda } : null
 }
 
-const DO_BANCO: readonly [RegExp, MotivoDaCompra][] = [[/season_story_sold/, 'story_sold'], [/season_story_held/, 'story_held'], [/season_story_unavailable|season_pilot_not_ready/, 'story_unavailable'], [/season_face_not_yours/, 'face'], [/season_cart_episodes|season_carts_content/, 'season']]
+const DO_BANCO: readonly [RegExp, MotivoDaCompra][] = [[/season_story_sold/, 'story_sold'], [/season_story_held/, 'story_held'], [/season_story_changed/, 'story_changed'], [/season_story_unavailable|season_pilot_not_ready/, 'story_unavailable'], [/season_face_not_yours/, 'face'], [/season_cart_episodes|season_carts_content/, 'season']]
+/** Antes de cobrar: o piloto de onde sai o rosto tem ficha ou foto de personagem que a fila consiga usar? É a mesma leitura que o episódio faz antes de gravar; sem ela, a pessoa
+ *  pagaria e todo episódio seria recusado. Sem piloto, o rosto nasce no episódio 1. null = não deu para ler. */
+export async function rostoDaCompra(db: SupabaseClient, conta: string, c: { historia: string | null; piloto: string | null }): Promise<boolean | null> {
+  let video = c.piloto, dono = conta
+  if (c.historia) {
+    const h = await db.from(STORIES).select('pilot_video_id, pilot_owner_id').eq('id', c.historia).maybeSingle(), p = h.data as { pilot_video_id?: string | null; pilot_owner_id?: string | null } | null
+    if (h.error) return null
+    if (!p?.pilot_video_id || !p.pilot_owner_id) return false
+    video = p.pilot_video_id; dono = p.pilot_owner_id
+  }
+  return video === null || rostoServe2612({ tipo: 'sim', video, dono }, await carregarHerancaDoFilme1_0612(db, dono, video, n => semFamosoNoTextoDoMotor2511(n, { contexto: n })), 2)
+}
+
 export type CarrinhoAberto = { ok: true; carrinho: Carrinho } | { ok: false; motivo: MotivoDaCompra }
 const respondeu = (data: unknown, error: { message: string } | null, onde: string): CarrinhoAberto => {
   if (error) { console.error(`[temporada] ${onde}:`, error.message); return { ok: false, motivo: DO_BANCO.find(([re]) => re.test(error.message))?.[1] ?? 'database' } }
@@ -55,7 +70,7 @@ export async function carrinhoDaPessoa(db: SupabaseClient, conta: string, id: st
 export async function outraTentativa(db: SupabaseClient, c: Carrinho, moeda: SettlementCurrency): Promise<CarrinhoAberto> {
   const q = cobrancaDaTemporada(c.episodes, moeda)
   if (!q) return { ok: false, motivo: 'season' }
-  const { data, error } = await db.rpc('season_retry_cart_2612', { p_cart: c.id, p_user: c.user_id, p_attempt: c.attempt, p_seen: c.stripe_session_id, p_price: q.valor, p_currency: q.moeda, p_credits: creditosPorEpisodio() })
+  const { data, error } = await db.rpc('season_retry_cart_2612', { p_cart: c.id, p_user: c.user_id, p_attempt: c.attempt, p_seen: c.stripe_session_id, p_episodes: c.episodes, p_price: q.valor, p_currency: q.moeda, p_credits: creditosPorEpisodio() })
   return respondeu(data, error, 'cart retry')
 }
 /** Anota a página de pagamento, antes de a pessoa receber o endereço. false = o carrinho já anda com outra tentativa, ou a vez da história caiu: esta página não vale. */
