@@ -20,6 +20,8 @@ export const IDEIA_MIN = 8, IDEIA_MAX = 600
 
 /** Personagem fala só em inglês, por enquanto: noutra língua, quem conta é o narrador. */
 export const podeFalar = (lingua: Lingua): boolean => lingua === 'en'
+/** O que já se escreve e ainda não se filma. A compra recusa com o mesmo motivo (estoque.ts e app/api/temporada/comprar); a tela diz antes, no lugar do botão. */
+export const aindaNaoSeFilma = (e: Pick<Escolhas, 'voz' | 'elenco'>): 'voice' | 'photo' | null => e.voz === 'personagens' ? 'voice' : e.elenco === 'minha_foto' ? 'photo' : null
 const um = <T extends string | number>(lista: readonly T[], v: unknown, padrao: T): T => lista.includes(v as T) ? v as T : padrao
 export function lerEscolhas(v: unknown): Escolhas {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>, p = ESCOLHAS_PADRAO, lingua = um(LINGUAS, o.lingua, p.lingua)
