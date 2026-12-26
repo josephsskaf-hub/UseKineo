@@ -127,12 +127,14 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
     }
     if (citados.length) { dono = new RegExp('^(?:\\p{L}+,\\s+)?' + escapa(citados[0]) + '(?![\\p{L}\\p{N}])', 'u').test(frase) || citados.length === 1 ? citados[0] : null; if (dono) vale = soODono(frase, dono, new RegExp('(?<![\\p{L}\\p{N}])' + escapa(dono) + '(?:\\s+' + E + '\\s|,\\s)', 'u').test(frase)); continue }
     if (!dono) continue
-    const x = junto.get(dono)!, g = x.genero
+    const x = junto.get(dono)!, g = x.genero, valia = vale
+    // toda frase pode trazer gente nova, também a que começa por "She": a dúvida nasce aqui e segue para as próximas
+    { const semPronome = frase.replace(/^\p{L}+\s+/u, ''), agora = soODono(new RegExp('^(?:' + ELA + '|' + ELE + '|' + ELES + ')\\s', 'iu').test(frase) ? semPronome : frase, dono, new RegExp('^(?:' + ELA + '|' + ELE + '|' + ELES + ')\\s+' + E + '\\s', 'iu').test(frase)); vale = { woman: vale.woman && agora.woman, man: vale.man && agora.man, plural: vale.plural && agora.plural } }
     const pron = new RegExp('^(' + ELA + '|' + ELE + '|' + ELES + ')\\s+(.+)$', 'iu').exec(frase), poss = /^(her|his|their)\s+(.+?)\s+(is|are|was|were)\s+(.+)$/iu.exec(frase)
     const deQuem = (w: string): 'man' | 'woman' | null => (new RegExp('^(?:' + ELA + '|her)$', 'iu').test(w) ? 'woman' : new RegExp('^(?:' + ELE + '|his)$', 'iu').test(w) ? 'man' : null)
     if (pron || poss) {
       const gp = deQuem((pron ?? poss)![1])
-      if (gp ? !vale[gp] : !vale.plural) continue // "They wear blue uniforms" depois dos gêmeos: não é dela
+      if (gp ? !valia[gp] : !valia.plural) continue // "They wear blue uniforms" depois dos gêmeos: não é dela
       if (g && gp && g !== gp) continue // "He wears…" depois da June: é de outro
       if (pron) {
         x.genero ??= gp
@@ -143,7 +145,6 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
       } else if (poss) { const parte = poss[2] + ' ' + poss[4]; if (temCabelo(poss[2]) || CORPO.test(poss[2])) poe(dono, ['with ' + soDescricao(poss[4]) + ' ' + poss[2]]); else if (temRoupa(poss[2]) && temRoupa(parte)) poe(dono, ['wearing ' + soDescricao(poss[4]) + ' ' + poss[2]]) }
       continue
     }
-    const agora = soODono(frase, dono, false); vale = { woman: vale.woman && agora.woman, man: vale.man && agora.man, plural: vale.plural && agora.plural }
     // outra pessoa entrou na frase ("An old man opens the door"): "he" já não é o dono; "she" ainda pode ser
     if (new RegExp('(?<![\\p{L}])' + ARTIGO + '\\s+', 'iu').test(frase) && ehPalavraDeGente2612(frase)) { const outro = generoEscrito(frase); if (!outro || !g || outro === g) dono = null }
   }

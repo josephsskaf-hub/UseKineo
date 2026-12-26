@@ -33,7 +33,7 @@ function acaoDe(texto: string): string {
 }
 /** "carrying Clara's red coat" traz o casaco, não a Clara; "close-up of Clara's hands" mostra a Clara. */
 function semCoisaDela(acao: string, elenco: readonly FichaDoPlano2612[]): string {
-  return elenco.reduce((t, f) => t.replace(new RegExp('(?<![\\p{L}])' + f.nome.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + "['’]s?((?:\\s+[\\p{L}-]+){1,4})", 'gu'), (m, coisa: string) => (PARTE_DO_CORPO.test(coisa.split(/\s+(?:and|on|in|at|with|as|while|is|are)(?=\s|$)/iu)[0]) || /(?<![\p{L}])(?:hair|back|silhouette|profile|reflection|smile|head|body|feet|neck)(?![\p{L}])/iu.test(coisa) ? m : ' the' + coisa)), acao)
+  return elenco.reduce((t, f) => t.replace(new RegExp('(?<![\\p{L}])' + f.nome.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + "['’]s?((?:\\s+[\\p{L}-]+){1,4})", 'gu'), (m, coisa: string) => { const dela = coisa.split(/\s+(?:and|or|on|in|at|to|with|as|while|is|are|over|under|against|into|onto|from|of|near|behind|for|by|around|across|through|before|after|toward|towards|beside|up|down|off|out)(?=\s|$)/iu)[0]; return PARTE_DO_CORPO.test(dela) || /(?<![\p{L}])(?:hair|back|silhouette|profile|reflection|smile|head|body|feet|neck)(?![\p{L}])/iu.test(dela) ? m : ' the' + coisa }), acao)
 }
 /** Quem está no plano, e se há alguém nele. */
 export function quemEstaNoPlano2612(acao: string, elenco: readonly FichaDoPlano2612[], antes: readonly string[]): { nomes: string[]; alguem: boolean } {
