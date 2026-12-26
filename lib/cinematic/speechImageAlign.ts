@@ -25,7 +25,7 @@ export type AlignScene = { voiceover: string; shot: string }
 // o leu ("big sock: blue; small sock: red"). Vai para o evento scene_speech_alignment (states) e alimenta o juiz.
 export type AlignRewrite = { index: number; before: string; shot: string; why: string; state?: string }
 export type AlignState = { index: number; state: string }
-export type AlignReport = { scenes: number; rewritten: number; kept: number; examples: Array<{ scene: number; why: string; before: string; after: string }>; ms: number; model: string }
+export type AlignReport = { /** KINEO-AJUSTE-SEM-ESCRITA-2612 — reescritas recusadas por acrescentar placa, mapa, logotipo… */ text_refused?: number; scenes: number; rewritten: number; kept: number; examples: Array<{ scene: number; why: string; before: string; after: string }>; ms: number; model: string }
 export type AlignResult = { rewritten: AlignRewrite[]; relato: AlignReport; states: AlignState[] }
 
 // KINEO-SEM-LETRAS-2026-09-21 — cópia LITERAL de sceneStyle.NO_TEXT_OBJECT_DIRECTION (este módulo é puro, sem imports:
@@ -103,12 +103,21 @@ export function buildAlignMessages(input: { topic: string; scenes: AlignScene[];
   ]
 }
 
+// KINEO-AJUSTE-SEM-ESCRITA-2612 — a regra acima proíbe placa, mapa, logotipo e mensagem na tela, e mesmo assim o supervisor punha um deles em 10 de 400 reescritas: a floresta da ilha virou
+// "a sign indicating no entry", e o filme abriu com uma placa de letras tortas. Reescrita que acrescenta coisa escrita que nem a cena nem a fala tinham não vale: fica a cena de antes.
+const COISA_ESCRITA_2612 = /(?<![\p{L}])(?:(?:sign(?:s|age|posts?)?)(?!\s+of(?![\p{L}]))(?!\s+language)|placards?|posters?|billboards?|banners?|labels?|plaques?|nameplates?|name\s*tags?|price\s+tags?|licen[cs]e\s+plates?|headlines?|newspapers?|notice\s*boards?|bulletin\s+boards?|chalkboards?|whiteboards?|scoreboards?|maps?|charts?|graphs?|diagrams?|infographics?|logos?|captions?|subtitles?|inscriptions?|calendars?|text\s+(?:messages?|notifications?|overlay)|on-?screen\s+text|(?:the\s+)?words?\s+["'“‘]|(?:reads?|reading|saying|says|displaying|showing)\s*:?\s*["'“‘])/giu
+const familiaDaEscrita = (m: string): string => m.toLowerCase().replace(/[^\p{L}]+/gu, '').replace(/(?:age|posts?|s)$/u, '')
+/** As coisas escritas que a reescrita acrescentou à cena, e que a fala não pede. */
+export function escritaAcrescentada2612(antes: string, depois: string, fala: string): string[] {
+  const tinha = new Set((`${antes} ${fala}`.match(COISA_ESCRITA_2612) ?? []).map(familiaDaEscrita))
+  return [...new Set((depois.match(COISA_ESCRITA_2612) ?? []).map(familiaDaEscrita))].filter((x) => !tinha.has(x))
+}
 /** Do JSON do modelo para a lista de reescritas aceitas. Exportado para o guardião. */
 export function parseAlignReply(raw: string, scenes: AlignScene[]): AlignRewrite[] {
   return parseAlignReplyFull(raw, scenes).rewritten
 }
 /** KINEO-LIVRO-DE-ESTADO-2026-09-19 — reescritas + estado por cena (o estado vale para KEEP e REWRITE). */
-export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewritten: AlignRewrite[]; states: AlignState[] } {
+export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewritten: AlignRewrite[]; states: AlignState[]; semEscrita?: number } {
   let parsed: { scenes?: unknown }
   try {
     parsed = JSON.parse(raw) as { scenes?: unknown }
@@ -118,6 +127,7 @@ export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewrit
   if (!Array.isArray(parsed.scenes)) return { rewritten: [], states: [] }
   const out: AlignRewrite[] = []
   const states: AlignState[] = []
+  let semEscrita = 0
   for (const item of parsed.scenes as Array<Record<string, unknown>>) {
     const i = typeof item?.i === 'number' ? Math.round(item.i) - 1 : -1
     if (i < 0 || i >= scenes.length) continue
@@ -128,9 +138,10 @@ export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewrit
     // Reescrita vazia, curta demais ou idêntica não vale; só uma por cena.
     if (shot.length < 15 || shot === scenes[i].shot.trim()) continue
     if (out.some((o) => o.index === i)) continue
+    if (escritaAcrescentada2612(scenes[i].shot, shot, scenes[i].voiceover).length > 0) { semEscrita++; continue } // KINEO-AJUSTE-SEM-ESCRITA-2612
     out.push({ index: i, before: scenes[i].shot, shot: shot.slice(0, 600), why: typeof item.why === 'string' ? item.why.slice(0, 120) : '', ...(state ? { state } : {}) })
   }
-  return { rewritten: out, states }
+  return { rewritten: out, states, ...(semEscrita > 0 ? { semEscrita } : {}) }
 }
 
 /**
@@ -168,12 +179,13 @@ export async function alignShotsToSpeech(
     })
     if (!res.ok) return null
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-    const { rewritten, states } = parseAlignReplyFull(data.choices?.[0]?.message?.content ?? '', scenes)
+    const { rewritten, states, semEscrita } = parseAlignReplyFull(data.choices?.[0]?.message?.content ?? '', scenes)
     const ms = Date.now() - started
     return {
       rewritten,
       states,
       relato: {
+        ...(semEscrita ? { text_refused: semEscrita } : {}),
         scenes: scenes.length,
         rewritten: rewritten.length,
         kept: scenes.length - rewritten.length,
