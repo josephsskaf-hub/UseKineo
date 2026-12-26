@@ -100,7 +100,6 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Tu navegador no pudo guardar este borrador. Permite el almacenamiento de sesión e inténtalo otra vez.",
     "Episode {n} of {title}": "Episodio {n} de {title}",
     "Clear": "Borrar",
-    "See the whole season": "Ver la temporada completa",
     "From your last film.": "De tu última película."
   },
   "de": {
@@ -204,7 +203,6 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Dein Browser konnte diesen Entwurf nicht speichern. Erlaube den Sitzungsspeicher und versuche es noch einmal.",
     "Episode {n} of {title}": "Folge {n} von {title}",
     "Clear": "Leeren",
-    "See the whole season": "Die ganze Staffel ansehen",
     "From your last film.": "Aus deinem letzten Film."
   },
   "fr": {
@@ -308,7 +306,6 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Votre navigateur n’a pas pu enregistrer ce brouillon. Autorisez le stockage de session et réessayez.",
     "Episode {n} of {title}": "Épisode {n} de {title}",
     "Clear": "Effacer",
-    "See the whole season": "Voir toute la saison",
     "From your last film.": "Tiré de votre dernier film."
   },
   "it": {
@@ -412,7 +409,6 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Il browser non ha potuto salvare questa bozza. Consenti l’archiviazione di sessione e riprova.",
     "Episode {n} of {title}": "Episodio {n} di {title}",
     "Clear": "Svuota",
-    "See the whole season": "Vedi tutta la stagione",
     "From your last film.": "Dal tuo ultimo film."
   },
   "ru": {
@@ -516,7 +512,6 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Браузер не смог сохранить черновик. Разрешите хранение данных сеанса и попробуйте ещё раз.",
     "Episode {n} of {title}": "Серия {n} · {title}",
     "Clear": "Очистить",
-    "See the whole season": "Посмотреть весь сезон",
     "From your last film.": "Из вашего последнего фильма."
   },
   "he": {
@@ -620,7 +615,6 @@
     "Your browser could not save this draft. Allow session storage and try again.": "הדפדפן לא הצליח לשמור את הטיוטה. אפשרו אחסון של הסשן ונסו שוב.",
     "Episode {n} of {title}": "פרק {n} של {title}",
     "Clear": "ניקוי",
-    "See the whole season": "לצפייה בכל העונה",
     "From your last film.": "מהסרט האחרון שלכם."
   },
   "nl": {
@@ -724,7 +718,6 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Je browser kon dit concept niet bewaren. Sta sessieopslag toe en probeer het opnieuw.",
     "Episode {n} of {title}": "Aflevering {n} van {title}",
     "Clear": "Wissen",
-    "See the whole season": "Bekijk het hele seizoen",
     "From your last film.": "Uit je laatste film."
   },
   "pl": {
@@ -828,7 +821,6 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Przeglądarka nie zapisała tego szkicu. Zezwól na pamięć sesji i spróbuj ponownie.",
     "Episode {n} of {title}": "Odcinek {n}: {title}",
     "Clear": "Wyczyść",
-    "See the whole season": "Zobacz cały sezon",
     "From your last film.": "Z twojego ostatniego filmu."
   }
 }
