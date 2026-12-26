@@ -79,7 +79,7 @@ function frasesDoObjeto0412(p: string): string[] {
   const base = SUPERFICIES.flatMap((s) => {
     if (s === SUPERFICIES[1]) return TELA_0412.test(p) ? [s.frase] : []
     if (s === SUPERFICIES[2]) return PAGINA_ANTIGA_0412.test(p) || (PAGINA_0412.test(p) && PAPEL_VELHO_0412.test(p)) ? [s.frase] : PAGINA_0412.test(p) ? [PAGINA_LIMPA_0412] : []
-    if (s === SUPERFICIES[4] && s.re.test(p) && recipienteComMaterial2612(p)) return [EMBALAGEM_DO_MATERIAL_2612] // KINEO-EMBALAGEM-DO-MATERIAL-2612 — a garrafa de vidro continua de vidro
+    if (s === SUPERFICIES[4] && s.re.test(p) && (recipienteComMaterial2612(p) || p.toLowerCase().includes(EMBALAGEM_DO_MATERIAL_2612) /* a regra do filme já está no plano */)) return [EMBALAGEM_DO_MATERIAL_2612] // KINEO-EMBALAGEM-DO-MATERIAL-2612 — a garrafa de vidro continua de vidro
     return s.re.test(p) ? [s.frase] : []
   })
   if (SUPERFICIE_FACHADA_FOLHA_0612) {

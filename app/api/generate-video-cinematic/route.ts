@@ -24,6 +24,7 @@ import { planoComCloseSemMarca0112 } from '@/lib/cinematic/closeSemMarca0112' //
 import { travarElencoCanonico, pedidoSemGente, planoComElencoCanonico, elencoCanonicoLigado, ELENCO_CANONICO_0112_VERSAO, EVENTO_ELENCO_CANONICO_0112, type ElencoCanonico } from '@/lib/cinematic/elencoCanonico0112' // KINEO-ELENCO-CANONICO-0112 [dono 01/12 18:49 "B: só construir"] — uma ficha por personagem, descritor fixo, sem gente na maquete
 import { comSuperficieSemTexto } from '@/lib/cinematic/superficieSemTexto' // KINEO-CENA-PEDIDO-3010
 import { comSuperficieNoPlano } from '@/lib/cinematic/superficieSemTexto' // KINEO-BALAO-SEM-LETRA-1111
+import { comEmbalagemDoFilme2612, filmeComMaterial2612 } from '@/lib/cinematic/embalagemDoMaterial2612' // KINEO-EMBALAGEM-DO-MATERIAL-2612 — uma regra só por filme
 import { semMarcoAnacronico } from '@/lib/cinematic/marcoAnacronico' // KINEO-MARCO-ANACRONICO-1111
 import { lugarDasCenas, lugarAridoDosPlanos, comLugarDoFilme } from '@/lib/cinematic/pessoaDoPedido' // KINEO-LUGAR-UNICO-1111
 import { KLING4_PLANO_FINAL, KLING4_PLANO_FINAL_VERSAO, planoFinalLigado, planoFinalEmMovimento } from '@/lib/kling4PlanoFinal' // KINEO-K4-PLANO-FINAL-1111
@@ -6721,7 +6722,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
           elenco: personagemElenco.elenco, preservarElenco: !!qualidadeHerdada })
         const luzHollywood = qualidadeHerdada ? null : luzDoPedido(pedidoDoCliente) // KINEO-UNIVERSAL-HOLLYWOOD-1111 [CEO 11/11, tabela de cobertura] — a luz do pedido e o relógio de ponteiros também na estrada hollywood (Kling 4 pago, H3, H3 Max, S25): antes só a clássica os tinha
         const lugarHollywood = qualidadeHerdada ? null : lugarDoPedidoDoCliente(pedidoDoCliente) // KINEO-LUGAR-DO-PEDIDO-1111 — o lugar do pedido também na estrada hollywood
-        plan.scenes.forEach((scene, i) => { const base = comLugarDoPedido(relogioComPonteiros(quality.prompts[i]), lugarHollywood); const comSuperficie = comLuzDoPedido(comSuperficieSemTexto(base), luzHollywood); const comLuz = comLuzDoPedido(base, luzHollywood); scene.prompt = comSuperficie.length <= 2500 ? comSuperficie : comLuz.length <= 2500 ? comLuz : base }) // KINEO-UNIVERSAL-HOLLYWOOD-1111 — passou de 2500: sai primeiro a frase da superfície; a luz e o relógio ficam // KINEO-EMBALAGEM-SEM-LETRA-0411 — a estrada hollywood também descreve em positivo a superfície que ganha letra (o Kling 4 já tinha; agora Kling 3, H3, Omni e S25)
+        plan.scenes.forEach((scene, i) => { const base = comLugarDoPedido(relogioComPonteiros(quality.prompts[i]), lugarHollywood); const comSuperficie = comLuzDoPedido(typeof comEmbalagemDoFilme2612 === 'function' ? comEmbalagemDoFilme2612(comSuperficieSemTexto(base), filmeComMaterial2612(quality.prompts)) : comSuperficieSemTexto(base), luzHollywood); const comLuz = comLuzDoPedido(base, luzHollywood); scene.prompt = comSuperficie.length <= 2500 ? comSuperficie : comLuz.length <= 2500 ? comLuz : base }) // KINEO-UNIVERSAL-HOLLYWOOD-1111 — passou de 2500: sai primeiro a frase da superfície; a luz e o relógio ficam // KINEO-EMBALAGEM-SEM-LETRA-0411 — a estrada hollywood também descreve em positivo a superfície que ganha letra (o Kling 4 já tinha; agora Kling 3, H3, Omni e S25)
         if (ideiaNaFicha && !qualidadeHerdada) plan.scenes.forEach((scene) => { scene.prompt = comIdeiaNaCena(scene.prompt, ideiaNaFicha, { semPessoa: tagFacelessPresente }) }) // KINEO-IDEIA-FICHA-ASSUNTO-1211 (C) — estrada hollywood (Kling 4 pago, H3, H3 Max, S25): pessoa e produto da ideia em todo plano
         plan.scenes.forEach((scene) => { scene.prompt = semMarcoAnacronico(scene.prompt) }) // KINEO-MARCO-ANACRONICO-1111 — o mesmo na estrada hollywood (Kling 4 pago, H3, H3 Max, S25)
         plan.styleSheet = styleAnchor.lookPhrase + styleAnchor.suffix
@@ -8403,7 +8404,11 @@ ${prompt}`, narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: v
     } // KINEO-ROMANCE-ADULTO-2026-10-13
 
     if (seedanceShortFilm) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = sanitizarObjetos15(classicScenePrompts[i], seedanceShortFilm) // KINEO-FILME15-PERFEITO-2610 — final visual vector, before still/clip; narration stays intact
-    for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = comSuperficieSemTexto(classicScenePrompts[i]) // KINEO-CENA-PEDIDO-3010 — revisor 29/10: lousa/tela/página/placa saíam com letra inventada; a superfície vai descrita em positivo (o motor não tem negativo)
+    for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = comSuperficieSemTexto(classicScenePrompts[i])
+    // KINEO-EMBALAGEM-DO-MATERIAL-2612 — a história tem uma garrafa de vidro: a regra do material vale em todas as cenas, nas fotos e nas partes
+    const materialDoFilme2612 = typeof filmeComMaterial2612 === 'function' && filmeComMaterial2612([...classicScenePrompts, ...parsedScript.segments.map((s) => s.pexelsQuery), prompt])
+    const embalagem2612 = (p: string, teto?: number) => (materialDoFilme2612 ? comEmbalagemDoFilme2612(p, true, teto) : p)
+    for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = embalagem2612(classicScenePrompts[i]) // KINEO-CENA-PEDIDO-3010 — revisor 29/10: lousa/tela/página/placa saíam com letra inventada; a superfície vai descrita em positivo (o motor não tem negativo)
     for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = semMarcoAnacronico(classicScenePrompts[i]) // KINEO-MARCO-ANACRONICO-1111 [CEO 11/11 noite, Mona Lisa 1911] — marco construído depois da época ("its iconic glass pyramid" de 1989 numa cena de 1913) vira o que estava ali; antes das imagens-chave
     { const luzPedida = qualidadeHerdada ? null : luzDoPedido(pedidoDoCliente); if (luzPedida) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = comLuzDoPedido(classicScenePrompts[i], luzPedida) } // KINEO-LUZ-DO-PEDIDO-1111 — a luz que o cliente pediu (só a luz, nunca a frase de ação) chega a toda cena (still e clipe); 657ad797: pedido de sol pelas janelas, prova saiu à noite
     { const lugarPedido = qualidadeHerdada ? null : lugarDoPedidoDoCliente(pedidoDoCliente); if (lugarPedido) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = comLugarDoPedido(classicScenePrompts[i], lugarPedido)
@@ -8470,7 +8475,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const textoDaCamera2612 = (visual: string, i: number, gratis: boolean): string | null => {
       if (typeof planoDoGeminiLigado2612 !== 'function' || !planoDoGeminiLigado2612() || semGente0112 || soBichos0112 || !visual) return null
       try {
-        const inteiro = promptDaCenaKling4(visual, styleAnchor, i, gratis, { gemini: true })
+        const daCena = promptDaCenaKling4(visual, styleAnchor, i, gratis, { gemini: true }), inteiro = typeof embalagem2612 === 'function' ? embalagem2612(daCena) : daCena // KINEO-EMBALAGEM-DO-MATERIAL-2612
         const canonico = canonico0112 ? planoComElencoCanonico(inteiro, { apelidos: canonico0112.apelidos, descritores: canonico0112.descritores, semGente: false, fichas: elencoDoAjuste.map((f) => f.canonica), max: TETO_DO_PLANO_2612 }) : inteiro
         return typeof planoComCloseSemMarca0112 === 'function' ? planoComCloseSemMarca0112(canonico, TETO_DO_PLANO_2612) : canonico
       } catch { return null }
@@ -8489,7 +8494,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             return semRosto ? sujeitoSemRosto(semNome) : semNome
           },
         })?.map((p, k) => {
-          const inteiro = promptDaCenaKling4(p.prompt, styleAnchor, i)
+          const daParte = promptDaCenaKling4(p.prompt, styleAnchor, i), inteiro = typeof embalagem2612 === 'function' ? embalagem2612(daParte, KLING4_PROMPT_MAX) : daParte // KINEO-EMBALAGEM-DO-MATERIAL-2612
           const curto = typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(inteiro, epocas2512.partes[grupo[k]] ?? '') : inteiro // KINEO-EPOCA-POR-CENA-2512
           const maior2612 = textoDaCamera2612(p.prompt, i, false) // KINEO-PLANO-DO-GEMINI-2612
           const camera2612 = maior2612 ? { inteiro: typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(maior2612, epocas2512.partes[grupo[k]] ?? '') : maior2612 } : {}

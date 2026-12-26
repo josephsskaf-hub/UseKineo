@@ -1,3 +1,4 @@
+import { enquadramentoCabe2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 import { narrationTokens, joinNarrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 // ═══ KINEO-KLING25-PLANOS-5S-2026-09-28 — Kling 2.5 em planos de 5 s ═══════════════════════════════════════════════
 // Fundador, 28/09, depois do canário do Kling 2.5 (c83074b6, "The Mystery of Moving Rocks", 98 palavras verbatim, 35 s
@@ -572,6 +573,7 @@ export function kling25ApplyShotAxis(prompt: string, index: number, maxChars: nu
   const eixo = kling25ShotAxis(index)
   const corpo = normalizarEspacos(prompt)
   if (!corpo) return eixo
+  if (corpo.length <= maxChars && !enquadramentoCabe2612(eixo, corpo)) return corpo // KINEO-ENQUADRAMENTO-CABE-2612
   const junto = `${eixo}. ${corpo}`
   if (junto.length <= maxChars) return junto
   // Cauda: do último ". " ou ", " que deixa no máximo `caudaChars` até o fim.

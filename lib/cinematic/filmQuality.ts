@@ -15,6 +15,7 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conferirFichaLiteral, type LeituraDaFicha } from '@/lib/cinematic/elencoSemantico' // KINEO-PROTAGONISTA-SEEDANCE-0111
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { kling25ShotAxis } from '@/lib/cinematic/klingShots'
+import { ENQUADRAMENTO_CABE_2612, FECHO_MESMO_LUGAR_2612, mudouDeLugar2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 
 export const FILM_QUALITY_VERSION = 'film_quality_2910_v1' as const
 
@@ -188,7 +189,7 @@ export function semEnchimentoDaAcao0312(acao: string, ficha: string): string {
     a = a.trim()
     return a ? a.charAt(0).toUpperCase() + a.slice(1) : a
   }
-  let a = acao.replace(/^final moment of the story, a different place and angle from the opening shot, showing how it ends[,.]?\s*/i, '')
+  let a = acao.replace(/^final moment of the story, a different (?:place and )?angle from the opening shot, showing how it ends[,.]?\s*/i, '')
   if (/dressed for the role:/i.test(ficha)) a = a.replace(/^([^,.;]{2,60}?),\s*(?:dressed in|clad in|wearing)\s+[^,.;]+,\s*/i, '$1 ')
   a = a.trim()
   return a ? a.charAt(0).toUpperCase() + a.slice(1) : a
@@ -220,7 +221,7 @@ export const REGUA_DO_VERBO_E_LUGAR_0412: boolean = true // desligar = false
  *  frente, a 1ª frase de ação vai antes do sujeito também no texto curto do Kling 4. false = byte a byte o de antes. */
 export const SUJEITO_DEPOIS_DA_ACAO_0412: boolean = true // desligar = false
 const APOSTO_DE_ROUPA_0412_RE = /^([^,.;]{2,60}?),\s*((?:dressed in|clad in|wearing)\s+[^,.;]+),\s*/i
-const FINAL_GENERICO_0412_RE = () => new RegExp(`^${FINAL_DIFERENTE_DA_ABERTURA.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/, /g, '[,.:;]\\s*')}[,.:;]?\\s*`, 'i')
+const FINAL_GENERICO_0412_RE = () => new RegExp(`^${FINAL_DIFERENTE_DA_ABERTURA.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/, /g, '[,.:;]\\s*').replace('place and ', '(?:place and )?')}[,.:;]?\\s*`, 'i')
 const PALAVRA_VAZIA_0412 = new Set(['dressed', 'clad', 'wearing', 'with', 'and', 'the', 'her', 'his', 'their', 'its', 'that', 'this', 'from', 'into', 'over', 'dark', 'light', 'black', 'white', 'grey', 'gray', 'heavy', 'long', 'short', 'old', 'new', 'worn', 'plain', 'simple', 'full', 'role'])
 const raiz0412 = (p: string) => p.toLowerCase().replace(/'s$/, '').replace(/s$/, '').replace(/e$/, '') // robes ~ robe, coats ~ coat
 /** A roupa aposta repete a do papel (uma palavra de conteúdo em comum, pela raiz) ou é enchimento de época do planejador. */
@@ -585,11 +586,11 @@ export function compactarTextoDoFilme(prompt: string, max: number, tailChars: nu
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — quality runs after the old 2.5 limit; enforce it once more on the final vector.
 export function limitarPromptDoFilmeKling25(prompt: string, index: number): string {
   if (prompt.length <= 2500) return prompt
-  const axis = kling25ShotAxis(index)
+  const axis = kling25ShotAxis(index), tinha = ENQUADRAMENTO_CABE_2612 !== 'public' || prompt.includes(`${axis}. `) // KINEO-ENQUADRAMENTO-CABE-2612 — quem saiu sem enquadramento não ganha um no corte
   let body = prompt.replace(`${axis}. `, '')
   const period = /Period setting: [^.]+\./i.exec(body)?.[0]
   if (period) body = `${period} ${body.replace(period, '')}`
-  return `${axis}. ${compactarTextoDoFilme(body, 2500 - axis.length - 2, 900)}`
+  return tinha ? `${axis}. ${compactarTextoDoFilme(body, 2500 - axis.length - 2, 900)}` : compactarTextoDoFilme(body, 2500, 900)
 }
 
 // KINEO-CENA-ACAO-LADO-3110 — "quase igual": as palavras de conteúdo (≥ 4 letras, fora a moldura comum) de uma cena cobrem ≥ 60%
@@ -642,7 +643,7 @@ export function prepararQualidadeDoFilme(args: {
   // a moldura que TODAS as cenas carregam (estilo, ficha, época) não conta como repetição: só o que é próprio de cada cena (com ≥ 3 cenas).
   const molduraDoFilme = variedAdj.length >= 3 ? [...palavrasDoPlano(variedAdj[0])].filter((w) => variedAdj.every((q) => palavrasDoPlano(q).has(w))) : []
   const varied = variedAdj.map((p, i) => i > 0 && i === variedAdj.length - 1 && args.falas[i] !== args.falas[0] && cenaQuaseIgual(p, variedAdj[0], molduraDoFilme)
-    ? aplicarEixoVisual(p, '', FINAL_DIFERENTE_DA_ABERTURA) : p)
+    ? aplicarEixoVisual(p, '', ENQUADRAMENTO_CABE_2612 !== 'public' || mudouDeLugar2612(variedAdj[0], p) ? FINAL_DIFERENTE_DA_ABERTURA : FECHO_MESMO_LUGAR_2612) : p) // KINEO-ENQUADRAMENTO-CABE-2612 — outro lugar só quando o roteiro muda de lugar
   // KINEO-QUALIDADE-TODOS-MOTORES-2910 — reserve room before elencoEpoca's 2500-char insertion gate.
   const withRoom = args.modo === 'presenter' || args.tagFaceless ? varied : varied.map(p => compactarTextoDoFilme(p, 1800, 650))
   const cast = aplicarElencoEEpoca({ ...args, prompts: withRoom, ...(FICHA_DO_AUTOR_MANDA_1411 === 'all' ? { fichasDoAutor: elenco.filter((f) => f.origem === 'autor' && f.tipo === 'humano' && String(f.canonica ?? '').trim()).map((f) => ({ nome: f.nome, canonica: f.canonica })) } : {}) }) // KINEO-FICHA-DO-AUTOR-MANDA-1411 — a aparência escrita pelo autor manda sobre a sorteada da camada de época

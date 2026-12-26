@@ -11,6 +11,7 @@ import { TETO_DO_PLANO_2612 } from '@/lib/cinematic/planoDoGemini2612' // KINEO-
 import { kling25ShotAxis } from '@/lib/cinematic/klingShots'
 import type { StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { fraseUnicaDeSuperficie } from '@/lib/cinematic/superficieSemTexto'
+import { ENQUADRAMENTO_CABE_2612, enquadramentoCabe2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 
 export const CENA_KLING4_VERSAO = 'cena_kling4_3010_v1' as const
 /** Teto do KlingV4Shot.prompt (code points), o mesmo que buildKling4TrialInput respeita. */
@@ -111,7 +112,8 @@ export function eixosDoFilmeGratis(prompts: ReadonlyArray<string>, style?: Style
   return textos.map((p, i) => {
     if (proprio[i]) return p
     const lista = n > 1 && i === n - 1 ? PREFERENCIA.fecho : i === 0 ? PREFERENCIA.abertura : PREFERENCIA.meio
-    const familia = lista.find((f) => !usadas.has(f)) ?? lista[0]
+    const cabem = lista.filter((f) => enquadramentoCabe2612(FRASE[f], p)) // KINEO-ENQUADRAMENTO-CABE-2612 — "close-up on a telling detail" não cai em cima de quem se vira ou da luz que apaga
+    const familia = cabem.find((f) => !usadas.has(f)) ?? cabem[0] ?? 'medio'
     usadas.add(familia)
     const { trava, corpo } = corpoDoPrompt(p)
     return `${trava}${FRASE[familia]}. ${corpo}`
@@ -154,7 +156,9 @@ export function promptDaCenaKling4Com(compactar: (p: string, s: StyleAnchor) => 
   const curto = compactar(semMolduraParaKling4(prompt, style), style)
   const medio = /^[^.]+\. /.exec(curto)?.[0] ?? ''
   const eixo = gratis ? eixoGratis : eixoCurtoKling4(index) // KINEO-REPETICAO-FREE15-1011
-  const comEixo = eixo && comCamera ? `${medio}${eixo}. ${curto.slice(medio.length)}` : curto // KINEO-REPETICAO-FREE15-1011
+  // KINEO-ENQUADRAMENTO-CABE-2612 — no filme pago o rodízio não lia a cena: sai quando ela já diz o plano ou quando não cabe na ação. No grátis quem escolhe é eixosDoFilmeGratis
+  const cabe = gratis || ENQUADRAMENTO_CABE_2612 !== 'public' || (!!eixo && !planoQueACenaJaTem(prompt, style) && enquadramentoCabe2612(eixo, prompt))
+  const comEixo = eixo && comCamera && cabe ? `${medio}${eixo}. ${curto.slice(medio.length)}` : curto // KINEO-REPETICAO-FREE15-1011
   const base = Array.from(comEixo).length <= camada ? comEixo : curto
   // KINEO-CENA-PEDIDO-3010 — defeito 3: a superfície que costuma ganhar letra (lousa, tela, página, placa) vai descrita em positivo,
   // antes da cauda "Mouth closed", só se couber nos 512 (lib/cinematic/superficieSemTexto).
