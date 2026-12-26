@@ -165,6 +165,8 @@ parte('leitura', async ({ load, fonte }) => {
   const todos = [...execFileSync('git', ['ls-files', 'app', 'lib', 'components'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter((a) => /\.tsx?$/.test(a) && a !== CONTA)]
   const usa = (re) => todos.filter((a) => re.test(ler(a))).sort()
   assert.deepEqual(usa(/\b(?:regraDaConta|cotaPelaConta|cotaDaCompraNova|regraDaCompraNova|contaNaCompra|porContaNaRegra|regraDoFilmeNovo|paypalQuotaFor)\(/), [...QUEM_COBRA].sort(), 'lugar novo que lê a regra: diga aqui se ele cobra ou só mostra'); assert.deepEqual(usa(/\bregraParaMostrar\(/), [...QUEM_MOSTRA].sort())
+  // o registro da troca nasce só no banco: a porta pública de eventos recusa os dois nomes
+  const soServidor = /const SERVER_ONLY_EVENTS = new Set\(\[([\s\S]*?)\n\]\)/.exec(fonte('app/api/events/route.ts'))?.[1] ?? ''; for (const nome of ['credit_rule_changed', 'credit_rule_refund_converted']) assert.ok(soServidor.includes(`'${nome}'`), nome)
   for (const a of [...QUEM_COBRA, ...QUEM_MOSTRA]) assert.ok(!/(?:regraDaConta|cotaPelaConta|contaNaCompra|regraDoFilmeNovo)\([^\n]*\)\)?\s*(?:\?\?|\|\|)/.test(fonte(a)), a + ': leitura que falhou virou uma regra')
 }, [
   ['coluna que falta vira a conta de hoje', CONTA, "return error || !data ? null : regraGravada(data.credit_rule)", "return error?.code === '42703' ? 'filme' : error || !data ? null : regraGravada(data.credit_rule)"],
@@ -174,6 +176,7 @@ parte('leitura', async ({ load, fonte }) => {
   ['a compra de uma conta que não existe segue', CONTA, "    if (!data) return 'ausente'\n", "    if (!data) return { regra: 'filme', assina: false }\n"],
   ['a tela sem leitura mostra sempre a conta de hoje', CONTA, '?? regraDeQuemChega(Date.now())', "?? 'filme'"],
   ['o filme volta a escolher uma regra no escuro', 'lib/filmComplete/server.ts', '  return regraDaConta(conta, userId)\n', "  return (await regraDaConta(conta, userId)) ?? 'filme'\n"],
+  ['o navegador pode criar o registro da troca', 'app/api/events/route.ts', "  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO", "  'credit_rule_refund_converted', // KINEO"],
   ['quem já assina muda de regra comprando de novo', REGRA, 'return conta.assina ? conta.regra : aberta', 'return aberta'],
 ])
 
