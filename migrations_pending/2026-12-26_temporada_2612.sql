@@ -58,6 +58,8 @@ create table if not exists public.season_orders (
   stripe_session_id text,
   -- a chave de quem pediu: repetir o mesmo pedido, porque a resposta se perdeu, devolve o que já existe em vez de abrir outra fila de filmes
   request_key text not null check (char_length(request_key) between 8 and 200),
+  -- o que foi pedido, inteiro: história, escolhas, piloto, episódios abertos, preço e moeda. A mesma chave com qualquer coisa diferente não é repetição
+  request_hash text not null,
   price_minor integer,
   currency text,
   completed_at timestamptz,
@@ -90,6 +92,8 @@ create table if not exists public.season_runs (
   status text not null default 'pending' check (status in ('pending', 'dispatched', 'parked', 'stuck', 'delivered', 'failed', 'replaced')),
   generation_id text,
   resume_generation_id text,
+  -- a retomada que a rota está abrindo agora: até o débito nascer, o pedido dela não conta como crédito preso da pessoa
+  holding_generation text,
   -- a reserva: none (o piloto) · reserved (guardada) · charged (virou filme cobrado) · released (solta: o episódio não virou filme)
   reserve text not null default 'none' check (reserve in ('none', 'reserved', 'charged', 'released')),
   credits integer not null default 0 check (credits between 0 and 100),
@@ -415,6 +419,7 @@ as $function$
 declare
   v_user uuid := (p->>'user_id')::uuid;
   v_session text := nullif(p->>'stripe_session_id', '');
+  v_hash text := md5((p - 'request_key' - 'stripe_session_id' - 'credits_per_episode')::text);
   v_key text := coalesce('stripe:' || nullif(p->>'stripe_session_id', ''), nullif(p->>'request_key', ''));
   v_story season_stories%rowtype;
   v_bible jsonb := p->'bible';
@@ -439,8 +444,7 @@ begin
     select * into v_old from season_orders where stripe_session_id = v_session;
     if found then
       -- o mesmo aviso de novo devolve o mesmo pedido; a mesma sessão com outra conta, história, valor ou moeda é erro, e alguém confere
-      if v_old.user_id <> v_user or v_old.story_id is distinct from nullif(p->>'story_id', '') or v_old.price_minor is distinct from (p->>'price_minor')::integer
-         or v_old.currency is distinct from p->>'currency' or (v_old.story_id is null and v_old.bible is distinct from v_bible) then
+      if v_old.request_hash <> v_hash then
         raise exception 'season_session_mismatch: %', v_session;
       end if;
       return v_old.id;
@@ -450,7 +454,7 @@ begin
     perform pg_advisory_xact_lock(hashtextextended('season:' || v_user || ':' || v_key, 0));
     select * into v_old from season_orders where user_id = v_user and request_key = v_key;
     if found then
-      if v_old.story_id is distinct from nullif(p->>'story_id', '') or (v_old.story_id is null and (v_old.bible is distinct from v_bible or v_old.choices is distinct from v_choices or v_old.language is distinct from v_language)) then
+      if v_old.request_hash <> v_hash then
         raise exception 'season_request_mismatch: %', v_key;
       end if;
       return v_old.id;
@@ -481,9 +485,9 @@ begin
     v_owner := v_user;
   end if;
   insert into season_orders (user_id, story_id, title, bible, choices, language, episodes_total, episodes_delivered, episodes_open, face_video_id, face_owner_id, credits_per_episode, remakes_max, next_run_at,
-    stripe_session_id, request_key, price_minor, currency)
+    stripe_session_id, request_key, request_hash, price_minor, currency)
   values (v_user, v_story.id, coalesce(nullif(v_bible->>'nome', ''), 'Season'), v_bible, v_choices, v_language, v_total, v_first, least(coalesce((p->>'episodes_open')::smallint, v_total), v_total), v_face, v_owner,
-    (p->>'credits_per_episode')::smallint, v_total / 4, now(), v_session, v_key, (p->>'price_minor')::integer, p->>'currency')
+    (p->>'credits_per_episode')::smallint, v_total / 4, now(), v_session, v_key, v_hash, (p->>'price_minor')::integer, p->>'currency')
   returning id into v_id;
   if v_story.id is not null then
     insert into season_runs (order_id, user_id, episode, attempt, status, video_id, title, finished_at)

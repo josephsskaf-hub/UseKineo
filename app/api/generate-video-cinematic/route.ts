@@ -420,6 +420,7 @@ import {
 import { decideEngineGate, engineGateMessage } from '@/lib/enginePlanGate'
 import { kidsRecusaSemPlano } from '@/lib/kidsVenda/planoDoDesenho' // KINEO-CARTOON-SO-PLANO-0411
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco' // TEMPORADA-2612
+import { debitosDoSaldo2612 } from '@/lib/temporada2612/reserva' // TEMPORADA-2612
 import { episodioDaTemporada2612, rostoDoPedido2612 } from '@/lib/temporada2612/pedido' // TEMPORADA-2612
 import { idDaRetomada as idDaRetomada2612 } from '@/lib/filaQuedaFalIds' // TEMPORADA-2612
 import { kidsOrderAdmits } from '@/lib/kidsVenda/server' // KINEO-KIDS-VENDA-2010 [TRAVA 8.2 — vai do fundador 20/10 "três sim"] — a admissão do pedido infantil pago/grátis (run pendente presa a este generationId)
@@ -1519,15 +1520,16 @@ async function creditsHeldByUnsettledRender(userId: string): Promise<UnsettledHo
     const db = createAdminClient(url, key, { auth: { persistSession: false } })
     const since = new Date(Date.now() - HELD_CREDIT_LOOKBACK_MS).toISOString()
 
-    const { data: debits, error } = await db
+    const { data: todos2612, error } = await db
       .from('credit_debits')
-      .select('amount, created_at')
+      .select('amount, created_at, render_id')
       .eq('user_id', userId)
       .eq('kind', 'video')
       .is('refunded_at', null)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(5)
+    const debits = error || !todos2612 ? null : await debitosDoSaldo2612(db, todos2612) // TEMPORADA-2612 — o episódio não saiu do saldo dela: não explica o que falta
     if (error || !debits || debits.length === 0) return EMPTY_HOLD
 
     // O débito mais ANTIGO da janela define o corte: se a conta não recebeu

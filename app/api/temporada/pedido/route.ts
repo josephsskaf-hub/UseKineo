@@ -17,5 +17,5 @@ export async function POST(req: NextRequest) {
   if (b?.ensaio !== true) return NextResponse.json({ error: 'Rehearsal only.', reason: 'not_a_rehearsal' }, { status: 400 })
   const n = Number(b.abertos), abertos = Number.isInteger(n) && n >= 1 && n <= 12 ? n : ABERTOS_NO_ENSAIO
   const db = bancoDaTemporada2612(), r = db ? await criarPedido(db, user.id, { historia: b.historia, temporada: b.temporada, escolhas: b.escolhas, piloto: b.piloto, abertos, chave: b.chave }) : { ok: false as const, motivo: 'database' as const }
-  return r.ok ? NextResponse.json({ pedido: r.id, abertos }) : NextResponse.json({ error: 'This season could not be ordered. Nothing was filmed.', reason: r.motivo }, { status: r.motivo === 'database' ? 503 : r.motivo === 'key' ? 400 : 409 })
+  return r.ok ? NextResponse.json({ pedido: r.id, abertos: r.abertos }) : NextResponse.json({ error: 'This season could not be ordered. Nothing was filmed.', reason: r.motivo }, { status: r.motivo === 'database' ? 503 : r.motivo === 'key' ? 400 : 409 })
 }

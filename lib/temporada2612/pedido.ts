@@ -94,7 +94,10 @@ export async function episodioDaTemporada2612(db: SupabaseClient | null, conta: 
     const r = ((data ?? []) as Gravacao[]).find(x => x.generation_id && (x.generation_id === geracao || x.resume_generation_id === geracao || (geracao.startsWith('parked-') && Array.from({ length: 400 }, (_, i) => retomada(x.generation_id!, i + 1)).includes(geracao))))
     if (!r) return nao('run')
     if (corpo.engine !== 'seedance' || Number(corpo.duration) !== SEGUNDOS_DO_EPISODIO || typeof corpo.prompt !== 'string' || corpo.prompt.trim() !== (r.script ?? '').trim()) return nao('content')
-    return r.reserve === 'reserved' || r.reserve === 'charged' ? { tipo: 'sim', run: r.id, pedido: r.order_id, episodio: r.episode, creditos: r.credits } : nao('reserve')
+    if (r.reserve !== 'reserved' && r.reserve !== 'charged') return nao('reserve')
+    // A retomada nasce com id próprio: fica anotada antes de o filme ser aberto, para não contar como crédito preso da pessoa até o débito nascer.
+    if (r.generation_id !== geracao) { const m = await db.from(RUNS).update({ holding_generation: geracao }).eq('id', r.id).eq('user_id', conta).select('id'); if (m.error || !(m.data ?? []).length) return nao('unreadable') }
+    return { tipo: 'sim', run: r.id, pedido: r.order_id, episodio: r.episode, creditos: r.credits }
   } catch { return nao('unreadable') }
 }
 

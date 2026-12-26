@@ -20,7 +20,7 @@ export async function historiasProntas(db: SupabaseClient | null): Promise<Pront
   } catch { return [] }
 }
 
-export type PedidoNovo = { ok: true; id: string } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'season' | 'voice' | 'key' | 'database' }
+export type PedidoNovo = { ok: true; id: string; /** Quantos episódios a fila pode gravar agora: o que está no banco, não o que foi pedido. */ abertos: number } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'season' | 'voice' | 'key' | 'database' }
 /** Cria o pedido: história pronta (`historia`), ou a que a pessoa escreveu, com ou sem um piloto já gravado dela. Tudo o que vale dinheiro é conferido no banco. */
 export async function criarPedido(db: SupabaseClient, conta: string, x: { historia?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown; abertos?: number; /** A mesma chave devolve o mesmo pedido: a resposta pode se perder, os filmes não podem dobrar. */ chave: unknown }): Promise<PedidoNovo> {
   if (typeof x.chave !== 'string' || !/^[\w-]{8,100}$/.test(x.chave)) return { ok: false, motivo: 'key' }
@@ -34,7 +34,10 @@ export async function criarPedido(db: SupabaseClient, conta: string, x: { histor
     p = { ...base, bible: lido.temporada, choices: lido.escolhas, language: lido.escolhas.lingua, episodes_total: n, ...(typeof x.piloto === 'string' && x.piloto ? { face_video_id: x.piloto } : {}) }
   }
   const { data, error } = await db.rpc('season_create_order_2612', { p })
-  if (!error && typeof data === 'string') return { ok: true, id: data }
+  if (!error && typeof data === 'string') {
+    const o = await db.from(ORDERS).select('episodes_open').eq('id', data).eq('user_id', conta).maybeSingle(), abertos = (o.data as { episodes_open?: number } | null)?.episodes_open
+    return o.error || typeof abertos !== 'number' ? { ok: false, motivo: 'database' } : { ok: true, id: data, abertos }
+  }
   const m = error?.message ?? ''
   if (error) console.error('[temporada] order:', m)
   return { ok: false, motivo: /season_story_sold|season_orders_story_unique/.test(m) ? 'story_sold' : /season_story_unavailable|season_pilot_not_ready/.test(m) ? 'story_unavailable' : /season_face_not_yours/.test(m) ? 'face' : /season_request_mismatch/.test(m) ? 'key' : /season_orders_bible_size/.test(m) ? 'season' : 'database' }

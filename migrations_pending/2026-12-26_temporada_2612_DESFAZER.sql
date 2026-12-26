@@ -1,7 +1,14 @@
 -- Desfaz a TEMPORADA-2612, tudo ou nada. Não roda com pedido, com piloto no estoque, nem com cobrança de temporada que ainda possa ser estornada: sem o registro de
 -- onde ela saiu, o estorno cairia no saldo da pessoa.
 do $undo$
+declare
+  v_refund text := (select md5(prosrc) from pg_proc where oid = to_regprocedure('public.refund_render_credits(text)'));
+  v_adjust text := (select md5(prosrc) from pg_proc where oid = to_regprocedure('public.adjust_cinematic_price_2512(text, uuid, integer, jsonb)'));
 begin
+  -- se outra migração já mudou uma das duas funções, voltar à de antes apagaria a mudança dela: para, e alguém junta as duas à mão
+  if v_refund is distinct from '21c2728d26330955a156cde1e1dcd068' or v_adjust is distinct from 'f9a8160e121eb2f8a89d1984f2d22b9e' then
+    raise exception 'refund or price function changed after this migration: % %', v_refund, v_adjust;
+  end if;
   if to_regclass('public.season_orders') is not null then
     -- ninguém escreve entre a conferência e o apagar
     lock table public.season_stories, public.season_orders, public.season_runs, public.season_charges in access exclusive mode;
