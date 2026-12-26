@@ -74,7 +74,10 @@ export const FALLBACK_SIDE_EFFECTS_MS = 2_500
 //       cinematográfica;
 //   (2) a marca do system do planejador hollywood (HOLLYWOOD_PLANNER_MARKER, que só existe no prompt de
 //       lib/hollywood/router.ts) — não depende do bundle nem da pilha.
-export const LLM_FALLBACK_BLOCKED_ROUTES: readonly string[] = ['/api/generate-video-cinematic']
+// SEM-CREDITO-2512 (25/12) — a condição acima foi cumprida: com a conta da OpenAI sem crédito, toda fala do site (inclusive synthesizeHostSpeech) sai pela Gemini
+// (lib/vozSemOpenAI2512.ts), e a narração dos clássicos ainda tem a de lib/ttsFallback. A trava pela ROTA saiu: a descrição das cenas volta a ter plano B. A da MARCA
+// fica: o planejador hollywood segue recusando antes do primeiro clipe pago.
+export const LLM_FALLBACK_BLOCKED_ROUTES: readonly string[] = []
 export const HOLLYWOOD_PLANNER_MARKER = 'THE FOUR KEYS TO REALISM'
 
 // ═══ FIX-REVISAO-2 KINEO-PLANO-B-OPENAI-2026-09-28 — o que a 2ª revisão achou no plano B de texto ═══════════════════════
