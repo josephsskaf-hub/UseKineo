@@ -16,7 +16,8 @@ const MOD_MULTI = 'lib/cinematic/omniMultiBloco0612.ts'
 const carrega = (alvo, muts = {}) =>
   createOfflineLoader({
     source: (rel, text) => {
-      const norm = text.replace(/\r\n/g, '\n')
+      let norm = text.replace(/\r\n/g, '\n')
+      if (rel === 'lib/cinematic/planoDoGemini2612.ts') norm = norm.replace("PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'public'", "PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'off'") // este guardião prova a regra no teto de 512; o plano maior tem o guardião dele
       return muts[rel] ? muts[rel](norm) : norm
     },
   })(alvo)
