@@ -19,6 +19,41 @@ const CASOS = [
   ['Nobody was left on board.', 'A calm sea at dawn.', 'An empty deck at dawn with no sign of life, a rope swinging.', true],
   ['She taught her brother to speak with his hands.', 'Two children in a garden.', 'A girl teaches her little brother sign language in a sunny garden.', true],
   ['He read about it over breakfast.', 'A man with a newspaper at a kitchen table.', 'A man lowers his newspaper at a kitchen table, his eyes wide.', true],
+  // a palavra parecida e o verbo não são coisa escrita
+  ['Nothing breathes here anymore.', 'A deserted street in winter.', 'Close-up of the deserted street showing no signs of life under frost.', true],
+  ['The last train never stopped.', 'A night train.', 'Wide shot of a night train passing a glowing red traffic signal.', true],
+  ['Everyone came back for the same cup.', 'A quiet café at sunrise.', 'A quiet café terrace serving their signature espresso at sunrise.', true],
+  ['He waited there every October.', 'A park bench.', 'An autumn park bench under tall maple trees.', true],
+  ['They left before sunrise.', 'A boat in a bay.', 'Wide shot of a small wooden charter boat anchored in the bay.', true],
+  ['She drew his face from memory.', 'A girl at a desk.', 'A girl at a desk sketching with a graphite pencil.', true],
+  ['The war ended with one gesture.', 'A diplomat at a table.', 'A diplomat signs the parchment while two generals watch.', true],
+  ['He told his brother to stay.', 'Two boys by a gate.', 'A frightened boy by a gate saying "wait" to his brother.', true],
+  ['She screamed until morning.', 'A woman on a roof.', 'A woman on a roof screaming "HELP" into the storm.', true],
+  ['The baker opens at four.', 'A dark bakery.', 'A baker lights the oven in a dark bakery, no on-screen text, no logos.', true],
+  ['She signals him to stop.', 'A woman on a platform.', 'A woman on a platform signals a man to stop.', true],
+  // escrita sem a palavra "sign"
+  ['Nobody uses this alley.', 'An empty brick alley.', 'An empty brick alley covered in sprayed graffiti warning keep out.', false],
+  ['He was gone before breakfast.', 'A wooden kitchen table.', 'A wooden kitchen table with a handwritten note left beside the keys.', false],
+  ['The machines woke up.', 'A dark server room.', 'A dark server room with glowing red bold text floating over the rack.', false],
+  ['The path ended there.', 'A wooden door in the woods.', 'A wooden door in the woods with painted words no entry on the wood.', false],
+  ['The path ended there.', 'An old gate in the woods.', 'An old gate with a wooden board and "NO ENTRY" painted in red.', false],
+  ['The bar never closed.', 'A street at night.', 'A street at night under a glowing neon "OPEN" light.', false],
+  ['It was her favorite story.', 'A child in bed.', 'A child in bed holding a book titled "The End of the Sea".', false],
+  ['The lift was broken again.', 'A lift door.', 'A lift door with a yellow warning notice taped across it.', false],
+  ['The driver waited for the signal.', 'A car at a crossing.', 'A car waits beside a STOP sign at the crossing.', false],
+  // a fala em outra língua pede a coisa que a cena escreve em inglês
+  ['Ele abriu o jornal da manhã e leu a notícia.', 'Um homem à mesa.', 'A man unfolding a morning newspaper at the table.', true],
+  ['Ele abriu o mapa antigo.', 'A man in a cave.', 'A man in a cave unrolling an old map.', true],
+  ['Leyó el periódico en silencio.', 'A man on a bench.', 'A man on a bench reading a newspaper.', true],
+  ['Das alte Holzschild knarrte im Wind.', 'An old inn.', 'An old inn with a wooden sign creaking in the wind.', true],
+  ['Une affiche la montrait en train de sourire.', 'A brick wall.', 'A brick wall with a torn poster of a smiling woman.', true],
+  ['Eski haritayı masaya serdi.', 'A man at a table.', 'A man spreads an old map over a table.', true],
+  ['Старая вывеска скрипела на ветру.', 'A closed shop.', 'A closed shop with an old sign swinging in the wind.', true],
+  ['فتح الرجل خريطة قديمة.', 'A man in a desert.', 'A man in a desert opening an old map.', true],
+  ['उसने पुराना नक्शा खोला।', 'A girl in a cave.', 'A girl in a cave opens an old map.', true],
+  ['彼は古い地図を広げた。', 'A man at a desk.', 'A man at a desk spreads out an old map.', true],
+  ['O barco sumiu na neblina.', 'A boat in fog.', 'A boat in fog beside a sign and a map of the coast.', false],
+  ['Der Hund wartete jede Nacht.', 'A dog by a door.', 'A dog by a door under a poster with bold text.', false],
 ]
 function checa(m) {
   const f = []
@@ -44,10 +79,16 @@ const m = abre(), base = [...checa(m), ...(await peloPedido(m))]
 if (base.length) { console.error('FALHOU\n' + base.join('\n')); process.exit(1) }
 const MUTANTES = [
   ['sem a trava', "if (escritaAcrescentada2612(scenes[i].shot, shot, scenes[i].voiceover).length > 0) { semEscrita++; continue }", ''],
-  ['ignora o que a cena já tinha', '`${antes} ${fala}`', 'fala'],
-  ['ignora o que a fala pede', '`${antes} ${fala}`', 'antes'],
-  ['"no sign of" conta como placa', '(?!\\s+of(?![\\p{L}]))', ''],
-  ['língua de sinais conta como placa', '(?!\\s+language)', ''],
+  ['ignora o que a cena já tinha', '!tinha.has(g) && ', ''],
+  ['ignora o que a fala pede em inglês', '!NA_CENA[g].test(dita) && ', ''],
+  ['ignora o que a fala pede em outra língua', '!NA_FALA[g].test(dita) && ', ''],
+  ['ignora a escrita sem espaço', ' && !SEM_ESPACO[g].test(dita)', ''],
+  ['o que a cena nega conta', "const semNegado = (t: string) => t.replace(", 'const semNegado = (t: string) => t || t.replace('],
+  ['língua de sinais conta como placa', '(?:of|language)', '(?:of)'],
+  ['o verbo conta', '${VERBO}|signage', '|signage'],
+  ['fim de palavra aberto', '(?:${corpo})${ATE_PALAVRA}`', '(?:${corpo})`'],
+  ['fala entre aspas vira letreiro', ' && !DIZ.test(antes)', ''],
+  ['letreiro entre aspas passa', "if (temLetreiro(texto)) g.add('placa'); ", ''],
   ['não conta a recusa', '{ semEscrita++; continue }', 'continue'],
 ]
 let vivos = 0
