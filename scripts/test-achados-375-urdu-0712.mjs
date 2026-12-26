@@ -65,6 +65,7 @@ function loadToolPage(overrideSrc = null, linguasMod = linguas) {
     '@/lib/freeFilmEngine': { FREE_FILM_ENGINE_NAME: 'Standard' },
     '@/lib/marketingPrice': { STARTER_MONTH: '$9', STARTER_CREDITS: 60, creditsPerReferenceVideo: () => 25 },
     '@/lib/freeTierOffer': { TRIAL_CREDITS_SHOWN: 10 },
+    '@/lib/credits/vitrine2701': { TRIAL_CREDITS_SHOWN: 10, STARTER_CREDITS: 60, creditsPerReferenceVideo: () => 25 }, // KINEO-CREDITO-VITRINE-2612 — os mesmos números, pelo módulo que segue a regra
     '@/lib/seo/linguasPublicas0311': linguasMod,
   })
 }

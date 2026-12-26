@@ -459,7 +459,7 @@ export async function GET(req: NextRequest) {
     // ?dry_run=1: nada sai, nada é carimbado.
     if (dryRun) continue
 
-    const { text, html } = buildEmail(u.id, episodiosDaPessoa, ideiaNaCarta, (await regrasParaTexto(admin, [u.id as string]))(u.id as string))
+    const { text, html } = buildEmail(u.id, episodiosDaPessoa, ideiaNaCarta, (await regrasParaTexto(admin, [u.id as string]))(u.id as string, 'filme'))
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',

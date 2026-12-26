@@ -266,7 +266,7 @@ export async function GET(req: NextRequest) {
 
   for (const user of targets) {
     if (!user.email) continue
-    const OFFER = ofertaNaRegra(getFreeTierOffer(), lerRegra(user.id as string)) // KINEO-CREDITO-VITRINE-2612 — o crédito que esta conta recebeu
+    const OFFER = ofertaNaRegra(getFreeTierOffer(), lerRegra(user.id as string, 'filme')) // KINEO-CREDITO-VITRINE-2612 — o crédito que esta conta recebeu; sem ler, o menor
 
     const name = user.name?.split(' ')[0] || null
     const greeting = name ? `Hey ${name},` : 'Hey Creator,'

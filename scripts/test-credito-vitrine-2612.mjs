@@ -418,6 +418,8 @@ parte('cartas', (troca) => {
   assert.match(longo('x', 20, f).text, /pick 30 seconds \(18 credits\)/); assert.doesNotMatch(longo('x', 20, f, 'segundo').text, /pick 30 seconds/); assert.match(longo('x', 30, f, 'segundo').text, /pick 30 seconds \(30 credits\)/)
   // o lembrete de quem não fez filme: o crédito que esta conta recebeu
   const { buildEmail: lembrete } = R('app/api/cron/send-activation-nudge/route.ts'); assert.match(lembrete('x').text, /\(10 free credits/); assert.match(lembrete('x', [], null, 'segundo').text, /\(15 free credits/)
+  // sem conseguir ler a conta, as duas cartas que dizem o crédito JÁ recebido dizem o menor
+  { const fonte = (f) => (troca?.[1] === f ? comTroca(troca)[f] : lerDaArvore(f)); assert.match(fonte('app/api/cron/send-activation-nudge/route.ts'), /\(await regrasParaTexto\(admin, \[u\.id as string\]\)\)\(u\.id as string, 'filme'\)/); assert.match(fonte('app/api/cron/send-reminders/route.ts'), /lerRegra\(user\.id as string, 'filme'\)/) }
   // o lembrete do filme pronto: o presente por opinião
   const { buildEmail: pronto } = R('app/api/cron/send-video-ready/route.ts'), v = { id: '11111111-2222-4333-8444-555555555555', title: 'The lake', topic: 'The lake', thumb: null, creditsUsed: 35, duration: 62, qualityMode: 'cinematic_ai' }, ctx = { sawIt: false, footer: { html: '', kind: 'plan_films' }, pack: null, film60: false }
   assert.match(pronto('x', v, ctx).text, /we add 10 credits/); assert.match(pronto('x', v, { ...ctx, presente: nova.presente }).text, /we add 15 credits/)
@@ -435,6 +437,7 @@ parte('cartas', (troca) => {
   ['a compra no meio ignora a venda', 'app/api/cron/send-recovery/route.ts', 'filmsPerPlan(sanitizeFilmCost(film.cost), film.venda)', 'filmsPerPlan(sanitizeFilmCost(film.cost))'],
   ['a carta da falha usa o preço de hoje', 'app/api/cron/send-failure-recovery/route.ts', "creditCostForDuration('cinematic_ai', true, f.suggestedSec, regra)", "creditCostForDuration('cinematic_ai', true, f.suggestedSec)"],
   ['o lembrete fica com 10', 'app/api/cron/send-activation-nudge/route.ts', 'ofertaNaRegra(getFreeTierOffer(), regra)', 'getFreeTierOffer()'],
+  ['sem ler a conta, o lembrete diz o maior', 'app/api/cron/send-reminders/route.ts', "lerRegra(user.id as string, 'filme')", 'lerRegra(user.id as string)'],
   ['a carta diária fica com 40', 'app/api/admin/send-abandon-recovery/route.ts', '${TIER_CREDITS.starter} credits', '40 credits'],
   ['a carta diária promete quatro filmes', 'app/api/admin/send-free-upsell/route.ts', "videosPerMonth('basic', 'cinematic_ai')", '4'],
   ['o presente fica com 10 no lembrete', 'app/api/cron/send-video-ready/route.ts', "feedbackRowText(video.id, APP_URL, 'video_ready_email', ctx.presente)", "feedbackRowText(video.id, APP_URL, 'video_ready_email')"],
