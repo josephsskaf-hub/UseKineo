@@ -7,7 +7,7 @@ const endereco = process.env.PG_DUAS_CONEXOES
 if (!endereco) { console.log('PULADO: sem PG_DUAS_CONEXOES; roda no GitHub com um Postgres de teste'); process.exit(0) }
 assert.match(new URL(endereco).hostname, /^(?:localhost|127\.0\.0\.1)$/, 'só banco de teste local')
 const pg = (await import(process.env.PG_PACOTE ? pathToFileURL(process.env.PG_PACOTE).href : 'pg')).default
-const abre = async () => { const c = new pg.Client({ connectionString: endereco }); await c.connect(); return c }
+const abre = async () => { const c = new pg.Client({ connectionString: endereco }); await c.connect(); await c.query("set lock_timeout = '6s'"); /* um defeito que trava as duas conexões aparece como erro, e não como espera sem fim */ return c }
 const ler = f => fs.readFileSync('migrations_pending/' + f, 'utf8').replace(/\r\n/g, '\n')
 const SQL = ler('2026-12-26_temporada_compra_2612.sql'), DESFAZER = ler('2026-12-26_temporada_compra_2612_DESFAZER.sql'), CONFERIR = ler('2026-12-26_temporada_compra_2612_CONFERIR.sql'), PEDIDOS = ler('2026-12-26_temporada_2612.sql'), ESTORNO = ler('2026-12-25_ajuste_preco_junto_2512.sql')
 const x = await abre(), y = await abre(), olho = await abre(), q = async (s, v) => (await olho.query(s, v)).rows
