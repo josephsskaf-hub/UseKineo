@@ -6,7 +6,7 @@
 export type ModoPlanoDoGemini2612 = 'off' | 'public'
 /** 'off' = o plano do Gemini volta a ser o do Kling 4, byte a byte. */
 export const PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'public'
-export const PLANO_DO_GEMINI_2612_VERSAO = 'plano_do_gemini_2612_v4'
+export const PLANO_DO_GEMINI_2612_VERSAO = 'plano_do_gemini_2612_v5'
 /** O núcleo do plano (meio, ação, ficha e proteção de texto), sem câmera nem boca. */
 export const NUCLEO_DO_GEMINI_2612 = 1_300
 /** O teto de um plano dentro do bloco. Cinco planos por bloco, no máximo: 8 mil letras de 20 mil. */
@@ -35,12 +35,13 @@ export function soQuemAparece2612(plano: string): string {
     return `${rotulo}: ${pessoas.map((p) => p.split(/[,;:(–—]|\s(?:with|wearing|holding|in|from|beside|near|next)\s/)[0].trim()).join('; ')}.`
   })
 }
-/** Só a forma fechada: o retrato DE alguém, ou o retrato e o túmulo com o nome na frente. Carta, espera e lembrança ficam como hoje: a pessoa pode estar ali. */
-const RETRATO = 'photo(?:graph)?s?|pictures?|portraits?|paintings?|drawings?|sketch(?:es)?|statues?|graves?|tombs?|headstones?'
-const NOME_COMPLETO = String.raw`(?:(?:the|her|his|their|late|dead|dear|old|young|little|lost|missing|friend|sister|brother|mother|father|daughter|son|husband|wife) )*\p{Lu}[\p{L}-]+(?: \p{Lu}[\p{L}-]+)?`
+/** Só a forma fechada: alguém SEGURA ou OLHA um retrato pronto de outra pessoa, ou está diante do túmulo dela. Tirar a foto agora, carta, espera e lembrança ficam como hoje: a pessoa pode estar ali. */
+const RETRATO = 'photo(?:graph)?s?|pictures?|portraits?|paintings?'
+const NOME_COMPLETO = String.raw`(?:(?:her|his|their|late|dead|dear|old|young|little|lost|missing|friend|sister|brother|mother|father|daughter|son|husband|wife) )*\p{Lu}[\p{L}-]+(?: \p{Lu}[\p{L}-]+)?`
+const SEGURA = String.raw`(?:hold(?:s|ing)?|clutch(?:es|ing)?|carr(?:y|ies|ying)|hug(?:s|ging)?|kiss(?:es|ing)?|keep(?:s|ing)?|kept|still keeps|look(?:s|ing)? at|star(?:es?|ing) at|gaz(?:es?|ing) at)`
 export const semRetrato2612 = (texto: string): string => String(texto ?? '')
-  .replace(new RegExp(`\\b(${RETRATO}) of ${NOME_COMPLETO}(?!['’\\p{L}])`, 'gu'), '$1')
-  .replace(new RegExp(`(?<!\\p{L})\\p{Lu}\\p{L}+['’]s ((?:[a-z]+ )?(?:${RETRATO}))\\b`, 'gu'), '$1')
+  .replace(new RegExp(`\\b(${SEGURA} (?:an?|the|her|his|their|one|this|that|old)(?: [\\p{Ll}-]+){0,3}? (?:${RETRATO})) of ${NOME_COMPLETO}(?!['’\\p{L}]|,? (?:who|whom|whose|as|while|and|with)\\b| \\p{Lu})`, 'gu'), '$1')
+  .replace(/(?<!\p{L})\p{Lu}\p{L}+['’]s ((?:[a-z]+ )?(?:grave|tomb|headstone))\b/gu, '$1')
 const SOZINHA = /(?<!\b(?:not|never|no longer) )\b(?:alone|by (?:her|him)self)\b/i
 /** Os índices de quem está em cena: a ação e o nome que abre cada ficha, e a fala como hoje. Só quando a ação diz "alone" e mostra alguém, a fala não chama mais ninguém. Na dúvida, as duas. */
 export function quemEstaEmCena2612(plano: string, fala: string, fichas: ReadonlyArray<{ completo: string; tokens: readonly string[] } | null>): number[] {
