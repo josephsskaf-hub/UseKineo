@@ -915,7 +915,7 @@ console.log('== 15. Rodada 15: o casting do 15 s não reescreve a ficha do autor
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   // (a) a rota roda o casting em todo 15 s (FILME15_ROSTO_FIXO_PUBLIC → gerarFolha → elencoComCastingAjuste) sobre o elenco do pedido
   ok(rotaSrc.includes('await elencoComCastingAjuste(prompt, elencoDoPedido)'), '(controle) a rota passa o elenco semântico ao casting da folha')
-  ok(/protagonistaEmTodaCena\(\{ visuals: visuaisDoPlano15, elenco: elencoFilme15\.elenco, porNome: !!elencoSemantico [^\n]*mostraGente: visualMostraAlguem[^\n]*mostraPessoa: visualMostraPessoa/.test(rotaSrc) && rotaSrc.includes("import { visualMostraAlguem, visualMostraPessoa } from '@/lib/cinematic/personagemAjuste'"), 'a rota passa o detector de gente e o de pessoa ao 15 s (duas pessoas: a cena com gente sem nome não é forçada; protagonista bicho: a cena com pessoa não é forçada)')
+  ok(/protagonistaEmTodaCena\(\{ visuals: visuaisDoPlano15, elenco: elencoFilme15\.elenco, (?:textos: scenes\.map\([^\n]*?\)\) (?:\/\*[^\n]*?\*\/)?, )?porNome: !!elencoSemantico [^\n]*mostraGente: visualMostraAlguem[^\n]*mostraPessoa: visualMostraPessoa/.test(rotaSrc) && rotaSrc.includes("import { visualMostraAlguem, visualMostraPessoa } from '@/lib/cinematic/personagemAjuste'"), 'a rota passa o detector de gente e o de pessoa ao 15 s (duas pessoas: a cena com gente sem nome não é forçada; protagonista bicho: a cena com pessoa não é forçada)')
   // (b) a função REAL de rede: elenco todo do autor = 'fixo', nenhuma chamada; elenco misto = a ficha do autor volta igual
   {
     const T = 'Sam, a retired nurse of seventy-two, adopts a three-legged cat named Pirate. Pirate follows Sam everywhere, even to the post office.'

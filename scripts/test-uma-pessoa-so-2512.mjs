@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { ATAQUE_SOLO, DUPLA_VOLTA_2, GRADE_ACOMPANHADA, GRADE_SOLO, MAIS_GENTE, SOLO_VOLTA_2, UMA_SO } from './test-support/mais-gente-2512-casos.mjs'
+import { ATAQUE_SOLO, GRADE_COISA, DUPLA_VOLTA_2, DUPLA_VOLTA_3, GRADE_ACOMPANHADA, GRADE_SOLO, MAIS_GENTE, SOLO_VOLTA_2, SOLO_VOLTA_3, UMA_SO } from './test-support/mais-gente-2512-casos.mjs'
 const MOD = 'lib/cinematic/maisGente2512.ts', F15 = 'lib/filmes/filme15Elenco.ts'
 const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 60000, source: (r, texto) => {
   const t = texto.replace(/\r\n/g, '\n')
@@ -17,9 +17,11 @@ const ORDEM = 'The only person in this shot is the same main character'
 function prova(troca) {
   const L = carrega(troca), M = L(MOD), E = L(F15), A = L('lib/cinematic/personagemAjuste.ts')
   const conta = (fala, marcador = '') => M.quantaGentePorPlano2512([{ fala, marcador }])[0]
-  for (const t of [...MAIS_GENTE, ...DUPLA_VOLTA_2, ...Object.values(GRADE_ACOMPANHADA).flat()]) assert.notEqual(conta(t), 'uma', 'a segunda pessoa seria apagada: ' + t)
-  for (const t of [...UMA_SO, ...SOLO_VOLTA_2, ...Object.values(GRADE_SOLO).flat()]) assert.equal(conta(t), 'uma', 'a cena de uma pessoa perdeu a ordem de hoje: ' + t)
+  for (const t of [...MAIS_GENTE, ...DUPLA_VOLTA_2, ...DUPLA_VOLTA_3, ...Object.values(GRADE_ACOMPANHADA).flat()]) assert.notEqual(conta(t), 'uma', 'a segunda pessoa seria apagada: ' + t)
+  for (const t of [...UMA_SO, ...SOLO_VOLTA_2, ...SOLO_VOLTA_3, ...Object.values(GRADE_SOLO).flat()]) assert.equal(conta(t), 'uma', 'a cena de uma pessoa perdeu a ordem de hoje: ' + t)
   for (const [t, m] of ATAQUE_SOLO) assert.equal(conta(t, m), 'uma', t)
+  // a grade das voltas do GPT: quem faz × o verbo × uma coisa que só CITA gente. Nenhuma perde a ordem de hoje
+  if (!troca) for (const s of GRADE_COISA.quem) for (const v of GRADE_COISA.verbo) for (const o of GRADE_COISA.coisa) assert.equal(conta(`${s} ${v} ${o}.`), 'uma', `${s} ${v} ${o}`)
   // com certeza só onde o texto conta gente; quem não cita ninguém fica com a ordem de sempre
   for (const t of ['Two strangers huddle under an umbrella.', 'A couple dances in the kitchen.', 'Maria and John run through the rain.', 'The bride and groom cut the cake.', 'A boy and his father fix the boat.', 'They embrace, grateful for the reunion.', 'Um homem e uma mulher discutem.', 'Eles se abraçam.', 'Zwei Brüder lachen.', 'Два брата смеются.', 'זוג רוקד.']) assert.equal(conta(t), 'mais', t)
   for (const t of ['A shy baker leaves a loaf of bread outside.', 'He opens the door slowly.', 'The old man, a fisherman, waits by the sea.', 'She becomes a queen.', 'Ele é um velho pescador.', 'Um menino caminha sozinho.', 'Ella era una niña.', 'Elle suit la lumière.', 'Er ist ein alter Mann.', 'Он несёт фонарь.', 'ילד הולך לבד.', 'He said: "My brothers are gone."', 'He cooks and guards the fire.']) assert.equal(conta(t), 'uma', t)
@@ -31,7 +33,7 @@ function prova(troca) {
   assert.deepEqual(seq('The stars shine.', 'They guide him home.'), ['uma', 'uma'])
   assert.deepEqual(seq('She opens the letter her mother wrote.', 'The words stay with her. They guide her through the dark.', 'They fade.'), ['uma', 'uma', 'uma'], 'quem só é citado não contagia o plano seguinte'); assert.deepEqual(seq('He hugs her.', 'They glow.', 'They fade.'), ['duvida', 'duvida', 'duvida'], 'a dúvida nunca vira certeza')
   assert.deepEqual(seq('Two friends part ways.', 'She keeps the stones. They guide her home.', 'They glow.'), ['mais', 'duvida', 'duvida'], 'a memória desce com a dúvida')
-  assert.deepEqual(seq('Two friends part ways.', 'She walks home.', 'They glow.'), ['mais', 'uma', 'duvida'], 'e com o plano de uma pessoa'); assert.deepEqual(seq('Two friends run.', 'Rain falls.', 'They laugh.'), ['mais', 'uma', 'mais'])
+  assert.deepEqual(seq('Two friends part ways.', 'She walks home.', 'They glow.'), ['mais', 'uma', 'duvida'], 'e com o plano de uma pessoa'); assert.deepEqual(seq('Two friends run.', 'Rain falls.', 'They laugh.'), ['mais', 'uma', 'mais']); assert.deepEqual(seq('Two strangers meet.', 'The baker opens both ovens.', 'They glow.'), ['mais', 'uma', 'duvida'], 'o sujeito mudou')
   // a frase neutra: sem "other people", e os leitores do plano não a tomam por cena sem gente nem por ação
   const N = M.ORDEM_NEUTRA_2512, limpo = 'A woman holds a letter by the window.'
   assert.ok(!/other people|together|nobody|no one/i.test(N)); assert.equal(L('lib/cinematic/folhaDePersonagem.ts').planoNegaGente(N), false)
@@ -53,11 +55,13 @@ function prova(troca) {
   const padeiro = [[ficha('the baker')], ['Every night, a shy baker leaves a loaf of bread outside.', 'He finds a mysterious key.', 'The key opens a hidden pantry.'], ['A loaf in a basket under moonlight.', 'A man holds a key in the morning light.', 'A key turns in a wooden door.']]
   assert.deepEqual(roda(...padeiro), roda(...padeiro, false), 'filme de uma pessoa: byte a byte'); assert.ok(roda(...padeiro).every((x) => x.startsWith(ORDEM)))
   // toda cena solo que cita alguém, nas sete línguas: nunca "other people", nunca "together with", e a ficha entra no máximo uma vez
-  for (const [t, m] of [...ATAQUE_SOLO, ...[...UMA_SO, ...SOLO_VOLTA_2, ...Object.values(GRADE_SOLO).flat()].map((x) => [x])]) for (const v of ['A woman stands by the window in soft light.', 'A watch lies on a wooden table.']) {
+  for (const [t, m] of [...ATAQUE_SOLO, ...[...UMA_SO, ...SOLO_VOLTA_2, ...SOLO_VOLTA_3, ...Object.values(GRADE_SOLO).flat()].map((x) => [x])]) for (const v of ['A woman stands by the window in soft light.', 'A watch lies on a wooden table.']) {
     const [x] = roda([ficha('Ana')], [t], [v], true, [m])
     assert.ok(!/other people|together with|people in the shot|people —/i.test(x), 'cena solo com "other people": ' + t); assert.ok(x.startsWith(ORDEM), t); assert.equal(x, roda([ficha('Ana')], [t], [v], false)[0], 'a ordem de sempre, byte a byte')
   }
   for (const t of Object.values(GRADE_ACOMPANHADA).flat()) assert.ok(!roda([ficha('Ana')], [t], ['A quiet square at noon.'])[0].includes(ORDEM), t)
+  for (const [fala, visual] of [['She opens another door.', 'A dim hallway with a door.'], ...['folds another baby stroller', 'folds another baby dress', 'folds another baby sling', 'finds another toy soldier in the box', 'finds another soldier in the box'].map((x) => [`Ana ${x}.`, 'A woman stands by the window in soft light.']), ['She closes both eyes.', 'A woman in soft light.']]) { const r = E.protagonistaEmTodaCena({ visuals: [visual], elenco: [ficha('Ana')], porNome: false, mostraGente: A.visualMostraAlguem, mostraPessoa: A.visualMostraPessoa, textos: [{ fala }] }); assert.deepEqual([[...r.forcadas], r.neutras], [[0], undefined], fala) }
+  { const r = E.protagonistaEmTodaCena({ visuals: ['A dim hallway.'], elenco: [ficha('Ana')], porNome: false, textos: [{ fala: 'He hugs her.' }] }); assert.deepEqual([[...r.forcadas], [...r.neutras]], [[], [0]]) }
   // a mãe entra e o filho fica, com UMA ficha; a mãe sozinha não leva a ficha do filho
   const mae = roda([ficha('Leo')], ['His mother hugs him.', 'His mother waits by the door.'], ['A woman hugs a boy in a kitchen.', 'A woman sits in the dark.'])
   assert.ok(mae[0].startsWith(N) && mae[0].split('Leo, a person').length === 2); assert.equal(mae[1], N + 'P: A woman sits in the dark.')
@@ -69,9 +73,9 @@ function prova(troca) {
 prova()
 const contra = [
   [MOD, "ModoUmaPessoaSo2512 = 'public'", "ModoUmaPessoaSo2512 = 'off'"], [MOD, 'SOZINHO_OU_PASSADO.test(t) || EM_IMAGEM.test(t) || dizOSozinho2512(fala)', 'dizOSozinho2512(fala)'], [MOD, 'ABRE_A_ORACAO.test(antes) && ', ''], [MOD, 'casalDeGente(t, m))\n', 'true)\n'], [MOD, ' && !contaCoisa(m[0]))\n', ')\n'],
-  [MOD, '  if (SOZINHO_OU_PASSADO.test(t)) return false\n', ''], [MOD, '  if (EM_IMAGEM.test(t)) return false\n', ''], [MOD, '!AUSENTE.test(antes) && !E_COISA', '!E_COISA'], [MOD, '!eDono(antes) && ', ''], [MOD, ' && !PESSOA.test(m[0])', ''], [MOD, 'if (abre && nomes.some', 'if (false && nomes.some'], [MOD, '!EXPLICA_OBJETO.test(antes) && ', ''], [MOD, 'fala.replace(DE_FORA, \' \')', 'fala'],
-  [MOD, 'DOIS_GENEROS.some(([a, b]) => a.test(presentes) && b.test(presentes)) || ', ''], [MOD, 'todas([SEM_DIZER_QUEM], t).some(emCena) || ', ''], [MOD, '(ALGUEM.test(t) && dizOSozinho2512(fala)) || ', ''], [MOD, ' || CHEGA_OUTRO.test(t)) return true', ') return true'], [MOD, 'HOMEM.test(marca) && MULHER.test(marca)', 'false'], [MOD, ' || GRUPO_NA_MARCA.test(marca)', ''],
-  [MOD, ' && !E_A_MESMA.test(antes)', ''], [MOD, "ANAFORA.test(t) && antes !== 'uma'", 'ANAFORA.test(t)'], [MOD, "antes === 'mais' && dizOSozinho2512(fala) ? 'duvida' : antes", 'antes'], [MOD, ', ...NOVO_E_PRONOME', ''], [MOD, 'do not add anyone else. ', 'nobody else is added. '],
+  [MOD, '  if (SOZINHO_OU_PASSADO.test(t)) return false\n', ''], [MOD, '  if (EM_IMAGEM.test(t)) return false\n', ''], [MOD, 'return !AUSENTE.test(antes) && !E_COISA', 'return !E_COISA'], [MOD, '!eDono(antes) && ', ''], [MOD, ' && !PESSOA.test(m[0])', ''], [MOD, 'if (abre && nomes.some', 'if (false && nomes.some'], [MOD, '!EXPLICA_OBJETO.test(antes) && ', ''], [MOD, 'fala.replace(DE_FORA, \' \')', 'fala'],
+  [MOD, 'DOIS_GENEROS.some(([a, b]) => a.test(presentes) && b.test(presentes)) || ', ''], [MOD, 'todas([SEM_DIZER_QUEM], t).some((m) => ABRE_A_ORACAO.test(t.slice(0, m.index))) || ', ''], [MOD, 'todas([SEM_DIZER_QUEM], t).some((m) => ABRE_A_ORACAO.test(t.slice(0, m.index)))', 'todas([SEM_DIZER_QUEM, /both|another/giu], t).length > 0'], [MOD, ' && naCena(antes, depois) }', ' }'], [MOD, ' || INTERAGE.test(antes) }', ' }'], [MOD, 'BONECO.test(antes + m) ||', ''], [MOD, 'TERMINA_EM_PESSOA.test(m) && !SEGUE_PESSOA.test(depois)', 'false'], [MOD, '(ALGUEM.test(t) && dizOSozinho2512(fala)) || ', ''], [MOD, ' || CHEGA_OUTRO.test(t)) return true', ') return true'], [MOD, 'HOMEM.test(marca) && MULHER.test(marca)', 'false'], [MOD, ' || GRUPO_NA_MARCA.test(marca)', ''],
+  [MOD, ' && !E_A_MESMA.test(antes)', ''], [MOD, "ANAFORA.test(t) && antes !== 'uma'", 'ANAFORA.test(t)'], [MOD, "antes === 'mais' && (dizOSozinho2512(fala) || PESSOA.test(t)) ? 'duvida' : antes", 'antes'], [MOD, ', ...NOVO_E_PRONOME', ''], [MOD, 'do not add anyone else. ', 'nobody else is added. '],
   [F15, 'neutras.push(i)', ''], [F15, "if (gente[i] === 'mais' || gente[i] === 'duvida') {", "if (gente[i] === 'mais') {"], [F15, 'if (gente[i] === \'mais\') return dito', 'if (true) return dito'], [F15, 'vazio ? `people — ${v}` : v', 'v'],
   ['lib/cinematic/filmQuality.ts', 'semOrdemNeutra2512(prompt)', 'prompt'],
 ]
