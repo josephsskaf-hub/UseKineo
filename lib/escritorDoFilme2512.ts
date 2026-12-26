@@ -11,6 +11,15 @@ export const ESCRITOR_NOVO_2512: CandidatoDeJaneiro2512 = 'sol-low'
 export const PRAZO_DO_NOVO_MS_2512 = 20_000
 const ROTA_MS = 57_000, GUARDADO_PARA_O_DE_SEMPRE_MS = 18_000, MINIMO_MS = 5_000
 
+/** Filmes de 30 a 60 s a partir de uma ideia. Em 25/12 três juízes que não sabiam quem escreveu leram 24 ideias em três versões, de 35 e 60 s: o novo 8,44, o de sempre 4,85, e o novo foi o
+ *  melhor em 59 das 72 leituras (o de sempre, em uma). Aqui não há sorteio: todas as contas recebem o novo, com a mesma rede. 'off' = o de sempre. */
+export const ESCRITOR_LONGO_2512: 'off' | 'public' = 'public'
+/** O roteiro longo levou de 13 a 29 s na medida. */
+export const PRAZO_DO_NOVO_LONGO_MS_2512 = 32_000
+/** Só onde foi medido: motor Standard, narrado, ideia escrita por nós. Texto da própria pessoa, conversa e outros motores seguem como estavam. */
+export const valeLongo2512 = (p: { segundos: number; engine: unknown; colado: boolean; dialogo: boolean }, modo: 'off' | 'public' = ESCRITOR_LONGO_2512): boolean =>
+  modo === 'public' && p.segundos >= 30 && p.segundos <= 60 && (p.engine === 'cinematic_ai' || p.engine === 'seedance') && !p.colado && !p.dialogo
+
 /** A metade da conta: sempre a mesma para a mesma pessoa, sorteada pelo id. */
 export function grupoDoEscritor2512(userId: string): 'novo' | 'atual' {
   let h = 2166136261
@@ -21,7 +30,7 @@ export function grupoDoEscritor2512(userId: string): 'novo' | 'atual' {
 
 /** O que vai para o script_written. `escritor`: quem escreveu a versão que FICOU ('incerto' = nenhuma versão divide frase com ela, ou as duas dividem igual). `chamadas`: quem respondeu, e
  *  quantas vezes. `ms`: a primeira resposta. A comparação dos filmes é pelo GRUPO, que não muda quando o novo cai. */
-export type RegistroDoEscritor2512 = { escritor_grupo: 'novo' | 'atual'; escritor: string; escritor_chamadas: string; escritor_ms: number | null; escritor_caiu: string | null }
+export type RegistroDoEscritor2512 = { escritor_grupo: 'novo' | 'atual' | 'longo'; escritor: string; escritor_chamadas: string; escritor_ms: number | null; escritor_caiu: string | null }
 const textosDe = (choices: readonly unknown[] | undefined): string[] => (choices ?? []).map((c) => (c as { message?: { content?: string | null } } | null)?.message?.content?.trim() ?? '')
 const motivoDaQueda = (e: unknown): string => {
   const s = (e as { status?: unknown } | null)?.status, m = e instanceof Error ? `${e.name} ${e.message}` : String(e)
@@ -38,12 +47,12 @@ function sinalAte(ms: number, antes: AbortSignal | undefined): { signal: AbortSi
   return { signal: c.signal, solta: () => { clearTimeout(t); antes?.removeEventListener('abort', corta) } }
 }
 
-/** O cliente que a rota usa para escrever. `vale`: só o filme de 15 s em três momentos, onde o novo foi medido. Só o pedido ao gpt-4o muda; moderação, juízes e voz passam intactos. */
+/** O cliente que a rota usa para escrever. `vale`: o filme de 15 s em três momentos, com sorteio. `longo`: o de 30 a 60 s, todas as contas. Só o pedido ao gpt-4o muda; moderação, juízes e voz passam intactos. */
 export function escritorDoFilme2512<T extends object>(
-  cliente: T, p: { userId: string; vale: boolean; direto: () => object; inicio: number; recusa: (texto: string) => boolean }, modo: ModoDoEscritor2512 = ESCRITOR_DO_FILME_2512,
+  cliente: T, p: { userId: string; vale: boolean; longo?: boolean; direto: () => object; inicio: number; recusa: (texto: string) => boolean }, modo: ModoDoEscritor2512 = ESCRITOR_DO_FILME_2512,
 ): { cliente: T; registro: ((roteiro: string) => RegistroDoEscritor2512) | null } {
-  if (modo === 'off' || !p.vale) return { cliente, registro: null }
-  const novo = modo === 'public' || grupoDoEscritor2512(p.userId) === 'novo'
+  if (!p.longo && (modo === 'off' || !p.vale)) return { cliente, registro: null }
+  const novo = p.longo === true || modo === 'public' || grupoDoEscritor2512(p.userId) === 'novo', prazoDoNovo = p.longo ? PRAZO_DO_NOVO_LONGO_MS_2512 : PRAZO_DO_NOVO_MS_2512
   const doSite = () => (cliente as unknown as Cliente).chat.completions
   const versoes: Array<{ frases: ReadonlySet<string>; quem: string }> = [], chamadas: Record<string, number> = {}
   let ms: number | null = null, caiu: string | null = null
@@ -51,16 +60,19 @@ export function escritorDoFilme2512<T extends object>(
     if (corpo?.model !== 'gpt-4o') return doSite().create(corpo, opcoes)
     const comecou = Date.now(), gasto = () => Date.now() - p.inicio
     const pronto = (r: Resposta, quem: string): Resposta => { chamadas[quem] = (chamadas[quem] ?? 0) + 1; for (const t of textosDe(r.choices)) if (t) versoes.push({ frases: new Set(frasesFaladas(t)), quem }); ms ??= Date.now() - comecou; return r }
+    const doNovoJa = p.longo === true && versoes.some((v) => v.quem === ESCRITOR_NOVO_2512)
     if (novo && caiu === null) {
-      const prazo = Math.min(PRAZO_DO_NOVO_MS_2512, ROTA_MS - GUARDADO_PARA_O_DE_SEMPRE_MS - gasto())
+      const prazo = Math.min(prazoDoNovo, ROTA_MS - (doNovoJa ? 0 : GUARDADO_PARA_O_DE_SEMPRE_MS) - gasto())
       if (prazo < MINIMO_MS) caiu = 'sem_tempo'
       else try {
         const r = await pedirAoCandidato2512((p.direto() as Cliente).chat.completions, corpo, opcoes, ESCRITOR_NOVO_2512, prazo), textos = textosDe(r.choices)
         if (textos.some((t) => t !== '' && !p.recusa(t))) return pronto(r, ESCRITOR_NOVO_2512)
         caiu = textos.some((t) => t !== '') ? 'recusa' : 'vazio'
       } catch (e) { caiu = motivoDaQueda(e) }
-      console.warn(`[generate-script] KINEO-ESCRITOR-DO-FILME-2512 o novo caiu (${caiu}) em ${Date.now() - comecou} ms; o de sempre escreve`)
+      console.warn(`[generate-script] KINEO-ESCRITOR-DO-FILME-2512 o novo caiu (${caiu}) em ${Date.now() - comecou} ms; ${doNovoJa ? 'fica a versão dele' : 'o de sempre escreve'}`)
     }
+    // No longo, o que o novo escreveu só o novo reescreve: sem ele, a rota fica com a versão que já tem.
+    if (doNovoJa) throw new Error('escritor do filme: fica a versão que o novo escreveu')
     if (!novo) return pronto(await doSite().create(corpo, opcoes), 'gpt-4o')
     const resta = Math.max(1_000, ROTA_MS - gasto()), fim = sinalAte(resta, opcoes?.signal as AbortSignal | undefined)
     try { return pronto(await doSite().create(corpo, { ...opcoes, timeout: Math.min(opcoes?.timeout ?? 35_000, resta), signal: fim.signal }), 'gpt-4o') } finally { fim.solta() }
@@ -74,6 +86,6 @@ export function escritorDoFilme2512<T extends object>(
   }
   return {
     cliente: new Proxy(cliente, { get: (alvo, k) => (k === 'chat' ? { completions: { create: criar } } : Reflect.get(alvo, k, alvo)) }),
-    registro: (roteiro) => ({ escritor_grupo: novo ? 'novo' : 'atual', escritor: autorDe(roteiro), escritor_chamadas: Object.entries(chamadas).map(([q, n]) => q + ':' + n).join(' '), escritor_ms: ms, escritor_caiu: caiu }),
+    registro: (roteiro) => ({ escritor_grupo: p.longo ? 'longo' : novo ? 'novo' : 'atual', escritor: autorDe(roteiro), escritor_chamadas: Object.entries(chamadas).map(([q, n]) => q + ':' + n).join(' '), escritor_ms: ms, escritor_caiu: caiu }),
   }
 }

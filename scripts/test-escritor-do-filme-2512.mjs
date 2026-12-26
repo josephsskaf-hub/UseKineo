@@ -1,4 +1,4 @@
-// KINEO-ESCRITOR-DO-FILME-2512 — metade das contas recebe o escritor novo no filme de 15 s; a outra, o de sempre, byte a byte. Se o novo falhar, recusar ou demorar, o de sempre escreve no lugar
+// KINEO-ESCRITOR-DO-FILME-2512 — metade das contas recebe o escritor novo no filme de 15 s; a outra, o de sempre, byte a byte. No filme de 30 a 60 s, todas recebem o novo. Se o novo falhar, recusar ou demorar, o de sempre escreve no lugar
 // dele e o registro conta. Rede de mentira, relógio de mentira; a rota inteira roda nas duas metades.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -8,6 +8,9 @@ const NOVO = '11111111-1111-4111-8111-111111111111', ATUAL = 'u-guardiao', CORPO
 const r = (gancho, meio, fim) => `HOOK: [Pexels: baker at night] ${gancho}\nMICRO REWARD 1: [Pexels: empty basket] ${meio}\nPAYOFF: [Pexels: shop door] ${fim}`
 const DO_NOVO = r('A shy baker leaves one warm loaf outside every night.', 'One morning the basket holds only a small brass key.', 'The key opens the empty shop next door, and it is hers.')
 const DO_ATUAL = r('A quiet baker leaves one warm loaf outside every night.', 'One morning the basket holds only an old iron key.', 'The key opens the empty shop next door, and it is hers.')
+const longo = (quem) => ['HOOK: [Pexels: lighthouse at night] ' + quem + ' keeper writes a letter to every ship that passes his rock.', 'MICRO REWARD 1: [Pexels: letters in a drawer] He has done it for forty years, and he has never posted a single one.',
+  'MICRO REWARD 2: [Pexels: hand writing] Each letter says the same three things: where the rocks are, what the wind is doing tonight, and good night from the lamp.', 'MICRO REWARD 3: [Pexels: broken lamp] One hard winter the old lamp breaks, and he reads the letters aloud through a big brass horn instead.',
+  'ESCALATION: [Pexels: ship in fog] Out in the dark, forty crews hear his voice and turn their wheels away from the stones.', 'RHYTHM: [Pexels: brass horn] Horn. Voice. Silence.', 'PAYOFF: [Pexels: sack of mail] In spring a heavy sack of mail reaches the rock at last, and every envelope inside answers one of his letters.'].join('\n\n')
 const RECUSA = "I'm sorry, but I can't assist with that request."
 const limite = () => Object.assign(new Error('429 rate limit'), { status: 429 }), demorou = () => Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' })
 
@@ -19,7 +22,7 @@ async function suite(f = {}) {
   const E = carregar({ globals: { setTimeout: poe, clearTimeout: tira } })(MOD), recusa = (t) => /^I'm sorry/.test(t)
   /** Um cliente de mentira: cada chamada gasta \`custa\` ms do relógio (as de um lote, uma vez só) e responde \`diz\`. */
   const cliente = (diz, custa = 0) => { const pedidos = []; return { pedidos, c: { audio: 'a voz de sempre', moderations: { create: 'a moderação de sempre' }, chat: { completions: { create: async (corpo, op) => { const lote = pedidos.length; pedidos.push([corpo, op]); if (lote === 0 || corpo.n !== undefined || pedidos[lote - 1][0] !== corpo) agora += custa / (custa && corpo.reasoning_effort ? 3 : 1); const v = typeof diz === 'function' ? diz(lote) : diz; if (v instanceof Error) throw v; return { choices: Array.from({ length: corpo.n ?? 1 }, () => ({ message: { content: v } })), usage: null } } } } } } }
-  const monta = (userId, novo, atual, o = {}) => { const d = { ...o }, x = E.escritorDoFilme2512(atual.c, { userId, vale: d.vale ?? true, direto: () => { if (!novo) throw new Error('não era para chamar o novo'); return novo.c }, inicio: d.inicio ?? agora, recusa }, d.modo); return { ...x, escreve: (corpo = CORPO, op = { timeout: 35_000, maxRetries: 0 }) => x.cliente.chat.completions.create(corpo, op) } }
+  const monta = (userId, novo, atual, o = {}) => { const d = { ...o }, x = E.escritorDoFilme2512(atual.c, { userId, vale: d.vale ?? true, longo: d.longo, direto: () => { if (!novo) throw new Error('não era para chamar o novo'); return novo.c }, inicio: d.inicio ?? agora, recusa }, d.modo); return { ...x, escreve: (corpo = CORPO, op = { timeout: 35_000, maxRetries: 0 }) => x.cliente.chat.completions.create(corpo, op) } }
   const texto = (x) => x.choices[0].message.content
   // 1. o sorteio: a mesma pessoa cai sempre no mesmo lado, e os lados são parelhos
   assert.deepEqual([E.grupoDoEscritor2512(NOVO), E.grupoDoEscritor2512(ATUAL), E.grupoDoEscritor2512(NOVO)], ['novo', 'atual', 'novo'])
@@ -60,6 +63,18 @@ async function suite(f = {}) {
   // 8. 'public': todos no novo, com a mesma rede
   { const a = cliente(DO_ATUAL), n = cliente(DO_NOVO), m = monta(ATUAL, n, a, { modo: 'public' }); assert.equal(texto(await m.escreve()), DO_NOVO); assert.equal(m.registro(DO_NOVO).escritor_grupo, 'novo') }
 
+  // 8b. filme de 30 a 60 s: sem sorteio, com 32 s, e a mesma rede; a chave dele é outra
+  for (const id of [NOVO, ATUAL]) for (const modo of ['off', 'metade']) { const a = cliente(DO_ATUAL), n = cliente(DO_NOVO, 9000), m = monta(id, n, a, { vale: false, longo: true, modo }), um = { ...CORPO }; delete um.n
+    assert.equal(texto(await m.escreve(um)), DO_NOVO); assert.deepEqual([n.pedidos.length, a.pedidos.length, n.pedidos[0][1].timeout], [1, 0, 32_000]); { const g = m.registro(DO_NOVO); assert.deepEqual([g.escritor_grupo, g.escritor, g.escritor_caiu], ['longo', 'sol-low', null]) } }
+  { const a = cliente(DO_ATUAL), n = cliente(demorou()), m = monta(ATUAL, n, a, { vale: false, longo: true }); assert.equal(texto(await m.escreve()), DO_ATUAL); assert.deepEqual([m.registro(DO_ATUAL).escritor_grupo, m.registro(DO_ATUAL).escritor, m.registro(DO_ATUAL).escritor_caiu], ['longo', 'gpt-4o', 'prazo']) }
+  { const a = cliente(DO_ATUAL), n = cliente(DO_NOVO), m = monta(ATUAL, n, a, { vale: false, longo: true, inicio: agora - 15_000 }); await m.escreve(); assert.equal(n.pedidos[0][1].timeout, 24_000, 'os 18 s do de sempre ficam guardados') }
+  // o que o novo escreveu só o novo reescreve: caiu na segunda ou na terceira, a chamada falha e a rota fica com a versão dele; a segunda não guarda tempo para o de sempre
+  { const a = cliente(DO_ATUAL), n = cliente((k) => (k === 0 ? DO_NOVO : demorou())), m = monta(ATUAL, n, a, { vale: false, longo: true, inicio: agora - 30_000 }), um = { ...CORPO }; delete um.n; assert.equal(texto(await m.escreve(um)), DO_NOVO); assert.equal(n.pedidos[0][1].timeout, 9_000)
+    for (let i = 0; i < 2; i++) await assert.rejects(() => m.escreve(um), /fica a versão que o novo escreveu/); assert.deepEqual([n.pedidos.length, a.pedidos.length, n.pedidos[1][1].timeout], [2, 0, 27_000]); const g = m.registro(DO_NOVO); assert.deepEqual([g.escritor, g.escritor_caiu, g.escritor_chamadas], ['sol-low', 'prazo', 'sol-low:1']) }
+  { const v = (o, modo) => E.valeLongo2512({ segundos: 35, engine: 'cinematic_ai', colado: false, dialogo: false, ...o }, modo)
+    for (const s of [30, 35, 45, 60]) for (const engine of ['cinematic_ai', 'seedance']) assert.equal(v({ segundos: s, engine }), true, s + engine)
+    for (const o of [{ segundos: 15 }, { segundos: 29 }, { segundos: 61 }, { segundos: 90 }, { engine: 'hollywood' }, { engine: undefined }, { engine: 'veo' }, { colado: true }, { dialogo: true }]) assert.equal(v(o), false, JSON.stringify(o)); assert.equal(v({}, 'off'), false) }
+
   // 9. a rota inteira, nas duas metades
   const rota = async ({ id, corpo = {}, doNovo = DO_NOVO, doAtual = DO_ATUAL, email = 'cliente@example.org' }) => {
     const eventos = [], pedidos = { novo: [], atual: [] }
@@ -84,20 +99,36 @@ async function suite(f = {}) {
     assert.deepEqual([troca.escrito.escritor, troca.escrito.escritor_grupo, troca.escrito.escritor_caiu], ['gpt-4o', 'novo', 'http_429'], troca.script); assert.match(troca.script, /A quiet baker/)
     assert.deepEqual([fica.escrito.escritor, fica.escrito.escritor_grupo, fica.escrito.escritor_caiu], ['sol-low', 'novo', 'http_429'], fica.script); assert.match(fica.script, /A shy baker/); assert.match(fica.escrito.escritor_chamadas, /^sol-low:1 gpt-4o:\d/) }
   assert.deepEqual(puro(nova.pedidos.novo[0][0].messages), puro(sempre.pedidos.atual[0][0].messages), 'a instrução é a mesma nas duas metades')
-  // filme mais longo e lista prometida: ninguém entra no sorteio
-  for (const corpo of [{ targetSeconds: 35 }, { topic: '3 facts about lighthouses that sailors never forget.' }]) { const x = await rota({ id: NOVO, corpo }); assert.equal(x.pedidos.novo.length, 0, JSON.stringify(corpo)); assert.equal(x.escrito.escritor_grupo, undefined) }
+  // filme de 30 a 60 s: as duas contas recebem o novo, com a mesma instrução de sempre; se ele cai, o de sempre escreve
+  for (const id of [NOVO, ATUAL]) { const x = await rota({ id, corpo: { targetSeconds: 35 }, doNovo: longo('A patient'), doAtual: longo('An ordinary') })
+    assert.deepEqual([x.status, x.pedidos.novo.length, x.pedidos.atual.length], [200, 1, 0], id); assert.match(x.script, /A patient keeper/); assert.deepEqual([x.escrito.escritor_grupo, x.escrito.escritor, x.escrito.escritor_caiu, x.escrito.target_seconds], ['longo', 'sol-low', null, 35])
+    assert.deepEqual([x.pedidos.novo[0][0].model, x.pedidos.novo[0][1].timeout], ['gpt-6.1-sol', 32_000]) }
+  // curto demais: a rota pede outra versão, o novo cai, e fica a que ele já tinha escrito
+  { const curto = longo('A patient').replace(' where the rocks are, what the wind is doing tonight, and good night from the lamp.', ' rocks, wind, good night.'), x = await rota({ id: ATUAL, corpo: { targetSeconds: 35 }, doNovo: (k) => { if (k > 1) throw limite(); return curto }, doAtual: longo('An ordinary') })
+    assert.deepEqual([x.status, x.pedidos.novo.length, x.pedidos.atual.length], [200, 2, 0]); assert.match(x.script, /rocks, wind, good night/); assert.deepEqual([x.escrito.escritor, x.escrito.escritor_caiu], ['sol-low', 'http_429']) }
+  { const x = await rota({ id: ATUAL, corpo: { targetSeconds: 60, engine: 'seedance' }, doNovo: limite(), doAtual: longo('An ordinary') }); assert.equal(x.status, 200); assert.match(x.script, /An ordinary keeper/); assert.deepEqual([x.escrito.escritor_grupo, x.escrito.escritor, x.escrito.escritor_caiu], ['longo', 'gpt-4o', 'http_429']) }
+  // texto da própria pessoa, conversa, outro motor e 90 s: o de sempre, sem registro
+  const DELA = longo('My own').replace(/\[[^\]]*\] /g, '').replace(/^[A-Z0-9 ]+: /gm, '').replace(/\n\n/g, ' ')
+  for (const corpo of [{ topic: DELA }, { voice_mode: 'characters' }, { engine: 'hollywood' }, { targetSeconds: 90 }]) { const x = await rota({ id: NOVO, corpo: { targetSeconds: 35, ...corpo }, doNovo: longo('A patient'), doAtual: longo('An ordinary') }); assert.equal(x.pedidos.novo.length, 0, JSON.stringify(corpo).slice(0, 80)); assert.equal(x.escrito.escritor_grupo, undefined, JSON.stringify(corpo).slice(0, 80)) }
+  // lista prometida em 15 s: ninguém entra no sorteio
+  for (const corpo of [{ topic: '3 facts about lighthouses that sailors never forget.' }]) { const x = await rota({ id: NOVO, corpo }); assert.equal(x.pedidos.novo.length, 0, JSON.stringify(corpo)); assert.equal(x.escrito.escritor_grupo, undefined) }
   // a casa escolhe pelo medir_escritor, fora do sorteio
   { const casa = createOfflineLoader({})('@/lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0], x = await rota({ id: NOVO, email: casa, corpo: { medir_escritor: { gratis: true, tres_partes: true } } }); assert.equal(x.pedidos.novo.length, 0); assert.equal(x.escrito.escritor_grupo, undefined); assert.equal(x.escrito.medida_da_casa, true) }
 }
 await suite()
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
 const MUTANTES = [
-  muda(MOD, "if (modo === 'off' || !p.vale)", "if (modo === 'off')"), muda(MOD, "if (modo === 'off' || !p.vale)", 'if (!p.vale)'), muda(MOD, "return (h & 1) === 1 ? 'novo' : 'atual'", "return 'novo'"), muda(MOD, 'if (novo && caiu === null) {', 'if (novo) {'),
-  muda(MOD, ' && !p.recusa(t)', ''), muda(MOD, "textos.some((t) => t !== '') ? 'recusa' : 'vazio'", "'vazio'"), muda(MOD, 'ROTA_MS - GUARDADO_PARA_O_DE_SEMPRE_MS - gasto()', 'ROTA_MS'), muda(MOD, "if (prazo < MINIMO_MS) caiu = 'sem_tempo'\n      else try", 'try'),
+  muda(MOD, "if (!p.longo && (modo === 'off' || !p.vale))", "if (!p.longo && modo === 'off')"), muda(MOD, "if (!p.longo && (modo === 'off' || !p.vale))", 'if (!p.longo && !p.vale)'), muda(MOD, "return (h & 1) === 1 ? 'novo' : 'atual'", "return 'novo'"), muda(MOD, 'if (novo && caiu === null) {', 'if (novo) {'),
+  muda(MOD, ' && !p.recusa(t)', ''), muda(MOD, "textos.some((t) => t !== '') ? 'recusa' : 'vazio'", "'vazio'"), muda(MOD, 'ROTA_MS - (doNovoJa ? 0 : GUARDADO_PARA_O_DE_SEMPRE_MS) - gasto()', 'ROTA_MS'), muda(MOD, "if (prazo < MINIMO_MS) caiu = 'sem_tempo'\n      else try", 'try'),
   muda(MOD, 'timeout: Math.min(opcoes?.timeout ?? 35_000, resta)', 'timeout: opcoes?.timeout ?? 35_000'), muda(MOD, ', signal: fim.signal }', ' }'), muda(MOD, "typeof s === 'number' ? 'http_' + s", "false ? ''"), muda(MOD, "ESCRITOR_NOVO_2512: CandidatoDeJaneiro2512 = 'sol-low'", "ESCRITOR_NOVO_2512: CandidatoDeJaneiro2512 = 'luna'"),
   muda(MOD, "if (corpo?.model !== 'gpt-4o') return doSite().create(corpo, opcoes)", ''), muda(MOD, "    if (!novo) return pronto(await doSite().create(corpo, opcoes), 'gpt-4o')\n", ''), muda(BASE, 'timeout: Math.min(opcoes?.timeout ?? 35_000, prazo)', 'timeout: prazo'),
   muda(MOD, "antes?.addEventListener('abort', corta, { once: true })", 'void 0'), muda(MOD, 'if (antes?.aborted) c.abort(); else ', ''), muda(MOD, 'finally { fim.solta() }', 'finally { void 0 }'), muda(MOD, 'ordem.length > 1 && ordem[0][1] === ordem[1][1]', 'false'), muda(MOD, 'if (t) versoes.push({ frases: new Set(frasesFaladas(t)), quem })', 'void t'), muda(MOD, 'if (t) versoes.push({ frases: new Set(frasesFaladas(t)), quem })', "if (t) { const i = versoes.findIndex((v) => [...v.frases].join() === [...new Set(frasesFaladas(t))].join()); if (i >= 0) versoes.splice(i, 1); versoes.push({ frases: new Set(frasesFaladas(t)), quem }) }"), muda(MOD, 'ficou.filter((f) => v.frases.has(f)).length', 'v.frases.size'),
-  muda(MOD, '.sort((a, b) => b[1] - a[1])', ''), muda(ROTA, 'medir2512 ? null : escritorDoFilme2512(', 'escritorDoFilme2512('), muda(ROTA, 'vale: tresPartes2512, direto', 'vale: true, direto'), muda(ROTA, '    if (escritor2512) openai = escritor2512.cliente', '    if (false) openai = escritor2512.cliente'), muda(ROTA, '      ...(escritor2512?.registro?.(script) ?? {}),', '      '),
+  muda(MOD, '.sort((a, b) => b[1] - a[1])', ''), muda(ROTA, 'medir2512 ? null : escritorDoFilme2512(', 'escritorDoFilme2512('), muda(ROTA, 'vale: tresPartes2512, longo', 'vale: true, longo'), muda(ROTA, '    if (escritor2512) openai = escritor2512.cliente', '    if (false) openai = escritor2512.cliente'), muda(ROTA, '      ...(escritor2512?.registro?.(script) ?? {}),', '      '),
+  // o filme de 30 a 60 s
+  muda(MOD, "if (!p.longo && (modo === 'off' || !p.vale))", "if (modo === 'off' || !p.vale)"), muda(MOD, "p.longo === true || modo === 'public'", "modo === 'public'"), muda(MOD, 'p.longo ? PRAZO_DO_NOVO_LONGO_MS_2512 : PRAZO_DO_NOVO_MS_2512', 'PRAZO_DO_NOVO_MS_2512'), muda(MOD, 'PRAZO_DO_NOVO_LONGO_MS_2512 = 32_000', 'PRAZO_DO_NOVO_LONGO_MS_2512 = 60_000'),
+  muda(MOD, "p.longo ? 'longo' : ", ''), muda(MOD, 'doNovoJa ? 0 : GUARDADO', 'false ? 0 : GUARDADO'), muda(MOD, "    if (doNovoJa) throw new Error('escritor do filme: fica a versão que o novo escreveu')\n", ''), muda(MOD, 'p.longo === true && versoes.some(', 'versoes.some('),
+  muda(MOD, "modo === 'public' && p.segundos >= 30", 'p.segundos >= 30'), muda(MOD, 'p.segundos >= 30 && ', ''), muda(MOD, 'p.segundos <= 60 && ', ''), muda(MOD, "(p.engine === 'cinematic_ai' || p.engine === 'seedance') && !p.colado", '!p.colado'), muda(MOD, ' && !p.colado && !p.dialogo', ' && !p.dialogo'), muda(MOD, ' && !p.colado && !p.dialogo', ' && !p.colado'),
+  muda(ROTA, 'longo: valeLongo2512({ segundos: alvoSegundos', 'longo: valeLongo2512({ segundos: 15'), muda(ROTA, 'engine: body.engine, colado: colado.pasted, dialogo', 'engine: body.engine, colado: false, dialogo'), muda(ROTA, "dialogo: lerVoiceMode(body.voice_mode) === 'characters' }), direto", 'dialogo: false }), direto'), muda(ROTA, '    } : escritor2512?.registro?.(script) ?? {}', '    } : {}'),
 ]
 const parte = Number(process.env.PARTE ?? 0), partes = Number(process.env.PARTES ?? 1), vivos = []; let provadas = 0
 for (let i = 0; i < MUTANTES.length; i++) { if (i % partes !== parte) continue; provadas++; let passou = true; try { await suite(MUTANTES[i]) } catch { passou = false } if (passou) vivos.push(i) }
