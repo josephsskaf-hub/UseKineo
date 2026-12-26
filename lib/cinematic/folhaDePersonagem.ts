@@ -35,6 +35,7 @@
 import { deriveExplicitCharacter, type PapelDoElenco, type StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { ESTRELA_EDIT_SLUG, buildEstrelaEditInput } from '@/lib/estrelaDoFilme'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
+import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612' // KINEO-FICHA-FIEL-2612
 import {
   descricaoFielDoSer, nomesPersonificados, descricaoDoSerPersonificado,
   PEIXE_0312_RE, CETACEO_0312_RE, POLVO_0312_RE, AVE_0312_RE, COBRA_0312_RE,
@@ -642,9 +643,21 @@ const PERSONAGEM_IDENTIDADE = 'The character(s) named above must be EXACTLY the 
 const PERSONAGEM_UM_QUADRO = 'One single continuous composition filling the whole frame, no split screen, no collage, no picture-in-picture, no text, no letters, no watermark, no logo.'
 const PROMPT_MAX = 2400
 
+/** KINEO-FICHA-FIEL-2612 — a cena passou do teto: sai primeiro a ficha que o pedido repete logo abaixo ("Character in this scene"), e o corte cai no fim de uma frase, nunca no meio da palavra. Antes a
+ *  segunda ficha comia a época e as proteções da foto. */
+function cenaQueCabe2612(cena: string, fichas: ReadonlyArray<Pick<FichaDePersonagem, 'canonica'>>, max: number): string {
+  if (cena.length <= max) return cena
+  let c = cena
+  for (const f of fichas) { const x = limpa(f.canonica); if (x) c = c.split(` The same main character appears in this scene, consistent design: ${x}.`).join('') }
+  if (c.length <= max) return c
+  const curta = c.slice(0, max), fim = Math.max(curta.lastIndexOf('. '), curta.lastIndexOf(', '))
+  return fim > max * 0.6 ? curta.slice(0, fim + 1).replace(/,$/, '.') : curta
+}
+
 /** O prompt do still com folha: a cena (prompt final) + quem está nela + a instrução de identidade. */
 export function promptDoStillComFolha(scenePrompt: string, fichas: ReadonlyArray<FichaDePersonagem>): string {
-  const cena = limpa(scenePrompt).slice(0, PROMPT_MAX - 700)
+  const doPedido2612 = FICHA_FIEL_2612 === 'public' && fichas.some((f) => f.canonica.includes(DO_PEDIDO_2612)) && !fichas.some((f) => f[EDITOR_SHOT_OUTFIT]) // a cena editada e a ficha que não veio do pedido seguem como antes
+  const cena = doPedido2612 ? cenaQueCabe2612(limpa(scenePrompt), fichas, PROMPT_MAX - 700) : limpa(scenePrompt).slice(0, PROMPT_MAX - 700)
   const quem = fichas.map((f) => `${f.nome} is ${f.canonica.replace(new RegExp(`^${escapaRe(f.nome)},\\s*`, 'i'), '')}`).join('; ')
   const edited = fichas.find(f => f[EDITOR_SHOT_OUTFIT])
   if (edited) {

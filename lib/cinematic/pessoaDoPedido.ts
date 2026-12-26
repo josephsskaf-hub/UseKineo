@@ -22,6 +22,7 @@ import { textoDoPedidoOriginal, trechoDescreve } from '@/lib/cinematic/fichaDoPe
 import { canonicaLiteral } from '@/lib/cinematic/juizFicha'
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import type { DecisaoFormato } from '@/lib/cinematic/visualMode'
+import { descricaoInteira2612 } from '@/lib/cinematic/retratoFiel2612' // KINEO-FICHA-FIEL-2612
 
 export const MARCA_PESSOA_DO_PEDIDO = 'KINEO-PESSOA-DO-PEDIDO-1111'
 export const PESSOA_DO_PEDIDO_VERSAO = 'pessoa_do_pedido_1111_v2'
@@ -49,6 +50,9 @@ const CARA_DE_VERBO_RE = /^\p{L}{3,}(?:s|ed|ing)$/iu
 
 /** O maior começo do trecho (em palavras) que ainda é descrição da pessoa: "… long neat black braids sits alone at …" → "… braids". '' = nenhum. */
 function comecoQueDescreve(cabeca: string, artigo: string, trecho: string): string {
+  // KINEO-FICHA-FIEL-2612 — a lista de palavras não conhecia "sleeves" e a ficha parava em "with rolled": a descrição vai inteira, até o verbo da cena
+  const inteira = descricaoInteira2612(trecho)
+  if (inteira) return inteira
   const palavras = trecho.split(/\s+/).filter(Boolean)
   for (let n = palavras.length; n >= 2; n--) {
     const parte = palavras.slice(0, n).join(' ')

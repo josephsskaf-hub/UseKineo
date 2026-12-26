@@ -27,6 +27,10 @@ function semCena(parte: string, nome: string): string {
 }
 
 const GENTE = new RegExp(`(?<![\\p{L}])(?:${PESSOAS_DA_FOLHA}|men|women|people|person|lady|ladies|guys?|gentleman|mom|mum|dad|grandma|grandpa|wife|husband|aunt|uncle|cousin|nephew|niece|boss|twins?|couple|baker|waiter|waitress|clerk|judge|lawyer|coach|nurse|spy|clown|butler|nanny|maid|cop|police|medic|host|guide|victim|saint|lord|emperor|pharaoh|orphan|heir|ceo|founder|owner|leader|worker|member|expert|menin[oa]|garot[oa]|homem|mulher|filh[oa]|irmã[o]?|pai|mãe|av[óô]|niñ[oa]|hombre|mujer|hij[oa]|herman[oa]|padre|madre|abuel[oa]|jef[ea]|senhora?|señora?|garçon|fille|homme|femme|junge|mädchen|mann|frau|sohn|tochter)s?(?![\\p{L}])|\\d|(?<![\\p{L}])(?:years?|anos?|años?|ans|jahre)(?![\\p{L}])`, 'iu')
+/** O trecho até onde a cena começa: "a red coat and walks into the storm" → "a red coat". */
+export const ateACena2612 = (t: string): string => { const v = CENA.exec(t); return (v && v.index > 0 ? t.slice(0, v.index) : t).replace(/[\s,;:.–—-]+$/u, '') }
+/** Fala de gente? (papel, parentesco, homem, mulher, criança, nas línguas da casa) */
+export const ehPalavraDeGente2612 = (t: string): boolean => GENTE.test(t)
 /** Coisa e lugar: nunca é papel, mesmo com adjetivo ("the old lighthouse"). Roupa fica fora: "red dress" é aparência. */
 const COISA_OU_LUGAR = new Set(('letter bottle boat ship box key book door window car truck train plane bicycle bike map phone radio message secret note photo photograph picture painting song story dream storm rain snow wind fire light night day morning year beach sea ocean river lake forest desert mountain island city town village street road house home room kitchen garden farm school church castle tower station lighthouse bridge market shop store hospital office world country planet moon star sun sky door magic love hope fear war money gold treasure clock watch lamp mirror table chair bed tree flower stone sword crown voice sound silence idea plan truth lie life death time '
   + 'letra carta praia mar noite dia casa cidade magia amor segredo playa noche casa ciudad secreto plage nuit maison ville').split(' '))
