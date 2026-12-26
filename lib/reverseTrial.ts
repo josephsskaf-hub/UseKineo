@@ -628,7 +628,7 @@ export function trialUiState(
     creditsUsed,
     creditsUsedForDisplay:
       creditsGranted > 0 ? Math.min(creditsUsed, creditsGranted) : creditsUsed,
-    cap: TRIAL_CREDIT_CAP,
+    cap: regraDeQuemChega(now) === 'segundo' ? trialCapFor(profile) : TRIAL_CREDIT_CAP, // KINEO-CREDITO-VITRINE-2612 — só texto e medição ("N of M trial credits used"): a conta nova recebe 15
     // ⚠️ `creditsGranted > 0` mora AQUI, e não em cada tela, porque a SEGUNDA
     // passada da revisão adversarial pegou a primeira correção pela metade: a
     // guarda tinha sido posta só no paywall do /generate, e o modal — a

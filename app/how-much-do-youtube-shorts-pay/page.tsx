@@ -22,7 +22,8 @@ import Dobra from '@/components/seo/Dobra'
 import FilmeDaCena from '@/components/seo/FilmeDaCena'
 import { AberturaDeTema } from '@/components/seo/AberturasDeBusca'
 import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
 // uma cópia. Ver o bloco de comentário no corpo. Client island; o resto da
@@ -241,7 +242,7 @@ copy: {
               placeholder: 'Type one topic — e.g. why your savings account is losing money',
               submit: 'Turn this topic into a Short →',
               examplesLabel: 'High-RPM topic starters',
-              note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
+              note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,
             }}} />
   )
   const topo = <>
@@ -707,7 +708,7 @@ copy: {
         placeholder: 'Type one topic — e.g. why your savings account is losing money',
         submit: 'Turn this topic into a Short →',
         examplesLabel: 'High-RPM topic starters',
-        note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
+        note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,
       }}
     /></CitationFilmSlot>
   </>

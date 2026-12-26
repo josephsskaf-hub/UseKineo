@@ -20,7 +20,8 @@ import { writeServerEvent } from '@/lib/serverEvents'
 // KINEO-PRICING-V6-2026-08-19 — preço e grant entram pelo mesmo caminho que os
 // créditos do pack já entravam desde 31/07. Ver o bloco em buildEmail() sobre
 // o FOUNDING50 que saiu daqui.
-import { PACK_CREDITS, TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { PACK_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 const STARTER_PRICE = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
 const CREATOR_PRICE = formatCheckoutMoney('usd', TIER_PRICES.basic.usd)

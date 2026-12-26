@@ -9,7 +9,8 @@ import { FREE_FILM_ENGINE_NAME, FREE_FILM_IS_KLING4, FREE_FILM_ON_KLING4_CLAUSE 
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
-import { TIER_PRICES, TIER_CREDITS, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { ShowcaseStrip } from '@/app/claude-connector/ShowcaseGrid' // KINEO-VITRINE-PAGINAS-1011
 import { vitrineDaPagina } from '@/lib/seo/vitrinePaginas1011' // KINEO-VITRINE-PAGINAS-1011

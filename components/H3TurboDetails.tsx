@@ -1,6 +1,6 @@
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { creditCostForDuration, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { H3_TURBO_PAGE_UPDATED } from '@/lib/growth/h3TurboPage'
 import { H3_TURBO_LOCALIZED_UPDATED } from '@/lib/growth/h3TurboLocalized'
 

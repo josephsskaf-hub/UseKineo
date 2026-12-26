@@ -39,6 +39,7 @@ const CABECALHO = [
   "import { composerUrl } from './lib/lifecycle/composerUrl.ts'",
   "const APP_URL='https://www.usekineo.com'",
   "const OFFER={copy:{headline:'3 free videos a day.'}}",
+  'const getFreeTierOffer=()=>OFFER,ofertaNaRegra=(o)=>o', // KINEO-CREDITO-VITRINE-2612 — a oferta pela regra da conta; aqui, a de hoje
   'const ft=(_o,a)=>a',
   "const emailFooterHtml=()=>'<!--footer-->'",
   "const emailFooterText=()=>String.fromCharCode(10)+'[footer]'",
@@ -61,6 +62,7 @@ function montar(src, arquivoSaida) {
     // Reancorado 03/10 (KINEO-LEMBRETE-COM-A-IDEIA-2026-10-03): 3º parâmetro opcional (a ideia da pessoa, só no modo
     // 'live'); null = a carta de sempre, que é o que este guardião compara com a produção.
     .replace(/function buildEmail\(userId: string, episodios = \[\], ideia: \{ texto: string; href: string \} \| null = null\)/, 'function buildEmail(userId, episodios = [], ideia = null)')
+    .replace(/function buildEmail\(userId: string, episodios = \[\], ideia: \{ texto: string; href: string \} \| null = null, regra: RegraDoCredito = 'filme'\)/, "function buildEmail(userId, episodios = [], ideia = null, regra = 'filme')") // KINEO-CREDITO-VITRINE-2612 — a regra da conta; ausente = a de hoje
   const exporta = temNovo ? 'export { buildEmail, episodiosProntos }' : 'export { buildEmail }'
   writeFileSync(join(raiz, arquivoSaida), `${CABECALHO}\n${corpo}\n${exporta}`, 'utf8')
   return arquivoSaida

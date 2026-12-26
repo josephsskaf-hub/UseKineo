@@ -23,7 +23,8 @@ import {
   otherTool,
   pairsForTool,
 } from '@/lib/comparisons'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-VS-RIVAIS-0311 — as alternativas datadas (fatos relidos em 03/11) entram no hub: sem isso nascem sem link interno.
 import { VS_RIVAIS_CHECKED_LABEL, VS_RIVAL_LINKS } from '@/lib/seo/vsRivais0311'
 import { VS_LOTE_0112_LIGADAS_LINKS } from '@/lib/seo/seoLote0112' // KINEO-SEO-LOTE-0112 — as 6 comparações Kineo vs X ligadas

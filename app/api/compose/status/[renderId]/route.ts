@@ -42,6 +42,8 @@ import { getRenderIntent } from '@/lib/credits/renderIntent'
 // = 8. Quantidade e preco agora vem das MESMAS funcoes que cobram, e o link
 // leva campanha fechada para a origem ser distinguivel no pricing/checkout.
 import { videoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'
+import { numerosDoRodape } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
+import { regrasDoEmail } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
 import { EMAIL_FILME_2412_VERSAO, depoisDoBotaoDeHoje, emailFilme2412, emailFilme2412Ligado, idDoEnvio } from '@/lib/growth/emailFilmePronto2412'
@@ -1340,6 +1342,7 @@ export async function GET(
             // Saldo do debito quando existe; senao o do perfil (lido acima, ja
             // pos-debito). So fica `null` se as duas fontes falharem.
             const readyCredits = creditsRemaining ?? readyEmailCreditsFallback
+            const regrasDoAviso = await regrasDoEmail(supabase, user.id, readyEmailIsSubscriber) // KINEO-CREDITO-VITRINE-2612
             const readyFooter = videoReadyFooter({
               isSubscriber: readyEmailIsSubscriber,
               creditsRemaining: readyCredits,
@@ -1349,6 +1352,7 @@ export async function GET(
               appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com',
               hasPaid: readyEmailHasPaid,
               plan: readyEmailPlan,
+              ...numerosDoRodape({ custo: cost, qualidade: quality, segundos: duration }, regrasDoAviso), // KINEO-CREDITO-VITRINE-2612
             })
             // ═══ KINEO-CONSENTIMENTO-DE-PARTILHA-2026-09-06 (#28) ══════════
             // A #27 construiu a porta e a ligou no e-mail ERRADO: o cron
@@ -1486,7 +1490,7 @@ export async function GET(
                 ${readyFooter.html}
                 ${shareHtml}
                 ${packHtml}
-                ${feedbackRowHtml(shareVideoId, process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', 'video_ready_delivery', 'dark')}
+                ${feedbackRowHtml(shareVideoId, process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', 'video_ready_delivery', 'dark', regrasDoAviso.presente)}
                 <!-- KINEO-REVIEW-NO-EMAIL-2026-08-24 (pacote noturno 2, AQ) — o
                      e-mail de entrega vai para TODO render pronto: é o maior
                      canal de pedido-no-pico que a casa tem, e estava mudo.

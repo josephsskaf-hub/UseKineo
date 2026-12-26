@@ -11,7 +11,8 @@
 // posting the same 9:16 export to both, which is Kineo's whole pitch.
 
 import type { Metadata } from 'next'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import PlatformDecisionClient from './PlatformDecisionClient'
 import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'

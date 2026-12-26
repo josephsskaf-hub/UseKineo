@@ -2,8 +2,8 @@ import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
+import { swapFreeTierCopy as ft, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { AUTOPILOT_PUBLIC } from '@/lib/autopilotPublic' // KINEO-AUTOPILOT-FORA-2026-10-09
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).

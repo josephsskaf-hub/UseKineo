@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import { semCreditoVitrine2612 } from './test-support/desfaz-credito-vitrine-2612.mjs' // KINEO-CREDITO-VITRINE-2612
 const require = createRequire(import.meta.url), ts = require('typescript')
 const le = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const F = {
@@ -91,7 +92,7 @@ async function confere(a) {
   }
 
   // A rota de entrega: o e-mail de hoje intacto, os mesmos blocos no novo, e o id do envio guardado.
-  assert.equal(createHash('sha256').update(modelo(a.rota)).digest('hex'), HOJE)
+  assert.equal(createHash('sha256').update(modelo(semCreditoVitrine2612(a.rota, 'app/api/compose/status/[renderId]/route.ts'))).digest('hex'), HOJE) // KINEO-CREDITO-VITRINE-2612 — o presente por opinião pela regra da conta; a carta que sai é provada em test-credito-vitrine-2612
   assert.match(a.rota, /const novo2412 = emailFilme2412Ligado\(user\.email\) \? emailFilme2412\(\{[\s\S]{0,420}frameUrl: finalThumbUrl[\s\S]{0,120}depois: depoisDoBotaoDeHoje\(html, filmeBotao\.secondaryHtml\)/)
   assert.match(a.rota, /from: FROM_EMAIL,\n\s+to: \[user\.email\],\n\s+\.\.\.\(novo2412 \?\? \{ subject: '⚡ Your Short is ready to download!', html \}\),\n/)
   assert.match(a.rota, /resend_id: resendId,\n\s+email_version: novo2412 \? EMAIL_FILME_2412_VERSAO : null,/)

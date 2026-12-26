@@ -66,7 +66,7 @@ check(!/\bposter:\s*['"]/.test(page), 'Arena page has no duplicated poster paths
 check(!page.includes('autoPlay') && !page.includes('\n                loop'), 'seven videos do not autoplay or loop')
 check(page.includes('preload="none"') && page.includes('controls') && page.includes('aria-label={`${f.badge} example:'), 'video is user-controlled, lazy and named')
 check(page.includes("getTierPrice('starter', 'usd')"), 'Starter price comes from checkoutPricing')
-check(page.includes('TRIAL_GRANT_CREDITS_COPY'), 'trial grant comes from the canonical free offer')
+check(/import \{[^}]*TRIAL_CREDITS_SHOWN[^}]*\} from '@\/lib\/credits\/vitrine2701'/.test(page) && page.includes('{TRIAL_CREDITS_SHOWN} credits'), 'trial grant comes from the canonical free offer') // KINEO-CREDITO-VITRINE-2612
 check(!page.includes('Plans from $7/month'), 'Arena has no literal plan price')
 check(!page.includes('gets 25 free credits'), 'Arena has no literal trial grant')
 check(page.includes('intent_campaign=arena'), 'engine CTA keeps campaign attribution')

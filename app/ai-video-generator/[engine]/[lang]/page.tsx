@@ -14,7 +14,7 @@ import Kineo1RetiredNotice from '@/components/Kineo1RetiredNotice' // KINEO-PAGI
 import WallMedia from '@/components/WallMedia'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { getEngineRenders, getHouseEngineExamples } from '@/lib/engineWall'
-import { TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STARTER_MONTH, STARTER_PRICE } from '@/lib/marketingPrice'
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
 import { enginePaused, H3_TURBO_PUBLIC } from '@/lib/engineLaunch'

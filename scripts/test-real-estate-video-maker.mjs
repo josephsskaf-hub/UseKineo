@@ -45,7 +45,7 @@ check(!policy.includes('create_intent'), 'policy contains no automatic render in
 check(page.includes('const STUDIO_HREF = buildRealEstateStudioHref()'), 'both CTA placements share one safe href')
 
 // Commercial copy stays on canonical sources and the existing B2B offer.
-check(page.includes("import { getFreeTierOffer } from '@/lib/freeTierOffer'"), 'free access copy is canonical')
+check(page.includes("import { getFreeTierOffer } from '@/lib/credits/vitrine2701'"), 'free access copy is canonical')
 check(page.includes('{OFFER.copy.sentence}'), 'deployed offer sentence is rendered')
 check(page.includes("agencyPacksHref('real_estate')"), 'B2B route uses a narrow first-party entry')
 check(agency.includes("'real_estate',"), 'real-estate entry is allow-listed')

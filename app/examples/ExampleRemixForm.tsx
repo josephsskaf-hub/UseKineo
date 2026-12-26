@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
+import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   EXAMPLE_REMIX_CAMPAIGN,
   EXAMPLE_REMIX_EXACT_VERSION,
@@ -119,7 +120,7 @@ export default function ExampleRemixForm({
           Build with my topic →
         </button>
       </form>
-      <p className="mt-3 text-[11px] leading-5 text-white/40">Free to start: 10 credits, no card. You can edit the prompt before generating.</p>
+      <p className="mt-3 text-[11px] leading-5 text-white/40">Free to start: {TRIAL_CREDITS_SHOWN} credits, no card. You can edit the prompt before generating.</p>
     </div>
   )
 }

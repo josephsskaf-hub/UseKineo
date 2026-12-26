@@ -13,7 +13,8 @@
 // tier. Metric: signups with utm_source=clipping-page.
 
 import type { Metadata } from 'next'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import ClippingEarnAngleTelemetry from './ClippingEarnAngleTelemetry'
 import {
   CLIPPING_EARN_ANGLE_DESTINATION,

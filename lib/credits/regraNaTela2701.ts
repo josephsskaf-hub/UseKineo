@@ -1,16 +1,18 @@
 'use client'
 
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito para as telas. O servidor decide uma vez por página (regrasNaTela, em regraNaTelaServer2701.ts) e
-// entrega por aqui: o HTML do servidor e a tela do navegador mostram o mesmo número. Tela sem provedor em volta = 'filme', a conta de hoje.
+// entrega por aqui: o HTML do servidor e a tela do navegador mostram o mesmo número. Tela sem provedor em volta (página pública) = a regra de quem chega agora,
+// lib/credits/regraDaVitrine2612.ts: a de hoje até a virada.
 //   conta  = quanto um filme custa para esta pessoa agora: o botão do Studio e do desenho, o plano que ela já tem;
 //   compra = o que passa a valer se ela assinar agora: cartões de plano e ofertas. Para quem já assina é a dela, porque trocar de plano não muda a regra.
 import { createContext, createElement, useContext, type ReactNode } from 'react'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { REGRA_DA_VITRINE } from '@/lib/credits/regraDaVitrine2612' // KINEO-CREDITO-VITRINE-2612
 import { creditosDosPlanos, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 
 export interface RegrasNaTela { conta: RegraDoCredito; compra: RegraDoCredito }
 
-const Regras = createContext<RegrasNaTela>({ conta: 'filme', compra: 'filme' })
+const Regras = createContext<RegrasNaTela>({ conta: REGRA_DA_VITRINE, compra: REGRA_DA_VITRINE })
 
 export function RegrasDoCredito({ valor, children }: { valor: RegrasNaTela; children: ReactNode }) {
   return createElement(Regras.Provider, { value: valor }, children)

@@ -1,0 +1,176 @@
+{
+ "app/api/admin/send-checkout-hot-nudge/route.ts": [
+  [
+   "",
+   "import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "",
+   "    const lerRegra = await regrasParaTexto(admin, alvo.map((c) => c.id), agora) // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "      const rapido = rapidoDaCarta({ sessao: pagina.sessao, temFilme: c.temFilme, perfil: c.perfilDoConvite, ideia: c.ideia, agoraMs: agora })\n",
+   "      const rapido = rapidoDaCarta({ sessao: pagina.sessao, temFilme: c.temFilme, perfil: c.perfilDoConvite, ideia: c.ideia, agoraMs: agora, regra: lerRegra(c.id) })\n"
+  ]
+ ],
+ "app/api/admin/send-abandon-recovery/route.ts": [
+  [
+   "import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'\nimport { CREATOR_AI_FILMS } from '@/lib/marketingPrice'\n",
+   "import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'\nimport { TIER_CREDITS, videosPerMonth } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612 — a carta fala do plano que a pessoa levaria agora\n"
+  ],
+  [
+   "",
+   "const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai') // KINEO-CREDITO-VITRINE-2612\n"
+  ]
+ ],
+ "app/api/cron/send-recovery/route.ts": [
+  [
+   "",
+   "import { filmeNaCompra, menorFilme, type VendaDoFilme } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612\nimport { regrasDoEmail } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "",
+   "  /** KINEO-CREDITO-VITRINE-2612 — o motor, e o mesmo filme no plano à venda. */\n  quality?: string | null\n  venda?: VendaDoFilme\n"
+  ],
+  [
+   "  const planRows = filmsPerPlan(sanitizeFilmCost(film.cost))\n",
+   "  const planRows = filmsPerPlan(sanitizeFilmCost(film.cost), film.venda)\n"
+  ],
+  [
+   "      .select('title, topic, credits_used, duration_seconds', { count: 'exact' })\n",
+   "      .select('title, topic, credits_used, duration_seconds, quality_mode', { count: 'exact' })\n"
+  ],
+  [
+   "",
+   "      quality: typeof row?.quality_mode === 'string' ? row.quality_mode : null, // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "    const canAffordFilm = balance !== null && balance >= NEXT_VIDEO_MIN_CREDITS\n",
+   "    const regras = await regrasDoEmail(admin, userId, false) // KINEO-CREDITO-VITRINE-2612 — quem já assina saiu lá em cima\n    const canAffordFilm = balance !== null && balance >= (regras.conta === 'segundo' ? menorFilme(regras.conta) : NEXT_VIDEO_MIN_CREDITS)\n"
+  ],
+  [
+   "",
+   "    if (film) film.venda = filmeNaCompra({ custo: film.cost, qualidade: film.quality, segundos: film.durationSeconds }, regras) // KINEO-CREDITO-VITRINE-2612\n"
+  ]
+ ],
+ "app/api/cron/send-video-ready/route.ts": [
+  [
+   "",
+   "import { numerosDoRodape } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612\nimport { regrasDe, regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612\nimport type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "",
+   "  /** KINEO-CREDITO-VITRINE-2612 — a regra do presente por opinião nesta conta. */\n  presente?: RegraDoCredito\n"
+  ],
+  [
+   "${film60Text}${shareText}${packText}${feedbackRowText(video.id, APP_URL, 'video_ready_email')}${chatgptText}\n",
+   "${film60Text}${shareText}${packText}${feedbackRowText(video.id, APP_URL, 'video_ready_email', ctx.presente)}${chatgptText}\n"
+  ],
+  [
+   "  ${feedbackRowHtml(video.id, APP_URL, 'video_ready_email', 'light')}\n",
+   "  ${feedbackRowHtml(video.id, APP_URL, 'video_ready_email', 'light', ctx.presente)}\n"
+  ],
+  [
+   "",
+   "  const lerRegra = await regrasParaTexto(admin, (candidates ?? []).map((u) => u.id as string), now) // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "    const footer = videoReadyFooterFromRows(prof, { title: video.title, topic: null, credits_used: video.creditsUsed, duration: video.duration }, APP_URL)\n",
+   "    const regras = regrasDe(lerRegra, u.id as string, isSubscriberProfile(prof), now) // KINEO-CREDITO-VITRINE-2612\n    const footer = videoReadyFooterFromRows(prof, { title: video.title, topic: null, credits_used: video.creditsUsed, duration: video.duration }, APP_URL, numerosDoRodape({ custo: video.creditsUsed, qualidade: video.qualityMode, segundos: video.duration }, regras))\n"
+  ],
+  [
+   "    const ctx: EmailContext = { sawIt: sawIt.has(u.id as string), footer, pack, film60 }\n",
+   "    const ctx: EmailContext = { sawIt: sawIt.has(u.id as string), footer, pack, film60, presente: regras.presente }\n"
+  ]
+ ],
+ "app/api/cron/send-failure-recovery/route.ts": [
+  [
+   "",
+   "import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612\nimport type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "function buildFilmLongEmail(userId: string, credits: number, f: FilmLong) {\n",
+   "function buildFilmLongEmail(userId: string, credits: number, f: FilmLong, regra: RegraDoCredito = 'filme') { // KINEO-CREDITO-VITRINE-2612 — o preço é o da conta\n"
+  ],
+  [
+   "  const cost = creditCostForDuration('cinematic_ai', true, f.suggestedSec)\n",
+   "  const cost = creditCostForDuration('cinematic_ai', true, f.suggestedSec, regra)\n"
+  ],
+  [
+   "",
+   "  const lerRegra = await regrasParaTexto(admin, alvos.slice(0, MAX_PER_RUN).map((a) => a.id)) // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "        ? buildFilmLongEmail(a.id, a.credits, a.film)\n",
+   "        ? buildFilmLongEmail(a.id, a.credits, a.film, lerRegra(a.id))\n"
+  ]
+ ],
+ "app/api/compose/status/[renderId]/route.ts": [
+  [
+   "",
+   "import { numerosDoRodape } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612\nimport { regrasDoEmail } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "",
+   "            const regrasDoAviso = await regrasDoEmail(supabase, user.id, readyEmailIsSubscriber) // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "",
+   "              ...numerosDoRodape({ custo: cost, qualidade: quality, segundos: duration }, regrasDoAviso), // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "                ${feedbackRowHtml(shareVideoId, process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', 'video_ready_delivery', 'dark')}\n",
+   "                ${feedbackRowHtml(shareVideoId, process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', 'video_ready_delivery', 'dark', regrasDoAviso.presente)}\n"
+  ]
+ ],
+ "lib/lifecycle/subscriberIdle.ts": [
+  [
+   "",
+   "import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "",
+   "  /** KINEO-CREDITO-VITRINE-2612 — a regra do crédito desta assinatura. Ausente = a de hoje. */\n  regra?: RegraDoCredito\n"
+  ],
+  [
+   "export function filmsFor(credits: number): { seedance: number; fast: number; short: number } {\n  const seed = Math.max(1, creditCostFor('cinematic_ai', true))\n",
+   "export function filmsFor(credits: number, regra: RegraDoCredito = 'filme'): { seedance: number; fast: number; short: number } {\n  const seed = Math.max(1, regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, 60, regra) : creditCostFor('cinematic_ai', true))\n"
+  ],
+  [
+   "  const short = Math.max(1, creditCostForDuration('cinematic_ai', true, 15))\n",
+   "  const short = Math.max(1, creditCostForDuration('cinematic_ai', true, 15, regra))\n"
+  ],
+  [
+   "  const films = filmsFor(t.credits)\n",
+   "  const films = filmsFor(t.credits, t.regra)\n"
+  ]
+ ],
+ "components/growth/MrrPricingProof.tsx": [
+  [
+   "",
+   "import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "  const [seconds, setSeconds] = useState<Length>(35)\n",
+   "  const [seconds, setSeconds] = useState<Length>(35), regra = useRegraDaCompra() // KINEO-CREDITO-VITRINE-2612\n"
+  ],
+  [
+   "      {MRR_TIERS.map(tier => { const p = mrrFilmCapacity(tier, 'cinematic_ai', seconds); return p ?\n",
+   "      {MRR_TIERS.map(tier => { const p = mrrFilmCapacity(tier, 'cinematic_ai', seconds, regra); return p ?\n"
+  ]
+ ],
+ "app/how-much-do-youtube-shorts-pay/page.tsx": [
+  [
+   "import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'\nimport { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'\nimport OrganicCtaLink from '@/components/OrganicCtaLink'\n",
+   "import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'\nimport { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'\nimport { getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612\nimport OrganicCtaLink from '@/components/OrganicCtaLink'\n"
+  ],
+  [
+   "              examplesLabel: 'High-RPM topic starters',\n              note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',\n            }}} />\n",
+   "              examplesLabel: 'High-RPM topic starters',\n              note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,\n            }}} />\n"
+  ],
+  [
+   "        examplesLabel: 'High-RPM topic starters',\n        note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',\n      }}\n",
+   "        examplesLabel: 'High-RPM topic starters',\n        note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,\n      }}\n"
+  ]
+ ]
+}

@@ -7,12 +7,12 @@
 // upload avulso que nao existe — CTA leva pro signup + Studio).
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'
-import { TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
-import { creditsPerReferenceVideo, formatUsd, planCreditSpendUsd } from '@/lib/marketingPrice'
+import { GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
+import { TRIAL_CREDITS_SHOWN, creditsPerReferenceVideo, planCreditSpendUsd, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { formatUsd } from '@/lib/marketingPrice'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import { buildProductSurfaceSignupHref } from '@/lib/growth/productSurfaceIntent'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 
 const BASE = 'https://www.usekineo.com'
 const UPSCALER_SIGNUP_HREF = buildProductSurfaceSignupHref({
@@ -48,11 +48,11 @@ const FAQS = [
   },
   {
     q: 'Can I enhance a video I made in another tool?',
-    a: `The fastest path is to remake it in Kineo — type the same idea, pick a cinematic engine (Seedance, Kling, MiniMax), and the film comes out finished with voice, karaoke captions and score. Then one click of Enhance gives it the HD film polish. New accounts start free with 10 credits, no card.`,
+    a: `The fastest path is to remake it in Kineo — type the same idea, pick a cinematic engine (Seedance, Kling, MiniMax), and the film comes out finished with voice, karaoke captions and score. Then one click of Enhance gives it the HD film polish. New accounts start free with ${TRIAL_CREDITS_SHOWN} credits, no card.`,
   },
   {
     q: 'How much does it cost?',
-    a: `Enhance is ${ENHANCE_CREDITS} credits per video (${CREATOR_ENHANCE_VALUE} of Creator-plan credits). Generating a full 60-second film starts at ${SEEDANCE_CREDITS} credits with Seedance. Every new account${GRANT_COUNTRY_CLAUSE} starts free with 10 credits, no card.`,
+    a: `Enhance is ${ENHANCE_CREDITS} credits per video (${CREATOR_ENHANCE_VALUE} of Creator-plan credits). Generating a full 60-second film starts at ${SEEDANCE_CREDITS} credits with Seedance. Every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`,
   },
 ]
 

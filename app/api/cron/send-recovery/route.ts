@@ -13,6 +13,8 @@ import { PLANS } from '@/lib/pricing'
 // casa (Kineo 1 = 5cr). Importado, nunca digitado: se o preço do motor mais
 // barato mudar, esta rota muda junto. Ver lib/lifecycle/videoReadyFooter.ts.
 import { NEXT_VIDEO_MIN_CREDITS } from '@/lib/lifecycle/videoReadyFooter'
+import { filmeNaCompra, menorFilme, type VendaDoFilme } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
+import { regrasDoEmail } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 // sprint-assinaturas #8 (05/09) — plano medido em FILMES COMO AQUELE e a porta
 // do episodio 2. Os mesmos helpers do rodape de video pronto: nenhum numero e
 // digitado nesta rota, e mudanca de preco/credito chega aqui sozinha.
@@ -591,6 +593,9 @@ interface LatestFilm {
   /** Créditos gastos no último filme — base de `filmsPerPlan`. */
   cost: number | null
   durationSeconds: number | null
+  /** KINEO-CREDITO-VITRINE-2612 — o motor, e o mesmo filme no plano à venda. */
+  quality?: string | null
+  venda?: VendaDoFilme
 }
 
 /**
@@ -645,7 +650,7 @@ function buildMadeFilmEmail(
     utm_campaign: MADE_FILM_CAMPAIGN,
   })
 
-  const planRows = filmsPerPlan(sanitizeFilmCost(film.cost))
+  const planRows = filmsPerPlan(sanitizeFilmCost(film.cost), film.venda)
   const planBlock =
     planRows && planRows.length > 0
       ? `Measured in films like that one, this is what the plans are:
@@ -717,7 +722,7 @@ async function latestCompletedFilm(
   try {
     const { data, count, error } = await admin
       .from('videos')
-      .select('title, topic, credits_used, duration_seconds', { count: 'exact' })
+      .select('title, topic, credits_used, duration_seconds, quality_mode', { count: 'exact' })
       .eq('user_id', userId)
       .eq('status', 'completed')
       .order('created_at', { ascending: false })
@@ -736,6 +741,7 @@ async function latestCompletedFilm(
       topic: typeof row?.topic === 'string' ? row.topic : null,
       cost: num(row?.credits_used),
       durationSeconds: num(row?.duration_seconds),
+      quality: typeof row?.quality_mode === 'string' ? row.quality_mode : null, // KINEO-CREDITO-VITRINE-2612
     }
   } catch (err) {
     console.error(`[send-recovery] film lookup threw for ${userId}:`, err)
@@ -967,7 +973,8 @@ export async function GET(req: NextRequest) {
     // resposta pode MUDAR o e-mail, isto é, quando o saldo já compra um filme.
     // Sem saldo conhecido que cubra o Kineo 1, o ramo novo não se aplica e a
     // consulta seria um round-trip gasto no caminho quente.
-    const canAffordFilm = balance !== null && balance >= NEXT_VIDEO_MIN_CREDITS
+    const regras = await regrasDoEmail(admin, userId, false) // KINEO-CREDITO-VITRINE-2612 — quem já assina saiu lá em cima
+    const canAffordFilm = balance !== null && balance >= (regras.conta === 'segundo' ? menorFilme(regras.conta) : NEXT_VIDEO_MIN_CREDITS)
     // sprint-assinaturas #8 (05/09) — a consulta deixou de ser condicionada a
     // `canAffordFilm`. No #3 ela so mudava o e-mail de quem tinha saldo; agora
     // ela decide TAMBEM a carta de quem ja fez filme, e essa pessoa e
@@ -975,6 +982,7 @@ export async function GET(req: NextRequest) {
     // Condicionar a consulta ao saldo calaria justamente a coorte nova. Custo:
     // um round-trip por candidato, numa coorte de ~4 pessoas por dia.
     const film = await latestCompletedFilm(admin, userId)
+    if (film) film.venda = filmeNaCompra({ custo: film.cost, qualidade: film.quality, segundos: film.durationSeconds }, regras) // KINEO-CREDITO-VITRINE-2612
     const films = film?.count ?? null
     const firstFilmBranch = canAffordFilm && films === 0
     // Ramo do filme feito: exige contagem > 0 E titulo utilizavel. Sem titulo

@@ -123,10 +123,10 @@ console.log('2. o que não pode mudar')
 }
 console.log('3. mutantes')
 const MUTANTES = [
-  ['filme a mais do que o saldo paga', LIB, (t) => t.replace('Math.floor(saldo / creditos(s))', 'Math.ceil(saldo / creditos(s))'), /filmes que cabem|acima do saldo/],
+  ['filme a mais do que o saldo paga', LIB, (t) => t.replace('Math.floor(saldo / creditos(s, regra))', 'Math.ceil(saldo / creditos(s, regra))'), /filmes que cabem|acima do saldo/],
   ['preço escrito à mão', LIB, (t) => t.replace('const precoUsd = TIER_PRICES[tier].usd / 100', 'const precoUsd = 7'), /preço e créditos/],
-  ['custo do filme de 60 s errado', LIB, (t) => t.replace('creditos(60) * precoUsd / saldo', 'creditos(35) * precoUsd / saldo'), /custo do filme de 60 s/],
-  ['data parada em 23/10', COMP, (t) => t.replace("<time dateTime={page === 'home' ? PAGINAS_CITADAS_0511_ATUALIZADO : CITACOES_ROTINA_DATE}>{planos.atualizadoEm}</time>", '<time dateTime="2026-10-23">October 23, 2026</time>'), /data de 05\/11|data antiga/],
+  ['custo do filme de 60 s errado', LIB, (t) => t.replace('creditos(60, regra) * precoUsd / saldo', 'creditos(35, regra) * precoUsd / saldo'), /custo do filme de 60 s/],
+  ['data parada em 23/10', COMP, (t) => t.replace("<time dateTime={dataDoPreco(page === 'home' ? PAGINAS_CITADAS_0511_ATUALIZADO : CITACOES_ROTINA_DATE, regra)}>{planos.atualizadoEm}</time>", '<time dateTime="2026-10-23">October 23, 2026</time>'), /data de 05\/11|data antiga/],
   ['tabela fora da tela', COMP, (t) => t.replace('<tbody>{planos.rows.map(', '<tbody>{[].map('), /com preço e créditos|filmes de 60 s/],
   ['perguntas da home abertas', COMP, (t) => t.replace('<details key={item.q}>', '<details open key={item.q}>'), /5 perguntas fechadas/],
   ['tabela de planos da home aberta', COMP, (t) => t.replace('<details className="kc2310-plans">', '<details open className="kc2310-plans">'), /tabela de planos fechada/],

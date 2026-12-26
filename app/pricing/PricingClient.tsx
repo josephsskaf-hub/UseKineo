@@ -2135,7 +2135,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         >
           <summary>See all formats, credits and cost per film</summary>
           <CitationDirectAnswer page="home" />
-          <CitationDetails page="home" />
+          <CitationDetails page="home" regra={regra} />
           {referencePeople}
         </details>
   </>

@@ -192,7 +192,7 @@ const mutants = [
     assert(faq, 'mutante precisa da seção FAQ real')
     return { [LANDING]: source.slice(0, faq.getStart(ast)) + '{!watchVisitor && (' + faq.getText(ast) + ')}' + source.slice(faq.end) }
   }, 'visibilidade: FAQ único e incondicional nos dois topos da Landing'],
-  ['prévia sem conteúdo visível', () => replacement(PREVIEW, '<KineoLanding watchVisitor watchPreview initialUser={null}/>', ''), 'prévia visitante: um FAQPage junto da mesma Landing visível'],
+  ['prévia sem conteúdo visível', () => replacement(PREVIEW, '<KineoLanding watchVisitor watchPreview initialUser={null} regra={REGRA_DA_VITRINE}/>', ''), 'prévia visitante: um FAQPage junto da mesma Landing visível'],
   ['prévia duplica FAQ visitante', () => replacement(PREVIEW, '<FaqStructuredData/>', '<FaqStructuredData/><FaqStructuredData/>'), 'prévia visitante: um FAQPage junto da mesma Landing visível'],
   ['prévia duplica FAQ logado', () => replacement(PREVIEW, 'if(user)return <HomePage />', 'if(user)return <><FaqStructuredData/><HomePage /></>'), 'prévia logada: somente HomePage inteira, sem FAQ extra'],
   ['prévia indexável', () => replacement(PREVIEW, 'robots: { index:false', 'robots: { index:true'), 'prévia: exceção exige noindex explícito'],

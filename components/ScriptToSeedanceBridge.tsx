@@ -21,9 +21,9 @@
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { trackEvent } from '@/lib/analytics'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
-import { TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_SECONDS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, creditCostForDuration, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_FREE_FILM_SECONDS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 
 export const SCRIPT_BRIDGE_VERSION = 'bridge_v1'
 const BRIDGE_FILM_SECONDS = 35

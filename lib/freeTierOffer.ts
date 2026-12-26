@@ -240,6 +240,10 @@ export const TRIAL_FREE_FILM_CREDITS = creditCostForDuration('cinematic_ai', tru
 export function creditosDaContaNova(regra: 'filme' | 'segundo'): number {
   return regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS, regra) : TRIAL_GRANT_CREDITS_COPY
 }
+/** KINEO-CREDITO-VITRINE-2612 — o número que a casa MOSTRA (TRIAL_CREDITS_SHOWN) pela regra de quem lê. */
+export function creditosMostrados(regra: 'filme' | 'segundo'): number {
+  return CARD_ENTRY_ONLY ? TRIAL_CREDITS_SHOWN : creditosDaContaNova(regra)
+}
 export const TRIAL_SEEDANCE15_FILMS = trialFilmsForEngine(TRIAL_FREE_FILM_CREDITS)
 // KINEO-LLMS-K4-2910 — duração e crédito preservados; só o nome acompanha o interruptor do motor.
 export const FREE_FILM_LABEL = `free ${TRIAL_FREE_FILM_SECONDS}-second film (${FREE_FILM_ENGINE_NAME})`
