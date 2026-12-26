@@ -1,3 +1,4 @@
+import { EMBALAGEM_DO_MATERIAL_2612, recipienteComMaterial2612 } from '@/lib/cinematic/objetoERoupa2612' // KINEO-OBJETO-E-ROUPA-2612
 // KINEO-CENA-PEDIDO-3010 — defeito 3 do revisor (29/10, 4 casos): lousa ("Gurdiola Bapiom"), celular, placa e pergaminho saem
 // com letras sem sentido. O sufixo de sempre (textSafetySuffix) só NEGA ("no legible words, no letters") — e o motor não tem
 // campo negativo: "no letters" ainda põe letra na cena. Aqui a superfície que costuma ganhar texto recebe o que ela MOSTRA,
@@ -78,6 +79,7 @@ function frasesDoObjeto0412(p: string): string[] {
   const base = SUPERFICIES.flatMap((s) => {
     if (s === SUPERFICIES[1]) return TELA_0412.test(p) ? [s.frase] : []
     if (s === SUPERFICIES[2]) return PAGINA_ANTIGA_0412.test(p) || (PAGINA_0412.test(p) && PAPEL_VELHO_0412.test(p)) ? [s.frase] : PAGINA_0412.test(p) ? [PAGINA_LIMPA_0412] : []
+    if (s === SUPERFICIES[4] && s.re.test(p) && recipienteComMaterial2612(p)) return [EMBALAGEM_DO_MATERIAL_2612] // KINEO-OBJETO-E-ROUPA-2612 — a garrafa de vidro continua de vidro
     return s.re.test(p) ? [s.frase] : []
   })
   if (SUPERFICIE_FACHADA_FOLHA_0612) {
@@ -106,6 +108,7 @@ export function semSuperficieAlheia0412(plano: string): string {
   for (const f of [
     ...SUPERFICIES.map((s) => s.frase),
     PAGINA_LIMPA_0412,
+    EMBALAGEM_DO_MATERIAL_2612, // KINEO-OBJETO-E-ROUPA-2612
     ...(SUPERFICIE_FACHADA_FOLHA_0612 ? [FACHADA_LISA_0612] : []),
     ...(SUPERFICIE_PLACA_ALERTA_0612 ? [PLACA_ALERTA_ICONE_0612] : []),
   ]) {
