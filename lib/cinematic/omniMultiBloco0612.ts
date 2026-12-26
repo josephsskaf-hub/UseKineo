@@ -16,6 +16,7 @@ import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epo
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
 import { eixoCurtoKling4 } from './cenaKling4'
+import { TETO_DO_PLANO_2612, type TrocaDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -121,8 +122,10 @@ export interface CenaParaBlocoOmni0612 {
   voiceover: string
   seconds?: number
   stillUrl?: string | null
+  /** KINEO-PLANO-DO-GEMINI-2612 — o texto maior para a câmera. Não decide nada: o filme é montado com `prompt`, e a troca é o último passo do envio. */
+  inteiro?: string | null
   /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala. */
-  partes?: ReadonlyArray<{ prompt: string; voiceover: string }>
+  partes?: ReadonlyArray<{ prompt: string; voiceover: string; inteiro?: string | null }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
 }
@@ -172,6 +175,8 @@ export interface BlocoOmni0612 {
   input: Record<string, unknown>
   cenasIndices: number[]
   planosCurtos: PlanoCurtoDoBloco0612[]
+  /** KINEO-PLANO-DO-GEMINI-2612 — a linha pronta de cada plano e a maior que a substitui no envio. */
+  trocas2612?: TrocaDaCamera2612[]
   narracaoDoBloco: string
 }
 
@@ -340,6 +345,22 @@ export function vincularReferenciasNoPlano0612(
   return `${corpo}. ${clausula}${cauda}`
 }
 
+// KINEO-PLANO-DO-GEMINI-2612 — a linha maior: o texto inteiro com o MESMO vínculo da linha pronta (ou nenhum, se ela não tem)
+const LINHA_DO_PLANO_2612 = /^(\d+(?:\.\d+)?-\d+(?:\.\d+)?\s+s\s+\(shot\s+\d+,\s+hard\s+cut\):\s)(.*)$/u
+const VINCULO_2612 = /[^.]*(?:<IMAGE_REF_\d>|reference image)[^.]*clearly visible[^.]*\./g
+const BOCA_2612 = /\s*Mouth closed, no speaking\.\s*$/i
+function linhaMaior2612(inteiro: string, pronta: string, refs: readonly ReferenciaOmni0612[], natural0812: boolean, narracao: string, escrita: { modo: ModoEscritaEmObjeto1112; casaExata: boolean }): string | null {
+  const vinculo = (pronta.match(VINCULO_2612)?.at(-1) ?? '').trim()
+  const preparado = acaoAntesDaIdentidade0912(inteiro, { tirarRoupaComum: refs.length > 0, fichaNoFim: true })
+  const corpo = (natural0812 ? traduzirRefsNaturaisOmni0812(preparado, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(preparado, refs.length)).replace(BOCA_2612, '').trim()
+  const cauda = BOCA_2612.test(pronta) ? ' Mouth closed, no speaking.' : ''
+  const linha = encaixaComVinculo1112(corpo, vinculo, cauda, TETO_DO_PLANO_2612, cortaNoTeto).texto
+  const m = LINHA_DO_PLANO_2612.exec(escritaEmObjetoNoBloco1112(`0-1 s (shot 1, hard cut): ${linha}`, narracao, { ...escrita, tetoDoPlano: TETO_DO_PLANO_2612 }).prompt)
+  const para = m?.[2] ?? ''
+  // o vínculo tem de ser o mesmo; senão fica a linha pronta
+  return corpo && para && para !== pronta && (para.match(VINCULO_2612)?.at(-1) ?? '').trim() === vinculo ? para : null
+}
+
 const LUGAR_INTERIOR_RE = /\b(?:inside|workshop|counter|room|cabin|desk|office|hall|lighthouse|library|bedroom|kitchen|corridor|basement|cellar|studio|lab)\b/i
 const LUGAR_EXTERIOR_RE = /\b(?:out on|outside|pier|dock|harbor(?!\s+map)|harbour(?!\s+map)|street(?!\s+map)|alley|deck|cliff|beach|ocean|sea(?!\s+chart)|forest|woods|garden|courtyard|rooftop|bridge|road|plaza)\b/i
 const TROCA_LUGAR_ABERTURA_RE = /^(?:Out on|Outside|Inside|At the|On the|In the|Across the|Beneath the|Along the)\s+(?:the\s+)?[a-z]+/i
@@ -385,9 +406,10 @@ function desdobrarGrupoPorFrase0612(
   natural0812 = false,
   preparaPlano: (prompt: string) => string = (p) => p, // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — identidade (padrão) = como antes
   manualShots = false,
-): Array<{ indice: number; peso: number; prompt: string }> {
+): Array<{ indice: number; peso: number; prompt: string; camera?: { nasceu: string; inteiro: string } }> {
   const maxPlanosNoBloco = Math.max(grupo.length, Math.floor(duracaoBloco / 3))
-  const itens: Array<{ indice: number; peso: number; prompt: string }> = []
+  const itens: Array<{ indice: number; peso: number; prompt: string; camera?: { nasceu: string; inteiro: string } }> = []
+  const comCamera = (prompt: string, inteiro?: string | null) => (inteiro ? { prompt, camera: { nasceu: prompt, inteiro } } : { prompt }) // KINEO-PLANO-DO-GEMINI-2612
   let slotsLivres = Math.max(0, maxPlanosNoBloco - grupo.length)
   for (const g of grupo) {
     // KINEO-PLANO-POR-PARTE-2412 — o roteiro marcado não é dividido por frase, mas a cena que juntou partes mostra a imagem de cada uma quando ela é dita
@@ -406,7 +428,7 @@ function desdobrarGrupoPorFrase0612(
         const traduzidoParte = natural0812
           ? traduzirRefsNaturaisOmni0812(promptParte, refs, { casaExata: true, modo: 'public' })
           : traduzirRefsNoTexto(promptParte, refs.length)
-        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), prompt: cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812)) })
+        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), ...comCamera(cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812)), parte.inteiro) })
       }
       continue
     }
@@ -418,7 +440,7 @@ function desdobrarGrupoPorFrase0612(
         ? traduzirRefsNaturaisOmni0812(promptCena, refs, { casaExata: true, modo: 'public' })
         : traduzirRefsNoTexto(promptCena, refs.length)
       const vinculado = vincularReferenciasNoPlano0612(traduzido, g.cena.voiceover, refs, natural0812)
-      itens.push({ indice: g.indice, peso: g.peso, prompt: cabePlano1112(vinculado) }) // KINEO-CENA-COM-ACAO-1112
+      itens.push({ indice: g.indice, peso: g.peso, ...comCamera(cabePlano1112(vinculado), g.cena.inteiro) }) // KINEO-CENA-COM-ACAO-1112
       continue
     }
     const qtdPlanos = Math.min(frases.length, 1 + slotsLivres)
@@ -616,7 +638,7 @@ function distribuirCenas(
         indice: alvo.indice,
         peso: metade,
         ...(held && Array.from(prompt).length <= OMNI_SHOT_MAX_CODEPOINTS ? { held: true as const } : {}),
-        cena: { ...alvo.cena, prompt, voiceover: '', partes: undefined, ...(ultimaFrase2512 ? { epocaDasFrases: [ultimaFrase2512] } : {}) },
+        cena: { ...alvo.cena, prompt, inteiro: null, voiceover: '', partes: undefined, ...(ultimaFrase2512 ? { epocaDasFrases: [ultimaFrase2512] } : {}) },
       }
       expandido[idxMaior] = { ...alvo, peso: metade, cena: alvo.cena.partes ? { ...alvo.cena, partes: undefined } : alvo.cena } // KINEO-PLANO-POR-PARTE-2412 — cena esticada em 2 blocos: como antes
       expandido.splice(idxMaior + 1, 0, cont)
@@ -780,7 +802,9 @@ export function montarBlocosOmni0612(args: {
   const afterOpening = confirmedMotion && args.openingStillOnly === true && !cartoon?.editor &&
     !args.referencias?.length && cenasOriginais[0].stillUrl && !cenasOriginais.slice(1).some(c => c.stillUrl)
     ? directAfterOpening(corrected, lines, eixoCurtoKling4) : undefined
-  const cenasValidas = cenasOriginais.map((c, i) => {
+  // KINEO-PLANO-DO-GEMINI-2612 — a cena que a casa corrigiu (gesto, observação, desenho) fica com o texto corrigido, sem o maior
+  const cenasValidas = cenasOriginais.map((original, i) => {
+    const c = original.inteiro && corrected[i] !== original.prompt ? { ...original, inteiro: null } : original
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The
     // fallback below takes its caption windows from the final script.
@@ -1073,6 +1097,14 @@ export function montarBlocosOmni0612(args: {
         }
       }
     }
+    // KINEO-PLANO-DO-GEMINI-2612 — o bloco está pronto, como sempre. Aqui só se guarda, por plano que saiu como nasceu, a linha pronta e a linha maior
+    const linhasProntas2612 = promptBloco.split('\n').flatMap((linha) => { const m = LINHA_DO_PLANO_2612.exec(linha); return m ? [m[2]] : [] })
+    const trocas2612 = linhasProntas2612.length !== planosCurtos.length ? [] : planosExpandidos.flatMap((g, i): TrocaDaCamera2612[] => {
+      const camera = (g as { camera?: { nasceu: string; inteiro: string } }).camera
+      if (!camera || planosCurtos[i].prompt !== camera.nasceu) return []
+      const para = linhaMaior2612(camera.inteiro, linhasProntas2612[i], refs, refNatural0812, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true })
+      return para ? [{ plano: i, de: linhasProntas2612[i], para }] : []
+    })
     const model = refs.length > 0 ? GEMINI_OMNI_REF_MODEL_0212 : stillInicial ? GEMINI_OMNI_I2V_MODEL : GEMINI_OMNI_T2V_MODEL
     const input: Record<string, unknown> = refs.length > 0
       ? { prompt: promptBloco, image_urls: refs.map((r) => r.url.trim()), aspect_ratio: aspect, resolution: '720p', duration: duracao }
@@ -1090,6 +1122,7 @@ export function montarBlocosOmni0612(args: {
       input,
       cenasIndices: Array.from(new Set(planosCurtos.map((p) => p.cenaIndice))),
       planosCurtos,
+      ...(trocas2612.length ? { trocas2612 } : {}),
       narracaoDoBloco,
     })
     ultimoPromptAnterior = planosCurtos[planosCurtos.length - 1]?.prompt ?? ultimoPromptAnterior
