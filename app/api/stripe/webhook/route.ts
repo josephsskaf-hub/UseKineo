@@ -1743,9 +1743,13 @@ export async function POST(req: NextRequest) {
           entitlementPending = true
           const temporada = await pagarTemporada2612(supabase, session)
           if (!temporada.ok) {
+            if (temporada.semConta) { // a conta foi excluída e o comprovante já está guardado: avisar de novo não a traz de volta. Entregue antes da exclusão = nada a fazer; senão, alguém devolve o dinheiro
+              if (temporada.semConta === 'refund_due') await writeServerEvent({ name: 'season_refund_due', userId: null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null } }).catch(() => false)
+              entitlementConfirmed = true; entitlementPending = false
+              break
+            }
             // sem pedido gravado, a Stripe avisa de novo: ninguém paga e fica sem temporada. E fica escrito, para alguém olhar
-            await writeServerEvent({ name: 'season_payment_problem', userId: temporada.semConta ? null : session.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null, order: false, error: temporada.semConta ? 'account_deleted_refund_needed' : temporada.erro.slice(0, 200) } }).catch(() => false)
-            if (temporada.semConta) { entitlementConfirmed = true; entitlementPending = false; break } // avisar de novo não cria a conta: alguém devolve o dinheiro
+            await writeServerEvent({ name: 'season_payment_problem', userId: session.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null, order: false, error: temporada.erro.slice(0, 200) } }).catch(() => false)
             throw new RetryableEntitlementError(temporada.erro)
           }
           entitlementConfirmed = true; entitlementPending = false

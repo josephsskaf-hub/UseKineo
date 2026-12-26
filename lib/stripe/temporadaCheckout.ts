@@ -9,7 +9,7 @@ import { stripe } from '@/lib/stripe'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 import type { KitBfCheckoutDeps } from '@/lib/stripe/kitBfCheckout'
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco'
-import { carrinhoDaPessoa, guardarSessao, outraTentativa, rostoDaCompra } from '@/lib/temporada2612/carrinho'
+import { carrinhoDaPessoa, cobrancaDaTemporada, guardarSessao, outraTentativa, rostoDaCompra } from '@/lib/temporada2612/carrinho'
 import { assentar, desocupar, fimDaPagina, portaDaStripe } from '@/lib/temporada2612/conciliar'
 import { ehNumero, PACOTE_DA_TEMPORADA, precoDaTemporada2612, TELA_DA_TEMPORADA, type MotivoDaCompra } from '@/lib/temporada2612/compra'
 import { temporadaVisivel2612 } from '@/lib/temporada2612/release'
@@ -58,8 +58,15 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
       let s: Stripe.Checkout.Session
       // Sem saber como está a página anterior, não se abre outra: ela pode estar paga.
       try { s = await porta.ler(c.stripe_session_id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
-      const fim = fimDaPagina(s)
-      if (fim === 'aberta' && s.url) return NextResponse.redirect(s.url)
+      let fim = fimDaPagina(s)
+      if (fim === 'aberta' && s.url) {
+        const vale = cobrancaDaTemporada(c.episodes, moeda)
+        if (vale && c.price_minor === vale.valor && c.currency === vale.moeda) return NextResponse.redirect(s.url)
+        // A página aberta tem outro preço ou outra moeda que os de agora. Ela é fechada na Stripe, e quem diz como ficou é a leitura seguinte: pode ter sido paga neste instante.
+        await stripe.checkout.sessions.expire(s.id).catch(e => { console.error('[temporada] session expire:', e instanceof Error ? e.message : String(e)) })
+        try { s = await porta.ler(s.id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
+        fim = fimDaPagina(s)
+      }
       // Aberta sem endereço, ou resposta que não se entende: nem outra página, nem "pago".
       if (fim === 'aberta' || fim === 'nao_sei') return volta('payment')
       // Paga: o pedido nasce agora, se o aviso ainda não chegou. Morta: fica anotado no banco antes de se tentar de novo.

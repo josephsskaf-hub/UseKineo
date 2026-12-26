@@ -90,7 +90,7 @@ export const valorDaSessao = (s: Pick<Stripe.Checkout.Session, 'amount_total' | 
   return c && Number.isInteger(c.amount_total) && c.source_currency ? { valor: c.amount_total, moeda: c.source_currency.toLowerCase() } : { valor: s.amount_total ?? 0, moeda: (s.currency ?? '').toLowerCase() }
 }
 
-export type Pago = { ok: true; pedido: string } | { ok: false; erro: string; /** A conta foi excluída com o pagamento a caminho: não há a quem entregar, e alguém devolve o dinheiro. */ semConta?: boolean }
+export type Pago = { ok: true; pedido: string } | { ok: false; erro: string; /** A conta não existe mais, e o comprovante já está guardado: refund_due = alguém devolve o dinheiro · delivered = a venda foi entregue antes da exclusão · refunded = já devolvido. */ semConta?: 'refund_due' | 'delivered' | 'refunded' }
 /** O aviso de pagamento: carrinho, pedido e "já pagou" entram juntos no banco. Repetir devolve o mesmo pedido. Quem chama devolve erro à Stripe quando não deu, e ela avisa de novo. */
 export async function pagarTemporada2612(db: SupabaseClient, s: Stripe.Checkout.Session): Promise<Pago> {
   const conta = s.metadata?.supabase_user_id, carrinho = s.metadata?.season_cart
@@ -99,8 +99,9 @@ export async function pagarTemporada2612(db: SupabaseClient, s: Stripe.Checkout.
   if (!error && ehNumero(data)) return { ok: true, pedido: data }
   const erro = `season order not recorded (${s.id}): ${error?.message ?? 'empty'}`
   if (!/season_cart_missing/.test(erro)) return { ok: false, erro }
-  const dona = await db.from('profiles').select('id').eq('id', conta).maybeSingle()
-  return { ok: false, erro, semConta: !dona.error && !dona.data }
+  // O carrinho sumiu. Foi a conta que foi excluída? Quem sabe é o banco, e ele guarda o comprovante antes de responder. Sem essa resposta, a Stripe avisa de novo.
+  const o = await db.rpc('season_orphan_payment_2612', { p_session: s.id, p_cart: carrinho, p_user: conta, p_amount: valor, p_currency: moeda })
+  return !o.error && (o.data === 'refund_due' || o.data === 'delivered' || o.data === 'refunded') ? { ok: false, erro, semConta: o.data } : { ok: false, erro }
 }
 /** A página fechou sem pagamento: a história pronta volta para a lista. false = não deu, ou não havia o que soltar. Se isto falhar, a história continua guardada, e a
  *  conferência de hora em hora (lib/temporada2612/conciliar) pergunta de novo à Stripe. */
