@@ -16,8 +16,8 @@ const OUVE = '(?:audible|heard|echoing|whispering|speaking|calling|fading)'
 const DIZ = '(?:says?|whispers?|calls?|announces?|warns?|murmurs?)'
 const FALANDO = '(?:saying|exclaiming|whispering|shouting|yelling|asking|announcing|declaring|muttering|murmuring|calling out|crying out|screaming|replying|warning)'
 const FIM = '(?=\\s*(?:[,.;!?]|$)|\\s+(?:as|while|when)\\s+(?!its?\\s))'
-/** O resto do que a voz ou o rádio diz, sem passar para a oração seguinte. */
-const ATE = '(?:(?!\\s(?:and|as|while|when)\\s)[^,.;!?])*'
+/** O resto do que a voz ou o rádio diz, sem passar para a oração seguinte: em "whispers her name just before the lights go out" as luzes se veem, e a frase fica inteira. */
+const ATE = '(?:(?!\\s(?:and|or|but|as|while|when|whenever|before|after|until|till|once|then|where|so|because|since|if|making|causing|which|who)\\s)[^,.;!?])*'
 /** Depois de "echoing": um advérbio, um lugar curto e o que a voz conta. Um verbo ali ("echoing off the tiles startles a cat") não casa. */
 const CAUDA = '(?:\\s+(?:softly|faintly|loudly|quietly|nearby|outside|overhead|above|below))?(?:\\s+(?:in|from|on|through|across|behind|off|over|inside)\\s+(?:(?:the|a|an|her|his|their)\\s+)?[\\p{L}-]+)?(?:\\s+(?:warning|telling|saying|about)(?![\\p{L}])' + ATE + ')?'
 const CORTES: ReadonlyArray<RegExp> = [

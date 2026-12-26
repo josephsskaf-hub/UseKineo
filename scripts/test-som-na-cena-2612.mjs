@@ -22,6 +22,10 @@ const SAI = [
 ]
 // som que não é voz, tela, gesto e o que vem depois de "and": a frase fica inteira
 const FICA = [
+  "A girl hugs her teddy bear as a voice whispers her name just before the lights go out.",
+  "The driver grips the wheel as the radio broadcasts a warning just before the bridge collapses.",
+  "A guard looks up as the radio announces the storm until the window breaks.",
+  "A cat hides as a deep voice calls its name after the door slams.",
   "A dragon, its voice echoing softly.",
   "Leo waits at the gate, a voice calling his name from the house, a dog at his feet.",
   "The audience applauds as the speaker announces the winner and hands her the trophy.",
@@ -88,6 +92,6 @@ suite()
 const r = lf('app/api/generate-video-cinematic/route.ts'); for (const s of ['!COM_VOZ_NA_CENA_2612.has(visualPolicy) ? best.map((d) => semSomNaCena2612(d)) : best', "if (faladoPedido2511 && typeof COM_VOZ_NA_CENA_2612 !== 'undefined') COM_VOZ_NA_CENA_2612.add(classicVisualPolicy)"]) assert.equal(r.split(s).length, 2, 'a rota perdeu: ' + s)
 assert.ok(r.indexOf('COM_VOZ_NA_CENA_2612.add(classicVisualPolicy)') < r.indexOf('? generateCinematicDescriptions('), 'marcado antes da primeira descrição')
 const muda = (a, b) => { assert.equal(lf(MOD).split(a).length, 2, 'alvo único: ' + a); return (t) => t.replace(a, () => b) }
-const M = [muda("SOM_NA_CENA_2612: ModoSomNaCena2612 = 'public'", "SOM_NA_CENA_2612: ModoSomNaCena2612 = 'off'"), muda('palavras(t) >= 4 ? t : descricao', 't'), muda("!/[.!?]$/.test(t)) t += '.'", "false) t += '.'"), muda('${DONO}(?:voices?|whispers?)', '(?:[^,.]+ )?(?:voices?|whispers?)'), muda("const ATE = '(?:(?!\\\\s(?:and|as|while|when)\\\\s)[^,.;!?])*'", "const ATE = '[^,.;!?]*'"), muda('}(?![\\\\p{L}])${CAUDA}|', '}(?![\\\\p{L}])${ATE}|'), muda('radio\\\\s+(?:broadcasts?|announces?|says?)', '(?:radio|speakers|recording)\\\\s+(?:broadcasts?|announces?|says?|plays?)'), muda('|\\\\s+(?:as|while|when)\\\\s+(?!its?\\\\s))', '|\\\\s)'), muda(")${FALANDO}", "|\\\\s+)(?:says?|${FALANDO})")]
+const M = [muda("SOM_NA_CENA_2612: ModoSomNaCena2612 = 'public'", "SOM_NA_CENA_2612: ModoSomNaCena2612 = 'off'"), muda('palavras(t) >= 4 ? t : descricao', 't'), muda("!/[.!?]$/.test(t)) t += '.'", "false) t += '.'"), muda('${DONO}(?:voices?|whispers?)', '(?:[^,.]+ )?(?:voices?|whispers?)'), muda('and|or|but|as|while|when|whenever|before', 'or|but|as|while|when|whenever|before'), muda('|before|after|until|', '|'), muda('}(?![\\\\p{L}])${CAUDA}|', '}(?![\\\\p{L}])${ATE}|'), muda('radio\\\\s+(?:broadcasts?|announces?|says?)', '(?:radio|speakers|recording)\\\\s+(?:broadcasts?|announces?|says?|plays?)'), muda('|\\\\s+(?:as|while|when)\\\\s+(?!its?\\\\s))', '|\\\\s)'), muda(")${FALANDO}", "|\\\\s+)(?:says?|${FALANDO})")]
 const vivos = M.map((m, i) => { try { suite(m); return i } catch { return -1 } }).filter((i) => i >= 0); assert.deepEqual(vivos, [], 'contraprova sobreviveu')
 console.log(`ok: som na cena (${SAI.length} saem, ${FICA.length} ficam, ${M.length}/${M.length} contraprovas reprovadas)`)
