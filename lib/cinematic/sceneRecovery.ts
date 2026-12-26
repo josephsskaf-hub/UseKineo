@@ -35,6 +35,7 @@ export async function recoverSceneFailures(a: {
   let claim = loaded.claim
   if (claim.status !== 'settled') return { reenviadas: 0, segurar: false, claim }
   // Frozen Kling4 ledgers already own their fallback allowance; never buy another slot.
+  if (claim.response?.fala_longa_2412) return { reenviadas: 0, segurar: false, claim } // KINEO-FALA-LONGA-30-2412 — tudo ou nada: um trecho falado não é refeito sozinho
   if ((claim.response?.kling4_trial && !reservaTardiaDaPorta0212(claim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2: a porta não usa o razão do grátis */) || claim.response?.kling4_paid) return { reenviadas: 0, segurar: false, claim }
   const started = Date.parse(claim.startedAt), age = (now - started) / 60_000
   const inTime = Number.isFinite(age) && age >= 0 && age < 70
