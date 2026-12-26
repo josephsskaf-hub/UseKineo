@@ -1,0 +1,43 @@
+execucao 51906972144 · tipos success · montagem success
+
+## RESUMO
+total 2 · verdes 1 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-objeto-da-historia-2512.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-objeto-da-historia-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sobreviveu
++ actual - expected
+
++ [
++   31
++ ]
+- []
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-objeto-da-historia-2512.mjs:155:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ 31 ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
