@@ -289,8 +289,10 @@ async function postgres(opcoes) {
   const saldo = (v, r = null, id = EU) => q('update public.profiles set video_credits = $1, credit_rule = $2, credit_rule_since = null where id = $3', [v, r, id])
   const poe = async (r, meta = {}, id = EU) => (await q('select public.set_credit_rule_2612($1, $2, $3) n', [id, r, meta]))[0].n
   const debita = (ref, custo, id = EU) => q('select public.debit_video_credits_service($1, $2, $3) n', [ref, custo, id]).then((r) => r[0].n), estorna = (ref) => q('select public.refund_render_credits($1) n', [ref]).then((r) => r[0].n)
+  /** Um filme cobrado um minuto atrás. O relógio deste Postgres anda de milissegundo em milissegundo: sem isto, a cobrança e a troca logo a seguir podem cair no mesmo. */
+  const debitou = async (ref, custo) => { const n = await debita(ref, custo); await q("update public.credit_debits set created_at = created_at - interval '1 minute' where render_id = $1", [ref]); return n }
   const registros = async (nome = 'credit_rule_changed') => (await q('select metadata m from public.events where name = $1 order by created_at, id', [nome])).map((x) => x.m), confere = async () => (await q(ler(CONFERIR))).map((x) => x.estado)
-  return { pg, q, roda, como, conta, regra, saldo, poe, debita, estorna, registros, confere, avisos }
+  return { pg, q, roda, como, conta, regra, saldo, poe, debita, debitou, estorna, registros, confere, avisos }
 }
 const cenasDoBanco = {
   // a coluna: ninguém muda com a migração, a pessoa não escolhe a própria regra, e só os dois valores entram
@@ -336,20 +338,20 @@ const cenasDoBanco = {
   volta: async ({ fonte, load }) => {
     const b = await postgres(), RF = 'cinematic-1'; await b.roda(fonte(MIGRACAO))
     // sem o filme no meio, 100 créditos virariam 172. Com um filme de 60 s no meio que falha depois, dá no mesmo
-    await b.saldo(100); assert.equal(await b.debita(RF, 35), 65); await b.poe('segundo'); assert.equal((await b.conta()).v, convertido(65)); assert.equal(await b.estorna(RF), 35, 'o estorno diz o que foi cobrado'); assert.equal((await b.conta()).v, convertido(65) + 60); assert.ok(convertido(65) + 60 >= convertido(100))
+    await b.saldo(100); assert.equal(await b.debitou(RF, 35), 65); await b.poe('segundo'); assert.equal((await b.conta()).v, convertido(65)); assert.equal(await b.estorna(RF), 35, 'o estorno diz o que foi cobrado'); assert.equal((await b.conta()).v, convertido(65) + 60); assert.ok(convertido(65) + 60 >= convertido(100))
     assert.equal(await b.estorna(RF), 0); assert.equal((await b.conta()).v, convertido(65) + 60, 'uma vez só'); assert.deepEqual(await b.registros('credit_rule_refund_converted'), [{ billing_reference: RF, refunded: 35, added: 25 }]); assert.equal(load()('lib/admin/ledgerGrants.ts').ledgerGrantDelta('credit_rule_refund_converted', (await b.registros('credit_rule_refund_converted'))[0]), 25, 'e o painel do admin explica')
     // cobrado depois da troca: volta o que saiu
     const v = (await b.conta()).v; await b.debita('cinematic-2', 60); assert.equal(await b.estorna('cinematic-2'), 60); assert.equal((await b.conta()).v, v)
     // filme encurtado antes da troca: 60 s cobrados a 35, entregue de 35 s a 21, 14 de volta na hora. Falhou depois da troca: voltam os 21 que faltavam, a 36
-    await b.saldo(100); await b.debita('cinematic-3', 35); assert.equal((await b.q("select public.adjust_cinematic_price_2512('cinematic-3', $1, 21) n", [EU]))[0].n, 14); assert.equal((await b.conta()).v, 79); await b.poe('segundo'); assert.equal(await b.estorna('cinematic-3'), 21); assert.equal((await b.conta()).v, convertido(79) + 36)
+    await b.saldo(100); await b.debitou('cinematic-3', 35); assert.equal((await b.q("select public.adjust_cinematic_price_2512('cinematic-3', $1, 21) n", [EU]))[0].n, 14); assert.equal((await b.conta()).v, 79); await b.poe('segundo'); assert.equal(await b.estorna('cinematic-3'), 21); assert.equal((await b.conta()).v, convertido(79) + 36)
     // quem não trocou de regra, e quem já nasceu na nova: o estorno de sempre
     for (const r of [null, 'filme', 'segundo']) { await b.saldo(50, r); await b.debita('clip-' + r, 20); await b.estorna('clip-' + r); assert.equal((await b.conta()).v, 50, String(r)) }
     // de volta à conta de hoje: nada a mais
-    await b.saldo(50); await b.debita('cinematic-4', 35); await b.poe('segundo'); await b.poe('filme'); const s4 = (await b.conta()).v; await b.estorna('cinematic-4'); assert.equal((await b.conta()).v, s4 + 35)
+    await b.saldo(50); await b.debitou('cinematic-4', 35); await b.poe('segundo'); await b.poe('filme'); const s4 = (await b.conta()).v; await b.estorna('cinematic-4'); assert.equal((await b.conta()).v, s4 + 35)
     // crédito de avatar e episódio de temporada não são saldo de filme
-    await b.saldo(50); await b.q("insert into public.credit_debits (render_id, user_id, kind, amount) values ('avatar-9', $1, 'avatar', 1), ('cinematic-t', $1, 'video', 18)", [EU]); await b.q("insert into public.season_charges values ('cinematic-t')"); await b.poe('segundo'); const s5 = (await b.conta()).v; await b.estorna('avatar-9'); await b.estorna('cinematic-t'); assert.equal((await b.conta()).v, s5)
+    await b.saldo(50); await b.q("insert into public.credit_debits (render_id, user_id, kind, amount, created_at) values ('avatar-9', $1, 'avatar', 1, now() - interval '1 minute'), ('cinematic-t', $1, 'video', 18, now() - interval '1 minute')", [EU]); await b.q("insert into public.season_charges values ('cinematic-t')"); await b.poe('segundo'); const s5 = (await b.conta()).v; await b.estorna('avatar-9'); await b.estorna('cinematic-t'); assert.equal((await b.conta()).v, s5)
     // se a conta da diferença der erro, a cobrança é marcada como estornada assim mesmo, sem a diferença
-    await b.saldo(50); await b.debita('cinematic-5', 35); await b.poe('segundo'); const s6 = (await b.conta()).v; await b.pg.exec('drop table public.season_charges cascade; create view public.season_charges as select 1 as render_id')
+    await b.saldo(50); await b.debitou('cinematic-5', 35); await b.poe('segundo'); const s6 = (await b.conta()).v; await b.pg.exec('drop table public.season_charges cascade; create view public.season_charges as select 1 as render_id')
     assert.deepEqual(await b.q("update public.credit_debits set refunded_at = now() where render_id = 'cinematic-5' returning refunded_at is not null n"), [{ n: true }]); assert.equal((await b.conta()).v, s6)
   },
   // com a compra pela Apple no banco: a conversão passa pelos gatilhos dela e não mexe na conta dela
