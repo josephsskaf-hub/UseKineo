@@ -230,19 +230,23 @@ export const DURATION_REFERENCE_SECONDS = 60
 export const FILME_PADRAO_15S_SEGUNDOS_0212 = 15
 export const FILME_PADRAO_15S_CREDITOS_0212 = 10
 
+// KINEO-CREDITO-POR-SEGUNDO-2612 — `regra`: 'filme' é a conta de sempre e é o que recebe quem não diz nada. 'segundo' cobra 1 crédito por segundo, e só no
+// Standard ('cinematic_ai'). Quem é de qual regra está em lib/credits/regraDoCredito2701.ts (o tipo fica escrito aqui: este arquivo não importa de lá).
 export function creditCostForDuration(
   quality: Quality,
   isPaidUser: boolean,
   seconds: number,
+  regra: 'filme' | 'segundo' = 'filme',
 ): number {
   if (quality === 'cinematic_hollywood' && KLING4_PAID_LIVE && [15, 30, 60].includes(seconds)) return kling4PaidCredits(seconds)
   const base = creditCostFor(quality, isPaidUser)
   if (base <= 0) return base // free tier segue 0 — a escala não cria cobrança onde não havia
-  if (quality === 'cinematic_ai' && seconds === FILME_PADRAO_15S_SEGUNDOS_0212) return FILME_PADRAO_15S_CREDITOS_0212 // KINEO-GEMINI-15S-PUBLICO-0212 — só o filme padrão de 15 s (era ceil(35 × 15/60) = 9)
   const safe = Number.isFinite(seconds) && seconds > 0 ? seconds : DURATION_REFERENCE_SECONDS
   // Clamp defensivo: 10s..180s cobre todo SUPPORTED_DURATIONS com folga e
   // impede que um valor absurdo vindo da URL vire uma cobrança absurda.
   const clamped = Math.max(10, Math.min(180, safe))
+  if (quality === 'cinematic_ai' && regra === 'segundo') return Math.ceil(clamped) // KINEO-CREDITO-POR-SEGUNDO-2612
+  if (quality === 'cinematic_ai' && seconds === FILME_PADRAO_15S_SEGUNDOS_0212) return FILME_PADRAO_15S_CREDITOS_0212 // KINEO-GEMINI-15S-PUBLICO-0212 — só o filme padrão de 15 s (era ceil(35 × 15/60) = 9)
   return Math.max(1, Math.ceil(base * (clamped / DURATION_REFERENCE_SECONDS)))
 }
 
