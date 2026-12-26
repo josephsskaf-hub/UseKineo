@@ -8,69 +8,110 @@
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
-export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v1'
+export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v2'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
 export const objetoLigado2512 = (casa: boolean, pedido: unknown, modo: ModoObjeto2512 = OBJETO_DA_HISTORIA_2512): boolean => modo === 'public' || (modo === 'casa' && casa && pedido === true)
 
-export interface ObjetoDaHistoria2512 { /** "watch" */ nome: string; /** "an antique gold pocket watch with a white dial" */ visual: string; /** "the pilot sits in the open cockpit" */ uso: string | null; /** a história diz que é um só */ um: boolean }
+export interface ObjetoDaHistoria2512 { /** "watch" */ nome: string; /** "an antique gold pocket watch with a white dial" */ visual: string; /** "the pilot sits in the open cockpit" */ uso: string | null; /** a história diz que é um só */ um: boolean; /** as outras palavras das cenas para ele ou para a parte dele: "biplane", "gears" */ palavras: string[] }
 
-const HISTORIA_MAX = 4000, PLANOS_MAX = 14, PLANO_MAX = 500
+const HISTORIA_MAX = 4000, PLANOS_MAX = 24, PLANO_MAX = 500
+const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const limpa = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 
-export const SISTEMA_OBJETO_2512 = 'You are the props master of a short film. Read the narration and the shots, and decide whether ONE physical object carries the story: the camera sees it in at least two moments, and swapping it for another kind of the same thing would confuse the viewer (a watch, a key, a plane, a letter, a loaf of bread). '
+export const SISTEMA_OBJETO_2512 = 'You are the props master of a short film. Read the narration and the shots, and decide whether ONE physical object carries the story: the camera sees it in at least two shots, and swapping it for another kind of the same thing would confuse the viewer (a watch, a key, a plane, a letter, a loaf of bread). '
   + 'People, animals, body parts, places, buildings, weather, light, food eaten in passing and crowds of things are not key objects. '
   + '"object": the plain English noun for it, one to three words, as the shots call it ("watch"). null when there is no such object, when several objects matter equally, or when the story turns it into something else on purpose. '
-  + '"look": one line for the camera in English, 6 to 16 words, starting with "a", "an" or "one": the exact kind, the material, the colour and one visible mark. Keep every detail the story gives. Where the story is silent, choose the most ordinary version that fits the period and the place. '
-  + 'Never describe a state that changes in the story (broken, lit, full). No brand, no writing and no numbers on it. '
+  + '"kind": the exact kind, two to four words ending with that noun, as a collector would name it: "pocket watch" or "wristwatch", never just "watch"; "wooden rowing boat", never just "boat"; "passenger jet plane", never just "plane". Follow the story. Where it is silent, choose the one kind that fits every shot, the period and the place. '
+  + '"look": one line for the camera in English, 6 to 18 words, starting with "a", "an" or "one" and containing the kind, then the material, the colour and one visible mark. Keep every detail the story gives. Where the story is silent, choose the most ordinary version. '
+  + 'Never describe a state that changes in the story (broken, lit, full, dusty, wet). Nothing painted or written on it: no name, no brand, no words, no numbers. '
   + '"one": true only when the story itself says there is exactly one ("one loaf", "the only key"), otherwise false. '
-  + '"use": only for a vehicle, a machine or a musical instrument: at most 20 words saying where the person sits or stands and where the part that matters is ("the pilot sits in the open cockpit between the wings, and the round engine is at the nose behind the propeller"). Otherwise null.'
-export const ESQUEMA_OBJETO_2512 = { type: 'object', additionalProperties: false, required: ['object', 'look', 'one', 'use'], properties: { object: { type: ['string', 'null'] }, look: { type: ['string', 'null'] }, one: { type: 'boolean' }, use: { type: ['string', 'null'] } } } as const
+  + '"use": only for a vehicle, a machine or a musical instrument, and only when a shot shows someone riding, driving, piloting or playing it: at most 20 words saying where that person sits or stands and where the part that matters is ("the pilot sits in the open cockpit between the wings, and the round engine is at the nose behind the propeller"). Otherwise null. '
+  + '"shots": the numbers of all the shots where the camera sees this same object, also when the shot gives it another name or shows only a part of it. '
+  + '"names": the other words those shots use for it or for its part, copied exactly ("biplane", "propeller"; "gears"). Empty when there are none. '
+  + '"word": the word the narration itself uses for it, copied exactly in the language of the narration ("llave", "Leiter"), or null when the narration never names it.'
+export const ESQUEMA_OBJETO_2512 = { type: 'object', additionalProperties: false, required: ['object', 'kind', 'look', 'one', 'use', 'shots', 'names', 'word'], properties: { object: { type: ['string', 'null'] }, kind: { type: ['string', 'null'] }, look: { type: ['string', 'null'] }, one: { type: 'boolean' }, use: { type: ['string', 'null'] }, shots: { type: 'array', items: { type: 'integer' } }, names: { type: 'array', items: { type: 'string' } }, word: { type: ['string', 'null'] } } } as const
 
-export type RecusaDoObjeto2512 = 'sem_objeto' | 'nome' | 'ser_vivo' | 'nao_aparece' | 'visual' | 'estado' | 'escrita' | 'cor_da_historia'
+export type RecusaDoObjeto2512 = 'sem_objeto' | 'nome' | 'ser_vivo' | 'nao_aparece' | 'visual' | 'estado' | 'escrita' | 'cor_da_historia' | 'tipo' | 'uma_cena_so'
 const VIVO = /^(?:monkey|donkey|turkey|man|woman|men|women|boy|girl|child|children|kid|baby|person|people|crowd|family|friend|mother|father|king|queen|soldier|pilot|baker|teacher|driver|animal|dog|puppy|cat|kitten|horse|bird|fish|whale|lion|tiger|bear|wolf|fox|rabbit|mouse|elephant|dragon|robot|snake|spider|bee|cow|sheep|duck|owl|monkey|hand|hands|face|eye|eyes|heart|body|hair)$/
 /** Bicho ou gente de brinquedo é objeto: "stuffed rabbit", "wooden horse". */
 const DE_BRINQUEDO = /\b(?:toy|stuffed|plush|teddy|wooden|paper|origami|rocking|clay|tin|porcelain|carved)\b/
 const LUGAR = /^(?:house|home|room|city|town|village|street|road|forest|sea|ocean|lake|river|mountain|sky|building|tower|church|castle|school|shop|store|island|beach|garden|field|desert|space|world|planet|moon|sun|storm|rain|snow|wind|fire|light|night|day)$/
-const ESTADO = /\b(?:broken|cracked|shattered|burning|lit|unlit|glowing|empty|full|half-full|repaired|ruined|sunken|melting|bloody|dead)\b/i
-const ESCRITA = /\b(?:logo|brand(?:ed)?|text|inscription|inscribed|engraved|initials?|numbers?|numerals?|label(?:ed|led)?|lettering|written|reads?|says?|sign(?:ed|ature)?|date)\b/i
+/** O que muda durante a história sai da ficha: "a dusty blue bicycle" seria a bicicleta suja também depois de limpa. */
+const ESTADO = /\b(?:broken|cracked|shattered|smashed|torn|burnt|burning|lit|unlit|glowing|empty|full|half-full|repaired|ruined|sunken|melting|bloody|dead|dusty|dirty|muddy|clean|wet|soaked|drenched|frozen)\b/i
+const ESCRITA = /\b(?:logo|brand(?:ed)?|text|inscription|inscribed|engraved|initials?|monogram|numbers?|numerals?|label(?:ed|led)?|lettering|written|names?|words?|title|sticker|reads?|says?|sign(?:ed|ature)?|date)\b/i
+/** "relógio de metal" pode ser de bolso ou de pulso: nestes nomes a ficha tem de dizer qual. O resto do que vem antes do nome é só tamanho, idade, material ou cor. */
+const PEDE_TIPO = /^(?:watch|clock|phone|telephone|plane|airplane|aircraft|boat|ship|train|car|truck|lamp|bag|sword|gun|camera)$/
+const SO_ENFEITE = /^(?:small|big|large|little|tiny|old|new|ordinary|plain|simple|vintage|antique|classic|round|square|metal|wooden|steel|iron|brass|bronze|copper|leather|glass|plastic|silver|gold|golden|red|blue|green|yellow|orange|purple|pink|white|black|brown|gray|grey|beige)$/
 const CORES = ['red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 'white', 'black', 'brown', 'gold', 'golden', 'silver', 'gray', 'grey', 'bronze', 'copper', 'turquoise', 'beige']
 /** A cor na narração em português, espanhol, francês, alemão e italiano. */
-const CORES_DE_FORA: ReadonlyArray<readonly [RegExp, string]> = ([['vermelh[oa]s?|roj[oa]s?|rouges?|rot(?:e[nrsm]?)?|ross[oaie]', 'red'], ['azu(?:l|is|les)|bleue?s?|blau(?:e[nrsm]?)?|blu', 'blue'], ['verdes?|verte?s?|grün(?:e[nrsm]?)?|verdi', 'green'], ['amarel[oa]s?|amarill[oa]s?|jaunes?|gelb(?:e[nrsm]?)?|giall[oaie]', 'yellow'], ['pret[oa]s?|negr[oa]s?|noire?s?|schwarz(?:e[nrsm]?)?|ner[oaie]', 'black'], ['branc[oa]s?|blanc[oa]s?|blanch?e?s?|weiß(?:e[nrsm]?)?|bianc(?:[oa]|h[ie])', 'white'], ['dourad[oa]s?|dorad[oa]s?|dorée?s?|golden(?:e[nrsm]?)?|dorat[oaie]', 'gold'], ['pratead[oa]s?|platead[oa]s?|argentée?s?|silbern(?:e[nrsm]?)?|argentat[oaie]', 'silver'], ['marron(?:s|es)?|castanh[oa]s?|braun(?:e[nrsm]?)?|marrone', 'brown']] as const).map(([p, x]) => [new RegExp(`(?<![\\p{L}])(?:${p})(?![\\p{L}])`, 'iu'), x] as const)
+const DE_FORA = [['vermelh[oa]s?|roj[oa]s?|rouges?|rot(?:e[nrsm]?)?|ross[oaie]', 'red'], ['azu(?:l|is|les)|bleue?s?|blau(?:e[nrsm]?)?|blu', 'blue'], ['verdes?|verte?s?|grün(?:e[nrsm]?)?|verdi', 'green'], ['amarel[oa]s?|amarill[oa]s?|jaunes?|gelb(?:e[nrsm]?)?|giall[oaie]', 'yellow'], ['pret[oa]s?|negr[oa]s?|noire?s?|schwarz(?:e[nrsm]?)?|ner[oaie]', 'black'], ['branc[oa]s?|blanc[oa]s?|blanch?e?s?|weiß(?:e[nrsm]?)?|bianc(?:[oa]|h[ie])', 'white'], ['dourad[oa]s?|dorad[oa]s?|dorée?s?|golden(?:e[nrsm]?)?|dorat[oaie]', 'gold'], ['pratead[oa]s?|platead[oa]s?|argentée?s?|silbern(?:e[nrsm]?)?|argentat[oaie]', 'silver'], ['marron(?:s|es)?|castanh[oa]s?|braun(?:e[nrsm]?)?|marrone', 'brown']] as const
+const CORES_DE_FORA: ReadonlyArray<readonly [RegExp, string]> = DE_FORA.map(([p, x]) => [new RegExp(`(?<![\\p{L}])(?:${p})(?![\\p{L}])`, 'iu'), x] as const)
+const mesmaCor = (x: string) => x.toLowerCase().replace(/^golden$/, 'gold').replace(/^grey$/, 'gray')
+const corDe = (s: string): string => { const x = mesmaCor(s); return CORES.includes(x) ? x : (CORES_DE_FORA.find(([re]) => re.test(s))?.[1] ?? x) }
+/** A cor presa ao objeto na língua da narração: "a chave vermelha", "die rote Leiter", "the key was red". Entre os dois cabe uma palavra que não abre outra coisa: em "a chave e o lenço azul" o azul é do lenço. */
+const ABRE = 'e|y|et|und|and|or|ou|o|a|os|as|um|uma|el|la|los|las|un|una|le|les|une|der|die|das|den|dem|ein|eine|einen|il|lo|gli|i|uno|the|an|his|her|their|its|de|do|da|dos|das|del|du|des|von|vom|di|della|of|in|on|at|to|na|no|en|em|im|am|auf|mit|com|con|avec|with|for|para|por|pour|für|sua|seu|su|sa|son|like|como|comme|wie|não|pas|nicht|not', LIGA = 'was|is|were|are|era|é|es|est|était|war|ist|fue|foi|está|de cor|de color|de couleur'
+function coresPresas(historia: string, palavra: string): string[] {
+  const cor = [...CORES, ...DE_FORA.map(([p]) => p)].join('|'), p = escapa(palavra), meio = `(?:(?!(?:${ABRE})(?![\\p{L}]))[\\p{L}-]+\\s+)?`
+  const antes = new RegExp(`(?<![\\p{L}])(${cor})\\s+${meio}${p}(?![\\p{L}])`, 'giu'), depois = new RegExp(`(?<![\\p{L}])${p}\\s+(?:(?:${LIGA})\\s+)?${meio}(${cor})(?![\\p{L}])`, 'giu')
+  return [...historia.matchAll(antes), ...historia.matchAll(depois)].map((m) => corDe(m[1]))
+}
 const VEICULO = /\b[\w-]*(?:plane|aircraft|helicopter|balloon|airship|glider|rocket|spaceship|car|truck|van|bus|taxi|cab|train|locomotive|tram|bicycle|bike|motorcycle|scooter|tractor|carriage|wagon|cart|sled|sleigh|boat|ship|canoe|kayak|raft|submarine|ferry|sailboat|crane|loom|press|machine|engine|telescope|piano|organ|guitar|violin|cello|harp|drum|accordion|trumpet)s?\b/i
-const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const nucleo = (nome: string) => nome.split(' ').pop() as string
 /** O objeto citado no singular: a palavra dele, ou o composto que a própria ficha usa ("biplane" para "plane"; "monkey" não é chave). Plural não: "clocks on the wall" não é o relógio da história.
  *  Nome que também é verbo só conta como nome: "they watch the sun" e "to ring him" não citam o relógio nem o anel. */
 const VERBO_ANTES = "to|they|we|you|i|he|she|it|who|people|can|could|will|would|must|let's", VERBO_DEPOIS = 'the|an?|his|her|their|its|it|him|them|this|that|us|me|you'
-const cita = (nome: string, visual = '') => {
-  const n = nucleo(nome), formas = new Set([n, ...(visual.toLowerCase().match(/[a-z-]+/g) ?? []).filter((w) => w.length > n.length && w.endsWith(n) && !VIVO.test(w))])
+const cita = (nome: string, visual = '', palavras: readonly string[] = []) => {
+  const n = nucleo(nome), formas = new Set([n, ...palavras, ...(visual.toLowerCase().match(/[a-z-]+/g) ?? []).filter((w) => w.length > n.length && w.endsWith(n) && !VIVO.test(w))])
   return new RegExp(`(?<![\\p{L}\\p{N}-])(?<!(?<![\\p{L}])(?:${VERBO_ANTES})\\s)(?:${[...formas].map(escapa).join('|')})(?![\\p{L}\\p{N}-])(?!\\s+(?:${VERBO_DEPOIS})(?![\\p{L}]))`, 'iu')
+}
+const inteira = (p: string) => new RegExp(`(?<![\\p{L}\\p{N}-])${escapa(p)}(?![\\p{L}\\p{N}-])`, 'iu')
+/** A linha da ficha como vai para o pedido: sem "and no visible marks" (dizer o que não há chama o que não há), sem o estado que muda e com o tipo exato que a leitura deu à parte. */
+function visualPronto(look: unknown, tipo: string, nome: string): string {
+  let v = limpa(look).replace(/[.\s]+$/, '').replace(/(?:,|\s+(?:and|with|but))\s+(?:with\s+)?no\s+[a-z][a-z ,-]*$/i, '')
+  const semEstado = v.replace(new RegExp(`${ESTADO.source},?\\s+(?=[a-z])`, 'gi'), '')
+  if (semEstado !== v) v = semEstado.replace(/^an? (?=[a-z])/i, (m, i: number, s: string) => (/^(?:[aeio](?!ne\b)|u(?!ni|se)|hour)/i.test(s.slice(i + m.length)) ? 'an ' : 'a '))
+  const n = nucleo(nome), faltam = tipo.split(' ').filter((w) => w !== n && !inteira(w).test(v))
+  if (!tipo || !faltam.length || !tipo.endsWith(n)) return v
+  return tipo.split(' ').pop() === n ? v.replace(inteira(n), `${faltam.join(' ')} ${n}`) : v.replace(inteira(n), faltam.join(' '))
 }
 
 /** O código confere a leitura contra o que o filme tem. Qualquer dúvida = null, com o motivo. */
 export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos: readonly string[] }): { objeto: ObjetoDaHistoria2512 | null; recusa: RecusaDoObjeto2512 | null } {
   const o = bruto && typeof bruto === 'object' ? (bruto as Record<string, unknown>) : null, nao = (recusa: RecusaDoObjeto2512) => ({ objeto: null, recusa })
-  const nome = limpa(o?.object).toLowerCase().replace(/^(?:the|an?|his|her|their)\s+/, ''), visual = limpa(o?.look).replace(/[.\s]+$/, '')
+  const nome = limpa(o?.object).toLowerCase().replace(/^(?:the|an?|his|her|their)\s+/, '')
   if (!nome) return nao('sem_objeto')
   if (!/^[a-z][a-z -]{1,29}$/.test(nome) || nome.split(' ').length > 3) return nao('nome')
-  if ((VIVO.test(nucleo(nome)) && !(DE_BRINQUEDO.test(nome) && DE_BRINQUEDO.test(visual))) || LUGAR.test(nucleo(nome))) return nao('ser_vivo')
-  const cenas = f.planos.map(limpa)
-  if (!cenas.some((p) => cita(nome, visual).test(p))) return nao('nao_aparece')
-  const n = visual.split(' ').length
-  if (!/^(?:an?|one) [a-z][a-z ,'’-]{8,139}$/i.test(visual) || n < 5 || n > 20 || !new RegExp(`(?<![\\p{L}])[\\p{L}-]*${escapa(nucleo(nome))}(?![\\p{L}\\p{N}-])`, 'iu').test(visual)) return nao('visual')
+  const n = nucleo(nome), dito = limpa(o?.kind).toLowerCase().replace(/^(?:the|an?|one)\s+/, ''), tipo = /^[a-z][a-z -]{2,39}$/.test(dito) && dito.split(' ').length <= 5 && dito.endsWith(n) && !ESTADO.test(dito) && !ESCRITA.test(dito) ? dito : ''
+  const visual = visualPronto(o?.look, tipo, nome), planos = f.planos.map(limpa), texto = `${limpa(f.historia)} ${planos.join(' ')}`
+  const deBrinquedo = DE_BRINQUEDO.test(visual) && (DE_BRINQUEDO.test(nome) || new RegExp(`${DE_BRINQUEDO.source}\\s+(?:[a-z-]+\\s+)?${escapa(n)}(?![\\p{L}])`, 'iu').test(texto))
+  if ((VIVO.test(n) && !deBrinquedo) || LUGAR.test(n)) return nao('ser_vivo')
+  if (!planos.some((p) => cita(nome, visual).test(p))) return nao('nao_aparece')
+  const conta = visual.split(' ').length
+  if (!/^(?:an?|one) [a-z][a-z ,'’-]{8,159}$/i.test(visual) || conta < 5 || conta > 24 || !new RegExp(`(?<![\\p{L}])[\\p{L}-]*${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').test(visual)) return nao('visual')
   if (ESTADO.test(visual)) return nao('estado')
   if (ESCRITA.test(visual)) return nao('escrita')
+  // o tipo: num nome que serve para coisas diferentes, a palavra colada ao nome tem de dizer qual ("pocket watch", "wristwatch"), e não só o material
+  if (PEDE_TIPO.test(n)) { const antes = new RegExp(`([\\p{L}-]+)\\s+${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').exec(visual)?.[1] ?? 'a', junto = new RegExp(`(?<![\\p{L}])[\\p{L}-]{2,}${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').test(visual); if (!junto && (SO_ENFEITE.test(antes) || /^(?:an?|one)$/i.test(antes))) return nao('tipo') }
   // a cor que a história dá ao objeto manda: "her silver biplane" não vira avião vermelho
-  const texto = `${limpa(f.historia)} ${cenas.join(' ')}`, dita = new RegExp(`(?<![\\p{L}])(${CORES.join('|')})\\s+(?:[\\p{L}-]+\\s+)?[\\p{L}-]*${escapa(nucleo(nome))}(?![\\p{L}\\p{N}-])`, 'iu').exec(texto)?.[1].toLowerCase()
-  if (dita && !new RegExp(`(?<![\\p{L}])${dita.replace(/^gold(?:en)?$/, 'gold(?:en)?').replace(/^gr[ae]y$/, 'gr[ae]y')}(?![\\p{L}])`, 'iu').test(visual)) return nao('cor_da_historia')
-  // narração em outra língua: a cor que a ficha traz tem de estar nas cenas ou, traduzida, na narração. "A chave vermelha" não vira chave azul.
-  const daFicha = CORES.filter((x) => new RegExp(`(?<![\\p{L}])${x}(?![\\p{L}])`, 'iu').test(visual)), dasCenas = CORES.filter((x) => new RegExp(`(?<![\\p{L}])${x}(?![\\p{L}])`, 'iu').test(texto)), traduzidas = CORES_DE_FORA.filter(([re]) => re.test(limpa(f.historia))).map(([, x]) => x)
-  if (daFicha.length && traduzidas.length && !daFicha.some((x) => dasCenas.includes(x) || traduzidas.includes(x))) return nao('cor_da_historia')
+  const dita = new RegExp(`(?<![\\p{L}])(${CORES.join('|')})\\s+(?:[\\p{L}-]+\\s+)?[\\p{L}-]*${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').exec(texto)?.[1]
+  const daFicha = CORES.filter((x) => inteira(x).test(visual)).map(mesmaCor)
+  if (dita && !daFicha.includes(mesmaCor(dita))) return nao('cor_da_historia')
+  // na língua da narração: a palavra que ela usa para o objeto, e a cor presa a essa palavra. "Um lenço azul e a chave vermelha" não aceita chave azul.
+  const palavra = limpa(o?.word), achada = /^[\p{L}][\p{L}' -]{1,29}$/u.test(palavra) && inteira(palavra).test(limpa(f.historia)), presas = achada ? coresPresas(limpa(f.historia), palavra) : []
+  if (presas.length && !presas.some((x) => daFicha.includes(x))) return nao('cor_da_historia')
+  // sem cor presa: a cor da ficha tem de estar nas cenas ou, traduzida, na narração; com duas cores na narração e nenhuma presa ao objeto, não dá para saber de quem é
+  const dasCenas = CORES.filter((x) => inteira(x).test(texto)).map(mesmaCor), traduzidas = achada && palavra.toLowerCase().includes(n) ? [] : [...new Set(CORES_DE_FORA.filter(([re]) => re.test(limpa(f.historia))).map(([, x]) => x))] // narração em inglês não tem cor traduzida: o senhor Rossi não é vermelho
+  if (!presas.length && daFicha.length && traduzidas.length && !daFicha.some((x) => dasCenas.includes(x) || (traduzidas.length === 1 && traduzidas.includes(x)))) return nao('cor_da_historia')
+  // as outras palavras das cenas para ele: só a que existe nas cenas, e só se toda cena em que ela aparece for uma das que a leitura apontou ("door" do caminhão não vale na porta da padaria)
+  const lista = (x: unknown): unknown[] => (Array.isArray(x) ? x : []), apontadas = new Set(lista(o?.shots)), palavras = [...new Set(lista(o?.names).map((x) => limpa(x).toLowerCase()))].slice(0, 6)
+    .filter((p) => p !== n && p !== `${n}s` && p !== `${n}es` && /^[a-z][a-z -]{2,29}$/.test(p) && p.split(' ').length <= 3 && !VIVO.test(nucleo(p)) && !LUGAR.test(nucleo(p)) && planos.some((q) => inteira(p).test(q)) && planos.every((q, i) => !inteira(p).test(q) || apontadas.has(i + 1)))
+  // uma cena só não troca de objeto no meio do filme
+  if (planos.filter((p) => cita(nome, visual, palavras).test(p)).length < 2) return nao('uma_cena_so')
   const uso = limpa(o?.use).replace(/[.\s]+$/, '')
   const usoServe = !!uso && uso.split(' ').length <= 26 && /^[a-z][a-z ,'’-]{8,199}$/i.test(uso) && (VEICULO.test(nome) || VEICULO.test(visual)) && !ESCRITA.test(uso)
-  return { objeto: { nome, visual, uso: usoServe ? uso : null, um: o?.one === true }, recusa: null }
+  return { objeto: { nome, visual, uso: usoServe ? uso : null, um: o?.one === true, palavras }, recusa: null }
 }
 
 /** O modelo que fica depois de 14/01/2027, uma tentativa, 5 s: quem espera é a foto da primeira cena. */
@@ -78,29 +119,32 @@ export const opcoesDoObjeto2512 = (): OpcoesSemanticas => ({ ...opcoesDoModelo25
 
 /** Uma leitura por filme. Nunca lança: sem chave, prazo, formato torto ou dúvida = null, e o filme é o de sempre. */
 export async function lerObjeto2512(f: { historia: string; planos: readonly string[] }, opts: OpcoesSemanticas = {}): Promise<{ objeto: ObjetoDaHistoria2512 | null; recusa: RecusaDoObjeto2512 | null; ms: number; erro: string | null }> {
-  const planos = f.planos.slice(0, PLANOS_MAX).map((p) => limpa(p).slice(0, PLANO_MAX)).filter(Boolean), historia = limpa(f.historia).slice(0, HISTORIA_MAX)
-  if (!planos.length || !historia) return { objeto: null, recusa: null, ms: 0, erro: 'vazio' }
+  const planos = f.planos.slice(0, PLANOS_MAX).map((p) => limpa(p).slice(0, PLANO_MAX) || '-'), historia = limpa(f.historia).slice(0, HISTORIA_MAX)
+  if (!planos.some((p) => p !== '-') || !historia) return { objeto: null, recusa: null, ms: 0, erro: 'vazio' }
   let recusa: RecusaDoObjeto2512 | null = null
   const r = await perguntaSemantica({ system: SISTEMA_OBJETO_2512, user: `NARRATION:\n${historia}\n\nSHOTS:\n${planos.map((p, i) => `${i + 1}. ${p}`).join('\n')}`, nome: 'objeto', schema: ESQUEMA_OBJETO_2512 as unknown as Record<string, unknown>,
-    ler: (x) => { if (!x || typeof x !== 'object' || !('object' in x)) return null; const c = conferirObjeto2512(x, { historia, planos }); recusa = c.recusa; return { objeto: c.objeto } }, maxTokens: 220 }, { timeoutMs: 5_000, prazoTotalMs: 5_000, tentativasExtras: 0, ...opts })
+    ler: (x) => { if (!x || typeof x !== 'object' || !('object' in x)) return null; const c = conferirObjeto2512(x, { historia, planos }); recusa = c.recusa; return { objeto: c.objeto } }, maxTokens: 360 }, { timeoutMs: 5_000, prazoTotalMs: 5_000, tentativasExtras: 0, ...opts })
   return { objeto: r.ok ? r.valor.objeto : null, recusa, ms: r.ms, erro: r.ok ? null : r.erro }
 }
 
 const MARCA = 'KEY OBJECT:'
+/** Onde a pessoa fica só entra quando alguém está usando: "the driver sits in the cab" poria um motorista no caminhão parado na porta da igreja. */
+const EM_USO = /\b(?:driv(?:es?|ing)|drove|rid(?:es?|ing)|rode|piloting|fl(?:y|ies|ew|ying)|row(?:s|ed|ing)?|paddl(?:es?|ed|ing)|steer(?:s|ed|ing)?|play(?:s|ed|ing)?|pedal(?:s|ed|ing)?|(?:sits?|sitting|seated) (?:in|on|at|inside|behind)|aboard|cockpit|throttle|saddle|takes? off|operat(?:es?|ed|ing))\b/i
+const maiuscula = (s: string) => s[0].toUpperCase() + s.slice(1)
+const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Only one ${nucleo(o.nome)} in frame.` : ''}`, usoDoPedido = (o: ObjetoDaHistoria2512): string => (o.uso ? ` When someone is using it, ${o.uso}.` : '')
 /** O pedido ao gerador de vídeo: a primeira linha é o cabeçalho, as outras são as cenas. A ficha entra no fim do cabeçalho, e só quando alguma cena deste pedido cita o objeto. */
 export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | undefined, teto = 20_000): string {
-  if (!o || typeof pedido !== 'string' || pedido.includes(MARCA)) return pedido
-  const i = pedido.indexOf('\n'), cenas = i < 0 ? '' : pedido.slice(i)
-  if (!cita(o.nome, o.visual).test(cenas)) return pedido
-  const ficha = ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Only one ${nucleo(o.nome)} in frame.` : ''}${o.uso ? ` ${o.uso[0].toUpperCase()}${o.uso.slice(1)}.` : ''}`
+  if (!o || typeof pedido !== 'string') return pedido
+  const i = pedido.indexOf('\n'), cenas = i < 0 ? '' : pedido.slice(i), ficha = fichaDoPedido(o) + (EM_USO.test(cenas) ? usoDoPedido(o) : '')
+  if (pedido.includes(fichaDoPedido(o)) || !cita(o.nome, o.visual, o.palavras).test(cenas)) return pedido
   return pedido.length + ficha.length > teto ? pedido : pedido.slice(0, i) + ficha + cenas
 }
-/** O pedido sem a ficha, para as conferências que leem o plano. */
-export const semObjeto2512 = (pedido: string): string => { const i = pedido.indexOf('\n'), k = pedido.indexOf(` ${MARCA}`); return k < 0 || (i >= 0 && k > i) ? pedido : pedido.slice(0, k) + (i < 0 ? '' : pedido.slice(i)) }
+/** O pedido sem a ficha, para as conferências que leem o plano. Sai só a linha que nós escrevemos: um "KEY OBJECT:" do texto da pessoa fica. */
+export const semObjeto2512 = (pedido: string, o: ObjetoDaHistoria2512 | null | undefined): string => { if (!o) return pedido; const nossa = fichaDoPedido(o); return pedido.includes(nossa + usoDoPedido(o)) ? pedido.replace(nossa + usoDoPedido(o), () => '') : pedido.replace(nossa, () => '') }
 /** A foto de partida de uma cena: a mesma ficha, em uma frase, só na cena que cita o objeto. */
 export function comObjetoNaFoto2512(texto: string, o: ObjetoDaHistoria2512 | null | undefined): string {
-  if (!o || typeof texto !== 'string' || !cita(o.nome, o.visual).test(texto) || texto.includes(o.visual)) return texto
-  return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}${o.uso ? ` ${o.uso[0].toUpperCase()}${o.uso.slice(1)}.` : ''}`
+  if (!o || typeof texto !== 'string' || !cita(o.nome, o.visual, o.palavras).test(texto) || texto.includes(o.visual)) return texto
+  return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}${o.uso && EM_USO.test(texto) ? ` ${maiuscula(o.uso)}.` : ''}`
 }
 
 /** O pedido da sonda da casa: { tipo: 'objeto', historia, planos }. */

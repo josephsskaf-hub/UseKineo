@@ -8133,7 +8133,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       verbatim ? parsedScript.narration : lines1412.join(' '), preserveDirection, { allowMissingVisuals })
     // KINEO-OBJETO-DA-HISTORIA-2512 — a leitura do objeto que carrega a história corre ao lado do plano; quem espera por ela é a foto da primeira cena. Desenho, cena herdada e continuação de filme seguem como estavam.
     const leituraDoObjeto2512 = typeof objetoLigado2512 === 'function' && objetoLigado2512(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), (body as { objeto_2512?: unknown }).objeto_2512) && !qualidadeHerdada && !desenhoInfantil.ativo && !filmCompleteId
-      ? lerObjeto2512({ historia: parsedScript.narration || prompt, planos: [...scenes.map((s) => s.aiPrompt || s.description || ''), ...parsedScript.segments.map((s) => s.pexelsQuery ?? '')] }, opcoesDoObjeto2512()) : null
+      ? lerObjeto2512({ historia: parsedScript.narration || prompt, planos: scenes.map((s, i) => directed1412[i] || s.stockSearchQuery || s.description || '') }, opcoesDoObjeto2512()) : null
     const classicScenePrompts = scenes.map((scene, sceneIndex) => {
       const visualPrompt = directed1412[sceneIndex] || scene.stockSearchQuery || scene.description
       const cinematicBruto = buildClassicVisualPrompt(visualPrompt, {

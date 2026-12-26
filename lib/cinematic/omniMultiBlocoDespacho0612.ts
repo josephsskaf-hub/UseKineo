@@ -530,7 +530,7 @@ export async function despacharOmniMultiBloco0612(args: {
 
   const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
   const additional = !args.cartoon?.editor && untimedChecks(plano,args.cenas,auditLines,
-    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? (args.objetoDaHistoria ? semObjeto2512(semBlocosEmTodaCena2512(r.inputUsado.prompt)) : semBlocosEmTodaCena2512(r.inputUsado.prompt)) : r.inputUsado.prompt),args.confirmsSequence)
+    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? semObjeto2512(semBlocosEmTodaCena2512(r.inputUsado.prompt), args.objetoDaHistoria) : r.inputUsado.prompt),args.confirmsSequence)
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
