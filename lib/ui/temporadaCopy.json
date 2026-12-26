@@ -60,7 +60,10 @@
   "Pick a ready story": "Elige una historia lista",
   "Or write your own": "O escribe la tuya",
   "Play with sound": "Reproducir con sonido",
-  "Mute": "Silenciar"
+  "Mute": "Silenciar",
+  "Reading it again, episode by episode…": "Releyéndola, episodio por episodio…",
+  "This takes up to two minutes. You can leave and come back.": "Tarda hasta dos minutos. Puedes salir y volver.",
+  "You wrote a few in a row. Wait some minutes.": "Has escrito varias seguidas. Espera unos minutos."
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -123,7 +126,10 @@
   "Pick a ready story": "Wähle eine fertige Geschichte",
   "Or write your own": "Oder schreib deine eigene",
   "Play with sound": "Mit Ton abspielen",
-  "Mute": "Stummschalten"
+  "Mute": "Stummschalten",
+  "Reading it again, episode by episode…": "Wird noch einmal gelesen, Folge für Folge…",
+  "This takes up to two minutes. You can leave and come back.": "Das dauert bis zu zwei Minuten. Du kannst gehen und wiederkommen.",
+  "You wrote a few in a row. Wait some minutes.": "Das waren einige hintereinander. Warte ein paar Minuten."
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -186,7 +192,10 @@
   "Pick a ready story": "Choisissez une histoire prête",
   "Or write your own": "Ou écrivez la vôtre",
   "Play with sound": "Lire avec le son",
-  "Mute": "Couper le son"
+  "Mute": "Couper le son",
+  "Reading it again, episode by episode…": "Relecture, épisode par épisode…",
+  "This takes up to two minutes. You can leave and come back.": "Cela prend jusqu’à deux minutes. Vous pouvez partir et revenir.",
+  "You wrote a few in a row. Wait some minutes.": "Vous en avez écrit plusieurs d’affilée. Attendez quelques minutes."
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -249,7 +258,10 @@
   "Pick a ready story": "Scegli una storia pronta",
   "Or write your own": "O scrivi la tua",
   "Play with sound": "Riproduci con audio",
-  "Mute": "Disattiva audio"
+  "Mute": "Disattiva audio",
+  "Reading it again, episode by episode…": "Rilettura, episodio per episodio…",
+  "This takes up to two minutes. You can leave and come back.": "Ci vogliono fino a due minuti. Puoi uscire e tornare.",
+  "You wrote a few in a row. Wait some minutes.": "Ne hai scritte diverse di fila. Aspetta qualche minuto."
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -312,7 +324,10 @@
   "Pick a ready story": "Выберите готовую историю",
   "Or write your own": "Или напишите свою",
   "Play with sound": "Включить со звуком",
-  "Mute": "Выключить звук"
+  "Mute": "Выключить звук",
+  "Reading it again, episode by episode…": "Перечитываем, серия за серией…",
+  "This takes up to two minutes. You can leave and come back.": "Это займёт до двух минут. Можно уйти и вернуться.",
+  "You wrote a few in a row. Wait some minutes.": "Вы написали несколько подряд. Подождите пару минут."
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -375,7 +390,10 @@
   "Pick a ready story": "בחרו סיפור מוכן",
   "Or write your own": "או כתבו סיפור משלכם",
   "Play with sound": "הפעלה עם קול",
-  "Mute": "השתקה"
+  "Mute": "השתקה",
+  "Reading it again, episode by episode…": "קוראים שוב, פרק אחר פרק…",
+  "This takes up to two minutes. You can leave and come back.": "זה לוקח עד שתי דקות. אפשר לצאת ולחזור.",
+  "You wrote a few in a row. Wait some minutes.": "כתבתם כמה ברצף. חכו כמה דקות."
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -438,7 +456,10 @@
   "Pick a ready story": "Kies een kant-en-klaar verhaal",
   "Or write your own": "Of schrijf je eigen verhaal",
   "Play with sound": "Afspelen met geluid",
-  "Mute": "Geluid uit"
+  "Mute": "Geluid uit",
+  "Reading it again, episode by episode…": "Nog eens lezen, aflevering voor aflevering…",
+  "This takes up to two minutes. You can leave and come back.": "Dit duurt tot twee minuten. Je kunt weggaan en terugkomen.",
+  "You wrote a few in a row. Wait some minutes.": "Je schreef er een paar achter elkaar. Wacht een paar minuten."
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -501,6 +522,9 @@
   "Pick a ready story": "Wybierz gotową historię",
   "Or write your own": "Albo napisz własną",
   "Play with sound": "Odtwórz z dźwiękiem",
-  "Mute": "Wycisz"
+  "Mute": "Wycisz",
+  "Reading it again, episode by episode…": "Czytamy jeszcze raz, odcinek po odcinku…",
+  "This takes up to two minutes. You can leave and come back.": "To potrwa do dwóch minut. Możesz wyjść i wrócić.",
+  "You wrote a few in a row. Wait some minutes.": "To już kilka z rzędu. Poczekaj parę minut."
  }
 }
