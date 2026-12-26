@@ -429,7 +429,7 @@ parte('modulos', () => {
   for (const f of textos) {
     let a, b, c; try { a = fala(novo(f)); b = fala(velho(f)); c = fala(depois(f)) } catch (e) { if (/tsx|Unexpected import/.test(String(e))) continue; throw e } // módulo que puxa uma tela já está nas páginas
     vistos++
-    if (!base.depois.includes(f)) for (const k of Object.keys(b)) assert.equal(a[k], b[k], `${f} ${k}: antes da virada saiu diferente`)
+    if (!base.depois.includes(f)) for (const k of Object.keys(b)) if (k !== 'FACTS_TOPICS') assert.equal( /* a lista de assuntos do conector não sai para ninguém: o que ele responde é comparado inteiro no exame dos assistentes */ a[k], b[k], `${f} ${k}: antes da virada saiu diferente`)
     if (JSON.stringify(a) !== JSON.stringify(c)) mudam++
     if (Object.keys(DA_TABELA).some((d) => f === d + '.ts')) continue // a própria tabela guarda a conta de hoje; quem fala dela para fora é a vitrine
     const pag = (o) => new Map([['x', { html: '', dados: JSON.stringify(o).replace(/\\"/g, '"') }]])
