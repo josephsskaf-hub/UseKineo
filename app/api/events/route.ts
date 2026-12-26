@@ -494,6 +494,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'clip_engine_fallback', // KINEO-RECREATE-FILA-REVISAO-1411 (item 11) — o clipe trocou sozinho para o motor reserva: fato do servidor (lib/clips/clipFlow), estava fora da lista
   'cinematic_negated_state', // KINEO-ESTADO-NEGADO-1311 — o estado que a fala nega e o plano que o recebeu
   'cinematic_request_attributes', // KINEO-ATRIBUTOS-DO-PEDIDO-1311 — os atributos do pedido e o que faltava em cada plano
+  'ficha_certa_2612', // KINEO-FICHA-CERTA-2612 — a ficha reprovada pelo juiz antes das imagens e o que foi corrigido; só o servidor cunha
   'juiz_plano_ficha_antes', // KINEO-FICHA-ANTES-DO-RENDER-1311 — o juiz do plano antes das imagens-chave do Kling 4 grátis e o que ele refez
   'juiz_plano_verdict', // KINEO-JUIZ-PLANO-0111 — o veredito do juiz do plano (lib/juizDoPlano JUIZ_PLANO_EVENT); só o servidor cunha [revisão independente 14/11, M9: estava fora da lista]
   'clip_effect_ready',
