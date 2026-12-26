@@ -116,6 +116,8 @@ import { buildRegiaoFilme199AndRedirect } from '@/lib/stripe/regiaoFilme199Check
 import { REGIAO_FILME_199_SKU } from '@/lib/growth/regiaoFilme199' // KINEO-REGIAO-FILME-199-1011
 import { buildKidsVendaAndRedirect } from '@/lib/stripe/kidsVendaCheckout' // KINEO-KIDS-VENDA-2010 — piloto infantil (assinatura, price_data recorrente inline) e pack de 30 (pagamento único); preço só do servidor
 import { KIDS_AUTOPILOT_ID, KIDS_PACK_ID } from '@/lib/kidsVenda/kidsVenda' // KINEO-KIDS-VENDA-2010
+import { abrirPagamentoDaTemporada } from '@/lib/stripe/temporadaCheckout' // TEMPORADA-2612
+import { PACOTE_DA_TEMPORADA } from '@/lib/temporada2612/compra' // TEMPORADA-2612
 import { annualEarlyOfferPriceMinor } from '@/lib/billing/annualEarlyOffer' // KINEO-KIT-BF-VENDA-2010 — "2 meses grátis no anual" até 21/11 (o MAIOR desconto, sem somar)
 import { BF2026_CAMPAIGN, BF2026_ENDS_AT, BF2026_EVENTS, BF2026_PROMO_SOURCE, bf2026CheckoutEligible, isBf2026PromoCode } from '@/lib/billing/blackFriday2026' // KINEO-BLACK-FRIDAY-2026 · KINEO-OFERTA-3H-0411 — o anual pelo preço de boas-vindas, para todos, de 24/11 a 01/12 (America/New_York)
 import { ANNUAL_WELCOME_APPLIED_EVENT, annualOfferSessionRecovery, resolveAnnualOffer } from '@/lib/billing/annualWelcomeOffer' // KINEO-OFERTA-3H-0411
@@ -4932,6 +4934,7 @@ async function startCheckout(req: NextRequest) {
       if (packParam === DFY_FILMS3_PACK_ID) {
         return await buildDfyFilms3AndRedirect(req)
       }
+      if (packParam === PACOTE_DA_TEMPORADA) return await abrirPagamentoDaTemporada(req, { recordCheckoutEvent, browserSessionIdFrom, checkoutFailureReason, oneTimeIdempotencyKey }) // TEMPORADA-2612 — a temporada inteira, paga uma vez; ANTES do fallback buildPackAndRedirect
       if (packParam === KIT_BF_PACK_ID) return await buildKitBfAndRedirect(req, { recordCheckoutEvent, browserSessionIdFrom, checkoutFailureReason, oneTimeIdempotencyKey }) // KINEO-KIT-BF-VENDA-2010 — ANTES do fallback buildPackAndRedirect (que venderia um Starter Pack no lugar)
       if (packParam === KIDS_PACK_ID || packParam === KIDS_AUTOPILOT_ID) return await buildKidsVendaAndRedirect(req, { recordCheckoutEvent, browserSessionIdFrom, checkoutFailureReason, oneTimeIdempotencyKey }) // KINEO-KIDS-VENDA-2010 — ANTES do fallback buildPackAndRedirect (que venderia um Starter Pack no lugar); KIDS_SALES_LIVE=false recusa quem não é da casa
       if (isBulkPackId(packParam)) {

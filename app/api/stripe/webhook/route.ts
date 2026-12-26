@@ -47,6 +47,8 @@ import { AUTOPILOT_PILOT_PLAN, autopilotPilotExpiresAt } from '@/lib/autopilot/c
 // abaixo). A flag e o evento seguem o padrão do resto do trial.
 import { REVERSE_TRIAL_ENABLED } from '@/lib/reverseTrial'
 import { writeServerEvent } from '@/lib/serverEvents'
+import { pagarTemporada2612, soltarTemporada2612 } from '@/lib/temporada2612/carrinho' // TEMPORADA-2612 — a temporada comprada: carrinho, pedido e "já pagou" numa transação; nenhum crédito vai para o saldo
+import { ehCompraDaTemporada } from '@/lib/temporada2612/compra' // TEMPORADA-2612 — reconhecida só pela metadata, nunca pelo valor
 import { isKidsAutopilotSession, isKidsPackSession, isKidsSubscription } from '@/lib/kidsVenda/kidsVenda' // KINEO-KIDS-VENDA-2010 — reconhecimento SÓ pela metadata (nunca pelo valor: 4900 é também o Kit BF e o bulk30)
 import { fulfillKidsAutopilot, fulfillKidsPack, kidsInvoicePaid, kidsSubscriptionDeleted, kidsSubscriptionUpdated } from '@/lib/kidsVenda/webhook' // KINEO-KIDS-VENDA-2010 — pedido do piloto/pack (nenhum crédito concedido; o cron financia filme a filme), ciclo novo, pausa, cancela
 import { KIT_BF_CREDITS, KIT_BF_EVENTS, KIT_BF_PACK_ID, KIT_BF_VERSION, kitBfAccessUntilIso } from '@/lib/ads/kitBfSale' // KINEO-KIT-BF-VENDA-2010 — o Kit Black Friday: créditos + Studio Ads até 31/12, pelo MESMO Path A (guard → concessão → libera + 500)
@@ -1658,7 +1660,7 @@ export async function POST(req: NextRequest) {
         // são idempotentes (dedupe por stripe_session_id + id determinístico), então reexecutar é seguro.
         // KINEO-PACOTE-3-FILMES-1610 — o pacote "3 filmes" também retoma: recordDfyFilms3OrderPaid é idempotente (UPDATE guardado
         // por status, stripe_session_id único, evento com id determinístico) e não concede nada.
-        if (!duplicateSession || (!isOneTimeItemSession(duplicateSession) && !isKidsPackSession(duplicateSession) && duplicateSession.mode !== 'subscription' && !duplicateSafeObservation && !isDfyOrderSession(duplicateSession) && !isDfyFilms3Session(duplicateSession))) { // KINEO-KIDS-VENDA-2010 — o pack infantil também retoma (guard por sessão + pedido único por sessão; nada é creditado) // KINEO-COMPRA-AVULSA-2410 — atomic receipt permits crash recovery of the same event.
+        if (!duplicateSession || (!isOneTimeItemSession(duplicateSession) && !ehCompraDaTemporada(duplicateSession) /* TEMPORADA-2612: repetir devolve o mesmo pedido */ && !isKidsPackSession(duplicateSession) && duplicateSession.mode !== 'subscription' && !duplicateSafeObservation && !isDfyOrderSession(duplicateSession) && !isDfyFilms3Session(duplicateSession))) { // KINEO-KIDS-VENDA-2010 — o pack infantil também retoma (guard por sessão + pedido único por sessão; nada é creditado) // KINEO-COMPRA-AVULSA-2410 — atomic receipt permits crash recovery of the same event.
           return NextResponse.json({ received: true, duplicate: true })
         }
         console.warn('[stripe webhook] resuming idempotent Checkout event:', event.id, duplicateSession.id)
@@ -1736,6 +1738,22 @@ export async function POST(req: NextRequest) {
           await recordAffiliateCommission(supabase, { userId: session.metadata!.supabase_user_id, externalId: session.id, amountGross: session.amount_total ?? 0, currency: session.currency ?? 'usd', type: 'initial', paymentKind: 'one_time', attributionSystem: session.metadata?.affiliate_system, session }) // KINEO-COMPRA-AVULSA-2410 — existing idempotent attribution; retry cannot regrant the item.
           break // KINEO-COMPRA-AVULSA-2410
         } // KINEO-COMPRA-AVULSA-2410
+
+        if (ehCompraDaTemporada(session)) { // TEMPORADA-2612 — antes de qualquer leitura por valor: US$ 49 é também o preço de outros pacotes, e aqui nada é creditado
+          entitlementPending = true
+          const temporada = await pagarTemporada2612(supabase, session)
+          if (!temporada.ok) {
+            // sem pedido gravado, a Stripe avisa de novo: ninguém paga e fica sem temporada. E fica escrito, para alguém olhar
+            await writeServerEvent({ name: 'season_payment_problem', userId: temporada.semConta ? null : session.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null, order: false, error: temporada.semConta ? 'account_deleted_refund_needed' : temporada.erro.slice(0, 200) } }).catch(() => false)
+            if (temporada.semConta) { entitlementConfirmed = true; entitlementPending = false; break } // avisar de novo não cria a conta: alguém devolve o dinheiro
+            throw new RetryableEntitlementError(temporada.erro)
+          }
+          entitlementConfirmed = true; entitlementPending = false
+          console.log('[stripe webhook] season order:', temporada.pedido, session.id)
+          await markTrialConverted(supabase, session.metadata!.supabase_user_id, { source: 'checkout_payment', stripeRef: session.id })
+          await recordAffiliateCommission(supabase, { userId: session.metadata!.supabase_user_id, externalId: session.id, amountGross: session.amount_total ?? 0, currency: session.currency ?? 'usd', type: 'initial', paymentKind: 'one_time', attributionSystem: session.metadata?.affiliate_system, session })
+          break
+        }
 
         // ── Path A: Legacy one-time credit-pack purchase via Payment Link ──
         // Push #020 moved off Payment Links onto Stripe Checkout subscriptions,
@@ -2481,6 +2499,7 @@ export async function POST(req: NextRequest) {
       case 'checkout.session.async_payment_failed': {
         const session = event.data.object as Stripe.Checkout.Session
         await recordAsyncCheckoutState(session, 'failed')
+        await soltarTemporada2612(supabase, session) // TEMPORADA-2612 — o pagamento lento falhou: a história volta para a lista
         break
       }
 
@@ -2498,6 +2517,7 @@ export async function POST(req: NextRequest) {
         //     expired_at timestamptz default now()
         //   );
         const expiredSession = event.data.object as Stripe.Checkout.Session
+        await soltarTemporada2612(supabase, expiredSession) // TEMPORADA-2612 — a história pronta volta para a lista; outra compra não faz nada aqui
         const abandonedUserId = expiredSession.metadata?.supabase_user_id ?? null
         const abandonedTier = expiredSession.metadata?.tier ?? null
 

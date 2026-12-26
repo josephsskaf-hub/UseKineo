@@ -1,0 +1,70 @@
+// TEMPORADA-2612 (T3) — quem sabe se uma página de pagamento foi paga é a Stripe. O aviso dela pode atrasar ou se perder: nestes casos o servidor pergunta, e só então o carrinho
+// anda. Paga vira pedido; fechada sem pagamento solta a história; aberta, ou sem resposta, fica como está. Nada aqui decide pelo relógio.
+import type Stripe from 'stripe'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { writeServerEvent } from '@/lib/serverEvents'
+import { entregarAviso } from './aviso'
+import { CARRINHO_COLUNAS, CARTS, lerCarrinho, pagarTemporada2612, soltarTemporada2612, type Carrinho } from './carrinho'
+
+export type LerSessao = (id: string) => Promise<Stripe.Checkout.Session>
+/** A página com o pagamento junto: é ele que diz se um meio lento (boleto, SEPA, Pix) ainda está a caminho ou falhou. */
+export const lerNaStripe = (stripe: Stripe): LerSessao => id => stripe.checkout.sessions.retrieve(id, { expand: ['payment_intent'] })
+/** O que se pergunta à Stripe e o que se faz com o aviso que não chegou. */
+export type Porta = { ler: LerSessao; avisar: (s: Stripe.Checkout.Session) => Promise<boolean> }
+export const portaDaStripe = (stripe: Stripe): Porta => ({ ler: lerNaStripe(stripe), avisar: s => entregarAviso(stripe, s) })
+/** aberta = ainda dá para pagar · paga · esperando = pagou por um meio lento, e o dinheiro não chegou · morta = expirou, ou o pagamento lento falhou · nao_sei = nada se decide. */
+export type Fim = 'aberta' | 'paga' | 'esperando' | 'morta' | 'nao_sei'
+export function fimDaPagina(s: Pick<Stripe.Checkout.Session, 'status' | 'payment_status' | 'payment_intent'>): Fim {
+  if (s.status === 'open') return 'aberta'
+  if (s.status === 'expired') return 'morta'
+  if (s.status !== 'complete') return 'nao_sei'
+  if (s.payment_status === 'paid') return 'paga'
+  const p = s.payment_intent && typeof s.payment_intent === 'object' ? s.payment_intent.status : null
+  return p === 'requires_payment_method' || p === 'canceled' ? 'morta' : p === null ? 'nao_sei' : 'esperando'
+}
+export type Destino = 'paga' | 'fechada' | 'fica'
+/** O que a Stripe diz desta página, já feito no banco. Paga: primeiro pela porta do aviso, que registra tudo. Se o aviso não existe mais ou a porta recusou, o pedido nasce assim
+ *  mesmo, porque quem pagou recebe, e fica escrito que o registro da venda precisa de gente. */
+export async function assentar(db: SupabaseClient, s: Stripe.Checkout.Session, porta: Pick<Porta, 'avisar'>): Promise<Destino> {
+  const f = fimDaPagina(s)
+  if (f === 'morta') return await soltarTemporada2612(db, s) ? 'fechada' : 'fica'
+  if (f !== 'paga') return 'fica'
+  if (await porta.avisar(s).catch(e => { console.error('[temporada] notice:', e instanceof Error ? e.message : String(e)); return false })) return 'paga'
+  const p = await pagarTemporada2612(db, s)
+  await writeServerEvent({ name: 'season_payment_problem', userId: s.metadata?.supabase_user_id ?? null, path: 'lib/temporada2612/conciliar', sessionId: s.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: s.id, season_cart: s.metadata?.season_cart ?? null, order: p.ok, error: p.ok ? 'delivered_without_notice' : p.erro.slice(0, 200) } }).catch(() => false)
+  if (!p.ok) console.error('[temporada] settle:', p.erro)
+  return p.ok ? 'paga' : 'fica'
+}
+async function conciliar(db: SupabaseClient, c: Carrinho, porta: Porta): Promise<Destino> {
+  if (!c.stripe_session_id) return 'fica'
+  try { return await assentar(db, await porta.ler(c.stripe_session_id), porta) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return 'fica' }
+}
+/** A história está com outra pessoa. Está mesmo, ou a página dela já fechou e o aviso não chegou? true = algo mudou, e vale tentar de novo. */
+export async function desocupar(db: SupabaseClient, historia: string, meu: string | null, porta: Porta): Promise<boolean> {
+  const { data, error } = await db.from(CARTS).select(CARRINHO_COLUNAS).eq('story_id', historia).is('order_id', null).is('session_closed_at', null).not('stripe_session_id', 'is', null).limit(5)
+  if (error) return false
+  let mudou = false
+  for (const c of (data ?? []).map(lerCarrinho)) if (c && c.id !== meu) { const d = await conciliar(db, c, porta); mudou = mudou || d === 'paga' || d === 'fechada' }
+  return mudou
+}
+/** Toda página que já devia ter fim e ninguém contou. A Stripe fecha a página em 40 minutos; passou disso, pergunta-se. */
+export const ESPERA_O_AVISO_MS = 50 * 60_000
+const VENDA = 'payment_success'
+const vendaRegistrada = async (db: SupabaseClient, sessao: string): Promise<boolean | null> => { const { data, error } = await db.from('events').select('id').eq('name', VENDA).contains('metadata', { stripe_session_id: sessao }).limit(1); return error ? null : (data ?? []).length > 0 }
+/** O pedido foi entregue. A venda entrou nas contas? O aviso responde 200 mesmo quando só o registro falhou. Se falta, ele passa de novo pela mesma porta: o pedido já existe, e nada se
+ *  entrega em dobro. Sem jeito, fica escrito para alguém olhar, e a conferência volta na próxima rodada. */
+async function conferirRegistro(db: SupabaseClient, c: Carrinho, porta: Porta): Promise<boolean> {
+  const s = c.stripe_session_id!
+  let ha = await vendaRegistrada(db, s)
+  if (ha === false) { await porta.ler(s).then(porta.avisar).catch(e => { console.error('[temporada] sale record:', e instanceof Error ? e.message : String(e)); return false }); ha = await vendaRegistrada(db, s) }
+  if (ha) { const { error } = await db.rpc('season_cart_recorded_2612', { p_cart: c.id, p_session: s }); if (error) console.error('[temporada] sale mark:', error.message); return !error }
+  if (ha === false) await writeServerEvent({ name: 'season_payment_problem', userId: c.user_id, path: 'lib/temporada2612/conciliar', sessionId: s, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: s, season_cart: c.id, order: true, error: 'sale_not_recorded' } }).catch(() => false)
+  return false
+}
+export async function conciliarPendentes(db: SupabaseClient, porta: Porta, agora = Date.now()): Promise<{ vistas: number; pagas: number; fechadas: number; registradas: number }> {
+  // O banco escolhe e anota quem foi perguntado: na próxima hora, a vez é de quem ficou de fora.
+  const r = { vistas: 0, pagas: 0, fechadas: 0, registradas: 0 }, { data, error } = await db.rpc('season_due_carts_2612', { p_before: new Date(agora - ESPERA_O_AVISO_MS).toISOString(), p_limit: 20 })
+  if (error) return r // sem a tabela, ou sem leitura: na próxima hora
+  for (const c of ((data ?? []) as unknown[]).map(lerCarrinho)) if (c) { r.vistas++; if (c.order_id) { if (c.stripe_session_id && await conferirRegistro(db, c, porta)) r.registradas++; continue } const d = await conciliar(db, c, porta); if (d === 'paga') r.pagas++; if (d === 'fechada') r.fechadas++ }
+  return r
+}
