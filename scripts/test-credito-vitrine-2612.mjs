@@ -3,7 +3,7 @@
 // Cada exame roda o código de verdade e traz contraprovas: o mesmo exame, com uma linha estragada de propósito, tem de acusar. Sem rede e sem banco.
 // Uso: node scripts/test-credito-vitrine-2612.mjs              (tudo, uma parte por processo)
 //      node scripts/test-credito-vitrine-2612.mjs paginas 0/4  (só essa fatia das páginas)
-//      node scripts/test-credito-vitrine-2612.mjs emails       (só esse exame)
+//      node scripts/test-credito-vitrine-2612.mjs emails       (só esse exame; com MOSTRA=1 diz o que cada contraprova acusou)
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { spawn } from 'node:child_process'
@@ -11,6 +11,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { datasErradas, enderecoDe, mapaErrado, mudouDeVerdade } from './test-support/datas-credito-vitrine-2612.mjs'
 import { arvoreAntiga, comRelogio, Desvio, entrega, frasesDe, git, lerDaArvore, mundo, React, textoDe } from './test-support/vitrine-credito-2612.mjs'
 
 const ANTES = Date.parse('2027-01-01T04:59:59Z'), DEPOIS = Date.parse('2027-01-01T05:00:00Z') // 31/12/2026 23:59:59 e 01/01/2027 00:00:00 em Nova York
@@ -119,7 +120,7 @@ parte('nomes', (troca) => {
       for (const t of PLANOS) { assert.equal(V.videosPerMonth(t, q), P.videosPerMonth(t, q)); assert.equal(V.costPerFilmUsd(t, q), P.costPerFilmUsd(t, q)); assert.equal(V.filmsAndScenes(t, q), P.filmsAndScenes(t, q)); assert.equal(V.planCreditSpendUsd(t, 41), P.planCreditSpendUsd(t, 41)) }
     }
     for (const n of [0, 1, 7, 10, 11, NaN, -3]) assert.equal(V.trialFilmsForEngine(n), O.trialFilmsForEngine(n), String(n))
-    assert.equal(V.dataDoPreco('2026-10-09'), '2026-10-09')
+    assert.equal(V.dataDoPreco('2026-10-09'), '2026-10-09'); assert.deepEqual(['en', 'pt', 'es', 'fr', 'de', 'iso'].map((l) => V.creditosDesde('2026-10-09', l)).concat(V.termosDesde('2026-10-09')), Array(7).fill('')) // na regra de hoje nenhuma nota aparece
   }
   const V = L(DEPOIS)(VITRINE), P = L(DEPOIS)('lib/marketingPrice.ts')
   assert.equal(V.REGRA_DA_VITRINE, 'segundo'); assert.equal(JSON.stringify(L(DEPOIS)(REGRA).MARCA_DA_VITRINE), '{"data-credit-rule":"segundo"}')
@@ -130,6 +131,14 @@ parte('nomes', (troca) => {
   assert.deepEqual([V.TRIAL_GRANT_CREDITS_COPY, V.TRIAL_CREDITS_SHOWN, V.FREE_ENTRY_CREDITS, V.TRIAL_FREE_FILM_CREDITS, V.TRIAL_SEEDANCE15_FILMS], [15, 15, 15, 15, 1]) // o mesmo filme grátis
   const falas = JSON.stringify([V.CARD_ENTRY_COPY, V.getFreeTierOffer()]); assert.match(falas, /Start free — 15 credits →/); assert.match(falas, /15 free credits/); assert.doesNotMatch(falas, /\b10[- ](free )?credits?/)
   assert.equal(V.dataDoPreco('2026-10-09'), '2027-01-01'); assert.equal(V.dataDoPreco('2027-03-02'), '2027-03-02'); assert.equal(V.DIA_DA_VIRADA, '2027-01-01'); assert.equal(V.dataPorExtenso(V.DIA_DA_VIRADA), 'January 1, 2027'); assert.equal(V.dataPorExtenso('2026-11-05', 'pt-BR'), '5 de novembro de 2026')
+  // a nota que separa a nossa data da leitura de um rival: some sozinha quando a página é relida depois da virada
+  assert.deepEqual(['en', 'pt', 'es', 'fr', 'de', 'iso'].map((l) => V.creditosDesde('2026-10-09', l)), [' · Kineo credits since January 1, 2027', ' · créditos da Kineo desde 1 de janeiro de 2027', ' · créditos de Kineo desde el 1 de enero de 2027', ' · crédits Kineo depuis le 1 janvier 2027', ' · Kineo-Credits seit 1. Januar 2027', ' · Kineo credits since 2027-01-01'])
+  assert.equal(V.termosDesde('2026-07'), '; Kineo credit terms in effect since January 1, 2027'); assert.deepEqual([V.creditosDesde('2027-01-01'), V.creditosDesde('2027-03-02', 'pt'), V.termosDesde('2027-03-02')], ['', '', ''])
+  // a virada é uma publicação: a versão montada antes dela mostra a conta de hoje em qualquer hora. Vale quando a peça da publicação está na árvore
+  if (/KINEO_MONTADA_EM_MS/.test(lerDaArvore('lib/credits/regraDoCredito2701.ts'))) {
+    const montada = (ms, quando) => { const l = L(quando, { env: { KINEO_MONTADA_EM_MS: String(ms) } }), v = l(VITRINE); return [v.REGRA_DA_VITRINE, v.STARTER_CREDITS, v.creditosDesde('2026-10-09'), l('lib/seo/viradaDoCredito2612.ts').carimbaVirada2612([{ url: 'https://www.usekineo.com/vs', lastModified: '2026-09-17' }])[0].lastModified === '2026-09-17'] }
+    assert.deepEqual(montada(ANTES, DEPOIS + 9e7), ['filme', 40, '', true]); assert.deepEqual(montada(DEPOIS, DEPOIS + 9e7), ['segundo', 60, ' · Kineo credits since January 1, 2027', false])
+  }
   // o servidor carrega a moldura e as telas em horas diferentes: num mesmo processo a primeira leitura vale para as duas
   { const processo = {}, metade = (quando) => L(quando, { globals: { globalThis: processo } })(REGRA).REGRA_DA_VITRINE; assert.deepEqual([metade(ANTES), metade(DEPOIS)], ['filme', 'filme']); assert.equal(L(DEPOIS, { globals: { globalThis: {} } })(REGRA).REGRA_DA_VITRINE, 'segundo') }
   // no navegador o relógio da pessoa não decide: vale o que o servidor escreveu na página
@@ -147,6 +156,8 @@ parte('nomes', (troca) => {
   ['cada metade do servidor decide sozinha', REGRA, 'processo.kineoRegraDaVitrine ??= regraDeQuemChega(Date.now())', 'regraDeQuemChega(Date.now())'],
   ['a marca sai antes da virada', REGRA, "REGRA_DA_VITRINE === 'segundo' ? { 'data-credit-rule': 'segundo' } : {}", "{ 'data-credit-rule': 'segundo' }"],
   ['a data do preço fica a antiga', VITRINE, '? DIA_DA_VIRADA : lidaEm', '? lidaEm : lidaEm'],
+  ['a nota aparece antes da virada', VITRINE, "if (dataDoPreco(lidaEm) === lidaEm) return ''", "if (lidaEm >= DIA_DA_VIRADA) return ''"],
+  ['a nota não some na página relida', VITRINE, "if (dataDoPreco(lidaEm) === lidaEm) return ''", "if (regra !== 'segundo') return ''"],
 ])
 
 // ── 3. todas as páginas públicas, desenhadas de verdade ───────────────────────────────────────────────────────────────
@@ -159,10 +170,15 @@ const NAO_E_NOSSO = [
   /Runway walk|Cozy sweater flip|Cost: 8 s = 45 credits/, // troca de rosto: preço próprio
 ]
 const PROIBIDO_DEPOIS = [/60[- ]second[^.;]{0,60}\b35 credits/i, /\b35 credits (?:for|per) (?:a )?60/i, /15[- ]second[^.;]{0,60}\b10 credits/i, /Starter[^.;]{0,40}\b40 credits/i, /\b10[- ](?:free |trial )?credits? (?:trial|on signup|with no card|, no card)/i, /(?<!\$)\b(?:4|9|four|nine) (?:\w+ ){0,3}films? of 60/i]
-const paginasDoSite = doSite.filter((f) => /(^|\/)page\.tsx$/.test(f) && !/\(dashboard\)|\/internal\//.test(f)).sort()
+const TENDENCIAS = 'app/(dashboard)/viral-now/page.tsx' // a única tela da área logada que está no mapa do site
+const paginasDoSite = doSite.filter((f) => f === TENDENCIAS || (/(^|\/)page\.tsx$/.test(f) && !/\(dashboard\)|\/internal\//.test(f))).sort()
 const PEDIDOS = { 'app/create/[tab]/page.tsx': [{ tab: 'film' }, { tab: 'cartoon' }], 'app/go/[token]/page.tsx': [{ token: 'a'.repeat(24) }], 'app/v/[id]/page.tsx': [{ id: '11111111-2222-4333-8444-555555555555' }], 'app/revive/[handle]/page.tsx': [{ handle: 'x' }] }
-/** As duas páginas que dependem do banco recebem uma linha de exemplo: o roteiro guardado, e o filme que não abriu. */
+/** Os efeitos não têm lista na própria página: ela está no mapa do site. */
+const efeitos = (m) => m.noRelogio(() => m.carrega('lib/clips/clipEffectPages').effectSitemapEntries()).map((e) => new URL(e.url).pathname.split('/').slice(2))
+const pedidosDe = (m, f) => (f === 'app/effects/[slug]/page.tsx' ? efeitos(m).filter((x) => x.length === 1).map(([slug]) => ({ slug })) : f === 'app/effects/[slug]/[lang]/page.tsx' ? efeitos(m).filter((x) => x.length === 2).map(([slug, lang]) => ({ slug, lang })) : PEDIDOS[f])
+/** As duas páginas que dependem do banco recebem uma linha de exemplo: o roteiro guardado, e o filme que não abriu. O rodapé comum sai marcado, igual nos dois lados. */
 const comBanco = (m) => ({
+  '@/components/Footer': ((R) => ({ ...R, __esModule: true, default: (p) => React.createElement('pe-do-site', null, React.createElement(R.default, p)) }))(m.carrega('components/Footer')),
   '@/lib/gptHandoffStore': { ...m.carrega('lib/gptHandoffStore'), markHandoffViewed: async () => true, findHandoff: async (token) => ({ status: 'ok', expired: false, row: { id: '1', token, script: 'A story. '.repeat(20), duration_sec: 60, aspect: '9:16', engine_hint: 'seedance', language: 'en', topic: 'A story', words: 40, seconds: 20, fit: 'ok', created_at: '2026-12-20T00:00:00Z', expires_at: '2027-02-01T00:00:00Z', viewed_at: null, clicked_at: null, click_count: 0, channel: 'gpt_store' } }) },
   '@/lib/publicVideos': { ...m.carrega('lib/publicVideos'), getPublicVideoResult: async () => ({ status: 'unavailable' }) },
   '@/lib/serverEvents': { __esModule: true, writeServerEvent: async () => true },
@@ -170,7 +186,7 @@ const comBanco = (m) => ({
 async function desenha(arquivos, { quando, trocas = {} }) {
   const m = mundo({ quando, trocas, proprios: comBanco(mundo({ quando, trocas })) }), saida = new Map()
   for (const f of arquivos) {
-    let lista = PEDIDOS[f]
+    let lista = pedidosDe(m, f)
     if (!lista) { const gerados = /\[/.test(f) ? await m.carrega(f).generateStaticParams?.() : null; lista = gerados ?? [{}] }
     for (const params of lista) { const nome = f + (Object.keys(params).length ? ' ' + JSON.stringify(params) : ''); try { const p = await m.pagina(f, { params, searchParams: {} }); saida.set(nome, { html: p.html, dados: p.dados }) } catch (e) { if (!(e instanceof Desvio)) throw new Error(`${nome}: ${e?.stack ?? e}`); saida.set(nome, { desvio: e.message }) } }
   }
@@ -204,6 +220,14 @@ const MUDAM_DE_FORMA = {
   'app/pricing/page.tsx': 'o Starter ganha a linha do anúncio: 60 créditos pagam um', 'app/pricing-preview/page.tsx': 'idem',
   'app/ai-ugc-ads/product-photo-ads/page.tsx': 'o Starter cobre os três níveis: sai o aviso de crédito que faltava', 'app/ads/for/[segment]/page.tsx': 'não há mais zero na tabela: sai a nota que explicava o zero',
 }
+/** O mapa do site num relógio, e a lista dos endereços que mudam na virada. */
+const doMapa = (quando, trocas = {}) => { const m = mundo({ quando, trocas }); return { mapa: m.noRelogio(() => m.carrega('app/sitemap.ts').default()), muda: m.carrega('lib/seo/viradaDoCredito2612').mudaNaVirada } }
+/** As datas de um grupo de páginas nos dois relógios, e a lista do mapa conferida contra o que o desenho mostra. */
+function confereDatas(antes, depois, { mapa, muda }) {
+  const noMapa = new Set(mapa.map((e) => new URL(e.url).pathname))
+  assert.deepEqual([...depois].flatMap(([nome, p]) => datasErradas(nome, antes.get(nome), p)), [], 'data ao lado dos nossos números')
+  assert.deepEqual([...depois].filter(([nome]) => noMapa.has(enderecoDe(nome))).filter(([nome, p]) => muda(enderecoDe(nome)) !== mudouDeVerdade(antes.get(nome), p)).map(([nome]) => `${enderecoDe(nome)}: ${muda(enderecoDe(nome)) ? 'está' : 'falta'} na lista dos que mudam`), [], 'lib/seo/viradaDoCredito2612.ts')
+}
 const daBase = () => { const e = entrega(); if (!e) return null; const a = arvoreAntiga(e); return { ...e, ...a } }
 parte('paginas', async (_troca, k = 0, n = 1) => {
   const minhas = paginasDoSite.filter((_f, i) => i % n === k), base = daBase()
@@ -218,8 +242,73 @@ parte('paginas', async (_troca, k = 0, n = 1) => {
   } else console.log(`   comparação com a base: pulada (${base ? base.depois.length + ' arquivos mudaram depois desta entrega' : 'a entrega não está na história'})`)
   assert.deepEqual(sobras(novas, depois), [], 'frase com a conta antiga depois da virada')
   for (const [nome, p] of depois) { const [a, b] = [novas.get(nome), p].map((x) => peso(x).split(' ')); if (MUDAM_DE_FORMA[nome.split(' {')[0]]) assert.equal(b.at(-1), a.at(-1), nome); else assert.deepEqual(b, a, `${nome}: a virada tirou ou pôs um pedaço da página`) }
+  confereDatas(novas, depois, doMapa(DEPOIS))
   console.log(`   ${[...depois].filter(([nome, p]) => p.html !== novas.get(nome)?.html || p.dados !== novas.get(nome)?.dados).length} de ${depois.size} páginas mudam em 01/01/2027 00:00:00`)
 }, [], 4)
+// o exame das datas acima, em poucas páginas, com defeitos plantados: a data do rival que anda, a nossa que falta, a de máquina que mente
+const AMOSTRA = {
+  'app/vs/[pair]/page.tsx': [{ pair: 'heygen-vs-kineo' }, { pair: 'kineo-vs-opus-clip' }, { pair: 'heygen-vs-synthesia' }], 'app/vs/page.tsx': [{}], 'app/facts/page.tsx': [{}], 'app/vs/revid-alternative/page.tsx': [{}], 'app/vs/kineo-vs-heygen-faceless-shorts/page.tsx': [{}],
+  'app/vs/capcut-alternatives-no-editing-shorts/page.tsx': [{}], 'app/vs/invideo-alternatives-faceless-shorts/page.tsx': [{}], 'app/guides/[slug]/page.tsx': [{ slug: 'elevenlabs-alternatives-narrated-video' }, { slug: 'weekly-video-ads-approval' }],
+  'app/best-ai-shorts-generators/page.tsx': [{}], 'app/alternatives/[competitor]/page.tsx': [{ competitor: 'invideo' }, { competitor: 'runwayml' }], 'app/seedance-vs-veo-vs-kling/page.tsx': [{}], 'app/how-much-does-tiktok-pay/page.tsx': [{}], 'app/tools/page.tsx': [{}],
+}
+const DIZEM = [
+  ['/vs/heygen-vs-kineo', [/Head-to-head — HeyGen prices verified July 26, 2026/, /Credit terms in effect since January 1, 2027 — read from https:\/\/www\.usekineo\.com\/pricing/, /Verified July 26, 2026 — read from https:\/\/www\.heygen\.com\/pricing/, /Every HeyGen figure below was read off the vendor’s own pricing page on July 26, 2026; the Kineo column has its own date, January 1, 2027\./, /HeyGen checked on July 26, 2026, Kineo credit terms in effect since January 1, 2027/, /"dateModified":"2027-01-01","datePublished":"2026-07-26"/]],
+  ['/vs/kineo-vs-opus-clip', [/OpusClip figures from its own pricing page on July 26, 2026/]],
+  ['/vs', [/46 comparisons — competitor prices verified July 26, 2026/, /From-scratch generator · 9 comparisons · credit terms in effect since January 1, 2027/, /AI avatar platform · 9 comparisons · verified July 26, 2026/]],
+  ['/facts', [/usekineo\.com\/facts, competitor prices verified July 26, 2026; Kineo credit terms in effect since January 1, 2027/, /Competitor prices verified July 26, 2026; Kineo credit terms in effect since January 1, 2027/]],
+  ['/vs/kineo-vs-heygen-faceless-shorts', [/HeyGen and Kineo · sources checked 2026-12-01 · Kineo credits since 2027-01-01/, /HeyGen read on its official page on 1 December 2026/, /Reviewed 2026-12-01 · Kineo credits since 2027-01-01/]],
+  ['/vs/invideo-alternatives-faceless-shorts', [/Public fact sheet \(2027-01-01\)/, /InVideo pricing sources checked 2026-11-03/]],
+  ['/guides/elevenlabs-alternatives-narrated-video', [/Public prices checked October 16, 2026, in USD · Kineo credits since January 1, 2027/]],
+  ['/best-ai-shorts-generators', [/tested data and prices checked 8 October 2026 · Kineo credits since January 1, 2027/]],
+  ['/how-much-does-tiktok-pay', [/updated November 18, 2026 · Kineo credits since January 1, 2027/]],
+]
+parte('datas', async (troca) => {
+  const trocas = troca ? comTroca(troca) : {}, quais = Object.entries(AMOSTRA).filter(([f]) => !troca?.[4] || troca[4].includes(f))
+  const ver = async (quando) => { const m = mundo({ quando, trocas, proprios: comBanco(mundo({ quando, trocas })) }), r = new Map(); for (const [f, lista] of quais) for (const params of lista) r.set(f + (Object.keys(params).length ? ' ' + JSON.stringify(params) : ''), await m.pagina(f, { params, searchParams: {} })); return r }
+  const antes = await ver(ANTES), depois = await ver(DEPOIS); assert.ok(quais.length)
+  confereDatas(antes, depois, doMapa(DEPOIS, trocas))
+  const textos = new Map([...depois].map(([nome, p]) => [enderecoDe(nome), (textoDe(p.html) + ' ' + p.dados).replace(/\s+/g, ' ')]))
+  for (const [onde, tem] of DIZEM) if (textos.has(onde)) for (const r of tem) assert.match(textos.get(onde), r, onde)
+  // antes da virada nenhuma nota aparece: a página não fala de 2027
+  for (const [nome, p] of antes) assert.doesNotMatch(textoDe(p.html) + p.dados, /Kineo credit(?:s since| terms (?:are )?in effect since) (?:January 1, 2027|2027)/, nome)
+}, [
+  ['a leitura do rival anda com a virada', 'lib/comparisons.ts', "    source: 'https://www.heygen.com/pricing',\n    homepage: 'https://www.heygen.com/',\n    verified: VERIFIED_ON,", "    source: 'https://www.heygen.com/pricing',\n    homepage: 'https://www.heygen.com/',\n    verified: REGRA_DA_VITRINE === 'segundo' ? 'January 1, 2027' : VERIFIED_ON,", ['app/vs/[pair]/page.tsx']],
+  ['a nossa ficha fica com a data dos rivais', 'lib/comparisons.ts', "...(REGRA_DA_VITRINE === 'segundo' ? { inEffectSince: dataPorExtenso(DIA_DA_VIRADA) } : {}),", '', ['app/vs/[pair]/page.tsx']],
+  ['"both" volta a falar por nós', 'app/vs/[pair]/page.tsx', "desde && kineoIsInvolved ? `${rivais} checked on ` : 'both checked on '", "'both checked on '", ['app/vs/[pair]/page.tsx']],
+  ['a tabela do rival perde a nossa data', 'components/VsLote0112.tsx', "<caption>{c.name} and Kineo · sources checked {iso}{creditosDesde(iso, 'iso')}</caption>", '<caption>{c.name} and Kineo · sources checked {iso}</caption>', ['app/vs/kineo-vs-heygen-faceless-shorts/page.tsx']],
+  ['a descrição diz que leu cada página oficial', 'lib/growth/vsLote0112Answers.ts', '(creditosDesde(SEO_LOTE_0112_CHECKED_ISO) ? `${rival} read on its official page on 1 December 2026` :', '(false ? `${rival}` :', ['app/vs/kineo-vs-heygen-faceless-shorts/page.tsx']],
+  ['o selo do guia fala pelos nossos números', 'components/CitationAnswerPage.tsx', "Reviewed {reviewDate}{creditosDesde(reviewDate, 'iso')}", 'Reviewed {reviewDate}', ['app/vs/revid-alternative/page.tsx']],
+  ['o guia sem número nosso ganha a nota', 'components/GuiaIaPage.tsx', "{creditosDesdeEm(guiaIaPath(guide.slug), GUIAS_IA_REVIEWED_ISO, 'iso')}", "{creditosDesdeEm('/guides/x', GUIAS_IA_REVIEWED_ISO, 'iso')}", ['app/guides/[slug]/page.tsx']],
+  ['a data para máquina fica em julho', 'app/vs/[pair]/page.tsx', 'dateModified: dataDoPreco(VERIFIED_ON_ISO)', 'dateModified: VERIFIED_ON_ISO', ['app/vs/[pair]/page.tsx']],
+  ['a página parece publicada na virada', 'app/vs/page.tsx', 'datePublished: VERIFIED_ON_ISO', 'datePublished: dataDoPreco(VERIFIED_ON_ISO)', ['app/vs/page.tsx']],
+  ['a medição ganha a data da virada', 'app/seedance-vs-veo-vs-kling/page.tsx', 'dateModified: s.measuredOn,', "dateModified: Date.now() >= Date.parse('2027-01-01T05:00:00Z') ? '2027-01-01' : s.measuredOn,", ['app/seedance-vs-veo-vs-kling/page.tsx']],
+  ['o retrato do preço do rival anda', 'app/vs/invideo-alternatives-faceless-shorts/page.tsx', "inLanguage: 'en', dateModified: VS_RIVAIS_CHECKED_ISO,", "inLanguage: 'en', dateModified: dataDoPreco(VS_RIVAIS_CHECKED_ISO),", ['app/vs/invideo-alternatives-faceless-shorts/page.tsx']],
+  ['a nota sai antes da virada', 'components/VsRivalComparison.tsx', "{vsRivalCheckedLabel(id)}{creditosDesde(vsRivalCheckedIso(id))}. Prices", '{vsRivalCheckedLabel(id)} · Kineo credits since January 1, 2027. Prices', ['app/vs/revid-alternative/page.tsx']],
+  ['um endereço que muda sai da lista', 'lib/seo/viradaDoCredito2612.ts', ' /facts ', ' ', ['app/facts/page.tsx']],
+  ['um endereço que não muda entra na lista', 'lib/seo/viradaDoCredito2612.ts', ' /widget ', ' /widget /tools ', ['app/tools/page.tsx']],
+])
+
+// o mapa do site: antes da virada, o de sempre; depois, só os endereços que mudaram levam o dia dela
+parte('mapa', (troca) => {
+  const trocas = troca ? comTroca(troca) : {}, a = doMapa(ANTES, trocas), d = doMapa(DEPOIS, trocas), base = troca ? null : daBase(), limpo = (l) => l.map((e) => ({ ...e, lastModified: e.lastModified && new Date(e.lastModified).toISOString() }))
+  assert.ok(a.mapa.length > 500, 'endereços: ' + a.mapa.length); assert.deepEqual(mapaErrado(a.mapa, d.mapa, d.muda, DEPOIS), [])
+  assert.ok(a.mapa.every((e) => new Date(e.lastModified ?? 0) < DEPOIS), 'antes da virada ninguém leva a data dela')
+  if (base && !base.depois.length) assert.deepEqual(limpo(a.mapa), limpo(doMapa(ANTES, base.trocas).mapa))
+  const mudam = a.mapa.filter((e) => d.muda(new URL(e.url).pathname)).length; assert.ok(mudam > 300 && mudam < 400, 'endereços que mudam: ' + mudam)
+  // data mais nova fica, e o que não é da lista não é tocado
+  const C = mundo({ quando: DEPOIS, trocas }).carrega('lib/seo/viradaDoCredito2612').carimbaVirada2612, u = 'https://www.usekineo.com', nova = '2027-02-03'
+  assert.deepEqual(C([{ url: u + '/vs', lastModified: nova }, { url: u + '/tools', lastModified: '2026-09-17' }, { url: u, lastModified: '2026-12-12' }, { url: u + '/pricing' }]).map((e) => (e.lastModified instanceof Date ? e.lastModified.toISOString() : e.lastModified)), [nova, '2026-09-17', '2027-01-01T05:00:00.000Z', '2027-01-01T05:00:00.000Z'])
+  if (troca) return
+  // todo endereço do mapa é uma página que o exame das páginas desenha, menos o arquivo de avaliação, que não tem número nosso e sai igual
+  const m = mundo({ quando: DEPOIS }), desenhadas = new Set(paginasDoSite.flatMap((f) => { let l = pedidosDe(m, f); if (!l) l = /\[/.test(f) ? m.noRelogio(() => m.carrega(f).generateStaticParams?.()) ?? [{}] : [{}]; return Array.isArray(l) ? l.map((p) => enderecoDe(f + (Object.keys(p).length ? ' ' + JSON.stringify(p) : ''))) : [] }))
+  assert.deepEqual(a.mapa.map((e) => new URL(e.url).pathname).filter((p) => !desenhadas.has(p)), ['/short-form-video-vendor-evaluation.csv'])
+  console.log(`   ${a.mapa.length} endereços; ${mudam} levam 1º de janeiro, ${a.mapa.length - mudam} ficam com a data deles`)
+}, [
+  ['o mapa muda antes da virada', 'lib/seo/viradaDoCredito2612.ts', "  if (REGRA_DA_VITRINE !== 'segundo') return mapa\n", ''],
+  ['a data mais nova é atropelada', 'lib/seo/viradaDoCredito2612.ts', '&& !(e.lastModified && new Date(e.lastModified) >= virada) ?', '?'],
+  ['todo o mapa é datado de novo', 'lib/seo/viradaDoCredito2612.ts', "SOLTAS.has(caminho || '/') ||", 'true ||'],
+  ['o mapa esquece a virada', 'app/sitemap.ts', 'return carimbaVirada2612(mapaDatado())', 'return mapaDatado()'],
+])
 // a comparação acima enxerga uma palavra trocada e uma virada fora da hora
 parte('comparacao', async (troca) => {
   const base = daBase(), umaSo = async (trocas) => { const p = await mundo({ quando: ANTES, trocas }).pagina('app/arena/page.tsx'); return p.html + p.dados }
@@ -264,7 +353,7 @@ parte('frases', async (troca) => {
   assert.match(await quadro('segundo'), /60 per film; 60\/month on Starter/); assert.equal(await quadro(undefined), await quadro('segundo'))
 }, [
   ['os fatos voltam à tabela', 'lib/kineoFacts.ts', 'creditsPerMonth: TIER_CREDITS[id],', 'creditsPerMonth: plan.credits,', ['app/facts/page.tsx']],
-  ['um número volta a ser escrito à mão', 'app/arena/page.tsx', 'starts free with {TRIAL_CREDITS_SHOWN} credits', 'starts free with 10 credits', ['app/arena/page.tsx']],
+  ['um número volta a ser escrito à mão', 'app/arena/page.tsx', 'starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`}', 'starts free with 10 credits, no card.`}', ['app/arena/page.tsx']],
   ['a calculadora esquece a regra', 'app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx', 'monthlyFilms: videos, currency, regra })', 'monthlyFilms: videos, currency })', ['app/cheapest-ai-shorts-maker/page.tsx']],
   ['o conector volta ao preço de hoje', 'app/kineo-in-claude/page.tsx', 'engineCatalog(UNAVAILABLE_ENGINE_KEYS, undefined, REGRA_DA_VITRINE)', 'engineCatalog(UNAVAILABLE_ENGINE_KEYS)', ['app/kineo-in-claude/page.tsx']],
   ['o mais barato vira um motor que não se escolhe', 'lib/seo/citableHubPages.ts', 'if (primeiro > 0)', 'if (primeiro > 99)', ['app/seedance-kling-veo-in-one-place/page.tsx']],
@@ -277,11 +366,16 @@ parte('frases', async (troca) => {
 // ── 5. o que os assistentes leem: llms.txt, os fatos e o conector; e todo módulo de texto que mudou ───────────────────
 async function leituras({ quando, trocas = {} }) {
   const m = mundo({ quando, trocas }), { NextRequest } = createRequire(import.meta.url)('next/server'), r = {}
-  for (const f of ['app/llms.txt/route.ts', 'app/api/facts/route.ts']) { const rota = m.carrega(f); r[f] = await (await m.noRelogio(() => rota.GET(new NextRequest('https://www.usekineo.com/x')))).text() }
-  const fatos = m.carrega('lib/kineoFacts'), con = m.carrega('lib/mcp/connectorFacts2512')
-  r.conector = JSON.stringify(m.noRelogio(() => con.connectorFacts(fatos.getKineoFacts(), quando)), null, 1)
+  const guarda = {}
+  for (const f of ['app/llms.txt/route.ts', 'app/api/facts/route.ts', 'app/short-form-video-vendor-evaluation.csv/route.ts']) { const rota = m.carrega(f), resposta = await m.noRelogio(() => rota.GET(new NextRequest('https://www.usekineo.com/x'))); r[f] = await resposta.text(); guarda[f] = [resposta.headers.get('cache-control'), rota.dynamic, rota.revalidate] }
+  const fatos = m.carrega('lib/kineoFacts'), con = m.carrega('lib/mcp/connectorFacts2512'), { selectFacts, FACTS_TOPICS } = m.carrega('lib/mcp/kineoMcp'), tudo = m.noRelogio(() => con.connectorFacts(fatos.getKineoFacts(), quando))
+  r.conector = JSON.stringify(tudo, null, 1)
+  for (const assunto of ['all', ...Object.keys(FACTS_TOPICS)]) r['conector ' + assunto] = JSON.stringify(selectFacts(tudo, assunto))
+  Object.defineProperty(r, 'guarda', { value: guarda }) // fora da comparação com a base: o cabeçalho mudou de propósito
   return r
 }
+/** As seções do llms.txt pelo título. */
+const secoes = (llms) => { const m = new Map(); let k = 'topo'; for (const l of llms.split('\n')) { if (/^#{1,3} /.test(l)) k = l.replace(/ · Kineo credits since 2027-01-01/, '').replace(/2027-01-01/, 'DATA').replace(/20\d\d-\d\d-\d\d/, 'DATA'); const s = m.get(k) ?? { titulo: /^#/.test(l) ? l : '', corpo: '' }; if (l !== s.titulo) s.corpo += l + '\n'; m.set(k, s) } return m }
 parte('assistentes', async (troca) => {
   const trocas = troca ? comTroca(troca) : {}, antes = await leituras({ quando: ANTES, trocas }), depois = await leituras({ quando: DEPOIS, trocas })
   if (!troca) { const base = daBase(); if (base && !base.depois.length) assert.deepEqual(antes, await leituras({ quando: ANTES, trocas: base.trocas })) }
@@ -291,6 +385,20 @@ parte('assistentes', async (troca) => {
   assert.deepEqual(c.plans.map((p) => p.creditsPerMonth).slice(0, 3), [60, 150, 320]); assert.equal(c.trialAccess.credits, 15); assert.equal(c.trialAccess.freeFilm.creditsPerFilm, 15); assert.equal(c.offerEffectiveSince, '2027-01-01')
   const padrao = c.engines.find((e) => /Standard/.test(e.name)).creditsByLength; assert.deepEqual([padrao['15s'], padrao['30s'], padrao['60s']], [15, 30, 60])
   assert.ok(JSON.stringify(fatos).includes('"creditsPerMonth":60')); assert.ok(!JSON.stringify(fatos).includes('"creditsPerMonth":40'))
+  // as datas: a leitura dos concorrentes continua em julho, em todo lugar; os nossos créditos dizem a deles, e para quem valem
+  const RESSALVA = 'existing subscribers keep the monthly credits and film costs they signed up with', jaEram = JSON.parse(antes['app/api/facts/route.ts'])
+  assert.deepEqual([fatos.lastVerified, fatos.competitorPricesVerified, fatos.competitorPricesVerifiedHuman], ['2026-07-26', '2026-07-26', 'July 26, 2026']); assert.deepEqual(fatos.competitors.map((x) => x.verified), jaEram.competitors.map((x) => x.verified)); assert.ok(fatos.competitors.length > 8 && fatos.competitors.every((x) => x.verified === 'July 26, 2026'))
+  assert.equal(fatos.citation.license, 'Free to quote and cite with attribution to Kineo (usekineo.com). Prices are USD. Kineo credit terms are in effect since January 1, 2027; competitor prices were verified on July 26, 2026.')
+  assert.deepEqual([fatos.creditTermsEffectiveSince, fatos.creditTermsEffectiveSinceHuman, fatos.creditTermsApplyTo], ['2027-01-01', 'January 1, 2027', `New accounts and new purchases; ${RESSALVA}.`]); assert.ok(!('creditTermsEffectiveSince' in jaEram))
+  // o conector leva a mesma ressalva do histórico do llms.txt, em todo assunto que traz crédito
+  assert.ok(llms.includes(`Plan prices did not change; ${RESSALVA}.`)); assert.deepEqual(c.creditTerms, { effectiveSince: '2027-01-01', appliesTo: `New accounts and new purchases; ${RESSALVA}.` })
+  for (const [k, t] of Object.entries(depois)) if (/^conector ./.test(k)) { assert.equal(/credit/i.test(t.replace(/"creditTerms":\{[^}]*\},?/, '')) && /creditsPerMonth|creditsByLength/.test(t), t.includes(RESSALVA), k); assert.ok(!antes[k].includes('creditTerms'), k) }
+  // no llms.txt, título com data só ganha a nossa quando a seção dele mudou
+  { const a = secoes(antes['app/llms.txt/route.ts']), d = secoes(llms); let vistos = 0; for (const [k, s] of d) { assert.ok(a.has(k), k); if (!/20\d\d-\d\d-\d\d/.test(s.titulo)) continue; vistos++; assert.equal(/2027-01-01/.test(s.titulo), a.get(k).corpo !== s.corpo, s.titulo) } assert.ok(vistos > 8, String(vistos)) }
+  assert.match(llms, /\nProduct information reviewed: 2026-10-23 · Kineo credits since 2027-01-01\.\n/); assert.match(llms, /Competitor reference prices below were last verified: July 26, 2026 \(2026-07-26\)/)
+  // nenhuma cópia fora do site vale depois da troca da versão: o arquivo pronto troca com ela, e quem lê confere sempre
+  for (const r of [antes, depois]) for (const f of ['app/llms.txt/route.ts', 'app/api/facts/route.ts']) assert.deepEqual(r.guarda[f], ['public, max-age=0, must-revalidate', 'force-static', undefined], f)
+  assert.equal(antes['app/short-form-video-vendor-evaluation.csv/route.ts'], depois['app/short-form-video-vendor-evaluation.csv/route.ts'])
   const linhas = (t) => new Map([['x', { html: t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), dados: '' }]])
   // as linhas de vigência contam o que valia numa data: ficam como são
   const sem = (t) => t.split('\n').filter((l) => !/^\s*- 20\d\d-\d\d-\d\d:/.test(l) && !/At that time|Accounts created before/.test(l)).join('\n')
@@ -300,6 +408,12 @@ parte('assistentes', async (troca) => {
   ['o plano do llms.txt fica com 40', 'lib/kineoFacts.ts', 'creditsPerMonth: TIER_CREDITS[id],', 'creditsPerMonth: plan.credits,'],
   ['o histórico não diz a conta nova', 'app/llms.txt/route.ts', '${CREDIT_PER_SECOND_RELEASE}', ''],
   ['a vigência fica a de setembro', 'lib/kineoFacts.ts', "dataDoPreco('2026-09-29')", "'2026-09-29'"],
+  ['a licença volta a falar por todos', 'lib/kineoFacts.ts', "(REGRA_DA_VITRINE === 'segundo' ? `. Kineo credit terms", "(false ? `. Kineo credit terms"],
+  ['a leitura dos concorrentes anda', 'lib/kineoFacts.ts', 'competitorPricesVerified: LAST_VERIFIED_ISO,', 'competitorPricesVerified: dataDoPreco(LAST_VERIFIED_ISO),'],
+  ['o conector esquece quem já assinava', 'lib/mcp/connectorFacts2512.ts', 'creditTerms: facts.creditTermsEffectiveSince &&', 'creditTerms: undefined &&'],
+  ['o preço por motor sai sem a ressalva', 'lib/mcp/kineoMcp.ts', "engines: ['creditTerms', 'engines'],", "engines: ['engines'],"],
+  ['a seção com o preço novo fica com a data de outubro', 'lib/seo/geoRodada3Answers.ts', "${creditosDesde(GEO_RODADA3_REVIEWED_ISO, 'iso')})", ')'],
+  ['a cópia de fora volta a valer por um dia', 'app/api/facts/route.ts', "'public, max-age=0, must-revalidate'", "'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'"],
 ])
 
 /** O que um módulo de texto diz: os valores dele e o que as funções sem pedido devolvem. */
@@ -360,6 +474,8 @@ parte('emails', async (troca) => {
   { const b = banco(perfis), ler = await D.regrasParaTexto(b, ['a', 'b', 'c', 'a', ''], DEPOIS); assert.deepEqual([ler('a'), ler('b'), ler('c')], ['segundo', 'filme', 'filme']); assert.deepEqual(b.lido, [['profiles', 'id, credit_rule', 3]]); assert.deepEqual([ler('sumiu'), ler('sumiu', 'filme'), ler('sumiu', null), ler(null)], ['segundo', 'filme', null, 'segundo']) }
   { const b = banco([], 'ok'); await D.regrasParaTexto(b, Array.from({ length: 401 }, (_x, i) => 'c' + i), DEPOIS); assert.deepEqual(b.lido.map((x) => x[2]), [150, 150, 101]) }
   assert.equal((await D.regrasParaTexto(banco(perfis, 'coluna'), ['a'], DEPOIS))('a'), 'filme')
+  // na versão montada antes da virada ninguém nasce em 'segundo': a conta que não deu para ler também fica na de hoje
+  if (/KINEO_MONTADA_EM_MS/.test(lerDaArvore('lib/credits/regraDoCredito2701.ts'))) { const A = carregador({ troca, env: { KINEO_MONTADA_EM_MS: String(ANTES) } })('lib/credits/regraDaConta2701.ts'); assert.deepEqual([(await A.regrasParaTexto(banco(perfis, 'erro'), ['a'], DEPOIS))('a'), (await A.regrasParaTexto(banco(perfis), ['a'], DEPOIS))('a')], ['filme', 'segundo']) }
   for (const modo of ['erro', 'lanca']) { const ler = await D.regrasParaTexto(banco(perfis, modo), ['a'], DEPOIS); assert.deepEqual([ler('a'), ler('a', 'filme'), ler('a', null)], ['segundo', 'filme', null], modo) }
   const regras = async (id, assina, quando = DEPOIS) => ({ ...(await D.regrasDoEmail(banco(perfis), id, assina, quando)) })
   assert.deepEqual(await regras('b', false), { conta: 'filme', compra: 'segundo', presente: 'filme' }); assert.deepEqual(await regras('b', true), { conta: 'filme', compra: 'filme', presente: 'filme' }) // quem já assina troca de plano na regra dele
@@ -390,7 +506,7 @@ parte('emails', async (troca) => {
   assert.ok(convite()); assert.equal(convite('segundo'), null); assert.ok(convite('segundo', { ...perfil, video_credits: 15 }))
 }, [
   ['lê o banco antes da virada', 'lib/credits/regraDaConta2701.ts', 'if (agora < VIRADA_DO_CREDITO_2701_MS) return', 'if (agora < 0) return'],
-  ['sem ler, promete a conta antiga', 'lib/credits/regraDaConta2701.ts', "semLer: RegraDoCredito | null = 'segundo'", "semLer: RegraDoCredito | null = 'filme'"],
+  ['sem ler, promete a conta antiga', 'lib/credits/regraDaConta2701.ts', 'semLer: RegraDoCredito | null = regraDeQuemChega(agora)', "semLer: RegraDoCredito | null = 'filme'"],
   ['quem já assina é tratado como quem chega', 'lib/credits/regraDaConta2701.ts', 'compra: assina ? dela : regraDeQuemChega(agora)', 'compra: regraDeQuemChega(agora)'],
   ['a compra segue a regra antiga', 'lib/credits/regraDaConta2701.ts', 'compra: assina ? dela : regraDeQuemChega(agora)', 'compra: dela'],
   ['a coluna que falta derruba a leitura', 'lib/credits/regraDaConta2701.ts', "error?.code === '42703' ||", ''],
@@ -540,7 +656,7 @@ const p = partes.find((x) => x.nome === qual); assert.ok(p, 'parte que não exis
 const t0 = performance.now(), [k, n] = (fatia ?? '0/1').split('/').map(Number)
 await p.exame(undefined, k, n)
 let pegas = 0
-for (const c of p.contraprovas) { let acusou = false; try { await p.exame(c) } catch (e) { assert.ok(!/sem âncora/.test(String(e?.message)), String(e?.message)); acusou = true } assert.ok(acusou, `a contraprova "${c[0]}" passou sem ser vista`); pegas++ }
+for (const c of p.contraprovas) { let acusou = false; try { await p.exame(c) } catch (e) { assert.ok(!/sem âncora/.test(String(e?.message)), String(e?.message)); acusou = true; if (process.env.MOSTRA) console.log('   ' + c[0] + ' → ' + String(e?.message).replace(/\s+/g, ' ').slice(0, 260)) } assert.ok(acusou, `a contraprova "${c[0]}" passou sem ser vista`); pegas++ }
 console.log(`✓ ${qual}${fatia ? ' ' + fatia : ''} · ${pegas} contraprova(s) · ${((performance.now() - t0) / 1000).toFixed(1)} s · ${Math.round(process.memoryUsage().rss / 1e6)} MB`)
 void comRelogio
 process.exit(0)
