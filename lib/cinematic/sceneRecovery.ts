@@ -85,7 +85,9 @@ export async function recoverSceneFailures(a: {
     return false
   })
   // KINEO-BLOCO-PERDIDO-2612 — um bloco cuja nova tentativa já acabou sem bloco novo (envio sem recibo ou recusado) também encerra o filme: nada mais é comprado
-  const regra = regraDoBloco2612(claim.response, a.completed.length), encerrado = regra !== null && candidates.length < failures.length
+  // Vale para qualquer bloco do filme, não só os que falharam nesta consulta: o vizinho pode estar sem resposta agora e já ter tido um envio que não rendeu bloco novo
+  const regra = regraDoBloco2612(claim.response, a.completed.length), encerrado = regra !== null && rows.some(r => r.name === CENA_RETRY_EVENT && r.metadata?.fase === 'tentativa' &&
+    Number.isInteger(r.metadata?.scene_index) && claim.falRequestIds[r.metadata.scene_index] === r.metadata?.old_request_id && !claim.authorizedCompletedUrls[r.metadata.scene_index])
   const result = await executarRetentativas({
     falhas: encerrado ? [] : candidates, anteriores: previous, prontas: a.completed.length, regra,
     agora: now, inicioMs: started, idadeMin: age,
