@@ -51,6 +51,27 @@ async function problemas(mudar = {}, rota = readFileSync(ROTA, 'utf8').replace(/
   // (e)
   const eco = ['She opens the door.', 'She opens the door again.', 'She opens the door one last time.'], ecoIni = C.iniciosDasFalas2612(eco, voz([[0.1, eco[0]], [4.2, eco[1]], [9.1, eco[2]]]))
   if (JSON.stringify(ecoIni) !== '[0,4.2,9.1]') p.push(`(e) ${JSON.stringify(ecoIni)}`)
+  // (i) contraexemplos da revisão: número que a voz escreve de outro jeito, palavra perdida, e frases curtas em fila
+  const casa = (falas, partes, espera) => { const r = C.iniciosDasFalas2612(falas, voz(partes)); if (!r || r.some((x, k) => Math.abs(x - espera[k]) > 0.05)) p.push(`(i) ${falas[1].slice(0, 30)}: ${JSON.stringify(r)}`) }
+  casa(['All through the night the light stayed on.', 'One year later the house was still empty.', 'Then a shadow stepped out of the doorway.'], [[0.1, 'All through the night the light stayed on.'], [5, '1 year later the house was still empty.'], [10.2, 'Then a shadow stepped out of the doorway.']], [0, 5, 10.2])
+  casa(['Every autumn a thick silver mist rolled slowly over the quiet mountain town.', 'Two strangers arrived at midnight carrying a locked wooden chest.', 'By sunrise only deep muddy footprints remained along the road.'], [[0.1, 'Every autumn a thick silver mist rolled slowly over the quiet mountain town.'], [6.9, '2 strangers arrived at midnight carrying a locked wooden chest.'], [11.3, 'By sunrise only deep muddy footprints remained along the road.']], [0, 6.9, 11.3])
+  casa(['The band marched toward the park.', 'Then a strange light covered the lake.', 'Nobody played another note.'], [[0.1, 'The band marched toward the park.'], [7, 'a strange light covered the lake.'], [11, 'Nobody played another note.']], [0, 7, 11])
+  casa(['The harbor slept.', 'Twenty five boats left before dawn.', 'Only one came home.'], [[0.1, 'The harbor slept.'], [4.4, '25 boats left before dawn.'], [9.8, 'Only one came home.']], [0, 4.4, 9.8])
+  if (C.iniciosDasFalas2612(['The sea was calm.', 'The sailors slept.', 'The storm came fast.'], voz([[0.1, 'The sea was calm for many long years before the old king ordered them out.'], [5, 'The sailors slept in the hold with their boots on and their knives close.'], [10, 'The storm came fast over the reef and broke the first mast in half.']], 0.25)) !== null) p.push('(i) voz de outro texto aceita')
+  casa(['Nobody dared to move.', 'Ha ha ha ha ha ha ha ha ha ha, the clown laughed.', 'Then the lights died.'], [[0.1, 'Nobody dared to move.'], [4.3, 'Ha ha ha ha ha ha ha ha ha ha, the clown laughed.'], [10.5, 'Then the lights died.']], [0, 4.3, 10.5])
+  if (C.iniciosDasFalas2612(['The harbor slept under heavy snow.', 'Morning bells woke the fishermen.', 'Only one came home.'], voz([[0.1, 'The harbor slept under heavy snow.'], [4.4, 'Mourn in bales folk of ethermen.'], [9.8, 'Only one came home.']])) !== null) p.push('(i) fala que a voz escreveu toda errada: tinha de voltar à conta de antes')
+  const fila = ['She heard a knock at the front door.', 'She froze.', 'Another knock.', 'Her missing father stood outside with the same red suitcase he had taken away.'], filaVoz = voz([[0.1, fila[0]], [5.6, fila[1]], [6.4, fila[2]], [7.3, fila[3]]])
+  if (JSON.stringify(cortes(C.segundosPelaFala2612(fila, filaVoz, 15, 2) ?? [])) !== '[4,6,8]') p.push(`(i) frases curtas em fila: ${JSON.stringify(C.segundosPelaFala2612(fila, filaVoz, 15, 2))}`)
+  // em 400 falas sorteadas (sorteio fixo), o pior corte novo nunca passa do pior corte da conta de antes
+  let s = 7; const sorte = () => (s = (s * 16807) % 2147483647) / 2147483647
+  for (let v = 0; v < 400; v++) {
+    const n = 2 + Math.floor(sorte() * 3), falas = [], partes = []; let t = 0.1
+    for (let k = 0; k < n; k++) { const m = 2 + Math.floor(sorte() * 9), f = Array.from({ length: m }, (_, q) => 'word' + String.fromCharCode(97 + k) + String.fromCharCode(97 + q) + 'x').join(' '); falas.push(f); partes.push([+t.toFixed(2), f]); t += m * 0.3 + sorte() * 2.2 }
+    if (t > 15) continue
+    const w = voz(partes), ini = partes.map(x => x[0]), erro = seg => Math.max(...cortes(seg).map((c, k) => Math.abs(c - ini[k + 1])))
+    const novo = K.kling4TrialSceneDurationsPelaVoz(falas, Math.min(15, t), 15, w), velho = K.kling4TrialSceneDurationsPelaVoz(falas, Math.min(15, t))
+    if (novo && velho && erro(novo) > erro(velho) + 1e-6) { p.push(`(i) ficou pior que antes: ${JSON.stringify(ini)} → ${JSON.stringify(cortes(novo))}, antes ${JSON.stringify(cortes(velho))}`); break }
+  }
   // (f)
   const ano = ['In 1931 the harbor froze.', '1931 people walked across it.', 'Only one turned back.'], anoVoz = voz([[0.1, 'In 1931 the harbor froze.'], [4.3, 'Nineteen people walked across it.'], [9.4, 'Only one turned back.']])
   const anoIni = C.iniciosDasFalas2612(ano, anoVoz)
@@ -75,10 +96,14 @@ const MUTANTES = [
   ['chave desligada', { [CORTE]: troca("CORTE_NA_FALA_2612: 'off' | 'public' = 'public'", "CORTE_NA_FALA_2612: 'off' | 'public' = 'off'") }],
   ['montador ignora as palavras', { [K4]: troca('timing.pelaVoz.segundosDaVoz, total, timing.pelaVoz.palavras)', 'timing.pelaVoz.segundosDaVoz, total)') }],
   ['frase de ação ignora as palavras', { [ACAO]: troca('timing.pelaVoz.segundosDaVoz, total, timing.pelaVoz.palavras)', 'timing.pelaVoz.segundosDaVoz, total)') }],
-  ['texto diferente aceito', { [CORTE]: t => troca('Math.abs(fita.length - total) > Math.max(8, total * SOBRA_MAX)', 'false')(troca("(melhor.igual < Math.min(BASTA, textos[i].length) && melhor.longe > Math.max(4, fita.length * 0.05))", 'false')(t)) }],
-  ['sem o piso', { [CORTE]: troca('Math.min(Math.max(Math.round(inicios[i]), cortes[i - 1] + piso), total - piso * (n - i))', 'Math.round(inicios[i])') }],
-  ['a primeira parecida ganha', { [CORTE]: troca('if (!melhor || igual > melhor.igual || (igual === melhor.igual && longe < melhor.longe)) melhor', 'if (!melhor || igual > melhor.igual) melhor') }],
-  ['só a posição, sem comparar o texto', { [CORTE]: troca('while (igual < COMPARA', 'while (false && igual < COMPARA') }],
+  ['a última palavra da fala anterior vira começo', { [CORTE]: troca(' || (b > 0 && textos[i - 1].inteiro.endsWith(m.texto))', '') }],
+  ['palavra perdida ganha da escrita de outro jeito', { [CORTE]: troca('n - 2 * Math.max(a, b) - 3 * Math.abs(a - b)', 'n - 2 * (a + b)') }],
+  ['voz de outro tamanho aceita', { [CORTE]: troca('Math.abs(fita.length - total) > Math.max(8, total * SOBRA_MAX)', 'false') }],
+  ['uma letra igual basta', { [CORTE]: troca('BASTA = 6, BASTA_SEM_ESPACO = 3', 'BASTA = 1, BASTA_SEM_ESPACO = 1') }],
+  ['sem pular a palavra escrita de outro jeito', { [CORTE]: troca('BASTA_SEM_ESPACO = 3, PULA = 3', 'BASTA_SEM_ESPACO = 3, PULA = 0') }],
+  ['sem o piso', { [CORTE]: troca('for (let c = cortes[i - 1] + piso; c <= total - piso * (n - i); c++)', 'for (let c = cortes[i - 1] + 1; c <= total; c++)') }],
+  ['piso empurra em fila', { [CORTE]: troca('const cortes = cortesDeMenorErro2612(inicios, total, piso)', 'const cortes = inicios.reduce((l: number[], x, i) => i ? [...l, Math.min(Math.max(Math.round(x), l[i - 1] + piso), total - piso * (inicios.length - i))] : [0], [])') }],
+  ['a mais longe ganha o empate', { [CORTE]: troca('longe < melhor.longe', 'longe > melhor.longe') }],
   ['palavras no JSON', { [FALA]: troca('enumerable: false', 'enumerable: true') }],
   ['tempo quebrado aceito', { [CORTE]: troca('if (!Number.isFinite(p.start) || p.start < 0) return null', 'if (!Number.isFinite(p.start)) continue') }],
   ['fala depois do fim aceita', { [CORTE]: troca('if (!inicios || inicios[inicios.length - 1] >= total) return null', 'if (!inicios) return null') }],
