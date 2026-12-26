@@ -82,7 +82,8 @@ import RotuloZero from '@/components/homeZero/Rotulo'
 import Fim from '@/components/homeZero/Fim'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { HOME_FAQ_EDITING_ANSWER, HOME_FAQ_TIME_ANSWER } from '@/lib/growth/homeTextos'
-import { formatCheckoutMoney, TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing' // KINEO-AEO-PRICE-TRUTH-2026-08-19
+import { formatCheckoutMoney, TIER_PRICES } from '@/lib/checkoutPricing' // KINEO-AEO-PRICE-TRUTH-2026-08-19
+import { creditosDosPlanos, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { GUEST_CHECKOUT_LIVE } from '@/lib/growth/guestCheckout' // KINEO-COMPRA-SEM-LOGIN-2026-10-06
 // KINEO-CLIPES-2026-08-19 — filme pronto + cenas, ver lib/marketingPrice.
 import { CHECKOUT_CURRENCY_DISCLOSURE, filmsAndScenes, imagesFor, nanoBananasFor, voiceoversFor, filmsOn } from '@/lib/marketingPrice' // KINEO-CARD-CHEIO-2026-08-25
@@ -116,7 +117,7 @@ import NavUgcAdsLink from '@/components/NavUgcAdsLink' // KINEO-MENU-UGC-2010 �
 import { MADE_WITH_KINEO_HREF, MADE_WITH_KINEO_LABEL, MADE_WITH_KINEO_NAV_ITEM } from '@/lib/homeGaleria' // KINEO-GALERIA-HOME-2710 — item "Made with Kineo" do topo
 import WelcomeOfferModal from '@/components/WelcomeOfferModal' // KINEO-WELCOME20-2026-08-25
 import SignupConversionTracker from '@/components/SignupConversionTracker' // KINEO-POUSO-VITRINE-2026-08-25
-import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, creditosDaContaNova, getFreeTierOffer, ofertaNaRegra, swapFreeTierCopy as ft, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_CREDITS_SHOWN as CREDITOS_DA_ENTRADA } from '@/lib/freeTierOffer'
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_HOME_CSS } from '@/components/siteNovo/homeStyle'
@@ -130,9 +131,6 @@ import {
 } from '@/lib/growth/homeReferralBridge'
 import { CARD_ENTRY_COPY, CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import CaixaDePresente0511 from '@/components/CaixaDePresente0511' // KINEO-HOME-TOPO-0511
-
-// [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
-const OFFER = getFreeTierOffer()
 
 const HOME_FOCUSED_SHOWCASE_2511 = true
 
@@ -154,6 +152,8 @@ type Props = {
   watchVisitor?: boolean
   clipsFirst?: boolean
   siteNovoActive?: boolean
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra que vale se a pessoa assinar agora (lib/credits/regraNaTela2701.ts). Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 const KLP_CSS = `
@@ -842,7 +842,11 @@ export default function KineoLanding({
   watchVisitor = false,
   watchPreview = false,
   siteNovoActive = SITE_NOVO_SALVIA_0712,
+  regra = 'filme',
 }: Props & { engineWall?: WallVideo[]; trending?: WallVideo[] }) {
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — os planos e o crédito da conta nova pela regra de quem está olhando.
+  const TIER_CREDITS = creditosDosPlanos(regra), OFFER = ofertaNaRegra(getFreeTierOffer(), regra)
+  const TRIAL_GRANT_CREDITS_COPY = creditosDaContaNova(regra), TRIAL_CREDITS_SHOWN = CARD_ENTRY_ONLY ? CREDITOS_DA_ENTRADA : TRIAL_GRANT_CREDITS_COPY
   const editionHome = siteNovoActive && !watchPreview
   const MobileDetails = editionHome ? HomeMobileDetails : HomeWideDetails
   const isSignedIn = Boolean(initialUser)
@@ -868,31 +872,31 @@ export default function KineoLanding({
   // O que cada plano inclui, uma vez só, para os dois desenhos de preço.
   const planIncludes = {
     starter: <ul>
-      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('starter')}</UiLabel></b></li>
-      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('starter')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('starter')}<UiLabel> on Nano Banana</UiLabel></li>
-      <li><span className="ck">✓</span> <b>{voiceoversFor('starter')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 4 voices</UiLabel></li>
+      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('starter', 'cinematic_ai', regra)}</UiLabel></b></li>
+      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('starter', regra)}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('starter', regra)}<UiLabel> on Nano Banana</UiLabel></li>
+      <li><span className="ck">✓</span> <b>{voiceoversFor('starter', regra)}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 4 voices</UiLabel></li>
       {/* KINEO-HOME-TEXTOS-2026-10-12 — a linha velha ("todo motor, incluindo o H3") fazia crer que os 60 créditos rendem filmes no
           H3; qualquer motor pode ser USADO, mas os premium gastam mais crédito por filme (a 1ª linha já diz quantos). */}
       <li><span className="ck">✓</span><UiLabel> Any video engine — premium engines use more credits per film</UiLabel></li>
       <li><span className="ck">✓</span><UiLabel> Watermark-free MP4 · 100 projects · files stay while your account is active</UiLabel></li>
     </ul>,
     basic: <ul>
-      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('basic')}</UiLabel></b><UiLabel>, finished</UiLabel></li>
+      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('basic', 'cinematic_ai', regra)}</UiLabel></b><UiLabel>, finished</UiLabel></li>
       {/* KINEO-SEM-H3-PLANOS-0912 — dono 03/12 e 06/12: o H3 saiu dos filmes de cliente; o cartão Creator não vende mais "MiniMax H3 cinematic films" (selo honesto). */}
-      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('basic')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('basic')}<UiLabel> on Nano Banana</UiLabel></li>
-      <li><span className="ck">✓</span> <b>{voiceoversFor('basic')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · voice + karaoke captions + score</UiLabel></li>
+      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('basic', regra)}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('basic', regra)}<UiLabel> on Nano Banana</UiLabel></li>
+      <li><span className="ck">✓</span> <b>{voiceoversFor('basic', regra)}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · voice + karaoke captions + score</UiLabel></li>
       {/* KINEO-HOME-TEXTOS-2026-10-12 — o armazenamento "para sempre" era promessa sem garantia: app/api/storage-usage/route.ts só CONTA
           projetos ("Ainda NAO deleta nada"); não há retenção nem enforcement. Fica o que é verdade hoje. */}
       <li><span className="ck">✓</span><UiLabel> 500 projects · your films stay in your library</UiLabel></li>
       <li><span className="ck">✓</span><UiLabel> Cancel anytime — 7-day money-back</UiLabel></li>
     </ul>,
     pro: <ul>
-      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('pro')}</UiLabel></b></li>
+      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('pro', 'cinematic_ai', regra)}</UiLabel></b></li>
       {/* KINEO-SELO-OMNI-POPUP-2026-09-30 · KINEO-OMNI-FORA-2026-10-12 — o cartão Studio vendia "Or N films on
           Omni Flash"; com o Omni fora da oferta a linha é sempre a do Kling 3 (sem ramo do Omni). */}
       <li><span className="ck">✓</span><UiLabel> Or </UiLabel><b>{filmsOn('pro', 'cinematic_hollywood')}<UiLabel> Kling 4.0 films</UiLabel></b></li>
-      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('pro')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('pro')}<UiLabel> on Nano Banana</UiLabel></li>
-      <li><span className="ck">✓</span> <b>{voiceoversFor('pro')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 2 free HD enhances / month</UiLabel></li>
+      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('pro', regra)}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('pro', regra)}<UiLabel> on Nano Banana</UiLabel></li>
+      <li><span className="ck">✓</span> <b>{voiceoversFor('pro', regra)}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 2 free HD enhances / month</UiLabel></li>
       <li><span className="ck">✓</span><UiLabel> Unlimited projects · your films stay in your library</UiLabel></li>
       <li><span className="ck">✓</span><UiLabel> Everything in Creator</UiLabel></li>
     </ul>,

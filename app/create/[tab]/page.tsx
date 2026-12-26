@@ -42,9 +42,11 @@ import { voiceModeFields } from '@/lib/cinematic/filmVoice2511' // KINEO-STUDIO-
 import type { ReactElement } from 'react'
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { SiteNovoProvider } from '@/lib/siteNovoContext'
+import { RegrasDoCredito } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
-const wrapSiteNovo = (email: string | null | undefined, node: ReactElement) => (
-  <SiteNovoProvider active={isSiteNovoExposedForEmail(email)}>{node}</SiteNovoProvider>
+const wrapSiteNovo = async (email: string | null | undefined, node: ReactElement) => (
+  <RegrasDoCredito valor={await regrasNaTela()}><SiteNovoProvider active={isSiteNovoExposedForEmail(email)}>{node}</SiteNovoProvider></RegrasDoCredito>
 )
 
 export const dynamic = 'force-dynamic'

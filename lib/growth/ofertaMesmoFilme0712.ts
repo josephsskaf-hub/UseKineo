@@ -1,4 +1,5 @@
-import { formatCheckoutMoney, getTierPrice, INDIVIDUAL_PLAN_NAMES, MONTHLY_REFUND_DAYS, TIER_CREDITS, type PriceRegion } from '@/lib/checkoutPricing'
+import { formatCheckoutMoney, getTierPrice, INDIVIDUAL_PLAN_NAMES, MONTHLY_REFUND_DAYS, type PriceRegion } from '@/lib/checkoutPricing'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { holiday2026Open, MONTHLY_FIRST_MONTH_MARKER, MONTHLY_FIRST_MONTH_PERCENT_OFF, monthlyFirstMonthMinor, monthlyFirstMonthSubmitLine } from '@/lib/billing/monthlyFirstMonthOffer'
 import { annualOfferClock } from '@/lib/billing/annualWelcomeOffer'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
@@ -128,7 +129,7 @@ const copy = {
 /** Languages with their own wording. The others fall back to English inside sameFilmCopy. */
 export const sameFilmSpeaks = (language: string) => Object.hasOwn(copy, language)
 
-export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0) {
+export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0, regra: RegraDoCredito = 'filme') {
   const t = Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
   let priceLine: string | null = null
   let welcome: { terms: string; ends: string; clock: string; holiday?: string } | undefined
@@ -148,8 +149,8 @@ export function sameFilmCopy(language: string, region: PriceRegion, currency: Se
   const plan = INDIVIDUAL_PLAN_NAMES.starter
   return {
     ...t, plan, button: t.buy.replace('{plan}', plan), priceLine,
-    features: [t.credits.replace('{credits}', String(TIER_CREDITS.starter)), t.cancel].join(' · '),
-    sub: [priceLine, t.credits.replace('{credits}', String(TIER_CREDITS.starter)), t.cancel].filter(Boolean).join(' · '),
+    features: [t.credits.replace('{credits}', String(creditosDoPlano('starter', regra))), t.cancel].join(' · '),
+    sub: [priceLine, t.credits.replace('{credits}', String(creditosDoPlano('starter', regra))), t.cancel].filter(Boolean).join(' · '),
     welcome,
     guarantee: t.guarantee.replace('{days}', String(MONTHLY_REFUND_DAYS)),
   }

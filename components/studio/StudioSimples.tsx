@@ -48,7 +48,7 @@ import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo
 import { esquecerParte2, guardarParte2, parte2Guardada } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { useCustoDoFilme, useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { hd1080Cabe2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { linguaDoRoteiro } from '@/lib/linguaDoRoteiro'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
@@ -162,6 +162,7 @@ import { duracaoDaUrlNaEntrada } from '@/lib/growth/entradaSeedance15'
 
 export default function StudioSimples({ entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false }:  { entry?: FilmEntry; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
   const router = useRouter()
+  const regra = useRegraDaConta(), creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
   const registrar = useMrrStudioFunnel()
   const caixa = useRef<HTMLTextAreaElement>(null)
   const [texto, setTexto] = useState(ideiaInicial) // KINEO-CAIXA-COM-IDEIA-0611 — só preenche; o filme nunca começa sozinho
@@ -328,9 +329,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   // O link pede 35 ou 60 s: se a conta tem o filme grátis abre em 15 s; se o saldo não paga, na maior duração que ele paga. Vale na chegada e na volta do cadastro.
   useEffect(() => {
     if (!contaLida || sugerida === null || touched.current || motor !== 'seedance') return
-    const cabe = contaLida.gratis ? 15 : duracaoDaUrlNaEntrada({ durUrl: sugerida, balance: contaLida.saldo as number, autoStart: false, custoSeedance: s => custoDoMotor('seedance', s) })
+    const cabe = contaLida.gratis ? 15 : duracaoDaUrlNaEntrada({ durUrl: sugerida, balance: contaLida.saldo as number, autoStart: false, custoSeedance: s => custoDoMotor('seedance', s, false, regra) })
     setDuracao(cabe ?? Math.min(sugerida, MAX_NEW_FILM_SECONDS))
-  }, [contaLida, sugerida, motor])
+  }, [contaLida, sugerida, motor, regra])
 
   useEffect(() => {
     if (!folha) return
@@ -517,7 +518,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     return limiteDoRoteiro({
       script: f.texto, engine: f.motor, duration: f.duracao, opcoes: f.opcoes, saldo,
       language: linguaDoRoteiro({ hint: f.lingua === 'auto' ? 'en' : f.lingua, explicita: f.lingua !== 'auto' && !(origem && !linguaTocada.current), texto: f.texto, motor: f.motor }).language,
-      custo: s => custoDoMotor(f.motor, s) + (f.extra?.(s) ?? 0),
+      custo: s => custoDoMotor(f.motor, s, false, regra) + (f.extra?.(s) ?? 0),
     })
   }
   const [dica, setDica] = useState<string | null>(null) // 'medir' = enquanto a pessoa encurta, a frase acompanha o texto e some quando cabe

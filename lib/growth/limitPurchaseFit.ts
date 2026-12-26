@@ -5,6 +5,7 @@ import {
   type TopupId,
 } from '@/lib/checkoutPricing'
 import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const LIMIT_PURCHASE_FIT_VERSION = 'limit_purchase_fit_v1' as const
 
@@ -30,6 +31,8 @@ export type LimitPurchaseFit = {
    * exatamente esse 403 para quem nao tinha plano nenhum.
    */
   topupPurchasable: boolean
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — só na regra nova: o preço deste pedido depois de assinar, para contar quantos filmes o plano faz. */
+  naCompra?: { regra: RegraDoCredito; requiredCredits: number }
   balanceBucket: CreditAmountBucket
   requiredBucket: CreditAmountBucket
   shortfallBucket: CreditAmountBucket
@@ -51,7 +54,8 @@ const TOPUP_IDS = Object.keys(TOPUP_CREDITS) as TopupId[]
  * and recurring grants so the UI never says a plan can finish the request if
  * the checkout could legally grant less on that first invoice.
  */
-export function firstPurchaseCredits(tier: LimitPurchasePlanTier): number {
+export function firstPurchaseCredits(tier: LimitPurchasePlanTier, regra: RegraDoCredito = 'filme'): number {
+  if (regra === 'segundo') return creditosDoPlano(tier, regra) // KINEO-CREDITO-POR-SEGUNDO-2612 — nenhum plano tem mês de estreia com menos crédito
   if (tier === 'starter' || tier === 'basic') {
     return Math.min(TIER_CREDITS[tier], INTRO_CREDITS[tier])
   }
@@ -78,6 +82,9 @@ export function calculateLimitPurchaseFit(input: {
    * o padrao seguro e nao oferecer o que o cobrador recusa.
    */
   plan?: unknown
+  /** A regra que vale na compra (useRegraDaCompra) e o preço do mesmo pedido nela: é com ele que o plano tem de fechar. Ausentes = os de hoje. */
+  regra?: RegraDoCredito
+  requiredNaCompra?: number
 }): LimitPurchaseFit | null {
   const { balance, requiredCredits, isSubscriber } = input
   const topupPurchasable = canPurchaseCreditTopup(input.plan)
@@ -108,7 +115,7 @@ export function calculateLimitPurchaseFit(input: {
     ? (topupPurchasable ? [] : SELF_SERVE_TIERS.filter((tier) => tier !== 'starter'))
     : SELF_SERVE_TIERS
   const fittingPlanIds = planCandidates.filter(
-    (tier) => safeBalance + firstPurchaseCredits(tier) >= safeRequired,
+    (tier) => safeBalance + firstPurchaseCredits(tier, input.regra) >= Math.max(safeRequired, Math.ceil(input.requiredNaCompra ?? 0)),
   )
 
   // A recarga so entra na conta de quem o cobrador aceitaria cobrar.
@@ -134,6 +141,7 @@ export function calculateLimitPurchaseFit(input: {
     fittingTopupIds,
     recommended,
     topupPurchasable,
+    ...(input.regra === 'segundo' ? { naCompra: { regra: input.regra, requiredCredits: Math.ceil(input.requiredNaCompra ?? requiredCredits) } } : {}),
     balanceBucket: creditAmountBucket(safeBalance),
     requiredBucket: creditAmountBucket(safeRequired),
     shortfallBucket: creditAmountBucket(shortfall),

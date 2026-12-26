@@ -3,6 +3,7 @@ import {
   POST_VIDEO_CAPACITY_VERSION,
   type PostVideoCapacityInput,
 } from '@/lib/growth/postVideoCapacity'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export interface RecurringPlanValueProps extends PostVideoCapacityInput {
   locale?: string
@@ -38,11 +39,12 @@ const COPY = {
   },
 } as const
 
-/** Presentational only: no checkout, generation, network, timers or analytics. */
+/** Presentational only: no checkout, generation, network, timers or analytics. The credit rule comes from the page. */
 export default function RecurringPlanValue({ locale = 'en', ...input }: RecurringPlanValueProps) {
   const language = locale.toLowerCase().split(/[-_]/)[0]
   const copy = COPY[language === 'pt' || language === 'es' ? language : 'en']
-  const capacity = getPostVideoCapacity(input)
+  const regra = useRegraDaCompra()
+  const capacity = getPostVideoCapacity({ regra, ...input })
   if (capacity.monthlyCredits === null) return null
 
   return <section

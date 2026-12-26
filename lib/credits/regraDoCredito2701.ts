@@ -35,6 +35,10 @@ export const STARTER_CREDITOS_POR_SEGUNDO_2701 = 60
 export function creditosDoPlano(tier: CheckoutPlanTier, regra: RegraDoCredito): number {
   return regra === 'segundo' && tier === 'starter' ? STARTER_CREDITOS_POR_SEGUNDO_2701 : TIER_CREDITS[tier]
 }
+/** A tabela inteira por regra, para as telas. */
+export function creditosDosPlanos(regra: RegraDoCredito): Record<keyof typeof TIER_CREDITS, number> {
+  return { ...TIER_CREDITS, starter: creditosDoPlano('starter', regra) }
+}
 
 /**
  * A cota do mês de uma assinatura da Stripe, pela metadata dela. Em 'segundo' é a do plano. Sem o carimbo vale `contaDeHoje`, a conta que já existia:

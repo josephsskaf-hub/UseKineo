@@ -8,6 +8,7 @@ import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadat
 import { savePaidEpisode } from '@/lib/growth/voltaEpisodio2212'
 import { CLEAN_COPY_LAYOUT, NEXT_EPISODE_LAYOUT, readyEpisodeCopy } from '@/lib/growth/telaPronta2212'
 import { useSameFilmQuote } from './useSameFilmQuote'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable' | 'error'
 
@@ -30,8 +31,9 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   const [attempt, setAttempt] = useState(0)
   const checkout = useCheckoutLaunch('same_film_download')
   const msLeft = quote.remaining()
-  const text = sameFilmCopy(language, quote.region, quote.currency, msLeft)
-  const episode = placement === 'ready' ? readyEpisodeCopy(language, episodeTitle) : null
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const text = sameFilmCopy(language, quote.region, quote.currency, msLeft, regra)
+  const episode = placement === 'ready' ? readyEpisodeCopy(language, episodeTitle, undefined, undefined, undefined, regra) : null
   const layout = episode ? NEXT_EPISODE_LAYOUT : CLEAN_COPY_LAYOUT
   // Never leave a confirmation for a different currency or first payment open.
   const priceKey = text.sub + (text.welcome?.terms ?? '')

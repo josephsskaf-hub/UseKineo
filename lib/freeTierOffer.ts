@@ -497,6 +497,14 @@ export function getFreeTierOffer(): FreeTierOffer {
   return buildFreeTierOffer(process.env.KINEO_REVERSE_TRIAL_ENABLED === 'true')
 }
 
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma oferta dita a quem nasce na regra nova: o filme grátis é o mesmo, só muda o número de créditos que o paga. */
+export function ofertaNaRegra(offer: FreeTierOffer, regra: 'filme' | 'segundo'): FreeTierOffer {
+  if (regra !== 'segundo' || !offer.reverseTrial || offer.cardEntry) return offer
+  const copy = Object.fromEntries(Object.entries(offer.copy).map(([nome, frase]) =>
+    [nome, typeof frase === 'string' ? frase.replaceAll(`${TRIAL_GRANT_CREDITS_COPY} free credits`, `${creditosDaContaNova(regra)} free credits`) : frase]))
+  return { ...offer, copy: copy as unknown as FreeTierCopy }
+}
+
 /**
  * A troca de uma frase de cauda longa. OFF → devolve `legacy` byte a byte
  * (diff zero); ON → devolve `on` (ou a frase canônica). `legacy` fica no call

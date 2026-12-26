@@ -1,5 +1,4 @@
 import {
-  TIER_CREDITS,
   TIER_PRICES,
   type CheckoutCurrency,
   type CheckoutTier,
@@ -8,6 +7,7 @@ import {
   creditCostForDuration,
   type Quality,
 } from '@/lib/credits/engineCost'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /**
  * Plan Fit turns the first delivered film into a monthly, self-serve plan
@@ -201,17 +201,19 @@ export interface PlanFitInput {
    * nunca o usou, então "Keep N/month with Kineo 1" seria promessa falsa: sem alternativa Kineo 1. Ausente = como antes.
    */
   kineo1Allowed?: boolean
+  /** A regra que vale na compra. Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 const SELF_SERVE_TIERS: readonly CheckoutTier[] = ['starter', 'basic', 'pro']
 
-export function tiersByPrice(currency: CheckoutCurrency | null): CheckoutTier[] {
+export function tiersByPrice(currency: CheckoutCurrency | null, regra: RegraDoCredito = 'filme'): CheckoutTier[] {
   // With no display currency there is no honest price comparison yet. The
   // grant ladder still provides a useful capacity answer; once currency
   // resolves, the same calculation re-runs in actual displayed-price order.
   if (!currency) {
     return [...SELF_SERVE_TIERS].sort(
-      (left, right) => TIER_CREDITS[left] - TIER_CREDITS[right],
+      (left, right) => creditosDoPlano(left, regra) - creditosDoPlano(right, regra),
     )
   }
   return [...SELF_SERVE_TIERS].sort(
@@ -224,8 +226,8 @@ function safeMonthlyFilms(value: number): number {
   return Math.max(1, Math.min(60, Math.floor(value)))
 }
 
-function projectionFor(tier: CheckoutTier, filmCredits: number, monthlyCredits: number): PlanProjection {
-  const credits = TIER_CREDITS[tier]
+function projectionFor(tier: CheckoutTier, filmCredits: number, monthlyCredits: number, regra: RegraDoCredito): PlanProjection {
+  const credits = creditosDoPlano(tier, regra)
   return {
     tier,
     credits,
@@ -239,14 +241,15 @@ function recommendationFor(
   seconds: number,
   monthlyFilms: number,
   currency: CheckoutCurrency | null,
+  regra: RegraDoCredito,
 ): Omit<PlanFitResult, 'fastAlternative' | 'lowerCostAlternative'> {
   // Always project the paid cost. A free Kineo 1 preview costs zero today, but
   // the question answered here is what the same monthly workflow costs after
   // subscribing. This never claims that the delivered preview was debited.
-  const filmCredits = creditCostForDuration(quality, true, seconds)
+  const filmCredits = creditCostForDuration(quality, true, seconds, regra)
   const monthlyCredits = filmCredits * monthlyFilms
-  const projections = tiersByPrice(currency).map((tier) =>
-    projectionFor(tier, filmCredits, monthlyCredits),
+  const projections = tiersByPrice(currency, regra).map((tier) =>
+    projectionFor(tier, filmCredits, monthlyCredits, regra),
   )
   const plan = projections.find((candidate) => candidate.creditsLeft >= 0) ?? null
   const maximumPlan = [...projections].sort((left, right) => right.credits - left.credits)[0]
@@ -267,36 +270,38 @@ function recommendationFor(
 function lowerCostAlternativeFor(
   result: Omit<PlanFitResult, 'fastAlternative' | 'lowerCostAlternative'>,
   currency: CheckoutCurrency | null,
+  regra: RegraDoCredito,
 ): LowerCostPlanAlternative | null {
   if (!result.plan) return null
-  const orderedTiers = tiersByPrice(currency)
+  const orderedTiers = tiersByPrice(currency, regra)
   const recommendedIndex = orderedTiers.indexOf(result.plan.tier)
   if (recommendedIndex <= 0) return null
 
   // Keep the same engine and duration, and offer only the adjacent cheaper
   // tier. This is a frequency tradeoff, not a hidden quality downgrade.
   const cheaperTier = orderedTiers[recommendedIndex - 1]
-  const monthlyFilms = Math.floor(TIER_CREDITS[cheaperTier] / result.filmCredits)
+  const monthlyFilms = Math.floor(creditosDoPlano(cheaperTier, regra) / result.filmCredits)
   if (monthlyFilms < 1 || monthlyFilms >= result.monthlyFilms) return null
   const monthlyCredits = result.filmCredits * monthlyFilms
 
   return {
     monthlyFilms,
     monthlyCredits,
-    plan: projectionFor(cheaperTier, result.filmCredits, monthlyCredits),
+    plan: projectionFor(cheaperTier, result.filmCredits, monthlyCredits, regra),
   }
 }
 
 export function calculatePlanFit(input: PlanFitInput): PlanFitResult {
   const monthlyFilms = safeMonthlyFilms(input.monthlyFilms)
-  const result = recommendationFor(input.quality, input.seconds, monthlyFilms, input.currency)
-  const lowerCostAlternative = lowerCostAlternativeFor(result, input.currency)
+  const regra = input.regra ?? 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612
+  const result = recommendationFor(input.quality, input.seconds, monthlyFilms, input.currency, regra)
+  const lowerCostAlternative = lowerCostAlternativeFor(result, input.currency, regra)
 
   if (result.plan || input.quality === 'fast' || input.kineo1Allowed === false) {
     return { ...result, lowerCostAlternative, fastAlternative: null }
   }
 
-  const fast = recommendationFor('fast', input.seconds, monthlyFilms, input.currency)
+  const fast = recommendationFor('fast', input.seconds, monthlyFilms, input.currency, regra)
   return {
     ...result,
     lowerCostAlternative: null,

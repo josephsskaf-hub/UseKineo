@@ -10,6 +10,8 @@ import { pathToFileURL } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { bancoDoCredito, cenasDoPedido } from './test-support/pedido-credito-2612.mjs'
 import { ENV_FALSO, bancoFalso } from './test-support/rota-do-filme-2412.mjs'
+import { telasDoCredito } from './test-support/telas-credito-2612.mjs'
+import ts from 'typescript'
 
 const ler = (arquivo) => fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n')
 const partes = []
@@ -347,6 +349,80 @@ parte('gratis', async ({ load }) => {
   ['o pedido do filme ignora a regra da conta', TESTE, 'const creditoInicial = creditosDaContaNova(regraDoCredito)\n    for', "const creditoInicial = creditosDaContaNova('filme')\n    for"],
   ['o filme da semana completa pela tabela de hoje', SEMANA, 'freeWeeklyTopUp(balance, regra)', 'freeWeeklyTopUp(balance)'],
   ['refazer devolve 10 na regra nova', REFAZER, "if (regra === 'segundo') {", "if (regra === 'segundo' && (false as boolean)) {"],
+])
+
+// ── 7. as telas: planos, home, Studio, desenho e conta com a regra certa ─────────────────────────────────────────────────────────
+const LEITOR = 'lib/credits/regraNaTelaServer2701.ts', PLANOS = 'app/pricing/PricingClient.tsx', LAYOUT = 'app/(dashboard)/layout.tsx', CRIAR = 'app/create/[tab]/page.tsx', PAGINA_DE_PLANOS = 'app/pricing/page.tsx'
+const TELA_DE_HOJE = { conta: 'filme', compra: 'filme' }, TELA_NOVA = { conta: 'segundo', compra: 'segundo' }, ANTIGA_COMPRANDO = { conta: 'filme', compra: 'segundo' }
+/** As contas que uma tela faz. Nestes arquivos, toda chamada delas leva a regra, ou usa o gancho que já a carrega. */
+const CONTAS_DE_TELA = new Set(['creditosPorFilme', 'filmesPorTamanho', 'contaDeFilmes', 'alternativasDoPlano', 'planValueForPage', 'twoProductsModelForPage', 'cartoonPlans', 'precoDoGenerate', 'custoDoMotor', 'custoNoBotao', 'kidsCartoonCost', 'creditsPerReferenceVideo', 'videosPerMonth', 'filmsAndScenes', 'filmsOn', 'imagesFor', 'nanoBananasFor', 'voiceoversFor', 'bestCostPerFilm', 'conversionPlan', 'filmsLikeThis', 'getPostVideoCapacity', 'mrrFilmCapacity', 'calculatePlanFit', 'calculateLimitPurchaseFit', 'firstPurchaseCredits', 'cleanUpsellOffer', 'cleanUpsellFilmCost', 'filmCompleteCopy', 'filmCompleteStarterNumbers', 'filmReadyStarterFilmsLine', 'sameFilmCopy', 'readyCreditsLine', 'decideTrialBalanceBridge', 'decideTrialRepeatBeforeCheckout', 'selectedEpisodeOffer', 'starterMonthlyTerms', 'describeSeedanceMix', 'planLimitFor', 'planCapacityLine'])
+const TELAS = [PLANOS, 'app/KineoLanding.tsx', 'app/(dashboard)/generate/GenerateClient.tsx', 'app/(dashboard)/studio/StudioClient.tsx', 'app/(dashboard)/studio/create/page.tsx', 'app/(dashboard)/account/AccountClient.tsx', 'app/(dashboard)/history/HistoryClient.tsx', 'app/checkout/cancelled/page.tsx', 'app/film-complete/page.tsx',
+  ...['pricing/PlanoEmCartas', 'pricing/CreditosPorMotor', 'pricing/PlanValueStage', 'pricing/PlanFilmExample', 'pricing/PricingPlanEntry', 'homeZero/Planos', 'homeZero/TamanhoDoFilme', 'studio/StudioSimples', 'create/StudioNaMoldura', 'fluxoA/FilmeNoFluxo', 'fluxoA/CartoonNoFluxo', 'kidsCartoon/KidsCartoonTemplate', 'kidsCartoon/CartoonPlanDialog', 'AccountPanel', 'billing/SubscriberUpgradeNudge', 'CreditsTopupModal', 'CreditMinutesSummary', 'WelcomeOfferModal', 'ExitIntentOffer', 'PricingCards', 'TrialDowngradeModal', 'checkout/VoltaDosPlanos', 'checkout/ValorNoCheckout', 'offers/ConversionUpgrade', 'offers/ContinuationCreditModal', 'growth/PlanFitCard', 'growth/MrrEpisodeValue', 'growth/RecurringPlanValue', 'growth/SameFilmDownloadOffer', 'FilmReadyFullVersionUpsell'].map((c) => `components/${c}.tsx`)]
+/** O que não depende da regra: outro motor, ou oferta que não está à venda. */
+const SEM_REGRA = /^'(?:cinematic_hollywood|presenter|fast|studioLead)'?|INTRO_CREDITS|TOPUP_CREDITS|CARD_TRIAL|, 'fast'\)?$|'cinematic_hollywood'$/
+parte('telas', async (m) => {
+  const relogio = (quando) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }
+  const bancoDaTela = (perfil, erro = null) => { const p = {}; for (const f of ['select', 'eq', 'is', 'in', 'order', 'limit', 'gte', 'not']) p[f] = () => p; p.maybeSingle = p.single = async () => ({ data: erro ? null : perfil, error: erro }); p.then = (a, b) => Promise.resolve({ data: perfil ? [perfil] : [], error: erro, count: 0 }).then(a, b); return { auth: { getUser: async () => ({ data: { user: perfil ? { id: U, email: 'a@exemplo.test' } : null }, error: null }) }, from: () => p } }
+  // o servidor decide as duas regras de cada tela
+  const conta = (credit_rule, plan = 'free', is_pro = false) => ({ id: U, credit_rule, plan, is_pro })
+  for (const [quando, perfil, regras, erro] of [
+    [VIRADA - 1, null, TELA_DE_HOJE], [VIRADA - 1, conta(null), TELA_DE_HOJE], [VIRADA - 1, conta(null, 'basic', true), TELA_DE_HOJE], [VIRADA - 1, conta(null), TELA_DE_HOJE, { code: '42703' }],
+    [VIRADA, null, TELA_NOVA], [VIRADA, conta(null), ANTIGA_COMPRANDO], [VIRADA, conta('segundo'), TELA_NOVA], [VIRADA, conta(null, 'basic', true), TELA_DE_HOJE], [VIRADA, conta('filme', 'pro'), TELA_DE_HOJE], [VIRADA, conta('segundo', 'starter', true), TELA_NOVA], [VIRADA, conta(null), TELA_NOVA, { code: '57014' }]]) {
+    const db = bancoDaTela(perfil, erro), ler = m.load({ mocks: { '@/lib/supabase/server': { createClient: () => db } }, globals: { Date: relogio(quando) } })(LEITOR).regrasNaTela, nome = JSON.stringify([quando - VIRADA, perfil, erro])
+    assert.deepEqual({ ...await ler() }, regras, nome); assert.deepEqual({ ...await ler(db, perfil && { id: U }) }, regras, nome)
+  }
+  // as telas de verdade
+  const trocas = Object.fromEntries([...TELAS, 'components/pricing/TwoProductsPricing.tsx', 'lib/marketingPrice.ts', 'lib/contaDeFilmes.ts', 'lib/create/filmNaMoldura.ts', 'lib/credits/regraNaTela2701.ts', LEITOR, PAGINA_DE_PLANOS, 'app/page.tsx', LAYOUT, CRIAR, 'app/checkout/cancelled/layout.tsx', 'app/film-complete/layout.tsx'].map((a) => [a, m.fonte(a)]))
+  process.env.KINEO_REVERSE_TRIAL_ENABLED = 'true'
+  const t = telasDoCredito(trocas), uso = telasDoCredito(trocas, 'tab=usage')
+  const cartoes = { filme: ['4 films a month 15 seconds, 10 credits each', '15 films a month 15 seconds, 10 credits each', '32 films a month 15 seconds, 10 credits each', '40 credits every month'], segundo: ['4 films a month 15 seconds, 15 credits each', '10 films a month 15 seconds, 15 credits each', '21 films a month 15 seconds, 15 credits each', '60 credits every month'] }
+  const mostra = (texto, frases, nome) => frases.forEach((f) => assert.ok(texto.includes(f), `${nome}: falta "${f}"`))
+  for (const tela of ['planos', 'home', 'studio', 'desenho']) assert.equal(t[tela](TELA_DE_HOJE), t[tela](null), `${tela}: a regra de hoje é a tela de hoje`)
+  assert.equal(uso.conta(TELA_DE_HOJE), uso.conta(null)); assert.equal(t.textosDaHome('filme'), t.textosDaHome())
+  for (const tela of ['planos', 'home']) { mostra(t[tela](TELA_DE_HOJE), cartoes.filme, tela); for (const v of [TELA_NOVA, ANTIGA_COMPRANDO]) mostra(t[tela](v), cartoes.segundo, tela) }
+  mostra(t.planos(TELA_DE_HOJE), ['A 15-second standard film costs 10 credits', 'Standard = 35 credits, Kling 4.0 = 150', 'Creator includes 150 (≈4 standard films)', '7 AI cartoons · 35 s', '(10 free credits'], 'planos')
+  mostra(t.planos(TELA_NOVA), ['A 15-second standard film costs 15 credits', 'Standard = 60 credits, Kling 4.0 = 150', 'Starter includes 60 credits/month (≈1 standard film)', 'Creator includes 150 (≈2 standard films)', '4 AI cartoons · 35 s', '(15 free credits', 'Standard · 60 s 1 2 5'], 'planos')
+  mostra(t.textosDaHome('segundo'), ['≈ 2 finished films', '≈ 5 finished films', 'Starter at $9.00 for 60 credits', 'New accounts get 15 credits'], 'home'); mostra(t.textosDaHome('filme'), ['≈ 4 finished films', 'Starter at $9.00 for 40 credits', 'New accounts get 10 credits'], 'home')
+  // o botão mostra o preço desta conta: a antiga continua na dela, mesmo com os planos já na regra nova
+  assert.equal(t.studio(ANTIGA_COMPRANDO), 'Generate 35 for 60 s'); assert.equal(t.studio(TELA_NOVA), 'Generate 60 for 60 s'); assert.equal(t.desenho(ANTIGA_COMPRANDO), 'Make 21 for 35 s'); assert.equal(t.desenho(TELA_NOVA), 'Make 35 for 35 s')
+  mostra(uso.conta(TELA_DE_HOJE), ['Monthly allowance 40', 'Creator 4 AI films / month · 150 credits'], 'conta'); mostra(uso.conta(ANTIGA_COMPRANDO), ['Monthly allowance 40', 'Creator 2 AI films / month'], 'conta'); mostra(uso.conta(TELA_NOVA), ['Monthly allowance 60', 'Starter 1 AI film / month · 60 credits', 'Creator 2 AI films / month · 150 credits', 'Studio 5 AI films / month · 320 credits'], 'conta')
+  { const { filmesPorTamanho, contaDeFilmes } = t.carrega('lib/contaDeFilmes'), tabela = (regra, creditos) => creditos.map((c) => [15, 30, 60].map((s) => filmesPorTamanho(c, s, regra))); assert.deepEqual(tabela('segundo', [60, 150, 320]), [[4, 2, 1], [10, 5, 2], [21, 10, 5]], 'os números aprovados'); assert.deepEqual(tabela(undefined, [40, 150, 320]), [[4, 2, 1], [15, 8, 4], [32, 17, 9]]); assert.deepEqual([contaDeFilmes(320, 'segundo').padrao60, contaDeFilmes(320, 'segundo').kling60, contaDeFilmes(320).kling60], [5, 2, 2]) }
+  // cada página entrega a regra lida no servidor
+  const { RegrasDoCredito } = t.carrega('lib/credits/regraNaTela2701'), acha = (e) => (!e || typeof e !== 'object' ? null : e.type === RegrasDoCredito ? e.props.valor : [e.props?.children].flat(9).map(acha).find(Boolean) ?? null)
+  const semLer = { conta: 'segundo', compra: 'segundo' }, paginas = telasDoCredito(trocas, '', { '@/lib/supabase/server': { __esModule: true, createClient: () => bancoDaTela(conta('segundo', 'starter', true)) }, 'next/headers': { __esModule: true, headers: () => new Headers(), cookies: () => ({ get: () => undefined, getAll: () => [] }) } })
+  const achaNela = (e, R = paginas.carrega('lib/credits/regraNaTela2701').RegrasDoCredito) => (!e || typeof e !== 'object' ? null : e.type === R ? e.props.valor : [e.props?.children].flat(9).map((x) => achaNela(x, R)).find(Boolean) ?? null)
+  assert.deepEqual({ ...achaNela(await paginas.carrega('app/page').default({ searchParams: {} })) }, semLer, 'home'); assert.deepEqual({ ...achaNela(await paginas.carrega('app/(dashboard)/layout').default({ children: null })) }, semLer, 'telas de dentro')
+  assert.deepEqual({ ...achaNela(await paginas.carrega('app/create/[tab]/page').default({ params: { tab: 'film' }, searchParams: {} })) }, semLer, 'criar'); { const p = paginas.carrega('app/pricing/page').default({ searchParams: {} }); assert.deepEqual({ ...achaNela(await p.type(p.props)) }, semLer, 'planos') }
+  for (const l of ['app/checkout/cancelled/layout', 'app/film-complete/layout']) assert.deepEqual({ ...achaNela(await paginas.carrega(l).default({ children: null })) }, semLer, l)
+  void acha
+  // e nenhuma conta de tela ficou sem a regra
+  for (const arquivo of TELAS) {
+    const fonte = ts.createSourceFile(arquivo, m.fonte(arquivo), ts.ScriptTarget.ES2022, true, ts.ScriptKind.TSX), gancho = /useCustoDoFilme\(\)/.test(fonte.text), faltas = []
+    const olha = (n) => {
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
+        const nome = n.expression.text, args = n.arguments.map((a) => a.getText(fonte)).join(', ')
+        if (CONTAS_DE_TELA.has(nome) && !/regra|Regra/.test(args) && !SEM_REGRA.test(args) && !(nome === 'custoDoMotor' && gancho)) faltas.push(`${nome}(${args.slice(0, 60)})`)
+        if (nome === 'creditCostForDuration' && !gancho && !/regra|Regra/.test(args)) faltas.push(`${nome}(${args.slice(0, 60)})`)
+      }
+      if (ts.isImportSpecifier(n) && n.name.text === 'TIER_CREDITS' && !['app/(dashboard)/account/AccountClient.tsx', 'components/AccountPanel.tsx', 'components/pricing/PlanValueStage.tsx', 'components/offers/ContinuationCreditModal.tsx', 'components/FilmReadyFullVersionUpsell.tsx'].includes(arquivo)) faltas.push('TIER_CREDITS sem regra')
+      ts.forEachChild(n, olha)
+    }
+    olha(fonte); assert.deepEqual(faltas, [], `${arquivo}: conta de tela sem a regra`)
+  }
+}, [
+  ['quem já assina vê os planos pela regra nova', LEITOR, 'compra: assina ? conta : deQuemChega', 'compra: deQuemChega'],
+  ['a conta antiga vê o próprio preço pela regra nova', LEITOR, 'const conta = lerRegraDoCredito(data.credit_rule)', 'const conta = deQuemChega'],
+  ['o cartão de planos conta filmes pela tabela de hoje', 'components/pricing/PlanoEmCartas.tsx', 'props.segundos, useRegraDaCompra())', 'props.segundos)'],
+  ['os planos da home contam filmes pela tabela de hoje', 'components/homeZero/Planos.tsx', 'tamanho, regra)', 'tamanho)'],
+  ['o preço de cada filme na home é o de hoje', 'components/homeZero/TamanhoDoFilme.tsx', 'creditosPorFilme(segundos, regra)', 'creditosPorFilme(segundos)'],
+  ['o Starter aparece com 40 na regra nova', 'lib/credits/regraNaTela2701.ts', 'return creditosDosPlanos(useRegraDaCompra())', "return creditosDosPlanos('filme')"],
+  ['o botão do Studio mostra o preço de hoje', 'lib/create/filmNaMoldura.ts', 'f.duracao, f.regra) :', 'f.duracao) :'],
+  ['o botão do desenho mostra o preço da compra, não o da conta', 'components/kidsCartoon/KidsCartoonTemplate.tsx', "import { useRegraDaConta } from '@/lib/credits/regraNaTela2701'", "import { useRegraDaCompra as useRegraDaConta } from '@/lib/credits/regraNaTela2701'"],
+  ['a conta mostra a cota do plano pela regra da compra', 'app/(dashboard)/account/AccountClient.tsx', 'planLimitFor(tier, regraDaConta)', 'planLimitFor(tier, regraDaCompra)'],
+  ['a página de planos não entrega a regra', PAGINA_DE_PLANOS, 'const plans = <PlanosNaRegra>{pagina}</PlanosNaRegra>', 'const plans = <>{pagina}</>'],
+  ['a tela de criar não entrega a regra', CRIAR, '<RegrasDoCredito valor={await regrasNaTela()}>', '<RegrasDoCredito valor={{ conta: "filme", compra: "filme" }}>'],
+  ['as telas de dentro não entregam a regra', LAYOUT, 'valor={await regrasNaTela(supabase, user)}', "valor={{ conta: 'filme', compra: 'filme' }}"],
+  ['uma conta do filme pronto fica sem a regra', 'app/(dashboard)/generate/GenerateClient.tsx', 'kineo1Allowed: kineo1Shown, regra: regraDaCompra })', 'kineo1Allowed: kineo1Shown })'],
 ])
 
 // ── quem roda ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────

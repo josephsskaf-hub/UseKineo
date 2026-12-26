@@ -1,6 +1,8 @@
-import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft , TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, creditosDaContaNova, getFreeTierOffer, ofertaNaRegra, swapFreeTierCopy as ft, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_CREDITS_SHOWN as CREDITOS_DA_ENTRADA } from '@/lib/freeTierOffer'
+import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { VIDEO_ENGINE_COUNT_WORD, VIDEO_ENGINE_LIST_COPY, PAUSED_ENGINES_COPY, KINEO1_PUBLIC } from '@/lib/engineLaunch'
-import { TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
+import { TIER_PRICES } from '@/lib/checkoutPricing'
+import { creditosDosPlanos, regraDeQuemChega } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { CHECKOUT_CURRENCY_DISCLOSURE, formatResultCount, videosPerMonth } from '@/lib/marketingPrice'
 import { BRAND_ALIASES, BRAND_NAME, BRAND_URL } from '@/lib/brandIdentity'
 import { BRAND_DISAMBIGUATION } from '@/lib/brandIdentity' // KINEO-VISIBILIDADE-CHATGPT-2026-10-06 — kineo.studio é outra empresa
@@ -11,7 +13,10 @@ import { ASSISTANT_DEEP_LINK_FACT } from '@/lib/kineoFacts'
 import { HOME_FAQ_EDITING_ANSWER, HOME_FAQ_TIME_ANSWER } from '@/lib/growth/homeTextos'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
-const OFFER = getFreeTierOffer()
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a regra de quem chega agora, lida quando o servidor (ou a publicação, nas páginas prontas) monta este módulo.
+const REGRA = regraDeQuemChega(Date.now()), TIER_CREDITS = creditosDosPlanos(REGRA)
+const TRIAL_GRANT_CREDITS_COPY = creditosDaContaNova(REGRA), TRIAL_CREDITS_SHOWN = CARD_ENTRY_ONLY ? CREDITOS_DA_ENTRADA : TRIAL_GRANT_CREDITS_COPY
+const OFFER = ofertaNaRegra(getFreeTierOffer(), REGRA)
 const FREE_FIRST_FILM_LEAD = activeFreeFirstFilmOfferSentence(OFFER)
 
 // StructuredData — schema.org JSON-LD for Google rich results / AI search.
@@ -150,7 +155,7 @@ const softwareApplicationSchema = {
         credits: TIER_CREDITS.basic,
         // KINEO-KINEO1-FORA-2026-09-29 (conserto da revisão E1) — este JSON-LD sai em TODA página (app/layout.tsx), e o
         // Kineo 1 saiu do catálogo público: a comparação em filmes Kineo 1 só volta com KINEO1_PUBLIC=true.
-        extra: `Enough for ${formatResultCount(videosPerMonth('basic', 'cinematic_ai'), 'Seedance film')} a month${KINEO1_PUBLIC ? `, or ${formatResultCount(videosPerMonth('basic', 'fast'), 'Kineo 1 film')}` : ''}.`,
+        extra: `Enough for ${formatResultCount(videosPerMonth('basic', 'cinematic_ai', REGRA), 'Seedance film')} a month${KINEO1_PUBLIC ? `, or ${formatResultCount(videosPerMonth('basic', 'fast'), 'Kineo 1 film')}` : ''}.`,
       },
       {
         name: 'Studio',

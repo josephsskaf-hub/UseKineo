@@ -27,6 +27,7 @@ import {
   type CheckoutTier,
 } from '@/lib/checkoutPricing'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** "7" / "15" / "29" — dólares inteiros, sem centavos zerados. A escada da V6
  *  é redonda de propósito, e a copy de marketing lê melhor como "$7/mo" do que
@@ -86,19 +87,20 @@ export const STUDIO_CREDITS = TIER_CREDITS.pro
 export const MARKETING_REFERENCE_SECONDS = 60
 
 /** Custo que o servidor cobra por um vídeo de referência de 60s. */
-export function creditsPerReferenceVideo(quality: Quality): number {
-  return creditCostForDuration(quality, true, MARKETING_REFERENCE_SECONDS)
+// KINEO-CREDITO-POR-SEGUNDO-2612 — `regra` nas contas daqui para baixo: a de quem está olhando (lib/credits/regraNaTela2701.ts). Sem ela, a conta de hoje.
+export function creditsPerReferenceVideo(quality: Quality, regra?: RegraDoCredito): number {
+  return creditCostForDuration(quality, true, MARKETING_REFERENCE_SECONDS, regra)
 }
 
 /** Quantos vídeos de 60s de `quality` cabem em qualquer saldo. */
-export function videosForCredits(credits: number, quality: Quality): number {
-  const cost = creditsPerReferenceVideo(quality)
+export function videosForCredits(credits: number, quality: Quality, regra?: RegraDoCredito): number {
+  const cost = creditsPerReferenceVideo(quality, regra)
   return cost > 0 ? Math.floor(Math.max(0, credits) / cost) : 0
 }
 
 /** Quantos vídeos de 60s de `quality` cabem no grant mensal de `tier`. */
-export function videosPerMonth(tier: CheckoutTier, quality: Quality): number {
-  return videosForCredits(TIER_CREDITS[tier], quality)
+export function videosPerMonth(tier: CheckoutTier, quality: Quality, regra: RegraDoCredito = 'filme'): number {
+  return videosForCredits(creditosDoPlano(tier, regra), quality, regra)
 }
 
 /** Valor proporcional, em USD, de um gasto de créditos dentro de um plano. */
@@ -152,10 +154,10 @@ export const SEEDANCE_SHORT_FILM_CREDITS = creditCostForDuration('cinematic_ai',
 // KINEO-FILME-GRATIS-15S-2026-09-29 — o resto do saldo deixou de ser contado em "Kineo 1 video": o Kineo 1 saiu da
 // vitrine (KINEO1_PUBLIC=false) e quem compra top-up sem legado não o vê. O resto agora é contado no Seedance 1.5 de
 // 15 s, com o custo que o servidor cobra (creditCostForDuration). Os créditos vendidos não mudam — só o exemplo.
-export function describeSeedanceMix(credits: number, filmName = 'Seedance film'): string {
+export function describeSeedanceMix(credits: number, filmName = 'Seedance film', regra?: RegraDoCredito): string {
   const safe = Math.max(0, Math.floor(credits))
-  const longCost = creditsPerReferenceVideo('cinematic_ai')
-  const shortCost = creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_FILM_SECONDS)
+  const longCost = creditsPerReferenceVideo('cinematic_ai', regra)
+  const shortCost = creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_FILM_SECONDS, regra)
   const long = longCost > 0 ? Math.floor(safe / longCost) : 0
   const short = shortCost > 0 ? Math.floor((safe - long * longCost) / shortCost) : 0
   const shortNoun = `${SEEDANCE_SHORT_FILM_SECONDS}-second ${filmName}`
@@ -237,8 +239,8 @@ export const STUDIO_SCENES = scenesPerMonth('pro', 'cinematic_ai')
 
 /** A frase pronta, para não ser reescrita de formas diferentes em cada tela.
  *  Ex.: "≈ 4 finished films — 32 AI scenes". */
-export function filmsAndScenes(tier: CheckoutTier, quality: Quality = 'cinematic_ai'): string {
-  const films = videosPerMonth(tier, quality)
+export function filmsAndScenes(tier: CheckoutTier, quality: Quality = 'cinematic_ai', regra?: RegraDoCredito): string {
+  const films = videosPerMonth(tier, quality, regra)
   return `≈ ${films} finished ${films === 1 ? 'film' : 'films'} — ${films * SCENES_PER_FILM} AI scenes`
 }
 
@@ -263,8 +265,8 @@ export function filmsAndScenes(tier: CheckoutTier, quality: Quality = 'cinematic
 /** Custo em dólares de um filme pronto de `quality` dentro do plano `tier`.
  *  Deriva de TIER_PRICES ÷ videosPerMonth — as mesmas fontes que a Stripe
  *  cobra e que o webhook credita. Zero se o plano não fecha um filme. */
-export function costPerFilmUsd(tier: CheckoutTier, quality: Quality = 'cinematic_ai'): number {
-  const filmes = videosPerMonth(tier, quality)
+export function costPerFilmUsd(tier: CheckoutTier, quality: Quality = 'cinematic_ai', regra?: RegraDoCredito): number {
+  const filmes = videosPerMonth(tier, quality, regra)
   if (filmes <= 0) return 0
   return TIER_PRICES[tier].usd / 100 / filmes
 }
@@ -282,6 +284,9 @@ export const BEST_COST_PER_FILM_USD = Math.min(
 
 /** "$3.50" — o rótulo pronto, arredondado para centavo. */
 export const BEST_COST_PER_FILM = `$${BEST_COST_PER_FILM_USD.toFixed(2)}`
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — o mesmo rótulo pela regra de quem está olhando. */
+export const bestCostPerFilm = (regra?: RegraDoCredito): string =>
+  `$${Math.min(...(['starter', 'basic', 'pro'] as CheckoutTier[]).map((t) => costPerFilmUsd(t, 'cinematic_ai', regra)).filter((v) => v > 0)).toFixed(2)}`
 
 // KINEO-TRAFEGO-2310 — CheckoutCurrency é a referência de vitrine em USD;
 // lib/settlementCurrency.ts governa a liquidação em BRL para o Brasil.
@@ -309,22 +314,22 @@ export const IMG_NANOBANANA_CR = 5
 const VOICE_TTS_CR = 2
 
 /** "até N imagens" no plano — pela imagem mais barata (número honesto: "up to"). */
-export function imagesFor(tier: CheckoutTier): number {
-  return Math.floor(TIER_CREDITS[tier] / IMG_CHEAPEST_CR)
+export function imagesFor(tier: CheckoutTier, regra: RegraDoCredito = 'filme'): number {
+  return Math.floor(creditosDoPlano(tier, regra) / IMG_CHEAPEST_CR)
 }
 
 /** Quantas gerações Nano Banana o plano compra (o número que o Higgsfield usa). */
-export function nanoBananasFor(tier: CheckoutTier): number {
-  return Math.floor(TIER_CREDITS[tier] / IMG_NANOBANANA_CR)
+export function nanoBananasFor(tier: CheckoutTier, regra: RegraDoCredito = 'filme'): number {
+  return Math.floor(creditosDoPlano(tier, regra) / IMG_NANOBANANA_CR)
 }
 
 /** Quantos voiceovers TTS o plano compra. */
-export function voiceoversFor(tier: CheckoutTier): number {
-  return Math.floor(TIER_CREDITS[tier] / VOICE_TTS_CR)
+export function voiceoversFor(tier: CheckoutTier, regra: RegraDoCredito = 'filme'): number {
+  return Math.floor(creditosDoPlano(tier, regra) / VOICE_TTS_CR)
 }
 
 /** Quantos filmes de um MOTOR específico o plano compra — "2 Omni Flash films"
  *  no Studio, "2 Kling 2.5" no Creator. Mesma régua do caixa (creditCostFor). */
-export function filmsOn(tier: CheckoutTier, quality: Quality): number {
-  return videosPerMonth(tier, quality)
+export function filmsOn(tier: CheckoutTier, quality: Quality, regra?: RegraDoCredito): number {
+  return videosPerMonth(tier, quality, regra)
 }

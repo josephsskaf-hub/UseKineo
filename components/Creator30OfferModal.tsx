@@ -22,10 +22,12 @@ import { PROMO_CARDS_LIVE } from '@/lib/growth/promoCards' // KINEO-SEM-CARD-DE-
 import { useEffect, useState } from 'react'
 import { formatCheckoutMoney, TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
 import { videosPerMonth } from '@/lib/marketingPrice'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 const SEEN_KEY = 'kineo_creator30_seen'
 
 export default function Creator30OfferModal() {
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
   const [open, setOpen] = useState(false)
   // KINEO-CREATOR50-2026-08-24 — o modal virou bilíngue de desconto: o
   // servidor diz QUAL oferta esta conta tem (CREATOR30 ou CREATOR50) e o
@@ -118,7 +120,7 @@ export default function Creator30OfferModal() {
         {/* UI#3 — os três fatos que vendem, em vez de prosa corrida. */}
         <ul style={{ color: '#c7c7cc', fontSize: 12.5, lineHeight: 1.7, margin: '0 0 14px', paddingLeft: 18 }}>
           {/* KINEO-FILME-GRATIS-15S-2026-09-29 — sem a parcela do motor de stock (fora do catálogo público). */}
-          <li>{TIER_CREDITS.basic} credits — {videosPerMonth('basic', 'cinematic_ai')} Standard films</li>
+          <li>{TIER_CREDITS.basic} credits — {videosPerMonth('basic', 'cinematic_ai', regra)} Standard films</li>
           <li>Standard and Kling 4.0 films</li>
           <li>Watermark-free exports + AI images, audio studio and HD enhance</li>
         </ul>

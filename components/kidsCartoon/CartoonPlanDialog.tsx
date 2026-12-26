@@ -14,6 +14,7 @@ import type { KidsCartoonDuration, KidsCharacter } from '@/lib/kidsCartoon/kidsC
 import { cartoonPlanSample } from '@/lib/kidsCartoon/cartoonPlanSample'
 import { CARTOON_FREE_FILM_HREF } from '@/lib/kidsCartoon/cartoonFreeFilm'
 import { usePrimeiroMes } from '@/components/pricing/usePrimeiroMes'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import styles from './CartoonPlanDialog.module.css'
 
 type Props = {
@@ -51,7 +52,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const signingIn = useRef(false)
   const [retryGuard, setRetryGuard] = useState(false)
   const currency = priceState === 'usd' || priceState === 'brl' ? priceState : null
-  const plans = cartoonPlans(duration, currency ?? 'usd')
+  const plans = cartoonPlans(duration, currency ?? 'usd', useRegraDaCompra())
   const [{ tier, goal }, setSelection] = useState(() => reopenCartoonPlan(previousChoice, plans, Date.now()))
   const [checking, setChecking] = useState(false)
   const [problem, setProblem] = useState<'storage' | 'verify' | null>(null)

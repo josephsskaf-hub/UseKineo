@@ -15,6 +15,7 @@ import type { FilmReference } from '@/lib/create/filmReference'
 import { LINHA_DO_FILME_GRATIS } from '@/lib/growth/filmeGratisNaCaixa'
 import { MOTOR_PADRAO, ROTULO_PADRAO, custoNoBotao, duracoesDoMotor, durationOnSwitch, kling4AoVivo } from '@/lib/create/motorOpcional'
 import { engineDisplayName } from '@/lib/enginePlanGate'
+import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { KLING4_PAID_COPY } from '@/lib/kling4PaidPresentation'
 import { STUDIO_VIVO_2412 } from '@/lib/create/studioVivo2412'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
@@ -42,6 +43,7 @@ const VIVO = STUDIO_VIVO_2412 === 'public'
 /** A tela do Film. O estado, as recusas, o preço e o pedido continuam sendo do StudioSimples. */
 export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean; reference?: FilmReference }) {
   const t = useFluxoCopy(), ideiaDe = useIdeiaDoExemplo()
+  const regra = useRegraDaConta() // KINEO-CREDITO-POR-SEGUNDO-2612
   const celular = useCelular()
   const advanced = useFilmAdvanced(c)
   const aviso = useFilmReadyPermission()
@@ -203,7 +205,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   // numa escolha só, na linha, com os créditos de cada um. O número é o mesmo do botão: custoNoBotao (motor) e hd.preco (1080p).
   const duracaoCom = (motor: string) => durationOnSwitch(c.duracao, duracoesDoMotor(motor, kling4AoVivo(c.kling4)))
   const linhaDoMotor = (motor: string, dica: string) => {
-    const segundos = duracaoCom(motor), creditos = custoNoBotao(motor, segundos, c.kling4)
+    const segundos = duracaoCom(motor), creditos = custoNoBotao(motor, segundos, c.kling4, regra)
     return <small>{t(dica)}{creditos === null ? '' : ' · ' + comNumeros(t, creditos + ' credits')}{segundos === c.duracao ? '' : ' · ' + comNumeros(t, segundos + ' s')}</small>
   }
   const seletorDeQualidade: Ajuste[] = [{ id: 'qualidade', nome: 'Quality', valor: c.motor !== MOTOR_PADRAO ? engineDisplayName(c.motor) : hdLigado ? '1080p picture' : ROTULO_PADRAO, naLinha: true, aoAbrir: c.abrirMotores,

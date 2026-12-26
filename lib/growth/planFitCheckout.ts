@@ -6,6 +6,7 @@ import {
   type PlanFitQuality,
 } from '@/lib/growth/planFit'
 import type { CheckoutCurrency, CheckoutTier } from '@/lib/checkoutPricing'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const PLAN_FIT_CHECKOUT_ORIGIN = 'plan_fit_first_delivery' as const
 
@@ -75,6 +76,7 @@ export function verifyPlanFitCheckoutContext(
   params: URLSearchParams,
   actualTier: string,
   currency: CheckoutCurrency,
+  regra?: RegraDoCredito,
 ): VerifiedPlanFitCheckoutContext | null {
   if (params.get('checkout_origin') !== PLAN_FIT_CHECKOUT_ORIGIN) return null
   if (actualTier !== 'starter' && actualTier !== 'basic' && actualTier !== 'pro') return null
@@ -96,6 +98,7 @@ export function verifyPlanFitCheckoutContext(
     seconds,
     monthlyFilms: monthlyVideos,
     currency,
+    regra,
   })
   if (!result.plan || result.plan.tier !== requestedTier) return null
 
@@ -121,8 +124,9 @@ export function readPlanFitCheckoutReturn(
   params: URLSearchParams,
   actualTier: string,
   currency: CheckoutCurrency,
+  regra?: RegraDoCredito,
 ): PlanFitCheckoutReturnSummary | null {
-  const context = verifyPlanFitCheckoutContext(params, actualTier, currency)
+  const context = verifyPlanFitCheckoutContext(params, actualTier, currency, regra)
   if (!context) return null
 
   return {

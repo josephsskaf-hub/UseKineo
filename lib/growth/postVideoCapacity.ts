@@ -1,4 +1,5 @@
-import { TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
+import type { CheckoutTier } from '@/lib/checkoutPricing'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
 import { nomePublicoDoMotor, supportedDurationsFor } from '@/lib/durationByEngine'
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
@@ -23,6 +24,8 @@ export interface PostVideoCapacityInput {
   kineo1Allowed?: boolean | null
   /** Required by the canonical premium-engine grandfather rule. */
   profileCreatedAt?: string | null
+  /** A regra que vale na compra (useRegraDaCompra). Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 type UnavailableReason =
@@ -71,7 +74,7 @@ export function getPostVideoCapacity(input: PostVideoCapacityInput): PostVideoCa
   if (!['starter', 'basic', 'pro'].includes(input.tier)) {
     return { status: 'unavailable', reason: 'unknown_plan', monthlyCredits: null }
   }
-  const monthlyCredits = TIER_CREDITS[input.tier]
+  const monthlyCredits = creditosDoPlano(input.tier, input.regra ?? 'filme')
   const unavailable = (reason: UnavailableReason): PostVideoCapacity => ({
     status: 'unavailable', reason, monthlyCredits,
   })
@@ -101,7 +104,7 @@ export function getPostVideoCapacity(input: PostVideoCapacityInput): PostVideoCa
   }
   // A monthly subscription always uses paid costs; the free first-film grant
   // must never inflate this calculation (notably Kineo 1's free cost of zero).
-  const creditsPerFilm = creditCostForDuration(quality as Quality, true, seconds)
+  const creditsPerFilm = creditCostForDuration(quality as Quality, true, seconds, input.regra)
   if (!Number.isSafeInteger(monthlyCredits) || monthlyCredits <= 0
     || !Number.isSafeInteger(creditsPerFilm) || creditsPerFilm <= 0) {
     return unavailable('invalid_cost')

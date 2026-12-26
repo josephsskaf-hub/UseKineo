@@ -166,9 +166,10 @@ import { PLAN_LIST } from '@/lib/pricing'
 // de redigitar o número.
 import {
   creditCostFor,
-  creditCostForDuration,
   normalizeQuality,
 } from '@/lib/credits/engineCost'
+import { useCreditosDosPlanos, useCustoDoFilme, useRegraDaCompra, useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { creditCostForDuration as custoPorDuracao } from '@/lib/credits/engineCost' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { enginePaused } from '@/lib/engineLaunch' // KINEO-MOTOR-EM-MANUTENCAO-2026-09-15
 import { H3MAX_PUBLIC } from '@/lib/engineLaunch' // KINEO-H3MAX-2026-10-13
 import { SEEDANCE_SHORT_SECONDS, supportedDurationsFor } from '@/lib/durationByEngine' // KINEO-SEEDANCE-15S-2026-09-29
@@ -226,9 +227,8 @@ import { decidePostDownloadAsk, postDownloadEyebrow } from '@/lib/growth/postDow
 // eram literais em três caixas de venda desta tela. Ver o bloco "QUANTOS FILMES
 // O PLANO REALMENTE FAZ" em lib/marketingPrice.ts.
 import {
-  BEST_COST_PER_FILM,
+  bestCostPerFilm,
   CHECKOUT_CURRENCY_DISCLOSURE,
-  CREATOR_AI_FILMS,
   creditsPerReferenceVideo,
   describeSeedanceMix,
   videosForCredits,
@@ -308,7 +308,6 @@ import {
   // deixou de ser literal: ele agora deriva preco E creditos da MESMA tabela
   // que a rota da Stripe cobra.
   INTRO_CREDITS,
-  TIER_CREDITS,
   PACK_CREDITS,
   // KINEO-TRIAL-1DOLAR-NA-ENTREGA-2026-09-07 — os três números da porta de $1
   // saem da MESMA tabela que a rota da Stripe usa para cobrar e conceder.
@@ -1321,6 +1320,11 @@ export default function GenerateClient({
 }) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — duas contas nesta tela: quanto um filme custa para esta conta (o número que o servidor cobra dela) e o que um plano
+  // compra para quem assinar agora. As linhas de baixo chamam os nomes de sempre e recebem a conta certa.
+  const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra()
+  const creditCostForDuration = useCustoDoFilme(), TIER_CREDITS = useCreditosDosPlanos()
+  const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai', regraDaCompra), BEST_COST_PER_FILM = bestCostPerFilm(regraDaCompra)
   const kling4DispatchAvailability = useKling4PaidAvailability()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -6217,6 +6221,7 @@ export default function GenerateClient({
     trialPhase: trialPostVideoPhase,
     credits,
     deliveredQuality: quality,
+    regra: regraDaConta, // KINEO-CREDITO-POR-SEGUNDO-2612
   })
   // KINEO-TRIAL-REPEAT-BEFORE-CHECKOUT-2026-08-30 — o saldo restante não é
   // uma objeção de venda; é combustível para provar valor outra vez. A coorte
@@ -6231,6 +6236,7 @@ export default function GenerateClient({
     preferredDuration: duration,
     // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — sem Kineo 1 na tela, o episódio que o saldo paga é o Seedance de 15 s.
     shortFilm: entrada15 && !kineo1Shown ? { seconds: SEEDANCE_SHORT_SECONDS } : null,
+    regra: regraDaConta, // KINEO-CREDITO-POR-SEGUNDO-2612
   })
   // KINEO-TRIAL-WATERMARK-2026-09-07 — ESTA CONDIÇÃO ERA UM SEGUNDO DONO DA
   // VERDADE. Ela reconstruía, no navegador, a decisão que /api/compose toma no
@@ -6316,6 +6322,7 @@ export default function GenerateClient({
         quality: planFitNormalizedQuality,
         seconds: duration,
         kling4PaidLive: kling4DispatchAvailability?.paidLive ?? null,
+        regra: regraDaConta, // KINEO-CREDITO-POR-SEGUNDO-2612
       })
   const cleanDownloadUpsell = decideCleanDownloadUpsell({
     trigger: cleanReadyTrigger,
@@ -6733,6 +6740,7 @@ export default function GenerateClient({
       trialPhase: trialOfferPhaseForImpression,
       credits,
       deliveredQuality: quality,
+      regra: regraDaConta, // KINEO-CREDITO-POR-SEGUNDO-2612
     })
     const repeatForImpression = decideTrialRepeatBeforeCheckout({
       trialPhase: trialOfferPhaseForImpression,
@@ -6740,6 +6748,7 @@ export default function GenerateClient({
       bridgeEligible: balanceBridgeForImpression.eligible,
       preferredDuration: duration,
       shortFilm: entrada15 && !kineo1Shown ? { seconds: SEEDANCE_SHORT_SECONDS } : null, // KINEO-ENTRADA-SEEDANCE15 (o MESMO que o JSX)
+      regra: regraDaConta, // KINEO-CREDITO-POR-SEGUNDO-2612
     })
     // KINEO-SLOT-IMPRESSAO-DIZ-A-VERDADE-2026-09-07 — QUEM DECIDE O NOME DO
     // EVENTO É QUEM DECIDE O JSX.
@@ -12799,7 +12808,7 @@ export default function GenerateClient({
       parent: selectedInThisEditor.current ?? (searchParams && filmeDeOrigemDoLink(searchParams)),
       originalText: selectedInThisEditor.current ? originalEpisodeText.current : searchParams?.get('prompt'),
       prompt, reason: resolvedReason, neverPaid: notPaidProven && activationAccountStatus === 'free', subscriber: paidAccount,
-      freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: selectedCost, balance: credits, films: recentVideos,
+      freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: selectedCost, balance: credits, films: recentVideos, regra: regraDaCompra,
     }) : null
     // SEGUNDO-FILME-2512 — quem já tem um filme e tenta outro vai à página de planos com a ideia no topo, e não a uma janela por cima do estúdio.
     // O "voltar" cai na caixa do filme, com a ideia dentro. Sem a ideia guardada, e na continuação de um episódio (que tem a oferta dela), vale a janela de sempre.
@@ -13652,14 +13661,19 @@ export default function GenerateClient({
   // (a regra do /api/stripe/checkout) sabe ler. Derivado dos mesmos booleanos
   // que a tela ja usa; nao ha uma segunda fonte de verdade de plano aqui.
   const serverPlanName = isStudio ? 'pro' : isCreator ? 'basic' : isStarter ? 'starter' : 'free'
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — depois de assinar, este filme custa pela regra da compra (o 1080p segue o dobro). Só o Standard muda.
+  const custoNaCompra = mode === 'cinematic_ai' && aiEngine === 'seedance' && regraDaCompra !== regraDaConta
+    ? selectedCost / creditCostForDuration('cinematic_ai', true, duration) * custoPorDuracao('cinematic_ai', true, duration, regraDaCompra) : selectedCost
   const limitPurchaseFit = calculateLimitPurchaseFit({
+    regra: regraDaCompra,
+    requiredNaCompra: custoNaCompra,
     balance: credits,
     requiredCredits: selectedCost,
     isSubscriber: isStarter || isCreator || isStudio,
     plan: serverPlanName,
   })
   // The invitation uses the current credit ruler and the public Standard name when the short offer is live.
-  const shareRewardMixLabel = describeSeedanceMix(30, publicStandardShortFilmLabel(15, '9:16') ? 'Standard film' : undefined)
+  const shareRewardMixLabel = describeSeedanceMix(30, publicStandardShortFilmLabel(15, '9:16') ? 'Standard film' : undefined, regraDaConta)
 
   // ═══ KINEO-CUSTO-VISIVEL-2026-08-23 — o custo de CADA duração, antes do
   // clique. Decisão B do fundador (23/08), e o caso que a motivou: 6 pessoas
@@ -14434,7 +14448,7 @@ export default function GenerateClient({
   const ladderPrimaryPlanLabel = postVideoOfferDecision.primaryPlanLabel
   // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — sem Kineo 1 na tela, o plano não é vendido em "Kineo 1 quick videos".
   // BEGIN COMPRA-CLAREZA-2610 capacity
-  const ladderCapacity = getPostVideoCapacity({ tier: ladderPrimaryTier, quality: planFitQuality, seconds: duration, kineo1Allowed: kineo1Shown })
+  const ladderCapacity = getPostVideoCapacity({ tier: ladderPrimaryTier, quality: planFitQuality, seconds: duration, kineo1Allowed: kineo1Shown, regra: regraDaCompra })
   const ladderPrimaryOutputLabel = ladderCapacity.status === 'ready'
     ? `up to ${ladderCapacity.filmsPerMonth} new ${ladderCapacity.seconds}-second ${ladderCapacity.engineName} films if all monthly credits go to this setup`
     : null
@@ -14561,6 +14575,7 @@ export default function GenerateClient({
     quality: planFitNormalizedQuality,
     seconds: finalVideoSeconds ?? duration,
     kling4PaidLive: kling4DispatchAvailability == null ? null : kling4DispatchAvailability.paidLive === true,
+    regra: regraDaCompra, // KINEO-CREDITO-POR-SEGUNDO-2612
   })
   const cleanUpsellPrice = postVideoGeoConfirmed && postVideoCurrency
     ? (cleanUpsell.tier === 'basic' ? formatCheckoutMoney(postVideoCurrency, getTierPrice('basic', postVideoCurrency, postVideoRegion)) : postVideoRenewalPrice)
@@ -15553,7 +15568,7 @@ export default function GenerateClient({
     'full_version', 'done_screen_top')
   // Keep the player and free MP4 outside this slot. Only replace the longer-film
   // offer on a playable, marked, free delivery. The server verifies the copy.
-  const readyLabels = phase === 'done' && sameFilmEligible ? sameFilmCopy(capacityLocale, 'standard', null) : null
+  const readyLabels = phase === 'done' && sameFilmEligible ? sameFilmCopy(capacityLocale, 'standard', null, 0, regraDaCompra) : null
   const readyEpisode = readyEpisodeTitle(publicVideoId, nextEpisode)
   const readyOfferForFilm = (ordinaryOffer: React.ReactNode) =>
     READY_CARD_2312 === 'same_film' && sameFilmEligible && fullVersionOfferEligible && publicVideoId && !playerFailed
@@ -16337,6 +16352,7 @@ export default function GenerateClient({
           plan={serverPlanName}
           balance={credits}
           requiredCredits={selectedCost}
+          requiredNaCompra={custoNaCompra} // KINEO-CREDITO-POR-SEGUNDO-2612
           // KINEO-UPGRADE-MODAL-CURRENCY-2026-08-06 — o MESMO estado de moeda
           // da tela (resolvido pelo /api/geo assim que este modal abre). Uma
           // resolução por tela, não uma por modal.
@@ -19255,6 +19271,7 @@ export default function GenerateClient({
                       // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — a saída barata é o Seedance de 15 s; o Kineo 1 só para quem o tem.
                       kineo1Allowed: kineo1Shown,
                       shortSeedanceSeconds: entrada15 ? SEEDANCE_SHORT_SECONDS : null,
+                      regra: regraDaConta, // KINEO-CREDITO-POR-SEGUNDO-2612
                     })}
                   </p>
                 )}
@@ -20262,7 +20279,7 @@ export default function GenerateClient({
                                 cabeçalho. O número sai da fonte única; sem
                                 Starter em PLAN_LIST o texto volta ao antigo. */}
                             {STARTER_PLAN_FACTS
-                              ? <>Prefer clean exports now? Plans start at {STARTER_PLAN_FACTS.priceLabel}/month for {STARTER_PLAN_FACTS.credits} credits. See plans →</>
+                              ? <>Prefer clean exports now? Plans start at {STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →</>
                               : 'Prefer clean exports now? See paid plans →'}
                           </button>}
                         </>
@@ -20341,7 +20358,7 @@ export default function GenerateClient({
                         style={{ color: 'var(--accent)', background: 'transparent', border: 'none', cursor: 'pointer' }}
                       >
                         When the trial credits run out, plans start at{' '}
-                        {STARTER_PLAN_FACTS.priceLabel}/month for {STARTER_PLAN_FACTS.credits} credits. See plans →
+                        {STARTER_PLAN_FACTS.priceLabel}/month for {TIER_CREDITS.starter} credits. See plans →
                       </button>
                     )}
                   </div>
@@ -22775,6 +22792,8 @@ function UpsellSection({
   /** Inline English error from the parent's launcher. */
   checkoutError?: string | null
 }) {
+  const regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai', regraDaCompra)
   return (
     <section
       className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
@@ -22863,7 +22882,7 @@ function UpsellSection({
           {/* ⚠️ KINEO-PRICING-V6-2026-08-19 — mesma promessa quebrada da linha
               acima. Quem quiser o filme Hollywood precisa do Studio (160 cr);
               o "20 credits each" agora vem de creditCostFor(). */}
-          <li>~{CREATOR_AI_FILMS} 60-second AI Generated videos every month ({creditsPerReferenceVideo('cinematic_ai')} credits each)</li>
+          <li>~{CREATOR_AI_FILMS} 60-second AI Generated videos every month ({creditsPerReferenceVideo('cinematic_ai', regraDaCompra)} credits each)</li>
           <li>Every scene generated by AI — cinematic feel</li>
           <li>Download MP4 · Captions included · No watermark</li>
         </ul>
@@ -23414,6 +23433,7 @@ function ModeSelector({
   // estava sem saldo — em todas existia uma combinação motor×duração que o
   // saldo pagava. A tela só nunca disse qual. Aqui ela passa a dizer, ANTES do
   // roteiro e ANTES do clique. Sem preço, sem plano, sem oferta: dois números.
+  const creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço desta conta
   const CUSTO_POR_MOTOR: Record<string, Parameters<typeof creditCostForDuration>[0]> = {
     seedance: 'cinematic_ai',
     kling: 'cinematic_kling',
@@ -24190,6 +24210,7 @@ function UpgradeModal({
   plan = null,
   balance = null,
   requiredCredits = 0,
+  requiredNaCompra,
   checkoutError = null,
   currency = null,
   region = 'standard',
@@ -24233,6 +24254,8 @@ function UpgradeModal({
   plan?: string | null
   balance?: number | null
   requiredCredits?: number
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — o preço do mesmo pedido depois de assinar: é com ele que o plano tem de fechar. */
+  requiredNaCompra?: number
   /** Inline English error from the parent's plan-row launcher. */
   checkoutError?: string | null
   /**
@@ -24290,6 +24313,7 @@ function UpgradeModal({
    */
   filmFirst?: { filmsDelivered: number | null; idea: string | null; onRegionFreeFilm: () => void } | null
 }) {
+  const regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos(), BEST_COST_PER_FILM = bestCostPerFilm(regraDaCompra) // KINEO-CREDITO-POR-SEGUNDO-2612
   // KINEO-CHECKOUT-TRIAGE-2026-07-25 — the top-up buttons below were raw
   // window.location.href with only `loading` (a prop that is never true for
   // them) as a guard. Their own launcher, separate from the plan rows above.
@@ -24311,7 +24335,7 @@ function UpgradeModal({
   const naLingua = useNaLingua()
   const topupPurchasable = canPurchaseCreditTopup(plan)
   const purchaseFit = reasonHasCreditFit
-    ? calculateLimitPurchaseFit({ balance, requiredCredits, isSubscriber, plan })
+    ? calculateLimitPurchaseFit({ balance, requiredCredits, isSubscriber, plan, regra: regraDaCompra, requiredNaCompra })
     : null
   // ═══ KINEO-PAREDE-V1-2026-09-23 — QUEM VÊ A PAREDE COM O FILME NA FRENTE ═══
   // Razão de FALTA DE CRÉDITO (trial_spent/credits/trial_ended/trial_stalled),
@@ -24381,7 +24405,7 @@ function UpgradeModal({
   // Enquanto `currency` for null nada de dinheiro é escrito.
   function planUnlockLine(tier: 'starter' | 'basic' | 'pro'): string {
     const credits = TIER_CREDITS[tier]
-    const aiVideos = videosPerMonth(tier, 'cinematic_ai')
+    const aiVideos = videosPerMonth(tier, 'cinematic_ai', regraDaCompra)
     // K17 — O RESULTADO ANTES DA UNIDADE INTERNA. A linha dizia
     // "150 credits / month · up to 7 AI-generated videos": pedia que o
     // comprador fizesse a divisao de cabeca para saber o que estava
@@ -24821,7 +24845,7 @@ function UpgradeModal({
               && purchaseFit.recommended.id === tier
             const recommended = recommendedForRequest || (!purchaseFit && !!plan.recommended)
             const availableAfterPurchase = purchaseFit
-              ? purchaseFit.balance + firstPurchaseCredits(tier)
+              ? purchaseFit.balance + firstPurchaseCredits(tier, regraDaCompra)
               : null
             return (
               <button
@@ -25169,6 +25193,7 @@ function UrgencyModal({
   /** Inline English error from the parent's launcher. */
   checkoutError?: string | null
 }) {
+  const TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   const expired = remaining <= 0
   const mm = String(Math.floor(remaining / 60)).padStart(2, '0')
   const ss = String(remaining % 60).padStart(2, '0')

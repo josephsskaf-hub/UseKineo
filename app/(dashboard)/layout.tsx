@@ -85,6 +85,8 @@ import ScenePreviewResumeBanner from '@/components/ScenePreviewResumeBanner' // 
 import { trialBannerReserveExpected } from '@/lib/layout/trialBannerReserve' // KINEO-STUDIO-CLS-2026-10-13
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { SiteNovoProvider } from '@/lib/siteNovoContext'
+import { RegrasDoCredito } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 // KINEO-ACQ-SPRINT-2026-07-29 — KEEP THE APP OUT OF THE SEARCH INDEX.
 //
@@ -167,6 +169,7 @@ export default async function DashboardLayout({
   const siteNovoActive = isSiteNovoExposedForEmail(user?.email)
 
   return (
+    <RegrasDoCredito valor={await regrasNaTela(supabase, user)}>
     <SiteNovoProvider active={siteNovoActive}>
     <DashboardShell
       userEmail={profile?.email ?? user?.email ?? ''}
@@ -239,5 +242,6 @@ export default async function DashboardLayout({
       {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal key={user.id} userKey={user.id.slice(0, 8)} actor={user.id} />}
     </DashboardShell>
     </SiteNovoProvider>
+    </RegrasDoCredito>
   )
 }

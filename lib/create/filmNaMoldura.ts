@@ -15,6 +15,7 @@
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { contaPagaNaTela } from '@/lib/growth/contaPagaNaTela'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { MOTOR_PADRAO, custoNoBotao, motoresCandidatos } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
 
 /** O corpo de GET /api/credits prova plano pago? (true só com sinal explícito; ausente, nulo ou de outro tipo = false) */
@@ -24,9 +25,9 @@ export function contaPagaDoSaldo(payload: unknown): boolean {
   return contaPagaNaTela({ hasPaid: d.hasPaid === true, isStarter: d.isStarter === true, isCreator: d.isCreator === true, isStudio: d.isStudio === true, planoLido: false, provadoQueNaoPaga: false }) === true
 }
 
-export function precoDoGenerate(f: { motor: string; duracao: number; contaPaga: boolean; showTariff?: boolean; palavraPorPalavra: boolean; texto: string; opcoesDuracao: readonly number[]; kling4?: unknown }): number | null {
+export function precoDoGenerate(f: { motor: string; duracao: number; contaPaga: boolean; showTariff?: boolean; palavraPorPalavra: boolean; texto: string; opcoesDuracao: readonly number[]; kling4?: unknown; /** A regra da conta (useRegraDaConta). */ regra?: RegraDoCredito }): number | null {
   if ((!f.contaPaga && !f.showTariff) || f.palavraPorPalavra || (f.motor !== MOTOR_PADRAO && !motoresCandidatos().includes(f.motor))) return null
   const pedida = readPastedDirectives(f.texto, f.opcoesDuracao).suggestedDuration
   if (pedida !== null && pedida !== f.duracao) return null
-  return f.motor === MOTOR_PADRAO ? creditCostForDuration('cinematic_ai', true, f.duracao) : custoNoBotao(f.motor, f.duracao, f.kling4)
+  return f.motor === MOTOR_PADRAO ? creditCostForDuration('cinematic_ai', true, f.duracao, f.regra) : custoNoBotao(f.motor, f.duracao, f.kling4, f.regra)
 }
