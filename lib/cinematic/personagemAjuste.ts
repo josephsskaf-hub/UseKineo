@@ -24,6 +24,7 @@
 //      cena cola ", characters act naturally within the scene" em TODA cena. Agora a cena sem personagem cujo visual não mostra
 //      ninguém perde essa cláusula e ganha "No people, no human figures and no faces anywhere in this shot."
 // Guardião: scripts/test-meta95-personagem-ajuste-2010.mjs (executa este arquivo com os 3 roteiros reproduzidos à mão + mutantes).
+import { textoParaAchar2612 } from '@/lib/cinematic/papelDoNome2612' // KINEO-PAPEL-DO-NOME-2612
 import {
   elencoDeterministico, cenasComPersonagem, promptDoStillComFolha, mensagensDoCasting, lerCasting, ensaioDoPersonagem, custoDoPersonagemUsd, PERSONAGEM_MAX_STILLS,
   PERSONAGEM_CASTING_MODELO, PERSONAGEM_CASTING_PRAZO_MS, type FichaDePersonagem,
@@ -245,7 +246,7 @@ export const PRONOME_COM_SEGUNDO_0412: boolean = true // desligar = false (origi
 function quemNaFala(fala: string, elenco: ReadonlyArray<FichaDePersonagem>, anterior: readonly string[]): string[] {
   const f = String(fala ?? '')
   if (!f.trim()) return []
-  const nomes = elenco.filter((e) => palavra(e.nome.replace(/^the\s+/i, '')).test(f) || (e.nucleo.toLowerCase() !== e.nome.toLowerCase() && palavra(e.nucleo).test(f))).map((e) => e.nome)
+  const nomes = elenco.filter((e) => { const f2612 = textoParaAchar2612(f, e, elenco); return palavra(e.nome.replace(/^the\s+/i, '')).test(f2612) || (e.nucleo.toLowerCase() !== e.nome.toLowerCase() && palavra(e.nucleo).test(f2612)) }).map((e) => e.nome) // KINEO-PAPEL-DO-NOME-2612
   const ele = /\b(?:he|him|his|himself)\b/i.test(f)
   const ela = /\b(?:she|her|hers|herself)\b/i.test(f)
   const porPronome = anterior.filter((n) => { const e = elenco.find((x) => x.nome === n); return !!e && ((ele && e.genero === 'man') || (ela && e.genero === 'woman') || ((ele || ela) && elenco.length === 1 && e.tipo !== 'humano')) })
