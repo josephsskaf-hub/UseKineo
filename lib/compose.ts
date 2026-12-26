@@ -28,7 +28,7 @@ import { verifyObservedSpeech } from '@/lib/cinematic/speechContract'
 import { probeMp4DurationSeconds } from '@/lib/mp4Duration'
 import { falarNumerosParaTts } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"]: número por extenso só no que vai à TTS
 import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
-import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
+import { duracaoUtilFilmagemOmni0612, limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
 import { esticarAteAImagemOmni1112 } from '@/lib/cinematic/omniFimAteAImagem1112' // KINEO-FIM-ATE-A-IMAGEM-1112
 import { imagemLentaParaOFim2412 } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
 import { totalComFolga2612, velocidadeDoClipe2612, velocidadeQueGuardaAsEntradas2612 } from '@/lib/cinematic/folgaNoFim2612' // KINEO-FOLGA-NO-FIM-2612
@@ -2611,7 +2611,10 @@ export function buildCreatomateSource({
   if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(totalDuration, masterDuration === realAudioDuration ? masterDuration : null)
   // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — a voz já refeita ainda passa da imagem dos blocos? Os blocos tocam mais devagar (nunca abaixo de 80 %) e o
   // filme acaba depois da última palavra, em vez de no meio da frase. null = nada muda.
-  const blocosInteiros2612 = omniMultiBloco === true && !hasAvatar && clipSeconds?.length === clipUrls.length && cleanClips.length === clipUrls.length
+  const assinados2612 = !hasAvatar && clipSeconds?.length === clipUrls.length && cleanClips.length === clipUrls.length
+  // KINEO-FOLGA-NO-FIM-2612 — nos outros filmes de clipes assinados (Kling 2.5), a voz cabia e só a folga passa da imagem: sem isto, 0,3 s do primeiro clipe voltavam no fim
+  const soAFolga2612 = assinados2612 && omniMultiBloco !== true && totalDuration > semFolga2612 && semFolga2612 <= (duracaoUtilFilmagemOmni0612(clipSeconds) ?? 0)
+  const blocosInteiros2612 = assinados2612 && (omniMultiBloco === true || soAFolga2612)
   let velocidadeMaxima2612 = 1
   if (blocosInteiros2612 && totalDuration > semFolga2612 && Array.isArray(clipSeconds) && clipSpeech?.wordStarts?.length === clipSeconds.length && clipSpeech.narrationWords?.length > 0) {
     // KINEO-FOLGA-NO-FIM-2612 — onde cada bloco entraria sem a folga: com ela, nenhum entra mais tarde
