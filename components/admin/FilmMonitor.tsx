@@ -72,7 +72,7 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
       const json = await res.json() as FilmMonitorSnapshot
       if (!Array.isArray(json.recent) || !Array.isArray(json.reviews) || !Number.isFinite(Date.parse(json.checked))) throw Error('Resposta indisponível.')
       if (active.current === request) {
-        const signature = filmNoteRevision(json, true)
+        const signature = filmNoteRevision(json)
         if (lastFilm.current !== null && lastFilm.current !== signature) {
           window.dispatchEvent(new Event('kineo:business'))
           window.dispatchEvent(new Event('kineo:growth'))

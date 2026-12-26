@@ -46,7 +46,8 @@ function read(table) {
   const builder = { then(resolve) {
     calls.push({table,actions})
     const rows = table==='videos' ? (testHouse?[v,house,noProfile]:[v]) : table==='film_review_notes' ? (testHouse?[r,houseNote,unknownNote]:[r]) : table==='profiles' ? [{id:'external',email:'outside@example.invalid'},{id:'house',email:'house@example.invalid'}] : actions.some(([fn,col,val])=>fn==='eq' && col==='name' && val==='compose_submission_claim') ? [{render:'render-a',generation:'gen-a'}] : actions.some(([fn,col,val])=>fn==='eq' && col==='name' && val==='nota_auto') ? [{session_id:'a',created_at:'2026-11-01T11:01:00Z',nota:3,versao:noteHelpers.FILM_AUTO_NOTE_VERSION}] : [{generation:'gen-a', ...history}]
-    return Promise.resolve({ data:broken?null:rows, error:broken?{message:'fixture'}:null }).then(resolve)
+    const fonte = table==='film_review_notes' && actions.find(([fn,col])=>fn==='eq' && col==='fonte')?.[2]
+    return Promise.resolve({ data:broken?null:fonte?rows.filter(row=>row.fonte===fonte):rows, error:broken?{message:'fixture'}:null }).then(resolve)
   }}
   for (const name of ['select','eq','like','or','not','order','limit','in','gte']) builder[name]=(...args)=>{ actions.push([name,...args]);return builder }
   return builder
@@ -73,21 +74,24 @@ const response=await get()
 assert.equal(response.status,200)
 assert.match(response.headers.get('cache-control'),/private, no-store/)
 const snapshot=await response.json()
-assert.equal(snapshot.recent[0].score,0)
+// KINEO-ADMIN-NOTA-GEMINI-2612: a nota do revisor antigo aparece à parte e nunca vira a nota do filme.
+assert.equal(snapshot.recent[0].score,null)
+assert.equal(snapshot.recent[0].defects,null)
+assert.equal(snapshot.recent[0].notes.gemini,null)
 assert.deepEqual(snapshot.recent[0].notes.claude,{score:0,at:r.updated_at})
-assert.equal(snapshot.recent[0].notes.auto.score,3)
+assert.equal('auto' in snapshot.recent[0].notes,false)
+assert.equal(snapshot.reviews.length,0)
+assert.equal(calls.some(c=>c.actions.some(([fn,col,val])=>fn==='eq' && col==='name' && val==='nota_auto')),false)
 assert.equal(snapshot.noteStats[0].engines[0].claude.count,1)
 const initialReads = calls.length
-assert.equal(initialReads,13)
-assert.deepEqual(snapshot.reviews[0].defects,['Som'])
-assert.equal(snapshot.reviews[0].title,'First')
+assert.equal(initialReads,11)
 assert.equal(snapshot.recent[0].engine,'Kling 4.0')
 assert.equal(snapshot.recent[0].secondary,labels.engineLabelFor(null,'omni'))
 assert.equal(helpers.filmEngineProfile('mixed:h3_max,kling4').secondary,'Kling 4.0')
 assert.equal(calls.length,initialReads)
 for (const c of calls.filter(c=>c.table==='film_review_notes')) {
   assert(c.actions.some(([fn,col,val])=>fn==='eq' && col==='produto' && val==='filme'))
-  assert(c.actions.some(([fn,expr])=>fn==='or' && (expr==='fonte.is.null,fonte.neq.auto' || expr==='fonte.is.null,fonte.eq.gemini,fonte.eq.revisor')))
+  assert(c.actions.some(([fn,col,val])=>fn==='eq' && col==='fonte' && val==='gemini') || c.actions.some(([fn,expr])=>fn==='or' && (expr==='fonte.is.null,fonte.neq.auto' || expr==='fonte.is.null,fonte.eq.gemini,fonte.eq.revisor')))
 }
 assert.equal(calls.filter(c=>c.actions.some(([fn,limit])=>fn==='limit' && limit===30)).length,2)
 allowed=false
@@ -114,10 +118,9 @@ Date.now=()=>clock
 try {
   const poll=route()
   const original=await (await poll()).json()
-  const differentAuto=structuredClone(original)
-  differentAuto.recent[0].notes.auto.score=5
-  assert.equal(helpers.filmNoteRevision(original),helpers.filmNoteRevision(differentAuto))
-  assert.notEqual(helpers.filmNoteRevision(original,true),helpers.filmNoteRevision(differentAuto,true))
+  const outra=structuredClone(original)
+  outra.recent[0].notes.gemini={score:5,at:null}
+  assert.notEqual(helpers.filmNoteRevision(original),helpers.filmNoteRevision(outra))
   const getExternalReads=()=>calls.filter(c=>c.table==='videos' && c.actions.some(([op])=>op==='gte')).length
   const first=getExternalReads()
   assert.ok(first>0)
@@ -130,6 +133,9 @@ try {
   assert.equal(getExternalReads(),first+1)
   assert.equal(updated.noteStats[0].engines[0].gemini.count,1)
   assert.equal(updated.noteStats[0].engines[0].gemini.mean,0)
+  assert.equal(updated.recent[0].score,0)
+  assert.deepEqual(updated.reviews[0].defects,['Som'])
+  assert.equal(updated.reviews[0].title,'First')
   assert.deepEqual(updated.noteStats,parallel.noteStats)
 } finally { Date.now=realNow; r.fonte='revisor' }
 console.log('Admin monitor: access before reads, private cache, source, limits, matching, grade zero and failure paths passed.')

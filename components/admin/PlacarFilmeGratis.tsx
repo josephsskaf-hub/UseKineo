@@ -1,12 +1,11 @@
 'use client'
 
 // KINEO-PLACAR-FILME-GRATIS-1611 — CEO 16/11 (Semana 1 do plano de 30 dias): o placar do 1º filme grátis todo dia no /admin,
-// sem ninguém rodar consulta. Fonte: a nota do REVISOR (o rótulo diz) e quantos ainda estão sem nota; ao lado, a nota automática
-// "em prova", que só substitui a do revisor com ≥ 85% de acerto nos ruins e ≤ 10% de alarme falso (dono 13/11).
+// sem ninguém rodar consulta. Fonte: a nota do GEMINI (o rótulo diz) e quantos ainda estão sem nota. KINEO-ADMIN-NOTA-GEMINI-2612.
 import { useEffect, useState } from 'react'
 import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 import { engineLabelFor } from '@/lib/engineLabel'
-import { BOM_DESDE, REGRA_ACERTO_PCT, REGRA_ALARME_PCT, RUIM_ABAIXO, fracao, nomeDefeito, type LinhaPlacar, type PlacarFilmeGratis as Dados } from '@/lib/admin/placarFilmeGratis'
+import { nomeDefeito, type LinhaPlacar, type PlacarFilmeGratis as Dados } from '@/lib/admin/placarFilmeGratis'
 
 const REFRESH_MS = 60_000
 const CARD: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14 }
@@ -40,20 +39,15 @@ function Andamento({ dados }: { dados: Dados }) {
     <section aria-label="Andamento da revisão" style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,max(144px,24%)),1fr))', gap: 1, background: 'var(--border)', borderBlock: '1px solid var(--border)' }}>
         <div style={cell}>
-          <div style={label}>Hoje · nota do revisor</div>
-          <div style={value}>{num(hoje.media)} {hoje.comNota > 0 && hoje.semNota > 0 && <span style={{ ...detail, color: '#ffcb81', letterSpacing: 0 }}>Parcial</span>}</div>
+          <div style={label}>Hoje · nota do Gemini</div>
+          <div style={value}>{hoje.filmes > 0 && !hoje.comNota ? 'Sem nota ainda' : num(hoje.media)} {hoje.comNota > 0 && hoje.semNota > 0 && <span style={{ ...detail, color: '#ffcb81', letterSpacing: 0 }}>Parcial</span>}</div>
           <div style={detail}>{hoje.filmes ? hoje.comNota + ' de ' + hoje.filmes + ' com nota' : 'Sem estreias hoje'}</div>
           {hoje.filmes > 0 && <div aria-hidden style={{ height: 4, marginTop: 8, background: 'var(--border)', borderRadius: 4 }}><div style={{ width: coverage * 100 + '%', background: '#65d7b1', height: '100%', borderRadius: 4 }} /></div>}
         </div>
         <div style={cell}>
-          <div style={label}>Prévia automática</div>
-          <div style={value}>{num(hoje.auto.media)}</div>
-          <div style={detail}>{hoje.auto.julgados} de {hoje.filmes} hoje<br />Fora da média oficial</div>
-        </div>
-        <div style={cell}>
-          <div style={label}>Na fila · 7 dias</div>
+          <div style={label}>Sem nota ainda · 7 dias</div>
           <div style={value}>{fila.pendentes}</div>
-          <div style={detail}>{fila.pendentes ? fila.comPrevia + ' com prévia disponível' : 'Sem notas pendentes'}</div>
+          <div style={detail}>{fila.pendentes ? 'de ' + dados.semana.filmes + ' primeiros filmes' : 'Todos com nota'}</div>
         </div>
         <div style={cell}>
           <div style={label}>Maior espera · 7 dias</div>
@@ -61,12 +55,6 @@ function Andamento({ dados }: { dados: Dados }) {
           <div style={detail}>Desde a entrega do vídeo</div>
         </div>
       </div>
-      {(fila.divergenciasHoje > 0 || fila.semPreviaApos5min > 0) && (
-        <div style={{ padding: '9px 14px', background: 'rgba(255,192,99,.06)', color: '#ffcb81', fontSize: 12, lineHeight: 1.6 }}>
-          {fila.divergenciasHoje > 0 && <div>Hoje, prévia e revisor divergiram por 3 pontos ou mais em {fila.divergenciasHoje} {fila.divergenciasHoje === 1 ? 'filme' : 'filmes'}.</div>}
-          {fila.semPreviaApos5min > 0 && <div>Sem prévia nem nota após 5 min nos últimos 7 dias · {fila.semPreviaApos5min} {fila.semPreviaApos5min === 1 ? 'filme' : 'filmes'}.</div>}
-        </div>
-      )}
     </section>
   )
 }
@@ -81,9 +69,6 @@ function Linha({ l, meta, forte }: { l: LinhaPlacar; meta: number; forte?: boole
       <td style={{ ...TD, textAlign: 'right', fontWeight: peso }}>{l.filmes}</td>
       <td style={{ ...TD, textAlign: 'right', color: l.semNota ? '#FFD43B' : 'var(--muted2)' }}>{l.semNota}</td>
       <td style={{ ...TD, textAlign: 'right', fontWeight: peso }}>{num(l.media)}</td>
-      <td style={{ ...TD, textAlign: 'right', color: 'var(--muted2)', borderLeft: '1px dashed var(--border)' }} title="Nota automática em prova: filmes julgados, quantos com 8 ou mais e a média">
-        {l.auto.julgados ? `${l.auto.oitoOuMais} de ${l.auto.julgados} · ${num(l.auto.media)}` : '—'}
-      </td>
       <td style={{ ...TD, color: 'var(--muted2)', fontSize: '0.68rem' }}>
         {l.defeitos.length ? l.defeitos.map((d) => <span key={d.codigo} title={d.codigo} style={{ marginRight: 8 }}>{nomeDefeito(d.codigo)} {d.n}</span>) : '—'}
       </td>
@@ -136,7 +121,6 @@ export function PlacarFilmeGratis() {
 
 /** A tabela, sem leitura (a foto e o guardião usam esta). */
 export function PlacarFilmeGratisTabela({ dados, erro }: { dados: Dados | null; erro: boolean }) {
-  const a = dados?.semana.auto
   return (
     <div className="mb-3" style={{ ...CARD, minWidth: 0, overflow: 'hidden' }} data-testid="placar-filme-gratis">
       <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' }}>
@@ -151,8 +135,8 @@ export function PlacarFilmeGratisTabela({ dados, erro }: { dados: Dados | null; 
         <table className="w-full" style={{ borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums' }}>
           <thead>
             <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
-              {['Dia', '% com ≥ 8', 'Nota ≥ 8', '1ºs filmes', 'Sem nota', 'Média', 'Nota auto · em prova', '3 defeitos mais comuns', 'Por motor (≥ 8 / com nota)'].map((h, i) => (
-                <th key={h} className="font-black uppercase" style={{ ...TH, textAlign: i === 0 || i >= 7 ? 'left' : 'right', borderLeft: i === 6 ? '1px dashed var(--border)' : undefined }}>{h}</th>
+              {['Dia', '% com ≥ 8', 'Nota ≥ 8', '1ºs filmes', 'Sem nota', 'Média', '3 defeitos mais comuns', 'Por motor (≥ 8 / com nota)'].map((h, i) => (
+                <th key={h} className="font-black uppercase" style={{ ...TH, textAlign: i === 0 || i >= 6 ? 'left' : 'right' }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -163,11 +147,10 @@ export function PlacarFilmeGratisTabela({ dados, erro }: { dados: Dados | null; 
         </table>
         </div>
       )}
-      {a && (
+      {dados && (
         <p className="text-[10px]" style={{ color: 'var(--muted2)', padding: '8px 12px 12px', lineHeight: 1.5 }}>
-          <b>Prévia automática em prova.</b> Nos últimos 7 dias identificou {fracao(a.ruinsPegos, a.ruins)} dos filmes abaixo de {RUIM_ABAIXO} e sinalizou incorretamente {fracao(a.alarmes, a.bons)} dos filmes com {num(BOM_DESDE)} ou mais.
-          {' '}Critérios para adoção · acerto de pelo menos {REGRA_ACERTO_PCT}% e alarme falso de até {REGRA_ALARME_PCT}%. Período de 168 horas. Dias de Brasília. Contas externas no plano grátis hoje.
-          {' '}<b>Meta · {dados?.meta ?? 70}% dos avaliados com nota 8 ou mais.</b>
+          Notas do Gemini. Período de 168 horas. Dias de Brasília. Contas externas no plano grátis hoje.
+          {' '}<b>Meta · {dados.meta}% dos avaliados com nota 8 ou mais.</b>
         </p>
       )}
     </div>

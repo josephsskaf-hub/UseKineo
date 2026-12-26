@@ -44,12 +44,10 @@ export interface FilmMonitorSnapshot {
   ordinalDurationStats?: OrdinalDurationSegment[] | null
 }
 
-// Keep the summary and the client on the same revision. A new automatic
-// preview can refresh the cards without forcing a full seven-day recount.
-export function filmNoteRevision(snapshot: FilmMonitorSnapshot, includePreview = false) {
+// Keep the summary and the client on the same revision.
+export function filmNoteRevision(snapshot: FilmMonitorSnapshot) {
   return JSON.stringify([...snapshot.recent, ...snapshot.reviews].map(film => [
     film.id, film.reviewed, film.score, film.notes?.gemini, film.notes?.claude,
-    includePreview ? film.notes?.auto : null,
   ]))
 }
 

@@ -16,7 +16,7 @@ import { ROTULO_CRITERIO, type CriterioJuiz, type JuizStillPainel } from '@/lib/
 import PedirFeedback from './PedirFeedback'
 import AvaliarPendentes from './AvaliarPendentes' // KINEO-ADMIN-RAPIDO-1710
 import AvaliarRegua95 from './AvaliarRegua95' // KINEO-META95-REGUA-1910
-import { lerRegua95, placarRegua, type LinhaRegua95, type NotaRegua95 } from '@/lib/admin/regua95Painel' // KINEO-META95-REGUA-1910
+import { lerRegua95, placarRegua, ultimaImagemDosFilmes2612, type LinhaRegua95, type NotaRegua95 } from '@/lib/admin/regua95Painel' // KINEO-META95-REGUA-1910
 import { META_95, REGUA95_DEPLOY_DESDE, ROTULO_PRODUTO_REGUA } from '@/lib/regua95/contexto' // KINEO-META95-REGUA-1910
 import type { ProdutoRegua } from '@/lib/regua95/coherenceV2' // KINEO-META95-REGUA-1910
 import QualityAssessment from '@/components/admin/QualityAssessment'
@@ -285,6 +285,7 @@ export default async function AdminCoerenciaPage({ searchParams }: { searchParam
   } catch (e) {
     console.warn('[admin/coerencia] régua 95 não leu:', e instanceof Error ? e.message : String(e)) // falha aberta: a tela antiga segue
   }
+  const imagemEm2612 = await ultimaImagemDosFilmes2612(admin).catch(() => null) // KINEO-ADMIN-NOTA-GEMINI-2612
   const reguaPorProduto = regua ? placarRegua(regua.notas, (n) => ROTULO_PRODUTO_REGUA[n.product as ProdutoRegua]) : []
   const reguaPorMotor = regua ? placarRegua(regua.notas, (n) => `${ROTULO_PRODUTO_REGUA[n.product as ProdutoRegua]} · ${motor(n.engine)}`) : []
   const reguaPiores = regua ? regua.notas.filter((n) => n.nota != null && n.nota < META_95).sort((a, b) => (a.nota ?? 0) - (b.nota ?? 0)).slice(0, 8) : []
@@ -355,6 +356,7 @@ export default async function AdminCoerenciaPage({ searchParams }: { searchParam
             <h2 style={{ fontSize: 15, fontWeight: 900, margin: 0 }}>Evidência das avaliações</h2>
             <span style={{ color: '#9AA3B2', fontSize: 11.5 }}>Só entram na nota final os registros com cobertura validada. Filme exige texto e quadros; apresentador exige quadros e inspeção específica. Histórico, ausência e avaliação incompleta ficam separados. Uma nota técnica alta não comprova qualidade editorial nem resultado comercial.</span>
           </div>
+          <p data-kineo="imagem-ultima-leitura" style={{ color: '#CBD5E1', fontSize: 12, margin: '4px 0' }}>Quadros dos filmes · {imagemEm2612 ? `última leitura em ${new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(imagemEm2612))}, horário de Brasília` : 'data da última leitura indisponível'}. A nota que vale para os filmes é a do Gemini, na página CEO.</p>
           <p style={{ color: '#CBD5E1', fontSize: 12, margin: '4px 0 10px' }}>Critério experimental de atendimento ao pedido: {TASK_FULFILLMENT_CANARY_ENABLED ? 'canário manual disponível' : 'desligado, aguardando calibração e autorização do teste pago'}. Nenhuma avaliação desta tela comprova que o cliente publicaria ou compraria.</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 10 }}>
             <span style={{ color: '#6b7280', fontSize: 11, marginRight: 2 }}>entregas desde</span>
