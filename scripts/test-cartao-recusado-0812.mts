@@ -463,7 +463,7 @@ async function problems(over: Over = {}): Promise<string[]> {
   const client = src(CLIENT)
   if (/\$\s?\d|\b(9|19|59)\b(\.\d\d)?\s*(\/|a month|per month)/.test(client)) p.push('tela do Starter digita preço literal')
   const server = src(SERVER)
-  if (!/TIER_PRICES\.starter\.usd/.test(server) || !/TIER_CREDITS\.starter/.test(server) || /unit_amount:\s*\d/.test(server)) p.push('troca: preço/cota fora de lib/checkoutPricing (literal?)')
+  if (!/TIER_PRICES\.starter\.usd/.test(server) || !/creditosDoPlano\('starter', /.test(server) || /unit_amount:\s*\d/.test(server)) p.push('troca: preço/cota fora de lib/checkoutPricing (literal?)')
   if (/video_credits/.test(server.slice(server.indexOf('export async function runStarterRescue'), server.indexOf('export type StarterRescueGrantResult')))) p.push('troca: a rota toca video_credits')
   if (/debitVideoCredits|\.rpc\(/.test(server)) p.push('troca: débito/rpc de crédito no módulo da troca')
   const mutating = /\.(update|create|del|cancel|pay|voidInvoice|finalizeInvoice|markUncollectible)\(/

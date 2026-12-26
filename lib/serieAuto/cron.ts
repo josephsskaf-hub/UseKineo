@@ -28,6 +28,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { callAsUser as callAsUserReal, mintUserSession as mintUserSessionReal, type ApiCallResult, type UserSession } from '@/lib/autopilot/session'
 import { cinematicClaimId } from '@/lib/cinematic/claim'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { elencoDeterministico } from '@/lib/cinematic/folhaDePersonagem'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { kidsFalPaused, KIDS_FAL_BALANCE_EVENT } from '@/lib/kidsVenda/kidsVenda'
@@ -383,7 +384,9 @@ export async function seriePass(args: {
         continue
       }
       const duration = serieDuration(serie.duration)
-      const cost = serieEpisodeCost(duration)
+      const regra = await regraDaConta(db, serie.user_id) // KINEO-CREDITO-POR-SEGUNDO-2612
+      if (!regra) { await adiar(SERIE_AUTO_SKIP_BACKOFF_MS, 'credit_rule_read_error'); continue }
+      const cost = serieEpisodeCost(duration, regra)
       const seq = Math.max(1, serie.last_episode_seq ?? 1) + 1
       // ── sem crédito: pula a semana (linha 'skipped' = a trava da semana) ──
       const saldo = typeof p.video_credits === 'number' ? p.video_credits : 0
