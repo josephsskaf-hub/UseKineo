@@ -52,7 +52,7 @@ export function apelidosDe2612(historia: string, papel: string): string[] {
   const p = escapa(papel), achados = new Set<string>()
   for (const m of historia.matchAll(new RegExp('(?<![\\p{L}])(?:(?:this|the|an?)\\s+' + ADJ + ')?' + p + '\\s+(?:is|was|became|becomes)\\s+(?:an?|the)\\s+(?:[\\p{L}-]+\\s+){0,3}?([\\p{Ll}-]+)(?=\\s+(?:of|in|on|who|that|and|ever|alive|around)(?![\\p{L}])|\\s*[,.;!?]|$)', 'giu'))) if (ehPalavraDeGente2612(m[1]) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(m[1])) achados.add(m[1].toLowerCase())
   // com outra pessoa apresentada ("A coward runs"), "the hero" pode ser ela: sem prova, não vale
-  const outraPessoa = [...historia.matchAll(/(?<!(?:is|was|became|becomes|such|like|as)\s)(?<![\p{L}])(?:an?|another|two|three|his|her|their)\s+((?:[\p{Ll}-]+\s*){1,3})/giu)].some((m) => m[1].trim().split(/\s+/).some((w) => (ehPalavraDeGente2612(w) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(w)) && w.toLowerCase() !== papel.toLowerCase()))
+  const outraPessoa = [...historia.matchAll(/(?<!(?:is|was|became|becomes|such|like|as)\s)(?<![\p{L}])(?:an?|another|two|three|his|her|their)\s+((?:[\p{Ll}-]+\s*){1,3})/giu)].some((m) => m[1].trim().split(/\s+/).some((w) => !/^giant$/iu.test(w) && (ehPalavraDeGente2612(w) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(w)) && w.toLowerCase() !== papel.toLowerCase()))
   if (!outraPessoa) for (const m of historia.matchAll(new RegExp('(?<![\\p{L}])the\\s+(' + APELIDOS + ')(?![\\p{L}])', 'giu'))) achados.add(m[1].toLowerCase())
   for (const k of parentescoDe2612(historia)) achados.add(k)
   // "a", "another", "two" na frente apresentam OUTRA pessoa: aí a palavra não é apelido
