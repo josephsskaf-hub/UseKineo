@@ -20,7 +20,7 @@ const filme = (clips, voz, extra = {}) => {
     whisperWords: palavras.map((w, k) => ({ word: w, start: Math.round(((k * voz) / n) * 1000) / 1000, end: Math.round((((k + 0.9) * voz) / n) * 1000) / 1000 })),
     voiceoverUrl: 'https://cdn.example/voz.mp3', voiceoverScript: palavras.join(' '), sceneCaptions: clips.map((_, i) => `Block ${i}`),
     duration: clips.reduce((a, b) => a + b, 0), aspect: '9:16', quality: 'cinematic_ai', realAudioDuration: voz,
-    kling4TrialEngine: null, seedanceShortFilm: false, omniMultiBloco: true, ...extra,
+    kling4TrialEngine: null, seedanceShortFilm: false, fimDaCasa2612: true, omniMultiBloco: true, ...extra,
   }
 }
 const blocos = (src) => src.elements.filter((e) => e.type === 'video' && e.track === 2)
@@ -48,17 +48,17 @@ for (const [clips, voz] of CASOS) {
 }
 // quem não tem o defeito não muda em nada
 const igual = (nome, entrada) => prova(nome, JSON.stringify(antes.buildCreatomateSource(entrada)) === JSON.stringify(novo.buildCreatomateSource(entrada)))
-igual('voz que cabe: byte a byte', filme([15, 15], 29.256))
-igual('voz curta: byte a byte', filme([12, 12, 11], 31.2))
+igual('voz que cabe com a folga: byte a byte', filme([15, 15], 28))
+igual('voz curta: byte a byte', filme([12, 12, 11], 30))
 igual('fora do filme em blocos: byte a byte', filme([15, 15, 15], 53.424, { omniMultiBloco: false }))
 igual('blocos sem comprimento assinado: byte a byte', filme([15, 15, 15], 53.424, { clipSeconds: null }))
 igual('comprimentos que não batem com os clipes: byte a byte', filme([15, 15, 15], 53.424, { clipSeconds: [15, 15] }))
 
 const M = carrega(MOD)
-const extremo = M.imagemLentaParaOFim2412({ omniMultiBloco: true, vozSegundos: 81.264, clipSeconds: [15, 15, 15, 15] })
+const extremo = M.imagemLentaParaOFim2412({ fimDaCasa2612: true, omniMultiBloco: true, vozSegundos: 81.264, clipSeconds: [15, 15, 15, 15] })
 prova('voz muito além: para em 80 % e avisa que falta', extremo.velocidade === 0.8 && extremo.cobreTudo === false && extremo.totalDuration > 73)
-prova('chave desligada', M.imagemLentaParaOFim2412({ modo: 'off', omniMultiBloco: true, vozSegundos: 53, clipSeconds: [15, 15, 15] }) === null)
-prova('evento lê a velocidade da montagem', M.velocidadeDaMontagem2412(novo.buildCreatomateSource(filme([15, 15, 15], 53.424))) < 1 && M.velocidadeDaMontagem2412(novo.buildCreatomateSource(filme([15, 15], 29))) === null)
+prova('chave desligada', M.imagemLentaParaOFim2412({ modo: 'off', fimDaCasa2612: true, omniMultiBloco: true, vozSegundos: 53, clipSeconds: [15, 15, 15] }) === null)
+prova('evento lê a velocidade da montagem', M.velocidadeDaMontagem2412(novo.buildCreatomateSource(filme([15, 15, 15], 53.424))) < 1 && M.velocidadeDaMontagem2412(novo.buildCreatomateSource(filme([15, 15], 28))) === null)
 const rota = fs.readFileSync('app/api/compose/route.ts', 'utf8')
 prova('a rota registra o evento sem texto do cliente', /EVENTO_FIM_INTEIRO_2412[^\n]*voice_seconds/.test(rota) && !/EVENTO_FIM_INTEIRO_2412[^\n]*(script|narration|prompt)/i.test(rota))
 

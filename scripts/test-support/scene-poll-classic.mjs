@@ -20,6 +20,7 @@ export function classicPoll(imports) {
   } })('@/lib/cinematic/sceneFailureFinalizer')
   const compose = load('@/lib/composeClaim')
   return {
+    '@/lib/cinematic/blocoPerdido2612': load('@/lib/cinematic/blocoPerdido2612'), // KINEO-BLOCO-PERDIDO-2612: o módulo real
     '@/lib/kling4Trial': trialProvider,
     '@/lib/kling4TrialAsyncStatus': load('@/lib/kling4TrialAsyncStatus'),
     '@/lib/kling4PaidAsyncStatus': {

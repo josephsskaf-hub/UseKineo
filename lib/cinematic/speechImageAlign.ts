@@ -25,7 +25,7 @@ export type AlignScene = { voiceover: string; shot: string }
 // o leu ("big sock: blue; small sock: red"). Vai para o evento scene_speech_alignment (states) e alimenta o juiz.
 export type AlignRewrite = { index: number; before: string; shot: string; why: string; state?: string }
 export type AlignState = { index: number; state: string }
-export type AlignReport = { scenes: number; rewritten: number; kept: number; examples: Array<{ scene: number; why: string; before: string; after: string }>; ms: number; model: string }
+export type AlignReport = { /** KINEO-AJUSTE-SEM-ESCRITA-2612 — reescritas recusadas por acrescentar placa, mapa, logotipo… */ text_refused?: number; scenes: number; rewritten: number; kept: number; examples: Array<{ scene: number; why: string; before: string; after: string }>; ms: number; model: string }
 export type AlignResult = { rewritten: AlignRewrite[]; relato: AlignReport; states: AlignState[] }
 
 // KINEO-SEM-LETRAS-2026-09-21 — cópia LITERAL de sceneStyle.NO_TEXT_OBJECT_DIRECTION (este módulo é puro, sem imports:
@@ -103,12 +103,80 @@ export function buildAlignMessages(input: { topic: string; scenes: AlignScene[];
   ]
 }
 
+// KINEO-AJUSTE-SEM-ESCRITA-2612 — a regra acima proíbe placa, mapa, logotipo e mensagem na tela, e mesmo assim o supervisor punha um deles em 10 de 400 reescritas: a floresta da ilha virou
+// "a sign indicating no entry", e o filme abriu com uma placa de letras tortas. Reescrita que acrescenta coisa escrita que nem a cena nem a fala tinham não vale: fica a cena de antes.
+// cada coisa escrita pertence a um grupo; o grupo vale quando a cena de antes ou a fala já o traziam. A cena vem sempre em inglês, e a fala vem na língua do
+// filme, por isso cada grupo tem as palavras das línguas do catálogo. O que está negado ("no sign of life", "no on-screen text") e o que alguém diz ('saying "wait"') não contam.
+export type GrupoEscrito2612 = 'placa' | 'jornal' | 'mapa' | 'grafico' | 'logo' | 'legenda' | 'calendario' | 'mensagem'
+
+const DE_PALAVRA = '(?<![\\p{L}\\p{N}])', ATE_PALAVRA = '(?![\\p{L}\\p{N}])', palavra2612 = (corpo: string) => new RegExp(`${DE_PALAVRA}(?:${corpo})${ATE_PALAVRA}`, 'iu')
+/** "signs the treaty", "maps the stars": ali a palavra é verbo */
+const VERBO = '(?!\\s+(?:the|an?|his|her|their|its|it|this|that|these|those|both|each|every|all|another|one|two|three|papers?|documents?|contracts?|treat(?:y|ies)|autographs?|off|up|out)(?![\\p{L}]))'
+const COR = '(?:bold|glowing|neon|painted|carved|engraved|printed|floating|scrawled|written|handwritten|illuminated|giant|large|huge|red|white|black|gold(?:en)?|cryptic|strange)'
+
+const NA_CENA: Record<GrupoEscrito2612, RegExp> = {
+  placa: palavra2612(`(?<!(?:peace|hand|victory|vital)\\s)signs?${ATE_PALAVRA}(?!\\s+(?:of|language)(?![\\p{L}]))${VERBO}|signage|sign\\s?posts?|sign\\s?boards?|placards?|(?<!four-)posters?|billboards?|banners?|labels?|plaques?|nameplates?|name\\s*tags?|price\\s+tags?|licen[cs]e\\s+plates?|(?:notice|bulletin)\\s*boards?|chalkboards?|whiteboards?|scoreboards?|(?:warning|printed|posted|official|public|eviction|wanted|paper)\\s+notices?|graffiti|inscriptions?|lettering|${COR}\\s+(?:${COR}\\s+)?(?:text|words|writing)|(?:board|plate|wall|door|screen|paper|page|stone)\\s+(?:reading|that\\s+(?:reads|says))`),
+  jornal: palavra2612('newspapers?|headlines?|front\\s+pages?'),
+  mapa: palavra2612(`maps?${ATE_PALAVRA}${VERBO}|atlas(?:es)?`),
+  grafico: palavra2612(`charts?${ATE_PALAVRA}${VERBO}|flow\\s?charts?|graphs?|diagrams?|infographics?`),
+  logo: palavra2612('logos?|logotypes?|brand\\s+names?'),
+  legenda: palavra2612('captions?|subtitles?|on-?screen\\s+text|text\\s+overlays?|title\\s+cards?'),
+  calendario: palavra2612('calendars?'),
+  mensagem: palavra2612('text\\s+(?:messages?|notifications?)|notifications?|(?:handwritten|sticky|scribbled|typed)\\s+notes?'),
+}
+const NA_FALA: Record<GrupoEscrito2612, RegExp> = {
+  placa: palavra2612(
+    'placas?|cartaz(?:es)?|faixas?|r[óo]tulos?|etiquetas?|avisos?|letreiros?|picha\\p{L}*|grafites?|escrit[oa]s?|outdoors?|lousa|carteles?|cartel|letreros?|señal(?:es)?|pancartas?|grafitis?|pizarras?' +
+    '|panneaux?|enseignes?|affiches?|pancartes?|étiquettes?|écriteaux?|écrite?s?|bannières?|\\p{L}*schild(?:er|es)?|plakate?|aufkleber|etikett\\p{L}*|tafeln?|schriftzug|aufschrift|geschrieben' +
+    '|cartell[oi]|insegn[ae]|manifest[oi]|targ(?:a|he)|etichett[ae]|avvis[oi]|scritt[aeo]|striscion[ei]|lavagn[ae]|bord(?:en|je)?|etiket\\p{L}*|geschreven|opschrift|spandoek' +
+    '|tablic\\p{L}*|znaki?|plakat\\p{L}*|napis\\p{L}*|szyld\\p{L}*|etykiet\\p{L}*|tabela\\p{L}*|levha\\p{L}*|afiş\\p{L}*|pankart\\p{L}*|yazı\\p{L}*|papan|tanda|spanduk|tulisan|tertulis' +
+    '|skylt\\p{L}*|skilt\\p{L}*|affisch\\p{L}*|cedul\\p{L}*|nápis\\p{L}*|plakát\\p{L}*|natpis\\p{L}*|znak\\p{L}*|afiș\\p{L}*|semn(?:ul|e|ele)?|etichet\\p{L}*|tábl\\p{L}*|felirat\\p{L}*|kyltti\\p{L}*|juliste\\p{L}*' +
+    '|вывеск\\p{L}*|таблич\\p{L}*|знак\\p{L}*|плакат\\p{L}*|надпис\\p{L}*|этикет\\p{L}*|написан\\p{L}*|табел\\p{L}*|напис\\p{L}*|вивіск\\p{L}*'),
+  jornal: palavra2612('jorna(?:l|is)|manchetes?|periódicos?|diarios?|titulares?|journ(?:al|aux)|zeitung\\p{L}*|schlagzeile\\p{L}*|giornal[ei]|krant\\p{L}*|gazet\\p{L}*|koran|tidning\\p{L}*|avis(?:en|er)?|novin\\p{L}*|ziar\\p{L}*|újság\\p{L}*|sanomaleh\\p{L}*|газет\\p{L}*|вестник\\p{L}*'),
+  mapa: palavra2612('map[aeouyęąi]\\p{L}*|cartes?|(?:land|schatz)?karten?|kaart(?:en)?|mapp[ae]|harita\\p{L}*|peta|kart(?:et|or|a|an)?|hart[aăi]\\p{L}*|térkép\\p{L}*|kartta\\p{L}*|карт\\p{L}*|мап\\p{L}*'),
+  grafico: palavra2612('gr[áa]fic[oi]s?|graphiques?|grafik\\p{L}*|diagramm?\\p{L}*|grafiek\\p{L}*|wykres\\p{L}*|график\\p{L}*'),
+  logo: palavra2612('logo\\p{L}*|marcas?|marques?|marken?|march(?:io|i)|merk(?:en)?|логотип\\p{L}*|бренд\\p{L}*'),
+  legenda: palavra2612('legendas?|subtítulos?|sous-titres?|untertitel\\p{L}*|sottotitol[oi]|ondertitel\\p{L}*|napisy|altyazı\\p{L}*|субтитр\\p{L}*'),
+  calendario: palavra2612('calend[áa]rios?|calendriers?|calendari|kalend\\p{L}*|takvim\\p{L}*|календар\\p{L}*'),
+  mensagem: palavra2612('messages?|texts?|texted|notes?|mensage(?:m|ns)|mensajes?|bilhetes?|recados?|notas?|nachricht(?:en)?|zettel|messagg[io]|bigliett[oi]|bericht(?:en|je)?|briefje\\p{L}*|mesaj\\p{L}*|wiadomoś\\p{L}*|karteczk\\p{L}*|pesan|meddelande\\p{L}*|melding\\p{L}*|besked\\p{L}*|zpráv\\p{L}*|poruk\\p{L}*|üzenet\\p{L}*|viesti\\p{L}*|сообщени\\p{L}*|записк\\p{L}*|повідомлен\\p{L}*'),
+}
+/** Escritas sem espaço entre palavras, ou com prefixo colado: basta conter. */
+const SEM_ESPACO: Record<GrupoEscrito2612, RegExp> = {
+  placa: /لافت|لوح|ملصق|مكتوب|علام|बोर्ड|साइन|पोस्टर|लिखा|तख्ती|看板|標識|ポスター|文字|貼り紙|牌|标语|標語|海报|海報|간판|표지판|포스터|글씨|글자|biển báo|áp phích/u,
+  jornal: /جريد|صحيف|अखबार|अख़बार|新聞|报纸|報紙|신문/u, mapa: /خريط|خرائط|नक्श|नक़्श|मानचित्र|地図|地图|地圖|지도|bản đồ/u, grafico: /بياني|ग्राफ|グラフ|图表|圖表|그래프|biểu đồ/u,
+  logo: /شعار|लोगो|ロゴ|标志|標誌|로고/u, legenda: /ترجم|字幕|자막/u, calendario: /تقويم|कैलेंडर|カレンダー|日历|日曆|달력/u, mensagem: /رسال|संदेश|मैसेज|चिट्ठी|メッセージ|メモ|短信|纸条|메시지|쪽지|tin nhắn/u,
+}
+const GRUPOS = Object.keys(NA_CENA) as GrupoEscrito2612[]
+
+const DIZ = /(?:say(?:s|ing)?|said|shout(?:s|ing)?|whisper(?:s|ing)?|ask(?:s|ing)?|call(?:s|ing)?|yell(?:s|ing)?|cr(?:y|ies|ying)|scream(?:s|ing)?|mouth(?:s|ing)?|repl(?:y|ies|ying)|answer(?:s|ing)?)\s*[,:]?\s*$/iu
+const ESCRITO_ANTES = /(?:read(?:s|ing)?|display(?:s|ing)?|show(?:s|ing)?|flash(?:es|ing)?|words?|titled?|labell?ed|spell(?:s|ing)?|written|painted|carved|engraved|inscribed|marked|text|sign|banner|board)\s*:?\s*(?:as\s+|with\s+)?$/iu
+const ESCRITO_DEPOIS = /^\s*(?:painted|written|carved|engraved|printed|sign\b|neon|light|in\s+(?:red|white|bold|neon|gold|black|large)\b)/iu
+/** Palavras entre aspas que estão pintadas, escritas ou acesas na cena; a fala de alguém não é isso. */
+function temLetreiro(texto: string): boolean {
+  for (const m of texto.matchAll(/["“«]([^"”»\n]{2,60})["”»]/gu)) {
+    const antes = texto.slice(0, m.index), depois = texto.slice(m.index + m[0].length), letras = m[1].replace(/[^\p{L}]/gu, '')
+    if (ESCRITO_ANTES.test(antes) || ESCRITO_DEPOIS.test(depois)) return true
+    if (letras.length > 1 && letras === letras.toUpperCase() && letras !== letras.toLowerCase() && !DIZ.test(antes)) return true
+  }
+  return false
+}
+/** A cena sem o que ela mesma nega: "no sign of life", "no on-screen text", "without any logo". */
+const semNegado = (t: string) => t.replace(/(?<![\p{L}])(?:no|without(?:\s+any)?|free\s+of|not\s+an?|never\s+an?)\s+[^,.;:()]*/giu, ' ')
+
+const naCena = (texto: string): Set<GrupoEscrito2612> => { const t = semNegado(texto), g = new Set(GRUPOS.filter((x) => NA_CENA[x].test(t))); if (temLetreiro(texto)) g.add('placa'); return g }
+/** As coisas escritas que a reescrita acrescentou à cena, e que nem a cena de antes nem a fala traziam. */
+export function escritaAcrescentada2612(antes: string, depois: string, fala: string): GrupoEscrito2612[] {
+  const nova = naCena(depois)
+  if (!nova.size) return []
+  const tinha = naCena(antes), dita = String(fala ?? '').normalize('NFC')
+  return [...nova].filter((g) => !tinha.has(g) && !NA_CENA[g].test(dita) && !NA_FALA[g].test(dita) && !SEM_ESPACO[g].test(dita))
+}
 /** Do JSON do modelo para a lista de reescritas aceitas. Exportado para o guardião. */
 export function parseAlignReply(raw: string, scenes: AlignScene[]): AlignRewrite[] {
   return parseAlignReplyFull(raw, scenes).rewritten
 }
 /** KINEO-LIVRO-DE-ESTADO-2026-09-19 — reescritas + estado por cena (o estado vale para KEEP e REWRITE). */
-export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewritten: AlignRewrite[]; states: AlignState[] } {
+export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewritten: AlignRewrite[]; states: AlignState[]; semEscrita?: number } {
   let parsed: { scenes?: unknown }
   try {
     parsed = JSON.parse(raw) as { scenes?: unknown }
@@ -118,6 +186,7 @@ export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewrit
   if (!Array.isArray(parsed.scenes)) return { rewritten: [], states: [] }
   const out: AlignRewrite[] = []
   const states: AlignState[] = []
+  let semEscrita = 0
   for (const item of parsed.scenes as Array<Record<string, unknown>>) {
     const i = typeof item?.i === 'number' ? Math.round(item.i) - 1 : -1
     if (i < 0 || i >= scenes.length) continue
@@ -128,9 +197,10 @@ export function parseAlignReplyFull(raw: string, scenes: AlignScene[]): { rewrit
     // Reescrita vazia, curta demais ou idêntica não vale; só uma por cena.
     if (shot.length < 15 || shot === scenes[i].shot.trim()) continue
     if (out.some((o) => o.index === i)) continue
+    if (escritaAcrescentada2612(scenes[i].shot, shot, scenes[i].voiceover).length > 0) { semEscrita++; continue } // KINEO-AJUSTE-SEM-ESCRITA-2612
     out.push({ index: i, before: scenes[i].shot, shot: shot.slice(0, 600), why: typeof item.why === 'string' ? item.why.slice(0, 120) : '', ...(state ? { state } : {}) })
   }
-  return { rewritten: out, states }
+  return { rewritten: out, states, ...(semEscrita > 0 ? { semEscrita } : {}) }
 }
 
 /**
@@ -168,12 +238,13 @@ export async function alignShotsToSpeech(
     })
     if (!res.ok) return null
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-    const { rewritten, states } = parseAlignReplyFull(data.choices?.[0]?.message?.content ?? '', scenes)
+    const { rewritten, states, semEscrita } = parseAlignReplyFull(data.choices?.[0]?.message?.content ?? '', scenes)
     const ms = Date.now() - started
     return {
       rewritten,
       states,
       relato: {
+        ...(semEscrita ? { text_refused: semEscrita } : {}),
         scenes: scenes.length,
         rewritten: rewritten.length,
         kept: scenes.length - rewritten.length,

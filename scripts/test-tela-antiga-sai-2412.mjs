@@ -187,7 +187,7 @@ const MUTANTES = [
   ['Next film não desce para 15 s', 'proximo', REGRA, '(origem?.chatgpt || origem?.proximoFilme || origem?.versaoDe)', '(origem?.chatgpt || origem?.versaoDe)'],
   ['origem do rascunho sem conferir', 'rascunho', REGRA, 'return origem ?? undefined', 'return o as OrigemDoFilme'],
   ['episódio encolhe na conta grátis', 'episodioGratis', REGRA, "duracao && (origem?.chatgpt || origem?.proximoFilme || origem?.versaoDe) && !origem.episodioDe ? duracao : null", 'duracao && origem ? duracao : null'],
-  ['língua do link vence o texto', 'lingua', TELA, "origem && lingua !== 'auto' && !linguaTocada.current", "false && lingua !== 'auto' && !linguaTocada.current"],
+  ['língua do link vence o texto', 'lingua', TELA, 'linguaDoRoteiro({ hint: lingua, explicita: false, texto: t, motor }).language : lingua', 'lingua : lingua'],
 ]
 let mortos = 0
 for (const [nome, caso, arquivo, de, para] of MUTANTES) {
