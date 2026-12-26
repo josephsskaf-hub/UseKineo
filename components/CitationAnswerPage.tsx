@@ -1,5 +1,6 @@
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { supportedDurationsFor } from '@/lib/durationByEngine' // KINEO-CITACOES-SEM-CONFIRMAR-1012
+import { creditosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { CITATION_UNCONFIRMED_LABEL, sanitizeCitationText } from '@/lib/growth/citationConfirmarCopy' // KINEO-CITACOES-SEM-CONFIRMAR-1012
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
@@ -59,7 +60,7 @@ export default function CitationAnswerPage({ answer, heroActions, heroSecondaryA
           <Link href="/ai-video-generator">Engines & video guides</Link>
         </nav>
         <header className="kc-hero">
-          <div className="kc-eyebrow">A practical video guide · Reviewed {reviewDate}</div>
+          <div className="kc-eyebrow">A practical video guide · Reviewed {reviewDate}{creditosDesde(reviewDate, 'iso')}</div>
           <h1>{answer.question}</h1>
           <div className="kc-direct">{answer.answer.map((sentence) => <p key={sentence}>{sanitizeCitationText(sentence)}</p>)}</div>
           {heroActions ?? (heroSecondaryAction ? <div className="kccd-actions">{trialCta}{heroSecondaryAction}</div> : trialCta)}
@@ -98,7 +99,7 @@ export default function CitationAnswerPage({ answer, heroActions, heroSecondaryA
               </tbody>
             </table>
           </div>
-          <p className="kc-source">Kineo source: <Link href="/llms.txt">the public fact sheet</Link>, reviewed {CITATION_REVIEW_DATE}. Provider links identify comparison candidates; their presence does not verify a feature or allowance. The current values marked {CITATION_UNCONFIRMED_LABEL} still need verification at the provider before a purchase decision.</p>
+          <p className="kc-source">Kineo source: <Link href="/llms.txt">the public fact sheet</Link>, reviewed {CITATION_REVIEW_DATE}{creditosDesde(CITATION_REVIEW_DATE, 'iso')}. Provider links identify comparison candidates; their presence does not verify a feature or allowance. The current values marked {CITATION_UNCONFIRMED_LABEL} still need verification at the provider before a purchase decision.</p>
         </section>}
         <section className="kc-section" aria-labelledby="workflow-heading">
           <h2 id="workflow-heading">How Kineo does it</h2>

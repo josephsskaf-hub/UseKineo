@@ -8,6 +8,7 @@ import GuideEngagementTracker from '@/components/GuideEngagementTracker'
 import { CITATION_ANSWER_CSS } from '@/lib/ui/citationAnswerStyles'
 import { GUIAS_IA_BASE, GUIAS_IA_REVIEWED_ISO, GUIAS_IA_PRICES_CHECKED_LABEL, guiaIaPath } from '@/lib/seo/guiasIa1610Paths'
 import { guiaIaCtaHref, type GuiaIa } from '@/lib/growth/guiasIa1610'
+import { creditosDesdeEm } from '@/lib/seo/viradaDoCredito2612' // KINEO-CREDITO-VITRINE-2612
 
 export function guiaIaMetadata(guide: GuiaIa): Metadata {
   const url = `${GUIAS_IA_BASE}${guiaIaPath(guide.slug)}`
@@ -37,7 +38,7 @@ export default function GuiaIaPage({ guide }: { guide: GuiaIa }) {
           <Link href="/pricing">Pricing</Link>
         </nav>
         <header className="kc-hero">
-          <div className="kc-eyebrow">A practical video guide · Reviewed {GUIAS_IA_REVIEWED_ISO}</div>
+          <div className="kc-eyebrow">A practical video guide · Reviewed {GUIAS_IA_REVIEWED_ISO}{creditosDesdeEm(guiaIaPath(guide.slug), GUIAS_IA_REVIEWED_ISO, 'iso')}</div>
           <h1>{guide.h1}</h1>
           <div className="kc-direct">{guide.answer.map((p) => <p key={p}>{p}</p>)}</div>
           <OrganicCtaLink className="kc-cta" href={href} source={source} placement="hero">{guide.ctaLabel}</OrganicCtaLink>
@@ -51,7 +52,7 @@ export default function GuiaIaPage({ guide }: { guide: GuiaIa }) {
         </section>
         <section className="kc-section" aria-labelledby="compare-heading">
           <h2 id="compare-heading">{guide.compareHeading}</h2>
-          <p>{GUIAS_IA_PRICES_CHECKED_LABEL}. {guide.compareIntro}</p>
+          <p>{GUIAS_IA_PRICES_CHECKED_LABEL}{creditosDesdeEm(guiaIaPath(guide.slug), GUIAS_IA_REVIEWED_ISO)}. {guide.compareIntro}</p>
           <div className="kc-table-scroll" role="region" aria-label="Tool comparison, scroll horizontally for all columns" tabIndex={0}>
             <table className="kc-table">
               <thead><tr><th scope="col">Tool</th><th scope="col">Public price</th><th scope="col">{guide.compareColumn}</th></tr></thead>

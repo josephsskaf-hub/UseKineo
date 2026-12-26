@@ -9,6 +9,7 @@ import {
   storeGuideCostNote, storeGuideFlow, storeGuideFreeLine, storeGuideKineoFit, storeGuideSummary,
 } from '@/lib/growth/adsStoreGuide'
 import { ADS_V2_HOW_IT_WORKS } from '@/lib/ads/v2Screen' // KINEO-ADS-V2-VIRADA-2026-09-29 — os mesmos 4 passos do montador
+import { termosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { guiasIaLinksFrom } from '@/lib/seo/guiasIa1610Paths' // KINEO-GUIAS-IA-1610 — as guias que esta página leva (rodapé)
 import styles from './segment.module.css'
 
@@ -93,7 +94,7 @@ export default function AdsSegmentPage({ params }: Props) {
     </section>}
     {storeGuide && <section className={styles.section} aria-labelledby="compare-heading">
       <p className={styles.eyebrow}>HONEST COMPARISON</p><h2 id="compare-heading">Kineo and other AI ad tools for online stores</h2>
-      <p className={styles.note}>Public prices read on each official pricing page on {COMPETITORS_CHECKED_ON}, without an account. Prices change; check the source before you buy. No tool is best for every store.</p>
+      <p className={styles.note}>Public prices read on each official pricing page on {COMPETITORS_CHECKED_ON}, without an account{termosDesde(COMPETITORS_CHECKED_ON)}. Prices change; check the source before you buy. No tool is best for every store.</p>
       <div className={styles.tableWrap}><table className={styles.table}>
         <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">Public price</th><th scope="col">Good fit for</th></tr></thead>
         <tbody>{STORE_COMPETITORS.map(item => <tr key={item.name}><th scope="row"><a href={item.source} rel="nofollow noopener" target="_blank">{item.name}</a></th><td>{item.does}</td><td>{item.publicPrice}</td><td>{item.bestFor}</td></tr>)}</tbody>

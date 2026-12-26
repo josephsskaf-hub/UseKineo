@@ -7,7 +7,8 @@ import Link from 'next/link'
 import CitableHubShell, { HUB_LINK, HUB_TD, HUB_TH, HubSection, HubSmall, HubTable } from '@/components/CitableHubShell'
 import { BRAND_DISAMBIGUATION, BRAND_WITH_DOMAIN } from '@/lib/brandIdentity'
 import { money, usd } from '@/lib/seo/engineCitation'
-import { BASE, HUB_PAGES, HUB_REVIEWED_DAY, KINEO_OWN_PROFILES, KINEO_STUDIO_FACTS, hubEngines, hubPlans, listJoin } from '@/lib/seo/citableHubPages'
+import { termosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { BASE, HUB_PAGES, HUB_REVIEWED_DAY, HUB_REVIEWED_ISO, KINEO_OWN_PROFILES, KINEO_STUDIO_FACTS, hubEngines, hubPlans, listJoin } from '@/lib/seo/citableHubPages'
 
 export const dynamic = 'force-static'
 
@@ -30,7 +31,7 @@ export default function KineoVsKineoStudioPage() {
   const starter = plans[0]
   const cheapest = engines[0]
 
-  const lead = `${BRAND_DISAMBIGUATION} Both names contain “Kineo”; the products, owners, prices and websites are different. Facts below checked on ${HUB_REVIEWED_DAY}.`
+  const lead = `${BRAND_DISAMBIGUATION} Both names contain “Kineo”; the products, owners, prices and websites are different. Facts below checked on ${HUB_REVIEWED_DAY}${termosDesde(HUB_REVIEWED_ISO)}.`
 
   const rows: { label: string; ours: string; theirs: string }[] = [
     { label: 'Website', ours: 'usekineo.com', theirs: 'kineo.studio' },

@@ -11,7 +11,7 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { CITATION_BASE, CITATION_CTA, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_TRIAL, CITATION_WATERMARK } from '@/lib/growth/citationAnswers'
 import { VS_LOTE_0112_ANSWERS } from '@/lib/growth/vsLote0112Answers'
 import { KINEO_FREE_FILM_LINE, KINEO_REFERENCE_COSTS, KINEO_ROWS } from '@/lib/growth/vsRivaisAnswers'
-import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, dataDoPreco, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { dayMonthYear } from '@/lib/seo/engineCitation'
 import {
   SEO_LOTE_0112_CHECKED_ISO, VS_LOTE_0112_BEST_IDS, VS_LOTE_0112_PAGES, VS_LOTE_0112_RIVALS,
@@ -40,7 +40,7 @@ function Hero({ id, iso, rivals, urls }: { id: VsLote0112PageId; iso: string; ri
     name: answer.question, description: answer.description, inLanguage: 'en',
     isPartOf: { '@type': 'WebSite', name: 'Kineo', url: CITATION_BASE },
     about: [...rivals.map((x) => ({ '@type': 'SoftwareApplication', name: x.name, url: x.homepage })), { '@type': 'SoftwareApplication', name: 'Kineo', url: CITATION_BASE }],
-    datePublished: iso, dateModified: iso,
+    datePublished: iso, dateModified: dataDoPreco(iso),
     publisher: { '@type': 'Organization', name: 'Kineo', url: CITATION_BASE },
     citation: urls,
   }
@@ -72,10 +72,10 @@ function Comparison({ id }: { id: VsLote0112Id }) {
     { label: 'Free option', them: c.free, kineo: `${CITATION_TRIAL} ${CITATION_WATERMARK}` },
   ]
   return <div data-kineo="vs0112-comparison" data-vs0112={id}>
-    <p className="kc-source">{checkedLabel(iso)}. Prices use monthly billing unless stated. A fact we could not confirm on {c.name}’s own pages is left out, not guessed; vendors change tiers, so confirm before you pay. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>.</p>
+    <p className="kc-source">{checkedLabel(iso)}{creditosDesde(iso)}. Prices use monthly billing unless stated. A fact we could not confirm on {c.name}’s own pages is left out, not guessed; vendors change tiers, so confirm before you pay. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>.</p>
     <div className="kc-table-scroll" role="region" aria-label={`${c.name} and Kineo comparison, scroll horizontally for all columns`} tabIndex={0}>
       <table className="kc-table">
-        <caption>{c.name} and Kineo · sources checked {iso}</caption>
+        <caption>{c.name} and Kineo · sources checked {iso}{creditosDesde(iso, 'iso')}</caption>
         <thead><tr><th scope="col">&nbsp;</th><th scope="col">{c.name}</th><th scope="col">Kineo</th></tr></thead>
         <tbody>{rows.map((row) => <tr key={row.label}><th scope="row">{row.label}</th><td><Sourced fact={row.them} /></td><td>{row.kineo}</td></tr>)}</tbody>
       </table>
@@ -94,7 +94,7 @@ function Pricing({ id }: { id: VsLote0112Id }) {
     <p>The two tools sell different units, so a lower monthly number is not automatically a cheaper film. Compare what you would actually make in a month.</p>
     <div className="kc-table-scroll" role="region" aria-label={`${c.name} and Kineo pricing, scroll horizontally for all columns`} tabIndex={0}>
       <table className="kc-table">
-        <caption>Published plans · sources checked {vsLote0112CheckedIso(id)}</caption>
+        <caption>Published plans · sources checked {vsLote0112CheckedIso(id)}{creditosDesde(vsLote0112CheckedIso(id), 'iso')}</caption>
         <thead><tr><th scope="col">{c.name}</th><th scope="col">Kineo</th></tr></thead>
         <tbody><tr><td><Sourced fact={c.plans} /></td><td><KineoPlans /></td></tr></tbody>
       </table>
@@ -108,10 +108,10 @@ function Pricing({ id }: { id: VsLote0112Id }) {
 function BestTable() {
   const ids = VS_LOTE_0112_BEST_IDS
   return <div data-kineo="vs0112-best">
-    <p className="kc-source">{checkedLabel(SEO_LOTE_0112_CHECKED_ISO)}. Every rival fact was read on that tool’s own page and is linked; a fact we could not confirm there is left out. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>.</p>
+    <p className="kc-source">{checkedLabel(SEO_LOTE_0112_CHECKED_ISO)}{creditosDesde(SEO_LOTE_0112_CHECKED_ISO)}. Every rival fact was read on that tool’s own page and is linked; a fact we could not confirm there is left out. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>.</p>
     <div className="kc-table-scroll" role="region" aria-label="Five AI faceless Shorts tools compared, scroll horizontally for all columns" tabIndex={0}>
       <table className="kc-table">
-        <caption>Five tools · sources checked {SEO_LOTE_0112_CHECKED_ISO}</caption>
+        <caption>Five tools · sources checked {SEO_LOTE_0112_CHECKED_ISO}{creditosDesde(SEO_LOTE_0112_CHECKED_ISO, 'iso')}</caption>
         <thead><tr><th scope="col">Tool</th><th scope="col">What you get</th><th scope="col">Visuals and models</th><th scope="col">Publishing</th><th scope="col">Monthly entry price</th><th scope="col">Free option</th></tr></thead>
         <tbody>
           <tr><th scope="row">Kineo<small>Idea to a finished narrated film</small></th><td>{KINEO_ROWS.output}</td><td>{KINEO_ROWS.visuals}</td><td>{KINEO_ROWS.publish}</td><td>{KINEO_ROWS.price}</td><td>{CITATION_TRIAL} {CITATION_WATERMARK}</td></tr>

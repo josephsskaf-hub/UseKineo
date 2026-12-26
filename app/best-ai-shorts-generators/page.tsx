@@ -1,7 +1,7 @@
 import { ROUNDUP_TEXT_RELEASE, ROUNDUP_TEXT_REVIEWED } from '@/lib/seo/roundupText0612'
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { TRIAL_SEEDANCE15_FILMS, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_SEEDANCE15_FILMS, creditosDesde, dataDoPreco, dataPorExtenso, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
 import FromScratchShortsDefinition from '@/components/seo/FromScratchShortsDefinition'
 import YouTubeShortsPolicies from '@/components/seo/YouTubeShortsPolicies'
@@ -407,7 +407,7 @@ export default function BestAiShortsGeneratorsPage() {
     headline: PAGE_HEADING,
     description: SEARCH_DESCRIPTION,
     datePublished: DATE_PUBLISHED,
-    dateModified: DATE_MODIFIED,
+    dateModified: dataDoPreco(DATE_MODIFIED),
     mainEntityOfPage: CANONICAL_URL,
     author: {
       '@type': 'Organization',
@@ -488,7 +488,7 @@ export default function BestAiShortsGeneratorsPage() {
             margin: '0 0 12px',
           }}
         >
-          Roundup — {thisEdition ? <>answer reviewed <time dateTime={ROUNDUP_TEXT_REVIEWED}>December 6, 2026</time></> : <>updated {UPDATED} · page reviewed <time dateTime={DATE_MODIFIED}>{PAGE_REVIEWED_LABEL}</time></>} · tested data and prices checked {competitorCheckedLabel()}
+          Roundup — {thisEdition ? <>answer reviewed <time dateTime={ROUNDUP_TEXT_REVIEWED}>December 6, 2026</time></> : <>updated {UPDATED} · page reviewed <time dateTime={DATE_MODIFIED}>{PAGE_REVIEWED_LABEL}</time></>} · tested data and prices checked {competitorCheckedLabel()}{creditosDesde(DATE_MODIFIED)}
         </p>
         <CitationFilmSlot active={false}><BuyerLead2011 kind="cost" /></CitationFilmSlot>
 
@@ -781,7 +781,7 @@ export default function BestAiShortsGeneratorsPage() {
                     {t.startingPrice}
                   </td>
                   <td style={{ padding: '10px 12px', borderBottom: '1px solid #E4E4E0' }}>
-                    <a href={QUICK_COMPARISON[t.name].source}><time dateTime={QUICK_COMPARISON_DATE}>{UPDATED}</time></a>
+                    <a href={QUICK_COMPARISON[t.name].source}><time dateTime={t.name === 'Kineo' ? dataDoPreco(QUICK_COMPARISON_DATE) : QUICK_COMPARISON_DATE}>{t.name === 'Kineo' ? dataPorExtenso(dataDoPreco(QUICK_COMPARISON_DATE)) : UPDATED}</time></a>
                   </td>
                 </tr>
               ))}
