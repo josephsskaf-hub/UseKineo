@@ -1742,7 +1742,11 @@ export async function POST(req: NextRequest) {
         if (ehCompraDaTemporada(session)) { // TEMPORADA-2612 — antes de qualquer leitura por valor: US$ 49 é também o preço de outros pacotes, e aqui nada é creditado
           entitlementPending = true
           const temporada = await pagarTemporada2612(supabase, session)
-          if (!temporada.ok) throw new RetryableEntitlementError(temporada.erro) // sem pedido gravado, a Stripe avisa de novo: ninguém paga e fica sem temporada
+          if (!temporada.ok) {
+            // sem pedido gravado, a Stripe avisa de novo: ninguém paga e fica sem temporada. E fica escrito, para alguém olhar
+            await writeServerEvent({ name: 'season_payment_problem', userId: session.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null, error: temporada.erro.slice(0, 200) } }).catch(() => false)
+            throw new RetryableEntitlementError(temporada.erro)
+          }
           entitlementConfirmed = true; entitlementPending = false
           console.log('[stripe webhook] season order:', temporada.pedido, session.id)
           await markTrialConverted(supabase, session.metadata!.supabase_user_id, { source: 'checkout_payment', stripeRef: session.id })
