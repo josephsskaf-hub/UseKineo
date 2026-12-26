@@ -173,20 +173,24 @@ const RELE_2612: Partial<Record<RecusaDoObjeto2512, string>> = {
   escrita: 'the object or its look is about writing, a page or a printed text', tipo: 'the look does not say which kind of object it is, or it contradicts the story', cor_da_historia: 'the look misses or contradicts the colour or the material that the story or the shots give to the object',
   uma_cena_so: 'fewer than two of the shots you listed show it', nao_aparece: 'no shot shows it',
 }
+/** Só nestas a resposta certa pode ser OUTRO objeto. Nas demais o objeto estava certo e a descrição não: a segunda conserta aquele, e uma troca não vale. */
+const OUTRO_OBJETO_2612: ReadonlySet<RecusaDoObjeto2512> = new Set(['escrita', 'uma_cena_so', 'nao_aparece'])
 const PRAZO_DO_OBJETO_MS = 5_000, SEGUNDA_LEITURA_ATE_MS = 3_000
 
 /** Uma leitura por filme, e uma segunda só quando a conferência recusou por um detalhe. Nunca lança: sem chave, prazo, formato torto ou dúvida = null, e o filme é o de sempre. */
 export async function lerObjeto2512(f: { historia: string; planos: readonly string[] }, opts: OpcoesSemanticas = {}): Promise<{ objeto: ObjetoDaHistoria2512 | null; recusa: RecusaDoObjeto2512 | null; ms: number; erro: string | null; leituras?: 1 | 2 }> {
   const planos = f.planos.slice(0, PLANOS_MAX).map((p) => limpa(p).slice(0, PLANO_MAX) || '-'), historia = limpa(f.historia).slice(0, HISTORIA_MAX)
   if (!planos.some((p) => p !== '-') || !historia) return { objeto: null, recusa: null, ms: 0, erro: 'vazio' }
-  const lido: { recusa: RecusaDoObjeto2512 | null } = { recusa: null }
-  const pergunta = (motivo: string, prazoMs: number) => perguntaSemantica({ system: SISTEMA_OBJETO_2512, user: `NARRATION:\n${historia}\n\nSHOTS:\n${planos.map((p, i) => `${i + 1}. ${p}`).join('\n')}${motivo ? `\n\nYOUR PREVIOUS ANSWER WAS REFUSED: ${motivo}. Read the narration and the shots again. If another physical object carries the story, answer that one; if none fits, the object is null.` : ''}`, nome: 'objeto', schema: ESQUEMA_OBJETO_2512 as unknown as Record<string, unknown>,
-    ler: (x) => { if (!x || typeof x !== 'object' || !('object' in x)) return null; const c = conferirObjeto2512(x, { historia, planos }); lido.recusa = c.recusa; return { objeto: c.objeto } }, maxTokens: 360 }, { timeoutMs: 5_000, prazoTotalMs: 5_000, tentativasExtras: 0, ...opts, ...(motivo ? { timeoutMs: prazoMs, prazoTotalMs: prazoMs } : {}) })
-  const r = await pergunta('', PRAZO_DO_OBJETO_MS), primeira = lido.recusa, motivo = r.ok && !r.valor.objeto && primeira ? RELE_2612[primeira] : undefined
+  const lido: { recusa: RecusaDoObjeto2512 | null; objeto: string; look: string } = { recusa: null, objeto: '', look: '' }
+  const pergunta = (motivo: string, prazoMs: number) => perguntaSemantica({ system: SISTEMA_OBJETO_2512, user: `NARRATION:\n${historia}\n\nSHOTS:\n${planos.map((p, i) => `${i + 1}. ${p}`).join('\n')}${motivo ? `\n\n${motivo}` : ''}`, nome: 'objeto', schema: ESQUEMA_OBJETO_2512 as unknown as Record<string, unknown>,
+    ler: (x) => { if (!x || typeof x !== 'object' || !('object' in x)) return null; const c = conferirObjeto2512(x, { historia, planos }), o = x as { object?: unknown; look?: unknown }; lido.recusa = c.recusa; lido.objeto = limpa(o.object).slice(0, 60); lido.look = limpa(o.look).slice(0, 240); return { objeto: c.objeto } }, maxTokens: 360 }, { timeoutMs: 5_000, prazoTotalMs: 5_000, tentativasExtras: 0, ...opts, ...(motivo ? { timeoutMs: prazoMs, prazoTotalMs: prazoMs } : {}) })
+  const total = Math.min(PRAZO_DO_OBJETO_MS, opts.prazoTotalMs ?? PRAZO_DO_OBJETO_MS), r = await pergunta('', total), primeira = lido.recusa, dita = lido.objeto, motivo = r.ok && !r.valor.objeto && primeira ? RELE_2612[primeira] : undefined
   if (!motivo || r.ms > SEGUNDA_LEITURA_ATE_MS) return { objeto: r.ok ? r.valor.objeto : null, recusa: primeira, ms: r.ms, erro: r.ok ? null : r.erro, leituras: 1 }
   // as duas cabem no prazo de sempre: quem espera é a foto da primeira cena. A segunda que falha não apaga o que a primeira disse
-  const s = await pergunta(motivo, PRAZO_DO_OBJETO_MS - r.ms)
-  return { objeto: s.ok ? s.valor.objeto : null, recusa: s.ok ? lido.recusa : primeira, ms: r.ms + s.ms, erro: null, leituras: 2 }
+  const outro = !!primeira && OUTRO_OBJETO_2612.has(primeira)
+  const s = await pergunta(`YOUR PREVIOUS ANSWER was "${dita}" (look: "${lido.look}") AND IT WAS REFUSED: ${motivo}. Read the narration and the shots again. ${outro ? 'If another physical object carries the story, answer that one; if none fits, the object is null.' : 'Correct the answer for that same object. Do not change to a different object; if it cannot be corrected, the object is null.'}`, Math.max(1, total - r.ms))
+  const novo = s.ok ? s.valor.objeto : null, trocou = novo !== null && !outro && !new RegExp(`(?<![\\p{L}])[\\p{L}-]*${escapa(nucleo(novo.nome))}(?:e?s)?(?![\\p{L}])`, 'iu').test(dita)
+  return { objeto: trocou ? null : novo, recusa: s.ok && !trocou ? lido.recusa : primeira, ms: r.ms + s.ms, erro: null, leituras: 2 }
 }
 
 const MARCA = 'KEY OBJECT:'
