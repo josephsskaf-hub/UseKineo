@@ -378,7 +378,7 @@ const mutantes = [
   [ROUTE, "        if (fm2511 && falado2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511 })", "        if (fm2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511 })"],
   [ROUTE, "        if (fm2511) fm2511.motivo = 'gemini_recusou_no_envio'", "        if (false) fm2511.motivo = 'gemini_recusou_no_envio'"],
   [ROUTE, ";(response.kling4_trial as Record<string, unknown>).fala_2511 = f2511\n", '\n'],
-  [BUILDER, "volume: falaDoMotorAtiva ? '100%' : '0%' }", "volume: '0%' }"],
+  [BUILDER, "volume: falaDoMotorAtiva ? volumeDoClipe2612(0) : '0%' }", "volume: '0%' }"],
   [BUILDER, "  if (!falaDoMotorAtiva) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511", "  if (true) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511"],
   [BUILDER, "  if (musicUrl && !falaDoMotorAtiva) {", "  if (musicUrl) {"],
   [BUILDER, "  if (falaDoMotorAtiva) totalDuration = 15\n", ''],

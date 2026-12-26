@@ -32,6 +32,7 @@ import { esticarAteAImagemOmni1112 } from '@/lib/cinematic/omniFimAteAImagem1112
 import { imagemLentaParaOFim2412 } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
 import { RECUSA_NO_ESCALADOR_1112, recusaNoEscaladorLigada1112, type ModoRecusaNoEscalador1112 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-RECUSA-NO-ESCALADOR-1112
 import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
+import { volumeDoClipeFalado2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
 import { looksLikeModelRefusal } from '@/lib/modelRefusal' // KINEO-CORTE-FRASE-VOZ-1012 v3 — na casa, a recusa do GPT é falha do escalador, não narração
 export { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 }
 // KINEO-CREDIT-STUCK-2026-08-08 — política única de 429 (fal + Creatomate).
@@ -362,6 +363,11 @@ export interface ComposeInputs {
   /** KINEO-FALA-LONGA-30-2412 — o filme falado em DOIS clipes: o tamanho de cada um e onde o 2º entra (lib/cinematic/falaLonga30_2412, emendaDaFalaLonga2412). Imagem em
    *  corte seco, o som dos dois cruzado no silêncio. Só com falaDoMotor e exatamente dois clipes; ausente = o de hoje, byte a byte. */
   falaLonga?: { clipes: [number, number]; cruzamento: number; inicio2: number; total: number } | null
+  /** KINEO-VOLUME-DA-FALA-2612 — o som de cada clipe falado já em -14 LUFS (lib/cinematic/volumeDaFala2612), na ordem dos clipes. Vem um por clipe = o clipe fica mudo e este som toca no
+   *  mesmo tempo; ausente = o som do clipe. */
+  falaNivelada?: ReadonlyArray<string> | null
+  /** KINEO-VOLUME-DA-FALA-2612 — sem o som nivelado: quanto cada clipe pode subir pelo pico MEDIDO dele, em % (100 a 200). Ausente = 100%. */
+  volumeDaFala?: ReadonlyArray<number> | null
   /** KINEO-K4-GRATIS-20S-1711 — segundos do clipe único do Kling 4 grátis, lidos do claim assinado (kling4TrialClipSecondsFromClaim); ausente = 15. */
   kling4TrialClipSeconds?: number | null
   /**
@@ -2527,6 +2533,8 @@ export function buildCreatomateSource({
   kling4TrialClipSeconds = null, // KINEO-K4-GRATIS-20S-1711
   falaDoMotor = false, // KINEO-FALA-DOS-PERSONAGENS-2511
   falaLonga = null, // KINEO-FALA-LONGA-30-2412
+  falaNivelada = null, // KINEO-VOLUME-DA-FALA-2612
+  volumeDaFala = null, // KINEO-VOLUME-DA-FALA-2612
   whisperTimings,
   whisperWords,
   musicUrl,
@@ -2571,6 +2579,8 @@ export function buildCreatomateSource({
   const falaLongaAtiva = falaDoMotor === true && falaLonga && !hasAvatar && clipUrls.filter((u) => typeof u === 'string' && u.trim().length > 0).length === 2 ? falaLonga : null // KINEO-FALA-LONGA-30-2412
   const falaDoMotorAtiva = falaDoMotor === true && kling4TrialFilm && kling4TrialEngine === 'kling4' && clipUrls.filter((u) => typeof u === 'string' && u.trim().length > 0).length === 1 || falaLongaAtiva !== null
   if (falaDoMotorAtiva) totalDuration = 15
+  const somDaFala2612 = falaDoMotorAtiva && Array.isArray(falaNivelada) && falaNivelada.length === (falaLongaAtiva ? 2 : 1) && falaNivelada.every((u) => /^https:\/\//.test(u)) ? falaNivelada : null // KINEO-VOLUME-DA-FALA-2612
+  const volumeDoClipe2612 = (k: number): string => volumeDoClipeFalado2612(somDaFala2612 !== null, volumeDaFala, k, falaLongaAtiva ? 2 : 1)
   if (falaLongaAtiva) totalDuration = falaLongaAtiva.total // KINEO-FALA-LONGA-30-2412
   const cleanClips = clipUrls.filter((u) => typeof u === 'string' && u.trim().length > 0)
   // Avatar tail fix (13/06) — in avatar mode the narration IS the master
@@ -2916,10 +2926,13 @@ export function buildCreatomateSource({
   } else if (falaLongaAtiva) {
     // KINEO-FALA-LONGA-30-2412 — os dois trechos inteiros, do quadro zero, com o som do motor. O 2º entra por cima do fim do 1º (que já está sem fala): a imagem
     // corta seco nesse ponto e o som de um desce enquanto o do outro sobe, então o ambiente não some na emenda.
-    const base = { type: 'video' as const, fit: 'cover' as const, loop: false, trim_start: 0, x: '50%', y: '50%', width: '100%', height: '100%', volume: '100%' }
-    elements.push({ ...base, track: 2, time: 0, duration: falaLongaAtiva.clipes[0], source: cleanClips[0], ...(falaLongaAtiva.cruzamento > 0 ? { audio_fade_out: falaLongaAtiva.cruzamento } : {}) }) // sem silêncio: corte seco
-    elements.push({ ...base, track: 3, time: falaLongaAtiva.inicio2, duration: falaLongaAtiva.clipes[1], source: cleanClips[1], ...(falaLongaAtiva.cruzamento > 0 ? { audio_fade_in: falaLongaAtiva.cruzamento } : {}) })
+    const base = { type: 'video' as const, fit: 'cover' as const, loop: false, trim_start: 0, x: '50%', y: '50%', width: '100%', height: '100%' }
+    elements.push({ ...base, volume: volumeDoClipe2612(0), track: 2, time: 0, duration: falaLongaAtiva.clipes[0], source: cleanClips[0], ...(falaLongaAtiva.cruzamento > 0 ? { audio_fade_out: falaLongaAtiva.cruzamento } : {}) }) // sem silêncio: corte seco
+    elements.push({ ...base, volume: volumeDoClipe2612(1), track: 3, time: falaLongaAtiva.inicio2, duration: falaLongaAtiva.clipes[1], source: cleanClips[1], ...(falaLongaAtiva.cruzamento > 0 ? { audio_fade_in: falaLongaAtiva.cruzamento } : {}) })
+    // KINEO-VOLUME-DA-FALA-2612 — o som nivelado, no mesmo tempo e com a mesma emenda do clipe
+    if (somDaFala2612) for (const k of [0, 1] as const) elements.push({ type: 'audio', track: 12 + k, time: k ? falaLongaAtiva.inicio2 : 0, duration: falaLongaAtiva.clipes[k], source: somDaFala2612[k], volume: '100%', ...(falaLongaAtiva.cruzamento > 0 ? (k ? { audio_fade_in: falaLongaAtiva.cruzamento } : { audio_fade_out: falaLongaAtiva.cruzamento }) : {}) })
   } else if (kling4TrialFilm && kling4TrialEngine === 'kling4' && cleanClips.length === 1) {
+    if (somDaFala2612) elements.push({ type: 'audio', track: 12, time: 0, duration: 15, source: somDaFala2612[0], volume: '100%' }) // KINEO-VOLUME-DA-FALA-2612
     // Kling multi_prompt already contains every shot. Preserve its entire 15s sequence,
     // starting at frame zero.
     // KINEO-K4-FIM-SEM-VOLTA-0111 — revisor 01/11 (4 de 5 filmes Kling 4 grátis): com a narração mais longa que os 15 s
@@ -2928,7 +2941,7 @@ export function buildCreatomateSource({
     // fica no FIM: os últimos segundos da última cena (o piso de cena é 3 s) com um empurrão lento, nunca a abertura.
     const K4_SEGUNDOS = typeof kling4TrialClipSeconds === 'number' && Number.isInteger(kling4TrialClipSeconds) && kling4TrialClipSeconds > 15 && kling4TrialClipSeconds <= 30 ? kling4TrialClipSeconds : 15 // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-K4-GRATIS-20S-1711 — o clipe pode nascer do tamanho da voz (16–20 s); sem o campo, 15 como sempre
     const K4_CAUDA = 3 // KINEO-K4-FIM-SEM-VOLTA-0111 — dentro da última cena (kling4TrialSceneDurations: piso de 3 s)
-    const k4Base = { type: 'video' as const, track: 2, source: cleanClips[0], fit: 'cover' as const, loop: false, x: '50%', y: '50%', width: '100%', height: '100%', volume: falaDoMotorAtiva ? '100%' : '0%' } // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-FALA-DOS-PERSONAGENS-2511: o som do motor
+    const k4Base = { type: 'video' as const, track: 2, source: cleanClips[0], fit: 'cover' as const, loop: false, x: '50%', y: '50%', width: '100%', height: '100%', volume: falaDoMotorAtiva ? volumeDoClipe2612(0) : '0%' } // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-FALA-DOS-PERSONAGENS-2511: o som do motor
     const k4Inteiro = round3(Math.min(totalDuration, K4_SEGUNDOS)) // KINEO-K4-FIM-SEM-VOLTA-0111
     elements.push({ ...k4Base, time: 0, duration: k4Inteiro, trim_start: 0 }) // KINEO-K4-FIM-SEM-VOLTA-0111
     const k4SobraCurta = totalDuration - k4Inteiro < 1 // KINEO-K4-NARRACAO-CABE-0111 — sobra < 1 s: o empurrão de 6 % da base (o que já rodou em produção), nunca o de 12 %

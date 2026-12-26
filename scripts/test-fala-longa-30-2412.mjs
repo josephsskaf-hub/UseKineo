@@ -20,6 +20,7 @@ const SECOES = ['HOOK', 'MICRO REWARD 1', 'MICRO REWARD 2', 'MICRO REWARD 3', 'M
 const roteiro = (falas = FALAS, cues = CUES) => falas.map(([n, t], i) => `${SECOES[i]}: [Pexels: ${cues[i]}]\n${n}: ${t}`).join('\n\n')
 const secoes = (falas = FALAS, cues = CUES) => falas.map(([n, t], i) => ({ voiceover: `${n}: ${t}`, pexelsQuery: cues[i] }))
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
+const wavDe = (seg) => { const n = seg * 96000, b = Buffer.alloc(44 + n); b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8, 'latin1'); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(48000, 24); b.writeUInt32LE(96000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36, 'latin1'); b.writeUInt32LE(n, 40); return b }
 const RETRATO = { medium: 'photo_or_realistic_render', characters: 1, traits: [] }
 
 async function suite(mut) {
@@ -134,6 +135,9 @@ async function suite(mut) {
       redeAntes: async (url, init) => {
         const m = /queue\.fal\.run\/google\/.*requests\/([0-9a-f-]+)(\/status)?$/.exec(url)
         if (m) { const k = ids.indexOf(m[1]); return m[2] ? J({ request_id: m[1], status: 'COMPLETED' }) : modo === 'caiu' && k === 1 ? J({ detail: 'content policy' }, 422) : J({ video: { url: `https://fal.media/clipe${k}.mp4` } }) }
+        // KINEO-VOLUME-DA-FALA-2612 — o nivelador da fal (só na casa) e o som que ele devolve
+        if (/ffmpeg-api\/loudnorm$/.test(url)) return modo.startsWith('nivelado') ? J({ audio: { url: `https://fal.media/nivel${init.corpo.audio_url.match(/clipe(\d)/)?.[1] ?? 'x'}.wav` }, summary: { input_integrated: -22.4, input_true_peak: -7, output_integrated: modo === 'nivelado_meio' && /clipe1/.test(init.corpo.audio_url) ? -30 : -14.1 } }) : J({ detail: 'fora do ar' }, 503)
+        if (/fal\.media\/nivel\d/.test(url)) return new Response(wavDe(modo === 'nivelado_curto' ? 1 : 15), { status: 200 })
         const c = /fal\.media\/clipe(\d)/.exec(url); if (c) return new Response(mp4De(modo === 'curto7' && c[1] === '1' ? 7 : 15, Number(c[1])), { status: 200 })
         if (/creatomate/.test(url)) { fontes.push(init.corpo); return J([{ id: 'render-1', status: 'planned' }]) }
         return null } })
@@ -151,6 +155,9 @@ async function suite(mut) {
   const ok = await cadeia('ok'); assert.equal(ok.montagem, 200); igual(ok.credito, [-18], 'o preço de um filme de 30 s de hoje'); assert.equal(ok.voz, 0, 'sem narrador')
   const el = ok.fonte.elements, v = el.filter((x) => x.type === 'video'); assert.equal(ok.fonte.duration, 29.7); assert.equal(v.length, 2); assert.ok(!el.some((x) => x.type === 'audio'), 'sem narração e sem música por cima')
   igual(v.map((x) => [x.track, x.time, x.duration, x.volume, x.audio_fade_out ?? null, x.audio_fade_in ?? null]), [[2, 0, 15, '100%', 0.3, null], [3, 14.7, 15, '100%', null, 0.3]])
+  { const n = await cadeia('nivelado'), e = n.fonte.elements, sons = e.filter((x) => x.type === 'audio'); assert.equal(n.montagem, 200); igual(n.credito, [-18], 'nivelar não muda o preço'); igual(e.filter((x) => x.type === 'video').map((x) => x.volume), ['0%', '0%']); igual(sons.map((x) => [x.time, x.duration, x.volume]), [[0, 15, '100%'], [14.7, 15, '100%']]); assert.ok(sons.every((x, k) => new RegExp(`-fala-${k + 1}\\.wav$`).test(x.source) && !/fal\.media/.test(x.source)), 'o som mora no nosso bucket: ' + sons.map((x) => x.source)); assert.ok(!e.some((x) => x.type === 'text' && x.track === 11), 'sem cartão no rosto') }
+  { const n = await cadeia('nivelado_meio'); assert.equal(n.montagem, 200); igual(n.fonte.elements.filter((x) => x.type !== 'text' && x.type !== 'shape').map((x) => [x.type, x.volume]), [['video', '188%'], ['video', '188%']], 'metade fora do pedido: os dois tocam o som do clipe, até onde o pico deixa') }
+  { const n = await cadeia('nivelado_curto'); assert.equal(n.montagem, 200); igual(n.fonte.elements.filter((x) => x.type !== 'text' && x.type !== 'shape').map((x) => [x.type, x.volume]), [['video', '188%'], ['video', '188%']], 'som de 1 s não cala um clipe de 15 s') }
   assert.equal((await cadeia('inteiro')).montagem, 200, 'a mesma fala inteira vira filme')
   const grudado = await cadeia('colado'), vs = grudado.fonte.elements.filter((x) => x.type === 'video'); assert.equal(grudado.montagem, 200); assert.equal(grudado.fonte.duration, 30); igual(vs.map((x) => [x.time, x.duration, x.audio_fade_out ?? null, x.audio_fade_in ?? null]), [[0, 15, null, null], [15, 15, null, null]], 'sem silêncio, corte seco e nenhum som cruzado')
   assert.ok(el.filter((x) => x.type === 'shape').every((x) => x.track !== 3 && x.track !== 2), 'o véu não divide a trilha com o 2º trecho')
