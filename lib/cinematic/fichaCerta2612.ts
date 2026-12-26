@@ -54,15 +54,16 @@ export function cabecaDaFicha2612(canonica: string, nome: string): { antes: stri
 export const SISTEMA_FICHA_CERTA_2612 = 'You check the cast of a short film. You receive the customer\'s REQUEST, the NARRATION and some CHARACTERS, each with a description that our own system guessed. A checker says the guess contradicts the story. '
   + 'For each character answer who the STORY says it is: only the kind (human, which animal, which object or toy or game character), the sex when the story gives it, and the age group. '
   + '"who": plain English, 2 to 14 words, starting with "a" or "an": "a teenage girl", "a little girl of about seven", "a middle-aged man", "a man in his late forties", "a small blocky video game character", "a walking strawberry with a face". No name, no hair, no eyes, no skin, no clothes, no mood, no action. '
-  + 'Use the age the story states, or the one it clearly implies (a father of a teenager is not in his twenties or early thirties; a schoolchild is a child). Never make a child or a teenager older than the story says. '
+  + 'Use the age the story states, or the one it clearly implies (a father of a teenager is not in his twenties or early thirties; a schoolchild is a child). When the age is only implied, give the range in words ("a man in his fifties"), never just "an adult man". Somebody playing inside a video game is seen on screen as a character of that game. Never make a child or a teenager older than the story says. '
   + '"kind": "human", "animal" or "other" (object, toy, robot, creature, game character). "age": "child", "teen", "adult", "older" or "none" (not a human, or the story does not say). '
   + '"called": the word or words the story itself uses for this character in the sentence of the proof, copied exactly ("Nina", "o pai"). '
   + '"proof": the words of the REQUEST or the NARRATION that show it, copied exactly, in their own language. '
   + 'When the story does not say, or the guess already agrees with it, "who", "called" and "proof" are null.'
 export const ESQUEMA_FICHA_CERTA_2612 = { type: 'object', additionalProperties: false, required: ['characters'], properties: { characters: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['number', 'who', 'kind', 'age', 'called', 'proof'], properties: { number: { type: 'integer' }, who: { type: ['string', 'null'] }, kind: { type: 'string', enum: ['human', 'animal', 'other'] }, age: { type: 'string', enum: ['child', 'teen', 'adult', 'older', 'none'] }, called: { type: ['string', 'null'] }, proof: { type: ['string', 'null'] } } } } } } as const
 
-const CRIANCA = /\b(?:baby|toddler|child|kid|boy|girl|teen(?:ager|age)?|schoolboy|schoolgirl|adolescent|infant|preschooler)s?\b/i
+const CRIANCA = /\b(?:baby|toddler|child|kid|boy|girl|teen(?:ager|age)?|schoolboy|schoolgirl|schoolchild|schoolchildren|children|pupil|youngster|newborn|adolescent|infant|preschooler)s?\b/i
 const PROIBIDO = /\b(?:sexy|seductive|naked|nude|lingerie|celebrity|famous|brand|logo|named|called)\b|["“”0-9]{4,}/i
+const SEXO = (t: string): string => (/\b(?:woman|female|lady|mother|girl)\b/i.test(t) ? 'f' : /\b(?:man|male|gentleman|father|boy)\b/i.test(t) ? 'm' : '')
 const TIPO: Record<string, FichaDePersonagem['tipo'] | undefined> = { human: 'humano', animal: 'animal', other: 'criatura' }
 /** O que só adulto tem não fica na ficha de criança, e o que só gente tem não fica no bicho nem no boneco. */
 const SO_DE_ADULTO = /\b(?:beard(?:ed)?|moustache|mustache|stubble|gr[ae]y(?:ing)? hair|white hair|balding|bald|wrinkle[sd]?|clean-shaven)\b/i
@@ -82,11 +83,13 @@ function provaDele(nome: string, chamado: string, prova: string, historia: strin
 export function fichaCorrigida2612(f: Pick<FichaDePersonagem, 'nome' | 'canonica' | 'tipo'>, lido: LidoDaFicha2612 | null | undefined, historia: string, outros: readonly string[] = []): { canonica: string | null; tipo?: FichaDePersonagem['tipo']; recusa: RecusaFichaCerta2612 | null } {
   const quem = limpa(lido?.who).replace(/[.\s]+$/, ''), prova = limpa(lido?.proof), nao = (recusa: RecusaFichaCerta2612) => ({ canonica: null, recusa })
   if (!quem || !prova) return nao('sem_resposta')
-  if (!/^an? [a-z][a-z' -]*(?:, [a-z' -]+)?$/.test(quem) || quem.split(' ').length > 16 || PROIBIDO.test(quem) || !TIPO[String(lido?.kind)]) return nao('formato')
+  if (!/^an? [a-z0-9][a-z0-9' -]*(?:, [a-z0-9' -]+)?$/.test(quem) || quem.split(' ').length > 16 || PROIBIDO.test(quem) || !TIPO[String(lido?.kind)]) return nao('formato')
   if (!citacaoNoTexto(prova, historia)) return nao('sem_prova')
   if (!provaDele(limpa(f.nome), limpa(lido?.called), prova, historia, outros)) return nao('de_outro')
   const { antes, cabeca, resto } = cabecaDaFicha2612(f.canonica, f.nome)
   if (norm(cabeca) === norm(quem)) return nao('igual')
+  // "an adult man" no lugar de "a man in his early thirties" não diz nada novo e perde a idade que havia
+  if (f.tipo === 'humano' && !CRIANCA.test(cabeca) && /^an? (?:adult |grown )?(?:man|woman|person|human|adult|male|female)$/.test(quem) && SEXO(cabeca) === SEXO(quem)) return nao('igual')
   const tipo = TIPO[String(lido?.kind)], menor = tipo === 'humano' && (lido?.age === 'child' || lido?.age === 'teen' || CRIANCA.test(quem))
   if (CRIANCA.test(cabeca) && tipo === 'humano' && !menor) return nao('envelhece')
   // as âncoras ("appearance anchors: 25-30, …") foram lidas de uma imagem da pessoa errada: saem; a origem e a roupa ficam
@@ -98,20 +101,20 @@ export function fichaCorrigida2612(f: Pick<FichaDePersonagem, 'nome' | 'canonica
 
 export type CorrecaoDaFicha2612 = { nome: string; de: string; para: string; tipo: FichaDePersonagem['tipo'] }
 /** Pergunta uma vez quem são os reprovados. Nunca lança; prazo, erro, formato torto ou sem prova = nenhuma correção. */
-export async function lerFichasCertas2612(a: { fichas: ReadonlyArray<Pick<FichaDePersonagem, 'nome' | 'canonica' | 'tipo'>>; pedido: string; falas: readonly string[]; elenco?: readonly string[] }, opts: OpcoesSemanticas = {}): Promise<{ correcoes: CorrecaoDaFicha2612[]; recusas: RecusaFichaCerta2612[]; ms: number; erro: string | null }> {
+export async function lerFichasCertas2612(a: { fichas: ReadonlyArray<Pick<FichaDePersonagem, 'nome' | 'canonica' | 'tipo'>>; pedido: string; falas: readonly string[]; elenco?: readonly string[] }, opts: OpcoesSemanticas = {}): Promise<{ correcoes: CorrecaoDaFicha2612[]; recusas: RecusaFichaCerta2612[]; /** o que a leitura respondeu e a conferência recusou: só a sonda da casa mostra, o evento não leva */ recusados: string[]; ms: number; erro: string | null }> {
   const fichas = a.fichas.slice(0, 4), pedido = limpa(a.pedido).slice(0, 3000), fala = limpa(a.falas.join(' ')).slice(0, 3000), historia = `${pedido} ${fala}`
-  if (!fichas.length || historia.trim().length < 3) return { correcoes: [], recusas: [], ms: 0, erro: 'vazio' }
+  if (!fichas.length || historia.trim().length < 3) return { correcoes: [], recusas: [], recusados: [], ms: 0, erro: 'vazio' }
   const r = await perguntaSemantica({ system: SISTEMA_FICHA_CERTA_2612, user: `REQUEST:\n${pedido}\n\nNARRATION:\n${fala}\n\nCHARACTERS:\n${fichas.map((f, i) => `${i + 1}. ${limpa(f.nome)}: our guess: ${cabecaDaFicha2612(f.canonica, f.nome).cabeca}`).join('\n')}`,
     nome: 'ficha_certa', schema: ESQUEMA_FICHA_CERTA_2612 as unknown as Record<string, unknown>, maxTokens: 300,
     ler: (o) => { const l = (o as { characters?: unknown } | null)?.characters; return Array.isArray(l) ? { l: l as Array<LidoDaFicha2612 & { number?: unknown }> } : null } },
     { ...opcoesDoModelo2512('substituto'), timeoutMs: FICHA_CERTA_PERGUNTA_MS, prazoTotalMs: FICHA_CERTA_PERGUNTA_MS, tentativasExtras: 0, ...opts })
-  if (!r.ok) return { correcoes: [], recusas: [], ms: r.ms, erro: r.erro }
-  const correcoes: CorrecaoDaFicha2612[] = [], recusas: RecusaFichaCerta2612[] = []
+  if (!r.ok) return { correcoes: [], recusas: [], recusados: [], ms: r.ms, erro: r.erro }
+  const correcoes: CorrecaoDaFicha2612[] = [], recusas: RecusaFichaCerta2612[] = [], recusados: string[] = []
   fichas.forEach((f, i) => {
-    const c = fichaCorrigida2612(f, r.valor.l.find((x) => x?.number === i + 1), historia, (a.elenco ?? fichas.map((x) => x.nome)).filter((n) => n !== f.nome))
-    if (c.canonica && c.tipo) correcoes.push({ nome: f.nome, de: f.canonica, para: c.canonica, tipo: c.tipo }); else if (c.recusa) recusas.push(c.recusa)
+    const lido = r.valor.l.find((x) => x?.number === i + 1), c = fichaCorrigida2612(f, lido, historia, (a.elenco ?? fichas.map((x) => x.nome)).filter((n) => n !== f.nome))
+    if (c.canonica && c.tipo) correcoes.push({ nome: f.nome, de: f.canonica, para: c.canonica, tipo: c.tipo }); else if (c.recusa) { recusas.push(c.recusa); recusados.push(`${c.recusa}: ${limpa(lido?.who).slice(0, 120)} | ${limpa(lido?.kind)} | ${limpa(lido?.proof).slice(0, 120)}`) }
   })
-  return { correcoes, recusas, ms: r.ms, erro: null }
+  return { correcoes, recusas, recusados, ms: r.ms, erro: null }
 }
 
 const contradizem = (v: JuizPlanoVeredito | null): number => (v?.status === 'JUDGED' && v.falhas.includes('a_ficha') ? Math.max(1, planosComFichaVerificada(v).length) : 0)
