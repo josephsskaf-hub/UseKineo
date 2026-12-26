@@ -450,7 +450,7 @@ export function papelSemNome2612(texto: string): { papel: string; index: number 
     while (k < 3 && k < ws.length && !SER_2612.test(ws[k]) && qualifica2612(ws[k])) k++
     if (!SER_2612.test(ws[k] ?? '')) continue
     while (k + 1 < ws.length && SER_2612.test(ws[k + 1])) k++
-    if (PESSOA_RE.test(ws[k]) && coladoNaCoisa2612(ws[k], ws[k + 1])) continue // KINEO-PAPEL-DE-BICHO-2612 — "the king cobra", "a cowboy hat"
+    if (PESSOA_RE.test(ws[k]) && coladoNaCoisa2612(ws[k], ws.slice(k + 1).join(' '))) continue // KINEO-PAPEL-DE-BICHO-2612 — "the king cobra", "a cowboy hat"
     const papel = ws.slice(0, k + 1).join(' ')
     // o ser usado como adjetivo ("a ghost flight", "a giant squid") continua fora
     if (!new RegExp('^(?:a|an|the)\\s+' + papel.split(' ').map(escapaRe).join('\\s+') + '\\b' + DEPOIS_DO_SER_2612, 'i').test(texto.slice(a.index))) continue
