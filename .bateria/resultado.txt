@@ -1,0 +1,39 @@
+execucao 51936135720 · tipos success · montagem success
+
+## RESUMO
+total 69 · verdes 51 · novos 1 · vermelhos nos dois 17 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-sem-link-checkout-0912.mjs
+
+## NOS_DOIS
+test-kit-bf-1910.mjs
+test-preco-visivel-2026-09-02.mjs
+test-checkout-reminder-two-connections-3011.mjs
+test-compra-avulsa-undo-2410.mjs
+test-kit-bf-contract-2810.mjs
+test-pagamentos-alternativos-2026-10.mjs
+test-precos-clipes-kling25-1610.mjs
+test-precos-limpeza-1510.mjs
+test-watch-precos-1311.mjs
+test-kids-venda-2010.mjs
+test-kit-bf-venda-2010.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-checkout-clareza-1610.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-sem-link-checkout-0912.mjs
+FALHOU (1):
+ - G2 nenhum payment_method_types fixo no checkout (lib/stripe/temporadaCheckout.ts)
