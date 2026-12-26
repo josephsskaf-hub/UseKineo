@@ -1704,6 +1704,7 @@ export const DICT: Record<string, string> = {
   'A paid {1}-second vertical ({2}:{3}) standard film without a star photo uses Gemini Omni Flash {4}.{5} first, with Kling {6}.{7} as backup. The {8}-second landscape ({9}:{10}) format and the longer lengths in this table use Standard. A standard film uses {11} credits at {12} seconds, {13} at {14}, {15} at {16} and {17} at {18}. Annual billing takes {19}% off the monthly price. USD is the reference price; customers in Brazil pay in reais at checkout. The credit cost is shown before you generate.': 'סרט רגיל בתשלום, אנכי ({2}:{3}), של {1} שניות ובלי תמונת דמות ראשית משתמש קודם ב-Gemini Omni Flash {4}.{5}, עם Kling {6}.{7} כגיבוי. הפורמט האופקי ({9}:{10}) של {8} שניות והאורכים הגדולים יותר בטבלה משתמשים ב-Standard. סרט רגיל עולה {11} קרדיטים ל-{12} שניות, {13} ל-{14}, {15} ל-{16} ו-{17} ל-{18}. תשלום שנתי מוריד {19}% מהמחיר החודשי. מחיר הייחוס הוא ב-USD; לקוחות בברזיל משלמים בריאל. עלות הקרדיטים מוצגת לפני היצירה.',
   'Updated:': 'עודכן:',
   'November {1}, {2}': '{1} בנובמבר {2}',
+  'January {1}, {2}': '{1} בינואר {2}',
   'Current prices and trial terms': 'מחירים ותנאי ניסיון עדכניים',
   'None. You type one idea and the AI writes the script, records the voice, generates every scene and adds captions.': 'לא צריך. כותבים רעיון אחד וה-AI כותב את התסריט, מקליט את הקול, יוצר כל סצנה ומוסיף כתוביות.',
   'New accounts get {1} credits — enough for your first {2}-second AI film; trial films are watermarked.': 'חשבונות חדשים מקבלים {1} קרדיטים — מספיק לסרט AI ראשון של {2} שניות; בסרטי הניסיון יש סימן מים.',
