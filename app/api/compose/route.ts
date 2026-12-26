@@ -3381,6 +3381,7 @@ export async function POST(req: NextRequest) {
     // registra o evento e acelera mesmo assim (até ×1,25) — um pouco mais rápido em vez de cortar. Cache, voz clonada e voz reserva não re-sintetizam (evento).
     let vozAceleradaNoMultiBloco1112 = false // KINEO-FIM-INTEIRO-1112
     let chaveDaVozBoa2212: string | null = null, ritmoDaVoz2212 = 1 // VOZ-CONFERIDA-2212
+    const velocidadeBase2612 = velocidadeDoAudio0912 // KINEO-ORDEM-DO-FIM-2612 — os limites de 1,15 e 1,25 contam daqui: a velocidade que a pessoa escolheu, ou a normal
     if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const blocos2612 = blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 })
@@ -3592,7 +3593,7 @@ export async function POST(req: NextRequest) {
           tetoSegundos: (emBlocos2612 ? tetoDaVoz2612(blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 })) : null) /* KINEO-ORDEM-DO-FIM-2612 */ ?? Math.min(duration, duracaoDoFilmeAssinada({ pedida: duration, quality, claimResponse: cinematicBirthClaim?.response }), multiBlocoNaMontagem0912 ? imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 }) ?? duration : duration),
           gravar: async (_tentativa, ritmo) => {
             ritmoDaVoz2212 = ritmo
-            const audio = await generateTTS(scaledScript, emBlocos2612 ? Math.min(Math.max(VOZ_MAX_2612, velocidadeDoAudio0912), velocidadeDoAudio0912 * ritmo) /* KINEO-ORDEM-DO-FIM-2612 — a regravação também não passa de 1,25 */ : velocidadeDoAudio0912 * ritmo, vertical, narrationTier, language, generoDoNarrador, { novaTomada: ritmo === 1 /* VOZ-GEMINI-2212 */ })
+            const audio = await generateTTS(scaledScript, emBlocos2612 ? Math.min(velocidadeBase2612 * VOZ_MAX_2612, velocidadeDoAudio0912 * ritmo) /* KINEO-ORDEM-DO-FIM-2612 — a regravação conta da mesma base e também não passa de 1,25 dela */ : velocidadeDoAudio0912 * ritmo, vertical, narrationTier, language, generoDoNarrador, { novaTomada: ritmo === 1 /* VOZ-GEMINI-2212 */ })
             return { audio, segundos: estimateMp3DurationSeconds(audio), palavras: await transcreverNoIdiomaDoFilme(audio, scaledScript, language) }
           },
         })
