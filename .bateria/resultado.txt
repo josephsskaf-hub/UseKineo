@@ -1,0 +1,23 @@
+execucao 51888628983 · tipos success · montagem success
+
+## RESUMO
+total 2 · verdes 1 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-texto-longo-2512.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-texto-longo-2512.mjs
+test-texto-longo-2512: 6281 ok, 1 falhas
+  ✗ D armazenamento cheio, com a aba aberta: o texto inteiro fica na aba, e a parte 2 não some
