@@ -156,6 +156,8 @@ const certas = n
 
 const muda = (texto, de, para) => { assert.equal(texto.split(de).length, 2, 'contraprova sem alvo único: ' + de); return texto.replace(de, () => para) }
 const TRAVA_DA_COBRANCA = 'select credit_rule into v_regra from public.profiles where id = new.user_id for update;', TRAVA_DA_VOLTA = 'select credit_rule into v_regra from public.profiles where id = p_user for update;'
+/** Quem estraga o próprio ajuste de preço muda o corpo dele: a conferência de que ele é o conhecido sai junto. */
+const semGuarda = (sql) => muda(sql, "  if coalesce(v_adjust, '') not in (", "  if false and coalesce(v_adjust, '') not in (")
 // [o que estraga, a parte que tem de acusar, a migração, o desfazer]
 const DEFEITOS = [
   ['o segundo aviso converte de novo', 'saldos', muda(SQL, "if v_regra = 'segundo' or p_rule = 'filme' then", "if p_rule = 'filme' then"), VOLTA],
@@ -164,7 +166,7 @@ const DEFEITOS = [
   ['o registro diz um saldo que já não era', 'trocaEspera', muda(SQL, "into v_regra, v_antes from public.profiles where id = p_user for update;", 'into v_regra, v_antes from public.profiles where id = p_user;'), VOLTA],
   ['a conversão usa o saldo lido, e não o da linha', 'trocaEspera', muda(muda(SQL, 'then ceil(video_credits::numeric * 60 / 35)::integer', 'then ceil(v_antes::numeric * 60 / 35)::integer'), "into v_regra, v_antes from public.profiles where id = p_user for update;", 'into v_regra, v_antes from public.profiles where id = p_user;'), VOLTA],
   ['o estorno não espera a compra', 'estorno', muda(SQL, TRAVA_DA_VOLTA, TRAVA_DA_VOLTA.replace(' for update', '')), VOLTA],
-  ['o parcial volta sem conversão', 'parcial', muda(SQL, '  perform public.credit_rule_back_2612(p_render, p_user, v_unidade, 0, v_back);\n', ''), VOLTA],
+  ['o parcial volta sem conversão', 'parcial', semGuarda(muda(SQL, '  perform public.credit_rule_back_2612(p_render, p_user, v_unidade, 0, v_back);\n', '')), VOLTA],
   ['cada parte arredonda sozinha', 'parcial', muda(SQL, 'new.credit_rule, v_ja_voltou, new.amount - v_ja_voltou)', 'new.credit_rule, 0, new.amount - v_ja_voltou)'), VOLTA],
   ['uma falha na volta vira só um aviso', 'falha', muda(SQL, 'new.amount - v_ja_voltou);\n  return null;\n', "new.amount - v_ja_voltou);\n  return null;\nexception when others then\n  raise warning '%', sqlerrm;\n  return null;\n"), VOLTA],
   ['a compra não confere o que foi lido', 'duasCompras', muda(SQL, "  if not p_seen @> to_jsonb(v_conta) then\n    return jsonb_build_object('state', 'changed');\n  end if;\n", ''), VOLTA],
@@ -183,7 +185,8 @@ const vivos = []
 for (const [nome, parte, sql, desfazer] of DEFEITOS) {
   assert.ok(sql !== SQL || desfazer !== VOLTA, 'contraprova igual: ' + nome); let acusou = null
   try { await tudo(sql, desfazer, parte) } catch (e) { acusou = String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 170) }
-  for (const c of [x, y, z]) await c.query('rollback').catch(() => {})
+  for (const c of [x, y, z, olho]) await c.query('rollback').catch(() => {})
+  assert.doesNotMatch(acusou ?? '', /transaction is aborted|changed since this migration|no such|syntax error/, 'acusou pelo motivo errado: ' + nome)
   console.log(acusou ? `acusada: ${nome} → ${acusou}` : `VIVA: ${nome}`); if (!acusou) vivos.push(nome)
 }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
