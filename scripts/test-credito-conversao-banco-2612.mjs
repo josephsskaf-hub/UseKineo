@@ -139,6 +139,19 @@ async function tudo(sql, desfazer, soUm) {
       for (const s of dentro) await rejeita(como('service_role', s), /permission denied|trigger functions can only be called as triggers/, s); assert.equal((await como('service_role', `select public.set_credit_rule_2612('${OUTRA}', 'segundo') n`))[0].n.changed, true); assert.equal((await conta(OUTRA)).r, null, 'a prova não deixa rastro')
       const f = await q("select prosecdef d, proconfig c, pg_get_userbyid(proowner) = current_user o from pg_proc where proname in ('set_credit_rule_2612', 'grant_purchase_2612', 'credit_rule_charge_2612', 'credit_rule_back_2612', 'credit_rule_refund_2612')"); assert.equal(f.length, 5); for (const l of f) assert.deepEqual([l.d, l.c, l.o], [true, ['search_path=public, pg_temp'], true])
     },
+    // a compra da Apple ao mesmo tempo que a troca, nas duas ordens: o reembolso que espera a troca tira a unidade nova, a troca que espera o reembolso converte o que ainda pode voltar, e a
+    // compra ou o gasto que entrou antes é convertido inteiro. Ninguém fica esperando o outro
+    async apple() {
+      const compraApple = (c, creditos = 40) => c.query("select public.apple_apply_transaction($1, 'Production', 't1', 'o', 'p', 'starter', false, 'PURCHASE', $2, now() - interval '1 minute', now() + interval '30 days', now()) n", [EU, creditos]).then((r) => r.rows[0].n.state)
+      const decide = (f, s) => (c) => c.query(`select public.${f}('Production', 't1', 'o', now() + $1 * interval '1 second') n`, [s]).then((r) => r.rows[0].n.credits), reembolsa = decide('apple_revert_transaction', 1), desfaz = decide('apple_restore_transaction', 60), dela = async () => (await q('select remaining r, returnable v from public.apple_grants order by n')).map((l) => [l.r, l.v]), tem = convertido(50) - convertido(10)
+      const comApple = async (outros) => { await nova(sql, outros); assert.equal(await compraApple(z), 'granted') }
+      await comApple(10); assert.equal((await juntos(troca, reembolsa, 'o reembolso espera a troca'))[1], tem); assert.deepEqual([await saldo(), await dela()], [convertido(10), [[0, tem]]]); assert.equal(await desfaz(y), tem); assert.deepEqual([await saldo(), await dela()], [convertido(50), [[tem, 0]]])
+      await comApple(10); assert.equal((await juntos(reembolsa, troca, 'a troca espera o reembolso'))[0], 40); assert.deepEqual([await saldo(), await dela()], [convertido(10), [[0, convertido(40)]]]); assert.equal(await desfaz(y), convertido(40)); assert.equal(await saldo(), convertido(10) + convertido(40))
+      await nova(sql, 10); await juntos(compraApple, troca, 'a troca espera a compra da Apple'); assert.deepEqual([await saldo(), await dela()], [convertido(50), [[tem, 0]]])
+      await comApple(0); await juntos((c) => debita(c, 'cinematic-1', 35), troca, 'a troca espera o débito'); assert.deepEqual([await saldo(), await dela()], [convertido(5), [[convertido(5), 0]]]); assert.equal(await reembolsa(x), convertido(5)); assert.equal(await saldo(), 0)
+      // a compra na Stripe trava a conta antes de trocar a regra: um reembolso que chega nesse intervalo espera, e a troca não espera por ele
+      await comApple(10); await x.query('begin'); await x.query('select 1 from public.profiles where id = $1 for update', [EU]); const volta = reembolsa(y).then((v) => ({ v }), (e) => ({ e })); await parou(y, 'o reembolso espera a compra'); const erro = await troca(x).then(() => null, (e) => e); await x.query(erro ? 'rollback' : 'commit'); const r = await volta; assert.deepEqual([erro?.message, r.e?.message, r.v, await saldo()], [undefined, undefined, tem, convertido(10)])
+    },
     // a migração com um débito no meio: ela espera a cobrança, e o débito termina. Travar a conta primeiro deixaria um esperando o outro
     async migracaoNoMeio() {
       await base(); await q('update public.profiles set video_credits = 100 where id = $1', [EU]); await x.query('begin'); await x.query("insert into public.credit_debits (render_id, user_id, kind, amount) values ('cinematic-1', $1, 'video', 35)", [EU]); const entra = y.query(numaTransacao(sql)).then(() => null, (e) => e); await parou(y, 'a migração espera a cobrança')
@@ -186,6 +199,9 @@ const DEFEITOS = [
   ['o sorteio com toda volta convertida', 'sorteio', muda(SQL, "if p_unit = 'segundo' or coalesce(p_back, 0) <= 0 or", 'if coalesce(p_back, 0) <= 0 or'), VOLTA],
   ['a migração trava a conta antes da cobrança', 'migracaoNoMeio', muda(SQL, 'lock table public.credit_debits in access exclusive mode;\nlock table public.profiles in access exclusive mode;\n', 'lock table public.profiles in access exclusive mode;\nlock table public.credit_debits in access exclusive mode;\n'), VOLTA],
   ['o desfazer confere antes de travar', 'desfazerNoMeio', SQL, muda(VOLTA, '  lock table public.profiles in access exclusive mode;\n', '')],
+  ['o que é da Apple fica na unidade de antes', 'apple', muda(SQL, 'set remaining = x.fica, returnable = x.volta', 'set returnable = x.volta'), VOLTA],
+  ['o que a Apple pode devolver fica na unidade de antes', 'apple', muda(SQL, 'set remaining = x.fica, returnable = x.volta', 'set remaining = x.fica'), VOLTA],
+  ['a troca espera a trava da Apple com a conta na mão', 'apple', muda(SQL, 'perform public.apple_settle(p_user);', 'perform public.apple_lock_user(p_user);'), VOLTA],
   ['qualquer pessoa troca a regra', 'quemChama', muda(SQL, 'revoke all on function public.set_credit_rule_2612(uuid, text, jsonb) from public, anon, authenticated;', ''), VOLTA],
   ['a função procura tabela em qualquer lugar', 'quemChama', muda(SQL, "p_meta jsonb default '{}'::jsonb)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path to 'public', 'pg_temp'\nas", "p_meta jsonb default '{}'::jsonb)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nas"), VOLTA],
 ]

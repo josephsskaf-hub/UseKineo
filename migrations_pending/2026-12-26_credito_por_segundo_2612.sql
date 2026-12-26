@@ -3,6 +3,7 @@
 --   1. A conta só anda de 'filme' para 'segundo', e cada conversão é teto(créditos × 60 / 35), a favor da pessoa. Num estorno em partes a soma é exata: 17 + 18 devolvem 60, nunca 61.
 --   2. Vale o preço que a pessoa viu: filme pedido por 18 numa conta que muda antes do débito debita 18, uma vez, e a cobrança guarda a unidade do saldo naquele instante.
 --   3. A unidade é a do saldo, não a da tabela de preço: vale para tudo que debita. Todo estorno corresponde a uma linha de cobrança; sem linha, não há conversão.
+--      O que no saldo é de uma compra da Apple muda de unidade junto com ele, na mesma transação.
 --   4. A mesma compra nunca concede duas vezes, em qualquer ordem: regra, vínculo, saldo, cota e a marca da sessão entram numa transação só, com a linha da conta travada.
 -- Aplicar ANTES de publicar o site que a usa: sem as colunas o site não cobra filme nem concede plano, ele para e pede para tentar de novo.
 -- Nenhuma linha de cliente muda: as colunas nascem nulas em todas. Pode rodar de novo sem efeito extra. Rodar inteiro numa transação (apply_migration já faz isso).
@@ -64,12 +65,27 @@ begin
   if v_regra = 'segundo' or p_rule = 'filme' then
     return jsonb_build_object('changed', false, 'rule', v_regra, 'before', v_antes, 'after', v_antes);
   end if;
+  -- O gasto que ainda não saiu das compras da Apple sai antes, na unidade em que foi feito.
+  perform public.apple_settle(p_user);
   update public.profiles
      set credit_rule = 'segundo', video_credits = case when video_credits > 0 then ceil(video_credits::numeric * 60 / 35)::integer else video_credits end
    where id = p_user
   returning video_credits into v_depois;
   -- As assinaturas da Apple que a conta já tinha foram vendidas por filme: a renovação delas converte a cota.
   update public.apple_subscriptions set credit_rule = 'filme' where user_id = p_user and credit_rule is null;
+  -- A parte do saldo que é de cada compra da Apple (remaining) vira por segundo empilhada sobre o que não é dela: as partes somam o saldo convertido, e um reembolso deixa na conta exatamente
+  -- a conversão do resto. O que a Apple já tirou e ainda pode mandar devolver (returnable) também vira, somado por compra.
+  update public.apple_grants g
+     set remaining = x.fica, returnable = x.volta
+    from (select key,
+                 (ceil((de_outros + ate)::numeric * 60 / 35) - ceil((de_outros + ate - remaining)::numeric * 60 / 35))::integer as fica,
+                 (ceil(tirado::numeric * 60 / 35) - ceil((tirado - returnable)::numeric * 60 / 35))::integer as volta
+            from (select key, remaining, returnable,
+                         sum(remaining) over (order by n) as ate,
+                         sum(returnable) over (partition by environment, transaction_id order by n) as tirado,
+                         greatest(coalesce(v_antes, 0) - sum(remaining) over (), 0) as de_outros
+                    from public.apple_grants where user_id = p_user) s) x
+   where g.key = x.key and (g.remaining > 0 or g.returnable > 0);
   insert into public.events (user_id, name, path, created_at, metadata)
   values (p_user, 'credit_rule_changed', '/credits/rule', clock_timestamp(),
     coalesce(p_meta, '{}'::jsonb) || jsonb_build_object('from', 'filme', 'to', 'segundo', 'before', coalesce(v_antes, 0), 'after', coalesce(v_depois, 0)));
@@ -249,7 +265,7 @@ $function$;
 revoke all on function public.adjust_cinematic_price_2512(text, uuid, integer, jsonb) from public, anon, authenticated;
 grant execute on function public.adjust_cinematic_price_2512(text, uuid, integer, jsonb) to service_role;
 
--- 9) A compra da Stripe numa regra diferente da que a conta está: tudo junto, com a linha da conta travada. p_seen é a conta como quem chama a leu: se o saldo, o vínculo, o plano ou a
+-- 9) A compra de um plano na Stripe, na regra da conta ou em outra: tudo junto, com a linha da conta travada. p_seen é a conta como quem chama a leu: se o saldo, o vínculo, o plano ou a
 -- regra mudaram desde então, nada é gravado e a resposta é 'changed', para ler de novo. O mesmo aviso outra vez encontra a marca da sessão, ou a de que a compra que abriu esta
 -- assinatura já entrou, e não concede. p_credits já vem na unidade em que a conta fica.
 create or replace function public.grant_purchase_2612(p_user uuid, p_seen jsonb, p_rule text, p_session text, p_subscription text, p_customer text, p_plan text, p_credits integer, p_tokens integer)
