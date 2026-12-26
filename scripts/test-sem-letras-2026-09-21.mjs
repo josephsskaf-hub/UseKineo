@@ -12,7 +12,7 @@ const checa = (nome, cond) => { if (cond) { ok += 1; return } falhas.push(nome);
 function roda(src, req = {}) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const m = { exports: {} }
-  new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n in req) return req[n]; throw new Error('import inesperado ' + n) })
+  new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n in req) return req[n]; if (n === '@/lib/cinematic/papelDoNome2612') return roda(rd('lib/cinematic/papelDoNome2612.ts')) /* KINEO-PAPEL-DO-NOME-2612: módulo puro */; throw new Error('import inesperado ' + n) })
   return m.exports
 }
 
