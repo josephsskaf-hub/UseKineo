@@ -20,16 +20,20 @@ const PONTO = '(?=\\s*(?:[,.;!?]|$))', FIM = '(?=\\s*(?:[,.;!?]|$)|\\s+(?:as|whi
 /** O que pode vir depois do som sem deixar de ser som: um advérbio, um lugar curto, e o que a voz conta. */
 const CAUDA = '(?:\\s+(?:softly|faintly|loudly|quietly|nearby|outside|overhead|somewhere))?(?:\\s+(?:in|from|on|through|across|behind|off|over|inside|down|above)\\s+(?:(?:the|a|an|her|his|their|another)\\s+)?[\\p{L}-]+)?(?:\\s+(?:warning|telling|saying|asking|calling|about)(?![\\p{L}])[^,.;!?]*?)?'
 const VOLUME = '(?:softly\\s+|faintly\\s+|loudly\\s+|quietly\\s+)?', LETRA = '(?![\\p{L}])'
-const somQueToca = `(?:[\\p{L}'’-]+\\s+){0,3}?${SOM}\\s+(?:is\\s+|are\\s+|can be\\s+)?${VOLUME}${OUVE}${LETRA}${CAUDA}`
+/** Uma palavra antes do som ("soft music", "her sister's voice"), nunca uma que junte outra coisa: "candles burning and music playing" são duas, e as velas se veem. */
+const PALAVRA = "(?:(?!(?:and|or|but|as|while|when|with)\\s)[\\p{L}'’-]+\\s+)"
+const somQueToca = `${PALAVRA}{0,3}?${SOM}\\s+(?:is\\s+|are\\s+|can be\\s+)?${VOLUME}${OUVE}${LETRA}${CAUDA}`
 const CORTES: ReadonlyArray<RegExp> = [
   // ", with her voice audible in the background warning about the lights". Depois de "with", "and" soma coisas que se veem ("with music playing and candles lit"): aí fica
   new RegExp(`,?\\s+with\\s+${somQueToca}(?:${PONTO}|(?=\\s+(?:as|while|when)\\s))`, 'giu'),
   new RegExp(`(?:,\\s+(?:(?:and|while|as)\\s+)?|\\s+(?:while|as)\\s+)${somQueToca}${FIM}`, 'giu'),
+  // "with candles burning and music playing softly.": o som é o último da lista, e só ele sai
+  new RegExp(`\\s+and\\s+${somQueToca}${PONTO}`, 'giu'),
   // "as the radio broadcasts her missing status"
-  new RegExp(`,?\\s+(?:as|while)\\s+(?:the|a|an|her|his|their)\\s+(?:[\\p{L}-]+\\s+){0,2}?${APARELHO}\\s+${VOLUME}(?:broadcasts?|announces?|says?|reports?|plays?|repeats?|whispers?|reads out|warns?)${LETRA}[^,.;!?]*?${FIM}`, 'giu'),
+  new RegExp(`,?\\s+(?:as|while)\\s+(?:the|a|an|her|his|their)\\s+${PALAVRA}{0,2}?${APARELHO}\\s+${VOLUME}(?:broadcasts?|announces?|says?|reports?|plays?|repeats?|whispers?|reads out|warns?)${LETRA}[^,.;!?]*?${FIM}`, 'giu'),
   // ", while a soft voice whispers his name": só pendurada na ação, ou uma frase inteira só dela
-  new RegExp(`(?:,\\s+(?:(?:as|while|and)\\s+)?|\\s+(?:as|while)\\s+)(?:a|an|the|her|his)\\s+(?:[\\p{L}-]+\\s+){0,2}?voice\\s+${DIZ}${LETRA}[^,.;!?]*?${FIM}`, 'giu'),
-  new RegExp(`(?<=[.!?])\\s+(?:a|an|the|her|his)\\s+(?:[\\p{L}-]+\\s+){0,2}?voice\\s+${DIZ}${LETRA}(?:(?!\\s(?:as|while|and|when)\\s)[^,.;!?])*[.!?]`, 'giu'),
+  new RegExp(`(?:,\\s+(?:(?:as|while|and)\\s+)?|\\s+(?:as|while)\\s+)(?:a|an|the|her|his)\\s+${PALAVRA}{0,2}?voice\\s+${DIZ}${LETRA}[^,.;!?]*?${FIM}`, 'giu'),
+  new RegExp(`(?<=[.!?])\\s+(?:a|an|the|her|his)\\s+${PALAVRA}{0,2}?voice\\s+${DIZ}${LETRA}(?:(?!\\s(?:as|while|and|when)\\s)[^,.;!?])*[.!?]`, 'giu'),
   // ", exclaiming, 'Master!'": só o gerúndio pendurado na ação; "he says '…' and closes the book" e "a sign that says 'Open'" perderiam o sentido e ficam
   new RegExp(`(?:,\\s*(?:and\\s+|while\\s+)?|\\s+(?:and|while)\\s+)${FALANDO}\\s*[,:]?\\s*(?:"[^"]{1,200}"|“[^”]{1,200}”|(?<![\\p{L}])['‘](?:[^'’]|['’](?=\\p{L})){1,200}['’](?!\\p{L}))`, 'giu'),
 ]
