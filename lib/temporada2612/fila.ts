@@ -37,6 +37,8 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
   const iso = (ms = d.agora()) => new Date(ms).toISOString(), ev = (n: string, u: string | undefined, s: string | null | undefined, m: Record<string, unknown>) => d.evento(n, u, s, m).catch(() => false)
   /** true só quando gravou. Um passo que depende do outro não segue sem isto. */
   const muda = async (tabela: string, id: string, m: Record<string, unknown>): Promise<boolean> => { const { error } = await db.from(tabela).update(tabela === ORDERS ? { ...m, updated_at: iso() } : m).eq('id', id); if (error) console.error('[temporada] update:', tabela, id, error.message); return !error }
+  /** Muda a gravação só se ela ainda está no estado em que foi lida: outra passada pode ter andado com ela. */
+  const mudaDe = async (x: Pick<Gravacao, 'id' | 'status'>, m: Record<string, unknown>): Promise<boolean> => { const { data, error } = await db.from(RUNS).update(m).eq('id', x.id).eq('status', x.status).select('id'); if (error) console.error('[temporada] run:', x.id, error.message); return !error && (data ?? []).length > 0 }
   const debitoDe = async (u: string, g: string): Promise<Debito> => { const q = await db.from('credit_debits').select('user_id, refunded_at').eq('render_id', `cinematic-${cinematicClaimId(u, g)}`).maybeSingle(); return q.error ? 'unknown' : !q.data ? 'none' : (q.data as { refunded_at?: string | null }).refunded_at ? 'refunded' : 'live' }
   /** A gravação não virou filme: o banco marca a falha e solta a reserva, juntos. Filme cobrado não fecha, a não ser que se diga que ele se perdeu. */
   const falhou = async (x: Gravacao, motivo: string, perdido = false) => {
@@ -75,12 +77,12 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
         return { em: Date.parse(String(l.created_at)) || d.agora(), fechado: f ? le(f) : null, alugueis: (k.data ?? []).map(le) }
       }
       /** Antes de qualquer falha sem débito vivo: se a rota guardou o pedido, o estorno foi do estacionamento, e gravar de novo faria dois filmes. */
-      const foiGuardado = async (): Promise<boolean> => { const g = await guardado(); if (g === 'unknown') return true; if (!g) return false; r.guardadas++; await muda(RUNS, x.id, { status: 'parked', parked_at: iso(g.em) }); await ev('season_run_parked', x.user_id, x.generation_id, { order_id: x.order_id, episode: x.episode, seen_by: 'settle' }); return true }
+      const foiGuardado = async (): Promise<boolean> => { const g = await guardado(); if (g === 'unknown') return true; if (!g) return false; r.guardadas++; if (await mudaDe(x, { status: 'parked', parked_at: iso(g.em) })) await ev('season_run_parked', x.user_id, x.generation_id, { order_id: x.order_id, episode: x.episode, seen_by: 'settle' }); return true }
 
       if (x.status === 'parked') {
         const g = await guardado()
         if (g === 'unknown') { r.guardadas++; continue }
-        if (!g) { if (debito === 'live') await muda(RUNS, x.id, { status: 'dispatched' }); else if (debito !== 'unknown') await falhou(x, 'dispatch_queued_not_parked'); continue }
+        if (!g) { if (debito === 'live') await mudaDe(x, { status: 'dispatched' }); else if (debito !== 'unknown') await falhou(x, 'dispatch_queued_not_parked'); continue }
         let volta = g.fechado?.como === 'resumed' && g.fechado.id ? g.fechado : g.alugueis.find(z => z.como === 'started' && z.id) ?? null
         if (!volta && g.fechado && g.fechado.como !== 'expired_unverified') { await falhou(x, 'parked_' + (g.fechado.como || 'closed')); continue }
         if (!volta && d.agora() - g.em > GUARDADA_PERDIDA_MS) {
@@ -90,25 +92,28 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
         }
         if (!volta?.id) { r.guardadas++; continue }
         gera = volta.id
-        if (!await muda(RUNS, x.id, { status: 'dispatched', resume_generation_id: gera, dispatched_at: iso(volta.em), render_id: null, error: null })) continue
+        if (!await mudaDe(x, { status: 'dispatched', resume_generation_id: gera, dispatched_at: iso(volta.em), render_id: null, error: null })) continue
         x.status = 'dispatched'; x.dispatched_at = iso(volta.em); x.render_id = null; debito = await debitoDe(x.user_id, gera)
       }
       const idade = d.agora() - Date.parse(x.dispatched_at ?? x.started_at)
       if (x.status === 'pending') {
-        if (debito === 'live') await muda(RUNS, x.id, { status: 'dispatched', dispatched_at: iso() })
+        if (debito === 'live') await mudaDe(x, { status: 'dispatched', dispatched_at: iso() })
         else if (debito !== 'unknown' && idade > PENDENTE_VELHA_MS && !await foiGuardado()) await falhou(x, debito === 'refunded' ? 'dispatch_refunded' : 'dispatch_lost')
         continue
       }
       // Filme pronto só vale com a cobrança desta tentativa de pé. O banco confere de novo, e confere também que o filme é o desta geração.
       let filme = x.render_id
-      if (!filme) { const m = await db.from('events').select('metadata').in('name', MONTADO).eq('session_id', gera).order('created_at', { ascending: false }).limit(1); const id = ((m.data ?? [])[0] as { metadata?: { render_id?: unknown } } | undefined)?.metadata?.render_id; if (typeof id === 'string' && id) { filme = id; await muda(RUNS, x.id, { render_id: id }) } }
-      const v = filme ? await db.from('videos').select('id, status, video_url, final_video_url').eq('user_id', x.user_id).eq('render_id', filme).maybeSingle() : null, video = v?.data as { id: string; status?: string; video_url?: string; final_video_url?: string } | null | undefined
+      if (!filme) { const m = await db.from('events').select('metadata').in('name', MONTADO).eq('session_id', gera).order('created_at', { ascending: false }).limit(1); if (m.error) continue; const id = ((m.data ?? [])[0] as { metadata?: { render_id?: unknown } } | undefined)?.metadata?.render_id; if (typeof id === 'string' && id) { filme = id; await muda(RUNS, x.id, { render_id: id }) } }
+      const v = filme ? await db.from('videos').select('id, status, video_url, final_video_url').eq('user_id', x.user_id).eq('render_id', filme).maybeSingle() : null
+      // Não deu para ler se o filme chegou: não se decide nada, muito menos que ele se perdeu.
+      if (v?.error) continue
+      const video = v?.data as { id: string; status?: string; video_url?: string; final_video_url?: string } | null | undefined
       if (debito === 'live' && video?.status === 'completed' && (video.final_video_url || video.video_url)) { await entregue(x, video.id); continue }
       if (debito === 'refunded') { if (!await foiGuardado()) await falhou(x, 'render_refunded'); continue }
       if (debito === 'unknown' || idade <= SEM_FILME_MS) continue
       if (debito === 'none') { if (!await foiGuardado()) await falhou(x, 'render_timeout'); continue }
       // Cobrado e sem filme: pode chegar atrasado. Espera um dia; depois grava outro, por conta da casa (losses_max do pedido).
-      if (x.status !== 'stuck') { await muda(RUNS, x.id, { status: 'stuck', error: 'render_timeout_debit_live' }); await ev('season_run_stuck', x.user_id, x.generation_id, { order_id: x.order_id, episode: x.episode, age_ms: idade }) }
+      if (x.status !== 'stuck') { if (await mudaDe(x, { status: 'stuck', error: 'render_timeout_debit_live' })) await ev('season_run_stuck', x.user_id, x.generation_id, { order_id: x.order_id, episode: x.episode, age_ms: idade }) }
       else if (idade > PARADA_FECHA_MS) await falhou(x, 'render_lost_debit_live', true)
     }
     /** Episódio, contagem, rosto e fim da temporada entram juntos no banco. */
@@ -168,14 +173,14 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
         if (!await muda(RUNS, id, { script: roteiro })) { await falhou(x, 'script_not_saved'); break }
         const f = await d.callAsUser<RespostaDoFilme>({ baseUrl: a.baseUrl, session, path: '/api/generate-video-cinematic', method: 'POST', timeoutMs: Math.max(15_000, Math.min(170_000, a.deadline - d.agora() - 5_000)), body: corpoDoFilme({ pedido: p.id, geracao: gera, roteiro, lingua: p.language, escolhas: lido.escolhas, ideia }) })
         const conta = { order_id: p.id, run_id: id, episode: passo.episodio, attempt: x.attempt, http: f.status, with_face: Boolean(p.face_video_id) }
-        if (f.ok || (f.body?.charged === true && f.body.refunded !== true)) { r.gravando++; await muda(RUNS, id, { status: 'dispatched', dispatched_at: iso(), error: f.ok ? null : `http_${f.status}_charged` }); await ev('season_run_dispatched', p.user_id, gera, conta) }
+        if (f.ok || (f.body?.charged === true && f.body.refunded !== true)) { r.gravando++; await mudaDe(x, { status: 'dispatched', dispatched_at: iso(), error: f.ok ? null : `http_${f.status}_charged` }); await ev('season_run_dispatched', p.user_id, gera, conta) }
         else if (f.status === 0) { r.gravando++; await ev('season_run_dispatched', p.user_id, gera, { ...conta, unconfirmed: true }) } // sem resposta: pode estar vivo; a próxima passada lê o débito
-        else if (serieRespostaEstacionada(f.status, f.body)) { r.guardadas++; await muda(RUNS, id, { status: 'parked', dispatched_at: iso(), parked_at: iso(), error: 'parked' }); await ev('season_run_parked', p.user_id, gera, { ...conta, reason: f.body?.reason ?? null }) }
+        else if (serieRespostaEstacionada(f.status, f.body)) { r.guardadas++; await mudaDe(x, { status: 'parked', dispatched_at: iso(), parked_at: iso(), error: 'parked' }); await ev('season_run_parked', p.user_id, gera, { ...conta, reason: f.body?.reason ?? null }) }
         else {
           // A recusa não prova que nada foi cobrado: só o débito prova.
           const debito = await debitoDe(p.user_id, gera)
           if (debito === 'none' || debito === 'refunded') { await falhou(x, `dispatch_${f.status}: ${f.body?.reason ?? f.body?.error ?? f.errorText ?? ''}`); break }
-          r.gravando++; await muda(RUNS, id, debito === 'live' ? { status: 'dispatched', dispatched_at: iso(), error: `http_${f.status}_debit_live` } : { error: `http_${f.status}_debit_unknown` })
+          r.gravando++; await mudaDe(x, debito === 'live' ? { status: 'dispatched', dispatched_at: iso(), error: `http_${f.status}_debit_live` } : { error: `http_${f.status}_debit_unknown` })
           await ev('season_run_dispatched', p.user_id, gera, { ...conta, debit: debito })
         }
         runs.push({ ...x, script: roteiro, status: 'dispatched' })

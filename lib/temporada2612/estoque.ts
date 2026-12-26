@@ -20,10 +20,11 @@ export async function historiasProntas(db: SupabaseClient | null): Promise<Pront
   } catch { return [] }
 }
 
-export type PedidoNovo = { ok: true; id: string } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'season' | 'voice' | 'database' }
+export type PedidoNovo = { ok: true; id: string } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'season' | 'voice' | 'key' | 'database' }
 /** Cria o pedido: história pronta (`historia`), ou a que a pessoa escreveu, com ou sem um piloto já gravado dela. Tudo o que vale dinheiro é conferido no banco. */
-export async function criarPedido(db: SupabaseClient, conta: string, x: { historia?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown; abertos?: number }): Promise<PedidoNovo> {
-  const base = { user_id: conta, credits_per_episode: creditosPorEpisodio(), ...(x.abertos ? { episodes_open: x.abertos } : {}) }
+export async function criarPedido(db: SupabaseClient, conta: string, x: { historia?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown; abertos?: number; /** A mesma chave devolve o mesmo pedido: a resposta pode se perder, os filmes não podem dobrar. */ chave: unknown }): Promise<PedidoNovo> {
+  if (typeof x.chave !== 'string' || !/^[\w-]{8,100}$/.test(x.chave)) return { ok: false, motivo: 'key' }
+  const base = { user_id: conta, request_key: x.chave, credits_per_episode: creditosPorEpisodio(), ...(x.abertos ? { episodes_open: x.abertos } : {}) }
   let p: Record<string, unknown>
   if (typeof x.historia === 'string' && x.historia) p = { ...base, story_id: x.historia }
   else {
@@ -36,5 +37,5 @@ export async function criarPedido(db: SupabaseClient, conta: string, x: { histor
   if (!error && typeof data === 'string') return { ok: true, id: data }
   const m = error?.message ?? ''
   if (error) console.error('[temporada] order:', m)
-  return { ok: false, motivo: /season_story_sold|season_orders_story_unique/.test(m) ? 'story_sold' : /season_story_unavailable|season_pilot_not_ready/.test(m) ? 'story_unavailable' : /season_face_not_yours/.test(m) ? 'face' : /season_orders_bible_size/.test(m) ? 'season' : 'database' }
+  return { ok: false, motivo: /season_story_sold|season_orders_story_unique/.test(m) ? 'story_sold' : /season_story_unavailable|season_pilot_not_ready/.test(m) ? 'story_unavailable' : /season_face_not_yours/.test(m) ? 'face' : /season_request_mismatch/.test(m) ? 'key' : /season_orders_bible_size/.test(m) ? 'season' : 'database' }
 }

@@ -56,6 +56,8 @@ create table if not exists public.season_orders (
   next_run_at timestamptz,
   pause_reason text,
   stripe_session_id text,
+  -- a chave de quem pediu: repetir o mesmo pedido, porque a resposta se perdeu, devolve o que já existe em vez de abrir outra fila de filmes
+  request_key text not null check (char_length(request_key) between 8 and 200),
   price_minor integer,
   currency text,
   completed_at timestamptz,
@@ -70,6 +72,7 @@ create table if not exists public.season_orders (
 create unique index if not exists season_orders_session_unique on public.season_orders (stripe_session_id) where stripe_session_id is not null;
 -- uma história pronta se vende uma vez: cancelou, volta para a lista
 create unique index if not exists season_orders_story_unique on public.season_orders (story_id) where story_id is not null and status <> 'cancelled';
+create unique index if not exists season_orders_request_unique on public.season_orders (user_id, request_key);
 create index if not exists season_orders_due on public.season_orders (next_run_at) where status = 'active';
 create index if not exists season_orders_user on public.season_orders (user_id, created_at desc);
 
@@ -127,6 +130,8 @@ create table if not exists public.season_charges (
   created_at timestamptz not null default now()
 );
 create index if not exists season_charges_order on public.season_charges (order_id);
+-- uma geração é cobrada uma vez
+create unique index if not exists season_charges_generation on public.season_charges (generation_id);
 
 -- Pedido ou episódio com filme cobrado não se apaga: o que se faz é cancelar. A exceção é a conta que foi excluída, que leva tudo junto.
 create or replace function public.season_keep_charged_2612()
@@ -209,6 +214,22 @@ begin
 end
 $function$;
 
+-- Esta geração é deste episódio? É a que ele recebeu ao nascer, ou uma retomada que a casa abriu para ela: o cron que retoma filmes guardados registra o aluguel
+-- (render_parked_taken, com o número da tentativa) antes de pedir o filme, e o id da retomada sai da geração e desse número, pela mesma conta de
+-- lib/filaQuedaFalIds.ts (idDaRetomada). Sem aluguel registrado, não é retomada.
+create or replace function public.season_generation_belongs_2612(p_run_generation text, p_generation text)
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+  select coalesce(p_generation = p_run_generation, false) or exists (
+    select 1 from events e where e.session_id = p_run_generation and e.name = 'render_parked_taken' and e.metadata->>'attempt' ~ '^[0-9]{1,4}$'
+     and p_generation = 'parked-' || left(encode(sha256(convert_to('["kineo:fila-queda-fal:v1","resume",' || to_json(p_run_generation)::text || ',"' || (e.metadata->>'attempt') || '"]', 'UTF8')), 'hex'), 24))
+$function$;
+revoke all on function public.season_generation_belongs_2612(text, text) from public, anon, authenticated;
+
 -- O filme é cobrado da reserva do episódio, uma vez. Grava o débito de sempre em credit_debits e não toca no saldo; devolve o saldo da pessoa, que não mudou.
 -- Repetir a mesma cobrança não cobra outra. Outra cobrança com a primeira viva é erro: seriam dois filmes.
 create or replace function public.season_charge_run_2612(p_run uuid, p_user uuid, p_render text, p_cost integer, p_generation text)
@@ -232,7 +253,14 @@ begin
   if p_user is null or v_run.user_id <> p_user then
     raise exception 'season_run_owner: %', p_run;
   end if;
+  -- vale também para repetir a cobrança: a mesma referência com outra geração não é repetição
+  if not season_generation_belongs_2612(v_run.generation_id, p_generation) then
+    raise exception 'season_generation_not_of_run: %', p_run;
+  end if;
   if v_run.reserve = 'charged' and v_run.charge_ref = p_render then
+    if not exists (select 1 from season_charges where render_id = p_render and run_id = p_run and generation_id = p_generation) then
+      raise exception 'season_generation_not_of_run: %', p_run;
+    end if;
     return (select coalesce(video_credits, 0) from profiles where id = p_user);
   end if;
   if v_order.status = 'cancelled' or v_run.reserve <> 'reserved' or v_run.status not in ('pending', 'dispatched', 'parked', 'stuck') then
@@ -249,8 +277,8 @@ begin
 end
 $function$;
 
--- O episódio não virou filme: marca a falha e solta a reserva, juntos. Com o filme cobrado e não estornado, só fecha se quem chama diz que ele se perdeu
--- (p_lost), e aí a reserva fica como gasta. Devolve true quando fechou; false quando está cobrado e ninguém disse que se perdeu, ou já tinha acabado.
+-- O episódio não virou filme: marca a falha e solta a reserva, juntos. Com o filme cobrado e não estornado, só fecha se já estava parado
+-- ('stuck') e quem chama diz que ele se perdeu (p_lost), e aí a reserva fica como gasta. Devolve true quando fechou; false quando está cobrado e ninguém disse que se perdeu, ou já tinha acabado.
 create or replace function public.season_close_run_2612(p_run uuid, p_error text, p_lost boolean default false)
 returns boolean
 language plpgsql
@@ -259,21 +287,28 @@ set search_path to 'public', 'pg_temp'
 as $function$
 declare
   v_run season_runs%rowtype;
+  v_order season_orders%rowtype;
+  v_spent boolean;
+  v_back integer;
 begin
-  perform 1 from season_orders o join season_runs r on r.order_id = o.id where r.id = p_run for update of o;
+  select o.* into v_order from season_orders o join season_runs r on r.order_id = o.id where r.id = p_run for update of o;
   select * into v_run from season_runs where id = p_run for update;
   if not found then
     raise exception 'season_run_missing: %', p_run;
   end if;
-  if v_run.status not in ('pending', 'dispatched', 'parked', 'stuck') or (v_run.reserve = 'charged' and p_lost is not true) then
+  if v_run.status not in ('pending', 'dispatched', 'parked', 'stuck') or (v_run.reserve = 'charged' and (p_lost is not true or v_run.status <> 'stuck')) then
     return false;
   end if;
   update season_runs set status = 'failed', error = left(p_error, 300), finished_at = now(), reserve = case when reserve = 'reserved' then 'released' else reserve end where id = p_run;
-  -- O refeito falhou três vezes: o original continua sendo o episódio, a pessoa recebe o pedido de refeito de volta e a temporada segue inteira.
-  if v_run.take = 2 and (select count(*) from season_runs where order_id = v_run.order_id and episode = v_run.episode and take = 2 and status = 'failed') >= 3 then
-    update season_runs set remake_requested_at = null where order_id = v_run.order_id and episode = v_run.episode and status = 'delivered' and remake_requested_at is not null;
-    if found then
-      update season_orders o set remakes_used = greatest(remakes_used - 1, 0), updated_at = now(),
+  -- O refeito não tem mais como sair: falhou três vezes, ou o pedido gastou o limite de filmes perdidos, e aí isso vale para todos os refeitos que esperam. O original
+  -- continua sendo o episódio, a pessoa recebe de volta o pedido de refeito e a temporada segue inteira. O que está em curso termina.
+  v_spent := (select count(*) from season_runs where order_id = v_run.order_id and status = 'failed' and reserve = 'charged') > v_order.losses_max;
+  if v_spent or (v_run.take = 2 and (select count(*) from season_runs where order_id = v_run.order_id and episode = v_run.episode and take = 2 and status = 'failed') >= 3) then
+    update season_runs d set remake_requested_at = null where d.order_id = v_run.order_id and d.status = 'delivered' and d.remake_requested_at is not null and (v_spent or d.episode = v_run.episode)
+      and not exists (select 1 from season_runs l where l.order_id = d.order_id and l.episode = d.episode and l.status in ('pending', 'dispatched', 'parked', 'stuck'));
+    get diagnostics v_back = row_count;
+    if v_back > 0 then
+      update season_orders o set remakes_used = greatest(remakes_used - v_back, 0), updated_at = now(),
         status = case when status = 'active' and episodes_delivered >= episodes_total and not exists (select 1 from season_runs r where r.order_id = o.id and r.status = 'delivered' and r.remake_requested_at is not null) then 'completed' else status end
       where id = v_run.order_id;
       update season_orders set completed_at = now(), next_run_at = null where id = v_run.order_id and status = 'completed';
@@ -358,7 +393,8 @@ begin
     raise exception 'season_episode_not_remakeable: %', p_episode;
   end if;
   if v_run.take > 1 or v_run.remake_requested_at is not null or v_order.remakes_used >= v_order.remakes_max
-     or (select count(*) from season_runs where order_id = p_order and episode = p_episode and take = 2 and status = 'failed') >= 3 then
+     or (select count(*) from season_runs where order_id = p_order and episode = p_episode and take = 2 and status = 'failed') >= 3
+     or (select count(*) from season_runs where order_id = p_order and status = 'failed' and reserve = 'charged') > v_order.losses_max then
     raise exception 'season_remakes_exhausted: %', p_order;
   end if;
   update season_runs set remake_requested_at = now() where id = v_run.id;
@@ -368,8 +404,8 @@ end
 $function$;
 
 -- 5. O PEDIDO NASCE INTEIRO ----------------------------------------------------------------------------------------------------------------------------
--- Pedido e episódio 1 juntos. Com história pronta, o episódio 1 já está gravado (o piloto) e o rosto sai dele. Repetir a mesma sessão da Stripe devolve o
--- mesmo pedido. História já vendida é erro: quem chamou não cobra, ou devolve.
+-- Pedido e episódio 1 juntos. Com história pronta, o episódio 1 já está gravado (o piloto) e o rosto sai dele. Repetir a mesma sessão da Stripe, ou
+-- a mesma chave de pedido (request_key), devolve o mesmo pedido. História já vendida é erro: quem chamou não cobra, ou devolve.
 create or replace function public.season_create_order_2612(p jsonb)
 returns uuid
 language plpgsql
@@ -379,6 +415,7 @@ as $function$
 declare
   v_user uuid := (p->>'user_id')::uuid;
   v_session text := nullif(p->>'stripe_session_id', '');
+  v_key text := coalesce('stripe:' || nullif(p->>'stripe_session_id', ''), nullif(p->>'request_key', ''));
   v_story season_stories%rowtype;
   v_bible jsonb := p->'bible';
   v_choices jsonb := p->'choices';
@@ -393,6 +430,9 @@ begin
   if v_user is null then
     raise exception 'season_order_user';
   end if;
+  if v_key is null then
+    raise exception 'season_order_key';
+  end if;
   if v_session is not null then
     -- duas entregas do mesmo aviso da Stripe esperam uma pela outra
     perform pg_advisory_xact_lock(hashtextextended('season:' || v_session, 0));
@@ -402,6 +442,16 @@ begin
       if v_old.user_id <> v_user or v_old.story_id is distinct from nullif(p->>'story_id', '') or v_old.price_minor is distinct from (p->>'price_minor')::integer
          or v_old.currency is distinct from p->>'currency' or (v_old.story_id is null and v_old.bible is distinct from v_bible) then
         raise exception 'season_session_mismatch: %', v_session;
+      end if;
+      return v_old.id;
+    end if;
+  else
+    -- a resposta se perdeu e quem pediu repete: um pedido só, e só se for o mesmo pedido
+    perform pg_advisory_xact_lock(hashtextextended('season:' || v_user || ':' || v_key, 0));
+    select * into v_old from season_orders where user_id = v_user and request_key = v_key;
+    if found then
+      if v_old.story_id is distinct from nullif(p->>'story_id', '') or (v_old.story_id is null and (v_old.bible is distinct from v_bible or v_old.choices is distinct from v_choices or v_old.language is distinct from v_language)) then
+        raise exception 'season_request_mismatch: %', v_key;
       end if;
       return v_old.id;
     end if;
@@ -431,9 +481,9 @@ begin
     v_owner := v_user;
   end if;
   insert into season_orders (user_id, story_id, title, bible, choices, language, episodes_total, episodes_delivered, episodes_open, face_video_id, face_owner_id, credits_per_episode, remakes_max, next_run_at,
-    stripe_session_id, price_minor, currency)
+    stripe_session_id, request_key, price_minor, currency)
   values (v_user, v_story.id, coalesce(nullif(v_bible->>'nome', ''), 'Season'), v_bible, v_choices, v_language, v_total, v_first, least(coalesce((p->>'episodes_open')::smallint, v_total), v_total), v_face, v_owner,
-    (p->>'credits_per_episode')::smallint, v_total / 4, now(), v_session, (p->>'price_minor')::integer, p->>'currency')
+    (p->>'credits_per_episode')::smallint, v_total / 4, now(), v_session, v_key, (p->>'price_minor')::integer, p->>'currency')
   returning id into v_id;
   if v_story.id is not null then
     insert into season_runs (order_id, user_id, episode, attempt, status, video_id, title, finished_at)

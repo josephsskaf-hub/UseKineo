@@ -1,5 +1,5 @@
 // TEMPORADA-2612 (T2) — o pedido de ensaio da casa, sem pagamento. Pedido criado é filme gravado pela fila, e filme custa: por isso só a conta da casa, só com
-// `ensaio: true`, e com dois episódios abertos. A compra do cliente é outra porta (T3).
+// `ensaio: true`, com dois episódios abertos e uma `chave` que não muda se o pedido for repetido. A compra do cliente é outra porta (T3).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
@@ -16,6 +16,6 @@ export async function POST(req: NextRequest) {
   const b = await req.json().catch(() => null) as Record<string, unknown> | null
   if (b?.ensaio !== true) return NextResponse.json({ error: 'Rehearsal only.', reason: 'not_a_rehearsal' }, { status: 400 })
   const n = Number(b.abertos), abertos = Number.isInteger(n) && n >= 1 && n <= 12 ? n : ABERTOS_NO_ENSAIO
-  const db = bancoDaTemporada2612(), r = db ? await criarPedido(db, user.id, { historia: b.historia, temporada: b.temporada, escolhas: b.escolhas, piloto: b.piloto, abertos }) : { ok: false as const, motivo: 'database' as const }
-  return r.ok ? NextResponse.json({ pedido: r.id, abertos }) : NextResponse.json({ error: 'This season could not be ordered. Nothing was filmed.', reason: r.motivo }, { status: r.motivo === 'database' ? 503 : 409 })
+  const db = bancoDaTemporada2612(), r = db ? await criarPedido(db, user.id, { historia: b.historia, temporada: b.temporada, escolhas: b.escolhas, piloto: b.piloto, abertos, chave: b.chave }) : { ok: false as const, motivo: 'database' as const }
+  return r.ok ? NextResponse.json({ pedido: r.id, abertos }) : NextResponse.json({ error: 'This season could not be ordered. Nothing was filmed.', reason: r.motivo }, { status: r.motivo === 'database' ? 503 : r.motivo === 'key' ? 400 : 409 })
 }

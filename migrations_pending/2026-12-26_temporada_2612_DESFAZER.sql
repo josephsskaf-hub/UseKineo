@@ -119,7 +119,7 @@ end
 $function$
   $back$;
   drop function if exists public.season_create_order_2612(jsonb), public.season_request_remake_2612(uuid, uuid, integer), public.season_deliver_run_2612(uuid, uuid), public.season_close_run_2612(uuid, text, boolean),
-    public.season_charge_run_2612(uuid, uuid, text, integer, text), public.season_open_run_2612(uuid, integer);
+    public.season_charge_run_2612(uuid, uuid, text, integer, text), public.season_open_run_2612(uuid, integer), public.season_generation_belongs_2612(text, text);
   drop table if exists public.season_charges, public.season_runs, public.season_orders, public.season_stories;
   drop function if exists public.season_keep_charged_2612();
 end
