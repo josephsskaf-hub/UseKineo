@@ -1,0 +1,33 @@
+execucao 51933375859 · tipos success · montagem success
+
+## RESUMO
+total 77 · verdes 62 · novos 0 · vermelhos nos dois 15 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-autopilot-lite-2026-09-16.mjs
+test-escritor-de-dialogo-2511.mjs
+test-kids-sem-oferta-0411.mjs
+test-studio-na-moldura-1011.mjs
+test-varredura-limites-2026-09-23.mjs
+test-gemini-15s-publico-0212.mjs
+test-consentimento-1610.mjs
+test-avatar-estorno-2010.mjs
+test-kids-venda-2010.mjs
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-personagens-falam-tela-2511.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-saida-regiao-2026-10-07.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-estilo-filme-ui-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
