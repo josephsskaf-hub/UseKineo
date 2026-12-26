@@ -75,7 +75,7 @@ checa('a retomada importa CLASSIC/CLASSIC_I2V da lib e não redeclara nenhum id 
 const blocoAllowed = fatia(retry, 'const H3_SET = new Set<string>(', 'for (const model of CLASSIC) ALLOWED.add(model)')
 checa('fatia H3_SET → ALLOWED (+ clássicos) existe na rota', Boolean(blocoAllowed))
 checa('a linha do ALLOWED hollywood segue byte a byte (test-qualidade-comprovada ancora nela)', retry.includes('OMNI_I2V_MODEL, S25_I2V_MODEL, S25_T2V_MODEL]) // KINEO-S25-STATUS-2026-09-15'))
-const montaAllowed = (bloco) => roda(`${bloco.split('\n').map((l) => l.replace(/^const (\w+) =/, 'export const $1 =')).join('\n')}\n`, { ...ROUTER, CLASSIC: LIB.CLASSIC, CLASSIC_I2V: LIB.CLASSIC_I2V })
+const montaAllowed = (bloco) => roda(`${bloco.split('\n').map((l) => l.replace(/^const (\w+) =/, 'export const $1 =')).join('\n')}\n`, { ...ROUTER, CLASSIC: LIB.CLASSIC, CLASSIC_I2V: LIB.CLASSIC_I2V, BLOCO_GEMINI_2612: LIB.BLOCO_GEMINI_2612 })
 const A = blocoAllowed ? montaAllowed(blocoAllowed) : {}
 checa('ALLOWED executado contém os 6 clássicos', A.ALLOWED && CLASSICOS.every((n) => A.ALLOWED.has(ID[n])))
 checa('ALLOWED ainda recusa modelo desconhecido e o Sora (sem retomada clássica conferida)', A.ALLOWED && !A.ALLOWED.has('unsupported') && !A.ALLOWED.has('fal-ai/sora-2/text-to-video') && !A.ALLOWED.has('fal-ai/kling-video/ai-avatar/v2/standard'))

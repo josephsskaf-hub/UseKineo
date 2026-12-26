@@ -39,9 +39,9 @@ function fatiaDaMontagem(src) {
 function montagem(src) {
   const corpo = fatiaDaMontagem(src)
   return roda(`export async function rodar(ctx: any) {
-  const { multiBlocoNaMontagem0912, avatarMode, hasUserVoice, imagemUtilDoMultiBloco0912, duration, blocosDoClaim0912, aceleracaoDaVozNoMultiBloco0912,
+  const { multiBlocoNaMontagem0912, emBlocos2612 = false, avatarMode, hasUserVoice, imagemUtilDoMultiBloco0912, duration, blocosDoClaim0912, aceleracaoDaVozNoMultiBloco0912,
     clonedVoiceUsed, ttsFallbackUsed, generateTTS, scaledScript, vertical, narrationTier, language, generoDoNarrador, estimateMp3DurationSeconds, writeServerEvent, authenticatedUserId, console,
-    desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112, generationId, composeRate, personaDaTts1112 = 1 } = ctx // reancorado KINEO-VOZ-PISO-EFETIVO-1112: + composeRate · KINEO-VOZ-PISO-PERSONA-1112: + a persona da TTS (a mesma 1 da régua aqui)
+    desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112, generationId, composeRate, personaDaTts1112 = 1, blocosDe0912 = () => null, aceleracaoNaOrdem2612 = () => null, maisAceleracao2612 = () => null, ORDEM_DO_FIM_VERSAO_2612 = '' /* KINEO-ORDEM-DO-FIM-2612 — aqui se prova a regra de antes, a da chave desligada */ } = ctx // reancorado KINEO-VOZ-PISO-EFETIVO-1112: + composeRate · KINEO-VOZ-PISO-PERSONA-1112: + a persona da TTS (a mesma 1 da régua aqui)
   let realAudioDuration = ctx.realAudioDuration
   let cachedVoiceover = ctx.cachedVoiceover
   let audioBuffer = ctx.audioBuffer

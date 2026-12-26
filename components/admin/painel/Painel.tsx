@@ -200,7 +200,7 @@ export default function Painel() {
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas'), temporadas = useBloco('temporadas')
   const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas, semanas]
-  const agora = useBloco('agora', AGORA_CADA_MS), ultimas = useBloco('ultimas', ULTIMAS_CADA_MS)
+  const agora = useBloco('agora', AGORA_CADA_MS), ultimas = useBloco('ultimas', ULTIMAS_CADA_MS), publico = useBloco('publico')
   const [periodo, setPeriodo] = useState(14)
   const [sairam, setSairam] = useState(false)
   const [estreito, setEstreito] = useState(false)
@@ -257,14 +257,14 @@ export default function Painel() {
       <section className="pn-bl pn-agora" id="agora" aria-busy={!agora.dados && !agora.falhou}>
         <h2><i className={agora.falhou ? 'pn-parado' : undefined} aria-hidden="true" />Agora no site</h2>
         <p className="pn-nota">Sinal nos últimos 5 minutos. Atualiza sozinho a cada 10 segundos.</p>
-        {agora.dados ? <Agora q={agora.dados} /> : !agora.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={150} /></div>}
+        {agora.dados ? <Agora q={agora.dados} publico={publico.dados} altura={estreito ? 150 : 160} /> : !agora.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={150} /></div>}
         <Atraso bloco={agora} />
       </section>
 
       <section className="pn-bl pn-agora" id="ultimas" aria-busy={!ultimas.dados && !ultimas.falhou}>
         <h2>Últimas contas no site</h2>
-        <p className="pn-nota">Quem entrou nas últimas 24 horas e por onde passou na última visita. Bolinha verde: online agora. As nossas contas aparecem marcadas e não contam nos números.</p>
-        {ultimas.dados ? <Ultimas q={ultimas.dados} /> : !ultimas.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={260} /></div>}
+        <p className="pn-nota">Quem entrou nas últimas 24 horas, com o último filme e os passos da última visita. Bolinha verde: online agora. País em branco: país que compra.</p>
+        {ultimas.dados ? <Ultimas q={ultimas.dados} estreito={estreito} /> : !ultimas.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={260} /></div>}
         <Atraso bloco={ultimas} />
       </section>
 

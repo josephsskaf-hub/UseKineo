@@ -118,7 +118,7 @@ function world(duration=15) {
     setAuthoring:v=>{state.authoring=v},setAuthoredStillShort(){},setAuthoredScript:v=>{state.authored=v},
     setExpandState:v=>{state.expand=v},applyingSuggestion:null,setApplyingSuggestion:v=>{state.applyingSuggestion=v},
     handleAnalyze:v=>{state.applied=v},
-    source:'private-idea',niche:'test',language:'pt',duration,alvoAnalise:duration,opts:{},
+    source:'private-idea',niche:'test',language:'pt',inglesEscolhido2612:{},duration,alvoAnalise:duration,opts:{},
     analysis:{niche:'test'},prompt:'reviewed draft',structuredScriptRef:ref('reviewed draft'),
     capacityLocale:'pt',generationAttemptRef:ref('attempt'),scenePlanningRef:ref(null),
     approvedCompletionRef:ref(true),activationAutoGenerateRef:ref(true),onboardingAutoGenerateRef:ref(true),

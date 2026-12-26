@@ -9,7 +9,7 @@
 //   · parentes próximas (sueco, norueguês e dinamarquês; indonésio e malaio; croata e esloveno; tcheco e eslovaco; holandês e africâner) desempatam entre si;
 //     sem uma palavra só de uma delas, a resposta sai com firme = false, e o escritor confere (lib/linguaNaDuvida2612).
 // LIB PURA (sem rede, sem banco); roda também na tela. As listas só são montadas na primeira leitura.
-import type { NarrationLanguage } from '@/lib/textLanguage'
+import type { NarrationLanguage } from './textLanguage'
 
 export type ModoLinguaDaIdeia2612 = 'off' | 'public'
 export const LINGUA_DA_IDEIA_2612: ModoLinguaDaIdeia2612 = 'public'

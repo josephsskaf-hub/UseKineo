@@ -1,5 +1,6 @@
 // One visual contract for the classic clip, its still and its safe fallback.
 // Pure/deterministic: no provider calls, narration rewriting or new model cost.
+import { semQuemSoEmprestaAPalavra2612 } from '@/lib/cinematic/papelDoNome2612' // KINEO-PAPEL-DO-NOME-2612
 import { guardarSemRosto2512, fecharSemRosto2512 } from '@/lib/cinematic/textoSemRosto2512' // KINEO-TEXTO-SEM-ROSTO-2512
 import { aspectSpec } from '../aspect'
 import { applyStyleAnchor, buildStoryScenePrompt, textSafetySuffix, NO_READABLE_TEXT_SUFFIX, type StyleAnchor } from './sceneStyle'
@@ -273,7 +274,7 @@ export function buildClassicVisualPrompt(visual: string, policy: VisualPromptPol
   let prompt: string
   if (policy.mode !== 'documentary_faceless') {
     prompt = buildStoryScenePrompt(visual, policy.style, policy.character ?? null)
-    if (policy.elenco && policy.elenco.length > 0) prompt = comElencoNaCena(prompt, visual, policy.elenco) // KINEO-PARCEIRO-EYEBIBLE-2-1410 — o capitão é o mesmo homem em toda cena que o cita
+    if (policy.elenco && policy.elenco.length > 0) prompt = comElencoNaCena(prompt, visual, semQuemSoEmprestaAPalavra2612(visual, policy.elenco, policy.character)) /* KINEO-PAPEL-DO-NOME-2612 */ // KINEO-PARCEIRO-EYEBIBLE-2-1410 — o capitão é o mesmo homem em toda cena que o cita
   } else {
     const subject = sujeitoSemRosto(visual) // KINEO-SEM-ROSTO-2011 — a mesma troca, agora exportada (byte a byte)
     prompt = applyStyleAnchor(

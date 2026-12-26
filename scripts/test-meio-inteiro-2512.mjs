@@ -159,9 +159,11 @@ const MUTANTES = [
   [ROTA, 'if (medir2512?.gratis === true) return false', 'if (false) return false'],
 ]
 const lf = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
-const resultado = await Promise.all(MUTANTES.map(async (m) => {
+// seis por vez: todas juntas, cada uma com a rota inteira aberta, passavam da memória do Node
+const resultado = []
+for (let i = 0; i < MUTANTES.length; i += 6) resultado.push(...await Promise.all(MUTANTES.slice(i, i + 6).map(async (m) => {
   assert.equal(lf(m[0]).split(m[1]).length, 2, 'contraprova sem alvo único: ' + m[1].slice(0, 90))
   try { await suite(m); return m[1] } catch { return null }
-}))
+})))
 assert.deepEqual(resultado.filter(Boolean), [], 'contraprova sobreviveu')
 console.log(`ok: o meio da história fica (${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)

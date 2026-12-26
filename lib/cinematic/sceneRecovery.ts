@@ -8,6 +8,7 @@ import { authorizeCinematicCompletedUrls, authorizeCinematicTerminalFailures, lo
 import { readVerifiedSceneRetryHold } from './sceneRetry'
 import { CENA_RETRY_EVENT, classificarFalhaDeCena, executarRetentativas, type FalhaDeCena, type PlanoDaCena } from './sceneRetryPolicy'
 import { HOLLYWOOD_SCENE_RETRIED_EVENT } from '@/lib/stuckScene'
+import { regraDoBloco2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { SCENE_RETRY_BUDGET_EVENT, sceneRetryBudgetId } from '@/lib/sceneRetryBudget'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 
@@ -83,8 +84,12 @@ export async function recoverSceneFailures(a: {
     if (!finished && now - Date.parse(marker.created_at) < 120_000) recentDuplicate = true
     return false
   })
+  // KINEO-BLOCO-PERDIDO-2612 — um bloco cuja nova tentativa já acabou sem bloco novo (envio sem recibo ou recusado) também encerra o filme: nada mais é comprado
+  // Vale para qualquer bloco do filme, não só os que falharam nesta consulta: o vizinho pode estar sem resposta agora e já ter tido um envio que não rendeu bloco novo
+  const regra = regraDoBloco2612(claim.response, a.completed.length), encerrado = regra !== null && rows.some(r => r.name === CENA_RETRY_EVENT && r.metadata?.fase === 'tentativa' &&
+    Number.isInteger(r.metadata?.scene_index) && claim.falRequestIds[r.metadata.scene_index] === r.metadata?.old_request_id && !claim.authorizedCompletedUrls[r.metadata.scene_index])
   const result = await executarRetentativas({
-    falhas: candidates, anteriores: previous, prontas: a.completed.length,
+    falhas: encerrado ? [] : candidates, anteriores: previous, prontas: a.completed.length, regra,
     agora: now, inicioMs: started, idadeMin: age,
     maxPerRound: a.completed.length === 0 ? 1 : 4,
     allTerminal: claim.response?.submission_uncertain === false && originalIds.every((id, i) => !!id &&

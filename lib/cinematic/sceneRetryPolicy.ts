@@ -79,6 +79,8 @@ export function planejarRetentativas(args: {
   idadeMin: number
   /** Zero pronta só é recuperável quando TODOS os jobs terminaram, sem envio ambíguo. */
   allTerminal?: boolean
+  /** KINEO-BLOCO-PERDIDO-2612 — no filme em blocos, falha confirmada basta (com ou sem motivo) e o bloco é refeito uma vez. Saldo continua fora. */
+  regra?: { maximo: number; confirmadaBasta: boolean; todosOuNenhum?: boolean } | null
 }): PlanoDaCena[] {
   const plano: PlanoDaCena[] = []
   const vistas = new Set<number>()
@@ -90,8 +92,8 @@ export function planejarRetentativas(args: {
     const tentativa = usadas + 1
     const classe = classificarFalhaDeCena(falha)
     let decisao: DecisaoDaCena
-    if (classe !== 'retentavel') decisao = 'nao_retentavel'
-    else if (usadas >= RETENTAR_CENA_MAX) decisao = 'esgotada'
+    if (classe !== 'retentavel' && !(args.regra?.confirmadaBasta && classe !== 'saldo')) decisao = 'nao_retentavel'
+    else if (usadas >= (args.regra?.maximo ?? RETENTAR_CENA_MAX)) decisao = 'esgotada'
     else if (args.prontas < 1 && args.allTerminal !== true) decisao = 'sem_cena_pronta'
     else if (!(args.idadeMin < RETENTAR_CENA_IDADE_MAX_MIN)) decisao = 'tarde_demais'
     else {
@@ -101,6 +103,8 @@ export function planejarRetentativas(args: {
     }
     plano.push({ falha, classe, decisao, tentativa })
   }
+  // KINEO-BLOCO-PERDIDO-2612 — um bloco que não volta já impede o filme: os outros não são comprados de novo
+  if (args.regra?.todosOuNenhum && plano.some((p) => p.decisao !== 'retentar' && p.decisao !== 'esperar')) for (const p of plano) if (p.decisao === 'retentar' || p.decisao === 'esperar') p.decisao = 'nao_retentavel'
   return plano
 }
 
@@ -141,11 +145,12 @@ export async function executarRetentativas(args: {
   allTerminal?: boolean
   deps: DepsDaRetentativa
   maxPerRound?: number
+  regra?: { maximo: number; confirmadaBasta: boolean; todosOuNenhum?: boolean } | null
 }): Promise<{ reenviadas: number; segurar: boolean; plano: PlanoDaCena[]; resultados: Array<{ index: number; desfecho: string }> }> {
   const plano = planejarRetentativas(args)
   const resultados: Array<{ index: number; desfecho: string }> = []
   const base = (p: PlanoDaCena) => ({ scene_index: p.falha.index, old_request_id: p.falha.requestId, model: p.falha.model,
-    provider_http_status: p.falha.http, signal: sinal(p.falha), classe: p.classe, attempt: p.tentativa, max_attempts: RETENTAR_CENA_MAX })
+    provider_http_status: p.falha.http, signal: sinal(p.falha), classe: p.classe, attempt: p.tentativa, max_attempts: args.regra?.maximo ?? RETENTAR_CENA_MAX })
   for (const p of plano) {
     if (p.decisao === 'retentar' || p.decisao === 'esperar') continue
     await args.deps.marcar('decisao', p, { ...base(p), fase: 'decisao', decisao: p.decisao })
@@ -167,13 +172,14 @@ export async function executarRetentativas(args: {
     // A trava antes do gasto: uma tentativa por (geração, cena, request antigo). Duas rodadas do cron sobrepostas, ou o
     // replay da mesma, colidem aqui e não chegam à fal.
     const marca = await args.deps.marcar('tentativa', p, { ...base(p), fase: 'tentativa' })
-    if (marca !== 'nova') { resultados.push({ index: p.falha.index, desfecho: marca === 'repetida' ? 'ja_tentada' : 'trava_indisponivel' }); continue }
+    if (marca !== 'nova') { resultados.push({ index: p.falha.index, desfecho: marca === 'repetida' ? 'ja_tentada' : 'trava_indisponivel' }); if (args.regra?.todosOuNenhum) break; continue }
     const r = await args.deps.reenviar(p.falha)
     const novo = r.status === 200 && typeof r.requestId === 'string' && r.requestId.length > 0 ? r.requestId : null
     if (novo) reenviadas++
     const desfecho = novo ? 'reenviada' : r.status === 409 ? 'recusada_pela_retomada' : 'nao_enviada'
     await args.deps.registrar(p, { ...base(p), fase: 'resultado', desfecho, retry_http_status: r.status, new_request_id: novo })
     resultados.push({ index: p.falha.index, desfecho })
+    if (!novo && args.regra?.todosOuNenhum) break // KINEO-BLOCO-PERDIDO-2612 — o primeiro reenvio sem recibo já encerra o filme: os vizinhos não são comprados
   }
   return { reenviadas, segurar: reenviadas > 0 || esperando, plano, resultados }
 }

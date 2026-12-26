@@ -8,6 +8,7 @@ import { stuckSceneIndexes, stuckClockStart, lastSceneRetryAt, CINEMATIC_SCENE_S
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { fal } from '@fal-ai/client'
+import { BLOCO_PERDIDO_EVENTO_2612, filmeEmBlocos2612, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import {
   authorizeCinematicCompletedUrls,
   authorizeCinematicTerminalFailures,
@@ -130,7 +131,7 @@ function pollMessageSignal(error: unknown): string {
   return 'unclassified'
 }
 
-async function checkFalClip(requestId: string, model: string, generationId: string, sceneIndex: number, failures?: FalhaDeCena[]): Promise<ClipStatus> {
+async function checkFalClip(requestId: string, model: string, generationId: string, sceneIndex: number, failures?: FalhaDeCena[], semMotivoTambem = false /* KINEO-BLOCO-PERDIDO-2612 — a falha que o motor confirma sem dizer por quê também conta */): Promise<ClipStatus> {
   const falKey = process.env.FAL_KEY
   if (!falKey) return { id: requestId, status: 'processing', url: null }
 
@@ -180,6 +181,7 @@ async function checkFalClip(requestId: string, model: string, generationId: stri
         ? { id: requestId, status: 'done', url: videoUrl }
         : { id: requestId, status: 'processing', url: null }
     }
+    if (status === 'FAILED' && queueIdMatches && semMotivoTambem) failures?.push({ index: sceneIndex, requestId, model, http: null, message: typeof finished.error === 'string' ? finished.error.slice(0, 400) : '' })
     if (status === 'FAILED' && queueIdMatches) return { id: requestId, status: 'failed', url: null }
     return { id: requestId, status: 'processing', url: null }
   } catch (error) {
@@ -210,6 +212,7 @@ async function checkFalClip(requestId: string, model: string, generationId: stri
       ? (error as { status: number }).status
       : null
     if (pollStage === 'result' && queueIdMatches && (status === 422 || status === 400)) {
+      if (semMotivoTambem) failures?.push({ index: sceneIndex, requestId, model, http: status, message: saldoNoErro2612(error) }) // KINEO-BLOCO-PERDIDO-2612
       // Never log provider bodies: they can echo customer prompts, signed URLs
       // and paid-job identifiers. Closed fields are enough to operate.
       console.error(
@@ -334,9 +337,9 @@ export async function GET(req: NextRequest) {
         const knownUrl = claim.authorizedCompletedUrls[index]
         if (knownUrl) return Promise.resolve({ id, status: 'done' as const, url: knownUrl })
         // Re-read failed jobs to classify a retry after backoff; never resurrect a previously signed terminal failure.
-        return checkFalClip(id, claim.falModels[index], generationId, index, recoveryFailures).then(clip => {
+        return checkFalClip(id, claim.falModels[index], generationId, index, recoveryFailures, filmeEmBlocos2612(claim.response)).then(clip => {
           if (!knownFailures.some(job => job.requestId === id && job.model === claim.falModels[index])) return clip
-          if (!recoveryFailures.some(f => f.index === index)) recoveryFailures.push({ index, requestId: id, model: claim.falModels[index], http: null })
+          if (!recoveryFailures.some(f => f.index === index) && !(filmeEmBlocos2612(claim.response) && clip.status !== 'failed') /* KINEO-BLOCO-PERDIDO-2612 — bloco que só demorou ainda está no motor: não é falha confirmada, e não ganha outro envio */) recoveryFailures.push({ index, requestId: id, model: claim.falModels[index], http: null })
           return { id, status: 'failed' as const, url: null }
         })
       }),
@@ -391,7 +394,9 @@ export async function GET(req: NextRequest) {
       }
       durableClaim = authorized.claim
     }
-    if (recoveryFailures.length > 0 && !paidMarker && (!durableClaim.response?.kling4_trial || reservaTardiaDaPorta0212(durableClaim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */)) {
+    // KINEO-BLOCO-PERDIDO-2612 — em blocos só se refaz quando TODA falha é confirmada pelo motor; um bloco que passou do tempo sem resposta já encerra o filme
+    const refazSemRisco2612 = !filmeEmBlocos2612(durableClaim.response) || clips.every((c, i) => c.status !== 'failed' || recoveryFailures.some((f) => f.index === i))
+    if (recoveryFailures.length > 0 && refazSemRisco2612 && !paidMarker && (!durableClaim.response?.kling4_trial || reservaTardiaDaPorta0212(durableClaim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */)) {
       const recovery = await recoverSceneFailures({ db: admin, secret, userId: user.id, generationId,
         failures: recoveryFailures, completed, via: 'poll' })
       if (recovery.segurar) {
@@ -407,9 +412,11 @@ export async function GET(req: NextRequest) {
     const paidFallbackIncomplete = Boolean(paidMarker && kling4PaidMarker(durableClaim)?.fallback_finalized && failedCount > 0)
     // KINEO-FALA-LONGA-30-2412 — o filme falado de dois trechos só existe inteiro: um que falhou devolve o crédito, pelo mesmo finalizador
     const trechoPerdido2412 = failedCount > 0 && Boolean(durableClaim.response?.fala_longa_2412)
-    if (allDone && !paidMarker && failedCount < clips.length && (trechoPerdido2412 || portaComSlotNuloAbaixoDoPiso0212(durableClaim.response, durableClaim.falRequestIds, completed.length))) { // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — 1 de 3 com slots nulos: estorno do finalizador (mutex), como o cron
+    const blocoPerdido2612 = failedCount > 0 && filmeEmBlocos2612(durableClaim.response) // KINEO-BLOCO-PERDIDO-2612 — refeito uma vez e falhou de novo, ou sem falha confirmada para refazer: o filme não sai com um bloco a menos
+    if (allDone && !paidMarker && failedCount < clips.length && (trechoPerdido2412 || blocoPerdido2612 || portaComSlotNuloAbaixoDoPiso0212(durableClaim.response, durableClaim.falRequestIds, completed.length))) { // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — 1 de 3 com slots nulos: estorno do finalizador (mutex), como o cron
       const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId, // KINEO-FILME-15S-SEM-H3-0212 etapa 4
         ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: false }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+      if (blocoPerdido2612 && finalized.closed) void writeServerEvent({ name: BLOCO_PERDIDO_EVENTO_2612, userId: user.id, path: '/api/cinematic-clip-status', sessionId: generationId, metadata: { generation_id: generationId, prontos: completed.length, total: clips.length, devolvido: finalized.refunded } }) // KINEO-BLOCO-PERDIDO-2612
       return finalized.closed // KINEO-FILME-15S-SEM-H3-0212 etapa 4
         ? NextResponse.json({ error: 'Too few AI clips finished. Your credits were refunded automatically.', clips }, { status: 502 }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
         : NextResponse.json({ pending: true, clips, allDone: false, anyDone: false, done: 0, total: clips.length, failed: failedCount, retry_after_ms: 6000 }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
