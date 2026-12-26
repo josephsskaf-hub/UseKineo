@@ -5,6 +5,7 @@
 // O que o cliente escreveu sobre a pessoa nunca sai por aqui. Dúvida = fica como estava.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { ehPalavraDeGente2612 } from '@/lib/cinematic/fichaLimpa2612'
+import { generoDoNome } from '@/lib/cinematic/elencoEpoca'
 import { DO_PEDIDO_2612 } from '@/lib/cinematic/fichaFielChave2612'
 
 export type ModoElencoDaIdeia2612 = 'off' | 'public'
@@ -14,7 +15,7 @@ export const ELENCO_DA_IDEIA_2612_VERSAO = 'elenco_da_ideia_2612_v1'
 
 const limpa = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim(), escapa = (s: string) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')
 /** A história sem marcas de cena e sem rótulo de seção. */
-export const soAHistoria2612 = (...textos: unknown[]): string => limpa(textos.map((t) => String(t ?? '').replace(/\[[^\]]*\]/g, ' ').replace(/(?:^|\n)\s*[A-Z][A-Z 0-9]{2,}(?:\s*\([^)]*\))?:/g, ' ')).join('\n'))
+export const soAHistoria2612 = (...textos: unknown[]): string => limpa(textos.map((t) => String(t ?? '').replace(/\[[^\]]*\]/g, ' ').replace(/(?:^|\n)\s*[A-Z][A-Z 0-9]{2,}(?:\s*\([^)]*\))?:/g, ' ').trim().replace(/(?<=[\p{L}\p{N}])$/u, '.')).join('\n')) // a ideia sem ponto final não emenda com o roteiro
 
 // ── 1. negado ──
 const NEGA = /(?:^|[^\p{L}])(?:no|not\s+even\s+(?:an?|one|his|her)|not\s+(?:an?|one|a\s+single)|without(?:\s+(?:an?|any|his|her|their|even\s+an?))?|(?:never|didn['’]t|doesn['’]t|did\s+not|does\s+not)\s+(?:had?|have|own|owned|see|saw)\s+(?:an?|any)|neither(?:\s+an?)?|nor(?:\s+an?)?|nem\s+(?:um|uma|mesmo\s+um|mesmo\s+uma)|sem(?:\s+(?:um|uma|nenhum|nenhuma))?|nenhuma?|ni\s+(?:un|una|siquiera\s+un|siquiera\s+una)|sin(?:\s+(?:un|una))?|ning[uú]na?|sans(?:\s+(?:un|une))?|kein(?:e|en|em|er)?|ohne(?:\s+(?:ein|eine|einen))?)\s+(?:\p{L}+\s+){0,2}$/iu
@@ -42,26 +43,37 @@ const PARES: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^(?:husband|wife|fiancée?|spouse)$/iu, ['wife', 'husband']], [/^(?:grandfather|grandmother|grandpa|grandma)$/iu, ['granddaughter', 'grandson', 'grandchild']], [/^(?:granddaughter|grandson|grandchild)$/iu, ['grandfather', 'grandmother', 'grandpa', 'grandma']],
   [/^(?:brother|sister|twin)$/iu, ['brother', 'sister', 'twin']], [/^(?:uncle|aunt)$/iu, ['niece', 'nephew']], [/^(?:niece|nephew)$/iu, ['uncle', 'aunt']],
 ]
-/** O que o protagonista é para o parente que a história cita. A palavra que a própria história já usa fica de fora: aí ela pode ser outra pessoa. */
-export function parentescoDe2612(historia: string): string[] {
-  const donos = [...historia.matchAll(/(?<![\p{L}])(?:her|his|their|my)\s+(?:[\p{Ll}-]+\s+){0,2}?([\p{Ll}]+)(?![\p{L}])/giu)].map((m) => m[1]), achados = new Set(donos.flatMap((d) => PARES.filter(([re]) => re.test(d)).flatMap(([, v]) => v)))
+/** A história cita outra pessoa além do protagonista (e dos parentes "her father")? Aí "her" pode ser dela. Nome próprio no meio da frase também conta. */
+function temOutraPessoa(historia: string, papel: string, iguais: readonly string[]): boolean {
+  const eu = [papel.toLowerCase(), ...iguais], frases = historia.split(/[.!?\n]+/u)
+  for (const m of historia.matchAll(/(?<![\p{L}])(?:an?|the|another|this|that|two|three|some)\s+(?=((?:[\p{L}-]+\s*){1,3}))/giu)) if (m[1].toLowerCase().trim().split(/\s+/).some((w) => (ehPalavraDeGente2612(w) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(w)) && !eu.includes(w))) return true
+  return frases.some((s) => limpa(s).split(' ').some((w, i) => { const n = w.replace(/[^\p{L}]/gu, ''); return /^\p{Lu}\p{Ll}+/u.test(n) && !eu.includes(n.toLowerCase()) && (i > 0 || generoDoNome(n) !== null) }))
+}
+const MULHER = /^(?:(?:step|grand)?(?:daughter|mother)|mom|wife|grandma|sister|niece|aunt)$/iu, HOMEM = /^(?:(?:step|grand)?(?:son|father)|dad|husband|grandpa|brother|nephew|uncle)$/iu
+/** O que o protagonista é para o parente que a história cita: "her father" faz dela a filha, nunca o filho. A palavra que a própria história já usa fica de fora: aí ela pode ser outra pessoa. */
+export function parentescoDe2612(historia: string, papel: string, iguais: readonly string[] = []): string[] {
+  if (temOutraPessoa(historia, papel, iguais)) return []
+  const donos = [...historia.matchAll(/(?<![\p{L}])(her|his|their|my)\s+(?:[\p{Ll}-]+\s+){0,2}?([\p{Ll}]+)(?![\p{L}])/giu)], achados = new Set(donos.flatMap(([, de, d]) => PARES.filter(([re]) => re.test(d)).flatMap(([, v]) => v.filter((x) => !(/^her$/iu.test(de) ? HOMEM : /^his$/iu.test(de) ? MULHER : /^$/u).test(x)))))
   return [...achados].filter((a) => !new RegExp('(?<![\\p{L}])' + a + '(?:s|ren)?(?![\\p{L}])', 'iu').test(historia))
 }
-/** As palavras que a história usa para o protagonista: o que ela diz que ele É ("was the biggest coward") e o apelido que nunca apresentou outra pessoa. */
+const naFrase = (s: string, w: string) => new RegExp('(?<![\\p{L}])' + escapa(w) + '(?![\\p{L}-])', 'iu').test(s)
+/** As palavras que a história usa para o protagonista: só o que ela DIZ que ele é ("This knight was the biggest coward"). "The girl", "the champion" soltos podem ser outra pessoa, e juntar dois papéis
+ *  estraga a cena ("the knight rescues the knight"): sem a frase que diz, ficam os dois. */
 export function apelidosDe2612(historia: string, papel: string): string[] {
-  const p = escapa(papel), achados = new Set<string>()
-  for (const m of historia.matchAll(new RegExp('(?<![\\p{L}])(?:(?:this|the|an?)\\s+' + ADJ + ')?' + p + '\\s+(?:is|was|became|becomes)\\s+(?:an?|the)\\s+(?:[\\p{L}-]+\\s+){0,3}?([\\p{Ll}-]+)(?=\\s+(?:of|in|on|who|that|and|ever|alive|around)(?![\\p{L}])|\\s*[,.;!?]|$)', 'giu'))) if (ehPalavraDeGente2612(m[1]) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(m[1])) achados.add(m[1].toLowerCase())
-  // com outra pessoa apresentada ("A coward runs"), "the hero" pode ser ela: sem prova, não vale
-  const outraPessoa = [...historia.matchAll(/(?<!(?:is|was|became|becomes|such|like|as)\s)(?<![\p{L}])(?:an?|another|two|three|his|her|their)\s+((?:[\p{Ll}-]+\s*){1,3})/giu)].some((m) => m[1].trim().split(/\s+/).some((w) => (ehPalavraDeGente2612(w) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(w)) && w.toLowerCase() !== papel.toLowerCase()))
-  if (!outraPessoa) for (const m of historia.matchAll(new RegExp('(?<![\\p{L}])the\\s+(' + APELIDOS + ')(?![\\p{L}])', 'giu'))) achados.add(m[1].toLowerCase())
-  for (const k of parentescoDe2612(historia)) achados.add(k)
+  const p = escapa(papel), achados = new Set<string>(), DIZ_QUE_E = new RegExp('(?<![\\p{L}])(?:(?:this|the|an?)\\s+' + ADJ + ')?' + p + '\\s+(?:is|was|became|becomes)\\s+(?:an?|the)\\s+(?:[\\p{L}-]+\\s+){0,3}?([\\p{Ll}-]+)(?=\\s+(?:of|in|on|who|that|and|ever|alive|around)(?![\\p{L}])|\\s*[,.;!?]|$)', 'giu')
+  for (const m of historia.matchAll(DIZ_QUE_E)) if (ehPalavraDeGente2612(m[1]) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(m[1])) achados.add(m[1].toLowerCase())
+  // os dois na mesma frase, fora da que diz que são um só ("The knight fights the coward"): são dois
+  const frases = historia.split(/[.!?\n]+/u).map((s) => s.replace(DIZ_QUE_E, ' '))
+  for (const a of [...achados]) if (frases.some((s) => naFrase(s, papel) && naFrase(s, a))) achados.delete(a)
+  for (const k of parentescoDe2612(historia, papel, [...achados])) achados.add(k)
   // "a", "another", "two" na frente apresentam OUTRA pessoa: aí a palavra não é apelido
   return [...achados].filter((a) => a !== papel && !new RegExp('(?<!(?:is|was|became|becomes|such|like|as)\\s)(?<![\\p{L}])(?:an?|another|other|one|two|three|some|every|each)\\s+' + ADJ + escapa(a) + 's?(?![\\p{L}])', 'iu').test(historia))
 }
 const PARENTE = /^(?:(?:step|grand)?(?:daughter|son|child|father|mother)|dad|mom|parent|wife|husband|grandpa|grandma|brother|sister|twin|niece|nephew|uncle|aunt)$/iu
-/** A cena com um nome só: "The coward pulls out…" vira "The knight pulls out…". */
+/** A cena com um nome só: "The coward pulls out…" vira "The knight pulls out…". A frase que já cita o protagonista fica como está: trocar daria "the knight chases the knight". */
 export function comUmNomeSo2612(texto: string, papel: string, apelidos: readonly string[]): string {
-  return apelidos.reduce((t, a) => t.replace(new RegExp('(?<![\\p{L}])(' + (PARENTE.test(a) ? 'the|her|his|their' : 'the') + ')\\s+' + escapa(a) + '(?![\\p{L}-])', 'giu'), (_m, the: string) => (/^\p{Lu}/u.test(papel) ? papel : (/^\p{Lu}/u.test(the) ? 'The ' : 'the ') + papel)), texto)
+  if (!apelidos.length) return texto
+  return texto.split(/(?<=[.!?\n])/u).map((frase) => (naFrase(frase, papel) ? frase : apelidos.reduce((t, a) => t.replace(new RegExp('(?<![\\p{L}])(' + (PARENTE.test(a) ? 'the|her|his|their' : 'the') + ')\\s+' + escapa(a) + '(?![\\p{L}-])', 'giu'), (_m, the: string) => (/^\p{Lu}/u.test(papel) ? papel : (/^\p{Lu}/u.test(the) ? 'The ' : 'the ') + papel)), frase))).join('')
 }
 
 // ── 3. o objeto da história ──
