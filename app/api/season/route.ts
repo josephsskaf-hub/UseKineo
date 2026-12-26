@@ -33,6 +33,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { TOTAL_EPISODIOS, episodiosQueCabem, type TemporadaEscrita } from '@/lib/temporada'
 import { countFreeFastUsage } from '@/lib/freeFastQuota'
@@ -54,13 +56,13 @@ const COLUNAS_FILME = 'id, title, topic, quality_mode, duration_seconds, created
 /** O custo de repetir o MESMO motor e a MESMA duração do filme 1. É esse o
  *  número honesto: a pessoa vai querer o episódio 3 com a cara do episódio 1,
  *  não com a cara do motor mais barato da casa. */
-function custoDoEpisodio(filme: FilmeDaTemporada, pago: boolean): number | null {
+function custoDoEpisodio(filme: FilmeDaTemporada, pago: boolean, regra: RegraDoCredito): number | null {
   const q = typeof filme.quality_mode === 'string' ? (filme.quality_mode as Quality) : null
   if (!q) return null
   const seg =
     typeof filme.duration_seconds === 'number' && filme.duration_seconds > 0 ? filme.duration_seconds : 60
   try {
-    return creditCostForDuration(q, pago, seg)
+    return creditCostForDuration(q, pago, seg, regra)
   } catch {
     return null
   }
@@ -167,6 +169,7 @@ type Contexto =
       alvo: FilmeDaTemporada | null
       balance: number
       pago: boolean
+      regra: RegraDoCredito
       cotaRestante: number | null
     }
 
@@ -219,29 +222,30 @@ async function contexto(req: NextRequest): Promise<Contexto> {
   // So conta cota para quem PAGA em cota, e so quando o episodio custa 0 —
   // `countsAgainstFreeQuota` e o campo do proprio cobrador, nao um predicado
   // reescrito aqui. Para todo o resto e uma query que nao se faz.
-  const custoAqui = alvo ? custoDoEpisodio(alvo, ent.treatAsPaid) : null
+  const regra = (await regraDaConta(supabase, user.id)) ?? 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço do episódio para esta conta
+  const custoAqui = alvo ? custoDoEpisodio(alvo, ent.treatAsPaid, regra) : null
   const cotaRestante =
     admin && ent.countsAgainstFreeQuota && custoAqui === 0
       ? await vagasDeCotaRestantes(admin, user.id)
       : null
-  return { userId: user.id, admin, alvo, balance, pago: ent.treatAsPaid, cotaRestante }
+  return { userId: user.id, admin, alvo, balance, pago: ent.treatAsPaid, regra, cotaRestante }
 }
 
 export async function GET(req: NextRequest) {
   const ctx = await contexto(req)
   if (ctx.erro) return ctx.erro
-  const { userId, admin, alvo, balance, pago, cotaRestante } = ctx
+  const { userId, admin, alvo, balance, pago, regra, cotaRestante } = ctx
   if (!alvo || !admin) return resposta(null, null, balance, null, cotaRestante)
   // `escrever: false` é a promessa desta metade: leitura NUNCA gasta.
   const t = await garantirTemporada(admin, userId, alvo, { escrever: false })
-  return resposta(t, alvo, balance, custoDoEpisodio(alvo, pago), cotaRestante)
+  return resposta(t, alvo, balance, custoDoEpisodio(alvo, pago, regra), cotaRestante)
 }
 
 export async function POST(req: NextRequest) {
   const ctx = await contexto(req)
   if (ctx.erro) return ctx.erro
-  const { userId, admin, alvo, balance, pago, cotaRestante } = ctx
+  const { userId, admin, alvo, balance, pago, regra, cotaRestante } = ctx
   if (!alvo || !admin) return resposta(null, null, balance, null, cotaRestante)
   const t = await garantirTemporada(admin, userId, alvo)
-  return resposta(t, alvo, balance, custoDoEpisodio(alvo, pago), cotaRestante)
+  return resposta(t, alvo, balance, custoDoEpisodio(alvo, pago, regra), cotaRestante)
 }

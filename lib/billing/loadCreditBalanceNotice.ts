@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { creditCostForDuration, normalizeQuality, type Quality } from '@/lib/credits/engineCost'
 import { creditBalanceNotice, type RecargaAssinanteProfile } from '@/lib/billing/recargaAssinante'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const FILM_QUALITIES: readonly Quality[] = [
   'fast', 'basic', 'basic_ai', 'pro', 'cinematic_ai', 'cinematic_kling', 'cinematic_veo',
@@ -10,11 +12,11 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 type CompletedFilm = { quality_mode: string; duration: number; credits_used: number | null }
 
-export function repeatFilmCredits(film: CompletedFilm | null): number | null {
+export function repeatFilmCredits(film: CompletedFilm | null, regra?: RegraDoCredito): number | null {
   if (!film || !Number.isSafeInteger(film.duration) || film.duration < 10 || film.duration > 180) return null
   const quality = normalizeQuality(film.quality_mode)
   if (quality !== film.quality_mode || !FILM_QUALITIES.includes(quality)) return null
-  const cost = creditCostForDuration(quality, true, film.duration)
+  const cost = creditCostForDuration(quality, true, film.duration, regra)
   // The completed record confirms a standard film at this duration. Avoid quoting
   // a deficit for legacy, promotional or customized jobs whose cost differs.
   return cost > 0 && cost === film.credits_used ? cost : null
@@ -27,7 +29,7 @@ export async function loadCreditBalanceNotice(db: SupabaseClient, userId: string
   const { data: film } = await db.from('videos').select('quality_mode, duration, credits_used')
     .eq('user_id', userId).eq('status', 'completed').in('quality_mode', FILM_QUALITIES)
     .not('render_id', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
-  const nextFilmCost = repeatFilmCredits(film)
+  const nextFilmCost = repeatFilmCredits(film, (await regraDaConta(db, userId)) ?? 'filme') // KINEO-CREDITO-POR-SEGUNDO-2612
   const immediate = creditBalanceNotice(balance, nextFilmCost, null, 0)
   if (immediate || !profile.stripe_subscription_id) return immediate
 

@@ -1026,7 +1026,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           next={deliveredCartoon ? null : { label: 'Next episode', title: `${char.name}’s next adventure`, hint: canPlanNext ? 'Keep the character and plan what happens next.' : 'Same character, a new story — you review it before anything is charged.', cta: canPlanNext ? 'Continue the series' : 'Make the next episode', onClick: nextEpisode }}
         >
           {deliveredCartoon && <CartoonSequel source={videoUrl} surface="delivery" videoId={nextLine?.parent} ui={ideaLang} translate={translate} memory={deliveredCartoon}
-            guide={nextLine ? seasonGuide(actor, deliveredCartoon, nextLine.part - 1, false) : undefined}
+            guide={nextLine ? seasonGuide(actor, deliveredCartoon, nextLine.part - 1, false, regra) : undefined}
             onChoose={startNextCartoon} onPlan={canPlanNext ? nextEpisode : undefined} />}
           <div className="kkc-actions">
             <Link className="kkc-ghost" href="/library">{t.library}</Link>

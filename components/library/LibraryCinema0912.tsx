@@ -40,6 +40,7 @@ import {
 import ShareMenu0912 from './ShareMenu0912'
 import { episodeLinks, nextEpisodeLine } from '@/lib/kidsCartoon/seriesPlan'
 import { seasonGuide } from '@/lib/library/seasonGuide'
+import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import CartoonSequel from '@/components/kidsCartoon/CartoonSequel'
 import { nextCartoonDraft, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
@@ -114,6 +115,7 @@ export default function LibraryCinema0912({
   loadError?: boolean
 }) {
   const t = useUiCopy()
+  const regra = useRegraDaConta() // KINEO-CREDITO-POR-SEGUNDO-2612
   const tf = useFluxoCopy()
   const locale = useInterfaceLanguage()
   const datas = useInterfaceLanguage('avisos')
@@ -561,7 +563,7 @@ export default function LibraryCinema0912({
         watchCurrent={() => watchDelivered(f.id)}
         source={src} surface="library" videoId={f.id} memory={memoria} onChoose={(choice) => openCartoon(f, memoria, choice)}
         ui={locale === 'pt' || locale === 'es' ? locale : 'en'} translate={t}
-        guide={seasonGuide(actor, memoria, parte, temDepois)} />
+        guide={seasonGuide(actor, memoria, parte, temDepois, regra)} />
       {draftError === f.id && <p role="alert">{t('Allow storage to edit this idea.')}</p>}
     </>
     if (LIBRARY_NEXT_STEPS_0412) return <FilmNextSteps videoId={f.id} title={f.title} surface="library"

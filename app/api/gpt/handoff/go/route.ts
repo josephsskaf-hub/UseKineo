@@ -15,6 +15,7 @@ import { findHandoff, isLikelyBot, markHandoffClicked } from '@/lib/gptHandoffSt
 // de 15 s do Seedance (a mesma régua da entrada: lib/growth/entradaSeedance15.ts; custo da mesma função que cobra).
 import { seedance15sVisible } from '@/lib/engineLaunchAccess'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine'
 import { roteiroCabeNoFilmeCurto } from '@/lib/growth/entradaSeedance15'
 import { isTrialActive } from '@/lib/reverseTrial'
@@ -84,8 +85,9 @@ export async function GET(req: NextRequest) {
         .maybeSingle()
       const saldo = typeof prof?.video_credits === 'number' ? prof.video_credits : null
       const podeSeedance = prof ? prof.has_paid === true || isTrialActive(prof) : false
-      const pedido = creditCostForDuration('cinematic_ai', true, Number(row.duration_sec) || 60)
-      const curto = creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_SECONDS)
+      const regra = (await regraDaConta(supabase, user.id)) ?? 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612
+      const pedido = creditCostForDuration('cinematic_ai', true, Number(row.duration_sec) || 60, regra)
+      const curto = creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_SECONDS, regra)
       if (saldo !== null && podeSeedance && saldo < pedido && saldo >= curto) {
         // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-PONTAS-15S-IDIOMA-2026-09-29 — o teto na língua que o link leva ao
         // Studio (os 2 primeiros caracteres, como buildStudioDestination), a mesma que a guarda do cinematic vai medir.

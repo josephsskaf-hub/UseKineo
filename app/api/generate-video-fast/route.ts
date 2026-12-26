@@ -48,6 +48,7 @@ import { resolveNarrationLanguage } from '@/lib/textLanguage'
 import { selectPersonaForScript } from '@/lib/narration/niche-mapping' // KINEO-RITMO-POR-VOZ-KINEO1-2026-09-15
 import { stripIdeaPrefix } from '@/lib/cinematic/promptIntake'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 // KINEO-ENTREGA-SERVIDOR-2026-09-09 — o MESMO saneador e o MESMO nome de
 // evento que a rota do cliente usa. Importar (em vez de copiar as regras) é o
 // que garante que servidor e cliente gravem exatamente o mesmo bilhete para a
@@ -621,7 +622,7 @@ export async function POST(req: NextRequest) {
     }
     if (engineFit.verdict === 'stock_cannot_tell' && body.engineFitOverride !== true) {
       const requestedForFit = Number(body.duration) || 45
-      const suggestedCredits = creditCostForDuration('cinematic_ai', true, requestedForFit)
+      const suggestedCredits = creditCostForDuration('cinematic_ai', true, requestedForFit, (await regraDaConta(supabase, user.id)) ?? 'filme')
       void writeServerEvent({
         name: 'engine_fit_warned',
         userId: user.id,

@@ -15,6 +15,7 @@ import { productForSeries, type EpisodeSettings } from '@/lib/growth/episodeGuid
 import { EPISODIO_ESCRITO_EVENT, lerGravado, memoriaAindaVale } from '@/lib/nextEpisodeMemoria'
 import { temporadaGravada } from '@/lib/temporadaServer'
 import { creditCostForDuration, normalizeQuality } from '@/lib/credits/engineCost'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { ofertaDaRevelacao } from '@/lib/growth/ofertaDaRevelacao0912'
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import {
@@ -202,7 +203,7 @@ export async function loadLibraryCinemaData(
   try {
     const quality = normalizeQuality(latest.quality_mode)
     const secs = duration && duration > 0 ? duration : 15
-    estimatedCost = creditCostForDuration(quality, treatAsPaid, secs)
+    estimatedCost = creditCostForDuration(quality, treatAsPaid, secs, (await regraDaConta(supabase, userId)) ?? 'filme') // KINEO-CREDITO-POR-SEGUNDO-2612
   } catch {
     estimatedCost = null
   }

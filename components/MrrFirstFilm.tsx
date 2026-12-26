@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
+import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { firstFilmGenerateHref, firstFilmOffer, MRR_FIRST_FILM_ENABLED, MRR_FIRST_FILM_VERSION, type FirstFilmFacts } from '@/lib/growth/mrrFirstFilm'
 
 export default function MrrFirstFilm(facts: FirstFilmFacts) {
-  const offer = firstFilmOffer(facts)
+  const regra = useRegraDaConta()
+  const offer = firstFilmOffer(facts, regra)
   const router = useRouter()
   const viewed = useRef(false)
   const root = useRef<HTMLDivElement>(null)
@@ -34,7 +36,7 @@ export default function MrrFirstFilm(facts: FirstFilmFacts) {
     </p>
     <p style={{ margin: '6px 0', fontSize: 11 }}>{/* KINEO-LLMS-K4-2910 */}{FREE_FILM_ENGINE_NAME} · {offer.seconds}s · {offer.cost} cr · <UiLabel>Uses your trial credits. Starts generating when you click.</UiLabel></p>
     <button type="button" className="pill" disabled={starting} onClick={() => {
-      if (committed.current || !firstFilmOffer(facts)) return
+      if (committed.current || !firstFilmOffer(facts, regra)) return
       committed.current = true
       setStarting(true)
       void trackEvent('mrr_first_film_committed', { version: MRR_FIRST_FILM_VERSION, topic: 'paper_boat', seconds: offer.seconds, cost: offer.cost })

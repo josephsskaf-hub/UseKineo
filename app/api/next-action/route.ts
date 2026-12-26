@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { seriesContinuationHrefOrNull } from '@/lib/seriesContinuation'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { getFreeTierOffer } from '@/lib/freeTierOffer'
 import { countFreeFastUsage } from '@/lib/freeFastQuota'
@@ -446,10 +447,11 @@ export async function GET(req: NextRequest) {
     // KINEO-OMNI-FORA-2026-10-12 — motor fora da oferta (Omni Flash) não vira próxima jogada: empatado em custo com o
     // Kling 3 e ANTES dele em MOTORES, o ordenamento estável o punha em primeiro para quem tinha 150 cr — um botão que o
     // servidor recusa (423). A linha fica em MOTORES só para nomear filmes antigos (rotuloDoMotor/deeplinkDoMotor).
+    const regra = (await regraDaConta(supabase, user.id)) ?? 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612 — "o saldo paga" é pelo preço desta conta
     const acessiveis = MOTORES.filter((m) => engineOffered(m.deeplink)).map((m) => ({
       engine: m.quality,
       label: m.label,
-      cost: creditCostForDuration(m.quality, isPaidUser, segundos),
+      cost: creditCostForDuration(m.quality, isPaidUser, segundos, regra),
       // O filme sai com este teto de segundos, e a tela precisa poder dizê-lo.
       // null = sem corte (é o caso de todo motor pago e de toda conta paga).
       maxSeconds: m.quality === 'fast' ? ent.maxDurationSeconds : null,
@@ -460,7 +462,7 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.cost - a.cost) // o melhor que o saldo paga vem primeiro
     // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — o degrau curto: quando o Seedance na duração do último filme não cabe, o de
     // 15 s (custo da mesma função que cobra) entra como alternativa — é o filme que o trial de 10 cr paga.
-    const custoCurto = creditCostForDuration('cinematic_ai', isPaidUser, SEEDANCE_SHORT_SECONDS)
+    const custoCurto = creditCostForDuration('cinematic_ai', isPaidUser, SEEDANCE_SHORT_SECONDS, regra)
     const degrauCurto = entrada15 && isPaidUser && segundos > SEEDANCE_SHORT_SECONDS && custoCurto > 0 && custoCurto <= balance &&
       !acessiveis.some((m) => m.engine === 'cinematic_ai')
       ? { engine: 'cinematic_ai' as Quality, label: `Seedance 1.5 · ${SEEDANCE_SHORT_SECONDS}s`, cost: custoCurto, maxSeconds: null as number | null }
