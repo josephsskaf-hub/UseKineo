@@ -232,14 +232,28 @@ export const ouvidas2412 = (t: string): string[] => String(t ?? '').toLowerCase(
   .replace(/\bwon't\b/gu, 'will not').replace(/\bcan't\b|\bcannot\b/gu, 'can not').replace(/\bshan't\b/gu, 'shall not').replace(/n't\b/gu, ' not').replace(/\bi'm\b/gu, 'i am').replace(/'re\b/gu, ' are').replace(/'ll\b/gu, ' will').replace(/'ve\b/gu, ' have')
   .split(/[^\p{L}\p{N}']+/u).map((w) => w.replace(/'/gu, '')).filter(Boolean).map((w) => (/^\d{1,2}$/.test(w) ? NUMEROS[Number(w)] ?? w : w))
 const NEGACAO = /^(?:not|no|never|nobody|nothing|none|nor|neither|nowhere|without)$/
-/** A mesma palavra, com um erro pequeno de escuta ("Elias" / "Elyas")? As negações são contadas à parte. */
-function quaseIgual(a: string, b: string): boolean {
-  if (a === b) return true
-  const curta = Math.min(a.length, b.length), teto = curta >= 6 ? 2 : curta >= 4 ? 1 : 0
-  if (!teto || Math.abs(a.length - b.length) > teto) return false
-  let antes = Array.from({ length: b.length + 1 }, (_, k) => k)
-  for (let k = 1; k <= a.length; k++) { const agora = [k]; for (let m = 1; m <= b.length; m++) agora[m] = Math.min(antes[m] + 1, agora[m - 1] + 1, antes[m - 1] + (a[k - 1] === b[m - 1] ? 0 : 1)); antes = agora }
-  return antes[b.length] <= teto
+/** A mesma palavra? Igual, ou a mesma com terminação de tempo ou plural ("open" / "opens"). Nome próprio também aceita um erro pequeno de escuta ("Elias" / "Elyas"). Letra parecida não basta:
+ *  "locked" e "unlocked" têm duas letras de diferença e dizem o contrário [volta do GPT 25/12]. */
+function mesmaPalavra(e: string, d: string, nomes: ReadonlySet<string>): boolean {
+  if (e === d) return true
+  const [c, l] = e.length <= d.length ? [e, d] : [d, e]
+  if (c.length >= 3 && l.startsWith(c) && /^(?:s|es|d|ed|ing)$/.test(l.slice(c.length))) return true
+  const som = (w: string): string => w.replace(/^ph/, 'f').replace(/^[ckq]/, 'k').replace(/^[sz]/, 's').replace(/^[gj]/, 'j')[0] ?? ''
+  if (!nomes.has(e) || c.length < 3 || som(e) !== som(d) || l.length - c.length > 2) return false
+  let antes = Array.from({ length: d.length + 1 }, (_, k) => k)
+  for (let k = 1; k <= e.length; k++) { const agora = [k]; for (let m = 1; m <= d.length; m++) agora[m] = Math.min(antes[m] + 1, agora[m - 1] + 1, antes[m - 1] + (e[k - 1] === d[m - 1] ? 0 : 1)); antes = agora }
+  return antes[d.length] <= (c.length >= 5 ? 2 : 1)
+}
+const OPOSTOS = 'open close|opened closed|on off|in out|up down|alive dead|true false|always never|everybody nobody|everyone nobody|before after|left right|win lose|won lost|love hate|safe dangerous|yes no|friend enemy|first last|more less|with without|stay leave|start stop|come go|buy sell|here there'.split('|').map((p) => p.split(' '))
+/** Uma palavra diz o contrário da outra? Prefixo de negação ("unlocked", "impossible", "disagree"), "-ful" e "-less", ou um par da lista. */
+const contrario = (a: string, b: string): boolean => {
+  const [c, l] = a.length <= b.length ? [a, b] : [b, a]
+  return (c.length >= 3 && l.endsWith(c) && /^(?:un|in|im|il|ir|dis|non|mis)$/.test(l.slice(0, l.length - c.length))) || (/(?:ful|less)$/.test(a) && /(?:ful|less)$/.test(b) && a !== b && a.replace(/(?:ful|less)$/, '') === b.replace(/(?:ful|less)$/, '')) || OPOSTOS.some(([x, y]) => (a === x && b === y) || (a === y && b === x))
+}
+/** Alguma palavra escrita sumiu e a contrária dela apareceu no lugar? */
+function sentidoVirou(escritas: ReadonlyArray<string>, ditas: ReadonlyArray<string>): boolean {
+  const conta = (l: ReadonlyArray<string>, w: string): number => l.filter((x) => x === w).length
+  return [...new Set(escritas)].some((e) => conta(ditas, e) < conta(escritas, e) && [...new Set(ditas)].some((d) => conta(ditas, d) > conta(escritas, d) && contrario(e, d)))
 }
 /** Troca de escuta defensável em palavra curta: a mesma 1ª letra, e uma letra de diferença ("run" / "ran") ou uma dentro da outra ("go" / "glow"). */
 function soaParecido(a: string, b: string): boolean {
@@ -249,12 +263,12 @@ function soaParecido(a: string, b: string): boolean {
   return k === c.length || (a.length === b.length && [...a].filter((x, n) => x !== b[n]).length === 1)
 }
 /** Quantas palavras escritas foram achadas NA ORDEM, uma por vez, para cada começo do texto: [0 palavras, a 1ª, as 2 primeiras, …]. */
-function achadasNaOrdem(escritas: ReadonlyArray<string>, ditas: ReadonlyArray<string>): number[] {
+function achadasNaOrdem(escritas: ReadonlyArray<string>, ditas: ReadonlyArray<string>, nomes: ReadonlySet<string>): number[] {
   let antes = new Array<number>(ditas.length + 1).fill(0)
   const por = [0]
   for (const e of escritas) {
     const agora = [0]
-    for (let k = 1; k <= ditas.length; k++) agora[k] = quaseIgual(e, ditas[k - 1]) ? Math.max(antes[k - 1] + 1, antes[k], agora[k - 1]) : Math.max(antes[k], agora[k - 1])
+    for (let k = 1; k <= ditas.length; k++) agora[k] = mesmaPalavra(e, ditas[k - 1], nomes) ? Math.max(antes[k - 1] + 1, antes[k], agora[k - 1]) : Math.max(antes[k], agora[k - 1])
     antes = agora; por.push(antes[ditas.length])
   }
   return por
@@ -264,15 +278,20 @@ export type ConferenciaDoTrecho2412 = { nota: number; escritas: number; faltando
  *  a menos nem a mais. [voltas do GPT 25/12: 6 de 12 palavras passavam; e "I told you to run. Do not run!" cortado no 1º "run" passava dizendo o contrário] */
 export function conferirTrecho2412(ditasNoAudio: ReadonlyArray<string>, falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>, segundos: number | null | undefined): ConferenciaDoTrecho2412 {
   const ditas = ouvidas2412(ditasNoAudio.join(' ')), planos = falas.map((p) => ouvidas2412(p.map((l) => l.texto).join(' '))), escritas = planos.flat()
-  const por = achadasNaOrdem(escritas, ditas), achou = por[escritas.length], nota = escritas.length ? Math.round((achou / escritas.length) * 1000) / 1000 : 0
+  // nome próprio: quem fala, e a palavra com maiúscula no meio da frase
+  const textos = falas.flat(), nomes = new Set(textos.flatMap((l) => [...ouvidas2412(l.nome), ...[...l.texto.matchAll(/(?<![.!?…]["'”’)]*\s*)(?<=\S\s+)\p{Lu}\p{L}+|\p{Lu}\p{L}+(?=,)/gu)].flatMap((m) => ouvidas2412(m[0]))]))
+  const por = achadasNaOrdem(escritas, ditas, nomes), achou = por[escritas.length], nota = escritas.length ? Math.round((achou / escritas.length) * 1000) / 1000 : 0
   // quanto cada plano ACRESCENTA ao que foi ouvido: a palavra repetida que já contou por outro plano não conta de novo
   let em = 0; const por_plano = planos.map((p) => { const de = em; em += p.length; return p.length ? Math.round(((por[em] - por[de]) / p.length) * 100) / 100 : 1 })
-  const frases = falas.flat().map((l) => l.texto).join(' ').trim().split(/(?<=[.!?…]["'”’)]*)\s+/u), final = ouvidas2412(frases[frases.length - 1] ?? ''), n = escritas.length
-  const ultima = final[final.length - 1] ?? '', daFinal = por[n] - por[n - final.length]
-  // palavra final de até 3 letras ("go") a escuta troca fácil ("glow"): vale se TODO o resto da frase foi achado em ordem e a palavra no lugar dela SOA parecido. "Do not run" ouvido "Do not stop" não
-  const curtaTrocada = final.length >= 3 && ultima.length <= 3 && soaParecido(ultima, ditas[ditas.length - 1] ?? '') && por[n] === por[n - 1] && daFinal === final.length - 1
-  const fim = final.length > 0 && (curtaTrocada || por[n] - por[n - 1] === 1 && daFinal >= final.length - (final.length >= 5 ? 1 : 0) && ditas.slice(-3).some((w) => quaseIgual(w, ultima)))
-  const quantas = (l: ReadonlyArray<string>): string => l.filter((w) => NEGACAO.test(w)).sort().join(' '), negacao = quantas(escritas) === quantas(ditas), d = duracaoDoTrecho2412(segundos)
+  const frases = textos.map((l) => l.texto).join(' ').trim().split(/(?<=[.!?…]["'”’)]*)\s+/u), final = ouvidas2412(frases[frases.length - 1] ?? ''), n = escritas.length
+  // O FIM bate até a última palavra OUVIDA: as últimas palavras escritas contra as últimas ouvidas, e tirar a última ouvida tem de fazer falta. "Do not run! Run!" e "Do not run! Okay." não passam
+  const cauda = escritas.slice(-Math.max(final.length, 6)), ouvida = ditas.slice(-(cauda.length + 1)), ultima = final[final.length - 1] ?? ''
+  const daCauda = achadasNaOrdem(cauda, ouvida, nomes), naCauda = (d: ReadonlyArray<string>): number => achadasNaOrdem(cauda, d, nomes)[cauda.length], comTudo = daCauda[cauda.length], semUltima = naCauda(ouvida.slice(0, -1)), daFinal = por[n] - por[n - final.length]
+  const folga = (l: number): number => (l >= 5 ? 1 : 0)
+  // palavra final de até 3 letras ("go") a escuta troca fácil ("glow"): vale se TODO o resto foi achado em ordem e a palavra no lugar dela SOA parecido. "Do not run" ouvido "Do not stop" não
+  const curtaTrocada = final.length >= 3 && ultima.length <= 3 && soaParecido(ultima, ditas[ditas.length - 1] ?? '') && comTudo === semUltima && semUltima === cauda.length - 1 && daFinal === final.length - 1
+  const fim = final.length > 0 && (curtaTrocada || comTudo === semUltima + 1 && comTudo === daCauda[cauda.length - 1] + 1 && comTudo >= cauda.length - folga(cauda.length) && daFinal >= final.length - folga(final.length))
+  const quantas = (l: ReadonlyArray<string>): string => l.filter((w) => NEGACAO.test(w)).sort().join(' '), negacao = quantas(escritas) === quantas(ditas) && !sentidoVirou(escritas, ditas), d = duracaoDoTrecho2412(segundos)
   const motivo = !ditas.length ? 'mudo' as const : d === null ? 'duracao' as const : nota < 0.75 ? 'incompleta' as const : por_plano.some((x) => x < 0.5) ? 'plano_sem_fala' as const : !fim ? 'sem_fim' as const : !negacao ? 'negacao' as const : null
   return { nota, escritas: n, faltando: n - achou, por_plano, fim, negacao, segundos: d, ok: motivo === null, motivo }
 }
