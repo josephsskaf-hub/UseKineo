@@ -240,6 +240,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   // TELA-ANTIGA-SAI-2412 — o episódio abre com o filme anterior na carta da frente.
   const episodio = Boolean(c.origem?.episodioDe || c.origem?.serieDe) && !c.proximo
   const continua = episodio || Boolean(c.proximo)
+  // Com a sugestão aberta, a carta da frente é o último filme da pessoa: dizer que é exemplo não seria verdade.
+  const legenda = c.proximo && c.anterior ? 'From your last film.' : 'Example images. Your film gets its own.'
   const primeira = continua && c.anterior ? { video: c.anterior.video, ...(c.anterior.poster ? { imagem: c.anterior.poster } : {}) } : pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
 
   const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
@@ -276,7 +278,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     return <Palco tela="studio" luz={LUZ_DO_STUDIO} fundo={<Fundo filme={filmeDaCena(cenas[0], celular)} apagado />}
       dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
       <Topo produto="film" passo="Idea" visitante={c.visitor} compra={{ ideia: c.texto }} />
-      <Cartas key={(desenho ? 'desenho' : 'filme') + (abre?.imagem ?? abre?.video ?? cenas[0].nome)} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t('Example images. Your film gets its own.')} aoTocar={abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined : i => { if (cenas[i]) abrirCena(cenas[i].nome) }} />
+      <Cartas key={(desenho ? 'desenho' : 'filme') + (abre?.imagem ?? abre?.video ?? cenas[0].nome)} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t(legenda)} aoTocar={abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined : i => { if (cenas[i]) abrirCena(cenas[i].nome) }} />
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {trocarEstilo && <TiposDeFilme look={estilo} escolher={trocarEstilo} />}
         <h1 id="fa-titulo" className="fa-pergunta">{t(titulo)}</h1>
@@ -302,7 +304,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   return <Palco tela={etapa} luz={luzDaCena(cena.nome)} fundo={<Fundo filme={filmeDaCena(cena, celular)} apagado={roteiro} />}
     dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
     <Topo produto="film" passo={roteiro ? 'Script' : 'Idea'} voltar={{ Idea: voltarAIdeia }} visitante={c.visitor} compra={{ ideia: c.texto }} />
-    {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [...(daCena && !pronta ? [] : [cena]), ...CENAS.filter(x => x !== cena)], primeira)} legenda={t('Example images. Your film gets its own.')} />}
+    {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [...(daCena && !pronta ? [] : [cena]), ...CENAS.filter(x => x !== cena)], primeira)} legenda={t(legenda)} />}
     <section className="fa-coluna" aria-labelledby="fa-titulo">
       <h1 id="fa-titulo" className={roteiro ? 'fa-leitor' : 'fa-pergunta'}>{t(roteiro ? 'Your script' : titulo)}</h1>
       {roteiro && c.proximo && <EtiquetaDoProximo {...c.proximo} />}
