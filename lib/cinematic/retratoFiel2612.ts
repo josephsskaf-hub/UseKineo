@@ -41,6 +41,10 @@ const COMECA_NEGANDO = /^(?:as\s+\p{L}+\s+as|like|once|formerly|not|never|no\s+l
 /** Os verbos que só querem dizer vestir. Todo outro ("usa uma lanterna", "lleva una caja", "porte une valise", "trägt eine Kiste") também é carregar: só conta com roupa ou acessório depois. */
 const SO_DE_VESTIR = /^(?:wears?|wore|wearing|(?:is|are|was)\s+wearing|(?:is|was)\s+dressed\s+in|dresses\s+in|veste|vestia|está\s+vestindo|viste|vestía|indossa)(?=\s)/iu, NAO_SE_VESTE = /^(?:an?\s+)?(?:\p{L}+\s+)?(?:smile|grin|frown|expression|look|mask\s+of\s+\p{L}+)(?![\p{L}])/iu
 const ACESSORIO = pal('glasses|sunglasses|necklaces?|earrings?|rings?|bracelets?|watch|crown|tiara|headphones|backpack|belt|mask|eyepatch|badge|óculos|colar|brincos?|anel|pulseira|relógio|coroa|mochila|cinto|máscara|gafas|collar|aretes|pendientes|anillo|reloj|corona|cinturón|lunettes|collier|bague|montre|couronne|ceinture|masque|brille|kette|ring|gürtel|krone|maske')
+/** Só brinco, óculos, anel: enfeita, não veste. A roupa de verdade continua faltando. */
+export const soAcessorio2612 = (t: string): boolean => ACESSORIO.test(t) && !temRoupa(t)
+const pecasDe = (t: string): string[] => [...t.matchAll(new RegExp(ROUPA.source, 'giu'))].map((m) => m[0].toLowerCase().replace(/(?:es|s)$/u, ''))
+const mesmaPeca = (a: string, b: string): boolean => { const x = pecasDe(a); return pecasDe(b).some((p) => x.includes(p)) }
 /** A roupa que o verbo diz, ou null: o objeto do verbo ambíguo tem de ser de vestir. */
 const roupaDoVerbo = (verbo: string, d: string): string | null => (!d || NAO_SE_VESTE.test(d) || COMECA_NEGANDO.test(d) || (!SO_DE_VESTIR.test(verbo.trim() + ' ') && !temRoupa(d) && !ACESSORIO.test(d)) ? null : 'wearing ' + d)
 
@@ -115,13 +119,15 @@ function soODono(frase: string, nome: string, ehDele: boolean): Pronomes2612 {
 export function retratosEscritos2612(texto: string, nomes: readonly string[]): Retrato2612[] {
   const lista = nomes.map(limpa).filter((n) => /^\p{Lu}/u.test(n))
   const junto = new Map(lista.map((n) => [n, { idade: null as string | null, corpo: [] as string[], roupa: [] as string[], genero: generoDoNome(n) }]))
+  let troca = false
   const poe = (nome: string, pedacos: readonly string[]) => {
     const x = junto.get(nome), p = partes(pedacos)
     if (!x) return
     x.idade ??= p.idade
     // a primeira descrição do corpo manda; a segunda só entra se traz o que falta
     for (const c of p.corpo) if (!x.corpo.some((y) => y.toLowerCase().includes(c.toLowerCase()))) x.corpo.push(c)
-    if (!x.roupa.length) x.roupa.push(...p.roupa)
+    // as peças se somam ("earrings" e depois "a red coat"); a mesma peça dita outra vez não repete, e a roupa que ela troca depois ("later she wears…") não entra na ficha
+    for (const r of p.roupa) if (!x.roupa.some((y) => y.toLowerCase().includes(r.toLowerCase()) || mesmaPeca(y, r)) && !(troca && x.roupa.some((y) => !soAcessorio2612(y)))) x.roupa.push(r)
     x.genero ??= generoEscrito(p.corpo.join(' '))
   }
   const blocos = String(texto ?? '').replace(/\r\n?/g, '\n').split(/[\[\]\n]/u).map((b) => b.replace(/^\s*(?:pexels|visual|scene)\s*:\s*/iu, ''))
@@ -132,6 +138,7 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
   for (const bloco of blocos) for (const frase0 of emPartes(bloco)) {
     const frase = limpa(frase0).replace(/[.!?;,]+$/u, '').replace(/^(?:his|her|their)(?=\s)/u, (w) => w[0].toUpperCase() + w.slice(1))
     if (!frase) continue
+    troca = /^(?:now|then|later|after|afterwards|finally|eventually|by\s+(?:day|night)|at\s+(?:night|work|home|the)|in\s+the\s+(?:end|morning|evening)|the\s+next|one\s+day|years?\s+later|agora|depois|mais\s+tarde|ahora|después|ensuite|plus\s+tard|später|dann)(?![\p{L}])/iu.test(frase)
     const citados = lista.filter((n) => pal(escapa(n), 'u').test(frase)).sort((a, b) => frase.indexOf(a) - frase.indexOf(b))
     for (const nome of citados) {
       const N = escapa(nome), outros = lista.filter((n) => n !== nome)
@@ -222,9 +229,9 @@ export function fichaFiel2612<F extends Ficha>(f: F, r: Retrato2612 | null, epoc
   const roupaNossa = /\b(?:wearing|dressed in)\s+(.+)$/iu.exec(antes)?.[1] ?? null, corpoNosso = antes.replace(/,?\s*(?:and\s+)?\b(?:wearing|dressed in)\s+.+$/iu, '').trim()
   // sem corpo escrito, o nosso fica, menos a idade que o cliente corrigiu
   const corpo = r.corpo ?? (corpoNosso && !/^a person$/iu.test(corpoNosso) ? (r.idade ? limpa(corpoNosso.replace(/\s+in\s+(?:their|her|his)\s+(?:early\s+|mid-?\s*|late\s+)?\p{L}+(?=\s|,|$)/giu, '').replace(IDADE, ' ')).replace(/\s+,/gu, ',').replace(/\b(an?)\s+(?=,|$)/giu, '') : corpoNosso) : null)
-  const roupa = r.roupa ?? (r.corpo && temRoupa(r.corpo) ? null : roupaNossa)
+  const roupa = r.roupa && !soAcessorio2612(r.roupa) ? r.roupa : r.corpo && temRoupa(r.corpo) ? r.roupa : [roupaNossa && r.roupa && roupaNossa.toLowerCase().includes(r.roupa.toLowerCase()) ? null : roupaNossa, r.roupa].filter(Boolean).join(' and ') || null
   const frase = fraseDoRetrato2612({ nome: f.nome, idade: r.idade, corpo, roupa })
-  const tem = { roupa: !!r.roupa || temRoupa(r.corpo ?? ''), cabelo: temCabelo(r.corpo ?? '') }, diz = { roupa: tem.roupa || !!roupa, cabelo: temCabelo(corpo ?? '') } // a ficha já diz a roupa, dele ou nossa: a lista da década seria uma segunda roupa
+  const tem = { roupa: (!!r.roupa && !soAcessorio2612(r.roupa)) || temRoupa(r.corpo ?? ''), cabelo: temCabelo(r.corpo ?? '') }, diz = { roupa: tem.roupa || (!!roupa && !soAcessorio2612(roupa)), cabelo: temCabelo(corpo ?? '') } // a ficha já diz a roupa, dele ou nossa: a lista da década seria uma segunda roupa
   const semRepetir = nossas.flatMap((p) => {
     if (p.startsWith(MARCA_EPOCA)) return []
     // a barba do texto era de quem? com o corpo escrito, vale o que ele diz; mulher não leva o bigode do outro
@@ -245,7 +252,7 @@ export function elencoFiel2612<F extends Ficha>(elenco: readonly F[], a: { pedid
   const novo = elenco.map((f0) => {
     const p = de(doPedido, f0.nome), s = de(doRoteiro, f0.nome), f = (p || s) && a.estilo && f0.tipo === 'humano' ? travarEstiloDaFicha(f0 as unknown as FichaDePersonagem, a.estilo, a.pedido + '\n' + a.roteiro) as unknown as F : f0
     // o pedido manda; o roteiro só completa o que o pedido não disse
-    return fichaFiel2612(f, p || s ? { nome: f.nome, idade: p?.idade ?? (IDADE.test(p?.corpo ?? '') ? null : s?.idade ?? null), corpo: p?.corpo ?? s?.corpo ?? null, roupa: p?.roupa ?? (temRoupa(p?.corpo ?? '') ? null : s?.roupa ?? null) } : null, a.epoca, elenco.filter((x) => x.tipo === 'humano').length < 2)
+    return fichaFiel2612(f, p || s ? { nome: f.nome, idade: p?.idade ?? (IDADE.test(p?.corpo ?? '') ? null : s?.idade ?? null), corpo: p?.corpo ?? s?.corpo ?? null, roupa: p?.roupa && !soAcessorio2612(p.roupa) ? p.roupa : temRoupa(p?.corpo ?? '') ? p?.roupa ?? null : [s?.roupa, p?.roupa].filter(Boolean).join(', ') || null } : null, a.epoca, elenco.filter((x) => x.tipo === 'humano').length < 2)
   })
   return { elenco: novo, mudou: novo.flatMap((f, i) => (f === elenco[i] ? [] : [f.nome])) }
 }
