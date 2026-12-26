@@ -8,7 +8,7 @@
 //      (N dias + 24 h) e 24 h atrás. Conta de 3 horas ainda não teve as 24 h e puxaria a taxa para baixo sem motivo.
 //      Base da CEO em 01/12: 30,3% (66/218, contas de 17 a 30/11 em Brasília) — esta régua dá os mesmos 66/218.
 //   2. QUALIDADE DO 1º FILME: o 1º vídeo concluído de cada conta externa, quando ele é filme (quality_mode cinematic*) e tem
-//      nota em film_review_notes (produto 'filme', fonte ≠ 'auto', nota não nula; ligação pelo link = video_url). A janela é a
+//      nota em film_review_notes (produto 'filme', fonte 'gemini', nota não nula; ligação pelo link = video_url). A janela é a
 //      hora da nota (updated_at — a tabela não tem created_at). Mostra a média e a % de notas ≥ 8.
 //   3. CONVERSÃO (1º filme → pagante): a mesma régua de docs/semana-3/funil2-0112/MEDIR.md. Base = contas externas cujo 1º vídeo
 //      concluído (min created_at) cai na janela. Conversão = o 1º payment_success da pessoa é DEPOIS do 1º filme. Quem já
@@ -88,10 +88,10 @@ export function calcularTresFiltros(
     if (atual === undefined || t < atual) primeiroPagamento.set(e.user_id, t)
   }
 
-  // Nota do revisor por link (só filme, nunca a nota automática).
+  // Nota do Gemini por link (só filme; outra fonte não entra).
   const notaPorLink = new Map<string, { nota: number; t: number }>()
   for (const n of dados.notas) {
-    if (!n.link || n.produto !== 'filme' || n.fonte === 'auto') continue
+    if (!n.link || n.produto !== 'filme' || n.fonte !== 'gemini') continue // KINEO-ADMIN-NOTA-GEMINI-2612
     const nota = notaNum(n.nota)
     const t = ms(n.updated_at)
     if (nota === null || t === null) continue

@@ -168,6 +168,20 @@ const passos = []
 const bancoImagem = (resposta) => ({ from: (t0) => { const q = {}; for (const m of ['select', 'eq', 'order']) q[m] = (...a) => { passos.push([m, ...a]); return q }; q.limit = async () => resposta; passos.push(['from', t0]); return q } })
 checa('data da última leitura de imagem', await R.ultimaImagemDosFilmes2612(bancoImagem({ data: [{ created_at: '2026-12-26T07:37:51.384977+00:00' }], error: null })) === '2026-12-26T07:37:51.384977+00:00' && passos.some((p) => p[1] === 'name' && p[2] === 'pixel_score') && passos.some((p) => p[1] === 'metadata->>product' && p[2] === 'filme'))
 checa('sem leitura ou com falha: sem data inventada', await R.ultimaImagemDosFilmes2612(bancoImagem({ data: [], error: null })) === null && await R.ultimaImagemDosFilmes2612(bancoImagem({ data: null, error: { message: 'x' } })) === null)
+// O painel por dia, as semanas e a lista de pessoas: 6 do revisor, 4 sem fonte, 3 da automática e 10 do Gemini, em filmes distintos do mesmo dia = média 10.
+const painelLe = async (troca) => {
+  const hoje = Date.parse('2026-12-26T15:00:00Z'), quando = '2026-12-26T12:00:00Z', perfil = (i) => ({ id: 'p' + i, email: `p${i}@cliente.com`, created_at: '2026-12-26T11:00:00Z', signup_country: 'US' })
+  const B = { profiles: [0, 1, 2, 3].map(perfil), videos: [0, 1, 2, 3].map((i) => ({ id: 'f' + i, user_id: 'p' + i, created_at: quando, video_url: 'U' + i, status: 'completed', quality_mode: 'cinematic_ai' })),
+    film_review_notes: [['revisor', 6], [null, 4], ['auto', 3], ['gemini', 10]].map(([fonte, nota], i) => ({ link: 'U' + i, nota, fonte, quando, produto: 'filme' })), events: [] }
+  const banco = { from: (tab) => { let xs = [...(B[tab] ?? [])]; const q = new Proxy({}, { get: (_, m) => m === 'then' ? (ok) => ok({ data: xs, error: null, count: xs.length }) : m === 'eq' ? (c, v) => { xs = xs.filter((x) => !(c in x) || x[c] === v); return q } : m === 'neq' ? (c, v) => { xs = xs.filter((x) => x[c] !== null && x[c] !== v); return q } : m === 'in' ? (c, v) => { xs = xs.filter((x) => v.includes(x[c])); return q } : m === 'or' ? () => { if (tab === 'profiles') xs = []; return q } : () => q }); return q }, rpc: async () => ({ data: [], error: null }) }
+  const lib = createOfflineLoader({ mocks: { '@/lib/stripe': {}, '@/lib/supabase/readAll': { readAll: async (faz) => ({ data: (await faz()).data ?? [] }) } }, globals: { Date }, source: (rel, x) => (troca && rel === 'lib/admin/painel/leitura.ts' ? x.split(".eq('fonte', 'gemini')").join(".neq('fonte', 'auto')") : x) })('lib/admin/painel/leitura.ts')
+  return { dias: await lib.lerDias(banco, hoje), pessoas: await lib.lerPessoas(banco, hoje) }
+}
+const resumo = ({ dias, pessoas }) => { const d = dias.dias.at(-1); return JSON.stringify([d.dia, d.filmes, d.notas, d.soma, (JSON.stringify(pessoas).match(/"nota":\d+/g) ?? []).sort()]) }
+const pn = resumo(await painelLe(false))
+if (process.env.VER) console.log(pn)
+checa('painel por dia e pessoas: só a nota do Gemini entra (1 nota, soma 10, 4 filmes)', pn === JSON.stringify(['2026-12-26', 4, 1, 10, ['"nota":10']]))
+checa('mutante do painel que aceita o revisor fica vermelho', resumo(await painelLe(true)) !== pn)
 const coerencia = fs.readFileSync('app/admin/coerencia/page.tsx', 'utf8')
 checa('a página de coerência mostra a data', coerencia.includes('imagem-ultima-leitura') && coerencia.includes('última leitura em'))
 
