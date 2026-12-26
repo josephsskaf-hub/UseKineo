@@ -9,10 +9,8 @@ import { travarEstiloDaFicha } from '@/lib/cinematic/elencoTrava'
 import { figuraConhecida } from '@/lib/cinematic/personagemAjuste'
 import type { StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { roupaDeQuem2612 } from '@/lib/cinematic/roupaDaDecada2612'
+import { DO_PEDIDO_2612, FICHA_FIEL_2612, type ModoFichaFiel2612 } from '@/lib/cinematic/fichaFielChave2612'
 
-export type ModoFichaFiel2612 = 'off' | 'public'
-/** 'off' = as fichas e os planos de antes, byte a byte. */
-export const FICHA_FIEL_2612: ModoFichaFiel2612 = 'public'
 export const FICHAS_POR_FILME_2612 = PERSONAGEM_MAX_PERSONAGENS
 export const FICHA_FIEL_2612_VERSAO = 'ficha_fiel_2612_v1'
 
@@ -26,9 +24,9 @@ const CORPO = pal('skin|skinned|[\\p{L}]+-skinned|face|faced|[\\p{L}]+-faced|eye
   'pele|rosto|olhos|barba|bigode|sardas|óculos|alt[oa]|magr[oa]|gord[oa]|negr[oa]|branc[oa]|piel|ojos|cara|bigote|pecas|gafas|delgad[oa]|flac[oa]|peau|visage|yeux|barbe|moustache|lunettes|haut|augen|gesicht|bart|brille')
 const NUMERO = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ](?:one|two|three|four|five|six|seven|eight|nine))?'
 const IDADE = new RegExp('(?<![\\p{L}\\p{N}])(?:(?:about|around|approximately|almost|nearly)\\s+)?(?:(?:\\d{1,3}|' + NUMERO + ')(?:-|\\s)years?(?:-|\\s)old|aged\\s+(?:\\d{1,3}|' + NUMERO + ')|in\\s+(?:her|his|their)\\s+(?:early\\s+|mid(?:dle)?[\\s-]+|late\\s+)?(?:teens|twenties|thirties|forties|fifties|sixties|seventies|eighties|nineties)|(?:de|com)?\\s?\\d{1,3}\\s+(?:anos|años|ans|jahre(?:\\s+alt)?|anni))(?![\\p{L}\\p{N}])', 'iu')
-const E = '(?:is|was|é|era|es|est|était|ist|war|è)', ARTIGO = '(?:an?|the|one|um|uma|un|una|une|ein|eine|einen|uno|il|le|la|el|o|der|die|das)'
-const VESTE = '(?:wears|wore|is\\s+wearing|was\\s+wearing|is\\s+dressed\\s+in|was\\s+dressed\\s+in|dresses\\s+in|veste|usa|vestia|usava|está\\s+vestindo|está\\s+usando|viste|lleva|vestía|llevaba|porte|portait|trägt|trug|indossa)'
-const TEM = '(?:has|had|tem|tinha|tiene|tenía|hat|hatte)'
+const E = '(?:is|are|was|é|era|es|est|était|ist|war|è)', ARTIGO = '(?:an?|the|one|um|uma|un|una|une|ein|eine|einen|uno|il|le|la|el|o|der|die|das)'
+const VESTE = '(?:wears?|wore|(?:is|are)\\s+wearing|was\\s+wearing|is\\s+dressed\\s+in|was\\s+dressed\\s+in|dresses\\s+in|veste|usa|vestia|usava|está\\s+vestindo|está\\s+usando|viste|lleva|vestía|llevaba|porte|portait|trägt|trug|indossa)'
+const TEM = '(?:has|have|had|tem|tinha|tiene|tenía|hat|hatte)'
 const ELA = '(?:she|ela|ella|elle|sie|lei)', ELE = '(?:he|ele|él|il|er|lui)', ELES = '(?:they)'
 /** Depois daqui não é mais a pessoa: outra oração. */
 const OUTRA_ORACAO = /\s+(?:who|that|which|when|while|because|but|so|as|until|before|after|where|since|if|to|quando|enquanto|porque|mas|que|cuando|mientras|pero|qui|quand|mais|der|die|das|weil|aber|als|used|once)\s.*$/iu
@@ -75,6 +73,20 @@ const generoEscrito = (t: string): 'man' | 'woman' | null => {
   return ela === ele ? null : ela ? 'woman' : 'man'
 }
 
+/** Depois desta frase, "she", "he" ou "they" ainda é o dono? Só se ela não traz outra pessoa que o pronome possa ser: "Clara visits her mother. She wears…" não se sabe de quem é. */
+type Pronomes2612 = { woman: boolean; man: boolean; plural: boolean }
+const VARIOS = pal('twins?|triplets|children|kids|sons|daughters|brothers|sisters|parents|friends|men|women|boys|girls|people|couple|family|team|crew|students|soldiers|two|three|four|five|both|others?|filhos|filhas|crianças|amigos|hijos|niños|amigos|enfants|amis|kinder|freunde')
+function soODono(frase: string, nome: string, ehDele: boolean): Pronomes2612 {
+  const resto = frase.replace(pal(escapa(nome), 'gu'), ' '), maiusculas = [...resto.matchAll(/(?<=(?<![\p{L}])([\p{Ll}]+),?\s)\p{Lu}\p{Ll}{2,}/gu)], outrosNomes = maiusculas.map((m) => generoDoNome(m[0]))
+  // "meets Dora": nome que a tabela não conhece pode ser qualquer um dos dois; depois de "in", "at", "the" costuma ser lugar ou data
+  const desconhecido = maiusculas.some((m) => !generoDoNome(m[0]) && !/^(?:in|at|on|from|of|near|the|to|every|last|next|this|since|until|by|em|no|na|de|do|da|en|el|la|à|au|im|am)$/iu.test(m[1]))
+  const plural = !VARIOS.test(resto) && !outrosNomes.some(Boolean) && !desconhecido
+  // "Clara is a woman with…": as palavras de gente falam dela mesma
+  const gente = ehDele ? null : generoEscrito(resto), semGenero = !ehDele && ehPalavraDeGente2612(resto) && !gente
+  const livre = (g: 'man' | 'woman') => gente !== g && !semGenero && !desconhecido && !outrosNomes.includes(g)
+  return { woman: livre('woman'), man: livre('man'), plural: plural && !gente && !semGenero }
+}
+
 /** O que o texto escreve de cada nome, com a palavra dele. Só os nomes pedidos; quem não é descrito não volta. */
 export function retratosEscritos2612(texto: string, nomes: readonly string[]): Retrato2612[] {
   const lista = nomes.map(limpa).filter((n) => /^\p{Lu}/u.test(n))
@@ -89,7 +101,7 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
     x.genero ??= generoEscrito(p.corpo.join(' '))
   }
   const blocos = String(texto ?? '').replace(/\r\n?/g, '\n').split(/[\[\]\n]/u).map((b) => b.replace(/^\s*(?:pexels|visual|scene)\s*:\s*/iu, ''))
-  let dono: string | null = null
+  let dono: string | null = null, vale: Pronomes2612 = { woman: true, man: true, plural: true }
   for (const bloco of blocos) for (const frase0 of bloco.split(/(?<=[.!?;])\s+/u)) {
     const frase = limpa(frase0).replace(/[.!?;]+$/u, '')
     if (!frase) continue
@@ -111,13 +123,14 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
       const solta = citados.length === 1 ? new RegExp(',\\s+(' + IDADE.source + ')(?=\\s*(?:,|$))', 'iu').exec(frase) : null
       if (solta) poe(nome, [limpa(solta[1])])
     }
-    if (citados.length) { dono = new RegExp('^(?:\\p{L}+,\\s+)?' + escapa(citados[0]) + '(?![\\p{L}\\p{N}])', 'u').test(frase) || citados.length === 1 ? citados[0] : null; continue }
+    if (citados.length) { dono = new RegExp('^(?:\\p{L}+,\\s+)?' + escapa(citados[0]) + '(?![\\p{L}\\p{N}])', 'u').test(frase) || citados.length === 1 ? citados[0] : null; if (dono) vale = soODono(frase, dono, new RegExp('(?<![\\p{L}\\p{N}])' + escapa(dono) + '(?:\\s+' + E + '\\s|,\\s)', 'u').test(frase)); continue }
     if (!dono) continue
     const x = junto.get(dono)!, g = x.genero
     const pron = new RegExp('^(' + ELA + '|' + ELE + '|' + ELES + ')\\s+(.+)$', 'iu').exec(frase), poss = /^(her|his|their)\s+(.+?)\s+(is|are|was|were)\s+(.+)$/iu.exec(frase)
     const deQuem = (w: string): 'man' | 'woman' | null => (new RegExp('^(?:' + ELA + '|her)$', 'iu').test(w) ? 'woman' : new RegExp('^(?:' + ELE + '|his)$', 'iu').test(w) ? 'man' : null)
     if (pron || poss) {
       const gp = deQuem((pron ?? poss)![1])
+      if (gp ? !vale[gp] : !vale.plural) continue // "They wear blue uniforms" depois dos gêmeos: não é dela
       if (g && gp && g !== gp) continue // "He wears…" depois da June: é de outro
       if (pron) {
         x.genero ??= gp
@@ -128,6 +141,7 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
       } else if (poss) { const parte = poss[2] + ' ' + poss[4]; if (temCabelo(poss[2]) || CORPO.test(poss[2])) poe(dono, ['with ' + soDescricao(poss[4]) + ' ' + poss[2]]); else if (temRoupa(poss[2]) && temRoupa(parte)) poe(dono, ['wearing ' + soDescricao(poss[4]) + ' ' + poss[2]]) }
       continue
     }
+    const agora = soODono(frase, dono, false); vale = { woman: vale.woman && agora.woman, man: vale.man && agora.man, plural: vale.plural && agora.plural }
     // outra pessoa entrou na frase ("An old man opens the door"): "he" já não é o dono; "she" ainda pode ser
     if (new RegExp('(?<![\\p{L}])' + ARTIGO + '\\s+', 'iu').test(frase) && ehPalavraDeGente2612(frase)) { const outro = generoEscrito(frase); if (!outro || !g || outro === g) dono = null }
   }
@@ -157,7 +171,7 @@ export function fraseDoRetrato2612(r: Retrato2612): string {
   return junta(corpo, roupa)
 }
 
-const MARCA_PEDIDO = 'as the request describes:', MARCA_EPOCA = 'period look:'
+const MARCA_PEDIDO = DO_PEDIDO_2612, MARCA_EPOCA = 'period look:'
 /** Da década, só o que falta: com a roupa escrita, nenhuma roupa; com o cabelo escrito, nenhum penteado. */
 export function fraseDaEpoca2612(epoca: Epoca, tem: { roupa: boolean; cabelo: boolean }, pessoa: { nome: string; ficha: string; genero: 'man' | 'woman' | null; comOrigem?: boolean }): string {
   const quando = epoca.ano !== null ? String(epoca.ano) : 'the ' + epoca.rotulo

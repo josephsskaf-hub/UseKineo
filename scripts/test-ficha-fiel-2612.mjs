@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 const lf = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), J = (o) => JSON.parse(JSON.stringify(o))
-const RETRATO = 'lib/cinematic/retratoFiel2612.ts', PLANO = 'lib/cinematic/planoFiel2612.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
+const RETRATO = 'lib/cinematic/retratoFiel2612.ts', PLANO = 'lib/cinematic/planoFiel2612.ts', CHAVE = 'lib/cinematic/fichaFielChave2612.ts', FOLHA = 'lib/cinematic/folhaDePersonagem.ts', DESPACHO = 'lib/cinematic/omniMultiBlocoDespacho0612.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const CASA = createOfflineLoader()('@/lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0], PAGO = { video_credits: 400, plan: 'creator', has_paid: true, trial_status: null }
 // uma narração de 83 palavras serve a todas; muda quem aparece e o que cada plano mostra
 const FALAS = (n, ela, dela) => ['Nobody in town remembers who built the old house.', `${n} finds a brass key on the first cold morning.`, `The key has a number, and it is ${dela} own birthday.`, `${n} looks for the right door until the light is gone.`, 'Behind the last wall, something is ticking.', `${n} waits, and counts every slow second.`, `Then the ticking stops. ${ela} turns the key once. On the other side, a small voice says: you are late again, but the door is open.`]
@@ -51,6 +51,8 @@ async function filmar(h, casa, source) {
     iaAntes: (t) => (/return its CAST/.test(t) ? JSON.stringify({ protagonist: gente(h.nome, h.g), supporting: h.outro ? [gente(h.outro, 'man')] : [], places_and_orgs: [] }) : /continuity supervisor/.test(t) ? '{"scenes":[]}' : /inspect ONE still/.test(t) ? JSON.stringify({ seen: 'x', medium: 'photo', people_visible: 1, subject_kind_ok: true }) : null) })
   assert.equal(r.status, 200, h.id + ' ' + JSON.stringify(r.json).slice(0, 260))
   const blocos = casa ? (r.json.omni_multibloco_0612?.blocos ?? []).map((b) => b.prompt_completo) : r.envios.filter((x) => /google\/gemini/.test(x)).map((x) => JSON.parse(x.slice(x.indexOf('{'))).prompt)
+  // o que se registra é o que se mandou, letra por letra
+  if (!casa) { const registrado = JSON.stringify(r.json.scene_fal_inputs ?? null); for (const b of blocos) assert.ok(registrado.includes(JSON.stringify(b).slice(1, -1)), h.id + ': o registro não guarda o pedido enviado') }
   const planos = blocos.flatMap((b) => b.split('\n').filter((l) => /\(shot \d+, hard cut\)/.test(l))), fotos = r.envios.filter((x) => /fal-ai\/(?:flux|nano)/.test(x)).map((x) => JSON.parse(x.slice(x.indexOf('{'))).prompt)
   return { planos, fotos }
 }
@@ -95,6 +97,9 @@ async function leitura(f = {}) {
   const de = (texto, ...nomes) => Object.fromEntries(ler(texto, nomes).map((r) => [r.nome, frase(r)]))
   assert.deepEqual(J(de('Elias, a 72-year-old fisherman with a white beard and a yellow raincoat, rows out at dawn. His granddaughter Mia is 8 years old. She has curly red hair and wears a blue dress.', 'Elias', 'Mia')), { Elias: 'a 72-year-old fisherman with a white beard and a yellow raincoat', Mia: 'with curly red hair, 8 years old, wearing a blue dress' })
   assert.deepEqual(J(de('Clara is a baker. An old man opens the door. He wears a black coat. She has a secret. She has green eyes.', 'Clara')), { Clara: 'a baker with green eyes' }, 'a roupa do velho não é dela; segredo não é corpo')
+  // o pronome só vale quando não pode ser de outro
+  for (const [texto, certo] of [['Clara takes her twins to school. They wear blue uniforms.', {}], ['Clara visits her mother. She wears a black dress.', {}], ['Clara meets Dora at noon. She has long red hair.', {}], ['Clara paints a wall. He wears a black hat.', {}], ['Clara takes her son to school. She wears a green coat.', { Clara: 'wearing a green coat' }], ['Clara is a tall woman. Two girls arrive. They wear white hats.', { Clara: 'a tall woman' }], ['Clara is a woman with grey eyes. She wears a green coat.', { Clara: 'a woman with grey eyes, wearing a green coat' }]]) assert.deepEqual(J(de(texto, 'Clara')), certo, texto)
+  assert.deepEqual(J(de('Robin is a young person with short hair. They wear a yellow vest.', 'Robin')), { Robin: 'a young person with short hair, wearing a yellow vest' })
   assert.deepEqual(J(de('Ana wears a red scarf and holds a suitcase. Her hair is short and dark.', 'Ana')), { Ana: 'with short and dark hair, wearing a red scarf' })
   assert.deepEqual(J(de('Sofia is a young woman who works at a bank. She is wearing a white blouse because it is summer.', 'Sofia')), { Sofia: 'a young woman, wearing a white blouse' })
   assert.deepEqual(J(de('Ruth is sad. The key belongs to Ruth. Jack has a dog.', 'Ruth', 'Jack')), {}, 'nada descrito = nada')
@@ -114,10 +119,12 @@ async function leitura(f = {}) {
     const l = (x) => P.blocoFiel2612('Film.\n0-5 s (shot 1, hard cut): ' + x, [V]).split('): ')[1]
     assert.equal(l('Vera reads. , No people, no human figures and no faces anywhere in this shot. Identity: Vera, old text; and more. no readable text. Mouth closed, no speaking.'), 'Vera reads. Identity: Vera, as the request describes: a woman with a grey bun. no readable text. Mouth closed, no speaking.')
     assert.equal(l('Characters in this shot: Vera, a woman in a coat — clearly visible in frame. Vera reads. no readable text.'), 'Characters in this shot: Vera, a woman in a coat — clearly visible in frame. Vera reads. no readable text.', 'uma ficha só')
+    assert.equal(l("Bruno walks alone carrying Vera's red coat. Identity: Vera, old text. no readable text."), "Bruno walks alone carrying Vera's red coat. no readable text.", 'o casaco dela não é ela')
+    assert.ok(l("Close-up of Vera's trembling hands. no readable text.").includes('Identity: Vera, as the request'), 'a mão dela é ela')
     assert.equal(l('A steel door, the shadow of two feet outside. Identity: Vera, old text. no readable text. Mouth closed, no speaking.'), 'A steel door, the shadow of two feet outside. no readable text.')
     assert.equal(l('Her hands turn a key. Identity: Vera, old text. no readable text.'), 'Her hands turn a key. Identity: Vera, as the request describes: a woman with a grey bun. no readable text.') }
   // o pedido da foto passou do teto: sai a ficha que ele repete embaixo; a época fica, e o corte nunca cai no meio da palavra
-  { const X = L('@/lib/cinematic/folhaDePersonagem.ts'), longa = { ...F, nome: 'Vera', canonica: 'Vera, a woman ' + 'with a very long description '.repeat(30).trim() }, cena = (meio) => 'A room. The same main character appears in this scene, consistent design: ' + longa.canonica + '. ' + meio + ' Period setting: 1962 (1960s).'
+  { const X = L('@/lib/cinematic/folhaDePersonagem.ts'), longa = { ...F, nome: 'Vera', canonica: 'Vera, as the request describes: a woman ' + 'with a very long description '.repeat(30).trim() }, cena = (meio) => 'A room. The same main character appears in this scene, consistent design: ' + longa.canonica + '. ' + meio + ' Period setting: 1962 (1960s).'
     const curta = X.promptDoStillComFolha(cena('Soft light. '.repeat(70).trim()), [longa]).split('\n\n')[0]; assert.ok(curta.startsWith('A room. Soft light.') && curta.endsWith('Period setting: 1962 (1960s).'), curta.slice(-80))
     const muito = X.promptDoStillComFolha(cena('Soft window light. '.repeat(150).trim()), [longa]).split('\n\n')[0]; assert.ok(muito.length <= 1700 && muito.endsWith('Soft window light.'), muito.slice(-60)) }
   // o plano sem elenco nosso não se mexe; figura de outro fica
@@ -130,13 +137,14 @@ for (const h of CURTAS) assert.deepEqual(await curta(h), [], h.id)
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
 // [defeito, histórias que o pegam] — sem história, é o leitor que pega
 const MUTANTES = [
-  [muda(RETRATO, "FICHA_FIEL_2612: ModoFichaFiel2612 = 'public'", "FICHA_FIEL_2612: ModoFichaFiel2612 = 'off'"), ['ano, roupa e cabelo']], [muda(RETRATO, 'if (tem.roupa && tem.cabelo) return', 'if (false) return'), ['ano, roupa e cabelo']],
+  [muda(CHAVE, "FICHA_FIEL_2612: ModoFichaFiel2612 = 'public'", "FICHA_FIEL_2612: ModoFichaFiel2612 = 'off'"), ['ano, roupa e cabelo']], [muda(RETRATO, 'if (tem.roupa && tem.cabelo) return', 'if (false) return'), ['ano, roupa e cabelo']],
   [muda(RETRATO, "if (p.startsWith(MARCA_EPOCA)) return []", ''), ['ano, roupa e cabelo']], [muda(RETRATO, "(r.corpo || (f.genero ?? generoEscrito(antes)) === 'woman' || sozinho === false)", 'false'), ['duas pessoas']],
   [muda(RETRATO, 'if (g && gp && g !== gp) continue', ''), null],
   [muda(PLANO, "t = t.replace(SEM_GENTE, '')", 't = t'), null], [muda(PLANO, "t.replace(COM_A_FOTO, '').replace(BOCA, '')", 't'), ['criança']], [muda(PLANO, "fala.replace(POSSESSIVO, 'the ')", 'fala'), ['criança']],
-  [muda(ROTA, 'b.prompt_completo = planoNoMotor2612({ prompt: b.prompt_completo }).prompt', 'void 0'), ['criança']], [muda(ROTA, "const limpo2612 = papelVisual2411?.(texto, Infinity) ?? texto, limpo = typeof fotoFiel2612 === 'function' ? fotoFiel2612(limpo2612, elencoDoPlano2612()) : limpo2612", 'const limpo = papelVisual2411?.(texto, Infinity) ?? texto'), ['quarto vazio', 'nada descrito', 'idoso', 'ano e só o cabelo']], [muda('lib/cinematic/folhaDePersonagem.ts', 'const cena = cenaQueCabe2612(limpa(scenePrompt), fichas, PROMPT_MAX - 700)', 'const cena = limpa(scenePrompt).slice(0, PROMPT_MAX - 700)'), null], [muda(PLANO, "if (a.foto) t = t.replace(NINGUEM_ALI, '')", ''), null],
+  [muda(ROTA, 'b.prompt_completo = planoNoMotor2612({ prompt: b.prompt_completo }).prompt', 'void 0'), ['criança']], [muda(ROTA, "const limpo2612 = papelVisual2411?.(texto, Infinity) ?? texto, limpo = typeof fotoFiel2612 === 'function' ? fotoFiel2612(limpo2612, elencoDoPlano2612()) : limpo2612", 'const limpo = papelVisual2411?.(texto, Infinity) ?? texto'), ['quarto vazio', 'nada descrito', 'idoso', 'ano e só o cabelo']], [muda('lib/cinematic/folhaDePersonagem.ts', 'const cena = doPedido2612 ? cenaQueCabe2612(limpa(scenePrompt), fichas, PROMPT_MAX - 700) : limpa(scenePrompt).slice(0, PROMPT_MAX - 700)', 'const cena = limpa(scenePrompt).slice(0, PROMPT_MAX - 700)'), null], [muda(PLANO, "if (a.foto) t = t.replace(NINGUEM_ALI, '')", ''), null],
   [muda(ROTA, 'planoCurtoDaCena2612(comFichaCurta2612(cena, fichasDoPlanoCurto2612.ler()), ...resto)', 'planoCurtoDaCena2612(cena, ...resto)'), ['15 s, só o pedido nomeia', '15 s, o leitor também leu']], [muda(ROTA, 'simples0212.entrada = planoNoMotor2612(simples0212.entrada)', 'void 0'), ['15 s, só o pedido nomeia']],
   [muda(ROTA, 'entrada2511 = planoNoMotor2612(entrada2511)', 'void 0'), ['15 s, o leitor também leu']], [muda(ROTA, 'soNoTexto2612.push(...elencoFiel2612(', '[].push(...elencoFiel2612('), ['15 s, só o pedido nomeia', 'duas pessoas']],
+  [muda(DESPACHO, 'fiel = conferido2612(comCamera.prompt)', 'fiel = comCamera.prompt'), ['criança']], [muda(RETRATO, 'if (gp ? !vale[gp] : !vale.plural) continue', ''), null], [muda(PLANO, 'semCoisaDela(acao, elenco).replace(', 'acao.replace('), null],
 ]
 const parte = Number(process.env.PARTE ?? 0), partes = Number(process.env.PARTES ?? 1), vivos = []
 for (const [i, [m, quais]] of MUTANTES.entries()) {

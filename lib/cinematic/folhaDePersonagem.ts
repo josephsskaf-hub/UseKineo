@@ -35,6 +35,7 @@
 import { deriveExplicitCharacter, type PapelDoElenco, type StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { ESTRELA_EDIT_SLUG, buildEstrelaEditInput } from '@/lib/estrelaDoFilme'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
+import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612' // KINEO-FICHA-FIEL-2612
 import {
   descricaoFielDoSer, nomesPersonificados, descricaoDoSerPersonificado,
   PEIXE_0312_RE, CETACEO_0312_RE, POLVO_0312_RE, AVE_0312_RE, COBRA_0312_RE,
@@ -655,7 +656,8 @@ function cenaQueCabe2612(cena: string, fichas: ReadonlyArray<Pick<FichaDePersona
 
 /** O prompt do still com folha: a cena (prompt final) + quem está nela + a instrução de identidade. */
 export function promptDoStillComFolha(scenePrompt: string, fichas: ReadonlyArray<FichaDePersonagem>): string {
-  const cena = cenaQueCabe2612(limpa(scenePrompt), fichas, PROMPT_MAX - 700)
+  const doPedido2612 = FICHA_FIEL_2612 === 'public' && fichas.some((f) => f.canonica.includes(DO_PEDIDO_2612)) && !fichas.some((f) => f[EDITOR_SHOT_OUTFIT]) // a cena editada e a ficha que não veio do pedido seguem como antes
+  const cena = doPedido2612 ? cenaQueCabe2612(limpa(scenePrompt), fichas, PROMPT_MAX - 700) : limpa(scenePrompt).slice(0, PROMPT_MAX - 700)
   const quem = fichas.map((f) => `${f.nome} is ${f.canonica.replace(new RegExp(`^${escapaRe(f.nome)},\\s*`, 'i'), '')}`).join('; ')
   const edited = fichas.find(f => f[EDITOR_SHOT_OUTFIT])
   if (edited) {
