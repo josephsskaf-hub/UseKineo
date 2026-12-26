@@ -319,9 +319,9 @@ export function elencoDeterministico(script: string, provaDeGente: ProvaDeGenteD
     elenco.push({ nome, nucleo: nome, tipo, canonica, origem: 'deterministica', protagonista: elenco.length === 0, genero: tipo === 'humano' ? generoDe(janelasDoNome(semTagsGenero, nome)) ?? generoDe(contexto) : null })
   }
   if (elenco.length < PERSONAGEM_MAX_PERSONAGENS) {
-    const m = SEM_NOME_RE.exec(semTags)
-    if (m) {
-      const papel = limpa(m[1])
+    const achado = papelSemNome2612(semTags) // KINEO-FICHA-LIMPA-2612
+    if (achado) {
+      const { papel } = achado, m = { index: achado.index }
       const nucleo = papel.split(' ').pop()!.toLowerCase()
       // KINEO-ELENCO-PROVA-DE-GENTE-1211 — "Argentinosaurus was 35 meters long — a huge giant": com um nome de gênero científico no texto, "giant"
       // é o tamanho DESSE bicho, não um gigante de rosto, mãos e roupa de pano (o ser que a ficha de "giant" desenha)
@@ -433,6 +433,26 @@ export async function elencoComCasting(script: string, elenco: ReadonlyArray<Fic
 // female character" saiu a moça do filme]: a troca só onde está provada — bicho e criatura, "this character"; gente COM gênero no elenco, "this male /
 // female character"; gente SEM gênero conhecido MANTÉM O NOME (a ficha é byte a byte a de hoje). O gênero nunca é deduzido do nome.
 export const PESSOAS_DA_FOLHA = PESSOAS // KINEO-FICHA-SEM-NOME-2511 — a lista de gente, lida pelo conferente da folha (o ser "person")
+/** KINEO-FICHA-LIMPA-2612 — o papel de quem não tem nome: artigo + até 3 qualificadores + o SER, e para ali. A expressão de antes é "i", então o seu [A-Z][a-z]+ aceitava qualquer palavra: "A boy pedals his grandfather's
+ *  bicycle" virava "the boy pedals his grandfather" e "A baker hugs his son", "the baker hugs his son". Maiúscula aqui é maiúscula; "robot dog" e "boy king" (dois seres colados) seguem inteiros. */
+const SER_2612 = new RegExp('^(?:' + PESSOAS + '|' + ANIMAIS + '|' + CRIATURAS + ')$', 'i')
+/** Entre o artigo e o ser cabe qualquer adjetivo ("the old bearded sailor"), nunca verbo, possessivo ou palavra de ligação. */
+const NUNCA_QUALIFICA_2612 = /^(?:his|her|hers|their|its|my|your|our|a|an|the|this|that|these|those|and|or|but|of|to|in|on|at|by|with|for|from|as|into|over|under|who|which|when|while|is|was|are|were|be|been|has|had|have|he|she|they|it|not|no|took|gave|made|found|met|saw|left|lost|kept|told|sent|led|hid|held|brought|caught|taught|became|came|went|ran|won|said|heard|knew|felt|let|put|hit|cut|set|shot|fed|broke|chose|drew|drove|threw|wore|wrote|stole)$/i
+const qualifica2612 = (w: string): boolean => /^[A-Za-z]+$/.test(w) && !NUNCA_QUALIFICA_2612.test(w) && (/^[A-Z]/.test(w) || !/s$/.test(w) || /(?:ous|less|ss|us)$/.test(w))
+export function papelSemNome2612(texto: string): { papel: string; index: number } | null {
+  for (const a of texto.matchAll(/(?<![\p{L}])(?:a|an|the)\s+/giu)) {
+    const ws = [...texto.slice(a.index + a[0].length, a.index + a[0].length + 120).matchAll(/[A-Za-z][A-Za-z-]*|[^\sA-Za-z]+/g)].slice(0, 6).map((m) => m[0])
+    let k = 0
+    while (k < 3 && k < ws.length && !SER_2612.test(ws[k]) && qualifica2612(ws[k])) k++
+    if (!SER_2612.test(ws[k] ?? '')) continue
+    while (k + 1 < ws.length && SER_2612.test(ws[k + 1])) k++
+    const papel = ws.slice(0, k + 1).join(' ')
+    // o ser usado como adjetivo ("a ghost flight", "a giant squid") continua fora
+    if (!new RegExp('^(?:a|an|the)\\s+' + papel.split(' ').map(escapaRe).join('\\s+') + '\\b' + SER_COMO_ADJETIVO + GIGANTE_DE_COISA, 'i').test(texto.slice(a.index))) continue
+    return { papel, index: a.index }
+  }
+  return null
+}
 /** O que entra no lugar do nome na folha: "this character", ou o gênero que o elenco conhece, só para gente. */
 export function quemNaFolha(ficha: Pick<FichaDePersonagem, 'tipo'> & { genero?: FichaDePersonagem['genero'] }): string {
   if (ficha.tipo === 'humano' && ficha.genero === 'man') return 'this male character'
@@ -485,6 +505,7 @@ export function promptDaFolha(ficha: FichaDePersonagem, look: Pick<StyleAnchor, 
   return (
     `Character reference sheet, exactly one character, nobody else: ${semNome ? canonicaSemNome(ficha) : ficha.canonica}. ` +
     poseDaFolha0412(ficha) +
+    (/\bphoto|\blive action\b/i.test(lookPhrase) && !/\b(?:cartoon|anime|3d|illustrat|painting|clay)/i.test(lookPhrase) && ficha.tipo === 'humano' && /\b(?:boy|girl|child|kid|toddler|baby)\b|\b(?:[2-9]|1[0-2]|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]years?[- ]old\b/i.test(ficha.canonica) ? 'A real photograph of a real child: natural skin, real proportions, eyes of normal size, not a 3D render, not a doll. ' : '') + // KINEO-FICHA-LIMPA-2612
     `${lookPhrase}, sharp focus, no text, no letters, no watermark, no logo, one single frame, no split screen, no collage`
   )
 }
