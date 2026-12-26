@@ -443,6 +443,7 @@ import { kidsRecusaSemPlano } from '@/lib/kidsVenda/planoDoDesenho' // KINEO-CAR
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco' // TEMPORADA-2612
 import { debitosDoSaldo2612 } from '@/lib/temporada2612/reserva' // TEMPORADA-2612
 import { episodioDaTemporada2612, rostoDoPedido2612, rostoServe2612 } from '@/lib/temporada2612/pedido' // TEMPORADA-2612
+import { herancaComNomes } from '@/lib/temporada2612/doFilme' // TEMPORADA-2612
 import { idDaRetomada as idDaRetomada2612 } from '@/lib/filaQuedaFalIds' // TEMPORADA-2612
 import { kidsOrderAdmits } from '@/lib/kidsVenda/server' // KINEO-KIDS-VENDA-2010 [TRAVA 8.2 — vai do fundador 20/10 "três sim"] — a admissão do pedido infantil pago/grátis (run pendente presa a este generationId)
 import { KIDS_NARRATION_VERTICAL, kidsClaimField } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o som do desenho infantil (voz contadora, trilha infantil, legenda opcional)
@@ -2872,7 +2873,7 @@ ${prompt}`) } catch { return null } })()
     if (episodioPago2612) cost = episodioPago2612.creditos // TEMPORADA-2612 — o preço reservado na compra
     // O rosto vem antes da cobrança: sem conseguir ler o piloto, ou com um piloto sem personagem, o episódio não é filmado. Só o primeiro de quem não trouxe piloto nasce sem ele.
     const rostoDaTemporada2612 = episodioPago2612 ? await rostoDoPedido2612(bancoDaTemporada2612(), user.id, episodioPago2612.pedido) : null
-    const herancaDaTemporada2612 = rostoDaTemporada2612?.tipo === 'sim' ? await carregarHerancaDoFilme1_0612(bancoDaTemporada2612(), rostoDaTemporada2612.dono, rostoDaTemporada2612.video, (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n })) : null
+    const herancaDaTemporada2612 = rostoDaTemporada2612?.tipo === 'sim' ? herancaComNomes(await carregarHerancaDoFilme1_0612(bancoDaTemporada2612(), rostoDaTemporada2612.dono, rostoDaTemporada2612.video, (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n })), rostoDaTemporada2612.nomes ?? []) : null
     if (episodioPago2612 && !rostoServe2612(rostoDaTemporada2612, herancaDaTemporada2612, episodioPago2612.episodio)) return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_face', charged: false }, { status: 503 })
     const kidsPedidoAdmitido = await kidsOrderAdmits({ raw: (body as { kids_order?: unknown }).kids_order, userId: user.id, generationId, engine: body.engine, duration }) // KINEO-KIDS-VENDA-2010
     if (kidsPedidoAdmitido) await writeServerEvent({ name: 'kids_order_admitted', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { order_id: String((body as { kids_order?: unknown }).kids_order), seconds: duration, cost, balance } }) // KINEO-KIDS-VENDA-2010

@@ -18,6 +18,7 @@ const h = (id, m = {}) => ({ id, active: true, position: 1, title: 'Title ' + id
 function monta(muda = {}, quem = { id: EU, email: CASA }, db = banco({ pedidos: [{ id: 'pedido-1', user_id: EU, episodes_open: 3 }] })) {
   const deps = { '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: quem } }) } }) }, '@/lib/temporada2612/banco': { bancoDaTemporada2612: () => db }, 'next/server': { NextResponse: { json: (b, i = {}) => ({ status: i.status ?? 200, b, headers: i.headers }) } } }
   const carrega = arq => { const e = {}; new Function('exports', 'require', ts.transpileModule((muda[arq] ?? (s => s))(ler(arq)), { compilerOptions: { module: 1, target: 9 } }).outputText)(e, n => deps[n] ?? mod((n.startsWith('./') ? 'lib/temporada2612/' + n.slice(2) : n.replace('@/', '')) + '.ts')); return e }
+  deps['./filmeDela'] = { comOFilmeDela: async (_d, _u, c) => c } // tem guardião próprio: test-temporada-filme-dela-2612
   deps['@/lib/temporada2612/estoque'] = carrega('lib/temporada2612/estoque.ts'); const lista = carrega('app/api/temporada/historias/route.ts'), pedido = carrega('app/api/temporada/pedido/route.ts')
   return { db, lista: () => lista.GET(), pede: b => pedido.POST({ json: async () => ({ chave: 'chave-0001', ...b }) }) }
 }
