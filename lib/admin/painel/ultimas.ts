@@ -3,6 +3,7 @@
 // Quem apareceu no site nas últimas 24 horas, do mais recente ao mais antigo, com os passos da última visita. O quadro "Agora no site" só guarda meia hora e
 // esconde as nossas contas; aqui elas aparecem marcadas e não entram em número nenhum. Módulo puro: quem lê o banco é leitura.ts.
 import { DA_ABA, ESCONDEU, FORA, ONLINE_MS, aparelhoDe, fraseDe, nomeDaTela, pagamentoDe, type AvisoDePagamento, type FilmeAndando, type PagamentoAgora, type Sinal } from './agora'
+import { landingSessionSourceClass } from '@/lib/acquisitionSource'
 import { ehPagamentoAberto, nomeDaOrigem, nomeDoPais } from './contas'
 import { paisQueCompra } from './paisQueCompra'
 
@@ -10,7 +11,7 @@ export const ULTIMAS_MS = 24 * 3600_000
 /** Mais que isto sem sinal é outra visita. */
 const PAUSA_MS = 30 * 60_000
 const TELAS_NA_LINHA = 7
-const PASSOS_NA_LINHA = 6
+const PASSOS_NA_LINHA = 7
 /** Um toque só dispara mais de um aviso quase junto. Depois disto, é a pessoa repetindo. */
 const MESMO_TOQUE_MS = 5_000
 
@@ -22,7 +23,7 @@ export type UltimoFilme = { titulo: string; em: number; segundos: number | null;
 /** `tom` diz a cor: baixou ou pagou, deu errado, foi ao pagamento, só abriu a tela. */
 export type Passo = { frase: string; em: number; vezes: number; tom: 'bom' | 'ruim' | 'luz' | 'tela' | null }
 export type UltimaConta = {
-  id: string; email: string; pais: string; compra: boolean; origem: string | null; aparelho: string | null; assinante: boolean; plano: string | null; jaPagou: boolean; creditos: number | null; nossa: boolean
+  id: string; email: string; pais: string; compra: boolean; origem: string | null; /** A página pela qual chegou, sem a barra. Vazio é o início. */ chegou: string | null; aparelho: string | null; assinante: boolean; plano: string | null; jaPagou: boolean; creditos: number | null; nossa: boolean
   criada: number; nova: boolean; online: boolean; sinal: number
   /** As telas da última visita, na ordem em que a pessoa passou. `antes`: quantas ficaram de fora do começo. */
   telas: string[]; antes: number
@@ -95,9 +96,10 @@ export function montarUltimas(agora: number, dados: {
     const oculta = abas.size > 0 && [...abas.values()].every(nome => nome === ESCONDEU)
     const fez = visita.slice().reverse().find(s => fraseDe(s.name))
     const avisos = dados.avisos.filter(a => a.user_id === p.id && ms(a.created_at) <= agora), pais = p.pais ?? seus.find(s => s.country)?.country
-    const passos = passosDaVisita(visita, avisos, ms(p.created_at))
+    const passos = passosDaVisita(visita, avisos, ms(p.created_at)), pouso = visita.find(s => s.name === 'landing_session_started')
+    const origem = p.origem ?? (pouso ? landingSessionSourceClass(pouso, pouso.path) : null)
     return [{
-      id: p.id, email: p.email, pais: nomeDoPais(pais), compra: paisQueCompra(pais), origem: p.origem ? nomeDaOrigem(p.origem) : null, aparelho: aparelhoDe(seus),
+      id: p.id, email: p.email, pais: nomeDoPais(pais), compra: paisQueCompra(pais), origem: origem ? nomeDaOrigem(origem) : null, chegou: pouso?.path ? pouso.path.split(/[?#]/, 1)[0].replace(/^\/+|\/+$/g, '') : null, aparelho: aparelhoDe(seus),
       assinante: p.assinante, plano: p.assinante ? p.plano ?? null : null, jaPagou: !p.assinante && Boolean(p.jaPagou), creditos: p.creditos ?? null, nossa: p.nossa,
       criada: ms(p.created_at), nova: agora - ms(p.created_at) < ULTIMAS_MS, online: !oculta && sinal >= agora - ONLINE_MS, sinal,
       telas: telas.slice(-TELAS_NA_LINHA), antes: Math.max(0, telas.length - TELAS_NA_LINHA),
