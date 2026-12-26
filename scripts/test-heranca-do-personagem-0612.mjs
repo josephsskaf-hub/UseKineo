@@ -4,7 +4,7 @@
  * Offline, $0, 0 rede, 0 banco, com 10 mutantes obrigatórios.
  *
  * Prova em ensaio seco que:
- *   1. Chave nasce DESLIGADA ('off' = 046aec7af byte a byte);
+ *   1. Chave nasceu DESLIGADA; desde 26/12 (TEMPORADA-2612) vale só na conta da casa, e nunca para cliente;
  *   2. Trava anti-IDOR bloqueia qualquer donoVideoUserId !== solicitanteUserId;
  *   3. URLs inseguras (http, file, data, localhost, IP privado/link-local) são recusadas;
  *   4. Episódio 2 (35 s multi-bloco Omni e 15 s) recebe a ficha e a foto EXATA do Filme 1 em image_urls + REFERENCES em todos os blocos;
@@ -143,8 +143,8 @@ function runSuite(mut) {
     checks.push(name)
   }
 
-  // 1. Chave nasce DESLIGADA ('off') e regras de porta
-  assert('chave_nasce_off', H.HERANCA_DO_PERSONAGEM_0612 === 'off', String(H.HERANCA_DO_PERSONAGEM_0612))
+  // 1. Chave só na casa e regras de porta
+  assert('chave_so_na_casa', H.HERANCA_DO_PERSONAGEM_0612 === 'internal' && H.herancaPersonagemAtiva0612(undefined, false) === false, String(H.HERANCA_DO_PERSONAGEM_0612))
   assert('porta_off_sempre_false', H.herancaPersonagemAtiva0612('off', true) === false && H.herancaPersonagemAtiva0612('off', false) === false)
   assert('porta_internal_exige_casa', H.herancaPersonagemAtiva0612('internal', true) === true && H.herancaPersonagemAtiva0612('internal', false) === false)
   assert('porta_public_libera', H.herancaPersonagemAtiva0612('public', false) === true)
@@ -339,7 +339,7 @@ function runSuite(mut) {
 }
 
 const MUTANTS = [
-  ['M1_chave_nasce_public', (s) => s.replace("HERANCA_DO_PERSONAGEM_0612: ModoHerancaPersonagem0612 = 'off'", "HERANCA_DO_PERSONAGEM_0612: ModoHerancaPersonagem0612 = 'public'")],
+  ['M1_chave_nasce_public', (s) => s.replace("HERANCA_DO_PERSONAGEM_0612: ModoHerancaPersonagem0612 = 'internal'", "HERANCA_DO_PERSONAGEM_0612: ModoHerancaPersonagem0612 = 'public'")],
   ['M2_off_retorna_true', (s) => s.replace("if (modo === 'off') return false", "if (modo === 'off') return true")],
   ['M3_internal_vaza_sem_casa', (s) => s.replace("return modo === 'internal' && casaExata === true", "return modo === 'internal'")],
   ['M4_remove_trava_idor', (s) => s.replace('if (!args.donoVideoUserId || !args.solicitanteUserId || args.donoVideoUserId !== args.solicitanteUserId)', 'if (false)')],
