@@ -159,6 +159,7 @@ import { APPLE_ALREADY_SUBSCRIBED, hasLiveAppleSubscription } from '@/lib/paymen
 import { checkoutIntentMetadata } from '@/lib/growth/checkoutIntent'
 import { buildCheckoutValueContext } from '@/lib/growth/checkoutValueContext'
 import { carimboDaRegra, creditosDoPlano, regraNoCaixa, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { planoSemNome } from '@/lib/growth/checkoutConta2612' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   CHECKOUT_ENTRY_SURFACE_VERSION,
   classifyCheckoutEntrySurface,
@@ -4973,7 +4974,7 @@ async function startCheckout(req: NextRequest) {
       if (!FILM_PASS_LIVE) return NextResponse.redirect(new URL('/pricing?from=no_one_time', req.url), 303)
       return await buildPackAndRedirect(req, true)
     }
-    const tierParam = req.nextUrl.searchParams.get('tier') ?? 'basic'
+    const tierParam = req.nextUrl.searchParams.get('tier') ?? planoSemNome(req.nextUrl.searchParams) // KINEO-CREDITO-POR-SEGUNDO-2612 — a página de confirmação mostra este mesmo plano
     // KINEO-AUTOPILOT-299-2026-07-26 — ?tier=autopilot added. Unknown values
     // still fall through to 'basic', unchanged.
     const tier: PlanTier =

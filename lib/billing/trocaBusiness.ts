@@ -24,7 +24,9 @@
 // importa este arquivo: os textos da tela moram em lib/growth/planSwitch.ts.
 import { createHash } from 'node:crypto'
 import type { CheckoutTier } from '@/lib/checkoutPricing'
-import { creditosDoPlano, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { creditosDoPlano, creditosNaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const TROCA_BUSINESS_TAG = 'KINEO-TROCA-BUSINESS-2026-10-10'
 export const TROCA_BUSINESS_VERSION = 'troca_business_v1'
@@ -180,7 +182,7 @@ export function businessLedgerId(key: string): string {
 
 export type BusinessGrantDecision =
   | { grant: false; reason: 'not_subscription_update' | 'not_business_upgrade' | 'no_charge' | 'invoice_before_upgrade' | 'no_credits' }
-  | { grant: true; from: CheckoutTier; credits: number; upgradeAt: string; key: string; ledgerId: string }
+  | { grant: true; from: CheckoutTier; credits: number; soldBy: RegraDoCredito; upgradeAt: string; key: string; ledgerId: string }
 
 /**
  * O webhook pergunta: esta fatura paga é a cobrança de uma subida para o Business? Só concede se TODAS valem:
@@ -205,10 +207,11 @@ export function businessUpgradeGrantDecision(input: {
   if (!(total > 0)) return { grant: false, reason: 'no_charge' }
   const createdMs = typeof input.invoice.created === 'number' ? input.invoice.created * 1000 : NaN
   if (!Number.isFinite(createdMs) || createdMs < upgradeAtMs - BUSINESS_UPGRADE_SKEW_MS) return { grant: false, reason: 'invoice_before_upgrade' }
-  const credits = businessUpgradeCredits(from, lerRegraDoCredito(meta.credit_rule)) // KINEO-CREDITO-POR-SEGUNDO-2612
+  const soldBy = lerRegraDoCredito(meta.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612
+  const credits = businessUpgradeCredits(from, soldBy)
   if (credits <= 0) return { grant: false, reason: 'no_credits' }
   const key = businessUpgradeGrantKey(input.subscription.id, upgradeAt as string)
-  return { grant: true, from, credits, upgradeAt: upgradeAt as string, key, ledgerId: businessLedgerId(key) }
+  return { grant: true, from, credits, soldBy, upgradeAt: upgradeAt as string, key, ledgerId: businessLedgerId(key) }
 }
 
 // ─── a concessão (o webhook chama; o banco entra por injeção, para o guardião executar com um banco de mentira) ─────
@@ -253,10 +256,20 @@ export async function applyBusinessUpgradeGrant(db: DbLike, input: {
     return finishPendingBusinessGrant(db, input.userId, decision.ledgerId, record)
   }
 
-  const fresh = await db.from('profiles').select('video_credits').eq('id', input.userId).maybeSingle() as { data: { video_credits: number | null } | null; error: DbError }
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a diferença é a da regra com que a assinatura foi vendida, e entra na unidade da conta que acabou de ser lida.
+  type Conta = { video_credits: number | null; credit_rule: string | null }
+  const naConta = (conta: Conta): number => {
+    const regra = regraGravada(conta.credit_rule)
+    if (!regra) throw new Error('profile read failed: credit rule unknown')
+    return creditosNaRegra(decision.credits, decision.soldBy, regra)
+  }
+  /** A unidade dos números do razão, quando não é a de hoje: quem termina um razão pendente só grava numa conta que ainda está nela. */
+  const naUnidade = (conta: Conta) => (conta.credit_rule ? { credit_rule: conta.credit_rule } : {})
+  const fresh = await db.from('profiles').select('video_credits, credit_rule').eq('id', input.userId).maybeSingle() as { data: Conta | null; error: DbError }
   if (fresh.error || !fresh.data) throw new Error(`profile read failed: ${fresh.error?.message ?? 'profile row missing'}`)
-  let before = Math.max(0, Math.floor(Number(fresh.data.video_credits ?? 0)))
-  let after = before + decision.credits
+  let lida = fresh.data
+  let before = Math.max(0, Math.floor(Number(lida.video_credits ?? 0)))
+  let after = before + naConta(lida)
   const baseMetadata: Record<string, unknown> = {
     tag: TROCA_BUSINESS_TAG,
     version: TROCA_BUSINESS_VERSION,
@@ -268,7 +281,6 @@ export async function applyBusinessUpgradeGrant(db: DbLike, input: {
     from: decision.from,
     to: BUSINESS_TIER,
     business_upgrade_at: decision.upgradeAt,
-    credits_delta: decision.credits,
   }
   const inserted = await db.from('events').insert({
     id: decision.ledgerId,
@@ -276,7 +288,7 @@ export async function applyBusinessUpgradeGrant(db: DbLike, input: {
     user_id: input.userId,
     path: input.path,
     session_id: null,
-    metadata: { ...baseMetadata, credits_before: before, credits_after: after, credits_granted: false },
+    metadata: { ...baseMetadata, ...naUnidade(lida), credits_delta: after - before, credits_before: before, credits_after: after, credits_granted: false },
   }) as { error: DbError }
   if (inserted.error) {
     if (inserted.error.code === '23505') return { status: 'concurrent' }
@@ -284,22 +296,23 @@ export async function applyBusinessUpgradeGrant(db: DbLike, input: {
   }
 
   for (let attempt = 1; attempt <= MAX_CAS_ATTEMPTS; attempt++) {
-    const upd = await db.from('profiles')
+    const upd = await sobreOLido(db.from('profiles')
       .update({ video_credits: after, plan: BUSINESS_TIER, is_pro: true })
       .eq('id', input.userId)
-      .eq('video_credits', before)
+      .eq('video_credits', before), { credit_rule: lida.credit_rule })
       .select('id') as { data: unknown[] | null; error: DbError }
     if (upd.error) throw new Error(`profile update failed: ${upd.error.message ?? upd.error.code ?? 'unknown'}`)
     if (Array.isArray(upd.data) && upd.data.length > 0) {
-      await db.from('events').update({ metadata: { ...baseMetadata, credits_before: before, credits_after: after, credits_granted: true, credits_granted_at: new Date().toISOString(), attempts: attempt } }).eq('id', decision.ledgerId)
+      await db.from('events').update({ metadata: { ...baseMetadata, ...naUnidade(lida), credits_delta: after - before, credits_before: before, credits_after: after, credits_granted: true, credits_granted_at: new Date().toISOString(), attempts: attempt } }).eq('id', decision.ledgerId)
       return { status: 'granted', creditsBefore: before, creditsAfter: after }
     }
     // o saldo mudou entre a leitura e a escrita (a pessoa gastou): relê, regrava o razão com os números novos, tenta de novo
-    const again = await db.from('profiles').select('video_credits').eq('id', input.userId).maybeSingle() as { data: { video_credits: number | null } | null; error: DbError }
+    const again = await db.from('profiles').select('video_credits, credit_rule').eq('id', input.userId).maybeSingle() as { data: Conta | null; error: DbError }
     if (again.error || !again.data) throw new Error(`profile re-read failed: ${again.error?.message ?? 'profile row missing'}`)
-    before = Math.max(0, Math.floor(Number(again.data.video_credits ?? 0)))
-    after = before + decision.credits
-    const remark = await db.from('events').update({ metadata: { ...baseMetadata, credits_before: before, credits_after: after, credits_granted: false } }).eq('id', decision.ledgerId) as { error: DbError }
+    lida = again.data
+    before = Math.max(0, Math.floor(Number(lida.video_credits ?? 0)))
+    after = before + naConta(lida)
+    const remark = await db.from('events').update({ metadata: { ...baseMetadata, ...naUnidade(lida), credits_delta: after - before, credits_before: before, credits_after: after, credits_granted: false } }).eq('id', decision.ledgerId) as { error: DbError }
     if (remark.error) throw new Error(`ledger re-mark failed: ${remark.error.message ?? 'unknown'}`)
   }
   throw new Error('profile balance kept changing; grant left pending in the ledger for the Stripe retry')
@@ -312,10 +325,10 @@ async function finishPendingBusinessGrant(db: DbLike, userId: string, ledgerId: 
   if (typeof before !== 'number' || typeof after !== 'number') {
     return { status: 'ambiguous', creditsBefore: Number(before) || 0, creditsAfter: Number(after) || 0, creditsNow: null }
   }
-  const upd = await db.from('profiles')
+  const upd = await sobreOLido(db.from('profiles')
     .update({ video_credits: after, plan: BUSINESS_TIER, is_pro: true })
     .eq('id', userId)
-    .eq('video_credits', before)
+    .eq('video_credits', before), { credit_rule: record.credit_rule ?? null })
     .select('id') as { data: unknown[] | null; error: DbError }
   if (upd.error) throw new Error(`profile update failed: ${upd.error.message ?? upd.error.code ?? 'unknown'}`)
   let granted = Array.isArray(upd.data) && upd.data.length > 0

@@ -125,9 +125,10 @@ import {
 import { CARD_ENTRY_TRIAL_STATUS } from '@/lib/entryPolicy'
 import { renewalCreditsForInvoice } from '@/lib/settlementCurrency'
 import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812 — a 1ª compra pelo valor da sessão (legado US$ 59 = 470)
-import { cotaDaAssinatura, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { porContaNaRegra } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { cotaDaAssinatura, creditosNaRegra, lerRegraDoCredito, VIRADA_DO_CREDITO_2701_MS } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { porContaNaRegra, regraDaConta, regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { DUAS_ASSINATURAS_2612, DUAS_ASSINATURAS_VERSAO_2612, SEGUNDA_ACABOU_2612, marcaDeConcedida2612 } from '@/lib/billing/duasAssinaturas2612'
 import { RENEWAL_CARRY_VERSION, renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
 import { effectiveAffiliateCommissionRate } from '@/lib/affiliateCommission' // KINEO-AFILIADOS-40-2026-10-06: taxa do programa = piso
@@ -850,6 +851,11 @@ async function recordPaymentSuccess(
   }
 
   const userId = sessionOwnerUuid(session)
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — compra vendida por filme numa conta que já é por segundo entra convertida (creditosNaRegra). Antes da virada a conta nem é lida.
+  const creditosDaSessao = firstPaymentCreditsFromSession(session)
+  const porFilmeDepoisDaVirada = creditosDaSessao !== null && userId !== null && Date.now() >= VIRADA_DO_CREDITO_2701_MS && lerRegraDoCredito(session.metadata?.credit_rule) === 'filme'
+  const contaDepoisDaVirada = porFilmeDepoisDaVirada ? await regraDaConta(supabase, userId) : null
+  const creditosQueEntram = porFilmeDepoisDaVirada && contaDepoisDaVirada ? creditosNaRegra(creditosDaSessao, 'filme', contaDepoisDaVirada) : creditosDaSessao
   // KINEO-EMPRESAS-COCKPIT-2026-09-24 — a metadata do Payment Link (Cowork) traz tier=express|pro, e
   // 'pro' é também o nome de um tier de ASSINATURA: o funil (/api/admin/funnel) e isNewSubscriberEvent
   // liam "tier sem pack" como assinante novo. Pedido Empresas grava tier=null, kind='dfy' e dfy_tier.
@@ -942,7 +948,7 @@ async function recordPaymentSuccess(
       amount_total: session.amount_total ?? 0,
       currency: session.currency ?? 'usd',
       // KINEO-RAZAO-ASSINANTE-2026-09-17 — ver firstPaymentCreditsFromSession. Null em pack/pagamento único.
-      credits_granted: firstPaymentCreditsFromSession(session),
+      credits_granted: creditosQueEntram,
       // KINEO-EMPRESAS-DFY-2026-09-23 — `kind` separa no placar o que é
       // assinatura/pack do que é pedido feito-para-você ('dfy'); `payment_link`
       // identifica a venda que nasceu fora do checkout da casa. amount_total e
@@ -2423,14 +2429,6 @@ export async function POST(req: NextRequest) {
           break
         }
 
-        // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta passa a gastar pela regra com que ESTA compra foi aberta. Vem ANTES de ler o saldo a que a cota é somada: o saldo
-        // que ela já tinha é convertido na mesma gravação, para fazer os mesmos filmes de antes, uma vez só. Compra na regra em que a conta já está só lê.
-        try {
-          await porContaNaRegra(supabase, userId, lerRegraDoCredito(session.metadata?.credit_rule), { source: 'stripe', reference: session.id })
-        } catch {
-          throw new RetryableEntitlementError(`Failed to confirm the account credit rule (${userId})`)
-        }
-
         const expectedPlan = isTrial ? `${tier}_trial` : tier
         // Push #088 — Pro plan also includes 1 cinematic token / month.
         // KINEO-AUTOPILOT-299-2026-07-26 — Autopilot gets one too: at $299 it
@@ -2441,12 +2439,16 @@ export async function POST(req: NextRequest) {
         let current = 0
         let next = 0
         let resumedGrant = false
-        // KINEO-CREDITO-POR-SEGUNDO-2612 — a soma só é gravada sobre o saldo e o vínculo que foram lidos. Um débito, um estorno ou o mesmo aviso no meio faz ler de
-        // novo: nenhum deles é apagado, e a cota entra uma vez.
+        let outraConferida: string | null = null
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta só anda de 'filme' para 'segundo', e a compra entra inteira ou não entra. Vendida na regra em que a conta já está, é a gravação de sempre,
+        // que só vale sobre o saldo, o vínculo e a regra que foram lidos. Vendida em outra, uma função do banco muda a regra se for o caso, converte o saldo, soma a cota e marca esta sessão
+        // numa transação só. A cota de uma compra por filme numa conta por segundo entra convertida. Um débito, um estorno ou outra compra no meio faz ler tudo de novo: nada é apagado, e
+        // cada compra entra uma vez, em qualquer ordem.
+        const regraDaCompra = lerRegraDoCredito(session.metadata?.credit_rule)
         for (let volta = 1; ; volta++) {
           const { data: currentProfile, error: currentProfileErr } = await supabase
             .from('profiles')
-            .select('video_credits, stripe_subscription_id, plan, is_pro')
+            .select('video_credits, stripe_subscription_id, plan, is_pro, credit_rule')
             .eq('id', userId)
             .single()
 
@@ -2456,18 +2458,108 @@ export async function POST(req: NextRequest) {
             )
           }
 
+          const regraNaConta = regraGravada(currentProfile?.credit_rule)
+          if (!regraNaConta) {
+            throw new RetryableEntitlementError(`Failed to read the account credit rule (${userId})`)
+          }
+
           current = currentProfile?.video_credits ?? 0
-          resumedGrant =
-            currentProfile?.stripe_subscription_id === subscriptionId &&
+          // A compra de uma assinatura já entrou quando o vínculo é dela e o plano é o dela (com a Apple por cima, o gatilho do banco segura o plano maior).
+          const jaEntrou = async (assinatura: string, ...planos: (string | undefined)[]): Promise<boolean> =>
+            currentProfile?.stripe_subscription_id === assinatura &&
             currentProfile?.is_pro === true &&
-            (currentProfile?.plan === expectedPlan || (isTrial && currentProfile?.plan === tier) ||
+            (planos.includes(currentProfile?.plan) ||
               (await applePlanOnTop(supabase, userId, { sameSubscription: true, isPro: true }).catch((error: unknown) => {
                 throw new RetryableEntitlementError(`Failed to read Apple subscription (${userId}): ${error instanceof Error ? error.message : 'unknown'}`)
               })))
+          resumedGrant = await jaEntrou(subscriptionId, expectedPlan, isTrial ? tier : expectedPlan)
+          // DUAS-ASSINATURAS-2612 — outra compra pode ter tomado o lugar desta depois de ela entrar: a marca fica, e um aviso atrasado não concede de novo.
+          if (!resumedGrant) {
+            const { data: concedida, error: concedidaErr } = await supabase
+              .from('stripe_events')
+              .select('id')
+              .eq('id', marcaDeConcedida2612(subscriptionId))
+              .maybeSingle()
+            if (concedidaErr) {
+              throw new RetryableEntitlementError(`Failed to verify an earlier grant (${subscriptionId}): ${concedidaErr.message}`)
+            }
+            resumedGrant = concedida?.id === marcaDeConcedida2612(subscriptionId)
+          }
           // The first grant is additive so paid pack credits remain in the
           // account. A retry sees the same subscription id and writes nothing.
-          next = resumedGrant ? current : current + creditsToGrant
+          const cotaDaCompra = creditosNaRegra(creditsToGrant, regraDaCompra, regraDaCompra === 'segundo' ? regraDaCompra : regraNaConta)
+          next = resumedGrant ? current : current + cotaDaCompra
           if (resumedGrant) break
+
+          // DUAS-ASSINATURAS-2612 — esta compra toma o lugar de outra assinatura. Se a compra da outra já entrou, isso fica marcado antes. Se ela ainda cobra, o par vai para o painel.
+          const outra: string | null = currentProfile?.stripe_subscription_id ?? null
+          if (outra && outra !== subscriptionId && outra !== outraConferida) {
+            let ligada: Stripe.Subscription | null = null
+            try {
+              ligada = await stripe.subscriptions.retrieve(outra)
+            } catch (outraErr) {
+              if ((outraErr as { code?: string } | null)?.code !== 'resource_missing') {
+                throw new RetryableEntitlementError(`Failed to verify the subscription already linked (${outra}): ${outraErr instanceof Error ? outraErr.message : String(outraErr)}`)
+              }
+            }
+            if (ligada && stripeSubscriptionKeepsAccess(ligada.status)) {
+              const { error: duasErr } = await supabase.from('events').insert({
+                id: deterministicEventUuid(DUAS_ASSINATURAS_2612, session.id),
+                name: DUAS_ASSINATURAS_2612,
+                user_id: userId,
+                path: '/api/stripe/webhook',
+                metadata: {
+                  version: DUAS_ASSINATURAS_VERSAO_2612,
+                  source: 'stripe_webhook',
+                  stripe_session_id: session.id,
+                  subscription_ref: subscriptionId,
+                  other_ref: outra,
+                  other_status: ligada.status,
+                  other_tier: ligada.metadata?.tier ?? null,
+                  tier,
+                  credit_rule: regraDaCompra,
+                  amount_total: session.amount_total ?? null,
+                  currency: session.currency ?? null,
+                },
+              })
+              if (duasErr && duasErr.code !== '23505') {
+                throw new RetryableEntitlementError(`Two subscriptions not recorded (${session.id}): ${duasErr.message}`)
+              }
+            }
+            const planoDaOutra = ligada?.metadata?.tier
+            if (planoDaOutra && (await jaEntrou(outra, planoDaOutra, `${planoDaOutra}_trial`))) {
+              const { error: marcaErr } = await supabase.from('stripe_events').insert({ id: marcaDeConcedida2612(outra) })
+              if (marcaErr && marcaErr.code !== '23505') {
+                throw new RetryableEntitlementError(`Earlier grant not marked (${outra}): ${marcaErr.message}`)
+              }
+            }
+            outraConferida = outra
+          }
+
+          if (regraNaConta !== regraDaCompra) {
+            const { data: concessao, error: concessaoErr } = await supabase.rpc('grant_purchase_2612', {
+              p_user: userId,
+              p_seen: currentProfile,
+              p_rule: regraDaCompra,
+              p_session: session.id,
+              p_subscription: subscriptionId,
+              p_customer: customerId,
+              p_plan: expectedPlan,
+              p_credits: cotaDaCompra,
+              p_tokens: isTrial ? 0 : cinematicTokensForTier,
+            })
+            const feita = concessao as { state?: string; before?: number | null; after?: number | null } | null
+            if (!concessaoErr && feita?.state === 'changed' && volta < 5) continue
+            if (concessaoErr || (feita?.state !== 'granted' && feita?.state !== 'already')) {
+              throw new RetryableEntitlementError(
+                `Subscription credit grant failed (${userId}): ${concessaoErr?.message ?? feita?.state ?? 'no confirmation'}`
+              )
+            }
+            resumedGrant = feita.state === 'already'
+            current = feita.before ?? 0
+            next = feita.after ?? 0
+            break
+          }
 
           const grant = supabase
             .from('profiles')
@@ -2484,6 +2576,7 @@ export async function POST(req: NextRequest) {
           const { data: updatedProfile, error: subUpdErr } = await sobreOLido(grant, {
             video_credits: currentProfile?.video_credits,
             stripe_subscription_id: currentProfile?.stripe_subscription_id,
+            credit_rule: currentProfile?.credit_rule,
           }).select('id').maybeSingle()
 
           if (updatedProfile?.id) break
@@ -3064,7 +3157,7 @@ export async function POST(req: NextRequest) {
         // would permanently under-grant every renewal. The reduced intro grant
         // is applied only once, at checkout.session.completed.
         // KINEO-MOEDA-LOCAL-2026-09-09 — fatura em reais é comparada com a tabela em reais.
-        // KINEO-CREDITO-POR-SEGUNDO-2612 — a renovação segue a regra da assinatura, nunca a data nem a conta.
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota da renovação é a da regra com que a assinatura foi vendida, nunca a da data. A unidade em que ela entra é a da conta (mais abaixo).
         const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))
         if (!renewalUserId) {
           entitlementPending = false
@@ -3118,7 +3211,7 @@ export async function POST(req: NextRequest) {
 
         const { data: renewalProfile, error: renewalProfileError } = await supabase
           .from('profiles')
-          .select('id, stripe_customer_id, stripe_subscription_id, plan, video_credits')
+          .select('id, stripe_customer_id, stripe_subscription_id, plan, video_credits, credit_rule')
           .eq('id', renewalUserId)
           .maybeSingle()
         if (renewalProfileError || !renewalProfile?.id) {
@@ -3177,33 +3270,68 @@ export async function POST(req: NextRequest) {
         const renewalCinematicTokens = (renewalTier === 'pro' || renewalTier === 'autopilot') ? 1 : 0
         // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25 — o SET apagava o crédito COMPRADO (barra, packs, passe)
         // e o dado pela casa. Agora só a cota do plano zera; o que passa de uma cota sobrevive (lib/credits/renewalBalance).
-        const renovacao = renewalBalance(renewalProfile.video_credits, renewalCredits)
-        // Push #416 — never let a legacy subscription renewal overwrite a
-        // manually-managed admin account.
-        const { data: renewedProfile, error: renewErr } = await supabase
-          .from('profiles')
-          .update({
-            video_credits: renovacao.balance, // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
-            is_pro: true,
-            plan: renewalTier,
-            cinematic_tokens: renewalCinematicTokens,
-            stripe_customer_id: renewalCustomerId,
-            stripe_subscription_id: subscriptionId,
-            ...siteRenewalMark(renovacao.grant),
-          })
-          .eq('id', renewalUserId)
-          .select('id')
-          .maybeSingle()
-
-        if (renewErr || !renewedProfile?.id) {
-          throw new RetryableEntitlementError(
-            `Renewal credit refill failed (${renewalUserId}): ${renewErr?.message ?? 'profile row missing'}`
-          )
-        } else {
-          entitlementConfirmed = true
-          entitlementPending = false
-          console.log(`[stripe webhook] renewal: ${renewalTier} (${renewalCredits} + ${renovacao.carried} carried = ${renovacao.balance}, cin=${renewalCinematicTokens}) → user ${renewalUserId}`)
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota que a assinatura pagou entra na unidade da conta (creditosNaRegra): vendida por filme, numa conta que passou para 'segundo' por outra
+        // compra, 40 viram 69, e a renovação não faz menos filmes do que foi pago. A gravação só vale sobre o saldo, o vínculo e a regra que foram lidos; se algum mudou, lê de novo.
+        const regraDaAssinatura = lerRegraDoCredito(subscription.metadata?.credit_rule)
+        let contaLida: { video_credits?: number | null; stripe_subscription_id?: string | null; credit_rule?: string | null } = renewalProfile
+        let cotaNaConta = renewalCredits
+        let renovacao = renewalBalance(contaLida.video_credits, cotaNaConta)
+        for (let volta = 1; ; volta++) {
+          const regraNaConta = regraGravada(contaLida.credit_rule)
+          if (!regraNaConta) {
+            throw new RetryableEntitlementError(`Failed to read the account credit rule for renewal (${renewalUserId})`)
+          }
+          // Assinatura por segundo cuja compra não chegou a mudar a conta: muda agora, com o saldo convertido, e lê de novo.
+          if (regraDaAssinatura === 'segundo' && regraNaConta === 'filme') {
+            await porContaNaRegra(supabase, renewalUserId, regraDaAssinatura, { source: 'stripe', reference: invoice.id ?? subscriptionId }).catch(() => {
+              throw new RetryableEntitlementError(`Failed to confirm the account credit rule for renewal (${renewalUserId})`)
+            })
+          } else {
+            cotaNaConta = creditosNaRegra(renewalCredits, regraDaAssinatura, regraNaConta)
+            renovacao = renewalBalance(contaLida.video_credits, cotaNaConta)
+            // Push #416 — never let a legacy subscription renewal overwrite a
+            // manually-managed admin account.
+            const { data: renewedProfile, error: renewErr } = await sobreOLido(supabase
+              .from('profiles')
+              .update({
+                video_credits: renovacao.balance, // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
+                is_pro: true,
+                plan: renewalTier,
+                cinematic_tokens: renewalCinematicTokens,
+                stripe_customer_id: renewalCustomerId,
+                stripe_subscription_id: subscriptionId,
+                ...siteRenewalMark(renovacao.grant),
+              })
+              .eq('id', renewalUserId), {
+              video_credits: contaLida.video_credits,
+              stripe_subscription_id: contaLida.stripe_subscription_id,
+              credit_rule: contaLida.credit_rule,
+            })
+              .select('id')
+              .maybeSingle()
+            if (renewedProfile?.id) break
+            if (renewErr || volta >= 5) {
+              throw new RetryableEntitlementError(
+                `Renewal credit refill failed (${renewalUserId}): ${renewErr?.message ?? 'the account kept changing'}`
+              )
+            }
+          }
+          const { data: deNovo, error: deNovoErr } = await supabase
+            .from('profiles')
+            .select('id, stripe_customer_id, stripe_subscription_id, plan, video_credits, credit_rule')
+            .eq('id', renewalUserId)
+            .maybeSingle()
+          // Outra assinatura tomou o lugar desta no meio: a Stripe reenvia, e a conferência lá de cima decide.
+          if (deNovoErr || !deNovo?.id || (deNovo.stripe_subscription_id && deNovo.stripe_subscription_id !== subscriptionId)) {
+            throw new RetryableEntitlementError(
+              `Renewal credit refill failed (${renewalUserId}): ${deNovoErr?.message ?? 'the account changed during the renewal'}`
+            )
+          }
+          contaLida = deNovo
         }
+        entitlementConfirmed = true
+        entitlementPending = false
+        console.log(`[stripe webhook] renewal: ${renewalTier} (${cotaNaConta} + ${renovacao.carried} carried = ${renovacao.balance}, cin=${renewalCinematicTokens}) → user ${renewalUserId}`)
         // KINEO-STRIPE-ATRASO-2026-09-28 — a chave só nasce DEPOIS do crédito (se o update falhar, a renovação não se
         // perde). Se a inserção falhar, loga e segue: o crédito já foi dado e derrubar o webhook agora não desfaz nada.
         if (renewalGrantKey) {
@@ -3236,7 +3364,8 @@ export async function POST(req: NextRequest) {
             trial_conversion: previousPlanNormalized.endsWith('_trial'),
             amount_paid: invoice.amount_paid ?? 0,
             currency: invoice.currency ?? 'usd',
-            credits_granted: renewalCredits,
+            credits_granted: cotaNaConta,
+            ...(cotaNaConta === renewalCredits ? {} : { credits_paid: renewalCredits }), // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota da assinatura, antes de virar crédito da regra da conta
             credits_carried: renovacao.carried, // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
             balance_after: renovacao.balance,
             carry_version: RENEWAL_CARRY_VERSION,
@@ -3402,10 +3531,11 @@ export async function POST(req: NextRequest) {
           subscriptionPatch.plan = 'free'
           subscriptionPatch.cinematic_tokens = 0
         }
-        const { data: updatedSubscriptionProfile, error: subscriptionUpdateErr } = await supabase
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — só sobre o vínculo que foi lido: uma compra que entrou no meio não perde o lugar dela, e a Stripe reenvia este aviso.
+        const { data: updatedSubscriptionProfile, error: subscriptionUpdateErr } = await sobreOLido(supabase
           .from('profiles')
           .update(subscriptionPatch)
-          .eq('id', subscriptionProfile.id)
+          .eq('id', subscriptionProfile.id), { stripe_subscription_id: subscriptionProfile.stripe_subscription_id })
           .select('id')
           .maybeSingle()
 
@@ -3477,6 +3607,14 @@ export async function POST(req: NextRequest) {
         entitlementPending = false
         if (!deletedSubscriptionProfile?.id) {
           console.warn('[stripe webhook] stale subscription deletion ignored for superseded subscription:', subscription.id, customerId)
+          // DUAS-ASSINATURAS-2612 — se era uma das duas que o painel mostra, o par acabou. Só um registro: uma falha aqui não repete o aviso.
+          const dono = subscription.metadata?.supabase_user_id
+          if (dono && !(await writeServerEvent({
+            name: SEGUNDA_ACABOU_2612,
+            userId: dono,
+            path: '/api/stripe/webhook',
+            metadata: { version: DUAS_ASSINATURAS_VERSAO_2612, source: 'stripe_webhook', subscription_ref: subscription.id, tier: subscription.metadata?.tier ?? null },
+          }))) console.error('[stripe webhook] end of the second subscription not recorded:', subscription.id)
         }
         // KINEO-STRIPE-ATRASO-2026-09-28 — o rebaixamento acima não deixava rastro: o churn ficava invisível e o
         // /admin/people mostrava o ex-assinante como 'one_time'. Um evento por assinatura encerrada, só com ids/valores.

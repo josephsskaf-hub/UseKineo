@@ -241,6 +241,10 @@ export default function Painel() {
             <div><b>{dias.dados ? n(dias.dados.dias.reduce((t, x) => t + x.contas, 0)) : <Vazio bloco={dias} />}</b><span>contas em 30 dias</span></div>
           </div>
           {Boolean(d?.recusados) && <p className="pn-nota" data-recusados={d!.recusados}>{n(d!.recusados!)} com o cartão recusado na renovação ficam fora da conta: US$ {n(d!.mensalRecusado ?? 0)} por mês.</p>}
+          {Boolean(d?.duas?.length) && <div className="pn-nota pn-saidas" data-duas={d!.duas!.length}>
+            <p>{d!.duas!.length === 1 ? '1 conta com duas assinaturas cobrando' : `${n(d!.duas!.length)} contas com duas assinaturas cobrando`}. Só uma vale: escolha qual fica e cancele a outra na Stripe.</p>
+            <ul>{d!.duas!.map(p => <li key={p.quem}><Link className="pn-pessoa" href={`/admin/people/${p.quem}`} prefetch={false}>{p.quem.slice(0, 8)}</Link> <span>desde {new Date(p.desde).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}</span></li>)}</ul>
+          </div>}
           {Boolean(d?.saindo?.length) && <div className="pn-nota pn-saidas" data-saindo={d!.saindo!.length}>
             <p>{d!.saindo!.length === 1 ? '1 já marcou a saída' : `${n(d!.saindo!.length)} já marcaram a saída`}: US$ {n(d!.mensalSaindo ?? 0)} por mês.</p>
             <ul>{d!.saindo!.map(p => <li key={p.quem}><Link className="pn-pessoa" href={`/admin/people/${p.quem}`} prefetch={false}>{PLANO_DE_QUEM_SAI[p.plano] ?? p.plano} · {p.quem.slice(0, 8)}</Link> <span>{p.fim ? `sai em ${new Date(p.fim).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}` : 'sem data'}{p.motivo ? ` · ${p.motivo}` : ''}</span>{p.texto && <q>{p.texto}</q>}</li>)}</ul>

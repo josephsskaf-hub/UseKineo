@@ -41,7 +41,8 @@ import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { BUSINESS_PRICES, TIER_PRICES, type CheckoutTier } from '@/lib/checkoutPricing'
-import { creditosDoPlano, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { creditosDoPlano, creditosNaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { PLANS } from '@/lib/pricing'
 // KINEO-TROCA-BUSINESS-2026-10-10 — a regra da troca do Business (cobrança agora, créditos só com a fatura paga).
 import type Stripe from 'stripe'
@@ -241,6 +242,7 @@ export async function POST(req: NextRequest) {
     patch,
     balanceRead: Number(profile.video_credits ?? 0),
     creditsFrom: (from) => (!trialing && from ? Math.max(0, creditosDoPlano(target, regra) - creditosDoPlano(from, regra)) : 0),
+    soldBy: regra,
   })
   if (profileError) console.error('[change-plan] profile update failed:', profileError)
 
@@ -265,6 +267,7 @@ export async function POST(req: NextRequest) {
  * TROCA-DE-PLANO-SALDO-2612 — o plano novo e a diferença de crédito entram sobre o saldo de AGORA, uma vez só. A Stripe leva segundos para responder, e nesse meio tempo um filme pode
  * ser cobrado ou devolvido: a gravação só vale sobre o plano, a assinatura e o saldo que acabaram de ser lidos, e se algum mudou lê de novo. A diferença sai do plano em que a conta
  * está agora: se outro clique chegou antes, ela já está no plano novo e a diferença é zero.
+ * KINEO-CREDITO-POR-SEGUNDO-2612 — a diferença é a da regra com que a assinatura foi vendida (`soldBy`), e entra na unidade da conta.
  */
 async function applySwitch(admin: SupabaseClient, input: {
   userId: string
@@ -272,17 +275,20 @@ async function applySwitch(admin: SupabaseClient, input: {
   patch: Record<string, unknown>
   balanceRead: number
   creditsFrom: (from: CheckoutTier | null) => number
+  soldBy: RegraDoCredito
 }): Promise<{ before: number; delta: number; error: string | null }> {
   let before = input.balanceRead
   for (let volta = 1; ; volta++) {
-    const { data: agora, error } = await admin.from('profiles').select('plan, stripe_subscription_id, video_credits').eq('id', input.userId).maybeSingle()
+    const { data: agora, error } = await admin.from('profiles').select('plan, stripe_subscription_id, video_credits, credit_rule').eq('id', input.userId).maybeSingle()
     if (error || !agora) return { before, delta: 0, error: error?.message ?? 'profile row missing' }
     before = Number(agora.video_credits ?? 0)
     if (agora.stripe_subscription_id !== input.subscriptionId) return { before, delta: 0, error: 'the account has another subscription now' }
-    const delta = input.creditsFrom(tierOfPlan(agora.plan))
+    const conta = regraGravada(agora.credit_rule)
+    if (!conta) return { before, delta: 0, error: 'the credit rule of the account could not be read' }
+    const delta = creditosNaRegra(input.creditsFrom(tierOfPlan(agora.plan)), input.soldBy, conta)
     const { data: gravada, error: recusa } = await sobreOLido(
       admin.from('profiles').update(delta > 0 ? { ...input.patch, video_credits: before + delta } : input.patch).eq('id', input.userId),
-      { plan: agora.plan, stripe_subscription_id: agora.stripe_subscription_id, ...(delta > 0 ? { video_credits: agora.video_credits } : {}) },
+      { plan: agora.plan, stripe_subscription_id: agora.stripe_subscription_id, ...(delta > 0 ? { video_credits: agora.video_credits, credit_rule: agora.credit_rule } : {}) },
     ).select('id').maybeSingle()
     if (gravada?.id) return { before, delta, error: null }
     if (recusa || volta >= 5) return { before, delta: 0, error: recusa?.message ?? 'the account kept changing' }

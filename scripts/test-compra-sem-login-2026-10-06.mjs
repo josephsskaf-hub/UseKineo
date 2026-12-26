@@ -331,7 +331,7 @@ function makeDb() {
     takeFailure,
     fail(table, op, error, times = 1, match = null) { failures.push({ table, op, error, remaining: times, match }) },
     from: (t) => new Query(t),
-    rpc: rpcDaRegra(() => T('profiles'), () => T('events')), // KINEO-CREDITO-POR-SEGUNDO-2612
+    rpc: rpcDaRegra(() => T('profiles'), () => T('events'), () => T('stripe_events')), // KINEO-CREDITO-POR-SEGUNDO-2612
     rows: (t) => T(t),
     auth: {
       users: authUsers,

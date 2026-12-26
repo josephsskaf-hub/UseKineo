@@ -23,7 +23,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
-import { cotaDaAssinatura } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { cotaDaAssinatura, creditosNaRegra, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createHash } from 'node:crypto'
 import { stripe } from '@/lib/stripe'
@@ -89,7 +91,7 @@ export async function GET(req: NextRequest) {
     const periodStart = sub.current_period_start
     const due = annualRefillDueMonths(periodStart, now)
     if (due.length === 0) continue
-    const credits = cotaDaAssinatura(tier, sub.metadata, annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd')) // KINEO-CREDITO-POR-SEGUNDO-2612
+    const cota = cotaDaAssinatura(tier, sub.metadata, annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd')) // KINEO-CREDITO-POR-SEGUNDO-2612
 
     for (const month of due) {
       if (grants >= MAX_GRANTS_PER_RUN) { skipped.push({ subscription: sub.id, user: userId, month, why: 'run_cap' }); break }
@@ -99,15 +101,19 @@ export async function GET(req: NextRequest) {
       if (existingError) { skipped.push({ subscription: sub.id, user: userId, month, why: `ledger_read:${existingError.code}` }); continue }
       const alreadyGranted = Boolean((existing?.metadata as Record<string, unknown> | null)?.granted)
       if (alreadyGranted) continue
-      const grant: Grant = { subscription: sub.id, user: userId, tier, month, credits, due_at: dueAt }
+      const grant: Grant = { subscription: sub.id, user: userId, tier, month, credits: cota, due_at: dueAt }
       if (!write) { planned.push(grant); continue }
 
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('id, email, plan, stripe_subscription_id, video_credits')
+        .select('id, email, plan, stripe_subscription_id, video_credits, credit_rule')
         .eq('id', userId)
         .maybeSingle()
       if (profileError || !profile) { skipped.push({ ...grant, why: 'no_profile' }); continue }
+      // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota da regra com que a assinatura foi vendida entra na unidade da conta. Sem ler, fica para a próxima rodada.
+      const conta = regraGravada(profile.credit_rule)
+      if (!conta) { skipped.push({ ...grant, why: 'credit_rule_unknown' }); continue }
+      const credits = grant.credits = creditosNaRegra(cota, lerRegraDoCredito(sub.metadata?.credit_rule), conta)
       if (contaDaCasaExata(profile.email)) { skipped.push({ ...grant, why: 'internal_account' }); continue }
       if (profile.stripe_subscription_id && profile.stripe_subscription_id !== sub.id) { skipped.push({ ...grant, why: 'superseded_subscription' }); continue }
 
@@ -137,13 +143,15 @@ export async function GET(req: NextRequest) {
       // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25 — a mesma regra da renovação mensal do webhook: a cota do
       // plano zera (sem rollover), o que passa de uma cota (comprado/dado) sobrevive.
       const renovacao = renewalBalance(profile.video_credits, credits)
-      const { error: updateError } = await supabase
+      const { data: gravada, error: updateError } = await sobreOLido(supabase
         .from('profiles')
         .update({ video_credits: renovacao.balance, is_pro: true, plan: tier, cinematic_tokens: annualRefillCinematicTokens(tier), ...siteRenewalMark(renovacao.grant) })
-        .eq('id', userId)
-      if (updateError) {
+        .eq('id', userId), { credit_rule: profile.credit_rule })
+        .select('id')
+        .maybeSingle()
+      if (updateError || !gravada?.id) {
         // O razão fica granted:false: a próxima rodada tenta de novo em vez de perder o mês.
-        skipped.push({ ...grant, why: `grant_write:${updateError.code}` })
+        skipped.push({ ...grant, why: updateError ? `grant_write:${updateError.code}` : 'account_changed' })
         continue
       }
       await supabase.from('events').update({ metadata: { ...metadata, granted: true, granted_at: new Date().toISOString() } }).eq('id', id)

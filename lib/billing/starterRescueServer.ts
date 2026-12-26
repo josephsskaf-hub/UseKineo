@@ -12,7 +12,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { stripe } from '@/lib/stripe'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { TIER_PRICES } from '@/lib/checkoutPricing'
-import { cotaDaAssinatura, creditosDoPlano, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { cotaNaConta, creditosDoPlano, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { formatSettlementMoney, planSettlementAmountMinor, renewalCreditsForInvoice } from '@/lib/settlementCurrency'
 import { RENEWAL_CARRY_VERSION, renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance'
 import { houseProductFor, stripeErrorShape } from '@/lib/billing/annualSwitchCore'
@@ -309,7 +311,7 @@ export async function applyStarterRescueGrant(supabase: Admin, input: {
 }): Promise<StarterRescueGrantResult> {
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, stripe_customer_id, stripe_subscription_id, plan, video_credits')
+    .select('id, stripe_customer_id, stripe_subscription_id, plan, video_credits, credit_rule')
     .eq('id', input.userId)
     .maybeSingle()
   if (profileError || !profile?.id) throw new Error(`starter rescue profile read failed (${input.userId}): ${profileError?.message ?? 'profile row missing'}`)
@@ -323,9 +325,12 @@ export async function applyStarterRescueGrant(supabase: Admin, input: {
     if (doneError) throw new Error(`starter rescue grant lookup failed (${input.invoiceId}): ${doneError.message}`)
     if (done?.id === grantKey) return { status: 'already_granted' }
   }
-  const credits = cotaDaAssinatura('starter', input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency)) // KINEO-CREDITO-POR-SEGUNDO-2612
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota da regra com que a assinatura foi vendida, na unidade da conta. Só vale sobre a regra que foi lida: se ela mudou no meio, a Stripe reenvia.
+  const conta = regraGravada(profile.credit_rule)
+  if (!conta) throw new Error(`starter rescue profile read failed (${input.userId}): credit rule unknown`)
+  const credits = cotaNaConta('starter', input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency), conta)
   const bal = renewalBalance(profile.video_credits, credits)
-  const { data: updated, error: updateError } = await supabase
+  const { data: updated, error: updateError } = await sobreOLido(supabase
     .from('profiles')
     .update({
       video_credits: bal.balance,
@@ -336,7 +341,7 @@ export async function applyStarterRescueGrant(supabase: Admin, input: {
       stripe_subscription_id: input.subscriptionId,
       ...siteRenewalMark(bal.grant),
     })
-    .eq('id', input.userId)
+    .eq('id', input.userId), { credit_rule: profile.credit_rule })
     .select('id')
     .maybeSingle()
   if (updateError || !updated?.id) throw new Error(`starter rescue grant failed (${input.userId}): ${updateError?.message ?? 'profile row missing'}`)

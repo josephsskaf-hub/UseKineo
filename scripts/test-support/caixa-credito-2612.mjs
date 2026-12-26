@@ -9,11 +9,12 @@ const VIRADA = Date.UTC(2027, 0, 1, 5, 0, 0), DIA = 86_400_000, HORA = 3_600_000
 const DateReal = globalThis.Date
 /** Roda f com o relógio parado em `quando`. */
 async function comRelogio(quando, f) {
+  const antes = globalThis.Date
   globalThis.Date = class extends DateReal {
     constructor(...a) { if (a.length) super(...a); else super(quando) }
     static now() { return quando }
   }
-  try { return await f() } finally { globalThis.Date = DateReal }
+  try { return await f() } finally { globalThis.Date = antes }
 }
 /** Roda f com o relógio em `quando` e a versão do site montada em `montada`. Trocar a versão no meio da cena = publicar, ou voltar para uma de antes. */
 const naVersao = async (montada, quando, f) => { globalThis.montadaDoTeste = String(montada); try { return await comRelogio(quando, f) } finally { delete globalThis.montadaDoTeste } }
@@ -58,7 +59,17 @@ export async function testCreditoPorSegundo(h) {
     env.db.from = (t) => { const q = from(t); if (t !== 'profiles') return q; const select = q.select.bind(q); q.select = (cols, o) => { if (/^video_credits, stripe_subscription_id/.test(cols ?? '') && vez-- > 0) { const run = q.run.bind(q); q.run = () => { const r = run(); mexe(); return r } } return select(cols, o) }; return q }
   }
   /** A leitura da regra (ou a resposta da função que a troca) falha `vezes` vezes. */
-  const falhaDaRegra = (env, resposta, vezes = 1) => { const from = env.db.from; let falta = vezes; env.db.from = (t) => { const q = from(t); if (t !== 'profiles') return q; const select = q.select.bind(q); q.select = (cols, o) => (cols === 'credit_rule' && falta-- > 0 ? { eq: () => ({ maybeSingle: async () => resposta }) } : select(cols, o)); return q } }
+  const falhaDaRegra = (env, resposta, vezes = 1) => { const from = env.db.from; let falta = vezes; env.db.from = (t) => { const q = from(t); if (t !== 'profiles') return q; const select = q.select.bind(q); q.select = (cols, o) => (/\bcredit_rule\b/.test(cols ?? '') && falta-- > 0 ? { eq: () => ({ maybeSingle: async () => resposta, single: async () => resposta }) } : select(cols, o)); return q } }
+
+  /** Outra coisa inteira acontece logo antes de esta compra gravar: na soma de sempre (a 1ª gravação que põe um vínculo) ou na função do banco. */
+  const antesDeGravar = (env, faz) => { const from = env.db.from; let vez = 1; env.db.from = (t) => { const q = from(t); if (t !== 'profiles') return q; const update = q.update.bind(q); q.update = (patch) => { const r = update(patch); if (!('stripe_subscription_id' in patch) || vez-- <= 0) return r; const um = r.maybeSingle.bind(r); r.maybeSingle = async () => { await faz(); return um() }; return r }; return q } }
+  const antesDaFuncao = (env, faz) => { const rpc = env.db.rpc; let vez = 1; env.db.rpc = async (nome, a) => { if (nome === 'grant_purchase_2612' && vez-- > 0) await faz(); return rpc(nome, a) } }
+  /** As páginas de pagamento abertas todas antes de qualquer uma ser paga; depois, todas pagas. */
+  const paginas = async (env, p, ...qs) => { const abertas = []; for (const q of qs) { const r = await checkoutGet(env, p.browser, q); abertas.push(sessionIdFromLocation(r)); assert.ok(abertas.at(-1), q + ': ' + r.headers.get('location')) } return abertas.map((s) => env.stripe.pay(s, { email: 'x@exemplo.test' })) }
+  const completa = (env, pago, id) => deliver(env, 'checkout.session.completed', pago, id), certo = async (p) => { const r = await p; assert.equal(r.res.status, 200); return r }
+  const marcas = (env) => env.db.rows('stripe_events').map((x) => x.id).filter((x) => /^checkout_/.test(x)).sort()
+  /** O que o painel do /admin mostra a partir dos registros. */
+  const noPainel = (env) => env.world.load('lib/billing/duasAssinaturas2612.ts').comDuasAssinaturas2612(env.db.rows('events').map((e) => ({ name: e.name, user_id: e.user_id, created_at: e.created_at, nova: e.metadata?.subscription_ref, outra: e.metadata?.other_ref, sem_login: e.metadata?.stripe_subscription_id })), new Map(env.db.rows('profiles').map((l) => [l.id, l.stripe_subscription_id]))).map((x) => x.quem)
 
   const cenas = {
     // antes da virada, até o último instante: nenhuma sessão leva carimbo, a cota é a de hoje e a compra não toca na coluna
@@ -99,29 +110,78 @@ export async function testCreditoPorSegundo(h) {
     noMesmoInstante: () => comRelogio(VIRADA + DIA, async () => {
       for (const [nome, delta] of [['um filme cobrado', -35], ['um filme estornado', 21]]) {
         const env = novo(), p = pessoa(env, { video_credits: 100 }), s = await abre(env, p, 'tier=starter&billing=monthly'); noMeio(env, () => { env.db.profile(p.user.id).video_credits += delta })
-        assert.equal((await paga(env, s)).res.status, 200); assert.deepEqual(conta(env, p), [convertido(100) + delta + 60, 'segundo'], nome)
+        assert.equal((await paga(env, s)).res.status, 200); assert.deepEqual(conta(env, p), [convertido(100 + delta) + 60, 'segundo'], nome); assert.deepEqual(trocas(env).map((x) => x.slice(2, 4)), [[100 + delta, convertido(100 + delta)]], 'o registro diz o saldo que foi mesmo convertido')
+        // e na regra em que a conta já está
+        const e = novo(), q = pessoa(e, { credit_rule: 'segundo', video_credits: 100 }), s1 = await abre(e, q, 'tier=starter&billing=monthly'); noMeio(e, () => { e.db.profile(q.user.id).video_credits += delta }); assert.equal((await paga(e, s1)).res.status, 200); assert.deepEqual(conta(e, q), [100 + delta + 60, 'segundo'], nome)
       }
       const env = novo(), p = pessoa(env, { video_credits: 100 }), s = await abre(env, p, 'tier=starter&billing=monthly'), pago = env.stripe.pay(s, { email: 'x@exemplo.test' })
       const dois = await Promise.all([deliver(env, 'checkout.session.completed', pago), deliver(env, 'checkout.session.completed', pago)]); assert.deepEqual(dois.map((d) => d.res.status), [200, 200]); assert.deepEqual(conta(env, p), [convertido(100) + 60, 'segundo'], 'dois avisos juntos'); assert.equal(trocas(env).length, 1)
+      // uma compra em outro caixa muda só a regra da conta (saldo zero não muda na conversão) entre a leitura e a soma de uma cota por filme: lê de novo, e a cota entra convertida
+      await comRelogio(VIRADA + HORA, async () => { const e = novo(), q = pessoa(e, { video_credits: 0 }), [pago] = await paginas(e, q, 'tier=starter&billing=monthly&cr=filme'); antesDeGravar(e, async () => { e.db.profile(q.user.id).credit_rule = 'segundo' }); await certo(completa(e, pago)); assert.deepEqual(conta(e, q), [69, 'segundo']) })
       // a pessoa gasta exatamente a cota entre os dois avisos: o saldo volta ao de antes, e a cota não entra de novo
-      const e2 = novo(), p2 = pessoa(e2, { video_credits: 0 }), s2 = await abre(e2, p2, 'tier=starter&billing=monthly'), pago2 = e2.stripe.pay(s2, { email: 'x@exemplo.test' }); let outro; noMeio(e2, () => { const l = e2.db.profile(p2.user.id); outro = [l.video_credits, l.plan]; Object.assign(l, { video_credits: 0, plan: 'starter', is_pro: true, stripe_subscription_id: pago2.subscription }) })
-      assert.equal((await deliver(e2, 'checkout.session.completed', pago2)).res.status, 200); assert.deepEqual([outro, conta(e2, p2)], [[0, 'free'], [0, 'segundo']])
-      // caiu entre a conversão e a soma: o aviso vem de novo, a conversão não repete e a cota entra
-      const e3 = novo(), p3 = pessoa(e3, { video_credits: 100 }), s3 = await abre(e3, p3, 'tier=starter&billing=monthly'), pago3 = e3.stripe.pay(s3, { email: 'x@exemplo.test' }); e3.db.fail('profiles', 'update', { code: '57014', message: 'timeout' })
-      const caiu = await deliver(e3, 'checkout.session.completed', pago3); assert.equal(caiu.res.status, 500); assert.deepEqual(conta(e3, p3), [convertido(100), 'segundo'])
-      assert.equal((await deliver(e3, 'checkout.session.completed', pago3, caiu.eventId)).res.status, 200); assert.deepEqual(conta(e3, p3), [convertido(100) + 60, 'segundo']); assert.equal(trocas(e3).length, 1)
+      for (const antes of [null, 'segundo']) {
+        const e2 = novo(), p2 = pessoa(e2, { video_credits: 0, credit_rule: antes }), s2 = await abre(e2, p2, 'tier=starter&billing=monthly'), pago2 = e2.stripe.pay(s2, { email: 'x@exemplo.test' }); let outro; noMeio(e2, () => { const l = e2.db.profile(p2.user.id); outro = [l.video_credits, l.plan]; Object.assign(l, { video_credits: 0, plan: 'starter', is_pro: true, stripe_subscription_id: pago2.subscription, credit_rule: 'segundo' }) })
+        assert.equal((await deliver(e2, 'checkout.session.completed', pago2)).res.status, 200); assert.deepEqual([outro, conta(e2, p2)], [[0, 'free'], [0, 'segundo']], String(antes))
+      }
+      // a compra entra inteira ou não entra: se o banco não grava, nada muda; se gravou e a resposta se perdeu, o aviso de novo não soma nem converte
+      for (const [gravou, fica] of [[false, [100, null]], [true, [convertido(100) + 60, 'segundo']]]) {
+        const e3 = novo(), p3 = pessoa(e3, { video_credits: 100 }), s3 = await abre(e3, p3, 'tier=starter&billing=monthly'), pago3 = e3.stripe.pay(s3, { email: 'x@exemplo.test' }), rpc = e3.db.rpc; let falta = 1; e3.db.rpc = async (...a) => { if (falta-- <= 0) return rpc(...a); if (gravou) await rpc(...a); return { data: null, error: { code: '57014', message: 'timeout' } } }
+        const caiu = await completa(e3, pago3); assert.equal(caiu.res.status, 500); assert.deepEqual(conta(e3, p3), fica); await certo(completa(e3, pago3, caiu.eventId)); await certo(completa(e3, pago3)); assert.deepEqual(conta(e3, p3), [convertido(100) + 60, 'segundo']); assert.equal(trocas(e3).length, 1)
+      }
+      // a conta que não para de mudar: desiste sem gravar, e a Stripe reenvia
+      const e4 = novo(), p4 = pessoa(e4, { video_credits: 100 }), s4 = await abre(e4, p4, 'tier=starter&billing=monthly'), rpc4 = e4.db.rpc; e4.db.rpc = async (...a) => { e4.db.profile(p4.user.id).video_credits++; return rpc4(...a) }; assert.equal((await paga(e4, s4)).res.status, 500); assert.deepEqual(conta(e4, p4), [105, null])
     }),
     // compra sem login: a conta nasce da compra, já na regra dela
     semLogin: () => comRelogio(VIRADA + DIA, async () => {
       const env = novo(); await guestPurchase(env, { query: doBotao('tier=starter&billing=monthly'), email: 'convidado@exemplo.test' })
       assert.deepEqual(doisCarimbos(env), ['segundo', '60', 'segundo', '60']); const dona = env.db.rows('profiles').find((l) => l.email === 'convidado@exemplo.test'); assert.deepEqual([dona.video_credits, dona.credit_rule], [60, 'segundo'])
     }),
-    // vale o que estava na tela: caixa aberto antes da virada e pago depois é compra de hoje, também para quem já estava em 'segundo'
+    // duas páginas da Stripe abertas antes de assinar, uma por regra, e as duas pagas. Em qualquer ordem, uma no meio da outra e com os avisos repetidos, cada compra entra uma vez, a conta
+    // termina em 'segundo' e as duas ordens dão o mesmo saldo (até 1 crédito de arredondamento). O par vai para o painel, e sai quando uma das duas acaba
+    duasPaginas: () => comRelogio(VIRADA + HORA, async () => {
+      const mundo = async (saldo = 3, qB = 'tier=starter&billing=monthly') => { const env = novo(), p = pessoa(env, { video_credits: saldo }), [A, B] = await paginas(env, p, 'tier=starter&billing=monthly&cr=segundo', qB + '&cr=filme'); assert.deepEqual([A, B].map((x) => x.metadata.credit_rule), ['segundo', undefined]); assert.notEqual(A.subscription, B.subscription); return { env, p, A, B } }
+      const filmeAntes = convertido(43) + 60, segundoAntes = convertido(3) + 60 + 69; assert.ok(Math.abs(filmeAntes - segundoAntes) <= 1)
+      const ordens = {
+        'filme, depois segundo': [filmeAntes, async ({ env, A, B }) => { await certo(completa(env, B)); await certo(completa(env, A)) }],
+        'segundo, depois filme': [segundoAntes, async ({ env, A, B }) => { await certo(completa(env, A)); await certo(completa(env, B)) }],
+        'filme no meio da de segundo': [filmeAntes, async ({ env, A, B }) => { antesDaFuncao(env, () => certo(completa(env, B))); await certo(completa(env, A)) }],
+        'segundo no meio da de filme': [segundoAntes, async ({ env, A, B }) => { antesDeGravar(env, () => certo(completa(env, A))); await certo(completa(env, B)) }],
+        'as duas juntas': [null, async ({ env, A, B }) => { await Promise.all([certo(completa(env, A)), certo(completa(env, B))]) }],
+        // o caso da revisão: a de segundo entra e o processo cai antes de responder; a de filme entra; o aviso da primeira volta
+        'segundo entra e cai': [segundoAntes, async ({ env, A, B }) => { const rpc = env.db.rpc; let vez = 1; env.db.rpc = async (...a) => { const r = await rpc(...a); return a[0] === 'grant_purchase_2612' && vez-- > 0 ? { data: null, error: { message: 'caiu' } } : r }; const caiu = await completa(env, A); assert.equal(caiu.res.status, 500); await certo(completa(env, B)); await certo(completa(env, A, caiu.eventId)) }],
+        // e o contrário: a de filme entra e cai antes de marcar a sessão; a de segundo toma o lugar dela; o aviso da primeira volta
+        'filme entra e cai': [filmeAntes, async ({ env, A, B }) => { env.db.fail('stripe_events', 'insert', { code: '57014', message: 'timeout' }, 1, (x) => x[0].id === 'checkout_fulfilled:' + B.id); const caiu = await completa(env, B); assert.equal(caiu.res.status, 500); await certo(completa(env, A)); await certo(completa(env, B, caiu.eventId)) }],
+      }
+      for (const [nome, [fica, faz]] of Object.entries(ordens)) {
+        const w = await mundo(), { env, p, A, B } = w; await faz(w); const [saldo, regra] = conta(env, p); assert.equal(regra, 'segundo', nome); if (fica === null) assert.ok([filmeAntes, segundoAntes].includes(saldo), nome + saldo); else assert.equal(saldo, fica, nome); assert.equal(trocas(env).length, 1, nome)
+        for (const pago of [A, B, B, A]) await certo(completa(env, pago)); assert.deepEqual(conta(env, p), [saldo, regra], nome + ': os avisos de novo'); assert.equal(trocas(env).length, 1)
+        const pares = env.db.events('two_active_subscriptions'); assert.equal(pares.length, 1, nome); assert.deepEqual([pares[0].metadata.subscription_ref, pares[0].metadata.other_ref].sort(), [A.subscription, B.subscription].sort()); assert.deepEqual([pares[0].metadata.other_status, pares[0].metadata.tier, pares[0].metadata.other_tier], ['active', 'starter', 'starter']); assert.deepEqual(noPainel(env), [p.user.id], nome)
+        // cancelar a que perdeu o lugar, ou a que ficou: o par sai do painel
+        const vale = env.db.profile(p.user.id).stripe_subscription_id, sobra = [A, B].map((x) => x.subscription).find((x) => x !== vale); assert.equal(vale, pares[0].metadata.subscription_ref); const acaba = nome.length % 2 ? vale : sobra, sub = env.stripe.subscriptionStore.get(acaba); sub.status = 'canceled'; await certo(deliver(env, 'customer.subscription.deleted', sub)); assert.deepEqual(noPainel(env), [], nome); assert.equal(env.db.profile(p.user.id).stripe_subscription_id, acaba === vale ? null : vale); assert.equal(env.db.events('second_subscription_ended').length, acaba === vale ? 0 : 1)
+      }
+      // com outro plano, e com a mesma regra nas duas: o caminho de sempre, com a mesma garantia
+      { const { env, p, A, B } = await mundo(0, 'tier=basic&billing=monthly'); await certo(completa(env, A)); await certo(completa(env, B)); assert.deepEqual([conta(env, p), env.db.profile(p.user.id).plan], [[60 + 258, 'segundo'], 'basic']) }
+      for (const cr of ['filme', 'segundo']) for (const saldo of [0, 3]) { const env = novo(), p = pessoa(env, { video_credits: saldo, credit_rule: cr === 'segundo' ? cr : null }), cota = cr === 'segundo' ? 60 : 40, [A, B] = await paginas(env, p, `tier=starter&billing=monthly&cr=${cr}`, `tier=basic&billing=monthly&cr=${cr}`); env.db.fail('stripe_events', 'insert', { code: '57014', message: 'timeout' }, 1, (x) => x[0].id === 'checkout_fulfilled:' + A.id); const caiu = await completa(env, A); assert.equal(caiu.res.status, 500); await certo(completa(env, B)); await certo(completa(env, A, caiu.eventId)); for (const x of [B, A]) await certo(completa(env, x)); assert.deepEqual(conta(env, p), [saldo + cota + 150, cr === 'segundo' ? cr : null], cr); assert.deepEqual([env.db.profile(p.user.id).plan, noPainel(env), trocas(env)], ['basic', [p.user.id], []]) }
+    }),
+    // a assinatura que já está na conta: só vira par se ainda cobra, só fica marcada se a compra dela entrou mesmo, e sem conseguir ler nada é concedido
+    outraNaConta: () => comRelogio(VIRADA + HORA, async () => {
+      const comVelha = async (status, perfil = {}) => { const env = novo(), p = pessoa(env, { video_credits: 10, plan: 'basic', is_pro: true, stripe_customer_id: 'cus_z', ...perfil }), s = await (async () => { const l = env.db.profile(p.user.id), g = { ...l }; Object.assign(l, { plan: 'free', is_pro: false }); const r = await abre(env, p, 'tier=starter&billing=monthly'); Object.assign(l, { plan: g.plan, is_pro: g.is_pro, stripe_subscription_id: 'sub_z' }); return r })(); if (status) env.stripe.subscriptionStore.set('sub_z', { id: 'sub_z', object: 'subscription', customer: 'cus_z', status, metadata: { tier: 'basic', supabase_user_id: p.user.id } }); return { env, p, pago: env.stripe.pay(s, { email: 'x@exemplo.test' }) } }
+      for (const [status, perfil, par, marcou] of [['active', {}, 1, true], ['past_due', { plan: 'basic_trial' }, 1, true], ['canceled', { is_pro: false, plan: 'free' }, 0, false], ['active', { plan: 'free' }, 1, false], [null, {}, 0, false]]) { const { env, p, pago } = await comVelha(status, perfil), nome = JSON.stringify([status, perfil]); await certo(completa(env, pago)); assert.deepEqual(conta(env, p), [convertido(10) + 60, 'segundo'], nome); assert.equal(env.db.events('two_active_subscriptions').length, par, nome); assert.equal(marcas(env).includes('checkout_granted:sub_z'), marcou, nome) }
+      { const { env, p, pago } = await comVelha('active'), le = env.stripe.subscriptions.retrieve; let falta = 1; env.stripe.subscriptions.retrieve = async (id) => { if (id === 'sub_z' && falta-- > 0) throw Object.assign(new Error('fora do ar'), { type: 'StripeConnectionError' }); return le(id) }; const caiu = await completa(env, pago); assert.equal(caiu.res.status, 500); assert.deepEqual(conta(env, p), [10, null]); await certo(completa(env, pago, caiu.eventId)); assert.deepEqual(conta(env, p), [convertido(10) + 60, 'segundo']) }
+      for (const onde of ['two_active_subscriptions', 'checkout_granted:sub_z']) { const { env, p, pago } = await comVelha('active'); env.db.fail(onde.includes(':') ? 'stripe_events' : 'events', 'insert', { code: '57014', message: 'timeout' }, 1, (x) => (x[0].name ?? x[0].id) === onde); const caiu = await completa(env, pago); assert.equal(caiu.res.status, 500, onde); assert.deepEqual(conta(env, p), [10, null], onde); await certo(completa(env, pago, caiu.eventId)); assert.deepEqual(conta(env, p), [convertido(10) + 60, 'segundo']) }
+      // o aviso de assinatura ativa chega antes do da compra: ocupa o vínculo sem conceder. A compra dela ainda entra, mesmo com outra no meio, e a assinatura não vira par dela mesma
+      const env = novo(), p = pessoa(env, { video_credits: 0, stripe_customer_id: 'cus_z' }); env.stripe.customerStore.set('cus_z', { id: 'cus_z', object: 'customer', email: p.user.email, metadata: { supabase_user_id: p.user.id } }); const [A, B] = await paginas(env, p, 'tier=starter&billing=monthly&cr=segundo', 'tier=basic&billing=monthly&cr=segundo')
+      await certo(deliver(env, 'customer.subscription.updated', env.stripe.subscriptionStore.get(A.subscription))); assert.deepEqual([env.db.profile(p.user.id).stripe_subscription_id, conta(env, p)], [A.subscription, [0, null]]); await certo(completa(env, B)); assert.ok(!marcas(env).includes('checkout_granted:' + A.subscription)); await certo(completa(env, A)); assert.deepEqual(conta(env, p), [150 + 60, 'segundo']); for (const x of [A, B]) await certo(completa(env, x)); assert.deepEqual(conta(env, p), [210, 'segundo'])
+      const e2 = novo(), p2 = pessoa(e2, { video_credits: 0, stripe_customer_id: 'cus_z' }), C = e2.stripe.pay(await abre(e2, p2, 'tier=starter&billing=monthly'), { email: 'x@exemplo.test' }); await certo(deliver(e2, 'customer.subscription.updated', e2.stripe.subscriptionStore.get(C.subscription))); await certo(completa(e2, C)); assert.deepEqual([conta(e2, p2), e2.db.events('two_active_subscriptions').length], [[60, 'segundo'], 0])
+      // o aviso leu a conta sem vínculo, e outra compra entrou antes de ele gravar: não toma o lugar dela
+      const e3 = novo(), p3 = pessoa(e3, { video_credits: 0, stripe_customer_id: 'cus_z' }), [D, E] = await paginas(e3, p3, 'tier=starter&billing=monthly&cr=segundo', 'tier=basic&billing=monthly&cr=segundo'); antesDeGravar(e3, () => certo(completa(e3, E))); const tarde = await deliver(e3, 'customer.subscription.updated', e3.stripe.subscriptionStore.get(D.subscription)); assert.equal(tarde.res.status, 500, 'a Stripe reenvia'); assert.equal(e3.db.profile(p3.user.id).stripe_subscription_id, E.subscription); await certo(deliver(e3, 'customer.subscription.updated', e3.stripe.subscriptionStore.get(D.subscription), tarde.eventId)); assert.equal(e3.db.profile(p3.user.id).stripe_subscription_id, E.subscription); await certo(completa(e3, D)); assert.deepEqual(conta(e3, p3), [150 + 60, 'segundo'])
+    }),
+    // vale o que estava na tela: caixa aberto antes da virada e pago depois é compra de hoje. Numa conta que já está em 'segundo' a cota entra convertida, e a conta não volta
     naTela: async () => {
       const env = novo(), p = pessoa(env), novaConta = pessoa(env, { credit_rule: 'segundo', video_credits: 15 })
       const [s, s2] = await comRelogio(VIRADA - 60_000, async () => [await abre(env, p, 'tier=starter&billing=monthly'), await abre(env, novaConta, 'tier=starter&billing=monthly')])
       await comRelogio(VIRADA + 60_000, async () => { await paga(env, s); await paga(env, s2) })
-      assert.deepEqual(conta(env, p), [40, null]); assert.deepEqual(conta(env, novaConta), [55, 'filme']); assert.deepEqual(trocas(env).map((t) => t.slice(0, 4)), [['segundo', 'filme', 15, 15]], 'de volta à conta de hoje, o crédito vale mais: nada é convertido')
+      assert.deepEqual(conta(env, p), [40, null]); assert.deepEqual(conta(env, novaConta), [15 + 69, 'segundo']); assert.deepEqual(trocas(env), []); assert.equal(concedido(env), 69, 'o registro da venda diz o que entrou na conta')
     },
     // a compra carrega a conta de créditos que a página mostrou. Sem essa prova nada é cobrado: a confirmação mostra o que o plano dá hoje, e o botão dela segue
     prova: async () => {
@@ -139,6 +199,14 @@ export async function testCreditoPorSegundo(h) {
         const env = novo(), { html, segue } = await confirmacao(await checkoutGet(env, pessoa(env).browser, `tier=${tier}&billing=annual&intent_campaign=a%26b%22&promo=X`)); assert.ok(html.includes(`<p>${LINHAS[tier]}</p>`), tier); assert.equal(segue, `?tier=${tier}&billing=annual&intent_campaign=a%26b%22&promo=X&cr=segundo`)
       })
     },
+    // sem o plano no endereço, a página de confirmação mostra o plano que a rota vende: na Versão Completa, o da oferta dela; nos outros links, o Creator de sempre
+    semPlano: () => naVersao(VIRADA, VIRADA + DIA, async () => {
+      const env = novo(), p = pessoa(env), diz = (q) => env.world.load(CONFIRMA).contaNaConfirmacao(new URLSearchParams(q), Date.now()).linha, video = '11111111-2222-4333-8444-555555555555', id = env.world.load('lib/filmComplete/server.ts').filmCompleteId(p.user.id, video), completo = `billing=monthly&intent_campaign=film15_full_version&film_complete=${id}`
+      env.db.rows('events').push({ id, name: 'film15_full_intent', user_id: p.user.id, metadata: { version: 'upsell_filme15_2610_v1', source_video_id: video, generation_id: 'filmcomplete-' + id, prompt: 'A film' } })
+      for (const [q, tier] of [['billing=monthly', 'basic'], ['billing=monthly&intent=' + id, 'basic'], ['tier=nada', 'basic'], [completo, 'starter'], [completo + '&tier=starter', 'starter'], [completo + '&tier=basic', 'basic']]) {
+        assert.equal(diz(q), LINHAS[tier], q); const r = await checkoutGet(env, p.browser, q + '&cr=segundo'); assert.ok(sessionIdFromLocation(r), q + ': ' + r.headers.get('location')); const { metadata } = lastCreate(env).params; assert.deepEqual([metadata.tier, metadata.film_complete_id], [tier, q.includes('film_complete') ? id : undefined], q)
+      }
+    }),
     // a virada é uma publicação: na versão montada antes dela o caixa é o de sempre, com qualquer marca, mesmo com o relógio já em janeiro
     versao: async () => {
       for (const montada of [VIRADA - 3 * DIA, VIRADA - 1]) for (const agora of [VIRADA - 1, VIRADA, VIRADA + 10 * MIN, VIRADA + 3 * DIA]) await naVersao(montada, agora, async () => {
@@ -239,28 +307,37 @@ export async function testCreditoPorSegundo(h) {
     }),
     // renovação depois da virada: segue a assinatura, nunca a data
     renova: () => comRelogio(VIRADA + 40 * DIA, async () => {
-      for (const [marca, cota] of [[{}, 40], [{ credit_rule: 'segundo' }, 60], [{ credit_rule: 'qualquer' }, 40]]) {
-        const env = novo(), p = assinante(env, marca)
-        const { res } = await deliver(env, 'invoice.payment_succeeded', { id: `in_${++serie}`, object: 'invoice', billing_reason: 'subscription_cycle', subscription: 'sub_v', amount_paid: 900, currency: 'usd', created: Math.floor(Date.now() / 1000) })
-        assert.equal(res.status, 200); assert.equal(env.db.profile(p.user.id).video_credits, cota, JSON.stringify(marca))
+      const S = { credit_rule: 'segundo' }, fatura = () => ({ id: `in_${++serie}`, object: 'invoice', billing_reason: 'subscription_cycle', subscription: 'sub_v', amount_paid: 900, currency: 'usd', created: Math.floor(Date.now() / 1000) }), registro = (env) => { const { metadata: m } = env.db.events('subscription_invoice_paid').at(-1); return [m.credits_granted, m.credits_paid, m.balance_after] }
+      // [a assinatura, a conta, o saldo] → o que fica. Vendida por filme numa conta que passou para 'segundo' por outra compra, 40 viram 69: a renovação não faz menos filmes do que foi pago
+      for (const [naAssinatura, naConta, tem, fica, regra, diz] of [[{}, {}, 7, 40, null, [40, undefined, 40]], [S, S, 7, 60, 'segundo', [60, undefined, 60]], [{ credit_rule: 'qualquer' }, {}, 7, 40, null, [40, undefined, 40]], [{}, S, 7, 69, 'segundo', [69, 40, 69]], [{}, S, 100, 100, 'segundo', [69, 40, 100]], [S, {}, 7, 60, 'segundo', [60, undefined, 60]]]) {
+        const env = novo(), p = assinante(env, {}), nome = JSON.stringify([naAssinatura, naConta, tem]); Object.assign(env.db.profile(p.user.id), naConta, { video_credits: tem }); Object.assign(env.stripe.subscriptionStore.get('sub_v').metadata, naAssinatura); const f = fatura()
+        await certo(deliver(env, 'invoice.payment_succeeded', f)); assert.deepEqual(conta(env, p), [fica, regra], nome); assert.deepEqual(registro(env), diz, nome); assert.deepEqual(trocas(env).map((x) => x.slice(2, 4)), naAssinatura === S && naConta !== S ? [[7, 12]] : [], nome); await certo(deliver(env, 'invoice.payment_succeeded', f)); assert.deepEqual(conta(env, p), [fica, regra], nome + ' de novo')
       }
+      // outra compra muda a conta, ou um filme é cobrado, entre a leitura e a gravação: lê de novo. Se a compra tomou o vínculo, a Stripe reenvia e a renovação da antiga não entra
+      for (const [tem, muda, fica] of [[30, (l) => Object.assign(l, { credit_rule: 'segundo', video_credits: convertido(l.video_credits) }), [69, 'segundo']], [0, (l) => Object.assign(l, { credit_rule: 'segundo' }), [69, 'segundo']], [100, (l) => { l.video_credits -= 35 }, [65, null]], [100, (l) => { l.video_credits -= 80 }, [40, null]]]) { const env = novo(), p = assinante(env, { video_credits: tem }); antesDeGravar(env, async () => muda(env.db.profile(p.user.id))); await certo(deliver(env, 'invoice.payment_succeeded', fatura())); assert.deepEqual(conta(env, p), fica, muda.toString()) }
+      { const env = novo(), p = assinante(env, {}), f = fatura(); antesDeGravar(env, async () => { Object.assign(env.db.profile(p.user.id), { stripe_subscription_id: 'sub_nova', video_credits: 200 }) }); const caiu = await deliver(env, 'invoice.payment_succeeded', f); assert.equal(caiu.res.status, 500); await certo(deliver(env, 'invoice.payment_succeeded', f, caiu.eventId)); assert.deepEqual(conta(env, p), [200, null]) }
+      for (const resposta of [{ data: null, error: { code: '42703' } }, { data: null, error: { code: 'PGRST204' } }]) { const env = novo(), p = assinante(env, {}), f = fatura(); falhaDaRegra(env, resposta); const caiu = await deliver(env, 'invoice.payment_succeeded', f); assert.equal(caiu.res.status, 500); assert.deepEqual(conta(env, p), [7, null]); await certo(deliver(env, 'invoice.payment_succeeded', f, caiu.eventId)); assert.deepEqual(conta(env, p), [40, null]) }
     }),
     // troca de plano: a regra da assinatura fica, e a diferença sai por ela (Starter 60 → Creator 150 dá 90; na regra de hoje, 110)
     troca: () => comRelogio(VIRADA + 10 * DIA, async () => {
-      for (const [marca, soma] of [[{}, 110], [{ credit_rule: 'segundo' }, 90]]) {
-        const env = novo(), p = assinante(env, marca), res = await requestBrowser.run(p.browser, () => env.world.load(CP).POST({ json: async () => ({ tier: 'basic' }) }))
-        assert.equal(res.status, 200); assert.equal(env.db.profile(p.user.id).video_credits, 7 + soma, JSON.stringify(marca))
+      const S = { credit_rule: 'segundo' }, sobe = (env, p) => requestBrowser.run(p.browser, () => env.world.load(CP).POST({ json: async () => ({ tier: 'basic' }) }))
+      // a diferença é a da regra com que a assinatura foi vendida, e entra na unidade da conta: 110 numa conta que passou para 'segundo' viram 189
+      for (const [marca, naConta, soma] of [[{}, {}, 110], [S, S, 90], [{}, S, 189]]) {
+        const env = novo(), p = assinante(env, marca); Object.assign(env.db.profile(p.user.id), naConta); const res = await sobe(env, p), nome = JSON.stringify([marca, naConta])
+        assert.equal(res.status, 200); assert.equal(env.db.profile(p.user.id).video_credits, 7 + soma, nome); assert.equal((await res.json()).credits, 7 + soma, nome)
         const m = env.stripe.subscriptionStore.get('sub_v').metadata; assert.deepEqual([m.tier, m.plan_credits, m.credit_rule], ['basic', '150', marca.credit_rule])
       }
+      // a regra da conta muda entre a leitura e a gravação, com o saldo em zero: lê de novo
+      { const env = novo(), p = assinante(env, { video_credits: 0 }), from = env.db.from; let vez = 1; env.db.from = (t) => { const q = from(t); if (t !== 'profiles') return q; const update = q.update.bind(q); q.update = (patch) => { if (vez-- > 0) env.db.profile(p.user.id).credit_rule = 'segundo'; return update(patch) }; return q }; await sobe(env, p); assert.deepEqual(conta(env, p), [189, 'segundo']) }
     }),
     // não deu para ler a regra da conta, ou o banco não confirmou a troca: nada é concedido e a Stripe recebe erro; o reenvio do mesmo aviso concede uma vez
     semLer: async () => {
       for (const [quando, cota, regra] of [[VIRADA + DIA, 60, 'segundo'], [VIRADA - DIA, 40, null]]) for (const resposta of [{ data: null, error: { code: '57014' } }, { data: null, error: { code: '42703' } }, { data: null, error: { code: 'PGRST204' } }, { data: null, error: null }, { data: {}, error: null }]) await comRelogio(quando, async () => {
-        const env = novo(), p = pessoa(env, { video_credits: 5 }), s = await abre(env, p, 'tier=starter&billing=monthly'), pago = env.stripe.pay(s, { email: 'x@exemplo.test' }), nome = JSON.stringify([quando - VIRADA, resposta]); falhaDaRegra(env, resposta)
+        const env = novo(), p = pessoa(env, { video_credits: 5 }), s = await abre(env, p, 'tier=starter&billing=monthly'), pago = env.stripe.pay(s, { email: 'x@exemplo.test' }), nome = JSON.stringify([quando - VIRADA, resposta]); falhaDaRegra(env, resposta, 1)
         const aviso = await deliver(env, 'checkout.session.completed', pago); assert.equal(aviso.res.status, 500, nome); assert.deepEqual(conta(env, p), [5, null], nome)
         assert.equal((await deliver(env, 'checkout.session.completed', pago, aviso.eventId)).res.status, 200, nome); assert.deepEqual(conta(env, p), [(regra ? convertido(5) : 5) + cota, regra], nome)
       })
-      for (const resposta of [{ data: null, error: { code: 'PGRST202' } }, { data: null, error: null }, { data: { changed: false, rule: null }, error: null }]) await comRelogio(VIRADA + DIA, async () => {
+      for (const resposta of [{ data: null, error: { code: 'PGRST202' } }, { data: null, error: null }, { data: { state: 'missing' }, error: null }, { data: { state: 'outra' }, error: null }]) await comRelogio(VIRADA + DIA, async () => {
         const env = novo(), p = pessoa(env, { video_credits: 5 }), s = await abre(env, p, 'tier=starter&billing=monthly'), pago = env.stripe.pay(s, { email: 'x@exemplo.test' }), rpc = env.db.rpc; let falta = 1; env.db.rpc = async (...a) => (falta-- > 0 ? resposta : rpc(...a))
         const aviso = await deliver(env, 'checkout.session.completed', pago); assert.equal(aviso.res.status, 500); assert.deepEqual(conta(env, p), [5, null]); assert.equal((await deliver(env, 'checkout.session.completed', pago, aviso.eventId)).res.status, 200); assert.deepEqual(conta(env, p), [convertido(5) + 60, 'segundo'])
       })
@@ -272,7 +349,7 @@ export async function testCreditoPorSegundo(h) {
   if (fatia === 'tudo' || fatia === '0') for (const [nome, cena] of Object.entries(cenas)) { try { await cena() } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } }
   if (fatia === '0') { console.log(`caixa: ${Object.keys(cenas).length} cenas certas`); return }
   const [qual, deQuantas] = fatia === 'tudo' ? [1, 1] : fatia.split('/').map(Number)
-  const COTA = 'cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency))', COTA_DE_HOJE = 'creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)'
+  const REGRA_DA_COMPRA = 'const regraDaCompra = lerRegraDoCredito(session.metadata?.credit_rule)\n', COTA = 'cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency))', COTA_DE_HOJE = 'creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)'
   // [o que estraga, a cena que tem de acusar, arquivo, texto certo, texto estragado]
   const contraprovas = [
     ['a virada chega cedo no caixa', 'versao', REGRA, 'quandoMs >= VIRADA_DO_CREDITO_2701_MS && !', 'quandoMs + 1 >= VIRADA_DO_CREDITO_2701_MS && !'],
@@ -288,34 +365,58 @@ export async function testCreditoPorSegundo(h) {
     ['a confirmação mostra a conta de antes', 'prova', CONFIRMA, "?? 'segundo'", "?? 'filme'"],
     ['a página de antes da virada ganha a linha', 'porta', CONFIRMA, " || regraDeQuemChega(agoraMs) === 'filme'", ''],
     ['a temporada também pede a prova', 'porta', CONFIRMA, "query.get('pack') || ", ''],
-    ['a volta de versão tira a conta de quem comprou', 'volta', WH, 'lerRegraDoCredito(session.metadata?.credit_rule), { source', "'filme', { source"],
+    ['a volta de versão tira a conta de quem comprou', 'volta', WH, REGRA_DA_COMPRA, "const regraDaCompra = 'filme' as 'filme' | 'segundo'\n"],
     ['a volta do cadastro perde a prova', 'links', CK, '/signup?reason=checkout&redirect=${encodeURIComponent(resume)}', "/signup?reason=checkout&redirect=${encodeURIComponent(resume.replace(/&cr=[a-z]+/, ''))}"],
     ['a carta promete a conta de antes na confirmação', 'links', CONFIRMA, 'regraNoCaixa(agoraMs, query.get(\'cr\')) ??', "'filme' ??"],
-    ['a retomada passa para a conta nova', 'retomada', WH, 'lerRegraDoCredito(session.metadata?.credit_rule), { source', "'segundo', { source"],
+    ['a retomada passa para a conta nova', 'retomada', WH, REGRA_DA_COMPRA, "const regraDaCompra = 'segundo' as 'filme' | 'segundo'\n"],
     ['a cota da sessão logada fica na de hoje', 'depois', CK, 'const plan = { ...TIERS[tier], credits: creditosDoPlano(tier, regraDoCredito) }', 'const plan = TIERS[tier]'],
     ['a sessão logada sai sem carimbo', 'depois', CK, '      plan_credits: String(plan.credits),\n      ...carimboDaRegra(regraDoCredito),', '      plan_credits: String(plan.credits),'],
     ['a assinatura logada sai sem carimbo', 'depois', CK, '        plan_credits: String(plan.credits),\n        ...carimboDaRegra(regraDoCredito),', '        plan_credits: String(plan.credits),'],
     ['a página da Stripe conta filmes pela regra de hoje', 'depois', CV, 'FILME_PADRAO_15S_SEGUNDOS_0212, regra)', 'FILME_PADRAO_15S_SEGUNDOS_0212)'],
     ['a compra concede a cota de hoje', 'depois', WH, `        const planCredits = ${COTA}`, `        const planCredits = ${COTA_DE_HOJE}`],
     ['o evento da compra registra a cota de hoje', 'depois', WH, `\n  const planCredits = ${COTA}`, `\n  const planCredits = ${COTA_DE_HOJE}`],
-    ['a compra não troca a regra da conta', 'depois', WH, 'await porContaNaRegra(supabase, userId, lerRegraDoCredito(session.metadata?.credit_rule), ', 'void porContaNaRegra; void ('],
-    ['a compra de hoje também troca de regra', 'antes', CONTA, '  if (atual === regra) return\n', ''],
-    ['a compra grava sempre segundo', 'naTela', WH, 'lerRegraDoCredito(session.metadata?.credit_rule), { source', "'segundo', { source"],
-    ['a compra segue a data do pagamento', 'naTela', WH, 'lerRegraDoCredito(session.metadata?.credit_rule), { source', "Date.now() >= Date.parse('2027-01-01T05:00:00Z') ? 'segundo' : 'filme', { source"],
+    ['a compra não troca a regra da conta', 'depois', WH, 'if (regraNaConta !== regraDaCompra) {', 'if (false as boolean) {'],
+    ['toda compra vai pela função do banco', 'antes', WH, 'if (regraNaConta !== regraDaCompra) {', 'if (true as boolean) {'],
+    ['a compra grava sempre segundo', 'naTela', WH, REGRA_DA_COMPRA, "const regraDaCompra = 'segundo' as 'filme' | 'segundo'\n"],
+    ['a compra segue a data do pagamento', 'naTela', WH, REGRA_DA_COMPRA, "const regraDaCompra = Date.now() >= Date.parse('2027-01-01T05:00:00Z') ? 'segundo' : 'filme'\n"],
+    ['a cota por filme entra sem conversão', 'naTela', WH, "creditosNaRegra(creditsToGrant, regraDaCompra, regraDaCompra === 'segundo' ? regraDaCompra : regraNaConta)", 'creditsToGrant'],
+    ['o registro da venda não converte', 'naTela', WH, "creditosNaRegra(creditosDaSessao, 'filme', contaDepoisDaVirada)", 'creditosDaSessao'],
+    ['a compra que perdeu o lugar entra de novo', 'duasPaginas', WH, '            resumedGrant = concedida?.id === marcaDeConcedida2612(subscriptionId)\n', ''],
+    ['a compra que toma o lugar não marca a outra', 'duasPaginas', WH, 'insert({ id: marcaDeConcedida2612(outra) })', "insert({ id: 'outra:' + outra })"],
+    ['a compra que já entrou responde erro', 'noMesmoInstante', WH, "(feita?.state !== 'granted' && feita?.state !== 'already')", "feita?.state !== 'granted'"],
+    ['o par não vai para o painel', 'duasPaginas', WH, 'if (ligada && stripeSubscriptionKeepsAccess(ligada.status)) {', 'if (false as boolean && ligada) {'],
+    ['o fim da que perdeu o lugar não tira o par do painel', 'duasPaginas', WH, '          if (dono && !(await writeServerEvent({', '          if (dono && false && !(await writeServerEvent({'],
+    ['a soma de sempre não confere a regra', 'noMesmoInstante', WH, '            credit_rule: currentProfile?.credit_rule,\n          }).select', '          }).select'],
+    ['quem mudou no meio não é lido de novo', 'duasPaginas', WH, "if (!concessaoErr && feita?.state === 'changed' && volta < 5) continue", ''],
+    ['assinatura encerrada vira par', 'outraNaConta', WH, 'if (ligada && stripeSubscriptionKeepsAccess(ligada.status)) {', 'if (ligada) {'],
+    ['assinatura que só ocupou o vínculo fica marcada como concedida', 'outraNaConta', WH, 'if (planoDaOutra && (await jaEntrou(outra, planoDaOutra, `${planoDaOutra}_trial`))) {', 'if (planoDaOutra) {'],
+    ['a assinatura vira par dela mesma', 'outraNaConta', WH, 'if (outra && outra !== subscriptionId && outra !== outraConferida) {', 'if (outra && outra !== outraConferida) {'],
+    ['sem ler a outra assinatura, a compra segue', 'outraNaConta', WH, "if ((outraErr as { code?: string } | null)?.code !== 'resource_missing') {", 'if (false as boolean) {'],
+    ['o par que não gravou passa em branco', 'outraNaConta', WH, "if (duasErr && duasErr.code !== '23505') {", 'if (false as boolean) {'],
+    ['o aviso de assinatura ativa toma o lugar de uma compra', 'outraNaConta', WH, ".eq('id', subscriptionProfile.id), { stripe_subscription_id: subscriptionProfile.stripe_subscription_id })", ".eq('id', subscriptionProfile.id), {})"],
+    ['a confirmação ignora o plano da Versão Completa', 'semPlano', CONFIRMA, "query.has('film_complete') ? filmCompleteOfferTier() : 'basic'", "'basic' as 'starter' | 'basic'"],
+    ['a rota vende outro plano que o da confirmação', 'semPlano', CK, "searchParams.get('tier') ?? planoSemNome(req.nextUrl.searchParams)", "searchParams.get('tier') ?? 'basic'"],
     ['a compra sem login sai sem carimbo', 'semLogin', GC, "...(input.creditRule === 'segundo' ? { credit_rule: 'segundo' } : {}),", ''],
     ['a cota da compra sem login fica na de hoje', 'semLogin', CK, 'const plan = { ...TIERS[ctx.tier], credits: creditosDoPlano(ctx.tier, ctx.regraDoCredito) }', 'const plan = TIERS[ctx.tier]'],
     ['a tela trata o plano de cortesia como assinatura', 'tela', REGRA, 'return conta.is_pro === true', "return conta.is_pro === true || !['', 'free'].includes(String((conta as { plan?: unknown }).plan ?? ''))"],
     ['quem tem assinatura ativa abre outra', 'ativa', CK, '  if (existingCustomerSubscription) {', '  if (false as boolean && existingCustomerSubscription) {'],
     ['a renovação ignora o carimbo', 'renova', WH, 'cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))', 'renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)'],
+    ['a renovação por filme entra sem conversão', 'renova', WH, 'cotaNaConta = creditosNaRegra(renewalCredits, regraDaAssinatura, regraNaConta)', 'cotaNaConta = renewalCredits'],
+    ['a renovação por segundo não leva a conta', 'renova', WH, "if (regraDaAssinatura === 'segundo' && regraNaConta === 'filme') {", 'if (false as boolean) {'],
+    ['a renovação grava por cima do que mudou', 'renova', WH, '              video_credits: contaLida.video_credits,\n              stripe_subscription_id: contaLida.stripe_subscription_id,\n              credit_rule: contaLida.credit_rule,\n', ''],
+    ['a renovação não confere a regra', 'renova', WH, '              credit_rule: contaLida.credit_rule,\n', ''],
+    ['a renovação toma o lugar de outra compra', 'renova', WH, ' || (deNovo.stripe_subscription_id && deNovo.stripe_subscription_id !== subscriptionId)', ''],
+    ['a troca de plano entra sem conversão', 'troca', CP, 'creditosNaRegra(input.creditsFrom(tierOfPlan(agora.plan)), input.soldBy, conta)', 'input.creditsFrom(tierOfPlan(agora.plan))'],
+    ['a troca de plano não confere a regra', 'troca', CP, 'video_credits: agora.video_credits, credit_rule: agora.credit_rule }', 'video_credits: agora.video_credits }'],
     ['a renovação segue a data', 'renova', REGRA, 'const regra = lerRegraDoCredito(metadata?.credit_rule)\n', 'const regra = regraDeQuemChega(Date.now())\n'],
     ['a troca de plano soma pela conta de hoje', 'troca', CP, 'const regra = lerRegraDoCredito(sub.metadata?.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612 — trocar', "const regra = 'filme' as 'filme' | 'segundo' // trocar"],
     ['a troca de plano perde o carimbo', 'troca', CP, '        ...sub.metadata,\n        tier: target,', "        ...sub.metadata, credit_rule: '',\n        tier: target,"],
-    ['sem ler a regra, a compra segue no escuro', 'semLer', CONTA, "  if (!atual) throw new Error('credit_rule_unavailable')\n", ''],
-    ['a leitura que falha vira filme', 'semLer', CONTA, 'return error || !data ? null : regraGravada(data.credit_rule)', "return error || !data ? 'filme' : regraGravada(data.credit_rule)"],
+    ['sem ler a regra, a compra segue no escuro', 'semLer', WH, 'const regraNaConta = regraGravada(currentProfile?.credit_rule)\n', "const regraNaConta = regraGravada(currentProfile?.credit_rule) ?? 'filme'\n"],
+    ['sem ler a regra, a renovação segue no escuro', 'renova', WH, "        if (renewalProfileError || !renewalProfile?.id) {", '        if (false as boolean || !renewalProfile?.id && !renewalProfileError) {'],
     ['resposta sem o campo vira filme', 'semLer', CONTA, "(valor === null || valor === 'filme' ?", "(valor == null || valor === 'filme' ?"],
-    ['sem a confirmação do banco, a compra segue', 'semLer', CONTA, "if (error || data?.rule !== regra) throw new Error('credit_rule_unavailable')", 'void [data, error]'],
+    ['sem a confirmação do banco, a compra segue', 'semLer', WH, "if (concessaoErr || (feita?.state !== 'granted' && feita?.state !== 'already')) {", 'if (!feita && false as boolean) {'],
     ['a soma apaga o que aconteceu no meio', 'noMesmoInstante', LIDO, 'return Object.entries(lido).reduce(', 'return Object.entries({}).reduce('],
-    ['só o saldo trava a soma', 'noMesmoInstante', WH, '            stripe_subscription_id: currentProfile?.stripe_subscription_id,\n', ''],
+    ['só o saldo e a regra travam a soma', 'noMesmoInstante', WH, '            stripe_subscription_id: currentProfile?.stripe_subscription_id,\n', ''],
     ['a conta que mudou não é lida de novo', 'noMesmoInstante', WH, 'if (subUpdErr || volta >= 5) {', 'if (subUpdErr || volta >= 1) {'],
   ].filter((_, i) => i % deQuantas === qual - 1)
   let vivas = 0
