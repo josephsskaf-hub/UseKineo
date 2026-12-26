@@ -166,14 +166,27 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
 /** O modelo que fica depois de 14/01/2027, uma tentativa, 5 s: quem espera é a foto da primeira cena. */
 export const opcoesDoObjeto2512 = (): OpcoesSemanticas => ({ ...opcoesDoModelo2512('substituto'), timeoutMs: 5_000, prazoTotalMs: 5_000, tentativasExtras: 0 })
 
-/** Uma leitura por filme. Nunca lança: sem chave, prazo, formato torto ou dúvida = null, e o filme é o de sempre. */
-export async function lerObjeto2512(f: { historia: string; planos: readonly string[] }, opts: OpcoesSemanticas = {}): Promise<{ objeto: ObjetoDaHistoria2512 | null; recusa: RecusaDoObjeto2512 | null; ms: number; erro: string | null }> {
+/** KINEO-OBJETO-DUAS-LEITURAS-2612 — a resposta recusada por um detalhe (faltou a cor da história, veio a carta em vez da garrafa) ganha UMA segunda pergunta, com o motivo. A conferência é a mesma
+ *  nas duas. As outras recusas (não há objeto, é um ser vivo) dizem que não há o que travar, e ficam na primeira. Medido em 26/12: 15 de 16 leituras certas; as que faltavam eram destas. */
+const RELE_2612: Partial<Record<RecusaDoObjeto2512, string>> = {
+  nome: 'the object must be named in one to three plain English words', visual: 'the look must be a plain description of 5 to 32 words that names the object', estado: 'the look describes a state that changes during the story',
+  escrita: 'the object or its look is about writing, a page or a printed text', tipo: 'the look does not say which kind of object it is, or it contradicts the story', cor_da_historia: 'the look misses or contradicts the colour or the material that the story or the shots give to the object',
+  uma_cena_so: 'fewer than two of the shots you listed show it', nao_aparece: 'no shot shows it',
+}
+const PRAZO_DO_OBJETO_MS = 5_000, SEGUNDA_LEITURA_ATE_MS = 3_000
+
+/** Uma leitura por filme, e uma segunda só quando a conferência recusou por um detalhe. Nunca lança: sem chave, prazo, formato torto ou dúvida = null, e o filme é o de sempre. */
+export async function lerObjeto2512(f: { historia: string; planos: readonly string[] }, opts: OpcoesSemanticas = {}): Promise<{ objeto: ObjetoDaHistoria2512 | null; recusa: RecusaDoObjeto2512 | null; ms: number; erro: string | null; leituras?: 1 | 2 }> {
   const planos = f.planos.slice(0, PLANOS_MAX).map((p) => limpa(p).slice(0, PLANO_MAX) || '-'), historia = limpa(f.historia).slice(0, HISTORIA_MAX)
   if (!planos.some((p) => p !== '-') || !historia) return { objeto: null, recusa: null, ms: 0, erro: 'vazio' }
-  let recusa: RecusaDoObjeto2512 | null = null
-  const r = await perguntaSemantica({ system: SISTEMA_OBJETO_2512, user: `NARRATION:\n${historia}\n\nSHOTS:\n${planos.map((p, i) => `${i + 1}. ${p}`).join('\n')}`, nome: 'objeto', schema: ESQUEMA_OBJETO_2512 as unknown as Record<string, unknown>,
-    ler: (x) => { if (!x || typeof x !== 'object' || !('object' in x)) return null; const c = conferirObjeto2512(x, { historia, planos }); recusa = c.recusa; return { objeto: c.objeto } }, maxTokens: 360 }, { timeoutMs: 5_000, prazoTotalMs: 5_000, tentativasExtras: 0, ...opts })
-  return { objeto: r.ok ? r.valor.objeto : null, recusa, ms: r.ms, erro: r.ok ? null : r.erro }
+  const lido: { recusa: RecusaDoObjeto2512 | null } = { recusa: null }
+  const pergunta = (motivo: string, prazoMs: number) => perguntaSemantica({ system: SISTEMA_OBJETO_2512, user: `NARRATION:\n${historia}\n\nSHOTS:\n${planos.map((p, i) => `${i + 1}. ${p}`).join('\n')}${motivo ? `\n\nYOUR PREVIOUS ANSWER WAS REFUSED: ${motivo}. Read the narration and the shots again. If another physical object carries the story, answer that one; if none fits, the object is null.` : ''}`, nome: 'objeto', schema: ESQUEMA_OBJETO_2512 as unknown as Record<string, unknown>,
+    ler: (x) => { if (!x || typeof x !== 'object' || !('object' in x)) return null; const c = conferirObjeto2512(x, { historia, planos }); lido.recusa = c.recusa; return { objeto: c.objeto } }, maxTokens: 360 }, { timeoutMs: 5_000, prazoTotalMs: 5_000, tentativasExtras: 0, ...opts, ...(motivo ? { timeoutMs: prazoMs, prazoTotalMs: prazoMs } : {}) })
+  const r = await pergunta('', PRAZO_DO_OBJETO_MS), primeira = lido.recusa, motivo = r.ok && !r.valor.objeto && primeira ? RELE_2612[primeira] : undefined
+  if (!motivo || r.ms > SEGUNDA_LEITURA_ATE_MS) return { objeto: r.ok ? r.valor.objeto : null, recusa: primeira, ms: r.ms, erro: r.ok ? null : r.erro, leituras: 1 }
+  // as duas cabem no prazo de sempre: quem espera é a foto da primeira cena. A segunda que falha não apaga o que a primeira disse
+  const s = await pergunta(motivo, PRAZO_DO_OBJETO_MS - r.ms)
+  return { objeto: s.ok ? s.valor.objeto : null, recusa: s.ok ? lido.recusa : primeira, ms: r.ms + s.ms, erro: null, leituras: 2 }
 }
 
 const MARCA = 'KEY OBJECT:'
