@@ -347,6 +347,7 @@ import { CINEMATIC_ANCHOR_ENABLED } from '@/lib/flags'
 // false e debitVideoCredits é byte-idêntico ao rpc direto.
 import { isTrialActive, trialUiState, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { debitVideoCredits } from '@/lib/credits/debit'
+import { debitarDaTemporada2612 } from '@/lib/credits/debit' // TEMPORADA-2612
 // KINEO-HOLLYWOOD-HOST-2026-07-13 — HOLLYWOOD HOST MODE v3.5: anchored
 // dialogue scenes get ONE voice. The scene's line is synthesized with OUR TTS
 // (same persona the compose narration resolves — see lib/hollywood/hostVoice)
@@ -394,7 +395,8 @@ import { gerarStillDaEstrela } from '@/lib/estrelaServer' // KINEO-META95-PERSON
 import { elencoDoRoteiro, elencoComCastingAjuste, cenasDoElenco, ajustarPromptsDoElenco, promptDoStillComFolhaAjuste, relatoDoAjuste, ensaioDoPersonagemAjuste, PERSONAGEM_CRITICO_TETO_CENA_MS, PERSONAGEM_REGERACAO_JANELA_MS, PERSONAGEM_REGERACAO_MIN_MS, PERSONAGEM_CRITICO_PRAZO_MS, type MotivoStillComFolha } from '@/lib/cinematic/personagemAjuste' // KINEO-META95-PERSONAGEM-AJUSTE-2010 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] — os 6 consertos da folha (formato, moderação, figura conhecida, fala, refação, cena sem gente)
 import { planosSemGenteInventada2512, marcasPorCena2512, ABERTURA_SEM_GENTE_2512_VERSAO } from '@/lib/cinematic/aberturaSemGente2512' // KINEO-ABERTURA-SEM-GENTE-2512
 import { gerarStillComFolha } from '@/lib/cinematic/personagemAjusteServer' // KINEO-META95-PERSONAGEM-AJUSTE-2010 — o still com folha: edit + formato conferido + moderação com a reconferência da criatura
-import { textoDoLook, textoDoPedido, travarEstiloDoElenco, trocasDaFicha, fichaRala, fichaComAncoras, lerAncorasDaFolha, garantirFichasNoPrompt, vizinhaDoElenco, planoDaRetentativa, ELENCO_TRAVA_VERSAO, type DecisaoDaReferencia, type RelatoElencoTrava } from '@/lib/cinematic/elencoTrava' // KINEO-ELENCO-TRAVA-0311 — o personagem nomeado não troca entre as cenas: estilo travado na ficha, âncoras lidas da folha, still que falhou refaz/usa a vizinha, ficha em toda cena
+import { elencoLimpo2612, FICHA_LIMPA_2612_VERSAO } from '@/lib/cinematic/fichaLimpa2612' // KINEO-FICHA-LIMPA-2612
+import { filmeFotorreal, textoDoLook, textoDoPedido, travarEstiloDoElenco, trocasDaFicha, fichaRala, fichaComAncoras, lerAncorasDaFolha, garantirFichasNoPrompt, vizinhaDoElenco, planoDaRetentativa, ELENCO_TRAVA_VERSAO, type DecisaoDaReferencia, type RelatoElencoTrava } from '@/lib/cinematic/elencoTrava' // KINEO-ELENCO-TRAVA-0311 — o personagem nomeado não troca entre as cenas: estilo travado na ficha, âncoras lidas da folha, still que falhou refaz/usa a vizinha, ficha em toda cena
 import { moodDoTom } from '@/lib/cinematic/tomDaCena' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { REGRAS_DO_ESCRITOR_DE_CENAS } from '@/lib/cinematic/cenarioDoFilme' // KINEO-CASA-FICHA-SEM-LETRAS-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — regra única dos escritores de cena: sentido da frase, época/lugar de cada cena, sem letras/figura pública
 import { aplicarElencoEEpoca, epocaDaHistoria, type RelatoElencoEpoca } from '@/lib/cinematic/elencoEpoca' // KINEO-ELENCO-EPOCA-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"] — elenco nomeado em cena, época nas roupas/carros, geleia ≠ jellyfish (estrada clássica)
@@ -421,6 +423,10 @@ import {
 } from '@/lib/cinematic/claim'
 import { decideEngineGate, engineGateMessage } from '@/lib/enginePlanGate'
 import { kidsRecusaSemPlano } from '@/lib/kidsVenda/planoDoDesenho' // KINEO-CARTOON-SO-PLANO-0411
+import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco' // TEMPORADA-2612
+import { debitosDoSaldo2612 } from '@/lib/temporada2612/reserva' // TEMPORADA-2612
+import { episodioDaTemporada2612, rostoDoPedido2612, rostoServe2612 } from '@/lib/temporada2612/pedido' // TEMPORADA-2612
+import { idDaRetomada as idDaRetomada2612 } from '@/lib/filaQuedaFalIds' // TEMPORADA-2612
 import { kidsOrderAdmits } from '@/lib/kidsVenda/server' // KINEO-KIDS-VENDA-2010 [TRAVA 8.2 — vai do fundador 20/10 "três sim"] — a admissão do pedido infantil pago/grátis (run pendente presa a este generationId)
 import { KIDS_NARRATION_VERTICAL, kidsClaimField } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o som do desenho infantil (voz contadora, trilha infantil, legenda opcional)
 import { vozQueOComposeEscolhe } from '@/lib/vozDoFilmeCurto' // KINEO-DESENHO-SOM-2110 — a voz do desenho de 35 s assinada como a do 15 s
@@ -1518,15 +1524,16 @@ async function creditsHeldByUnsettledRender(userId: string): Promise<UnsettledHo
     const db = createAdminClient(url, key, { auth: { persistSession: false } })
     const since = new Date(Date.now() - HELD_CREDIT_LOOKBACK_MS).toISOString()
 
-    const { data: debits, error } = await db
+    const { data: todos2612, error } = await db
       .from('credit_debits')
-      .select('amount, created_at')
+      .select('amount, created_at, render_id')
       .eq('user_id', userId)
       .eq('kind', 'video')
       .is('refunded_at', null)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(5)
+    const debits = error || !todos2612 ? null : await debitosDoSaldo2612(db, todos2612) // TEMPORADA-2612 — o episódio não saiu do saldo dela: não explica o que falta
     if (error || !debits || debits.length === 0) return EMPTY_HOLD
 
     // O débito mais ANTIGO da janela define o corte: se a conta não recebeu
@@ -2831,6 +2838,17 @@ ${prompt}`) } catch { return null } })()
     // KINEO-KIDS-VENDA-2010 — Stories (lib/kidsVenda/cron.ts) para um pedido ATIVO desta pessoa com run PENDENTE presa a ESTE generationId (gravada antes
     // KINEO-KIDS-VENDA-2010 — do POST). Só a amostra grátis precisa disto (conta sem plano); o crédito do filme foi financiado pelo cron logo antes e o saldo
     // KINEO-KIDS-VENDA-2010 — abaixo segue cobrando como sempre. Sem o campo, ou com qualquer coisa fora do lugar: false = a rota de antes, byte a byte.
+    // TEMPORADA-2612 — episódio de uma temporada comprada: já está pago, e é cobrado da reserva dele no banco. O corpo diz qual é o pedido; quem confere dono, episódio,
+    // roteiro, motor e duração é o servidor. O que não confere é recusa: nunca passa a cobrar o saldo da pessoa. O preço é o que o pedido reservou no dia da compra:
+    // mudança de tabela depois não para uma temporada vendida.
+    const episodio2612 = await episodioDaTemporada2612(bancoDaTemporada2612(), user.id, body as Record<string, unknown>, generationId, idDaRetomada2612)
+    if (episodio2612.tipo === 'recusa') return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_' + episodio2612.motivo, charged: false }, { status: 409 })
+    const episodioPago2612 = episodio2612.tipo === 'sim' ? episodio2612 : null
+    if (episodioPago2612) cost = episodioPago2612.creditos // TEMPORADA-2612 — o preço reservado na compra
+    // O rosto vem antes da cobrança: sem conseguir ler o piloto, ou com um piloto sem personagem, o episódio não é filmado. Só o primeiro de quem não trouxe piloto nasce sem ele.
+    const rostoDaTemporada2612 = episodioPago2612 ? await rostoDoPedido2612(bancoDaTemporada2612(), user.id, episodioPago2612.pedido) : null
+    const herancaDaTemporada2612 = rostoDaTemporada2612?.tipo === 'sim' ? await carregarHerancaDoFilme1_0612(bancoDaTemporada2612(), rostoDaTemporada2612.dono, rostoDaTemporada2612.video, (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n })) : null
+    if (episodioPago2612 && !rostoServe2612(rostoDaTemporada2612, herancaDaTemporada2612, episodioPago2612.episodio)) return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_face', charged: false }, { status: 503 })
     const kidsPedidoAdmitido = await kidsOrderAdmits({ raw: (body as { kids_order?: unknown }).kids_order, userId: user.id, generationId, engine: body.engine, duration }) // KINEO-KIDS-VENDA-2010
     if (kidsPedidoAdmitido) await writeServerEvent({ name: 'kids_order_admitted', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { order_id: String((body as { kids_order?: unknown }).kids_order), seconds: duration, cost, balance } }) // KINEO-KIDS-VENDA-2010
     // FILME-NA-VOLTA-2512 — a aba que volta repete o MESMO pedido. A essa altura o próprio filme já encerrou o teste, ou usou a cota da semana, e o gate de plano
@@ -2838,6 +2856,7 @@ ${prompt}`) } catch { return null } })()
     // FILME-NA-VOLTA-2512 — é o mesmo texto e devolve a resposta guardada, sem cobrar nem gravar de novo. Leitura que falha = false = o gate de sempre.
     const pedidoPagoNaVolta2512 = !isPaidUser && !trialActive && (pedido2412?.status === 'settled' || pedido2412?.status === 'done' || pedido2412?.status === 'pending') && await geracaoJaDebitada(user.id, generationId) // FILME-NA-VOLTA-2512 · KINEO-RECONEXAO-MESMO-FILME-2026-10-13
     if (!pedidoPagoNaVolta2512) { // FILME-NA-VOLTA-2512
+    if (!episodioPago2612) { // TEMPORADA-2612 — a temporada foi comprada à parte: não pede plano
     if (!kidsPedidoAdmitido) { // KINEO-KIDS-VENDA-2010 — o pedido infantil admitido pula o gate de plano (o saldo abaixo segue cobrando). Só linhas ACRESCENTADAS: os gates de dentro são os da base.
     if (!regionFreeFilmAdmitted) { // KINEO-SAIDA-REGIAO-2026-10-07 — o filme grátis de região admitido pula o gate de plano (o saldo abaixo segue cobrando). Só linhas ACRESCENTADAS: o gate de dentro é o da base.
     if (!isPaidUser && !trialActive) {
@@ -2882,6 +2901,7 @@ ${prompt}`) } catch { return null } })()
     }
     } // KINEO-SAIDA-REGIAO-2026-10-07 — fim do `if (!regionFreeFilmAdmitted)`
     } // KINEO-KIDS-VENDA-2010 — fim do `if (!kidsPedidoAdmitido)`
+    } // TEMPORADA-2612 — fim do `if (!episodioPago2612)`
     } // FILME-NA-VOLTA-2512 — fim do `if (!pedidoPagoNaVolta2512)`
 
     // ═══ KINEO-TRIAL-STALL-2026-08-14 (fase 2, item 3) ═══════════════════════
@@ -2921,6 +2941,7 @@ ${prompt}`) } catch { return null } })()
     let hold: UnsettledHold = EMPTY_HOLD
     let liveRelease: LiveHoldRelease = NO_LIVE_RELEASE
     // PEDIDO-FECHADO-2412 — o crédito DESTE pedido está voltando agora: o saldo lido é o de antes da volta. Espera, em vez de abrir os planos.
+    const saldoDaPessoa2612 = balance; if (episodioPago2612) balance = Math.max(balance, cost) // TEMPORADA-2612 — o saldo dela não conta nem é tocado; volta ao número real logo depois do portão
     if (balance < cost && pedido2412?.status === 'pending' && pedidoAindaVivo(pedido2412.startedAt, Date.now()) && !(await geracaoJaDebitada(user.id, generationId))) { // PEDIDO-FECHADO-2412 · KINEO-RECONEXAO-MESMO-FILME-2026-10-13
       const agora2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
       if (agora2412?.status === 'released' && !fechadoPorSaldo(agora2412.resolutionReason)) return responderFechado2412(agora2412.resolutionReason) // PEDIDO-FECHADO-2412
@@ -3185,6 +3206,7 @@ ${prompt}`) } catch { return null } })()
         { status: 402 }
       )
     }
+    if (episodioPago2612) balance = saldoDaPessoa2612 // TEMPORADA-2612
     if (reconexaoDoMesmoFilme) balance = saldoDaReconexao // KINEO-RECONEXAO-MESMO-FILME-2026-10-13
 
     // KINEO-353A.1 — MOTOR REAL. O #353A gravava `engine: 'hollywood'` no
@@ -3392,6 +3414,11 @@ ${prompt}`) } catch { return null } })()
       if (creditCost === 0 && paidKling4Promo?.isFree) {
         const authorized = await verifyKling4PromoReservation(cinematicAdmin, { userId: user.id, jobId: generationId, kind: 'film', seconds: duration })
         return { ok: authorized, balance, insufficient: false, error: authorized ? '' : 'promotion reservation unavailable' }
+      }
+      // TEMPORADA-2612 — o episódio é cobrado da reserva dele, no banco; o débito de sempre, logo abaixo, não muda.
+      if (episodioPago2612) {
+        const t = await debitarDaTemporada2612({ runId: episodioPago2612.run, userId: user.id, renderId: billingReference, cost: creditCost, generationId }) // TEMPORADA-2612
+        return t.error || typeof t.data !== 'number' ? { ok: false, balance: 0, insufficient: false, error: t.error?.message ?? 'no balance returned' } : { ok: true, balance: t.data, insufficient: false, error: '' }
       }
       const { data, error } = await debitVideoCredits(supabase, {
         userId: user.id,
@@ -3750,11 +3777,12 @@ ${prompt}`) } catch { return null } })()
       PAID_PLANS.has(currentPlan) ||
       freeWeeklyAdmitted || // KINEO-E4-SAIDA-B-2026-09-29: admitido acima pela cota semanal (15 s, Seedance, país da lista); o saldo abaixo segue cobrando
       regionFreeFilmAdmitted || // KINEO-SAIDA-REGIAO-2026-10-07: admitido acima pelo filme grátis de região (15 s, Seedance, 1 por conta); o saldo abaixo segue cobrando
+      episodioPago2612 !== null || // TEMPORADA-2612
       kidsPedidoAdmitido || // KINEO-KIDS-VENDA-2010: admitido acima pelo pedido infantil (run pendente deste generationId); o saldo abaixo segue cobrando o crédito que o cron financiou
       isTrialActive(currentProfile)
     const currentBalance = Math.max(0, currentProfile.video_credits)
     const heldByOtherJobs = Math.max(0, holds.totalHeld - cost)
-    if (!currentPaid || (cost > 0 && holds.totalHeld > currentBalance)) {
+    if (!currentPaid || (!episodioPago2612 && (cost > 0 && holds.totalHeld > currentBalance))) {
       await releaseBirthClaim('insufficient_available_credits')
       return NextResponse.json(
         {
@@ -4005,7 +4033,7 @@ ${prompt}`) } catch { return null } })()
     if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {
       let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
       // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
-      if (!fit.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration))) fit = { ...fit, ok: true, missingWords: 0 }
+      if (!fit.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration) * Math.min(1, parsedScript.speed ?? 1), narrationLanguage.language)) fit = { ...fit, ok: true, missingWords: 0 }
       // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29 — a duração curta que o MOTOR oferece (15 s; 30 s na
       // [KINEO-DURACOES-CURTAS-2026-09-29] hollywood — lib/durationByEngine supportedDurationsFor) não é "alvo fantasma": sem isto o resgate/aterrissagem abaixo trocava o
       // [KINEO-DURACOES-CURTAS-2026-09-29] 15 pedido por 35 só para escrever a recusa ("you asked for a 35-second video" a quem pediu 15). Fora dos curtos, a lista de sempre.
@@ -4358,7 +4386,8 @@ ${prompt}`) } catch { return null } })()
     if (duration < duracaoCobrada) {
       const precoEntregue = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration) // KINEO-ESTRELA-DO-FILME-2026-09-29: a estrela da duração entregue (a diferença dela volta junto)
       const diferenca = cost - precoEntregue
-      if (diferenca > 0) {
+      // TEMPORADA-2612 — na temporada a diferença não volta como crédito: o episódio foi comprado inteiro, e o saldo da pessoa não entra na conta.
+      if (diferenca > 0 && !episodioPago2612) {
         try {
           // AJUSTE-PRECO-JUNTO-2512 — o crédito e o registro dele entram na MESMA transação, uma vez por cobrança (migrations_pending/2026-12-25_ajuste_preco_junto_2512.sql).
           const { data: devolvido, error: ajusteErr } = await cinematicAdmin.rpc('adjust_cinematic_price_2512', { p_render: billingReference, p_user: user.id, p_delivered: precoEntregue,
@@ -4452,7 +4481,10 @@ ${prompt}`) } catch { return null } })()
     // Text-only continuation. The existing image-reference experiment stays independent and off.
     const castParent = !qualidadeHerdada && !seriesParentVideoId0612 && !desenhoInfantil.ativo && !body.characterId && !estrelaAtiva && !tagFacelessPresente
       ? lerSeriesParentVideoId0612({ series_parent_video_id: (body as {series_text_parent?: unknown}).series_text_parent }) : null
-    const herancaPersonagem0612: HerancaDoPersonagem0612 | null = seriesParentVideoId0612
+    // TEMPORADA-2612 — episódio de uma temporada pedida: o rosto do piloto já foi lido lá em cima, antes da cobrança.
+    const herancaPersonagem0612: HerancaDoPersonagem0612 | null = herancaDaTemporada2612
+      ? herancaDaTemporada2612
+      : seriesParentVideoId0612
       ? await carregarHerancaDoFilme1_0612(cinematicAdmin, user.id, seriesParentVideoId0612, (n) => (typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(n, { contexto: n }) : n))
       : castParent ? await import('@/lib/cinematic/episodeCast').then(m => m.readEpisodeCast(
         cinematicAdmin, serviceRoleKey, user.id, castParent, prompt, n => semFamosoNoTextoDoMotor2511(n, { contexto:n })
@@ -4762,6 +4794,15 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       if (personagem.ativo && classicVisualMode === 'character_story' && personagemElenco.elenco.length) {
         classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco)
         classicVisualPolicy.elenco = elencoSecundario(personagemElenco.elenco)
+      }
+    }
+    // KINEO-FICHA-LIMPA-2612 — a última conferência da ficha de gente: sem a cena, sem papel que não é gente e, em filme de foto, sem palavra de desenho
+    if (!qualidadeHerdada && !customLead && !estrelaFicha && !desenhoInfantil.ativo && personagem.ativo && personagemElenco.elenco.length > 0) {
+      const limpo2612 = elencoLimpo2612(personagemElenco.elenco, { foto: filmeFotorreal(styleAnchor), pedido: `${typeof body.original_idea === 'string' ? body.original_idea : ''} ${prompt}` })
+      if (limpo2612.mudou.length > 0) {
+        personagemElenco.elenco = limpo2612.elenco; personagemElenco.casting = `${personagemElenco.casting}+limpa2612`
+        if (classicVisualMode === 'character_story') { classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco); const sec2612 = elencoSecundario(personagemElenco.elenco); if (sec2612.length > 0) classicVisualPolicy.elenco = sec2612 }
+        console.log(`[personagem] gen=${generationId} ${FICHA_LIMPA_2612_VERSAO}: ${limpo2612.mudou.length} ficha(s)`)
       }
     }
     // KINEO-QUALIDADE-TODOS-MOTORES-2910 — signed snapshot shared by both engine branches.
