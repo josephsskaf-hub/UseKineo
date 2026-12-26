@@ -40,7 +40,8 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { BUSINESS_PRICES, TIER_CREDITS, TIER_PRICES, type CheckoutTier } from '@/lib/checkoutPricing'
+import { BUSINESS_PRICES, TIER_PRICES, type CheckoutTier } from '@/lib/checkoutPricing'
+import { creditosDoPlano, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import { PLANS } from '@/lib/pricing'
 // KINEO-TROCA-BUSINESS-2026-10-10 — a regra da troca do Business (cobrança agora, créditos só com a fatura paga).
 import type Stripe from 'stripe'
@@ -192,6 +193,7 @@ export async function POST(req: NextRequest) {
   }
   const trialing = sub.status === 'trialing'
   const plan = PLANS[target]
+  const regra = lerRegraDoCredito(sub.metadata?.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612 — trocar de plano não muda a regra: o carimbo segue no ...sub.metadata
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !svc) return NextResponse.json({ error: 'env_missing' }, { status: 500 })
@@ -217,7 +219,7 @@ export async function POST(req: NextRequest) {
       metadata: {
         ...sub.metadata,
         tier: target,
-        plan_credits: String(TIER_CREDITS[target]),
+        plan_credits: String(creditosDoPlano(target, regra)),
         plan_changed_from: currentTier ?? 'unknown',
         plan_changed_at: new Date().toISOString(),
       },
@@ -231,7 +233,7 @@ export async function POST(req: NextRequest) {
 
   // Perfil: plano na hora; créditos sobem só no upgrade de assinatura ativa.
   const before = Number(profile.video_credits ?? 0)
-  const delta = !trialing && currentTier ? Math.max(0, TIER_CREDITS[target] - TIER_CREDITS[currentTier]) : 0
+  const delta = !trialing && currentTier ? Math.max(0, creditosDoPlano(target, regra) - creditosDoPlano(currentTier, regra)) : 0
   const admin = createAdminClient(url, svc, { auth: { persistSession: false, autoRefreshToken: false } })
   const patch: Record<string, unknown> = { plan: trialing ? `${target}_trial` : target, is_pro: true }
   if (delta > 0) patch.video_credits = before + delta
@@ -299,13 +301,14 @@ async function businessSwitch(input: {
   if (currency !== 'usd' && currency !== 'brl') return NextResponse.json({ error: 'currency_needs_support', currency }, { status: 409 })
   const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id ?? null
   const nowMs = Date.now()
+  const regra = lerRegraDoCredito(sub.metadata?.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612
 
   if (direction === 'upgrade') {
     const from = input.currentTier as CheckoutTier
     // A cobrança é AGORA, no cartão salvo: assinatura que não cobra sozinha não tem como cumprir a regra.
     if (sub.collection_method !== 'charge_automatically') return NextResponse.json({ error: 'payment_needs_support' }, { status: 409 })
     const amountMinor = planSettlementAmountMinor(BUSINESS_TIER, 'monthly', currency, BUSINESS_PRICES.usd)
-    const creditsPending = businessUpgradeCredits(from)
+    const creditsPending = businessUpgradeCredits(from, regra)
     const upgradeAt = new Date(businessWindowStartMs(nowMs)).toISOString()
     let productId: string
     try {
@@ -411,7 +414,7 @@ async function businessSwitch(input: {
       ok: true, preview: true, direction, from: BUSINESS_TIER, to: target, currency,
       charged_now_minor: 0,
       monthly_minor: amountMinor,
-      credits_per_month: TIER_CREDITS[target],
+      credits_per_month: creditosDoPlano(target, regra),
       credits_now: input.creditsBefore,
       effective_at: effectiveAt,
     })
@@ -444,7 +447,7 @@ async function businessSwitch(input: {
         currency,
         productId,
         unitAmount: amountMinor,
-        phaseMetadata: businessDowngradePhaseMetadata(target, effectiveAt, new Date(nowMs).toISOString()),
+        phaseMetadata: businessDowngradePhaseMetadata(target, effectiveAt, new Date(nowMs).toISOString(), regra),
       }),
     })
   } catch (e) {

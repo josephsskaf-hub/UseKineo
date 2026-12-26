@@ -923,6 +923,11 @@ if (process.argv.includes('--episodio-1212')) {
   await testEpisodeCheckout({ makeEnv, newBrowser, creates, fakeReq, requestBrowser, ORIGIN })
   process.exit(0)
 }
+if (process.argv.includes('--credito-por-segundo-2612')) {
+  const { testCreditoPorSegundo } = await import('./test-support/caixa-credito-2612.mjs')
+  await testCreditoPorSegundo({ makeEnv, newBrowser, creates, lastCreate, deliver, checkoutGet, sessionIdFromLocation, guestPurchase, requestBrowser })
+  process.exit(0)
+}
 if (process.argv.includes('--portao-igual-1012')) {
   const { testPostCheckout } = await import('./test-support/checkout-post-igual-1012.mjs')
   await testPostCheckout({ makeEnv, newBrowser, creates, fakeReq, requestBrowser, ORIGIN })

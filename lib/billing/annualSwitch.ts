@@ -45,6 +45,7 @@ import {
 } from '@/lib/checkoutPricing'
 import { addUtcMonths, annualRefillCredits, annualTierFromMetadata } from '@/lib/billing/annualRefill'
 import { renewalCreditsForInvoice } from '@/lib/settlementCurrency'
+import { cotaDaAssinatura } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { MONTH2_ANNUAL_OFFER, MONTH2_ANNUAL_PERCENT_OFF } from './month2AnnualOffer'
 
@@ -196,10 +197,11 @@ export type AnnualSwitchCredits = {
   same: boolean
 }
 
-export function annualSwitchCredits(tier: CheckoutTier, monthlyMinor: number, annualMinor: number, currency: string): AnnualSwitchCredits {
-  const perMonthToday = renewalCreditsForInvoice(tier, monthlyMinor, currency)
-  const perMonthAfter = annualRefillCredits(tier, annualMinor, currency)
-  const nextAnnualRenewalMonth0 = renewalCreditsForInvoice(tier, annualMinor, currency)
+export function annualSwitchCredits(tier: CheckoutTier, monthlyMinor: number, annualMinor: number, currency: string, metadata?: Record<string, string> | null): AnnualSwitchCredits {
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — com o carimbo na assinatura, os três números são a cota da regra dela
+  const perMonthToday = cotaDaAssinatura(tier, metadata, renewalCreditsForInvoice(tier, monthlyMinor, currency))
+  const perMonthAfter = cotaDaAssinatura(tier, metadata, annualRefillCredits(tier, annualMinor, currency))
+  const nextAnnualRenewalMonth0 = cotaDaAssinatura(tier, metadata, renewalCreditsForInvoice(tier, annualMinor, currency))
   return { perMonthToday, perMonthAfter, nextAnnualRenewalMonth0, same: perMonthToday === perMonthAfter }
 }
 

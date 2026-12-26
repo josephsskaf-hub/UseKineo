@@ -17,6 +17,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { applePlanOnTop } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import { siteRenewalMark } from '@/lib/credits/renewalBalance'
+import { cotaPelaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditosDoTrilhoAlternativo0812, type CheckoutTier } from '@/lib/checkoutPricing' // KINEO-STUDIO39-OMNI16-0812 — era TIER_CREDITS direto: a fatura do Studio de US$ 59 segue com 470
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,6 +34,12 @@ export class RetryableGrantError extends Error {
 export type SubscriptionColumn = 'dodo_subscription_id'
 
 export type GrantResult = { userId: string; before: number; after: number; resumed: boolean }
+
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a Dodo segue a regra que a conta já tem; sem conseguir ler, o fornecedor reenvia.
+async function cotaDodo(admin: AdminClient, input: { userId: string; tier: CheckoutTier; valorPagoUsdMinor?: number | null }): Promise<number> {
+  try { return await cotaPelaConta(admin, input.userId, input.tier, creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor)) }
+  catch { throw new RetryableGrantError(`Failed to read the account credit rule (${input.userId})`) }
+}
 
 /** Pacote único: SOMA créditos e marca pagante (saída sem marca d'água). */
 export async function grantOneTimePackCredits(
@@ -82,7 +89,7 @@ export async function grantSubscriptionPlan(
     valorPagoUsdMinor?: number | null
   },
 ): Promise<GrantResult> {
-  const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812
+  const credits = await cotaDodo(admin, input) // KINEO-STUDIO39-OMNI16-0812
   const { data: current, error: readErr } = await admin
     .from('profiles')
     .select(`video_credits, plan, is_pro, ${input.subscriptionColumn}`)
@@ -129,7 +136,7 @@ export async function renewSubscriptionCredits(
   admin: AdminClient,
   input: { userId: string; tier: CheckoutTier; subscriptionId: string; subscriptionColumn: SubscriptionColumn; valorPagoUsdMinor?: number | null },
 ): Promise<GrantResult> {
-  const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — renovação de US$ 59 segue com 470, como na Stripe
+  const credits = await cotaDodo(admin, input) // KINEO-STUDIO39-OMNI16-0812 — renovação de US$ 59 segue com 470, como na Stripe
   const { data: current, error: readErr } = await admin
     .from('profiles')
     .select('video_credits')

@@ -237,7 +237,8 @@ ok('nenhum número de preço/crédito digitado em dodoCatalog, grant, checkout o
 // TIER_CREDITS[tier] para tudo, menos a fatura Studio de US$ 59 legada (470). O helper é conferido aqui também.
 const libPricingDodo = ler('lib/checkoutPricing.ts')
 ok('lib/payments/grant.ts concede plano com TIER_CREDITS[tier] (via creditosDoTrilhoAlternativo0812, legado US$ 59 = 470)',
-  (libGrant.match(/const credits = creditosDoTrilhoAlternativo0812\(input\.tier, input\.valorPagoUsdMinor\)/g) || []).length === 2 &&
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma conta, agora por dentro de cotaDodo, que a troca pela cota da regra da conta quando ela é 'segundo'
+  (libGrant.match(/const credits = await cotaDodo\(admin, input\)/g) || []).length === 2 && libGrant.includes('cotaPelaConta(admin, input.userId, input.tier, creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor))') &&
   /export function creditosDoTrilhoAlternativo0812\([^)]*\): number \{\n\s*if \(tier === 'pro' && typeof valorPagoUsdMinor === 'number' && LEGACY_STUDIO_59_0812_USD_MINOR\.includes\(valorPagoUsdMinor\)\) return LEGACY_STUDIO_59_0812_CREDITS\n\s*return TIER_CREDITS\[tier\]\n\}/.test(libPricingDodo))
 ok('grant.ts falha ALTO (RetryableGrantError), nunca engole', (libGrant.match(/throw new RetryableGrantError\(/g) || []).length >= 6 && !/catch\s*\(/.test(libGrant))
 ok('grant de pacote escreve video_credits somado + has_paid:true (espelho da Stripe)', /\.update\(\{ video_credits: after, has_paid: true \}\)/.test(libGrant))
