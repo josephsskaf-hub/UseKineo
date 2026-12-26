@@ -1198,6 +1198,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     // quando não é o padrão, para que todo link existente continue idêntico.
     if (aspect !== '9:16') q.set('aspect', aspect)
     if (language !== 'en') q.set('language', language) // KINEO-IDIOMAS-15
+    else if (linguaTocadaRef.current) q.set('language_chosen', '1') // KINEO-LINGUA-DA-IDEIA-2612 — o inglês foi escolha da pessoa
     { const lingua = linguaDoRoteiro({ hint: language, explicita: linguaTocadaRef.current, texto: finalPrompt, motor: engine }); if (lingua.trocou) { q.set('language', lingua.language); void trackEvent('script_language_resolved', { version: LINGUA_DO_ROTEIRO_VERSAO, language: lingua.language, origem: lingua.origem, engine, surface: 'studio' }) } } // KINEO-ROTEIRO-NA-LINGUA-0411 — pedido em português não vira filme em inglês; a pessoa que escolheu a língua manda
     // KINEO-TRIAL-FIRST-HANDOFF-2026-08-30 — production showed 4 people
     // clicking the banner's premium first-delivery CTA, but only 1 completed
