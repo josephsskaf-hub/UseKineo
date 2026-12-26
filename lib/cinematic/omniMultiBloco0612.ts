@@ -16,7 +16,7 @@ import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epo
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
 import { eixoCurtoKling4 } from './cenaKling4'
-import { planoDoGeminiLigado2612, TETO_DO_PLANO_2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
+import { planoDoGeminiLigado2612, TETO_DO_PLANO_2612, citaPeloNome2612, textoDeQuemEstaEmCena2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -123,8 +123,10 @@ export interface CenaParaBlocoOmni0612 {
   voiceover: string
   seconds?: number
   stillUrl?: string | null
+  /** KINEO-PLANO-DO-GEMINI-2612 — o plano curto, só para o juiz do multibloco ler; o motor recebe `prompt`. */
+  resumo?: string | null
   /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala. */
-  partes?: ReadonlyArray<{ prompt: string; voiceover: string }>
+  partes?: ReadonlyArray<{ prompt: string; voiceover: string; resumo?: string | null }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
 }
@@ -293,6 +295,7 @@ function nomePrincipalDaRef0612(ref: ReferenciaOmni0612): { completo: string; to
 function textoCitaRef0612(texto: string, ref: ReferenciaOmni0612): boolean {
   const info = nomePrincipalDaRef0612(ref)
   if (!info) return false
+  if (planoDoGeminiLigado2612()) return citaPeloNome2612(texto, info.completo, info.tokens) // KINEO-PLANO-DO-GEMINI-2612 — a flor da roupa não é a personagem Rose
   return info.tokens.some((tok) => new RegExp(`\\b${escapaRe(tok)}\\b`, 'i').test(texto))
 }
 
@@ -309,7 +312,7 @@ export function vincularReferenciasNoPlano0612(
 ): string {
   const base = limpaEspaco(promptPlano)
   if (!refs.length || refs[0].identityOnly) return base
-  const alvoTexto = `${fraseDaCena} ${base}`
+  const alvoTexto = planoDoGeminiLigado2612() ? textoDeQuemEstaEmCena2612(base, fraseDaCena) : `${fraseDaCena} ${base}` // KINEO-PLANO-DO-GEMINI-2612
   const citadas: Array<{ idx: number; nome: string }> = []
   for (let i = 0; i < Math.min(2, refs.length); i++) {
     const info = nomePrincipalDaRef0612(refs[i])

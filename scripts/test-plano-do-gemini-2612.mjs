@@ -4,7 +4,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
-const NUM = 'lib/cinematic/planoDoGemini2612.ts', QUAL = 'lib/cinematic/filmQuality.ts', CENA = 'lib/cinematic/cenaKling4.ts', BLOCO = 'lib/cinematic/omniMultiBloco0612.ts', LONGO = 'lib/cinematic/omniLongoContinuidade0912.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
+const NUM = 'lib/cinematic/planoDoGemini2612.ts', QUAL = 'lib/cinematic/filmQuality.ts', CENA = 'lib/cinematic/cenaKling4.ts', BLOCO = 'lib/cinematic/omniMultiBloco0612.ts', LONGO = 'lib/cinematic/omniLongoContinuidade0912.ts', JUIZ = 'lib/cinematic/juizMultiBloco1112.ts', DESP = 'lib/cinematic/omniMultiBlocoDespacho0612.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = t => t.replace(/\r\n/g, '\n')
 const mundo = (troca = null) => {
   const L = createOfflineLoader({ source: (rel, t) => {
@@ -13,7 +13,7 @@ const mundo = (troca = null) => {
     assert.equal(s.split(troca[1]).length, 2, 'alvo único: ' + troca[1])
     return s.replace(troca[1], () => troca[2])
   } })
-  return { K: L(CENA), B: L(BLOCO), N: L(NUM), st: L('lib/cinematic/sceneStyle.ts').deriveStyleAnchor('x') }
+  return { K: L(CENA), B: L(BLOCO), N: L(NUM), J: L(JUIZ), D: L(DESP), st: L('lib/cinematic/sceneStyle.ts').deriveStyleAnchor('x') }
 }
 // roteiro inventado: oito partes, duas por cena; as mesmas formas do corte (o objeto pego, o objeto na mão, a mancha)
 const PARTES = [
@@ -75,8 +75,51 @@ function prova(g) {
   assert.ok(!plano(g, PARTES[4][0], 2, ' Setting of this film: a wet platform.').includes('Place: '))
   assert.ok(plano(g, PARTES[4][0], 2, ' Setting as the customer asked: a quiet station.').includes('Place: a quiet station. '))
 }
+// quem está em cena: o nome na ação, na fala ou abrindo a ficha; adereço, parente citado e foto não chamam ninguém
+const REFS = [{ url: 'https://example.invalid/ida.jpg', tipo: 'humano', descricao: 'Ida, tall young woman' }, { url: 'https://example.invalid/rose.jpg', tipo: 'humano', descricao: 'Rose, older woman with grey hair' }]
+const FICHA_FLOR = 'Identity: Ida, exactly as the author wrote; as the request describes: ' + 'tall young woman with a loose black bun, brown eyes and a calm face, '.repeat(4) + 'with a red rose pinned to her collar and a photograph of Rose in her pocket.'
+function provaElenco(g) {
+  const liga = (acao, fala = 'She waits for the last train.', refs = REFS, natural = true) => g.B.vincularReferenciasNoPlano0612(acao, fala, refs, natural)
+  const dois = /Both Ida .* and Rose .*clearly visible together/
+  for (const natural of [true, false]) {
+    const so = liga('Photoreal film. Ida waits alone on the platform. ' + FICHA_FLOR + ' no readable text.', undefined, REFS, natural)
+    assert.ok(!dois.test(so) && /Ida \([^)]*\) clearly visible in the foreground/.test(so), so)
+    assert.ok(so.includes('red rose pinned to her collar'), 'a ficha segue inteira no plano')
+  }
+  assert.ok(!dois.test(liga('Photoreal film. Ida waits alone on the platform. Identity: Ida, tall young woman.', 'Ida still remembers Rose.')), 'sozinha: a fala não chama a outra')
+  assert.ok(!dois.test(liga('Photoreal film. Ida picks a rose in the garden. Identity: Ida, tall young woman.')), 'a flor não é a pessoa')
+  // quem está mesmo em cena continua chamado
+  assert.ok(dois.test(liga('Photoreal film. Ida hands the letter to Rose. Identity: Ida, tall young woman.')))
+  assert.ok(dois.test(liga('Photoreal film. They sit on the bench. Visible: Ida, tall young woman, black bun; Rose, older woman, grey hair. no readable text.')))
+  assert.ok(dois.test(liga('Photoreal film. Ida opens the door. Identity: Ida, tall young woman.', 'Ida lets Rose come in.')), 'a fala que cita as duas vale como hoje')
+  assert.ok(dois.test(liga('Photoreal film. IDA and ROSE cross the bridge.')))
+  // papel e nome composto valem em minúscula
+  assert.ok(/clearly visible in the foreground/.test(liga('Photoreal film. The diver surfaces near the boat.', 'It was cold.', [{ url: 'https://example.invalid/d.jpg', tipo: 'humano', descricao: 'Diver, 40s, grey beard' }])))
+  assert.ok(/clearly visible in the foreground/.test(liga('Photoreal film. The train conductor climbs the stairs.', 'It was cold.', [{ url: 'https://example.invalid/k.jpg', tipo: 'humano', descricao: 'Train Conductor, old man' }])))
+}
+// o juiz do protagonista lê o plano curto, com a abertura; o motor recebe a ação inteira; o que o resumo cortou ainda veta
+async function provaJuiz(g) {
+  const enche = 'while the wind lifts the snow around the empty benches and the brass lamp swings above the door, '.repeat(8)
+  const cenas = [0, 1, 2, 3].map(i => ({ prompt: `Photoreal film. A woman in a green shawl walks along platform ${i}, ${enche}and lifts a small blue tin box. Identity: a woman, green shawl.`, resumo: `Photoreal film. A woman in a green shawl walks along platform ${i}. Identity: a woman, green shawl.`, voiceover: `She walks along the cold platform number ${i} and waits for the slow train that brings one more box`, seconds: 7.5, stillUrl: `https://example.invalid/s${i}.jpg` }))
+  const ver = async (cs, extra = '') => {
+    let lido = null, foi = null; const pedidos = []
+    await g.D.despacharOmniMultiBloco0612({ modo: 'public', casaExata: false, ehStandard: true, estrelaAtiva: false, segundosAlvo: 30, aspecto: '9:16', cenas: cs.map((c, i) => (i === 2 && extra ? { ...c, prompt: c.prompt.replace(' Identity:', ' ' + extra + ' Identity:') } : c)), narracaoCompleta: cs.map(c => c.voiceover).join(' '), estiloVisual: 'photorealistic, ultra-detailed', manualShots: false,
+      revisarBlocos1112: async e => { foi = await g.J.juizDoMultiBloco1112({ ...e, modo: 'public', casaExata: false, descrever: async texto => { lido = texto; return { descricao: 'a woman in her thirties, green shawl', motivo: 'ok', usd: 0, ms: 1, naParte1: true, pessoa: true, noStill: true, podeReutilizar: true } } }); return foi && { prompts: foi.prompts, narracoes: foi.narracoes, protagonista: null } },
+      submit: async (input, model) => { pedidos.push(String(input.prompt)); return { requestId: 'r' + pedidos.length, request_id: 'r' + pedidos.length, model } } })
+    return { lido, foi, pedidos }
+  }
+  const com = await ver(cenas)
+  assert.ok(com.foi && com.lido, 'o juiz foi chamado')
+  assert.ok(com.lido.startsWith('STILL OF PART 1') && com.lido.length <= 6000 && !com.lido.includes('brass lamp swings'), 'o juiz lê o resumo com a abertura')
+  assert.equal(com.foi.planoDoStillEnviado, true); assert.equal(com.foi.protagonistaNoStill, true)
+  assert.ok(com.pedidos.length >= 2 && cenas.every((_, i) => com.pedidos.join('\n').includes(`platform ${i}, while the wind`)) && com.pedidos.join('\n').split('lifts a small blue tin box').length >= 5, 'o motor recebe a ação inteira')
+  const outra = await ver(cenas, 'Another woman takes the box.')
+  assert.ok(!outra.lido.includes('Another woman') && outra.foi.protagonista === null && outra.foi.motivoProtagonista === 'elenco_ambiguo', 'a segunda mulher que o resumo cortou ainda veta')
+  const sem = await ver(cenas.map(({ resumo, ...c }) => c))
+  assert.notEqual(sem.foi?.protagonistaNoStill, true, 'a contraprova do defeito: com o plano inteiro o juiz perde a abertura')
+}
 if (process.argv[2] === 'dedo') { console.log(dedo(mundo())); process.exit(0) }
-prova(mundo())
+prova(mundo()); provaElenco(mundo()); await provaJuiz(mundo())
 // o corte de antes existe: com o texto do Kling 4 o bloco perde as ações
 const g0 = mundo()
 const antes = blocos(g0, (a, i) => g0.K.promptDaCenaKling4(pleno(a, g0.st), g0.st, i)).join('\n')
@@ -97,7 +140,9 @@ const MUTANTES = [
   [CENA, '&& !planoQueACenaJaTem(gratis ? semEixoDoFilmeGratis(prompt) : prompt, style)', ''], [CENA, 'hoje.includes(`${eixo}. `) && ', ''],
   [CENA, "!hoje.includes('Place: ') && !/Setting as the customer asked:/.test(prompt) ? plano", "false ? plano"], [CENA, " && !/Setting as the customer asked:/.test(prompt) ? plano", " ? plano"],
   [BLOCO, 'planoDoGeminiLigado2612() ? TETO_DO_PLANO_2612 : 512', '512'], [LONGO, "planoDoGeminiLigado2612() ? /\\bIdentity:\\s/.exec(t) : null", 'null'],
+  [BLOCO, 'if (planoDoGeminiLigado2612()) return citaPeloNome2612(texto, info.completo, info.tokens)', ''], [BLOCO, 'planoDoGeminiLigado2612() ? textoDeQuemEstaEmCena2612(base, fraseDaCena) : ', ''], [NUM, 'const cena = soQuemAparece2612(plano)', 'const cena = plano'], [NUM, ' && !PAPEL.test(t)', ''], [NUM, ' && !(t === completo && /\\s/.test(t))', ''],
+  [DESP, '...(paraLer ? { paraLer } : {}),', ''], [JUIZ, 'castConflict(textoDoJuiz + inteiro2612,', 'castConflict(textoDoJuiz,'],
 ]
 let caiu = 0
-for (const m of MUTANTES) { let passou = true; try { prova(mundo(m)) } catch (e) { if (/alvo único/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova passou: ' + m[1].slice(0, 80)); caiu++ }
+for (const m of MUTANTES) { let passou = true; try { prova(mundo(m)); provaElenco(mundo(m)); await provaJuiz(mundo(m)) } catch (e) { if (/alvo único/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova passou: ' + m[1].slice(0, 80)); caiu++ }
 console.log(`ok: plano do Gemini (8 partes inteiras, ${caiu}/${MUTANTES.length} contraprovas reprovadas)`)

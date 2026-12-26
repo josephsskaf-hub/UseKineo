@@ -4440,7 +4440,7 @@ ${prompt}`) } catch { return null } })()
     const guiasOmniMultiBloco1112 = casaExata0212 || OMNI_HERANCA_SEGUNDO_0812 === 'public'
     // KINEO-JUIZ-MULTIBLOCO-1112 [CEO 11/12 15:32 · QUALIDADE 2] — o juiz do multibloco: confere os pedidos de bloco (texto de tela, rubrica, mesmo
     // personagem, fecho no último, estilo em todos), conserta UMA vez e segue; grava juiz_multibloco_verdict. Os dois despachos do multibloco o recebem.
-    const revisarBlocos1112 = async (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => { // KINEO-PROTAGONISTA-VOLTA-1112: + planoDoStill
+    const revisarBlocos1112 = async (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null; paraLer?: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; planoDoStill: string | null } }) => { // KINEO-PROTAGONISTA-VOLTA-1112: + planoDoStill
       const v = await juizDoMultiBloco1112({ ...e, casaExata: casaExata0212, rubricaNaFala: rubricaLigada1112Rota }) // KINEO-JUIZ-PLANO-SO-TELA-1112: no 'Use my script as is' a fala do cliente não perde frase
       if (!v) return null
       void writeServerEvent({ name: JUIZ_MULTIBLOCO_EVENTO_1112, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: v.versao, generation_id: generationId, modo: 'observe_conserta', blocos: e.blocos.length, com_referencia: e.temReferencia, aprovado: v.falhas.length === 0, falhas: v.falhas, consertos: v.consertos, sem_espaco: v.semEspaco, protagonista_descrito: Boolean(v.protagonista), motivo_protagonista: v.motivoProtagonista, protagonista_pessoa: v.protagonistaPessoa, protagonista_no_still: v.protagonistaNoStill, plano_do_still: Boolean(e.planoDoStill), plano_do_still_enviado: v.planoDoStillEnviado, /* KINEO-PROTAGONISTA-VOLTA-1112 */ cena_sem_acao: v.cenaSemAcao ?? [], /* KINEO-CENA-COM-ACAO-1112: bloco, plano, palavras de cena, palavras da fala, consertou */ usd: Number(v.usd.toFixed(6)), ms: v.ms, mudou: v.mudou } }).catch(() => {})
@@ -8447,7 +8447,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         })?.map((p, k) => {
           const inteiro = promptDaCenaKling4(p.prompt, styleAnchor, i, false, noGemini2612) // KINEO-PLANO-DO-GEMINI-2612
           const curto = typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(inteiro, epocas2512.partes[grupo[k]] ?? '') : inteiro // KINEO-EPOCA-POR-CENA-2512
-          try { return { ...p, prompt: canonico0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112.apelidos, descritores: canonico0112.descritores, semGente: false, fichas: elencoDoAjuste.map((f) => f.canonica), max: tetoDoPlano2612 }) : curto } } catch { return { ...p, prompt: curto } }
+          const resumo = noGemini2612 ? { resumo: promptDaCenaKling4(p.prompt, styleAnchor, i) } : {}
+          try { return { ...p, ...resumo, prompt: canonico0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112.apelidos, descritores: canonico0112.descritores, semGente: false, fichas: elencoDoAjuste.map((f) => f.canonica), max: tetoDoPlano2612 }) : curto } } catch { return { ...p, prompt: curto } }
         }) ?? null
       }) ?? null
       return (i: number) => planosPorCena2412?.[i] ?? null
@@ -10018,7 +10019,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           estrelaAtiva,
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
           aspecto: aspectRequested,
-          cenas: scenes.map((s, i) => ({ prompt: (typeof planoNoMotor2612 === 'function' ? planoNoMotor2612(i) : null) ?? kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
+          cenas: scenes.map((s, i) => ({ prompt: (typeof planoNoMotor2612 === 'function' ? planoNoMotor2612(i) : null) ?? kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof planoNoMotor2612 === 'function' && planoNoMotor2612(i) ? { resumo: kling4Prompts[i] } : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
           referencias: extrairReferenciasMultiBloco0612({
@@ -10087,7 +10088,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           estrelaAtiva,
           segundosAlvo: duration,
           aspecto: aspectRequested,
-          cenas: scenes.map((s, i) => ({ prompt: (typeof planoNoMotor2612 === 'function' ? planoNoMotor2612(i) : null) ?? kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
+          cenas: scenes.map((s, i) => ({ prompt: (typeof planoNoMotor2612 === 'function' ? planoNoMotor2612(i) : null) ?? kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof planoNoMotor2612 === 'function' && planoNoMotor2612(i) ? { resumo: kling4Prompts[i] } : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
           cartoon: longCartoon,

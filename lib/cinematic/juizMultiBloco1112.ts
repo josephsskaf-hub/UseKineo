@@ -334,10 +334,14 @@ export async function juizDoMultiBloco1112(args: {
   casaExata?: boolean
   /** KINEO-PROTAGONISTA-VOLTA-1112 — o plano da cena cujo still abre a Parte 1 (null = sem prova: o still não vira referência) */
   planoDoStill?: string | null
+  /** KINEO-PLANO-DO-GEMINI-2612 — os mesmos blocos com o plano curto: é o que o modelo lê. O conserto e os vetos olham também o plano inteiro. */
+  paraLer?: { blocos: readonly BlocoParaJuiz1112[]; planoDoStill: string | null }
   descrever?: (texto: string) => Promise<{ descricao: string | null; motivo: string; usd: number; ms: number; naParte1?: boolean; pessoa?: boolean; noStill?: boolean; podeReutilizar?: boolean; textoEnviado?: string }>
 }): Promise<(VereditoMultiBloco1112 & { versao: string; protagonista: string | null; protagonistaNaParte1: boolean; protagonistaPessoa: boolean; protagonistaNoStill: boolean; planoDoStillEnviado: boolean; motivoProtagonista: string; usd: number; ms: number }) | null> {
   if (!juizMultiBlocoLigado1112(args.modo ?? JUIZ_MULTIBLOCO_1112, args.casaExata === true)) return null
   const inicio = Date.now()
+  const lidos = args.paraLer?.blocos ?? args.blocos, stillLido = args.paraLer ? args.paraLer.planoDoStill : args.planoDoStill // KINEO-PLANO-DO-GEMINI-2612
+  const inteiro2612 = args.paraLer ? '\n' + args.blocos.map((b) => partes(b.prompt).planos.map((p) => p.replace(/\b(?:Visible(?:, seen from behind)?|Identity): [\s\S]*$/, '')).join('\n')).join('\n') : '' // a ação inteira, sem a ficha: um segundo ator ou a troca de roupa que o resumo cortou ainda veta
   try {
     let protagonista: string | null = null
     let protagonistaNaParte1 = false // KINEO-PROTAGONISTA-POR-STILL-1112
@@ -349,21 +353,21 @@ export async function juizDoMultiBloco1112(args: {
     const recurringSubject = !args.temReferencia && args.blocos.length > 1 && args.manualShots === false &&
       !!args.estiloVisual?.startsWith('photorealistic, ultra-detailed')
     if (!args.temReferencia && args.blocos.length > 1) {
-      const textoDoJuiz = (recurringSubject ? recurringSubjectInput : textoParaOProtagonista1112)(args.blocos, args.planoDoStill)
+      const textoDoJuiz = (recurringSubject ? recurringSubjectInput : textoParaOProtagonista1112)(lidos, stillLido)
       if (textoDoJuiz === null) {
         motivoProtagonista = 'contexto_incompleto'
       } else {
         const d = await (args.descrever ?? ((texto) => descreverProtagonista1112({ texto, recurringSubject })))(textoDoJuiz)
-        const bloco = blocoDoStill1112(args.planoDoStill)
+        const bloco = blocoDoStill1112(stillLido)
         const enviado = typeof d.textoEnviado === 'string' ? d.textoEnviado : textoDoJuiz
         // The whole review request must match before a description can be carried across parts.
         const completo = !recurringSubject || enviado === textoDoJuiz
         const prova = !!args.descrever || typeof d.textoEnviado === 'string'
         planoDoStillEnviado = bloco.length > 0 && (recurringSubject
-          ? prova && limpa(args.planoDoStill).length <= 600 && enviado.startsWith(bloco)
+          ? prova && limpa(stillLido).length <= 600 && enviado.startsWith(bloco)
           : enviado.includes(bloco))
-        const ambiguous = recurringSubject && !!d.descricao && castConflict(textoDoJuiz, d.descricao)
-        const conflict = recurringSubject && d.descricao ? gearConflict(textoDoJuiz, d.descricao) : 'none'
+        const ambiguous = recurringSubject && !!d.descricao && castConflict(textoDoJuiz + inteiro2612, d.descricao)
+        const conflict = recurringSubject && d.descricao ? gearConflict(textoDoJuiz + inteiro2612, d.descricao) : 'none'
         const staleOutfit = conflict === 'description'
         if (completo && !ambiguous && !staleOutfit) {
           protagonista = d.descricao
@@ -372,7 +376,7 @@ export async function juizDoMultiBloco1112(args: {
           // A visible subject does not authorize freezing a costume across cuts.
           protagonistaNoStill = Boolean(d.descricao) && planoDoStillEnviado && d.noStill === true &&
             (!recurringSubject || (d.podeReutilizar === true && protagonistaPessoa && protagonistaNaParte1 &&
-              conflict === 'none' && !unreliableOpening(limpa(args.planoDoStill))))
+              conflict === 'none' && !unreliableOpening(limpa(stillLido)) && (!args.paraLer || !unreliableOpening(limpa(args.planoDoStill)))))
         }
         motivoProtagonista = !completo ? 'contexto_incompleto' : ambiguous ? 'elenco_ambiguo'
           : staleOutfit ? 'figurino_variavel' : d.motivo
