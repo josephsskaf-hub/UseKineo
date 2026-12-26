@@ -1,0 +1,35 @@
+execucao 51929196757 · tipos success · montagem success
+
+## RESUMO
+total 60 · verdes 43 · novos 0 · vermelhos nos dois 17 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-meta95-personagem-2010.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-support/gerar-recibo-ficha-do-pedido-0911.mjs
+test-veo-marcado-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-desenho-ficha-rota-0312.mjs
+test-quem-esta-na-cena-1411.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-ficha-sem-nome-2511.mjs
+test-folha-pagante-0311.mjs
+test-juiz-ficha-2710.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-filme15-rosto-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
