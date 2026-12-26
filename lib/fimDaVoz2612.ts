@@ -33,19 +33,25 @@ function parecidas(a: string, b: string): number {
 
 function lerFim(roteiro: string, ouvido: string): { achadas: number; de: number; ultima: boolean } {
   const a = tokens(roteiro).slice(-ULTIMAS_PALAVRAS_2612), cauda = tokens(ouvido).slice(-(ULTIMAS_PALAVRAS_2612 + 4))
-  // onde a palavra foi ouvida pela última vez na cauda; vale também a partida ("night fall") e a colada na vizinha ("nightfall"), nunca a vizinha sozinha
-  const onde = (w: string, v?: string): number => {
-    const igual = cauda.lastIndexOf(w)
-    if (igual >= 0) return igual // a palavra certa vale antes da parecida ("çok" e "yok")
-    for (let k = cauda.length - 1; k >= 0; k--) {
-      if (parecidas(w, cauda[k]) >= 0.6 || (k > 0 && parecidas(w, cauda[k - 1] + cauda[k]) >= 0.6)) return k
-      if (v && parecidas(v + w, cauda[k]) >= 0.7 && parecidas(v + w, cauda[k]) > parecidas(v, cauda[k])) return k
+  // De trás para a frente, cada palavra gasta o lugar em que foi ouvida: a repetida ("corre, corre") precisa ser ouvida tantas vezes quantas foi escrita.
+  // Vale também a partida ("night fall") e a colada na vizinha ("nightfall"), nunca a vizinha sozinha.
+  const n = a.length - 1, lugar: number[] = a.map(() => -1)
+  let ate = cauda.length
+  for (let i = n; i >= 0; i--) {
+    const w = a[i], v = a[i - 1]
+    let k = -1
+    for (let c = ate - 1; k < 0 && c >= 0; c--) {
+      if (parecidas(w, cauda[c]) >= 0.6 || (c > 0 && parecidas(w, cauda[c - 1] + cauda[c]) >= 0.6)) k = c
+      else if (v && parecidas(v + w, cauda[c]) >= 0.7 && parecidas(v + w, cauda[c]) > parecidas(v, cauda[c])) k = c
     }
-    return -1
+    if (k < 0) continue
+    lugar[i] = k; ate = k
   }
-  const lugar = a.map((w, k) => onde(w, a[k - 1])), n = a.length - 1, numeros = a.filter((w, k) => lugar[k] < 0 && /\p{N}/u.test(w)).length // número que a voz lê por extenso numa língua sem tabela: não conta contra
-  // a última palavra ouvida ANTES da penúltima é de outra frase: a do fim não veio. E uma palavra parecida, sozinha, não prova: das três, duas têm de estar lá, em lugares diferentes ("nunca diga nunca")
-  return { achadas: lugar.filter((k) => k >= 0).length, de: a.length, ultima: lugar[n] >= 0 && !(n > 0 && lugar[n - 1] > lugar[n]) && new Set(lugar.filter((k) => k >= 0)).size * 2 > n - numeros }
+  const numeros = a.filter((w, k) => lugar[k] < 0 && /\p{N}/u.test(w)).length // número que a voz lê por extenso numa língua sem tabela: não conta contra
+  const achadas = lugar.filter((k) => k >= 0).length
+  // no fim mesmo: até duas palavras a mais da transcrição. Uma parecida sozinha não prova, e faltar a irmã de uma repetida é faltar o fim
+  const noFim = lugar[n] >= 0 && cauda.length - 1 - lugar[n] <= 2, irma = n > 0 && a[n - 1] === a[n] && lugar[n - 1] < 0
+  return { achadas, de: a.length, ultima: noFim && !irma && achadas * 2 > n - numeros }
 }
 
 /** A voz chegou ao fim do roteiro? Falta = a última palavra não foi ouvida. Sem transcrição, em outra escrita ou texto curto demais: não prova nada, e nada acontece. */
