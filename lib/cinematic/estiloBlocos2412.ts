@@ -23,8 +23,59 @@ export const PEDE_BLOCOS_2412: readonly RegExp[] = [
   /\b(?:roblox|minecraft|lego)[- ]style\b|\bvoxel\b/i,
 ]
 
+// ESTILO-3D-2612 — o pedido de boneco que não diz "animação": "cute 3D Viking characters", "personajes divertidos en 3D", "3D-Figuren", e o jogador que vive dentro do jogo de
+// blocos ("Dieser Roblox-Spieler war der größte Noob aller Zeiten"). Sem isto o filme nascia "Photoreal film." em cada cena, brigando com a própria descrição.
+// Só decide o ESTILO: não entra na lista do desenho (sceneStyle), que também LIMPA o texto da cena, para "3D characters" continuar na cena de quem escolheu realista.
+// Na dúvida nada muda: gravação real, quem faz ou vê 3D (artista, computador, tela, impresso, óculos) e a criança de verdade que joga ficam como estavam.
+export type ModoEstilo3d2612 = 'off' | 'public'
+/** 'off' = a leitura de antes. */
+export const ESTILO_3D_2612: ModoEstilo3d2612 = 'public'
+const inteira2612 = (alternativas: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternativas})(?![\\p{L}\\p{N}])`, 'iu')
+const TRES_D = String.raw`(?:3-?d|three-dimensional|tridimensional\p{L}*|tridimensionnel\p{L}*|dreidimensional\p{L}*|driedimensional\p{L}*|trójwymiarow\p{L}*|тр[её]хмерн\p{L}*|тривимірн\p{L}*|üç\s+boyutlu|ثلاثي\p{L}*\s+الأبعاد|تھری\s+ڈی|थ्री[\s-]?डी)`
+const EM_3D = String.raw`(?:(?:en|em|in|w|в)\s+(?:3-?d|tres\s+dimensiones|três\s+dimensões|trois\s+dimensions|tre\s+dimensioni|drei\s+dimensionen|drie\s+dimensies|trzech\s+wymiarach|тр[её]х\s+измерениях))`
+const BONECOS = String.raw`(?:characters?|personajes?|personagens|personagem|personnages?|personaggi?o?|muñecos?|bonec[oa]s?|figuren|charaktere|personages?|karakters?|postaci[ea]?|персонаж\p{L}*|דמויות|karakter\p{L}*|tokoh|nhân\s+vật|شخصي(?:ات|ة)|کردار\p{L}*|(?:पात्र|किरदार|कैरेक्टर)[\p{L}\p{M}]*)`
+/** O filme tem bonecos em 3D. */
+export const PEDE_3D_2612: readonly RegExp[] = [
+  inteira2612(String.raw`${TRES_D}[\s-]+(?:(?!(?:effect|technolog|games\b|of\b|for\b|with\b|that\b|which\b|the\b|to\b|in\b|on\b|and\b|or\b))[\p{L}'’-]+\s+){0,3}(?:characters?|figures?|creatures?|animals?|heroes|heroines?|hero|avatars?|mascots?|people|kids|figuren?|charakter(?:e|en)?|personages?|karakters?|персонаж\p{L}*|postaci[ea]?|karakter\p{L}*|کردار\p{L}*|(?:पात्र|किरदार|कैरेक्टर)[\p{L}\p{M}]*)|3-?b\s+karakter\p{L}*`),
+  inteira2612(String.raw`${BONECOS}\s+(?:[\p{L}'’-]+\s+){0,2}(?:${EM_3D}|${TRES_D})`),
+  inteira2612(String.raw`3-?d\s+(?:style|look|cgi)|(?:estilo|style|stile|stil|styl|стил\p{L}*)\s+3-?d`),
+]
+/** Gravação real pedida, ou alguém que faz, imprime ou assiste 3D: o "3D" é assunto, não estilo. */
+const ASSUNTO_2612 = inteira2612([
+  String.raw`live[- ]action|documentar(?:y|ies)|docuseries|(?:real|actual)\s+(?:footage|people|actors?|life|video)|(?:photo|hyper)-?realis\p{L}*|photographs?|print\p{L}*|glasses|headsets?|holograms?|artists?|sculpt\p{L}*|designers?|animators?|modell?ers?|developers?|software|computers?|laptops?|tablets?|screens?|monitors?|museums?|models?|maps?|tv|movies?|cinema|scan\p{L}*`,
+  String.raw`acción\s+real|documental(?:es)?|gente\s+real|personas\s+reales|fotorrealis\p{L}*|artistas?|diseñador\p{L}*|animador\p{L}*|ordenador(?:es)?|computador\p{L}*|pantallas?|impres\p{L}*|gafas|documentári\p{L}*|pessoas\s+reais|desenhista|telas?|óculos`,
+  String.raw`dokumentar\p{L}*|echte\s+menschen|fotorealis\p{L}*|künstler\p{L}*|designer\p{L}*|animator\p{L}*|rechner|bildschirm\p{L}*|(?:3-?d-?)?druck\p{L}*|gedruckt\p{L}*|(?:3-?d-?)?brillen?`,
+  String.raw`documentaires?|personnes\s+réelles|vraies?\s+personnes|photoréalis\p{L}*|artistes?|créat(?:eur|rice)s?|graphistes?|animat(?:eur|rice)s?|ordinateurs?|écrans?|imprim\p{L}*|lunettes|documentari\p{L}*|persone\s+reali|fotorealistic\p{L}*|schermi?o?|stampa\p{L}*|occhiali`,
+  String.raw`documentaires|echte\s+mensen|kunstenaars?|ontwerpers?|scherm\p{L}*|geprint\p{L}*|bril|dokument\p{L}*|prawdziwi\s+ludzie|artyst\p{L}*|komputer\p{L}*|ekran\p{L}*|druk\p{L}*|okular\p{L}*`,
+  String.raw`escult\p{L}*|bildhauer\p{L}*|sculpteu\p{L}*|scult\p{L}*|beeldhouwer\p{L}*|rzeźb\p{L}*|sanatçı\p{L}*|tasarımcı\p{L}*|bilgisayar\p{L}*|belgesel\p{L}*|yazıcı\p{L}*|seniman|layar|dokumenter|nghệ\s+sĩ|họa\s+sĩ|máy\s+tính|màn\s+hình|phim\s+tài\s+liệu`,
+  String.raw`скульптор\p{L}*|комп.ютер\p{L}*|екран\p{L}*|فنان\p{L}*|مصمم\p{L}*|كمبيوتر|حاسوب|شاشة|وثائقي\p{L}*|فنکار|کمپیوٹر|اسکرین|دستاویزی|(?:कलाकार|कंप्यूटर|स्क्रीन|वृत्तचित्र|डॉक्यूमेंट्री)[\p{L}\p{M}]*`,
+  String.raw`документальн\p{L}*|настоящи\p{L}*\s+люд\p{L}*|художни\p{L}*|дизайнер\p{L}*|компьютер\p{L}*|экран\p{L}*|печат\p{L}*|напечатан\p{L}*|очк\p{L}*|מחשב|אמן|מעצב\p{L}*|מסך|מודפס\p{L}*|משקפי\p{L}*|תיעודי`,
+].join('|'))
+const JOGADOR = String.raw`(?:players?|spieler(?:in|innen|n)?|jugador(?:a|es|as)?|jogador(?:a|es|as)?|joueu(?:r|se)s?|giocator[ei]|giocatric[ei]|spelers?|gracz(?:e|y|a)?|игрок\p{L}*)`
+const JOGADOR_DO_JOGO = inteira2612(String.raw`(?:roblox|minecraft)[- ]${JOGADOR}|${JOGADOR}\s+(?:(?:de|do|di|van|von|w|в)\s+)?(?:roblox|minecraft)`)
+/** Só o que existe dentro do jogo. "Skin" não prova: gente de verdade compra skin. */
+const DENTRO_DO_JOGO = inteira2612(String.raw`noobs?|bacon[- ]hair|obby|respawn\p{L}*|spawn\p{L}*|npcs?|lobby`)
+const VIDA_REAL = inteira2612([
+  String.raw`mom|mum|mother|dad|father|parents|(?:my|his|her|our|their|your|the|a)\s+son|daughter|brother|sister|school|classroom|bedroom|desk|keyboard|webcam|credit\s+card|police|buys?|bought|paid|pays|streamers?|youtubers?`,
+  String.raw`mutter|vater|eltern|sohn|tochter|bruder|schwester|schule|\p{L}*zimmer|schreibtisch|tastatur|kreditkarte|kauf\p{L}*|gekauft|bezahl\p{L}*|polizei`,
+  String.raw`madre|padres?|hij[oa]s?|herman[oa]s?|escuela|colegio|dormitorio|habitación|escritorio|teclado|tarjeta|compr\p{L}*|pag(?:a|ó|ar|ou)|policía|mãe|pais?|filh[oa]s?|irm(?:ão|ã)s?|escola|quarto|cartão|polícia`,
+  String.raw`mère|père|parents|fils|fille|frère|sœur|soeur|école|chambre|clavier|carte\s+(?:bancaire|de\s+crédit)|ach[eè]t\p{L}*|pa(?:ie|ye)\p{L}*|figli[oa]|fratello|sorella|genitori|scuola|camera\s+da\s+letto|cameretta|scrivania|tastiera|carta\s+di\s+credito|acquist\p{L}*|polizia`,
+  String.raw`moeder|vader|ouders|zoon|dochter|broer|zus|school|slaapkamer|bureau|toetsenbord|creditcard|koopt?|kocht|betaal\p{L}*|politie|mam[aąęy]|tat[aąęy]|syn\p{L}*|córk\p{L}*|brat|siostr\p{L}*|szko[lł]\p{L}*|pok[oó]j\p{L}*|kart\p{L}*|kup(?:uje|ił|iła|ić)|policj\p{L}*`,
+  String.raw`мам\p{L}*|пап\p{L}*|сын\p{L}*|доч\p{L}*|брат\p{L}*|сестр\p{L}*|школ\p{L}*|комнат\p{L}*|карт\p{L}*|покупа\p{L}*|купил\p{L}*|полици\p{L}*`,
+].join('|'))
+/** O personagem é o boneco de dentro do jogo: jogador de Roblox ou Minecraft, com sinal do jogo e sem sinal de vida real. */
+export const jogadorDentroDoJogo2612 = (texto: string | null | undefined): boolean => {
+  const t = String(texto ?? '')
+  return ESTILO_3D_2612 === 'public' && JOGADOR_DO_JOGO.test(t) && DENTRO_DO_JOGO.test(t) && !VIDA_REAL.test(t) && !ASSUNTO_2612.test(t)
+}
+/** O pedido inteiro é de filme com bonecos 3D (ou de blocos, pelo jogador do jogo). */
+export function pedeBoneco3d2612(texto: string | null | undefined): boolean {
+  const t = String(texto ?? '')
+  return ESTILO_3D_2612 === 'public' && (jogadorDentroDoJogo2612(t) || (!ASSUNTO_2612.test(t) && PEDE_3D_2612.some((re) => re.test(t))))
+}
+
 export function pedeBlocos2412(texto: string | null | undefined, modo: ModoEstiloBlocos2412 = ESTILO_BLOCOS_2412): boolean {
-  return modo === 'public' && PEDE_BLOCOS_2412.some((re) => re.test(String(texto ?? '')))
+  return modo === 'public' && (PEDE_BLOCOS_2412.some((re) => re.test(String(texto ?? ''))) || jogadorDentroDoJogo2612(texto))
 }
 
 /** Entra no lugar da frase do 3D da casa. Até 160 letras: é o teto do despacho (dispatchScenes). */
