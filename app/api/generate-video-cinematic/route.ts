@@ -24,6 +24,8 @@ import { planoComCloseSemMarca0112 } from '@/lib/cinematic/closeSemMarca0112' //
 import { travarElencoCanonico, pedidoSemGente, planoComElencoCanonico, elencoCanonicoLigado, ELENCO_CANONICO_0112_VERSAO, EVENTO_ELENCO_CANONICO_0112, type ElencoCanonico } from '@/lib/cinematic/elencoCanonico0112' // KINEO-ELENCO-CANONICO-0112 [dono 01/12 18:49 "B: só construir"] — uma ficha por personagem, descritor fixo, sem gente na maquete
 import { comSuperficieSemTexto } from '@/lib/cinematic/superficieSemTexto' // KINEO-CENA-PEDIDO-3010
 import { comSuperficieNoPlano } from '@/lib/cinematic/superficieSemTexto' // KINEO-BALAO-SEM-LETRA-1111
+import { enquadramentoCabe2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
+import { comEmbalagemDoFilme2612, filmeComMaterial2612 } from '@/lib/cinematic/embalagemDoMaterial2612' // KINEO-EMBALAGEM-DO-MATERIAL-2612 — uma regra só por filme
 import { semMarcoAnacronico } from '@/lib/cinematic/marcoAnacronico' // KINEO-MARCO-ANACRONICO-1111
 import { lugarDasCenas, lugarAridoDosPlanos, comLugarDoFilme } from '@/lib/cinematic/pessoaDoPedido' // KINEO-LUGAR-UNICO-1111
 import { KLING4_PLANO_FINAL, KLING4_PLANO_FINAL_VERSAO, planoFinalLigado, planoFinalEmMovimento } from '@/lib/kling4PlanoFinal' // KINEO-K4-PLANO-FINAL-1111
@@ -225,7 +227,7 @@ import { seedanceShortMarkedScenes } from '@/lib/durationByEngine' // [TRAVA 8.2
 import { decidirPlanoDeBroll } from '@/lib/cinematic/planoDeBroll' // [TRAVA 8.2 — vai do fundador 16/10 "vai nos 2"] KINEO-TRILHA-15S (linha própria)
 import { checarFalaCurtaDoMotor, scriptTooLongForShortFilmMessageDoMotor, pistasDosTrechos } from '@/lib/durationByEngine' // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29 (linha própria)
 import { describeScenesCovered, completeSceneDescriptions, hasSpeechArtifacts, type DescriptionCoverage } from '@/lib/cinematic/sceneDescriptions' // [TRAVA 8.2] KLING25-DESCRICOES-2026-09-28
-import { kling25FootageNeeded, kling25ShotCount, kling25SceneSeconds, kling25ClipsUsd, kling25WriterBudget, kling25AlignBudget, kling25AverageShotSeconds, kling25VerbatimPlan, kling25VisualHint, kling25SceneWordStarts, kling25PlanPace, kling25WordsFit, KLING25_CLIP_LOSS_SECONDS, kling25ApplyShotAxis, kling25StripShotAxis } from '@/lib/cinematic/klingShots' // KINEO-KLING25-PLANOS-5S-2026-09-28 · KINEO-KLING25-VARIEDADE-2026-09-28
+import { kling25FootageNeeded, kling25ShotCount, kling25SceneSeconds, kling25ClipsUsd, kling25WriterBudget, kling25AlignBudget, kling25AverageShotSeconds, kling25VerbatimPlan, kling25VisualHint, kling25SceneWordStarts, kling25PlanPace, kling25WordsFit, KLING25_CLIP_LOSS_SECONDS, kling25ApplyShotAxis, kling25ShotAxis, kling25StripShotAxis } from '@/lib/cinematic/klingShots' // KINEO-KLING25-PLANOS-5S-2026-09-28 · KINEO-KLING25-VARIEDADE-2026-09-28
 import { resolveCharacterVoice } from '@/lib/hollywood/characterVoice'
 import { veoVerbatimPlan, veoVisualHint, veoSceneSeconds, veoAssignedWords, veoClipsUsd, veoApplyShotAxis, veoStripShotAxis, veoFilmSeconds } from '@/lib/cinematic/veoShots' // [TRAVA 8.2] VEO-PLANOS-2026-09-29 — só wantsVeo
 import { veoFootageNeededAI, veoShotCountAI, veoAverageShotSecondsAI, veoAiPlan, VEO_MAX_SHOTS } from '@/lib/cinematic/veoShots' // [TRAVA 8.2] VEO-MODO-IA-2026-09-29 — só wantsVeo && !verbatim (linha própria: a rota só GANHA linhas)
@@ -6732,6 +6734,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         const luzHollywood = qualidadeHerdada ? null : luzDoPedido(pedidoDoCliente) // KINEO-UNIVERSAL-HOLLYWOOD-1111 [CEO 11/11, tabela de cobertura] — a luz do pedido e o relógio de ponteiros também na estrada hollywood (Kling 4 pago, H3, H3 Max, S25): antes só a clássica os tinha
         const lugarHollywood = qualidadeHerdada ? null : lugarDoPedidoDoCliente(pedidoDoCliente) // KINEO-LUGAR-DO-PEDIDO-1111 — o lugar do pedido também na estrada hollywood
         plan.scenes.forEach((scene, i) => { const base = comLugarDoPedido(relogioComPonteiros(quality.prompts[i]), lugarHollywood); const comSuperficie = comLuzDoPedido(comSuperficieSemTexto(base), luzHollywood); const comLuz = comLuzDoPedido(base, luzHollywood); scene.prompt = comSuperficie.length <= 2500 ? comSuperficie : comLuz.length <= 2500 ? comLuz : base }) // KINEO-UNIVERSAL-HOLLYWOOD-1111 — passou de 2500: sai primeiro a frase da superfície; a luz e o relógio ficam // KINEO-EMBALAGEM-SEM-LETRA-0411 — a estrada hollywood também descreve em positivo a superfície que ganha letra (o Kling 4 já tinha; agora Kling 3, H3, Omni e S25)
+        if (typeof filmeComMaterial2612 === 'function' && filmeComMaterial2612(plan.scenes.map((s) => s.prompt))) plan.scenes.forEach((scene) => { scene.prompt = comEmbalagemDoFilme2612(scene.prompt, true, 2500) }) // KINEO-EMBALAGEM-DO-MATERIAL-2612 — uma regra só por filme
         if (ideiaNaFicha && !qualidadeHerdada) plan.scenes.forEach((scene) => { scene.prompt = comIdeiaNaCena(scene.prompt, ideiaNaFicha, { semPessoa: tagFacelessPresente }) }) // KINEO-IDEIA-FICHA-ASSUNTO-1211 (C) — estrada hollywood (Kling 4 pago, H3, H3 Max, S25): pessoa e produto da ideia em todo plano
         plan.scenes.forEach((scene) => { scene.prompt = semMarcoAnacronico(scene.prompt) }) // KINEO-MARCO-ANACRONICO-1111 — o mesmo na estrada hollywood (Kling 4 pago, H3, H3 Max, S25)
         plan.styleSheet = styleAnchor.lookPhrase + styleAnchor.suffix
@@ -8291,7 +8294,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       // contrato de cena — nada do prompt é cortado (teto da fal 2.500 chars; corte só em fronteira de frase, cauda preservada).
       // O mesmo prompt alimenta o still FLUX (o i2v segue o enquadramento do still) e o clipe t2v. Seedance/Veo/Sora: o
       // ternário devolve o prompt de sempre, byte a byte. Guardião: scripts/test-kling25-variedade-2026-09-28.mjs.
-      .map((promptDaCena, sceneIndex) => (wantsKling ? kling25ApplyShotAxis(promptDaCena, sceneIndex) : promptDaCena))
+      .map((promptDaCena, sceneIndex) => (wantsKling && (typeof enquadramentoCabe2612 !== 'function' || enquadramentoCabe2612(kling25ShotAxis(sceneIndex), promptDaCena)) /* KINEO-ENQUADRAMENTO-CABE-2612 */ ? kling25ApplyShotAxis(promptDaCena, sceneIndex) : promptDaCena))
     // [TRAVA 8.2] VEO-PLANOS-2026-09-29 — o Veo 3.1 ganha o mesmo eixo determinístico por plano (veoApplyShotAxis = a rotação
     // do Kling, prefixada, nada cortado), aplicado no MESMO vetor que alimenta o still FLUX e o clipe. Fora do ternário acima
     // para o ponto do Kling ficar literal; Seedance/Sora: vetor intocado, byte a byte.
@@ -8413,7 +8416,11 @@ ${prompt}`, narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: v
     } // KINEO-ROMANCE-ADULTO-2026-10-13
 
     if (seedanceShortFilm) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = sanitizarObjetos15(classicScenePrompts[i], seedanceShortFilm) // KINEO-FILME15-PERFEITO-2610 — final visual vector, before still/clip; narration stays intact
-    for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = comSuperficieSemTexto(classicScenePrompts[i]) // KINEO-CENA-PEDIDO-3010 — revisor 29/10: lousa/tela/página/placa saíam com letra inventada; a superfície vai descrita em positivo (o motor não tem negativo)
+    for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = comSuperficieSemTexto(classicScenePrompts[i])
+    // KINEO-EMBALAGEM-DO-MATERIAL-2612 — a história tem uma garrafa de vidro: a regra do material vale em todas as cenas, nas fotos e nas partes
+    const materialDoFilme2612 = typeof filmeComMaterial2612 === 'function' && filmeComMaterial2612([...classicScenePrompts, ...parsedScript.segments.map((s) => s.pexelsQuery), prompt])
+    const embalagem2612 = (p: string, teto?: number) => (materialDoFilme2612 ? comEmbalagemDoFilme2612(p, true, teto) : p)
+    for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = embalagem2612(classicScenePrompts[i]) // KINEO-CENA-PEDIDO-3010 — revisor 29/10: lousa/tela/página/placa saíam com letra inventada; a superfície vai descrita em positivo (o motor não tem negativo)
     for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = semMarcoAnacronico(classicScenePrompts[i]) // KINEO-MARCO-ANACRONICO-1111 [CEO 11/11 noite, Mona Lisa 1911] — marco construído depois da época ("its iconic glass pyramid" de 1989 numa cena de 1913) vira o que estava ali; antes das imagens-chave
     { const luzPedida = qualidadeHerdada ? null : luzDoPedido(pedidoDoCliente); if (luzPedida) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = comLuzDoPedido(classicScenePrompts[i], luzPedida) } // KINEO-LUZ-DO-PEDIDO-1111 — a luz que o cliente pediu (só a luz, nunca a frase de ação) chega a toda cena (still e clipe); 657ad797: pedido de sol pelas janelas, prova saiu à noite
     { const lugarPedido = qualidadeHerdada ? null : lugarDoPedidoDoCliente(pedidoDoCliente); if (lugarPedido) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = comLugarDoPedido(classicScenePrompts[i], lugarPedido)
@@ -8480,7 +8487,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const textoDaCamera2612 = (visual: string, i: number, gratis: boolean): string | null => {
       if (typeof planoDoGeminiLigado2612 !== 'function' || !planoDoGeminiLigado2612() || semGente0112 || soBichos0112 || !visual) return null
       try {
-        const inteiro = promptDaCenaKling4(visual, styleAnchor, i, gratis, { gemini: true })
+        const daCena = promptDaCenaKling4(visual, styleAnchor, i, gratis, { gemini: true }), inteiro = typeof embalagem2612 === 'function' ? embalagem2612(daCena) : daCena // KINEO-EMBALAGEM-DO-MATERIAL-2612
         const canonico = canonico0112 ? planoComElencoCanonico(inteiro, { apelidos: canonico0112.apelidos, descritores: canonico0112.descritores, semGente: false, fichas: elencoDoAjuste.map((f) => f.canonica), max: TETO_DO_PLANO_2612 }) : inteiro
         return typeof planoComCloseSemMarca0112 === 'function' ? planoComCloseSemMarca0112(canonico, TETO_DO_PLANO_2612) : canonico
       } catch { return null }
@@ -8499,7 +8506,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             return semRosto ? sujeitoSemRosto(semNome) : semNome
           },
         })?.map((p, k) => {
-          const inteiro = promptDaCenaKling4(p.prompt, styleAnchor, i)
+          const daParte = promptDaCenaKling4(p.prompt, styleAnchor, i), inteiro = typeof embalagem2612 === 'function' ? embalagem2612(daParte, KLING4_PROMPT_MAX) : daParte // KINEO-EMBALAGEM-DO-MATERIAL-2612
           const curto = typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(inteiro, epocas2512.partes[grupo[k]] ?? '') : inteiro // KINEO-EPOCA-POR-CENA-2512
           const maior2612 = textoDaCamera2612(p.prompt, i, false) // KINEO-PLANO-DO-GEMINI-2612
           const camera2612 = maior2612 ? { inteiro: typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(maior2612, epocas2512.partes[grupo[k]] ?? '') : maior2612 } : {}
@@ -8620,7 +8627,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (q && a.timing.aspectRatio) Object.assign(r.timing, { aspectRatio: a.timing.aspectRatio }) // KINEO-KLING4-16X9-SEM-H3-0612 — preserva 16:9 em roteiros de 4+ seções
       if (q && a.timing.referenciaUnica) Object.assign(r.timing, { referenciaUnica: { ...a.timing.referenciaUnica, metades: q.grupos.flatMap((g) => g.map(() => g.length > 1)) } }) // KINEO-REFERENCIA-UNICA-2411 — o plano por seção leva a referência (sem o campo = o de hoje) · KINEO-REFERENCIA-UNICA-PUBLIC-2411: + quais planos são metade de cena fundida (a ficha ali é herança)
       { const ru1012 = 'referenciaUnica' in r.timing ? r.timing.referenciaUnica : undefined; if (typeof umRosto1012 !== 'undefined' && umRosto1012 && ru1012 && relato3011.planos?.um_rosto_por_papel?.sem_ficha.length) Object.assign(r.timing, { referenciaUnica: presencaSemUmRosto1012(ru1012, relato3011.planos.um_rosto_por_papel, r.prompts.length) }) } // KINEO-UM-ROSTO-POR-PAPEL-1012 — o plano que perdeu a ficha por esta regra não leva o @Image do personagem (objeto novo: a.timing fica intacto)
-      const r2 = { ...r, prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) } // KINEO-BALAO-SEM-LETRA-1111 [CEO 11/11] — a metade da cena fundida nasce da pista da seção depois da proteção de superfície: balão/página/tela dela ganha a frase sem letra aqui
+      const r2 = { ...r, prompts: r.prompts.map((p) => (typeof embalagem2612 === 'function' ? embalagem2612(comSuperficieNoPlano(p), KLING4_PROMPT_MAX) : comSuperficieNoPlano(p))) } // KINEO-BALAO-SEM-LETRA-1111 [CEO 11/11] — a metade da cena fundida nasce da pista da seção depois da proteção de superfície: balão/página/tela dela ganha a frase sem letra aqui
       const r3 = kling4PlanoVariado ? { ...r2, prompts: planosComEscalaVariada(r2.prompts, r2.approvedStills).prompts } : r2 // KINEO-K4-PLANO-VARIADO-1111 — escala diferente de plano a plano (nunca dois closes seguidos); plano com imagem-chave fica como está
       // KINEO-K4-PLANO-FINAL-1111 [CEO 11/11, alavanca 1, atrás de KLING4_PLANO_FINAL] — o último plano em movimento: o momento acontece e se completa na tela,
       // sem oração que só descreve nem câmera parada, e não termina num close (salvo com imagem-chave)

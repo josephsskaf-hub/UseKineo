@@ -11,6 +11,7 @@ import { TETO_DO_PLANO_2612 } from '@/lib/cinematic/planoDoGemini2612' // KINEO-
 import { kling25ShotAxis } from '@/lib/cinematic/klingShots'
 import type { StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { fraseUnicaDeSuperficie } from '@/lib/cinematic/superficieSemTexto'
+import { ENQUADRAMENTO_CABE_2612, enquadramentoCabe2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 
 export const CENA_KLING4_VERSAO = 'cena_kling4_3010_v1' as const
 /** Teto do KlingV4Shot.prompt (code points), o mesmo que buildKling4TrialInput respeita. */
@@ -75,6 +76,7 @@ export const PLANOS_DO_FILME_GRATIS: ReadonlyArray<readonly [string, string]> = 
   ['alto', 'High-angle shot looking down over the scene, slow descending crane move'],
 ]
 const FRASE: Record<string, string> = Object.fromEntries(PLANOS_DO_FILME_GRATIS)
+const CLOSE_CURTO_2612 = FRASE.close.split(', ').slice(0, 2).join(', ').length
 /** Preferência por posição: abertura médio; meio detalhe; fecho o momento final com o sujeito reconhecível (nunca close, nunca encolhe objeto pequeno). */
 const PREFERENCIA: Record<'abertura' | 'meio' | 'fecho', ReadonlyArray<string>> = {
   abertura: ['medio', 'lateral', 'baixo', 'final', 'alto'],
@@ -83,7 +85,7 @@ const PREFERENCIA: Record<'abertura' | 'meio' | 'fecho', ReadonlyArray<string>> 
 }
 // v3: só conta construção de CÂMERA — "a cast-iron pan", "in orbit", "a Zoom call", "a delivery drone", "a crane bird", "an old camera"
 // são objetos, não plano (a cena ficaria sem plano). "seen from above", "overhead", "bird's-eye", "over the shoulder" contam.
-const PLANO_DA_CENA_RE = /\b(?:extreme\s+close-up|close-up|closeup|close\s+up|macro\s+shot|detail\s+shot|medium(?:[- ]close)?\s+shot|medium\s+close-up|full\s+shot|long\s+shot|wide\s+(?:shot|angle|view|establishing)|wide-angle|establishing\s+shot|aerial\s+(?:shot|view|footage)|drone\s+(?:shot|view|footage)|overhead|bird'?s[- ]eye|top-down|seen\s+from\s+above|from\s+above|over[- ]the[- ]shoulder|tracking\s+shot|dolly\s+(?:shot|in|out|zoom)|push-in|push\s+in|pull-back|pull\s+back|pan(?:ning)?\s+shot|crane\s+shot|orbiting\s+shot|slow\s+zoom|zooms?\s+(?:in|out)|camera\s+(?:pans|tilts|orbits|zooms|tracks|follows|moves|pushes|pulls|glides|circles|rises|descends|cranes|dollies)|low[- ]angle|high[- ]angle|point[- ]of[- ]view|pov\s+shot|two-shot|handheld\s+(?:shot|camera))\b/i
+const PLANO_DA_CENA_RE = /\b(?:extreme\s+close-up|close-up|closeup|close\s+up|macro\s+shot|detail\s+shot|medium(?:[- ]close)?\s+shot|medium\s+close-up|full\s+shot|long\s+shot|wide\s+(?:shot|angle|view|establishing)|wide-angle|establishing\s+shot|aerial\s+(?:shot|view|footage)|drone\s+(?:shot|view|footage)|camera\s+[a-z]+\s+overhead|(?<!\b(?:fl(?:y|ies|ying|ew)|pass(?:es|ing|ed)?|soar(?:s|ing|ed)?|circl(?:e|es|ing|ed)|hover(?:s|ing|ed)?|roar(?:s|ing|ed)?|drift(?:s|ing|ed)?|glid(?:e|es|ing|ed)|hang(?:s|ing)?|hung|swing(?:s|ing)?|sway(?:s|ing)?|flicker(?:s|ing|ed)?|buzz(?:es|ing|ed)?|glow(?:s|ing|ed)?|light|lights|lamp|lamps|bulb|bulbs|sky|stars|clouds|birds|plane|planes)\s+)overhead(?!\s+(?:lights?|lamps?|bulbs?|wires?|cables?|compartments?|bins?|lockers?|fans?|pipes?|beams?|fluorescents?)\b)|bird'?s[- ]eye|top-down|seen\s+from\s+above|from\s+above|over[- ]the[- ]shoulder|tracking\s+shot|dolly\s+(?:shot|in|out|zoom)|push-in|push\s+in|pull-back|pull\s+back|pan(?:ning)?\s+shot|crane\s+shot|orbiting\s+shot|slow\s+zoom|zooms?\s+(?:in|out)|camera\s+(?:pans|tilts|orbits|zooms|tracks|follows|moves|pushes|pulls|glides|circles|rises|descends|cranes|dollies)|low[- ]angle|high[- ]angle|point[- ]of[- ]view|pov\s+shot|two-shot|handheld\s+(?:shot|camera))\b/i
 const corpoDoPrompt = (texto: string) => { const trava = TRAVA_DO_ESTILO_1011.exec(texto)?.[0] ?? ''; return { trava, corpo: texto.slice(trava.length) } }
 /** A família do plano que o texto da cena JÁ pede (null = a cena não diz plano nem câmera). */
 export function planoQueACenaJaTem(prompt: string, style?: StyleAnchor | null): string | null {
@@ -111,7 +113,9 @@ export function eixosDoFilmeGratis(prompts: ReadonlyArray<string>, style?: Style
   return textos.map((p, i) => {
     if (proprio[i]) return p
     const lista = n > 1 && i === n - 1 ? PREFERENCIA.fecho : i === 0 ? PREFERENCIA.abertura : PREFERENCIA.meio
-    const familia = lista.find((f) => !usadas.has(f)) ?? lista[0]
+    const cabem = lista.filter((f) => enquadramentoCabe2612(FRASE[f], p)) // KINEO-ENQUADRAMENTO-CABE-2612 — "close-up on a telling detail" não cai em cima de quem se vira ou da luz que apaga
+    if (!cabem.length) return p // o roteiro já disse de onde se olha
+    const familia = cabem.find((f) => !usadas.has(f)) ?? cabem[0]
     usadas.add(familia)
     const { trava, corpo } = corpoDoPrompt(p)
     return `${trava}${FRASE[familia]}. ${corpo}`
@@ -154,8 +158,12 @@ export function promptDaCenaKling4Com(compactar: (p: string, s: StyleAnchor) => 
   const curto = compactar(semMolduraParaKling4(prompt, style), style)
   const medio = /^[^.]+\. /.exec(curto)?.[0] ?? ''
   const eixo = gratis ? eixoGratis : eixoCurtoKling4(index) // KINEO-REPETICAO-FREE15-1011
-  const comEixo = eixo && comCamera ? `${medio}${eixo}. ${curto.slice(medio.length)}` : curto // KINEO-REPETICAO-FREE15-1011
-  const base = Array.from(comEixo).length <= camada ? comEixo : curto
+  // KINEO-ENQUADRAMENTO-CABE-2612 — no filme pago o rodízio não lia a cena: sai quando ela já diz o plano ou quando não cabe na ação. No grátis quem escolhe é eixosDoFilmeGratis
+  const cabe = gratis || ENQUADRAMENTO_CABE_2612 !== 'public' || (!!eixo && !planoQueACenaJaTem(prompt, style) && enquadramentoCabe2612(eixo, prompt))
+  const comEixo = eixo && comCamera && cabe ? `${medio}${eixo}. ${curto.slice(medio.length)}` : curto // KINEO-REPETICAO-FREE15-1011
+  // KINEO-ENQUADRAMENTO-CABE-2612 — o que entra no lugar do "close-up" cabe exatamente onde ele cabia (a diferença é de poucas letras, dentro da folga da camada): a troca não muda quais cenas levam enquadramento nem o espaço das proteções
+  const folga = gratis && eixo && ENQUADRAMENTO_CABE_2612 === 'public' && /^(?:Tracking|Low-angle|High-angle)/.test(eixo) ? CLOSE_CURTO_2612 - eixo.length : 0
+  const base = Array.from(comEixo).length + folga <= camada ? comEixo : curto
   // KINEO-CENA-PEDIDO-3010 — defeito 3: a superfície que costuma ganhar letra (lousa, tela, página, placa) vai descrita em positivo,
   // antes da cauda "Mouth closed", só se couber nos 512 (lib/cinematic/superficieSemTexto).
   const superficie = fraseUnicaDeSuperficie(prompt)

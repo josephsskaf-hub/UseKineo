@@ -58,7 +58,7 @@ function problems(over) {
   const cheio = 'Photoreal film. ' + 'A boy laughs among comic bubbles in the park, '.repeat(11).slice(0, 460) + ' Mouth closed, no speaking.'
   no(Array.from(cheio).length !== 503 || Array.from(U.comSuperficieNoPlano(cheio)).length > 512, `(e) passou de 512 (${Array.from(U.comSuperficieNoPlano(cheio)).length})`)
   const rota = over[ROTA] ?? read(ROTA)
-  no(!rota.includes('const r2 = { ...r, prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) }'), '(f) a rota não passa os planos do Kling 4 por comSuperficieNoPlano')
+  no(!rota.includes('const r2 = { ...r, prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) }') && !rota.includes("const r2 = { ...r, prompts: r.prompts.map((p) => (typeof embalagem2612 === 'function' ? embalagem2612(comSuperficieNoPlano(p), KLING4_PROMPT_MAX) : comSuperficieNoPlano(p))) }") /* PLANO-CABE-2612: a mesma passagem, com a regra de embalagem do filme por cima */, '(f) a rota não passa os planos do Kling 4 por comSuperficieNoPlano')
   return p
 }
 const atual = problems({})

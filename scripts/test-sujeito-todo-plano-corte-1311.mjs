@@ -21,7 +21,7 @@ const FRASE = 'a ninja cat running on rooftops (ginger)'
 
 function problemas(mut = {}) {
   const p = []
-  const L = createOfflineLoader({ source: (rel, t) => { const k = rel.replace(/\\/g, '/'); return mut[k] ? mut[k](t) : t } })
+  const L = createOfflineLoader({ source: (rel, t) => { const k = rel.replace(/\\/g, '/'); if (k === 'lib/cinematic/enquadramento2612.ts') return t.replace("ENQUADRAMENTO_CABE_2612: ModoEnquadramento2612 = 'public'", "ENQUADRAMENTO_CABE_2612: ModoEnquadramento2612 = 'off'") /* aqui a prova é a ordem do corte, com o enquadramento presente nos três planos */; return mut[k] ? mut[k](t) : t } })
   const S = L(SUJ), C = L('lib/cinematic/cenaKling4.ts'), St = L('lib/cinematic/sceneStyle.ts')
   const estilo = St.deriveStyleAnchor('photorealistic')
   const antes = CLASSICOS.map((c, i) => C.promptDaCenaKling4(c, estilo, i))

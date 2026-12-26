@@ -31,7 +31,7 @@ prova(mundo())
 const off = mundo([MOD, "EMBALAGEM_DO_MATERIAL_LIGADA_2612: ModoEmbalagemDoMaterial2612 = 'public'", "EMBALAGEM_DO_MATERIAL_LIGADA_2612: ModoEmbalagemDoMaterial2612 = 'off'"])
 for (const t of DE_MATERIAL) assert.ok(off.S.frasesDeSuperficie(t).includes(LISA), 'desligado: ' + t)
 const MUTANTES = [
-  [SUP, ' && recipienteComMaterial2612(p)', ' && false'], [SUP, '    EMBALAGEM_DO_MATERIAL_2612, // KINEO-EMBALAGEM-DO-MATERIAL-2612\n', ''],
+  [SUP, '(recipienteComMaterial2612(p) || p.toLowerCase()', '(p.toLowerCase()'], [SUP, '    EMBALAGEM_DO_MATERIAL_2612, // KINEO-EMBALAGEM-DO-MATERIAL-2612\n', ''],
   [MOD, '\\\\\s+${USO}${RECIPIENTE}', '\\\\\s+(?:[a-z-]+\\\\\s+){0,2}${RECIPIENTE}'], [MOD, '\\\\\s+made\\\\\s+(?:of|from)\\\\\s+', '\\\\\s+(?:made\\\\\s+)?of\\\\\s+'], [MOD, '\\\\\s+${USO}${RECIPIENTE}', '\\\\\s+${RECIPIENTE}'],
 ]
 let caiu = 0
