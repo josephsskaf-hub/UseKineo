@@ -32,7 +32,7 @@ export function fichasReprovadas2612<T extends Pick<FichaDePersonagem, 'nome' | 
   const planos = planosComFichaVerificada(v)
   return elenco.filter((f) => {
     const nome = norm(f.nome), corpo = norm(f.canonica)
-    if (!nome || corpo.length < 8 || f.origem === 'autor' || /exactly as the author wrote/i.test(f.canonica)) return false // o que a pessoa escreveu sobre o personagem é dela
+    if (!nome || corpo.length < 8 || f.origem === 'autor' || /exactly as the author wrote|as the request describes:/i.test(f.canonica)) return false // o que a pessoa escreveu sobre o personagem é dela
     return planos.some((n) => {
       const p = norm(prompts[n - 1] ?? '')
       if (!p.includes(corpo)) return false
