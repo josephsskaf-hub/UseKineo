@@ -102,6 +102,7 @@
 // nasce com origem 'autor': o casting e o juiz não a tocam (como toda ficha do autor). SAIU a junção "autor; juiz" das rodadas 13/14
 // (cabecaDoAutor): com a origem certa ela nunca acontece — e com ela saem os trechos inúteis do juiz ("door every day for Grandma June").
 // Fora deste arquivo: o 15 s com elenco semântico de DUAS pessoas não força a cena que já mostra gente sem nome (filme15Elenco).
+import { FORMA_OUTROS_NOMES_2612, lerOutrosNomes2612, OUTROS_NOMES_2612, REGRA_OUTROS_NOMES_2612, type OutroNome2612, type RecusaDoNome2612 } from '@/lib/cinematic/outrosNomes2612' // KINEO-OUTROS-NOMES-2612
 import { canonicaDeterministica, PERSONAGEM_CASTING_MODELO, PERSONAGEM_MAX_PERSONAGENS, type FichaDePersonagem, type TipoDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis'
 import { elencoComFichaLiteral, literalDaCanonica, type ElencoLiteral } from '@/lib/cinematic/juizFicha'
@@ -143,6 +144,9 @@ export interface ElencoSemantico {
   protagonist: PersonagemSemantico | null
   supporting: PersonagemSemantico[]
   places_and_orgs: string[]
+  /** KINEO-OUTROS-NOMES-2612 — só quando a pergunta foi feita: como a história também chama o protagonista, com a prova conferida. */
+  outros_nomes?: OutroNome2612[]
+  nomes_recusados?: Array<{ texto: string; motivo: RecusaDoNome2612 }>
 }
 
 const limpa = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -169,9 +173,12 @@ const SISTEMA = [
   'Reply ONLY with JSON: {"protagonist":{"name":string|null,"role_text":string|null,"role_en":string|null,"kind":"human"|"animal"|"creature"|"object","species":string|null,"species_en":string|null,"appearance_from_text":string,"appearance_en":string,"gender_if_stated":"male"|"female"|null,"age_text":string|null,"on_screen":boolean}|null,"supporting":[...same shape...],"places_and_orgs":[string]}',
 ].join('\n')
 
-export function mensagensDoElencoSemantico(texto: string): Array<{ role: 'system' | 'user'; content: string }> {
+/** KINEO-OUTROS-NOMES-2612 — a mesma pergunta, com os outros nomes do protagonista. */
+const SISTEMA_COM_NOMES_2612 = SISTEMA.replace('\nReply ONLY with JSON:', () => `\n${REGRA_OUTROS_NOMES_2612}\nReply ONLY with JSON:`).replace(/\}$/u, () => `${FORMA_OUTROS_NOMES_2612}}`)
+
+export function mensagensDoElencoSemantico(texto: string, nomes = OUTROS_NOMES_2612 === 'public'): Array<{ role: 'system' | 'user'; content: string }> {
   return [
-    { role: 'system', content: SISTEMA },
+    { role: 'system', content: nomes ? SISTEMA_COM_NOMES_2612 : SISTEMA },
     { role: 'user', content: `SCRIPT:\n${semTags(texto).slice(0, TEXTO_MAX)}` },
   ]
 }
@@ -319,7 +326,7 @@ function lerPersonagem(bruto: unknown, texto: string, lugares: readonly string[]
 }
 
 /** Lê e confere a resposta. JSON inválido ou fora do formato → null (a rota segue o determinístico). */
-export function lerElencoSemantico(raw: string, textoOriginal: string): ElencoSemantico | null {
+export function lerElencoSemantico(raw: string, textoOriginal: string, nomes = OUTROS_NOMES_2612 === 'public'): ElencoSemantico | null {
   let parsed: unknown
   try { parsed = JSON.parse(String(raw ?? '')) } catch { return null }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
@@ -335,7 +342,11 @@ export function lerElencoSemantico(raw: string, textoOriginal: string): ElencoSe
     .filter((s) => !(s && typeof s === 'object' && (s as { on_screen?: unknown }).on_screen === false))
     .map((s) => lerPersonagem(s, texto, lugares)).filter((s): s is PersonagemSemantico => !!s)
     .filter((s) => !protagonist || chave(s) !== chave(protagonist))
-  return { protagonist, supporting, places_and_orgs: lugares }
+  if (!nomes) return { protagonist, supporting, places_and_orgs: lugares }
+  // quem só é citado (fora de cena) também é outra pessoa: o nome dele não vira apelido
+  const todos2612 = (Array.isArray(o.supporting) ? o.supporting : []).slice(0, 8).filter((s): s is Record<string, unknown> => !!s && typeof s === 'object').map((s) => ({ name: typeof s.name === 'string' ? s.name : null, role: typeof s.role_en === 'string' ? s.role_en : null, role_text: typeof s.role_text === 'string' ? s.role_text : null, species: typeof s.species_en === 'string' ? s.species_en : null, species_text: typeof s.species === 'string' ? s.species : null }))
+  const lidos2612 = lerOutrosNomes2612(o.protagonist_other_names, protagonist, todos2612, texto)
+  return { protagonist, supporting, places_and_orgs: lugares, outros_nomes: lidos2612.nomes, nomes_recusados: lidos2612.recusas }
 }
 const chave = (p: PersonagemSemantico) => (p.name ?? p.role ?? '').toLowerCase()
 
@@ -369,7 +380,7 @@ export type MotivoDaFalha = 'prazo' | 'rede' | 'http' | '429' | 'json'
 /** Quem venceu, sem cruzar: a 1ª chamada, o pedido de segurança, a repetição (falha rápida ou 429) ou a tentativa a mais do JSON inválido (opção B). */
 export type TipoDaChamada = 'principal' | 'seguranca' | 'repeticao' | 'B'
 type Chamada = { ok: true; elenco: ElencoSemantico; raw: string } | { ok: false; motivo: MotivoDaFalha; raw: string | null }
-async function umaChamada(texto: string, key: string, doFetch: typeof fetch, timeoutMs: number, ctrl: AbortController, medir?: unknown): Promise<Chamada> {
+async function umaChamada(texto: string, key: string, doFetch: typeof fetch, nomes: boolean | undefined, timeoutMs: number, ctrl: AbortController, medir?: unknown): Promise<Chamada> {
   let timer: ReturnType<typeof setTimeout> | null = null
   // [revisor 19/11] o prazo da chamada não depende do fetch obedecer ao abort: a corrida com o timer solta mesmo assim
   const prazo = new Promise<never>((_, rej) => { timer = setTimeout(() => { ctrl.abort(); rej(new Error('prazo')) }, Math.max(1, timeoutMs)) })
@@ -379,13 +390,13 @@ async function umaChamada(texto: string, key: string, doFetch: typeof fetch, tim
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify(pedidoDaLeitura2612('elenco', { model: ELENCO_SEMANTICO_MODELO, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' }, messages: mensagensDoElencoSemantico(texto) }, medir)),
+      body: JSON.stringify(pedidoDaLeitura2612('elenco', { model: ELENCO_SEMANTICO_MODELO, temperature: 0, max_tokens: nomes ?? OUTROS_NOMES_2612 === 'public' ? 950 : 700, response_format: { type: 'json_object' }, messages: mensagensDoElencoSemantico(texto, nomes) }, medir)),
     }), prazo])
     if (res.status === 429) return { ok: false, motivo: '429', raw: null }
     if (!res.ok) return { ok: false, motivo: 'http', raw: null }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> } // o corpo que pendura é do relógio de 9 s da leitura
     const raw = data.choices?.[0]?.message?.content ?? ''
-    const elenco = lerElencoSemantico(raw, texto)
+    const elenco = lerElencoSemantico(raw, texto, nomes)
     return elenco ? { ok: true, elenco, raw } : { ok: false, motivo: 'json', raw }
   } catch {
     return { ok: false, motivo: ctrl.signal.aborted ? 'prazo' : 'rede', raw: null }
@@ -394,7 +405,7 @@ async function umaChamada(texto: string, key: string, doFetch: typeof fetch, tim
   }
 }
 /** A leitura com pedido de segurança. Nunca lança; a chamada que perde nunca muda o resultado depois de decidido. */
-async function pedirElencoSemanticoSeguro(texto: string, key: string, doFetch: typeof fetch, o: { prazoMs: number; orcamentoMs: number; hedgeMs: number; respiroMs: number; rapidas: number; medir?: unknown }): Promise<ResultadoDoLeitor> {
+async function pedirElencoSemanticoSeguro(texto: string, key: string, doFetch: typeof fetch, o: { prazoMs: number; orcamentoMs: number; hedgeMs: number; respiroMs: number; rapidas: number; medir?: unknown; nomes?: boolean }): Promise<ResultadoDoLeitor> {
   const t0 = Date.now()
   const restante = () => o.orcamentoMs - (Date.now() - t0)
   return await new Promise<ResultadoDoLeitor>((resolve) => {
@@ -423,7 +434,7 @@ async function pedirElencoSemanticoSeguro(texto: string, key: string, doFetch: t
       const id = disparadas
       tipos.push(tipo)
       const ctrl = new AbortController(); controles.push(ctrl)
-      void umaChamada(texto, key, doFetch, tempo, ctrl, o.medir).then((r) => {
+      void umaChamada(texto, key, doFetch, o.nomes, tempo, ctrl, o.medir).then((r) => {
         ativas--
         if (feito) return // a perdedora: ignorada em silêncio
         if (r.ok) { raw = r.raw; fim(r.elenco, 'ok', id); return }
@@ -446,13 +457,13 @@ async function pedirElencoSemanticoSeguro(texto: string, key: string, doFetch: t
 }
 // ═══ fim KINEO-LEITOR-SEGURO-1411 (bloco) ═══
 
-export async function pedirElencoSemantico(texto: string, opts?: { timeoutMs?: number; orcamentoMs?: number; tentativas?: number; fetchImpl?: typeof fetch; apiKey?: string; hedgeMs?: number; respiroMs?: number; /** [revisor 19/11] a conta exata do ensaio (isDryRunAccount), para o modo internal */ contaDaCasa?: boolean; /** LEITURAS-DE-JANEIRO-2612 — só da casa */ medir?: unknown }): Promise<ResultadoDoLeitor> {
+export async function pedirElencoSemantico(texto: string, opts?: { timeoutMs?: number; orcamentoMs?: number; tentativas?: number; fetchImpl?: typeof fetch; apiKey?: string; hedgeMs?: number; respiroMs?: number; /** [revisor 19/11] a conta exata do ensaio (isDryRunAccount), para o modo internal */ contaDaCasa?: boolean; /** LEITURAS-DE-JANEIRO-2612 — só da casa */ medir?: unknown; /** KINEO-OUTROS-NOMES-2612 — a sonda da casa pergunta com a chave desligada */ outrosNomes?: boolean }): Promise<ResultadoDoLeitor> {
   const t0 = Date.now()
   if (!semTags(texto)) return { elenco: null, status: 'vazio', tentativas: 0, ms: 0, raw: null }
   const key = opts?.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
   if (!key) return { elenco: null, status: 'sem_chave', tentativas: 0, ms: 0, raw: null }
   const doFetch = opts?.fetchImpl ?? fetch
-  if (leitorSeguroLigado(LEITOR_SEGURO_1411, opts?.contaDaCasa === true)) return await pedirElencoSemanticoSeguro(texto, key, doFetch, { medir: opts?.medir, prazoMs: opts?.timeoutMs ?? LEITOR_SEGURO_PRAZO_MS, orcamentoMs: opts?.orcamentoMs ?? Math.max(LEITOR_SEGURO_ORCAMENTO_MS, opts?.timeoutMs ?? 0), hedgeMs: opts?.hedgeMs ?? LEITOR_SEGURO_HEDGE_MS, respiroMs: opts?.respiroMs ?? LEITOR_SEGURO_RESPIRO_MS, rapidas: opts?.tentativas !== undefined ? Math.max(0, Math.min(3, opts.tentativas) - 1) : LEITOR_SEGURO_REPETICOES_RAPIDAS }) // KINEO-LEITOR-SEGURO-1411
+  if (leitorSeguroLigado(LEITOR_SEGURO_1411, opts?.contaDaCasa === true)) return await pedirElencoSemanticoSeguro(texto, key, doFetch, { medir: opts?.medir, prazoMs: opts?.timeoutMs ?? LEITOR_SEGURO_PRAZO_MS, orcamentoMs: opts?.orcamentoMs ?? Math.max(LEITOR_SEGURO_ORCAMENTO_MS, opts?.timeoutMs ?? 0), hedgeMs: opts?.hedgeMs ?? LEITOR_SEGURO_HEDGE_MS, respiroMs: opts?.respiroMs ?? LEITOR_SEGURO_RESPIRO_MS, nomes: opts?.outrosNomes, rapidas: opts?.tentativas !== undefined ? Math.max(0, Math.min(3, opts.tentativas) - 1) : LEITOR_SEGURO_REPETICOES_RAPIDAS }) // KINEO-LEITOR-SEGURO-1411
   const max = Math.max(1, Math.min(3, opts?.tentativas ?? ELENCO_SEMANTICO_TENTATIVAS))
   let status: StatusElencoSemantico = 'falhou'
   let raw: string | null = null
@@ -469,12 +480,12 @@ export async function pedirElencoSemantico(texto: string, opts?: { timeoutMs?: n
         method: 'POST',
         signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify(pedidoDaLeitura2612('elenco', { model: ELENCO_SEMANTICO_MODELO, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' }, messages: mensagensDoElencoSemantico(texto) }, opts?.medir)),
+        body: JSON.stringify(pedidoDaLeitura2612('elenco', { model: ELENCO_SEMANTICO_MODELO, temperature: 0, max_tokens: opts?.outrosNomes ?? OUTROS_NOMES_2612 === 'public' ? 950 : 700, response_format: { type: 'json_object' }, messages: mensagensDoElencoSemantico(texto, opts?.outrosNomes) }, opts?.medir)),
       })
       if (!res.ok) { status = 'falhou'; continue }
       const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
       raw = data.choices?.[0]?.message?.content ?? ''
-      const elenco = lerElencoSemantico(raw, texto)
+      const elenco = lerElencoSemantico(raw, texto, opts?.outrosNomes)
       if (elenco) return { elenco, status: 'ok', tentativas: n + 1, ms: Date.now() - t0, raw }
       // resposta que chegou e foi reprovada na conferência: a temperature 0 devolveria a mesma — repetir só dobraria a espera
       status = 'json_invalido'

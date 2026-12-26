@@ -406,6 +406,7 @@ import { elencoDoRoteiro, elencoComCastingAjuste, cenasDoElenco, ajustarPromptsD
 import { planosSemGenteInventada2512, marcasPorCena2512, ABERTURA_SEM_GENTE_2512_VERSAO } from '@/lib/cinematic/aberturaSemGente2512' // KINEO-ABERTURA-SEM-GENTE-2512
 import { gerarStillComFolha } from '@/lib/cinematic/personagemAjusteServer' // KINEO-META95-PERSONAGEM-AJUSTE-2010 — o still com folha: edit + formato conferido + moderação com a reconferência da criatura
 import { elencoLimpo2612, FICHA_LIMPA_2612_VERSAO } from '@/lib/cinematic/fichaLimpa2612' // KINEO-FICHA-LIMPA-2612
+import { comNomesDoLeitor2612, papelDoLeitor2612 } from '@/lib/cinematic/outrosNomes2612' // KINEO-OUTROS-NOMES-2612
 import { apelidosDe2612, comUmNomeSo2612, elencoDaIdeia2612, ELENCO_DA_IDEIA_2612, ELENCO_DA_IDEIA_2612_VERSAO, protagonistaDaAbertura2612, semAssuntoAdiantado2612, semFalaNaCena2612, soAHistoria2612 } from '@/lib/cinematic/elencoDaIdeia2612' // KINEO-ELENCO-DA-IDEIA-2612
 import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612' // KINEO-FICHA-FIEL-2612
 import { elencoFiel2612, nomeadosDoPedido2612, FICHA_FIEL_2612_VERSAO, FICHAS_POR_FILME_2612 } from '@/lib/cinematic/retratoFiel2612' // KINEO-FICHA-FIEL-2612 — a pessoa como o cliente escreveu
@@ -4862,8 +4863,9 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     if (fielAoPedido2612 && ELENCO_DA_IDEIA_2612 === 'public' && classicVisualMode === 'character_story') { try {
       const lido2612 = pedidoSemantico?.elenco?.protagonist ?? null, comNome2612 = personagemElenco.elenco.find((x) => x.protagonista && x.tipo === 'humano' && /^\p{Lu}/u.test(x.nome))?.nome ?? null
       daIdeia2612.historia = soAHistoria2612(body.original_idea, prompt)
-      daIdeia2612.papel = comNome2612 ?? (lido2612 && !lido2612.name && lido2612.kind === 'human' && lido2612.role ? protagonistaDaAbertura2612('the ' + lido2612.role) : null) ?? protagonistaDaAbertura2612(soAHistoria2612(prompt)) ?? protagonistaDaAbertura2612(soAHistoria2612(body.original_idea))
+      daIdeia2612.papel = comNome2612 ?? (lido2612 && !lido2612.name && lido2612.kind === 'human' && lido2612.role ? protagonistaDaAbertura2612('the ' + lido2612.role) : null) ?? papelDoLeitor2612(pedidoSemantico?.elenco) ?? protagonistaDaAbertura2612(soAHistoria2612(prompt)) ?? protagonistaDaAbertura2612(soAHistoria2612(body.original_idea))
       if (daIdeia2612.papel) daIdeia2612.apelidos = apelidosDe2612(daIdeia2612.historia, daIdeia2612.papel)
+      if (daIdeia2612.papel) daIdeia2612.apelidos = comNomesDoLeitor2612(daIdeia2612.apelidos, pedidoSemantico?.elenco, daIdeia2612.papel, comNome2612) // KINEO-OUTROS-NOMES-2612 — em qualquer língua, com a prova conferida; desligado = a lista de antes
       const limpo2612 = elencoDaIdeia2612(personagemElenco.elenco, daIdeia2612.historia, daIdeia2612.apelidos)
       if (limpo2612.negados.length + limpo2612.semObjeto.length + limpo2612.fundidos.length > 0) {
         personagemElenco.elenco = limpo2612.elenco; personagemElenco.casting = `${personagemElenco.casting}+ideia2612`
