@@ -1,4 +1,5 @@
 import { blocosEmTodaCena2512, semBlocosEmTodaCena2512 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-BLOCOS-EM-TODA-CENA-2512
+import { comObjeto2512, semObjeto2512, type ObjetoDaHistoria2512 } from './objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512
 import { custoEm1080_2412, entradaEm1080_2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
@@ -371,6 +372,8 @@ export async function despacharOmniMultiBloco0612(args: {
   privatePair?: string
   /** KINEO-HD1080-2412 — imagem em 1080p; quem decide é a rota (lib/create/hd1080Filme2412.ts). Ausente = 720p, como hoje. */
   hd1080?: boolean
+  /** KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto que carrega a história. Ausente = o pedido de hoje. */
+  objetoDaHistoria?: ObjetoDaHistoria2512 | null
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
@@ -466,7 +469,7 @@ export async function despacharOmniMultiBloco0612(args: {
   }
   const hd = args.hd1080 === true // KINEO-HD1080-2412
   const comBlocos2512 = (input: Record<string, unknown>): Record<string, unknown> => { // KINEO-BLOCOS-EM-TODA-CENA-2512
-    const prompt = typeof input.prompt === 'string' ? blocosEmTodaCena2512(input.prompt, args.estiloVisual) : input.prompt
+    const prompt = typeof input.prompt === 'string' ? comObjeto2512(blocosEmTodaCena2512(input.prompt, args.estiloVisual), args.objetoDaHistoria) : input.prompt // KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto entra depois do juiz, no pedido que vai de verdade
     return prompt === input.prompt ? input : { ...input, prompt }
   }
   const resultados = await Promise.all(
@@ -527,7 +530,7 @@ export async function despacharOmniMultiBloco0612(args: {
 
   const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
   const additional = !args.cartoon?.editor && untimedChecks(plano,args.cenas,auditLines,
-    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? semBlocosEmTodaCena2512(r.inputUsado.prompt) : r.inputUsado.prompt),args.confirmsSequence)
+    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? semObjeto2512(semBlocosEmTodaCena2512(r.inputUsado.prompt)) : r.inputUsado.prompt),args.confirmsSequence)
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
