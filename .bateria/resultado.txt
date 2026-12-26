@@ -1,0 +1,4 @@
+execucao 51945939772
+== test-temporada-abrir-banco-2612.mjs
+VERDE
+ok: banco da abertura da temporada, 7 conferências, 14/14 contraprovas
