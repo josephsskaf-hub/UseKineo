@@ -3612,7 +3612,7 @@ export async function POST(req: NextRequest) {
           whisperWords = conferida2212.trocar.palavras
           trocou2212 = true
           // Só a chave que ainda não tem voz guardada, na velocidade normal: por cima de uma antiga, a borda serviria 24 h a fala velha com os tempos da nova.
-          if (chaveDaVozBoa2212 && ritmoDaVoz2212 === 1 && conferida2212.depois?.estado === 'ok') guardou2212 = !!(await storeCachedVoiceover(chaveDaVozBoa2212, conferida2212.trocar.audio, conferida2212.trocar.palavras, conferida2212.trocar.segundos))
+          if (chaveDaVozBoa2212 && ritmoDaVoz2212 === 1 && conferida2212.depois?.estado === 'ok' && !(FIM_DA_VOZ_2612 === 'public' && fimDaVoz2612(scaledScript, whisperWords, realAudioDuration, language).estado === 'falta') /* KINEO-FIM-DA-VOZ-2612 — fala certa mas sem a última palavra também não é guardada */) guardou2212 = !!(await storeCachedVoiceover(chaveDaVozBoa2212, conferida2212.trocar.audio, conferida2212.trocar.palavras, conferida2212.trocar.segundos))
         }
         if (conferida2212.antes.estado === 'embolada') void writeServerEvent({ name: VOZ_CONFERIDA_EVENTO_2212, userId: authenticatedUserId, path: '/api/compose', metadata: { generation_id: generationId ?? null, language, duration, antes: conferida2212.antes, depois: conferida2212.depois, tentativas: conferida2212.tentativas, trocou: trocou2212, guardou: guardou2212 } })
       } catch (e) {
