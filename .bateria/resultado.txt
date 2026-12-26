@@ -1,0 +1,25 @@
+execucao 52000604732 · tipos success · montagem success
+
+## RESUMO
+total 32 · verdes 25 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-plugin-motor-honesto-0312.mjs
+test-rotulo-porta-15s-0212.mjs
+test-selo-citacoes-0212.mjs
+test-gemini-15s-publico-0212.mjs
+test-editorial-selo-15s-0312.mjs
+test-selo-editorial-residuos-0312.mjs
+test-vs-rivais-0311.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
