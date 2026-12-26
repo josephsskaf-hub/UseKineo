@@ -90,6 +90,7 @@ import { holiday2026Open, MONTHLY_FIRST_MONTH_ENDED_NOTICE, MONTHLY_FIRST_MONTH_
 import { AnnualEarlyOfferBadge } from '@/components/ads/KitBfBuyCard' // KINEO-KIT-BF-VENDA-2010 — o Kit Black Friday (US$ 49) e o selo do anual (só quando baixa o preço)
 import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
+import { comAContaDaPagina } from '@/lib/growth/checkoutSubmit1012' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { editorCheckoutLink } from '@/lib/create/editorAttemptClient'
 import EpisodeReviewReturn from '@/components/studio/EpisodeReviewReturn'
 import { AUTOPILOT_PUBLIC } from '@/lib/autopilotPublic' // KINEO-AUTOPILOT-FORA-2026-10-09
@@ -1911,7 +1912,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                       e.stopPropagation()
                       trackPricingEvent(`${p.tier}_paypal_checkout_clicked`)
                       const billingParam = billing === 'annual' ? '&billing=annual' : ''
-                      window.location.href = `/api/paypal/checkout?tier=${p.tier}${billingParam}`
+                      window.location.href = comAContaDaPagina(`/api/paypal/checkout?tier=${p.tier}${billingParam}`) // KINEO-CREDITO-POR-SEGUNDO-2612
                     }}
                     className="mt-2 block w-full rounded-xl border border-[var(--border)] px-4 py-2 text-center text-[12.5px] font-bold text-[var(--text)] transition hover:bg-[var(--card2)] hover:border-[var(--border2)]"
                   >
