@@ -52,7 +52,7 @@ console.log('— telemetria nas paredes do assinante')
 ok(SUBSCRIBER_OUT_OF_CREDITS_SHOWN_EVENT === 'subscriber_out_of_credits_offer_shown' && SUBSCRIBER_OUT_OF_CREDITS_CLICKED_EVENT === 'subscriber_out_of_credits_offer_clicked', 'nomes dos eventos')
 const nudge = rd('components/billing/SubscriberUpgradeNudge.tsx')
 ok(/onShown\?\.\(/.test(nudge) && /onChoice\?\.\(/.test(nudge), 'SubscriberUpgradeNudge avisa impressão e clique a quem montou')
-ok(/switchPlan\(offer\.to\)/.test(nudge) && !/\/api\/stripe\/checkout\?tier=/.test(nudge), 'troca vai pelo change-plan (switchPlan), nunca pelo checkout de assinatura')
+ok(/switchPlan\(offer\.to, \{ ref: current\.ref,/.test(nudge) && !/\/api\/stripe\/checkout\?tier=/.test(nudge), 'troca vai pelo change-plan (switchPlan), nunca pelo checkout de assinatura')
 // As paredes que já existiam (studio_clip_402 e o modal do /studio/create) continuam intocadas: elas já gravam
 // subscriber_upgrade_shown/clicked com a própria surface (e o guardião de 06/10 pina as linhas exatas).
 ok(/SUBSCRIBER_UPGRADE_SHOWN_EVENT/.test(nudge) && /surface,/.test(nudge), 'paredes antigas seguem medindo subscriber_upgrade_shown com a surface')
