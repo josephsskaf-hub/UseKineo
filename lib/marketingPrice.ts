@@ -104,8 +104,8 @@ export function videosPerMonth(tier: CheckoutTier, quality: Quality, regra: Regr
 }
 
 /** Valor proporcional, em USD, de um gasto de créditos dentro de um plano. */
-export function planCreditSpendUsd(tier: CheckoutTier, credits: number): number {
-  const grant = TIER_CREDITS[tier]
+export function planCreditSpendUsd(tier: CheckoutTier, credits: number, regra: RegraDoCredito = 'filme'): number {
+  const grant = creditosDoPlano(tier, regra)
   return grant > 0 ? (TIER_PRICES[tier].usd / 100) * (Math.max(0, credits) / grant) : 0
 }
 
