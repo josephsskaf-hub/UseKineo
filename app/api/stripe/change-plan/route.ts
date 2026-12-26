@@ -36,7 +36,7 @@
 //     proration 'none'); nada devolvido, nada cobrado hoje, nenhum crédito retirado; a renovação dá a cota nova.
 //   · anual → 409 business_annual_needs_support (o Business não tem anual; o suporte troca). Teste → 409.
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -46,6 +46,7 @@ import { PLANS } from '@/lib/pricing'
 // KINEO-TROCA-BUSINESS-2026-10-10 — a regra da troca do Business (cobrança agora, créditos só com a fatura paga).
 import type Stripe from 'stripe'
 import { planSettlementAmountMinor } from '@/lib/settlementCurrency'
+import { sobreOLido } from '@/lib/payments/sobreOLido' // TROCA-DE-PLANO-SALDO-2612
 import {
   BUSINESS_CLEAR_DISCOUNTS,
   BUSINESS_DOWNGRADE_PRORATION,
@@ -232,13 +233,16 @@ export async function POST(req: NextRequest) {
   }
 
   // Perfil: plano na hora; créditos sobem só no upgrade de assinatura ativa.
-  const before = Number(profile.video_credits ?? 0)
-  const delta = !trialing && currentTier ? Math.max(0, creditosDoPlano(target, regra) - creditosDoPlano(currentTier, regra)) : 0
   const admin = createAdminClient(url, svc, { auth: { persistSession: false, autoRefreshToken: false } })
   const patch: Record<string, unknown> = { plan: trialing ? `${target}_trial` : target, is_pro: true }
-  if (delta > 0) patch.video_credits = before + delta
-  const { error: profileError } = await admin.from('profiles').update(patch).eq('id', user.id)
-  if (profileError) console.error('[change-plan] profile update failed:', profileError.message)
+  const { before, delta, error: profileError } = await applySwitch(admin, {
+    userId: user.id,
+    subscriptionId,
+    patch,
+    balanceRead: Number(profile.video_credits ?? 0),
+    creditsFrom: (from) => (!trialing && from ? Math.max(0, creditosDoPlano(target, regra) - creditosDoPlano(from, regra)) : 0),
+  })
+  if (profileError) console.error('[change-plan] profile update failed:', profileError)
 
   await writeServerEvent({
     name: PLAN_CHANGED_EVENT,
@@ -254,7 +258,35 @@ export async function POST(req: NextRequest) {
       profile_updated: !profileError,
     },
   })
-  return NextResponse.json({ ok: true, tier: target, plan: patch.plan, credits: delta > 0 ? before + delta : before, trialing })
+  return NextResponse.json({ ok: true, tier: target, plan: patch.plan, credits: before + delta, trialing })
+}
+
+/**
+ * TROCA-DE-PLANO-SALDO-2612 — o plano novo e a diferença de crédito entram sobre o saldo de AGORA, uma vez só. A Stripe leva segundos para responder, e nesse meio tempo um filme pode
+ * ser cobrado ou devolvido: a gravação só vale sobre o plano, a assinatura e o saldo que acabaram de ser lidos, e se algum mudou lê de novo. A diferença sai do plano em que a conta
+ * está agora: se outro clique chegou antes, ela já está no plano novo e a diferença é zero.
+ */
+async function applySwitch(admin: SupabaseClient, input: {
+  userId: string
+  subscriptionId: string
+  patch: Record<string, unknown>
+  balanceRead: number
+  creditsFrom: (from: CheckoutTier | null) => number
+}): Promise<{ before: number; delta: number; error: string | null }> {
+  let before = input.balanceRead
+  for (let volta = 1; ; volta++) {
+    const { data: agora, error } = await admin.from('profiles').select('plan, stripe_subscription_id, video_credits').eq('id', input.userId).maybeSingle()
+    if (error || !agora) return { before, delta: 0, error: error?.message ?? 'profile row missing' }
+    before = Number(agora.video_credits ?? 0)
+    if (agora.stripe_subscription_id !== input.subscriptionId) return { before, delta: 0, error: 'the account has another subscription now' }
+    const delta = input.creditsFrom(tierOfPlan(agora.plan))
+    const { data: gravada, error: recusa } = await sobreOLido(
+      admin.from('profiles').update(delta > 0 ? { ...input.patch, video_credits: before + delta } : input.patch).eq('id', input.userId),
+      { plan: agora.plan, stripe_subscription_id: agora.stripe_subscription_id, ...(delta > 0 ? { video_credits: agora.video_credits } : {}) },
+    ).select('id').maybeSingle()
+    if (gravada?.id) return { before, delta, error: null }
+    if (recusa || volta >= 5) return { before, delta: 0, error: recusa?.message ?? 'the account kept changing' }
+  }
 }
 
 // ═══ KINEO-TROCA-BUSINESS-2026-10-10 — a troca de/para o Business ════════════════════════════════════════════════════
