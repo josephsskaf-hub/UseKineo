@@ -8,7 +8,7 @@
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
-export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v11'
+export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v12'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
@@ -180,7 +180,7 @@ const inteiroNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => { con
 /** "Macro shot of the gears. No watch in frame.": a cena diz que o objeto não está. Vale para a cena toda: na dúvida, o filme de hoje. */
 const negado = (texto: string, o: ObjetoDaHistoria2512): boolean => citacoes(texto, o).some((c) => AUSENTE_ANTES.test(c.antes) || AUSENTE_DEPOIS.test(c.depois))
 const estaNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual, o.palavras)) && !negado(texto, o) && !o.fora.some((p) => limpa(texto).includes(p))
-const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Never more than one ${nucleo(o.nome)} in frame.` : ''}`
+const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Never more than one ${o.nome} in frame.` : ''}`
 /** O pedido ao gerador de vídeo: a primeira linha é o cabeçalho, as outras são as cenas. A ficha entra no fim do cabeçalho, e só quando alguma cena deste pedido cita o objeto. */
 export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | undefined, teto = 20_000): string {
   if (!o || typeof pedido !== 'string') return pedido
@@ -197,11 +197,11 @@ const FOLHA = 'Character reference sheet, exactly one character'
 /** A foto de partida de uma cena: a mesma ficha, em uma frase, só na cena que cita o objeto. A cena que cita só uma peça ("tiny gears") ou outro nome dele não ganha ordem de presença nem de quantidade. */
 export function comObjetoNaFoto2512(texto: string, o: ObjetoDaHistoria2512 | null | undefined): string {
   if (!o || typeof texto !== 'string' || texto.includes(FOLHA) || !estaNaCena(texto, o) || texto.includes(o.visual)) return texto
-  return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} ${inteiroNaCena(texto, o) ? `The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}` : `If the ${o.nome} is in view, it is ${o.visual}.`}`
+  return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} ${inteiroNaCena(texto, o) ? `The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${o.nome}.` : ''}` : `If the ${o.nome} is in view, it is ${o.visual}.`}`
 }
 
 /** KINEO-CONTA-O-OBJETO-2612 — o que o crítico da foto conta: só na cena que mostra o objeto, e só se a história diz que é um só. */
-export const umSoNaCena2612 = (texto: string, o: ObjetoDaHistoria2512 | null | undefined): { umSo?: string } => (o?.um && estaNaCena(texto, o) ? { umSo: nucleo(o.nome) } : {})
+export const umSoNaCena2612 = (texto: string, o: ObjetoDaHistoria2512 | null | undefined): { umSo?: string } => (o?.um && estaNaCena(texto, o) ? { umSo: o.nome } : {})
 
 /** O pedido da sonda da casa: { tipo: 'objeto', historia, planos }. */
 export function lerPedidoDoObjeto2512(b: unknown): { historia: string; planos: string[] } | null {
