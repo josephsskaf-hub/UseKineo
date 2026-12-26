@@ -38,6 +38,10 @@ const BANNED = [/unlimited/i, /priority queue/i, /1080p/i, /premium voices?/i, /
   /\brated\s+[1-5]/i, /customers? (say|love)/i, /\bthe best\b/i, /\b#1\b/, /better than (google flow|dreamina|capcut|creatify|arcads)/i, /\bbeats\b/i, /guarantee(d|s)? (results|sales|roas)/i]
 
 const kineoFacts = await moduleAt('lib/kineoFacts.ts')
+// KINEO-CREDITO-POR-SEGUNDO-2612 — o mapa é conferido pelas datas de leitura: ele sai na regra em que as páginas foram lidas, em qualquer dia. O dia em que os nossos números mudam, e
+// quem o leva, estão em test-credito-vitrine-2612.
+const REGRA_2612 = 'lib/credits/regraDaVitrine2612.ts', NA_REGRA_DA_LEITURA = { [REGRA_2612]: source(REGRA_2612).replace('regraDeQuemChega(Date.now())', "'filme'") }
+if (!NA_REGRA_DA_LEITURA[REGRA_2612].includes("??= 'filme')")) throw new Error('âncora da regra')
 const canon = offlineModules()('lib/freeTierOffer.ts')
 const read = (p, rep) => (rep[p] ?? source(p)).replace(/\r\n/g, '\n')
 const codeOnly = (text) => text.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*\*)/.test(l)).join('\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/ .*$/gm, '')
@@ -207,7 +211,7 @@ async function run(rep = {}) {
     const altSrc = source('app/alternatives/[competitor]/page.tsx')
     const altSlugs = [...altSrc.slice(altSrc.indexOf('export const COMPETITORS'), altSrc.indexOf('export const COMPETITOR_SLUGS')).matchAll(/^ {2}'?([a-z0-9-]+)'?: \{$/gm)].map((m) => m[1])
     const sm = offlineModules({
-      replacements: rep,
+      replacements: { ...NA_REGRA_DA_LEITURA, ...rep },
       mocks: {
         'app/free-ai-shorts/[niche]/page.tsx': { NICHE_SLUGS: [] },
         'app/alternatives/[competitor]/page.tsx': { COMPETITOR_SLUGS: altSlugs },
@@ -225,7 +229,7 @@ async function run(rep = {}) {
     for (const path of want) {
       const hits = sm.filter((x) => x.url === `${BASE}${path}`)
       if (hits.length !== 1) fail('R5', `sitemap: ${path} aparece ${hits.length}×`)
-      else if (new Date(hits[0].lastModified).toISOString().slice(0, 10) !== load('lib/credits/vitrine2701.ts').dataDoPreco(day)) fail('R5', `sitemap ${path} com lastmod ${hits[0].lastModified}`)
+      else if (new Date(hits[0].lastModified).toISOString().slice(0, 10) !== day) fail('R5', `sitemap ${path} com lastmod ${hits[0].lastModified}`)
     }
     if (sm.filter((x) => x.url === `${BASE}/vs/creatify-alternative`).length !== 1) fail('R5', 'sitemap: creatify sumiu ou duplicou')
   } catch (e) { fail('R5', `sitemap não executa: ${e.message}`) }
