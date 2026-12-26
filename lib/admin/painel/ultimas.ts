@@ -45,7 +45,7 @@ export function passosDaVisita(visita: Sinal[], avisos: AvisoDePagamento[], cria
   const passos: Omit<Passo, 'vezes'>[] = []
   if (!visita.length) return []
   const inicio = ms(visita[0].created_at)
-  let tela: { nome: string; em: number; feito: boolean } | null = null
+  let tela = null as { nome: string; em: number; feito: boolean } | null
   const sairDaTela = () => { if (tela && !tela.feito) passos.push({ frase: tela.nome, em: tela.em, tom: 'tela' }) }
   for (const s of visita) {
     if (s.name === ESCONDEU) continue
