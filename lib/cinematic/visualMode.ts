@@ -69,6 +69,18 @@ export const PEDIDOS_DE_APRESENTADOR = [
  * negacao vence, e cada pedido so conta como palavra inteira.
  */
 export const NEGACAO_DE_APRESENTADOR = /(?:^|[^a-z])(?:no|without|never|not|nao|sem|sin|nunca)\s+(?:an?\s+|the\s+|um\s+|uma\s+|un\s+|una\s+|o\s+|a\s+)?(?:presenter|host|anchor|newscaster|reporter|talking head|avatar|apresentador|apresentadora|ancora|narrador na tela)(?:[^a-z]|$)/
+/**
+ * KINEO-AVATAR-DE-JOGO-2612 — "bacon hair avatar" numa nota de imagem NOSSA ("[Pexels: …]") ligava o apresentador, e o filme do jogo perdia a ficha do protagonista, o apelido e a regra da
+ * fala entre aspas. Avatar de jogo é o boneco; apresentador é o avatar que FALA. Só sai o que é claro: a nota nossa, e o texto de jogo em que o avatar não fala nem apresenta.
+ * Entra texto já normalizado (minúsculas, sem acento). Na dúvida (sem jogo no texto), avatar continua sendo pedido de apresentador.
+ */
+const DE_JOGO_2612 = /(?:^|[^a-z0-9])(?:roblox|minecraft|fortnite|gta|sims|vrchat|game|games|gaming|gamer|gamers|gameplay|videogame|video ?game|jogo|jogos|jogador|jogadora|juego|juegos|videojuego|jugador|spiel|spieler|jeu|jeux|joueur|gioco|giocatore|noob|skin|skins|server|servidor|virtual world|metaverse|pandora|airbender)(?:[^a-z0-9]|$)/
+const AVATAR_QUE_FALA_2612 = /(?:^|[^a-z0-9])(?:ai|ia|ki|talking|speaking|ugc|presenter|spokesperson|digital|virtual|falante|parlante|hablante|sprechender?)[\s-]+(?:\p{L}+\s+)?avatar|avatar[^.!?\n]{0,60}?[^a-z0-9](?:speaks?|talks?|says?|presents?|explains?|narrates?|tells|hosts?|reads|reviews?|to (?:the )?camera|fala|falando|apresenta|explica|diz|habla|presenta|dice|spricht|erklart|sagt|parle|presente|explique|parla|spiega)(?:[^a-z0-9]|$)/u
+export function avatarSoDeJogo2612(normalizado: string): boolean {
+  const semNota = normalizado.replace(/\[\s*pexels\s*:[^\]]*\]/g, ' ')
+  if (!/\bavatar\b/u.test(semNota)) return true
+  return DE_JOGO_2612.test(semNota) && !AVATAR_QUE_FALA_2612.test(semNota)
+}
 function pedidoInteiro(r: string, p: string): boolean {
   const alvo = normalizar(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp('(?:^|[^a-z0-9])' + alvo + '(?:[^a-z0-9]|$)').test(r)
@@ -173,7 +185,7 @@ export function decidirFormato(roteiro: string, tagFacelessPresente: boolean): D
 
   // 2. Intencao EXPLICITA de apresentador.
   // Recognize the explicit speaker request, not "avatarless" or "no avatar".
-  const avatarRequested = /\bavatar\b/u.test(r) && !/\b(?:no|without|sem|sin) (?:an? |um |un )?avatar\b/u.test(r)
+  const avatarRequested = /\bavatar\b/u.test(r) && !/\b(?:no|without|sem|sin) (?:an? |um |un )?avatar\b/u.test(r) && !avatarSoDeJogo2612(r) // KINEO-AVATAR-DE-JOGO-2612
   if (avatarRequested) {
     return { modo: 'presenter', motivo: 'o roteiro pede avatar explicitamente', apresentadorPedido: true }
   }

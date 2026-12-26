@@ -8,7 +8,7 @@
 // vence, como lá. Inferência (primeira pessoa, gênero, tom) NÃO conta aqui: na ideia, "I want a video…" não é pedido de apresentador.
 // Só muda quem ainda não é presenter e não tem a tag [faceless]. Atrás do interruptor: 'internal' = só contas da casa; 'all' = todos.
 // Guardião: scripts/test-formato-da-ideia-1211.mjs.
-import { PEDIDOS_DE_APRESENTADOR, NEGACAO_DE_APRESENTADOR, type DecisaoFormato } from '@/lib/cinematic/visualMode'
+import { avatarSoDeJogo2612, PEDIDOS_DE_APRESENTADOR, NEGACAO_DE_APRESENTADOR, type DecisaoFormato } from '@/lib/cinematic/visualMode'
 
 export type ModoFormatoDaIdeia = 'internal' | 'all'
 export const FORMATO_DA_IDEIA: ModoFormatoDaIdeia = 'all' // KINEO-INTERRUPTORES-ALL-1211 [CEO 12/11 19:15]: provado no filme Lumo (formato com apresentador); ligado para todos
@@ -40,7 +40,7 @@ export function pedidoDeFalaNaIdeia(ideia: unknown): string | null {
   const r = normalizar(ideia.slice(0, 12000))
   if (NEGACAO_DE_APRESENTADOR.test(r)) return null // a regra de sempre do Diretor de Formato vence primeiro
   // "ancora" fica de fora: na ideia (texto longo, qualquer língua) é o "ainda" do italiano ("non esisteva ancora"), não o âncora do telejornal
-  return [...PEDIDOS_DE_APRESENTADOR.filter((p) => p.trim() !== 'ancora'), ...EXTRAS].find((p) => pedidoAfirmado(r, p))?.trim() ?? null
+  return [...PEDIDOS_DE_APRESENTADOR.filter((p) => p.trim() !== 'ancora'), ...EXTRAS].filter((p) => p !== 'avatar' || !avatarSoDeJogo2612(r)).find((p) => pedidoAfirmado(r, p))?.trim() ?? null
 }
 
 /** O formato com o pedido da ideia: presenter quando a ideia pede explicitamente; senão a mesma decisão. */
