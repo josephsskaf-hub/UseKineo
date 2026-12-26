@@ -1,0 +1,61 @@
+execucao 51936618237 · tipos success · montagem success
+
+## RESUMO
+total 109 · verdes 67 · novos 0 · vermelhos nos dois 42 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-kids-venda-2010.mjs
+test-meta95-refazer-1910.mjs
+test-saida-regiao-2026-10-07.mjs
+test-serie-auto-etapa1-0111.mts
+test-gemini-15s-publico-0212.mjs
+test-filme-rapido-1710.mjs
+test-ficha-sem-nome-2511.mjs
+test-bebe-que-fala-2010.mjs
+test-clique-perdido.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-avatar-estorno-2010.mjs
+test-kids-sem-oferta-0411.mjs
+test-s25-foto-clipes-1610.mjs
+test-sem-legenda-2026-10-06.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-clipes-tres-2026-10-06.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-consentimento-1610.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-legenda-e-retomada-1012.mjs
+test-refazer-cena-2710.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-15s-2026-09-29.mjs
+test-shopify-app-1310.mjs
+test-varredura-limites-2026-09-23.mjs
+test-ads-cena-2110.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-clips-visitante-2026-10-06.mjs
+test-k4-personagem-fixo-1811.mjs
+test-motores-d1-2026-09-01.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-refazer-gratis-2810.mjs
+test-s25-clipes-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-clipes-2026-09-29.mjs
+test-estrela-do-filme-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-serie-auto-etapa1-0111.mts
+   Error: semSerieAuto#: app/api/cron/autopilot-generate/route.ts mudou fora da camada
+
+## AUSENTES
+nenhum
