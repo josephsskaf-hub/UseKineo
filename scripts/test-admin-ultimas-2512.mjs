@@ -49,7 +49,7 @@ function provar(trocas = {}) {
   const f = a => trocas[a] ?? ler(a)
   igual([/lerUltimas\(db: SupabaseClient[\s\S]{0,700}\.not\('user_id', 'is', null\)/.test(f(LEITURA)), f(LEITURA).includes("nossa: isInternalEmail(p.email) || /@usekineo\\.com$/i.test(p.email)"), f(LEITURA).includes('ultimas: db => lerUltimas(db)')], [true, true, true], 'a leitura traz só quem tem conta e marca as nossas')
   igual(/COM_PESSOAS: NomeDoBloco\[\] = \['pessoas', 'agora', 'ultimas'[,\]]/.test(f(BLOCO)), true, 'a lista com e-mail nunca fica guardada no navegador')
-  igual([f(PAINEL).includes("useBloco('ultimas', ULTIMAS_CADA_MS)"), f(PAINEL).includes('<Ultimas q={ultimas.dados} />'), f(TELA).includes("c.online ? 'online'")], [true, true, true], 'o quadro está na tela e diz quem está online')
+  igual([f(PAINEL).includes("useBloco('ultimas', ULTIMAS_CADA_MS)"), f(PAINEL).includes('<Ultimas q={ultimas.dados} '), f(TELA).includes("c.online ? 'online'")], [true, true, true], 'o quadro está na tela e diz quem está online')
   return erros
 }
 
@@ -61,7 +61,7 @@ const DEFEITOS = [
   ['tela repetida', troca(ARQ, 'if (telas.at(-1) !== nome) telas.push(nome)', 'telas.push(nome)')], ['aba fechada conta como online', troca(ARQ, 'online: !oculta && sinal', 'online: sinal')],
   ['chamada do servidor vira visita', troca(ARQ, '&& !FORA.test(s.path)', '')], ['conta nossa sem marca', troca(ARQ, 'nossa: p.nossa,', 'nossa: false,')],
   ['zero inventado', troca(ARQ, 'dados.filmes ? dados.filmes.get(p.id) ?? 0 : null', 'dados.filmes?.get(p.id) ?? 0')], ['online não vem primeiro', troca(ARQ, 'Number(b.online) - Number(a.online) || ', '-')],
-  ['e-mail guardado no navegador', troca(BLOCO, ", 'ultimas', ", ', ')], ['quadro fora da tela', troca(PAINEL, '<Ultimas q={ultimas.dados} />', '')],
+  ['e-mail guardado no navegador', troca(BLOCO, ", 'ultimas', ", ', ')], ['quadro fora da tela', troca(PAINEL, '<Ultimas q={ultimas.dados} estreito={estreito} />', '')],
 ]
 let pegos = 0
 for (const [nome, t] of DEFEITOS) { let e; try { e = provar(t) } catch { e = ['quebrou'] } if (e.length) pegos++; else console.error('NÃO PEGO: ' + nome) }

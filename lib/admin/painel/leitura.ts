@@ -2,6 +2,7 @@
 // Dinheiro e assinante saem da régua única (_shared/mrr). Toda lista passa por readAll, que não corta em mil linhas.
 import { temporadasParadas, type TemporadaParada } from '@/lib/temporada2612/atencao'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { nomeDoPlano } from '../pessoaTelaRegras'
 import { isPayingPlan, MRR_PAID_EVENT_NAMES, normalizePlan, paidMonthlyUsdByUser, subscriberMrr, type PaidAmountEvent } from '@/app/api/admin/_shared/mrr'
 import { SALE_EVENT_NAMES, salesFromEvents, type SaleEvent } from '@/app/api/admin/_shared/sales'
 import { BRL_PER_USD_HOUSE } from '@/lib/settlementCurrency'
@@ -17,12 +18,13 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, DIA_MS, PEDIU_FILME, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
+  caminhoDaCompra, DIA_MS, PEDIU_FILME, diaADia, diaDe, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
 import { montarAgora, RECENTE_MS, type Agora, type AvisoDePagamento, type FilmeAndando, type PerfilAgora, type Sinal } from './agora'
-import { montarUltimas, ULTIMAS_MS, type PerfilDaUltima, type Ultimas } from './ultimas'
+import { montarUltimas, ULTIMAS_MS, type PerfilDaUltima, type Ultimas, type UltimoFilme } from './ultimas'
+import { contarDia, type DiaDoPublico, type PousoDoDia, type Publico, type VisitaComConta } from './publico'
 import { JANELA_EM_VOO_MS } from '@/lib/renders/emVoo0912'
 import { deSaida2512, SAIDA_DESFEITA_2512, SAIDA_MARCADA_2512, type AvisoDeSaida } from '@/lib/billing/saidaMarcada2512'
 
@@ -71,9 +73,9 @@ async function vendasNovas(db: SupabaseClient): Promise<Pagamento[]> {
 }
 
 async function filmesProntos(db: SupabaseClient, ids: string[]): Promise<Filme[]> {
-  const partes = await emLotes(emCem(ids), 3, lote => readAll<{ user_id: string; created_at: string; video_url: string | null }>(() => db.from('videos')
+  const partes = await emLotes(emCem(ids), 3, lote => readAll<{ id: string; user_id: string; created_at: string; video_url: string | null }>(() => db.from('videos')
     .select('id,user_id,created_at,video_url').in('user_id', lote).eq('status', 'completed'), { route, table: 'videos' }))
-  return partes.flatMap(p => (p.data ?? []).map(v => ({ user_id: v.user_id, created_at: v.created_at, url: v.video_url })))
+  return partes.flatMap(p => (p.data ?? []).map(v => ({ id: v.id, user_id: v.user_id, created_at: v.created_at, url: v.video_url })))
 }
 
 /** SEGUNDO-FILME-2512 — quem pediu filme, para saber quem tentou o segundo. Leitura à parte: se faltar, só essa linha fica sem número. */
@@ -100,6 +102,29 @@ async function notasDosFilmes(db: SupabaseClient, desde: number): Promise<Nota[]
   const { data } = await readAll<Nota>(() => db.from('film_review_notes').select('link,quando,nota').eq('produto', 'filme').eq('fonte', 'gemini')
     .not('nota', 'is', null).gte('quando', iso(desde)), { route, table: 'film_review_notes', key: 'link' })
   return data ?? []
+}
+
+/** A nota de cada filme, pelo endereço dele. */
+async function notasDosLinks(db: SupabaseClient, links: string[]): Promise<Pick<Nota, 'link' | 'nota'>[]> {
+  return (await emLotes(emCem(links), 1, lote => readAll<Pick<Nota, 'link' | 'nota'>>(() => db.from('film_review_notes').select('link,nota')
+    .in('link', lote).eq('produto', 'filme').eq('fonte', 'gemini').not('nota', 'is', null), { route, table: 'film_review_notes', key: 'link' }))).flatMap(p => p.data ?? [])
+}
+
+/** QUEM-E-2612 — o último filme de cada conta, com título, capa e nota. */
+async function ultimosFilmes(db: SupabaseClient, filmes: Filme[]): Promise<Map<string, UltimoFilme>> {
+  const ultimo = new Map<string, Filme>()
+  for (const f of filmes) if (f.user_id && f.id && !(Date.parse(ultimo.get(f.user_id)?.created_at ?? '') > Date.parse(f.created_at))) ultimo.set(f.user_id, f)
+  const lista = [...ultimo.values()]
+  const [capas, notas] = await Promise.all([
+    emLotes(emCem(lista.map(f => f.id!)), 2, lote => readAll<{ id: string; title: string | null; thumbnail_url: string | null; duration: number | null }>(() => db.from('videos')
+      .select('id,title,thumbnail_url,duration').in('id', lote), { route, table: 'videos' })),
+    notasDosLinks(db, lista.flatMap(f => (f.url ? [f.url] : []))).catch(() => []),
+  ])
+  const capaDe = new Map(capas.flatMap(p => p.data ?? []).map(v => [v.id, v])), notaDe = new Map(notas.map(x => [x.link, Number(x.nota)]))
+  return new Map(lista.map(f => {
+    const v = capaDe.get(f.id!)
+    return [f.user_id!, { titulo: v?.title?.trim() || 'Sem título', em: Date.parse(f.created_at), segundos: v?.duration ?? null, nota: notaDe.get(f.url ?? '') ?? null, capa: v?.thumbnail_url ?? null }]
+  }))
 }
 
 export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promise<Dinheiro> {
@@ -205,9 +230,7 @@ export async function lerSemanas(db: SupabaseClient, agora = Date.now()): Promis
 export async function lerPessoas(db: SupabaseClient, agora = Date.now(), quantas = 7): Promise<{ pessoas: Chegada[] }> {
   const contas = ultimasContas(await lerContas(db, agora), quantas), ids = contas.map(c => c.id)
   const [filmes, eventos, pagos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, inicioDaJanela(agora, 30, 1)), vendasNovas(db)])
-  const links = filmes.flatMap(f => (f.url ? [f.url] : []))
-  const notas = (await emLotes(emCem(links), 1, lote => readAll<Pick<Nota, 'link' | 'nota'>>(() => db.from('film_review_notes').select('link,nota')
-    .in('link', lote).eq('produto', 'filme').eq('fonte', 'gemini').not('nota', 'is', null), { route, table: 'film_review_notes', key: 'link' }))).flatMap(p => p.data ?? [])
+  const notas = await notasDosLinks(db, filmes.flatMap(f => (f.url ? [f.url] : [])))
   return { pessoas: quemChegou(contas, filmes, eventos, pagos, notas) }
 }
 
@@ -236,7 +259,7 @@ export async function lerAgora(db: SupabaseClient, agora = Date.now()): Promise<
   const de = iso(agora - RECENTE_MS), ate = iso(agora)
   const [sinais, avisos, filmes] = await Promise.all([
     readAll<Sinal>(() => db.from('events')
-      .select('id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source')
+      .select('id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,device:metadata->>device')
       .eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
     readAll<AvisoDePagamento>(() => db.from('events')
       .select('id,user_id,session_id,name,created_at,tier:metadata->>tier,film_complete_id:metadata->>film_complete_id,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch')
@@ -255,32 +278,58 @@ export async function lerAgora(db: SupabaseClient, agora = Date.now()): Promise<
 export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promise<Ultimas> {
   const de = iso(agora - ULTIMAS_MS), ate = iso(agora)
   const [sinais, avisos] = await Promise.all([
-    readAll<Sinal>(() => db.from('events').select('id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country')
+    readAll<Sinal>(() => db.from('events').select('id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,device:metadata->>device')
       .eq('metadata->>is_bot', 'false').not('user_id', 'is', null).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
     readAll<AvisoDePagamento>(() => db.from('events')
       .select('id,user_id,session_id,name,created_at,tier:metadata->>tier,film_complete_id:metadata->>film_complete_id,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch')
       .in('name', ['checkout_started', 'checkout_cancelled', 'payment_success']).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
   ])
   const ids = [...new Set((sinais.data ?? []).flatMap(s => (s.user_id ? [s.user_id] : [])))]
-  const [lidos, filmes] = await Promise.all([
-    emLotes(emCem(ids), 2, lote => readAll<{ id: string; email: string | null; plan: string | null; created_at: string; signup_country: string | null; last_country: string | null; signup_utm_source: string | null; utm_source: string | null; signup_referrer: string | null }>(() => db.from('profiles')
-      .select('id,email,plan,created_at,signup_country,last_country,signup_utm_source,utm_source,signup_referrer').in('id', lote), { route, table: 'profiles' })),
-    filmesProntos(db, ids).then(lista => { const n = new Map<string, number>(); for (const f of lista) if (f.user_id) n.set(f.user_id, (n.get(f.user_id) ?? 0) + 1); return n }).catch(() => null),
+  const [lidos, lista, gravando] = await Promise.all([
+    emLotes(emCem(ids), 2, lote => readAll<{ id: string; email: string | null; plan: string | null; has_paid: boolean | null; video_credits: number | null; created_at: string; signup_country: string | null; last_country: string | null; signup_utm_source: string | null; utm_source: string | null; signup_referrer: string | null }>(() => db.from('profiles')
+      .select('id,email,plan,has_paid,video_credits,created_at,signup_country,last_country,signup_utm_source,utm_source,signup_referrer').in('id', lote), { route, table: 'profiles' })),
+    filmesProntos(db, ids).catch(() => null), filmesAndando(db, agora),
   ])
+  const filmes = lista && lista.reduce((n, f) => (f.user_id ? n.set(f.user_id, (n.get(f.user_id) ?? 0) + 1) : n), new Map<string, number>())
+  const ultimoFilme = lista && await ultimosFilmes(db, lista).catch(() => null)
   const perfis = lidos.flatMap(l => l.data ?? []).flatMap((p): PerfilDaUltima[] => (p.email
-    ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, origem: acquisitionSource({ utmSource: p.signup_utm_source, legacyUtmSource: p.utm_source, referrer: p.signup_referrer }), assinante: isPayingPlan(p.plan), nossa: isInternalEmail(p.email) || /@usekineo\.com$/i.test(p.email) }] : []))
-  return montarUltimas(agora, { sinais: sinais.data ?? [], avisos: avisos.data ?? [], perfis, filmes })
+    ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, origem: acquisitionSource({ utmSource: p.signup_utm_source, legacyUtmSource: p.utm_source, referrer: p.signup_referrer }), assinante: isPayingPlan(p.plan), plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null, jaPagou: p.has_paid === true, creditos: p.video_credits, nossa: isInternalEmail(p.email) || /@usekineo\.com$/i.test(p.email) }] : []))
+  return montarUltimas(agora, { sinais: sinais.data ?? [], avisos: avisos.data ?? [], perfis, filmes, ultimoFilme, gravando })
+}
+
+// Dia que já acabou não muda: fica na memória do servidor. Só o de hoje se lê de novo.
+const diasDoPublico = new Map<string, DiaDoPublico>()
+/** QUEM-E-2612 — pessoas com cadastro e sem cadastro, por dia, nos últimos 14 dias. */
+export async function lerPublico(db: SupabaseClient, agora = Date.now(), quantos = 14): Promise<Publico> {
+  const [casa, contas] = await Promise.all([lerCasa(db), lerContas(db, agora)]), hoje = diaDe(agora)
+  const inicios = Array.from({ length: quantos }, (_, i) => inicioDoDia(agora) - i * DIA_MS), dias = inicios.map(diaDe)
+  for (const dia of diasDoPublico.keys()) if (!dias.includes(dia)) diasDoPublico.delete(dia)
+  const lidos = await emLotes(inicios, 4, async comeco => {
+    const dia = diaDe(comeco), pronto = diasDoPublico.get(dia)
+    if (pronto) return pronto
+    const de = iso(comeco), ate = iso(Math.min(agora, comeco + DIA_MS - 1))
+    const [pousos, comConta] = await Promise.all([
+      readAll<PousoDoDia>(() => db.from('events').select('session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,ip:metadata->>ip_hash')
+        .eq('name', 'landing_session_started').eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
+      readAll<VisitaComConta>(() => db.from('events').select('user_id,session_id,ip:metadata->>ip_hash')
+        .eq('name', 'visit_page_seen').eq('metadata->>is_bot', 'false').not('user_id', 'is', null).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
+    ])
+    const lido = contarDia(dia, Date.parse(ate), { pousos: pousos.data ?? [], comConta: comConta.data ?? [], casa, novas: contas.filter(c => diaDe(c.created_at) === dia).map(c => c.id) })
+    if (dia !== hoje) diasDoPublico.set(dia, lido)
+    return lido
+  })
+  return { dias: lidos.reverse() }
 }
 
 export type Blocos = {
   dinheiro: Dinheiro; caminho: Caminho; dias: { dias: Dia[]; contasNoTotal?: number | null }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
-  semanas: { gerais: SemanaGeral[] }; agora: Agora; ultimas: Ultimas
+  semanas: { gerais: SemanaGeral[] }; agora: Agora; ultimas: Ultimas; publico: Publico
   temporadas: { paradas: TemporadaParada[] }
 }
 export type NomeDoBloco = keyof Blocos
 export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blocos[B]> } = {
   dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db),
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
-  semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db),
+  semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db), publico: db => lerPublico(db),
   temporadas: async db => ({ paradas: await temporadasParadas(db) }),
 }

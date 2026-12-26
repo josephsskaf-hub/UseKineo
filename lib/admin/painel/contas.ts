@@ -13,7 +13,7 @@ export type Conta = {
   id: string; created_at: string; signup_country: string | null
   signup_utm_source?: string | null; utm_source?: string | null; signup_referrer?: string | null
 }
-export type Filme = { user_id: string | null; created_at: string; url?: string | null }
+export type Filme = { id?: string; user_id: string | null; created_at: string; url?: string | null }
 export type Evento = { name: string; user_id: string | null; created_at: string; ua_class?: string | null; prefetch?: string | null }
 export type Pagamento = { user_id: string; created_at: string }
 export type Nota = { link: string; quando: string; nota: number | string }
