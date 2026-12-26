@@ -1,0 +1,19 @@
+execucao 51883950127 · tipos success · montagem success
+
+## RESUMO
+total 4 · verdes 3 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-roteiro-no-tamanho-0111.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
