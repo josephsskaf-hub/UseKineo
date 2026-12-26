@@ -106,6 +106,7 @@ import { duracaoDoFilmeAssinada } from '@/lib/cinematic/duracaoDoFilme' // KINEO
 import { sobretaxaAssinadaDaEstrela } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
 import { sobretaxaAssinadaDoHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { readVerifiedSceneRetryHold, releaseSceneRetryMutex, type SceneRetryMutex } from '@/lib/cinematic/sceneRetry'
+import { faltaBloco2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { classicSceneRetryHoldResolvable } from '@/lib/classicSceneRetry' // KINEO-CENA-CLASSICA-2026-09-28
 import { alignSignedClipPlan } from '@/lib/cinematic/klingShots' // KINEO-KLING25-PLANOS-5S-2026-09-28
 import { isVeoClaim, veoAlignSignedClipPlan } from '@/lib/cinematic/veoShots' // [TRAVA 8.2] VEO-PLANOS-2026-09-29 — claim do Veo assina 4|6|8
@@ -919,6 +920,9 @@ export async function POST(req: NextRequest) {
       const trustedQuality = cinematicBirthClaim.quality as Quality
       const authorizedUrls = cinematicBirthClaim.authorizedCompletedUrls
         .filter((url): url is string => typeof url === 'string' && url.length > 0)
+      if (!isAvatarReq && faltaBloco2612(cinematicBirthClaim.response, authorizedUrls.length, cinematicBirthClaim.falRequestIds.length)) { // KINEO-BLOCO-PERDIDO-2612 — última porta: com um bloco a menos nada é montado; a consulta das cenas refaz ou devolve
+        return NextResponse.json({ error: 'Your AI scenes are still being finalized.', pending: true, retry_after_ms: 2500 }, { status: 409 })
+      }
       const inputsMatch =
         authorizedUrls.length === clipUrls.length &&
         authorizedUrls.every((url, index) => url === clipUrls[index])
