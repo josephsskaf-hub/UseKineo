@@ -14,7 +14,7 @@ const x = await abre(), y = await abre(), olho = await abre(), q = async (s, v) 
 const A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-00000000000b', CASA = '00000000-0000-4000-8000-0000000000ca', PILOTO = '00000000-0000-4000-8000-00000000f001', MEU = '00000000-0000-4000-8000-00000000f002'
 const papel = r => `do $r$ begin create role ${r}; exception when duplicate_object then null; end $r$;`
 const biblia = n => ({ nome: 'Four Minutes', elenco: [{ nome: 'June' }], episodios: Array.from({ length: n }, (_, i) => ({ titulo: 'E' + (i + 1) })) })
-const zera = async sql => { await olho.query(`drop schema if exists public cascade; create schema public; drop schema if exists auth cascade; create schema auth; ${['anon', 'authenticated', 'service_role'].map(papel).join('')}
+const zera = async sql => { await olho.query(`drop schema if exists public cascade; create schema public; drop schema if exists auth cascade; create schema auth; ${['anon', 'authenticated', 'service_role'].map(papel).join('')} alter role service_role bypassrls; /* como na produção */
   grant usage on schema public, auth to anon, authenticated, service_role;
   create table auth.users (id uuid primary key); create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('app.uid', true), '')::uuid $f$;
   create table profiles (id uuid primary key, video_credits integer, has_paid boolean not null default false); create table videos (id uuid primary key, user_id uuid not null, status text, render_id text);
