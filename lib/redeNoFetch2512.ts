@@ -45,10 +45,9 @@ export function comRede2512(base: Fetch): Fetch {
     if (semCredito2512(erro)) {
       if (!cabeDesvio2512('leitura')) return r
       const comecou = Date.now(), daFal = await leituraPelaFal2512(base, dito, init.signal)
-      if (!daFal) return r
-      const rastro = rastroDoDesvio2512('leitura', String(modelo), Date.now() - comecou)
+      const rastro = rastroDoDesvio2512('leitura', String(modelo), Date.now() - comecou, daFal !== null)
       void import('@/lib/serverEvents').then(({ writeServerEvent }) => writeServerEvent(rastro)).catch(() => false)
-      return daFal
+      return daFal ?? r
     }
     if (!modeloSaiu2512(erro, modelo)) return r
     if (marcarSaida2512(String(modelo))) console.error(`[rede-de-janeiro] a OpenAI recusou ${String(modelo)} numa leitura auxiliar: a chamada sai por ${substituto}`)

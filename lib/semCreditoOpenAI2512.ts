@@ -33,15 +33,17 @@ export async function leituraPelaFal2512(base: Fetch, pedido: Record<string, unk
 /** Teto de desvios por servidor e por hora: a conta parada não pode esvaziar a carteira da fal. Um filme faz de 10 a 15 leituras e uma ou duas falas. */
 export const TETO_POR_HORA_2512 = { leitura: 300, voz: 40 } as const
 export type ViaDoDesvio2512 = keyof typeof TETO_POR_HORA_2512
-const desvios: Record<ViaDoDesvio2512, number[]> = { leitura: [], voz: [] }
+const CONTA = Symbol.for('kineo.sem-credito-2512')
+/** Uma conta só por processo: a partida do servidor e cada rota são pacotes separados, e cada um teria a sua. */
+const desvios = (): Record<ViaDoDesvio2512, number[]> => ((globalThis as unknown as Record<symbol, Record<ViaDoDesvio2512, number[]> | undefined>)[CONTA] ??= { leitura: [], voz: [] })
 /** Cabe mais um desvio nesta hora? Se cabe, ele já conta, dê certo ou não. */
 export function cabeDesvio2512(via: ViaDoDesvio2512, agora = Date.now()): boolean {
-  const d = desvios[via]
+  const d = desvios()[via]
   while (d.length && agora - d[0] >= 3_600_000) d.shift()
   if (d.length >= TETO_POR_HORA_2512[via]) return false
   d.push(agora)
   return true
 }
-/** O rastro de um desvio que deu certo: o modelo, por onde, em quanto tempo e quantos houve nesta hora neste servidor. */
-export const rastroDoDesvio2512 = (via: ViaDoDesvio2512, modelo: string, ms: number) =>
-  ({ name: SEM_CREDITO_EVENTO_2512, path: '/lib/semCreditoOpenAI2512', metadata: { via, modelo, ms, nesta_hora: desvios[via].length } })
+/** O rastro de cada desvio, deu certo ou não: o modelo, por onde, em quanto tempo e quantos houve nesta hora neste servidor. */
+export const rastroDoDesvio2512 = (via: ViaDoDesvio2512, modelo: string, ms: number, ok: boolean) =>
+  ({ name: SEM_CREDITO_EVENTO_2512, path: '/lib/semCreditoOpenAI2512', metadata: { via, modelo, ms, ok, nesta_hora: desvios()[via].length } })
