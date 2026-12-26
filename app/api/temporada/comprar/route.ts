@@ -35,6 +35,8 @@ export async function POST(req: NextRequest) {
   const c = conteudoDoPedido({ historia: b?.historia, temporada: b?.temporada, escolhas: b?.escolhas, piloto: b?.piloto })
   if (!c.ok) return nao(c.motivo)
   if (c.tipo === 'dela') {
+    // A foto da pessoa ainda não chega à fila: vender assim seria entregar outro rosto. Piloto já gravado traz o rosto, e serve.
+    if (c.escolhas.elenco === 'minha_foto' && !c.piloto) return nao('photo')
     // O que impede de filmar para aqui, e a tela sabe em que cartão. O que só enfraquece a história não impede ninguém de comprar.
     const p = conferirTemporada(c.temporada, c.escolhas, c.temporada.resumo).find(grave)
     if (p) return nao(p.codigo === 'famoso' ? 'famous' : 'season', { problema: p.codigo, ...(p.episodio === undefined ? {} : { episodio: p.episodio }), ...(p.personagem === undefined ? {} : { personagem: p.personagem }) })
