@@ -28,6 +28,7 @@
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DRAWN_LOOK_PATTERNS, semEstiloNegado, deriveStyleAnchor, type StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { isPreviewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
+import { formatoDoPedidoInteiro2612 } from '@/lib/cinematic/formatoInteiro2612' // KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612
 import { CLAUSULA_FICHA, figuraConhecida } from '@/lib/cinematic/personagemAjuste' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraConhecida
 import { ESTILO_INFANTIL, figuraFiel, ANATOMIA_PELA_ESPECIE_0312, CASCO_0312_RE, COBRA_0312_RE, REPTIL_0312_RE, AVE_0312_RE, ANFIBIO_0312_RE, PEIXE_0312_RE, CETACEO_0312_RE, POLVO_0312_RE, ARANHA_0312_RE, LAGARTA_0312_RE, INSETO_ALADO_0312_RE, INSETO_0312_RE } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel · KINEO-ANATOMIA-PELA-ESPECIE-0312: + a anatomia pela espécie
 import { fichaSemData2512 } from '@/lib/cinematic/epocaSemData2512'
@@ -61,11 +62,15 @@ export function pedidoDeDesenhoDaIdeia(ideiaOriginal: unknown): string {
  * Studio só manda quando o roteiro despachado é exatamente o que a ideia gerou). "Estilo animación cinematográfica 3D familiar" vivia só na
  * ideia: o roteiro estruturado em espanhol não citava estilo nenhum e o filme nascia fotorreal. Sem pedido explícito: o roteiro, byte a byte.
  */
-export function textoDoLook(prompt: string, ideiaOriginal: unknown): string {
+export function textoDoLook(prompt: string, ideiaOriginal: unknown, pedidoInteiro?: unknown): string {
   // On checkout resume the entire original_idea can be a single normalized visual cue.
   if (isPreviewStyleCue(ideiaOriginal)) return `${prompt}\n${ideiaOriginal}`
   const pedido = pedidoDeDesenhoDaIdeia(ideiaOriginal)
-  if (!pedido) return prompt
+  if (!pedido) {
+    // KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612 — a tela corta a ideia em 600 letras; o estilo dito depois disso (ou numa forma fora da lista) entra aqui
+    const inteiro = formatoDoPedidoInteiro2612(typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal)
+    return inteiro ? `${prompt}\n${inteiro}` : prompt
+  }
   // pedido explícito que a régua do look não conhece ("estilo animado"): vai junto a forma que ela conhece (o desenho padrão da casa)
   return deriveStyleAnchor(pedido).look === 'photoreal' ? `${prompt}\n${pedido}, animated film` : `${prompt}\n${pedido}`
 }

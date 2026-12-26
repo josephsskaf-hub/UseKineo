@@ -1,4 +1,5 @@
 import { deriveStyleAnchor, looksLikeDrawnRequest } from './sceneStyle'
+import { formatoDoPedidoInteiro2612 } from './formatoInteiro2612' // KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612 — a tela marca o que o servidor vai fazer
 
 export type FilmLook = 'photoreal' | 'animated3d' | 'anime'
 export type FilmLookMode = 'off' | 'internal'
@@ -10,5 +11,7 @@ export function filmLookEnabled(internal: boolean, mode: FilmLookMode = FILM_LOO
 
 export function suggestedFilmLook(text: string): FilmLook {
   if (deriveStyleAnchor(text).look === 'anime') return 'anime'
-  return looksLikeDrawnRequest(text) ? 'animated3d' : 'photoreal'
+  if (looksLikeDrawnRequest(text)) return 'animated3d'
+  const inteiro = formatoDoPedidoInteiro2612(text)
+  return !inteiro ? 'photoreal' : inteiro === 'anime style' ? 'anime' : 'animated3d'
 }

@@ -2246,7 +2246,7 @@ async function manipularPost(req: NextRequest) {
     // KINEO-FALA-LONGA-30-2412 — os 30 s falados (dois trechos de 15 s): só a conta exata da casa; para todo o resto é false e a linha seguinte é a de sempre.
     const longaPedida2412 = typeof falaLongaPedida2412 === 'function' && falaLongaPedida2412({ voiceMode: (body as { voice_mode?: unknown }).voice_mode, segundos: duration, padrao: isSeedance15(typeof body.engine === 'string' ? body.engine : null) && !paidKling4, email: user.email })
     const faladoPedido2511 = (body as { voice_mode?: unknown }).voice_mode === 'characters' && typeof falaDosPersonagensLigada === 'function' && falaDosPersonagensLigada(FALA_DOS_PERSONAGENS_2511, user.email) && narrationLanguage.language === 'en'
-      && characterVoiceAvailable(longaPedida2412 ? 15 : duration, narrationLanguage.language, textoDoLook(prompt, body.original_idea), explicitFilmLook, desenhoInfantil.ativo, styleSuffix, typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email) /* KINEO-BICHO-FALA-2412: o desenho, só com a chave da conta */)
+      && characterVoiceAvailable(longaPedida2412 ? 15 : duration, narrationLanguage.language, textoDoLook(prompt, body.original_idea, typeof pedidoTodo2512 === 'undefined' ? null : pedidoTodo2512), explicitFilmLook, desenhoInfantil.ativo, styleSuffix, typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email) /* KINEO-BICHO-FALA-2412: o desenho, só com a chave da conta */)
     const perguntaDaFala2412: { razao: unknown } = { razao: null } // KINEO-DIALOGO-VIRA-FALA-2412 — o motivo do escritor, quando a tela pediu para ser avisada
     const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
@@ -3968,7 +3968,7 @@ ${prompt}`) } catch { return null } })()
       : narrationLanguage.language !== 'en' ? { motivo: 'lingua' as const }
       : aspectRequested !== '9:16' ? { motivo: 'quadro' as const }
       : !faladoPedido2511 || qualidadeHerdada || estrelaAtiva || desenhoInfantil.ativo ? { motivo: 'estilo' as const }
-      : planoDaFalaLonga2412(parsedScript.segments, [prompt, pedidoDoCliente ?? ''].join('\n'), bichoFalaLigado2412(user.email) ? { estilizado: drawnFilm2412(textoDoLook(prompt, body.original_idea), explicitFilmLook, styleSuffix) } : null)
+      : planoDaFalaLonga2412(parsedScript.segments, [prompt, pedidoDoCliente ?? ''].join('\n'), bichoFalaLigado2412(user.email) ? { estilizado: drawnFilm2412(textoDoLook(prompt, body.original_idea, typeof pedidoTodo2512 === 'undefined' ? null : pedidoTodo2512), explicitFilmLook, styleSuffix) } : null)
     if (falaLonga2412 && 'motivo' in falaLonga2412) {
       await releaseBirthClaim('long_dialogue_not_possible_no_charge')
       void writeServerEvent({ name: 'dialogue_not_possible', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: FALA_LONGA_30_2412_VERSAO, motivo: falaLonga2412.motivo } }).catch(() => false)
@@ -3992,7 +3992,7 @@ ${prompt}`) } catch { return null } })()
     // KINEO-DIALOGO-VIRA-FALA-2412 — quem fala sai do PRÓPRIO roteiro (idade e aparência na marca). Se o filme não pode sair falado e a tela sabe
     // perguntar (dialogue_or_ask), ela pergunta AGORA: nada foi despachado nem cobrado. Sem o campo, ou na conta da casa, o de sempre.
     // KINEO-DESENHO-FALA-PUBLICO-2412 — este filme é desenho em que quem não é gente pode falar? Uma decisão só, lida aqui, na folha, no envio e no ensaio.
-    const desenhado2412 = typeof bichoNoFilme2412 === 'function' && drawnFilm2412(textoDoLook(prompt, body.original_idea), explicitFilmLook, styleSuffix)
+    const desenhado2412 = typeof bichoNoFilme2412 === 'function' && drawnFilm2412(textoDoLook(prompt, body.original_idea, typeof pedidoTodo2512 === 'undefined' ? null : pedidoTodo2512), explicitFilmLook, styleSuffix)
     const bichoDoFilme2412 = typeof bichoNoFilme2412 === 'function' && bichoNoFilme2412(user.email, desenhado2412)
     // KINEO-QUEM-FALA-2512 — o roteiro saiu do NOSSO escritor de diálogo, que já disse quem fala (personagem conhecido, marca, criança)? Então as travas leem só o roteiro, não o pedido
     // inteiro outra vez. Colado ou editado pela pessoa = sem prova = o roteiro e o pedido, como antes.
@@ -4588,7 +4588,7 @@ ${prompt}`) } catch { return null } })()
     // or generated from the narration below (verbatim).
     // Resolve the user's visual intent BEFORE either existing planner call.
     const styleAnchor = deriveStyleAnchor(
-      textoDoLook(prompt, body.original_idea), // KINEO-ELENCO-TRAVA-0311 — + a ideia de onde o roteiro nasceu ("Estilo animación cinematográfica 3D familiar" vivia só nela: o filme nascia fotorreal); era: prompt // KINEO-ROMANCE-ADULTO-2026-10-13 — o look vem SÓ do texto do cliente; o plano do GPT ("illustrated by their body language") não decide mais
+      textoDoLook(prompt, body.original_idea, typeof pedidoTodo2512 === 'undefined' ? null : pedidoTodo2512), // KINEO-ELENCO-TRAVA-0311 — + a ideia de onde o roteiro nasceu ("Estilo animación cinematográfica 3D familiar" vivia só nela: o filme nascia fotorreal); era: prompt // KINEO-ROMANCE-ADULTO-2026-10-13 — o look vem SÓ do texto do cliente; o plano do GPT ("illustrated by their body language") não decide mais
       styleSuffix,
       explicitFilmLook,
     )
