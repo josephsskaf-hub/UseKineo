@@ -40,8 +40,8 @@ function actionSubject(visual: string, verb: string) {
   const before = visual.indexOf(' '+verb+' ')
   return before < 0 ? '' : visual.slice(0,before).replace(new RegExp('^'+camera,'i'),'').toLowerCase().replace(/^(?:the|an?) /,'')
 }
-function restoreObservation(shot: string, speech: string, card?: { label: string; design: string }) {
-  const start = (prefix.exec(shot)?.[0].length ?? 0) + (card?.label.length ?? 0)
+function restoreObservation(shot: string, speech: string, card?: { label: string; design: string }, wrapper: RegExp = prefix) {
+  const start = (wrapper.exec(shot)?.[0].length ?? 0) + (card?.label.length ?? 0)
   const end = suffix.exec(shot)?.index ?? shot.length
   const core = shot.slice(start,end)
   const next = correctActionInPlace(core,core,fold(speech),(visual,spoken) => {
@@ -92,7 +92,7 @@ export function restoreObservations(shots: string[], lines: readonly string[],
     ? { label: recurring.cards[1][0], design: recurring.design } : undefined
   const restored = new Set<number>()
   for (let i = 0; i < shots.length; i++) {
-    const next = restoreObservation(bodies[i], lines[i], i === 1 ? card : undefined)
+    const next = restoreObservation(bodies[i], lines[i], i === 1 ? card : undefined, framing ? prefix : freePrefix) // no framing = the free 15 s film
     if (next === bodies[i]) continue
     const header = headers[i]
     const framed = (header?.full ?? '') + next
@@ -297,7 +297,7 @@ function isolatedDetail(shots: readonly string[], lines: readonly string[]) {
   for (const [i,shot] of shots.entries()) {
     const line = lines[i].trim()
     if (!/^(?:The|A|O|El|La) [\p{L} -]+[.!]$/u.test(line)) return
-    const start = prefix.exec(shot)?.[0].length ?? 0
+    const start = freePrefix.exec(shot)?.[0].length ?? 0
     const end = suffix.exec(shot)?.index ?? shot.length
     const core = withoutPageDirection(shot.slice(start,end))
     const card = i === 0 ? wardrobe.exec(core) : undefined

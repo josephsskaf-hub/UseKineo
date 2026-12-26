@@ -257,8 +257,11 @@ export const VEO_PROMPT_MAX_CHARS = 2500
 
 /** Eixo de variedade prefixado ao prompt do plano `index` (a rotação de 12 eixos do Kling; vizinhos nunca repetem). */
 export function veoApplyShotAxis(prompt: string, index: number): string {
-  if (prompt.length <= VEO_PROMPT_MAX_CHARS && !enquadramentoCabe2612(kling25ShotAxis(index), prompt)) return prompt // KINEO-ENQUADRAMENTO-CABE-2612
-  return kling25ApplyShotAxis(prompt, index, VEO_PROMPT_MAX_CHARS)
+  // KINEO-ENQUADRAMENTO-CABE-2612 — acima do teto, o corte é o de sempre e o enquadramento que não cabe sai depois dele
+  const cabe = enquadramentoCabe2612(kling25ShotAxis(index), prompt)
+  if (!cabe && prompt.length <= VEO_PROMPT_MAX_CHARS) return prompt
+  const pronto = kling25ApplyShotAxis(prompt, index, VEO_PROMPT_MAX_CHARS)
+  return cabe ? pronto : kling25StripShotAxis(pronto)
 }
 
 /** O inverso exato para quem LÊ o prompt (juiz de coerência): o prompt sem o eixo. */

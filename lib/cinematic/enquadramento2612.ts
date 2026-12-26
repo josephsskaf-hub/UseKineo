@@ -27,7 +27,7 @@ const GENTE = /(?<![a-z-])(?:man|men|woman|women|boys?|girls?|child|children|kid
 const v = (raizes: string) => raizes.split(' ').map((r) => `${r}(?:s|es|ed|ing)?`).join('|')
 /** O corpo que age: virar, andar, pegar, sentar, entrar. */
 const CORPO = new RegExp(`(?<![a-z-])(?:${v('turn walk step climb follow enter pick lift grab reach pull push throw toss catch open carry hold rais lower drop stand kneel lean bend look stare gaz watch jump leap march rush hurr crawl danc fight wav smil laugh cry play chop pour serv mix paint work march rid driv row sail float fall land kick hug kiss wrap wip knock search hid point sleep wak')}|turning|goes|going|went|runs?|running|ran|sits?|sitting|sat|lies|lying|swims?|swimming|flies|flying|carries|hurries|rides?|riding|drives?|driving|holding|hides?|hiding|dances?|dancing|gazes?|gazing|raises?|raising|serves?|serving|waves?|waving|wipes?|wiping|wakes?|waking|smiles?|smiling|puts?|putting|takes?|taking|gives?|giving|sets|setting|places|placing|unrolls?|unrolling|writes|writing|reads|reading|touches|touching|presses|pressing)(?![a-z-])`, 'i')
-const ANDA = /(?<![a-z-])(?:walk|run|ride|climb|follow|hurr|step|strid|march|chas|driv|swim|fl(?:y|ies)|row|sail|rush|crawl|cross|wander)[a-z]*(?![a-z-])/i
+const ANDA = /(?<![a-z-])(?:(?:walk|run|rid|climb|follow|hurr|step|strid|march|chas|driv|swim|sail|rush|crawl|wander)[a-z]*|fly|flying|(?<!^)flies|rows|rowing|cross(?:es|ing)?(?! (?:her|his|their|your|both|arms|legs|fingers)(?![a-z-])))(?![a-z-])/i
 /** O lugar ou a luz que muda: a cena é do ambiente. */
 const AMBIENTE = /(?<![a-z-])(?:(?:go|goes|going|turn|turns|grow|grows|fall|falls)\s+(?:completely\s+|slowly\s+)?(?:dark|black|off|out|dim|silent)|every|all|whole|around)(?![a-z-])/i
 /** O roteiro já diz de onde se olha. O resto dos planos (close-up, wide shot…) quem reconhece é planoQueACenaJaTem (cenaKling4). */
@@ -37,6 +37,7 @@ export const PLANO_DITO_2612 = /\b(?:close[- ]?ups?|(?:wide|medium|long|full|aer
 const COMECA_COM_NOME = /^(?!(?:A|An|The|One|Two|Three|Some|His|Her|Their)\s)[A-Z]/
 /** Depois da coisa, só onde ela está ou como está: "on a table", "wrapped in a cloth". "The letter burns", "a flower field" e "a ring of fire" não são um detalhe parado. */
 const PARADA = /^(?:$|[.,]|\s+(?:(?:rests|lies|sits|hangs|waits|glows|shines|gleams)\s+(?:on|in|under|beside|against|inside|between|near|above|from)|on|in|with|under|beside|against|inside|between|near|next to|above|below|wrapped|resting|lying|hanging|held|covered|dripping|glowing|blinking|shining|sitting on|of (?:a|an|the|his|her|their|two|(?:[a-z]+ ){0,3}?(?:bread|cake|paper|sauce|soup|honey|water|blood|ink)))(?![a-z-]))/
+const FORCA = /(?<![a-z-])(?:grab|pull|push|throw|drag|hit|punch|slam|smash|strangl|swing|shov|yank|climb|wav)[a-z]*(?![a-z-])/
 const OUTRA_HISTORIA = /(?<![a-z-])(?:as|while|when|until|crowd|crowded|field|fields|city|village|horizon|mountain|mountains)(?![a-z-])/
 /** O cabeçalho de câmera desta cena. Quem corrige a ação reconhece a cena pelo enquadramento do número dela; a que a regra deixou SEM enquadramento é reconhecida só pelo meio.
  *  Enquadramento que falta por outro motivo (não coube no limite, foi reescrito) continua sem ser reconhecido, como antes: ''. */
@@ -55,11 +56,14 @@ export function cenaDeDetalhe2612(cena: string): boolean {
   const antes = abre.replace(/\S+$/, ''), [depois, ...outrasFrases] = t.slice(abre.length).split(/(?<=[.!?;])\s+/), resto = outrasFrases.join(' ')
   if (CORPO.test(resto) || GENTE.test(resto) || ANDA.test(resto)) return false // "A photo on a table. Nora picks it up and runs outside."
   if (GENTE.test(antes) || CORPO.test(antes) || AMBIENTE.test(t) || OUTRA_HISTORIA.test(depois)) return false
-  return MAO.test(t) || (PARADA.test(depois) && !GENTE.test(depois))
+  if (GENTE.test(depois)) return false
+  return PARADA.test(depois) || (MAO.test(t) && !FORCA.test(depois)) // a mão que toca é detalhe; a que agarra e puxa é a cena inteira
 }
 
+/** "a vast environment": o quarto, a cozinha e a cela não são. */
+const AMPLO = /(?<![a-z-])(?:beach|shore|sea|ocean|lake|river|forest|woods|jungle|desert|mountains?|hills?|valley|canyon|cliffs?|field|meadow|snow|sky|streets?|road|highway|bridge|square|market|park|city|village|town|farm|harbou?r|port|airport|station|stadium|arena|theatre|theater|cathedral|church|castle|palace|warehouse|cemetery|graveyard|planet|space|horizon)(?![a-z-])/i, APERTADO = /(?<![a-z-])(?:small|tiny|cramped|narrow|room|bedroom|bathroom|kitchen|cell|cabin|corridor|hallway|staircase|stairs|elevator|office|attic|basement|cellar|closet|tent)(?![a-z-])/i
 /** A cena é do lugar: diz onde é, e ninguém mexe em nada nela, ou alguém a atravessa. */
-const cenaAberta = (cena: string): boolean => new RegExp(LUGARES.source, 'i').test(cena) && !TEM_COISA.test(cena) && (ANDA.test(cena) || !(CORPO.test(cena) || GENTE.test(cena) || COMECA_COM_NOME.test(cena)))
+const cenaAberta = (cena: string): boolean => AMPLO.test(cena) && !APERTADO.test(cena) && !TEM_COISA.test(cena) && (ANDA.test(cena) || !(CORPO.test(cena) || GENTE.test(cena) || COMECA_COM_NOME.test(cena)))
 const PERTO = /^(?:extreme close-up|close-up|top-down close-up)/i, ABERTO = /^(?:wide|ground-level)/i, PELAS_COSTAS = /^rear three-quarter/i, DE_CORPO = /^(?:low-angle|tracking)/i, BEM_CLARO = /^clear well-lit/i
 /** O enquadramento automático `eixo` cabe na cena que este plano mostra? */
 export function enquadramentoCabe2612(eixo: string, plano: string, modo: ModoEnquadramento2612 = ENQUADRAMENTO_CABE_2612): boolean {
