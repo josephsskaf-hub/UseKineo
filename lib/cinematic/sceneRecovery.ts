@@ -8,6 +8,7 @@ import { authorizeCinematicCompletedUrls, authorizeCinematicTerminalFailures, lo
 import { readVerifiedSceneRetryHold } from './sceneRetry'
 import { CENA_RETRY_EVENT, classificarFalhaDeCena, executarRetentativas, type FalhaDeCena, type PlanoDaCena } from './sceneRetryPolicy'
 import { HOLLYWOOD_SCENE_RETRIED_EVENT } from '@/lib/stuckScene'
+import { regraDoBloco2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { SCENE_RETRY_BUDGET_EVENT, sceneRetryBudgetId } from '@/lib/sceneRetryBudget'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 
@@ -84,7 +85,7 @@ export async function recoverSceneFailures(a: {
     return false
   })
   const result = await executarRetentativas({
-    falhas: candidates, anteriores: previous, prontas: a.completed.length,
+    falhas: candidates, anteriores: previous, prontas: a.completed.length, regra: regraDoBloco2612(claim.response, a.completed.length),
     agora: now, inicioMs: started, idadeMin: age,
     maxPerRound: a.completed.length === 0 ? 1 : 4,
     allTerminal: claim.response?.submission_uncertain === false && originalIds.every((id, i) => !!id &&
