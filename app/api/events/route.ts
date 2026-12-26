@@ -498,6 +498,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'juiz_plano_ficha_antes', // KINEO-FICHA-ANTES-DO-RENDER-1311 — o juiz do plano antes das imagens-chave do Kling 4 grátis e o que ele refez
   'juiz_plano_verdict', // KINEO-JUIZ-PLANO-0111 — o veredito do juiz do plano (lib/juizDoPlano JUIZ_PLANO_EVENT); só o servidor cunha [revisão independente 14/11, M9: estava fora da lista]
   'clip_effect_ready',
+  'juiz_plano_v3', // KINEO-JUIZ-PLANO-V3-2612 — a versão 3 do juiz do plano, só observando; só o servidor cunha
   'clip_effect_film_upsell_clicked',
   // KINEO-AVISO-CLIPE-GRATIS-2026-10-06 — escrito SÓ por /api/clips quando o pedido que nasceu da ideia pronta do aviso "Você
   // tem 1 clipe grátis" é ACEITO (lib/clips/freeClipNotice.ts FREE_CLIP_NOTICE_EVENTS.requested). É o degrau do funil do

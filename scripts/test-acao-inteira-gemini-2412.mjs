@@ -69,7 +69,7 @@ function suite(fn, rota) {
   ok('D1 os três pedidos, antes do acabamento e do envio', h16 > 0 && h16 < i('submitGeminiTrialVideo(g16x9.entrada') && grat > 0 && grat < i('simples0212.entrada.prompt = aplicarOmni15Nota95_0812') && ref > 0 && ref < i(' entrada.prompt = aplicarOmni15Nota95_0812', ref))
   ok('D2 a reserva do Kling 4 segue o pedido original', rota.includes('gemini2511.kling4 = { model: wire.model, input: wire.input }'))
   ok('D3 a marca vai nos três eventos', rota.split('marcaAcaoInteira2412()').length === 4)
-  ok('D4 plano escrito à mão e personagem fixo de fora', /comAcaoInteira2412 = [\s\S]{0,260}manualShots === true \|\| e\.timing\?\.fixedCharacter\) return texto/.test(rota))
+  ok('D4 personagem fixo de fora; plano escrito à mão só com a ficha fiel (KINEO-FICHA-FIEL-2612)', /comAcaoInteira2412 = [\s\S]{0,300}manualShots === true && !\(typeof fielAoPedido2612 !== 'undefined' && fielAoPedido2612 && elencoDoPlano2612\(\)\.some\(\(x\) => x\.canonica\.includes\(DO_PEDIDO_2612\)\)\)\) \|\| e\.timing\?\.fixedCharacter\) return texto/.test(rota))
   return f
 }
 
