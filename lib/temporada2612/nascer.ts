@@ -43,10 +43,20 @@ export type Porta = {
   passa: (texto: string, lingua: string) => Promise<boolean>
   /** Para o modelo na hora: a pessoa trocou de ideia, ou o texto não pode aparecer. */
   parar: () => void
-  contar: (r: Escrita, pode: boolean) => Promise<unknown>
+  /** Só depois de o resultado estar guardado: `guardou` false = escreveu e não conseguiu guardar. */
+  contar: (r: Escrita, pode: boolean, guardou: boolean) => Promise<unknown>
   agora?: () => number
+  dorme?: (ms: number) => Promise<unknown>
 }
-const tudo = (t: Temporada) => [t.nome, t.resumo, t.segredo, ...t.elenco.flatMap(p => [p.papel, p.aparencia, p.roupa]), ...t.episodios.flatMap(x => [x.titulo, x.linha, x.acontece, x.fim, x.pergunta])].join('\n')
+/** A história inteira, em partes: o crivo lê até 8 mil letras de cada vez, e uma temporada de doze episódios passa disso. */
+export function partesDaTemporada(t: Temporada, teto = 5_000): string[] {
+  const linhas = [t.nome, t.resumo, t.segredo, ...t.elenco.map(p => [p.nome, p.papel, p.aparencia, p.roupa].join('. ')), ...[...t.lugares, ...t.objetos].map(c => c.nome + '. ' + c.descricao), ...t.episodios.map(x => [x.titulo, x.linha, x.acontece, x.fim, x.pergunta, x.lugar].join('. '))].filter(x => x.trim())
+  const partes: string[] = []
+  for (const l of linhas) { const u = partes.length - 1; if (u >= 0 && partes[u].length + l.length < teto) partes[u] += '\n' + l; else partes.push(l) }
+  return partes
+}
+/** O resultado não pode se perder por uma falha de um segundo do banco: a escrita já foi feita. */
+const DE_NOVO_MS = [500, 1_500, 4_000, 9_000]
 
 export async function escreverNoServidor(d: Dono, p: Porta): Promise<void> {
   const agora = p.agora ?? Date.now, vistos = new Set<string>()
@@ -56,6 +66,21 @@ export async function escreverNoServidor(d: Dono, p: Porta): Promise<void> {
     const q = await p.db.from(RASCUNHOS).update({ ...m, updated_at: new Date(agora()).toISOString() }).eq('id', d.id).eq('status', 'writing').select('id')
     if (q.error) { console.error('[temporada] draft:', q.error.message); return true } // o banco falhou uma vez: a escrita continua, e a próxima gravação leva tudo
     return (q.data ?? []).length > 0
+  }
+  const dorme = p.dorme ?? ((ms: number) => new Promise(ok => setTimeout(ok, ms)))
+  /** A última gravação, com nova tentativa. Só vale com a linha confirmada. */
+  const gravaFim = async (m: Record<string, unknown>): Promise<'ok' | 'trocada' | 'falhou'> => {
+    for (let i = 0; ; i++) {
+      const q = await p.db.from(RASCUNHOS).update({ ...m, updated_at: new Date(agora()).toISOString() }).eq('id', d.id).eq('status', 'writing').select('id')
+      if (!q.error && (q.data ?? []).length > 0) return 'ok'
+      if (!q.error) {
+        // Ninguém em 'writing': a pessoa pediu outra, ou a tentativa anterior gravou e só a resposta se perdeu.
+        const l = await p.db.from(RASCUNHOS).select('status, reason').eq('id', d.id).maybeSingle(), x = l.data as { status?: string; reason?: string } | null
+        if (!l.error) return x?.status === m.status && x?.reason !== 'replaced' ? 'ok' : 'trocada'
+      } else console.error('[temporada] draft end:', q.error.message)
+      if (i >= DE_NOVO_MS.length) return 'falhou'
+      await dorme(DE_NOVO_MS[i])
+    }
   }
   const publica = async () => {
     while (ultimo && !parou) {
@@ -75,8 +100,9 @@ export async function escreverNoServidor(d: Dono, p: Porta): Promise<void> {
   ultimo = null; await andando
   const barrou = parou as null | 'not_allowed' | 'replaced'
   if (barrou === 'replaced') return
-  const pode = r?.ok === true && !barrou && await p.passa(tudo(r.temporada), d.escolhas.lingua).catch(() => false)
-  if (r) await p.contar(r, pode).catch(() => false)
-  if (r?.ok && pode) await grava({ status: 'ready', stage: null, season: r.temporada, report: r.relato, notes: r.avisos.flatMap(x => x.episodio === undefined ? [] : [{ episodio: x.episodio, codigo: x.codigo, detalhe: x.codigo === 'nome_solto' ? x.detalhe : undefined }]) })
-  else await grava({ status: 'failed', stage: null, season: null, report: r?.relato ?? null, reason: barrou ?? (r?.ok ? 'not_allowed' : 'writer') })
+  let pode = r?.ok === true && !barrou
+  if (r?.ok) for (const parte of partesDaTemporada(r.temporada)) { if (!pode) break; pode = await p.passa(parte, d.escolhas.lingua).catch(() => false) }
+  const fim = r?.ok && pode ? await gravaFim({ status: 'ready', stage: null, season: r.temporada, report: r.relato, notes: r.avisos.flatMap(x => x.episodio === undefined ? [] : [{ episodio: x.episodio, codigo: x.codigo, detalhe: x.codigo === 'nome_solto' ? x.detalhe : undefined }]) })
+    : await gravaFim({ status: 'failed', stage: null, season: null, report: r?.relato ?? null, reason: barrou ?? (r?.ok ? 'not_allowed' : 'writer') })
+  if (r && fim !== 'trocada') await p.contar(r, pode, fim === 'ok').catch(() => false)
 }
