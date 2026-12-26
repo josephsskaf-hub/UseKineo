@@ -16,6 +16,7 @@ import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epo
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
 import { eixoCurtoKling4 } from './cenaKling4'
+import { planoDoGeminiLigado2612, TETO_DO_PLANO_2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -51,7 +52,8 @@ export const OMNI_BLOCO_MAX_SEGUNDOS = 15
 export const OMNI_MULTIBLOCO_MIN_TOTAL = 16
 export const OMNI_MULTIBLOCO_MAX_TOTAL = 60
 export const OMNI_PROMPT_MAX_CHARS = 20_000
-export const OMNI_SHOT_MAX_CODEPOINTS = 512
+/** KINEO-PLANO-DO-GEMINI-2612 — o teto do plano no Gemini (512 é o do Kling 4). */
+export const OMNI_SHOT_MAX_CODEPOINTS = planoDoGeminiLigado2612() ? TETO_DO_PLANO_2612 : 512
 
 /** Tarifa publicada do Gemini Omni Flash 1.2 a 720p (lib/cinematic/geminiNaEsteira2511.ts:31). */
 export const OMNI_USD_POR_SEGUNDO_720P = 0.0819

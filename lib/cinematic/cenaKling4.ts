@@ -7,6 +7,7 @@
 // cuida deles continua sendo promptCurtoDoFilmeKling4); (2) cada cena ganha um eixo de câmera determinístico (o mesmo rodízio do
 // Kling 2.5, vizinhos sempre diferentes), curto, logo depois do meio — só se couber nos 512; senão a cena sai sem o eixo, nunca cortada.
 import { promptCurtoDoFilmeKling4, type OpcoesPromptCurtoKling4 } from '@/lib/cinematic/filmQuality'
+import { TETO_DO_PLANO_2612 } from '@/lib/cinematic/planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { kling25ShotAxis } from '@/lib/cinematic/klingShots'
 import type { StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { fraseUnicaDeSuperficie } from '@/lib/cinematic/superficieSemTexto'
@@ -132,11 +133,20 @@ export function eixoCurtoDoFilmeGratis(prompt: string): string | null {
 
 /** O prompt final da cena do Kling 4: sem moldura, cortado pelo adaptador de sempre e com o eixo de câmera se couber. */
 export function promptDaCenaKling4(prompt: string, style: StyleAnchor, index: number, gratis = false, opcoes?: OpcoesPromptCurtoKling4): string {
+  if (opcoes?.gemini) { // KINEO-PLANO-DO-GEMINI-2612 — o plano maior não ganha câmera nova: só a que o plano de hoje já levava, e nunca por cima da que a cena pede
+    const { gemini: _gemini, ...doKling } = opcoes
+    const hoje = promptDaCenaKling4(prompt, style, index, gratis, doKling)
+    const eixo = gratis ? eixoCurtoDoFilmeGratis(prompt) : eixoCurtoKling4(index)
+    const comCamera = !!eixo && hoje.includes(`${eixo}. `) && !planoQueACenaJaTem(gratis ? semEixoDoFilmeGratis(prompt) : prompt, style)
+    const plano = promptDaCenaKling4Com((p, s) => promptCurtoDoFilmeKling4(p, s, opcoes), prompt, style, index, gratis, TETO_DO_PLANO_2612 - 100, comCamera)
+    // o lugar deduzido do filme (não o que o cliente pediu) só entra na cena em que já entrava: "a gray beach" não vai para dentro do farol
+    return !hoje.includes('Place: ') && !/Setting as the customer asked:/.test(prompt) ? plano.replace(/^((?:[^.]+\. ){1,3}?)Place: [^.]+\. /u, '$1') : plano
+  }
   return promptDaCenaKling4Com(opcoes ? (p, s) => promptCurtoDoFilmeKling4(p, s, opcoes) : promptCurtoDoFilmeKling4, prompt, style, index, gratis)
 }
 
 /** O mesmo, com o adaptador de corte injetado (os guardiões de texto rodam o adaptador antigo/mutante por aqui). */
-export function promptDaCenaKling4Com(compactar: (p: string, s: StyleAnchor) => string, prompt: string, style: StyleAnchor, index: number, gratis = false): string {
+export function promptDaCenaKling4Com(compactar: (p: string, s: StyleAnchor) => string, prompt: string, style: StyleAnchor, index: number, gratis = false, camada = KLING4_ORCAMENTO_DA_CAMADA, comCamera = true): string { // KINEO-PLANO-DO-GEMINI-2612: + a camada
   // KINEO-REPETICAO-FREE15-1011 — filme grátis: o clipe pede SÓ o plano que a imagem-chave pediu (cena com plano próprio: nenhum
   // eixo; o rodízio antigo nunca entra). Pago (gratis=false): byte a byte o de antes.
   const eixoGratis = gratis ? eixoCurtoDoFilmeGratis(prompt) : null // KINEO-REPETICAO-FREE15-1011
@@ -144,13 +154,13 @@ export function promptDaCenaKling4Com(compactar: (p: string, s: StyleAnchor) => 
   const curto = compactar(semMolduraParaKling4(prompt, style), style)
   const medio = /^[^.]+\. /.exec(curto)?.[0] ?? ''
   const eixo = gratis ? eixoGratis : eixoCurtoKling4(index) // KINEO-REPETICAO-FREE15-1011
-  const comEixo = eixo ? `${medio}${eixo}. ${curto.slice(medio.length)}` : curto // KINEO-REPETICAO-FREE15-1011
-  const base = Array.from(comEixo).length <= KLING4_ORCAMENTO_DA_CAMADA ? comEixo : curto
+  const comEixo = eixo && comCamera ? `${medio}${eixo}. ${curto.slice(medio.length)}` : curto // KINEO-REPETICAO-FREE15-1011
+  const base = Array.from(comEixo).length <= camada ? comEixo : curto
   // KINEO-CENA-PEDIDO-3010 — defeito 3: a superfície que costuma ganhar letra (lousa, tela, página, placa) vai descrita em positivo,
   // antes da cauda "Mouth closed", só se couber nos 512 (lib/cinematic/superficieSemTexto).
   const superficie = fraseUnicaDeSuperficie(prompt)
   const cauda = ' Mouth closed, no speaking.'
   if (!superficie || !base.endsWith(cauda) || base.includes(superficie)) return base
   const comSuperficie = `${base.slice(0, -cauda.length).replace(/[\s,.]+$/, '')}. ${superficie}${cauda}`
-  return Array.from(comSuperficie).length <= KLING4_ORCAMENTO_DA_CAMADA ? comSuperficie : base
+  return Array.from(comSuperficie).length <= camada ? comSuperficie : base
 }

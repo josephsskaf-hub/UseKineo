@@ -1,5 +1,6 @@
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — one engine-independent film contract, no provider calls.
 import { semOrdemNeutra2512 } from '@/lib/cinematic/maisGente2512' // KINEO-UMA-PESSOA-SO-2512
+import { NUCLEO_DO_GEMINI_2612, FICHA_DO_GEMINI_2612, ROTULO_DO_GEMINI_2612, acaoLimpaDoGemini2612 } from '@/lib/cinematic/planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { aplicarElencoEEpoca, type ModoVisualDoElenco } from '@/lib/cinematic/elencoEpoca'
 import { mesmoPersonagem } from '@/lib/cinematic/elencoEpoca' // KINEO-CITADO-NAO-AGE-0311
 import { generoDoNome } from '@/lib/cinematic/elencoEpoca' // KINEO-ELENCO-PROVA-DE-GENTE-1211 — a tabela de primeiros nomes vai à folha por injeção
@@ -258,7 +259,7 @@ export const PISO_FICHA_ELENCO_V6 = 95
 export const TETO_ACAO_PRIMEIRA_FRASE_V6 = 215
 export const orcamentoFichaObjetoV6Ligado = (modo: ModoOrcamentoFichaV6, contaDaCasa: boolean): boolean =>
   modo === 'public' || (modo === 'internal' && contaDaCasa === true)
-export type OpcoesPromptCurtoKling4 = { contaDaCasa?: boolean; modoOrcamentoV6?: ModoOrcamentoFichaV6 }
+export type OpcoesPromptCurtoKling4 = { contaDaCasa?: boolean; modoOrcamentoV6?: ModoOrcamentoFichaV6; gemini?: true /* KINEO-PLANO-DO-GEMINI-2612 — o orçamento do Gemini; ausente = o do Kling 4 */ }
 
 const OBJETO_CONCRETO_CAUDA_V6_RE = /(?:,\s*(?:and|with|plus|beside|near|holding|carrying)|;\s*(?:and|with))\s+(?:(?:an?|the|her|his|their|its|two|three|several|\d+)\s+)?(?:[a-z][a-z'-]{1,18}\s+){0,2}[a-z][a-z'-]{2,}/iu
 
@@ -317,6 +318,9 @@ function cartoonCore(prefix: string, actor: string, action: string, limit: numbe
 }
 
 export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opcoes?: OpcoesPromptCurtoKling4): string {
+  const gemini2612 = opcoes?.gemini === true // KINEO-PLANO-DO-GEMINI-2612
+  const nucleoMax2612 = gemini2612 ? NUCLEO_DO_GEMINI_2612 : 410
+  const rotulo2612 = (texto: string, limite: number) => cortaEmFronteira(texto, gemini2612 ? ROTULO_DO_GEMINI_2612 : limite)
   const v6Ativo = orcamentoFichaObjetoV6Ligado(opcoes?.modoOrcamentoV6 ?? ORCAMENTO_FICHA_OBJETO_V6_1012, opcoes?.contaDaCasa === true)
   const medium = { photoreal: 'Photoreal film', animated3d: '3D animated film', anime: 'Anime film', illustration: 'Illustrated film', noir: 'Black and white noir film' }[style.look]
   const take = (s: string, limit: number) => Array.from(s).slice(0, limit).join('')
@@ -374,7 +378,7 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
   const who = (budget: number) => cast ? `Visible${deCostas ? ', seen from behind' : ''}: ${FRASE_INTEIRA_NO_TEXTO_CURTO_0412 ? String(visible(budget)).replace(/[\s.,;]+$/u, '') : visible(budget)}. ` : identity ? `Identity: ${cortaEmFronteira(identity[1], budget, false).replace(/[.,;\s]+$/, '')}. ` : '' // KINEO-PESSOA-DO-PEDIDO-1111: corte em fronteira, era take(identity[1], budget) // KINEO-K4-ACAO-INTEIRA-1111: o "de costas" curto, junto da ficha
   // KINEO-PESSOA-DO-PEDIDO-1111 — 657ad797: a ficha do cliente (pele, olhos, tranças, blusa creme, calça preta, ~170 caracteres) caía no
   // corte de 140 e a roupa sumia; o dono quer cabelo e roupa antes do cenário. A ficha sem elenco vai até 220 (era 140).
-  const identityBudget = cast ? 178 : 220
+  const identityBudget = gemini2612 ? FICHA_DO_GEMINI_2612 : cast ? 178 : 220 // KINEO-PLANO-DO-GEMINI-2612
   // KINEO-QUALIDADE-REGRESSOES-2910 — identity compaction removes the old tail.
   // Reserve space for text protection already present, just as for closed mouths;
   // otherwise a previously protected ticket can lose its direction at the provider.
@@ -442,13 +446,15 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
   // KINEO-LUGAR-DO-PEDIDO-1111 — a época sem época ("…the historical era being narrated", quando o pedido tem cara de época mas não tem ano) não
   // entra no plano, e a época de verdade corta em fronteira: o filme 2120f018 (11/11 17:00) saiu "…the historical era being narrat."
   const periodoUtil = period && !/historical era being narrated/i.test(period) ? cortaEmFronteira(period, 60).replace(/[.,;\s]+$/, '') : ''
-  const prefix = `${medium}. ${periodoUtil ? periodoUtil + '. ' : ''}${lugarPedido && !produtoDaIdeia /* KINEO-IDEIA-FICHA-ASSUNTO-1211 (C): com o produto da ideia, o lugar cede (pessoa, produto e ação primeiro; o lugar já está na imagem-chave) */ ? `Place: ${cortaEmFronteira(lugarPedido, 70).replace(/[.,;\s]+$/, '')}. ` : ''}${luzPedida ? `Light: ${cortaEmFronteira(luzPedida, 90).replace(/[.,;\s]+$/, '')}. ` : ''}${produtoDaIdeia ? `Product: ${cortaEmFronteira(produtoDaIdeia, 100).replace(/[.,;\s]+$/, '')}. ` : '' /* KINEO-IDEIA-FICHA-ASSUNTO-1211 (C) */}${origemCurta}` // KINEO-LUZ-DO-PEDIDO-1111
+  const prefix = `${medium}. ${periodoUtil ? periodoUtil + '. ' : ''}${lugarPedido && !produtoDaIdeia /* KINEO-IDEIA-FICHA-ASSUNTO-1211 (C): com o produto da ideia, o lugar cede (pessoa, produto e ação primeiro; o lugar já está na imagem-chave) */ ? `Place: ${rotulo2612(lugarPedido, 70).replace(/[.,;\s]+$/, '')}. ` : ''}${luzPedida ? `Light: ${rotulo2612(luzPedida, 90).replace(/[.,;\s]+$/, '')}. ` : ''}${produtoDaIdeia ? `Product: ${rotulo2612(produtoDaIdeia, 100).replace(/[.,;\s]+$/, '')}. ` : '' /* KINEO-IDEIA-FICHA-ASSUNTO-1211 (C) */}${origemCurta}` // KINEO-LUZ-DO-PEDIDO-1111
   // KINEO-PONTUACAO-SOLTA-1111 [CEO 11/11, ensaio da alavanca 2] — o que se tira da ação (época, superfície, lugar, luz) deixava pontuação órfã
   // no fim ("…flickering candlelight. , . no readable text" no plano 1 do 2120f018): a ação termina na sua última frase.
   action = action.replace(/([.!?])(?:\s*[,;:.])+\s*$/u, '$1')
-  let core = prefix + who(identityBudget) + action
-  const fullTextProtection = originalTextDirections.length ? ' ' + originalTextDirections.join(' ') : ''
-  const textProtectionBase = fullTextProtection && Array.from(core + fullTextProtection).length <= 410
+  if (gemini2612) action = acaoLimpaDoGemini2612(action, origemCurta) // KINEO-PLANO-DO-GEMINI-2612
+  let core = gemini2612 ? `${prefix}${action}${/[.!?]\s*$/u.test(action) || !action ? '' : '.'} ${who(identityBudget)}`.trimEnd() // a ação inteira antes da ficha
+    : prefix + who(identityBudget) + action
+  const fullTextProtection = originalTextDirections.length ? ' ' + originalTextDirections.join(gemini2612 ? '. ' : ' ') : ''
+  const textProtectionBase = fullTextProtection && Array.from(core + fullTextProtection).length <= nucleoMax2612
     && !(style.look === 'animated3d' && compactTextProtection && !/no readable text|no legible words/i.test(fullTextProtection))
     ? fullTextProtection : compactTextProtection
   // KINEO-PESSOA-DO-PEDIDO-1111 (degrau 4) — com a frase positiva da superfície, as negativas que ela substitui (", writing out of focus
@@ -456,7 +462,7 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
   const textProtection = textProtectionBase && superficie && !textProtectionBase.includes(superficie)
     ? `${textProtectionBase.replace(', writing out of focus and unreadable', '').replace(', phone screen off or blurred', '').replace(/[\s,.]+$/, '')}. ${superficie}`
     : textProtectionBase
-  let coreBudget = 410 - Array.from(textProtection).length // KINEO-PESSOA-DO-PEDIDO-1111: let — a ficha do cliente sem elenco ganha +14 (abaixo)
+  let coreBudget = nucleoMax2612 - Array.from(textProtection).length // KINEO-PESSOA-DO-PEDIDO-1111: let — a ficha do cliente sem elenco ganha +14 (abaixo)
   if (style.look === 'animated3d') {
     core = cartoonCore(prefix, who(identityBudget), action, coreBudget) ?? core
   }

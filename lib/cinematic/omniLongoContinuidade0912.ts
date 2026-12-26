@@ -17,6 +17,7 @@
 // Módulo PURO (sem banco, sem rede). Guardião: scripts/test-omni-longo-continuidade-0912.mjs.
 
 import { fimFilmavelLigado1112, ultimaFraseFilmavel1112, caudaDaFrase1112, acaoAntesDaFicha1112, TETO_DA_CAUDA_1112 } from './cenaComAcao1112' // KINEO-FIM-FILMAVEL-1112
+import { planoDoGeminiLigado2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 export type ModoOmniLongoContinuidade0912 = 'off' | 'internal' | 'public'
 export const OMNI_LONGO_CONTINUIDADE_0912: ModoOmniLongoContinuidade0912 = 'public' // AUTORIZADO-PUBLIC [CEO 09/12 'aprovado A + B': o conserto vale também para o cliente] — reverter = 'internal'
 export const OMNI_LONGO_CONTINUIDADE_0912_VERSAO = 'omni_longo_continuidade_0912_v1'
@@ -159,6 +160,14 @@ export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaCom
   let t = limpaEspaco(prompt)
   const tinhaBoca = BOCA_FIM_RE.test(t)
   t = t.replace(BOCA_FIM_RE, '')
+  // KINEO-PLANO-DO-GEMINI-2612 — a ação já está na frente da ficha: nada muda de lugar (a ficha inteira não se parte em "; as the request…")
+  const jaNaOrdem2612 = planoDoGeminiLigado2612() ? /\bIdentity:\s/.exec(t) : null
+  if (jaNaOrdem2612 && semEpocaNaFrente0912(epocaUmaVez0912(t.slice(0, jaNaOrdem2612.index))).split(/\s+/).filter(Boolean).length >= 4) {
+    const fichaInteira = new RegExp(IDENTIDADE_SEM_ORIGEM_RE.source, 'i').exec(t.slice(jaNaOrdem2612.index))?.[0] ?? ''
+    const semRoupa = opts?.tirarRoupaComum ? fichaInteira.replace(ROUPA_COMUM_RE, '') : fichaInteira
+    t = epocaUmaVez0912(`${t.slice(0, jaNaOrdem2612.index)}${semRoupa}${t.slice(jaNaOrdem2612.index + fichaInteira.length)}`)
+    return limpaEspaco(`${/[.!?]$/.test(t) ? t : `${t}.`}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`)
+  }
   // Até 3 fichas (uma por pessoa do elenco), sempre a que aparece primeiro.
   const fichas: string[] = []
   let resto = t
