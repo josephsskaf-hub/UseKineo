@@ -54,14 +54,15 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
     // O link vale para o que ela viu. Outra aba pode ter mudado a compra: a história, ou o tamanho e o preço.
     if (c.story_id && c.story_version !== versao) return volta('story_changed')
     if (precoDaTemporada2612(c.episodes)?.centavos !== visto) return volta(c.story_id ? 'story_changed' : 'price_changed')
+    // O que está no carrinho é o que se cobraria agora, desta pessoa, neste país? Outra aba, noutra língua ou noutro país, pode ter deixado outra moeda.
+    const vale = cobrancaDaTemporada(c.episodes, moeda), deAgora = vale !== null && c.price_minor === vale.valor && c.currency === vale.moeda
     if (c.stripe_session_id && !c.session_closed_at) {
       let s: Stripe.Checkout.Session
       // Sem saber como está a página anterior, não se abre outra: ela pode estar paga.
       try { s = await porta.ler(c.stripe_session_id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
       let fim = fimDaPagina(s)
       if (fim === 'aberta' && s.url) {
-        const vale = cobrancaDaTemporada(c.episodes, moeda)
-        if (vale && c.price_minor === vale.valor && c.currency === vale.moeda) return NextResponse.redirect(s.url)
+        if (deAgora) return NextResponse.redirect(s.url)
         // A página aberta tem outro preço ou outra moeda que os de agora. Ela é fechada na Stripe, e quem diz como ficou é a leitura seguinte: pode ter sido paga neste instante.
         await stripe.checkout.sessions.expire(s.id).catch(e => { console.error('[temporada] session expire:', e instanceof Error ? e.message : String(e)) })
         try { s = await porta.ler(s.id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
@@ -80,7 +81,8 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
       c = atual
       if (c.stripe_session_id !== s.id) continue // outra aba já andou
     }
-    if (c.stripe_session_id || agora() - Date.parse(c.opened_at) > PARA_NASCER_MS) {
+    // Sem página e com outro preço ou moeda também é outra tentativa: a chave da Stripe muda junto, e nenhuma página nasce pelo valor que a outra aba deixou.
+    if (c.stripe_session_id || !deAgora || agora() - Date.parse(c.opened_at) > PARA_NASCER_MS) {
       let outra = await outraTentativa(db, c, moeda)
       if (!outra.ok && outra.motivo === 'story_held' && c.story_id && await desocupar(db, c.story_id, c.id, porta)) outra = await outraTentativa(db, c, moeda)
       if (!outra.ok) return volta(outra.motivo)
