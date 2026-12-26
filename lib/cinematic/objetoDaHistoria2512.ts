@@ -8,7 +8,7 @@
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
-export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v6'
+export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v7'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
@@ -27,7 +27,7 @@ export const SISTEMA_OBJETO_2512 = 'You are the props master of a short film. Re
   + '"look": one line for the camera in English, 8 to 24 words, starting with "a", "an" or "one" and containing the kind, then the material and colour of EVERY main part the camera will see: for a wristwatch the case, the dial and the strap; for a plane the body, the wings, the propeller and the wheels or skis; for a bicycle the frame, the saddle and the handlebars. A part you leave out will change from shot to shot. Keep every detail the story gives. Where the story is silent, choose the most ordinary version. '
   + 'Never describe a state that changes in the story (broken, lit, full, dusty, wet). Nothing painted or written on it: no name, no brand, no words, no numbers. '
   + '"one": true only when the story itself says there is exactly one ("one loaf", "the only key"), otherwise false. '
-  + '"use": only for a vehicle, a machine or a musical instrument, and only when a shot shows someone riding, driving, piloting or playing it: at most 20 words saying where that person sits or stands and where the part that matters is ("the pilot sits in the open cockpit between the wings, and the round engine is at the nose behind the propeller"). Otherwise null. '
+  + '"use": only for a vehicle, a machine or a musical instrument, and only when a shot shows someone riding, driving, piloting or playing it: at most 20 words saying only where that person sits or stands and where the part that matters is, never what the hands do ("the pilot sits in the open cockpit between the wings, and the round engine is at the nose behind the propeller"). Otherwise null. '
   + '"shots": the numbers of all the shots where the camera sees this same object, also when the shot gives it another name or shows only a part of it. '
   + '"names": the other words those shots use for it or for its part, copied exactly ("biplane", "propeller"; "gears"), never the word for another thing near it. Empty when there are none. '
   + '"word": the word the narration itself uses for it, copied exactly in the language of the narration ("llave", "Leiter"), or null when the narration never names it.'
@@ -119,6 +119,10 @@ function pecaContradiz(visual: string, texto: string, n: string): boolean {
   })
 }
 
+/** Do uso fica só o lugar: "the rower sits in the middle holding both oars" vira "the rower sits in the middle". As mãos são da cena: o pescador sentado no mesmo barco segura a vara. Sem dizer onde a pessoa fica, não há uso. */
+const MAOS = /(?:,\s*|\s+)(?:(?:and|while|with)\s+)?(?:(?:is|are)\s+)?(?:(?:holding|holds?|gripping|grips?|grasping|grasps?|pulling|pulls?|pushing|pushes|turning|turns?|pressing|presses|steering|steers?|rowing|rows?|playing|plays?|pedal(?:s|ing|ling)|(?:both |his |her |their |one )?(?:hands?|arms?|feet|fingers?))(?![\p{L}]))[^,;]*/giu, ONDE = /\b(?:sits?|sitting|seated|stands?|standing|rides?|kneels?|is|are) (?:[a-z]+ly )?(?:in|on|at|inside|behind|between|astride|under|near|next to|facing)\b/i
+const soOLugar = (uso: string): string => { const u = uso.replace(MAOS, '').replace(/\s+/g, ' ').replace(/(?:,|\s+(?:and|with|while))\s*$/i, '').trim(); return ONDE.test(u) ? u : '' }
+
 /** O código confere a leitura contra o que o filme tem. Qualquer dúvida = null, com o motivo. */
 export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos: readonly string[] }): { objeto: ObjetoDaHistoria2512 | null; recusa: RecusaDoObjeto2512 | null } {
   const o = bruto && typeof bruto === 'object' ? (bruto as Record<string, unknown>) : null, nao = (recusa: RecusaDoObjeto2512) => ({ objeto: null, recusa })
@@ -155,7 +159,7 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
   // uma cena só não troca de objeto no meio do filme
   const cenasDele = planos.map((p, i) => ({ p, mostra: mostra(p, cita(nome, visual, palavras)), apontada: apontadas.has(i + 1) })).filter((x) => x.mostra), dentro = cenasDele.filter((x) => x.apontada)
   if (dentro.length < 2) return nao('uma_cena_so')
-  const uso = limpa(o?.use).replace(/[.\s]+$/, '')
+  const uso = soOLugar(limpa(o?.use).replace(/[.\s]+$/, ''))
   const usoServe = !!uso && uso.split(' ').length <= 26 && /^[a-z][a-z ,'’-]{8,199}$/i.test(uso) && (VEICULO.test(nome) || VEICULO.test(visual)) && !ESCRITA.test(uso)
   return { objeto: { nome, visual, uso: usoServe ? uso : null, um: o?.one === true, palavras, fora: cenasDele.filter((x) => !x.apontada).map((x) => x.p) }, recusa: null }
 }
