@@ -40,6 +40,7 @@ import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as nodeCrypto from 'node:crypto'
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { rpcDaRegra } from './test-support/regra-no-banco-2612.mjs' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const nodeRequire = createRequire(join(root, 'package.json'))
@@ -320,7 +321,7 @@ function makeDb() {
   const profileDefaults = (id, email) => ({
     id, email, video_credits: 0, free_ai_generate_used: false, plan: 'free', is_pro: false, has_paid: false,
     stripe_customer_id: null, stripe_subscription_id: null, paypal_subscription_id: null, affiliate_id: null,
-    trial_status: null, trial_credits_granted: 0, trial_credits_used: 0, cinematic_tokens: 0, offer290_used: false,
+    trial_status: null, trial_credits_granted: 0, trial_credits_used: 0, cinematic_tokens: 0, offer290_used: false, credit_rule: null,
   })
   const db = {
     tables,
@@ -329,6 +330,7 @@ function makeDb() {
     takeFailure,
     fail(table, op, error, times = 1, match = null) { failures.push({ table, op, error, remaining: times, match }) },
     from: (t) => new Query(t),
+    rpc: rpcDaRegra(() => T('profiles'), () => T('events')), // KINEO-CREDITO-POR-SEGUNDO-2612
     rows: (t) => T(t),
     auth: {
       users: authUsers,

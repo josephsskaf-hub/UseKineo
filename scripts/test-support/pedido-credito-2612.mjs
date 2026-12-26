@@ -1,6 +1,7 @@
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra anda presa ao pedido. As rotas inteiras (filme, acompanhamento, montagem, retomada da fila), sem rede e sem banco de fora,
 // e as funções de crédito do banco num Postgres de verdade em memória. Roda por scripts/test-credito-por-segundo-2612.mjs (parte "pedido").
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { BASE } from './credito-base-2512.mjs'
@@ -15,14 +16,18 @@ const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers
 const UID = '11111111-1111-4111-8111-111111111111', EMAIL = 'cliente@example.org', DIA = 86_400_000
 const ehMotor = (url) => /queue\.fal\.run\/(google\/gemini|(?:fal-ai\/)?kling|minimax)/.test(url) && !/\/requests\//.test(url)
 
-/** As tabelas de uma conta assinante; `marca` = o que está em credit_rule. As mesmas tabelas servem a vários pedidos seguidos, como o banco. */
-const tabelasDe = (marca, saldo = 150) => ({ events: [], videos: [], credit_debits: [], profiles: [{ id: UID, email: EMAIL, plan: 'creator', has_paid: true, is_pro: true, video_credits: saldo, trial_status: null, trial_ends_at: null, trial_credits_used: 0, trial_credits_granted: 0, created_at: new Date(Date.now() - 40 * DIA).toISOString(), ...(marca === undefined ? {} : { credit_rule: marca }) }] })
+/** As tabelas de uma conta assinante; `marca` = o que está em credit_rule (vazia = a conta de hoje). As mesmas tabelas servem a vários pedidos seguidos, como o banco. */
+const tabelasDe = (marca, saldo = 150) => ({ events: [], videos: [], credit_debits: [], profiles: [{ id: UID, email: EMAIL, plan: 'creator', has_paid: true, is_pro: true, video_credits: saldo, trial_status: null, trial_ends_at: null, trial_credits_used: 0, trial_credits_granted: 0, created_at: new Date(Date.now() - 40 * DIA).toISOString(), credit_rule: marca ?? null }] })
 const pede = (source, tabelas, corpo = {}, o = {}) => pedirFilme({ email: EMAIL, script: roteiro(corpo.duration > 15 ? F82 : F15), idea: 'a shy baker finds a key in the basket', iaAntes: ia, source, tabelas, ...o,
   corpo: { voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, ...(corpo.duration > 15 ? { script_mode: 'verbatim' } : {}), ...corpo } })
 const claimDe = (r) => r.tabelas.events.find((e) => e.name === 'cinematic_submission_claim').metadata
 
-/** As funções de crédito de verdade (o estorno e o ajuste de 25/12), num Postgres em memória. Cada chamada espelha o resultado nas tabelas que as rotas leem. */
-export async function bancoDoCredito() {
+/** O número que o site calcula para um pedido (o mesmo de lib/filmComplete/server.ts e lib/cinematic/claim.ts; se um deles mudar, o pedido não é achado e a cena falha). */
+const uuidDe = (texto) => { const h = createHash('sha256').update(texto).digest('hex').slice(0, 32); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}` }
+
+/** As funções de crédito de verdade (o estorno e o ajuste de 25/12), num Postgres em memória. Cada chamada espelha o resultado nas tabelas que as rotas leem. `debitos` =
+ *  as cobranças que já existiam. */
+export async function bancoDoCredito({ debitos = [] } = {}) {
   const onde = process.env.KINEO_PGLITE_PATH, { PGlite } = await import(onde ? pathToFileURL(onde + '/dist/index.js').href : '@electric-sql/pglite')
   const pg = new PGlite(); await pg.exec(BASE); await pg.exec(fs.readFileSync('migrations_pending/2026-12-25_ajuste_preco_junto_2512.sql', 'utf8'))
   return ({ tabelas, conta, credito }) => {
@@ -32,7 +37,7 @@ export async function bancoDoCredito() {
       for (const e of (await pg.query("select * from events where name = 'cinematic_duration_price_adjusted'")).rows) if (!tabelas.events.some((x) => x.id === e.id)) tabelas.events.push({ ...e, created_at: e.created_at.toISOString() })
     }
     const chama = async (sql, args) => { try { const r = await pg.query(sql, args); await espelha(); return { data: r.rows[0]?.n === '' ? null : r.rows[0]?.n ?? null, error: null } } catch (e) { return { data: null, error: { message: String(e?.message ?? e) } } } }
-    const pronto = pg.query('insert into profiles values ($1, $2, 0) on conflict (id) do update set video_credits = $2', [conta.id, conta.video_credits])
+    const pronto = pg.query('insert into profiles values ($1, $2, 0) on conflict (id) do update set video_credits = $2', [conta.id, conta.video_credits]).then(async () => { for (const d of structuredClone(debitos)) await pg.query('insert into credit_debits (render_id, user_id, kind, amount) values ($1, $2, $3, $4) on conflict do nothing', [d.render_id, d.user_id, d.kind, d.amount]) })
     return {
       // o débito em produção: uma vez por filme, e o mesmo pedido de novo só devolve o saldo
       debit_video_credits_service: async ({ p_render, p_cost, p_user }) => { await pronto; await pg.query("with novo as (insert into credit_debits (render_id, user_id, kind, amount) values ($1, $2, 'video', $3) on conflict (render_id) do nothing returning 1) update profiles set video_credits = video_credits - $3 where id = $2 and exists (select 1 from novo)", [p_render, p_user, p_cost]); return chama('select video_credits n from profiles where id = $1', [p_user]) },
@@ -60,6 +65,15 @@ async function atéMontar(source, tabelas, noMeio = () => {}) {
   return { r, montagem: cp.status, texto: (await cp.text()).slice(0, 300), custoDaMontagem: tabelas.events.find((e) => e.name === 'compose_submission_claim')?.metadata?.cost }
 }
 
+/** Uma versão completa paga e reservada, ainda sem nenhum envio: o pedido, a cobrança da reserva e a conta com a regra de agora. */
+function versaoCompleta({ compra, contaAgora, reserva }) {
+  const video = '33333333-3333-4333-8333-333333333333', id = uuidDe(`kineo:film-complete:v1:${UID}:${video}`), geracao = `filmcomplete-${id}`, ref = 'cinematic-' + uuidDe(`kineo:cinematic-submission:v1:${UID}:${geracao}`), t = tabelasDe(contaAgora, 4), agora = new Date().toISOString()
+  t.events.push({ id, user_id: UID, name: 'film15_full_intent', created_at: agora, metadata: { version: 'upsell_filme15_2610_v1', source_video_id: video, source_script: 'x', source_topic: 'x', prompt: 'a baker', language: 'en', generation_id: geracao, state: 'starting', paid_session_id: 'cs_1', paid_at: agora, credits_reserve: 'reserved', source_generation_id: 'origem-0001',
+    source_quality: { version: 'film_quality_2910_v1', sourceGenerationId: 'origem-0001', characters: [], style: null, characterReferences: [], approvedStills: [], provenance: 'snapshot', missing: [] }, ...(compra ? { credit_rule: compra } : {}) } })
+  t.credit_debits.push({ render_id: ref, user_id: UID, kind: 'video', amount: reserva, cost: reserva, created_at: agora, refunded_at: null }); return { t, id, geracao, ref }
+}
+const pedeCompleta = (source, t, id, geracao, o = {}) => pede(source, t, { duration: 35, film_complete_id: id, generationId: geracao, allow_shorter_duration: false }, o)
+
 export const cenasDoPedido = {
   // conta sem marca ou 'filme' = o preço de hoje e nada novo na resposta assinada; 'segundo' = 1 crédito por segundo, com a marca assinada
   preco: async ({ source }) => {
@@ -79,10 +93,11 @@ export const cenasDoPedido = {
       const outro = await pede(source, t, {}, { jobId: '66666666-6666-4666-8666-666666666666' }); assert.equal(outro.status, 402); assert.deepEqual(outro.credito, [])
     }
   },
-  // a regra não pôde ser lida: ninguém é cobrado e nada vai ao motor
+  // a regra não pôde ser lida (coluna que falta, erro, conta sem o campo): ninguém é cobrado e nada vai ao motor
   semLer: async ({ source }) => {
-    const cego = (f, t) => { const x = source ? source(f, t) : t; return f === 'lib/credits/regraDaConta2701.ts' ? x.replace('return lerRegraDoCredito(data?.credit_rule)', 'return null') : x }
-    const r = await pede(cego, tabelasDe('segundo')); assert.equal(r.status, 503); assert.deepEqual([r.json.reason, r.json.charged], ['credit_rule_unavailable', false]); assert.deepEqual(r.credito, []); assert.equal(r.pedidos.filter((x) => ehMotor(x.url)).length, 0)
+    const parou = (r, nome) => { assert.equal(r.status, 503, nome + JSON.stringify(r.json).slice(0, 200)); assert.deepEqual([r.json.reason, r.json.charged, r.json.retryable], ['credit_rule_unavailable', false, true], nome); assert.deepEqual(r.credito, []); assert.equal(r.pedidos.filter((x) => ehMotor(x.url)).length, 0); assert.ok(!r.tabelas.events.some((e) => e.name === 'cinematic_submission_claim'), 'nem o pedido nasce') }
+    for (const code of ['42703', 'PGRST204', '57014']) parou(await pede((f, t) => { const x = source ? source(f, t) : t; return f === 'lib/credits/regraDaConta2701.ts' ? x.replace("const { data, error } = await banco.from('profiles').select('credit_rule').eq('id', userId).maybeSingle()", `const { data, error } = { data: null as any, error: { code: '${code}' } as any }`) : x }, tabelasDe('segundo')), code)
+    const t = tabelasDe('segundo'); delete t.profiles[0].credit_rule; parou(await pede(source, t), 'sem o campo')
   },
   // o mesmo pedido de novo, com a conta já em outra regra: mesma resposta, mesmo preço, nenhum débito novo
   repete: async ({ source }) => {
@@ -137,7 +152,7 @@ export const cenasDoPedido = {
   cabecalho: async ({ source }) => { const r = await pede(source, tabelasDe('segundo'), {}, { cabecalhos: { 'x-kineo-service-credit-rule': 'filme' } }); assert.deepEqual(r.credito, [-15]) },
   // a versão completa: reservada no pagamento pela regra da compra, a mesma que a rota do filme cobra depois
   completa: async ({ load }) => {
-    for (const [carimbo, reserva] of [[{}, 21], [{ credit_rule: 'segundo' }, 35]]) {
+    for (const [carimbo, reserva] of [[{}, 21], [{ credit_rule: 'segundo' }, 35]]) { // a regra da conta não entra: só a da compra
       const S = load({ env: ENV_FALSO, evaluationTimeoutMs: 60_000, globals: { setTimeout, clearTimeout, Response, AbortSignal, queueMicrotask }, mocks: { '@/lib/apiAfterResponse': {}, openai: { __esModule: true, default: class {} } } })('lib/filmComplete/server.ts')
       const video = '33333333-3333-4333-8333-333333333333', id = S.filmCompleteId(UID, video), t = { ...tabelasDe(carimbo.credit_rule) }
       t.events.push({ id, user_id: UID, name: 'film15_full_intent', metadata: { version: 'upsell_filme15_2610_v1', source_video_id: video, source_script: 'x', source_topic: 'x', prompt: 'a baker', language: 'en', generation_id: `filmcomplete-${id}`, state: 'awaiting_payment', paid_session_id: null } })
@@ -145,6 +160,23 @@ export const cenasDoPedido = {
       await S.settleFilmComplete(db, { id: 'cs_1', mode: 'subscription', payment_status: 'paid', amount_total: 900, metadata: { supabase_user_id: UID, tier: 'starter', billing: 'monthly', intent_campaign: 'film15_full_version', film_complete_id: id, film_complete_source_video_id: video, film_complete_version: 'upsell_filme15_2610_v1', ...carimbo } }, 'https://x.test', Date.now(),
         { now: () => Date.now(), mint: async () => ({ ok: false }), fetch: async () => { throw new Error('sem rede') }, reserve: async (_db, p) => { pedidos.push(p.cost); return 'reserved' }, release: async () => 0 })
       assert.ok(pedidos.length >= 1); assert.ok(pedidos.every((c) => c === reserva), JSON.stringify(pedidos)); assert.equal(t.events[0].metadata.credit_rule, carimbo.credit_rule); assert.equal(t.events[0].metadata.credits_reserve, 'reserved')
+    }
+  },
+  // a regra da conta mudou entre a reserva da versão completa e o primeiro envio, nos dois sentidos: o filme é assinado pelo valor reservado, nada mais é cobrado, e se
+  // ele falha volta exatamente o que saiu, uma vez
+  completaMudou: async ({ source, credito }) => {
+    for (const [compra, contaAgora, reserva] of [[undefined, 'segundo', 21], ['segundo', null, 35], [undefined, null, 21], ['segundo', 'segundo', 35]]) {
+      const nome = `compra ${compra ?? 'filme'}, conta ${contaAgora ?? 'filme'}`, { t, id, geracao, ref } = versaoCompleta({ compra, contaAgora, reserva }), r = await pedeCompleta(source, t, id, geracao, { bancoDoCredito: await credito({ debitos: t.credit_debits }) })
+      assert.equal(r.status, 200, nome + JSON.stringify(r.json).slice(0, 400)); assert.equal(r.json.duration, 35); assert.deepEqual(r.credito, [], nome + ': a reserva já pagou'); assert.equal(claimDe(r).credit_cost, reserva, nome); assert.equal(r.json.credit_rule, compra, nome); assert.equal(r.saldo, 4); assert.equal(t.credit_debits.length, 1)
+      const { refundRenderCredits } = r.mundo.load('@/lib/credits/refund'); assert.equal(await refundRenderCredits(ref), reserva, nome + ': volta o que saiu'); assert.equal(t.profiles[0].video_credits, 4 + reserva); assert.equal(await refundRenderCredits(ref), 0); assert.equal(t.profiles[0].video_credits, 4 + reserva)
+    }
+    // o pedido pago não pôde ser lido: para, sem escolher regra e sem tocar na reserva
+    const { t, id, geracao } = versaoCompleta({ compra: 'segundo', contaAgora: null, reserva: 35 }), cego = (f, x) => { const y = source ? source(f, x) : x; return f === 'lib/filmComplete/server.ts' ? y.replace("if (error) throw new Error('film_complete_read_unavailable')", "throw new Error('film_complete_read_unavailable')") : y }
+    const r = await pedeCompleta(cego, t, id, geracao); assert.equal(r.status, 503, JSON.stringify(r.json).slice(0, 300)); assert.equal(r.json.reason, 'credit_rule_unavailable'); assert.deepEqual(r.credito, []); assert.equal(t.credit_debits[0].refunded_at, null)
+    // o número de um pedido só vale para o filme dele, da própria conta e já pago: fora disso, a regra é a da conta e a rota recusa sem cobrar
+    for (const [estraga, outra] of [[(e) => { e.metadata.paid_session_id = null }], [(e) => { e.user_id = '99999999-9999-4999-8999-999999999999' }], [() => {}, '77777777-7777-4777-8777-777777777777']]) {
+      const c = versaoCompleta({ compra: undefined, contaAgora: 'segundo', reserva: 21 }); c.t.credit_debits.length = 0; c.t.profiles[0].video_credits = 90; estraga(c.t.events.find((e) => e.name === 'film15_full_intent')); const x = await pedeCompleta(source, c.t, c.id, outra ?? c.geracao)
+      assert.equal(x.status, 409, JSON.stringify(x.json).slice(0, 300)); assert.equal(x.json.reason, 'film_complete_quality_unavailable'); assert.deepEqual(x.credito, []); assert.equal(claimDe(x).credit_cost, 35, 'pela regra da conta')
     }
   },
 }

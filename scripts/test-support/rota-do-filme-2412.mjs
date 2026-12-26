@@ -130,7 +130,7 @@ const FOLHA_BOA = { medium: 'cartoon_3d', characters: 1, traits: [{ trait: 'otte
 /** Um POST inteiro na rota do filme de 15 s, sem rede e sem banco. Devolve a resposta, os envios ao motor, os eventos e o caminho do crédito. */
 export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, escuta = null, iaAntes = null, redeAntes = null, falhaAoGravar = null, bancoDoCredito = null, cabecalhos = {}, jobId = JOB }) {
   const agora = Date.now(), iso = (ms) => new Date(agora + ms).toISOString()
-  const tabelas = { profiles: [{ id: UID, email, video_credits: 40, plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: iso(5 * 864e5), trial_credits_used: 0, trial_credits_granted: 40, created_at: iso(-36e5), ...perfil }],
+  const tabelas = { profiles: [{ id: UID, email, video_credits: 40, plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: iso(5 * 864e5), trial_credits_used: 0, trial_credits_granted: 40, created_at: iso(-36e5), credit_rule: null /* KINEO-CREDITO-POR-SEGUNDO-2612: a coluna existe e nasce vazia */, ...perfil }],
     events: [], videos: [], credit_debits: [], ...extra }
   Object.defineProperty(tabelas, '__falhaAoGravar', { value: falhaAoGravar, enumerable: false }) // (tabela, linha) => true = o banco recusa esta gravação
   const conta = tabelas.profiles[0], credito = []
