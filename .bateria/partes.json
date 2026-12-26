@@ -1,0 +1,20 @@
+[
+ [
+  "test-ficha-certa-2612.mjs",
+  "test-plano-cabe-na-acao-2612.mjs",
+  "test-quem-aparece-2511.mjs"
+ ],
+ [
+  "test-ficha-fiel-2612.mjs",
+  "test-protagonista-1311.mjs",
+  "test-ficha-antes-do-render-1311.mjs"
+ ],
+ [
+  "test-lugar-da-cena-2612.mjs",
+  "test-so-gente-na-ficha-0411.mjs"
+ ],
+ [
+  "test-juiz-plano-v3-2612.mjs",
+  "test-juiz-refaz-2810.mjs"
+ ]
+]
