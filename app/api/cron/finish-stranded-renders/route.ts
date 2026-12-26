@@ -253,7 +253,7 @@ async function collectFinishedClips(
         const httpStatus = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : null
         console.warn(`[stranded] scene ${i + 1} result lookup unavailable (http=${httpStatus ?? 'none'})`)
         if (httpStatus === 400 || httpStatus === 422) {
-          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, message: saldoNoErro2612(e) /* KINEO-BLOCO-PERDIDO-2612 */ })
+          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, ...(saldoNoErro2612(e) ? { message: saldoNoErro2612(e) } : {}) /* KINEO-BLOCO-PERDIDO-2612 */ })
           dead++
         } else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
         else stillRunning++
