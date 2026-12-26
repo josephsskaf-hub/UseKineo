@@ -22,8 +22,8 @@ checa('anual fora do escopo (409 annual_needs_support)', /interval !== 'month'/.
 checa('preço do plano novo vem da fonte única (TIER_PRICES[target].usd)', /unit_amount: TIER_PRICES\[target\]\.usd/.test(r) && !/unit_amount: \d/.test(r))
 checa('metadata.tier e plan_credits carimbados (é de lá que a renovação lê)', /tier: target,\s*\n\s*plan_credits: String\(TIER_CREDITS\[target\]\)/.test(r))
 checa('trial troca sem proration; ativo rateia na próxima fatura', /proration_behavior: trialing \? 'none' : 'create_prorations'/.test(r))
-checa('perfil: plano vira <tier>_trial no trial e <tier> quando ativo', /plan: trialing \? `\$\{target\}_trial` : target/.test(r))
-checa('créditos sobem só no upgrade de assinatura ativa (delta ≥ 0)', /creditsFrom: \(from\) => \(!trialing && from \? Math\.max\(0, TIER_CREDITS\[target\] - TIER_CREDITS\[from\]\) : 0\)/.test(r) && /delta > 0 \? \{ \.\.\.input\.patch, video_credits: before \+ delta \} : input\.patch/.test(r)) // TROCA-DE-PLANO-SALDO-2612: a conta toda está em test-troca-de-plano-saldo-2612
+checa('perfil: plano vira <tier>_trial no trial e <tier> quando ativo', /const plan = trialing \? `\$\{to\}_trial` : to\n/.test(r))
+checa('créditos sobem só no upgrade de assinatura ativa (delta ≥ 0)', /const delta = !trialing && from \? Math\.max\(0, TIER_CREDITS\[to\] - TIER_CREDITS\[from\]\) : 0/.test(r) && /delta > 0 \? \{ video_credits: before \+ delta \} : \{\}/.test(r)) // TROCA-DE-PLANO-SALDO-2612: a conta toda está em test-troca-de-plano-saldo-2612
 checa('escrita no perfil pela chave de serviço (RLS não deixa o cliente mudar plano)', /createAdminClient\(url, svc/.test(r))
 checa('evento plan_changed nos dois desfechos', (r.match(/name: PLAN_CHANGED_EVENT/g) || []).length === 2)
 checa('GET não chama a Stripe (só o perfil)', !/stripe\.subscriptions\.retrieve/.test(r.slice(0, r.indexOf('export async function POST'))))

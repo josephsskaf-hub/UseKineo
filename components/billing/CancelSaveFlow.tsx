@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { trackEvent } from '@/lib/analytics'
 import { formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { planSwitchErrorText } from '@/lib/growth/planSwitch' // TROCA-DE-PLANO-SALDO-2612
 import {
   CANCEL_EVENTS,
   CANCEL_REASONS,
@@ -183,6 +184,8 @@ export default function CancelSaveFlow({ onClose }: { onClose: () => void }) {
       }
       setError(data?.error === 'annual_needs_support'
         ? `Annual plans are switched by our team — email ${info.supportEmail}.`
+        : data?.error === 'account_update_pending'
+        ? planSwitchErrorText(data.error) // TROCA-DE-PLANO-SALDO-2612 — a assinatura trocou: aqui "nada mudou" não é verdade
         : `The switch didn't go through. Nothing was changed. Try again or email ${info.supportEmail}.`)
     } catch {
       setError(`The switch didn't go through. Nothing was changed. Try again or email ${info.supportEmail}.`)
