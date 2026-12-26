@@ -1,8 +1,9 @@
 // REDE-DE-JANEIRO-2512 — a prova da rede antes do prazo (voz 06/01/2027, texto 14/01/2027). Chama o substituto com os pedidos que o site faz (texto, JSON, esquema e imagem), já
 // traduzidos pela MESMA função da rede, e diz o que ele aceitou. Com {"voz":true}, grava a mesma frase em inglês nas duas vozes da Gemini, em WAV, e diz quanto cada uma durou:
-// é a medida do passo que falta para o inglês. Só conta admin. GET só informa e não gasta; quem gasta é o POST, menos de um centavo de dólar por vez e no máximo 3 por hora do
+// é a medida do passo que falta para o inglês. Com {"ouvir":"texto em inglês"}, grava esse texto em quatro vozes (homem e mulher de hoje, homem e mulher da Gemini), guarda no nosso
+// balde e devolve os endereços: é o que o dono ouve para escolher. Só conta admin. GET só informa e não gasta; quem gasta é o POST, menos de um centavo de dólar por vez e no máximo 3 por hora do
 // relógio, com vaga reservada no banco. Não lê dado de cliente, não faz filme, não expõe chave.
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import type OpenAI from 'openai'
 import { createClient } from '@/lib/supabase/server'
@@ -52,6 +53,23 @@ async function falar(vozDaCasa: string) {
   return { voz: vozDaCasa, ok: true, ms: Date.now() - t0, segundos: Math.round(segundos * 100) / 100, palavras_por_segundo: Math.round((FRASE.split(/\s+/).length / segundos) * 100) / 100 }
 }
 
+/** As quatro amostras do dono, com o mesmo texto e o passo que o filme usaria. Quem falhar volta sem endereço; as outras seguem. */
+async function amostras(texto: string) {
+  const { generateTTS, estimateMp3DurationSeconds } = await import('@/lib/compose'), { narrarComGemini2212 } = await import('@/lib/vozGeminiServidor2212')
+  const db = serviceClient(), pasta = `amostras/${randomUUID()}`
+  const gravar: ReadonlyArray<readonly [string, () => Promise<Buffer | null>]> = [
+    ['hoje-homem', () => generateTTS(texto, 1, undefined, 'cinematic', 'en', 'male')], ['hoje-mulher', () => generateTTS(texto, 1, undefined, 'cinematic', 'en', 'female')],
+    ['gemini-homem', () => narrarComGemini2212({ texto, vozDaCasa: 'onyx', velocidade: 1, lingua: 'en' })], ['gemini-mulher', () => narrarComGemini2212({ texto, vozDaCasa: 'nova', velocidade: 1, lingua: 'en' })],
+  ]
+  return Promise.all(gravar.map(async ([nome, fala]) => {
+    try {
+      const som = await fala(); if (!som?.length || !db) return { nome, ok: false }
+      const caminho = `${pasta}/${nome}.mp3`, { error } = await db.storage.from('voiceovers').upload(caminho, new Uint8Array(som.buffer, som.byteOffset, som.byteLength), { contentType: 'audio/mpeg', upsert: false })
+      return error ? { nome, ok: false, erro: error.message.slice(0, 120) } : { nome, ok: true, segundos: Math.round(estimateMp3DurationSeconds(som) * 100) / 100, endereco: db.storage.from('voiceovers').getPublicUrl(caminho).data.publicUrl }
+    } catch (e) { return { nome, ok: false, erro: (e instanceof Error ? e.message : String(e)).slice(0, 120) } }
+  }))
+}
+
 const SONDA = 'rede_janeiro_sonda_2512', POR_HORA = 3
 /** Três vagas por hora do relógio, cada uma com endereço fixo no banco: dois pedidos ao mesmo tempo nunca levam a mesma. null = reservou. Sem conseguir reservar, não gasta. */
 async function reservar(userId: string): Promise<string | null> {
@@ -80,9 +98,12 @@ export async function POST(req: Request) {
   try {
     const quem = await admin()
     if (!quem) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    const comVoz = ((await req.json().catch(() => null)) as { voz?: unknown } | null)?.voz === true
+    const corpo = (await req.json().catch(() => null)) as { voz?: unknown; ouvir?: unknown } | null, comVoz = corpo?.voz === true
+    const ouvir = typeof corpo?.ouvir === 'string' ? corpo.ouvir.trim() : null
+    if (ouvir !== null && (ouvir.length < 20 || ouvir.length > 700)) return NextResponse.json({ ok: false, parou: 'texto_fora_do_tamanho' }, { status: 400 })
     const parou = await reservar(quem)
     if (parou) return NextResponse.json({ ok: false, parou }, { status: 429 })
+    if (ouvir !== null) { const vozes = await amostras(ouvir); return NextResponse.json({ ok: vozes.every((r) => r.ok), vozes }) }
     const [textos, vozes] = await Promise.all([Promise.all(PROVAS.map(provar)), comVoz ? Promise.all(['onyx', 'nova'].map(falar)) : Promise.resolve([])])
     return NextResponse.json({ ok: [...textos, ...vozes].every((r) => r.ok), rede: REDE_DE_JANEIRO_2512, textos, vozes, conferido_em: new Date().toISOString() })
   } catch (e) {
