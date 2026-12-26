@@ -5,10 +5,10 @@ import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-29
 // imports of the canonical helpers; this module does not define an offer.
 import {
   STARTER_MONTH, CREATOR_MONTH, STUDIO_MONTH,
-  STARTER_CREDITS, CREATOR_CREDITS, STUDIO_CREDITS,
-  MARKETING_REFERENCE_SECONDS, creditsPerReferenceVideo, videosPerMonth,
+  MARKETING_REFERENCE_SECONDS,
 } from '@/lib/marketingPrice'
-import { FREE_FILM_LABEL, getFreeTierOffer, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, PREMIUM_ENGINES_FROM_STARTER } from '@/lib/freeTierOffer'
+import { STARTER_CREDITS, CREATOR_CREDITS, STUDIO_CREDITS, creditsPerReferenceVideo, videosPerMonth, getFreeTierOffer, TRIAL_FREE_FILM_CREDITS, TRIAL_GRANT_CREDITS_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { FREE_FILM_LABEL, TRIAL_FREE_FILM_SECONDS, GRANT_COUNTRY_CLAUSE, PREMIUM_ENGINES_FROM_STARTER } from '@/lib/freeTierOffer'
 import { COMPETITOR_FACTS, PRODUCT } from '@/lib/kineoFacts'
 import { buildEngineLandingDestination } from '@/lib/growth/engineLandingIntent'
 import { STANDARD_FILM_NAME } from './paidVideoCitationGuidance'

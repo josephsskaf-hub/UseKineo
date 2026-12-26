@@ -1,4 +1,5 @@
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const TRIAL_BALANCE_BRIDGE_VERSION = 'trial_balance_seedance_35s_v2' as const
 export const TRIAL_RETURN_FAST_VERSION = 'trial_return_fast_best_fit_v1' as const
@@ -49,6 +50,10 @@ export const TRIAL_BALANCE_BRIDGE_SHORT_VERSION = 'trial_balance_seedance_15s_v1
 /** As versões do contrato da primeira entrega que o Studio aceita (a nova e a antiga, para não quebrar link já enviado). */
 export const TRIAL_FIRST_DELIVERY_VERSIONS: readonly string[] = [TRIAL_FIRST_DELIVERY_SHORT_VERSION, TRIAL_FIRST_DELIVERY_VERSION]
 
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — o preço do degrau para esta conta: a constante de sempre, ou o do mesmo filme na regra nova. */
+const custoNaRegra = (deHoje: number, segundos: number, regra?: RegraDoCredito): number =>
+  regra === 'segundo' ? creditCostForDuration(TRIAL_BALANCE_BRIDGE_ENGINE, true, segundos, regra) : deHoje
+
 export type TrialFirstDeliveryStudioIntentInput = {
   intentCampaign: string
   engine: string
@@ -77,6 +82,8 @@ export type TrialFirstDeliveryInput = {
   creditsUsed: number | null
   /** KINEO-ENTRADA-SEEDANCE15 — entrada nova ligada para a conta: a entrega é o Seedance de 15 s, sem degrau Kineo 1. */
   shortFilm?: boolean
+  /** A regra da conta. Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 export type TrialFirstDeliveryDecision = {
@@ -129,7 +136,7 @@ export function trialFirstDeliveryExposureMetadata(
  */
 export function decideTrialFirstDelivery(input: TrialFirstDeliveryInput): TrialFirstDeliveryDecision {
   const curto = input.shortFilm === true
-  const deliveryCost = curto ? TRIAL_SHORT_FILM_COST : TRIAL_FIRST_DELIVERY_COST
+  const deliveryCost = curto ? custoNaRegra(TRIAL_SHORT_FILM_COST, TRIAL_SHORT_FILM_DURATION, input.regra) : custoNaRegra(TRIAL_FIRST_DELIVERY_COST, TRIAL_FIRST_DELIVERY_DURATION, input.regra)
   const base = {
     creditsBefore: input.credits,
     creditsAfterSuccess: null,
@@ -171,6 +178,8 @@ export type TrialBalanceBridgeInput = {
   trialPhase: 'active' | 'ending' | null
   credits: number | null
   deliveredQuality: string | null | undefined
+  /** A regra da conta. Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 export type TrialBalanceBridgeDecision = {
@@ -192,6 +201,8 @@ export type TrialReturnLadderInput = {
   shortFilm?: boolean
   /** KINEO-ENTRADA-SEEDANCE15 (M3) — false = sem degrau Kineo 1 (conta sem a flag kineo1). Ausente = como antes. */
   kineo1Allowed?: boolean
+  /** A regra da conta. Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 export type TrialReturnLadderDecision = Omit<
@@ -227,10 +238,11 @@ export function buildTrialReturnLadderHref(decision: TrialReturnLadderDecision):
  * render: it only prepares a choice the current balance already covers.
  */
 export function decideTrialBalanceBridge(input: TrialBalanceBridgeInput): TrialBalanceBridgeDecision {
+  const custo35 = custoNaRegra(TRIAL_BALANCE_BRIDGE_COST, TRIAL_BALANCE_BRIDGE_DURATION, input.regra), custo60 = custoNaRegra(FULL_SEEDANCE_COST, 60, input.regra) // KINEO-CREDITO-POR-SEGUNDO-2612
   const base = {
     creditsBefore: input.credits,
     creditsAfterSuccess: null,
-    cost: TRIAL_BALANCE_BRIDGE_COST,
+    cost: custo35,
     duration: TRIAL_BALANCE_BRIDGE_DURATION,
     engine: TRIAL_BALANCE_BRIDGE_ENGINE,
     engineLabel: TRIAL_BALANCE_BRIDGE_ENGINE_LABEL,
@@ -242,10 +254,10 @@ export function decideTrialBalanceBridge(input: TrialBalanceBridgeInput): TrialB
   if (input.credits === null || !Number.isFinite(input.credits)) {
     return { ...base, eligible: false, reason: 'unknown_balance' }
   }
-  if (input.credits < TRIAL_BALANCE_BRIDGE_COST) {
+  if (input.credits < custo35) {
     return { ...base, eligible: false, reason: 'too_few_credits' }
   }
-  if (input.credits >= FULL_SEEDANCE_COST) {
+  if (input.credits >= custo60) {
     return { ...base, eligible: false, reason: 'full_seedance_already_fits' }
   }
 
@@ -253,7 +265,7 @@ export function decideTrialBalanceBridge(input: TrialBalanceBridgeInput): TrialB
     ...base,
     eligible: true,
     reason: 'eligible',
-    creditsAfterSuccess: input.credits - TRIAL_BALANCE_BRIDGE_COST,
+    creditsAfterSuccess: input.credits - custo35,
   }
 }
 
@@ -264,10 +276,11 @@ export function decideTrialBalanceBridge(input: TrialBalanceBridgeInput): TrialB
  * The decision never grants, reserves or spends credits.
  */
 export function decideTrialReturnLadder(input: TrialReturnLadderInput): TrialReturnLadderDecision {
+  const custo15 = custoNaRegra(TRIAL_SHORT_FILM_COST, TRIAL_SHORT_FILM_DURATION, input.regra), custo35 = custoNaRegra(TRIAL_BALANCE_BRIDGE_COST, TRIAL_BALANCE_BRIDGE_DURATION, input.regra), custo60 = custoNaRegra(FULL_SEEDANCE_COST, 60, input.regra) // KINEO-CREDITO-POR-SEGUNDO-2612
   const seedanceBase = {
     creditsBefore: input.credits,
     creditsAfterSuccess: null,
-    cost: TRIAL_BALANCE_BRIDGE_COST,
+    cost: custo35,
     duration: TRIAL_BALANCE_BRIDGE_DURATION,
     engine: TRIAL_BALANCE_BRIDGE_ENGINE,
     engineLabel: TRIAL_BALANCE_BRIDGE_ENGINE_LABEL,
@@ -278,30 +291,30 @@ export function decideTrialReturnLadder(input: TrialReturnLadderInput): TrialRet
   if (input.credits === null || !Number.isFinite(input.credits)) {
     return { ...seedanceBase, eligible: false, reason: 'unknown_balance' }
   }
-  if (input.credits >= FULL_SEEDANCE_COST) {
+  if (input.credits >= custo60) {
     return { ...seedanceBase, eligible: false, reason: 'full_seedance_already_fits' }
   }
-  if (input.credits >= TRIAL_BALANCE_BRIDGE_COST) {
+  if (input.credits >= custo35) {
     return {
       ...seedanceBase,
       eligible: true,
       reason: 'eligible',
-      creditsAfterSuccess: input.credits - TRIAL_BALANCE_BRIDGE_COST,
+      creditsAfterSuccess: input.credits - custo35,
     }
   }
   // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — com a entrada nova, o degrau que cabe no trial é o Seedance de 15 s.
   const seedanceCurto = {
     ...seedanceBase,
-    cost: TRIAL_SHORT_FILM_COST,
+    cost: custo15,
     duration: TRIAL_SHORT_FILM_DURATION,
     version: TRIAL_BALANCE_BRIDGE_SHORT_VERSION,
   } as const
-  if (input.shortFilm === true && input.credits >= TRIAL_SHORT_FILM_COST) {
+  if (input.shortFilm === true && input.credits >= custo15) {
     return {
       ...seedanceCurto,
       eligible: true,
       reason: 'eligible',
-      creditsAfterSuccess: input.credits - TRIAL_SHORT_FILM_COST,
+      creditsAfterSuccess: input.credits - custo15,
     }
   }
   // M3 do cético: os 3 cr que sobram do filme de 15 s compravam um Kineo 1 de 35 s. Conta sem a flag kineo1 não tem

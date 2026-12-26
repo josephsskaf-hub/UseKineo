@@ -15,10 +15,10 @@ import {
   LEGACY_STUDIO_59_0812_USD_MINOR,
   PACK_CREDITS,
   PACK_PRICE_MINOR,
-  TIER_CREDITS,
   TIER_PRICES,
   type CheckoutTier,
 } from '@/lib/checkoutPricing'
+import { ABA_ANTIGA_VALE_MS, VIRADA_DO_CREDITO_2701_MS, creditosDoPlano, lerRegraDoCredito, regraDeQuemChega, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import type { DodoSku } from '@/lib/dodo'
 
 export type DodoSubscriptionSku = Exclude<DodoSku, 'first_pack'>
@@ -33,10 +33,31 @@ export function isDodoSubscriptionSku(sku: DodoSku): sku is DodoSubscriptionSku 
   return sku !== 'first_pack'
 }
 
-/** Créditos que o sku entrega — a mesma linha que a Stripe concede. */
-export function dodoSkuCredits(sku: DodoSku): number {
+/** Créditos que o sku entrega — a mesma linha que a Stripe concede. KINEO-CREDITO-POR-SEGUNDO-2612: `regra` = a da compra; ausente = a de hoje. */
+export function dodoSkuCredits(sku: DodoSku, regra: RegraDoCredito = 'filme'): number {
   if (sku === 'first_pack') return PACK_CREDITS.starter
-  return TIER_CREDITS[DODO_SKU_TO_TIER[sku]]
+  return creditosDoPlano(DODO_SKU_TO_TIER[sku], regra)
+}
+
+// ═══ KINEO-CREDITO-POR-SEGUNDO-2612 — a compra nova e a renovação pela Dodo ═══
+const DIA_MS = 24 * 60 * 60 * 1000
+/**
+ * A regra com que o caixa da Dodo abriu. A rota do caixa a carimba no metadata. O carimbo só decide enquanto pode haver página da Dodo aberta pela conta de antes: uma aba
+ * antiga abre o caixa por 48 h, e a página vive 24 h. Fora disso vale a data da assinatura, que vem da própria Dodo. Data que não se lê = agora.
+ */
+export function regraDoCaixaDodo(carimbo: string | null | undefined, criadaEm: string | null | undefined, agoraMs: number = Date.now()): RegraDoCredito {
+  const lida = Date.parse(criadaEm ?? '')
+  const criada = Number.isFinite(lida) ? lida : agoraMs
+  if (criada < VIRADA_DO_CREDITO_2701_MS) return 'filme'
+  if (lerRegraDoCredito(carimbo) === 'segundo') return 'segundo'
+  return criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)
+}
+/**
+ * Este aviso é de um mês novo? A Dodo manda `subscription.renewed` também na 1ª cobrança, minutos depois do `subscription.active` (docs.dodopayments.com, guia de
+ * assinaturas). Os planos daqui são mensais: antes de 20 dias é a mesma compra, e quem já recebeu a cota não recebe outra nem perde o saldo que tinha.
+ */
+export function dodoRenovou(eventType: string, criadaEm: string | null | undefined, agoraMs: number = Date.now()): boolean {
+  return eventType === 'subscription.renewed' && !(agoraMs - Date.parse(criadaEm ?? '') < 20 * DIA_MS)
 }
 
 /** Preço em centavos de USD — o mesmo que a Stripe cobra. A Dodo cobra igual. */

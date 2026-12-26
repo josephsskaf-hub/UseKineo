@@ -155,7 +155,7 @@ check('7.2 nenhuma promessa de desconto ou cupom', made !== null && !/discount|c
 check('7.3 nenhum crédito é concedido aqui', made !== null && !/grant|video_credits|admin_credits/i.test(made))
 check(
   '7.4 o plano é medido em FILMES pelos helpers da casa, sem número digitado',
-  made !== null && /filmsPerPlan\(sanitizeFilmCost\(film\.cost\)\)/.test(made) && /filmPlanLine\(r\)/.test(made),
+  made !== null && /filmsPerPlan\(sanitizeFilmCost\(film\.cost\), film\.venda\)/.test(made) && /filmPlanLine\(r\)/.test(made),
 )
 check('7.5 a duração nunca é inventada (filmNoun)', made !== null && /filmNoun\(film\.durationSeconds\)/.test(made))
 

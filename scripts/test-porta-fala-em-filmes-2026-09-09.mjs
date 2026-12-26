@@ -290,7 +290,7 @@ console.log('-- 8. Tripwire: o numero anunciado e o que o COBRADOR concede --')
   )
   check(
     'as linhas de plano usam a MESMA funcao que a porta',
-    /videosPerMonth\(tier, 'cinematic_ai'\)/.test(stripComments(CLIENT)),
+    /videosPerMonth\(tier, 'cinematic_ai', regraDaCompra\)/.test(stripComments(CLIENT)),
   )
 }
 

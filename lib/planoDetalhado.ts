@@ -5,13 +5,14 @@ import { adsV2Credits } from '@/lib/ads/v2Tiers'
 import { KLING4_AD_CREDITS } from '@/lib/ads/kling4Paid'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** O que os créditos também podem virar. É alternativa aos filmes da mesma conta, nunca soma. */
-export function alternativasDoPlano(credits: number): string[] {
+export function alternativasDoPlano(credits: number, regra?: RegraDoCredito): string[] {
   const custoAnuncio = Math.max(adsV2Credits('commercial', 15), KLING4_AD_CREDITS)
   const anuncios = Math.floor(credits / custoAnuncio)
-  const desenhos35 = Math.floor(credits / creditCostForDuration('cinematic_ai', true, 35))
-  const desenhos15 = Math.floor(credits / creditCostForDuration('cinematic_ai', true, 15))
+  const desenhos35 = Math.floor(credits / creditCostForDuration('cinematic_ai', true, 35, regra))
+  const desenhos15 = Math.floor(credits / creditCostForDuration('cinematic_ai', true, 15, regra))
   const linhas: string[] = []
   if (anuncios >= 1) linhas.push(`${anuncios} product or UGC ${anuncios === 1 ? 'ad' : 'ads'} · 15 s`)
   if (desenhos35 >= 1) linhas.push(`${desenhos35} AI ${desenhos35 === 1 ? 'cartoon' : 'cartoons'} · 35 s`)

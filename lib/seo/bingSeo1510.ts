@@ -19,10 +19,11 @@
 //   · nenhuma promessa de monetização: a decisão é do YouTube, canal a canal.
 // MÓDULO PURO: só imports relativos de módulos puros — o guardião scripts/test-bing-seo-1510.mjs o executa isolado.
 import { cheapestAnswer, cheapestCreditPlan, kineoCostRows, usd } from './paginasMotor1610'
-import { TIER_CREDITS, TIER_PRICES } from '../checkoutPricing'
+import { TIER_PRICES } from '../checkoutPricing'
+import { termosDesde, TIER_CREDITS, TRIAL_SEEDANCE15_FILMS } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { PLANS } from '../pricing'
 import { FREE_FILM_ENGINE_NAME } from '../freeFilmEngine'
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_SEEDANCE15_FILMS } from '../freeTierOffer'
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE } from '../freeTierOffer'
 
 export const BING_SEO_1510_MARK = 'KINEO-BING-SEO-1510'
 /** Data da leitura das fontes externas e da revisão do texto. */
@@ -213,7 +214,7 @@ export function automationAnswer1510(): AutomationAnswer1510 {
     summary: [
       `Fully automated Shorts tools price by plan: FlowShorts publishes ${flow.publicPrice.replace(/; a free tier to start\.$/, '')} — about ${flow.perShort?.replace(/ per video.*$/, '')} per video — and auto-posts; Revid sells credit plans from $${FONTES_AUTOMACAO_1510.revid.growth.usdMonthly}/month; AutoShorts does not publish its prices on a public page.`,
       `Kineo prices the finished film instead: ${a.cheapest.c60} credits for a narrated 60-second ${a.cheapest.name} Short, about ${a.cheapest.usd60} at the ${cheapestCreditPlan().line}, with the script, voice, scenes, captions and music done.`,
-      'No tool is best for every channel: plan-priced tools fit a fixed posting volume, and Kineo’s per-film credits fit when you pick the engine and length video by video. Prices read on the official pages on ' + BING_SEO_1510_CHECKED_LABEL + '.',
+      'No tool is best for every channel: plan-priced tools fit a fixed posting volume, and Kineo’s per-film credits fit when you pick the engine and length video by video. Prices read on the official pages on ' + BING_SEO_1510_CHECKED_LABEL + termosDesde(BING_SEO_1510_CHECKED_ISO) + '.',
     ],
     faq: [
       {

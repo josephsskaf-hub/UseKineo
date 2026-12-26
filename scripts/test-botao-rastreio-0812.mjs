@@ -210,6 +210,7 @@ function runSuite(overrides = {}) {
       user: { id: 'offline' }, finalCustomerId: 'synthetic', tier: 'pro', billing: 'monthly', currency: 'usd',
       unitAmount: 1, chargeCurrency: 'usd', chargeAmount: 1, interval: 'month', intro: false,
       discountApplied: false, planFitContext: null, checkoutWindow: 1,
+      regraDoCredito: 'filme', carimboDaRegra: () => ({}), // KINEO-CREDITO-POR-SEGUNDO-2612
     }
     const inputs = new Function(...Object.keys(params), 'sessionParams', 'return (' + match[1] + ')')
     const read = metadata => inputs(...Object.values(params), { metadata })

@@ -96,7 +96,8 @@ export function fixture(before = false) {
   function route(search) {
     const params = new URLSearchParams(search), searchParams = {}
     for (const name of params.keys()) searchParams[name] = params.getAll(name).length > 1 ? params.getAll(name) : params.get(name)
-    return page({ searchParams })
+    const entry = page({ searchParams })
+    return entry.type?.name === 'PlanosNaRegra' ? entry.props.children : entry // KINEO-CREDITO-POR-SEGUNDO-2612 — por fora, só a regra do crédito
   }
   function find(tree, predicate) {
     if (Array.isArray(tree)) return tree.flatMap(node => find(node, predicate))

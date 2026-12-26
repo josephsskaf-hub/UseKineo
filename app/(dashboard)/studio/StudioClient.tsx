@@ -70,7 +70,8 @@ import { CLIP_CREDITS } from '@/lib/cinematic/shotSpec'
 import { STUDIO_KIT_CSS } from '@/components/studioKit'
 import { useRouter, useSearchParams } from 'next/navigation'
 // KINEO-H3-2026-08-19 — custo por motor vem da fonte única, nunca de string.
-import { creditCostFor, creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostFor } from '@/lib/credits/engineCost'
+import { useCustoDoFilme } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { NARRATION_LANGUAGES, narrationLanguage, isHollywoodLanguage, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17
 import { enginePaused, AVATAR_PUBLIC, SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch' // KINEO-MOTOR-EM-MANUTENCAO-2026-09-15 · KINEO-AVATAR-FORA-2026-09-28 · KINEO-ENTRADA-SEEDANCE15-2026-09-29
 import { decidirClipeNoStudio, CLIPE_NO_STUDIO_EVENTOS, CLIPE_NO_STUDIO_VERSION, CLIPE_VENDA_ADS_HREF } from '@/lib/clips/clipNoStudio0311' // KINEO-CLIPE-NO-STUDIO-0311 — venda sem foto → Anúncio; texto de filme → Filme narrado (antes de gastar)
@@ -296,6 +297,7 @@ function EngineHero({ name, desc, meta, videos, fallback }: { name: string; desc
 
 export default function StudioClient({ engineHeroes = {}, bestFilms = [], initialFilmLook, initialVoiceMode, publicQuickstartLook = false }: { engineHeroes?: Record<string, StudioHeroVideo[]>; bestFilms?: StudioBestFilm[]; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode; publicQuickstartLook?: boolean } = {}) {
   const t = useUiCopy()
+  const creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço desta conta, o mesmo que o servidor cobra
   // KINEO-STUDIO-MELHORES-2026-09-30 — o filme da vitrine clicado abre no palco do motor dele.
   const [heroPick, setHeroPick] = useState<StudioBestFilm | null>(null)
   // sprint-retencao #15 — `studio_milestone` (11 cliques em 30d) e

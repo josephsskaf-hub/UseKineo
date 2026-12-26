@@ -1,7 +1,9 @@
 import { welcomeCopy, welcomePath } from '@/lib/auth/welcomeCopy'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { creditosDaContaNova, TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { regraDeQuemChega } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
+import { regraDoNascimento } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
 
 // KINEO-VERDADE-TRIAL-2026-10-05 — e-mail de boas-vindas refeito (fundador 05/10):
@@ -49,7 +51,9 @@ export async function POST(request: NextRequest) {
     const region = FREE_FILM_COUNTRY_CLAUSE ? ' ' + say('country') : ''
     const benefit = locale === 'en' ? TRIAL_FIRST_FILM_PHRASE : TRIAL_SEEDANCE15_FILMS >= 1
       ? say('enough').replace('{s}', String(TRIAL_FREE_FILM_SECONDS)) : say('start')
-    const OFFER_LINE = [TRIAL_CREDITS_SHOWN, say('credits') + region, '—', benefit].join(' ') + '.'
+    // KINEO-CREDITO-VITRINE-2612 — a mesma conta que dá o crédito (lib/reverseTrial.ts), lida na pessoa quando ele já entrou
+    const nascida = await regraDoNascimento(supabase, user.id, regraDeQuemChega(Date.parse(String(user.created_at))))
+    const OFFER_LINE = [nascida === 'segundo' ? creditosDaContaNova(nascida) : TRIAL_CREDITS_SHOWN, say('credits') + region, '—', benefit].join(' ') + '.'
     const BULLETS = [say('script'), say('captions'), say('camera'), say('watch')]
 
     const bulletRows = BULLETS.map(

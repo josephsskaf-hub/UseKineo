@@ -13,6 +13,7 @@ const FILME = '11111111-1111-4111-8111-111111111111', PEDIDO = '33333333-3333-43
 
 /** O arquivo de verdade; só a borda (rede, conta, navegação) é de mentira. */
 function modulo(texto, mocks) {
+  mocks = { '@/lib/credits/regraNaTela2701': { useRegraDaCompra: () => 'filme' }, ...mocks } // KINEO-CREDITO-POR-SEGUNDO-2612
   const exports = {}, js = ts.transpileModule(texto, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
   new Function('exports', 'require', js)(exports, (n) => { if (Object.hasOwn(mocks, n)) return mocks[n]; if (n.startsWith('@/lib/')) return puro(n.slice(2) + '.ts'); if (n.endsWith('.css')) return {}; throw new Error('import fora do teste: ' + n) })
   return exports

@@ -8,6 +8,7 @@
 // marcado no tamanho do filme e na régua DAQUELE motor. Nenhuma régua nova nasce aqui, e a ideia nunca carrega contagem de palavras
 // nem segundos (o escritor leria como pedido de tamanho).
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { speechFamilyForQuality, type SpeechFamily } from '@/lib/speechRate'
 import { INTERNAL_EXACT_EMAILS } from '@/lib/internalAccounts'
 import { assuntoDoFilme, formatoDoFilme, type FormatoDoFilme } from '@/lib/episodeContinuity'
@@ -179,8 +180,8 @@ export function serieDuration(d: unknown): number {
   return typeof d === 'number' && SERIE_AUTO_DURATIONS.includes(d) ? d : SERIE_AUTO_DEFAULTS.duration
 }
 /** O custo do episódio no plano pago, do mesmo jeito que os desenhos (Seedance = cinematic_ai, escala por segundo). */
-export function serieEpisodeCost(duration: number): number {
-  return creditCostForDuration('cinematic_ai', true, serieDuration(duration))
+export function serieEpisodeCost(duration: number, regra?: RegraDoCredito): number {
+  return creditCostForDuration('cinematic_ai', true, serieDuration(duration), regra) // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra da conta, a mesma que a rota do filme lê
 }
 /** A família de voz do motor (a régua que o escritor do servidor vai usar). Seedance = 'classic'; nunca 'hollywood'. */
 export function serieReguaDoMotor(engine: string): SpeechFamily {

@@ -10,7 +10,7 @@ import { mrrFilmCapacity } from '@/lib/growth/mrrRevenueFollowthrough'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
 import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
 import { DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH, DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH, type CleanUpsellTier } from '@/lib/growth/downloadUpsell'
-import { TIER_CREDITS } from '@/lib/checkoutPricing'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
 
 export interface PricingWelcomeModalInput {
@@ -86,12 +86,12 @@ export function pricingOfertaUnica0112(i: PricingOfertaUnicaInput): PricingOfert
 // separa o mês da compra (a versão completa + o que sobra) dos meses seguintes (créditos cheios). Todo número vem do código:
 // TIER_CREDITS.starter, creditCostForDuration (a versão completa, FILM_COMPLETE_TARGET_SECONDS) e mrrFilmCapacity (o filme grátis).
 // Só en/pt/es (as outras 13 línguas seguem com a linha de créditos de sempre). Sem duração do filme grátis, sem número.
-export function filmReadyStarterFilmsLine(language: unknown, freeFilmSeconds: number | null | undefined): string | null {
+export function filmReadyStarterFilmsLine(language: unknown, freeFilmSeconds: number | null | undefined, regra: RegraDoCredito = 'filme'): string | null {
   if (typeof freeFilmSeconds !== 'number' || !Number.isFinite(freeFilmSeconds) || freeFilmSeconds <= 0) return null
-  const cap = mrrFilmCapacity('starter', 'cinematic_ai', freeFilmSeconds)
+  const cap = mrrFilmCapacity('starter', 'cinematic_ai', freeFilmSeconds, regra)
   const n = cap?.films ?? 0
-  const completa = creditCostForDuration('cinematic_ai', true, FILM_COMPLETE_TARGET_SECONDS)
-  const sobra = TIER_CREDITS.starter - completa
+  const completa = creditCostForDuration('cinematic_ai', true, FILM_COMPLETE_TARGET_SECONDS, regra)
+  const sobra = creditosDoPlano('starter', regra) - completa
   if (!cap || !(n >= 1) || !(completa > 0) || sobra < 0) return null
   const k = Math.floor(sobra / cap.cost)
   const lang = String(language ?? 'en').slice(0, 2)
@@ -122,14 +122,14 @@ export interface CleanUpsellOffer {
 }
 
 /** Custo, em créditos de assinante, de um filme igual a este; null = não dá para afirmar (motor/duração/disponibilidade). */
-export function cleanUpsellFilmCost(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): number | null {
+export function cleanUpsellFilmCost(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null; regra?: RegraDoCredito }): number | null {
   const s = input.seconds
   if (typeof s !== 'number' || !Number.isFinite(s) || s <= 0) return null
   if (input.quality === 'cinematic_hollywood') {
     if (input.kling4PaidLive === null) return null
     if (input.kling4PaidLive) return s === 15 || s === 30 || s === 60 ? kling4PaidCredits(s) : null
   }
-  const cost = creditCostForDuration(input.quality, true, s)
+  const cost = creditCostForDuration(input.quality, true, s, input.regra)
   return Number.isFinite(cost) && cost > 0 ? cost : null
 }
 
@@ -164,10 +164,11 @@ export function cleanLibraryFilmQuality(engine: unknown, quality: unknown): Qual
   }
 }
 
-export function cleanUpsellOffer(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null }): CleanUpsellOffer {
+export function cleanUpsellOffer(input: { quality: Quality; seconds: number | null; kling4PaidLive: boolean | null; regra?: RegraDoCredito }): CleanUpsellOffer {
   const cost = cleanUpsellFilmCost(input)
-  const starter = cost ? Math.floor(TIER_CREDITS.starter / cost) : 0
-  const creator = cost ? Math.floor(TIER_CREDITS.basic / cost) : 0
+  const cabe = (tier: 'starter' | 'basic') => (cost ? Math.floor(creditosDoPlano(tier, input.regra ?? 'filme') / cost) : 0) // KINEO-CREDITO-POR-SEGUNDO-2612
+  const starter = cabe('starter')
+  const creator = cabe('basic')
   if (cost && starter < 1 && creator >= 1) return { tier: 'basic', films: creator, href: DOWNLOAD_UPSELL_CLEAN_CREATOR_CHECKOUT_PATH }
   return { tier: 'starter', films: cost && starter >= 1 ? starter : null, href: DOWNLOAD_UPSELL_CLEAN_CHECKOUT_PATH }
 }

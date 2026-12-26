@@ -6,6 +6,9 @@ import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emai
 import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
 import { LIFECYCLE_SKIP_STAMP } from '@/lib/lifecycle/skipStamp'
 import { videoReadyFooterFromRows, isSubscriberProfile, type VideoReadyFooter, type ReadyProfileRow } from '@/lib/lifecycle/videoReadyFooter'
+import { numerosDoRodape } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
+import { regrasDe, regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { garantirPacote } from '@/lib/publishPackServer'
 import { packEmailHtml, packEmailText } from '@/lib/publishPackEmail'
 import { publishHref, unpublishHref } from '@/lib/videoShareLink'
@@ -133,6 +136,8 @@ interface EmailContext {
   pack?: PacoteDePublicacao | null
   /** KINEO-VERSAO-60S-2026-10-13 — conta que não paga + filme curto do Seedance: o bloco "versão de 60 s" entra. */
   film60?: boolean
+  /** KINEO-CREDITO-VITRINE-2612 — a regra do presente por opinião nesta conta. */
+  presente?: RegraDoCredito
 }
 
 function escapeHtmlText(v: string): string {
@@ -263,7 +268,7 @@ ${headlineText}
 Watch it and grab the download here: ${filmUrl}
 
 Your video is private by default. Download the MP4 if you want to send it directly.
-${film60Text}${shareText}${packText}${feedbackRowText(video.id, APP_URL, 'video_ready_email')}${chatgptText}
+${film60Text}${shareText}${packText}${feedbackRowText(video.id, APP_URL, 'video_ready_email', ctx.presente)}${chatgptText}
 ${closingText}
 
 Kineo Team
@@ -282,7 +287,7 @@ usekineo.com`
   ${film60Html}
   ${shareHtml}
   ${packHtml}
-  ${feedbackRowHtml(video.id, APP_URL, 'video_ready_email', 'light')}
+  ${feedbackRowHtml(video.id, APP_URL, 'video_ready_email', 'light', ctx.presente)}
   <!-- rodapé do #24 foi desenhado para fundo escuro (strong em #fff): cartão escuro aqui, senão o saldo some no branco -->
   <div style="background:#161618;color:#fff;padding:4px 20px 20px;border-radius:12px;margin:0 0 14px">${ctx.footer.html}</div>
   ${chatgptHtml}
@@ -439,6 +444,7 @@ export async function GET(req: NextRequest) {
     (candidates ?? []).map((u) => u.id as string),
   )
 
+  const lerRegra = await regrasParaTexto(admin, (candidates ?? []).map((u) => u.id as string), now) // KINEO-CREDITO-VITRINE-2612
   let sent = 0
   let skipped = 0
   let suppressed = 0
@@ -480,7 +486,8 @@ export async function GET(req: NextRequest) {
     }
 
     const prof: ReadyProfileRow = { has_paid: u.has_paid as boolean | null, plan: u.plan as string | null, video_credits: u.video_credits as number | null }
-    const footer = videoReadyFooterFromRows(prof, { title: video.title, topic: null, credits_used: video.creditsUsed, duration: video.duration }, APP_URL)
+    const regras = regrasDe(lerRegra, u.id as string, isSubscriberProfile(prof), now) // KINEO-CREDITO-VITRINE-2612
+    const footer = videoReadyFooterFromRows(prof, { title: video.title, topic: null, credits_used: video.creditsUsed, duration: video.duration }, APP_URL, numerosDoRodape({ custo: video.creditsUsed, qualidade: video.qualityMode, segundos: video.duration }, regras))
     // ═══ KINEO-PACOTE-DE-PUBLICACAO-2026-09-06 ═════════════════════════════
     // FALHA ABERTA, e isto nao e formalidade: este cron e o unico aviso de que
     // o filme ficou pronto. `garantirPacote` ja devolve null em todo caminho
@@ -530,7 +537,7 @@ export async function GET(req: NextRequest) {
     // KINEO-VERSAO-60S-2026-10-13 — mesma régua da tela: não pagante (has_paid=false + plano que não é assinatura) e
     // filme curto do Seedance 1.5 (quality_mode cinematic_ai, < 35 s). Não muda quem recebe nem a frequência.
     const film60 = film60UpsellEligible({ plan: prof.plan, hasPaid: prof.has_paid, quality: video.qualityMode, seconds: video.duration, delivered: true })
-    const ctx: EmailContext = { sawIt: sawIt.has(u.id as string), footer, pack, film60 }
+    const ctx: EmailContext = { sawIt: sawIt.has(u.id as string), footer, pack, film60, presente: regras.presente }
     const { subject, text, html } = buildEmail(u.id, video, ctx)
     try {
       const res = await fetch('https://api.resend.com/emails', {

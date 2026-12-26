@@ -8,6 +8,7 @@ import { Trecho } from '@/components/homeZero/Parede'
 import { CadaFilme } from '@/components/homeZero/TamanhoDoFilme'
 import { useNaLingua } from '@/components/NaLingua'
 import { filmesPorTamanho, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { partesDoPreco, PLAN_VALUE_TAGLINES, type PlanValueCardProps, type PlanValueTier } from './PlanValueStage'
 
@@ -70,7 +71,7 @@ function Maco({ tier, quantos }: { tier: PlanValueTier; quantos: number }) {
 export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanho escolhido no topo da página. */ segundos: TamanhoDoFilme; /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean }) {
   const naLingua = useNaLingua()
   const t = useTextoZero()
-  const filmes = filmesPorTamanho(props.credits, props.segundos)
+  const filmes = filmesPorTamanho(props.credits, props.segundos, useRegraDaCompra())
   const preco = partesDoPreco(props.amount)
   // Um botão por plano. Fora da entrada direta, a escolha continua registrada antes da compra.
   const comprar = () => {

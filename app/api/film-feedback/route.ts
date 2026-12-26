@@ -6,13 +6,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient } from '@/app/api/admin/_shared/db'
 import {
   FILM_FEEDBACK_CREDIT_EVENT,
-  FILM_FEEDBACK_CREDITS,
+  creditosDoPresente,
   FILM_FEEDBACK_EVENT,
   FILM_FEEDBACK_MAX_CREDITS_PER_ACCOUNT,
   FILM_FEEDBACK_MIN_COMMENT_CHARS,
   verifyFeedbackLink,
   type FilmFeedbackVerdict,
 } from '@/lib/filmFeedback'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -62,7 +63,8 @@ export async function GET(req: NextRequest) {
       metadata: { video_id: videoId, verdict, source },
     })
   }
-  const oferta = `<p style="color:#34d399;margin:0 0 14px;font-weight:700;">Write one line below and we add ${FILM_FEEDBACK_CREDITS} credits to your account so you can redo the film.</p>`
+  const presente = creditosDoPresente(admin && userId ? (await regrasParaTexto(admin, [userId]))(userId, 'filme') : 'filme') // KINEO-CREDITO-VITRINE-2612 — sem ler a conta, a menor promessa
+  const oferta = `<p style="color:#34d399;margin:0 0 14px;font-weight:700;">Write one line below and we add ${presente} credits to your account so you can redo the film.</p>`
   const thanks = verdict === 'up'
     ? `<h1 style="font-size:22px;margin:0 0 10px;">Thank you! 🎬</h1><p style="color:#8e8e93;margin:0 0 10px;">Glad it matched. What would make the next one even better?</p>${oferta}`
     : `<h1 style="font-size:22px;margin:0 0 10px;">Thank you for telling us.</h1><p style="color:#8e8e93;margin:0 0 10px;">What was off — the story, the footage, the voice?</p>${oferta}`
@@ -83,7 +85,7 @@ export async function POST(req: NextRequest) {
   if (!videoId || !verifyFeedbackLink(videoId, token)) {
     return page('<h1 style="font-size:20px;margin:0 0 10px;">This link is not valid</h1>', 400)
   }
-  let creditado: 'sim' | 'ja' | 'teto' | 'curto' | 'nao' = 'nao'
+  let creditado: 'sim' | 'ja' | 'teto' | 'curto' | 'depois' | 'nao' = 'nao', presente = creditosDoPresente()
   if (comment) {
     const admin = serviceClient()
     const userId = await ownerOf(videoId)
@@ -101,18 +103,21 @@ export async function POST(req: NextRequest) {
       } else {
         const { data: jaEste } = await admin.from('events').select('id').eq('name', FILM_FEEDBACK_CREDIT_EVENT).eq('session_id', videoId).limit(1)
         const { count: naConta } = await admin.from('events').select('id', { count: 'exact', head: true }).eq('name', FILM_FEEDBACK_CREDIT_EVENT).eq('user_id', userId)
+        const regra = (await regrasParaTexto(admin, [userId]))(userId, null) // KINEO-CREDITO-VITRINE-2612
         if (jaEste && jaEste.length > 0) creditado = 'ja'
         else if ((naConta ?? 0) >= FILM_FEEDBACK_MAX_CREDITS_PER_ACCOUNT) creditado = 'teto'
+        else if (!regra) creditado = 'depois' // é crédito: sem ler a regra da conta, não escolhe o valor. A nota já está salva e a pessoa envia de novo.
         else {
+          presente = creditosDoPresente(regra)
           const { data: prof } = await admin.from('profiles').select('video_credits').eq('id', userId).maybeSingle()
           const antes = typeof prof?.video_credits === 'number' ? prof.video_credits : 0
-          const depois = antes + FILM_FEEDBACK_CREDITS
+          const depois = antes + presente
           const { error: upErr } = await admin.from('profiles').update({ video_credits: depois }).eq('id', userId)
           if (!upErr) {
             creditado = 'sim'
             await admin.from('events').insert([
-              { name: FILM_FEEDBACK_CREDIT_EVENT, user_id: userId, session_id: videoId, path: '/api/film-feedback', metadata: { video_id: videoId, credits: FILM_FEEDBACK_CREDITS, before: antes, after: depois } },
-              { name: 'admin_credits_granted', user_id: userId, session_id: videoId, path: '/api/film-feedback', metadata: { credits: FILM_FEEDBACK_CREDITS, before: antes, after: depois, reason: 'feedback escrito do filme (10 cr para refazer) — decisão do fundador 16/09', by: 'system:film-feedback', video_id: videoId } },
+              { name: FILM_FEEDBACK_CREDIT_EVENT, user_id: userId, session_id: videoId, path: '/api/film-feedback', metadata: { video_id: videoId, credits: presente, before: antes, after: depois } },
+              { name: 'admin_credits_granted', user_id: userId, session_id: videoId, path: '/api/film-feedback', metadata: { credits: presente, before: antes, after: depois, reason: `feedback escrito do filme (${presente} cr para refazer) — decisão do fundador 16/09`, by: 'system:film-feedback', video_id: videoId } },
             ])
           }
         }
@@ -120,9 +125,10 @@ export async function POST(req: NextRequest) {
     }
   }
   const linha =
-    creditado === 'sim' ? `<p style="color:#34d399;font-weight:700;">${FILM_FEEDBACK_CREDITS} credits were added to your account. Redo the film whenever you like.</p>`
+    creditado === 'sim' ? `<p style="color:#34d399;font-weight:700;">${presente} credits were added to your account. Redo the film whenever you like.</p>`
     : creditado === 'ja' ? '<p style="color:#8e8e93;">The credits for this film were already added earlier.</p>'
     : creditado === 'teto' ? '<p style="color:#8e8e93;">Thank you — you have already received the feedback credits available for your account.</p>'
+    : creditado === 'depois' ? '<p style="color:#8e8e93;">Your note is saved, but we could not add the credits just now. Please open the email and send it once more in a few minutes.</p>'
     : creditado === 'curto' ? '<p style="color:#8e8e93;">Tip: a full sentence about what was off is what earns the credits.</p>'
     : ''
   return page(`<h1 style="font-size:22px;margin:0 0 10px;">Got it. Thank you.</h1><p style="color:#8e8e93;">A person reads every one of these.</p>${linha}`)

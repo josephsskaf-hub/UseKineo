@@ -109,7 +109,7 @@ function problems(over = {}) {
 
   // a rota credita exatamente esse delta e grava exatamente esse preço (senão a tela promete o que a rota não faz)
   const route = src(ROUTE)
-  if (lineCount(route, "const delta = !trialing && currentTier ? Math.max(0, TIER_CREDITS[target] - TIER_CREDITS[currentTier]) : 0") !== 1) {
+  if (lineCount(route, "const delta = !trialing && currentTier ? Math.max(0, creditosDoPlano(target, regra) - creditosDoPlano(currentTier, regra)) : 0") !== 1) {
     p.push('a rota de troca não credita mais o delta TIER_CREDITS[alvo] − TIER_CREDITS[atual] (a promessa "+N today" ficaria falsa)')
   }
   if (lineCount(route, 'unit_amount: TIER_PRICES[target].usd,') !== 1) p.push('a rota de troca não grava mais TIER_PRICES[alvo].usd (o preço mostrado ficaria falso)')
@@ -121,12 +121,12 @@ function problems(over = {}) {
   // ── (4) a peça ─────────────────────────────────────────────────────────────────────────────────────────────────
   const nudge = src(NUDGE)
   for (const line of [
-    "import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'",
+    "import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'",
     "import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'",
     "import { PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchErrorText, switchPlan, type PlanSwitchState } from '@/lib/growth/planSwitch'",
     'void fetchPlanSwitchState().then((s) => { if (alive) setState(s) })',
     'const plan = planFromSwitchState(current)',
-    'credits: TIER_CREDITS,',
+    'credits: creditosDosPlanos(regra),', // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma tabela, pela regra da assinatura
     'pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },',
     'topupAllowed: canPurchaseCreditTopup(plan),',
     "const visible = offer.kind === 'switch' || (offer.kind === 'topup_only' && topup)",
@@ -223,7 +223,7 @@ const mutants = [
   ['M6 teste de 7 dias ganha a troca (que não credita nada hoje)', LIB, "if (!to || state.status !== 'active') return topupOnly", 'if (!to) return topupOnly'],
   ['M7 interruptor desligado', LIB, 'export const SUBSCRIBER_UPGRADE_ENABLED = true', 'export const SUBSCRIBER_UPGRADE_ENABLED = false'],
   ['M8 preço digitado na peça', NUDGE, 'pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },', 'pricesMinor: { starter: 1290, basic: 2990, pro: 5490 },'],
-  ['M9 créditos digitados na peça', NUDGE, 'credits: TIER_CREDITS,', 'credits: { starter: 60, basic: 150, pro: 300 },'],
+  ['M9 créditos digitados na peça', NUDGE, 'credits: creditosDosPlanos(regra),', 'credits: { starter: 60, basic: 150, pro: 300 },'],
   ['M10 a peça manda o assinante ao checkout', NUDGE, 'const result = await switchPlan(offer.to)', "window.location.href = `/api/stripe/checkout?tier=${offer.to}`; const result = { ok: false as const, error: 'redirect' }"],
   ['M11 recarga por outra régua que a do cobrador', NUDGE, 'topupAllowed: canPurchaseCreditTopup(plan),', 'topupAllowed: true,'],
   ['M12 pinta sem assinatura confirmada', NUDGE, "const visible = offer.kind === 'switch' || (offer.kind === 'topup_only' && topup)", 'const visible = true'],

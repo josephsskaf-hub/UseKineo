@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { openai, buildGenerationPrompt, buildSingleVideoPrompt, ShortVideo } from '@/lib/openai'
 // KINEO-PRICING-V6-2026-08-19 — a mensagem de recusa por limite grátis citava
 // preço e créditos à mão. Ver o comentário no 402 mais abaixo.
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 // Increase Vercel function timeout to 60s (hobby plan max)
 export const maxDuration = 60

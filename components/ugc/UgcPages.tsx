@@ -36,6 +36,7 @@ import {
 import { ShowcaseStrip } from '@/app/claude-connector/ShowcaseGrid' // KINEO-VITRINE-PAGINAS-1011
 import { vitrineDaPagina } from '@/lib/seo/vitrinePaginas1011' // KINEO-VITRINE-PAGINAS-1011
 import { FOTO_PRODUTO_CAMPAIGN, FOTO_PRODUTO_CTA_HREF, FOTO_PRODUTO_MARK, FOTO_PRODUTO_PATH, FOTO_PRODUTO_REVIEWED_ISO, fotoProdutoCopy, fotoProdutoFacts } from '@/lib/growth/paginaFotoProduto2311' // KINEO-CITACOES-FLUXO-D11
+import { creditosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { CITATION_PAGES_RELEASE } from '@/lib/growth/citationPagesRelease' // KINEO-CITACOES-PUBLIC-2411 — link do hub para o anúncio pela foto, só em public
 
 const vitrineUgc = vitrineDaPagina('/ai-ugc-ads') // KINEO-VITRINE-PAGINAS-1011
@@ -305,7 +306,7 @@ export function UgcPillarPage({ lang }: { lang: UgcLang }) {
               <a className="kug-link" href="#how">{pt ? 'Como funciona' : 'How it works'}</a>
             </div>
             <p className="kug-note">{c.ctaNote}</p></>}
-            <p className="kug-reviewed">{c.reviewed} {PAGINAS_UGC_REVIEWED_ISO}</p>
+            <p className="kug-reviewed">{c.reviewed} {PAGINAS_UGC_REVIEWED_ISO}{creditosDesde(PAGINAS_UGC_REVIEWED_ISO, pt ? 'pt' : 'iso')}</p>
           </div>
           {pt && <HeroMedia caption={c.videoCaption} title={c.examples[0].title} />}
         </header>
@@ -579,7 +580,7 @@ export function ProductPhotoAdsPage() {
               <OrganicCtaLink className="kug-cta" href={FOTO_PRODUTO_CTA_HREF} source={FOTO_PRODUTO_CAMPAIGN} placement="hero">{c.cta} <span aria-hidden="true">→</span></OrganicCtaLink>
               <Link className="kug-link" href={UGC_PILLAR_PATH}>{c.pillarLink}</Link>
             </div>
-            <p className="kug-reviewed">Reviewed <time dateTime={FOTO_PRODUTO_REVIEWED_ISO}>{FOTO_PRODUTO_REVIEWED_ISO}</time></p>
+            <p className="kug-reviewed">Reviewed <time dateTime={FOTO_PRODUTO_REVIEWED_ISO}>{FOTO_PRODUTO_REVIEWED_ISO}</time>{creditosDesde(FOTO_PRODUTO_REVIEWED_ISO, 'iso')}</p>
           </div>
         </header>
       </div>

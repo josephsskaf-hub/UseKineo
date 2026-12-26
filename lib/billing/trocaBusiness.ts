@@ -23,7 +23,8 @@
 // Módulo de SERVIDOR (node:crypto para o id determinístico do razão em `events`). Nenhum componente 'use client'
 // importa este arquivo: os textos da tela moram em lib/growth/planSwitch.ts.
 import { createHash } from 'node:crypto'
-import { TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
+import type { CheckoutTier } from '@/lib/checkoutPricing'
+import { creditosDoPlano, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 
 export const TROCA_BUSINESS_TAG = 'KINEO-TROCA-BUSINESS-2026-10-10'
 export const TROCA_BUSINESS_VERSION = 'troca_business_v1'
@@ -84,8 +85,8 @@ export function businessSwitchDirection(from: unknown, to: unknown): BusinessSwi
 }
 
 /** Créditos que a subida concede DEPOIS da fatura paga: a diferença de cota (nunca negativa). */
-export function businessUpgradeCredits(from: CheckoutTier): number {
-  const delta = Math.floor(TIER_CREDITS[BUSINESS_TIER]) - Math.floor(TIER_CREDITS[from])
+export function businessUpgradeCredits(from: CheckoutTier, regra: RegraDoCredito = 'filme'): number {
+  const delta = Math.floor(creditosDoPlano(BUSINESS_TIER, regra)) - Math.floor(creditosDoPlano(from, regra))
   return Number.isFinite(delta) && delta > 0 ? delta : 0
 }
 
@@ -111,21 +112,21 @@ export function businessUpgradeMetadata(existing: Record<string, string> | null 
   return {
     ...(existing ?? {}),
     tier: BUSINESS_TIER,
-    plan_credits: String(TIER_CREDITS[BUSINESS_TIER]),
+    plan_credits: String(creditosDoPlano(BUSINESS_TIER, lerRegraDoCredito(existing?.credit_rule))),
     plan_changed_from: from,
     plan_changed_at: upgradeAtIso,
     business_upgrade_from: from,
     business_upgrade_at: upgradeAtIso,
-    business_upgrade_credits: String(businessUpgradeCredits(from)),
+    business_upgrade_credits: String(businessUpgradeCredits(from, lerRegraDoCredito(existing?.credit_rule))),
     business_upgrade_version: TROCA_BUSINESS_VERSION,
   }
 }
 
 /** Metadata da fase nova da descida: a Stripe carimba na assinatura quando a fase começa (a renovação lê o tier). */
-export function businessDowngradePhaseMetadata(target: CheckoutTier, effectiveAtIso: string, scheduledAtIso: string): Record<string, string> {
+export function businessDowngradePhaseMetadata(target: CheckoutTier, effectiveAtIso: string, scheduledAtIso: string, regra: RegraDoCredito = 'filme'): Record<string, string> {
   return {
     tier: target,
-    plan_credits: String(TIER_CREDITS[target]),
+    plan_credits: String(creditosDoPlano(target, regra)), // KINEO-CREDITO-POR-SEGUNDO-2612 — o carimbo credit_rule não muda na descida: a Stripe só troca as chaves daqui
     plan_changed_from: BUSINESS_TIER,
     plan_changed_at: effectiveAtIso,
     plan_change_scheduled_at: scheduledAtIso,
@@ -204,7 +205,7 @@ export function businessUpgradeGrantDecision(input: {
   if (!(total > 0)) return { grant: false, reason: 'no_charge' }
   const createdMs = typeof input.invoice.created === 'number' ? input.invoice.created * 1000 : NaN
   if (!Number.isFinite(createdMs) || createdMs < upgradeAtMs - BUSINESS_UPGRADE_SKEW_MS) return { grant: false, reason: 'invoice_before_upgrade' }
-  const credits = businessUpgradeCredits(from)
+  const credits = businessUpgradeCredits(from, lerRegraDoCredito(meta.credit_rule)) // KINEO-CREDITO-POR-SEGUNDO-2612
   if (credits <= 0) return { grant: false, reason: 'no_credits' }
   const key = businessUpgradeGrantKey(input.subscription.id, upgradeAt as string)
   return { grant: true, from, credits, upgradeAt: upgradeAt as string, key, ledgerId: businessLedgerId(key) }

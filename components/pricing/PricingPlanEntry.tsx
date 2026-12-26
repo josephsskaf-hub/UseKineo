@@ -2,7 +2,8 @@
 
 import { planAction } from '@/lib/growth/purchasePath0312'
 import { createContext, useContext, type ReactNode } from 'react'
-import { INDIVIDUAL_PLAN_NAMES as PLAN_NAMES, formatCheckoutMoney, getAnnualPrice, getTierPrice, TIER_CREDITS, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
+import { INDIVIDUAL_PLAN_NAMES as PLAN_NAMES, formatCheckoutMoney, getAnnualPrice, getTierPrice, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
+import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { contaDeFilmes } from '@/lib/contaDeFilmes'
 import { planSettlementAmountMinor, settlementNote, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { pricingTierCardId } from '@/lib/growth/pricingTierHandoff'
@@ -38,6 +39,7 @@ export default function PricingPlanEntry({
 }) {
   const visible = useContext(PricingPlanEntryVisibility)
   const naLingua = useNaLingua()
+  const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   if (!visible && !selected) return null
   const annual = billing === 'annual'
   const readAmount = annual ? getAnnualPrice : getTierPrice
@@ -51,7 +53,7 @@ export default function PricingPlanEntry({
     <ul className="pricing-plan-entry-list">
       {(creatorFirst ? CREATOR_FIRST : PLAN_ORDER).map(tier => {
         const name = PLAN_NAMES[tier]
-        const films = contaDeFilmes(TIER_CREDITS[tier]).padrao60
+        const films = contaDeFilmes(TIER_CREDITS[tier], regra).padrao60
         const amount = currency === null ? null : formatCheckoutMoney(currency, readAmount(tier, currency, region))
         const localAmount = currency !== null && settlement === 'brl' ? settlementNote(
           planSettlementAmountMinor(tier, billing, settlement, readAmount(tier, 'usd', region)), settlement, period,

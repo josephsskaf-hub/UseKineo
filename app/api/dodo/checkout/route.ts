@@ -44,6 +44,8 @@ import {
   isDodoSubscriptionSku,
 } from '@/lib/dodoCatalog'
 import { isInternalEmail } from '@/lib/internalAccounts'
+import { carimboDaRegra, regraNoCaixa } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { CREDITOS_DE_HOJE_PRIMEIRO } from '@/lib/growth/checkoutConta2612' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { INDIA_PRICE_TEST_CAMPAIGN } from '@/lib/checkoutPricing' // KINEO-INDIA-B-0912
 import {
   DODO_INDIA_SKU_TO_TIER,
@@ -216,7 +218,15 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
       ? NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(APPLE_ALREADY_SUBSCRIBED)}`)
       : NextResponse.json({ error: APPLE_ALREADY_SUBSCRIBED }, { status: 409 })
   }
-  const credits = dodoSkuCredits(sku)
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce quando o caixa abre e viaja no metadata; o webhook concede por ela (regraDoCaixaDodo). Quem já assina segue a da conta.
+  // `cr` = a conta de créditos que a página mostrou. Sem essa prova nada é cobrado. O pacote avulso não muda com a conta.
+  const regraDoCredito = tier ? regraNoCaixa(Date.now(), req.nextUrl.searchParams.get('cr')) : 'filme'
+  if (!regraDoCredito) {
+    return isGet
+      ? NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(CREDITOS_DE_HOJE_PRIMEIRO)}`)
+      : NextResponse.json({ error: CREDITOS_DE_HOJE_PRIMEIRO }, { status: 409 })
+  }
+  const credits = dodoSkuCredits(sku, regraDoCredito)
   const priceMinor = dodoSkuPriceMinorUsd(sku)
 
   try {
@@ -237,6 +247,7 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
         ip_country: country,
         mode,
         browser_session_id: browserSessionId ?? '',
+        ...(tier ? carimboDaRegra(regraDoCredito) : {}), // KINEO-CREDITO-POR-SEGUNDO-2612
       },
     })
 

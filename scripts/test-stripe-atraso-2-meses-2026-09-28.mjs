@@ -132,6 +132,8 @@ function deletedFailures(t) {
 // ═══ C3 · renovação ═══════════════════════════════════════════════════════════
 // A fórmula da renovação, como estava em origin/main (10c59ed9). Nenhuma destas
 // linhas pode mudar: o conserto é sobre QUANDO renovar, nunca sobre QUANTO.
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma conta, por dentro da regra da assinatura: sem o carimbo, cotaDaAssinatura devolve o que recebeu.
+const NA_REGRA = (l) => l.replace('const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)', 'const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))')
 const FORMULA_PINNED = [
   "if (billingReason === 'subscription_create') break",
   "if (billingReason === 'subscription_update') {",
@@ -142,7 +144,7 @@ const FORMULA_PINNED = [
   'is_pro: true,',
   'plan: renewalTier,',
   'cinematic_tokens: renewalCinematicTokens,',
-]
+].map(NA_REGRA)
 const FORMULA_LINE = /renewalCredits|renovacao|renewalCinematicTokens|video_credits|billingReason ===|renewalBalance/
 
 function renewalFailures(t) {
@@ -278,7 +280,7 @@ const base = baseWebhook()
 if (base === null) {
   console.log(`  SKIP C3 · comparação com ${BASE_COMMIT} (commit ausente neste clone) — as linhas fixas acima já cobrem`)
 } else {
-  const baseLines = renewalBlock(base).split('\n').map((l) => l.trim()).filter((l) => FORMULA_LINE.test(l) && !l.startsWith('//'))
+  const baseLines = renewalBlock(base).split('\n').map((l) => NA_REGRA(l.trim())).filter((l) => FORMULA_LINE.test(l) && !l.startsWith('//'))
   const nowLines = new Set(renewalBlock(webhookSrc).split('\n').map((l) => l.trim()))
   const missing = baseLines.filter((l) => !nowLines.has(l))
   check(`C3 · toda linha de fórmula de ${BASE_COMMIT} (${baseLines.length}) segue idêntica`, baseLines.length >= 8 && missing.length === 0)

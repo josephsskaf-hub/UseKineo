@@ -1,18 +1,19 @@
-import { formatCheckoutMoney, getTierPrice, INDIVIDUAL_PLAN_NAMES, TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
+import { formatCheckoutMoney, getTierPrice, INDIVIDUAL_PLAN_NAMES, type CheckoutTier } from '@/lib/checkoutPricing'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 import type { KidsCartoonDuration } from './kidsCartoon'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const CARTOON_PLAN_CAMPAIGN = 'cartoon_series'
 const tiers: readonly CheckoutTier[] = ['starter', 'basic', 'pro']
 
 /** One monthly allowance spent only on Standard cartoons of the selected duration. */
-export function cartoonPlans(seconds: KidsCartoonDuration, currency: SettlementCurrency) {
-  const cost = creditCostForDuration('cinematic_ai', true, seconds)
+export function cartoonPlans(seconds: KidsCartoonDuration, currency: SettlementCurrency, regra: RegraDoCredito = 'filme') {
+  const cost = creditCostForDuration('cinematic_ai', true, seconds, regra)
   return tiers.map(tier => {
-    const credits = TIER_CREDITS[tier]
+    const credits = creditosDoPlano(tier, regra)
     const usd = getTierPrice(tier, 'usd')
     const label = (first: (minor: number) => number) => currency === 'brl'
       ? formatSettlementMoney('brl', first(planSettlementAmountMinor(tier, 'monthly', currency, usd)))

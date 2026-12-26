@@ -1,5 +1,6 @@
-import { getTierPrice, formatCheckoutMoney, TIER_CREDITS } from '../checkoutPricing'
-import { creditCostForDuration, type Quality } from '../credits/engineCost'
+import { getTierPrice, formatCheckoutMoney } from '../checkoutPricing'
+import { TIER_CREDITS, creditCostForDuration } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { type Quality } from '../credits/engineCost'
 import { MARKETING_REFERENCE_SECONDS } from '../marketingPrice'
 import { PUBLIC_ENGINE_EXAMPLES } from '../publicExamples'
 import { SUPPORTED_DURATIONS } from '../expandPolicy'

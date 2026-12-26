@@ -28,9 +28,9 @@ import CreditMinutesSummary from '@/components/CreditMinutesSummary'
 import { useEffect, useRef, useState } from 'react'
 import {
   formatCheckoutMoney,
-  recargaAssinanteMinFilmCredits,
   type CheckoutCurrency,
 } from '@/lib/checkoutPricing'
+import { useCustoDoFilme } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import {
   CREDIT_SLIDER_DEFAULT, CREDIT_SLIDER_MAX, CREDIT_SLIDER_MIN, CREDIT_SLIDER_PACK_ID, CREDIT_SLIDER_STEP, sliderCreditsForShortfall, sliderPriceUsdMinor,
@@ -76,6 +76,7 @@ function CreditsTopupModalVenda({
   recarga?: CreditsTopupRecarga | null
   shortfall?: number | null
 }) {
+  const custoDoFilme = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612 — quantos filmes a recarga dá é na conta de quem recarrega
   const checkout = useCheckoutLaunch(`credits_topup_modal_${surface}`)
   const [qaAviso, setQaAviso] = useState(false) // conta da casa: explica no lugar, sem recarregar a tela
   const [recargaGoing, setRecargaGoing] = useState(false) // KINEO-RECARGA-ASSINANTE-1111
@@ -255,7 +256,7 @@ function CreditsTopupModalVenda({
                   nada de nome de motor em cartão/botão). O resumo por motor segue onde já estava (top-up antigo). */}
               {recarga ? (
                 <p data-kineo="recarga-filmes" aria-live="polite" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--accent-soft)', color: 'var(--text)', fontSize: 13, fontWeight: 700 }}>
-                  {RECARGA_ASSINANTE_COPY.films.split('{films}').join(String(Math.floor(amount / recargaAssinanteMinFilmCredits())))}
+                  {RECARGA_ASSINANTE_COPY.films.split('{films}').join(String(Math.floor(amount / custoDoFilme('cinematic_ai', true, 15))))}
                 </p>
               ) : (
                 <CreditMinutesSummary credits={amount} live />

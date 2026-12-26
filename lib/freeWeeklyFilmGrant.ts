@@ -23,15 +23,16 @@ import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH } from '@/lib/composeClaim'
 import { cinematicClaimId } from '@/lib/cinematic/claim'
 import {
   FREE_WEEKLY_FILM_COUNTRY_EVENTS,
-  FREE_WEEKLY_FILM_CREDITS,
   FREE_WEEKLY_FILM_GRANTED_EVENT,
   FREE_WEEKLY_FILM_QUALITY,
   FREE_WEEKLY_FILM_SECONDS,
   FREE_WEEKLY_FILM_WINDOW_MS,
   freeWeeklyCountryMatches,
+  freeWeeklyFilmCredits,
   freeWeeklyFilmEligibility,
   freeWeeklyTopUp,
 } from '@/lib/freeWeeklyFilm'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** Carimbo gravado mas crédito NÃO dado (UPDATE falhou ou perdeu a corrida). Medição: recargas = carimbos − anulados. */
 export const FREE_WEEKLY_FILM_GRANT_VOIDED_EVENT = 'free_weekly_film_grant_voided'
@@ -96,7 +97,9 @@ export async function grantFreeWeeklyFilm(
     const eligibility = freeWeeklyFilmEligibility(p, args.country, now)
     if (eligibility !== 'eligible') return { granted: 0, reason: eligibility }
     const balance = Math.max(0, Math.floor(Number(p.video_credits ?? 0) || 0))
-    const topUp = freeWeeklyTopUp(balance)
+    const regra = await regraDaConta(db, args.userId) // KINEO-CREDITO-POR-SEGUNDO-2612 — completa até o preço do filme na regra desta conta; sem ler, não recarrega (é crédito)
+    if (!regra) return { granted: 0, reason: 'rule_read_failed' }
+    const topUp = freeWeeklyTopUp(balance, regra)
     if (topUp <= 0) return { granted: 0, reason: 'has_film_credits', balanceAfter: balance }
     const since = new Date(now - FREE_WEEKLY_FILM_WINDOW_MS).toISOString()
     const { data: recent, error: recentErr } = await db
@@ -148,7 +151,7 @@ export async function grantFreeWeeklyFilm(
         granted: topUp,
         balance_before: balance,
         balance_after: after,
-        film_credits: FREE_WEEKLY_FILM_CREDITS,
+        film_credits: freeWeeklyFilmCredits(regra),
         film_seconds: FREE_WEEKLY_FILM_SECONDS,
         country: args.country ?? null,
         first_country: firstCountry,

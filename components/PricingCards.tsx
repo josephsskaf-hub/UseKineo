@@ -41,15 +41,15 @@ import {
 // lib/marketingPrice.ts: as taglines deste grid prometiam 150/200 créditos e
 // "1 Hollywood film" com a tabela da V3B congelada dentro de literais.
 import {
-  BEST_COST_PER_FILM,
+  bestCostPerFilm,
   CHECKOUT_CURRENCY_DISCLOSURE,
-  CREATOR_AI_FILMS,
   CREATOR_CINEMATIC_FILMS,
-  STUDIO_AI_FILMS,
   STUDIO_CINEMATIC_FILMS,
   STUDIO_HOLLYWOOD_FILMS,
   videosPerMonth,
 } from '@/lib/marketingPrice'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import OneTimeItemOffer from '@/components/OneTimeItemOffer' // KINEO-COMPRA-AVULSA-2410 — this grid is mounted by GenerateClient on Step 1.
@@ -91,9 +91,9 @@ const FREE_FEATURES = [
   'Watermark-free MP4 output',
 ]
 
-const STARTER_FEATURES = [
+const STARTER_FEATURES = (regra: RegraDoCredito) => [
   // KINEO-FILME-GRATIS-15S-2026-09-29 — contagem em Seedance 1.5 (o motor de stock saiu do catálogo público).
-  `${videosPerMonth('starter', 'cinematic_ai')} Standard films/month (60 s)`,
+  `${videosPerMonth('starter', 'cinematic_ai', regra)} Standard films/month (60 s)`,
   'AI writes script + voiceover',
   'Auto-captions pipeline',
   'Download watermark-free MP4',
@@ -109,8 +109,8 @@ const STARTER_FEATURES = [
 // do Studio (180 créditos), e é lá que a promessa foi parar.
 // Os números agora saem de videosPerMonth(): grant do plano ÷ custo do motor,
 // calculado na hora, das mesmas constantes que o servidor debita.
-const BASIC_FEATURES = [
-  `~${CREATOR_AI_FILMS} Standard films/month`,
+const BASIC_FEATURES = (regra: RegraDoCredito) => [
+  `~${videosPerMonth('basic', 'cinematic_ai', regra)} Standard films/month`,
   'AI writes script + voiceover',
   'Auto-captions pipeline',
   'Download watermark-free MP4',
@@ -119,8 +119,8 @@ const BASIC_FEATURES = [
 
 // KINEO-PRICING-V6-2026-08-19 — o Studio é o plano que FECHA um filme
 // Hollywood (180 ≥ 150). A promessa que estava no card errado veio para cá.
-const PRO_FEATURES = [
-  `${STUDIO_HOLLYWOOD_FILMS} Kling 4.0 film/month or ~${STUDIO_AI_FILMS} Standard films/month`,
+const PRO_FEATURES = (regra: RegraDoCredito) => [
+  `${STUDIO_HOLLYWOOD_FILMS} Kling 4.0 film/month or ~${videosPerMonth('pro', 'cinematic_ai', regra)} Standard films/month`,
   'Standard and Kling 4.0 films',
   'AI writes script + voiceover',
   'Auto-captions pipeline',
@@ -133,6 +133,7 @@ export default function PricingCards({
 }: {
   intentCampaign?: string | null
 }) {
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
   const valueAnchorRef = useRef<HTMLParagraphElement | null>(null)
   // KINEO-CHECKOUT-TRIAGE-2026-07-25 — antes: `purchasing` era só useState, sem
   // trava síncrona, e `error` NUNCA era setado (UI morta). Um clique duplo
@@ -479,7 +480,7 @@ export default function PricingCards({
           color: '#86868b',
         }}
       >
-        From <strong style={{ color: '#f5f5f7' }}>{BEST_COST_PER_FILM} per finished film</strong> — script,
+        From <strong style={{ color: '#f5f5f7' }}>{bestCostPerFilm(regra)} per finished film</strong> — script,
         voiceover, karaoke captions, soundtrack and edit included.{' '}
         <span style={{ color: '#6e6e73' }}>A freelance editor charges $30–75 for one Short.</span>
       </p>
@@ -512,8 +513,8 @@ export default function PricingCards({
           price={priceFor('starter')}
           period="/ month"
           renewNote={introNoteFor('starter')}
-          tagline={`${PLANS.starter.credits} credits/month — ${videosPerMonth('starter', 'cinematic_ai')} Standard films of 60 s (more if shorter), with AI voiceover.`}
-          features={STARTER_FEATURES}
+          tagline={`${creditosDoPlano('starter', regra)} credits/month — ${videosPerMonth('starter', 'cinematic_ai', regra)} Standard films of 60 s (more if shorter), with AI voiceover.`}
+          features={STARTER_FEATURES(regra)}
           selected={selectedPlan === 'starter'}
           onSelect={() => setSelectedPlan('starter')}
           cta={{
@@ -537,8 +538,8 @@ export default function PricingCards({
           price={priceFor('basic')}
           period="/ month"
           renewNote={introNoteFor('basic')}
-          tagline={`${PLANS.basic.credits} credits/month — about ${CREATOR_AI_FILMS} AI-generated films every month.`}
-          features={BASIC_FEATURES}
+          tagline={`${PLANS.basic.credits} credits/month — about ${videosPerMonth('basic', 'cinematic_ai', regra)} AI-generated films every month.`}
+          features={BASIC_FEATURES(regra)}
           badge="Most Popular"
           highlight
           selected={selectedPlan === 'basic'}
@@ -568,8 +569,8 @@ export default function PricingCards({
           name={PLANS.pro.name}
           price={priceFor('pro')}
           period="/ month"
-          tagline={`Premium Kling engine + ${PLANS.pro.credits} credits — up to ${STUDIO_AI_FILMS} AI or ~${STUDIO_CINEMATIC_FILMS} cinematic Shorts/month.`}
-          features={PRO_FEATURES}
+          tagline={`Premium Kling engine + ${PLANS.pro.credits} credits — up to ${videosPerMonth('pro', 'cinematic_ai', regra)} AI or ~${STUDIO_CINEMATIC_FILMS} cinematic Shorts/month.`}
+          features={PRO_FEATURES(regra)}
           selected={selectedPlan === 'pro'}
           onSelect={() => setSelectedPlan('pro')}
           cta={{

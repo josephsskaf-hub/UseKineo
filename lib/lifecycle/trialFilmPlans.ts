@@ -19,6 +19,7 @@
 // credito, sem mudanca de trial. Falha fechada: qualquer duvida = e-mail de
 // hoje, byte a byte.
 import { TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
+import type { VendaDoFilme } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
 
 /** sprint-assinaturas #21: 'offer_with_film' e o corpo do D5 (COMEBACK50)
  *  para quem tem video entregue — o D5 padrao grava 'standard'. */
@@ -78,15 +79,16 @@ export function sanitizeFilmCost(cost: unknown): number | null {
 
 /** Quantos filmes ao custo informado cada plano compra por mes (grant mensal
  *  TIER_CREDITS). Null quando o custo e desconhecido ou quando NENHUM plano
- *  compra ao menos 1 — uma linha "Starter: 0 films" venderia contra nos. */
-export function filmsPerPlan(cost: unknown): FilmPlanRow[] | null {
-  const c = sanitizeFilmCost(cost)
+ *  compra ao menos 1 — uma linha "Starter: 0 films" venderia contra nos.
+ *  KINEO-CREDITO-VITRINE-2612 — `venda` = o preço desse mesmo filme e os créditos no plano à venda (lib/credits/filmeNaCompra2612.ts). Ausente = os de hoje. */
+export function filmsPerPlan(cost: unknown, venda?: VendaDoFilme): FilmPlanRow[] | null {
+  const c = sanitizeFilmCost(venda ? venda.custo : cost), creditos = venda?.creditos ?? TIER_CREDITS
   if (c === null) return null
   const rows = (['starter', 'basic', 'pro'] as CheckoutTier[]).map((tier) => ({
     tier,
     name: TIER_NAMES[tier],
-    credits: TIER_CREDITS[tier],
-    films: Math.floor(TIER_CREDITS[tier] / c),
+    credits: creditos[tier],
+    films: Math.floor(creditos[tier] / c),
   }))
   if (rows.every((r) => r.films < 1)) return null
   return rows

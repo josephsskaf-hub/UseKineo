@@ -1,5 +1,6 @@
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { SUPPORTED_DURATIONS } from '@/lib/expandPolicy'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const TRIAL_REPEAT_BEFORE_CHECKOUT_VERSION = 'trial_repeat_before_checkout_v1' as const
 export const TRIAL_REPEAT_ENGINE = 'fast' as const
@@ -15,6 +16,8 @@ export type TrialRepeatBeforeCheckoutInput = {
    * servidor cobra. Ausente = como antes (Kineo 1).
    */
   shortFilm?: { seconds: number } | null
+  /** A regra da conta (useRegraDaConta). Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 export type TrialRepeatBeforeCheckoutDecision = {
@@ -59,7 +62,7 @@ export function decideTrialRepeatBeforeCheckout(
   // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — conta nova sem Kineo 1: o episódio que o saldo paga é o Seedance curto.
   if (input.shortFilm && Number.isFinite(input.shortFilm.seconds) && input.shortFilm.seconds > 0) {
     const seconds = input.shortFilm.seconds
-    const shortCost = creditCostForDuration(TRIAL_REPEAT_SHORT_ENGINE, true, seconds)
+    const shortCost = creditCostForDuration(TRIAL_REPEAT_SHORT_ENGINE, true, seconds, input.regra)
     const shortBase = { ...base, engine: TRIAL_REPEAT_SHORT_ENGINE }
     if (!(shortCost > 0) || shortCost > input.credits) {
       return { ...shortBase, action: 'subscription', reason: 'insufficient_balance' }

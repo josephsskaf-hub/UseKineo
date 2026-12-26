@@ -20,6 +20,18 @@ function guardSubmittedLink(href: string) {
   return cancel
 }
 
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a conta de créditos que ESTA página mostrou vai sempre no endereço do plano. Quem diz é a marca que o servidor pôs no <html>, nunca o
+// relógio do navegador: página sem a marca mostrou a conta de antes. Pacote e temporada não mudam com a conta, e o endereço deles sai igual.
+const CAIXAS_DE_PLANO = new Set(['/api/stripe/checkout', '/api/dodo/checkout', '/api/paypal/checkout'])
+export function comAContaDaPagina(raw: string): string {
+  try {
+    const url = new URL(raw, window.location.href)
+    if (url.origin !== window.location.origin || !CAIXAS_DE_PLANO.has(url.pathname) || url.searchParams.get('pack')) return raw
+    url.searchParams.set('cr', document.documentElement?.dataset?.creditRule === 'segundo' ? 'segundo' : 'filme')
+    return url.href
+  } catch { return raw }
+}
+
 function checkoutDestination(raw: string): URL | null {
   try {
     const url = new URL(raw, window.location.href)
@@ -45,7 +57,7 @@ function submitForm(url: URL): void {
  * preparation and tabs supporting Web Locks serialize the initial handshake. */
 export function submitCheckout1012(raw: string): boolean {
   if (!CHECKOUT_POST_IGUAL_1012) return false
-  const destination = checkoutDestination(raw)
+  const destination = checkoutDestination(comAContaDaPagina(raw))
   if (!destination) return false
   const url: URL = destination
   if (preparing?.href === url.href) return true
@@ -99,6 +111,20 @@ export function attachCheckoutLinks1012(): (() => void) | undefined {
     if (!anchor || anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) return
     if (submitCheckout1012(anchor.href)) event.preventDefault()
   }
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — o link que o navegador abre sozinho (outra aba, UPI) também leva a conta desta página. Vem antes dos ouvintes de cada botão, que
+  // podem parar o clique.
+  const onOpen = (event: MouseEvent) => {
+    const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
+    if (!anchor) return
+    const href = comAContaDaPagina(anchor.href)
+    if (href !== anchor.href) anchor.href = href
+  }
+  window.addEventListener('click', onOpen, true)
+  window.addEventListener('auxclick', onOpen, true)
   window.addEventListener('click', onClick)
-  return () => window.removeEventListener('click', onClick)
+  return () => {
+    window.removeEventListener('click', onOpen, true)
+    window.removeEventListener('auxclick', onOpen, true)
+    window.removeEventListener('click', onClick)
+  }
 }

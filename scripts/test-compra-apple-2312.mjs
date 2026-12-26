@@ -27,6 +27,9 @@ const BASE = ler('scripts/test-support/conta-trancada-base-2212.sql')
 const GUARDA = ler(['supabase/migrations', 'migrations_pending'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('_conta_trancada_2212.sql')))
 const EVENTOS = 'create table if not exists public.events (id uuid primary key default gen_random_uuid(), name text not null, user_id uuid references auth.users(id) on delete set null, path text, session_id text, metadata jsonb, created_at timestamptz default now()); grant all on public.events to service_role;'
 
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito da conta entra no banco antes do site que a lê
+const COBRANCAS = 'create table if not exists public.credit_debits (render_id text primary key, user_id uuid, kind text, amount integer, created_at timestamptz default now(), refunded_at timestamptz);'
+const CREDITO = ler(['supabase/migrations', 'migrations_pending'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('credito_por_segundo_2612.sql')))
 const pedaco = process.argv.find((a) => a.startsWith('--contraprovas='))?.slice(15) ?? 'tudo'
 assert.match(pedaco, /^(tudo|0|[1-9]\/[1-9])$/)
 const [parte, partes] = pedaco.split('/').map(Number)
@@ -43,6 +46,8 @@ function carregador({ falsos = {}, trocas = {} } = {}) {
   const abrir = (arquivo) => {
     if (cache.has(arquivo)) return cache.get(arquivo).exports
     let src = ler(arquivo)
+    // esta prova usa a cota de hoje em qualquer data; a compra pela regra nova está em scripts/test-credito-por-segundo-2612.mjs
+    if (arquivo === 'lib/credits/regraDoCredito2701.ts') { const chave = 'CREDITO_POR_SEGUNDO_2701_LIGADO: boolean = '; assert.equal(src.split(chave + 'true').length, 2); src = src.replace(chave + 'true', chave + 'false') }
     for (const [de, para] of trocas[arquivo] ?? []) { assert.equal(src.split(de).length, 2, `contraprova sem âncora única em ${arquivo}: ${de}`); src = src.replace(de, () => para) }
     const js = ts.transpileModule(src, { fileName: arquivo, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
     const modulo = { exports: {} }
@@ -123,6 +128,7 @@ function adminDe(db) {
       const cadeia = {
         select(c) { cols = c; return cadeia },
         eq(c, v) { vals.push(v); onde.push(`${q(c)} = $${vals.length}`); return cadeia },
+        is(c) { onde.push(`${q(c)} is null`); return cadeia },
         in(c, v) { vals.push(v); onde.push(`${q(c)} = any($${vals.length})`); return cadeia },
         order(c) { ordem += `${ordem ? ', ' : ' order by '}${q(c)}`; return cadeia },
         range(a, b) { faixa = ` limit ${b - a + 1} offset ${a}`; return cadeia },
@@ -146,6 +152,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
   await db.exec(EVENTOS)
   await db.exec(`begin; ${sql}; commit;`)
   await db.exec(`begin; ${sql}; commit;`) // de novo: nada muda
+  await db.exec(`${COBRANCAS} begin; ${CREDITO}; commit;`)
   const abrir = carregador({ trocas })
   const { createAppleVerifier } = abrir('lib/payments/apple/verify.ts')
   const { handleSignedTransaction, handleNotification } = abrir('lib/payments/apple/apply.ts')

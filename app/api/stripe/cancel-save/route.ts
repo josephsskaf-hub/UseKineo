@@ -7,7 +7,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
-import { TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
+import { TIER_PRICES } from '@/lib/checkoutPricing'
+import { cotaDaAssinatura, creditosDoPlano, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812
 import {
   CANCEL_SUPPORT_EMAIL,
@@ -44,12 +45,14 @@ export async function GET() {
   let cancelAtPeriodEnd = false
   let valorDoPlanoMinor: number | null = null // KINEO-STUDIO39-OMNI16-0812 — o preço que a assinatura cobra (antes de cupom)
   let moedaDoPlano: string | null = null
+  let carimbos: Record<string, string> | null = null // KINEO-CREDITO-POR-SEGUNDO-2612
   if (subscriptionId) {
     try {
       const sub = await stripe.subscriptions.retrieve(subscriptionId)
       const owner = sub.metadata?.supabase_user_id
       if (!owner || owner === user.id) {
         status = sub.status ?? null
+        carimbos = sub.metadata ?? null
         interval = sub.items?.data?.[0]?.price?.recurring?.interval ?? null
         periodEnd = typeof sub.current_period_end === 'number' ? new Date(sub.current_period_end * 1000).toISOString() : null
         cancelAtPeriodEnd = sub.cancel_at_period_end === true
@@ -71,7 +74,7 @@ export async function GET() {
     cancelAtPeriodEnd,
   })
   // KINEO-STUDIO39-OMNI16-0812 — a cota que a tela mostra é a que a renovação dá: o Studio de US$ 59 segue com 470 (mesmo helper do webhook).
-  const planQuota = tier ? creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano) : 0
+  const planQuota = tier ? cotaDaAssinatura(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano)) : 0
   const credits = creditsStory(profile?.video_credits ?? 0, planQuota)
 
   let lastFilm: { id: string | null; title: string; createdAt: string | null; href: string } | null = null
@@ -111,7 +114,7 @@ export async function GET() {
     cheapest: {
       tier: CHEAPEST_TIER,
       priceUsdMinor: TIER_PRICES[CHEAPEST_TIER].usd,
-      creditsPerMonth: TIER_CREDITS[CHEAPEST_TIER],
+      creditsPerMonth: creditosDoPlano(CHEAPEST_TIER, lerRegraDoCredito(carimbos?.credit_rule)),
     },
     lastFilm,
     supportEmail: CANCEL_SUPPORT_EMAIL,

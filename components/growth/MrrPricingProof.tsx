@@ -4,6 +4,7 @@ import { mrrFilmCapacity, MRR_PRICING_PROOF_ENABLED, MRR_PRICING_VERSION, MRR_TI
 import { planName } from '@/lib/growth/planFit'
 import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing' // KINEO-CHECKOUT-CLAREZA-1610 — a garantia única
 import { useMrrVisible } from '@/lib/growth/useMrrVisible'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
 
 // KINEO-PRECOS-REFINO-2026-10-09 — fundador, com o print desta caixa: "mudar a fonte e melhorar a comunicação… ser mais
 // amigável". A pergunta que a caixa responde vira o título; o <select> vira três botões; a letra miúda vira uma linha só, com
@@ -33,7 +34,7 @@ const CSS = `
 `
 
 export default function MrrPricingProof() {
-  const [seconds, setSeconds] = useState<Length>(35)
+  const [seconds, setSeconds] = useState<Length>(35), regra = useRegraDaCompra() // KINEO-CREDITO-VITRINE-2612
   const { root, gesture } = useMrrVisible('mrr_pricing_proof', MRR_PRICING_VERSION, MRR_PRICING_PROOF_ENABLED)
   if (!MRR_PRICING_PROOF_ENABLED) return null
   return <section ref={root} data-mrr-pricing-proof className="mpp" aria-labelledby="mpp-title" onClickCapture={event => {
@@ -46,7 +47,7 @@ export default function MrrPricingProof() {
       {LENGTHS.map(s => <button key={s} type="button" className="mpp-opt" aria-pressed={seconds === s} onClick={() => { setSeconds(s); gesture() }}>{s} seconds</button>)}
     </div>
     <div className="mpp-tiles" aria-live="polite">
-      {MRR_TIERS.map(tier => { const p = mrrFilmCapacity(tier, 'cinematic_ai', seconds); return p ?
+      {MRR_TIERS.map(tier => { const p = mrrFilmCapacity(tier, 'cinematic_ai', seconds, regra); return p ?
         <div key={tier} className="mpp-tile"><span className="mpp-plan">{planName(tier)}</span><span className="mpp-films"><b>{p.films}</b> {p.films === 1 ? 'film' : 'films'} a month</span><span className="mpp-price">{p.price}/month</span></div> : null })}
     </div>
     <p className="mpp-film">▶ <a href="/v/83db8b63-b654-491e-a0aa-86ce1bc1f3d7">Watch Lituya Bay</a>, a narrated film made in Kineo.</p>

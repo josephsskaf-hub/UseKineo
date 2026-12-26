@@ -122,7 +122,7 @@ ok(!/fetch\(|createClient|process\.env/.test(ladderSrc), '2.15 a escada continua
 ok(/momentumNextFilm\(\{/.test(route), '3.1 a rota chama a regra')
 ok(/creditFloor: minCredits/.test(route),
   '3.1b o piso do ramo pago E o bar antigo — a coorte de hoje nao muda de carta')
-ok(route.includes("const minCredits = creditCostForDuration('cinematic_ai', true, 15)"),
+ok(route.includes("const minCredits = creditCostForDuration('cinematic_ai', true, 15, lerRegra(id))"),
   '3.1c E4: piso deriva do Seedance de 15 s na função canônica')
 ok(!/video_credits as number\) \?\? 0\) < minCredits/.test(route),
   '3.2 o descarte mudo por menor-que-minCredits NAO existe mais')

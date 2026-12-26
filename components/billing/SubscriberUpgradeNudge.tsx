@@ -18,7 +18,9 @@ import { createPortal } from 'react-dom'
 import CreditsTopupModal from '@/components/CreditsTopupModal'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { creditosDosPlanos } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { RECARGA_ASSINANTE_1111 } from '@/lib/credits/creditSlider' // KINEO-RECARGA-ASSINANTE-1111 — o botão e a barra: uma fonte
 import { PLANS } from '@/lib/pricing'
 import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'
@@ -148,10 +150,11 @@ export default function SubscriberUpgradeNudge({
   }, [])
 
   const current = state ?? PLAN_SWITCH_EMPTY
+  const regra = useRegraDaConta()
   const plan = planFromSwitchState(current)
   const offer = subscriberUpgradeOffer({
     state: current,
-    credits: TIER_CREDITS,
+    credits: creditosDosPlanos(regra), // KINEO-CREDITO-POR-SEGUNDO-2612 — a troca de plano fica na regra da assinatura
     pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },
     topupAllowed: canPurchaseCreditTopup(plan),
   })

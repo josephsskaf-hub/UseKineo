@@ -97,7 +97,7 @@ async function mount({ title = episode.title, placement = 'ready', status = 'sto
     '@/lib/analytics': { trackEvent: (name, meta) => { events.push({ name, meta }) } },
     '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, error: null, launch: (tier, url) => { checkouts.push({ tier, url }); return true } }) },
     './useSameFilmQuote': { useSameFilmQuote: () => ({ ready: true, currency: 'usd', region: 'standard', deadline: null, remaining: () => 0 }) },
-    '@/lib/growth/ofertaMesmoFilme0712': policy, '@/lib/growth/telaPronta2212': rules,
+    '@/lib/growth/ofertaMesmoFilme0712': policy, '@/lib/growth/telaPronta2212': rules, '@/lib/credits/regraNaTela2701': { useRegraDaConta: () => 'filme', useRegraDaCompra: () => 'filme' }, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/growth/voltaEpisodio2212': { savePaidEpisode: (...kept) => { saves.push(kept) } },
   }, { document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }, performance: { now: () => 0 },
     IntersectionObserver: class { constructor(cb) { observe = cb } observe() {} unobserve() {} disconnect() {} },

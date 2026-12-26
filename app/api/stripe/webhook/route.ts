@@ -125,6 +125,9 @@ import {
 import { CARD_ENTRY_TRIAL_STATUS } from '@/lib/entryPolicy'
 import { renewalCreditsForInvoice } from '@/lib/settlementCurrency'
 import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812 — a 1ª compra pelo valor da sessão (legado US$ 59 = 470)
+import { cotaDaAssinatura, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { porContaNaRegra } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { RENEWAL_CARRY_VERSION, renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
 import { effectiveAffiliateCommissionRate } from '@/lib/affiliateCommission' // KINEO-AFILIADOS-40-2026-10-06: taxa do programa = piso
@@ -794,7 +797,7 @@ function firstPaymentCreditsFromSession(session: Pick<Stripe.Checkout.Session, '
             : session.metadata?.tier === 'business' ? 'business' // KINEO-BUSINESS-84-2026-10-09
               : 'basic'
   // KINEO-STUDIO39-OMNI16-0812 — a MESMA regra do grant abaixo: a sessão do Studio de US$ 59 / R$ 294,90 (ou os anuais dele) dá 470.
-  const planCredits = creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)
+  const planCredits = cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)) // KINEO-CREDITO-POR-SEGUNDO-2612
   const introCreditsRaw = Number(session.metadata?.intro_credits ?? 0)
   const introApplied = session.metadata?.intro === '1' &&
     Number.isFinite(introCreditsRaw) &&
@@ -2282,7 +2285,8 @@ export async function POST(req: NextRequest) {
         // anuais dele) aberta antes do deploy, ou recuperada pelo link de 30 dias (checkout/route.ts), entrega 470 — a mesma régua da
         // renovação. amount_subtotal é o preço antes de cupom (o 1º mês com desconto não tira ninguém do legado); trial e intro seguem
         // as regras deles logo abaixo. Qualquer outro valor = TIER_CREDITS[tier], como antes.
-        const planCredits = creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — sessão com o carimbo 'segundo' concede a cota dessa regra; sem ele, a conta de sempre.
+        const planCredits = cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency))
         // KINEO-PRICING-V3D-2026-07-26 — DEFECT (b). A discounted first month
         // gets a discounted grant. The checkout route writes the reduced number
         // into session.metadata.intro_credits (and plan_credits) whenever the
@@ -2419,41 +2423,53 @@ export async function POST(req: NextRequest) {
           break
         }
 
-        const { data: currentProfile, error: currentProfileErr } = await supabase
-          .from('profiles')
-          .select('video_credits, stripe_subscription_id, plan, is_pro')
-          .eq('id', userId)
-          .single()
-
-        if (currentProfileErr) {
-          throw new RetryableEntitlementError(
-            `Failed to read subscription profile (${userId}): ${currentProfileErr.message}`
-          )
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta passa a gastar pela regra com que ESTA compra foi aberta. Vem ANTES de ler o saldo a que a cota é somada: o saldo
+        // que ela já tinha é convertido na mesma gravação, para fazer os mesmos filmes de antes, uma vez só. Compra na regra em que a conta já está só lê.
+        try {
+          await porContaNaRegra(supabase, userId, lerRegraDoCredito(session.metadata?.credit_rule), { source: 'stripe', reference: session.id })
+        } catch {
+          throw new RetryableEntitlementError(`Failed to confirm the account credit rule (${userId})`)
         }
 
-        const current = currentProfile?.video_credits ?? 0
         const expectedPlan = isTrial ? `${tier}_trial` : tier
-        const resumedGrant =
-          currentProfile?.stripe_subscription_id === subscriptionId &&
-          currentProfile?.is_pro === true &&
-          (currentProfile?.plan === expectedPlan || (isTrial && currentProfile?.plan === tier) ||
-            (await applePlanOnTop(supabase, userId, { sameSubscription: true, isPro: true }).catch((error: unknown) => {
-              throw new RetryableEntitlementError(`Failed to read Apple subscription (${userId}): ${error instanceof Error ? error.message : 'unknown'}`)
-            })))
-        // The first grant is additive so paid pack credits remain in the
-        // account. A retry sees the same subscription id and writes the current
-        // absolute balance unchanged; concurrent first events read the same
-        // balance and converge on the same absolute next value.
-        const next = resumedGrant ? current : current + creditsToGrant
-
         // Push #088 — Pro plan also includes 1 cinematic token / month.
         // KINEO-AUTOPILOT-299-2026-07-26 — Autopilot gets one too: at $299 it
         // sits above Studio, and withholding a $0-marginal-cost token from the
         // most expensive plan would be indefensible if anyone noticed.
         const cinematicTokensForTier = (tier === 'pro' || tier === 'autopilot') ? 1 : 0
 
-        if (!resumedGrant) {
-          const { data: updatedProfile, error: subUpdErr } = await supabase
+        let current = 0
+        let next = 0
+        let resumedGrant = false
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — a soma só é gravada sobre o saldo e o vínculo que foram lidos. Um débito, um estorno ou o mesmo aviso no meio faz ler de
+        // novo: nenhum deles é apagado, e a cota entra uma vez.
+        for (let volta = 1; ; volta++) {
+          const { data: currentProfile, error: currentProfileErr } = await supabase
+            .from('profiles')
+            .select('video_credits, stripe_subscription_id, plan, is_pro')
+            .eq('id', userId)
+            .single()
+
+          if (currentProfileErr) {
+            throw new RetryableEntitlementError(
+              `Failed to read subscription profile (${userId}): ${currentProfileErr.message}`
+            )
+          }
+
+          current = currentProfile?.video_credits ?? 0
+          resumedGrant =
+            currentProfile?.stripe_subscription_id === subscriptionId &&
+            currentProfile?.is_pro === true &&
+            (currentProfile?.plan === expectedPlan || (isTrial && currentProfile?.plan === tier) ||
+              (await applePlanOnTop(supabase, userId, { sameSubscription: true, isPro: true }).catch((error: unknown) => {
+                throw new RetryableEntitlementError(`Failed to read Apple subscription (${userId}): ${error instanceof Error ? error.message : 'unknown'}`)
+              })))
+          // The first grant is additive so paid pack credits remain in the
+          // account. A retry sees the same subscription id and writes nothing.
+          next = resumedGrant ? current : current + creditsToGrant
+          if (resumedGrant) break
+
+          const grant = supabase
             .from('profiles')
             .update({
               is_pro: true,
@@ -2465,12 +2481,15 @@ export async function POST(req: NextRequest) {
               has_paid: true, // KINEO-PACK-NOWM-2026-07-06 — clean output for paid users
             })
             .eq('id', userId)
-            .select('id')
-            .maybeSingle()
+          const { data: updatedProfile, error: subUpdErr } = await sobreOLido(grant, {
+            video_credits: currentProfile?.video_credits,
+            stripe_subscription_id: currentProfile?.stripe_subscription_id,
+          }).select('id').maybeSingle()
 
-          if (subUpdErr || !updatedProfile?.id) {
+          if (updatedProfile?.id) break
+          if (subUpdErr || volta >= 5) {
             throw new RetryableEntitlementError(
-              `Subscription credit grant failed (${userId}): ${subUpdErr?.message ?? 'profile row missing'}`
+              `Subscription credit grant failed (${userId}): ${subUpdErr?.message ?? 'the account kept changing'}`
             )
           }
         }
@@ -2918,6 +2937,7 @@ export async function POST(req: NextRequest) {
                   amountPaid: invoice.amount_paid ?? 0,
                   currency: invoice.currency ?? 'usd',
                   billingReason: billingReason ?? null,
+                  metadata: rescueSubscription.metadata, // KINEO-CREDITO-POR-SEGUNDO-2612
                   path: '/api/stripe/webhook',
                 })
               } catch (err) {
@@ -3044,7 +3064,8 @@ export async function POST(req: NextRequest) {
         // would permanently under-grant every renewal. The reduced intro grant
         // is applied only once, at checkout.session.completed.
         // KINEO-MOEDA-LOCAL-2026-09-09 — fatura em reais é comparada com a tabela em reais.
-        const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — a renovação segue a regra da assinatura, nunca a data nem a conta.
+        const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))
         if (!renewalUserId) {
           entitlementPending = false
           break

@@ -40,7 +40,7 @@ check('modulo nao digita o preco a mao', !/\$1\b/.test(corpoDoModulo))
 check('modulo nao digita o prazo a mao', !/7\s*days/i.test(corpoDoModulo))
 check('modulo nao digita os creditos a mao', !/\b80\b/.test(corpoDoModulo))
 check('modulo importa CARD_ENTRY_COPY de entryPolicy',
-  /import\s*\{[^}]*CARD_ENTRY_COPY[^}]*\}\s*from\s*'@\/lib\/entryPolicy'/.test(MOD))
+  /import\s*\{[^}]*CARD_ENTRY_COPY[^}]*\}\s*from\s*'@\/lib\/credits\/vitrine2701'/.test(MOD))
 check('modulo importa normalizeInternalRedirect',
   /import\s*\{\s*normalizeInternalRedirect\s*\}\s*from\s*'@\/lib\/authRedirect'/.test(MOD))
 

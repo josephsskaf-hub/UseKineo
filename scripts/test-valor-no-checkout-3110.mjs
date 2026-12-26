@@ -126,7 +126,7 @@ function problems(replacements = {}) {
   if (!route.includes('line: filmsMadeLine({ films, creators })')) p.push('rota: frase fora da régua')
   if (/\b(474|424|658)\b/.test((route + server).replace(/^\/\/.*$/gm, ''))) p.push('rota: número digitado no código')
   const stripe = src(STRIPE)
-  const annualCalls = (stripe.match(/lineItemDescription \?\? annualLineItemDescription\(\{ (billing|billing: ctx\.billing), (tier|tier: ctx\.tier), credits: plan\.credits, kling4Paid: KLING4_PAID_LIVE \}\) \?\? plan\.description/g) || []).length
+  const annualCalls = (stripe.match(/lineItemDescription \?\? annualLineItemDescription\(\{ (billing|billing: ctx\.billing), (tier|tier: ctx\.tier), credits: plan\.credits, kling4Paid: KLING4_PAID_LIVE, (regra: regraDoCredito|regra: ctx\.regraDoCredito) \}\) \?\? plan\.description/g) || []).length
   if (annualCalls !== 2) p.push(`stripe: linha do anual em ${annualCalls} de 2 caminhos (logado + convidado)`)
   if (!stripe.includes("import { annualLineItemDescription } from '@/lib/valorNoCheckout'")) p.push('stripe: import da régua')
   const up = src(UPGRADE)
@@ -189,18 +189,18 @@ const muta = (rel, from, to) => {
   return { [rel]: s.replace(from, to) }
 }
 const MUTANTES = [
-  ['contagem arredonda para cima', muta(LIB, 'films: Math.floor(TIER_CREDITS[tier] / creditsEach) }))', 'films: Math.ceil(TIER_CREDITS[tier] / creditsEach) }))')],
-  ['custo de conta free (0)', muta(LIB, 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs)', 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : (creditCostForDuration(q as Quality, false, secs) || 1)')],
-  ['Kling 4.0 calcula 38 cr em 15 s sem env', muta(LIB, "const creditsEach = engine.quality === 'cinematic_hollywood' ? kling4PaidCredits(input.seconds) : creditCostForDuration(engine.quality, true, input.seconds)", 'const creditsEach = creditCostForDuration(engine.quality, true, input.seconds)')],
+  ['contagem arredonda para cima', muta(LIB, 'films: Math.floor(creditosDoPlano(tier, regra) / creditsEach) }))', 'films: Math.ceil(creditosDoPlano(tier, regra) / creditsEach) }))')],
+  ['custo de conta free (0)', muta(LIB, 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs, regra)', 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : (creditCostForDuration(q as Quality, false, secs) || 1)')],
+  ['Kling 4.0 calcula 38 cr em 15 s sem env', muta(LIB, "const creditsEach = engine.quality === 'cinematic_hollywood' ? kling4PaidCredits(input.seconds) : creditCostForDuration(engine.quality, true, input.seconds, regra)", 'const creditsEach = creditCostForDuration(engine.quality, true, input.seconds)')],
   ['Kling 4.0 aceita 35/90 s', muta(LIB, "return engine === 'cinematic' ? KLING4_PLAN_FINDER_LENGTHS : PLAN_FINDER_LENGTHS", 'return PLAN_FINDER_LENGTHS')],
   ['anúncio vira filme', muta(LIB, "if (!FILM_QUALITIES.has(q)) return null", "if (!q) return null")],
-  ['finder pega o plano maior', muta(LIB, 'const fit = VALOR_TIERS.find((t) => TIER_CREDITS[t] >= creditsNeeded)', 'const fit = [...VALOR_TIERS].reverse().find((t) => TIER_CREDITS[t] >= creditsNeeded)')],
+  ['finder pega o plano maior', muta(LIB, 'const fit = VALOR_TIERS.find((t) => creditosDoPlano(t, regra) >= creditsNeeded)', 'const fit = [...VALOR_TIERS].reverse().find((t) => creditosDoPlano(t, regra) >= creditsNeeded)')],
   ['finder conta 4 semanas', muta(LIB, 'export const WEEKS_PER_MONTH = 52 / 12', 'export const WEEKS_PER_MONTH = 4')],
   ['prova social sem piso', muta(LIB, 'export const FILMS_MADE_MIN_TO_SHOW = 100', 'export const FILMS_MADE_MIN_TO_SHOW = 0')],
   ['anual volta à descrição velha', muta(LIB, "if (input.billing !== 'annual') return null", "return null")],
   ['rota conta a casa', muta(SERVER, '!internal.has(r.user_id)', 'true')],
   ['rota sem paginação', muta(SERVER, "table: 'videos'", "table: 'videos_x'")],
-  ['stripe convidado sem a linha do anual', muta(STRIPE, 'ctx.checkoutValueContext.lineItemDescription ?? annualLineItemDescription({ billing: ctx.billing, tier: ctx.tier, credits: plan.credits, kling4Paid: KLING4_PAID_LIVE }) ?? plan.description', 'ctx.checkoutValueContext.lineItemDescription ?? plan.description')],
+  ['stripe convidado sem a linha do anual', muta(STRIPE, 'ctx.checkoutValueContext.lineItemDescription ?? annualLineItemDescription({ billing: ctx.billing, tier: ctx.tier, credits: plan.credits, kling4Paid: KLING4_PAID_LIVE, regra: ctx.regraDoCredito }) ?? plan.description', 'ctx.checkoutValueContext.lineItemDescription ?? plan.description')],
   ['parede sem prova social', muta(UPGRADE, '<FilmsMadeProof surface="upgrade" />', '')],
   ['parede sem films like this', muta(UPGRADE, '<FilmsLikeThisNote qualityMode={film.quality_mode} seconds={film.duration} />', '')],
   ['pricing com PlanFinder de volta', muta(PRICING, '            {contagem}\n', '            {contagem}<PlanFinder />\n')],

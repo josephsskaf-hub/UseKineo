@@ -173,7 +173,7 @@ function verifyAll(overrides = {}) {
   const faq = mod.photoToVideoFaq()
   assert.ok(faq.length >= 4 && faq.length <= 6, `Expected 4-6 FAQ items, got ${faq.length}`)
   assert.ok(pageSrc.includes('PAGINA_CLARA_CLASSE') && pageSrc.includes('<PaginaClaraTopo') && pageSrc.includes('<Footer />'))
-  assert.ok(pageSrc.includes('<time dateTime={PHOTO_TO_VIDEO_REVIEWED_ISO}>'))
+  assert.ok(pageSrc.includes('<time dateTime={dataDoPreco(PHOTO_TO_VIDEO_REVIEWED_ISO)}>'))
 
   // 8. CTA leva ao /animate (logado direto; deslogado via /signup?redirect=...) com bring_to_life e restore_old_photo
   const signedInBring = mod.photoToVideoEntryHref(true, 'bring_to_life')

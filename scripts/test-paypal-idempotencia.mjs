@@ -27,11 +27,10 @@ class Reply extends Response {
 function fixture(replacements = {}) {
   const tables = {
     profiles: [{ id: USER, email: 'outside@example.invalid', video_credits: 7,
-      updated_at: '2026-10-06T00:00:00Z', plan: 'free' }],
+      plan: 'free', is_pro: false, paypal_subscription_id: null, credit_rule: null }], // KINEO-CREDITO-POR-SEGUNDO-2612 — only columns the database has
     events: [], paypal_events: [],
   }
   const state = { tables, failures: [], operations: [], attempts: 0, signature: true, gate: null }
-  let version = 0
   const property = (row, key) => key === 'metadata->>state' ? row.metadata?.state : row[key]
   const db = { from(table) {
     assert.ok(Object.hasOwn(tables, table), 'unapproved table ' + table)
@@ -63,10 +62,7 @@ function fixture(replacements = {}) {
         row.id ??= `synthetic-${table}-${tables[table].length}`
         tables[table].push(row); rows = [row]
       } else if (operation === 'update') {
-        for (const row of rows) {
-          Object.assign(row, clone(payload))
-          if (table === 'profiles') row.updated_at = new Date(Date.UTC(2026, 9, 7) + ++version).toISOString()
-        }
+        for (const row of rows) Object.assign(row, clone(payload))
       }
       if (failure) return fail()
       return { data: clone(single ? rows[0] ?? null : rows), error: null }

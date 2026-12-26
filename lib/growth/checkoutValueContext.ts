@@ -34,6 +34,8 @@ export type CheckoutValueContextInput = {
   kling4Promo?: boolean
   /** KINEO-VENDER-3-2910 — Kling 4.0 substituiu o Kling 3 no plano pago (KLING4_PAID_LIVE). Só o nome muda. */
   kling4Paid?: boolean
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito desta compra; ausente = a de hoje. Muda só a contagem de filmes. */
+  regra?: 'filme' | 'segundo'
 }
 
 /**
@@ -60,14 +62,14 @@ export type CheckoutValueContext = {
  * quantos filmes padrão de 15 s (o motor padrão, 'cinematic_ai') cabem nos créditos do mês, pela MESMA função que cobra
  * (creditCostForDuration, conta paga). Arredonda para baixo. Nenhum número digitado: créditos vêm do plano, custo da tabela.
  */
-export function filmsOf15sForCredits(credits: number): number {
-  const cost = creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212)
+export function filmsOf15sForCredits(credits: number, regra?: 'filme' | 'segundo'): number {
+  const cost = creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212, regra) // KINEO-CREDITO-POR-SEGUNDO-2612
   return Number.isFinite(credits) && cost > 0 ? Math.floor(credits / cost) : 0
 }
 
-export function checkoutPlanLine(credits: number, billing: 'monthly' | 'annual'): string {
+export function checkoutPlanLine(credits: number, billing: 'monthly' | 'annual', regra?: 'filme' | 'segundo'): string {
   // KINEO-CREDITO-VIRA-FILME-0912 — "About N films of 15 s a month (40 credits)": o crédito traduzido no que a pessoa faz.
-  const films = filmsOf15sForCredits(credits)
+  const films = filmsOf15sForCredits(credits, regra)
   const head = films >= 1
     ? `About ${films} films of ${FILME_PADRAO_15S_SEGUNDOS_0212} s a month (${credits} credits)`
     : `${credits} credits a month`
@@ -87,21 +89,21 @@ function resultCountDescription(input: CheckoutValueContextInput): {
   // 29/09 — e o Studio ainda prometia uma fila prioritária, que não existe. Agora só o que a conta nova recebe: filmes de Seedance
   // 1.5 (e, no Studio, de Kling 3), contados pela MESMA função que cobra.
   if (input.tier === 'starter') {
-    const seedanceCost = creditCostForDuration('cinematic_ai', true, 60)
+    const seedanceCost = creditCostForDuration('cinematic_ai', true, 60, input.regra)
     const outputCount = Math.floor(input.credits / seedanceCost)
-    return { lineItemDescription: checkoutPlanLine(input.credits, 'monthly'), outputCount }
+    return { lineItemDescription: checkoutPlanLine(input.credits, 'monthly', input.regra), outputCount }
   }
 
   if (input.tier === 'basic') {
-    const seedanceCost = creditCostForDuration('cinematic_ai', true, 60)
+    const seedanceCost = creditCostForDuration('cinematic_ai', true, 60, input.regra)
     const outputCount = Math.floor(input.credits / seedanceCost)
-    return { lineItemDescription: checkoutPlanLine(input.credits, 'monthly'), outputCount }
+    return { lineItemDescription: checkoutPlanLine(input.credits, 'monthly', input.regra), outputCount }
   }
 
   if (input.tier === 'pro') {
     const klingCost = creditCostForDuration('cinematic_hollywood', true, 60)
     const klingFilms = Math.floor(input.credits / klingCost)
-    return { lineItemDescription: checkoutPlanLine(input.credits, 'monthly'), outputCount: klingFilms }
+    return { lineItemDescription: checkoutPlanLine(input.credits, 'monthly', input.regra), outputCount: klingFilms }
   }
 
   return { lineItemDescription: null, outputCount: null }
@@ -145,7 +147,8 @@ export function buildCheckoutValueContext(input: CheckoutValueContextInput): Che
     }
   }
 
-  const outputCount = Math.floor(input.credits / TRIAL_BALANCE_BRIDGE_COST)
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — em 'segundo' o filme de comparação custa 1 crédito por segundo
+  const outputCount = Math.floor(input.credits / (input.regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_BALANCE_BRIDGE_DURATION, input.regra) : TRIAL_BALANCE_BRIDGE_COST))
   return {
     lineItemDescription: withPromoLine(
       `${input.credits} credits a month · up to ${outputCount} standard ${TRIAL_BALANCE_BRIDGE_DURATION}s films · Cancel anytime`), // KINEO-STRIPE-SEM-MOTOR-1211 — sem nome de motor na página da Stripe

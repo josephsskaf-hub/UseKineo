@@ -12,8 +12,7 @@ import { useEffect, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import { FreeTierCopy } from '@/components/FreeTierOfferProvider'
-import { TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
+import { TRIAL_GRANT_CREDITS_COPY, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 export default function PhWelcomeBanner() {
   const [show, setShow] = useState(false)

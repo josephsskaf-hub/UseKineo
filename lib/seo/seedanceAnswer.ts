@@ -25,7 +25,8 @@
 // scripts/test-saida-regiao-2026-10-07.mjs exige de quem usa REGION_FREE_FILM_LIVE.
 import { money, usd, type EngineCitation } from './engineCitation'
 import { FREE_FILM_ENGINE_NAME } from '../freeFilmEngine' // KINEO-LLMS-K4-2910
-import { GRANT_COUNTRY_CLAUSE, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '../freeTierOffer'
+import { GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '../freeTierOffer'
+import { TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   FREE_FILM_POLICY,
   REGION_FREE_CLIP_CREDITS,

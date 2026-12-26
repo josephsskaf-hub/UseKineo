@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { REVIEWED_FILM_CALLER } from './test-support/citacoes-crescimento-referencias-2411.mjs'
 import { React, root, source, offlineModules, renderToStaticMarkup } from './gpt24h-offline-support.mjs'
+import { semCreditoVitrine2612 } from './test-support/desfaz-credito-vitrine-2612.mjs' // KINEO-CREDITO-VITRINE-2612
 
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
@@ -67,7 +68,7 @@ function prove(overrides = {}) {
   assert.ok(!/\$\s*\d|\b(?:Kling|MiniMax|Seedance)\b/.test(doorSource), 'No literal price or engine/free-film promise')
   for (const [slug, receipt] of pages) {
     const file = `app/${slug}/page.tsx`
-    const text = overrides[file] ?? source(file)
+    const text = overrides[file] ?? semCreditoVitrine2612(source(file), file) // KINEO-CREDITO-VITRINE-2612 — o crédito do teste virou nome; o resto do texto é conferido como sempre
     assert.equal(contentReceipt(file, text), receipt, `${slug}: ranked and cited content preserved`)
     const mount = `<GoogleCreatorDoor sourcePage="/${slug}" />`
     assert.equal(text.split(mount).length, 2, 'One door per article')

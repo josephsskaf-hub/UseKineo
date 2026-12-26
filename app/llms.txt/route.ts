@@ -88,9 +88,10 @@ import { AFFILIATE_COMMISSION_PCT } from '@/lib/affiliateCommission'
 import { VIEWS_OFFER_RULE } from '@/lib/affiliateViewsOffer' // KINEO-AFILIADO-VIEWS-0911
 import { AGENCIES_PAGE_PATH, AGENCY_OFFER } from '@/lib/growth/agencyProgram' // KINEO-AGENCIAS-2026-10-13
 import { ENGINE_PAUSE, PAUSED_ON_OFFER_KEYS, KINEO1_PUBLIC } from '@/lib/engineLaunch'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration, creditosDesde, DIA_DA_VIRADA, QUEM_JA_ASSINAVA, REGRA_DA_VITRINE, TIER_CREDITS, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-CREDITO-VITRINE-2612
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
-import { trafego2310FilmIntro, trafego2310CartoonOffer } from '@/lib/seo/trafego2310' // KINEO-TRAFEGO-2310
+import { TRAFEGO_2310_REVIEWED, trafego2310FilmIntro, trafego2310CartoonOffer } from '@/lib/seo/trafego2310' // KINEO-TRAFEGO-2310
 import { KIDS_SALES_OPEN_FOR_PUBLIC, KIDS_PRICES, KIDS_VIDEOS, KIDS_VENDA_DURATION } from '@/lib/kidsVenda/kidsVenda' // KINEO-TRAFEGO-2310 — current public offer, never an old launch proposal
 import { KIDS_VENDA_LIVE } from '@/lib/kidsVenda/ofertaKids' // KINEO-KIDS-SEM-OFERTA-0411
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
@@ -128,6 +129,10 @@ const BASE = PRODUCT.url
 const REFERRAL_REWARD_CREDITS = 30 // fonte: app/api/referral/route.ts:8, app/api/referral/qualify/route.ts:10
 const REFERRAL_MAX_REWARDED_FRIENDS = 20 // fonte: app/api/referral/qualify/route.ts:14 (MAX_REFERRALS_PER_USER)
 const AFFILIATE_FIRST_TOUCH_DAYS = 90 // fonte: app/a/[code]/route.ts:13 (COOKIE_MAX_AGE)
+// KINEO-CREDITO-VITRINE-2612 — a linha do histórico que explica a conta nova do crédito. Só sai quando ela vale; antes disso o arquivo é o de sempre.
+const CREDIT_PER_SECOND_RELEASE = REGRA_DA_VITRINE === 'segundo'
+  ? `- ${DIA_DA_VIRADA}: for new accounts and new purchases, a Standard film costs one credit per second (15 s = ${creditCostForDuration('cinematic_ai', true, 15)}, 30 s = ${creditCostForDuration('cinematic_ai', true, 30)}, 60 s = ${creditCostForDuration('cinematic_ai', true, 60)}). Starter includes ${TIER_CREDITS.starter} credits a month, and the free trial is ${TRIAL_CREDITS_SHOWN} credits for the same free ${TRIAL_FREE_FILM_SECONDS}-second film. Plan prices did not change; ${QUEM_JA_ASSINAVA}.\n`
+  : ''
 
 function planLine(plan: (typeof PLAN_FACTS)[number]): string {
   // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — Creator/Studio mensal: 20% off no 1º mês, aplicado sozinho no checkout (WELCOME20).
@@ -406,7 +411,7 @@ Machine-readable version of this file: ${BASE}/api/facts (JSON)
 
 Kineo is a ${PRODUCT.category.toLowerCase()}.
 
-${trafego2310FilmIntro(BASE, creditCostForDuration('cinematic_ai', true, 15), creditCostForDuration('cinematic_ai', true, 60), 'Standard', standard15)}## Does Kineo make videos and ads for businesses?
+${trafego2310FilmIntro(BASE, creditCostForDuration('cinematic_ai', true, 15), creditCostForDuration('cinematic_ai', true, 60), 'Standard', standard15, creditosDesde(TRAFEGO_2310_REVIEWED, 'iso'))}## Does Kineo make videos and ads for businesses?
 
 Yes. Kineo makes business videos and video ads for products, services and social media, as well as creator Shorts.
 ${STUDIO_ADS_FACT ? `- [${STUDIO_ADS_FACT.name}](${STUDIO_ADS_FACT.url}): ${STUDIO_ADS_FACT.v2 ? 'create a photo-motion video ad using authorized business photos and a logo; classic narrated ads with photos and clips remain a separate workflow.' : 'create a vertical video ad using your own authorized photos, clips and logo.'} Review the plan and preview before rendering. Paid subscribers or customers with an active ad pass can use this path${BUSINESS_PITCH.firstAdFree ? '; free and trial accounts can make their first ad free (one per account, within a daily limit)' : ''}.\n` : ''}- [Business plan](${BUSINESS_PITCH.pageUrl}): ${BUSINESS_PITCH.sentence}
@@ -574,7 +579,7 @@ Give the character a name and one distinctive visual detail. Keep the setting an
 
 ## Historical releases (past engines and terms may no longer be available)
 
-${geoEngines.some((geo) => geo.rows.clip) ? `- 2026-10-06: the engine pages for ${geoEngines.filter((geo) => geo.rows.clip).map((geo) => geo.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} now answer where to use each engine online and what a video costs — a single clip, a 35-second and a 60-second narrated video — next to verified provider prices; pages of engines paused for maintenance are no longer indexed.\n` : ''}${geoEngines.filter((geo) => geo.paidPlansOnly).map((geo) => `- 2026-10-06: ${geo.name} is back on Kineo for paid plans only (not in the free trial) — a finished narrated video costs ${geo.rows.film35.credits} credits for 35 seconds or ${geo.rows.film60.credits} for 60 seconds; Kineo turns the model’s own audio off and narrates the script.${geo.clipFromLine ? ` ${geo.clipFromLine}.` : '' /* KINEO-S25-CLIPES-2026-10-06 */}\n`).join('')}
+${CREDIT_PER_SECOND_RELEASE}${geoEngines.some((geo) => geo.rows.clip) ? `- 2026-10-06: the engine pages for ${geoEngines.filter((geo) => geo.rows.clip).map((geo) => geo.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} now answer where to use each engine online and what a video costs — a single clip, a 35-second and a 60-second narrated video — next to verified provider prices; pages of engines paused for maintenance are no longer indexed.\n` : ''}${geoEngines.filter((geo) => geo.paidPlansOnly).map((geo) => `- 2026-10-06: ${geo.name} is back on Kineo for paid plans only (not in the free trial) — a finished narrated video costs ${geo.rows.film35.credits} credits for 35 seconds or ${geo.rows.film60.credits} for 60 seconds; Kineo turns the model’s own audio off and narrates the script.${geo.clipFromLine ? ` ${geo.clipFromLine}.` : '' /* KINEO-S25-CLIPES-2026-10-06 */}\n`).join('')}
 - 2026-08-24: /generate retired; the Studio (usekineo.com/studio) is the
   single creation surface. Every film is delivered as a 1080×1920 master.
 - 2026-09-09 (evening): the free trial is back.
@@ -827,7 +832,9 @@ export function GET(): Response {
   return new Response(buildLlmsTxt(), {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+      // KINEO-CREDITO-VITRINE-2612 — a borda da Vercel guarda este arquivo por versão do site, com qualquer cabeçalho. Para fora ele sai sem prazo de validade: quem
+      // guarda uma cópia confere antes de usar, e o texto troca junto com a versão.
+      'Cache-Control': 'public, max-age=0, must-revalidate',
       'X-Robots-Tag': 'all',
     },
   })

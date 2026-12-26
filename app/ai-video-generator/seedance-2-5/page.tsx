@@ -27,6 +27,7 @@ import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTOR
 import { ENGINES, isIndexableEngineSlug } from '@/lib/growth/enginePageCatalog'
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { S25_PUBLIC, enginePaused } from '@/lib/engineLaunch'
+import { creditosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { ShowcaseStrip } from '@/app/claude-connector/ShowcaseGrid' // KINEO-VITRINE-PAGINAS-1011
 import { vitrineDaPagina } from '@/lib/seo/vitrinePaginas1011' // KINEO-VITRINE-PAGINAS-1011
 import {
@@ -146,7 +147,7 @@ export default function Seedance25Page() {
 
         {/* Pika vs Kineo — fatos de terceiro SEMPRE com a data da consulta (PIKA_CHECKED_ON) */}
         <section style={{ marginTop: 48 }} data-kineo="s25-vs-pika">
-          <h2 style={{ fontSize: '1.3rem', fontWeight: 900, textAlign: 'center', margin: '0 0 18px' }}>Pika vs Kineo (checked {PIKA_CHECKED_ON})</h2>
+          <h2 style={{ fontSize: '1.3rem', fontWeight: 900, textAlign: 'center', margin: '0 0 18px' }}>{`Pika vs Kineo (${creditosDesde('2026-10-06') && 'Pika '}checked `}{PIKA_CHECKED_ON})</h2>
           <div style={{ ...CARD, borderRadius: 16, overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', minWidth: 560 }}>
               <thead>

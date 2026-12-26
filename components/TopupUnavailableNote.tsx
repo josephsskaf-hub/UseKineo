@@ -51,7 +51,8 @@
 // Nenhum preço digitado: tudo sai de lib/checkoutPricing.
 import { useEffect, useRef } from 'react'
 import type { LimitPurchaseFit, LimitPurchasePlanTier } from '@/lib/growth/limitPurchaseFit'
-import { PACK_ADVERTISED_SECONDS, PACK_CREDITS, PACK_PRICE_MINOR, TIER_CREDITS, packPriceLabel } from '@/lib/checkoutPricing'
+import { PACK_ADVERTISED_SECONDS, PACK_CREDITS, PACK_PRICE_MINOR, packPriceLabel } from '@/lib/checkoutPricing'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-CONVERSAO-P0-P1-0612
 import { trackEvent } from '@/lib/analytics'
 import { useNaLingua } from '@/components/NaLingua'
@@ -86,10 +87,11 @@ const TIER_NAMES: Record<LimitPurchasePlanTier, string> = {
 export function filmsCoveredByTier(
   tier: LimitPurchasePlanTier,
   requiredCredits: number,
+  regra: RegraDoCredito = 'filme',
 ): number {
   const cost = Number.isFinite(requiredCredits) ? Math.floor(requiredCredits) : 0
   if (cost < 1) return 1
-  return Math.max(1, Math.floor(TIER_CREDITS[tier] / cost))
+  return Math.max(1, Math.floor(creditosDoPlano(tier, regra) / cost))
 }
 
 /**
@@ -101,7 +103,7 @@ export function topupUnavailableCopy(fit: LimitPurchaseFit | null): string {
   if (!fit || !tier) {
     return 'Pick the plan above that covers this film. One-time top-ups unlock once you are on a plan.'
   }
-  const films = filmsCoveredByTier(tier, fit.requiredCredits)
+  const films = filmsCoveredByTier(tier, fit.naCompra?.requiredCredits ?? fit.requiredCredits, fit.naCompra?.regra)
   const name = TIER_NAMES[tier]
   return films <= 1
     ? `${name} above covers this film today. One-time top-ups unlock once you are on a plan.`

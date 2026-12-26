@@ -1,5 +1,5 @@
-import { creditCostForDuration } from '@/lib/credits/engineCost'
-import { TIER_CREDITS, getTierPrice, type CheckoutTier } from '@/lib/checkoutPricing'
+import { creditCostForDuration, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { getTierPrice, type CheckoutTier } from '@/lib/checkoutPricing'
 
 export { MRR_SHOWCASE_ENABLED, MRR_SHOWCASE_VERSION } from './mrrShowcaseConfig'
 

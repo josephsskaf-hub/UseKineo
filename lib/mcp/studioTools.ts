@@ -16,6 +16,7 @@ import { COMPOSE_CLAIM_EVENT } from '@/lib/composeClaim'
 import { PARKED_CLOSED_EVENT, PARKED_EVENT, PARKED_TTL_MS } from '@/lib/filaQuedaFal' // KINEO-CONECTOR-TRAVA-2512 — o filme que espera na fila
 import { fetchUserPlan } from '@/lib/plan'
 import { isTrialActive } from '@/lib/reverseTrial'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { writeServerEvent } from '@/lib/serverEvents'
 import { mintUserSession } from '@/lib/mcp/studioSession'
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212
@@ -113,18 +114,21 @@ export async function studioBalance(ctx: StudioCtx): Promise<StudioBalance | nul
   if (!p) return null
   const credits = typeof p.video_credits === 'number' && Number.isFinite(p.video_credits) ? p.video_credits : 0
   const plan = typeof p.plan === 'string' && p.plan ? p.plan.toLowerCase() : 'free'
-  if (credits <= 0) return { credits, plan, canRender: false, reason: 'This Kineo account has no credits right now.' }
+  const regra = await regraDaConta(ctx.db, ctx.userId) // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço dito e conferido aqui é o que a rota do filme vai cobrar desta conta
+  if (!regra) return null
+  if (credits <= 0) return { credits, plan, canRender: false, reason: 'This Kineo account has no credits right now.', regra }
   // KINEO-CONECTOR-TRAVA-2512 — a régua de plano pago da rota do filme; importada só aqui porque o módulo traz a Stripe.
   const payingPlan = await import('@/app/api/admin/_shared/mrr').then((m) => m.isPayingPlan(plan), () => undefined)
-  return { credits, plan, canRender: true, payingPlan }
+  return { credits, plan, canRender: true, payingPlan, regra }
 }
 
 export async function studioAccount(ctx: StudioCtx, pausedEngines: readonly string[]): Promise<StudioToolResult> {
   const p = await readProfile(ctx)
-  if (!p) return { ok: false, error: 'Kineo could not read this account right now. Try again in a minute.' }
+  const regra = await regraDaConta(ctx.db, ctx.userId) // KINEO-CREDITO-POR-SEGUNDO-2612
+  if (!p || !regra) return { ok: false, error: 'Kineo could not read this account right now. Try again in a minute.' }
   const info = await fetchUserPlan(ctx.db, ctx.userId)
   const credits = typeof p.video_credits === 'number' && Number.isFinite(p.video_credits) ? p.video_credits : 0
-  const engines = engineCatalog(pausedEngines)
+  const engines = engineCatalog(pausedEngines, undefined, regra)
   const cheapest = engines.flatMap((e) => e.durations.map((d) => d.credits)).reduce((a, b) => Math.min(a, b), Number.POSITIVE_INFINITY)
   const data = {
     plan: typeof p.plan === 'string' && p.plan ? p.plan.toLowerCase() : 'free',
@@ -136,7 +140,7 @@ export async function studioAccount(ctx: StudioCtx, pausedEngines: readonly stri
     engines,
     plans_url: `${ctx.publicOrigin}/pricing?utm_source=claude_studio_connector`,
     library_url: `${ctx.publicOrigin}/library`,
-    note: `Credits are per film: the engine and the length decide the price. A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film costs ${estimateCredits('seedance', 15)} credits.`, // KINEO-ROTULO-PORTA-15S-0212 — com a porta 'public', a ordem real dos motores; senão, o rótulo de sempre // KINEO-ROTULO-CONECTOR-H3-1411 — era: Seedance 1.5 (o motor real é o do rótulo)
+    note: `Credits are per film: the engine and the length decide the price. A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film costs ${estimateCredits('seedance', 15, regra)} credits.`, // KINEO-ROTULO-PORTA-15S-0212 — com a porta 'public', a ordem real dos motores; senão, o rótulo de sempre // KINEO-ROTULO-CONECTOR-H3-1411 — era: Seedance 1.5 (o motor real é o do rótulo)
   }
   return { ok: true, data, summary: `Plan ${data.plan} · ${credits} credits` }
 }

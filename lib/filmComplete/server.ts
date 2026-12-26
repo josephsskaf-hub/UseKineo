@@ -18,6 +18,8 @@ import { readKling4PaidAvailability } from '@/lib/kling4PromoServer' // KINEO-VE
 import { kling4PaidFalExtrasMilliUsd } from '@/lib/kling4PaidPricing' // KINEO-VERSAO-COMPLETA-K4-2910
 import { filmQualityFromBirth, filmQualityWriterDirection, readFilmQualitySnapshot, type FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance' // KINEO-QUALIDADE-TODOS-MOTORES-2910
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-RESERVA-FILME-COMPLETO-1111
+import { carimboDaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 type Meta = Record<string, unknown>
 export interface FilmCompleteIntent {
@@ -92,6 +94,23 @@ export async function loadFilmCompleteIntent(db: SupabaseClient, userId: string,
       !FILM_COMPLETE_UUID.test(text(m.source_video_id)) || id !== filmCompleteId(userId, text(m.source_video_id)) ||
       text(m.generation_id) !== `filmcomplete-${id}` || !text(m.prompt) || text(m.prompt).length > 12000) return null
   return { id, userId, sourceVideoId: text(m.source_video_id), prompt: text(m.prompt), script: text(m.source_script), topic: text(m.source_topic), language: text(m.language) || 'en', generationId: text(m.generation_id), metadata: m }
+}
+
+/**
+ * KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito de um filme que está nascendo. A versão completa fica com a que está gravada no pedido PAGO, lido no servidor e conferido
+ * por conta e geração: é a mesma da reserva, então o preço assinado e o reservado são iguais mesmo que a regra da conta mude no meio. Qualquer outro filme pega a da conta.
+ * null = não deu para ler: a rota do filme para antes de calcular o preço.
+ */
+export async function regraDoFilmeNovo(conta: Pick<SupabaseClient, 'from'>, userId: string, generationId: string, filmCompleteId: unknown): Promise<RegraDoCredito | null> {
+  if (typeof filmCompleteId === 'string') {
+    const db = filmCompleteAdmin()
+    if (!db) return null
+    try {
+      const intent = await loadFilmCompleteIntent(db, userId, filmCompleteId)
+      if (intent && intent.generationId === generationId && text(intent.metadata.paid_session_id)) return lerRegraDoCredito(intent.metadata.credit_rule)
+    } catch { return null }
+  }
+  return regraDaConta(conta, userId)
 }
 
 /** Only stored text from the delivered, owned film becomes a purchase intent. No title/client prompt fallback. */
@@ -225,13 +244,18 @@ export interface FilmCompleteIo {
 // Kling 4.0 da promo custa 0: sem reserva. O motor reservado fica gravado no pedido, para o início não trocar para um motor de 0 cr.
 export type FilmCompleteReserve = 'reserved' | 'insufficient' | 'unavailable'
 export const FILM_COMPLETE_RESERVE_CREDITS = creditCostForDuration('cinematic_ai', true, FILM_COMPLETE_TARGET_SECONDS)
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — a reserva sai pela regra da compra, gravada no pedido quando o pagamento entrou. A rota do filme lê a mesma marca
+ *  (regraDoFilmeNovo). Pedido sem a marca = o valor de cima. */
+export function filmCompleteReserveCredits(intent: Pick<FilmCompleteIntent, 'metadata'>): number {
+  return creditCostForDuration('cinematic_ai', true, FILM_COMPLETE_TARGET_SECONDS, lerRegraDoCredito(intent.metadata.credit_rule))
+}
 export function filmCompleteBillingReference(userId: string, generationId: string): string {
   return `cinematic-${cinematicClaimId(userId, generationId)}`
 }
 async function reservaDoFilme(db: SupabaseClient, intent: FilmCompleteIntent, io: FilmCompleteIo): Promise<FilmCompleteReserve | 'not_wired'> {
   if (!io.reserve) return 'not_wired'
   try {
-    return await io.reserve(db, { userId: intent.userId, billingReference: filmCompleteBillingReference(intent.userId, intent.generationId), cost: FILM_COMPLETE_RESERVE_CREDITS })
+    return await io.reserve(db, { userId: intent.userId, billingReference: filmCompleteBillingReference(intent.userId, intent.generationId), cost: filmCompleteReserveCredits(intent) })
   } catch { return 'unavailable' }
 }
 async function devolverReserva(intent: FilmCompleteIntent, io: FilmCompleteIo): Promise<void> {
@@ -418,7 +442,7 @@ export async function settleFilmComplete(db: SupabaseClient, session: Stripe.Che
     // The next scenes may be saved between this read and the write: the payment only lands on the text it has read, else it reads again.
     for (let attempt = 0; attempt < 3 && intent && !text(intent.metadata.paid_session_id); attempt++) {
       const shown = text(intent.metadata.preview_version)
-      const write = db.from('events').update({ metadata: { ...intent.metadata, paid_session_id: session.id, paid_at: new Date(paidAt).toISOString(), state: 'starting' } })
+      const write = db.from('events').update({ metadata: { ...intent.metadata, paid_session_id: session.id, paid_at: new Date(paidAt).toISOString(), state: 'starting', ...carimboDaRegra(lerRegraDoCredito(session.metadata?.credit_rule)) /* KINEO-CREDITO-POR-SEGUNDO-2612 */ } })
         .eq('id', intent.id).eq('user_id', userId).eq('name', FILM_COMPLETE_INTENT_EVENT).is('metadata->>paid_session_id', null)
       const { error } = await (shown ? write.eq('metadata->>preview_version', shown) : write.is('metadata->>preview_version', null))
       if (error) throw new Error('film_complete_payment_save_unavailable')

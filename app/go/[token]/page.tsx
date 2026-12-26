@@ -27,7 +27,7 @@ import PostFilmCreatorOffer from '@/components/PostFilmCreatorOffer'
 import { CREATOR_OFFER_PROFILE_COLUMNS, isPostFilmCreatorEligible } from '@/lib/growth/postFilmCreatorOffer'
 import { CARD_TRIAL_LIVE } from '@/lib/checkoutPricing' // GPT-LOJA-2026-09-24
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
-import { TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer' // o número que a casa MOSTRA (guardião grant-copy-single-source)
+import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612 · o número que a casa MOSTRA (guardião grant-copy-single-source)
 import { chatgptSignupDoorEnabled } from '@/lib/mcp/chatgptSignupDoor'
 
 // ═══ KINEO-GPT-HANDOFF-2026-09-06 — a página que o link do GPT abre ═════════

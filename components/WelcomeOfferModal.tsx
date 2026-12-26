@@ -32,7 +32,8 @@ import { trackEvent } from '@/lib/analytics'
 import { useKling4PaidAvailability } from '@/components/Kling4PaidNotice' // KINEO-POPUP-KLING4-2910
 import { KLING4_PAID_COPY, kling4PromoVisible } from '@/lib/kling4PaidPresentation' // KINEO-POPUP-KLING4-2910
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { formatResultCount, videosPerMonth } from '@/lib/marketingPrice'
 // KINEO-CHECKOUT-CLAREZA-1610 — prazo real de 48 h por conta: vencido = o convite não abre; ativo = "Ends in 47h 12m".
 import { fetchWelcome20Deadline, welcome20DeadlineLabelNow } from '@/lib/growth/useWelcome20Deadline'
@@ -117,6 +118,7 @@ export default function WelcomeOfferModal({
   surface: WelcomeOfferSurface
 }) {
   const [open, setOpen] = useState(false)
+  const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   const [firstName, setFirstName] = useState<string | null>(null)
   const [nativePending, setNativePending] = useState<'basic' | 'pro' | null>(null)
   const [deadline, setDeadline] = useState<Welcome20Deadline | null>(null) // KINEO-CHECKOUT-CLAREZA-1610
@@ -283,22 +285,22 @@ export default function WelcomeOfferModal({
       tier: 'basic',
       name: 'Creator',
       capacity: formatPlanFilmCapacity(
-        videosPerMonth('basic', 'cinematic_ai'),
+        videosPerMonth('basic', 'cinematic_ai', regra),
         'Standard film',
         TIER_CREDITS.basic,
       ),
-      perks: [`${formatResultCount(videosPerMonth('basic', 'cinematic_ai'), 'Standard film')}`, 'Standard and Kling 4.0 films', 'Watermark-free exports you own'],
+      perks: [`${formatResultCount(videosPerMonth('basic', 'cinematic_ai', regra), 'Standard film')}`, 'Standard and Kling 4.0 films', 'Watermark-free exports you own'],
       highlight: false,
     },
     {
       tier: 'pro',
       name: 'Studio',
       capacity: formatPlanFilmCapacity(
-        videosPerMonth('pro', 'cinematic_ai'),
+        videosPerMonth('pro', 'cinematic_ai', regra),
         'Standard film',
         TIER_CREDITS.pro,
       ),
-      perks: [`${formatResultCount(videosPerMonth('pro', studioLead.quality), studioLead.film)}`, 'Kling 4.0 directed film scenes', '2 free HD Enhance upscales / month'],
+      perks: [`${formatResultCount(videosPerMonth('pro', studioLead.quality, regra), studioLead.film)}`, 'Kling 4.0 directed film scenes', '2 free HD Enhance upscales / month'],
       highlight: true,
     },
   ]

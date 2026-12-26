@@ -169,7 +169,7 @@ function semear(db, n, extra = []) {
     })
   }
   db.tabelas.events.push(...extra)
-  db.tabelas.profiles.push({ id: U, email: EMAIL, video_credits: 10_000, plan: 'studio', has_paid: true, trial_status: null, trial_ends_at: null, trial_credits_used: 0, trial_credits_granted: 0, created_at: '2026-01-01T00:00:00.000Z' })
+  db.tabelas.profiles.push({ id: U, email: EMAIL, credit_rule: null /* KINEO-CREDITO-POR-SEGUNDO-2612: a coluna existe e nasce vazia */, video_credits: 10_000, plan: 'studio', has_paid: true, trial_status: null, trial_ends_at: null, trial_credits_used: 0, trial_credits_granted: 0, created_at: '2026-01-01T00:00:00.000Z' })
 }
 
 // ── Carrega as duas rotas com o módulo real (ou com o fonte trocado) ──

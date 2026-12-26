@@ -34,6 +34,9 @@ const files = [
   ['lib/growth/publicPlanFitHandoff.ts', 'publicPlanFitHandoff.ts'],
   ['lib/checkoutPricing.ts', 'checkoutPricing.ts'],
   ['lib/credits/engineCost.ts', 'engineCost.ts'],
+  ['lib/credits/regraDoCredito2701.ts', 'regraDoCredito2701.ts'], // KINEO-CREDITO-POR-SEGUNDO-2612
+  ['lib/kling4PaidPolicy.ts', 'kling4PaidPolicy.ts'],
+  ['lib/kling4PaidPricing.ts', 'kling4PaidPricing.ts'],
   ['lib/autopilot/config.ts', 'autopilotConfig.ts'],
 ]
 
@@ -41,6 +44,8 @@ for (const [source, destination] of files) {
   const content = readFileSync(join(root, source), 'utf8')
     .replace(/from '@\/lib\/checkoutPricing'/g, "from './checkoutPricing'")
     .replace(/from '@\/lib\/credits\/engineCost'/g, "from './engineCost'")
+    .replace(/from '@\/lib\/credits\/regraDoCredito2701'/g, "from './regraDoCredito2701'")
+    .replace(/from '@\/lib\/(kling4PaidPolicy|kling4PaidPricing)'/g, "from './$1'")
     .replace(/from '@\/lib\/autopilot\/config'/g, "from './autopilotConfig'")
     .replace(/from '@\/lib\/growth\/planFit'/g, "from './planFit'")
     .replace(/from '@\/lib\/growth\/planFitCtaExposure'/g, "from './planFitCtaExposure'")
@@ -500,7 +505,7 @@ check('first view starts with a ready monthly decision', component.includes('use
 check('first view does not wait for a cadence click', !component.includes('useState<number | null>(null)') && !component.includes('monthlyFilms === null'))
 // Reancorado 29/09 (revisão da E2b, texto achado 6): o cálculo imediato ganhou kineo1Allowed (sem "Keep N/month with
 // Kineo 1" para quem não vê o Kineo 1); continua sem esperar clique nenhum.
-check('ready decision calculates immediately', component.includes('calculatePlanFit({ quality: plannedQuality, seconds, monthlyFilms, currency, kineo1Allowed })'))
+check('ready decision calculates immediately', component.includes('calculatePlanFit({ quality: plannedQuality, seconds, monthlyFilms, currency, kineo1Allowed, regra })'))
 check('ready decision explains its default', component.includes('one film like this every month'))
 check('ready decision exposes checkout without a selection gate', !component.includes('if (!result || checkoutBusy'))
 check('impression declares the new offer version', component.includes('offer_version: PLAN_FIT_OFFER_VERSION'))
@@ -535,7 +540,7 @@ check('caller uses dedicated protected launcher', generate.includes("useCheckout
 check('caller launches through protected hook', generate.includes('planFitCheckout.launch('))
 check('caller preserves intent campaign', generate.includes('withIntentCampaign(withPlanFitCheckoutContext('))
 check('caller transports Plan Fit context to checkout', generate.includes('withPlanFitCheckoutContext('))
-check('checkout verifies context server-side', checkoutRoute.includes('verifyPlanFitCheckoutContext(req.nextUrl.searchParams, tier, currency)'))
+check('checkout verifies context server-side', checkoutRoute.includes('verifyPlanFitCheckoutContext(req.nextUrl.searchParams, tier, currency, regraDoCredito)'))
 check('checkout verifies exact first delivery for owner', checkoutRoute.includes(".eq('user_id', user.id)") && checkoutRoute.includes(".eq('status', 'completed')") && checkoutRoute.includes('completedRows?.length !== 1'))
 check('checkout binds context to the exact completed video', checkoutRoute.includes('completedRows[0]?.id !== requestedPlanFitContext.plan_fit_video_id'))
 check('history failure stops before Stripe without a raw GET error', checkoutRoute.includes("const message = 'We could not verify your Plan Fit yet. Please try again.'") && checkoutRoute.includes('return isGet ? redirectError(message) : jsonError(message, 503)'))

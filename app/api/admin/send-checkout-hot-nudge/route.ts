@@ -101,6 +101,7 @@ import { readAll } from '@/lib/supabase/readAll'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { stripe } from '@/lib/stripe'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { HOT_LEAD_SUPPRESSION_HOURS, loadLifecycleSuppression } from '@/lib/lifecycle/suppression' // KINEO-QUENTE-SEM-INANICAO-1111 — a janela curta do send-recovery
@@ -843,6 +844,7 @@ export async function GET(req: NextRequest) {
 
     // ── 4. a página viva, na Stripe, uma por pessoa ─────────────────────────
     const alvo = naoSuprimidos.slice(0, lote)
+    const lerRegra = await regrasParaTexto(admin, alvo.map((c) => c.id), agora) // KINEO-CREDITO-VITRINE-2612
     const comPagina: Array<Candidato & { liveUrl: string; oferta: DecisaoBoasVindas; extra: ExtrasDaCarta }> = []
     let semPagina = 0
     for (const c of alvo) {
@@ -852,7 +854,7 @@ export async function GET(req: NextRequest) {
       // KINEO-JOGADAS-VENDA-1510 — o passe só para quem é da régua e abandonou uma ASSINATURA (o modo vem da sessão viva).
       const passe = passeParaCarta({ perfil: c.perfilDoPasse, modoDaSessao: pagina.sessao?.mode, pais: c.pais || null })
       // KINEO-ABANDONO-RAPIDO-1610 — a garantia da página que a Stripe acabou de devolver (plano e período dela) e o convite.
-      const rapido = rapidoDaCarta({ sessao: pagina.sessao, temFilme: c.temFilme, perfil: c.perfilDoConvite, ideia: c.ideia, agoraMs: agora })
+      const rapido = rapidoDaCarta({ sessao: pagina.sessao, temFilme: c.temFilme, perfil: c.perfilDoConvite, ideia: c.ideia, agoraMs: agora, regra: lerRegra(c.id) })
       comPagina.push({ ...c, liveUrl: pagina.url, oferta, extra: { lang: c.lang, proprio: c.proprio, passe, rapido } })
     }
     const semOferta = comPagina.flatMap((c) => (c.oferta.oferecer ? [] : [{ motivo: c.oferta.motivo }]))

@@ -1,0 +1,609 @@
+// KINEO-CREDITO-POR-SEGUNDO-2612 — prova da mudança "um crédito, um segundo". Cada parte roda o código de verdade e traz contraprovas: o mesmo exame,
+// com uma linha do código estragada de propósito, tem de acusar. Sem rede, sem banco de fora, sem chave.
+// Uso: node scripts/test-credito-por-segundo-2612.mjs            (as cenas de todas as partes, e as contraprovas das leves. As das pesadas rodam pelo nome da parte)
+//      node scripts/test-credito-por-segundo-2612.mjs regra      (só as partes cujo nome começa assim)
+//      node scripts/test-credito-por-segundo-2612.mjs pedido 0   (só o exame), pedido 2/5 (só essa fatia das contraprovas), pedido montagem (só essa cena),
+//      pedido montagem 0 (essa cena sem as contraprovas), pedido montagem 1/2 (só essa fatia das contraprovas dela). VER_CONTRAPROVAS=1 diz por que cada uma foi acusada.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { bancoDoCredito, cenasDoPedido } from './test-support/pedido-credito-2612.mjs'
+import { ENV_FALSO, bancoFalso } from './test-support/rota-do-filme-2412.mjs'
+import { telasDoCredito } from './test-support/telas-credito-2612.mjs'
+import { cenasDosTrilhos } from './test-support/trilhos-credito-2612.mjs'
+import { convertido, rpcDaRegra, trocaDeRegra } from './test-support/regra-no-banco-2612.mjs'
+import { CONFERIR, DESFAZER, EU, MIGRACAO, OUTRA, bancoDoCredito as baseDoCredito, numaTransacao, precos } from './test-support/credito-banco-2612.mjs'
+import ts from 'typescript'
+
+const ler = (arquivo) => fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n')
+const partes = []
+/** exame(m, cena): m.load(opcoes) carrega o TypeScript do site e m.fonte(arquivo) lê o texto, os dois já com a contraprova aplicada. `cena` = só aquele pedaço. */
+const parte = (nome, exame, contraprovas) => partes.push({ nome, exame, contraprovas })
+function mundo(troca) {
+  const aplica = (arquivo, texto) => {
+    if (!troca || arquivo !== troca[1]) return texto
+    assert.equal(texto.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única em ${arquivo}`)
+    return texto.replace(troca[2], () => troca[3])
+  }
+  return { load: (opcoes = {}) => createOfflineLoader({ ...opcoes, source: aplica }), loadCom: (muda, opcoes = {}) => createOfflineLoader({ ...opcoes, source: (a, t) => muda(a, aplica(a, t)) }), fonte: (arquivo) => aplica(arquivo, ler(arquivo)), source: aplica }
+}
+
+const REGRA = 'lib/credits/regraDoCredito2701.ts', CUSTO = 'lib/credits/engineCost.ts'
+const VIRADA = Date.UTC(2027, 0, 1, 5, 0, 0) // meia-noite em Nova York (UTC-5 em janeiro)
+
+// ── 1. a regra: quem nasce em qual, e como se lê ────────────────────────────────────────────────────────────────────────────────
+parte('regra', ({ load }) => {
+  const R = load()(REGRA)
+  assert.equal(R.VIRADA_DO_CREDITO_2701_MS, VIRADA)
+  assert.equal(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'medium' }).format(R.VIRADA_DO_CREDITO_2701_MS), '1/1/27, 12:00:00 AM')
+  // antes da virada nada muda, para ninguém; a partir dela, só quem chega
+  for (const antes of [0, Date.UTC(2026, 11, 26), VIRADA - 60_000, VIRADA - 1]) assert.equal(R.regraDeQuemChega(antes), 'filme', String(antes))
+  for (const depois of [VIRADA, VIRADA + 1, Date.UTC(2027, 5, 1)]) assert.equal(R.regraDeQuemChega(depois), 'segundo', String(depois))
+  for (const ilegivel of [NaN, undefined, null, Date.parse('x')]) assert.equal(R.regraDeQuemChega(ilegivel), 'filme', String(ilegivel))
+  // a chave desligada: ninguém mais nasce em 'segundo', em data nenhuma, e quem já está nela continua lendo 'segundo'
+  assert.equal(R.regraDeQuemChega(VIRADA + 1, false), 'filme')
+  assert.equal(R.lerRegraDoCredito('segundo'), 'segundo')
+  for (const x of [null, undefined, '', 'filme', 'Segundo', 'segundo ', 'SEGUNDO', true, 1, {}, ['segundo'], { credit_rule: 'segundo' }]) assert.equal(R.lerRegraDoCredito(x), 'filme', JSON.stringify(x))
+  // a virada é uma publicação: pede a data e uma versão do site montada depois dela. Sem a hora da montagem (teste, script solto) vale só a data
+  const montada = (hora) => load({ env: { KINEO_MONTADA_EM_MS: String(hora) } })(REGRA), ANO = 365 * 86_400_000
+  for (const [hora, agora, certa] of [[VIRADA - ANO, VIRADA - 1, 'filme'], [VIRADA - 1, VIRADA - 1, 'filme'], [VIRADA - 1, VIRADA, 'filme'], [VIRADA - 1, VIRADA + ANO, 'filme'], [VIRADA, VIRADA - 1, 'filme'], [VIRADA, VIRADA, 'segundo'], [VIRADA + ANO, VIRADA + ANO, 'segundo']]) { assert.equal(montada(hora).regraDeQuemChega(agora), certa, JSON.stringify([hora - VIRADA, agora - VIRADA])); assert.equal(montada(hora).regraDeQuemChega(agora, false), 'filme') }
+  for (const torta of ['', 'x', '0', '1798779600', VIRADA + '.5', ' ' + (VIRADA - 1)]) { assert.equal(montada(torta).regraDeQuemChega(VIRADA), 'segundo', torta); assert.equal(montada(torta).regraDeQuemChega(VIRADA - 1), 'filme', torta) }
+  // o caixa: a conta que a página mostrou. Sem essa prova, null: nada é cobrado antes de mostrar a de hoje
+  const DOIS_DIAS = 48 * 3_600_000; assert.equal(R.ABA_ANTIGA_VALE_MS, DOIS_DIAS)
+  for (const marca of ['segundo', 'filme', null, undefined, '', 'Segundo', 'filme,segundo']) {
+    assert.equal(R.regraNoCaixa(VIRADA - 1, marca), 'filme'); for (const agora of [VIRADA - 1, VIRADA, VIRADA + ANO]) assert.equal(montada(VIRADA - 1).regraNoCaixa(agora, marca), 'filme')
+    for (const agora of [VIRADA, VIRADA + DOIS_DIAS - 1, VIRADA + DOIS_DIAS, VIRADA + ANO]) for (const r of [R, montada(VIRADA)]) assert.equal(r.regraNoCaixa(agora, marca), marca === 'segundo' ? 'segundo' : marca === 'filme' && agora < VIRADA + DOIS_DIAS ? 'filme' : null, JSON.stringify([agora - VIRADA, marca]))
+  }
+  // o carimbo: em 'filme' não vai nada, e é isso que deixa tudo o que sai antes da virada igual ao de hoje
+  assert.equal(JSON.stringify(R.carimboDaRegra('filme')), '{}'); assert.equal(JSON.stringify(R.carimboDaRegra('segundo')), '{"credit_rule":"segundo"}')
+  // a cota: só o Starter muda
+  const { TIER_CREDITS } = load()('lib/checkoutPricing.ts')
+  assert.deepEqual([TIER_CREDITS.starter, TIER_CREDITS.basic, TIER_CREDITS.pro, TIER_CREDITS.business], [40, 150, 320, 500])
+  for (const t of Object.keys(TIER_CREDITS)) { assert.equal(R.creditosDoPlano(t, 'filme'), TIER_CREDITS[t], t); assert.equal(R.creditosDoPlano(t, 'segundo'), t === 'starter' ? 60 : TIER_CREDITS[t], t) }
+  // a assinatura sem carimbo segue a conta de hoje, inclusive a cota antiga de quem pagou outro preço (470 do Studio de US$ 59)
+  for (const m of [null, undefined, {}, { credit_rule: 'filme' }, { credit_rule: 'outra' }]) { assert.equal(R.cotaDaAssinatura('pro', m, 470), 470); assert.equal(R.cotaDaAssinatura('starter', m, 40), 40) }
+  assert.equal(R.cotaDaAssinatura('starter', { credit_rule: 'segundo' }, 40), 60); assert.equal(R.cotaDaAssinatura('basic', { credit_rule: 'segundo' }, 150), 150)
+}, [
+  ['a virada adianta uma hora', REGRA, '2027-01-01T05:00:00Z', '2027-01-01T04:00:00Z'],
+  ['a virada na meia-noite de Londres', REGRA, '2027-01-01T05:00:00Z', '2027-01-01T00:00:00Z'],
+  ['a virada só vale um instante depois', REGRA, 'quandoMs >= VIRADA', 'quandoMs > VIRADA'],
+  ['a chave desligada não desliga', REGRA, 'return ligado && quandoMs', 'return quandoMs'],
+  ['a versão de antes vira com o relógio', REGRA, ' && !montadaAntesDaVirada()', ''],
+  ['a versão montada no instante da virada fica na de antes', REGRA, 'Number(montadaEm) < VIRADA', 'Number(montadaEm) <= VIRADA'],
+  ['hora torta vale como versão de antes', REGRA, '/^\\d{13}$/.test(montadaEm) && ', ''],
+  ['a aba de antes vale um instante a mais', REGRA, 'agoraMs < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS', 'agoraMs <= VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS'],
+  ['qualquer texto vira segundo', REGRA, "return valor === 'segundo' ? 'segundo' : 'filme'", "return valor ? 'segundo' : 'filme'"],
+  ['o carimbo sai também em filme', REGRA, "? { credit_rule: 'segundo' } : {}", "? { credit_rule: 'segundo' } : { credit_rule: 'filme' as never }"],
+  ['o Starter fica com 40', REGRA, 'STARTER_CREDITOS_POR_SEGUNDO_2701 = 60', 'STARTER_CREDITOS_POR_SEGUNDO_2701 = 40'],
+  ['todo plano ganha 60', REGRA, "regra === 'segundo' && tier === 'starter' ?", "regra === 'segundo' ?"],
+  ['a cota antiga some', REGRA, ': contaDeHoje', ': creditosDoPlano(tier, regra)'],
+])
+
+// ── 2. o preço do filme ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// A tabela de hoje, tirada da main a57672199 antes da mudança (conta paga, sem a chave do Kling 4 pago).
+const SEGUNDOS = [8, 10, 15, 16, 30, 35, 45, 60, 75, 90, 180, 240]
+const HOJE = {
+  fast: [1, 1, 2, 2, 3, 3, 4, 5, 7, 8, 15, 15], basic: [2, 2, 2, 3, 4, 5, 6, 8, 10, 12, 24, 24], basic_ai: [2, 2, 2, 3, 4, 5, 6, 8, 10, 12, 24, 24], pro: [2, 2, 3, 3, 5, 6, 8, 10, 13, 15, 30, 30],
+  cinematic_ai: [6, 6, 10, 10, 18, 21, 27, 35, 44, 53, 105, 105], cinematic_kling: [13, 13, 19, 20, 38, 44, 57, 75, 94, 113, 225, 225], cinematic_veo: [17, 17, 25, 27, 50, 59, 75, 100, 125, 150, 300, 300],
+  cinematic_sora: [17, 17, 25, 27, 50, 59, 75, 100, 125, 150, 300, 300], cinematic_hollywood: [25, 25, 38, 40, 75, 88, 113, 150, 188, 225, 450, 450], cinematic_h3: [8, 8, 12, 12, 23, 27, 34, 45, 57, 68, 135, 135],
+  cinematic_h3max: [10, 10, 15, 16, 30, 35, 45, 60, 75, 90, 180, 180], cinematic_omni: [25, 25, 38, 40, 75, 88, 113, 150, 188, 225, 450, 450], cinematic_s25: [25, 25, 38, 40, 75, 88, 113, 150, 188, 225, 450, 450],
+  avatar: [19, 19, 28, 30, 55, 65, 83, 110, 138, 165, 330, 330], presenter: [12, 12, 18, 19, 35, 41, 53, 70, 88, 105, 210, 210],
+}
+const POR_SEGUNDO = [10, 10, 15, 16, 30, 35, 45, 60, 75, 90, 180, 180]
+parte('custo', ({ load }) => {
+  const { creditCostForDuration: custo } = load()(CUSTO)
+  for (const [q, tabela] of Object.entries(HOJE)) SEGUNDOS.forEach((s, i) => {
+    for (const pago of [true, false]) {
+      const hoje = q === 'fast' && !pago ? 0 : tabela[i]
+      assert.equal(custo(q, pago, s), hoje, `${q} ${s} s sem dizer a regra`)
+      assert.equal(custo(q, pago, s, 'filme'), hoje, `${q} ${s} s em 'filme'`)
+      assert.equal(custo(q, pago, s, 'segundo'), q === 'cinematic_ai' ? POR_SEGUNDO[i] : hoje, `${q} ${s} s em 'segundo'`)
+    }
+  })
+  assert.equal(custo('cinematic_ai', true, 15.2, 'segundo'), 16, 'arredonda para cima'); assert.equal(custo('cinematic_ai', true, NaN, 'segundo'), 60, 'duração ilegível vale 60 s, como hoje')
+  // o que cabe em cada plano, com os números que o dono aprovou
+  const { creditosDoPlano } = load()(REGRA), cabem = (t, r) => [15, 30, 60].map((s) => Math.floor(creditosDoPlano(t, r) / custo('cinematic_ai', true, s, r)))
+  assert.deepEqual([cabem('starter', 'filme'), cabem('starter', 'segundo')], [[4, 2, 1], [4, 2, 1]]); assert.deepEqual([cabem('basic', 'filme'), cabem('basic', 'segundo')], [[15, 8, 4], [10, 5, 2]]); assert.deepEqual([cabem('pro', 'filme'), cabem('pro', 'segundo')], [[32, 17, 9], [21, 10, 5]])
+  // a imagem em 1080p segue sendo o dobro, e a conta assinada fecha nas duas regras, também no filme que encurtou
+  const H = load()('lib/create/hd1080Filme2412.ts')
+  for (const r of ['filme', 'segundo']) {
+    const p = (s) => custo('cinematic_ai', true, s, r)
+    for (const s of [30, 60]) { assert.equal(H.sobretaxaHd1080_2412(p(s), s, true), p(s)); assert.equal(H.sobretaxaAssinadaDoHd1080_2412({ ...H.reciboDoHd1080_2412(p(s) * 2, s, s, p), duration: s }, p(s) * 2), p(s), `${r} ${s}`) }
+    assert.equal(p(60) * 2 - H.sobretaxaAssinadaDoHd1080_2412({ ...H.reciboDoHd1080_2412(p(60) * 2, 60, 35, p), duration: 35 }, p(60) * 2), p(35), `${r}: encurtou de 60 para 35 s`)
+  }
+  // o Kling 4 pago não muda, com a chave dele ligada
+  const comKling4 = load({ env: { KLING4_PAID_LIVE: 'true' } })(CUSTO).creditCostForDuration
+  for (const r of ['filme', 'segundo']) assert.deepEqual([15, 30, 60].map((s) => comKling4('cinematic_hollywood', true, s, r)), [45, 80, 150], r)
+}, [
+  ['quem não diz a regra cai em segundo', CUSTO, "regra: 'filme' | 'segundo' = 'filme'", "regra: 'filme' | 'segundo' = 'segundo'"],
+  ['os outros motores também mudam', CUSTO, "if (quality === 'cinematic_ai' && regra === 'segundo') return", "if (regra === 'segundo') return"],
+  ['arredonda para baixo', CUSTO, "regra === 'segundo') return Math.ceil(clamped)", "regra === 'segundo') return Math.floor(clamped)"],
+  ['o filme de 15 s segue a 10', CUSTO, "if (quality === 'cinematic_ai' && regra === 'segundo') return", "if (quality === 'cinematic_ai' && regra === 'segundo' && seconds !== 15) return"],
+  ['a conta de segundo vaza para filme', CUSTO, "if (quality === 'cinematic_ai' && regra === 'segundo') return", "if (quality === 'cinematic_ai') return"],
+])
+
+// ── 3. o caixa ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// A abertura da sessão, a compra (logada e sem login), a renovação e a troca de plano, com as rotas de verdade: scripts/test-support/caixa-credito-2612.mjs.
+parte('caixa', () => { try { execFileSync(process.execPath, ['--max-old-space-size=900', 'scripts/test-compra-sem-login-2026-10-06.mjs', '--credito-por-segundo-2612', ...(!filtro || pedaco === '0' ? ['--contraprovas=0'] : [])], { encoding: 'utf8', stdio: 'pipe' }) } catch (e) { throw new Error(String(e.stdout ?? '') + String(e.stderr ?? e.message)) } }, [])
+
+/** Banco de mentira: tabelas em memória, só com o que estas rotas usam. `falhas` = quantas leituras da regra ainda dão erro; `semColuna` = a migração não rodou. */
+function banco(tabelas, { falhas = 0, semColuna = false } = {}) {
+  const escritas = []
+  return { tabelas, escritas, rpc: rpcDaRegra(() => tabelas.profiles, () => (tabelas.events ??= [])), from(t) {
+    const onde = []; let muda = null, cols = ''
+    const roda = () => {
+      const pedeRegra = t === 'profiles' && /credit_rule/.test(cols)
+      if (pedeRegra) { if (semColuna) return { data: null, error: { code: '42703' } }; if (falhas > 0) { falhas--; return { data: null, error: { code: '57014', message: 'timeout' } } } }
+      const l = (tabelas[t] ??= []).filter((x) => onde.every((f) => f(x)))
+      if (muda && l.length) { l.forEach((x) => Object.assign(x, muda)); escritas.push([t, muda]) }
+      return { data: l.map((x) => ({ ...x, ...(pedeRegra ? { credit_rule: x.credit_rule ?? null } : {}) })), error: null }
+    }
+    const um = async () => { const r = roda(); return r.error ? r : { data: r.data[0] ?? null, error: null } }
+    const q = { select: (c) => { if (!muda) cols = c; return q }, eq: (c, v) => (onde.push((x) => (x[c] ?? null) === v), q), is: (c, v) => (onde.push((x) => (x[c] ?? null) === v), q), in: (c, vs) => (onde.push((x) => vs.includes(x[c])), q),
+      order: () => q, limit: () => q, range: () => q, update: (p) => { muda = p; return q }, insert: async (r) => { (tabelas[t] ??= []).push(r); escritas.push([t, r]); return { data: null, error: null } }, single: um, maybeSingle: um, then: (a, b) => Promise.resolve(roda()).then(a, b) }
+    return q
+  } }
+}
+/** Os filtros que só o filme da semana usa (datas, contagem, metadata->>), por cima do banco de mentira. */
+const comFiltros = (db) => (t) => {
+  const q = db.from(t), campo = (x, c) => (c.includes('->>') ? x.metadata?.[c.split('->>')[1]] : x[c]), onde = []; let conta = false, limite = Infinity, muda = null
+  const linhas = () => (db.tabelas[t] ?? []).filter((x) => onde.every((f) => f(x))).slice(0, limite)
+  const p = { select: (_c, o) => { conta ||= Boolean(o?.count); return p }, update: (v) => { muda = v; return p }, eq: (c, v) => (onde.push((x) => campo(x, c) === v), p), neq: (c, v) => (onde.push((x) => campo(x, c) !== v), p), in: (c, vs) => (onde.push((x) => vs.includes(campo(x, c))), p), gte: (c, v) => (onde.push((x) => campo(x, c) >= v), p), lt: (c, v) => (onde.push((x) => campo(x, c) < v), p), lte: (c, v) => (onde.push((x) => campo(x, c) <= v), p), not: () => p, order: () => p, range: () => p, limit: (n) => { limite = n; return p },
+    maybeSingle: async () => { const l = linhas()[0]; return { data: l ? { ...l, credit_rule: l.credit_rule ?? null } : null, error: null } }, insert: (r) => q.insert(r), then: (a, b) => { const l = linhas(); if (muda) l.forEach((x) => Object.assign(x, muda)); return Promise.resolve({ data: l, error: null, count: conta ? l.length : null }).then(a, b) } }
+  return p
+}
+const pessoa = (marca = {}) => ({ id: '00000000-0000-4000-8000-00000000000a', email: 'a@exemplo.test', plan: 'free', is_pro: false, video_credits: 15, ...marca })
+const U = pessoa().id, CHAVES = { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', CRON_SECRET: 'z' }
+
+// ── 3a. ler a regra: só a coluna vazia de uma conta lida é a conta de hoje ───────────────────────────────────────────────────────
+const CONTA = 'lib/credits/regraDaConta2701.ts', LIDO = 'lib/payments/sobreOLido.ts'
+/** Quem cobra, concede ou reserva: para e tenta de novo sem conseguir ler. E quem só mostra: a regra de quem chega. */
+const QUEM_COBRA = ['app/api/generate-video-cinematic/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/first-film-redo/route.ts', 'app/api/cron/apple-annual-refill/route.ts', 'lib/payments/grant.ts', 'lib/payments/paypal.ts', 'lib/paypal.ts', 'lib/payments/apple/server.ts', 'lib/filmComplete/server.ts', 'lib/reverseTrial.ts', 'lib/freeWeeklyFilmGrant.ts', 'lib/kidsVenda/cron.ts', 'lib/serieAuto/cron.ts', 'lib/mcp/studioTools.ts']
+const QUEM_MOSTRA = ['app/(dashboard)/studio/create/page.tsx', 'app/api/generate-video-fast/route.ts', 'app/api/gpt/handoff/go/route.ts', 'app/api/mcp/studio/route.ts', 'app/api/next-action/route.ts', 'app/api/season/route.ts', 'lib/billing/loadCreditBalanceNotice.ts', 'lib/library/libraryEpisode2Server.ts']
+parte('leitura', async ({ load, fonte }) => {
+  const responde = (r) => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => { if (r instanceof Error) throw r; return r } }) }) }) }), linha = (credit_rule) => ({ data: { credit_rule, plan: 'free', is_pro: false }, error: null })
+  const relogio = (quando) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }
+  const { regraDaConta, contaNaCompra, porContaNaRegra, cotaPelaConta, regraDaCompraNova } = load()(CONTA)
+  for (const [r, regra] of [[linha(null), 'filme'], [linha('filme'), 'filme'], [linha('segundo'), 'segundo']]) { assert.equal(await regraDaConta(responde(r), U), regra); assert.deepEqual({ ...await contaNaCompra(responde(r), U) }, { regra, assina: false }) }
+  const naoLeu = [{ data: null, error: { code: '42703' } }, { data: null, error: { code: 'PGRST204' } }, { data: null, error: { code: '57014' } }, { data: linha('segundo').data, error: { code: 'x' } }, { data: {}, error: null }, linha('outra'), linha(''), linha(true), new Error('fora do ar')]
+  for (const r of naoLeu) { const b = responde(r), nome = JSON.stringify(r); assert.equal(await regraDaConta(b, U), null, nome); assert.equal(await contaNaCompra(b, U), null, nome); await assert.rejects(cotaPelaConta(b, U, 'starter', 40), /credit_rule_unavailable/); await assert.rejects(regraDaCompraNova(b, U, 'segundo'), /credit_rule_unavailable/); await assert.rejects(porContaNaRegra(b, U, 'filme', {}), /credit_rule_unavailable/, nome) }
+  const semConta = responde({ data: null, error: null }); assert.equal(await regraDaConta(semConta, U), null, 'conta que não existe'); assert.equal(await contaNaCompra(semConta, U), 'ausente'); await assert.rejects(cotaPelaConta(semConta, U, 'starter', 40), /credit_rule_unavailable/); await assert.rejects(regraDaCompraNova(semConta, U, 'segundo'), /credit_rule_unavailable/)
+  // a tela, sem ler, mostra a regra de quem chega
+  for (const [quando, regra] of [[VIRADA - 1, 'filme'], [VIRADA, 'segundo']]) { const { regraParaMostrar } = load({ globals: { Date: relogio(quando) } })(CONTA); assert.equal(await regraParaMostrar(responde(naoLeu[0]), U), regra); assert.equal(await regraParaMostrar(responde(linha('filme')), U), 'filme'); assert.equal(await regraParaMostrar(responde(linha('segundo')), U), 'segundo') }
+  // já assina: a mesma régua na tela e na compra
+  const { jaAssina, regraNaCompra } = load()(REGRA); for (const [c, sim] of [[{}, false], [{ plan: 'free' }, false], [{ plan: ' Free ' }, false], [{ plan: null, is_pro: false }, false], [{ plan: 'free', is_pro: true }, true], [{ plan: 'starter', is_pro: true }, true], [{ plan: 'starter' }, false], [{ plan: 'creator_trial', is_pro: false }, false]]) assert.equal(jaAssina(c), sim, JSON.stringify(c))
+  for (const conta of ['filme', 'segundo']) for (const aberta of ['filme', 'segundo']) assert.deepEqual([regraNaCompra({ regra: conta, assina: true }, aberta), regraNaCompra({ regra: conta, assina: false }, aberta)], [conta, aberta])
+  // nenhum lugar que cobra ou concede troca "não li" por uma regra, e quem só mostra usa a leitura de mostrar
+  const todos = [...execFileSync('git', ['ls-files', 'app', 'lib', 'components'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter((a) => /\.tsx?$/.test(a) && a !== CONTA)]
+  const usa = (re) => todos.filter((a) => re.test(ler(a))).sort()
+  assert.deepEqual(usa(/\b(?:regraDaConta|cotaPelaConta|cotaDaCompraNova|regraDaCompraNova|contaNaCompra|porContaNaRegra|regraDoFilmeNovo|paypalQuotaFor)\(/), [...QUEM_COBRA].sort(), 'lugar novo que lê a regra: diga aqui se ele cobra ou só mostra'); assert.deepEqual(usa(/\bregraParaMostrar\(/), [...QUEM_MOSTRA].sort())
+  // o registro da troca nasce só no banco: a porta pública de eventos recusa os dois nomes
+  const soServidor = /const SERVER_ONLY_EVENTS = new Set\(\[([\s\S]*?)\n\]\)/.exec(fonte('app/api/events/route.ts'))?.[1] ?? ''; for (const nome of ['credit_rule_changed', 'credit_rule_refund_converted']) assert.ok(soServidor.includes(`'${nome}'`), nome)
+  for (const a of [...QUEM_COBRA, ...QUEM_MOSTRA]) assert.ok(!/(?:regraDaConta|cotaPelaConta|contaNaCompra|regraDoFilmeNovo)\([^\n]*\)\)?\s*(?:\?\?|\|\|)/.test(fonte(a)), a + ': leitura que falhou virou uma regra')
+}, [
+  ['coluna que falta vira a conta de hoje', CONTA, "return error || !data ? null : regraGravada(data.credit_rule)", "return error?.code === '42703' ? 'filme' : error || !data ? null : regraGravada(data.credit_rule)"],
+  ['conta que não existe vira a conta de hoje', CONTA, "return error || !data ? null : regraGravada(data.credit_rule)", "return error ? null : regraGravada(data?.credit_rule ?? null)"],
+  ['resposta sem o campo vira a conta de hoje', CONTA, "valor === null || valor === 'filme' ?", "valor == null || valor === 'filme' ?"],
+  ['qualquer texto vira a conta de hoje', CONTA, ": valor === 'segundo' ? 'segundo' : null)", ": valor === 'segundo' ? 'segundo' : 'filme')"],
+  ['a compra de uma conta que não existe segue', CONTA, "    if (!data) return 'ausente'\n", "    if (!data) return { regra: 'filme', assina: false }\n"],
+  ['a tela sem leitura mostra sempre a conta de hoje', CONTA, '?? regraDeQuemChega(Date.now())', "?? 'filme'"],
+  ['o filme volta a escolher uma regra no escuro', 'lib/filmComplete/server.ts', '  return regraDaConta(conta, userId)\n', "  return (await regraDaConta(conta, userId)) ?? 'filme'\n"],
+  ['o navegador pode criar o registro da troca', 'app/api/events/route.ts', "  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO", "  'credit_rule_refund_converted', // KINEO"],
+  ['quem já assina muda de regra comprando de novo', REGRA, 'return conta.assina ? conta.regra : aberta', 'return aberta'],
+])
+
+// ── 3b. comprar e renovar por PayPal, Dodo e Apple: scripts/test-support/trilhos-credito-2612.mjs ─────────────────────────────────
+const DODO = 'lib/payments/grant.ts', DODO_CAT = 'lib/dodoCatalog.ts', DODO_CAIXA = 'app/api/dodo/checkout/route.ts', DODO_AVISO = 'app/api/dodo/webhook/route.ts', PAYPAL = 'lib/paypal.ts', PAYPAL_CAIXA = 'app/api/paypal/checkout/route.ts', PAYPAL_VENDA = 'lib/payments/paypal.ts', PAGAMENTO = 'lib/payments/alternative.ts', APPLE = 'lib/payments/apple/apply.ts', APPLE_SRV = 'lib/payments/apple/server.ts', APPLE_ANO = 'app/api/cron/apple-annual-refill/route.ts'
+const APPLE_LIB = { '@apple/app-store-server-library': { Environment: {}, SignedDataVerifier: class {}, VerificationException: class extends Error {}, VerificationStatus: {} } }
+parte('trilhos', async (m, cena) => {
+  for (const [nome, f] of Object.entries(cenasDosTrilhos)) if (!cena || cena === nome) { try { await f(m) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } }
+  if (cena && cena !== 'anoDaApple') return
+  // a recarga mensal do anual da Apple segue a regra da conta; sem ler, fica para a próxima rodada
+  for (const [marca, cota, opcoes] of [[{ credit_rule: 'segundo' }, 60], [{}, 40], [{}, null, { semColuna: true }]]) {
+    const inicio = new Date(Date.now() - 40 * 86_400_000).toISOString(), fim = new Date(Date.now() + 300 * 86_400_000).toISOString(), pedidos = []
+    const db = Object.assign(banco({ profiles: [pessoa(marca)], apple_subscriptions: [{ environment: 'Production', original_transaction_id: 'o', product_id: 'com.usekineo.app.starter.yearly', yearly: true, status: 'active', period_started_at: inicio, expires_at: fim, grace_until: null, last_transaction_id: 't', user_id: U }] }, opcoes), { rpc: async (nome, a) => { pedidos.push([nome, a.p_credits]); return { data: { state: 'granted' }, error: null } } })
+    const rota = m.load({ mocks: { ...APPLE_LIB, 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_APPLE_PURCHASE: 'enabled' } })(APPLE_ANO)
+    const r = await rota.GET({ headers: { get: () => 'Bearer z' }, nextUrl: new URL('https://x.test/?confirm=SEND') })
+    assert.equal(r.status, cota ? 200 : r.status); assert.equal(JSON.stringify(pedidos), JSON.stringify(cota ? [['apple_refill_month', cota]] : []), 'recarga do anual da Apple'); if (!cota) assert.match(JSON.stringify(r.body), /credit_rule_unavailable/)
+  }
+}, [
+  ['o caixa da Dodo abre sem a regra', DODO_CAIXA, '...(tier ? carimboDaRegra(regraDoCredito) : {}),', '', 'chega'],
+  ['o painel do admin não explica o saldo convertido', 'lib/admin/ledgerGrants.ts', "  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO", "  'credit_rule_refund_converted', // KINEO", 'chega'],
+  ['o caixa da Dodo anuncia a cota de hoje', DODO_CAIXA, 'dodoSkuCredits(sku, regraDoCredito)', 'dodoSkuCredits(sku)', 'semCarimbo'],
+  ['a compra pela Dodo segue a conta', DODO_AVISO, ", aberta: regraDoCaixaDodo(dodoMetadataString(data, 'credit_rule'), str(data, 'created_at')) })", ' })', 'chega'],
+  ['o carimbo da Dodo vale também antes da virada', DODO_CAT, '  if (criada < VIRADA_DO_CREDITO_2701_MS) return \'filme\'\n', '', 'carimboDaDodo'],
+  ['sem carimbo, a Dodo vende sempre na conta de hoje', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", "'filme'", 'carimboDaDodo'],
+  ['o caixa da Dodo aberto antes da virada vende na regra nova', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", 'regraDeQuemChega(criada)', 'naTela'],
+  ['a Dodo esquece a aba de antes da virada', DODO_CAT, ' + ABA_ANTIGA_VALE_MS + DIA_MS', ' + DIA_MS', 'prova'],
+  ['o caixa da Dodo abre sem a prova', DODO_CAIXA, '  if (!regraDoCredito) {', '  if (false as boolean) {', 'prova'],
+  ['o caixa do PayPal abre sem a prova', PAYPAL_CAIXA, '  if (!regraDoCredito) return redirectError(CREDITOS_DE_HOJE_PRIMEIRO)\n', '', 'prova'],
+  ['o login do PayPal perde a prova', 'lib/paypalCheckoutIntent.ts', '&billing=${billing}${conta}&resumed=1`', '&billing=${billing}&resumed=1`', 'prova'],
+  ['a 1ª cobrança da Dodo conta como mês novo', DODO_CAT, " && !(agoraMs - Date.parse(criadaEm ?? '') < 20 * DIA_MS)", '', 'chega'],
+  ['a renovação da Dodo conta como compra', DODO_CAT, '< 20 * DIA_MS)', '< 40 * DIA_MS)', 'renova'],
+  ['a Dodo ignora a regra da compra', DODO, 'return aberta\n      ?', 'return aberta && (false as boolean)\n      ?', 'chega'],
+  ['a Dodo ignora a regra da conta na renovação', DODO, ': await cotaPelaConta(admin, input.userId, input.tier, deHoje)', ': deHoje', 'renova'],
+  ['a Dodo apaga o que aconteceu no meio', LIDO, 'return Object.entries(lido).reduce(', 'return Object.entries({}).reduce(', 'noMesmoInstante'],
+  ['o caixa do PayPal abre sem a regra', PAYPAL_CAIXA, 'paypalCustomId(user.id, regraDoCredito)', 'user.id', 'chega'],
+  ['o PayPal carimba também a conta de hoje', PAYPAL, "return regra === 'segundo' ? `${userId}|segundo` : userId", 'return `${userId}|${regra}`', 'semCarimbo'],
+  ['a venda do PayPal segue a conta', PAYPAL_VENDA, 'valorPagoUsdMinor, aberta)\n    },', 'valorPagoUsdMinor)\n    },', 'chega'],
+  ['o registro da venda do PayPal diz a cota da conta', PAYPAL_VENDA, 'profile.paypal_subscription_id === subId ? undefined : aberta', 'undefined', 'chega'],
+  ['o PayPal trata a compra nova como renovação', PAYPAL, 'const compraNova = aberta && (await requirePaymentProfile(admin, userId)).paypal_subscription_id !== subscriptionId', 'const compraNova = false as boolean', 'chega'],
+  ['o PayPal grava por cima do que aconteceu no meio', PAGAMENTO, 'sobreOLido(db.from(\'profiles\').update(build(profile)).eq(\'id\', userId), {', '((q: any, _lido: unknown) => q)(db.from(\'profiles\').update(build(profile)).eq(\'id\', userId), {', 'noMesmoInstante'],
+  ['o PayPal pede uma coluna que a conta não tem', PAGAMENTO, 'plan,paypal_subscription_id\')', 'plan,paypal_subscription_id,updated_at\')', 'chega'],
+  ['a promoção não reconhece quem comprou na regra nova', 'lib/kling4PromoServer.ts', 'readPaypalCustomId(sub.custom_id).userId !== userId', 'sub.custom_id !== userId', 'donoNoPaypal'],
+  ['a falha do PayPal prende a venda', PAYPAL, "        .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })\n", '', 'semLer'],
+  ['a compra pela Apple segue a conta', APPLE_SRV, "t.reason === 'RENEWAL' ? conta.regra : regraNaCompra(conta, regraDeQuemChega(Date.parse(t.started)))", 'conta.regra', 'chega'],
+  ['a renovação da Apple segue a data', APPLE_SRV, "t.reason === 'RENEWAL' ? conta.regra : ", '', 'renova'],
+  ['a Apple troca a regra de quem não vai receber', APPLE_SRV, 'if (regra !== conta.regra && (await aindaVaiConceder(admin, userId, t)))', 'if (regra !== conta.regra)', 'appleQueNaoConcede'],
+  ['a conta apagada prende o aviso da Apple', APPLE_SRV, "  if (conta === 'ausente') return product.credits // a função do banco responde 'orphan' e nada é concedido\n", "  if (conta === 'ausente') throw new Error('credit_rule_unavailable')\n", 'appleQueNaoConcede'],
+  ['a Apple ignora a cota da regra', APPLE, 'p_credits: await deps.creditsFor(p.userId, p.product, p)', 'p_credits: p.product.credits', 'chega'],
+  ['o anual da Apple ignora a regra', APPLE_ANO, 'p_credits: credits })', 'p_credits: product.credits })', 'anoDaApple'],
+  ['a tela mostra a conta, e não a compra', 'lib/credits/regraNaTelaServer2701.ts', 'compra: regraNaCompra({ regra: conta, assina: jaAssina(data) }, deQuemChega)', 'compra: conta', 'tela'],
+  ['quem já assina muda de regra comprando em outro caixa', REGRA, 'return conta.assina ? conta.regra : aberta', 'return aberta', 'tela'],
+])
+
+// ── 3c. a assinatura no resto do ano: recarga mensal do anual, troca para o anual, Business e resgate para o Starter ──────────────
+const RECARGA = 'app/api/cron/annual-credit-refill/route.ts', ANUAL = 'lib/billing/annualSwitch.ts', BUSINESS = 'lib/billing/trocaBusiness.ts', RESGATE = 'lib/billing/starterRescueServer.ts'
+parte('assinatura', async ({ load }) => {
+  const S = { credit_rule: 'segundo' }
+  for (const [marca, cota] of [[{}, 40], [S, 60]]) {
+    const inicio = Math.floor((Date.now() - 40 * 86_400_000) / 1000), db = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 3, stripe_subscription_id: 'sub_a' })] })
+    const sub = { id: 'sub_a', currency: 'usd', current_period_start: inicio, metadata: { tier: 'starter', supabase_user_id: U, ...marca }, items: { data: [{ price: { recurring: { interval: 'year' }, unit_amount: load()('lib/checkoutPricing.ts').ANNUAL_PRICES.starter.usd, currency: 'usd' } }] } }
+    const rota = load({ mocks: { 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/stripe': { stripe: { subscriptions: { list: async function* () { yield sub } } } } }, env: CHAVES })(RECARGA)
+    const r = await rota.GET({ headers: { get: () => 'Bearer z' }, nextUrl: new URL('https://x.test/?confirm=SEND') })
+    assert.equal(r.status, 200); assert.equal(db.tabelas.profiles[0].video_credits, cota, 'recarga do anual ' + JSON.stringify(marca))
+    // troca do mensal para o anual: os três números são a cota da assinatura
+    const troca = load()(ANUAL).annualSwitchCredits('starter', 900, 7600, 'usd', { tier: 'starter', ...marca }); assert.deepEqual([troca.perMonthToday, troca.perMonthAfter, troca.same], [cota, cota, true], JSON.stringify(marca))
+    // Business: a diferença sai da cota que a pessoa tem (500 − 40 = 460; 500 − 60 = 440), na subida e no aviso da fatura
+    const B = load()(BUSINESS), meta = B.businessUpgradeMetadata({ tier: 'starter', ...marca }, 'starter', '2027-02-01T00:00:00.000Z')
+    assert.deepEqual([meta.business_upgrade_credits, meta.plan_credits, meta.credit_rule], [String(500 - cota), '500', marca.credit_rule])
+    const decide = B.businessUpgradeGrantDecision({ billingReason: 'subscription_update', invoice: { total: 100, created: Date.parse('2027-02-01T00:01:00Z') / 1000 }, subscription: { id: 'sub_b', metadata: meta } }); assert.deepEqual([decide.grant, decide.credits], [true, 500 - cota])
+    assert.equal(B.businessDowngradePhaseMetadata('starter', 'a', 'b', marca.credit_rule ?? 'filme').plan_credits, String(cota))
+    // resgate para o Starter depois da renovação recusada
+    const db2 = banco({ profiles: [pessoa({ plan: 'pro', video_credits: 1, stripe_subscription_id: 'sub_c', stripe_customer_id: 'cus_c' })] })
+    const R = load({ mocks: { '@/lib/stripe': { stripe: {} }, '@/lib/serverEvents': { writeServerEvent: async () => true } } })(RESGATE)
+    await R.applyStarterRescueGrant(db2, { userId: U, subscriptionId: 'sub_c', customerId: 'cus_c', invoiceId: 'in_c', amountPaid: 900, currency: 'usd', billingReason: 'subscription_update', metadata: { tier: 'starter', ...marca }, path: '/x' })
+    assert.equal(db2.tabelas.profiles[0].video_credits, cota, 'resgate ' + JSON.stringify(marca))
+  }
+}, [
+  ['a recarga do anual ignora o carimbo', RECARGA, "cotaDaAssinatura(tier, sub.metadata, annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd'))", "annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd')"],
+  ['a troca para o anual ignora o carimbo', ANUAL, 'cotaDaAssinatura(tier, metadata, annualRefillCredits(tier, annualMinor, currency))', 'annualRefillCredits(tier, annualMinor, currency)'],
+  ['o Business soma pela conta de hoje', BUSINESS, 'const credits = businessUpgradeCredits(from, lerRegraDoCredito(meta.credit_rule))', 'const credits = businessUpgradeCredits(from)'],
+  ['a descida do Business anuncia a cota de hoje', BUSINESS, 'plan_credits: String(creditosDoPlano(target, regra))', "plan_credits: String(creditosDoPlano(target, 'filme'))"],
+  ['o resgate concede a cota de hoje', RESGATE, "cotaDaAssinatura('starter', input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency))", "renewalCreditsForInvoice('starter', input.amountPaid, input.currency)"],
+])
+
+// ── 4. o banco: a coluna, a troca de regra e o crédito que volta, num Postgres em memória ────────────────────────────────────────
+// A conta, a tranca de 22/12 e as funções de débito e estorno são as do banco no ar; a migração roda por cima. PGlite é obrigatório: esta prova nunca é pulada. O que pede
+// duas conexões ao mesmo tempo está em scripts/test-credito-conversao-banco-2612.mjs.
+async function postgres(opcoes) {
+  const onde = process.env.KINEO_PGLITE_PATH
+  const { PGlite } = await import(onde ? pathToFileURL(onde + '/dist/index.js').href : '@electric-sql/pglite')
+  const pg = new PGlite(), avisos = []; for (const sql of baseDoCredito(opcoes)) await pg.exec(sql)
+  const q = async (sql, v) => (await pg.query(sql, v, { onNotice: (n) => avisos.push(n.message) })).rows, roda = (sql) => pg.exec(numaTransacao(sql)).catch(async (e) => { await pg.exec('rollback'); throw e })
+  /** Um comando com a chave de quem está logado (ou com a do servidor), como o site faz. */
+  const como = async (papel, sql) => { await pg.exec('begin'); try { await pg.exec(`set local role ${papel}; select set_config('request.jwt.claim.sub', '${EU}', true)`); const r = await pg.query(sql); await pg.exec('commit'); return r.rows } catch (e) { await pg.exec('rollback'); throw e } }
+  const conta = async (id = EU) => (await q('select credit_rule r, video_credits v from public.profiles where id = $1', [id]))[0], regra = async (id = EU) => (await conta(id)).r
+  const saldo = (v, r = null, id = EU) => q('update public.profiles set video_credits = $1, credit_rule = $2, credit_rule_since = null where id = $3', [v, r, id])
+  const poe = async (r, meta = {}, id = EU) => (await q('select public.set_credit_rule_2612($1, $2, $3) n', [id, r, meta]))[0].n
+  const debita = (ref, custo, id = EU) => q('select public.debit_video_credits_service($1, $2, $3) n', [ref, custo, id]).then((r) => r[0].n), estorna = (ref) => q('select public.refund_render_credits($1) n', [ref]).then((r) => r[0].n)
+  /** Um filme cobrado um minuto atrás. O relógio deste Postgres anda de milissegundo em milissegundo: sem isto, a cobrança e a troca logo a seguir podem cair no mesmo. */
+  const debitou = async (ref, custo) => { const n = await debita(ref, custo); await q("update public.credit_debits set created_at = created_at - interval '1 minute' where render_id = $1", [ref]); return n }
+  const registros = async (nome = 'credit_rule_changed') => (await q('select metadata m from public.events where name = $1 order by created_at, id', [nome])).map((x) => x.m), confere = async () => (await q(ler(CONFERIR))).map((x) => x.estado)
+  return { pg, q, roda, como, conta, regra, saldo, poe, debita, debitou, estorna, registros, confere, avisos }
+}
+const cenasDoBanco = {
+  // a coluna: ninguém muda com a migração, a pessoa não escolhe a própria regra, e só os dois valores entram
+  coluna: async ({ fonte }) => {
+    const b = await postgres(), { pg, roda, como, regra } = b; assert.deepEqual(await b.confere(), [...Array(7).fill('falta'), 'certo', '0'], 'antes da migração')
+    await roda(fonte(MIGRACAO)); assert.equal(await regra(), null, 'ninguém muda com a migração'); await roda(fonte(MIGRACAO)); assert.equal(await regra(), null, 'rodar de novo não muda nada'); assert.deepEqual(await b.confere(), [...Array(8).fill('certo'), '0'], 'depois da migração'); assert.deepEqual(await b.registros(), [])
+    // a pessoa não escolhe a própria regra: nem sozinha, nem junto de um campo que ela pode mudar, nem depois de o servidor gravar
+    await como('authenticated', `update public.profiles set credit_rule = 'segundo', credit_rule_since = now(), name = 'Ana' where id = '${EU}'`); assert.equal(await regra(), null); assert.deepEqual(await b.q('select name, credit_rule_since s from public.profiles where id = $1', [EU]), [{ name: 'Ana', s: null }], 'só o campo dela muda')
+    await como('service_role', `update public.profiles set credit_rule = 'segundo' where id = '${EU}'`); assert.equal(await regra(), 'segundo', 'o servidor grava')
+    for (const v of ["'filme'", 'null', "'outra'"]) { await como('authenticated', `update public.profiles set credit_rule = ${v} where id = '${EU}'`); assert.equal(await regra(), 'segundo', v) }
+    await como('authenticated', `update public.profiles set credit_rule = 'segundo' where id = '${OUTRA}'`); assert.equal(await regra(OUTRA), null, 'nem a de outra pessoa')
+    await assert.rejects(como('anon', `insert into public.profiles (id, credit_rule) values ('${EU}', 'filme')`), /permission denied/); await assert.rejects(como('authenticated', `insert into public.profiles (id, credit_rule) values ('${EU}', 'filme')`), /permission denied/)
+    assert.deepEqual(await como('authenticated', 'select id, credit_rule from public.profiles'), [{ id: EU, credit_rule: 'segundo' }], 'ela lê só a própria')
+    // só os dois valores entram, e a conta nova nasce sem regra
+    for (const v of ["'outra'", "''", "'Segundo'"]) await assert.rejects(como('service_role', `update public.profiles set credit_rule = ${v} where id = '${OUTRA}'`), /profiles_credit_rule_2612/, v)
+    await como('service_role', `update public.profiles set credit_rule = 'filme' where id = '${OUTRA}'`); assert.equal(await regra(OUTRA), 'filme')
+    // sem a tranca de 22/12 a migração não entra pela metade
+    const semTranca = await postgres({ tranca: false }); await assert.rejects(semTranca.roda(fonte(MIGRACAO)), /guard is not in place/); await assert.rejects(semTranca.regra(), /credit_rule/); void pg
+  },
+  // a troca de regra: o saldo que a conta já tinha vale pelo menos os mesmos filmes, em qualquer tamanho; repetir não muda nada; só o servidor chama
+  troca: async ({ fonte, load }) => {
+    const b = await postgres(); await b.roda(fonte(MIGRACAO)); const { creditCostForDuration: custo } = load()(CUSTO), tabela = precos(custo, [10, 15, 16, 20, 30, 35, 45, 60, 75, 90, 120, 180]), dados = { profiles: [], events: [] }
+    assert.deepEqual(precos(custo), [[15, 10, 15], [30, 18, 30], [35, 21, 35], [45, 27, 45], [60, 35, 60], [90, 53, 90]])
+    for (let v = 0; v <= 500; v++) dados.profiles.push({ id: `00000000-0000-4000-9000-${String(v).padStart(12, '0')}`, video_credits: v })
+    for (const v of [null, -3, 501, 1306, 99_999, 100_000_000]) dados.profiles.push({ id: `00000000-0000-4000-a000-${String(dados.profiles.length).padStart(12, '0')}`, video_credits: v })
+    await b.pg.exec(`insert into auth.users (id) values ${dados.profiles.map((p) => `('${p.id}')`).join()}; update public.profiles p set video_credits = v.c from (values ${dados.profiles.map((p) => `('${p.id}'::uuid, ${p.video_credits ?? 'null'}::integer)`).join()}) as v (id, c) where p.id = v.id`)
+    const antes = dados.profiles.map((p) => p.video_credits), dublê = trocaDeRegra(() => dados.profiles, () => dados.events)
+    for (let volta = 1; volta <= 2; volta++) {
+      const daFuncao = await b.q("select id, public.set_credit_rule_2612(id, 'segundo', '{\"source\":\"stripe\"}') n from public.profiles where id::text ~ '-[9a]000-' order by id"), doDuble = dados.profiles.map((p) => dublê({ p_user: p.id, p_rule: 'segundo', p_meta: { source: 'stripe' } }).data)
+      assert.equal(daFuncao.length, antes.length); daFuncao.forEach((x, i) => assert.deepEqual(x.n, doDuble[i], `volta ${volta}, saldo ${antes[i]}: a função e o dublê`))
+    }
+    const depois = await b.q("select id, video_credits v, credit_rule r from public.profiles where id::text ~ '-[9a]000-' order by id"); let provas = 0
+    depois.forEach((x, i) => { const a = Math.max(0, antes[i] ?? 0), d = Math.max(0, x.v ?? 0); assert.equal(x.r, 'segundo'); if (!(antes[i] > 0)) assert.equal(x.v, antes[i], 'saldo vazio ou devedor fica como está'); for (const [s, hoje, nova] of tabela) { provas++; assert.ok(Math.floor(d / nova) >= Math.floor(a / hoje), `${a} créditos faziam ${Math.floor(a / hoje)} filmes de ${s} s; ${d} fazem ${Math.floor(d / nova)}`) } assert.ok(d < a * 60 / 35 + 1, 'nem um crédito a mais do que o arredondamento') })
+    assert.ok(provas > 6000); const reg = await b.registros(); assert.equal(reg.length, antes.length, 'um registro por conta, na segunda vez nenhum'); assert.deepEqual(reg.find((m) => m.before === 35), { source: 'stripe', from: 'filme', to: 'segundo', before: 35, after: 60 })
+    // para trás (compra aberta antes da virada numa conta que já estava na regra nova): o saldo fica, porque ali o crédito vale mais
+    await b.saldo(15, 'segundo'); assert.deepEqual(await b.poe('filme'), { changed: true, rule: 'filme', before: 15, after: 15 }); assert.deepEqual(await b.poe('filme'), { changed: false, rule: 'filme', before: 15, after: 15 })
+    assert.deepEqual(await b.poe('segundo', {}, '00000000-0000-4000-8000-0000000000ff'), { changed: false, rule: null }, 'conta que não existe'); for (const [u, r] of [[null, 'segundo'], [EU, null], [EU, 'outra']]) await assert.rejects(b.q('select public.set_credit_rule_2612($1, $2)', [u, r]), /invalid input/)
+    // quem chama
+    for (const papel of ['anon', 'authenticated']) for (const f of [`select public.set_credit_rule_2612('${EU}', 'segundo')`, 'select public.credit_rule_refund_2612()']) await assert.rejects(b.como(papel, f), /permission denied/, papel)
+    await b.saldo(35); await b.como('service_role', `select public.set_credit_rule_2612('${EU}', 'segundo', '{}')`); assert.deepEqual(await b.conta(), { r: 'segundo', v: 60 })
+  },
+  // o crédito que volta: filme cobrado antes da troca e estornado depois devolve o mesmo valor de uso, uma vez; o que foi cobrado na regra nova volta igual
+  volta: async ({ fonte, load }) => {
+    const b = await postgres(), RF = 'cinematic-1'; await b.roda(fonte(MIGRACAO))
+    // sem o filme no meio, 100 créditos virariam 172. Com um filme de 60 s no meio que falha depois, dá no mesmo
+    await b.saldo(100); assert.equal(await b.debitou(RF, 35), 65); await b.poe('segundo'); assert.equal((await b.conta()).v, convertido(65)); assert.equal(await b.estorna(RF), 35, 'o estorno diz o que foi cobrado'); assert.equal((await b.conta()).v, convertido(65) + 60); assert.ok(convertido(65) + 60 >= convertido(100))
+    assert.equal(await b.estorna(RF), 0); assert.equal((await b.conta()).v, convertido(65) + 60, 'uma vez só'); assert.deepEqual(await b.registros('credit_rule_refund_converted'), [{ billing_reference: RF, refunded: 35, added: 25 }]); assert.equal(load()('lib/admin/ledgerGrants.ts').ledgerGrantDelta('credit_rule_refund_converted', (await b.registros('credit_rule_refund_converted'))[0]), 25, 'e o painel do admin explica')
+    // cobrado depois da troca: volta o que saiu
+    const v = (await b.conta()).v; await b.debita('cinematic-2', 60); assert.equal(await b.estorna('cinematic-2'), 60); assert.equal((await b.conta()).v, v)
+    // filme encurtado antes da troca: 60 s cobrados a 35, entregue de 35 s a 21, 14 de volta na hora. Falhou depois da troca: voltam os 21 que faltavam, a 36
+    await b.saldo(100); await b.debitou('cinematic-3', 35); assert.equal((await b.q("select public.adjust_cinematic_price_2512('cinematic-3', $1, 21) n", [EU]))[0].n, 14); assert.equal((await b.conta()).v, 79); await b.poe('segundo'); assert.equal(await b.estorna('cinematic-3'), 21); assert.equal((await b.conta()).v, convertido(79) + 36)
+    // quem não trocou de regra, e quem já nasceu na nova: o estorno de sempre
+    for (const r of [null, 'filme', 'segundo']) { await b.saldo(50, r); await b.debita('clip-' + r, 20); await b.estorna('clip-' + r); assert.equal((await b.conta()).v, 50, String(r)) }
+    // de volta à conta de hoje: nada a mais
+    await b.saldo(50); await b.debitou('cinematic-4', 35); await b.poe('segundo'); await b.poe('filme'); const s4 = (await b.conta()).v; await b.estorna('cinematic-4'); assert.equal((await b.conta()).v, s4 + 35)
+    // crédito de avatar e episódio de temporada não são saldo de filme
+    await b.saldo(50); await b.q("insert into public.credit_debits (render_id, user_id, kind, amount, created_at) values ('avatar-9', $1, 'avatar', 1, now() - interval '1 minute'), ('cinematic-t', $1, 'video', 18, now() - interval '1 minute')", [EU]); await b.q("insert into public.season_charges values ('cinematic-t')"); await b.poe('segundo'); const s5 = (await b.conta()).v; await b.estorna('avatar-9'); await b.estorna('cinematic-t'); assert.equal((await b.conta()).v, s5)
+    // se a conta da diferença der erro, a cobrança é marcada como estornada assim mesmo, sem a diferença
+    await b.saldo(50); await b.debitou('cinematic-5', 35); await b.poe('segundo'); const s6 = (await b.conta()).v; await b.pg.exec('drop table public.season_charges cascade; create view public.season_charges as select 1 as render_id')
+    assert.deepEqual(await b.q("update public.credit_debits set refunded_at = now() where render_id = 'cinematic-5' returning refunded_at is not null n"), [{ n: true }]); assert.equal((await b.conta()).v, s6)
+  },
+  // com a compra pela Apple no banco: a conversão passa pelos gatilhos dela e não mexe na conta dela
+  comApple: async ({ fonte }) => {
+    const b = await postgres({ apple: true }); await b.roda(fonte(MIGRACAO)); await b.saldo(40)
+    await b.q("insert into public.apple_grants (key, environment, transaction_id, original_transaction_id, user_id, plan, mode, credits, balance_before, balance_after, remaining) values ('Production/t/0', 'Production', 't', 'o', $1, 'starter', 'add', 40, 0, 40, 30)", [EU]); await b.poe('segundo'); assert.deepEqual(await b.conta(), { r: 'segundo', v: convertido(40) }); assert.equal((await b.q('select remaining n from public.apple_grants'))[0].n, 30)
+    const { n } = (await b.q("select public.apple_apply_transaction($1, 'Production', 't2', 'o2', 'p', 'starter', false, 'PURCHASE', 60, now() - interval '1 minute', now() + interval '30 days', now()) n", [EU]))[0]; assert.deepEqual([n.state, n.after], ['granted', convertido(40) + 60])
+  },
+  // desfazer: recusa com gente na regra nova e, sem ninguém, tira tudo; pode rodar de novo, e a conta e o estorno seguem como antes
+  desfazer: async ({ fonte }) => {
+    const b = await postgres(); await b.roda(fonte(MIGRACAO)); await b.saldo(35); await b.poe('segundo'); await assert.rejects(b.roda(fonte(DESFAZER)), /accounts on the per-second rule/); assert.deepEqual(await b.conta(), { r: 'segundo', v: 60 }); assert.deepEqual(await b.confere(), [...Array(8).fill('certo'), '1'], 'recusou inteiro')
+    // fora de uma transação, comando a comando, também é tudo ou nada
+    await assert.rejects(b.pg.exec(fonte(DESFAZER)), /accounts on the per-second rule/); assert.equal(await b.regra(), 'segundo')
+    await b.saldo(60, null); await b.debita('cinematic-1', 35); await b.pg.exec(fonte(DESFAZER)); await assert.rejects(b.regra(), /credit_rule/); assert.deepEqual(await b.confere(), [...Array(7).fill('falta'), 'certo', '0']); await b.roda(fonte(DESFAZER))
+    assert.equal(await b.estorna('cinematic-1'), 35); assert.equal((await b.q('select video_credits v from public.profiles where id = $1', [EU]))[0].v, 60); await b.roda(fonte(MIGRACAO)); assert.equal(await b.regra(), null, 'e a migração entra outra vez')
+  },
+}
+const SOMA = 'case when p_rule = \'segundo\' and video_credits > 0 then ceil(video_credits::numeric * 60 / 35)::integer else video_credits end'
+parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenasDoBanco)) if (!cena || cena === nome) { try { await f(m) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } } }, [
+  ['qualquer texto entra na coluna', MIGRACAO, "check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'check (true)', 'coluna'],
+  ['a migração entra sem a tranca', MIGRACAO, "raise exception 'credit_rule: the profiles guard is not in place, nothing was changed'", "raise notice 'segue'", 'coluna'],
+  ['a coluna nasce em segundo para todos', MIGRACAO, 'add column if not exists credit_rule text;', "add column if not exists credit_rule text default 'segundo';", 'coluna'],
+  ['o saldo antigo não é convertido', MIGRACAO, SOMA, 'video_credits', 'troca'],
+  ['a conversão arredonda para baixo', MIGRACAO, 'ceil(video_credits::numeric * 60 / 35)', 'floor(video_credits::numeric * 60 / 35)', 'troca'],
+  ['a conversão usa o filme de 15 s', MIGRACAO, 'ceil(video_credits::numeric * 60 / 35)', 'ceil(video_credits::numeric * 15 / 10)', 'troca'],
+  ['chamar de novo converte de novo', MIGRACAO, " and coalesce(credit_rule, 'filme') <> p_rule\n", '\n', 'troca'],
+  ['voltar para a conta de hoje também multiplica', MIGRACAO, "case when p_rule = 'segundo' and video_credits > 0", 'case when video_credits > 0', 'troca'],
+  ['a troca não deixa registro', MIGRACAO, "  insert into public.events (user_id, name, path, metadata)\n  values (p_user, 'credit_rule_changed', '/credits/rule', coalesce(p_meta, '{}'::jsonb) || jsonb_build_object('from', v_de, 'to', p_rule, 'before', coalesce(v_antes, 0), 'after', coalesce(v_depois, 0)));\n", '', 'troca'],
+  ['qualquer pessoa troca a regra', MIGRACAO, 'revoke all on function public.set_credit_rule_2612(uuid, text, jsonb) from public, anon, authenticated;', '', 'troca'],
+  ['o crédito antigo volta valendo menos', MIGRACAO, 'if v_a_mais > 0 then', 'if false then', 'volta'],
+  ['todo estorno volta multiplicado', MIGRACAO, ' or new.created_at >= v_desde then', ' then', 'volta'],
+  ['quem nunca trocou de regra ganha no estorno', MIGRACAO, "v_regra is distinct from 'segundo' or v_desde is null or new.created_at >= v_desde", 'new.created_at >= v_desde', 'volta'],
+  ['a diferença do filme encurtado volta duas vezes', MIGRACAO, 'v_volta := new.amount - v_ja_voltou;', 'v_volta := new.amount;', 'volta'],
+  ['o episódio de temporada vira saldo', MIGRACAO, '    if v_da_temporada then\n      return null;\n    end if;\n', '', 'volta'],
+  ['um erro na conta do extra derruba o estorno', MIGRACAO, "exception when others then\n  raise warning 'credit_rule_refund_2612 %: % (%)', new.render_id, sqlerrm, sqlstate;\n  return null;\n", '', 'volta'],
+  ['o desfazer apaga a regra de quem comprou', DESFAZER, "raise exception 'credit_rule: there are accounts on the per-second rule, nothing was changed'", "raise notice 'segue'", 'desfazer'],
+  ['o desfazer deixa o gatilho para trás', DESFAZER, '  drop trigger if exists credit_rule_refund_2612 on public.credit_debits;\n  drop function if exists public.credit_rule_refund_2612();\n', '', 'desfazer'],
+])
+
+// ── 5. a regra anda presa ao pedido: as rotas inteiras ───────────────────────────────────────────────────────────────────────────
+const ROTA = 'app/api/generate-video-cinematic/route.ts', MONTA = 'app/api/compose/route.ts', FILA = 'app/api/cron/resume-parked-renders/route.ts', COMPLETA = 'lib/filmComplete/server.ts'
+parte('pedido', async (m, cena) => { for (const [nome, f] of Object.entries(cenasDoPedido)) if (!cena || cena === nome) { try { await f({ ...m, credito: bancoDoCredito }) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } } }, [
+  ['a rota cobra pela tabela de hoje', ROTA, 'custoPorDuracao(quality, pago, segundos, regraDoCredito)', 'custoPorDuracao(quality, pago, segundos)', 'preco'],
+  ['o filme grátis da conta nova sai pela tabela de hoje', ROTA, 'custoPorDuracao(quality, pago, segundos, regraDoCredito)', 'custoPorDuracao(quality, pago, segundos)', 'filmeGratis'],
+  ['a resposta assinada sai sem a regra', ROTA, 'response = { ...response, ...carimboDaRegra(regraDoCredito) }', 'response = { ...response }', 'preco'],
+  ['a resposta de hoje ganha um campo novo', ROTA, 'response = { ...response, ...carimboDaRegra(regraDoCredito) }', 'response = { ...response, credit_rule: regraDoCredito }', 'preco'],
+  ['sem ler a regra, cobra no escuro', ROTA, 'if (!regraLida2612) return', 'if (false as boolean) return', 'semLer'],
+  ['a repetição pergunta a regra à conta', ROTA, 'pedido2412?.response ? lerRegraDoCredito(pedido2412.response.credit_rule) : ', '', 'repete'],
+  ['o pedido pendente muda de preço', ROTA, 'if (pelaOutra === pedido2412.creditCost) cost = pelaOutra', 'if (false as boolean) cost = pelaOutra', 'pendente'],
+  ['a diferença do filme encurtado sai pela tabela de hoje', ROTA, 'const precoEntregue = creditCostForDuration(costQuality, true, duration)', 'const precoEntregue = custoPorDuracao(costQuality, true, duration)', 'encurta'],
+  ['a fila guarda o filme sem a regra', ROTA, '...carimboDaRegra(regraDoCredito) /* KINEO-CREDITO-POR-SEGUNDO-2612 — a retomada cobra pela regra deste pedido */, ', '', 'fila'],
+  ['a retomada ignora a regra do pedido', ROTA, 'regraDaFila2612 ? lerRegraDoCredito(regraDaFila2612) : ', '', 'fila'],
+  ['o robô não diz a regra', FILA, "'x-kineo-service-credit-rule': regra, ", '', 'fila'],
+  ['o cabeçalho vale para qualquer um', ROTA, "isServiceJob ? req.headers.get('x-kineo-service-credit-rule') : null", "req.headers.get('x-kineo-service-credit-rule')", 'cabecalho'],
+  ['a montagem confere pela tabela de hoje', MONTA, 'lerRegraDoCredito(cinematicBirthClaim?.response?.credit_rule))', "'filme')", 'montagem'],
+  ['a montagem confere sempre por segundo', MONTA, 'lerRegraDoCredito(cinematicBirthClaim?.response?.credit_rule))', "'segundo')", 'montagem'],
+  ['a versão completa reserva pela tabela de hoje', COMPLETA, 'cost: filmCompleteReserveCredits(intent) })', 'cost: FILM_COMPLETE_RESERVE_CREDITS })', 'completa'],
+  ['a versão completa pega a regra da conta', ROTA, 'await regraDoFilmeNovo(supabase, user.id, generationId, (body as unknown as Record<string, unknown>).film_complete_id)', 'await regraDoFilmeNovo(supabase, user.id, generationId, undefined)', 'completaMudou'],
+  ['o pedido pago vale para qualquer filme', COMPLETA, 'intent.generationId === generationId && text(intent.metadata.paid_session_id)) return lerRegraDoCredito', 'text(intent.metadata.paid_session_id)) return lerRegraDoCredito', 'completaMudou'],
+  ['o pedido que ninguém pagou vale', COMPLETA, ' && text(intent.metadata.paid_session_id)) return lerRegraDoCredito', ') return lerRegraDoCredito', 'completaMudou'],
+  ['sem ler o pedido pago, vale a regra da conta', COMPLETA, '    } catch { return null }\n  }\n  return regraDaConta(', '    } catch { /* segue */ }\n  }\n  return regraDaConta(', 'completaMudou'],
+  ['a regra da compra não fica no pedido da versão completa', COMPLETA, '...carimboDaRegra(lerRegraDoCredito(session.metadata?.credit_rule)) /* KINEO-CREDITO-POR-SEGUNDO-2612 */ } })', '} })', 'completa'],
+])
+
+// ── 5b. o conector do Claude e o pedido infantil: dizem e separam o que a rota do filme vai cobrar daquela conta ─────────────────
+const CONECTOR = 'lib/mcp/studioMcp.ts', FERRAMENTAS = 'lib/mcp/studioTools.ts', INFANTIL = 'lib/kidsVenda/cron.ts', ESTADO = 'app/api/compose/status/[renderId]/route.ts'
+parte('chamadores', async ({ load, fonte }) => {
+  const soltos = { globals: { Response, AbortSignal, AbortController, setTimeout, clearTimeout, URL, Headers }, env: ENV_FALSO, evaluationTimeoutMs: 60_000 }
+  for (const [marca, de15, de30] of [[null, 10, 18], ['segundo', 15, 30]]) {
+    const conta = (saldo) => bancoFalso({ profiles: [{ id: U, email: 'a@exemplo.test', plan: 'creator', has_paid: true, video_credits: saldo, credit_rule: marca }], events: [], mcp_studio_jobs: [] }, {}, { id: U })
+    const L = load({ ...soltos, mocks: { '@/lib/mcp/studioSession': { mintUserSession: async () => ({ ok: false, error: 'x' }) }, '@/lib/plan': { fetchUserPlan: async () => ({ tier: 'creator' }) }, '@/app/api/admin/_shared/mrr': { isPayingPlan: () => true } } })
+    const T = L(FERRAMENTAS), M = L(CONECTOR), ctx = (saldo) => ({ db: conta(saldo), userId: U, email: 'a@exemplo.test', origin: 'https://x.test', publicOrigin: 'https://x.test' })
+    // o que a pessoa lê: a conta e a lista de ferramentas
+    const lida = await T.studioAccount(ctx(100), []); assert.equal(lida.data.engines.find((e) => e.engine === 'seedance').durations.find((d) => d.seconds === 15).credits, de15); assert.match(lida.data.note, new RegExp(`film costs ${de15} credits`))
+    const pedidos = [], fala = (saldo, args, nome = 'kineo_create_video') => M.handleStudioMessage(nome === 'lista' ? { jsonrpc: '2.0', id: 1, method: 'tools/list' } : { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: nome, arguments: args } }, { user: { id: U, email: 'a' }, pausedEngines: [], plansUrl: 'https://x.test/pricing', counts: async () => ({ toolCallsLastHour: 0, createsLastHour: 0, activeJobs: 0 }), balance: () => T.studioBalance(ctx(saldo)), creditRule: async () => marca ?? 'filme', account: async () => lida, createVideo: async (i, custo) => { pedidos.push([i.duration, custo]); return { ok: true, data: {} } }, videoStatus: async () => lida, listVideos: async () => lida })
+    assert.match(JSON.stringify((await fala(0, {}, 'lista')).response), new RegExp(`15s: ${de15} cr, 30s: ${de30} cr`))
+    // o que ela pode pedir: 12 créditos pagam 15 s só na regra de hoje; sem dizer o tamanho, sai o maior que cabe pela regra dela
+    const curto = await fala(12, { idea: 'a baker', duration: 15 }); assert.equal(curto.trace.ok, marca === null, JSON.stringify(curto.response).slice(0, 300)); if (marca) assert.match(JSON.stringify(curto.response), /costs 15 credits and the account has 12/)
+    await fala(32, { idea: 'a baker' }); assert.deepEqual(pedidos.at(-1), marca ? [30, 30] : [35, 21])
+    // o pedido infantil financia o preço da conta dona do pedido, na duração do pedido
+    const pedido = { id: '44444444-4444-4444-8444-444444444444', user_id: U, kind: 'pack', status: 'active', videos_total: 1, videos_delivered: 0, duration: 15, language: 'en', character: 'leo', theme: 'colors', cycle_index: 0, cycle_credits_funded: 0, next_run_at: null, created_at: new Date().toISOString() }
+    const K = load({ ...soltos, globals: { ...soltos.globals, crypto: globalThis.crypto }, mocks: { '@/lib/autopilot/session': { mintUserSession: async () => ({ cookie: 'x' }), callAsUser: async ({ path }) => (path.includes('story') ? { ok: true, status: 200, body: { script: 'Leo counts the red apples.' } } : { ok: true, status: 200, body: { credits_charged: 1 } }) }, '@/lib/serverEvents': { writeServerEvent: async () => true } } })
+    const { KIDS_ORDERS_TABLE, KIDS_RUNS_TABLE } = K('lib/kidsVenda/server.ts'), t = { [KIDS_ORDERS_TABLE]: [{ ...pedido, duration: 35 }, pedido], [KIDS_RUNS_TABLE]: [], events: [], videos: [], credit_debits: [], profiles: [{ id: U, email: 'a@exemplo.test', video_credits: 0, credit_rule: marca }] }
+    t[KIDS_ORDERS_TABLE][0].id = '55555555-5555-4555-8555-555555555555'
+    const r = await K(INFANTIL).kidsPass({ db: bancoFalso(t, {}, { id: U }), baseUrl: 'https://x.test', deadline: Date.now() + 600_000, sessions: new Map() })
+    assert.equal(r.dispatch.started, 2, JSON.stringify(r)); assert.deepEqual(t[KIDS_RUNS_TABLE].map((x) => x.credits_funded).sort((a, b) => a - b), marca ? [15, 35] : [10, 21]); assert.equal(t.profiles[0].video_credits, marca ? 50 : 31)
+    // sem ler a regra da conta, o pedido infantil espera a próxima passada: nada é financiado
+    { const semRegra = { [KIDS_ORDERS_TABLE]: [structuredClone(pedido)], [KIDS_RUNS_TABLE]: [], events: [], videos: [], credit_debits: [], profiles: [{ id: U, email: 'a@exemplo.test', video_credits: 0 }] }, x = await K(INFANTIL).kidsPass({ db: bancoFalso(semRegra, {}, { id: U }), baseUrl: 'https://x.test', deadline: Date.now() + 600_000, sessions: new Map() }); assert.deepEqual([x.dispatch.started, x.dispatch.skipped, semRegra[KIDS_RUNS_TABLE].length, semRegra.profiles[0].video_credits], [0, 1, 0, 0]) }
+  }
+  // o estado só calcula preço quando o pedido não tem o custo gravado; aí a regra é a assinada no filme
+  assert.ok(fonte(ESTADO).includes('const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration, lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))'))
+}, [
+  ['o conector confere o saldo pela tabela de hoje', CONECTOR, 'const estimate = estimateCredits(input.engine, input.duration, bal.regra)', 'const estimate = estimateCredits(input.engine, input.duration)'],
+  ['o conector escolhe o tamanho pela tabela de hoje', CONECTOR, 'estimateCredits(engine, d, bal.regra) <= bal.credits', 'estimateCredits(engine, d) <= bal.credits'],
+  ['a lista de ferramentas mostra o preço de hoje', CONECTOR, 'regra: await deps.creditRule?.()', 'regra: undefined'],
+  ['a conta no conector mostra o preço de hoje', FERRAMENTAS, 'engineCatalog(pausedEngines, undefined, regra)', 'engineCatalog(pausedEngines)'],
+  ['o pedido infantil financia pela tabela de hoje', INFANTIL, "creditCostForDuration('cinematic_ai', true, order.duration, regra)", "creditCostForDuration('cinematic_ai', true, order.duration)"],
+  ['o estado calcula sem a regra', ESTADO, ', lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))', ')'],
+])
+
+// ── 6. a conta grátis: criada depois da virada nasce na regra nova, com o preço do filme grátis de 15 s ─────────────────────────
+const TESTE = 'lib/reverseTrial.ts', OFERTA = 'lib/freeTierOffer.ts', SEMANA = 'lib/freeWeeklyFilmGrant.ts', REFAZER = 'lib/growth/refazerPrimeiroFilme.ts'
+parte('gratis', async ({ load }) => {
+  const relogio = (quando) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }
+  const naVersao = (montada) => (quando, conta, opcoes) => { const db = banco({ profiles: [conta], events: [] }, opcoes); return { db, L: load({ mocks: { '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_REVERSE_TRIAL_ENABLED: 'true', ...(montada ? { KINEO_MONTADA_EM_MS: String(montada) } : {}) }, globals: { Date: relogio(quando), Response, crypto: globalThis.crypto } }) } }
+  const nova = (marca = {}) => ({ ...pessoa({ video_credits: 0, trial_status: null, has_paid: false, trial_credits_used: 0, trial_credits_granted: 0 }), ...marca })
+  // o último número é a hora em que a versão do site foi montada: na de antes da virada, a conta nasce como hoje, mesmo com o relógio já em janeiro
+  for (const [criada, cota, regra, montada] of [[VIRADA - 1, 10, undefined], [VIRADA, 15, 'segundo'], [VIRADA + 40 * 86_400_000, 15, 'segundo'], [VIRADA + 120_000, 10, undefined, VIRADA - 1], [VIRADA + 40 * 86_400_000, 10, undefined, VIRADA - 86_400_000], [VIRADA + 600_000, 15, 'segundo', VIRADA]]) {
+    const mundoGratis = naVersao(montada), custo15 = load()(CUSTO).creditCostForDuration('cinematic_ai', true, 15, regra ?? 'filme'), quando = criada + 60_000, iso = new Date(criada).toISOString()
+    // cadastro que dá o filme na hora, ou que o deixa a um clique: nos dois, a conta recebe o preço exato do filme grátis dela
+    const { db, L } = mundoGratis(quando, nova()), T = L(TESTE), daCarta = () => L(CONTA).regraDoNascimento(db, U, L(REGRA).regraDeQuemChega(criada)); assert.equal(await daCarta(), regra ?? 'filme', 'a carta que sai antes do crédito já diz o que vai entrar')
+    const r = await T.maybeActivateReverseTrial({ userId: U, email: 'a@example.org', userCreatedAt: iso, country: 'US' }); assert.equal(await daCarta(), regra ?? 'filme', 'e a que sai depois, o que entrou')
+    if (r.reason === 'on_request') { assert.equal(db.tabelas.profiles[0].credit_rule, regra); assert.equal((await T.claimOnRequestTrial(U)).claimed, true) } else assert.equal(r.activated, true, r.reason)
+    const c = db.tabelas.profiles[0]; assert.deepEqual([c.trial_status, c.video_credits, c.trial_credits_granted, c.credit_rule], ['active', cota, cota, regra], iso); assert.equal(c.video_credits - custo15, 0, 'o filme grátis zera a conta')
+    assert.equal(db.tabelas.events.find((e) => e.name === 'trial_credits_granted').metadata.credits, cota); assert.equal(T.isTrialActive({ ...c, trial_credits_used: cota }), false, 'e encerra o teste')
+    // o clique para pedir o filme, na conta que nasceu sem ele; sem conseguir ler a regra, nada é dado
+    const p = mundoGratis(quando, nova({ trial_status: 'on_request', credit_rule: regra })); assert.equal((await p.L(TESTE).claimOnRequestTrial(U)).claimed, true); assert.deepEqual([p.db.tabelas.profiles[0].video_credits, p.db.tabelas.profiles[0].trial_credits_granted], [cota, cota])
+    for (const semLer of [{ falhas: 1 }, { semColuna: true }]) { const cego = mundoGratis(quando, nova({ trial_status: 'on_request', credit_rule: regra }), semLer); assert.deepEqual([(await cego.L(TESTE).claimOnRequestTrial(U)).reason, cego.db.tabelas.profiles[0].video_credits], ['read_error', 0]) }
+    // quem não ganha filme grátis também nasce marcado, para a tela dizer o preço certo
+    for (const [email, pais, status] of [['a@mailinator.com', 'US', 'blocked'], ['a@example.org', 'NG', 'region_paid_only']]) { const s = mundoGratis(quando, nova()); await s.L(TESTE).maybeActivateReverseTrial({ userId: U, email, userCreatedAt: iso, country: pais }); assert.deepEqual([s.db.tabelas.profiles[0].trial_status, s.db.tabelas.profiles[0].credit_rule], [status, regra], status) }
+    // quem comprou sem conta, numa sessão aberta antes da virada, e só entra depois dela, fica com a regra da compra
+    for (const email of ['a@mailinator.com', 'a@example.org']) { const s = mundoGratis(quando, { ...nova(), plan: 'starter', has_paid: true, is_pro: true, video_credits: 40 }); await s.L(TESTE).maybeActivateReverseTrial({ userId: U, email, userCreatedAt: iso, country: 'US' }); assert.deepEqual([s.db.tabelas.profiles[0].credit_rule, s.db.tabelas.profiles[0].video_credits], [undefined, 40], email) }
+    // o filme grátis da semana completa até o preço dele, sem acumular
+    const antiga = nova({ trial_status: 'expired', credit_rule: regra, video_credits: 3, created_at: new Date(criada - 40 * 86_400_000).toISOString() })
+    const s = mundoGratis(quando, antiga); s.db.tabelas.events.push({ id: 'e0', user_id: U, name: 'free_weekly_film_granted', created_at: new Date(quando - 9 * 86_400_000).toISOString(), metadata: { country: 'US' } })
+    assert.equal(s.L('lib/freeWeeklyFilm.ts').freeWeeklyTopUp(3, regra), cota - 3); assert.equal(s.L('lib/freeWeeklyFilm.ts').freeWeeklyTopUp(cota, regra), 0)
+    const semana = await s.L(SEMANA).grantFreeWeeklyFilm(Object.assign(Object.create(s.db), { from: comFiltros(s.db) }), async () => true, { userId: U, country: 'US', now: quando }); assert.deepEqual([semana.reason, semana.granted, s.db.tabelas.profiles[0].video_credits], ['granted', cota - 3, cota])
+    { const c = mundoGratis(quando, { ...antiga, video_credits: 3 }); c.db.tabelas.events.push({ id: 'e0', user_id: U, name: 'free_weekly_film_granted', created_at: new Date(quando - 9 * 86_400_000).toISOString(), metadata: { country: 'US' } }); const de = comFiltros(c.db); let achou = 0
+      const nada = await c.L(SEMANA).grantFreeWeeklyFilm(Object.assign(Object.create(c.db), { from: (t) => { const q = de(t), select = q.select; q.select = (cols, o) => (cols === 'credit_rule' ? (achou++, { eq: () => ({ maybeSingle: async () => ({ data: null, error: { code: '42703' } }) }) }) : select(cols, o)); return q } }), async () => true, { userId: U, country: 'US', now: quando }); assert.deepEqual([nada.reason, nada.granted, c.db.tabelas.profiles[0].video_credits, achou], ['rule_read_failed', 0, 3, 1], 'sem ler a regra, o filme da semana não recarrega') }
+  }
+  // conta de antes da virada que só entra depois dela continua na regra de hoje
+  { const { db, L } = naVersao()(VIRADA + 3_600_000, nova()); const T = L(TESTE), r = await T.maybeActivateReverseTrial({ userId: U, email: 'a@example.org', userCreatedAt: new Date(VIRADA - 3_600_000).toISOString(), country: 'US' }); if (r.reason === 'on_request') await T.claimOnRequestTrial(U); assert.deepEqual([db.tabelas.profiles[0].video_credits, db.tabelas.profiles[0].credit_rule], [10, undefined]) }
+  // refazer o 1º filme devolve o que ele custa na regra da conta, até o mês do Starter dela
+  const { creditosDoRefazer: volta } = load()(REFAZER)
+  assert.deepEqual([volta(0), volta(9, 'cinematic_ai'), volta(10, 'cinematic_ai'), volta(35, 'cinematic_ai'), volta(150, 'cinematic_hollywood')], [10, 10, 10, 35, 40])
+  assert.deepEqual([volta(0, null, 'segundo'), volta(10, 'cinematic_ai', 'segundo'), volta(15, 'cinematic_ai', 'segundo'), volta(60, 'cinematic_ai', 'segundo'), volta(150, 'cinematic_hollywood', 'segundo'), volta(5, 'clip', 'segundo')], [15, 15, 15, 60, 60, 5])
+}, [
+  ['a conta nova nasce sem a marca', TESTE, '          ...marcaDaRegra, // KINEO-CREDITO-POR-SEGUNDO-2612 — na MESMA escrita do crédito\n', ''],
+  ['a conta nova recebe 10', OFERTA, "return regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS, regra) : TRIAL_GRANT_CREDITS_COPY", 'return TRIAL_GRANT_CREDITS_COPY'],
+  ['a conta nova nasce pelo relógio, e não pela versão do site', REGRA, ' && !montadaAntesDaVirada()', ''],
+  ['a regra da conta sai da hora do login', TESTE, 'regraDeQuemChega(createdAt)', 'regraDeQuemChega(Date.now())'],
+  ['a conta barrada nasce sem a marca', TESTE, "update(marcaDaRegra).eq('id', args.userId).eq('plan', 'free')", "update({}).eq('id', args.userId).eq('plan', 'free')"],
+  ['o primeiro acesso troca a regra de quem já comprou', TESTE, "update(marcaDaRegra).eq('id', args.userId).eq('plan', 'free')", "update(marcaDaRegra).eq('id', args.userId)"],
+  ['a conta de país pago nasce sem a marca', TESTE, '{ trial_status: REGION_PAID_ONLY_TRIAL_STATUS, ...marcaDaRegra }', '{ trial_status: REGION_PAID_ONLY_TRIAL_STATUS }'],
+  ['o pedido do filme ignora a regra da conta', TESTE, 'const creditoInicial = creditosDaContaNova(regraDoCredito)\n    for', "const creditoInicial = creditosDaContaNova('filme')\n    for"],
+  ['o filme da semana completa pela tabela de hoje', SEMANA, 'freeWeeklyTopUp(balance, regra)', 'freeWeeklyTopUp(balance)'],
+  ['refazer devolve 10 na regra nova', REFAZER, "if (regra === 'segundo') {", "if (regra === 'segundo' && (false as boolean)) {"],
+])
+
+// ── 7. as telas: planos, home, Studio, desenho e conta com a regra certa ─────────────────────────────────────────────────────────
+const LEITOR = 'lib/credits/regraNaTelaServer2701.ts', PLANOS = 'app/pricing/PricingClient.tsx', LAYOUT = 'app/(dashboard)/layout.tsx', CRIAR = 'app/create/[tab]/page.tsx', PAGINA_DE_PLANOS = 'app/pricing/page.tsx'
+const TELA_DE_HOJE = { conta: 'filme', compra: 'filme' }, TELA_NOVA = { conta: 'segundo', compra: 'segundo' }, ANTIGA_COMPRANDO = { conta: 'filme', compra: 'segundo' }
+/** As contas que uma tela faz. Nestes arquivos, toda chamada delas leva a regra, ou usa o gancho que já a carrega. */
+const CONTAS_DE_TELA = new Set(['creditosPorFilme', 'filmesPorTamanho', 'contaDeFilmes', 'alternativasDoPlano', 'planValueForPage', 'twoProductsModelForPage', 'cartoonPlans', 'precoDoGenerate', 'custoDoMotor', 'custoNoBotao', 'kidsCartoonCost', 'creditsPerReferenceVideo', 'videosPerMonth', 'filmsAndScenes', 'filmsOn', 'imagesFor', 'nanoBananasFor', 'voiceoversFor', 'bestCostPerFilm', 'conversionPlan', 'filmsLikeThis', 'getPostVideoCapacity', 'mrrFilmCapacity', 'calculatePlanFit', 'calculateLimitPurchaseFit', 'firstPurchaseCredits', 'cleanUpsellOffer', 'cleanUpsellFilmCost', 'filmCompleteCopy', 'filmCompleteStarterNumbers', 'filmReadyStarterFilmsLine', 'sameFilmCopy', 'readyCreditsLine', 'decideTrialBalanceBridge', 'decideTrialRepeatBeforeCheckout', 'selectedEpisodeOffer', 'starterMonthlyTerms', 'describeSeedanceMix', 'planLimitFor', 'planCapacityLine', 'seasonGuide', 'firstFilmOffer', 'repeatFilmCredits', 'custoDoEpisodio', 'serieEpisodeCost'])
+const TELAS = [PLANOS, 'app/KineoLanding.tsx', 'app/(dashboard)/generate/GenerateClient.tsx', 'app/(dashboard)/studio/StudioClient.tsx', 'app/(dashboard)/studio/create/page.tsx', 'app/(dashboard)/account/AccountClient.tsx', 'app/(dashboard)/history/HistoryClient.tsx', 'app/checkout/cancelled/page.tsx', 'app/film-complete/page.tsx',
+  'app/api/next-action/route.ts', 'app/api/season/route.ts', 'app/api/generate-video-fast/route.ts', 'app/api/gpt/handoff/go/route.ts', 'lib/library/libraryEpisode2Server.ts', 'lib/library/seasonGuide.ts', 'lib/billing/loadCreditBalanceNotice.ts', 'lib/growth/mrrFirstFilm.ts', 'components/MrrFirstFilm.tsx', 'components/library/LibraryCinema0912.tsx', 'lib/serieAuto/serieAuto.ts', 'lib/serieAuto/cron.ts',
+  ...['pricing/PlanoEmCartas', 'pricing/CreditosPorMotor', 'pricing/PlanValueStage', 'pricing/PlanFilmExample', 'pricing/PricingPlanEntry', 'homeZero/Planos', 'homeZero/TamanhoDoFilme', 'studio/StudioSimples', 'create/StudioNaMoldura', 'fluxoA/FilmeNoFluxo', 'fluxoA/CartoonNoFluxo', 'kidsCartoon/KidsCartoonTemplate', 'kidsCartoon/CartoonPlanDialog', 'AccountPanel', 'billing/SubscriberUpgradeNudge', 'CreditsTopupModal', 'CreditMinutesSummary', 'WelcomeOfferModal', 'ExitIntentOffer', 'PricingCards', 'TrialDowngradeModal', 'checkout/VoltaDosPlanos', 'checkout/ValorNoCheckout', 'offers/ConversionUpgrade', 'offers/ContinuationCreditModal', 'growth/PlanFitCard', 'growth/MrrEpisodeValue', 'growth/RecurringPlanValue', 'growth/SameFilmDownloadOffer', 'FilmReadyFullVersionUpsell'].map((c) => `components/${c}.tsx`)]
+/** O que não depende da regra: outro motor, ou oferta que não está à venda. */
+const SEM_REGRA = /^'(?:cinematic_hollywood|presenter|fast|studioLead)'?|INTRO_CREDITS|TOPUP_CREDITS|CARD_TRIAL|, 'fast'\)?$|'cinematic_hollywood'$/
+parte('telas', async (m) => {
+  const relogio = (quando) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }
+  const bancoDaTela = (perfil, erro = null) => { const p = {}; for (const f of ['select', 'eq', 'is', 'in', 'order', 'limit', 'gte', 'not']) p[f] = () => p; p.maybeSingle = p.single = async () => ({ data: erro ? null : perfil, error: erro }); p.then = (a, b) => Promise.resolve({ data: perfil ? [perfil] : [], error: erro, count: 0 }).then(a, b); return { auth: { getUser: async () => ({ data: { user: perfil ? { id: U, email: 'a@exemplo.test' } : null }, error: null }) }, from: () => p } }
+  // o servidor decide as duas regras de cada tela
+  const conta = (credit_rule, plan = 'free', is_pro = false) => ({ id: U, credit_rule, plan, is_pro })
+  for (const [quando, perfil, regras, erro] of [
+    [VIRADA - 1, null, TELA_DE_HOJE], [VIRADA - 1, conta(null), TELA_DE_HOJE], [VIRADA - 1, conta(null, 'basic', true), TELA_DE_HOJE], [VIRADA - 1, conta(null), TELA_DE_HOJE, { code: '42703' }],
+    [VIRADA, null, TELA_NOVA], [VIRADA, conta(null), ANTIGA_COMPRANDO], [VIRADA, conta('segundo'), TELA_NOVA], [VIRADA, conta(null, 'basic', true), TELA_DE_HOJE], [VIRADA, conta('filme', 'pro'), ANTIGA_COMPRANDO] /* plano de cortesia: sem assinatura, compra como quem chega */, [VIRADA, conta('segundo', 'starter', true), TELA_NOVA], [VIRADA, conta(null), TELA_NOVA, { code: '57014' }]]) {
+    const db = bancoDaTela(perfil, erro), ler = m.load({ mocks: { '@/lib/supabase/server': { createClient: () => db } }, globals: { Date: relogio(quando) } })(LEITOR).regrasNaTela, nome = JSON.stringify([quando - VIRADA, perfil, erro])
+    assert.deepEqual({ ...await ler() }, regras, nome); assert.deepEqual({ ...await ler(db, perfil && { id: U }) }, regras, nome)
+  }
+  // as telas de verdade
+  const trocas = Object.fromEntries([...TELAS, 'components/pricing/TwoProductsPricing.tsx', 'lib/marketingPrice.ts', 'lib/contaDeFilmes.ts', 'lib/create/filmNaMoldura.ts', 'lib/credits/regraNaTela2701.ts', LEITOR, PAGINA_DE_PLANOS, 'app/page.tsx', LAYOUT, CRIAR, 'app/checkout/cancelled/layout.tsx', 'app/film-complete/layout.tsx'].map((a) => [a, m.fonte(a)]))
+  process.env.KINEO_REVERSE_TRIAL_ENABLED = 'true'
+  // tela sem página em volta usa a regra do que é público (lib/credits/regraDaVitrine2612.ts). Aqui ela é escolhida, para o exame valer em qualquer dia: primeiro a de quem chega depois
+  globalThis.kineoRegraDaVitrine = 'segundo'; { const d = telasDoCredito(trocas); for (const tela of ['planos', 'home', 'studio', 'desenho']) assert.equal(d[tela](null), d[tela](TELA_NOVA), `${tela}: sem página em volta, a regra de quem chega`) }
+  globalThis.kineoRegraDaVitrine = 'filme'
+  const t = telasDoCredito(trocas), uso = telasDoCredito(trocas, 'tab=usage')
+  const cartoes = { filme: ['4 films a month 15 seconds, 10 credits each', '15 films a month 15 seconds, 10 credits each', '32 films a month 15 seconds, 10 credits each', '40 credits every month'], segundo: ['4 films a month 15 seconds, 15 credits each', '10 films a month 15 seconds, 15 credits each', '21 films a month 15 seconds, 15 credits each', '60 credits every month'] }
+  const mostra = (texto, frases, nome) => frases.forEach((f) => assert.ok(texto.includes(f), `${nome}: falta "${f}"`))
+  for (const tela of ['planos', 'home', 'studio', 'desenho']) assert.equal(t[tela](TELA_DE_HOJE), t[tela](null), `${tela}: a regra de hoje é a tela de hoje`)
+  assert.equal(uso.conta(TELA_DE_HOJE), uso.conta(null)); assert.equal(t.textosDaHome('filme'), t.textosDaHome())
+  for (const tela of ['planos', 'home']) { mostra(t[tela](TELA_DE_HOJE), cartoes.filme, tela); for (const v of [TELA_NOVA, ANTIGA_COMPRANDO]) mostra(t[tela](v), cartoes.segundo, tela) }
+  mostra(t.planos(TELA_DE_HOJE), ['A 15-second standard film costs 10 credits', 'Standard = 35 credits, Kling 4.0 = 150', 'Creator includes 150 (≈4 standard films)', '7 AI cartoons · 35 s', '(10 free credits'], 'planos')
+  mostra(t.planos(TELA_NOVA), ['A 15-second standard film costs 15 credits', 'Standard = 60 credits, Kling 4.0 = 150', 'Starter includes 60 credits/month (≈1 standard film)', 'Creator includes 150 (≈2 standard films)', '4 AI cartoons · 35 s', '(15 free credits', 'Standard · 60 s 1 2 5'], 'planos')
+  mostra(t.textosDaHome('segundo'), ['≈ 2 finished films', '≈ 5 finished films', 'Starter at $9.00 for 60 credits', 'New accounts get 15 credits'], 'home'); mostra(t.textosDaHome('filme'), ['≈ 4 finished films', 'Starter at $9.00 for 40 credits', 'New accounts get 10 credits'], 'home')
+  // o botão mostra o preço desta conta: a antiga continua na dela, mesmo com os planos já na regra nova
+  assert.equal(t.studio(ANTIGA_COMPRANDO), 'Generate 35 for 60 s'); assert.equal(t.studio(TELA_NOVA), 'Generate 60 for 60 s'); assert.equal(t.desenho(ANTIGA_COMPRANDO), 'Make 21 for 35 s'); assert.equal(t.desenho(TELA_NOVA), 'Make 35 for 35 s')
+  mostra(uso.conta(TELA_DE_HOJE), ['Monthly allowance 40', 'Creator 4 AI films / month · 150 credits'], 'conta'); mostra(uso.conta(ANTIGA_COMPRANDO), ['Monthly allowance 40', 'Creator 2 AI films / month'], 'conta'); mostra(uso.conta(TELA_NOVA), ['Monthly allowance 60', 'Starter 1 AI film / month · 60 credits', 'Creator 2 AI films / month · 150 credits', 'Studio 5 AI films / month · 320 credits'], 'conta')
+  { const { filmesPorTamanho, contaDeFilmes } = t.carrega('lib/contaDeFilmes'), tabela = (regra, creditos) => creditos.map((c) => [15, 30, 60].map((s) => filmesPorTamanho(c, s, regra))); assert.deepEqual(tabela('segundo', [60, 150, 320]), [[4, 2, 1], [10, 5, 2], [21, 10, 5]], 'os números aprovados'); assert.deepEqual(tabela(undefined, [40, 150, 320]), [[4, 2, 1], [15, 8, 4], [32, 17, 9]]); assert.deepEqual([contaDeFilmes(320, 'segundo').padrao60, contaDeFilmes(320, 'segundo').kling60, contaDeFilmes(320).kling60], [5, 2, 2]) }
+  // cada página entrega a regra lida no servidor
+  const { RegrasDoCredito } = t.carrega('lib/credits/regraNaTela2701'), acha = (e) => (!e || typeof e !== 'object' ? null : e.type === RegrasDoCredito ? e.props.valor : [e.props?.children].flat(9).map(acha).find(Boolean) ?? null)
+  const semLer = { conta: 'segundo', compra: 'segundo' }, paginas = telasDoCredito(trocas, '', { '@/lib/supabase/server': { __esModule: true, createClient: () => bancoDaTela(conta('segundo', 'starter', true)) }, 'next/headers': { __esModule: true, headers: () => new Headers(), cookies: () => ({ get: () => undefined, getAll: () => [] }) } })
+  const achaNela = (e, R = paginas.carrega('lib/credits/regraNaTela2701').RegrasDoCredito) => (!e || typeof e !== 'object' ? null : e.type === R ? e.props.valor : [e.props?.children].flat(9).map((x) => achaNela(x, R)).find(Boolean) ?? null)
+  assert.deepEqual({ ...achaNela(await paginas.carrega('app/page').default({ searchParams: {} })) }, semLer, 'home'); assert.deepEqual({ ...achaNela(await paginas.carrega('app/(dashboard)/layout').default({ children: null })) }, semLer, 'telas de dentro')
+  assert.deepEqual({ ...achaNela(await paginas.carrega('app/create/[tab]/page').default({ params: { tab: 'film' }, searchParams: {} })) }, semLer, 'criar'); { const p = paginas.carrega('app/pricing/page').default({ searchParams: {} }); assert.deepEqual({ ...achaNela(await p.type(p.props)) }, semLer, 'planos') }
+  for (const l of ['app/checkout/cancelled/layout', 'app/film-complete/layout']) assert.deepEqual({ ...achaNela(await paginas.carrega(l).default({ children: null })) }, semLer, l)
+  void acha
+  // página pública não usa a peça do painel logado: o Next guarda uma lista de arquivos por peça, e a página baixaria o painel inteiro (app/CascaDaHome.tsx)
+  for (const [tela, fachada] of [['app/page.tsx', 'CascaDaHome'], [PAGINA_DE_PLANOS, 'RegrasDosPlanos'], ['app/checkout/cancelled/layout.tsx', 'RegrasDoCancelado'], ['app/film-complete/layout.tsx', 'RegrasDaVersaoCompleta']])
+    assert.ok(m.fonte(tela).includes(`import { RegrasDoCredito } from './${fachada}'`), `${tela}: a peça do painel`)
+  // e nenhuma conta de tela ficou sem a regra
+  for (const arquivo of TELAS) {
+    const fonte = ts.createSourceFile(arquivo, m.fonte(arquivo), ts.ScriptTarget.ES2022, true, ts.ScriptKind.TSX), gancho = /useCustoDoFilme\(\)/.test(fonte.text), faltas = []
+    const olha = (n) => {
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
+        const nome = n.expression.text, args = n.arguments.map((a) => a.getText(fonte)).join(', ')
+        if (CONTAS_DE_TELA.has(nome) && !/regra|Regra/.test(args) && !SEM_REGRA.test(args) && !(nome === 'custoDoMotor' && gancho)) faltas.push(`${nome}(${args.slice(0, 60)})`)
+        if (nome === 'creditCostForDuration' && !gancho && !/regra|Regra/.test(args)) faltas.push(`${nome}(${args.slice(0, 60)})`)
+      }
+      if (ts.isImportSpecifier(n) && n.name.text === 'TIER_CREDITS' && !['app/(dashboard)/account/AccountClient.tsx', 'components/AccountPanel.tsx', 'components/pricing/PlanValueStage.tsx', 'components/offers/ContinuationCreditModal.tsx', 'components/FilmReadyFullVersionUpsell.tsx'].includes(arquivo)) faltas.push('TIER_CREDITS sem regra')
+      ts.forEachChild(n, olha)
+    }
+    olha(fonte); assert.deepEqual(faltas, [], `${arquivo}: conta de tela sem a regra`)
+  }
+}, [
+  ['quem já assina vê os planos pela regra nova', LEITOR, 'compra: regraNaCompra({ regra: conta, assina: jaAssina(data) }, deQuemChega)', 'compra: deQuemChega'],
+  ['a conta antiga vê o próprio preço pela regra nova', LEITOR, 'const conta = lerRegraDoCredito(data.credit_rule)', 'const conta = deQuemChega'],
+  ['o cartão de planos conta filmes pela tabela de hoje', 'components/pricing/PlanoEmCartas.tsx', 'props.segundos, useRegraDaCompra())', 'props.segundos)'],
+  ['os planos da home contam filmes pela tabela de hoje', 'components/homeZero/Planos.tsx', 'tamanho, regra)', 'tamanho)'],
+  ['o preço de cada filme na home é o de hoje', 'components/homeZero/TamanhoDoFilme.tsx', 'creditosPorFilme(segundos, regra)', 'creditosPorFilme(segundos)'],
+  ['o Starter aparece com 40 na regra nova', 'lib/credits/regraNaTela2701.ts', 'return creditosDosPlanos(useRegraDaCompra())', "return creditosDosPlanos('filme')"],
+  ['o botão do Studio mostra o preço de hoje', 'lib/create/filmNaMoldura.ts', 'f.duracao, f.regra) :', 'f.duracao) :'],
+  ['o botão do desenho mostra o preço da compra, não o da conta', 'components/kidsCartoon/KidsCartoonTemplate.tsx', "import { useRegraDaConta } from '@/lib/credits/regraNaTela2701'", "import { useRegraDaCompra as useRegraDaConta } from '@/lib/credits/regraNaTela2701'"],
+  ['a conta mostra a cota do plano pela regra da compra', 'app/(dashboard)/account/AccountClient.tsx', 'planLimitFor(tier, regraDaConta)', 'planLimitFor(tier, regraDaCompra)'],
+  ['a página de planos não entrega a regra', PAGINA_DE_PLANOS, 'const plans = <PlanosNaRegra>{pagina}</PlanosNaRegra>', 'const plans = <>{pagina}</>'],
+  ['a tela de criar não entrega a regra', CRIAR, '<RegrasDoCredito valor={await regrasNaTela()}>', '<RegrasDoCredito valor={{ conta: "filme", compra: "filme" }}>'],
+  ['as telas de dentro não entregam a regra', LAYOUT, 'valor={await regrasNaTela(supabase, user)}', "valor={{ conta: 'filme', compra: 'filme' }}"],
+  ['a página de planos usa a peça do painel logado', PAGINA_DE_PLANOS, "from './RegrasDosPlanos'", "from '@/lib/credits/regraNaTela2701'"],
+  ['o aviso de saldo baixo usa o preço de hoje', 'lib/billing/loadCreditBalanceNotice.ts', 'creditCostForDuration(quality, true, film.duration, regra)', 'creditCostForDuration(quality, true, film.duration)'],
+  ['uma conta do filme pronto fica sem a regra', 'app/(dashboard)/generate/GenerateClient.tsx', 'kineo1Allowed: kineo1Shown, regra: regraDaCompra })', 'kineo1Allowed: kineo1Shown })'],
+])
+
+// ── quem roda ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const [, , filtro = '', pedaco = 'tudo', daCena = ''] = process.argv, FATIA = /^([1-9])\/([1-9])$/
+const soCena = pedaco !== 'tudo' && pedaco !== '0' && !FATIA.test(pedaco) ? pedaco : undefined, fatia = FATIA.exec(soCena ? daCena : pedaco)?.slice(1).map(Number)
+/** As contraprovas destas partes levam minutos. Sem argumento, a bateria roda só as cenas delas: caixa, trilhos, banco, pedido 1/4, 2/4, 3/4 e 4/4 vão em linhas próprias. */
+const PESADAS = ['caixa', 'trilhos', 'banco', 'pedido']
+const erros = []
+let provas = 0
+for (const { nome, exame, contraprovas } of partes.filter((p) => p.nome.startsWith(filtro))) {
+  if (!fatia) try { await exame(mundo(), soCena) } catch (e) { erros.push(nome); console.log(`FALHOU ${nome}: ${String(e?.stack ?? e).split('\n').slice(0, 6).join(' | ')}`); continue }
+  let vivas = 0
+  const provar = pedaco === '0' || daCena === '0' || (!filtro && PESADAS.includes(nome)) ? [] : contraprovas.filter((t) => !soCena || t[4] === soCena).filter((_, i) => !fatia || i % fatia[1] === fatia[0] - 1)
+  for (const troca of provar) {
+    let acusou = null
+    try { await exame(mundo(troca), troca[4]) } catch (e) { acusou = String(e?.message ?? e) }
+    if (process.env.VER_CONTRAPROVAS) console.log(`· ${nome}: ${troca[0]} → ${String(acusou).replace(/\s+/g, ' ').slice(0, 170)}`)
+    if (acusou === null) { vivas++; erros.push(`${nome}: ${troca[0]}`); console.log(`CONTRAPROVA VIVA ${nome}: ${troca[0]}`) }
+    else if (/sem âncora única/.test(acusou)) { vivas++; erros.push(`${nome}: ${troca[0]}`); console.log(`CONTRAPROVA SEM ALVO ${nome}: ${acusou}`) }
+    else provas++
+  }
+  if (!vivas) console.log(`ok ${nome} (${provar.length} contraprovas)`)
+}
+if (erros.length) { console.log(`${erros.length} problema(s)`); process.exit(1) }
+console.log(`crédito por segundo: tudo certo, ${provas} contraprovas acusadas${filtro ? '' : `. As de ${PESADAS.join(', ')} rodam pelo nome da parte`}`)

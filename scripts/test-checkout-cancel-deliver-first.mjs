@@ -140,12 +140,14 @@ function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'start
     '@/lib/growth/checkoutCancelledRecovery': policy,
     '@/lib/create/editorAttempt': load('lib/create/editorAttempt.ts'),
     '@/lib/checkoutPricing': load('lib/checkoutPricing.ts'),
+    '@/lib/credits/regraNaTela2701': { useRegraDaConta: () => 'filme', useRegraDaCompra: () => 'filme', useCreditosDosPlanos: () => load('lib/checkoutPricing.ts').TIER_CREDITS, useCustoDoFilme: () => load('lib/credits/engineCost.ts').creditCostForDuration }, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/growth/autopilotCheckoutReturn': load('lib/growth/autopilotCheckoutReturn.ts'),
     '@/lib/growth/planFitCheckout': { readPlanFitCheckoutReturn: () => null },
     '@/lib/growth/umaSuperficie0912': { marcarStripeAberta0912() {} },
     '@/components/studio/useEpisodeReturn': { useEpisodeReturn: () => ({ retry: href => href }) },
     '@/components/pricing/usePrimeiroMes': { useOfertasDaVolta: () => ({ primeiroMes: false, anual: null, parceiro: false, estado: 'lido' }) }, // o 1º mês é provado em test-primeiro-mes-nas-telas-2512
     '@/components/FreeTierOfferProvider': { useFreeTierOffer: () => null },
+    '@/lib/freeTierOffer': { creditosDaContaNova: load('lib/freeTierOffer.ts').creditosDaContaNova }, // KINEO-CREDITO-VITRINE-2612 — o crédito que a conta recebeu
     '@/components/checkout/SavedPlanActions': { useSavedPlanRelease: () => false, shouldPrioritizeSavedPlan: () => false },
     '@/lib/analytics': { trackEvent: (name, data) => events.push([name, data]) },
     '@/lib/trackClick': { trackCheckoutClick() {} },

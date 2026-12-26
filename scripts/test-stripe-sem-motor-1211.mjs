@@ -18,7 +18,7 @@ function battery(src) {
   const c = src[CTX]
   if (!c.includes('`${input.credits} credits a month · up to ${outputCount} standard ${TRIAL_BALANCE_BRIDGE_DURATION}s films · Cancel anytime`')) p.push('a ponte do saldo não diz "standard Ns films"')
   if (c.includes('MiniMax H3 Turbo ${TRIAL_BALANCE_BRIDGE_DURATION}s films')) p.push('a ponte do saldo voltou a citar o motor')
-  if (!c.includes('const outputCount = Math.floor(input.credits / TRIAL_BALANCE_BRIDGE_COST)')) p.push('a conta de quantos filmes mudou')
+  if (!c.includes("const outputCount = Math.floor(input.credits / (input.regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_BALANCE_BRIDGE_DURATION, input.regra) : TRIAL_BALANCE_BRIDGE_COST))")) p.push('a conta de quantos filmes mudou')
   if (!c.includes("export const CHECKOUT_KLING4_PROMO_LINE = 'Kling 4.0 free for 30 days (up to 3 films a day)'")) p.push('a promo do Kling 4 foi reescrita (era para só listar)')
   const r = src[ROUTE]
   if (!r.includes('· Covers your ${planFitContext.plan_fit_monthly_videos} video${planFitContext.plan_fit_monthly_videos')) p.push('a linha do plano que cabe não ficou "Covers your N video(s)"')
@@ -40,7 +40,7 @@ const muta = (rel, from, to) => {
 const MUTANTES = [
   ['MiniMax volta na ponte', muta(CTX, 'up to ${outputCount} standard ${TRIAL_BALANCE_BRIDGE_DURATION}s films', 'up to ${outputCount} MiniMax H3 Turbo ${TRIAL_BALANCE_BRIDGE_DURATION}s films')],
   ['motor volta no plano que cabe', muta(ROUTE, '· Covers your ${planFitContext.plan_fit_monthly_videos} video', '· Covers your ${planFitContext.plan_fit_monthly_videos} ${engineName(planFitContext.plan_fit_planned_engine)} video')],
-  ['conta mudou', muta(CTX, 'const outputCount = Math.floor(input.credits / TRIAL_BALANCE_BRIDGE_COST)', 'const outputCount = Math.ceil(input.credits / TRIAL_BALANCE_BRIDGE_COST)')],
+  ['conta mudou', muta(CTX, 'const outputCount = Math.floor(input.credits / (input.regra', 'const outputCount = Math.ceil(input.credits / (input.regra')],
   ['promo reescrita', muta(CTX, "'Kling 4.0 free for 30 days (up to 3 films a day)'", "'Premium films free for 30 days (up to 3 films a day)'")],
 ]
 let killed = 0

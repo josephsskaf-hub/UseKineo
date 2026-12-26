@@ -1,5 +1,6 @@
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const MRR_FIRST_FILM_ENABLED = true
 export const MRR_FIRST_FILM_VERSION = 'mrr_first_film_20261001_v1'
@@ -13,9 +14,9 @@ export type FirstFilmFacts = {
   balance: number | null
 }
 
-export function firstFilmOffer(f: FirstFilmFacts) {
+export function firstFilmOffer(f: FirstFilmFacts, regra?: RegraDoCredito) {
   const seconds = SEEDANCE_SHORT_SECONDS
-  const cost = creditCostForDuration('cinematic_ai', true, seconds)
+  const cost = creditCostForDuration('cinematic_ai', true, seconds, regra)
   if (!f.historyEmpty || f.trialActive !== true || f.hasPaid !== false || !f.shortFilmAllowed
     || f.balance === null || !Number.isFinite(f.balance) || !Number.isFinite(cost) || cost <= 0 || f.balance < cost) return null
   return { seconds, cost }

@@ -18,6 +18,7 @@ import {
   type CheckoutTier,
 } from '@/lib/checkoutPricing'
 import { CHECKOUT_PAYMENT_GUIDANCE_COMPACT } from '@/lib/growth/checkoutPaymentGuidance'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   PLAN_FIT_CARD_RENDERED_EVENT,
   PLAN_FIT_CTA_VIEW_EVENT,
@@ -153,17 +154,18 @@ export default function PlanFitCard({
     [verifyEligibility],
   )
 
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
   const probe = useMemo(
-    () => calculatePlanFit({ quality, seconds, monthlyFilms: 1, currency, kineo1Allowed }),
-    [quality, seconds, currency, kineo1Allowed],
+    () => calculatePlanFit({ quality, seconds, monthlyFilms: 1, currency, kineo1Allowed, regra }),
+    [quality, seconds, currency, kineo1Allowed, regra],
   )
   const defaultResult = useMemo(
-    () => calculatePlanFit({ quality, seconds, monthlyFilms: DEFAULT_PLAN_FIT_MONTHLY_FILMS, currency, kineo1Allowed }),
-    [quality, seconds, currency, kineo1Allowed],
+    () => calculatePlanFit({ quality, seconds, monthlyFilms: DEFAULT_PLAN_FIT_MONTHLY_FILMS, currency, kineo1Allowed, regra }),
+    [quality, seconds, currency, kineo1Allowed, regra],
   )
   const result = useMemo(
-    () => calculatePlanFit({ quality: plannedQuality, seconds, monthlyFilms, currency, kineo1Allowed }),
-    [plannedQuality, seconds, monthlyFilms, currency, kineo1Allowed],
+    () => calculatePlanFit({ quality: plannedQuality, seconds, monthlyFilms, currency, kineo1Allowed, regra }),
+    [plannedQuality, seconds, monthlyFilms, currency, kineo1Allowed, regra],
   )
 
   useEffect(() => {
@@ -320,7 +322,7 @@ export default function PlanFitCard({
     source: 'preset' | 'same_engine_capacity' | 'lower_plan_capacity' = 'preset',
   ) {
     setMonthlyFilms(value)
-    const next = calculatePlanFit({ quality: plannedQuality, seconds, monthlyFilms: value, currency, kineo1Allowed })
+    const next = calculatePlanFit({ quality: plannedQuality, seconds, monthlyFilms: value, currency, kineo1Allowed, regra })
     emit('plan_fit_monthly_target_selected', {
       selection_source: source,
       source_engine: quality,

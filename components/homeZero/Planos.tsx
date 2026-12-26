@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import HomePricingCheckoutLink, { HomePricingCheckoutGroup } from '@/components/HomePricingCheckoutLink'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import LandingPlanPrice from '@/components/LandingPlanPrice'
-import { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
+import { ANNUAL_PRICES, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
+import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown'
 import { TAMANHO_DE_ENTRADA, filmesPorTamanho, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
@@ -83,6 +84,7 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
   const [anual, setAnual] = useState(false)
   const [aberto, setAberto] = useState<string | null>(null)
   const [tamanho, setTamanho] = useState<TamanhoDoFilme>(TAMANHO_DE_ENTRADA)
+  const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   // NATAL-NA-HOME-2512 — a mesma leitura da página de planos: sem a resposta do servidor para esta pessoa, vale o preço de lista.
   const mesCom30 = useWelcomeOffers().monthly.deadlineMs !== null
   return <section id="pricing" className="hz-planos" aria-labelledby="hz-planos-titulo">
@@ -96,7 +98,7 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
     </div>
     <HomePricingCheckoutGroup isSignedIn={signedIn}><div className="hz-tres">
       {PLANOS.map(({ tier, nome, para, botao, ritmo }, i) => {
-        const quantos = filmesPorTamanho(TIER_CREDITS[tier], tamanho)
+        const quantos = filmesPorTamanho(TIER_CREDITS[tier], tamanho, regra)
         const primeiroMes = WELCOME20_SITE_OFFER_LIVE && tier !== 'starter'
         return <article key={tier} className="hz-plano" data-tier={tier}>
           <p className="hz-conta" aria-live="polite"><b key={tamanho}>{quantos}</b><span>{t(quantos === 1 ? 'film a month' : 'films a month')}

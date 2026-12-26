@@ -772,7 +772,7 @@ const MUTANTES = [
   ['sem duração, sempre 35 s', MCP, '    input.duration = best?.duration ??', '    void best; input.duration = input.duration ??'],
   ['oferece o que a conta não faz', MCP, "(d === 15 ? aspect === '9:16' : payingPlan !== false)", "(d === 15 ? aspect === '9:16' : true)"],
   ['oferece 15 s na horizontal', MCP, "(d === 15 ? aspect === '9:16' : payingPlan !== false)", '(d === 15 || payingPlan !== false)'],
-  ['a régua do plano não é lida', TOOLS, 'return { credits, plan, canRender: true, payingPlan }', 'return { credits, plan, canRender: true }'],
+  ['a régua do plano não é lida', TOOLS, 'return { credits, plan, canRender: true, payingPlan, regra }', 'return { credits, plan, canRender: true, regra }'],
   ['a recusa não diz o que cabe', MCP, "Nothing was charged. ${fits} Plans", 'Nothing was charged. Plans'],
   ['criar filme diz que não gasta', MCP, "destructiveHint: true, idempotentHint: true, openWorldHint: true }", "destructiveHint: false, idempotentHint: true, openWorldHint: true }"],
   ['oferece 90 s', MCP, "duration: { type: 'integer', enum: lengths,", "duration: { type: 'integer', enum: [...STUDIO_DURATIONS],"],

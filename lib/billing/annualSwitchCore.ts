@@ -200,7 +200,7 @@ function switchFacts(profile: AnnualSwitchProfile, sub: Stripe.Subscription, off
   // KINEO-ANUAL-2o-MES-COERENCIA-2026-10-08 — o plano entra na regra: mensal vigente = o anual do site.
   const expectedUsd = annualUsdForOffer(offer, monthlyMinor, tierPick.tier)
   const credits = tierPick.tier && monthlyMinor && expectedUsd && currency
-    ? annualSwitchCredits(tierPick.tier, monthlyMinor, expectedUsd * 100, currency)
+    ? annualSwitchCredits(tierPick.tier, monthlyMinor, expectedUsd * 100, currency, metadata)
     : null
   const blockers = annualSwitchBlockers({
     status: sub.status ?? null,

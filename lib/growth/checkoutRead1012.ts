@@ -1,5 +1,6 @@
 import { CHECKOUT_GATE_HEADERS, checkoutGateHtml } from './checkoutRobotGate'
 import { checkoutGatePlan } from './checkoutGatePlan0312'
+import { contaNaConfirmacao } from './checkoutConta2612' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { GUEST_CHECKOUT_NONCE_COOKIE, GUEST_CHECKOUT_NONCE_MAX_AGE_SECONDS } from './guestCheckout'
 
 type CheckoutRequest = Request & { cookies: { get(name: string): { value: string } | undefined } }
@@ -19,5 +20,5 @@ export function checkoutReadResponse(request: CheckoutRequest): Response {
     const nonce = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
     headers.append('Set-Cookie', `${GUEST_CHECKOUT_NONCE_COOKIE}=${nonce}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${GUEST_CHECKOUT_NONCE_MAX_AGE_SECONDS}${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`)
   }
-  return new Response(head ? null : checkoutGateHtml('confirmation', checkoutGatePlan(query)), { status: 200, headers })
+  return new Response(head ? null : checkoutGateHtml('confirmation', checkoutGatePlan(query), contaNaConfirmacao(query)), { status: 200, headers })
 }
