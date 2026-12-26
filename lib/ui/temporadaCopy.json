@@ -127,7 +127,9 @@
   "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} episodios nuevos de 30 segundos, con el mismo personaje de tu película.",
   "Write my season": "Escribir mi temporada",
   "Free to read. {price} to film all {n}, one payment.": "Leerla es gratis. {price} por filmar los {n}, un solo pago.",
-  "Not now": "Ahora no"
+  "Not now": "Ahora no",
+  "Not filmed": "Sin filmar",
+  "Filming stopped because the payment was returned or disputed. Your ready episodes stay here.": "La filmación se detuvo porque el pago fue devuelto o disputado. Tus episodios listos se quedan aquí."
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -257,7 +259,9 @@
   "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} neue Folgen mit je 30 Sekunden, mit derselben Figur wie in deinem Film.",
   "Write my season": "Meine Staffel schreiben",
   "Free to read. {price} to film all {n}, one payment.": "Lesen ist kostenlos. {price}, um alle {n} zu filmen, einmalig.",
-  "Not now": "Jetzt nicht"
+  "Not now": "Jetzt nicht",
+  "Not filmed": "Nicht gefilmt",
+  "Filming stopped because the payment was returned or disputed. Your ready episodes stay here.": "Der Dreh wurde beendet, weil die Zahlung zurückgegeben oder angefochten wurde. Deine fertigen Folgen bleiben hier."
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -387,7 +391,9 @@
   "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} nouveaux épisodes de 30 secondes, avec le même personnage que dans ton film.",
   "Write my season": "Écrire ma saison",
   "Free to read. {price} to film all {n}, one payment.": "La lire est gratuit. {price} pour filmer les {n}, en une fois.",
-  "Not now": "Pas maintenant"
+  "Not now": "Pas maintenant",
+  "Not filmed": "Non filmé",
+  "Filming stopped because the payment was returned or disputed. Your ready episodes stay here.": "Le tournage s’est arrêté car le paiement a été remboursé ou contesté. Tes épisodes prêts restent ici."
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -517,7 +523,9 @@
   "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} nuovi episodi da 30 secondi, con lo stesso personaggio del tuo film.",
   "Write my season": "Scrivi la mia stagione",
   "Free to read. {price} to film all {n}, one payment.": "Leggerla è gratis. {price} per girarli tutti e {n}, un solo pagamento.",
-  "Not now": "Non ora"
+  "Not now": "Non ora",
+  "Not filmed": "Non girato",
+  "Filming stopped because the payment was returned or disputed. Your ready episodes stay here.": "Le riprese si sono fermate perché il pagamento è stato restituito o contestato. I tuoi episodi pronti restano qui."
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -647,7 +655,9 @@
   "{n} new episodes, 30 seconds each, with the same character as your film.": "Новых серий: {n}, по 30 секунд, с тем же персонажем, что в твоём фильме.",
   "Write my season": "Написать мой сезон",
   "Free to read. {price} to film all {n}, one payment.": "Читать бесплатно. {price} за съёмку всех серий ({n}), один платёж.",
-  "Not now": "Не сейчас"
+  "Not now": "Не сейчас",
+  "Not filmed": "Не снята",
+  "Filming stopped because the payment was returned or disputed. Your ready episodes stay here.": "Съёмка остановлена: платёж возвращён или оспорен. Готовые серии остаются здесь."
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -777,7 +787,9 @@
   "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} פרקים חדשים של 30 שניות, עם אותה דמות מהסרט שלך.",
   "Write my season": "לכתוב את העונה שלי",
   "Free to read. {price} to film all {n}, one payment.": "הקריאה בחינם. {price} לצילום כל {n} הפרקים, תשלום אחד.",
-  "Not now": "לא עכשיו"
+  "Not now": "לא עכשיו",
+  "Not filmed": "לא צולם",
+  "Filming stopped because the payment was returned or disputed. Your ready episodes stay here.": "הצילומים נעצרו כי התשלום הוחזר או שהוגשה עליו מחלוקת. הפרקים המוכנים שלך נשארים כאן."
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -907,7 +919,9 @@
   "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} nieuwe afleveringen van 30 seconden, met hetzelfde personage als in je film.",
   "Write my season": "Schrijf mijn seizoen",
   "Free to read. {price} to film all {n}, one payment.": "Lezen is gratis. {price} om alle {n} te filmen, één betaling.",
-  "Not now": "Niet nu"
+  "Not now": "Niet nu",
+  "Not filmed": "Niet gefilmd",
+  "Filming stopped because the payment was returned or disputed. Your ready episodes stay here.": "Het filmen is gestopt omdat de betaling is teruggestort of betwist. Je afleveringen die klaar zijn blijven hier."
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -1037,6 +1051,8 @@
   "{n} new episodes, 30 seconds each, with the same character as your film.": "Nowe odcinki: {n}, po 30 sekund, z tą samą postacią co w twoim filmie.",
   "Write my season": "Napisz mój sezon",
   "Free to read. {price} to film all {n}, one payment.": "Czytanie jest darmowe. {price} za nakręcenie wszystkich ({n}), jedna płatność.",
-  "Not now": "Nie teraz"
+  "Not now": "Nie teraz",
+  "Not filmed": "Nienakręcony",
+  "Filming stopped because the payment was returned or disputed. Your ready episodes stay here.": "Kręcenie zatrzymano, bo płatność zwrócono lub zakwestionowano. Twoje gotowe odcinki zostają tutaj."
  }
 }
