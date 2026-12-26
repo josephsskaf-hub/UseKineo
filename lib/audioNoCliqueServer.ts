@@ -70,7 +70,8 @@ export function vozClassicaAquecivel(a: {
   const principal = computeVoiceoverCacheKey({ script: a.script, voice: identity.voice, speed: identity.speed, model: `${model}|engine=${VOICEOVER_ENGINE_VERSION}` }), chave = a.reserva ? chaveDaReserva2212(principal) : principal
   const produzir = async (): Promise<boolean> => {
     if (await lookupCachedVoiceover(chave)) return true
-    const audio = await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { prazoMs: a.prazoMs, ...(a.reserva ? { reserva: true } : {}) }) // KINEO-FILTROS-2-3-0112 (c)
+    const audio = a.reserva ? await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { reserva: true }) // VOZ-INGLES-TEMPO-2612
+      : await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { prazoMs: a.prazoMs }) // KINEO-FILTROS-2-3-0112 (c)
     if (!audio || audio.length === 0) return false
     const duration = estimateMp3DurationSeconds(audio)
     if (!(duration > 0.5)) return false
