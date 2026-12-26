@@ -8559,12 +8559,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         let envioAntes1311 = envioDoJuiz2612(classicScenePrompts)
         let vFicha = await esperarJuizDoPlano(iniciarJuizDoPlano({ ...envioAntes1311, engine: 'kling4', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true })) // KINEO-FICHA-ANTES-DO-RENDER-1311
         // KINEO-FICHA-CERTA-2612 — a ficha que o juiz provou errada é corrigida com as palavras da história, no elenco e em todos os planos, antes da folha do rosto e das imagens
-        if (typeof agirNaFicha2612 === 'function' && personagem.ativo && !estrelaFicha && !desenhoInfantil.ativo && !romanceAdulto.ativo) {
+        if (typeof agirNaFicha2612 === 'function' && personagem.ativo && !customLead && !estrelaFicha && !desenhoInfantil.ativo && !romanceAdulto.ativo) {
           const certa2612 = await agirNaFicha2612({ veredito: vFicha, prompts: classicScenePrompts, elenco: elencoDoAjuste, pedido: prompt, falas: scenes.map((s) => s.voiceover ?? ''), trocar: trocarFichaNoPrompt,
             julgar: (ps) => esperarJuizDoPlano(iniciarJuizDoPlano({ ...envioDoJuiz2612(ps), engine: 'kling4', pedido: prompt, verbatim, seconds: duration, conferirCenaA2: true }, { tetoMs: FICHA_CERTA_RELEITURA_MS }), FICHA_CERTA_RELEITURA_MS) })
           if (certa2612?.relato.acao === 'corrigiu') {
             for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = certa2612.prompts[i]
-            elencoDoAjuste.splice(0, elencoDoAjuste.length, ...certa2612.elenco)
+            elencoDoAjuste.splice(0, elencoDoAjuste.length, ...certa2612.elenco); if (qualitySnapshot) qualitySnapshot.characters = snapshotCast([...elencoDoAjuste], customLead) // a série herda a ficha certa
             vFicha = certa2612.veredito; envioAntes1311 = envioDoJuiz2612(classicScenePrompts)
           }
           if (certa2612) void writeServerEvent({ name: FICHA_CERTA_EVENTO_2612, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { ...certa2612.relato, generation_id: generationId, dry_run: body.dry_run === true } }).catch(() => false) // só contagens, nunca texto
@@ -8579,7 +8579,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     } // KINEO-FICHA-ANTES-DO-RENDER-1311
     // KINEO-FICHA-CERTA-2612 — o filme em blocos: ninguém entregava o texto dele ao juiz (35 de 35 sem leitura). Com personagem, o juiz lê aqui, antes das imagens, e a ficha provada errada é corrigida do mesmo jeito.
     // Só a ficha: as outras acusações ficam no evento. Prazo ou erro = o filme de hoje.
-    if (!kling4TrialCandidate && typeof agirNaFicha2612 === 'function' && FICHA_CERTA_NOS_BLOCOS_2612 === 'public' && viaMultiBloco0612.ativa && !qualidadeHerdada && personagem.ativo && !estrelaFicha && !desenhoInfantil.ativo && !romanceAdulto.ativo && elencoDoAjuste.length > 0) {
+    if (!kling4TrialCandidate && typeof agirNaFicha2612 === 'function' && FICHA_CERTA_NOS_BLOCOS_2612 === 'public' && viaMultiBloco0612.ativa && !qualidadeHerdada && personagem.ativo && !customLead && !estrelaFicha && !desenhoInfantil.ativo && !romanceAdulto.ativo && elencoDoAjuste.length > 0) {
       try {
         const falasDosBlocos2612 = scenes.map((s) => s.voiceover ?? '')
         const lerBlocos2612 = (ps: readonly string[]) => esperarJuizDoPlano(iniciarJuizDoPlano({ caminho: 'classico', engine: 'gemini', pedido: prompt, verbatim, seconds: duration, cenas: ps.map((p, i) => ({ prompt: p, fala: falasDosBlocos2612[i] ?? '' })) }, { tetoMs: FICHA_CERTA_RELEITURA_MS }), FICHA_CERTA_RELEITURA_MS)
@@ -8587,7 +8587,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const certa2612 = await agirNaFicha2612({ veredito: vBlocos2612, prompts: classicScenePrompts, elenco: elencoDoAjuste, pedido: prompt, falas: falasDosBlocos2612, trocar: trocarFichaNoPrompt, julgar: lerBlocos2612 })
         if (certa2612?.relato.acao === 'corrigiu') {
           for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = certa2612.prompts[i]
-          elencoDoAjuste.splice(0, elencoDoAjuste.length, ...certa2612.elenco)
+          elencoDoAjuste.splice(0, elencoDoAjuste.length, ...certa2612.elenco); if (qualitySnapshot) qualitySnapshot.characters = snapshotCast([...elencoDoAjuste], customLead) // a série herda a ficha certa
         }
         void writeServerEvent({ name: FICHA_CERTA_EVENTO_2612, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { ...(certa2612?.relato ?? { versao: FICHA_CERTA_2612_VERSAO, acao: 'so_leu' }), blocos: true, juiz: vBlocos2612?.status ?? null, falhas: vBlocos2612?.falhas ?? [], ms_leitura: vBlocos2612?.ms ?? null, usd: vBlocos2612?.usd ?? null, generation_id: generationId, dry_run: body.dry_run === true } }).catch(() => false) // só contagens e códigos, nunca texto
       } catch (e) { console.warn('[cinematic] KINEO-FICHA-CERTA-2612 (blocos) falhou, o filme segue como estava:', e instanceof Error ? e.name : typeof e) }
