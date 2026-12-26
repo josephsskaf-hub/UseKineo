@@ -17,6 +17,7 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] .tp-escolha button:disabled { opacity:.45; cursor:default; }
 [data-fa-tela=series] .tp-escolha p { margin-top:8px; color:var(--soft); font-size:14px; }
 [data-fa-tela=series] .tp-dois { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 18px; }
+[data-fa-tela=series] .tp-dois > :last-child:nth-child(odd) { grid-column:1 / -1; }
 [data-fa-tela=series] .tp-lingua select { min-height:44px; min-width:180px; padding:0 16px; border:0; border-radius:99px; background:rgba(255,255,255,.075); color:var(--ink); font-size:15px; font-weight:600; }
 [data-fa-tela=series] .tp-lingua option { background:var(--folha); color:var(--ink); }
 [data-fa-tela=series] .tp-vai { width:100%; margin-top:4px; }
@@ -52,6 +53,7 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] :is(.tp-pessoa>button,.tp-trocar button) { min-height:44px; padding:0 20px; border:0; border-radius:99px; background:rgba(255,255,255,.12); color:var(--ink); font-size:15px; font-weight:650; cursor:pointer; justify-self:start; }
 [data-fa-tela=series] .tp-trocar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:16px; padding:14px 18px; border-radius:18px; background:rgba(246,184,107,.14); }
 [data-fa-tela=series] .tp-trocar p { flex:1 1 220px; font-weight:600; }
+[data-fa-tela=series] .tp-falta { margin:16px 0 0; }
 [data-fa-tela=series] .tp-trocar button:first-of-type { background:var(--luz); color:#15100a; }
 [data-fa-tela=series] .tp-nota { margin-top:18px; color:var(--soft); font-size:15px; }
 [data-fa-tela=series] .tp-sombra { animation:tp-pulsa 1.7s ease-in-out infinite; }
@@ -77,6 +79,60 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] .tp-prontas svg { position:absolute; inset-inline-end:12px; bottom:12px; width:44px; height:44px; padding:11px; border-radius:50%; background:rgba(12,8,6,.62); fill:none; stroke:#fff; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
 [data-fa-tela=series] .tp-prontas h3 { margin-top:13px; font-size:20px!important; font-weight:650!important; line-height:1.15; letter-spacing:-.035em; overflow-wrap:anywhere; }
 [data-fa-tela=series] .tp-prontas p { margin-top:5px; color:var(--soft); font-size:16px; line-height:1.35; }
+/* Comprar: um botão, o preço, e uma linha */
+[data-fa-tela=series] .tp-comprar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin-top:16px; }
+[data-fa-tela=series] .tp-comprar .fa-vai { flex:0 1 auto; min-height:52px; padding:0 26px; font-size:17px; }
+[data-fa-tela=series] .tp-comprar .fa-vai b { font-weight:750; }
+[data-fa-tela=series] .tp-comprar small { color:var(--soft); font-size:14px; }
+[data-fa-tela=series] .tp-comprar .tp-erro { flex-basis:100%; }
+[data-fa-tela=series] .tp-errado { margin-top:14px; color:var(--soft); font-size:15px; line-height:1.5; }
+[data-fa-tela=series] .tp-errado summary { display:inline-flex; align-items:center; min-height:44px; cursor:pointer; text-decoration:underline; text-underline-offset:4px; text-decoration-color:rgba(255,255,255,.28); list-style:none; }
+[data-fa-tela=series] .tp-errado summary::-webkit-details-marker { display:none; }
+[data-fa-tela=series] .tp-errado p { max-width:62ch; margin-top:6px; }
+[data-fa-tela=series] .tp-prontas button.fa-vai { aspect-ratio:auto; width:100%; border-radius:99px; min-height:50px; padding:0 14px; font-size:16px; background:var(--luz); color:#15100a; box-shadow:none; overflow:visible; }
+[data-fa-tela=series] .tp-prontas li { display:flex; flex-direction:column; }
+[data-fa-tela=series] .tp-prontas li>p { flex:1; }
+[data-fa-tela=series] .tp-prontas .tp-comprar { margin-top:14px; gap:6px; justify-content:center; }
+/* Com a temporada pronta para comprar, o botão que manda é o de comprar. */
+[data-fa-tela=series][data-compra] .tp-vai { background:rgba(255,255,255,.1); color:var(--ink); box-shadow:none; }
+[data-fa-tela=series] .tp-aviso { padding:12px 18px; border-radius:16px; background:rgba(246,184,107,.14); font-weight:600; }
+[data-fa-tela=series] .tp-prontas>.tp-aviso { margin-bottom:16px; color:var(--ink); }
+[data-fa-tela=series] .tp-compradas { grid-column:1/-1; margin-bottom:-14px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+[data-fa-tela=series] .tp-compradas>span { color:var(--soft); font-size:14px; font-weight:600; margin-inline-end:4px; }
+[data-fa-tela=series] .tp-compradas a { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border-radius:99px; background:rgba(255,255,255,.075); color:var(--ink); font-size:15px; font-weight:600; text-decoration:none; }
+[data-fa-tela=series] .tp-compradas a:hover { background:rgba(255,255,255,.15); }
+[data-fa-tela=series] .tp-compradas small { color:#f6c98f; font-size:13px; }
+[data-fa-tela=series] .tp-link { display:inline-flex; align-items:center; min-height:44px; padding:0; border:0; background:none; color:var(--ink); font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:4px; text-decoration-color:rgba(255,255,255,.35); cursor:pointer; }
+/* A temporada comprada */
+main.fa.fa[data-temporada=andamento] { grid-template-columns:minmax(0,430px) minmax(0,1fr); }
+[data-temporada=andamento] .ta-vazio { grid-column:1/-1; display:grid; gap:16px; justify-items:center; align-content:center; min-height:56vh; text-align:center; }
+[data-temporada=andamento] .ta-vazio h1 { font-size:clamp(28px,2.7vw,42px)!important; }
+[data-temporada=andamento] .ta-vazio p { color:var(--soft); font-size:17px; }
+[data-temporada=andamento] .ta-filme :is(video,div) { display:block; width:100%; aspect-ratio:9/16; max-height:calc(100vh - var(--topo) - 60px); object-fit:contain; border-radius:26px; background:#050304; box-shadow:0 30px 80px rgba(0,0,0,.55); }
+[data-temporada=andamento] .ta-filme div.ta-espera { display:grid; place-items:center; padding:30px; text-align:center; background:linear-gradient(165deg,rgba(246,184,107,.2),rgba(255,255,255,.04) 55%); font-size:20px; font-weight:600; letter-spacing:-.03em; animation:tp-pulsa 2.4s ease-in-out infinite; }
+[data-temporada=andamento] .ta-lado { display:grid; gap:18px; min-width:0; align-content:start; }
+[data-temporada=andamento] .ta-lado h1 { margin:0; }
+[data-temporada=andamento] .ta-episodio { display:grid; gap:10px; }
+[data-temporada=andamento] .ta-copia { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 16px; padding:12px 18px; border-radius:18px; background:rgba(255,255,255,.06); }
+[data-temporada=andamento] .ta-copia span { color:var(--soft); font-size:13px; font-weight:600; }
+[data-temporada=andamento] .ta-copia p { grid-column:1; color:var(--ink); font-size:16px; line-height:1.4; overflow-wrap:anywhere; }
+[data-temporada=andamento] .ta-copia button { grid-column:2; grid-row:1/3; min-width:88px; min-height:44px; padding:0 16px; border:0; border-radius:99px; background:rgba(255,255,255,.12); color:var(--ink); font-size:15px; font-weight:650; cursor:pointer; }
+[data-temporada=andamento] .ta-copia button:hover { background:rgba(255,255,255,.2); }
+[data-temporada=andamento] .ta-acoes { display:flex; flex-wrap:wrap; align-items:center; gap:4px 26px; }
+[data-temporada=andamento] .ta-acoes p { color:#f6c98f; font-size:15px; font-weight:600; }
+[data-temporada=andamento] .tp-trocar small { display:block; margin-top:4px; color:var(--soft); font-weight:600; font-size:14px; }
+[data-temporada=andamento] .ta-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:10px; }
+[data-temporada=andamento] .ta-lista button { display:flex; align-items:center; gap:13px; width:100%; min-height:68px; padding:10px 14px; border:0; border-radius:18px; background:rgba(255,255,255,.065); color:var(--ink); text-align:start; font-size:16px; font-weight:650; letter-spacing:-.02em; cursor:pointer; }
+[data-temporada=andamento] .ta-lista button:not(:disabled):hover { background:rgba(255,255,255,.12); }
+[data-temporada=andamento] .ta-lista button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--luz); }
+[data-temporada=andamento] .ta-lista button:disabled { cursor:default; background:rgba(255,255,255,.035); }
+[data-temporada=andamento] .ta-lista b { display:grid; place-items:center; flex:0 0 40px; height:40px; border-radius:50%; background:rgba(255,255,255,.09); font-size:15px; }
+[data-temporada=andamento] .ta-lista button:is([data-estado=ready],[data-estado=remaking]) b { background:var(--luz); color:#15100a; }
+[data-temporada=andamento] .ta-lista button:is([data-estado=filming],[data-estado=remaking]) small { color:#f6c98f; }
+[data-temporada=andamento] .ta-lista small { display:block; margin-top:2px; color:var(--soft); font-size:14px; font-weight:500; letter-spacing:-.01em; }
+@media (max-width:900px) { main.fa.fa[data-temporada=andamento] { grid-template-columns:minmax(0,1fr); } [data-temporada=andamento] .ta-filme :is(video,div) { max-height:70vh; } }
+@media (max-width:1080px) { [data-fa-tela=series] .tp-compradas { order:-2; } }
+@media (max-width:700px) { [data-fa-tela=series] .tp-comprar .fa-vai { width:100%; } [data-temporada=andamento] .ta-lista { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:1080px) { main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,1fr); } main.fa.fa[data-temporada=vazia] .tp-temporada { order:0; } main.fa.fa:is([data-temporada=escreve],[data-temporada=pronta],[data-temporada=estoque]) .tp-temporada { order:-1; } }
 @media (max-width:700px) {
   main.fa.fa[data-fa-tela=series] { gap:36px; padding-bottom:40px; }

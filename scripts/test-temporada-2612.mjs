@@ -252,7 +252,7 @@ async function tela({ conta = 'conta-a', local = new Map(), resposta = { ok: tru
 }
 {
   const a = await tela()
-  checa('C as opções já vêm marcadas', ['Real film', 'Adventure', '8', 'On a cliffhanger', 'Narrator', 'Create them'].every(x => a.marcado(x) === true) && a.marcado('Noir') === false && a.estado() === 'vazia')
+  checa('C as opções já vêm marcadas', ['Real film', 'Adventure', '8', 'On a cliffhanger', 'Narrator'].every(x => a.marcado(x) === true) && a.marcado('Noir') === false && a.estado() === 'vazia')
   await a.clicar('Show me my season'); checa('C sem ideia, avisa e não pede', a.pedidos.length === 0 && a.tudo().includes('Write your idea first.'))
   await a.escreve(IDEIA); await a.clicar('Noir'); await a.clicar('Mystery'); await a.clicar('Show me my season')
   checa('C o pedido leva a ideia e as escolhas', a.pedidos.length === 1 && a.pedidos[0].ideia === IDEIA && a.pedidos[0].escolhas.visual === 'noir' && a.pedidos[0].escolhas.historia === 'mystery' && a.pedidos[0].escolhas.episodios === 8)
@@ -335,7 +335,7 @@ for (const [n, resposta, frase] of [['muitas seguidas', { ok: false, status: 429
 // E — chave, rota, textos
 const TELA = ler('components/temporada/TemporadaCriar.tsx'), REL = mod('lib/temporada2612/release.ts'), ROTA = ler('app/api/temporada/route.ts'), PAG = ler('app/create/series/page.tsx')
 checa('E a chave nasce só para a casa', REL.TEMPORADA_2612 === 'internal' && REL.temporadaVisivel2612('cliente@example.com') === false && REL.temporadaVisivel2612(null) === false && REL.temporadaVisivel2612('test1@example.com') === false && REL.temporadaVisivel2612('x@y.z', 'off') === false && REL.temporadaVisivel2612(null, 'public') === true)
-checa('E a página e a rota perguntam à chave antes de tudo', PAG.includes('if (!temporadaVisivel2612(conta?.email)) notFound()') && ROTA.indexOf('temporadaVisivel2612(user?.email)') < ROTA.indexOf('req.json()'))
+checa('E a página e a rota perguntam à chave antes de tudo', PAG.includes('if (!temporadaVisivel2612(conta?.email)) {') && PAG.includes('notFound()') && PAG.indexOf('temporadaVisivel2612(conta?.email)') < PAG.indexOf('<TemporadaCriar') /* fechada: só a temporada paga, provado em test-temporada-telas-2612 H */ && ROTA.indexOf('temporadaVisivel2612(user?.email)') < ROTA.indexOf('req.json()'))
 const NASCER = ler('lib/temporada2612/nascer.ts'), POST = ROTA.slice(ROTA.indexOf('export async function POST'), ROTA.indexOf('export async function GET')), GET = ROTA.slice(ROTA.indexOf('export async function GET'))
 checa('E a ideia passa pelos crivos antes de abrir a escrita', ['decideSexualContentRefusal(ideia)', 'temFamoso(ideia)', 'crivo(user.id, ideia'].every(x => POST.includes(x) && POST.indexOf(x) < POST.indexOf('abrirRascunho(')) && POST.indexOf('abrirRascunho(') < POST.indexOf('escreverNoServidor('))
 checa('E cada pedaço passa pelos dois crivos', POST.includes('passa: async (texto, lingua) => !decideSexualContentRefusal(texto).refuse && await crivo(conta, texto, lingua)'))
