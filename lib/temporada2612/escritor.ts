@@ -144,7 +144,7 @@ export async function escreverTemporada(a: { ideia: string; escolhas: Escolhas; 
     if (peso(sobra) >= peso(problemas)) break
     t = nova; problemas = sobra; relato.conserto = conserta; mostra(t)
   }
-  if (problemas.some(semVenda)) { t = garantir(t, e, a.ideia); problemas = conferirTemporada(t, e, a.ideia) }
+  if (problemas.some(p => semVenda(p) || p.codigo === 'famoso')) { t = garantir(t, e, a.ideia); problemas = conferirTemporada(t, e, a.ideia) }
   relato.depois = [...new Set(problemas.map(p => p.codigo))]
   return acabou(problemas.some(p => grave(p) || semVenda(p)) ? { ok: false, relato } : { ok: true, temporada: t, avisos: problemas, relato })
 }
