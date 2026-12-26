@@ -1,9 +1,8 @@
 // KINEO-PLACAR-FILME-GRATIS-1611 — leitura do placar do 1º filme grátis (só servidor; a conta fica em placarFilmeGratis.ts).
-// Sem RPC nova (sem migration): vídeos concluídos dos últimos dias, plano da conta, nota do revisor pelo link e a nota automática
-// (evento nota_auto v3, sombra) pelo id do vídeo. Grátis = conta no plano free hoje, sem contas internas (régua da partida da CEO).
+// Sem RPC nova (sem migration): vídeos concluídos dos últimos dias, plano da conta e a nota do Gemini pelo link. Grátis = conta no plano free hoje, sem contas internas (régua da partida da CEO).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readAll } from '@/lib/supabase/readAll'
-import { readAutoFilmNotes, readBlockedUserIds } from './filmNotesRead'
+import { readBlockedUserIds } from './filmNotesRead'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { inicioDaLeitura, type FilmeDoPlacar } from '@/lib/admin/placarFilmeGratis'
 
@@ -45,12 +44,11 @@ export async function lerFilmesDoPlacar(admin: SupabaseClient, agora: number): P
     { route: ROTA, table: 'film_review_notes', key: ['link','updated_at','fonte','nota'] })).data ?? [])
   const notaPorLink = new Map<string, Nota>()
   for (const n of notas) {
-    if (n.fonte === 'auto' || n.nota === null || !String(n.nota).trim() || !Number.isFinite(Number(n.nota)) ||
+    if (n.fonte !== 'gemini' || n.nota === null || !String(n.nota).trim() || !Number.isFinite(Number(n.nota)) ||
         Number(n.nota) < 0 || Number(n.nota) > 10) continue
     const anterior = notaPorLink.get(n.link)
     if (!anterior || (Date.parse(n.updated_at ?? '') || 0) > (Date.parse(anterior.updated_at ?? '') || 0)) notaPorLink.set(n.link, n)
   }
-  const autoPorVideo = await readAutoFilmNotes(admin, primeiros.map(v => v.id), ROTA)
   return filmes.map((v) => {
     const n = v.video_url ? notaPorLink.get(v.video_url) : undefined
     return {
@@ -58,9 +56,8 @@ export async function lerFilmesDoPlacar(admin: SupabaseClient, agora: number): P
       criadoEm: v.created_at,
       motor: v.engine_used,
       primeiro: estreia(v),
-      notaRevisor: n ? Number(n.nota) : null,
+      nota: n ? Number(n.nota) : null,
       defeitos: n?.defeitos ?? [],
-      notaAuto: autoPorVideo.get(v.id)?.score ?? null,
     }
   })
 }
