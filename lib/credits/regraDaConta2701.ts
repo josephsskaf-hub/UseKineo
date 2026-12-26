@@ -31,6 +31,19 @@ export async function regraParaMostrar(banco: Banco, userId: string): Promise<Re
   return (await regraDaConta(banco, userId)) ?? regraDeQuemChega(Date.now())
 }
 
+/**
+ * Só para a carta de boas-vindas: a regra com que a pessoa nasceu, lida na conta dela. Quem recebeu o crédito numa versão do site de antes da virada nasceu na regra de antes,
+ * seja qual for a hora. A carta costuma sair um instante antes de o crédito entrar: aí vale `vaiNascer`, a que o nascimento usa nesta versão (lib/reverseTrial.ts).
+ */
+export async function regraDoNascimento(banco: Banco, userId: string, vaiNascer: RegraDoCredito): Promise<RegraDoCredito> {
+  try {
+    const { data, error } = await banco.from('profiles').select('credit_rule, trial_status').eq('id', userId).maybeSingle()
+    return !error && data && (data.credit_rule || data.trial_status) ? lerRegraDoCredito(data.credit_rule) : vaiNascer
+  } catch {
+    return vaiNascer
+  }
+}
+
 /** A conta para uma compra: a regra dela e se já assina. 'ausente' = não existe; null = não deu para ler. */
 export async function contaNaCompra(banco: Banco, userId: string): Promise<{ regra: RegraDoCredito; assina: boolean } | 'ausente' | null> {
   try {
