@@ -24,19 +24,20 @@ const CORPO = pal('skin|skinned|[\\p{L}]+-skinned|face|faced|[\\p{L}]+-faced|eye
   'pele|rosto|olhos|barba|bigode|sardas|óculos|alt[oa]|magr[oa]|gord[oa]|negr[oa]|branc[oa]|piel|ojos|cara|bigote|pecas|gafas|delgad[oa]|flac[oa]|peau|visage|yeux|barbe|moustache|lunettes|haut|augen|gesicht|bart|brille')
 const NUMERO = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ](?:one|two|three|four|five|six|seven|eight|nine))?'
 const IDADE = new RegExp('(?<![\\p{L}\\p{N}])(?:(?:about|around|approximately|almost|nearly)\\s+)?(?:(?:\\d{1,3}|' + NUMERO + ')(?:-|\\s)years?(?:-|\\s)old|aged\\s+(?:\\d{1,3}|' + NUMERO + ')|in\\s+(?:her|his|their)\\s+(?:early\\s+|mid(?:dle)?[\\s-]+|late\\s+)?(?:teens|twenties|thirties|forties|fifties|sixties|seventies|eighties|nineties)|(?:de|com)?\\s?\\d{1,3}\\s+(?:anos|años|ans|jahre(?:\\s+alt)?|anni))(?![\\p{L}\\p{N}])', 'iu')
+const SO_ANOS = new RegExp('^(?:\\d{1,3}|' + NUMERO + ')(?=\\s*(?:,|and\\b|$))', 'iu')
 const E = '(?:is|are|was|é|era|es|est|était|ist|war|è)', ARTIGO = '(?:an?|the|one|um|uma|un|una|une|ein|eine|einen|uno|il|le|la|el|o|der|die|das)'
 const VESTE = '(?:wears?|wore|(?:is|are)\\s+wearing|was\\s+wearing|is\\s+dressed\\s+in|was\\s+dressed\\s+in|dresses\\s+in|veste|usa|vestia|usava|está\\s+vestindo|está\\s+usando|viste|lleva|vestía|llevaba|porte|portait|trägt|trug|indossa)'
 const TEM = '(?:has|have|had|tem|tinha|tiene|tenía|hat|hatte)'
 const ELA = '(?:she|ela|ella|elle|sie|lei)', ELE = '(?:he|ele|él|il|er|lui)', ELES = '(?:they)'
 /** Depois daqui não é mais a pessoa: outra oração. */
-const OUTRA_ORACAO = /\s+(?:who|that|which|when|while|because|but|so|until|before|after|where|since|if|quando|enquanto|porque|mas|que|cuando|mientras|pero|qui|quand|mais|weil|aber|als|used|once|as\s+(?:she|he|they|it|the|an?|her|his|if|though)|to(?!\s+(?:her|his|their|its|the|an?|mid|knee|ankle|floor|waist)(?![\p{L}])))\s.*$|,\s*(?:der|die|das)\s.*$/iu
+const OUTRA_ORACAO = /\s+(?:who|that|which|when|while|because|but|so|until|before|after|where|since|if|quando|enquanto|porque|mas|que|cuando|mientras|pero|qui|quand|mais|weil|aber|als|used|once|as\s+(?:she|he|they|it|the|an?|her|his|if|though)|to(?!\s+(?:her|his|their|its|the|an?|mid|knee|ankle|floor|waist|toe|toes|feet)(?![\p{L}])))\s.*$|,\s*(?:der|die|das)\s.*$/iu
 /** "in a blue coat standing in a dark room": o que ela FAZ não é o que ela veste. Cicatriz que desce e trança que cai continuam sendo ela. */
 const FAZENDO = /\s+(?:standing|sitting|walking|waiting|looking|staring|gazing|holding|carrying|reading|writing|working|living|kneeling|lying|sleeping|driving|riding|crying|smiling|laughing|leaning|searching|playing|talking|speaking|watching|fighting|hiding|hunting|trying|cooking|baking|singing|dancing|travell?ing|returning|entering|leaving|arriving|exploring|chasing|fleeing|flying|swimming|climbing|crossing|opening|closing|running(?!\s+(?:down|across|along|over|through|from)\s+(?:his|her|their|the|one)\s+(?:\p{L}+\s+)?(?:cheek|face|arm|neck|eye|eyebrow|jaw|forehead|nose|chest|back|leg|hand|chin|lip|temple)s?)|em\s+pé|de\s+pie|parad[oa]|sentad[oa]|andando|correndo|corriendo|olhando|mirando|segurando|sosteniendo|caminhando|caminando|esperando|debout|assise?)(?![\p{L}]).*$/iu
 
 export interface Retrato2612 { nome: string; idade: string | null; corpo: string | null; roupa: string | null }
 const temRoupa = (t: string) => ROUPA.test(t), temCabelo = (t: string) => CABELO.test(t)
 /** A frase até onde ela ainda descreve: para no verbo da cena e na oração seguinte, sem deixar ligação solta no fim. */
-const soDescricao = (t: string): string => ateACena2612(limpa(t).replace(/\s+who\s+(?:wears|is\s+wearing)\s+/iu, ', wearing ').replace(OUTRA_ORACAO, '').replace(FAZENDO, '')).replace(/[\s,;:.–—-]+$/u, '').replace(/\s+(?:and|or|with|in|of|a|an|the|her|his|wearing|e|y|et|und|com|con)$/iu, '').trim()
+const soDescricao = (t: string): string => ateACena2612(limpa(t).replace(/\s+who\s+(?:wears|is\s+wearing)\s+/iu, ', wearing ').replace(OUTRA_ORACAO, '').replace(FAZENDO, '')).replace(/^(?:and|e|y|et|und)\s+/iu, '').replace(/[\s,;:.–—-]+$/u, '').replace(/\s+(?:and|or|with|in|of|a|an|the|her|his|wearing|e|y|et|und|com|con)$/iu, '').trim()
 const semArtigo = (t: string) => t.replace(new RegExp('^' + ARTIGO + '\\s+', 'iu'), '')
 /** O trecho aberto por "with" ou "wearing", inteiro, se ele fala mesmo de corpo, cabelo ou roupa. null = não fala. */
 export function descricaoInteira2612(trecho: string, modo: ModoFichaFiel2612 = FICHA_FIEL_2612): string | null {
@@ -49,7 +50,7 @@ function pedacosQueDescrevem(t: string, primeiroSolto: boolean): string[] {
   const saida: string[] = []
   for (const [i, p0] of t.split(/,\s+/).entries()) {
     const p = soDescricao(p0), inteiro = p === p0.trim().replace(/[\s.]+$/u, '')
-    const diz = IDADE.test(p) || temRoupa(p) || temCabelo(p) || CORPO.test(p) || (i === 0 && primeiroSolto && ehPalavraDeGente2612(p))
+    const diz = /^(?:wearing|dressed\s+in)\s/iu.test(p) || IDADE.test(p) || temRoupa(p) || temCabelo(p) || CORPO.test(p) || (i === 0 && primeiroSolto && ehPalavraDeGente2612(p))
     if (!p || !diz) break
     saida.push(p)
     if (!inteiro) break
@@ -79,9 +80,10 @@ const generoEscrito = (t: string): 'man' | 'woman' | null => {
 type Pronomes2612 = { woman: boolean; man: boolean; plural: boolean }
 const VARIOS = pal('twins?|triplets|children|kids|sons|daughters|brothers|sisters|parents|friends|men|women|boys|girls|people|couple|family|team|crew|students|soldiers|two|three|four|five|both|others?|filhos|filhas|crianças|amigos|hijos|niños|amigos|enfants|amis|kinder|freunde')
 function soODono(frase: string, nome: string, ehDele: boolean): Pronomes2612 {
-  const resto = frase.replace(pal(escapa(nome), 'gu'), ' '), maiusculas = [...resto.matchAll(/(?<=(?<![\p{L}])([\p{Ll}]+),?\s)\p{Lu}\p{Ll}{2,}/gu)], outrosNomes = maiusculas.map((m) => generoDoNome(m[0]))
+  // hora e quantidade não são gente: "wakes up at 6 am", "walks 3 miles"
+  const resto = frase.replace(pal(escapa(nome), 'gu'), ' ').replace(/\d+|(?<![\p{L}])(?:years?|anos?|años?|ans|jahre)(?![\p{L}])/giu, ' '), maiusculas = [...resto.matchAll(/(?<=(?<![\p{L}])([\p{Ll}]+),?\s)\p{Lu}\p{Ll}{2,}/gu)], outrosNomes = maiusculas.map((m) => generoDoNome(m[0]))
   // "meets Dora": nome que a tabela não conhece pode ser qualquer um dos dois; depois de "in", "at", "the" costuma ser lugar ou data
-  const desconhecido = maiusculas.some((m) => !generoDoNome(m[0]) && !/^(?:in|at|on|from|of|near|the|to|every|last|next|this|since|until|by|em|no|na|de|do|da|en|el|la|à|au|im|am)$/iu.test(m[1]))
+  const alemao = /(?<![\p{L}])(?:ist|und|mit|ein|eine|einen|einem|trägt|hat|der|das)(?![\p{L}])/u.test(resto), desconhecido = !alemao && maiusculas.some((m) => !generoDoNome(m[0]) && !/(?<![\p{L}])(?:an?|the|her|his|their|its|one|um|uma|o|un|una|el|la)\s+(?:[\p{Ll}-]+\s+){0,3}$/iu.test(resto.slice(0, m.index)) && !/^(?:in|at|on|from|of|near|the|to|every|last|next|this|since|until|by|em|no|na|de|do|da|en|el|la|à|au|im|am)$/iu.test(m[1]))
   const plural = !VARIOS.test(resto) && !outrosNomes.some(Boolean) && !desconhecido
   // "Clara is a woman with…": as palavras de gente falam dela mesma
   const gente = ehDele ? null : generoEscrito(resto), semGenero = !ehDele && ehPalavraDeGente2612(resto) && !gente
@@ -104,21 +106,27 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
   }
   const blocos = String(texto ?? '').replace(/\r\n?/g, '\n').split(/[\[\]\n]/u).map((b) => b.replace(/^\s*(?:pexels|visual|scene)\s*:\s*/iu, ''))
   let dono: string | null = null, vale: Pronomes2612 = { woman: true, man: true, plural: true }
-  for (const bloco of blocos) for (const frase0 of bloco.split(/(?<=[.!?;])\s+/u)) {
-    const frase = limpa(frase0).replace(/[.!?;]+$/u, '')
+  // "has a beard and wears a coat", "wears a coat, and his beard is long": cada parte é uma descrição; "Kai (19, blue hair)" é o aposto do Kai
+  const emPartes = (b: string) => b.replace(/(\p{Lu}[\p{L}'’-]+)\s+\(([^()]{3,160})\)/gu, '$1, $2,').split(/(?<=[.!?;])\s+|,?\s+and\s+(?=(?:his|her|their)\s+(?:\p{Ll}+\s+){1,2}(?:is|are)\s)/u)
+    .map((x) => x.replace(/,?\s+(?:and|e|y|et|und)\s+(?:(?:she|he|they)\s+)?(?:wears|is\s+wearing|is\s+dressed\s+in|veste|usa|lleva|viste|porte|trägt)\s+/giu, ', wearing ').replace(/,?\s+and\s+(?:(?:she|he|they)\s+)?has\s+/giu, ', with '))
+  for (const bloco of blocos) for (const frase0 of emPartes(bloco)) {
+    const frase = limpa(frase0).replace(/[.!?;,]+$/u, '').replace(/^(?:his|her|their)(?=\s)/u, (w) => w[0].toUpperCase() + w.slice(1))
     if (!frase) continue
     const citados = lista.filter((n) => pal(escapa(n), 'u').test(frase)).sort((a, b) => frase.indexOf(a) - frase.indexOf(b))
     for (const nome of citados) {
       const N = escapa(nome), outros = lista.filter((n) => n !== nome)
       const ateOutro = (t: string) => { let f = t; for (const o of outros) { const m = pal(escapa(o), 'u').exec(f); if (m) f = f.slice(0, m.index).replace(/[\s,]+(?:and|with|e|y|et|und|to|near|beside)?\s*$/iu, '') } return f }
       const eh = new RegExp('(?<![\\p{L}\\p{N}])' + N + '\\s+' + E + '\\s+(.+)$', 'u').exec(frase)
-      if (eh) { const t = ateOutro(eh[1]), so = /^\d{1,3}(?=\s*(?:,|and\b|$))/u.exec(t); poe(nome, so ? [so[0] + ' years old', ...pedacosQueDescrevem(t.slice(so[0].length).replace(/^[\s,]+(?:and\s+)?/iu, ''), false)] : pedacosQueDescrevem(t, true)) }
+      if (eh) { const t = ateOutro(eh[1]), so = SO_ANOS.exec(t); poe(nome, so ? [so[0] + ' years old', ...pedacosQueDescrevem(t.slice(so[0].length).replace(/^[\s,]+(?:and\s+)?/iu, ''), false)] : pedacosQueDescrevem(t, true)) }
       const aposto = new RegExp('(?<![\\p{L}\\p{N}])' + N + '(?:\\s+\\p{Lu}[\\p{L}’\'-]+)?,\\s+(.+)$', 'u').exec(frase)
       if (aposto && !/^(?:and|or|e|y|et|und)\s/iu.test(aposto[1])) poe(nome, pedacosQueDescrevem(ateOutro(aposto[1]).replace(/^(\d{1,3})(?=,|$)/u, '$1 years old'), true))
       const chamado = new RegExp('(?<![\\p{L}])' + ARTIGO + '\\s+([^,.;:]{2,120}?)\\s+(?:named|called|chamad[oa]|llamad[oa]|nommée?|namens)\\s+' + N + '(?![\\p{L}\\p{N}])(.*)$', 'iu').exec(frase)
       if (chamado && ehPalavraDeGente2612(chamado[1])) poe(nome, [...pedacosQueDescrevem(chamado[1].replace(new RegExp('^.*(?<![\\p{L}])' + ARTIGO + '\\s+', 'iu'), ''), true), ...(/^\s*,?\s*(?:with|wearing|in|com|con|avec|mit)\s/iu.test(chamado[2]) ? pedacosQueDescrevem(ateOutro(chamado[2]).replace(/^[\s,]+/, ''), false) : [])])
       const veste = new RegExp('(?<![\\p{L}\\p{N}])' + N + '\\s+' + VESTE + '\\s+(.+)$', 'u').exec(frase)
       if (veste) poe(nome, ['wearing ' + soDescricao(ateOutro(veste[1]))])
+      // "Nina walks in wearing a silver dress": a roupa é de quem a frase fala, se ela só fala de um
+      const chega = !eh && !aposto && !veste && citados.length === 1 && !ehPalavraDeGente2612(frase.replace(pal(N, 'gu'), ' ').replace(/\d+/gu, ' ')) ? /\s(?:wearing|dressed\s+in)\s+(.+)$/iu.exec(frase) : null
+      if (chega) poe(nome, ['wearing ' + soDescricao(chega[1])])
       const tem = new RegExp('(?<![\\p{L}\\p{N}])' + N + '\\s+' + TEM + '\\s+(.+)$', 'u').exec(frase)
       if (tem) { const d = soDescricao(ateOutro(tem[1])); if (temCabelo(d) || CORPO.test(d)) poe(nome, ['with ' + d]) }
       // "June works the night shift alone at a radio station, 29 years old": a idade solta entre vírgulas é de quem a frase fala
@@ -130,23 +138,22 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
     const x = junto.get(dono)!, g = x.genero, valia = vale
     // toda frase pode trazer gente nova, também a que começa por "She": a dúvida nasce aqui e segue para as próximas
     { const semPronome = frase.replace(/^\p{L}+\s+/u, ''), agora = soODono(new RegExp('^(?:' + ELA + '|' + ELE + '|' + ELES + ')\\s', 'iu').test(frase) ? semPronome : frase, dono, new RegExp('^(?:' + ELA + '|' + ELE + '|' + ELES + ')\\s+' + E + '\\s', 'iu').test(frase)); vale = { woman: vale.woman && agora.woman, man: vale.man && agora.man, plural: vale.plural && agora.plural } }
-    const pron = new RegExp('^(' + ELA + '|' + ELE + '|' + ELES + ')\\s+(.+)$', 'iu').exec(frase), poss = /^(her|his|their)\s+(.+?)\s+(is|are|was|were)\s+(.+)$/iu.exec(frase)
+    const semSujeito = /^(?:Veste|Usa|Lleva|Viste|Tem|Tiene|É|Es)\s/u.test(frase) && valia.woman && valia.man
+    const pron = new RegExp('^(' + ELA + '|' + ELE + '|' + ELES + ')\\s+(.+)$', 'iu').exec(frase) ?? (semSujeito ? [frase, 'they', frase[0].toLowerCase() + frase.slice(1)] as unknown as RegExpExecArray : null), poss = /^(her|his|their)\s+(.+?)\s+(is|are|was|were)\s+(.+)$/iu.exec(frase)
     const deQuem = (w: string): 'man' | 'woman' | null => (new RegExp('^(?:' + ELA + '|her)$', 'iu').test(w) ? 'woman' : new RegExp('^(?:' + ELE + '|his)$', 'iu').test(w) ? 'man' : null)
     if (pron || poss) {
       const gp = deQuem((pron ?? poss)![1])
-      if (gp ? !valia[gp] : !valia.plural) continue // "They wear blue uniforms" depois dos gêmeos: não é dela
+      if (gp ? !valia[gp] : !valia.plural && !semSujeito) continue // "They wear blue uniforms" depois dos gêmeos: não é dela
       if (g && gp && g !== gp) continue // "He wears…" depois da June: é de outro
       if (pron) {
         x.genero ??= gp
         const v = new RegExp('^(?:also\\s+|always\\s+)?' + VESTE + '\\s+(.+)$', 'iu').exec(pron[2]), t = new RegExp('^(?:also\\s+)?' + TEM + '\\s+(.+)$', 'iu').exec(pron[2]), s = new RegExp('^' + E + '\\s+(.+)$', 'iu').exec(pron[2])
         if (v) poe(dono, ['wearing ' + soDescricao(v[1])])
         else if (t) { const d = soDescricao(t[1]); if (temCabelo(d) || CORPO.test(d)) poe(dono, d.split(/\s+and\s+wears\s+/iu).map((y, i) => (i ? 'wearing ' : 'with ') + y)) }
-        else if (s) { const so = /^\d{1,3}(?=\s*(?:,|and\b|$))/u.exec(s[1]); poe(dono, so ? [so[0] + ' years old', ...pedacosQueDescrevem(s[1].slice(so[0].length).replace(/^[\s,]+(?:and\s+)?/iu, ''), false)] : pedacosQueDescrevem(s[1], true)) }
+        else if (s) { const so = SO_ANOS.exec(s[1]); poe(dono, so ? [so[0] + ' years old', ...pedacosQueDescrevem(s[1].slice(so[0].length).replace(/^[\s,]+(?:and\s+)?/iu, ''), false)] : pedacosQueDescrevem(s[1], true)) }
       } else if (poss) { const parte = poss[2] + ' ' + poss[4]; if (temCabelo(poss[2]) || CORPO.test(poss[2])) poe(dono, ['with ' + soDescricao(poss[4]) + ' ' + poss[2]]); else if (temRoupa(poss[2]) && temRoupa(parte)) poe(dono, ['wearing ' + soDescricao(poss[4]) + ' ' + poss[2]]) }
       continue
     }
-    // outra pessoa entrou na frase ("An old man opens the door"): "he" já não é o dono; "she" ainda pode ser
-    if (new RegExp('(?<![\\p{L}])' + ARTIGO + '\\s+', 'iu').test(frase) && ehPalavraDeGente2612(frase)) { const outro = generoEscrito(frase); if (!outro || !g || outro === g) dono = null }
   }
   return lista.flatMap((nome): Retrato2612[] => {
     const x = junto.get(nome)!
