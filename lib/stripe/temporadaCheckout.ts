@@ -1,0 +1,95 @@
+// TEMPORADA-2612 (T3) — a página de pagamento da temporada: um pagamento só (mode 'payment'), no molde do pacote infantil (lib/stripe/kidsVendaCheckout.ts).
+// O endereço traz só o número do carrinho. Valor, moeda e conteúdo já estão guardados no banco, conferidos; nada disso é lido do navegador.
+// Um carrinho tem uma página aberta por vez: voltar, clicar de novo ou abrir outra aba cai na mesma página. Pago: vai para a tela que mostra os episódios.
+import { NextRequest, NextResponse } from 'next/server'
+import type Stripe from 'stripe'
+import { createClient } from '@/lib/supabase/server'
+import { stripe } from '@/lib/stripe'
+import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
+import type { KitBfCheckoutDeps } from '@/lib/stripe/kitBfCheckout'
+import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco'
+import { carrinhoDaPessoa, guardarSessao, outraTentativa } from '@/lib/temporada2612/carrinho'
+import { ehNumero, PACOTE_DA_TEMPORADA, precoDaTemporada2612, TELA_DA_TEMPORADA, type MotivoDaCompra } from '@/lib/temporada2612/compra'
+import { temporadaVisivel2612 } from '@/lib/temporada2612/release'
+
+/** A Stripe pede de 30 minutos para cima. A página nasce até 8 minutos depois de o carrinho abrir, e vale 40 a partir dele: a conta é a mesma em qualquer aba, e a chave da
+ *  Stripe não encontra dois pedidos diferentes. */
+export const PAGINA_VALE_S = 40 * 60, PARA_NASCER_MS = 8 * 60_000
+export const DESCRICAO = (n: number): string => `${n} vertical episodes, 30 seconds each, with the same characters. One payment, no subscription.`
+
+export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfCheckoutDeps, agora: () => number = Date.now): Promise<NextResponse> {
+  const site = req.nextUrl.origin, aba = deps.browserSessionIdFrom(req), id = req.nextUrl.searchParams.get('cart')
+  const contexto: Record<string, unknown> = { sku: PACOTE_DA_TEMPORADA, mode: 'payment' }
+  let conta: string | null = null
+  const volta = async (motivo: MotivoDaCompra) => {
+    await deps.recordCheckoutEvent('checkout_failed', conta, { ...contexto, stage: 'redirect', reason: 'season_' + motivo }, aba)
+    return NextResponse.redirect(`${site}${TELA_DA_TEMPORADA}?compra=${motivo}`)
+  }
+  const pago = (sessao: string) => NextResponse.redirect(`${site}${TELA_DA_TEMPORADA}?comprou=${encodeURIComponent(sessao)}`)
+  if (!process.env.STRIPE_SECRET_KEY) return volta('payment')
+  const { data: { user }, error: semLogin } = await createClient().auth.getUser()
+  conta = user?.id ?? null
+  await deps.recordCheckoutEvent('checkout_attempted', conta, contexto, aba)
+  if (semLogin || !user) {
+    await deps.recordCheckoutEvent('checkout_auth_required', null, contexto, aba)
+    if (req.nextUrl.searchParams.get('resumed') === '1') return volta('sign_in')
+    return NextResponse.redirect(`${site}/login?reason=checkout&redirect=${encodeURIComponent(`${req.nextUrl.pathname}${req.nextUrl.search}&resumed=1`)}`)
+  }
+  if (!temporadaVisivel2612(user.email)) return volta('closed')
+  const db = bancoDaTemporada2612()
+  if (!db) return volta('database')
+  if (!ehNumero(id)) return volta('season')
+  const lido = await carrinhoDaPessoa(db, user.id, id)
+  if (lido === 'erro') return volta('database')
+  if (!lido) return volta('season')
+  const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency
+  let c = lido
+  // Duas voltas bastam: a página velha expirou, e outra aba pode ter andado no mesmo instante. A terceira é defeito, e não se tenta para sempre.
+  for (let i = 0; i < 3; i++) {
+    if (c.order_id && c.stripe_session_id) return pago(c.stripe_session_id)
+    if (c.stripe_session_id) {
+      let s: Stripe.Checkout.Session
+      // Sem saber como está a página anterior, não se abre outra: ela pode estar paga.
+      try { s = await stripe.checkout.sessions.retrieve(c.stripe_session_id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
+      if (s.status === 'open' && s.url) return NextResponse.redirect(s.url)
+      if (s.status !== 'expired') return pago(s.id) // paga: o aviso está a caminho
+    }
+    if (c.stripe_session_id || agora() - Date.parse(c.opened_at) > PARA_NASCER_MS) {
+      const outra = await outraTentativa(db, c, moeda)
+      if (!outra) return volta('database')
+      c = outra
+      continue
+    }
+    Object.assign(contexto, { season_cart: c.id, episodes: c.episodes, ready_story: c.story_id !== null, unit_amount: precoDaTemporada2612(c.episodes)?.centavos ?? null, settlement_currency: c.currency, charge_amount: c.price_minor, attempt: c.attempt })
+    const perfil = await db.from('profiles').select('email, stripe_customer_id').eq('id', user.id).maybeSingle(), p = perfil.data as { email?: string | null; stripe_customer_id?: string | null } | null
+    const metadata: Record<string, string> = { pack: PACOTE_DA_TEMPORADA, supabase_user_id: user.id, season_cart: c.id, season_episodes: String(c.episodes) }
+    const pedido: Stripe.Checkout.SessionCreateParams = {
+      mode: 'payment', client_reference_id: user.id, metadata, payment_intent_data: { metadata },
+      // Só cartão (e as carteiras que passam por ele): o pagamento fecha na hora, e a história pronta não fica presa esperando um boleto.
+      payment_method_types: ['card'],
+      line_items: [{ quantity: 1, price_data: { currency: c.currency, unit_amount: c.price_minor, product_data: { name: `Kineo season, ${c.episodes} episodes`, description: DESCRICAO(c.episodes) } } }],
+      success_url: `${site}${TELA_DA_TEMPORADA}?comprou={CHECKOUT_SESSION_ID}`, cancel_url: `${site}${TELA_DA_TEMPORADA}?compra=cancelada`,
+      expires_at: Math.floor(Date.parse(c.opened_at) / 1000) + PAGINA_VALE_S,
+      ...(p?.stripe_customer_id ? { customer: p.stripe_customer_id } : { customer_email: p?.email ?? user.email ?? undefined }),
+    }
+    const chave = `kineo-season-v1:${c.id}:${c.attempt}`
+    let s: Stripe.Checkout.Session
+    try { s = await stripe.checkout.sessions.create(pedido, { idempotencyKey: chave }) } catch (e) {
+      const m = e instanceof Error ? e.message : String(e)
+      // Cliente antigo com outra moeda na Stripe: a mesma compra, sem o cadastro dele.
+      if (!m.toLowerCase().includes('cannot combine currencies')) { console.error('[temporada] session:', m); return volta('payment') }
+      const { customer: _antes, ...sem } = pedido
+      try { s = await stripe.checkout.sessions.create({ ...sem, customer_email: p?.email ?? user.email ?? undefined }, { idempotencyKey: chave + ':email' }) } catch (e2) { console.error('[temporada] session:', e2 instanceof Error ? e2.message : String(e2)); return volta('payment') }
+    }
+    if (!await guardarSessao(db, c, s.id)) {
+      // Outra aba andou antes: esta página não vale, e a pessoa segue pela que ficou no carrinho.
+      const atual = await carrinhoDaPessoa(db, user.id, c.id)
+      if (!atual || atual === 'erro') return volta('database')
+      c = atual
+      continue
+    }
+    await deps.recordCheckoutEvent('checkout_started', user.id, { ...contexto, stripe_session_id: s.id }, aba)
+    return s.url ? NextResponse.redirect(s.url) : volta('payment')
+  }
+  return volta('payment')
+}
