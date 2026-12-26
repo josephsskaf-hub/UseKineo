@@ -1,0 +1,22 @@
+execucao 51945043914 · tipos success · montagem success
+
+## RESUMO
+total 13 · verdes 10 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-legenda-e-retomada-1012.mjs
+test-serie-auto-etapa1-0111.mts
+test-kids-venda-2010.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-serie-auto-etapa1-0111.mts
+   Error: semSerieAuto#: app/api/cron/autopilot-generate/route.ts mudou fora da camada
+
+## AUSENTES
+nenhum
