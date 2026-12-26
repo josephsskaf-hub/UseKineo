@@ -6,8 +6,11 @@
 // KINEO-GEMINI-15S-PUBLICO-0212 — o preço do filme padrão de 15 s vem da fonte única (era 9 digitado; desde 02/12 custa 10):
 // devolver menos que o preço queima a única refação da conta sem deixar a pessoa pagar o filme de novo.
 import { creditCostFor, creditCostForDuration, DURATION_REFERENCE_SECONDS, FILME_PADRAO_15S_SEGUNDOS_0212 } from '@/lib/credits/engineCost'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const REFAZER_TETO_CREDITOS = 40
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — o teto é o mês do Starter, por regra: 40 na de hoje, 60 na nova (o filme de 60 s custa 60 nela e tem de caber). */
+export const tetoDoRefazer = (regra: RegraDoCredito = 'filme'): number => (regra === 'segundo' ? creditosDoPlano('starter', regra) : REFAZER_TETO_CREDITOS)
 export const REFAZER_QUALIDADE_FILME_PADRAO = 'cinematic_ai' as const
 /** Filme grátis (credits_used = 0): devolve o preço do filme padrão de 15 s, para a refação também sair. */
 export const REFAZER_CREDITOS_FILME_GRATIS = creditCostForDuration(REFAZER_QUALIDADE_FILME_PADRAO, true, FILME_PADRAO_15S_SEGUNDOS_0212)
@@ -23,8 +26,14 @@ export interface VideoDoRefazer { id: string; user_id: string; status: string | 
 /** Os créditos devolvidos: o que o vídeo custou (teto 40); filme grátis devolve o preço do filme padrão de 15 s.
  *  Filme padrão de 15 s cobrado no preço antigo (quality_mode 'cinematic_ai' com credits_used igual ao preço antigo dos 15 s; nenhuma
  *  outra duração 'cinematic_ai' custava isso) devolve o preço de hoje, para a refação caber. Nenhum outro produto sobe. */
-export function creditosDoRefazer(creditsUsed: number | null | undefined, qualityMode?: string | null): number {
+export function creditosDoRefazer(creditsUsed: number | null | undefined, qualityMode?: string | null, regra: RegraDoCredito = 'filme'): number {
   const c = Math.floor(Number(creditsUsed ?? 0))
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — conta na regra nova: o filme grátis, e o padrão de 15 s pago antes pela outra regra, devolvem o preço dele nesta (15).
+  if (regra === 'segundo') {
+    const de15 = creditCostForDuration(REFAZER_QUALIDADE_FILME_PADRAO, true, FILME_PADRAO_15S_SEGUNDOS_0212, regra)
+    if (!Number.isFinite(c) || c <= 0 || (qualityMode === REFAZER_QUALIDADE_FILME_PADRAO && c < de15)) return de15
+    return Math.min(c, tetoDoRefazer(regra))
+  }
   if (!Number.isFinite(c) || c <= 0) return Math.min(REFAZER_CREDITOS_FILME_GRATIS, REFAZER_TETO_CREDITOS)
   if (qualityMode === REFAZER_QUALIDADE_FILME_PADRAO && c === REFAZER_PRECO_ANTIGO_FILME_15S && c < REFAZER_CREDITOS_FILME_GRATIS) // KINEO-GEMINI-15S-PUBLICO-0212
     return Math.min(REFAZER_CREDITOS_FILME_GRATIS, REFAZER_TETO_CREDITOS) // KINEO-GEMINI-15S-PUBLICO-0212

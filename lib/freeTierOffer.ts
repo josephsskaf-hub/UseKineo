@@ -235,6 +235,11 @@ export const TRIAL_KINEO1_FILMS = trialFilmsForEngine(
 // scripts/test-copy-filme-gratis-15s-2026-09-29.mjs confere a igualdade executando os dois.
 export const TRIAL_FREE_FILM_SECONDS = 15
 export const TRIAL_FREE_FILM_CREDITS = creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — os créditos com que a conta grátis nasce, por regra: 10 na de hoje; na nova, o preço do mesmo filme grátis de 15 s
+ *  (15), para ele continuar zerando a conta. Quem nasce em qual: regraDeQuemChega, em lib/credits/regraDoCredito2701.ts. */
+export function creditosDaContaNova(regra: 'filme' | 'segundo'): number {
+  return regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS, regra) : TRIAL_GRANT_CREDITS_COPY
+}
 export const TRIAL_SEEDANCE15_FILMS = trialFilmsForEngine(TRIAL_FREE_FILM_CREDITS)
 // KINEO-LLMS-K4-2910 — duração e crédito preservados; só o nome acompanha o interruptor do motor.
 export const FREE_FILM_LABEL = `free ${TRIAL_FREE_FILM_SECONDS}-second film (${FREE_FILM_ENGINE_NAME})`

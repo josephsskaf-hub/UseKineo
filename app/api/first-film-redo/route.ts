@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { serviceClient } from '@/lib/gptHandoffStore'
 import { writeServerEvent } from '@/lib/serverEvents'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditosDoRefazer, hrefDoRefazer, podeRefazer, REFAZER_DEFEITOS, REFAZER_EVENTOS, type DefeitoDoRefazer, type VideoDoRefazer } from '@/lib/growth/refazerPrimeiroFilme'
 
 export const dynamic = 'force-dynamic'
@@ -28,7 +29,9 @@ async function avaliar(videoId: string) {
     admin.from('first_film_redos').select('user_id').eq('user_id', user.id).maybeSingle(),
   ])
   const motivo = podeRefazer({ video: v, userId: user.id, videosAntes: antes ?? 0, jaRefez: !!refeito, agora: Date.now() })
-  return { status: 200 as const, user, admin, video: v, motivo }
+  const regra = await regraDaConta(admin, user.id) // KINEO-CREDITO-POR-SEGUNDO-2612 — devolve o que refazer vai custar para esta conta
+  if (!regra) return { status: 503 as const }
+  return { status: 200 as const, user, admin, video: v, motivo, regra }
 }
 
 export async function GET(req: NextRequest) {
@@ -37,7 +40,7 @@ export async function GET(req: NextRequest) {
   try {
     const r = await avaliar(videoId)
     if (r.status !== 200) return NextResponse.json({ eligible: false }, { status: r.status })
-    return NextResponse.json({ eligible: r.motivo === 'ok', reason: r.motivo, credits: r.motivo === 'ok' && r.video ? creditosDoRefazer(r.video.credits_used, r.video.quality_mode) : 0 })
+    return NextResponse.json({ eligible: r.motivo === 'ok', reason: r.motivo, credits: r.motivo === 'ok' && r.video ? creditosDoRefazer(r.video.credits_used, r.video.quality_mode, r.regra) : 0 })
   } catch (e) {
     console.error('[first-film-redo] GET falhou:', e instanceof Error ? e.message : String(e))
     return NextResponse.json({ eligible: false }, { status: 500 })
@@ -52,12 +55,12 @@ export async function POST(req: NextRequest) {
   try {
     const r = await avaliar(videoId)
     if (r.status !== 200) return NextResponse.json({ ok: false }, { status: r.status })
-    const { user, admin, video, motivo } = r
+    const { user, admin, video, motivo, regra } = r
     if (motivo !== 'ok' || !video) {
       void writeServerEvent({ name: REFAZER_EVENTOS.refused, userId: user.id, path: '/api/first-film-redo', metadata: { video_id: videoId, reason: motivo, defect } })
       return NextResponse.json({ ok: false, reason: motivo, error: motivo === 'already_used' ? 'Your free redo was already used.' : 'This video can’t be redone for free.' }, { status: 409 })
     }
-    const credits = creditosDoRefazer(video.credits_used, video.quality_mode) // KINEO-GEMINI-15S-PUBLICO-0212 — 15 s a 9 de antes da virada devolve o preço de hoje
+    const credits = creditosDoRefazer(video.credits_used, video.quality_mode, regra) // KINEO-GEMINI-15S-PUBLICO-0212 — 15 s a 9 de antes da virada devolve o preço de hoje
     // A PK (user_id) é a trava: o segundo pedido falha aqui, antes de qualquer crédito.
     const { error: claimErr } = await admin.from('first_film_redos').insert({ user_id: user.id, video_id: video.id, credits, defect })
     if (claimErr) {
