@@ -75,13 +75,17 @@ export function bancoFalso(tabelas, rpc, usuario, arquivos = new Map()) {
 
 /** Um MP3 mudo com a duração pedida (quadros de 128 kbps a 44,1 kHz). */
 export const mp3De = (s) => { const q = Math.round(s / (1152 / 44100)), b = Buffer.alloc(q * 417); for (let i = 0; i < q; i++) b.set([0xff, 0xfb, 0x90, 0x00], i * 417); return b }
+/** Um MP4 mínimo: só o cabeçalho com a duração, e enchimento para passar do tamanho mínimo de quem lê. O último byte diz qual clipe é. */
+export const mp4De = (s, marca = 0) => { const caixa = (t, c) => { const b = Buffer.alloc(8 + c.length); b.writeUInt32BE(b.length, 0); b.write(t, 4); c.copy(b, 8); return b }
+  const mvhd = Buffer.alloc(100); mvhd.writeUInt32BE(1000, 12); mvhd.writeUInt32BE(Math.round(s * 1000), 16); const f = Buffer.alloc(12_000); f[f.length - 1] = marca
+  return Buffer.concat([caixa('ftyp', Buffer.from('isom0000')), caixa('moov', caixa('mvhd', mvhd)), caixa('mdat', f)]) }
 /** O começo de um PNG de verdade: só o tamanho importa a quem lê. */
 export const pngDe = (largura, altura) => { const b = Buffer.alloc(33); b.set([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]); b.writeUInt32BE(13, 8); b.write('IHDR', 12); b.writeUInt32BE(largura, 16); b.writeUInt32BE(altura, 20); return b }
 
-export const ENV_FALSO = { FAL_KEY: 'k', OPENAI_API_KEY: 'k', NEXT_PUBLIC_SUPABASE_URL: 'https://banco.example', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'k', SUPABASE_SERVICE_ROLE_KEY: 'segredo-de-teste', CRON_SECRET: 'segredo-do-cron', NODE_ENV: 'production', KINEO_REVERSE_TRIAL_ENABLED: 'true' }
+export const ENV_FALSO = { FAL_KEY: 'k', OPENAI_API_KEY: 'k', NEXT_PUBLIC_SUPABASE_URL: 'https://banco.example', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'k', SUPABASE_SERVICE_ROLE_KEY: 'segredo-de-teste', CRON_SECRET: 'segredo-do-cron', CREATOMATE_API_KEY: 'k', NODE_ENV: 'production', KINEO_REVERSE_TRIAL_ENABLED: 'true' }
 
 /** Uma rota por mundo. `rede(url, init)` devolve a Response de cada chamada de fora; `ia(corpo)` devolve o texto do modelo (ou null = fora do ar). */
-export function mundoDaRota({ usuario, tabelas, rpc, rede, ia, source, modera = null, registro = [], segundosDaVoz = 13.5 }) {
+export function mundoDaRota({ usuario, tabelas, rpc, rede, ia, source, modera = null, registro = [], segundosDaVoz = 13.5, escuta = null /* (pedido) => a transcrição de um áudio, ou null = a da narração */ }) {
   const arquivos = new Map(), db = bancoFalso(tabelas, rpc, usuario, arquivos)
   let fala = ''
   const NOTAS = ['sexual', 'sexual/minors', 'violence', 'violence/graphic', 'hate', 'hate/threatening', 'harassment', 'harassment/threatening', 'self-harm', 'self-harm/intent', 'self-harm/instructions', 'illicit', 'illicit/violent']
@@ -92,7 +96,7 @@ export function mundoDaRota({ usuario, tabelas, rpc, rede, ia, source, modera = 
     return { id: 'x', choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: texto, refusal: null } }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }
   }
   class OpenAI { constructor() { const c = { create: (corpo) => responde(corpo), parse: (corpo) => responde(corpo) }; this.chat = { completions: c }; this.beta = { chat: { completions: c } }; this.moderations = { create: async (m) => { registro.push({ tipo: 'moderacao', corpo: m }); return { results: [notas(m)] } } }
-    this.responses = { create: async () => { throw new Error('responses fora do ar') } }; this.audio = { speech: { create: async (c) => { registro.push({ tipo: 'voz', corpo: c }); fala = String(c.input ?? ''); return { arrayBuffer: async () => new Uint8Array(mp3De(segundosDaVoz)).buffer } } }, transcriptions: { create: async () => { const p = fala.split(/\s+/).filter(Boolean), d = segundosDaVoz / Math.max(1, p.length); return { text: fala, duration: segundosDaVoz, words: p.map((word, i) => ({ word, start: i * d, end: (i + 0.9) * d })), segments: [{ start: 0, end: segundosDaVoz, text: fala }] } } } }; this.images = { generate: async () => { throw new Error('imagem fora do ar') } } } }
+    this.responses = { create: async () => { throw new Error('responses fora do ar') } }; this.audio = { speech: { create: async (c) => { registro.push({ tipo: 'voz', corpo: c }); fala = String(c.input ?? ''); return { arrayBuffer: async () => new Uint8Array(mp3De(segundosDaVoz)).buffer } } }, transcriptions: { create: async (c) => { const o = escuta ? await escuta(c) : null; registro.push({ tipo: 'escuta', narracao: !o }); if (o) return o; const p = fala.split(/\s+/).filter(Boolean), d = segundosDaVoz / Math.max(1, p.length); return { text: fala, duration: segundosDaVoz, words: p.map((word, i) => ({ word, start: i * d, end: (i + 0.9) * d })), segments: [{ start: 0, end: segundosDaVoz, text: fala }] } } } }; this.images = { generate: async () => { throw new Error('imagem fora do ar') } } } }
   for (const k of ['OpenAIError', 'APIError', 'APIConnectionError', 'APIConnectionTimeoutError', 'APIUserAbortError', 'RateLimitError', 'InternalServerError', 'BadRequestError']) OpenAI[k] = class extends Error {}
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
   const fetchFalso = async (u, init = {}) => {
@@ -114,7 +118,7 @@ export function mundoDaRota({ usuario, tabelas, rpc, rede, ia, source, modera = 
     source, evaluationTimeoutMs: 120_000, env: { ...ENV_FALSO },
     globals: { fetch: fetchFalso, Response, Request, Headers, FormData, Blob, File, AbortController, AbortSignal, ReadableStream, TransformStream, setTimeout, clearTimeout, setInterval, clearInterval, setImmediate, queueMicrotask, performance, crypto: globalThis.crypto, structuredClone, atob, btoa, Error, AsyncLocalStorage,
       console: { log: (...a) => registro.push({ tipo: 'log', texto: a.map(String).join(' ') }), info() {}, debug() {}, warn: (...a) => registro.push({ tipo: 'aviso', texto: a.map((x) => x?.stack ?? String(x)).join(' ') }), error: (...a) => registro.push({ tipo: 'erro', texto: a.map((x) => x?.stack ?? (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(' ') }) } },
-    mocks: { ...bare, '@fal-ai/client': { fal, ApiError: class extends Error {}, createFalClient: () => fal }, openai: { __esModule: true, default: OpenAI, toFile: async (b) => b }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db },
+    mocks: { 'server-only': {}, ...bare, '@fal-ai/client': { fal, ApiError: class extends Error {}, createFalClient: () => fal }, openai: { __esModule: true, default: OpenAI, toFile: async (b) => b }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db },
       '@/lib/stripe': { __esModule: true, stripe: {}, default: {} }, 'next/headers': { cookies: () => ({ getAll: () => [], get: () => undefined, set() {}, has: () => false }), headers: () => new Headers() } },
   })
   return { load, registro, tabelas, db, json, NextRequest: bare['next/server'].NextRequest }
@@ -124,28 +128,32 @@ const UID = '11111111-1111-4111-8111-111111111111', JOB = '22222222-2222-4222-82
 const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
 const FOLHA_BOA = { medium: 'cartoon_3d', characters: 1, traits: [{ trait: 'otter', category: 'species', appearance: 'yes', visible: 'yes' }] }
 /** Um POST inteiro na rota do filme de 15 s, sem rede e sem banco. Devolve a resposta, os envios ao motor, os eventos e o caminho do crédito. */
-export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, iaAntes = null, redeAntes = null, falhaAoGravar = null }) {
+export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, escuta = null, iaAntes = null, redeAntes = null, falhaAoGravar = null }) {
   const agora = Date.now(), iso = (ms) => new Date(agora + ms).toISOString()
   const tabelas = { profiles: [{ id: UID, email, video_credits: 40, plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: iso(5 * 864e5), trial_credits_used: 0, trial_credits_granted: 40, created_at: iso(-36e5), ...perfil }],
     events: [], videos: [], credit_debits: [], ...extra }
   Object.defineProperty(tabelas, '__falhaAoGravar', { value: falhaAoGravar, enumerable: false }) // (tabela, linha) => true = o banco recusa esta gravação
   const conta = tabelas.profiles[0], credito = []
   const rpc = {
-    debit_video_credits_service: ({ p_render, p_cost, p_user }) => { if (!tabelas.credit_debits.some((d) => d.render_id === p_render)) { tabelas.credit_debits.push({ render_id: p_render, amount: p_cost, cost: p_cost, user_id: p_user, created_at: iso(0), refunded_at: null }); conta.video_credits -= p_cost; credito.push(-p_cost) } return { data: conta.video_credits, error: null } },
+    debit_video_credits_service: ({ p_render, p_cost, p_user }) => { if (!tabelas.credit_debits.some((d) => d.render_id === p_render)) { tabelas.credit_debits.push({ render_id: p_render, kind: 'video', amount: p_cost, cost: p_cost, user_id: p_user, created_at: iso(0), refunded_at: null }); conta.video_credits -= p_cost; credito.push(-p_cost) } return { data: conta.video_credits, error: null } },
     refund_render_credits: ({ p_render }) => { const d = tabelas.credit_debits.find((x) => x.render_id === p_render); if (d && !d.refunded_at) { d.refunded_at = iso(0); conta.video_credits += d.amount; credito.push(d.amount) } return { data: d?.amount ?? 0, error: null } },
     ...Object.fromEntries(['reserve_kling4_trial', 'release_kling4_trial', 'record_kling4_trial_film'].map((n) => [n, () => ({ data: { code: 'ok', reserved_milliusd: 2355 }, error: null })])),
   }
-  let n = 0
-  const mundo = mundoDaRota({ usuario: { id: UID, email, email_confirmed_at: iso(-36e5), created_at: iso(-36e5) }, tabelas, rpc, source, ...(modera ? { modera } : {}),
+  let n = 0, nMotor = 0
+  const mundo = mundoDaRota({ usuario: { id: UID, email, email_confirmed_at: iso(-36e5), created_at: iso(-36e5) }, tabelas, rpc, source, escuta, ...(modera ? { modera } : {}),
     ia: async (c) => { const t = JSON.stringify(c.messages ?? '')
       const antes = iaAntes?.(t, c); if (antes !== undefined && antes !== null) return antes // quem chama responde primeiro (o descritor, o elenco)
       if (/You describe one character reference image/.test(t)) return JSON.stringify(folha)
       if (/You are the casting director/.test(t)) return JSON.stringify({ characters: [{ name: 'the otter', description: 'an adult otter with sleek brown fur, a cream belly, round dark eyes, short whiskers, a long flat tail, small webbed paws and a tiny red scarf tied around the neck' }] })
       if (!/these 9 fields/.test(t)) return null
       return JSON.stringify({ scenes: script.split(/(?<=[.!?])\s+/).slice(0, 4).map((v, i) => ({ description: `An otter on a river bank, moment ${i + 1}, soft light`, searchKeywords: ['otter', 'river'], stockSearchQuery: 'close-up otter river', negativeVisualPrompt: 'text', scenePurpose: ['HOOK', 'ESCALATION', 'DISCOVERY', 'FINAL_LINE'][i], visualIntent: 'warm animated look', visualCategory: 'nature', voiceover: v, caption: v.slice(0, 30) })) }) },
-    rede: async (url) => {
-      const antesDaRede = redeAntes?.(url); if (antesDaRede) return antesDaRede // quem chama responde primeiro (saldo zerado, recusa)
-      if (recusaDoMotor && /queue\.fal\.run\/google\/gemini/.test(url)) return new Response(JSON.stringify({ detail: [{ msg: 'content policy violation', type: 'content_policy_violation' }] }), { status: 422, headers: { 'content-type': 'application/json' } })
+    rede: async (url, init) => {
+      const antes = redeAntes ? await redeAntes(url, init) : null; if (antes) return antes
+      // true = recusa todo envio; um número = recusa só aquele envio (1 = o primeiro); 'rede2' = o 2º envio cai sem resposta
+      const aoMotor = /queue\.fal\.run\/google\/gemini/.test(url) && !/\/requests\//.test(url)
+      if (aoMotor) nMotor++
+      if (aoMotor && recusaDoMotor === 'rede2' && nMotor === 2) throw new Error('socket hang up')
+      if (aoMotor && (recusaDoMotor === true || recusaDoMotor === nMotor)) return new Response(JSON.stringify({ detail: [{ msg: 'content policy violation', type: 'content_policy_violation' }] }), { status: 422, headers: { 'content-type': 'application/json' } })
       if (/^https:\/\/fal\.run\//.test(url)) return J({ images: [{ url: `https://fal.media/img${++n}.png` }], url: `https://fal.media/img${n}.png`, audio: { url: 'https://fal.media/a.mp3' } })
       if (/^https:\/\/queue\.fal\.run\/.*\/requests\//.test(url)) return J(/status/.test(url) ? { status: 'COMPLETED' } : { images: [{ url: `https://fal.media/img${++n}.png` }] })
       if (/^https:\/\/queue\.fal\.run\//.test(url)) { const id = randomUUID(), b = `${url.split('?')[0]}/requests/${id}`; return J({ request_id: id, status: 'IN_QUEUE', status_url: `${b}/status`, response_url: b, cancel_url: `${b}/cancel` }) }
@@ -158,5 +166,5 @@ export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', 
   const limpa = (t) => t.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'ID').replace(/img\d+/g, 'IMG').replace(/"seed":\d+/g, '"seed":0').replace(/\d{13}/g, 'T')
   const envios = mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo === 'POST' && /fal\.run/.test(x.url)).map((x) => limpa(x.url + ' ' + (typeof x.corpo === 'string' ? x.corpo : JSON.stringify(x.corpo))))
   const evento = (nome) => tabelas.events.filter((e) => e.name === nome).map((e) => e.metadata)
-  return { status: res.status, json, credito, saldo: conta.video_credits, envios, evento, razao: json?.dialogueUnavailable ?? null, fala: evento('fala_dos_personagens_2511')[0]?.modo ?? json?.fala_2511?.modo ?? null }
+  return { mundo, pedidos: mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo !== 'GET'), claim: tabelas.events.filter((e) => /claim/.test(e.name)), status: res.status, json, credito, saldo: conta.video_credits, envios, evento, razao: json?.dialogueUnavailable ?? null, fala: evento('fala_dos_personagens_2511')[0]?.modo ?? json?.fala_2511?.modo ?? null }
 }
