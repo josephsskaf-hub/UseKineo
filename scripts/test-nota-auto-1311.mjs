@@ -132,7 +132,8 @@ async function provas(N) {
   checa('N5 HTTP != 200 = null', (await N.julgarNotaAuto(ent, { apiKey: 'k', fetchImpl: falsoFetch({ visaoOk: false }) })) === null)
   checa('N5 JSON quebrado = null', (await N.julgarNotaAuto(ent, { apiKey: 'k', fetchImpl: falsoFetch({ visao: 'não é json' }) })) === null)
   // N6
-  checa('N6 interruptor nasce sombra; off desliga; on/painel = on; o resto = sombra', N.lerModoNotaAuto({}) === 'sombra' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: ' OFF ' }) === 'off' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: 'on' }) === 'on' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: 'painel' }) === 'on' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: 'observe' }) === 'sombra' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: 'liga' }) === 'sombra')
+  checa('N6 interruptor nasce sombra; off desliga; on/painel = on; o resto = sombra', N.lerModoNotaAuto({}, 'variavel') === 'sombra' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: ' OFF ' }, 'variavel') === 'off' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: 'on' }, 'variavel') === 'on' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: 'painel' }, 'variavel') === 'on' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: 'observe' }, 'variavel') === 'sombra' && N.lerModoNotaAuto({ NOTA_AUTO_MODE: 'liga' }, 'variavel') === 'sombra')
+  checa('N6 desligado no código: nenhuma variável liga (KINEO-AVALIADOR-DESLIGADO-2612)', N.NOTA_AUTO_CHAVE_2612 === 'off' && [{}, { NOTA_AUTO_MODE: 'on' }, { NOTA_AUTO_MODE: 'sombra' }].every((e) => N.lerModoNotaAuto(e) === 'off'))
   // N7
   checa('N7 a nota do revisor manda', N.decidirEscritaPainel('on', { fonte: 'revisor' }) === 'pular' && N.decidirEscritaPainel('on', { fonte: null }) === 'pular' && N.decidirEscritaPainel('on', { fonte: 'auto' }) === 'atualizar' && N.decidirEscritaPainel('on', null) === 'inserir' && N.decidirEscritaPainel('sombra', null) === 'pular' && N.decidirEscritaPainel('off', null) === 'pular')
   // N8

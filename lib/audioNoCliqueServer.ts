@@ -6,6 +6,7 @@
 // baterem; se algo não bater, a montagem simplesmente não acha e gera como sempre (o pior caso é o de ontem).
 // Sem waitUntil (dev, runtime sem contexto) nada é reservado nem gerado: o comportamento de antes, inclusive o
 // pré-aquecimento de voz que a aba dispara.
+import { chaveDaReserva2212 } from '@/lib/vozGemini2212' // VOZ-INGLES-TEMPO-2612
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
   computeVoiceoverCacheKey,
@@ -59,15 +60,18 @@ export function vozClassicaAquecivel(a: {
   genero?: GeneroDoNarrador | null
   /** VOZ-GEMINI-2212 — quanto a voz Gemini pode demorar antes da voz de antes. */
   prazoMs?: number
+  /** VOZ-INGLES-TEMPO-2612 — este pedido já foi medido na voz de antes: grava e guarda nela, na chave da reserva. */
+  reserva?: boolean
 }): { chave: string; produzir: () => Promise<boolean> } | null {
   if (!a.script) return null
   const tier = tierDa(a.quality)
   const model = ttsModelForTier(tier)
   const identity = resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model, a.genero) // KINEO-FILTROS-2-3-0112 (c)
-  const chave = computeVoiceoverCacheKey({ script: a.script, voice: identity.voice, speed: identity.speed, model: `${model}|engine=${VOICEOVER_ENGINE_VERSION}` })
+  const principal = computeVoiceoverCacheKey({ script: a.script, voice: identity.voice, speed: identity.speed, model: `${model}|engine=${VOICEOVER_ENGINE_VERSION}` }), chave = a.reserva ? chaveDaReserva2212(principal) : principal
   const produzir = async (): Promise<boolean> => {
     if (await lookupCachedVoiceover(chave)) return true
-    const audio = await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { prazoMs: a.prazoMs }) // KINEO-FILTROS-2-3-0112 (c)
+    const audio = a.reserva ? await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { reserva: true }) // VOZ-INGLES-TEMPO-2612
+      : await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { prazoMs: a.prazoMs }) // KINEO-FILTROS-2-3-0112 (c)
     if (!audio || audio.length === 0) return false
     const duration = estimateMp3DurationSeconds(audio)
     if (!(duration > 0.5)) return false

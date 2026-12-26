@@ -32,6 +32,7 @@ import { formatoDoPedidoInteiro2612 } from '@/lib/cinematic/formatoInteiro2612' 
 import { CLAUSULA_FICHA, figuraConhecida } from '@/lib/cinematic/personagemAjuste' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraConhecida
 import { ESTILO_INFANTIL, figuraFiel, ANATOMIA_PELA_ESPECIE_0312, CASCO_0312_RE, COBRA_0312_RE, REPTIL_0312_RE, AVE_0312_RE, ANFIBIO_0312_RE, PEIXE_0312_RE, CETACEO_0312_RE, POLVO_0312_RE, ARANHA_0312_RE, LAGARTA_0312_RE, INSETO_ALADO_0312_RE, INSETO_0312_RE } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel · KINEO-ANATOMIA-PELA-ESPECIE-0312: + a anatomia pela espécie
 import { fichaSemData2512 } from '@/lib/cinematic/epocaSemData2512'
+import { roupaDeQuem2612 } from '@/lib/cinematic/roupaDaDecada2612' // KINEO-ROUPA-DA-DECADA-2612
 import { epocaDaHistoria, pistasDaEpoca, trocarModernidades, generoDoNome, type Epoca } from '@/lib/cinematic/elencoEpoca' // KINEO-EPOCA-NA-FICHA-0311 · KINEO-PELO-SO-EM-HOMEM-0312: + generoDoNome
 
 export const MARCA_ELENCO_TRAVA = 'KINEO-ELENCO-TRAVA-0311'
@@ -357,7 +358,7 @@ export function fichaNaEpoca(f: FichaDePersonagem, epoca: Epoca | null): FichaDe
   const quando = epoca.ano !== null ? `${epoca.ano}` : `the ${rotulo}`
   c = c.replace(/[\s,;]+$/, '')
   if (c.includes('natural features of ')) return { ...f, canonica: `${c}; ${MARCA_EPOCA_NA_FICHA} a person of ${quando} with period-accurate ${rotulo} hairstyle and clothing true to their own place and role` } // KINEO-ORIGEM-DO-ELENCO-0311 — a lista de roupa da década é ocidental (fedoras, trench coats); com origem na ficha, o figurino é o do lugar e do papel
-  return { ...f, canonica: `${c}; ${MARCA_EPOCA_NA_FICHA} a person of ${quando} with period-accurate ${rotulo} hairstyle and clothing (${pistasDaEpoca(epoca).roupa})` }
+  return { ...f, canonica: `${c}; ${MARCA_EPOCA_NA_FICHA} a person of ${quando} with period-accurate ${rotulo} hairstyle and clothing (${roupaDeQuem2612(pistasDaEpoca(epoca).roupa, { ficha: c, nome: f.nome, genero: f.genero ?? null, generoDoNome: generoDoNome(f.nome) })})` } // KINEO-ROUPA-DA-DECADA-2612 — sem fedora na mulher nem vestido no homem
 }
 
 /** O elenco inteiro com o estilo travado (mudou = alguma ficha trocou de texto). */
