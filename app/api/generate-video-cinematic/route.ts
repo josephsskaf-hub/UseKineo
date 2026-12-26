@@ -32,7 +32,7 @@ import { TRIAL_PEDIDO_REFUSAL, TRIAL_PEDIDO_STATUS } from '@/lib/trialPedido' //
 import { escritaLatina, conferenciaDaLeitura, elencoConferido, CONFERENCIA_ELENCO_VERSAO, EVENTO_CONFERENCIA_ELENCO } from '@/lib/cinematic/conferenciaDoElenco' // KINEO-SO-GENTE-NA-FICHA-0411
 import { ancoraHerdadaDaCena } from '@/lib/cinematic/filmQualityReference' // KINEO-QUALIDADE-TODOS-MOTORES-2910
 import { julgarStillDoFilme, stillFoiAprovado } from '@/lib/cinematic/filmQualityJudge'
-import { loadFilmCompleteQuality } from '@/lib/filmComplete/server'
+import { loadFilmCompleteQuality, regraDoFilmeNovo } from '@/lib/filmComplete/server' // KINEO-CREDITO-POR-SEGUNDO-2612: + regraDoFilmeNovo
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance' // KINEO-QUALIDADE-TODOS-MOTORES-2910
 import { KLING4_TRIAL_LIVE, kling4TrialEligible } from '@/lib/kling4TrialPolicy'
@@ -101,7 +101,6 @@ import { claimKling4PaidSlot, finishKling4PaidSlot } from '@/lib/kling4PaidQueue
 import { ensureKling4PromoBudgetToday } from '@/lib/kling4PromoCarry'
 import { creditCostFor, creditCostForDuration as custoPorDuracao, type Quality } from '@/lib/credits/engineCost' // KINEO-CREDITO-POR-SEGUNDO-2612 — o nome creditCostForDuration, nesta rota, é o preço pela regra do pedido (mais abaixo)
 import { carimboDaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { isConfirmedFounder, isInternalEmail } from '@/lib/internalAccounts'
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { comPeloFacialDoTexto } from '@/lib/cinematic/peloFacialDoTexto' // KINEO-PELO-FACIAL-DO-TEXTO-1211
@@ -1986,10 +1985,10 @@ async function manipularPost(req: NextRequest) {
     } // PEDIDO-FECHADO-2412
     if (pedido2412?.status === 'released' && !fechadoPorSaldo(pedido2412.resolutionReason)) return responderFechado2412(pedido2412.resolutionReason) // PEDIDO-FECHADO-2412
     // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito DESTE pedido, lida uma vez. Pedido repetido fica com a regra da resposta assinada; o filme que a fila retoma
-    // traz a dele no cabeçalho do robô (só vale em modo serviço); pedido novo pega a da conta. Todo preço daqui para baixo sai dela: a função de custo entra
-    // com outro nome no import, então um preço sem regra não compila.
+    // traz a dele no cabeçalho do robô (só vale em modo serviço); a versão completa pega a do pedido pago, que é a da reserva; pedido novo pega a da conta. Todo preço
+    // daqui para baixo sai dela: a função de custo entra com outro nome no import, então um preço sem regra não compila.
     const regraDaFila2612 = isServiceJob ? req.headers.get('x-kineo-service-credit-rule') : null
-    const regraLida2612 = pedido2412?.response ? lerRegraDoCredito(pedido2412.response.credit_rule) : regraDaFila2612 ? lerRegraDoCredito(regraDaFila2612) : await regraDaConta(supabase, user.id)
+    const regraLida2612 = pedido2412?.response ? lerRegraDoCredito(pedido2412.response.credit_rule) : regraDaFila2612 ? lerRegraDoCredito(regraDaFila2612) : await regraDoFilmeNovo(supabase, user.id, generationId, (body as unknown as Record<string, unknown>).film_complete_id)
     if (!regraLida2612) return NextResponse.json({ error: 'We could not read your account just now. Nothing was charged. Please try again in a moment.', reason: 'credit_rule_unavailable', retryable: true, charged: false, refunded: false }, { status: 503 })
     let regraDoCredito: RegraDoCredito = regraLida2612
     const creditCostForDuration = (quality: Quality, pago: boolean, segundos: number): number => custoPorDuracao(quality, pago, segundos, regraDoCredito)
