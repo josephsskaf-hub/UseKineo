@@ -2,7 +2,8 @@
 // (1) "Every bottle, box and package is one plain solid colour" existe para o rótulo não ganhar letra, mas mandava PINTAR a garrafa de vidro verde do roteiro.
 //     Quando o texto diz de que material o objeto é, a frase manda manter o material e a cor, sem impressão.
 // (2) A lista de roupa da década serve homem e mulher ao mesmo tempo ("fedoras, wide-lapel suits, bias-cut dresses"): a ficha de uma mulher pedia chapéu de homem.
-//     Quando a ficha ou o nome diz quem é, saem as peças do outro. Sem prova, a lista de sempre.
+//     Quando a ficha ou o nome diz quem é, saem as peças do outro. Só vale o que a ficha diz da própria pessoa: o parente citado e a foto na mão não contam.
+//     Sem prova, ou com prova dos dois lados, a lista de sempre.
 // Módulo puro.
 export type ModoObjetoERoupa2612 = 'off' | 'public'
 /** 'off' = as frases de antes, byte a byte. */
@@ -17,14 +18,28 @@ export const recipienteComMaterial2612 = (texto: string, modo: ModoObjetoERoupa2
 
 const DELE = /\b(?:fedoras?(?: hats?)?|bowler hats?|top hats?|flat caps?|boaters?|newsboy caps?|waistcoats|frock coats|suits(?: with skinny ties)?|skinny ties|pleated trousers|sideburns)\b/i
 const DELA = /\b(?:skirts|dresses|bonnets|cloche hats?|victory-roll hair|beehive|bouffant|permed hair)\b/i
-const MULHER = /\b(?:woman|women|girl|lady|she|her|daughter|mother|grandmother|sister|wife|widow|actress|queen|princess|nun)\b/i
-const HOMEM = /\b(?:man|men|boy|gentleman|he|his|son|father|grandfather|brother|husband|widower|king|prince|monk)\b/i
+const MULHER = /\b(?:woman|women|(?:school|cow|flower|news|show)?girl|tomboy|lady|businesswoman|policewoman|fisherwoman|waitress|seamstress|housewife|bride|aunt|grandma|niece|she|her|daughter|mother|grandmother|sister|wife|widow|actress|queen|princess|nun)\b/i
+const HOMEM = /\b(?:man|men|(?:school|cow|news|stable|bell|paper)?boy|gentleman|businessman|policeman|fisherman|fireman|craftsman|watchman|waiter|groom|uncle|grandpa|nephew|he|his|son|father|grandfather|brother|husband|widower|king|prince|monk)\b/i
+
+/** O que a ficha diz da própria pessoa: o começo de cada trecho, até a preposição ou o gesto. Depois de um gesto ("holding a photograph of…"), o resto da frase é do que ela segura. */
+const CORTE = /(?:^|\s)(?:with|without|holding|carrying|clutching|hugging|wearing|of|whose|who|whom|that|which|in|on|at|by|for|to|from|like|next|beside|near|behind|looking|remembering|searching|missing|mourning|waiting|married|named)(?=\s|$)/i
+function soDaPessoa(ficha: string): string {
+  return String(ficha ?? '').split(/[.;:\n]\s*/).map((frase) => {
+    const ditos: string[] = []
+    for (const trecho of frase.split(/,\s*/)) {
+      const corte = CORTE.exec(trecho)
+      ditos.push((corte ? trecho.slice(0, corte.index) : trecho).replace(/\b[\p{L}-]+['’]s\b/gu, ' '))
+      if (corte && /^\s*(?:holding|carrying|clutching|hugging|of|whose|who|whom|looking|remembering|searching|missing|mourning|waiting|married|named)/i.test(trecho.slice(corte.index))) break
+    }
+    return ditos.join(', ')
+  }).join('. ')
+}
 
 /** A lista de roupa da década sem as peças do outro. `generoDoNome` = a leitura da casa pelo nome. */
 export function roupaDeQuem2612(lista: string, ficha: string, generoDoNome: 'man' | 'woman' | null, modo: ModoObjetoERoupa2612 = OBJETO_E_ROUPA_2612): string {
   if (modo !== 'public') return lista
-  const t = String(ficha ?? ''), mulher = MULHER.test(t), homem = HOMEM.test(t)
-  const quem = mulher !== homem ? (mulher ? 'woman' : 'man') : mulher ? null : generoDoNome
+  const t = soDaPessoa(ficha), mulher = MULHER.test(t) || generoDoNome === 'woman', homem = HOMEM.test(t) || generoDoNome === 'man'
+  const quem = mulher === homem ? null : mulher ? 'woman' : 'man'
   const i = lista.indexOf(': ')
   if (!quem || i < 0) return lista
   const fora = quem === 'woman' ? DELE : DELA
