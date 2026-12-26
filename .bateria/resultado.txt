@@ -1,0 +1,50 @@
+execucao 51927818486 · tipos success · montagem success
+
+## RESUMO
+total 60 · verdes 42 · novos 1 · vermelhos nos dois 17 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-cena-fora-do-pedido-1111.mjs
+
+## NOS_DOIS
+test-meta95-personagem-2010.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-support/gerar-recibo-ficha-do-pedido-0911.mjs
+test-veo-marcado-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-desenho-ficha-rota-0312.mjs
+test-quem-esta-na-cena-1411.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-ficha-sem-nome-2511.mjs
+test-folha-pagante-0311.mjs
+test-juiz-ficha-2710.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-filme15-rosto-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-ficha-sem-nome-2511.mjs
+   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+## AUSENTES
+nenhum
+
+## test-cena-fora-do-pedido-1111.mjs
+eplace(/^the\s+/,""),ficha:e.canonica.replace(new RegExp(`^${escapaRe(e.nome)},\\s*`,"i"),"")}))}__name(elencoSecundario,"elencoSecundario");const PERSONAGEM_IDENTIDADE="The character(s) named above must be EXACTLY the character shown in the reference image: same species, same body shape and size, same colours, same face, same hair and same outfit. Do not copy the reference pose or background; place the character in the described scene doing the described action, framed as described.";const PERSONAGEM_UM_QUADRO="One single continuous composition filling the whole frame, no split screen, no collage, no picture-in-picture, no text, no letters, no watermark, no logo.";const PROMPT_MAX=2400;function promptDoStillComFolha(scenePrompt,fichas){const cena=limpa(scenePrompt).slice(0,PROMPT_MAX-700);const quem=fichas.map(f=>`${f.nome} is ${f.canonica.replace(new RegExp(`^${escapaRe(f.nome)},\\s*`,"i"),"")}`).join("; ");const edited=fichas.find(f=>f[EDITOR_SHOT_OUTFIT]);if(edited){const identity=PERSONAGEM_IDENTIDADE.replace("same colours, same face, same hair and same outfit.",()=>`same face, same hair, same colours and same outfit except for the scripted ${edited[EDITOR_SHOT_OUTFIT]} worn by ${edited.nome} in this scene.`);return`${cena}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+
+ReferenceError: GIGANTE_DE_COISA is not defined
+    at papelSemNome2612 (/home/runner/work/UseKineo/UseKineo/lib/cinematic/.tmp-cena-fora-do-pedido-6819-1.ts:439:117)
+    at elencoDeterministico (/home/runner/work/UseKineo/UseKineo/lib/cinematic/.tmp-cena-fora-do-pedido-6819-1.ts:310:20)
+    at elenco15 (/home/runner/work/UseKineo/UseKineo/scripts/test-cena-fora-do-pedido-1111.mjs:111:71)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-cena-fora-do-pedido-1111.mjs:147:17)
+    at comCopia (/home/runner/work/UseKineo/UseKineo/scripts/test-cena-fora-do-pedido-1111.mjs:140:22)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-cena-fora-do-pedido-1111.mjs:143:1)
+
+Node.js v24.24.0
