@@ -15,10 +15,12 @@ import Link from 'next/link'
 import { useFreeTierOffer } from '@/components/FreeTierOfferProvider'
 import { swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
 // KINEO-PRICING-V6-2026-08-19 — preço e grant desta tela saem da MESMA tabela
-// que a rota da Stripe cobra. Ver PLAN_LIMITS logo abaixo.
+// que a rota da Stripe cobra. Ver planLimitFor logo abaixo.
 import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { usePrimeiroMes } from '@/components/pricing/usePrimeiroMes'
 import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useRegraDaCompra, useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditCostFor } from '@/lib/credits/engineCost'
 // K17 (pedido do Codex, 04/09 09:58 BRT) — a lista de planos que fica ao lado
 // do medidor passa a dizer QUANTOS FILMES o plano faz antes de quantos
@@ -86,20 +88,15 @@ function isTabKey(v: string | null | undefined): v is TabKey {
 // 40% consumida no primeiro dia do ciclo — a tela onde a pessoa vai CONFERIR o
 // que comprou dizendo que ela já gastou o que não gastou. Agora vem de
 // TIER_CREDITS, a mesma constante que o webhook credita.
-const PLAN_LIMITS = {
-  free: 0,
-  starter: TIER_CREDITS.starter,
-  basic: TIER_CREDITS.basic,
-  pro: TIER_CREDITS.pro,
-} as const
+const planLimitFor = (tier: 'free' | 'starter' | 'basic' | 'pro', regra: RegraDoCredito) => (tier === 'free' ? 0 : creditosDoPlano(tier, regra))
 // K17 — "3 AI films / month · 60 credits". Um so lugar para as tres linhas,
 // derivado de TIER_CREDITS pela mesma regua de custo que o caixa usa. Se o
 // motor de IA mais barato mudar de preco, esta linha muda sozinha.
 // 'cinematic_ai' e o motor de IA mais barato do produto — a mesma escolha que
 // o modal de upgrade do Studio ja fazia para dizer quantos filmes cabem.
-function planCapacityLine(tier: 'starter' | 'basic' | 'pro'): string {
-  const credits = TIER_CREDITS[tier]
-  const films = videosPerMonth(tier, 'cinematic_ai')
+function planCapacityLine(tier: 'starter' | 'basic' | 'pro', regra: RegraDoCredito): string {
+  const credits = creditosDoPlano(tier, regra)
+  const films = videosPerMonth(tier, 'cinematic_ai', regra)
   return films > 0
     ? formatPlanFilmCapacity(films, 'AI film', credits)
     : `${credits} credits / month`
@@ -132,7 +129,8 @@ function AccountInner({ email, isPro, hasPaid, hasStripeCustomer, createdAt, pla
   // O plano cru de /api/credits, o mesmo do menu: a leitura do servidor acha Business dentro de Studio.
   const [rawPlan, setRawPlan] = useState<string | null>(null)
   const planLabel = accountPlanName(rawPlan) ?? accountPlanName(tier) ?? 'Free'
-  const planLimit = rawPlan === 'business' ? TIER_CREDITS.business : PLAN_LIMITS[tier]
+  const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612 — o plano que ela tem é pela regra dela; a lista de planos, pela da compra
+  const planLimit = rawPlan === 'business' ? TIER_CREDITS.business : planLimitFor(tier, regraDaConta)
   const [fullName, setFullName] = useState('')
   const [credits, setCredits] = useState<number | null>(null)
   // KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — the separate avatarCredits state,
@@ -476,9 +474,9 @@ function AccountInner({ email, isPro, hasPaid, hasStripeCustomer, createdAt, pla
                     detalhe. */}
                 <h3>{c('What each plan makes')}</h3>
                 <dl className="account-linhas">
-                  <Linha nome="Starter" valor={c(planCapacityLine('starter'))} />
-                  <Linha nome="Creator" valor={c(planCapacityLine('basic'))} />
-                  <Linha nome="Studio" valor={c(planCapacityLine('pro'))} />
+                  <Linha nome="Starter" valor={c(planCapacityLine('starter', regraDaCompra))} />
+                  <Linha nome="Creator" valor={c(planCapacityLine('basic', regraDaCompra))} />
+                  <Linha nome="Studio" valor={c(planCapacityLine('pro', regraDaCompra))} />
                 </dl>
                 <div className="account-acoes">
                   <Link href={ACCOUNT_PAGE_LINKS.library.href} className="account-botao">{c('See your films')}</Link>

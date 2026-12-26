@@ -41,6 +41,7 @@ import { origemDoEpisodioNaPagina } from '@/lib/proximoEpisodioLink'
 import { previaPath } from '@/lib/previaDoEpisodio'
 import { shouldRouteGenerateToPreview, type PreviaProfile } from '@/lib/scenePreview' // KINEO-PREVIA-CENAS-2026-10-03
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-PREVIA-CENAS-2026-10-03 — o saldo paga o filme pedido?
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { decidirDescidaFilmeGratis, duracaoPedidaDaUrl, DESCIDA_FILME_GRATIS_EVENT, DESCIDA_FILME_GRATIS_PARAM, DESCIDA_FILME_GRATIS_VERSION } from '@/lib/growth/descidaFilmeGratis' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { isTrialActive } from '@/lib/reverseTrial' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { regionFreeFilmEligibility } from '@/lib/freeFilmPolicy' // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -191,6 +192,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
   // Studio (studio=1/autoanalyze=1) — link de e-mail, retomada de checkout e criação automática seguem iguais. Regra pura
   // em lib/scenePreview.ts shouldRouteGenerateToPreview; nada é gerado no desvio.
   try {
+    const regra = (await regraDaConta(supabase, user.id)) ?? 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612 — só decide a tela; quem cobra lê de novo no pedido
     const { data: prev } = await supabase.from('profiles').select('trial_status, has_paid, plan, video_credits, trial_ends_at, trial_credits_used, trial_credits_granted').eq('id', user.id).maybeSingle() // KINEO-PRIMEIRO-FILME-2026-10-13: + colunas do isTrialActive
     // [TRAVA 8.2 — vai do fundador 13/10 'tudo sim nos 3 consertos'] KINEO-PRIMEIRO-FILME-2026-10-13 (CONSERTO 1) — o pedido de
     // Seedance 1.5 de 35/60/90 s (link de SEO/ChatGPT/campanha com duration=60, ou a escolha no /studio) que o saldo do teste
@@ -212,7 +214,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
           freeFilmEntitled: descidaPerfil ? isTrialActive(descidaPerfil) || regionFreeFilmEligibility(descidaPerfil) === 'eligible' : null,
           shortSeconds: SEEDANCE_SHORT_SECONDS,
           shortVisible: seedance15sVisible(user.email),
-          custoSeedance: (s: number) => creditCostForDuration('cinematic_ai', true, s),
+          custoSeedance: (s: number) => creditCostForDuration('cinematic_ai', true, s, regra),
         })
         : null // KINEO-PRIMEIRO-FILME-2026-10-13
       if (descida?.descer) { // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -227,7 +229,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
     const engineParam = firstParam(searchParams, 'engine')
     const quality = PREVIA_STUDIO_QUALITY[engineParam ?? ''] ?? null
     const seconds = Number(firstParam(searchParams, 'duration'))
-    const filmCost = quality ? creditCostForDuration(quality, true, Number.isFinite(seconds) && seconds > 0 ? seconds : 60) : null
+    const filmCost = quality ? creditCostForDuration(quality, true, Number.isFinite(seconds) && seconds > 0 ? seconds : 60, regra) : null
     const params = {
       studio: firstParam(searchParams, 'studio'),
       autoanalyze: firstParam(searchParams, 'autoanalyze'),
@@ -235,7 +237,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
       create_intent: firstParam(searchParams, 'create_intent'),
       resume: firstParam(searchParams, 'resume'),
     }
-    if (shouldRouteGenerateToPreview({ profile: prev as PreviaProfile | null, params, filmCost, freeShortFilmCost: engineParam === 'seedance' && seedance15sVisible(user.email) ? creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_SECONDS) : null })) { // KINEO-PRIMEIRO-FILME-2026-10-13: + freeShortFilmCost
+    if (shouldRouteGenerateToPreview({ profile: prev as PreviaProfile | null, params, filmCost, freeShortFilmCost: engineParam === 'seedance' && seedance15sVisible(user.email) ? creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_SECONDS, regra) : null })) { // KINEO-PRIMEIRO-FILME-2026-10-13: + freeShortFilmCost
       await writeServerEvent({ name: 'scene_preview_routed', userId: user.id, path: '/studio/create', metadata: { engine: engineParam, seconds: Number.isFinite(seconds) ? seconds : null, film_cost: filmCost } })
       redirect(previaPath({ parentVideoId: origemDoEpisodioNaPagina(searchParams), prompt: params.prompt ?? '', engine: engineParam, duration: firstParam(searchParams, 'duration'), language: firstParam(searchParams, 'language'), look: filmLook, publicLookEntry: searchParams?.look_source === 'create_film', ...(initialVoiceMode ? { voiceMode: initialVoiceMode, scriptMode: firstParam(searchParams, 'script_mode') } : {}) }))
     }

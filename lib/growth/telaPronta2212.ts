@@ -1,5 +1,6 @@
-import { INDIVIDUAL_PLAN_NAMES, TIER_CREDITS } from '@/lib/checkoutPricing'
+import { INDIVIDUAL_PLAN_NAMES } from '@/lib/checkoutPricing'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 // TELA-PRONTA-2212: the ready card leads with the episode already written for THIS film.
 export const TELA_PRONTA_2212_LIVE = true
@@ -81,9 +82,9 @@ const copy = {
 }
 
 /** Null when the plan's monthly credits cannot pay for this episode: never promise it then. */
-export function readyEpisodeCopy(language: string, title: string | null,
-  cost: number = creditCostForDuration('cinematic_ai', true, NEXT_EPISODE_SECONDS), credits: number = TIER_CREDITS.starter,
-  shortCost: number = creditCostForDuration('cinematic_ai', true, SHORT_FILM_SECONDS)) {
+export function readyEpisodeCopy(language: string, title: string | null, custo?: number, creditos?: number, custoCurto?: number, regra: RegraDoCredito = 'filme') {
+  const cost = custo ?? creditCostForDuration('cinematic_ai', true, NEXT_EPISODE_SECONDS, regra), credits = creditos ?? creditosDoPlano('starter', regra)
+  const shortCost = custoCurto ?? creditCostForDuration('cinematic_ai', true, SHORT_FILM_SECONDS, regra)
   const shorts = shortCost > 0 ? Math.floor(credits / shortCost) : 0
   if (!title || !(cost > 0) || cost > credits || shorts < 2) return null
   const base = language.toLowerCase().split('-')[0]

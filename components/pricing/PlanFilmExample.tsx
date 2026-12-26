@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { TIER_CREDITS } from '@/lib/checkoutPricing'
+import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { contaDeFilmes } from '@/lib/contaDeFilmes'
 import { useNaLingua } from '@/components/NaLingua'
 import './planFilmExample.css'
@@ -14,7 +14,7 @@ const EXAMPLES: Record<Tier, { name: string; asset: string }> = {
 }
 
 export function PlanStandardFilmCount({ tier }: { tier: Tier }) {
-  const count = contaDeFilmes(TIER_CREDITS[tier]).padrao60
+  const count = contaDeFilmes(useCreditosDosPlanos()[tier], useRegraDaCompra()).padrao60
   const naLingua = useNaLingua()
   return naLingua(<p className="plan-standard-films"><strong>{count}</strong> standard {count === 1 ? 'film' : 'films'} per month · 60 s</p>)
 }

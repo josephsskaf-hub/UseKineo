@@ -20,6 +20,8 @@ import { regiaoPagaStripMount } from '@/lib/growth/regiaoPaga1011' // KINEO-REGI
 import type { PricingCharacterLimits } from './PricingClient'
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
+import { RegrasDoCredito } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -78,12 +80,18 @@ export default function PricingPage({ searchParams = {} }: {
   // dela e o Starter em destaque ANTES da tabela. Interruptor 'off' ou outro `from`: exatamente o retorno de sempre.
   const usual = <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
   const entry = visitorPlanEntry(searchParams)
-  const plans = (CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)) || SITE_NOVO_SPLIT_MODE !== 'off' // KINEO-SITE-NOVO-TODOS-0812 — 'internal' e 'all' decidem a roupa no servidor (ViewerPlanEntry)
+  const pagina = (CAMINHO_DA_COMPRA_0312 === 'on' && (entry || PLANOS_BOTAO_NO_TOPO_0712)) || SITE_NOVO_SPLIT_MODE !== 'off' // KINEO-SITE-NOVO-TODOS-0812 — 'internal' e 'all' decidem a roupa no servidor (ViewerPlanEntry)
     ? <ViewerPlanEntry entry={entry} usual={usual} />
     : usual
+  const plans = <PlanosNaRegra>{pagina}</PlanosNaRegra>
   if (regiaoPagaStripMount(searchParams.from)) return <><PreviewPricingStrip />{plans}</>
   if (searchParams.from === 'cartoon' && validFilmDraftId(searchParams.draft)) return <><CartoonPricingReturn reference={searchParams.draft} />{plans}</>
   return plans
+}
+
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — os números dos planos pela regra que vale na compra de quem está olhando. */
+async function PlanosNaRegra({ children }: { children: React.ReactNode }) {
+  return <RegrasDoCredito valor={await regrasNaTela()}>{children}</RegrasDoCredito>
 }
 
 async function ViewerPlanEntry({ entry, usual: pagina }: {

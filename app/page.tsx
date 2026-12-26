@@ -24,6 +24,8 @@ import { HOME_PREVIEW_PARAM } from '@/lib/growth/homeClipsFirst'
 import { HOME_DESCRIPTION_1510, HOME_TITLE_1510 } from '@/lib/seo/bingSeo1510' // KINEO-BING-SEO-1510
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { CascaDaHome } from './CascaDaHome' // KINEO-HOME-SEM-PAINEL-2512
+import { RegrasDoCredito } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const metadata: Metadata = {
   // UX10 #10 (15/08) — o title/description agora vendem o que a pagina VIROU:
@@ -173,7 +175,9 @@ export default async function HomePage({
 
   const annualWelcomeBar = await readAnnualWelcomeBar(supabase, user) // KINEO-OFERTA-3H-0411 — no HTML, para a tela não pular
   const siteNovoActive = isSiteNovoExposedForEmail(user?.email)
+  const regras = await regrasNaTela(supabase, user) // KINEO-CREDITO-POR-SEGUNDO-2612 — os planos da home mostram o que vale na compra
   return (
+    <RegrasDoCredito valor={regras}>
     <CascaDaHome active={siteNovoActive}>
       <script
         type="application/ld+json"
@@ -194,9 +198,11 @@ export default async function HomePage({
         watchVisitor={WATCH_HOME_ENABLED && !user}
         showFilmCartoonShowcase
         siteNovoActive={siteNovoActive}
+        regra={regras.compra}
       />
       <HomeProjection placement="b" publicHome />
       {homeExposure}
     </CascaDaHome>
+    </RegrasDoCredito>
   )
 }

@@ -35,6 +35,7 @@ import {
 } from '@/lib/growth/paywallFilmePrimeiro'
 import { FilmsLikeThisNote, FilmsMadeProof } from '@/components/checkout/ValorNoCheckout' // KINEO-VALOR-NO-CHECKOUT-3110 — o filme dela em "≈ N more films like this" + a prova social real
 import { paredeBillingInicial, paredeViewMetadata } from '@/lib/offers/paredeMensal1111' // KINEO-PAREDE-MENSAL-1111
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** KINEO-PAREDE-MENSAL-1111 — constante de módulo (referência estável para o efeito da impressão). */
 const PAREDE_VIEW_META: Record<string, string> = paredeViewMetadata()
@@ -67,8 +68,9 @@ export function ConversionPlanCapacity({ tier, billing, currency, region, surfac
   tier: ConversionTier; billing: ConversionBilling; currency: CheckoutCurrency | null; region: PriceRegion; surface: ConversionSurface
 }) {
   const observation = useOfferObservation(surface, `${tier}_${billing}`, MRR_CONVERSION_ENABLED && currency !== null)
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
   if (!MRR_CONVERSION_ENABLED || !currency) return null
-  const plan = conversionPlan(tier, billing, currency, region)
+  const plan = conversionPlan(tier, billing, currency, region, regra)
   return <div ref={observation.root} data-conversion-plan={`${tier}_${billing}`} style={{ marginTop: 10 }}>
     <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{plan.capacity}</span>
     <span style={{ display: 'block', fontSize: 12, lineHeight: 1.5, color: 'var(--muted)', marginTop: 6 }}>{plan.renewal}</span>
@@ -212,6 +214,7 @@ export default function ConversionUpgrade({ currency, region, onClose, onUpgrade
   // anual (o de antes). O anual segue a um clique, com o mesmo "save 30%". A impressão da parede grava qual aba abriu.
   const [billing, setBilling] = useState<ConversionBilling>(paredeBillingInicial())
   const observation = useOfferObservation('upgrade', 'menu', true, PAREDE_VIEW_META)
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
   // KINEO-BARRA-3H-MENSAL-1111 — a conta nas 3 h vê os 30% do 1º mês já no modal (antes só apareciam na Stripe). Mesma fonte do /pricing:
   // /api/offers/annual-welcome (created_at + 3 h, nunca pagou), lida por useWelcomeOffers. Quem cobra continua sendo o checkout.
   const firstMonth3hOpen = useWelcomeOffers().monthly.deadlineMs !== null
@@ -235,7 +238,7 @@ export default function ConversionUpgrade({ currency, region, onClose, onUpgrade
         </button>)}
       </div>
       {CONVERSION_TIERS.map(tier => {
-        const plan = currency ? conversionPlan(tier, billing, currency, region) : null
+        const plan = currency ? conversionPlan(tier, billing, currency, region, regra) : null
         return <button type="button" key={tier} disabled={loading || !plan} onClick={() => onUpgrade(tier, billing)}
           style={{ ...button, display: 'block', width: '100%', textAlign: 'left', marginBottom: 10, opacity: loading ? 0.6 : 1 }}>
           <strong>{CONVERSION_NAMES[tier]} · {plan ? `${plan.price} ${plan.period}` : 'Loading price…'}</strong>

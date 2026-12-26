@@ -22,6 +22,8 @@ import { TIER_CREDITS } from '@/lib/checkoutPricing'
 import { contaDeFilmes } from '@/lib/contaDeFilmes' // KINEO-CARTAO-DUAS-CONTAS-0511
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-PRICING-CONFIANCA-3011
 import { planValueCardLines, planValueFor, type PlanValue } from '@/lib/pricingPlanValue'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import PlanFilmExample from './PlanFilmExample'
 import { useNaLingua } from '@/components/NaLingua'
 // KINEO-CHECKOUT-CLAREZA-1610 — o custo por filme (mesma régua da linha de filmes do cartão) e a garantia única sob o botão.
@@ -44,8 +46,8 @@ export const PLAN_VALUE_TAGLINES: Record<PlanValueTier, string> = {
 export const PLAN_VALUE_IMAGE = { label: 'Nano Banana Pro', creditsEach: IMG_NANOBANANA_CR }
 
 /** O que `credits` compra por mês, com o modelo que o /pricing mostra hoje. */
-export function planValueForPage(credits: number): PlanValue {
-  return planValueFor(credits, twoProductsModelForPage(), PLAN_VALUE_IMAGE)
+export function planValueForPage(credits: number, regra?: RegraDoCredito): PlanValue {
+  return planValueFor(credits, twoProductsModelForPage(regra), PLAN_VALUE_IMAGE)
 }
 
 // Vai para a página por <style dangerouslySetInnerHTML> (string fixa, sem dado de fora): como filho de <style>, o React
@@ -217,7 +219,7 @@ const FILM_CAPACITY_NOTE = 'Each count assumes you use all monthly credits on th
 
 export function StudioFilmCounts() {
   const naLingua = useNaLingua()
-  const films = planValueForPage(TIER_CREDITS.pro).films
+  const films = planValueForPage(TIER_CREDITS.pro, useRegraDaCompra()).films
   return naLingua(<details data-kineo="studio-film-counts" className="mt-3">
     <summary>See 60-second films by engine</summary>
     <ul className="pl-3">
@@ -230,11 +232,12 @@ export function StudioFilmCounts() {
 export function PlanValueCard(props: PlanValueCardProps) {
   const naLingua = useNaLingua()
   const preco = partesDoPreco(props.amount)
-  const value = planValueForPage(props.credits)
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const value = planValueForPage(props.credits, regra)
   const lines = planValueCardLines(value)
   const topClip = lines.clips[0] ?? null
-  const filmes = contaDeFilmes(props.credits) // KINEO-CARTAO-DUAS-CONTAS-0511
-  const padrao15 = Math.floor(props.credits / creditCostForDuration('cinematic_ai', true, 15)) // KINEO-PRICING-CONFIANCA-3011 — o filme padrão de 15 s, ao custo do débito
+  const filmes = contaDeFilmes(props.credits, regra) // KINEO-CARTAO-DUAS-CONTAS-0511
+  const padrao15 = Math.floor(props.credits / creditCostForDuration('cinematic_ai', true, 15, regra)) // KINEO-PRICING-CONFIANCA-3011 — o filme padrão de 15 s, ao custo do débito
   // Uma linha por motor, na ordem do cartão (clipes); o filme do mesmo motor na coluna ao lado.
   const engines: Array<{ engine: string; label: string; clip: number | null; film: number | null }> = value.clips.map((c) => ({
     engine: c.engine,

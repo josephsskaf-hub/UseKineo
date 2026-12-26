@@ -8,6 +8,7 @@ import { CadaFilme } from '@/components/homeZero/TamanhoDoFilme'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { useNaLingua } from '@/components/NaLingua'
 import { trackEvent } from '@/lib/analytics'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing'
 import { TAMANHO_DE_ENTRADA, filmesPorTamanho } from '@/lib/contaDeFilmes'
 import { CARD_ENTRY_DRAFT_KEY } from '@/lib/growth/cardEntryResumeDraft'
@@ -45,7 +46,7 @@ export default function VoltaDosPlanos(p: VoltaDosPlanosProps) {
     avisou.current = true
     void trackEvent(VOLTA_DOS_PLANOS_EVENTO, { tier: p.tier, billing: p.anual ? 'annual' : 'monthly', free_film: gratis, offer: p.oferta, has_idea: filme !== null })
   }, [p.esperando, p.tier, p.anual, p.oferta, gratis, filme])
-  const segundos = filme?.tamanho ?? TAMANHO_DE_ENTRADA, filmes = filmesPorTamanho(p.creditos, segundos)
+  const segundos = filme?.tamanho ?? TAMANHO_DE_ENTRADA, filmes = filmesPorTamanho(p.creditos, segundos, useRegraDaCompra())
   const comprar = <button type="button" className={gratis ? 'vp-calmo' : 'vp-botao'} data-kineo="volta-continuar" disabled={p.ocupado} aria-busy={p.ocupado || undefined} onClick={p.continuar}>{p.ocupado ? c.abrindo : c.ir.replace('{p}', p.plano)}</button>
   const topo = <header className="vp-topo"><Link href="/" aria-label="Kineo"><KineoBrandIcon size={28} />Kineo</Link></header>
   if (p.esperando) return <main className="pc vp" data-kineo="volta-dos-planos" data-volta="esperando" aria-busy="true">{topo}</main>

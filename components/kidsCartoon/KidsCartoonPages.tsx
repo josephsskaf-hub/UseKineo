@@ -1,6 +1,7 @@
 import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
 import { PINTURA_DA_CASA_CSS } from '@/components/seo/pinturaDaCasa'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { regraDeQuemChega } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 // KINEO-BEBE-QUE-FALA-2010 — as páginas públicas do "AI Kids Cartoon Stories": /ai-kids-cartoon-videos (EN) e
 // /desenho-infantil-3d-com-ia (PT, hreflang nos dois). Mesma linguagem das páginas do UGC (UGC_PAGE_CSS de components/ugc/UgcPages.tsx):
 // o que é, 3 passos, os 6 personagens, o exemplo real (o curta de teste nota 10, render 4f6c8a40), FAQ honesta e o botão.
@@ -213,7 +214,7 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
             </div>
             <p className="kug-note">
               {pt ? 'Revise a história antes de usar os créditos do plano.' : 'Review the story before using paid Cartoon credits.'}{' '}
-              {KIDS_CARTOON_DURATIONS.map(d => kidsDurationChip(lang, d, creditCostForDuration('cinematic_ai', true, d))).join(' · ')}
+              {KIDS_CARTOON_DURATIONS.map(d => kidsDurationChip(lang, d, creditCostForDuration('cinematic_ai', true, d, regraDeQuemChega(Date.now())))).join(' · ')}
             </p>
             <p className="kug-reviewed">{c.reviewed} {PAGINAS_KIDS_REVIEWED_ISO}</p>
           </div>

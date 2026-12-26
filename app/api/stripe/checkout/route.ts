@@ -1298,7 +1298,7 @@ async function buildAndRedirect(
   })
   const returnToWatermark = req.nextUrl.searchParams.get('return') === 'wm'
   const checkoutRecovery = req.nextUrl.searchParams.get('recovery') === '1'
-  const requestedPlanFitContext = verifyPlanFitCheckoutContext(req.nextUrl.searchParams, tier, currency)
+  const requestedPlanFitContext = verifyPlanFitCheckoutContext(req.nextUrl.searchParams, tier, currency, regraDoCredito)
   let planFitContext: VerifiedPlanFitCheckoutContext | null = null
   let checkoutOrigin = returnToWatermark ? 'post_video_clean_export' : 'standard'
   // ═══ KINEO-TRIAL-CARTAO-2026-08-20 — O TRIAL PASSA A PEDIR CARTÃO ════════

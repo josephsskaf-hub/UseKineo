@@ -27,6 +27,8 @@ import Kling4TrialNotice from '@/components/Kling4TrialNotice'
 import { CitationDetails, CitationDirectAnswer } from '@/components/seo/TrafficCitation2310'
 import PricingIncludes0511 from '@/components/pricing/PricingIncludes0511' // KINEO-PRICING-INCLUI-0511
 import { alternativasDoPlano, incluidoEmTodoPlano } from '@/lib/planoDetalhado' // KINEO-PRICING-DETALHE-0611
+import { creditosDosPlanos, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — os números desta página são os que valem na compra
 import type { IndiaOffer0912 } from '@/lib/indiaPrice0912' // KINEO-INDIA-B-0912 — só o tipo (o servidor decide e manda o rótulo pronto)
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
@@ -145,7 +147,6 @@ import {
   TOPUPS_LIVE, // KINEO-PRECO-MERCADO-0411
   MONEY_BACK_GUARANTEE, // KINEO-CHECKOUT-CLAREZA-1610 — a garantia única (a política do anual entra nela)
   INTRO_CREDITS,
-  TIER_CREDITS,
   // KINEO-REGIONAL-PRICING-2026-08-04 — TIER_PRICES / INTRO_PRICES /
   // ANNUAL_PRICES saíram: uma tabela indexada só por moeda não consegue
   // responder "quanto ESTE visitante paga". Tudo passa pelos getters de região.
@@ -240,7 +241,7 @@ const CARD_TRIAL_CHECKOUT_URL = '/api/stripe/checkout?tier=basic&billing=monthly
 // content array so the accordion renders from one source of truth.
 // [KINEO-TRIAL-SWAP-2026-08-07] — virou função da oferta: a resposta sobre o
 // free tier troca junto com a flag (OFF = literais antigos byte a byte).
-const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
+const buildFaqs = (OFFER: FreeTierOffer, regra: RegraDoCredito = 'filme', TIER_CREDITS = creditosDosPlanos(regra)): { q: string; a: string }[] => [
   {
     // KINEO-FAQ-NOCARD-2026-07-13 — a resposta antiga ("Yes, a card is
     // required... charged immediately") CONTRADIZIA a oferta de previews sem
@@ -290,7 +291,7 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
     q: 'Which AI video engines can I use in Kineo?',
     // KINEO-REBASE-2026-07-10 — 2:1 rebase (Seedance 20, Kling 45) + universal
     // engines: every engine is on every paid plan now (no Studio exclusivity).
-    a: `${VIDEO_ENGINE_LIST_COPY} make narrated films up to 60 seconds. A 60-second Standard film takes ${creditsPerReferenceVideo('cinematic_ai')} credits. Film options depend on the engine and the credit balance${TOPUPS_LIVE ? '; you can add extra credits when needed' : ''}.`, // KINEO-COMPRA-SEM-SEEDANCE-1111 — sem top-up à venda (TOPUPS_LIVE) e sem o Fast Mode (motor de banco de imagens, fora da oferta desde 29/09)
+    a: `${VIDEO_ENGINE_LIST_COPY} make narrated films up to 60 seconds. A 60-second Standard film takes ${creditsPerReferenceVideo('cinematic_ai', regra)} credits. Film options depend on the engine and the credit balance${TOPUPS_LIVE ? '; you can add extra credits when needed' : ''}.`, // KINEO-COMPRA-SEM-SEEDANCE-1111 — sem top-up à venda (TOPUPS_LIVE) e sem o Fast Mode (motor de banco de imagens, fora da oferta desde 29/09)
   },
   {
     q: 'How do credits work?',
@@ -299,7 +300,7 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
     // grants 50 credits, not 150. Stating it here as well as on the card is
     // the difference between a discount and a bait-and-switch.
     // KINEO-SELO-OMNI-POPUP-2026-09-30 · KINEO-OMNI-FORA-2026-10-12 — o "or Omni Flash" saiu de vez (motor fora da oferta).
-    a: `Think in 60-second films: Standard = ${creditsPerReferenceVideo('cinematic_ai')} credits, Kling 4.0 = ${creditsPerReferenceVideo('cinematic_hollywood')}. One image = 1-5 credits, one voiceover = 1-2, one HD enhance = 10. Starter includes ${TIER_CREDITS.starter} credits/month (≈${formatResultCount(videosPerMonth('starter', 'cinematic_ai'), 'standard film')}), Creator includes ${TIER_CREDITS.basic} (≈${formatResultCount(videosPerMonth('basic', 'cinematic_ai'), 'standard film')}), Studio includes ${TIER_CREDITS.pro} (≈${formatResultCount(videosPerMonth('pro', 'cinematic_ai'), 'standard film')}, or ${formatResultCount(videosPerMonth('pro', 'cinematic_hollywood'), 'Kling 4.0 film')})${AUTOPILOT_PUBLIC ? `; Autopilot includes ${TIER_CREDITS.autopilot} on top of the daily Short we publish for you` : ''}. Credits reset each month (no rollover).`,
+    a: `Think in 60-second films: Standard = ${creditsPerReferenceVideo('cinematic_ai', regra)} credits, Kling 4.0 = ${creditsPerReferenceVideo('cinematic_hollywood')}. One image = 1-5 credits, one voiceover = 1-2, one HD enhance = 10. Starter includes ${TIER_CREDITS.starter} credits/month (≈${formatResultCount(videosPerMonth('starter', 'cinematic_ai', regra), 'standard film')}), Creator includes ${TIER_CREDITS.basic} (≈${formatResultCount(videosPerMonth('basic', 'cinematic_ai', regra), 'standard film')}), Studio includes ${TIER_CREDITS.pro} (≈${formatResultCount(videosPerMonth('pro', 'cinematic_ai', regra), 'standard film')}, or ${formatResultCount(videosPerMonth('pro', 'cinematic_hollywood'), 'Kling 4.0 film')})${AUTOPILOT_PUBLIC ? `; Autopilot includes ${TIER_CREDITS.autopilot} on top of the daily Short we publish for you` : ''}. Credits reset each month (no rollover).`,
   },
   {
     // KINEO-AUTOPILOT-299-2026-07-26
@@ -321,7 +322,7 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
 // KINEO-REGIONAL-PRICING-2026-08-04 — `region` é parâmetro obrigatório: um
 // default aqui seria a forma mais silenciosa possível de a página inteira
 // voltar ao preço americano se alguém acrescentar uma chamada nova.
-function buildPricing(currency: DisplayCurrency, region: PriceRegion) {
+function buildPricing(currency: DisplayCurrency, region: PriceRegion, regra: RegraDoCredito = 'filme') {
   // Push #404 — 3 plans: Starter (Fast) · Creator (Seedance, popular) · Studio (Kling).
   //
   // ═══ KINEO-VALUE-LADDER-FLIP-2026-08-19 ═════════════════════════════════
@@ -359,8 +360,8 @@ function buildPricing(currency: DisplayCurrency, region: PriceRegion) {
       // KINEO-PRICING-V5-2026-08-17 — 60cr: o card fala em RESULTADO.
       // KINEO-FILME-GRATIS-15S-2026-09-29 — "3 films a week" era a conta do motor de stock; em Seedance o Starter faz
       // videosPerMonth('starter','cinematic_ai') filmes de 60 s (derivado). A frase diz só o que o saldo compra.
-      outcome: `Standard: ${videosPerMonth('starter', 'cinematic_ai')} AI films of 60 s a month (more if shorter), voice, captions and score included.`,
-      videosPerMonth: filmsAndScenes('starter'),
+      outcome: `Standard: ${videosPerMonth('starter', 'cinematic_ai', regra)} AI films of 60 s a month (more if shorter), voice, captions and score included.`,
+      videosPerMonth: filmsAndScenes('starter', 'cinematic_ai', regra),
       storageLine: '100 projects · files stay while your account is active', // KINEO-CONSENTIMENTO-1610: sem prazo que ninguém cumpre
       cta: { label: 'Get Started', href: '#checkout' },
       // Na região `value` o Starter é a porta de entrada real, e é ele que
@@ -380,8 +381,8 @@ function buildPricing(currency: DisplayCurrency, region: PriceRegion) {
       // KINEO-PRICING-V5-2026-08-17 — 140cr a $19.90 (InVideo Plus cobra $25
       // sem NENHUM motor premium; Higgsfield entrega clipe cru sem edição).
       // KINEO-FILME-GRATIS-15S-2026-09-29 — "1 film a day" era a conta do motor de stock; o número agora é o de Seedance.
-      outcome: `Standard: ${videosPerMonth('basic', 'cinematic_ai')} AI films of 60 s a month (more if shorter), finished with voice, karaoke captions and score.`,
-      videosPerMonth: filmsAndScenes('basic'),
+      outcome: `Standard: ${videosPerMonth('basic', 'cinematic_ai', regra)} AI films of 60 s a month (more if shorter), finished with voice, karaoke captions and score.`,
+      videosPerMonth: filmsAndScenes('basic', 'cinematic_ai', regra),
       storageLine: '500 projects · files stay while your account is active', // KINEO-CONSENTIMENTO-1610
       cta: { label: 'Get Started', href: '#checkout' },
       // Em `value` o Creator cede a fita e o realce ao Starter, mas continua
@@ -404,7 +405,7 @@ function buildPricing(currency: DisplayCurrency, region: PriceRegion) {
       // KINEO-PRICING-V5-2026-08-17 — 320cr: volume + Kling 3 todo mês +
       // 2 Enhance HD grátis (Topaz) + storage ilimitado.
       // KINEO-AVATAR-FORA-2026-09-28 — ', Avatar' saiu do resultado do Studio: o motor deixou o catálogo público em 27/09.
-      videosPerMonth: filmsAndScenes('pro'),
+      videosPerMonth: filmsAndScenes('pro', 'cinematic_ai', regra),
       cta: { label: 'Get Started', href: '#checkout' },
     },
   ]
@@ -444,6 +445,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   contaAberta?: boolean
 } = {}) {
   const purchaseEntry = CAMINHO_DA_COMPRA_0312 === 'on' ? requestedEntry : undefined
+  const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   const watchPricing = WATCH_PRICING_PUBLIC || watchPreview
   const studioPerks = studioIncludedPerks(characterLimits?.pro)
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
@@ -473,7 +475,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     return () => controller.abort()
   }, [])
 
-  const FAQS = buildFaqs(OFFER).filter((f) => PRICING_SHOW_AUTOPILOT || !/Autopilot/.test(f.q)).map((f) => ({ ...f, q: f.q.replaceAll('Kling 3', klingPaidName), a: f.a.replaceAll('Kling 3', klingPaidName) + (watchPricing && f.q === 'How do credits work?' ? ' Monthly plans renew monthly; annual plans renew yearly. Cancel anytime.' : '') }))
+  const FAQS = buildFaqs(OFFER, regra).filter((f) => PRICING_SHOW_AUTOPILOT || !/Autopilot/.test(f.q)).map((f) => ({ ...f, q: f.q.replaceAll('Kling 3', klingPaidName), a: f.a.replaceAll('Kling 3', klingPaidName) + (watchPricing && f.q === 'How do credits work?' ? ' Monthly plans renew monthly; annual plans renew yearly. Cancel anytime.' : '') }))
 
   // Push #099 — open FAQ index for the accordion (null = all collapsed). First
   // question is open by default so the section reads as scannable, not empty.
@@ -955,7 +957,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
       return
     }
     if (planSwitch.subscribed && (tier === 'starter' || tier === 'basic' || tier === 'pro')) {
-      const plan = buildPricing(resolvedCurrency, resolvedRegion).find((p) => p.tier === tier)
+      const plan = buildPricing(resolvedCurrency, resolvedRegion, regra).find((p) => p.tier === tier)
       void handleSwitchPlan(tier, plan?.name ?? tier, plan?.price ?? '')
       return
     }
@@ -1200,7 +1202,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--card)] px-5 py-4">
           <p className="mb-2.5 text-center text-[12px] font-extrabold uppercase tracking-[.14em] text-[var(--accent)]">What one credit buys</p>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[12.5px] font-semibold text-[var(--muted)]">
-            <span>🎬 Standard film — <b className="text-[var(--text)]">{creditsPerReferenceVideo('cinematic_ai')} cr</b></span>
+            <span>🎬 Standard film — <b className="text-[var(--text)]">{creditsPerReferenceVideo('cinematic_ai', regra)} cr</b></span>
             <span>🎞 {klingPaidName} — <b className="text-[var(--text)]">{creditsPerReferenceVideo('cinematic_hollywood')} cr</b></span>
             <span>🖼 Image — <b className="text-[var(--text)]">1-5 cr</b></span>
             <span>🎙 Voiceover — <b className="text-[var(--text)]">1-2 cr</b></span>
@@ -1516,7 +1518,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
           // KINEO-PRECOS-REFINO-2026-10-09 — o desenho da InVideo (fundador, madrugada de 09/10): no anual, o mensal riscado ao
           // lado do preço; "Get <plano>" logo abaixo do preço; embaixo do botão, a economia do anual (ou "Cancel anytime");
           // no pé, o que vem incluso. Nenhum número digitado: economia = 12 × getTierPrice − getAnnualPrice, na moeda da tela.
-          const valuePlans = buildPricing(resolvedCurrency, resolvedRegion).filter((p) => p.tier === 'starter' || p.tier === 'basic' || p.tier === 'pro')
+          const valuePlans = buildPricing(resolvedCurrency, resolvedRegion, regra).filter((p) => p.tier === 'starter' || p.tier === 'basic' || p.tier === 'pro')
           if (watchPricing) valuePlans.sort((a, b) => Number(b.tier === 'basic') - Number(a.tier === 'basic'))
           const Cartao: (props: ComponentProps<typeof PlanoEmCartas>) => ReactNode = watchPricing ? PlanValueCard : PlanoEmCartas
           // A luz âmbar fica em um botão só: o plano pedido no link, o Creator, ou o degrau acima de quem já assina.
@@ -1598,7 +1600,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                             Pay monthly with UPI / RuPay →
                           </a>
                         ) : undefined}
-                        alternatives={alternativasDoPlano(TIER_CREDITS[tier])}
+                        alternatives={alternativasDoPlano(TIER_CREDITS[tier], regra)}
                         included={[
                           ...(!watchPricing ? incluidoEmTodoPlano() : []),
                           ...('storageLine' in p && p.storageLine ? [p.storageLine] : []),
@@ -1626,13 +1628,13 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
               </section>
               </PlanDetails>
               <style dangerouslySetInnerHTML={{ __html: CREDITOS_POR_MOTOR_CSS }} />{/* KINEO-PRICING-CONFIANCA-3011 — as tabelas por motor (as 3 dos cartões e as do antigo "Compare what each engine costs") num acordeão só, fechado */}
-              <details className="pricing-engines" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}><summary>See credits by engine</summary><CreditosPorMotor />{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}</details>
+              <details className="pricing-engines" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}><summary>See credits by engine</summary><CreditosPorMotor />{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing regra={regra} /> : null}</details>
             </>
           )
         })() : (
         <PlanDetails collapsed={Boolean(purchaseEntry)}>
         <div id="plans" className="scroll-mt-24 grid grid-cols-1 gap-7 md:grid-cols-3 max-w-5xl mx-auto pt-5 items-stretch">
-          {buildPricing(resolvedCurrency, resolvedRegion).map((p) => {
+          {buildPricing(resolvedCurrency, resolvedRegion, regra).map((p) => {
             const isPaid = p.tier === 'starter' || p.tier === 'basic' || p.tier === 'pro'
             // KINEO-2026-07-06 — cleaner pricing UI: same blue CTA on every card,
             // labeled with the plan name ("Choose Starter/Creator/Studio") so the
@@ -1744,7 +1746,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                     pertence); o selo do 1º mês vira a linha miúda sob o botão,
                     onde o preço já foi decidido. Nada foi deletado da página —
                     só parou de disputar atenção no instante da decisão. */}
-                {isPaid && !MRR_CONVERSION_ENABLED && <CreditMinutesSummary credits={TIER_CREDITS[p.tier as PaidTier]} />}
+                {isPaid && !MRR_CONVERSION_ENABLED && <CreditMinutesSummary credits={TIER_CREDITS[p.tier as PaidTier]} regra={regra} />}
                 {isPaid && <ConversionPlanCapacity key={`${p.tier}_${billing}`} tier={p.tier as PaidTier} billing={billing} currency={displayCurrency} region={resolvedRegion} surface="pricing" />}
                 {isPaid && <p className="plan-credit-summary" style={MRR_CONVERSION_ENABLED ? { fontSize: 12, color: 'var(--muted)' } : undefined}>{TIER_CREDITS[p.tier as PaidTier]} credits / month</p>}
                 {'videosPerMonth' in p && p.videosPerMonth ? (
@@ -1779,7 +1781,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                   // aparecem BLOQUEADAS com o plano que destrava (inveja
                   // vende; esconder o topo do catálogo não). Tudo derivado de
                   // TIER_CREDITS ÷ creditCostFor — régua do caixa, #296.
-                  const costSeed = creditsPerReferenceVideo('cinematic_ai')
+                  const costSeed = creditsPerReferenceVideo('cinematic_ai', regra)
                   // KINEO-MOTORES-SAEM-0511 — saem as linhas de filme dos dois motores que deixaram a oferta
                   const costFlag = creditsPerReferenceVideo('cinematic_hollywood')
                   // KINEO-AVATAR-FORA-2026-09-28 — a linha 'AI Presenter videos' (70 cr) só entra com AVATAR_PUBLIC=true:
@@ -2450,11 +2452,11 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <summary>Plan details and questions <small>What is included, credits by engine and answers</small></summary>
           <details className="pc-gaveta" data-pricing-plan-details>
             <summary>See plan details</summary>
-            <PlanoPorEscrito planos={buildPricing(resolvedCurrency, resolvedRegion).map(p => ({
+            <PlanoPorEscrito planos={buildPricing(resolvedCurrency, resolvedRegion, regra).map(p => ({
               tier: p.tier as PlanValueTier,
               name: p.name,
               linhas: [
-                ...alternativasDoPlano(TIER_CREDITS[p.tier as PaidTier]),
+                ...alternativasDoPlano(TIER_CREDITS[p.tier as PaidTier], regra),
                 ...incluidoEmTodoPlano().filter(linha => linha.startsWith('Narration')),
                 ...('storageLine' in p && p.storageLine ? [p.storageLine] : []),
                 ...(p.tier === 'pro' ? studioPerks : []),
@@ -2465,7 +2467,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <details className="pc-gaveta" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}>
             <summary>See credits by engine</summary>
             <CreditosPorMotor />
-            {PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}
+            {PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing regra={regra} /> : null}
           </details>
           <details className="pc-gaveta">
             <summary>What people say and see</summary>

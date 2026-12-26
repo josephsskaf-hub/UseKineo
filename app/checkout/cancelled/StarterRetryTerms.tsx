@@ -5,6 +5,7 @@ import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { useSameFilmQuote } from '@/components/growth/useSameFilmQuote'
 import { sameFilmCopy } from '@/lib/growth/ofertaMesmoFilme0712'
 import { createClient } from '@/lib/supabase/client'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 const labels = {
   en: 'Review the amount and renewal at checkout.',
@@ -21,9 +22,10 @@ const labels = {
 
 function ConfirmedTerms({ actor, lang, pending }: { actor: string; lang: string; pending: string }) {
   const quote = useSameFilmQuote(actor)
+  const regra = useRegraDaCompra()
   if (!quote.ready || !quote.currency) return <p>{pending}</p>
   const ms = quote.remaining()
-  const copy = sameFilmCopy(lang, quote.region, quote.currency, ms)
+  const copy = sameFilmCopy(lang, quote.region, quote.currency, ms, regra)
   return <>
     {quote.deadline !== null && !ms && <p role="status">{copy.expired}</p>}
     <p style={{ fontWeight: 700, margin: 0 }}>Starter · {copy.sub}</p>

@@ -4,6 +4,7 @@ import type { Quality } from '@/lib/credits/engineCost'
 import { mrrFilmCapacity, MRR_EPISODE_VALUE_ENABLED, MRR_EPISODE_VERSION, MRR_TIERS } from '@/lib/growth/mrrRevenueFollowthrough'
 import { engineName, planName, supportsPlanFitQuality } from '@/lib/growth/planFit'
 import { useMrrVisible } from '@/lib/growth/useMrrVisible'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** Enhances the existing written-episode card; keeps its generation/checkout buttons and ownership intact. */
 export default function MrrEpisodeValue({ children, eligible, quality, seconds }: {
@@ -11,7 +12,8 @@ export default function MrrEpisodeValue({ children, eligible, quality, seconds }
 }) {
   const enabled = MRR_EPISODE_VALUE_ENABLED && eligible && supportsPlanFitQuality(quality)
   const { root, gesture } = useMrrVisible('mrr_episode_value', MRR_EPISODE_VERSION, enabled)
-  const plan = enabled ? MRR_TIERS.map(t => mrrFilmCapacity(t, quality, seconds)).find(p => p && p.films >= 1) : null
+  const regra = useRegraDaCompra()
+  const plan = enabled ? MRR_TIERS.map(t => mrrFilmCapacity(t, quality, seconds, regra)).find(p => p && p.films >= 1) : null
   if (!plan || !supportsPlanFitQuality(quality)) return <>{children}</>
   return <div ref={root} data-mrr-episode-value style={{ width: '100%', maxWidth: 460, margin: '0 auto' }} onClickCapture={event => {
     if ((event.target as HTMLElement).closest('button,a')) gesture()

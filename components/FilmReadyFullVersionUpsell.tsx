@@ -20,6 +20,7 @@ import { sameFilmCopy, sameFilmSpeaks } from '@/lib/growth/ofertaMesmoFilme0712'
 import ContinuacaoDoFilme, { useContinuacao } from '@/components/growth/ContinuacaoDoFilme'
 import { continuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
 import { CONTINUACAO_NA_TELA_2412 } from '@/lib/growth/continuacaoRelease2412'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
 
@@ -36,19 +37,20 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   const language = useInterfaceLanguage()
   const planStep = useStudioCheckoutPlanStep('film_ready')
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
-  const original = filmCompleteCopy(language, welcomeLive)
-  const copy = creatorPrimary ? filmCompleteCopy(language, welcomeLive, 'off') : original
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const original = filmCompleteCopy(language, welcomeLive, undefined, regra)
+  const copy = creatorPrimary ? filmCompleteCopy(language, welcomeLive, 'off', regra) : original
   const showStarterAlternative = creatorPrimary && original.tier === 'starter' && !umaOferta
   const precoCreator = buyCreatorPrice(welcomeLive)
   // a linha única em inglês (o site é em inglês): só quando o botão compra o Creator e sem o desconto do 1º mês (aí vale a frase de sempre)
   const linhaUnica = umaOferta && copy.tier === 'basic' && String(language ?? 'en').slice(0, 2) === 'en' && !precoCreator.firstMonth
-    ? `Creator ${precoCreator.full}/month · ${TIER_CREDITS.basic} monthly credits · this film uses ${filmCompleteStarterNumbers().cost}. Cancel anytime.`
+    ? `Creator ${precoCreator.full}/month · ${TIER_CREDITS.basic} monthly credits · this film uses ${filmCompleteStarterNumbers(regra).cost}. Cancel anytime.`
     : copy.billing
   // The first month's price for a new account, read from the server. Checkout applies the same discount and nothing shows once the window closes.
   const quote = useSameFilmQuote(actor)
-  const first = copy.tier === 'starter' && quote.currency === 'usd' && sameFilmSpeaks(language) ? sameFilmCopy(language, quote.region, quote.currency, quote.remaining()) : null
+  const first = copy.tier === 'starter' && quote.currency === 'usd' && sameFilmSpeaks(language) ? sameFilmCopy(language, quote.region, quote.currency, quote.remaining(), regra) : null
   // KINEO-FUNIL2-0112 (3) — o botão do Starter diz quantos filmes ele paga; a garantia (frase única, só inglês) vai logo abaixo.
-  const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds) : null
+  const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds, regra) : null
   const showGuarantee = String(language ?? 'en').slice(0, 2) === 'en'
   // The next scenes of this person's story, saved for the paid film. While there are none, the card reads as before.
   const continuacao = useContinuacao(videoId, freeFilmSeconds, CONTINUACAO_NA_TELA_2412 && copy.tier === 'starter')

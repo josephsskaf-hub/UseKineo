@@ -22,6 +22,7 @@
 // Módulo puro: só importa engineCost e engineLabel, os dois sem import.
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
 import { engineLabelFor } from '@/lib/engineLabel'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export interface ReadyCreditsLineInput {
   /** Saldo atual, já sem o filme que acabou de sair. */
@@ -43,6 +44,8 @@ export interface ReadyCreditsLineInput {
   kineo1Allowed?: boolean
   /** Com a entrada nova ligada: a duração curta do Seedance (15), a saída barata que cabe no trial. Ausente/null = sem. */
   shortSeedanceSeconds?: number | null
+  /** A regra da conta (useRegraDaConta). Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 const plural = (n: number, word: string): string => `${word}${n === 1 ? '' : 's'}`
@@ -60,7 +63,7 @@ export function readyCreditsLine(input: ReadyCreditsLineInput): string {
   if (input.isPaidAccount) {
     const q = countableQuality(input.quality)
     const label = engineLabelFor(q)
-    const cost = creditCostForDuration(q, input.isPaidAccount, seconds)
+    const cost = creditCostForDuration(q, input.isPaidAccount, seconds, input.regra)
     if (label && cost > 0) {
       if (credits >= cost) {
         const n = Math.floor(credits / cost)
@@ -72,7 +75,7 @@ export function readyCreditsLine(input: ReadyCreditsLineInput): string {
       const curto = input.shortSeedanceSeconds
       if (typeof curto === 'number' && curto > 0 && seconds > curto) {
         const seedLabel = engineLabelFor('cinematic_ai')
-        const seedCost = creditCostForDuration('cinematic_ai', input.isPaidAccount, curto)
+        const seedCost = creditCostForDuration('cinematic_ai', input.isPaidAccount, curto, input.regra)
         if (seedLabel && seedCost > 0 && credits >= seedCost) {
           const s = Math.floor(credits / seedCost)
           return `${wall} A ${curto}s ${seedLabel} video takes ${seedCost} — enough for about ${s}.`

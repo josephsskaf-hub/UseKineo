@@ -42,6 +42,8 @@ import LinhaInstalar from '@/components/conta/LinhaInstalar'
 import { useContaCopy } from '@/components/conta/useContaCopy'
 import { InterfaceLanguageSelect, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { TIER_CREDITS } from '@/lib/checkoutPricing'
+import { creditosDoPlano } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { READ_FAILED_LABEL } from '@/lib/creditsReadFailure'
 import {
   ACCOUNT_MENU_LINKS,
@@ -102,6 +104,7 @@ export default function AccountPanel({
   const t = useUiCopy()
   const c = useContaCopy()
   const language = useInterfaceLanguage()
+  const regra = useRegraDaConta()
   const [sub, setSub] = useState<MySubscription | null>(null)
   const ownPanel = useRef<HTMLDivElement>(null)
   const panelRef = panelRegion ?? ownPanel
@@ -157,7 +160,7 @@ export default function AccountPanel({
 
   const planKey = normalizeAccountPlan(plan)
   const planName = accountPlanName(planKey)
-  const grant = planKey && Object.prototype.hasOwnProperty.call(PLAN_GRANT, planKey) ? PLAN_GRANT[planKey] : null
+  const grant = planKey && Object.prototype.hasOwnProperty.call(PLAN_GRANT, planKey) ? (planKey === 'starter' ? creditosDoPlano('starter', regra) : PLAN_GRANT[planKey]) : null
   const meter = accountCreditMeter(credits, grant)
   const renewal = accountRenewalLine(sub, accountPlanIsSubscribed(planKey))
   const dateOf = (at: Date) => at.toLocaleDateString(language, { month: 'short', day: 'numeric', year: 'numeric' })

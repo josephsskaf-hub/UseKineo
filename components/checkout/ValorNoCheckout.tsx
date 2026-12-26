@@ -16,6 +16,7 @@ import {
   recommendPlan, type PlanFinderEngine,
 } from '@/lib/valorNoCheckout'
 import { PUBLIC_STATS_ENDPOINT, parsePublicStats } from '@/lib/publicStats'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** A prova social real perto do botão de pagar; null enquanto carrega, em erro ou abaixo do piso. */
 export function FilmsMadeProof({ surface }: { surface: 'pricing' | 'upgrade' }) {
@@ -45,7 +46,7 @@ export function FilmsMadeProof({ surface }: { surface: 'pricing' | 'upgrade' }) 
 
 /** "≈ N more films like this a month on Starter · …" + a conta; null quando o filme não dá base honesta. */
 export function FilmsLikeThisNote({ qualityMode, seconds }: { qualityMode: string | null | undefined; seconds: number | null | undefined }) {
-  const value = filmsLikeThis(qualityMode, seconds)
+  const value = filmsLikeThis(qualityMode, seconds, useRegraDaCompra())
   const line = filmsLikeThisLine(value)
   if (!line) return null
   return (
@@ -80,7 +81,8 @@ export function PlanFinder() {
   const [seconds, setSeconds] = useState<number | null>(null)
   const [engine, setEngine] = useState<PlanFinderEngine | null>(null)
   const sentKey = useRef<string | null>(null)
-  const result = perWeek !== null && seconds !== null && engine !== null ? recommendPlan({ perWeek, seconds, engine }) : null
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const result = perWeek !== null && seconds !== null && engine !== null ? recommendPlan({ perWeek, seconds, engine }, regra) : null
 
   useEffect(() => {
     if (!result) return
@@ -123,7 +125,7 @@ export function PlanFinder() {
             <div className="vnc-out" aria-live="polite" data-tier={result.tier} data-covers={result.covers ? '1' : '0'}>
               <p className="vnc-plan">{result.name} · {formatCheckoutMoney('usd', result.monthlyUsdMinor)}/month</p>
               <p className="vnc-verdict">{planFinderVerdictLine(result)}</p>
-              <p className="vnc-math">{planFinderMathLine(result)}. Credits come back if a render fails.</p>
+              <p className="vnc-math">{planFinderMathLine(result, regra)}. Credits come back if a render fails.</p>
               <button type="button" className="vnc-go" onClick={() => {
                 const card = typeof document !== 'undefined' ? document.getElementById(pricingTierCardId(result.tier)) : null
                 if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' })

@@ -43,6 +43,8 @@ import { usePathname } from 'next/navigation'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { creditsPerReferenceVideo } from '@/lib/marketingPrice'
+import { creditosDosPlanos } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { FREE_FAST_PREVIEW_LIMIT } from '@/lib/freeFastQuota'
 import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch' // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — o primeiro valor segue o interruptor da entrada
 // Import de TIPO apenas (apagado no build — nenhum código de servidor viaja).
@@ -56,7 +58,6 @@ import {
   CARD_TRIAL_GRANT_CREDITS,
   CURRENCY_DISPLAY,
   INTRO_CREDITS,
-  TIER_CREDITS,
   coercePriceRegion,
   formatCheckoutMoney,
   getIntroPrice,
@@ -136,7 +137,6 @@ const MAX_ADIAMENTOS = 3
 //     nada. Impressão e desfecho contam a mesma unidade: uma por conta.
 const SHOWN_PREFIX = 'kineo_trial_downgrade_shown_v1'
 
-const SEEDANCE_COST = creditsPerReferenceVideo('cinematic_ai')
 
 interface CreditsPayload {
   trial?: Partial<TrialUiState>
@@ -163,6 +163,7 @@ export default function TrialDowngradeModal(props: TrialModalProps) {
 }
 
 function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
+  const regraDaCompra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
   const [open, setOpen] = useState(false)
   const [readyViewed, setReadyViewed] = useState<string | null | undefined>(undefined)
   const [granted, setGranted] = useState(0)
@@ -513,6 +514,8 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
   // TRIAL_CTA_PRIMARY_TIER (teste de 27/09: Starter primeiro). O Creator fica
   // como link secundário logo abaixo do botão principal.
   const primaryName = TRIAL_CTA_TIER_NAME[TRIAL_CTA_PRIMARY_TIER]
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — os números do plano pela regra que vale na compra.
+  const TIER_CREDITS = creditosDosPlanos(regraDaCompra), SEEDANCE_COST = creditsPerReferenceVideo('cinematic_ai', regraDaCompra)
   const primaryCredits = TIER_CREDITS[TRIAL_CTA_PRIMARY_TIER]
   const introEligible = currency !== null && hasIntroOffer(TRIAL_CTA_PRIMARY_TIER, currency, region)
   const primaryPrice = currency !== null ? formatCheckoutMoney(currency, getTierPrice(TRIAL_CTA_PRIMARY_TIER, currency, region)) : null

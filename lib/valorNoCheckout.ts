@@ -11,7 +11,8 @@
 //      annualRefill.ts), então a MESMA linha do mensal vale, com o aviso "credits arrive monthly".
 // Uma régua só: toda tela que mostra um destes números importa daqui. Contagem = floor(créditos ÷ custo), "≈" na tela.
 import { creditCostForDuration, type Quality } from './credits/engineCost'
-import { TIER_CREDITS, TIER_PRICES, type CheckoutTier } from './checkoutPricing'
+import { creditosDoPlano, type RegraDoCredito } from './credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { TIER_PRICES, type CheckoutTier } from './checkoutPricing'
 import { buildCheckoutValueContext, checkoutPlanLine, type CheckoutValueContextInput } from './growth/checkoutValueContext'
 import { engineLabelFor } from './engineLabel'
 import { H3_TURBO_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME } from './engineLaunch' // KINEO-MOTORES-LIMPOS-0212
@@ -46,7 +47,7 @@ export interface FilmsLikeThis {
 }
 
 /** O que cada plano paga por mês em filmes iguais ao da pessoa; null quando o filme não dá base honesta para a conta. */
-export function filmsLikeThis(qualityMode: string | null | undefined, seconds: number | null | undefined): FilmsLikeThis | null {
+export function filmsLikeThis(qualityMode: string | null | undefined, seconds: number | null | undefined, regra: RegraDoCredito = 'filme'): FilmsLikeThis | null {
   const q = String(qualityMode ?? '').toLowerCase().trim()
   if (!FILM_QUALITIES.has(q)) return null
   const isKling4Offer = q === 'cinematic_hollywood' && (KLING4_PAID_LIVE || PREMIUM_FILM_ENGINE_OFFER_NAME === 'Kling 4.0')
@@ -54,9 +55,9 @@ export function filmsLikeThis(qualityMode: string | null | undefined, seconds: n
   if (!engineLabel) return null
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null
   const secs = Math.round(seconds)
-  const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs)
+  const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs, regra)
   if (!(creditsEach > 0)) return null
-  const tiers = VALOR_TIERS.map((tier) => ({ tier, name: VALOR_TIER_NAMES[tier], credits: TIER_CREDITS[tier], films: Math.floor(TIER_CREDITS[tier] / creditsEach) }))
+  const tiers = VALOR_TIERS.map((tier) => ({ tier, name: VALOR_TIER_NAMES[tier], credits: creditosDoPlano(tier, regra), films: Math.floor(creditosDoPlano(tier, regra) / creditsEach) }))
   return { engineLabel, seconds: secs, creditsEach, tiers }
 }
 
@@ -115,17 +116,17 @@ export interface PlanFinderResult {
   monthlyUsdMinor: number
 }
 
-export function recommendPlan(input: PlanFinderInput): PlanFinderResult | null {
+export function recommendPlan(input: PlanFinderInput, regra: RegraDoCredito = 'filme'): PlanFinderResult | null {
   const engine = PLAN_FINDER_ENGINES.find((e) => e.key === input.engine)
   if (!engine) return null
   if (!planFinderLengthsFor(engine.key).includes(input.seconds)) return null
   if (!PLAN_FINDER_PER_WEEK.some((p) => p.value === input.perWeek)) return null
   // KINEO-MOTORES-LIMPOS-0212: no navegador process.env.KLING4_PAID_LIVE não existe; Kling 4.0 lê kling4PaidCredits (15→45, 30→80, 60→150).
-  const creditsEach = engine.quality === 'cinematic_hollywood' ? kling4PaidCredits(input.seconds) : creditCostForDuration(engine.quality, true, input.seconds)
+  const creditsEach = engine.quality === 'cinematic_hollywood' ? kling4PaidCredits(input.seconds) : creditCostForDuration(engine.quality, true, input.seconds, regra)
   if (!(creditsEach > 0)) return null
   const filmsPerMonth = Math.ceil(input.perWeek * WEEKS_PER_MONTH)
   const creditsNeeded = filmsPerMonth * creditsEach
-  const fit = VALOR_TIERS.find((t) => TIER_CREDITS[t] >= creditsNeeded)
+  const fit = VALOR_TIERS.find((t) => creditosDoPlano(t, regra) >= creditsNeeded)
   const tier = fit ?? VALOR_TIERS[VALOR_TIERS.length - 1]
   return {
     filmsPerMonth,
@@ -135,14 +136,14 @@ export function recommendPlan(input: PlanFinderInput): PlanFinderResult | null {
     tier,
     name: VALOR_TIER_NAMES[tier],
     covers: fit !== undefined,
-    filmsOnTier: Math.floor(TIER_CREDITS[tier] / creditsEach),
+    filmsOnTier: Math.floor(creditosDoPlano(tier, regra) / creditsEach),
     monthlyUsdMinor: TIER_PRICES[tier].usd,
   }
 }
 
 /** A conta que sustenta a recomendação, em uma linha. */
-export function planFinderMathLine(r: PlanFinderResult): string {
-  return `${r.filmsPerMonth} ${r.engineLabel} films a month × ${r.creditsEach} credits = ${r.creditsNeeded} credits · ${r.name} includes ${TIER_CREDITS[r.tier]}`
+export function planFinderMathLine(r: PlanFinderResult, regra: RegraDoCredito = 'filme'): string {
+  return `${r.filmsPerMonth} ${r.engineLabel} films a month × ${r.creditsEach} credits = ${r.creditsNeeded} credits · ${r.name} includes ${creditosDoPlano(r.tier, regra)}`
 }
 
 /** A frase do veredito: cobre (com folga dita) ou, com honestidade, até onde o maior plano chega. */
