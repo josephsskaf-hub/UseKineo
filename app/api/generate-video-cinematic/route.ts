@@ -99,7 +99,9 @@ import { usaReguaDoKling4Pago, falaDoKling4Pago, vozPinadaDoKling4Pago, hostVoic
 import { reserveKling4Promo, verifyKling4PromoReservation, recordKling4PaidUse } from '@/lib/kling4PromoServer'
 import { claimKling4PaidSlot, finishKling4PaidSlot } from '@/lib/kling4PaidQueue'
 import { ensureKling4PromoBudgetToday } from '@/lib/kling4PromoCarry'
-import { creditCostFor, creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import { creditCostFor, creditCostForDuration as custoPorDuracao, type Quality } from '@/lib/credits/engineCost' // KINEO-CREDITO-POR-SEGUNDO-2612 — o nome creditCostForDuration, nesta rota, é o preço pela regra do pedido (mais abaixo)
+import { carimboDaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { isConfirmedFounder, isInternalEmail } from '@/lib/internalAccounts'
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { comPeloFacialDoTexto } from '@/lib/cinematic/peloFacialDoTexto' // KINEO-PELO-FACIAL-DO-TEXTO-1211
@@ -1983,6 +1985,14 @@ async function manipularPost(req: NextRequest) {
       return NextResponse.json(r.body, { status: r.status }) // PEDIDO-FECHADO-2412
     } // PEDIDO-FECHADO-2412
     if (pedido2412?.status === 'released' && !fechadoPorSaldo(pedido2412.resolutionReason)) return responderFechado2412(pedido2412.resolutionReason) // PEDIDO-FECHADO-2412
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito DESTE pedido, lida uma vez. Pedido repetido fica com a regra da resposta assinada; o filme que a fila retoma
+    // traz a dele no cabeçalho do robô (só vale em modo serviço); pedido novo pega a da conta. Todo preço daqui para baixo sai dela: a função de custo entra
+    // com outro nome no import, então um preço sem regra não compila.
+    const regraDaFila2612 = isServiceJob ? req.headers.get('x-kineo-service-credit-rule') : null
+    const regraLida2612 = pedido2412?.response ? lerRegraDoCredito(pedido2412.response.credit_rule) : regraDaFila2612 ? lerRegraDoCredito(regraDaFila2612) : await regraDaConta(supabase, user.id)
+    if (!regraLida2612) return NextResponse.json({ error: 'We could not read your account just now. Nothing was charged. Please try again in a moment.', reason: 'credit_rule_unavailable', retryable: true, charged: false, refunded: false }, { status: 503 })
+    let regraDoCredito: RegraDoCredito = regraLida2612
+    const creditCostForDuration = (quality: Quality, pago: boolean, segundos: number): number => custoPorDuracao(quality, pago, segundos, regraDoCredito)
     // sprint-v1v4 #20 — `let` porque o guard de narracao abaixo pode trocar um
     // alvo FANTASMA (duracao que nenhum botao da tela oferece, tipicamente 45)
     // pela maior duracao real que a narracao enche, em vez de recusar a pessoa.
@@ -2727,6 +2737,15 @@ ${prompt}`) } catch { return null } })()
     const hd1080SobretaxaDe = (segundos: number): number => sobretaxaHd1080_2412(creditCostForDuration(costQuality, true, segundos), segundos, hd1080Decisao.ligado)
     let cost = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-ESTRELA-DO-FILME-2026-09-29: + a sobretaxa da estrela (0 sem estrela), ANTES do claim e do débito
     cost += hd1080SobretaxaDe(duration) // KINEO-HD1080-2412
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — pedido que já nasceu e ainda não tem resposta: a regra dele é a que fecha com o preço assinado. Quem comprou um plano no meio
+    // do filme mudou de regra, e o filme que já começou não muda de preço.
+    if (pedido2412 && !pedido2412.response && pedido2412.creditCost !== cost) {
+      const daConta = regraDoCredito
+      regraDoCredito = daConta === 'segundo' ? 'filme' : 'segundo'
+      const pelaOutra = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration)
+      if (pelaOutra === pedido2412.creditCost) cost = pelaOutra
+      else regraDoCredito = daConta
+    }
     let paidKling4Promo: Awaited<ReturnType<typeof reserveKling4Promo>> | null = null
     let paidKling4Admin: SupabaseClient | null = null
     const duracaoCobrada = duration // V2-PRECO-DA-DURACAO-ENTREGUE-2026-09-23: a duração que o `cost` precifica
@@ -3695,7 +3714,7 @@ ${prompt}`) } catch { return null } })()
       if (!decisao.park || !pedidoEstacionado) return null // KINEO-FILA-QUEDA-FAL-2810
       const { error: parkErr } = await cinematicAdmin.from('events').insert({ // KINEO-FILA-QUEDA-FAL-2810
         user_id: user.id, name: PARKED_EVENT, path: '/api/generate-video-cinematic', session_id: generationId, // KINEO-FILA-QUEDA-FAL-2810
-        metadata: { version: PARKED_VERSION, reason: decisao.reason, why: decisao.why, engine: c.engine, quality: c.quality, credits: cost, refunded: true, claim_id: c.claimId, planned: c.planned, posts: c.totalPosts, request: pedidoEstacionado, country: paisDoRequest(req.headers), deploy_sha: process.env.VERCEL_GIT_COMMIT_SHA ?? 'local' }, // KINEO-FILA-QUEDA-FAL-2810 — `country` = o x-vercel-ip-country do clique: a retomada repete o cabeçalho para a cota grátis por país decidir igual
+        metadata: { version: PARKED_VERSION, reason: decisao.reason, why: decisao.why, engine: c.engine, quality: c.quality, credits: cost, ...carimboDaRegra(regraDoCredito) /* KINEO-CREDITO-POR-SEGUNDO-2612 — a retomada cobra pela regra deste pedido */, refunded: true, claim_id: c.claimId, planned: c.planned, posts: c.totalPosts, request: pedidoEstacionado, country: paisDoRequest(req.headers), deploy_sha: process.env.VERCEL_GIT_COMMIT_SHA ?? 'local' }, // KINEO-FILA-QUEDA-FAL-2810 — `country` = o x-vercel-ip-country do clique: a retomada repete o cabeçalho para a cota grátis por país decidir igual
       }) // KINEO-FILA-QUEDA-FAL-2810
       if (parkErr) { console.error('[cinematic] KINEO-FILA-QUEDA-FAL-2810: render_parked não gravado (resposta de sempre):', parkErr.message); return null } // KINEO-FILA-QUEDA-FAL-2810
       console.warn(`[cinematic] KINEO-FILA-QUEDA-FAL-2810: filme estacionado user=${user.id.slice(0, 8)} gen=${generationId} reason=${decisao.reason} posts=${c.totalPosts}`) // KINEO-FILA-QUEDA-FAL-2810
@@ -3880,6 +3899,7 @@ ${prompt}`) } catch { return null } })()
       // o /api/compose confere filme + ESTE número, sem recalcular. Sem estrela, nada entra (resposta e hash de sempre). [KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01]
       if (estrelaAtiva) response = { ...response, estrela_sobretaxa_cr: estrelaSobretaxaDe(duracaoCobrada) } // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
       if (hd1080Decisao.ligado) response = { ...response, ...reciboDoHd1080_2412(cost, duracaoCobrada, duration, (s) => creditCostForDuration(costQuality, true, s)) } // KINEO-HD1080-2412 — a montagem confere o preço com estes números assinados; filme encurtado fecha a conta na duração que saiu
+      response = { ...response, ...carimboDaRegra(regraDoCredito) } // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra vai ASSINADA na resposta: montagem, estado e repetição leem daqui. Em 'filme' nada entra (resposta e hash de sempre)
       cinematicSubmissionCache.set(cacheKey, {
         fingerprint: claimFingerprint,
         creditCost: cost,

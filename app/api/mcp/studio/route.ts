@@ -5,6 +5,7 @@ import { studioAllowsEmail, studioLiveMode, studioPublicOrigin } from '@/lib/mcp
 import { bearerFrom, wwwAuthenticateHeader } from '@/lib/mcp/studioOauth'
 import { findByAccess, revokeToken, studioAdmin, touchToken } from '@/lib/mcp/studioOauthStore'
 import { handleStudioMessage, type StudioDeps } from '@/lib/mcp/studioMcp'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   STUDIO_INIT_EVENT,
   STUDIO_TOOL_EVENT,
@@ -133,6 +134,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     plansUrl: `${ctx.publicOrigin}/pricing?utm_source=claude_studio_connector`,
     counts: () => studioCounts(ctx),
     balance: () => studioBalance(ctx),
+    creditRule: async () => (await regraDaConta(ctx.db, ctx.userId)) ?? 'filme', // KINEO-CREDITO-POR-SEGUNDO-2612 — só o texto da lista de ferramentas; quem confere o saldo é balance()
     account: () => studioAccount(ctx, UNAVAILABLE_ENGINE_KEYS),
     replay: (input) => studioRepeatedRequest(ctx, input), // KINEO-CONECTOR-TRAVA-2512
     createVideo: (input, estimate) => studioCreateVideo(ctx, input, estimate),

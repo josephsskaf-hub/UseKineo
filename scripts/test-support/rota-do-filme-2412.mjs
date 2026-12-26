@@ -128,7 +128,7 @@ const UID = '11111111-1111-4111-8111-111111111111', JOB = '22222222-2222-4222-82
 const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
 const FOLHA_BOA = { medium: 'cartoon_3d', characters: 1, traits: [{ trait: 'otter', category: 'species', appearance: 'yes', visible: 'yes' }] }
 /** Um POST inteiro na rota do filme de 15 s, sem rede e sem banco. Devolve a resposta, os envios ao motor, os eventos e o caminho do crédito. */
-export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, escuta = null, iaAntes = null, redeAntes = null, falhaAoGravar = null }) {
+export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, escuta = null, iaAntes = null, redeAntes = null, falhaAoGravar = null, bancoDoCredito = null, cabecalhos = {}, jobId = JOB }) {
   const agora = Date.now(), iso = (ms) => new Date(agora + ms).toISOString()
   const tabelas = { profiles: [{ id: UID, email, video_credits: 40, plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: iso(5 * 864e5), trial_credits_used: 0, trial_credits_granted: 40, created_at: iso(-36e5), ...perfil }],
     events: [], videos: [], credit_debits: [], ...extra }
@@ -138,6 +138,7 @@ export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', 
     debit_video_credits_service: ({ p_render, p_cost, p_user }) => { if (!tabelas.credit_debits.some((d) => d.render_id === p_render)) { tabelas.credit_debits.push({ render_id: p_render, kind: 'video', amount: p_cost, cost: p_cost, user_id: p_user, created_at: iso(0), refunded_at: null }); conta.video_credits -= p_cost; credito.push(-p_cost) } return { data: conta.video_credits, error: null } },
     refund_render_credits: ({ p_render }) => { const d = tabelas.credit_debits.find((x) => x.render_id === p_render); if (d && !d.refunded_at) { d.refunded_at = iso(0); conta.video_credits += d.amount; credito.push(d.amount) } return { data: d?.amount ?? 0, error: null } },
     ...Object.fromEntries(['reserve_kling4_trial', 'release_kling4_trial', 'record_kling4_trial_film'].map((n) => [n, () => ({ data: { code: 'ok', reserved_milliusd: 2355 }, error: null })])),
+    ...(bancoDoCredito?.({ tabelas, conta, credito }) ?? {}), // KINEO-CREDITO-POR-SEGUNDO-2612 — funções de crédito do banco que o teste quer trocar (ex.: as de verdade, num Postgres em memória)
   }
   let n = 0, nMotor = 0
   const mundo = mundoDaRota({ usuario: { id: UID, email, email_confirmed_at: iso(-36e5), created_at: iso(-36e5) }, tabelas, rpc, source, escuta, ...(modera ? { modera } : {}),
@@ -160,11 +161,11 @@ export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', 
       if (/^https:\/\/banco\.example\/storage/.test(url)) return new Response(null, { status: 404 })
       if (/^https:\/\/fal\.media/.test(url)) return new Response(pngDe(768, 1376), { status: 200, headers: { 'content-type': 'image/png' } })
       return null } })
-  const body = { generationId: JOB, prompt: script, original_idea: idea, duration: 15, language: 'en', script_mode: 'ai', engine: 'seedance', voice_mode: 'characters', dialogue_or_ask: true, dialogue_idea: idea, ...corpo }
-  const res = await mundo.load('@/app/api/generate-video-cinematic/route.ts').POST(new mundo.NextRequest('https://www.usekineo.com/api/generate-video-cinematic', { method: 'POST', headers: { 'content-type': 'application/json', 'x-vercel-ip-country': pais }, body: JSON.stringify(body) }))
+  const body = { generationId: jobId, prompt: script, original_idea: idea, duration: 15, language: 'en', script_mode: 'ai', engine: 'seedance', voice_mode: 'characters', dialogue_or_ask: true, dialogue_idea: idea, ...corpo }
+  const res = await mundo.load('@/app/api/generate-video-cinematic/route.ts').POST(new mundo.NextRequest('https://www.usekineo.com/api/generate-video-cinematic', { method: 'POST', headers: { 'content-type': 'application/json', 'x-vercel-ip-country': pais, ...cabecalhos }, body: JSON.stringify(body) }))
   const texto = await res.text(); let json; try { json = JSON.parse(texto) } catch { json = { texto } }
   const limpa = (t) => t.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'ID').replace(/img\d+/g, 'IMG').replace(/"seed":\d+/g, '"seed":0').replace(/\d{13}/g, 'T')
   const envios = mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo === 'POST' && /fal\.run/.test(x.url)).map((x) => limpa(x.url + ' ' + (typeof x.corpo === 'string' ? x.corpo : JSON.stringify(x.corpo))))
   const evento = (nome) => tabelas.events.filter((e) => e.name === nome).map((e) => e.metadata)
-  return { mundo, pedidos: mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo !== 'GET'), claim: tabelas.events.filter((e) => /claim/.test(e.name)), status: res.status, json, credito, saldo: conta.video_credits, envios, evento, razao: json?.dialogueUnavailable ?? null, fala: evento('fala_dos_personagens_2511')[0]?.modo ?? json?.fala_2511?.modo ?? null }
+  return { mundo, tabelas, conta, body, pedidos: mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo !== 'GET'), claim: tabelas.events.filter((e) => /claim/.test(e.name)), status: res.status, json, credito, saldo: conta.video_credits, envios, evento, razao: json?.dialogueUnavailable ?? null, fala: evento('fala_dos_personagens_2511')[0]?.modo ?? json?.fala_2511?.modo ?? null }
 }

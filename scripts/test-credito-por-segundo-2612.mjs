@@ -2,15 +2,18 @@
 // com uma linha do código estragada de propósito, tem de acusar. Sem rede, sem banco de fora, sem chave.
 // Uso: node scripts/test-credito-por-segundo-2612.mjs            (tudo)
 //      node scripts/test-credito-por-segundo-2612.mjs regra      (só as partes cujo nome começa assim)
+//      node scripts/test-credito-por-segundo-2612.mjs pedido 0   (só o exame), pedido 2/5 (só essa fatia das contraprovas), pedido montagem (só essa cena)
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { bancoDoCredito, cenasDoPedido } from './test-support/pedido-credito-2612.mjs'
+import { ENV_FALSO, bancoFalso } from './test-support/rota-do-filme-2412.mjs'
 
 const ler = (arquivo) => fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n')
 const partes = []
-/** exame(m): m.load(opcoes) carrega o TypeScript do site e m.fonte(arquivo) lê o texto, os dois já com a contraprova aplicada. */
+/** exame(m, cena): m.load(opcoes) carrega o TypeScript do site e m.fonte(arquivo) lê o texto, os dois já com a contraprova aplicada. `cena` = só aquele pedaço. */
 const parte = (nome, exame, contraprovas) => partes.push({ nome, exame, contraprovas })
 function mundo(troca) {
   const aplica = (arquivo, texto) => {
@@ -18,7 +21,7 @@ function mundo(troca) {
     assert.equal(texto.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única em ${arquivo}`)
     return texto.replace(troca[2], () => troca[3])
   }
-  return { load: (opcoes = {}) => createOfflineLoader({ ...opcoes, source: aplica }), fonte: (arquivo) => aplica(arquivo, ler(arquivo)) }
+  return { load: (opcoes = {}) => createOfflineLoader({ ...opcoes, source: aplica }), fonte: (arquivo) => aplica(arquivo, ler(arquivo)), source: aplica }
 }
 
 const REGRA = 'lib/credits/regraDoCredito2701.ts', CUSTO = 'lib/credits/engineCost.ts'
@@ -83,6 +86,13 @@ parte('custo', ({ load }) => {
   // o que cabe em cada plano, com os números que o dono aprovou
   const { creditosDoPlano } = load()(REGRA), cabem = (t, r) => [15, 30, 60].map((s) => Math.floor(creditosDoPlano(t, r) / custo('cinematic_ai', true, s, r)))
   assert.deepEqual([cabem('starter', 'filme'), cabem('starter', 'segundo')], [[4, 2, 1], [4, 2, 1]]); assert.deepEqual([cabem('basic', 'filme'), cabem('basic', 'segundo')], [[15, 8, 4], [10, 5, 2]]); assert.deepEqual([cabem('pro', 'filme'), cabem('pro', 'segundo')], [[32, 17, 9], [21, 10, 5]])
+  // a imagem em 1080p segue sendo o dobro, e a conta assinada fecha nas duas regras, também no filme que encurtou
+  const H = load()('lib/create/hd1080Filme2412.ts')
+  for (const r of ['filme', 'segundo']) {
+    const p = (s) => custo('cinematic_ai', true, s, r)
+    for (const s of [30, 60]) { assert.equal(H.sobretaxaHd1080_2412(p(s), s, true), p(s)); assert.equal(H.sobretaxaAssinadaDoHd1080_2412({ ...H.reciboDoHd1080_2412(p(s) * 2, s, s, p), duration: s }, p(s) * 2), p(s), `${r} ${s}`) }
+    assert.equal(p(60) * 2 - H.sobretaxaAssinadaDoHd1080_2412({ ...H.reciboDoHd1080_2412(p(60) * 2, 60, 35, p), duration: 35 }, p(60) * 2), p(35), `${r}: encurtou de 60 para 35 s`)
+  }
   // o Kling 4 pago não muda, com a chave dele ligada
   const comKling4 = load({ env: { KLING4_PAID_LIVE: 'true' } })(CUSTO).creditCostForDuration
   for (const r of ['filme', 'segundo']) assert.deepEqual([15, 30, 60].map((s) => comKling4('cinematic_hollywood', true, s, r)), [45, 80, 150], r)
@@ -235,21 +245,77 @@ parte('banco', async ({ fonte }) => {
   ['o desfazer apaga a regra de quem comprou', DESFAZER, "raise exception 'credit_rule: there are accounts on the per-second rule, nothing was changed'", "raise notice 'segue'"],
 ])
 
+// ── 5. a regra anda presa ao pedido: as rotas inteiras ───────────────────────────────────────────────────────────────────────────
+const ROTA = 'app/api/generate-video-cinematic/route.ts', MONTA = 'app/api/compose/route.ts', FILA = 'app/api/cron/resume-parked-renders/route.ts', COMPLETA = 'lib/filmComplete/server.ts'
+parte('pedido', async (m, cena) => { for (const [nome, f] of Object.entries(cenasDoPedido)) if (!cena || cena === nome) { try { await f({ ...m, credito: bancoDoCredito }) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } } }, [
+  ['a rota cobra pela tabela de hoje', ROTA, 'custoPorDuracao(quality, pago, segundos, regraDoCredito)', 'custoPorDuracao(quality, pago, segundos)', 'preco'],
+  ['a resposta assinada sai sem a regra', ROTA, 'response = { ...response, ...carimboDaRegra(regraDoCredito) }', 'response = { ...response }', 'preco'],
+  ['a resposta de hoje ganha um campo novo', ROTA, 'response = { ...response, ...carimboDaRegra(regraDoCredito) }', 'response = { ...response, credit_rule: regraDoCredito }', 'preco'],
+  ['sem ler a regra, cobra no escuro', ROTA, 'if (!regraLida2612) return', 'if (false as boolean) return', 'semLer'],
+  ['a repetição pergunta a regra à conta', ROTA, 'pedido2412?.response ? lerRegraDoCredito(pedido2412.response.credit_rule) : ', '', 'repete'],
+  ['o pedido pendente muda de preço', ROTA, 'if (pelaOutra === pedido2412.creditCost) cost = pelaOutra', 'if (false as boolean) cost = pelaOutra', 'pendente'],
+  ['a diferença do filme encurtado sai pela tabela de hoje', ROTA, 'const precoEntregue = creditCostForDuration(costQuality, true, duration)', 'const precoEntregue = custoPorDuracao(costQuality, true, duration)', 'encurta'],
+  ['a fila guarda o filme sem a regra', ROTA, '...carimboDaRegra(regraDoCredito) /* KINEO-CREDITO-POR-SEGUNDO-2612 — a retomada cobra pela regra deste pedido */, ', '', 'fila'],
+  ['a retomada ignora a regra do pedido', ROTA, 'regraDaFila2612 ? lerRegraDoCredito(regraDaFila2612) : ', '', 'fila'],
+  ['o robô não diz a regra', FILA, "'x-kineo-service-credit-rule': regra, ", '', 'fila'],
+  ['o cabeçalho vale para qualquer um', ROTA, "isServiceJob ? req.headers.get('x-kineo-service-credit-rule') : null", "req.headers.get('x-kineo-service-credit-rule')", 'cabecalho'],
+  ['a montagem confere pela tabela de hoje', MONTA, 'lerRegraDoCredito(cinematicBirthClaim?.response?.credit_rule))', "'filme')", 'montagem'],
+  ['a montagem confere sempre por segundo', MONTA, 'lerRegraDoCredito(cinematicBirthClaim?.response?.credit_rule))', "'segundo')", 'montagem'],
+  ['a versão completa reserva pela tabela de hoje', COMPLETA, 'cost: filmCompleteReserveCredits(intent) })', 'cost: FILM_COMPLETE_RESERVE_CREDITS })', 'completa'],
+  ['a regra da compra não fica no pedido da versão completa', COMPLETA, '...carimboDaRegra(lerRegraDoCredito(session.metadata?.credit_rule)) /* KINEO-CREDITO-POR-SEGUNDO-2612 */ } })', '} })', 'completa'],
+])
+
+// ── 5b. o conector do Claude e o pedido infantil: dizem e separam o que a rota do filme vai cobrar daquela conta ─────────────────
+const CONECTOR = 'lib/mcp/studioMcp.ts', FERRAMENTAS = 'lib/mcp/studioTools.ts', INFANTIL = 'lib/kidsVenda/cron.ts', ESTADO = 'app/api/compose/status/[renderId]/route.ts'
+parte('chamadores', async ({ load, fonte }) => {
+  const soltos = { globals: { Response, AbortSignal, AbortController, setTimeout, clearTimeout, URL, Headers }, env: ENV_FALSO, evaluationTimeoutMs: 60_000 }
+  for (const [marca, de15, de30] of [[null, 10, 18], ['segundo', 15, 30]]) {
+    const conta = (saldo) => bancoFalso({ profiles: [{ id: U, email: 'a@exemplo.test', plan: 'creator', has_paid: true, video_credits: saldo, credit_rule: marca }], events: [], mcp_studio_jobs: [] }, {}, { id: U })
+    const L = load({ ...soltos, mocks: { '@/lib/mcp/studioSession': { mintUserSession: async () => ({ ok: false, error: 'x' }) }, '@/lib/plan': { fetchUserPlan: async () => ({ tier: 'creator' }) }, '@/app/api/admin/_shared/mrr': { isPayingPlan: () => true } } })
+    const T = L(FERRAMENTAS), M = L(CONECTOR), ctx = (saldo) => ({ db: conta(saldo), userId: U, email: 'a@exemplo.test', origin: 'https://x.test', publicOrigin: 'https://x.test' })
+    // o que a pessoa lê: a conta e a lista de ferramentas
+    const lida = await T.studioAccount(ctx(100), []); assert.equal(lida.data.engines.find((e) => e.engine === 'seedance').durations.find((d) => d.seconds === 15).credits, de15); assert.match(lida.data.note, new RegExp(`film costs ${de15} credits`))
+    const pedidos = [], fala = (saldo, args, nome = 'kineo_create_video') => M.handleStudioMessage(nome === 'lista' ? { jsonrpc: '2.0', id: 1, method: 'tools/list' } : { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: nome, arguments: args } }, { user: { id: U, email: 'a' }, pausedEngines: [], plansUrl: 'https://x.test/pricing', counts: async () => ({ toolCallsLastHour: 0, createsLastHour: 0, activeJobs: 0 }), balance: () => T.studioBalance(ctx(saldo)), creditRule: async () => marca ?? 'filme', account: async () => lida, createVideo: async (i, custo) => { pedidos.push([i.duration, custo]); return { ok: true, data: {} } }, videoStatus: async () => lida, listVideos: async () => lida })
+    assert.match(JSON.stringify((await fala(0, {}, 'lista')).response), new RegExp(`15s: ${de15} cr, 30s: ${de30} cr`))
+    // o que ela pode pedir: 12 créditos pagam 15 s só na regra de hoje; sem dizer o tamanho, sai o maior que cabe pela regra dela
+    const curto = await fala(12, { idea: 'a baker', duration: 15 }); assert.equal(curto.trace.ok, marca === null, JSON.stringify(curto.response).slice(0, 300)); if (marca) assert.match(JSON.stringify(curto.response), /costs 15 credits and the account has 12/)
+    await fala(32, { idea: 'a baker' }); assert.deepEqual(pedidos.at(-1), marca ? [30, 30] : [35, 21])
+    // o pedido infantil financia o preço da conta dona do pedido, na duração do pedido
+    const pedido = { id: '44444444-4444-4444-8444-444444444444', user_id: U, kind: 'pack', status: 'active', videos_total: 1, videos_delivered: 0, duration: 15, language: 'en', character: 'leo', theme: 'colors', cycle_index: 0, cycle_credits_funded: 0, next_run_at: null, created_at: new Date().toISOString() }
+    const K = load({ ...soltos, globals: { ...soltos.globals, crypto: globalThis.crypto }, mocks: { '@/lib/autopilot/session': { mintUserSession: async () => ({ cookie: 'x' }), callAsUser: async ({ path }) => (path.includes('story') ? { ok: true, status: 200, body: { script: 'Leo counts the red apples.' } } : { ok: true, status: 200, body: { credits_charged: 1 } }) }, '@/lib/serverEvents': { writeServerEvent: async () => true } } })
+    const { KIDS_ORDERS_TABLE, KIDS_RUNS_TABLE } = K('lib/kidsVenda/server.ts'), t = { [KIDS_ORDERS_TABLE]: [{ ...pedido, duration: 35 }, pedido], [KIDS_RUNS_TABLE]: [], events: [], videos: [], credit_debits: [], profiles: [{ id: U, email: 'a@exemplo.test', video_credits: 0, credit_rule: marca }] }
+    t[KIDS_ORDERS_TABLE][0].id = '55555555-5555-4555-8555-555555555555'
+    const r = await K(INFANTIL).kidsPass({ db: bancoFalso(t, {}, { id: U }), baseUrl: 'https://x.test', deadline: Date.now() + 600_000, sessions: new Map() })
+    assert.equal(r.dispatch.started, 2, JSON.stringify(r)); assert.deepEqual(t[KIDS_RUNS_TABLE].map((x) => x.credits_funded).sort((a, b) => a - b), marca ? [15, 35] : [10, 21]); assert.equal(t.profiles[0].video_credits, marca ? 50 : 31)
+  }
+  // o estado só calcula preço quando o pedido não tem o custo gravado; aí a regra é a assinada no filme
+  assert.ok(fonte(ESTADO).includes('const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration, lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))'))
+}, [
+  ['o conector confere o saldo pela tabela de hoje', CONECTOR, 'const estimate = estimateCredits(input.engine, input.duration, bal.regra)', 'const estimate = estimateCredits(input.engine, input.duration)'],
+  ['o conector escolhe o tamanho pela tabela de hoje', CONECTOR, 'estimateCredits(engine, d, bal.regra) <= bal.credits', 'estimateCredits(engine, d) <= bal.credits'],
+  ['a lista de ferramentas mostra o preço de hoje', CONECTOR, 'regra: await deps.creditRule?.()', 'regra: undefined'],
+  ['a conta no conector mostra o preço de hoje', FERRAMENTAS, 'engineCatalog(pausedEngines, undefined, regra)', 'engineCatalog(pausedEngines)'],
+  ['o pedido infantil financia pela tabela de hoje', INFANTIL, "creditCostForDuration('cinematic_ai', true, order.duration, regra)", "creditCostForDuration('cinematic_ai', true, order.duration)"],
+  ['o estado calcula sem a regra', ESTADO, ', lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))', ')'],
+])
+
 // ── quem roda ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const filtro = process.argv[2] ?? ''
+const [, , filtro = '', pedaco = 'tudo'] = process.argv
+const fatia = /^([1-9])\/([1-9])$/.exec(pedaco)?.slice(1).map(Number), soCena = pedaco !== 'tudo' && pedaco !== '0' && !fatia ? pedaco : undefined
 const erros = []
 let provas = 0
 for (const { nome, exame, contraprovas } of partes.filter((p) => p.nome.startsWith(filtro))) {
-  try { await exame(mundo()) } catch (e) { erros.push(nome); console.log(`FALHOU ${nome}: ${String(e?.stack ?? e).split('\n').slice(0, 6).join(' | ')}`); continue }
+  if (!fatia) try { await exame(mundo(), soCena) } catch (e) { erros.push(nome); console.log(`FALHOU ${nome}: ${String(e?.stack ?? e).split('\n').slice(0, 6).join(' | ')}`); continue }
   let vivas = 0
-  for (const troca of contraprovas) {
+  const provar = pedaco === '0' ? [] : contraprovas.filter((t, i) => (fatia ? i % fatia[1] === fatia[0] - 1 : !soCena || t[4] === soCena))
+  for (const troca of provar) {
     let acusou = null
-    try { await exame(mundo(troca)) } catch (e) { acusou = String(e?.message ?? e) }
+    try { await exame(mundo(troca), troca[4]) } catch (e) { acusou = String(e?.message ?? e) }
     if (acusou === null) { vivas++; erros.push(`${nome}: ${troca[0]}`); console.log(`CONTRAPROVA VIVA ${nome}: ${troca[0]}`) }
     else if (/sem âncora única/.test(acusou)) { vivas++; erros.push(`${nome}: ${troca[0]}`); console.log(`CONTRAPROVA SEM ALVO ${nome}: ${acusou}`) }
     else provas++
   }
-  if (!vivas) console.log(`ok ${nome} (${contraprovas.length} contraprovas)`)
+  if (!vivas) console.log(`ok ${nome} (${provar.length} contraprovas)`)
 }
 if (erros.length) { console.log(`${erros.length} problema(s)`); process.exit(1) }
 console.log(`crédito por segundo: tudo certo, ${provas} contraprovas acusadas`)

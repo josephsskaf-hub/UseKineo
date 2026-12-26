@@ -88,7 +88,8 @@ import { speechRateFor, speechFamilyForQuality } from '@/lib/speechRate' // KINE
 // cost for every render, keyed by render_id, the moment it is created. This is
 // the trusted source /api/compose/status bills from (instead of the client's
 // ?quality / ?deducted query params). creditCostFor is the shared price table.
-import { creditCostFor, creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostFor, creditCostForDuration as custoPorDuracao } from '@/lib/credits/engineCost' // KINEO-CREDITO-POR-SEGUNDO-2612 — o nome creditCostForDuration, nesta rota, é o preço pela regra assinada no filme (mais abaixo)
+import { lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 // KINEO-CREATOMATE-BLACKOUT-2026-08-10 — o Creatomate era o único fornecedor do
 // caminho de render sem alarme, e é o que entra em 100% dos vídeos.
 import { alertCreatomateDown } from '@/lib/creatomateAlert'
@@ -840,6 +841,10 @@ export async function POST(req: NextRequest) {
     const tempo = cronometroDaMontagem() // KINEO-FILME-RAPIDO-1710 · tempo — voz, transcrição, música e envio ao Creatomate, em ms (evento compose_stage_timing)
     const audioDoClique = montagemComAudioDoClique({ db: composeAdmin, generationId, lookup: lookupCachedVoiceover, esperarLyria, orcamentoLyriaMs: LYRIA_WAIT_BUDGET_MS }) // KINEO-FILME-RAPIDO-1710 — a trilha e a voz pedidas no clique (lib/audioNoClique): pega o pronto, espera um pouco o que está a caminho, senão gera como sempre
     let cinematicBirthClaim: CinematicClaim | null = null
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a montagem confere e reserva pela regra ASSINADA no nascimento do filme, nunca pela conta: quem comprou um plano no meio não
+    // muda o preço do filme que já começou. Filme sem a marca = 'filme'. A função de custo entra com outro nome no import, então um preço sem regra não compila.
+    const creditCostForDuration = (quality: Parameters<typeof custoPorDuracao>[0], pago: boolean, segundos: number): number =>
+      custoPorDuracao(quality, pago, segundos, lerRegraDoCredito(cinematicBirthClaim?.response?.credit_rule))
     let paidKling4PriceVerified = false
     let paidKling4PromoVerified = false
     let paidKling4EngineUsed: string | null = null

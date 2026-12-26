@@ -16,6 +16,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { callAsUser, mintUserSession, type UserSession } from '@/lib/autopilot/session'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { cinematicClaimId } from '@/lib/cinematic/claim'
 import { emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -221,11 +222,14 @@ async function dispatchPass(db: Db, baseUrl: string, deadline: number, sessions:
     out.skipped = due.length
     return { paused: true, dispatch: out }
   }
-  const cost = creditCostForDuration('cinematic_ai', true, due[0].duration)
 
   for (const order of due) {
     if (out.started + out.failed >= KIDS_MAX_STARTS_PER_PASS) break
     if (Date.now() > deadline) break
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — financia o que a rota do filme vai cobrar DESTA conta. Sem conseguir ler a regra, o pedido espera a próxima passada.
+    const regra = await regraDaConta(db, order.user_id)
+    if (!regra) { out.skipped++; continue }
+    const cost = creditCostForDuration('cinematic_ai', true, order.duration, regra)
     const cycleKey = order.kind === 'autopilot' ? kidsCycleKey(order.cycle_start) : ''
     if (order.kind === 'autopilot' && order.cycle_end && Date.parse(order.cycle_end) < Date.now()) { out.skipped++; continue } // ciclo pago acabou: espera a fatura
     const openQ = await db.from(KIDS_RUNS_TABLE).select('seq, attempt, status').eq('order_id', order.id).eq('cycle_key', cycleKey).in('status', ['pending', 'dispatched', 'failed']).range(0, 499)

@@ -34,6 +34,7 @@ import { CINEMATIC_CLAIM_EVENT } from '@/lib/cinematic/claim' // KINEO-RETOMADA-
 import { aluguelPodeTerCobrado, desfechoComCobranca, leituraDaCobranca, podeDizerNadaCobrado, situacaoDaTentativa, passouDoLimiteDeEspera, FOUNDER_PARKED_ALERT_EVENT, PARKED_LEASE_MAX_PAGES, PARKED_LEASE_PAGE, type LeituraDaCobranca, type SituacaoDaTentativa } from '@/lib/filaQuedaFal' // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111 — nenhuma tentativa N+1 (nem e-mail "nothing was charged") sem LER a cobrança da tentativa N; cobrança viva = só espera (nunca re-POST)
 import { textoDoAlertaEstacionadoSemConfirmacao } from '@/lib/filaQuedaFal' // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111 — revisão 7: o teto AVISA o fundador (o evento sozinho não tinha leitor)
 import { notifyFounder } from '@/lib/supplier/notify' // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
+import { lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { RETOMADA_ESPACADA_2511, classeDaTentativa2511, decidirEscada2511, motivoDoEstacionado2511, type TentativaPassada2511 } from '@/lib/filaQuedaFal' // KINEO-RETOMADA-SEM-RAJADA-2511
 import { registrarDiaDoSaldo2511, saldoDaPassada2511 } from '@/lib/retomadaSemRajada2511' // KINEO-RETOMADA-SEM-RAJADA-2511 — o saldo da fal (só com FAL_BILLING_KEY) e o evento do dia
 
@@ -55,8 +56,9 @@ function isAuthorized(req: NextRequest): boolean {
   return req.headers.get('authorization') === `Bearer ${cronSecret}`
 }
 /** `country` = o x-vercel-ip-country gravado no estacionamento; a rota o repõe em modo serviço (a Vercel reescreveria o original). */
-function serviceHeaders(userId: string, country: string | null): Record<string, string> {
-  return { 'content-type': 'application/json', authorization: `Bearer ${process.env.CRON_SECRET}`, 'x-kineo-service-user': userId, ...(country ? { 'x-kineo-service-country': country } : {}) }
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — `regra` = a do pedido estacionado, sempre dita: a retomada nunca pergunta a regra à conta. Sem a marca = 'filme'. */
+function serviceHeaders(userId: string, country: string | null, regra: RegraDoCredito): Record<string, string> {
+  return { 'content-type': 'application/json', authorization: `Bearer ${process.env.CRON_SECRET}`, 'x-kineo-service-user': userId, 'x-kineo-service-credit-rule': regra, ...(country ? { 'x-kineo-service-country': country } : {}) }
 }
 /** Um despacho inteiro (planner + stills + POSTs) cabe em ~2 min; o teto fica abaixo do maxDuration desta rota. */
 const RESUME_TIMEOUT_MS = 240_000
@@ -89,7 +91,7 @@ async function postarRetomada(userId: string, row: ParkedRow, pedido: PedidoEsta
   let json: unknown = null // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
   try { // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
     const country = (row.metadata as { country?: unknown } | null)?.country // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
-    const res = await fetch(`${APP_URL}/api/generate-video-cinematic`, { method: 'POST', headers: serviceHeaders(userId, typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : null), body: JSON.stringify(corpoDaRetomada(pedido, resumeGenId)), cache: 'no-store', signal: AbortSignal.timeout(RESUME_TIMEOUT_MS) }) // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
+    const res = await fetch(`${APP_URL}/api/generate-video-cinematic`, { method: 'POST', headers: serviceHeaders(userId, typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : null, lerRegraDoCredito((row.metadata as { credit_rule?: unknown } | null)?.credit_rule)), body: JSON.stringify(corpoDaRetomada(pedido, resumeGenId)), cache: 'no-store', signal: AbortSignal.timeout(RESUME_TIMEOUT_MS) }) // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
     status = res.status // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
     json = await res.json().catch(() => null) // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
   } catch (e) { // KINEO-RETOMADA-SEM-COBRANCA-DUPLA-0111
