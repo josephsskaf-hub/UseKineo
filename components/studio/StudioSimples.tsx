@@ -216,7 +216,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   // EPISODIO-NA-CAIXA-2612 — o nosso texto na caixa, enquanto ele ainda é o nosso.
   // É sempre de uma conta: trocou a conta, ele some antes de aparecer, ser guardado ou contado.
   const [sugestao, setSugestao] = useState<{ dono: string; p: ProximoNaCaixa } | null>(null)
-  const deOutraConta = Boolean(sugestao && actor !== undefined && sugestao.dono !== actor)
+  const deOutraConta = actor !== undefined && (Boolean(sugestao && sugestao.dono !== actor) || (homeIdeaActor.current !== undefined && homeIdeaActor.current !== actor))
   const proximo = sugestao && !deOutraConta ? sugestao.p : null
   const [caixaLivre, setCaixaLivre] = useState<string | null>(null) // a conta cuja caixa abriu sem nada para voltar
   const antesDoProximo = useRef<{ duracao: number; formato: string; lingua: string; motor: string; estilo: typeof styleChoice; origem: typeof origem } | null>(null)
@@ -370,12 +370,21 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }, [siteNovoActive, actor, entry, ideiaInicial])
 
   useEffect(() => {
-    if (homeIdeaActor.current !== undefined && actor !== undefined && actor !== homeIdeaActor.current) {
+    const trocou = homeIdeaActor.current !== undefined && actor !== undefined && actor !== homeIdeaActor.current
+    if (trocou) {
+      // Trocou a conta: nada do que estava na caixa passa para a nova. O rascunho de quem saiu fica guardado no nome dela.
       homeIdeaActor.current = undefined
       homeIdea.current = false
-      textoSaindo.current = texto; teveTexto.current = false
+      teveTexto.current = false; typedInEditor.current = false
       setTexto('')
+      setCaixaLivre(null)
+      if (sugestao) {
+        agora.current = { ...agora.current, ajustes: antesDoProximo.current ?? agora.current.ajustes }
+        voltarAjustes()
+      }
+      proximoVisto.current = null; proximoPedido.current = false; limpou.current = false
     }
+    const naCaixa = trocou ? '' : caixa.current?.value.trim() ?? ''
     if (!entry) return
     // Back may reuse the original document from before replaceState.
     // For guests only, read the opaque return id from the restored address.
@@ -394,7 +403,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && draftId && draftId === restoredDraft.current) return
     // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa tinha na caixa, com os ajustes dela. Texto vindo da home ou de Cartoons entra sozinho.
-    const daAba = !libraryReturn && !draftId && actor !== undefined && !homeIdea.current && !typedInEditor.current && !caixa.current?.value.trim().replace(ideiaInicial.trim(), '')
+    const daAba = !libraryReturn && !draftId && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
       ? ideiaDaAba(actor, ideiaInicial) : null
     const comAjustes = daAba?.tela === 'film' && validEditorFilmDraft(daAba.ajustes as GuestFilmDraft) && (daAba.ajustes as GuestFilmDraft).text === daAba.texto ? daAba.ajustes as GuestFilmDraft : null
     if (daAba) homeIdeaActor.current = actor
@@ -413,7 +422,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
     // ROTEIRO-LONGO-2312 — sem outro texto chegando, a caixa vazia abre a parte 2 do roteiro que a pessoa dividiu.
-    const caixaVazia = !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !caixa.current?.value.trim()
+    const caixaVazia = !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !naCaixa
     const parte2 = caixaVazia ? parte2Guardada(actor) : null, segunda = parte2 ?? (caixaVazia ? textoInteiroGuardado(actor) : null)
     if (segunda) {
       homeIdeaActor.current = actor
@@ -481,13 +490,6 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
   }
   useEffect(() => {
-    if (!deOutraConta) return
-    voltarAjustes()
-    setTexto('')
-    setCaixaLivre(null)
-    proximoVisto.current = null; proximoPedido.current = false; limpou.current = false
-  }, [deOutraConta])
-  useEffect(() => {
     if (PROXIMO_NA_CAIXA_2612 !== 'public' || !proximoNaCaixa || !entry || !caixaLivre || caixaLivre !== actor) return
     let vale = true
     void lerProximo(caixaLivre).then(p => {
@@ -518,12 +520,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }, [texto, sugestao, deOutraConta])
 
   const teveTexto = useRef(false)
-  const textoSaindo = useRef<string | null>(null) // trocou a conta: o texto da anterior ainda está neste desenho e não é da nova
   useEffect(() => {
-    if (texto && textoSaindo.current === texto) return
-    textoSaindo.current = null
+    if (deOutraConta) return // o texto que está saindo não é da conta nova
+    if (actor && texto.trim() && texto !== ideiaInicial && homeIdeaActor.current === undefined) homeIdeaActor.current = actor // o texto é de quem o escreveu
     if (texto.trim()) teveTexto.current = true
-    if (!entry || actor === undefined || !teveTexto.current || deOutraConta) return
+    if (!entry || actor === undefined || !teveTexto.current) return
     const { origem: _origem, sugerida: _sugerida, ...ajustes } = signupFilmDraft().draft
     // O nosso texto sem mudança não vira ideia dela: não aparece em Cartoons nem na home. Depois de pedido, sim, para voltar dos planos com ele.
     guardarIdeiaDaAba(actor, { tela: 'film', texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base: ideiaInicial, ajustes })

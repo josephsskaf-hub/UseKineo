@@ -109,13 +109,21 @@ async function telas(fontes, so) {
     checa('nem contado', !t.log.events.slice(antes).some(e => String(e[0]).startsWith('next_episode_box')))
     await t.escrever(caixa, DELA, 'ideia'); await t.clicar(criar, 'criar')
     checa('o que a conta nova cria não leva o filme da outra', !String(t.log.pushes[0]).includes('series_parent') && !t.ev('next_episode_box_created').length)
-    for (const [nome, texto, ligado] of [['uma frase a mais', NOSSO + ' He laughs.', true], ['o texto próprio', DELA, false]]) {
-      const aba = new Map(), a1 = await abrirFilm(aba); await a1.escrever(caixa, texto, 'ideia'); a1.quem.atual = 'outra'; await a1.assentar()
+    for (const [nome, texto, ligado, proximo] of [['uma frase a mais', NOSSO + ' He laughs.', true, P], ['o texto próprio', DELA, false, P], ['sem sugestão nenhuma', DELA, false, null]]) {
+      const aba = new Map(), a1 = await abrirFilm(aba, { proximo }); await a1.escrever(caixa, texto, 'ideia'); a1.quem.atual = 'outra'; await a1.assentar()
       checa(nome + ': a conta nova não vê nem guarda', a1.escrito() === '' && !guardou(aba).includes(texto.slice(0, 20)))
+      await a1.clicar(criar, 'criar'); checa(nome + ': nada é enviado pela conta nova', !a1.log.pushes.length)
+      a1.quem.atual = CONTA; await a1.assentar()
+      checa(nome + ': voltou sem recarregar e acha a edição', a1.escrito() === texto && a1.etiqueta().startsWith('Episode 2') === ligado)
       checa(nome + ': quem entrou recarrega e não vê', (await abrirFilm(aba, { conta: 'outra', proximo: null })).escrito() === '')
       const de = await abrirFilm(aba); await de.clicar(criar, 'criar')
       checa(nome + ': a primeira conta volta e acha a edição', de.escrito() === texto && de.etiqueta().startsWith('Episode 2') === ligado && String(de.log.pushes[0]).includes(LINK_DELE) === ligado)
     }
+    const vis = await abrirFilm(new Map(), { conta: null }); await vis.escrever(caixa, DELA, 'ideia'); vis.quem.atual = CONTA; await vis.assentar()
+    checa('visitante que entra leva o texto dele', vis.escrito() === DELA)
+    const tr = await abrirFilm(new Map(), { proximo: null }); await tr.escrever(caixa, DELA, 'ideia'); const viu = []; const el = tr.achar; tr.quem.atual = 'outra'
+    const guarda2 = globalThis.sessionStorage.setItem; globalThis.sessionStorage.setItem = (k, v) => { viu.push(v); guarda2(k, v) }; await tr.assentar(); globalThis.sessionStorage.setItem = guarda2
+    checa('nem por um instante o texto é gravado para quem entra', el === tr.achar && !viu.some(v => String(v).includes('owls')))
     let solta; const espera = new Promise(r => { solta = r }), s2 = new Map(), p = await abrirFilm(s2, { espera }); p.quem.atual = 'outra'; await p.assentar(); solta(); await p.assentar()
     checa('trocou a conta com a resposta a caminho: ela não entra', p.escrito() === '' && !JSON.stringify([...s2]).includes(ID))
     const o = await abrirFilm(new Map(), { dono: 'outra' })
@@ -222,10 +230,13 @@ const MUTANTES = [
   ['pergunta sempre', 'outros', troca(TELA, "'public' || !proximoNaCaixa || !entry", "'public' || !entry")],
   ['aceita resposta quebrada', 'outros', troca(REGRA, '|| !texto(p.filme.video) || !texto(p.texto)) return null', ') return p')],
   ['a página liga para visitante', 'outros', troca(PAGINA, 'loggedIn && !entry.text && !entry.draftId', '!entry.text && !entry.draftId')],
-  ['a caixa da outra conta fica', 'conta', troca(TELA, "    voltarAjustes()\n    setTexto('')\n", '    voltarAjustes()\n')],
+  ['a caixa da outra conta fica', 'conta', troca(TELA, "teveTexto.current = false; typedInEditor.current = false\n      setTexto('')\n", 'teveTexto.current = false; typedInEditor.current = false\n')],
   ['guarda para a conta nova', 'conta', troca(TELA, 'const proximo = sugestao && !deOutraConta ? sugestao.p : null', 'const proximo = sugestao ? sugestao.p : null')],
-  ['a caixa vazia apaga o rascunho de outra conta', 'conta', troca('lib/create/ideiaDaAba2512.ts', 'if (minha(dono)) sessionStorage', 'sessionStorage'), troca(TELA, 'textoSaindo.current = texto; teveTexto.current = false', 'textoSaindo.current = texto')],
-  ['o texto que sai é guardado para quem entra', 'conta', troca(TELA, '    if (texto && textoSaindo.current === texto) return\n', '')],
+  ['a caixa vazia apaga o rascunho de outra conta', 'conta', troca('lib/create/ideiaDaAba2512.ts', 'if (minha(dono)) sessionStorage', 'sessionStorage'), troca(TELA, '      teveTexto.current = false;', '     ')],
+  ['o texto que sai é guardado para quem entra', 'conta', troca(TELA, '    if (deOutraConta) return // o texto que está saindo', '    //')],
+  ['o texto digitado não tem dono', 'conta', troca(TELA, "    if (actor && texto.trim() && texto !== ideiaInicial && homeIdeaActor.current === undefined) homeIdeaActor.current = actor", '    ')],
+  ['visitante perde o texto ao entrar', 'conta', troca(TELA, 'if (actor && texto.trim() && texto !== ideiaInicial', 'if (texto.trim() && texto !== ideiaInicial')],
+  ['voltou e a edição não aparece', 'conta', troca(TELA, 'teveTexto.current = false; typedInEditor.current = false', 'teveTexto.current = false')],
   ['a resposta não diz de quem é', 'conta', troca(REGRA, 'd?.dono === dono ? conferirProximo', 'd ? conferirProximo')],
   ['repete em outra aba', 'conta', troca(TELA, '      marcarProximoPedido(actor, proximo.filme.id)\n', '')],
   ['nunca mais oferece', 'conta', troca(REGRA, ' && Date.now() - v.em <= FAZENDO_MS }', ' }')],
