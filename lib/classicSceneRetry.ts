@@ -26,6 +26,9 @@ export const H3_TURBO_T2V_MODEL = 'minimax/h3-max-turbo/text-to-video' // KINEO-
 export const CLASSIC_I2V: ReadonlySet<string> = new Set<string>([SEEDANCE_I2V_MODEL, KLING_I2V_MODEL, VEO_I2V_MODEL, H3_TURBO_I2V_MODEL])
 export const CLASSIC: ReadonlySet<string> = new Set<string>([SEEDANCE_MODEL, KLING_MODEL, VEO_MODEL, H3_TURBO_T2V_MODEL /* KINEO-SEEDANCE-SAI-1111 */, ...CLASSIC_I2V])
 
+/** KINEO-BLOCO-PERDIDO-2612 — os blocos do Gemini seguem a régua clássica na retomada (o pedido assinado vai inteiro; na dúvida, o filme é solto). Fora de CLASSIC: o "refazer cena" da pessoa não muda. */
+export const BLOCO_GEMINI_2612: ReadonlySet<string> = new Set<string>(['google/gemini-omni-flash/v1.2/image-to-video', 'google/gemini-omni-flash/v1.2/reference-to-video', 'google/gemini-omni-flash/v1.2/text-to-video'])
+
 // A janela em que um marcador 'submitting' ainda pode ter dono vivo — o MESMO número do compose, do /api/compose/active
 // e da própria retomada. A retomada tem maxDuration 60 e prazos internos (OpenAI 20 s, POST clássico 25 s): um
 // 'submitting' clássico com mais de 120 s é de lambda morta.
@@ -35,7 +38,7 @@ export const SCENE_RETRY_SUBMIT_WINDOW_MS = 120_000
 export function classicSceneRetryMarker(marker: unknown): boolean {
   if (!marker || typeof marker !== 'object' || Array.isArray(marker)) return false
   const model = (marker as Record<string, unknown>).model
-  return typeof model === 'string' && CLASSIC.has(model)
+  return typeof model === 'string' && (CLASSIC.has(model) || BLOCO_GEMINI_2612.has(model))
 }
 
 /** Hold clássico que pode ser desfeito: fase final (a retomada já saiu da rota) ou 'submitting' fora da janela (lambda

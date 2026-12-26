@@ -19,7 +19,8 @@ import { HOLLYWOOD_MODELS, KLING3_I2V_MODEL, H3_MODELS, H3_I2V_MODEL, H3_RESOLUT
 import { H3MAX_MODELS, H3MAX_I2V_MODEL, H3MAX_RESOLUTION, H3_PROMPT_EXPANSION } from '@/lib/hollywood/router' // KINEO-H3MAX-2026-10-13
 import { openai } from '@/lib/openai'
 import { normalizeAspect } from '@/lib/aspect' // LOTE2-RESGATE-FIEL-2026-09-23
-import { CLASSIC, CLASSIC_I2V } from '@/lib/classicSceneRetry' // KINEO-CENA-CLASSICA-2026-09-28
+import { filmeEmBlocos2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
+import { BLOCO_GEMINI_2612, CLASSIC, CLASSIC_I2V } from '@/lib/classicSceneRetry' // KINEO-CENA-CLASSICA-2026-09-28
 import { reserveSceneRetryBudget, sceneRetryBudgetOpen } from '@/lib/sceneRetryBudget' // KINEO-RETRY-BUDGET-3010
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 import { slotNuloDaPortaBarrado0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 3
@@ -61,6 +62,7 @@ const H3MAX_SET = new Set<string>([...Object.values(H3MAX_MODELS), H3MAX_I2V_MOD
 // duração e quadro; só o prompt troca, e só na 2ª rodada (sanitize), suavizado. Inerte até a rota de geração gravar
 // scene_fal_inputs (commit [TRAVA 8.2]): sem o campo, signedClassic devolve null e a resposta é o 409 de hoje.
 const ALLOWED = new Set<string>([...Object.values(HOLLYWOOD_MODELS), KLING3_I2V_MODEL, ...H3_SET, ...H3MAX_SET /* KINEO-H3MAX-2026-10-13 */, OMNI_I2V_MODEL, S25_I2V_MODEL, S25_T2V_MODEL]) // KINEO-S25-STATUS-2026-09-15: a retomada também conhece o Seedance 2.5
+for (const model of BLOCO_GEMINI_2612) ALLOWED.add(model) // KINEO-BLOCO-PERDIDO-2612 — só o filme em blocos passa, conferido no claim assinado
 for (const model of CLASSIC) ALLOWED.add(model) // KINEO-CENA-CLASSICA-2026-09-28: e os 6 clássicos
 type Slot = { index: number; oldRequestId: string | null; model: string }
 
@@ -116,7 +118,7 @@ function signedClassic(claim: CinematicClaim, slot: Slot): { input: Record<strin
   const prompt = input.prompt
   if (typeof prompt !== 'string' || prompt.trim().length < 20 || prompt.length > 6000) return null
   const image = input.image_url
-  if (CLASSIC_I2V.has(slot.model) ? typeof image !== 'string' || !image.startsWith('https://') : image !== undefined) return null
+  if (CLASSIC_I2V.has(slot.model) || slot.model === 'google/gemini-omni-flash/v1.2/image-to-video' ? typeof image !== 'string' || !image.startsWith('https://') : image !== undefined) return null
   return { input, prompt }
 }
 
@@ -242,7 +244,8 @@ export async function POST(req: NextRequest) {
   // Browser retries must never buy a second, unbudgeted inference request.
   if ((loaded.claim.response?.kling4_paid as { version?: unknown } | undefined)?.version === 'kling4_paid_2810') return refused()
   // KINEO-CENA-CLASSICA-2026-09-28 — motor clássico: o payload assinado; família hollywood: a cena assinada, como sempre.
-  const classic = CLASSIC.has(slot.model)
+  if (BLOCO_GEMINI_2612.has(slot.model) && !filmeEmBlocos2612(loaded.claim.response)) return refused() // KINEO-BLOCO-PERDIDO-2612
+  const classic = CLASSIC.has(slot.model) || BLOCO_GEMINI_2612.has(slot.model)
   // KINEO-RETENTAR-CENA-1410 — em modo serviço a família hollywood segue a regra da clássica na DÚVIDA: registro antes do gasto,
   // KINEO-RETENTAR-CENA-1410 — POST com prazo de 25 s e, ambíguo, o mutex é SOLTO (o filme vai com as prontas). Sem ninguém na aba
   // KINEO-RETENTAR-CENA-1410 — para confirmar, prender o filme esperando suporte seria pior que a cena perdida. Aba = comportamento de sempre.
