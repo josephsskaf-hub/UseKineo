@@ -52,7 +52,7 @@ export function apelidosDe2612(historia: string, papel: string): string[] {
   const p = escapa(papel), achados = new Set<string>()
   for (const m of historia.matchAll(new RegExp('(?<![\\p{L}])(?:(?:this|the|an?)\\s+' + ADJ + ')?' + p + '\\s+(?:is|was|became|becomes)\\s+(?:an?|the)\\s+(?:[\\p{L}-]+\\s+){0,3}?([\\p{Ll}-]+)(?=\\s+(?:of|in|on|who|that|and|ever|alive|around)(?![\\p{L}])|\\s*[,.;!?]|$)', 'giu'))) if (ehPalavraDeGente2612(m[1]) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(m[1])) achados.add(m[1].toLowerCase())
   // com outra pessoa apresentada ("A coward runs"), "the hero" pode ser ela: sem prova, não vale
-  const outraPessoa = [...historia.matchAll(/(?<!(?:is|was|became|becomes|such|like|as)\s)(?<![\p{L}])(?:an?|another|two|three|his|her|their)\s+((?:[\p{Ll}-]+\s*){1,3})/giu)].some((m) => m[1].trim().split(/\s+/).some((w) => !/^giant$/iu.test(w) && (ehPalavraDeGente2612(w) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(w)) && w.toLowerCase() !== papel.toLowerCase()))
+  const outraPessoa = [...historia.matchAll(/(?<!(?:is|was|became|becomes|such|like|as)\s)(?<![\p{L}])(?:an?|another|two|three|his|her|their)\s+((?:[\p{Ll}-]+\s*){1,3})/giu)].some((m) => m[1].trim().split(/\s+/).some((w) => (ehPalavraDeGente2612(w) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(w)) && w.toLowerCase() !== papel.toLowerCase()))
   if (!outraPessoa) for (const m of historia.matchAll(new RegExp('(?<![\\p{L}])the\\s+(' + APELIDOS + ')(?![\\p{L}])', 'giu'))) achados.add(m[1].toLowerCase())
   for (const k of parentescoDe2612(historia)) achados.add(k)
   // "a", "another", "two" na frente apresentam OUTRA pessoa: aí a palavra não é apelido
@@ -71,8 +71,9 @@ const palavras = (t: string) => (t.toLowerCase().match(/[\p{L}-]{3,}/gu) ?? []).
 /** A ficha que NÓS inventamos, sem o pedaço que fala de uma coisa da história. */
 export function semObjetoDaHistoria2612<F extends Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'canonica' | 'origem'>>(f: F, historia: string): F {
   if (f.origem === 'autor' || f.canonica.includes(DO_PEDIDO_2612)) return f
-  const daHistoria = new Set(palavras(historia).filter((w) => !NEUTRA.has(w))), dele = new Set(palavras(f.nome + ' ' + f.nucleo)), [descricao, ...resto] = f.canonica.split('; ')
-  const pedacos = descricao.split(/(?=,\s)|(?=\s(?:with|and\s+an?|wearing|holding|carrying)\s)/u), ficam = pedacos.filter((p, i) => i === 0 || palavras(p).some((w) => dele.has(w)) || !palavras(p).some((w) => daHistoria.has(w) && !dele.has(w) && !ehPalavraDeGente2612(w)))
+  // só COISA da história conta: palavra que ela usa com artigo ou dono ("a golden bell"). "late again" não tira "in their late sixties"
+  const coisas = [...historia.matchAll(/(?<![\p{L}])(?:an?|the|his|her|their|its|my|your|this|that|one|two|no|um|uma|o|a|os|as|un|una|el|la|seu|sua|su)\s+((?:[\p{L}-]+\s*){1,3})/giu)].flatMap((m) => palavras(m[1])), daHistoria = new Set(coisas.filter((w) => !NEUTRA.has(w))), dele = new Set(palavras(f.nome + ' ' + f.nucleo)), [descricao, ...resto] = f.canonica.split('; ')
+  const pedacos = descricao.split(/(?=,\s)|(?=\s(?:with|and\s+an?|wearing|holding|carrying)\s)/u), ficam = pedacos.filter((p, i) => i === 0 || palavras(p).some((w) => dele.has(w)) || ehPalavraDeGente2612(p) || /(?<![\p{L}])(?:years?\s+old|teens|twenties|thirties|forties|fifties|sixties|seventies|eighties)(?![\p{L}])/iu.test(p) || !palavras(p).some((w) => daHistoria.has(w) && !dele.has(w) && !ehPalavraDeGente2612(w)))
   if (ficam.length === pedacos.length) return f
   return { ...f, canonica: [ficam.join('').replace(/[\s,]+$/u, '').replace(/\s+(?:with|and|wearing)$/iu, ''), ...resto].join('; ') }
 }
