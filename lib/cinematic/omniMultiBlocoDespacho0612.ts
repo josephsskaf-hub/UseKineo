@@ -1,5 +1,6 @@
 import { blocosEmTodaCena2512, semBlocosEmTodaCena2512 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-BLOCOS-EM-TODA-CENA-2512
 import { comObjeto2512, semObjeto2512, type ObjetoDaHistoria2512 } from './objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512
+import { comFotosDasCenas2512, semFotosDasCenas2512 } from './fotosDasCenas2512' // KINEO-FOTOS-DAS-CENAS-2512
 import { custoEm1080_2412, entradaEm1080_2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
@@ -374,6 +375,8 @@ export async function despacharOmniMultiBloco0612(args: {
   hd1080?: boolean
   /** KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto que carrega a história. Ausente = o pedido de hoje. */
   objetoDaHistoria?: ObjetoDaHistoria2512 | null
+  /** KINEO-FOTOS-DAS-CENAS-2512 — a foto aprovada de cada cena vai ao motor junto da folha do personagem. */
+  fotosDasCenas?: boolean
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
@@ -472,6 +475,8 @@ export async function despacharOmniMultiBloco0612(args: {
     const prompt = typeof input.prompt === 'string' ? comObjeto2512(blocosEmTodaCena2512(input.prompt, args.estiloVisual), args.objetoDaHistoria) : input.prompt // KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto entra depois do juiz, no pedido que vai de verdade
     return prompt === input.prompt ? input : { ...input, prompt }
   }
+  // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
+  const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
@@ -485,7 +490,7 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(bloco.input.prompt, auditLines?.[index], bloco.duration)
-        const enviado = entradaEm1080_2412(comBlocos2512(bloco.input as unknown as Record<string, unknown>), bloco.model, hd)
+        const enviado = comFotos2512(entradaEm1080_2412(comBlocos2512(bloco.input as unknown as Record<string, unknown>), bloco.model, hd), bloco)
         const job = await args.submit(enviado, bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
@@ -530,7 +535,7 @@ export async function despacharOmniMultiBloco0612(args: {
 
   const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
   const additional = !args.cartoon?.editor && untimedChecks(plano,args.cenas,auditLines,
-    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? semObjeto2512(semBlocosEmTodaCena2512(r.inputUsado.prompt), args.objetoDaHistoria) : r.inputUsado.prompt),args.confirmsSequence)
+    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? semObjeto2512(semBlocosEmTodaCena2512(semFotosDasCenas2512(r.inputUsado.prompt)), args.objetoDaHistoria) : r.inputUsado.prompt),args.confirmsSequence)
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,

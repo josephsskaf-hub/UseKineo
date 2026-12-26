@@ -180,6 +180,7 @@ import { FICHA_POR_PLANO_2011, fichaPorPlanoLigada, novaFichaCortada, guardarFic
 import { depoisDaResposta } from '@/lib/posResposta' // KINEO-SOMBRA-DO-ELENCO-2512
 import { ESTADOS_COM_CUSTO_2512, rodarSombra2512, SOMBRA_DO_ELENCO_2512, SOMBRA_DO_ELENCO_EVENTO_2512, type LinhaDaSombra2512 } from '@/lib/cinematic/sombraDoElenco2512' // KINEO-SOMBRA-DO-ELENCO-2512
 import { comObjeto2512, comObjetoNaFoto2512, lerObjeto2512, objetoLigado2512, opcoesDoObjeto2512, OBJETO_DA_HISTORIA_2512_VERSAO } from '@/lib/cinematic/objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512
+import { fotosDasCenasLigadas2512 } from '@/lib/cinematic/fotosDasCenas2512' // KINEO-FOTOS-DAS-CENAS-2512
 import { waitUntilDaRequisicao } from '@/lib/posResposta' // KINEO-FICHA-ANTES-DO-RENDER-1311 (C1)
 import { atributosLigados, atributosEmTodoPlano, ATRIBUTOS_EVENTO } from '@/lib/cinematic/atributosDoPedido1311' // KINEO-ATRIBUTOS-DO-PEDIDO-1311
 import { estadoNegadoLigado, estadoNegadoNoFilme, ESTADO_NEGADO_EVENTO } from '@/lib/cinematic/estadoNegado1311' // KINEO-ESTADO-NEGADO-1311
@@ -10008,6 +10009,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           palavrasPorSegundo: narrationRate.wordsPerSecond, // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua do filme (reguaDoMultiBloco0912); a chave 'internal' só liga na casa
           revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
           ...(typeof objeto2512 !== 'undefined' && objeto2512 && { objetoDaHistoria: objeto2512 }), // KINEO-OBJETO-DA-HISTORIA-2512
+          ...(typeof fotosDasCenasLigadas2512 === 'function' && fotosDasCenasLigadas2512(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), (body as { fotos_2512?: unknown }).fotos_2512) && { fotosDasCenas: true }), // KINEO-FOTOS-DAS-CENAS-2512
           ehStandard: ehStandardMultiBloco0612,
           estrelaAtiva,
           segundosAlvo: duration,
