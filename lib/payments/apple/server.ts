@@ -29,9 +29,11 @@ export function eventId(seed: string): string {
 // A oferta que a pessoa viu vem dita na própria transação (readAccountToken, em apply.ts). O que a conta fez depois fica na linha da assinatura (apple_subscriptions.credit_rule), que é o que a
 // renovação e a recarga do mês leem: 'filme' = foi vendida por filme e a conta passou para 'segundo' depois, por outra compra; vazia = a regra da conta. O banco põe essa marca na mesma gravação
 // que muda a conta (set_credit_rule_2612). Aqui ela só é corrigida numa compra nova.
-type NaApple = Pick<AppleCreditTransaction, 'environment' | 'originalId'>
+type NaApple = Pick<AppleCreditTransaction, 'environment' | 'originalId' | 'started'>
+/** 'filme' só entra se esta ainda é a última compra da assinatura, conferido na própria gravação: o aviso de uma compra antiga que chega outra vez não muda a marca da que veio depois. */
 async function marcaDaApple(admin: Admin, a: NaApple, marca: 'filme' | null): Promise<void> {
-  const { error } = await admin.from('apple_subscriptions').update({ credit_rule: marca }).eq('environment', a.environment).eq('original_transaction_id', a.originalId)
+  const linha = admin.from('apple_subscriptions').update({ credit_rule: marca }).eq('environment', a.environment).eq('original_transaction_id', a.originalId)
+  const { error } = await (marca === 'filme' ? linha.lte('period_started_at', a.started) : linha)
   if (error) throw new Error('credit_rule_unavailable')
 }
 /** O app mostrou a conta por filme nesta compra. A oferta por segundo não existe antes da virada. */
@@ -44,7 +46,7 @@ export async function cotaDaRenovacaoApple(admin: Admin, userId: string, product
 }
 /** `depois` = o que falta gravar quando o banco confirmar a concessão. */
 async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, t: AppleCreditTransaction): Promise<{ creditos: number; depois?: () => Promise<void> }> {
-  const { data: linha, error } = await admin.from('apple_subscriptions').select('user_id, credit_rule, period_started_at').eq('environment', t.environment).eq('original_transaction_id', t.originalId).maybeSingle()
+  const { data: linha, error } = await admin.from('apple_subscriptions').select('user_id, credit_rule').eq('environment', t.environment).eq('original_transaction_id', t.originalId).maybeSingle()
   if (error) throw new Error('credit_rule_unavailable')
   const conta = await contaNaCompra(admin, userId)
   if (!conta) throw new Error('credit_rule_unavailable')
@@ -53,8 +55,6 @@ async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, 
   // A compra. Ou a renovação de uma assinatura que ainda não temos: o primeiro aviso se perdeu, e ela entra como a compra teria entrado.
   const porFilme = mostrouPorFilme(t), regra: RegraDoCredito = porFilme ? 'filme' : regraNaCompra(conta, 'segundo')
   let naConta = conta.regra
-  // A marca é a da última compra desta assinatura: o aviso de uma compra antiga que chega outra vez, depois de outra mais nova, não a muda.
-  const maisVelha = Boolean(linha?.period_started_at) && Date.parse(linha!.period_started_at) > Date.parse(t.started)
   if (regra === 'segundo') {
     // Só muda a conta a transação que apple_apply_transaction ainda vai conceder a ela: no prazo, sem concessão nem bloqueio, e de assinatura que não é de outra conta.
     const { data: feita, error: semLer } = await admin.from('apple_grants').select('key').eq('key', `${t.environment}/${t.transactionId}/0`).maybeSingle()
@@ -66,7 +66,7 @@ async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, 
   }
   return {
     creditos: cotaNaConta(product.tier, { credit_rule: regra }, product.credits, naConta),
-    ...(porFilme && naConta === 'segundo' && !maisVelha ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),
+    ...(porFilme && naConta === 'segundo' ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),
   }
 }
 
