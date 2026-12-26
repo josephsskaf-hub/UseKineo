@@ -191,6 +191,7 @@ import { atributosLigados, atributosEmTodoPlano, ATRIBUTOS_EVENTO } from '@/lib/
 import { estadoNegadoLigado, estadoNegadoNoFilme, ESTADO_NEGADO_EVENTO } from '@/lib/cinematic/estadoNegado1311' // KINEO-ESTADO-NEGADO-1311
 import { escopoDaHistoriaReal, obraRealNoElenco, genteNomeadaDoAutor, nomesDaGenteNomeadaDoAutor, historiaTemEpoca, PAPEL_E_O_NOMEADO_1411 } from '@/lib/cinematic/historiaReal1411' // KINEO-HISTORIA-REAL-1411
 import { nomesPersonificados } from '@/lib/cinematic/seresFieis' // KINEO-HISTORIA-REAL-1411
+import { JUIZ_PLANO_V3_EVENTO, observarV3, planosDosBlocosV3 } from '@/lib/juizDoPlanoV3' // KINEO-JUIZ-PLANO-V3-2612
 import { iniciarJuizDoPlano, esperarJuizDoPlano, planoDoEnvio, JUIZ_PLANO_EVENT, type JuizPlanoVeredito } from '@/lib/juizDoPlano' // KINEO-JUIZ-PLANO-0111 [TRAVA 8.2 — vai do fundador 01/11 "concordo vai"] — juiz do plano v2 (perguntas sim/não sobre o texto que foi à fal), SÓ OBSERVAR, depois do envio
 import { FREE_WEEKLY_FILM_ADMITTED_EVENT, FREE_WEEKLY_FILM_COUNTRY_EVENTS, FREE_WEEKLY_FILM_EXCLUSIVE_REFUSED_EVENT, FREE_WEEKLY_FILM_IN_USE_MESSAGE, FREE_WEEKLY_FILM_QUALITY, FREE_WEEKLY_FILM_SECONDS, FREE_WEEKLY_FILM_WINDOW_MS, freeWeeklyCountryMatches, freeWeeklyFilmAdmissible, freeWeeklyFilmEligibility, freeWeeklyFilmExclusive } from '@/lib/freeWeeklyFilm' // KINEO-E4-SAIDA-B-2026-09-29 [TRAVA 8.2]
 import { paisDoRequest, REGION_PAID_ONLY_REFUSAL, REGION_PAID_ONLY_TRIAL_STATUS } from '@/lib/freeFilmPolicy' // KINEO-E4-SAIDA-B-2026-09-29
@@ -10322,6 +10323,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       try { return kling4EnvioDoFilme() } catch { return null } // logging cannot fail a paid submission
     })()
     const speech1412 = sections1412?.timing.voiceovers ?? scenes.map(s => s.voiceover ?? '')
+    // KINEO-JUIZ-PLANO-V3-2612 — a versão 3 lê o texto exato que foi ao motor, em um bloco ou em vários, depois do envio e sem ninguém esperar. Só observa: grava o evento e mais nada.
+    try {
+      if (typeof observarV3 === 'function') {
+        const emBlocos2612 = despachoMultiBloco0612?.ok ? planosDosBlocosV3(despachoMultiBloco0612.prompts, despachoMultiBloco0612.narracoes) : null
+        const deUmBloco2612 = emBlocos2612 ? [] : planoDoEnvio({ kling4Candidato: kling4TrialCandidate, kling4Input: () => (sections1412 ? entradaDoJuiz2411(sections1412.timing, buildKling4TrialInput(sections1412.prompts, sections1412.approvedStills, sections1412.timing)) : null), falas: speech1412, inputs: classicSceneInputs }).cenas
+        observarV3({ pedido: prompt, blocos: !!emBlocos2612, planos: emBlocos2612 ?? deUmBloco2612 }, (v) => writeServerEvent({ name: JUIZ_PLANO_V3_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, dry_run: body.dry_run === true, ...v } }))
+      }
+    } catch { /* só observa: nunca derruba um envio já pago */ }
     const envioFinal1311 = kling4Trial?.job && vereditoAntes1311?.status === 'JUDGED' && lidoPeloJuiz1311 ? planoDoEnvio({ kling4Candidato: true, kling4Input: () => { if (!sections1412) return null; const e = sections1412; return entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)) /* KINEO-REFERENCIA-UNICA-2411: o juiz lê sem a frase */ }, falas: speech1412, inputs: classicSceneInputs }) : null // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — o que FOI à fal, montado como a 2ª leitura monta
     const reaproveitaJuiz1311 = !!envioFinal1311 && juizLeuOMesmoTexto(lidoPeloJuiz1311, envioFinal1311.cenas) // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — só vale o veredito do MESMO texto e das MESMAS falas que foram à fal; qualquer diferença = a 2ª leitura de sempre
     if (reaproveitaJuiz1311 && vereditoAntes1311) { const pJuiz1311 = writeServerEvent({ name: JUIZ_PLANO_EVENT, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, dry_run: body.dry_run === true, ...vereditoAntes1311, rodada: 'antes_reaproveitado' } }).catch(() => false); try { waitUntilDaRequisicao()?.(pJuiz1311) } catch { /* sem contexto: a gravação já está correndo (M4) */ } } else // KINEO-FICHA-ANTES-DO-RENDER-1311 (C1)
