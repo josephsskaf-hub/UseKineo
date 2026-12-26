@@ -33,6 +33,7 @@
 // REAIS do Dino, do Ravan e da biblioteca da meia-noite. A rede (folha FLUX, edit, crítico) fica na rota e em
 // lib/estrelaServer (gerarStillsDaEstrela, reutilizado com a folha no lugar das fotos).
 import { coladoNaCoisa2612 } from '@/lib/cinematic/papelDeBicho2612' // KINEO-PAPEL-DE-BICHO-2612
+import { textoParaAchar2612 } from '@/lib/cinematic/papelDoNome2612' // KINEO-PAPEL-DO-NOME-2612
 import { deriveExplicitCharacter, type PapelDoElenco, type StyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { ESTRELA_EDIT_SLUG, buildEstrelaEditInput } from '@/lib/estrelaDoFilme'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
@@ -594,7 +595,7 @@ function citaParteDoNome1411(visual: string, ficha: Pick<FichaDePersonagem, 'nom
 const SEM_GENTE_RE = /\b(?:no (?:people|person|humans?|human figures?|one|foreground human faces?)|without (?:people|humans?|anyone)|nobody|empty (?:scene|street|room|beach|landscape|city)|unpopulated|deserted)\b/i
 
 function citaNaCena(visual: string, ficha: FichaDePersonagem, elenco: ReadonlyArray<FichaDePersonagem> = []): boolean {
-  const v = baixa(visual)
+  const v = baixa(textoParaAchar2612(String(visual ?? ''), ficha, elenco)) // KINEO-PAPEL-DO-NOME-2612 — "a young man named Ali" não apresenta "the man"
   if (quemEstaNaCenaLigado() && partesDoNome1411(ficha, elenco).some((p) => citaParteDoNome1411(String(visual ?? ''), ficha, p))) return true // KINEO-QUEM-ESTA-NA-CENA-1411 (iii) — "Amelia climbs…" casa a Amelia Earhart
   const nomeRe = new RegExp(`(?<![\\p{L}\\p{N}])${escapaRe(ficha.nome.toLowerCase().replace(/^the\s+/, ''))}(?![\\p{L}\\p{N}])`, 'u')
   if (nomeRe.test(v)) return true
