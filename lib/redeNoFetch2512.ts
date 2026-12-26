@@ -1,7 +1,7 @@
 // REDE-DE-JANEIRO-2512, parte 2 — 38 leituras e juízes do site (elenco, folha, coerência, próximo episódio) chamam a OpenAI com `fetch`, por fora do cliente único, e a rede de
 // lib/llmFallback.ts não os alcança. Aqui a mesma regra entra no `fetch` do servidor, ligada uma vez por processo em instrumentation.ts. Só olha UM endereço: qualquer outra
 // chamada passa direto, com os mesmos argumentos. Enquanto o modelo responde, a resposta volta intocada.
-import { campoRecusado2512, corpoDoSubstituto2512, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
+import { campoRecusado2512, corpoDoSubstituto2512, ehSubstituto2612, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
 import { cabeDesvio2512, leituraPelaFal2512, rastroDoDesvio2512, semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
 
 export const ENDERECO_2512 = 'https://api.openai.com/v1/chat/completions'
@@ -28,10 +28,25 @@ export function comRede2512(base: Fetch): Fetch {
     let pedido: Record<string, unknown> | null = null
     try { pedido = JSON.parse(init.body) as Record<string, unknown> } catch { return base(input, init) }
     const modelo = pedido?.model, substituto = substitutoDe2512(modelo)
-    if (!pedido || !substituto || pedido.stream === true) return base(input, init)
+    if (!pedido || pedido.stream === true || (!substituto && !ehSubstituto2612(modelo))) return base(input, init)
+    // SEM-CREDITO-2512 — a conta da OpenAI zerou: a mesma leitura, no mesmo modelo, pela fal. Não deu: a resposta original. null = o erro é outro.
+    // LEITURAS-DE-JANEIRO-2612 — vale também para quem já pede o modelo novo e para o substituto depois do desligamento.
+    const semSaldo = async (r: Response, erro: unknown, enviado: Record<string, unknown>): Promise<Response | null> => {
+    if (semCredito2512(erro)) {
+      if (!cabeDesvio2512('leitura')) return r
+      const comecou = Date.now(), daFal = await leituraPelaFal2512(base, enviado, init.signal)
+      const rastro = rastroDoDesvio2512('leitura', String(enviado.model), Date.now() - comecou, daFal !== null)
+      void import('@/lib/serverEvents').then(({ writeServerEvent }) => writeServerEvent(rastro)).catch(() => false)
+      return daFal ?? r
+    }
+    return null
+    }
+    if (!substituto) { const r = await base(input, init); return r.ok ? r : (await semSaldo(r, await lerErro(r), pedido)) ?? r }
     const dito = pedido, mandar = (simples: boolean) => base(input, { ...semTamanho(init), body: JSON.stringify(corpoDoSubstituto2512(dito, substituto, simples)) })
     const peloSubstituto = async (): Promise<Response> => {
       const simples = jaPedeSimples2512(substituto), r = await mandar(simples)
+      const pelaFal = r.ok ? null : await semSaldo(r, await lerErro(r), corpoDoSubstituto2512(dito, substituto, simples))
+      if (pelaFal) return pelaFal
       if (simples || r.status !== 400 || !campoRecusado2512(await lerErro(r))) return r
       const segunda = await mandar(true)
       if (segunda.ok) marcarSimples2512(substituto) // só fica na memória o que deu certo
@@ -41,14 +56,8 @@ export function comRede2512(base: Fetch): Fetch {
     const r = await base(input, init)
     if (r.ok) return r
     const erro = await lerErro(r)
-    // SEM-CREDITO-2512 — a conta da OpenAI zerou: a mesma leitura, no mesmo modelo, pela fal. Não deu: a resposta original.
-    if (semCredito2512(erro)) {
-      if (!cabeDesvio2512('leitura')) return r
-      const comecou = Date.now(), daFal = await leituraPelaFal2512(base, dito, init.signal)
-      const rastro = rastroDoDesvio2512('leitura', String(modelo), Date.now() - comecou, daFal !== null)
-      void import('@/lib/serverEvents').then(({ writeServerEvent }) => writeServerEvent(rastro)).catch(() => false)
-      return daFal ?? r
-    }
+    const pelaFal = await semSaldo(r, erro, dito)
+    if (pelaFal) return pelaFal
     if (!modeloSaiu2512(erro, modelo)) return r
     if (marcarSaida2512(String(modelo))) console.error(`[rede-de-janeiro] a OpenAI recusou ${String(modelo)} numa leitura auxiliar: a chamada sai por ${substituto}`)
     return peloSubstituto()
