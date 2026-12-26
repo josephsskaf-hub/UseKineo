@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { seriesContinuationHrefOrNull } from '@/lib/seriesContinuation'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
-import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { getFreeTierOffer } from '@/lib/freeTierOffer'
 import { countFreeFastUsage } from '@/lib/freeFastQuota'
@@ -447,7 +447,7 @@ export async function GET(req: NextRequest) {
     // KINEO-OMNI-FORA-2026-10-12 — motor fora da oferta (Omni Flash) não vira próxima jogada: empatado em custo com o
     // Kling 3 e ANTES dele em MOTORES, o ordenamento estável o punha em primeiro para quem tinha 150 cr — um botão que o
     // servidor recusa (423). A linha fica em MOTORES só para nomear filmes antigos (rotuloDoMotor/deeplinkDoMotor).
-    const regra = (await regraDaConta(supabase, user.id)) ?? 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612 — "o saldo paga" é pelo preço desta conta
+    const regra = await regraParaMostrar(supabase, user.id) // KINEO-CREDITO-POR-SEGUNDO-2612 — "o saldo paga" é pelo preço desta conta
     const acessiveis = MOTORES.filter((m) => engineOffered(m.deeplink)).map((m) => ({
       engine: m.quality,
       label: m.label,

@@ -25,6 +25,19 @@ export function regraDeQuemChega(quandoMs: number, ligado: boolean = CREDITO_POR
   return ligado && quandoMs >= VIRADA_DO_CREDITO_2701_MS ? 'segundo' : 'filme'
 }
 
+/** Já assina um plano? Uma régua só, para a tela e para a compra. */
+export function jaAssina(conta: { plan?: unknown; is_pro?: unknown }): boolean {
+  return conta.is_pro === true || !['', 'free'].includes(String(conta.plan ?? '').trim().toLowerCase())
+}
+
+/**
+ * A regra que vale se esta conta comprar um plano. Quem chega compra pela regra da hora em que o caixa abriu (`aberta`). Quem já assina fica na da conta: a
+ * assinatura que ela já tem não pode mudar de conta no meio. A tela mostra esta regra, e Dodo, PayPal e Apple concedem por ela.
+ */
+export function regraNaCompra(conta: { regra: RegraDoCredito; assina: boolean }, aberta: RegraDoCredito): RegraDoCredito {
+  return conta.assina ? conta.regra : aberta
+}
+
 /** O carimbo que viaja na metadata e na resposta assinada. Em 'filme' não vai nada: antes da virada tudo sai igual ao de hoje, byte a byte. */
 export function carimboDaRegra(regra: RegraDoCredito): { credit_rule?: 'segundo' } {
   return regra === 'segundo' ? { credit_rule: 'segundo' } : {}

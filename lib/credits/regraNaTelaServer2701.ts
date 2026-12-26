@@ -1,7 +1,7 @@
 // KINEO-CREDITO-POR-SEGUNDO-2612 — as duas regras que uma tela precisa, lidas no servidor (ver regraNaTela2701.ts). Só mostra: quem cobra lê a conta de novo
 // no pedido, e quem vende decide de novo no caixa.
 import { createClient } from '@/lib/supabase/server'
-import { lerRegraDoCredito, regraDeQuemChega } from '@/lib/credits/regraDoCredito2701'
+import { jaAssina, lerRegraDoCredito, regraDeQuemChega, regraNaCompra } from '@/lib/credits/regraDoCredito2701'
 import type { RegrasNaTela } from '@/lib/credits/regraNaTela2701'
 
 type Banco = { from: (tabela: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -19,8 +19,7 @@ export async function regrasNaTela(banco?: Banco, pessoa?: { id: string } | null
       const { data, error } = await (banco ?? sessao!).from('profiles').select('credit_rule, plan, is_pro').eq('id', quem.id).maybeSingle()
       if (data && !error) {
         const conta = lerRegraDoCredito(data.credit_rule)
-        const assina = data.is_pro === true || !['', 'free'].includes(String(data.plan ?? '').trim().toLowerCase())
-        return { conta, compra: assina ? conta : deQuemChega }
+        return { conta, compra: regraNaCompra({ regra: conta, assina: jaAssina(data) }, deQuemChega) }
       }
     }
   } catch { /* só mostra: o número de quem chega agora */ }

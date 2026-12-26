@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { creditCostForDuration, normalizeQuality, type Quality } from '@/lib/credits/engineCost'
 import { creditBalanceNotice, type RecargaAssinanteProfile } from '@/lib/billing/recargaAssinante'
-import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const FILM_QUALITIES: readonly Quality[] = [
@@ -29,7 +29,7 @@ export async function loadCreditBalanceNotice(db: SupabaseClient, userId: string
   const { data: film } = await db.from('videos').select('quality_mode, duration, credits_used')
     .eq('user_id', userId).eq('status', 'completed').in('quality_mode', FILM_QUALITIES)
     .not('render_id', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
-  const nextFilmCost = repeatFilmCredits(film, (await regraDaConta(db, userId)) ?? 'filme') // KINEO-CREDITO-POR-SEGUNDO-2612
+  const nextFilmCost = repeatFilmCredits(film, await regraParaMostrar(db, userId)) // KINEO-CREDITO-POR-SEGUNDO-2612
   const immediate = creditBalanceNotice(balance, nextFilmCost, null, 0)
   if (immediate || !profile.stripe_subscription_id) return immediate
 

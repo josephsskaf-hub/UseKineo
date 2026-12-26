@@ -33,7 +33,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
-import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { TOTAL_EPISODIOS, episodiosQueCabem, type TemporadaEscrita } from '@/lib/temporada'
@@ -222,7 +222,7 @@ async function contexto(req: NextRequest): Promise<Contexto> {
   // So conta cota para quem PAGA em cota, e so quando o episodio custa 0 —
   // `countsAgainstFreeQuota` e o campo do proprio cobrador, nao um predicado
   // reescrito aqui. Para todo o resto e uma query que nao se faz.
-  const regra = (await regraDaConta(supabase, user.id)) ?? 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço do episódio para esta conta
+  const regra = await regraParaMostrar(supabase, user.id) // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço do episódio para esta conta
   const custoAqui = alvo ? custoDoEpisodio(alvo, ent.treatAsPaid, regra) : null
   const cotaRestante =
     admin && ent.countsAgainstFreeQuota && custoAqui === 0
