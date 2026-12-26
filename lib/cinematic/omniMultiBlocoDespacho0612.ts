@@ -376,6 +376,8 @@ export async function despacharOmniMultiBloco0612(args: {
   hd1080?: boolean
   /** KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto que carrega a história. Ausente = o pedido de hoje. */
   objetoDaHistoria?: ObjetoDaHistoria2512 | null
+  /** KINEO-FICHA-FIEL-2612 — a última conferência de cada plano (quem está nele). Vale no envio, no reenvio sem a referência, na conferência e no registro. Ausente = o pedido de hoje. */
+  conferirPlanos?: (prompt: string) => string
   /** KINEO-FOTOS-DAS-CENAS-2512 — a foto aprovada de cada cena vai ao motor junto da folha do personagem. */
   fotosDasCenas?: boolean
   submit: SubmitBlocoOmni0612
@@ -476,8 +478,9 @@ export async function despacharOmniMultiBloco0612(args: {
     const prompt = typeof input.prompt === 'string' ? comObjeto2512(blocosEmTodaCena2512(input.prompt, args.estiloVisual), args.objetoDaHistoria) : input.prompt // KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto entra depois do juiz, no pedido que vai de verdade
     return prompt === input.prompt ? input : { ...input, prompt }
   }
+  const conferido2612 = <T,>(prompt: T): T => (typeof prompt === 'string' && args.conferirPlanos ? args.conferirPlanos(prompt) as T & string : prompt) // KINEO-FICHA-FIEL-2612
   // KINEO-PLANO-DO-GEMINI-2612 — o último passo: a linha que saiu do montador e que ninguém corrigiu ganha a ação inteira
-  const naCamera2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => (typeof input.prompt === 'string' && bloco.trocas2612 ? { ...input, prompt: comTextoDaCamera2612(input.prompt, bloco.trocas2612) } : input)
+  const naCamera2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => { const comCamera = typeof input.prompt === 'string' && bloco.trocas2612 ? { ...input, prompt: comTextoDaCamera2612(input.prompt, bloco.trocas2612) } : input, fiel = conferido2612(comCamera.prompt); return fiel === comCamera.prompt ? comCamera : { ...comCamera, prompt: fiel } }
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
   const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
   const resultados = await Promise.all(
@@ -492,7 +495,7 @@ export async function despacharOmniMultiBloco0612(args: {
           const job = await args.submit(entradaEm1080_2412(request, model, hd), model)
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
-        const audit = inspectFinalShots(bloco.input.prompt, auditLines?.[index], bloco.duration)
+        const audit = inspectFinalShots(conferido2612(bloco.input.prompt), auditLines?.[index], bloco.duration)
         const enviado = comFotos2512(entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco)), bloco.model, hd), bloco)
         const job = await args.submit(enviado, bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
@@ -504,7 +507,7 @@ export async function despacharOmniMultiBloco0612(args: {
           // do protagonista trocou volta ao pedido ORIGINAL dele (modelo, still inicial do planejador e texto sem a cláusula), nunca a cenasIndices[0]
           const original1112 = originaisDoStill1112[plano.blocos.indexOf(bloco)]
           const alt = original1112 ? { model: original1112.model, input: original1112.input } : fallbackBlocoSemRef0612(bloco, stillFallback)
-          const auditado2512 = alt.input.prompt // KINEO-BLOCOS-EM-TODA-CENA-2512 — a conferência lê o plano sem a marca
+          const auditado2512 = conferido2612(alt.input.prompt) // KINEO-BLOCOS-EM-TODA-CENA-2512 — a conferência lê o plano sem a marca
           // KINEO-PLANO-DO-GEMINI-2612 — a volta sem as fotos também leva a ação inteira: a linha é trocada antes de sair o nome da foto
           alt.input = comBlocos2512(original1112 ? naCamera2612(alt.input, bloco) : fallbackBlocoSemRef0612({ ...bloco, input: naCamera2612(bloco.input, bloco) }, stillFallback).input)
           try {

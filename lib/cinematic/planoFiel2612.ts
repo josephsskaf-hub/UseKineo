@@ -4,7 +4,7 @@
 // Só mexe nas cláusulas da casa. A ação, a câmera e o lugar passam letra por letra. Módulo puro.
 import { cenasDoElenco, visualMostraAlguem, visualTemGenteDePapel } from '@/lib/cinematic/personagemAjuste'
 import { semGenteNegada, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
-import { FICHA_FIEL_2612 } from '@/lib/cinematic/retratoFiel2612'
+import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612'
 
 const limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
 const SEM_GENTE = /\s*No people, no human figures and no faces anywhere in this shot\./gu, BOCA = /\s*Mouth closed, no speaking\./gu
@@ -29,9 +29,13 @@ function acaoDe(texto: string): string {
   for (const re of [...IDENTIDADES, SEM_GENTE, BOCA, ATUAM, VESTEM, COM_A_FOTO, /\s*Any person or hand shown is this same person:[^\n]*?\.+(?=\s|$)/gu, /\s*Same characters where present\. Respect entrances and exits\./gu]) t = t.replace(re, ' ')
   return limpa(t.replace(/\b(?:no readable text|any writing on it|9:16 vertical framing|16:9 [a-z]+ framing)[\s\S]*$/iu, ' ').replace(/(?:Period setting|Lighting|Place|Product):[^.]*\./gu, ' ').replace(/^Film visual medium:[^.]*\./u, ' ').replace(/Every person, statue and figure shown is fully clothed\./gu, ' ').replace(/^Any person who appears is clothed[^.]*\./u, ' '))
 }
+/** "carrying Clara's red coat" traz o casaco, não a Clara; "close-up of Clara's hands" mostra a Clara. */
+function semCoisaDela(acao: string, elenco: readonly FichaDoPlano2612[]): string {
+  return elenco.reduce((t, f) => t.replace(new RegExp('(?<![\\p{L}])' + f.nome.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + "['’]s?((?:\\s+[\\p{L}-]+){1,4})", 'gu'), (m, coisa: string) => (PARTE_DO_CORPO.test(coisa.split(/\s+(?:and|on|in|at|with|as|while|is|are)(?=\s|$)/iu)[0]) || /(?<![\p{L}])(?:hair|back|silhouette|profile|reflection|smile|head|body|feet|neck)(?![\p{L}])/iu.test(coisa) ? m : ' the' + coisa)), acao)
+}
 /** Quem está no plano, e se há alguém nele. */
 export function quemEstaNoPlano2612(acao: string, elenco: readonly FichaDoPlano2612[], antes: readonly string[]): { nomes: string[]; alguem: boolean } {
-  const lista = elenco as readonly FichaDePersonagem[], v = semGenteNegada(acao.replace(FALA_NO_PLANO, (_m, _ini: string, fala: string) => fala.replace(POSSESSIVO, 'the ')).replace(NAO_E_GENTE, (m) => (elenco.some((f) => m.includes(f.nome)) && /photo|portrait/iu.test(m) ? m : ' ')))
+  const lista = elenco as readonly FichaDePersonagem[], v = semGenteNegada(semCoisaDela(acao, elenco).replace(FALA_NO_PLANO, (_m, _ini: string, fala: string) => fala.replace(POSSESSIVO, 'the ')).replace(NAO_E_GENTE, (m) => (elenco.some((f) => m.includes(f.nome)) && /photo|portrait/iu.test(m) ? m : ' ')))
   const nomes = cenasDoElenco([v], [''], lista)[0]?.nomes ?? []
   const alguem = nomes.length > 0 || visualMostraAlguem(v) || visualTemGenteDePapel(v) || PARTE_DO_CORPO.test(v)
   if (nomes.length || !alguem) return { nomes, alguem }
@@ -85,5 +89,5 @@ export function fichaCurta2612(canonica: string): string {
 }
 /** O plano antes de encurtar: a ficha completa dá lugar à curta. A que não veio do pedido fica como está. */
 export function comFichaCurta2612(cena: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612): string {
-  return modo !== 'public' || typeof cena !== 'string' ? cena : elenco.reduce((t, f) => (f.canonica.includes('as the request describes:') && t.includes(f.canonica) ? t.split(f.canonica).join(fichaCurta2612(f.canonica)) : t), cena)
+  return modo !== 'public' || typeof cena !== 'string' ? cena : elenco.reduce((t, f) => (f.canonica.includes(DO_PEDIDO_2612) && t.includes(f.canonica) ? t.split(f.canonica).join(fichaCurta2612(f.canonica)) : t), cena)
 }
