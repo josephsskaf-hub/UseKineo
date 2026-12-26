@@ -1,5 +1,6 @@
 // KINEO-COMPRA-APPLE-2312 — a chave da compra pela Apple e a pergunta "esta conta já paga pela Apple?".
 // Chave desligada = nenhuma leitura das tabelas novas.
+import { CREDITO_POR_SEGUNDO_2701_LIGADO } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const APPLE_ALREADY_SUBSCRIBED = 'You already subscribe through Apple. Manage your plan in your iPhone Settings, under Subscriptions.'
 
@@ -7,8 +8,14 @@ const DIA = 86_400_000
 /** Espelho de public.apple_sub_alive: 'active' tem 7 dias de folga para o aviso de renovação chegar. */
 export const APPLE_ACTIVE_SLACK_MS = 7 * DIA
 
+/**
+ * KINEO-CREDITO-POR-SEGUNDO-2612 — a compra pela Apple ainda não foi fechada para a conta por segundo: docs/semana-3/APPLE-ANTES-DE-LIGAR-2612.md. Enquanto for false, a chave do ambiente não a liga
+ * num site que vende por segundo, em data nenhuma. Só vira true junto com o que o documento pede.
+ */
+export const APPLE_COM_SEGUNDO_PRONTA: boolean = false
+
 export function applePurchaseEnabled(): boolean {
-  return process.env.KINEO_APPLE_PURCHASE === 'enabled'
+  return process.env.KINEO_APPLE_PURCHASE === 'enabled' && (APPLE_COM_SEGUNDO_PRONTA || !CREDITO_POR_SEGUNDO_2701_LIGADO)
 }
 
 export type AppleSubState = { status: string; expires_at: string; grace_until: string | null }

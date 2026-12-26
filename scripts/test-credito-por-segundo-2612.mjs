@@ -12,7 +12,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { bancoDoCredito, cenasDoPedido } from './test-support/pedido-credito-2612.mjs'
 import { ENV_FALSO, bancoFalso } from './test-support/rota-do-filme-2412.mjs'
 import { telasDoCredito } from './test-support/telas-credito-2612.mjs'
-import { cenasDosTrilhos } from './test-support/trilhos-credito-2612.mjs'
+import { applePronta, cenasDosTrilhos } from './test-support/trilhos-credito-2612.mjs'
 import { chamadaPorNome, compraEmOutraRegra, convertido, rpcDaRegra, trocaDeRegra } from './test-support/regra-no-banco-2612.mjs'
 import { CONFERIR, DESFAZER, EU, MIGRACAO, OUTRA, bancoDoCredito as baseDoCredito, numaTransacao, precos } from './test-support/credito-banco-2612.mjs'
 import ts from 'typescript'
@@ -218,7 +218,7 @@ parte('trilhos', async (m, cena) => {
   for (const [marca, cota, opcoes, vendida] of [[{ credit_rule: 'segundo' }, 60], [{ credit_rule: 'segundo' }, 69, {}, 'filme'], [{}, 40], [{}, null, { semColuna: true }]]) {
     const inicio = new Date(Date.now() - 40 * 86_400_000).toISOString(), fim = new Date(Date.now() + 300 * 86_400_000).toISOString(), pedidos = []
     const db = Object.assign(banco({ profiles: [pessoa(marca)], apple_subscriptions: [{ environment: 'Production', original_transaction_id: 'o', product_id: 'com.usekineo.app.starter.yearly', yearly: true, status: 'active', period_started_at: inicio, expires_at: fim, grace_until: null, last_transaction_id: 't', user_id: U, credit_rule: vendida ?? null }] }, opcoes), { rpc: async (nome, a) => { pedidos.push([nome, a.p_credits]); return { data: { state: 'granted' }, error: null } } })
-    const rota = m.load({ mocks: { ...APPLE_LIB, 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_APPLE_PURCHASE: 'enabled' } })(APPLE_ANO)
+    const rota = m.loadCom(applePronta, { mocks: { ...APPLE_LIB, 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_APPLE_PURCHASE: 'enabled' } })(APPLE_ANO)
     const r = await rota.GET({ headers: { get: () => 'Bearer z' }, nextUrl: new URL('https://x.test/?confirm=SEND') })
     assert.equal(r.status, cota ? 200 : r.status); assert.equal(JSON.stringify(pedidos), JSON.stringify(cota ? [['apple_refill_month', cota]] : []), 'recarga do anual da Apple'); if (!cota) assert.match(JSON.stringify(r.body), /credit_rule_unavailable/)
   }
@@ -275,7 +275,11 @@ parte('trilhos', async (m, cena) => {
   ['a renovação que chega primeiro ignora a oferta', APPLE_SRV, "if (t.reason === 'RENEWAL' && linha) return { creditos: await cotaDaRenovacaoApple(admin, userId, product, linha.credit_rule) }", "if (t.reason === 'RENEWAL') return { creditos: await cotaDaRenovacaoApple(admin, userId, product, linha?.credit_rule) }", 'trocaDeVersao'],
   ['a renovação da Apple ignora a marca', APPLE_SRV, "marca === 'filme' ? 'filme' : conta", 'conta', 'renova'],
   ['comprar de novo pela Apple não tira a marca', APPLE_SRV, '      if (linha) await marcaDaApple(admin, t, null) // esta assinatura acaba de ser comprada por segundo\n', '', 'marcaDaApple'],
-  ['a compra antiga da Apple que chega tarde fica sem marca', APPLE_SRV, "...(porFilme && naConta === 'segundo' ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),", '', 'marcaDaApple'],
+  ['a compra antiga da Apple que chega tarde fica sem marca', APPLE_SRV, "...(porFilme && naConta === 'segundo' && !maisVelha ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),", '', 'marcaDaApple'],
+  ['a compra antiga da Apple que chega outra vez muda a marca', APPLE_SRV, "naConta === 'segundo' && !maisVelha ?", "naConta === 'segundo' ?", 'marcaDaApple'],
+  ['a chave do ambiente liga a Apple num site por segundo', 'lib/payments/apple/viva.ts', ' && (APPLE_COM_SEGUNDO_PRONTA || !CREDITO_POR_SEGUNDO_2701_LIGADO)', '', 'appleDesligada'],
+  ['a trava da Apple já nasce aberta', 'lib/payments/apple/viva.ts', 'APPLE_COM_SEGUNDO_PRONTA: boolean = false', 'APPLE_COM_SEGUNDO_PRONTA: boolean = true', 'appleDesligada'],
+  ['a renovação do site olha o ambiente direto', 'lib/credits/renewalBalance.ts', 'return applePurchaseEnabled() ?', "return process.env.KINEO_APPLE_PURCHASE === 'enabled' ?", 'appleDesligada'],
   ['a marca da Apple que não gravou passa em branco', APPLE_SRV, "eq('original_transaction_id', a.originalId)\n  if (error) throw new Error('credit_rule_unavailable')", "eq('original_transaction_id', a.originalId)\n  void error", 'marcaDaApple'],
   ['a Apple troca a regra de quem não vai receber', APPLE_SRV, 'if (!feita && Date.parse(t.expires) > Date.now() && (!linha || linha.user_id === userId))', 'if (true as boolean)', 'appleQueNaoConcede'],
   ['a conta apagada prende o aviso da Apple', APPLE_SRV, "  if (conta === 'ausente') return { creditos: product.credits } // a função do banco responde 'orphan' e nada é concedido\n", "  if (conta === 'ausente') throw new Error('credit_rule_unavailable')\n", 'appleQueNaoConcede'],

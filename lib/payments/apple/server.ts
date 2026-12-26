@@ -44,7 +44,7 @@ export async function cotaDaRenovacaoApple(admin: Admin, userId: string, product
 }
 /** `depois` = o que falta gravar quando o banco confirmar a concessão. */
 async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, t: AppleCreditTransaction): Promise<{ creditos: number; depois?: () => Promise<void> }> {
-  const { data: linha, error } = await admin.from('apple_subscriptions').select('user_id, credit_rule').eq('environment', t.environment).eq('original_transaction_id', t.originalId).maybeSingle()
+  const { data: linha, error } = await admin.from('apple_subscriptions').select('user_id, credit_rule, period_started_at').eq('environment', t.environment).eq('original_transaction_id', t.originalId).maybeSingle()
   if (error) throw new Error('credit_rule_unavailable')
   const conta = await contaNaCompra(admin, userId)
   if (!conta) throw new Error('credit_rule_unavailable')
@@ -53,6 +53,8 @@ async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, 
   // A compra. Ou a renovação de uma assinatura que ainda não temos: o primeiro aviso se perdeu, e ela entra como a compra teria entrado.
   const porFilme = mostrouPorFilme(t), regra: RegraDoCredito = porFilme ? 'filme' : regraNaCompra(conta, 'segundo')
   let naConta = conta.regra
+  // A marca é a da última compra desta assinatura: o aviso de uma compra antiga que chega outra vez, depois de outra mais nova, não a muda.
+  const maisVelha = Boolean(linha?.period_started_at) && Date.parse(linha!.period_started_at) > Date.parse(t.started)
   if (regra === 'segundo') {
     // Só muda a conta a transação que apple_apply_transaction ainda vai conceder a ela: no prazo, sem concessão nem bloqueio, e de assinatura que não é de outra conta.
     const { data: feita, error: semLer } = await admin.from('apple_grants').select('key').eq('key', `${t.environment}/${t.transactionId}/0`).maybeSingle()
@@ -64,7 +66,7 @@ async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, 
   }
   return {
     creditos: cotaNaConta(product.tier, { credit_rule: regra }, product.credits, naConta),
-    ...(porFilme && naConta === 'segundo' ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),
+    ...(porFilme && naConta === 'segundo' && !maisVelha ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),
   }
 }
 

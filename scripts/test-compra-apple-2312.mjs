@@ -813,7 +813,7 @@ const CONTRAPROVAS = [
   ['reembolso calculado sobre o saldo total', trocaSql('least(coalesce(saldo, 0), g.remaining)', 'least(coalesce(saldo, 0), g.credits)')],
   ['gasto não desconta da cota da Apple', trocaSql('  perform public.apple_spend(p_user, p_spent);', '')],
   ['gasto sai da compra mais nova', trocaSql('sum(a.remaining) over (order by a.n rows', 'sum(a.remaining) over (order by a.n desc rows')],
-  ['renovação do site não diz que renovou', { trocas: { 'lib/credits/renewalBalance.ts': [["process.env.KINEO_APPLE_PURCHASE === 'enabled' ?", 'false ?']] } }],
+  ['renovação do site não diz que renovou', { trocas: { 'lib/credits/renewalBalance.ts': [['applePurchaseEnabled() ?', 'false ?']] } }],
   ['a cota só troca de origem quando o saldo cai', trocaSql('perform public.apple_track(new.id, cota - subiu);', 'if new.video_credits < old.video_credits then perform public.apple_track(new.id, cota - subiu); end if;')],
   ['renovação do site zera toda a origem Apple, até a que sobreviveu', trocaSql('perform public.apple_track(new.id, cota - subiu);', 'perform public.apple_track(new.id, 100000);')],
   ['a volta devolve o que a cota nova já cobriu', trocaSql('set returnable = g.returnable - x.sai', 'set returnable = g.returnable')],

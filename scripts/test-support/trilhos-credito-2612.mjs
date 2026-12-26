@@ -13,6 +13,8 @@ const ENV = { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', DOD
 const PRECO = { starter: 900, basic: 1900, pro: 3900 }, NOME = { starter: 'starter', basic: 'creator', pro: 'studio' }
 
 /** A conta de créditos que a página mostra nesta hora a quem chega, e que o botão dela põe no endereço de todo mundo (lib/growth/checkoutSubmit1012.ts). */
+/** A compra pela Apple como ela vai estar quando for ligada. Hoje ela não liga num site que vende por segundo (cena appleDesligada). */
+export const applePronta = (a, texto) => { if (a !== 'lib/payments/apple/viva.ts') return texto; const de = 'APPLE_COM_SEGUNDO_PRONTA: boolean = '; assert.ok(texto.includes(de), 'a trava da Apple existe'); return texto.replace(de + 'false', de + 'true') }
 /** O id da conta como o app o manda à Apple: inteiro na oferta por filme, e com 8 no dígito da versão quando a tela de planos mostrou os créditos por segundo. */
 const tokenDaOferta = (id, oferta) => (oferta === 'segundo' ? id.slice(0, 14) + '8' + id.slice(15) : id)
 const daPagina = (quando) => (quando >= VIRADA ? 'segundo' : 'filme'), noEndereco = (cr) => (cr === null ? '' : '&cr=' + cr)
@@ -20,7 +22,8 @@ const daPagina = (quando) => (quando >= VIRADA ? 'segundo' : 'filme'), noEnderec
 const COLUNAS = new Set([...fs.readFileSync('scripts/test-support/conta-trancada-base-2212.sql', 'utf8').split('create table public.profiles (')[1].split('\n);')[0].matchAll(/(?:^|,)\s*([a-z_0-9]+) (?:uuid|text|integer|boolean|timestamptz|jsonb)/g)].map((x) => x[1]).concat('apple_site_quota', 'credit_rule'))
 assert.ok(COLUNAS.has('video_credits') && COLUNAS.has('dodo_subscription_id') && COLUNAS.size > 60, 'colunas de profiles: ' + COLUNAS.size)
 /** Uma conta, um relógio que anda, e os três fornecedores. `m` é o mundo do teste (o código do site, com a contraprova da vez). */
-export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false, montada }) {
+/** `comoEsta` = a trava da Apple como está no código (true), ou outra mudança nas fontes no lugar dela. */
+export function mundoDosTrilhos({ loadCom }, { agora, perfil = {}, semConta = false, montada, comoEsta = false, ambiente = {} }) {
   const hora = { agora }, enviados = [], assinaturas = new Map()
   class Relogio extends Date { constructor(...a) { if (a.length) super(...a); else super(hora.agora) } static now() { return hora.agora } }
   const t = { profiles: semConta ? [] : [{ id: U, email: 'a@exemplo.test', plan: 'free', is_pro: false, has_paid: false, video_credits: 35, credit_rule: null, stripe_subscription_id: null, paypal_subscription_id: null, dodo_subscription_id: null, ...perfil }],
@@ -29,8 +32,8 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
   const aplicaApple = (a) => {
     const c = t.profiles.find((p) => p.id === a.p_user), s = t.apple_subscriptions.find((x) => x.original_transaction_id === a.p_original_id), g = t.apple_grants.find((x) => x.key === `${a.p_environment}/${a.p_transaction_id}/0`), diz = (data) => ({ data, error: null })
     if (!c) return diz({ state: 'orphan' }); if (s && s.user_id !== a.p_user) return diz({ state: 'other_account' }); if (g) return diz(g.mode === 'blocked' ? { state: 'recorded', reason: 'refunded' } : { state: 'already_granted', after: c.video_credits }); if (Date.parse(a.p_expires) <= hora.agora) return diz({ state: 'recorded', reason: 'late' })
-    c.video_credits = s && a.p_reason === 'RENEWAL' ? Math.max(c.video_credits, a.p_credits) : c.video_credits + a.p_credits; Object.assign(c, { plan: a.p_plan, is_pro: true, has_paid: true }); if (s) s.last_transaction_id = a.p_transaction_id
-    t.apple_grants.push({ key: `${a.p_environment}/${a.p_transaction_id}/0`, mode: 'add', credits: a.p_credits }); if (!s) t.apple_subscriptions.push({ environment: a.p_environment, original_transaction_id: a.p_original_id, user_id: a.p_user, status: 'active', expires_at: a.p_expires, grace_until: null }); return diz({ state: 'granted', after: c.video_credits })
+    c.video_credits = s && a.p_reason === 'RENEWAL' ? Math.max(c.video_credits, a.p_credits) : c.video_credits + a.p_credits; Object.assign(c, { plan: a.p_plan, is_pro: true, has_paid: true }); if (s) Object.assign(s, { last_transaction_id: a.p_transaction_id, period_started_at: a.p_started, expires_at: a.p_expires })
+    t.apple_grants.push({ key: `${a.p_environment}/${a.p_transaction_id}/0`, mode: 'add', credits: a.p_credits }); if (!s) t.apple_subscriptions.push({ environment: a.p_environment, original_transaction_id: a.p_original_id, user_id: a.p_user, status: 'active', period_started_at: a.p_started, expires_at: a.p_expires, grace_until: null }); return diz({ state: 'granted', after: c.video_credits })
   }
   const troca = trocaDeRegra(() => t.profiles, () => t.events, () => t.apple_subscriptions), rpc = { set_credit_rule_2612: (a) => semEssaFuncao('set_credit_rule_2612', a) ?? troca(a), apple_apply_transaction: aplicaApple }
   const db = bancoFalso(t, rpc, { id: U, email: 'a@exemplo.test' }), tabela = db.from, semColuna = { data: null, error: { code: '42703', message: 'column does not exist' } }, para = new Proxy({}, { get: (_o, k) => (k === 'then' ? (ok) => Promise.resolve(semColuna).then(ok) : () => para) })
@@ -46,7 +49,7 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
     throw new Error('rede não prevista ' + u)
   }
   const NextResponse = { json: (body, i) => ({ body, status: i?.status ?? 200 }), redirect: (url, i) => ({ url: String(url), status: typeof i === 'number' ? i : i?.status ?? 307 }) }
-  const carrega = (quando) => load({ env: quando ? { ...ENV, KINEO_MONTADA_EM_MS: String(quando) } : ENV, globals: { Date: Relogio, Response, Headers, AbortSignal, fetch: rede }, mocks: { ...APPLE_LIB, 'next/server': { NextResponse }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db } } })
+  const carrega = (quando) => loadCom(comoEsta === true ? (_a, texto) => texto : comoEsta || applePronta, { env: { ...ENV, ...ambiente, ...(quando ? { KINEO_MONTADA_EM_MS: String(quando) } : {}) }, globals: { Date: Relogio, Response, Headers, AbortSignal, fetch: rede }, mocks: { ...APPLE_LIB, 'next/server': { NextResponse }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db } } })
   let L = carrega(montada)
   const pedido = (url, corpo = '', cabecalhos = {}) => ({ url, nextUrl: new URL(url), headers: new Headers({ 'x-vercel-ip-country': 'US', ...cabecalhos }), cookies: { get: () => undefined }, text: async () => corpo, json: async () => JSON.parse(corpo) })
   let aviso = 0
@@ -236,6 +239,8 @@ export const cenasDosTrilhos = {
     const marca = (m) => m.t.apple_subscriptions[0]?.credit_rule ?? null, m = mundoDosTrilhos(mundo, { agora: VIRADA - 5 * DIA, perfil: { video_credits: 0 } }), dia = (n) => VIRADA + n * DIA, renova = async (w, id, oferta = 'filme') => { w.conta().video_credits = 1; assert.equal((await w.avisaApple(w.transacao(id, 'starter', { oferta, transactionReason: 'RENEWAL' }))).status, 200); return w.estado()[0] }
     certos(await m.compra.apple('starter')); m.outraCompra(); assert.equal(marca(m), 'filme'); m.hora.agora = dia(25); assert.equal(await renova(m, 't2'), 69)
     m.hora.agora = dia(30); m.conta().video_credits = 0; assert.equal((await m.avisaApple(m.transacao('t3', 'starter'))).status, 200); assert.deepEqual([m.estado(), marca(m)], [[60, 'segundo'], null], 'comprou de novo por segundo'); m.hora.agora = dia(60); assert.equal(await renova(m, 't4', 'segundo'), 60)
+    // a compra antiga, por filme, chega outra vez depois da nova, nas duas portas: a assinatura continua vendida por segundo
+    for (const porta of ['avisaApple', 'noticiaApple']) { assert.equal((await m[porta](m.transacao('t1', 'starter', { oferta: 'filme', purchaseDate: VIRADA - 5 * DIA }))).status, 200); assert.deepEqual([m.estado()[1], marca(m)], ['segundo', null], porta) } m.hora.agora = dia(90); assert.equal(await renova(m, 't5', 'segundo'), 60)
     // comprada por filme e entregue depois que a conta mudou: a cota entra convertida, e as renovações também. Se a marca não gravar, a Apple reenvia
     const n = mundoDosTrilhos(mundo, { agora: dia(2), perfil: { video_credits: 0, credit_rule: 'segundo', is_pro: true, plan: 'starter' } }), tarde = n.transacao('t1', 'starter', { oferta: 'filme', purchaseDate: VIRADA - HORA }), from = n.db.from; let falta = 1; n.db.from = (tab) => { const q = from(tab); return tab !== 'apple_subscriptions' ? q : new Proxy(q, { get: (o, k) => (k === 'update' && falta-- > 0 ? () => { const nao = new Proxy({}, { get: (_o, z) => (z === 'then' ? (ok) => ok({ data: null, error: { code: '57014' } }) : () => nao) }); return nao } : o[k]) }) }
     assert.equal((await n.avisaApple(tarde)).status, 500); assert.equal((await n.avisaApple(tarde)).status, 200); assert.deepEqual([n.estado(), marca(n)], [[69, 'segundo'], 'filme']); n.hora.agora = dia(31); assert.equal(await renova(n, 't2'), 69)
@@ -259,6 +264,17 @@ export const cenasDosTrilhos = {
     const semChave = mundo.loadCom((a, texto) => (a === 'lib/credits/regraDoCredito2701.ts' ? texto.replace('CREDITO_POR_SEGUNDO_2701_LIGADO: boolean = true', 'CREDITO_POR_SEGUNDO_2701_LIGADO: boolean = false') : texto))('lib/dodoCatalog.ts').regraDoCaixaDodo
     assert.equal(semChave(null, iso(VIRADA + 3 * DIA)), 'filme'); assert.equal(semChave('segundo', iso(VIRADA + 3 * DIA)), 'segundo')
     for (const [tipo, criada, agora, certo] of [['subscription.active', VIRADA, VIRADA + 90 * DIA, false], ['subscription.renewed', VIRADA, VIRADA + 5 * MIN, false], ['subscription.renewed', VIRADA, VIRADA + 19 * DIA, false], ['subscription.renewed', VIRADA, VIRADA + 28 * DIA, true], ['subscription.renewed', NaN, VIRADA, true]]) assert.equal(dodoRenovou(tipo, Number.isNaN(criada) ? null : iso(criada), agora), certo, JSON.stringify([tipo, agora - criada]))
+  },
+  // com o site vendendo por segundo, a chave do ambiente não liga a compra pela Apple: as duas portas, a recarga do ano, a leitura de quem paga por ela e a renovação do site respondem como desligada.
+  // Liga quando a trava virar true (docs/semana-3/APPLE-ANTES-DE-LIGAR-2612.md), ou se o site deixar de vender por segundo
+  appleDesligada: async (mundo) => {
+    const SEGUNDO = (a, texto) => (a === 'lib/credits/regraDoCredito2701.ts' ? texto.replace('CREDITO_POR_SEGUNDO_2701_LIGADO: boolean = true', 'CREDITO_POR_SEGUNDO_2701_LIGADO: boolean = false') : texto)
+    for (const agora of [VIRADA - 5 * DIA, VIRADA + DIA]) for (const [nome, comoEsta, ambiente, liga] of [['como está', true, 'enabled', false], ['sem a chave do ambiente', true, undefined, false], ['pronta', false, 'enabled', true], ['pronta, sem a chave do ambiente', false, undefined, false], ['sem a regra por segundo', SEGUNDO, 'enabled', true]]) {
+      const m = mundoDosTrilhos(mundo, { agora, comoEsta, ambiente: { KINEO_APPLE_PURCHASE: ambiente, CRON_SECRET: 'c' } }), onde = nome + (agora - VIRADA); m.t.apple_subscriptions.push({ environment: 'Production', original_transaction_id: 'o', user_id: U, status: 'active', expires_at: new Date(agora + DIA).toISOString(), grace_until: null })
+      assert.equal(m.L('lib/payments/apple/viva.ts').applePurchaseEnabled(), liga, onde); assert.deepEqual(JSON.parse(JSON.stringify(m.L('lib/credits/renewalBalance.ts').siteRenewalMark(60))), liga ? { apple_site_quota: 60 } : {}, onde)
+      for (const porta of ['transactions', 'notifications']) assert.equal((await m.L(`app/api/apple/${porta}/route.ts`).POST(m.pedido('https://x.test/api/apple/' + porta, '{}'))).status === 404, !liga, onde + porta)
+      assert.equal((await m.L('app/api/cron/apple-annual-refill/route.ts').GET(m.pedido('https://x.test/', '', { authorization: 'Bearer c' }))).body?.skipped === 'disabled', !liga, onde); assert.equal(await m.L('lib/payments/apple/viva.ts').hasLiveAppleSubscription(U, m.db, agora), liga, onde)
+    }
   },
   // a Apple só troca a regra da conta que vai receber: assinatura de outra pessoa, transação reembolsada, vencida ou já concedida não mexem em nada; conta apagada segue o caminho dela
   appleQueNaoConcede: async (mundo) => {
