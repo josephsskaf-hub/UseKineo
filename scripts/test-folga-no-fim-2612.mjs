@@ -70,7 +70,7 @@ function provar(m) {
 }
 provar()
 // a rota: só o filme em blocos escreve o evento da imagem lenta
-assert.ok(lf(fs.readFileSync('app/api/compose/route.ts', 'utf8')).includes('if (velocidade2412 !== null && multiBlocoNaMontagem0912'))
+assert.ok(lf(fs.readFileSync('app/api/compose/route.ts', 'utf8')).includes('if (velocidade2412 !== null && (multiBlocoNaMontagem0912 || emBlocos2612)'))
 const MUTANTES = [
   muda(MOD, "FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'public'", "FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'off'"), muda(MOD, 'FOLGA_2612 = 0.5', 'FOLGA_2612 = 0.2'), muda(MOD, 'Math.floor((clipe / total) * 1000)', 'Math.ceil((clipe / total) * 1000)'), muda(MOD, 'v >= VELOCIDADE_MINIMA_2612 ? v : null', 'v'),
   muda(COMPOSE, 'if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(', 'if (!falaDoMotorAtiva) totalDuration = totalComFolga2612('), muda(COMPOSE, 'if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(', 'if (!hasAvatar) totalDuration = totalComFolga2612('),

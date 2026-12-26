@@ -71,7 +71,7 @@ async function bateria(muts = {}) {
   // aceita antes de trocar o áudio; o cache sai e a voz lenta não grava na chave normal; evento com velocidade pedida, antes e depois
   const iImp = rota.indexOf("from '@/lib/cinematic/vozLentaMultiBloco1112'")
   const iAcel = rota.indexOf("void writeServerEvent({ name: 'multibloco_voz_acelerada'")
-  const iSe = rota.indexOf('      if (!acel0912.precisa) {\n        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: personaDaTts1112 /* KINEO-VOZ-PISO-PERSONA-1112 */ })') // reancorado KINEO-VOZ-PISO-EFETIVO-1112 · KINEO-VOZ-PISO-PERSONA-1112 (a persona da TTS)
+  const iSe = rota.indexOf('      if (!acel0912.precisa && multiBlocoNaMontagem0912) {\n        const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: personaDaTts1112 /* KINEO-VOZ-PISO-PERSONA-1112 */ })') // reancorado KINEO-VOZ-PISO-EFETIVO-1112 · KINEO-VOZ-PISO-PERSONA-1112 (a persona da TTS)
   const iTts = rota.indexOf('await generateTTS(scaledScript, velocidadeDoAudio0912 * lenta1112.fator,')
   const iAceita = rota.indexOf('if (d1112 > 0.5 && aceitaVozLenta1112({ vozAntes: vozAntes1112, vozDepois: d1112, imagemUtilSegundos: util0912 })) {')
   const iTroca = rota.indexOf('                audioBuffer = buf1112\n')
