@@ -8,7 +8,7 @@ import { andando, lerPedidos, type EpisodioMeu, type EstadoDoEpisodio, type Pedi
 import { useTexto } from './texto'
 import './temporada.css'
 
-const NOME: Record<EstadoDoEpisodio, string> = { waiting: 'Next in line', filming: 'Filming', ready: 'Ready', remaking: 'Filming again', paused: 'On hold' }
+const NOME: Record<EstadoDoEpisodio, string> = { waiting: 'Next in line', filming: 'Filming', ready: 'Ready', remaking: 'Filming again', paused: 'On hold', stopped: 'Not filmed' }
 /** O aviso da Stripe costuma chegar em segundos. O endereço da volta não prova que houve pagamento: enquanto o pedido não aparece, a tela não afirma nada. */
 const NASCE_MS = 3_000, DESISTE_MS = 120_000, OLHA_MS = 30_000, PRAZO_MS = 15_000
 /** Conexão que não responde conta como falha: sem isto a tela ficaria esperando para sempre. */
@@ -73,7 +73,7 @@ export default function Andamento({ pedido, sessao, fechada = false, outras = []
         <p className="tp-olho" role="status">{t('{n} of {total} episodes ready').replace('{n}', String(p.prontos)).replace('{total}', String(p.total))}</p>
         <h1 dir="auto">{p.nome}</h1>
         {aberto && <Episodio key={aberto.n + (aberto.video ?? '')} pedido={p.id} e={aberto} restam={p.restam} t={t} jaRefazendo={() => jaRefazendo(aberto.n)} aoRefazer={restam => { trocar(aberto.n, { estado: 'remaking', refaz: false }, restam); setRodada(x => x + 1) }} />}
-        {p.estado === 'paused' ? <p className="tp-nota">{t('This season is on hold while we check it. Your episodes stay here.')}</p> : andando(p) && <p className="tp-nota">{t('Up to two episodes at a time. You can leave and come back.')}</p>}
+        {p.estado === 'stopped' ? <p className="tp-nota">{t('Filming stopped because the payment was returned or disputed. Your ready episodes stay here.')}</p> : p.estado === 'paused' ? <p className="tp-nota">{t('This season is on hold while we check it. Your episodes stay here.')}</p> : andando(p) && <p className="tp-nota">{t('Up to two episodes at a time. You can leave and come back.')}</p>}
         <ol className="ta-lista" role="list">{p.episodios.map(e => <li key={e.n}><button type="button" disabled={!e.video} aria-pressed={e.n === aberto?.n} data-estado={e.estado} onClick={() => { setQual(e.n); void trackEvent('season_episode_opened', { episode: e.n }) }}>
           <b>{e.n}</b><span dir="auto">{e.titulo}<small>{t(NOME[e.estado])}</small></span></button></li>)}</ol>
         <LugarDoAviso />
