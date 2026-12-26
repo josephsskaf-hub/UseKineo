@@ -3,6 +3,7 @@
 // e o contrato ComposeInputs de /api/compose (buildCreatomateSource).
 // Chave OMNI_MULTIBLOCO_0612 segue em 'internal': fora de 'internal'+casaExata (ou em 'off', ou duração <= 15 s)
 // devolve null — origin/main byte a byte, sem gasto, sem tocar preço ou despacho pago.
+import { comTextoDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import {
   OMNI_MULTIBLOCO_0612,
   OMNI_MULTIBLOCO_0612_VERSAO,
@@ -164,9 +165,9 @@ export function montarEnsaioOmniMultiBloco0612(args: {
       duration: b.duration,
       aspect_ratio: b.aspectRatio,
       cenas_indices: b.cenasIndices,
-      planos_curtos: b.planosCurtos,
-      prompt_chars: typeof b.input.prompt === 'string' ? b.input.prompt.length : 0,
-      ...(guias0812 && args.casaExata === true && typeof b.input.prompt === 'string' ? { prompt_completo: b.input.prompt } : {}),
+      planos_curtos: b.trocas2612 ? b.planosCurtos.map((p, i) => ({ ...p, prompt: b.trocas2612!.find((t) => t.plano === i)?.para ?? p.prompt })) : b.planosCurtos, // KINEO-PLANO-DO-GEMINI-2612 — o que a câmera recebe
+      prompt_chars: typeof b.input.prompt === 'string' ? comTextoDaCamera2612(b.input.prompt, b.trocas2612).length : 0,
+      ...(guias0812 && args.casaExata === true && typeof b.input.prompt === 'string' ? { prompt_completo: comTextoDaCamera2612(b.input.prompt, b.trocas2612) } : {}),
       tem_referencia: Array.isArray(b.input.image_urls) && b.input.image_urls.length > 0,
     })),
   }

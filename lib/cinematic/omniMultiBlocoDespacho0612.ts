@@ -1,3 +1,4 @@
+import { comTextoDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { blocosEmTodaCena2512, semBlocosEmTodaCena2512 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-BLOCOS-EM-TODA-CENA-2512
 import { comObjeto2512, semObjeto2512, type ObjetoDaHistoria2512 } from './objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512
 import { comFotosDasCenas2512, semFotosDasCenas2512 } from './fotosDasCenas2512' // KINEO-FOTOS-DAS-CENAS-2512
@@ -475,6 +476,8 @@ export async function despacharOmniMultiBloco0612(args: {
     const prompt = typeof input.prompt === 'string' ? comObjeto2512(blocosEmTodaCena2512(input.prompt, args.estiloVisual), args.objetoDaHistoria) : input.prompt // KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto entra depois do juiz, no pedido que vai de verdade
     return prompt === input.prompt ? input : { ...input, prompt }
   }
+  // KINEO-PLANO-DO-GEMINI-2612 — o último passo: a linha que saiu do montador e que ninguém corrigiu ganha a ação inteira
+  const naCamera2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => (typeof input.prompt === 'string' && bloco.trocas2612 ? { ...input, prompt: comTextoDaCamera2612(input.prompt, bloco.trocas2612) } : input)
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
   const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
   const resultados = await Promise.all(
@@ -490,7 +493,7 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(bloco.input.prompt, auditLines?.[index], bloco.duration)
-        const enviado = comFotos2512(entradaEm1080_2412(comBlocos2512(bloco.input as unknown as Record<string, unknown>), bloco.model, hd), bloco)
+        const enviado = comFotos2512(entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco)), bloco.model, hd), bloco)
         const job = await args.submit(enviado, bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
@@ -502,7 +505,8 @@ export async function despacharOmniMultiBloco0612(args: {
           const original1112 = originaisDoStill1112[plano.blocos.indexOf(bloco)]
           const alt = original1112 ? { model: original1112.model, input: original1112.input } : fallbackBlocoSemRef0612(bloco, stillFallback)
           const auditado2512 = alt.input.prompt // KINEO-BLOCOS-EM-TODA-CENA-2512 — a conferência lê o plano sem a marca
-          alt.input = comBlocos2512(alt.input)
+          // KINEO-PLANO-DO-GEMINI-2612 — a volta sem as fotos também leva a ação inteira: a linha é trocada antes de sair o nome da foto
+          alt.input = comBlocos2512(original1112 ? naCamera2612(alt.input, bloco) : fallbackBlocoSemRef0612({ ...bloco, input: naCamera2612(bloco.input, bloco) }, stillFallback).input)
           try {
             posts++
             fallbacksSemRef++
@@ -535,7 +539,7 @@ export async function despacharOmniMultiBloco0612(args: {
 
   const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
   const additional = !args.cartoon?.editor && untimedChecks(plano,args.cenas,auditLines,
-    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? semObjeto2512(semBlocosEmTodaCena2512(semFotosDasCenas2512(r.inputUsado.prompt)), args.objetoDaHistoria) : r.inputUsado.prompt),args.confirmsSequence)
+    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? comTextoDaCamera2612(semObjeto2512(semBlocosEmTodaCena2512(semFotosDasCenas2512(r.inputUsado.prompt)), args.objetoDaHistoria), r.bloco.trocas2612, true) /* KINEO-PLANO-DO-GEMINI-2612: a conferência lê o plano de sempre */ : r.inputUsado.prompt),args.confirmsSequence)
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
