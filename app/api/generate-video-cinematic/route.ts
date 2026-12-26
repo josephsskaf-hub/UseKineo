@@ -8260,7 +8260,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // KINEO-MESMA-DESCRICAO-2612 — personagem cujo nome não vai ao motor (obra famosa): a descrição que a cena 1 deu acompanha as outras. Plano escrito pela pessoa não se toca.
     if (typeof comMesmaDescricao2612 === 'function' && !(typeof planScenes !== 'undefined' && planScenes.length > 0)) { try {
       const lido2612 = typeof pedidoSemantico === 'undefined' ? null : pedidoSemantico?.elenco ?? null, lugares2612 = new Set((lido2612?.places_and_orgs ?? []).map((x) => x.toLowerCase()))
-      const nomes2612 = [lido2612?.protagonist?.name, ...(lido2612?.supporting ?? []).map((x) => x.name), ...(/^(?:de|ger|alem)/i.test(String(body.language ?? '')) ? [] : nomesDaNarracao2411(prompt))].filter((x): x is string => !!x && !lugares2612.has(x.toLowerCase()))
+      const nomes2612 = [lido2612?.protagonist?.name, ...(lido2612?.supporting ?? []).map((x) => x.name), ...([body.language, narrationLanguage.language].some((x) => /^(?:de|ger|alem)/i.test(String(x ?? ''))) ? [] : nomesDaNarracao2411(prompt))].filter((x): x is string => !!x && !lugares2612.has(x.toLowerCase()))
       const igual2612 = comMesmaDescricao2612(scenes.map((s) => s.aiPrompt || ''), nomes2612)
       if (igual2612.levou.length) { igual2612.planos.forEach((p, i) => { if (scenes[i].aiPrompt) scenes[i].aiPrompt = p }); console.log(`[cinematic] gen=${generationId} ${MESMA_DESCRICAO_2612_VERSAO}: cenas=${igual2612.levou.map((x) => x.cenas.join('+')).join(' ')}`) }
     } catch (erro) { console.warn('[cinematic] KINEO-MESMA-DESCRICAO-2612 falhou, planos de antes:', erro instanceof Error ? erro.message : String(erro)) } }
