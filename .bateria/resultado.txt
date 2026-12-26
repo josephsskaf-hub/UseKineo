@@ -1,0 +1,29 @@
+execucao 52004863241 · tipos success · montagem success
+
+## RESUMO
+total 1202 · verdes 1191 · novos 0 · vermelhos nos dois 11 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+node scripts/test-support/com-relogio-2701.mjs test-cadastro-pagina-entrada-0312.mjs
+node scripts/test-support/com-relogio-2701.mjs test-admin-film-monitor-2611.mjs
+node scripts/test-support/com-relogio-2701.mjs test-texto-longo-2512.mjs
+node scripts/test-support/com-relogio-2701.mjs test-temporada-telas-2612.mjs
+node scripts/test-support/com-relogio-2701.mjs test-cartao-recusado-0111.mts
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs montagem
+node scripts/test-support/com-relogio-2701.mjs test-conector-trava-2512.mjs
+node scripts/test-support/com-relogio-2701.mjs test-roteiro-longo-2312.mjs
+node scripts/test-support/com-relogio-2701.mjs test-segunda-leitura-da-gente-1911.mjs
+node scripts/test-support/com-relogio-2701.mjs test-placar-filme-gratis-1611.mjs
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs carimbo
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
