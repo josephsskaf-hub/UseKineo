@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks' // VOZ-INGLES-TEMPO-2612
 import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 // NOTE: do NOT statically `import { openai } from '@/lib/openai'` here.
 // The compose-status route only needs the Creatomate helpers and we don't
@@ -660,6 +661,10 @@ export function velocidadeDaPersonaNaTts1112(
   try { const v = selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed; return Number.isFinite(v) && v > 0 ? v : 1 } catch { return 1 }
 }
 
+/** VOZ-INGLES-TEMPO-2612 — a fala deste pedido foi medida na voz de antes: toda gravação dele sai nela, mesmo que a Gemini volte. A montagem regrava em vários pontos, e nenhum pode trocar de voz no meio.
+ *  Vale só para o pedido em curso (AsyncLocalStorage): outro filme, com o mesmo texto, não sabe disto. */
+const pedidoNaReserva2612 = new AsyncLocalStorage<true>()
+export const prenderNaReserva2612 = (): void => pedidoNaReserva2612.enterWith(true)
 /** VOZ-GEMINI-2212 — os áudios que saíram na voz de antes no lugar da Gemini: nunca são guardados com o nome dela. */
 const vozesDaReserva2212 = new WeakSet<Buffer>()
 
@@ -691,7 +696,7 @@ export async function generateTTS(
   if (usaVozGemini2212(language) && !opcoes?.reserva) {
     const { narrarComGemini2212 } = await import('@/lib/vozGeminiServidor2212')
     const vozDaCasa = vertical ? selectPersonaForScript(cleaned, vertical, userTier, language, genero).voice : vozComGenero('onyx', genero)
-    const gemini = await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes })
+    const gemini = pedidoNaReserva2612.getStore() ? null : await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes })
     if (gemini) return gemini
     const deAntes = await generateTTS(script, speed, vertical, userTier, language, genero, { reserva: true })
     vozesDaReserva2212.add(deAntes)
@@ -1873,13 +1878,13 @@ export function resolveTtsVoiceIdentity(
   if (vertical) {
     try {
       const persona = selectPersonaForScript(cleaned, vertical, userTier, language, genero) // KINEO-FILTROS-2-3-0112 (c)
-      if (usaVozGemini2212(language)) return { voice: chaveDaVozGemini2212(vozGemini2212(persona.voice), language), speed, model } // VOZ-GEMINI-2212
+      if (usaVozGemini2212(language)) return { voice: chaveDaVozGemini2212(vozGemini2212(persona.voice), language, `${persona.voice}@${persona.defaultSpeed}`), speed, model } // VOZ-GEMINI-2212
       return { voice: persona.voice, speed: persona.defaultSpeed * speed, model }
     } catch {
       // fall through to legacy identity
     }
   }
-  if (usaVozGemini2212(language)) return { voice: chaveDaVozGemini2212(vozGemini2212(vozComGenero('onyx', genero)), language), speed, model } // VOZ-GEMINI-2212
+  if (usaVozGemini2212(language)) return { voice: chaveDaVozGemini2212(vozGemini2212(vozComGenero('onyx', genero)), language, `${vozComGenero('onyx', genero)}@1`), speed, model } // VOZ-GEMINI-2212
   return { voice: vozComGenero('onyx', genero), speed, model } // KINEO-FILTROS-2-3-0112 (c)
 }
 

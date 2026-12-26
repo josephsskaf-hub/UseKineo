@@ -8667,7 +8667,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       // e mostra o clipe que IRIA à fal: segundos, planos e custo. Sem o encaixe (que reescreve o texto) — fala acima do teto aparece como tal.
       const k4EnsaioRelato = k4GratisEnsaio && kling4TrialCandidate && motor1411.kling4 && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await (async () => {
         try {
-          const fala = await medirFalaK4Crua({ voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), log: `gen=${generationId.slice(0, 8)} ensaio`, tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) })
+          const fala = await medirFalaK4Crua({ voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)} ensaio`, tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) })
           const clip = fala.cabe ? kling4TrialClipSeconds(fala.seconds, k4GratisMaxSeconds) : null
           if (acaoAteOFim3011 && motor1411.kling4) motor1411.kling4 = planosComLimpezaFinalV8(motor1411.kling4, { contaDaCasa: contaDaCasaExata2511(user.email) }) // KINEO-LIMPEZA-FINAL-V8-1012 — dry-run da casa espelha o envio real
           const entrada = clip ? ((t3011: Parameters<typeof buildKling4TrialInput>[2]) => buildKling4TrialInput(acaoAteOFim3011 ? planosComAcaoAteOFim(motor1411.kling4!, t3011) : motor1411.kling4!, [], t3011))({ voiceovers: scenes.map((s) => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond, ...(typeof fala.seconds === 'number' && duracaoPelaVozLigada(KLING4_DURACAO_PELA_VOZ, isInternalEmail(user.email)) ? { pelaVoz: { segundosDaVoz: fala.seconds } } : {}), ...(clip > 15 ? { clipSeconds: clip } : {}) }).input : null
@@ -8774,6 +8774,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
                 voz: vozCurta,
                 language: narrationLanguage.language,
                 quality: String(claimQuality),
+                genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null,
                 log: `gen=${generationId.slice(0, 8)} ensaio_assinante_0712`,
               }).then((r) => (typeof r.seconds === 'number' && Number.isFinite(r.seconds) ? r.seconds : null)).catch(() => null)
             : null
@@ -8945,11 +8946,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // (mesmo texto, voz e velocidade, logo o mesmo cache: a medição mais abaixo reaproveita o áudio). Só para quando o resultado de baixo já seria
     // a recusa: passou do que cabe, nem a 1,08x coube, e o roteiro não é do nosso escritor. Sem medida, segue como antes.
     const pedido2312 = body.prompt
+    let falaAntes2612: FalaK4 | null = null // VOZ-INGLES-TEMPO-2612 — a primeira medida deste pedido
     if (falaDoGratis2212({ candidato: kling4TrialCandidate, literal: verbatimDoCliente2011, cartoon: desenhoInfantil.ativo, personagens: Boolean(faladoPedido2511), porta: porta0212 }) &&
         duration === 15 && seedanceShortFilm && k4GratisMaxSeconds === 15 && !casaExata0212 && verbatim && verbatimDoCliente2011 && parsedScript.narration && !providerSubmissionMayExist &&
         activeBirthClaim?.debitConfirmed === true && cost > 0 && ehStandardMultiBloco0612 && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6))) {
       const ritmo2312 = approvedShortPace({ seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration, language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: false }) ?? parsedScript.speed
-      const fala2312 = await medirFalaK4Crua({ voiceoverScript: parsedScript.narration, verbatim, scriptSpeed: ritmo2312, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), log: `gen=${generationId.slice(0, 8)} antes` })
+      const fala2312 = await medirFalaK4Crua({ voiceoverScript: parsedScript.narration, verbatim, scriptSpeed: ritmo2312, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)} antes` })
+      falaAntes2612 = fala2312
       if (!fala2312.cabe && fala2312.reason === 'narration_over_kling4_15s' && typeof fala2312.seconds === 'number' &&
           ritmoDoGratis2212(fala2312, ritmo2312) === null && !(await roteiroEscritoPorNos2212(cinematicAdmin, user.id, pedido2312))) {
         const palavras2312 = narrationWordCount(parsedScript.narration, narrationLanguage.language)
@@ -9745,7 +9748,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: Boolean(faladoPedido2511),
         })
       : null
-    const kling4Fala: FalaK4 | null = kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial({ voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: approvedPace ?? parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), log: `gen=${generationId.slice(0, 8)}`, ...(k4GratisMaxSeconds > 15 ? { tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) } : {}) /* KINEO-K4-GRATIS-20S-1711 */ }) : null // KINEO-K4-NARRACAO-CABE-0111 — o mesmo voiceover_script da resposta abaixo
+    const kling4Fala: FalaK4 | null = kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial({ voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: approvedPace ?? parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)}`, ...(k4GratisMaxSeconds > 15 ? { tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) } : {}) /* KINEO-K4-GRATIS-20S-1711 */, ...(typeof falaAntes2612 !== 'undefined' && falaAntes2612?.reserva ? { reserva: true } : {}) /* VOZ-INGLES-TEMPO-2612 */ }) : null // KINEO-K4-NARRACAO-CABE-0111 — o mesmo voiceover_script da resposta abaixo
     // Reuse the exact measured pace only on the signed short-clip path below.
     if (approvedPace !== null && kling4Fala?.cabe && ritmoFatia16s0612.speed === null) ritmoFatia16s0612.speed = approvedPace
     if (seedanceShortFilm && kling4Fala) {
