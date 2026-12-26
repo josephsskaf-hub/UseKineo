@@ -40,8 +40,10 @@ const novas = (t: string, lingua: Lingua, sabidas: ReadonlySet<string>): string[
 
 /** Só diz que alguém achou, leu ou entendeu alguma coisa que ninguém sabe o que tem de especial. */
 export function linhaFraca(linha: string, lingua: Lingua, elenco: readonly string[], ideia: string): boolean {
-  const sabidas = new Set([...elenco.flatMap(palavras), ...palavras(ideia)]), fato = novas(linha, lingua, sabidas).length
-  return palavras(linha).some(p => comeca(p, VERBOS[lingua])) ? fato < 2 : fato < 1
+  // O que a ideia já dizia só não conta quando a linha é de achar, ler ou descobrir. Sem esses verbos, o episódio 1 pode apresentar a própria ideia:
+  // "The voice on the radio is her own." é das linhas mais fortes que temos.
+  const morna = palavras(linha).some(p => comeca(p, VERBOS[lingua])), nomes = elenco.flatMap(palavras)
+  return morna ? novas(linha, lingua, new Set([...nomes, ...palavras(ideia)])).length < 2 : novas(linha, lingua, new Set(nomes)).length < 1
 }
 /** "The Mystery of Connection": nenhuma palavra que dê para ver. */
 export const tituloVago = (titulo: string, lingua: Lingua): boolean => { const p = palavras(titulo).filter(x => x.length >= 3); return p.length > 0 && p.every(x => !DA_PARA_VER.has(x) && (vaga(x, lingua) || comeca(x, VERBOS[lingua]))) }

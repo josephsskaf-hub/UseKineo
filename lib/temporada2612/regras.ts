@@ -31,8 +31,9 @@ export type Personagem = { nome: string; papel: string; idade: number; aparencia
 export type Coisa = { nome: string; descricao: string }
 export type Episodio = { titulo: string; linha: string; acontece: string; fim: string; pergunta: string; quem: string[]; lugar: string }
 /** A bíblia da temporada. `aparencia`, `roupa` e as descrições vão ao motor de imagem, em inglês; o resto está na língua da pessoa. */
-export type Temporada = { nome: string; resumo: string; elenco: Personagem[]; lugares: Coisa[]; objetos: Coisa[]; episodios: Episodio[] }
-export const LIMITES = { nome: 48, resumo: 160, personagem: 28, papel: 32, titulo: 40, linha: 72, acontece: 420, fim: 160, pergunta: 90, visual: 260, elenco: 4, lugares: 5, objetos: 4 } as const
+/** `segredo`: o que a temporada esconde, decidido antes dos episódios. Não aparece na tela; serve ao escritor dos roteiros. */
+export type Temporada = { nome: string; resumo: string; segredo: string; elenco: Personagem[]; lugares: Coisa[]; objetos: Coisa[]; episodios: Episodio[] }
+export const LIMITES = { nome: 48, resumo: 200, segredo: 600, personagem: 28, papel: 32, titulo: 40, linha: 72, acontece: 420, fim: 160, pergunta: 90, visual: 260, elenco: 4, lugares: 5, objetos: 4 } as const
 
 const limpo = (v: unknown, teto: number): string => {
   const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().replace(/^["“”«»„]+|["“”«»]+$/g, '').trim() : ''
@@ -48,7 +49,7 @@ export function lerTemporada(v: unknown, rascunho = false): Temporada | null {
   const texto = (x: unknown, teto: number) => limpo(x, rascunho ? teto * 4 : teto)
   const o = v as Record<string, unknown>, coisas = (x: unknown, teto: number): Coisa[] => lista(x).map(c => ({ nome: texto(c.nome, LIMITES.papel), descricao: texto(c.descricao, LIMITES.visual) })).filter(c => c.nome).slice(0, teto)
   const t: Temporada = {
-    nome: texto(o.nome, LIMITES.nome), resumo: texto(o.resumo, LIMITES.resumo),
+    nome: texto(o.nome, LIMITES.nome), resumo: texto(o.resumo, LIMITES.resumo), segredo: texto(o.segredo, LIMITES.segredo),
     elenco: lista(o.elenco).map(p => ({ nome: texto(p.nome, LIMITES.personagem), papel: texto(p.papel, LIMITES.papel), idade: Math.round(Number(p.idade)) || 0, aparencia: texto(p.aparencia, LIMITES.visual), roupa: texto(p.roupa, LIMITES.visual) })).filter(p => p.nome || rascunho).slice(0, LIMITES.elenco),
     lugares: coisas(o.lugares, LIMITES.lugares), objetos: coisas(o.objetos, LIMITES.objetos),
     episodios: lista(o.episodios).map(e => ({ titulo: texto(e.titulo, LIMITES.titulo), linha: texto(e.linha, LIMITES.linha), acontece: texto(e.acontece, LIMITES.acontece), fim: texto(e.fim, LIMITES.fim), pergunta: texto(e.pergunta, LIMITES.pergunta),
@@ -115,7 +116,7 @@ export function conferirTemporada(t: Temporada, e: Escolhas, ideia: string): Pro
     if (igual >= 0) r.push({ codigo: 'repete', episodio: i, detalhe: String(igual + 1) })
   })
   if (tituloVago(t.nome, e.lingua)) r.push({ codigo: 'titulo_vago', detalhe: t.nome })
-  if (temFamoso([t.nome, t.resumo, ...t.lugares.map(x => x.nome), ...t.objetos.map(x => x.nome)].join('. '))) r.push({ codigo: 'famoso' })
+  if (temFamoso([t.nome, t.resumo, t.segredo, ...t.lugares.map(x => x.nome), ...t.objetos.map(x => x.nome)].join('. '))) r.push({ codigo: 'famoso' })
   return r
 }
 
@@ -139,7 +140,7 @@ export function renomear(t: Temporada, indice: number, novo: string): Temporada 
   const primeiro = antes.split(' ')[0], so = primeiro !== antes && primeiro.length > 1 && t.elenco.filter(p => p.nome.split(' ')[0] === primeiro).length === 1
   const fuga = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp('(?<![\\p{L}\\p{N}])(?:' + [antes, ...(so ? [primeiro] : [])].map(fuga).join('|') + ')(?![\\p{L}\\p{N}])', 'gu')
   const muda = (s: string) => s.replace(re, m => m === antes ? nome : nome.split(' ')[0]), coisa = (c: Coisa): Coisa => ({ nome: muda(c.nome), descricao: muda(c.descricao) })
-  return { ...t, nome: muda(t.nome), resumo: muda(t.resumo), lugares: t.lugares.map(coisa), objetos: t.objetos.map(coisa),
+  return { ...t, nome: muda(t.nome), resumo: muda(t.resumo), segredo: muda(t.segredo), lugares: t.lugares.map(coisa), objetos: t.objetos.map(coisa),
     elenco: t.elenco.map((p, k) => ({ ...p, nome: k === indice ? nome : p.nome, papel: muda(p.papel), aparencia: muda(p.aparencia), roupa: muda(p.roupa) })),
     episodios: t.episodios.map(x => ({ ...x, titulo: muda(x.titulo), linha: muda(x.linha), acontece: muda(x.acontece), fim: muda(x.fim), pergunta: muda(x.pergunta), lugar: muda(x.lugar), quem: x.quem.map(n => n === antes ? nome : n) })) }
 }

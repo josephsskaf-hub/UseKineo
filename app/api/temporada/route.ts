@@ -25,7 +25,7 @@ const modelo: Modelo = async (p, ms, quem) => {
 }
 // O crivo guarda um trecho do texto quando recusa. Aqui não: o `meta` entra por cima e tira o trecho; ficam só os motivos e as notas.
 const crivo = (userId: string, text: string, language: string) => moderateTopic({ entry: 'generate-script', userId, text, language, meta: { text: undefined, check: 'temporada_2612' } })
-const falado = (t: Temporada) => [t.nome, t.resumo, ...t.elenco.flatMap(p => [p.papel, p.aparencia, p.roupa]), ...t.episodios.flatMap(x => [x.titulo, x.linha, x.acontece, x.fim, x.pergunta])].join('\n')
+const falado = (t: Temporada) => [t.nome, t.resumo, t.segredo, ...t.elenco.flatMap(p => [p.papel, p.aparencia, p.roupa]), ...t.episodios.flatMap(x => [x.titulo, x.linha, x.acontece, x.fim, x.pergunta])].join('\n')
 
 export async function POST(req: NextRequest) {
   const inicio = Date.now()
