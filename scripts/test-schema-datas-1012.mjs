@@ -108,7 +108,14 @@ function stripScripts(html) {
   return html.replace(/<script[\s\S]*?<\/script>/g, '')
 }
 
-function verify(replacements = {}) {
+// KINEO-CREDITO-POR-SEGUNDO-2612 — esta prova é das datas de leitura, que não mudam com o crédito: ela desenha as páginas na regra em que foram lidas, em qualquer dia.
+// O dia em que os nossos números mudam, e quem o leva, estão em test-credito-vitrine-2612.
+const REGRA = 'lib/credits/regraDaVitrine2612.ts'
+const NA_REGRA_DA_LEITURA = { [REGRA]: source(REGRA).replace('regraDeQuemChega(Date.now())', "'filme'") }
+assert.ok(NA_REGRA_DA_LEITURA[REGRA].includes("??= 'filme')"), 'âncora da regra')
+
+function verify(edits = {}) {
+  const replacements = { ...NA_REGRA_DA_LEITURA, ...edits }
   const loadPage = offlineModules({ replacements, mocks: PAGE_MOCKS })
   const loadSitemap = offlineModules({ replacements, mocks: SITEMAP_MOCKS })
   const sitemapEntries = loadSitemap('app/sitemap.ts').default()

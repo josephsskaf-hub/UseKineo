@@ -51,13 +51,13 @@ function prova(mutar = {}) {
   const carrega = carregador(mutar)
   exige(carrega('@/' + flag15.replace(/\.ts$/, '')).FILME_15S_SEM_H3_0212 === 'internal', 'historical release used by the table')
   const P = carrega('@/' + LIB.replace(/\.ts$/, ''))
-  const preco = carrega('@/lib/checkoutPricing'), custo = carrega('@/lib/credits/engineCost')
+  const preco = carrega('@/lib/checkoutPricing'), custo = carrega('@/lib/credits/vitrine2701') // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra de quem chega no dia em que o teste roda
   const { H3_TURBO_PUBLIC } = carrega('@/lib/engineLaunch')
   const { CitationDetails } = carrega('@/' + COMP.replace(/\.tsx$/, ''))
   const cr = (s) => custo.creditCostForDuration('cinematic_ai', true, s)
 
   // os números saem da tabela que cobra, recalculados aqui por fora
-  const esperado = [['starter', 'Starter'], ['basic', 'Creator'], ['pro', 'Studio']].map(([t, nome]) => ({ nome, usd: preco.TIER_PRICES[t].usd / 100, saldo: preco.TIER_CREDITS[t] }))
+  const esperado = [['starter', 'Starter'], ['basic', 'Creator'], ['pro', 'Studio']].map(([t, nome]) => ({ nome, usd: preco.TIER_PRICES[t].usd / 100, saldo: custo.TIER_CREDITS[t] }))
   const linhas = P.planosPorFilme0511()
   exige(linhas.length === 3, 'três planos')
   for (const [i, p] of esperado.entries()) {
@@ -81,9 +81,10 @@ function prova(mutar = {}) {
       exige((perguntas.match(/<p>/g) ?? []).length === 5, 'home: respostas preservadas no HTML')
       exige(/<details class="kc2310-plans"><summary>See plans and cost per film<\/summary>.*?<table>.*?<\/table>.*?<\/details>/.test(html), 'home: tabela de planos fechada e presente no HTML')
     }
-    exige((html.match(/<time /g) ?? []).length === 1 && html.toLowerCase().includes('datetime="' + (page === 'home' ? '2026-11-05' : '2026-11-17') + '"'), `${page}: data de 05/11`)
+    const dia = custo.dataDoPreco(page === 'home' ? '2026-11-05' : '2026-11-17') // KINEO-CREDITO-POR-SEGUNDO-2612 — com os números novos, a tabela leva o dia em que eles passam a valer
+    exige((html.match(/<time /g) ?? []).length === 1 && html.toLowerCase().includes('datetime="' + dia + '"'), `${page}: data de 05/11`)
     exige(!/October 23|23 de outubro|2026-10-23/.test(html), `${page}: sem a data antiga`)
-    exige(texto.includes(pt ? '17 de novembro de 2026' : page === 'home' ? 'November 5, 2026' : 'November 17, 2026'), `${page}: data escrita na língua da página`)
+    exige(texto.includes(custo.dataPorExtenso(dia, pt ? 'pt-BR' : 'en-US')) && ['17 de novembro de 2026', 'November 5, 2026', 'November 17, 2026', '1 de janeiro de 2027', 'January 1, 2027'].some((d) => texto.includes(d)), `${page}: data escrita na língua da página`)
     exige(texto.includes(pt ? 'Planos e custo por filme' : 'Plans and cost per film'), `${page}: título na língua da página`)
     for (const p of esperado) {
       exige(texto.includes(pt ? `US$ ${p.usd}` : `US$${p.usd}`) && new RegExp(`\\b${p.saldo}\\b`).test(texto), `${page}: ${p.nome} com preço e créditos`)

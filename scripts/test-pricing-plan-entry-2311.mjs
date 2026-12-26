@@ -43,7 +43,8 @@ async function verify(overrides = {}) {
   assert.equal(staff.reads.length, 1, 'internal reads one authenticated user')
   assert.equal(await start(house + '.invalid', 'internal').show(), '', 'internal checks the exact email')
 
-  const { formatCheckoutMoney, getTierPrice, getAnnualPrice, TIER_CREDITS } = publicPage.load('lib/checkoutPricing')
+  const { formatCheckoutMoney, getTierPrice, getAnnualPrice } = publicPage.load('lib/checkoutPricing')
+  const { TIER_CREDITS, REGRA_DA_VITRINE } = publicPage.load('lib/credits/vitrine2701') // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra de quem chega no dia em que o teste roda
   const { contaDeFilmes } = publicPage.load('lib/contaDeFilmes')
   const { settlementNote, planSettlementAmountMinor } = publicPage.load('lib/settlementCurrency')
   const { pricingTierCardId } = publicPage.load('lib/growth/pricingTierHandoff')
@@ -51,7 +52,7 @@ async function verify(overrides = {}) {
   const tiers = ['starter', 'basic', 'pro']
   const filmLabels = markup => Array.from(markup.matchAll(/<span>(\d+ standard films? per month · 60 s)<\/span>/g), m => m[1])
   const expectedFilmLabels = order => order.map(tier => {
-    const count = contaDeFilmes(TIER_CREDITS[tier]).padrao60
+    const count = contaDeFilmes(TIER_CREDITS[tier], REGRA_DA_VITRINE).padrao60
     return `${count} standard ${count === 1 ? 'film' : 'films'} per month · 60 s`
   })
   const format = (currency, amount) => renderToStaticMarkup(formatCheckoutMoney(currency, amount))

@@ -86,11 +86,11 @@ function offlineLoader(source, faqNode) {
     let code = source(rel)
     // The probe renders the actual #faq AST node, retaining its original
     // imported billing/offer/text globals; it does not recreate Q&A data.
-    // KINEO-CREDITO-POR-SEGUNDO-2612 — a oferta e os créditos nascem dentro da página, pela regra; a sonda usa as mesmas duas linhas, na regra de hoje.
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a oferta e os créditos nascem dentro da página, pela regra; a sonda usa as mesmas duas linhas, na regra do dia em que o teste roda.
     if (rel === LANDING) {
       const daRegra = code.match(/  const TIER_CREDITS = creditosDosPlanos\(regra\)[^\n]*\n  const TRIAL_GRANT_CREDITS_COPY = [^\n]*\n/)?.[0]
       assert.ok(daRegra, 'as linhas da regra do crédito na Landing')
-      code += "\nexport function __FaqProbe(){const regra = 'filme'\n" + daRegra + 'return (' + faqNode.getText() + ')}\n'
+      code += "\nexport function __FaqProbe(){const regra = require('@/lib/credits/regraDaVitrine2612').REGRA_DA_VITRINE\n" + daRegra + 'return (' + faqNode.getText() + ')}\n'
     }
     const shim = id => {
       if (id === 'react') return React

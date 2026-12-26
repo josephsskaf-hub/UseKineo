@@ -162,10 +162,11 @@ function problems(replacements = {}) {
   if (lib.PLAN_FINDER_OPENED_EVENT !== 'plan_finder_opened' || lib.PLAN_FINDER_RECOMMENDED_EVENT !== 'plan_finder_recommended') p.push('eventos com nome errado')
   if (/\$\s?\d|\b\d+\s*credits\b/.test(uiSrc.replace(/^\s*\/\/.*$/gm, ''))) p.push('ui: preço/crédito digitado no componente')
 
-  // 6. render offline
+  // 6. render offline (KINEO-CREDITO-POR-SEGUNDO-2612 — a frase na tela é a da regra de quem chega no dia em que o teste roda)
   try {
+    const naTela = lib.filmsLikeThisLine(lib.filmsLikeThis('cinematic_ai', 35, offlineModules({ replacements, mocks: { 'lib/analytics.ts': analyticsMock } })('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE))
     const note = renderToStaticMarkup(React.createElement(ui.FilmsLikeThisNote, { qualityMode: 'cinematic_ai', seconds: 35 })).replace(/<!-- -->/g, '')
-    if (!note.includes(line35) || !note.includes('data-valor-no-checkout="films-like-this"')) p.push('render: FilmsLikeThisNote sem a linha')
+    if (!note.includes(naTela) || !note.includes('data-valor-no-checkout="films-like-this"')) p.push('render: FilmsLikeThisNote sem a linha')
     const none = renderToStaticMarkup(React.createElement(ui.FilmsLikeThisNote, { qualityMode: 'ads_v2', seconds: 15 }))
     if (none !== '') p.push('render: FilmsLikeThisNote pintou para anúncio')
     const finder = renderToStaticMarkup(React.createElement(ui.PlanFinder)).replace(/<!-- -->/g, '')

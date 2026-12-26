@@ -12,6 +12,8 @@ const cryptoImport="import { createHash } from 'node:crypto'",handoff=source('li
 assert.ok(handoff.includes(cryptoImport))
 const dependencies={'lib/gptHandoff.ts':handoff.replace(cryptoImport,"const createHash = () => { throw new Error('Unexpected hashing during SSR proof') }")}
 const baseline=Object.fromEntries([PAGE,MAP,DATA,PATHS].map(f=>[f,execFileSync('git',['show',`b2c24e671:${f}`],{encoding:'utf8'})]))
+// KINEO-CREDITO-POR-SEGUNDO-2612 — the baselines predate the per-second rule: every side is drawn with the rule of the baselines, on any day.
+const RULE='lib/credits/regraDaVitrine2612.ts';dependencies[RULE]=source(RULE).replace('regraDeQuemChega(Date.now())',"'filme'");assert.ok(dependencies[RULE].includes("??= 'filme')"),'rule pin anchor')
 const make=rep=>offlineModules({mocks,replacements:{...dependencies,...rep}})
 const old=make(baseline),oldHtml=renderToStaticMarkup(old(PAGE).default({params:{niche:'cartoon'}}))
 const clean=s=>s.replace(/<[^>]+>/g,'').replace(/&#(?:x([a-f\d]+)|(\d+));/ig,(_,h,d)=>String.fromCodePoint(parseInt(h||d,h?16:10))).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim()

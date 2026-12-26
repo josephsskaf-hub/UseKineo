@@ -225,7 +225,7 @@ async function run(rep = {}) {
     for (const path of want) {
       const hits = sm.filter((x) => x.url === `${BASE}${path}`)
       if (hits.length !== 1) fail('R5', `sitemap: ${path} aparece ${hits.length}×`)
-      else if (new Date(hits[0].lastModified).toISOString().slice(0, 10) !== day) fail('R5', `sitemap ${path} com lastmod ${hits[0].lastModified}`)
+      else if (new Date(hits[0].lastModified).toISOString().slice(0, 10) !== load('lib/credits/vitrine2701.ts').dataDoPreco(day)) fail('R5', `sitemap ${path} com lastmod ${hits[0].lastModified}`)
     }
     if (sm.filter((x) => x.url === `${BASE}/vs/creatify-alternative`).length !== 1) fail('R5', 'sitemap: creatify sumiu ou duplicou')
   } catch (e) { fail('R5', `sitemap não executa: ${e.message}`) }

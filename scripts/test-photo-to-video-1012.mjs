@@ -75,6 +75,7 @@ function verifyAll(overrides = {}) {
   const mod = loadTsModule(modPath, overrides)
   const animateCostMod = loadTsModule('lib/animate/cost.ts', overrides)
   const pricingMod = loadTsModule('lib/checkoutPricing.ts', overrides)
+  const { TIER_CREDITS } = loadTsModule('lib/credits/vitrine2701.ts', overrides) // KINEO-CREDITO-POR-SEGUNDO-2612 — o plano de quem chega no dia em que o teste roda
   const clipEffectsMod = loadTsModule('lib/clips/clipEffects.ts', overrides)
   const clipCatalogMod = loadTsModule('lib/clips/clipCatalog.ts', overrides)
 
@@ -99,9 +100,9 @@ function verifyAll(overrides = {}) {
   assert.equal(mod.PHOTO_TO_VIDEO_STEPS.length, 3, 'Must have exactly 3 steps')
   const summary = mod.photoToVideoPlanSummary()
   assert.equal(summary.animateCost, animateCostMod.ANIMATE_COST)
-  assert.equal(summary.starterCredits, pricingMod.TIER_CREDITS.starter)
-  assert.equal(summary.creatorCredits, pricingMod.TIER_CREDITS.basic)
-  assert.equal(summary.studioCredits, pricingMod.TIER_CREDITS.pro)
+  assert.equal(summary.starterCredits, TIER_CREDITS.starter)
+  assert.equal(summary.creatorCredits, TIER_CREDITS.basic)
+  assert.equal(summary.studioCredits, TIER_CREDITS.pro)
   assert.equal(
     summary.starterPrice,
     pricingMod.formatCheckoutMoney('usd', pricingMod.getTierPrice('starter', 'usd')),

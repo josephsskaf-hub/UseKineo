@@ -2,7 +2,8 @@ import { source, moduleAt, checks } from './gpt-5h-test-support.mjs'
 const { check, finish } = checks()
 const { SORA_REPLACEMENTS, SORA_API_SOURCE, SORA_API_SHUTDOWN } = await moduleAt('lib/growth/soraMigrationFacts.ts')
 const { PLANS } = await moduleAt('lib/pricing.ts')
-const { creditCostForDuration, DURATION_REFERENCE_SECONDS } = await moduleAt('lib/credits/engineCost.ts')
+const { DURATION_REFERENCE_SECONDS } = await moduleAt('lib/credits/engineCost.ts')
+const { creditCostForDuration } = await moduleAt('lib/credits/vitrine2701.ts') // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço de quem chega no dia em que o teste roda
 const { enginePaused } = await moduleAt('lib/engineLaunch.ts')
 let table = source('components/SoraReplacementTable.tsx')
 if (process.argv.includes('--mutant')) table = table.replace('Paused — unavailable','Available today')

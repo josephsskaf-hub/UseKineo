@@ -140,7 +140,7 @@ function run(opts = {}) {
       const e = sm.find((x) => x.url === `${BASE}${path}`)
       if (!e) fail('R2', `sitemap sem ${path}`)
       // reancorado KINEO-VS-NOVOS-1610 — CapCut relida em 15/10 (mesma regra do R1); as outras 3 seguem em 13/10
-      else if (new Date(e.lastModified).toISOString().slice(0, 10) !== (({ capcut: '2026-10-15', pictory: '2026-11-03', opusclip: '2026-11-03' })[id] ?? facts.VS_ALT_REVIEWED_ISO)) fail('R2', `sitemap ${path} com lastmod ${e.lastModified}`)
+      else if (new Date(e.lastModified).toISOString().slice(0, 10) !== load('lib/credits/vitrine2701.ts').dataDoPreco(({ capcut: '2026-10-15', pictory: '2026-11-03', opusclip: '2026-11-03' })[id] ?? facts.VS_ALT_REVIEWED_ISO)) fail('R2', `sitemap ${path} com lastmod ${e.lastModified}`)
     }
     if (sm.filter((x) => ids.some((id) => x.url === `${BASE}${facts.VS_ALTERNATIVE_PAGES[id].path}`)).length !== ids.length) fail('R2', 'sitemap com página duplicada')
   } catch (e) { fail('R2', `sitemap não executa: ${e.message}`) }
