@@ -1,0 +1,71 @@
+// KINEO-FICHA-FIEL-2612, parte 2 — a última conferência do texto pronto, plano por plano, antes do motor e antes de cada foto. Muitas camadas escrevem a pessoa no plano (o elenco, a ideia, a
+// época, a trava) e o resultado se contradizia: duas fichas da mesma mulher, "No people" junto de quem age, a ficha dela num plano que só tem uma porta. Aqui o plano é lido pelo que ele MOSTRA:
+//   quem está nele leva UMA ficha, a mesma em todo o filme; quem não está não leva; "No people" e "Mouth closed" só onde são verdade.
+// Só mexe nas cláusulas da casa. A ação, a câmera e o lugar passam letra por letra. Módulo puro.
+import { cenasDoElenco, visualMostraAlguem, visualTemGenteDePapel } from '@/lib/cinematic/personagemAjuste'
+import { semGenteNegada, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
+import { FICHA_FIEL_2612 } from '@/lib/cinematic/retratoFiel2612'
+
+const escapa = (s: string) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'), limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
+const SEM_GENTE = /\s*No people, no human figures and no faces anywhere in this shot\./gu, BOCA = /\s*Mouth closed, no speaking\./gu
+const ATUAM = /,?\s*characters act naturally within the scene without addressing the viewer/giu
+const VESTEM = /\s*(?:People in the shot wear|Any person (?:the shot describes|who appears) wears?) [^.\n]*\./gu
+/** Onde a ficha acaba: a próxima cláusula da casa, ou o fim. O ponto de dentro da ficha ("St. Mary") não a corta. */
+const FIM = '(?=\\s+(?:no readable text|any writing on it|Mouth closed|No people|People in the shot|Identity:|Visible|The same main character|The only person in this shot|9:16|16:9|1:1|Period setting:|Film visual medium|Lighting:|Product:|Place:|The object of the story|Any person|Every )|\\s*\\n|\\s*$)'
+const IDENTIDADES = [new RegExp('\\s*(?:Identity|Visible(?:, seen from behind)?):\\s[^\\n]*?(?:\\.+' + FIM + '|$)', 'gu'), new RegExp('\\s*The same main character appears in this scene, consistent design:\\s[^\\n]*?(?:\\.+' + FIM + '|$)', 'gu'), new RegExp('\\s*The only person in this shot is the same main character \\([^\\n]*?\\)\\.?' + FIM, 'gu')]
+/** Parte do corpo é gente em cena; sombra, retrato de outro e coisa dela não são. */
+const PARTE_DO_CORPO = /(?<![\p{L}])(?:hands?|fingers?|fingertips?|fingertip|eyes|lips|face|palms?|fists?|arms?|shoulders?|bare feet)(?![\p{L}])/iu
+const NAO_E_GENTE = /(?<![\p{L}])(?:the\s+)?(?:shadows?|outlines?|footprints?|footsteps?|portraits?|statues?|voices?|names?|photos?\s+of\s+(?:an?|two|some)|(?:clock|watch)(?:es)?\s+(?:faces?|(?:with(?:out|\s+no)?\s+)?(?:\p{L}+\s+)?hands?)|hands?\s+of\s+(?:a|the)\s+(?:clock|watch))(?:\s+of\s+[^,.;]+)?/giu
+const NINGUEM_ALI = /,?\s*(?:with\s+)?(?:nobody|no\s*-?one|no\s+people|no\s+person)(?:\s+(?:is\s+)?(?:there|around|inside|in\s+sight|in\s+(?:the\s+)?(?:room|scene|frame|shot)))?(?=\s*(?:[,.;]|$))/giu
+
+export type FichaDoPlano2612 = Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'tipo' | 'canonica' | 'genero' | 'protagonista' | 'origem'>
+/** A fala dentro do plano ("Depict this exact action…: … Surroundings: …"): "it is his own birthday" fala dele e não o mostra. O possessivo só, na fala, não põe ninguém. */
+const FALA_NO_PLANO = /(Depict this exact action and setting:\s)([\s\S]*?)(?=\s*Surroundings:|$)/u, POSSESSIVO = /(?<![\p{L}])(?:his|her|their)\s+(?:own\s+)?(?=\p{L})/giu
+/** O que o plano mostra, sem as nossas cláusulas. */
+function acaoDe(texto: string): string {
+  let t = texto
+  for (const re of [...IDENTIDADES, SEM_GENTE, BOCA, ATUAM, VESTEM]) t = t.replace(re, ' ')
+  return limpa(t.replace(/\b(?:no readable text|any writing on it|9:16 vertical framing|16:9 [a-z]+ framing)[\s\S]*$/iu, ' ').replace(/(?:Period setting|Lighting|Place|Product):[^.]*\./gu, ' ').replace(/^Film visual medium:[^.]*\./u, ' ').replace(/Every person, statue and figure shown is fully clothed\./gu, ' ').replace(/^Any person who appears is clothed[^.]*\./u, ' '))
+}
+/** Quem está no plano, e se há alguém nele. */
+export function quemEstaNoPlano2612(acao: string, elenco: readonly FichaDoPlano2612[], antes: readonly string[]): { nomes: string[]; alguem: boolean } {
+  const lista = elenco as readonly FichaDePersonagem[], v = semGenteNegada(acao.replace(FALA_NO_PLANO, (_m, _ini: string, fala: string) => fala.replace(POSSESSIVO, 'the ')).replace(NAO_E_GENTE, (m) => (elenco.some((f) => m.includes(f.nome)) && /photo|portrait/iu.test(m) ? m : ' ')))
+  const nomes = cenasDoElenco([v], [''], lista)[0]?.nomes ?? []
+  const alguem = nomes.length > 0 || visualMostraAlguem(v) || visualTemGenteDePapel(v) || PARTE_DO_CORPO.test(v)
+  if (nomes.length || !alguem) return { nomes, alguem }
+  // o plano mostra alguém sem dizer o nome ("her hands", "a woman"): vale quem a casa já tinha posto ali
+  return { nomes: antes.length === 1 ? [...antes] : [], alguem }
+}
+
+/** Um plano (ou o texto de uma foto) com cada cláusula no lugar certo. */
+export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[], a: { foto: boolean }): string {
+  const acao = acaoDe(texto), conhecidos = elenco.filter((f) => f.canonica.trim())
+  const fichas = IDENTIDADES.flatMap((re) => texto.match(re) ?? []), daFicha = (f: FichaDoPlano2612) => fichas.some((x) => x.includes(f.nome) || x.includes(f.canonica))
+  const antes = conhecidos.filter(daFicha).map((f) => f.nome), semNome = fichas.length > 0 && antes.length === 0 && conhecidos.length === 1 ? [conhecidos[0].nome] : antes
+  const quem = quemEstaNoPlano2612(acao, conhecidos, semNome)
+  let t = texto, lugar = -1
+  // a ficha de quem não está no elenco (figura famosa trocada pelo papel, elenco vazio) não é nossa para mexer
+  const minhas = (x: string) => conhecidos.some((f) => x.includes(f.nome) || x.includes(f.canonica)) || (conhecidos.length > 0 && !/\b\p{Lu}\p{Ll}+,/u.test(x.replace(/^\s*(?:Identity|Visible[^:]*|[^:]*consistent design):\s*/u, '')))
+  for (const re of IDENTIDADES) t = t.replace(re, (m: string, ...g: unknown[]) => { if (!minhas(m)) return quem.alguem ? m : ''; const i = g[g.length - 2] as number; if (lugar < 0) lugar = i; return ' \u0001' })
+  const presentes = quem.nomes.map((n) => conhecidos.find((f) => f.nome === n)).filter((f): f is FichaDoPlano2612 => !!f).slice(0, 2)
+  const frase = presentes.map((f) => (a.foto ? ' The same main character appears in this scene, consistent design: ' : ' Identity: ') + f.canonica.replace(/[\s.]+$/u, '') + '.').join('')
+  if (t.includes('\u0001')) t = t.replace(' \u0001', () => frase).split(' \u0001').join('')
+  else if (frase && !presentes.every((f) => t.includes(f.canonica))) t = a.foto ? t.replace(/(?=\s+(?:9:16|16:9) )|$/u, () => frase) : t.replace(/(?=\s+(?:no readable text|any writing on it|Mouth closed))|$/u, () => frase)
+  if (quem.alguem) { t = t.replace(SEM_GENTE, ''); if (a.foto) t = t.replace(NINGUEM_ALI, '') } else t = t.replace(BOCA, '').replace(ATUAM, '').replace(VESTEM, '')
+  return t === texto ? texto : t.replace(/([.!?])(?:\s*[,.;])+(?=\s|$)/gu, '$1').replace(/[^\S\n]{2,}/gu, ' ').replace(/[^\S\n]+(?=[.,;])/gu, '')
+}
+
+const LINHA = /^(\d+(?:\.\d+)?-\d+(?:\.\d+)?\s+s\s+\(shot\s+\d+,\s+hard\s+cut\):\s)(.*)$/u
+/** O pedido inteiro de um bloco: cada linha de plano por si; o cabeçalho não muda. Sem linhas de plano, o pedido é de um plano só. */
+export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612): string {
+  if (modo !== 'public' || !elenco.length || typeof prompt !== 'string') return prompt
+  const linhas = prompt.split('\n')
+  return linhas.some((l) => LINHA.test(l)) ? linhas.map((l) => { const m = LINHA.exec(l); return m ? m[1] + planoFiel2612(m[2], elenco, { foto: false }) : l }).join('\n') : prompt
+}
+/** O texto de uma foto de cena. A folha do personagem (a foto dele sozinho) não passa por aqui. */
+export function fotoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612): string {
+  if (modo !== 'public' || !elenco.length || typeof prompt !== 'string' || /character reference sheet/iu.test(prompt)) return prompt
+  const [cena, ...resto] = prompt.split('\n')
+  return [planoFiel2612(cena, elenco, { foto: true }), ...resto].join('\n')
+}
+void escapa
