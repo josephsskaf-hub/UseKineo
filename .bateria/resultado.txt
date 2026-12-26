@@ -1,0 +1,33 @@
+execucao 51998222963
+== test-credito-conversao-banco-2612.mjs
+VERMELHO
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sobreviveu
++ actual - expected
+
++ [
++   'a compra não confere o que foi lido',
++   'a mesma sessão concede de novo',
++   'o sorteio com o começo da troca esquecido',
++   'o desfazer confere antes de travar'
++ ]
+- []
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-conversao-banco-2612.mjs:192:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'a compra não confere o que foi lido',
+    'a mesma sessão concede de novo',
+    'o sorteio com o começo da troca esquecido',
+    'o desfazer confere antes de travar'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
