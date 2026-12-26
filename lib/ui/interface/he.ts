@@ -487,6 +487,7 @@ export const DICT: Record<string, string> = {
   'That is already your plan.': 'זו כבר התוכנית שלכם.',
   'No active subscription found on this account.': 'לא נמצא מנוי פעיל בחשבון הזה.',
   'Could not switch the plan right now. Nothing was changed — please try again.': 'לא ניתן להחליף תוכנית כרגע. שום דבר לא השתנה. נסו שוב.',
+  'Your subscription was switched, but your account has not updated yet. Press the same button again to finish it. You will not be charged twice.': 'המינוי שלכם הוחלף, אבל החשבון עדיין לא עודכן. לחצו שוב על אותו כפתור כדי לסיים. לא תחויבו פעמיים.',
   'Restaurant': 'מסעדה',
   'Product': 'מוצר',
   'AI-generated visual concepts · not client results.': 'קונספטים חזותיים שנוצרו ב-AI · לא תוצאות של לקוחות.',
