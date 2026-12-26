@@ -8,7 +8,7 @@
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
-export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v4'
+export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v6'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
@@ -177,17 +177,20 @@ const MARCA = 'KEY OBJECT:'
 /** Onde a pessoa fica só entra quando a cena diz que alguém está usando ESTE objeto: "the driver sits in the cab" poria um motorista no caminhão parado na porta da igreja, e "a mechanic sits on a wooden crate beside the biplane" não é uma piloto. */
 const GUIA = 'driv(?:es?|ing)|drove|rid(?:es?|ing)|rode|pilot(?:s|ed|ing)|fl(?:ies|ew|ying)|row(?:s|ed|ing)|paddl(?:es?|ed|ing)|steer(?:s|ed|ing)|sail(?:s|ed|ing)|pedal(?:s|ed|ing)|operat(?:es?|ed|ing)', TOCA = '|play(?:s|ed|ing)', INSTRUMENTO = /(?:piano|organ|guitar|violin|cello|harp|drum|accordion|trumpet)s?$/i, COMANDO = 'cockpit|cab|saddle|controls|helm|wheel|throttle|oars?|handlebars|reins|keys|keyboard|pedals|tiller'
 const AO_LADO = "(?:\\s+(?!(?:over|above|past|around|towards?|to|from|beside|near|next|behind|under|beneath|below|across|through|along|into|onto|by|away|off|of|out|with|after|before|and|or|but|while|as|in|on|at)(?![\\p{L}]))[\\p{L}'’-]+){0,3}?\\s+[\\p{L}-]*"
+/** A ficha de uso diz onde a pessoa se SENTA: quem está em pé, de joelhos ou deitado na cena não recebe essa ordem ("he stands in the boat and casts his net"). */
+const EM_PE = /\b(?:stand(?:s|ing)?|stood|kneel(?:s|ing)?|knelt|crouch(?:es|ing|ed)?|leans? (?:over|out)|leaning (?:over|out)|lies|lying|lay|sleep(?:s|ing)|slept|walks?|walking|dances?|dancing)\b/i
 const OUTRO_VEICULO = /\b(?:planes?|airplanes?|aircraft|helicopters?|balloons?|airships?|gliders?|rockets?|cars?|trucks?|vans?|bus(?:es)?|taxis?|trains?|trams?|bicycles?|bikes?|motorcycles?|scooters?|tractors?|carriages?|wagons?|carts?|sleds?|sleighs?|boats?|ships?|canoes?|kayaks?|rafts?|submarines?|ferry|ferries|horses?|donkeys?|camels?|sailboats?)\b/gi
 function usando(l: string, o: ObjetoDaHistoria2512): boolean {
+  if (EM_PE.test(l)) return false
   const guia = INSTRUMENTO.test(o.nome) ? GUIA + TOCA : GUIA, formas = formasDe(o.nome, o.visual, o.palavras), alvo = formas.map(escapa).join('|'), tem = (re: string, f = 'iu') => new RegExp(re, f).test(l), fim = '(?![\\p{L}\\p{N}-])'
   if (tem(`(?<![\\p{L}])(?:${guia})${AO_LADO}(?:${alvo})${fim}`)) return true
   // o comando (cabine, volante) é deste objeto quando a cena não mostra outro veículo, ou quando ela diz de quem ele é
   const outro = [...l.matchAll(OUTRO_VEICULO)].some((m) => !formas.some((f) => m[0].toLowerCase().replace(/s$/, '').endsWith(f.replace(/s$/, '')))), comando = `(?:${COMANDO})${fim}${outro ? `\\s+of\\s+(?:the|an?|his|her|its|their)\\s+(?:[\\p{L}-]+\\s+){0,3}?[\\p{L}-]*(?:${alvo})${fim}` : ''}`
-  if (tem(`(?<![\\p{L}])(?:sits?|sitting|seated|sat|climb(?:s|ed|ing)?|stand(?:s|ing)?|stood)\\s+(?:(?:in|into|on|onto|at|inside|astride)${AO_LADO}(?:(?:${alvo})${fim}|${comando})|behind${AO_LADO}${comando})`)) return true
+  if (tem(`(?<![\\p{L}])(?:sits?|sitting|seated|sat|climb(?:s|ed|ing)?)\\s+(?:(?:in|into|on|onto|at|inside|astride)${AO_LADO}(?:(?:${alvo})${fim}|${comando})|behind${AO_LADO}${comando})`)) return true
   if (tem(`(?<![\\p{L}])(?:in|inside)\\s+(?:the|an?|his|her|its|their)\\s+(?:[\\p{L}-]+\\s+)?(?=cockpit|cab)${comando}|(?<![\\p{L}])(?:pulls?|pushes|grips?|works?)\\s+(?:the|his|her|its|both)\\s+(?:[\\p{L}-]+\\s+)?(?=throttle|wheel|oar|controls|handlebars|reins|pedals)${comando}`)) return true
   if (tem(`(?<![\\p{L}])(?:${alvo})\\s+(?:[\\p{L}]+ly\\s+)?(?:takes?\\s+off|took\\s+off|lifts?\\s+off|fl(?:ies|ew|ying)|climbs|races|racing|speeds|glid(?:es|ing)|sails|driv(?:es|ing))${fim}`)) return true
   // sem dizer o quê ("She flies low over the ice"): vale para uma pessoa, e só se a cena não mostra outro veículo
-  return tem(`(?<![\\p{L}])(?:[Hh]e|[Ss]he|[Tt]hey|[Tt]he (?:pilot|driver|rider|captain|sailor|cyclist)|(?!(?:The|An?|His|Her|Its|Their)(?![\\p{L}]))[A-Z][\\p{L}]+)\\s+(?:[\\p{L}]+ly\\s+)?(?:${guia}|takes?\\s+off|took\\s+off)${fim}`, 'u') && !outro
+  return tem(`(?<![\\p{L}])(?:[Hh]e|[Ss]he|[Tt]hey|[Tt]he (?:pilot|driver|rider|captain|sailor|cyclist)|(?!(?:The|An?|His|Her|Its|Their)(?![\\p{L}]))[A-Z][\\p{L}]+)\\s+(?:[\\p{L}]+ly\\s+)?(?:${guia}${fim}|(?:takes?|took)\\s+off(?=\\s*(?:$|[.,;!?])|\\s+(?:from|into|over|across|towards?|at|in|on|again|and|as|for|with)(?![\\p{L}])))`, 'u') && !outro
 }
 const NINGUEM = /\b(?:not|never|nor|neither|refuses?|empty|vacant|unoccupied|unmanned|abandoned|deserted|parked|nobody|no[ -]one|no (?:pilot|driver|rider|player|captain|crew|person|people)|without (?:a |an |its |the |any )?(?:pilot|driver|rider|player|captain|crew|person|people|anyone))\b|n['’]t\b/i
 const emUso = (cenas: string, o: ObjetoDaHistoria2512): boolean => cenas.split('\n').some((l) => !NINGUEM.test(l) && usando(l, o))
