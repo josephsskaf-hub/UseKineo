@@ -3405,7 +3405,7 @@ ${prompt}`) } catch { return null } })()
         const authorized = await verifyKling4PromoReservation(cinematicAdmin, { userId: user.id, jobId: generationId, kind: 'film', seconds: duration })
         return { ok: authorized, balance, insufficient: false, error: authorized ? '' : 'promotion reservation unavailable' }
       }
-      const { data, error } = episodioPago2612 ? await debitarDaTemporada2612({ runId: episodioPago2612.run, userId: user.id, renderId: billingReference, cost: creditCost }) : await debitVideoCredits(supabase, {
+      const { data, error } = episodioPago2612 ? await debitarDaTemporada2612({ runId: episodioPago2612.run, userId: user.id, renderId: billingReference, cost: creditCost, generationId }) : await debitVideoCredits(supabase, {
         userId: user.id,
         renderId: billingReference,
         cost: creditCost,

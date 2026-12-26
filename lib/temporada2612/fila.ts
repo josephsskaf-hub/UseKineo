@@ -44,6 +44,11 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
     if (q.error || q.data !== true) { if (q.error) console.error('[temporada] close:', x.id, q.error.message); return }
     r.falhas++
     await ev('season_run_failed', x.user_id, x.generation_id, { order_id: x.order_id, run_id: x.id, episode: x.episode, attempt: x.attempt, reason: motivo.slice(0, 160), lost: perdido })
+    if (x.take === 2) {
+      // Três falhas no refeito: o banco devolve o original e a vez da pessoa, e fecha a temporada se ela já estava inteira. A CEO fica sabendo.
+      const o = await db.from(RUNS).select('remake_requested_at').eq('order_id', x.order_id).eq('episode', x.episode).eq('status', 'delivered').maybeSingle()
+      if (!o.error && o.data && !(o.data as { remake_requested_at: string | null }).remake_requested_at) { await ev('season_remake_failed', x.user_id, x.generation_id, { order_id: x.order_id, episode: x.episode }); return }
+    }
     await muda(ORDERS, x.order_id, { next_run_at: iso(d.agora() + (motivo.startsWith('render_') ? 0 : DE_NOVO_MS)) })
   }
   try {
@@ -94,11 +99,11 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
         else if (debito !== 'unknown' && idade > PENDENTE_VELHA_MS && !await foiGuardado()) await falhou(x, debito === 'refunded' ? 'dispatch_refunded' : 'dispatch_lost')
         continue
       }
-      // O filme pronto vale antes de qualquer leitura do débito.
+      // Filme pronto só vale com a cobrança desta tentativa de pé. O banco confere de novo, e confere também que o filme é o desta geração.
       let filme = x.render_id
       if (!filme) { const m = await db.from('events').select('metadata').in('name', MONTADO).eq('session_id', gera).order('created_at', { ascending: false }).limit(1); const id = ((m.data ?? [])[0] as { metadata?: { render_id?: unknown } } | undefined)?.metadata?.render_id; if (typeof id === 'string' && id) { filme = id; await muda(RUNS, x.id, { render_id: id }) } }
       const v = filme ? await db.from('videos').select('id, status, video_url, final_video_url').eq('user_id', x.user_id).eq('render_id', filme).maybeSingle() : null, video = v?.data as { id: string; status?: string; video_url?: string; final_video_url?: string } | null | undefined
-      if (video?.status === 'completed' && (video.final_video_url || video.video_url)) { await entregue(x, video.id); continue }
+      if (debito === 'live' && video?.status === 'completed' && (video.final_video_url || video.video_url)) { await entregue(x, video.id); continue }
       if (debito === 'refunded') { if (!await foiGuardado()) await falhou(x, 'render_refunded'); continue }
       if (debito === 'unknown' || idade <= SEM_FILME_MS) continue
       if (debito === 'none') { if (!await foiGuardado()) await falhou(x, 'render_timeout'); continue }

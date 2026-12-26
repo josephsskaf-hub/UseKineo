@@ -15,8 +15,8 @@ export type Pedido = { id: string; user_id: string; status: 'active' | 'paused' 
 export const PEDIDO_COLUNAS = 'id, user_id, status, title, bible, choices, language, duration, episodes_total, episodes_open, episodes_delivered, face_video_id, face_owner_id, next_run_at'
 export type EstadoDaGravacao = 'pending' | 'dispatched' | 'parked' | 'stuck' | 'delivered' | 'failed' | 'replaced'
 export type Gravacao = { id: string; order_id: string; user_id: string; episode: number; take: number; attempt: number; status: EstadoDaGravacao; generation_id: string | null; resume_generation_id: string | null; reserve: 'none' | 'reserved' | 'charged' | 'released'; credits: number
-  script: string | null; render_id: string | null; video_id: string | null; error: string | null; started_at: string; dispatched_at: string | null; parked_at: string | null }
-export const GRAVACAO_COLUNAS = 'id, order_id, user_id, episode, take, attempt, status, generation_id, resume_generation_id, reserve, credits, script, render_id, video_id, error, started_at, dispatched_at, parked_at'
+  script: string | null; render_id: string | null; video_id: string | null; /** A pessoa pediu de novo: este continua valendo até o novo chegar. */ remake_requested_at: string | null; error: string | null; started_at: string; dispatched_at: string | null; parked_at: string | null }
+export const GRAVACAO_COLUNAS = 'id, order_id, user_id, episode, take, attempt, status, generation_id, resume_generation_id, reserve, credits, script, render_id, video_id, remake_requested_at, error, started_at, dispatched_at, parked_at'
 export const VIVAS: readonly EstadoDaGravacao[] = ['pending', 'dispatched', 'parked', 'stuck']
 const viva = (r: Gravacao) => VIVAS.includes(r.status)
 
@@ -27,16 +27,18 @@ export const PREFIXO_DA_GRAVACAO = SERIE_AUTO_GENERATION_PREFIX + 'season-'
 export type Passo = { tipo: 'gravar'; episodio: number; roteiro: string | null } | { tipo: 'esperar' } | { tipo: 'pronto' } | { tipo: 'parar'; motivo: string }
 /** O que fazer agora com este pedido. O rosto vem primeiro: sem piloto, só o episódio 1 é gravado, e os outros esperam por ele. */
 export function proximosPassos(p: Pick<Pedido, 'episodes_total' | 'episodes_open' | 'face_video_id'>, runs: readonly Gravacao[]): Passo[] {
-  const entregue = new Set(runs.filter(r => r.status === 'delivered').map(r => r.episode)), emCurso = runs.filter(viva)
-  if (entregue.size >= p.episodes_total) return [{ tipo: 'pronto' }]
+  const prontos = runs.filter(r => r.status === 'delivered'), refazer = new Set(prontos.filter(r => r.remake_requested_at).map(r => r.episode)), entregue = new Set(prontos.map(r => r.episode)), emCurso = runs.filter(viva)
+  if (entregue.size >= p.episodes_total && !refazer.size) return [{ tipo: 'pronto' }]
   const passos: Passo[] = []
   for (let n = 1; n <= Math.min(p.episodes_open, p.episodes_total) && emCurso.length + passos.length < DOIS_POR_VEZ; n++) {
-    if (entregue.has(n) || emCurso.some(r => r.episode === n)) { if (n === 1 && !p.face_video_id && !entregue.has(1)) break; continue }
+    if ((entregue.has(n) && !refazer.has(n)) || emCurso.some(r => r.episode === n)) { if (n === 1 && !p.face_video_id && !entregue.has(1)) break; continue }
     // As tentativas são do original ou do refeito, cada um com as suas. O banco confere de novo.
-    const antes = runs.filter(r => r.episode === n), versao = 1 + antes.filter(r => r.status === 'replaced').length, falhas = antes.filter(r => r.status === 'failed' && r.take === versao).length
+    const antes = runs.filter(r => r.episode === n), versao = refazer.has(n) ? 2 : 1, falhas = antes.filter(r => r.status === 'failed' && r.take === versao).length
+    // Refeito que falhou três vezes: o banco já desistiu dele e o original fica. Não é motivo para parar a temporada.
+    if (falhas >= MAX_TENTATIVAS && versao === 2) continue
     if (falhas >= MAX_TENTATIVAS) return [{ tipo: 'parar', motivo: 'attempts_exhausted_episode_' + n }]
     // O roteiro que já foi escrito serve de novo: a falha foi do filme, não do texto. Refeito a pedido escreve outro.
-    const ultima = [...antes].sort((a, b) => b.attempt - a.attempt)[0]
+    const ultima = antes.filter(r => r.take === versao).sort((a, b) => b.attempt - a.attempt)[0]
     passos.push({ tipo: 'gravar', episodio: n, roteiro: ultima?.status === 'failed' ? ultima.script : null })
     if (n === 1 && !p.face_video_id) break
   }
