@@ -8,7 +8,7 @@
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
-export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v10'
+export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v11'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
@@ -153,7 +153,9 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
   // uma cena só não troca de objeto no meio do filme
   const cenasDele = planos.map((p, i) => ({ p, mostra: mostra(p, cita(nome, visual, palavras)), apontada: apontadas.has(i + 1) })).filter((x) => x.mostra), dentro = cenasDele.filter((x) => x.apontada)
   if (dentro.length < 2) return nao('uma_cena_so')
-  return { objeto: { nome, visual, um: o?.one === true, palavras, fora: cenasDele.filter((x) => !x.apontada).map((x) => x.p) }, recusa: null }
+  // "the only golden key among dozens of ordinary keys": é a única dourada, não a única chave. Com o plural na história ou nas cenas, ninguém conta
+  const outros = new RegExp(`(?<![\\p{L}])${escapa(n)}(?:s|es)(?![\\p{L}])`, 'iu').test([f.historia, ...planos].join('\n'))
+  return { objeto: { nome, visual, um: o?.one === true && !outros, palavras, fora: cenasDele.filter((x) => !x.apontada).map((x) => x.p) }, recusa: null }
 }
 
 /** O modelo que fica depois de 14/01/2027, uma tentativa, 5 s: quem espera é a foto da primeira cena. */
@@ -183,6 +185,8 @@ const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever t
 export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | undefined, teto = 20_000): string {
   if (!o || typeof pedido !== 'string') return pedido
   const i = pedido.indexOf('\n'), cenas = i < 0 ? '' : pedido.slice(i), ficha = fichaDoPedido(o)
+  // o bloco mostra outro exemplar (o carro de corrida de verdade ao lado do de brinquedo): "onde o carro aparecer é o mesmo" valeria para os dois
+  if (o.fora.some((p) => limpa(cenas).includes(p))) return pedido
   if (pedido.includes(ficha) || !cenas.split('\n').some((l) => estaNaCena(l, o))) return pedido
   return pedido.length + ficha.length > teto ? pedido : pedido.slice(0, i) + ficha + cenas
 }
