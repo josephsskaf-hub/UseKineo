@@ -120,13 +120,13 @@ declare
   v_com_o_saldo boolean := false;
   v_a_mais integer;
 begin
-  -- Com a linha da conta travada: uma compra que está trocando a regra agora termina antes, e o crédito volta já pela regra dela.
-  select credit_rule into v_regra from public.profiles where id = p_user for update;
-  if v_regra is distinct from 'segundo' or p_unit = 'segundo' or coalesce(p_back, 0) <= 0 then
+  -- O que saiu por segundo volta igual, e o episódio de temporada volta para a reserva da temporada, não para o saldo: nesses dois a conta nem é travada.
+  if p_unit = 'segundo' or coalesce(p_back, 0) <= 0 or exists (select 1 from public.season_charges where render_id = p_render) then
     return 0;
   end if;
-  -- Episódio de temporada volta para a reserva da temporada, não para o saldo.
-  if exists (select 1 from public.season_charges where render_id = p_render) then
+  -- Com a linha da conta travada: uma compra que está trocando a regra agora termina antes, e o crédito volta já pela regra dela.
+  select credit_rule into v_regra from public.profiles where id = p_user for update;
+  if v_regra is distinct from 'segundo' then
     return 0;
   end if;
   -- Parte desta cobrança voltou e não foi por aqui: voltou antes da troca, dentro do saldo que ela converteu. O início passa a ser aquele saldo, mais os restos que já continuaram dele.
