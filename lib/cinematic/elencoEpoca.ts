@@ -22,6 +22,7 @@
 //   · corrigirFalsosAmigos: história em PT/ES/FR/IT com "geleia/gelatina/jalea/gelée" e sem água-viva → "jellyfish" no prompt vira // KINEO-ELENCO-EPOCA-2710
 //     criatura de gelatina. Tabela pequena, só casos conhecidos. // KINEO-ELENCO-EPOCA-2710
 // Sem nome, sem época e sem falso amigo: os prompts voltam byte a byte. Guardião: scripts/test-elenco-epoca-2710.mjs. // KINEO-ELENCO-EPOCA-2710
+import { comoGente2612 } from '@/lib/cinematic/papelDeBicho2612' // KINEO-PAPEL-DE-BICHO-2612
 import { sanitizeRealPeople } from '@/lib/hollywood/realPeople' // KINEO-QUALIDADE-TODOS-MOTORES-2910 — pure sanitization, including Ads client. // KINEO-ELENCO-EPOCA-2710 — pessoa real famosa nunca vira "named character" (sem semelhança)
 import { figuraFiel, descricaoFielDoSer, nomesPersonificados, descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis' // KINEO-JUIZ-REFAZ-2810 — anatomia fiel por espécie + figuras conhecidas: o mascote ("big round friendly eyes and a short tail") morreu aqui
 import { semRotulosDeSecao, PALAVRAS_DE_SECAO, pessoasPossessivas, falaCitaPessoa, cenaMostraPessoa } from '@/lib/cinematic/pessoasDaNarracao' // KINEO-ELENCO-MARCADOR-2910
@@ -677,7 +678,7 @@ export function personagensNomeados(textoIngles: string, epoca: Epoca | null = n
   return saida.map((p, i) => ({ ...p, protagonista: i === 0 })) // KINEO-JUIZ-REFAZ-2810 — quem mais age entre os que FICARAM é o protagonista (era `i === 0` do mapa, antes do filtro)
 } // KINEO-ELENCO-EPOCA-2710
 
-const SEM_NOME_RE = new RegExp(String.raw`\b(?:a|an|the|one)\s+((?:(?:sad|happy|young|little|tiny|small|big|old|elderly|teenage|brave|clever|lonely|curious|shy|kind|poor|rich|tall|short|scared|sleepy|tired|exhausted|weary|nervous|quiet|lost|late|lone|lonely|middle-aged|cheerful|grumpy|mysterious|friendly|wise|night-shift|night)\s+){0,3}(?:${PESSOAS}))\b`, 'i') // KINEO-ELENCO-EPOCA-2710
+const SEM_NOME_RE = new RegExp(String.raw`\b(?:a|an|the|one)\s+((?:(?:sad|happy|young|little|tiny|small|big|old|elderly|teenage|brave|clever|lonely|curious|shy|kind|poor|rich|tall|short|scared|sleepy|tired|exhausted|weary|nervous|quiet|lost|late|lone|lonely|middle-aged|cheerful|grumpy|mysterious|friendly|wise|night-shift|night)\s+){0,3}(?:${comoGente2612(PESSOAS)}))\b`, 'i') // KINEO-ELENCO-EPOCA-2710
 /** Protagonista SEM nome ("a tired commuter", "a young man"): o 1º papel humano do texto em inglês. */ // KINEO-ELENCO-EPOCA-2710
 // KINEO-IDEIA-FICHA-ASSUNTO-1211 (A) — filme pago "Jonathan" (12/11, Kling 4): "older than the first photograph of a person" virou "the person, a
 // person in their thirties with short reddish hair…" de costas no plano 2. O papel sem nome era o 1º "artigo + substantivo de gente" do texto, em

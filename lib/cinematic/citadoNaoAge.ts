@@ -8,6 +8,7 @@
 // nunca fala, nunca é apresentado ("named Tommy", "a girl, Amna") nem descrito ("Kennedy, the president"). Na dúvida, o nome fica: é o comportamento antigo.
 // Pessoa real que age ("Kennedy waved") continua com ficha. Módulo puro: quem chama passa o verbo da própria camada.
 
+import { comoGente2612 } from '@/lib/cinematic/papelDeBicho2612' // KINEO-PAPEL-DE-BICHO-2612
 const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Papéis humanos sem nome (a mesma lista de lib/cinematic/elencoEpoca). */
@@ -22,7 +23,7 @@ export const PALAVRAS_NUNCA_NOME: readonly string[] = 'essential|essentials|mora
 /** O papel sem nome que abre a história agindo ("A mystery woman filmed…" → "woman"), ou null. */
 export function papelQueAbre(texto: string, verbo: RegExp): string | null {
   const t = String(texto ?? '').replace(/^[^\p{L}]+/u, '')
-  const m = new RegExp(`^(?:A|An|One|The)\\s+(?:[\\p{Ll}-]+\\s+){0,3}(${PAPEIS})(?![\\p{L}\\p{N}'’-])\\s+`, 'u').exec(t)
+  const m = new RegExp(`^(?:A|An|One|The)\\s+(?:[\\p{Ll}-]+\\s+){0,3}(${comoGente2612(PAPEIS)})(?![\\p{L}\\p{N}'’-])\\s+`, 'u').exec(t)
   if (!m) return null
   return verbo.test(t.slice(m[0].length)) ? m[1] : null
 }
