@@ -3745,7 +3745,7 @@ export async function POST(req: NextRequest) {
       const semFala2412 = () => rejectBeforeProviderSubmission(NextResponse.json({ error: 'The characters could not talk in this film, so it was not assembled; see the credit details below. Your script is kept.', code: 'cinematic_dialogue_unverified' }, { status: 502 }))
       if (composeClipUrls !== clipUrls || !falaLongaCompleta2412(clipUrls, cinematicBirthClaim?.falModels)) return semFala2412()
       const ouvir2412 = (u: string) => transcribeClipWithTimestampsAndDuration(u).catch(() => ({ words: [] as WhisperWord[], durationSeconds: null as number | null }))
-      const conferir2412 = async (u: string, k: number) => { const lido = await ouvir2412(u); return { lido, nota: conferirTrecho2412(lido.words.map((w) => w.word), falaLonga2412.falas[k], lido.durationSeconds) } }
+      const conferir2412 = async (u: string, k: number) => { const lido = await ouvir2412(u); return { lido, nota: conferirTrecho2412(lido.words.map((w) => w.word), falaLonga2412.falas[k], lido.durationSeconds, falaLonga2412.falas.flat(2)) } }
       const trechos2412 = await Promise.all(clipUrls.map(async (u, k) => { const a = await conferir2412(u, k); return a.nota.ok ? a : conferir2412(u, k) })) // não passou: escuta mais uma vez antes de devolver o crédito
       const lidos = trechos2412.map((t) => t.lido), notas = trechos2412.map((t) => t.nota)
       void writeServerEvent({ name: 'fala_longa_30_2412_conferida', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId, metadata: { generation_id: generationId, versao: falaLonga2412.versao, trechos: notas } }).catch(() => false)
