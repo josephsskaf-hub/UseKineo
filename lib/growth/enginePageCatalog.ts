@@ -7,11 +7,12 @@ import { engineIsPaidPlansOnly } from '@/lib/engineLaunch' // KINEO-S25-ABRE-202
 import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch' // KINEO-RODAPE-SEEDANCE-0212
 import { STANDARD_FILM_NAME as STANDARD_FILM_NAME_0212 } from '@/lib/seo/citacoesRotina1711' // KINEO-RODAPE-SEEDANCE-0212 — 'MiniMax H3 Turbo' com o H3 Turbo público
 import { CLIP_S25_PUBLIC } from '@/lib/clips/clipLaunch' // KINEO-S25-CLIPES-2026-10-06 — o interruptor único do clipe do 2.5
-import { FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { STARTER_MONTH, MARKETING_REFERENCE_SECONDS, creditsPerReferenceVideo, videosPerMonth } from '@/lib/marketingPrice'
+import { FREE_FILM_LABEL, swapFreeTierCopy as ft, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, TRIAL_FREE_FILM_CREDITS, creditsPerReferenceVideo, videosPerMonth, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { STARTER_MONTH, MARKETING_REFERENCE_SECONDS } from '@/lib/marketingPrice'
 import { ENGINE_LANDING_LABELS, type EngineLandingParam } from '@/lib/growth/engineLandingIntent'
 // KINEO-MOTORES-GEO-2026-10-06 — a camada citável das páginas de motor (resposta, tabela de preço, comparação direta).
-import { TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
+import { TIER_PRICES } from '@/lib/checkoutPricing'
 import type { Quality } from '@/lib/credits/engineCost'
 import { buildEngineCitation, dayMonthYear, type CitationPlan, type EngineCitation } from '@/lib/seo/engineCitation'
 // KINEO-GEO-RODADA3-2026-10-08 — o tempo das cenas geradas sai do Kineo AI Video Index (era uma faixa digitada).

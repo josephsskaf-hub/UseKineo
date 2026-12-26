@@ -10,8 +10,9 @@
 //   · níveis do Studio Ads: os nomes diferem entre o modo simples e o completo do montador → a guia descreve sem nomear;
 //   · 16 línguas: a lista sai de NARRATION_LANGUAGES; os motores de voz própria só falam en/pt/es (HOLLYWOOD_LANGUAGES);
 //   · tradução automática, dublagem de vídeo enviado e clone de voz NÃO existem no fluxo de filme → a guia diz que não.
-import { STARTER_MONTH, STARTER_CREDITS } from '@/lib/marketingPrice'
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer'
+import { STARTER_MONTH } from '@/lib/marketingPrice'
+import { STARTER_CREDITS, TRIAL_GRANT_CREDITS_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 import { MONEY_BACK_GUARANTEE } from '@/lib/checkoutPricing'
 import { NARRATION_LANGUAGES, HOLLYWOOD_LANGUAGES } from '@/lib/textLanguage'
 import { VIDEO_ENGINE_LIST_COPY } from '@/lib/engineLaunch'

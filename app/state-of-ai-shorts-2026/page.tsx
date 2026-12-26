@@ -21,7 +21,8 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente que a home e as 13
 // páginas de intenção usam, nunca uma cópia. Ver o bloco de comentário no corpo.
 import AgencyVolumeBridge from '@/components/AgencyVolumeBridge'

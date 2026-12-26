@@ -11,7 +11,7 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { CITATION_BASE, CITATION_CTA, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_TRIAL, CITATION_WATERMARK } from '@/lib/growth/citationAnswers'
 import { VS_LOTE_0112_ANSWERS } from '@/lib/growth/vsLote0112Answers'
 import { KINEO_FREE_FILM_LINE, KINEO_REFERENCE_COSTS, KINEO_ROWS } from '@/lib/growth/vsRivaisAnswers'
-import { getFreeTierOffer } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { dayMonthYear } from '@/lib/seo/engineCitation'
 import {
   SEO_LOTE_0112_CHECKED_ISO, VS_LOTE_0112_BEST_IDS, VS_LOTE_0112_PAGES, VS_LOTE_0112_RIVALS,

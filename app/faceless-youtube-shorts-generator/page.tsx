@@ -12,7 +12,8 @@ import CitableHubShell, { HUB_CARD, HUB_MUTED, HUB_PRIMARY, HUB_SECONDARY, HUB_T
 import { BRAND_WITH_DOMAIN } from '@/lib/brandIdentity'
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { AFTER_THE_FILM_FACT, NOT_A_FIT } from '@/lib/kineoFacts'
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
+import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { money, usd } from '@/lib/seo/engineCitation'
 import { BASE, HUB_PAGES, hubEngine, hubPlans } from '@/lib/seo/citableHubPages'

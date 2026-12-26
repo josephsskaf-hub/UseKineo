@@ -9,7 +9,8 @@ import {
   CITATION_CTA, CITATION_PLANS, CITATION_TRIAL, CITATION_WATERMARK, citationSignupHref, type CitationAnswer,
 } from '@/lib/growth/citationAnswers'
 import { buyCreatorCopy } from '@/lib/growth/buyCreatorOffer'
-import { FREE_FILM_LABEL, getFreeTierOffer } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { dayMonthYear } from '@/lib/seo/engineCitation'
 import { VS_ALT_REVIEWED_ISO, VS_COMPETITORS, type VsAlternativeId, type VsSourcedFact } from '@/lib/seo/vsAlternatives1310'
 // KINEO-VS-NOVOS-1610 — Google Flow e Dreamina usam esta MESMA tabela (fatos com fonte e data de 15/10); a CapCut ganha

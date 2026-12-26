@@ -6,7 +6,7 @@
 //
 // A oferta do primeiro mês é lida do relógio a cada chamada, então ela some sozinha quando termina.
 // PURO: sem banco e sem rede. Nenhum preço ou crédito digitado aqui.
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { KLING4_PAID_CREDITS } from '@/lib/kling4PaidPricing'
 import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { RENDER_TIME_MEDIDO, RENDER_TIME_TYPICAL } from '@/lib/pricingConfianca3011'

@@ -1,10 +1,11 @@
 import { standardFilmFaq0212 } from '@/lib/seo/standardFilmFaq0212'
 import { BUYER_2011 } from '@/lib/seo/buyerAnswers2011'
 import type { Engine } from '@/lib/growth/enginePageCatalog'
-import { creditsPerReferenceVideo, STARTER_MONTH } from '@/lib/marketingPrice'
+import { STARTER_MONTH } from '@/lib/marketingPrice'
+import { creditsPerReferenceVideo, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
-import { TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_SECONDS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
+import { TRIAL_FREE_FILM_SECONDS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 const standard15 = standardFilmFaq0212()
 const cost = creditsPerReferenceVideo('cinematic_ai')
 export const H3_TURBO_PAGE_UPDATED = '2026-12-10'

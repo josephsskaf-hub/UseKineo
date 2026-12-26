@@ -1,5 +1,5 @@
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { engineLabelFor } from '@/lib/engineLabel'
 
 /** Engine answer for the paid standard workflow. The free trial and manually selected engines have separate offers. */

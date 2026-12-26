@@ -2,9 +2,9 @@ import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME } from './citacoesRotina1711'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
-import { STARTER_CREDITS, STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
-import { TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
+import { STARTER_CREDITS, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 
 // KINEO-TRAFEGO-2310 — GEO-2, checked against the current billing sources.
 // USD is the reference price. Brazil settles in BRL; no payment behavior changes here.

@@ -32,9 +32,9 @@ import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE
 // PROVA-SOCIAL-REAL-2026-07-02 — client badge with real DB counts; self-hides
 // when the numbers are low or the stats API fails, so the footer stays honest.
 import LiveStatsBadge from '@/components/LiveStatsBadge'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { footerBusinessDestinationForHref } from '@/lib/growth/footerBusinessDiscovery'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 import { AVATAR_PUBLIC } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-28
 // SPRINT16H-B-C-2026-09-27 — as 8 páginas /ads/for/<segmento> (G1, em produção) só tinham
 // entrada pelo sitemap e entre si. Este rodapé é a única superfície global que já carrega o

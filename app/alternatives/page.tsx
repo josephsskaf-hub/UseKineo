@@ -16,7 +16,8 @@ import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import CostCalculatorLink from '@/components/CostCalculatorLink'
 import { COMPETITORS, COMPETITOR_SLUGS } from './[competitor]/page'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
@@ -25,7 +26,6 @@ import {
   ALTERNATIVE_JOB_PATHS,
   KINEO_ALTERNATIVES_SIGNUP_HREF,
 } from '@/lib/growth/alternativeJobChooser'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 // KINEO-GEO-RODADA3-2026-10-08 — o tempo de entrega sai do Kineo AI Video Index (mediana medida), não de uma faixa digitada.
 import { PRODUCT_TIME } from '@/lib/seo/measuredRenderTime'
 

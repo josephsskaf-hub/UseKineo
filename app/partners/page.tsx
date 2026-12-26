@@ -7,7 +7,8 @@ import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy' // KINEO-E4-CONS
 // falso. Os créditos de cadastro (TRIAL_CREDITS_SHOWN) pagam TRIAL_SEEDANCE15_FILMS filme(s) Seedance 1.5 de
 // TRIAL_FREE_FILM_SECONDS s com marca d'água; Kling/Veo/Studio pedem plano. Tudo derivado das fontes, e o pacote de
 // demonstração do parceiro (lib/partnerPack.ts) entra com a verdade do interruptor PARTNER_PACK_LIVE.
-import { TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { PARTNER_PACK_DAYS, PARTNER_PACK_LIVE, PARTNER_PACK_STAGE1_CREDITS, PARTNER_PACK_STAGE2_CREDITS } from '@/lib/partnerPack'
 // #486 — Public affiliate-recruiting landing. The page every outreach links to.
 // Explains the verified recurring model (rate = AFFILIATE_COMMISSION_PCT, 30% for affiliates who join from 14/10; earlier ones keep 40%), first-touch window and how to

@@ -18,9 +18,10 @@ import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/compone
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { VITRINE_ACERVO } from '@/lib/seo/vitrinePaginas1011'
-import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, SEEDANCE_SHORT_FILM_CREDITS, STARTER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { TEXT_TO_VIDEO_CAMPAIGN } from '@/lib/growth/textToVideoIntent'
-import { SEEDANCE_SHORT_FILM_CREDITS, SEEDANCE_SHORT_FILM_SECONDS, STARTER_CREDITS } from '@/lib/marketingPrice'
+import { SEEDANCE_SHORT_FILM_SECONDS } from '@/lib/marketingPrice'
 import { ANSWER_ENGINE_CREATION_ROUTER } from '@/lib/growth/answerEngineCreationRouter'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
 import { IDEA_FIRST_CSS } from '@/lib/seo/heroConversao6Paginas0712'

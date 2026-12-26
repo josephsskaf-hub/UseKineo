@@ -1,6 +1,7 @@
 import { ROUNDUP_TEXT_RELEASE, ROUNDUP_TEXT_REVIEWED } from '@/lib/seo/roundupText0612'
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
-import { TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_SEEDANCE15_FILMS, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
 import FromScratchShortsDefinition from '@/components/seo/FromScratchShortsDefinition'
 import YouTubeShortsPolicies from '@/components/seo/YouTubeShortsPolicies'
@@ -25,7 +26,7 @@ import { BUYER_2011, currentFilmLabel2011 } from '@/lib/seo/buyerAnswers2011'
 // + ItemList JSON-LD so Google and answer engines can lift the ranking.
 
 import type { Metadata } from 'next'
-import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, swapFreeTierCopy as ft, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
 // uma cópia. Ver o bloco no corpo. Client island; `force-static` segue valendo.
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via

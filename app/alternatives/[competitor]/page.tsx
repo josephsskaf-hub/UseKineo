@@ -23,7 +23,8 @@ import QusoDecisionSections, { QUSO_INTENT_CAMPAIGN } from './QusoDecisionSectio
 // back to search. The map and the lookup both live in lib/comparisons.ts, which
 // is the single source of truth for the comparison cluster.
 import { TOOLS, TOOL_ID_BY_ALTERNATIVES_SLUG, otherTool, pairsForTool } from '@/lib/comparisons'
-import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05
+import { swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05
+import { getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, TRIAL_CREDITS_SHOWN, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — o preço do Starter aparece dezenas de vezes
 // nesta página. Foi exatamente por ser digitado à mão que ele sobreviveu a
 // duas mudanças de tabela ($4.90 → $9.90 → $7) e continuou mentindo aqui
@@ -31,7 +32,6 @@ import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, TRI
 import { STARTER_MO, STARTER_MONTH } from '@/lib/marketingPrice'
 import { isEnterpriseAlternativeCompetitor } from '@/lib/growth/enterpriseAlternativeBusinessPath'
 import EnterpriseAlternativeBusinessPath from './EnterpriseAlternativeBusinessPath'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 // KINEO-GEO-RODADA3-2026-10-08 — o tempo de entrega sai do Kineo AI Video Index (mediana medida do motor-manchete, com p90 e
 // fonte); a faixa de minutos e a mediana velha do Kineo 1 saíram de todas as páginas de alternativa.
 import { PRODUCT_TIME } from '@/lib/seo/measuredRenderTime'

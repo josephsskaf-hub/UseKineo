@@ -11,7 +11,8 @@ import ExampleVideoPlayer from '@/app/examples/ExampleVideoPlayer'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
-import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
@@ -22,7 +23,6 @@ import {
   affiliateLandingContext,
   type PublicSearchParams,
 } from '@/lib/growth/affiliateLandingContext'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 import { heroConversaoAtiva } from '@/lib/seo/heroConversao6Paginas0712'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).

@@ -21,7 +21,8 @@
 import { isClipEngineKey, offeredSecondsFor, type ClipEngineKey } from '../clips/clipCatalog'
 import { CLIP_COSTS, clipCreditCost } from '../clips/clipPricing'
 import { MARKET_QUOTES, quotePlanListsModel, type MarketQuote } from '../clips/clipPriceVsMarket'
-import { creditCostForDuration, type Quality } from '../credits/engineCost'
+import { type Quality } from '../credits/engineCost'
+import { creditCostForDuration } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { supportedDurationsFor } from '../durationByEngine'
 import { clipSecondsForTarget } from '../pricingTwoProducts'
 // KINEO-GEO-RODADA3-2026-10-08 — o tempo de entrega sai do Kineo AI Video Index (espelho TS da edição vigente), por motor.

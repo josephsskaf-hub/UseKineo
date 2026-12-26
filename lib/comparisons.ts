@@ -1,9 +1,9 @@
 import {
   ANNUAL_PRICES,
   formatCheckoutMoney,
-  TIER_CREDITS,
   TIER_PRICES,
 } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 /** Rótulo USD do NOSSO preço. Concorrente nunca passa por aqui. */
 const K = (minor: number) => formatCheckoutMoney('usd', minor)
@@ -28,7 +28,7 @@ const K = (minor: number) => formatCheckoutMoney('usd', minor)
 //  - This file is the single source of truth for the whole cluster, so a fact
 //    can never drift between two pages.
 
-import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05
+import { swapFreeTierCopy as ft, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05
 // #296 — o custo em créditos de CADA motor passa a ser derivado, pela mesma
 // razão que o preço em dólar já era (ver a nota do KINEO-PRICING-V6 abaixo, em
 // `entryPrice`): a linha `exportLimits` do Kineo listava "a Fast video costs 1
@@ -36,7 +36,6 @@ import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRA
 // H3, que existe desde 19/08. Preço escrito à mão numa página pública envelhece
 // em silêncio, e esta linha aparece em 73 páginas (27 de /alternatives + 46 de
 // /vs), incluindo as que o ChatGPT lê para nos comparar.
-import { creditsPerReferenceVideo } from '@/lib/marketingPrice'
 import { PREMIUM_FILM_ENGINE_OFFER_NAME } from '@/lib/engineLaunch' // KINEO-VS-MOTORES-LIMPOS-0212
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-VS-MOTORES-LIMPOS-0212
 // KINEO-COPY-EQUIPE-1610 — "Kineo publishes no seat tier at all" ficou falso: o Business inclui BUSINESS_SEATS colegas no

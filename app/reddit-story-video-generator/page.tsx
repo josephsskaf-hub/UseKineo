@@ -22,7 +22,8 @@ import Link from 'next/link'
 import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
@@ -310,7 +311,7 @@ export default function RedditStoryVideoGeneratorPage() {
             placeholder: 'Paste the script you rewrote, or type the dilemma in one sentence',
             submit: 'Turn this story into a Short →',
             examplesLabel: 'Premises to start from',
-            note: 'Your text stays attached through signup. Paste a full script and it is narrated verbatim — it starts free with 10 credits, no card.',
+            note: `Your text stays attached through signup. Paste a full script and it is narrated verbatim — it starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`,
           }}
         />
 

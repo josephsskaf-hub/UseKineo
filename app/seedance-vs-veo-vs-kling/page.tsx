@@ -24,8 +24,9 @@ import { STUDY_REVALIDATE_SECONDS } from '@/lib/studyStats'
 import { ENGINES, ENGINE_SLUGS, engineOfferName, engineOfferPath } from '@/lib/growth/enginePageCatalog'
 import { enginePaused } from '@/lib/engineLaunch'
 import { ENGINE_FACTS } from '@/lib/kineoFacts'
-import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { type Quality } from '@/lib/credits/engineCost'
+import { creditCostForDuration, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer' // KINEO-MOTORES-GEO-2026-10-06 — o filme grátis vale nos países do trial
 // KINEO-GEO-RODADA3-2026-10-08 — a pergunta (a) da rodada 3 de GEO, "Seedance 2.5 vs Veo 3.1 vs Kling 3 — which AI video model for
 // Shorts": a resposta direta abre a página (logo depois do H1), a seção com preço na Kineo, tempo medido (Kineo AI Video Index),

@@ -46,7 +46,8 @@ import {
   usd,
   creditsToCents,
 } from '@/lib/seo/paginasMotor1610'
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_SEEDANCE15_FILMS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { CHECKOUT_CURRENCY_DISCLOSURE } from '@/lib/marketingPrice'
 
 const CALCULATOR_CAMPAIGN = 'push77_short_cost_calculator'

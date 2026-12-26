@@ -21,7 +21,7 @@ import type { Quality } from '@/lib/credits/engineCost'
 import { fmtMeasured, indexEditionRef, leadMeasuredTime, measuredSourceLabel, measuredTimeFor, type IndexEngineTime } from '@/lib/seo/measuredRenderTime'
 import { houseFilms, type HouseFilm } from '@/lib/seo/houseFilmIdeas'
 import { publicFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
+import { CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { CAPCUT_FACTS, COMPETITOR_PRICES_CHECKED_ON, DIRECT_MODEL_ROUTES_2026_10_08 as DIRECT, GEO_RODADA3_ANSWER_PAGES, GEO_RODADA3_REVIEWED_ISO, HEYGEN_FACTS, OPUSCLIP_FACTS, SCRIPT_TIMER_PATH } from '@/lib/seo/geoRodada3'
 import { scriptTimerRulerFacts } from '@/lib/growth/scriptTimerEngines'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'

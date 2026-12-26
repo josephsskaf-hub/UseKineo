@@ -11,13 +11,13 @@ import styles from './ExamplesGallery.module.css'
 import { MENU_CELULAR_VITRINE_CSS } from '@/lib/ui/menuCelularVitrine' // KINEO-MENU-CELULAR-VITRINE-1111
 import { EXAMPLES_SELECTION_SEP24 } from '@/lib/ui/examplesSelectionSep24'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-EXAMPLES-LOGADO-2026-08-24 — o fundador abriu /examples LOGADO e viu
 // "Start free": a página tratava assinante como estranho. O header agora
 // pergunta ao servidor quem está olhando.
 import { createClient } from '@/lib/supabase/server'
 import ExamplesBusinessProofBridge from './ExamplesBusinessProofBridge'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { ADS_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-ADS-3011 — dono 30/11 15:30: Product ads e UGC Ads saem do menu de cima
 import NavUgcAdsLink from '@/components/NavUgcAdsLink' // KINEO-MENU-UGC-2010 — o item "AI UGC Ads" do menu do topo (par da home)

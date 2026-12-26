@@ -7,7 +7,8 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import CitableHubShell, { HUB_CARD, HUB_LINK, HUB_MUTED, HUB_PRIMARY, HUB_SECONDARY, HUB_TD, HUB_TH, HubSection, HubSmall, HubTable } from '@/components/CitableHubShell'
 import { BRAND_WITH_DOMAIN, BRAND_DISAMBIGUATION_PATH } from '@/lib/brandIdentity'
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
+import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { dayMonthYear, money, usd } from '@/lib/seo/engineCitation'
 import {

@@ -3,7 +3,8 @@
 // Todos os preços e créditos são derivados de lib/checkoutPricing.ts, lib/animate/cost.ts e lib/clips/clipEffects.ts.
 
 import { ANIMATE_COST } from '@/lib/animate/cost'
-import { formatCheckoutMoney, getTierPrice, TIER_CREDITS } from '@/lib/checkoutPricing'
+import { formatCheckoutMoney, getTierPrice } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { clipShowcaseLabel } from '@/lib/clips/clipCatalog'
 import { clipEffectByKey, type ClipEffectKey } from '@/lib/clips/clipEffects'
 

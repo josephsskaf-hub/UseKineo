@@ -24,13 +24,14 @@
 //     ligado por padrão) com o áudio nativo do Kling 3 como reserva; fala na câmera só em inglês (lib/hollywood/router.ts:
 //     "the on-camera engines lip-sync English only"); sem pessoa real; hostFits=false → zero cenas de diálogo.
 // MÓDULO PURO: só imports relativos de módulos puros — o guardião scripts/test-paginas-motor-1610.mjs o executa isolado.
-import { creditCostForDuration, type Quality } from '../credits/engineCost'
+import { type Quality } from '../credits/engineCost'
+import { creditCostForDuration, TIER_CREDITS, TRIAL_SEEDANCE15_FILMS } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { KLING4_PAID_CREDITS, kling4PaidCredits } from '../kling4PaidPricing'
 import { supportedDurationsFor } from '../durationByEngine'
-import { TIER_CREDITS, TIER_PRICES } from '../checkoutPricing'
+import { TIER_PRICES } from '../checkoutPricing'
 import { PLANS } from '../pricing'
 import { AVATAR_PUBLIC, S25_PUBLIC, enginePaused, engineOffered } from '../engineLaunch'
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '../freeTierOffer'
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '../freeTierOffer'
 import { STANDARD_FILM_NAME } from './citacoesRotina1711'
 
 export const PAGINAS_MOTOR_1610_MARK = 'KINEO-PAGINAS-MOTOR-1610'

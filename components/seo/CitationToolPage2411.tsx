@@ -7,8 +7,8 @@ import { CITATION_TOOLS_REVIEWED_ISO, type CitationTool } from '@/lib/seo/citati
 import { standardFilmFaq0212 } from '@/lib/seo/standardFilmFaq0212'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
-import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
-import { TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { STARTER_MONTH } from '@/lib/marketingPrice'
+import { STARTER_CREDITS, creditsPerReferenceVideo, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { caminhoForaDasLinguas } from '@/lib/seo/linguasPublicas0311'
 const BASE='https://www.usekineo.com'
 const path=(slug:string)=>'/ai-video-generator/for/'+slug

@@ -6,15 +6,12 @@
 // A ARMA DESTA PÁGINA É A PROVA: o vídeo embedado é um render REAL do Omni
 // Flash (id 36a04f7b, 25/08), e o ROTEIRO EXATO que o gerou está publicado ao
 // lado — "this exact text made this film". Nenhum demo reel fabricado.
-import { CARD_ENTRY_COPY, FREE_ENTRY_CREDITS } from '@/lib/entryPolicy'
+import { CARD_ENTRY_COPY, FREE_ENTRY_CREDITS, TRIAL_CREDITS_SHOWN, STUDIO_CREDITS, creditsPerReferenceVideo, videosPerMonth } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import type { Metadata } from 'next'
-import { TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
+import { GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 import {
-  STUDIO_CREDITS,
   STUDIO_MONTH,
-  creditsPerReferenceVideo,
   formatResultCount,
-  videosPerMonth,
 } from '@/lib/marketingPrice'
 // KINEO-SELO-OMNI-POPUP-2026-09-30 — o filme desta página continua sendo o render real do Omni Flash (atribuição
 // honesta), mas a PROMESSA DE COMPRA ("the Studio plan fits N flagship film a month plus change") vendia um motor
@@ -88,7 +85,7 @@ const FAQ_JSONLD = {
       name: 'How much does a robot battle film cost?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `On ${PLAN_ENGINE.name}, a full 60-second multi-scene film costs ${creditsPerReferenceVideo(PLAN_ENGINE.quality)} credits — the Studio plan (${STUDIO_MONTH}, ${STUDIO_CREDITS} credits) fits ${formatResultCount(videosPerMonth('pro', PLAN_ENGINE.quality), 'flagship film')} a month. Cheaper engines start at ${creditsPerReferenceVideo('cinematic_ai')} credits per 60-second film, and every new account${GRANT_COUNTRY_CLAUSE} starts free with 10 credits, no card.`,
+        text: `On ${PLAN_ENGINE.name}, a full 60-second multi-scene film costs ${creditsPerReferenceVideo(PLAN_ENGINE.quality)} credits — the Studio plan (${STUDIO_MONTH}, ${STUDIO_CREDITS} credits) fits ${formatResultCount(videosPerMonth('pro', PLAN_ENGINE.quality), 'flagship film')} a month. Cheaper engines start at ${creditsPerReferenceVideo('cinematic_ai')} credits per 60-second film, and every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`,
       },
     },
   ],

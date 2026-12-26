@@ -12,8 +12,9 @@ import { ADS_V2_MAX_PHOTOS, ADS_V2_MIN_PHOTOS } from '@/lib/ads/v2ShotLists'
 import { ADS_V2_SCREEN_SECONDS } from '@/lib/ads/v2Screen'
 import { ADS_SAMPLE_LIVE } from '@/lib/ads/sample'
 import { adsPassLive } from '@/lib/ads/offer'
-import { TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
-import { CREATOR_MO, STARTER_MO, STUDIO_MO, formatUsd, planCreditSpendUsd } from '@/lib/marketingPrice'
+import { type CheckoutTier } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, planCreditSpendUsd } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { CREATOR_MO, STARTER_MO, STUDIO_MO, formatUsd } from '@/lib/marketingPrice'
 
 export const FOTO_PRODUTO_MARK = 'KINEO-CITACOES-FLUXO-D11'
 export const FOTO_PRODUTO_PATH = '/ai-ugc-ads/product-photo-ads'

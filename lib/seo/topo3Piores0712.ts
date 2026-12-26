@@ -15,7 +15,8 @@
 //
 // 3 chaves independentes — TODAS nascem DESLIGADAS (false).
 // Com a chave desligada, cada página devolve o HTML exato de f5b655c8b byte a byte.
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_SEEDANCE15_FILMS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STARTER_MONTH } from '@/lib/marketingPrice'
 import { houseFilms, type HouseFilm } from '@/lib/seo/houseFilmIdeas'
 

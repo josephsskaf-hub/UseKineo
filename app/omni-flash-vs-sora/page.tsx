@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 import SoraReplacementTable from '@/components/SoraReplacementTable'
 import { SORA_API_SHUTDOWN, SORA_API_SOURCE } from '@/lib/growth/soraMigrationFacts'
 import { enginePaused, PREMIUM_FILM_ENGINE_OFFER_NAME } from '@/lib/engineLaunch' // KINEO-MOTORES-LIMPOS-0212
-import { FREE_FILM_LABEL, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 

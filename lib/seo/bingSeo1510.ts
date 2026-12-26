@@ -19,10 +19,11 @@
 //   · nenhuma promessa de monetização: a decisão é do YouTube, canal a canal.
 // MÓDULO PURO: só imports relativos de módulos puros — o guardião scripts/test-bing-seo-1510.mjs o executa isolado.
 import { cheapestAnswer, cheapestCreditPlan, kineoCostRows, usd } from './paginasMotor1610'
-import { TIER_CREDITS, TIER_PRICES } from '../checkoutPricing'
+import { TIER_PRICES } from '../checkoutPricing'
+import { TIER_CREDITS, TRIAL_SEEDANCE15_FILMS } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { PLANS } from '../pricing'
 import { FREE_FILM_ENGINE_NAME } from '../freeFilmEngine'
-import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_SEEDANCE15_FILMS } from '../freeTierOffer'
+import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE } from '../freeTierOffer'
 
 export const BING_SEO_1510_MARK = 'KINEO-BING-SEO-1510'
 /** Data da leitura das fontes externas e da revisão do texto. */

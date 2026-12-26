@@ -20,7 +20,8 @@ import {
   getScriptVertical,
   type LibraryScript,
 } from '@/lib/scriptLibrary'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { publicVideoRemixHref } from '@/lib/publicVideoRemix'
 // KINEO-REMIX-PAGINAS-3110 — "faça a sua versão" abre o Studio já preenchido (ideia + motor + duração) e liga a conta nova ao filme.
 import {

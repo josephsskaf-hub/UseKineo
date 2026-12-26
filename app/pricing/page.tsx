@@ -6,7 +6,8 @@ import CartoonPricingReturn from '@/components/kidsCartoon/CartoonPricingReturn'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { pricingBillingHandoff } from '@/lib/growth/pricingPlanChoiceAttribution'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.

@@ -12,7 +12,8 @@ import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/compone
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 import ExitIntentOffer from '@/components/ExitIntentOffer'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
-import { getFreeTierOffer, swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import AffiliateLandingContext from '@/components/AffiliateLandingContext'
 import {
   affiliateLandingContext,

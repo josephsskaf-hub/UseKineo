@@ -12,6 +12,7 @@ import Footer from '@/components/Footer'
 import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch'
 import { CLAUDE_CONNECTOR_PAGE, CLAUDE_STUDIO_MCP_SERVER_URL } from '@/lib/claudeConnect'
 import { buildStudioTools, engineCatalog } from '@/lib/mcp/studioMcp'
+import { REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { ASK_CARDS, GENERATE_IN_CLAUDE_PATH } from '@/lib/generateInClaude'
 import GenerateInClaude, { type CreditRow } from './GenerateInClaude'
 
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
 }
 
 export default function GenerateInClaudePage() {
-  const catalog = engineCatalog(UNAVAILABLE_ENGINE_KEYS)
+  const catalog = engineCatalog(UNAVAILABLE_ENGINE_KEYS, undefined, REGRA_DA_VITRINE)
   /** Para cada duração oferecida: o menor preço entre os motores em oferta ("from N credits"), sem nomear motor. */
   const seconds = Array.from(new Set(catalog.flatMap((c) => c.durations.map((d) => d.seconds)))).sort((a, b) => a - b)
   const credits: CreditRow[] = seconds.map((s) => ({
@@ -43,7 +44,7 @@ export default function GenerateInClaudePage() {
   }))
   const fromFor = (s: number) => credits.find((r) => r.seconds === s)?.from ?? null
   const cards = ASK_CARDS.map((c) => ({ ...c, from: fromFor(c.duration) }))
-  const tools = buildStudioTools({ pausedEngines: UNAVAILABLE_ENGINE_KEYS }).map((t) => ({ name: t.name, title: t.title, readOnly: t.annotations.readOnlyHint }))
+  const tools = buildStudioTools({ pausedEngines: UNAVAILABLE_ENGINE_KEYS, regra: REGRA_DA_VITRINE }).map((t) => ({ name: t.name, title: t.title, readOnly: t.annotations.readOnlyHint }))
 
   return (
     <>

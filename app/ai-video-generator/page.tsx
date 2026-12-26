@@ -14,7 +14,7 @@ import { getEngineRenders, getHouseEngineExamples } from '@/lib/engineWall'
 import { enginePaused } from '@/lib/engineLaunch'
 import { ENGINES, ENGINE_SLUGS, engineOfferName, engineOfferPath } from '@/lib/growth/enginePageCatalog'
 import { buildProductSurfaceSignupHref } from '@/lib/growth/productSurfaceIntent'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
+import { CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { ShowcaseStrip } from '@/app/claude-connector/ShowcaseGrid' // KINEO-VITRINE-PAGINAS-1011
 import { VITRINE_MOTOR_LABEL, VITRINE_PAGINAS, vitrineDaPagina } from '@/lib/seo/vitrinePaginas1011' // KINEO-VITRINE-PAGINAS-1011
 

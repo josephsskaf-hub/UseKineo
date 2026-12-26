@@ -31,7 +31,7 @@
 // If these ever need to become true 3xx redirects, that belongs in
 // next.config.js, which is outside this agent's file surface.
 
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
+import { CARD_ENTRY_COPY, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
@@ -52,7 +52,7 @@ import {
   isCanonical,
   relatedPairs,
 } from '@/lib/comparisons'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.

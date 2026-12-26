@@ -8,8 +8,8 @@ import { buyerBatch2Review } from './buyerQuestions2111'
 // IndexNow avisa o Bing na primeira hora depois do deploy. Guardião: scripts/test-paginas-citadas-0511.mjs.
 import { buyerReviewDate2011 } from './buyerAnswers2011'
 import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME, CITACOES_ROTINA_DATE, CITACOES_ROTINA_PATHS } from './citacoesRotina1711'
-import { ANNUAL_DISCOUNT_PERCENT, TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { ANNUAL_DISCOUNT_PERCENT, TIER_PRICES } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch'
 import { H3_TURBO_PAGE_UPDATED } from '@/lib/growth/h3TurboPage'
 import { H3_TURBO_LOCALIZED, H3_TURBO_LOCALIZED_UPDATED } from '@/lib/growth/h3TurboLocalized'

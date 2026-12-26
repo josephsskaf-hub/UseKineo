@@ -9,7 +9,8 @@
 
 import type { Metadata } from 'next'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import OriginalityRecipeBuilder from './OriginalityRecipeBuilder'
 // KINEO-BING-SEO-1510 — "does youtube pay for ai generated videos": 152 impressões no Bing em 3 meses, 0 cliques, posição
 // 7,2. O título perguntava outra coisa ("Can You Monetize…") e a description tinha 249 caracteres (o Bing corta em 160).

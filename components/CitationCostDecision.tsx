@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import {
-  STARTER_MONTH, STARTER_CREDITS, MARKETING_REFERENCE_SECONDS,
-  creditsPerReferenceVideo, videosPerMonth, costPerFilmUsd, formatUsd,
+  STARTER_MONTH, MARKETING_REFERENCE_SECONDS,
+  formatUsd,
 } from '@/lib/marketingPrice'
+import { STARTER_CREDITS, creditsPerReferenceVideo, videosPerMonth, costPerFilmUsd } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { CITATION_COST_DECISION_CSS } from '@/lib/ui/citationCostDecisionStyles'
 import { CITATION_COST_ENGINE_NAME } from '@/lib/growth/citationAnswers'
 

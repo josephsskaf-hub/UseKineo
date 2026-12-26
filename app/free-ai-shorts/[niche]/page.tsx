@@ -33,7 +33,8 @@ import { CREATE_EXAMPLES } from '@/lib/create/tabs'
 import type { CSSProperties } from 'react'
 import { CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED } from '@/lib/publicSurfacePolicy'
 import { SCRIPT_VERTICAL_SLUGS } from '@/lib/scriptLibrary'
-import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { buildPromptedSignupHref } from '@/lib/growth/publicCreationIntent'
 import BuyCreatorCta from '@/components/BuyCreatorCta' // KINEO-PAGINAS-QUE-VENDEM-2026-10-12
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
@@ -42,7 +43,6 @@ import { enginePaused } from '@/lib/engineLaunch'
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
 import { STARTER_MONTH } from '@/lib/marketingPrice'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 // KINEO-GEO-RODADA2-2026-10-08 — nos nichos com filme REAL da casa: o filme, a ideia que o fez e o CTA com essa ideia.
 import NicheHouseFilm from '@/components/NicheHouseFilm'
 import { nicheHouseFilm } from '@/lib/seo/houseFilmIdeas'

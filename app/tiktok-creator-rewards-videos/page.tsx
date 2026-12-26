@@ -13,8 +13,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { STARTER_MO, CREATOR_MO } from '@/lib/marketingPrice'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
-import { FREE_FILM_LABEL, TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer' // KINEO-FILME-GRATIS-15S-2026-09-29
+import { CARD_ENTRY_COPY, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { FREE_FILM_LABEL } from '@/lib/freeTierOffer' // KINEO-FILME-GRATIS-15S-2026-09-29
 
 export const dynamic = 'force-static'
 

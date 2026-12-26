@@ -41,6 +41,7 @@ import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch' // KINEO-MOTORES-SA
 import { HANDOFF_TTL_DAYS, SCRIPT_MAX_CHARS } from '@/lib/gptHandoff'
 import { MCP_SERVER_VERSION, buildTools } from '@/lib/mcp/kineoMcp'
 import { engineCatalog } from '@/lib/mcp/studioMcp'
+import { REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { CHATGPT_STUDIO_ACCESS_EN } from '@/lib/mcp/chatgptInstallGuide0612'
 import { CLAUDE_MCP_SERVER_URL, CLAUDE_START_PROMPT, CLAUDE_STUDIO_CONNECT_ANCHOR, claudePromptHref } from '@/lib/claudeConnect' // KINEO-MCP-STUDIO-AJUSTE-2010: + âncora do Kineo Studio
 import ConnectPanel, { CopyField } from './ConnectPanel'
@@ -175,7 +176,7 @@ function perguntas(menor: number, maior: number): readonly (readonly [string, st
 export default function ClaudeConnectorPage() {
   const tools = buildTools({ pausedEngines: UNAVAILABLE_ENGINE_KEYS })
   // O menor custo de cada duração entre os motores em oferta: a mesma conta que o conector faz.
-  const duracoes = engineCatalog(UNAVAILABLE_ENGINE_KEYS).flatMap((c) => c.durations)
+  const duracoes = engineCatalog(UNAVAILABLE_ENGINE_KEYS, undefined, REGRA_DA_VITRINE).flatMap((c) => c.durations)
   const custo = (segundos: number) => Math.min(...duracoes.filter((d) => d.seconds === segundos).map((d) => d.credits))
   const segundos = Array.from(new Set(duracoes.map((d) => d.seconds))).sort((a, b) => a - b)
   const linhas = [15, 30, 60].filter((s) => segundos.includes(s)).map((s) => ({ segundos: s, creditos: custo(s) }))

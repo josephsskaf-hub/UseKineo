@@ -13,8 +13,8 @@
 // creditCostForDuration('cinematic_ai', pago, 60) e o desconto de WELCOME20_PERCENT_OFF — e os 20% só aparecem com o
 // MESMO interruptor que liga o automático no servidor (WELCOME20_SITE_OFFER_LIVE). Desligou lá, some aqui no mesmo deploy.
 // Módulo puro (sem servidor): entra no componente 'use client' e no guardião.
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { WELCOME20_PERCENT_OFF, WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { GEMINI_NA_ESTEIRA_2511, GEMINI_OMNI_NOME_PUBLICO_2511 } from '@/lib/cinematic/geminiNaEsteiraChave2511'

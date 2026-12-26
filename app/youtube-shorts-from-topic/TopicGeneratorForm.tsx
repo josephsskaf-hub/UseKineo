@@ -5,6 +5,7 @@ import { publicCreateCtaHref } from '@/lib/create/entry'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
+import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   buildAuthenticatedCreationRedirect,
   CREATION_HANDOFF_PROMPT_MAX_CHARS,
@@ -102,7 +103,7 @@ export default function TopicGeneratorForm({
     placeholder: 'Type one topic or paste your script',
     submit: 'Turn this topic into a Short →',
     examplesLabel: 'Example topics',
-    note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
+    note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,
   },
 }: TopicGeneratorFormProps = {}) {
   const [topic, setTopic] = useState(initialTopic)

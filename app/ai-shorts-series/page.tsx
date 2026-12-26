@@ -23,7 +23,7 @@
 //     que não esteja na página.
 
 import { publicFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'

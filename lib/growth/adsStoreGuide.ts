@@ -18,7 +18,8 @@
 //
 // CONCORRENTES: preço público lido NA PÁGINA OFICIAL de cada um em COMPETITORS_CHECKED_ON, sem criar conta. O que não
 // estava legível vira "not published" — nunca um número de terceiro. Sem vencedor universal: cada linha diz para quem serve.
-import { BUSINESS_PRICES, TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '../checkoutPricing'
+import { BUSINESS_PRICES, TIER_PRICES, formatCheckoutMoney } from '../checkoutPricing'
+import { TIER_CREDITS } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { ADS_PASS_CREDITS, ADS_PASS_USD_MINOR, adsPassOnSale } from '../ads/offer'
 import { ADS_V2_TIER_IDS, adsV2Credits, type AdsV2Tier } from '../ads/v2Tiers'
 import { ADS_V2_SCREEN_SECONDS, ADS_V2_TIER_COPY } from '../ads/v2Screen'

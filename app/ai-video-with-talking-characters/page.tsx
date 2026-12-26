@@ -17,9 +17,8 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { TRIAL_CREDITS_SHOWN, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STARTER_MONTH } from '@/lib/marketingPrice'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { buildProductSurfaceSignupHref } from '@/lib/growth/productSurfaceIntent'
 
 const BASE = 'https://www.usekineo.com'

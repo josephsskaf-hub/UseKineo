@@ -16,16 +16,17 @@ import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import { type Quality } from '@/lib/credits/engineCost'
+import { creditCostForDuration, STARTER_CREDITS, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // Preço e créditos vêm da MESMA fonte que a Stripe cobra (lib/marketingPrice
 // deriva de checkoutPricing) — um reprice chega aqui sozinho.
-import { STARTER_CREDITS, STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
+import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
 // O crédito do trial sai da MESMA constante que login/signup mostram
 // (lib/freeTierOffer), e a divisão usa o MESMO helper que monta a tabela logo
 // abaixo. Antes esta frase dizia "25 credits ... twelve films" com o número
 // digitado à mão, enquanto a tabela — derivada do código — mostrava 5. A página
 // se contradizia em duas linhas de distância.
-import { FREE_FILM_LABEL, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { episodeDurations, STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { publicFilmDurations } from '@/lib/create/publicFilmControls1112'

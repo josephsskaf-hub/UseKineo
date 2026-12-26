@@ -13,6 +13,7 @@ import Footer from '@/components/Footer'
 import BlackFridayCountdown from '@/components/BlackFridayCountdown'
 import { ANNUAL_REFUND_POLICY } from '@/lib/checkoutPricing'
 import { CHECKOUT_CURRENCY_DISCLOSURE } from '@/lib/marketingPrice'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   BF2026_ENDS_AT,
   BF2026_PAGE_PATH,
@@ -85,7 +86,7 @@ export default function BlackFridayPage() {
           {rows.map((r) => (
             <article key={r.tier} data-bf-tier={r.tier} style={card}>
               <h2 style={{ fontSize: 22, margin: 0 }}>{r.name}</h2>
-              <p style={{ margin: 0, color: 'var(--muted2)', fontSize: 14 }}>{r.credits} credits every month · annual</p>
+              <p style={{ margin: 0, color: 'var(--muted2)', fontSize: 14 }}>{TIER_CREDITS[r.tier]} credits every month · annual</p>
               {state === 'after' ? (
                 <p style={{ margin: '10px 0 0', fontSize: 15 }}>Regular annual price: <b>{bf2026Usd(r.annualMinor)}</b>/year</p>
               ) : (

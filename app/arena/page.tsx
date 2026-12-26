@@ -21,9 +21,9 @@
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { creditCostFor } from '@/lib/credits/engineCost'
+import { creditCostFor, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { formatCheckoutMoney, getTierPrice } from '@/lib/checkoutPricing'
-import { TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
+import { GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 import { getPublicEngineExample } from '@/lib/publicExamples'
 import { KINEO1_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME, engineOffered } from '@/lib/engineLaunch' // KINEO-OMNI-FORA-2026-10-12 · KINEO-MOTORES-LIMPOS-0212
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
@@ -163,7 +163,7 @@ const FAQ_JSONLD = {
       name: 'Can I compare AI video engines on the same script?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `Yes. Every clip on this page is a real Kineo render, labeled with the engine that actually generated it. You can render your own script on any engine from the same text box and compare the results yourself — every new account${GRANT_COUNTRY_CLAUSE} starts free with 10 credits, no card.`,
+        text: `Yes. Every clip on this page is a real Kineo render, labeled with the engine that actually generated it. You can render your own script on any engine from the same text box and compare the results yourself — every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`,
       },
     },
     {
@@ -238,7 +238,7 @@ export default function ArenaPage() {
       <div style={{ padding: '22px 24px', borderRadius: 16, background: 'rgba(41,151,255,.08)', border: '1px solid rgba(41,151,255,.3)', textAlign: 'center' }}>
         <p style={{ fontSize: 18, fontWeight: 900, margin: '0 0 6px' }}>One subscription. All {ARENA_COUNT}.</p>
         <p style={{ color: '#a1a1a8', fontSize: 14, margin: '0 0 14px' }}>
-          You don&apos;t pick an engine when you subscribe — you pick it per video, from the same text box. Plans from {STARTER_PRICE_LABEL}/month; every new account{GRANT_COUNTRY_CLAUSE} starts free with 10 credits, no card.
+          You don&apos;t pick an engine when you subscribe — you pick it per video, from the same text box. Plans from {STARTER_PRICE_LABEL}/month; every new account{GRANT_COUNTRY_CLAUSE} starts free with {TRIAL_CREDITS_SHOWN} credits, no card.
         </p>
         <Link
           href={publicCreateCtaHref("/studio?intent_campaign=arena&utm_source=seo&utm_medium=arena&utm_campaign=engine_arena")}

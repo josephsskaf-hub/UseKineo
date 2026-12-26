@@ -1,4 +1,4 @@
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration, getFreeTierOffer, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 import { AberturaDoFilme } from '@/components/seo/AberturasDeBusca'
@@ -29,8 +29,8 @@ import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficC
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import { isChatgptCita0712Path } from '@/lib/seo/chatgptCita0712Paths'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { activeFreeFirstFilmOfferSentence, FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
+import { activeFreeFirstFilmOfferSentence, FREE_FILM_LABEL, swapFreeTierCopy as ft, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { STARTER_MONTH } from '@/lib/marketingPrice'
 import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { getDraftCitationIntentPage, getIntentPage, INTENT_FAMILY_LABEL, INTENT_HUB_PATH, INTENT_PAGES, INTENT_SLUGS, intentPagePath, type IntentEngine } from '@/lib/seo/intentPages'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home

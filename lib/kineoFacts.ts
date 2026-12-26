@@ -23,8 +23,8 @@
 import {
   activeFreeFirstFilmOfferSentence,
   FREE_FIRST_FILM_OFFER_BY_LANG,
-  TRIAL_GRANT_CREDITS_COPY,
 } from '@/lib/freeTierOffer'
+import { TRIAL_GRANT_CREDITS_COPY, TIER_CREDITS, creditsPerReferenceVideo, videosPerMonth, getFreeTierOffer, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { FREE_FILM_ENGINE_NAME } from './freeFilmEngine' // KINEO-LLMS-K4-2910
 import { kling4PaidCitation } from '@/lib/growth/kling4PaidCitation'
 // KINEO-MARCA-2026-10-06 — nome e desambiguação no topo do /api/facts (módulo puro, sem import).
@@ -41,7 +41,6 @@ import {
   // motivo que o preço já entrava: PLAN_INCLUDES conta "quantos vídeos por mês"
   // um plano rende, e essa conta é o grant dividido pelo custo do motor. Escrita
   // à mão ela sobreviveu ao corte 140→90 / 320→160 prometendo o que não cabe.
-  TIER_CREDITS,
   CURRENCY_DISPLAY,
   formatCheckoutMoney,
   // KINEO-ANUAL-40OFF-2026-10-05 — o desconto e a política de reembolso do anual entram no catálogo pela fonte única.
@@ -66,9 +65,9 @@ export { DFY_SERVICE_FACT } from './growth/dfyServiceFacts'
 // passe desligado. Tudo derivado de lib/ads/offer.ts (a mesma copy da página /ads).
 import { studioAdsFact, type StudioAdsFact } from './growth/studioAdsFacts'
 export const STUDIO_ADS_FACT: StudioAdsFact | null = studioAdsFact()
-import { creditsPerReferenceVideo, videosPerMonth, MARKETING_REFERENCE_SECONDS } from './marketingPrice'
+import { MARKETING_REFERENCE_SECONDS } from './marketingPrice'
 import { TOOLS, PAIRS, VERIFIED_ON, VERIFIED_ON_ISO, BASE } from './comparisons'
-import { FREE_FILM_LABEL, getFreeTierOffer, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS } from './freeTierOffer'
+import { FREE_FILM_LABEL, TRIAL_FREE_FILM_SECONDS } from './freeTierOffer'
 // KINEO-E4-SAIDA-B-2026-09-29 — com a saída B ligada o filme grátis vale "in supported countries". A cláusula deriva
 // de FREE_FILM_POLICY (lib/freeFilmPolicy.ts): nenhuma lista de país é digitada aqui, e 'todos' a apaga sozinha.
 import { FREE_FILM_COUNTRY_CLAUSE } from './freeFilmPolicy'
@@ -118,7 +117,7 @@ import { WELCOME20_PERCENT_OFF, WELCOME20_SITE_OFFER_LIVE } from './growth/publi
 import { BULK_PACKS_PUBLIC } from './bulkPacksPublic'
 import { businessPitch, type BusinessPitch } from './growth/businessPitch'
 import { STATE_HEADLINE } from './seo/stateOfAiShortsHeadline'
-import { CARD_ENTRY_COPY, CARD_ENTRY_ONLY, CARD_ENTRY_TRIAL_CREDITS } from './entryPolicy'
+import { CARD_ENTRY_ONLY, CARD_ENTRY_TRIAL_CREDITS } from './entryPolicy'
 import { NARRATION_LANGUAGE_CODES } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17
 
 export { AFTER_THE_FILM_FACT }
@@ -309,7 +308,7 @@ function buildPlan(id: CheckoutTier): PlanFact {
     annualUsdCents: ANNUAL_PRICES[id].usd,
     annualPerMonthUsd: formatCheckoutMoney('usd', ANNUAL_PRICES[id].usd / 12),
     annualSavingsPercent: annualSavingsPercent(id),
-    creditsPerMonth: plan.credits,
+    creditsPerMonth: TIER_CREDITS[id],
     includes: PLAN_INCLUDES[id],
     // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — só Creator ('basic') e Studio ('pro'), o mesmo recorte do WELCOME20 automático.
     welcomeOffer: id === 'basic' || id === 'pro' ? welcomeOfferFor(TIER_PRICES[id].usd) : null,

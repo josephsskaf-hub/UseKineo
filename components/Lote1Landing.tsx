@@ -15,7 +15,7 @@ import BuyCreatorCta from '@/components/BuyCreatorCta'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
 import { enginePaused } from '@/lib/engineLaunch'
-import { getFreeTierOffer } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { buildPromptedSignupHref } from '@/lib/growth/publicCreationIntent'
 import { LOTE1_LANDINGS, LOTE1_REVIEWED_ISO, lote1LandingFilm } from '@/lib/seo/paginasLote1'
 

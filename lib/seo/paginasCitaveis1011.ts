@@ -8,7 +8,8 @@
 // formatos = só os que lib/recreate/entry.ts publicRecreatePath abre (swapApproved + tarifa aprovada + interruptor público), planos =
 // TIER_PRICES/TIER_CREDITS, anúncio = adsV2Credits do nível do apresentador (o mesmo que cobra). Nenhuma página nova diz "free".
 // Guardião: scripts/test-paginas-citaveis-1011.mjs.
-import { RECREATE_PRICING, TIER_CREDITS, TIER_PRICES, recreateCreditCost } from '@/lib/checkoutPricing'
+import { RECREATE_PRICING, TIER_PRICES, recreateCreditCost } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { RECREATE_FORMATS } from '@/lib/recreate/formats'
 import { publicRecreatePath } from '@/lib/recreate/entry'
 import { adsV2Credits } from '@/lib/ads/v2Tiers'

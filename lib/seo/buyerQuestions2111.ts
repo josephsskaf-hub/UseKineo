@@ -1,5 +1,5 @@
-import { creditCostForDuration } from '@/lib/credits/engineCost'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { creditCostForDuration, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME } from './citacoesRotina1711'
