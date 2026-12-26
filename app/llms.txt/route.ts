@@ -832,8 +832,8 @@ export function GET(): Response {
   return new Response(buildLlmsTxt(), {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      // KINEO-CREDITO-VITRINE-2612 — a borda da Vercel já guarda este arquivo por versão do site. s-maxage e stale-while-revalidate saíam para fora e deixavam outra cópia
-      // valer por até 25 horas depois da troca da versão.
+      // KINEO-CREDITO-VITRINE-2612 — a borda da Vercel guarda este arquivo por versão do site, com qualquer cabeçalho. Para fora ele sai sem prazo de validade: quem
+      // guarda uma cópia confere antes de usar, e o texto troca junto com a versão.
       'Cache-Control': 'public, max-age=0, must-revalidate',
       'X-Robots-Tag': 'all',
     },

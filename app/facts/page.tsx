@@ -49,11 +49,11 @@ import { TOOLS } from '@/lib/comparisons'
 import { FREE_SHORTS_LANGS } from '@/lib/seo/freeShortsGeneratorLangs'
 import { ENGINE_LANG_CODES, LOCALIZED_ENGINE_SLUGS } from '@/lib/seo/enginePageLangs'
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
-import { REGRA_DA_VITRINE, termosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { dataDoPreco, REGRA_DA_VITRINE, termosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STANDARD_FILM_NAME } from '@/lib/growth/paidVideoCitationGuidance'
 
 const LAST_VERIFIED = LAST_VERIFIED_HUMAN
-const VERIFIED_YEAR = LAST_VERIFIED_ISO.slice(0, 4)
+const VERIFIED_YEAR = dataDoPreco(LAST_VERIFIED_ISO).slice(0, 4) // KINEO-CREDITO-VITRINE-2612 — o ano dos fatos da Kineo, não o da leitura dos rivais
 
 /* ------------------------------------------------------------------ *
  * Acessores estritos
