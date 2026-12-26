@@ -48,6 +48,9 @@ const PEDE_OBJETO = /^\s+(?:(?:is|was)\s+(?:not\s+)?)?(?:(?:chas|follow|watch|hu
 /** Só ele: a forma inteira, e com verbo conjugado só quando é ele quem abre a oração ("The camera follows the man Ali is chasing" são dois). */
 const soUmVerbo = (segue: string, antes: string): boolean => !PEDE_OBJETO.test(segue) && (abreComEle(antes) || !/^\s+(?:is|was|\p{Ll}+s)(?![\p{L}])/u.test(segue)) && SO_ELE.test(segue) && !PASSADO.test(segue.replace(/(?<![\p{L}])(?:the|an?|his|her|their|its|my|your|our)\s+[\p{L}-]+/gu, ' ').replace(/^\s+(?:is|was)\s+(?:not\s+)?\p{Ll}+ed(?![\p{L}])/u, ' '))
 
+/** Verbo de ação conhecido, logo depois do nome: "The man called Ali walks home". */
+const AGE = /^\s+(?:is|was|walks|runs|sits|stands|looks|waits|smiles|laughs|cries|weeps|sleeps|wakes|kneels|prays|works|opens|closes|holds|carries|enters|leaves|leans|lies|rides|drives|climbs|jumps|falls|rises|turns|steps|stops|starts|begins|speaks|talks|whispers|shouts|sings|dances|eats|drinks|cooks|reads|writes|paints|plays|digs|builds|fixes|sells|buys|takes|gives|picks|puts|pulls|pushes|throws|catches|finds|sees|watches|hears|meets|follows|faces|greets|hugs|helps|fights|hides|escapes|returns|arrives|travels|sails|swims|flies|lives|dies|wears|stares|gazes|nods|points|reaches|crosses|moves|goes|comes|keeps|tries|wants|knows|learns|discovers|wins|loses|(?:walk|runn|sitt|stand|look|wait|smil|kneel|pray|work|hold|carry|lean|rid|driv|climb|read|writ|wear|star|sleep)ing)(?![\p{L}])/u
+
 /** O texto sem as palavras que só dizem o que alguém com nome é. `nucleo` = a palavra do personagem sem nome ("man"). */
 export function semPapelDeQuemTemNome2612(texto: string, nucleo: string, elenco: readonly Pessoa[], modo: ModoPapelDoNome2612 = PAPEL_DO_NOME_2612): string {
   const nomes = elenco.filter(temNomeProprio2612).flatMap((f) => grafias(f.nome))
@@ -55,8 +58,8 @@ export function semPapelDeQuemTemNome2612(texto: string, nucleo: string, elenco:
   const N = '(?:' + nomes.map(escapa).join('|') + ')(?![\\p{L}\\p{N}])', K = '(?<![\\p{L}\\p{N}])' + escapa(nucleo) + '(?![\\p{L}\\p{N}])', tira = (m: string) => m.replace(new RegExp(K, 'giu'), '—')
   let t = texto
   // "a young man named Ali", "a man in a white tunic called Ali"; em "A man in black meets a boy named Ali" o de preto é outro
-  t = t.replace(new RegExp(K + '(?:\\s+' + TRACO + '){0,2},?\\s+' + CHAMADO + '\\s+' + N, 'giu'), (m: string, i: number, toda: string) => { // "The man called Ali yesterday", "The man called Ali and left": telefonou; só com o verbo do Ali logo depois é nome
-    const telefonou = new RegExp('\\scalled\\s+' + N, 'u').test(m) && !/^\s+(?:is|was|\p{Ll}+(?:(?<!ou|s)s|ing))(?![\p{L}])/u.test(toda.slice(i + m.length))
+  t = t.replace(new RegExp(K + '(?:\\s+' + TRACO + '){0,2},?\\s+' + CHAMADO + '\\s+' + N, 'giu'), (m: string, i: number, toda: string) => { // "The man called Ali yesterday", "The man called Ali and left": telefonou; só com o verbo do Ali logo depois é nome ("seconds before the crash" não é verbo)
+    const telefonou = new RegExp('\\scalled\\s+' + N, 'u').test(m) && !AGE.test(toda.slice(i + m.length))
     return new RegExp(CHAMADO + '\\s+' + N, 'u').test(m) && !telefonou ? tira(m) : m })
   // "the young man Ali", "King Ali"
   t = t.replace(new RegExp(K + '\\s+' + N, 'giu'), (m: string, i: number, toda: string) => (new RegExp('\\s' + N, 'u').test(m) && soUmVerbo(/^[^.,;:!?]*/u.exec(toda.slice(i + m.length))?.[0] ?? '', toda.slice(0, i)) ? tira(m) : m))
