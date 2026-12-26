@@ -23,9 +23,9 @@ const PALAVRAS: Partial<Record<NarrationLanguage, string>> = {
   de: 'der die das den dem des ein eine einen einem einer eines und oder in im mit von vom für zu zum zur auf an am aus bei nach über unter ist sind war waren wird werden hat haben hatte nicht kein keine aber wie mehr sehr auch wenn wo weil ich mein mir mich du er sie es wir ihr ihre sein seine sich dieser diese dieses bis seit ohne jeder jede jeden alle immer nie nur noch dann als dass doch mann frau während steht kind junge mädchen alter alte alten junger haus nacht tag morgen meer wald hund katze stadt geheimnis geschichte findet entdeckt geht leben tod liebe tür brief schlüssel könig wasser feuer licht dunkel dunklen kleiner kleine kleines großer große welt jahre zeit allein schatz verloren zwei drei vier fünf sechs sieben acht neun zehn tiere dinge orte geheimnisse fakten andere anderen',
   nl: 'de het een van en in met op voor te naar uit bij is zijn was waren wordt worden heeft hebben had niet geen maar als meer ook wanneer waar omdat ik mijn me je jij hij ze zij wij we ons hun haar zich deze dit die dat tot sinds zonder elke elk alle altijd nooit nog dan om door over onder aan er wat wie zo veel al vrouw terwijl staat man kind jongen meisje oude oud jonge huis nacht dag ochtend zee bos hond kat stad geheim verhaal vindt ontdekt loopt leven dood liefde deur brief sleutel koning water vuur licht donker donkere kleine klein grote wereld jaar tijd alleen schat verloren gouden achter twee drie vier vijf zes zeven acht negen tien dieren dingen plekken feiten andere',
   af: 'die n van en in met op vir te na uit by is was word het nie geen maar as meer ook wanneer waar omdat ek my jy hy sy ons hulle hom haar hierdie daardie dit dat tot sonder elke alle altyd nooit nog dan om deur oor onder aan daar wat wie so baie al kan sal moet vrou terwyl staan man kind seun meisie ou jong huis nag dag oggend bos hond kat stad geheim storie vind ontdek loop lewe dood liefde brief sleutel koning water vuur lig donker klein groot wêreld jaar tyd alleen twee drie vier vyf ses sewe agt nege tien',
-  sv: 'den det de en ett och i på med av för till från om är var blir har hade inte men som mer också när där eftersom jag min mitt mig du han hon vi ni sig sin sitt denna detta dessa utan varje alla alltid aldrig efter innan kan ska vill så över under vid hans hennes står medan kvinna man barn pojke flicka gammal gamla ung hus huset natt dag morgon morgonen hav havet skog skogen hund katt stad hemlighet berättelse hittar upptäcker går ser liv död kärlek dörr brev nyckel kung vatten eld ljus mörk mörkt liten stora stor världen år tid ensam båt ut två tre fyra fem sju åtta nio tio djur saker platser fakta andra',
-  no: 'den det de en et ei og i på med av for til fra om er var blir har hadde ikke men som mer også når der fordi jeg min mitt meg du han hun vi dere seg sin sitt denne dette disse uten hver alle alltid aldri etter før kan skal vil så over under ved hans hennes noe noen står mens kvinne mann barn gutt gutten jente gammel ung hus huset natt dag morgen morgenen hav havet skog skogen hund katt hemmelighet historie finner oppdager går ser liv død kjærlighet dør brev nøkkel konge vann ild lys mørk mørkt liten stor verden år tid alene båt ut to tre fire fem seks sju åtte ni ti dyr ting steder fakta andre',
-  da: 'den det de en et og i på med af for til fra om er var bliver har havde ikke men som mere også når der fordi jeg min mit mig du han hun vi sig sin sit denne dette disse uden hver alle altid aldrig efter før kan skal vil så over under ved hans hendes noget nogen står mens kvinde mand barn dreng drengen pige gammel ung hus huset nat dag morgen morgenen hav havet skov skoven hund kat hemmelighed historie finder opdager går ser liv død kærlighed dør brev nøgle konge vand ild lys mørk mørkt lille stor verden år tid alene båd ud to tre fire fem seks syv otte ni ti dyr ting steder fakta andre sejler kender tidligt sjove slet',
+  sv: 'den det de en ett och i på med av för till från om är var blir har hade inte men som mer också när där eftersom jag min mitt mig du han hon vi ni sig sin sitt denna detta dessa utan varje alla alltid aldrig efter innan kan ska vill så över under vid hans hennes står medan kvinna man barn pojke flicka gammal gamla ung hus huset natt dag morgon morgonen hav havet skog skogen hund katt stad hemlighet berättelse hittar upptäcker går ser liv död kärlek dörr brev nyckel kung vatten eld ljus mörk mörkt liten stora stor världen år tid ensam båt ut två tre fyra fem sju åtta nio tio djur saker platser fakta andra bor ned gamle nya första sista mannen kvinnan flickan hittade finns älskar vän',
+  no: 'den det de en et ei og i på med av for til fra om er var blir har hadde ikke men som mer også når der fordi jeg min mitt meg du han hun vi dere seg sin sitt denne dette disse uten hver alle alltid aldri etter før kan skal vil så over under ved hans hennes noe noen står mens kvinne mann barn gutt gutten jente gammel ung hus huset natt dag morgen morgenen hav havet skog skogen hund katt hemmelighet historie finner oppdager går ser liv død kjærlighet dør brev nøkkel konge vann ild lys mørk mørkt liten stor verden år tid alene båt ut to tre fire fem seks sju åtte ni ti dyr ting steder fakta andre lille at her å finne venn mannen kvinnen jenta byen gamle nye elsker bor prøver ned huset hva hvem hvorfor hvordan ikke bare ble etterpå mellom under siste første',
+  da: 'den det de en et og i på med af for til fra om er var bliver har havde ikke men som mere også når der fordi jeg min mit mig du han hun vi sig sin sit denne dette disse uden hver alle altid aldrig efter før kan skal vil så over under ved hans hendes noget nogen står mens kvinde mand barn dreng drengen pige gammel ung hus huset nat dag morgen morgenen hav havet skov skoven hund kat hemmelighed historie finder opdager går ser liv død kærlighed dør brev nøgle konge vand ild lys mørk mørkt lille stor verden år tid alene båd ud to tre fire fem seks syv otte ni ti dyr ting steder fakta andre sejler kender tidligt sjove slet at her finde ven manden kvinden byen gamle nye elsker bor prøver ned hvad hvem hvorfor hvordan bare blev bagefter mellem sidste første af',
   fi: 'ja on ei se hän he me te minä sinä oli ovat ollut mutta kun jos että joka jotka mitä missä miten niin myös vain kaikki aina koskaan ennen jälkeen kanssa ilman sekä tai tämä tuo nämä hänen heidän minun sen siitä siellä kuin nyt vielä yksi kaksi eräs mies nainen lapsi poika tyttö vanha nuori talo yö päivä aamu meri metsä metsässä koira kissa kaupunki salaisuus tarina löytää elämä kuolema rakkaus ovi kirje avain kuningas vesi tuli valo pimeä pieni suuri maailma vuotta aika yksin kolme neljä viisi eläintä',
   hu: 'a az egy és vagy is nem de ha hogy mert mint volt van vannak lesz lett meg csak már még minden mindig soha amikor ahol aki ami ez azt ezt én te ő mi ti ők neki vele után előtt nélkül között alatt fölött egyik másik férfi nő gyerek fiú lány öreg fiatal ház éjszaka nap reggel tenger erdő kutya macska város titok történet talál élet halál szerelem ajtó levél kulcs király víz tűz fény sötét kicsi nagy világ év idő egyedül két három négy öt állat',
   pl: 'i w we z ze na do od po o u za przez dla przy nad pod jest są był była było były będzie nie ale lub czy że bo gdy kiedy gdzie jak co kto który która które się jego jej ich mój moja twój ten ta to te tego tej każdy każdego wszystko zawsze nigdy już tylko jeszcze bardzo tak a oraz kobieta mężczyzna dziecko chłopiec dziewczynka stary stara młody dom noc dzień rano morze las lesie pies kot miasto tajemnica historia znajduje odkrywa idzie życie śmierć miłość drzwi klucz król woda ogień światło ciemny mały mała duży świat lat czas dwa trzy cztery pięć zwierząt rzeczy miejsc',
@@ -76,28 +76,31 @@ export interface LinguaLida2612 {
 }
 const NADA: LinguaLida2612 = { lingua: null, firme: false, ingles: false }
 type Palavra = { w: string; nome: boolean; caixaAlta: boolean; inicio: boolean }
-function palavrasDe(texto: string): Palavra[] {
+function palavrasDe(texto: string): { palavras: Palavra[]; titulo: boolean } {
   const todas: Palavra[] = []
   for (const m of texto.matchAll(/\p{L}[\p{L}\p{M}]*/gu)) {
     const antes = texto.slice(0, m.index).replace(/[\s"“”„«»'‘’()*_#•–—-]+$/u, ''), inicio = antes === '' || /[.!?…:;\n]$/u.test(antes) || /\n[\s"“”„«»'‘’()*_#•–—-]*$/u.test(texto.slice(0, m.index))
     todas.push({ w: m[0].toLowerCase(), nome: /^\p{Lu}/u.test(m[0]), caixaAlta: m[0].length > 1 && m[0] === m[0].toUpperCase(), inicio })
   }
-  // texto todo em maiúsculas ("EL MISTERIO DE LAS CATACUMBAS"): a maiúscula não diz que é nome
+  // texto todo em maiúsculas ("EL MISTERIO DE LAS CATACUMBAS"): a maiúscula não diz que é nome. Com quase toda palavra em maiúscula é título ("Cold War Museum In Old Town")
   const longas = todas.filter((p) => p.w.length > 3)
-  return longas.length > 0 && longas.filter((p) => p.caixaAlta).length >= longas.length * 0.8 ? todas.map((p) => ({ ...p, nome: false })) : todas
+  const tudo = longas.length > 0 && longas.filter((p) => p.caixaAlta).length >= longas.length * 0.8, titulo = todas.length > 0 && todas.filter((p) => p.nome).length >= todas.length * 0.75
+  return { palavras: tudo ? todas.map((p) => ({ ...p, nome: false })) : todas, titulo }
 }
 function lerTrecho(texto: string): LinguaLida2612 {
-  const palavras = palavrasDe(texto), n = palavras.length
+  const { palavras, titulo } = palavrasDe(texto), n = palavras.length
   if (n < 4) return NADA
   const pontos = Object.fromEntries(LINGUAS.map((l) => [l, 0])) as Record<string, number>
   const provas = Object.fromEntries(LINGUAS.map((l) => [l, new Set<string>()])) as Record<string, Set<string>>
+  const alemas = new Set<string>()
   let inglesas = 0, conhecidas = 0
   for (const { w, nome, inicio } of palavras) {
-    // maiúscula no meio da frase é nome ("El Cucuy", "Los Angeles"), menos em alemão, onde todo substantivo tem maiúscula
-    const lista = donas(w), valem = nome && !inicio ? lista?.filter((l) => l === 'de') : lista
+    // maiúscula no meio da frase é nome ("El Cucuy", "Los Angeles"), menos em alemão, onde todo substantivo tem maiúscula, e no título em inglês
+    const lista = donas(w), valem = nome && !inicio ? lista?.filter((l) => l === 'de' || (titulo && l === 'en')) : lista
     if (valem?.length) {
       conhecidas++
       if (valem.includes('en')) inglesas++
+      if ((!nome || inicio) && valem.includes('de')) alemas.add(w)
       for (const l of valem) { pontos[l] += 1 / (lista as NarrationLanguage[]).length; provas[l].add(w) }
     }
     if (!nome) for (const [re, peso, linguas] of LETRAS) if (re.test(w)) for (const l of linguas) {
@@ -112,6 +115,7 @@ function lerTrecho(texto: string): LinguaLida2612 {
   const fora = ordem.find((l) => l !== a && !parentes(l, a)) as NarrationLanguage, irma = ordem.find((l) => l !== a && parentes(l, a))
   // o inglês claro manda, e uma palavra solta de outra língua num texto longo não decide
   if (pontos[a] < pontos.en * 3 || inglesas > n * 0.3 || provas[a].size < 3) return NADA
+  if (a === 'de' && alemas.size < 2) return NADA // só palavras em maiúscula no meio da frase ("War", "Kind", "An") não fazem um texto alemão
   const passa = n < 8
     ? inglesas === 0 && conhecidas >= n * 0.5 && pontos[a] >= 1 && pontos[a] >= pontos[fora] * 1.5
     : pontos[a] >= (inglesas === 0 ? 1.5 : 2) && pontos[a] >= n * 0.08 && pontos[a] >= pontos[fora] * 1.3

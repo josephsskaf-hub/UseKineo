@@ -2,7 +2,7 @@
 // Nove em cada dez ideias se resolvem pelas palavras (lib/linguaDoTexto2612). Sobra a frase muito curta ("El misterio de las catacumbas") e a parenta que não se separa
 // ("Tre morsomme fakta…", norueguês ou dinamarquês): só aí o escritor pergunta a um modelo pequeno, antes de escrever. Sem resposta a tempo = a regra de sempre.
 import { linguaDoRoteiro, motorFalaALingua } from '@/lib/linguaDoRoteiro'
-import { lerLingua2612, saoParentes2612 } from '@/lib/linguaDoTexto2612'
+import { LINGUA_DA_IDEIA_2612, lerLingua2612, saoParentes2612, type ModoLinguaDaIdeia2612 } from '@/lib/linguaDoTexto2612'
 import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 import { dominantScript } from '@/lib/scenePreviewLanguage'
 
@@ -19,9 +19,9 @@ export async function linguaPeloModelo2612(texto: string, pedir: Pedir): Promise
 }
 
 /** A língua em que o roteiro nasce: a que o pedido nomeia, a do texto e, na dúvida, a do modelo. 'en' quando nada mostra outra. */
-export async function linguaDoEscritor2612(a: { texto: string; motor?: unknown; pedir: Pedir }): Promise<NarrationLanguage> {
+export async function linguaDoEscritor2612(a: { texto: string; motor?: unknown; pedir: Pedir }, modo: ModoLinguaDaIdeia2612 = LINGUA_DA_IDEIA_2612): Promise<NarrationLanguage> {
   const r = linguaDoRoteiro({ hint: 'en', texto: a.texto, motor: a.motor })
-  if (r.origem === 'nomeada_no_pedido' || r.origem === 'motor_segurou') return r.language
+  if (modo !== 'public' || r.origem === 'nomeada_no_pedido' || r.origem === 'motor_segurou') return r.language // desligada = nenhuma pergunta ao modelo
   const lida = lerLingua2612(a.texto)
   if (lida.ingles || (lida.lingua && lida.firme) || (r.language !== 'en' && !lida.lingua) || dominantScript(a.texto) || a.texto.trim().split(/\s+/u).length < 3) return r.language
   const dita = await linguaPeloModelo2612(a.texto, a.pedir)

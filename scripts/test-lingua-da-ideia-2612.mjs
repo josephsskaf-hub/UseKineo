@@ -16,8 +16,8 @@ const FRASES = {
   nl: ['Een oude vuurtorenwachter vindt elke ochtend een brief in een fles, en op de envelop staat altijd zijn naam.', 'Klein meisje vindt een gouden sleutel in het donkere bos achter huis.', 'Maak een video over een jongen die met dieren kan praten.'],
   af: ['Elke oggend vind die ou vuurtoringwagter ’n brief in ’n bottel, en sy naam staan altyd op die koevert.', 'Die seun hoor hoe sy hond praat wanneer daar niemand anders in die huis is nie.'],
   sv: ['Varje morgon hittar den gamla fyrvaktaren ett brev i en flaska, och på kuvertet står alltid hans namn.', 'En gammal fiskare seglar ut på havet med sin båt tidigt på morgonen.', 'Gör en video om en flicka som hittar en nyckel i skogen.'],
-  no: ['Hver morgen finner den gamle fyrvokteren et brev i en flaske, og på konvolutten står alltid navnet hans.', 'En mann går i skogen med hunden sin og ser på stjernene når det er mørkt.', 'Lag en video om en jente som finner en nøkkel i skogen.'],
-  da: ['Hver morgen finder den gamle fyrpasser et brev i en flaske, og på kuverten står altid hans navn. Det bliver aldrig for sent.', 'En lille dreng står ved huset og ser på en gammel mand som ikke kan se ham.', 'En mand går i skoven med sin hund og ser på stjernerne når det er mørkt.', 'En gammel fisker sejler ud på havet med sin båd tidligt om morgenen.', 'Tre sjove fakta om dyr som de fleste mennesker slet ikke kender.'],
+  no: ['Hver morgen finner den gamle fyrvokteren et brev i en flaske, og på konvolutten står alltid navnet hans.', 'En mann går i skogen med hunden sin og ser på stjernene når det er mørkt.', 'Lag en video om en jente som finner en nøkkel i skogen.', 'Den lille hunden ser et lys i det gamle huset og går videre.', 'Her bor en gammel mann som elsker å gå en tur ved havet.'],
+  da: ['Han prøver at finde sin gamle ven før solen går ned over byen.', 'Her bor en gammel mand som elsker at gå en tur ved havet.', 'Hver morgen finder den gamle fyrpasser et brev i en flaske, og på kuverten står altid hans navn. Det bliver aldrig for sent.', 'En lille dreng står ved huset og ser på en gammel mand som ikke kan se ham.', 'En mand går i skoven med sin hund og ser på stjernerne når det er mørkt.', 'En gammel fisker sejler ud på havet med sin båd tidligt om morgenen.', 'Tre sjove fakta om dyr som de fleste mennesker slet ikke kender.'],
   fi: ['Joka aamu vanha majakanvartija löytää kirjeen pullosta, ja kuoressa on aina hänen nimensä. Tänään niitä oli kaksi.', 'Poika huomaa, että hänen koiransa puhuu, kun talossa ei ole ketään muuta.'],
   hu: ['Az öreg világítótorony-őr minden reggel levelet talál egy palackban, és a borítékon mindig az ő neve áll.', 'Egy fiú rájön, hogy a kutyája beszél, amikor senki más nincs a házban.'],
   pl: ['Stary latarnik znajduje każdego ranka list w butelce, a na kopercie jest zawsze jego imię.', 'Mała dziewczynka znajduje złoty klucz w ciemnym lesie za domem.'],
@@ -34,6 +34,7 @@ const INGLES = [
   'Día de los Muertos: why Mexico celebrates death with music, candles and orange flowers every November.',
   'A chef named José Peña visits España, Cataluña, and Coruña with Señor Muñoz.', 'Story about Şeyh Şamil, Diyarbakır, Şanlıurfa, Ağrı, and Iğdır.',
   "Short story: traveler enters Paris café shouting 'Bonjour, où est mon café?'", 'A man says "No me digas que no te lo dije, porque te lo dije mil veces" and leaves.',
+  'Cold War Museum In Old Town Had A Kind Man With A Red Hat', 'The War Of The Kind King And His Brave Dog In The Snow', 'Why Did The Kind Old Man Build A Red Boat In The Desert', 'bands worth hearing tonight: Die Krupps, Das Ich, Ein Stern, Und Alle', 'A girl looks at her old letter at night by the sea',
   'Rosalía, Bad Bunny, Karol G and Peso Pluma on tour', 'Los Angeles wildfires', 'La La Land', 'El Dorado explained', 'La casa de papel', 'Die Hard explained in 30 seconds', 'Barn cat saves farm', 'The door man: a brief story', 'Dan and Sol find gold', 'Il Postino film recap', 'Pan de muerto recipe', 'Top 10 exercises',
   'THE DAY THE OCEAN STOPPED Cinematic horror, 60 seconds. Format: 9:16 vertical. Style: photoreal, 8K, moody. Scene 1: a beach, no waves. Scene 2: a child points. Scene 3: silence. Scene 4: a wall of water, slow zoom. Voice: deep male. Music: low drone.',
   'Create a funny 15-second cartoon. The boss shouts at the worker: "Neden geç kaldın? Bu ne? Benim çayım nerede?" The worker says: "Ben her zaman böyleyim, ne var?" Then they dance and the office claps.',
@@ -61,7 +62,10 @@ async function checagens(troca, telas) {
   const ld = abre(troca), D = ld('@/' + LEITOR), T = ld('@/lib/textLanguage.ts'), R = ld('@/lib/linguaDoRoteiro.ts'), N = ld('@/' + DUVIDA), V = ld('@/lib/cinematic/escritorDeDialogo2511.ts'), P = ld('@/lib/linguaPelaEscrita3011.ts'), S = ld('@/lib/growth/studioSimples.ts')
   // A
   for (const [l, ts] of Object.entries(FRASES)) for (const t of ts) ok(D.linguaDoTexto2612(t) === l, `A ${l} virou ${D.linguaDoTexto2612(t)}: ${t.slice(0, 50)}`)
-  ok(D.lerLingua2612(FRASES.da[1]).firme && D.lerLingua2612(FRASES.no[1]).firme && !D.lerLingua2612(DE_NO).firme, 'A a parenta próxima saiu firme sem palavra só dela')
+  for (const x of ['Der Alte Mann Und Das Meer Bei Nacht', 'El Misterio De La Casa Perdida En El Bosque']) ok(!D.lerLingua2612(x).ingles, `A título de outra língua tido como inglês: ${x}`)
+  ok(D.lerLingua2612('Cold War Museum In Old Town Had A Kind Man With A Red Hat').ingles, 'A o título em inglês ficou em dúvida')
+  ok(!D.lerLingua2612('Den lille hunden ser et lys i det gamle huset og går videre').firme, 'A a palavra que as duas usam saiu firme')
+  ok(FRASES.da.slice(0, 4).every((x) => D.lerLingua2612(x).firme) && D.lerLingua2612(FRASES.no[1]).firme && !D.lerLingua2612(DE_NO).firme, 'A a parenta próxima saiu firme sem palavra só dela')
   // B
   for (const t of INGLES) ok(D.linguaDoTexto2612(t) === null && R.linguaDoRoteiro({ hint: 'en', texto: t, motor: 'seedance' }).language === 'en', `B inglês virou ${D.linguaDoTexto2612(t) ?? R.linguaDoRoteiro({ hint: 'en', texto: t, motor: 'seedance' }).language}: ${t.slice(0, 50)}`)
   ok(D.linguaDoTexto2612('') === null && D.linguaDoTexto2612(null) === null && D.linguaDoTexto2612('dikker') === null, 'B vazio ou uma palavra')
@@ -77,7 +81,7 @@ async function checagens(troca, telas) {
     'Yaşlı bir deniz feneri bekçisi ve köpeği hakkında bir video yap. İngilizce seslendirme olsun ve müzik yumuşak olsun.', 'Crie um vídeo em inglês sobre a história de um menino que perdeu o cachorro na praia e depois encontrou.',
   ]) ok(L(t).language === 'en' && L(t).origem === 'nomeada_no_pedido', `C pediu inglês e virou ${L(t).language}: ${t.slice(0, 40)}`)
   ok(L('Eine Frau trifft am Bahnhof einen Fremden, der aus England kommt und kein Wort Deutsch versteht. Sie zeigt ihm den Weg nach Hause.').language === 'de' && L('Un soldat anglais trouve une lettre dans la neige et marche toute la nuit pour la rendre à la femme qui l’attend.').language === 'fr', 'C o inglês da história não é pedido')
-  for (const t of ['Make a video about two friends in Spanish class.', 'A short film about sailors lost in French waters at night', 'A story about a girl in German high schools']) ok(L(t).language === 'en', `C o adjetivo virou língua do filme: ${t}`)
+  for (const t of ['Make a video about dragons in Chinese folk tales', 'A video about two brothers in Japanese ghost tales', 'Make a video about two friends in Spanish class.', 'A short film about sailors lost in French waters at night', 'A story about a girl in German high schools']) ok(L(t).language === 'en', `C o adjetivo virou língua do filme: ${t}`)
   ok(L('Make a film about the ocean, narration in Spanish').language === 'es' && L('Make a video in Spanish about the ocean and its secrets').language === 'es' && L('Video in Hindi, 30 seconds, about the moon').language === 'hi' && L('Make a video in Spanish about football').language === 'es' && L('Make a short film in German with music and old castles').language === 'de', 'C a língua pedida deixou de valer')
   // D
   const E = linguaNoEscritor(telas.rota, { T, V, N })
@@ -94,6 +98,7 @@ async function checagens(troca, telas) {
     ok(c.lingua === 'es' && c.chamadas.length === 1 && c.chamadas[0].opcoes.timeout <= 2500 && c.chamadas[0].opcoes.maxRetries === 0 && c.chamadas[0].corpo.messages[1].content === CURTA, 'D a frase curta não foi conferida, ou sem prazo')
     ok(await r(pede, CURTA) === 'en' && await r(pede, CURTA, 'nada') === 'en' && await r(pede, CURTA, '{"language":"lt"}') === 'en' && await r(pede, CURTA, '{"language":"en"}') === 'en', 'D sem resposta útil, saiu do padrão')
     ok(await r(pede, DE_NO, '{"language":"da"}') === 'da' && await r(pede, DE_NO, '{"language":"no"}') === 'no' && ['no', 'da'].includes(await r(pede, DE_NO, '{"language":"en"}')) && ['no', 'da'].includes(await r(pede, DE_NO)), 'D as parentes próximas')
+    { let n = 0; const s = await N.linguaDoEscritor2612({ texto: CURTA, motor: 'seedance', pedir: async () => { n++; return { choices: [{ message: { content: '{"language":"es"}' } }] } } }, 'off'); ok(n === 0 && s === 'en', 'D a chave desligada ainda pergunta ao modelo') }
     ok(await vezes(pede, 'football', '{"language":"es"}') === 0 && await vezes(pede, 'Сто лет назад в этой деревне исчез целый поезд.', '{"language":"es"}') === 0, 'D perguntou por uma palavra solta ou por outra escrita')
   }
   // E · os marcadores em inglês do roteiro e a fala entre aspas não contam
@@ -122,6 +127,11 @@ const base = await checagens(null, telas)
 if (base.length) { console.error('FALHOU\n' + base.join('\n')); process.exit(1) }
 const mut = (rel, de, para) => ({ [rel]: (t) => { if (t.split(de).length !== 2) throw new Error('mutante não aplicou: ' + de.slice(0, 60)); return t.replace(de, () => para) } })
 const MUTANTES = [
+  ['maiúscula no meio basta para o alemão', mut(LEITOR, "  if (a === 'de' && alemas.size < 2) return NADA", '  if (false) return NADA')],
+  ['título em maiúsculas vira nome', mut(LEITOR, "(titulo && l === 'en')", 'false')],
+  ['chave desligada pergunta', mut(DUVIDA, "modo !== 'public' || r.origem", 'r.origem')],
+  ['conto popular vira pedido de língua', mut('lib/linguaDoRoteiro.ts', '(?:fairy|folk|ghost)\\s*tales?|', '')],
+  ['lille só no dinamarquês', mut(LEITOR, 'fakta andre lille at her å finne', 'fakta andre at her å finne')],
   ['desligado', mut(LEITOR, "ModoLinguaDaIdeia2612 = 'public'", "ModoLinguaDaIdeia2612 = 'off'")],
   ['toda palavra vale 1', mut(LEITOR, 'pontos[l] += 1 / (lista as NarrationLanguage[]).length', 'pontos[l] += 1')],
   ['o inglês claro não manda', mut(LEITOR, 'pontos[a] < pontos.en * 3 || inglesas > n * 0.3 || ', '')],
@@ -129,7 +139,7 @@ const MUTANTES = [
   ['sem o peso mínimo por palavra', mut(LEITOR, ' && pontos[a] >= n * 0.08', '')],
   ['os marcadores contam', mut(LEITOR, "  .replace(/\\[[^\\]]*\\]/gu, ' ')\n", '')],
   ['letra própria não é prova', mut(LEITOR, 'if (linguas.length === 1) provas[l].add(w)', 'if (false) provas[l].add(w)')],
-  ['nome próprio diz a língua', mut(LEITOR, "nome && !inicio ? lista?.filter((l) => l === 'de') : lista", 'lista')],
+  ['nome próprio diz a língua', mut(LEITOR, "valem = nome && !inicio ? lista?.filter((l) => l === 'de' || (titulo && l === 'en')) : lista", 'valem = lista')],
   ['a letra do nome conta', mut(LEITOR, 'if (!nome) for (const [re, peso, linguas] of LETRAS)', 'for (const [re, peso, linguas] of LETRAS)')],
   ['as aspas contam', mut(LEITOR, '.length >= 6 ? fora : texto', '.length >= 6 ? texto : texto')],
   ['toda parenta é firme', mut(LEITOR, 'firme: !irma || pontos[a] - pontos[irma] >= 0.9', 'firme: true')],
