@@ -6,8 +6,8 @@
 // checkout recusa uma segunda assinatura ("You already have a Kineo
 // subscription"). Esta rota fecha o buraco:
 //
-//   · GET  → { subscribed, tier, status }  (só do perfil; zero chamada à Stripe)
-//   · POST { tier } → atualiza o ITEM da assinatura na Stripe com price_data
+//   · GET  → { subscribed, tier, status, subscription_ref }  (só do perfil; zero chamada à Stripe)
+//   · POST { tier, subscription_ref?, credits?, resume? } → atualiza o ITEM da assinatura na Stripe com price_data
 //     inline do plano novo (a casa não tem Price no dashboard), carimba
 //     metadata.tier/plan_credits (é de lá que a renovação lê o grant) e
 //     atualiza o perfil na hora.
@@ -17,8 +17,9 @@
 //     ficam; no dia 8 a fatura cobra o preço do plano novo e o webhook concede
 //     o grant desse plano (renewalCreditsFor lê metadata.tier + amount_paid).
 //   · active, upgrade: proration da Stripe entra na PRÓXIMA fatura; os
-//     créditos sobem AGORA pela diferença de grant (o cliente paga a mais e
-//     recebe a mais no mesmo ato).
+//     créditos sobem AGORA até a cota do plano novo, contando a maior cota já
+//     dada no mesmo período pago (lib/billing/cotaDoPeriodo2612.ts): descer e
+//     subir de novo não soma outra vez.
 //   · active, downgrade: proration (crédito) na próxima fatura; os créditos
 //     que a pessoa já tem não são retirados; o grant menor vale na renovação.
 //   · anual: fora do escopo desta rota (409) — é raro e a proration anual
@@ -30,6 +31,7 @@
 //   · subida (Starter/Creator/Studio mensal ATIVO → Business): cobra a proration AGORA ('always_invoice' +
 //     'error_if_incomplete'); o saldo NÃO muda aqui — os créditos entram pelo webhook quando a fatura da troca
 //     está paga (idempotente por troca). POST { tier: 'business', preview: true } = a prévia da fatura, sem escrita.
+//     TROCA-SOBE-E-DESCE-2612 — nas outras trocas a prévia diz os créditos que a troca dá hoje, também sem escrita.
 //     O Business não aceita promoção: a subida REMOVE todo desconto da assinatura e do item (discounts ''), e a
 //     prévia também ignora desconto — o valor mostrado é o preço cheio.
 //   · descida (Business → Studio/Creator/Starter): agendada para o fim do período pago (Subscription Schedule,
@@ -46,7 +48,8 @@ import { PLANS } from '@/lib/pricing'
 import type Stripe from 'stripe'
 import { planSettlementAmountMinor } from '@/lib/settlementCurrency'
 import { sobreOLido } from '@/lib/payments/sobreOLido' // TROCA-DE-PLANO-SALDO-2612
-import { reservaDaTroca2612 } from '@/lib/billing/reservaDaTroca2612' // TROCA-DE-PLANO-SALDO-2612
+import { referenciaDaAssinatura, reservaDaTroca2612 } from '@/lib/billing/reservaDaTroca2612' // TROCA-DE-PLANO-SALDO-2612
+import { creditosDaTroca, creditosDaTrocaParada } from '@/lib/billing/cotaDoPeriodo2612' // TROCA-SOBE-E-DESCE-2612
 import {
   BUSINESS_CLEAR_DISCOUNTS,
   BUSINESS_DOWNGRADE_PRORATION,
@@ -62,7 +65,6 @@ import {
   businessDowngradePhaseMetadata,
   businessDowngradePhases,
   businessSwitchDirection,
-  businessUpgradeCredits,
   businessUpgradeGrantKey,
   businessUpgradeIdempotencyKey,
   businessUpgradeMetadata,
@@ -114,6 +116,7 @@ export async function GET() {
     subscribed,
     tier: subscribed ? tier : null,
     status: subscribed ? (plan.endsWith('_trial') ? 'trialing' : 'active') : null,
+    subscription_ref: subscribed ? referenciaDaAssinatura(String(profile?.stripe_subscription_id)) : null, // TROCA-SOBE-E-DESCE-2612
   })
 }
 
@@ -122,7 +125,7 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  let body: { tier?: unknown; preview?: unknown } = {}
+  let body: { tier?: unknown; preview?: unknown; subscription_ref?: unknown; credits?: unknown; resume?: unknown } = {}
   try { body = await req.json() } catch { /* vazio */ }
   const target = String(body.tier ?? '').toLowerCase() as CheckoutTier
   const wantsBusiness = (target as string) === BUSINESS_TIER // KINEO-TROCA-BUSINESS-2026-10-10
@@ -134,11 +137,16 @@ export async function POST(req: NextRequest) {
     .select(SWITCH_COLUMNS)
     .eq('id', user.id)
     .maybeSingle()
-  const pedido: SwitchRequest = { user, target, wantsBusiness, wantsPreview }
+  const pedido: SwitchRequest = {
+    user, target, wantsBusiness, wantsPreview,
+    seenRef: typeof body.subscription_ref === 'string' ? body.subscription_ref : null,
+    seenCredits: typeof body.credits === 'number' ? body.credits : null,
+    resumeOnly: body.resume === true,
+  }
   const recusado = refusedByProfile(profile, pedido)
   if (recusado) return recusado
   const subscriptionId = String(profile?.stripe_subscription_id)
-  if (wantsPreview) return runSwitch({ ...pedido, subscriptionId, profile: profile as SwitchProfile, admin: null }) // a prévia só lê
+  if (wantsPreview) return runSwitch({ ...pedido, subscriptionId, profile: profile as SwitchProfile, admin: null, writeUntil: 0 }) // a prévia só lê
 
   // TROCA-DE-PLANO-SALDO-2612 — uma troca por vez em cada assinatura: a reserva vem ANTES de ler a assinatura na Stripe e só sai depois de a conta gravar. Outra aba que peça outro plano no
   // meio é recusada sem chegar à Stripe. Com a reserva na mão o perfil é lido de novo, porque outra troca pode ter acabado de terminar.
@@ -152,39 +160,42 @@ export async function POST(req: NextRequest) {
   try {
     const { data: agora, error } = await admin.from('profiles').select(SWITCH_COLUMNS).eq('id', user.id).maybeSingle()
     if (error || !agora) return NextResponse.json({ error: 'try_again' }, { status: 503 })
-    if (agora.stripe_subscription_id && agora.stripe_subscription_id !== subscriptionId) return NextResponse.json({ error: 'switch_in_progress' }, { status: 409 })
-    return refusedByProfile(agora, pedido) ?? (await runSwitch({ ...pedido, subscriptionId, profile: agora, admin }))
+    if (agora.stripe_subscription_id && agora.stripe_subscription_id !== subscriptionId) return NextResponse.json({ error: 'subscription_changed' }, { status: 409 })
+    return refusedByProfile(agora, pedido) ?? (await runSwitch({ ...pedido, subscriptionId, profile: agora, admin, writeUntil: reserva.gravaAte }))
   } finally {
     await reserva.solta()
   }
 }
 
 type SwitchProfile = { plan?: string | null; stripe_subscription_id?: string | null; paypal_subscription_id?: string | null; video_credits?: number | null }
-type SwitchRequest = { user: { id: string }; target: CheckoutTier; wantsBusiness: boolean; wantsPreview: boolean }
+/**
+ * TROCA-SOBE-E-DESCE-2612 — `seenRef` e `seenCredits` = a assinatura e os créditos que a tela mostrou quando a pessoa confirmou. Se já não são esses, nada é feito e a tela pede nova confirmação.
+ * `resumeOnly` = "aperte de novo": só termina uma troca que a Stripe já fez para este plano nesta assinatura, e nunca pede nada novo a ela.
+ */
+type SwitchRequest = { user: { id: string }; target: CheckoutTier; wantsBusiness: boolean; wantsPreview: boolean; seenRef: string | null; seenCredits: number | null; resumeOnly: boolean }
 const SWITCH_COLUMNS = 'plan, stripe_subscription_id, paypal_subscription_id, video_credits'
 
 /** O que o perfil já decide sozinho, sem a Stripe. null = pode seguir. */
-function refusedByProfile(profile: SwitchProfile | null, { target, wantsBusiness, wantsPreview }: SwitchRequest): NextResponse | null {
+function refusedByProfile(profile: SwitchProfile | null, { target, wantsBusiness, seenRef }: SwitchRequest): NextResponse | null {
   if (!profile?.stripe_subscription_id) {
     return NextResponse.json({ error: profile?.paypal_subscription_id ? 'paypal_subscription' : 'no_subscription' }, { status: 409 })
   }
+  if (seenRef && seenRef !== referenciaDaAssinatura(profile.stripe_subscription_id)) return NextResponse.json({ error: 'subscription_changed' }, { status: 409 })
   if (tierOfPlan(profile.plan) === target) return NextResponse.json({ error: 'same_plan', tier: target }, { status: 409 })
-  // KINEO-TROCA-BUSINESS-2026-10-10 — de/para o Business: a regra própria; prévia só existe para ela (nunca troca nada).
-  const onBusiness = planIsBusiness(profile.plan)
-  if (onBusiness && wantsBusiness) return NextResponse.json({ error: 'same_plan', tier: BUSINESS_TIER }, { status: 409 })
-  if (wantsPreview && !wantsBusiness && !onBusiness) return NextResponse.json({ error: 'preview_unsupported' }, { status: 400 })
+  // KINEO-TROCA-BUSINESS-2026-10-10 — de/para o Business: a regra própria.
+  if (planIsBusiness(profile.plan) && wantsBusiness) return NextResponse.json({ error: 'same_plan', tier: BUSINESS_TIER }, { status: 409 })
   return null
 }
 
-/** A troca (com a reserva na mão) ou a prévia do Business (admin = null: nada é gravado). */
-async function runSwitch(input: SwitchRequest & { subscriptionId: string; profile: SwitchProfile; admin: SupabaseClient | null }): Promise<NextResponse> {
-  const { user, target, wantsBusiness, wantsPreview, subscriptionId, admin } = input
+/** A troca (com a reserva na mão) ou a prévia (admin = null: nada é gravado). */
+async function runSwitch(input: SwitchRequest & { subscriptionId: string; profile: SwitchProfile; admin: SupabaseClient | null; writeUntil: number }): Promise<NextResponse> {
+  const { user, target, wantsBusiness, wantsPreview, subscriptionId, admin, writeUntil } = input
   let profile = input.profile
   let currentTier = tierOfPlan(profile.plan)
   const inTrial = String(profile.plan ?? '').toLowerCase().endsWith('_trial')
   const onBusiness = planIsBusiness(profile.plan)
   const businessMove = wantsBusiness || onBusiness
-  const sub = await stripe.subscriptions.retrieve(subscriptionId)
+  const sub = await stripe.subscriptions.retrieve(subscriptionId, { expand: ['latest_invoice'] }) // TROCA-SOBE-E-DESCE-2612 — a fatura diz se o período de agora já foi cobrado
   if (sub.metadata?.supabase_user_id && sub.metadata.supabase_user_id !== user.id) {
     return NextResponse.json({ error: 'not_owner' }, { status: 403 })
   }
@@ -200,14 +211,19 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
   }
   // TROCA-DE-PLANO-SALDO-2612 — a Stripe já está num plano e a conta ficou no de antes: uma troca parou entre as duas. A Stripe é a verdade: a conta acompanha primeiro, sem nova cobrança, e
   // só então o pedido de agora segue. Se era este mesmo pedido, está feito.
-  const parada = admin ? stoppedSwitch(sub, currentTier) : null
+  const parada = stoppedSwitch(sub, currentTier)
+  // TROCA-SOBE-E-DESCE-2612 — o que a troca parada ainda deve à conta, o que a troca pedida dá a partir dela, e a marca que ela deixa na assinatura. A prévia e a troca dizem o mesmo número.
+  const porDar = parada && currentTier ? creditosDaTrocaParada(sub, TIER_CREDITS[currentTier], TIER_CREDITS[parada]) : 0
+  const { creditos, marca } = creditosDaTroca(sub, TIER_CREDITS[parada ?? currentTier ?? target], TIER_CREDITS[target])
+  const mudou = (input.resumeOnly && parada !== target) || (input.seenCredits !== null && !businessMove && input.seenCredits !== porDar + creditos)
+  if (mudou && !wantsPreview) return NextResponse.json({ error: 'confirm_again' }, { status: 409 })
   if (admin && parada) {
-    const conta = await followStripe(admin, { user, subscriptionId, profile, status: sub.status, from: currentTier, to: parada, resumed: true })
-    if (!conta) return NextResponse.json({ error: 'account_update_pending', tier: parada }, { status: 503 })
+    const conta = await followStripe(admin, { user, subscriptionId, profile, status: sub.status, from: currentTier, to: parada, credits: porDar, writeUntil, resumed: true })
+    if (typeof conta === 'string') return notWritten(conta, parada)
     if (parada === target) return NextResponse.json({ ok: true, tier: target, plan: conta.plan, credits: conta.credits, trialing: sub.status === 'trialing' })
     profile = { ...profile, plan: conta.plan, video_credits: conta.credits }
-    currentTier = parada
   }
+  if (parada) currentTier = parada
   // KINEO-TROCA-BUSINESS-2026-10-10 — uma descida do Business deixa um Subscription Schedule pendurado na assinatura.
   //   · ainda no Business (descida pendente): o Schedule NÃO é solto aqui — a nova descida reescreve as fases DELE
   //     (se a Stripe recusar, a descida de antes continua valendo; soltar antes deixaria a pessoa pagando US$ 84);
@@ -241,8 +257,16 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
       ownScheduleId,
     })
   }
-  if (!admin) return NextResponse.json({ error: 'preview_unsupported' }, { status: 400 })
   const trialing = sub.status === 'trialing'
+  if (!admin) {
+    const antes = tierOfPlan(profile.plan)
+    return NextResponse.json({
+      ok: true, preview: true, from: antes, to: target, trialing,
+      direction: antes && TIER_CREDITS[target] < TIER_CREDITS[antes] ? 'downgrade' : 'upgrade',
+      credits_today: porDar + creditos,
+      credits_now: Number(profile.video_credits ?? 0),
+    })
+  }
   const plan = PLANS[target]
 
   try {
@@ -269,6 +293,7 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
         plan_credits: String(TIER_CREDITS[target]),
         plan_changed_from: currentTier ?? 'unknown',
         plan_changed_at: new Date().toISOString(),
+        ...marca,
       },
     })
   } catch (e) {
@@ -278,11 +303,16 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
     return NextResponse.json({ error: 'stripe_update_failed' }, { status: 502 })
   }
 
-  // Perfil: plano na hora; créditos sobem só no upgrade de assinatura ativa. Sem a conta gravada a resposta não é de sucesso: o próximo clique termina o que faltou.
-  const conta = await followStripe(admin, { user, subscriptionId, profile, status: sub.status, from: currentTier, to: target })
-  if (!conta) return NextResponse.json({ error: 'account_update_pending', tier: target }, { status: 503 })
+  // Perfil: plano na hora; créditos sobem só até a cota do plano novo neste período. Sem a conta gravada a resposta não é de sucesso: o próximo clique termina o que faltou.
+  const conta = await followStripe(admin, { user, subscriptionId, profile, status: sub.status, from: currentTier, to: target, credits: creditos, writeUntil })
+  if (typeof conta === 'string') return notWritten(conta, target)
   return NextResponse.json({ ok: true, tier: target, plan: conta.plan, credits: conta.credits, trialing })
 }
+
+/** A Stripe trocou e a conta não gravou. 'pending' = o mesmo botão termina, sem nova cobrança. 'other_subscription' = a conta já está em outra assinatura: repetir não vale para ela. */
+type NotWritten = 'pending' | 'other_subscription'
+const notWritten = (why: NotWritten, tier: CheckoutTier): NextResponse =>
+  why === 'other_subscription' ? NextResponse.json({ error: 'subscription_changed' }, { status: 409 }) : NextResponse.json({ error: 'account_update_pending', tier }, { status: 503 })
 
 /**
  * TROCA-DE-PLANO-SALDO-2612 — o plano que a Stripe já tem e a conta ainda não acompanhou, pela marca que a própria troca deixa na assinatura: ela saiu do plano em que a conta continua.
@@ -294,9 +324,9 @@ function stoppedSwitch(sub: Stripe.Subscription, currentTier: CheckoutTier | nul
 }
 
 /**
- * TROCA-DE-PLANO-SALDO-2612 — a conta acompanha o plano que a Stripe já tem. A diferença de crédito é calculada uma vez, a partir do plano em que a conta estava quando a troca começou, e entra
+ * TROCA-DE-PLANO-SALDO-2612 — a conta acompanha o plano que a Stripe já tem. Os créditos da troca (`credits`) são contados uma vez, antes de a Stripe trocar, e ficam escritos nela; aqui entram
  * sobre o saldo de AGORA: a Stripe leva segundos para responder, e nesse meio tempo um filme pode ser cobrado ou devolvido. A gravação só vale enquanto a conta está naquele plano, naquela
- * assinatura e com o saldo que acabou de ser lido; saldo que mudou é lido de novo, plano ou assinatura que mudou para tudo. null = a conta não gravou.
+ * assinatura e com o saldo que acabou de ser lido; saldo que mudou é lido de novo, plano ou assinatura que mudou para tudo.
  */
 async function followStripe(admin: SupabaseClient, input: {
   user: { id: string }
@@ -305,21 +335,25 @@ async function followStripe(admin: SupabaseClient, input: {
   status: string
   from: CheckoutTier | null
   to: CheckoutTier
+  credits: number
+  /** TROCA-SOBE-E-DESCE-2612 — até quando a reserva desta troca ainda é dela. */
+  writeUntil: number
   resumed?: boolean
-}): Promise<{ plan: string; credits: number } | null> {
-  const { user, profile, from, to } = input
+}): Promise<{ plan: string; credits: number } | NotWritten> {
+  const { user, profile, from, to, credits: delta } = input
   const trialing = input.status === 'trialing'
   const plan = trialing ? `${to}_trial` : to
-  const delta = !trialing && from ? Math.max(0, TIER_CREDITS[to] - TIER_CREDITS[from]) : 0
   let before = Number(profile.video_credits ?? 0)
   let motivo: string | null = 'not tried'
+  let outra = false
   for (let volta = 1, tentou = false; volta <= 5 && motivo; volta++) {
     if (volta > 1) await new Promise((pronto) => setTimeout(pronto, 100 * volta))
     const { data: agora, error } = await admin.from('profiles').select('plan, stripe_subscription_id, video_credits').eq('id', user.id).maybeSingle()
     if (error || !agora) { motivo = error?.message ?? 'profile row missing'; continue }
     before = Number(agora.video_credits ?? 0)
     if (tentou && agora.plan === plan && agora.stripe_subscription_id === input.subscriptionId) { before -= delta; motivo = null; break } // a gravação de antes entrou, e só a resposta dela se perdeu
-    if (agora.plan !== profile.plan || agora.stripe_subscription_id !== input.subscriptionId) { motivo = 'the account changed during the switch'; break }
+    if (agora.plan !== profile.plan || agora.stripe_subscription_id !== input.subscriptionId) { motivo = 'the account changed during the switch'; outra = agora.stripe_subscription_id !== input.subscriptionId; break }
+    if (Date.now() > input.writeUntil) { motivo = 'the reservation of this switch expired'; break }
     const { data: gravada, error: recusa } = await sobreOLido(
       admin.from('profiles').update({ plan, is_pro: true, ...(delta > 0 ? { video_credits: before + delta } : {}) }).eq('id', user.id),
       { plan: agora.plan, stripe_subscription_id: agora.stripe_subscription_id, ...(delta > 0 ? { video_credits: agora.video_credits } : {}) },
@@ -341,10 +375,11 @@ async function followStripe(admin: SupabaseClient, input: {
       credits_delta: motivo ? 0 : delta,
       profile_updated: !motivo,
       ...(motivo ? { stripe_updated: true } : {}),
+      ...(outra ? { other_subscription: true } : {}),
       ...(input.resumed ? { resumed: true } : {}),
     },
   })
-  return motivo ? null : { plan, credits: before + delta }
+  return motivo ? (outra ? 'other_subscription' : 'pending') : { plan, credits: before + delta }
 }
 
 // ═══ KINEO-TROCA-BUSINESS-2026-10-10 — a troca de/para o Business ════════════════════════════════════════════════════
@@ -397,7 +432,8 @@ async function businessSwitch(input: {
     // A cobrança é AGORA, no cartão salvo: assinatura que não cobra sozinha não tem como cumprir a regra.
     if (sub.collection_method !== 'charge_automatically') return NextResponse.json({ error: 'payment_needs_support' }, { status: 409 })
     const amountMinor = planSettlementAmountMinor(BUSINESS_TIER, 'monthly', currency, BUSINESS_PRICES.usd)
-    const creditsPending = businessUpgradeCredits(from)
+    const troca = creditosDaTroca(sub, TIER_CREDITS[from], TIER_CREDITS[BUSINESS_TIER]) // TROCA-SOBE-E-DESCE-2612 — a mesma conta: o que já entrou neste período não entra de novo
+    const creditsPending = troca.creditos
     const upgradeAt = new Date(businessWindowStartMs(nowMs)).toISOString()
     let productId: string
     try {
@@ -440,7 +476,7 @@ async function businessSwitch(input: {
         proration_behavior: BUSINESS_UPGRADE_PRORATION,
         payment_behavior: BUSINESS_UPGRADE_PAYMENT_BEHAVIOR,
         discounts: BUSINESS_CLEAR_DISCOUNTS, // Business sem promoção: cupom/código da assinatura sai na subida
-        metadata: businessUpgradeMetadata(sub.metadata as Record<string, string>, from, upgradeAt),
+        metadata: businessUpgradeMetadata(sub.metadata as Record<string, string>, from, upgradeAt, troca),
         expand: ['latest_invoice'],
       }, { idempotencyKey: businessUpgradeIdempotencyKey(sub.id, item.id, from, amountMinor, nowMs) })
     } catch (e) {
