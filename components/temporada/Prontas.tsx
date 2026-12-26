@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
 import type { Pronta } from '@/lib/temporada2612/prontas'
 import Comprar from './Comprar'
-import type { Precos } from './TemporadaCriar'
+import type { Preco, Precos } from './TemporadaCriar'
 
-function Carta({ h, t, fala, conta, preco, aoTocar, aoSumir, aoMudar }: { h: Pronta; t: (en: string) => string; fala: boolean; conta: string | null; preco?: string; aoTocar: () => void; aoSumir: (motivo: string) => void; aoMudar: () => void }) {
+function Carta({ h, t, fala, conta, preco, aoTocar, aoSumir, aoMudar }: { h: Pronta; t: (en: string) => string; fala: boolean; conta: string | null; preco?: Preco; aoTocar: () => void; aoSumir: (motivo: string) => void; aoMudar: () => void }) {
   const caixa = useRef<HTMLLIElement>(null), video = useRef<HTMLVideoElement>(null), perto = useEmCena(caixa), move = useMovimento()
   const toca = perto && (move || fala)
   useEffect(() => { const v = video.current; if (!v) return; if (toca) void v.play().catch(() => {}); else v.pause() }, [toca])
@@ -18,7 +18,7 @@ function Carta({ h, t, fala, conta, preco, aoTocar, aoSumir, aoMudar }: { h: Pro
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5z" />{fala ? <path d="M15.4 8.6a5 5 0 0 1 0 6.8M18 6a8.6 8.6 0 0 1 0 12" /> : <path d="m16 9.6 4.8 4.8m0-4.8L16 14.4" />}</svg>
     </button>
     <h3 dir="auto">{h.titulo}</h3><p dir="auto">{h.linha}</p>
-    <Comprar conta={conta} preco={preco} onde="story" t={t} compra={{ historia: h.id, episodios: h.episodios }} aoSumir={aoSumir} aoMudar={aoMudar} />
+    <Comprar conta={conta} preco={preco} onde="story" t={t} compra={{ historia: h.id }} aoSumir={aoSumir} aoMudar={aoMudar} />
   </li>
 }
 

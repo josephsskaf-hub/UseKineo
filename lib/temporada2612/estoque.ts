@@ -21,9 +21,9 @@ export async function historiasProntas(db: SupabaseClient | null): Promise<Pront
 }
 
 /** O que se pede: a história pronta, ou a que a pessoa escreveu. A mesma conferência serve ao ensaio da casa e à compra. */
-export type Conteudo = { ok: true; tipo: 'pronta'; historia: string; /** Quantos episódios a pessoa via quando clicou: o preço da tela é o desse tamanho. null = não disse. */ vistos: number | null } | { ok: true; tipo: 'dela'; temporada: Temporada; escolhas: Escolhas; episodios: number; piloto: string | null } | { ok: false; motivo: 'season' | 'voice' }
-export function conteudoDoPedido(x: { historia?: unknown; episodios?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown }): Conteudo {
-  if (typeof x.historia === 'string' && x.historia) return { ok: true, tipo: 'pronta', historia: x.historia, vistos: typeof x.episodios === 'number' && Number.isInteger(x.episodios) ? x.episodios : null }
+export type Conteudo = { ok: true; tipo: 'pronta'; historia: string } | { ok: true; tipo: 'dela'; temporada: Temporada; escolhas: Escolhas; episodios: number; piloto: string | null } | { ok: false; motivo: 'season' | 'voice' }
+export function conteudoDoPedido(x: { historia?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown }): Conteudo {
+  if (typeof x.historia === 'string' && x.historia) return { ok: true, tipo: 'pronta', historia: x.historia }
   const n = Array.isArray((x.temporada as { episodios?: unknown } | null)?.episodios) ? (x.temporada as { episodios: unknown[] }).episodios.length : 0, lido = lerPedido({ bible: x.temporada, choices: x.escolhas, episodes_total: n })
   if (!lido || !(TAMANHOS as readonly number[]).includes(n)) return { ok: false, motivo: 'season' }
   if (lido.escolhas.voz === 'personagens') return { ok: false, motivo: 'voice' }

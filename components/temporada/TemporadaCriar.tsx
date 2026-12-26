@@ -39,7 +39,9 @@ const semFoto = (x: Escolhas): Escolhas => x.elenco === 'minha_foto' ? { ...x, e
 type Lido = { rascunho: string | null; estado?: string; etapa?: string | null; ideia?: string; escolhas?: unknown; reason?: string | null; nascendo?: unknown; temporada?: unknown; avisos?: { episodio: number; detalhe?: string }[] }
 type Aberto = { tipo: 'episodio' | 'pessoa'; i: number } | null
 /** O preço de cada tamanho, já escrito, como o servidor o manda. Sem preço não há botão de comprar. */
-export type Precos = Partial<Record<number, string>>
+/** O texto é o que a pessoa vê; os centavos voltam com o clique, e o servidor confere se ainda é esse o preço. */
+export type Preco = { texto: string; centavos: number }
+export type Precos = Partial<Record<number, Preco>>
 export default function TemporadaCriar({ conta, precos = {}, volta = null }: { conta: string | null; precos?: Precos; /** Por que a pessoa voltou do pagamento sem comprar. */ volta?: string | null }) {
   const t = useTexto(), telaEm = useInterfaceLanguage('avisos')
   const [ideia, setIdeia] = useState('')
@@ -174,8 +176,10 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
 
   /** Começar outra que se possa filmar: só marca o narrador e pergunta. A história que está na tela só sai quando a pessoa confirmar. */
   const recomecar = () => { mudar({ voz: 'narrador' }); setTrocar(true); resultado.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
-  /** Sem resposta, fica a lista que já estava: melhor a de antes do que nenhuma. */
-  async function relerHistorias(id: string) { try { const r = await fetch('/api/temporada/historias', { cache: 'no-store' }); if (!r.ok) return; const l = lerProntas(await r.json()); setHistorias(l); if (!l.some(h => h.id === id)) setSaiu('story_unavailable') } catch { /* fica a de antes */ } }
+  /** O preço vem com a página: só abrindo de novo ele muda. A frase vai no endereço, e aparece uma vez. */
+  const deNovo = (motivo: 'story_changed' | 'price_changed') => window.location.assign('/create/series?compra=' + motivo)
+  /** A história é a mesma e o servidor recusou: o que mudou foi o preço. Sem resposta, fica a lista que já estava: melhor a de antes do que nenhuma. */
+  async function relerHistorias(id: string) { try { const r = await fetch('/api/temporada/historias', { cache: 'no-store' }); if (!r.ok) return; const l = lerProntas(await r.json()), nova = l.find(h => h.id === id); setHistorias(l); if (!nova) setSaiu('story_unavailable'); else if (JSON.stringify(nova) === JSON.stringify(historias.find(h => h.id === id))) deNovo('story_changed') } catch { /* fica a de antes */ } }
   const mostrarOnde = (o: Impede) => { setAberto(o.personagem !== undefined ? { tipo: 'pessoa', i: o.personagem } : { tipo: 'episodio', i: o.episodio! }); resultado.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
 
   const escrevendo = passo === 'escreve', cartas = escrevendo || !temporada ? null : temporada, rtl = feitaCom?.lingua === 'he', vende = !cartas && !escrevendo && historias.length > 0, falta = cartas ? aindaNaoSeFilma(feitaCom ?? e) : null
@@ -220,7 +224,7 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
             </div> : <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}{soltos[i] && <em>{soltos[i]}?</em>}</div>}
           </li> })}</ol>
         <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t(!guardada ? 'This browser can’t save your season. Keep this page open.' : precos[cartas.episodios.length] ? 'Your season is saved here.' : 'Filming opens soon. Your season is saved here.')}</p>
-        {!falta ? <Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} />
+        {!falta ? <Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} aoPreco={() => { if (guardada) deNovo('price_changed') }} />
           : precos[cartas.episodios.length] && !trocar && <div className="tp-trocar tp-falta" role="status"><p>{t(fraseDaCompra(falta))}</p><button type="button" onClick={recomecar}>{t('Write another season')}</button></div>}
       </> : escrevendo ? <>
         <p className="tp-olho" role="status">{t(etapa === 'confere' ? 'Reading it again, episode by episode…' : 'Writing your season…')}</p>

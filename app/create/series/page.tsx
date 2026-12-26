@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: { absolute: 'Series | Kineo' }, robots: { index: false, follow: false } }
 
 // O preço sai da tabela única (lib/checkoutPricing), pela compra. Tamanho sem preço não tem botão.
-const PRECOS: Precos = Object.fromEntries(TAMANHOS.flatMap(n => { const p = precoDaTemporada2612(n); return p ? [[n, p.texto]] : [] }))
+const PRECOS: Precos = Object.fromEntries(TAMANHOS.flatMap(n => { const p = precoDaTemporada2612(n); return p ? [[n, p]] : [] }))
 const um = (v: string | string[] | undefined, re: RegExp): string | null => typeof v === 'string' && re.test(v) ? v : null
 
 export default async function Page({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
