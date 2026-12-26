@@ -43,6 +43,8 @@ const ESTADO = /\b(?:broken|cracked|shattered|smashed|torn|burnt|burning|lit|unl
 const ESCRITA = /\b(?:logo|brand(?:ed)?|text|inscription|inscribed|engraved|initials?|monogram|numbers?|numerals?|label(?:ed|led)?|lettering|written|names?|words?|title|sticker|reads?|says?|sign(?:ed|ature)?|date)\b/i
 /** "relógio de metal" pode ser de bolso ou de pulso: nestes nomes a ficha tem de dizer qual. O resto do que vem antes do nome é só tamanho, idade, material ou cor. */
 const PEDE_TIPO = /^(?:watch|clock|phone|telephone|plane|airplane|aircraft|boat|ship|train|car|truck|lamp|bag|sword|gun|camera)$/
+/** "She fastened the watch on her wrist" não aceita relógio de bolso, e o que sai do colete não é de pulso. */
+const CONTRADIZ: ReadonlyArray<readonly [RegExp, RegExp]> = [[/\b(?:wrists?|straps?|strapped|buckles?|buckled)\b/i, /\bpocket ?watch\b/i], [/\b(?:fob|waistcoat|vest) ?(?:pocket|chain)?\b|\bwatch chain\b/i, /\bwrist ?watch\b/i]]
 const SO_ENFEITE = /^(?:small|big|large|little|tiny|old|new|ordinary|plain|simple|vintage|antique|classic|round|square|metal|wooden|steel|iron|brass|bronze|copper|leather|glass|plastic|silver|gold|golden|red|blue|green|yellow|orange|purple|pink|white|black|brown|gray|grey|beige)$/
 const CORES = ['red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 'white', 'black', 'brown', 'gold', 'golden', 'silver', 'gray', 'grey', 'bronze', 'copper', 'turquoise', 'beige']
 /** A cor na narração em português, espanhol, francês, alemão e italiano. */
@@ -64,7 +66,7 @@ const nucleo = (nome: string) => nome.split(' ').pop() as string
 const VERBO_ANTES = "to|they|we|you|i|he|she|it|who|people|can|could|will|would|must|let's", VERBO_DEPOIS = 'the|an?|his|her|their|its|it|him|them|this|that|us|me|you'
 const cita = (nome: string, visual = '', palavras: readonly string[] = []) => {
   const n = nucleo(nome), formas = new Set([n, ...palavras, ...(visual.toLowerCase().match(/[a-z-]+/g) ?? []).filter((w) => w.length > n.length && w.endsWith(n) && !VIVO.test(w))])
-  return new RegExp(`(?<![\\p{L}\\p{N}-])(?<!(?<![\\p{L}])(?:${VERBO_ANTES})\\s)(?:${[...formas].map(escapa).join('|')})(?![\\p{L}\\p{N}-])(?!\\s+(?:${VERBO_DEPOIS})(?![\\p{L}]))`, 'iu')
+  return new RegExp(`(?<![\\p{L}\\p{N}'’-])(?<!(?<![\\p{L}])(?:${VERBO_ANTES})\\s)(?:${[...formas].map(escapa).join('|')})(?![\\p{L}\\p{N}-])(?!\\s+(?:${VERBO_DEPOIS})(?![\\p{L}]))`, 'iu')
 }
 /** "no key", "without the key", "the key is gone": a cena fala dele para dizer que ele não está. */
 const AUSENTE_ANTES = /(?<![\p{L}])(?:no|without|missing|lost|stolen|vanished|absent)(?:\s+(?:a|an|any|the|his|her|their|its|single))?(?:\s+[\p{L}-]+)?\s*$/iu, AUSENTE_DEPOIS = /^\s+(?:(?:is|are|was|were|has|have|had)\s+)?(?:now\s+|already\s+|been\s+)*(?:gone|missing|lost|stolen|absent|vanished|disappeared|nowhere|not\s+(?:there|here|in))(?![\p{L}])/iu
@@ -110,6 +112,7 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
   if (ESCRITA.test(visual)) return nao('escrita')
   // o tipo: num nome que serve para coisas diferentes, a palavra colada ao nome tem de dizer qual ("pocket watch", "wristwatch"), e não só o material
   if (PEDE_TIPO.test(n)) { const antes = new RegExp(`([\\p{L}-]+)\\s+${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').exec(visual)?.[1] ?? 'a', junto = new RegExp(`(?<![\\p{L}])[\\p{L}-]{2,}${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').test(visual); if (!junto && (SO_ENFEITE.test(antes) || /^(?:an?|one)$/i.test(antes))) return nao('tipo') }
+  if (CONTRADIZ.some(([historia, ficha]) => ficha.test(visual) && historia.test(texto))) return nao('tipo')
   // a cor que a história dá ao objeto manda: "her silver biplane" não vira avião vermelho
   const dita = new RegExp(`(?<![\\p{L}])(${CORES.join('|')})\\s+(?:[\\p{L}-]+\\s+)?[\\p{L}-]*${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').exec(texto)?.[1]
   const doCorpo = coresDoCorpo(visual, n)
@@ -117,9 +120,9 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
   // na língua da narração: a palavra que ela usa para o objeto, e a cor presa a essa palavra. "Um lenço azul e a chave vermelha" não aceita chave azul.
   const palavra = limpa(o?.word), achada = /^[\p{L}][\p{L}' -]{1,29}$/u.test(palavra) && inteira(palavra).test(limpa(f.historia)), presas = achada ? coresPresas(limpa(f.historia), palavra) : []
   if (presas.length && !presas.some((x) => doCorpo.includes(x))) return nao('cor_da_historia')
-  // sem cor presa: a cor da ficha tem de estar nas cenas ou, traduzida, na narração; com duas cores na narração e nenhuma presa ao objeto, não dá para saber de quem é
+  // sem cor presa: se a narração fala de cor, ela é de outra coisa ("a chave no bolso e o lenço azul"), e a cor da ficha só vale se estiver escrita nas cenas
   const dasCenas = CORES.filter((x) => inteira(x).test(texto)).map(mesmaCor), traduzidas = achada && palavra.toLowerCase().includes(n) ? [] : [...new Set(CORES_DE_FORA.filter(([re]) => re.test(limpa(f.historia))).map(([, x]) => x))] // narração em inglês não tem cor traduzida: o senhor Rossi não é vermelho
-  if (!presas.length && doCorpo.length && traduzidas.length && !doCorpo.some((x) => dasCenas.includes(x) || (traduzidas.length === 1 && traduzidas.includes(x)))) return nao('cor_da_historia')
+  if (!presas.length && doCorpo.length && traduzidas.length && !doCorpo.some((x) => dasCenas.includes(x))) return nao('cor_da_historia')
   // as outras palavras das cenas para ele: só a que existe nas cenas, e só se toda cena em que ela aparece for uma das que a leitura apontou ("door" do caminhão não vale na porta da padaria)
   const lista = (x: unknown): unknown[] => (Array.isArray(x) ? x : []), apontadas = new Set(lista(o?.shots)), palavras = [...new Set(lista(o?.names).map((x) => limpa(x).toLowerCase()))].slice(0, 6)
     .filter((p) => p !== n && p !== `${n}s` && p !== `${n}es` && /^[a-z][a-z -]{2,29}$/.test(p) && p.split(' ').length <= 3 && !VIVO.test(nucleo(p)) && !LUGAR.test(nucleo(p)) && planos.some((q) => inteira(p).test(q)) && planos.every((q, i) => !inteira(p).test(q) || apontadas.has(i + 1)))
@@ -162,9 +165,11 @@ export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | u
 }
 /** O pedido sem a ficha, para as conferências que leem o plano. Sai só a linha que nós escrevemos: um "KEY OBJECT:" do texto da pessoa fica. */
 export const semObjeto2512 = (pedido: string, o: ObjetoDaHistoria2512 | null | undefined): string => { if (!o) return pedido; const nossa = fichaDoPedido(o); return pedido.includes(nossa + usoDoPedido(o)) ? pedido.replace(nossa + usoDoPedido(o), () => '') : pedido.replace(nossa, () => '') }
+/** O começo do pedido da folha do rosto (promptDaFolha, lib/cinematic/folhaDePersonagem.ts): ela mostra a pessoa, e o objeto na mão dela iria parar em toda cena. */
+const FOLHA = 'Character reference sheet, exactly one character'
 /** A foto de partida de uma cena: a mesma ficha, em uma frase, só na cena que cita o objeto. */
 export function comObjetoNaFoto2512(texto: string, o: ObjetoDaHistoria2512 | null | undefined): string {
-  if (!o || typeof texto !== 'string' || !estaNaCena(texto, o) || texto.includes(o.visual)) return texto
+  if (!o || typeof texto !== 'string' || texto.includes(FOLHA) || !estaNaCena(texto, o) || texto.includes(o.visual)) return texto
   return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}${o.uso && emUso(texto) ? ` ${maiuscula(o.uso)}.` : ''}`
 }
 
