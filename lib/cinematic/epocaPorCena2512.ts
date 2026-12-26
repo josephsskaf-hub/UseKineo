@@ -58,8 +58,8 @@ export function semAspas2512(texto: string): string {
   const t = String(texto ?? '')
   const apaga = (s: string) => s.replace(/[^\s]/gu, '·')
   if (/^\s*(?:(?:narrator|narration|voice-?over|vo|narração|narrador|locução|locutor|narrateur|erzähler|hook|payoff)\s*:\s*)?["“„«»][^"“”„«»]*["”“»«][.!?…]?\s*$/iu.test(t)) return t.replace(/^\s*(?:[\p{L}-]+\s*:\s*)?["“„«»]/u, (m) => ' '.repeat(m.length))
-  // par fechado; depois, a aspa que abre e não fecha nesta parte; depois, a que fecha e abriu na parte anterior
-  return semAspaSimples(t, apaga).replace(GRITO_SEM_ASPA, (_m, a: string, b: string) => a + apaga(b)).replace(/“[^”"\n]*["”]|„[^“”"\n]*[“”"]|«[^»\n]*»|»[^«»\n]*«|(?<![\p{L}\p{N}])"(?=\S)[^"\n]*"/gu, apaga)
+  // par fechado (procurado em até 1.200 letras: aspa aberta muitas vezes e nunca fechada não faz a busca recomeçar até o fim do texto); depois, a aspa que abre e não fecha nesta parte; depois, a que fecha e abriu na parte anterior
+  return semAspaSimples(t, apaga).replace(GRITO_SEM_ASPA, (_m, a: string, b: string) => a + apaga(b)).replace(/“[^”"\n]{0,1200}["”]|„[^“”"\n]{0,1200}[“”"]|«[^»\n]{0,1200}»|»[^«»\n]{0,1200}«|(?<![\p{L}\p{N}])"(?=\S)[^"\n]*"/gu, apaga)
     .replace(/(?:[“„«]|(?<![\p{L}\p{N}])"(?=\S))[^”»"\n]*$/u, apaga)
     .replace(/^[^“„«"\n]*(?:[”»]|(?<=[.!?…,])"(?=\s|$))/u, apaga)
 }

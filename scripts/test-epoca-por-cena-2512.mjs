@@ -55,6 +55,9 @@ function prova(troca) {
     assert.equal(e.frases[1].some((f) => f.data === H), quer, b.join(' | ')); assert.equal(e.frases[1].map((f) => f.texto).join(' '), b[1])
   }
   assert.equal(M.dataDaCena2512('', 'He shouted: "Hold the line. Today we fight!"'), '')
+  // a mesma conta com metade do prazo, em textos quatro vezes maiores: aspa aberta e nunca fechada
+  for (const x of ['“a '.repeat(4000), '«a '.repeat(4000), '„a '.repeat(4000), '»a '.repeat(4000)]) { const t0 = performance.now(); assert.equal(M.semAspas2512(x).length, x.length); assert.ok(performance.now() - t0 < 400, 'lento: ' + x.slice(0, 6)) }
+  assert.equal(M.dataDaCena2512('', 'He said “hold the “line” today” and left.'), '', 'aspas dentro de aspas')
   for (const x of ['"'.repeat(4000), '“a '.repeat(2000), "'a. ".repeat(2000), 'today '.repeat(1500), '« '.repeat(3000)]) { assert.equal(M.semAspas2512(x).length, x.length); const t0 = performance.now(); M.dataDaCena2512(x, x); assert.ok(performance.now() - t0 < 400, 'lento: ' + x.slice(0, 6)) }
   for (const [nome, [partes, datas]] of Object.entries(PEDIDOS)) {
     const falas = partes.map((p) => p.voiceover), e = M.epocasDoFilme2512({ partes, falas, grupos: G.secoesDasCenas(partes, falas) })
