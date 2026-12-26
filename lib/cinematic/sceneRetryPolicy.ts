@@ -172,13 +172,14 @@ export async function executarRetentativas(args: {
     // A trava antes do gasto: uma tentativa por (geração, cena, request antigo). Duas rodadas do cron sobrepostas, ou o
     // replay da mesma, colidem aqui e não chegam à fal.
     const marca = await args.deps.marcar('tentativa', p, { ...base(p), fase: 'tentativa' })
-    if (marca !== 'nova') { resultados.push({ index: p.falha.index, desfecho: marca === 'repetida' ? 'ja_tentada' : 'trava_indisponivel' }); continue }
+    if (marca !== 'nova') { resultados.push({ index: p.falha.index, desfecho: marca === 'repetida' ? 'ja_tentada' : 'trava_indisponivel' }); if (args.regra?.todosOuNenhum) break; continue }
     const r = await args.deps.reenviar(p.falha)
     const novo = r.status === 200 && typeof r.requestId === 'string' && r.requestId.length > 0 ? r.requestId : null
     if (novo) reenviadas++
     const desfecho = novo ? 'reenviada' : r.status === 409 ? 'recusada_pela_retomada' : 'nao_enviada'
     await args.deps.registrar(p, { ...base(p), fase: 'resultado', desfecho, retry_http_status: r.status, new_request_id: novo })
     resultados.push({ index: p.falha.index, desfecho })
+    if (!novo && args.regra?.todosOuNenhum) break // KINEO-BLOCO-PERDIDO-2612 — o primeiro reenvio sem recibo já encerra o filme: os vizinhos não são comprados
   }
   return { reenviadas, segurar: reenviadas > 0 || esperando, plano, resultados }
 }
