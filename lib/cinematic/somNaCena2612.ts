@@ -8,17 +8,20 @@ export type ModoSomNaCena2612 = 'off' | 'public'
 /** 'off' = a descrição de antes, byte a byte. */
 export const SOM_NA_CENA_2612: ModoSomNaCena2612 = 'public'
 
-/** Só o que não tem tela: "the TV plays a soccer match" e "her phone plays a video" se veem. */
-const APARELHO = '(?:radio|speakers?|loudspeaker|intercom|tape(?: recorder)?|recorder|recording|answering machine|voicemail|megaphone)'
+/** "speaker" no singular é também quem discursa. Só o que não tem tela: "the TV plays a soccer match" e "her phone plays a video" se veem. */
+const APARELHO = '(?:radio|speakers|loudspeakers?|intercom|tape(?: recorder)?|recorder|recording|answering machine|voicemail|megaphone)'
 const OUVE = '(?:audible|heard|playing|echoing|ringing out|whispering|speaking|singing|calling|crackling|booming|fading)'
 const SOM = "(?:voices?|music|songs?|melody|whispers?|laughter|sounds?|footsteps|sirens?|applause|chanting|narration|announcement|static|humming)"
 const DIZ = '(?:says?|whispers?|shouts?|yells?|asks?|announces?|declares?|mutters?|murmurs?|calls?(?: out)?|cries out|screams?|replies|warns?|saying|whispering|shouting|yelling|asking|announcing|calling(?: out)?|crying out|screaming|replying|warning)'
 const FALANDO = '(?:saying|exclaiming|whispering|shouting|yelling|asking|announcing|declaring|muttering|murmuring|calling out|crying out|screaming|replying|warning)'
-/** Onde o pedaço que se ouve acaba: na pontuação, no fim, ou antes de outra oração ("as she sketches her dog"), que fica. Se depois dele vem outra coisa ("footsteps echoing behind her make her
+/** Onde o pedaço que se ouve acaba: na pontuação, no fim, ou antes de outra oração ("as she sketches her dog"), que fica. Depois de "and" só vale sujeito novo ("and her dog
+ *  sleeps"): em "the radio plays and hands…" o verbo é de quem saiu. Se depois dele vem outra coisa ("footsteps echoing behind her make her
  *  spin around"), a forma não casa e a descrição fica inteira. */
-const PONTO = '(?=\\s*(?:[,.;!?]|$))', FIM = '(?=\\s*(?:[,.;!?]|$)|\\s+(?:as|while|and|when)\\s)'
+const PONTO = '(?=\\s*(?:[,.;!?]|$))', FIM = '(?=\\s*(?:[,.;!?]|$)|\\s+(?:as|while|when)\\s+(?!its?\\s)|\\s+and\\s+(?:the|an?|some|his|her|their|two|three|he|she|they)\\s+[\\p{L}])'
+/** O que o aparelho ou a voz diz, sem passar para a oração seguinte. */
+const ATE = '(?:(?!\\s(?:and|as|while|when)\\s)[^,.;!?])*'
 /** O que pode vir depois do som sem deixar de ser som: um advérbio, um lugar curto, e o que a voz conta. */
-const CAUDA = '(?:\\s+(?:softly|faintly|loudly|quietly|nearby|outside|overhead|somewhere|above|below|far away))?(?:\\s+(?:in|from|on|through|across|behind|off|over|inside|down|above)\\s+(?:(?:the|a|an|her|his|their|another)\\s+)?[\\p{L}-]+)?(?:\\s+(?:warning|telling|saying|asking|calling|about)(?![\\p{L}])[^,.;!?]*?)?'
+const CAUDA = '(?:\\s+(?:softly|faintly|loudly|quietly|nearby|outside|overhead|somewhere|above|below|far away))?(?:\\s+(?:in|from|on|through|across|behind|off|over|inside|down|above)\\s+(?:(?:the|a|an|her|his|their|another)\\s+)?[\\p{L}-]+)?(?:\\s+(?:warning|telling|saying|asking|calling|about)(?![\\p{L}])' + ATE + ')?'
 const VOLUME = '(?:softly\\s+|faintly\\s+|loudly\\s+|quietly\\s+)?', LETRA = '(?![\\p{L}])'
 /** O que pode vir colado antes do som ou do aparelho: artigo, possessivo e o jeito dele. Lista fechada: em "dances to the music playing softly" há um verbo no meio, e a dança se vê. */
 const DELE = "(?:the|an?|some|his|her|their|its|my|our|[\\p{L}-]+['’]s)"
@@ -33,10 +36,10 @@ const CORTES: ReadonlyArray<RegExp> = [
   // "with candles burning and music playing softly.": o som é o último da lista, e só ele sai
   new RegExp(`\\s+and\\s+${somQueToca}${PONTO}`, 'giu'),
   // "as the radio broadcasts her missing status"
-  new RegExp(`,?\\s+(?:as|while)\\s+${DELE}\\s+(?:${QUE_APARELHO}\\s+){0,2}${APARELHO}\\s+${VOLUME}(?:broadcasts?|announces?|says?|reports?|plays?|repeats?|whispers?|reads out|warns?)${LETRA}[^,.;!?]*?${FIM}`, 'giu'),
+  new RegExp(`,?\\s+(?:as|while)\\s+${DELE}\\s+(?:${QUE_APARELHO}\\s+){0,2}${APARELHO}\\s+${VOLUME}(?:broadcasts?|announces?|says?|reports?|plays?|repeats?|whispers?|reads out|warns?)${LETRA}${ATE}${FIM}`, 'giu'),
   // ", while a soft voice whispers his name": só pendurada na ação, ou uma frase inteira só dela
-  new RegExp(`(?:,\\s+(?:(?:as|while|and)\\s+)?|\\s+(?:as|while)\\s+)${DELE}\\s+(?:${JEITO}\\s+){0,2}voice\\s+${DIZ}${LETRA}[^,.;!?]*?${FIM}`, 'giu'),
-  new RegExp(`(?<=[.!?])\\s+${DELE}\\s+(?:${JEITO}\\s+){0,2}voice\\s+${DIZ}${LETRA}(?:(?!\\s(?:as|while|and|when)\\s)[^,.;!?])*[.!?]`, 'giu'),
+  new RegExp(`(?:,\\s+(?:(?:as|while|and)\\s+)?|\\s+(?:as|while)\\s+)${DELE}\\s+(?:${JEITO}\\s+){0,2}voice\\s+${DIZ}${LETRA}${ATE}${FIM}`, 'giu'),
+  new RegExp(`(?<=[.!?])\\s+${DELE}\\s+(?:${JEITO}\\s+){0,2}voice\\s+${DIZ}${LETRA}${ATE}[.!?]`, 'giu'),
   // ", exclaiming, 'Master!'": só o gerúndio pendurado na ação; "he says '…' and closes the book" e "a sign that says 'Open'" perderiam o sentido e ficam
   new RegExp(`(?:,\\s*(?:and\\s+|while\\s+)?|\\s+(?:and|while)\\s+)${FALANDO}\\s*[,:]?\\s*(?:"[^"]{1,200}"|“[^”]{1,200}”|(?<![\\p{L}])['‘](?:[^'’]|['’](?=\\p{L})){1,200}['’](?!\\p{L}))`, 'giu'),
 ]
