@@ -95,8 +95,8 @@ function MiniMaxArchive({ engine, slug }: { engine: Engine; slug: string }) {
       <PaginaClaraTopo />
       <article style={{ margin: '0 auto', maxWidth: 840, padding: '44px 20px 72px', lineHeight: 1.6 }}>
         <strong style={{ color: '#0A5CFF' }}>Kineo · Engine archive</strong>
-        <h1 style={{ lineHeight: 1.18 }}>{engine.h1}</h1>
-        <p>{engine.intro}</p>
+        <h1 style={{ margin: '20px 0 0', lineHeight: 1.18 }}>{engine.h1}</h1>
+        <p style={{ margin: '20px 0 0', maxWidth: '60ch', fontSize: '1.125rem' }}>{engine.intro}</p>
         <p><OrganicCtaLink href={href} source={campaign} placement="hero">Start a Standard film →</OrganicCtaLink>{' · '}<Link href="/made-with-kineo">Watch examples</Link></p>
         <h2>About {engine.name} on Kineo</h2>
         {engine.faq.map(({ q, a }) => <details key={q} style={{ ...CARD, padding: 16, borderRadius: 12, marginBottom: 8 }}>
