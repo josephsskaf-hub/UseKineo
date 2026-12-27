@@ -1,0 +1,27 @@
+execucao 52084270289 · tipos success · montagem success
+
+## RESUMO
+total 111 · verdes 103 · novos 0 · vermelhos nos dois 8 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-k4-sujeito-final-0111.mts
+test-fim-filmavel-1112.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-sujeito-cadeia-2411.mjs
+test-escrita-em-objeto-1112.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-cena-negacao-1510.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
