@@ -38,6 +38,7 @@ function realm(sourceText = source) {
   let signals = 0
   const modules = {
     '@/lib/filmReadySignal1312': { signalFilmReady: () => { signals++ } },
+    '@/lib/inscricaoDoAviso2712': { inscreverAviso2712: async () => true }, // AVISO-DE-PRONTO-2712 — provado em test-aviso-de-pronto-2712
     react: React, 'react/jsx-runtime': { jsx: node, jsxs: node },
     '@/components/InterfaceLanguage': {}, '@/lib/analytics': {}, './film-ready-notice-1112.css': {},
   }

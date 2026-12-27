@@ -230,7 +230,7 @@ export function PremiereStage(props: {
   useOnce(() => void trackEvent('premiere_first_reveal', { surface, items: total, seconds: Math.round((Date.now() - shownAt.current) / 1000) }), ready > 0)
   // FOTO-NA-ESPERA-2712 — quando a pessoa viu a primeira imagem nítida do próprio filme, e de onde ela veio.
   const fotos = props.layout === 'fluxo' ? props.fotos ?? [] : [], comCapa = items.some((i) => Boolean(i.posterUrl && (!props.desfocarPrevia || i.posterLimpo)))
-  useOnce(() => void trackEvent('premiere_first_picture', { surface, seconds: Math.round((Date.now() - shownAt.current) / 1000), pictures: fotos.length, from: fotos.length ? 'early' : comCapa ? 'cover' : 'clip' }), fotos.length > 0 || comCapa || ready > 0)
+  useOnce(() => void trackEvent('premiere_first_picture', { surface, seconds: Math.round((Date.now() - shownAt.current) / 1000), pictures: fotos.length, from: fotos.length ? 'early' : comCapa ? 'cover' : 'clip' }), fotos.length > 0 || comCapa || (ready > 0 && !props.desfocarPrevia))
   const pct = props.progress == null ? null : Math.max(3, Math.min(100, Math.round(props.progress)))
   const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme
   if (props.layout === 'fluxo') return <EsperaNoFluxo rotulo={`Your ${NOUN[surface]} is being made`} frase={props.status ?? props.now?.text ?? props.title} titulo={props.title} agora={props.status ? props.now?.text : null}

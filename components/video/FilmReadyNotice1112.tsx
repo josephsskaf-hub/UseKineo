@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { signalFilmReady } from '@/lib/filmReadySignal1312'
+import { inscreverAviso2712 } from '@/lib/inscricaoDoAviso2712' // AVISO-DE-PRONTO-2712
 import './film-ready-notice-1112.css'
 
 export function useFilmReadyPermission() {
@@ -16,7 +17,7 @@ export function useFilmReadyPermission() {
   function requestOnGenerate() {
     if (!optedIn || typeof Notification === 'undefined' || Notification.permission !== 'default') return
     setOptedIn(false)
-    try { void Notification.requestPermission().then(permission => setAvailable(permission === 'default')).catch(() => {}) } catch { /* generation continues */ }
+    try { void Notification.requestPermission().then(permission => { setAvailable(permission === 'default'); if (permission === 'granted') void inscreverAviso2712() }).catch(() => {}) } catch { /* generation continues */ }
   }
 
   return {

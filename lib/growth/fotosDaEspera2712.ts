@@ -32,10 +32,13 @@ export function listaDeFotos2712(x: unknown): FotoDaEspera[] {
   }
   return emOrdem(porCena)
 }
-/** Guarda as que já chegaram e acrescenta as novas. Nada novo = a mesma lista, e a tela não se redesenha. */
-export function juntaFotos2712(vistas: readonly FotoDaEspera[], novas: readonly FotoDaEspera[]): FotoDaEspera[] {
-  const faltam = novas.filter((n) => !vistas.some((v) => v.url === n.url && v.cena === n.cena))
-  return faltam.length ? [...vistas, ...faltam] : vistas as FotoDaEspera[]
+/** As fotos que já chegaram, sempre de um pedido só. */
+export type FotosDoPedido = { pedido: string | null; vistas: readonly FotoDaEspera[] }
+export const SEM_FOTOS_2712: FotosDoPedido = { pedido: null, vistas: [] }
+/** Acrescenta as novas; pedido novo começa do zero. Nada novo = o mesmo objeto, e a tela não se redesenha. */
+export function juntaFotos2712(antes: FotosDoPedido, pedido: string, novas: readonly FotoDaEspera[]): FotosDoPedido {
+  const vistas = antes.pedido === pedido ? antes.vistas : [], faltam = novas.filter((n) => !vistas.some((v) => v.url === n.url && v.cena === n.cena))
+  return faltam.length || antes.pedido !== pedido ? { pedido, vistas: [...vistas, ...faltam] } : antes
 }
 /** As que a pessoa pode ver: de cada cena, a mais nova que a conferência de segurança liberou. A anterior fica até a nova ser liberada. */
 export function fotosNitidas2712(vistas: readonly FotoDaEspera[], conferidas: Readonly<Record<string, boolean>>): FotoDaEspera[] {
@@ -50,15 +53,16 @@ export function mostraAsFotos2712(fotos: number, itens: readonly { capaNitida: b
 }
 
 /** Pergunta de tempos em tempos pelas fotos do pedido em andamento, até alguém parar ou o tempo acabar. Devolve como parar. Nunca lança. */
-export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[]) => void; antes?: number; busca?: typeof fetch }): () => void {
+export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string) => void; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
   const parar = new AbortController(), comeco = Date.now()
   let relogio: ReturnType<typeof setTimeout>
   const pergunta = async () => {
-    const g = o.geracao()
+    // Aba escondida não tem quem veja: a pergunta espera a pessoa voltar.
+    const g = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))() ? null : o.geracao()
     try {
       const r = g ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal }) : null
       const lista = r?.ok ? listaDeFotos2712((await r.json() as { fotos?: unknown }).fotos) : []
-      if (!parar.signal.aborted && lista.length && g === o.geracao()) o.recebe(lista)
+      if (g && !parar.signal.aborted && lista.length && g === o.geracao()) o.recebe(lista, g)
     } catch { /* sem foto, a sala segue como estava */ }
     if (!parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
   }

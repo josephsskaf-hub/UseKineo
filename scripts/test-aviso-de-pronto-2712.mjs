@@ -9,10 +9,11 @@ const le = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').rep
 const F = {
   inscricao: le('lib/inscricaoDoAviso2712.ts'), sw: le('public/sw.js'), toque: le('app/api/push/filme/route.ts'), regra: le('lib/growth/filmeProntoAviso0912.ts'),
   palco: le('components/premiere/Premiere.tsx'), faixa: le('components/EnablePushBanner.tsx'), sino: le('components/video/useReadyBeacon.ts'),
+  caixinha: le('components/video/FilmReadyNotice1112.tsx'), tela: le('app/(dashboard)/generate/GenerateClient.tsx'),
   rota: le('app/api/compose/status/[renderId]/route.ts'), cron: le('app/api/cron/finish-stranded-renders/route.ts'), eventos: le('app/api/events/route.ts'),
   email: le('lib/growth/emailFilmePronto2412.ts'), link: le('lib/growth/emailFilmePronto.ts'), nome: le('lib/library/filmName2312.ts'), falante: le('lib/library/nomeSemFalante2412.ts'), rodape: le('lib/lifecycle/videoReadyFooter.ts'),
 }
-const js = src => ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+const js = src => ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React }, fileName: 'x.tsx' }).outputText
 const carrega = (src, deps = {}, globais = {}) => {
   const m = { exports: {} }, nomes = Object.keys(globais)
   new Function('module', 'exports', 'require', ...nomes, js(src))(m, m.exports, d => { if (!(d in deps)) throw Error('dependência nova: ' + d); return deps[d] }, ...nomes.map(n => globais[n]))
@@ -64,6 +65,20 @@ async function confere(a) {
   assert.match(a.palco, /Notification\.requestPermission\(\)\) as Perm[\s\S]{0,260}'premiere_notify_opted'[^\n]*\n\s+if \(next === 'granted'\) await inscrever\(true\)/)
   assert.match(a.palco, /if \(agora === 'granted'\) void inscrever\(false\)/)
   assert.equal(a.palco.split('Notification.requestPermission(').length, 2, 'a permissão só é pedida no clique da pessoa')
+  // A caixinha antes de gerar também inscreve, e só com o sim. O convite da espera vem desde o primeiro segundo.
+  const marca = async (permissao, marcada = true) => {
+    const feito = [], estados = []
+    const quando = []
+    const m = carrega(a.caixinha.slice(0, a.caixinha.indexOf('/** Open for a newly completed render')), {
+      react: { useState: v => { const i = estados.push(v) - 1; return [estados[i] = i === 1 ? marcada : v, x => { estados[i] = x }] }, useEffect: f => quando.push(f), useId() {}, useRef() {} }, 'react/jsx-runtime': { jsx() {}, jsxs() {} },
+      '@/components/InterfaceLanguage': {}, '@/lib/analytics': {}, '@/lib/filmReadySignal1312': {}, './film-ready-notice-1112.css': {}, '@/lib/inscricaoDoAviso2712': { inscreverAviso2712: async () => { feito.push('inscreve') } },
+    }, { React: { createElement() {} }, Notification: { permission: 'default', requestPermission: async () => { feito.push('pede'); return permissao } } })
+    m.useFilmReadyPermission().requestOnGenerate()
+    await espera(5)
+    return feito
+  }
+  assert.deepEqual([await marca('granted'), await marca('denied'), await marca('default'), await marca('granted', false)], [['pede', 'inscreve'], ['pede'], ['pede'], []])
+  assert.match(a.tela, /notify=\{Boolean\(initialUserId && generationAttemptRef\.current\)\}/)
   // Uma inscrição só no site: a faixa antiga usa a mesma.
   assert.ok(a.faixa.includes("from '@/lib/inscricaoDoAviso2712'") && !/pushManager|serviceWorker\.register|VAPID/.test(a.faixa))
   assert.match(a.faixa, /if \(Notification\.permission === 'granted'\) \{[\s\S]{0,120}void inscreverAviso2712\(\)\n\s+return/)
@@ -161,6 +176,9 @@ const estraga = [
   ['promete avisar sem inscrição', troca('regra', "return inscrito ? 'ligado' : 'aba'", "return 'ligado'")],
   ['o clique não inscreve', troca('palco', "          if (next === 'granted') await inscrever(true)\n", '')],
   ['a permissão antiga não inscreve', troca('palco', "    if (agora === 'granted') void inscrever(false)\n", '')],
+  ['a caixinha pede e não inscreve', troca('caixinha', "if (permission === 'granted') void inscreverAviso2712()", '')],
+  ['a caixinha inscreve sem o sim', troca('caixinha', "if (permission === 'granted') void inscreverAviso2712()", 'void inscreverAviso2712()')],
+  ['o convite chega tarde', troca('tela', 'notify={Boolean(initialUserId && generationAttemptRef.current)}', 'notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}')],
   ['a falha não chega à tela', troca('palco', 'setInscrito(ok)', 'setInscrito(true)')],
   ['confirma antes de o servidor guardar', troca('palco', '[inscrito, setInscrito] = useState(false)', '[inscrito, setInscrito] = useState(true)')],
   ['a faixa antiga volta a ter a própria inscrição', troca('faixa', 'void inscreverAviso2712()', 'void navigator.serviceWorker.register("/sw.js")')],

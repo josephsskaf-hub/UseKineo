@@ -430,7 +430,7 @@ import useReadyBeacon from '@/components/video/useReadyBeacon'
 import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/components/video/FilmReadyNotice1112'
 import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
-import { FOTOS_DA_ESPERA_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotoDaEspera } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
+import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import FirstFilmWaitOffer, { firstFilmWaitOfferVisible } from '@/components/premiere/FirstFilmWaitOffer'
 import PublishEarnCta from '@/components/PublishEarnCta' // KINEO-PUBLICAR-GANHAR-3110 — "Publish your film — get 10 credits each time someone makes their own version"
@@ -2206,7 +2206,7 @@ export default function GenerateClient({
   const [capasVersao, setCapasVersao] = useState(0) // KINEO-CAPA-DA-CENA-0112 [Gemini 01/12] — sobe a cada leitura de capas: o efeito da conferência roda de novo
   const [capasConferidas, setCapasConferidas] = useState<Record<string, boolean>>({}) // KINEO-CAPA-CONFERIDA-3011 — capa da cena → nítida (true) só depois do moderador
   const capasPedidasRef = useRef<Set<string>>(new Set())
-  const [fotosDaEspera, setFotosDaEspera] = useState<FotoDaEspera[]>([]) // FOTO-NA-ESPERA-2712 — as fotos aprovadas do filme em andamento
+  const [fotosDaEspera, setFotosDaEspera] = useState<FotosDoPedido>(SEM_FOTOS_2712) // FOTO-NA-ESPERA-2712 — as fotos aprovadas do filme em andamento
   const [somLigadoEm, setSomLigadoEm] = useState<string | null>(null)
   const [maisAberto, setMaisAberto] = useState(false) // KINEO-UM-QUADRO-3011 [revisor] — o que mora no "More" só monta quando ele abre (impressão = visto) // KINEO-UM-QUADRO-3011 — o filme pronto começa mudo e em loop; "Turn on sound" liga (por arquivo)
   const [filmPlanTranslation, setFilmPlanTranslation] = useState<{ source: string; language: string; cues: string[] | null } | null>(null)
@@ -15546,7 +15546,7 @@ export default function GenerateClient({
   // régua do filtro de nudez (POST /api/film-preview/covers). Capa limpa = nítida na prévia; o resto continua desfocado. Uma vez por URL.
   useEffect(() => {
     if (phase !== 'generating' && phase !== 'fal_polling' && phase !== 'clips_ready' && phase !== 'composing') return
-    const novas = [...(sceneAnchorsRef.current ?? []), ...fotosDaEspera.map((f) => f.url)].filter((u, i, l): u is string => typeof u === 'string' && u.length > 0 && !capasPedidasRef.current.has(u) && l.indexOf(u) === i) // FOTO-NA-ESPERA-2712
+    const novas = [...(sceneAnchorsRef.current ?? []), ...fotosDaEspera.vistas.map((f) => f.url)].filter((u, i, l): u is string => typeof u === 'string' && u.length > 0 && !capasPedidasRef.current.has(u) && l.indexOf(u) === i) // FOTO-NA-ESPERA-2712
     if (novas.length === 0) return
     novas.forEach((u) => capasPedidasRef.current.add(u))
     void fetch('/api/film-preview/covers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ urls: novas }) })
@@ -15561,14 +15561,14 @@ export default function GenerateClient({
   }, [phase, falRequestIds, capasVersao, fotosDaEspera])
 
   // FOTO-NA-ESPERA-2712 — enquanto o pedido é feito e filmado, pergunta pelas fotos que já passaram na conferência. Pedido novo começa sem foto.
-  const esperandoFoto = FOTOS_DA_ESPERA_2712 && mode === 'cinematic_ai' && !avatarImageUrl && Boolean(initialUserId) && (phase === 'generating' || phase === 'fal_polling')
+  const esperandoFoto = FOTOS_DA_ESPERA_2712 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && Boolean(initialUserId) && (phase === 'generating' || phase === 'fal_polling')
   useEffect(() => {
     if (!esperandoFoto) return
-    setFotosDaEspera((a) => (a.length ? [] : a))
     // Quem volta a um filme já em andamento pergunta na hora: as fotos dele já existem.
-    return vigiaDasFotos2712({ geracao: () => generationAttemptRef.current, recebe: (fotos) => setFotosDaEspera((a) => juntaFotos2712(a, fotos)), antes: phase === 'generating' ? undefined : 0 })
+    return vigiaDasFotos2712({ geracao: () => generationAttemptRef.current, recebe: (fotos, pedido) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos)), antes: phase === 'generating' ? undefined : 0 })
   }, [esperandoFoto]) // eslint-disable-line react-hooks/exhaustive-deps
-  const fotosNaSala = fotosNitidas2712(fotosDaEspera, capasConferidas)
+  // Foto de outro pedido ou de cena que caiu na montagem não volta para a sala.
+  const fotosNaSala = fotosDaEspera.pedido !== null && fotosDaEspera.pedido === generationAttemptRef.current && (esperandoFoto || clipUrls.length === falRequestIds.length) ? fotosNitidas2712(fotosDaEspera.vistas, capasConferidas) : []
 
   // KINEO-FILME-PRONTO-0912 [dono 09/12] — com a aba no fundo, o título mostra o progresso ("⏳ 42% · Making your film — Kineo").
   // Roda DEPOIS do efeito do sprint-ui #12 (que põe o título por fase) e só enquanto o filme renderiza; no pronto, o #12 põe o
@@ -18741,7 +18741,7 @@ export default function GenerateClient({
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
               {embrulharEspera(<PremiereStage
                 surface="film"
-                notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
+                notify={Boolean(initialUserId && generationAttemptRef.current)} /* AVISO-DE-PRONTO-2712 — quem sai, sai no primeiro minuto: o convite vem desde o começo */
                 layout={fluxoA ? 'fluxo' : 'palco'}
                 wait={pendingFilm ? renderWaitTimeOnly(renderWaitStageFootnoteForDuration(filmagemLenta ? null : duration, 'Usually ready in 5–10 minutes.')) : null}
                 canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}
