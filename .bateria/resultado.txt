@@ -1,0 +1,85 @@
+execucao 52040550210 · tipos success · montagem success
+
+## RESUMO
+total 269 · verdes 202 · novos 0 · vermelhos nos dois 67 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-trial-balance-bridge.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-painel-banidos-0712.mjs
+test-parser-voice-1510.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-rotulo-conector-h3-1411.mjs
+test-sem-legenda-2026-10-06.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-marcado-2026-09-29.mjs
+test-botao-35s-0411.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-meta95-ideia-1910.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-studio-cls-painel-1310.mjs
+test-trilha-15s-1610.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-atores-ia-1310.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-images-tela-0511.mjs
+test-legenda-bengali-2010.mjs
+test-legenda-rtl-2710.mjs
+test-origem-gemini-1012.mjs
+test-trial-best-activation.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-citation-engine-source.mjs
+test-escritor-de-dialogo-2511.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-verbatim-intocavel-2010.mjs
+test-contador-voz-2026-09-28.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-recreate-trava-1011.mjs
+test-vitrine-filmes-2610.mjs
+test-admin-leve-undo-2310.mjs
+test-llm-fallback-2026-09-28.mjs
+test-pessoa-falando-tela-1211.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-ancora-legenda-1410.mjs
+test-fala-no-ensaio-2611.mjs
+test-admin-jornada-1510.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-legenda-negacao-0911.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-personagens-falam-tela-2511.mjs
+test-plano-sem-lugar-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-visual-contract-2026-09-11.mjs
+test-bebe-que-fala-2010.mjs
+test-chatgpt-paste-page.mjs
+test-close-real-legenda-1910.mjs
+test-gpt-handoff.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-motores-dia-2026-09-22.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-rotulo-porta-15s-0212.mjs
+test-estorno-narracao-1310.mjs
+test-fala-para-cliente-2611.mjs
+test-juiz-still-2026-10-06.mjs
+test-legenda-e-retomada-1012.mjs
+test-parceiro-eyebible-1410.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
