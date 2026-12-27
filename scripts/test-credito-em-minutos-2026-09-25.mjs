@@ -42,8 +42,12 @@ function provas(M) {
     // pelo Kling 2.5; os minutos por motor (acima) e os créditos cobrados não mudaram.
     // reancorado KINEO-PRECOS-CLIPES-KLING25-1610 — decisão do fundador 15/10: filme do Kling 2.5 60 → 75 cr/min. 150 cr = 2 min
     // (era 2,5); 60 cr = 0,8 → 0,5 min, para BAIXO (era 1). O Kling 3 (150) segue fora da linha de 60 cr.
-    ['linha curta legível', M.minutesLine(150) === '4 min of Gemini Omni Flash 1.2 · 3 min of MiniMax H3 · 1 min of Kling 4.0'],
-    ['linha omite motor que não rende meio minuto', M.minutesLine(60) === '1.5 min of Gemini Omni Flash 1.2 · 1 min of MiniMax H3'],
+    // 11B, 27/12. H3 deixou a lista de exemplos do passe. A régua do
+    // filme histórico ainda deve aceitar uma lista explicitamente informada.
+    ['histórico H3 conserva a conta', M.creditsToMinutes(150,[{quality:'cinematic_h3',label:'MiniMax H3'}])[0].minutes === 3],
+    ['novas compras sem H3', !M.MINUTE_ENGINES.some(e=>e.quality==='cinematic_h3') && !/H3/.test(M.minutesLine(2000))],
+    ['linha curta legível', M.minutesLine(150) === '4 min of Gemini Omni Flash 1.2 · 1 min of Kling 4.0'],
+    ['linha omite motor que não rende meio minuto', M.minutesLine(60) === '1.5 min of Gemini Omni Flash 1.2'],
     ['linha padrão não cita o Kineo 1', !/Kineo 1/.test(M.minutesLine(150)) && !/Kineo 1/.test(M.minutesLine(1000))],
   ]
 }
@@ -54,6 +58,7 @@ function mutante(nome, de, para) {
   let cai = false; try { cai = provas(run(m)).some(([, c]) => !c) } catch { cai = true }
   checa(`mutante "${nome}" é pego`, cai)
 }
+mutante('retorno indevido ao exemplo', "{ quality: 'fast', label: 'Kineo 1' },", "{ quality: 'fast', label: 'Kineo 1' }, { quality: 'cinematic_h3', label: 'MiniMax H3' },")
 mutante('nome público trocado', 'label: STANDARD_FILM_NAME', "label: 'MiniMax H3 Turbo'")
 mutante('arredonda para cima', 'Math.floor((saldo / creditsPerMinute) * 2) / 2', 'Math.ceil((saldo / creditsPerMinute) * 2) / 2')
 mutante('régua fixa em vez da de cobrança', 'creditCostForDuration(quality, true, DURATION_REFERENCE_SECONDS, regra)', '5')
