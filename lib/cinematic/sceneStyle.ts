@@ -26,7 +26,7 @@ export const ESTILO_CIRILICO_1311 = /(пиксар|піксар|дисне[йя�
 const MARCA_DE_ESTILO_1311_RE = /^(?:pixar|disney|dreamworks|ghibli|illumination|aardman|пиксар\p{L}*|піксар\p{L}*|дисне\p{L}*|дісне\p{L}*)$/iu
 /** A palavra é nome de estúdio de estilo ("Pixar", "Пиксар", "Disney")? Nesse caso ela fala do LOOK, nunca de quem aparece no plano. */
 export const marcaDeEstilo = (palavra: string): boolean => MARCA_DE_ESTILO_1311_RE.test(String(palavra ?? '').trim())
-import { ESTILO_BLOCOS_2412, PEDE_3D_2612, PEDE_ANIMADO_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
+import { ESTILO_BLOCOS_2412, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
@@ -131,7 +131,7 @@ const LOOK_RE: Array<[RegExp, StyleLook]> = [
   [/\bfilm noir\b|\bblack and white\b|\bnoir\b/i, 'noir'],
 ]
 // KINEO-ROMANCE-ADULTO-2026-10-13 — o que conta como "palavra de estilo" dentro de uma janela negada: os mesmos padrões do look.
-const ESTILO_NA_JANELA: RegExp[] = [...DRAWN_LOOK_PATTERNS, ...PEDE_3D_2612 /* ESTILO-3D-2612: "not 3D characters" também nega */, ...PEDE_ANIMADO_2612 /* ESTILO-ANIMADO-2612: "no quiero un video animado" */, ...LOOK_RE.map(([re]) => re)] // KINEO-ROMANCE-ADULTO-2026-10-13
+const ESTILO_NA_JANELA: RegExp[] = [...DRAWN_LOOK_PATTERNS, ...PEDE_3D_2612 /* ESTILO-3D-2612: "not 3D characters" também nega */, ...LOOK_RE.map(([re]) => re)] // KINEO-ROMANCE-ADULTO-2026-10-13
 const ESTILO_DESENHADO: RegExp[] = LOOK_RE.filter(([, look]) => look !== 'noir').map(([re]) => re) // KINEO-ROMANCE-ADULTO-2026-10-13
 /** [KINEO-ROMANCE-ADULTO-2026-10-13]
  * KINEO-ROMANCE-ADULTO-2026-10-13 — pedido romântico é SEMPRE fotorreal: desenho/anime/3D/ilustração com "casal" é onde
