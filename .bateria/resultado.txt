@@ -1,0 +1,44 @@
+execucao 52069916138 · tipos success · montagem success
+
+## RESUMO
+total 46 · verdes 41 · novos 1 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+node scripts/test-subida-mes-novo-2612.mjs sorteio
+
+## NOS_DOIS
+test-recarga-pagante-0111.mts
+test-anual-2mes-2026-10-08.mjs
+test-business-84-2026-10-09.mjs
+node scripts/test-animate-paywall.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## node scripts/test-subida-mes-novo-2612.mjs sorteio
+CONTRAPROVA VIVA: no sorteio, a cobrança lida não é conferida
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 1 contraprova(s) sem acusar
+
+1 !== 0
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-subida-mes-novo-2612.mjs:382:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
