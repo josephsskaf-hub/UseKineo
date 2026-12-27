@@ -1,0 +1,97 @@
+execucao 52042530995 · tipos success · montagem success
+
+## RESUMO
+total 319 · verdes 239 · novos 0 · vermelhos nos dois 79 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-personagens-falam-tela-2511.mjs
+test-plano-sem-lugar-2511.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-trial-balance-bridge.mjs
+test-vitrine-filmes-2610.mjs
+test-fala-no-ensaio-2611.mjs
+test-juiz-still-2026-10-06.mjs
+test-legenda-bengali-2010.mjs
+test-legenda-rtl-2710.mjs
+test-motores-dia-2026-09-22.mjs
+test-parser-voice-1510.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-llm-fallback-2026-09-28.mjs
+test-painel-banidos-0712.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-recreate-trava-1011.mjs
+test-verbatim-intocavel-2010.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-ficha-sem-nome-2511.mjs
+test-atores-ia-1310.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-legenda-negacao-0911.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-quem-esta-na-cena-1411.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-admin-leve-undo-2310.mjs
+test-chatgpt-paste-page.mjs
+test-citation-engine-source.mjs
+test-protagonista-seedance-0111.mts
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-filme15-rosto-2610.mjs
+test-folha-pagante-0311.mjs
+test-desenho-leo-0111.mts
+test-gpt-handoff.mjs
+test-legenda-e-retomada-1012.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-visual-contract-2026-09-11.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-juiz-ficha-2710.mjs
+test-parceiro-eyebible-1410.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-veo-marcado-2026-09-29.mjs
+test-ancora-legenda-1410.mjs
+test-botao-35s-0411.mjs
+test-filme15-elenco-2610.mjs
+test-escritor-de-dialogo-2511.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-meta95-ideia-1910.mjs
+test-origem-gemini-1012.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-estorno-narracao-1310.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-bebe-que-fala-2010.mjs
+test-desenho-ficha-rota-0312.mjs
+test-admin-jornada-1510.mjs
+test-close-real-legenda-1910.mjs
+test-pessoa-falando-tela-1211.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-rotulo-conector-h3-1411.mjs
+test-trial-best-activation.mjs
+test-contador-voz-2026-09-28.mjs
+test-images-tela-0511.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-meta95-personagem-2010.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-rotulo-porta-15s-0212.mjs
+test-studio-cls-painel-1310.mjs
+test-trilha-15s-1610.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-fala-para-cliente-2611.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+test-nome-de-quem-fala-2612.mjs
