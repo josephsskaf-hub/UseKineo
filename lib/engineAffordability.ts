@@ -49,6 +49,29 @@ export function isKling4PaidFilmSeconds(value: unknown): value is Kling4PaidFilm
   return typeof value === 'number' && (KLING4_PAID_FILM_DURATIONS as readonly number[]).includes(value)
 }
 
+export function isPublicFilmEngine(engine: unknown): engine is 'seedance' | 'hollywood' {
+  return engine === 'seedance' || engine === 'hollywood'
+}
+
+type GradeDoEditor2712 = {
+  maxSeconds: number
+  seedance15: boolean
+  grade: (motor: string) => readonly number[]
+  disponivel: (motor: string) => boolean
+}
+
+// O editor, a rota do filme e a saída barata recebem as mesmas restrições.
+// "fast" usa a grade clássica e continua sujeito ao acesso e às vagas da conta.
+export function cabeNoEditor2712(motor: string, segundos: number, kling4Pago: boolean, editor: GradeDoEditor2712): boolean {
+  if (!Number.isFinite(segundos) || segundos <= 0 || segundos > editor.maxSeconds) return false
+  if (!editor.disponivel(motor)) return false
+  if (motor === 'fast') return segundos === 35 || segundos === 60
+  if (!isPublicFilmEngine(motor)) return false
+  if (motor === 'hollywood' && kling4Pago) return isKling4PaidFilmSeconds(segundos)
+  if (motor === 'seedance' && segundos === 15 && !editor.seedance15) return false
+  return editor.grade(motor).includes(segundos)
+}
+
 /** Saldo desconhecido (`null`) nunca reprova nada — a tela não inventa recusa. */
 export function cabeNoSaldo(custo: number, saldo: number | null): boolean {
   if (saldo === null || !Number.isFinite(saldo)) return true
@@ -95,6 +118,7 @@ export function planoDeResgate(args: {
   motorAtual: string
   /** A chave hollywood também identifica o motor anterior. A disponibilidade vem do chamador. */
   kling4Pago: boolean
+  editor: GradeDoEditor2712
   duracaoAtual: number
   saldo: number | null
   duracoes: readonly number[]
@@ -108,14 +132,16 @@ export function planoDeResgate(args: {
   // É a grade do próprio produto. O interruptor de curtas só altera as opções legadas.
   // Filtrar antes de cotar evita cobrar por engano o preço proporcional de uma duração inválida.
   const gradeAtual = usaKling4(motorAtual) ? KLING4_PAID_FILM_DURATIONS : duracoes
-  const aceita = (motor: string, d: number) => !usaKling4(motor) || isKling4PaidFilmSeconds(d)
+  const aceita = (motor: string, d: number) => args.editor
+    ? cabeNoEditor2712(motor, d, args.kling4Pago, args.editor)
+    : isPublicFilmEngine(motor) && (usaKling4(motor) ? isKling4PaidFilmSeconds(d) : duracoes.includes(d))
   const custoAtual = aceita(motorAtual, duracaoAtual) ? custoDe(motorAtual, duracaoAtual) : null
   if (custoAtual !== null && cabeNoSaldo(custoAtual, saldo)) return { tipo: 'cabe' }
 
   // 1º — mesma câmera, a MAIOR duração que ainda cabe (não a menor: o filme
   // mais longo que o saldo paga é o melhor filme que ela consegue hoje).
   const maisCurtas = gradeAtual
-    .filter((d) => d < duracaoAtual)
+    .filter((d) => d < duracaoAtual && aceita(motorAtual, d))
     .map((d) => ({ motor: motorAtual, duracao: d, custo: custoDe(motorAtual, d) }))
     .filter((c) => cabeNoSaldo(c.custo, saldo))
     .sort((a, b) => b.duracao - a.duracao)

@@ -12,10 +12,13 @@ import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH } from '@/lib/composeClaim'
 import { EVENT_SESSION_COOKIE } from '@/lib/growth/checkoutAuthSessionBridge'
 // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — com a entrada nova (seedance15sVisible), o Kineo 1 só é oferecido a quem tem
 // a flag kineo1 (a MESMA composição do /api/me/credits), e o Seedance de 15 s vira a saída barata que cabe no trial.
-import { engineOffered } from '@/lib/engineLaunch'
-import { resolveKineo1Flag, seedance15sVisible } from '@/lib/engineLaunchAccess'
+import { engineOffered, enginePaused } from '@/lib/engineLaunch'
+import { cabeNoEditor2712 } from '@/lib/engineAffordability'
+import { MAX_NEW_FILM_SECONDS } from '@/lib/create/publicFilmControls1112'
+import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy'
+import { resolveKineo1Flag, seedance15sVisible, duracoesCurtasVisible } from '@/lib/engineLaunchAccess'
 import { readKineo1Access } from '@/lib/kineo1Access'
-import { SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine'
+import { SEEDANCE_SHORT_SECONDS, supportedDurationsFor } from '@/lib/durationByEngine'
 
 // ═══ KINEO-PROXIMA-ACAO-2026-09-05 — sprint-assinaturas #7 (J5 reapontada) ══
 //
@@ -448,7 +451,13 @@ export async function GET(req: NextRequest) {
     // Kling 3 e ANTES dele em MOTORES, o ordenamento estável o punha em primeiro para quem tinha 150 cr — um botão que o
     // servidor recusa (423). A linha fica em MOTORES só para nomear filmes antigos (rotuloDoMotor/deeplinkDoMotor).
     const regra = await regraParaMostrar(supabase, user.id) // KINEO-CREDITO-POR-SEGUNDO-2612 — "o saldo paga" é pelo preço desta conta
-    const acessiveis = MOTORES.filter((m) => engineOffered(m.deeplink)).map((m) => ({
+    const cabeNaTela = (motor: string, duracao: number) => cabeNoEditor2712(motor, duracao, KLING4_PAID_LIVE, {
+      maxSeconds: motor === 'fast' ? Math.min(ent.maxDurationSeconds, MAX_NEW_FILM_SECONDS) : MAX_NEW_FILM_SECONDS,
+      seedance15: entrada15,
+      grade: m => supportedDurationsFor(m, { curtas: duracoesCurtasVisible(user.email) }),
+      disponivel: m => !enginePaused(m) && (m === 'fast' ? kineo1Ok && fastGratisDisponivel : isPaidUser),
+    })
+    const acessiveis = MOTORES.filter((m) => engineOffered(m.deeplink)).filter(m => cabeNaTela(m.deeplink, segundos)).map((m) => ({
       engine: m.quality,
       label: m.label,
       cost: creditCostForDuration(m.quality, isPaidUser, segundos, regra),
@@ -463,7 +472,7 @@ export async function GET(req: NextRequest) {
     // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — o degrau curto: quando o Seedance na duração do último filme não cabe, o de
     // 15 s (custo da mesma função que cobra) entra como alternativa — é o filme que o trial de 10 cr paga.
     const custoCurto = creditCostForDuration('cinematic_ai', isPaidUser, SEEDANCE_SHORT_SECONDS, regra)
-    const degrauCurto = entrada15 && isPaidUser && segundos > SEEDANCE_SHORT_SECONDS && custoCurto > 0 && custoCurto <= balance &&
+    const degrauCurto = entrada15 && isPaidUser && engineOffered('seedance') && cabeNaTela('seedance', SEEDANCE_SHORT_SECONDS) && segundos > SEEDANCE_SHORT_SECONDS && custoCurto > 0 && custoCurto <= balance &&
       !acessiveis.some((m) => m.engine === 'cinematic_ai')
       ? { engine: 'cinematic_ai' as Quality, label: `Seedance 1.5 · ${SEEDANCE_SHORT_SECONDS}s`, cost: custoCurto, maxSeconds: null as number | null }
       : null
@@ -482,6 +491,7 @@ export async function GET(req: NextRequest) {
     // KINEO-SAIDA-BARATA-2026-09-06 (a) — o parâmetro viaja no vocabulário da
     // TELA. Antes saía `cinematic_ai` e era descartado em silêncio.
     const deeplinkAcessivel = deeplinkDoMotor(motorAcessivel)
+    const segundosOferecidos = curtoEscolhido ? SEEDANCE_SHORT_SECONDS : segundos
     // KINEO-LINK-QUE-SABE-DIZER-NAO-2026-09-06 — a variante que devolve null.
     // `buildSeriesContinuationHref` devolve a string '/studio' quando o tema
     // nao monta prompt, e '/studio' e truthy: o `?? hrefBarato` logo abaixo
@@ -492,7 +502,7 @@ export async function GET(req: NextRequest) {
           engine: state === 'dry' ? deeplinkAcessivel : null,
           // Revisão da E2b (achado 4): o degrau curto (Seedance 15 s, o que o saldo paga) viaja com a duração — sem
           // ela o link "Continue with Seedance 1.5 · 15s" abria em 35 s (15 cr) e a parede vinha antes do roteiro.
-          duration: state === 'dry' && curtoEscolhido ? SEEDANCE_SHORT_SECONDS : null,
+          duration: state === 'dry' && deeplinkAcessivel ? segundosOferecidos : null,
         })
       : null
 
@@ -501,7 +511,7 @@ export async function GET(req: NextRequest) {
     // saldo paga; `src` próprio para que o banco separe este caminho do de
     // quem tinha série.
     const hrefBarato = deeplinkAcessivel
-      ? `${DEEPLINK_PADRAO_COMPOSITOR}?engine=${encodeURIComponent(deeplinkAcessivel)}${curtoEscolhido ? `&duration=${SEEDANCE_SHORT_SECONDS}` : ''}&src=next_action_dry_cheap`
+      ? `${DEEPLINK_PADRAO_COMPOSITOR}?engine=${encodeURIComponent(deeplinkAcessivel)}&duration=${segundosOferecidos}&src=next_action_dry_cheap`
       : null
 
     const shortBy = state === 'dry' ? Math.max(0, ultimoCusto - balance) : 0

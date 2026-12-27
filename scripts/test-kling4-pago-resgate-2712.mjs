@@ -41,7 +41,8 @@ function world(live, prior = false) {
       user: { email: null }, duracoesCurtasVisible: () => curtas, seedance15sVisible: () => false,
       isPaidUser: true, TRIAL_UNLOCKS_PREMIUM: false, trialActive: false, wantsHollywood: true,
       wantsS25: false, wantsH3: false, wantsH3Max: false, wantsOmni: false, wantsKling: false, wantsVeo: false,
-      h3maxVisible: () => false, engineOffered: m => ['seedance', 'hollywood'].includes(m),
+      h3maxVisible: () => true, engineOffered: load('lib/engineLaunch.ts').engineOffered,
+    enginePaused: load('lib/engineLaunch.ts').enginePaused, MAX_NEW_FILM_SECONDS: 60,
       estrelaAtiva: star > 0, estrelaSobretaxa: () => star, hd1080SobretaxaDe: () => 0,
       heldExplainsGap: held, balance: saldo, duration: 60,
     })
@@ -97,6 +98,7 @@ for (const curtas of [true, false]) {
 }
 // Teste direto, sem rota: o chamador pode ter uma lista antiga, vazia ou de outro motor.
 const direto = (a, custom = {}) => a.planoDeResgate({
+  editor: { maxSeconds: 60, seedance15: true, grade: () => [15, 30, 35, 45, 60], disponivel: () => true },
   motorAtual: 'hollywood', duracaoAtual: 60, kling4Pago: true, saldo: 100,
   duracoes: [90, 60, 45, 35, 30, 15], motoresDisponiveis: ['hollywood'],
   custoDe: (_, d) => hoje.creditCostForDuration('cinematic_hollywood', true, d), ...custom,
@@ -106,6 +108,8 @@ expectTarget(direto(hoje.a), 30, 80)
 expectTarget(direto(hoje.a, { duracoes: [35, 60, 90] }), 30, 80)
 assert.equal(direto(hoje.a, { saldo: null }).tipo, 'cabe')
 assert.equal(direto(hoje.a, { saldo: 44 }).tipo, 'nada_cabe')
+assert.equal(direto(hoje.a, { saldo: 44, motoresDisponiveis: ['h3','h3max','omni','s25','veo','kling'],
+  custoDe: (m,d) => m === 'hollywood' ? 150 : 1 }).tipo, 'nada_cabe')
 const outra = {
   motorAtual: 'seedance',
   custoDe: (m, d) => {
@@ -125,9 +129,68 @@ const ui = block(client, 'const duracoesDoSeletor: Duration[] =', 'return (')
 for (const paidLive of [true, false]) {
   const result = run(ui + '\nreturn resgateDeMotor', { aiEngine: 'hollywood', kling4Availability: { paidLive },
     KLING4_PAID_FILM_DURATIONS: hoje.a.KLING4_PAID_FILM_DURATIONS, mode: 'cinematic_ai', curtasOk: false,
+    enginePaused: () => false, MAX_NEW_FILM_SECONDS: 60, seedance15Ok: true,
+    supportedDurationsFor: createOfflineLoader()('lib/durationByEngine.ts').supportedDurationsFor,
     DURATION_OPTIONS: [35, 60, 90].map(value => ({ value })), duration: 60, credits: 100,
     planoDeResgate: hoje.a.planoDeResgate, motoresDisponiveis: ['hollywood'],
     custoDoMotor: (_, d) => (paidLive ? hoje : legado).creditCostForDuration('cinematic_hollywood', true, d) })
   expectTarget(result, paidLive ? 30 : 35, paidLive ? 80 : 88)
 }
 console.log('OK — resgate e pedido Kling 4 pago: 60 s / 100 cr, antes 35 s recusados, agora 30 s aceitos com 80 cr.')
+
+// GET /next-action, do pedido anterior até a leitura do link pelo editor.
+const env = createOfflineLoader({ env: { KLING4_PAID_LIVE: 'true' } })
+const next = 'app/api/next-action/route.ts'
+const { engineOffered, enginePaused } = env('lib/engineLaunch.ts')
+const { supportedDurationsFor, SEEDANCE_SHORT_SECONDS } = env('lib/durationByEngine.ts')
+const { readCreationHandoff } = env('lib/creationHandoff.ts')
+const { seriesContinuationHrefOrNull } = env('lib/seriesContinuation.ts')
+const { isPublicFilmEngine, MAX_NEW_FILM_SECONDS } = env('lib/create/publicFilmControls1112.ts')
+const { creditCostForDuration } = env('lib/credits/engineCost.ts')
+const novo = read(next)
+function sugestao(src, { segundos = 60, balance = 45, tema = null, regra = 'antiga',
+  entrada15 = true, pausa = null, fast = false, vagas = true, isPaidUser = true } = {}) {
+  const inicio = src.includes('const cabeNaTela =') ? 'const cabeNaTela =' : 'const acessiveis ='
+  return run([
+    block(src, 'const MOTORES:', '\n]') + '\n]',
+    block(src, 'function deeplinkDoMotor(', '\n}') + '\n}',
+    block(src, inicio, 'const shortBy ='),
+    block(src, 'const hrefAlternativa =', 'void writeServerEvent('),
+    'return secondary',
+  ].join('\n'), {
+    state: 'dry', ultimo: { topic: tema }, segundos, balance, regra, user: { email: null },
+    engineOffered, enginePaused: m => pausa === m || enginePaused(m), MAX_NEW_FILM_SECONDS,
+    entrada15, isPaidUser, fastGratisDisponivel: vagas, kineo1Ok: fast, ent: { maxDurationSeconds: 60 },
+    duracoesCurtasVisible: () => true, KLING4_PAID_LIVE: true, SEEDANCE_SHORT_SECONDS,
+    cabeNoEditor2712: hoje.a.cabeNoEditor2712, creditCostForDuration, supportedDurationsFor,
+    seriesContinuationHrefOrNull, DEEPLINK_PADRAO_COMPOSITOR: '/studio/create',
+  })
+}
+const params = s => new URL(s.href, 'https://example.test').searchParams
+assert.equal(params(sugestao(old(next))).get('engine'), 'h3')
+for (const tema of [null, 'A fox finds a golden key beside a lighthouse.']) {
+  const ideia = sugestao(novo, { tema })
+  const q = params(ideia)
+  assert.equal(q.get('engine'), 'seedance')
+  assert.equal(q.has('prompt'), Boolean(tema))
+  assert.equal(readCreationHandoff(q).duration, 60)
+  assert.equal(ideia.cost, creditCostForDuration('cinematic_ai', true, 60))
+  assert(ideia.cost <= 45)
+  for (const regra of ['antiga','segundo']) for (const segundos of [15, 30, 35, 45, 60, 90])
+    for (const balance of [0,9,10,15,20,35,45,80,100,150]) {
+      const s = sugestao(novo, { tema, segundos, regra, balance })
+      if (!s) continue
+      const q = params(s), m = q.get('engine'), d = readCreationHandoff(q).duration
+      assert(isPublicFilmEngine(m))
+      assert(d > 0 && d <= 60 && d === Number(q.get('duration')))
+      if (m === 'hollywood') assert.equal(pedido(d), null)
+      else assert(supportedDurationsFor(m).includes(d))
+      assert.equal(s.cost, creditCostForDuration(m === 'hollywood' ? 'cinematic_hollywood' : 'cinematic_ai', true, d, regra))
+      assert(s.cost <= balance)
+    }
+}
+assert.equal(sugestao(novo, { pausa: 'seedance' }), null)
+assert.equal(sugestao(novo, { entrada15: false, segundos: 15, balance: 10 }), null)
+assert.equal(sugestao(novo, { isPaidUser: false, fast: true, vagas: false }), null)
+assert.equal(params(sugestao(novo, { isPaidUser: false, fast: true })).get('engine'), 'fast')
+console.log('OK · alternativa de saldo com e sem tema, 240 combinações, 45 créditos sem H3, pausa e vagas.')

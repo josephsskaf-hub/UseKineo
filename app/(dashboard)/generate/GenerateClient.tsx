@@ -178,7 +178,7 @@ import { SEEDANCE_SHORT_SECONDS, supportedDurationsFor } from '@/lib/durationByE
 import {
   cabeNoSaldo,
   faltamCreditos,
-  planoDeResgate, KLING4_PAID_FILM_DURATIONS,
+  planoDeResgate, KLING4_PAID_FILM_DURATIONS, isKling4PaidFilmSeconds,
 } from '@/lib/engineAffordability'
 import {
   classifyPlanFitAccount,
@@ -2184,8 +2184,8 @@ export default function GenerateClient({
   // plan loads below.
   const [mode, setMode] = useState<GenerationMode>(kineo1NaMontagem ? 'fast' : 'cinematic_ai') // KINEO-ENTRADA-SEEDANCE15-2026-09-29
   // KINEO-SEEDANCE-15S-2026-09-29 — os botões de duração do motor escolhido (15 s só no Seedance, só com o interruptor).
-  const opcoesDeDuracao = mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive ? [15, 30, 60].map(d => ({ value: d as Duration, label: `${d}s` })) : durationOptionsFor(mode, aiEngine, seedance15Ok, duration, curtasOk) // KINEO-DURACOES-CURTAS-2026-09-29: + curtasOk
-  useEffect(() => { if (mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive && ![15, 30, 60].includes(duration)) setDuration(60) }, [mode, aiEngine, duration, kling4DispatchAvailability?.paidLive])
+  const opcoesDeDuracao = mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive ? KLING4_PAID_FILM_DURATIONS.map(d => ({ value: d as Duration, label: `${d}s` })) : durationOptionsFor(mode, aiEngine, seedance15Ok, duration, curtasOk) // KINEO-DURACOES-CURTAS-2026-09-29: + curtasOk
+  useEffect(() => { if (mode === 'cinematic_ai' && aiEngine === 'hollywood' && kling4DispatchAvailability?.paidLive && !isKling4PaidFilmSeconds(duration)) setDuration(60) }, [mode, aiEngine, duration, kling4DispatchAvailability?.paidLive])
   // Trocar de motor estando em 15 s volta para 35 s: o 15 não existe fora do Seedance e o servidor recusaria (422).
   // KINEO-DURACOES-CURTAS-2026-09-29 — agora: volta para 35 s quando o motor novo NÃO oferece a duração curta atual (tabela do servidor).
   const motorDaDuracaoRef = useRef<string>('')
@@ -23497,6 +23497,9 @@ function ModeSelector({
     mode === 'cinematic_ai'
       ? planoDeResgate({
           motorAtual: aiEngine, kling4Pago: kling4Availability?.paidLive === true,
+          editor: { maxSeconds: MAX_NEW_FILM_SECONDS, seedance15: seedance15Ok,
+            grade: m => supportedDurationsFor(m, { curtas: curtasOk }),
+            disponivel: m => motoresDisponiveis.includes(m) && !enginePaused(m) },
           duracaoAtual: duration,
           saldo: credits,
           duracoes: duracoesDoSeletor,
