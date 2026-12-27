@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/quality-refunds",
+      "schedule": "37 * * * *"
+    },
+    {
       "path": "/api/cron/send-month2-annual-offer?confirm=SEND&limit=20",
       "schedule": "29 13 * * *"
     },

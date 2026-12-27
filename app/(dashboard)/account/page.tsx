@@ -68,6 +68,7 @@ export default async function AccountPage() {
 
   return (
     <AccountClient
+      ownerId={user.id}
       email={profile?.email ?? user.email ?? ''}
       isPro={profile?.is_pro ?? false}
       generationsUsed={videosCount ?? 0}
