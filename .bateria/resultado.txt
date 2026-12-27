@@ -1,0 +1,266 @@
+execucao 52090284217 · tipos success · montagem success
+
+## RESUMO
+total 77 · verdes 13 · novos 1 · vermelhos nos dois 63 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-recibo-free15-2712.mjs
+
+## NOS_DOIS
+test-motores-r2-r6-2026-09-09.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-juiz-plano-0111.mts
+test-trial-watermark.mjs
+test-veo-marcado-2026-09-29.mjs
+test-mcp-studio-2010.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-s25-nota95-2026-10-06.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-ficha-sem-nome-2511.mjs
+test-filme15-rosto-2610.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-clipes-2026-09-29.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-verbatim-scene-plan.mjs
+test-veo-planos-2026-09-29.mjs
+test-meta95-ideia-1910.mjs
+test-done-workspace.mjs
+test-recusa-botao-3110.mjs
+test-laco-viral-2026-09-17.mjs
+test-trilha-15s-1610.mjs
+test-juiz-still-2026-10-06.mjs
+test-estilo-filme-ui-2511.mjs
+test-contador-voz-2026-09-28.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-juiz-estados-3010.mjs
+test-serie-memoria-2026-09-04.mjs
+test-seedance-15s-2026-09-29.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-juiz-still-1410.mjs
+test-juiz-ficha-2710.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-desenho-nota9-2110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-fala-no-ensaio-2611.mjs
+test-filme15-elenco-2610.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-vitrine-filmes-2610.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-verbatim-intocavel-2010.mjs
+test-romance-adulto-1310.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-primeiro-filme-1310.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-qualidade-camadas-2910.mjs
+test-cena-negacao-1510.mjs
+test-desenho-som-2110.mjs
+test-ancora-legenda-1410.mjs
+test-contrato-classicos-1410.mjs
+test-h3max-motor-2026-10-13.mjs
+test-estrela-do-filme-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-motores-r2-r6-2026-09-09.mjs
+   ReferenceError: anotarCena is not defined
+test-veo-modo-ia-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-juiz-plano-0111.mts
+   FALHA O# rota sem as linhas da marca = #ec#e#e#:app/api/generate-video-cinematic/route.ts byte a byte (nenhum payload, fala ou cobrança mudou)
+   FALHA O# nenhuma linha fora da marca lê o juiz (o envio não depende dele)
+   FALHA P# nenhuma espera no caminho pago: a única espera do veredito é a do ensaio de $#, dentro dele
+   FALHA P# Kling # grátis julgado com os MESMOS argumentos do envio (kling#Prompts, kling#ApprovedStills, kling#Timing); fallback com os inputs enviados
+   FALHA K# Kling # grátis: o juiz lê o multi_prompt do buildKling#TrialInput REAL (≤ # por plano, o corte que vai à fal)
+   FALHA T# desfazer o recibo devolve a rota da base byte a byte
+   FALHA T# edição fora do recibo continua reprovando (rota e lib)
+   ❌ # ok · # falha(s)
+test-trial-watermark.mjs
+   Error: semRecusaBotao#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-veo-marcado-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-mcp-studio-2010.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-kling25-60s-teto-2026-09-28.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-s25-nota95-2026-10-06.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-visual-contract-2026-09-11.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-geo-rodada3-2026-10-08.mjs
+   FAIL R# → R#: a regra lançou (semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x))
+   FAIL K# a edição muda (JSON + espelho + GenerateClient juntos) → tempo e copy acompanham → verde → (controle lançou: semRecusaBotao#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x))
+   FAIL M# a faixa volta ao GenerateClient → vermelho pelo motivo certo (esperado /GenerateClient: "#-# minutes"/; veio: (mutante lançou: semRecusaBotao#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x
+   FAIL M# número do GenerateClient diverge do índice → vermelho pelo motivo certo (esperado /GenerateClient: sem o número medido «Seedance #\.# films take a measured median of #\.# minutes»/; veio: (mutante lançou: semRecu
+   FAIL M# o timer digita a régua hollywood → vermelho pelo motivo certo (esperado /número de régua digitado/; veio: R#: a regra lançou (semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)))
+   FAIL M# o timer ignora a persona (passo base #,#) → vermelho pelo motivo certo (esperado /passo clássico .* ≠ o do ensaio do servidor/; veio: R#: a regra lançou (semRecusaBotao#: app/api/generate-video-cinematic/route.ts
+   FAIL M# a régua do servidor muda e o timer fica para trás → vermelho pelo motivo certo (esperado /a régua do servidor mudou/; veio: (mutante lançou: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora d
+   FAIL M# o timer passa a chamar API → vermelho pelo motivo certo (esperado /o timer chama API/; veio: R#: a regra lançou (semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)))
+test-ficha-sem-nome-2511.mjs
+   AssertionError [ERR_ASSERTION]: mutante não aplica: promptDaFolha(ficha, { lookPhrase: p.lookPhrase }, p.semNome)
+test-filme15-rosto-2610.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-dryrun-classico-2026-09-12.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-clipes-2026-09-29.mjs
+   AssertionError [ERR_ASSERTION]: nada na trava # (inclui app/api/generate-video-*)
+test-kling25-planos-5s-2026-09-28.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-verbatim-scene-plan.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-veo-planos-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-meta95-ideia-1910.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-done-workspace.mjs
+   Error: semRecusaBotao#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-recusa-botao-3110.mjs
+   FALHA E botão no cartão de erro da análise (fase idle)
+   FALHA todas as provas verdes (# erro(s))
+test-laco-viral-2026-09-17.mjs
+   Error: semRecusaBotao#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-trilha-15s-1610.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-juiz-still-2026-10-06.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-estilo-filme-ui-2511.mjs
+   AssertionError [ERR_ASSERTION]: o clique navega uma vez
+test-contador-voz-2026-09-28.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-despacho-vazio-2026-09-04.mjs
+   ✗ # o ramo novo so dispara dentro de totalPosts === #
+   ✗ # provider_balance_rejected_refunded NAO conta (fal sem saldo é da casa)
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-juiz-estados-3010.mjs
+   ok bad Genesis fixture: best of three FAILs remains BEST_FAIL in report and claim
+   ok failed regeneration and log_only do not erase a known FAIL or add retries
+   ok the real publication block signs all three states and removes rejudged FAIL references
+   ok mutant promoting a high-score FAIL is caught
+   "export type VereditoCritico = 'PASS' | 'FAIL' | 'ERRO' | 'PULADO'\n" +
+   +   '  // KINEO-JUIZ-REFAZ-# — o FAIL explícito do m'... # more characters
+   -   '  // KINEO-JUIZ-REFAZ-# — o FAIL explícito do mascote e do personagem ausente (#-#/#: Krishna, Ghost Rider e Lucifer viraram o mesmo bichinho fofo; Amna e Baba Noor nunca apareceram)\n' +
+   "// positivo no tráfego real antes de ligar; 'enforce' = FAIL pede UMA foto nova (semente nova, instrução POSITIVA que não nomeia\n" +
+   '// FAIL → foto nova → JULGA DE NOVO → ainda FAIL → segunda foto nova (instrução mais forte, derivada do MOTIVO do crítico e da cena\n' +
+   '// nova nota # FAIL, e a # FOI ENTREGUE porque # > # e não havia terceiro caminho. Com a folha (edit de US$ #,#) fica em # foto nova.\n' +
+   '// A rubrica ganhou o FAIL explícito para "mascote fofo no lugar do personagem pedido" e "personagem nomeado ausente".\n' +
+   "  return padrao // KINEO-FILME#-FIEL-# — era 'log_only' fixo; sem env, quem chama escolhe (pena dourada #/#: porta nota # FAIL seguiu para o clipe)\n" +
+test-serie-memoria-2026-09-04.mjs
+   #/# verificacoes passaram — # FALHARAM
+test-seedance-15s-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-reconexao-mesmo-filme-2026-10-13.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-veo-ancora-916-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-vigia-ledger-hollywood-2026-09-11.mjs
+   == #. o preenchimento do razão fica entre o acolchoamento e o FAILFAST ==
+   ✗ clássico continua igual (# pontos no total)
+test-kling25-variedade-2026-09-28.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-juiz-still-1410.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-juiz-ficha-2710.mjs
+   ok  B# Krishna cena # (# → # FAIL, seguiu a original): precisa, reprovado_#x, nota da folha #
+   ok  B# Krishna cena # (# → # FAIL, seguiu a REFEITA): precisa — a "melhor das duas" ainda é o personagem errado; nota #
+   ok  B# FAIL de anatomia/texto/artefato duas vezes NÃO é caso de folha (falha_de_outro_tipo)
+   ok  B# escolha: texto puro aprovado → sem_folha; sem #º julgamento → sem_folha; texto # FAIL vs folha # → sem_folha; texto # FAIL vs folha # → folha; empate → sem_folha; sem texto → folha
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-kling25-descricoes-2026-09-28.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-meta95-assunto-1910.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-desenho-nota9-2110.mjs
+   FALHA T# /generate, engineWall, homeVideoCuration, rota da história, rota do filme, compose e engineCost intocados (lançou: semRecusaBotao#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x))
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-cena-classica-retentativa-2026-09-28.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source app/api/compose/route.ts
+test-fala-no-ensaio-2611.mjs
+   SyntaxError: Unexpected token 'try'
+test-filme15-elenco-2610.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-cobertura-15s-2026-09-30.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-vitrine-filmes-2610.mjs
+   Error: Unmocked dependency @/lib/create/entry
+test-kling25-60s-ancora-2026-09-28.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-verbatim-intocavel-2010.mjs
+   Error: semRecusaBotao#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-romance-adulto-1310.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-qualidade-classicos-2026-09-12.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-seedance-15s-3x6-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-silencio-na-cena-2026-09-11.mjs
+   ✗ portão pago: roda depois do portão de duração e antes das âncoras (nada foi pago ainda)
+   ✗ dry-run: mesma régua, campos por cena e veredito
+test-primeiro-filme-1310.mjs
+   Error: semRecusaBotao#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-seedance-blocos-e-voz-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-qualidade-camadas-2910.mjs
+   Error: desfaz-qualidade-elenco-#: fonte divergente app/api/generate-video-cinematic/route.ts
+test-cena-negacao-1510.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-desenho-som-2110.mjs
+   FALHA S# rota: vertical infantil antes da voz; claim com kids_cartoon e voz do # s; só com desenhoInfantil.ativo (lançou: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x))
+   FALHA K# # arquivos tocados por linha, desfeitos, = base #e#c#b (scripts/test-verbatim-intocavel-#.mjs: semAfiliado#_#: scripts/test-verbatim-intocavel-#.mjs mudou fora deste conserto (#x); scripts/test-cena-negacao-#.mj
+test-ancora-legenda-1410.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-contrato-classicos-1410.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+test-h3max-motor-2026-10-13.mjs
+   PASS # dry-run de $#: família h#max na estrada hollywood, canário de # s = PASS, plano ruim = FAIL, ensaio antes do POST
+   FAIL hoje # páginas públicas não vendem MiniMax H# ou H# Max bloqueados pela rota
+test-estrela-do-filme-2026-09-29.mjs
+   Error: semRecusaBotao#: app/api/generate-video-cinematic/route.ts mudou fora da camada (#x)
+
+## AUSENTES
+nenhum
+
+## test-recibo-free15-2712.mjs
+2, ensaioDaFalaLonga2412, enviarFalaLonga2412, falaLongaPedida2412, marcaDaFalaLonga2412, pedidosDaFalaLonga2412, planoDaFalaLonga2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412 — fala entre personagens em 30 s, só a casa\n" +
+    "import { ensaioDaFala2611, descricoesDasMarcas2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-NO-ENSAIO-2611 — o dry_run da casa prevê o falado\n" +
+    "import { motorDoFilmeGratis2511 } from '@/lib/cinematic/chaveDoMotor2511' // KINEO-TOMADA-DO-MOTOR-2511 — o motor do filme grátis sem deploy\n" +
+    "import { DESENHO_FICHA_ROTA_0312, DESENHO_FICHA_ROTA_0312_VERSAO, decidirDesenhoFicha0312 } from '@/lib/cinematic/desenhoFichaRota0312' // KINEO-DESENHO-FICHA-ROTA-0312\n" +
+    "import { FILME_15S_SEM_H3_0212, FILME_15S_SEM_H3_0212_VERSAO, FILME_15S_USD_POR_S_0212, filme15sSemH3Ligado, portaDoFilme15s0212, ordemDaPorta0212, kling4DaPortaCabe0212, type PortaDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212\n" +
+    "import { reservarKling4DaPorta0212, kling4DaPortaHoje0212, gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212\n" +
+    "import { cobrancaDoNascimento0212, seloDoNascimentoH3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2\n" +
+    "import { FATIA_16S_SEM_H3_0612, portaFatia16s0612, tentarRitmoFatia16s0612, adaptarEntradaGemini16x9_0612, relatoEnsaioFatia16s0612, type PortaFatia16s0612, type EntradaGemini16x9_0612 } from '@/lib/cinematic/fatia16sSemH30612' // KINEO-FATIA-16S-SEM-H3-0612\n" +
+    "import { ASSINANTE_SEM_H3_0712_EVENTO, assinanteSemH3Ligado0712, decidirRitmoAssinante15s0712, insistirNoEncaixeAssinante0712, planoFalaLongaAssinante0712, decidirBloqueioH3Assinante0712, relatoEnsaioAssinanteSemH3_0712 } from '@/lib/cinematic/assinanteSemH3_0712' // KINEO-ASSINANTE-SEM-H3-0712\n" +
+    "import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612\n" +
+    "import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]\n" +
+    "import { approvedShortPace } from '@/lib/kling4TrialScript'\n" +
+    "import { MAX_NEW_FILM_SECONDS } from '@/lib/create/publicFilmControls1112' // ROTEIRO-LONGO-2312\n" +
+    "import { letrasEnchem, palavrasNoRitmo } from '@/lib/create/falaDoFilmeGratis' // FALA-GRATIS-ANTES-2312\n" +
+    `import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]\n` +
+    "import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911\n" +
+    "import { semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KIN"... 1091302 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
