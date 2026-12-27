@@ -1,0 +1,19 @@
+execucao 52058191901 · tipos success · montagem success
+
+## RESUMO
+total 40 · verdes 39 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-recarga-pagante-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
