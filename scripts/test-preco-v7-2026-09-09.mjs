@@ -61,8 +61,8 @@ console.log('== quem usa a régua ==')
 const wh = rd('app/api/stripe/webhook/route.ts')
 // KINEO-MOEDA-LOCAL-2026-09-09 — a fatura pode vir em reais; o webhook passa pela
 // régua com moeda (renewalCreditsForInvoice, que delega a renewalCreditsFor em USD).
-checa('webhook: renovação chama renewalCreditsForInvoice(tier, invoice.amount_paid, invoice.currency)', /const renewalCredits = cotaDaAssinatura\(renewalTier, subscription\.metadata, renewalCreditsForInvoice\(renewalTier, invoice\.amount_paid, invoice\.currency\)\)/.test(wh))
-checa('webhook: importa a régua com moeda, que delega à fonte única', /import \{ renewalCreditsForInvoice \} from '@\/lib\/settlementCurrency'/.test(wh) && /if \(cur !== 'brl'\) return renewalCreditsFor\(tier, amountPaidMinor\)/.test(rd('lib/settlementCurrency.ts')))
+checa('webhook: a renovação sai do preço cheio do plano (cotaDaRenovacao), nunca do total da fatura', /const \{ creditos: renewalCredits, preco: renewalPlanPrice \} = cotaDaRenovacao\(renewalTier, subscription\)/.test(wh)) // RENOVACAO-PELO-PLANO-2612
+checa('webhook: importa a régua com moeda, que delega à fonte única', /import \{ cotaDaRenovacao \} from '@\/lib\/billing\/cotaDaRenovacao2612'/.test(wh) && /import \{ renewalCreditsForInvoice \} from '@\/lib\/settlementCurrency'/.test(rd('lib/billing/cotaDaRenovacao2612.ts')) && /if \(cur !== 'brl'\) return renewalCreditsFor\(tier, amountPaidMinor\)/.test(rd('lib/settlementCurrency.ts')))
 checa('webhook: nenhum TIER_CREDITS[renewalTier] cru sobrou', !/TIER_CREDITS\[renewalTier\]/.test(wh))
 
 console.log('== a porta fala o preço do Creator sem literal ==')

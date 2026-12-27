@@ -108,7 +108,7 @@ function runChecks(over = {}, verbose = false) {
   check((wh.match(/session\.metadata\?\.tier === 'business' \? 'business'/g) || []).length === 2, '(3) webhook: 1º pagamento + payment_success mapeiam business (2 ramos de sessão)')
   check(/currentSubscription\.metadata\?\.tier === 'business'\n\s+\? 'business'/.test(wh), '(3) webhook: troca de tier (assinatura viva) conhece business')
   check(/subscription\.metadata\?\.tier === 'business' \? 'business'/.test(wh), '(3) webhook: renovação (invoice.payment_succeeded) mapeia business')
-  check(/renewalCreditsForInvoice\(renewalTier, invoice\.amount_paid, invoice\.currency\)/.test(wh), '(3) renovação concede pela régua da fatura (renewalCreditsForInvoice)')
+  check(/cotaDaRenovacao\(renewalTier, subscription\)/.test(wh), '(3) renovação concede pela régua do preço do plano (cotaDaRenovacao)') // RENOVACAO-PELO-PLANO-2612
   // O token cinematográfico do Studio NÃO foi estendido ao Business (as linhas da fórmula de renovação são fixas,
   // guardião KINEO-STRIPE-ATRASO; e o token não fazia parte da decisão do fundador).
   check(/const renewalCinematicTokens = \(renewalTier === 'pro' \|\| renewalTier === 'autopilot'\) \? 1 : 0\n/.test(wh), '(3) fórmula da renovação intacta (token cinematográfico como antes)')
