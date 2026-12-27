@@ -115,7 +115,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   }
   checa('fora do formato não muda', M.aplicarOmni15Nota95_0812('texto solto sem planos', { casaExata: true, falas: ['a'] }) === 'texto solto sem planos')
   checa('linha estranha no meio não muda', M.aplicarOmni15Nota95_0812(base.farol + '\nlinha estranha', { casaExata: true, falas: FILMES.farol.falas }) === base.farol + '\nlinha estranha')
-  checa('exposição da montagem, identidade, continuidade e final', M.OMNI15_CONTINUIDADE === 'public' && M.OMNI15_FIEL_AO_PEDIDO_0812 === 'public' && M.OMNI15_AUSENCIA_0812 === 'public' && M.OMNI15_ESTADO_0812 === 'public' && M.OMNI15_GENERO_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'public' && M.OMNI15_CORTE_MUDA_0812 === 'public' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'internal' && M.OMNI15_FINAL_FECHA_0812 === 'public' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'public')
+  checa('exposição da montagem, identidade, continuidade e final', M.OMNI15_CONTINUIDADE === 'public' && M.OMNI15_FIEL_AO_PEDIDO_0812 === 'public' && M.OMNI15_AUSENCIA_0812 === 'public' && M.OMNI15_ESTADO_0812 === 'public' && M.OMNI15_GENERO_0812 === 'internal' && M.OMNI15_BOCA_FECHADA_0812 === 'public' && M.OMNI15_CORTE_MUDA_0812 === 'public' && M.OMNI15_FALA_SEM_ROTULO_0812 === 'public' && M.OMNI15_FINAL_FECHA_0812 === 'public' && M.OMNI15_IDENTIDADE_FECHADA_0812 === 'public')
 
   // 1 · CENA_FORA_DO_PEDIDO
   checa('guarda de ausência não apaga o reencontro', ['She found the missing puppy.', 'The keeper was not missing.', 'The lighthouse had gone dark.', 'Ela encontrou a amiga desaparecida.', 'O menino não sumiu.', 'The missing kitten returned home.'].every(s => !M.falaDeAusencia0812(s)))
@@ -179,7 +179,7 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
     checa('3 sem diálogo não mexe: ' + txt.slice(0, 30), M.rotulosDeFalante0812(txt).length === 0)
   checa('3 rótulo de duas palavras', M.semRotulosDeFalante0812('Mamãe Galinha: Cadê meus pintinhos? Primeiro Pintinho: Aqui!', M.rotulosDeFalante0812('Mamãe Galinha: Cadê meus pintinhos? Primeiro Pintinho: Aqui!')) === 'Cadê meus pintinhos? Aqui!')
   checa('3 rótulo fora da lista fica', M.semRotulosDeFalante0812('Tim: oi. Ana: olá.', ['Tim']) === 'oi. Ana: olá.')
-  checa('3 chave: casa sim, cliente não, falado não, off não', M.falaSemRotuloLigada0812({ casaExata: true }) && !M.falaSemRotuloLigada0812({ casaExata: false }) && !M.falaSemRotuloLigada0812({ casaExata: true, falado: true }) && !M.falaSemRotuloLigada0812({ casaExata: true, modo: 'off' }))
+  checa('3 chave: casa e cliente sim, falado não, off não', M.falaSemRotuloLigada0812({ casaExata: true }) && M.falaSemRotuloLigada0812({ casaExata: false }) && !M.falaSemRotuloLigada0812({ casaExata: false, modo: 'internal' }) && !M.falaSemRotuloLigada0812({ casaExata: true, falado: true }) && !M.falaSemRotuloLigada0812({ casaExata: true, modo: 'off' }))
   const iParse = ROUTE_SRC.indexOf('    const parsedScript = parseUserScript(prompt)\n'), iChave = ROUTE_SRC.indexOf("    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 })")
   checa('3 rota: chave da casa logo depois do parse', iParse > 0 && iChave > iParse && iChave - iParse < 60)
   checa('3 rota: narração limpa', ROUTE_SRC.includes('if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) }'))
@@ -328,8 +328,8 @@ const MUTANTES = [
   ['2 prefixo mesmo com enquadramento pedido', MOD, troca('let enq = enquadramentoDoPlano0812(corpo[k])', 'let enq = null as Enquadramento0812 | null')],
   ['2 não lembra o anterior', MOD, troca('      anterior = enq\n', '\n')],
   ['2 plano único também ganha', MOD, troca('if (corte && corpo.length > 1)', 'if (corte && corpo.length > 0)')],
-  ['3 rótulo só no começo do texto', MOD, troca('(^|\\n[ \\t]*|[.!?…»"”][ \\t]+)', '(^)')],
-  ['3 um nome só já é diálogo', MOD, troca('achados.length >= 2 && nomes.length >= 2', 'achados.length >= 1')],
+  ['3 rótulo só no começo do texto', MOD, troca('(^|\\n[ \\t]*|(?<!(?:^|[\\n.!?…»"”])\\s*\\d{1,2})[.!?…»"”][ \\t]+)', '(^)')],
+  ['3 um nome só já é diálogo', MOD, troca('gente.length >= 2 && nomes.length >= 2', 'achados.length >= 1')],
   ['3 tira rótulo fora da lista', MOD, troca('(set.has(nome) ? antes : todo)', '(antes)')],
   ['3 liga no falado', MOD, troca('return ctx.falado !== true && guiaMotorLigado0812', 'return guiaMotorLigado0812')],
   ['3 liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, true)')],

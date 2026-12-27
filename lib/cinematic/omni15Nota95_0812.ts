@@ -22,7 +22,7 @@ export const OMNI15_CORTE_MUDA_0812: ModoMotorGuia0812 = 'public'
 
 /** 3 · VOZ_OU_LEGENDA_ERRADA — rótulo de quem fala ("Baba:", "Elif:", "Mom:") não é lido pela voz nem escrito na legenda, em qualquer idioma
  *  e também numa linha só (a main só tira rótulo em CAIXA ALTA ou em linha própria: "Baba: Çocuklar! Elif: Neden baba?" era lido inteiro). */
-export const OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'internal'
+export const OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'public' // NOME-DE-QUEM-FALA-2612 — 18 dias só na casa; em 517 filmes de clientes de 60 dias, 7 leram o nome em voz alta
 
 /** 4 · FINAL_FRACO — o último plano termina numa ação concluída, nítido e em movimento até o último segundo (sem congelar, sumir ou borrar). */
 export const OMNI15_FINAL_FECHA_0812: ModoMotorGuia0812 = 'public'
@@ -35,14 +35,16 @@ export const OMNI15_CONTINUIDADE: ModoMotorGuia0812 = 'public'
 export type ModosOmni15_0812 = { continuidade?: ModoMotorGuia0812; fiel?: ModoMotorGuia0812; ausencia?: ModoMotorGuia0812; estado?: ModoMotorGuia0812; genero?: ModoMotorGuia0812; boca?: ModoMotorGuia0812; corte?: ModoMotorGuia0812; final?: ModoMotorGuia0812; identidade?: ModoMotorGuia0812 }
 
 // Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
-const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
+const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|(?<!(?:^|[\n.!?…»"”])\s*\d{1,2})[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
+/** Título de lista ou de receita, não gente: "Ingredients: …", "Paso: …", "Antes: …". */
+const TITULO_DE_LISTA_2612 = /^(?:ingredient(?:s|es|e)?|steps?|paso|passo|tips?|consejo|dica|facts?|dato|fato|rules?|regla|regra|reasons?|razón|razão|lesson|lección|lição|problem(?:a|s)?|solu(?:tions?|ción|ção)|results?|resultado|answers?|respuesta|resposta|questions?|pregunta|pergunta|examples?|ejemplo|exemplo|warning|advertencia|aviso|pros?|cons?|before|after|antes|después|depois|days?|d[ií]a|week|month|years?|parte?|chapter|capítulo|price|precio|preço|goal|meta|method|método|caus[ea]|effect|efecto|efeito|text|texto|caption|subtitle|zutaten|schritt|tipp|fakt|regel|grund|lektion|lösung|ergebnis|antwort|frage|beispiel|warnung|vorher|nachher|tag|woche|teil|kapitel|preis|étape|conseil|fait|règle|raison|leçon|problème|résultat|réponse|exemple|avant|après|jour|semaine|partie|chapitre|prix)$/iu
 /** Os rótulos de quem fala, quando o texto é um diálogo (2+ rótulos e 2+ nomes diferentes); senão nenhum (uma "Note:" sozinha fica). */
 export function rotulosDeFalante0812(texto: string): string[] {
   const achados = Array.from(String(texto ?? '').matchAll(ROTULO_FALANTE_0812), (m) => m[2])
   // A structured brief can look like dialogue. Leave headings and literal copy intact.
   if (achados.some(name => /^(?:title|location|setting|time|scene|date|note|título|local|data|cena|hora|nota|escena|lugar|fecha|ubicación)$/i.test(name))) return []
-  const nomes = Array.from(new Set(achados))
-  return achados.length >= 2 && nomes.length >= 2 ? nomes : []
+  const gente = achados.filter((name) => !TITULO_DE_LISTA_2612.test(name)), nomes = Array.from(new Set(gente))
+  return gente.length >= 2 && nomes.length >= 2 ? nomes : []
 }
 /** Tira os rótulos dados (só nas posições de rótulo); o resto do texto fica igual. */
 export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[]): string {
