@@ -398,7 +398,7 @@ const cenasDoBanco = {
     }
     const depois = await b.q("select id, video_credits v, credit_rule r from public.profiles where id::text ~ '-[9a]000-' order by id"); let provas = 0
     depois.forEach((x, k) => { const a = Math.max(0, antes[k] ?? 0), d = Math.max(0, x.v ?? 0); assert.equal(x.r, 'segundo'); if (!(antes[k] > 0)) assert.equal(x.v, antes[k], 'saldo vazio ou devedor fica como está'); else assert.equal(x.v, Math.ceil(a * 60 / 35)); for (const [s, hoje, nova] of tabela) { provas++; assert.ok(Math.floor(d / nova) >= Math.floor(a / hoje), `${a} créditos faziam ${Math.floor(a / hoje)} filmes de ${s} s; ${d} fazem ${Math.floor(d / nova)}`) } })
-    assert.ok(provas > 6000); const reg = await b.registros(); assert.equal(reg.length, antes.length, 'um registro por conta'); assert.deepEqual(reg.find((m) => m.before === 35), { source: 'stripe', from: 'filme', to: 'segundo', before: 35, after: 60 })
+    assert.ok(provas > 6000); const reg = await b.registros(); assert.equal(reg.length, antes.length, 'um registro por conta'); assert.deepEqual(reg.find((m) => m.before === 35), { source: 'stripe', from: 'filme', to: 'segundo', before: 35, own: 35, after: 60 })
     assert.deepEqual(await b.poe('segundo', {}, '00000000-0000-4000-8000-0000000000ff'), { changed: false, rule: null }, 'conta que não existe'); for (const [u, r] of [[null, 'segundo'], [EU, null], [EU, 'outra']]) await assert.rejects(b.q('select public.set_credit_rule_2612($1, $2)', [u, r]), /invalid input/)
     // quem chama
     for (const papel of ['anon', 'authenticated']) for (const f of [`select public.set_credit_rule_2612('${EU}', 'segundo')`, "select public.grant_purchase_2612(null, null, null, null, null, null, null, null, null)", 'select public.credit_rule_refund_2612()', 'select public.credit_rule_charge_2612()', "select public.credit_rule_back_2612('x', null, null, 0, 1)"]) await assert.rejects(b.como(papel, f), /permission denied/, papel + f)
@@ -526,6 +526,17 @@ const cenasDoBanco = {
     await b.pg.exec("create function public.quebra() returns trigger language plpgsql as $q$ begin raise exception 'sem marca'; end $q$; create trigger quebra before insert on public.stripe_events for each row execute function public.quebra()"); await assert.rejects(paga('s1'), /sem marca/); assert.deepEqual([await b.conta(), await partes()], [{ r: null, v: 40 }, [[40, 0]]]); await b.pg.exec('drop trigger quebra on public.stripe_events')
     assert.deepEqual((await paga('s1'))[0].n, { state: 'granted', before: 40, after: 129 }); assert.equal(await reembolsa('t1'), 69); assert.equal(await saldo(), 60, 'fica a cota da Stripe')
   },
+  // um filme que já tinha voltado em parte antes da troca, com uma compra da Apple no mesmo saldo. O resto dele continua da parte que não é da Apple: o fim é o mesmo com a troca, o reembolso e o resto
+  // em qualquer ordem, e é a conversão exata do que a pessoa tinha sem a Apple
+  appleEstorno: async ({ fonte }) => {
+    const b = await postgres(); await b.roda(fonte(MIGRACAO)); let n = 0; const ORDENS = ['TAF', 'TFA', 'ATF', 'AFT', 'FTA', 'FAT']
+    for (const [livre, filmes, apple] of [[2, [[35, 18]], 5], [0, [[35, 18]], 40], [1, [[18, 11]], 7], [7, [[53, 27]], 150], [0, [[10, 1]], 1], [3, [[35, 18], [18, 5]], 24]]) for (const ordem of ORDENS) {
+      const id = (await b.q("insert into auth.users (id) values (gen_random_uuid()) returning id"))[0].id, t = 'e' + ++n, tudo = livre + filmes.reduce((s, [cobrado]) => s + cobrado, 0), saldo = async () => (await b.conta(id)).v; await b.saldo(tudo, null, id)
+      const refs = []; for (const [k, [cobrado, entregue]] of filmes.entries()) { const ref = `cinematic-${t}-${k}`; refs.push(ref); await b.debita(ref, cobrado, id); assert.equal(await b.encurta(ref, entregue, id), cobrado - entregue) }
+      await b.q("select public.apple_apply_transaction($1, 'Production', $2, $2, 'p', 'starter', false, 'PURCHASE', $3, now(), now() + interval '30 days', now())", [id, t, apple]); const passo = { T: () => b.poe('segundo', {}, id), A: () => b.q("select public.apple_revert_transaction('Production', $1, $1, now() + interval '1 second')", [t]), F: async () => { for (const ref of refs) assert.ok((await b.estorna(ref)) > 0) } }
+      for (const p of ordem) await passo[p](); assert.equal(await saldo(), convertido(tudo), JSON.stringify([livre, filmes, apple, ordem])); await b.q("select public.apple_restore_transaction('Production', $1, $1, now() + interval '2 seconds')", [t]); assert.equal(await saldo(), convertido(tudo) + convertido(apple), 'o reembolso desfeito: ' + ordem)
+    }
+  },
   // a marca da assinatura da Apple entra com a concessão, na mesma transação: só a compra que o banco acabou de conceder a muda. A atrasada, a repetida, a recusada e a renovação deixam a que está, e
   // crédito contado na unidade errada não entra
   appleMarca: async ({ fonte }) => {
@@ -608,6 +619,7 @@ parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenas
   ['a compra não muda a regra da conta', MIGRACAO, "  perform public.set_credit_rule_2612(p_user, p_rule, jsonb_build_object('source', 'stripe', 'reference', p_session));\n", '', 'compra'],
   ['a compra não marca a sessão', MIGRACAO, "  insert into public.stripe_events (id) values ('checkout_fulfilled:' || p_session);\n", '', 'compra'],
   ['a assinatura da Apple que já existia fica sem marca', MIGRACAO, "  update public.apple_subscriptions set credit_rule = 'filme' where user_id = p_user and credit_rule is null;\n", '', 'comApple'],
+  ['o resto do estorno conta com o que era da Apple', MIGRACAO, "(select (metadata->>'own')::integer from", "(select greatest((metadata->>'before')::integer, 0) from", 'appleEstorno'],
   ['o que é da Apple fica na unidade de antes', MIGRACAO, 'set remaining = x.fica, returnable = x.volta', 'set returnable = x.volta', 'appleReembolso'],
   ['o que a Apple pode devolver fica na unidade de antes', MIGRACAO, 'set remaining = x.fica, returnable = x.volta', 'set remaining = x.fica', 'appleReembolso'],
   ['as compras da Apple arredondam juntas', MIGRACAO, 'window compra as (partition by environment, transaction_id order by n)', 'window compra as (order by n)', 'appleReembolso'],

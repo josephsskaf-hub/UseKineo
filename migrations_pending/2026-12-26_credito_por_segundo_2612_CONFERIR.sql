@@ -29,7 +29,7 @@ select item, case when ok then 'certo' else 'falta' end as estado from (values
   ('04. só entram os valores certos, nas três', (select count(*) = 3 from pg_constraint where pg_get_constraintdef(oid) ~ 'filme'
     and (conname = 'apple_subscriptions_credit_rule_2612' or (conname in ('profiles_credit_rule_2612', 'credit_debits_credit_rule_2612') and pg_get_constraintdef(oid) ~ 'segundo')))),
   ('05. a troca de regra, com o que é da Apple, e as compras: caminho fixo, só o servidor chama', (select count(*) = 3 and bool_and(prosecdef and caminho and fechada and servidor) from f where proname in ('set_credit_rule_2612', 'grant_purchase_2612', 'grant_apple_purchase_2612'))
-    and exists (select 1 from f where proname = 'set_credit_rule_2612' and prosrc ~ 'update public\.apple_grants g')),
+    and exists (select 1 from f where proname = 'set_credit_rule_2612' and prosrc ~ 'update public\.apple_grants g' and prosrc ~ '''own''')),
   ('06. a cobrança guarda a unidade: gatilho ligado', exists (select 1 from t where tgname = 'credit_rule_charge_2612')),
   ('07. o crédito que volta: gatilho ligado', exists (select 1 from t where tgname = 'credit_rule_refund_2612')),
   ('08. ninguém chama de fora os gatilhos nem a conta da volta', (select count(*) = 3 and bool_and(prosecdef and caminho and fechada and not servidor) from f where proname in ('credit_rule_charge_2612', 'credit_rule_refund_2612', 'credit_rule_back_2612'))),

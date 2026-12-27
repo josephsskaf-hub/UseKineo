@@ -98,7 +98,7 @@ begin
   returning video_credits into v_depois;
   insert into public.events (user_id, name, path, created_at, metadata)
   values (p_user, 'credit_rule_changed', '/credits/rule', clock_timestamp(),
-    coalesce(p_meta, '{}'::jsonb) || jsonb_build_object('from', 'filme', 'to', 'segundo', 'before', coalesce(v_antes, 0), 'after', coalesce(v_depois, 0)));
+    coalesce(p_meta, '{}'::jsonb) || jsonb_build_object('from', 'filme', 'to', 'segundo', 'before', coalesce(v_antes, 0), 'own', greatest(coalesce(v_antes, 0), 0) - v_da_apple, 'after', coalesce(v_depois, 0)));
   return jsonb_build_object('changed', true, 'rule', 'segundo', 'before', v_antes, 'after', v_depois);
 end
 $function$;
@@ -155,12 +155,13 @@ begin
   if v_regra is distinct from 'segundo' then
     return 0;
   end if;
-  -- Parte desta cobrança voltou e não foi por aqui: voltou antes da troca, dentro do saldo que ela converteu. O início passa a ser aquele saldo, mais os restos que já continuaram dele.
+  -- Parte desta cobrança voltou e não foi por aqui: voltou antes da troca, dentro do saldo que ela converteu. O início passa a ser aquele saldo, mais os restos que já continuaram dele. O que
+  -- nele era da Apple fica de fora (`own` é a parte que não era): virou à parte, e sai ou volta sozinho. Assim o resto devolvido vale o mesmo com o reembolso dela antes ou depois.
   if p_already > 0 and not exists (select 1 from public.events where user_id = p_user and name = 'credit_rule_refund_converted' and metadata->>'billing_reference' = p_render) then
     v_com_o_saldo := true;
     v_inicio := coalesce(
       (select max((metadata->>'start')::integer + (metadata->>'refunded')::integer) from public.events where user_id = p_user and name = 'credit_rule_refund_converted' and metadata->>'with_balance' = 'true'),
-      (select greatest((metadata->>'before')::integer, 0) from public.events where user_id = p_user and name = 'credit_rule_changed' order by created_at limit 1),
+      (select (metadata->>'own')::integer from public.events where user_id = p_user and name = 'credit_rule_changed' order by created_at limit 1),
       p_already);
   end if;
   v_a_mais := (ceil((v_inicio + p_back)::numeric * 60 / 35) - ceil(v_inicio::numeric * 60 / 35))::integer - p_back;

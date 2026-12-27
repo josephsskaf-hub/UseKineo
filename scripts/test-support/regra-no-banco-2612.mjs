@@ -28,7 +28,7 @@ export function trocaDeRegra(perfis, eventos, apple = () => []) {
     if (regra === 'segundo' || args.p_rule === 'filme') return pronto({ changed: false, rule: regra, before: antes, after: antes })
     Object.assign(conta, { credit_rule: 'segundo', video_credits: convertido(antes) })
     for (const a of apple() ?? []) if (a.user_id === conta.id && !a.credit_rule) a.credit_rule = 'filme'
-    eventos().push({ user_id: conta.id, name: 'credit_rule_changed', path: '/credits/rule', metadata: { ...args.p_meta, from: 'filme', to: 'segundo', before: antes ?? 0, after: conta.video_credits ?? 0 } })
+    eventos().push({ user_id: conta.id, name: 'credit_rule_changed', path: '/credits/rule', metadata: { ...args.p_meta, from: 'filme', to: 'segundo', before: antes ?? 0, own: Math.max(antes ?? 0, 0), after: conta.video_credits ?? 0 } })
     return pronto({ changed: true, rule: 'segundo', before: antes, after: conta.video_credits })
   }
 }
