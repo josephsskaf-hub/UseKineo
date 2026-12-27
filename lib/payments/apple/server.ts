@@ -42,22 +42,25 @@ async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, 
   const conta = await contaNaCompra(admin, userId)
   if (!conta) throw new Error('credit_rule_unavailable')
   if (conta === 'ausente') return { creditos: product.credits, regra: 'filme', noBanco: { p_unit: 'filme', p_sold_by: null } } // a função do banco responde 'orphan' e nada é concedido
+  let volta: RegraDoCredito | null = null
   if (t.reason === 'RENEWAL') {
-    const { data: linha, error } = await admin.from('apple_subscriptions').select('credit_rule').eq('environment', t.environment).eq('original_transaction_id', t.originalId).maybeSingle()
+    const { data: linha, error } = await admin.from('apple_subscriptions').select('credit_rule, undelivered_rule').eq('environment', t.environment).eq('original_transaction_id', t.originalId).maybeSingle()
     if (error) throw new Error('credit_rule_unavailable')
     // Uma assinatura que já entregou crédito renova pela regra dela. A linha sozinha não basta: a compra que chega depois de vencida a cria sem conceder nada.
     const { data: dadas, error: semLer } = linha
       ? await admin.from('apple_grants').select('key').eq('environment', t.environment).eq('original_transaction_id', t.originalId).in('mode', ['add', 'set', 'raise']).limit(1)
       : { data: [], error: null }
     if (semLer) throw new Error('credit_rule_unavailable')
-    if (linha && dadas?.length) {
+    // E a pessoa que voltou e cujo comprovante só chegou vencido tem uma venda anotada, com a regra dela: esta renovação a entrega.
+    volta = linha?.undelivered_rule === 'filme' || linha?.undelivered_rule === 'segundo' ? linha.undelivered_rule : null
+    if (linha && dadas?.length && !volta) {
       const regra = vendidaPor(linha.credit_rule, conta.regra)
       return { creditos: cotaVendida(product, regra, conta.regra), regra, noBanco: { p_unit: conta.regra, p_sold_by: null } }
     }
   }
   // A compra. Ou a renovação de uma assinatura que nunca entregou nada: o aviso da compra se perdeu, ou chegou vencido. Ela entra como a compra teria entrado, pela hora dela. Vendida por segundo, quem
   // leva a conta para essa regra é o banco, na mesma transação que concede, e só se ela entrar. É ele também quem diz, com a assinatura travada, se esta é mesmo a primeira entrega.
-  const regra = decidida ?? regraNaApple(conta, Date.parse(t.soldAt)), unidade = regra === 'segundo' ? regra : conta.regra
+  const regra = decidida ?? volta ?? regraNaApple(conta, Date.parse(t.soldAt)), unidade = regra === 'segundo' ? regra : conta.regra
   return { creditos: cotaVendida(product, regra, unidade), regra, noBanco: { p_unit: unidade, p_sold_by: regra } }
 }
 

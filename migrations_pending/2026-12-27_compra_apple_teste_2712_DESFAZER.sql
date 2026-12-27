@@ -40,6 +40,7 @@ drop trigger if exists apple_sandbox_back_2712 on public.apple_subscriptions;
 drop function if exists public.apple_sandbox_back_2712();
 drop function if exists public.apple_refill_month_2712(text, text, integer, integer, text);
 drop function if exists public.apple_sandbox_used_2712(uuid, timestamptz);
+alter table public.apple_subscriptions drop column if exists undelivered_rule;
 drop table if exists public.apple_review_window;
 drop table if exists public.apple_sandbox_accounts;
 
