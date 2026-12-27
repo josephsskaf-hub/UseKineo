@@ -62,7 +62,7 @@ function suite(f = {}) {
   assert.ok(trecho.includes('prenderNaReserva2612()'), 'toda regravação deste filme fica na voz medida')
   assert.deepEqual(['x', 'x-reserva'].map(V.chaveDaReserva2212), ['x-reserva', 'x-reserva'], 'o sufixo é um só')
   assert.deepEqual([V.chaveDaVozGemini2212('Charon', 'en', 'onyx'), V.chaveDaVozGemini2212('Charon', 'en', 'echo'), V.chaveDaVozGemini2212('Charon', 'pt', 'onyx')], ['gemini38:Charon:en:v1:onyx', 'gemini38:Charon:en:v1:echo', 'gemini38:Charon:pt:v1'], 'a reserva de uma voz nunca serve a outra')
-  const rota = f[PEDE] ?? lf(PEDE); assert.equal(rota.split("genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null").length, 5, 'as quatro medidas falam a voz pedida')
+  const rota = f[PEDE] ?? lf(PEDE); assert.equal(rota.split("genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null").length, 6, 'as cinco medidas falam a voz pedida')
    assert.ok(rota.indexOf('let falaAntes2612') < rota.indexOf('falaAntes2612 = fala2312') && rota.indexOf('falaAntes2612 = fala2312') < rota.indexOf('falaAntes2612?.reserva ? { reserva: true } : {}'))
   assert.equal(lf('app/api/admin/rede-janeiro/route.ts').split("{ reserva: true })]").length, 3, 'a prova do dono compara com a voz de antes de verdade')
 }
