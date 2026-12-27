@@ -1,6 +1,6 @@
 import { comTextoDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { blocosEmTodaCena2512, semBlocosEmTodaCena2512 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-BLOCOS-EM-TODA-CENA-2512
-import { comObjeto2512, semObjeto2512, type ObjetoDaHistoria2512 } from './objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512
+import { comFolhaDoObjeto2612, comObjeto2512, semObjeto2512, type ObjetoDaHistoria2512 } from './objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512 · KINEO-FOTOS-QUE-COMBINAM-2612: a folha dele
 import { comFotosDasCenas2512, semFotosDasCenas2512 } from './fotosDasCenas2512' // KINEO-FOTOS-DAS-CENAS-2512
 import { custoEm1080_2412, entradaEm1080_2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
 import { directRiverFilm } from './continuityPilot1412'
@@ -385,6 +385,10 @@ export async function despacharOmniMultiBloco0612(args: {
   conferirPlanos?: (prompt: string) => string
   /** KINEO-FOTOS-DAS-CENAS-2512 — a foto aprovada de cada cena vai ao motor junto da folha do personagem. */
   fotosDasCenas?: boolean
+  /** KINEO-FOTOS-QUE-COMBINAM-2612 — a foto do objeto da história sozinho: vai nos blocos que o mostram, depois das pessoas e antes das fotos das cenas. Ausente = o pedido de antes. */
+  folhaDoObjeto?: string | null
+  /** KINEO-FOTOS-QUE-COMBINAM-2612 — em que cenas o objeto está (0 = a primeira). 'outro' = a foto da cena mostra outro, e não vai ao motor. */
+  objetoNasCenas?: ReadonlyMap<number, 'ele' | 'outro'> | null
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
@@ -463,7 +467,7 @@ export async function despacharOmniMultiBloco0612(args: {
   let fallbacksSemRef = 0
   // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08] — cenasIndices contam as cenas VÁLIDAS do planejador (prompt não vazio); ler args.cenas
   // direto deslocava o still do fallback depois de qualquer cena vazia (o 3º bloco caía no still da cena anterior). A mesma régua do planejador:
-  const cenasDoPlano1112 = args.cenas.filter((c) => c && String(c.prompt ?? '').replace(/\s+/g, ' ').trim().length > 0)
+  const cenasDoPlano1112 = args.cenas.filter((c) => c && String(c.prompt ?? '').replace(/\s+/g, ' ').trim().length > 0).map((c) => { const objeto = args.objetoNasCenas?.get(args.cenas.indexOf(c)); return objeto ? { ...c, temObjeto: true, fotoDeFora: objeto === 'outro' } : c }) // KINEO-FOTOS-QUE-COMBINAM-2612: as marcas; a foto continua valendo na volta sem referência
   const pair = args.privatePair && voiceWindows
     ? plano.blocos.map((b, index) => pairShot(b.input, args.privatePair!, {
         story: plano.costura.narracaoCompleta,
@@ -488,6 +492,7 @@ export async function despacharOmniMultiBloco0612(args: {
   const naCamera2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => { const comCamera = typeof input.prompt === 'string' && bloco.trocas2612 ? { ...input, prompt: comTextoDaCamera2612(input.prompt, bloco.trocas2612) } : input, fiel = conferido2612(comCamera.prompt); return fiel === comCamera.prompt ? comCamera : { ...comCamera, prompt: fiel } }
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
   const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
+  const comReferencias2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => comFotos2512(comFolhaDoObjeto2612(input, args.objetoDaHistoria, args.folhaDoObjeto, bloco.planosCurtos.some((p) => (cenasDoPlano1112[p.cenaIndice] as { temObjeto?: boolean } | undefined)?.temObjeto === true)), bloco) // KINEO-FOTOS-QUE-COMBINAM-2612 — a ordem: as pessoas, a folha do objeto, as fotos das cenas
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
@@ -502,15 +507,15 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco).prompt /* KINEO-FICHA-FIEL-2612: a conferência lê o plano com a ação já restaurada, o mesmo que vai */, auditLines?.[index], bloco.duration)
-        const enviado = comFotos2512(deHoje2512(), bloco)
+        const enviado = comReferencias2612(deHoje2512(), bloco)
         const job = await args.submit(enviado, bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
         let http4xx = erroHttp4xx(err)
         // KINEO-FOTOS-DAS-CENAS-2512 — recusado com as fotos das cenas: o mesmo bloco vai de novo sem elas, com o rosto de sempre. Só a recusa do conteúdo (400 e 422); saldo, chave e limite seguem como antes
-        if (!pair && args.fotosDasCenas === true && (http4xx === 400 || http4xx === 422)) {
+        if (!pair && (args.fotosDasCenas === true && (http4xx === 400 || http4xx === 422) || !!args.folhaDoObjeto && [400, 422].includes(http4xx ?? 0) /* KINEO-FOTOS-QUE-COMBINAM-2612: a folha do objeto sai junto */)) {
           const semFotos = deHoje2512()
-          if (comFotos2512(semFotos, bloco) !== semFotos) {
+          if (comReferencias2612(semFotos, bloco) !== semFotos) {
             try {
               posts++
               args.onPost?.()

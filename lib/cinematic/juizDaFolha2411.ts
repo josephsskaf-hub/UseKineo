@@ -19,6 +19,9 @@ import { STILL_CRITIC_MODELO, custoDoCriticoUsd } from '@/lib/cinematic/criticoS
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { descricaoDoAutor } from '@/lib/cinematic/referenciaUnica2411'
 import { ESPECIES_DA_FOLHA, PERSONAGEM_FOLHA_USD, PESSOAS_DA_FOLHA } from '@/lib/cinematic/folhaDePersonagem'
+// KINEO-FOTOS-QUE-COMBINAM-2612 — nos filmes em blocos o juiz também MEDE o cabelo e a idade (o traço "short natural curls" passava com o cabelo nos ombros), e devolve a folha que ficou quando as duas
+// reprovam: o filme segue com ela, e a ficha em texto passa a descrevê-la. Só com `aparencia: true`; sem ele, o pedido, a leitura e o veredito são os de antes, byte a byte.
+import { PERGUNTA_DA_APARENCIA_2612, aparenciaDaResposta2612, cabeloDoTexto2612, faltaNaAparencia2612, type AparenciaVista2612, type FaltaNaAparencia2612 } from '@/lib/cinematic/aparenciaDaFolha2612'
 // KINEO-FORMA-DA-FOLHA-2511 [CEO 25/11, Bolt addef2b6: o conferente APROVOU um robô laranja com cabeça de cachorro — tracos ok, descartados 1] — H2: o
 // conferente só perguntava pelo que o autor escreveu; o que a folha tem A MAIS ninguém perguntava. Agora, quando a descrição do AUTOR nomeia UM ser só
 // ("robot"; gente = "person"), o modelo responde duas perguntas fechadas de FORMA: o corpo e a cabeça são daquele ser? há parte de OUTRO ser? O código
@@ -53,7 +56,7 @@ export const JUIZ_DA_FOLHA_TIMEOUT_MS = 8_000
 export type MeioDaFolha = 'photo_or_realistic_render' | 'cartoon_3d' | 'cartoon_2d' | 'other'
 export type CategoriaDoTraco = 'species' | 'shape' | 'size' | 'color' | 'feature' | 'clothing' | 'role'
 export type LeituraDaFolha = { meio: MeioDaFolha; personagens: number; tracos: Array<{ traco: string; categoria: CategoriaDoTraco; visivel: 'yes' | 'no' | 'unclear'; aparencia: 'yes' | 'no' | 'unclear' }>
-  forma?: { parecido: string; orelhas: SimNao; nariz: SimNao; focinho: SimNao; pelo: SimNao } | null /* KINEO-FORMA-DA-FOLHA-2511 volta 3 */ }
+  forma?: { parecido: string; orelhas: SimNao; nariz: SimNao; focinho: SimNao; pelo: SimNao } | null /* KINEO-FORMA-DA-FOLHA-2511 volta 3 */; aparencia?: AparenciaVista2612 | null /* KINEO-FOTOS-QUE-COMBINAM-2612 */ }
 export type SimNao = 'yes' | 'no' | 'unclear'
 export type MotivoDosTracos = 'mais_de_um' | 'nenhum' | 'forma_especie' | 'traco'
 /** O veredito POR EIXO: traços do autor e meio do filme. */
@@ -61,9 +64,9 @@ export type MotivoDosTracos = 'mais_de_um' | 'nenhum' | 'forma_especie' | 'traco
 // valor fora do enum, texto) = a forma NÃO é julgada ('sem_resposta', só para o relato contar) e o resto segue como a main; antes a leitura inteira caía e a
 // casa perdia a folha que a main usa.
 export type FormaDaFolha = 'ok' | 'outra_especie' | 'nao_julgada' | 'sem_resposta'
-export type VereditoDaFolha = { tracos: 'ok' | MotivoDosTracos; meio: 'ok' | 'meio'; ausentes: string[]; descartados: number; forma: FormaDaFolha; especie: string | null }
+export type VereditoDaFolha = { tracos: 'ok' | MotivoDosTracos; meio: 'ok' | 'meio'; ausentes: string[]; descartados: number; forma: FormaDaFolha; especie: string | null; aparencia?: FaltaNaAparencia2612[] /* KINEO-FOTOS-QUE-COMBINAM-2612: só quando medida */ }
 export const formaPassa = (v: Pick<VereditoDaFolha, 'forma'>): boolean => v.forma === 'ok' || v.forma === 'nao_julgada' || v.forma === 'sem_resposta'
-export const folhaPassa = (v: VereditoDaFolha): boolean => v.tracos === 'ok' && v.meio === 'ok' && formaPassa(v)
+export const folhaPassa = (v: VereditoDaFolha): boolean => v.tracos === 'ok' && v.meio === 'ok' && formaPassa(v) && !v.aparencia?.length
 // KINEO-FORMA-NOS-FILMES-2511 [CEO 25/11 07:50, sonda 06:07: 7 de 7, e o head_check acertou 4 de 4] 'internal' = a forma vale nos filmes da CASA (a lista
 // exata, contaDaCasaExata): o leitor recebe o head_check e a folha lida como 'outra_especie' tem o MESMO tratamento da reprovação do conferente (UMA folha
 // nova com o corpo e a cabeça do ser; reprovou de novo ou sem leitura = a admissão não lê aquela folha). Fora da casa, e com 'off' ou 'sonda', o filme é
@@ -138,11 +141,12 @@ export function tracoDoAutor(traco: string, descricao: string): boolean {
 }
 
 /** O pedido ao modelo: só observação, em JSON. Nenhum exemplo; nenhuma ordem de reprovar. */
-export function pedidoAoJuizDaFolha(descricao: string, url: string, especie: string | null = null /* KINEO-FORMA-DA-FOLHA-2511 */): { messages: unknown[]; imagens: number; caracteres: number } {
+export function pedidoAoJuizDaFolha(descricao: string, url: string, especie: string | null = null /* KINEO-FORMA-DA-FOLHA-2511 */, aparencia = false /* KINEO-FOTOS-QUE-COMBINAM-2612 */): { messages: unknown[]; imagens: number; caracteres: number } {
   const sistema = 'You describe one character reference image. Answer only with JSON: {"medium": one of ' + MEIOS.map((m) => `"${m}"`).join(', ') +
     ', "characters": number of distinct characters drawn, "traits": [{"trait": string, "category": one of ' + CATEGORIAS.map((c) => `"${c}"`).join(', ') +
     ', "appearance": "yes" | "no", "visible": "yes" | "no" | "unclear"}]}. For "traits", split the author description into its separate traits (each kind of being, body shape, size, colour, named feature, garment, and each job, occupation, role, activity or age), copy each trait in the author\'s own words, and say whether the image shows it. "role" is the category of a job, occupation, role, activity, age or story detail. "appearance" says whether one full-body picture of the character alone on a plain studio background can show the trait by itself: body, face, hair, fur, colour, size, shape, clothing or an accessory.' + // KINEO-JUIZ-SEM-PROFISSAO-2511
     (especie ? ' Also answer "head_check": {"resembles": string, "animal_ears": "yes" | "no" | "unclear", "nose": "yes" | "no" | "unclear", "snout_or_muzzle": "yes" | "no" | "unclear", "fur": "yes" | "no" | "unclear"}, about the character\'s own head and body only, never clothing, headwear, accessories or objects: "resembles" is the one kind of being the head looks most like, in one word; "animal_ears" says whether the head has ears shaped like an animal\'s; "nose" says whether the face has a nose; "snout_or_muzzle" says whether the face sticks out into a snout or muzzle; "fur" says whether the head or body is covered in fur.' : '') // KINEO-FORMA-DA-FOLHA-2511 volta 3: o ser esperado NÃO vai no pedido
+    + (aparencia ? PERGUNTA_DA_APARENCIA_2612 : '')
   const texto = `Author description of the character: ${descricao || '(none)'}`
   return { messages: [{ role: 'system', content: sistema }, { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }] }], imagens: 1, caracteres: sistema.length + texto.length }
 }
@@ -193,7 +197,9 @@ export function decidirDaFolha(l: LeituraDaFolha, filmeFotorreal: boolean, descr
   // KINEO-JUIZ-SEM-PROFISSAO-2511: só aparência é julgada; papel/profissão nunca; "species" de gente nunca
   const julgavel = (t: LeituraDaFolha['tracos'][number]) => tracoJulgavel(t, tipo) // "role" não está em nenhuma lista de ausentes abaixo: nunca julga
   const ausentes = (cats: readonly CategoriaDoTraco[]) => doAutor.filter((t) => julgavel(t) && t.visivel === 'no' && cats.includes(t.categoria)).map((t) => t.traco)
-  const forma = ausentes(['species', 'shape', 'size']), outros = ausentes(['color', 'feature', 'clothing'])
+  // KINEO-FOTOS-QUE-COMBINAM-2612 — a leitura traz a medida (só quando foi pedida): a roupa decide pelo traço; o cabelo, pela medida (só sem ela, pelo traço). A cicatriz e a cor dos olhos não se veem numa folha de corpo inteiro: não refazem a folha
+  const medida = l.aparencia !== undefined && tipo === 'humano', doCabelo = (t: string) => !l.aparencia?.ate && !!cabeloDoTexto2612(t)
+  const forma = ausentes(['species', 'shape', 'size']), outros = medida ? [...ausentes(['clothing']), ...ausentes(['color', 'feature']).filter(doCabelo)] : ausentes(['color', 'feature', 'clothing'])
   const tracos: VereditoDaFolha['tracos'] = l.personagens > 1 ? 'mais_de_um' : l.personagens < 1 ? 'nenhum' : forma.length ? 'forma_especie' : outros.length ? 'traco' : 'ok'
   const cartum = l.meio === 'cartoon_3d' || l.meio === 'cartoon_2d'
   const meio: VereditoDaFolha['meio'] = (filmeFotorreal ? cartum : l.meio === 'photo_or_realistic_render') ? 'meio' : 'ok'
@@ -201,7 +207,7 @@ export function decidirDaFolha(l: LeituraDaFolha, filmeFotorreal: boolean, descr
   const f = l.forma
   const estranha = !!f && (f.orelhas === 'yes' || f.focinho === 'yes' || pareceBicho(f.parecido) || (especie === 'robot' && (f.nariz === 'yes' || f.pelo === 'yes')))
   const formaV: FormaDaFolha = !especie ? 'nao_julgada' : !f ? (l.forma === null ? 'sem_resposta' : 'nao_julgada') : estranha ? 'outra_especie' : 'ok'
-  return { tracos, meio, ausentes: tracos === 'forma_especie' ? forma : tracos === 'traco' ? outros : [], descartados: l.tracos.length - doAutor.length, forma: formaV, especie }
+  return { tracos, meio, ausentes: tracos === 'forma_especie' ? forma : tracos === 'traco' ? outros : [], descartados: l.tracos.length - doAutor.length, forma: formaV, especie, ...(medida ? { aparencia: temNegacao(descricao) ? [] : faltaNaAparencia2612(descricao, l.aparencia) } : {}) }
 }
 
 /** A instrução da folha nova: POSITIVA (o motor desenha o que é nomeado), os traços que faltaram com as palavras do autor, e o meio do filme. */
@@ -210,24 +216,25 @@ export function instrucaoDaFolhaNova(v: VereditoDaFolha, lookPhrase: string): st
   const um = v.tracos === 'mais_de_um' || v.tracos === 'nenhum' ? ' Exactly one character alone in the frame.' : ''
   const tracos = v.ausentes.length ? ` Exactly as the author wrote, clearly visible: ${v.ausentes.join('; ')}.` : ''
   const ser = !formaPassa(v) && v.especie ? ` Its body and head are entirely those of ${/^[aeiou]/.test(v.especie) ? 'an' : 'a'} ${v.especie}.` : '' // KINEO-FORMA-DA-FOLHA-2511
-  return `${um}${ser}${tracos} Rendered in ${limpa(lookPhrase) || 'the film\'s own look'}.`
+  return `${um}${ser}${tracos}${(v.aparencia ?? []).map((x) => ` ${x.pede}`).join('')} Rendered in ${limpa(lookPhrase) || 'the film\'s own look'}.`
 }
 
 export type ChamadaDaFolha = { leitura: LeituraDaFolha | null; custoUsd: number; erro: string | null }
 /** Uma leitura (rede). Nunca lança. Sem chave, prazo ou JSON torto = leitura null. */
-export async function lerAFolha(descricao: string, url: string, opts: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; forma?: ModoFormaDaFolha2511 } = {}): Promise<ChamadaDaFolha> {
+export async function lerAFolha(descricao: string, url: string, opts: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; forma?: ModoFormaDaFolha2511; aparencia?: boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 */ } = {}): Promise<ChamadaDaFolha> {
   const key = opts.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
   if (!key) return { leitura: null, custoUsd: 0, erro: 'sem_chave' }
   const especie = especieDaDescricao(descricao, opts.forma ?? FORMA_DA_FOLHA_2511) // KINEO-FORMA-DA-FOLHA-2511 (a sonda passa formaNaSonda())
-  const { messages, imagens, caracteres } = pedidoAoJuizDaFolha(descricao, url, especie)
+  const { messages, imagens, caracteres } = pedidoAoJuizDaFolha(descricao, url, especie, opts.aparencia === true)
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), Math.max(1, opts.timeoutMs ?? JUIZ_DA_FOLHA_TIMEOUT_MS))
   try {
     const res = await (opts.fetchImpl ?? fetch)('https://api.openai.com/v1/chat/completions', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: 400, response_format: { type: 'json_object' }, messages }) })
+      body: JSON.stringify({ model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: opts.aparencia === true ? 560 : 400, response_format: { type: 'json_object' }, messages }) })
     if (!res.ok) return { leitura: null, custoUsd: 0, erro: `http_${res.status}` }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
     const leitura = lerLeituraDaFolha(data.choices?.[0]?.message?.content ?? '', especie !== null)
+    if (leitura && opts.aparencia === true) leitura.aparencia = aparenciaDaResposta2612(data.choices?.[0]?.message?.content ?? '') // KINEO-FOTOS-QUE-COMBINAM-2612
     return { leitura, custoUsd: custoDoCriticoUsd(data.usage, imagens, caracteres), erro: leitura ? null : 'resposta_ilegivel' }
   } catch {
     return { leitura: null, custoUsd: custoDoCriticoUsd(null, imagens, caracteres), erro: ctrl.signal.aborted ? 'timeout' : 'fetch' }
@@ -239,26 +246,35 @@ export type RelatoDaFolha = { tipo: 'humano' | 'animal' | 'criatura' | null; tra
   serve: boolean; tentativa: 1 | 2 | null; regerou: boolean; custo_usd: number
   tracos_1: 'ok' | MotivoDosTracos | 'sem_leitura'; meio_1: 'ok' | 'meio' | 'sem_leitura'; descartados: number /* [revisora, v3] a 1ª leitura e os traços do modelo que não eram do autor */
   tracos_nao_julgados: TracosNaoJulgados | null /* [CEO, volta 5] negação; KINEO-FORMA-NOS-FILMES-2511: e o conferente cego (sem descrição, sem "appearance", nada julgável) */
-  forma?: FormaDaFolha | 'sem_leitura'; forma_1?: FormaDaFolha | 'sem_leitura' /* KINEO-FORMA-DA-FOLHA-2511: só com a forma no filme ('on' para este filme) */ }
+  forma?: FormaDaFolha | 'sem_leitura'; forma_1?: FormaDaFolha | 'sem_leitura' /* KINEO-FORMA-DA-FOLHA-2511: só com a forma no filme ('on' para este filme) */
+  aparencia?: string[]; aparencia_1?: string[] /* KINEO-FOTOS-QUE-COMBINAM-2612: os eixos que não bateram, só quando medida */ }
+/** KINEO-FOTOS-QUE-COMBINAM-2612 — quanto cada reprovação pesa, para escolher entre duas folhas reprovadas. Empate = a primeira, a de hoje. */
+const pesoDaFolha2612 = (v: VereditoDaFolha): number => ({ ok: 0, traco: 5, forma_especie: 20, mais_de_um: 100, nenhum: 100 } as const)[v.tracos] + (formaPassa(v) ? 0 : 50) + (v.meio === 'ok' ? 0 : 30) + 5 * (v.aparencia?.length ?? 0)
+export type FolhaQueFicou2612 = { url: string; leitura: LeituraDaFolha; veredito: VereditoDaFolha }
 /** O juiz inteiro para UMA folha: lê; reprovou → UMA folha nova com a instrução → lê de novo; a tolerância do meio só na 2ª e só para bicho e criatura
  *  em filme fotorreal. Devolve a URL que serve (a nova, se foi ela) ou null. */
-export async function julgarAFolha(args: { ficha: { nome: string; canonica: string; tipo?: unknown }; url: string; filmeFotorreal: boolean; lookPhrase: string; forma?: ModoFormaDaFolha2511 /* KINEO-FORMA-NOS-FILMES-2511: formaNoFilme; sem ele = 'off' */ },
-  deps: { ler: (descricao: string, url: string) => Promise<ChamadaDaFolha>; gerar: (instrucao: string) => Promise<string | null> }): Promise<{ url: string | null; nome: string; relato: RelatoDaFolha }> {
+export async function julgarAFolha(args: { ficha: { nome: string; canonica: string; tipo?: unknown }; url: string; filmeFotorreal: boolean; lookPhrase: string; forma?: ModoFormaDaFolha2511 /* KINEO-FORMA-NOS-FILMES-2511: formaNoFilme; sem ele = 'off' */; aparencia?: boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 */ },
+  deps: { ler: (descricao: string, url: string) => Promise<ChamadaDaFolha>; gerar: (instrucao: string) => Promise<string | null>; podeRefazer?: () => boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 — false = o filme já gastou as imagens a mais dele */ }): Promise<{ url: string | null; nome: string; relato: RelatoDaFolha; ficou?: FolhaQueFicou2612 }> {
   const descricao = descricaoParaOJuiz(args.ficha)
   const tipo: RelatoDaFolha['tipo'] = args.ficha.tipo === 'humano' || args.ficha.tipo === 'animal' || args.ficha.tipo === 'criatura' ? args.ficha.tipo : null
   const modoForma: ModoFormaDaFolha2511 = args.forma ?? 'off' // KINEO-FORMA-NOS-FILMES-2511
-  let custo = 0, descartados = 0, v1: VereditoDaFolha | null = null
+  const medida = args.aparencia === true && tipo === 'humano' // KINEO-FOTOS-QUE-COMBINAM-2612
+  let custo = 0, descartados = 0, v1: VereditoDaFolha | null = null, primeira: FolhaQueFicou2612 | null = null, segunda: FolhaQueFicou2612 | null = null
   const fim = (url: string | null, v: VereditoDaFolha | null, meio: RelatoDaFolha['meio'] | null, tentativa: 1 | 2 | null, regerou: boolean, l: LeituraDaFolha | null = null /* a leitura do veredito v */) =>
     ({ url, nome: args.ficha.nome, relato: { tipo, tracos: v ? v.tracos : 'sem_leitura' as const, meio: meio ?? (v ? v.meio : 'sem_leitura' as const), serve: url !== null, tentativa, regerou, custo_usd: Math.round(custo * 1e6) / 1e6,
       tracos_1: v1 ? v1.tracos : 'sem_leitura' as const, meio_1: v1 ? v1.meio : 'sem_leitura' as const, descartados,
       tracos_nao_julgados: tracosNaoJulgados(l, descricao, tipo),
-      ...(modoForma === 'on' ? { forma: v ? v.forma : 'sem_leitura' as const, forma_1: v1 ? v1.forma : 'sem_leitura' as const } : {}) } })
+      ...(modoForma === 'on' ? { forma: v ? v.forma : 'sem_leitura' as const, forma_1: v1 ? v1.forma : 'sem_leitura' as const } : {}),
+      ...(medida ? { aparencia: (v?.aparencia ?? []).map((x) => x.eixo), aparencia_1: (v1?.aparencia ?? []).map((x) => x.eixo) } : {}) },
+      ...(args.aparencia === true && url === null && primeira ? { ficou: segunda && pesoDaFolha2612(segunda.veredito) < pesoDaFolha2612(primeira.veredito) ? segunda : primeira } : {}) }) // KINEO-FOTOS-QUE-COMBINAM-2612 — nenhuma serviu: qual das duas segue no filme
   const r1 = await deps.ler(descricao, args.url)
   custo += r1.custoUsd
   if (!r1.leitura) return fim(null, null, null, null, false) // não julgada = não serve (é o furo que o juiz fecha)
   v1 = decidirDaFolha(r1.leitura, args.filmeFotorreal, descricao, modoForma, tipo)
+  primeira = { url: args.url, leitura: r1.leitura, veredito: v1 } // KINEO-FOTOS-QUE-COMBINAM-2612
   descartados += v1.descartados
   if (folhaPassa(v1)) return fim(args.url, v1, null, 1, false, r1.leitura)
+  if (deps.podeRefazer?.() === false) return fim(null, v1, v1.meio, null, false, r1.leitura) // KINEO-FOTOS-QUE-COMBINAM-2612 — sem imagem a mais: a folha fica como está
   custo += PERSONAGEM_FOLHA_USD // a folha nova (FLUX) é paga quando pedida, saia ou não
   const nova = await deps.gerar(instrucaoDaFolhaNova(v1, args.lookPhrase)).catch(() => null)
   if (!nova || !/^https:\/\/[^\s]+$/i.test(nova)) return fim(null, v1, null, null, false, r1.leitura)
@@ -266,6 +282,7 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
   custo += r2.custoUsd
   if (!r2.leitura) return fim(null, null, null, null, true)
   const v2 = decidirDaFolha(r2.leitura, args.filmeFotorreal, descricao, modoForma, tipo)
+  segunda = { url: nova, leitura: r2.leitura, veredito: v2 } // KINEO-FOTOS-QUE-COMBINAM-2612
   descartados += v2.descartados
   if (folhaPassa(v2)) return fim(nova, v2, null, 2, true, r2.leitura)
   // a tolerância: traços certos, só o meio errado, bicho ou criatura, filme fotorreal (folha de animação num filme de foto). Humano e filme desenhado: nunca.
