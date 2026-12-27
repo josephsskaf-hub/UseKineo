@@ -142,7 +142,7 @@ function problems(over = {}) {
     'topupAllowed: canPurchaseCreditTopup(plan),',
     "const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)",
     'const result = await confirmAndSwitchPlan({',
-    'confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),', // TROCA-BONITA-2712 — a caixa do site, e a do navegador de reserva
+    'confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,', // TROCA-BONITA-2712 — a caixa do site. Ela usa a do navegador onde não há <dialog>, e quem já saiu da tela não é perguntado
   ]) if (lineCount(nudge, line) !== 1) p.push(`peça sem a linha "${line}" (uma vez)`)
   if (nudge.includes('/api/stripe/checkout')) p.push('a peça menciona /api/stripe/checkout — assinante nunca vai ao checkout de plano')
   if (/location\.(href|assign|replace)/.test(nudge)) p.push('a peça navega sozinha (location.*) — a troca é por POST, a recarga pelo modal existente')
@@ -235,7 +235,7 @@ const mutants = [
   ['M10 a peça manda o assinante ao checkout', NUDGE, 'const result = await confirmAndSwitchPlan({', "window.location.href = `/api/stripe/checkout?tier=${offer.to}`; const result = await confirmAndSwitchPlan({"],
   ['M11 recarga por outra régua que a do cobrador', NUDGE, 'topupAllowed: canPurchaseCreditTopup(plan),', 'topupAllowed: true,'],
   ['M12 pinta sem assinatura confirmada', NUDGE, "const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)", 'const visible = true'],
-  ['M13 troca sem confirmação', NUDGE, 'confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),', 'confirm: () => true,'],
+  ['M13 troca sem confirmação', NUDGE, 'confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,', 'confirm: () => true,'],
   ['M14 modal: linhas de plano voltam para o assinante (checkout)', GEN, 'if (!tier || (isSubscriber && SUBSCRIBER_UPGRADE_ENABLED)) return null', 'if (!tier) return null'],
   ['M15 modal: empurrão para todo mundo', GEN, '{isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onSaldoNovo} />}', '{<SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onSaldoNovo} />}'],
   ['M16 clipe: empurrão sem o 402', STUDIO, "{clipState.phase === 'failed' && clipState.noCredits && <SubscriberUpgradeNudge", "{clipState.phase === 'failed' && <SubscriberUpgradeNudge"],

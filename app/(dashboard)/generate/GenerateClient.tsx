@@ -10348,6 +10348,8 @@ export default function GenerateClient({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, mode, aiEngine, duration])
+  // TROCA-BONITA-2712 — a cortina lê a ref ao desenhar, e mudar a ref não redesenha: quem chega às opções sem um filme para começar sozinho ficava com ela por cima do botão de criar. Com o filme já começando, ela segue.
+  useEffect(() => { if (phase === 'options' && !studioAutoFirePendingRef.current && !studioOneClickFiredRef.current) setVerbatimOrderHeldTick((v) => v + 1) }, [phase, mode, aiEngine, duration])
 
   // KINEO-GENERATE-VIRA-MAQUINA-2026-08-17 (fundador: 'nao faz sentido a
   // pessoa olhar para as 2 telas'): /generate deixa de ser sala de comando —
@@ -12907,7 +12909,6 @@ export default function GenerateClient({
     const pedido = searchParams?.get('studio') === '1' ? searchParams.get('prompt')?.trim() : ''
     if (phase !== 'idle' || !pedido || prompt.trim() !== pedido) return // o texto e o botão já estão à vista
     try { sessionStorage.removeItem('kineo:studio:go:v1') } catch { /* sem armazenamento, não há clique guardado */ }
-    if (scriptMode === 'verbatim' || aiEngine !== 'seedance') studioAutoFirePendingRef.current = false // sem revisão do roteiro, o botão de criar é o da tela de opções: a cortina não o cobre
     autoAnalyzeKeyRef.current = null
     limparMarcasAutoanalyze()
     setAutoWaitTick((t) => t + 1)

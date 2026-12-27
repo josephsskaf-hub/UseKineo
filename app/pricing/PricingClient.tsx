@@ -569,7 +569,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     setSwitching(tier)
     setSwitchNotice(null)
     void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'pricing_page' })
-    const result = await confirmAndSwitchBusiness({ tier, planName, ref: planSwitch.ref, ui: pricingText, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text) })
+    const result = await confirmAndSwitchBusiness({ tier, planName, ref: planSwitch.ref, ui: pricingText, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false })
     setSwitching(null)
     mostraComoAcabou(result)
     if (result.status === 'cancelled') return
@@ -586,7 +586,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     // TROCA-SOBE-E-DESCE-2612 — a confirmação mostra os créditos que o servidor vai dar, e a troca vale só para a assinatura desta tela
     const result = await confirmAndSwitchPlan({
       state: planSwitch, tier, planName, monthlyUsd, unfinished: unfinishedSwitch, ui: pricingText,
-      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),
+      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,
       onConfirmed: () => { void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'pricing_page' }) },
     })
     setSwitching(null)
