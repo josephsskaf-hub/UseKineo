@@ -1,0 +1,52 @@
+[
+ [
+  "node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612 --contraprovas=0",
+  "node scripts/test-credito-por-segundo-2612.mjs",
+  "node scripts/test-credito-por-segundo-2612.mjs banco 3/3",
+  "node scripts/test-subida-mes-novo-2612.mjs creditos",
+  "node scripts/test-subida-mes-novo-2612.mjs sorteio",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs duasAbas",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs telas",
+  "test-recarga-pagante-0111.mts"
+ ],
+ [
+  "node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612 --contraprovas=1/4",
+  "node scripts/test-credito-por-segundo-2612.mjs assinatura",
+  "node scripts/test-credito-por-segundo-2612.mjs pedido 0",
+  "node scripts/test-subida-mes-novo-2612.mjs desce",
+  "node scripts/test-subida-mes-novo-2612.mjs versaoDeAntes",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs frases",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs teste",
+  "test-renovacao-pelo-plano-2612.mjs"
+ ],
+ [
+  "node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612 --contraprovas=2/4",
+  "node scripts/test-credito-por-segundo-2612.mjs banco 0",
+  "node scripts/test-credito-por-segundo-2612.mjs trilhos 0",
+  "node scripts/test-subida-mes-novo-2612.mjs exemplos",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs business",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs outraAssinatura",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs virada",
+  "test-troca-business-2026-10-10.mjs"
+ ],
+ [
+  "node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612 --contraprovas=3/4",
+  "node scripts/test-credito-por-segundo-2612.mjs banco 1/3",
+  "node scripts/test-subida-mes-novo-2612.mjs aviso",
+  "node scripts/test-subida-mes-novo-2612.mjs naoMuda",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs businessConfirma",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs parou",
+  "test-assinante-sobe-2026-10-06.mjs",
+  "test-troca-de-plano-2026-09-09.mjs"
+ ],
+ [
+  "node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612 --contraprovas=4/4",
+  "node scripts/test-credito-por-segundo-2612.mjs banco 2/3",
+  "node scripts/test-subida-mes-novo-2612.mjs bancoCai",
+  "node scripts/test-subida-mes-novo-2612.mjs renovacao",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs cobrancaConfirmada",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs sobeEDesce",
+  "test-compra-apple-2312.mjs",
+  "test-troca-de-plano-saldo-2612.mjs"
+ ]
+]
