@@ -249,9 +249,9 @@ export function businessSwitchConfirmText(preview: BusinessSwitchPreview, planNa
     const text = fill(ui(preview.alreadyPaid ? PLAN_SWITCH_COPY.finish : PLAN_SWITCH_COPY.upgrade), {
       plan: planName, price: monthly, today: switchMoneyLabel(preview.currency, preview.chargedNowMinor), credits: preview.creditsAfterPayment, total: preview.creditsTotal ?? preview.creditsAfterPayment, date: switchDateLabel(preview.renewsAt ?? null),
     })
-    const off = preview.alreadyPaid ? null : preview.off
-    if (!off) return text
-    const why = off.by === 'days' ? PLAN_SWITCH_COPY.offDays : off.used >= off.quota ? PLAN_SWITCH_COPY.offNone : PLAN_SWITCH_COPY.offPart
+    const off = preview.alreadyPaid ? null : preview.off, usedAll = off?.by === 'credits' && off.used >= off.quota
+    if (!off || (off.minor <= 0 && !usedAll)) return text // nada a tirar por outro motivo (um mês que saiu de graça, por exemplo): só o preço
+    const why = usedAll ? PLAN_SWITCH_COPY.offNone : off.by === 'days' ? PLAN_SWITCH_COPY.offDays : PLAN_SWITCH_COPY.offPart
     return `${text}\n\n${fill(ui(why), { used: off.used, quota: off.quota, off: switchMoneyLabel(preview.currency, off.minor) })}`
   }
   return `Switch to ${planName} (${monthly}/month)? Nothing is charged today. You keep Business and your credits until ${switchDateLabel(preview.effectiveAt)}; from then on you pay ${monthly}/month and get ${preview.creditsPerMonth} credits a month.`
