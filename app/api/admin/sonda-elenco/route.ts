@@ -14,7 +14,7 @@ import { pessoaEmCena2512 } from '@/lib/cinematic/pessoaEmCena2512'
 import { lerPedidoDaMedida2612, medirLeitura2612 } from '@/lib/cinematic/medirLeituras2612'
 import { FICHA_CERTA_2612_VERSAO, lerFichasCertas2612, lerPedidoDaFicha2612 } from '@/lib/cinematic/fichaCerta2612'
 import { pedirElencoSemantico } from '@/lib/cinematic/elencoSemantico'
-import { fraseDaHora2712, lerHoras2712, lerPedidoDaHora2712, HORA_DO_DIA_2712_VERSAO } from '@/lib/cinematic/horaDoDia2712'
+import { fraseDaHora2712, lerHorasComMotivo2712, lerPedidoDaHora2712, HORA_DO_DIA_2712_VERSAO } from '@/lib/cinematic/horaDoDia2712'
 import { lerPedidoDosNomes2612, OUTROS_NOMES_2612_VERSAO } from '@/lib/cinematic/outrosNomes2612'
 import { comObjeto2512, comObjetoNaFoto2512, lerObjeto2512, lerPedidoDoObjeto2512, opcoesDoObjeto2512, OBJETO_DA_HISTORIA_2512_VERSAO } from '@/lib/cinematic/objetoDaHistoria2512'
 
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   estado.ocupada = true; estado.feitas++
   try {
     if (medida) return NextResponse.json(await medirLeitura2612(medida))
-    if (hora) { const horas = await lerHoras2712(hora); return NextResponse.json({ versao: HORA_DO_DIA_2712_VERSAO, horas, cabecalhos: horas?.map((f, i) => fraseDaHora2712(f, i + 1, horas.slice(0, i).flat().filter((x) => !x.semCeu).at(-1) ?? null)) ?? null }) }
+    if (hora) { const { horas, motivo } = await lerHorasComMotivo2712(hora); return NextResponse.json({ versao: HORA_DO_DIA_2712_VERSAO, motivo, horas, cabecalhos: horas?.map((f, i) => fraseDaHora2712(f, i + 1, horas.slice(0, i).flat().filter((x) => !x.semCeu).at(-1) ?? null)) ?? null }) }
     if (ficha) return NextResponse.json({ versao: FICHA_CERTA_2612_VERSAO, ...(await lerFichasCertas2612(ficha)) })
     if (nomes) { const r = await pedirElencoSemantico(nomes.texto, { outrosNomes: true }), p = r.elenco?.protagonist ?? null; return NextResponse.json({ versao: OUTROS_NOMES_2612_VERSAO, protagonista: p && { nome: p.name, papel: p.role, papel_no_texto: p.role_text, tipo: p.kind }, nomes: r.elenco?.outros_nomes ?? [], recusas: r.elenco?.nomes_recusados ?? [], bruto: r.raw, ms: r.ms, status: r.status }) }
     if (objeto) { const r = await lerObjeto2512(objeto, opcoesDoObjeto2512()); return NextResponse.json({ versao: OBJETO_DA_HISTORIA_2512_VERSAO, ...r, video: comObjeto2512(['HEADER.', ...objeto.planos].join('\n'), r.objeto), fotos: objeto.planos.map((p) => comObjetoNaFoto2512(p, r.objeto)) }) }
