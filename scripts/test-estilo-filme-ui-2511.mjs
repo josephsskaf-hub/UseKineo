@@ -348,7 +348,19 @@ openStyleMenu(publicBox)
 publicBox.click((p, tag) => styleButton(p, tag) && p.children === 'Anime', 'Anime')
 assert.equal(marked(publicBox), 'Anime')
 closeStyleMenu(publicBox)
-const publicQuery = submit(publicBox).searchParams
+// A mesma caixa acabou de enviar o mesmo texto. O relógio da aba está congelado.
+// Conferir também a proteção contra duplo envio e repetir no limite dos seis segundos.
+const beforeRepeat = publicBox.log.pushes.length
+publicBox.click(generate, 'Generate')
+assert.equal(publicBox.log.pushes.length, beforeRepeat, 'o mesmo texto não navega duas vezes em seis segundos')
+const clockBeforeRetry = Date.now
+let publicQuery
+try {
+  Date.now = () => clockBeforeRetry() + 6_000
+  publicQuery = submit(publicBox).searchParams
+} finally {
+  Date.now = clockBeforeRetry
+}
 assert.equal(publicQuery.get('look_source'), 'create_film')
 assert.equal(runEntry(publicQuery, external), 'anime')
 const publicPayload = JSON.parse(interceptPost(runEntry(publicQuery, external), read(DISPATCH), true))

@@ -489,7 +489,7 @@ const mutants = [
   [SO, "  if (estado.feitas.has(chave)) return 'repetida'\n", ''],
   [SO, "tipo === 'folha' ? estado.chamadas >= SONDA_DA_FOLHA_TETO_POR_INSTANCIA : estado.leituras >= SONDA_LEITURA_TETO_POR_INSTANCIA", 'estado.chamadas + estado.leituras >= SONDA_DA_FOLHA_TETO_POR_INSTANCIA'], // um teto só
   [SO, "if (tipo === 'folha') estado.chamadas++; else estado.leituras++", 'estado.chamadas++'],
-  [SO, 'promptDaFolha(ficha, { lookPhrase: p.lookPhrase }, p.semNome)', 'promptDaFolha(ficha, { lookPhrase: p.lookPhrase })'],
+  [SO, "promptDaFolha(ficha, { lookPhrase: p.lookPhrase }, p.semNome, typeof p.historia === 'string' ? { historia: p.historia } : null)", "promptDaFolha(ficha, { lookPhrase: p.lookPhrase }, false, typeof p.historia === 'string' ? { historia: p.historia } : null)"],
   [SO, "origem: 'autor', protagonista: true, genero: p.genero }", "origem: 'autor', protagonista: true, genero: null }"],
   [SO, '  const url = await deps.guardar(falUrl).catch(() => null)', '  const url = falUrl'],
   [SO, '(SONDA_FOLHA_USD + r.custoUsd)', '(r.custoUsd)'],

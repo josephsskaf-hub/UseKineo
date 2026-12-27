@@ -1,3 +1,4 @@
+import { varianteDaCadeia2712 } from './variante-da-cadeia-2712.mjs'
 import { semK4Sempre0511 } from './desfaz-k4-sempre-0511.mjs' // KINEO-K4-SEMPRE-0511 — a camada mais nova (05/11) sai primeiro
 // KINEO-CONSERTOS-2710 — DESFAZ, em memória, as 6 entregas de 27/10 (banco de prova · juiz da ficha · elenco de época · legenda RTL ·
 // pedido certo · refazer cena) nos arquivos que elas MODIFICARAM, para guardiões que conferem arquivos BYTE A BYTE contra uma base
@@ -13,8 +14,12 @@ const CAMADAS = [{"marca":"KINEO-BANCO-PROVA-2710","fn":"semBancoProva2710","des
 function tira(c, text, rel) {
   const hunks = c.desfaz[rel]
   if (!hunks || !text.includes(c.marca)) return text
-  for (const h of hunks) {
+  for (const [index, h] of hunks.entries()) {
     const parts = text.split(h.now.join('\n'))
+    if (parts.length === 1) {
+      const variant = varianteDaCadeia2712(text, rel, c.marca, index, h)
+      if (variant !== null) { text = variant; continue }
+    }
     if (parts.length !== 2) throw new Error('desfaz ' + c.marca + ': ' + rel + ' mudou fora da camada (' + (parts.length - 1) + 'x)')
     text = parts.join(h.before.join('\n'))
   }

@@ -133,12 +133,12 @@ const MUTANTES = [
   [MOD, "      if (desc.split(/\\s+/u).length >= 2) { fora.set(n, n + ', ' + desc); break }\n", "      if (desc.split(/\\s+/u).length >= 2) { fora.set(n, n + ', ' + desc) }\n"], // a última marca vence
   [MOD, "',\\\\s+((?:(?:a|an|the)\\\\s|\\\\d)[^\\\\]\\\\[]*)', 'iu')", "'[,:]\\\\s+((?:(?:a|an|the)\\\\s|\\\\d|\\\\p{L})[^\\\\[]*)', 'iu')"], // a fala ("Nome:") e a oração entram
   [MOD, "',\\\\s+((?:(?:a|an|the)\\\\s|\\\\d)[^\\\\]\\\\[]*)', 'iu')", "',\\\\s+((?:a|an|the|\\\\d)[^\\\\]\\\\[]*)', 'iu')"], // "Then we…" vira o artigo "the"
-  [ROTA, "faladoPedido2511 === true && !qualidadeHerdada", "!qualidadeHerdada"], // a troca fora do falado
+  [ROTA, "faladoPedido2511 === true && !qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0", "!qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0"], // a troca fora do falado
   [ROTA, "mentionsRealPerson, descritos: typeof descritos2611 !== 'undefined' ? descritos2611 : [] }),", "mentionsRealPerson, descritos: [] }),"], // o ensaio sem os descritos
 ]
 let mortos = 0
 for (const [arq, de, para] of MUTANTES) {
-  [ROTA, "faladoPedido2511 === true && !qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0", "!qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0"], // a troca fora do falado
+  assert.equal(local(arq).split(de).length - 1, 1, 'mutante não aplica: ' + de.slice(0, 90))
   try { await prova(mundo((rel, t) => (rel === arq ? t.replace(de, () => para) : t)), arq === ROTA ? local(ROTA).replace(de, () => para) : local(ROTA)); assert.fail('MUTANTE VIVO: ' + de.slice(0, 90)) }
   catch (e) { if (String(e?.message).startsWith('MUTANTE VIVO')) throw e; if (e?.code !== 'ERR_ASSERTION') throw new Error('mutante sem AssertionError: ' + de.slice(0, 60) + ' · ' + e?.message); mortos++ }
 }

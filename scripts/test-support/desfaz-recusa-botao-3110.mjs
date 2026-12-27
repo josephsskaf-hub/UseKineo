@@ -1,3 +1,4 @@
+import { varianteDaCadeia2712 } from './variante-da-cadeia-2712.mjs'
 import { semK4Sempre0511 } from './desfaz-k4-sempre-0511.mjs' // KINEO-K4-SEMPRE-0511 — a camada mais nova (05/11) sai primeiro
 // KINEO-RECUSA-BOTAO-3110 — DESFAZ, em memória, esta entrega (o botão de 1 clique das recusas do gerador de filme (fix na resposta da rota + botão nas telas de erro do /generate)) nos arquivos que ela MODIFICOU, para os guardiões que
 // conferem arquivos BYTE A BYTE contra uma base anterior. Diff REVERSO exato (contexto 3, gerado por generate-rosto-cards-2810-undo.mjs
@@ -21,8 +22,12 @@ export function semRecusaBotao3110(text, rel) {
   if (SEM_MARCA.has(chave) ? !original.replace(/\r\n/g, '\n').includes(hunks[0].now) : !original.includes(MARCA)) return original
   const crlf = original.includes('\r\n')
   let s = '\n' + original.replace(/\r\n/g, '\n') + '\n'
-  for (const h of hunks) {
+  for (const [index, h] of hunks.entries()) {
     const parts = s.split('\n' + h.now + '\n')
+    if (parts.length === 1) {
+      const variant = varianteDaCadeia2712(s, chave, MARCA, index, h)
+      if (variant !== null) { s = variant; continue }
+    }
     if (parts.length !== 2) throw new Error('semRecusaBotao3110: ' + rel + ' mudou fora da camada (' + (parts.length - 1) + 'x)')
     s = parts.join('\n' + h.before + '\n')
   }
