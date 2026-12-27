@@ -25,6 +25,7 @@ import { MUDANCAS } from './mudancas'
 import { montarAgora, RECENTE_MS, type Agora, type AvisoDePagamento, type FilmeAndando, type PerfilAgora, type Sinal } from './agora'
 import { montarUltimas, ULTIMAS_MS, type PerfilDaUltima, type Ultimas, type UltimoFilme } from './ultimas'
 import { contarDia, type DiaDoPublico, type PousoDoDia, type Publico, type VisitaComConta } from './publico'
+import { montarPrimeiros, SINAIS_DO_PRIMEIRO, type PrimeiroPago, type SinalDoCliente } from './primeiroPago'
 import { JANELA_EM_VOO_MS } from '@/lib/renders/emVoo0912'
 import { deSaida2512, SAIDA_DESFEITA_2512, SAIDA_MARCADA_2512, type AvisoDeSaida } from '@/lib/billing/saidaMarcada2512'
 
@@ -307,6 +308,27 @@ export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promis
   })
 }
 
+/** PRIMEIRO-PAGO-2612 — os últimos clientes novos e o primeiro filme que cada um fez depois de pagar. Os e-mails ficam só na resposta. */
+export async function lerPrimeiros(db: SupabaseClient, agora = Date.now(), quantos = 6): Promise<{ primeiros: PrimeiroPago[] }> {
+  const novos = (await vendasNovas(db)).flatMap(v => (v.user_id && Date.parse(v.created_at) <= agora ? [{ id: v.user_id, pagou: Date.parse(v.created_at) }] : []))
+    .sort((a, b) => b.pagou - a.pagou).slice(0, quantos), ids = novos.map(v => v.id)
+  if (!ids.length) return { primeiros: [] }
+  const [{ data: perfis }, filmes, { data: sinais }] = await Promise.all([
+    readAll<{ id: string; email: string | null; plan: string | null; signup_country: string | null; last_country: string | null }>(() => db.from('profiles')
+      .select('id,email,plan,signup_country,last_country').in('id', ids), { route, table: 'profiles' }),
+    filmesProntos(db, ids),
+    readAll<SinalDoCliente>(() => db.from('events').select('id,user_id,name,created_at').in('user_id', ids).in('name', [...SINAIS_DO_PRIMEIRO])
+      .gte('created_at', iso(Math.min(...novos.map(v => v.pagou)))), { route, table: 'events' }),
+  ])
+  const pagouEm = new Map(novos.map(v => [v.id, v.pagou])), primeiro = new Map<string, Filme>()
+  for (const f of filmes) if (f.user_id && Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && !(Date.parse(primeiro.get(f.user_id)?.created_at ?? '') <= Date.parse(f.created_at))) primeiro.set(f.user_id, f)
+  const perfilDe = new Map((perfis ?? []).map(p => [p.id, p]))
+  return { primeiros: montarPrimeiros(agora, {
+    clientes: novos.flatMap(v => { const p = perfilDe.get(v.id); return p?.email ? [{ ...v, email: p.email, pais: p.last_country || p.signup_country, plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null }] : [] }),
+    filmes, primeiro: await ultimosFilmes(db, [...primeiro.values()]), sinais: sinais ?? [],
+  }) }
+}
+
 // Dia que já acabou não muda: fica na memória do servidor. Só o de hoje se lê de novo.
 const diasDoPublico = new Map<string, DiaDoPublico>()
 /** QUEM-E-2612 — pessoas com cadastro e sem cadastro, por dia, nos últimos 14 dias. */
@@ -333,13 +355,13 @@ export async function lerPublico(db: SupabaseClient, agora = Date.now(), quantos
 
 export type Blocos = {
   dinheiro: Dinheiro; caminho: Caminho; dias: { dias: Dia[]; contasNoTotal?: number | null }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
-  semanas: { gerais: SemanaGeral[] }; agora: Agora; ultimas: Ultimas; publico: Publico
+  semanas: { gerais: SemanaGeral[] }; agora: Agora; ultimas: Ultimas; publico: Publico; primeiros: { primeiros: PrimeiroPago[] }
   temporadas: { paradas: TemporadaParada[] }
 }
 export type NomeDoBloco = keyof Blocos
 export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blocos[B]> } = {
   dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db),
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
-  semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db), publico: db => lerPublico(db),
+  semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db), publico: db => lerPublico(db), primeiros: db => lerPrimeiros(db),
   temporadas: async db => ({ paradas: await temporadasParadas(db) }),
 }

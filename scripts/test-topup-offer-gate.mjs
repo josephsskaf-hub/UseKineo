@@ -59,6 +59,10 @@ check('o modal decide por canPurchaseCreditTopup(plan)',
   /const\s+topupPurchasable\s*=\s*canPurchaseCreditTopup\(plan\)/.test(GC))
 check('a escadinha e GOVERNADA por topupPurchasable (nao mais `{(`)',
   /\{topupPurchasable \? \(\n\s+<div style=\{\{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 \}\}>/.test(GC))
+check('SO-A-RECARGA-2612: quem assina não vê a nota que manda ter um plano',
+  /\) : isSubscriber && SUBSCRIBER_UPGRADE_ENABLED \? \(\n\s+null [^\n]*\n\s+\) : \(\n\s+<TopupUnavailableNote/.test(GC))
+check('SO-A-RECARGA-2612: e a recarga e a troca de plano ficam acima',
+  /\{isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal"/.test(GC))
 check('o ramo negativo pinta a caixa substituta',
   // KINEO-PASSE-AVULSO-2026-10-05 — a caixa ganhou a prop `filmPass` (passe de um filme para quem não assina).
   /\) : \(\n\s+<TopupUnavailableNote\n\s+fit=\{purchaseFit\}\n\s+filmPass=\{onFilmPass && !isSubscriber \? [^\n]+\n\s+\/>\n\s+\)\}/.test(GC))

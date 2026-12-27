@@ -1,0 +1,45 @@
+// PRIMEIRO-PAGO-2612 — pedido do Joseph em 26/12/2026: "gostaria de saber como foi o 1 vídeo pago, isso é importante também, desse nosso cliente novo".
+// Para cada cliente novo: o primeiro filme que saiu depois do pagamento, quanto a pessoa esperou, a nota e o que ela fez com ele.
+// Módulo puro: quem lê o banco é leitura.ts.
+import { nomeDoPais } from './contas'
+import { paisQueCompra } from './paisQueCompra'
+import type { UltimoFilme } from './ultimas'
+
+const VIU = new Set(['video_ready_viewed', 'premiere_ready_seen', 'film_reveal_played_5s', 'film15_free_film_watched'])
+const PEDIU = new Set(['studio_simple_generate_clicked', 'analyze_idea_clicked', 'kids_cartoon_generate_clicked', 'generate_started'])
+const FALHOU = new Set(['generate_failed', 'video_generation_failed', 'generation_failed_screen_shown'])
+const BAIXOU = 'video_downloaded', FALTOU = 'wall_before_script'
+export const SINAIS_DO_PRIMEIRO: readonly string[] = [...VIU, ...PEDIU, ...FALHOU, BAIXOU, FALTOU]
+/** Quem pediu há mais tempo que isto estava em outro pedido. */
+const ESPERA_MAXIMA_MS = 90 * 60_000
+/** O aviso de que a pessoa viu pode chegar um instante antes de o filme ser gravado na lista. */
+const FOLGA_MS = 60_000
+
+export type ClienteNovo = { id: string; email: string; pais: string | null; plano: string | null; pagou: number }
+export type SinalDoCliente = { user_id: string | null; name: string; created_at: string }
+export type PrimeiroPago = {
+  id: string; email: string; pais: string; compra: boolean; plano: string | null; pagou: number
+  filme: UltimoFilme | null
+  /** Minutos entre o primeiro toque para gerar e o filme pronto. Sem o toque gravado, não se inventa. */
+  esperou: number | null
+  viu: boolean; baixou: boolean; falhou: boolean
+  depois: 'fez outro' | 'faltou crédito' | 'pediu outro' | null
+}
+
+export function montarPrimeiros(agora: number, dados: { clientes: ClienteNovo[]; filmes: { user_id: string | null; created_at: string }[]; primeiro: Map<string, UltimoFilme>; sinais: SinalDoCliente[] }): PrimeiroPago[] {
+  return [...dados.clientes].sort((a, b) => b.pagou - a.pagou).map((c): PrimeiroPago => {
+    const seus = dados.sinais.flatMap(s => { const em = Date.parse(s.created_at); return s.user_id === c.id && em >= c.pagou && em <= agora ? [{ nome: s.name, em }] : [] }).sort((a, b) => a.em - b.em)
+    const [primeiro, segundo] = dados.filmes.flatMap(f => { const em = Date.parse(f.created_at); return f.user_id === c.id && em >= c.pagou && em <= agora ? [em] : [] }).sort((a, b) => a - b)
+    const pronto = primeiro ?? null, antes = seus.filter(s => pronto === null || s.em < pronto)
+    // O que aconteceu com ESTE filme: do pronto até o próximo ficar pronto.
+    const com = pronto === null ? [] : seus.filter(s => s.em >= pronto - FOLGA_MS && s.em < (segundo ?? Infinity)), depois = pronto === null ? [] : seus.filter(s => s.em > pronto)
+    const pedido = pronto === null ? undefined : antes.find(s => PEDIU.has(s.nome) && s.em >= pronto - ESPERA_MAXIMA_MS)
+    return {
+      id: c.id, email: c.email, pais: nomeDoPais(c.pais), compra: paisQueCompra(c.pais), plano: c.plano, pagou: c.pagou,
+      filme: pronto === null ? null : dados.primeiro.get(c.id) ?? { titulo: 'Sem título', em: pronto, segundos: null, nota: null, capa: null },
+      esperou: pedido && pronto !== null ? Math.max(1, Math.round((pronto - pedido.em) / 60_000)) : null,
+      viu: com.some(s => VIU.has(s.nome)), baixou: com.some(s => s.nome === BAIXOU), falhou: antes.some(s => FALHOU.has(s.nome)),
+      depois: segundo !== undefined ? 'fez outro' : depois.some(s => s.nome === FALTOU) ? 'faltou crédito' : depois.some(s => PEDIU.has(s.nome)) ? 'pediu outro' : null,
+    }
+  })
+}

@@ -10,6 +10,7 @@ import {
 } from '@/lib/admin/painel/contas'
 import Agora, { AGORA_CADA_MS } from './Agora'
 import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
+import PrimeiroPago from './PrimeiroPago'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
 import { SESSAO_ENCERRADA, useBloco, type EstadoDoBloco } from './useBloco'
 import './painel.css'
@@ -200,7 +201,7 @@ export default function Painel() {
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas'), temporadas = useBloco('temporadas')
   const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas, semanas]
-  const agora = useBloco('agora', AGORA_CADA_MS), ultimas = useBloco('ultimas', ULTIMAS_CADA_MS), publico = useBloco('publico')
+  const agora = useBloco('agora', AGORA_CADA_MS), ultimas = useBloco('ultimas', ULTIMAS_CADA_MS), publico = useBloco('publico'), primeiros = useBloco('primeiros')
   const [periodo, setPeriodo] = useState(14)
   const [sairam, setSairam] = useState(false)
   const [estreito, setEstreito] = useState(false)
@@ -266,6 +267,13 @@ export default function Painel() {
         <p className="pn-nota">Quem entrou nas últimas 24 horas, com o último filme e os passos da última visita. Bolinha verde: online agora. País em branco: país que compra.</p>
         {ultimas.dados ? <Ultimas q={ultimas.dados} estreito={estreito} /> : !ultimas.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={260} /></div>}
         <Atraso bloco={ultimas} />
+      </section>
+
+      <section className="pn-bl pn-agora" id="primeiros" aria-busy={!primeiros.dados && !primeiros.falhou}>
+        <h2>Primeiro filme de quem pagou</h2>
+        <p className="pn-nota">Os últimos clientes novos: o primeiro filme que saiu depois do pagamento e o que a pessoa fez com ele.</p>
+        {primeiros.dados ? <PrimeiroPago lista={primeiros.dados.primeiros} em={primeiros.lidoEm ?? Date.now()} /> : !primeiros.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={180} /></div>}
+        <Atraso bloco={primeiros} />
       </section>
 
       <div className="pn-cresce"><Cartao titulo="Estamos crescendo?" bloco={caminho} esqueleto={210}>{caminho.dados?.semanas && <Crescendo semanas={caminho.dados.semanas} />}</Cartao></div>

@@ -25115,6 +25115,8 @@ function UpgradeModal({
               </p>
             )}
           </div>
+        ) : isSubscriber && SUBSCRIBER_UPGRADE_ENABLED ? (
+          null // SO-A-RECARGA-2612 — quem assina já tem a recarga e a troca de plano acima; a nota dizia que a recarga só abre com um plano
         ) : (
           <TopupUnavailableNote
             fit={purchaseFit}
