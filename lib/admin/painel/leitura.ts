@@ -320,12 +320,12 @@ export async function lerPrimeiros(db: SupabaseClient, agora = Date.now(), quant
     readAll<SinalDoCliente>(() => db.from('events').select('id,user_id,name,created_at').in('user_id', ids).in('name', [...SINAIS_DO_PRIMEIRO])
       .gte('created_at', iso(Math.min(...novos.map(v => v.pagou)))), { route, table: 'events' }),
   ])
-  const pagouEm = new Map(novos.map(v => [v.id, v.pagou])), primeiro = new Map<string, Filme>()
+  const pagouEm = new Map(novos.map(v => [v.id, v.pagou])), primeiro = new Map<string, Filme>(), antes = filmes.filter(f => f.user_id && Date.parse(f.created_at) < pagouEm.get(f.user_id)!)
   for (const f of filmes) if (f.user_id && Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && !(Date.parse(primeiro.get(f.user_id)?.created_at ?? '') <= Date.parse(f.created_at))) primeiro.set(f.user_id, f)
-  const perfilDe = new Map((perfis ?? []).map(p => [p.id, p]))
+  const perfilDe = new Map((perfis ?? []).map(p => [p.id, p])), [doPrimeiro, doAnterior] = await Promise.all([ultimosFilmes(db, [...primeiro.values()]), ultimosFilmes(db, antes)])
   return { primeiros: montarPrimeiros(agora, {
     clientes: novos.flatMap(v => { const p = perfilDe.get(v.id); return p?.email ? [{ ...v, email: p.email, pais: p.last_country || p.signup_country, plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null }] : [] }),
-    filmes, primeiro: await ultimosFilmes(db, [...primeiro.values()]), sinais: sinais ?? [],
+    filmes, primeiro: doPrimeiro, anterior: doAnterior, sinais: sinais ?? [],
   }) }
 }
 

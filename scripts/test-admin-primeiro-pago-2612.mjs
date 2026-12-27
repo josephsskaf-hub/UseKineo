@@ -26,6 +26,7 @@ async function provar(trocas = {}) {
   c = um([s('generate_started', 72), s('video_ready_viewed', 68), s('video_downloaded', 30)], [f(69), f(40)])
   igual([c.viu, c.baixou, c.depois], [true, false, 'fez outro'], 'o que foi feito com o segundo filme não entra no primeiro')
   igual(um([s('video_downloaded', 60)]).baixou, true, 'baixou o primeiro filme')
+  igual([um([], [f(69)], { anterior: new Map([['ana', { ...capa, titulo: 'Antes', nota: 8.5 }]]) }).antes?.titulo, um([]).antes], ['Antes', null], 'o filme de antes de assinar; sem ele, pagou sem ter feito filme')
   igual(um([s('video_ready_viewed', 69, 'ana', -30)]).viu, true, 'o aviso de que viu pode chegar um instante antes')
   igual(um([s('analyze_idea_clicked', 50)]).depois, 'pediu outro', 'pediu outro e ele ainda não saiu')
   // falhou antes de sair, e quem ainda não tem filme
@@ -42,7 +43,7 @@ async function provar(trocas = {}) {
       { id: 'e1', user_id: 'u1', name: 'studio_simple_generate_clicked', created_at: ha(76), metadata: {} }, { id: 'e2', user_id: 'u1', name: 'video_ready_viewed', created_at: ha(66), metadata: {} }, { id: 'e3', user_id: 'u1', name: 'homepage_view', created_at: ha(65), metadata: {} }],
     profiles: [{ id: 'u1', email: 'cliente@exemplo.test', plan: 'starter', signup_country: null, last_country: 'US' }, { id: 'u2', email: 'pessoa+teste@shortsforgeai.com', plan: 'free', signup_country: 'US', last_country: 'US' }],
     videos: [{ id: 'v0', user_id: 'u1', status: 'completed', created_at: ha(200), video_url: 'https://x/gratis.mp4', title: 'Grátis', thumbnail_url: null, duration: 15 }, { id: 'v1', user_id: 'u1', status: 'completed', created_at: ha(69), video_url: 'https://x/pago.mp4', title: 'Pago', thumbnail_url: 'https://x/p.jpg', duration: 57 }, { id: 'v2', user_id: 'u1', status: 'completed', created_at: ha(20), video_url: 'https://x/outro.mp4', title: 'Outro', thumbnail_url: null, duration: 15 }],
-    film_review_notes: [{ link: 'https://x/pago.mp4', nota: '6.5', produto: 'filme', fonte: 'gemini' }, { link: 'https://x/outro.mp4', nota: '9.0', produto: 'filme', fonte: 'gemini' }],
+    film_review_notes: [{ link: 'https://x/pago.mp4', nota: '6.5', produto: 'filme', fonte: 'gemini' }, { link: 'https://x/outro.mp4', nota: '9.0', produto: 'filme', fonte: 'gemini' }, { link: 'https://x/gratis.mp4', nota: '8.5', produto: 'filme', fonte: 'gemini' }],
   }
   const valor = (l, col) => (col.includes('->') ? l.metadata?.[col.split(/->>?/)[1]] : l[col])
   const db = { rpc: async () => ({ data: null, error: { message: 'sem função' } }), from(tabela) {
@@ -54,13 +55,13 @@ async function provar(trocas = {}) {
   } }
   const L = createOfflineLoader({ source: fonte, mocks: { stripe: { __esModule: true, default: class {} }, '@/lib/stripe': { stripe: {} }, '../serverEvents': { writeServerEvent: async () => {} } }, globals: { performance } })(LEI)
   const { primeiros } = await L.lerPrimeiros(db, AGORA)
-  igual(primeiros.map(p => [p.id, p.pais, p.plano, p.filme?.titulo, p.filme?.segundos, p.filme?.nota, p.esperou, p.viu, p.depois]), [['u1', 'Estados Unidos', 'Starter', 'Pago', 57, 6.5, 7, true, 'fez outro']], 'leitura: o filme certo, com a nota dele e a espera')
+  igual(primeiros.map(p => [p.id, p.pais, p.plano, p.filme?.titulo, p.filme?.segundos, p.filme?.nota, p.esperou, p.viu, p.depois, p.antes?.titulo, p.antes?.nota]), [['u1', 'Estados Unidos', 'Starter', 'Pago', 57, 6.5, 7, true, 'fez outro', 'Grátis', 8.5]], 'leitura: o filme certo, com a nota dele e a espera')
   igual(SINAIS_DO_PRIMEIRO.length, new Set(SINAIS_DO_PRIMEIRO).size, 'nenhum sinal lido duas vezes')
 
   const tela = trocas[TEL] ?? ler(TEL), linha = trocas[LIN] ?? ler(LIN)
   igual([tela.includes("useBloco('primeiros')"), tela.includes('<PrimeiroPago lista={primeiros.dados.primeiros}')], [true, true], 'o quadro está na tela')
   igual(ler('components/admin/painel/useBloco.ts').includes("'temporadas', 'primeiros']"), true, 'a lista com e-mail não fica guardada no navegador')
-  igual([linha.includes("'ainda sem nota'"), linha.includes("'Ainda não viu'")], [true, true], 'sem nota e sem ver, a tela diz')
+  igual([linha.includes('ainda sem nota'), linha.includes("'Ainda não viu'"), linha.includes("'Pagou sem ter feito filme'")], [true, true, true], 'sem nota, sem ver e sem filme antes, a tela diz')
   return erros
 }
 
@@ -75,6 +76,7 @@ const DEFEITOS = [
   ['espera desde o último toque', troca(PRI, 'antes.find(s => PEDIU', '[...antes].reverse().find(s => PEDIU')], ['falta de crédito escondida', troca(PRI, "depois.some(s => s.nome === FALTOU) ? 'faltou crédito' : ", '')],
   ['falha de outro filme', troca(PRI, 'falhou: antes.some', 'falhou: seus.some')], ['ordem trocada', troca(PRI, 'b.pagou - a.pagou).map', 'a.pagou - b.pagou).map')],
   ['leitura pega o filme mais novo', troca(LEI, "?.created_at ?? '') <= Date.parse(f.created_at))) primeiro.set", "?.created_at ?? '') >= Date.parse(f.created_at))) primeiro.set")],
+  ['filme de antes trocado pelo de depois', troca(LEI, 'Date.parse(f.created_at) < pagouEm.get(f.user_id)!)', 'Date.parse(f.created_at) >= pagouEm.get(f.user_id)!)')], ['filme de antes esquecido', troca(PRI, 'dados.anterior?.get(c.id) ?? null', 'null')],
   ['leitura pega o filme grátis', troca(LEI, 'Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && ', '')], ['quadro fora da tela', troca(TEL, '<PrimeiroPago lista={primeiros.dados.primeiros}', '<Nada lista={[]}')],
 ]
 let pegos = 0

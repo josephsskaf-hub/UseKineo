@@ -271,7 +271,7 @@ export default function Painel() {
 
       <section className="pn-bl pn-agora" id="primeiros" aria-busy={!primeiros.dados && !primeiros.falhou}>
         <h2>Primeiro filme de quem pagou</h2>
-        <p className="pn-nota">Os últimos clientes novos: o primeiro filme que saiu depois do pagamento e o que a pessoa fez com ele.</p>
+        <p className="pn-nota">Os últimos clientes novos: o filme de antes de assinar, o primeiro depois do pagamento e o que a pessoa fez com ele.</p>
         {primeiros.dados ? <PrimeiroPago lista={primeiros.dados.primeiros} em={primeiros.lidoEm ?? Date.now()} /> : !primeiros.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={180} /></div>}
         <Atraso bloco={primeiros} />
       </section>
