@@ -60,7 +60,7 @@ function montador(M) {
 function rota(t) {
   const uma = (s) => { assert.equal(t.split(s).length, 2, 'uma vez só: ' + s); return t.indexOf(s) }
   const escolhe = uma('musicUrl = await selectMusicForScript({'), mede = uma('medirPonto2712(musicUrl, Math.max(duration, realAudioDuration ?? 0) + 3)'), monta = uma('    source = captionSelection.source\n'), entra = uma('source = entrarNaMusica2712(source, musicUrl, ponto)'), desenho = uma('kidsMusicQuieter(source)'), envia = uma('renderId = await submitCreatomateOnce(source, submissionKey)')
-  assert.ok(escolhe < mede && mede < monta && monta < entra && entra < desenho && desenho < envia, 'ordem na rota')
+  assert.ok(escolhe < mede && mede < monta && monta < entra && entra < desenho && desenho < envia, 'ordem na rota'); uma('if (musicUrl && pontoDaMusica2712 && composeInputs.falaDoMotor !== true) {')
 }
 const vivo = setInterval(() => {}, 1000) // AbortSignal.timeout não segura o processo
 const M = suite(); await rede(M); montador(M); rota(ROTA)

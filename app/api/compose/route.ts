@@ -3922,7 +3922,7 @@ export async function POST(req: NextRequest) {
       },
     })
     source = captionSelection.source
-    if (musicUrl && pontoDaMusica2712) { // MUSICA-NO-PONTO-2712 — só o começo da trilha muda; volume, fades, voz e legenda ficam. Não mediu = toca do começo, como antes
+    if (musicUrl && pontoDaMusica2712 && composeInputs.falaDoMotor !== true) { // MUSICA-NO-PONTO-2712 — o filme falado não leva trilha: não espera a medida. Só o começo da trilha muda; volume, fades, voz e legenda ficam. Não mediu = toca do começo, como antes
       const ponto = await pontoDaMusica2712
       source = entrarNaMusica2712(source, musicUrl, ponto)
       void writeServerEvent({ name: 'musica_no_ponto_2712', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId ?? null, metadata: { generation_id: generationId, ...ponto, filme: Number(source.duration) || null } }).catch(() => false)
