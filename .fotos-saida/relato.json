@@ -1,0 +1,69 @@
+[
+ {
+  "cena": "planos-1920-usou-75-de-150",
+  "botao": false,
+  "texto": "",
+  "endereco": "chrome-error://chromewebdata/",
+  "larguras": "1919,1919,1",
+  "pergunta": null,
+  "depois": {
+   "plano": "basic",
+   "creditos": 75,
+   "linhas": [
+    [
+     "subscription",
+     1900
+    ]
+   ],
+   "esperando": 0
+  },
+  "erros": []
+ },
+ {
+  "cena": "planos-1920-usou-tudo",
+  "botao": false,
+  "texto": "",
+  "endereco": "chrome-error://chromewebdata/",
+  "larguras": "1919,1919,1",
+  "pergunta": null,
+  "erros": []
+ },
+ {
+  "cena": "planos-390-usou-75-de-150",
+  "botao": false,
+  "texto": "",
+  "endereco": "chrome-error://chromewebdata/",
+  "larguras": "980,980,2",
+  "pergunta": null,
+  "depois": {
+   "plano": "basic",
+   "creditos": 75,
+   "linhas": [
+    [
+     "subscription",
+     1900
+    ]
+   ],
+   "esperando": 0
+  },
+  "erros": []
+ },
+ {
+  "cena": "planos-390-usou-tudo",
+  "botao": false,
+  "texto": "",
+  "endereco": "chrome-error://chromewebdata/",
+  "larguras": "980,980,2",
+  "pergunta": null,
+  "erros": []
+ },
+ {
+  "cena": "planos-1920-mais-creditos-que-dias",
+  "botao": false,
+  "texto": "",
+  "endereco": "chrome-error://chromewebdata/",
+  "larguras": "1919,1919,1",
+  "pergunta": null,
+  "erros": []
+ }
+]
