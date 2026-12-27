@@ -38,6 +38,8 @@ export type GuestFilmDraft = {
   origem?: OrigemDoFilme; sugerida?: number
   /** KINEO-LINGUA-DA-IDEIA-2612 — a língua foi tocada no seletor: inglês escolhido não vira a língua do texto */
   linguaEscolhida?: true
+  /** SAIDA-DA-PAREDE-2712 — a imagem em 1080p que a pessoa escolheu volta com o rascunho */
+  hd1080?: true
   homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook
   dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook }
 }

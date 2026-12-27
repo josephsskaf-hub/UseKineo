@@ -6,14 +6,16 @@ const React = require('react')
 
 /** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. `elemento(tipo)` = o nó de mentira que o `ref` de uma tag recebe; como no React, é o mesmo enquanto ela está
  *  na tela e vira null quando ela sai. Sem ele os refs ficam vazios. `soQuandoMuda` = como no React, a tela só redesenha depois de uma mudança de estado: o que mudou só num ref não aparece sozinho.
- *  `aoDesenhar()` = chamado a cada desenho: vê também o que ficou na tela só por um instante. */
-export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null, sessao = new Map(), elemento = null, soQuandoMuda = false, aoDesenhar = () => {} } = {}) {
+ *  `aoDesenhar()` = chamado a cada desenho: vê também o que ficou na tela só por um instante. `comoNoNavegador` = a peça que sai da tela limpa os relógios dela e esquece o estado, o que é memorizado só muda com as dependências, e o campo de texto tem o valor que a tela mostra. */
+export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null, sessao = new Map(), elemento = null, soQuandoMuda = false, aoDesenhar = () => {}, comoNoNavegador = false } = {}) {
   const log = { pushes: [], events: [], sessao, local }, estados = new Map(), deps = new Map(), saidas = new Map()
-  let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null
-  const chave = () => cur + '#' + idx++
-  const efeito = (f, d) => { const k = chave(), antes = deps.get(k); if (!antes || !d || d.length !== antes.length || d.some((v, i) => !Object.is(v, antes[i]))) { deps.set(k, d ?? []); fila.push(() => { const fim = f(); if (typeof fim === 'function') saidas.set(k, fim) }) } }
+  let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null, vivos = new Set()
+  const chave = () => { const k = cur + '#' + idx++; vivos.add(k); return k }
+  const limpa = k => { const fim = saidas.get(k); saidas.delete(k); fim?.() }
+  const efeito = (f, d) => { const k = chave(), antes = deps.get(k); if (!antes || !d || d.length !== antes.length || d.some((v, i) => !Object.is(v, antes[i]))) { deps.set(k, d ?? []); fila.push(() => { if (comoNoNavegador) limpa(k); const fim = f(); if (typeof fim === 'function') saidas.set(k, fim) }) } }
   const guardado = (init) => { const k = chave(); if (!estados.has(k)) estados.set(k, typeof init === 'function' ? init() : init); return k }
-  const react = { ...React, useEffect: efeito, useLayoutEffect: efeito, useId: chave, useMemo: f => (chave(), f()), useCallback: f => (chave(), f), useContext: c => c._currentValue,
+  const lembra = (f, d) => { const k = chave(), antes = estados.get(k); if (!comoNoNavegador) return f(); if (antes && d && antes.d?.length === d.length && d.every((v, i) => Object.is(v, antes.d[i]))) return antes.v; const v = f(); estados.set(k, { d, v }); return v }
+  const react = { ...React, useEffect: efeito, useLayoutEffect: efeito, useId: chave, useMemo: lembra, useCallback: (f, d) => lembra(() => f, d), useContext: c => c._currentValue,
     useRef: v => { const k = chave(); if (!estados.has(k)) estados.set(k, { current: v }); return estados.get(k) },
     useState: init => { const k = guardado(init); return [estados.get(k), v => { const novo = typeof v === 'function' ? v(estados.get(k)) : v; if (!Object.is(novo, estados.get(k))) { estados.set(k, novo); mudou = true } }] } }
   const caixa = m => ({ getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) })
@@ -34,13 +36,13 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
   let campoLigado = false, presos = new Map(), neste = new Map()
   const expandir = (no, p) => {
     if (campo && no?.type === 'textarea' && no.ref) { no.ref.current = campo; if (campoLigado) campo.value = no.props.value; campoLigado = true }
-    if (elemento && typeof no?.type === 'string' && no.ref && typeof no.ref === 'object') { const antes = presos.get(p), el = antes?.el ?? elemento(no.type); no.ref.current = el; neste.set(p, { el, ref: no.ref }) }
+    if (elemento && typeof no?.type === 'string' && no.ref && typeof no.ref === 'object') { const antes = presos.get(p), el = antes?.el ?? elemento(no.type); no.ref.current = el; if (comoNoNavegador && no.props.value !== undefined) el.value = no.props.value; neste.set(p, { el, ref: no.ref }) }
     if (no == null || typeof no !== 'object') return no
     if (Array.isArray(no)) return no.map((n, i) => expandir(n, p + '.' + (n?.key ?? i)))
     if (typeof no.type === 'function') { const s = [cur, idx]; cur = p + '/' + no.type.name; idx = 0; const fora = no.type(no.props), aqui = cur; [cur, idx] = s; return expandir(fora, aqui) }
     return { type: no.type, props: { ...no.props, children: expandir(no.props?.children, p + '>' + String(no.type?.toString?.() ?? 'f')) } }
   }
-  const desenhar = () => { for (let i = 0; i < 40; i++) { mudou = false; fila = []; neste = new Map(); arvore = expandir(raiz, 'raiz'); for (const [k, v] of presos) if (!neste.has(k) && v.ref.current === v.el) v.ref.current = null; presos = neste; aoDesenhar(); for (const f of fila) f(); if (!mudou) return } throw new Error('a tela não para de redesenhar') }
+  const desenhar = () => { for (let i = 0; i < 40; i++) { mudou = false; fila = []; neste = new Map(); vivos = new Set(); arvore = expandir(raiz, 'raiz'); if (comoNoNavegador) { for (const k of [...saidas.keys()]) if (!vivos.has(k)) limpa(k); for (const m of [deps, estados]) for (const k of [...m.keys()]) if (!vivos.has(k)) m.delete(k) } for (const [k, v] of presos) if (!neste.has(k) && v.ref.current === v.el) v.ref.current = null; presos = neste; aoDesenhar(); for (const f of fila) f(); if (!mudou) return } throw new Error('a tela não para de redesenhar') }
   const achar = (pred, no, fora) => { if (Array.isArray(no)) no.forEach(n => achar(pred, n, fora)); else if (no && typeof no === 'object') { if (typeof no.type === 'string' && pred(no.props, no.type)) fora.push(no); achar(pred, no.props?.children ?? null, fora) } return fora }
   const todos = pred => achar(pred, arvore, [])
   const assentar = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); if (mudou || !soQuandoMuda) desenhar() }

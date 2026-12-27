@@ -216,7 +216,9 @@ async function balanceComesFromServer(changes, release = 'public') {
   try {
     const tree = await w.mount(h(React.Fragment, null, h(w.load(balanceFile).default, { opensAccount: true }), h(w.load(settingsFile).default)))
     const badge = trigger(tree, 'Credits and account')
-    assert.match(badge.children.filter(x => typeof x === 'string').join(''), /137 credits?/, 'M4 · saldo vem da leitura real')
+    assert.match(badge.findByProps({ 'data-saldo-frase': '' }).children.join(''), /^137 credits?$/, 'M4 · saldo vem da leitura real')
+    const curto = badge.findByProps({ 'data-saldo-curto': '' }) // TOPO-NO-CELULAR-2712 — o número sozinho nasce escondido: só o alto estreito, com o botão de comprar ao lado, o mostra
+    assert.deepEqual([curto.children.join(''), curto.props.hidden, curto.props['aria-hidden']], ['137', true, 'true'])
     await act(async () => settings(tree).props.onClick())
     assert.equal(w.requests.filter(x => x.path === '/api/credits').length, 1, 'saldo da home é compartilhado com o menu')
   } finally { await w.cleanup() }
