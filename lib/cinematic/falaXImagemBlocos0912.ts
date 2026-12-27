@@ -107,8 +107,8 @@ export function planejarFalaPorBloco0912(args: {
   overlap?: number
   /** CORTE-NA-FALA-LONGO-2612 — a voz gravada antes do vídeo: os instantes são os dela, e a régua não entra. Ausente = como antes. */
   voz?: VozMedidaDoLongo2612 | null
-  /** CORTE-NA-FALA-LONGO-2612 — duas frases vizinhas da mesma cena podem dividir um plano quando o bloco enche? No roteiro marcado não: cada parte é um plano que o autor escreveu. */
-  podeJuntar?: boolean
+  /** CORTE-NA-FALA-LONGO-2612 — quando o bloco enche, o texto do plano que duas frases vizinhas da mesma cena dividem; null = estas não dividem (roteiro marcado, ou cada uma na sua época). */
+  juntar?: (cena: number, a: string, z: string) => string | null
 }): PlanoDaFala0912 | null {
   const regua = args.palavrasPorSegundo
   if (!args.voz && (typeof regua !== 'number' || !Number.isFinite(regua) || regua < 1 || regua > 6)) return null
@@ -177,6 +177,7 @@ export function planejarFalaPorBloco0912(args: {
   // 4. Palavras de cada bloco: as que começam a ser ditas dentro da janela (o que passar do fim do filme fica no último).
   const blocos: BlocoFalado0912[] = []
   let w = 0, juntas = 0
+  const comImagem = new Set<number>() // CORTE-NA-FALA-LONGO-2612
   let mostradasNoAnterior = new Set<number>() // frases que já viraram plano no bloco anterior (só elas têm "continuação")
   for (let b = 0; b < duracoes.length; b++) {
     const ultimo = b === duracoes.length - 1
@@ -225,15 +226,19 @@ export function planejarFalaPorBloco0912(args: {
     const tamanho = (lista: Peca[], i: number) => (i + 1 < lista.length ? lista[i + 1].ini : duracaoDoBloco) - lista[i].ini
     while (pecas.length > FALA_X_IMAGEM_MAX_PLANOS || (medidos && pecas.length > 1 && pecas.length * FALA_X_IMAGEM_PLANO_MIN_S > duracaoDoBloco)) {
       // CORTE-NA-FALA-LONGO-2612 — com a voz medida nenhuma ação perde a vez: sai a continuação curta, que já foi vista no bloco anterior; senão, as duas frases vizinhas da mesma cena que duram
-      // menos dividem um plano, e o texto das duas vai nele, como no planejador de antes. Sem o que juntar nem o que tirar: os blocos de antes
+      // menos dividem um plano, e o texto das duas vai nele, como no planejador de antes. A última frase do filme nunca divide: o plano final é só dela. Sem o que juntar: os blocos de antes
       if (medidos) {
-        const continua = pecas[0].continuacao, curta = continua && pecas[1].ini - trim <= FALA_X_IMAGEM_CONTINUA_CURTA_S_2612
-        let par = -1
-        if (args.podeJuntar && !curta) for (let i = continua ? 1 : 0; i + 1 < pecas.length; i++) if (pecas[i].cena === pecas[i + 1].cena && (par < 0 || tamanho(pecas, i) + tamanho(pecas, i + 1) < tamanho(pecas, par) + tamanho(pecas, par + 1))) par = i
-        if (par < 0 && !continua) return null
-        if (par < 0) { pecas.shift(); continue }
+        const continua = pecas[0].continuacao
+        if (continua && pecas[1].ini - trim <= FALA_X_IMAGEM_CONTINUA_CURTA_S_2612) { pecas.shift(); continue }
+        let par = -1, junto = ''
+        for (let i = continua ? 1 : 0; i + 1 < pecas.length; i++) {
+          if (pecas[i].cena !== pecas[i + 1].cena || pecas[i + 1].k === frases.length - 1 || (par >= 0 && tamanho(pecas, i) + tamanho(pecas, i + 1) >= tamanho(pecas, par) + tamanho(pecas, par + 1))) continue
+          const texto = args.juntar?.(pecas[i].cena, pecas[i].frase, pecas[i + 1].frase)
+          if (texto) { par = i; junto = texto }
+        }
+        if (par < 0) return null
         const [a, z] = [pecas[par], pecas[par + 1]]
-        pecas.splice(par, 2, { ...a, frase: `${a.frase} ${z.frase}`, frasesNaCena: a.frasesNaCena - 1, falaFim: z.falaFim, com: [...(a.com ?? []), z.k, ...(z.com ?? [])] })
+        pecas.splice(par, 2, { ...a, frase: junto, falaFim: z.falaFim, com: [...(a.com ?? []), z.k, ...(z.com ?? [])] })
         juntas++
         continue
       }
@@ -259,8 +264,7 @@ export function planejarFalaPorBloco0912(args: {
       void _ini
       void _k
       planos.push({ ...resto, start, end })
-      mostradasAgora.add(pecas[i].k)
-      com?.forEach((k) => mostradasAgora.add(k))
+      for (const k of [pecas[i].k, ...(com ?? [])]) { mostradasAgora.add(k); comImagem.add(k) }
     }
     mostradasNoAnterior = mostradasAgora
     for (let i = 0; i < planos.length; i++) {
@@ -269,5 +273,6 @@ export function planejarFalaPorBloco0912(args: {
     }
     blocos.push({ indice: b, duracao: duracaoDoBloco, janelaInicio: jIni, janelaFim: r3(janelas[b].fim), narracao, planos })
   }
+  if (medidos && comImagem.size < frases.length) return null // CORTE-NA-FALA-LONGO-2612 — a voz passa do fim da imagem e uma frase ficaria sem plano: os blocos de antes
   return { versao: medidos ? CORTE_NA_FALA_LONGO_2612_VERSAO : FALA_X_IMAGEM_BLOCOS_0912_VERSAO, palavrasPorSegundo: medidos ? r3(pps) : pps, falaTotalSegundos: r3(falaTotal), imagemSegundos: r3(g), blocos, ...(medidos ? { juntas } : {}) }
 }

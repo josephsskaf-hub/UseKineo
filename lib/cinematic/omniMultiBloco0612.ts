@@ -877,9 +877,12 @@ export function montarBlocosOmni0612(args: {
     const p = cenasValidas[c]?.partes?.map((x) => limpaEspaco(x.voiceover)) ?? [], junto = p.join(' ')
     return p.length >= 2 && vo.endsWith(junto) ? [vo.slice(0, vo.length - junto.length) + p[0], ...p.slice(1)] : [vo] // a fala escrita antes da 1ª marca fica com a 1ª parte
   }
-  // Toda frase, e todo plano que o autor escreveu, continua com a imagem dela: se o bloco não comporta, vêm os blocos de antes
+  // Toda frase, e todo plano que o autor escreveu, continua com a imagem dela: se o bloco não comporta, vêm os blocos de antes. Bloco cheio: duas frases da mesma época dividem um plano; da pergunta,
+  // que não tem ação para mostrar, vale o texto da vizinha
+  const epoca2612 = (c: number, frase: string) => dataDoPedaco2512(cenasValidas[c]?.epocaDasFrases, frase)
+  const juntar2612 = (c: number, a: string, z: string) => (args.manualShots || epoca2612(c, a) !== epoca2612(c, z) ? null : !canDirect(c, z) ? a : !canDirect(c, a) ? z : `${a} ${z}`)
   const medido2612 = args.vozMedida && corteNaFalaLongoVale2612(args.manualShots === true)
-    ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: null, frasesDaCena: args.manualShots ? partesDoAutor2612 : frasesDeAcaoDaCena0612, voz: args.vozMedida, podeJuntar: !args.manualShots })
+    ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: null, frasesDaCena: args.manualShots ? partesDoAutor2612 : frasesDeAcaoDaCena0612, voz: args.vozMedida, juntar: juntar2612 })
     : null
   const falaXImagem0912 = medido2612 ?? (!args.manualShots && falaXImagemLigada0912(args.modoFalaXImagem0912 ?? FALA_X_IMAGEM_BLOCOS_0912, args.casaExata === true)
     ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: args.palavrasPorSegundo, frasesDaCena: frasesDeAcaoDaCena0612 })
@@ -1011,7 +1014,8 @@ export function montarBlocosOmni0612(args: {
       p.prompt = next
       editorShots.add(p.indice)
     }
-    const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || !!medido2612 /* CORTE-NA-FALA-LONGO-2612: a voz medida cabe na imagem, então o último plano é o da última frase */ || (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '') // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve
+    const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || (medido2612 ? !falado0912.planos[falado0912.planos.length - 1]?.continuacao /* CORTE-NA-FALA-LONGO-2612: pela voz o último plano é o da última frase; quando é só a continuação dela, o fecho pediria o gesto outra vez */
+      : (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '')) // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve
     if (!args.manualShots && acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0 && ultimoPlanoFalaUltimaFrase0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
       const ult = planosExpandidos[planosExpandidos.length - 1]
       // A confirmed observation already depicts the last line, including
