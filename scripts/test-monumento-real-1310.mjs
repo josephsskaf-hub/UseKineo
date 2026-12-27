@@ -216,9 +216,15 @@ checa('o despacho pago grava o relato (cinematic_dispatch_result.monument)', rt.
   const iA1 = rt.indexOf('    } // KINEO-MONUMENTO-2026-10-13\n', iAdmite)
   const blocoA = iAdmite > 0 && iA1 > iAdmite ? rt.slice(iAdmite, iA1 + '    } // KINEO-MONUMENTO-2026-10-13\n'.length) : ''
   const eventos = []
-  const ctxA = { prompt: PLANO_LOGAN, body: { script_mode: 'verbatim' }, user: { id: 'u' }, lugarDoPedido: M.lugarPrincipal(PLANO_LOGAN), detectShotSpec: SH.detectShotSpec, pedidoDeTourNarrado: M.pedidoDeTourNarrado, writeServerEvent: (e) => { eventos.push(e); return Promise.resolve(true) } }
-  if (blocoA) exec(`let prompt = ${JSON.stringify(PLANO_LOGAN)};\n` + blocoA + '\nglobalThis.__p = prompt', Object.assign(ctxA, { globalThis: ctxA }))
+  const ctxA = { contaSemFilmeNoPlano: true, prompt: PLANO_LOGAN, body: { script_mode: 'verbatim' }, user: { id: 'u' }, lugarDoPedido: M.lugarPrincipal(PLANO_LOGAN), detectShotSpec: SH.detectShotSpec, pedidoDeTourNarrado: M.pedidoDeTourNarrado, writeServerEvent: (e) => { eventos.push(e); return Promise.resolve(true) } }
+  // O bloco real pode devolver 422. Use o mesmo escopo de função da rota.
+  const aplicarPlano = ctx => exec(`globalThis.__status = (() => { let prompt = ${JSON.stringify(PLANO_LOGAN)};\n` + blocoA + '\nglobalThis.__p = prompt\n})()', Object.assign(ctx, { globalThis: ctx }))
+  if (blocoA) aplicarPlano(ctxA)
   checa('rota (bloco real): o pedido do Logan vira filme narrado em modo IA, sem ser plano, com evento', Boolean(blocoA) && ctxA.__p.startsWith('The story of the Palace of Versailles') && !SH.detectShotSpec(ctxA.__p).isShotSpec && ctxA.body.script_mode === 'ai' && eventos[0]?.name === 'shot_spec_place_admitted')
+  const recorrente = { ...ctxA, __p: undefined, contaSemFilmeNoPlano: false, body: { script_mode: 'verbatim' },
+    briefRequiresReview: () => ({}), NextResponse: { json: (_body, init) => init.status } }
+  if (blocoA) aplicarPlano(recorrente)
+  checa('literal depois do primeiro filme pede revisão e não cria outro evento de admissão', recorrente.__status === 422 && recorrente.body.script_mode === 'verbatim' && eventos.length === 1)
 }
 // o resto do arquivo não mudou: toda linha nova/alterada desta leva leva a marca
 {

@@ -6,9 +6,9 @@
 //   D. o acerto: o código aceita custo 0 ou 2,355 a 3,14; a migration grava a RESERVA do filme como custo (preço exato do clipe);
 //   E. a migration: faixas nos CHECKs, função antiga sai na mesma transação, padrão 2355, regra das 24 h por reserved_milliusd > 0,
 //      devolução da reserva inteira, só service_role; F. a rota passa o clipe medido à reserva, DEPOIS da medição; o interruptor fica 15.
-// A parte E é leitura do texto. A parte G executa o SQL em PGlite só com K4_PGLITE=<.../@electric-sql/pglite/dist/index.js>;
+// A parte E é leitura do texto. A parte G executa o SQL em PGlite com K4_PGLITE apontando para a pasta de @electric-sql/pglite ou para dist/index.js;
 // sem ela, G é pulada e o SQL NÃO roda. Rodar: node scripts/test-k4-teto-filme-longo-1711.mjs
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
+import { statSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -112,10 +112,12 @@ ok(/grant execute on function public\.record_kling4_trial_film\(text, uuid, text
 ok(release.includes("if v_film.engine_used = 'kling4' or coalesce(v_film.cost_milliusd, 0) > 0 then return jsonb_build_object('code', 'unavailable')"), 'E15 devolução recusa filme com custo positivo registrado (reserva → custo → troca → devolução)')
 ok(record.includes('or (p_cost_milliusd > 0 and v_film.released_at is not null)'), 'E16 acerto recusa custo positivo em reserva já devolvida (reserva → devolução → custo)')
 
-// G. SQL de verdade (PGlite em memória), só quando K4_PGLITE aponta para package/dist/index.js do @electric-sql/pglite.
+// G. SQL de verdade (PGlite em memória), só quando K4_PGLITE aponta para a pasta do pacote ou para package/dist/index.js do @electric-sql/pglite.
 if (process.env.K4_PGLITE) {
   console.log('== G. SQL executado em PGlite (banco descartável em memória) ==')
-  const { PGlite } = await import(pathToFileURL(process.env.K4_PGLITE).href)
+  const alvoPGlite = process.env.K4_PGLITE
+  const entradaPGlite = statSync(alvoPGlite).isDirectory() ? join(alvoPGlite, 'dist', 'index.js') : alvoPGlite
+  const { PGlite } = await import(pathToFileURL(entradaPGlite).href)
   const db = new PGlite()
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role;

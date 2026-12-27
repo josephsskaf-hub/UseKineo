@@ -22,8 +22,8 @@ const roda = (src, globals = {}) => { const js = ts.transpileModule(src, { compi
 const TL = roda(rd('lib/cinematic/timelineContract.ts'))
 const FID = roda(rd('lib/hollywood/fidelidade.ts'))
 // KINEO-MONUMENTO-2026-10-13 — reancorado: a varredura final da fala (hollywood) passa o contexto por comVocabularioDoLugar
-// (lib/cinematic/monumentoReal, sem imports). Entra a função REAL: os roteiros daqui não citam lugar curado → a MESMA string.
-const MON = roda(rd('lib/cinematic/monumentoReal.ts'))
+// (lib/cinematic/monumentoReal e suas dependências via carregador sem rede). Entra a função REAL: os roteiros daqui não citam lugar curado → a MESMA string.
+const MON = createOfflineLoader()('@/lib/cinematic/monumentoReal')
 // KINEO-QUALIDADE-REGRESSOES-2910 (a): a fatia agora inclui aplicarQualidadeHollywood.
 // Executa a camada REAL (rede/SDK bloqueados), sem retirar a chamada nem afrouxar a régua de voz.
 const loadQuality = createOfflineLoader()

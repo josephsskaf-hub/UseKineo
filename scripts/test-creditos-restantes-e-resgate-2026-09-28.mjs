@@ -51,12 +51,22 @@ function carregar(rel, codigo, mocks = {}) {
 }
 
 // Módulos reais de apoio (nenhum deles é alvo de mutação).
-const engine = carregar('lib/credits/engineCost.ts', ler('lib/credits/engineCost.ts'))
+const real = (path, deps = {}) => carregar(path, ler(path), deps)
+const engine = real('lib/credits/engineCost.ts', {
+  '@/lib/kling4PaidPolicy': real('lib/kling4PaidPolicy.ts'),
+  '@/lib/kling4PaidPricing': real('lib/kling4PaidPricing.ts'),
+})
 const rotulo = carregar('lib/engineLabel.ts', ler('lib/engineLabel.ts'), { './cinematic/geminiNaEsteiraChave2511': carregar('lib/cinematic/geminiNaEsteiraChave2511.ts', ler('lib/cinematic/geminiNaEsteiraChave2511.ts')) })
-const entrada = carregar('lib/entryPolicy.ts', ler('lib/entryPolicy.ts'))
+const nomeDoFilme = real('lib/freeFilmEngine.ts', {
+  './kling4TrialPolicy': real('lib/kling4TrialPolicy.ts'),
+  './cinematic/geminiNaEsteiraChave2511': real('lib/cinematic/geminiNaEsteiraChave2511.ts'),
+  './cinematic/trialOmni0212': real('lib/cinematic/trialOmni0212.ts'),
+})
+const entrada = real('lib/entryPolicy.ts', { './freeFilmEngine': nomeDoFilme })
 const oferta = carregar('lib/freeTierOffer.ts', ler('lib/freeTierOffer.ts'), {
   './credits/engineCost': engine,
   './entryPolicy': entrada,
+  './freeFilmEngine': nomeDoFilme,
 })
 const ON = oferta.buildFreeTierOffer(true)
 const OFF = oferta.buildFreeTierOffer(false)

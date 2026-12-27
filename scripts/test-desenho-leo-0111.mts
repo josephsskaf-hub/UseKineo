@@ -113,7 +113,10 @@ ok(cron.includes("if (order.kind === 'sample') {") && cron.includes('ideaDaRun =
 ok(cron.includes(".select('id', { count: 'exact', head: true }).eq('kind', 'sample').lt('created_at', order.created_at)"), '(fiação) cron: a ordem vem de uma contagem (sem truncar em 1000), nenhuma chamada de modelo nova')
 const kc = rd('lib/kidsCartoon/kidsCartoon.ts')
 ok(kc.includes(`'${CLAUSULA_SEM_GENTE}'`) && kc.includes('The same main character appears in this scene, consistent design: ${sheet}.'), '(espelho) os literais espelhados em kidsCartoon.ts batem com personagemAjuste')
-ok(!/^import /m.test(kc.replace(/^import \{ NARRATION_LANGUAGE_CODES[^\n]*\n/, '')), '(espelho) kidsCartoon.ts não ganhou import novo (segue puro)')
+const imports = kc.split(/\r?\n/).filter(line => /^\s*import\b/.test(line)).map(line => line.split(' //')[0].trim())
+ok(imports.length === 2 && imports[0] === "import { STANDARD_DURATIONS } from '@/lib/standardDurations'" &&
+  imports[1] === "import { NARRATION_LANGUAGE_CODES, LANGUAGE_NAMES, narrationLanguage, narrationWordCount } from '@/lib/textLanguage'" &&
+  !/^\s*import\b/m.test(fs.readFileSync('lib/standardDurations.ts', 'utf8')), '(espelho) somente durações puras e idioma, sem acoplar a ficha')
 
 console.log(`\n${pass} ok, ${fail} falha(s)`)
 if (fail) process.exit(1)

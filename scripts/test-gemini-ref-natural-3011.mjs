@@ -1,6 +1,6 @@
 // KINEO-GEMINI-REF-NATURAL-3011 [CEO semana 3, 30/11: Direção do filme, item 4 — guia oficial por motor] — guardião.
 // A doc oficial do Omni manda não usar <IMAGE_REF_0> (descontinuada) e dizer em linguagem natural o papel de cada imagem.
-//  G1 · sem a opção (cliente, 'off'): o pedido é byte a byte o da main (b3be388f7), com 1 e com 2 referências.
+//  G1 · Com G2 desligado e sem referência natural, igual a b3be388f7. Com G2 público, só muda a cláusula do cabeçalho.
 //  G2 · com a opção: nenhum "<IMAGE_REF_" no texto; o cabeçalho diz "The first reference image shows <quem>"; cada plano diz "the person in the
 //       first/second reference image"; imagens, duração, resolução e proporção iguais; os tempos e o resto do plano iguais.
 //  G3 · interruptor: 'internal' só a casa; e a rota passa a opção pelo interruptor com isDryRunAccount.
@@ -36,7 +36,11 @@ function checagens(G, rota) {
   const f = [], ok = (c, m) => { if (!c) f.push(m) }
   for (const [nome, inp, quem] of [['um', UM, ['the wealthy man']], ['dois', DOIS, ['Ana', 'Leo']]]) {
     const hoje = velho.geminiDoKling4(inp, quem), sem = G.geminiDoKling4(inp, quem), off = G.geminiDoKling4(inp, quem, { referenciaNatural: false })
-    ok(JSON.stringify(sem) === JSON.stringify(hoje) && JSON.stringify(off) === JSON.stringify(hoje), `G1 ${nome}: sem a opção não é byte a byte a main`)
+    const semG2 = G.geminiDoKling4(inp, quem, { modoG2: 'off' })
+    const offSemG2 = G.geminiDoKling4(inp, quem, { referenciaNatural: false, modoG2: 'off' })
+    ok(JSON.stringify(semG2) === JSON.stringify(hoje) && JSON.stringify(offSemG2) === JSON.stringify(hoje), `G1 ${nome}: sem G2 a entrada precisa ser a da base byte a byte`)
+    const comG2 = { ...hoje, prompt: hoje.prompt.replace('\n', ' No dialogue. No on-screen text, no white text boxes, no subtitles.\n') }
+    ok(JSON.stringify(sem) === JSON.stringify(comG2) && JSON.stringify(off) === JSON.stringify(comG2), `G1 ${nome}: fora da cláusula G2, a entrada mudou`)
     const nat = G.geminiDoKling4(inp, quem, { referenciaNatural: true })
     ok(!!nat && !/<IMAGE_REF_/u.test(nat.prompt), `G2 ${nome}: sobrou <IMAGE_REF_>`)
     ok(!!nat && nat.prompt.includes(`The first reference image shows ${quem[0]}`) && (quem.length < 2 || nat.prompt.includes(`the second reference image shows ${quem[1]}`)), `G2 ${nome}: cabeçalho sem a frase natural`)
@@ -58,6 +62,7 @@ const base = checagens(carrega(null), rota)
 if (base.length) { console.error('FAIL\n' + base.join('\n')); process.exit(1) }
 console.log('ok · G1-G3 passam na ponta')
 const MUT = [
+  ['G2 omitido no cliente', (s) => s.replace('modo: opcoes.modoG2', "modo: 'off'")],
   ['a opção ignorada no plano', (s) => s.replace('linhas.push(natural ? linha.replace(', 'linhas.push(false ? linha.replace(')],
   ['a opção ignorada no cabeçalho', (s) => s.replace('const referencias = natural //', 'const referencias = false //')],
   ['interruptor sempre ligado', (s) => s.replace("modo === 'all' || (modo === 'internal' && contaDoEnsaio)", 'true')],

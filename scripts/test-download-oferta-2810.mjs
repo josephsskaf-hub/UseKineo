@@ -97,7 +97,10 @@ checa('clique = evento próprio com option + o MESMO handleRemoveWatermark (plan
 checa('tela do filme: dois botões ligados (plano e avulso) e espera no botão certo', gc.includes("onBuy={() => handleDownloadUpsellBuy(anchor, 'plan')}") && gc.includes("onBuyOneTime={() => handleDownloadUpsellBuy(anchor, 'one_time')}") && gc.includes("pendingOption={wmCheckout.pending === 'starter_pack_wm' ? 'one_time'"))
 checa('tela do filme: preço do avulso = packPriceLabel() e créditos = PACK_CREDITS.starter', /downloadUpsellCopy\(\{[\s\S]{0,500}oneTimePriceLabel: packPriceLabel\(\),\s*\n\s*oneTimeCredits: PACK_CREDITS\.starter,/.test(gc))
 const idxTop = gc.indexOf("{renderDownloadUpsell('top')}")
-checa('âncora do topo logo depois do "Download MP4" do cabeçalho', idxTop > 0 && idxTop - gc.lastIndexOf('<span aria-hidden="true">⬇</span> Download MP4', idxTop) < 260)
+const idxButton = gc.lastIndexOf('data-testid="done-download-top"', idxTop)
+const idxLabel = gc.lastIndexOf(`<span aria-hidden="true">⬇</span> {readyLabels?.download ?? 'Download'} MP4`, idxTop)
+checa('âncora do topo logo depois do "Download MP4" do cabeçalho', idxButton > 0 && idxLabel > idxButton && idxTop - idxLabel < 260 &&
+  gc.slice(idxButton, idxLabel).includes('aria-label="Download MP4"') && gc.slice(idxLabel, idxTop).includes('followUp={<>{readyOfferForFilm(<>'))
 checa('âncora principal nos DOIS ramos do download', gc.includes("{cleanDownloadTwinButton}\n                  {renderDownloadUpsell('main')}") && gc.includes("{!showPostVideoExportChoice && renderDownloadUpsell('main')}"))
 checa('gêmeo some enquanto a oferta do download está aberta', gc.includes('cleanDownloadTwin.visible && !fullVersionOfferEligible && !downloadUpsell.visible ?'))
 checa('Make it HD montado pela decisão (pagante, filme limpo)', /decideMakeItHd\(\{[\s\S]{0,200}hasPaid,/.test(gc) && gc.includes('{showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}'))

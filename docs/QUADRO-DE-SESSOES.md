@@ -38,6 +38,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 27/12 06:04 BRT | Codex · OBRAS-2712 | Revisões prioritárias, provas históricas, depois música de anúncios sem fala e compartilhamento. Só ramos locais e CI isolada. | scripts, depois lib/ads e menu da Library | codex/provas-2712 · obras2712 |
 | 22/12 00:21 −03 | CEO Codex · sprint 2212 | Autorização de Joseph. Revisar retomada de assinatura, falhas do primeiro Film de 15 s, demonstração do Cartoon e fidelidade das cenas. Somente após revisão e testes. Sem mudança de preço, saldo, geração ou contato externo. | app/api/stripe/checkout/resume, checkoutResumeSurface, CheckoutResumeBanner, PricingSavedCheckout, GenerateClient, generate-video-cinematic, standardFilmOffer0212, CartoonPlanDialog, lib/cinematic e testes associados | codex/sprint-2212 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |

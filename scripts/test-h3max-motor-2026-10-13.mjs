@@ -17,6 +17,7 @@
 //   (6) aparece onde o cliente escolhe: /studio, /generate, mega-menu, /models-pricing, /pricing, página do motor,
 //       llms.txt, fatos e /api/me/credits — e o Omni continua fora da oferta;
 //   (7) mutantes: cada regra quebrada fica vermelha, e cada mutante prova que aplicou.
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -55,9 +56,15 @@ const block = (src, start, end) => {
 }
 /** Transpila um módulo TS e o executa; `stubs` responde aos imports (alias @/ nunca é resolvido de verdade). */
 function load(code, stubs = {}) {
+  const permitidos = {
+    '@/lib/kling4PaidPolicy': '@/lib/kling4PaidPolicy',
+    '@/lib/kling4PaidPricing': '@/lib/kling4PaidPricing',
+    './cinematic/geminiNaEsteiraChave2511': '@/lib/cinematic/geminiNaEsteiraChave2511',
+  }
+  const offline = createOfflineLoader()
   const js = ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const m = { exports: {} }
-  const req = (id) => { if (id in stubs) return stubs[id]; throw new Error('import inesperado: ' + id) }
+  const req = (id) => { if (id in stubs) return stubs[id]; if (Object.hasOwn(permitidos, id)) return offline(permitidos[id]); throw new Error('import inesperado: ' + id) }
   new Function('module', 'exports', 'require', js)(m, m.exports, req)
   return m.exports
 }

@@ -22,10 +22,12 @@ import { semDecisoesPreco3110Recibo } from './test-support/recibo-decisoes-preco
 const root = new URL('../', import.meta.url)
 const read = p => readFileSync(new URL(p, root), 'utf8').replace(/\r\n/g, '\n')
 const source = read('lib/cinematic/criticoStill.ts')
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const puros = createOfflineLoader()
 function load(src = source) {
   const exports = {}
   vm.runInNewContext(ts.transpileModule(src, { compilerOptions: { target: 9, module: 1 } }).outputText,
-    { exports, require: id => { assert.equal(id, '@/lib/hollywood/juizStill'); return { JUIZ_STILL_MODELO: 'fixture-model' } },
+    { exports, require: id => { if (id === '@/lib/leiturasDeJaneiro2612') return puros(id); assert.equal(id, '@/lib/hollywood/juizStill'); return { JUIZ_STILL_MODELO: 'fixture-model' } },
       Date, setTimeout, clearTimeout, AbortController, process: { env: {} }, console })
   return exports
 }

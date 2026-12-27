@@ -30,10 +30,18 @@ const falhas = []
 const checa = (n, c) => { if (c) { ok++; console.log('  ok  ' + n) } else { falhas.push(n); console.log('  FALHA ' + n) } }
 
 // ── carregador: transpila um .ts e o executa com os imports mapeados ──
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const puros = createOfflineLoader()
+const dependenciasReais = new Set([
+  '@/lib/cinematic/papelDeBicho2612', '@/lib/cinematic/papelDoNome2612',
+  '@/lib/cinematic/fichaFielChave2612', '@/lib/cinematic/citadoNaoAge',
+  '@/lib/cinematic/maisGente2512',
+  '@/lib/cinematic/sceneStyle', '@/lib/leiturasDeJaneiro2612',
+])
 function carrega(src, mapa = {}) {
   const js = ts.transpileModule(src, { fileName: 'm.ts', compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   const mod = { exports: {} }
-  const req = (n) => { if (n in mapa) return mapa[n]; if (n === '@/lib/cinematic/pessoasDaNarracao') return carrega(rd('lib/cinematic/pessoasDaNarracao.ts')); throw new Error(`import inesperado ${n}`) } // KINEO-ELENCO-MARCADOR-2910 — dependência pura real, sem mudar asserções.
+  const req = (n) => { if (n in mapa) return mapa[n]; if (n === '@/lib/cinematic/pessoasDaNarracao') return carrega(rd('lib/cinematic/pessoasDaNarracao.ts')); if (dependenciasReais.has(n)) return puros(n); throw new Error(`import inesperado ${n}`) } // KINEO-ELENCO-MARCADOR-2910 — dependência pura real, sem mudar asserções.
   new Function('module', 'exports', 'require', 'process', js)(mod, mod.exports, req, { env: { OPENAI_API_KEY: 'k' } })
   return mod.exports
 }

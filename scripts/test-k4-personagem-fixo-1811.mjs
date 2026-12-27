@@ -63,7 +63,12 @@ async function suite(change) {
   assert.equal(previewHttp({k4_personagem_fixo:true,dry_run:true,k4_reference_plan:{quality,story,shots}}).body.estimated_video_cost_usd,3.14)
   assert.equal(previewHttp({k4_personagem_fixo:true,dry_run:true},'external@example.org').status,403)
   assert.equal(previewHttp({k4_personagem_fixo:true,dry_run:true}).status,422)
-  const admission=route.slice(route.indexOf('if (ensaioPersonagemFixo && KLING4_TRIAL_LIVE'),route.indexOf('// KINEO-QUALIDADE-TODOS-MOTORES-2910 — signed snapshot'))
+  const inicioAdmissao = route.indexOf('if (ensaioPersonagemFixo && KLING4_TRIAL_LIVE')
+  const fimAdmissao = route.indexOf('    if (herancaPersonagem0612 && herancaPersonagem0612.fichas.length > 0 && !qualidadeHerdada) {', inicioAdmissao)
+  assert.ok(inicioAdmissao > 0 && fimAdmissao > inicioAdmissao)
+  const admission = route.slice(inicioAdmissao, fimAdmissao)
+  assert.match(admission, /kling4TrialCandidate = true/)
+  assert.match(admission, /aspectRequested = '9:16'/)
   const admit=Function('ensaioPersonagemFixo','KLING4_TRIAL_LIVE','seedanceShortFilm','kidsPedidoAdmitido','classicVisualMode','personagemElenco',
     'let kling4TrialCandidate=false,aspectRequested;'+ts.transpile(admission)+';return kling4TrialCandidate')
   for(const [flag,mode,cast,expected] of [[true,'character_story',quality.characters,true],[false,'character_story',quality.characters,false],
@@ -140,4 +145,3 @@ for(const mutant of mutants){
   await assert.rejects(suite(mutant),{name:'AssertionError'},'survived: '+mutant[1])
 }
 console.log('PASS: founder, image provenance, both wire formats, real merged/single plans, no-spend rehearsal, 3–30s, 512 code points, '+mutants.length+' mutants.')
-

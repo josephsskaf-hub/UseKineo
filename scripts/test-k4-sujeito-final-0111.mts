@@ -290,18 +290,33 @@ ok(/KINEO-FINAL-RESPOSTA-0111: when the opening narration promises an answer/.te
 // KINEO-GEMINI-NA-ESTEIRA-2511 [CEO 25/11; revisora 25/11, conserto 3] — reancorado SEM afrouxar: a chamada semântica continua a PRIMEIRA coisa do submit (depois
 // da reserva aprovada, só no ramo das 3 cenas); entre ela e o Kling 4 entra SÓ a tentativa do Gemini (só a casa exata; recusa no envio = o Kling 4 na hora), que
 // usa a mesma entrada já com o sujeito aplicado. Qualquer outro texto entre os dois continua reprovando.
-ok(/submit: async \(\) => \{ await aplicarSujeitoNoKling4\(\); \{ const viaGemini2511 = await tentarGemini2511\(\); if \(viaGemini2511\) return viaGemini2511 \} \/\* KINEO-GEMINI-NA-ESTEIRA-2511 \*\/ return submitKling4TrialVideo\(/.test(rota) && rota.indexOf('aplicarSujeitoNoKling4(); { const viaGemini2511') > rota.indexOf('reserve: () => reserveKling4Trial('), '(6) cinematic v5: a chamada semântica sai DENTRO do submit — depois da reserva aprovada e só no ramo das 3 cenas')
+{
+  const ramo = rota.indexOf('if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && kling4Fala?.cabe) {')
+  const orq = rota.indexOf('kling4Trial = await orchestrateKling4Trial({', ramo)
+  const reservar = rota.indexOf('reserve: () => porta0212 ? reservaDaPorta0212()', orq)
+  const alternativa = rota.indexOf(': reserveKling4Trial(cinematicAdmin,', reservar)
+  const envio = rota.indexOf('submit: async () => { await aplicarSujeitoNoKling4();', alternativa)
+  const gemini = rota.indexOf('const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511', envio)
+  const k4 = rota.indexOf('return submitKling4TrialVideo(kling4PorSecao({', gemini)
+  ok(ramo > 0 && orq > ramo && reservar > orq && alternativa > reservar && envio > alternativa &&
+     gemini > envio && k4 > gemini && rota.indexOf('await aplicarSujeitoNoKling4()', ramo) === envio + 'submit: async () => { '.length &&
+     !rota.slice(envio, k4).includes('\n'),
+     '(6) cinematic: 3 cenas, reserva e sujeito primeiro dentro do submit, antes de Gemini e Kling 4')
+}
 ok(!/await lerSujeitoDoPedido\(/.test(rota) && /if \(!kling4PedidoSujeito\) return/.test(rota) && /sujeitoNoKling4\(\{ pedido: kling4PedidoSujeito/.test(rota) && /sujeito_obrigatorio: kling4Sujeito\.r\?\.relato \?\? null/.test(rota), '(6) cinematic: sem pedido confiável nada sai; a leitura vai para a checagem e o relato (com a leitura crua e o motivo) vai no claim')
 ok(/kling4TrialCandidate && !desenhoInfantil\.ativo \? pedidoOriginalDoSujeito/.test(rota), '(6) cinematic: só no Kling 4 grátis, nunca no desenho infantil')
 ok(/\$\{kling4Gratis \? \x60\n- KINEO-K4-SUJEITO-0111: /.test(rota) && /sheet: desenhoInfantil\.personagem\.sheet \} : null, kling4TrialCandidate && scenes\.length === 3\)\)/.test(rota) && !/or as wreckage/.test(rota), '(6) cinematic v6: a regra do sujeito no descritor de cenas só vai no Kling 4 grátis (os outros motores clássicos recebem o system de antes), sem o exemplo de destroços')
 ok(/if \(!colado\.pasted\) \{[\s\S]{0,900}const orcamentoDoJuiz = outroMotivoDeRetry \? null : orcamentoDoJuizDoFinal\(Date\.now\(\) - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS\)[\s\S]{0,400}if \(!outroMotivoDeRetry && orcamentoDoJuiz\) \{\s*const juiz = await finalTemRespostaConcreta\(script, \{ pedido: temaDoEscritor, \.\.\.orcamentoDoJuiz \}\)/.test(escritor), '(6) escritor v6: o juiz só roda no roteiro da IA, só quando nenhum outro motivo já pede a nova tentativa, lê o pedido e só sai com prazo que deixa a reescrita caber')
 ok(/const outroMotivoDeRetry = missing\.length > 0 \|\| payoffIsEmpty\(script\) \|\| curtoParaOAlvo\(script\) \|\| longoParaOFilmeCurto\(script\) \|\| leuADescricao\(script\) \|\| !!finalFraco/.test(escritor), '(6) escritor v5: os outros motivos de nova tentativa são conferidos antes do juiz')
 ok(/if \(juiz\.ok && fimSemResposta\(juiz\.valor\)\) \{\s*if \(cabeReescritaDoFinal\(Date\.now\(\) - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS\)\) \{ finalFraco = 'sem_resposta'; rastroDoFinal\.retry_so_pelo_final = true \}\s*else rastroDoFinal\.retry_pulado_por_prazo = true/.test(escritor), '(6) escritor v6: só deve-e-não-entrega = a MESMA nova tentativa, e só se a reescrita ainda couber; erro do juiz = nada muda')
-ok(/export async function POST\(req: NextRequest\) \{\s*const inicioDaRota = Date\.now\(\)/.test(escritor) && /export const maxDuration = 60\b/.test(escritor) && PRAZO_DA_ROTA_DO_ESCRITOR_MS === 60_000, '(6) escritor v6: o relógio começa na entrada da rota e o prazo do juiz é o mesmo maxDuration (60 s)')
+ok(/export async function POST\(req: NextRequest\) \{\s*let openai = openaiDoSite\s*\/\/ ESCRITOR-DE-JANEIRO-2512\s*const inicioDaRota = Date\.now\(\)/.test(escritor) && /export const maxDuration = 60\b/.test(escritor) && PRAZO_DA_ROTA_DO_ESCRITOR_MS === 60_000, '(6) escritor v6: o relógio começa na entrada da rota e o prazo do juiz é o mesmo maxDuration (60 s)')
 ok(/\} else if \(!rastroDoFinal\?\.retry_so_pelo_final \|\| retryNaoPiora\(retryScript\)\) \{/.test(escritor) && /const adotaFinal = !rastroDoFinal\?\.retry_so_pelo_final \|\| retryNaoPiora\(fimDaTentativa\.script\)/.test(escritor), '(6) escritor v5: a reescrita pedida só pelo juiz só substitui a original se não piorar (filme longo e curto)')
 ok(/final_resposta: rastroDoFinal/.test(escritor), '(6) escritor: o resultado vai no script_written (auditoria)')
 ok(/\(colado\.pasted \|\| !finalFracoDoRoteiro\(t\)\)/.test(escritor), '(6) escritor: a escolha entre as duas versões do filme curto usa só o detector estreito (sem rede)')
-ok(/original_idea: ideiaDoRoteiroRef\.current\.ideia\.slice\(0, 600\)/.test(cliente) && /ideiaDoRoteiroRef\.current\.roteiro === trimmed/.test(cliente), '(6) cliente: a ideia original só acompanha o roteiro que nasceu dela')
+ok(cliente.includes('ideiaDoRoteiroRef.current && ideiaDoRoteiroRef.current.roteiro === trimmed ? { original_idea: castingIdea(ideiaDoRoteiroRef.current.ideia, trimmed) } :') &&
+  cliente.includes("import { castingIdea } from '@/lib/cinematic/characterContinuity'") &&
+  rd('lib/cinematic/characterContinuity.ts').includes('return original.length > 600 && ownIdentity(original, script) ? original : original.slice(0, 600)'),
+  '(6) cliente: a ideia original só acompanha o roteiro de origem, com limite de 600 salvo ficha própria conferida')
 
 // ═══ (7) v6 — revisão adversarial do c5dbdbcf3 ═══
 // 7a. a presença exige o NÚCLEO; a família só reforça (os 5 casos da revisão, que no c5dbdbcf3 passavam como "já em cena")

@@ -3,21 +3,27 @@
 // no bloco E, PROVA que ela está LIGADA na tela — a lição do `sceneTruth`,
 // que passou nos 24 testes sendo biblioteca morta.
 import { execSync } from 'node:child_process'
-import { readFileSync, mkdtempSync } from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 const out = mkdtempSync(join(tmpdir(), 'kineo-r13-'))
-execSync(
-  `"${process.execPath}" "${join(raiz, 'node_modules/typescript/bin/tsc')}" ` +
-  `"${join(raiz, 'lib/engineAffordability.ts')}" "${join(raiz, 'lib/credits/engineCost.ts')}" ` +
-  `--outDir "${out}" --module commonjs --target es2022 --moduleResolution node --skipLibCheck`,
-  { stdio: 'pipe' },
-)
-const A = await import(pathToFileURL(join(out, 'engineAffordability.js')).href)
-const E = await import(pathToFileURL(join(out, 'credits/engineCost.js')).href)
+// Conservar a verificação de tipos. O tsc isolado também precisa conhecer o alias das políticas do Kling 4.
+const config = join(out, 'tsconfig.json')
+writeFileSync(config, JSON.stringify({
+  compilerOptions: {
+    module: 'commonjs', target: 'es2022', moduleResolution: 'node', skipLibCheck: true, noEmit: true,
+    baseUrl: raiz, paths: { '@/*': ['./*'] }, typeRoots: [join(raiz, 'node_modules/@types')],
+  },
+  files: [join(raiz, 'lib/engineAffordability.ts'), join(raiz, 'lib/credits/engineCost.ts')],
+}))
+execSync(`"${process.execPath}" "${join(raiz, 'node_modules/typescript/bin/tsc')}" -p "${config}"`, { stdio: 'inherit' })
+const load = createOfflineLoader()
+const A = load('@/lib/engineAffordability')
+const E = load('@/lib/credits/engineCost')
 
 let ok = 0, bad = 0
 const checa = (nome, cond, extra = '') => {

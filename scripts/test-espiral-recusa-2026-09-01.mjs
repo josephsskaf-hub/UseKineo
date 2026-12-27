@@ -110,7 +110,7 @@ t('narracao_curta: manda APERTAR o botao, nao reescrever', mesma && /don't have 
 t('fornecedor: assume a culpa explicitamente',
   /on our side, not on your script/i.test(avaliarEspiral({ historico: [{ parede: 'fornecedor', at: AGORA - MIN }], paredeAtual: 'fornecedor', agora: AGORA }).sufixo))
 t('render_preso: manda esperar o video anterior',
-  /My Videos/.test(avaliarEspiral({ historico: [{ parede: 'render_preso', at: AGORA - MIN }], paredeAtual: 'render_preso', agora: AGORA }).sufixo))
+  /open Library, wait for it to land, then start the new one/.test(avaliarEspiral({ historico: [{ parede: 'render_preso', at: AGORA - MIN }], paredeAtual: 'render_preso', agora: AGORA }).sufixo))
 
 // A8 — nenhum sufixo promete o que o produto nao cumpre sozinho (CLAUDE.md)
 const PROIBIDO = /\b(our team|we'll fix|we will fix|contact us|email us|support will|refund|discount|upgrade|free credits|coupon|\$)/i
@@ -177,7 +177,9 @@ t('compose: emite refusal_spiral', /name: 'refusal_spiral'/.test(com))
 t('compose: o 400 passa por mensagemComEspiral', /mensagemComEspiral\('voiceover_script is required\.', espiralCompose\)/.test(com))
 t('compose: o 400 continua 400', /\{ status: 400 \}/.test(com))
 t('compose: a espiral roda DEPOIS do diagnostico da #21',
-  com.indexOf("logComposeRefusal('voiceover_lost'") < com.indexOf('espiralCompose = avaliarEspiral'))
+  com.indexOf('const perda = diagnosticarPerda({') >= 0 &&
+  com.indexOf('const perda = diagnosticarPerda({') < com.indexOf('espiralCompose = avaliarEspiral') &&
+  com.indexOf('espiralCompose = avaliarEspiral') < com.indexOf("await logComposeRefusal('voiceover_lost'"))
 t('compose: os 4 degraus de resgate da #21 continuam de pe',
   /narracaoDasLegendas/.test(com) && /diagnosticarPerda/.test(com))
 t('compose: a espiral esta dentro de try/catch', /catch \{ \/\* espiral nunca derruba nem atrasa a recusa \*\/ \}/.test(com))

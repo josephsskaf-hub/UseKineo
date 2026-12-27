@@ -535,6 +535,20 @@ console.log('== 6. poll de clipe (rota real) ==')
     const claim = { status: 'settled', falRequestIds: ids, falModels: ids.map(() => model), resolutionReference: 'billing-x', authorizedCompletedUrls: ids.map(() => null), response: {} }
     const erro = Object.assign(new Error('Forbidden'), { status: 403, body: { detail } })
     const M = carrega('app/api/cinematic-clip-status/route.ts', {
+      // O caso exercita IDs aceitos do Seedance clássico. Serviços de recuperação não devem submeter pedidos.
+      '@/lib/cinematic/blocoPerdido2612': carrega('lib/cinematic/blocoPerdido2612.ts', {
+        '@/lib/cinematic/chaveCasa2612': carrega('lib/cinematic/chaveCasa2612.ts', {}),
+      }),
+      '@/lib/kling4Trial': { KLING4_T2V_MODEL:'fixture/kling/t2v', KLING4_I2V_MODEL:'fixture/kling/i2v', KLING4_REFERENCE_MODEL:'fixture/kling/ref' },
+      '@/lib/kling4TrialAsyncStatus': {
+        kling4TrialPollIdsMatch: (asked, signed) => JSON.stringify(asked) === JSON.stringify(signed.falRequestIds),
+        advanceKling4TrialStatus: async ({claim}) => ({kind:'not_trial', claim}),
+      },
+      '@/lib/kling4PaidAsyncStatus': { kling4PaidMarker: () => null },
+      '@/lib/cinematic/falaPerdida2412': { filmeParadoSemFala2412: () => false },
+      '@/lib/cinematic/sceneRecovery': { recoverSceneFailures: async () => ({segurar:false}) },
+      '@/lib/cinematic/sceneFailureFinalizer': {},
+      '@/lib/cinematic/filme15sSemH30212': {},
       '@/lib/stuckScene': { stuckSceneIndexes: () => [], stuckClockStart: () => 0, lastSceneRetryAt: async () => null, CINEMATIC_SCENE_STUCK_EVENT: 'cinematic_scene_stuck' },
       'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
       '@/lib/serverEvents': { writeServerEvent: async () => true },
@@ -559,7 +573,9 @@ console.log('== 6. poll de clipe (rota real) ==')
       '@/lib/credits/refund': { refundRenderCredits: async () => 0 },
       '@/lib/falAlert': falAlert,
     }, { process: { env: { FAL_KEY: 'offline-only', NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY: 'offline-only' } } }, codigo)
-    return M.GET({ nextUrl: new URL(`https://offline.invalid/api/cinematic-clip-status?generationId=${generationId}&ids=${encodeURIComponent(JSON.stringify(ids))}`) })
+    const resposta = await M.GET({ nextUrl: new URL(`https://offline.invalid/api/cinematic-clip-status?generationId=${generationId}&ids=${encodeURIComponent(JSON.stringify(ids))}`) })
+    checa('consulta clássica percorre a rota até devolver os clipes (sem 500 escondido depois do alerta)', resposta.status === 200 && resposta.body.clips?.length === ids.length)
+    return resposta
   }
   relogio.agora = Date.UTC(2026, 8, 21, 1, 30, 0)
   const banco = bancoFalso()

@@ -49,7 +49,7 @@ check('rota: abertura vem antes do fecho no arquivo', iOpen > 0 && iClose > iOpe
 // ── 2. A ABERTURA VEM ANTES DE TODO TRABALHO CARO ──────────────────────────
 // Este é o coração da jogada: se o marcador nascesse depois do trabalho, ele
 // nunca existiria justamente nos casos que ele precisa enxergar.
-const iAdmin = rota.indexOf('const cinematicAdmin: SupabaseClient = createAdminClient(')
+const iAdmin = rota.indexOf('const cinematicAdmin: SupabaseClient = paidKling4Admin ?? createAdminClient(')
 check('rota: client admin existe', iAdmin > 0)
 check('rota: abertura logo DEPOIS do client admin', iOpen > iAdmin)
 check('rota: abertura a menos de 1200 chars do client admin', iOpen - iAdmin < 1200)
@@ -123,7 +123,7 @@ check('cron: só quem NUNCA recebeu um filme', cron.includes('if (filmesErr || (
 check('cron: a contagem de filmes exige status completed', /\.eq\('status', 'completed'\)/.test(cron))
 check('cron: dry-run nunca gera e-mail', cron.includes('if (md.dry_run === true) continue'))
 check('cron: respeita opt-out e conta interna',
-  cron.includes('prof?.email_opted_out || isInternalOrJunkEmail(email)) continue'))
+  cron.includes('prof?.email_opted_out || isInternalOrJunkEmail(email) || (await readBlockedUserIds(admin, [userId])).has(userId)) continue'))
 
 // ── 10. O BOTÃO NÃO REENVIA ROTEIRO TRUNCADO EM NOME DA PESSOA ─────────────
 check('cron: prefil condicionado ao texto INTEIRO', cron.includes('const startUrl = hintComplete && topic'))

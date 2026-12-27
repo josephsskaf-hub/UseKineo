@@ -22,10 +22,18 @@ const git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', maxB
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) { ok++; console.log('  ok  ' + n) } else { falhas.push(n); console.log('  FALHA ' + n) } }
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const puros = createOfflineLoader()
+const dependenciasReais = new Set([
+  '@/lib/cinematic/papelDeBicho2612', '@/lib/cinematic/papelDoNome2612',
+  '@/lib/cinematic/fichaFielChave2612', '@/lib/cinematic/citadoNaoAge',
+  '@/lib/cinematic/maisGente2512',
+  '@/lib/cinematic/estiloBlocos2412',
+])
 const roda = (src, mods = {}) => {
   const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText
   const exp = {}
-  vm.runInNewContext(js, { exports: exp, module: { exports: exp }, require: (id) => (id in mods ? mods[id] : id === '@/lib/cinematic/pessoasDaNarracao' ? roda(rd('lib/cinematic/pessoasDaNarracao.ts')) : {}), console, process: { env: {} }, Intl }) // KINEO-ELENCO-MARCADOR-2910 — carrega a dependência pura real da ficha.
+  vm.runInNewContext(js, { exports: exp, module: { exports: exp }, require: (id) => (id in mods ? mods[id] : dependenciasReais.has(id) ? puros(id) : id === '@/lib/cinematic/pessoasDaNarracao' ? roda(rd('lib/cinematic/pessoasDaNarracao.ts')) : {}), console, process: { env: {} }, Intl }) // KINEO-ELENCO-MARCADOR-2910 — carrega a dependência pura real da ficha.
   return exp
 }
 const modelos = new Proxy({}, { get: () => 'modelo-falso' })

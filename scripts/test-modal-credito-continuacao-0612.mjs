@@ -97,7 +97,11 @@ async function run(legacy, mutation, studio = false) {
     assert.equal(read({reason:'creator'}) !== null, legacy, 'other engine walls stay with their original flag')
   }
   const actions = [], events = []
-  const context = { EPISODE_CREDIT_ENABLED:live, episodeModalVariant:products.episodeModalVariant, selectedEpisodeOffer:products.selectedEpisodeOffer,
+  const context = { paredePerguntaRef:{current:null}, phase:'options', siteNovoActive:false, regraDaCompra:'filme',
+    firstFilmRenderHoldsCreditsWall:world.l('@/lib/growth/firstFilmReadyGate1012').firstFilmRenderHoldsCreditsWall,
+    vaiAosPlanos2512:world.l('@/lib/growth/segundoFilme2512').vaiAosPlanos2512,
+    // Sem rascunho salvável, a tela mantém a janela antiga quando o episódio não é elegível.
+    saveStudioDraftNow:()=>false, EPISODE_CREDIT_ENABLED:live, episodeModalVariant:products.episodeModalVariant, selectedEpisodeOffer:products.selectedEpisodeOffer,
     episodeActor:owner, initialUserId:owner, selectedInThisEditor:{current:null}, searchParams:new URL(url,'https://fixture.invalid').searchParams,
     filmeDeOrigemDoLink:links.filmeDeOrigemDoLink, trialUi:null, trialActive:false, hasPaid:false,isStarter:false,isCreator:false,isStudio:false,
     notPaidProven:true,activationAccountStatus:'free',firstFilmFreeAvailable:false,filmsDelivered:1,selectedCost:preset.cost,credits:0,recentVideos:[],prompt,
@@ -123,7 +127,7 @@ async function run(legacy, mutation, studio = false) {
   open({initialUserId:'other'}); assert.equal(events.at(-1).variant,'control','unconfirmed identity')
   open({CARD_TRIAL_LIVE:true}); assert.equal(events.at(-1).variant,'card_entry_door','existing door')
   const choose = extra => fromSource('function render(){'+jsx.getText()+';return null}', 'render()', {
-    EPISODE_CREDIT_ENABLED:live,episodeOffer:{},notPaidProven:true,isSubscriber:false,firstFilmFree:false,trialKineo1:null,trialSeedance15:null,
+    siteNovoActive:false,EPISODE_CREDIT_ENABLED:live,episodeOffer:{},notPaidProven:true,isSubscriber:false,firstFilmFree:false,trialKineo1:null,trialSeedance15:null,
     reason:'credits',refundOnFailure:true,loading:false,checkoutError:null,onClose(){},onSeePlans(){},onUpgrade:(t,b)=>[t,b],
     React:{createElement:(_type,props)=>props},ContinuationCreditModal:'wall',...extra })
   if (live) {

@@ -25,7 +25,12 @@ check('o débito acontece DEPOIS da recusa por narração curta', iDebito > iRec
 // + a trava), então comparar com `indexOf` dela é frágil. O que importa de fato
 // é que a nota fique ONDE O DÉBITO ESTAVA: antes da recusa e antes do débito.
 check('a nota explicando a mudança ficou no lugar de onde o débito saiu', iNota > 0 && iNota < iRecusa && iNota < iDebito)
-check('o preço cobrado continua o mesmo `cost` da linha ~1386', route.includes('const cost = creditCostForDuration(costQuality, true, duration)') && route.includes('ensureCinematicDebit(cost)'))
+const priceStart = route.indexOf('let cost = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration)')
+const hd = route.indexOf('cost += hd1080SobretaxaDe(duration)', priceStart)
+const replay = route.indexOf('if (pelaOutra === pedido2412.creditCost) cost = pelaOutra', hd)
+check('a mesma variável cost vai da tabela com estrela e HD até o débito, com regra anterior só pelo preço assinado',
+  priceStart > 0 && hd > priceStart && replay > hd && replay < iDebito &&
+  route.slice(hd, replay).includes('const pelaOutra = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration)'))
 
 console.log('route.ts — o evento para de mentir')
 check('narration_guard_blocked não carimba mais refunded:true chumbado', !route.includes('missing_words: fit.missingWords, refunded: true }'))
