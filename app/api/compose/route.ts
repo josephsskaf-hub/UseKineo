@@ -256,6 +256,7 @@ import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM
 import { cartoonSeriesReceipt } from '@/lib/library/cartoonSeriesServer'
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
 import { vale2612, modoPara2612 } from '@/lib/cinematic/chaveCasa2612' // KINEO-FIM-CASA-2612
+import { filmeFicariaCurto2612 } from '@/lib/filmeComEstaVoz2612' // KINEO-FIM-DA-VOZ-2612
 import { conferirFim2612, fimDaVoz2612, repartirFim2612, FIM_DA_VOZ_2612, FIM_DA_VOZ_EVENTO_2612 } from '@/lib/fimDaVoz2612' // KINEO-FIM-DA-VOZ-2612
 import { aceleracaoNaOrdem2612, maisAceleracao2612, tetoDaVoz2612, VOZ_MAX_2612, ORDEM_DO_FIM_2612, ORDEM_DO_FIM_VERSAO_2612 } from '@/lib/cinematic/ordemDoFim2612' // KINEO-ORDEM-DO-FIM-2612
 import { velocidadeDaMontagem2412, segundosEmCameraLenta2612, EVENTO_FIM_INTEIRO_2412, FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
@@ -3626,6 +3627,9 @@ export async function POST(req: NextRequest) {
     if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirFim2612 === 'function') {
       try {
         const fim2612 = await conferirFim2612<Buffer, WhisperWord>({ modo: modoPara2612(FIM_DA_VOZ_2612, casa2612), roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
+          curto: (t) => filmeFicariaCurto2612(cinematicBirthClaim?.response, { clipUrls, clipSeconds: signedClipPlan?.seconds ?? null, clipSpeech: signedClipPlan?.wordStarts ? { narrationWords: signedClipPlan.narrationWords, wordStarts: signedClipPlan.wordStarts } : null, voiceoverScript: scaledScript,
+            duration: duracaoDoFilmeAssinada({ pedida: duration, quality, claimResponse: cinematicBirthClaim?.response }), aspect: aspectRequested, quality, omniMultiBloco: ehClaimOmniMultiBloco0612(cinematicBirthClaim?.response), seedanceShortFilm: quality === 'cinematic_ai' && isSeedanceShortClaim(cinematicBirthClaim?.response),
+            kling4TrialEngine: kling4TrialEngineFromClaim(cinematicBirthClaim?.response), kling4TrialClipSeconds: kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response), fimDaCasa2612: casa2612 }, t) /* o filme com a tomada nova, montado em seco com os mesmos dados da montagem */,
           gravar: async () => { const audio = await generateTTS(scaledScript, velocidadeDoAudio0912, vertical, narrationTier, language, generoDoNarrador, { novaTomada: true }); return { audio, segundos: estimateMp3DurationSeconds(audio), palavras: await transcreverNoIdiomaDoFilme(audio, scaledScript, language) } } })
         if (fim2612?.trocar) {
           voiceoverUrl = await uploadVoiceoverToSupabase(user.id, fim2612.trocar.audio) // endereço novo: o da chave fica 24 h na borda

@@ -13,7 +13,7 @@ import type { ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
 
 export type ModoFimDaVoz2612 = ModoDaChave2612
 /** 'off' = ninguém confere o fim. */
-export const FIM_DA_VOZ_2612: ModoFimDaVoz2612 = 'casa'
+export const FIM_DA_VOZ_2612: ModoFimDaVoz2612 = 'public'
 export const FIM_DA_VOZ_EVENTO_2612 = 'fim_da_voz_2612'
 export const ULTIMAS_PALAVRAS_2612 = 3
 
@@ -76,10 +76,12 @@ type Tomada<A, W> = { audio: A; segundos: number; palavras: W[] }
 /** Confere o fim e, se faltou a última palavra, grava UMA vez mais. Só troca pela tomada que chega ao fim e fala o roteiro. Fala embolada não é daqui: a vozConferida2212 já a regravou. */
 export async function conferirFim2612<A, W extends Palavra>(p: {
   roteiro: string; palavras: readonly W[] | null | undefined; segundos: number; lingua?: unknown; restanteMs: number; gravar: () => Promise<Tomada<A, W>>; modo?: ModoFimDaVoz2612
+  /** Com esta tomada o filme seria recusado por curto? Quem mede é a montagem: uma voz um pouco mais longa também pode dar um filme mais curto. */
+  curto?: (tomada: Tomada<A, W>) => boolean
 }): Promise<{ trocar: Tomada<A, W> | null; antes: FimDaVoz2612; depois: FimDaVoz2612 | null; tentou: boolean } | null> {
   if ((p.modo ?? FIM_DA_VOZ_2612) !== 'public') return null
-  const antes = fimDaVoz2612(p.roteiro, p.palavras, p.segundos, p.lingua), fica = { trocar: null, antes, depois: null, tentou: false }
-  if (antes.estado !== 'falta' || notaDaVoz2212(p.roteiro, p.palavras, p.lingua).estado === 'embolada') return fica
+  const notaAntes = notaDaVoz2212(p.roteiro, p.palavras, p.lingua), antes = fimDaVoz2612(p.roteiro, p.palavras, p.segundos, p.lingua), fica = { trocar: null, antes, depois: null, tentou: false }
+  if (antes.estado !== 'falta' || notaAntes.estado === 'embolada') return fica
   const espera = Math.min(FIM_DA_VOZ_ESPERA_MS_2612, p.restanteMs - FIM_DA_VOZ_RESERVA_MS_2612)
   if (!(espera > 5_000)) return fica
   let relogio: ReturnType<typeof setTimeout> | undefined
@@ -87,7 +89,9 @@ export async function conferirFim2612<A, W extends Palavra>(p: {
     const t = await Promise.race([p.gravar(), new Promise<never>((_, erro) => { relogio = setTimeout(() => erro(new Error('fim_da_voz_tempo')), espera) })])
     const depois = fimDaVoz2612(p.roteiro, t.palavras, t.segundos, p.lingua)
     // a tomada muito mais longa que a primeira não é a mesma fala: o filme cresce com a voz, não com um engano
-    const serve = depois.estado === 'inteira' && t.segundos > 0.5 && t.segundos <= p.segundos * 1.2 && notaDaVoz2212(p.roteiro, t.palavras, p.lingua).estado !== 'embolada'
+    const nota = notaDaVoz2212(p.roteiro, t.palavras, p.lingua), mesmaFala = t.segundos >= p.segundos * 0.9 && t.segundos <= p.segundos * 1.2
+    // ganhar o fim perdendo um pedaço do meio não é ganho: a tomada nova fala do roteiro pelo menos tanto quanto a primeira
+    const serve = depois.estado === 'inteira' && mesmaFala && nota.estado !== 'embolada' && nota.letras >= notaAntes.letras - 0.01 && p.curto?.(t) !== true
     return { trocar: serve ? t : null, antes, depois, tentou: true }
   } catch { return { ...fica, tentou: true } } finally { if (relogio !== undefined) clearTimeout(relogio) }
 }
