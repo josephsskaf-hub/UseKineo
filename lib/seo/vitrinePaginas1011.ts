@@ -55,7 +55,7 @@ const R_SHOWCASE = (badge: string) => `app/claude-connector/ShowcaseGrid.tsx SHO
 
 /** O acervo usado nesta etapa: só arquivos com motor registrado no código. */
 export const VITRINE_ACERVO = {
-  // MiniMax H3 Turbo (o motor que o filme padrão vende desde 05/11): clipes de uma cena, não filmes narrados.
+  // MiniMax H3 Turbo (acervo anterior a 03/12): clipes de uma cena, não filmes narrados.
   petBarista: galeria('pet-barista', 'Dog barista', 'h3_turbo', R_H3_TURBO),
   adeus2026: galeria('adeus-2026', 'Goodbye 2026, hello 2027', 'h3_turbo', R_H3_TURBO),
   tenisRua: galeria('produto-tenis-rua', 'Sneaker at sunrise', 'h3_turbo', R_H3_TURBO),
@@ -117,11 +117,11 @@ export const VITRINE_PAGINAS = {
     linha: 'Finished films from Kineo’s own account. Each badge names the engine that rendered the film.',
     clipes: [A.maryCeleste, A.maracaibo, A.pompeia, A.londres1952, A.castelo, A.petBarista],
   },
-  // O endereço antigo do Seedance vende hoje o filme padrão no MiniMax H3 Turbo (H3_TURBO_PUBLIC). Só clipes H3 Turbo entram.
+  // Mantemos aqui o motor real das amostras de arquivo, separado da oferta atual.
   '/ai-video-generator/seedance': {
     motores: ['h3_turbo'],
     titulo: 'Made with MiniMax H3 Turbo',
-    linha: 'Single-scene clips from Kineo’s own account, rendered on MiniMax H3 Turbo, the engine that animates the scenes of this film.',
+    linha: 'These archival single-scene clips were rendered on MiniMax H3 Turbo. This engine is no longer offered for new films.',
     clipes: [A.adeus2026, A.petBarista, A.tenisRua, A.glowUp],
   },
   // Se o interruptor H3_TURBO_PUBLIC desligar, a mesma URL volta a vender o Seedance 1.5: a faixa acompanha.

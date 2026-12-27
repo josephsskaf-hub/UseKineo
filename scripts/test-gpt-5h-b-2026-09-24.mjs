@@ -8,17 +8,36 @@ const { enginePaused } = await moduleAt('lib/engineLaunch.ts')
 let table = source('components/SoraReplacementTable.tsx')
 if (process.argv.includes('--mutant')) table = table.replace('Paused — unavailable','Available today')
 check('official API source and exact dated statement', SORA_API_SOURCE === 'https://developers.openai.com/api/docs/deprecations' && SORA_API_SHUTDOWN === 'Sora 2 shut down on September 24, 2026')
-// KINEO-OMNI-FORA-2026-10-12 — reancorado com motivo: a linha do Omni Flash saiu (motor fora da oferta); a tabela fica com os
-// três motores que o cliente aperta e não pode voltar a listar o Omni.
-// A standard-lane row sells today's engine; a historical video can still bear an old badge.
-const { STANDARD_FILM_NAME } = await moduleAt('lib/seo/citacoesRotina1711.ts')
-const expectedLabels = new Map([['seedance', STANDARD_FILM_NAME], ['hollywood', 'Kling 4.0'], ['h3', 'MiniMax H3']])
+// MOTOR-PUBLICO-2712. MiniMax H3 deixou a oferta em 03/12. A chave avulsa
+// omni permanece fora da oferta desde 12/10. O motor do Standard é Gemini
+// Omni Flash 1.2, com Kling 4.0 de reserva. A chave de entrada permanece seedance.
+const { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } = await moduleAt('lib/seo/citacoesRotina1711.ts')
+const { GEMINI_OMNI_NOME_PUBLICO_2511 } = await moduleAt('lib/cinematic/geminiNaEsteiraChave2511.ts')
+check('Standard follows the live engine name and backup', STANDARD_FILM_NAME === GEMINI_OMNI_NOME_PUBLICO_2511
+  && STANDARD_FILM_ROUTE === GEMINI_OMNI_NOME_PUBLICO_2511 + ' first, with Kling 4.0 as backup')
+const expectedLabels = new Map([
+  ['seedance', [GEMINI_OMNI_NOME_PUBLICO_2511, 'cinematic_ai']],
+  ['hollywood', ['Kling 4.0', 'cinematic_hollywood']],
+])
 const rows = process.argv.includes('--mutant-standard')
   ? SORA_REPLACEMENTS.map((row) => row.key === 'seedance' ? { ...row, name: 'Seedance 1.5' } : row)
   : SORA_REPLACEMENTS
-check('three named replacement rows, no Omni', rows.length === expectedLabels.size
-  && [...expectedLabels].every(([key, label]) => rows.some((row) => row.key === key && row.name === label))
-  && !rows.some((row) => /omni/i.test(row.name) || row.key === 'omni'))
+const fitsOffer = list => list.length === expectedLabels.size
+  && [...expectedLabels].every(([key, [name, quality]]) => list.some(row =>
+    row.key === key && row.name === name && row.quality === quality))
+check('two exact replacement routes, no standalone Omni or MiniMax H3', fitsOffer(rows))
+for (const [key, quality, name] of [['h3','cinematic_h3','MiniMax H3'],['omni','cinematic_omni','Omni Flash']]) {
+  const retired = { key, quality, name }
+  check(key + ' cannot be added, disguised as Standard or substituted for it',
+    !fitsOffer([...rows, retired])
+    && !fitsOffer(rows.map(row => row.key === 'seedance' ? retired : row))
+    && !fitsOffer(rows.map(row => row.key === 'seedance' ? { ...row, quality } : row)))
+}
+const archivedPage = source('app/omni-flash-vs-sora/page.tsx')
+check('the archive respects retirement before a temporary pause', archivedPage.includes("!engineOffered('omni')")
+  && archivedPage.includes('no longer offered as a standalone option')
+  && archivedPage.includes('Standard uses {STANDARD_FILM_ROUTE}')
+  && !archivedPage.includes('longer Seedance films, Kling and Veo'))
 for (const engine of SORA_REPLACEMENTS) {
   check(`${engine.name} cost derives from engine and plan source`, engine.credits === creditCostForDuration(engine.quality,true,DURATION_REFERENCE_SECONDS) && engine.allocatedUsd === engine.credits * PLANS.pro.price / PLANS.pro.credits)
   check(`${engine.name} pause derives from shared gate`, Boolean(engine.paused) === Boolean(enginePaused(engine.key)))

@@ -18,7 +18,7 @@ import SoraReplacementTable from '@/components/SoraReplacementTable'
 import { SORA_API_SHUTDOWN, SORA_API_SOURCE } from '@/lib/growth/soraMigrationFacts'
 import { FREE_FILM_LABEL } from '@/lib/freeTierOffer'
 import { creditosDesde, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 
 export const dynamic = 'force-static'
 
@@ -64,7 +64,7 @@ const FAQ_JSONLD = {
       name: 'What is the best Sora alternative for short-form creators?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `Kineo combines script, narration, footage and captions for finished videos. ${STANDARD_FILM_NAME}, MiniMax H3 and Kling 4.0 require a paid plan and sufficient credits. The no-card trial has ${TRIAL_CREDITS_SHOWN} credits — enough for one ${FREE_FILM_LABEL} — not free access to every generative engine.`, // KINEO-MOTORES-LIMPOS-0212
+        text: `Kineo combines script, narration, footage and captions for finished videos. Standard uses ${STANDARD_FILM_ROUTE}. The no-card trial has ${TRIAL_CREDITS_SHOWN} credits — enough for one ${FREE_FILM_LABEL} — not free access to every generative engine.`, // KINEO-MOTORES-LIMPOS-0212
       },
     },
   ],
@@ -107,14 +107,13 @@ export default function SoraAlternativePage() {
       <p style={{ color: '#c7c7cc' }}>
         <b>If you used Sora for raw cinematic clips</b> — standalone text-to-video shots — the direct
         successors are models like <b>Kling</b>, <b>Veo</b> and <b>MiniMax</b>. You can access
-        them through various platforms; Kineo offers Kling 4.0 and MiniMax H3.
+        them through various platforms. Standard on Kineo uses {STANDARD_FILM_ROUTE}.
       </p>
       <p style={{ color: '#c7c7cc' }}>
         <b>If your real goal was finished short-form videos</b> — the clip was always just one
         ingredient — that’s the case Kineo was built for: you type an idea, and it returns a finished
-        9:16 Short with script, AI voiceover, generated footage, and captions. On MiniMax H3,
-        characters can speak scripted lines with lip sync. Those engines require a paid plan and enough credits. The{' '}
-        <a href={`${BASE}/free`} style={{ color: '#2997ff' }}>no-card trial</a> has {TRIAL_CREDITS_SHOWN} credits — enough for one {FREE_FILM_LABEL} — not free access to Kling, MiniMax or longer Seedance films.
+        9:16 Short with script, AI voiceover, generated footage, and captions. The{' '}
+        <a href={`${BASE}/free`} style={{ color: '#2997ff' }}>no-card trial</a> has {TRIAL_CREDITS_SHOWN} credits — enough for one {FREE_FILM_LABEL} — not free access to every model or duration.
       </p>
       <p style={{ color: '#c7c7cc' }}>
         {/* KINEO-MULTIFORMATO-2026-09-02 — este parágrafo mandava embora todo

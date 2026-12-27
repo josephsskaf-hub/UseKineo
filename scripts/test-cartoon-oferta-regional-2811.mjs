@@ -326,7 +326,16 @@ assert.ok(faq, 'Cartoon FAQ is present')
 assert.match(faq.mainEntity[0].acceptedAnswer.text, /Cartoon editor uses paid plan credits/)
 for (const niche of ['ocean', 'money', 'localbusiness']) {
   const current = renderToStaticMarkup(candidate.default(params(niche)))
-  const previous = renderToStaticMarkup(baseline.default(params(niche)))
+  // KINEO-NOME-HONESTO-2511. Only the historical Standard name changes in the ocean answer and its JSON-LD.
+  const historical = renderToStaticMarkup(baseline.default(params(niche)))
+  const previous = niche === 'ocean'
+    ? historical.replaceAll('clean 60-second films on Seedance 1.5; Studio at', 'clean 60-second films on Gemini Omni Flash 1.2; Studio at')
+    : historical
+  if (niche === 'ocean') {
+    assert.notEqual(previous, historical, 'dated baseline contains the historical engine name')
+    assert.match(current, /clean 60-second films on Gemini Omni Flash 1\.2; Studio at/)
+    assert.doesNotMatch(current, /clean 60-second films on Seedance/)
+  }
   if (niche === 'localbusiness') {
     assert.equal(current, previous, 'business ad intake keeps its own layout')
   } else {

@@ -52,7 +52,7 @@ export default function CitationFilmFacts0312({ language = 'en' }: { language?: 
   const cost = (seconds: number) => creditCostForDuration('cinematic_ai', true, seconds)
   const format = standardFilm15Offer(15, '9:16', undefined, language === 'es' ? 'en' : language)
   const formatText = language === 'es' && format
-    ? `${FILME_15S_MOTOR_NOME_0212} primero, ${engineLabelFor(null, 'kling4')} como reserva y ${engineLabelFor(null, 'h3_max_turbo')} como último recurso.`
+    ? `${FILME_15S_MOTOR_NOME_0212} primero, ${engineLabelFor(null, 'kling4')} como reserva.`
     : format
   const date = new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(CITATION_FILM_REVIEW_DATE))
   const rows = [

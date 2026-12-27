@@ -60,7 +60,7 @@ export function engineOfferRef(key: EngineKey): { name: string; path: string } {
 }
 /** Motor que pode aparecer em página pública: na oferta, fora de manutenção e (o 2.5) com o interruptor ligado. */
 export function engineListed(key: EngineKey): boolean {
-  return engineOffered(key) && !enginePaused(key) && (key !== 's25' || S25_PUBLIC)
+  return key !== 'h3' && engineOffered(key) && !enginePaused(key) && (key !== 's25' || S25_PUBLIC)
 }
 
 // ─── dinheiro (a régua das páginas de motor: preço do crédito do Creator) ─────────────────────────────────────────────
@@ -429,9 +429,7 @@ export function compareExtras1610(): { whenNot: string[]; faq: { q: string; a: s
     faq: [
       {
         q: 'Can every engine make characters talk on Kineo?',
-        a: engineListed('h3')
-          ? `No. MiniMax H3 is the engine Kineo builds around a character speaking on camera. ${engineOfferRef('seedance').name} and Kling 4.0 films are narrated: Kineo’s narrator speaks over the scenes. Supplier demos of native dialogue do not describe Kineo’s finished-film workflow.`
-          : `${engineOfferRef('seedance').name} and Kling 4.0 films are narrated: Kineo’s narrator speaks over the scenes. Supplier demos of native dialogue do not describe Kineo’s finished-film workflow.`,
+        a: `Standard films use ${STANDARD_FILM_NAME}. A narrated film uses voiceover. Always review character speech and timing before posting.`,
       },
       {
         q: 'Are the dollar amounts the price of one video?',

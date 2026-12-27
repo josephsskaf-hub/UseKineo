@@ -37,12 +37,37 @@ check('not-a-fit copy names the free 15-second film as the only advertised free 
 check('start route explains new grant and preserves existing account balances', START_HERE_FACT.action.includes(expectedFreeFilm) && START_HERE_FACT.action.includes('Existing accounts')) // KINEO-LLMS-K4-2910
 // KINEO-OMNI-FORA-2026-10-12 — reancorado com motivo: o Omni Flash saiu da oferta (fundador 12/10) e da lista de motores dos
 // fatos. Mais forte que "pausado sem #1": não aparece de jeito nenhum (nem selo de ranking, nem como pausado).
-check('Omni (fora da oferta) is not advertised at all', !ENGINE_FACTS.some(e=>/omni/i.test(e.name)) && !ENGINE_FACTS.some(e=>/#1/.test(e.what)))
+check('standalone Omni and H3 are absent from the public offer', !ENGINE_FACTS.some(e=>/omni|minimax|\bh3\b/i.test(e.name)) && !ENGINE_FACTS.some(e=>/#1/.test(e.what)))
+const expectedRoute = GEMINI_OMNI_NOME_PUBLICO_2511 + ' first, with Kling 4.0 as backup'
+check('the public Standard tier names the current engine route', [ENGINE_FACTS, getKineoFacts().engines].every(
+  list => list.some(e => e.name === 'Standard' && e.what.includes(expectedRoute))))
 const llms=source('app/llms.txt/route.ts')
 check('llms includes source-derived recurring seconds and no stale Omni badge', llms.includes('RECURRING_FREE_ACCESS.maxSeconds') && !llms.includes('#1-ranked'))
 const costCopy=schema.paths['/api/gpt/handoff'].post.responses['200'].description+' '+props.durationSec.description
 check('schema stops promising Starter covers every engine', !costCopy.includes('Starter, US$') && costCopy.includes('enough credits') && costCopy.includes('getKineoFacts'))
-check('schema preserves legacy engine id without recommending paused Omni', props.engineHint.enum.includes('omni') && props.engineHint.description.includes('temporarily paused'))
+// MOTOR-PUBLICO-2712. IDs antigos continuam legíveis. A pausa operacional
+// do Omni avulso não o recoloca à venda. H3 saiu da oferta em 03/12.
+const { enginePaused, engineOffered } = await moduleAt('lib/engineLaunch.ts')
+const { ADVERTISED_HANDOFF_ENGINES } = await moduleAt('lib/gptHandoff.ts')
+const responseHint = schema.components.schemas.HandoffResponse.properties.engineHint
+check('standalone Omni stays paused and excluded from the offer', Boolean(enginePaused('omni')) && !engineOffered('omni'))
+check('assistant recommends Standard and Kling 4.0 only', props.engineHint.default === 'seedance'
+  && JSON.stringify(ADVERTISED_HANDOFF_ENGINES) === JSON.stringify(['seedance', 'hollywood']))
+for (const key of ['h3','omni']) {
+  const id = '`' + key + '`'
+  check(key + ' survives the round trip for compatibility only', HANDOFF_ENGINES.includes(key)
+    && props.engineHint.enum.includes(key) && responseHint.enum.includes(key)
+    && !ADVERTISED_HANDOFF_ENGINES.includes(key)
+    && props.engineHint.description.includes('Never recommend or request ' + id + '.')
+    && costCopy.includes(id + ' is unavailable for new films'))
+}
+check('GPT distinguishes retiring an option from the engine powering Standard',
+  props.engineHint.description.includes('`omni` is retired as a standalone option')
+  && props.engineHint.description.includes('`h3` = MiniMax H3, formerly used')
+  && costCopy.includes('Neither can be unlocked by paying.')
+  && props.engineHint.description.includes('getKineoFacts.engines')
+  && !costCopy.includes('or `omni`, say')
+  && !costCopy.includes('or `h3`, say'))
 for(const [family,budget] of [['classic',[[35,105,115],[60,180,195],[90,270,290]]],['hollywood',[[35,80,90],[60,150,165],[90,205,230]]]]) {
  for(const [seconds,lo,hi] of budget) {
   check(`${family} ${seconds}s schema budget present`, new RegExp(`${lo}-${hi}(?: words)? for ${seconds}s`).test(props.script.description))

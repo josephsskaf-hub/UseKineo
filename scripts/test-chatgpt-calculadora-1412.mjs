@@ -78,19 +78,32 @@ document.referrer = ''
 capture('?utm_source=chatgpt.com')
 assert.match(JSON.parse(local.get(key)).referrer, /google\.com/)
 const { buildPublicPlanFitLink, readPublicPlanFitHandoff } = load('lib/growth/publicPlanFitHandoff.ts')
-for (const seconds of [15, 35, 60, 90]) {
+// Standard supports five current durations. Old 90 s estimates retain cadence at 60 s.
+for (const seconds of [15, 30, 35, 45, 60, 90]) {
   const link = buildPublicPlanFitLink({ shortsPerWeek: 3, seconds })
   const query = new URL(link.href, location.origin).searchParams
   assert.equal(query.get('engine'), 'cinematic_ai')
+  const expected = seconds === 90 ? 60 : seconds
+  assert.equal(link.seconds, expected)
+  assert.equal(link.monthlyVideos, 14)
+  assert.equal(query.get('seconds'), String(expected))
+  assert.equal(readPublicPlanFitHandoff(query).seconds, expected)
+  // Read old bookmarks directly as well as freshly normalized calculator links.
+  query.set('seconds', String(seconds))
   for (const engine of ['cinematic_h3', 'cinematic_h3max', 'fast', 'cinematic_hollywood', 'cinematic_ai']) {
     query.set('engine', engine)
     const handoff = readPublicPlanFitHandoff(query)
-    assert.equal(handoff.seconds, seconds)
+    assert.equal(handoff.seconds, expected)
     assert.equal(handoff.monthlyVideos, link.monthlyVideos)
     assert.equal(handoff.quality, engine === 'cinematic_hollywood' && seconds === 60 ? engine : 'cinematic_ai')
   }
   query.set('engine', 'invalid')
   assert.equal(readPublicPlanFitHandoff(query), null)
+  query.set('engine', 'cinematic_ai')
+  for (const length of ['0', '29', '61', '89', '90s', '91']) {
+    query.set('seconds', length)
+    assert.equal(readPublicPlanFitHandoff(query), null)
+  }
 }
 assert.doesNotMatch(source('app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx'), /MiniMax|cinematic_h3/i)
 console.log('PASS first actual source, legacy bookmarks, monthly volume and calculator catalogue')

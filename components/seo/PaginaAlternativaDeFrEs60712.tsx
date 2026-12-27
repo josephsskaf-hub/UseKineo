@@ -6,6 +6,7 @@
 // KINEO-LIGA-PAGINAS-COMPRADOR-1012 — preço e lista de motores no idioma da página (lib/seo/compradorLocal1012), aviso de
 // preço de referência em USD, as línguas que os motores de voz própria falam (HOLLYWOOD_LANGUAGES), os dois links de fonte
 // do rival (início e preços) e o aviso de motor antigo quando o selo do filme não está mais na lista pública.
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -91,7 +92,7 @@ function juntarNomes(nomes: readonly string[], conj: string): string {
   return nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')}${conj}${nomes[nomes.length - 1]}`
 }
 
-/** Aviso honesto (só de e fr): em alemão e francês narra o MiniMax H3 Turbo; os motores de voz própria só nas línguas de HOLLYWOOD_LANGUAGES. */
+/** Standard uses the same video model across narration languages. */
 function avisoVozPropria(lang: LoteAlternativaLang): string {
   if (lang !== 'de' && lang !== 'fr') return ''
   if ((HOLLYWOOD_LANGUAGES as readonly string[]).includes(lang)) return ''
@@ -99,9 +100,9 @@ function avisoVozPropria(lang: LoteAlternativaLang): string {
     (code) => NOME_DA_LINGUA[lang][code] ?? NARRATION_LANGUAGES.find((l) => l.code === code)?.native ?? code,
   )
   if (lang === 'de') {
-    return `Auf Deutsch erzählt derzeit MiniMax H3 Turbo; die übrigen Motoren mit eigener Stimme sprechen nur ${juntarNomes(nomes, ' und ')}.`
+    return `Das Standardvideo nutzt ${STANDARD_FILM_NAME} mit deutscher Erzählstimme. Die übrigen Modelle mit eigener Stimme unterstützen nur ${juntarNomes(nomes, ' und ')}.`
   }
-  return `En français, la narration passe aujourd’hui par MiniMax H3 Turbo ; les autres moteurs à voix intégrée ne parlent que ${juntarNomes(nomes, ' et ')}.`
+  return `Le film Standard utilise ${STANDARD_FILM_NAME} avec une narration en français. Les autres modèles à voix intégrée proposent uniquement ${juntarNomes(nomes, ' et ')}.`
 }
 
 function dynamicEnginesCell(lang: LoteAlternativaLang): string {

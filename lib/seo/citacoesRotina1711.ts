@@ -1,8 +1,7 @@
-import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch'
+import { GEMINI_OMNI_NOME_PUBLICO_2511 } from '../cinematic/geminiNaEsteiraChave2511'
 
-// Reviewed alongside the current renderer and freeFilmEngine on 17/11.
-// The rollback switch continues to govern the standard paid film name.
-export const STANDARD_FILM_NAME = H3_TURBO_PUBLIC ? 'MiniMax H3 Turbo' : 'Seedance 1.5'
+export const STANDARD_FILM_NAME = GEMINI_OMNI_NOME_PUBLICO_2511
+export const STANDARD_FILM_ROUTE = `${STANDARD_FILM_NAME} first, with Kling 4.0 as backup`
 // Current plan and credit tables quote the product tier, independent of routing.
 export const STANDARD_PLAN_LABEL = 'Standard'
 export const CITACOES_ROTINA_DATE = '2026-11-17'

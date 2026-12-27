@@ -1,3 +1,4 @@
+import { isStandardDuration, type StandardDuration } from '../standardDurations'
 import type { PlanFitQuality } from './planFit'
 
 // Shared with the earnings projection so the displayed month and the carried
@@ -24,12 +25,12 @@ const ENGINES = new Set<PlanFitQuality>([
 function currentEngine(engine: PlanFitQuality | undefined, seconds: number): PlanFitQuality {
   return engine === 'cinematic_hollywood' && seconds === 60 ? engine : DEFAULT_ENGINE
 }
-const DURATIONS = new Set([15, 35, 60, 90])
+// Keep the cadence of old 90 s links but quote a length the editor supports.
 
 export type PublicPlanFitHandoff = {
   source: typeof SOURCE
   quality: PlanFitQuality
-  seconds: 15 | 35 | 60 | 90
+  seconds: StandardDuration
   monthlyVideos: number
 }
 
@@ -48,13 +49,13 @@ function integerInRange(raw: string | null, min: number, max: number): number | 
 export function buildPublicPlanFitLink(input: {
   shortsPerWeek: number
   quality?: PlanFitQuality
-  seconds?: 15 | 35 | 60 | 90
+  seconds?: StandardDuration | 90
 }): PublicPlanFitLink {
   const weekly = Number.isFinite(input.shortsPerWeek) ? Math.max(0, input.shortsPerWeek) : 0
   const requestedMonthlyVideos = Math.max(1, Math.ceil(weekly * WEEKS_PER_MONTH))
   const monthlyVideos = Math.min(MAX_MONTHLY_VIDEOS, requestedMonthlyVideos)
   const quality = currentEngine(input.quality, input.seconds ?? DEFAULT_DURATION)
-  const seconds = input.seconds && DURATIONS.has(input.seconds) ? input.seconds : DEFAULT_DURATION
+  const seconds = isStandardDuration(input.seconds) ? input.seconds : DEFAULT_DURATION
   const params = new URLSearchParams({
     plan_source: SOURCE,
     engine: quality,
@@ -83,12 +84,12 @@ export function readPublicPlanFitHandoff(search: string | URLSearchParams): Publ
   const monthlyVideos = integerInRange(params.get('monthly_videos'), 1, MAX_MONTHLY_VIDEOS)
   const seconds = integerInRange(params.get('seconds'), 15, 90)
   const quality = params.get('engine') as PlanFitQuality | null
-  if (!monthlyVideos || !seconds || !DURATIONS.has(seconds) || !quality || !ENGINES.has(quality)) return null
+  if (!monthlyVideos || (seconds !== 90 && !isStandardDuration(seconds)) || !quality || !ENGINES.has(quality)) return null
 
   return {
     source: SOURCE,
     quality: currentEngine(quality, seconds),
-    seconds: seconds as 15 | 35 | 60 | 90,
+    seconds: seconds === 90 ? DEFAULT_DURATION : seconds,
     monthlyVideos,
   }
 }
