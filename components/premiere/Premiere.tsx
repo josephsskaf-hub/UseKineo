@@ -25,6 +25,7 @@ import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-ESTREIA-DOWNLOA
 import { estreiaBaixaPeloModulo, nomeDoVideoDaEstreia, superficieDaEstreia } from '@/lib/premiereDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { useReadyBeacon } from '@/components/video/useReadyBeacon'
 import { inscreverAviso2712 } from '@/lib/inscricaoDoAviso2712' // AVISO-DE-PRONTO-2712
+import type { FotoDaEspera } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { CONVITE_AVISO_RECUSA, CONVITE_AVISO_RECUSADO_KEY, CONVITE_AVISO_TEXTO, FILME_PRONTO_0912_VERSION, estadoDoConvite } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import s from './premiere.module.css'
 import { EsperaNoFluxo } from '@/components/fluxoA/Espera'
@@ -217,6 +218,8 @@ export function PremiereStage(props: {
   status?: string | null
   /** KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — prévia desfocada: a cena solta ainda não passou pelo filtro de nudez (ele confere o filme montado). */
   desfocarPrevia?: boolean
+  /** FOTO-NA-ESPERA-2712 — as fotos do próprio filme já conferidas, antes de o pedido voltar (só no layout 'fluxo'). */
+  fotos?: readonly FotoDaEspera[]
 }) {
   const { surface, items, kind = 'video' } = props
   const [escolhida, setEscolhida] = useState<string | null>(null)
@@ -225,11 +228,14 @@ export function PremiereStage(props: {
   const total = items.length
   useOnce(() => { shownAt.current = Date.now(); void trackEvent('premiere_shown', { surface, items: total }) }, true)
   useOnce(() => void trackEvent('premiere_first_reveal', { surface, items: total, seconds: Math.round((Date.now() - shownAt.current) / 1000) }), ready > 0)
+  // FOTO-NA-ESPERA-2712 — quando a pessoa viu a primeira imagem nítida do próprio filme, e de onde ela veio.
+  const fotos = props.layout === 'fluxo' ? props.fotos ?? [] : [], comCapa = items.some((i) => Boolean(i.posterUrl && (!props.desfocarPrevia || i.posterLimpo)))
+  useOnce(() => void trackEvent('premiere_first_picture', { surface, seconds: Math.round((Date.now() - shownAt.current) / 1000), pictures: fotos.length, from: fotos.length ? 'early' : comCapa ? 'cover' : 'clip' }), fotos.length > 0 || comCapa || ready > 0)
   const pct = props.progress == null ? null : Math.max(3, Math.min(100, Math.round(props.progress)))
   const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme
   if (props.layout === 'fluxo') return <EsperaNoFluxo rotulo={`Your ${NOUN[surface]} is being made`} frase={props.status ?? props.now?.text ?? props.title} titulo={props.title} agora={props.status ? props.now?.text : null}
     itens={items} prontas={ready} limpa={i => Boolean(i.posterLimpo && i.posterUrl)} proteger={Boolean(props.desfocarPrevia)} aviso={props.notify !== false ? <PremiereNotify surface={surface} /> : null}
-    depoisDoTitulo={props.afterTitle} perguntas={perguntas} rodape={props.footnote} tempo={props.wait} podeSair={props.canLeave}>{props.children}</EsperaNoFluxo>
+    depoisDoTitulo={props.afterTitle} perguntas={perguntas} rodape={props.footnote} tempo={props.wait} podeSair={props.canLeave} fotos={fotos}>{props.children}</EsperaNoFluxo>
   if (props.layout === 'palco') {
     // a cena grande: a que a pessoa tocou na fileira; senão a mais recente pronta; senão a que está sendo filmada agora
     const ultimaPronta = [...items].reverse().find((i) => i.status === 'ready')

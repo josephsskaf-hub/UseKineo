@@ -1,0 +1,67 @@
+// FOTO-NA-ESPERA-2712 — as fotos do próprio filme entram na tela de espera assim que passam na conferência, sem esperar o pedido inteiro voltar.
+// O servidor já registra cada foto aprovada com o número da cena; aqui se escolhe o que a tela mostra. Módulo puro.
+export const FOTOS_DA_ESPERA_2712 = true as boolean
+/** A primeira foto fica pronta bem antes do pedido voltar. Antes disso não há o que perguntar; depois do limite, a sala segue sem ela. */
+export const ANTES_DE_PERGUNTAR_MS = 20_000
+export const ENTRE_PERGUNTAS_MS = 4_000
+export const LIMITE_DAS_PERGUNTAS_MS = 180_000
+const MAXIMO = 4
+
+export type FotoDaEspera = { cena: number; url: string }
+
+const endereco = (x: unknown): x is string => typeof x === 'string' && x.length < 2048 && /^https:\/\/[^\s"'<>\\]+$/.test(x)
+const numero = (x: unknown): number | null => { const n = typeof x === 'number' || typeof x === 'string' ? Number(x) : NaN; return Number.isInteger(n) && n >= 1 && n <= 40 ? n : null }
+
+/** Uma foto por cena, na ordem da história: só a que passou na conferência; se a cena foi refeita, a mais nova. `linhas` vem da mais velha para a mais nova. */
+export function fotosAprovadas2712(linhas: readonly { metadata?: unknown }[]): FotoDaEspera[] {
+  const porCena = new Map<number, string>()
+  for (const l of linhas) {
+    const m = (l?.metadata && typeof l.metadata === 'object' ? l.metadata : {}) as Record<string, unknown>, cena = numero(m.cena)
+    if (cena !== null && m.estado_final === 'PASS' && endereco(m.url_final)) porCena.set(cena, m.url_final)
+  }
+  return emOrdem(porCena)
+}
+const emOrdem = (porCena: Map<number, string>): FotoDaEspera[] => [...porCena].sort(([a], [b]) => a - b).slice(0, MAXIMO).map(([cena, url]) => ({ cena, url }))
+
+/** O que a tela recebeu do servidor, conferido de novo. */
+export function listaDeFotos2712(x: unknown): FotoDaEspera[] {
+  const porCena = new Map<number, string>()
+  for (const f of Array.isArray(x) ? x : []) {
+    const o = (f && typeof f === 'object' ? f : {}) as Record<string, unknown>, cena = numero(o.cena)
+    if (cena !== null && endereco(o.url)) porCena.set(cena, o.url)
+  }
+  return emOrdem(porCena)
+}
+/** Guarda as que já chegaram e acrescenta as novas. Nada novo = a mesma lista, e a tela não se redesenha. */
+export function juntaFotos2712(vistas: readonly FotoDaEspera[], novas: readonly FotoDaEspera[]): FotoDaEspera[] {
+  const faltam = novas.filter((n) => !vistas.some((v) => v.url === n.url && v.cena === n.cena))
+  return faltam.length ? [...vistas, ...faltam] : vistas as FotoDaEspera[]
+}
+/** As que a pessoa pode ver: de cada cena, a mais nova que a conferência de segurança liberou. A anterior fica até a nova ser liberada. */
+export function fotosNitidas2712(vistas: readonly FotoDaEspera[], conferidas: Readonly<Record<string, boolean>>): FotoDaEspera[] {
+  const porCena = new Map<number, string>()
+  for (const f of vistas) if (conferidas[f.url] === true) porCena.set(f.cena, f.url)
+  return emOrdem(porCena)
+}
+
+/** As fotos valem enquanto mostram mais do que a sala mostraria: um clipe nítido vale mais que elas; um clipe ainda borrado, não. */
+export function mostraAsFotos2712(fotos: number, itens: readonly { capaNitida: boolean; clipeNitido: boolean }[]): boolean {
+  return fotos > 0 && !itens.some((i) => i.clipeNitido) && fotos > itens.filter((i) => i.capaNitida).length
+}
+
+/** Pergunta de tempos em tempos pelas fotos do pedido em andamento, até alguém parar ou o tempo acabar. Devolve como parar. Nunca lança. */
+export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[]) => void; antes?: number; busca?: typeof fetch }): () => void {
+  const parar = new AbortController(), comeco = Date.now()
+  let relogio: ReturnType<typeof setTimeout>
+  const pergunta = async () => {
+    const g = o.geracao()
+    try {
+      const r = g ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal }) : null
+      const lista = r?.ok ? listaDeFotos2712((await r.json() as { fotos?: unknown }).fotos) : []
+      if (!parar.signal.aborted && lista.length && g === o.geracao()) o.recebe(lista)
+    } catch { /* sem foto, a sala segue como estava */ }
+    if (!parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
+  }
+  relogio = setTimeout(pergunta, o.antes ?? ANTES_DE_PERGUNTAR_MS)
+  return () => { parar.abort(); clearTimeout(relogio) }
+}
