@@ -1,9 +1,10 @@
 // TROCA-SOBE-E-DESCE-2612 — quantos créditos uma troca de plano dá: a cota do plano novo menos a MAIOR cota já dada no mesmo período pago, nunca menos que zero. Descer e subir de novo não soma outra vez,
 // e subir por etapas soma só o que falta. A maior cota do período mora na metadata da própria assinatura na Stripe, escrita na mesma chamada que troca o plano, com a data até quando o período está
 // pago: renovou, a data muda e a conta recomeça. Sem a marca vale a cota do plano em que a conta está. As cotas entram por argumento, na regra com que a assinatura foi vendida.
-// SUBIDA-MES-NOVO-2612 (CEO, 26/12) — subir para uma cota que este mês ainda não teve começa um mês novo no dia: a pessoa paga o plano novo menos os dias do antigo que não usou, e o que é do plano no
+// SUBIDA-MES-NOVO-2612 (CEO, 26/12) — subir para uma cota que este mês ainda não teve começa um mês novo no dia: a pessoa paga o plano novo menos o que sobrou do atual (descontoDaSubida2712.ts), e o que é do plano no
 // saldo vai à cota inteira do novo. Voltar a um plano que ela já teve neste mês não é isso: segue sem cobrança e sem crédito, no mesmo mês.
 import { creditosNaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
+import { DIFERENCA_DEVOLVIDA_EVENTO, diferencaJaDevolvida } from '@/lib/credits/diferencaDevolvida2412'
 
 const COTA = 'period_quota'
 const PAGO_ATE = 'period_quota_paid_until'
@@ -63,13 +64,12 @@ const DIA_S = 86_400
 type Banco = { from(tabela: string): any } // eslint-disable-line @typescript-eslint/no-explicit-any
 type MesDaAssinatura = { current_period_start: number; latest_invoice?: string | { id?: string; status?: string | null; billing_reason?: string | null; status_transitions?: { paid_at?: number | null } | null } | null }
 /**
- * O que uma subida que começa o mês hoje dá, na unidade da conta: a cota nova menos o que ainda sobra da cota deste mês. O gasto do mês sai primeiro da cota do plano, então recarga, presente e o que
- * mais houver no saldo ficam por cima, inteiros. O episódio de uma temporada foi pago da reserva dela, e não conta. A diferença devolvida de um filme que saiu mais curto conta como gasta, a favor da
- * pessoa.
+ * O que uma subida que começa o mês hoje dá, na unidade da conta: a cota nova menos o que ainda sobra da cota deste mês (`sobra`, de `cota`). O gasto do mês sai primeiro da cota do plano, então
+ * recarga, presente e o que mais houver no saldo ficam por cima, inteiros. O episódio de uma temporada foi pago da reserva dela, e não conta. O que um filme mais curto devolveu não foi gasto.
  * 'renovando' = a cota deste mês ainda está para entrar (a Stripe não cobrou, ou o aviso dela não chegou): espera, para as duas não se somarem. 'sem pagar' = a cobrança deste mês foi anulada (uma
- * pausa, por exemplo), e a Stripe descontaria dias que ninguém pagou. null = não deu para ler.
+ * pausa, por exemplo), e não há mês pago de onde descontar. null = não deu para ler.
  */
-export async function creditosDaSubida(db: Banco, input: { userId: string; sub: MesDaAssinatura; cotaNova: number; jaDada: number; saldo: number; naConta: RegraDoCredito; agora: number }): Promise<number | 'renovando' | 'sem pagar' | null> {
+export async function creditosDaSubida(db: Banco, input: { userId: string; sub: MesDaAssinatura; cotaNova: number; jaDada: number; saldo: number; naConta: RegraDoCredito; agora: number }): Promise<{ ganha: number; cota: number; sobra: number } | 'renovando' | 'sem pagar' | null> {
   const fatura = typeof input.sub.latest_invoice === 'object' ? input.sub.latest_invoice : null
   if (fatura?.billing_reason === 'subscription_cycle') {
     if (fatura.status !== 'paid') return fatura.status === 'draft' || fatura.status === 'open' ? 'renovando' : 'sem pagar'
@@ -78,13 +78,17 @@ export async function creditosDaSubida(db: Banco, input: { userId: string; sub: 
     if (!entrou.data && input.agora - (fatura.status_transitions?.paid_at ?? input.agora) < 3 * DIA_S) return 'renovando' // depois disso a Stripe já desistiu de avisar
   }
   const desde = new Date(input.sub.current_period_start * 1000).toISOString()
-  const [cobrancas, episodios] = await Promise.all([
+  const [cobrancas, episodios, devolvidas] = await Promise.all([
     db.from('credit_debits').select('render_id, amount, credit_rule').eq('user_id', input.userId).eq('kind', 'video').is('refunded_at', null).gte('created_at', desde),
     db.from('season_charges').select('render_id').eq('user_id', input.userId).gte('created_at', desde),
+    db.from('events').select('metadata').eq('user_id', input.userId).eq('name', DIFERENCA_DEVOLVIDA_EVENTO).gte('created_at', desde),
   ])
-  if (cobrancas.error || episodios.error) return null
+  if (cobrancas.error || episodios.error || devolvidas.error) return null
   const daTemporada = new Set((episodios.data as { render_id: string }[]).map((e) => e.render_id))
-  const gasto = (cobrancas.data as { render_id: string; amount: number; credit_rule: string | null }[])
-    .reduce((soma, c) => (daTemporada.has(c.render_id) ? soma : soma + creditosNaRegra(c.amount, lerRegraDoCredito(c.credit_rule), input.naConta)), 0)
-  return Math.max(0, input.cotaNova - Math.min(Math.max(0, input.saldo), Math.max(0, input.jaDada - gasto)))
+  const voltou = (ref: string, debito: number) => Math.max(0, ...(devolvidas.data as { metadata: { billing_reference?: unknown } | null }[]).filter((d) => d.metadata?.billing_reference === ref).map((d) => diferencaJaDevolvida(d.metadata, debito)))
+  const gastos: Record<RegraDoCredito, number> = { filme: 0, segundo: 0 }
+  for (const c of cobrancas.data as { render_id: string; amount: number; credit_rule: string | null }[]) if (!daTemporada.has(c.render_id)) gastos[lerRegraDoCredito(c.credit_rule)] += c.amount - voltou(c.render_id, c.amount)
+  const gasto = creditosNaRegra(gastos.filme, 'filme', input.naConta) + creditosNaRegra(gastos.segundo, 'segundo', input.naConta)
+  const sobra = Math.min(Math.max(0, input.saldo), Math.max(0, input.jaDada - gasto))
+  return { ganha: Math.max(0, input.cotaNova - sobra), cota: input.jaDada, sobra }
 }

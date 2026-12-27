@@ -8,7 +8,7 @@
 //
 //   · SUBIDA (assinatura mensal ATIVA para um plano acima do que ela já teve neste mês): SUBIDA-MES-NOVO-2612, decidida
 //       pela CEO em 26/12, a mesma regra para todos os planos. Os nomes e as chaves ainda dizem "business", de quando só
-//       ele cobrava no dia. A Stripe cobra AGORA o plano novo cheio menos os dias que a pessoa não usou do antigo, e o mês
+//       ele cobrava no dia. A Stripe cobra AGORA o plano novo cheio menos o que sobrou do atual (descontoDaSubida2712.ts), e o mês
 //       novo começa hoje (billing_cycle_anchor 'now' + 'always_invoice' + 'error_if_incomplete': cartão recusado ou 3DS
 //       pendente = nada muda, 402). O plano e os créditos entram juntos quando a FATURA DA TROCA está paga, pela função do
 //       banco grant_purchase_2612: na própria resposta da rota e também no aviso da fatura (invoice.payment_succeeded,
@@ -36,8 +36,10 @@ export const BUSINESS_TIER = 'business' as const
 /** De onde se sobe para o Business (e para onde se desce dele): a escada self-serve. */
 export const BUSINESS_SWITCH_LADDER: readonly CheckoutTier[] = ['starter', 'basic', 'pro']
 
-/** Subida: cobra a proration AGORA, numa fatura própria (billing_reason 'subscription_update'). */
-export const BUSINESS_UPGRADE_PRORATION = 'always_invoice' as const
+/** Subida: a Stripe não faz rateio. O mês novo ('now') cobra AGORA, numa fatura própria (billing_reason 'subscription_update'), e o desconto é uma linha nossa nela. */
+export const BUSINESS_UPGRADE_PRORATION = 'none' as const
+/** O produto da casa que dá nome a essa linha na fatura (houseProductFor: id fixo, criado uma vez). */
+export const PLAN_ADJUSTMENT = 'adjustment' as const
 /** Subida: cartão recusado / 3DS pendente = a Stripe NÃO aplica a troca (402). Nada de assinatura pela metade. */
 export const BUSINESS_UPGRADE_PAYMENT_BEHAVIOR = 'error_if_incomplete' as const
 /** Descida: na virada do período, sem rateio (nada devolvido, nada cobrado hoje). */
