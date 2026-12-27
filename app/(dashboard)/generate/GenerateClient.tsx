@@ -24831,7 +24831,9 @@ function UpgradeModal({
               This video needs {purchaseFit.requiredCredits} credits. You have {purchaseFit.balance}.
             </strong>
             <span style={{ display: 'block', color: '#a7f3d0', fontSize: '0.76rem', lineHeight: 1.4, marginTop: 2 }}>
-              Add {purchaseFit.shortfall} more — the first highlighted option below covers the full request.
+              {isSubscriber || !purchaseFit.recommended
+                ? <>You need {purchaseFit.shortfall} more {purchaseFit.shortfall === 1 ? 'credit' : 'credits'} to finish this video.</>
+                : <>Add {purchaseFit.shortfall} more — the first highlighted option below covers the full request.</>}
             </span>
           </div>
         )}

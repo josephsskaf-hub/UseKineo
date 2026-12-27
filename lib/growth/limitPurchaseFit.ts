@@ -24,11 +24,8 @@ export type LimitPurchaseFit = {
   fittingTopupIds: TopupId[]
   recommended: LimitPurchaseChoice | null
   /**
-   * KINEO-TOPUP-OFERTA-2026-09-06 — se o COBRADOR venderia recarga a esta
-   * conta. Falso => `fittingTopupIds` vem VAZIO e `recommended` nunca e um
-   * pacote. O /api/stripe/checkout recusa recarga fora de Creator/Studio com
-   * 403 `topup_requires_creator_plus`; ate hoje este modulo recomendava
-   * exatamente esse 403 para quem nao tinha plano nenhum.
+   * Só abrange os pacotes avulsos antigos. A recarga do assinante está
+   * em /api/billing/recarga-assinante, com elegibilidade própria.
    */
   topupPurchasable: boolean
   /** KINEO-CREDITO-POR-SEGUNDO-2612 — só na regra nova: o preço deste pedido depois de assinar, para contar quantos filmes o plano faz. */
@@ -103,17 +100,10 @@ export function calculateLimitPurchaseFit(input: {
   const safeRequired = Math.ceil(requiredCredits)
   const shortfall = safeRequired - safeBalance
 
-  // A subscriber already has a recurring plan. We do not claim that buying a
-  // second plan changes or immediately re-grants that subscription; only
-  // one-time credits are recommended for this account state.
-  // KINEO-TOPUP-OFERTA-2026-09-06 — o Starter e assinante E NAO pode comprar
-  // recarga (TOPUP_ELIGIBLE_PLANS = basic/pro). Com a regra antiga ele saia
-  // desta funcao com fittingPlanIds=[] E um pacote recomendado que o checkout
-  // recusa: a UNICA conta do produto que ficava sem NENHUMA saida comprável.
-  // Para ele as saidas sao os planos ACIMA do dele, nunca um segundo Starter.
-  const planCandidates: LimitPurchasePlanTier[] = isSubscriber
-    ? (topupPurchasable ? [] : SELF_SERVE_TIERS.filter((tier) => tier !== 'starter'))
-    : SELF_SERVE_TIERS
+  // Para quem assina, o crédito disponível na troca vem da prévia do
+  // servidor, nunca da concessão integral de uma primeira mensalidade.
+  // SubscriberUpgradeNudge já lê a recarga do titular e o próximo degrau.
+  const planCandidates: LimitPurchasePlanTier[] = isSubscriber ? [] : SELF_SERVE_TIERS
   const fittingPlanIds = planCandidates.filter(
     (tier) => safeBalance + firstPurchaseCredits(tier, input.regra) >= Math.max(safeRequired, Math.ceil(input.requiredNaCompra ?? 0)),
   )
