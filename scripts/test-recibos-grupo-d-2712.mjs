@@ -100,13 +100,16 @@ function checkWindows(file, removed, expectedLines, anchors) {
     }
   }
 }
-checkWindows(compose, [161, 162, 167, 2014, 2152, 2153, 2154, 2155, 2156, 2163], {
+// A cadeia também desfaz o teto de 05/11 em compose (linhas 2582 e 2583).
+checkWindows(compose, [161, 162, 167, 2014, 2152, 2153, 2154, 2155, 2156, 2163, 2582], {
   12: "import { captionFontFor, DEFAULT_CAPTION_FONT, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17",
   2230: "    if (Array.isArray(karaokeWords) && karaokeWords.length > 1 && duration > 0.3) {",
+  2583: "  let totalDuration = clamp(Math.ceil(masterDuration * 10) / 10, hasAvatar ? 3 : 5, 90)",
 }, [
   "import { captionFontFor, DEFAULT_CAPTION_FONT, isRtlLanguage",
   "let ACTIVE_CAPTION_RTL = false",
   "text: captionUpper(text ?? ''),",
+  "let totalDuration = clamp(Math.ceil(masterDuration * 10) / 10, hasAvatar ? 3 : 5, hasAvatar ? 90 : 120)",
 ])
 checkWindows(status, [61, 143, 144, 145, 173, 174, 175, 176, 177, 178, 603, 1235, 1236, 1237, 1238, 1239, 1240, 1241, 1258], {
   148: "}): Promise<{ ok: boolean; id?: string; error?: string; duplicate?: boolean; title?: string | null }> {",
