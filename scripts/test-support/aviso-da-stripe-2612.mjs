@@ -30,13 +30,13 @@ function rota(troca) {
   const chave = troca ? troca[0] : ''; if (montados.has(chave)) return montados.get(chave)
   class Relogio extends Date { constructor(...a) { if (a.length) super(...a); else super(atual.hora.agora) } static now() { return atual.hora.agora } }
   const source = (a, t) => { if (!troca || troca[1] !== a) return t; assert.equal(t.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única`); return t.replace(troca[2], () => troca[3]) }
-  const L = createOfflineLoader({ source, globals: { Date: Relogio, setTimeout: (f) => setTimeout(f, 0) }, env: { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', STRIPE_WEBHOOK_SECRET: 'z' }, mocks: {
-    'next/server': { NextResponse: { json: (body, i) => ({ status: i?.status ?? 200, body }) } }, '@supabase/supabase-js': { createClient: () => ({ from: (t) => atual.banco.from(t) }) },
+  const L = createOfflineLoader({ source, globals: { Date: Relogio, setTimeout: (f) => setTimeout(f, 0), console: { log() {}, warn() {}, error: (...a) => (atual.erros ??= []).push(a.join(' ')) } }, env: { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', STRIPE_WEBHOOK_SECRET: 'z' }, mocks: {
+    'next/server': { NextResponse: { json: (body, i) => ({ status: i?.status ?? 200, body }) } }, '@supabase/supabase-js': { createClient: () => ({ from: (t) => atual.banco.from(t), rpc: (nome, args) => atual.banco.rpc(nome, args) }) },
     '@/lib/stripe': { stripe: { webhooks: { constructEvent: (corpo) => JSON.parse(corpo) }, subscriptions: { retrieve: async (id) => copia(atual.subs[id]) } } },
   } })
   const R = L('app/api/stripe/webhook/route.ts'); montados.set(chave, R); return R
 }
-/** Entrega um aviso. O mesmo `id` de novo = a Stripe repetindo o mesmo aviso. */
+/** Entrega um aviso. O mesmo `id` de novo = a Stripe repetindo o mesmo aviso. `m.erros` = o que a rota escreveu como erro. */
 export async function avisa(m, tipo, objeto, id = 'evt_' + ++serie) {
   atual = m; const R = rota(m.troca), corpo = JSON.stringify({ id, type: tipo, created: Math.floor(m.hora.agora / 1000), data: { object: objeto } })
   const r = await R.POST({ text: async () => corpo, headers: { get: () => 'assinado' } }); return { status: r.status, body: copia(r.body), id }
