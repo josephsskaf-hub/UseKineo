@@ -24,7 +24,9 @@ const CASOS_DA_PORTA = [['all', false, false, true], ['all', false, true, true],
 
 const MOD = 'lib/acaoAteOFim3011.ts', K4 = 'lib/kling4Trial.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
-const BASE_K4 = lf(execFileSync('git', ['show', `origin/main:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
+// KINEO-ABRE-ESQUECIDAS-2712 — o aviso da recusa (KINEO-SALDO-GUARDA-FILME-2512) já está na main desde 25/12: o recibo tira o mesmo trecho dos DOIS lados. Só do lado novo, este teste ficava vermelho em toda árvore, sem mudança nenhuma.
+const BASE_K4 = semSaldoGuarda2512(lf(execFileSync('git', ['show', `origin/main:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 })))
+const k4PresoAoRecibo = (texto) => { const k4 = semSaldoGuarda2512(texto); return k4 === BASE_K4 || deltaMotoresGuias0812Exato(k4, BASE_K4, K4) }
 const carrega = (trocas = {}) => { const ld = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (trocas[rel] ? trocas[rel](lf(text)) : text) }); return { A: ld('@/' + MOD), K: ld('@/' + K4) } }
 const P = (x) => `Photoreal film. ${x}, no readable text, letters, numbers, labels or signage anywhere in the frame. Mouth closed, no speaking.`
 const PLANOS = [P('A hand opens an old drawer'), P('A pair of lungs glows inside a chest'), P('Red blood cells rush through a vein'), P('A close-up of fingernails under soft light')]
@@ -48,8 +50,11 @@ function checagens({ A, K }, rota) {
   ok(mp(com).every((p) => Array.from(p.prompt).length <= 512), 'A2 plano acima de 512 code points')
   ok(!mp(hoje)[mp(hoje).length - 1].prompt.includes(A.FRASE_ACAO_ATE_O_FIM), 'A2 sem a frase não é o de hoje')
   ok(JSON.stringify(A.planosComAcaoAteOFim(PLANOS, undefined)) === JSON.stringify(PLANOS) && JSON.stringify(A.planosComAcaoAteOFim(PLANOS, { ...t, voiceovers: FALAS.slice(1) })) === JSON.stringify(PLANOS), 'A2 sem timing (ou de outro tamanho) deveria devolver os planos')
-  { const k4Hoje = semSaldoGuarda2512(lf(fs.readFileSync(K4, 'utf8'))) // KINEO-MOTORES-GUIAS-0812 [CEO 08/12]: + o recibo EXATO dos guias (o mesmo que o test-k4-despacho-0211 aceita); edição a mais continua reprovando
-    ok(k4Hoje === BASE_K4 || deltaMotoresGuias0812Exato(k4Hoje, BASE_K4, K4), 'A2 lib/kling4Trial.ts mudou (preso pelo recibo do test-k4-despacho-0211)') }
+  { const k4Hoje = lf(fs.readFileSync(K4, 'utf8')) // KINEO-MOTORES-GUIAS-0812 [CEO 08/12]: + o recibo EXATO dos guias (o mesmo que o test-k4-despacho-0211 aceita); edição a mais continua reprovando
+    ok(k4PresoAoRecibo(k4Hoje), 'A2 lib/kling4Trial.ts mudou (preso pelo recibo do test-k4-despacho-0211)')
+    ok(!k4PresoAoRecibo(k4Hoje + '\n// edição a mais\n') && !k4PresoAoRecibo(k4Hoje.replace('no readable text', 'readable text')), 'A2 o recibo aceitou uma edição a mais em lib/kling4Trial.ts') }
+  // A6 · [KINEO-ABRE-ESQUECIDAS-2712] com a limpeza do último plano aberta ao cliente, plano sem nada a limpar só ganha a frase: igual ao de antes, letra por letra
+  ok(A.LIMPEZA_FINAL_V8_1012 === 'public' && JSON.stringify(A.comAcaoAteOFim(PLANOS, [3, 3, 3, 6], { modoLimpezaV8: 'off' })) === JSON.stringify(r) && JSON.stringify(A.planosComAcaoAteOFim(PLANOS, t, { modoLimpezaV8: 'off' })) === JSON.stringify(A.planosComAcaoAteOFim(PLANOS, t)), 'A6 a limpeza mexeu em plano sem nada a limpar')
   // A4 · [revisor 30/11] perto do teto o plano fica como está (o montador cortava a proteção "no readable text…" para caber a frase)
   { const longo = P('A slow aerial shot follows a lone fishing boat crossing a grey, wind-whipped bay at dawn while seagulls circle above the mast and a lighthouse blinks on the distant cliff, the crew in yellow raincoats pulling heavy nets over the side as waves break against the hull')
     const r2 = A.comAcaoAteOFim([PLANOS[0], longo], [6, 9])

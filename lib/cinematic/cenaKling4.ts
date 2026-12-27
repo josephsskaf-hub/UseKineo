@@ -76,6 +76,9 @@ export const PLANOS_DO_FILME_GRATIS: ReadonlyArray<readonly [string, string]> = 
   ['alto', 'High-angle shot looking down over the scene, slow descending crane move'],
 ]
 const FRASE: Record<string, string> = Object.fromEntries(PLANOS_DO_FILME_GRATIS)
+/** KINEO-CAMERA-DO-MOLDE-2712 — o molde do último plano, como ele entra e sem a câmera parada: a limpeza do fim (lib/acaoAteOFim3011.ts) tira só ela. Quem reconhece o molde no plano pronto aceita as duas formas. */
+export const MOLDE_DO_FIM_2712 = FRASE.final
+export const MOLDE_DO_FIM_SEM_CAMERA_2712 = MOLDE_DO_FIM_2712.replace(/, slow pull-back$/, '')
 const CLOSE_CURTO_2612 = FRASE.close.split(', ').slice(0, 2).join(', ').length
 /** Preferência por posição: abertura médio; meio detalhe; fecho o momento final com o sujeito reconhecível (nunca close, nunca encolhe objeto pequeno). */
 const PREFERENCIA: Record<'abertura' | 'meio' | 'fecho', ReadonlyArray<string>> = {
