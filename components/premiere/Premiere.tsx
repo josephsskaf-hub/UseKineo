@@ -104,9 +104,12 @@ export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
     if (aoApertar) void trackEvent('premiere_notify_push', { surface, ok, version: FILME_PRONTO_0912_VERSION })
   }
   useEffect(() => {
-    const agora = readPerm()
-    setPerm(agora); setDeclined(readDeclined())
-    if (agora === 'granted') void inscrever(false)
+    const confere = () => { const agora = readPerm(); setPerm(agora); if (agora === 'granted') void inscrever(false) }
+    confere(); setDeclined(readDeclined())
+    // A resposta pode vir de outro lugar da tela (a caixinha antes de gerar) com esta sala já aberta.
+    let vivo = true, estado: PermissionStatus | null = null
+    void navigator.permissions?.query({ name: 'notifications' as PermissionName }).then((s) => { if (vivo) { estado = s; s.addEventListener('change', confere) } }).catch(() => {})
+    return () => { vivo = false; estado?.removeEventListener('change', confere) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const naLingua = useNaLingua(), noun = NOUN[surface]

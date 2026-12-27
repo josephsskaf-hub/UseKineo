@@ -63,7 +63,8 @@ async function confere(a) {
   assert.match(a.palco, /const ok = await inscreverAviso2712\(\)\n\s+setInscrito\(ok\)/)
   // No clique: pede, mede a resposta e inscreve na hora. Quem já tinha dado a permissão é inscrito ao abrir a espera.
   assert.match(a.palco, /Notification\.requestPermission\(\)\) as Perm[\s\S]{0,260}'premiere_notify_opted'[^\n]*\n\s+if \(next === 'granted'\) await inscrever\(true\)/)
-  assert.match(a.palco, /if \(agora === 'granted'\) void inscrever\(false\)/)
+  assert.match(a.palco, /const confere = \(\) => \{ const agora = readPerm\(\); setPerm\(agora\); if \(agora === 'granted'\) void inscrever\(false\) \}\n\s+confere\(\); setDeclined\(readDeclined\(\)\)/)
+  assert.match(a.palco, /if \(vivo\) \{ estado = s; s\.addEventListener\('change', confere\) \}[\s\S]{0,80}return \(\) => \{ vivo = false; estado\?\.removeEventListener\('change', confere\) \}/, 'a resposta dada na caixinha chega à sala aberta')
   assert.equal(a.palco.split('Notification.requestPermission(').length, 2, 'a permissão só é pedida no clique da pessoa')
   // A caixinha antes de gerar também inscreve, e só com o sim. O convite da espera só vem depois que o pedido foi aceito (regra de 21/12).
   const marca = async (permissao, marcada = true) => {
@@ -175,7 +176,8 @@ const estraga = [
   ['o pedido morre com a página', troca('inscricao', '    keepalive: true,\n', '')],
   ['promete avisar sem inscrição', troca('regra', "return inscrito ? 'ligado' : 'aba'", "return 'ligado'")],
   ['o clique não inscreve', troca('palco', "          if (next === 'granted') await inscrever(true)\n", '')],
-  ['a permissão antiga não inscreve', troca('palco', "    if (agora === 'granted') void inscrever(false)\n", '')],
+  ['a permissão antiga não inscreve', troca('palco', " if (agora === 'granted') void inscrever(false) }", ' }')],
+  ['a sala não percebe o sim dado na caixinha', troca('palco', "s.addEventListener('change', confere)", '')],
   ['a caixinha pede e não inscreve', troca('caixinha', "if (permission === 'granted') void inscreverAviso2712()", '')],
   ['a caixinha inscreve sem o sim', troca('caixinha', "if (permission === 'granted') void inscreverAviso2712()", 'void inscreverAviso2712()')],
   ['o convite promete antes do aceite', troca('tela', 'generationAttemptRef.current && !pendingFilm)}', 'generationAttemptRef.current)}')],
