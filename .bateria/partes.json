@@ -1,0 +1,8 @@
+[
+ [
+  "test-assinante-sobe-2026-10-06.mjs",
+  "test-troca-de-plano-2026-09-09.mjs",
+  "test-troca-business-2026-10-10.mjs",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs cobrancaConfirmada"
+ ]
+]
