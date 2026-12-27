@@ -191,6 +191,9 @@ const cenas = {
     await m.em(VIRADA + 40 * DIA); const id = await m.pessoa({ video_credits: 0, credit_rule: 'segundo' }), t = doAno(id); ok(await m.app(t, id), 'o ano por segundo'); await m.em(VIRADA + 72 * DIA); await m.poe(id, 0)
     for (const cols of ['credit_rule']) for (const tabela of ['profiles', 'apple_subscriptions']) { m.espia.le = async (q, c) => (q === tabela && c === cols ? { data: null, error: { code: '57014' } } : undefined); const r = await m.rotina(); m.espia.le = undefined; igual(meus(r, t), [[], [[null, 'credit_rule_unavailable']]], tabela); assert.equal(await m.saldo(id), 0) }
     igual(meus(await m.rotina(), t), [[[1, 60]], []]); assert.equal(await m.saldo(id), 60)
+    // no ambiente de teste não há recarga, nem pela rotina nem chamando a função: o crédito dele só entra pela compra, com lista e teto
+    await m.em(VIRADA + 80 * DIA); const s = await m.pessoa({ credit_rule: 'segundo', video_credits: 0 }); await m.um("insert into public.apple_sandbox_accounts (user_id, expires_at) values ($1, public.relogio() + interval '5 days') returning 1 n", [s]); const u = { ...doAno(s), environment: 'Sandbox', productId: 'com.usekineo.app.studio.yearly' }; ok(await m.app(u, s), 'o ano no teste'); assert.equal(await m.saldo(s), 320); await m.poe(s, 0); await m.em(VIRADA + 115 * DIA)
+    igual(meus(await m.rotina(), u), [[], []], 'sem recarga no teste'); igual((await m.um("select public.apple_refill_month_2712('Sandbox', $1, 1, 320, 'segundo') r", [u.originalTransactionId])).r, { state: 'not_due' }); assert.equal(await m.saldo(s), 0)
     for (const errado of ['null', "'outra'"]) await assert.rejects(m.um(`select public.apple_refill_month_2712('Production', 'x', 1, 60, ${errado})`), /invalid input/)
   },
 
@@ -356,6 +359,8 @@ const CONTRAPROVAS = [
   ['o ano lê a marca antes da conta', ANO, 'cotaDaRenovacaoApple(admin, row.user_id, product, ref)', "admin.from('apple_subscriptions').select('credit_rule').eq('original_transaction_id', ref.original).maybeSingle().then(async (l: { data: { credit_rule: string | null } | null }) => { const c = await cotaDaRenovacaoApple(admin, row.user_id as string, product, ref); return l.data?.credit_rule ? c : { ...c, creditos: c.unidade === 'segundo' ? 60 : 40 } })", 'ano'],
   ['o ano não diz a unidade certa', ANO, 'p_unit: cota.unidade', "p_unit: 'segundo'", 'ano'],
   ['o ano chama a recarga sem conferir', ANO, "call('apple_refill_month_2712', { ...args, p_month: month, p_credits: cota.creditos, p_unit: cota.unidade })", "call('apple_refill_month', { ...args, p_month: month, p_credits: cota.creditos })", 'ano'],
+  ['o banco recarrega o ano no ambiente de teste', TESTE, "  if p_environment is distinct from 'Production' then return jsonb_build_object('state', 'not_due'); end if;\n", '', 'ano'],
+  ['a rotina tenta recarregar o ano do ambiente de teste', ANO, "row.environment !== 'Production' || ", '', 'ano'],
   ['a conta que mudou no ano passa por feita', ANO, "if (r.state === 'changed') failed.push", "if (r.state === 'nunca') failed.push", 'ano'],
   ['o banco não confere a regra na recarga', TESTE, "if found and regra <> p_unit then return jsonb_build_object('state', 'changed'); end if;", '', 'ano'],
   ['o teste vale para qualquer conta', APPLY, "p.environment === 'Sandbox' && !(p.userId && (await deps.sandboxAllowed(p.userId)))", 'false', 'teste'],
