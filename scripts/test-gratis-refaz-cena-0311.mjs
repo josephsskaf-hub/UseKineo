@@ -272,7 +272,7 @@ const roda = async (Gm, opts) => { const h = harness(Gm, opts); const fim = awai
   checa('M7 sem a lista de países, conta de fora (IN) ganharia a refação (vermelho)', await Sm.primeiroFilmeGratis0311({ db: fakeDb(), userId: 'u1', renderId: 'r1', claim: claimK4('IN') }) === true)
 }
 {
-  const { G: Gm } = carrega({ [F.gate]: (t) => troca(t, "if ((decision.identity || state.refazCena0311?.motivo === 'epoca') && d.submitStill)", 'if (decision.identity && d.submitStill)') })
+  const { G: Gm } = carrega({ [F.gate]: (t) => troca(t, "if ((decision.identity || state.refazCena0311?.motivo === 'epoca' || scene.fotoComFolha) && d.submitStill)" /* SO-A-FOTO-QUE-VAI-2712 */, 'if (decision.identity && d.submitStill)') })
   const { h } = await roda(Gm, { source: fonteClassica(), scenes: cenasClassicas(PROMPTS_GUSTAVO), judgments: [epocaG, limpa], comFolha: true })
   checa('M8 sem refazer o still com folha na época, o clipe sairia do still de jeans (vermelho)', h.calls.still.length === 0 && h.calls.scene[0]?.imageUrl === null)
 }
