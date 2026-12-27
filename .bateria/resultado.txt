@@ -1,0 +1,46 @@
+execucao 52065860179 · tipos success · montagem success
+
+## RESUMO
+total 2 · verdes 0 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-zz-memoria-2712.mjs
+
+## NOS_DOIS
+test-ficha-fiel-2612.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-zz-memoria-2712.mjs
+21: 0x143da1e  [node]
+22: 0x143bf23  [node]
+23: 0x143da1e  [node]
+24: 0x143bf23  [node]
+25: 0x143da1e  [node]
+26: 0x143bf23  [node]
+27: 0x143da1e  [node]
+28: 0x143bf23  [node]
+29: 0x143da1e  [node]
+30: 0x143bf23  [node]
+31: 0x143da1e  [node]
+32: 0x143f367  [node]
+33: 0x14401af  [node]
+34: 0x1433bc0  [node]
+35: 0x1433fa5  [node]
+36: 0x1459c64  [node]
+37: 0x1065ef3  [node]
+38: 0x1066ccf  [node]
+39: 0xc9b6d6  [node]
+40: 0xcb49d4  [node]
+41: 0xcb4d21 v8::Context::FromSnapshot(v8::Isolate*, unsigned long, v8::DeserializeInternalFieldsCallback, v8::ExtensionConfiguration*, v8::MaybeLocal<v8::Value>, v8::MicrotaskQueue*, v8::DeserializeContextDataCallback, v8::DeserializeAPIWrapperCallback) [node]
+42: 0x91abb6 node::contextify::ContextifyContext::CreateV8Context(v8::Isolate*, v8::Local<v8::ObjectTemplate>, node::SnapshotData const*, v8::MicrotaskQueue*) [node]
+43: 0x91b4cc node::contextify::ContextifyContext::New(node::Environment*, v8::Local<v8::Object>, node::contextify::ContextOptions*) [node]
+44: 0x91b7d6 node::contextify::ContextifyContext::MakeContext(v8::FunctionCallbackInfo<v8::Value> const&) [node]
+45: 0x7f113fd8f1be
