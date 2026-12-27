@@ -3,7 +3,7 @@
 //
 // Foto errada com texto certo não conta: o motor lê o texto, e quem pintou a foto foi outro. A exceção é a foto de abertura, quando ela vai ao motor.
 // Os mesmos dois leitores baratos do conferente das fotos, com o mesmo desempate, numa pergunta só para o filme inteiro: assim eles comparam uma cena com a outra ("dez anos mais velho").
-// Por enquanto só a sonda usa isto (app/api/admin/sonda-conferente, `fotos: true`): nenhum filme muda.
+// Quem usa: a sonda (app/api/admin/sonda-conferente, `fotos: true`) e a rota do filme, que manda reescrever a cena reprovada (lib/cinematic/cenaReescrita2712.ts).
 import { citacaoNoTexto } from '@/lib/juizDoPlano'
 import { DESEMPATE_2712, DOIS_LEITORES_2712 } from '@/lib/cinematic/olhoDoConferente2712'
 import { LEITORES_2712, olharPelaFal2712, type Leitor2712, type Olhada2712 } from '@/lib/cinematic/olhoDaFal2712'
@@ -16,8 +16,8 @@ export type Errado2712 = 'assunto' | 'quem' | 'versao' | 'objeto' | 'estilo'
 const ERRADO: Readonly<Record<string, Errado2712>> = { subject: 'assunto', who: 'quem', version: 'versao', object: 'objeto', look: 'estilo' }
 export type Onde2712 = 'foto' | 'texto' | 'os_dois'
 const ONDE: Readonly<Record<string, Onde2712>> = { picture: 'foto', text: 'texto', both: 'os_dois' }
-/** citou = as palavras que o leitor copiou estão mesmo no pedido ou na fala. onde null = ele não disse onde está o erro, ou se contradisse: a pista fica guardada, e a cena fica em dúvida. */
-export interface Apontada2712 { cena: number; errado: Errado2712; citou: boolean; onde: Onde2712 | null }
+/** citou = as palavras que o leitor copiou estão mesmo no pedido ou na fala. onde null = ele não disse onde está o erro, ou se contradisse: a pista fica guardada, e a cena fica em dúvida. palavras = as que ele copiou: vão ao escritor da cena, e nunca à resposta da sonda nem a um evento. */
+export interface Apontada2712 { cena: number; errado: Errado2712; citou: boolean; onde: Onde2712 | null; palavras: string }
 
 export const SISTEMA_DA_FOTO_2712 = 'You are the last check of a very short film before it is filmed. A person asked for it (REQUEST). The film has a few SHOTS. For each shot you get its LINE (what the voice says while the shot is on the screen, in any language), its TEXT (what the film crew will be told to film) and a PICTURE '
   + '(a quick sketch that a painter made from the same idea; the crew never sees it, unless it says that it opens the film).\n'
@@ -60,7 +60,7 @@ export function lerFotos2712(cru: string, e: FilmeVisto2712): { apontou: Apontad
     const q = x && typeof x === 'object' ? x as Record<string, unknown> : {}, cena = numeroDe(q.shot), errado = decisaoDe(q)
     if (!Number.isInteger(cena) || cena < 1 || cena > n || errado === undefined) continue
     const lugar = limpa(q.where).toLowerCase(), onde = errado && Object.prototype.hasOwnProperty.call(ONDE, lugar) ? ONDE[lugar] : null, palavras = limpa(q.words)
-    const nova = errado ? { cena, errado, citou: palavras.length >= 2 && citacaoNoTexto(palavras, `${e.pedido} ${e.cenas[cena - 1].fala}`), onde } : null, ja = vistas.get(cena)
+    const nova = errado ? { cena, errado, citou: palavras.length >= 2 && citacaoNoTexto(palavras, `${e.pedido} ${e.cenas[cena - 1].fala}`), onde, palavras: palavras.slice(0, 160) } : null, ja = vistas.get(cena)
     if (!ja) { vistas.set(cena, { errado, onde, decidida: !errado || onde !== null, apontada: nova }); continue }
     // a segunda resposta sobre a mesma cena tem de dizer o mesmo, no erro e no lugar
     if (ja.errado !== errado || ja.onde !== onde) { const pista = ja.apontada ?? nova; ja.decidida = false; ja.apontada = pista && { ...pista, onde: null } }
@@ -71,8 +71,8 @@ export function lerFotos2712(cru: string, e: FilmeVisto2712): { apontou: Apontad
 /** A cena está errada mesmo: a cópia existe, e o erro chega ao motor. */
 export const contaErro2712 = (a: Apontada2712, abre: boolean): boolean => a.citou && a.onde !== null && (a.onde !== 'foto' || (abre && a.cena === 1))
 
-/** 'incompleta' = um leitor não falou de todas as cenas: o que ele calou não é aprovação. 'desempate_mudo' = os dois discordam e o terceiro não respondeu sobre a cena em disputa. */
-export type Como2712 = 'concordam' | 'desempate' | 'desempate_mudo' | 'incompleta' | 'um_so' | 'nenhum'
+/** 'incompleta' = um leitor não falou de todas as cenas: o que ele calou não é aprovação. 'desempate_mudo' = os dois discordam e o terceiro não respondeu sobre a cena em disputa. 'em_disputa' = os dois discordam, e ninguém esperou pelo terceiro. */
+export type Como2712 = 'concordam' | 'desempate' | 'desempate_mudo' | 'em_disputa' | 'incompleta' | 'um_so' | 'nenhum'
 export interface OlharDoFilme2712 { leitor: Leitor2712; apontou: Apontada2712[] | null; /** de quantas cenas ele falou */ lidas: number; ms: number; usd: number; erro: string | null }
 /** reprovadas = as cenas que dois leitores apontam; null = não dá para dizer: não conta como filme bom, e no filme nada muda. duvida = as cenas em disputa que ninguém desempatou. As pistas ficam em `olhares`. */
 export interface VereditoDasFotos2712 { reprovadas: number[] | null; duvida: number[]; como: Como2712; olhares: OlharDoFilme2712[]; usd: number; ms: number }
@@ -87,8 +87,8 @@ const bytes = (t: string): number => { let n = 0; for (let i = 0; i < t.length; 
 export const custoMaximoDaPergunta2712 = (leitor: Leitor2712, o: { sistema: string; pergunta: string; fotos: number; detalhe: 'low' | 'high' }): number =>
   (bytes(o.sistema) + bytes(o.pergunta) + 200 + o.fotos * (o.detalhe === 'high' ? 1_700 : 1_200)) * LEITORES_2712[leitor].entrada + tokensDe(leitor) * LEITORES_2712[leitor].saida
 
-/** Quais cenas a pessoa diria que não pediu. Nunca lança. */
-export async function conferirFotos2712(e: FilmeVisto2712, d: Deps2712 = {}): Promise<VereditoDasFotos2712> {
+/** quando = o terceiro olha 'depois', só se os dois discordam; 'junto', ao mesmo tempo; ou 'nunca'. aosDois = recebe o que os dois já decidem, com a cena em disputa em dúvida, antes de o terceiro responder. */
+async function conferir(e: FilmeVisto2712, d: Deps2712, quando: 'depois' | 'junto' | 'nunca', aosDois: (v: VereditoDasFotos2712) => void = () => undefined): Promise<VereditoDasFotos2712> {
   const agora = d.agora ?? Date.now, t0 = agora(), texto = textoDoFilme2712(e), fotos = e.cenas.slice(0, CENAS_MAX).map((c) => c.foto), sistema = d.sistema ?? SISTEMA_DA_FOTO_2712, detalhe = d.detalhe ?? 'low'
   const umaVez = async (leitor: Leitor2712, pergunta: string): Promise<OlharDoFilme2712> => {
     const maximo = custoMaximoDaPergunta2712(leitor, { sistema, pergunta, fotos: fotos.length, detalhe }), nada = { leitor, apontou: null, lidas: 0, ms: 0, usd: 0 }
@@ -109,14 +109,30 @@ export async function conferirFotos2712(e: FilmeVisto2712, d: Deps2712 = {}): Pr
   const pronto = (reprovadas: number[] | null, como: Como2712, olhares: OlharDoFilme2712[], duvida: number[] = []): VereditoDasFotos2712 => ({ reprovadas, duvida, como, olhares, usd: olhares.reduce((s, o) => s + o.usd, 0), ms: Math.round(agora() - t0) })
   if (!fotos.length || fotos.some((f) => !f)) return pronto(null, 'nenhum', [])
   try {
+    const terceiro = quando === 'junto' ? olhar(DESEMPATE_2712) : null
+    terceiro?.catch(() => null)
     const dois = await Promise.all(DOIS_LEITORES_2712.map(olhar)), valem = (o: OlharDoFilme2712): number[] => (o.apontou ?? []).filter((x) => contaErro2712(x, e.abre)).map((x) => x.cena)
     if (dois.some((o) => !o.apontou)) return pronto(null, dois.some((o) => o.apontou) ? 'um_so' : 'nenhum', dois)
     if (!dois.every(inteira)) return pronto(null, 'incompleta', dois)
     const [a, b] = dois.map(valem), juntas = a.filter((c) => b.includes(c)), soUm = [...new Set([...a, ...b])].filter((c) => !juntas.includes(c))
     if (!soUm.length) return pronto(juntas, 'concordam', dois)
-    const c = await olhar(DESEMPATE_2712)
+    const aDois = pronto(juntas, 'em_disputa', dois, soUm.sort((x, y) => x - y))
+    if (quando === 'nunca') return aDois
+    aosDois(aDois)
+    const c = await (terceiro ?? olhar(DESEMPATE_2712))
     // o terceiro também tem de falar de todas; calado, a cena em disputa fica em dúvida, e o filme só está decidido se os dois já concordavam em outra
     if (!inteira(c)) return pronto(juntas.length ? juntas : null, 'desempate_mudo', [...dois, c], soUm.sort((x, y) => x - y))
     return pronto([...juntas, ...valem(c).filter((x) => soUm.includes(x))].sort((x, y) => x - y), 'desempate', [...dois, c])
   } catch { return pronto(null, 'nenhum', []) }
+}
+/** Quais cenas a pessoa diria que não pediu, com os dois leitores rápidos e o terceiro só para desempatar. Nunca lança. */
+export const conferirFotos2712 = (e: FilmeVisto2712, d: Deps2712 = {}): Promise<VereditoDasFotos2712> => conferir(e, d, 'depois')
+/** O mesmo, sem desempate: a cena em disputa fica em dúvida. */
+export const conferirADois2712 = (e: FilmeVisto2712, d: Deps2712 = {}): Promise<VereditoDasFotos2712> => conferir(e, d, 'nunca')
+/** O filme que está para sair: os três olham ao mesmo tempo. `dois` = o que os rápidos decidem (uns 3 s). `tres` = com o voto do terceiro, que leva uns 9: só vale para quem já ia esperar por outra coisa. */
+export function olharFotos2712(e: FilmeVisto2712, d: Deps2712 = {}): { dois: Promise<VereditoDasFotos2712>; tres: Promise<VereditoDasFotos2712> } {
+  let entrega: (v: VereditoDasFotos2712) => void = () => undefined
+  const dois = new Promise<VereditoDasFotos2712>((ok) => { entrega = ok }), tres = conferir(e, d, 'junto', entrega)
+  void tres.then(entrega)
+  return { dois, tres }
 }
