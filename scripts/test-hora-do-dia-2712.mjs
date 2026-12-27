@@ -76,6 +76,7 @@ function provar(m) {
   // L — a palavra solta não manda: com a hora da fala ela combina, ou o pedido se cala
   const dec = (d, frase, quadros = null) => H.horaDoPlano2712([{ frases: [frase], descricoes: [d] }], quadros, { cena: 0 }), solta = (d, hora, x = {}) => dec(d, { ...f(hora), ...x }).h?.hora ?? null
   for (const [d, hora, certo] of [
+    ['Ana opens a box in a windowless room with no daylight.', 'midday', null], ['A windowless room, a box on a table.', 'midday', null], ['An office without any windows, papers in piles.', 'morning', null], ['A steel vault, rows of drawers.', 'afternoon', null], ['A robot rolls along the ocean floor.', 'dawn', null], ['A windowless room, a box on a table.', 'night', 'fala'], ['A room with tall windows, a box on a table.', 'midday', 'fala'], ['A horse vaults over the fence.', 'midday', 'fala'], ['A cave mouth, sunlight on the rocks.', 'midday', 'midday'],
     ['A kitchen, one warm lamp lit over the table.', 'night', 'fala'], ['A living room lit by a single lamp, rain on the window.', 'night', 'fala'], ['A basement lit by a bare bulb.', 'midday', null], ['A dimly lit office.', 'morning', null], ['A bright kitchen, sunlight on the floor.', 'night', 'day'], ['A kitchen at sunset, plates on the table.', 'night', 'sunset'],
     ['Flashback: a girl and her father on a sunny pier.', 'night', 'day'], ['Flashback: a girl and her father on a pier.', 'night', null], ['In her memory, the garden is full of children.', 'night', null], ['INT. SCHOOLROOM - MEMORY. Chalk dust drifts.', 'dusk', null], ['A lighthouse on a cliff.', 'night', 'fala'], ['Sunlight on a wall.', 'morning', 'morning'], ['Waves in the moonlight.', 'dusk', 'dusk'], ['Waves in the moonlight.', 'midday', 'night'],
     ['EXT. PIER - NIGHT. A boat.', 'midday', 'night'], ['INT. KITCHEN - DAY. A cup.', 'night', 'day'], ['INT. CAFE - 4 P.M. A cup of coffee.', 'night', 'afternoon'], ['INT. TRAIN - 1 A.M. Passengers sleep.', 'midday', 'night'], ['An empty road the hour before dawn.', 'night', 'night'], ['The beach just after sunset.', 'morning', 'dusk'], ['The sun sinks behind the hills.', 'midday', 'sunset'], ['A street from dawn to midnight.', 'morning', null], ['The harbour under a sky ablaze in orange and pink.', 'midday', 'sunset'], ['A girl crosses an empty bridge in the small hours.', 'midday', 'night'], ['The sun directly overhead, a potter at her wheel.', 'night', 'midday'], ['A single candle burns on a stone shelf.', 'midday', null], ['He recalls the smell of lemon cake.', 'night', null],
@@ -201,6 +202,9 @@ const muda = (rel, de, para) => ({ rel, de, para }), MUTANTES = [
   muda(MOD, 'f && !f.semCeu && (', 'f && ('),
   muda(MOD, '(d.luz.horas && (!fala || !d.luz.horas.includes(fala.hora)))', 'false'),
   muda(MOD, '(d.luz.lampada && fala && HORAS_DE_SOL.includes(fala.hora))', 'false'),
+  muda(MOD, "if (fala.hora !== 'night' && d.luz.fechada)", 'if (false)'),
+  muda(MOD, "if (fala.hora !== 'night' && d.luz.fechada)", 'if (d.luz.fechada)'),
+  muda(MOD, 'fechada: !horas && SEM', 'fechada: SEM'),
   muda(MOD, '(d.luz.lembranca && !f?.propria)', 'false'),
   muda(MOD, '(d.luz.lembranca && !f?.propria)', 'd.luz.lembranca'),
   muda(MOD, 'if (mostrada && !perto(mostrada, fala.hora))', 'if (false)'),

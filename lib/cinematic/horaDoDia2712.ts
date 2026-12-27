@@ -187,7 +187,9 @@ const ehPalavra = (t: string, de: number, ate: number): boolean => {
 /** "3 A.M." e "4:30 pm" na descrição, pela hora do relógio. */
 const RELOGIO_2712 = /\b(1[0-2]|0?[1-9])(?::[0-5]\d)? ?([ap])\.? ?m\b\.?/gi
 const doRelogio = (n: number, tarde: boolean): readonly Hora2712[] => { const h = (n % 12) + (tarde ? 12 : 0); return h < 5 || h >= 20 ? ['night'] : h < 7 ? ['dawn', 'morning'] : h < 12 ? ['morning'] : h < 13 ? ['midday'] : h < 17 ? ['afternoon'] : ['dusk', 'sunset', 'afternoon', 'night'] }
-export interface LuzDaDescricao2712 { /** as horas que cabem no que a descrição diz; [] = ela diz mais de uma; null = não diz hora */ horas: readonly Hora2712[] | null; /** só palavras fracas dizem a hora */ fraca: boolean; lampada: boolean; lembranca: boolean }
+/** Lugar que não vê a luz de fora: sem janela, sem luz do dia, debaixo da terra, no fundo do mar ou no espaço. */
+const SEM_LUZ_DE_FORA_2712 = /\b(?:windowless|(?:no|without|not a single)(?: (?:any|a))?(?: [\w-]+)? windows?|(?:no|without|zero|(?:shut|cut|sealed) off from)(?: (?:any|the|natural|direct|outside|trace of|hint of)){0,2} (?:day ?light|sun ?light|natural light|outside light)|under ?ground|basements?|cellars?|bunkers?|catacombs?|crypts?|tombs?|caves?|caverns?|mine ?shafts?|dungeons?|sewers?|tunnels?|(?:bank|steel|sealed) vaults?|vault door|ocean floor|sea ?floor|sea ?bed|deep sea|outer space|space station|spaceships?)\b/i
+export interface LuzDaDescricao2712 { /** as horas que cabem no que a descrição diz; [] = ela diz mais de uma; null = não diz hora */ horas: readonly Hora2712[] | null; /** só palavras fracas dizem a hora */ fraca: boolean; lampada: boolean; lembranca: boolean; /** o lugar não vê a luz de fora, e a descrição não fala de luz nenhuma do céu */ fechada: boolean }
 const HORAS_DE_SOL: readonly Hora2712[] = ['morning', 'midday', 'afternoon', 'day']
 /** As palavras de luz da descrição. Não mandam: conferem a hora que os leitores provaram. */
 export function luzDaDescricao2712(descricao: string | null | undefined): LuzDaDescricao2712 {
@@ -203,7 +205,7 @@ export function luzDaDescricao2712(descricao: string | null | undefined): LuzDaD
   const lampada = LAMPADA_2712.test(String(descricao ?? ''))
   // sol e escuridão na mesma descrição ("the daytime shift", numa sala "pitch black"): a palavra de sol pode ser de outra coisa, e só confirma
   if (horas && lampada && (horas as readonly Hora2712[]).some((h) => HORAS_DE_SOL.includes(h))) fraca = true
-  return { horas, fraca: !!horas && fraca, lampada, lembranca: LEMBRANCA_2712.test(String(descricao ?? '')) }
+  return { horas, fraca: !!horas && fraca, lampada, lembranca: LEMBRANCA_2712.test(String(descricao ?? '')), fechada: !horas && SEM_LUZ_DE_FORA_2712.test(String(descricao ?? '')) }
 }
 /** A descrição lida que é a deste plano: o texto do plano traz mais coisa (estilo, elenco, regras), e a casa troca uma palavra ou outra. */
 function quadroDoPlano(descricao: string, quadros: readonly QuadroLido2712[] | null | undefined): Hora2712 | null {
@@ -226,7 +228,7 @@ export interface OndeDaHora2712 { cena: number; /** qual das descrições da cen
  * `daDescricao` = a descrição já fala da luz (a foto não precisa de mais nada).
  */
 export function horaDoPlano2712(cenas: readonly CenaDaHora2712[], quadros: readonly QuadroLido2712[] | null | undefined, onde: OndeDaHora2712): { h: HoraDoPlano2712 | null; daDescricao: boolean } {
-  const nada = { horas: null, fraca: false, lampada: false, lembranca: false }
+  const nada = { horas: null, fraca: false, lampada: false, lembranca: false, fechada: false }
   const le = (texto: string | undefined): { hora: Hora2712 | null; briga: boolean; luz: LuzDaDescricao2712 } => {
     const luz = texto ? luzDaDescricao2712(texto) : nada, lida = texto ? quadroDoPlano(texto, quadros) : null, briga = !!lida && !!luz.horas?.length && !luz.fraca && !luz.horas.includes(lida)
     return { hora: briga ? null : lida, briga, luz }
@@ -237,6 +239,8 @@ export function horaDoPlano2712(cenas: readonly CenaDaHora2712[], quadros: reado
   const fala = f && !f.semCeu && (f.dita || !HORAS_DE_SOL.includes(f.hora)) ? f : null
   if (d.briga || (d.luz.horas && (!fala || !d.luz.horas.includes(fala.hora))) || (d.luz.lampada && fala && HORAS_DE_SOL.includes(fala.hora)) || (d.luz.lembranca && !f?.propria)) return { h: null, daDescricao: true }
   if (!fala) return { h: null, daDescricao: false }
+  // a sala sem janela não recebe o sol da fala; a noite não acende nada lá dentro, e fica
+  if (fala.hora !== 'night' && d.luz.fechada) return { h: null, daDescricao: true }
   // a fala não diz a hora desta frase, e desde a última vez que disse uma descrição mostrou outra: não se sabe mais que horas são
   const antes = cenas.slice(0, onde.cena).map((c) => c.frases?.length ?? 0), aqui = antes.reduce((x, y) => x + y, 0) + (onde.frase ?? 0), todas = cenas.flatMap((c) => c.frases ?? [])
   const dita = todas.slice(0, aqui + 1).findLastIndex((x) => x.propria)
