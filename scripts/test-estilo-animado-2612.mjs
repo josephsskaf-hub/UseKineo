@@ -43,7 +43,7 @@ const REAL = [
 const ficha = (nome, quem) => `Photoreal film. A magical forest at night, with ${nome} near the trees. Identity: ${nome}, exactly as the author wrote: "${quem}"; a real person filmed in photorealistic live action. Mouth closed, no speaking.`
 const suite = (troca = {}) => {
   const L = createOfflineLoader({ source: (r, t) => troca[r] ?? lf(t) }), N = L(CENA), T = L(TELA), E = L(ESC)
-  for (const t of DESENHO) { assert.equal(N.deriveStyleAnchor(t).look, 'animated3d', t); assert.equal(N.looksLikeDrawnRequest(t), true, t); assert.equal(T.suggestedFilmLook(t), 'animated3d', t) }
+  for (const t of DESENHO) { assert.equal(N.deriveStyleAnchor(t).look, 'animated3d', t); assert.equal(N.looksLikeDrawnRequest(t), true, t); assert.equal(T.suggestedFilmLook(t, { comoEsta: true }) /* ESTILO-MOSTRADO-2712: a tela lê o roteiro colado como o servidor */, 'animated3d', t) }
   for (const t of REAL) { assert.equal(N.deriveStyleAnchor(t).look, 'photoreal', t); assert.equal(N.looksLikeDrawnRequest(t), false, t) }
   assert.equal(N.deriveStyleAnchor(DESENHO[0], undefined, 'photoreal').look, 'photoreal', 'quem escolheu realista na tela manda')
   // o caminho da rota: o roteiro não diz estilo nenhum, e o pedido vive só na ideia da pessoa

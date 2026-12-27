@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
-const MOD = 'lib/cinematic/formatoInteiro2612.ts', TRAVA = 'lib/cinematic/elencoTrava.ts', TELA = 'lib/cinematic/filmLook2511.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
+const MOD = 'lib/cinematic/formatoInteiro2612.ts', TRAVA = 'lib/cinematic/elencoTrava.ts', DO_LOOK = 'lib/cinematic/textoDoLook2712.ts' /* ESTILO-MOSTRADO-2712: textoDoLook mora aqui, e elencoTrava reexporta */, TELA = 'lib/cinematic/filmLook2511.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = t => t.replace(/\r\n/g, '\n')
 const NOVO = ' || pedeObraAnimada2612(t, true)', NA_OBRA = 'lib/cinematic/estiloBlocos2412.ts'
 const mundo = (troca = null, semNovo = false) => {
@@ -191,7 +191,7 @@ function prova(g, comNovo = true) {
   // a tela marca o que o servidor faz
   assert.equal(g.F.suggestedFilmLook('Vertical, estilo película animada 3D.'), 'animated3d')
   assert.equal(g.F.suggestedFilmLook('Style: blocky Roblox-like figures.'), 'animated3d')
-  assert.equal(g.F.suggestedFilmLook('Ultra-realistic 3D medical animation of a knee.'), 'animated3d', 'a régua antiga da tela continua mandando no que ela já reconhecia')
+  assert.equal(g.F.suggestedFilmLook('Ultra-realistic 3D medical animation of a knee.'), 'photoreal', 'ESTILO-MOSTRADO-2712: a tela acende o que o servidor faz com a ideia, e ele não lê isto como desenho')
   assert.equal(g.F.suggestedFilmLook('A lighthouse keeper on a cold night.'), 'photoreal')
   // sem o pedido inteiro, lê a ideia que chegou; com os 600 da tela só, o que vem depois não existe
   assert.equal(g.T.textoDoLook(ROTEIRO, 'Krótki film animowany.'), ROTEIRO + '\n3D animated film')
@@ -219,9 +219,9 @@ const MUTANTES_DO_NOVO = [
   [NA_OBRA, '  if (LOGO_DEPOIS_2612.test(depois)) return true\n', ''], [NA_OBRA, '!DE_QUE_FALA_2612.test(antes) && ', ''],
 ]
 const MUTANTES = [
-  [TRAVA, "typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal", 'ideiaOriginal'],
-  [TRAVA, 'return inteiro ? `${prompt}\\n${inteiro}` : prompt', 'return prompt'],
-  [TELA, "return !inteiro ? 'photoreal' : inteiro === 'anime style' ? 'anime' : 'animated3d'", "return 'photoreal'"],
+  [DO_LOOK, "typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal", 'ideiaOriginal'],
+  [DO_LOOK, 'return inteiro ? `${prompt}\\n${inteiro}` : prompt', 'return prompt'],
+  [TELA, "textoDoLook('', text, text)", "''"],
   [MOD, ' || !pedido2612(f.antes, m[0], f.depois)', ''], [MOD, "  if (realismoForte(t)) return ''\n", ''], [MOD, 'if (CENA.test(antes) || PASSA_EM.test(depois)) return false', ''], [MOD, String.raw` && MEIO.test(depois.replace(/[:;]\s*$/, ''))`, ''], [MOD, 'return ABRE.test(antes) && ', 'return '], [MOD, '!EVITA.test(m[0]) && ', ''], [MOD, 'if (o) return MEIO.test(antes.slice(o.index + o[0].length))', 'if (o) return true'], [MOD, String.raw`|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})`, ''], [MOD, String.raw`(?:[\s:,;–—-]+[\p{L}]+){0,3}?[\s:,;–—-]+r[eé]alis\p{L}*`, 'nunca'], [MOD, ' && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)', ''],
   [MOD, 'REALISMO.test(f.toda) || ', ''], [MOD, 'EVITA.test(f.antes) || ', ''], [MOD, ' || DE_OUTRA_COISA.test(t.slice(fim))', ''],
   [MOD, "if (acha(t, BLOCOS)) return 'Roblox-style 3D animated film'", ''], [MOD, "if (acha(t, ANIME)) return 'anime style'", ''],

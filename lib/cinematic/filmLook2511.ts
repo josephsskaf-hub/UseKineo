@@ -1,5 +1,7 @@
-import { deriveStyleAnchor, looksLikeDrawnRequest } from './sceneStyle'
-import { formatoDoPedidoInteiro2612 } from './formatoInteiro2612' // KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612 — a tela marca o que o servidor vai fazer
+import { deriveStyleAnchor, lineArtBrief15, type StyleLook } from './sceneStyle'
+import { textoDoLook } from './textoDoLook2712'
+import { decidirRomanceAdulto } from './romanceGuard'
+import { parseUserScript } from '../scriptParser'
 
 export type FilmLook = 'photoreal' | 'animated3d' | 'anime'
 export type FilmLookMode = 'off' | 'internal'
@@ -9,9 +11,21 @@ export function filmLookEnabled(internal: boolean, mode: FilmLookMode = FILM_LOO
   return mode === 'internal' && internal
 }
 
-export function suggestedFilmLook(text: string): FilmLook {
-  if (deriveStyleAnchor(text).look === 'anime') return 'anime'
-  if (looksLikeDrawnRequest(text)) return 'animated3d'
-  const inteiro = formatoDoPedidoInteiro2612(text)
-  return !inteiro ? 'photoreal' : inteiro === 'anime style' ? 'anime' : 'animated3d'
+export interface ModoDoPedido2712 { /** "Use my script as is": o texto já é o roteiro */ comoEsta?: boolean; /** 15 s no Standard, narrado: o traço 2D pedido no fim do texto */ traco15?: boolean }
+/** ESTILO-MOSTRADO-2712 — o estilo que o servidor vai dar a este pedido, pela mesma função dele (a rota: deriveStyleAnchor(textoDoLook(roteiro, ideia, pedido inteiro)), e o traço 2D dos 15 s).
+ *  Com a ideia na caixa o roteiro ainda não existe, e quem decide é só ela: "an animated fox" solto não é pedido de desenho no servidor, e aqui também não. */
+export function estiloDoServidor2712(text: string, modo: ModoDoPedido2712 = {}): StyleLook {
+  const roteiro = modo.comoEsta === true || parseUserScript(text).hasMarkers
+  if (modo.traco15 && lineArtBrief15(text, text, true)) return 'illustration'
+  return deriveStyleAnchor(roteiro ? textoDoLook(text, undefined) : textoDoLook('', text, text)).look
+}
+/** Os cartões da tela. Preto e branco é filmagem; ilustração é desenho. */
+const CARTAO_2712: Record<StyleLook, FilmLook> = { photoreal: 'photoreal', noir: 'photoreal', animated3d: 'animated3d', illustration: 'animated3d', anime: 'anime' }
+/** `pede`: o que o texto pede. `vai`: o que o filme vai ter, porque romance entre adultos é sempre realista no servidor. */
+export function leituraDoEstilo2712(text: string, modo: ModoDoPedido2712 = {}): { pede: FilmLook; vai: FilmLook } {
+  const pede = CARTAO_2712[estiloDoServidor2712(text, modo)]
+  return { pede, vai: pede !== 'photoreal' && decidirRomanceAdulto(text).ativo ? 'photoreal' : pede }
+}
+export function suggestedFilmLook(text: string, modo: ModoDoPedido2712 = {}): FilmLook {
+  return leituraDoEstilo2712(text, modo).vai
 }

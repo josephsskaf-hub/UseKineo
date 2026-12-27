@@ -90,6 +90,16 @@ async function rodar(fontes = {}, so = null) {
     checa('desenho mostra desenho', imagens(t).length === 4 && imagens(t).every(i => desenhos.some(n => i.includes('/' + n + '-'))) && antes.every(i => !desenhos.some(n => i.includes('/' + n + '-'))))
     await t.clicar(gerarBotao, 'Generate')
     checa('o pedido leva o estilo escolhido', sai(t).searchParams.get('look') === 'animated3d' && sai(t).searchParams.get('prompt') === TEXTO)
+    // ESTILO-MOSTRADO-2712 — aceso é o estilo que o filme vai ter; só o toque vai no pedido, inclusive no cartão que já estava aceso
+    const acesos = t => t.achar(com('data-sv-tipo')).filter(b => b.props['aria-pressed']).map(b => b.props['data-sv-tipo']).join()
+    const f = await montar({ ideia: TEXTO }); await f.clicar(com('data-sv-tipo', 'photoreal'), 'Film'); await f.clicar(gerarBotao, 'Generate')
+    checa('tocar em Film aceso também é escolher', acesos(f) === 'photoreal' && sai(f).searchParams.get('look') === 'photoreal')
+    const s = await montar({ ideia: TEXTO }); await s.clicar(gerarBotao, 'Generate'); checa('sem toque, nada vai no pedido', acesos(s) === 'photoreal' && !sai(s).searchParams.has('look'))
+    const d = await montar({ ideia: TEXTO }); await d.escrever(ideia, 'A 3D cartoon about a brave fox.', 'ideia')
+    checa('o texto que pede desenho passa a luz para Cartoon, com exemplos de desenho', acesos(d) === 'animated3d' && imagens(d).length === 4 && imagens(d).every(i => desenhos.some(n => i.includes('/' + n + '-'))))
+    await d.clicar(gerarBotao, 'Generate'); checa('e o pedido segue sem estilo: o servidor lê o mesmo texto', d.log.pushes.length === 1 && !sai(d).searchParams.has('look'))
+    const { LOTE1_NICHES } = d.m('lib/seo/paginasLote1'), c = await montar({ ideia: LOTE1_NICHES.cartoon.ideas[0], intent_campaign: 'push63_niche_cartoon' }, { visitante: true, conta: () => null })
+    checa('quem chega da página de cartoon vê Cartoon aceso', acesos(c) === 'animated3d')
   }
   if (caso('formato')) {
     const t = await montar({ ideia: TEXTO, aspect: '16:9' })
@@ -217,7 +227,10 @@ const MUTANTES = [
   ['o clique não gera', 'vazia', TELA, 'if (temTexto) gerar()\n', 'if (temTexto) seguir()\n'],
   ['frases não viram legendas', 'vazia', PECAS, '...(frases[i] ? { texto: frases[i], quem }', '...(false ? { texto: frases[i], quem }'],
   ['Cartoon apaga o texto', 'estilo', TELA, 'escolher={trocarEstilo}', "escolher={x => { trocarEstilo(x); c.escrever('') }}"],
-  ['Cartoon não muda o estilo', 'estilo', PECAS, 'if (look !== x.look) escolher(x.look)', ''],
+  ['Cartoon não muda o estilo', 'estilo', PECAS, 'onClick={() => escolher(x.look)}', 'onClick={() => {}}'],
+  ['tocar no aceso não conta', 'estilo', PECAS, 'onClick={() => escolher(x.look)}', 'onClick={() => { if (look !== x.look) escolher(x.look) }}'],
+  ['a luz não segue o texto', 'estilo', SIMPLES, 'const look = selectedLook ?? lido?.vai ?? null', "const look = selectedLook ?? (showFilmStyle ? 'photoreal' as const : null)"],
+  ['a luz vai no pedido sem toque', 'estilo', SIMPLES, '...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled()', '...(look ? { look } : {}), ...(filmVoiceEnabled()'],
   ['desenho com foto de filme', 'estilo', TELA, "const doEstilo = desenho ? cenasDe('cartoon') : CENAS", 'const doEstilo = CENAS'],
   ['a foto tocada não faz nada', 'formato', TELA, 'i => { if (cenas[i]) abrirCena(cenas[i].nome) }', '() => {}'],
   ['a foto troca o texto da pessoa', 'formato', TELA, 'abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined', 'abre ? undefined'],
