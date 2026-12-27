@@ -33,14 +33,16 @@ const SUBST_ABSTRATO_EDITORIAL_V8 = '(?:vastness|essence|beauty|mood|scale|feeli
 const SUBST_CAPTURING_ABSTRATO_V8 = '(?:vastness|essence|beauty|grandeur|serenity|solitude|wonder|awe|scale|mood|atmosphere|emotion|loneliness|melancholy|isolation|stillness|sense\\s+of|feeling\\s+of|spirit\\s+of\\s+(?:adventure|freedom|discovery|the\\s+era|the\\s+moment|hope|resilience|wonder))'
 const SUBST_REFLECTING_ABSTRATO_V8 = '(?:mood|emotion|solitude|loneliness|resilience|determination|triumph|melancholy|isolation|tension|harmony|contrast|inner\\s+peace|quiet\\s+strength|weight\\s+of|passage\\s+of\\s+time|sense\\s+of|feeling\\s+of|spirit\\s+of)'
 
-const ENCHIMENTO_SEMPRE_ABSTRATO_V8_RE = /,\s*(?:evoking|conveying|symboli[sz]ing|creating a sense of|hinting at)\b[^,.]*/giu
-const ENCHIMENTO_EDITORIAL_V8_RE = new RegExp(`,\\s*(?:representing|highlighting|emphasi[sz]ing|showcasing|suggesting)\\s+(?:(?:the|a|an|their|its|his|her)\\s+)?${ADJ_ABSTRATO_V8}${SUBST_ABSTRATO_EDITORIAL_V8}\\b[^,.]*`, 'giu')
-const ENCHIMENTO_CAPTURING_V8_RE = new RegExp(`,\\s*capturing\\s+(?:(?:the|a|an|their|its|his|her)\\s+)?${ADJ_ABSTRATO_V8}${SUBST_CAPTURING_ABSTRATO_V8}\\b[^,.]*`, 'giu')
-const ENCHIMENTO_REFLECTING_V8_RE = new RegExp(`,\\s*reflecting\\s+(?:(?:the|a|an|their|its|his|her)\\s+)?${ADJ_ABSTRATO_V8}${SUBST_REFLECTING_ABSTRATO_V8}\\b[^,.]*`, 'giu')
+// O enchimento acaba onde começa outra oração ("… as the camera pulls back") e não sai pela metade de uma lista ("evoking wonder, hope and joy"): aí o plano fica como está.
+const FIM_DO_ENCHIMENTO_2712 = String.raw`\b[^,.]*?(?=\s+(?:as|while|when|until)\b|[,.]|$)(?!,\s*(?:[\p{L}-]+\s+){0,2}[\p{L}-]+(?:,\s*(?:[\p{L}-]+\s+){0,2}[\p{L}-]+)*,?\s+and\s+(?:[\p{L}-]+\s+){0,2}[\p{L}-]+\s*(?:[.,]|$))`
+const ENCHIMENTO_SEMPRE_ABSTRATO_V8_RE = new RegExp(`,\\s*(?:evoking|conveying|symboli[sz]ing|creating a sense of|hinting at)${FIM_DO_ENCHIMENTO_2712}`, 'giu')
+const ENCHIMENTO_EDITORIAL_V8_RE = new RegExp(`,\\s*(?:representing|highlighting|emphasi[sz]ing|showcasing|suggesting)\\s+(?:(?:the|a|an|their|its|his|her)\\s+)?${ADJ_ABSTRATO_V8}${SUBST_ABSTRATO_EDITORIAL_V8}${FIM_DO_ENCHIMENTO_2712}`, 'giu')
+const ENCHIMENTO_CAPTURING_V8_RE = new RegExp(`,\\s*capturing\\s+(?:(?:the|a|an|their|its|his|her)\\s+)?${ADJ_ABSTRATO_V8}${SUBST_CAPTURING_ABSTRATO_V8}${FIM_DO_ENCHIMENTO_2712}`, 'giu')
+const ENCHIMENTO_REFLECTING_V8_RE = new RegExp(`,\\s*reflecting\\s+(?:(?:the|a|an|their|its|his|her)\\s+)?${ADJ_ABSTRATO_V8}${SUBST_REFLECTING_ABSTRATO_V8}${FIM_DO_ENCHIMENTO_2712}`, 'giu')
 const ACAO_FISICA_CONTENCAO_V8_RE = /\b(?:inside|into|within|under|beneath|behind|in a jar|in the jar|in a bottle|in the net|in a net|mid-flight|alive|trap(?:ped)?)\b/iu
 // KINEO-CAMERA-DO-MOLDE-2712 [CEO 27/12: "que ela não apaga câmera que a pessoa pediu"] — a única câmera que sai é a que o NOSSO molde do último plano pôs (cenaKling4, 'final'). Fora dele, "static shot", "locked-off
-// camera", "slow pull-back" ou "fades to black" pode ter vindo do pedido, escrito assim ou traduzido de qualquer língua, e o plano pronto não diz de quem é: fica. Nada se perde com isso: em 30 dias, os 23 últimos planos de
-// cliente com câmera parada no filme de 15 s eram todos do molde. As peças que reconhecem o molde (shotFidelity, visualMemory, finalShotAudit, cartoonShotContinuity) aceitam as duas formas; sem isso, a cor e a ação que
+// camera", "slow pull-back" ou "fades to black" pode ter vindo do pedido, escrito assim ou traduzido de qualquer língua, e o plano pronto não diz de quem é: fica.
+// As peças que reconhecem o molde (shotFidelity, visualMemory, finalShotAudit, cartoonShotContinuity) aceitam as duas formas; sem isso, a cor e a ação que
 // elas consertam voltavam ao erro no último plano.
 const semCameraDoMolde2712 = (t: string): string => t.split(`${MOLDE_DO_FIM_2712}. `).join(`${MOLDE_DO_FIM_SEM_CAMERA_2712}. `)
 

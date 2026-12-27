@@ -105,7 +105,11 @@ export function planoQueACenaJaTem(prompt: string, style?: StyleAnchor | null): 
   if (/tracking|dolly/.test(m)) return 'lateral'
   return 'camera'
 }
-const planoGratisDe = (corpo: string) => PLANOS_DO_FILME_GRATIS.find(([, f]) => corpo.startsWith(`${f}. `)) ?? null
+/** Reconhece o plano como nasceu e também o do fim já sem o recuo da câmera (lib/acaoAteOFim3011). A frase devolvida é a que está no texto. */
+const planoGratisDe = (corpo: string): readonly [string, string] | null => {
+  for (const [nome, f] of PLANOS_DO_FILME_GRATIS) for (const v of [f, f.replace(/, slow pull-back$/, '')]) if (corpo.startsWith(`${v}. `)) return [nome, v]
+  return null
+}
 
 /** Os planos do filme grátis inteiro: cena com plano próprio fica intocada; as outras ganham um plano de família que o filme ainda não tem. */
 export function eixosDoFilmeGratis(prompts: ReadonlyArray<string>, style?: StyleAnchor | null): string[] {

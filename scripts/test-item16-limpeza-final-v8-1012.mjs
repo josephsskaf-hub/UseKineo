@@ -110,6 +110,12 @@ function checagens({ A, K, C }, rotaSrc) {
   }
 
   // 6. Higiene de pontuação (zero "., " / ";," / ".." / espaço duplo) e proteção no COMEÇO preservada
+  // o enchimento sai sem levar a câmera pedida, e uma lista não fica pela metade
+  const sem = (t) => A.limparDesfechoEstaticoV8('Photoreal film. ' + t + ', no readable text anywhere. Mouth closed, no speaking.', { ativo: true })
+  ok(sem('She opens the old door, evoking wonder as the camera pulls back').includes('She opens the old door as the camera pulls back') , 'V8-9 a câmera pedida saiu junto: ' + sem('She opens the old door, evoking wonder as the camera pulls back'))
+  ok(sem('A long tracking shot follows the runner, capturing the vastness of the land while the sun rises').includes('follows the runner while the sun rises'), 'V8-9 a oração seguinte saiu junto')
+  for (const t of ['The child smiles at the sea, evoking wonder, hope and joy', 'The child smiles at the sea, evoking wonder, hope, and joy']) ok(sem(t).includes('evoking wonder, hope'), 'V8-9 lista pela metade: ' + sem(t))
+  ok(!/evoking/iu.test(sem('The child runs to the sea, evoking wonder')) && !/evoking/iu.test(sem('The child runs to the sea, evoking wonder, then stops')), 'V8-9 deixou de limpar o caso comum')
   const pontoAntes = 'Photoreal film. Wide shot of a wooden boat crossing the bay., evoking quiet awe, no readable text anywhere. Mouth closed, no speaking.'
   const limpoPonto = A.limparDesfechoEstaticoV8(pontoAntes, { ativo: true })
   ok(!/evoking/iu.test(limpoPonto) && !/\.,|\.;|;,|\.\s*\.|\s{2,}/u.test(limpoPonto) && limpoPonto.includes('no readable text anywhere'), `V8-7 pontuação quebrou: ${limpoPonto}`)
