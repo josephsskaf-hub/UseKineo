@@ -27,6 +27,7 @@ import { cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena 
 import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import Ideias from './Ideias'
+import PedidoParado from './PedidoParado'
 import { EtiquetaDoProximo, HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'
 import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
 
@@ -269,6 +270,9 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const rotulo = t(gratis ? 'First film free' : c.checkingAccount ? 'Checking credits…' : 'Generate video')
   const ideiasProntas = IDEIAS_DE_FILME.map((i, n) => ({ id: i.id, texto: t(i.frase), filme: i.id, dados: { 'data-cx-ideia': i.id }, usar: () => usarIdeia(i.id, i.frase, n + 1) }))
 
+  // Com a foto de uma pessoa o preço é outro, e só o botão o sabe: a linha fica no que é certo.
+  const parado = c.parado && (advanced.starActive || advanced.surcharge ? { ...c.parado, faltam: null, cabe: null } : c.parado)
+
   if (VIVO) {
     const desenho = estilo === 'animated3d' || estilo === 'anime', deitada = c.formato === '16:9'
     const trocarEstilo = propDoSeletor(c.filmStylePicker, 'onSelect') as ((look: FilmLook) => void) | undefined
@@ -290,6 +294,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
           <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
           <Vai data-testid="studio-simple-generate" onClick={gerarOuDizer} disabled={advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>
         </>}>{campo}{opcoes}</CaixaDaIdeia>
+        {parado && <PedidoParado c={c} parado={parado} />}
         {/* Embaixo da caixa: em cima, empurrava o botão de gerar para fora da primeira tela do celular. */}
         {c.proximo?.temporada && <OfertaDaTemporada lugar="box" {...c.proximo.temporada} />}
         {avisos}
@@ -317,6 +322,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
         <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(c.caixa.current?.value ?? c.texto)}>{t(gratis && !c.checkingAccount ? 'First film free' : 'Generate video')}</Vai>
       </>}>{campo}</CaixaDaIdeia>}
+      {parado && <PedidoParado c={c} parado={parado} />}
       {avisos}
       {roteiro && <>
         {mudou}

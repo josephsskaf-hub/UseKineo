@@ -101,7 +101,13 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Tu navegador no pudo guardar este borrador. Permite el almacenamiento de sesión e inténtalo otra vez.",
     "Episode {n} of {title}": "Episodio {n} de {title}",
     "Clear": "Borrar",
-    "From your last film.": "De tu última película."
+    "From your last film.": "De tu última película.",
+    "Your text is saved. This film needs {n} more credits.": "Tu texto está guardado. A esta película le faltan {n} créditos.",
+    "Your text is saved. This film needs {n} more credit.": "Tu texto está guardado. A esta película le falta {n} crédito.",
+    "Your text is saved.": "Tu texto está guardado.",
+    "Make it {n} s · {n} credits": "Hacerla de {n} s · {n} créditos",
+    "Make it {n} s · free": "Hacerla de {n} s · gratis",
+    "Use Standard, {n} s · {n} credits": "Usar Standard, {n} s · {n} créditos"
   },
   "de": {
     "Idea": "Idee",
@@ -205,7 +211,13 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Dein Browser konnte diesen Entwurf nicht speichern. Erlaube den Sitzungsspeicher und versuche es noch einmal.",
     "Episode {n} of {title}": "Folge {n} von {title}",
     "Clear": "Leeren",
-    "From your last film.": "Aus deinem letzten Film."
+    "From your last film.": "Aus deinem letzten Film.",
+    "Your text is saved. This film needs {n} more credits.": "Dein Text ist gespeichert. Für diesen Film fehlen noch {n} Credits.",
+    "Your text is saved. This film needs {n} more credit.": "Dein Text ist gespeichert. Für diesen Film fehlt noch {n} Credit.",
+    "Your text is saved.": "Dein Text ist gespeichert.",
+    "Make it {n} s · {n} credits": "Auf {n} s kürzen · {n} Credits",
+    "Make it {n} s · free": "Auf {n} s kürzen · gratis",
+    "Use Standard, {n} s · {n} credits": "Standard nehmen, {n} s · {n} Credits"
   },
   "fr": {
     "Idea": "Idée",
@@ -309,7 +321,13 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Votre navigateur n’a pas pu enregistrer ce brouillon. Autorisez le stockage de session et réessayez.",
     "Episode {n} of {title}": "Épisode {n} de {title}",
     "Clear": "Effacer",
-    "From your last film.": "Tiré de votre dernier film."
+    "From your last film.": "Tiré de votre dernier film.",
+    "Your text is saved. This film needs {n} more credits.": "Votre texte est enregistré. Il manque {n} crédits pour ce film.",
+    "Your text is saved. This film needs {n} more credit.": "Votre texte est enregistré. Il manque {n} crédit pour ce film.",
+    "Your text is saved.": "Votre texte est enregistré.",
+    "Make it {n} s · {n} credits": "Passer à {n} s · {n} crédits",
+    "Make it {n} s · free": "Passer à {n} s · gratuit",
+    "Use Standard, {n} s · {n} credits": "Choisir Standard, {n} s · {n} crédits"
   },
   "it": {
     "Idea": "Idea",
@@ -413,7 +431,13 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Il browser non ha potuto salvare questa bozza. Consenti l’archiviazione di sessione e riprova.",
     "Episode {n} of {title}": "Episodio {n} di {title}",
     "Clear": "Svuota",
-    "From your last film.": "Dal tuo ultimo film."
+    "From your last film.": "Dal tuo ultimo film.",
+    "Your text is saved. This film needs {n} more credits.": "Il tuo testo è salvato. A questo film mancano {n} crediti.",
+    "Your text is saved. This film needs {n} more credit.": "Il tuo testo è salvato. A questo film manca {n} credito.",
+    "Your text is saved.": "Il tuo testo è salvato.",
+    "Make it {n} s · {n} credits": "Fallo di {n} s · {n} crediti",
+    "Make it {n} s · free": "Fallo di {n} s · gratis",
+    "Use Standard, {n} s · {n} credits": "Usa Standard, {n} s · {n} crediti"
   },
   "ru": {
     "Idea": "Идея",
@@ -517,7 +541,13 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Браузер не смог сохранить черновик. Разрешите хранение данных сеанса и попробуйте ещё раз.",
     "Episode {n} of {title}": "Серия {n} · {title}",
     "Clear": "Очистить",
-    "From your last film.": "Из вашего последнего фильма."
+    "From your last film.": "Из вашего последнего фильма.",
+    "Your text is saved. This film needs {n} more credits.": "Ваш текст сохранён. Для этого фильма не хватает кредитов: {n}.",
+    "Your text is saved. This film needs {n} more credit.": "Ваш текст сохранён. Для этого фильма не хватает кредитов: {n}.",
+    "Your text is saved.": "Ваш текст сохранён.",
+    "Make it {n} s · {n} credits": "Сделать на {n} с · кредиты: {n}",
+    "Make it {n} s · free": "Сделать на {n} с · бесплатно",
+    "Use Standard, {n} s · {n} credits": "Взять Standard, {n} с · кредиты: {n}"
   },
   "he": {
     "Idea": "רעיון",
@@ -621,7 +651,13 @@
     "Your browser could not save this draft. Allow session storage and try again.": "הדפדפן לא הצליח לשמור את הטיוטה. אפשרו אחסון של הסשן ונסו שוב.",
     "Episode {n} of {title}": "פרק {n} של {title}",
     "Clear": "ניקוי",
-    "From your last film.": "מהסרט האחרון שלכם."
+    "From your last film.": "מהסרט האחרון שלכם.",
+    "Your text is saved. This film needs {n} more credits.": "הטקסט שלכם נשמר. לסרט הזה חסרים עוד {n} קרדיטים.",
+    "Your text is saved. This film needs {n} more credit.": "הטקסט שלכם נשמר. לסרט הזה חסר עוד {n} קרדיט.",
+    "Your text is saved.": "הטקסט שלכם נשמר.",
+    "Make it {n} s · {n} credits": "לקצר ל-{n} שנ׳ · {n} קרדיטים",
+    "Make it {n} s · free": "לקצר ל-{n} שנ׳ · חינם",
+    "Use Standard, {n} s · {n} credits": "לעבור ל-Standard, {n} שנ׳ · {n} קרדיטים"
   },
   "nl": {
     "Idea": "Idee",
@@ -725,7 +761,13 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Je browser kon dit concept niet bewaren. Sta sessieopslag toe en probeer het opnieuw.",
     "Episode {n} of {title}": "Aflevering {n} van {title}",
     "Clear": "Wissen",
-    "From your last film.": "Uit je laatste film."
+    "From your last film.": "Uit je laatste film.",
+    "Your text is saved. This film needs {n} more credits.": "Je tekst is bewaard. Voor deze film heb je nog {n} credits nodig.",
+    "Your text is saved. This film needs {n} more credit.": "Je tekst is bewaard. Voor deze film heb je nog {n} credit nodig.",
+    "Your text is saved.": "Je tekst is bewaard.",
+    "Make it {n} s · {n} credits": "Maak er {n} s van · {n} credits",
+    "Make it {n} s · free": "Maak er {n} s van · gratis",
+    "Use Standard, {n} s · {n} credits": "Kies Standard, {n} s · {n} credits"
   },
   "pl": {
     "Idea": "Pomysł",
@@ -829,6 +871,12 @@
     "Your browser could not save this draft. Allow session storage and try again.": "Przeglądarka nie zapisała tego szkicu. Zezwól na pamięć sesji i spróbuj ponownie.",
     "Episode {n} of {title}": "Odcinek {n}: {title}",
     "Clear": "Wyczyść",
-    "From your last film.": "Z twojego ostatniego filmu."
+    "From your last film.": "Z twojego ostatniego filmu.",
+    "Your text is saved. This film needs {n} more credits.": "Twój tekst jest zapisany. Do tego filmu brakuje kredytów: {n}.",
+    "Your text is saved. This film needs {n} more credit.": "Twój tekst jest zapisany. Do tego filmu brakuje kredytów: {n}.",
+    "Your text is saved.": "Twój tekst jest zapisany.",
+    "Make it {n} s · {n} credits": "Skróć do {n} s · kredyty: {n}",
+    "Make it {n} s · free": "Skróć do {n} s · za darmo",
+    "Use Standard, {n} s · {n} credits": "Wybierz Standard, {n} s · kredyty: {n}"
   }
 }

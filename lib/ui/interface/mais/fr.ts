@@ -79,6 +79,8 @@ export const DICT: Record<string, string> = {
   'Directing your film — writing the script and planning every scene…': 'Mise en scène de votre film : écriture du script et préparation de chaque scène…',
   'Taking longer than usual?': 'C’est plus long que d’habitude ?',
   'Back to Film': 'Retour à Film',
+  'Your text is saved': 'Votre texte est enregistré',
+  'Taking you back to it…': 'Retour à votre texte…',
   'Review your script': 'Relisez votre script',
   'Tap a scene to change it. Nothing is made until you confirm.': 'Touchez une scène pour la modifier. Rien n’est créé avant votre confirmation.',
   'Your film plan': 'Le plan de votre film',

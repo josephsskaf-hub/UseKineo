@@ -313,7 +313,8 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
         {tela === 'idea' && !fala && (podeGratis
           ? <p className="fa-suave" data-desenho-gratis={gratis ? 'sim' : 'plano'}>{gratis
             ? comNumeros(t, `Your first ${TRIAL_FREE_FILM_SECONDS} s cartoon is free. With a plan, {name} looks the same in every episode.`).replace('{name}', k.char.name)
-            : t('This one comes with a plan.')} {gratis ? <Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link> : <button type="button" className="fa-link" onClick={irGratis} disabled={k.busy || semTexto}>{k.t.freeFilmCta}</button>}</p>
+            : `${k.fechouPlanos ? t('Your text is saved.') + ' ' : ''}${t('This one comes with a plan.')}`} {gratis ? <Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link> : <button type="button" className="fa-link" onClick={irGratis} disabled={k.busy || semTexto}>{k.t.freeFilmCta}</button>}</p>
+          : k.fechouPlanos ? <div className="fa-parado" role="status" data-parede=""><p>{t('Your text is saved.')} {t('This one comes with a plan.')}</p><Link href={k.plansHref} onClick={k.keepForPlans}>{t('View plans')}</Link></div> // SAIDA-DA-PAREDE-2712
           : <p className="fa-suave">{t('Included in paid plans')}{k.semPlano && signedIn && <> <Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></>}</p>)}
         {!revisando && ideia.length > CARTOON_IDEA_MAX_CHARS * .8 && tela === 'idea' && <p className="fa-suave" aria-live="polite">{ideia.length} / {CARTOON_IDEA_MAX_CHARS}</p>}
 
