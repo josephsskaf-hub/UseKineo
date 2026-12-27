@@ -266,7 +266,7 @@ parte('trilhos', async (m, cena) => {
   ['o PayPal pede uma coluna que a conta não tem', PAGAMENTO, 'paypal_subscription_id,credit_rule\')', 'paypal_subscription_id,credit_rule,updated_at\')', 'chega'],
   ['a promoção não reconhece quem comprou na regra nova', 'lib/kling4PromoServer.ts', 'readPaypalCustomId(sub.custom_id).userId !== userId', 'sub.custom_id !== userId', 'donoNoPaypal'],
   ['a falha do PayPal prende a venda', PAYPAL, "\n    .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })\n", '\n', 'semLer'],
-  ['a compra pela Apple segue a conta', APPLE_SRV, 'decidida ?? regraNaApple(conta, Date.parse(t.soldAt))', 'conta.regra', 'chega'],
+  ['a compra pela Apple segue a conta', APPLE_SRV, 'decidida ?? volta ?? regraNaApple(conta, Date.parse(t.soldAt))', 'conta.regra', 'chega'],
   ['a Apple vende pela hora em que o aviso chega', APPLE_SRV, 'regraNaApple(conta, Date.parse(t.soldAt))', 'regraNaApple(conta, Date.now())', 'trocaDeVersao'],
   ['a compra da véspera entregue depois segue a conta de agora', REGRA, "  if (compradaEmMs < VIRADA_DO_CREDITO_2701_MS) return 'filme'\n  return regraNaCompra(conta, regraNoCaixa(compradaEmMs", '  return regraNaCompra(conta, regraNoCaixa(compradaEmMs', 'marcaDaApple'],
   ['a Apple vira com a data seca, sem as 48 horas da tela antiga', REGRA, "regraNoCaixa(compradaEmMs, conta.regra) ?? 'segundo'", "'segundo'", 'chega'],

@@ -5,7 +5,7 @@
 --      marca a conta como pagante, e quando acaba a conta volta ao plano que tinha.
 --   3. O revisor pode chegar com uma conta nova, dele. Para isso há a janela (apple_review_window): fechada até a equipe abrir, no máximo 3 vagas, só para conta criada depois de aberta e pedido vindo
 --      da rede da Apple (quem confere a rede é o servidor), e fecha sozinha na data. Quem ocupa uma vaga entra na lista com o mesmo teto.
---   4. A compra de teste não vale enquanto a conta tem assinatura de verdade viva na Apple: uma nunca muda o plano da outra.
+--   4. A compra de teste e a de verdade nunca convivem na mesma conta: com a de verdade viva o teste não entra, e a de verdade que chega encerra o teste antes de entrar.
 --   5. A compra por segundo leva a conta para essa regra na mesma transação que concede, e só quando ela vai entrar. Antes eram duas chamadas.
 --   6. "Primeira entrega" se decide aqui, com a assinatura travada: a renovação de quem nunca recebeu nada soma ao saldo, como a compra; a de quem já recebeu só completa a cota.
 -- Só cria coisas novas e troca uma função. Nenhuma linha de cliente muda. Pode rodar de novo sem efeito extra. Rodar inteiro numa transação (apply_migration já faz isso).
@@ -26,7 +26,7 @@ begin
      or (select count(*) from pg_trigger where tgrelid = 'public.profiles'::regclass and tgname in ('zz_apple_site_renewal', 'zz_apple_track_spent', 'zz_apple_keep_plan') and tgenabled in ('O', 'A')) <> 3 then
     raise exception 'apple sandbox: the Apple purchase migration is not in place, nothing was changed';
   end if;
-  if coalesce(v_concede, '') not in ('c6c9f08c5f399033421499931d7a2916', '186d35352bf8ec4cf00d29468b6cd16c') then
+  if coalesce(v_concede, '') not in ('c6c9f08c5f399033421499931d7a2916', '5dc19f7cfb11cb626879e6758f907ad8') then
     raise exception 'grant_apple_purchase_2612 changed since this migration was written: %', v_concede;
   end if;
 end
@@ -52,6 +52,11 @@ create table if not exists public.apple_review_window (
   constraint apple_review_window_curta check (closes_at > opened_at and closes_at <= opened_at + interval '30 days')
 );
 comment on table public.apple_review_window is 'While open, a new account coming from the network of Apple may take one of the seats and buy in the sandbox. Empty or past closes_at = closed.';
+-- A volta de um assinante cujo comprovante só chegou depois de vencido: a venda fica anotada na assinatura, com a regra dela, e a renovação seguinte a entrega. Vazia = nada pendente.
+alter table public.apple_subscriptions add column if not exists undelivered_rule text;
+alter table public.apple_subscriptions drop constraint if exists apple_subscriptions_undelivered_rule_2712;
+alter table public.apple_subscriptions add constraint apple_subscriptions_undelivered_rule_2712 check (undelivered_rule is null or undelivered_rule in ('filme', 'segundo'));
+comment on column public.apple_subscriptions.undelivered_rule is 'Credit rule of a proven new sale of this subscription that never delivered credits, because its receipt arrived after the period ended. The next renewal delivers it.';
 alter table public.apple_sandbox_accounts enable row level security;
 alter table public.apple_review_window enable row level security;
 revoke all on table public.apple_sandbox_accounts, public.apple_review_window from public, anon, authenticated, service_role;
@@ -102,8 +107,8 @@ end $$;
 
 -- 5) A compra pela Apple: a função de 2026-12-26 com a troca de regra e a compra de teste dentro. p_unit é a regra em que p_credits foi contado. Vendida por segundo, a conta vai para essa regra aqui,
 -- com o saldo convertido, e só se a transação vai mesmo entrar: as três perguntas são as de apple_apply_transaction, e as travas já estão todas na mão. Nos outros casos p_unit tem de ser a regra da
--- conta, ou a resposta é 'changed' e quem chama conta de novo. A renovação de quem nunca recebeu nada entra como a compra teria entrado, e isso se decide aqui, com a
--- assinatura travada: se a compra atrasada entrou um instante antes, ela só completa a cota. Em Sandbox, a linha da lista fica travada até o fim, e passar do teto desfaz tudo o que este bloco gravou: regra, saldo, plano,
+-- conta, ou a resposta é 'changed' e quem chama conta de novo. A renovação de quem nunca recebeu nada, ou de quem voltou e não recebeu, entra como a compra teria
+-- entrado, e isso se decide aqui, com a assinatura travada: se a compra atrasada entrou um instante antes, ela só completa a cota. Em Sandbox, a linha da lista fica travada até o fim, e passar do teto desfaz tudo o que este bloco gravou: regra, saldo, plano,
 -- crédito e assinatura. As travas de antes continuam na mesma ordem, e a da lista vem depois delas.
 create or replace function public.grant_apple_purchase_2612(p_user uuid, p_environment text, p_transaction_id text, p_original_id text, p_product_id text, p_plan text, p_yearly boolean, p_reason text, p_credits integer, p_started timestamptz, p_expires timestamptz, p_signed timestamptz, p_unit text, p_sold_by text default null)
 returns jsonb
@@ -119,6 +124,9 @@ declare
   v_converte boolean;
   v_primeira boolean; -- nenhuma assinatura da Apple viva antes desta
   v_entregou boolean; -- esta assinatura já concedeu crédito alguma vez
+  v_volta boolean; -- e tem uma venda nova, provada, que ainda não entregou nada
+  v_entra boolean; -- apple_apply_transaction vai conceder esta transação
+  v_fim public.apple_subscriptions%rowtype;
   v_feita jsonb;
   v_teste public.apple_sandbox_accounts%rowtype;
 begin
@@ -138,16 +146,25 @@ begin
     return jsonb_build_object('state', 'changed');
   end if;
   v_entregou := exists (select 1 from public.apple_grants where environment = p_environment and original_transaction_id = p_original_id and mode in ('add', 'set', 'raise'));
-  v_converte := p_sold_by = 'segundo' and v_regra = 'filme' and p_expires > now()
+  v_volta := exists (select 1 from public.apple_subscriptions where environment = p_environment and original_transaction_id = p_original_id and undelivered_rule is not null);
+  v_entra := p_expires > now()
     and not exists (select 1 from public.apple_grants where key = p_environment || '/' || p_transaction_id || '/0')
     and not exists (select 1 from public.apple_subscriptions s where s.environment = p_environment and s.original_transaction_id = p_original_id and (s.user_id is distinct from p_user or p_started < s.period_started_at));
+  v_converte := p_sold_by = 'segundo' and v_regra = 'filme' and v_entra;
+  -- Compra de verdade numa conta com um teste no meio: o teste acaba antes de ela entrar, e o plano dele sai junto.
+  if p_environment = 'Production' and v_entra then
+    for v_fim in update public.apple_subscriptions s set status = 'expired', updated_at = now()
+       where s.user_id = p_user and s.environment = 'Sandbox' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until) returning s.* loop
+      perform public.apple_drop_plan(p_user, v_fim.plan, v_fim.other_plan, v_fim.stale_links);
+    end loop;
+  end if;
   v_primeira := not exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and public.apple_sub_alive(s.status, s.expires_at, s.grace_until));
   begin
     if v_converte then
       perform public.set_credit_rule_2612(p_user, 'segundo', jsonb_build_object('source', 'apple', 'reference', p_environment || '/' || p_transaction_id));
     end if;
     v_feita := public.apple_apply_transaction(p_user, p_environment, p_transaction_id, p_original_id, p_product_id, p_plan, p_yearly,
-      case when p_reason = 'RENEWAL' and not v_entregou then 'PURCHASE' else p_reason end, p_credits, p_started, p_expires, p_signed);
+      case when p_reason = 'RENEWAL' and (v_volta or not v_entregou) then 'PURCHASE' else p_reason end, p_credits, p_started, p_expires, p_signed);
     if v_feita->>'state' = 'granted' then
       -- Crédito contado numa unidade só entra em conta que está nela. Se um dia não fechar, nada disto fica.
       if p_unit is distinct from (select coalesce(credit_rule, 'filme') from public.profiles where id = p_user) then
@@ -159,16 +176,26 @@ begin
         end if;
         -- Ninguém pagou: a conta segue como estava no histórico de pagamento, e guarda o plano a que volta quando o teste acabar.
         update public.profiles set has_paid = v_pagou where id = p_user;
+        -- O plano que o site cobra não se guarda aqui: a assinatura da Apple já o anota (other_plan), e o esquece se o site o cancelar no meio do teste.
         if v_primeira then
-          update public.apple_sandbox_accounts set plan_before = v_plano, pro_before = v_pro where user_id = p_user;
+          update public.apple_sandbox_accounts set pro_before = v_pro,
+            plan_before = case when v_pro and (select public.apple_other_links(p) from public.profiles p where p.id = p_user) <> '' then null else v_plano end
+           where user_id = p_user;
         end if;
       end if;
       if p_sold_by is not null then
         update public.apple_subscriptions set credit_rule = case when p_sold_by = 'filme' and p_unit = 'segundo' then 'filme' end
          where environment = p_environment and original_transaction_id = p_original_id;
       end if;
+      if v_volta then
+        update public.apple_subscriptions set undelivered_rule = null where environment = p_environment and original_transaction_id = p_original_id;
+      end if;
     elsif v_converte then
       raise exception 'grant_apple_purchase_2612: converted without a grant (%)', v_feita->>'state';
+    elsif v_feita->>'reason' = 'late' and v_entregou and p_reason = 'PURCHASE' and p_sold_by is not null then
+      -- Vencida, mas assinada pela Apple e feita depois do fim do último período que conhecemos: a pessoa voltou. Subida de plano atrasada não é volta: foi feita com a assinatura viva.
+      update public.apple_subscriptions set undelivered_rule = p_sold_by
+       where environment = p_environment and original_transaction_id = p_original_id and user_id = p_user and p_started >= expires_at;
     end if;
   exception when sqlstate 'KNCAP' then
     return jsonb_build_object('state', 'recorded', 'reason', 'sandbox_cap');
