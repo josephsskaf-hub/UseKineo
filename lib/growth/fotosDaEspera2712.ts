@@ -7,10 +7,11 @@ export const ENTRE_PERGUNTAS_MS = 4_000
 export const LIMITE_DAS_PERGUNTAS_MS = 180_000
 const MAXIMO = 4
 
+/** `cena` 0 é o retrato do personagem, pronto antes das cenas (SO-A-FOTO-QUE-VAI-2712): entra na frente, e sai como as outras se o filme não for mostrar aquele rosto. */
 export type FotoDaEspera = { cena: number; url: string }
 
 const endereco = (x: unknown): x is string => typeof x === 'string' && x.length < 2048 && /^https:\/\/[^\s"'<>\\]+$/.test(x)
-const numero = (x: unknown): number | null => { const n = typeof x === 'number' || typeof x === 'string' ? Number(x) : NaN; return Number.isInteger(n) && n >= 1 && n <= 40 ? n : null }
+const numero = (x: unknown): number | null => { const n = typeof x === 'number' ? x : typeof x === 'string' && /^\d{1,2}$/.test(x) ? Number(x) : NaN; return Number.isInteger(n) && n >= 0 && n <= 40 ? n : null }
 
 /** Uma foto por cena, na ordem da história: só a que passou na conferência; se a cena foi refeita, a mais nova. A que ainda será refeita com a ficha do
  *  personagem não entra: o rosto dela pode não ser o do filme. Se a refeita for descartada, a primeira volta a valer: é ela que o filme usa.

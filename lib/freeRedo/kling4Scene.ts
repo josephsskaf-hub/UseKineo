@@ -96,6 +96,18 @@ export function cenasKling4ParaRefazer(claim: ClaimParaRefazer, source: unknown,
   return out
 }
 
+/** SO-A-FOTO-QUE-VAI-2712 — the engine received the character sheet, or the opening photo alone, so this shot never had a photo of its own. The sheet and the photo's request are in the signed record: the repair takes the photo first. */
+const semFotoPropria2712 = (response: Obj, i: number): boolean => {
+  const cenas = (response.elenco_trava as Obj | undefined)?.cenas, c = Array.isArray(cenas) ? (cenas as Obj[]).find(x => x?.cena === i + 1) : undefined
+  return !!c && (c.referencia === 'so_folha' || c.referencia === 'so_abertura') && Array.isArray(c.folhas) && c.folhas.some(https) && typeof c.prompt_still === 'string'
+}
+/** The repaired shot starts from the photo just taken. No photo came: the shot goes by text, as a shot without one always did. */
+export function comFotoNova2712(scene: CenaRefazivel, foto: string | undefined): CenaRefazivel {
+  if (!foto || !scene.fotoComFolha) return scene
+  const { aspect_ratio: _semImagem, ...input } = scene.input
+  return { ...scene, model: KLING_I2V_MODEL, input: { ...input, image_url: foto } }
+}
+
 /** Prompt ceiling of the current repair engine. */
 export const PROMPT_MAX_CONSERTO_2212 = 2500
 const CLIPES_DO_TRIAL_2212: ReadonlySet<string> = new Set([
@@ -151,6 +163,7 @@ export function cenasDoTrialParaPortao2212(claim: ClaimParaRefazer, source: unkn
     out.push({ index: i, model: still ? KLING_I2V_MODEL : KLING_MODEL, seconds, text: String(p.text || p.description || '').slice(0, 280), clipUrl: valid[0],
       input: { prompt: p.prompt, duration: String(seconds), negative_prompt: NEGATIVO_DO_CONSERTO_2212, cfg_scale: 0.6, ...(still ? { image_url: still } : { aspect_ratio: '9:16' }) },
       interval: { start, duration, originalUrl: original, originalSeconds: 15, ...(tail ? { tail } : {}) }, previewStart: valid[0] === original ? start : 0,
+      ...(!still && semFotoPropria2712(response as Obj, i) ? { fotoComFolha: true as const } : {}),
     })
   }
   return out

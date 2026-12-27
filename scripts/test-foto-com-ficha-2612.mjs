@@ -7,28 +7,21 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { CASOS, daBase2712, saida2712 } from './test-support/cliente-da-base-2712.mjs'
-import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { ABERTA, B, BEBE, CURTA, FIGURAS, G, NADIA, ORIN, TERROR, VIU, chave, comChaves, filmar, img, lf, lida, puro } from './test-support/filme-com-ficha-2712.mjs'
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
-const L = 'lib/cinematic/', FOLHA = 'lib/cinematic/folhaDePersonagem.ts', FIGURAS = L + 'figurasDaFoto2612.ts', JUIZ = L + 'juizDaFolha2411.ts', COMBINA = L + 'fotosQueCombinam2612.ts', CRITICO = L + 'criticoStill.ts', FILME = L + 'filmQualityJudge.ts', SERVIDOR = L + 'folhaDoObjetoServer2612.ts', TRAVA = L + 'elencoTrava.ts', MEDIR = L + 'medirLeituras2612.ts', PLANO = L + 'planoFiel2612.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
-const lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), puro = (x) => JSON.parse(JSON.stringify(x))
+const L = 'lib/cinematic/', FOLHA = 'lib/cinematic/folhaDePersonagem.ts', JUIZ = L + 'juizDaFolha2411.ts', COMBINA = L + 'fotosQueCombinam2612.ts', CRITICO = L + 'criticoStill.ts', FILME = L + 'filmQualityJudge.ts', SERVIDOR = L + 'folhaDoObjetoServer2612.ts', TRAVA = L + 'elencoTrava.ts', MEDIR = L + 'medirLeituras2612.ts', PLANO = L + 'planoFiel2612.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const GLOBAIS = { AbortController, setTimeout, clearTimeout, URL }
-/** As quatro chaves abertas, estejam como estiverem no código: as partes provam a peça ligada, e a parte "nasce" prova o que cada estado delas faz. */
-const comChaves = (t, chaves = {}) => String(t).replace(/\r\n/g, '\n').replace(/^  (retrato|folha|blocos|conferente|texto): '(?:off|casa|public)',/gm, (_m, n) => `  ${n}: '${chaves[n] ?? 'public'}',`)
-const ABERTA = (rel, t) => (rel === FIGURAS ? comChaves(t) : String(t).replace(/\r\n/g, '\n'))
 const carrega = (f = {}, extra = {}) => createOfflineLoader({ source: (rel, t) => (extra.como ?? ABERTA)(rel, f[rel] ?? t), globals: { ...GLOBAIS, ...extra.globals }, mocks: { ...extra.mocks }, ...(extra.env ? { env: extra.env } : {}) })
-const img = (n) => `https://fal.media/${n}.png`
 const ficha = (nome, canonica, x = {}) => ({ nome, nucleo: nome.replace(/^the /, ''), tipo: 'humano', canonica: `${nome}, ${canonica}`, origem: 'autor', protagonista: true, genero: null, ...x })
-const G = (sex = 'unclear', age = 'unclear') => ({ kind: 'human', sex, age }), B = (kind) => ({ kind, sex: 'unclear', age: 'unclear' })
 
 // ═══ A ═══
 function A(f) {
   const { esperadoDoTexto2612: le, fotoComFichaLigada2612: liga } = carrega(f)(FIGURAS), v = (x, nome) => { const e = le(x, nome); return [e.seres?.join('/') ?? null, e.sexo, e.idade ? e.idade.join('-') : null, e.diz] }
-  assert.match((f?.[FIGURAS] ?? lf(FIGURAS)), /^  retrato: '(casa|public)',[^\n]*\n  folha: '\1',[^\n]*\n  blocos: '\1',[^\n]*\n  conferente: '\1',/m, 'as quatro chaves andam juntas: na casa, ou para todas as contas'); assert.deepEqual([liga('folha', false, { folha: 'casa' }), liga('folha', true, { folha: 'casa' }), liga('folha', true, { folha: 'off' }), liga('folha', false, { folha: 'public' })], [false, true, false, true])
+  assert.match((f?.[FIGURAS] ?? lf(FIGURAS)), /^  retrato: '(casa|public)',[^\n]*\n  folha: '\1',[^\n]*\n  blocos: '\1',[^\n]*\n  curto: '\1',[^\n]*\n  conferente: '\1',/m, 'as cinco chaves andam juntas: na casa, ou para todas as contas'); assert.deepEqual([liga('folha', false, { folha: 'casa' }), liga('folha', true, { folha: 'casa' }), liga('folha', true, { folha: 'off' }), liga('folha', false, { folha: 'public' })], [false, true, false, true])
   for (const [x, quer, nome] of [
     [ficha('Nadia', 'a bus driver in her early forties with short dark hair, wearing a green jacket'), ['human', 'female', '4-4', 'a middle-aged woman'], 'woman'],
     [ficha('the old gardener', 'an elderly human male, tall and lean'), ['human', 'male', '5-5', 'an elderly man']],
@@ -108,7 +101,6 @@ function B1(f) {
 }
 
 // ═══ C ═══
-const lida = (x) => JSON.stringify({ medium: 'photo', characters: 1, who: G('female', 'middle_aged'), ...x })
 async function C(f) {
   const load = carrega(f), M = load(FIGURAS), J = load(JUIZ), K = load(COMBINA)
   const NADIA = ficha('Nadia', 'exactly as the author wrote: "a tired bus driver with a crooked nose"', { genero: 'woman' }), URSO = ficha('Orin', 'a small brown bear', { tipo: 'animal' }), ESTRELA = ficha('the star', 'a star', { tipo: 'criatura' })
@@ -180,7 +172,6 @@ async function D(f) {
 }
 
 // ═══ E ═══
-const VIU = (x) => ({ ground_side: 'bottom', head_from_body: 'above', turn_needed: 0, seen: 'x', medium: 'photo', people_visible: 1, anatomy_defect: false, garbled_text: false, artifact: false, pictures: 1, figures: [G('female', 'middle_aged')], era_violation: false, origin_mismatch: false, reason: '', ...x })
 async function E(f) {
   const enviados = []; let resposta = VIU(), cru = null
   const load = carrega(f, { env: { OPENAI_API_KEY: 'k' }, globals: { fetch: async (_u, i) => { enviados.push(JSON.parse(i.body)); return { ok: true, json: async () => ({ choices: [{ message: { content: cru ?? JSON.stringify(resposta) } }], usage: { prompt_tokens: 4000, completion_tokens: 200 } }) } } } }), M = load(FIGURAS), Q = load(CRITICO), J = load(FILME)
@@ -269,37 +260,6 @@ function T(f) {
 }
 
 // ═══ H ═══ a rota inteira
-const PESSOA = (name, x = {}) => ({ name, role_text: null, role_en: null, kind: 'human', species: 'human', species_en: 'human', appearance_from_text: '', appearance_en: '', gender_if_stated: null, age_text: null, on_screen: true, ...x })
-const NADIA = { elenco: { protagonist: PESSOA('Nadia', { gender_if_stated: 'female' }), supporting: [] }, ideia: 'Nadia is a bus driver with short dark hair, 44 years old. She wears a green uniform jacket.',
-  falas: ['Every night the last bus leaves with one empty seat.', 'Nadia, the driver, never lets anyone sit there.', 'The seat is always warm when she checks it.', 'Nadia turns the engine off and listens.', 'Something breathes behind the last row.', 'Nadia walks slowly to the back of the bus.', 'Then the bell rings once. She looks at the empty seat. On the other side, a small voice says: next stop, please, and the door opens by itself.'],
-  visuais: ['an empty bus at a night terminal', 'Nadia sits behind the wheel of the bus', 'close-up of a worn bus seat', 'Nadia turns a key on the dashboard', 'the dark last row of the bus', 'Nadia walks between the seats', 'Nadia stands by the open bus door'] }
-const ORIN = { elenco: { protagonist: PESSOA('Orin', { kind: 'animal', species: 'bear', species_en: 'bear' }), supporting: [PESSOA(null, { role_text: 'the kite', role_en: 'kite', kind: 'creature', species: 'kite', species_en: 'kite' })] }, ideia: 'A 3D animated story. Orin is a small brown bear with a blue scarf. The kite is a red kite that comes alive.',
-  falas: ['A small bear named Orin finds a kite in the grass.', 'The kite opens its eyes and asks for wind.', 'Orin runs up the hill with the kite.', 'The kite laughs above the trees.', 'A storm pulls the kite away from Orin.', 'Orin holds the string and does not let go.', 'When the sky clears, the kite lands softly beside Orin, and the two of them watch the first star come out over the hill.'],
-  visuais: ['Orin finds the kite in tall grass', 'the kite opens its eyes', 'Orin runs up a green hill with the kite', 'the kite flies above the trees', 'the kite is pulled by a storm away from Orin', 'Orin holds a long string', 'Orin and the kite sit together on a hill'] }
-// as histórias que passam pelos três lugares do texto: o bebê marcado como bicho, e a estrela com jeito de gente num filme de terror. O plano sem ninguém é a última fila escura da NADIA
-const COISA = (role_en, kind) => PESSOA(null, { role_text: 'the ' + role_en, role_en, kind, species: role_en, species_en: role_en })
-const BEBE = { elenco: { protagonist: COISA('baby', 'animal'), supporting: [] }, ideia: 'The baby, a newborn baby, wakes up alone in a quiet house.', falas: NADIA.falas.map((x) => x.replace(/Nadia, the driver,|Nadia/g, 'The baby')), visuais: NADIA.visuais.map((x) => x.replace(/Nadia/g, 'the baby')) }
-const TERROR = { elenco: { protagonist: PESSOA('Nadia', { gender_if_stated: 'female' }), supporting: [COISA('star', 'creature')] }, ideia: 'A horror story. Nadia is a bus driver, 44 years old. The star is an anthropomorphic star with long arms that haunts the village.', falas: ORIN.falas.map((x) => x.replace(/A small bear named Orin|Orin/g, 'Nadia').replace(/the first star/, 'the first light').replace(/a kite/g, 'the star').replace(/[Tt]he kite/g, 'The star')), visuais: ORIN.visuais.map((x) => x.replace(/Orin/g, 'Nadia').replace(/the kite/g, 'the star')) }
-const CURTA = { ...NADIA, falas: ['Every night the last bus leaves with one empty seat.', 'Nadia, the driver, checks it, and it is always warm.', 'Then the bell rings once, and nobody is there.'], visuais: ['Nadia drives an empty bus at night', 'Nadia touches a worn bus seat', 'Nadia stands by the open bus door'] }
-async function filmar(h, { corpo = {}, email = 'a@example.org', le = () => ({}), olha = () => ({}), source = ABERTA } = {}) {
-  const nomes = new Map(), pedidos = [], leituras = [], vezes = {}, roteiro = h.falas.map((x, i) => `${['HOOK (0-4s)', 'MICRO REWARD 1', 'MICRO REWARD 2', 'MICRO REWARD 3', 'ESCALATION', 'RHYTHM', 'PAYOFF'][i]}: [Pexels: ${h.visuais[i]}] ${x}`).join('\n\n')
-  const nomeia = (url, p) => { const base = /Character reference sheet|tudio photograph of (?:one )?real/.test(p) ? 'folha-' + (/(?:nobody else|nothing else|only them): (?:the )?([\p{L}-]+)/u.exec(p)?.[1] ?? '?').toLowerCase() : (/flux/.test(url) ? 'base' : 'cena') + '-' + (h.visuais.findIndex((v) => p.includes(v)) + 1); vezes[base] = (vezes[base] ?? 0) + 1; return `${base}-${vezes[base]}` }
-  const r = await pedirFilme({ ...(source ? { source } : {}), email, perfil: { video_credits: 400, plan: 'creator', has_paid: true, trial_status: null }, script: roteiro, idea: h.ideia, corpo: { duration: 30, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, script_mode: 'verbatim', engine: 'seedance', ...corpo },
-    redeAntes: async (url, init) => { const m = /^https:\/\/queue\.fal\.run\/(fal-ai\/(?:flux|nano)[^?]*?)(?:\/requests\/([^/?]+)(\/status)?)?$/.exec(url.split('?')[0]), J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } }); if (!m) return null
-      if (m[2]) return m[3] ? J({ status: 'COMPLETED' }) : J({ images: [{ url: img(nomes.get(m[2])), width: 768, height: 1376 }] })
-      const id = randomUUID(), nome = nomeia(url, init.corpo.prompt); nomes.set(id, nome); pedidos.push({ nome, imagens: (init.corpo.image_urls ?? []).map((u) => /media\/(.+)\.png/.exec(u)[1]), prompt: init.corpo.prompt }); return J({ request_id: id }) },
-    iaAntes: (t) => { const alvo = [...t.matchAll(/fal\.media\/([\w-]+)\.png/g)].map((m) => m[1]).at(-1) ?? null
-      if (/return its CAST/.test(t)) return JSON.stringify({ ...h.elenco, places_and_orgs: [] })
-      if (/props master of a short film/.test(t)) return JSON.stringify({ object: null })
-      if (/You look at ONE picture of a character/.test(t)) { leituras.push(['folha', alvo]); const x = le(alvo); return x === null ? 'nada' : lida(x) }
-      if (/continuity supervisor/.test(t)) return '{"scenes":[]}'
-      if (/inspect ONE still|You check ONE still/.test(t)) { leituras.push(['foto', alvo, /"figures":\[</.test(t) || /figures\\":\[</.test(t) ? 'quem' : /You check ONE/.test(t) ? 'antigo' : 'observa']); return JSON.stringify(/inspect/.test(t) ? { ...VIU(), subject_kind_ok: true, ...olha(alvo) } : { verdict: 'PASS', issues: [], reason: '', score: 95, ...olha(alvo) }) }
-      return null } })
-  assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300))
-  const video = r.mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo === 'POST' && /google\/gemini-omni|kling|minimax/.test(x.url)).map((x) => { const c = typeof x.corpo === 'string' ? JSON.parse(x.corpo) : x.corpo; return { prompt: c.prompt, imagens: (c.image_urls ?? (c.image_url ? [c.image_url] : [])).map((u) => /media\/(.+)\.png/.exec(u)?.[1] ?? u) } })
-  const [ev] = r.evento('cinematic_character_sheet'); return { r, pedidos, video, leituras, ev: ev ? puro(ev) : null, refs: (r.json?.quality_snapshot?.characterReferences ?? []).map((x) => [x.nome, /media\/(.+)\.png/.exec(x.url)?.[1]]), de: (n) => pedidos.filter((p) => p.nome.startsWith(n)).map((p) => p.nome) }
-}
-const chave = (chaves) => (rel, t) => (rel === FIGURAS ? comChaves(t, chaves) : String(t).replace(/\r\n/g, '\n'))
 const URSO = { medium: '3d_animation', who: B('bear') }, PIPA = { medium: '3d_animation', who: B('thing') }, MENINO = { medium: '3d_animation', who: G('male', 'child') }, HOMEM = { who: G('male', 'young_adult') }
 const H = {
   // o caminho feliz do filme em blocos: uma folha, uma leitura, nenhuma foto feita com ela, e o vídeo leva a folha em todo bloco. Nada é pago a mais
@@ -325,7 +285,8 @@ const H = {
     assert.deepEqual(y.r.json.elenco_trava.cenas.map((c) => [c.cena, c.referencia, c.folhas.length]), [[2, 'texto_ficha', 0], [3, 'ok', 0], [4, 'texto_ficha', 0]])
   },
   // o filme de 15 s, em que as fotos ainda contam: a folha lida fica mesmo com as fotos reprovadas, e cada foto reprovada é refeita como sempre
-  async curto(source) {
+  async curto(aRota) {
+    const source = (r, t) => (r === FIGURAS ? comChaves(t, { curto: 'off' }) : (aRota ?? ABERTA)(r, t)) // as fotos com a folha ainda são feitas: a peça que as dispensa tem o teste dela (test-so-a-foto-que-vai-2712)
     const x = await filmar(CURTA, { source, corpo: { duration: 15 }, le: () => ({ who: G('female', 'middle_aged') }), olha: (a) => (/^cena/.test(a) ? { medium: '3d_animation' } : {}) }); assert.ok(x.de('cena').length >= 1); assert.deepEqual(x.refs.map(([, u]) => u), x.de('folha').slice(0, 1)); assert.deepEqual([x.ev.folha_descartada, x.ev.folhas_tiradas, x.ev.cenas_sem_foto], [false, [], 0]); assert.ok(x.ev.fotos_reprovadas >= 1 && !x.ev.fotos_reprovadas_por_motivo.identidade)
   },
   // o ensaio sem gasto mostra quem o texto diz que cada um é, e o pedido da folha
@@ -373,7 +334,7 @@ const H = {
 function fios(f) {
   const r = f?.[ROTA] ?? lf(ROTA), tem = (x, n = 1) => assert.equal(r.split(x).length - 1, n, 'a rota perdeu o fio: ' + x.slice(0, 110))
   tem('=> gerarStillOuRetrato2612({ ...pedido, casa2612: casaExata0212 })'); tem('casa2612 ? { casa2612 } : {})'); tem('; if (stillsP[c.indice] || serve2612(c.indice, fluxAntesP[c.indice])) textoPuro2612.add(c.indice)'); assert.ok(!/import \{[^}]*generateCinematicSceneStill[^}]*\} from '@\/lib\/hollywood\/anchors'/.test(r))
-  tem('if (lerFolhas2612) folhasDoFilme2612.aceitas.add(f.nome); return }') // a folha do episódio anterior e a do personagem da casa: prontas e aprovadas
+  tem('if (lerFolhas2612) folhasDoFilme2612.aceitas.add(f.nome); if (f.nome === donoDoRetrato2712)') // a folha do episódio anterior e a do personagem da casa: prontas e aprovadas
   tem('!anotarFolha2612(folhasDoFilme2612, c, !!falaExigida2412'); tem('const saem = falaExigida2412 ? new Set<string>() :') // o filme falado não existe sem a referência
   tem('vaiEmBlocos2612 && !desenhoInfantil.ativo && !fotosDasCenasLigadas2512('); tem('(lerFolhas2612 && !privatePair)'); tem('refaz: refaz2612.has(f.nome) || (lerFolhas2612 && !juizInteiro2612)')
   // o texto novo só com a conta: os quatro de sempre, com a chave por dentro

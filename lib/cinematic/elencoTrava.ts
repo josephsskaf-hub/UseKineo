@@ -491,7 +491,7 @@ export async function lerAncorasDaFolha(f: FichaDePersonagem, url: string, opts?
 }
 
 // ═══ 3. O STILL QUE FALHOU — refaz uma vez, depois a vizinha, por último o texto com a ficha inteira ══════════════════
-export type DecisaoDaReferencia = 'ok' | 'retry_ok' | 'vizinha' | 'texto_ficha' | 'so_folha' /* KINEO-FOTO-COM-FICHA-2612 — filme em blocos: o motor recebe a folha, e a cena não tem foto própria */
+export type DecisaoDaReferencia = 'ok' | 'retry_ok' | 'vizinha' | 'texto_ficha' | 'so_folha' /* KINEO-FOTO-COM-FICHA-2612 — o motor recebe a folha, e a cena não tem foto própria */ | 'so_abertura' /* SO-A-FOTO-QUE-VAI-2712 — filme de 15 s: o motor recebe só a foto da primeira cena, e esta não tem foto própria */
 /** A janela máxima da 2ª tentativa do edit (a 1ª é de até 40 s; o edit leva 15-40 s, a fila às vezes mais) — nunca passa do prazo do lote. */
 export const STILL_RETRY_JANELA_MS = 50_000
 /** Menos que isto até o prazo do lote = não há 2ª tentativa (o edit não volta antes). */

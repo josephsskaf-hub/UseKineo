@@ -80,8 +80,8 @@ const good = { score: 95, cap_limit: 100, caps: [], evidence_status: 'complete',
 const badText = { ...good, score: 60, cap_limit: 85, caps: ['invented text'], frames: [{ i: 4, t: 7, issues: ['invented_text'] }] }
 const slotId = (lib, n, day = new Date().toISOString().slice(0, 10)) => load()(CORE).uuidFrom(`kineo:free15-repair-slot:v1:${day}:${n}`)
 // taken = places already used today; hidden = the same places, invisible to the first read (another request got them meanwhile)
-function harness({ judgments, claim = claimOf(), taken = 0, hidden = 0, readError = null, insertError = null, repairedSeconds = 15, sceneStatus = 'COMPLETED', mutate = {} } = {}) {
-  let row = null; const calls = { fal: [], render: [], order: [] }, queue = [...judgments]
+function harness({ judgments, claim = claimOf(), taken = 0, hidden = 0, readError = null, insertError = null, repairedSeconds = 15, sceneStatus = 'COMPLETED', mutate = {}, photo = null } = {}) {
+  let row = null; const calls = { fal: [], render: [], order: [], photo: [] }, queue = [...judgments]
   const slots = new Map(); for (let n = 0; n < Math.max(taken, hidden); n++) slots.set(slotId(null, n), { id: slotId(null, n), session_id: 'other-' + n })
   const db = { from() {
     let op = 'select', patch = null, ids = null; const filters = []
@@ -105,6 +105,7 @@ function harness({ judgments, claim = claimOf(), taken = 0, hidden = 0, readErro
     '@/lib/falQueue': { submitFalQueueOnce: async (model, input) => { calls.order.push('buy'); calls.fal.push(clone({ model, input })); return 'request-a' } },
     '@/lib/compose': { submitCreatomateRender: async src => { calls.render.push(clone(src)); return 'render-b' }, pollCreatomateRender: async () => ({ status: 'succeeded', url: 'https://fixture.invalid/final-b.mp4', snapshotUrl: 'https://fixture.invalid/final-b.jpg', exactDurationSeconds: repairedSeconds }) },
     '@/lib/regua95/pixelScore': { scorePixel: async () => { const v = queue.shift(); if (v instanceof Error) throw v; return v === undefined ? good : v } },
+    ...(photo ? { '@/lib/cinematic/personagemAjusteServer': { postarStillComFolha: async a => { calls.order.push('photo'); calls.photo.push(clone(a)); return photo.post }, lerStillComFolha: async () => photo.read } } : {}),
   })(SERVER)
   const context = { db, secret: 'offline-signing-key', userId: 'owner-a', renderId: 'render-a' }
   const media = { url: 'https://fixture.invalid/final.mp4', snapshotUrl: null, durationSeconds: 15 }
@@ -182,6 +183,31 @@ await check('a defect in the last half second belongs to the last shot; a longer
 })
 await check('the repair asks for the same picture care as the usual Kling request', () => {
   for (const s of core.cenasDoPortao2212(claimOf(), 'owner-a', source())) { assert.equal(s.input.cfg_scale, .6); assert.match(s.input.negative_prompt, /on-screen text/); assert.doesNotMatch(s.input.negative_prompt, /cartoon|face|presenter/) }
+})
+// SO-A-FOTO-QUE-VAI-2712 — the engine got the character sheet, or the opening photo alone, so the shots never had a photo of their own.
+const SHEET = 'https://fixture.invalid/sheet.png', TAKEN = 'https://fixture.invalid/taken.png', READY = { post: 'still-a', read: { status: 'done', url: TAKEN } }
+const noPhoto = (referencia = 'so_folha', { stills = [false, false, false], ...x } = {}) => { const claim = claimOf({ scenes: plan({ stills }) }); claim.response.elenco_trava = { versao: 'v', cenas: [1, 2, 3].map(cena => ({ cena, nomes: ['Fox'], referencia, folhas: [SHEET], prompt_still: `A red fox carries a lantern, shot ${cena}, vertical photo.`, ...x })) }; return claim }
+const repaired = async (claim, photo = READY, mutate = {}) => { const h = harness({ judgments: [badText, good], claim, photo, mutate }), out = await h.run(), { model, input } = h.calls.fal[0]; return { status: out.status, order: h.calls.order, photo: h.calls.photo, clip: [model, input.image_url ?? null, input.aspect_ratio ?? null] } }
+await check('a shot that never had a photo gets one from the sheet first, and the clip starts from it', async () => {
+  for (const label of ['so_folha', 'so_abertura']) {
+    const r = await repaired(noPhoto(label))
+    assert.deepEqual(clone(r), { status: 'passed', order: ['slot', 'photo', 'buy'], photo: [{ prompt: 'A red fox carries a lantern, shot 2, vertical photo.', imageUrls: [SHEET], aspect: '9:16' }], clip: [K25_I2V, TAKEN, null] })
+  }
+})
+await check('the photo did not come: the shot goes by text, as a shot without one always did', async () => {
+  for (const photo of [{ post: null }, { post: 'still-a', read: { status: 'failed' } }, { post: 'still-a', read: { status: 'done', url: null } }]) assert.deepEqual((await repaired(noPhoto(), photo)).clip, [K25_T2V, null, '9:16'])
+})
+await check('films made before, shots with their own photo and broken records keep the repair they had', async () => {
+  const own = 'https://fixture.invalid/still-1.jpg'
+  for (const claim of [noPhoto('ok'), noPhoto('texto_ficha'), noPhoto('so_folha', { folhas: [] }), noPhoto('so_folha', { folhas: ['http://x/a.png'] }), noPhoto('so_folha', { prompt_still: null }), noPhoto('so_folha', { cena: 9 })]) assert.deepEqual(clone(await repaired(claim)), { status: 'passed', order: ['slot', 'buy'], photo: [], clip: [K25_T2V, null, '9:16'] })
+  assert.deepEqual(clone(await repaired(noPhoto('so_folha', { stills: [true, true, true] }))), { status: 'passed', order: ['slot', 'buy'], photo: [], clip: [K25_I2V, own, null] })
+  for (const elenco_trava of [null, 7, 'x', { cenas: 'x' }, { cenas: [null, 7] }]) { const claim = claimOf({ scenes: plan({ stills: [true, false, true] }) }); claim.response.elenco_trava = elenco_trava; assert.deepEqual((await repaired(claim)).clip, [K25_T2V, null, '9:16']) }
+})
+await check('mutants: no photo asked, photo ignored, or taken for a film made before', async () => {
+  assert.deepEqual((await repaired(noPhoto(), READY, { 'lib/free15Gate.ts': swap(" || scene.fotoComFolha) && d.submitStill)", ') && d.submitStill)') })).order, ['slot', 'buy'])
+  assert.deepEqual((await repaired(noPhoto(), READY, { [SERVER]: swap('(CLASSIC_I2V.has(scene.model) || scene.fotoComFolha)', 'CLASSIC_I2V.has(scene.model)') })).order, ['slot', 'buy'])
+  assert.deepEqual((await repaired(noPhoto(), READY, { [SERVER]: swap('const scene = comFotoNova2712(cena, imageUrl)', 'const scene = cena') })).clip, [K25_T2V, null, '9:16'])
+  assert.deepEqual((await repaired(noPhoto('ok'), READY, { [SCENE]: swap("(c.referencia === 'so_folha' || c.referencia === 'so_abertura') && ", '') })).order, ['slot', 'photo', 'buy'])
 })
 await check('a clean film spends nothing', async () => { const h = harness({ judgments: [good] }); assert.equal((await h.run()).status, 'passed'); assert.equal(h.calls.fal.length, 0) })
 

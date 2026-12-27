@@ -220,6 +220,20 @@ async function prova(over = {}) {
       const lido = await CL.loadVerifiedCinematicClaim({ db: n.db, secret: SEGREDO, userId: USER, generationId: GEN })
       for (const dt of [2 * MIN, 4 * MIN, 12 * MIN]) await avanca({ db: n.db, claim: lido.claim }, { now: T0 + dt, deps: { pollGemini: recusa, submitKling: ambiguo } })
       igual(k, 1, '4l2 o Kling 4 ambíguo da queda: UM POST, nunca reenviado (G8)') }
+    // 4t SO-A-FOTO-QUE-VAI-2712 — as fotos do meio, que só a reserva usa, são feitas por quem ganhou a vez, antes do POST. O pedido é o que o montador faria com elas; a que não saiu deixa a cena no texto dela
+    { const lib = loader(over), { buildKling4TrialInput: monta } = lib('lib/kling4Trial.ts'), { marcaDaFoto2712: marca } = lib('lib/cinematic/soAFotoQueVai2712.ts'), K4I = 'kling/v4/image-to-video', U = (n) => 'https://fal.media/' + n + '.png'
+      const pedido = (b, d) => monta(['Orin finds a kite in the grass.', 'Orin runs up a green hill.', 'Orin sits beside the kite.'], [U('abre'), b, d], { voiceovers: ['One.', 'Two.', 'Three.'], wordsPerSecond: 2.5 }).input
+      const foto = (cena) => ({ marca: marca(cena), cena, prompt: 'photo ' + cena, mostra: '', fala: '', quem: true, folhas: [U('folha')], pessoas: [{ nome: 'Orin', nucleo: 'bear', tipo: 'animal', canonica: 'Orin, a bear', genero: null, url: U('folha'), visto: null }] })
+      const comFotos = { kling4_reserva: { model: K4I, input: pedido(null, null) }, reserva_com_fotos_2712: { com: pedido(marca(2), marca(3)), fotos: [foto(2), foto(3)], casa: true } }
+      const roda = async ({ extra = comFotos, vezes = 1, deps = {}, fotosNaQueda = { fazer: async (p) => U('nova-' + p.cena), conferir: async () => true } } = {}) => { eventos.length = 0; const n = nascimento(c, { extra }), k = [], feitas = []
+        await Promise.all(Array.from({ length: vezes }, () => avanca(n, { now: T0 + 90_000, deps: { pollGemini: recusa, submitKling: async (model, input) => { k.push([model, input, feitas.length]); return 'k4-foto' }, fotosNaQueda: { fazer: async (p) => { feitas.push(p.cena); return fotosNaQueda.fazer(p) }, conferir: fotosNaQueda.conferir }, ...deps } })))
+        const lido = await CL.loadVerifiedCinematicClaim({ db: n.db, secret: SEGREDO, userId: USER, generationId: GEN }); return { k, feitas, enviado: lido.claim?.response?.scene_fal_inputs, ids: lido.claim?.falRequestIds, conta: eventos[0]?.metadata.fotos_na_queda, eventos: eventos.length } }
+      const duas = await roda({ vezes: 3 }), certo = pedido(U('nova-2'), U('nova-3'))
+      igual([duas.k, duas.feitas, duas.enviado, duas.ids, duas.conta?.pedidas, duas.conta?.feitas, duas.eventos], [[[K4I, certo, 2]], [2, 3], [certo], ['k4-foto'], 2, 2, 1], '4t1 as duas fotos, uma vez só, antes do POST; e o claim guarda o que foi')
+      const uma = await roda({ fotosNaQueda: { fazer: async (p) => U('nova-' + p.cena), conferir: async (p) => p.cena === 2 } }); igual([uma.k[0]?.[1], uma.enviado, uma.conta?.feitas], [pedido(U('nova-2'), null), [pedido(U('nova-2'), null)], 1], '4t2 a reprovada não entra')
+      for (const ruim of [{ fazer: async () => { throw new Error('fal') }, conferir: async () => true }, { fazer: async () => null, conferir: async () => true }]) { const r = await roda({ fotosNaQueda: ruim }); igual([r.k, r.enviado, r.conta?.feitas], [[[K4I, comFotos.kling4_reserva.input, 2]], [comFotos.kling4_reserva.input], 0], '4t3 sem foto nenhuma: o pedido guardado, igual') }
+      for (const extra of [{ ...comFotos, reserva_com_fotos_2712: undefined }, { ...comFotos, reserva_com_fotos_2712: 'x' }, { ...comFotos, porta_0212: 'assinante' }]) { const r = await roda({ extra, deps: { kling4DaPorta: async () => false } }); igual(r.feitas, [], '4t4 nada guardado, ou o teto do Kling 4 do dia: nenhuma foto é paga') }
+      const semKling = await roda({ deps: { submitKling: async () => { throw new m.EnvioDoKling4Incerto(false, 422) } } }); igual([semKling.conta?.feitas, eventos[0]?.metadata.kling4_aceito], [2, false], '4t5 o Kling 4 recusou: o evento ainda conta as fotos') }
     // 4o a troca exige o dono da vez; o filme de cliente (sem motor_do_clipe) não entra no ramo do Gemini
     { const n = nascimento(c, { extra: { gemini_queda: { estado: 'iniciada', token: 'dono', desde: new Date(T0).toISOString(), motivo: 'recusa', erro: null } } })
       const t = await CL.trocarGeminiPorKling4_2511({ db: n.db, secret: SEGREDO, userId: USER, generationId: GEN, geminiRequestId: 'gem-1', token: 'intruso', kling4RequestId: 'k', agoraIso: 'x' })
@@ -349,7 +363,7 @@ async function suite(over = {}) {
   const { no, rota, status, sonda } = t
   // Verify both limits, including the separate resume path. Ignore comments only.
   const submission = rota.replace(/ \/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
-  no(!submission.includes("submit: async () => { await aplicarSujeitoNoKling4(); Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts }); { const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511 } if (retomadaSemH3_1012 && !porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) throw new Kling4TrialRefusedError(0); if (porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) { teto0212.estourou = true; throw new Kling4TrialRefusedError(0) } Object.assign(envio0212, { fase: 'kling4', postsAntes: kling4Posts }); return submitKling4TrialVideo(kling4PorSecao({"), 'R4 tenta Gemini antes de Kling e exige as reservas da retomada e da porta')
+  no(!submission.includes("submit: async () => { await aplicarSujeitoNoKling4(); Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts }); { const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511 } if (retomadaSemH3_1012 && !porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) throw new Kling4TrialRefusedError(0); if (porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) { teto0212.estourou = true; throw new Kling4TrialRefusedError(0) } if (typeof fazFotosDaReserva2712 === 'function') await fazFotosDaReserva2712(); Object.assign(envio0212, { fase: 'kling4', postsAntes: kling4Posts }); return submitKling4TrialVideo(kling4PorSecao({"), 'R4 tenta Gemini antes de Kling e exige as reservas da retomada e da porta; as fotos da reserva só depois delas')
   no(!rota.includes("if (kling4Trial.job && (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */ && gemini2511.entrada && gemini2511.kling4) Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash'"), 'R5 o marcador só com o Gemini aceito (KINEO-TRIAL-OMNI-0212: ref, i2v e t2v)')
   no(!rota.includes('kling4_reserva: gemini2511.kling4,'), 'R6 a entrada do Kling 4 guardada no claim')
   no(!rota.includes("if ((kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) && gemini2511.entrada) response.scene_fal_inputs = [gemini2511.entrada]"), 'R7 o claim registra o que foi à fal')
@@ -395,14 +409,17 @@ const MUTANTES = [
   [A, '    if (Number.isFinite(desde) && now - desde < GEMINI_QUEDA_ORFA_MS) return { kind: \'pending\', claim }', '    if (false) return { kind: \'pending\', claim }'],
   [A, "  if (minha?.token !== token) return { kind: 'pending', claim: ini.claim }\n", ''],
   [A, '  if (queda?.estado === \'sem_kling4\') return reserva(claim)\n', ''],
-  [A, '(guardada.model, guardada.input)', "(guardada.model, { ...guardada.input, duration: 10 })"],
+  [A, '(guardada.model, entrada)', "(guardada.model, { ...entrada, duration: 10 })"],
+  // SO-A-FOTO-QUE-VAI-2712
+  [A, 'const comFotos = lerReservaGuardada2712(marker.reserva_com_fotos_2712)', 'const comFotos = lerReservaGuardada2712(null)'], [A, 'entrada = reservaComFotos2712(guardada.input, comFotos.com, feitas); ', ''], [A, ', ...(entrada !== guardada.input ? { entrada } : {}) })', ' })'],
+  [A, 'sem_kling4: porque, ...(fotosNaQueda ? { fotos_na_queda: fotosNaQueda } : {}) })', 'sem_kling4: porque })'], [C, 'scene_fal_inputs: [args.entrada ?? reserva.input],', 'scene_fal_inputs: [reserva.input],'],
   [A, "    const r = await semKling4NaQuedaDoGemini2511({ db: args.db, secret: args.secret, userId: args.userId, generationId: args.generationId, geminiRequestId: gid, porque }).catch(() => null)\n    return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }", "    return { kind: 'pending', claim: ini.claim }"],
   [A, "  const pronto = claim.authorizedCompletedUrls[0]\n  if (pronto) return { kind: 'kling_done', claim, url: pronto }\n", ''],
   [S, "  if (filmeNoGemini2511(args.claim)) return avancarGemini2511(args, { fallback: deps.fallback, ...(deps.gemini ?? {}) })", '  if (false) return avancarGemini2511(args, { fallback: deps.fallback, ...(deps.gemini ?? {}) })'],
   [S, "ids.length === 1 && ids[0] === m.gemini_request_id &&", 'ids.length === 1 && ids[0] === m.gemini_request_id && false &&'],
   [C, "  if (marker.gemini_queda) return { ok: true, claim: current } // outro servidor já começou: quem chama lê o token\n", ''],
   [C, "if (!marker || !queda || queda.estado !== 'iniciada' || queda.token !== args.token) return { ok: false, error: 'not the fallback owner', conflict: true }", "if (!marker || !queda) return { ok: false, error: 'not the fallback owner', conflict: true }"],
-  [C, 'scene_fal_inputs: [reserva.input],', 'scene_fal_inputs: current.response?.scene_fal_inputs,'],
+  [C, 'scene_fal_inputs: [args.entrada ?? reserva.input],', 'scene_fal_inputs: current.response?.scene_fal_inputs,'],
   [C, "original_request_id: args.kling4RequestId, submitted_at: args.agoraIso,", 'original_request_id: args.kling4RequestId,'],
   [C, "erro: args.erro ? String(args.erro).slice(0, 300) : null }", 'erro: null }'],
   [C, ", ...MODELOS_GEMINI_DO_GRATIS /* KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212: ref, i2v e t2v */].includes(current.falModels[0])", '].includes(current.falModels[0])'], // KINEO-TRIAL-OMNI-0212: a âncora nova da mesma lista
@@ -437,7 +454,8 @@ const MUTANTES = [
   [B, "motores: ['gemini_omni_flash', 'seedance15_fallback'],", "motores: ['seedance15_fallback'],"], // [volta 2]
 ]
 let mortos = 0; const vivos = []
-for (const [file, de, para] of MUTANTES) {
+const [mutDe, mutAte] = (process.env.SO_MUT ?? '0-999').split('-').map(Number) // num PC ocupado, em partes: SO_MUT=0-20
+for (const [file, de, para] of MUTANTES.slice(mutDe, mutAte + 1)) {
   const src = read(file)
   if (!src.includes(de)) { vivos.push(file + ' (trecho não encontrado): ' + de.slice(0, 80)); continue }
   const f = await suite({ [file]: src.split(de).join(para) })
