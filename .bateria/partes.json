@@ -1,0 +1,15 @@
+[
+ [
+  "node scripts/test-support/com-relogio-2701.mjs test-troca-sobe-e-desce-2612.mjs parou",
+  "node scripts/test-support/com-relogio-2701.mjs test-troca-sobe-e-desce-2612.mjs virada",
+  "node scripts/test-support/com-relogio-2701.mjs test-subida-mes-novo-2612.mjs exemplos 0",
+  "node scripts/test-support/com-relogio-2701.mjs test-subida-mes-novo-2612.mjs renovacao 0",
+  "node scripts/test-support/com-relogio-2701.mjs test-troca-de-plano-saldo-2612.mjs"
+ ],
+ [
+  "node scripts/test-support/com-relogio-2701.mjs test-troca-sobe-e-desce-2612.mjs sobeEDesce",
+  "node scripts/test-support/com-relogio-2701.mjs test-troca-sobe-e-desce-2612.mjs outraAssinatura",
+  "node scripts/test-support/com-relogio-2701.mjs test-subida-mes-novo-2612.mjs creditos 0",
+  "node scripts/test-support/com-relogio-2701.mjs test-subida-mes-novo-2612.mjs aviso 0"
+ ]
+]
