@@ -1,0 +1,78 @@
+execucao 52124941919 · tipos success · montagem success
+
+## RESUMO
+total 171 · verdes 111 · novos 0 · vermelhos nos dois 60 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-versao-60s-1310.mjs
+test-home-limpa-1410.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-ads-ator-2026-10-09.mjs
+test-anual-2mes-2026-10-08.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-k4-faixa-teto-0511.mjs
+test-desenho-nota9-2110.mjs
+test-ads-nota9-2110.mjs
+test-avatar-preso-2010.mjs
+test-galeria-home-2710.mjs
+test-filme15-perfeito-undo-2610.mjs
+test-avatar-fora-2026-09-28.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-five-improvements.mjs
+test-watch-home-1311.mjs
+test-desenho-som-2110.mjs
+test-clipes-tres-2026-10-06.mjs
+test-home-cards-claros-2010.mjs
+test-em-alta-2610.mjs
+test-ads-lista-1510.mjs
+test-ads-consertos-1410.mjs
+test-admin-jornada-1510.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-fiel-liga-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-citacoes-client-boundary-2411.mjs
+test-frente-0411.mjs
+test-home-cards-botoes-2010.mjs
+test-interface-language.mjs
+test-library-aba-b-0612.mjs
+test-locale-readiness.mjs
+test-modelos-openai-inventario-1410.mjs
+test-showcase-2026-10-02.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-home-mosaico-2910.mjs
+test-afiliados-40-2026-10-06.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-hidratacao-style-1911.mjs
+test-atores-ia-1310.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-consentimento-1610.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-fluxo-1310.mjs
+test-ads-palco-voltar-1410.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-anuncio-consertos-1210.mjs
+test-business-depois-da-amostra.mjs
+test-chegada-texto-shorts-1012.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-llm-fallback-2026-09-28.mjs
+test-menu-ugc-2010.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
