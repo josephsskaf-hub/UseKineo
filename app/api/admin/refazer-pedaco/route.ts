@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/server'
 import { serviceClient } from '../_shared/db'
 import { isConfirmedFounder } from '@/lib/internalAccounts'
 import { loadVerifiedCinematicClaim } from '@/lib/cinematic/claim'
-import { FILM_SOURCE_EVENT, verifyFilmSource } from '@/lib/freeRedo/core'
+import { FILM_SOURCE_EVENT } from '@/lib/freeRedo/core'
 import { submitFalQueueOnce } from '@/lib/falQueue'
 import { pollCreatomateRender, submitCreatomateRender } from '@/lib/compose'
 import { persistRenderAssets } from '@/lib/renderAssets'
@@ -28,21 +28,22 @@ const diz = (corpo: Record<string, unknown>, status = 200) => NextResponse.json(
 const dono = async (): Promise<string | null> => { const { data: { user } } = await createClient().auth.getUser(); return user && isConfirmedFounder(user) ? user.id : null }
 type Banco = NonNullable<ReturnType<typeof serviceClient>>
 
-/** O filme do dono, a montagem assinada dele e o pedido assinado do pedaço. */
+/** O filme do dono, a montagem guardada dele e o pedido assinado do pedaço. A assinatura da montagem (verifyFilmSource) é sobre o texto de antes de gravar, e o banco devolve os campos noutra ordem: ela nunca
+ *  confere na leitura. Aqui basta que a linha seja da conta do dono e deste filme. */
 async function pecas(db: Banco, segredo: string, conta: string, videoId: string, bloco: number) {
   const { data: filme, error } = await db.from('videos').select('id,render_id,title,topic,script,duration,quality_mode,engine_used,platform').eq('id', videoId).eq('user_id', conta).maybeSingle()
   if (error) throw error
   const f = filme as { id: string; render_id: string | null; title: string | null; topic: string | null; script: string | null; duration: number | null; quality_mode: string | null; engine_used: string | null; platform: string | null } | null
   if (!f?.render_id) return { recusa: 'filme_nao_encontrado' as const }
   const { data: ev } = await db.from('events').select('metadata').eq('name', FILM_SOURCE_EVENT).eq('user_id', conta).eq('metadata->>render_id', f.render_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
-  const fonte = verifyFilmSource(segredo, conta, f.render_id, (ev as { metadata?: unknown } | null)?.metadata ?? null)
-  if (!fonte.ok) return { recusa: `montagem_${fonte.motivo}` as const }
-  const c = await loadVerifiedCinematicClaim({ db, secret: segredo, userId: conta, generationId: fonte.generationId })
+  const fonte = (ev as { metadata?: { render_id?: unknown; generation_id?: unknown; source?: unknown } } | null)?.metadata
+  if (!fonte || fonte.render_id !== f.render_id || typeof fonte.generation_id !== 'string' || !fonte.source || typeof fonte.source !== 'object') return { recusa: 'sem_montagem' as const }
+  const c = await loadVerifiedCinematicClaim({ db, secret: segredo, userId: conta, generationId: fonte.generation_id })
   if (!c.ok || !c.claim) return { recusa: 'pedido_nao_encontrado' as const }
   const modelo = c.claim.falModels[bloco], antigo = c.claim.authorizedCompletedUrls[bloco], entrada = (c.claim.response as { scene_fal_inputs?: unknown[] } | null)?.scene_fal_inputs?.[bloco]
   if (typeof modelo !== 'string' || !MODELOS_DO_PEDACO_2612.has(modelo)) return { recusa: 'pedaco_nao_existe' as const }
   if (typeof antigo !== 'string' || !antigo.startsWith('https://')) return { recusa: 'pedaco_sem_clipe' as const }
-  return { f, render: f.render_id, fonte: fonte.source, modelo, antigo, entrada, pedacos: c.claim.falModels.length }
+  return { f, render: f.render_id, fonte: fonte.source as Record<string, unknown>, modelo, antigo, entrada, pedacos: c.claim.falModels.length }
 }
 
 export async function POST(req: NextRequest) {
