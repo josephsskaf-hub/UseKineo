@@ -72,8 +72,8 @@ const contra = [
   [MOD, "|| !/blocky 3D game animation look/i.test(String(estilo ?? ''))", ''],
   [MOD, ' || texto.includes(MARCA_DO_PLANO_2512)', ''],
   [MOD, 'any person or hand is', 'any person is'],
-  [ENVIO, 'entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco))', 'entradaEm1080_2412((naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco))'],
-  [ENVIO, 'alt.input = comBlocos2512(original1112 ?', 'alt.input = ((x: Record<string, unknown>) => x)(original1112 ?'],
+  [ENVIO, 'entradaEm1080_2412(comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco))', 'entradaEm1080_2412((naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco))'],
+  [ENVIO, 'alt.input = comBlocos2512(naHora2712(original1112 ?', 'alt.input = ((x: Record<string, unknown>) => x)(naHora2712(original1112 ?'],
   [ROTA, 'simples0212.entrada.prompt = blocosEmTodaCena2512(simples0212.entrada.prompt, styleAnchor.lookPhrase)', 'void 0'],
   [ROTA, 'blocosEmTodaCena2512(entrada2511.prompt, styleAnchor.lookPhrase)', 'entrada2511.prompt'],
 ]
