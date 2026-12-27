@@ -7,7 +7,7 @@ const ts = createRequire(import.meta.url)('typescript')
 const le = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const F = {
   regra: le('lib/growth/fotosDaEspera2712.ts'), rota: le('app/api/film-preview/first/route.ts'), sala: le('components/fluxoA/Espera.tsx'), palco: le('components/premiere/Premiere.tsx'),
-  tela: le('app/(dashboard)/generate/GenerateClient.tsx'), copia: le('components/fluxoA/useFluxoCopy.ts'), tempo: le('lib/renderWaitCopy.ts'), textos: le('lib/ui/fluxoACopy.json'), criador: le('app/api/generate-video-cinematic/route.ts'),
+  tela: le('app/(dashboard)/generate/GenerateClient.tsx'), copia: le('components/fluxoA/useFluxoCopy.ts'), tempo: le('lib/renderWaitCopy.ts'), textos: le('lib/ui/fluxoACopy.json'), criador: le('app/api/generate-video-cinematic/route.ts'), baralho: le('components/fluxoA/Palco.tsx'),
 }
 const js = src => ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, esModuleInterop: true }, fileName: 'x.tsx' }).outputText
 const carrega = (src, deps = {}, globais = {}) => {
@@ -34,8 +34,13 @@ async function confere(a) {
   assert.deepEqual(R.fotosAprovadas2712([linha(1, U('base')), linha(1, U('base'), 'DESCARTADA')]), { fotos: [], fora: [U('base')] }, 'a última foto também sai')
   assert.deepEqual(R.fotosAprovadas2712([linha(1, U('a')), linha(1, U('a'), 'DESCARTADA'), linha(1, U('b'))]).fotos, [{ cena: 1, url: U('b') }], 'a substituta entra')
   assert.deepEqual(R.fotosAprovadas2712([linha(1, U('a'), 'DESCARTADA'), linha(1, 'javascript:1', 'DESCARTADA'), linha(1, U('a'))]), { fotos: [{ cena: 1, url: U('a') }], fora: [] }, 'aprovada de novo, volta')
-  assert.deepEqual(aprovadas([linha(1, U('x'), 'ERRO'), linha(0, U('x')), linha(1.5, U('x')), linha('dois', U('x')), linha(2, 'http://fal.media/a.jpg'), linha(2, 'https://fal.media/a" onerror="x'), linha(2, null), {}, { metadata: null }, { metadata: 'x' }]), [])
+  assert.deepEqual(aprovadas([linha(1, U('x'), 'ERRO'), linha(-1, U('x')), linha('', U('x')), linha(' ', U('x')), linha('0x1', U('x')), linha(true, U('x')), linha(1.5, U('x')), linha('dois', U('x')), linha(2, 'http://fal.media/a.jpg'), linha(2, 'https://fal.media/a" onerror="x'), linha(2, null), {}, { metadata: null }, { metadata: 'x' }]), [])
   assert.equal(aprovadas([1, 2, 3, 4, 5, 6].map(n => linha(n, U(n)))).length, 4)
+  // SO-A-FOTO-QUE-VAI-2712 — a cena 0 é o retrato do personagem: entra na frente, e sai como as outras se o filme não for mostrar aquele rosto.
+  assert.deepEqual(aprovadas([linha(1, U('a')), linha(0, U('retrato')), linha(2, U('b'))]), [{ cena: 0, url: U('retrato') }, { cena: 1, url: U('a') }, { cena: 2, url: U('b') }]); assert.deepEqual(aprovadas([linha('0', U('retrato'))]), [{ cena: 0, url: U('retrato') }])
+  assert.deepEqual(aprovadas([0, 1, 2, 3, 4, 5].map(n => linha(n, U(n)))).map(f => f.cena), [0, 1, 2, 3])
+  assert.deepEqual(R.fotosAprovadas2712([linha(0, U('retrato')), linha(1, U('a')), linha(0, U('retrato'), 'DESCARTADA')]), { fotos: [{ cena: 1, url: U('a') }], fora: [U('retrato')] })
+  assert.deepEqual(R.listaDeFotos2712([{ cena: 1, url: U('a') }, { cena: 0, url: U('r') }, { cena: '', url: U('x') }, { cena: null, url: U('x') }]), [{ cena: 0, url: U('r') }, { cena: 1, url: U('a') }])
   assert.deepEqual(R.listaDeFotos2712([{ cena: 2, url: U('b') }, { cena: 1, url: U('a') }, { cena: 3, url: 'javascript:alert(1)' }, null, 'x']), [{ cena: 1, url: U('a') }, { cena: 2, url: U('b') }])
   for (const x of [undefined, null, {}, 'x', 7]) assert.deepEqual(R.listaDeFotos2712(x), [])
   // Só aparece a que a conferência de segurança liberou; a anterior fica até a nova ser liberada.
@@ -119,6 +124,10 @@ async function confere(a) {
   const tres = [1, 2, 3].map(n => ({ cena: n, url: U(n) })), item = (o = {}) => ({ key: 's0', label: 'Scene 1', status: 'working', url: null, posterUrl: null, ...o })
   assert.deepEqual(cartas([], tres).map(c => [c.id, c.imagem, c.borrada, c.selo, c.video, c.texto]), [1, 2, 3].map(n => [`foto-${n}`, U(n), false, `Scene ${n}`, undefined, undefined]))
   assert.deepEqual(cartas([]).map(c => [c.id, c.texto]), [['filme', 'The lighthouse']], 'sem foto, a carta com o nome, como antes')
+  assert.deepEqual(cartas([], [{ cena: 0, url: U('r') }, ...tres]).map(c => [c.id, c.selo, c.nome]).slice(0, 2), [['foto-0', 'Your character', 'Your character'], ['foto-1', 'Scene 1', 'Scene 1']], 'o retrato não é uma cena')
+  assert.deepEqual(cartas([item({ posterUrl: U('a'), posterLimpo: true })], [{ cena: 0, url: U('r') }, tres[0]]).map(c => c.id), ['foto-0', 'foto-1'], 'a capa do filme não tira o retrato'); assert.deepEqual(cartas([item({ posterUrl: null })], [{ cena: 0, url: U('r') }]).map(c => c.id), ['foto-0'])
+  for (const [lingua, d] of Object.entries(JSON.parse(a.textos))) assert.ok(d['Your character'] && d['Your character'] !== 'Your character', 'o retrato sem nome em ' + lingua)
+  assert.match(a.baralho, /aria-label=\{c\.texto \|\| c\.nome \|\| `\$\{rotulo\} \$\{i \+ 1\}`\}/, 'quem ouve a tela não ouve "Scene 1" no retrato')
   assert.equal(cartas([item()], tres).length, 3, 'o pedido voltou sem foto: a história continua na tela')
   assert.equal(cartas([item({ posterUrl: U('a'), posterLimpo: true })], tres).length, 3)
   assert.equal(cartas([item({ posterUrl: U('a'), posterLimpo: false })], tres.slice(0, 1))[0].id, 'foto-1', 'a capa borrada dá lugar à foto liberada')
@@ -146,6 +155,11 @@ async function confere(a) {
 await confere(F)
 const troca = (f, de, para) => a => { assert.ok(a[f].includes(de), de); return { ...a, [f]: a[f].replace(de, () => para) } }
 const estraga = [
+  ['o retrato fica de fora', troca('regra', 'n >= 0 && n <= 40', 'n >= 1 && n <= 40')],
+  ['cena sem número vira retrato', troca('regra', "typeof x === 'string' && /^\\d{1,2}$/.test(x) ? Number(x)", "typeof x === 'string' ? Number(x)")],
+  ['o retrato chamado de cena', troca('sala', "f.cena ? t(`Scene ${f.cena}`) : t('Your character')", 't(`Scene ${f.cena}`)')],
+  ['o retrato sem nome numa língua', troca('textos', '"Your character": "Ваш персонаж",', '')],
+  ['o leitor de tela chama o retrato de cena', troca('baralho', ' || c.nome || ', ' || ')],
   ['foto reprovada na tela', troca('regra', "if (m.estado_final === 'PASS') {", "if (m.estado_final !== 'DESCARTADA') {")],
   ['a foto descartada fica na tela', troca('regra', '!fora.has(f.url) && ', '')],
   ['a primeira não volta quando a refeita cai', troca('regra', '|| refeitaCaiu.has(cena)', '')],

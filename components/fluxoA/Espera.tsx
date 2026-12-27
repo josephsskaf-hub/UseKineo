@@ -38,7 +38,7 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
   const prazo = tempo ?? (podeSair && rodape ? renderWaitTimeOnly(rodape) : null), nota = podeSair ? null : rodape
   // FOTO-NA-ESPERA-2712 — enquanto o filme não chega, a história da pessoa já aparece em fotos, da abertura em diante.
   if (fotos.length && mostraAsFotos2712(fotos.length, itens.map(i => ({ capaNitida: Boolean(i.posterUrl) && (!proteger || limpa(i)), clipeNitido: !proteger && i.status === 'ready' && Boolean(i.url) }))))
-    cartas.splice(0, cartas.length, ...fotos.map(f => ({ id: `foto-${f.cena}`, imagem: f.url, video: undefined, borrada: false, texto: undefined, selo: t(`Scene ${f.cena}`) })))
+    cartas.splice(0, cartas.length, ...fotos.map(f => { const nome = f.cena ? t(`Scene ${f.cena}`) : t('Your character'); return { id: `foto-${f.cena}`, imagem: f.url, video: undefined, borrada: false, texto: undefined, selo: nome, nome } }))
   // Retomado já na montagem, o filme não traz cenas soltas: fica uma carta com o nome dele.
   if (!cartas.length) cartas.push({ id: 'filme', imagem: undefined, video: undefined, borrada: false, texto: titulo, selo: undefined })
   return <section className="fa-espera" aria-label={t(rotulo)} data-premiere-layout="fluxo" data-premiere-desfocado={proteger ? '' : undefined}>

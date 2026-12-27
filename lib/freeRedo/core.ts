@@ -275,6 +275,7 @@ export interface CenaRefazivel {
   input: Record<string, unknown>
   interval?: { start: number; duration: number; originalUrl: string; originalSeconds: 15; tail?: number } // KINEO-CONSERTO-GRATIS-2212 — tail: the closing frames past 15 s
   previewStart?: number
+  fotoComFolha?: true // SO-A-FOTO-QUE-VAI-2712 — a cena nasceu sem foto própria, e o registro tem a folha do personagem: o conserto faz a foto com ela antes do clipe
 }
 
 function textoDaCena(response: Record<string, unknown>, i: number): string {

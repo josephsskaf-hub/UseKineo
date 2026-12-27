@@ -296,7 +296,8 @@ export async function advanceFree15Gate(d: Free15GateDeps, original: GateMedia):
   if (!await move({ status: 'scene_submitting', attempted: true, sceneIndex: scene.index, reason: decision.reason, pixel, ...(refazAqui0311 ? { reason: `gratis_refaz_${refaz0311!.motivo}`, refazCena0311: refaz0311! } : {}) })) return pending // KINEO-GRATIS-REFAZ-CENA-0311 — + o motivo e o relato da cena
   // KINEO-ELENCO-TRAVA-0311 — troca de personagem: o clipe refeito com o MESMO still assinado repetia o rosto errado. Com folha no claim, o still da cena é refeito com ela primeiro.
   // KINEO-GRATIS-REFAZ-CENA-0311 — época errada com folha: o still (a roupa) também é refeito, com a correção de época no prompt dele.
-  if ((decision.identity || state.refazCena0311?.motivo === 'epoca') && d.submitStill) {
+  // SO-A-FOTO-QUE-VAI-2712 — a cena que nunca teve foto própria ganha a dela agora, com a folha, seja qual for o defeito: sem ela o clipe novo mostraria outro rosto.
+  if ((decision.identity || state.refazCena0311?.motivo === 'epoca' || scene.fotoComFolha) && d.submitStill) {
     let stillRequestId: string | null = null
     try { stillRequestId = state.refazCena0311 ? await d.submitStill(scene, state.refazCena0311) : await d.submitStill(scene) } catch { stillRequestId = null } // KINEO-GRATIS-REFAZ-CENA-0311 — era: await d.submitStill(scene)
     if (stillRequestId) { await move({ status: 'still', stillRequestId, ...(state.refazCena0311 ? { refazCena0311: { ...state.refazCena0311, imagem_via: 'folha' as const, imagem_usd: USD_STILL_FOLHA_0311, imagem_refeita: false, imagem_motivo: 'still_pedido' as const } } : {}) }); return pending } // KINEO-GRATIS-REFAZ-IMAGEM-0311 — + o relato do still com folha (só na refação por teto novo)

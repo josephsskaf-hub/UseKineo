@@ -12,7 +12,7 @@ import { sanitizarObjetos15 } from '@/lib/cinematic/objetosSemTexto15'
 import { FREE15_GATE_EVENT, FREE15_GATE_FAILED_EVENT, FREE15_GATE_VERSION, advanceFree15Gate, type GateState, type GateMedia, type GateOutcome } from '@/lib/free15Gate'
 import { cenaSemReferencia, referenciaDaCenaNoClaim } from '@/lib/cinematic/elencoTrava' // KINEO-ELENCO-TRAVA-0311 — a cena sem referência e a folha da cena, lidas do claim assinado
 import { postarStillComFolha, lerStillComFolha } from '@/lib/cinematic/personagemAjusteServer' // KINEO-ELENCO-TRAVA-0311 — o MESMO edit, formato e moderação do still com folha da rota
-import { encurtarPrompt2212, PROMPT_MAX_CONSERTO_2212 } from '@/lib/freeRedo/kling4Scene' // KINEO-CONSERTO-GRATIS-2212
+import { comFotoNova2712, encurtarPrompt2212, PROMPT_MAX_CONSERTO_2212 } from '@/lib/freeRedo/kling4Scene' // KINEO-CONSERTO-GRATIS-2212 · SO-A-FOTO-QUE-VAI-2712
 import { CLASSIC_I2V, KLING_I2V_MODEL, KLING_MODEL } from '@/lib/classicSceneRetry' // KINEO-ELENCO-TRAVA-0311
 import { montagemFalada2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-PARA-CLIENTE-2611 (3) — o filme falado não é reparado
 import { kling4TrialEngineFromClaim } from '@/lib/kling4TrialClaim' // KINEO-GRATIS-REFAZ-CENA-0311 — o marcador do 1º filme grátis (nasce com 0 filmes e 0 débitos)
@@ -168,7 +168,8 @@ export async function runFree15Gate(a: Context & { claim: CinematicClaim; media:
     },
     scenes: source => cenasDoPortao2212(a.claim, a.userId, source), // KINEO-CONSERTO-GRATIS-2212 — era: cenasDoFilme
     reserveRepair: async scene => !scene.interval || reservarConserto2212(a), // KINEO-CONSERTO-GRATIS-2212 — the trial film's shots; the older films keep their own rule
-    submitScene: async (scene, imageUrl?: string) => { // KINEO-ELENCO-TRAVA-0311 — + o still refeito com a folha
+    submitScene: async (cena, imageUrl?: string) => { // KINEO-ELENCO-TRAVA-0311 — + o still refeito com a folha
+      const scene = comFotoNova2712(cena, imageUrl) // SO-A-FOTO-QUE-VAI-2712
       // Preserve signed I2V reference, scene duration, resolution and voice-free input.
       const instruction = 'Repair this shot: keep the exact reference character and subject. No readable text, letters, signs or captions in the image. '
       const pedido = sanitizarObjetos15(String(scene.input.prompt), true)
@@ -179,7 +180,7 @@ export async function runFree15Gate(a: Context & { claim: CinematicClaim; media:
     semReferencia: () => cenaSemReferencia(a.claim.response?.elenco_trava), // KINEO-ELENCO-TRAVA-0311
     submitStill: async (scene, refaz0311?: RefazCena0311) => { // KINEO-ELENCO-TRAVA-0311 — só cena i2v com folha no claim; sem folha = null (o portão refaz como sempre)
       const ref = comCorrecaoNoStill0311(referenciaDaCenaNoClaim(a.claim.response?.elenco_trava, scene.index), refaz0311) // KINEO-GRATIS-REFAZ-CENA-0311 — sem relato: a referência de sempre
-      return ref && CLASSIC_I2V.has(scene.model) ? postarStillComFolha({ prompt: ref.prompt, imageUrls: ref.folhas, aspect: a.claim.response?.aspect }) : null
+      return ref && (CLASSIC_I2V.has(scene.model) || scene.fotoComFolha) ? postarStillComFolha({ prompt: ref.prompt, imageUrls: ref.folhas, aspect: a.claim.response?.aspect }) : null
     },
     pollStill: async (scene, requestId, refaz0311?: RefazCena0311) => { // KINEO-ELENCO-TRAVA-0311
       const ref = comCorrecaoNoStill0311(referenciaDaCenaNoClaim(a.claim.response?.elenco_trava, scene.index), refaz0311) // KINEO-GRATIS-REFAZ-CENA-0311 — o MESMO prompt do envio

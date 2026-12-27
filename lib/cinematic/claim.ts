@@ -1044,7 +1044,7 @@ export async function iniciarQuedaDoGemini2511(args: { db: SupabaseClient; secre
   const candidate = withSignature(args.secret, { ...current, response: nextResponse, responseHash: cinematicValueHash(nextResponse) })
   return updateClaim({ db: args.db, secret: args.secret, previous: current, next: candidate })
 }
-export async function trocarGeminiPorKling4_2511(args: { db: SupabaseClient; secret: string; userId: string; generationId: string; geminiRequestId: string; token: string; kling4RequestId: string; agoraIso: string }): Promise<CinematicClaimMutation> {
+export async function trocarGeminiPorKling4_2511(args: { db: SupabaseClient; secret: string; userId: string; generationId: string; geminiRequestId: string; token: string; kling4RequestId: string; agoraIso: string; /** SO-A-FOTO-QUE-VAI-2712 — o pedido que foi, quando não é o guardado */ entrada?: Record<string, unknown> }): Promise<CinematicClaimMutation> {
   if (!validRequestId(args.kling4RequestId) || !args.kling4RequestId) return { ok: false, error: 'invalid kling4 receipt' }
   const loaded = await loadVerifiedCinematicClaim(args)
   if (!loaded.ok || !loaded.claim) return { ok: false, error: loaded.ok ? 'claim not found' : loaded.error }
@@ -1055,7 +1055,7 @@ export async function trocarGeminiPorKling4_2511(args: { db: SupabaseClient; sec
   const reserva = marker.kling4_reserva as { model: string; input: Record<string, unknown> }
   const { motor_do_clipe: _m, ...semMotor } = marker
   const nextResponse = normalizeResponse({ ...current.response, fal_request_ids: [args.kling4RequestId], fal_model: reserva.model,
-    ...(Array.isArray(current.response?.fal_models) ? { fal_models: [reserva.model] } : {}), scene_fal_inputs: [reserva.input],
+    ...(Array.isArray(current.response?.fal_models) ? { fal_models: [reserva.model] } : {}), scene_fal_inputs: [args.entrada ?? reserva.input],
     submission_uncertain: false, terminal_failed_jobs: [],
     kling4_trial: { ...semMotor, motor_do_clipe: 'kling4', reserva_de: 'gemini_omni_flash', gemini_request_id: args.geminiRequestId,
       original_request_id: args.kling4RequestId, submitted_at: args.agoraIso, gemini_queda: { ...queda, estado: 'feita', kling4_request_id: args.kling4RequestId } } })
