@@ -266,13 +266,13 @@ parte('trilhos', async (m, cena) => {
   ['o PayPal pede uma coluna que a conta não tem', PAGAMENTO, 'paypal_subscription_id,credit_rule\')', 'paypal_subscription_id,credit_rule,updated_at\')', 'chega'],
   ['a promoção não reconhece quem comprou na regra nova', 'lib/kling4PromoServer.ts', 'readPaypalCustomId(sub.custom_id).userId !== userId', 'sub.custom_id !== userId', 'donoNoPaypal'],
   ['a falha do PayPal prende a venda', PAYPAL, "\n    .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })\n", '\n', 'semLer'],
-  ['a compra pela Apple segue a conta', APPLE_SRV, "porFilme ? 'filme' : regraNaCompra(conta, 'segundo')", 'conta.regra', 'chega'],
+  ['a compra pela Apple segue a conta', APPLE_SRV, "mostrouPorFilme(t) ? 'filme' : regraNaCompra(conta, 'segundo')", 'conta.regra', 'chega'],
   ['a Apple vende pela data, sem a prova da oferta', APPLE_SRV, "t.soldBy !== 'segundo' || ", '', 'trocaDeVersao'],
   ['a oferta por segundo vale numa compra de antes da virada', APPLE_SRV, ' || Date.parse(t.started) < VIRADA_DO_CREDITO_2701_MS', '', 'trocaDeVersao'],
   ['a marca da oferta não é lida', APPLE, "return lido[14] === '8' ?", "return lido[14] === '9' ?", 'trocaDeVersao'],
   ['a marca da oferta vira outra conta', APPLE, '`${lido.slice(0, 14)}4${lido.slice(15)}`', 'lido', 'trocaDeVersao'],
   ['a venda da Apple não registra a oferta', APPLE, "  ...(p.soldBy === 'segundo' ? { credit_rule: 'segundo' } : {}), // KINEO-CREDITO-POR-SEGUNDO-2612\n", '', 'trocaDeVersao'],
-  ['a renovação que chega primeiro ignora a oferta', APPLE_SRV, "if (t.reason === 'RENEWAL' && linha) return { creditos: await cotaDaRenovacaoApple(admin, userId, product, linha.credit_rule) }", "if (t.reason === 'RENEWAL') return { creditos: await cotaDaRenovacaoApple(admin, userId, product, linha?.credit_rule) }", 'trocaDeVersao'],
+  ['a renovação que chega primeiro ignora a oferta', APPLE_SRV, "if (t.reason === 'RENEWAL' && linha) return { creditos: cotaRenovada(product, linha.credit_rule, conta.regra),", "if (t.reason === 'RENEWAL') return { creditos: cotaRenovada(product, linha?.credit_rule, conta.regra),", 'trocaDeVersao'],
   ['a renovação da Apple ignora a marca', APPLE_SRV, "marca === 'filme' ? 'filme' : conta", 'conta', 'renova'],
   ['a compra da Apple não diz como foi vendida', APPLE_SRV, 'p_sold_by: regra }', 'p_sold_by: null }', 'marcaDaApple'],
   ['a renovação da Apple muda a marca', APPLE_SRV, 'noBanco: { p_unit: conta.regra, p_sold_by: null } }\n  // A compra.', "noBanco: { p_unit: conta.regra, p_sold_by: 'segundo' } }\n  // A compra.", 'marcaDaApple'],
@@ -564,23 +564,23 @@ const cenasDoBanco = {
     const b = await postgres(), noAr = await corpo(b); await b.roda(fonte(MIGRACAO)); assert.notDeepEqual(await corpo(b), noAr); await b.saldo(35); await b.poe(); await assert.rejects(b.roda(fonte(DESFAZER)), /accounts on the per-second rule/); assert.deepEqual(await b.conta(), { r: 'segundo', v: 60 }); assert.deepEqual(await b.confere(), comSegundo(1), 'recusou inteiro')
     // fora de uma transação, comando a comando, também é tudo ou nada
     await assert.rejects(b.pg.exec(fonte(DESFAZER)), /accounts on the per-second rule/); assert.equal(await b.regra(), 'segundo'); await b.q("delete from public.events where name = 'credit_rule_changed'")
-    await b.saldo(60, null); await b.debita('cinematic-1', 35); await b.debita('cinematic-2', 10); await b.pg.exec(fonte(DESFAZER)); await assert.rejects(b.regra(), /credit_rule/); assert.deepEqual(await b.confere(), ANTES); assert.deepEqual(await corpo(b), noAr, 'as funções de crédito são as do ar'); await b.roda(fonte(DESFAZER)); assert.deepEqual(await corpo(b), noAr)
+    await b.saldo(60, null); await b.debita('cinematic-1', 35); await b.debita('cinematic-2', 10); await b.pg.exec(fonte(DESFAZER)); await assert.rejects(b.regra(), /credit_rule/); assert.deepEqual(await b.confere(), ANTES); assert.deepEqual(await b.q("select proname from pg_proc where proname in ('set_credit_rule_2612', 'grant_purchase_2612', 'apple_apply_transaction_2612') or proname ~ '^credit_rule_'"), [], 'nenhuma função desta mudança fica'); assert.deepEqual(await corpo(b), noAr, 'as funções de crédito são as do ar'); await b.roda(fonte(DESFAZER)); assert.deepEqual(await corpo(b), noAr)
     assert.equal(await b.encurta('cinematic-1', 21), 14); assert.equal(await b.estorna('cinematic-1'), 21); assert.equal((await b.q('select video_credits v from public.profiles where id = $1', [EU]))[0].v, 50); await b.roda(fonte(MIGRACAO)); assert.equal(await b.regra(), null, 'e a migração entra outra vez'); assert.equal(await b.estorna('cinematic-2'), 10); assert.deepEqual(await b.confere(), DEPOIS)
     // se alguém mudou o ajuste de preço depois, o desfazer não apaga a mudança
     await b.pg.exec("create or replace function public.adjust_cinematic_price_2512(p_render text, p_user uuid, p_delivered integer, p_meta jsonb default '{}'::jsonb) returns integer language sql as 'select 1'"); await assert.rejects(b.pg.exec(fonte(DESFAZER)), /adjust_cinematic_price_2512 changed/); assert.equal(await b.regra(), null)
   },
 }
-const SALDO_NOVO = 'case when video_credits > 0 then ceil(video_credits::numeric * 60 / 35)::integer else video_credits end', A_MAIS = '(ceil((v_inicio + p_back)::numeric * 60 / 35) - ceil(v_inicio::numeric * 60 / 35))::integer - p_back'
+const SALDO_NOVO = 'then ceil((video_credits - v_da_apple)::numeric * 60 / 35)::integer + (select coalesce(sum(remaining), 0) from public.apple_grants where user_id = p_user)::integer', A_MAIS = '(ceil((v_inicio + p_back)::numeric * 60 / 35) - ceil(v_inicio::numeric * 60 / 35))::integer - p_back'
 parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenasDoBanco)) if (!cena || cena === nome) { try { await f(m) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } } }, [
   ['qualquer texto entra na regra da conta', MIGRACAO, "add constraint profiles_credit_rule_2612 check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'add constraint profiles_credit_rule_2612 check (true)', 'coluna'],
   ['qualquer texto entra na unidade da cobrança', MIGRACAO, "add constraint credit_debits_credit_rule_2612 check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'add constraint credit_debits_credit_rule_2612 check (true)', 'coluna'],
   ['a migração entra sem a tranca', MIGRACAO, "raise exception 'credit_rule: the profiles guard is not in place, nothing was changed'", "raise notice 'segue'", 'coluna'],
-  ['a migração entra sem as compras da Apple', MIGRACAO, "if to_regclass('public.apple_grants') is null or to_regprocedure('public.apple_settle(uuid)') is null then", 'if false then', 'coluna'],
+  ['a migração entra sem as compras da Apple', MIGRACAO, "if to_regclass('public.apple_grants') is null or to_regprocedure('public.apple_settle(uuid)') is null or", 'if false and', 'coluna'],
   ['a migração apaga outro ajuste de preço', MIGRACAO, "    raise exception 'adjust_cinematic_price_2512 changed since this migration was written: %', v_adjust;\n", '    null;\n', 'coluna'],
   ['a regra nasce em segundo para todos', MIGRACAO, 'alter table public.profiles add column if not exists credit_rule text;', "alter table public.profiles add column if not exists credit_rule text default 'segundo';", 'coluna'],
-  ['o saldo antigo não é convertido', MIGRACAO, SALDO_NOVO, 'video_credits', 'troca'],
-  ['a conversão arredonda para baixo', MIGRACAO, 'then ceil(video_credits::numeric * 60 / 35)', 'then floor(video_credits::numeric * 60 / 35)', 'troca'],
-  ['a conversão usa o filme de 15 s', MIGRACAO, 'then ceil(video_credits::numeric * 60 / 35)', 'then ceil(video_credits::numeric * 15 / 10)', 'troca'],
+  ['o saldo antigo não é convertido', MIGRACAO, SALDO_NOVO, 'then video_credits', 'troca'],
+  ['a conversão arredonda para baixo', MIGRACAO, 'then ceil((video_credits - v_da_apple)::numeric * 60 / 35)', 'then floor((video_credits - v_da_apple)::numeric * 60 / 35)', 'troca'],
+  ['a conversão usa o filme de 15 s', MIGRACAO, 'then ceil((video_credits - v_da_apple)::numeric * 60 / 35)', 'then ceil((video_credits - v_da_apple)::numeric * 15 / 10)', 'troca'],
   ['chamar de novo converte de novo', MIGRACAO, "if v_regra = 'segundo' or p_rule = 'filme' then", "if p_rule = 'filme' then", 'troca'],
   ['compra por filme também converte', MIGRACAO, "if v_regra = 'segundo' or p_rule = 'filme' then", "if v_regra = 'segundo' then", 'troca'],
   ['a troca não deixa registro', MIGRACAO, "values (p_user, 'credit_rule_changed',", "values (p_user, 'outro_nome',", 'troca'],
@@ -611,7 +611,7 @@ parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenas
   ['o que é da Apple fica na unidade de antes', MIGRACAO, 'set remaining = x.fica, returnable = x.volta', 'set returnable = x.volta', 'appleReembolso'],
   ['o que a Apple pode devolver fica na unidade de antes', MIGRACAO, 'set remaining = x.fica, returnable = x.volta', 'set remaining = x.fica', 'appleReembolso'],
   ['as compras da Apple arredondam juntas', MIGRACAO, 'window compra as (partition by environment, transaction_id order by n)', 'window compra as (order by n)', 'appleReembolso'],
-  ['o saldo converte sem olhar as partes', MIGRACAO, "then ceil((video_credits - v_da_apple)::numeric * 60 / 35)::integer + (select coalesce(sum(remaining), 0) from public.apple_grants where user_id = p_user)::integer", 'then ceil(video_credits::numeric * 60 / 35)::integer', 'appleReembolso'],
+  ['o saldo converte sem olhar as partes', MIGRACAO, SALDO_NOVO, 'then ceil(video_credits::numeric * 60 / 35)::integer', 'appleReembolso'],
   ['cada mês que ficou arredonda sozinho', MIGRACAO, 'ceil(ate::numeric * 60 / 35) - ceil((ate - remaining)::numeric * 60 / 35)', 'ceil(remaining::numeric * 60 / 35)', 'appleReembolso'],
   ['o que é da Apple passa do saldo', MIGRACAO, "  perform public.apple_spend(p_user, (select (sum(remaining) - greatest(coalesce(v_antes, 0), 0))::integer from public.apple_grants where user_id = p_user));\n", '', 'appleReembolso'],
   ['a compra atrasada da Apple muda a marca', MIGRACAO, "if v_feita->>'state' = 'granted' and p_sold_by is not null then", 'if p_sold_by is not null then', 'appleMarca'],
@@ -624,6 +624,7 @@ parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenas
   ['a troca muda as compras da Apple de outra pessoa', MIGRACAO, 'from public.apple_grants where user_id = p_user\n                  window', 'from public.apple_grants\n                  window', 'appleReembolso'],
   ['a troca marca a assinatura da Apple de outra pessoa', MIGRACAO, "set credit_rule = 'filme' where user_id = p_user and credit_rule is null;", "set credit_rule = 'filme' where credit_rule is null;", 'comApple'],
   ['o desfazer apaga a regra de quem comprou', DESFAZER, "raise exception 'credit_rule: there are accounts on the per-second rule, nothing was changed'", "raise notice 'segue'", 'desfazer'],
+  ['o desfazer deixa a compra da Apple para trás', DESFAZER, '  drop function if exists public.apple_apply_transaction_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text);\n', '', 'desfazer'],
   ['o desfazer deixa os gatilhos para trás', DESFAZER, '  drop trigger if exists credit_rule_charge_2612 on public.credit_debits;\n  drop trigger if exists credit_rule_refund_2612 on public.credit_debits;\n  drop function if exists public.credit_rule_charge_2612();\n  drop function if exists public.credit_rule_refund_2612();\n', '', 'desfazer'],
   ['o desfazer apaga um ajuste de preço mais novo', DESFAZER, "    raise exception 'adjust_cinematic_price_2512 changed since this file was written, nothing was changed: %', v_adjust;\n", '    null;\n', 'desfazer'],
 ])
