@@ -1,0 +1,180 @@
+[
+ {
+  "cena": "opcao-dois-1920x1080",
+  "abre": {
+   "cena": "baleia",
+   "frase": "How does a whale jump out of the water?",
+   "caixa": [
+    61,
+    793,
+    1007,
+    281
+   ],
+   "campo": [
+    91,
+    819,
+    951,
+    156
+   ],
+   "botao": [
+    91,
+    988,
+    261,
+    62
+   ],
+   "abas": [
+    1108,
+    768,
+    746,
+    44
+   ],
+   "fita": [
+    1108,
+    824,
+    746,
+    250
+   ],
+   "minis": [
+    "baleia",
+    "rancho",
+    "astronauta",
+    "capitao"
+   ],
+   "linhas": 2,
+   "transborda": false
+  },
+  "terceira": {
+   "cena": "astronauta",
+   "frase": "What are the rings of Saturn made of?",
+   "caixa": [
+    61,
+    793,
+    1007,
+    281
+   ],
+   "campo": [
+    91,
+    819,
+    951,
+    156
+   ],
+   "botao": [
+    91,
+    988,
+    261,
+    62
+   ],
+   "abas": [
+    1108,
+    768,
+    746,
+    44
+   ],
+   "fita": [
+    1108,
+    824,
+    746,
+    250
+   ],
+   "minis": [
+    "baleia",
+    "rancho",
+    "astronauta",
+    "capitao"
+   ],
+   "linhas": 2,
+   "transborda": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "opcao-dois-390x844",
+  "abre": {
+   "cena": "baleia",
+   "frase": "How does a whale jump out of the water?",
+   "caixa": [
+    12,
+    442,
+    362,
+    219
+   ],
+   "campo": [
+    28,
+    462,
+    330,
+    79
+   ],
+   "botao": [
+    28,
+    557,
+    330,
+    60
+   ],
+   "abas": [
+    18,
+    681,
+    350,
+    44
+   ],
+   "fita": [
+    18,
+    731,
+    350,
+    92
+   ],
+   "minis": [
+    "baleia",
+    "rancho",
+    "astronauta",
+    "capitao"
+   ],
+   "linhas": 2,
+   "transborda": true
+  },
+  "terceira": {
+   "cena": "astronauta",
+   "frase": "What are the rings of Saturn made of?",
+   "caixa": [
+    12,
+    442,
+    362,
+    219
+   ],
+   "campo": [
+    28,
+    462,
+    330,
+    79
+   ],
+   "botao": [
+    28,
+    557,
+    330,
+    60
+   ],
+   "abas": [
+    18,
+    681,
+    350,
+    44
+   ],
+   "fita": [
+    18,
+    731,
+    350,
+    92
+   ],
+   "minis": [
+    "baleia",
+    "rancho",
+    "astronauta",
+    "capitao"
+   ],
+   "linhas": 2,
+   "transborda": false
+  },
+  "erros": [],
+  "pedidos": []
+ }
+]
