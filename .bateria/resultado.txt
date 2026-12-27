@@ -1,0 +1,36 @@
+execucao 52074602258 · tipos success · montagem success
+
+## RESUMO
+total 150 · verdes 132 · novos 0 · vermelhos nos dois 18 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-sujeito-fala-seguinte-1711.mjs
+test-espera-retorno-1312.mjs
+test-reserva-do-lugar-0412.mjs
+test-cartoon-tela-0411.mjs
+test-ficha-fiel-2612.mjs
+test-k4-assunto-3010.mts
+test-sujeito-cadeia-2411.mjs
+test-estreia-3110.mjs
+test-film-ready-reveal-notif-0912.mts
+test-k4-sujeito-final-0111.mts
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-estreia-download-1911.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-remix-paginas-3110.mjs
+test-cena-negacao-1510.mjs
+test-repeticao-free15-1011.mjs
+test-studio-novo-3011.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
