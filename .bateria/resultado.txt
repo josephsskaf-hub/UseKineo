@@ -1,0 +1,27 @@
+execucao 52116973193 · tipos success · montagem success
+
+## RESUMO
+total 13 · verdes 8 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-modelos-openai-inventario-1410.mjs
+test-precos-clipes-kling25-1610.mjs
+test-saida-barata-2026-09-06.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-h3max-motor-2026-10-13.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-precos-clipes-kling25-1610.mjs
+   FAIL floor: hollywood/t#v #s: # cr dá #% no Creator mensal (< #%) · hollywood/i#v #s: # cr dá #% no Creator mensal (< #%) · hollywood/t#v #s: # cr dá #% no Creator mensal (< #%) · hollywood/i#v #s: # cr dá #% no Creator 
+   FAIL mutante "efeitos e Espaços em Kling # ficam abaixo do piso" gera falha nova em floor (obtido: table)
+test-saida-barata-2026-09-06.mjs
+   SyntaxError: Identifier 'tema' has already been declared
+
+## AUSENTES
+nenhum
