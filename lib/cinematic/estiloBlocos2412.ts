@@ -44,8 +44,9 @@ export const PEDE_3D_2612: readonly RegExp[] = [
 ]
 // ESTILO-ANIMADO-2612 — "Crea un cortometraje infantil animado en 3D", "un conte animé", "ein animierter Kurzfilm", "film animowany": a lista de desenho (sceneStyle) conhece "animación" e "dibujos
 // animados", mas não o adjetivo, e o filme saía "photorealistic live action" com o pedido de desenho na primeira linha. Só vale quando é claro que a OBRA é animada: entre ela e o adjetivo cabem apenas
-// palavras de gênero ("infantil", "para niños", "de aventuras"). "Clientes animados", "un barrio animado", "un video bien animado", "un débat animé" falam de clima. "Video animado", que também é
-// "vídeo alegre", pede um segundo sinal (3D, infantil, personagem, conto). Negado na mesma oração, não conta. Na dúvida nada muda.
+// palavras de gênero ("infantil", "para niños", "de aventuras"), e o desenho tem de ser a CABEÇA do pedido: "Crea un cortometraje… animado", "Cuento corto animado: …", "en estilo de película animada". No meio da
+// frase é assunto: "clientes animados", "dos hermanos viendo una película animada", "la actriz que hizo películas de Disney". "Video animado", que também é "vídeo alegre", pede um segundo sinal (3D, infantil,
+// personagem, conto). Negado, não conta. Na dúvida nada muda.
 const LIGA = String.raw`(?:infantil(?:es)?|infantis|cort[oa]s?|curt[oa]s?|breves?|pequeñ[oa]s?|pequen[oa]s?|educativ[oa]s?|did[aá]ctic[oa]s?|m[aá]gic[oa]s?|original(?:es)?|originais|complet[oa]s?|vertica(?:l|les|is)|horizonta(?:l|les|is)|navideñ[oa]s?|natalin[oa]s?|familiar(?:es)?|de\s+(?:aventuras?|fantas[ií]a|animales|animais|terror|com[eé]dia|navidad|natal|humor)|para\s+(?:niñ[oa]s|crianças|beb[eé]s)|[23]-?d)`
 const LIGA_FR = String.raw`(?:courte?s?|petite?s?|enfantine?s?|fantastiques?|[eé]ducati(?:f|ve)s?|magiques?|pour\s+(?:les\s+)?enfants|jeunesse|d['’]aventures?|de\s+no[eë]l|[23]-?d)`
 const LIGA_IT = String.raw`(?:brev[ei]|piccol[oaie]|educativ[oaie]|magic[oaie]|fantastic[oaie]|per\s+bambini|d['’]avventura|di\s+natale|[23]-?d)`
@@ -53,24 +54,25 @@ const LIGA_DE = String.raw`(?:(?:kurz|lustig|klein|süß|niedlich|bunt|farbenfro
 const LIGA_ESLAVA = String.raw`(?:krótk\p{L}*|kolorow\p{L}*|edukacyjn\p{L}*|nowoczesn\p{L}*|dla\s+dzieci|коротк\p{L}*|детск\p{L}*|дитяч\p{L}*|цветн\p{L}*|яркие?\p{L}*|krátk\p{L}*|dětsk\p{L}*|detsk\p{L}*|kratk\p{L}*|dječj\p{L}*|[23]-?d)`
 const EM_D = String.raw`(?:${EM_3D}|(?:(?:en|em|in|w|в|у)\s+)?[23]-?d)`
 /** A obra que só pode ser desenho quando é "animada". "Video", "clip", "anúncio" e "personagem" ficam na regra que pede um segundo sinal. */
-const OBRA_ES_PT = String.raw`(?:cortometrajes?|largometrajes?|cortos?|curtas?(?:[- ]metrage(?:m|ns))?|longas?[- ]metrage(?:m|ns)|pel[ií]culas?|films?|filmes?|(?:mini-?)?s[eé]ries?|cuentos?|contos?|f[aá]bulas?|hist[oó]ri(?:a|as|nha|nhas)|historietas?|epis[oó]dios?|cap[ií]tulos?|dibuj(?:os?|itos?)|desenh(?:os?|inhos?))`
-const VIDEO_ES_PT = String.raw`(?:v[ií]deos?|clipes?|clips?|reels?|shorts?|an[uú]ncios?|comercia(?:l|les|is)|tr[aá]iler(?:e?s)?|personajes?|personage(?:m|ns))`
+const OBRA_ES_PT = String.raw`(?:cortometrajes?|largometrajes?|cortit?os?|curtas?(?:[- ]metrage(?:m|ns))?|longas?[- ]metrage(?:m|ns)|pel[ií]culas?|pelis?|films?|filmes?|filminhos?|(?:mini-?)?s[eé]ries?|cuentos?|contos?|f[aá]bulas?|hist[oó]ri(?:a|as|nha|nhas)|historietas?|epis[oó]dios?|cap[ií]tulos?|dibuj(?:os?|itos?)|desenh(?:os?|inhos?))`
+const VIDEO_ES_PT = String.raw`(?:v[ií]deos?|clipes?|clips?|reels?|shorts?|an[uú]ncios?|comercia(?:l|les|is)|tr[aá]iler(?:e?s)?)`
 const OBRA_FR = String.raw`(?:(?:courts?|moyens?|longs?)[- ]m[eé]trages?|films?|contes?|s[eé]ries?|fables?|histoires?|[eé]pisodes?)`
 const OBRA_IT = String.raw`(?:cortometragg(?:io|i)|cort[oi]|films?|raccont[oi]|episodi?o?|stori[ae]|fiab[ae]|favol[ae]|serie|puntat[ae])`
 const OBRA_DE = String.raw`(?:[\p{L}-]*(?:film|video|clip|serie|geschichte|märchen|folge|figur|charakter|abenteuer)\p{L}*)`
 const OBRA_NL = String.raw`(?:[\p{L}-]*(?:film|video|clip|verhaal|verhalen|serie|aflevering|personage|figu|sprookje)\p{L}*)`
 const OBRA_PL = String.raw`(?:film\p{L}*|krótkometraż\p{L}*|baj(?:k|ec)\p{L}*|wideo|klip\p{L}*|histori\p{L}*|serial\p{L}*|opowieś\p{L}*|postaci\p{L}*)`
-const NAO_E_OBRA = String.raw`(?<!(?:logos?|logotipos?|textos?|t[ií]tulos?|letras?|gr[aá]ficos?|mapas?|intro|vinhetas?|textes?|titres?|cartes?|testi?o?|scritte)\s)`
+const DE_QUEM_PEDE = String.raw`(?!\s+(?:de|del|do|da|dos|das|di|des|para|pra)\s+(?:la\s+|il\s+|el\s+)?(?:mis?|tus?|sus?|nuestr[oa]s?|meus?|minhas?|nossos?|nossas?|seus?|suas?|mon|ma|mes|notre|nos|votre|mi[oa]|nostr[oa])(?!\p{L}))`
+const LIGA_3D = String.raw`(?:${LIGA}|${LIGA_FR}|${LIGA_IT}|${LIGA_DE}|${LIGA_ESLAVA}|ilustrad[oa]s?|illustr[ée]e?s?|illustrat[oaie]|cute|short|funny|kids['’]?|children['’]?s?|colou?rful|fantasy|magical|little|mini|çocuk|barn|animated|cartoon)`
 /** Contos e curtas "em 3D" são desenho; "filme em 3D" e "vídeo 3D", que também são o cinema de óculos, só quando o pedido é para criança. */
 const CONTO_OU_CURTA = String.raw`(?:cortometrajes?|cortos?|curtas?(?:[- ]metrage(?:m|ns))?|cuentos?|contos?|contes?|f[aá]bulas?|fables?|dibuj(?:os?|itos?)|desenhos?|dessins?|courts?[- ]m[eé]trages?|cortometragg(?:io|i)|corti?|fiab[ae]|favol[ae]|disegn[oi]|carton[ei]|kurzfilme?|märchen|baj(?:k|ec)\p{L}*|sprookjes?)`
-const QUALQUER_OBRA = String.raw`(?:pel[ií]culas?|filme?s?|filmy|filmu|v[ií]deos?|hist[oó]ri(?:as?|inhas?)|histoires?|stori(?:es|[ae])|story|tales?|movies?|shorts?|s[eé]ries?|animations?|animaciones|animaç(?:ão|ões)|animazion[ei]|animationen|animatie[s]?|(?:\p{L}+)?film(?:e|en)?|фильм\p{L}*|фільм\p{L}*|ролик\p{L}*|сказк\p{L}*|казк\p{L}*|filmi|فيلم|فيديو|קליפ|סרט(?:ון)?)`
+const QUALQUER_OBRA = String.raw`(?:pel[ií]culas?|filme?s?|filmy|filmu|v[ií]d[eé]os?|hist[oó]ri(?:as?|inhas?)|histoires?|stori(?:es|[ae])|story|tales?|movies?|shorts?|s[eé]ries?|animations?|animaciones|animaç(?:ão|ões)|animazion[ei]|animationen|animatie[s]?|(?:\p{L}+)?film(?:e|en)?|фильм\p{L}*|фільм\p{L}*|ролик\p{L}*|сказк\p{L}*|казк\p{L}*|filmi|فيلم|فيديو|קליפ|סרט(?:ון)?)`
 const PARA_CRIANCA_2612 = inteira2612(String.raw`infantil(?:es)?|infantis|(?:para|pour|per|für|voor|for|dla|для|pro|för|til)\s+(?:(?:les|i|de|the|my|small|little|young|petits|mis|meus|as|los|las)\s+)?(?:niñ[oa]s|crianças|beb[eé]s|enfants|bambin[ie]|kinder\p{L}*|dzieci|детей|дітей|kids|children|toddlers|d[eě]ti|barn|børn)|детск\p{L}*|дитяч\p{L}*|kids|kinder(?:film|video|geschichte)\p{L}*|barnfilm\p{L}*|çocuk\p{L}*|للأطفال|לילדים|बच्चों`)
 /** `sinal`: só conta se o texto traz outro sinal de desenho e não pede gente real. `crianca`: só em pedido para criança. `assunto`: não conta quando o 3D é o assunto (impressora, óculos, artista). */
 export const PEDE_ANIMADO_2612: readonly { re: RegExp; sinal?: true; crianca?: true; assunto?: true }[] = [
-  { re: inteira2612(String.raw`${OBRA_ES_PT}(?:\s+${LIGA}){0,3}\s+animad[oa]s?|${NAO_E_OBRA}animad[oa]s?\s+${EM_D}|[23]-?d\s+animad[oa]s?`) }, // es · pt
-  { re: inteira2612(String.raw`${VIDEO_ES_PT}(?:\s+${LIGA}){0,3}\s+animad[oa]s?`), sinal: true }, // es · pt, vídeo
-  { re: inteira2612(String.raw`${OBRA_FR}(?:\s+${LIGA_FR}){0,3}\s+anim[eé]e?s?(?!\s+(?:par|d['’]une\s+(?:grande\s+)?(?:passion|[eé]nergie|joie)))|vid[eé]os?(?:\s+${LIGA_FR}){0,3}\s+anim[eé]es?(?!\s+(?:par|et)\s)|${NAO_E_OBRA}anim[eé]e?s?\s+${EM_D}`) }, // fr
-  { re: inteira2612(String.raw`${OBRA_IT}(?:\s+${LIGA_IT}){0,3}\s+animat[oaie](?!\s+da(?:l|ll['’]?|lla)?\s)|video(?:\s+${LIGA_IT}){0,3}\s+animat[oi](?!\s+(?:da(?:l|ll['’]?|lla)?|ed?)\s)|${NAO_E_OBRA}animat[oaie]\s+${EM_D}`) }, // it
+  { re: inteira2612(String.raw`${OBRA_ES_PT}(?:\s+${LIGA}){0,3}\s+animad[oa]s?(?!\s+(?:por|pel[oa]s?)\s)|animad[oa]s?\s+${EM_D}|[23]-?d\s+animad[oa]s?`) }, // es · pt
+  { re: inteira2612(String.raw`${VIDEO_ES_PT}(?:\s+${LIGA}){0,3}\s+animad[oa]s?${DE_QUEM_PEDE}`), sinal: true }, // es · pt, vídeo
+  { re: inteira2612(String.raw`${OBRA_FR}(?:\s+${LIGA_FR}){0,3}\s+anim[eé]e?s?(?!\s+(?:par|d['’]une\s+(?:grande\s+)?(?:passion|[eé]nergie|joie)))|(?:vid[eé]os?|clips?)(?:\s+${LIGA_FR}){0,3}\s+anim[eé]e?s?(?!\s+(?:par|et)\s)${DE_QUEM_PEDE}|anim[eé]e?s?\s+${EM_D}`) }, // fr
+  { re: inteira2612(String.raw`${OBRA_IT}(?:\s+${LIGA_IT}){0,3}\s+animat[oaie](?!\s+da(?:l|ll['’]?|lla)?\s)|video(?:\s+${LIGA_IT}){0,3}\s+animat[oi](?!\s+(?:da(?:l|ll['’]?|lla)?|ed?)\s)${DE_QUEM_PEDE}|animat[oaie]\s+${EM_D}`) }, // it
   { re: inteira2612(String.raw`animiert(?:e[rsnm]?)?(?:\s+${LIGA_DE}){0,3}\s+${OBRA_DE}|animiert(?:e[rsnm]?)?\s+${EM_D}|zeichentrick\p{L}*|trickfilm\p{L}*|(?:\p{L}+-)*animations(?:video|stil|serie|kurzfilm|look)\p{L}*|[23]-?d-?(?:kinder|kurz|märchen|trick)\p{L}*film\p{L}*`) }, // de
   { re: inteira2612(String.raw`geanimeerde?(?:\s+(?:korte|kleine|leuke|vrolijke|[23]-?d)){0,3}\s+${OBRA_NL}|animatie(?:film|video|serie|stijl)\p{L}*|tekenfilm\p{L}*`) }, // nl
   { re: inteira2612(String.raw`${OBRA_PL}(?:\s+${LIGA_ESLAVA}){0,3}\s+animowan\p{L}*|animowan\p{L}*(?:\s+${LIGA_ESLAVA}){0,3}\s+${OBRA_PL}|animacj[aęi]\s+(?:[23]-?d|dla\s+dzieci|o\s)|kresk[oó]wk\p{L}*|baj(?:k|ec)\p{L}*(?:\s+${LIGA_ESLAVA}){0,3}\s+(?:w\s+)?[23]-?d`) }, // pl
@@ -79,18 +81,35 @@ export const PEDE_ANIMADO_2612: readonly { re: RegExp; sinal?: true; crianca?: t
   { re: inteira2612(String.raw`animasyonlu(?:\s+\p{L}+){0,3}?\s+(?:film|video|hik[aâ]ye|masal|dizi)\p{L}*|çizgi\s+film\p{L}*`) }, // tr
   { re: inteira2612(String.raw`anime(?:rad|ret|rt)\p{L}*(?:\s+(?:kort|liten|lille|[23]-?d))?\s+(?:kort|barn)?(?:film|video|histori[ae]|saga|serie|eventyr)\p{L}*|tecknad\p{L}*\s+(?:kort|barn)?film\p{L}*|tegnefilm\p{L}*|animoitu\p{L}*\s+\p{L}*(?:elokuva|video|tarina|sarja|satu)\p{L}*|animaatio(?:elokuv|video|sarj)\p{L}*|piirroselokuv\p{L}*|piirretty\p{L}*`) }, // sv · da · no · fi
   { re: inteira2612(String.raw`anim(?:ovan|iran)\p{L}*(?:\s+${LIGA_ESLAVA}){0,3}\s+(?:film|video|příběh|príbeh|pohádk|rozprávk|seriál|prič|serij)\p{L}*|animacij[ao]s?\s+(?:apie|o\s)|[23]-?d\s+animacij\p{L}*|animacini\p{L}*\s+film\p{L}*|animációs\s+(?:rövid)?(?:film|videó|mese)\p{L}*|rajzfilm\p{L}*|kreslen\p{L}*\s+(?:film|seriál|pohádk)\p{L}*|desen\p{L}*\s+animat\p{L}*|film\p{L}*\s+(?:scurt\s+)?(?:de\s+animație|animat)`) }, // cs · sk · hr · sl · sr · lt · hu · ro
-  { re: inteira2612(String.raw`סרט(?:ון)?(?:\s+קצר)?\s+(?:מצויר|מונפש|אנימציה)|אנימציה\s+(?:על|לילדים|תלת)|(?:فيلم|فيديو)(?:\s+قصير)?\s+(?:متحرك|[أا]نيميشن)|[أا]نيميشن\s+(?:عن|للأطفال|ثلاثي|3)|اینی\s?میٹڈ|ऐनिमेशन|एनीमेटेड`) }, // he · ar · ur · hi
+  { re: inteira2612(String.raw`סרט(?:ון)?(?:\s+קצר)?\s+(?:מצויר|מונפש|אנימציה)|אנימציה\s+(?:על|לילדים|תלת)|(?:فيلم|فيديو)(?:\s+قصير)?\s+(?:متحرك|[أا]نيميشن)|κινούμεν\p{L}*\s+σχ[εέ]δι\p{L}*|انیمیشن|[أا]نيميشن\s+(?:عن|للأطفال|ثلاثي|3)|اینی\s?میٹڈ|ऐनिमेशन|एनीमेटेड`) }, // he · ar · ur · hi
   { re: inteira2612(String.raw`(?:estilo|style|stile|stil|styl|stylu|стил[ье])\s+(?:de\s+|di\s+|von\s+|а\s+)?(?:disney|pixar|dreamworks|ghibli)|(?:disney|pixar|dreamworks)[- ]stil\p{L}*|in\s+the\s+style\s+of\s+(?:disney|pixar|dreamworks)|w\s+stylu\s+(?:disney|pixar)\p{L}*|(?:pel[ií]culas?\s+de|filmes?\s+da|films?\s+(?:de|di))\s+(?:disney|pixar)|(?:dibujit|muñequit|bonequinh|animalit|bichinh)[oa]s?\s+animad[oa]s?|desenhos?\s+infanti(?:l|s)|cartoonish|[23]-?d\s+(?:kids['’]?|children['’]?s?)\s+(?:movie|film|show|story|video)s?`) }, // estúdio de animação e bonecos
-  { re: inteira2612(String.raw`${CONTO_OU_CURTA}(?:\s+\p{L}+){0,2}?\s+${EM_D}`), assunto: true }, // "un corto en 3D", "desenho em 3D", "conte illustré en 3D", "bajka 3D"
-  { re: inteira2612(String.raw`${QUALQUER_OBRA}(?:\s+\p{L}+){0,2}?\s+${EM_D}|(?:[23]-?d|${TRES_D}|3\s+boyutlu|תלת[- ]?ממד\p{L}*)[\s-]+(?:\p{L}+[\s-]+){0,2}?${QUALQUER_OBRA}|${QUALQUER_OBRA}\s+(?:${TRES_D}|תלת[- ]?ממד\p{L}*)|animations|animaciones|animações|animazioni|animationen|animaties|animacje|анимации|анімації|caricaturas|cartoni`), crianca: true, assunto: true }, // "película 3D infantil", "3D animations for kids"
+  { re: inteira2612(String.raw`${CONTO_OU_CURTA}(?:\s+${LIGA_3D}){0,3}\s+${EM_D}(?!\s+d[aeo]l?s?\s+(?:la\s+|el\s+|le\s+)?(?:su|sua|seu|tu|tua|teu|mi|minha|meu|nossa|nosso|nuestra?|votre|notre|casa|cozinha|cocina)(?!\p{L}))`), assunto: true }, // "un corto en 3D", "desenho em 3D", "conte illustré en 3D", "bajka 3D"
+  { re: inteira2612(String.raw`${QUALQUER_OBRA}(?:\s+${LIGA_3D}){0,3}\s+(?:${EM_D}|${TRES_D}|תלת[- ]?ממד\p{L}*)|(?:[23]-?d|${TRES_D}|3\s+boyutlu|תלת[- ]?ממד\p{L}*)[\s-]+(?:${LIGA_3D}[\s-]+){0,3}${QUALQUER_OBRA}`), crianca: true, assunto: true }, // "película 3D infantil", "3D animations for kids"
 ]
 /** Segundo sinal de que o "vídeo animado" é desenho, e o que diz que não é. */
 const SINAL_DE_DESENHO_2612 = inteira2612(String.raw`infantil(?:es)?|infantis|para\s+(?:niñ[oa]s|crianças|beb[eé]s)|[23]-?d|personajes?|personage(?:m|ns)|dibuj\p{L}*|desenh\p{L}*|caricatur\p{L}*|cuentos?|contos?|f[aá]bulas?|cartoons?|pixar|disney|historietas?|ilustra\p{L}*|motion\s+graphics|animad[oa]s?\s+(?:sobre|acerca)`)
 const GENTE_REAL_2612 = inteira2612(String.raw`live[- ]action|(?:personas|gente|niñ[oa]s|fotos?|im[aá]genes)\s+real(?:es)?|(?:pessoas|crianças|imagens|fotos?)\s+reais|gente\s+de\s+verdade|foto-?r?real\p{L}*|realistas?|documental|document[aá]rio|festas?|fiestas?|cumpleaños|anivers[aá]rio|bodas?|casamento`)
-/** Negação na mesma oração, antes da obra. "No estilo de…" em português não nega. */
-const NEGA_ANTES_2612 = inteira2612(String.raw`no(?!\s+(?:estilo|formato|meu|nosso|seu|mesmo)(?!\p{L}))|não|nao|nunca|sin|sem|ni|nem|nada\s+de|(?:en|em)\s+(?:vez|lugar)\s+de|evit\p{L}*|sans|pas|jamais|aucune?|au\s+lieu|non|senza|nessun\p{L}*|invece|ohne|kein\p{L}*|nicht|statt|zonder|geen|niet|bez|nie|zamiast|żadn\p{L}*|без|не|нет|ни|вместо|ні|немає|замість|жодн\p{L}*|not|without|never|instead|avoid|ingen|inte|ikke|ej|utan|uden|uten|ei|ilman|žádn\p{L}*|žiad\p{L}*|ne|nem|fără|nu|nici|לא|בלי|ללא|بدون|دون|لا|ليس|بغیر|نہیں|बिना`)
-const NEGA_DEPOIS_2612 = inteira2612(String.raw`nélkül|istemiyorum|istemem|olmasın|değil|नहीं|नही|نہیں|نہ`)
-const oracaoAntes = (t: string, i: number): string => t.slice(Math.max(0, i - 120), i).split(/[.,;:!?¡¿\n()—–،。]/u).pop() ?? ''
+const NEGA_2612 = inteira2612(String.raw`no|não|nao|nunca|sin|sem|ni|nem|sans|pas|jamais|ohne|kein\p{L}*|nicht|zonder|geen|niet|bez|nie|без|не|нет|ні|немає|non|senza|not|without|never|avoid|evit\p{L}*|ingen|inte|ikke|ej|utan|uden|uten|ei|ilman|žádn\p{L}*|nem|fără|nu|לא|בלי|ללא|بدون|لا|ليس|नहीं|बिना`)
+const NEGA_DEPOIS_2612 = /^\s+(?:no|não|nao|nein|niet|nie|nu|nej|non|нет)\s*$|^\s+(?:не|nie|nicht|no|não)\s|(?<!\p{L})(?:nicht|interdit\p{L}*|vermeiden|odpada|nélkül|istemiyorum|istemem|olmasın|değil|नहीं|नही|نہیں|نہ)(?!\p{L})/iu
+const VERBO_DE_PEDIDO = String.raw`(?:cr[eé]a(?:me|r)?|cr[ée]e(?:z|[sz]?-moi)?|haz(?:me|nos)?|hacer|quiero|quisiera|necesito|dame|g[eé]n[eé]ra(?:me|r)?|g[eé]n[eè]re(?:z)?|realiza(?:r)?|crie|cria(?:r)?|fa[çc]a|fazer|faz|quero|queria|gostaria\s+de|preciso(?:\s+de)?|gere|gera(?:r)?|produz(?:a|ca)|fais(?:-moi)?|faites(?:-moi)?|je\s+(?:veux|voudrais|souhaite)|fammi|fai|voglio|vorrei|creami|realizza|erstelle?n?|mach(?:e|t|en)?|ich\s+(?:will|möchte|brauche)|bitte|maak(?:\s+nu)?|ik\s+wil|kan\s+(?:ni|du)\s+(?:göra|lave|lage)|zrób|stwórz|wygeneruj|przygotuj|chcę|potrzebuję|proszę\s+o|сделай(?:те)?|создай(?:те)?|сгенерируй(?:те)?|хочу|нужен|зроби|створи|make(?:\s+me)?|create|generate|i\s+(?:want|need)|give\s+me|skapa|gör|lav|lag|tee|vytvoř|napravi|yap|oluştur|أنشئ|اصنع|أريد|צור|postar|publicar|subir)`
+const INDEFINIDO = String.raw`(?:un[ao]?s?|um[a]?|uns|umas|une|des|ein(?:e[nmrs]?)?|een|ett?|en|an?)`
+const ANTES_DA_OBRA = String.raw`(?:pequeñ[oa]|pequen[oa]|lind[oa]|bonit[oa]|bell[oa]|nuev[oa]|nov[oa]|petite?|beau|bel|joli|piccol[oa]|breve|(?:klein|kurz|lustig|süß|schön|niedlich|gezeichnet)e[rsnm]?|short|cute|funny|little|beautiful|court|korte?|kleine|leuke?|liten|krótk\p{L}*|коротк\p{L}*|детск\p{L}*|дитяч\p{L}*|смешн\p{L}*|красив\p{L}*|nowoczesn\p{L}*|profesjonaln\p{L}*|trumpa|ryškus|vertical|infantil|[23]-?d(?:-\p{L}+)*)`
+const PALAVRA_DE_ESTILO = String.raw`(?:estilo|style|stile|stil|stylu|стил[ье]|tipo|formato|format|como|comme|come|(?:genau\s+)?wie|like)`
+/** A oração até a obra: saudação, verbo de pedido, artigo indefinido e um adjetivo; ou "un video vertical en estilo de…". Nada mais. Artigo definido é assunto ("la película animada que…"). */
+const CABECA_2612 = new RegExp(String.raw`^[\s"“«*#•-]*(?:(?:por\s+favor|please|hola|olá|oi|hi|hello|bonjour|hallo|ciao|cześć|привет)\s+)?(?:${VERBO_DE_PEDIDO}\s+){0,3}(?:(?:çocuklar\s+için|para\s+(?:niñ[oa]s|crianças)|pour\s+(?:les\s+)?enfants|für\s+kinder|per\s+bambini|for\s+kids|dla\s+dzieci|для\s+детей)\s+)?(?:(?:en|no|na|em|on|sur|auf|su|op|w|в)\s+(?:youtube|tik\s?tok|instagram|facebook|whatsapp|kwai|shorts|reels)\s+)?(?:${INDEFINIDO}\s+)?(?:${ANTES_DA_OBRA}\s+){0,3}(?:(?:v[ií]d[eé]os?|clipes?|clips?|reels?|shorts?|films?|filmes?|cortos?|cortometrajes?|pel[ií]culas?|historias?|histórias?)(?:\s+(?:${LIGA}|\d+(?::\d+)?|segundos|seconds|sekunden|em|en|de(?=\s+\d))){0,5}\s+)?(?:(?:en|em|in|im|con|com|w|в|no|au|dans\s+le)\s+)?(?:${ANTES_DA_OBRA}\s+)?(?:${PALAVRA_DE_ESTILO}\s+(?:(?:de|di|du|von)\s+|d['’])?(?:${INDEFINIDO}\s+)?(?:${ANTES_DA_OBRA}\s+){0,2})?$`, 'iu')
+const COM_VERBO_2612 = inteira2612(VERBO_DE_PEDIDO), COM_ESTILO_2612 = inteira2612(PALAVRA_DE_ESTILO)
+/** O desenho abre o pedido, e ninguém o negou antes na mesma frase. Depois de vírgula, só com verbo ("no quiero gente real, quiero un cortometraje animado") ou "estilo": numa lista ("hotel con piscina, animaciones para niños") é assunto. */
+function naCabeca2612(t: string, i: number): boolean {
+  let k = i - 1
+  const corta = (n: number): boolean => { const c = t[n]; return /[;!?¡¿\n()—–،。]/u.test(c) || (/[.,:]/u.test(c) && !(/\d/.test(t[n - 1] ?? '') && /\d/.test(t[n + 1] ?? ''))) }
+  while (k >= 0 && !corta(k)) k--
+  const oracao = t.slice(k + 1, i)
+  if (oracao.length > 160 || !CABECA_2612.test(oracao)) return false
+  const verbo = COM_VERBO_2612.test(oracao)
+  if (!verbo && /(?:^|\s)a\s*$/iu.test(oracao) && /^(?:s[eé]rie|hist[oó]ria|f[aá]bula|pel[ií]cula|curta|anima|mini)/iu.test(t.slice(i, i + 12))) return false
+  if (k >= 0 && /[,;()،]/u.test(t[k]) && !verbo && !COM_ESTILO_2612.test(oracao)) return false
+  return verbo || !NEGA_2612.test(t.slice(Math.max(0, k - 200), Math.max(0, k)).split(/[.!?¡¿\n。]/u).pop() ?? '')
+}
 /** O texto diz que a obra é animada, sem negar. */
 export function pedeObraAnimada2612(texto: string | null | undefined): boolean {
   const t = String(texto ?? '')
@@ -100,7 +119,7 @@ export function pedeObraAnimada2612(texto: string | null | undefined): boolean {
     if (sinal && (!SINAL_DE_DESENHO_2612.test(t) || GENTE_REAL_2612.test(t))) return false
     for (const m of t.matchAll(new RegExp(re.source, 'giu'))) {
       const fim = (m.index ?? 0) + m[0].length
-      if (!NEGA_ANTES_2612.test(oracaoAntes(t, m.index ?? 0)) && !NEGA_DEPOIS_2612.test(t.slice(fim, fim + 40).split(/[.,;:!?\n،。]/u)[0] ?? '')) return true
+      if (naCabeca2612(t, m.index ?? 0) && !NEGA_DEPOIS_2612.test(t.slice(fim, fim + 40).split(/[.,;:!?\n،。]/u)[0] ?? '')) return true
     }
     return false
   })
