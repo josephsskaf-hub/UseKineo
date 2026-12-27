@@ -93,7 +93,7 @@ for (const sentence of ['The dragon never picks up the key.', 'O dragão não pe
 check(['A puppy watches the door.'],['O cachorrinho pega a porta.'])
 const {rotulosDeFalante0812:labels} = load('lib/cinematic/omni15Nota95_0812.ts')
 for (const s of ['Title: Moon. Location: Park.', 'Título: Lua. Cena: Parque.', 'Lugar: Alcázar. Fecha: Hoy.']) assert.equal(labels(s).length,0)
-assert.equal(labels('Mia: Vem! Cora: Já vou!').length,2)
+assert.equal(labels('Mia: “Vem!” Cora: “Já vou!”').length,2) // NOME-DE-QUEM-FALA-2612: sem aspas nem travessão não há prova de diálogo, e o nome fica
 const tagWire=wire(['A luggage tag reads "LIMA".','A suitcase opens.','Rain falls.'],[],{voiceovers:lines,wordsPerSecond:2.5})
 const tagged=gemini('on',tagWire.model,tagWire.input).entrada.prompt
 for(const casaExata of [false,true]){
