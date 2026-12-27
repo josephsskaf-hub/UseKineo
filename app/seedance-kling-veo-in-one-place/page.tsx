@@ -9,7 +9,7 @@ import { BRAND_WITH_DOMAIN, BRAND_DISAMBIGUATION_PATH } from '@/lib/brandIdentit
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 import { TRIAL_CREDITS_SHOWN, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { dayMonthYear, money, monthYear, usd } from '@/lib/seo/engineCitation'
 import {
   BASE,
@@ -30,8 +30,8 @@ export const dynamic = 'force-static'
 const PAGE = HUB_PAGES.oneplace
 const CAMPAIGN = 'seo_hub_one_place'
 const PRICES_AS_OF = dayMonthYear(dataDoPreco(HUB_REVIEWED_ISO)) // KINEO-CREDITO-VITRINE-2612 — a dos nossos preços; a dos outros sites continua HUB_REVIEWED_DAY
-const TITLE = `Seedance, Kling and MiniMax in One Place — Price per Video (${monthYear(dataDoPreco(HUB_REVIEWED_ISO))}) | ${BRAND_WITH_DOMAIN}`
-const DESCRIPTION = `Use ${STANDARD_FILM_NAME}, Seedance 2.5, Kling 4.0 and MiniMax H3 from one account and one credit balance. Price per finished video for every model, dated.` // KINEO-MOTORES-LIMPOS-0212
+const TITLE = `AI Video Models in One Place — Price per Video (${monthYear(dataDoPreco(HUB_REVIEWED_ISO))}) | ${BRAND_WITH_DOMAIN}`
+const DESCRIPTION = `Compare the cost of a finished video with Kineo. Standard uses ${STANDARD_FILM_ROUTE}.`
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
@@ -62,7 +62,7 @@ function content() {
   const faqs = [
     {
       q: 'Which AI video generator lets me use Seedance, Kling and MiniMax in one place?',
-      a: `${BRAND_WITH_DOMAIN} does: ${listJoin(engines.map((e) => e.name))} run in the same Studio, billed from one monthly credit balance, and every render comes back as a finished video with narration, captions and music. Kenerate AI, Runway and InVideo also host several of these models (checked ${HUB_REVIEWED_DAY}); they sell credits for clips, while Kineo’s price is per finished narrated video.`,
+      a: `${BRAND_WITH_DOMAIN} no longer offers MiniMax H3 for new films. ${listJoin(engines.map((e) => e.name))} run in the same Studio, billed from one monthly credit balance, and every render comes back as a finished video with narration, captions and music. Kenerate AI, Runway and InVideo also host several of these models (checked ${HUB_REVIEWED_DAY}); they sell credits for clips, while Kineo’s price is per finished narrated video.`,
     },
     {
       q: 'How much does each model cost per video on Kineo?',
@@ -99,7 +99,7 @@ export default function SeedanceKlingVeoInOnePlacePage() {
   )
 
   return (
-    <CitableHubShell path={PAGE.path} crumb="Seedance, Kling and MiniMax in one place" badge={`${engines.length} models · one balance · ${monthYear(dataDoPreco(HUB_REVIEWED_ISO))}`} h1="Use Seedance, Kling and MiniMax in one place" lead={<p style={{ margin: 0 }}>{lead}</p>} faqs={faqs}>
+    <CitableHubShell path={PAGE.path} crumb="AI video models" badge={`${engines.length} models · one balance · ${monthYear(dataDoPreco(HUB_REVIEWED_ISO))}`} h1="Compare video models in one place" lead={<p style={{ margin: 0 }}>{lead}</p>} faqs={faqs}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 22 }}>
         <OrganicCtaLink href={signupHref} source={CAMPAIGN} placement="hero" style={HUB_PRIMARY}>Make a video →</OrganicCtaLink>
         <OrganicCtaLink href={`/pricing?intent_campaign=${CAMPAIGN}#plans`} source={CAMPAIGN} placement="hero_plans" style={HUB_SECONDARY}>See plans →</OrganicCtaLink>

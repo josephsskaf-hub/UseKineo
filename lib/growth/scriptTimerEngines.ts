@@ -65,7 +65,7 @@ export interface ScriptTimerEnginesResult {
 
 /** Os motores de cada família que estão no ar hoje (Kineo 1 só quando público; motor pausado fica de fora). */
 export function engineNamesFor(family: SpeechFamily): string[] {
-  return ENGINE_LANDING_PARAMS.filter((p) => (p !== 'fast' || KINEO1_PUBLIC) && engineOffered(p) && !enginePaused(p) && speechFamilyForQuality(p) === family).map((p) => p === 'seedance' ? STANDARD_FILM_NAME : ENGINE_LANDING_LABELS[p])
+  return ENGINE_LANDING_PARAMS.filter((p) => p !== 'h3' && p !== 'h3max' && (p !== 'fast' || KINEO1_PUBLIC) && engineOffered(p) && !enginePaused(p) && speechFamilyForQuality(p) === family).map((p) => p === 'seedance' ? STANDARD_FILM_NAME : ENGINE_LANDING_LABELS[p])
 }
 
 /** O passo da voz clássica para um texto: a persona que o compose escolheria (tier cinematic) × velocidade escrita no roteiro. */
@@ -111,7 +111,7 @@ export function estimateByEngineFamily(rawScript: string): ScriptTimerEnginesRes
     {
       family: 'hollywood',
       engines: engineNamesFor('hollywood'),
-      voice: 'Kling 4.0 and MiniMax H3 run in the engine’s own pace; Kineo narrates Seedance 2.5 — all timed at the same pace',
+      voice: 'Estimate speech timing for Kling 4.0. Review the recorded voice and timing before posting.',
       wordsPerSecond: hollywood,
       seconds: spokenWords / hollywood,
       capacity: capacityAt(hollywood),

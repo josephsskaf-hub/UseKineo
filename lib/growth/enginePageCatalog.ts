@@ -4,8 +4,7 @@ import { S25_PUBLIC, AVATAR_PUBLIC, enginePaused } from '@/lib/engineLaunch'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { H3MAX_PUBLIC, engineOffered } from '@/lib/engineLaunch' // KINEO-H3MAX-2026-10-13 · KINEO-MOTORES-SAEM-0511
 import { engineIsPaidPlansOnly } from '@/lib/engineLaunch' // KINEO-S25-ABRE-2026-10-06
-import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch' // KINEO-RODAPE-SEEDANCE-0212
-import { STANDARD_FILM_NAME as STANDARD_FILM_NAME_0212 } from '@/lib/seo/citacoesRotina1711' // KINEO-RODAPE-SEEDANCE-0212 — 'MiniMax H3 Turbo' com o H3 Turbo público
+import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
 import { CLIP_S25_PUBLIC } from '@/lib/clips/clipLaunch' // KINEO-S25-CLIPES-2026-10-06 — o interruptor único do clipe do 2.5
 import { FREE_FILM_LABEL, swapFreeTierCopy as ft, GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { getFreeTierOffer, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, TRIAL_FREE_FILM_CREDITS, creditsPerReferenceVideo, videosPerMonth, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
@@ -158,18 +157,18 @@ export const ENGINES: Record<string, Engine> = {
   seedance: {
     param: 'seedance',
     qualityMode: 'cinematic_ai',
-    name: 'Seedance 1.5',
-    model: 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video',
+    name: STANDARD_FILM_NAME,
+    model: STANDARD_FILM_ROUTE,
     creditCost: SEEDANCE_COST,
     tier: tierFor('cinematic_ai'),
-    h1: 'Seedance 1.5 AI video generator — every scene generated, not stock',
+    h1: `Narrated films with ${STANDARD_FILM_NAME}`,
     intro:
-      `Seedance 1.5 Pro (ByteDance) is the workhorse generative engine inside Kineo: instead of matching stock footage to your script, it generates every scene from the script itself. You still type one idea — Kineo writes the beats, prompts Seedance scene by scene, voices it, captions it and returns a finished vertical Short. ${SEEDANCE_COST} credits per 60-second video; the ${TRIAL_CREDITS_SHOWN}-credit free trial pays for ${TRIAL_SEEDANCE15_FILMS === 1 ? 'one' : TRIAL_SEEDANCE15_FILMS} ${FREE_FILM_LABEL}, and longer Seedance films come with Starter.`,
+      `Start with an idea or a script. Kineo uses ${STANDARD_FILM_ROUTE}. Your finished film includes scenes, narration, captions and music. A ${MARKETING_REFERENCE_SECONDS}-second film costs ${SEEDANCE_COST} credits.`,
     bestFor: 'Anything that does not exist on a stock site: an abandoned island, a burning crater, a 1922 expedition. Mystery, history and “weird facts” channels live here.',
     tradeoff: `Generated scenes take longer to render than stock footage (${generatedScenesTimeClause(measuredTimeFor('cinematic_ai'))}), and a 60-second film costs more credits than a short one.`,
     // KINEO-BING-SEO-1510 — a description padrão do [engine] saía com 248 caracteres (o Bing acusa > 160). Meta própria, 120–155 (o teto das metas próprias do catálogo),
     // com o crédito de creditsPerReferenceVideo e a cláusula de país do grant; o guardião scripts/test-bing-seo-1510.mjs mede.
-    metaDescription: `Seedance 1.5: ${SEEDANCE_COST} credits per 60-second Short; ${TRIAL_SEEDANCE15_FILMS >= 1 ? `first ${TRIAL_FREE_FILM_SECONDS}s film free — made with ${FREE_FILM_ENGINE_NAME}${GRANT_COUNTRY_CLAUSE || ' for new accounts'}` : 'compare real examples and plans first'}.`, // KINEO-LLMS-K4-2910
+    metaDescription: `Plan and create a narrated Short with ${STANDARD_FILM_NAME} in Kineo. Compare lengths, credits and finished examples. A 60-second film uses ${SEEDANCE_COST} credits.`,
     faq: [
       ...geoFaq(SEEDANCE_GEO), // KINEO-MOTORES-GEO-2026-10-06 — onde usar + quanto custa
       // KINEO-GEO-RODADA2-2026-10-08 — a mesma pergunta, com a resposta de quem ganha o quê (inclui o filme de região, 07/10).
@@ -178,12 +177,12 @@ export const ENGINES: Record<string, Engine> = {
         a: `The new-account offer${GRANT_COUNTRY_CLAUSE} is the free trial (${TRIAL_CREDITS_SHOWN} credits, no card), which pays for ${TRIAL_SEEDANCE15_FILMS === 1 ? 'one' : TRIAL_SEEDANCE15_FILMS} ${FREE_FILM_LABEL}, watermarked. A 60-second Seedance film costs ${SEEDANCE_COST} credits and comes with Starter (${STARTER_MONTH}) or Creator.`, // KINEO-LLMS-K4-2910
       },
       {
-        q: 'What model is behind Kineo’s Seedance engine?',
-        a: 'ByteDance Seedance 1.5 Pro (text-to-video), called scene by scene from the script Kineo writes for your topic. The badge on every video on this page is the real engine that rendered it — nothing is relabelled.',
+        q: 'What model does the Standard film use?',
+        a: `Kineo uses ${STANDARD_FILM_ROUTE}. Earlier films keep their original model labels.`,
       },
       {
-        q: 'Seedance, MiniMax or Kling — which should I pick?',
-        a: `Choose by your budget and remaining credits: a complete ${MARKETING_REFERENCE_SECONDS}-second reference film costs ${SEEDANCE_COST} credits with Seedance 1.5, ${H3_COST} with MiniMax H3 or ${KLING3_COST} with Kling 4.0. New accounts${GRANT_COUNTRY_CLAUSE} receive ${TRIAL_CREDITS_SHOWN} free credits, no card required. That balance ${trialFilmsForEngine(SEEDANCE_COST) > 0 ? 'covers a complete Seedance reference film' : 'does not cover a complete Seedance reference film'}; engine access does not guarantee enough credits for a render. Choose a paid plan with sufficient credits when you need more. Free-trial films carry a watermark; a paid plan unlocks clean downloads.`,
+        q: 'How do the costs compare?',
+        a: `A ${MARKETING_REFERENCE_SECONDS}-second Standard film uses ${SEEDANCE_COST} credits. A film of the same length ordered on Kling 4.0 uses ${KLING3_COST} credits. Check the cost before generating.`,
       },
       ...(SEEDANCE_VS_25 ? [SEEDANCE_VS_25.faq] : []), // KINEO-GEO-RODADA2-2026-10-08 — Seedance 1.5 × 2.5
     ],
@@ -324,7 +323,7 @@ export const ENGINES: Record<string, Engine> = {
     model: 'minimax/h3 (text-to-video / image-to-video)',
     creditCost: H3_COST,
     tier: tierFor('cinematic_h3'), // era 'Studio' digitado: o Starter (60 cr) paga um H3 de 60 s
-    h1: 'MiniMax H3 AI video generator — cinematic film that fits your plan',
+    h1: 'MiniMax H3 in Kineo — past films and current options',
     // #293 — KINEO-H3-FALA-NA-PAGINA-2026-08-23. Desde hoje o H3 renderiza
     // cenas de DIÁLOGO com lip sync alternando com narração (o mesmo desenho do
     // Kling 3), validado em dois renders reais. A página vendia só "cinemático
@@ -334,22 +333,22 @@ export const ENGINES: Record<string, Engine> = {
     // demora semanas para ser indexada; página linkada de uma que já ranqueia
     // entra na próxima passada do crawler.
     intro:
-      `MiniMax H3 is the cinematic engine you can actually afford to use more than once a month. It renders 60-second multi-scene films at ${H3_COST} credits, so a Creator plan makes ${videosPerMonth('basic', 'cinematic_h3')} and a Studio plan ${videosPerMonth('pro', 'cinematic_h3')} — against ${videosPerMonth('basic', 'cinematic_hollywood')} and ${videosPerMonth('pro', 'cinematic_hollywood')} films of the top-tier Kling 3, at ${KLING3_COST} credits each. Since August 2026 it also renders talking-character scenes: a person on screen speaks your exact line with lip sync while a documentary narrator carries the rest of the film. Kineo seeds each H3 scene with its own planned anchor image; that helps the shot follow the storyboard, but identity can still drift between scenes.`,
-    bestFor: 'Dialogue-led explainers and frequent cinematic publishing where lower credit cost matters more than perfect identity continuity.',
-    tradeoff: 'Renders at 768p rather than 1080p. For a 9:16 Short that is plenty, and one-click HD Enhance covers the cases where it is not.',
+      `MiniMax H3 is no longer offered for new Kineo films. It supported scenes with on-camera dialogue. Existing exports keep their original labels. New Standard films use ${STANDARD_FILM_ROUTE}.`,
+    bestFor: 'Identifying the model shown on an older export.',
+    tradeoff: 'The earlier workflow cannot be selected for a new film.',
     faq: [
       // KINEO-MOTORES-GEO-2026-10-06 — a entrada de custo vira a citável (onde + quanto; + o preço de usar direto).
-      ...(H3_GEO ? geoFaq(H3_GEO) : [{
-        q: 'How much does a MiniMax H3 video cost on Kineo?',
-        a: `${H3_COST} credits per 60-second finished film. The Creator monthly grant fits ${videosPerMonth('basic', 'cinematic_h3')} films; Studio fits ${videosPerMonth('pro', 'cinematic_h3')}.`,
-      }]),
       {
-        q: 'Why choose MiniMax H3 over Kling 4.0?',
-        a: `Cost and directed dialogue. Kling 4.0 costs ${KLING3_COST} credits, so the Creator monthly grant fits ${videosPerMonth('basic', 'cinematic_hollywood')} and Studio ${videosPerMonth('pro', 'cinematic_hollywood')}. H3 costs ${H3_COST}, supports image-anchored scenes and can alternate lip-synced dialogue with documentary narration. Kling 3 still wins when native generated voice and the strongest dialogue scene matter most.`,
+        q: 'How much does a MiniMax H3 video cost on Kineo?',
+        a: `The earlier reference rate was ${H3_COST} credits for 60 seconds. MiniMax H3 is no longer available for new films. A new Standard film of that length uses ${SEEDANCE_COST} credits.`,
+      },
+      {
+        q: 'Can I use the same engine as my earlier film?',
+        a: `The earlier MiniMax option has been retired. For a new Standard film Kineo uses ${STANDARD_FILM_ROUTE}.`,
       },
       {
         q: 'Does MiniMax H3 generate its own audio?',
-        a: 'The model can, but Kineo keeps it muted on purpose. Your narration is spoken exactly as you wrote it, and letting the model add a second voice on top would break that. The soundtrack you hear is chosen to match the subject of the video.',
+        a: 'The earlier model supported its own audio. Kineo used a separate narration and soundtrack for narrated films.',
       },
     ],
   },
@@ -366,23 +365,23 @@ export const ENGINES: Record<string, Engine> = {
           model: 'minimax/h3-max (text-to-video / image-to-video)', // KINEO-H3MAX-2026-10-13
           creditCost: H3MAX_COST, // KINEO-H3MAX-2026-10-13
           tier: tierFor('cinematic_h3max'), // KINEO-H3MAX-2026-10-13
-          h1: 'MiniMax H3 Max AI video generator — the sharpest MiniMax film engine', // KINEO-H3MAX-2026-10-13
+          h1: 'MiniMax H3 Max in Kineo — past films and current options',
           intro: // KINEO-H3MAX-2026-10-13
-            `MiniMax H3 Max is the post-trained version of MiniMax H3, running in the same Kineo cinematic pipeline: your script is narrated word for word, every scene is planned against the narration and anchored to its own still image, and Kineo adds captions and a soundtrack before delivering a vertical 1080×1920 master. A 60-second finished film costs ${H3MAX_COST} credits (MiniMax H3: ${H3_COST}), so a Creator plan makes ${videosPerMonth('basic', 'cinematic_h3max')} and a Studio plan ${videosPerMonth('pro', 'cinematic_h3max')} — against ${videosPerMonth('pro', 'cinematic_hollywood')} Kling 3 films at ${KLING3_COST} credits each.`, // KINEO-H3MAX-2026-10-13
-          bestFor: pausedLead('h3max') + 'Narrated cinematic films with people and faces when you want a step up from MiniMax H3 without paying Kling 4.0 prices.', // KINEO-H3MAX-2026-10-13
-          tradeoff: 'Renders at 768p rather than 1080p — plenty for a 9:16 Short, and one-click HD Enhance covers the cases where it is not. Narration languages: English, Portuguese and Spanish.', // KINEO-H3MAX-2026-10-13
+            `MiniMax H3 Max was a post-trained version of MiniMax H3 used in earlier Kineo films. It is no longer offered for new films. Your existing films keep their original model labels. New Standard films use ${STANDARD_FILM_ROUTE}.`,
+          bestFor: 'Identifying the model on a previous export.',
+          tradeoff: 'The earlier workflow cannot be selected for a new film.',
           faq: [ // KINEO-H3MAX-2026-10-13
-            ...(H3MAX_GEO ? geoFaq(H3MAX_GEO) : [{ // KINEO-H3MAX-2026-10-13
+            {
               q: 'How much does a MiniMax H3 Max video cost on Kineo?', // KINEO-H3MAX-2026-10-13
-              a: `${H3MAX_COST} credits per 60-second finished film; shorter and longer films are priced in proportion to their length. The Creator monthly grant fits ${videosPerMonth('basic', 'cinematic_h3max')} films; Studio fits ${videosPerMonth('pro', 'cinematic_h3max')}.`, // KINEO-H3MAX-2026-10-13
-            }]), // KINEO-H3MAX-2026-10-13
+              a: `The earlier reference rate was ${H3MAX_COST} credits for 60 seconds. This model is no longer available for new films. A new Standard film of that length uses ${SEEDANCE_COST} credits.`,
+            },
             { // KINEO-H3MAX-2026-10-13
               q: 'MiniMax H3 Max or MiniMax H3?', // KINEO-H3MAX-2026-10-13
-              a: `Same pipeline, same rules: word-for-word narration, anchored scenes, captions and soundtrack. H3 Max is MiniMax's post-trained model and renders a little sharper; H3 costs ${H3_COST} credits per 60-second film and H3 Max ${H3MAX_COST}. Pick H3 when you publish often on a small plan, H3 Max when the look matters more.`, // KINEO-H3MAX-2026-10-13
+              a: `Both are retired for new films. Earlier films keep the name of the model that made them. Standard now uses ${STANDARD_FILM_ROUTE}.`,
             }, // KINEO-H3MAX-2026-10-13
             { // KINEO-H3MAX-2026-10-13
               q: 'Does MiniMax H3 Max generate its own audio?', // KINEO-H3MAX-2026-10-13
-              a: 'The model can, but Kineo keeps it muted on purpose. Your narration is spoken exactly as you wrote it, and letting the model add a second voice on top would break that. The soundtrack you hear is chosen to match the subject of the video.', // KINEO-H3MAX-2026-10-13
+              a: 'The model supported native audio. Kineo used separate narration to avoid overlapping voices in a finished film.',
             }, // KINEO-H3MAX-2026-10-13
           ], // KINEO-H3MAX-2026-10-13
         }, // KINEO-H3MAX-2026-10-13
@@ -480,10 +479,9 @@ export const ENGINE_GEO: Record<string, EngineCitation | null> = {
 }
 // KINEO-MOTORES-SAEM-0511 — o nome e o destino NA OFERTA. A página /ai-video-generator/kling-3 fica no ar (descreve o clipe Kling 3, que é real); as tabelas, o hub e os links
 // "outros motores" falam do filme premium, que renderiza Kling 4.0, e levam à página dele.
-// KINEO-RODAPE-SEEDANCE-0212 [Google Ads 02/12: o link do rodapé "Seedance 1.5" voltou na revisão] — com o H3 Turbo público, a página
-// /ai-video-generator/seedance mostra o filme padrão (MiniMax H3 Turbo); o rótulo da oferta diz o motor real, não o de antes.
+// The original slug preserves inbound links and identifies the new Standard offer.
 export function engineOfferName(slug: string): string {
-  if (slug === 'seedance' && H3_TURBO_PUBLIC) return STANDARD_FILM_NAME_0212
+  if (slug === 'seedance') return STANDARD_FILM_NAME
   return slug === 'kling-3' ? 'Kling 4.0' : ENGINES[slug]?.name ?? slug
 }
 export function engineOfferPath(slug: string): string {

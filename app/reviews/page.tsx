@@ -20,6 +20,7 @@
 //    (kineo.studio). Nós não temos página no PH. Todo link de review desta
 //    página aponta para o TAAFT (nossa página real), e a atribuição da
 //    citação do Rick é o e-mail dele (fonte verdadeira), não o PH.
+import { STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
 import type { Metadata } from 'next'
 
 export const dynamic = 'force-static'
@@ -91,10 +92,7 @@ export default function ReviewsPage() {
 
       <h2 style={{ fontSize: 22, fontWeight: 900, margin: '30px 0 10px' }}>Why so few reviews?</h2>
       <p style={{ color: '#c7c7cc' }}>
-        Because the product is weeks old, and we refuse to buy or fake them. Kineo generates
-        finished 9:16 Shorts from a typed idea — script, AI voiceover, footage, captions — and on
-        MiniMax H3 characters on screen speak the scripted line with
-        lip sync, alternating with a narrator inside one film. That claim is checkable in minutes:{' '}
+        Because we refuse to buy or fake reviews. Kineo turns an idea into a narrated vertical video with scenes and captions. Standard uses {STANDARD_FILM_ROUTE}. You can{' '}
         <a href={`${BASE}/made-with-kineo`} style={{ color: '#2997ff' }}>watch real output</a> or{' '}
         <a href={`${BASE}/free`} style={{ color: '#2997ff' }}>generate one free, no card</a>.
       </p>

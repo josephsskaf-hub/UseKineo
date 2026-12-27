@@ -1,3 +1,4 @@
+import { STANDARD_FILM_NAME } from '../seo/citacoesRotina1711'
 // KINEO-CREDITO-EM-MINUTOS-2026-09-25 — decisão do fundador ("minutos"): a moeda continua o crédito universal, mas a
 // TELA traduz crédito em tempo de vídeo por motor. Fonte única: o mesmo creditCostForDuration que cobra o render.
 // Nada aqui muda preço; é só leitura da régua que já existe.
@@ -9,7 +10,7 @@ export interface EngineMinutes { quality: Quality; label: string; creditsPerMinu
 /** Motores mostrados na tradução, do mais barato ao mais caro (nomes públicos do site). */
 export const MINUTE_ENGINES: ReadonlyArray<{ quality: Quality; label: string }> = [
   { quality: 'fast', label: 'Kineo 1' },
-  { quality: 'cinematic_ai', label: 'MiniMax H3 Turbo' },
+  { quality: 'cinematic_ai', label: STANDARD_FILM_NAME },
   { quality: 'cinematic_h3', label: 'MiniMax H3' }, // KINEO-MOTORES-SAEM-0511: saem Kling 2.5 e Veo 3.1
   { quality: 'cinematic_hollywood', label: 'Kling 4.0' },
 ]

@@ -339,9 +339,9 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   hailuo: {
     ...base('hailuo'),
     question: 'Kineo vs Hailuo AI: finished Shorts or MiniMax clips?',
-    description: `Kineo vs Hailuo AI (MiniMax), ${lido('Hailuo AI')}: finished narrated films with MiniMax H3 versus raw clip generation.`,
+    description: `Kineo vs Hailuo AI (MiniMax), ${lido('Hailuo AI')}: finished narrated films with ${CITATION_COST_ENGINE_NAME} compared with standalone clips.`,
     answer: [
-      `Pick Hailuo AI if you want to generate standalone MiniMax clips and edit narration, captions and music yourself. Pick Kineo if you want the finished narrated vertical film, with MiniMax H3 among the engines you can pick by name; ${KINEO_FREE_FILM_LINE}.`,
+      `Pick Hailuo AI if you want standalone MiniMax clips and plan to edit narration, captions and music yourself. Pick Kineo for a finished narrated vertical film. ${KINEO_FREE_FILM_LINE}.`,
       price('hailuo'),
     ],
     workflow: workflow('Type one idea or paste your narration; Kineo cuts the scenes and assembles the film.'),
