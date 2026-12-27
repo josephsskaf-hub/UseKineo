@@ -129,7 +129,7 @@ main.fa.fa::before { content:none; }
 .fa .fa-carta :is(img,video)[data-borrada] { filter:blur(18px); transform:scale(1.12); }
 .fa .fa-carta:not([data-frente])>span { opacity:0; }
 .fa .fa-carta>span { z-index:2; transition:opacity .4s; position:absolute; inset:auto 0 0; max-height:100%; padding:clamp(18px,7%,30px); overflow:hidden; font-size:clamp(20px,calc(var(--cw)*.075),31px); font-weight:500; line-height:1.14; letter-spacing:-.03em; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:12; }
-.fa .fa-carta small { position:absolute; inset-inline-start:18px; top:16px; font-size:14px; font-weight:600; }
+.fa .fa-carta small { position:absolute; inset:0 0 auto; padding:16px 18px 40px; text-align:start; font-size:14px; font-weight:600; background:linear-gradient(180deg,rgba(5,6,7,.7),rgba(5,6,7,.55) 45%,transparent); } /* o retrato do personagem tem fundo claro: sem a sombra, o nome da carta sumia */
 .fa .fa-baralho figcaption { color:var(--soft); font-size:15px; text-align:center; }
 .fa .fa-baralho[data-filmando] .fa-carta::after { content:''; position:absolute; inset:0; background:linear-gradient(100deg,transparent 32%,rgba(255,255,255,.2) 50%,transparent 68%); transform:translateX(-100%); animation:fa-luz 3.4s linear calc(var(--k)*.35s) infinite; }
 @keyframes fa-luz { 60%,100% { transform:translateX(100%); } }
