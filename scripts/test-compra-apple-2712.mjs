@@ -177,6 +177,34 @@ const cenas = {
     }
   },
 
+  // a renovação lê a assinatura antes de a compra atrasada entrar, e o período vira nesse meio-tempo: uma cota só, em qualquer ponto da leitura
+  async viradaDoPeriodo(m) {
+    for (const ponto of [['le', 'profiles'], ['le', 'apple_subscriptions'], ['rpc', 'grant_apple_purchase_2612']]) for (const [perfil, fica] of [[{ video_credits: 0 }, 60], [{ video_credits: 0, credit_rule: 'segundo' }, 60], [{}, 120]]) for (const passa of [0, 2 * HORA]) {
+      await m.em(VIRADA + 20 * DIA); const id = await m.pessoa(perfil), x = m.tx(id, 'starter'), nome = j([ponto, perfil, passa]); await m.em(VIRADA + 50 * DIA - HORA); const r = m.renova(x); let vez = 1, dentro = null
+      m.espia[ponto[0]] = async (qual) => { if (qual === ponto[1] && vez-- > 0) { m.espia.le = m.espia.rpc = undefined; dentro = await m.app(x, id); await m.em(m.hora.agora + passa) } }
+      const fora = await m.aviso('DID_RENEW', r); m.espia.le = m.espia.rpc = undefined; ok(dentro, nome); ok(fora, nome); igual([(await m.conta(id)).slice(0, 2), dentro.body.state, fora.body.state], [[fica, 'segundo'], 'granted', 'granted'], nome)
+      igual((await m.todos('select mode from public.apple_grants where user_id = $1 order by n', [id])).map((g) => g.mode), ['add', 'set'], nome)
+    }
+  },
+
+  // a compra de teste e a de verdade não se misturam: enquanto a de verdade vive, a de teste não entra, nem sobe nem desce o plano; e o teste que já existia não derruba a de verdade
+  async testeEDeVerdade(m) {
+    const S = { environment: 'Sandbox' }, lista = (id) => m.um("insert into public.apple_sandbox_accounts (user_id, expires_at) values ($1, public.relogio() + interval '200 days') returning 1 n", [id])
+    for (const [real, teste] of [['starter', 'studio'], ['studio', 'starter'], ['creator', 'creator']]) {
+      await m.em(VIRADA + 20 * DIA); const id = await m.pessoa({ credit_rule: 'segundo', video_credits: 0 }), nome = j([real, teste]); await lista(id); const v = m.tx(id, real); ok(await m.app(v, id), nome); const foto = await m.retrato(id)
+      igual([(await m.tela(id)).billing, (await m.tela(id)).apple_sandbox], ['apple', false], nome); for (const r of [await m.app(m.tx(id, teste, S), id), await m.aviso('SUBSCRIBED', m.tx(id, teste, S))]) igual([r.status, r.body.state], [200, 'recorded'], nome); assert.equal(await m.retrato(id), foto, nome + ': nada mudou'); igual((await m.eventos('apple_review_refused', id)).map((e) => e.reason), ['paying'])
+      igual(await m.um("select public.grant_apple_purchase_2612($1, 'Sandbox', 'y', 'y', 'p', 'pro', false, 'PURCHASE', 320, public.relogio() - interval '1 minute', public.relogio() + interval '1 day', public.relogio(), 'segundo', 'segundo') r", [id]), { r: { state: 'recorded', reason: 'sandbox' } })
+      // a de verdade acabou: o teste volta a valer
+      await m.em(m.hora.agora + 31 * DIA); ok(await m.aviso('EXPIRED', v, { sub: 'VOLUNTARY' }), nome); assert.equal((await m.app(m.tx(id, teste, S), id)).body.state, 'granted', nome)
+      // o contrário: o teste já existia e a pessoa compra de verdade. Fica o plano pago, e o fim do teste, por aviso ou pela rotina, não mexe nele nem devolve o plano de antes
+      for (const fim of ['EXPIRED', 'rotina']) {
+        await m.em(VIRADA + 60 * DIA); const b = await m.pessoa({ plan: 'creator_trial', credit_rule: 'segundo', video_credits: 0 }); await lista(b); const t = m.tx(b, teste, { ...S, expiresDate: m.hora.agora + 5 * MIN }); assert.equal((await m.app(t, b)).body.state, 'granted'); await m.em(m.hora.agora + MIN); const w = m.tx(b, real, { expiresDate: m.hora.agora + 30 * DIA }); ok(await m.app(w, b), nome)
+        const pago = [PLANO[real], true]; igual((await m.conta(b)).slice(2), pago, nome + ': o pago'); assert.equal((await m.aviso('DID_RENEW', m.renova(t))).body.state, 'recorded', nome + ': o teste não renova por cima'); if (fim === 'rotina') { await m.em(m.hora.agora + 8 * DIA); await m.rotina() } else { await m.em(m.hora.agora + 6 * MIN); ok(await m.aviso('EXPIRED', t), nome) } igual((await m.conta(b)).slice(2), pago, nome + ': o teste acabou')
+        await m.em(VIRADA + 91 * DIA); ok(await m.aviso('EXPIRED', w, { sub: 'VOLUNTARY' }), nome); igual((await m.conta(b)).slice(2), ['free', false], nome + ': e o pago acaba no grátis'); igual(await m.um('select has_paid from public.profiles where id = $1', [b]), { has_paid: true })
+      }
+    }
+  },
+
   // quem pagar o ano, se um dia existir: o mês entra pela regra da venda, e a conta que muda no meio espera a próxima rodada em vez de receber a menos
   async ano(m) {
     const doAno = (id) => m.tx(id, 'starter', { productId: 'com.usekineo.app.starter.yearly', expiresDate: m.hora.agora + 365 * DIA }), meus = (r, t) => [r.refills, r.failed].map((l) => l.filter((x) => x.original === t.originalTransactionId).map((x) => [x.month ?? null, x.credits ?? x.code]))
@@ -218,10 +246,10 @@ const cenas = {
       ok(await m.app(m.tx(id, 'starter'), id), 'de verdade'); assert.equal((await m.conta(id))[2], 'starter'); igual(await m.um('select has_paid from public.profiles where id = $1', [id]), { has_paid: true })
     }
     // acabou o teste, a conta volta ao que era: a cortesia do revisor, um plano dado à mão, a conta grátis. Vencida, devolvida ou encerrada pela rotina do dia; e o histórico de pagamento fica como estava
-    for (const [perfil, volta] of [[{ plan: 'creator_trial', video_credits: 100 }, ['creator_trial', false]], [{ plan: 'pro', is_pro: true, has_paid: true }, ['pro', true]], [{}, ['free', false]], [{ has_paid: true }, ['free', false]]]) for (const fim of ['EXPIRED', 'REFUND', 'rotina']) {
+    for (const [perfil, volta] of [[{ plan: 'creator_trial', video_credits: 100 }, ['creator_trial', false]], [{ plan: 'pro', is_pro: true, has_paid: true }, ['pro', true]], [{}, ['free', false]], [{ has_paid: true }, ['free', false]]]) for (const fim of ['EXPIRED', 'REFUND', 'rotina', 'banco']) {
       await m.em(VIRADA + 40 * DIA); const id = await m.pessoa(perfil), nome = j([perfil, fim]); await m.um("insert into public.apple_sandbox_accounts (user_id, expires_at) values ($1, public.relogio() + interval '90 days') returning 1 n", [id]); const t = m.tx(id, 'starter', { environment: 'Sandbox', expiresDate: m.hora.agora + 5 * MIN }), pagou = async () => (await m.um('select has_paid from public.profiles where id = $1', [id])).has_paid
       ok(await m.app(t, id), nome); igual([(await m.conta(id)).slice(2), await pagou()], [['starter', true], perfil.has_paid ?? false], nome + ': no teste'); await m.em(m.hora.agora + MIN); const s = m.denovo(t, 'studio', { expiresDate: m.hora.agora + 5 * MIN }); ok(await m.aviso('DID_CHANGE_RENEWAL_PREF', s, { sub: 'UPGRADE' }), nome); igual((await m.conta(id)).slice(2), ['pro', true], nome + ': subiu')
-      if (fim === 'rotina') { await m.em(m.hora.agora + 8 * DIA); await m.rotina() } else { await m.em(m.hora.agora + 6 * MIN); ok(await m.aviso(fim, fim === 'REFUND' ? { ...s, revocationDate: m.hora.agora } : s), nome) } igual([(await m.conta(id)).slice(2), await pagou()], [volta, perfil.has_paid ?? false], nome + ': voltou')
+      if (fim === 'rotina') { await m.em(m.hora.agora + 8 * DIA); await m.rotina() } else if (fim === 'banco') { await m.em(m.hora.agora + 8 * DIA); igual((await m.um("select public.apple_expire_due('Sandbox', $1) r", [t.originalTransactionId])).r, { state: 'expired', dropped: true }) } else { await m.em(m.hora.agora + 6 * MIN); ok(await m.aviso(fim, fim === 'REFUND' ? { ...s, revocationDate: m.hora.agora } : s), nome) } igual([(await m.conta(id)).slice(2), await pagou()], [volta, perfil.has_paid ?? false], nome + ': voltou')
       // e de novo: a memória é a da vez
       if (fim === 'EXPIRED') { await m.em(m.hora.agora + MIN); const u = m.tx(id, 'starter', { environment: 'Sandbox', expiresDate: m.hora.agora + 5 * MIN }); ok(await m.app(u, id), nome); await m.em(m.hora.agora + 6 * MIN); ok(await m.aviso('EXPIRED', u), nome); igual((await m.conta(id)).slice(2), volta, nome + ': outra vez') }
     }
@@ -237,14 +265,14 @@ const cenas = {
     await m.em(m.hora.agora + MIN); const r = m.renova(c); assert.equal((await m.aviso('DID_RENEW', r)).body.state, 'granted'); assert.equal(await usado(), 530); await m.gasta(id, 1); await m.em(m.hora.agora + MIN); const antes = await m.retrato(id), x = m.renova(r); igual((({ state, reason }) => [state, reason])((await m.app(x, id)).body), ['recorded', 'sandbox_cap']); assert.equal((await m.aviso('DID_RENEW', x)).body.state, 'recorded'); assert.equal(await m.retrato(id), antes, 'desfez tudo'); igual((await m.eventos('apple_purchase_ignored', id)).map((e) => e.reason), ['sandbox_cap'])
     // o reembolso não devolve teto; e quem ainda assina pela Apple continua vendo o plano; vencido, a compra some da tela e fica anotado
     assert.equal((await m.tela(id)).apple_sandbox, true); await m.aviso('REFUND', { ...r, revocationDate: m.hora.agora }); assert.equal(await usado(), 530); assert.equal((await m.conta(id))[2], 'free'); assert.equal((await m.tela(id)).apple_sandbox, false); igual((await m.eventos('apple_review_refused', id)).map((e) => [e.reason, e.door]), [['cap', 'credits']])
-    assert.equal((await m.app(m.tx(id, 'starter', S), id)).body.reason, 'sandbox_cap'); ok(await m.app(m.tx(id, 'starter'), id), 'a de verdade entra sem teto'); assert.equal((await m.conta(id))[2], 'starter')
+    assert.equal((await m.app(m.tx(id, 'starter', S), id)).body.reason, 'sandbox_cap'); const real = m.tx(id, 'starter'); ok(await m.app(real, id), 'a de verdade entra sem teto'); assert.equal((await m.conta(id))[2], 'starter')
     // recusada pelo teto numa conta que ainda é por filme: nada muda, nem a regra, nem o saldo, nem o que ela já tinha da Apple
     { const f = await lista({ video_credits: 35 }); await m.um('update public.apple_sandbox_accounts set credit_cap = 59 where user_id = $1 returning 1 n', [f]); const foto = await m.retrato(f); for (const v of [await m.app(m.tx(f, 'starter', S), f), await m.aviso('SUBSCRIBED', m.tx(f, 'starter', S))]) igual([v.status, v.body.state], [200, 'recorded'], 'teto na conta por filme'); assert.equal(await m.retrato(f), foto, 'recusa não deixa rastro'); igual(await m.eventos('credit_rule_changed', f), []); await m.um('update public.apple_sandbox_accounts set credit_cap = 60 where user_id = $1 returning 1 n', [f]); ok(await m.app(m.tx(f, 'starter', S), f), 'com o teto certo'); igual((await m.conta(f)).slice(0, 2), [120, 'segundo']) }
     // a tela só mostra a compra se o maior plano couber; numa conta por filme o teto também vale em créditos dela
     const d = await lista({ video_credits: 0, plan: 'starter', is_pro: true, stripe_subscription_id: 'sub_9' }); for (const [cap, mostra] of [[530, true], [320, true], [319, false], [0, false]]) { await m.um('update public.apple_sandbox_accounts set credit_cap = $2 where user_id = $1 returning user_id', [d, cap]); assert.equal((await m.tela(d)).apple_sandbox, mostra, 'teto ' + cap) }
     for (const cap of [-1, 531]) await assert.rejects(m.um('update public.apple_sandbox_accounts set credit_cap = $2 where user_id = $1', [d, cap]), /check/)
     // abrir a janela para um novo envio recomeça a conta do teto de quem está na lista
-    await m.em(m.hora.agora + DIA); await m.um('select public.apple_review_open_2712(10, 0) r'); await m.aviso('EXPIRED', a, { sub: 'VOLUNTARY' }); const novo = m.tx(id, 'studio', S); await m.poe(id, 0); assert.equal((await m.app(novo, id)).body.state, 'granted'); assert.equal(await m.saldo(id), 320); await m.todos('delete from public.apple_review_window')
+    await m.em(m.hora.agora + 31 * DIA); ok(await m.aviso('EXPIRED', real, { sub: 'VOLUNTARY' }), 'a de verdade acabou'); await m.um('select public.apple_review_open_2712(10, 0) r'); const novo = m.tx(id, 'studio', S); await m.poe(id, 0); assert.equal((await m.app(novo, id)).body.state, 'granted'); assert.equal(await m.saldo(id), 320); await m.todos('delete from public.apple_review_window')
   },
 
   // a janela do revisor: fechada até abrir, três vagas, conta criada depois, rede da Apple, e fecha sozinha
@@ -288,7 +316,7 @@ const cenas = {
   // só o servidor lê a lista e a janela, e só a equipe abre a janela; a conferência e o desfazer
   async banco(m) {
     const papel = async (p, sql) => { await m.todos('begin'); try { await m.todos(`set local role ${p}`); return await m.todos(sql) } finally { await m.todos('rollback') } }, id = await m.pessoa()
-    for (const p of ['anon', 'authenticated']) for (const sql of ['select 1 from public.apple_sandbox_accounts', 'select 1 from public.apple_review_window', "insert into public.apple_review_window values (true, now(), now() + interval '1 day', 3)", `select public.apple_sandbox_account_2712('${id}', true, true)`, 'select public.apple_review_open_2712(1)', `select public.apple_sandbox_used_2712('${id}', now())`, "select public.apple_refill_month_2712('Production', 'x', 1, 60, 'filme')", "select public.apple_sandbox_back_2712('x')", `select public.grant_apple_purchase_2612('${id}', 'Production', 'x', 'x', 'p', 'pro', false, 'PURCHASE', 1, now(), now(), now(), 'filme')`]) await assert.rejects(papel(p, sql), /permission denied/, p + ': ' + sql)
+    for (const p of ['anon', 'authenticated']) for (const sql of ['select 1 from public.apple_sandbox_accounts', 'select 1 from public.apple_review_window', "insert into public.apple_review_window values (true, now(), now() + interval '1 day', 3)", `select public.apple_sandbox_account_2712('${id}', true, true)`, 'select public.apple_review_open_2712(1)', `select public.apple_sandbox_used_2712('${id}', now())`, "select public.apple_refill_month_2712('Production', 'x', 1, 60, 'filme')", `select public.grant_apple_purchase_2612('${id}', 'Production', 'x', 'x', 'p', 'pro', false, 'PURCHASE', 1, now(), now(), now(), 'filme')`]) await assert.rejects(papel(p, sql), /permission denied/, p + ': ' + sql)
     for (const sql of ['select public.apple_review_open_2712(1)', `select public.apple_sandbox_used_2712('${id}', now())`, ...['apple_sandbox_accounts', 'apple_review_window'].flatMap((t) => [`select 1 from public.${t}`, `delete from public.${t}`]), "insert into public.apple_review_window values (true, now(), now() + interval '1 day', 3)", `insert into public.apple_sandbox_accounts (user_id, expires_at) values ('${id}', now() + interval '1 day')`, 'update public.apple_sandbox_accounts set credit_cap = 530']) await assert.rejects(papel('service_role', sql), /permission denied/, sql); assert.equal((await papel('service_role', `select public.apple_sandbox_account_2712('${id}') r`))[0].r.reason, 'not_listed')
     await assert.rejects(m.todos("insert into public.apple_review_window values (false, now(), now() + interval '1 day', 3)"), /check/); await assert.rejects(m.todos("insert into public.apple_review_window values (true, now(), now() + interval '31 days', 3)"), /curta/)
     // conta apagada sai da lista sozinha
@@ -333,12 +361,15 @@ const CONTRAPROVAS = [
   ['a compra já devolvida muda a conta', TESTE, "    and not exists (select 1 from public.apple_grants where key = p_environment || '/' || p_transaction_id || '/0')\n", '', 'atrasada'],
   ['a compra de um período mais velho muda a conta', TESTE, ' or p_started < s.period_started_at)', ')', 'atrasada'],
   ['a linha sem concessão conta como assinatura que renova', SRV, 'if (linha && dadas?.length) {', 'if (linha) {', 'atrasada'],
-  ['a renovação de quem nunca recebeu só completa o saldo', SRV, "p_sold_by: regra, p_reason: 'PURCHASE' }", 'p_sold_by: regra, p_reason: t.reason }', 'atrasada'],
+  ['a renovação de quem nunca recebeu só completa o saldo', TESTE, "case when p_reason = 'RENEWAL' and not v_entregou then 'PURCHASE' else p_reason end", 'p_reason', 'atrasada'],
+  ['a primeira entrega se decide pelo que o servidor leu antes', TESTE, "case when p_reason = 'RENEWAL' and not v_entregou then", "case when p_reason = 'RENEWAL' and p_sold_by is not null then", 'viradaDoPeriodo'],
+  ['a compra de teste entra em conta que paga de verdade', TESTE, "    if not found or exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment = 'Production' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)) then", '    if not found then', 'testeEDeVerdade'],
+  ['a tela mostra a compra de teste a quem paga de verdade', TESTE, "      when exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment = 'Production' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)) then 'paying' end;", '      end;', 'testeEDeVerdade'],
   ['a compra de teste marca a conta como pagante', TESTE, '        update public.profiles set has_paid = v_pagou where id = p_user;\n', '', 'teste'],
   ['o teste esquece o plano de antes', TESTE, '          update public.apple_sandbox_accounts set plan_before = v_plano, pro_before = v_pro where user_id = p_user;\n', '          null;\n', 'teste'],
   ['a subida no teste apaga a memória do plano', TESTE, '        if v_primeira then\n', '        if true then\n', 'teste'],
-  ['acabou o teste e a conta não volta', SRV, "if (args.p_environment === 'Sandbox' && r.dropped === true) await", 'if (args.p_environment === "nunca") await', 'teste'],
-  ['a rotina do dia encerra o teste e a conta não volta', ANO, "if (row.environment === 'Sandbox' && r.dropped) await", "if (row.environment === 'nunca') await", 'teste'],
+  ['acabou o teste e a conta não volta', TESTE, "when (new.environment = 'Sandbox' and new.status in", "when (new.environment = 'nunca' and new.status in", 'teste'],
+  ['a volta do plano corre antes de a conta cair', TESTE, 'create constraint trigger apple_sandbox_back_2712 after update of status on public.apple_subscriptions deferrable initially deferred for each row', 'create trigger apple_sandbox_back_2712 after update of status on public.apple_subscriptions for each row', 'teste'],
   ['o servidor escreve direto na lista', TESTE, 'public.apple_review_window from public, anon, authenticated, service_role;', 'public.apple_review_window from public, anon, authenticated;', 'banco'],
   ['a tela mostra o plano pela regra da conta', TELA, 'const { starter, basic, pro } = creditosDosPlanos(daCompra)', 'const { starter, basic, pro } = creditosDosPlanos(daConta)', 'tela'],
   ['a tela mostra o filme do plano pela regra da conta', TELA, 'plan_film_credits: tabelaDoFilme(daCompra)', 'plan_film_credits: tabelaDoFilme(daConta)', 'tela'],
@@ -364,9 +395,9 @@ const CONTRAPROVAS = [
   ['a conta que mudou no ano passa por feita', ANO, "if (r.state === 'changed') failed.push", "if (r.state === 'nunca') failed.push", 'ano'],
   ['o banco não confere a regra na recarga', TESTE, "if found and regra <> p_unit then return jsonb_build_object('state', 'changed'); end if;", '', 'ano'],
   ['o teste vale para qualquer conta', APPLY, "p.environment === 'Sandbox' && !(p.userId && (await deps.sandboxAllowed(p.userId)))", 'false', 'teste'],
-  ['o banco concede teste a quem não está na lista', TESTE, "    if not found then\n      return jsonb_build_object('state', 'recorded', 'reason', 'sandbox');\n    end if;\n", '', 'teste'],
+  ['o banco concede teste a quem não está na lista', TESTE, '    if not found or exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment', '    if exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment', 'teste'],
   ['a validade da lista não conta na concessão', TESTE, 'where user_id = p_user and expires_at > now() for update;', 'where user_id = p_user for update;', 'validade'],
-  ['a validade da lista não conta na tela', TESTE, "jsonb_build_object('allowed', conta.expires_at > now(), 'reason'", "jsonb_build_object('allowed', true, 'reason'", 'teste'],
+  ['a validade da lista não conta na tela', TESTE, "motivo := case when conta.expires_at <= now() then 'expired'", "motivo := case when false then 'expired'", 'teste'],
   ['o teto não é conferido', TESTE, "> v_teste.credit_cap then", '> 1000000 then', 'teto'],
   ['o teto recusa o último plano que cabe', TESTE, "> v_teste.credit_cap then", '>= v_teste.credit_cap then', 'teto'],
   ['o teto soma a cota inteira da renovação', TESTE, 'sum(greatest(balance_after - balance_before, 0))', 'sum(credits)', 'teto'],
@@ -399,7 +430,7 @@ const extras = {
   // a validade que acaba entre a porta e a concessão: quem decide é o banco
   async validade(m) { await m.em(VIRADA + 20 * DIA); const id = await m.pessoa({ credit_rule: 'segundo' }); await m.um("insert into public.apple_sandbox_accounts (user_id, expires_at) values ($1, public.relogio() - interval '1 second') returning user_id", [id]); igual(await m.um("select public.grant_apple_purchase_2612($1, 'Sandbox', 'v1', 'v1', 'p', 'pro', false, 'PURCHASE', 320, public.relogio() - interval '1 minute', public.relogio() + interval '1 day', public.relogio(), 'segundo', 'segundo') r", [id]), { r: { state: 'recorded', reason: 'sandbox' } }) },
   // quem já comprou de verdade tem o teto do teste inteiro
-  async tetoSeparado(m) { await m.em(VIRADA + 20 * DIA); const id = await m.pessoa({ credit_rule: 'segundo', video_credits: 0 }); ok(await m.app(m.tx(id, 'studio'), id), 'de verdade'); await m.um("insert into public.apple_sandbox_accounts (user_id, counted_from, expires_at) values ($1, public.relogio() - interval '1 day', public.relogio() + interval '1 day') returning user_id", [id]); assert.equal((await m.app(m.tx(id, 'studio', { environment: 'Sandbox' }), id)).body.state, 'granted') },
+  async tetoSeparado(m) { await m.em(VIRADA + 20 * DIA); const id = await m.pessoa({ credit_rule: 'segundo', video_credits: 0 }), real = m.tx(id, 'studio'); ok(await m.app(real, id), 'de verdade'); await m.um("insert into public.apple_sandbox_accounts (user_id, counted_from, expires_at) values ($1, public.relogio() - interval '1 day', public.relogio() + interval '90 days') returning user_id", [id]); await m.em(m.hora.agora + 31 * DIA); ok(await m.aviso('EXPIRED', real, { sub: 'VOLUNTARY' }), 'acabou'); assert.equal((await m.app(m.tx(id, 'studio', { environment: 'Sandbox' }), id)).body.state, 'granted') },
 }
 
 /** O banco de antes da migração, a conferência e o desfazer: só leitura antes e depois, e a volta é exata. */
@@ -430,6 +461,9 @@ async function duas() {
     // o teto: duas compras de teste juntas, cada uma cabe sozinha e as duas não
     const compra = (n, t, extra = '') => `begin; select public.grant_apple_purchase_2612('${u(n)}', 'Sandbox', '${t}', '${t}', 'p', 'pro', false, 'PURCHASE', 320, now() - interval '1 minute', now() + interval '1 day', now(), 'segundo', 'segundo'); ${extra} commit;`
     const b = psql(compra(1, 'T1', 'select pg_sleep(2);')); await espera(600); const [c1, c2] = (await Promise.all([b, psql(compra(1, 'T2'))])).map(primeira); igual([c1.state, c2.reason, await psql(`select video_credits from public.profiles where id = '${u(1)}'`)], ['granted', 'sandbox_cap', '320'])
+    // a compra atrasada segura o commit, o período vira, e a renovação que a tinha lido como "nunca recebeu" espera: uma cota só.
+    await cria(5); const venda = (t, motivo, de, ate, vendida, extra = '') => `begin; select public.grant_apple_purchase_2612('${u(5)}', 'Production', '${t}', 'O5', 'p', 'starter', false, '${motivo}', 60, ${de}, ${ate}, now(), 'segundo', ${vendida}); ${extra} commit;`, saldo5 = () => psql(`select video_credits from public.profiles where id = '${u(5)}'`)
+    const v = psql(venda('V1', 'PURCHASE', "now() - interval '30 days'", "now() + interval '1 second'", "'segundo'", 'select pg_sleep(4);')); await espera(2000); const [v1, v2] = (await Promise.all([v, psql(venda('V2', 'RENEWAL', "now() - interval '1 second'", "now() + interval '30 days'", "'segundo'"))])).map(primeira); igual([v1.state, v1.mode, v2.state, v2.mode, await saldo5()], ['granted', 'add', 'granted', 'set', '60'])
     // contraprova: sem travar a janela, a última vaga sai duas vezes
     await psql('delete from public.apple_sandbox_accounts; select public.apple_review_open_2712(5, 1)'); for (const n of [3, 4]) await cria(n); const t = ler(TESTE), solta = t.slice(t.indexOf('create or replace function public.apple_sandbox_account_2712('), t.indexOf('-- 5) A compra pela Apple')); assert.equal(solta.split(' for update;').length, 2); await psql(solta.replace(' for update;', ';'))
     const d = psql(vaga(3, 'select pg_sleep(2);')); await espera(600); igual((await Promise.all([d, psql(vaga(4))])).map((x) => primeira(x).allowed), [true, true], 'a contraprova da trava'); return true
