@@ -47,11 +47,18 @@ const texto = (v: unknown, de: number, ate: number): string | null => (typeof v 
 function daNossaFal(v: unknown): string | null {
   try { const u = new URL(String(v)); return u.protocol === 'https:' && !u.port && !u.username && /^v\d+[a-z]?\.fal\.media$/.test(u.hostname) && u.pathname.startsWith('/files/') ? u.href : null } catch { return null }
 }
+/** Uma imagem nossa montada no navegador (girada, ou duas coladas), dentro do pedido: só JPEG ou PNG de verdade, até 1,5 MB. Vai ao leitor e não fica em lugar nenhum. */
+export const EMBUTIDA_MAX_BYTES_2712 = 1_500_000
+function embutida(v: unknown): string | null {
+  if (typeof v !== 'string' || v.length > Math.ceil(EMBUTIDA_MAX_BYTES_2712 / 3) * 4 + 30) return null
+  const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(v)
+  return m && m[2].length % 4 === 0 && m[2].startsWith(m[1] === 'jpeg' ? '/9j/' : 'iVBORw0KGgo') ? v : null // os primeiros bytes de cada formato
+}
 /** `gasto` = o que quem chama já somou: o servidor guarda a conta dele, mas cada pedido pode cair num servidor diferente. */
 export function lerPedidoDoOlho2712(b: unknown): (PedidoDoOlho2712 & { gasto: number }) | null {
   const o = b && typeof b === 'object' && !Array.isArray(b) ? b as Record<string, unknown> : null
   if (!o || !ehLeitor2712(o.leitor)) return null
-  const sistema = texto(o.sistema, 40, 9_000), pergunta = texto(o.texto, 1, 2_000), imagem = daNossaFal(o.imagem), gasto = numero(o.gasto), maxTokens = o.max_tokens ?? 900
+  const sistema = texto(o.sistema, 40, 9_000), pergunta = texto(o.texto, 1, 2_000), imagem = daNossaFal(o.imagem) ?? embutida(o.imagem), gasto = numero(o.gasto), maxTokens = o.max_tokens ?? 900
   const detalhe = o.detalhe ?? 'high', pensa = o.pensa === undefined ? LEITORES_2712[o.leitor].pensa : o.pensa
   if (!sistema || !pergunta || !imagem || gasto === null || !Number.isInteger(maxTokens) || (maxTokens as number) < 50 || (maxTokens as number) > 1_500) return null
   if ((detalhe !== 'low' && detalhe !== 'high' && detalhe !== 'auto') || (pensa !== null && pensa !== 'none' && pensa !== 'minimal' && pensa !== 'low')) return null
