@@ -13,14 +13,22 @@ const endereco = (x: unknown): x is string => typeof x === 'string' && x.length 
 const numero = (x: unknown): number | null => { const n = typeof x === 'number' || typeof x === 'string' ? Number(x) : NaN; return Number.isInteger(n) && n >= 1 && n <= 40 ? n : null }
 
 /** Uma foto por cena, na ordem da história: só a que passou na conferência; se a cena foi refeita, a mais nova. A que ainda será refeita com a ficha do
- *  personagem não entra: o rosto dela pode não ser o do filme. `linhas` vem da mais velha para a mais nova. */
-export function fotosAprovadas2712(linhas: readonly { metadata?: unknown }[]): FotoDaEspera[] {
-  const porCena = new Map<number, string>()
+ *  personagem não entra: o rosto dela pode não ser o do filme. Se a refeita for descartada, a primeira volta a valer: é ela que o filme usa.
+ *  `fora`: as que já apareceram e saíram do filme. `linhas` vem da mais velha para a mais nova. */
+export function fotosAprovadas2712(linhas: readonly { metadata?: unknown }[]): { fotos: FotoDaEspera[]; fora: string[] } {
+  const cenas = new Map<number, { url: string; seraRefeita: boolean }[]>(), fora = new Set<string>(), refeitaCaiu = new Set<number>()
   for (const l of linhas) {
     const m = (l?.metadata && typeof l.metadata === 'object' ? l.metadata : {}) as Record<string, unknown>, cena = numero(m.cena)
-    if (cena !== null && m.estado_final === 'PASS' && m.refaz_com_ficha !== true && endereco(m.url_final)) porCena.set(cena, m.url_final)
+    if (cena === null || !endereco(m.url_final)) continue
+    if (m.estado_final === 'DESCARTADA') { fora.add(m.url_final); refeitaCaiu.add(cena) }
+    if (m.estado_final === 'PASS') { fora.delete(m.url_final); cenas.set(cena, [...(cenas.get(cena) ?? []), { url: m.url_final, seraRefeita: m.refaz_com_ficha === true }]) }
   }
-  return emOrdem(porCena)
+  const porCena = new Map<number, string>()
+  for (const [cena, dela] of cenas) {
+    const boa = dela.filter((f) => !fora.has(f.url) && (!f.seraRefeita || refeitaCaiu.has(cena))).pop()
+    if (boa) porCena.set(cena, boa.url)
+  }
+  return { fotos: emOrdem(porCena), fora: [...fora] }
 }
 const emOrdem = (porCena: Map<number, string>): FotoDaEspera[] => [...porCena].sort(([a], [b]) => a - b).slice(0, MAXIMO).map(([cena, url]) => ({ cena, url }))
 
@@ -36,10 +44,10 @@ export function listaDeFotos2712(x: unknown): FotoDaEspera[] {
 /** As fotos que já chegaram, sempre de um pedido só. */
 export type FotosDoPedido = { pedido: string | null; vistas: readonly FotoDaEspera[] }
 export const SEM_FOTOS_2712: FotosDoPedido = { pedido: null, vistas: [] }
-/** Acrescenta as novas; pedido novo começa do zero. Nada novo = o mesmo objeto, e a tela não se redesenha. */
-export function juntaFotos2712(antes: FotosDoPedido, pedido: string, novas: readonly FotoDaEspera[]): FotosDoPedido {
-  const vistas = antes.pedido === pedido ? antes.vistas : [], faltam = novas.filter((n) => !vistas.some((v) => v.url === n.url && v.cena === n.cena))
-  return faltam.length || antes.pedido !== pedido ? { pedido, vistas: [...vistas, ...faltam] } : antes
+/** Acrescenta as novas e tira as que saíram do filme; pedido novo começa do zero. Nada mudou = o mesmo objeto, e a tela não se redesenha. */
+export function juntaFotos2712(antes: FotosDoPedido, pedido: string, novas: readonly FotoDaEspera[], fora: readonly string[] = []): FotosDoPedido {
+  const deste = antes.pedido === pedido ? antes.vistas : [], vistas = deste.filter((v) => !fora.includes(v.url)), faltam = novas.filter((n) => !vistas.some((v) => v.url === n.url && v.cena === n.cena))
+  return faltam.length || vistas.length !== deste.length || antes.pedido !== pedido ? { pedido, vistas: [...vistas, ...faltam] } : antes
 }
 /** As que a pessoa pode ver: de cada cena, a mais nova que a conferência de segurança liberou. A anterior fica até a nova ser liberada. */
 export function fotosNitidas2712(vistas: readonly FotoDaEspera[], conferidas: Readonly<Record<string, boolean>>): FotoDaEspera[] {
@@ -54,7 +62,7 @@ export function mostraAsFotos2712(fotos: number, itens: readonly { capaNitida: b
 }
 
 /** Pergunta de tempos em tempos pelas fotos do pedido em andamento, até alguém parar ou o tempo acabar. Devolve como parar. Nunca lança. */
-export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string) => void; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
+export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
   const parar = new AbortController(), comeco = Date.now()
   let relogio: ReturnType<typeof setTimeout>
   const pergunta = async () => {
@@ -62,8 +70,9 @@ export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fo
     const g = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))() ? null : o.geracao()
     try {
       const r = g ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal }) : null
-      const lista = r?.ok ? listaDeFotos2712((await r.json() as { fotos?: unknown }).fotos) : []
-      if (g && !parar.signal.aborted && lista.length && g === o.geracao()) o.recebe(lista, g)
+      const j = r?.ok ? await r.json() as { fotos?: unknown; fora?: unknown } : {}
+      const lista = listaDeFotos2712(j.fotos), fora = Array.isArray(j.fora) ? j.fora.filter(endereco) : []
+      if (g && !parar.signal.aborted && (lista.length || fora.length) && g === o.geracao()) o.recebe(lista, g, fora)
     } catch { /* sem foto, a sala segue como estava */ }
     if (!parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
   }

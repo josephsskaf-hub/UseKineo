@@ -1,4 +1,4 @@
-// GET /api/film-preview/first?g=<geração> → { fotos: [{ cena, url }] }: as fotos do próprio filme que já passaram na conferência, enquanto o pedido
+// GET /api/film-preview/first?g=<geração> → { fotos: [{ cena, url }], fora: [url] }: as fotos do próprio filme que já passaram na conferência, enquanto o pedido
 // ainda está sendo feito (lib/growth/fotosDaEspera2712.ts). Só quem fez o pedido lê. Só leitura: não gera, não cobra, não grava.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 export const maxDuration = 10
 
-const diz = (fotos: unknown[], status = 200) => NextResponse.json({ fotos }, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
+const diz = (fotos: unknown[], status = 200, fora: string[] = []) => NextResponse.json({ fotos, fora }, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,7 +22,9 @@ export async function GET(req: NextRequest) {
     const { data, error } = await createServiceClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
       .from('events').select('metadata').eq('session_id', g).eq('user_id', user.id).eq('name', 'cinematic_still_critic')
       .order('created_at', { ascending: true }).limit(60)
-    return error ? diz([], 503) : diz(fotosAprovadas2712(data ?? []))
+    if (error) return diz([], 503)
+    const lidas = fotosAprovadas2712(data ?? [])
+    return diz(lidas.fotos, 200, lidas.fora)
   } catch {
     return diz([], 503)
   }

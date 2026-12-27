@@ -19,23 +19,33 @@ const linha = (cena, url, estado_final = 'PASS') => ({ metadata: { cena, url_fin
 const U = n => `https://fal.media/${n}.jpg`
 
 async function confere(a) {
-  const R = carrega(a.regra)
+  const R = carrega(a.regra), aprovadas = l => R.fotosAprovadas2712(l).fotos
   // ── A escolha das fotos.
-  assert.deepEqual(R.fotosAprovadas2712([linha(3, U('c')), linha('1', U('a')), linha(2, U('b'))]), [{ cena: 1, url: U('a') }, { cena: 2, url: U('b') }, { cena: 3, url: U('c') }], 'na ordem da história')
-  assert.deepEqual(R.fotosAprovadas2712([linha(1, U('velha')), linha(1, U('nova'))]), [{ cena: 1, url: U('nova') }], 'a cena refeita usa a mais nova')
-  assert.deepEqual(R.fotosAprovadas2712([linha(1, U('boa')), linha(1, U('ruim'), 'BEST_FAIL')]), [{ cena: 1, url: U('boa') }], 'a reprovada não entra nem apaga a boa')
+  assert.deepEqual(aprovadas([linha(3, U('c')), linha('1', U('a')), linha(2, U('b'))]), [{ cena: 1, url: U('a') }, { cena: 2, url: U('b') }, { cena: 3, url: U('c') }], 'na ordem da história')
+  assert.deepEqual(aprovadas([linha(1, U('velha')), linha(1, U('nova'))]), [{ cena: 1, url: U('nova') }], 'a cena refeita usa a mais nova')
+  assert.deepEqual(aprovadas([linha(1, U('boa')), linha(1, U('ruim'), 'BEST_FAIL')]), [{ cena: 1, url: U('boa') }], 'a reprovada não entra nem apaga a boa')
   // A foto que ainda será refeita com a ficha do personagem não entra: o rosto pode não ser o do filme. A refeita entra; a cena sem personagem, na hora.
   const vai = (cena, url) => { const l = linha(cena, url); l.metadata.refaz_com_ficha = true; return l }
-  assert.deepEqual(R.fotosAprovadas2712([vai(1, U('ruiva')), vai(3, U('ruiva3')), linha(2, U('praia'))]), [{ cena: 2, url: U('praia') }])
-  assert.deepEqual(R.fotosAprovadas2712([vai(1, U('ruiva')), linha(1, U('loira')), vai(3, U('ruiva3')), linha(3, U('loira3'), 'BEST_FAIL')]), [{ cena: 1, url: U('loira') }])
-  assert.deepEqual(R.fotosAprovadas2712([linha(1, U('x'), 'ERRO'), linha(0, U('x')), linha(1.5, U('x')), linha('dois', U('x')), linha(2, 'http://fal.media/a.jpg'), linha(2, 'https://fal.media/a" onerror="x'), linha(2, null), {}, { metadata: null }, { metadata: 'x' }]), [])
-  assert.equal(R.fotosAprovadas2712([1, 2, 3, 4, 5, 6].map(n => linha(n, U(n)))).length, 4)
+  assert.deepEqual(aprovadas([vai(1, U('ruiva')), vai(3, U('ruiva3')), linha(2, U('praia'))]), [{ cena: 2, url: U('praia') }])
+  assert.deepEqual(aprovadas([vai(1, U('ruiva')), linha(1, U('loira')), vai(3, U('ruiva3')), linha(3, U('loira3'), 'BEST_FAIL')]), [{ cena: 1, url: U('loira') }])
+  // A foto que saiu do filme depois de aprovada some; se a refeita caiu, a primeira volta: é ela que o filme usa.
+  const caiu = R.fotosAprovadas2712([vai(1, U('ruiva')), linha(1, U('loira')), linha(2, U('praia')), linha(1, U('loira'), 'DESCARTADA')])
+  assert.deepEqual(caiu, { fotos: [{ cena: 1, url: U('ruiva') }, { cena: 2, url: U('praia') }], fora: [U('loira')] })
+  assert.deepEqual(R.fotosAprovadas2712([linha(1, U('base')), linha(1, U('base'), 'DESCARTADA')]), { fotos: [], fora: [U('base')] }, 'a última foto também sai')
+  assert.deepEqual(R.fotosAprovadas2712([linha(1, U('a')), linha(1, U('a'), 'DESCARTADA'), linha(1, U('b'))]).fotos, [{ cena: 1, url: U('b') }], 'a substituta entra')
+  assert.deepEqual(R.fotosAprovadas2712([linha(1, U('a'), 'DESCARTADA'), linha(1, 'javascript:1', 'DESCARTADA'), linha(1, U('a'))]), { fotos: [{ cena: 1, url: U('a') }], fora: [] }, 'aprovada de novo, volta')
+  assert.deepEqual(aprovadas([linha(1, U('x'), 'ERRO'), linha(0, U('x')), linha(1.5, U('x')), linha('dois', U('x')), linha(2, 'http://fal.media/a.jpg'), linha(2, 'https://fal.media/a" onerror="x'), linha(2, null), {}, { metadata: null }, { metadata: 'x' }]), [])
+  assert.equal(aprovadas([1, 2, 3, 4, 5, 6].map(n => linha(n, U(n)))).length, 4)
   assert.deepEqual(R.listaDeFotos2712([{ cena: 2, url: U('b') }, { cena: 1, url: U('a') }, { cena: 3, url: 'javascript:alert(1)' }, null, 'x']), [{ cena: 1, url: U('a') }, { cena: 2, url: U('b') }])
   for (const x of [undefined, null, {}, 'x', 7]) assert.deepEqual(R.listaDeFotos2712(x), [])
   // Só aparece a que a conferência de segurança liberou; a anterior fica até a nova ser liberada.
   const v1 = R.juntaFotos2712(R.SEM_FOTOS_2712, 'g1', [{ cena: 1, url: U('a') }]), v2 = R.juntaFotos2712(v1, 'g1', [{ cena: 1, url: U('a2') }, { cena: 2, url: U('b') }])
   assert.equal(R.juntaFotos2712(v2, 'g1', [{ cena: 1, url: U('a2') }]), v2, 'nada novo, o mesmo objeto')
   assert.deepEqual(R.juntaFotos2712(v2, 'g2', [{ cena: 1, url: U('z') }]), { pedido: 'g2', vistas: [{ cena: 1, url: U('z') }] }, 'pedido novo começa do zero')
+  const v3 = R.juntaFotos2712(v2, 'g1', [{ cena: 1, url: U('a') }], [U('a2')])
+  assert.deepEqual(v3.vistas.map(f => f.url), [U('a'), U('b')], 'a que saiu do filme sai da tela, e a anterior volta')
+  assert.deepEqual(R.juntaFotos2712(v1, 'g1', [], [U('a')]).vistas, [], 'sai mesmo sem outra no lugar')
+  assert.equal(R.juntaFotos2712(v2, 'g1', [], [U('nunca')]), v2)
   assert.deepEqual(R.fotosNitidas2712(v2.vistas, {}), [])
   assert.deepEqual(R.fotosNitidas2712(v2.vistas, { [U('a')]: true, [U('a2')]: false }), [{ cena: 1, url: U('a') }])
   assert.deepEqual(R.fotosNitidas2712(v2.vistas, { [U('a')]: true, [U('a2')]: true, [U('b')]: true }), [{ cena: 1, url: U('a2') }, { cena: 2, url: U('b') }])
@@ -45,7 +55,7 @@ async function confere(a) {
   const vigia = async ({ antes, escondida, geracao = () => 'g1', responde = async () => ({ ok: true, json: async () => ({ fotos: [{ cena: 1, url: U('a') }] }) }), passos }) => {
     const r = relogio(), pedidos = [], veio = []
     const V = carrega(a.regra, {}, { setTimeout: r.set, clearTimeout: r.limpa, Date: { now: r.agora } })
-    const para = V.vigiaDasFotos2712({ geracao, recebe: (f, p) => { veio.push(f); veio.pedido = p }, antes, escondida, busca: async (u, o) => { pedidos.push({ u, em: r.agora(), sinal: o.signal, cache: o.cache }); return responde(pedidos.length) } })
+    const para = V.vigiaDasFotos2712({ geracao, recebe: (f, p, fora) => { veio.push(f); veio.pedido = p; veio.fora = fora }, antes, escondida, busca: async (u, o) => { pedidos.push({ u, em: r.agora(), sinal: o.signal, cache: o.cache }); return responde(pedidos.length) } })
     await passos(r, para, veio)
     return { pedidos, veio, r }
   }
@@ -55,6 +65,8 @@ async function confere(a) {
   assert.equal(comum.pedidos[0].u, '/api/film-preview/first?g=g1')
   assert.ok(comum.pedidos[0].cache === 'no-store' && comum.pedidos[0].sinal.aborted)
   assert.deepEqual([comum.veio[0], comum.veio.pedido], [[{ cena: 1, url: U('a') }], 'g1'])
+  const soSaiu = await vigia({ responde: async () => ({ ok: true, json: async () => ({ fotos: [], fora: [U('a'), 'javascript:1', 7] }) }), passos: async (r, para) => { await r.anda(21_000); para() } })
+  assert.deepEqual([soSaiu.veio[0], soSaiu.veio.fora], [[], [U('a')]], 'lista vazia com foto que saiu também chega à tela')
   let oculta = true
   const some = await vigia({ escondida: () => oculta, passos: async (r, para) => { await r.anda(60_000); oculta = false; await r.anda(8_000); para() } })
   assert.ok(some.pedidos.length >= 1 && some.pedidos.length <= 2 && some.pedidos[0].em > 60_000, 'aba escondida não pergunta; na volta, sim')
@@ -80,7 +92,8 @@ async function confere(a) {
     return { ...(await m.GET({ nextUrl: new URL('https://site.test/api/film-preview/first?' + q) })), filtros }
   }
   const certa = await pede()
-  assert.deepEqual([certa.s, certa.b], [200, { fotos: [{ cena: 1, url: U('a') }] }])
+  assert.deepEqual([certa.s, certa.b], [200, { fotos: [{ cena: 1, url: U('a') }], fora: [] }])
+  assert.deepEqual((await pede({ linhas: [linha(1, U('a')), linha(1, U('a'), 'DESCARTADA')] })).b, { fotos: [], fora: [U('a')] })
   assert.match(certa.h['Cache-Control'], /private, no-store/)
   assert.deepEqual(certa.filtros.filter(x => ['from', 'session_id', 'user_id', 'name', 'order'].includes(x[0])), [['from', 'events'], ['session_id', '11111111-2222-4333-8444-555555555555'], ['user_id', 'dona'], ['name', 'cinematic_still_critic'], ['order', 'created_at', true]])
   for (const [o, s] of [[{ user: null }, 401], [{ q: '' }, 400], [{ q: 'g=curto' }, 400], [{ q: 'g=1111111122224333844455555555%27--' }, 400], [{ env: false }, 503], [{ erro: { message: 'x' } }, 503]]) { const x = await pede(o); assert.deepEqual([x.s, x.b.fotos], [s, []]); if (s < 500) assert.equal(x.filtros.length, 0) }
@@ -118,7 +131,7 @@ async function confere(a) {
 
   // ── A ligação na tela do filme.
   assert.match(a.tela, /const esperandoFoto = FOTOS_DA_ESPERA_2712 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && Boolean\(initialUserId\) && \(phase === 'generating' \|\| phase === 'fal_polling'\)/)
-  assert.match(a.tela, /if \(!esperandoFoto\) return\n[^\n]*\n\s+return vigiaDasFotos2712\(\{ geracao: \(\) => generationAttemptRef\.current, recebe: \(fotos, pedido\) => setFotosDaEspera\(\(a\) => juntaFotos2712\(a, pedido, fotos\)\), antes: phase === 'generating' \? undefined : 0 \}\)\n\s+\}, \[esperandoFoto\]\)/)
+  assert.match(a.tela, /if \(!esperandoFoto\) return\n[^\n]*\n\s+return vigiaDasFotos2712\(\{ geracao: \(\) => generationAttemptRef\.current, recebe: \(fotos, pedido, fora\) => setFotosDaEspera\(\(a\) => juntaFotos2712\(a, pedido, fotos, fora\)\), antes: phase === 'generating' \? undefined : 0 \}\)\n\s+\}, \[esperandoFoto\]\)/)
   assert.match(a.tela, /const novas = \[\.\.\.\(sceneAnchorsRef\.current \?\? \[\]\), \.\.\.fotosDaEspera\.vistas\.map\(\(f\) => f\.url\)\]\.filter\(/, 'as fotos passam pela mesma conferência das capas')
   assert.match(a.tela, /\}, \[phase, falRequestIds, capasVersao, fotosDaEspera\]\)/)
   // Foto de outro pedido, ou de cena que caiu na montagem, não volta para a sala.
@@ -133,12 +146,17 @@ async function confere(a) {
 await confere(F)
 const troca = (f, de, para) => a => { assert.ok(a[f].includes(de), de); return { ...a, [f]: a[f].replace(de, () => para) } }
 const estraga = [
-  ['foto reprovada na tela', troca('regra', "m.estado_final === 'PASS' && ", '')],
-  ['a foto do rosto errado na tela', troca('regra', "m.refaz_com_ficha !== true && ", '')],
+  ['foto reprovada na tela', troca('regra', "if (m.estado_final === 'PASS') {", "if (m.estado_final !== 'DESCARTADA') {")],
+  ['a foto descartada fica na tela', troca('regra', '!fora.has(f.url) && ', '')],
+  ['a primeira não volta quando a refeita cai', troca('regra', '|| refeitaCaiu.has(cena)', '')],
+  ['a tela não tira a que saiu', troca('regra', 'deste.filter((v) => !fora.includes(v.url))', '[...deste]')],
+  ['o aviso de saída não chega', troca('regra', '(lista.length || fora.length)', 'lista.length')],
+  ['a rota esconde as que saíram', troca('rota', 'diz(lidas.fotos, 200, lidas.fora)', 'diz(lidas.fotos)')],
+  ['a foto do rosto errado na tela', troca('regra', 'seraRefeita: m.refaz_com_ficha === true', 'seraRefeita: false')],
   ['o criador não marca a foto que será refeita', troca('criador', ', refaz_com_ficha: refazComFicha2712(idx) }', ' }')],
   ['marca quando não haverá folha', troca('criador', 'refeitas2712 ??= new Set(qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva ? ', 'refeitas2712 ??= new Set(true ? ')],
   ['marca o plano que não será refeito', troca('criador', 'presenca2511).filter((c) => c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice)).slice(0, PERSONAGEM_MAX_STILLS).map((c) => c.indice)', 'presenca2511).filter((c) => c.nomes.length > 0).map((c) => c.indice)')],
-  ['a cena velha no lugar da nova', troca('regra', 'porCena.set(cena, m.url_final)', 'porCena.has(cena) || porCena.set(cena, m.url_final)')],
+  ['a cena velha no lugar da nova', troca('regra', 'refeitaCaiu.has(cena))).pop()', 'refeitaCaiu.has(cena))).shift()')],
   ['endereço qualquer', troca('regra', '/^https:\\/\\/[^\\s"\'<>\\\\]+$/.test(x)', 'true')],
   ['fora de ordem', troca('regra', '.sort(([a], [b]) => a - b)', '')],
   ['foto sem conferência de segurança', troca('regra', 'if (conferidas[f.url] === true) ', '')],

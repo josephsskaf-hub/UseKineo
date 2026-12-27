@@ -15565,7 +15565,7 @@ export default function GenerateClient({
   useEffect(() => {
     if (!esperandoFoto) return
     // Quem volta a um filme já em andamento pergunta na hora: as fotos dele já existem.
-    return vigiaDasFotos2712({ geracao: () => generationAttemptRef.current, recebe: (fotos, pedido) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos)), antes: phase === 'generating' ? undefined : 0 })
+    return vigiaDasFotos2712({ geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
   }, [esperandoFoto]) // eslint-disable-line react-hooks/exhaustive-deps
   // Foto de outro pedido ou de cena que caiu na montagem não volta para a sala.
   const fotosNaSala = fotosDaEspera.pedido !== null && fotosDaEspera.pedido === generationAttemptRef.current && (esperandoFoto || clipUrls.length === falRequestIds.length) ? fotosNitidas2712(fotosDaEspera.vistas, capasConferidas) : []
