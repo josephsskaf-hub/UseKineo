@@ -112,18 +112,21 @@ function acaoDaCena(cena: string): string | null {
 /** De quem é cada plano: a cena, o marcador da parte e a ação já escrita para ela (se houver). Uma por plano, na ordem do pedido. */
 export type ParteDoPlano2712 = { cena: number; pista: string; pronta?: string | null }
 const VAZIAS_2712 = new Set('the and with her his him she they their its from into onto near over under that this these those for our your out off then while when shot view scene close closeup background'.split(' '))
-const raizes = (t: string): Set<string> => new Set((t.toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((w) => !VAZIAS_2712.has(w)).map((w) => (w.length > 4 ? w.replace(/(?:ing|ed|es|s)$/u, '') : w.replace(/s$/u, ''))))
-/** O pedaço da ação da cena que fala da parte `qual`. Cada oração vai para a parte cujo marcador ela cita; a que não cita ninguém segue a anterior, e "then"/"while" passam à parte seguinte. Parte que nenhuma oração cita = null. */
+/** "sitting", "sits" → sit; "running", "runs" → run: a consoante dobrada do fim sai dos dois lados. */
+const raizes = (t: string): Set<string> => new Set((t.toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((w) => !VAZIAS_2712.has(w)).map((w) => (w.length > 4 ? w.replace(/(?:ing|ed|es|s)$/u, '') : w.replace(/s$/u, '')).replace(/([b-df-hj-np-tv-z])\1$/u, '$1')))
+const semLigacao = (t: string): string => t.replace(/^(?:and\s+)?(?:(?:while|then|meanwhile|finally)\s+)?/iu, '')
+/** O pedaço da ação da cena que fala da parte `qual`. Cada oração vai para a parte cujo marcador ela cita; a que cita duas por igual fica com a parte da vez; a que não cita ninguém segue a anterior, e "then"/"while" passam à parte seguinte. Parte que nenhuma oração cita = null. */
 export function pedacoDaParte2712(acao: string, pistas: readonly string[], qual: number): string | null {
   const alvos = pistas.map(raizes), meu: string[] = [], citou = pistas.map(() => 0)
   let dono = 0, ligada = false
-  for (const o of acao.split(/(?<=[,;.!?])\s+|\s+(?=(?:while|then)\s)/u)) {
+  for (const o of acao.split(/(?<=[,;.!?])\s+|(?<!\band)\s+(?=(?:and\s+)?(?:while|then)\s)/iu)) {
     const r = raizes(o), notas = alvos.map((a) => [...a].filter((w) => r.has(w)).length), maior = Math.max(...notas), so = notas.filter((n) => n === maior).length === 1
-    if (maior > 0 && so) { dono = notas.indexOf(maior); citou[dono]++ } else if (maior === 0 && /^(?:and\s+)?(?:while|then|meanwhile|finally)\b/iu.test(o) && dono < pistas.length - 1 && citou[dono]) { dono++; if (dono === qual) ligada = true }
+    if (maior > 0 && so) { dono = notas.indexOf(maior); citou[dono]++ } else if (maior > 0 && notas[dono] === maior) citou[dono]++
+    else if (maior === 0 && /^(?:and\s+)?(?:while|then|meanwhile|finally)\b/iu.test(o) && dono < pistas.length - 1 && citou[dono]) { dono++; if (dono === qual) ligada = true }
     if (dono === qual) meu.push(o)
   }
   if (!citou[qual] && !ligada) return null
-  const t = meu.join(' ').replace(/^(?:and\s+)?(?:while|then|meanwhile|finally)\s+/iu, '').replace(/[\s,;:.!?—–-]+$/u, '')
+  const t = semLigacao(meu.join(' ')).replace(/[\s,;:.!?—–-]+$/u, '')
   return (t.match(/\p{L}{2,}/gu) ?? []).length >= 2 ? t.charAt(0).toUpperCase() + t.slice(1) : null
 }
 function acaoDaParte(partes: readonly ParteDoPlano2712[], i: number, acoes: readonly string[]): string | null {
@@ -140,7 +143,7 @@ function restoDaParte(resto: string, partes: readonly ParteDoPlano2712[], i: num
   if (irmas.length < 2) return resto
   const meu = pedacoDaParte2712(acaoDaCena(acoes[p.cena] ?? '') ?? '', irmas.map((x) => x.pista), irmas.indexOf(p))?.toLowerCase() ?? ''
   let fica = ''
-  for (const o of resto.split(/(?<=[,;.!?])\s+/u)) { const t = o.replace(/^[\s,;]+|[\s,;:.!?]+$/gu, '').toLowerCase(); if (t && !meu.includes(t)) break; fica += (fica ? ' ' : '') + o }
+  for (const o of resto.split(/(?<=[,;.!?])\s+/u)) { const t = semLigacao(o.replace(/^[\s,;]+|[\s,;:.!?]+$/gu, '')).toLowerCase(); if (t && !meu.includes(t)) break; fica += (fica ? ' ' : '') + o }
   return fica.replace(/[\s,;:—–-]+$/u, '')
 }
 
