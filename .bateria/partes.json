@@ -1,0 +1,21 @@
+[
+ [
+  "test-compra-apple-2312.mjs",
+  "node scripts/test-credito-por-segundo-2612.mjs regra",
+  "node scripts/test-credito-por-segundo-2612.mjs chamadores",
+  "node scripts/test-credito-por-segundo-2612.mjs banco 3/3",
+  "node scripts/test-credito-por-segundo-2612.mjs trilhos 3/3"
+ ],
+ [
+  "test-pagamentos-alternativos-2026-10.mjs",
+  "node scripts/test-credito-por-segundo-2612.mjs leitura",
+  "node scripts/test-credito-por-segundo-2612.mjs banco 1/3",
+  "node scripts/test-credito-por-segundo-2612.mjs trilhos 1/3"
+ ],
+ [
+  "test-cartao-recusado-0812.mts",
+  "node scripts/test-credito-por-segundo-2612.mjs assinatura",
+  "node scripts/test-credito-por-segundo-2612.mjs banco 2/3",
+  "node scripts/test-credito-por-segundo-2612.mjs trilhos 2/3"
+ ]
+]
