@@ -25,6 +25,21 @@ export function montagemDoPedaco2612(source: Record<string, unknown>, antigo: st
   return { source: fonteSemMarca(r.source)?.source ?? r.source }
 }
 
+/** Só clipe que o próprio motor devolveu. */
+export const clipeDoMotor2612 = (u: unknown): u is string => { try { const h = new URL(String(u)); return h.protocol === 'https:' && /(^|\.)fal\.media$/.test(h.hostname) && h.pathname.endsWith('.mp4') } catch { return false } }
+const mil = (n: number): number => Math.round(n * 1000) / 1000, pct = (n: number): string => `${Math.round(n * 1000) / 10}%`
+/** O pedaço com o começo de um clipe e o resto de outro, emendados na troca de cena. `ate` = segundo em que a cena muda no primeiro clipe; `desde` = o mesmo no segundo. O tempo na montagem não muda: voz e legenda ficam onde estão. */
+export function emendarPedaco2612(source: Record<string, unknown>, antigo: string, comeco: string, resto: string, ate: number, desde: number): { source: Record<string, unknown> } | { recusa: string } {
+  const copia = JSON.parse(JSON.stringify(source)) as Record<string, unknown>, els = (Array.isArray(copia.elements) ? copia.elements : []) as Record<string, unknown>[]
+  const onde = els.flatMap((e, i) => (e?.type === 'video' && e.source === antigo ? [i] : [])), e = els[onde[0]]
+  if (onde.length !== 1) return { recusa: 'clipe_nao_esta_na_montagem' }
+  const v = typeof e.speed === 'string' ? parseFloat(e.speed) / 100 : 1, ini = Number(e.trim_start) || 0, dura = Number(e.duration), fim = ini + dura * v, antes = (ate - ini) / v
+  if (!(v > 0 && antes > 1 && antes < dura - 1 && Math.abs(desde - ate) < 1)) return { recusa: 'corte_invalido' }
+  const zoom = (a: number, b: number) => (Array.isArray(e.animations) ? (e.animations as Record<string, unknown>[]).map((z) => { const de = parseFloat(String(z.start_scale)), para = parseFloat(String(z.end_scale)); return Number.isFinite(de) && Number.isFinite(para) ? { ...z, start_scale: `${mil(de + (para - de) * a)}%`, end_scale: `${mil(de + (para - de) * b)}%` } : z }) : e.animations)
+  els.splice(onde[0], 1, { ...e, source: comeco, duration: mil(antes), animations: zoom(0, antes / dura) }, { ...e, source: resto, time: mil(Number(e.time) + antes), duration: mil(dura - antes), trim_start: desde, speed: pct((fim - desde) / (dura - antes)), animations: zoom(antes / dura, 1) })
+  return { source: fonteSemMarca(copia)?.source ?? copia }
+}
+
 /** A anotação da remontagem tem o mesmo id para o mesmo pedaço comprado: duas perguntas ao mesmo tempo, ou uma resposta que se perdeu, nunca mandam montar duas vezes. */
 export const idDaRemontagem2612 = (dono: string, pedido: string): string => createHash('sha256').update(`refazer-pedaco:${dono}:${pedido}`).digest('hex').slice(0, 32).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, '$1-$2-8$3-8$4-$5')
 

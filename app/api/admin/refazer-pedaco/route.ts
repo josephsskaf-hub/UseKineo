@@ -1,6 +1,8 @@
 // REFAZER-PEDACO-2612 — só o dono: refaz UM pedaço (bloco de até 15 s) de um filme longo da própria conta e monta de novo, sem a plaqueta da casa. As regras estão em lib/admin/refazerPedaco2612.ts.
 //   POST { video_id, bloco, ajuste }                → ensaio: o pedido que iria ao motor. Nada é enviado nem gravado
 //   POST { video_id, bloco, ajuste, enviar: true }  → compra o pedaço (US$ 1,31 em 15 s) e devolve `acompanhar`
+//   POST { video_id, bloco, juntar: { comeco, resto, ate, desde? } } → monta com dois clipes já comprados: o começo de um e o resto do outro, emendados na troca de cena (segundos do clipe). Não compra nada
+//   GET  ?bilhete=…&montar=nao                      → só mostra o clipe pronto, sem mandar montar
 //   GET  ?bilhete=…                                 → anda um passo: clipe pronto → manda montar; montagem pronta → guarda o arquivo e cria a linha nova em `videos` (0 crédito)
 // Cada pedaço comprado é montado UMA vez: a anotação é gravada antes do envio e guarda a montagem. Resposta perdida, pergunte de novo com o mesmo bilhete. Envio sem resposta da montadora = 'incerta', e só `&montar=de-novo` repete.
 // O filme refeito também pode ter outro pedaço refeito: a montagem e os clipes dele ficam na anotação.
@@ -18,7 +20,7 @@ import { persistRenderAssets } from '@/lib/renderAssets'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { BUCKET_COPIA_LIMPA_0712, caminhoPrivado0712 } from '@/lib/copiaLimpa0712'
 import { existeNoBucket } from '@/lib/copiaLimpa0712Server'
-import { bilhete2612, idDaRemontagem2612, lerBilhete2612, MODELOS_DO_PEDACO_2612, montagemDoPedaco2612, pedidoDoPedaco2612 } from '@/lib/admin/refazerPedaco2612'
+import { bilhete2612, clipeDoMotor2612, emendarPedaco2612, idDaRemontagem2612, lerBilhete2612, MODELOS_DO_PEDACO_2612, montagemDoPedaco2612, pedidoDoPedaco2612 } from '@/lib/admin/refazerPedaco2612'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -64,22 +66,46 @@ async function guardaLimpa(db: Banco, segredo: string, conta: string, montagem: 
   } catch { return false }
 }
 
+type Pecas = Exclude<Awaited<ReturnType<typeof pecas>>, { recusa: string }>
+/** Manda montar UMA vez. A anotação é gravada antes do envio, com id fixo por pedido, e guarda a montagem: quem perguntar de novo recebe a mesma. */
+async function monta(db: Banco, segredo: string, conta: string, a: { chave: string; video: string; bloco: number; x: Pecas; source: Record<string, unknown>; clipe: string; repetir: boolean }) {
+  const id = idDaRemontagem2612(conta, a.chave), segue = (montagem: string) => diz({ passo: 'montagem', clipe: a.clipe || null, acompanhar: `${ROTA}?bilhete=${bilhete2612(segredo, conta, { passo: 'montagem', video: a.video, render: a.x.render, bloco: a.bloco, montagem, clipe: a.clipe })}` })
+  const { error: jaTem } = await db.from('events').insert({ id, name: NOTA, user_id: conta, path: ROTA, metadata: { fase: 'montando', video_id: a.video, bloco: a.bloco } })
+  if (jaTem && jaTem.code !== '23505') throw jaTem
+  if (jaTem) {
+    const { data: antes } = await db.from('events').select('metadata').eq('id', id).eq('user_id', conta).maybeSingle(), n = (antes as { metadata?: Montagem } | null)?.metadata
+    if (typeof n?.montagem === 'string') return segue(n.montagem)
+    if (!a.repetir) return diz({ passo: 'montagem', estado: 'incerta' }, 409)
+  }
+  const montagem = await submitCreatomateRender(a.source)
+  const { error: naoAnotou } = await db.from('events').update({ metadata: { fase: 'montagem', video_id: a.video, bloco: a.bloco, montagem, generation_id: a.x.geracao, clipes: a.x.clipes.map((u, i) => (i === a.bloco ? a.clipe : u)), source: a.source } }).eq('id', id).eq('user_id', conta)
+  if (naoAnotou) console.error('[refazer-pedaco] montagem sem anotação', montagem)
+  return segue(montagem)
+}
+
 export async function POST(req: NextRequest) {
   const conta = await dono()
   if (!conta) return diz({ erro: 'so_o_dono' }, 403)
   const db = serviceClient(), segredo = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!db || !segredo) return diz({ erro: 'servidor' }, 503)
-  const p = (await req.json().catch(() => null)) as { video_id?: unknown; bloco?: unknown; ajuste?: unknown; enviar?: unknown } | null
+  const p = (await req.json().catch(() => null)) as { video_id?: unknown; bloco?: unknown; ajuste?: unknown; enviar?: unknown; juntar?: { comeco?: unknown; resto?: unknown; ate?: unknown; desde?: unknown } } | null
   if (typeof p?.video_id !== 'string' || !UUID.test(p.video_id) || typeof p.bloco !== 'number' || !Number.isInteger(p.bloco) || p.bloco < 0 || p.bloco > 7) return diz({ erro: 'pedido_invalido' }, 400)
   if (estado.ocupada) return diz({ erro: 'ocupada' }, 409)
   estado.ocupada = true
   try {
     const x = await pecas(db, segredo, conta, p.video_id.toLowerCase(), p.bloco)
     if ('recusa' in x) return diz({ erro: x.recusa }, 409)
+    if (p.juntar) {
+      const { comeco, resto, ate, desde } = p.juntar
+      if (!clipeDoMotor2612(comeco) || !clipeDoMotor2612(resto) || typeof ate !== 'number' || !(desde === undefined || typeof desde === 'number')) return diz({ erro: 'juntar_invalido' }, 400)
+      const j = emendarPedaco2612(x.fonte, x.antigo, comeco, resto, ate, desde ?? ate)
+      if ('recusa' in j) return diz({ erro: j.recusa }, 409)
+      return await monta(db, segredo, conta, { chave: ['juntar', x.f.id, p.bloco, comeco, resto, ate, desde ?? ate].join('|'), video: x.f.id, bloco: p.bloco, x, source: j.source, clipe: '', repetir: p.enviar === true })
+    }
     const novo = pedidoDoPedaco2612(x.entrada, p.ajuste)
     if ('recusa' in novo) return diz({ erro: novo.recusa }, 400)
-    const monta = montagemDoPedaco2612(x.fonte, x.antigo, 'https://exemplo.invalid/novo.mp4') // o clipe tem de estar na montagem antes de se comprar outro
-    if ('recusa' in monta) return diz({ erro: monta.recusa }, 409)
+    const cabe = montagemDoPedaco2612(x.fonte, x.antigo, 'https://exemplo.invalid/novo.mp4') // o clipe tem de estar na montagem antes de se comprar outro
+    if ('recusa' in cabe) return diz({ erro: cabe.recusa }, 409)
     if (p.enviar !== true) return diz({ ensaio: true, bloco: p.bloco, pedacos: x.pedacos, modelo: x.modelo, segundos: Number(novo.input.duration) || null, pedido: novo.input.prompt })
     if (estado.compras >= TETO_POR_INSTANCIA) return diz({ erro: 'teto' }, 429)
     estado.compras++
@@ -106,22 +132,12 @@ export async function GET(req: NextRequest) {
       if (st.status !== 'COMPLETED') return diz({ passo: 'clipe', estado: String(st.status ?? 'esperando').toLowerCase() })
       const r = (await fal.queue.result(b.modelo, { requestId: b.pedido }).catch(() => null)) as { data?: { video?: { url?: string } } } | null, clipe = r?.data?.video?.url
       if (!clipe?.startsWith('https://')) return diz({ passo: 'clipe', estado: 'recusado' }, 409)
+      if (req.nextUrl.searchParams.get('montar') === 'nao') return diz({ passo: 'clipe', estado: 'pronto', clipe })
       const x = await pecas(db, segredo, conta, b.video, b.bloco)
       if ('recusa' in x) return diz({ erro: x.recusa }, 409)
       const m = montagemDoPedaco2612(x.fonte, b.antigo, clipe)
       if ('recusa' in m) return diz({ erro: m.recusa }, 409)
-      const id = idDaRemontagem2612(conta, b.pedido), segue = (montagem: string, usado: string) => diz({ passo: 'montagem', clipe: usado, acompanhar: `${ROTA}?bilhete=${bilhete2612(segredo, conta, { passo: 'montagem', video: b.video, render: b.render, bloco: b.bloco, montagem, clipe: usado })}` })
-      const { error: jaTem } = await db.from('events').insert({ id, name: NOTA, user_id: conta, path: ROTA, metadata: { fase: 'montando', video_id: b.video, bloco: b.bloco } })
-      if (jaTem && jaTem.code !== '23505') throw jaTem
-      if (jaTem) {
-        const { data: antes } = await db.from('events').select('metadata').eq('id', id).eq('user_id', conta).maybeSingle(), n = (antes as { metadata?: Montagem } | null)?.metadata
-        if (typeof n?.montagem === 'string') return segue(n.montagem, clipe)
-        if (req.nextUrl.searchParams.get('montar') !== 'de-novo') return diz({ passo: 'montagem', estado: 'incerta' }, 409)
-      }
-      const montagem = await submitCreatomateRender(m.source)
-      const { error: naoAnotou } = await db.from('events').update({ metadata: { fase: 'montagem', video_id: b.video, bloco: b.bloco, montagem, generation_id: x.geracao, clipes: x.clipes.map((u, i) => (i === b.bloco ? clipe : u)), source: m.source } }).eq('id', id).eq('user_id', conta)
-      if (naoAnotou) console.error('[refazer-pedaco] montagem sem anotação', montagem)
-      return segue(montagem, clipe)
+      return await monta(db, segredo, conta, { chave: b.pedido, video: b.video, bloco: b.bloco, x, source: m.source, clipe, repetir: req.nextUrl.searchParams.get('montar') === 'de-novo' })
     }
     const r = await pollCreatomateRender(b.montagem)
     if (r.status === 'failed' || r.status === 'cancelled') return diz({ passo: 'montagem', estado: 'falhou' }, 409)
