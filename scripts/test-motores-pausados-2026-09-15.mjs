@@ -4,6 +4,7 @@
 // deixa o ensaio de $0 interno passar; (c) as duas telas de escolha não deixam apertar o motor pausado;
 // (d) as superfícies públicas (FAQ/schema, nav, tabela de preços, llms.txt, pricing, calculadora, páginas
 // de motor) param de vender o que está pausado; (e) nada foi apagado (custos e páginas continuam).
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,13 +13,15 @@ import vm from 'node:vm'
 import ts from 'typescript'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
-const rd = (p) => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
+// Preservar a bateria completa da oferta de 13/10 sem checkout e sem alterar o produto.
+const rd = p => execFileSync('git', ['show', '6ec9b8744e4679e93774bdf2e68fe647342ccb80:' + p], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 32 << 20 }).replace(/\r\n/g, '\n')
+const hoje = (p) => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
 const roda = (src, globals = {}) => { const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText; const exp = {}; vm.runInNewContext(js, { exports: exp, console, ...globals }); return exp }
 
-console.log('== (a) interruptor único, executado ==')
+console.log('== (a–d) Histórico 6ec9b8744. Interruptor único, executado ==')
 const launchSrc = rd('lib/engineLaunch.ts').replace(/import \{ isInternalEmail \} from '@\/lib\/internalAccounts'\n/, '')
 const loadLaunch = createOfflineLoader()
 const L = roda(launchSrc, { require: name => loadLaunch(name, join(RAIZ, 'lib')), isInternalEmail: (e) => /@usekineo\.com$|josephsskaf/.test(String(e ?? '')) })
@@ -97,6 +100,131 @@ checa('calculadora: sem H3 e sem Omni', !/cinematic_h3/.test(calc) && !/cinemati
 const ep = rd('app/ai-video-generator/[engine]/page.tsx')
 checa('páginas de motor continuam no ar com aviso de manutenção e link para a alternativa', ep.includes("import { enginePaused } from '@/lib/engineLaunch'") && ep.includes('{enginePaused(e.param) && (') && ep.includes('<strong>Temporarily paused for maintenance.</strong>') && ep.includes('intent_campaign=engine_paused'))
 checa('preço público, créditos dos planos e trial não mudaram (interruptores da restauração intactos)', /TRIAL_CREDIT_CAP\s*=\s*10/.test(rd('lib/reverseTrial.ts')) /* KINEO-TRIAL-10 (fundador 16/09) */ && /CARD_ENTRY_ONLY\s*=\s*false/.test(rd('lib/entryPolicy.ts')))
+
+
+// A regra de 13/10 continua sendo provada acima, inclusive a oferta de sete motores.
+// A oferta mudou em 79c489120 e b7c3087a6. Verificar separadamente o caminho que
+// alguém encontra hoje, inclusive com os parâmetros de URL da oferta anterior.
+console.log('== (e) Hoje, telas e rotas do código em análise ==')
+const vigente = createOfflineLoader()
+const atual = vigente('lib/engineLaunch.ts')
+const { isPublicFilmEngine } = vigente('lib/create/publicFilmControls1112.ts')
+const { motorDaUrl } = vigente('lib/growth/entradaSeedance15.ts')
+const { retiredVideoModel, unavailableFilm } = vigente('lib/cinematic/newFilmPolicy.ts')
+checa('hoje a lista pública só tem as duas opções reais e a pausa do Omni permanece fora da oferta',
+  atual.VIDEO_ENGINE_COUNT_WORD === 'Two' && atual.VIDEO_ENGINE_COUNT_SENTENCE_START === 'Two' &&
+  atual.VIDEO_ENGINE_LIST_COPY === 'Gemini Omni Flash 1.2 and Kling 4.0' &&
+  atual.AVATAR_PUBLIC === false && atual.KINEO1_PUBLIC === false && atual.PAUSED_ENGINES_COPY === '' &&
+  atual.PAUSED_ENGINE_KEYS.join(',') === 'omni' && atual.PAUSED_ON_OFFER_KEYS.length === 0 &&
+  !atual.engineOffered('omni') && atual.qualityPaused('cinematic_omni') === atual.enginePaused('omni') &&
+  atual.enginePaused('omni').since === '2026-09-15' && /paused for maintenance/.test(atual.enginePaused('omni').message) &&
+  /Nothing was charged/.test(atual.enginePaused('omni').message) && atual.enginePaused('omni').alternative.key === 'hollywood' &&
+  atual.enginePaused('omni').alternative.label === 'Kling 4.0' && !atual.enginePaused('hollywood'))
+const ativos = ['seedance', 'hollywood']
+const fora = ['omni','h3','h3max','s25','veo','kling','avatar','fast','',undefined,null]
+checa('só Standard e Kling 4 passam pela regra real do seletor', ativos.every(k => isPublicFilmEngine(k) && !atual.enginePaused(k)) && fora.every(k => !isPublicFilmEngine(k)))
+checa('links antigos de motores pausados ou sem oferta não os selecionam', [false,true].every(flag =>
+  ['omni','h3','h3max','s25'].every(k => !isPublicFilmEngine(motorDaUrl(k,flag))) &&
+  ['kling','veo'].every(k => motorDaUrl(k,flag) === 'seedance') &&
+  ativos.every(k => motorDaUrl(k,flag) === k)))
+const rota = hoje('app/api/generate-video-cinematic/route.ts')
+const auth = rota.indexOf('if (body.dry_run === true && !isDryRunAccount(user.email)) {')
+const ini = rota.indexOf('    if (retiredVideoModel(body.engine)')
+const pausaIni = rota.indexOf('      const pausa = enginePaused(body.engine)')
+const pausaFim = rota.indexOf('\n    }\n', pausaIni)
+const custo = rota.indexOf('    let cost = creditCostForDuration(costQuality, true, duration)')
+checa('ambos os gates reais vêm da política única entre autenticação e o primeiro custo, claim e débito',
+  /import \{ S25_PUBLIC, enginePaused, [^}]*\} from '@\/lib\/engineLaunch'/.test(rota) &&
+  rota.includes("import { retiredVideoModel, standardFilmSupported, unavailableFilm } from '@/lib/cinematic/newFilmPolicy'") &&
+  0 < auth && auth < ini && ini < pausaIni && pausaIni < pausaFim && pausaFim < custo &&
+  custo < rota.indexOf('    activeBirthClaim = {') && custo < rota.indexOf('    const upfrontDebit = await ensureCinematicDebit(cost)'))
+const executarGates = (fonte) => {
+  const x = fonte.indexOf('    if (retiredVideoModel(body.engine)')
+  const y = fonte.indexOf('    const wantsH3 =', x)
+  const a = fonte.indexOf('      const pausa = enginePaused(body.engine)')
+  const b = fonte.indexOf('\n    }\n', a)
+  if (!(x > 0 && y > x && a > y && b > a)) throw Error('não foi possível isolar os gates')
+  const eventos = []
+  const { decide } = roda('export function decide(body, user) {\nconst wantsVeo = body.engine === "veo", wantsSora = body.engine === "sora"\n' +
+    fonte.slice(x,y) + fonte.slice(a,b) + '\nreturn null\n}', {
+    retiredVideoModel, unavailableFilm, enginePaused: atual.enginePaused, isDryRunAccount: e => e === 'casa',
+    NextResponse: { json: (body, opts) => ({ ...body, ...opts }) }, writeServerEvent: e => eventos.push(e),
+    console: { log() {} },
+  })
+  for (const dry_run of [true, false]) for (const email of ['casa','externa']) {
+    const pedir = engine => decide({ engine, dry_run }, { email, id: 'teste' })
+    eventos.length = 0
+    const omni = pedir('omni')
+    if (email === 'casa') {
+      if (omni !== null || eventos.length !== 0) return false
+    } else if (omni?.status !== 423 || omni.reason !== 'engine_paused' || omni.charged !== false ||
+        omni.refunded !== false || omni.retryable !== false || omni.error !== atual.enginePaused('omni').message ||
+        omni.alternative?.key !== 'hollywood' || eventos.length !== 1 || eventos[0].name !== 'engine_paused_refused' ||
+        eventos[0].metadata?.charged !== false) return false
+    for (const key of ['h3', 'h3max', 's25', 'veo', 'sora']) {
+      const resposta = pedir(key)
+      if (resposta?.status !== 422 || resposta.reason !== 'film_engine_unavailable' || resposta.charged !== false || resposta.refunded !== false || resposta.retryable !== false) return false
+    }
+    if (!ativos.every(k => pedir(k) === null)) return false
+  }
+  return true
+}
+checa('pausa 423 só para externos, bloqueio 422 para todos e nenhum débito', executarGates(rota))
+for (const [nome, de, para] of [
+  ['pausa ignora o externo', 'if (pausa && !isDryRunAccount(user.email))', 'if (pausa && false)'],
+  ['pausa cobra', 'alternative: pausa.alternative, retryable: false, charged: false', 'alternative: pausa.alternative, retryable: false, charged: true'],
+  ['pausa barra a casa', 'if (pausa && !isDryRunAccount(user.email))', 'if (pausa)'],
+]) {
+  const mut = rota.replace(de, para)
+  checa('mutante ' + nome, mut !== rota && !executarGates(mut))
+}
+const studio = hoje('app/(dashboard)/studio/StudioClient.tsx'), generate = hoje('app/(dashboard)/generate/GenerateClient.tsx')
+const regrasStudio = (s) => {
+  const cadastro = s.match(/const ENGINES: \{[\s\S]*?\}\[\] = \[([\s\S]+?)\n\]/)?.[1]
+  const chaves = Array.from((cadastro ?? '').matchAll(/\{\s*key: '([^']+)'/g), m => m[1])
+  const filtro = s.match(/\{ENGINES\.filter\(\(e\) => (isPublicFilmEngine\(e.key\) [^\n]+?)\)\.map\(\(e\) => \{ const pausa = e.paused \? enginePaused\(e.key\) : null;/)
+  if (!filtro) return false
+  const permite = roda('export function visivel(e, episodeHandoff, shortStandard) { return ' + filtro[1] + ' }', { isPublicFilmEngine }).visivel
+  const visiveis = chaves.filter(key => permite({key}, false, null))
+  return visiveis.join(',') === 'seedance,hollywood' && fora.every(key => !permite({key}, false, null)) &&
+    s.includes("from '@/lib/create/publicFilmControls1112'") && s.includes('if (isPublicFilmEngine(e) && !ENGINES.find((x) => x.key === e)?.paused)') &&
+    s.includes('if (limit.over || duration > MAX_NEW_FILM_SECONDS || !isPublicFilmEngine(engine)) return') &&
+    s.includes('disabled={Boolean(pausa)} aria-disabled={Boolean(pausa)} title={pausa ? pausa.message : undefined}') &&
+    s.includes('<UiLabel>Maintenance</UiLabel>') && s.includes('Temporarily paused for maintenance · use ${pausa.alternative.label} meanwhile')
+}
+checa('Studio filtra os cards com o predicado real, bloqueia deep link e submissão e preserva aviso e alternativa', regrasStudio(studio))
+const studioMut = studio.replace('isPublicFilmEngine(e.key) && (!episodeHandoff', 'isPublicFilmEngine(e.key) || (!episodeHandoff')
+checa('mutante Studio volta a exibir motores fora da oferta', studioMut !== studio && !regrasStudio(studioMut))
+checa('Generate valida a URL na entrada e na retomada, bloqueia a submissão e desabilita o motor pausado',
+  generate.includes("from '@/lib/create/publicFilmControls1112'") && generate.includes('if (isPublicFilmEngine(engine)) {') &&
+  generate.includes("if (enginePaused(engine) && searchParams.get('maint') !== '1') return") &&
+  generate.includes("isPublicFilmEngine(urlEnginePick)) && (!enginePaused(urlEnginePick) || searchParams?.get('maint') === '1')") &&
+  generate.includes('if (isPublicFilmEngine(uEng)) {') && generate.includes("if (mode === 'cinematic_ai' && !isPublicFilmEngine(aiEngine)) {") &&
+  generate.includes('const pausa = enginePaused(m.key)') && generate.includes('disabled={Boolean(pausa)}') && generate.includes('aria-disabled={Boolean(pausa)}') &&
+  generate.includes("{m.label}{pausa ? ' · Maintenance' : ''}") && generate.includes('Temporarily paused · use ${pausa.alternative.label} meanwhile') &&
+  generate.includes("setError(typeof data?.error === 'string' ? data.error : GENERIC_ERROR)") && !/\{\s*key:\s*['"](?:h3|h3max|omni|s25)['"]/.test(generate))
+const anuncio = hoje('app/KineoLanding.tsx'), schema = hoje('components/StructuredData.tsx'), tabela = hoje('app/models-pricing/page.tsx')
+const precos = hoje('app/pricing/PricingClient.tsx'), calculo = hoje('app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx'), pagina = hoje('app/ai-video-generator/[engine]/page.tsx')
+const llms = hoje('app/llms.txt/route.ts')
+checa('FAQ e schema usam a lista vigente e a pausa sem vender H3 ou o antigo Omni',
+  anuncio.includes('<UiLabel>{VIDEO_ENGINE_LIST_COPY}</UiLabel><UiLabel>. </UiLabel><UiLabel>{PAUSED_ENGINES_COPY}</UiLabel>') &&
+  !/\/studio\?engine=(omni|h3)/.test(anuncio) && !/MiniMax H3/.test(schema) && !/Omni Flash/.test(schema) &&
+  (schema.match(/PAUSED_ENGINES_COPY/g) || []).length >= 2)
+checa('tabela só enumera filmes públicos, Kling pago condicionado à abertura e nenhuma linha do pausado',
+  tabela.includes('ROWS.map((r) => {') && tabela.includes('...(KLING4_PAID_LIVE ? [{') &&
+  Array.from((tabela.match(/const ROWS: Row\[\] = \[([\s\S]+?)\n\]/)?.[1] ?? '').matchAll(/\bkey: '([^']+)'/g), m=>m[1]).join(',') === 'seedance,hollywood')
+checa('pricing aponta para Standard e Kling 4 e calculadora não inclui H3 ou Omni', precos.includes('Standard and Kling 4.0') &&
+  precos.includes("const costFlag = creditsPerReferenceVideo('cinematic_hollywood')") && precos.includes('name: klingPaidName, cost: costFlag') &&
+  !/MiniMax H3|cinematic_h3|cinematic_omni/.test(precos + calculo))
+checa('página de motor ainda identifica a pausa e seu destino alternativo',
+  pagina.includes('const paused = enginePaused(e.param)') && pagina.includes('{enginePaused(e.param) && (') &&
+  pagina.includes('<strong>Temporarily paused for maintenance.</strong>') && pagina.includes('intent_campaign=engine_paused'))
+checa('llms mantém a regra gerada pelo interruptor', llms.includes('PAUSED_ON_OFFER_KEYS.map((key) => ENGINE_PAUSE[key])') &&
+  /temporarily paused for new films since \$\{pause\.since\}/.test(llms) && /does not remove this maintenance pause/.test(llms))
+checa('a pausa não bloqueia a recuperação de pedidos antigos',
+  ['retry-hollywood-scene','cinematic-clip-status','compose','cron/finish-stranded-renders'].every(p => !hoje('app/api/' + p + '/route.ts').includes('enginePaused')))
+checa('preços históricos, trial e acesso inicial preservados', ['h3','omni','s25'].every(k => hoje('lib/credits/engineCost.ts').includes("case 'cinematic_" + k + "'")) &&
+  /TRIAL_CREDIT_CAP\s*=\s*10/.test(hoje('lib/reverseTrial.ts')) && /CARD_ENTRY_ONLY\s*=\s*false/.test(hoje('lib/entryPolicy.ts')))
 
 console.log(`${ok} ok · ${falhas.length} falhas`)
 for (const f of falhas) console.log('  ✗', f)

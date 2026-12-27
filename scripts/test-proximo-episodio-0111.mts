@@ -11,6 +11,7 @@
 //   (4) nada de preço/crédito literal na ideia nem na copy dos arquivos novos.
 // Rodar: npx tsx scripts/test-proximo-episodio-0111.mts
 import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { blocoDeContinuidade, comFichaDoFilme, fichasRotuladas, mesmoSer, type FichaAplicada } from '../lib/episodeContinuity'
 import * as ficha from '../lib/fichaDoEpisodio'
@@ -290,7 +291,27 @@ console.log('(3b) a rota nova, executada offline')
   delete process.env.SUPABASE_SERVICE_ROLE_KEY
   const r1 = await chamar({ fromVideoId: VID })
   const u1 = new URL(r1.body.studioHref, 'https://x.y')
-  ok(r1.status === 200 && u1.searchParams.get('engine') === 'kling' && u1.searchParams.get('duration') === '35' && u1.searchParams.get('language') === 'en' && r1.body.durationSource === 'measured' && consultasEventos === 0, `(3b) sem chave de serviço: motor e duração medida do filme (Kling 2.5, 38 s → 35): ${u1.search.slice(0, 80)}`)
+  // KINEO-MOTORES-SAEM-0511. Preserve the old mapping and precedence on their real source.
+  const antes = (p: string) => execFileSync('git', ['show', '6aa75026b9532b7df2afbc780bca3d40b065f460:' + p], { encoding: 'utf8' })
+  const historico = (p: string, deps: Record<string, unknown>) => {
+    const exports = {}
+    const js = ts.transpileModule(antes(p), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+    new Function('exports', 'require', js)(exports, (id: string) => {
+      if (!Object.hasOwn(deps, id)) throw new Error('import histórico inesperado ' + id)
+      return deps[id]
+    })
+    return exports
+  }
+  const antesDoMotor = historico('lib/navigation/reviewVideoRetry.ts', {})
+  const antesDoLink = historico('lib/proximoEpisodioLink.ts', {
+    '@/lib/navigation/reviewVideoRetry': antesDoMotor,
+    '@/lib/durationByEngine': { supportedDurationsFor: () => { throw new Error('só o mapeamento histórico é permitido') } },
+  }) as typeof linkLib
+  const prioridade = antes('app/api/next-episode/studio/route.ts').match(/^\s*const engine = (motorDoStudio\(body.engine\) \?\? motorDoStudio\(filme.quality_mode\))\s*$/m)
+  if (!prioridade) throw new Error('precedência histórica do motor mudou')
+  const anterior = new Function('body', 'filme', 'motorDoStudio', 'return ' + prioridade[1])
+  ok(anterior({}, linha, antesDoLink.motorDoStudio) === 'kling' && anterior({ engine: 'fast' }, linha, antesDoLink.motorDoStudio) === 'fast', '(3b) histórico de 01/11: Kling 2.5 e escolha da tela')
+  ok(r1.status === 200 && u1.searchParams.get('engine') === 'seedance' && u1.searchParams.get('duration') === '35' && u1.searchParams.get('language') === 'en' && r1.body.durationSource === 'measured' && consultasEventos === 0, `(3b) sem chave de serviço: motor e duração medida do filme (Kling 2.5 → Standard, 38 s → 35): ${u1.search.slice(0, 80)}`)
   ok(u1.searchParams.get('prompt')!.includes('Main character: Roland Pernicus Oznard, a gruff old man, with shoulder-length gray-brown hair.') && r1.body.usedEpisode === true && r1.body.characterSource === 'modelo', '(3b) a rota devolve a ideia com a ficha LIDA e o episódio escrito')
   ok(r1.body.characterReading?.origem === 'modelo' && r1.body.characterReading?.protagonista === 'Roland Pernicus Oznard' && r1.body.characterReading?.protagonista_do_episodio === 'Roland' && r1.body.characterReading?.versao === ficha.FICHA_SEMANTICA_VERSAO, '(3b) a auditoria da leitura volta na resposta (o cliente grava no next_episode_link_ready)')
   ok(pedidoAoEscritor?.fromVideoId === VID && pedidoAoEscritor?.previousTopic === ROLAND && pedidoAoEscritor?.language === 'en', '(3b) o escritor de sempre recebe o filme, a narração real e a língua')
@@ -307,7 +328,13 @@ console.log('(3b) a rota nova, executada offline')
   respostaDoEscritor = { status: 429, body: { error: 'Too soon.' } }
   const r2 = await chamar({ fromVideoId: VID, language: 'es', engine: 'fast' })
   const u2 = new URL(r2.body.studioHref, 'https://x.y')
-  ok(r2.status === 200 && r2.body.wroteEpisode === false && u2.searchParams.get('prompt')!.includes('Main character: Roland') && u2.searchParams.get('engine') === 'fast' && u2.searchParams.get('language') === 'es', '(3b) escritor em cooldown (429): o link sai com ficha + história, e o motor/língua que a tela pediu')
+  ok(r2.status === 200 && r2.body.wroteEpisode === false && u2.searchParams.get('prompt')!.includes('Main character: Roland') && u2.searchParams.get('engine') === 'seedance' && u2.searchParams.get('language') === 'es', '(3b) escritor em cooldown (429): o link sai com ficha + história, e Standard do filme, língua da tela')
+  const qualidadeAnterior = linha.quality_mode
+  linha.quality_mode = 'desconhecida'
+  const r2reserva = await chamar({ fromVideoId: VID, language: 'es', engine: 'fast' })
+  linha.quality_mode = qualidadeAnterior
+  const u2reserva = new URL(r2reserva.body.studioHref, 'https://x.y')
+  ok(r2reserva.status === 200 && r2reserva.body.wroteEpisode === false && u2reserva.searchParams.get('prompt')!.includes('Main character: Roland') && u2reserva.searchParams.get('engine') === 'fast' && u2reserva.searchParams.get('language') === 'es', '(3b) sem motor conhecido no filme, o motor da tela e a língua são respeitados até em 429')
   respostaDoEscritor = { status: 200, body: epMia }
   const r3 = await chamar({ fromVideoId: VID })
   ok(r3.body.episodeOffTopic === true && !/Mia/.test(new URL(r3.body.studioHref, 'https://x.y').searchParams.get('prompt')!), '(3b) escritor fora do assunto: descartado da ideia')

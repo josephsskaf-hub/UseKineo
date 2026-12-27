@@ -23,6 +23,7 @@
 //   (j) mutantes: sem o https do i2v, sem os clássicos no ALLOWED, submit que não grava, Omni sem 2ª chance, fal_models
 //       só com âncora.
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
@@ -156,7 +157,15 @@ function fixture(options = {}) {
     }
     return query
   } }
+  // Keep both the historical submission contracts and the separate current refusal tests.
   const load = createOfflineLoader({
+    source: (path, current) => {
+      if (options.history === 'h3' && (path === RETRY_PATH || path === 'lib/falQueue.ts'))
+        return execFileSync('git', ['show', '9a54f4987792d98eafd57bb023d69384dd592c10:' + path], { cwd: RAIZ, encoding: 'utf8' })
+      if (options.history === 'veo' && path === 'lib/falQueue.ts')
+        return execFileSync('git', ['show', '7d73c3a42c6a73239c06cd44f906fe62fb946471:' + path], { cwd: RAIZ, encoding: 'utf8' })
+      return current
+    },
     env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.invalid', SUPABASE_SERVICE_ROLE_KEY: secret, FAL_KEY: 'synthetic-key' },
     mocks: {
       'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
@@ -237,7 +246,11 @@ const assinadoVeo = { prompt: PROMPT + 'Aerial.', aspect_ratio: '9:16', duration
   checa('claim retargetado passa no HMAC real e aponta para o request novo', v.ok && v.claim.falRequestIds[0] === 'new-request-id')
 }
 {
-  const f = fixture({ model: ID.VEO_MODEL, quality: 'cinematic_veo', response: { scene_prompts: [assinadoVeo.prompt, 'Ready scene prompt already delivered fine.'], scene_fal_inputs: [assinadoVeo, null] } })
+  const veoOptions = { model: ID.VEO_MODEL, quality: 'cinematic_veo', response: { scene_prompts: [assinadoVeo.prompt, 'Ready scene prompt already delivered fine.'], scene_fal_inputs: [assinadoVeo, null] } }
+  const hoje = fixture(veoOptions)
+  const recusado = await hoje.post({ sanitize: true })
+  checa('Veo desligado: sem envio, mutex liberado e tentativa desfeita', recusado.status === 502 && recusado.body.retryable === false && hoje.posts.length === 0 && hoje.mutex() === null && hoje.tentativas().length === 0 && hoje.retried().length === 0)
+  const f = fixture({ ...veoOptions, history: 'veo' })
   const r = await f.post({ sanitize: true })
   checa('2ª rodada Veo t2v (sanitize): 200', r.status === 200)
   checa('2ª rodada: a OpenAI recebe o prompt ASSINADO do payload clássico', f.openaiPosts.length === 1 && f.openaiPosts[0].messages[1].content === assinadoVeo.prompt)
@@ -262,7 +275,11 @@ const assinadoVeo = { prompt: PROMPT + 'Aerial.', aspect_ratio: '9:16', duration
   checa('modelo fora da lista (Sora): 400 antes de qualquer leitura/gasto', r.status === 400 && f.posts.length === 0)
 }
 {
-  const f = fixture({ model: 'minimax/h3/text-to-video', quality: 'cinematic_h3', response: { scene_prompts: ['The exact signed scene prompt with sufficient description.', 'x'.repeat(30)], scene_seconds: [8, 10], scene_anchor_urls: [null, null] } })
+  const h3Options = { model: 'minimax/h3/text-to-video', quality: 'cinematic_h3', response: { scene_prompts: ['The exact signed scene prompt with sufficient description.', 'x'.repeat(30)], scene_seconds: [8, 10], scene_anchor_urls: [null, null] } }
+  const hoje = fixture(h3Options)
+  const recusado = await hoje.post()
+  checa('H3 aposentado: recusa local antes de qualquer envio', recusado.status === 410 && recusado.body.retryable === false && hoje.posts.length === 0 && hoje.openaiPosts.length === 0 && hoje.retried().length === 0 && hoje.mutex() === null)
+  const f = fixture({ ...h3Options, history: 'h3' })
   const r = await f.post()
   checa('hollywood (H3 t2v) intacto: 200, payload construído do jeito de sempre (duration 8, 768P), evento family hollywood', r.status === 200 && f.posts[0]?.body.duration === 8 && f.posts[0]?.body.resolution === '768P' && f.retried()[0]?.metadata.family === 'hollywood')
 }
@@ -277,7 +294,7 @@ console.log('== (c2) revisão adversarial 27/09: a retomada CLÁSSICA nunca pren
 const composeSrc = rd('app/api/compose/route.ts')
 const cronSrc = rd('app/api/cron/finish-stranded-renders/route.ts')
 const fixClassica = (extra = {}) => fixture({ model: ID.SEEDANCE_I2V_MODEL, response: { scene_prompts: [assinado.prompt, 'Ready scene prompt already delivered fine.'], scene_fal_inputs: [assinado, null] }, ...extra })
-const fixH3 = (extra = {}) => fixture({ model: 'minimax/h3/text-to-video', quality: 'cinematic_h3', response: { scene_prompts: ['The exact signed scene prompt with sufficient description.', 'x'.repeat(30)], scene_seconds: [8, 10], scene_anchor_urls: [null, null] }, ...extra })
+const fixH3 = (extra = {}) => fixture({ history: 'h3', model: 'minimax/h3/text-to-video', quality: 'cinematic_h3', response: { scene_prompts: ['The exact signed scene prompt with sufficient description.', 'x'.repeat(30)], scene_seconds: [8, 10], scene_anchor_urls: [null, null] }, ...extra })
 // o ramo do hold do compose, executado (fatia real de responseForClaimRow)
 const ramoHold = fatia(composeSrc, '        if (metadata.scene_retry) {', '          return unavailableClaimResponse()\n        }\n')
 checa('fatia do ramo do hold no compose existe e consulta a régua clássica ANTES do 409/422 de sempre', Boolean(ramoHold) && ramoHold.indexOf('classicSceneRetryHoldResolvable(metadata.scene_retry, hold.phase, elapsed)') > 0 && ramoHold.indexOf('classicSceneRetryHoldResolvable(') < ramoHold.indexOf("hold.phase === 'submitting' && elapsed >= 0 && elapsed < 120_000"))

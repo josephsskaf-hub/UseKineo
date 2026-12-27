@@ -72,16 +72,15 @@ const read = (path) => readFileSync(join(root, path), 'utf8')
 //     regra abaixo bloqueia os SÍMBOLOS do motor dentro desses arquivos e
 //     libera o resto. Se o fundador disser "a pasta inteira é proibida", basta
 //     devolver /^app\/api\/compose\// à lista.
-const BASE_COMMIT = (() => {
-  try {
-    // KINEO-LEVA-REBASE-2610: origin/main is locally stale at b0d4e093.
-    // Attribute this merge's changes to its approved main46 parent, rather
-    // than falsely attributing main's Film15 quality layers to episode memory.
-    // Every forbidden-path/content assertion below still examines the full
-    // current delta after that immutable parent; no path is filtered out.
-    return execFileSync('git', ['merge-base', 'HEAD', '46fa10e58fced6430e0a2ba7bb445bb8905bd2e7'], { cwd: root, encoding: 'utf8' }).trim()
-  } catch { return '463fc378' }
-})()
+// Preservar separadamente o delta imutável da integração de 26/10 e o de agora.
+// Em push direto na main o merge-base seria o próprio HEAD. Auditar o push
+// desde o pai nesse caso. Clone incompleto ou referência ausente deve falhar.
+const referencia = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+const cabeca = referencia('rev-parse', 'HEAD')
+const comum = referencia('merge-base', 'HEAD', 'origin/main')
+const BASE_COMMIT = comum === cabeca ? referencia('rev-parse', 'HEAD^1') : comum
+const BASE_LEVA = '46fa10e58fced6430e0a2ba7bb445bb8905bd2e7'
+const FIM_LEVA = '047b41c34bbc1d83547492cb6ef2963ee731c1da'
 // Dentro de app/api/compose/**, só estes símbolos são intocáveis — são eles
 // que decidem como o filme fica.
 const SIMBOLOS_DO_MOTOR = /(secondsOf|secondsFor|clipCountForDuration|creditCostFor|wordsPerSecond|WORDS_PER_SECOND|scenePrompt|negative_prompt|fal-ai\/|MIN_COVERAGE)/
@@ -541,6 +540,14 @@ ok(/const \[nextEpisode, setNextEpisode\] = useState<\{ title: string; script: s
 // ═══ 10. TRAVA DE QUALIDADE DO FUNDADOR ════════════════════════════════════
 secao('10. trava de qualidade: nenhum caminho proibido no diff')
 {
+  const anteriores = referencia('diff', '--name-only', BASE_LEVA, FIM_LEVA).split('\n').filter(Boolean)
+  const antigosProibidos = anteriores.filter(p => CAMINHOS_PROIBIDOS.some(re => re.test(p)))
+  ok(anteriores.length > 0 && antigosProibidos.length === 0, 'integração 26/10 preservada sem caminhos proibidos: ' + antigosProibidos.join(', '))
+  const composeAnterior = anteriores.filter(p => /^app\/api\/compose\//.test(p))
+  ok(composeAnterior.includes('app/api/compose/route.ts') && composeAnterior.every(p => {
+    const delta = referencia('diff', '-U0', BASE_LEVA, FIM_LEVA, '--', p)
+    return !delta.split('\n').filter(l => /^[+-][^+-]/.test(l)).some(l => SIMBOLOS_DO_MOTOR.test(l))
+  }), 'integração 26/10 preservada sem editar símbolos do motor em compose')
   let tocados = []
   try {
     const diff = execFileSync('git', ['diff', '--name-only', BASE_COMMIT], { cwd: root, encoding: 'utf8' })

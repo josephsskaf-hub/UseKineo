@@ -176,15 +176,19 @@ relata(`provas A–E no código atual (${falhasAtuais.length} falhas)`, falhasAt
     && r.antes.motivo === 'a fala cita shipwreck e a imagem nao mostra nada que represente isso', `${r.antes.veredicto} ${JSON.stringify(r.acoes)}`)
 }
 
-// (F) byte a byte contra o pai do 1º commit com a marca (ou o HEAD, antes do commit)
+// (F) byte a byte contra o pai do commit que introduziu a marca nos dois arquivos.
 {
   const git = (...a) => execFileSync('git', ['-C', RAIZ, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 })
-  const shas = git('log', '--format=%H', '-S', MARCA, '--', LIB, ROTA).trim().split('\n').filter(Boolean)
-  const base = shas.length ? shas[shas.length - 1] + '^' : 'HEAD'
+  // A pesquisa -S em todo o histórico da rota excede o tempo do CI.
+  // Fixar a identidade do par e conferir a transição nos dois arquivos.
+  const introducao = '5db571da9419837937dabadbe00721e9c426837e'
+  const base = git('rev-parse', introducao + '^').trim()
+  relata('F pai da introdução da negação', base === 'dd31af7ef5afad8829d84d43a394cd6c0106a845')
   for (const p of [LIB, ROTA]) {
     const atual = ler(p)
     const desfeito = semCenaNegacao1510(semTrilha15s1610(atual, p), p).replace(/\r\n/g, '\n') // reancorado KINEO-TRILHA-15S
     const daBase = git('show', `${base}:${p}`).replace(/\r\n/g, '\n')
+    relata(`F a marca nasce em ${p} na revisão fixada`, !daBase.includes(MARCA) && git('show', `${introducao}:${p}`).includes(MARCA))
     relata(`F byte a byte: ${p} desfeito == ${base}`, desfeito === daBase)
     relata(`F ${p} tem a marca (o conserto está aplicado)`, atual.includes(MARCA))
   }

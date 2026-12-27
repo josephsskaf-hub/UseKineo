@@ -30,7 +30,8 @@ import {
   recusaExplicitaAntesDeAceitar,
   resumoDoPedido,
 } from '../lib/growth/semInicioAutomatico'
-import { readCardEntryDraft, serializeCardEntryDraft } from '../lib/growth/cardEntryResumeDraft'
+import { capNewFilmDuration } from '../lib/create/publicFilmControls1112'
+import { CHECKOUT_EDITOR_RETURN_1112, readCardEntryDraft, serializeCardEntryDraft } from '../lib/growth/cardEntryResumeDraft'
 import { duracaoDaUrlNaEntrada } from '../lib/growth/entradaSeedance15'
 import { creditCostForDuration } from '../lib/credits/engineCost'
 import { CHECKOUT_SUCCESS_TOPIC_CARDS_ENABLED } from '../lib/growth/checkoutSuccessFirstFilm'
@@ -136,7 +137,7 @@ console.log('== B. duração preservada ==')
     !defaultsDoPlanoPodemMexer({ escolhaRestaurada: true, motorExplicitoNaUrl: false }) && !defaultsDoPlanoPodemMexer({ escolhaRestaurada: false, motorExplicitoNaUrl: true }) && defaultsDoPlanoPodemMexer({ escolhaRestaurada: false, motorExplicitoNaUrl: false }))
   // Ordem: a marca da restauração acontece ANTES dos setters na montagem (o fetchCredits é assíncrono e lê a ref depois).
   const restauracao = trecho(GC, "if (searchParams?.get('resume') !== 'card_entry') return", '}, [])')
-  checa('B6 a marca escolhaRestauradaRef vem antes do setDuration da restauração', restauracao.indexOf('escolhaRestauradaRef.current = true') < restauracao.indexOf('setDuration(draft.duration'))
+  checa('B6 a marca escolhaRestauradaRef vem antes do setDuration da restauração', restauracao.indexOf('escolhaRestauradaRef.current = true') > 0 && restauracao.indexOf('escolhaRestauradaRef.current = true') < restauracao.indexOf('setDuration(capNewFilmDuration(draft.duration as Duration))'))
   checa('B7 a ref é declarada antes do efeito do fetchCredits que a lê', GC.indexOf('const escolhaRestauradaRef = useRef(false)') > 0 && GC.indexOf('const escolhaRestauradaRef = useRef(false)') < GC.indexOf('if (!defaultsDoPlanoPodemMexer('))
 }
 
@@ -186,6 +187,8 @@ console.log('== C. o clique dispara o render ==')
         resumeConsumoPorCliqueRef: st.refs.consumo, resumeAceitoRef: st.refs.aceito, resumeCliqueRef: st.refs.clique, resumeSaiuDoIdleRef: st.refs.saiu, resumeConsumidoRef: st.refs.consumido,
         phase, sinalDaFalha: sinal, resumeAguardandoClique: st.aguardando, despachoAceito, recusaExplicitaAntesDeAceitar, generationAttemptRef: st.attempt,
         isProcessingPhase: (p: string) => ['scripting', 'analyzing', 'broll_planning', 'generating', 'fal_polling', 'avatar_polling', 'clips_ready', 'composing'].includes(p),
+        filmDraftFields: () => ({ ownerId: 'offline', language: 'en', aspect: '9:16' }),
+        voiceMode: 'narrator', scriptMode: 'ai', resumedStyle: () => undefined,
         prompt: PROMPT, setResumeAguardandoClique: (v: boolean) => { st.aguardando = v },
         sessionStorage: { removeItem: () => { st.rascunho = null }, setItem: (_k: string, v: string) => { st.rascunho = v } }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1', serializeCardEntryDraft,
         window: { get location() { return { href: st.url } }, history: { state: null, replaceState: (_s: unknown, _t: string, u: string) => { st.url = 'https://usekineo.com' + u } } }, URL,
@@ -211,9 +214,15 @@ console.log('== C. o clique dispara o render ==')
   checa('C11 5xx em failed: conta como aceito (o servidor pode ter debitado) — não reabre', !p1.st.aguardando && p1.st.rascunho === null)
   // F5 depois do filme: a URL limpa não tem ?resume= e o rascunho sumiu — a restauração do card_entry nem começa.
   const restauracao = trecho(GC, "    if (searchParams?.get('resume') !== 'card_entry') return", '    // Mount-only.')
+  const editor = {
+    initialUserId: 'offline', CHECKOUT_EDITOR_RETURN_1112, capNewFilmDuration,
+    setRestoredFilmDraft: () => {}, setRestoredPreview: () => {}, setLanguage: () => {},
+    setVoiceMode: () => {}, setScriptMode: () => {},
+  }
   let abriuNoF5 = false
   const urlF5 = new URL(p1.st.url)
   roda(restauracao, {
+    ...editor,
     searchParams: urlF5.searchParams, readCardEntryDraft, sessionStorage: { getItem: () => p1.st.rascunho }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1', Date,
     escolhaRestauradaRef: { current: false }, setPrompt: () => {}, setQuality: () => {}, setDuration: () => {}, setMode: () => {}, setAiEngine: () => {},
     resumeArmedRef: { current: false }, setResumeAguardandoClique: (v: boolean) => { if (v) abriuNoF5 = true }, trackEvent: () => {}, SEM_INICIO_AUTOMATICO_VERSION: 'x',
@@ -221,12 +230,14 @@ console.log('== C. o clique dispara o render ==')
   checa('C12 F5 depois do filme: sem ?resume= e sem rascunho, o cartão não reabre (nenhum segundo filme pago)', !abriuNoF5 && urlF5.searchParams.get('resume') === null && p1.st.rascunho === null)
   // O mesmo F5 se o ?resume= tivesse ficado (o defeito da revisão): reabriria — prova que o teste enxerga o defeito.
   let abriria = false
+  const segundosRestaurados: number[] = []
   roda(restauracao, {
+    ...editor,
     searchParams: new URL('https://usekineo.com/studio/create?resume=card_entry').searchParams, readCardEntryDraft, sessionStorage: { getItem: () => serializeCardEntryDraft({ prompt: PROMPT, quality: 'cinematic_ai', duration: 35, mode: 'cinematic_ai', engine: 'seedance', at: Date.now() }) }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1', Date,
-    escolhaRestauradaRef: { current: false }, setPrompt: () => {}, setQuality: () => {}, setDuration: () => {}, setMode: () => {}, setAiEngine: () => {},
+    escolhaRestauradaRef: { current: false }, setPrompt: () => {}, setQuality: () => {}, setDuration: (s: number) => segundosRestaurados.push(s), setMode: () => {}, setAiEngine: () => {},
     resumeArmedRef: { current: false }, setResumeAguardandoClique: (v: boolean) => { if (v) abriria = true }, trackEvent: () => {}, SEM_INICIO_AUTOMATICO_VERSION: 'x',
   })
-  checa('C13 controle: com ?resume= e rascunho a restauração reabriria (por isso os dois saem)', abriria)
+  checa('C13 controle: com ?resume= e rascunho a restauração reabriria (por isso os dois saem)', abriria && segundosRestaurados.join(',') === '35')
 
   // Recusa explícita do servidor antes de aceitar: o cartão volta, do estado em memória.
   const p2 = novaPagina(true)
@@ -234,7 +245,7 @@ console.log('== C. o clique dispara o render ==')
   p2.passo('failed', { reason: 'cinematic_not_ok', httpStatus: 402, at: Date.now() + 1 })
   const rasc = p2.st.rascunho ? JSON.parse(p2.st.rascunho) : null
   checa('C14 recusa explícita (HTTP 402) antes de aceitar: o cartão volta e o rascunho é refeito da memória (mesmo texto, 35 s)',
-    p2.st.aguardando && rasc?.prompt === PROMPT && rasc?.duration === 35 && p2.st.eventos.some(([n]) => n === 'card_entry_resume_refused') && p2.st.refs.consumido.current === null)
+    p2.st.aguardando && rasc?.ownerId === 'offline' && readCardEntryDraft(p2.st.rascunho, Date.now(), 'outra') === null && rasc?.prompt === PROMPT && rasc?.duration === 35 && p2.st.eventos.some(([n]) => n === 'card_entry_resume_refused') && p2.st.refs.consumido.current === null)
   const p3 = novaPagina(true)
   p3.passo('generating'); p3.passo('fal_polling'); p3.passo('failed', { reason: 'compose_not_ok', httpStatus: 422, at: Date.now() + 1 })
   checa('C15 falha 4xx DEPOIS de aceito (fal_polling): não reabre', !p3.st.aguardando && p3.st.rascunho === null)

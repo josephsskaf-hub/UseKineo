@@ -38,6 +38,13 @@ export function loadLocal(file) {
   }).outputText
   new Function('require', 'exports', output)((name) => {
     if (file === 'lib/textLanguage.ts' && name === './linguaDoTexto2612') return loadLocal('lib/linguaDoTexto2612.ts')
+    if (file === 'lib/durationByEngine.ts' && name === './cinematic/standardFilmOffer0212') return loadLocal('lib/cinematic/standardFilmOffer0212.ts')
+    if (file === 'lib/cinematic/standardFilmOffer0212.ts') {
+      if (name === '../engineLaunch') return loadLocal('lib/engineLaunch.ts')
+      if (name === '../engineLabel') return loadLocal('lib/engineLabel.ts')
+      if (name === './filme15sSemH30212') return loadLocal('lib/cinematic/filme15sSemH30212.ts')
+    }
+    if ((file === 'lib/engineLaunch.ts' || file === 'lib/engineLabel.ts') && name === './cinematic/geminiNaEsteiraChave2511') return loadLocal('lib/cinematic/geminiNaEsteiraChave2511.ts')
     if (!name.startsWith('@/lib/')) throw new Error('Unexpected dependency: ' + name)
     return loadLocal(name.slice(2) + '.ts')
   }, module.exports)

@@ -168,7 +168,17 @@ ok(bloco.includes('inherited_fits') && bloco.includes('unknown_quota') && bloco.
 // So o bloco da porta nova — o trecho ate o YouTube contem o painel de
 // compartilhar e a oferta de plano, que nao sao desta jogada.
 const copy = blocoPorta
-ok(copy.includes('Episode 2 of this story'), '4.1 a porta se chama pelo que ela faz')
+// KINEO-PROXIMO-EPISODIO-0111 usa o mesmo CTA nos dois resultados, com espera e revisão.
+const rotulo = "{proximoEpisodioEsperando ? ROTULO_ESPERANDO : 'Next episode →'}"
+const revisao = 'Same story, new hook · review the idea, engine and cost before generating'
+ok(copy.includes(rotulo) && copy.includes(revisao) && copy.includes('disabled={proximoEpisodioEsperando}') &&
+  copy.includes('aria-busy={proximoEpisodioEsperando}') &&
+  read('lib/proximoEpisodioCliente.ts').includes("export const ROTULO_ESPERANDO = 'Writing the next episode…'"),
+  '4.1 nome, espera e aviso de revisão de ideia, motor e custo antes de gerar')
+const portas = client.match(/<button\b[^]*?<\/button>/g)?.filter(btn => btn.includes("handleContinueSeries(episode2Seed, 'done_screen_top', publicVideoId, episode2Engine)")) ?? []
+ok(portas.length === 2 && portas.every(btn => btn.includes(rotulo) && btn.includes(revisao) &&
+  btn.includes('disabled={proximoEpisodioEsperando}') && btn.includes('aria-busy={proximoEpisodioEsperando}')),
+  '4.1b a tela irmã mantém o mesmo botão, estado de espera e aviso de revisão')
 ok(/renders on Kineo 1[\s\S]{0,120}watermark/.test(copy),
   '4.2 o ramo gratis diz, na MESMA frase, que o filme sai com marca d agua')
 ok(/free on your account/.test(copy),

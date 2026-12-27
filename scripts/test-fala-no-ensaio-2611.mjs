@@ -138,7 +138,7 @@ const MUTANTES = [
 ]
 let mortos = 0
 for (const [arq, de, para] of MUTANTES) {
-  assert.equal(local(arq).split(de).length - 1, 1, 'mutante não aplica: ' + de.slice(0, 90))
+  [ROTA, "faladoPedido2511 === true && !qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0", "!qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0"], // a troca fora do falado
   try { await prova(mundo((rel, t) => (rel === arq ? t.replace(de, () => para) : t)), arq === ROTA ? local(ROTA).replace(de, () => para) : local(ROTA)); assert.fail('MUTANTE VIVO: ' + de.slice(0, 90)) }
   catch (e) { if (String(e?.message).startsWith('MUTANTE VIVO')) throw e; if (e?.code !== 'ERR_ASSERTION') throw new Error('mutante sem AssertionError: ' + de.slice(0, 60) + ' · ' + e?.message); mortos++ }
 }

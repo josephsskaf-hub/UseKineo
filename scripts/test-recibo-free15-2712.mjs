@@ -4,25 +4,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { semRepeticaoFree151011 as desfaz } from './test-support/desfaz-repeticao-free15-1011.mjs'
 const file = 'app/api/generate-video-cinematic/route.ts'
-const entrada = readFileSync(file, 'utf8').replace(/
-/g, '
-')
-const retiradas = entrada.split('
-').filter(x => x.includes('KINEO-REPETICAO-FREE15-1011'))
+const entrada = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+const retiradas = entrada.split('\n').filter(x => x.includes('KINEO-REPETICAO-FREE15-1011'))
 assert.equal(retiradas.length, 5)
 const sem = desfaz(entrada, file)
-assert.equal(sem, entrada.split('
-').filter(l => !retiradas.includes(l)).join('
-'))
+assert.equal(sem, entrada.split('\n').filter(l => !retiradas.includes(l)).join('\n'))
 assert.equal(desfaz(sem, file), sem)
-assert.equal(desfaz(entrada.replaceAll('
-', '
-'), file), sem.replaceAll('
-', '
-'))
+assert.equal(desfaz(entrada.replaceAll('\n', '\r\n'), file), sem.replaceAll('\n', '\r\n'))
 for (const l of retiradas) {
-  assert.throws(() => desfaz(entrada.replace(l, () => l + '
-' + l), file))
+  assert.throws(() => desfaz(entrada.replace(l, () => l + '\n' + l), file))
   assert.throws(() => desfaz(entrada.replace(l, ''), file))
   assert.throws(() => desfaz(entrada.replace(l, () => l + ' /* mutante */'), file))
 }

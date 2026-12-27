@@ -31,6 +31,8 @@ function load(file, imports = {}, globals = {}) {
   vm.runInNewContext(code, { exports, require(name) {
     if (name in imports) return imports[name]
     if (name === 'server-only') return {}
+    if (name === '@/lib/videoShare') return load('lib/videoShare.ts')
+    if (name === '@/lib/growth/filmLinkAfterDownload') return load('lib/growth/filmLinkAfterDownload.ts')
     if (name === './cinematic/geminiNaEsteiraChave2511') return load('lib/cinematic/geminiNaEsteiraChave2511.ts')
     if (name === '@/lib/internalAccounts') return load('lib/internalAccounts.ts')
     if (name === '@/lib/engineLabel') return load('lib/engineLabel.ts')

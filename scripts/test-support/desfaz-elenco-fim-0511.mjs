@@ -4,6 +4,7 @@
 import { semReservaH30611 } from './desfaz-reserva-h3-0611.mjs' // KINEO-RESERVA-H3-0611
 import { semRepeticaoFree151011 } from './desfaz-repeticao-free15-1011.mjs' // KINEO-REPETICAO-FREE15-1011
 import { semCenaForaDoPedido1111 } from './desfaz-cena-fora-do-pedido-1111.mjs' // KINEO-CENA-FORA-DO-PEDIDO-1111
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { semEmailParadoSemMotor1211 } from './desfaz-email-parado-sem-motor-1211.mjs' // KINEO-EMAIL-PARADO-SEM-MOTOR-1211 — a camada mais nova (11/11 noite) sai primeiro
 import { semH3Turbo0511 } from './desfaz-h3-turbo-0511.mjs' // KINEO-H3-TURBO-0511 — a camada mais nova sai primeiro
@@ -29,7 +30,22 @@ export function semElencoFim0511(source, file) {
   if (typeof source !== 'string' || !hunks || !source.includes(MARCA)) return source
   const crlf = source.includes('\r\n')
   let t = source.replace(/\r\n/g, '\n')
-  for (const h of hunks) {
+  if (String(file).replace(/\\/g, '/') === 'app/api/generate-video-cinematic/route.ts' && !hunks.every(h => t.includes(h.depois))) {
+    // Variante 27/12. Conservar a detecção da era antiga (11/11) e a ficha por plano.
+    const lines = t.split('\n')
+    const marks = lines.flatMap((line, i) => line.includes(MARCA) ? [i] : [])
+    const [note, guard, budget] = marks
+    const sha = (a, b) => createHash('sha256').update(lines.slice(a, b).join('\n')).digest('hex')
+    if (marks.length !== 3 || t.split(MARCA).length !== 4 || guard !== note + 8 ||
+        t.split('OBJETO_DE_HOJE_RE').length !== 3 || t.split('const prazoP =').length !== 2 ||
+        sha(note - 1, guard + 3) !== '8a10e49ccd277ab0e0ea0e30d93f7c1624a7e3519edf439565e30c50e917ead2' ||
+        sha(budget - 1, budget + 2) !== '9c10d77102a45c9a2436ec2ad833019d2bd10239a3e476dc5597bba6144b94d7') {
+      throw new Error('desfaz-elenco-fim-0511: variante 27/12 divergente em ' + file)
+    }
+    lines[guard] = "  if (!yearMatch && !antigo && !ERA_WORD_RE.test(ctx)) return '' // KINEO-EPOCA-POSITIVA-1111: + !antigo"
+    lines[budget] = hunks[2].antes.split('\n')[1]
+    t = lines.filter((_, i) => i !== note && i !== note + 3).join('\n')
+  } else for (const h of hunks) {
     if (t.split(h.depois).length !== 2) throw new Error('desfaz-elenco-fim-0511: trecho ausente ou repetido em ' + file)
     t = t.replace(h.depois, () => h.antes)
   }
@@ -39,5 +55,7 @@ export function semElencoFim0511(source, file) {
 /** O arquivo de hoje é exatamente "base + esta entrega"? */
 export function deltaElencoFim0511Exato(source, upstream, file) {
   if (typeof source !== 'string' || typeof upstream !== 'string' || !ESCOPO[String(file ?? '').replace(/\\/g, '/')] || !source.includes(MARCA)) return false
+  const path = String(file).replace(/\\/g, '/')
+  if (path === 'app/api/generate-video-cinematic/route.ts' && !ESCOPO[path].every(h => source.replace(/\r\n/g, '\n').includes(h.depois))) return false
   return semElencoFim0511(source, file).replace(/\r\n/g, '\n') === upstream.replace(/\r\n/g, '\n')
 }

@@ -44,7 +44,13 @@ console.log('== B. rota ==')
 const rota = rd('app/api/generate-video-cinematic/route.ts')
 checa('B1 import do módulo novo', rota.includes("import { rostoFixoNoFilme15 } from '@/lib/filmes/filme15RostoFixo' // KINEO-FILME15-ROSTO-2610"))
 checa('B2 filme15RostoFixo calculado com duration, engine e conta interna', rota.includes('const filme15RostoFixo = rostoFixoNoFilme15({ duration: body.duration, engine: body.engine, interna: isInternalEmail(user.email) })'))
-const iPedido = rota.indexOf('const personagemPedido = PERSONAGEM_PUBLIC || filme15RostoFixo || ')
+const iPedido = rota.indexOf('const personagemPedido = decidirQualidadeDoFilme({ tagFaceless: tagFacelessPresente, estrelaAtiva: false, folhaLegada: false }).ficha')
+const qualidade = roda(rd('lib/cinematic/filmQuality.ts'))
+for (const tagFaceless of [false, true]) for (const estrelaAtiva of [false, true]) {
+  const plano = qualidade.decidirQualidadeDoFilme({ tagFaceless, estrelaAtiva, folhaLegada: false })
+  checa('B3a pedido implícito sem folha legada, faceless=' + tagFaceless + ' e estrela=' + estrelaAtiva,
+    plano.ficha === (!tagFaceless && !estrelaAtiva) && plano.gerarFolha === false)
+}
 checa('B3 personagemPedido inclui o pedido implícito e vem depois do cálculo', iPedido > 0 && iPedido > rota.indexOf('const filme15RostoFixo = '))
 checa('B4 decidirPersonagem recebe interna || filme15RostoFixo e pedido [\'personagem\']', rota.includes("decidirPersonagem({ interna: isInternalEmail(user.email) || filme15RostoFixo, pedido: filme15RostoFixo ? ['personagem'] : "))
 checa('B5 as outras portas continuam iguais (âncora, Estrela, [faceless])', /anchorEnabled: CINEMATIC_ANCHOR_ENABLED, estrelaAtiva, tagFaceless: tagFacelessPresente \}\)/.test(rota))

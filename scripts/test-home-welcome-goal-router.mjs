@@ -86,7 +86,7 @@ ok(css.includes('.goalGrid') && css.includes('.brief') && css.includes('.primary
 ok(css.includes('@media (max-width: 700px)') && css.includes('.goalGrid'), 'mobile stacks all three outcomes')
 ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'motion preference is respected')
 ok(studio.includes("const p = sp.get('prompt')") && studio.includes('if (p) setPrompt(p)'), 'real Studio caller reads the carried idea')
-ok(studio.includes("const e = sp.get('engine')") && studio.includes('setEngine(e as EngineKey)'), 'real Studio caller selects the requested engine')
+ok(studio.includes("const e = sp.get('engine')") && studio.includes('if (isPublicFilmEngine(e) && !ENGINES.find((x) => x.key === e)?.paused) { userPickedEngineRef.current = true; setEngine(e) }'), 'real Studio caller selects the requested engine')
 ok(studio.includes("const onboardingGoal = sp.get('onboarding_goal')"), 'Studio reads the bounded goal attribution')
 ok(studio.includes("q.set('onboarding_goal', onboardingGoalRef.current)"), 'Studio preserves the goal into the machine handoff')
 ok(machine.includes("const goal = searchParams?.get('onboarding_goal')"), 'generation machine receives goal attribution')

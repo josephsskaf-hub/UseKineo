@@ -307,7 +307,24 @@ const fromHome = mount('box', true, {}, '', homeBox)
 assert.match(fromHome.html(), /What do you want to make\?/)
 await fromHome.settle()
 type(fromHome, ordinary)
+// The full-screen composer moves Film style into More. In free mode open Advanced options first.
+function openStyleMenu(tab) {
+  const advanced = p => p['data-cx-avancado'] !== undefined
+  const chip = id => p => p['data-cx-chip'] === id
+  if (tab.all(advanced).length) tab.click(advanced, 'Advanced options')
+  if (!tab.all(chip('estilo')).length) tab.click(chip('mais'), 'More')
+  tab.click(chip('estilo'), 'Film style')
+  assert.equal(tab.all(p => p['data-cx-menu'] === 'estilo').length, 1, 'Film style aberto')
+  assert.equal(marked(tab), 'Realistic')
+}
+function closeStyleMenu(tab) {
+  tab.click((p, tag) => tag === 'button' && p['aria-label'] === 'Close', 'Close Film style')
+  assert.equal(tab.all(p => p['data-cx-menu'] === 'estilo').length, 0)
+}
+openStyleMenu(fromHome)
 fromHome.click((p, tag) => styleButton(p, tag) && p.children === 'Cartoon', 'Cartoon')
+assert.equal(marked(fromHome), 'Cartoon')
+closeStyleMenu(fromHome)
 const homeSend = submit(fromHome).searchParams
 assert.equal(homeSend.get('intent_campaign'), homeHref.searchParams.get('intent_campaign'))
 assert.equal(JSON.parse(interceptPost(runEntry(homeSend, internal))).look, 'animated3d', 'a caixa aberta pela home manda ao POST o estilo escolhido')
@@ -322,11 +339,15 @@ for (const [email, override] of [[external, {}], [internal, offFlag]]) {
 const fromPublic = await entryProps(CREATE_FILM, external, {})
 const publicBox = mount('box', true, {}, ordinary, { ...fromPublic, ideiaInicial: ordinary })
 await publicBox.settle()
-assert.equal(marked(publicBox), 'Realistic')
+openStyleMenu(publicBox)
+closeStyleMenu(publicBox)
 const noPublicSelection = submit(publicBox).searchParams
 assert.equal(noPublicSelection.has('look'), false)
 assert.equal(noPublicSelection.has('look_source'), false)
+openStyleMenu(publicBox)
 publicBox.click((p, tag) => styleButton(p, tag) && p.children === 'Anime', 'Anime')
+assert.equal(marked(publicBox), 'Anime')
+closeStyleMenu(publicBox)
 const publicQuery = submit(publicBox).searchParams
 assert.equal(publicQuery.get('look_source'), 'create_film')
 assert.equal(runEntry(publicQuery, external), 'anime')

@@ -6,7 +6,7 @@
 // "pronto" · idempotência · nenhuma rota nova sob generate-video-* · rede de estorno no cron · 16 línguas.
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
-import { execSync } from 'node:child_process'
+import { execSync, execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -128,8 +128,32 @@ const veo = cat.buildClipFalInput(req('veo', 6))
 equal([veo.duration, veo.generate_audio, veo.resolution], ['6s', false, '1080p'], 'Veo: "6s", sem áudio, 1080p')
 const h3 = cat.buildClipFalInput(req('h3', 15, { aspect: '1:1' }))
 equal([h3.duration, h3.aspect_ratio, h3.resolution], [15, '1:1', '768P'], 'H3: inteiro, 1:1, 768P')
-const sd = cat.buildClipFalInput(req('seedance', 12, { imageUrl: PHOTO }))
+// Preserve the Seedance 1.5 contract at the parent of KINEO-SEEDANCE-SAI-1111.
+// Evaluate only the historical request builder and its own local dependencies.
+const historical = new Map()
+function clipBeforeSwitch(file) {
+  if (historical.has(file)) return historical.get(file)
+  const source = execFileSync('git', ['show', 'c32c69380489e42b2773cf81204b5b81f9b64257:' + file], { cwd: root, encoding: 'utf8' })
+  const out = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  const old = {}
+  historical.set(file, old)
+  new Function('exports', 'require', out)(old, name => {
+    if (name.startsWith('./')) return clipBeforeSwitch(posix.join(posix.dirname(file), name.slice(2) + '.ts'))
+    if (name.startsWith('@/lib/')) return clipBeforeSwitch(name.slice(2) + '.ts')
+    throw new Error('Unexpected historical clip dependency: ' + name)
+  })
+  return old
+}
+const legacyCat = clipBeforeSwitch('lib/clips/clipCatalog.ts')
+const oldRequest = legacyCat.validateClipRequest({ engine: 'seedance', seconds: 12, aspect: '9:16', prompt: 'a storm over the sea at dusk', imageUrl: PHOTO }, { userId: U, supabaseUrl: SUPA })
+ok(oldRequest.ok, 'foto válida antes da troca do motor')
+const sd = legacyCat.buildClipFalInput(oldRequest.request)
 equal([sd.duration, sd.aspect_ratio, sd.generate_audio, sd.image_url], ['12', 'auto', false, PHOTO], 'Seedance i2v: auto, sem áudio')
+// Payload contract only. Current eligibility is enforced separately by clipFlow.
+const turbo = cat.buildClipFalInput(req('seedance', 12, { imageUrl: PHOTO }))
+equal([cat.CLIP_ENGINES.seedance.i2vModel, turbo.duration, turbo.resolution, turbo.prompt_expansion_mode, turbo.image_url],
+  ['minimax/h3-max-turbo/image-to-video', 12, '768P', 'disabled', PHOTO], 'H3 Turbo i2v: resolução, duração inteira e foto')
+ok(!('aspect_ratio' in turbo) && !('generate_audio' in turbo), 'H3 Turbo i2v: enquadramento vem da foto, sem parâmetro de áudio')
 const k3 = cat.buildClipFalInput(req('hollywood', 7))
 equal([k3.duration, k3.generate_audio], ['7', false], 'Kling 3: sem áudio (preço de US$ 0,112/s)')
 const om = cat.buildClipFalInput(req('omni', 10, { imageUrl: PHOTO, aspect: '16:9' }))

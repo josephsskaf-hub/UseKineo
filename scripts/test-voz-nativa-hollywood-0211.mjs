@@ -59,7 +59,44 @@ function carregaHost(source) {
   return { fala: box.exports.synthesizeHostSpeech, chamadas }
 }
 const limita = (s) => Math.max(0.7, Math.min(1.3, s))
-const HOST = rd('lib/hollywood/hostVoice.ts')
+// b7c3087a6 bloqueou MiniMax em vídeo e voz. Executar a política anterior no pai
+// exato e a política de hoje no arquivo em teste. Nenhuma delas é opcional.
+const HOST = lf(git('show', '9a54f4987792d98eafd57bb023d69384dd592c10:lib/hollywood/hostVoice.ts'))
+const HOST_ATUAL = rd('lib/hollywood/hostVoice.ts')
+async function confereHoje(fonte, language, voice, speed, text = 'O sangue azul corre no castelo.') {
+  const h = carregaHost(fonte)
+  const audio = await h.fala({ language, voice, speed, text })
+  const o = h.chamadas.openai[0]
+  return audio.equals(Buffer.from([1,2,3])) && h.chamadas.nativa.length === 0 && h.chamadas.openai.length === 1 &&
+    o.input.model === 'tts-1-hd' && o.input.voice === voice && o.input.input === text && o.input.speed === limita(speed) &&
+    o.options.maxRetries === 0 && o.options.timeout === 55000
+}
+console.log('== Contrato vigente de synthesizeHostSpeech desde b7c3087a6 ==')
+{
+  let todas = true
+  for (const language of new Set([...T.NARRATION_LANGUAGE_CODES, ...NATIVAS, 'ES', undefined, null, '', 'xx'])) {
+    for (const speed of [0.5, 0.94, 1.07, 1.5]) {
+      if (!await confereHoje(HOST_ATUAL, language, 'nova', speed)) {
+        console.log('    idioma e velocidade divergentes', language, speed)
+        todas = false
+      }
+    }
+  }
+  for (const language of ['pt','es']) for (const voice of ['onyx','echo','fable','nova','shimmer','alloy']) {
+    if (!await confereHoje(HOST_ATUAL, language, voice, 1)) todas = false
+  }
+  checa('A/B/C hoje a voz pinada mantém texto, velocidade limitada, timeout e modelo sem MiniMax', todas)
+  const vazio = carregaHost(HOST_ATUAL)
+  let mensagem
+  try { await vazio.fala({ text: '   ', voice: 'nova', language: 'pt' }) } catch (e) { mensagem = e.message }
+  checa('A3 hoje texto vazio é recusado antes de qualquer chamada', mensagem === 'empty host speech text' && !vazio.chamadas.openai.length && !vazio.chamadas.nativa.length)
+  checa('M4 reativar o desvio histórico hoje reprova o contrato', !await confereHoje(HOST, 'pt', 'echo', 0.96))
+  const semPinagem = HOST_ATUAL.replace('voice: args.voice,', "voice: 'nova',")
+  const semRitmo = HOST_ATUAL.replace('speed: safeSpeed,', 'speed: 1,')
+  checa('M5 trocar a voz do apresentador hoje falha', semPinagem !== HOST_ATUAL && !await confereHoje(semPinagem, 'pt', 'echo', 0.96))
+  checa('M6 perder a velocidade do apresentador hoje falha', semRitmo !== HOST_ATUAL && !await confereHoje(semRitmo, 'pt', 'echo', 0.96))
+}
+console.log('== Histórico 9a54f4987 da voz nativa e integração vigente dos chamadores ==')
 
 console.log('== A. toda língua de voz nativa sai pela MiniMax, com a mesma velocidade final ==')
 {
@@ -121,6 +158,7 @@ console.log('== D. Kling 4 pago: a velocidade FINAL pinada chega igual à voz na
   let todos = true
   for (const final of [0.9, 0.94, 0.97, 1.07, 1.1]) for (const explicitSpeed of [null, 0.7, 1, 1.3]) {
     const pinada = final / (explicitSpeed ?? 1.0)
+    checa('D1 hoje final ' + final + ', ajuste ' + explicitSpeed, await confereHoje(HOST_ATUAL, 'pt', 'echo', pinada * (explicitSpeed ?? 1.0), 'Vinte e oito palavras do filme pago.'))
     const h = carregaHost(HOST)
     await h.fala({ text: 'Vinte e oito palavras do filme pago.', voice: 'echo', speed: pinada * (explicitSpeed ?? 1.0), language: 'pt' })
     const s = h.chamadas.nativa[0]?.corpo.voice_setting?.speed
@@ -130,6 +168,7 @@ console.log('== D. Kling 4 pago: a velocidade FINAL pinada chega igual à voz na
   // FALA-CABE (re-síntese até × 1,1) também vale na voz nativa: a velocidade sobe na MiniMax como subia na tts-1-hd.
   const h = carregaHost(HOST)
   await h.fala({ text: 'Fala que estourou por pouco.', voice: 'onyx', speed: 0.97 * 1.1, language: 'pt' })
+  checa('D2 hoje honra o fator de re-síntese', await confereHoje(HOST_ATUAL, 'pt', 'onyx', 0.97 * 1.1, 'Fala que estourou por pouco.'))
   checa('D2 a re-síntese da FALA-CABE (× 1,1) chega à MiniMax como 1,067 (a voz nativa honra voice_setting.speed)', Math.abs((h.chamadas.nativa[0]?.corpo.voice_setting?.speed ?? 0) - 0.97 * 1.1) < 1e-9)
 }
 
@@ -187,6 +226,7 @@ console.log('== E4/E6/E7 (0211b). a voz do clique nasce na MESMA língua do comp
   const A = roda(rd('lib/audioNoClique.ts'), { 'node:crypto': await import('node:crypto') })
   const h = carregaHost(HOST)
   await h.fala({ text: PT, voice: 'echo', speed: 0.96, language: ui_en_pt })
+  checa('E6 hoje o clique mantém o texto português, a voz e a velocidade', ui_en_pt === 'pt' && await confereHoje(HOST_ATUAL, ui_en_pt, 'echo', 0.96, PT))
   checa('E6 interface "en" + roteiro pt (sem língua no claim): o clique resolve pt e a voz que vai ao cache é a NATIVA (Portuguese_ReliableMan), 0 chamadas à tts-1-hd',
     ui_en_pt === 'pt' && h.chamadas.openai.length === 0 && h.chamadas.nativa[0]?.corpo.voice_setting?.voice_id === 'Portuguese_ReliableMan')
   const base = { generationId: 'g-0211b', texto: PT, voz: 'echo', velocidade: 0.96 }

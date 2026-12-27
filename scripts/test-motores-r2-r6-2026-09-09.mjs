@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import ts from 'typescript'
 import { hollywoodSafetyChecks, storyModeChecks, sensitiveMutationChecks, kling4TextSafetyChecks } from './test-support/qualidade-sensitive-2910.mjs'
 
@@ -17,7 +18,12 @@ const rd = (p) => semMotoresSaem0511(readFileSync(join(RAIZ, p), 'utf8').replace
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
-const roda = (src) => { const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText; const exp = {}; vm.runInNewContext(js, { exports: exp }); return exp }
+const offline = createOfflineLoader()
+const exigeEstilo = (id) => {
+  if (id !== '@/lib/cinematic/estiloBlocos2412') throw Error('Import inesperado em sceneStyle: ' + id)
+  return offline(id)
+}
+const roda = (src, deps = {}) => { const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText; const exp = {}; vm.runInNewContext(js, { exports: exp, ...deps }); return exp }
 
 console.log('== item 2: o Kineo 1 sabe o que não sabe contar ==')
 const fit = roda(rd('lib/engineFit.ts'))
@@ -49,7 +55,7 @@ checa('tela: 409 vira caixa de escolha, não erro vermelho', /res\.status === 40
 checa('tela: "Switch" troca para Seedance (mode+aiEngine) e re-gera; "Keep" manda engineFitOverride', /data-testid="engine-fit-switch"/.test(gc) && /setMode\('cinematic_ai'\)\n\s+setAiEngine\('seedance'\)/.test(gc) && /data-testid="engine-fit-keep"/.test(gc) && /engineFitOverrideRef\.current = true/.test(gc) && /const sendEngineFitOverride = engineFitOverrideRef\.current \|\| autostartFitOverrideRef\.current/.test(gc) && /sendEngineFitOverride \? \{ engineFitOverride: true \}/.test(gc)) // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — reancorado: o "Keep" continua mandando o override, agora pelo valor capturado antes do laço (junto com o do auto-start)
 
 console.log('== itens 3 e 5: estilo travado, fecho sem repetição, texto ilegível ==')
-const st = roda(rd('lib/cinematic/sceneStyle.ts'))
+const st = roda(rd('lib/cinematic/sceneStyle.ts'), { require: exigeEstilo })
 {
   const a = st.deriveStyleAnchor('Create a cute, colourful 60-second 3D animated nursery rhyme set in South Africa')
   checa('cantiga 3D → look animated3d, com trava "never mix with live-action"', a.look === 'animated3d' && /never mix with live-action/.test(a.suffix))

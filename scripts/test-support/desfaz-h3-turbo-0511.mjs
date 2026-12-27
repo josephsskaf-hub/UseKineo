@@ -17,7 +17,9 @@ const SUBTITULO_ANTIGO = 'One idea in. A ready-to-post Short out'
 const CABECALHO_NOVO_3011 = '{(() => { const e = cabecalhoDaEtapa({ pronto: phase === \'done\''
 function cabecalhoSubstituido3011(t, h, file) {
   return rel(file) === 'app/(dashboard)/generate/GenerateClient.tsx' && h.depois.includes(SUBTITULO_ANTIGO) &&
-    !t.includes(SUBTITULO_ANTIGO) && t.split(CABECALHO_NOVO_3011).length === 2
+    !t.includes(SUBTITULO_ANTIGO) && t.split(CABECALHO_NOVO_3011).length === 2 &&
+    // A duplicação só da atribuição preserva uma ocorrência do prefixo JSX.
+    t.split("const e = cabecalhoDaEtapa({ pronto: phase === 'done'").length === 2
 }
 const ROTULO_SELO_0212 = [
   ['                  ? `🤖 ${selectedCost} credits • AI Generated • ${engineSummary}.`', '                  ? `🤖 ${selectedCost} credits • AI Generated • MiniMax H3 Turbo.`'],

@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
+import { execFileSync } from 'node:child_process'
 import vm from 'node:vm'
 import ts from 'typescript'
 
@@ -24,6 +25,10 @@ const jiti = require('jiti')(join(RAIZ, 'scripts', 'x.js'), { alias: { '@': RAIZ
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
 const ARQ = { lib: 'lib/durationFollowsScript.ts', cine: 'app/api/generate-video-cinematic/route.ts', compose: 'app/api/compose/route.ts' }
 const real = Object.fromEntries(Object.entries(ARQ).map(([k, p]) => [k, lf(readFileSync(join(RAIZ, p), 'utf8'))]))
+// b7c3087a6 barrou a clonagem antes de chamar o fornecedor. Preservar a prova e os
+// mutantes anteriores no pai exato, e testar a recusa e a montagem de hoje em separado.
+// A falta do objeto git é falha, nunca autorização para omitir a prova histórica.
+real.composeAnterior = lf(execFileSync('git', ['show', '9a54f4987792d98eafd57bb023d69384dd592c10:' + ARQ.compose], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 16 << 20 }))
 const REGUA = jiti(join(RAIZ, 'lib/cinematic/reguaMultiBloco0912.ts'))
 const LENTA = jiti(join(RAIZ, 'lib/cinematic/vozLentaMultiBloco1112.ts')) // KINEO-VOZ-LENTA-1112 — a fatia da montagem agora também tem o espelho (voz curta)
 const { SUPPORTED_DURATIONS } = jiti(join(RAIZ, 'lib/expandPolicy.ts'))
@@ -116,8 +121,34 @@ async function provas(src) {
   checa(`C Nvidia: a voz do cache é refeita a ×${fator} e acaba antes da imagem (${util} s)`, nv.chamadas.length === 1 && Math.abs(nv.chamadas[0] - fator) < 1e-9 && r1.realAudioDuration < util && fator > 1 && fator <= 1.1)
   checa('C o cache sai de cena (legenda e upload da voz nova) e a voz acelerada não volta à chave', r1.cachedVoiceover === null && r1.vozAceleradaNoMultiBloco1112 === true && r1.audioBuffer?.dur === r1.realAudioDuration)
   checa('C o evento diz que veio do cache e que a voz foi trocada', nv.eventos[0]?.metadata?.do_cache === true && nv.eventos[0]?.metadata?.voz_depois === r1.realAudioDuration && nv.eventos[0]?.metadata?.sem_resintese === null)
+  // A recusa atual deve ocorrer antes da montagem, sem substituição de voz.
+  const ini = src.compose.indexOf('    if (body.use_cloned_voice ===')
+  const fim = src.compose.indexOf('\n    }\n', ini)
+  if (ini < 0 || fim < ini || fim >= src.compose.indexOf('    let vozAceleradaNoMultiBloco1112')) throw Error('recusa de clone ausente ou fora de ordem')
+  const valida = roda(`export function validar(body, avatarMode, hasUserVoice) {
+    const rejectBeforeProviderSubmission = r => ({ ...r, bloqueado: true })
+    const NextResponse = { json: (data, opts) => ({ ...data, ...opts }) }
+    ${src.compose.slice(ini, fim + 6)}
+    return null
+  }`).validar
+  const recusa = valida({ use_cloned_voice: true }, false, false)
+  checa('C clone recusado antes do fornecedor sem substituir a voz', recusa?.bloqueado === true && recusa.status === 422 && recusa.code === 'requested_voice_unavailable' && recusa.qualityCheckFailed === true && recusa.recoverable === true && !/synthesizeTtsFallback|synthesizeWithVoice|narrarPeloPlanoB/.test(src.compose))
+  checa('C narrador, avatar e gravação externa não sofrem a recusa de clone', valida({}, false, false) === null && valida({ use_cloned_voice: true }, true, false) === null && valida({ use_cloned_voice: true }, false, true) === null)
+  for (const tipo of ['hasUserVoice', 'avatarMode']) for (const dur of [30, 36.72]) {
+    const audioBuffer = { dur }
+    const e = mundo({ [tipo]: true, realAudioDuration: dur, cachedVoiceover: null, audioBuffer })
+    const out = await rodar(e.ctx)
+    checa('C protege voz externa ' + tipo + ' de ' + dur + ' s', e.chamadas.length === 0 && e.eventos.length === 0 && out.audioBuffer === audioBuffer && out.realAudioDuration === dur && out.velocidadeDoAudio0912 === 1 && out.vozAceleradaNoMultiBloco1112 === false)
+  }
+  const rodarAnterior = montagem(src.composeAnterior)
+  const nvAnterior = mundo()
+  const rAnterior = await rodarAnterior(nvAnterior.ctx)
+  checa('C histórico cache não impede a troca de voz', nvAnterior.chamadas.length === 1 && Math.abs(nvAnterior.chamadas[0] - fator) < 1e-9 && rAnterior.realAudioDuration < util && rAnterior.cachedVoiceover === null && rAnterior.vozAceleradaNoMultiBloco1112 === true && nvAnterior.eventos[0]?.metadata?.sem_resintese === null)
+  const reserva = mundo({ ttsFallbackUsed: true, cachedVoiceover: null, audioBuffer: { dur: 36.72 } })
+  const rReserva = await rodarAnterior(reserva.ctx)
+  checa('C histórico reserva protegida', reserva.chamadas.length === 0 && rReserva.realAudioDuration === 36.72 && reserva.eventos[0]?.metadata?.sem_resintese === 'voz_reserva' && !rReserva.vozAceleradaNoMultiBloco1112)
   const cl = mundo({ clonedVoiceUsed: true, cachedVoiceover: null, audioBuffer: { dur: 36.72 } })
-  const r2 = await rodar(cl.ctx)
+  const r2 = await rodarAnterior(cl.ctx)
   checa('C voz clonada segue sem re-síntese (evento voz_clonada)', cl.chamadas.length === 0 && r2.realAudioDuration === 36.72 && cl.eventos[0]?.metadata?.sem_resintese === 'voz_clonada' && r2.vozAceleradaNoMultiBloco1112 === false)
   // KINEO-VOZ-LENTA-1112: o caso neutro era 30 s (hoje abaixo de 95% de 35 s, vai para a voz lenta); 34 s cabe e cobre o alvo
   const cabe = mundo({ realAudioDuration: 34, cachedVoiceover: { audioDuration: 34, words: [], voiceoverUrl: 'u' } })
@@ -134,7 +165,8 @@ async function provas(src) {
   const longa = mundo({ realAudioDuration: 30, cachedVoiceover: { audioDuration: 30, words: [], voiceoverUrl: 'u' }, generateTTS: async () => ({ dur: 34.4, length: 1 }) })
   const r6 = await rodar(longa.ctx)
   checa('C voz lenta que passou de (útil − 0,5 s): descartada, fica a do cache', r6.realAudioDuration === 30 && r6.cachedVoiceover !== null && r6.vozAceleradaNoMultiBloco1112 === false && longa.eventos[0]?.metadata?.ficou === false)
-  checa('C a voz acelerada não é gravada no cache', src.compose.includes('const cacheable = !avatarMode && !hasUserVoice && !clonedVoiceUsed && !ttsFallbackUsed && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112'))
+  checa('C hoje a voz acelerada não é gravada no cache', src.compose.includes('const cacheable = !avatarMode && !hasUserVoice && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112'))
+  checa('C a voz acelerada não é gravada no cache', src.composeAnterior.includes('const cacheable = !avatarMode && !hasUserVoice && !clonedVoiceUsed && !ttsFallbackUsed && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112'))
   return { ok, falhas }
 }
 
@@ -148,7 +180,7 @@ const MUTS = [
   ['M4 escolhe a MAIOR que cabe', 'lib', (s) => s.replace('.sort((a, b) => a - b)[0]', '.sort((a, b) => b - a)[0]')],
   ['M5 pode subir o preço', 'lib', (s) => s.replace('Number.isFinite(d) && d < from && d >= args.floorSeconds', 'Number.isFinite(d) && d >= args.floorSeconds')],
   ['M6 capacidade ×1,25', 'lib', (s) => s.replace('export const CAPACIDADE_NATURAL_DA_VOZ_1112 = 1.10', 'export const CAPACIDADE_NATURAL_DA_VOZ_1112 = 1.25')],
-  ['M7 o cache volta a impedir a re-síntese', 'compose', (s) => s.replace("const semResintese0912 = clonedVoiceUsed ? 'voz_clonada'", "const semResintese0912 = cachedVoiceover ? 'cache' : clonedVoiceUsed ? 'voz_clonada'")],
+  ['M7 o cache volta a impedir a re-síntese', 'composeAnterior', (s) => s.replace("const semResintese0912 = clonedVoiceUsed ? 'voz_clonada'", "const semResintese0912 = cachedVoiceover ? 'cache' : clonedVoiceUsed ? 'voz_clonada'")],
   ['M8 o cache fica depois da troca', 'compose', (s) => s.replace('              cachedVoiceover = null // KINEO-FIM-INTEIRO-1112', '              // cachedVoiceover = null')],
   ['M9 a voz acelerada vai ao cache', 'compose', (s) => s.replace(' && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada', ' // a voz acelerada')],
   ['M11 recusa a ×1,10 (35 s com 40 s de fala seria recusado)', 'lib', (s) => s.replace('export const RECUSA_FALA_MAIOR_FATOR_1112 = 1.25', 'export const RECUSA_FALA_MAIOR_FATOR_1112 = 1.10')],
@@ -156,14 +188,18 @@ const MUTS = [
   ['M13 sugere a maior em vez da que cabe', 'lib', (s) => s.replace('const cabe = ofertas.find((d) => d > pedida && fala <= d * fator)', 'const cabe = ofertas[ofertas.length - 1]')],
   ['M15 o modo IA volta a ser recusado (KINEO-IA-ESTRUTURA-SEM-RECUSA-1112)', 'cine', (s) => s.replace(" && faladoPedido2511 !== true && body.script_mode !== 'ai') {", ' && faladoPedido2511 !== true) {')],
   ['M14 recusa cobra (charged true)', 'cine', (s) => s.replace('retryable: false, charged: false }, { status: 422 })\n      }\n    }\n    // #442', 'retryable: false, charged: true }, { status: 422 })\n      }\n    }\n    // #442')],
-  ['M10 a voz clonada passa a ser refeita', 'compose', (s) => s.replace("const semResintese0912 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null", "const semResintese0912 = ttsFallbackUsed ? 'voz_reserva' : null")],
+  ['M16 o cache volta a impedir a re-síntese hoje', 'compose', (s) => s.replace('const semResintese0912 = hasUserVoice || avatarMode ?', "const semResintese0912 = cachedVoiceover ? 'cache' : hasUserVoice || avatarMode ?")],
+  ['M17 o clone passa até o fornecedor', 'compose', (s) => s.replace('if (body.use_cloned_voice === true && !avatarMode && !hasUserVoice)', 'if (body.use_cloned_voice === false && !avatarMode && !hasUserVoice)')],
+  ['M18 tenta regravar a voz externa', 'compose', (s) => s.replace('if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice)', 'if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode)').replace('const semResintese0912 = hasUserVoice || avatarMode ?', 'const semResintese0912 = avatarMode ?')],
+  ['M19 cache da voz acelerada na regra anterior', 'composeAnterior', (s) => s.replace(' && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada', ' // a voz acelerada')],
+  ['M10 a voz clonada passa a ser refeita', 'composeAnterior', (s) => s.replace("const semResintese0912 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null", "const semResintese0912 = ttsFallbackUsed ? 'voz_reserva' : null")],
 ]
 let mortos = 0
 for (const [nome, arq, troca] of MUTS) {
   const mut = troca(real[arq])
   if (mut === real[arq]) { console.log('  MUTANTE NÃO APLICOU: ' + nome); continue }
   let morto
-  try { morto = (await provas({ ...real, [arq]: mut })).falhas.length > 0 } catch { morto = true }
+  try { morto = (await provas({ ...real, [arq]: mut })).falhas.length > 0 } catch (erro) { throw new Error(nome + ': exceção da prova, mutante não demonstrado', { cause: erro }) }
   if (morto) mortos++
   else console.log('  MUTANTE VIVO: ' + nome)
 }

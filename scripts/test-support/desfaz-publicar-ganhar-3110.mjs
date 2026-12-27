@@ -11,6 +11,32 @@ const SEM_MARCA = new Set(["vercel.json"])
 /** Nascidos nesta entrega (sem hunk): listados para inventários de guardiões antigos; o desfaz devolve o texto intacto. */
 export const NOVOS = ["lib/publicarGanhar3110.ts","lib/publicarGanhar3110Server.ts","components/PublishEarnCta.tsx","app/api/cron/remix-reward/route.ts","scripts/test-publicar-ganhar-3110.mjs","scripts/test-support/desfaz-publicar-ganhar-3110.mjs"]
 export const ARQUIVOS = [...Object.keys(DESFAZ), ...NOVOS]
+// As importações de espera e a condição do painel entraram depois do recibo.
+// Reconhecer somente a combinação completa. Voltar a aceitar os trechos antigos
+// continua necessário para as provas feitas sobre a revisão de outubro.
+const EDITOR = 'app/(dashboard)/generate/GenerateClient.tsx'
+const CONTEXTO_ESPERA = [
+  "import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/components/video/FilmReadyNotice1112'",
+  "import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912",
+  "import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912",
+  "import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712",
+  "import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110",
+  "import FirstFilmWaitOffer, { firstFilmWaitOfferVisible } from '@/components/premiere/FirstFilmWaitOffer'",
+].join('\n')
+function reciboDoEditor(hunks, text) {
+  const [imports, card, botao] = hunks
+  const estender = trecho => trecho.replace("import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110", () => CONTEXTO_ESPERA)
+  const novo = [
+    { now: estender(imports.now), before: estender(imports.before) },
+    { now: card.now.replace('{publicVideoId ? <PublishEarnCta', '{publicVideoId && (maisAberto || !umQuadro) ? <PublishEarnCta'), before: card.before },
+    botao,
+  ]
+  const completo = patches => patches.every(h => text.split('\n' + h.now + '\n').length === 2)
+  const antigoExato = completo(hunks)
+  const novoExato = completo(novo)
+  if (antigoExato === novoExato) throw new Error('semPublicarGanhar3110: trecho de editor ausente, misto ou repetido')
+  return novoExato ? novo : hunks
+}
 export function semPublicarGanhar3110(text, rel) {
   text = semK4Sempre0511(text, rel)
   if (typeof text !== 'string') return text
@@ -21,7 +47,8 @@ export function semPublicarGanhar3110(text, rel) {
   if (SEM_MARCA.has(chave) ? !original.replace(/\r\n/g, '\n').includes(hunks[0].now) : !original.includes(MARCA)) return original
   const crlf = original.includes('\r\n')
   let s = '\n' + original.replace(/\r\n/g, '\n') + '\n'
-  for (const h of hunks) {
+  const recibo = chave === EDITOR ? reciboDoEditor(hunks, s) : hunks
+  for (const h of recibo) {
     const parts = s.split('\n' + h.now + '\n')
     if (parts.length !== 2) throw new Error('semPublicarGanhar3110: ' + rel + ' mudou fora da camada (' + (parts.length - 1) + 'x)')
     s = parts.join('\n' + h.before + '\n')

@@ -21,7 +21,21 @@ export function semFichaDoPedido0911(source, file) {
   if (typeof source !== 'string' || !entry) return source
   let t = lf(source)
   if (!t.includes(MARCA)) return source
-  for (const h of entry.hunks) {
+  if (rel(file) === 'app/api/generate-video-cinematic/route.ts' && !entry.hunks.every(h => t.includes(h.after))) {
+    // Variante 27/12. A lista de 25/12 se interpõe entre o comentário e a chamada.
+    // Verificar as três janelas completas, inclusive os vizinhos. Só saem as quatro linhas de 09/11.
+    const lines = t.split('\n')
+    const marks = lines.flatMap((line, i) => line.includes(MARCA) ? [i] : [])
+    const [imp, note, cast, scene] = marks
+    if (marks.length !== 4 || t.split(MARCA).length !== 5 || t.split('elencoComFichaDoPedido').length !== 4 ||
+        cast !== note + 2 ||
+        sha(lines.slice(imp - 1, imp + 2).join('\n')) !== 'cb4608bb8e54c7ed6c62ceda8866b952a286fd24ccaf57509abd1d70f75dea7c' ||
+        sha(lines.slice(note - 1, cast + 2).join('\n')) !== '7f9d9a397a1e56ed7b3ad5e72948c4dfd7576336766813772b155e4da4b60c6c' ||
+        sha(lines.slice(scene - 1, scene + 3).join('\n')) !== '973fa019a69ec9e4b185c258cb4cad424834ac0e786063f53cadacd44597edcd') {
+      throw new Error('desfaz-ficha-do-pedido-0911: variante 27/12 divergente em ' + file)
+    }
+    t = lines.filter((_, i) => !marks.includes(i)).join('\n')
+  } else for (const h of entry.hunks) {
     if (t.split(h.after).length !== 2) throw new Error('desfaz-ficha-do-pedido-0911: trecho ausente ou repetido em ' + rel(file))
     t = t.replace(h.after, () => h.before)
   }

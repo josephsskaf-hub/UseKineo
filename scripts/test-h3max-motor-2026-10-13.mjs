@@ -19,18 +19,20 @@
 //   (7) mutantes: cada regra quebrada fica vermelha, e cada mutante prova que aplicou.
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(ROOT)
-const read = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
+const lerHoje = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
 const ROUTE = 'app/api/generate-video-cinematic/route.ts'
 const ROUTER = 'lib/hollywood/router.ts'
 const COST = 'lib/credits/engineCost.ts'
 const LAUNCH = 'lib/engineLaunch.ts'
-const SRC = {
+// e112ab5f4 é a última revisão do contrato histórico. Nenhum checkout ou fallback.
+const fontes = read => ({
   route: read(ROUTE), router: read(ROUTER), cost: read(COST), launch: read(LAUNCH),
   compose: read('app/api/compose/route.ts'), status: read('app/api/compose/status/[renderId]/route.ts'),
   clipStatus: read('app/api/cinematic-clip-status/route.ts'), retry: read('app/api/retry-hollywood-scene/route.ts'),
@@ -39,7 +41,9 @@ const SRC = {
   landing: read('app/KineoLanding.tsx'), models: read('app/models-pricing/page.tsx'), pricing: read('app/pricing/PricingClient.tsx'),
   catalog: read('lib/growth/enginePageCatalog.ts'), intent: read('lib/growth/engineLandingIntent.ts'), llms: read('app/llms.txt/route.ts'),
   facts: read('lib/kineoFacts.ts'), me: read('app/api/me/credits/route.ts'), label: read('lib/engineLabel.ts'), gate: read('lib/enginePlanGate.ts'),
-}
+})
+const SRC = fontes(p => execFileSync('git',['show','e112ab5f4608065f0a980a35957f94601f8f8f11:' + p], {cwd:ROOT,encoding:'utf8',maxBuffer:32 << 20}).replace(/\r\n/g, '\n'))
+console.log('== Histórico e112ab5f4, seguido do contrato vigente de b7c3087a6 ==')
 
 let fails = 0
 const check = (name, fn) => {
@@ -313,6 +317,96 @@ mut('compose encolhe a cena narrada do H3 Max', 'compose', "if (c && c.engine ==
 mut('H3 Max na régua clássica (3,1 pal/s)', 'speech', '(hollywood|h3|h3max|omni|s25)', '(hollywood|h3|omni|s25)', (sp) => rulesBilling(SRC.route, SRC.compose, SRC.status, sp, SRC.duration, SRC.gate, SRC.label))
 mut('card do /studio sumiu', 'studio', "{ key: 'h3max', paused:", "{ key: 'h3maxx', paused:", (st) => rulesSurfaces({ ...SRC, studio: st }))
 mut('Omni volta ao seletor do /studio', 'studio', "  // KINEO-H3MAX-2026-10-13 — o MiniMax H3 Max entra no lugar que era do Omni", "  { key: 'omni', name: 'Omni Flash' },\n  // KINEO-H3MAX-2026-10-13 — o MiniMax H3 Max entra no lugar que era do Omni", (st) => rulesSurfaces({ ...SRC, studio: st }))
+
+
+// Contratos vigentes. Executamos também os caminhos preservados na árvore em análise.
+// As famílias antigas ainda precisam de preço, selo e recuperação de filmes já feitos.
+const live = fontes(lerHoje)
+check('hoje 1–2 preço, modelos, payload, retomada e status históricos sem perda', () =>
+  rulesPrice(live.cost) && rulesEndpoints(live.router) && rulesPayload(live.route,live.router) &&
+  rulesRetry(live.retry) && rulesPoller(live.clipStatus))
+const regraCobrancaHoje = s => {
+  const alteracao = "muteClipAudio: Boolean(paidKling4EngineUsed) || quality === 'cinematic_h3' || quality === 'cinematic_h3max' /* KINEO-H3MAX-2026-10-13 */ ||"
+  if (s.compose.split(alteracao).length !== 2) return false
+  const semKlingPago = s.compose.replace(alteracao, alteracao.replace('Boolean(paidKling4EngineUsed) || ', ''))
+  return rulesBilling(s.route, semKlingPago, s.status, s.speech, s.duration, s.gate, s.label)
+}
+check('hoje 5 preserva a cobrança, o estorno, o áudio mudo e o selo de pedidos anteriores', () => regraCobrancaHoje(live))
+const acessoHoje = fonte => {
+  const ler = on => load(fonte, {
+    '@/lib/internalAccounts': { isInternalEmail: email => email === 'casa' },
+    './engineLaunch': { H3MAX_PUBLIC: on },
+  }).h3maxVisible
+  const on = ler(true), off = ler(false)
+  return on('externa') && on(null) && on('casa') && !off('externa') && !off(null) && off('casa') &&
+    live.me.includes("import { h3maxVisible } from '@/lib/engineLaunchAccess'") &&
+    live.me.includes('h3max: h3maxVisible(user.email)')
+}
+const access = lerHoje('lib/engineLaunchAccess.ts')
+check('hoje 3 ambos os estados do indicador da conta continuam funcionando', () => acessoHoje(access))
+const politica = lerHoje('lib/cinematic/newFilmPolicy.ts')
+function regraPortaHoje(rota, fonte) {
+  const { retiredVideoModel, unavailableFilm } = load(fonte)
+  const ini = rota.indexOf('    if (retiredVideoModel(body.engine)')
+  const fim = rota.indexOf('    const wantsH3 =', ini)
+  const auth = rota.indexOf('if (body.dry_run === true && !isDryRunAccount(user.email)) {')
+  if (!(auth > 0 && ini > auth && fim > ini && ['    let cost = creditCostForDuration(', '    const claimQuality = wantsS25', '    const hollywoodPath = wantsHollywood', '    const upfrontDebit = await ensureCinematicDebit(cost)'].every(p => rota.indexOf(p) > fim))) return false
+  const decidir = load('import { retiredVideoModel, unavailableFilm } from "@/lib/cinematic/newFilmPolicy"\nexport function recusa(body, NextResponse) {\nconst wantsVeo = body.engine === "veo", wantsSora = body.engine === "sora"\n' +
+    rota.slice(ini,fim) + '\nreturn null\n}', { '@/lib/cinematic/newFilmPolicy': { retiredVideoModel, unavailableFilm } }).recusa
+  const resposta = { json: (info,opts) => ({...info,...opts}) }
+  for (const engine of ['h3','h3max','cinematic_h3max','minimax/h3-max/text-to-video','minimax/h3-max/image-to-video','H3MAX']) {
+    if (!retiredVideoModel(engine)) return false
+    for (const dry_run of [true, false]) {
+      const r = decidir({engine,dry_run},resposta)
+      if (r?.status !== 422 || r.reason !== 'film_engine_unavailable' || r.charged !== false || r.retryable !== false || r.refunded !== false) return false
+    }
+  }
+  return ['seedance','hollywood'].every(engine => decidir({engine}, resposta) === null)
+}
+check('hoje 3 o bloqueio independe do indicador de conta, sem cobrança antes de custo, claim e débito', () => regraPortaHoje(live.route, politica))
+check('hoje 4 canários positivo e negativo do plano antigo continuam distintos, ensaio antes do envio', () => {
+  const bom = dryRun(live.route, live.router, live.timeline, PLANO_35, 35)
+  const ruim = dryRun(live.route, live.router, live.timeline, PLANO_35.map((s,i) => i === 0 ? {...s,seconds:16} : s),35)
+  const inicio = live.route.indexOf('        const dryRunEmails = new Set(')
+  const fim = live.route.indexOf("          await releaseBirthClaim('dry_run_no_charge')\n",inicio)
+  const post = live.route.indexOf('              () => submitToFal(scenePrompt, sceneModel, false, true, hs.seconds, sceneAnchor, undefined, plan.stylized, undefined,')
+  return bom.family === 'h3max' && bom.verdict === 'PASS' && bom.models.every(m => m === 'minimax/h3-max/image-to-video') &&
+    ruim.verdict === 'FAIL' && inicio > 0 && fim > inicio && post > fim && !/family === 'h3/.test(live.route.slice(inicio,fim)) &&
+    live.route.slice(inicio,fim).includes('if (body.dry_run === true && dryRunEmails.has(')
+})
+const offlineAtual = createOfflineLoader()
+const { isPublicFilmEngine } = offlineAtual('lib/create/publicFilmControls1112.ts')
+function seletoresAtuais(s) {
+  const trecho = s.studio.match(/\{ENGINES\.filter\(\(e\) => (isPublicFilmEngine\(e.key\) [^\n]+?)\)\.map\(\(e\) => \{ const pausa =/)
+  if (!trecho) return false
+  const filtro = load('import { isPublicFilmEngine } from "@/lib/create/publicFilmControls1112"\nexport function mostra(e,episodeHandoff,shortStandard) { return ' + trecho[1] + ' }',
+    { '@/lib/create/publicFilmControls1112': { isPublicFilmEngine } }).mostra
+  return ['seedance','hollywood'].every(key => filtro({key},false,null)) &&
+    ['h3','h3max','omni','s25'].every(key => !isPublicFilmEngine(key) && !filtro({key},false,null)) &&
+    s.studio.includes('if (isPublicFilmEngine(e) && !ENGINES.find((x) => x.key === e)?.paused)') &&
+    s.generate.includes('if (isPublicFilmEngine(engine)) {') && s.generate.includes("if (mode === 'cinematic_ai' && !isPublicFilmEngine(aiEngine)) {") &&
+    !/\{\s*key:\s*['"](?:h3max|h3|omni)['"]/.test(s.studio + s.generate + s.models) &&
+    !/\/studio\?engine=(?:h3|omni)/.test(s.landing) && s.landing.includes('{VIDEO_ENGINE_LIST_COPY}') &&
+    s.models.includes("key: 'seedance', name: 'Standard'") && s.models.includes("key: 'hollywood' as const, name: PREMIUM_FILM_ENGINE_OFFER_NAME") &&
+    s.pricing.includes('Standard and Kling 4.0') && !/MiniMax H3/.test(s.pricing + s.llms + s.facts)
+}
+check('hoje 6 abertura de Standard e Kling 4 nas telas sem seletor, URL ou promoção do H3/Omni antigo', () => seletoresAtuais(live))
+// Não marcar uma oferta indexável como válida quando a API já rejeita o motor.
+check('hoje 6 páginas públicas não vendem MiniMax H3 ou H3 Max bloqueados pela rota', () => {
+  const cat = offlineAtual('lib/growth/enginePageCatalog.ts')
+  return ['minimax-h3','minimax-h3-max'].every(slug => !cat.isIndexableEngineSlug(slug) && !cat.ENGINE_SLUGS.includes(slug))
+})
+for (const [nome, src, de, para, regra] of [
+  ['indicador da conta perde o acesso interno', access, 'H3MAX_PUBLIC || isInternalEmail(email)', 'H3MAX_PUBLIC', acessoHoje],
+  ['recusa atual cobra', politica, 'charged: false', 'charged: true', p => regraPortaHoje(live.route,p)],
+  ['a rota volta a aceitar H3', live.route, 'if (retiredVideoModel(body.engine) ||', 'if (retiredVideoModel(body.engine) && false ||', r => regraPortaHoje(r,politica)],
+  ['a montagem volta a soltar a voz do vídeo H3 Max', live.compose, "|| quality === 'cinematic_h3max' /* KINEO-H3MAX-2026-10-13 */ ||", '||', c => regraCobrancaHoje({...live, compose:c})],
+  ['card do Omni reintroduzido', live.studio, "{ key: 'seedance', icon:", "{ key: 'omni', icon:", st => seletoresAtuais({...live, studio:st})],
+  ['card do H3 Max reintroduzido', live.generate, "{ key: 'hollywood', label: kling4PaidName(", "{ key: 'h3max', label: kling4PaidName(", g => seletoresAtuais({...live,generate:g})],
+]) {
+  const alterado = src.replace(de,para)
+  check('M hoje ' + nome, () => alterado !== src && regra(src) === true && regra(alterado) === false)
+}
 
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTODOS PASS')
 process.exit(fails ? 1 : 0)

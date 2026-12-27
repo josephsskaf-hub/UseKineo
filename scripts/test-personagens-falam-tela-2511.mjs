@@ -455,6 +455,7 @@ for (const [label, duration, cartoon, look, original, words, expected] of [
   ['short film at minimum', 15, false, undefined, '', 29, 'characters'],
   ['short film at maximum', 15, false, undefined, '', 45, 'characters'],
 ]) {
+  assert.ok(duration === 15 || duration === 35, 'a amostra não inclui o filme de 30 s da casa')
   const line = n => Array(n).fill('word').join(' ')
   const prompt = '[Pexels: garden] Mira: ' + line(14) + '.\n[Pexels: door] Rowan: ' + line(words - 14) + '.'
   const body = { voice_mode: 'characters', original_idea: original, prompt, look, kids_cartoon: cartoon ? 'fixture' : undefined }
@@ -463,6 +464,8 @@ for (const [label, duration, cartoon, look, original, words, expected] of [
   const context = {
     ...ruler, ...voice, characterVoiceAvailable, textoDoLook, prompt, duration, styleSuffix: '', explicitFilmLook: look,
     body, desenhoInfantil: {ativo: cartoon}, narrationLanguage: {language: 'en'}, user: {email:'fixture@example.invalid'},
+    // Conta externa, roteiro independente de 15 ou 35 s. Não há trecho longo, uma série ou uma Estrela.
+    longaPedida2412: false, falaLonga2412: null, pedidoDoCliente: original || prompt, qualidadeHerdada: null, estrelaAtiva: false,
     parsedScript: parseUserScript(prompt), contaDaCasaExata2511: () => false,
     releaseBirthClaim: async reason => released.push(reason), NextResponse: {json: (data, opts) => ({...opts, data})},
     escreverIdeiaNoServidor: async opts => { writerOptions = opts; await opts.escritor({topic: original || prompt}) },

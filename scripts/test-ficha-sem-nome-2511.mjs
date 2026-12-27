@@ -404,7 +404,7 @@ async function suite(change) {
   { const login = rotaSonda.indexOf("if (!user) return NextResponse.json({ erro: 'nao_e_da_casa' }, { status: 403 })"); assert.ok(login > 0 && login < rotaSonda.indexOf("=== 'ler'"), 'o login antes dos dois modos') }
   assert.ok(/const admissaoLeitura = admitirSonda\(estado, user\.email, chaveDaLeitura\(leitura\), 'ler'\)\n\s+if \(admissaoLeitura !== 'ok'\) return/.test(rotaSonda), 'a trava da leitura antes da leitura')
   assert.ok(rotaSonda.indexOf('admitirSonda(estado, user.email, chaveDaLeitura') < rotaSonda.indexOf('rodarLeituraDaSonda(leitura'))
-  assert.ok(/const admissao = admitirSonda\(estado, user\.email, chaveDaSonda\(pedido\)\)\n\s+if \(admissao !== 'ok'\) return/.test(rotaSonda), 'a trava da folha antes da chamada paga')
+  assert.ok(rotaSonda.includes("const admissao = admitirSonda(estado, user.email, chaveDaSonda(pedido) + ((corpo as { retrato?: unknown }).retrato === true ? '|retrato' : ''))\n  if (admissao !== 'ok') return NextResponse.json({ erro: admissao }, { status: RECUSA[admissao] ?? 400 })"), 'a trava da folha distingue o retrato e recusa antes da chamada paga')
   assert.ok(rotaSonda.indexOf('admitirSonda(estado, user.email, chaveDaSonda') < rotaSonda.indexOf('rodarSondaDaFolha('))
   assert.equal(rotaSonda.match(/\} finally \{\n\s+liberarSonda\(estado\)\n\s+\}/g)?.length, 2, 'a vez é liberada nos dois modos')
   assert.ok(rotaSonda.includes("lerPedidoDeLeitura(corpo, process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')"), 'só o nosso bucket')
@@ -504,6 +504,7 @@ const mutants = [
   [SO, ".replace(/\\/+$/, '')", ''],
   [SO, "/storage/v1/object/public/broll/`", "/storage/v1/object/public/`"], // outro bucket
   [SO, "decidirDaFolha(r.leitura, p.filmeFotorreal, descricao, modoForma, p.tipo), custo_usd: custo, erro: null }\n}\n", "decidirDaFolha(r.leitura, p.filmeFotorreal, descricao, undefined, p.tipo), custo_usd: custo, erro: null }\n}\n"], // a leitura da sonda sem a forma
+  [sondaRoute, "chaveDaSonda(pedido) + ((corpo as { retrato?: unknown }).retrato === true ? '|retrato' : '')", 'chaveDaSonda(pedido)'],
   [sondaRoute, "admitirSonda(estado, user.email, chaveDaLeitura(leitura), 'ler')", 'admitirSonda(estado, user.email, chaveDaLeitura(leitura))'],
   [sondaRoute, '      return NextResponse.json(r, { status: r.erro ? 502 : 200 })\n    } finally {\n      liberarSonda(estado)\n    }', '      return NextResponse.json(r, { status: r.erro ? 502 : 200 })\n    } finally {\n    }'],
   [sondaRoute, "lerPedidoDeLeitura(corpo, process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')", "lerPedidoDeLeitura(corpo, 'https://x')"],

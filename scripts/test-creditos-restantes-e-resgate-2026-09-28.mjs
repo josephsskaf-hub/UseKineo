@@ -167,7 +167,11 @@ function suiteA({ helperSrc, clienteSrc }) {
   const porSegundo = helper.readyCreditsLine({ credits: 60, seconds: 60, quality: 'cinematic_ai', isPaidAccount: true, regra: 'segundo' })
   checa('H1 a regra por segundo acompanha o custo da conta', porSegundo === `enough for about 1 more 60s ${sd} video (60 credits each).`)
   checa('H1 helper nomeia com engineLabelFor', helperCodigo.includes('engineLabelFor(q)'))
-  checa('H2 helper sem número digitado (só 0/1 de comparação)', !/\b(?![01]\b)\d+\b/.test(helperCodigo))
+  // O marcador 2612 fica depois de um import. Remover comentários também no fim da linha,
+  // sem apagar números em literais ou no código que vem antes do comentário.
+  const semAnotacoes = ts.createPrinter({ removeComments: true }).printFile(
+    ts.createSourceFile(HELPER, helperSrc, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS))
+  checa('H2 helper sem número digitado (só 0/1 de comparação)', !/\b(?![01]\b)\d+\b/.test(semAnotacoes))
 
   // Fonte da tela (GenerateClient): o bloco "Your video is ready" até o título.
   // O título "Your video is ready" aparece em 4 lugares do arquivo (2 são
@@ -285,6 +289,13 @@ const semLinha = (src, trecho) =>
     .join('\n')
 const mutantes = [
   {
+    nome: 'MA8 custo digitado na mesma linha de um comentário',
+    suite: 'A',
+    campo: 'helperSrc',
+    muta: (s) => s + '\nconst custoFixo = 35 // KINEO-CREDITO-POR-SEGUNDO-2612\n',
+    exige: 'H2 helper sem número digitado',
+  },
+  {
     nome: 'MA7 a frase perde a regra da conta',
     suite: 'A',
     campo: 'helperSrc',
@@ -361,7 +372,7 @@ for (const m of mutantes) {
     continue
   }
   const r = m.suite === 'A' ? suiteA(fonte) : suiteB(fonte)
-  if (r.falhas.length > 0) {
+  if (r.falhas.length > 0 && (!m.exige || r.falhas.some(f => f.startsWith(m.exige)))) {
     mortos++
     console.log(`✓ mutante morto: ${m.nome} → ${r.falhas[0]}`)
   } else {

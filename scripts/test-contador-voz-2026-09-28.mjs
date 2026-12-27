@@ -11,14 +11,18 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import ts from 'typescript'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rd = (p) => semIdiomasFormatos2410(readFileSync(join(RAIZ, p), 'utf8'), p).replace(/\r\n/g, '\n')
 const semImports = (src) => src.replace(/^import\s[\s\S]*?from\s+'[^']+'\s*;?\s*$/gm, '')
 // expandPolicy RE-EXPORTA MIN_COVERAGE do narrationFit (getter que vira undefined sem o import): os globais juntam só valores definidos.
-const globais = (...mods) => Object.fromEntries(mods.flatMap((m) => Object.entries(m)).filter(([, v]) => v !== undefined))
-const roda = (src, globals = {}) => { const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText; const exp = {}; vm.runInNewContext(js, { exports: exp, console, require: () => ({}), ...globals }); return exp }
+// As dependências seguem os namespaces de cada import, inclusive valores reexportados.
+// Usar os módulos puros reais. Não entregar um objeto vazio que transforme um import
+// em função indefinida e impeça o contador de exercitar a persona escolhida.
+const offline = createOfflineLoader()
+const roda = (src, globals = {}) => { const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText; const exp = {}; vm.runInNewContext(js, { exports: exp, console, require: id => offline(id, join(RAIZ, 'lib')), ...globals }); return exp }
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
@@ -29,11 +33,18 @@ const EP = roda(semImports(rd('lib/expandPolicy.ts')), { ...NF })
 const DFS = roda(rd('lib/durationFollowsScript.ts'))
 const SR = roda(semImports(rd('lib/speechRate.ts')), { ...NF, ...SPX })
 const PER = roda(rd('lib/narration/personas.ts'))
-const NM = roda(semImports(rd('lib/narration/niche-mapping.ts')), { ...PER })
+const NM = roda(rd('lib/narration/niche-mapping.ts'), {
+  require: id => id === './personas' ? PER : offline(id, join(RAIZ, 'lib', 'narration')),
+})
 // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — o contador passou a ler supportedDurationsFor (lib/durationByEngine.ts,
 // módulo puro): o Seedance tem o botão de 15 s. O guardião injeta o módulo real, como faz com os outros.
 const DBE = roda(rd('lib/durationByEngine.ts'))
-const CV = roda(semImports(rd('lib/contadorVoz.ts')), globais(EP, SPX, DFS, SR, NM, NF, DBE))
+const dependencias = {
+  '@/lib/expandPolicy': EP, '@/lib/scriptParser': SPX, '@/lib/durationFollowsScript': DFS,
+  '@/lib/speechRate': SR, '@/lib/narration/niche-mapping': NM, '@/lib/narrationFit': NF,
+  '@/lib/durationByEngine': DBE, '@/lib/narration/personas': PER,
+}
+const CV = roda(rd('lib/contadorVoz.ts'), { require: id => dependencias[id] ?? offline(id, join(RAIZ, 'lib')) })
 
 const palavras = (n) => Array.from({ length: n }, (_, i) => (i % 7 === 0 ? 'mystery' : 'word')).join(' ')
 const reguaDe = (wps) => ({ rate: { family: wps === 2.3 ? 'hollywood' : 'classic', wordsPerSecond: wps, speed: 1, language: 'en', basis: 'estimate' }, persona: null, floorSeconds: 15 })
