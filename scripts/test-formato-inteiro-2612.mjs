@@ -5,7 +5,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const MOD = 'lib/cinematic/formatoInteiro2612.ts', TRAVA = 'lib/cinematic/elencoTrava.ts', TELA = 'lib/cinematic/filmLook2511.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = t => t.replace(/\r\n/g, '\n')
-const NOVO = ' || pedeObraAnimada2612(t)', NA_OBRA = 'lib/cinematic/estiloBlocos2412.ts'
+const NOVO = ' || pedeObraAnimada2612(t, true)', NA_OBRA = 'lib/cinematic/estiloBlocos2412.ts'
 const mundo = (troca = null, semNovo = false) => {
   const L = createOfflineLoader({ source: (rel, t) => {
     let s = lf(t)
@@ -143,6 +143,11 @@ const BONECO_SOLTO = [
   'Skip the 3D characters, keep it natural.', "I didn't like the 3D look of my last video.", 'Personajes en 3D no, por favor.', 'Quita los personajes en 3D.', '3D-Figuren möchte ich nicht.', 'Aucun personnage 3D.', 'Niente personaggi 3D.', 'Żadnych postaci 3D.', 'Никаких 3D персонажей.', '3D-personages wil ik niet.',
   'Math lesson: 3D figures like cubes, spheres and cones.', 'Nail salon ad: flowers with a 3D look.', 'uñas estilo 3D con flores', 'Handgeschnitzte 3D-Figuren aus Holz für den Garten.',
 ]
+// o verbo é do personagem: sinopse comum, nos dois caminhos
+const SINOPSE = [
+  'Un cuento animado sobre un zorro que se pierde y termina encontrando una familia.', 'Un cuento animado sobre un zorro que se pierde y al final termina solo.', 'Um conto animado sobre uma raposa que se perde e acaba encontrando uma família.', 'Una fiaba animata su una volpe che si perde e finisce per trovare una famiglia.',
+  'Un cuento animado sobre una niña que cruza el bosque y es vista por un lobo.', 'Un conte animé sur un renard qui traverse la forêt et est vu par un loup.', 'Ein animierter Kurzfilm über einen Fuchs, der sich verirrt und gesehen wird.', 'Una película animada sobre un niño que construye un robot, y es premiado por su escuela.',
+]
 // a obra animada é uma coisa da história
 const A_OBRA_NA_HISTORIA = [
   "Una película animada cambió la vida de Mara.", "Una película animada fue el regalo de Mara.", "Um filme animado sobre um menino que joga bola foi exibido na praça.",
@@ -172,6 +177,8 @@ function prova(g, comNovo = true) {
   for (const t of CENA_OU_REAL) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'cena ou realismo: ' + t)
   for (const t of NA_DUVIDA_COMO_HOJE) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'na dúvida como hoje: ' + t)
   for (const t of comNovo ? ABRE_COM_A_OBRA : []) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'abre com a obra: ' + t)
+  for (const t of comNovo ? SINOPSE : []) { assert.equal(estilo(g, t), 'animated3d', 'sinopse, pela ideia: ' + t); assert.equal(g.Y.deriveStyleAnchor(t).look, 'animated3d', 'sinopse, no roteiro: ' + t) }
+  for (const t of [...A_OBRA_NA_HISTORIA.filter((x) => /^(?:Una película|Um filme|Un corto)/.test(x)), 'Uma história animada sobre baleias termina e a turma aplaude.']) assert.equal(g.Y.deriveStyleAnchor(t).look, 'animated3d', 'no roteiro a leitura é a de sempre: ' + t)
   for (const t of A_OBRA_NA_HISTORIA) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'a obra está na história: ' + t)
   for (const t of RECUSADO) { assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', '3D recusado: ' + t); assert.equal(estilo(g, t), 'photoreal', '3D recusado, pela ideia: ' + t) }
   for (const t of BONECO_SOLTO) assert.equal(estilo(g, t), 'photoreal', 'boneco solto na ideia: ' + t)
@@ -207,9 +214,9 @@ assert.equal(rota.split(CHAMADA).length - 1, 4); assert.equal(rota.split('textoD
 assert.ok(rota.indexOf('const pedidoTodo2512 =') < rota.indexOf(CHAMADA))
 
 const MUTANTES_DO_NOVO = [
-  [MOD, NOVO, ''], [NA_OBRA, ' && !obraNaHistoria2612(t.slice(fim, fim + 260))', ''],
+  [MOD, NOVO, ''], [NA_OBRA, ' && !(naIdeia && obraNaHistoria2612(t.slice(fim, fim + 260)))', ''], [NA_OBRA, '!(naIdeia && obraNaHistoria2612(', '!(obraNaHistoria2612('], [NA_OBRA, ' && !(EMENDA_2612.test(antes) && RELATIVO_2612.test(antes))', ''],
   [MOD, "import { pedeObraAnimada2612 } from", "import { pedeBoneco3d2612 as pedeObraAnimada2612 } from"],
-  [NA_OBRA, '  if (LOGO_DEPOIS_2612.test(depois)) return true\n', ''], [NA_OBRA, 'if (!DE_QUE_FALA_2612.test(frase.slice(0, m.index))) return true', 'return true'],
+  [NA_OBRA, '  if (LOGO_DEPOIS_2612.test(depois)) return true\n', ''], [NA_OBRA, '!DE_QUE_FALA_2612.test(antes) && ', ''],
 ]
 const MUTANTES = [
   [TRAVA, "typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal", 'ideiaOriginal'],

@@ -132,15 +132,20 @@ const FOI_MOSTRADA_2612 = inteira2612([
 ].join('|'))
 const LOGO_DEPOIS_2612 = /^\s+(?:fue|foi|fut|fu|wurde|war|był\p{L}*|został\p{L}*|werd|cambi(?:a|ó)|mud(?:a|ou)|change[a]?|cambi[aò]|veränderte?|zmieni\p{L}*|verander(?:t|de)|gan(?:a|ó)|ganh(?:a|ou)|gagne|vince|hizo|fez|fit|fece|machte|inspir(?:ó|ou)|llegó|chegou|(?:l|m|t)['’]a\s|a\s+(?:chang|gagn|fait|inspir)\p{L}*|был\p{L}*|изменил\p{L}*)(?!\p{L})/iu
 const DE_QUE_FALA_2612 = /(?<!\p{L})(?:que|qui|quien|quem|donde|onde|où|dove|che|cui|who|that|wo|der|die|das|den|dem|welche[rsn]?|któr\p{L}*|gdzie|котор\p{L}*|где|waarin|waar)(?:\s+(?:no|não|nao|ne|non|nie|niet|nicht|не|se|si|sich|się|lo|la|le|les|o|a|er|sie|es|ele|ela|elle|il))?\s*$/iu
-/** Depois de "que", "qui" ou "która" o verbo é do personagem, e o pedido vale: "un film animé sur une fille qui est vue par tous". */
+const RELATIVO_2612 = /(?<!\p{L})(?:que|qui|quien|quem|donde|onde|où|dove|che|cui|who|that|wo|der|die|das|den|dem|welche[rsn]?|któr\p{L}*|gdzie|котор\p{L}*|где|waarin|waar)(?!\p{L})/iu
+const EMENDA_2612 = /(?<!\p{L})(?:y|e|et|und|i|en|и|and|o|ou|oder|pero|mas|mais|aber|ma)(?:\s+(?:al\s+final|no\s+final|no\s+fim|finalmente|enfin|à\s+la\s+fin|alla\s+fine|am\s+ende|na\s+końcu|luego|depois|puis|poi|dann))?\s*$/iu
+/** Depois de "que", "qui" ou "która" o verbo é do personagem, e o pedido vale: "un film animé sur une fille qui est vue par tous", "un cuento animado sobre un zorro que se pierde y termina encontrando una familia". */
 function obraNaHistoria2612(depois: string): boolean {
   if (LOGO_DEPOIS_2612.test(depois)) return true
   const frase = depois.slice(0, 260).split(/[.!?\n。]/u)[0] ?? ''
-  for (const m of frase.matchAll(new RegExp(FOI_MOSTRADA_2612.source, 'giu'))) if (!DE_QUE_FALA_2612.test(frase.slice(0, m.index))) return true
+  for (const m of frase.matchAll(new RegExp(FOI_MOSTRADA_2612.source, 'giu'))) {
+    const antes = frase.slice(0, m.index)
+    if (!DE_QUE_FALA_2612.test(antes) && !(EMENDA_2612.test(antes) && RELATIVO_2612.test(antes))) return true
+  }
   return false
 }
-/** O texto diz que a obra é animada, sem negar. */
-export function pedeObraAnimada2612(texto: string | null | undefined): boolean {
+/** O texto diz que a obra é animada, sem negar. `naIdeia`: a ideia da pessoa também pode contar uma história em que a obra animada é só uma coisa; no roteiro a leitura é a de sempre. */
+export function pedeObraAnimada2612(texto: string | null | undefined, naIdeia = false): boolean {
   const t = String(texto ?? '')
   if (ESTILO_3D_2612 !== 'public' || !t || comGenteReal2612(t)) return false
   return PEDE_ANIMADO_2612.some(({ re, sinal, crianca, assunto }) => {
@@ -150,7 +155,7 @@ export function pedeObraAnimada2612(texto: string | null | undefined): boolean {
       const fim = (m.index ?? 0) + m[0].length
       const depois = t.slice(fim, fim + 60), resto = depois.split(/[.,;:!?\n،。]/u)[0] ?? '', pergunta = depois[resto.length] === '?'
       const cabeca = naCabeca2612(t, m.index ?? 0)
-      if (cabeca !== 'nao' && (cabeca === 'com verbo' || (!pergunta && !EM_CENA_2612.test(resto) && !obraNaHistoria2612(t.slice(fim, fim + 260)))) && !RECUSA_2612.test(depois) && !NEGA_DEPOIS_2612.test(resto)) return true
+      if (cabeca !== 'nao' && (cabeca === 'com verbo' || (!pergunta && !EM_CENA_2612.test(resto) && !(naIdeia && obraNaHistoria2612(t.slice(fim, fim + 260))))) && !RECUSA_2612.test(depois) && !NEGA_DEPOIS_2612.test(resto)) return true
     }
     return false
   })

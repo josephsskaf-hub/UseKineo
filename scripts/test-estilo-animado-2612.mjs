@@ -70,7 +70,7 @@ const MUTANTES = [
   muda(EST, "$" + "{LIGA}){0,3}\\s+animad[oa]s?$" + "{DE_QUEM_PEDE}", "$" + "{LIGA}){0,3}\\s+animad[oa]s?"), muda(EST, '(?!\\s+(?:por|pel[oa]s?)\\s)', ''),
   muda(EST, ' || comGenteReal2612(t)) return false', ') return false'), muda(EST, '(?:(?:en|em|in|im|w|в|no|au|dans\\s+le)\\s+)?', '(?:(?:en|em|in|im|w|в|no|au|con|com|dans\\s+le)\\s+(?:una\\s+)?)?'),
   muda(EST, '(!pergunta && ', '('), muda(EST, ' && !EM_CENA_2612.test(resto)', ''), muda(EST, "cabeca === 'com verbo' || ", ''), muda(EST, '!RECUSA_2612.test(depois) && ', ''), muda(EST, '|cort(?:it)?os?|', '|cortit?os?|'), muda(EST, 'COM_ESTILO_2612 = inteira2612(String.raw' + String.fromCharCode(96) + 'estilo|', 'COM_ESTILO_2612 = inteira2612(String.raw' + String.fromCharCode(96) + 'como|estilo|'),
-  muda(INTEIRO, ' || pedeObraAnimada2612(t) ? ', ' ? '),
+  muda(INTEIRO, ' || pedeObraAnimada2612(t, true) ? ', ' ? '),
   muda(ESC, '  let t = guardaFicha2612(plano)\n', '  let t = plano\n'), muda(ESC, '  t = devolveFicha2612(t)\n', ''),
 ]
 let mortos = 0

@@ -105,5 +105,5 @@ export function formatoDoPedidoInteiro2612(pedido: unknown, modo: ModoFormatoInt
   if (acha(t, BLOCOS)) return 'Roblox-style 3D animated film'
   if (acha(t, ANIME)) return 'anime style'
   // ESTILO-ANIMADO-2612 — "cortometraje infantil animado en 3D", "un cuento infantil en 3D", "conte pour enfants animé": a palavra de gênero no meio escapava da lista acima
-  return acha(t, DESENHO) || pedeObraAnimada2612(t) ? '3D animated film' : ''
+  return acha(t, DESENHO) || pedeObraAnimada2612(t, true) ? '3D animated film' : ''
 }
