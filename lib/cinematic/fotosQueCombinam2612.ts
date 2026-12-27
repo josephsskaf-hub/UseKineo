@@ -11,7 +11,7 @@
 import { chamarCritico, type ChamadaDoCritico, type EntradaCritico, type RelatoCriticoStill } from '@/lib/cinematic/criticoStill'
 import { fichaDaFolha2612, type EixoDaAparencia2612 } from '@/lib/cinematic/aparenciaDaFolha2612'
 import { lerAncorasDaFolha } from '@/lib/cinematic/elencoTrava'
-import { PERSONAGEM_FOLHA_USD, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
+import { PERSONAGEM_FOLHA_USD, PERSONAGEM_STILL_USD, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { comFotosDasCenas2512 } from '@/lib/cinematic/fotosDasCenas2512'
 import { descricaoParaOJuiz, julgarAFolha, lerAFolha, type ChamadaDaFolha, type RelatoDaFolha } from '@/lib/cinematic/juizDaFolha2411'
 import { FOLHA_NA_FOTO_2612, comFolhaDoObjeto2612, comObjeto2512, objetoNaFoto2612, type ObjetoDaHistoria2512 } from '@/lib/cinematic/objetoDaHistoria2512'
@@ -89,21 +89,26 @@ export async function conferirFolha2612(a: { ficha: FichaDePersonagem; url: stri
     const { url, leitura, veredito } = j.ficou, daRoupa = veredito.tracos === 'traco' && leitura.tracos.some((t) => t.categoria === 'clothing' && veredito.ausentes.includes(t.traco))
     const eixos: EixoDaAparencia2612[] = [...(veredito.aparencia ?? []).map((x) => x.eixo), ...(daRoupa ? ['roupa' as const] : [])]
     // a roupa que se vê: a leitura de âncoras de sempre, sem dizer a ela a roupa que o texto pedia
-    const roupa = daRoupa ? (await (deps.ancoras ?? lerAncorasDaFolha)({ ...a.ficha, canonica: `${a.ficha.nome}, a person` }, url).catch(() => null))?.roupa : null
+    const lida = daRoupa ? (await (deps.ancoras ?? lerAncorasDaFolha)({ ...a.ficha, canonica: `${a.ficha.nome}, a person` }, url).catch(() => null))?.roupa : null
+    // a peça do texto que a folha mostra e a leitura não citou continua no texto: o fone que ela usa na história não some porque a calça saiu de outra cor
+    const nucleo = (t: string) => (t.split(/\s+with\s+/i)[0].match(/[\p{L}-]+$/u)?.[0] ?? t).toLowerCase(), ficam = leitura.tracos.filter((t) => t.categoria === 'clothing' && t.visivel !== 'no' && !String(lida ?? '').toLowerCase().includes(nucleo(t.traco))).map((t) => t.traco)
+    const roupa = lida ? [lida, ...ficam].join(', ') : null
     const canonica = fichaDaFolha2612(a.ficha.canonica, descricaoParaOJuiz(a.ficha), eixos, leitura.aparencia, roupa)
     return { ...como, url, ficha: canonica === a.ficha.canonica ? null : { ...a.ficha, canonica }, eixos, relato: j.relato }
   } catch { return como }
 }
 
 /** O que o evento e o registro do filme guardam: só códigos e números, nunca texto nem endereço. */
-export function relatoDasFotos2612(a: { objeto: FolhaDoObjeto2612 | null; pessoas: readonly FolhaConferida2612[]; fotos: ReadonlyArray<string | null | undefined>; daFolha: ReadonlySet<string>; onde: ReadonlyMap<number, 'ele' | 'outro'> | null; relatos: ReadonlyArray<Pick<RelatoCriticoStill, 'cena' | 'tentativas'>> }) {
+export function relatoDasFotos2612(a: { objeto: FolhaDoObjeto2612 | null; pessoas: readonly FolhaConferida2612[]; fotos: ReadonlyArray<string | null | undefined>; daFolha: ReadonlySet<string>; onde: ReadonlyMap<number, 'ele' | 'outro'> | null; relatos: ReadonlyArray<Pick<RelatoCriticoStill, 'cena' | 'tentativas'>>; /** os do caminho com personagem, em que a foto refeita custa mais */ comPessoa?: ReadonlyArray<Pick<RelatoCriticoStill, 'cena' | 'tentativas'>> }) {
+  // a foto refeita porque nasceu deitada: fora do teto desta peça, contada à parte
+  const refeitas = (rs: ReadonlyArray<Pick<RelatoCriticoStill, 'cena' | 'tentativas'>>) => rs.reduce((s, r) => s + r.tentativas.filter((t, i) => i > 0 && t.origem === 'regerada' && r.tentativas[i - 1].olhar?.deitada === true).length, 0), todas = refeitas(a.relatos), caras = refeitas(a.comPessoa ?? [])
   // a estimativa do juiz conta a folha refeita a US$ 0,015; aqui vale o que a fal cobra
   const daPessoa = (r: RelatoDaFolha | null) => { const usd = r?.custo_usd ?? 0; return usd >= PERSONAGEM_FOLHA_USD ? { refez: true, usd: usd - PERSONAGEM_FOLHA_USD + IMAGEM_USD_2612 } : { refez: false, usd } }
   const pessoas = a.pessoas.map((p) => ({ ...daPessoa(p.relato), passou: p.relato?.serve === true, trocou: p.url !== p.lida, eixos: p.eixos, texto_acompanhou: p.ficha !== null, tracos: p.relato?.tracos ?? null, meio: p.relato?.meio ?? null, na_1a: p.relato?.aparencia_1 ?? [] }))
   return {
     versao: FOTOS_QUE_COMBINAM_2612_VERSAO, folha_do_objeto: a.objeto?.motivo ?? null, folha_do_objeto_problemas: a.objeto?.problemas ?? [], pessoas: pessoas.map(({ usd: _usd, ...p }) => p),
     cenas_com_o_objeto: [...(a.onde?.keys() ?? [])].map((i) => i + 1), fotos_com_a_folha: a.fotos.flatMap((f, i) => (f && a.daFolha.has(f) ? [i + 1] : [])), fotos_de_fora: a.fotos.flatMap((_f, i) => (a.onde?.get(i) === 'outro' ? [i + 1] : [])),
-    fotos_deitadas: a.relatos.flatMap((r) => r.tentativas.filter((t) => t.olhar?.deitada).map(() => r.cena)),
+    fotos_deitadas: a.relatos.flatMap((r) => r.tentativas.filter((t) => t.olhar?.deitada).map(() => r.cena)), deitadas_refeitas: todas, custo_das_deitadas_usd: Math.round((caras * PERSONAGEM_STILL_USD + (todas - caras) * IMAGEM_USD_2612) * 1e4) / 1e4,
     imagens_a_mais: (a.objeto ? 1 : 0) + pessoas.filter((p) => p.refez).length, custo_a_mais_usd: Math.round(((a.objeto?.custoUsd ?? 0) + pessoas.reduce((s, p) => s + p.usd, 0)) * 1e4) / 1e4,
   }
 }

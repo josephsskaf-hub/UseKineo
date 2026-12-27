@@ -10224,7 +10224,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const combinaram2612 = typeof combinam2612 !== 'undefined' && combinam2612 ? (() => {
       const relatos = [...bancoProvaCriticoFlux, ...(bancoProvaFolha?.relatos ?? [])], fotos = kling4ApprovedStills, daFolha = fotosDaFolha2612
       const onde = folhaDoObjeto2612?.url && objeto2512 ? objetoNasCenas2612({ textos: classicScenePrompts, fotos, objeto: objeto2512, daFolha, relatos }) : null
-      const relato = relatoDasFotos2612({ objeto: folhaDoObjeto2612, pessoas: conferidas2612, fotos, daFolha, onde, relatos })
+      const relato = relatoDasFotos2612({ objeto: folhaDoObjeto2612, pessoas: conferidas2612, fotos, daFolha, onde, relatos, comPessoa: bancoProvaFolha?.relatos ?? [] })
       void writeServerEvent({ name: FOTOS_QUE_COMBINAM_EVENTO_2612, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, ...relato } }).catch(() => false)
       return { folha: folhaDoObjeto2612?.url ?? null, onde, relato }
     })() : null

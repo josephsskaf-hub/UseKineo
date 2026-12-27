@@ -33,7 +33,7 @@ export function aparenciaDaResposta2612(raw: string): AparenciaVista2612 | null 
 // ═══ O que o TEXTO diz ═══
 const LONGO = 'waist-length|hip-length|knee-length|floor-length|long', MEDIO = 'shoulder-length|collar-length|medium-length|mid-length', CURTO = 'chin-length|jaw-length|ear-length|short', RENTE = 'close-cropped|closely cropped|cropped|buzzed|shaved|shaven'
 /** A cor escrita e as que a foto pode mostrar por ela, com a luz do estúdio. A mais longa primeiro: "strawberry blonde" não é "blonde". */
-const CORES: ReadonlyArray<readonly [string, readonly Cor[]]> = [['salt-and-pepper', ['grey', 'black', 'white']], ['strawberry blonde?', ['blonde', 'red']], ['(?:dirty|dark) blonde?', ['blonde', 'brown']], ['light brown|sandy|honey', ['brown', 'blonde']], ['dark brown', ['brown', 'black']], ['jet[- ]black|raven|black', ['black', 'brown']],
+const CORES: ReadonlyArray<readonly [string, readonly Cor[]]> = [['salt-and-pepper', ['grey', 'black', 'white']], ['strawberry[- ]blonde?', ['blonde', 'red']], ['(?:dirty|dark)[- ]blonde?', ['blonde', 'brown']], ['(?:white|platinum|ash|golden|honey|light|pale)[- ]blonde?', ['blonde', 'white']], ['(?:light|golden)[- ]brown|sandy|honey', ['brown', 'blonde']], ['reddish[- ]brown', ['red', 'brown']], ['dark[- ]brown', ['brown', 'black']], ['jet[- ]black|raven|black', ['black', 'brown']],
   ['chestnut|auburn|copper', ['red', 'brown']], ['brown|brunette', ['brown', 'black']], ['platinum|blonde?|golden', ['blonde', 'white']], ['ginger|red', ['red']], ['silver|gr[ae]y', ['grey', 'white']], ['snow-white|white', ['white', 'grey']], ['dark', ['black', 'brown']], ['blue|green|pink|purple|teal|turquoise|violet|orange', ['other']]]
 const TIPOS: ReadonlyArray<readonly [string, Tipo]> = [['curly|coily|kinky|frizzy|curls|coils|ringlets|afro', 'curly'], ['wavy|waves', 'wavy'], ['straight|sleek', 'straight']]
 /** Palavra que pode vir junto e não diz comprimento, cor nem tipo. Fora desta lista a frase para ali. */
@@ -63,13 +63,15 @@ function cabeloNoTrecho(d: string): CabeloDoTexto2612 | null {
   if (!m && !a) return null
   const trecho = (m ? m[0] : (a as RegExpExecArray)[0]).trim(), t = trecho.replace(/-haired$/i, '').replace(/(?<=(?:long|short|curly|wavy|straight|black|brown|blonde?|red|gr[ae]y|silver|white|dark))-(?=(?:curly|wavy|straight|black|brown|blonde?|red|white|dark)\b)/gi, ' ')
   // duas frases de cabelo que não dizem o mesmo ("long on top, short at the sides"; a trança e a franja): na dúvida, só a cor
-  const longo = tem(t, LONGO) || /(?:waist|hips?|knees?|back|chest)$/i.test(t), curto = tem(t, CURTO) || /cut (?:very )?short$|(?:chin|jaw|ears?)$/i.test(t) || tem(t, 'bob'), rente = tem(t, `${RENTE}|buzz cut|crew cut|pixie cut`), medio = tem(t, MEDIO) || /(?:shoulders?|neck)$/i.test(t)
+  const passa = /(?:past|below|over)\s+(?:her|his|their|the)\s+shoulders?$/i.test(t), longo = tem(t, LONGO) || passa || /(?:waist|hips?|knees?|back|chest)$/i.test(t), curto = tem(t, CURTO) || /cut (?:very )?short$|(?:chin|jaw|ears?)$/i.test(t) || tem(t, 'bob'), rente = tem(t, `${RENTE}|buzz cut|crew cut|pixie cut`), medio = tem(t, MEDIO) || (!passa && /(?:shoulders?|neck)$/i.test(t))
   const preso = !!tem(t, `${PRESO}|tied|pulled|pinned|gathered`) || todas.filter((x) => tem(x[0], `${LONGO}|${MEDIO}|${CURTO}|${RENTE}`)).length > 1
   const ditos = [longo && 'longo', medio && 'medio', rente ? 'rente' : curto && 'curto'].filter(Boolean) as Comprimento[]
   const comprimento = /^(?:completely )?bald/i.test(t) ? 'sem' : preso || ditos.length !== 1 ? null : ditos[0]
   // duas cores ("black and white hair", "dark brown hair with grey") valem as duas; cor que só aparece dentro de outra maior já saiu com ela
   let resto = t; const cores: Cor[] = [], nomes: string[] = []
-  for (const [p, quais] of CORES) { const achada = tem(resto, p); if (achada) { cores.push(...quais); nomes.push(achada); resto = resto.replace(achada, ' ') } }
+  // com mechas ("gray-streaked dark hair", "black hair with silver streaks") a foto pode mostrar uma cor ou a outra: a cor não julga
+  const mechas = !!m && /streak|fleck|highlight|tipped|ombr[eé]|balayage|two-tone|roots/i.test(d.slice(Math.max(0, m.index - 24), m.index + m[0].length + 44))
+  if (!mechas) for (const [p, quais] of CORES) { const achada = tem(resto, p); if (achada) { cores.push(...quais); nomes.push(achada); resto = resto.replace(achada, ' ') } }
   const tipos = TIPOS.filter(([p]) => tem(t, p)).map(([, x]) => x)
   return { trecho, solto: !m, comprimento, cheio: !!tem(t, 'big|large|huge|voluminous|full|thick|fluffy|bushy|wild|unruly|afro'), cores: [...new Set(cores)], cor: nomes.join(' and '), tipo: tipos.length === 1 && !preso ? tipos[0] : null }
 }
@@ -120,6 +122,28 @@ export function faltaNaAparencia2612(descricao: string, vista: AparenciaVista261
   return falta
 }
 
+// ═══ A roupa no texto ═══
+/** O pedaço que traz uma destas palavras fala do corpo: nunca sai junto com a roupa. */
+const DO_CORPO = 'hair|haired|curls?|braids?|plaits?|ponytails?|pigtails?|buns?|locs|dreadlocks|afro|beards?|bearded|mou?staches?|sideburns|stubble|eyes?|eyed|eyebrows?|eyelashes|skin|skinned|complexion|faces?|faced|cheeks?|cheekbones|nose|lips?|mouth|teeth|smile|chin|jaw|forehead|scars?|scarred|freckles?|freckled|tattoos?|tattooed|birthmarks?|moles?|dimples?|wrinkles?|build|years?|aged'
+const PECA = '(?:t-)?shirts?|blouses?|(?:sun)?dress(?:es)?|skirts?|trousers|pants|jeans|denim|shorts|overalls|dungarees|leggings|tights|stockings|socks|(?:over|rain)?coats?|jackets?|blazers?|(?:waist)?vests?|waistcoats?|sweaters?|jumpers?|cardigans?|hood(?:ie)?s?|(?:space|swim|wet)?suits?|uniforms?|scrubs|robes?|gowns?|tunics?|cloaks?|capes?|shawls?|ponchos?|kimonos?|saris?|togas?|aprons?|boots?|shoes?|sneakers|sandals|slippers|heels|gloves?|mittens|belts?|sash(?:es)?|ties?|(?:head)?scar(?:f|ves)|bandanas?|hats?|caps?|berets?|beanies?|bonnets?|helmets?|crowns?|tiaras?|veils?|hijabs?|turbans?|headbands?|headphones?|headset|(?:sun|eye)?glasses|spectacles|goggles|masks?|necklaces?|earrings?|bracelets?|rings?|watch(?:es)?|brooch(?:es)?|badges?|armou?r|sleeves?|collars?|cuffs?|buttons?|pockets?|zippers?|trims?|linings?|laces?|straps?|hems?|lapels?|patches|epaulettes|embroidery|fringes?|buckles?'
+const SO_COR = new RegExp(`^(?:an?\\s+)?(?:${CORES.map(([p]) => p).join('|')}|yellow|navy|beige|cream|tan|olive|khaki)$`, 'iu')
+/** Onde está a roupa que o texto veste na pessoa, do começo dela ao fim: o que vem depois de "wearing", e só enquanto é roupa. Em "wearing a red dress, with long black hair and a scar on her chin" é "a red dress".
+ *  Palavra que o código não conhece encerra a roupa ali; o corpo logo no começo ("wearing her hair in braids") = null, e ninguém mexe no texto. */
+export function roupaDoTexto2612(texto: string): readonly [number, number] | null {
+  const m = /(?<![\p{L}])wearing\s+/iu.exec(texto)
+  if (!m) return null
+  const ini = m.index + m[0].length, partes = texto.slice(ini).split(/[;."“”\n]/)[0].split(/(\s*,\s*(?:(?:and|with)\s+)?|\s+and\s+(?:with\s+)?|\s+with\s+)/i)
+  // o núcleo do pedaço vem antes da preposição: "a scarf over his beard" é cachecol, "a scar on her chin" é cicatriz
+  const tipo = (p: string): 'corpo' | 'peca' | 'cor' | 'outro' => { const n = p.split(/\s+(?:on|over|under|around|round|across|in|inside|of|at|to|up|down|from|near|behind|beneath|below|above|against|that|which|who|whose)\s/i)[0].trim(); return tem(n, DO_CORPO) ? 'corpo' : /^(?!matching|flowing|fitting)\p{L}+ing\s/iu.test(n) ? 'outro' : tem(n, PECA) ? 'peca' : SO_COR.test(n) ? 'cor' : 'outro' }
+  let fim = 0, anda = 0
+  for (let k = 0; k < partes.length; k += 2) {
+    const t = tipo(partes[k]); anda += (k ? partes[k - 1].length : 0) + partes[k].length
+    if (t === 'corpo' || (t === 'outro' && k > 0)) break
+    if (t !== 'cor') fim = anda
+  }
+  return fim ? [ini, ini + texto.slice(ini, ini + fim).trimEnd().length] : null
+}
+
 // ═══ A folha que ficou manda no texto ═══
 /** O cabelo que a folha mostra, em poucas palavras. null = não dá para dizer. */
 export function cabeloVisto2612(v: AparenciaVista2612): string | null {
@@ -136,7 +160,11 @@ export function fichaDaFolha2612(canonica: string, descricao: string, eixos: rea
   if (eixos.includes('cabelo') && vista) {
     const c = cabeloDoTexto2612(descricao), frase = cabeloVisto2612(vista)
     const nome = !!c && /^(?:brunette|redhead)$/i.test(c.trecho)
-    if (c && frase && canonica.includes(c.trecho)) { if (c.solto) { troca(nome ? c.trecho : `${c.trecho} `, nome ? 'person' : ''); ancora.push(frase) } else troca(c.trecho, frase) }
+    // o adjetivo ("bald") sai com a vírgula ou o "and" dele, e o cabelo que se vê entra como âncora; não deu para tirá-lo inteiro, o texto fica como estava
+    if (c && frase && canonica.includes(c.trecho)) {
+      if (!c.solto) troca(c.trecho, frase)
+      else { const sem = nome ? nova.split(c.trecho).join('person') : [`, ${c.trecho}`, `${c.trecho} and `, `${c.trecho}, `, `${c.trecho} `].reduce((t, p) => t.split(p).join(''), nova); if (!sem.includes(c.trecho)) { nova = sem; ancora.push(frase) } }
+    }
   }
   if (eixos.includes('idade') && vista?.idade) {
     const i = idadeDoTexto2612(descricao), anos = Math.round((vista.idade[0] + vista.idade[1]) / 2)
@@ -144,7 +172,8 @@ export function fichaDaFolha2612(canonica: string, descricao: string, eixos: rea
     if (i?.trecho && i.de >= 18 && anos >= 18 && canonica.includes(i.trecho)) troca(i.trecho, /-old$/i.test(i.trecho) ? `${anos}-year-old` : `about ${anos} years old`)
   }
   const vestida = String(roupa ?? '').replace(/^wearing\s+/i, '').trim()
-  if (eixos.includes('roupa') && vestida) nova = nova.replace(/(?<![\p{L}])wearing\s[^;"]+/iu, () => `wearing ${vestida}`)
+  const onde = eixos.includes('roupa') && vestida ? roupaDoTexto2612(nova) : null
+  if (onde) nova = nova.slice(0, onde[0]) + vestida + nova.slice(onde[1])
   if (!ancora.length) return nova
   const [antes, ...depois] = nova.split('; ')
   return [antes, `appearance anchors: ${ancora.join(', ')}`, ...depois].join('; ')
