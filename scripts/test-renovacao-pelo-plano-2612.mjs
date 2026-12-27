@@ -40,15 +40,15 @@ const cenas = {
   },
   // depois de subir ou descer: o acerto da troca entra na fatura seguinte e não muda a cota. Na primeira hora do mês, vale o plano em que a conta está
   depoisDaTroca: async (troca) => {
-    const ciclo = (m, pago) => { m.sub.latest_invoice.status = 'paid'; return m.avisa({ id: 'in_' + Math.random(), billing_reason: 'subscription_cycle', subscription: 'sub_1', amount_paid: pago, currency: 'usd', created: Math.floor(m.hora.agora / 1000) }) }
+    const ciclo = (m, pago) => { m.sub.latest_invoice.status = 'paid'; return m.avisa({ id: m.sub.latest_invoice.id, billing_reason: 'subscription_cycle', subscription: 'sub_1', amount_paid: pago, currency: 'usd', created: Math.floor(m.hora.agora / 1000) }) }
     for (const [de, para, acerto, cota] of [['starter', 'pro', 1500, 320], ['starter', 'pro', 2000, 320], ['basic', 'pro', 700, 320], ['pro', 'starter', -300, 40], ['pro', 'starter', -900, 40], ['basic', 'starter', -100, 40], ['pro', 'basic', -1000, 150]]) {
-      const m = mundo({ troca, conta: { plan: de, video_credits: 0 } }), preco = m.L('lib/checkoutPricing.ts').TIER_PRICES[para].usd, nome = [de, para, acerto].join(' '); assert.equal((await m.clica(para)).status, 200); m.perfil.video_credits = 0
+      const m = mundo({ troca, conta: { plan: de, video_credits: 0 } }), preco = m.L('lib/checkoutPricing.ts').TIER_PRICES[para].usd, nome = [de, para, acerto].join(' '); assert.equal((await m.clica(para)).status, 200); assert.equal(m.perfil.plan, para); m.perfil.video_credits = 0
       m.vira(); assert.equal((await ciclo(m, preco + acerto)).status, 200); assert.deepEqual(m.fim(), [para, cota, para], nome); m.perfil.video_credits = 0; m.vira(); await ciclo(m, preco); assert.equal(m.perfil.video_credits, cota, nome + ': e no mês seguinte')
     }
     // desceu na primeira hora: a fatura nasceu com o preço do Studio, e o dinheiro dele volta como crédito. A cota é a do Starter
     { const m = mundo({ troca, conta: { plan: 'pro', video_credits: 0 } }); m.vira(); m.hora.agora += 20 * MIN; await m.clica('starter'); await ciclo(m, 3900); assert.deepEqual(m.fim(), ['starter', 40, 'starter']) }
-    // subiu na primeira hora: a fatura nasceu com o preço do Starter, e a diferença vem depois. A cota é a do Studio, uma vez
-    { const m = mundo({ troca, conta: { plan: 'starter', video_credits: 0 } }); m.vira(); await m.clica('pro'); await ciclo(m, 900); assert.deepEqual(m.fim(), ['pro', 320, 'pro']) }
+    // subir na primeira hora espera a cobrança do mês (SUBIDA-MES-NOVO-2612): entra a cota do Starter, e a subida leva à do Studio, uma vez
+    { const m = mundo({ troca, conta: { plan: 'starter', video_credits: 0 } }); m.vira(); assert.equal((await m.clica('pro')).body.error, 'renewal_in_progress'); await ciclo(m, 900); assert.deepEqual(m.fim(), ['starter', 40, 'starter']); assert.equal((await m.confirma('pro')).status, 200); assert.deepEqual(m.fim(), ['pro', 320, 'pro']) }
   },
   // a troca para o Starter depois da renovação recusada: a cota é a que a tela mostrou, com crédito guardado na Stripe ou sem
   resgate: async (troca) => {

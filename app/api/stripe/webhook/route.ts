@@ -2997,11 +2997,10 @@ export async function POST(req: NextRequest) {
               break
             }
           }
-          // KINEO-TROCA-BUSINESS-2026-10-10 — a ÚNICA exceção: a subida para o Business cobra a proration AGORA (rota
-          // change-plan, 'always_invoice'), e os créditos da diferença só nascem AQUI, com esta fatura paga. A decisão
-          // (lib/billing/trocaBusiness.ts) lê a metadata VIVA da assinatura: tier business + carimbo da troca + fatura
-          // com cobrança, criada depois do carimbo. Qualquer outra fatura de troca segue sem crédito, como sempre.
-          // Idempotente por troca (troca_business_granted:<assinatura>:<carimbo>, razão em `events`).
+          // SUBIDA-MES-NOVO-2612 — a outra exceção: subir de plano cobra na hora (rota change-plan, 'always_invoice' com o mês
+          // novo começando no dia). O plano e os créditos entram com esta fatura paga, pela mesma função que a rota chama assim
+          // que a Stripe responde: quem chegar primeiro concede, uma vez por troca. A decisão (lib/billing/trocaBusiness.ts) lê
+          // as marcas que a fatura guardou da assinatura. Qualquer outra fatura de troca segue sem crédito, como sempre.
           const trocaSubscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : null
           if (trocaSubscriptionId) {
             entitlementPending = true
@@ -3010,61 +3009,48 @@ export async function POST(req: NextRequest) {
               trocaSubscription = await stripe.subscriptions.retrieve(trocaSubscriptionId)
             } catch (err) {
               const msg = err instanceof Error ? err.message : String(err)
-              throw new RetryableEntitlementError(`Failed to load subscription for Business upgrade (${trocaSubscriptionId}): ${msg}`)
+              throw new RetryableEntitlementError(`Failed to load subscription for plan upgrade (${trocaSubscriptionId}): ${msg}`)
             }
             const trocaDecision = businessUpgradeGrantDecision({
               billingReason,
-              invoice: { total: invoice.total, created: invoice.created, subscription_details: invoice.subscription_details }, // TROCA-SOBE-E-DESCE-2612 — a fatura diz por qual subida ela cobrou
+              invoice: { created: invoice.created, subscription_details: invoice.subscription_details }, // TROCA-SOBE-E-DESCE-2612 — a fatura diz por qual subida ela cobrou
               subscription: { id: trocaSubscription.id, metadata: trocaSubscription.metadata },
             })
             const trocaUserId = trocaSubscription.metadata?.supabase_user_id ?? null
-            const trocaCustomerId = typeof trocaSubscription.customer === 'string' ? trocaSubscription.customer : trocaSubscription.customer?.id ?? null
             if (!trocaDecision.grant || !trocaUserId) {
               entitlementConfirmed = true
               entitlementPending = false
-              if (trocaDecision.grant || trocaDecision.reason !== 'not_business_upgrade') console.warn('[stripe webhook] subscription_update invoice without Business grant:', invoice.id, trocaSubscriptionId, trocaDecision.grant ? 'no_owner' : trocaDecision.reason)
+              if (trocaDecision.grant || trocaDecision.reason !== 'not_business_upgrade') console.warn('[stripe webhook] subscription_update invoice without upgrade grant:', invoice.id, trocaSubscriptionId, trocaDecision.grant ? 'no_owner' : trocaDecision.reason)
               break
             }
             if (!stripeSubscriptionKeepsAccess(trocaSubscription.status) || await isProtectedProfile(supabase, { userId: trocaUserId })) {
               entitlementConfirmed = true
               entitlementPending = false
-              console.warn('[stripe webhook] Business upgrade grant skipped (no access or protected):', invoice.id, trocaSubscriptionId, trocaSubscription.status)
-              break
-            }
-            const { data: trocaProfile, error: trocaProfileError } = await supabase
-              .from('profiles')
-              .select('id, stripe_customer_id, stripe_subscription_id')
-              .eq('id', trocaUserId)
-              .maybeSingle()
-            if (trocaProfileError || !trocaProfile?.id) {
-              throw new RetryableEntitlementError(`Failed to verify Business upgrade profile (${trocaUserId}): ${trocaProfileError?.message ?? 'profile row missing'}`)
-            }
-            if ((trocaProfile.stripe_customer_id && trocaProfile.stripe_customer_id !== trocaCustomerId) || (trocaProfile.stripe_subscription_id && trocaProfile.stripe_subscription_id !== trocaSubscriptionId)) {
-              entitlementConfirmed = true
-              entitlementPending = false
-              console.error('[stripe webhook] Business upgrade grant refused: profile/subscription mismatch:', invoice.id, trocaSubscriptionId, trocaUserId)
+              console.warn('[stripe webhook] plan upgrade grant skipped (no access or protected):', invoice.id, trocaSubscriptionId, trocaSubscription.status)
               break
             }
             let trocaGrant: Awaited<ReturnType<typeof applyBusinessUpgradeGrant>>
             try {
               trocaGrant = await applyBusinessUpgradeGrant(supabase, {
                 userId: trocaUserId,
-                subscriptionId: trocaSubscriptionId,
-                invoiceId: invoice.id ?? null,
-                amountPaid: invoice.amount_paid ?? 0,
-                currency: invoice.currency ?? 'usd',
-                decision: trocaDecision,
+                subscription: trocaSubscription,
+                upgrade: trocaDecision.upgrade,
+                invoice,
                 path: '/api/stripe/webhook',
               })
             } catch (err) {
               const msg = err instanceof Error ? err.message : String(err)
-              throw new RetryableEntitlementError(`Business upgrade grant failed (${invoice.id}): ${msg}`)
+              throw new RetryableEntitlementError(`Plan upgrade grant failed (${invoice.id}): ${msg}`)
             }
             entitlementConfirmed = true
             entitlementPending = false
-            if (trocaGrant.status === 'ambiguous') console.error('[stripe webhook] Business upgrade grant ambiguous — check /admin/people:', invoice.id, trocaUserId, JSON.stringify(trocaGrant))
-            else console.log('[stripe webhook] Business upgrade grant:', trocaGrant.status, invoice.id, trocaUserId)
-            // A fatura da subida é cobrança do plano: comissão do afiliado na taxa do Business (20%), idempotente por fatura.
+            if (trocaGrant.status === 'other_subscription') {
+              console.error('[stripe webhook] plan upgrade grant refused: the account is on another subscription:', invoice.id, trocaSubscriptionId, trocaUserId)
+              break
+            }
+            if (trocaGrant.status === 'ambiguous') console.error('[stripe webhook] plan upgrade grant ambiguous — check /admin/people:', invoice.id, trocaUserId)
+            else console.log('[stripe webhook] plan upgrade grant:', trocaGrant.status, trocaDecision.upgrade.to, invoice.id, trocaUserId)
+            // A fatura da subida é cobrança do plano: comissão do afiliado na taxa do plano da assinatura, idempotente por fatura.
             await recordAffiliateCommission(supabase, { userId: trocaUserId, externalId: invoice.id ?? trocaSubscriptionId, amountGross: invoice.amount_paid ?? 0, currency: invoice.currency ?? 'usd', type: 'recurring', paymentKind: 'subscription', attributionSystem: trocaSubscription.metadata?.affiliate_system, plan: trocaSubscription.metadata?.tier })
           }
           break
