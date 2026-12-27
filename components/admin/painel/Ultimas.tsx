@@ -57,7 +57,7 @@ export default function Ultimas({ q, estreito }: { q: Lista; estreito?: boolean 
   const linhas = todas ? q.contas : q.contas.slice(0, primeiras)
   return <>
     {q.resumo && <Resumo r={q.resumo} />}
-    <ul className="pn-gente pn-ultimas">{linhas.map(c => <li key={c.id} className={c.pagamento?.estado === 'pagou' ? 'pn-pagou' : c.online ? '' : 'pn-saiu'} data-nossa={c.nossa || undefined}>
+    <ul className="pn-gente pn-ultimas">{linhas.map(c => <li key={c.id} className={[c.pagamento?.estado === 'pagou' && 'pn-pagou', !c.online && 'pn-saiu'].filter(Boolean).join(' ')} data-nossa={c.nossa || undefined}>
       <i aria-hidden="true" />
       <div>
         <Link className="pn-pessoa" href={`/admin/people/${c.id}`} prefetch={false}>{c.email}</Link>
