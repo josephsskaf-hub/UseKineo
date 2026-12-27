@@ -10,7 +10,7 @@ import type { ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
 
 export type ModoFolgaNoFim2612 = ModoDaChave2612
 /** 'off' = o fim de antes, byte a byte; 'casa' = só a conta da casa (quem chama resolve com modoPara2612). */
-export const FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'casa'
+export const FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'public'
 /** Segundos de filme depois do fim da voz. */
 export const FOLGA_2612 = 0.5
 /** A imagem nunca toca abaixo desta velocidade (a mesma régua dos blocos). */

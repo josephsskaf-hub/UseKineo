@@ -13,7 +13,7 @@ import type { ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
 
 export type ModoFimDaVoz2612 = ModoDaChave2612
 /** 'off' = ninguém confere o fim. */
-export const FIM_DA_VOZ_2612: ModoFimDaVoz2612 = 'casa'
+export const FIM_DA_VOZ_2612: ModoFimDaVoz2612 = 'public'
 export const FIM_DA_VOZ_EVENTO_2612 = 'fim_da_voz_2612'
 export const ULTIMAS_PALAVRAS_2612 = 3
 

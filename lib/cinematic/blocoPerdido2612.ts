@@ -8,7 +8,7 @@ import { vale2612, type ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
 
 export type ModoBlocoPerdido2612 = ModoDaChave2612
 /** 'off' = o de antes: o bloco não é refeito e o filme sai com os que ficaram prontos. */
-export const BLOCO_PERDIDO_2612: ModoBlocoPerdido2612 = 'casa'
+export const BLOCO_PERDIDO_2612: ModoBlocoPerdido2612 = 'public'
 export const BLOCO_PERDIDO_EVENTO_2612 = 'bloco_perdido_2612'
 /** Quantas vezes o mesmo bloco pode ser refeito. */
 export const REFAZ_BLOCO_MAX_2612 = 1
