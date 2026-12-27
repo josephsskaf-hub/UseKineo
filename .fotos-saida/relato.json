@@ -1,0 +1,69 @@
+[
+ {
+  "cena": "planos-1920-usou-75-de-150",
+  "botao": true,
+  "larguras": "1919,1915,1",
+  "pergunta": "Switch to Studio? You pay $29.50 today and get +245 credits now, 320 in total. Your new month starts today, and the next payment is $39.00 on January 26, 2027.\n\nYou used 75 of 150 credits this month, so we take off the unused part: $9.50.",
+  "depois": {
+   "plano": "pro",
+   "creditos": 320,
+   "pagou": 2950,
+   "linhas": [
+    [
+     "invoiceitem",
+     -950
+    ],
+    [
+     "subscription",
+     3900
+    ]
+   ],
+   "esperando": 0
+  },
+  "erros": []
+ },
+ {
+  "cena": "planos-1920-usou-tudo",
+  "botao": true,
+  "larguras": "1919,1915,1",
+  "pergunta": "Switch to Studio? You pay $39.00 today and get +320 credits now, 320 in total. Your new month starts today, and the next payment is $39.00 on January 26, 2027.\n\nYou used all 150 credits this month, so there is nothing to take off.",
+  "erros": []
+ },
+ {
+  "cena": "planos-390-usou-75-de-150",
+  "botao": true,
+  "larguras": "390,390,2",
+  "pergunta": "Switch to Studio? You pay $29.50 today and get +245 credits now, 320 in total. Your new month starts today, and the next payment is $39.00 on January 26, 2027.\n\nYou used 75 of 150 credits this month, so we take off the unused part: $9.50.",
+  "depois": {
+   "plano": "pro",
+   "creditos": 320,
+   "pagou": 2950,
+   "linhas": [
+    [
+     "invoiceitem",
+     -950
+    ],
+    [
+     "subscription",
+     3900
+    ]
+   ],
+   "esperando": 0
+  },
+  "erros": []
+ },
+ {
+  "cena": "planos-390-usou-tudo",
+  "botao": true,
+  "larguras": "390,390,2",
+  "pergunta": "Switch to Studio? You pay $39.00 today and get +320 credits now, 320 in total. Your new month starts today, and the next payment is $39.00 on January 26, 2027.\n\nYou used all 150 credits this month, so there is nothing to take off.",
+  "erros": []
+ },
+ {
+  "cena": "planos-1920-mais-creditos-que-dias",
+  "botao": true,
+  "larguras": "1919,1915,1",
+  "pergunta": "Switch to Studio? You pay $29.50 today and get +200 credits now, 320 in total. Your new month starts today, and the next payment is $39.00 on January 26, 2027.\n\nWe take off the days left in your current month: $9.50.",
+  "erros": []
+ }
+]
