@@ -30,7 +30,8 @@ function vinculoDe(elenco: readonly FichaDoPlano2612[]): RegExp {
 
 /** O nome inteiro, nunca um pedaço: "Ana" não está em "Diana" nem em "bandana". */
 const temNome = (texto: string, nome: string): boolean => new RegExp('(?<![\\p{L}\\p{N}])' + nome.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(texto)
-export type FichaDoPlano2612 = Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'tipo' | 'canonica' | 'genero' | 'protagonista' | 'origem'>
+export type FichaDoPlano2612 = Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'tipo' | 'canonica' | 'genero' | 'protagonista' | 'origem'> & { /** HEROI-DE-BLOCOS-2712 — só em pedido de blocos: a cena sem os bonecos que ela apenas cita ("no players", "a poster of the noob") */ soQuemEsta?: (cena: string) => string }
+const lida2712 = (acao: string, elenco: readonly FichaDoPlano2612[]): string => elenco.find((f) => f.soQuemEsta)?.soQuemEsta?.(acao) ?? acao
 /** A fala dentro do plano ("Depict this exact action…: … Surroundings: …"): "it is his own birthday" fala dele e não o mostra. O possessivo só, na fala, não põe ninguém. */
 const FALA_NO_PLANO = /(Depict this exact action and setting:\s)([\s\S]*?)(?=\s*Surroundings:|$)/u, POSSESSIVO = /(?<![\p{L}])(?:his|her|their)\s+(?:own\s+)?(?=\p{L})/giu
 /** O que o plano mostra, sem as nossas cláusulas. */
@@ -59,7 +60,7 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
   const fichas = IDENTIDADES.flatMap((re) => texto.match(re) ?? []), daFicha = (f: FichaDoPlano2612) => fichas.some((x) => temNome(x, f.nome) || x.includes(f.canonica))
   const antes = conhecidos.filter(daFicha).map((f) => f.nome), semNome = fichas.length > 0 && antes.length === 0 && conhecidos.length === 1 ? [conhecidos[0].nome] : antes
   const amarrados = vinculo ? conhecidos.filter((f) => (texto.match(vinculo) ?? []).some((m) => temNome(m, f.nome))).map((f) => f.nome) : [] // "Hands open a drawer.": alguém está ali sem nome, e a frase da folha diz quem
-  const quem = quemEstaNoPlano2612(acao, conhecidos, semNome.length ? semNome : amarrados)
+  const quem = quemEstaNoPlano2612(lida2712(acao, elenco), conhecidos, semNome.length ? semNome : amarrados)
   let t = texto, lugar = -1
   // a ficha de quem não está no elenco (figura famosa trocada pelo papel, elenco vazio) não é nossa para mexer
   const minhas = (x: string) => conhecidos.some((f) => temNome(x, f.nome) || x.includes(f.canonica)) || (conhecidos.length > 0 && !/\b\p{Lu}\p{Ll}+,/u.test(x.replace(/^\s*(?:Identity|Visible[^:]*|[^:]*consistent design):\s*/u, '')))
@@ -86,7 +87,7 @@ export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[
   const linhas = prompt.split('\n'), planos = linhas.map((l) => LINHA.exec(l)), primeiro = planos.find(Boolean)
   if (!primeiro) return prompt
   // KINEO-ELENCO-DA-IDEIA-2612 (D9) — a foto manda: 40% dos filmes em que a ficha inventada só aparecia da cena 2 em diante trocaram de pessoa; sem ela, 8%
-  const naAbertura = comAbertura ? quemEstaNoPlano2612(acaoDe(primeiro[2]), elenco, []).nomes : []
+  const naAbertura = comAbertura ? quemEstaNoPlano2612(lida2712(acaoDe(primeiro[2]), elenco), elenco, []).nomes : []
   return linhas.map((l, i) => { const m = planos[i]; return m ? m[1] + planoFiel2612(m[2], elenco, { foto: false, naAbertura, amarra }) : l }).join('\n')
 }
 /** O texto de uma foto de cena. A folha do personagem (a foto dele sozinho) não passa por aqui. */

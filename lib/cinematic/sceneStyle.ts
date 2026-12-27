@@ -26,7 +26,7 @@ export const ESTILO_CIRILICO_1311 = /(пиксар|піксар|дисне[йя�
 const MARCA_DE_ESTILO_1311_RE = /^(?:pixar|disney|dreamworks|ghibli|illumination|aardman|пиксар\p{L}*|піксар\p{L}*|дисне\p{L}*|дісне\p{L}*)$/iu
 /** A palavra é nome de estúdio de estilo ("Pixar", "Пиксар", "Disney")? Nesse caso ela fala do LOOK, nunca de quem aparece no plano. */
 export const marcaDeEstilo = (palavra: string): boolean => MARCA_DE_ESTILO_1311_RE.test(String(palavra ?? '').trim())
-import { ESTILO_BLOCOS_2412, jogoDeBlocos2712, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semAnimadoDeLegenda2712 /* ANIMADO-DE-LEGENDA-2712 */, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412, semMundoDeAlguem2712, lugarEmPortugues2712 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
+import { ESTILO_BLOCOS_2412, jogoDeBlocos2712, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semAnimadoDeLegenda2712 /* ANIMADO-DE-LEGENDA-2712 */, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412, semMundoDeAlguem2712, lugarEmPortugues2712, HEROI_DE_BLOCOS_2712 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
@@ -145,9 +145,13 @@ export function forcePhotorealAnchor(anchor: StyleAnchor, explicitStyleSuffix?: 
   return { look: 'photoreal', lookPhrase: LOOKS.photoreal.phrase, suffix: `, ${LOOKS.photoreal.lock}${fica ? `, ${fica}` : ''}` } // KINEO-ROMANCE-ADULTO-2026-10-13
 } // KINEO-ROMANCE-ADULTO-2026-10-13
 
+// HEROI-DE-BLOCOS-2712 — "A Roblox character crosses a bridge" virava "A crosses a bridge" para quem tocou em Anime ou Realistic: o boneco e o mundo do jogo são o ASSUNTO da cena, e não o estilo dela.
+// O "-style" e as palavras de técnica continuam saindo. Só a limpeza: a régua que reconhece o desenho não muda.
+const SO_TECNICA_2712: readonly RegExp[] = [/\b(?:roblox|minecraft|lego)[- ]style\b|\blow[- ]poly\b|\bvoxel\b/i, /(?<!\p{L})(?:estilo|style|stile|stil)\s+(?:roblox|minecraft|lego)(?!\p{L})/iu]
+const DRAWN_PARA_LIMPAR_2712 = HEROI_DE_BLOCOS_2712 === 'public' ? new RegExp([...DRAWN_LOOK_PATTERNS.filter((re) => !PEDE_BLOCOS_2412.includes(re) && !/blocky/.test(re.source)), ...SO_TECNICA_2712].map((re) => re.source).join('|'), 'iu') : DRAWN_LOOK_RE
 const CUE_LOOKS: Array<[RegExp, StyleLook]> = [
   [/\b(?:flat\s+)?2[- ]?d\s+(?:cartoons?|animation|animated)\b/i, 'animated3d'],
-  ...LOOK_RE,
+  ...LOOK_RE.map(([re, look]): [RegExp, StyleLook] => [re === DRAWN_LOOK_RE ? DRAWN_PARA_LIMPAR_2712 : re, look]),
   [/\bblack-and-white\b/i, 'noir'],
   [/\b(?:photo[- ]?real(?:ism|istic)?|live[- ]action)\b/i, 'photoreal'],
 ]

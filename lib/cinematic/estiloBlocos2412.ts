@@ -427,6 +427,9 @@ export const JOGO_2712 = (() => {
   const SERES = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${BONECO}|${BICHO})(?![\\p{L}\\p{M}\\p{N}])`, 'giu')
   return { lugares, pede, /** bichos e seres de fantasia que o texto cita */ seres: (texto: string): string[] => [...texto.slice(0, 8000).matchAll(SERES)].map((m) => m[0]), semMundoDeAlguem, emPortugues: (texto: string): boolean => EM_PORTUGUES.test(texto.slice(0, 8000)), citaOJogo: (texto: string): boolean => new RegExp(J, 'iu').test(texto) }
 })()
+/** HEROI-DE-BLOCOS-2712 (lib/cinematic/heroiDeBlocos2712) — 'off' = a limpeza de estilo, o elenco e as cenas de antes, byte a byte. */
+export type ModoHeroiDeBlocos2712 = 'off' | 'public'
+export const HEROI_DE_BLOCOS_2712: ModoHeroiDeBlocos2712 = 'public'
 /** O texto que a leitura do estilo recebe: a vida de quem joga ("my Minecraft world") não acende o desenho. */
 export const semMundoDeAlguem2712 = (texto: string): string => (JOGO_DE_BLOCOS_2712 === 'public' && ESTILO_BLOCOS_2412 === 'public' ? JOGO_2712.semMundoDeAlguem(texto) : texto)
 /** "No mundo do Minecraft", em português, é lugar: a janela de negação do inglês ("no cartoon") não leva isso embora. Só com o nome do jogo. */
@@ -445,6 +448,8 @@ export function pedeBlocos2412(texto: string | null | undefined, modo: ModoEstil
 }
 
 /** Entra no lugar da frase do 3D da casa. Até 160 letras: é o teto do despacho (dispatchScenes). */
+/** HEROI-DE-BLOCOS-2712 — a lista do que é moldura da cena (câmera, estilo) passa a conhecer também o nosso estilo de blocos. */
+export const comEstiloDeBlocos2712 = (moldura: RegExp): RegExp => (HEROI_DE_BLOCOS_2712 === 'public' ? new RegExp(moldura.source + '|^blocky 3D game animation look,', moldura.flags) : moldura)
 export const LOOK_BLOCOS_2412 = 'blocky 3D game animation look, toy-like figures with square heads and block limbs, block-built world and props, not photorealistic'
 export const LOOK_BLOCOS_ESCURO_2412 = 'blocky 3D game animation look, toy-like figures with square heads and block limbs, moody low-key lighting, not photorealistic'
 

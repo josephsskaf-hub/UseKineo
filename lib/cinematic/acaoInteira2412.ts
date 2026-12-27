@@ -3,6 +3,7 @@
 // recebe um texto só e não tem esse teto por plano. Aqui o pedaço cortado volta SÓ ao texto do Gemini; a reserva do Kling 4 fica byte a byte.
 // Regra fechada: só age quando o fim do plano é, letra por letra, o meio da ação de UMA cena, usado por UM plano. Na dúvida, o plano de hoje.
 import { semOrdemNeutra2512 } from '@/lib/cinematic/maisGente2512' // KINEO-UMA-PESSOA-SO-2512
+import { comEstiloDeBlocos2712 } from '@/lib/cinematic/estiloBlocos2412' // HEROI-DE-BLOCOS-2712
 
 export const ACAO_INTEIRA_NO_GEMINI_2412: boolean = true // desligar = false (byte a byte o de antes)
 export const ACAO_INTEIRA_NO_GEMINI_2412_VERSAO = 'acao_inteira_gemini_2412_v1'
@@ -95,7 +96,7 @@ const semRotulo = (t: string): string => frasesDe(ROTULOS.reduce((s, re) => s.re
 /** A linha não diz o que acontece: tirados os rótulos, sobra no máximo uma palavra ("He runs." já é ação). */
 export const planoSemAcao2712 = (nucleo: string): boolean => (semRotulo(nucleo).match(/\p{L}{2,}/gu) ?? []).length < 2
 /** "photorealistic, ultra-detailed" e "cinematic 3D animated film look" são estilo; "Cinematic flight over a burning city" conta o que acontece. */
-const DA_MOLDURA = /^(?:Film visual medium:|Opening shot:|(?:stylized|photorealistic|hand-drawn|cinematic|anime)\b(?:\s*,|[^.]*\b(?:look|style|film|animation|render(?:ing)?|lighting|aesthetic|tones|quality|mood|atmosphere|(?:ultra|highly)[- ]?detailed|realistic)\b))/iu
+const DA_MOLDURA = comEstiloDeBlocos2712(/^(?:Film visual medium:|Opening shot:|(?:stylized|photorealistic|hand-drawn|cinematic|anime)\b(?:\s*,|[^.]*\b(?:look|style|film|animation|render(?:ing)?|lighting|aesthetic|tones|quality|mood|atmosphere|(?:ultra|highly)[- ]?detailed|realistic)\b))/iu) // HEROI-DE-BLOCOS-2712: a frase do nosso estilo de blocos passava por ação, e a ação de verdade não voltava ao plano
 /** As frases da cena que contam a ação: sem o meio, o estilo, o enquadramento, o reforço e a moldura do fim. */
 function acaoDaCena(cena: string): string | null {
   const boas: string[] = []
