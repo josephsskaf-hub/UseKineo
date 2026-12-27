@@ -143,6 +143,10 @@ export function unfinishedAfter(result: { error: string; tier?: SwitchableTier }
 
 export type BusinessSwitchPreview = {
   direction: 'upgrade' | 'downgrade'
+  /** TROCA-SOBE-E-DESCE-2612 — o plano de onde o servidor contou a troca. Volta na confirmação, junto com os créditos. */
+  from?: string | null
+  /** TROCA-SOBE-E-DESCE-2612 — a subida já foi cobrada numa tentativa de antes, e só falta a conta acompanhar. */
+  alreadyPaid?: boolean
   currency: string
   /** O que a Stripe cobra AGORA (a diferença do período; 0 na descida). */
   chargedNowMinor: number
@@ -204,6 +208,8 @@ export async function previewBusinessSwitch(tier: PlanSwitchTier, ref?: string |
     ok: true,
     preview: {
       direction,
+      from: typeof data.from === 'string' ? data.from : null,
+      alreadyPaid: data.already_paid === true,
       currency: typeof data.currency === 'string' ? data.currency : 'usd',
       chargedNowMinor: Number(data.charged_now_minor ?? 0),
       monthlyMinor: Number(data.monthly_minor ?? 0),
@@ -217,6 +223,7 @@ export async function previewBusinessSwitch(tier: PlanSwitchTier, ref?: string |
 /** A confirmação mostra a diferença de preço e os créditos — e QUANDO cada coisa acontece. */
 export function businessSwitchConfirmText(preview: BusinessSwitchPreview, planName: string): string {
   const monthly = switchMoneyLabel(preview.currency, preview.monthlyMinor)
+  if (preview.alreadyPaid) return `Finish your switch to ${planName} (${monthly}/month)? It was already paid, so nothing is charged now.${preview.creditsAfterPayment > 0 ? ` Your +${preview.creditsAfterPayment} credits come with that payment.` : ''}`
   if (preview.direction === 'upgrade') {
     return `Switch to ${planName} (${monthly}/month)? You pay ${switchMoneyLabel(preview.currency, preview.chargedNowMinor)} now — the price difference for the rest of this billing period${preview.creditsAfterPayment > 0 ? ` — and +${preview.creditsAfterPayment} credits are added as soon as the payment goes through.` : `. ${PLAN_SWITCH_COPY.alreadyGiven}`} Then ${monthly}/month.`
   }
@@ -244,7 +251,8 @@ export async function confirmAndSwitchBusiness(input: {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ tier: input.tier, subscription_ref: input.ref ?? undefined }),
+      // TROCA-SOBE-E-DESCE-2612 — o que a pessoa leu vai junto: de qual plano e quantos créditos. Se já não é isso, o servidor não faz nada e pede nova confirmação.
+      body: JSON.stringify({ tier: input.tier, subscription_ref: input.ref ?? undefined, from: pv.preview.from ?? undefined, credits: pv.preview.creditsAfterPayment }),
     })
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: PlanSwitchTier }
     if (res.ok && data.ok && data.tier) return { status: 'done', tier: data.tier, notice: businessSwitchDoneText(pv.preview, input.planName) }

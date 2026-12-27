@@ -2,7 +2,8 @@
 // app, a página de planos e a tela de cancelar), com a Stripe, o banco e o navegador de mentira. Sem rede. Cada contraprova estraga uma linha e tem de acusar.
 //   1. a troca dá a cota do plano novo menos a maior já dada no mesmo período pago, nunca menos que zero; renovou e pagou, a conta recomeça; descer não tira crédito;
 //   2. a tela mostra o número que o servidor dá, e só ele: se mudou desde a confirmação, nada é feito e ela pergunta de novo;
-//   3. a troca vale para a assinatura que a pessoa viu. "Aperte de novo" só termina a troca que a Stripe já fez, e nunca pede nada novo a ela.
+//   3. a troca vale para a assinatura que a pessoa viu. "Aperte de novo" só termina a troca que a Stripe já fez, e nunca pede nada novo a ela;
+//   4. o Business já cobrado é terminado do mesmo jeito, e os créditos dele vêm uma vez, da fatura que cobrou, pelo webhook de verdade, por mais tarde que ela avise.
 // Rodar uma parte só: node scripts/test-troca-sobe-e-desce-2612.mjs <cena> [0 = sem contraprovas]
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -10,7 +11,7 @@ import React from 'react'
 import { MES, MIN, RESERVA, ROTA, TEXTOS, U, copia, mundo, porta, registro, respira } from './test-support/mundo-da-troca-2612.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 
-const CONTA = 'lib/billing/cotaDoPeriodo2612.ts', BUSINESS = 'lib/billing/trocaBusiness.ts', AVISO = 'components/billing/SubscriberUpgradeNudge.tsx', DEGRAU = 'lib/billing/subscriberUpgrade.ts', PLANOS = 'app/pricing/PricingClient.tsx', CARTOES = 'components/PricingCards.tsx', CANCELAR = 'components/billing/CancelSaveFlow.tsx'
+const CONTA = 'lib/billing/cotaDoPeriodo2612.ts', BUSINESS = 'lib/billing/trocaBusiness.ts', WEBHOOK = 'app/api/stripe/webhook/route.ts', AVISO = 'components/billing/SubscriberUpgradeNudge.tsx', DEGRAU = 'lib/billing/subscriberUpgrade.ts', PLANOS = 'app/pricing/PricingClient.tsx', CARTOES = 'components/PricingCards.tsx', CANCELAR = 'components/billing/CancelSaveFlow.tsx'
 const fora = { message: 'timeout' }, tentos = (n) => { let k = 0; return () => (k++ < n ? fora : null) }
 const soma = (m) => m.eventos.map((e) => e.metadata.credits_delta)
 /** O mesmo mundo de novo, com outra conta: a rota não guarda nada. */
@@ -115,10 +116,51 @@ const cenas = {
       // descer agora só agenda: a assinatura e a conta seguem no Business, e não há como subir duas vezes no mesmo mês
       const antes = JSON.stringify(m.sub.metadata); assert.equal((await m.clica('starter')).body.scheduled_tier, 'starter'); assert.equal(JSON.stringify(m.sub.metadata), antes); assert.equal((await m.clica('business')).body.error, 'same_plan')
       // virou e pagou o Starter: subir de novo é outro mês de Business, cobrado, e dá a diferença inteira
-      Object.assign(m.sub.metadata, copia(m.agendado.at(-1).phases[1].metadata)); m.vira(); m.cobra(900); assert.equal(m.perfil.plan, 'starter'); assert.equal((await m.previa('business')).body.credits_after_payment, 460)
+      m.desce(); m.vira(); m.cobra(900); assert.equal(m.perfil.plan, 'starter'); assert.equal((await m.previa('business')).body.credits_after_payment, 460)
     }
     const meta = { tier: 'business', business_upgrade_from: 'starter', business_upgrade_at: new Date(m.hora.agora).toISOString() }
     for (const [escrito, da] of [[undefined, 460], ['180', 180], ['9999', 460], ['x', 460], ['-1', 460], ['0', null]]) { const d = decide({ ...meta, ...(escrito === undefined ? {} : { business_upgrade_credits: escrito }) }); assert.deepEqual([d.grant, d.credits ?? null], [da !== null, da], String(escrito)) }
+  },
+  // o Business cobrado e a conta parada: a Stripe trocou e recebeu, a resposta se perdeu antes de a conta gravar, e o aviso da fatura atrasou. O mesmo botão termina sem pedir nada novo à Stripe, e
+  // os créditos entram uma vez, pelo aviso daquela fatura, em qualquer ordem
+  businessParado: async (troca) => {
+    const some = () => { let vez = 0; return () => { if (vez++ === 0) throw new Error('resposta perdida') } }, AVISO_PAGO = (m) => m.avisa(m.avisos[0], 'evt_da_subida')
+    const abre = async (de = 'basic', mais = {}) => { const m = mundo({ troca, conta: { plan: de, video_credits: 100 }, naStripe: some(), ...mais }); m.devidos = 500 - m.C[de]; const r = await m.clica('business'); assert.equal(r.status, 502); assert.deepEqual([m.fim(), m.pedidos.length, m.avisos.length], [[de, 100, 'business'], 1, 1], 'cobrou, e a conta não soube'); m.hora.agora += 3 * MIN; return m }
+    const termina = async (m) => { const p = await m.previa('business'); assert.deepEqual(p.body, { ok: true, preview: true, direction: 'upgrade', from: m.perfil.plan, to: 'business', already_paid: true, currency: 'usd', charged_now_minor: 0, monthly_minor: 8400, credits_after_payment: m.devidos, credits_now: m.perfil.video_credits }); const r = await m.clica('business', { from: p.body.from, credits: p.body.credits_after_payment }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(m.perfil.plan, 'business'); return r.body }
+    for (const de of ['starter', 'basic', 'pro']) {
+      // clica e depois o aviso; o aviso e depois o clique; o aviso repetido; e um filme cobrado em cada intervalo
+      { const m = await abre(de); assert.deepEqual(await termina(m), { ok: true, tier: 'business', plan: 'business', credits: 100, trialing: false }); assert.equal((await m.clica('business')).body.error, 'same_plan'); m.perfil.video_credits -= 35; for (let k = 0; k < 2; k++) assert.equal((await AVISO_PAGO(m)).status, 200); assert.equal((await m.avisa(m.avisos[0])).status, 200, 'e com outro id'); assert.deepEqual([m.fim(), m.pedidos.length], [['business', 65 + m.devidos, 'business'], 1], de) }
+      { const m = await abre(de); assert.equal((await AVISO_PAGO(m)).status, 200); assert.deepEqual(m.fim(), ['business', 100 + m.devidos, 'business']); assert.equal((await m.clica('business')).body.error, 'same_plan'); assert.equal(m.pedidos.length, 1) }
+    }
+    // o aviso chega no meio do clique, em qualquer ponto: uma vez só, e a conta fica no Business
+    for (let n = 1; n <= 4; n++) { let k = 0, chegou = null, dele = null; const m = await abre('basic', { aoLer: () => { if (dele && ++k === n) chegou = AVISO_PAGO(dele); return null } }); dele = m; await m.clica('business', { from: 'basic', credits: 350 }); if (chegou) await chegou; else await AVISO_PAGO(m); assert.deepEqual([m.fim(), m.pedidos.length], [['business', 450, 'business'], 1], `aviso na ${n}ª leitura`) }
+    // enquanto a conta não acompanha, outro plano espera: nada muda e nada é pedido. Depois, a descida é a de sempre
+    { const m = await abre(), antes = copia([m.fim(), m.sub, m.pedidos.length]); for (const alvo of ['pro', 'starter']) for (const mais of [{}, { preview: true }, { resume: true }]) assert.deepEqual(await m.clica(alvo, mais), { status: 409, body: { error: 'confirm_again' } }, alvo); assert.deepEqual([m.fim(), m.sub, m.pedidos.length], antes); await termina(m); assert.equal((await m.clica('pro')).body.scheduled_tier, 'pro'); await AVISO_PAGO(m); assert.deepEqual(m.fim(), ['business', 450, 'business']) }
+    // o período virou e a descida agendada entrou antes de o aviso chegar: a fatura guardou por qual subida cobrou, e os créditos pagos entram assim mesmo
+    { const m = await abre(); await termina(m); await m.clica('starter'); m.desce(); assert.equal(m.sub.metadata.tier, 'starter'); m.vira(); m.cobra(900); assert.equal(m.perfil.plan, 'starter'); const tinha = m.perfil.video_credits; await AVISO_PAGO(m); assert.deepEqual([m.perfil.video_credits, m.perfil.plan], [tinha + 350, 'starter'], 'os créditos pagos, no plano de agora') }
+    // a fatura diz um número e a assinatura de agora diz outro: vale o da fatura. Sem a cópia, ou com a cópia de outra coisa, vale a assinatura
+    { const B = mundo({ troca }).L(BUSINESS), at = '2026-12-26T21:00:00.000Z', sobe = (n) => ({ tier: 'business', business_upgrade_from: 'basic', business_upgrade_at: at, business_upgrade_credits: String(n) }), d = (daFatura, viva) => B.businessUpgradeGrantDecision({ billingReason: 'subscription_update', invoice: { total: 1, created: Date.parse(at) / 1000, ...(daFatura === undefined ? {} : { subscription_details: daFatura }) }, subscription: { id: 's', metadata: viva } }).credits ?? null
+      assert.deepEqual([d({ metadata: sobe(350) }, sobe(0)), d({ metadata: sobe(350) }, { tier: 'starter' }), d({ metadata: sobe(0) }, sobe(350)), d(undefined, sobe(350)), d(null, sobe(350)), d({ metadata: null }, sobe(350)), d({ metadata: { tier: 'basic' } }, sobe(350)), d({ metadata: { ...sobe(350), tier: 'starter' } }, sobe(180))], [350, 350, null, 350, 350, 350, 350, 180]) }
+    // a cobrança ainda está em aberto no banco da pessoa: o plano espera, e o clique não pede outra
+    { const m = await abre(); m.sub.latest_invoice.status = 'open'; for (const mais of [{}, { preview: true }]) assert.deepEqual(await m.clica('business', mais), { status: 503, body: { error: 'account_update_pending', tier: 'business' } }); assert.deepEqual([m.fim(), m.pedidos.length], [['basic', 100, 'business'], 1]); m.sub.latest_invoice.status = 'paid'; await termina(m) }
+    // o banco não gravou o plano: não é sucesso, como nas outras trocas, e o mesmo botão termina
+    { let cai = true; const m = mundo({ troca, conta: { plan: 'basic', video_credits: 100 }, aoGravar: () => (cai ? fora : null) }); m.devidos = 350; assert.deepEqual(await m.clica('business'), { status: 503, body: { error: 'account_update_pending', tier: 'business' } }); cai = false; await termina(m); await AVISO_PAGO(m); assert.deepEqual([m.fim(), m.pedidos.length], [['business', 450, 'business'], 1]) }
+    // e a virada do mês antes do segundo clique não atrapalha: a última fatura já é outra
+    { const m = await abre(); m.vira(); await termina(m); await AVISO_PAGO(m); assert.deepEqual([m.fim(), m.pedidos.length], [['business', 450, 'business'], 1]) }
+  },
+  // a confirmação do Business leva o que a pessoa leu: a assinatura, o plano de onde sai e os créditos. Mudou qualquer um, nada é feito
+  businessConfirma: async (troca) => {
+    const m = mundo({ troca, conta: { plan: 'pro', video_credits: 0 } }), leu = (p) => ({ from: p.body.from, credits: p.body.credits_after_payment }), velha = async (alvo, mexe) => { const p = await m.previa(alvo); assert.equal(p.status, 200, JSON.stringify(p.body)); await mexe(); const antes = copia([m.fim(), m.sub, m.pedidos.length, m.agendado.length]); assert.deepEqual(await m.clica(alvo, leu(p)), { status: 409, body: { error: 'confirm_again' } }); assert.deepEqual([m.fim(), m.sub, m.pedidos.length, m.agendado.length], antes); return p }
+    // outra aba desceu para o Creator: os créditos são os mesmos 180, mas a diferença cobrada seria outra
+    const p = await velha('business', () => m.clica('basic')); assert.deepEqual(leu(p), { from: 'pro', credits: 180 }); assert.deepEqual(leu(await m.previa('business')), { from: 'basic', credits: 180 })
+    // outra aba subiu: o plano e os créditos mudaram
+    zera(m, 'starter', 0); m.sub.latest_invoice = { id: 'x', status: 'paid', billing_reason: 'subscription_cycle' }; assert.equal((await velha('business', () => m.clica('basic'))).body.credits_after_payment, 460)
+    // o número confere mas o mês virou e foi pago: agora dá mais, e a pergunta é outra
+    zera(m, 'pro', 0); m.sub.latest_invoice = { id: 'x', status: 'paid', billing_reason: 'subscription_cycle' }; await m.clica('starter'); assert.equal((await velha('business', () => { m.vira(); m.cobra(900) })).body.credits_after_payment, 180)
+    // sem ninguém no meio, vale: a subida cobra e a descida agenda
+    { const q = await m.previa('business'); assert.equal((await m.clica('business', leu(q))).status, 200); assert.equal(m.perfil.plan, 'business'); const d = await m.previa('starter'); assert.deepEqual([d.body.from, d.body.credits_after_payment], ['business', undefined]); assert.equal((await m.clica('starter', { from: 'business', credits: 0 })).body.scheduled_tier, 'starter') }
+    // uma troca comum parada e depois o Business: a prévia soma as duas, e é com essa soma que se confirma
+    { let cai = 5; const o = mundo({ troca, conta: { plan: 'starter', video_credits: 40 }, aoGravar: () => (cai-- > 0 ? fora : null) }); assert.equal((await o.clica('basic')).status, 503); const q = await o.previa('business'); assert.deepEqual(leu(q), { from: 'starter', credits: 460 }); assert.equal((await o.clica('business', leu(q))).status, 200); assert.deepEqual([o.perfil.video_credits, (await o.avisa(o.avisos[0])).status, o.perfil.video_credits], [150, 200, 500]) }
   },
   // sorteio: duas abas com telas velhas, o banco e a Stripe falhando, o mês virando, outra assinatura entrando e respostas que chegam tarde demais, tudo misturado. Em qualquer mistura: a Stripe só troca
   // a assinatura que a pessoa confirmou, repetir nunca pede nada a ela, sucesso = conta e Stripe no mesmo plano, entra o que a tela disse, e num mês pago entra exatamente até a maior cota por onde passou
@@ -149,6 +191,37 @@ const cenas = {
     }
     if (!troca) { assert.ok(cliques > 1000); for (const e of ['certo', 'account_update_pending', 'subscription_changed', 'confirm_again', 'stripe_update_failed']) assert.ok(foi[e] > 20, e + ' quase não aconteceu: ' + foi[e]) }
   },
+  // sorteio com o Business: telas velhas, respostas perdidas depois da cobrança, banco caindo na rota e no aviso, avisos atrasados, fora de ordem e repetidos, o mês virando e filmes cobrados no meio.
+  // Em qualquer mistura, cada pedido que a Stripe aceitou dá uma vez, nem mais nem menos, os créditos que a pessoa leu ao confirmar, e a Stripe nunca recebe outro pedido com um Business por terminar
+  sorteioBusiness: async (troca) => {
+    let s = 29; const sorte = (n) => ((s = (s * 48271) % 2147483647) % n), TODOS = ['starter', 'basic', 'pro', 'business'], foi = {}
+    for (let caso = 0; caso < 160; caso++) {
+      let quedas = 0, perde = false, caiAviso = 0, dado = 0, devido = 0, comum = 0; const inicio = TODOS[sorte(3)], historia = [inicio], naoEntregues = [], vistos = []
+      const m = mundo({ troca, conta: { plan: inicio, video_credits: 0 }, aoGravar: () => (quedas > 0 ? (quedas--, fora) : null), aoGravarNoAviso: (nome, q) => (caiAviso > 0 && nome === 'events' && q.op === 'insert' && q.dado.id ? (caiAviso--, fora) : null), naStripe: () => { if (perde) { perde = false; throw new Error('resposta perdida') } } }), PRECO = m.L('lib/checkoutPricing.ts').TIER_PRICES
+      const abre = async (a) => { a.tier = (await m.estado()).body.tier; a.leu = {}; for (const p of TODOS) if (p !== a.tier) { const { status, body: b } = await m.previa(p); if (status === 200) a.leu[p] = { from: b.from, credits: b.credits_today ?? b.credits_after_payment ?? 0 } } }, abas = [{}, {}]; for (const a of abas) await abre(a)
+      /** O aviso de uma subida: dá os créditos dela, uma vez. Com o banco fora a Stripe repete o mesmo aviso. */
+      const entrega = async (x) => { const antes = m.perfil.video_credits, r = await m.avisa(x.fatura, x.id), ganhou = m.perfil.video_credits - antes; assert.equal(ganhou, r.status === 200 && !x.feito ? x.creditos : 0, JSON.stringify([caso, 'aviso', x.creditos, r.status, historia])); if (r.status === 200) { if (!x.feito) dado += ganhou; x.feito = true } else assert.equal(r.status, 500); historia.push('aviso ' + r.status + ' ' + ganhou); return r.status }
+      const clica = async (a, alvo, mais = {}) => {
+        const n = m.pedidos.length, antes = m.perfil.video_credits, parado = m.sub.metadata.tier === 'business' && m.perfil.plan !== 'business', r = await m.clica(alvo, { ...a.leu[alvo], ...mais }), ganhou = m.perfil.video_credits - antes, erro = r.body.error ?? 'certo'; quedas = 0; perde = false; foi[erro] = (foi[erro] ?? 0) + 1; historia.push([alvo, r.status, erro, ganhou, JSON.stringify(a.leu[alvo] ?? null)].join(' '))
+        const novos = m.pedidos.slice(n); assert.ok(novos.length <= 1); assert.ok(!parado || novos.length === 0, 'com um Business por terminar, nada é pedido: ' + JSON.stringify([caso, historia]))
+        // o número confirmado já inclui o que uma troca comum parada ainda devia (`comum`): o pedido novo deve só o resto
+        if (novos.length) { const creditos = a.leu[alvo].credits - comum; devido += creditos; if (alvo === 'business') naoEntregues.push({ fatura: m.avisos.at(-1), id: 'evt_' + caso + '_' + m.avisos.length, creditos }); else comum += creditos } comum -= ganhou; assert.ok(comum >= 0); dado += ganhou; if (r.status === 200 && !r.body.scheduled_tier) { assert.equal(m.perfil.plan, alvo); assert.equal(m.sub.metadata.tier, alvo) } if (r.status === 200 || /changed|again|same/.test(erro)) await abre(a)
+      }
+      for (let k = 0; k < 14; k++) {
+        const op = sorte(20), a = abas[sorte(2)]
+        if (op < 11) { const alvo = TODOS.filter((p) => p !== a.tier && a.leu[p])[sorte(3)] ?? 'business'; if (!a.leu[alvo]) { await abre(a); continue } if (sorte(5) === 0) quedas = 5; if (sorte(4) === 0) perde = true; await clica(a, alvo); m.hora.agora += 4 * MIN }
+        else if (op < 14) { if (naoEntregues.length) { const x = naoEntregues.splice(sorte(naoEntregues.length), 1)[0]; if (sorte(3) === 0) caiAviso = 3; if ((await entrega(x)) !== 200) naoEntregues.push(x); else vistos.push(x); caiAviso = 0 } }
+        else if (op === 14) { if (vistos.length) await entrega(vistos[sorte(vistos.length)]) }
+        else if (op === 15) await abre(a)
+        else if (op < 18) { const paga = m.sub.metadata.tier === m.perfil.plan; if (paga) { m.vira(); if (m.agendado.length) m.desce(); m.agendado.length = 0; const v = m.perfil.video_credits; m.cobra((PRECO[m.sub.metadata.tier] ?? { usd: 8400 }).usd); assert.ok(m.perfil.video_credits >= v); historia.push('mês novo em ' + m.perfil.plan) } }
+        else m.perfil.video_credits = Math.max(0, m.perfil.video_credits - sorte(120))
+      }
+      // no fim, tudo o que falta chega: o mesmo botão termina o que parou, e os avisos são entregues, cada um duas vezes. Entrou exatamente o que as pessoas leram ao confirmar
+      for (let k = 0; k < 3 && m.sub.metadata.tier !== m.perfil.plan; k++) { await abre(abas[0]); await clica(abas[0], m.sub.metadata.tier) } assert.equal(m.perfil.plan, m.sub.metadata.tier, JSON.stringify([caso, historia]))
+      for (const x of [...naoEntregues, ...naoEntregues]) assert.equal(await entrega(x), 200); assert.equal(dado, devido, JSON.stringify([caso, dado, devido, historia]))
+    }
+    if (!troca) for (const e of ['certo', 'account_update_pending', 'confirm_again', 'stripe_update_failed']) assert.ok(foi[e] > 15, e + ' quase não aconteceu: ' + foi[e])
+  },
   // as frases: o número do servidor, a frase curta quando é zero, e tudo nas línguas do catálogo
   frases: async (troca) => {
     const T = mundo({ troca }).L(TEXTOS), D = mundo({ troca }).L(DEGRAU), ativo = { subscribed: true, tier: 'starter', status: 'active' }, dito = [], ui = (t) => { dito.push(t); return t }, diz = (c, s = ativo) => T.planSwitchConfirmText(s, 'Studio', '$39', c, ui)
@@ -167,8 +240,8 @@ const cenas = {
   },
   // as telas de verdade sobre a rota de verdade: o que a pessoa lê, o que ela confirma e o que entra
   telas: async (troca) => {
-    const fontes = troca && /\.tsx$/.test(troca[1]) ? { [troca[1]]: estraga(troca) } : {}, noServidor = Object.keys(fontes).length ? undefined : troca
-    for (const [nome, { arquivo, props, botao, texto }] of Object.entries(TELAS)) if (!troca || !Object.keys(fontes).length || troca[1] === arquivo) {
+    const daTela = troca && (/\.tsx$/.test(troca[1]) || troca[1] === TEXTOS), fontes = daTela ? { [troca[1]]: estraga(troca) } : {}, noServidor = daTela ? undefined : troca
+    for (const [nome, { arquivo, props, botao, texto }] of Object.entries(TELAS)) if (!daTela || troca[1] === TEXTOS || troca[1] === arquivo) {
       const T = async (o = {}, antes = async () => {}) => { const m = mundo({ troca: noServidor, conta: { plan: 'starter', video_credits: 0 }, ...o }); await antes(m); return tela(m, arquivo, props, fontes) }
       // sobe para o próximo degrau: a pergunta traz o número, e é ele que entra
       { const t = await T(), P = t.m.C.basic - t.m.C.starter; if (texto) assert.equal(t.lê(botao), `Switch to Creator now — +${P} credits today`, nome); await t.clica(botao); assert.equal(t.perguntas.length, 1, nome); assert.ok(t.perguntas[0].includes(`+${P} credits today`), nome + ': ' + t.perguntas[0]); assert.deepEqual(t.m.fim(), ['basic', P, 'basic'], nome); assert.equal(t.pedidos.at(-1).credits, P); assert.ok(t.tudo().includes(`redits: ${P}`) || t.tudo().includes(`Balance: ${P} credits`), nome) }
@@ -184,6 +257,10 @@ const cenas = {
         await t.clica(botao); assert.deepEqual([t.perguntas.length, t.m.pedidos.length, t.m.pedidos.at(-1).id, t.m.fim().slice(0, 2)], [2, 2, 'sub_2', ['basic', 170]], nome + ': confirmou a outra') }
       // entrou enquanto a Stripe respondia: a resposta já é a dela
       { let vez = 0; const t = await T({ naStripe: () => { if (vez++ === 0) t.m.entraOutra() } }); await t.clica(botao); assert.ok(t.tudo().includes('The subscription on your account changed'), nome); assert.deepEqual([t.m.pedidos.length, t.m.subs.sub_2.metadata.tier, t.m.perfil.video_credits], [1, 'starter', 60], nome) }
+      // o Business na página de planos: a resposta se perde depois da cobrança; o mesmo botão diz que já está pago, termina, e nada é cobrado de novo
+      if (arquivo === PLANOS) { let vez = 0; const t = await T({ conta: { plan: 'basic', video_credits: 0 }, naStripe: () => { if (vez++ === 0) throw new Error('resposta perdida') } }), b = escrita(/^Switch to Business$/); await t.clica(b); assert.match(t.perguntas[0], /You pay \$50\.00 now .* \+350 credits/); assert.deepEqual(t.m.fim(), ['basic', 0, 'business']); t.m.hora.agora += 3 * MIN; await t.clica(b); assert.equal(t.perguntas[1], 'Finish your switch to Business ($84.00/month)? It was already paid, so nothing is charged now. Your +350 credits come with that payment.'); assert.deepEqual([t.m.pedidos.length, t.m.fim(), t.pedidos.at(-1).from, t.pedidos.at(-1).credits], [1, ['business', 0, 'business'], 'basic', 350]); await t.m.avisa(t.m.avisos[0]); assert.equal(t.m.perfil.video_credits, 350)
+        // e a tela velha: outra aba subiu para o Studio entre a pergunta e o clique
+        const v = await T({ conta: { plan: 'basic', video_credits: 0 } }); v.antesDeResponder(() => v.m.clica('pro')); await v.clica(b); assert.deepEqual([v.m.pedidos.length, v.m.perfil.plan], [1, 'pro']); assert.ok(v.tudo().includes('Your plan changed after this page was opened'), nome); await v.clica(b); assert.match(v.perguntas[1], /\+180 credits/); assert.equal(v.m.perfil.plan, 'business') }
       // a tela ficou aberta e outra aba usou os créditos do mês: o número velho não vale
       if (texto) { const t = await T(); await t.m.clica('pro'); await t.m.clica('starter'); const n = t.m.pedidos.length; await t.clica(botao); assert.equal(t.m.pedidos.length, n, nome); assert.ok(t.tudo().includes('Your plan changed after this page was opened')); assert.equal(t.tem(botao), false, 'e agora diz que já entraram') }
     }
@@ -199,16 +276,16 @@ const TELAS = {
   'a página de planos': { arquivo: PLANOS, props: { contaAberta: true }, botao: escrita(/^Switch to Creator$/) },
 }
 function navegador(m, fontes) {
-  const aba = abrir({ fontes }), perguntas = [], pedidos = []; let resposta = true
+  const aba = abrir({ fontes }), perguntas = [], pedidos = []; let resposta = true, noMeio = null
   Object.assign(globalThis.document, { getElementById: () => null, documentElement: { dataset: {}, style: {}, setAttribute() {}, getAttribute: () => null, classList: { add() {}, remove() {}, contains: () => false } }, createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} } })
   Object.assign(globalThis.window, { confirm: (t) => { perguntas.push(t); return resposta }, dispatchEvent: () => true })
   const sb = aba.m('@/lib/supabase/client'), cria = sb.createClient; sb.createClient = () => { const c = cria(); Object.assign(c.auth, { getSession: async () => ({ data: { session: { user: { id: U } } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }); return c }
   globalThis.fetch = async (url, init = {}) => {
-    const rota = String(url).split('?')[0], corpo = init.body ? JSON.parse(init.body) : null; if (corpo && !corpo.preview && rota === '/api/stripe/change-plan') pedidos.push(corpo)
+    const rota = String(url).split('?')[0], corpo = init.body ? JSON.parse(init.body) : null; if (corpo && !corpo.preview && rota === '/api/stripe/change-plan') { pedidos.push(corpo); const f = noMeio; noMeio = null; await f?.() }
     const r = rota === '/api/stripe/change-plan' ? (init.method === 'POST' ? await m.R.POST({ json: async () => corpo }) : await m.R.GET()) : rota === '/api/stripe/cancel-save' ? await m.L('app/api/stripe/cancel-save/route.ts').GET() : { status: 404, body: {} }
     return { ok: r.status < 400, status: r.status, json: async () => copia(r.body) }
   }
-  return { m, aba, perguntas, pedidos, responde: (r) => { resposta = r }, tudo: () => aba.achar((p, t) => ['p', 'button', 'span', 'div', 'a', 'h2', 'h3', 'strong'].includes(t)).map((n) => aba.texto(n)).join('\n'), tem: (b) => aba.achar(b).length > 0, lê: (b) => aba.texto(aba.um(b, 'botão')), clica: async (b) => { const [no] = aba.achar(b); assert.ok(no, 'o botão está na tela'); no.props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: { focus() {} }, target: {} }); for (let i = 0; i < 6; i++) { await respira(); await aba.assentar() } } }
+  return { m, aba, perguntas, pedidos, responde: (r) => { resposta = r }, /** Outra aba faz isto entre a pergunta desta tela e o pedido dela. */ antesDeResponder: (f) => { noMeio = f }, tudo: () => aba.achar((p, t) => ['p', 'button', 'span', 'div', 'a', 'h2', 'h3', 'strong'].includes(t)).map((n) => aba.texto(n)).join('\n'), tem: (b) => aba.achar(b).length > 0, lê: (b) => aba.texto(aba.um(b, 'botão')), clica: async (b) => { const [no] = aba.achar(b); assert.ok(no, 'o botão está na tela'); no.props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: { focus() {} }, target: {} }); for (let i = 0; i < 6; i++) { await respira(); await aba.assentar() } } }
 }
 async function tela(m, arquivo, props, fontes) {
   console.warn = () => {}; const erros = console.error; console.error = () => {}; const t = navegador(m, fontes); await t.aba.montar(React.createElement(t.aba.m(arquivo.replace(/\.tsx$/, '')).default, props)); for (let i = 0; i < 4; i++) { await respira(); await t.aba.assentar() }
@@ -228,7 +305,7 @@ const contraprovas = [
   ['a maior cota do mês não fica marcada', ROTA, '        ...marca,\n', '', 'sobeEDesce'],
   ['a marca guarda só a cota do plano novo', CONTA, '[COTA]: String(Math.max(jaDada, cotaNova))', '[COTA]: String(cotaNova)', 'sobeEDesce'],
   ['descer e subir tira crédito', CONTA, 'const creditos = Math.max(0, cotaNova - jaDada)', 'const creditos = cotaNova - jaDada', 'sobeEDesce'],
-  ['a prévia diz a diferença entre os planos', ROTA, 'credits_today: porDar + creditos', 'credits_today: Math.max(0, TIER_CREDITS[target] - TIER_CREDITS[currentTier ?? target])', 'sobeEDesce'],
+  ['a prévia diz a diferença entre os planos', ROTA, 'credits_today: prometidos', 'credits_today: Math.max(0, TIER_CREDITS[target] - TIER_CREDITS[currentTier ?? target])', 'sobeEDesce'],
   ['a marca vale para sempre', CONTA, 'ate !== null && sub.metadata?.[PAGO_ATE] === String(ate) ?', 'ate !== null ?', 'virada'],
   ['o mês novo vale antes de ser cobrado', CONTA, "fatura?.billing_reason === 'subscription_cycle' && fatura.status !== 'paid'", 'false as boolean', 'virada'],
   ['a fatura não é lida', ROTA, ", { expand: ['latest_invoice'] })", ')', 'virada'],
@@ -236,10 +313,10 @@ const contraprovas = [
   ['o teste marca a cota do plano', CONTA, "return { creditos: 0, marca: { [DA_TROCA]: '0' } }", "return { creditos: 0, marca: { [COTA]: String(cotaNova), [PAGO_ATE]: String(pagoAte(sub)), [DA_TROCA]: '0' } }", 'teste'],
   ['quem responde depois da hora ainda grava', ROTA, "    if (Date.now() > input.writeUntil) { motivo = 'the reservation of this switch expired'; break }\n", '', 'duasAbas'],
   ['a hora de gravar passa antes de a rota acabar', RESERVA, 'gravaAte: agoraMs + RESERVA_DA_TROCA_MS - FOLGA_MS', 'gravaAte: agoraMs + 1000', 'duasAbas'],
-  ['o número velho da tela é aceito', ROTA, '(input.seenCredits !== null && !businessMove && input.seenCredits !== porDar + creditos)', 'false', 'duasAbas'],
+  ['o número velho da tela é aceito', ROTA, '(input.seenCredits !== null && input.seenCredits !== prometidos)', 'false', 'duasAbas'],
   ['a troca parada dá a diferença entre os planos', CONTA, 'return Math.min(diferenca, inteiro(sub.metadata?.[DA_TROCA]) ?? diferenca)', 'return diferenca', 'parou'],
   ['um número velho passa da diferença', CONTA, 'return Math.min(diferenca, inteiro(sub.metadata?.[DA_TROCA]) ?? diferenca)', 'return inteiro(sub.metadata?.[DA_TROCA]) ?? diferenca', 'parou'],
-  ['a prévia esquece o que a troca parada deve', ROTA, 'credits_today: porDar + creditos', 'credits_today: creditos', 'parou'],
+  ['a prévia esquece o que a troca parada deve', ROTA, 'credits_today: prometidos', 'credits_today: creditos', 'parou'],
   ['o teste parado ganha a diferença', CONTA, "  if (sub.status === 'trialing') return 0\n", '', 'parou'],
   ['a outra assinatura é trocada no clique seguinte', ROTA, "  if (seenRef && seenRef !== referenciaDaAssinatura(profile.stripe_subscription_id)) return NextResponse.json({ error: 'subscription_changed' }, { status: 409 })\n", '', 'outraAssinatura'],
   ['a mudança de assinatura promete terminar', ROTA, "return motivo ? (outra ? 'other_subscription' : 'pending')", "return motivo ? 'pending'", 'outraAssinatura'],
@@ -254,6 +331,23 @@ const contraprovas = [
   ['o webhook ignora o número da subida', BUSINESS, 'const credits = Math.min(escrito, businessUpgradeCredits(from))', 'const credits = businessUpgradeCredits(from)', 'business'],
   ['o número da subida não tem teto', BUSINESS, 'const credits = Math.min(escrito, businessUpgradeCredits(from))', 'const credits = Number.isFinite(escrito) ? escrito : businessUpgradeCredits(from)', 'business'],
   ['o Business não marca a cota do mês', BUSINESS, '    ...troca?.marca, // TROCA-SOBE-E-DESCE-2612\n', '', 'business'],
+  ['o Business cobrado não é reconhecido', ROTA, 'const naStripe = anyTierOfPlan(sub.metadata?.tier)', 'const naStripe = tierOfPlan(sub.metadata?.tier)', 'businessParado'],
+  ['o clique dá os créditos do Business, e a fatura dá de novo', ROTA, 'credits: parada === BUSINESS_TIER ? 0 : porDar', 'credits: porDar', 'businessParado'],
+  ['outro plano é pedido com o Business por terminar', ROTA, ' || (parada === BUSINESS_TIER && !wantsBusiness)', '', 'businessParado'],
+  ['o Business vale antes de ser cobrado', ROTA, "cobranca?.billing_reason === 'subscription_update' && cobranca.status !== 'paid'", 'false as boolean && cobranca', 'businessParado'],
+  ['a prévia não diz que já foi pago', ROTA, ' already_paid: true,', '', 'businessParado'],
+  ['os créditos da subida saem da assinatura de agora', BUSINESS, '(daFatura?.tier === BUSINESS_TIER && daFatura.business_upgrade_at ? daFatura : input.subscription.metadata)', 'input.subscription.metadata', 'businessParado'],
+  ['a cópia de outra coisa vale como subida', BUSINESS, '(daFatura?.tier === BUSINESS_TIER && daFatura.business_upgrade_at ? daFatura : input.subscription.metadata)', '(daFatura ?? input.subscription.metadata)', 'businessParado'],
+  ['o webhook não olha a cópia da fatura', WEBHOOK, ', subscription_details: invoice.subscription_details }', ' }', 'businessParado'],
+  ['o aviso atrasado devolve o plano do Business', BUSINESS, 'decision.stillBusiness ? { plan: BUSINESS_TIER, is_pro: true } : {}', '{ plan: BUSINESS_TIER, is_pro: true }', 'businessParado'],
+  ['a conta que não gravou o Business é dada como sucesso', ROTA, "    if (invoicePaid && !profileUpdated) return notWritten('pending', BUSINESS_TIER)", '    if (false as boolean) return', 'businessParado'],
+  ['no sorteio, outro pedido apaga o número da fatura', ROTA, 'const naStripe = anyTierOfPlan(sub.metadata?.tier)', 'const naStripe = tierOfPlan(sub.metadata?.tier)', 'sorteioBusiness'],
+  ['o plano que a tela mostrou não é conferido', ROTA, '(input.seenFrom !== null && input.seenFrom !== anyTierOfPlan(profile.plan)) || ', '', 'businessConfirma'],
+  ['os créditos do Business não são conferidos', ROTA, '(input.seenCredits !== null && input.seenCredits !== prometidos)', '(input.seenCredits !== null && !businessMove && input.seenCredits !== prometidos)', 'businessConfirma'],
+  ['a prévia do Business esquece a troca parada', ROTA, 'credits_after_payment: input.promised', 'credits_after_payment: creditsPending', 'businessConfirma'],
+  ['a prévia do Business diz o plano da Stripe', ROTA, 'from: anyTierOfPlan(input.planBefore)', 'from', 'businessConfirma'],
+  ['a tela do Business não manda o que mostrou', TEXTOS, ', from: pv.preview.from ?? undefined, credits: pv.preview.creditsAfterPayment }', ' }', 'telas'],
+  ['a pergunta do Business já pago fala em cobrar', TEXTOS, '  if (preview.alreadyPaid) return', '  if (false as boolean) return', 'telas'],
   ['zero créditos vira +0', TEXTOS, 'upgrade && credits.creditsToday > 0 ?', 'upgrade ?', 'frases'],
   ['o aviso oferece uma troca de zero créditos', DEGRAU, "  if (creditsToday <= 0) return { kind: 'already_given', from, to, topup: input.topupAllowed }\n", '', 'frases'],
   ['o aviso oferece sem saber o número', DEGRAU, 'creditsToday === null || !Number.isFinite(creditsToday) || ', 'creditsToday === null || ', 'frases'],

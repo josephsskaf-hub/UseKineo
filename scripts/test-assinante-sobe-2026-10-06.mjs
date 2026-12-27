@@ -114,7 +114,7 @@ function problems(over = {}) {
 
   // a rota credita o que a prévia dela diz (a conta: lib/billing/cotaDoPeriodo2612.ts, em scripts/test-troca-sobe-e-desce-2612.mjs) e grava exatamente esse preço (senão a tela promete o que a rota não faz)
   const route = src(ROUTE)
-  if (lineCount(route, 'const { creditos, marca } = creditosDaTroca(sub, TIER_CREDITS[parada ?? currentTier ?? target], TIER_CREDITS[target])') !== 1 || lineCount(route, 'credits_today: porDar + creditos,') !== 1) {
+  if (lineCount(route, 'const { creditos, marca } = creditosDaTroca(sub, TIER_CREDITS[parada ?? currentTier ?? target], TIER_CREDITS[target])') !== 1 || lineCount(route, 'credits_today: prometidos,') !== 1) {
     p.push('a prévia e a troca não usam mais a mesma conta (a promessa "+N today" ficaria falsa)')
   }
   if (lineCount(route, 'unit_amount: TIER_PRICES[target].usd,') !== 1) p.push('a rota de troca não grava mais TIER_PRICES[alvo].usd (o preço mostrado ficaria falso)')

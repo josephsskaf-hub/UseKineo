@@ -75,7 +75,7 @@ const cenas = {
     // a resposta da Stripe se perdeu depois de ela trocar: o clique seguinte termina
     const s = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, naStripe: () => { throw new Error('socket hang up') } }); assert.equal((await s.clica('pro')).body.error, 'stripe_update_failed'); assert.deepEqual([(await s.clica('pro')).status, s.fim(), s.pedidos.length], [200, ['pro', 320, 'pro'], 1])
     // plano diferente do da Stripe que não veio de uma troca nossa: ninguém mexe, a troca parte do plano da conta
-    for (const metadata of [{ supabase_user_id: U, tier: 'pro' }, { supabase_user_id: U, tier: 'pro', plan_changed_from: 'starter' }, { supabase_user_id: U, plan_changed_from: 'basic' }, { supabase_user_id: U, tier: 'business', plan_changed_from: 'basic' }]) { const x = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, assinatura: { metadata } }); assert.equal((await x.clica('starter')).status, 200); assert.deepEqual([x.fim(), x.eventos.length], [['starter', 150, 'starter'], 1], JSON.stringify(metadata)) }
+    for (const metadata of [{ supabase_user_id: U, tier: 'pro' }, { supabase_user_id: U, tier: 'pro', plan_changed_from: 'starter' }, { supabase_user_id: U, plan_changed_from: 'basic' }, { supabase_user_id: U, tier: 'business', plan_changed_from: 'starter' }]) { const x = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, assinatura: { metadata } }); assert.equal((await x.clica('starter')).status, 200); assert.deepEqual([x.fim(), x.eventos.length], [['starter', 150, 'starter'], 1], JSON.stringify(metadata)) }
   },
   // a reserva de quem caiu no meio vence, e mesmo que ele ainda esteja vivo e responda por último, a conta fica no plano da Stripe com a diferença uma vez só
   reserva: async (troca) => {
