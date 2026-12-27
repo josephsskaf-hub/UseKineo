@@ -70,10 +70,11 @@ export function filmeVisto2712(resposta: Reg2712, fotos: readonly unknown[], ped
   return vistas.every((v) => v.foto && v.textos.length) ? { tipo: pedido.tipo, pedido: pedido.texto, cenas: vistas, abre: abertura !== null } : null
 }
 /** 'parcial' = um leitor não falou de todas as cenas, ou ninguém desempatou: as pistas ficam na linha, e o filme não conta como lido. */
-export interface LinhaDasFotos2712 { id: string; grupo: Grupo2712; estado: EstadoDaLinha2712 | 'sem_foto' | 'parcial'; erro: string | null; pedido: 'ideia' | 'roteiro' | null; fotos: number; abre: boolean; como: VereditoDasFotos2712['como'] | null; reprovadas: number[]; duvida: number[]; olhares: Array<{ leitor: Leitor2712; lidas: number; apontou: Apontada2712[] | null; vale: number[]; ms: number; erro: string | null }>; ms: number; usd: number }
+export interface LinhaDasFotos2712 { id: string; grupo: Grupo2712; estado: EstadoDaLinha2712 | 'sem_foto' | 'parcial'; erro: string | null; pedido: 'ideia' | 'roteiro' | null; fotos: number; abre: boolean; como: VereditoDasFotos2712['como'] | null; reprovadas: number[]; duvida: number[]; olhares: Array<{ leitor: Leitor2712; lidas: number; apontou: Array<Omit<Apontada2712, 'palavras'>> | null; vale: number[]; ms: number; erro: string | null }>; ms: number; usd: number }
 export const linhaDasFotos2712 = (f: { id: string; grupo: Grupo2712 }, estado: LinhaDasFotos2712['estado'], e: FilmeVisto2712 | null = null, v: VereditoDasFotos2712 | null = null, erro: string | null = null): LinhaDasFotos2712 => ({
   id: f.id.slice(0, 8), grupo: f.grupo, estado, erro, pedido: e?.tipo ?? null, fotos: e?.cenas.length ?? 0, abre: e?.abre === true, como: v?.como ?? null, reprovadas: v?.reprovadas ?? [], duvida: v?.duvida ?? [],
-  olhares: (v?.olhares ?? []).map((o) => ({ leitor: o.leitor, lidas: o.lidas, apontou: o.apontou, vale: (o.apontou ?? []).filter((x) => contaErro2712(x, e?.abre === true)).map((x) => x.cena), ms: o.ms, erro: o.erro })), ms: v?.ms ?? 0, usd: v?.usd ?? 0,
+  olhares: (v?.olhares ?? []).map((o) => ({ leitor: o.leitor, lidas: o.lidas, apontou: o.apontou?.map(({ cena, errado, citou, onde }) => ({ cena, errado, citou, onde })) ?? null, // sem as palavras: elas são do cliente
+    vale: (o.apontou ?? []).filter((x) => contaErro2712(x, e?.abre === true)).map((x) => x.cena), ms: o.ms, erro: o.erro })), ms: v?.ms ?? 0, usd: v?.usd ?? 0,
 })
 /** A régua combinada antes da medida: quantos filmes com defeito ele tem de pegar, no mínimo, e quantos bons pode acusar, no máximo. */
 export const REGUA_DAS_FOTOS_2712 = { pega: 10, alarme: 2 } as const
