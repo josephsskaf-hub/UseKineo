@@ -1,0 +1,39 @@
+execucao 52057171523 · tipos success · montagem success
+
+## RESUMO
+total 4 · verdes 3 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-ficha-fiel-2612.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-ficha-fiel-2612.mjs
+<--- Last few GCs --->
+
+[24406:0x13232000]    54352 ms: Mark-Compact 3618.5 (3811.0) -> 3617.7 (3808.2) MB, pooled: 21 MB, 2094.11 / 0.00 ms  (average mu = 0.083, current mu = 0.000) allocation failure; GC in old space requested
+[24406:0x13232000]    56480 ms: Mark-Compact (reduce) 3617.7 (3808.2) -> 3616.0 (3770.7) MB, pooled: 0 MB, 2127.64 / 0.00 ms  (average mu = 0.043, current mu = 0.000) last resort; GC in old space requested
+
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x93a9b0  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 2: 0x75e586 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 3: 0xc9b860  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 4: 0xc9b94f  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 5: 0xf3fb65  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 6: 0xf3fb92  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 7: 0xf3fe82  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 8: 0xf5037a  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 9: 0xf54720  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+10: 0x19f3411  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
