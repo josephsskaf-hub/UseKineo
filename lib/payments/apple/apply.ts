@@ -10,7 +10,7 @@ import {
   type AppleTransaction,
   type AppleVerifier,
 } from '@/lib/payments/apple/verify'
-import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { carimboDaRegra, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export type AppleEventName =
   | 'payment_success'
@@ -40,13 +40,14 @@ export interface AppleDeps {
   saveNotice(row: AppleNoticeRow): Promise<void>
   /** Evento da casa, uma vez por `key`. Não lança: evento não segura crédito. */
   event(name: AppleEventName, userId: string | null, key: string, metadata: Record<string, unknown>): Promise<void>
-  /** Contas de teste em que o Sandbox concede. */
-  sandboxUsers: ReadonlySet<string>
-  /** KINEO-CREDITO-POR-SEGUNDO-2612 — os créditos desta transação, na unidade da conta: a cota da regra com que a assinatura foi vendida. Compra por segundo leva a conta para essa regra
-   *  antes, com o saldo convertido. Lança se não der para ler: a Apple ou o app reenvia. */
-  creditsFor(userId: string, product: AppleProduct, transaction: AppleCreditTransaction): Promise<number>
+  /** KINEO-COMPRA-APPLE-2712 — a compra de teste (Sandbox) vale nesta conta? Só na lista do banco ou na janela do revisor (contaDeTeste.ts). Lança se não der para ler. O teto quem confere é o banco. */
+  sandboxAllowed(userId: string): Promise<boolean>
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — os créditos desta transação, na unidade da conta, e a regra com que a assinatura foi vendida. Compra por segundo leva a conta para essa regra antes, com o
+   *  saldo convertido. Lança se não der para ler: a Apple ou o app reenvia. */
+  creditsFor(userId: string, product: AppleProduct, transaction: AppleCreditTransaction): Promise<{ credits: number; rule: RegraDoCredito }>
 }
-export type AppleCreditTransaction = { environment: AppleEnvironment; transactionId: string; originalId: string; reason: 'PURCHASE' | 'RENEWAL'; started: string; expires: string; soldBy: RegraDoCredito }
+/** `soldAt` = quando a pessoa comprou: a hora desta compra ou, na renovação, a da compra que começou a assinatura. */
+export type AppleCreditTransaction = { environment: AppleEnvironment; transactionId: string; originalId: string; reason: 'PURCHASE' | 'RENEWAL'; started: string; expires: string; soldAt: string }
 
 export type AppleReply = { status: number; body: Record<string, unknown> }
 
@@ -54,15 +55,10 @@ export const MAX_TRANSACTION_BODY = 64 * 1024
 export const MAX_NOTICE_BODY = 256 * 1024
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-/**
- * KINEO-CREDITO-POR-SEGUNDO-2612 — a conta e a oferta de UMA compra, no appAccountToken dela. A Apple o assina junto com a transação e o repete em toda renovação, nas duas portas: é a prova do que a
- * tela de planos mostrou a quem comprou. O token é o id da conta. Quando a tela mostrou os créditos por segundo (/api/facts com creditTermsEffectiveSince), o app manda o mesmo id com 8 no lugar do
- * dígito da versão, que em todo id de conta é 4. Sem essa marca a oferta é a por filme: nunca a data, nem o que outra conta viu. A compra só pode ser ligada numa versão do app que manda a marca.
- */
-export function readAccountToken(token: unknown): { userId: string | null; soldBy: RegraDoCredito } {
+/** A conta de quem comprou: o appAccountToken, que o app põe na compra e a Apple assina junto. É o id da conta, e só ele. A regra do crédito não vem do app: sai da hora da compra (server.ts). */
+function accountToken(token: unknown): string | null {
   const lido = typeof token === 'string' ? token.toLowerCase() : ''
-  if (!UUID.test(lido)) return { userId: null, soldBy: 'filme' }
-  return lido[14] === '8' ? { userId: `${lido.slice(0, 14)}4${lido.slice(15)}`, soldBy: 'segundo' } : { userId: lido, soldBy: 'filme' }
+  return UUID.test(lido) ? lido : null
 }
 
 type Purchase = {
@@ -71,9 +67,9 @@ type Purchase = {
   originalId: string
   product: AppleProduct
   userId: string | null
-  soldBy: RegraDoCredito
   reason: 'PURCHASE' | 'RENEWAL'
   started: string
+  soldAt: string
   expires: string
   signed: string
   revoked: boolean
@@ -99,9 +95,10 @@ function readPurchase(tx: AppleTransaction): Purchase | null {
     transactionId: tx.transactionId,
     originalId: tx.originalTransactionId,
     product,
-    ...readAccountToken(tx.appAccountToken), // KINEO-CREDITO-POR-SEGUNDO-2612
+    userId: accountToken(tx.appAccountToken),
     reason: tx.transactionReason === 'RENEWAL' ? 'RENEWAL' : 'PURCHASE',
     started,
+    soldAt: tx.transactionReason === 'RENEWAL' ? iso(tx.originalPurchaseDate) ?? started : started, // KINEO-COMPRA-APPLE-2712
     expires,
     signed,
     revoked: iso(tx.revocationDate) !== null,
@@ -118,17 +115,17 @@ const facts = (p: Purchase) => ({
   product_id: p.product.productId,
   tier: p.product.tier,
   billing: p.product.yearly ? 'annual' : 'monthly',
-  ...(p.soldBy === 'segundo' ? { credit_rule: 'segundo' } : {}), // KINEO-CREDITO-POR-SEGUNDO-2612
 })
 
-const sandboxBlocked = (p: Purchase, deps: AppleDeps) => p.environment === 'Sandbox' && !(p.userId && deps.sandboxUsers.has(p.userId))
+const sandboxBlocked = async (p: Purchase, deps: AppleDeps) => p.environment === 'Sandbox' && !(p.userId && (await deps.sandboxAllowed(p.userId)))
 
-async function recordPayment(p: Purchase, deps: AppleDeps): Promise<void> {
+async function recordPayment(p: Purchase, deps: AppleDeps, rule: RegraDoCredito): Promise<void> {
   if (p.environment !== 'Production' || p.raw.price === 0) return
   await deps.event('payment_success', p.userId, p.transactionId, {
     source: 'apple_webhook',
     rail: 'apple',
     ...facts(p),
+    ...carimboDaRegra(rule), // KINEO-CREDITO-POR-SEGUNDO-2612
     checkout_mode: 'subscription',
     renewal: p.reason === 'RENEWAL',
     storefront: p.raw.storefront ?? null,
@@ -151,7 +148,7 @@ async function revert(p: Purchase, deps: AppleDeps, signed: string): Promise<Out
 
 /** Concede (ou confirma que já concedeu) a transação. As duas portas passam por aqui. */
 async function grant(p: Purchase, deps: AppleDeps): Promise<Outcome> {
-  if (sandboxBlocked(p, deps)) {
+  if (await sandboxBlocked(p, deps)) {
     await deps.event('apple_purchase_ignored', p.userId, `${p.environment}/${p.transactionId}`, { ...facts(p), reason: 'sandbox_account_not_listed' })
     return { state: 'recorded', reason: 'sandbox' }
   }
@@ -165,10 +162,11 @@ async function grant(p: Purchase, deps: AppleDeps): Promise<Outcome> {
     await deps.event('apple_purchase_orphan', null, chave, { ...facts(p), reason: 'no_account_token' })
     return { state: 'orphan' }
   }
+  const quota = await deps.creditsFor(p.userId, p.product, p)
   const r = await deps.rpc('apple_apply_transaction', {
     p_user: p.userId, p_environment: p.environment, p_transaction_id: p.transactionId, p_original_id: p.originalId,
     p_product_id: p.product.productId, p_plan: p.product.tier, p_yearly: p.product.yearly, p_reason: p.reason,
-    p_credits: await deps.creditsFor(p.userId, p.product, p), p_started: p.started, p_expires: p.expires, p_signed: p.signed,
+    p_credits: quota.credits, p_started: p.started, p_expires: p.expires, p_signed: p.signed,
   })
   const state = String(r.state ?? '')
   if (state === 'orphan') {
@@ -177,8 +175,11 @@ async function grant(p: Purchase, deps: AppleDeps): Promise<Outcome> {
     await deps.event('apple_purchase_other_account', p.userId, chave, facts(p))
   } else if (state === 'recorded' && r.reason === 'late') {
     await deps.event('apple_purchase_late', p.userId, chave, facts(p))
+  } else if (state === 'recorded' && r.reason === 'sandbox_cap') {
+    // KINEO-COMPRA-APPLE-2712 — a conta de teste já recebeu o teto dela.
+    await deps.event('apple_purchase_ignored', p.userId, chave, { ...facts(p), reason: 'sandbox_cap' })
   } else if (state === 'granted' || state === 'already_granted') {
-    await recordPayment(p, deps)
+    await recordPayment(p, deps, quota.rule)
     if (r.two_stores === true) await deps.event('apple_two_stores', p.userId, `${p.environment}/${p.originalId}`, facts(p))
   } else if (state !== 'recorded') {
     throw new Error(`apple_apply_transaction: unexpected state ${state}`)
@@ -207,7 +208,7 @@ export async function handleSignedTransaction(signedTransaction: unknown, sessio
     const r = await grant(p, deps)
     if (r.state === 'orphan') return { status: 400, body: { error: 'account_not_found' } }
     if (r.state === 'other_account') return { status: 403, body: { error: 'other_account' } }
-    return { status: 200, body: { state: r.state, plan: r.plan ?? null, credits: r.credits ?? null, renewsAt: p.expires } }
+    return { status: 200, body: { state: r.state, plan: r.plan ?? null, credits: r.credits ?? null, renewsAt: p.expires, ...(r.reason ? { reason: r.reason } : {}) } }
   } catch (error) {
     return failure(error, 'transactions')
   }
@@ -216,7 +217,7 @@ export async function handleSignedTransaction(signedTransaction: unknown, sessio
 async function changeState(
   p: Purchase, renewal: AppleRenewalInfo | null, signed: string, deps: AppleDeps, change: { status?: string; expires?: string; grace?: string | null },
 ): Promise<string> {
-  if (sandboxBlocked(p, deps)) return 'sandbox'
+  if (await sandboxBlocked(p, deps)) return 'sandbox'
   const args = {
     p_environment: p.environment,
     p_original_id: p.originalId,
@@ -262,9 +263,9 @@ async function routeNotice(notice: AppleNotification, p: Purchase, renewal: Appl
       return changeState(p, renewal, signed, deps, { expires: p.expires })
     case 'REFUND':
     case 'REVOKE':
-      return sandboxBlocked(p, deps) ? 'sandbox' : (await revert(p, deps, signed)).state
+      return (await sandboxBlocked(p, deps)) ? 'sandbox' : (await revert(p, deps, signed)).state
     case 'REFUND_REVERSED': {
-      if (sandboxBlocked(p, deps)) return 'sandbox'
+      if (await sandboxBlocked(p, deps)) return 'sandbox'
       const r = await deps.rpc('apple_restore_transaction', {
         p_environment: p.environment, p_transaction_id: p.transactionId, p_original_id: p.originalId, p_signed: signed,
       })
