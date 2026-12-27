@@ -30,7 +30,10 @@ export function useAccountPerson(signedIn?: boolean): AccountPerson | null {
       if (!isCreditsReadFailure(response.status, result) && typeof result?.plan === 'string') show({ ...base, plan: result.plan })
     }
     void read(scope).catch(() => {}) // sem resposta, fica o que já estava: a bolinha, ou o nome sem o plano
-    return () => { active = false }
+    // TROCA-BONITA-2712 — quem trocou de plano sem sair da página vê o nome do plano novo. O saldo ao lado já pede a leitura nova neste aviso; aqui se usa a mesma resposta.
+    const reler = () => { setTimeout(() => { if (active) void read(scope).catch(() => {}) }, 0) }
+    window.addEventListener('creditsChanged', reler)
+    return () => { active = false; window.removeEventListener('creditsChanged', reler) }
   }, [actor, scope, signedIn])
 
   return person && person.id === actor ? person : null

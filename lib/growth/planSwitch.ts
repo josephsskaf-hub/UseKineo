@@ -66,6 +66,13 @@ export function planSwitchConfirmText(state: PlanSwitchState, planName: string, 
 /** Preenche {chave} sem regex: um "$" no preço nunca vira retrovisor de replace. */
 const fill = (template: string, vars: Record<string, string | number>): string => Object.entries(vars).reduce((text, [key, value]) => text.split(`{${key}}`).join(String(value)), template)
 
+/** TROCA-BONITA-2712 — o que a pergunta mostra, já em números, para quem a desenha: o plano de onde a pessoa sai, o novo e a prévia do servidor. Sem prévia (descer, teste), a pergunta é só o texto. */
+export type PlanSwitchAsked = { from: PlanSwitchTier | null; to: PlanSwitchTier; planName: string; preview: BusinessSwitchPreview | null }
+/** Quem pergunta: a caixa do navegador, com o texto, ou a caixa do site (components/pricing/TrocaDePlano2712.tsx), com os números. Uma promessa espera a pessoa decidir. */
+export type PlanSwitchConfirm = (text: string, asked: PlanSwitchAsked) => boolean | Promise<boolean>
+/** Como uma troca acabou. */
+export type PlanSwitchOutcome = Awaited<ReturnType<typeof confirmAndSwitchPlan>> | Awaited<ReturnType<typeof confirmAndSwitchBusiness>>
+
 /** O que a pessoa confirmou: a assinatura, o plano de onde sai, os créditos e a cobrança de hoje que a tela mostrou. `resume` = só terminar uma troca que a Stripe já fez, sem pedir nada novo a ela. */
 export async function switchPlan(
   tier: SwitchableTier,
@@ -123,7 +130,7 @@ export async function confirmAndSwitchPlan(input: {
   monthlyUsd: string
   unfinished: SwitchableTier | null
   ui: (text: string) => string
-  confirm: (text: string) => boolean
+  confirm: PlanSwitchConfirm
   onConfirmed?: () => void
 }): Promise<{ status: 'cancelled' } | { status: 'done'; tier: SwitchableTier; credits: number } | { status: 'error'; error: string; unfinished: SwitchableTier | null }> {
   const { state, tier } = input
@@ -133,7 +140,8 @@ export async function confirmAndSwitchPlan(input: {
   if (!resume) {
     const preview = state.status === 'trialing' ? null : await previewPlanSwitch(tier, state.ref)
     if (preview && !preview.ok) return { status: 'error', error: preview.error, unfinished: null }
-    if (!input.confirm(planSwitchConfirmText(state, input.planName, input.monthlyUsd, preview, input.ui))) return { status: 'cancelled' }
+    const asked: PlanSwitchAsked = { from: state.tier, to: tier, planName: input.planName, preview: preview?.upgrade ?? null }
+    if (!(await input.confirm(planSwitchConfirmText(state, input.planName, input.monthlyUsd, preview, input.ui), asked))) return { status: 'cancelled' }
     credits = preview ? preview.creditsToday : null
     charge = preview?.upgrade?.charge
     input.onConfirmed?.()
@@ -183,7 +191,7 @@ export function switchMoneyLabel(currency: string, minor: number): string {
   return String(currency).toLowerCase() === 'brl' ? `R$ ${value.replace('.', ',')}` : `$${value}`
 }
 
-function switchDateLabel(iso: string | null): string {
+export function switchDateLabel(iso: string | null): string {
   const t = iso ? Date.parse(iso) : NaN
   if (!Number.isFinite(t)) return 'the end of your current billing period'
   return new Date(t).toLocaleDateString((typeof document !== 'undefined' && document.documentElement?.lang) || 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -242,6 +250,13 @@ export async function previewBusinessSwitch(tier: PlanSwitchTier, ref?: string |
   return asked.ok ? { ok: true, preview: previewOf(asked.data, asked.direction) } : asked
 }
 
+/** Por que o valor de hoje é esse: usou tudo, os dias que faltam, ou os créditos que sobraram. null = não há o que explicar. A pergunta em texto e a caixa do site leem daqui. */
+export function switchOffReason(preview: BusinessSwitchPreview): (typeof PLAN_SWITCH_COPY)['offPart' | 'offNone' | 'offDays'] | null {
+  const off = preview.alreadyPaid ? null : preview.off, usedAll = off?.by === 'credits' && off.used >= off.quota
+  if (!off || (off.minor <= 0 && !usedAll)) return null // nada a tirar por outro motivo (um mês que saiu de graça, por exemplo): só o preço
+  return usedAll ? PLAN_SWITCH_COPY.offNone : off.by === 'days' ? PLAN_SWITCH_COPY.offDays : PLAN_SWITCH_COPY.offPart
+}
+
 /** A confirmação mostra o que muda no dinheiro e nos créditos — e QUANDO cada coisa acontece. */
 export function businessSwitchConfirmText(preview: BusinessSwitchPreview, planName: string, ui: (text: string) => string = (text) => text): string {
   const monthly = switchMoneyLabel(preview.currency, preview.monthlyMinor)
@@ -249,10 +264,8 @@ export function businessSwitchConfirmText(preview: BusinessSwitchPreview, planNa
     const text = fill(ui(preview.alreadyPaid ? PLAN_SWITCH_COPY.finish : PLAN_SWITCH_COPY.upgrade), {
       plan: planName, price: monthly, today: switchMoneyLabel(preview.currency, preview.chargedNowMinor), credits: preview.creditsAfterPayment, total: preview.creditsTotal ?? preview.creditsAfterPayment, date: switchDateLabel(preview.renewsAt ?? null),
     })
-    const off = preview.alreadyPaid ? null : preview.off, usedAll = off?.by === 'credits' && off.used >= off.quota
-    if (!off || (off.minor <= 0 && !usedAll)) return text // nada a tirar por outro motivo (um mês que saiu de graça, por exemplo): só o preço
-    const why = usedAll ? PLAN_SWITCH_COPY.offNone : off.by === 'days' ? PLAN_SWITCH_COPY.offDays : PLAN_SWITCH_COPY.offPart
-    return `${text}\n\n${fill(ui(why), { used: off.used, quota: off.quota, off: switchMoneyLabel(preview.currency, off.minor) })}`
+    const why = switchOffReason(preview), off = preview.off
+    return why && off ? `${text}\n\n${fill(ui(why), { used: off.used, quota: off.quota, off: switchMoneyLabel(preview.currency, off.minor) })}` : text
   }
   return `Switch to ${planName} (${monthly}/month)? Nothing is charged today. You keep Business and your credits until ${switchDateLabel(preview.effectiveAt)}; from then on you pay ${monthly}/month and get ${preview.creditsPerMonth} credits a month.`
 }
@@ -269,12 +282,13 @@ export async function confirmAndSwitchBusiness(input: {
   /** A assinatura que a tela mostra (PlanSwitchState.ref). */
   ref?: string | null
   ui?: (text: string) => string
-  confirm: (text: string) => boolean
-}): Promise<{ status: 'cancelled' } | { status: 'done'; tier: PlanSwitchTier; notice: string } | { status: 'error'; error: string; notice: string }> {
+  confirm: PlanSwitchConfirm
+}): Promise<{ status: 'cancelled' } | { status: 'done'; tier: PlanSwitchTier; notice: string; /** null = o servidor não disse o saldo. */ credits: number | null } | { status: 'error'; error: string; notice: string }> {
   const failed = (error: string) => ({ status: 'error' as const, error, notice: planSwitchErrorText(error) })
   const pv = await previewBusinessSwitch(input.tier, input.ref)
   if (!pv.ok) return failed(pv.error)
-  if (!input.confirm(businessSwitchConfirmText(pv.preview, input.planName, input.ui))) return { status: 'cancelled' }
+  const asked: PlanSwitchAsked = { from: (pv.preview.from ?? null) as PlanSwitchTier | null, to: input.tier, planName: input.planName, preview: pv.preview }
+  if (!(await input.confirm(businessSwitchConfirmText(pv.preview, input.planName, input.ui), asked))) return { status: 'cancelled' }
   try {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
@@ -283,7 +297,8 @@ export async function confirmAndSwitchBusiness(input: {
       body: JSON.stringify({ tier: input.tier, subscription_ref: input.ref ?? undefined, from: pv.preview.from ?? undefined, credits: pv.preview.creditsAfterPayment, charge: pv.preview.charge, effective_at: pv.preview.effectiveAt ?? undefined }),
     })
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: PlanSwitchTier; credits?: number }
-    if (res.ok && data.ok && data.tier) return { status: 'done', tier: data.tier, notice: businessSwitchDoneText(pv.preview, input.planName, typeof data.credits === 'number' ? data.credits : null) }
+    const credits = typeof data.credits === 'number' ? data.credits : null
+    if (res.ok && data.ok && data.tier) return { status: 'done', tier: data.tier, notice: businessSwitchDoneText(pv.preview, input.planName, credits), credits }
     return failed(data.error ?? `http_${res.status}`)
   } catch {
     return failed('network')

@@ -39,6 +39,7 @@ function world({ release = 'public', email = 'member@example.test', paid = false
   const observers = new Set()
   const modules = new Map()
   let profileReads = 0
+  let account = null
   let resolveUser
   const pendingUser = waitForUser ? new Promise(resolve => { resolveUser = resolve }) : null
   const userReply = { data: { user: actorFor(confirmed) } }
@@ -122,7 +123,7 @@ function world({ release = 'public', email = 'member@example.test', paid = false
       const req = Object.assign(new Request(url, options), { nextUrl: url })
       return options.method === 'POST' ? route.POST(req) : route.GET(req)
     }
-    if (url.pathname === '/api/credits') return Response.json({ credits: 137, plan: paid ? 'basic' : 'free' })
+    if (url.pathname === '/api/credits') return Response.json(account ?? { credits: 137, plan: paid ? 'basic' : 'free' })
     if (url.pathname === '/api/me/subscription') return Response.json({ provider: 'stripe', status: paid ? 'active' : null })
     throw Error('Rede proibida na prova: ' + url.pathname)
   }
@@ -155,7 +156,8 @@ function world({ release = 'public', email = 'member@example.test', paid = false
   }
   let mounted
   return {
-    load, requests, events, show, document: documentDouble,
+    load, requests, events, show, document: documentDouble, window: windowDouble,
+    switchTo(next) { account = next },
     get profileReads() { return profileReads },
     resolveUser: () => resolveUser?.(userReply),
     async mount(children) {
@@ -233,6 +235,19 @@ async function nameWaitsForTheServer(changes) {
     assert.deepEqual(named(tree), ['Conta', 'Creator'], 'N2 · primeiro nome e plano do servidor')
     assert.equal(settings(tree).findByType('b').props['data-clarity-mask'], 'true', 'N3 · nome mascarado na gravação')
     assert.equal(w.requests.filter(x => x.path === '/api/credits').length, 1, 'N4 · o plano vem da leitura do saldo, sem outra ida')
+  } finally { await w.cleanup() }
+}
+
+/** TROCA-BONITA-2712 — trocou de plano sem sair da página: o nome do plano acompanha, com a leitura que o saldo ao lado já pede. */
+async function planFollowsTheSwitch(changes) {
+  const w = world({ paid: true, changes })
+  try {
+    const tree = await w.mount(h(React.Fragment, null, h(w.load(balanceFile).default, { opensAccount: true }), h(w.load(settingsFile).default, { signedIn: true })))
+    assert.deepEqual(named(tree), ['Conta', 'Creator'])
+    w.switchTo({ credits: 320, plan: 'pro' })
+    await act(async () => { w.window.dispatchEvent(new Event('creditsChanged')); await new Promise(resolve => setTimeout(resolve, 20)) })
+    assert.deepEqual(named(tree), ['Conta', 'Studio'], 'N7 · o plano novo aparece sem recarregar')
+    assert.equal(w.requests.filter(x => x.path === '/api/credits').length, 2, 'N7 · uma leitura nova, dividida com o saldo')
   } finally { await w.cleanup() }
 }
 
@@ -353,6 +368,7 @@ for (const [id, verify, file, before, after, check] of [
   ['N3', nameWaitsForTheServer, accountFile, '<b data-clarity-mask="true"', '<b', /N3 ·/],
   ['N4', nameWaitsForTheServer, accountFile, 'await readAccountMenuCredits(account)', "await fetch('/api/credits')", /N4 ·/],
   ['N5', neverSomebodyElse, accountFile, 'if (!user || user.id !== actor) return', 'if (!user) return; user.id = actor', /N5 ·/],
+  ['N7', planFollowsTheSwitch, accountFile, "    window.addEventListener('creditsChanged', reler)\n", '', /N7 ·/],
   ['N6', visitorKeepsTheGear, 'lib/ui/accountMenu.ts', 'if (signedIn === false || actor === null) return false', 'if (actor === null) return true', /N6 ·/],
   ['M6', offscreenDoesNotRead, observerFile, 'const stop = whenVisible(region.current, () => {', 'const stop = ((_el: HTMLElement, run: () => void) => { run(); return () => {} })(region.current, () => {', /M6 ·/],
 ]) {

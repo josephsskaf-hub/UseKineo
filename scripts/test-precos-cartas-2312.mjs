@@ -17,7 +17,7 @@ const { TAMANHOS_DO_FILME, TAMANHO_DE_ENTRADA, contaDeFilmes, creditosPorFilme, 
 const { creditCostForDuration } = await traz('lib/credits/engineCost.ts')
 const { TIER_CREDITS } = await traz('lib/checkoutPricing.ts')
 
-const listas = Object.fromEntries([...cartas.matchAll(/^ {2}(starter|basic|pro): \{ ritmo: \d+, filmes: \[([^\]]+)\] \}/gm)].map(m => [m[1], [...m[2].matchAll(/'([^']+)'/g)].map(x => x[1])]))
+const listas = Object.fromEntries([...le('lib/cartasDosPlanos.ts').matchAll(/^ {2}(starter|basic|pro): \{ ritmo: \d+, filmes: \[([^\]]+)\] \}/gm)].map(m => [m[1], [...m[2].matchAll(/'([^']+)'/g)].map(x => x[1])]))
 ok('a conta de cada tamanho é a cobrança de verdade, e o de 60 s continua sendo a conta de sempre', () => {
   assert.deepEqual([...TAMANHOS_DO_FILME], [15, 30, 60])
   assert.ok(TAMANHOS_DO_FILME.includes(TAMANHO_DE_ENTRADA))

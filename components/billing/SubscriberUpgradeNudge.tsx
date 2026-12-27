@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import CreditsTopupModal from '@/components/CreditsTopupModal'
+import TrocaDePlano2712, { type PortaDaTroca } from '@/components/pricing/TrocaDePlano2712' // TROCA-BONITA-2712
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
@@ -69,7 +70,7 @@ export default function SubscriberUpgradeNudge({
   tone?: Tone
   /** Oferece a recarga existente (CreditsTopupModal) quando o cobrador aceita. false onde a parede já mostra os pacotes. */
   topup?: boolean
-  /** "Keep creating →" depois da troca: devolve o saldo novo (ou null) para a tela. */
+  /** O saldo novo (ou null) depois da troca ou da recarga: a tela o conta e a pessoa segue de onde parou. */
   onDone?: ((balance: number | null) => void) | null
   /** KINEO-RECARGA-PAGANTE-0111 — avisa quem montou que o empurrão PINTOU (1x por montagem): a parede mede a própria
    *  impressão (subscriber_out_of_credits_offer_shown) sem adivinhar se o assinante tinha degrau ou recarga. */
@@ -91,6 +92,7 @@ export default function SubscriberUpgradeNudge({
   const [error, setError] = useState<string | null>(null)
   const [topupOpen, setTopupOpen] = useState(false)
   const shownRef = useRef(false)
+  const caixaDaTroca = useRef<PortaDaTroca | null>(null) // TROCA-BONITA-2712 — a pergunta da troca, desenhada. Sem ela, a do navegador
   // KINEO-RECARGA-ASSINANTE-1111 — a oferta da recarga (null = não há; o servidor decide) e a volta depois de pagar.
   const [recarga, setRecarga] = useState<RecargaAssinanteOffer | null>(null)
   const [recargaPaid, setRecargaPaid] = useState<'waiting' | 'done' | 'late' | null>(null)
@@ -215,7 +217,7 @@ export default function SubscriberUpgradeNudge({
     setError(null)
     const result = await confirmAndSwitchPlan({
       state: current, tier: offer.to, planName: PLANS[offer.to].name, monthlyUsd: formatCheckoutMoney('usd', offer.priceMinor), unfinished, ui,
-      confirm: (text) => typeof window === 'undefined' || window.confirm(text),
+      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),
       onConfirmed: () => {
         try {
           void trackEvent('plan_switch_clicked', { from: offer.from, to: offer.to, status: current.status, surface: `subscriber_upgrade_${surface}`, version: SUBSCRIBER_UPGRADE_VERSION })
@@ -225,6 +227,8 @@ export default function SubscriberUpgradeNudge({
     if (result.status === 'done') {
       setBalance(result.credits)
       setPhase('done')
+      // Saber do saldo pode tirar este aviso da tela, e a caixa com ele: primeiro a pessoa vê como acabou e fecha. Sem a caixa, o aviso é que diz, e o "Keep creating" dele segue.
+      if (await caixaDaTroca.current?.termina(result)) onDone?.(result.credits)
       try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* o saldo da tela relê no próximo evento */ }
       return
     }
@@ -232,6 +236,7 @@ export default function SubscriberUpgradeNudge({
     if (result.status === 'cancelled') return
     setError(planSwitchErrorText(result.error))
     setUnfinished(result.unfinished)
+    await caixaDaTroca.current?.termina(result)
     if (planSwitchNeedsRefresh(result.error)) setReads((n) => n + 1)
   }
 
@@ -349,6 +354,7 @@ export default function SubscriberUpgradeNudge({
       )}
       {/* Portal no <body>: no cockpit do Studio há ancestral com backdrop-filter, que prenderia o position:fixed do modal. */}
       {topupModal && (typeof document !== 'undefined' ? createPortal(topupModal, document.body) : topupModal)}
+      <TrocaDePlano2712 porta={caixaDaTroca} noMeioDoFilme />
     </div>
   )
 }
