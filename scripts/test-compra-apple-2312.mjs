@@ -730,7 +730,7 @@ await caso('os checkouts recusam assinatura nova e deixam o pacote avulso; a rot
   const d = ler('app/api/dodo/checkout/route.ts'); assert.match(d, /if \(tier && \(await hasLiveAppleSubscription\(user\.id\)\)\)/)
   const india = d.slice(d.indexOf('async function handleIndia0912')); assert.ok(india.indexOf('hasLiveAppleSubscription(user.id)') > 0 && india.indexOf('hasLiveAppleSubscription(user.id)') < india.indexOf('createDodoIndiaCheckout({'))
   assert.match(ler('app/api/paypal/checkout/route.ts'), /intent\.kind !== 'pack' && \(await hasLiveAppleSubscription\(user\.id\)\)/)
-  assert.match(ler('app/api/me/credits/route.ts'), /await camposDoApp\(supabase, user\.id, plan, [\s\S]*billing: app\.billing,/)
+  assert.match(ler('app/api/me/credits/route.ts'), /const app = await camposDoApp\(supabase, user\.id, plan, [\s\S]*json\(\{ \.\.\.app, credits:/)
   assert.equal(JSON.parse(ler('vercel.json')).crons.filter((c) => c.path === '/api/cron/apple-annual-refill?confirm=SEND').length, 1)
 })
 await caso('desfazer: com cobrança gravada as tabelas ficam; vazias, saem; as contas não mudam', async () => {
