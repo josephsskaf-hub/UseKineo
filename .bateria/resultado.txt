@@ -1,0 +1,23 @@
+execucao 52098074149 · tipos success · montagem success
+
+## RESUMO
+total 6 · verdes 1 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-k4-pago-cabe-0211.mts
+test-resgate-402-2026-09-01.mjs
+test-k4-pago-silencio-0211.mts
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-motor-que-cabe-2026-08-31.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
