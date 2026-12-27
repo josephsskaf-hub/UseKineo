@@ -271,3 +271,54 @@ html[data-theme='light'] .klib0912,
     grid-template-columns: 1fr;
   }
 }
+
+/* Textos de postagem. Mantém a seleção de texto quando o navegador nega copiar. */
+.kshare-post {
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--kl-rule);
+  background: var(--kl-elevated);
+  font-size: 13px;
+}
+.kshare-post summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 13px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+}
+.kshare-post summary::-webkit-details-marker { display: none; }
+.kshare-post summary::after {
+  content: '';
+  width: 7px; height: 7px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.kshare-post[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.kshare-post-item { margin: 0 12px; border-top: 1px solid var(--kl-rule); padding: 7px 0 12px; }
+.kshare-post-item > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kshare-post-item strong { color: var(--kl-muted); font-size: 12px; line-height: 1.4; }
+.kshare-post-item p {
+  font-size: 14px; line-height: 1.5; margin: 3px 0 0; overflow-wrap: anywhere; white-space: pre-wrap;
+  user-select: text; -webkit-user-select: text; text-align: start;
+}
+.kshare-post-item button {
+  flex: none; border: 1px solid var(--kl-rule-strong); background: var(--kl-surface); color: var(--kl-text);
+  border-radius: 999px; min-height: 36px; padding: 0 12px; font-size: 12px; font-weight: 650; cursor: pointer;
+}
+.kshare-post-item button:hover { border-color: var(--kl-action-border); }
+.kshare-post-status:not(:empty) { margin-top: 10px; color: var(--kl-text); font-size: 13px; line-height: 1.45; }
+@media (max-width: 490px) {
+  .kshare-post-item button { min-height: 44px; }
+  .kshare0912 [data-kineo="share-post-video"] .kshare0912-grid.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .kshare0912 [data-kineo="share-post-video"] .kshare0912-dest {
+    padding: 6px 3px; justify-content: center; white-space: normal; line-height: 1.35; min-height: 48px;
+    overflow-wrap: anywhere; font-size: 12px; gap: 5px;
+  }
+}

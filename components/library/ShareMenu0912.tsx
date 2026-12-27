@@ -7,6 +7,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { hashtagsDoPost, legendaDaRede, lerTextoDoPost, rotulosDoPost, type TextoDoPost } from '@/lib/library/textosDoPost2712'
 import { buildPublishedVideoSharePath } from '@/lib/videoShare'
 import { LIBRARY_CINEMA_ACTION_EVENT, type CinemaFilm } from '@/lib/library/libraryCinema0912'
 import {
@@ -43,6 +45,47 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
   const url = path && typeof window !== 'undefined' ? `${window.location.origin}${path}` : ''
   const linkOk = !!url && isShareableFilmUrl(url)
   const text = shareText(film.title)
+  const labels = rotulosDoPost(useInterfaceLanguage('avisos'))
+  const [summary, title, caption, description, tags, copy, done, pasted, manual, hint] = labels
+  const [loaded, setLoaded] = useState<{ id: string; pack: TextoDoPost } | null>(null)
+  const [feedback, setFeedback] = useState<{ id: string; field: string; ok: boolean } | null>(null)
+  const attempt = useRef(0)
+  const details = useRef<HTMLDetailsElement>(null)
+  const pack = loaded?.id === film.id ? loaded.pack : null
+  const notice = feedback?.id === film.id ? feedback : null
+
+  useEffect(() => {
+    setLoaded(null)
+    setFeedback(null)
+    if (!videoSrc || !film.id) return
+    const ctrl = new AbortController()
+    const path = '/api/publish-pack?videoId=' + encodeURIComponent(film.id) + '&draft=title'
+    void fetch(path, { cache: 'no-store', signal: ctrl.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        const next = lerTextoDoPost(data, film.id)
+        if (next && !ctrl.signal.aborted) setLoaded({ id: film.id, pack: next })
+      }).catch(() => { /* o MP4 e o link continuam disponíveis */ })
+    return () => { ctrl.abort(); attempt.current++ }
+  }, [film.id, videoSrc])
+
+  useEffect(() => {
+    if (!feedback?.ok) return
+    const timer = window.setTimeout(() => setFeedback(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [feedback])
+
+  async function copyPost(content: string, field: string) {
+    const token = ++attempt.current
+    try {
+      await navigator.clipboard.writeText(content)
+      if (token === attempt.current) setFeedback({ id: film.id, field, ok: true })
+    } catch {
+      if (token !== attempt.current) return
+      if (details.current) details.current.open = true
+      setFeedback({ id: film.id, field, ok: false })
+    }
+  }
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -90,6 +133,8 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
 
   function postTo(dest: (typeof POST_DESTINOS)[number]) {
     track(`share_post_${dest.id}`, film.id)
+    // Iniciar no gesto, antes de abrir a aba. Não esperar a permissão para baixar.
+    if (pack) void copyPost(legendaDaRede(pack, dest.id), 'post')
     // Abre a aba no mesmo toque (senão o navegador bloqueia) e baixa o MP4 em seguida.
     window.open(dest.uploadUrl, '_blank', 'noopener,noreferrer')
     void onDownload()
@@ -160,7 +205,7 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
         {videoSrc ? (
           <section className="kshare0912-sec" data-kineo="share-post-video">
             <h3>Post the video</h3>
-            <p className="kshare0912-hint">Downloads the MP4 and opens the app&apos;s upload page. You post it.</p>
+            <p className="kshare0912-hint">{pack ? hint : "Downloads the MP4 and opens the app's upload page. You post it."}</p>
             {canShareFile ? (
               <button type="button" className="kshare0912-primary" onClick={() => void sendFile()}>
                 Send video to TikTok, Instagram, WhatsApp…
@@ -174,6 +219,32 @@ export default function ShareMenu0912({ film, videoSrc, published, onPublishedCh
                 </button>
               ))}
             </div>
+            {pack && (
+              <>
+                <div role="status" className="kshare-post-status">
+                  {notice && (!notice.ok ? manual : notice.field === 'post' ? pasted : done)}
+                </div>
+                <details key={film.id} ref={details} className="kshare-post" data-kineo="share-post-copy">
+                  <summary>{summary}</summary>
+                  {[
+                    [title, pack.ytTitle],
+                    [caption + ' · TikTok / Instagram', pack.tiktokCaption],
+                    [description + ' · YouTube', pack.ytDescription],
+                    [tags, hashtagsDoPost(pack)],
+                  ].map(([label, value]) => value ? (
+                    <div key={label} className="kshare-post-item">
+                      <div>
+                        <strong>{label}</strong>
+                        <button type="button" aria-label={copy + ' · ' + label} onClick={() => void copyPost(value, label)}>
+                          {notice?.ok && notice.field === label ? done : copy}
+                        </button>
+                      </div>
+                      <p dir="auto" translate="no">{value}</p>
+                    </div>
+                  ) : null)}
+                </details>
+              </>
+            )}
           </section>
         ) : null}
 
