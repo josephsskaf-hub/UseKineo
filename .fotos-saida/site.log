@@ -1,0 +1,14 @@
+  ▲ Next.js 14.2.5
+  - Local:        http://localhost:3000
+
+ ✓ Starting...
+ ✓ Ready in 627ms
+[middleware] auth timeout — served as anonymous path=/robots.txt after=4000ms
+[middleware] auth timeout — served as anonymous path=/home-zero/ideias/vulcao.mp4 after=4000ms
+ [TypeError: fetch failed] {
+  cause:  [Error: read ECONNRESET] {
+  errno: -54,
+  code: 'ECONNRESET',
+  syscall: 'read'
+}
+}
