@@ -1,0 +1,322 @@
+execucao 52104522410 · tipos success · montagem success
+
+## RESUMO
+total 430 · verdes 270 · novos 8 · vermelhos nos dois 152 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-cartoon-shot-continuity-1512.mjs
+test-hora-do-dia-2712.mjs
+test-conferente-na-rota-2712.mjs
+test-trial-omni-0212.mjs
+test-conferente-do-pedido-2712.mjs
+test-fotos-que-combinam-2612.mjs
+test-plano-do-gemini-2612.mjs
+test-a2-ensaio-volta-1911.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-resgate-402-2026-09-01.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-veo-planos-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-contador-voz-2026-09-28.mjs
+test-h3-turbo-abre-0511.mjs
+test-juiz-plano-0111.mts
+test-k4-narracao-cabe-0111.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contrato-classicos-1410.mjs
+test-botao-35s-0411.mjs
+test-h3max-motor-2026-10-13.mjs
+test-filme15-fiel-2610.mjs
+test-idiomas-15-2026-09-17.mjs
+test-cena-com-acao-1112.mjs
+test-k4-despacho-0211.mts
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-assunto-1910.mjs
+test-narracao-degrau.mjs
+test-parceiro-eyebible-1410.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-protagonista-seedance-0111.mts
+test-retomada-sem-cobranca-dupla-0111.mts
+test-varredura-limites-2026-09-23.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ano-inventado-0211.mts
+test-bebe-que-fala-2010.mjs
+test-gemini-ref-natural-3011.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-desenho-ficha-rota-0312.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-monumento-real-1310.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-s25-abre-2026-10-06.mjs
+test-verbatim-scene-plan.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-clipes-2026-09-29.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-clique-perdido.mjs
+test-juiz-still-1410.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-moderacao-1410.mjs
+test-trilha-15s-1610.mjs
+test-veo-marcado-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-escritor-monumento-1310.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-decisoes-preco-3110.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-leitor-seguro-1411.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-personagens-falam-tela-2511.mjs
+test-plano-sem-lugar-2511.mjs
+test-seedance-sai-1111.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-filme15-rosto-2610.mjs
+test-k4-pago-silencio-0211.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-saem-0511.mjs
+test-reserva-h3-0611.mjs
+test-romance-adulto-1310.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-desligado-1711.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-fala-para-cliente-2611.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-juiz-ficha-2710.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-meta95-personagem-2010.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-camadas-2910.mjs
+test-recusa-botao-3110.mjs
+test-revisor-d-1411.mjs
+test-script-preflight.mjs
+test-serie-auto-etapa1-0111.mts
+test-studio-na-moldura-1011.mjs
+test-velocidade-3011.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-ancora-legenda-1410.mjs
+test-banco-prova-2710.mjs
+test-filme15-elenco-2610.mjs
+test-h3-turbo-0511.mjs
+test-escrita-em-objeto-1112.mjs
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-desenho-som-2110.mjs
+test-fala-no-ensaio-2611.mjs
+test-h3-palavras-2026-09-15.mjs
+test-folha-pagante-0311.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-h3-letreiro-0611.mjs
+test-juiz-estados-3010.mjs
+test-k4-sujeito-final-0111.mts
+test-leva-rebase-2610.mjs
+test-meta95-ideia-1910.mjs
+test-motores-d1-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-repeticao-free15-1011.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-tomada-do-motor-2511.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-fim-inteiro-1112.mjs
+test-ficha-sem-nome-2511.mjs
+test-enche-silencio-2026-09-13.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-desenho-leo-0111.mts
+test-duracao-que-nao-existe-2026-08-31.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-cartoon-shot-continuity-1512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+3 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-shot-continuity-1512.mjs:30:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-hora-do-dia-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: alvo único: comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco))
+
+3 !== 2
+
+    at troca (file:///home/runner/work/UseKineo/UseKineo/scripts/test-hora-do-dia-2712.mjs:9:34)
+    at source (file:///home/runner/work/UseKineo/UseKineo/scripts/test-hora-do-dia-2712.mjs:10:150)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:47:38)
+    at carrega (file:///home/runner/work/UseKineo/UseKineo/scripts/test-hora-do-dia-2712.mjs:10:177)
+    at envio (file:///home/runner/work/UseKineo/UseKineo/scripts/test-hora-do-dia-2712.mjs:138:13)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-hora-do-dia-2712.mjs:232:103 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-conferente-na-rota-2712.mjs
+<--- Last few GCs --->
+
+[33444:0x22120000]    45816 ms: Mark-Compact 3675.2 (3857.5) -> 3675.1 (3855.3) MB, pooled: 15 MB, 1912.26 / 0.00 ms  (average mu = 0.115, current mu = 0.000) allocation failure; GC in old space requested
+[33444:0x22120000]    47745 ms: Mark-Compact 3675.1 (3855.3) -> 3674.5 (3852.5) MB, pooled: 18 MB, 1929.14 / 0.00 ms  (average mu = 0.060, current mu = 0.000) allocation failure; GC in old space requested
+
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x93a9b0  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 2: 0x75e586 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 3: 0xc9b860  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 4: 0xc9b94f  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 5: 0xf3fb65  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 6: 0xf3fb92  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 7: 0xf3fe82  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 8: 0xf5037a  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 9: 0xf54720  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+10: 0x19f3411  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+
+## test-trial-omni-0212.mjs
+PASS KINEO-TRIAL-OMNI-0212: grátis de 15 s sem foto → Omni t2v; com a imagem-chave → Omni i2v; com a referência → Omni reference (nota 10, byte a byte); erro de API (4xx no envio, FAILED/422, API fora depois do prazo + extra) → UMA queda para o Kling 4 com a entrada guardada e o evento; prazo → NÃO troca até os tetos (fila 15 min, rodando/ilegível 30 min: cancela o Gemini e cai); um soluço não paga dois motores (consulta repetida); o pago e o crédito intactos; selo honesto; US$ 1,2285 por filme; 50/51 mutantes mortos.
+
+MUTANTE VIVO · app/api/generate-video-cinematic/route.ts (trecho não encontrado): await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY
+
+## test-conferente-do-pedido-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sem alvo único:  && parteNo(palavras, texto) < 1)
+
+1 !== 2
+
+    at muda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conferente-do-pedido-2712.mjs:211:68)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-conferente-do-pedido-2712.mjs:213:517 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fotos-que-combinam-2612.mjs
+ok: a rota inteira, no ensaio e no envio
+ok: as partes
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sem alvo único: lib/cinematic/omniMultiBlocoDespacho0612.ts :: const enviado = comReferencias2612(deHoje2512(), bloco)
+
+1 !== 2
+
+    at muda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:277:68)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:283:938 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-plano-do-gemini-2612.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: alvo único: comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco))
+
+3 !== 2
+
+    at source (file:///home/runner/work/UseKineo/UseKineo/scripts/test-plano-do-gemini-2612.mjs:13:12)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:47:38)
+    at mundo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-plano-do-gemini-2612.mjs:16:63)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-plano-do-gemini-2612.mjs:132:60 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-a2-ensaio-volta-1911.mjs
+FAIL test-a2-ensaio-volta-1911:
+  C6 a rota: o sujeito no último plano só liga depois da revisão (envio) e só na montagem final (eco)
