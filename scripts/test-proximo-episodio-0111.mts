@@ -17,6 +17,7 @@ import * as ficha from '../lib/fichaDoEpisodio'
 import * as studioLib from '../lib/proximoEpisodioStudio'
 import * as linkLib from '../lib/proximoEpisodioLink'
 import * as textLanguage from '../lib/textLanguage'
+import * as filmDirections from '../lib/growth/filmDirections'
 import { AI_TEXT_MODELS } from '../lib/aiModels'
 import { deriveExplicitCharacter } from '../lib/cinematic/sceneStyle'
 
@@ -209,7 +210,7 @@ ok(noAss('Roland returns', 'HOOK\nRoland Oznard came back.', RO, 'Roland Oznard'
 const cliente = rd('lib/proximoEpisodioCliente.ts')
 ok(/export function useProximoEpisodioEmVoo\(\)/.test(cliente) && /useSyncExternalStore\(/.test(cliente) && /mudouEmVoo\(\)\s*\n\s*if \(p\.navegar\)/.test(cliente), '(5.4) o cliente avisa a tela ao começar e ao terminar a espera')
 const gerar = rd('app/(dashboard)/generate/GenerateClient.tsx')
-ok((gerar.match(/disabled=\{proximoEpisodioEsperando\}/g) ?? []).length === 2 && (gerar.match(/proximoEpisodioEsperando \? ROTULO_ESPERANDO : 'Next episode →'/g) ?? []).length === 2, '(5.4) tela de pronto: os dois botões do topo desativam e mostram "Writing the next episode…"')
+ok((gerar.match(/disabled=\{proximoEpisodioEsperando\}/g) ?? []).length === 3 && (gerar.match(/aria-busy=\{proximoEpisodioEsperando\}/g) ?? []).length === 3 && (gerar.match(/proximoEpisodioEsperando \? ROTULO_ESPERANDO : 'Edit this continuation →'/g) ?? []).length === 1 && (gerar.match(/proximoEpisodioEsperando \? ROTULO_ESPERANDO : 'Next episode →'/g) ?? []).length === 2, '(5.4) tela de pronto: os dois botões do topo e o de editar continuação desativam e mostram "Writing the next episode…"')
 ok(/durationSeconds: duration,\s*\n\s*durationIsTarget: true,/.test(gerar) && /episodio: nextEpisode,/.test(gerar), '(5.4/5.5) a tela de pronto manda o ALVO de duração (marcado como alvo) e o episódio que o cartão já mostra')
 ok(/durationIsTarget: p\.durationIsTarget === true \? true : undefined,/.test(cliente) && /character_source: d\.characterSource \?\? null, character_reading: d\.characterReading \?\? null, duration_source: d\.durationSource \?\? null/.test(cliente), '(5.4) o cliente repassa o alvo e grava a auditoria da ficha no next_episode_link_ready')
 const hist = rd('app/(dashboard)/history/HistoryClient.tsx')
@@ -224,7 +225,7 @@ ok(!/Same story and characters/.test(gerar), '(5.6) a copy do botão não promet
 ok(duracaoDoStudio('hollywood', 30) === '30' && duracaoDoStudio('kling', 15) === '15' && duracaoDoStudio('veo', 15) === '15' && duracaoDoStudio('h3', 15) === '15', '(6.6) hollywood 30 s abre em 30; Kling 2.5/Veo/H3 de 15 s abrem em 15')
 ok(duracaoDoStudio('fast', 15) === '35' && duracaoDoStudio('seedance', 15) === '15' && duracaoDoStudio('hollywood', 60) === '60', '(6.6) Kineo 1 sem curta (35); Seedance 15; alvo exato cai no próprio botão')
 ok(/if \(proximoEpisodioOcupado\(\) && !\(e\.metaKey[^\n]*\{ e\.preventDefault\(\); return \}\s*\n\s*void trackEvent\('series_continue_clicked'/.test(hist), '(6.7) biblioteca: clique durante a espera não grava series_continue_clicked')
-ok(/if \(proximoEpisodioOcupado\(\)\) return\s*\n\s*const nextPrompt = buildSeriesContinuationPrompt\(seed\)/.test(gerar), '(6.7) tela de pronto: clique durante a espera não grava nem navega')
+ok(/if \(proximoEpisodioOcupado\(\)\) return\s*\n\s*if \(source === 'done_screen_top' && abrirParte2\(\)\) return \/\/ ROTEIRO-LONGO-2312\s*\n\s*const nextPrompt = buildSeriesContinuationPrompt\(seed\)/.test(gerar), '(6.7) tela de pronto: clique durante a espera não grava nem navega')
 
 console.log('(3) a URL é a que o Studio lê')
 const PAI = '0b8f2c1e-5d3a-4c7b-9e21-7a6f5d4c3b2a'
@@ -277,6 +278,7 @@ console.log('(3b) a rota nova, executada offline')
     '@supabase/supabase-js': servico,
     '@/lib/supabase/server': { createClient: () => supabase },
     '@/app/api/next-episode/route': { POST: async (r: any) => { pedidoAoEscritor = await r.json(); const s = respostaDoEscritor.status; return { status: s, ok: s < 400, json: async () => respostaDoEscritor.body } } },
+    '@/lib/growth/filmDirections': filmDirections,
     '@/lib/proximoEpisodioStudio': studioLib,
     '@/lib/proximoEpisodioLink': linkLib,
     '@/lib/textLanguage': textLanguage,

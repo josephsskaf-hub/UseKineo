@@ -113,6 +113,7 @@ const VIDEO = '33333333-3333-4333-8333-333333333333'
 const GEN = 'gen-refazer-2710-abcdef'
 const RENDER = 'render-original-1'
 const SEED_MODEL = 'fal-ai/bytedance/seedance/v1.5/pro/image-to-video'
+const KLING_I2V = 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video'
 const CLIP0 = 'https://v3.fal.media/files/clip0.mp4'
 const CLIP1 = 'https://v3.fal.media/files/clip1.mp4'
 const PROMPT0 = 'Vertical 9:16 composition, a lighthouse keeper climbing a spiral staircase at dusk, cinematic light'
@@ -126,7 +127,7 @@ const fonteFilme = () => ({
 })
 const claimFilme = () => ({
   status: 'settled', userId: DONO,
-  falModels: [SEED_MODEL, SEED_MODEL, 'fal-ai/kling-video/v3/pro/text-to-video'],
+  falModels: [KLING_I2V, KLING_I2V, 'fal-ai/kling-video/v3/pro/text-to-video'],
   authorizedCompletedUrls: [CLIP0, CLIP1, 'https://v3.fal.media/files/clip2.mp4'],
   response: {
     scene_captions: ['The keeper climbs.', 'The lamp ignites.', 'x'],
@@ -219,7 +220,10 @@ async function provas(L) {
     await L.film.iniciarRefacaoFilme(falha.d, { userId: DONO, videoId: VIDEO, sceneIndex: 0 })
     await L.film.acompanharRefacaoFilme(falha.d, { userId: DONO, videoId: VIDEO })
     const evF = falha.log.events.find((e) => e.name === 'scene_redo_failed')
-    return p.status === 202 && g1.body.estado === 'working' && g2.body.estado === 'done' &&
+    // O Seedance histórico seria redirecionado ao H3. Essa família já não aceita envio.
+    const antigo = { ...claimFilme(), falModels: [SEED_MODEL, SEED_MODEL] }
+    if (L.core.cenasDoFilme(antigo, DONO, fonteFilme()).length !== 0) return false
+    return log.submits.every(p => p.model === KLING_I2V) && p.status === 202 && g1.body.estado === 'working' && g2.body.estado === 'done' &&
       req && req.userId === DONO && req.path === '/api/free-redo/film' && req.metadata.video_id === VIDEO && req.metadata.scene_index === 1 &&
       del && del.metadata.video_id === VIDEO && del.metadata.scene_index === 1 && del.metadata.ms === 180_000 && del.metadata.new_video_id === g2.body.new_video_id &&
       livres === 2 && !log.events.some((e) => e.name === 'scene_redo_failed') &&

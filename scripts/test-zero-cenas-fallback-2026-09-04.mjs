@@ -30,7 +30,7 @@ checa('a saida verdadeira do #21 (planoVazio) continua existindo depois, para qu
 // A limpeza de metatexto e rubricas é posterior à guarda.
 const fimFallback = src.indexOf('\n    }\n', iGuard)
 checa('o bloco fecha antes das etapas posteriores', fimFallback > iGuard && fimFallback < iL2B)
-const bloco = src.slice(iFallback, fimFallback + 6)
+const bloco = src.slice(iGuard, fimFallback + 6)
 // KINEO-UNBRACKET-2026-09-04 — causa raiz reproduzida: cleanNarration apaga [colchetes];
 // roteiro do ChatGPT com toda fala entre colchetes -> narracao vazia -> 0 cenas.
 checa('verbatim vazio -> 1a tentativa: tirar colchetes e faixas de tempo e re-parsear (palavras do cliente)', /if \(verbatim\) \{[\s\S]*?const desembrulhado = prompt[\s\S]*?replace\(\/\[\\\[\\\]\]\/g, ' '\)[\s\S]*?const reparse = parseUserScript\(desembrulhado\)/.test(bloco))

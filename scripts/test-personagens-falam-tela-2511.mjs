@@ -149,7 +149,7 @@ for (const [file, props] of [
   if (props.caixaNova) {
     // O OFF da voz preserva a caixa atual, inclusive o atalho de ajustes no próprio Film.
     for (const path of ['components/create/CaixaNovaDoFilme.tsx', 'components/create/CaixaDeCriar.tsx', 'components/create/FilmAdvancedSettings.tsx']) {
-      stable[path] = fromBase(path, '61c5a5d7d708ddd0b56badb088f9c096e2387a87')
+      stable[path] = fromBase(path, 'eea80e1f0aac0390859a2519dc3994a89a2cbf32')
     }
   }
   const released = Object.fromEntries(Object.keys(stable).map(path => [path, fromBase(path, RELEASED_UI)]))

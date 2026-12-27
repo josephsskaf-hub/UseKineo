@@ -276,17 +276,21 @@ console.log('== C. o clique dispara o render ==')
     !recusaExplicitaAntesDeAceitar({ phase: 'idle', sinal: { reason: 'x_not_ok', httpStatus: 402, at: 10 }, cliqueAt: 5, aceito: false }))
 
   // ── C19-C26: rascunho, cartão, selo.
-  const salva = trecho(GC, '  useEffect(() => {\n    try {\n      const clean = prompt.trim()\n      if (!clean) return\n      if (resumeConsumidoRef', '  }, [prompt, quality, duration, mode, aiEngine])')
+  const salva = trecho(GC, '  useEffect(() => {\n    try {\n      const clean = prompt.trim()\n      if (!clean || (CHECKOUT_EDITOR_RETURN_1112', '  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, restoredPreview, filmLook, publicLookEntry, aspectRequested, language])')
   const corpoSalva = salva.slice(salva.indexOf('{') + 1)
-  const regravou = (consumido: string | null, texto: string) => {
+  const regravou = (consumido: string | null, texto: string, restaurado = true) => {
     const set: string[] = []
-    roda(corpoSalva.replace(/\}\s*$/, ''), {
+    roda(corpoSalva, {
+      CHECKOUT_EDITOR_RETURN_1112: true, searchParams: { get: () => 'card_entry' },
+      escolhaRestauradaRef: { current: restaurado }, filmDraftFields: () => ({ ownerId: 'offline', language: 'en', aspect: '9:16' }),
+      voiceMode: 'narrator', scriptMode: 'ai', resumedStyle: () => undefined,
       prompt: texto, resumeConsumidoRef: { current: consumido }, sessionStorage: { setItem: (k: string) => set.push(k) }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1',
       serializeCardEntryDraft, quality: 'cinematic_ai', duration: 35, mode: 'cinematic_ai', aiEngine: 'seedance',
     })
     return set.length > 0
   }
   checa('C19 o texto que já virou filme não volta para o rascunho; texto novo volta', !regravou(PROMPT, PROMPT) && regravou(PROMPT, 'Outra ideia') && regravou(null, PROMPT))
+  checa('C19b o efeito de montagem não sobrescreve o pedido antes de restaurar a escolha', !regravou(null, PROMPT, false))
   const cartao = trecho(GC, '      {pedidoParaConfirmar && (', '      )}\n')
   checa('C20 o botão "Start my film" nunca fica desabilitado (saldo não lido: a guarda e o servidor decidem)', !/disabled=/.test(cartao) && cartao.includes('onClick={() => confirmarPedidoRestaurado()}') && START_MY_FILM_CTA === 'Start my film')
   checa('C21 a cópia não promete edição e mostra motor · duração · custo', !/change the|text below|\bedit\b/i.test(cartao) && cartao.includes('{pedidoResumo}'))
@@ -324,8 +328,15 @@ console.log('== D. os outros caminhos ==')
   const SC = rd('app/(dashboard)/studio/StudioClient.tsx')
   const gerar = trecho(SC, '  const generate = () => {', "sessionStorage.setItem('kineo:studio:go:v1'")
   checa('D5 Studio grava kineo:studio:go:v1 só no clique (dentro de generate) e em nenhum outro ponto', (SC.match(/setItem\('kineo:studio:go:v1'/g) ?? []).length === 1 && gerar.length > 0)
-  const umClique = trecho(GC, "    if (searchParams?.get('studio') !== '1') return", '  }, [phase, mode, aiEngine, duration])')
-  checa('D6 o 1 clique do Studio exige o token do clique com até 120 s', umClique.includes("sessionStorage.getItem('kineo:studio:go:v1')") && umClique.includes('Date.now() - tok.t > 120_000'))
+  const umClique = trecho(GC, '    const confirmouNaRevisao = confirmouNaRevisaoRef.current > 0 && Date.now() - confirmouNaRevisaoRef.current < 120_000', '  }, [phase, mode, aiEngine, duration])')
+  const leToken = umClique.indexOf("const raw = sessionStorage.getItem('kineo:studio:go:v1')")
+  const consome = umClique.indexOf("if (raw) sessionStorage.removeItem('kineo:studio:go:v1')", leToken)
+  const valido = umClique.indexOf('const tokenValido = Boolean(tok?.t && Date.now() - (tok.t as number) <= 120_000)', consome)
+  const trava = umClique.indexOf('if (!tokenValido && !confirmouNaRevisao) { studioAutoFirePendingRef.current = false; return }', valido)
+  const limpa = umClique.indexOf('confirmouNaRevisaoRef.current = 0', trava)
+  checa('D6 sem a confirmação de revisão de menos de 120 s, Studio exige o token de até 120 s antes de gerar',
+    umClique.includes("if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return") &&
+    leToken > 0 && consome > leToken && valido > consome && trava > valido && limpa > trava && umClique.indexOf('handleGenerateGuarded()') > limpa)
 
   // D7-D9 /checkout/success: sem cards de tema e sem OAuth automático; os links create_intent moram atrás do interruptor.
   const CS = rd('app/checkout/success/page.tsx')

@@ -121,6 +121,7 @@ function loadTs(path, mocks = {}) {
   const localRequire = (id) => {
     if (Object.prototype.hasOwnProperty.call(mocks, id)) return mocks[id]
     if (id === '@supabase/supabase-js') return { createClient: () => { throw new Error('teste offline proíbe cliente de serviço real') } }
+    if (path === 'lib/textLanguage.ts' && id === './linguaDoTexto2612') return loadTs('lib/linguaDoTexto2612.ts', mocks)
     if (id.startsWith('@/lib/')) return loadTs(id.slice(2) + '.ts', mocks)
     throw new Error(path + ': import inesperado ' + id)
   }

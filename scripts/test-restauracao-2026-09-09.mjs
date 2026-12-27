@@ -38,12 +38,13 @@ const ck = rd('app/api/stripe/checkout/route.ts')
 console.log('== 1. preço V8-A (escada 13/30/55 sobre a estrutura da V5) ==')
 // KINEO-PRECO-TESTE-2026-10-08 — re-ancorado: Starter e Creator a $9,90/$19,90 no teste de 7 dias (fundador 08/10); Studio intocado.
 // KINEO-PRECO-MERCADO-0411 — re-ancorado: 9 / 19 / 59, anual 50%, sem 1º mês com desconto, 40 / 85 / 280 (fundador 04/11).
-checa('TIER_PRICES = 900 / 1900 / 5900', /starter: \{ usd: 900 \},\n  basic: \{ usd: 1900 \},\n  pro: \{ usd: 5900 \},/.test(cp))
+checa('TIER_PRICES = 900 / 1900 / 3900', /starter: \{ usd: 900 \},\n  basic: \{ usd: 1900 \},\n  pro: \{ usd: 3900 \},/.test(cp))
 // KINEO-ANUAL-40OFF-2026-10-05 — re-ancorado: anual = 12 × mensal × 0,60 arredondado (fundador 04-05/10; era 10×).
 // KINEO-ANUAL-30-2026-10-08 — re-ancorado: anual = 12 × mensal × 0,70 arredondado (fundador 08/10; era 40% off).
-checa('ANNUAL = 5400 / 11400 / 35400 (50% off)', /starter: \{ usd: 5400 \},\n  basic: \{ usd: 11400 \},\n  pro: \{ usd: 35400 \},/.test(cp))
+checa('ANNUAL = 7600 / 16000 / 32800 (30% off)', /starter: \{ usd: 7600 \},\n  basic: \{ usd: 16000 \},\n  pro: \{ usd: 32800 \},/.test(cp))
+checa('ANNUAL_WELCOME = 5400 / 11400 / 23400 (50% off)', /starter: \{ usd: 5400 \},\n  basic: \{ usd: 11400 \},\n  pro: \{ usd: 23400 \},/.test(cp))
 checa('INTRO = preço cheio (900 / 1900)', /starter: \{ usd: 900 \},\n  basic: \{ usd: 1900 \},\n\}/.test(cp))
-checa('créditos dos planos = 40/150/470', /starter: 40,\n  basic: 150,\n  pro: 470,/.test(cp)) // reancorado KINEO-CREDITOS-B-0511 (fundador 05/11): 40 / 150 / 470
+checa('créditos dos planos = 40/150/320', /starter: 40,\n  basic: 150,\n  pro: 320,/.test(cp)) // KINEO-STUDIO39-OMNI16-0812
 
 // KINEO-TRIAL-10-2026-09-16 — fundador reduziu o trial de cadastro novo para 10 ("impulso maior de comprar"). Quem já tinha 30 mantém (trialCapFor).
 console.log('== 2. entrada grátis de 10 (era 30 até 16/09) ==')

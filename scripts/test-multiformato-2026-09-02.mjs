@@ -78,11 +78,13 @@ console.log('4 · motores geram no quadro certo (é aqui que a vantagem existe)'
 // verificação foi quem pegou: sem ela, um pedido de 16:9 sairia deitado
 // justamente no motor mais usado e certo em todos os outros. Defeito parcial
 // é o pior tipo, porque "funciona quando eu testo".
-check('todos os ramos atuais (ao menos os 10 originais) usam o mesmo quadro', ratioProperties.length >= 10 && ratioProperties.every(value => value === 'frame.falAspectRatio'))
+check('13 ramos usam o quadro original e só H3 Turbo t2v converte 4:5 para 3:4', ratioProperties.filter(value => value === 'frame.falAspectRatio').length === 13 &&
+  ratioProperties.length === 14 &&
+  cine.includes("if (model === H3_TURBO_T2V_MODEL) {\n    return {\n      prompt,\n      aspect_ratio: frame.falAspectRatio === '4:5' ? '3:4' : frame.falAspectRatio,"))
 check('buildFalInput preserva aspect na posição 9, antes do modo visual adicionado depois', falBuilder.parameters[8]?.name.getText(cineTree) === 'aspect' && falBuilder.parameters[9]?.name.getText(cineTree) === 'visualMode' && cine.includes('const frame = aspectSpec(aspect)'))
-check('submitToFal repassa (call sites posicionais intactos)', cine.includes('stylized?: boolean, aspect?: string | null)') && cine.includes('buildFalInput(model, prompt, hd, hollywood, seconds, imageUrl, seed, stylized, aspect)'))
+check('submitToFal repassa (call sites posicionais intactos)', cine.includes('stylized?: boolean, aspect?: string | null, recordInput?: (input: Record<string, unknown>) => void)') && cine.includes('buildFalInput(model, prompt, hd, hollywood, seconds, imageUrl, seed, stylized, aspect)'))
 check('o caminho clássico manda o formato na mesma posição do despacho atual', classicDispatches.length > 0 && classicDispatches.every(call => call.arguments[8]?.getText(cineTree) === 'aspectRequested'))
-check('a rota lê o formato do body, com default seguro', cine.includes("const aspectRequested = normalizeAspect((body as { aspect?: unknown }).aspect)"))
+check('a rota lê o formato do body, com default seguro', cine.includes("let aspectRequested = normalizeAspect((body as { aspect?: unknown }).aspect)"))
 check('o planner recebe o formato em TODAS as 5 chamadas', cine.split('aspect: aspectRequested, // KINEO-MULTIFORMATO-2026-09-02').length === 6)
 
 console.log('5 · prompts do planner param de contradizer o payload')
@@ -101,9 +103,9 @@ check('a rota fast passa o formato ao ranker', /styleCtx,\s*aspect(?:,|\s*})/.te
 console.log('7 · a corrente inteira: Studio → URL → generate → compose')
 check('Studio mantém os 4 formatos para filmes; clipes filtram só os formatos suportados', studio.includes('const ASPECT_PILLS = allAspectSpecs().map') && studio.includes("ASPECT_PILLS.filter((a) => scriptMode !== 'clip' || (CLIP_ASPECTS as readonly string[]).includes(a.value)).map") && !studio.includes('title="Coming soon">16:9'))
 check('a escolha VIAJA na URL (antes morria na tela)', studio.includes("if (aspect !== '9:16') q.set('aspect', aspect)"))
-check('GenerateClient lê da URL com default seguro', gen.includes("const aspectRequested = normalizeAspect(searchParams.get('aspect'))"))
+check('GenerateClient lê da URL com default seguro', gen.includes("const aspectRequested = restoredFilmDraft?.aspect ?? normalizeAspect(searchParams.get('aspect'))"))
 check('só viaja quando não é o padrão (link antigo intacto) — 6 envios atuais', gen.split("aspectRequested !== '9:16' ? { aspect: aspectRequested } : {}").length === 7)
-check('compose recebe e repassa aos DOIS builders', composeRoute.includes('const aspectRequested = normalizeAspect') && composeRoute.split('aspect: aspectRequested, // KINEO-MULTIFORMATO-2026-09-02').length === 3)
+check('compose recebe e repassa aos DOIS builders', composeRoute.includes('let aspectRequested = normalizeAspect((body as { aspect?: unknown }).aspect)') && composeRoute.split('aspect: aspectRequested, // KINEO-MULTIFORMATO-2026-09-02').length === 3)
 
 console.log('8 · custo (o argumento comercial)')
 const cost = (w, h) => (w * h) / (1080 * 1920)

@@ -10,7 +10,7 @@ import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
-const MAIN = 'd28f26db6', N3A = '7c3d43aec'
+const MAIN = 'd28f26db6', N3A = 'a99973b228038df70dfe8d63436033de768b9dff' // cinco blobs idênticos aos de 7c3d43aec na história de main
 const FQ = 'lib/cinematic/filmQuality.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
 const E = JSON.parse(fs.readFileSync('scripts/test-support/ensaio-n2-mary-celeste-0312.json', 'utf8'))

@@ -109,6 +109,7 @@ const ANTIGO = '44444444-4444-4444-8444-444444444444'
 const GEN = 'gen-refazer-2810'
 const RENDER = 'render-original-2810'
 const SEED = 'fal-ai/bytedance/seedance/v1.5/pro/image-to-video'
+const KLING_I2V = 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video'
 const CLIP0 = 'https://v3.fal.media/files/c0.mp4'
 const CLIP1 = 'https://v3.fal.media/files/c1.mp4'
 const fonteFilme = () => ({
@@ -120,7 +121,7 @@ const fonteFilme = () => ({
   ],
 })
 const claimFilme = () => ({
-  status: 'settled', userId: DONO, falModels: [SEED, SEED], authorizedCompletedUrls: [CLIP0, CLIP1],
+  status: 'settled', userId: DONO, falModels: [KLING_I2V, KLING_I2V], authorizedCompletedUrls: [CLIP0, CLIP1],
   response: {
     scene_captions: ['A figura entra.', 'A figura sorri.'],
     scene_fal_inputs: [
@@ -235,7 +236,10 @@ async function provas(L) {
     const de2 = await L.film.iniciarRefacaoFilme(w.d, { userId: DONO, videoId: v2, sceneIndex: 1 })
     const de3 = await L.film.iniciarRefacaoFilme(w.d, { userId: DONO, videoId: v3, sceneIndex: 1 })
     fluxo1 = w
-    return g0.body.estado === 'available' && g0.body.first_film === true && g0.body.free_left === 2 &&
+    // O Seedance histórico seria redirecionado ao H3. Essa família já não aceita envio.
+    const antigo = { ...claimFilme(), falModels: [SEED, SEED] }
+    if (L.core.cenasDoFilme(antigo, DONO, fonteFilme()).length !== 0) return false
+    return w.log.submits.every(p => p.model === KLING_I2V) && g0.body.estado === 'available' && g0.body.first_film === true && g0.body.free_left === 2 &&
       typeof v2 === 'string' && fonteV2.length === 1 && fonteV2[0].id === C.uuidFrom('kineo:free-redo:film-chain:v1:render-novo-1') &&
       fonteV2[0].metadata.chain.seq === 2 && fonteV2[0].metadata.chain.root_video_id === VIDEO && fonteV2[0].metadata.chain.parent_video_id === VIDEO &&
       gR.body.estado === 'done' && gR.body.free_left === 1 && gR.body.new_video_id === v2 && L.regra.proximaVersao(gR.body) === v2 &&

@@ -84,7 +84,10 @@ function loadTs(path, mocks = {}) {
 }
 
 const series = loadTs('lib/seriesContinuation.ts')
-const engineCost = loadTs('lib/credits/engineCost.ts')
+const engineCost = loadTs('lib/credits/engineCost.ts', {
+  '@/lib/kling4PaidPolicy': loadTs('lib/kling4PaidPolicy.ts'),
+  '@/lib/kling4PaidPricing': loadTs('lib/kling4PaidPricing.ts'),
+})
 const client = read('app/(dashboard)/generate/GenerateClient.tsx')
 const SEED = 'The lake that turns animals to stone'
 

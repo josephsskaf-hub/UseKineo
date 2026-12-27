@@ -87,7 +87,7 @@ checa('MIN_COVERAGE continua 0.95', N.MIN_COVERAGE === 0.95, `veio ${N.MIN_COVER
 checa('WORDS_PER_SECOND continua 2.3', N.WORDS_PER_SECOND === 2.3, `veio ${N.WORDS_PER_SECOND}`)
 checa('MIN_AUTOFIT_DOWN_COVERAGE = 0.60 (o degrau do dado)', N.MIN_AUTOFIT_DOWN_COVERAGE === 0.6, `veio ${N.MIN_AUTOFIT_DOWN_COVERAGE}`)
 checa('AUTOFIT_DOWN_FLOOR_SECONDS = 20', N.AUTOFIT_DOWN_FLOOR_SECONDS === 20)
-checa('AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD = 30 (clamp do planner)', N.AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD === 30)
+checa('AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD = 30 (piso do degrau mesmo com curta de 15 s)', N.AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD === 30)
 checa('AUTOFIT_DOWN_STEP_SECONDS = 5', N.AUTOFIT_DOWN_STEP_SECONDS === 5)
 checa('creditCostForDuration continua linear (35s < 60s < 90s)',
   C.creditCostForDuration('cinematic_ai', true, 35) < C.creditCostForDuration('cinematic_ai', true, 60) &&
@@ -217,28 +217,36 @@ secao('route.ts — a descida acontece ANTES do custo, do claim e do debito')
   // Windows (autocrlf) entrega CRLF: normalizar antes de procurar por indice.
   const rota = readFileSync(join(raiz, 'app/api/generate-video-cinematic/route.ts'), 'utf8').replace(/\r\n/g, '\n')
   const idx = (s) => rota.indexOf(s)
-  const iImport = idx("import { autofitDown, AUTOFIT_DOWN_FLOOR_SECONDS, AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD } from '@/lib/narrationFit'")
+  const iImport = idx("import { speechRateFor, narrationFitAt, autofitDownAt } from '@/lib/speechRate'")
+  const ritmo = readFileSync(join(raiz, 'lib/speechRate.ts'), 'utf8')
+  checa('os pisos vêm de narrationFit e a régua padrão ainda usa o mesmo degrau',
+    rota.includes("import { AUTOFIT_DOWN_FLOOR_SECONDS, AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD } from '@/lib/narrationFit'") &&
+    ritmo.includes('if (rate.wordsPerSecond === WORDS_PER_SECOND) return autofitDown(script, requestedSeconds, opts)'))
   const iDuration = idx('let duration = Number(body.duration) || 45')
   const iRequested = idx('const requestedDuration = duration')
   const iParse = idx('const parsedScript = parseUserScript(prompt)')
-  const iGuard = idx('const degrau = verbatim && parsedScript.narration')
-  const iCall = idx('autofitDown(parsedScript.narration, requestedDuration')
+  const iGuard = idx('const degrau = body.allow_shorter_duration === true && verbatim && parsedScript.narration')
+  const iCall = idx('autofitDownAt(parsedScript.narration, requestedDuration, narrationRate, {')
   const iApply = idx('duration = degrau.effectiveSeconds')
   const iClip = idx('let clipCount = clipCountForDuration(duration)')
-  const iCost = idx('const cost = creditCostForDuration(costQuality, true, duration)')
+  const iCost = idx('let cost = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration)')
   const iFingerprint = idx('const claimFingerprint = cinematicRequestFingerprint({')
-  const iAdmin = idx('const cinematicAdmin: SupabaseClient = createAdminClient(')
+  const iAdmin = idx('const cinematicAdmin: SupabaseClient = paidKling4Admin ?? createAdminClient(')
   const iEvent = idx("name: 'script_duration_autofit_down'")
-  const iGate = idx('if (verbatim && parsedScript.narration) {\n      let fit = narrationFit(parsedScript.narration, duration)')
-  const iBlocked = idx("name: 'narration_guard_blocked'")
+  const iGate = idx('if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {\n      let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)')
+  const iBlocked = rota.indexOf("name: 'narration_guard_blocked'", iGate)
 
-  checa('importa autofitDown e os dois pisos', iImport > 0)
+  checa('importa autofitDownAt e o ajuste de ritmo', iImport > 0)
   checa('duration continua nascendo de body.duration || 45', iDuration > 0)
   checa('requestedDuration e congelado ANTES de qualquer descida', iRequested > iDuration && iRequested < iCall)
-  checa('parseUserScript(prompt) e chamado UMA vez', (rota.match(/parseUserScript\(prompt\)/g) || []).length === 1)
+  checa('uma leitura principal para o degrau e só as três leituras auxiliares conhecidas',
+    (rota.match(/const parsedScript = parseUserScript\(prompt\)/g) || []).length === 1 &&
+    (rota.match(/parseUserScript\(prompt\)/g) || []).length === 4 &&
+    (rota.match(/parseUserScript\(prompt\)\.hasMarkers/g) || []).length === 2 &&
+    rota.includes('const picked = resolveVerbatimSegments(parseUserScript(prompt), clipCount)'))
   checa('parseUserScript acontece ANTES do custo', iParse > 0 && iParse < iCost)
-  checa('a descida so roda no caminho verbatim com narracao', iGuard > 0 && iGuard < iCall)
-  checa('a chamada de autofitDown existe', iCall > 0)
+  checa('a descida so roda no caminho verbatim com narracao e consentimento expresso', iGuard > 0 && iGuard < iCall)
+  checa('a chamada de autofitDownAt existe', iCall > 0)
   checa('a descida (duration = degrau.effectiveSeconds) acontece ANTES de creditCostForDuration', iApply > 0 && iCost > 0 && iApply < iCost,
     `apply@${iApply} cost@${iCost}`)
   checa('a descida acontece ANTES do fingerprint do claim', iApply < iFingerprint)
@@ -257,10 +265,17 @@ secao('route.ts — a descida acontece ANTES do custo, do claim e do debito')
   checa('o 422 sugere a maior duracao do seletor que a fala enche (largestFittingDuration)', rota.includes('suggestedDuration: largestFittingDuration(fit.speech) ?? 0'))
   // dry_run enxerga a mesma descida
   const iDry = idx('dry_run: true,\n            verbatim,')
-  checa('dry_run reporta requested/effective/autofit_down', iDry > 0 && rota.slice(iDry, iDry + 1500).includes('requested_seconds: requestedDuration') && rota.slice(iDry, iDry + 1500).includes('effective_seconds: duration') && rota.slice(iDry, iDry + 1500).includes('autofit_down: degrau?.applied === true'))
-  checa('as duas respostas de sucesso carregam requested_duration', (rota.match(/requested_duration: requestedDuration/g) || []).length === 2)
-  // O planner hollywood ainda trava em 30 — se isto mudar, o piso hollywood pode descer junto.
-  checa('hollywoodTarget ainda trava em Math.max(30, …) (justifica o piso hollywood de 30)', /const req = Math\.max\(30, Math\.min\(90, Math\.round\(duration \|\| 60\)\)\)/.test(rota))
+  const fimDry = rota.indexOf('\n          })', iDry)
+  const ensaio = rota.slice(iDry, fimDry)
+  checa('dry_run reporta requested/effective/autofit_down', iDry > 0 && fimDry > iDry && ensaio.includes('requested_seconds: requestedDuration') && ensaio.includes('effective_seconds: duration') && ensaio.includes('autofit_down: degrau?.applied === true'))
+  checa('as quatro respostas de sucesso carregam requested_duration, as duas originais também levam a descida',
+    (rota.match(/requested_duration: requestedDuration/g) || []).length === 4 &&
+    (rota.match(/requested_duration: requestedDuration,\n\s*aspect: aspectRequested,[^\n]*\n\s*autofit_down: degrau\?\.applied === true,/g) || []).length === 2 &&
+    (rota.match(/prompt, duration, requested_duration: requestedDuration, aspect:/g) || []).length === 2)
+  // O alvo do planner inclui a curta. O degrau de Hollywood continua com piso de 30 s.
+  checa('o planner tem piso 15, inclui 2 s na curta e mantém o degrau Hollywood em 30',
+    rota.includes('const req = Math.max(15, Math.min(90, Math.round(duration || 60)))') &&
+    rota.includes('if (req < 30) return req + 2') && N.AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD === 30)
   // Reguas: nada de afrouxar por acidente.
   checa('route.ts nao redefine MIN_COVERAGE', !/const MIN_COVERAGE\s*=/.test(rota))
   checa('narrationFit.ts: MIN_COVERAGE = 0.95 no texto', /export const MIN_COVERAGE = 0\.95/.test(readFileSync(join(raiz, 'lib/narrationFit.ts'), 'utf8')))
@@ -272,7 +287,10 @@ secao('compose — a duracao assinada no claim vence o botao (sem isto: "clips d
 {
   const comp = readFileSync(join(raiz, 'app/api/compose/route.ts'), 'utf8').replace(/\r\n/g, '\n')
   const iBridge = comp.indexOf('const claimDurationRaw = Number(cinematicBirthClaim.response?.duration)')
-  const iStrict = comp.indexOf('(!isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration))')
+  const iStrict = comp.indexOf('(!paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration))')
+  checa('antes da verificação sem sobretaxa existe a soma exata da sobretaxa assinada',
+    comp.slice(iBridge, iStrict).includes('(!paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration) + sobretaxaAssinada)') &&
+    comp.slice(iBridge, iStrict).includes('sobretaxaAssinada === 0 &&'))
   checa('a ponte existe', iBridge > 0)
   checa('a ponte roda ANTES da regra dura', iStrict > 0 && iBridge < iStrict)
   checa('a ponte so age quando o claim e MENOR que o botao', comp.slice(iBridge, iBridge + 800).includes('claimDuration < duration'))

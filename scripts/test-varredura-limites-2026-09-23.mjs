@@ -62,9 +62,13 @@ const deps = {
   '@/lib/analyzeLimits': roda(LIM_SRC),
 }
 const D = roda(DIR_SRC, deps)
-const tetoRota = Number(CIN.match(/if \(prompt\.length > (\d+)\) \{\n\s+return NextResponse\.json\(\{ error: 'Prompt is too long\.' \}/)?.[1])
+const tetoDoTextoEnviado = (src) => {
+  const bloco = src.match(/if \(intake\.text\.length > (\d+)\) \{\n\s*void writeServerEvent\([^\n]*\n\s*return NextResponse\.json\([^\n]*reason: 'prompt_too_long', max_chars: (\d+), prompt_length: intake\.text\.length, charged: false \}, \{ status: 400 \}\)/)
+  return bloco && bloco[1] === bloco[2] ? Number(bloco[1]) : NaN
+}
+const tetoRota = tetoDoTextoEnviado(CIN)
 checa(`(4) teto cinematográfico do Diretor (${D.CINEMATIC_DISPATCH_MAX_CHARS}) = literal da rota protegida (${tetoRota})`, tetoRota > 0 && D.CINEMATIC_DISPATCH_MAX_CHARS === tetoRota)
-checa('(4) todos os motores de IA do Studio têm teto conhecido', ['seedance', 'kling', 'veo', 'hollywood', 'h3', 'omni', 's25'].every((e) => D.diretorCharLimit(e) === tetoRota) && D.diretorCharLimit('fast') === 5000)
+checa('(4) todos os motores de IA do Studio têm teto conhecido', ['seedance', 'kling', 'veo', 'hollywood', 'h3', 'h3max', 'omni', 's25'].every((e) => D.diretorCharLimit(e) === tetoRota) && D.diretorCharLimit('fast') === 5000)
 checa('(4) a condensação no /generate cobre Kineo 1 E motores de IA', G.includes("const motorDoEnvio = mode === 'fast' || mode === 'creator' ? 'fast' : mode === 'cinematic_ai' ? aiEngine : null") && G.includes('if (motorDoEnvio && scriptMode === \'ai\' && trimmed.length > tetoEnvio) {') && G.includes("engine: motorDoEnvio, duration:"))
 checa('(4) alvo do condensado cabe na resposta do modelo (≤ 4.500)', D.diretorCondenseTarget(12000) === 4500 && D.diretorCondenseTarget(5000) === 4500)
 
@@ -75,7 +79,10 @@ checa('(5) a rota do clipe lê o teto da fonte única e diz o número', CLIP.inc
 const formatosRota = (CLIP.match(/type Aspect = ([^\n]+)/)?.[1] ?? '').match(/'[^']+'/g)?.map((x) => x.slice(1, -1)) ?? []
 checa(`(5) CLIP_ASPECTS = formatos que a rota do clipe renderiza (${formatosRota.join(', ')})`, formatosRota.length === 3 && formatosRota.every((f) => L.CLIP_ASPECTS.includes(f)) && L.CLIP_ASPECTS.length === 3)
 const iClip = S.indexOf("if (scriptMode === 'clip') {")
-checa('(5) o Studio confere o teto ANTES de gastar no clipe', iClip > 0 && S.slice(iClip, iClip + 80).includes('if (limit.over) return; void generateClip()'))
+checa('(5) o Studio confere o teto ANTES de gastar no clipe', iClip > 0 && S.indexOf('if (limit.over) return', iClip) > iClip &&
+  S.indexOf('const desvio = decidirClipeNoStudio(prompt)', iClip) > S.indexOf('if (limit.over) return', iClip) &&
+  S.indexOf('void generateClip()', iClip) > S.indexOf('const desvio = decidirClipeNoStudio(prompt)', iClip) &&
+  S.indexOf('void generateClip()', iClip) < S.indexOf('\n    }', iClip))
 checa('(5) 4:5 some no modo clipe e o formato volta ao 9:16 visível', S.includes("ASPECT_PILLS.filter((a) => scriptMode !== 'clip' || (CLIP_ASPECTS as readonly string[]).includes(a.value))") && S.includes("if (scriptMode === 'clip' && !(CLIP_ASPECTS as readonly string[]).includes(aspect)) setAspect('9:16')"))
 
 // (V1) roteiro NOSSO (modo 'ai') curto para a duração não é recusado: vira tema do escritor que enche a duração.
@@ -111,17 +118,41 @@ for (const [nome, de, para] of [
 
 // (V2) filme cinematográfico encurtado depois do preço: a diferença volta na hora, sem mexer no claim/débito.
 // Autorização nominal do fundador ("vai v2 e v3", 23/09) — trava 8.2.
-const COST = roda(rd('lib/credits/engineCost.ts'))
+const COST = roda(rd('lib/credits/engineCost.ts'), {
+  '@/lib/kling4PaidPolicy': roda(rd('lib/kling4PaidPolicy.ts')),
+  '@/lib/kling4PaidPricing': roda(rd('lib/kling4PaidPricing.ts')),
+})
 checa('(V2) caso real axel.dickburt: Veo 60→35 s devolve 41 (100 − 59)', COST.creditCostForDuration('cinematic_veo', true, 60) - COST.creditCostForDuration('cinematic_veo', true, 35) === 41)
-// Reancorado KINEO-ESTRELA-DO-FILME-2026-09-29 [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4']: o `cost` ganhou, NA MESMA LINHA, a
-// sobretaxa da estrela (+ estrelaSobretaxaDe(duration), 0 sem estrela) — continua um `const` só, antes do claim e do débito; a
-// linha seguinte segue sendo `const duracaoCobrada = duration`. O preço entregue (V2) soma a mesma sobretaxa da duração entregue.
-checa('(V2) o preço assinado continua sendo o da duração pedida (claim intacto)', /    const cost = creditCostForDuration\(costQuality, true, duration\)(?: \+ estrelaSobretaxaDe\(duration\) \/\/ [^\n]*KINEO-ESTRELA-DO-FILME-2026-09-29[^\n]*)?\n    const duracaoCobrada = duration/.test(CIN) && CIN.includes('const upfrontDebit = await ensureCinematicDebit(cost)') && !/\n\s+cost = /.test(CIN))
+// Só aceitamos mutações de preço conhecidas e anteriores ao débito. A reentrada precisa fechar com o valor assinado.
+const escritasDeCusto = CIN.split('\n').map(l => l.split('//')[0].trim()).filter(l => /\bcost\s*(?:[+\-*/]?=)(?!=)/.test(l))
+const custoEsperado = [
+  'let cost = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration)',
+  'cost += hd1080SobretaxaDe(duration)',
+  'if (pelaOutra === pedido2412.creditCost) cost = pelaOutra',
+  'cost = paidKling4Promo?.isFree ? 0 : kling4PaidCredits(duration)',
+  'if (episodioPago2612) cost = episodioPago2612.creditos',
+]
+const debito = CIN.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)')
+checa('(V2) o débito usa a duração pedida e somente ajustes explícitos antes de cobrar',
+  JSON.stringify(escritasDeCusto) === JSON.stringify(custoEsperado) &&
+  CIN.includes('const creditCostForDuration = (quality: Quality, pago: boolean, segundos: number): number => custoPorDuracao(quality, pago, segundos, regraDoCredito)') &&
+  CIN.includes('const pelaOutra = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration)') &&
+  CIN.indexOf('const duracaoCobrada = duration') > CIN.indexOf(custoEsperado[2]) &&
+  CIN.indexOf('const duracaoCobrada = duration') < debito && custoEsperado.every(l => CIN.indexOf(l) > 0 && CIN.indexOf(l) < debito))
 const iV2 = CIN.indexOf('V2-PRECO-DA-DURACAO-ENTREGUE-2026-09-23 — autorização nominal')
 checa('(V2) o ajuste roda DEPOIS do débito e DEPOIS de a duração poder mudar', iV2 > CIN.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)') && iV2 > CIN.indexOf('const seguir = decideDurationFollowsScript({'))
 const blocoV2 = CIN.slice(iV2, CIN.indexOf('// #442 — in verbatim mode', iV2))
 checa('(V2) só quando encurtou, e pela tabela de preço real', blocoV2.includes('if (duration < duracaoCobrada) {') && blocoV2.includes('const precoEntregue = creditCostForDuration(costQuality, true, duration)') && blocoV2.includes('const diferenca = cost - precoEntregue'))
-checa('(V2) crédito pelo RPC atômico, uma vez por geração (referência de cobrança)', blocoV2.includes("rpc('add_video_credits', { p_user: user.id, p_amount: diferenca })") && blocoV2.includes(".eq('metadata->>billing_reference', billingReference)") && blocoV2.indexOf('jaAjustado.length === 0') < blocoV2.indexOf("rpc('add_video_credits'"))
+const sqlAjuste = rd('migrations_pending/2026-12-25_ajuste_preco_junto_2512.sql')
+const transacao = sqlAjuste.slice(sqlAjuste.indexOf('create or replace function public.adjust_cinematic_price_2512'), sqlAjuste.indexOf('\nend', sqlAjuste.indexOf('create or replace function public.adjust_cinematic_price_2512')))
+const etapasDoAjuste = ["where render_id = p_render and user_id = p_user and kind = 'video' and refunded_at is null", 'for update;', 'v_back := v_charged - p_delivered;', "where user_id = p_user and name = 'cinematic_duration_price_adjusted' and metadata->>'billing_reference' = p_render;", 'if v_provada > 0 then', 'if v_provada <> v_back then', 'return 0;\n  end if;\n  -- Há registro', 'if v_registros > 0 then', 'insert into events', 'on conflict (id) do nothing;', 'if not found then', 'perform public.add_video_credits(p_user, v_back);']
+let anterior = -1
+checa('(V2) crédito e registro na mesma transação, uma vez por débito, fora da temporada',
+  blocoV2.includes('if (diferenca > 0 && !episodioPago2612) {') &&
+  blocoV2.includes("rpc('adjust_cinematic_price_2512', { p_render: billingReference, p_user: user.id, p_delivered: precoEntregue,") &&
+  !blocoV2.includes("rpc('add_video_credits'") &&
+  etapasDoAjuste.every(etapa => { const i = transacao.indexOf(etapa, anterior + 1); if (i < 0) return false; anterior = i; return true }) &&
+  transacao.split('perform public.add_video_credits(').length === 2)
 checa('(V2) falha do ajuste não derruba o render e fica registrada', blocoV2.includes("name: 'cinematic_duration_price_adjust_failed'") && /catch \(e\) \{/.test(blocoV2))
 
 // (V3) os escritores de cena leem o briefing inteiro (até a fonte única), não os 1.200/600/1.500 primeiros caracteres.
@@ -167,7 +198,7 @@ function mutante(nome, src, de, para, prova) {
 }
 mutante('clipe volta a 20.000', LIM_SRC, "  if (scriptMode === 'clip') return CLIP_PROMPT_MAX_CHARS\n", '', (m) => roda(m).analyzePromptMaxChars('clip') === 6000)
 mutante('Diretor esquece motores de IA', DIR_SRC, '  if ((DIRETOR_CINEMATIC_ENGINES as readonly string[]).includes(engine)) return CINEMATIC_DISPATCH_MAX_CHARS\n', '', (m) => roda(m, deps).diretorCharLimit('seedance') === tetoRota)
-mutante('teto da rota muda sem o Diretor saber', CIN, 'if (prompt.length > 12000) {', 'if (prompt.length > 9000) {', (m) => Number(m.match(/if \(prompt\.length > (\d+)\) \{\n\s+return NextResponse\.json\(\{ error: 'Prompt is too long\.' \}/)?.[1]) === D.CINEMATIC_DISPATCH_MAX_CHARS)
+mutante('teto da rota muda sem o Diretor saber', CIN, 'if (intake.text.length > 12000) {', 'if (intake.text.length > 9000) {', (m) => tetoDoTextoEnviado(m) === D.CINEMATIC_DISPATCH_MAX_CHARS)
 
 console.log(`test-varredura-limites-2026-09-23: ${ok} ok, ${falhas.length} falha(s)`)
 if (falhas.length) process.exit(1)

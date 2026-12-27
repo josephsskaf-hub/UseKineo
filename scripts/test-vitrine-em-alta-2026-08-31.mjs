@@ -140,7 +140,10 @@ v('J2 o rotulo permanente da #7 sobreviveu, e agora sao dois', (CODIGO.match(/Ma
 v('J3 ambienteDePonteiro continua sem tocar dado da pessoa', /function ambienteDePonteiro/.test(src))
 v('J4 skeleton de carregamento preservado', CODIGO.includes('minHeight: 104'))
 
-v('K1 componente atual igual à substituição aprovada da main', atual === frozen('1c078ed01'))
+const substituicao = frozen('1c078ed01')
+const fraseAntiga = 'video you just finished stays saved in My Videos.'
+v('K1 componente da main muda apenas o nome da biblioteca no aviso', substituicao.split(fraseAntiga).length === 2 &&
+  atual === substituicao.replace(fraseAntiga, 'video you just finished stays saved in Library.'))
 v('K2 atual mantém fetch pessoal,3ideias e falha silenciosa', atual.includes("fetch('/api/next-shorts'") && atual.includes('data.ideas.slice(0, 3)') && atual.includes('if (!loading && ideas.length === 0) return null'))
 v('K3 atual carrega compositor sem iniciar geração', atual.includes('onPick(idea)') && atual.includes('Load into the composer') && !atual.includes('handleGenerate'))
 v('K4 atual distingue carga de visibilidade real uma vez', atual.includes("'next_shorts_shown'") && atual.includes("'next_shorts_seen'") && atual.includes('intersectionRatio >= 0.35') && atual.includes('if (seenRef.current) return'))

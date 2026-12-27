@@ -41,7 +41,7 @@ const getOffline = (legacy, mutation, studio) => {
     if (studio && path === choicePath) source = source.replace(studioFlag + ' = false', studioFlag + ' = true')
     if (legacy && path === choicePath) source = source.replace(flag + ' = false', flag + ' = true')
     if (mutation?.file === path) {
-      assert.ok(source.includes(mutation.from), 'missing mutation site: ' + mutation.from)
+      assert.equal(source.split(mutation.from).length, 2, 'missing or ambiguous mutation site: ' + mutation.from)
       return source.replace(mutation.from, mutation.to)
     }
     return source
@@ -190,7 +190,7 @@ const mutations=[
   [choicePath,'choice.film.id === parent','true','wrongParent'],
   [choicePath,'choice.editorText.trim() === prompt.trim()','true','changedScript'],
   [choicePath,'age > lifetimeMs','false','expired selection'],
-  ['lib/proximoEpisodioCliente.ts','d.usedEpisode === true','true','fallback is not a selection'],
+  ['lib/proximoEpisodioCliente.ts','if (EPISODE_CREDIT_ENABLED && d.usedEpisode === true && !d.episodeOffTopic &&','if (EPISODE_CREDIT_ENABLED && true && !d.episodeOffTopic &&','fallback is not a selection'],
   ['lib/offers/continuationCreditModal.ts','input.cost > starterCredits','false','costly'],
 ]
 for (const [file,from,to,why] of mutations) {

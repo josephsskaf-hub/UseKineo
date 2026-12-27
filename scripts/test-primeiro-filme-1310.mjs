@@ -25,10 +25,18 @@ const read = (rel) => semIdiomasFormatos2410(fs.readFileSync(path.join(ROOT, rel
 let pass = 0
 let fail = 0
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m) } else { fail++; console.log('  FAIL ' + m) } }
+// As dependências de voz, duração e custo agora são módulos reais. Usar o carregador
+// isolado e aplicar a mutação somente ao módulo de entrada, sem liberar rede ou pacotes.
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const dependencias = createOfflineLoader()
 function load(src) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const mod = { exports: {} }
-  new Function('module', 'exports', 'require', js)(mod, mod.exports, (p) => { throw new Error('import inesperado: ' + p) })
+  new Function('module', 'exports', 'require', js)(mod, mod.exports, (p) => {
+    if (p.startsWith('@/lib/')) return dependencias(p.slice(2) + '.ts')
+    if (p === './cinematic/standardFilmOffer0212') return dependencias('lib/cinematic/standardFilmOffer0212.ts')
+    throw new Error('import inesperado: ' + p)
+  })
   return mod.exports
 }
 const ordem = (src, ...marcas) => { let at = -1; for (const m of marcas) { const i = src.indexOf(m, at + 1); if (i < 0 || i <= at) return false; at = i } return true }

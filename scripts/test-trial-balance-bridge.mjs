@@ -348,10 +348,18 @@ check(studio.includes("q.delete('autoanalyze')"), 'trial_best removes the compet
 check(studio.includes("q.delete('studio')"), 'trial_best removes the competing Studio autofire rail')
 check(studio.includes("sessionStorage.removeItem('kineo:studio:go:v1')"), 'trial_best retires the generic one-click token')
 check(studio.includes("trackEvent('trial_first_delivery_generate_committed'"), 'Generate commitment is measurable between banner click and dispatch')
-const studioGenerateStart = studio.indexOf('const generate = () => {')
-const studioGenerateEnd = studio.indexOf('\n\n  return (', studioGenerateStart)
-check(studioGenerateStart >= 0 && studioGenerateEnd > studioGenerateStart, 'Studio Generate handler boundaries are found')
-const studioGenerate = studio.slice(studioGenerateStart, studioGenerateEnd)
+const studioSource = ts.createSourceFile('StudioClient.tsx', studio, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+const handlers = []
+function findGenerate(node) {
+  if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'generate' &&
+      node.initializer && ts.isArrowFunction(node.initializer) && ts.isBlock(node.initializer.body)) {
+    handlers.push(node.initializer.body)
+  }
+  ts.forEachChild(node, findGenerate)
+}
+findGenerate(studioSource)
+check(handlers.length === 1, 'exactly one Studio Generate handler is found')
+const studioGenerate = handlers[0].getText(studioSource)
 const setIntentIndex = studioGenerate.indexOf("q.set('create_intent', trialCreationIntent)")
 const routePushIndex = studioGenerate.indexOf('router.push(`/studio/create?${q.toString()}`)')
 check(setIntentIndex >= 0 && routePushIndex > setIntentIndex, 'trial_best is attached before the real Studio route push')

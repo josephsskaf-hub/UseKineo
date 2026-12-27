@@ -17,7 +17,8 @@ const local = (f) => lf(readFileSync(f, 'utf8'))
 const daBase = (f) => lf(execSync(`git show origin/main:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 }))
 const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
 const BASE = Object.fromEntries([Q, P, S, R].map((f) => [f, daBase(f)]))
-const lb = createOfflineLoader({ env: { OPENAI_API_KEY: 'k' }, source: (rel, t) => BASE[rel] ?? t })
+const semN4a = (rel, t) => rel === Q ? t.replace('export const METADE_COM_ACAO_DA_CENA_0412: boolean = true', 'export const METADE_COM_ACAO_DA_CENA_0412: boolean = false') : t
+const lb = createOfflineLoader({ env: { OPENAI_API_KEY: 'k' }, source: (rel, t) => semN4a(rel, BASE[rel] ?? t) })
 const Qb = lb('@/' + Q), Pb = lb('@/' + P), Sb = lb('@/' + S), { parseUserScript } = lb('@/lib/scriptParser.ts')
 
 // o descritor REAL da rota (a lista, o sistema e a mensagem), recortado e executado com os nomes que ele lê
@@ -34,10 +35,12 @@ const PROSA = 'A plane vanished over the ocean in 1950. Nobody ever found it.'
 async function suite(change) {
   // [KINEO-METADE-COM-ACAO-DA-CENA-0412] este guardião mede a chave PLANO_SEM_LUGAR_2511 sozinha contra a main (B: "nada da ação da cena-mãe entra"):
   // a metade com a ação da cena-mãe (N4-a, chave própria) fica desligada aqui; quem a mede é scripts/test-n4a-metade-com-acao-0412.mjs
-  const semN4a = (rel, t) => (rel === Q ? t.replace('export const METADE_COM_ACAO_DA_CENA_0412: boolean = true', 'export const METADE_COM_ACAO_DA_CENA_0412: boolean = false') : t)
+  // O candidato e a base usam a mesma opção de ação da cena-mãe.
   const muda = (rel, t) => semN4a(rel, change && rel === change[0] ? t.split(change[1]).join(change[2]) : t)
   const L = createOfflineLoader({ env: { OPENAI_API_KEY: 'k' }, globals: { AbortController, AbortSignal, setTimeout, clearTimeout }, source: (rel, t) => muda(rel, t) })
   const q = L('@/' + Q), p = L('@/' + P), s = L('@/' + S)
+  assert.equal(Qb.METADE_COM_ACAO_DA_CENA_0412, false, 'N4-a desligada na main')
+  assert.equal(q.METADE_COM_ACAO_DA_CENA_0412, false, 'N4-a desligada no candidato')
   const rota = muda(R, local(R)), rotaB = BASE[R]
 
   // ── a chave ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
