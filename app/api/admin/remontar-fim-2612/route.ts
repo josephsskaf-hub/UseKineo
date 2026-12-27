@@ -4,6 +4,7 @@
 //   POST { video_id, enviar: true }  → manda à montadora e devolve render_id
 //   GET  <acompanhar>                → o endereço que o envio devolveu (vai assinado: só quem pediu acompanha); pronto, traz o arquivo
 //   fingir_voz_segundos (14,5 a 18), só em filme de um clipe → monta como se a voz durasse isso: mostra o clipe desacelerado; a fala acaba antes, em silêncio
+//   musica_no_ponto: true → a trilha do filme entra onde já está inteira (lib/musicaNoPonto2712.ts), para ouvir na montadora; o ensaio diz em que segundo
 // Não chama a fal, não grava voz, não transcreve, não mexe em crédito e não escreve no banco: o filme original e a Library ficam como estão. O custo é a montagem.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
@@ -12,6 +13,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { lookupCachedVoiceover, pollCreatomateRender, submitCreatomateRender } from '@/lib/compose'
 import { remontar2612 } from '@/lib/remontarFim2612'
+import { entrarNaMusica2712, medirPonto2712 } from '@/lib/musicaNoPonto2712'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -37,7 +39,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const conta = await daCasa()
   if (!conta) return diz({ erro: 'nao_e_da_casa' }, 403)
-  const corpo = (await req.json().catch(() => null)) as { video_id?: unknown; enviar?: unknown; fingir_voz_segundos?: unknown } | null, videoId = typeof corpo?.video_id === 'string' ? corpo.video_id.trim() : ''
+  const corpo = (await req.json().catch(() => null)) as { video_id?: unknown; enviar?: unknown; fingir_voz_segundos?: unknown; musica_no_ponto?: unknown } | null, videoId = typeof corpo?.video_id === 'string' ? corpo.video_id.trim() : ''
   if (!UUID.test(videoId)) return diz({ erro: 'video_invalido' }, 400)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, chave = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !chave) return diz({ erro: 'servidor_sem_configuracao' }, 503)
@@ -56,6 +58,12 @@ export async function POST(req: NextRequest) {
     const r = remontar2612({ fonte: fonte?.source, nascimento: { response: (nasceu?.response as Record<string, unknown> | undefined) ?? null, clipes: nasceu?.authorized_completed_urls }, lingua: pedido?.language,
       narracao: String(pedido?.narration ?? ''), voz: guardada ? { url: guardada.voiceoverUrl, segundos: guardada.audioDuration, palavras: guardada.words } : null, fingirVoz: typeof corpo?.fingir_voz_segundos === 'number' ? corpo.fingir_voz_segundos : null })
     if ('recusa' in r) return diz({ erro: r.recusa }, 409)
+    if (corpo?.musica_no_ponto === true) {
+      const s = r.source as Record<string, unknown>, trilha = (Array.isArray(s.elements) ? s.elements : []).find((e) => e?.type === 'audio' && Number(e.track) === 8)?.source
+      const ponto = typeof trilha === 'string' ? await medirPonto2712(trilha, Number(s.duration) || 0) : null
+      Object.assign(r.resumo, { musica: ponto })
+      if (ponto) r.source = entrarNaMusica2712(s, String(trilha), ponto) as typeof r.source
+    }
     if (corpo?.enviar !== true) return diz({ ensaio: true, video_id: videoId, ...r.resumo })
     // clipe que já saiu do ar no fornecedor: melhor dizer agora do que gastar uma montagem quebrada
     const clipes = (nasceu?.authorized_completed_urls as string[]) ?? [], fora = (await Promise.all(clipes.map(async (u) => { try { return (await fetch(u, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) })).ok } catch { return true } }))).filter((ok) => !ok).length

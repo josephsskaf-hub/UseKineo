@@ -71,6 +71,7 @@ import { rejectCinematicQuality, readVerifiedQualityRejection, type CinematicQua
 import { selectMusicForScript } from '@/lib/musicScore'
 import { montagemComAudioDoClique } from '@/lib/audioNoClique' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
 import { esperarLyria, LYRIA_WAIT_BUDGET_MS } from '@/lib/lyriaMusic' // KINEO-FILME-RAPIDO-1710 (linha própria)
+import { entrarNaMusica2712, medirPonto2712, musicaNoPontoLigada2712 } from '@/lib/musicaNoPonto2712' // MUSICA-NO-PONTO-2712
 import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaMontagem' // KINEO-FILME-RAPIDO-1710 · tempo — tempo por etapa da montagem (linha própria)
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
@@ -3750,6 +3751,8 @@ export async function POST(req: NextRequest) {
       console.warn('[compose] music unavailable; preserving narration')
     }
     tempo.fim('musica') // KINEO-FILME-RAPIDO-1710 · tempo
+    // MUSICA-NO-PONTO-2712 — a trilha gerada começa com 20 a 50 s quase mudos: mede onde ela já está inteira enquanto o resto da montagem anda
+    const pontoDaMusica2712 = musicUrl && musicaNoPontoLigada2712(contaDaCasaExata(user.email)) ? medirPonto2712(musicUrl, Math.max(duration, realAudioDuration ?? 0) + 3) : null
 
     // ═══ KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28 — a legenda escreve a marca como o roteiro escreve ═══
     // Os 10 anúncios Kineo 1 de 28/09 saíram com 12 marcas erradas na tela (ADMITIWE, SHIVSHANKER, UNATI, RUUS,
@@ -3919,6 +3922,11 @@ export async function POST(req: NextRequest) {
       },
     })
     source = captionSelection.source
+    if (musicUrl && pontoDaMusica2712) { // MUSICA-NO-PONTO-2712 — só o começo da trilha muda; volume, fades, voz e legenda ficam. Não mediu = toca do começo, como antes
+      const ponto = await pontoDaMusica2712
+      source = entrarNaMusica2712(source, musicUrl, ponto)
+      void writeServerEvent({ name: 'musica_no_ponto_2712', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId ?? null, metadata: { generation_id: generationId, ...ponto, filme: Number(source.duration) || null } }).catch(() => false)
+    }
     { // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — só registra; a montagem já saiu pronta do builder
       const velocidade2412 = velocidadeDaMontagem2412(source)
       if (velocidade2412 !== null && (multiBlocoNaMontagem0912 || emBlocos2612) /* KINEO-FOLGA-NO-FIM-2612 — o filme de um clipe também tem velocidade agora */) void writeServerEvent({ name: EVENTO_FIM_INTEIRO_2412, userId: authenticatedUserId, path: '/api/compose', metadata: { version: FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO, generation_id: generationId ?? null, speed: velocidade2412, tail_slow_seconds: segundosEmCameraLenta2612(source) /* KINEO-ORDEM-DO-FIM-2612 */, voice_seconds: realAudioDuration, film_seconds: typeof source.duration === 'number' ? source.duration : null, requested_seconds: duration } }).catch(() => false)
