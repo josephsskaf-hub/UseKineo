@@ -1,4 +1,4 @@
-import { eixoCurtoKling4, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
+import { eixoCurtoKling4, MOLDE_DO_FIM_SEM_CAMERA_2712, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
 import { KLING25_SHOT_AXES } from './klingShots'
 
 export const DETAIL_MEMORY_1312: 'internal' | 'public' = 'public'
@@ -45,7 +45,7 @@ export function propMemory(traits: readonly string[]): string[] {
 // or an identity card. Numbers are local to the actual provider request.
 const visibleAction = /^(?:walks|runs|returns|arrives|waits|opens|closes|lifts|holds|carries|waves|smiles|looks|watches|turns|jumps|sits|stands|nods|flies|sleeps|enters|picks up|reaches|steps|moves|crosses|kicks|leans|catches|crouches|dances|laughs|blinks|kneels|hides|whispers|whistles)\b/i
 const axes = new Set([...KLING25_SHOT_AXES.map((_,i)=>eixoCurtoKling4(i)),
-  ...PLANOS_DO_FILME_GRATIS.flatMap(([,s])=>[s,s.split(', ').slice(0,2).join(', ')])])
+  ...PLANOS_DO_FILME_GRATIS.flatMap(([,s])=>[s,s.split(', ').slice(0,2).join(', ')]), MOLDE_DO_FIM_SEM_CAMERA_2712])
 function subjectAction(shot: string) {
   const body = shot.replace(/^(?:Photoreal|3D animated|Anime|Illustrated) film\. /,'')
   const end = body.indexOf('. ')

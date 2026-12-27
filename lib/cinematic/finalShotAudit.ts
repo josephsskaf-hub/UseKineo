@@ -2,7 +2,7 @@ import { checkedContact } from './propPlacement'
 import { fields, portraitAction, readBeat, withoutPageDirection } from './shotBeat'
 import { visualClaims } from './shotFidelity'
 import { readContinuity, shotCast } from './propContinuity'
-import { eixoCurtoKling4, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
+import { eixoCurtoKling4, MOLDE_DO_FIM_SEM_CAMERA_2712, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
 import { KLING25_SHOT_AXES } from './klingShots'
 
 // Diagnostic only. Neither a grade nor evidence of what the renderer showed.
@@ -10,7 +10,7 @@ import { KLING25_SHOT_AXES } from './klingShots'
 // or unbound shots separately so a low coverage run cannot look perfect.
 
 const axes = new Set(['Wide shot','Medium shot','Close-up',...KLING25_SHOT_AXES.map((_,i) => eixoCurtoKling4(i)),
-  ...PLANOS_DO_FILME_GRATIS.map(([,s]) => s.split(', ').slice(0,2).join(', '))])
+  ...PLANOS_DO_FILME_GRATIS.map(([,s]) => s.split(', ').slice(0,2).join(', ')), MOLDE_DO_FIM_SEM_CAMERA_2712])
 
 // Peel only complete adapter directions at the end. An extra action after
 // a familiar label must stay visible and make a simple match inconclusive.

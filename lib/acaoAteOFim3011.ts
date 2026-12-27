@@ -16,12 +16,12 @@ const PROTECAO_RE = /,?\s*(?:no readable text|no legible words|Mouth closed, no 
  *  depois, e o montador corta o que passa — cortava a proteção ("no readable text…") e a frase nova. Sem folga = o plano fica como está. */
 export const TETO_COM_A_FRASE_3011 = 512 - 70
 
-/** KINEO-LIMPEZA-FINAL-V8-1012 [Item 16, Lista de 10 · V8] — migra para o último plano a limpeza de câmera parada
- *  ("slow pull-back", "static shot", "fades to black") e enchimento contemplativo morto (", evoking…", ", capturing the vastness…")
+/** KINEO-LIMPEZA-FINAL-V8-1012 [Item 16, Lista de 10 · V8] — migra para o último plano a limpeza da câmera parada do NOSSO molde
+ *  ("slow pull-back", ver KINEO-CAMERA-DO-MOLDE-2712 abaixo) e do enchimento contemplativo morto (", evoking…", ", capturing the vastness…")
  *  sem duplicar FRASE_ACAO_ATE_O_FIM, sem tocar escala íntima e preservando ações físicas ("capturing the spirit inside it",
- *  "capturing the bird", "reflecting the lantern light", "she holds still"). Nasce 'internal' (cliente externo e 'off' = byte a byte). */
+ *  "capturing the bird", "reflecting the lantern light", "she holds still"). Nasceu 'internal' em 10/12; 'off' = byte a byte. */
 export type ModoLimpezaFinalV8 = 'off' | 'internal' | 'public'
-export const LIMPEZA_FINAL_V8_1012: ModoLimpezaFinalV8 = 'internal'
+export const LIMPEZA_FINAL_V8_1012: ModoLimpezaFinalV8 = 'public' // KINEO-ABRE-ESQUECIDAS-2712 [CEO 27/12] — só a casa desde 10/12; agora todo filme que passa por kling4PorSecao (15 s no Gemini e a reserva do Kling 4). Desligar = 'off'
 export const LIMPEZA_FINAL_V8_1012_VERSAO = 'limpeza_final_v8_1012_v1'
 export const limpezaFinalV8Ligada = (modo: ModoLimpezaFinalV8, contaDaCasa: boolean): boolean =>
   modo === 'public' || (modo === 'internal' && contaDaCasa === true)
@@ -38,12 +38,16 @@ const ENCHIMENTO_EDITORIAL_V8_RE = new RegExp(`,\\s*(?:representing|highlighting
 const ENCHIMENTO_CAPTURING_V8_RE = new RegExp(`,\\s*capturing\\s+(?:(?:the|a|an|their|its|his|her)\\s+)?${ADJ_ABSTRATO_V8}${SUBST_CAPTURING_ABSTRATO_V8}\\b[^,.]*`, 'giu')
 const ENCHIMENTO_REFLECTING_V8_RE = new RegExp(`,\\s*reflecting\\s+(?:(?:the|a|an|their|its|his|her)\\s+)?${ADJ_ABSTRATO_V8}${SUBST_REFLECTING_ABSTRATO_V8}\\b[^,.]*`, 'giu')
 const ACAO_FISICA_CONTENCAO_V8_RE = /\b(?:inside|into|within|under|beneath|behind|in a jar|in the jar|in a bottle|in the net|in a net|mid-flight|alive|trap(?:ped)?)\b/iu
-const PARADO_FINAL_V8_RE = /(?:[,;]\s*|\.\s+|\s+)?\b(?:(?:camera\s+)?slowly\s+pulls?\s+back|slow\s+pull[- ]?back|static\s+(?:final\s+)?(?:shot|camera|frame)|(?:still|frozen)\s+frame|locked[- ]off\s+(?:shot|camera)|(?:camera|shot|frame)\s+(?:holds?\s+still|lingers?\s+quietly)|fades?\s+to\s+black)\b/giu
+// KINEO-CAMERA-DO-MOLDE-2712 [CEO 27/12: "que ela não apaga câmera que a pessoa pediu"] — a única câmera que sai é a que o NOSSO molde do último plano pôs (cenaKling4, 'final'). Fora dele, "static shot", "locked-off
+// camera", "slow pull-back" ou "fades to black" pode ter vindo do pedido, escrito assim ou traduzido de qualquer língua, e o plano pronto não diz de quem é: fica. Nada se perde com isso: em 30 dias, os 23 últimos planos de
+// cliente com câmera parada no filme de 15 s eram todos do molde. As peças que reconhecem o molde (shotFidelity, visualMemory, finalShotAudit, cartoonShotContinuity) aceitam as duas formas; sem isso, a cor e a ação que
+// elas consertam voltavam ao erro no último plano.
+const semCameraDoMolde2712 = (t: string): string => t.split(`${MOLDE_DO_FIM_2712}. `).join(`${MOLDE_DO_FIM_SEM_CAMERA_2712}. `)
 
 const soProtecaoFim = (s: string): boolean =>
   s.replace(/,?\s*no (?:readable text|legible words)[^.]*\.?/giu, ' ').replace(/Mouth closed, no speaking\.?/giu, ' ').replace(/[^\p{L}]+/gu, '').length < 20
 
-/** Limpa câmera parada e enchimento contemplativo morto antes da proteção final; preserva ação física e nunca quebra pontuação. */
+/** Limpa a câmera do nosso molde e o enchimento contemplativo morto antes da proteção final; preserva a ação física e a câmera pedida, e nunca quebra pontuação. Nada a limpar = o plano byte a byte. */
 export function limparDesfechoEstaticoV8(plano: string, opcoes: { ativo?: boolean } = {}): string {
   const ativo = opcoes.ativo ?? (LIMPEZA_FINAL_V8_1012 === 'public')
   if (!ativo || typeof plano !== 'string' || !plano) return plano
@@ -55,9 +59,9 @@ export function limparDesfechoEstaticoV8(plano: string, opcoes: { ativo?: boolea
     .replace(ENCHIMENTO_SEMPRE_ABSTRATO_V8_RE, '')
     .replace(ENCHIMENTO_EDITORIAL_V8_RE, '')
   limpa = limparSeguro(ENCHIMENTO_CAPTURING_V8_RE)(limpa)
-  limpa = limparSeguro(ENCHIMENTO_REFLECTING_V8_RE)(limpa)
+  limpa = semCameraDoMolde2712(limparSeguro(ENCHIMENTO_REFLECTING_V8_RE)(limpa))
+  if (limpa === acao) return plano
   limpa = limpa
-    .replace(PARADO_FINAL_V8_RE, '')
     .replace(/\s+([,.;!?])/gu, '$1')
     .replace(/([.!?])[,;]+/gu, '$1')
     .replace(/[,;]\s*([.!?])/gu, '$1')
@@ -102,6 +106,7 @@ export function comAcaoAteOFim(planos: readonly string[], segundos: readonly num
 
 // lib/kling4Trial.ts é preso pelo recibo do test-k4-despacho-0211 (igual à main): a frase entra nos planos ANTES do montador, com os mesmos segundos que ele
 // vai calcular (a régua pela voz quando a rota a mediu; senão a régua pelas palavras), e o montador segue byte a byte.
+import { MOLDE_DO_FIM_2712, MOLDE_DO_FIM_SEM_CAMERA_2712 } from '@/lib/cinematic/cenaKling4' // KINEO-CAMERA-DO-MOLDE-2712
 import { kling4TrialClipTotal, kling4TrialSceneDurations, kling4TrialSceneDurationsPelaVoz } from '@/lib/kling4Trial'
 import type { PalavraDaVoz2612 } from '@/lib/cinematic/corteNaFala2612'
 /** Os planos que vão ao montador do Kling 4, com a frase no último plano longo. `timing` = o mesmo que o montador recebe. */
