@@ -58,7 +58,7 @@ alter table public.apple_subscriptions add column if not exists undelivered_rule
 alter table public.apple_subscriptions drop constraint if exists apple_subscriptions_undelivered_2712;
 alter table public.apple_subscriptions add constraint apple_subscriptions_undelivered_2712 check (
   (undelivered_rule is null and undelivered_transaction_id is null and undelivered_started_at is null)
-  or (undelivered_rule in ('filme', 'segundo') and undelivered_transaction_id is not null and undelivered_started_at is not null));
+  or (undelivered_rule is not null and undelivered_rule in ('filme', 'segundo') and undelivered_transaction_id is not null and undelivered_started_at is not null));
 comment on column public.apple_subscriptions.undelivered_rule is 'Credit rule of a proven new sale of this subscription that never delivered credits, because its receipt arrived after the period ended. The next renewal delivers it.';
 alter table public.apple_sandbox_accounts enable row level security;
 alter table public.apple_review_window enable row level security;
@@ -72,7 +72,8 @@ language sql stable security definer set search_path to '' as $$
 $$;
 
 -- 4) Esta conta pode comprar no ambiente de teste? p_apple_network = o pedido veio da rede da Apple. p_take = a compra chegou com a pessoa: ela ocupa a vaga. A janela fica travada enquanto se conta e
--- se ocupa, então duas compras juntas não passam do número de vagas, e a mesma pessoa duas vezes ocupa uma só.
+-- se ocupa, então duas compras juntas não passam do número de vagas, e a mesma pessoa duas vezes ocupa uma só. Antes dela vem a trava da pessoa, a mesma da compra: se uma compra de verdade está
+-- entrando, este pedido espera e já a encontra paga; se este chegou primeiro, é a compra que espera.
 create or replace function public.apple_sandbox_account_2712(p_user uuid, p_apple_network boolean default false, p_take boolean default false) returns jsonb
 language plpgsql security definer set search_path to '' as $$
 declare
@@ -81,13 +82,15 @@ declare
   nasceu timestamptz;
   aberta text;
   motivo text;
-  paga boolean := exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment = 'Production' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until));
+  paga boolean;
 begin
   if p_take then
+    perform public.apple_lock_user(p_user);
     select * into janela from public.apple_review_window where opened_at <= now() and closes_at > now() for update;
   else
     select * into janela from public.apple_review_window where opened_at <= now() and closes_at > now();
   end if;
+  paga := exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment = 'Production' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until));
   aberta := to_char(janela.opened_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'); -- nula = fechada
   select * into conta from public.apple_sandbox_accounts where user_id = p_user;
   if found then
