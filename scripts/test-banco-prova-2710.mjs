@@ -59,12 +59,27 @@ function provasDaRota(rota) {
   p.push(['A9 o bloco conta a nota com pontuarCaso e confere as expectativas do caso (verificarExpectativas)', bloco.includes('verificarExpectativas({') && bloco.includes('pontuarCaso({')])
   p.push(['A10 a semente é fixa por caso só no banco (generationSeed com bancoProvaPedido.seed; fora dele, deterministicSeed de sempre)', /const generationSeed = bancoProvaStills && bancoProvaPedido\.seed !== null \? bancoProvaPedido\.seed : deterministicSeed\(billingReference\)/.test(rota)])
   const semMarca = rota.split('\n').filter((l) => /bancoProva|BANCO_PROVA|ehPedidoDeStills|lerPedidoDoBanco/.test(l) && !l.includes(MARCA))
-  p.push(['A11 toda linha da rota que toca o banco leva a marca ' + MARCA + (semMarca.length ? ` (sem marca: ${semMarca.length})` : ''), semMarca.length === 0])
+  // Desde 09/12 seis leituras externas ao bloco consultam suas variáveis para o texto,
+  // as fotos ou a decisão de abertura. A lista é exata, não uma exceção a linhas sem marca.
+  const leituras = [
+    "    if (multiBlocoCalibrado0912 && userSaysVerbatim && verbatim && body.dry_run !== true && !bancoProvaStills) {",
+    "        const vistas2612 = [...(typeof bancoProvaCriticoFlux !== 'undefined' ? bancoProvaCriticoFlux : []), ...juizFichaEstado.resultados.map((r) => ({ cena: r.cena, tentativas: [{ url: r.url, veredito: r.veredito }] }))], serve2612 = (i: number, url: string | null) => reservaServe2612(url, i + 1, vistas2612)",
+    "        const abertura2212 = aberturaAprovada2212({ atual: sceneStills[0], original: fluxAntesP[0], relatosDoOriginal: bancoProvaCriticoFlux, relatosDoPersonagem: relatosP, extras: stillDecisionExtras,",
+    "      [...bancoProvaCriticoFlux, ...(bancoProvaFolha?.relatos ?? [])], kling4ExtraStillApprovals)",
+    "      const relatos = [...bancoProvaCriticoFlux, ...(bancoProvaFolha?.relatos ?? [])], fotos = kling4ApprovedStills, daFolha = fotosDaFolha2612",
+    "      const relato = relatoDasFotos2612({ objeto: folhaDoObjeto2612, pessoas: conferidas2612, fotos, daFolha, onde, relatos, comPessoa: bancoProvaFolha?.relatos ?? [] })"
+  ]
+  p.push(['A11 todas as linhas do banco levam ' + MARCA + ' ou são as seis leituras aprovadas, na ordem', JSON.stringify(semMarca) === JSON.stringify(leituras)])
   p.push(['A12 a rota não compara dry_run com a string crua (só via ehPedidoDeStills)', !rota.includes("dry_run === 'stills'")])
   p.push(['A13 o tipo do corpo aceita dry_run: boolean | \'stills\'', rota.includes("dry_run?: boolean | 'stills'")])
   return p
 }
 const rota = rd(ROTA)
+const semMarcaPassa = fonte => provasDaRota(fonte).find(([nome]) => nome.startsWith('A11 '))[1]
+if (semMarcaPassa(rota + '\nif (bancoProvaStills) roteia()') ||
+    semMarcaPassa(rota.replace('&& !bancoProvaStills) {', '&& bancoProvaStills) {'))) {
+  throw Error('A11 aceitou uma leitura não prevista ou uma condição trocada')
+}
 for (const [n, c] of provasDaRota(rota)) checa(n, c)
 
 // ── B. a lib ──

@@ -14,6 +14,7 @@
 //   (7) o ensaio de $0 mostra o prompt que o render pago monta (mesma abertura), passando pelo supervisor fala×imagem;
 //   (8) mutantes: cada âncora quebrada fica vermelha — e cada mutante prova que aplicou.
 // Estilo readFileSync + ts.transpileModule, sem alias @/ (molde scripts/test-assinante-sobe-2026-10-06.mjs).
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -33,6 +34,14 @@ const FID = 'lib/hollywood/fidelidade.ts'
 const TRUTH = 'lib/cinematic/sceneTruth.ts'
 const VMODE = 'lib/cinematic/visualMode.ts'
 const STYLE = 'lib/cinematic/sceneStyle.ts'
+
+// Os blocos S25 preservados são anteriores à camada compartilhada de estilo de 29/10.
+// O recorte histórico usa o pai dos consertos de 27/10. Este objeto é obrigatório, sem fallback.
+// As bibliotecas, as três histórias, o texto de época e a política de recusa são os atuais.
+const ROTA_PRE_2710 = execFileSync('git', ['--no-pager', 'show', '--no-ext-diff', '--no-textconv',
+  'b5f25b397b6c5002173f2cb593debdeff3c7ba12:' + ROTA], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+const naData = p => p === ROTA ? ROTA_PRE_2710 : rd(p)
+
 
 let pass = 0
 let fail = 0
@@ -129,9 +138,10 @@ function unidades(S) {
   return out
 }
 
+const ensaiosDaBase = new Map()
 async function problems(over = {}) {
   const P = []
-  const src = (p) => (over[p] ?? rd(p)).replace(/\r\n/g, '\n')
+  const src = (p) => (over[p] ?? naData(p)).replace(/\r\n/g, '\n')
   let S, F, ST, VMO, SS
   try { S = carrega(src(LIB)); F = carrega(src(FID)); ST = carrega(src(TRUTH)); VMO = carrega(src(VMODE)); SS = carrega(src(STYLE)) } catch (e) { return [`módulo não carrega: ${e.message}`] }
   try { for (const [rotulo, prova] of unidades(S)) if (!prova) P.push(`unidade: ${rotulo}`) } catch (e) { P.push(`unidade lançou: ${e.message}`) }
@@ -290,6 +300,7 @@ async function problems(over = {}) {
     else seco.prompts.forEach((q, i) => { if (q.prompt.slice(0, 120) !== enviados[i].slice(0, 120)) P.push(`${f.nome} cena ${i + 1}: o ensaio mostra outra abertura que o render pago`) })
     const reescrito = 'Close-up of a single brass lantern glowing on a wet cobblestone, nothing else in the frame.'
     const seco2 = await ensaio(ctxEnsaio(async () => ({ rewritten: [{ index: 0, shot: reescrito }], relato: {}, states: [] })))
+    if (!Object.keys(over).length) ensaiosDaBase.set(f.nome, [seco, seco2])
     if (!seco2 || !String(seco2.prompts?.[0]?.prompt ?? '').startsWith(reescrito)) P.push(`${f.nome}: o ensaio de $0 não passa pelo supervisor fala×imagem`)
   }
   return P
@@ -338,7 +349,7 @@ const mutants = [
   ['T9 o ensaio pula o supervisor fala×imagem', ROTA, '              const alinhadoE = idxs.length > 0 ? await alignShotsToSpeech(', '              const alinhadoE = idxs.length < 0 ? await alignShotsToSpeech('],
 ]
 for (const [label, file, from, to] of mutants) {
-  const srcText = rd(file)
+  const srcText = naData(file)
   if (!srcText.includes(from)) { ok(false, `(${label}) âncora do mutante não encontrada — reancore`); continue }
   const mutated = srcText.replace(from, () => to)
   if (mutated === srcText || (to && !mutated.includes(to))) { ok(false, `(${label}) o mutante não aplicou`); continue }
@@ -352,7 +363,87 @@ for (const [label, file, from, to] of mutants) {
     console.log(`    (mutante lançou: ${err instanceof Error ? err.message : String(err)})`)
     bitten = true
   }
-  ok(bitten, `(${label}) → vermelho${porque ? ` — ${porque.slice(0, 110)}` : ''}`)
+  ok(real.length === 0 && bitten, `(${label}) → vermelho${porque ? ` — ${porque.slice(0, 110)}` : ''}`)
+}
+
+// A retirada de novos pedidos não autoriza a perda do planejador nem o retorno do despacho.
+// docs/semana-3/DECISAO-ENVELOPE-50-MOTORES-E-SITE-PELO-GEMINI-0712.md, linha 37.
+const deAntes = "              const alinhadoE = idxs.length > 0 ? await alignShotsToSpeech({ topic: prompt, scenes: idxs.map((i) => ({ voiceover: copia[i].voiceover ?? '', shot: copia[i].prompt })) }) : null // KINEO-S25-NOTA95-2026-10-06"
+const deHoje = "              const alinhadoE = idxs.length > 0 ? alinhamentoSemRecusa2011(await alignShotsToSpeech({ topic: prompt, scenes: idxs.map((i) => ({ voiceover: copia[i].voiceover ?? '', shot: copia[i].prompt })), ...(typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511 ? { pistaDeClima: true } : {}) /* KINEO-PLANO-SEM-LUGAR-2511 (A) */ })) : null // KINEO-S25-NOTA95-2026-10-06"
+const marcada = texto => texto.split('\n').filter(l => l.includes('KINEO-S25-NOTA95-2026-10-06'))
+const atuais = rd(ROTA)
+const linhas = marcada(ROTA_PRE_2710)
+const esperado = linhas.map(l => l === deAntes ? deHoje : l)
+function preserva(texto) {
+  return linhas.length === 63 && linhas.filter(l => l === deAntes).length === 1 &&
+    JSON.stringify(marcada(texto)) === JSON.stringify(esperado)
+}
+function porta(texto) {
+  const inicio = "    if (retiredVideoModel(body.engine) || wantsVeo || wantsSora || body.engine === 's25') {"
+  const bloco = fatia(texto, inicio, '\n    }', true)
+  if (!bloco || texto.split(inicio).length !== 2 || texto.indexOf(inicio) > texto.indexOf('const baseCost = wantsS25') ||
+      texto.indexOf(inicio) > texto.indexOf('await debitVideoCredits(')) return false
+  const decidir = carrega('export function decidir(body, NextResponse, { retiredVideoModel, unavailableFilm }) {\n' +
+    "const wantsVeo = body.engine === 'veo', wantsSora = body.engine === 'sora'\n" + bloco + '\nreturn null\n}').decidir
+  const policy = carrega(rd('lib/cinematic/newFilmPolicy.ts'))
+  const resposta = { json: (body, options) => ({ body, status: options.status }) }
+  const s25 = decidir({ engine: 's25' }, resposta, policy)
+  return s25?.status === 422 && s25.body?.reason === 'film_engine_unavailable' &&
+    s25.body.charged === false && s25.body.refunded === false && decidir({ engine: 'seedance' }, resposta, policy) === null
+}
+const epoca = "ambienteComEpoca(plan.environmentSheet, epocaDoFilmeS25(`${prompt} ${plan.scenes.map((s) => s.voiceover ?? '').join(' ')}`, hollywoodLanguage))"
+function epocaNoEnvio(texto) {
+  const chamada = fatia(texto, '        anchors = qualidadeHerdada ?', '\n        })', true)
+  const retry = fatia(texto, '      if (!anchors && !qualidadeHerdada) { try { anchors = await generateHollywoodAnchors({', '}) } catch', true)
+  return !!chamada && chamada.includes(': await generateHollywoodAnchors({') &&
+    chamada.includes('          environmentSheet: plan.environmentSheet,\n') &&
+    chamada.includes("...(family === 's25' ? { environmentSheet: " + epoca + " } : {}),") &&
+    !!retry && retry.includes("environmentSheet: family === 's25' ? " + epoca + ' : plan.environmentSheet,')
+}
+async function supervisorHoje(texto) {
+  const filtro = texto.split('\n').filter(l => l.includes('const alinhamentoSemRecusa2011 = '))
+  const corpo = fatia(texto, '          let s25Ensaio: Record<string, unknown> | null = null', "          await releaseBirthClaim('dry_run_no_charge')", false)
+  if (filtro.length !== 1 || !corpo) return false
+  const testar = carrega([
+    'export async function ensaio(ctx: any) {',
+    'const { family, plan, prompt, hollywoodLanguage, alignShotsToSpeech, scrubInventedSetting, contextoDoFiltro, planejarCenasS25, ambienteComEpoca, epocaDoFilmeS25, montarPromptS25, garantirAcaoCentral, silenciarFalaNoPrompt, eraSuffix, reescritaSemRecusa, registrarRecusa2011, planoSemLugar2511 } = ctx',
+    filtro[0], corpo, 'return s25Ensaio', '}',
+  ].join('\n')).ensaio
+  const S = carrega(rd(LIB)), F = carrega(rd(FID)), recusa = carrega(rd('lib/modelRefusal.ts'))
+  const nova = 'Close-up of a single brass lantern glowing on a wet cobblestone, nothing else in the frame.'
+  for (const f of FILMES) {
+    const plano = planoPreLaco(f, F, rd(ROUTER))
+    const recusas = []
+    const chamadas = []
+    const simular = (shot, clima) => testar({
+      ...S, ...F, family: 's25', hollywoodLanguage: 'en', prompt: f.roteiro, eraSuffix: f.eraSuffix, planoSemLugar2511: clima,
+      plan: { scenes: plano.map(c => ({ ...c })), characterSheet: f.characterSheet, environmentSheet: f.environmentSheet, styleSheet: ESTILO },
+      reescritaSemRecusa: recusa.reescritaSemRecusa, registrarRecusa2011: (...args) => recusas.push(args),
+      scrubInventedSetting: t => ({ text: t, removed: [] }), contextoDoFiltro: async c => c,
+      alignShotsToSpeech: async a => { chamadas.push(a); return shot ? { rewritten: [{ index: 0, shot }], relato: {}, states: [] } : null },
+    })
+    const normal = await simular(null, false), sucesso = await simular(nova, true)
+    const rejeitada = await simular("I'm sorry, but I can't assist with that request.", false)
+    if (JSON.stringify(ensaiosDaBase.get(f.nome)) !== JSON.stringify([normal, sucesso]) ||
+        chamadas.length !== 3 || 'pistaDeClima' in chamadas[0] || chamadas[1].pistaDeClima !== true ||
+        chamadas.some(c => c.topic !== f.roteiro || !c.scenes.length) ||
+        !sucesso?.prompts?.[0]?.prompt.startsWith(nova) || normal?.prompts?.length !== plano.length ||
+        recusas.length !== 1 || recusas[0][0] !== 'reescritor_plano' ||
+        JSON.stringify(rejeitada?.prompts) !== JSON.stringify(normal.prompts)) return false
+  }
+  return true
+}
+for (const [rotulo, fn, antes, depois] of [
+  ['63 linhas do S25 com a única revisão do supervisor', preserva, deHoje, deAntes],
+  ['T11 bloqueio antes da cobrança', porta, " || body.engine === 's25') {", ') {'],
+  ['T5b época na primeira âncora e na reserva', epocaNoEnvio, "environmentSheet: family === 's25' ? " + epoca, "environmentSheet: false ? " + epoca],
+  ['T9b revisão da cena e descarte de recusa', supervisorHoje, deHoje, deHoje.replace('idxs.length > 0', 'idxs.length < 0')],
+  ['T9c recusa não pode virar cena', supervisorHoje, deHoje, deHoje.replace('alinhamentoSemRecusa2011(', '(')],
+]) {
+  const presente = await fn(atuais)
+  ok(presente, 'hoje ' + rotulo)
+  const alvo = atuais.replace(antes, depois)
+  ok(presente && atuais.split(antes).length === 2 && alvo !== atuais && (await fn(alvo)) === false, 'mutante de hoje ' + rotulo)
 }
 
 console.log(`\n  RESULTADO: ${pass} ok · ${fail} falha(s)`)

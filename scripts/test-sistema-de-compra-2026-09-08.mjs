@@ -3,8 +3,10 @@
 // → filme → dia 8 → admin. "Cada falha é um cliente que a gente perde" (fundador).
 import { semFilmeGratisComeca0211 } from './test-support/desfaz-filme-gratis-comeca-0211.mjs' // KINEO-FILME-GRATIS-COMECA-0211 — [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]: a camada mais nova (GenerateClient: o clique do filme grátis começa o filme) sai primeiro, pelo recibo exato
 import { semK4NarracaoCabe0111 } from './test-support/desfaz-k4-narracao-cabe-0111.mjs' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — a camada mais nova (GenerateClient: selo honesto do filme grátis) sai antes da do sem-início-automático
-import { semSemInicioAutomatico0211 } from './test-support/desfaz-sem-inicio-automatico-0211.mjs' // KINEO-SEM-INICIO-AUTOMATICO-0211 — [TRAVA 8.2 — aval permanente do fundador (proteção do cliente) 02/11]: a camada mais nova (02/11: o resume não dispara mais sozinho) sai primeiro, pelo recibo exato
+import { semSemInicioAutomatico0211, SEM_INICIO_AUTOMATICO_0211 } from './test-support/desfaz-sem-inicio-automatico-0211.mjs' // KINEO-SEM-INICIO-AUTOMATICO-0211 — [TRAVA 8.2 — aval permanente do fundador (proteção do cliente) 02/11]: a camada mais nova (02/11: o resume não dispara mais sozinho) sai primeiro, pelo recibo exato
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // KINEO-H3MAX-2026-10-13 — reancorado com motivo: a entrada do MiniMax H3 Max ([TRAVA 8.2 — vai do fundador 13/10 'vai H3 Max'])
@@ -23,7 +25,18 @@ let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
 
-const gc = rd('app/(dashboard)/generate/GenerateClient.tsx')
+// As três provas históricas usam os arquivos das revisões exatas.
+// As verificações do comportamento em uso leem o GenerateClient vigente.
+const client = 'app/(dashboard)/generate/GenerateClient.tsx'
+const route = 'app/api/generate-video-cinematic/route.ts'
+const at = (rev, file) => execFileSync('git', ['show', rev + ':' + file], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+const gc = read(client).replace(/\r\n/g, '\n')
+const retirado = semRetiradaH3DasTelas1112(at('54b175b7c89de91c2c1296f9e99300dacb96b224', client), client)
+checa('o recibo de 11/12 recompõe a base usada em seu diff', retirado === at('2b441adbb33915a196936e5ffb8ff3358ecac67e', client))
+const antigo = at(SEM_INICIO_AUTOMATICO_0211.base, client)
+checa('a volta anterior a 02/11 confere com o recibo', createHash('sha256').update(antigo).digest('hex') === SEM_INICIO_AUTOMATICO_0211.scope[client].beforeSha256)
+const oferta = read('lib/checkoutPricing.ts')
+checa('porta de US$ 1 permanece desligada, grant histórico preservado', oferta.includes('export const CARD_TRIAL_LIVE = false') && oferta.includes('export const CARD_TRIAL_GRANT_CREDITS = 80'))
 const comp = rd('app/api/compose/route.ts')
 const ban = rd('components/CardEntryBanner.tsx')
 const lay = rd('app/(dashboard)/layout.tsx')
@@ -34,7 +47,7 @@ const sp = rd('app/checkout/success/page.tsx')
 const ent = rd('lib/growth/checkoutSuccessEntitlement.ts')
 
 console.log('== 1. entrada e carimbo ==')
-checa('conta nova nasce card_required (callback) e o carimbo é idempotente', /update\(\{ trial_status: CARD_ENTRY_TRIAL_STATUS \}\)[\s\S]{0,120}\.is\('trial_status', null\)/.test(rt))
+checa('sob CARD_ENTRY_ONLY, conta nova nasce card_required e o carimbo é idempotente', /update\(\{ trial_status: CARD_ENTRY_TRIAL_STATUS, \.\.\.marcaDaRegra \}\)\s*\.eq\('id', args\.userId\)\s*\.is\('trial_status', null\)/.test(rt))
 checa('callback chama a ativação (todo cadastro OAuth/e-mail passa por aqui)', /maybeActivateReverseTrial\(\{/.test(rd('app/auth/callback/route.ts')))
 checa('faixa aparece para card_required E para conta sem carimbo com 0 crédito', /status === CARD_ENTRY_TRIAL_STATUS \|\| semCarimboMasSemCredito/.test(ban) && /const semCarimboMasSemCredito = status === null && credits === 0/.test(ban))
 checa('faixa falha fechada quando o saldo não foi lido (null)', /credits = null,/.test(ban) && /status === null && credits === 0/.test(ban))
@@ -63,7 +76,20 @@ checa('deslogado: checkout manda para /signup com redirect', /reason=checkout/.t
 
 console.log('== 4. o webhook ==')
 checa('$1 concede 80 (CARD_TRIAL_GRANT_CREDITS)', /const creditsToGrant = isCardTrial \? CARD_TRIAL_GRANT_CREDITS : isTrial \? TRIAL_GRANT_CREDITS : firstMonthCredits/.test(wh))
-checa('plano vira basic_trial e has_paid true', /const expectedPlan = isTrial \? `\$\{tier\}_trial` : tier/.test(wh) && /has_paid: true, \/\/ KINEO-PACK-NOWM/.test(wh))
+// A marca de pagamento passou para a mesma transação que concede o plano e os créditos.
+const sql = read('migrations_pending/2026-12-26_credito_por_segundo_2612.sql')
+const grant = sql.slice(sql.indexOf('create or replace function public.grant_purchase_2612('), sql.indexOf('revoke all on function public.grant_purchase_2612('))
+function compraConfirmada(webhook, corpo) {
+  const i = webhook.indexOf("await supabase.rpc('grant_purchase_2612', {")
+  const chamada = webhook.slice(i, webhook.indexOf('const feita = concessao', i))
+  return i > 0 && webhook.includes('const expectedPlan = isTrial ? `${tier}_trial` : tier') &&
+    chamada.includes('p_user: userId,') && chamada.includes('p_session: session.id,') &&
+    chamada.includes('p_plan: expectedPlan,') && chamada.includes('p_credits: creditosNaRegra(creditsToGrant,') &&
+    /update public\.profiles\s+set is_pro = true, plan = p_plan, stripe_customer_id = p_customer, stripe_subscription_id = p_subscription,\s+video_credits = coalesce\(video_credits, 0\) \+ p_credits, cinematic_tokens = p_tokens, has_paid = true\s+where id = p_user/.test(corpo)
+}
+checa('plano vira basic_trial e has_paid true na própria concessão', compraConfirmada(wh, grant))
+checa('mutante: sem marcar pagamento a prova falha', !compraConfirmada(wh, grant.replace('has_paid = true', 'has_paid = false')))
+checa('mutante: perder o sufixo _trial na chamada falha', !compraConfirmada(wh.replace('p_plan: expectedPlan,', 'p_plan: tier,'), grant))
 checa('trial_status card_required vira converted', /\.in\('trial_status', \['active', 'expired', CARD_ENTRY_TRIAL_STATUS\]\)/.test(wh))
 checa('payment_success marca card_trial', /card_trial: session\.metadata\?\.card_trial === '1',/.test(wh))
 checa('dia 8: fatura concede o grant pela régua (renewalCreditsFor) e vira evento com trial_conversion', /const renewalCredits = cotaDaAssinatura\(renewalTier, subscription\.metadata, renewalCreditsFor(Invoice)?\(renewalTier, invoice\.amount_paid(, invoice\.currency)?\)/.test(wh) && /trial_conversion: previousPlanNormalized\.endsWith\('_trial'\),/.test(wh))
@@ -71,9 +97,13 @@ checa('dia 8: fatura concede o grant pela régua (renewalCreditsFor) e vira even
 console.log('== 5. a volta ==')
 checa('success só libera com has_paid true e plano pago (basic_trial incluso)', /if \(input\.hasPaid !== true\) return 'payment_pending'/.test(ent) && /SELF_SERVE_PAID_PLANS/.test(ent))
 checa('basic_trial está na lista de planos do success', /basic_trial/.test(ent))
-checa('volta cai no Studio com a ideia e dispara uma vez', /destination = '\/studio\/create\?resume=card_entry'/.test(sp) && /resumeFiredRef\.current = true/.test(gc))
-checa('gate de motor: trial usa Kineo 1 + Seedance', /'seedance'\n\s*const engineGate = decideEngineGate/.test(desfazH3max('app/api/generate-video-cinematic/route.ts', read('app/api/generate-video-cinematic/route.ts')))) // KINEO-H3MAX-2026-10-13 — reancorado: a linha do gateEngineKey ganhou o H3 Max (marcada)
+checa('antes de 02/11 a volta cai no Studio com a ideia e dispara uma vez', /destination = '\/studio\/create\?resume=card_entry'/.test(sp) && /resumeFiredRef\.current = true/.test(antigo))
+const voltaHoje = gc.replace(/^\s*\/\/.*$/gm, '')
+const restaurar = voltaHoje.slice(voltaHoje.indexOf("if (searchParams?.get('resume') !== 'card_entry') return"), voltaHoje.indexOf('function confirmarPedidoRestaurado()'))
+checa('hoje restaura a ideia e aguarda o clique sem gastar', restaurar.includes('setPrompt(draft.prompt)') && restaurar.includes('setResumeAguardandoClique(draft.fresh)') && !/handleGenerate|removeItem\(|confirmarPedidoRestaurado\(/.test(restaurar) && !voltaHoje.includes('card_entry_resume_autostart') && voltaHoje.includes('onClick={() => confirmarPedidoRestaurado()}'))
+checa('gate de motor: trial usa Kineo 1 + Seedance', /'seedance'\n\s*const engineGate = decideEngineGate/.test(desfazH3max('app/api/generate-video-cinematic/route.ts', at('6ec9b8744e4679e93774bdf2e68fe647342ccb80', route)))) // KINEO-H3MAX-2026-10-13 — reancorado: a linha do gateEngineKey ganhou o H3 Max (marcada)
+checa('a rota atual passa o motor solicitado ao gate, Seedance por padrão', /const gateEngineKey = wantsS25 \? 's25' : wantsOmni \? 'omni' : wantsH3 \? 'h3' : wantsH3Max \? 'h3max' : wantsHollywood \? 'hollywood' : wantsKling \? 'kling' : wantsVeo \? 'veo' : 'seedance'\s*\/\/ KINEO-H3MAX-2026-10-13\s*const engineGate = decideEngineGate\(\{\s*engine: gateEngineKey,\s*plan: planVal,/.test(read(route)))
 
 console.log(`\n  verificacoes: ${ok + falhas.length} · falhas: ${falhas.length}`)
 if (falhas.length) { for (const f of falhas) console.log('  ✗ ' + f); process.exit(1) }
-console.log('OK — do cadastro ao dia 8, cada elo provado')
+console.log('OK — contrato de código do cadastro ao dia 8, porta histórica de US$ 1 desligada')

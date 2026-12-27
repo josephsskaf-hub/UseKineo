@@ -125,6 +125,17 @@ export const REBASE_SEALED_TREE = '1d8a8893445640712b99433c9f6f2cfdd5eaedf4' // 
 export function rebaseLaterFiles() { // KINEO-INTEGRA-2710
   return new Set([...rebaseGit('diff', '--name-only', REBASE_SEALED_TREE).trim().split('\n'), ...rebaseGit('ls-files', '--others', '--exclude-standard').trim().split('\n')].filter(Boolean)) // KINEO-INTEGRA-2710
 } // KINEO-INTEGRA-2710
+// Leitura binária preservada. Só este arquivo textual de duas linhas foi selado
+// com CRLF. Em checkout LF, exige os bytes exatos das duas linhas no Git e
+// recompõe o mesmo CRLF para o selo de outubro. Nenhuma regra muda em evidence/*.
+export function bytesDoSelo2610(file, bytes) {
+  if (file !== 'docs/qa/affiliate-50-2610/.gitattributes') return bytes
+  const expected = '# Evidence hashes describe exact bytes, including line endings.\nevidence/* -text\n'
+  if (!bytes.equals(Buffer.from(expected))) return bytes
+  const original = rebaseGit('show', REBASE_SEALED_TREE + ':' + file)
+  if (original !== expected) throw Error('KINEO-LEVA-REBASE-2610: .gitattributes diverge da árvore selada')
+  return Buffer.from(expected.replaceAll('\n', '\r\n'))
+}
 export function verifyRebaseCurrentTree() {
   verifyRebaseManifest()
   const later = rebaseLaterFiles() // KINEO-INTEGRA-2710
@@ -134,7 +145,7 @@ export function verifyRebaseCurrentTree() {
   for (const [file, entry] of Object.entries(REBASE.sources)) {
     if (later.has(file)) continue // KINEO-INTEGRA-2710
     if (!existsSync(file)) throw Error('KINEO-LEVA-REBASE-2610: fonte ausente ' + file)
-    const bytes = readFileSync(file), value = rebaseTextFile(file) ? bytes.toString('utf8') : bytes
+    const bytes = bytesDoSelo2610(file, readFileSync(file)), value = rebaseTextFile(file) ? bytes.toString('utf8') : bytes
     if (rebaseHash(value) !== entry.hash) throw Error('KINEO-LEVA-REBASE-2610: fonte divergente ' + file)
   }
   if (rebaseLf(readFileSync(REBASE_LEGACY_MANIFEST, 'utf8')) !== rebaseGit('show', REBASE_LEVA + ':' + REBASE_LEGACY_MANIFEST)) throw Error('KINEO-LEVA-REBASE-2610: manifesto LEVA original alterado')

@@ -9,6 +9,29 @@ const route = 'app/api/generate-video-cinematic/route.ts'
 const editor = 'app/(dashboard)/generate/GenerateClient.tsx'
 const recusa = 'KINEO-RECUSA-BOTAO-3110'
 const slices = {
+  // 228bc5329. O import deixou de trazer usesMiniMax, a negação ganhou
+  // um estado próprio e a conversão da caixa usa captionUpper. Preservar os três.
+  'lib/compose.ts': {
+    'KINEO-LEGENDA-RTL-2710': {
+      0: [['import { captionFontFor, DEFAULT_CAPTION_FONT, isRtlLanguage', 0, 1, 'b558130dca97b32993be2ed8c4b7ee6a0023d106a097220b93594af603b920c7', [[0, 1, 'importRtl']]]],
+      1: [['let ACTIVE_CAPTION_RTL = false', 1, 7, '278a4e8302462f8f98a93b6c6c2e89e15ce7410db6c49340004400128a3fc433', [[0, 2], [6, 1]]]],
+      3: [['const rtl = textDirectionOf(text) ?? ACTIVE_CAPTION_RTL', 4, 12, '406a1ce66461a7914d5c9edf3d88f58ff73ad97110c477008c4a010dec5e3df3', [[0, 5], [11, 1]]]],
+    },
+  },
+  // 228bc5329. Tira o tema de 27/10 e conserva nomear, tituloDoTema,
+  // tituloGravado, duplicata, nota e as demais mudanças posteriores.
+  'app/api/compose/status/[renderId]/route.ts': {
+    'KINEO-PEDIDO-CERTO-2710': {
+      1: [['temasCandidatos?: () => Array', 2, 6, '34a708b0cc075e180e84c15823e4318319391ac82585add1404dc674650349c8', [[0, 3], [5, 1, 'tipoPedido']]]],
+      2: [['const temaEscolhido = escolherTemaDoFilme', 3, 10, 'a8a525cc304b399c1ceb3175a817fa61f06de7dedb8fdb6fbae913bbda4d8643', [[0, 6], [6, 4, 'tituloPedido']]]],
+      4: [['return { ok: true, id: String(id), topic:', 0, 1, '212aa93c1f2629ef821bd271b89a07480d4b5f35aab7de0d44e2a620802ba368', [[0, 1, 'retornoPedido']]]],
+      5: [['return { ok: true, duplicate: true, id, topic:', 0, 1, 'f33247cfcdfc4b5f65c679ef5516a6c1d51147543f8f36d35315b2b22d678eeb', [[0, 1, 'retornoPedido']]]],
+      8: [
+        ['temasCandidatos: () => [', 2, 7, '396e61d437e076f2e34b3f3115f1ba68929d06a21217e2de892a3ebc1a923c1d', [[0, 7]]],
+        ['if (result.topic) topicFinal = result.topic', 0, 1, '846cf59ff0a5a09078825088d74e4d2472c9382a8077ac618423c5021340dfba', [[0, 1]]],
+      ],
+    },
+  },
   [route]: {
     [recusa]: {
       // 181–189. As duas importações de dezembro e novembro permanecem entre os imports da fila.
@@ -61,8 +84,12 @@ const slices = {
   },
 }
 
-function replacement(kind, old, line, nextLine) {
+function replacement(kind, old, line, nextLine, block) {
   switch (kind) {
+    case 'importRtl': return [line.replace(', isRtlLanguage, textDirectionOf', '').replace(' // KINEO-LEGENDA-RTL-2710', '')]
+    case 'tipoPedido': return [line.replace(' topic?: string;', '').replace(' // KINEO-PEDIDO-CERTO-2710', '')]
+    case 'tituloPedido': return block.split('\n').map(item => item.replace('KINEO-PEDIDO-CERTO-2710 — ', '').replace('temaDoFilme', 'args.topic'))
+    case 'retornoPedido': return [line.replace(', topic: temaDoFilme', '').replace(' // KINEO-PEDIDO-CERTO-2710', '')]
     case undefined: return []
     case 'auth': return old.before.split('\n').slice(3, 5)
     case 'monumento': return [old.before[1], nextLine] // manter a medida de leitura 24/11 entre os campos
@@ -92,7 +119,7 @@ export function varianteDaCadeia2712(text, file, marker, index, hunk) {
       if (pos < next || count < 1 || pos + count > length) fail()
       const block = window.slice(pos, pos + count).join('\n')
       if (!block.includes(marker) || text.split('\n' + block + '\n').length !== 2) fail()
-      patches.push([first + pos, count, ...replacement(kind, hunk, window[pos], window[pos + 1])])
+      patches.push([first + pos, count, ...replacement(kind, hunk, window[pos], window[pos + 1], block)])
       next = pos + count
     }
     end = first + length

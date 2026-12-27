@@ -72,6 +72,24 @@ export function semIdiomasFormatos2410(text, file) {
   const rel = String(file ?? '').replace(/\\/g, '/')
   const known = IDIOMAS_FORMATOS_2410_MANIFEST.sources[rel]
   if (!known || typeof text !== 'string') return text
+  // 228bc5329, lib/openai.ts:4,63. Só para a fotografia de 24/10.
+  // O resto do proxy, inclusive o desvio de chat, deve casar com o selo original.
+  if (rel === 'lib/openai.ts' && text.includes('REDE-DE-JANEIRO-2512')) {
+    const lines = text.replace(/\r\n/g, '\n').split('\n')
+    const january = [
+      "import { audioComRede2512 } from '@/lib/vozSemOpenAI2512' // REDE-DE-JANEIRO-2512",
+      "    if (prop === 'audio') return audioComRede2512(getClient()) // REDE-DE-JANEIRO-2512 — a voz tts-1 e tts-1-hd sai do ar em 06/01/2027",
+    ]
+    const first = lines.indexOf(january[0])
+    const second = lines.indexOf(january[1])
+    if (first !== 3 || second !== 62 || lines.lastIndexOf(january[0]) !== first || lines.lastIndexOf(january[1]) !== second)
+      throw new Error('desfaz-idiomas-formatos-2410: camada de janeiro ausente ou ambígua em ' + rel)
+    lines.splice(second, 1)
+    lines.splice(first, 1)
+    const restored = lines.join('\n')
+    if (sourceHash(restored) !== known.afterHash) throw new Error('desfaz-idiomas-formatos-2410: fonte divergente ' + rel)
+    text = text.includes('\r\n') ? restored.replace(/\n/g, '\r\n') : restored
+  }
   const hash = sourceHash(text.replace(/\r\n/g, '\n'))
   if (hash === known.beforeHash) { verifiedBefore(known, false, rel); return text }
   if (known.integratedBeforeHash && hash === known.integratedBeforeHash) { verifiedBefore(known, true, rel); return text }

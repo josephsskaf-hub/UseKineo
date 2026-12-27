@@ -18,6 +18,22 @@ export function semVozNativa2610(texto, p) {
   const crlf = texto.includes('\r\n')
   let t = texto.replace(/\r\n/g, '\n')
   if (sha(t) === entry.beforeSha256) return texto
+  // 228bc5329, lib/textLanguage.ts:233–267. Este bloco posterior é independente
+  // de MiniMax. A remoção exige as 35 linhas contíguas, o hash delas E a fonte
+  // exata de 26/10 depois do corte. A conferência do beforeSha256 continua abaixo.
+  const numeral = 'KINEO-LEGENDA-NUMERO-RTL-0111'
+  if (rel === 'lib/textLanguage.ts' && t.includes(numeral)) {
+    const lines = t.split('\n')
+    const start = lines.findIndex(line => line.includes(numeral))
+    const run = lines.slice(start, start + 35)
+    if (start !== 206 || run.length !== 35 || !run.every(line => line.includes(numeral)) ||
+        sha(run.join('\n')) !== '4e4052e0a1da105a6a27441467b4e840119fe775349ce47873a0ac68b4d45ceb') {
+      throw new Error('desfaz ' + numeral + ': trecho ausente ou alterado em ' + rel)
+    }
+    lines.splice(start, 35)
+    t = lines.join('\n')
+    if (t.includes(numeral) || sha(t) !== entry.afterSha256) throw new Error('desfaz ' + numeral + ': origem de 26/10 divergente em ' + rel)
+  }
   for (const h of entry.hunks) {
     const n = t.split(h.after).length - 1
     if (n !== 1) throw new Error(`desfaz ${MARCA_VOZ_NATIVA_2610}: trecho ${n === 0 ? 'ausente' : 'ambíguo'} em ${rel}`)

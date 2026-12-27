@@ -121,7 +121,14 @@ ver('H3', comp.includes('2.6%'), 'sem a taxa medida')
 
 // O contrato aprovado atual carrega o compositor, limita a três sugestões e
 // mede visibilidade a 35%. Executamos o componente real com hooks/HTTP locais.
-ver('I1', current === frozen('1c078ed01'), 'componente atual divergiu da base aprovada')
+// a7ae41639: Library substituiu My Videos. Exigir a única substituição, em ambas as direções.
+const antiga = frozen('1c078ed01')
+const biblioteca = frozen('a7ae41639')
+const fraseAntiga = 'video you just finished stays saved in My Videos.'
+const fraseAtual = 'video you just finished stays saved in Library.'
+ver('I1', current === biblioteca && antiga.split(fraseAntiga).length === 2 &&
+  antiga.replace(fraseAntiga, fraseAtual) === current && current.replace(fraseAtual, fraseAntiga) === antiga,
+  'só a atualização do nome da Library pode diferir da versão anterior')
 const ts = createRequire(join(raiz, 'package.json'))('typescript')
 function world(source, ideas, reject = false) {
   const slots = [], effects = [], events = [], picks = [], requests = [], observers = [], loaded = []
