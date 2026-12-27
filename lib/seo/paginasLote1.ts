@@ -1,3 +1,4 @@
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import { CARTOON_ANSWER_REVIEWED_ISO } from '@/lib/seo/paginasLote1Paths'
 import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 // KINEO-PAGINAS-LOTE1-2026-10-12 — LOTE 1 das "10 páginas novas por semana no estilo das que já vendem" (fundador, 12/10/2026).
@@ -229,7 +230,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'What do paid plans add for a what-if channel?',
-        a: `Full-length, watermark-free films. Creator is ${CREATOR_DEAL}, which covers ${CREATOR_FILMS} Seedance 1.5 films of 60 seconds each month.`,
+        a: `Full-length, watermark-free films. Creator is ${CREATOR_DEAL}, which covers ${CREATOR_FILMS} ${STANDARD_FILM_NAME} films of 60 seconds each month.`,
       },
       {
         q: 'Can I paste my own what-if script?',
@@ -295,7 +296,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'What does it cost to post several ocean films a month?',
-        a: `Creator is ${CREATOR_DEAL} for ${CREATOR_FILMS} clean 60-second films on Seedance 1.5; Studio at ${STUDIO_PRICE}/month adds room for a daily schedule.`,
+        a: `Creator is ${CREATOR_DEAL} for ${CREATOR_FILMS} clean 60-second films on ${STANDARD_FILM_NAME}; Studio at ${STUDIO_PRICE}/month adds room for a daily schedule.`,
       },
     ],
     film: {
@@ -358,7 +359,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'Which plan suits a disaster history channel?',
-        a: `Creator (${CREATOR_DEAL}) makes ${CREATOR_FILMS} watermark-free Seedance 1.5 films of 60 seconds a month. Starter at ${STARTER_PRICE}/month suits a weekly upload.`,
+        a: `Creator (${CREATOR_DEAL}) makes ${CREATOR_FILMS} watermark-free ${STANDARD_FILM_NAME} films of 60 seconds a month. Starter at ${STARTER_PRICE}/month suits a weekly upload.`,
       },
     ],
     film: {
@@ -420,7 +421,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'Which plan covers premium engines like Kling 4.0?',
-        a: `Studio (${STUDIO_PRICE}/month) holds ${STUDIO_HOLLYWOOD_FILMS} Kling 4.0 films of 60 seconds a month. Creator (${CREATOR_DEAL}) is built around ${CREATOR_FILMS} Seedance 1.5 films; the Studio shows the exact credit cost of any engine before you generate.`,
+        a: `Studio (${STUDIO_PRICE}/month) holds ${STUDIO_HOLLYWOOD_FILMS} Kling 4.0 films of 60 seconds a month. Creator (${CREATOR_DEAL}) is built around ${CREATOR_FILMS} ${STANDARD_FILM_NAME} films; the Studio shows the exact credit cost of any engine before you generate.`,
       },
     ],
     film: {
@@ -482,7 +483,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'What do I get if I subscribe?',
-        a: `Creator is ${CREATOR_DEAL}: ${CREATOR_FILMS} Seedance 1.5 films of 60 seconds a month with no watermark. Starter (${STARTER_PRICE}/month) and Studio (${STUDIO_PRICE}/month) sit on either side.`,
+        a: `Creator is ${CREATOR_DEAL}: ${CREATOR_FILMS} ${STANDARD_FILM_NAME} films of 60 seconds a month with no watermark. Starter (${STARTER_PRICE}/month) and Studio (${STUDIO_PRICE}/month) sit on either side.`,
       },
     ],
     film: {
@@ -546,7 +547,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'How much does a creepy facts channel cost to run?',
-        a: `Creator at ${CREATOR_DEAL} gives ${CREATOR_FILMS} clean 60-second Seedance 1.5 films a month, or ${videosPerMonth('basic', 'cinematic_h3')} on MiniMax H3. The Studio shows the cost per film before you generate.`,
+        a: `Creator at ${CREATOR_DEAL} gives ${CREATOR_FILMS} clean 60-second ${STANDARD_FILM_NAME} films a month. Studio shows the cost per film before you generate.`,
       },
     ],
     film: {
@@ -642,7 +643,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       {
         h2: 'What changes when you pay',
         paragraphs: [
-          'The watermark goes away on every export, films can run 60 seconds and longer, and premium engines like Kling 4.0 and MiniMax H3 unlock for scenes that need more spectacle. Your videos are yours to post anywhere, including monetized channels and client work.',
+          'Paid exports have no watermark. You can choose a film up to 60 seconds long and post it on monetized channels or use it for client work.',
           'Plans are monthly and cancel anytime from the account page. Credits are spent per film, and the Studio shows the cost of each engine and length before you press Generate, so there are no surprises at the end of the month.',
         ],
       },
@@ -660,7 +661,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       },
       {
         q: 'What is the cheapest plan without a watermark?',
-        a: `Starter, at ${STARTER_PRICE}/month. Creator is ${CREATOR_DEAL} and covers ${CREATOR_FILMS} clean 60-second Seedance 1.5 films a month; Studio is ${STUDIO_PRICE}/month.`,
+        a: `Starter, at ${STARTER_PRICE}/month. Creator is ${CREATOR_DEAL} and covers ${CREATOR_FILMS} clean 60-second ${STANDARD_FILM_NAME} films a month; Studio is ${STUDIO_PRICE}/month.`,
       },
       {
         q: 'Can I remove the watermark from the free film later?',
@@ -839,7 +840,7 @@ export const LOTE1_LANDINGS: Readonly<Record<string, Lote1Landing>> = {
       },
       {
         q: '¿Cuánto cuesta publicar seguido?',
-        a: `Creator cuesta ${CREATOR_DEAL_ES} e incluye ${CREATOR_FILMS} videos de 60 segundos en Seedance 1.5 sin marca de agua, o ${videosPerMonth('basic', 'cinematic_h3')} en MiniMax H3. Starter cuesta ${STARTER_PRICE}/mes y Studio ${STUDIO_PRICE}/mes. Precio de referencia en USD.`,
+        a: `Creator cuesta ${CREATOR_DEAL_ES} e incluye ${CREATOR_FILMS} videos de 60 segundos en ${STANDARD_FILM_NAME} sin marca de agua. Starter cuesta ${STARTER_PRICE}/mes y Studio ${STUDIO_PRICE}/mes. Precio de referencia en USD.`,
       },
       {
         q: '¿Cuánto tarda cada video?',

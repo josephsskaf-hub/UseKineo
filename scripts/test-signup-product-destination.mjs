@@ -37,7 +37,11 @@ const ok = (value, message) => { assert.ok(value, message); checks++ }
 const authRedirect = executeTs('lib/authRedirect.ts')
 const productIntent = executeTs('lib/growth/productSurfaceIntent.ts')
 const engineIntent = executeTs('lib/growth/engineLandingIntent.ts')
+const standard = executeTs('lib/seo/citacoesRotina1711.ts', {
+  '../cinematic/geminiNaEsteiraChave2511': executeTs('lib/cinematic/geminiNaEsteiraChave2511.ts'),
+})
 const preview = executeTs('lib/growth/signupProductDestinationPreview.ts', {
+  '@/lib/seo/citacoesRotina1711': standard,
   '@/lib/authRedirect': authRedirect,
   '@/lib/growth/productSurfaceIntent': productIntent,
   '@/lib/growth/engineLandingIntent': engineIntent,
@@ -61,30 +65,30 @@ const cases = [
   {
     surface: 'fast',
     redirect: '/studio?engine=fast&intent_campaign=seo_engine_hub',
-    heading: 'Kineo 1 is selected',
-    label: 'Studio · Kineo 1',
-    phrase: 'Kineo 1 selected',
+    heading: 'Kineo 1 is retired',
+    label: 'Studio · Kineo 1 (retired)',
+    phrase: 'no longer selectable for new films',
   },
   {
     surface: 'seedance',
     redirect: '/studio?engine=seedance&intent_campaign=seo_video_upscaler',
-    heading: 'Seedance 1.5 is selected',
-    label: 'Studio · Seedance 1.5',
-    phrase: 'Seedance 1.5 selected',
+    heading: 'Gemini Omni Flash 1.2 is selected',
+    label: 'Studio · Gemini Omni Flash 1.2',
+    phrase: 'Gemini Omni Flash 1.2 selected',
   },
   {
     surface: 'kling',
     redirect: '/studio?engine=kling&intent_campaign=seo_engine_kling_2_5',
-    heading: 'Kling 2.5 is selected',
-    label: 'Studio · Kling 2.5',
-    phrase: 'Kling 2.5 selected',
+    heading: 'Kling 2.5 is retired',
+    label: 'Studio · Kling 2.5 (retired)',
+    phrase: 'no longer selectable for new films',
   },
   {
     surface: 'veo',
     redirect: '/studio?engine=veo&intent_campaign=seo_engine_veo_3_1',
-    heading: 'Veo 3.1 is selected',
-    label: 'Studio · Veo 3.1',
-    phrase: 'Veo 3.1 selected',
+    heading: 'Veo 3.1 is retired',
+    label: 'Studio · Veo 3.1 (retired)',
+    phrase: 'no longer selectable for new films',
   },
   {
     surface: 'hollywood',
@@ -96,16 +100,16 @@ const cases = [
   {
     surface: 'h3',
     redirect: '/studio?engine=h3&intent_campaign=seo_talking_characters',
-    heading: 'MiniMax H3 is selected',
-    label: 'Studio · MiniMax H3',
+    heading: 'MiniMax H3 is retired',
+    label: 'Studio · MiniMax H3 (retired)',
     phrase: 'credit cost before you submit',
   },
   {
     surface: 'omni',
     redirect: '/studio?engine=omni&intent_campaign=seo_engine_omni_flash',
-    heading: 'Omni Flash is selected',
-    label: 'Studio · Omni Flash',
-    phrase: 'Omni Flash selected',
+    heading: 'Omni Flash is retired',
+    label: 'Studio · Omni Flash (retired)',
+    phrase: 'no longer selectable for new films',
   },
 ]
 
@@ -174,7 +178,19 @@ for (const engine of engineIntent.ENGINE_LANDING_PARAMS) {
   const signupUrl = new URL(signupHref, 'https://www.usekineo.com')
   const result = preview.buildSignupProductDestinationPreview(signupUrl.searchParams.get('redirect'))
   equal(result?.surface, engine, `${engine}: real engine landing href is recognized at signup`)
-  equal(result?.destinationLabel, `Studio · ${engineIntent.ENGINE_LANDING_LABELS[engine]}`, `${engine}: label survives the full handoff`)
+  const retired = ['fast', 'kling', 'veo', 'h3', 'h3max', 'omni'].includes(engine)
+  const name = engine === 'seedance' ? standard.STANDARD_FILM_NAME : engineIntent.ENGINE_LANDING_LABELS[engine]
+  equal(result?.destinationLabel, `Studio · ${name}${retired ? ' (retired)' : ''}`, `${engine}: label survives the full handoff`)
+  if (retired) {
+    equal(result.heading, `${name} is retired`, `${engine}: no retired engine selected`)
+    ok(result.description.includes('no longer selectable for new films') && !result.description.includes('selected'), `${engine}: truthful handoff`)
+  }
+  if (engine === 'seedance') {
+    equal(name, 'Gemini Omni Flash 1.2', 'legacy route resolves to the public Standard engine')
+    ok(enginePage.includes("import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'") &&
+      /param: 'seedance'[\s\S]{0,180}name: STANDARD_FILM_NAME,/.test(enginePage), 'seedance: public page and signup use the same canonical name')
+    continue
+  }
   const pair = new RegExp(`param: '${engine}'[\\s\\S]{0,180}name: '${(engine === 'hollywood' ? 'Kling 3' /* KINEO-MOTORES-SAEM-0511: a página kling-3 descreve o Kling 3; a tela diz o motor do filme */ : engineIntent.ENGINE_LANDING_LABELS[engine]).replace('.', '\\.')}'`)
   ok(pair.test(enginePage), `${engine}: public page name matches the signup proof`)
 }

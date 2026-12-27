@@ -77,7 +77,14 @@ assert.equal(render(loadInControlsRule, 'urdu'), render(controls, 'urdu'), 'urdu
 const reelsHtml = render(loadInControlsRule, 'instagram-reels')
 const reelsOld = render(controls, 'instagram-reels')
 assert.deepEqual(videos(reelsHtml), videos(reelsOld), 'instagram-reels preserves historical VideoObject attribution')
-assert.equal(reelsHtml, reelsOld, 'instagram-reels keeps its existing output')
+// Allow exactly the approved change to narrated Standard durations. Both the FAQ and JSON-LD must agree.
+const oldLength = 'Yes: 15, 30, 35, 60 or 90 seconds depending on the engine, and 9:16, 16:9, 1:1 or 4:5.'
+const currentLength = 'Standard narrated films support 15, 30, 35, 45 or 60 seconds. Choose 9:16, 16:9, 1:1 or 4:5.'
+assert.ok(reelsOld.includes(oldLength), 'legacy duration control is still present')
+assert.equal(reelsHtml, reelsOld.replaceAll(oldLength, currentLength), 'instagram-reels keeps its existing output except for the precise duration correction')
+const reelsFaq = schemas(reelsHtml).find(item => item['@type'] === 'FAQPage')
+assert.equal(reelsFaq.mainEntity.find(item => item.name === 'Can I pick the length and the format?').acceptedAnswer.text, currentLength)
+assert.ok(textOf(reelsHtml.replace(/<script[\s\S]*?<\/script>/g,'')).includes(currentLength), 'new Standard durations are visible too')
 const launch = 'lib/engineLaunch.ts'
 const flag = 'lib/cinematic/filme15sSemH30212.ts'
 const storyData = 'lib/growth/storyVideoPage.ts'

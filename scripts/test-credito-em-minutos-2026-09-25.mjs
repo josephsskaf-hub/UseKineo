@@ -15,8 +15,15 @@ const load = (src, req) => {
   const m = { exports: {} }; new Function('module', 'exports', 'require', js)(m, m.exports, req); return m.exports
 }
 const COST = load(rd('lib/credits/engineCost.ts'), () => ({}))
+// MOTOR-PÚBLICO-2712. O exemplo do Standard mostra o motor do filme
+// narrado, mantendo a mesma régua de faturamento de cada chave.
+const naming = load(rd('lib/seo/citacoesRotina1711.ts'), n => {
+  if (n === '../cinematic/geminiNaEsteiraChave2511') return load(rd('lib/cinematic/geminiNaEsteiraChave2511.ts'), id => { throw Error(id) })
+  throw Error(n)
+})
+checa('nome canônico de Standard',naming.STANDARD_FILM_NAME === 'Gemini Omni Flash 1.2')
 const SRC = rd('lib/credits/creditMinutes.ts')
-const run = (src) => load(src, (n) => { if (n === '@/lib/credits/engineCost') return COST; throw new Error('import ' + n) })
+const run = (src) => load(src, (n) => { if (n === '@/lib/credits/engineCost') return COST; if (n === '../seo/citacoesRotina1711') return naming; throw new Error('import ' + n) })
 function provas(M) {
   const byQ = (c) => Object.fromEntries(M.creditsToMinutes(c).map((e) => [e.quality, e]))
   const c150 = byQ(150)
@@ -35,8 +42,8 @@ function provas(M) {
     // pelo Kling 2.5; os minutos por motor (acima) e os créditos cobrados não mudaram.
     // reancorado KINEO-PRECOS-CLIPES-KLING25-1610 — decisão do fundador 15/10: filme do Kling 2.5 60 → 75 cr/min. 150 cr = 2 min
     // (era 2,5); 60 cr = 0,8 → 0,5 min, para BAIXO (era 1). O Kling 3 (150) segue fora da linha de 60 cr.
-    ['linha curta legível', M.minutesLine(150) === '4 min of MiniMax H3 Turbo · 3 min of MiniMax H3 · 1 min of Kling 4.0'],
-    ['linha omite motor que não rende meio minuto', M.minutesLine(60) === '1.5 min of MiniMax H3 Turbo · 1 min of MiniMax H3'],
+    ['linha curta legível', M.minutesLine(150) === '4 min of Gemini Omni Flash 1.2 · 3 min of MiniMax H3 · 1 min of Kling 4.0'],
+    ['linha omite motor que não rende meio minuto', M.minutesLine(60) === '1.5 min of Gemini Omni Flash 1.2 · 1 min of MiniMax H3'],
     ['linha padrão não cita o Kineo 1', !/Kineo 1/.test(M.minutesLine(150)) && !/Kineo 1/.test(M.minutesLine(1000))],
   ]
 }
@@ -47,6 +54,7 @@ function mutante(nome, de, para) {
   let cai = false; try { cai = provas(run(m)).some(([, c]) => !c) } catch { cai = true }
   checa(`mutante "${nome}" é pego`, cai)
 }
+mutante('nome público trocado', 'label: STANDARD_FILM_NAME', "label: 'MiniMax H3 Turbo'")
 mutante('arredonda para cima', 'Math.floor((saldo / creditsPerMinute) * 2) / 2', 'Math.ceil((saldo / creditsPerMinute) * 2) / 2')
 mutante('régua fixa em vez da de cobrança', 'creditCostForDuration(quality, true, DURATION_REFERENCE_SECONDS, regra)', '5')
 console.log(`test-credito-em-minutos-2026-09-25: ${ok} ok, ${falhas.length} falha(s)`)

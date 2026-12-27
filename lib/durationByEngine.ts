@@ -1,3 +1,4 @@
+import { STANDARD_FILM_NAME } from './seo/citacoesRotina1711'
 import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { standardFilm15Offer } from './cinematic/standardFilmOffer0212'
 
@@ -111,7 +112,8 @@ export function nomePublicoDoMotor(engine: string | null | undefined): string {
   if (k === 'h3max' || k === 'cinematic_h3max') return 'MiniMax H3 Max' // KINEO-H3MAX-2026-10-13
   if (k === 'omni' || k === 'cinematic_omni') return 'Omni'
   if (k === 's25' || k === 'cinematic_s25') return 'Seedance 2.5'
-  return 'MiniMax H3 Turbo' // KINEO-H3-TURBO-ABRE-0511
+  if (k === 'h3_max_turbo') return 'MiniMax H3 Turbo'
+  return STANDARD_FILM_NAME
 }
 
 export type ChecagemDeDuracao =

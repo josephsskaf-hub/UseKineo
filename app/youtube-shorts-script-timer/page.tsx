@@ -182,7 +182,7 @@ export default function YouTubeShortsScriptTimerPage() {
             Most word counters divide every word on the page by one generic speaking speed. This one first removes structural labels,
             bracketed shot directions and production metadata with the narration parser Kineo uses for verbatim scripts, then applies the
             pace each engine family really uses before it renders: the Kineo narrator voice your script would get on {STANDARD_FILM_NAME},
-            and the engine-voice pace on Kling 4.0, MiniMax H3 and Seedance 2.5. The numbers are estimates, not audio measurements.
+            and historical voice pacing for Kling 4.0, MiniMax H3 and Seedance 2.5. The numbers are estimates, not audio measurements.
             How long the render itself takes is measured separately, every month, in the <Link href="/ai-video-index">Kineo AI Video Index</Link>.
           </p>
         </section>

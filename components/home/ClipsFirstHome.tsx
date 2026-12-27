@@ -16,6 +16,7 @@
 // · Mesmos rastreadores da home atual (homepage_view com variant própria, conversão de cadastro do Ads em ?signup=1,
 //   convite welcome20, faixa "continue de onde parou") — o A/B compara a PRIMEIRA TELA, não a oferta.
 // · Mobile-first: 2 colunas de efeito no celular, botão de foto em largura cheia, nenhuma rolagem lateral.
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import SiteSettingsMenu from '@/components/SiteSettingsMenu'
 import Link from 'next/link'
 import { NOMES_DE_PRODUTO } from '@/lib/ui/nomesDeProduto'
@@ -256,7 +257,7 @@ export default function ClipsFirstHome({
               </p>
               <div className="p2a" style={{ marginTop: 14 }}>
                 <Link className="bt" href={clipsFirstFilmHref(signedIn)} data-home-cta="open_studio"><UiLabel>Open the Studio</UiLabel></Link>
-                <small>{`MiniMax H3 Turbo film: ${filmCredits} credits`}</small>
+                <small>{`${STANDARD_FILM_NAME} film: ${filmCredits} credits`}</small>
               </div>
             </div>
             <div className="fls">

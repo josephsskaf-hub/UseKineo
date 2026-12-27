@@ -28,7 +28,6 @@ const VEO_OFFERED = engineOffered('veo') && !enginePaused('veo')
 
 /** Os motores que a Kineo oferece HOJE: a lista derivada de lib/engineLaunch (Kling 4.0 na oferta atual). */
 export const KINEO_ENGINE_LIST = VIDEO_ENGINE_LIST_COPY // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212: não regredir Kling 4.0 para Kling 3 sem env de build
-const CHARACTER_ENGINE = 'MiniMax H3' // KINEO-MOTORES-SAEM-0511: o Kling 4.0 pago não tem fala em cena (lib/kling4PaidClaim.ts)
 /** O filme grátis, sempre com a cláusula de país: é "in supported countries" enquanto a política for essa. */
 export const KINEO_FREE_FILM_LINE = `the first one is a ${FREE_FILM_LABEL}${FREE_FILM_COUNTRY_CLAUSE}`
 
@@ -52,7 +51,6 @@ export const KINEO_ROWS = {
 /** Quanto custa um filme de referência na Kineo, motor por motor (o número que o servidor cobra). */
 export const KINEO_REFERENCE_COSTS = [
   `${creditsPerReferenceVideo('cinematic_ai')} credits on ${CITATION_COST_ENGINE_NAME}`, // KINEO-MOTORES-LIMPOS-0212
-  `${creditsPerReferenceVideo('cinematic_h3')} on MiniMax H3`,
   ...(VEO_OFFERED ? [`${creditsPerReferenceVideo('cinematic_veo')} on Veo 3.1`] : []),
   ...(KLING4_PAID_LIVE ? [`${KLING4_PAID_CREDITS[60]} on Kling 4.0`] : []),
 ].join(', ')
@@ -60,7 +58,7 @@ const REFERENCE_LINE = `A finished ${CITATION_REFERENCE_SECONDS}-second film use
 
 const CHARACTER_FAQ = {
   question: 'Does Kineo keep the same character across scenes?',
-  answer: `Within one film, yes, on ${CHARACTER_ENGINE}: before any scene is rendered, Kineo generates one portrait of the character and starts the dialogue scenes from it, so the face and outfit stay the same scene to scene. Saving a face to reuse across separate videos is not part of the catalogue today.`,
+  answer: `A character can change between shots. On a Standard film, keep names, clothing and features consistent in your scene descriptions. Review the face and outfit in each shot before publishing.`,
 }
 const SCRIPT_FAQ = {
   question: 'Can I use my own script?',
@@ -83,7 +81,7 @@ function chooseKineo(extra: string): readonly string[] {
   return [
     'You have one idea and want one finished narrated film, with the script, scenes, voice, captions and music done in a single render.',
     `You want to pick the engine by name instead of a generic quality level: ${KINEO_ENGINE_LIST}.`,
-    `Your story has a speaking character: within one film, ${CHARACTER_ENGINE} starts the dialogue scenes from one portrait so the face and outfit hold.`,
+    `You want to turn one script into a narrated film and check how the character looks from scene to scene.`,
     extra,
   ]
 }

@@ -331,7 +331,7 @@ const FRASES = [
   ['app/ai-voice-generator/page.tsx', {}, [/Your 15 trial credits cover 7 takes or more/], [/80 trial credits/]],
   ['app/kineo-in-claude/page.tsx', {}, [/15 s · from 15 credits/, /60 s · from 60 credits/], [/from 35 credits.{0,4}90 s/]],
   ['app/cheapest-ai-shorts-maker/page.tsx', {}, [/12 × 60s Standard videos · 60 credits each/, /720/], [/35 credits each/]],
-  ['app/seedance-kling-veo-in-one-place/page.tsx', {}, [/costs from 60 credits on MiniMax H3 Turbo/, /Prices as of 1 January 2027/], [/from 45 credits/]],
+  ['app/seedance-kling-veo-in-one-place/page.tsx', {}, [/costs from 60 credits on Gemini Omni Flash 1\.2/, /Prices as of 1 January 2027/], [/from 45 credits/, /costs from \d+ credits on MiniMax H3/]],
   ['app/vs/invideo-alternatives-faceless-shorts/page.tsx', {}, [/Starter \$9\/month \(60 credits\)/, /Prices as of 1 January 2027/], [/\(40 credits\)/]],
   ['app/seedance-vs-veo-vs-kling/page.tsx', {}, [/\. Choose by strength: /], [/for the lowest price of the three/]],
   ['app/go/[token]/page.tsx', { token: 'a'.repeat(24) }, [/Sign up free \(15 credits, no card\)/], [/\(10 credits/]],
@@ -358,7 +358,8 @@ parte('frases', async (troca) => {
   ['um número volta a ser escrito à mão', 'app/arena/page.tsx', 'starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`}', 'starts free with 10 credits, no card.`}', ['app/arena/page.tsx']],
   ['a calculadora esquece a regra', 'app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx', 'monthlyFilms: videos, currency, regra })', 'monthlyFilms: videos, currency })', ['app/cheapest-ai-shorts-maker/page.tsx']],
   ['o conector volta ao preço de hoje', 'app/kineo-in-claude/page.tsx', 'engineCatalog(UNAVAILABLE_ENGINE_KEYS, undefined, REGRA_DA_VITRINE)', 'engineCatalog(UNAVAILABLE_ENGINE_KEYS)', ['app/kineo-in-claude/page.tsx']],
-  ['o mais barato vira um motor que não se escolhe', 'lib/seo/citableHubPages.ts', 'if (primeiro > 0)', 'if (primeiro > 99)', ['app/seedance-kling-veo-in-one-place/page.tsx']],
+  // With H3 excluded, the first item can already be selectable. Reintroduce the obsolete leader and disable reordering to reproduce the defect.
+  ['o mais barato vira um motor que não se escolhe', 'lib/seo/citableHubPages.ts', 'const primeiro = out.findIndex((e) => isPublicFilmEngine(e.param))', 'out.unshift({ ...out[0], name: "MiniMax H3 Turbo", param: "h3" })\n  const primeiro = -1', ['app/seedance-kling-veo-in-one-place/page.tsx']],
   ['a data do preço fica em outubro', 'app/seedance-kling-veo-in-one-place/page.tsx', 'const PRICES_AS_OF = dayMonthYear(dataDoPreco(HUB_REVIEWED_ISO))', 'const PRICES_AS_OF = dayMonthYear(HUB_REVIEWED_ISO)', ['app/seedance-kling-veo-in-one-place/page.tsx']],
   ['a narração promete os 80 créditos de antes', 'app/ai-voice-generator/page.tsx', "REGRA_DA_VITRINE === 'segundo' ?", 'false ?', ['app/ai-voice-generator/page.tsx']],
   ['o botão do Creator promete quatro filmes', 'lib/growth/buyCreatorOffer.ts', 'Math.floor(TIER_CREDITS.basic / cost)', '4', ['app/text-to-video-shorts/page.tsx']],

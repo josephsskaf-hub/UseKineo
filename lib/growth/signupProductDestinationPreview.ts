@@ -1,4 +1,5 @@
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
+import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import {
   PRODUCT_SURFACE_DESTINATIONS,
   type ProductSurface,
@@ -96,7 +97,17 @@ export function buildSignupProductDestinationPreview(
   if (destination.pathname === '/studio' && destination.engine) {
     if (!ENGINE_LANDING_PARAMS.includes(destination.engine as EngineLandingParam)) return null
     const engine = destination.engine as EngineLandingParam
-    const label = ENGINE_LANDING_LABELS[engine]
+    // KINEO-NOME-HONESTO-2511: seedance is a legacy route key. Show the same public name as the landing page.
+    const label = engine === 'seedance' ? STANDARD_FILM_NAME : ENGINE_LANDING_LABELS[engine]
+    if (['fast', 'kling', 'veo', 'h3', 'h3max', 'omni'].includes(engine)) {
+      return {
+        surface: engine,
+        eyebrow: 'Engine archive',
+        heading: `${label} is retired`,
+        description: 'This previous option is no longer selectable for new films. After sign-in, review Standard and its credit cost before you submit. Nothing starts automatically.',
+        destinationLabel: `Studio · ${label} (retired)`,
+      }
+    }
     return {
       surface: engine,
       eyebrow: 'Engine saved',

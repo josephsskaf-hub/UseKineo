@@ -16,7 +16,6 @@ import { engineLandingPublicPath, type EngineLandingParam } from '@/lib/growth/e
 import { dayMonthYear, monthYear, usd, type CitationPlan, type DirectRoute, type EngineCitation } from '@/lib/seo/engineCitation'
 import { ENGINE_MARKET, marketQuotesFor, quotePlanListsModel, quoteUsdPerSecond } from '@/lib/clips/clipPriceVsMarket'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
-import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch' // KINEO-MOTORES-LIMPOS-0212
 import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112' // KINEO-CREDITO-VITRINE-2612
 
 export const HUB_MARK = 'KINEO-VISIBILIDADE-CHATGPT-2026-10-06'
@@ -37,7 +36,7 @@ export const HUB_PAGES = {
 
 /** Quem faz cada modelo (selo honesto: o nome do fornecedor real). Chave = ClipEngineKey de ENGINE_GEO. */
 const MAKER: Record<string, string> = {
-  seedance: 'ByteDance',
+  seedance: 'Google',
   s25: 'ByteDance',
   kling: 'Kuaishou',
   hollywood: 'Kuaishou',
@@ -62,9 +61,9 @@ export function hubEngines(): HubEngine[] {
   for (const slug of INDEXABLE_ENGINE_SLUGS) {
     const geo = ENGINE_GEO[slug]
     const e = ENGINES[slug]
-    if (!geo || !e) continue
+    if (!geo || !e || e.param === 'h3' || e.param === 'h3max') continue
     const param = e.param as EngineLandingParam
-    out.push({ slug, path: engineLandingPublicPath(param) || `/ai-video-generator/${slug}`, param, name: slug === 'kling-3' ? 'Kling 4.0' : slug === 'seedance' ? STANDARD_FILM_NAME : geo.name, maker: slug === 'seedance' && H3_TURBO_PUBLIC ? 'MiniMax' : (MAKER[geo.key] ?? ''), geo }) // KINEO-MOTORES-LIMPOS-0212
+    out.push({ slug, path: engineLandingPublicPath(param) || `/ai-video-generator/${slug}`, param, name: slug === 'kling-3' ? 'Kling 4.0' : slug === 'seedance' ? STANDARD_FILM_NAME : geo.name, maker: slug === 'seedance' ? 'Google' : (MAKER[geo.key] ?? ''), geo })
   }
   out.sort((a, b) => a.geo.rows.film60.credits - b.geo.rows.film60.credits || a.name.localeCompare(b.name))
   const primeiro = out.findIndex((e) => isPublicFilmEngine(e.param))
