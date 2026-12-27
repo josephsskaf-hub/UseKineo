@@ -119,6 +119,26 @@ function naCabeca2612(t: string, i: number): 'nao' | 'sozinha' | 'com verbo' {
 }
 /** Pede gente de verdade em algum lugar ("no quiero gente real" não pede). */
 const comGenteReal2612 = (t: string): boolean => [...t.matchAll(new RegExp(COM_GENTE_REAL_2612.source, 'giu'))].some((m) => !NEGA_2612.test(t.slice(Math.max(0, (m.index ?? 0) - 80), m.index).split(/[.,;:!?¡¿\n()]/u).pop() ?? ''))
+/** Sem verbo de pedido, a obra pode ser só uma coisa da história: "Un film animé sur une fille est projeté au mur", "Una película animada cambió su vida". */
+const FOI_MOSTRADA_2612 = inteira2612([
+  String.raw`(?:es|fue|era|es\s+siendo|está\s+siendo|ha\s+sido|será|é|foi|está\s+sendo)\s+(?:\p{L}+\s+)?(?:proyectad|projetad|vist|pausad|hech|feit|emitid|exhibid|exibid|transmitid|mostrad|premiad|estrenad|assistid|interrumpid|interrompid)[oa]s?`,
+  String.raw`(?:est|fut|était|sera|a\s+été)\s+(?:\p{L}+\s+)?(?:projet[eé]|vu|mis\s+en\s+pause|fait|diffus[eé]|montr[eé]|prim[eé]|regard[eé]|interrompu|pass[eé])e?s?`,
+  String.raw`(?:è|viene|fu|era|veniva|è\s+stat[oa])\s+(?:\p{L}+\s+)?(?:proiettat|vist|mess|fatt|trasmess|mostrat|premiat|guardat|interrott)[oa]`,
+  String.raw`(?:wird|wurde|ist|war)\s+(?:[\p{L}-]+\s+){0,6}(?:projiziert|gezeigt|gesehen|angehalten|pausiert|gemacht|gedreht|ausgestrahlt|abgespielt|vorgeführt|unterbrochen)`,
+  String.raw`(?:jest|był\p{L}*|został\p{L}*|będzie)\s+(?:\p{L}+\s+)?(?:wyświetlan|pokazywan|oglądan|obejrzan|zatrzyman|zrobion|puszczan|nagrodzon|przerwan)\p{L}*`,
+  String.raw`(?:wordt|werd|is|was)\s+(?:[\p{L}-]+\s+){0,6}(?:vertoond|getoond|bekeken|gepauzeerd|gemaakt|geprojecteerd|uitgezonden|afgespeeld)`,
+  String.raw`(?:был\p{L}*\s+)?(?:показыва(?:ют|ется|ли|лся)|проециру\p{L}*|просмотрен\p{L}*|транслиру\p{L}*|остановлен\p{L}*)`,
+  String.raw`(?:termina|acaba|terminó|terminou|acabó|acabou)(?!\s+(?:con|com|en|em|cuando|quando)(?!\p{L}))|se\s+termine(?!\s+(?:par|avec|sur|quand))|finisce(?!\s+(?:con|in|quando))|endete?(?!\s+(?:mit|in|wenn))|kończy\s+się(?!\s+(?:gdy|kiedy|w|na))`,
+].join('|'))
+const LOGO_DEPOIS_2612 = /^\s+(?:fue|foi|fut|fu|wurde|war|był\p{L}*|został\p{L}*|werd|cambi(?:a|ó)|mud(?:a|ou)|change[a]?|cambi[aò]|veränderte?|zmieni\p{L}*|verander(?:t|de)|gan(?:a|ó)|ganh(?:a|ou)|gagne|vince|hizo|fez|fit|fece|machte|inspir(?:ó|ou)|llegó|chegou|(?:l|m|t)['’]a\s|a\s+(?:chang|gagn|fait|inspir)\p{L}*|был\p{L}*|изменил\p{L}*)(?!\p{L})/iu
+const DE_QUE_FALA_2612 = /(?<!\p{L})(?:que|qui|quien|quem|donde|onde|où|dove|che|cui|who|that|wo|der|die|das|den|dem|welche[rsn]?|któr\p{L}*|gdzie|котор\p{L}*|где|waarin|waar)(?:\s+(?:no|não|nao|ne|non|nie|niet|nicht|не|se|si|sich|się|lo|la|le|les|o|a|er|sie|es|ele|ela|elle|il))?\s*$/iu
+/** Depois de "que", "qui" ou "która" o verbo é do personagem, e o pedido vale: "un film animé sur une fille qui est vue par tous". */
+function obraNaHistoria2612(depois: string): boolean {
+  if (LOGO_DEPOIS_2612.test(depois)) return true
+  const frase = depois.slice(0, 260).split(/[.!?\n。]/u)[0] ?? ''
+  for (const m of frase.matchAll(new RegExp(FOI_MOSTRADA_2612.source, 'giu'))) if (!DE_QUE_FALA_2612.test(frase.slice(0, m.index))) return true
+  return false
+}
 /** O texto diz que a obra é animada, sem negar. */
 export function pedeObraAnimada2612(texto: string | null | undefined): boolean {
   const t = String(texto ?? '')
@@ -130,7 +150,7 @@ export function pedeObraAnimada2612(texto: string | null | undefined): boolean {
       const fim = (m.index ?? 0) + m[0].length
       const depois = t.slice(fim, fim + 60), resto = depois.split(/[.,;:!?\n،。]/u)[0] ?? '', pergunta = depois[resto.length] === '?'
       const cabeca = naCabeca2612(t, m.index ?? 0)
-      if (cabeca !== 'nao' && (cabeca === 'com verbo' || (!pergunta && !EM_CENA_2612.test(resto))) && !RECUSA_2612.test(depois) && !NEGA_DEPOIS_2612.test(resto)) return true
+      if (cabeca !== 'nao' && (cabeca === 'com verbo' || (!pergunta && !EM_CENA_2612.test(resto) && !obraNaHistoria2612(t.slice(fim, fim + 260)))) && !RECUSA_2612.test(depois) && !NEGA_DEPOIS_2612.test(resto)) return true
     }
     return false
   })

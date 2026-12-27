@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
-const EST = 'lib/cinematic/estiloBlocos2412.ts', CENA = 'lib/cinematic/sceneStyle.ts', ESC = 'lib/cinematic/escritaEmObjeto1112.ts', TELA = 'lib/cinematic/filmLook2511.ts'
+const EST = 'lib/cinematic/estiloBlocos2412.ts', CENA = 'lib/cinematic/sceneStyle.ts', ESC = 'lib/cinematic/escritaEmObjeto1112.ts', TELA = 'lib/cinematic/filmLook2511.ts', TRAVA = 'lib/cinematic/elencoTrava.ts', INTEIRO = 'lib/cinematic/formatoInteiro2612.ts'
 const lf = (t) => t.replace(/\r\n/g, '\n'), ler = (f) => lf(readFileSync(new URL('../' + f, import.meta.url), 'utf8'))
 const DESENHO = [
   'Crea un cortometraje infantil animado en 3D de 60 segundos con un pequeño zorro llamado Nilo.', 'Un video animado sobre un faro.', 'Haz una película animada de un gato pescador.', 'Una serie infantil animada sobre dos tortugas.', 'Cuento corto animado: la luna dormida.', 'Animado en 2D: un pez aprende a leer.',
@@ -46,6 +46,11 @@ const suite = (troca = {}) => {
   for (const t of DESENHO) { assert.equal(N.deriveStyleAnchor(t).look, 'animated3d', t); assert.equal(N.looksLikeDrawnRequest(t), true, t); assert.equal(T.suggestedFilmLook(t), 'animated3d', t) }
   for (const t of REAL) { assert.equal(N.deriveStyleAnchor(t).look, 'photoreal', t); assert.equal(N.looksLikeDrawnRequest(t), false, t) }
   assert.equal(N.deriveStyleAnchor(DESENHO[0], undefined, 'photoreal').look, 'photoreal', 'quem escolheu realista na tela manda')
+  // o caminho da rota: o roteiro não diz estilo nenhum, e o pedido vive só na ideia da pessoa
+  const { textoDoLook } = L(TRAVA), guiao = 'HOOK (0-2s): [Pexels: lago de noche] Nilo camina junto al lago.\n\nPAYOFF: [Pexels: luna] La luna vuelve a brillar.', pelaIdeia = (t) => N.deriveStyleAnchor(textoDoLook(guiao, t, null)).look
+  for (const t of DESENHO) assert.equal(pelaIdeia(t), 'animated3d', 'pela ideia: ' + t)
+  for (const t of REAL) assert.equal(pelaIdeia(t), 'photoreal', 'pela ideia: ' + t)
+  assert.equal(pelaIdeia('Crea un cortometraje infantil animado en 3D de 60 segundos, con un pequeño zorro llamado Nilo. Estilo película infantil 3D, colores vibrantes. Incluye una moraleja.'), 'animated3d', 'a ideia inteira, como a pessoa escreveu')
   // o letreiro: a descrição da ficha não é escrita, mesmo quando a narração diz as mesmas palavras
   const fala = 'Había una vez un pequeño zorro llamado Nilo en un bosque.', plano = ficha('Nilo', 'pequeño zorro llamado Nilo')
   assert.equal(E.escritaEmObjetoNoPlano1112(plano, fala).plano, plano, 'plano com a ficha do autor: igual, letra por letra')
@@ -64,6 +69,7 @@ const MUTANTES = [
   muda(EST, "$" + "{LIGA}){0,3}\\s+animad[oa]s?$" + "{DE_QUEM_PEDE}", "$" + "{LIGA}){0,3}\\s+animad[oa]s?"), muda(EST, '(?!\\s+(?:por|pel[oa]s?)\\s)', ''),
   muda(EST, ' || comGenteReal2612(t)) return false', ') return false'), muda(EST, '(?:(?:en|em|in|im|w|в|no|au|dans\\s+le)\\s+)?', '(?:(?:en|em|in|im|w|в|no|au|con|com|dans\\s+le)\\s+(?:una\\s+)?)?'),
   muda(EST, '(!pergunta && ', '('), muda(EST, ' && !EM_CENA_2612.test(resto)', ''), muda(EST, "cabeca === 'com verbo' || ", ''), muda(EST, '!RECUSA_2612.test(depois) && ', ''), muda(EST, '|cort(?:it)?os?|', '|cortit?os?|'), muda(EST, 'COM_ESTILO_2612 = inteira2612(String.raw' + String.fromCharCode(96) + 'estilo|', 'COM_ESTILO_2612 = inteira2612(String.raw' + String.fromCharCode(96) + 'como|estilo|'),
+  muda(INTEIRO, ' || pedeBoneco3d2612(t) ? ', ' ? '),
   muda(ESC, '  let t = guardaFicha2612(plano)\n', '  let t = plano\n'), muda(ESC, '  t = devolveFicha2612(t)\n', ''),
 ]
 let mortos = 0

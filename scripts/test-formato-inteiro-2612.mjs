@@ -5,9 +5,11 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const MOD = 'lib/cinematic/formatoInteiro2612.ts', TRAVA = 'lib/cinematic/elencoTrava.ts', TELA = 'lib/cinematic/filmLook2511.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = t => t.replace(/\r\n/g, '\n')
-const mundo = (troca = null) => {
+const NOVO = ' || pedeBoneco3d2612(t)', NO_JOGO = ' || jogadorDentroDoJogo2612(t)', NA_OBRA = 'lib/cinematic/estiloBlocos2412.ts'
+const mundo = (troca = null, semNovo = false) => {
   const L = createOfflineLoader({ source: (rel, t) => {
-    const s = lf(t)
+    let s = lf(t)
+    if (semNovo && rel === MOD) for (const x of [NOVO, NO_JOGO]) { assert.equal(s.split(x).length, 2, 'alvo único: o leitor novo'); s = s.replace(x, '') }
     if (!troca || rel !== troca[0]) return s
     assert.equal(s.split(troca[1]).length, 2, 'alvo único: ' + troca[1])
     return s.replace(troca[1], () => troca[2])
@@ -103,6 +105,15 @@ const CENA_OU_REAL = [
 ]
 // sem ordem nem rótulo e com assunto depois, não dá para saber se é pedido ou cena: fica como hoje, dos dois lados
 const NA_DUVIDA_COMO_HOJE = [
+  "Animazione 3D di un orso.",
+  "A Roblox survival horror story in a lighthouse.",
+  "Funny Minecraft gameplay near a lighthouse.",
+  "Um filme animado sobre baleias que cantam é projetado na parede.",
+  "Um filme animado sobre baleias que cantam passa na TV.",
+  "Um filme animado sobre baleias brilha na parede."
+]
+// ESTILO-ANIMADO-2612 — o pedido que abre com a obra e diz do que ela trata é pedido, mesmo sem "crie" nem "estilo"
+const ABRE_COM_A_OBRA = [
   "Um filme animado sobre uma menina que está perdida na floresta.",
   "Una película animada sobre una niña que está perdida en el bosque.",
   "Um filme animado sobre uma menina que não está sozinha e é salva por um lobo.",
@@ -114,16 +125,18 @@ const NA_DUVIDA_COMO_HOJE = [
   "Um filme animado sobre uma menina que está assistindo a chuva.",
   "Um filme animado sobre baleias.",
   "Una película animada sobre ballenas.",
-  "Animazione 3D di un orso.",
   "Krótki film animowany o niedźwiedziu.",
   "Animierter Film über Bären.",
   "Krótki film animowany o latarni.",
-  "A Roblox survival horror story in a lighthouse.",
-  "Funny Minecraft gameplay near a lighthouse.",
-  "Um filme animado sobre baleias que cantam é projetado na parede.",
-  "Um filme animado sobre baleias que cantam passa na TV.",
-  "Um filme animado sobre baleias brilha na parede.",
-  "Um filme animado, a professora chora."
+  "Um filme animado, a professora chora.",
+  "Cortometraje infantil animado en 3D con un pequeño zorro.",
+  "Un film animé sur une fille qui est vue par tous."
+]
+// a obra animada é uma coisa da história
+const A_OBRA_NA_HISTORIA = [
+  "Una película animada cambió la vida de Mara.", "Una película animada fue el regalo de Mara.", "Um filme animado sobre um menino que joga bola foi exibido na praça.",
+  "Un corto animado sobre un zorro ha sido premiado en la escuela.", "Un film d'animation animé sur un ours est diffusé dans la salle.", "Un cortometraggio animato su un orso viene proiettato in piazza.",
+  "Ein animierter Kurzfilm über einen Bären wurde gestern in der Schule gezeigt."
 ]
 const PEDIDO_DE_VERDADE = [
   "Filme animado.",
@@ -144,9 +157,12 @@ const PEDIDO_DE_VERDADE = [
   "Quiero una película animada sobre una niña que lee.",
   "Crée une Roblox story sur un ours.",
 ]
-function prova(g) {
+function prova(g, comNovo = true) {
   for (const t of CENA_OU_REAL) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'cena ou realismo: ' + t)
   for (const t of NA_DUVIDA_COMO_HOJE) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'na dúvida como hoje: ' + t)
+  for (const t of comNovo ? ABRE_COM_A_OBRA : []) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'abre com a obra: ' + t)
+  if (comNovo) assert.equal(g.M.formatoDoPedidoInteiro2612('A Roblox player spawns alone in a dark lobby and the door locks.'), 'Roblox-style 3D animated film', 'o boneco de dentro do jogo')
+  for (const t of A_OBRA_NA_HISTORIA) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'a obra está na história: ' + t)
   for (const t of PEDIDO_DE_VERDADE) assert.notEqual(g.M.formatoDoPedidoInteiro2612(t), '', 'pedido de verdade: ' + t)
   for (const t of NAO_E_PEDIDO) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'não é pedido: ' + t)
   for (const t of ['Create a 3D animated film where Leo watches TV.', 'Not photorealistic. Make a short animated film about a pear.']) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'é pedido: ' + t)
@@ -167,6 +183,7 @@ function prova(g) {
   assert.equal(g.Y.deriveStyleAnchor(g.T.textoDoLook(ROTEIRO, PEDE[0][0].slice(0, 600), PEDE[0][0]), undefined, 'photoreal').look, 'photoreal')
 }
 prova(mundo())
+prova(mundo(null, true), false)
 // desligado = o texto de antes
 const off = mundo([MOD, "FORMATO_INTEIRO_2612: ModoFormatoInteiro2612 = 'public'", "FORMATO_INTEIRO_2612: ModoFormatoInteiro2612 = 'off'"])
 for (const [t] of PEDE) assert.equal(off.T.textoDoLook(ROTEIRO, t.slice(0, 600), t), ROTEIRO, 'desligado: ' + t.slice(-60))
@@ -176,6 +193,10 @@ const rota = lf(fs.readFileSync(ROTA, 'utf8'))
 assert.equal(rota.split(CHAMADA).length - 1, 4); assert.equal(rota.split('textoDoLook(').length - 1, 4)
 assert.ok(rota.indexOf('const pedidoTodo2512 =') < rota.indexOf(CHAMADA))
 
+const MUTANTES_DO_NOVO = [
+  [MOD, NOVO, ''], [MOD, NO_JOGO, ''], [NA_OBRA, ' && !obraNaHistoria2612(t.slice(fim, fim + 260))', ''],
+  [NA_OBRA, '  if (LOGO_DEPOIS_2612.test(depois)) return true\n', ''], [NA_OBRA, 'if (!DE_QUE_FALA_2612.test(frase.slice(0, m.index))) return true', 'return true'],
+]
 const MUTANTES = [
   [TRAVA, "typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal", 'ideiaOriginal'],
   [TRAVA, 'return inteiro ? `${prompt}\\n${inteiro}` : prompt', 'return prompt'],
@@ -189,5 +210,6 @@ const MUTANTES = [
   [MOD, String.raw`(?:horror|adventure|story`, String.raw`(?:horror|mystery|adventure|story`],
 ]
 let caiu = 0
-for (const m of MUTANTES) { let passou = true; try { prova(mundo(m)) } catch (e) { if (/alvo único/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova passou: ' + m[1].slice(0, 70)); caiu++ }
-console.log(`ok: formato do pedido inteiro (${PEDE.length + PEDIDO_DE_VERDADE.length} pedidos, ${FICA.length + NAO_E_PEDIDO.length + CENA_OU_REAL.length + NA_DUVIDA_COMO_HOJE.length} que ficam, ${caiu}/${MUTANTES.length} contraprovas reprovadas)`)
+for (const m of MUTANTES) { let passou = true; try { prova(mundo(m, true), false) } catch (e) { if (/alvo único/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova passou: ' + m[1].slice(0, 70)); caiu++ }
+for (const m of MUTANTES_DO_NOVO) { let passou = true; try { prova(mundo(m)) } catch (e) { if (/alvo único/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova passou: ' + m[1].slice(0, 70)); caiu++ }
+console.log(`ok: formato do pedido inteiro (${PEDE.length + PEDIDO_DE_VERDADE.length + ABRE_COM_A_OBRA.length} pedidos, ${FICA.length + NAO_E_PEDIDO.length + CENA_OU_REAL.length + NA_DUVIDA_COMO_HOJE.length + A_OBRA_NA_HISTORIA.length} que ficam, ${caiu}/${MUTANTES.length + MUTANTES_DO_NOVO.length} contraprovas reprovadas)`)
