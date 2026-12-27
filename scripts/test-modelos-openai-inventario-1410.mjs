@@ -43,7 +43,8 @@ const FOTO = {
   'app/api/ads/render/route.ts': { 'tts-1-hd': 1 },
   'app/api/ads/script/route.ts': { 'gpt-4o': 1, 'gpt-4o-mini': 1 },
   'app/api/ads/voice/route.ts': { 'tts-1-hd': 1 },
-  'app/api/analyze-idea/route.ts': { 'gpt-4o-mini': 4 },
+  // aa50270e3 added pedirUltimoPlano (line 650 at 36273d3c1). A sixth literal must fail.
+  'app/api/analyze-idea/route.ts': { 'gpt-4o-mini': 5 },
   'app/api/apply-suggestion/route.ts': { 'gpt-4o-mini': 1 },
   'app/api/demo-script/route.ts': { 'gpt-4o-mini': 1 },
   'app/api/diretor/suggest/route.ts': { 'gpt-4o-mini': 1 },
@@ -176,7 +177,7 @@ console.log(`Inventário de modelos OpenAI — ${arquivos.length} arquivos em ${
 checa(`varreu mais de 500 arquivos (${arquivos.length})`, arquivos.length > 500)
 checa(`acha os 2 whisper-1 de lib/compose.ts (${achado['lib/compose.ts']?.['whisper-1'] ?? 0})`, achado['lib/compose.ts']?.['whisper-1'] === 2)
 checa(`acha o planejador hollywood em gpt-4o (${achado['lib/hollywood/router.ts']?.['gpt-4o'] ?? 0})`, achado['lib/hollywood/router.ts']?.['gpt-4o'] === 1)
-checa(`'gpt-4o-mini' não é contado como 'gpt-4o' (analyze-idea: ${JSON.stringify(achado['app/api/analyze-idea/route.ts'])})`, JSON.stringify(achado['app/api/analyze-idea/route.ts']) === '{"gpt-4o-mini":4}')
+checa(`'gpt-4o-mini' não é contado como 'gpt-4o' (analyze-idea: ${JSON.stringify(achado['app/api/analyze-idea/route.ts'])})`, JSON.stringify(achado['app/api/analyze-idea/route.ts']) === '{"gpt-4o-mini":5}')
 
 // 1. nada novo fora do registro
 const { novos, encolheu } = comparar(achado, FOTO)
