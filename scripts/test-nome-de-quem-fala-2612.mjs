@@ -16,12 +16,15 @@ const LE = [ // [texto, o que a voz não pode dizer, o que tem de continuar]
   ['The bell rings at noon. Keeper: "Who rang the bell?" Mara: "I did, before I was born!" The door closes.', [/Keeper:/, /Mara:/], ['Who rang the bell?', 'I did, before I was born!', 'The door closes']],
   ['The night shift ends at 6. Boss: You are hired. Stickman: In the dark? The lift goes up.', [/Boss:/, /Stickman:/], ['ends at 6.', 'You are hired', 'In the dark?']],
   ['Text: "5:30am" Kudzi: "Where is my shoe?" Rudo: "Under the couch!" The bus leaves.', [/Kudzi:/, /Rudo:/], ['Where is my shoe?', 'Under the couch!']],
+  ['The storm hits the tower. Boy: The lamp goes out. Girl: The stairs are gone. The sea is loud.', [/Boy:/, /Girl:/], ['The lamp goes out', 'The stairs are gone']],
   ['Baba: Kapıyı kim açtı? Elif: Ben açtım baba! Rüzgar eser.', [/Baba:/, /Elif:/], ['Kapıyı kim açtı?', 'Ben açtım baba!']],
 ]
 const FICA = [ // nada disto é gente falando
   'Three places nobody left. 1. Paradise: beaches and quiet water. 2. Glass City: cars without drivers. 3. Ice Planet: storms every night.',
   'Ingredients: flour and salt. Step: mix with warm water. The bread rises alone.', 'Antes: una calle vacía. Después: una plaza llena de gente.',
-  'The clock stops at 10:30. Nobody moves. One rule: never open the red door.', 'The sign had one word left. Remember: the lake is deeper at night.', 'A lighthouse keeper opens his mic 🎙️ and tells the storm a secret.',
+  'The clock stops at 10:30. Nobody moves. One rule: never open the red door.',   'Vamos esclarecer uma dúvida. Mito: morcegos são cegos. Verdade: morcegos enxergam.', 'One old question about bats. Myth: bats are blind. Reality: bats can see.', 'Mito: los murciélagos son ciegos. Realidad: los murciélagos ven.', 'Myth: are bats blind? Truth: bats can see.',
+  'Two houses share one wall. Kitchen: white tiles and a window. Garden: tall grass and a gate.', 'The map has two towns. Northport: ships leave at dawn. Southport: ships never come back.', 'Bread for beginners. Ingredients: do you have flour and salt? Step: mix it, my friend! The bread rises alone.', 'Antes: ¿una calle vacía? Después: ¡una plaza llena de gente!', 'Places nobody left. 1. Paradise: are you ready to swim? 2. Glass City: look at you in the windows!',
+  'The sign had one word left. Remember: the lake is deeper at night.', 'A lighthouse keeper opens his mic 🎙️ and tells the storm a secret.',
 ]
 function suite(trocas = {}) {
   const L = createOfflineLoader({ source: (r, t) => lf(trocas[r] ?? t) }), voz = vozDe(L)
@@ -37,7 +40,7 @@ const muda = (f, de, para) => { const t = ler(f); assert.equal(t.split(de).lengt
 const MUTANTES = [
   muda(LEI, ".toString().replace(MICROFONE_ANTES_DO_NOME_2612, '')", '.toString()'), muda(LEI, '(?=[*_]{0,2}\\p{Lu}[^\\n:.!?]{0,40}[:：])', ''), muda(LEI, '🎙\\uFE0F?|🎤|', '🎙\\uFE0F?|'),
   muda(MOD, "OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'public'", "OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'internal'"), muda(MOD, '(?<!(?:^|[\\n.!?…»"”])\\s*\\d{1,2})[.!?…»"”][ \\t]+)(', '[.!?…»"”][ \\t]+)('), muda(MOD, '(?<!(?:^|[\\n.!?…»"”])\\s*\\d{1,2})', '(?<!\\d)'),
-  muda(MOD, 'ingredient(?:s|es|e)?|steps?|', ''), muda(MOD, '|before|after|antes|después|depois', ''), muda(MOD, 'return ctx.falado !== true && ', 'return '), muda(MOD, 'gente.length >= 2 && nomes.length >= 2 ? nomes : []', 'nomes'), muda(MOD, 'achados.filter((name) => !TITULO_DE_LISTA_2612.test(name))', 'achados'),
+  muda(MOD, 'ingredient(?:s|es|e)?|steps?|', ''), muda(MOD, '|before|after|antes|después|depois', ''), muda(MOD, 'return ctx.falado !== true && ', 'return '), muda(MOD, 'gente.length >= 2 && nomes.length >= 2 && falam * 2 >= gente.length ? nomes : []', 'nomes'), muda(MOD, ' && falam * 2 >= gente.length', ''), muda(MOD, 'PAPEL_QUE_FALA_2612.test(g.nome) || ', ''), muda(MOD, '(TITULO_DE_LISTA_2612.test(m[2]) ? [] : [', '(false ? [] : ['),
 ]
 let pegos = 0
 for (const [i, m] of MUTANTES.entries()) { let caiu = false; try { suite(m) } catch { caiu = true } if (caiu) pegos++; else console.error('NÃO PEGO: ' + (i + 1)) }
