@@ -1,0 +1,34 @@
+execucao 52102826598 · tipos failure · montagem failure
+
+## RESUMO
+total 10 · verdes 3 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-citacoes-rotina-1711.mjs
+test-money-truth-contract.mjs
+test-h3-turbo-abre-0511.mjs
+test-plan-fit.mjs
+test-h3-turbo-0511.mjs
+test-h3-turbo-localized-0811.mjs
+test-h3-turbo-public-page-0711.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-citacoes-rotina-1711.mjs
+   AssertionError [ERR_ASSERTION]: false == true
+test-h3-turbo-abre-0511.mjs
+   FALHA lib/credits/creditMinutes.ts com o nome real
+test-plan-fit.mjs
+   Error: Command failed: /opt/hostedtoolcache/node/#.#/x#/bin/node node_modules/typescript/bin/tsc /tmp/kineo-plan-fit-*/src/planFit.ts /tmp/kineo-plan-fit-*/src/planFitCheckout.ts /tmp/kineo-plan-fit-*/src/planFitCtaExpos
+test-h3-turbo-localized-0811.mjs
+   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /MiniMax H# Turbo/. Input:
+test-h3-turbo-public-page-0711.mjs
+   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /MiniMax H# Turbo/. Input:
+
+## AUSENTES
+nenhum
