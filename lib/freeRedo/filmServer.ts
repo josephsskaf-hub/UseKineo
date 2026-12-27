@@ -247,6 +247,34 @@ function corpoDoPedido(meta: Meta | null, temFonte: boolean): Record<string, unk
   }
 }
 
+// A exibição sob o player não é um polling. Não avança montagem, não repara
+// pedidos antigos e não devolve URLs. A mesma validação do painel determina
+// se existe ao menos uma cena refazível, inclusive em uma versão derivada.
+export async function consultarAviso2712(d: FreeRedoFilmDeps, userId: string, id: unknown): Promise<FreeRedoResposta> {
+  const indisponivel = () => r(200, { ok: true, estado: 'unavailable' })
+  const videoId = typeof id === 'string' ? id.trim() : ''
+  if (!UUID.test(videoId)) return indisponivel()
+  const video = await lerVideo(d, userId, videoId)
+  if (!video || video === 'erro' || video.status !== 'completed' || !video.render_id || motorSemRefacao(video)) return indisponivel()
+  const pedido = await lerPedido(d, userId, videoId)
+  if (pedido === 'erro') return indisponivel()
+  const estado = estadoPublico(pedido.meta, true)
+  if (estado !== 'available' && estado !== 'failed_retry' && estado !== 'done') return indisponivel()
+  const origem = await contexto(d, userId, videoId, video)
+  if (!origem.ok) return indisponivel()
+  const saldo = await saldoDaVersao(d, userId, videoId, pedido.meta, origem.ctx.chain)
+  if (!saldo.first_film || saldo.free_left < 1) return indisponivel()
+  if (estado === 'done') {
+    const next = pedido.meta?.new_video_id
+    if (typeof next !== 'string' || !UUID.test(next) || next === videoId) return indisponivel()
+    const versao = await contexto(d, userId, next)
+    if (!versao.ok || versao.ctx.chain?.parentVideoId !== videoId) return indisponivel()
+    const seguinte = await lerPedido(d, userId, next)
+    if (seguinte === 'erro' || !['available', 'failed_retry'].includes(estadoPublico(seguinte.meta, true))) return indisponivel()
+  }
+  return r(200, { ok: true, estado, ...saldo })
+}
+
 async function evento(d: FreeRedoFilmDeps, userId: string, videoId: string, name: string, metadata: Record<string, unknown>): Promise<void> {
   try {
     await d.event({ name, userId, path: FREE_REDO_FILM_PATH, sessionId: videoId, metadata: { marca: MARCA_REFAZER_1910, product: 'film', video_id: videoId, ...metadata } })

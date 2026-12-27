@@ -68,6 +68,7 @@ for (const initial of [true, false]) {
   const scenes = () => root.findAllByProps({ 'data-kineo': 'scene-redo' })
   const events = () => seen.filter(x => x.surface === 'player_line').map(x => x.event)
   assert.equal(scenes().length, Number(initial))
+  assert.equal(calls.filter(([url]) => url.endsWith('&lite=1&hint=1')).length, 1)
   assert.equal(line().length, 1)
   assert.deepEqual(events(), ['scene_redo_offer_viewed'])
   await act(async () => line()[0].findByType('button').props.onClick())

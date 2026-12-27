@@ -15,7 +15,7 @@ import { pollCreatomateRender, submitCreatomateRender } from '@/lib/compose'
 import { persistRenderAssets } from '@/lib/renderAssets'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { MARCA_REFAZER_1910 } from '@/lib/freeRedo/core'
-import { acompanharRefacaoFilme, iniciarRefacaoFilme, type FreeRedoFilmDeps } from '@/lib/freeRedo/filmServer'
+import { acompanharRefacaoFilme, consultarAviso2712, iniciarRefacaoFilme, type FreeRedoFilmDeps } from '@/lib/freeRedo/filmServer'
 
 // Cópia do MP4 pronto para o bucket (o mesmo orçamento do /api/compose/status).
 export const maxDuration = 60
@@ -89,6 +89,9 @@ export async function GET(req: NextRequest) {
   try {
     const x = await deps()
     if (!x.ok) return x.res
+    if (req.nextUrl.searchParams.get('hint') === '1') {
+      return responder(await consultarAviso2712(x.d, x.userId, req.nextUrl.searchParams.get('videoId')))
+    }
     return responder(await acompanharRefacaoFilme(x.d, { userId: x.userId, videoId: req.nextUrl.searchParams.get('videoId'), lite: req.nextUrl.searchParams.get('lite') === '1' }))
   } catch (err) {
     console.error(`[free-redo/film] ${MARCA_REFAZER_1910} erro:`, err instanceof Error ? err.message : String(err))

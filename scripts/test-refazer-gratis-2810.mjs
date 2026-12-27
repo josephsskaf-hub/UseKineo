@@ -15,6 +15,8 @@
 //       scene_redo_offer_viewed / scene_redo_clicked (navegador, film_id + scene_index) na fiação do painel e da linha;
 //   S7  fiação da tela: a linha mora ABAIXO do player do Studio (antes do More e longe do download), 3 línguas, o painel
 //       segue a cadeia só depois de o player trocar;
+//   S8 Seedance→H3 e H3 direto recusados sem trava, vaga, envio ou evento
+//   S9 portão da entrega em espera ou barra não copia o vídeo nem concede outra refação
 //   M   mutantes: cada regra quebrada fica vermelha.
 // Roda: node scripts/test-refazer-gratis-2810.mjs
 import fs from 'node:fs'
@@ -40,7 +42,17 @@ const F = {
 }
 
 function carregar(source) {
-  const load = createOfflineLoader({ source, globals: { Date, Math, JSON, Promise } })
+  const load = createOfflineLoader({ source, globals: { Date, Math, JSON, Promise },
+    // Só o parecer externo é sintético. filmServer decide se pode persistir ou entregar.
+    mocks: {
+      '@/lib/safety/videoNudity': {
+        async portaoDeNudez({ db, userId, superficie, ref, videoUrl, meta }) {
+          db.portoes.push({ userId, superficie, ref, videoUrl, meta })
+          return { acao: db.acao }
+        },
+      },
+    },
+  })
   return { regra: load(F.regra), core: load(F.core), film: load(F.film) }
 }
 function mutado(rel, de, para) {
@@ -100,7 +112,7 @@ function fakeDb(seed = {}) {
   return { from: (t) => builder(t), tables, touched }
 }
 
-// ── o filme de teste (Seedance i2v, 2 cenas) ──
+// ── filme clássico de 2 cenas, mais o caso histórico de Seedance ──
 const SECRET = 'segredo-de-teste-2810'
 const DONO = '11111111-1111-4111-8111-111111111111'
 const OUTRO = '22222222-2222-4222-8222-222222222222'
@@ -109,6 +121,9 @@ const ANTIGO = '44444444-4444-4444-8444-444444444444'
 const GEN = 'gen-refazer-2810'
 const RENDER = 'render-original-2810'
 const SEED = 'fal-ai/bytedance/seedance/v1.5/pro/image-to-video'
+// lib/classicSceneRetry.ts e lib/freeRedo/core.ts: Kling 2.5 é elegível. Seedance cairia no H3 retirado.
+const KLING_MODEL = 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video'
+const H3_MODEL = 'minimax/h3-max-turbo/image-to-video'
 const CLIP0 = 'https://v3.fal.media/files/c0.mp4'
 const CLIP1 = 'https://v3.fal.media/files/c1.mp4'
 const fonteFilme = () => ({
@@ -119,8 +134,8 @@ const fonteFilme = () => ({
     { type: 'audio', track: 2, time: 0, source: 'https://storage.example/voice.mp3' },
   ],
 })
-const claimFilme = () => ({
-  status: 'settled', userId: DONO, falModels: [SEED, SEED], authorizedCompletedUrls: [CLIP0, CLIP1],
+const claimFilme = (modelo) => ({
+  status: 'settled', userId: DONO, falModels: [modelo, modelo], authorizedCompletedUrls: [CLIP0, CLIP1],
   response: {
     scene_captions: ['A figura entra.', 'A figura sorri.'],
     scene_fal_inputs: [
@@ -131,12 +146,16 @@ const claimFilme = () => ({
 })
 
 function montarMundo(L, opts = {}) {
-  const fonteMeta = L.core.filmSourceMetadata({ secret: SECRET, userId: DONO, renderId: RENDER, generationId: GEN, quality: 'cinematic_ai', source: fonteFilme() })
+  const modelo = opts.modelo ?? KLING_MODEL
+  const qualidade = modelo === KLING_MODEL ? 'cinematic_kling' : 'cinematic_ai'
+  const fonteMeta = L.core.filmSourceMetadata({ secret: SECRET, userId: DONO, renderId: RENDER, generationId: GEN, quality: qualidade, source: fonteFilme() })
   const events = [{ id: 'fonte-1', name: L.core.FILM_SOURCE_EVENT, user_id: DONO, path: '/api/compose', session_id: GEN, metadata: fonteMeta, created_at: '2026-10-27T10:00:00Z' }, ...(opts.extraEvents ?? [])]
-  const videos = [{ id: VIDEO, user_id: DONO, status: 'completed', render_id: RENDER, title: 'A figura', topic: 'figura', quality_mode: 'cinematic_ai', duration: 10, platform: 'TikTok', youtube_description: null, video_url: 'https://storage.example/original.mp4', credits_used: 15, created_at: '2026-10-27T09:00:00Z' }]
+  const videos = [{ id: VIDEO, user_id: DONO, status: 'completed', render_id: RENDER, title: 'A figura', topic: 'figura', quality_mode: qualidade, duration: 10, platform: 'TikTok', youtube_description: null, video_url: 'https://storage.example/original.mp4', credits_used: 15, created_at: '2026-10-27T09:00:00Z' }]
   if (opts.filmeAntigo) videos.push({ id: ANTIGO, user_id: DONO, status: 'completed', render_id: 'render-antigo', title: 'Antigo', quality_mode: 'fast', created_at: '2026-10-01T09:00:00Z' })
   const db = fakeDb({ events, videos })
-  const log = { submits: [], renders: [], events: [] }
+  db.acao = opts.acao ?? 'entrega'
+  db.portoes = []
+  const log = { submits: [], renders: [], events: [], copias: [] }
   let t = Date.parse('2026-10-28T12:00:00Z')
   let owner = 0
   const d = {
@@ -144,16 +163,25 @@ function montarMundo(L, opts = {}) {
     now: () => t,
     random: () => 0.25,
     newOwner: () => `owner-${++owner}`,
-    loadClaim: async ({ userId, generationId }) => (generationId === GEN && userId === DONO ? { ok: true, claim: claimFilme() } : { ok: true, claim: null }),
+    loadClaim: async ({ userId, generationId }) => (generationId === GEN && userId === DONO ? { ok: true, claim: claimFilme(modelo) } : { ok: true, claim: null }),
     submitScene: async (model, input) => { log.submits.push({ model, input }); await Promise.resolve(); return `req-${log.submits.length}` },
     pollScene: async (_m, requestId) => ({ status: 'done', url: `https://v3.fal.media/files/novo-${requestId}.mp4` }),
     submitRender: async (source) => { log.renders.push(source); return `render-novo-${log.renders.length}` },
     pollRender: async (rid) => ({ status: 'succeeded', url: `https://creatomate.example/${rid}.mp4`, snapshotUrl: null, error: null, durationSeconds: 10 }),
-    persist: async (a) => ({ videoUrl: `https://storage.example/${a.renderId}.mp4`, thumbnailUrl: null, measuredSeconds: 10 }),
+    persist: async (a) => { log.copias.push({ ...a, portoes: db.portoes.length }); return { videoUrl: `https://storage.example/${a.renderId}.mp4`, thumbnailUrl: null, measuredSeconds: 10 } },
     deadUrls: async () => [],
     event: async (e) => { log.events.push(e); return true },
   }
   return { d, db, log }
+}
+
+function entregaConferida(db, log, ids) {
+  return db.portoes.length === ids.length && log.copias.length === ids.length && ids.every((id, i) => {
+    const v = db.portoes[i], copia = log.copias[i]
+    return v.userId === DONO && v.superficie === 'film' && v.meta?.free_redo === true && v.meta.video_id === id &&
+      v.ref === 'render-novo-' + (i + 1) && v.videoUrl === 'https://creatomate.example/' + v.ref + '.mp4' &&
+      copia.portoes === i + 1 && copia.userId === DONO && copia.renderId === v.ref && copia.videoUrl === v.videoUrl
+  })
 }
 
 /** POST na cena + as consultas que fazem a refação andar até a versão nova. Devolve o id da versão nova. */
@@ -168,7 +196,7 @@ async function refazer(L, w, videoId, sceneIndex) {
 const fontesDe = (w, L, renderId) => w.db.tables.events.filter((e) => e.name === L.core.FILM_SOURCE_EVENT && e.metadata && e.metadata.render_id === renderId)
 const usados = (w) => w.log.events.filter((e) => e.name === 'scene_redo_free_used')
 
-async function provas(L) {
+async function provas(L, studioMutado = null) {
   const r = {}
   const tenta = async (k, fn) => { try { r[k] = !!(await fn()) } catch (e) { if (process.env.DEBUG_REFAZER) console.log(k, e && e.stack); r[k] = false } }
   const R = L.regra, C = L.core
@@ -242,6 +270,7 @@ async function provas(L) {
       gV2lite.body.estado === 'available' && gV2lite.body.first_film === true && gV2lite.body.free_left === 1 &&
       cenasV2.length === 2 && cena0 && cena0.clip_url === 'https://v3.fal.media/files/novo-req-1.mp4' &&
       typeof v3 === 'string' && w.log.submits.length === 2 && w.log.submits[1].input.prompt.startsWith('Vertical 9:16, the historical figure walks') &&
+      w.log.submits.every(s => s.model === KLING_MODEL && s.input.image_url === 'https://cdn.example/s0.jpg') && entregaConferida(w.db, w.log, [VIDEO, v2]) &&
       w.log.renders[1].elements[0].source === 'https://v3.fal.media/files/novo-req-2.mp4' && w.log.renders[1].elements[1].source === CLIP1 &&
       fontesDe(w, L, 'render-novo-2').length === 0 &&
       gR2.body.free_left === 0 && gR2.body.free_used === 2 && L.regra.mostrarLinhaDoPrimeiroFilme(gR2.body) === false &&
@@ -283,14 +312,14 @@ async function provas(L) {
   await tenta('S4', async () => {
     // (a) elo com assinatura errada: a versão nova não tem refação.
     const chain = { seq: 2, parentVideoId: VIDEO, rootVideoId: VIDEO, sceneIndex: 0, clipUrl: 'https://v3.fal.media/files/f.mp4' }
-    const forjada = L.core.filmSourceMetadata({ secret: 'outro-segredo', userId: DONO, renderId: 'render-f', generationId: GEN, quality: 'cinematic_ai', source: fonteFilme(), chain })
-    const meio = L.core.filmSourceMetadata({ secret: SECRET, userId: DONO, renderId: 'render-f', generationId: GEN, quality: 'cinematic_ai', source: fonteFilme() })
+    const forjada = L.core.filmSourceMetadata({ secret: 'outro-segredo', userId: DONO, renderId: 'render-f', generationId: GEN, quality: 'cinematic_kling', source: fonteFilme(), chain })
+    const meio = L.core.filmSourceMetadata({ secret: SECRET, userId: DONO, renderId: 'render-f', generationId: GEN, quality: 'cinematic_kling', source: fonteFilme() })
     const misto = { ...meio, chain: forjada.chain, chain_authority: forjada.chain_authority } // fonte boa + elo forjado
     const F5 = '55555555-5555-4555-8555-555555555555', F6 = '66666666-6666-4666-8666-666666666666'
     const w = montarMundo(L, {
       extraEvents: [
         { id: 'forjada', name: L.core.FILM_SOURCE_EVENT, user_id: DONO, metadata: misto, created_at: '2026-10-28T10:00:00Z' },
-        { id: 'seq3', name: L.core.FILM_SOURCE_EVENT, user_id: DONO, metadata: L.core.filmSourceMetadata({ secret: SECRET, userId: DONO, renderId: 'render-s3', generationId: GEN, quality: 'cinematic_ai', source: fonteFilme(), chain: { ...chain, seq: 3, parentVideoId: VIDEO } }), created_at: '2026-10-28T10:00:00Z' },
+        { id: 'seq3', name: L.core.FILM_SOURCE_EVENT, user_id: DONO, metadata: L.core.filmSourceMetadata({ secret: SECRET, userId: DONO, renderId: 'render-s3', generationId: GEN, quality: 'cinematic_kling', source: fonteFilme(), chain: { ...chain, seq: 3, parentVideoId: VIDEO } }), created_at: '2026-10-28T10:00:00Z' },
       ],
     })
     w.db.tables.videos.push({ id: F5, user_id: DONO, status: 'completed', render_id: 'render-f', created_at: '2026-10-28T10:00:00Z' })
@@ -324,22 +353,71 @@ async function provas(L) {
   })
 
   await tenta('S7', () => {
-    const studio = rd(F.studio), painel = rd(F.painel), linha = rd(F.linha), regra = rd(F.regra)
+    const studio = studioMutado ?? rd(F.studio), painel = rd(F.painel), linha = rd(F.linha), regra = rd(F.regra)
     const iLinha = studio.indexOf('<FirstFilmRedoHint videoId={publicVideoId} key={publicVideoId} onPick={redo2712.open} />')
     const iFim = studio.indexOf('</CinemaHero>', studio.indexOf('<div className="done-result-preview">'))
-    const iMais = studio.indexOf('<details className="ff-mais" data-ff-mais="" ref={redo2712.details}', iFim)
+    const iMais = studio.indexOf('<details key={publicVideoId} className="ff-mais" data-ff-mais="" ref={redo2712.details}', iFim)
     const iPreview = studio.indexOf('<div className="done-result-preview">')
     const iVideo = studio.indexOf('ref={videoRef}', iPreview)
-    const iDownload = studio.indexOf('Download my film (', iPreview)
+    const iDownload = studio.indexOf('Download my film (${finalVideoSeconds ?? duration}s · MP4)', iPreview)
     const codigoPainel = painel.replace(/^\s*\/\/.*$/gm, '')
-    return iPreview > 0 && iVideo > iPreview && iFim > iVideo && iLinha > iFim && iLinha - iFim < 60 && iDownload > iLinha && iMais > iLinha && studio.split('<FirstFilmRedoHint ').length === 2 &&
+    return iPreview > 0 && iVideo > iPreview && iFim > iVideo && iLinha > iFim && iLinha - iFim < 60 && iDownload > iLinha && iMais > iDownload && studio.split('<FirstFilmRedoHint ').length === 2 &&
       /^import FirstFilmRedoHint from '@\/components\/video\/FirstFilmRedoHint'/m.test(studio) &&
       L.regra.COPY_PRIMEIRO_FILME.en.line === 'Something off? Redo any scene for free on your first film.' &&
       ['pt', 'es'].every((k) => L.regra.COPY_PRIMEIRO_FILME[k].line && L.regra.COPY_PRIMEIRO_FILME[k].line !== L.regra.COPY_PRIMEIRO_FILME.en.line) &&
       L.regra.copyPrimeiroFilme('fr').line === L.regra.COPY_PRIMEIRO_FILME.en.line &&
       /if \(!mostrar \|\| !videoId\) return null/.test(linha) && /mostrarLinhaDoPrimeiroFilme\(r\)/.test(linha) &&
-      /ganchosRef\.current\.aoTrocar\(\)/.test(codigoPainel) && codigoPainel.indexOf('ganchosRef.current.aoTrocar()') > codigoPainel.indexOf('window.dispatchEvent(new CustomEvent(SCENE_REDO_SWAP_EVENT') &&
+      /ganchosRef\.current\.aoTrocar\(\)/.test(codigoPainel) && codigoPainel.includes('window.dispatchEvent(new CustomEvent(SCENE_REDO_SWAP_EVENT') && codigoPainel.indexOf('ganchosRef.current.aoTrocar()') > codigoPainel.indexOf('window.dispatchEvent(new CustomEvent(SCENE_REDO_SWAP_EVENT') &&
       !/from 'node:crypto'/.test(regra) && !/\$\s?\d|R\$|credits?_/i.test(codigoPainel + linha.replace(/^\s*\/\/.*$/gm, ''))
+  })
+
+  await tenta('S10', async () => {
+    const w = montarMundo(L)
+    const hint = (userId, id) => L.film.consultarAviso2712(w.d, userId, id)
+    const offered = result => L.regra.mostrarLinhaDoPrimeiroFilme(result.body)
+    const first = await hint(DONO, VIDEO)
+    if (!offered(first) || first.body.free_left !== 2 || JSON.stringify(first.body).includes('https:') ||
+        offered(await hint(ANTIGO, VIDEO)) || offered(await hint(DONO, 'invalido'))) return false
+    if (w.log.submits.length || w.log.renders.length || w.log.events.length || w.log.copias.length) return false
+    const second = await refazer(L, w, VIDEO, 0)
+    const back = await hint(DONO, VIDEO)
+    if (!offered(back) || back.body.free_left !== 1 || !offered(await hint(DONO, second.novo))) return false
+    await refazer(L, w, second.novo, 0)
+    return !offered(await hint(DONO, VIDEO)) && !offered(await hint(DONO, second.novo)) &&
+      w.log.submits.length === 2 && w.log.renders.length === 2
+  })
+
+  await tenta('S8', async () => {
+    for (const modelo of [SEED, H3_MODEL]) {
+      const { d, db, log } = montarMundo(L, { modelo })
+      const alvo = { userId: DONO, videoId: VIDEO }
+      const hi = await L.film.consultarAviso2712(d, DONO, VIDEO)
+      if (L.regra.mostrarLinhaDoPrimeiroFilme(hi.body) || hi.body.estado !== 'unavailable') return false
+      const g = await L.film.acompanharRefacaoFilme(d, alvo)
+      const p = await L.film.iniciarRefacaoFilme(d, { ...alvo, sceneIndex: 0 })
+      if (![g, p].every(x => x.status === 409 && x.body.motivo === 'sem_cena_refazivel' && x.body.estado === 'unavailable')) return false
+      if (db.tables.events.length !== 1 || db.tables.events[0].name !== L.core.FILM_SOURCE_EVENT || db.tables.videos.length !== 1 ||
+          db.portoes.length || log.submits.length || log.events.length || log.renders.length || log.copias.length) return false
+    }
+    return true
+  })
+
+  await tenta('S9', async () => {
+    for (const acao of ['espera', 'barra']) {
+      const { d, db, log } = montarMundo(L, { acao })
+      const alvo = { userId: DONO, videoId: VIDEO }
+      const p = await L.film.iniciarRefacaoFilme(d, { ...alvo, sceneIndex: 0 })
+      const montagem = await L.film.acompanharRefacaoFilme(d, alvo)
+      const g = await L.film.acompanharRefacaoFilme(d, alvo)
+      if (p.status !== 202 || montagem.body.estado !== 'working' || g.status !== 200 || db.portoes.length !== 1 ||
+          log.copias.length || db.tables.videos.length !== 1 || db.tables.events.filter(e => e.name === L.core.FILM_SOURCE_EVENT).length !== 1 ||
+          log.events.some(e => ['scene_redo_free_used', 'scene_redo_delivered', 'free_redo_delivered'].includes(e.name))) return false
+      const falhas = log.events.filter(e => e.name === 'scene_redo_failed')
+      if (acao === 'espera') {
+        if (g.body.estado !== 'working' || falhas.length) return false
+      } else if (g.body.status !== 'failed' || falhas.length !== 1 || falhas[0].metadata.reason !== 'content_safety_blocked') return false
+    }
+    return true
   })
   return r
 }
@@ -356,13 +434,16 @@ const NOMES = {
   S5: 'S5 sem dinheiro: só events+videos, credits_used 0, nenhum import de crédito/checkout',
   S6: 'S6 eventos: scene_redo_free_used (servidor, film_id/scene_index/free_seq); offer_viewed + clicked na fiação (film_id, scene_index)',
   S7: 'S7 fiação: linha abaixo do player (antes do More, longe do download); en/pt/es; painel segue a cadeia só depois da troca',
+  S10: 'S10 aviso só lê, filtra dono, não carrega links e acompanha o saldo real das duas versões',
+  S8: 'S8 Seedance→H3 e H3 direto recusados sem trava, vaga, envio ou evento',
+  S9: 'S9 portão da entrega em espera ou barra não copia o vídeo nem concede outra refação',
 }
 for (const k of Object.keys(NOMES)) ok(real[k] === true, NOMES[k])
 
 async function mutante(nome, L, alvo) {
   let r
   try { r = await provas(L) } catch { r = {} }
-  ok(r[alvo] === false, `${nome}: aplicou e ${alvo} ficou vermelho`)
+  ok(real[alvo] === true && r[alvo] === false, `${nome}: aplicou e ${alvo} ficou vermelho`)
 }
 await mutante('M1 versão nova ganha refação em qualquer filme', mutado(F.regra, 'return a.primeiroFilme === true && seq + 1 <= FREE_REDO_FIRST_FILM_TOTAL', 'return seq + 1 <= FREE_REDO_FIRST_FILM_TOTAL'), 'S2')
 await mutante('M2 teto do primeiro filme vira 3', mutado(F.regra, 'export const FREE_REDO_FIRST_FILM_TOTAL = 2', 'export const FREE_REDO_FIRST_FILM_TOTAL = 3'), 'S1')
@@ -372,6 +453,17 @@ await mutante('M5 servidor esquece o scene_redo_free_used', mutado(F.film, 'awai
 await mutante('M6 elo sem conferência de assinatura', mutado(F.film, "  if (!elo.ok) return { ok: false as const, motivo: 'elo_invalido' }", ''), 'S4')
 await mutante('M7 a cena refeita não pode ser refeita de novo', mutado(F.film, 'chain ? { [chain.sceneIndex]: chain.clipUrl } : null', 'null'), 'S1')
 await mutante('M8 primeiro filme decidido sem olhar o histórico', mutado(F.film, "return !error && !!data && (data as { id?: unknown }).id === videoId", 'return true'), 'S2')
+await mutante('M9 permite motor retirado', mutado(F.core, 'if (retiredVideoModel(vivo.model)) continue', 'if (false) continue'), 'S8')
+await mutante('M10 entrega apesar de barra', mutado(F.film, "if (nudez.acao === 'barra')", 'if (false)'), 'S9')
+await mutante('M11 entrega durante espera', mutado(F.film, "if (nudez.acao === 'espera')", 'if (false)'), 'S9')
+await mutante('M12 versão nova cobra crédito', mutado(F.film, 'credits_used: 0,', 'credits_used: 1,'), 'S5')
+{
+  const studio = rd(F.studio)
+  const semChave = studio.replace('<details key={publicVideoId} className="ff-mais"', '<details className="ff-mais"')
+  const semDownload = studio.replaceAll('Download my film (', 'Save (')
+  ok(semChave !== studio && real.S7 === true && (await provas(carregar(null), semChave)).S7 === false, 'M13 More sem chave por filme derruba S7')
+  ok(semDownload !== studio && real.S7 === true && (await provas(carregar(null), semDownload)).S7 === false, 'M14 download ausente derruba S7')
+}
 
 console.log(`\n${pass} ok · ${fail} falha(s)`)
 process.exit(fail === 0 ? 0 : 1)

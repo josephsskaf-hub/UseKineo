@@ -1,7 +1,7 @@
 'use client'
 // KINEO-REFAZER-GRATIS-2810 — a linha curta logo ABAIXO do player do filme pronto, só no PRIMEIRO filme da conta e só enquanto
 // sobra refação grátis: "Something off? Redo any scene for free on your first film." + "Pick a scene" (rola até o painel
-// de miniaturas, components/video/SceneRedoPanel.tsx). A tela não decide nada: pergunta ao servidor (consulta leve do
+// de miniaturas, components/video/SceneRedoPanel.tsx). A tela não decide nada: pergunta ao servidor (consulta sem avanço do
 // /api/free-redo/film) e só pinta quando ele responde first_film + free_left > 0. Volta a perguntar quando uma refação
 // é entregue (o mesmo evento DOM que troca o player), para sumir quando as 2 grátis acabarem.
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -26,7 +26,7 @@ export default function FirstFilmRedoHint({ videoId, onPick }: { videoId: string
   const perguntar = useCallback(async (vivo: () => boolean) => {
     if (!videoId) return
     try {
-      const res = await fetch(urlDeConsulta(FREE_REDO_FILM_PATH, videoId, true), { cache: 'no-store' })
+      const res = await fetch(urlDeConsulta(FREE_REDO_FILM_PATH, videoId, true) + '&hint=1', { cache: 'no-store' })
       const r = (await res.json()) as unknown
       if (!vivo()) return
       setMostrar(mostrarLinhaDoPrimeiroFilme(r))

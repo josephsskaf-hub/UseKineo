@@ -12,6 +12,8 @@
 //   B3  1× por filme e idempotente: dois cliques juntos = 1 linha-trava e 1 envio à fal; depois de entregue = 409 ja_usada;
 //   B4  só o dono: outra conta recebe 404, nada é enviado, nenhum evento;
 //   B5  cena validada: -1, 99 e a cena de motor não coberto = 400, sem envio;
+//   B6 Seedance→H3 e H3 direto recusados sem trava, vaga, envio ou evento
+//   B7 portão da entrega em espera ou barra não copia o vídeo nem concede outra refação
 //   C1  fiação da tela: o painel só fala com /api/free-redo/film, dispara o evento de troca, monta FORA do grupo das 3 saídas,
 //       o gancho do Studio só ouve na fase 'done'; as 5 chaves novas em 16 línguas; nenhum preço no painel;
 //   M   mutantes: cada regra quebrada fica vermelha, e cada mutante prova que aplicou.
@@ -45,7 +47,17 @@ const F = {
 }
 
 function carregar(source) {
-  const load = createOfflineLoader({ source, globals: { Date, Math, JSON, Promise } })
+  const load = createOfflineLoader({ source, globals: { Date, Math, JSON, Promise },
+    // Só o parecer externo é sintético. filmServer decide se pode persistir ou entregar.
+    mocks: {
+      '@/lib/safety/videoNudity': {
+        async portaoDeNudez({ db, userId, superficie, ref, videoUrl, meta }) {
+          db.portoes.push({ userId, superficie, ref, videoUrl, meta })
+          return { acao: db.acao }
+        },
+      },
+    },
+  })
   return { lib: load(F.lib), film: load(F.film), core: load(F.core), copy: load(F.copy) }
 }
 /** Carrega com UM arquivo mutado em memória (o disco não muda). */
@@ -67,7 +79,7 @@ function fakeDb(seed = {}) {
   }
   function builder(table) {
     touched.add(table)
-    const st = { op: 'select', filters: [], row: null, patch: null, single: false, wantSelect: false, order: null, limit: null }
+    const st = { op: 'select', filters: [], row: null, patch: null, single: false, wantSelect: false, order: null, asc: false, limit: null }
     const match = (row) => st.filters.every(([k, v, kind]) => kind === 'in' ? v.includes(get(row, k)) : get(row, k) === v || (typeof v !== 'string' && get(row, k) === String(v)))
     const run = () => {
       const t = tables[table] ?? (tables[table] = [])
@@ -86,7 +98,7 @@ function fakeDb(seed = {}) {
         return { data: st.single ? (hits[0] ? { id: hits[0].id } : null) : hits.map((h) => ({ id: h.id })), error: null }
       }
       let rows = t.filter(match).map((x) => JSON.parse(JSON.stringify(x)))
-      if (st.order) rows.sort((a, b) => (a[st.order] < b[st.order] ? 1 : -1))
+      if (st.order) rows.sort((a, b) => (a[st.order] < b[st.order] ? (st.asc ? -1 : 1) : (st.asc ? 1 : -1)))
       if (st.limit != null) rows = rows.slice(0, st.limit)
       return { data: st.single ? (rows[0] ?? null) : rows, error: null }
     }
@@ -94,7 +106,7 @@ function fakeDb(seed = {}) {
       select() { if (st.op !== 'select') st.wantSelect = true; return b },
       eq(k, v) { st.filters.push([k, v, 'eq']); return b },
       in(k, arr) { st.filters.push([k, arr, 'in']); return b },
-      order(k) { st.order = k; return b },
+      order(k, o) { st.order = k; st.asc = !!o?.ascending; return b },
       limit(n) { st.limit = n; return b },
       maybeSingle() { st.single = true; return Promise.resolve(run()) },
       insert(row) { st.op = 'insert'; st.row = row; return b },
@@ -113,6 +125,9 @@ const VIDEO = '33333333-3333-4333-8333-333333333333'
 const GEN = 'gen-refazer-2710-abcdef'
 const RENDER = 'render-original-1'
 const SEED_MODEL = 'fal-ai/bytedance/seedance/v1.5/pro/image-to-video'
+// lib/classicSceneRetry.ts e lib/freeRedo/core.ts: Kling 2.5 é elegível. Seedance cairia no H3 retirado.
+const KLING_MODEL = 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video'
+const H3_MODEL = 'minimax/h3-max-turbo/image-to-video'
 const CLIP0 = 'https://v3.fal.media/files/clip0.mp4'
 const CLIP1 = 'https://v3.fal.media/files/clip1.mp4'
 const PROMPT0 = 'Vertical 9:16 composition, a lighthouse keeper climbing a spiral staircase at dusk, cinematic light'
@@ -124,9 +139,9 @@ const fonteFilme = () => ({
     { type: 'audio', track: 2, time: 0, source: 'https://storage.example/voice.mp3' },
   ],
 })
-const claimFilme = () => ({
+const claimFilme = (modelo) => ({
   status: 'settled', userId: DONO,
-  falModels: [SEED_MODEL, SEED_MODEL, 'fal-ai/kling-video/v3/pro/text-to-video'],
+  falModels: [modelo, modelo, 'fal-ai/kling-video/v3/pro/text-to-video'],
   authorizedCompletedUrls: [CLIP0, CLIP1, 'https://v3.fal.media/files/clip2.mp4'],
   response: {
     scene_captions: ['The keeper climbs.', 'The lamp ignites.', 'x'],
@@ -139,12 +154,21 @@ const claimFilme = () => ({
 })
 
 function montarMundo(L, opts = {}) {
-  const fonteMeta = L.core.filmSourceMetadata({ secret: SECRET, userId: DONO, renderId: RENDER, generationId: GEN, quality: 'cinematic_ai', source: fonteFilme() })
+  const modelo = opts.modelo ?? KLING_MODEL
+  const qualidade = modelo === KLING_MODEL ? 'cinematic_kling' : 'cinematic_ai'
+  const source = fonteFilme()
+  if (opts.comTerceiraCena) {
+    source.duration = 15
+    source.elements.push({ type: 'video', track: 1, time: 10, duration: 5, source: 'https://v3.fal.media/files/clip2.mp4' })
+  }
+  const fonteMeta = L.core.filmSourceMetadata({ secret: SECRET, userId: DONO, renderId: RENDER, generationId: GEN, quality: qualidade, source })
   const db = fakeDb({
     events: [{ id: 'fonte-1', name: L.core.FILM_SOURCE_EVENT, user_id: DONO, path: '/api/compose', session_id: GEN, metadata: fonteMeta, created_at: '2026-10-27T10:00:00Z' }],
-    videos: [{ id: VIDEO, user_id: DONO, status: 'completed', render_id: RENDER, title: 'O farol', topic: 'farol', quality_mode: 'cinematic_ai', duration: 10, platform: 'TikTok', youtube_description: null, video_url: 'https://storage.example/original.mp4' }],
+    videos: [{ id: VIDEO, user_id: DONO, status: 'completed', render_id: RENDER, title: 'O farol', topic: 'farol', quality_mode: qualidade, duration: source.duration, credits_used: 15, platform: 'TikTok', youtube_description: null, video_url: 'https://storage.example/original.mp4' }],
   })
-  const log = { submits: [], renders: [], events: [] }
+  db.acao = opts.acao ?? 'entrega'
+  db.portoes = []
+  const log = { submits: [], renders: [], events: [], copias: [] }
   let t = Date.parse('2026-10-27T12:00:00Z')
   let owner = 0
   const d = {
@@ -152,17 +176,26 @@ function montarMundo(L, opts = {}) {
     now: () => t,
     random: () => 0.5,
     newOwner: () => `owner-${++owner}`,
-    loadClaim: async ({ userId, generationId }) => (generationId === GEN && userId === DONO ? { ok: true, claim: claimFilme() } : { ok: true, claim: null }),
+    loadClaim: async ({ userId, generationId }) => (generationId === GEN && userId === DONO ? { ok: true, claim: claimFilme(modelo) } : { ok: true, claim: null }),
     submitScene: async (model, input) => { log.submits.push({ model, input }); await Promise.resolve(); return `req-${log.submits.length}` },
     pollScene: async () => (opts.cenaFalha ? { status: 'failed', url: null, error: 'FAILED' } : { status: 'done', url: 'https://v3.fal.media/files/novo.mp4' }),
     submitRender: async (source) => { log.renders.push(source); return 'render-novo-1' },
     pollRender: async () => ({ status: 'succeeded', url: 'https://creatomate.example/novo.mp4', snapshotUrl: null, error: null, durationSeconds: 10 }),
-    persist: async () => ({ videoUrl: 'https://storage.example/novo.mp4', thumbnailUrl: null, measuredSeconds: 10 }),
+    persist: async (a) => { log.copias.push({ ...a, portoes: db.portoes.length }); return { videoUrl: 'https://storage.example/novo.mp4', thumbnailUrl: null, measuredSeconds: 10 } },
     deadUrls: async () => [],
     event: async (e) => { log.events.push(e); return true },
     avancar: (ms) => { t += ms },
   }
   return { d, db, log }
+}
+
+function entregaConferida(db, log, ids) {
+  return db.portoes.length === ids.length && log.copias.length === ids.length && ids.every((id, i) => {
+    const v = db.portoes[i], copia = log.copias[i]
+    return v.userId === DONO && v.superficie === 'film' && v.meta?.free_redo === true && v.meta.video_id === id &&
+      v.ref === 'render-novo-' + (i + 1) && v.videoUrl === 'https://creatomate.example/novo.mp4' &&
+      copia.portoes === i + 1 && copia.userId === DONO && copia.renderId === v.ref && copia.videoUrl === v.videoUrl
+  })
 }
 
 async function provas(L) {
@@ -220,6 +253,8 @@ async function provas(L) {
     await L.film.acompanharRefacaoFilme(falha.d, { userId: DONO, videoId: VIDEO })
     const evF = falha.log.events.find((e) => e.name === 'scene_redo_failed')
     return p.status === 202 && g1.body.estado === 'working' && g2.body.estado === 'done' &&
+      log.submits.length === 1 && log.submits[0].model === KLING_MODEL && log.submits[0].input.image_url === 'https://cdn.example/still1.jpg' &&
+      entregaConferida(db, log, [VIDEO]) &&
       req && req.userId === DONO && req.path === '/api/free-redo/film' && req.metadata.video_id === VIDEO && req.metadata.scene_index === 1 &&
       del && del.metadata.video_id === VIDEO && del.metadata.scene_index === 1 && del.metadata.ms === 180_000 && del.metadata.new_video_id === g2.body.new_video_id &&
       livres === 2 && !log.events.some((e) => e.name === 'scene_redo_failed') &&
@@ -253,16 +288,55 @@ async function provas(L) {
     const { d, log, db } = montarMundo(L)
     const x = await L.film.iniciarRefacaoFilme(d, { userId: OUTRO, videoId: VIDEO, sceneIndex: 0 })
     const g = await L.film.acompanharRefacaoFilme(d, { userId: OUTRO, videoId: VIDEO })
-    return x.status === 404 && g.status === 404 && log.submits.length === 0 && log.events.length === 0 && !db.tables.events.some((e) => e.name === L.core.FILM_ORDER_EVENT)
+    return x.status === 404 && g.status === 404 && x.body.motivo === 'video_nao_encontrado' && g.body.motivo === 'video_nao_encontrado' &&
+      !db.touched.has('events') && db.portoes.length === 0 && log.copias.length === 0 && log.submits.length === 0 && log.events.length === 0 && !db.tables.events.some((e) => e.name === L.core.FILM_ORDER_EVENT)
   })
 
   await tenta('B5', async () => {
     const { d, log } = montarMundo(L)
+    const consulta = await L.film.acompanharRefacaoFilme(d, { userId: DONO, videoId: VIDEO })
     const neg = await L.film.iniciarRefacaoFilme(d, { userId: DONO, videoId: VIDEO, sceneIndex: -1 })
     const longe = await L.film.iniciarRefacaoFilme(d, { userId: DONO, videoId: VIDEO, sceneIndex: 99 })
     const kling3 = await L.film.iniciarRefacaoFilme(d, { userId: DONO, videoId: VIDEO, sceneIndex: 2 })
+    // Mesmo presente na fonte assinada, a cena de outro motor continua de fora.
+    const t = montarMundo(L, { comTerceiraCena: true })
+    const tres = await L.film.acompanharRefacaoFilme(t.d, { userId: DONO, videoId: VIDEO })
+    const presente = await L.film.iniciarRefacaoFilme(t.d, { userId: DONO, videoId: VIDEO, sceneIndex: 2 })
     const texto = await L.film.iniciarRefacaoFilme(d, { userId: DONO, videoId: VIDEO, sceneIndex: '1' })
-    return [neg, longe, kling3, texto].every((x) => x.status === 400) && log.submits.length === 0 && !log.events.some((e) => e.name === 'scene_redo_requested')
+    return consulta.status === 200 && consulta.body.scenes.map(c => c.index).join() === '0,1' &&
+      tres.status === 200 && tres.body.scenes.map(c => c.index).join() === '0,1' && t.log.submits.length === 0 && t.log.events.length === 0 &&
+      [neg, longe, kling3, texto, presente].every((x) => x.status === 400 && x.body.motivo === 'cena_invalida') && log.submits.length === 0 && !log.events.some((e) => e.name === 'scene_redo_requested')
+  })
+
+  await tenta('B6', async () => {
+    for (const modelo of [SEED_MODEL, H3_MODEL]) {
+      const { d, db, log } = montarMundo(L, { modelo })
+      const alvo = { userId: DONO, videoId: VIDEO }
+      const g = await L.film.acompanharRefacaoFilme(d, alvo)
+      const p = await L.film.iniciarRefacaoFilme(d, { ...alvo, sceneIndex: 0 })
+      if (![g, p].every(x => x.status === 409 && x.body.motivo === 'sem_cena_refazivel' && x.body.estado === 'unavailable')) return false
+      if (db.tables.events.length !== 1 || db.tables.events[0].name !== L.core.FILM_SOURCE_EVENT || db.tables.videos.length !== 1 ||
+          db.portoes.length || log.submits.length || log.events.length || log.renders.length || log.copias.length) return false
+    }
+    return true
+  })
+
+  await tenta('B7', async () => {
+    for (const acao of ['espera', 'barra']) {
+      const { d, db, log } = montarMundo(L, { acao })
+      const alvo = { userId: DONO, videoId: VIDEO }
+      const p = await L.film.iniciarRefacaoFilme(d, { ...alvo, sceneIndex: 0 })
+      const montagem = await L.film.acompanharRefacaoFilme(d, alvo)
+      const g = await L.film.acompanharRefacaoFilme(d, alvo)
+      if (p.status !== 202 || montagem.body.estado !== 'working' || g.status !== 200 || db.portoes.length !== 1 ||
+          log.copias.length || db.tables.videos.length !== 1 || db.tables.events.filter(e => e.name === L.core.FILM_SOURCE_EVENT).length !== 1 ||
+          log.events.some(e => ['scene_redo_free_used', 'scene_redo_delivered', 'free_redo_delivered'].includes(e.name))) return false
+      const falhas = log.events.filter(e => e.name === 'scene_redo_failed')
+      if (acao === 'espera') {
+        if (g.body.estado !== 'working' || falhas.length) return false
+      } else if (g.body.status !== 'failed' || falhas.length !== 1 || falhas[0].metadata.reason !== 'content_safety_blocked') return false
+    }
+    return true
   })
 
   await tenta('C1', () => {
@@ -307,6 +381,8 @@ const NOMES = {
   B3: 'B3 1× por filme e idempotente: 2 cliques = 1 trava + 1 envio; entregue = 409 ja_usada',
   B4: 'B4 só o dono: outra conta 404, nada enviado, nenhum evento',
   B5: 'B5 cena validada: -1 / 99 / motor não coberto / texto = 400 sem envio',
+  B6: 'B6 Seedance→H3 e H3 direto recusados sem trava, vaga, envio ou evento',
+  B7: 'B7 portão da entrega em espera ou barra não copia o vídeo nem concede outra refação',
   C1: 'C1 fiação: painel só fala com /api/free-redo/film, dispara a troca, monta FORA das 3 saídas; gancho só em done; 16 línguas; sem preço',
 }
 for (const k of Object.keys(NOMES)) ok(real[k] === true, NOMES[k])
@@ -317,7 +393,7 @@ for (const k of Object.keys(NOMES)) ok(real[k] === true, NOMES[k])
 async function mutante(nome, L, alvo) {
   let r
   try { r = await provas(L) } catch { r = {} }
-  ok(r[alvo] === false, `${nome}: aplicou e ${alvo} ficou vermelho`)
+  ok(real[alvo] === true && r[alvo] === false, `${nome}: aplicou e ${alvo} ficou vermelho`)
 }
 await mutante('M1 espelho esquece o delivered', mutado(F.lib, "free_redo_delivered: SCENE_REDO_EVENTS.delivered,", ''), 'B1')
 await mutante('M2 servidor deixa de gravar o espelho', mutado(F.film, 'if (espelho) await d.event(', 'if (false) await d.event('), 'B1')
@@ -338,9 +414,15 @@ await mutante('M6 painel pinta sem direito', mutado(F.lib, "if (!e || e === 'una
     fs.readFileSync = (p, enc) => (posix(p).endsWith(rel) ? texto : original(p, enc))
     let r
     try { r = await provas(carregar(null)) } finally { fs.readFileSync = original }
-    ok(r.C1 === false, `${rel === F.exits ? 'M7 painel dentro das 3 saídas' : 'M8 gancho ouve fora da fase done'}: aplicou e C1 ficou vermelho`)
+    ok(real.C1 === true && r.C1 === false, `${rel === F.exits ? 'M7 painel dentro das 3 saídas' : 'M8 gancho ouve fora da fase done'}: aplicou e C1 ficou vermelho`)
   }
 }
+await mutante('M9 permite motor retirado', mutado(F.core, 'if (retiredVideoModel(vivo.model)) continue', 'if (false) continue'), 'B6')
+await mutante('M10 entrega apesar de barra', mutado(F.film, "if (nudez.acao === 'barra')", 'if (false)'), 'B7')
+await mutante('M11 entrega durante espera', mutado(F.film, "if (nudez.acao === 'espera')", 'if (false)'), 'B7')
+await mutante('M12 versão nova cobra crédito', mutado(F.film, 'credits_used: 0,', 'credits_used: 1,'), 'B2')
+await mutante('M13 aceita cena de outro motor', mutado(F.core, "if (typeof model !== 'string' || !CLASSIC.has(model)) continue", "if (typeof model !== 'string') continue"), 'B5')
+await mutante('M14 troca o índice solicitado pela primeira cena', mutado(F.film, 'const cena = cenas.find((x) => x.index === sceneIndex)', 'const cena = cenas[0]'), 'B5')
 
 console.log(`\n${pass} ok · ${fail} falha(s)`)
 process.exit(fail === 0 ? 0 : 1)
