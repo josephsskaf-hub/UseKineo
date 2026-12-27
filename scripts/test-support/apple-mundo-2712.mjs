@@ -34,6 +34,8 @@ export async function banco({ troca, semTeste = false, cru = false } = {}) {
   const fonte = (a) => { const t = ler(a); if (!troca || troca[0] !== a) return t; assert.equal(t.split(troca[1]).length, 2, `sem âncora única em ${a}: ${troca[1]}`); return t.replace(troca[1], () => troca[2]) }
   const pg = new (pglite())(); await pg.exec(RELOGIO)
   for (const p of bancoDoCredito()) await pg.exec(noRelogio(p))
+  // no Supabase, tudo o que nasce em public já vem liberado para os três papéis: quem fecha é a migração
+  for (const o of ['tables', 'functions', 'sequences']) await pg.exec(`alter default privileges in schema public grant all on ${o} to anon, authenticated, service_role`)
   await pg.exec("alter table auth.users add column if not exists created_at timestamptz default now()") // o Supabase tem; o retrato de 22/12 não trouxe
   await pg.exec(noRelogio(numaTransacao(fonte(CREDITO)))); if (!semTeste) await pg.exec(noRelogio(numaTransacao(fonte(TESTE))))
   return pg
@@ -71,7 +73,7 @@ function cliente(pg, papel, quem, espia = {}) {
       const onde = [], vals = []; let ordem = '', faixa = '', cols = '*'
       const c = {
         select(x) { cols = x; return c }, eq(k, v) { vals.push(v); onde.push(`${q(k)} = $${vals.length}`); return c }, in(k, v) { vals.push(v); onde.push(`${q(k)} = any($${vals.length})`); return c },
-        order(k) { ordem += `${ordem ? ', ' : ' order by '}${q(k)}`; return c }, range(a, b) { faixa = ` limit ${b - a + 1} offset ${a}`; return c },
+        limit(n) { faixa = ` limit ${n}`; return c }, order(k) { ordem += `${ordem ? ', ' : ' order by '}${q(k)}`; return c }, range(a, b) { faixa = ` limit ${b - a + 1} offset ${a}`; return c },
         async maybeSingle() { const r = await c; return { data: r.data?.[0] ?? null, error: r.error } },
         async insert(linha) { const ks = Object.keys(linha); return roda(`insert into public.${q(tabela)} (${ks.map(q).join(', ')}) values (${ks.map((_, i) => `$${i + 1}`).join(', ')})`, Object.values(linha)) },
         then(ok, falha) { return (async () => { const antes = await espia.le?.(tabela, cols); if (antes) return antes; const r = await roda(`select ${cols} from public.${q(tabela)}${onde.length ? ' where ' + onde.join(' and ') : ''}${ordem}${faixa}`, vals); await espia.leu?.(tabela, cols, r); return r })().then(ok, falha) },

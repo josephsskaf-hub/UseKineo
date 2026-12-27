@@ -135,6 +135,7 @@ function adminDe(db) {
         eq(c, v) { vals.push(v); onde.push(`${q(c)} = $${vals.length}`); return cadeia },
         is(c) { onde.push(`${q(c)} is null`); return cadeia },
         in(c, v) { vals.push(v); onde.push(`${q(c)} = any($${vals.length})`); return cadeia },
+        limit(n) { faixa = ` limit ${n}`; return cadeia },
         order(c) { ordem += `${ordem ? ', ' : ' order by '}${q(c)}`; return cadeia },
         range(a, b) { faixa = ` limit ${b - a + 1} offset ${a}`; return cadeia },
         update(patch) { mudar = patch; return cadeia },
