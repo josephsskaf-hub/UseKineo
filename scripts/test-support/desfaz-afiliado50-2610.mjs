@@ -776,14 +776,64 @@ const LAYERS = {
 }
 export const AFILIADO50_2610_ARQUIVOS = Object.keys(LAYERS)
 
+// 73135596d. Duas entregas posteriores mudaram os leitores dos próprios
+// guardiões. Só estas janelas podem mudar. O desfaz devolve a janela de
+// outubro COM o filtro posterior, inclusive no segundo acesso ao arquivo.
+const facts2512 = [
+  "// CONNECTOR-FACTS-2512 — 25/12/2026: a resposta de kineo_facts passou a sair de uma lista fechada. Só estas linhas podem diferir do texto daquela época.",
+  "const FATOS_2512 = {",
+  "  'app/api/mcp/route.ts': [",
+  "    [\"import { connectorFacts } from '@/lib/mcp/connectorFacts2512' // CONNECTOR-FACTS-2512\\n\", ''],",
+  "    ['    facts: () => connectorFacts(getKineoFacts() as unknown as Record<string, unknown>, Date.now()), // CONNECTOR-FACTS-2512 — lista fechada, com a data e a oferta de agora\\n', '    facts: () => getKineoFacts() as unknown as Record<string, unknown>,\\n'],",
+  "  ],",
+  "  'lib/mcp/kineoMcp.ts': [",
+  "    [\"const FACTS_ALWAYS = ['asOf'] as const // CONNECTOR-FACTS-2512 — o dia da leitura; era a data de conferência dos preços de concorrentes\\n\", \"const FACTS_ALWAYS = ['lastVerified'] as const\\n\"],",
+  "  ],",
+  "}",
+  "const semFatos2512 = (rel, source) => {",
+  "  if (!FATOS_2512[rel]) return source",
+  "  const texto = FATOS_2512[rel].reduce((t, [novo, antigo]) => (t.split(novo).length === 2 ? t.replace(novo, () => antigo) : t + '\\n// linha esperada não encontrada'), lf(source))",
+  "  return source.includes('\\r\\n') ? texto.replace(/\\n/g, '\\r\\n') : texto",
+  "}"
+].join('\n') + '\n'
+const muro0311 = "import { semMuroPrimeiroFilme0311 } from './test-support/desfaz-muro-primeiro-filme-0311.mjs' // KINEO-MURO-PRIMEIRO-FILME-0311 — [TRAVA 8.2 — \"vai\" do fundador 03/11]: a camada mais nova (o 1º filme nunca recusa) sai primeiro, pelo recibo exato" + '\n'
+function varianteLeitor2712(rel, source, hunks) {
+  let index, now, before, token
+  const fail = () => { throw Error('semAfiliado50_2610: variante incompleta ou misturada em ' + rel) }
+  if (rel === 'scripts/test-mcp-studio-2010.mjs' && source.includes('semFatos2512')) {
+    index = 1
+    token = facts2512
+    const op = "fs.readFileSync(path.join(ROOT,rel),'utf8')"
+    const other = "fs.readFileSync(path.join(ROOT, rel), 'utf8')"
+    now = hunks[index].now.replace('const raw =', () => token + 'const raw =')
+      .replace(op, 'semFatos2512(rel, ' + op + ')')
+    before = hunks[index].before.replace('const read =', () => token + 'const read =')
+      .replaceAll(other, 'semFatos2512(rel, ' + other + ')')
+  } else if (rel === 'scripts/test-verbatim-intocavel-2010.mjs' && source.includes('semMuroPrimeiroFilme0311')) {
+    index = 0
+    token = muro0311
+    const op = "readFileSync(join(RAIZ, p), 'utf8')"
+    const apply = line => line.replace(op, 'semMuroPrimeiroFilme0311(' + op + ', p)')
+    now = apply(hunks[index].now.replace('// KINEO-AFILIADO-50-2610:', () => token + '// KINEO-AFILIADO-50-2610:'))
+    before = apply(hunks[index].before.replace('\n\nconst RAIZ =', () => '\n' + token + '\nconst RAIZ ='))
+  } else return hunks
+  const count = part => source.split(part).length - 1
+  if (count(token) !== 1 || count(now) + count(before) !== 1 ||
+      count(hunks[index].now) || count(hunks[index].before)) fail()
+  const variant = [...hunks]
+  variant[index] = { now, before }
+  return variant
+}
+
 export function semAfiliado50_2610(rel, text) {
   rel = semK4Sempre0511(rel, text)
   text = semConsertos2710(text, rel) // KINEO-CONSERTOS-2710
   if (rel === 'scripts/test-paginas-ia-claras-2110.mjs' || rel === 'scripts/test-roteiro-curto-undo-2210.mjs') text = semEmAlta2610(semCronOrigem2610(text, rel), rel) // KINEO-CRON-ORIGEM-2610 · KINEO-EM-ALTA-2610 — camadas da main posteriores à leva saem antes (idempotente: sem a marca, volta igual)
-  const hunks = LAYERS[rel]
+  let hunks = LAYERS[rel]
   if (!hunks) return String(text).replace(/\r\n/g, '\n')
   text = semUpsellFilme152610(semLevaSobreIntegracao2610(text, rel), rel)
   let source = String(text).replace(/\r\n/g, '\n')
+  hunks = varianteLeitor2712(rel, source, hunks)
   const count = (part) => source.split(part).length - 1
   // A tree predating this delivery is unchanged. An edited or partial task
   // layer cannot take this path: every original context must match exactly.

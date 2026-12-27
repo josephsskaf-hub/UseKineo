@@ -11,6 +11,7 @@
 // Rodar: node scripts/test-recusa-botao-3110.mjs
 import { semFilmeGratisComeca0211 } from './test-support/desfaz-filme-gratis-comeca-0211.mjs' // KINEO-FILME-GRATIS-COMECA-0211 — [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]: a camada mais nova (GenerateClient: o clique do filme grátis começa o filme) sai primeiro, pelo recibo exato
 import fs from 'node:fs'
+import vm from 'node:vm'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { semMuroPrimeiroFilme0311 } from './test-support/desfaz-muro-primeiro-filme-0311.mjs' // KINEO-MURO-PRIMEIRO-FILME-0311 — [TRAVA 8.2 — "vai" do fundador 03/11]: a camada mais nova (o 1º filme nunca recusa) sai primeiro, pelo recibo exato
@@ -70,6 +71,38 @@ const CTX = (o = {}) => ({
   options: [15, 35, 60, 90], costFor: (d) => ({ 15: 7, 35: 15, 60: 25, 90: 35 })[d] ?? 99, credits: 100, duration: 15,
   scriptMode: 'verbatim', rawRoad: false, text: 'Create a 60-second video about the deepest cave on Earth.', ...o,
 })
+
+// O efeito da recusa e o do filme grátis têm um p.started cada um.
+// Exercitar a sequência do efeito da recusa isoladamente, sem React ou rede.
+function verificarDespacho(source) {
+  let sent = 0, clearedFirst = true, clock = 0
+  const pending = { current: null }
+  const run = vm.runInNewContext('(function(phase, error) {\n' + source + '\n})', {
+    recusaDespachoRef: pending,
+    Date: { now: () => clock },
+    isProcessingPhase: phase => phase === 'analyzing',
+    handleGenerateGuarded: () => { ++sent; clearedFirst = clearedFirst && pending.current === null },
+  }, { timeout: 1000 })
+  const begin = () => { pending.current = { at: clock, started: false } }
+  run('options', null)
+  begin()
+  run('options', null)
+  if (sent !== 0 || pending.current?.started !== false) return false
+  run('analyzing', null)
+  if (sent !== 0 || pending.current?.started !== true) return false
+  clock += 180_000
+  run('options', null)
+  run('options', null)
+  if (sent !== 1 || pending.current !== null || !clearedFirst) return false
+  for (const [phase, error, ms] of [['options', 'recusa', 0], ['failed', null, 0], ['options', null, 180_001]]) {
+    begin()
+    run('analyzing', null)
+    clock += ms
+    run(phase, error)
+    if (sent !== 1 || pending.current !== null) return false
+  }
+  return true
+}
 
 /** Todas as provas sobre um conjunto de fontes; devolve a lista de erros (vazia = verde). */
 async function checa(over = {}) {
@@ -194,6 +227,7 @@ async function checa(over = {}) {
   req(ap.split(begin).length === 2 && ap.split(end).length === 2 && ap.indexOf(end) > ap.indexOf(begin) &&
     /if \(!p\) return\s*\/\/[^\n]*\n\s*if \(Date.now\(\) - p.at > 180_000\) \{ recusaDespachoRef.current = null; return \}\s*\/\/[^\n]*\n\s*if \(isProcessingPhase\(phase\)\) \{ p\.started = true; return \}\s*\/\/[^\n]*\n\s*if \(!p\.started\) return\s*\/\/[^\n]*\n\s*recusaDespachoRef\.current = null\s*\/\/[^\n]*\n\s*if \(phase === 'options' && !error\) handleGenerateGuarded\(\)/.test(dispatch) &&
     dispatch.split('handleGenerateGuarded(').length === 2, 'E despacho único: só depois da reanálise começar, só em options, expira em 3 min')
+  req(verificarDespacho(dispatch), 'E ciclo real da recusa: espera, consome só uma vez, respeita erro e expiração')
   req(/fix\.code === 'retry_later'\) \{ setError\(null\); handleGenerateGuarded\(\); return \}/.test(ap), 'E retry_later = o mesmo Retry, guardado')
   req(/refusal_fix_clicked/.test(ap) && /refusal_fix_shown/.test(cli), 'E eventos refusal_fix_shown / refusal_fix_clicked')
   // (E) componente
@@ -229,13 +263,16 @@ const MUTANTES = [
   ['conserto com a duração velha', { [F.client]: cli.replace('scriptModeOverride: modo, targetSeconds: segundos }', 'scriptModeOverride: modo }') }],
   ['despacho sem esperar a reanálise', { [F.client]: cli.replace('if (!p.started) return // KINEO-RECUSA-BOTAO-3110', '// KINEO-RECUSA-BOTAO-3110') }],
   ['reanálise nunca sinaliza o início', { [F.client]: cli.replace('if (isProcessingPhase(phase)) { p.started = true; return } // KINEO-RECUSA-BOTAO-3110', 'if (isProcessingPhase(phase)) { return } // KINEO-RECUSA-BOTAO-3110') }],
+  ['despacho no erro da revisão', { [F.client]: cli.replace("if (phase === 'options' && !error) handleGenerateGuarded() // KINEO-RECUSA-BOTAO-3110", "if (phase === 'options') handleGenerateGuarded() // KINEO-RECUSA-BOTAO-3110") }],
+  ['expira a revisão um milissegundo cedo', { [F.client]: cli.replace("if (Date.now() - p.at > 180_000) { recusaDespachoRef.current = null;", "if (Date.now() - p.at >= 180_000) { recusaDespachoRef.current = null;") }],
   ['componente sem Cancel', { [F.comp]: comp.replace(/>\s*Cancel\s*</, '><') }],
   ['frase da rota mudou sem o cliente', { [F.duracao]: read(F.duracao).replace(/reads for about \$\{Math\.round\(checagem\.estSeconds\)\} seconds/, 'is about ${Math.round(checagem.estSeconds)} seconds long') }],
 ]
 for (const [nome, over] of MUTANTES) {
   const changed = Object.entries(over).every(([k, v]) => v !== read(k))
   const e = changed ? await checa(over) : ['(mutante não aplicou)']
-  ok(changed && e.length > 0, `mutante "${nome}" fica vermelho (${changed ? e.length + ' erro(s)' : 'NÃO APLICOU'})`)
+  const cycle = ['despacho sem esperar a reanálise', 'reanálise nunca sinaliza o início', 'despacho no erro da revisão', 'expira a revisão um milissegundo cedo'].includes(nome)
+  ok(changed && e.length > 0 && (!cycle || e.some(x => x.startsWith('E ciclo real da recusa'))), `mutante "${nome}" fica vermelho (${changed ? e.length + ' erro(s)' : 'NÃO APLICOU'})`)
 }
 
 console.log(`\n${pass} ok, ${fail} falha(s)`)

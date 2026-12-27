@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import ts from 'typescript'
-import { hollywoodSafetyChecks, storyModeChecks, sensitiveMutationChecks, kling4TextSafetyChecks } from './test-support/qualidade-sensitive-2910.mjs'
+import { hollywoodSafetyChecks, hollywoodRecordChecks, storyModeChecks, sensitiveMutationChecks, kling4TextSafetyChecks } from './test-support/qualidade-sensitive-2910.mjs'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rd = p => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
@@ -84,6 +84,8 @@ checa('caminho clássico: fecho repetido ganha variação antes de submeter', /c
 // of requiring the old unwrapped assignment. The exact supplier argument matters.
 await hollywoodSafetyChecks(cin)
 checa('caminho hollywood (Kling 3/H3/H3max/Omni/S25): textSafetySuffix em todo submit visual, fallback e retry; salvo intacto para retomada', true)
+await hollywoodRecordChecks(cin)
+checa('telemetria e retomada: prompt final, motor e última tentativa na cena certa, com mutantes', true)
 kling4TextSafetyChecks(cin)
 checa('Kling4 pago: compactador mantém proteção de texto do main, inclusive legenda/marca d’água/tela desfocada, dentro do payload final de 512', true)
 

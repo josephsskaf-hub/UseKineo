@@ -134,9 +134,17 @@ function s3(rota = rd(F.rota)) {
   const p = []
   const iRecusa = rota.search(/\n    if \(desenhoInfantil\.recusa\) \{/)
   const iVert = rota.indexOf('    if (desenhoInfantil.ativo) body.vertical = KIDS_NARRATION_VERTICAL')
-  const iVoz = rota.indexOf('    const vozCurta = (() => {')
+  // Desde 30/11, medir e ajustar são passos separados. A prova exige a
+  // vertical na PRIMEIRA medição e confere o fallback para a voz medida.
+  const base = "    const vozCurtaBase3011 = (() => { try { return vozDoFilmeCurto({ engine: body.engine, seconds: duration, narration: parsedScript.narration || prompt, vertical: typeof body.vertical === 'string' ? body.vertical : null, language: narrationLanguage.language }) } catch { return null } })()"
+  const iVoz = rota.indexOf(base)
+  const iAjuste = rota.indexOf('    const vozCurta = vozCurtaBase3011 && vozQueCabeLigada(')
+  const iUsa = rota.indexOf('? vozQueCabe(vozCurtaBase3011,', iAjuste)
+  const iReserva = rota.indexOf(': vozCurtaBase3011 // KINEO-VOZ-QUE-CABE-3011', iUsa)
   const iPersona = rota.indexOf('    const classicPersona = hollywoodPath ? null')
-  if (!(iRecusa > 0 && iVert > iRecusa && iVoz > iVert && iPersona > iVoz)) p.push('o vertical infantil não entra entre a recusa do desenho e a medida da voz')
+  if (!(iRecusa > 0 && iVert > iRecusa && iVoz > iVert && iAjuste > iVoz && iUsa > iAjuste && iReserva > iUsa &&
+        iPersona > iReserva && rota.split('    const vozCurtaBase3011 =').length === 2 &&
+        rota.slice(iPersona).startsWith("    const classicPersona = hollywoodPath ? null : (() => {\n      if (vozCurta) return vozCurta\n      try { return selectPersonaForScript(prompt, typeof body.vertical === 'string' && body.vertical.trim() ? body.vertical.trim().toLowerCase() : undefined,"))) p.push('o vertical infantil não entra entre a recusa do desenho e a medida da voz')
   if (rota.slice(iRecusa + 1, iVert).split('\n').length !== 2) p.push('o vertical infantil não está logo depois da recusa')
   const iNv = rota.indexOf('    if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada(vozCurta)\n')
   const k1 = rota.indexOf("    if (desenhoInfantil.ativo) response.kids_cartoon = kidsClaimField({ character: desenhoInfantil.personagem.id, captions: (body as { kids_captions?: unknown }).kids_captions !== false })")
@@ -245,7 +253,9 @@ mut('M2 voz infantil para todo filme', F.niche, "if (vertical === 'kids_story') 
 mut('M3 trilha infantil vira a de documentário', F.musica, "  if (input.vertical === 'kids_story') return { enabled: true, source: 'theme', emotion: 'kids', mood: 'nature', curatedFallback: true }", "  if (input.vertical === 'kids_story') return { enabled: true, source: 'theme', emotion: 'neutral', mood: 'nature', curatedFallback: true }", (s) => s2({ [F.musica]: s }))
 mut('M4 prompt infantil com bateria', F.musica, 'No drums, no heavy percussion, ', '', (s) => s2({ [F.musica]: s }))
 mut('M5 trilha infantil para todo filme', F.musica, "if (input.vertical === 'kids_story') return", "if (input.vertical !== 'zzz') return", (s) => s2({ [F.musica]: s }))
-mut('M6 vertical infantil depois da medida da voz', F.rota, /(    if \(desenhoInfantil\.ativo\) body\.vertical = KIDS_NARRATION_VERTICAL[^\n]*\n)([\s\S]*?)(    const vozCurta = \(\(\) => \{)/, (_m, a, b, c) => `${b}${c.replace('    const vozCurta', `${a}    const vozCurta`)}`, (s) => s3(s))
+mut('M6 vertical infantil depois da primeira medida da voz', F.rota, /(    if \(desenhoInfantil\.ativo\) body\.vertical = KIDS_NARRATION_VERTICAL[^\n]*\n)([\s\S]*?    const vozCurtaBase3011 = [^\n]*\n)/, '$2$1', (s) => s3(s))
+mut('M6b primeira medida perde a vertical', F.rota, /(    const vozCurtaBase3011 = [^\n]*?vertical: )typeof body\.vertical === 'string' \? body\.vertical : null/, '$1null', (s) => s3(s))
+mut('M6c o ajuste descarta a voz medida', F.rota, ': vozCurtaBase3011 // KINEO-VOZ-QUE-CABE-3011', ': null // KINEO-VOZ-QUE-CABE-3011', (s) => s3(s))
 mut('M7 claim sem a legenda do botão', F.rota, ".kids_captions !== false })", ".kids_captions === 123 })", (s) => s3(s))
 mut('M8 vertical infantil para todo filme', F.rota, '    if (desenhoInfantil.ativo) body.vertical = KIDS_NARRATION_VERTICAL', '    if (true) body.vertical = KIDS_NARRATION_VERTICAL', (s) => s3(s))
 mut('M9 trilha a 12% no desenho', F.lib, "export const KIDS_MUSIC_VOLUME = '8%'", "export const KIDS_MUSIC_VOLUME = '12%'", (s) => s4(undefined, s))

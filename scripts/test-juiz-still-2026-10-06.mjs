@@ -283,12 +283,21 @@ async function verificacoes(over = {}) {
     const iPost = i('            id = await submitToFalWithOneRetry(', iAncora)
     const iNarr = i('          const inNarratorWorld = envSig.length > 8')
     const iJuizAmb = i("            const ambienteJulgado = await juizStillCena({ idx, url: anchors.environmentUrl, origem: 'ambiente', cenas: s25Plano?.cenas ?? null })")
-    const iAnchorUrl = i('          const anchorUrl = estrelaHollywood[idx] ? estrelaHollywood[idx] : anchors')
+    const iAnchorUrl = i("          let anchorUrl = ancoraHerdadaDaCena(qualidadeHerdada, hs.dialogueLine ?? hs.voiceover ?? '', hs.prompt, fichasDaQualidade(hs.prompt, hs.dialogueLine ?? hs.voiceover ?? '')) ?? (estrelaHollywood[idx] ? estrelaHollywood[idx] : anchors")
+    const iAmbiente = i('              : inNarratorWorld ? anchors.environmentUrl : undefined', iAnchorUrl)
     const iResumo = i("name: JUIZ_STILL_RESUMO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId")
     const iPad = i('      while (hRequestIds.length < plan.scenes.length) {')
     v('rota: fecho antes do laço; juiz do still depois do still do S25 e ANTES do Omni, da âncora e do POST do vídeo', iFecho > 0 && iFecho < iLaco && iStillS25 > iLaco && iJuizCena > iStillS25 && iJuizCena < iOmni && iOmni < iAncora && iAncora < iPost)
-    v('rota: juiz da foto de ambiente entre inNarratorWorld e a escolha da âncora; resumo depois do laço, antes do acolchoamento', iNarr > iLaco && iJuizAmb > iNarr && iJuizAmb < iAnchorUrl && iResumo > iPost && iResumo < iPad)
+    v('rota: juiz da foto de ambiente entre inNarratorWorld e a escolha da âncora; resumo depois do laço, antes do acolchoamento', iNarr > iLaco && iJuizAmb > iNarr && iJuizAmb < iAnchorUrl && iAmbiente > iAnchorUrl && iAmbiente < iStillS25 && iResumo > iPost && iResumo < iPad)
   }
+  // 29/10 separou a qualidade herdada da referência do ambiente. O material
+  // de Boston não traz elenco salvo. Executamos o seletor real também com um
+  // quadro herdado e a trava real de estilo com a mesma âncora nos dois ramos.
+  const { ancoraHerdadaDaCena } = carrega(src('lib/cinematic/filmQualityReference.ts'))
+  const styleLockSource = fatia(src('lib/cinematic/filmQuality.ts'), 'export function travarEstiloDoFilme(', '\n}\n', true)
+  if (!styleLockSource) { v('rota: função de trava de estilo presente', false); return V }
+  const { travarEstiloDoFilme } = carrega(styleLockSource, { escopo: { applyStyleAnchor: SS.applyStyleAnchor } })
+  const styleAnchor = SS.deriveStyleAnchor(ROTEIRO, ESTILO, 'photoreal')
   const corpoFecho = fatia(R, "      // ═══ KINEO-JUIZ-STILL-2026-10-06 [TRAVA 8.2 — vai do fundador 06/10 'vai juiz'] — o juiz da FOTO-BASE antes de animar ═══", '        : null // KINEO-JUIZ-STILL-2026-10-06\n', true)
   const corpoCena = fatia(R, "          const envSig = (plan.environmentSheet ?? '').trim().toLowerCase().slice(0, 24)", '          submittedPrompt = scenePrompt', true)
   const corpoResumo = fatia(R, '      // KINEO-JUIZ-STILL-2026-10-06 — o resumo do juiz da foto-base por filme', '\n\n      // Keep every response array parallel to plan.scenes.', false)
@@ -296,12 +305,12 @@ async function verificacoes(over = {}) {
   let monta, cena, resumo
   try {
     monta = carrega(`export function monta(ctx: any) {\n  const { family, plan, hSceneAnchors, generationSeed, generateCinematicSceneStill, writeServerEvent, user, generationId, juizStillLigado, novoFilmeDoJuiz, julgarFotoBase, anterioresDoJuiz, JUIZ_STILL_EVENTO, ambienteComEpoca, console } = ctx\n${corpoFecho}\n  return { juizStillFilme, juizStillCena }\n}`).monta
-    cena = carrega(`export async function cena(ctx: any) {\n  const { hs, idx, plan, family, hSceneAnchors, estrelaHollywood, generateCinematicSceneStill, generationSeed, OMNI_STILL_RETRY_BUDGET_MS, cinematicSceneModel, writeServerEvent, user, generationId, eraSuffix, fidelidadeRelato, garantirAcaoCentral, silenciarFalaNoPrompt, s25Plano, montarPromptS25, montarContrato, aplicarContrato, severidadeDe, proibidosPorModo, formatoVisual, contratoRelato, textSafetySuffix, console, juizStillCena } = ctx\n  let anchors = ctx.anchors\n  let omniStillRetryMs = 0\n  let sceneModel = ''\n  let submittedPrompt = ''\n${corpoCena}\n  return { submittedPrompt, ancora: hSceneAnchors[idx], anchors }\n}`).cena
+    cena = carrega(`export async function cena(ctx: any) {\n  const { hs, idx, plan, family, hSceneAnchors, estrelaHollywood, generateCinematicSceneStill, generationSeed, OMNI_STILL_RETRY_BUDGET_MS, cinematicSceneModel, writeServerEvent, user, generationId, eraSuffix, fidelidadeRelato, garantirAcaoCentral, silenciarFalaNoPrompt, s25Plano, montarPromptS25, montarContrato, aplicarContrato, severidadeDe, proibidosPorModo, formatoVisual, contratoRelato, textSafetySuffix, console, juizStillCena, ancoraHerdadaDaCena, qualidadeHerdada, fichasDaQualidade, criticoHCena, styleAnchor, travarEstiloDoFilme } = ctx\n  let anchors = ctx.anchors\n  let omniStillRetryMs = 0\n  let sceneModel = ''\n  let submittedPrompt = ''\n${corpoCena}\n  return { submittedPrompt, ancora: hSceneAnchors[idx], anchors }\n}`).cena
     resumo = carrega(`export async function resumo(ctx: any) {\n  const { juizStillFilme, resumoDoJuizStill, plan, generationId, writeServerEvent, JUIZ_STILL_RESUMO_EVENTO, user, family, console } = ctx\n${corpoResumo}\n}`).resumo
   } catch (e) { v(`rota: fatias transpilam (${e.message})`, false); return V }
 
   /** O filme de Boston pelas fatias reais: fecho do juiz → cena a cena (âncora + still + juiz + montagem) → resumo. */
-  const rodaFilme = async ({ family = 's25', respostas = [], julgarQuebra = false, estrela = [null, null, null], ancoras = { portraitUrl: 'RETRATO', environmentUrl: AMBIENTE_URL } } = {}) => {
+  const rodaFilme = async ({ family = 's25', respostas = [], julgarQuebra = false, qualidadeHerdada = null, estrela = [null, null, null], ancoras = { portraitUrl: 'RETRATO', environmentUrl: AMBIENTE_URL } } = {}) => {
     const plan = { scenes: CENAS.map((s) => ({ ...s })), characterSheet: '', environmentSheet: AMBIENTE, styleSheet: ESTILO }
     const s25Plano = family === 's25' ? S.planejarCenasS25({ cenas: plan.scenes.map((s) => ({ prompt: s.prompt, voiceover: s.voiceover, type: s.type })), roteiro: `${ROTEIRO} ${plan.scenes.map((s) => s.voiceover).join(' ')}`, characterSheet: '', styleSheet: ESTILO, idioma: 'en' }) : null
     if (s25Plano) for (const c of s25Plano.cenas) if (c) plan.scenes[c.indice].prompt = c.prompt
@@ -332,6 +341,7 @@ async function verificacoes(over = {}) {
         cinematicSceneModel: (fam, t, a) => `${fam}/${a ? 'i2v' : 't2v'}`, writeServerEvent, user: { id: 'u' }, generationId: GEN, eraSuffix: ERA,
         fidelidadeRelato: [], garantirAcaoCentral: F.garantirAcaoCentral, silenciarFalaNoPrompt: F.silenciarFalaNoPrompt, s25Plano, montarPromptS25: S.montarPromptS25,
         montarContrato: ST.montarContrato, aplicarContrato: ST.aplicarContrato, severidadeDe: ST.severidadeDe, proibidosPorModo: VMO.proibidosPorModo,
+        ancoraHerdadaDaCena, qualidadeHerdada, fichasDaQualidade: () => [], criticoHCena: null, styleAnchor, travarEstiloDoFilme,
         formatoVisual: { modo: 'documentary_faceless' }, contratoRelato: [], textSafetySuffix: SS.textSafetySuffix, console: silencioso, juizStillCena,
       })
       anchors = r.anchors
@@ -357,6 +367,15 @@ async function verificacoes(over = {}) {
     v('S25 Boston: a foto de ambiente refeita continua o LUGAR VAZIO (environmentSheet + época + plano de estabelecimento), nunca a ação da cena', b.regeracoes[0].scenePrompt.startsWith(AMBIENTE) && b.regeracoes[0].scenePrompt.endsWith('An empty, quiet establishing view of the place.') && !/towering|tank/i.test(b.regeracoes[0].scenePrompt) && JSON.stringify(b.pedidos[0]).includes(`What the shot must show: ${AMBIENTE}`))
     v('S25 Boston: a foto nova da cena 3 (texto) pede superfícies lisas e não nomeia a placa', b.regeracoes[1].scenePrompt.includes('Every surface plain and unmarked.') && !/\bsigns?\b|\bshop\b/i.test(b.regeracoes[1].scenePrompt))
     v('S25 Boston: o juiz vê a foto anterior a partir da cena 2 (a foto NOVA do ambiente) e a época de cada cena (1919) em todas', b.pedidos.length === 5 && JSON.stringify(b.pedidos[2]).includes('regen://1') && JSON.stringify(b.pedidos[0]).includes('Era and place: Boston, 1919') && b.pedidos.every((p) => /Era and place: [^"\\]*1919/.test(JSON.stringify(p))))
+    const ref = 'https://example.invalid/reuso-2.png'
+    const herdado = await rodaFilme({ respostas: [R_OK_88, R_OK_90], qualidadeHerdada: {
+      characters: [], characterReferences: [], approvedStills: [
+        { url: ref, voiceover: CENAS[1].voiceover, prompt: CENAS[1].prompt, characterNames: [] }
+      ],
+    } })
+    v('a ação aprovada na cena 2 usa a foto herdada sem gerar ou julgar outro still', herdado.hSceneAnchors[1] === ref &&
+      !herdado.eventos.some(e => e.name === L.JUIZ_STILL_EVENTO && e.metadata.cena === 2))
+    v('o estilo travado chega aos três prompts de vídeo', b.enviados.length === 3 && b.enviados.every(p => p.startsWith('Film visual medium: ' + styleAnchor.lookPhrase + '. ')))
     const ev = b.eventos.filter((e) => e.name === L.JUIZ_STILL_EVENTO)
     v('evento juiz_still por foto: generation_id, veredito, motivo, regerou?, custo estimado, ms (session_id = geração)', ev.length === 3 && ev.every((e) => e.sessionId === GEN && e.metadata.generation_id === GEN && e.metadata.family === 's25' && typeof e.metadata.custo_usd === 'number' && e.metadata.custo_usd > 0 && typeof e.metadata.ms === 'number' && typeof e.metadata.regerou === 'boolean' && ['OK', 'REJECT'].includes(e.metadata.veredito)) && ev[0].metadata.origem === 'ambiente' && ev[0].metadata.motivo === 'arranha-céus de vidro em Boston 1919' && ev[0].metadata.regerou === true && ev[2].metadata.escolhida === 'original')
     const rs = b.eventos.find((e) => e.name === L.JUIZ_STILL_RESUMO_EVENTO)
@@ -444,7 +463,8 @@ async function verificacoes(over = {}) {
     // a linha do quadro, renderizada de verdade (as funções da página, de corDaNota até a página)
     const pg = src(PAGINA)
     const corpoPg = fatia(pg, 'function corDaNota(', 'export default async function AdminCoerenciaPage', false)
-    const P = carrega(`${corpoPg}\nexport { Linha, JuizDaFoto }`, { tsx: true, mapa: { 'react/jsx-runtime': jsxRuntime }, escopo: { ENGINE_LABEL: { cinematic_s25: 'Seedance 2.5', cinematic_hollywood: 'Kling 3' }, ROTULO_CRITERIO: L.ROTULO_CRITERIO, PedirFeedback: () => null } })
+    const labels = carrega(src('lib/engineLabel.ts'), { mapa: { './cinematic/geminiNaEsteiraChave2511': carrega(src('lib/cinematic/geminiNaEsteiraChave2511.ts')) } })
+    const P = carrega(`${corpoPg}\nexport { Linha, JuizDaFoto }`, { tsx: true, mapa: { 'react/jsx-runtime': jsxRuntime }, escopo: { ...labels, ENGINE_LABEL: { cinematic_s25: 'Seedance 2.5', cinematic_hollywood: 'Kling 3' }, ROTULO_CRITERIO: L.ROTULO_CRITERIO, PedirFeedback: () => null } })
     const html = ReactDOMServer.renderToStaticMarkup(React.createElement(P.Linha, { r: s25 }))
     v('aba: a linha do filme mostra o juiz ao lado da nota (selo 📷 2✗/3) e o detalhe (fotos, recusadas, refeitas, custo, motivos e desfecho)', html.includes('data-kineo="juiz-still-selo"') && html.includes('2✗/3') && html.includes('data-kineo="juiz-still"') && html.includes('Juiz da foto-base') && html.includes('3 fotos julgadas') && html.includes('2 recusadas') && html.includes('2 refeitas') && html.includes('foto de ambiente') && html.includes('anacronismo') && html.includes('arranha-céus de vidro em Boston 1919') && html.includes('foto nova aprovada') && html.includes('as duas recusadas — seguiu a original') && html.includes('US$ 0.0'))
     const htmlK3 = ReactDOMServer.renderToStaticMarkup(React.createElement(P.Linha, { r: k3 }))
@@ -510,6 +530,8 @@ const mutants = [
   ['T7 o resumo do filme não é gravado', ROTA, '          await writeServerEvent({ name: JUIZ_STILL_RESUMO_EVENTO,', '          void ({ name: JUIZ_STILL_RESUMO_EVENTO,'],
   ['T9 a foto de ambiente é refeita com a ação da cena (pode pôr gente)', ROTA, "              prompt: ambienteJ ? `${ambienteComEpoca(ambienteJ, s25J?.epoca ?? '')}. An empty, quiet establishing view of the place.` : cenaJ.prompt,", '              prompt: cenaJ.prompt,'],
   ['T8 a estrela vira alvo do juiz', ROTA, " && inNarratorWorld && !estrelaHollywood[idx] && anchors.environmentUrl", ' && inNarratorWorld && anchors.environmentUrl'],
+  ['T10 ignora o quadro herdado da ação', ROTA, "let anchorUrl = ancoraHerdadaDaCena(qualidadeHerdada, hs.dialogueLine", "let anchorUrl = ancoraHerdadaDaCena(null, hs.dialogueLine"],
+  ['T11 não trava o estilo do prompt', ROTA, 'scenePrompt = travarEstiloDoFilme(scenePrompt + textSafetySuffix(scenePrompt), styleAnchor)', 'scenePrompt = scenePrompt + textSafetySuffix(scenePrompt)'],
   ['A1 a linha da aba perde o juiz', ADMIN, '      juiz_still: gen ? juizByGen.get(gen) ?? null : null,', '      juiz_still: null,'],
   ['A2 a aba lê o evento errado', ADMIN, ".eq('name', JUIZ_STILL_RESUMO_EVENTO)", ".eq('name', 'juiz_still_x')"],
   ['A3 o wrapper para na primeira página e esconde o juiz', LEITURA, 'if (data.length < POSTGREST_PAGE_SIZE) return', 'if (true) return'],

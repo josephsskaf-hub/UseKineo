@@ -93,6 +93,7 @@ checa('base: só o Kling tinha todas as cenas (o Veo parava em 6)', blocoBase?.i
 checa('HEAD: pool de 3 stills em paralelo e janela de 12 s por imagem inalterados', blocoNovo?.includes('const STILL_POOL = 3') === true && blocoNovo?.includes('const STILL_POLL_WINDOW_MS = 12_000') === true)
 checa('a rota tem maxDuration = 300 (60 s de stills + despacho paralelo do Veo cabem)', /export const maxDuration = 300\b/.test(rota))
 
+const { ancoraHerdadaDaCena } = roda(rd('lib/cinematic/filmQualityReference.ts'))
 function harnessAncora(bloco) {
   return `
 async function fatiaAncora(ctx) {
@@ -103,18 +104,20 @@ async function fatiaAncora(ctx) {
   const KLING_CREDIT_COST = 50
   let providerSubmissionMayExist = false
   const sceneStills = new Array(scenes.length).fill(null)
-  // Filme novo, sem ficha, imagem herdada ou chamadas ao avaliador.
+  // Sem ficha ou crítico. O seletor real decide se há uma âncora anterior aproveitável.
+  const qualidadeFilme = { gerarFolha: false }, estrelaAtiva = false
+  let bancoProvaStillsFlux = -1
   const user = { email: null }, velocidadeLigada = () => false, FOLHA_ADIANTADA_3011 = 'off'
-  const combinam2612 = false, lerFolhas2612 = false, qualidadeHerdada = null
-  const fichasDaQualidade = () => [], ancoraHerdadaDaCena = () => null
+  const combinam2612 = false, lerFolhas2612 = false, qualidadeHerdada = ctx.qualidadeHerdada
+  const fichasDaQualidade = () => [], ancoraHerdadaDaCena = ctx.ancoraHerdadaDaCena
   const modoDoCriticoDoStill = () => 'off', visualParaImagemOuReserva = prompt => prompt
 ${bloco}
-  return { sceneStills, providerSubmissionMayExist }
+  return { sceneStills, gerados: bancoProvaStillsFlux, providerSubmissionMayExist }
 }
 exports.fatiaAncora = fatiaAncora
 `
 }
-async function simula(bloco, { anchorEngine, planos, msPorStill = 3000 }) {
+async function simula(bloco, { anchorEngine, planos, msPorStill = 3000, qualidadeHerdada = null, falas = [] }) {
   const { fatiaAncora } = roda(harnessAncora(bloco))
   const relogio = { t: 1_000_000 }
   let emVoo = 0
@@ -129,14 +132,14 @@ async function simula(bloco, { anchorEngine, planos, msPorStill = 3000 }) {
     emVoo--
     return `still:${args.scenePrompt}`
   }
-  const scenes = Array.from({ length: planos }, (_, i) => ({ voiceover: `fala ${i + 1}` }))
+  const scenes = Array.from({ length: planos }, (_, i) => ({ voiceover: falas[i] ?? `fala ${i + 1}` }))
   const classicScenePrompts = scenes.map((_, i) => `p${i + 1}`)
   const r = await fatiaAncora({
     anchorEngine, scenes, classicScenePrompts, generationSeed: 7, aspectRequested: '9:16', generationId: 'g1',
-    generateCinematicSceneStill, Date: { now: () => relogio.t },
+    generateCinematicSceneStill, qualidadeHerdada, ancoraHerdadaDaCena, Date: { now: () => relogio.t },
   })
   const stills = r.sceneStills.filter(Boolean).length
-  return { stills, sceneStills: r.sceneStills, chamadas, maxEmVoo, providerSubmissionMayExist: r.providerSubmissionMayExist, decorridoMs: relogio.t - 1_000_000 }
+  return { stills, gerados: r.gerados, sceneStills: r.sceneStills, chamadas, maxEmVoo, providerSubmissionMayExist: r.providerSubmissionMayExist, decorridoMs: relogio.t - 1_000_000 }
 }
 
 // Também rodar o HEAD sem nenhum desfaz. O Seedance de hoje ganhou todas as cenas.
@@ -145,6 +148,34 @@ const nove = await simula(vivo, { anchorEngine: 'veo', planos: 9, msPorStill: 12
 const treze = await simula(vivo, { anchorEngine: 'veo', planos: 13, msPorStill: 12_000 })
 checa('Veo atual sem desfaz: 9 em 36 s, 13 em 60 s e pool de três', nove.stills === 9 && nove.decorridoMs === 36_000 && treze.stills === 13 && treze.decorridoMs === 60_000 && treze.maxEmVoo === 3)
 checa('Seedance atual sem desfaz: todas as 9 cenas', (await simula(vivo, { anchorEngine: 'seedance', planos: 9 })).stills === 9)
+// A sexta leva não pode começar exatamente no prazo de 60 s. Os cinco lotes anteriores
+// mantêm cena, seed, enquadramento e janela. O quadro 16 segue disponível para t2v.
+const naFronteira = bloco => simula(bloco, { anchorEngine: 'veo', planos: 16, msPorStill: 12_000 })
+const limite = await naFronteira(vivo)
+checa('Veo atual: limite de 60 s e três simultâneas, sem começar a 16ª', limite.maxEmVoo === 3 &&
+  limite.providerSubmissionMayExist === true && limite.decorridoMs === 60_000 &&
+  limite.stills === 15 && limite.gerados === 15 && limite.chamadas.length === 15 &&
+  limite.sceneStills.length === 16 && limite.sceneStills[15] === null &&
+  limite.chamadas.every((c, i) => c.scenePrompt === 'p' + (i + 1) && c.seed === 7 && c.aspect === '9:16' &&
+    c.pollWindowMs === 12_000 && limite.sceneStills[i] === 'still:' + c.scenePrompt))
+const prazoInclusivo = vivo.replace('start < anchorCount && Date.now() < stillDeadline', 'start < anchorCount && Date.now() <= stillDeadline')
+const excedeu = await naFronteira(prazoInclusivo)
+checa('mutante: aceitar o instante limite abre indevidamente uma sexta leva', prazoInclusivo !== vivo &&
+  excedeu.chamadas.length === 16 && excedeu.sceneStills[15] === 'still:p16' && excedeu.decorridoMs === 72_000)
+const cenaHerdada = 'The brass key drops into the fountain.'
+const urlHerdada = 'https://example.invalid/approved.png'
+const herda = bloco => simula(bloco, { anchorEngine: 'veo', planos: 3,
+  falas: ['Rain falls outside the station.', cenaHerdada, 'The empty train arrives.'],
+  qualidadeHerdada: { characters: [], characterReferences: [], approvedStills: [
+    { voiceover: cenaHerdada, prompt: 'A key above the fountain.', url: urlHerdada, characterNames: [] }
+  ] } })
+const misto = await herda(vivo)
+checa('Veo atual: só a segunda fala herda o quadro, duas chamadas e dois stills gerados', misto.gerados === 2 &&
+  eqJ(misto.sceneStills, ['still:p1', urlHerdada, 'still:p3']) && eqJ(misto.chamadas.map(c => c.scenePrompt), ['p1', 'p3']))
+const ignoraHeranca = vivo.replace('const url = inheritedUrl ?? await generateCinematicSceneStill(', 'const url = await generateCinematicSceneStill(')
+const repetiu = await herda(ignoraHeranca)
+checa('mutante: descartar a herança provoca uma terceira chamada e substitui a foto aprovada',
+  ignoraHeranca !== vivo && repetiu.chamadas.length === 3 && repetiu.sceneStills[1] === 'still:p2')
 const novoV9 = await simula(blocoNovo, { anchorEngine: 'veo', planos: 9 })
 const novoV12 = await simula(blocoNovo, { anchorEngine: 'veo', planos: 12 })
 const novoV13 = await simula(blocoNovo, { anchorEngine: 'veo', planos: 13 })

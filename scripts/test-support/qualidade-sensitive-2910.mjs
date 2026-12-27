@@ -100,6 +100,7 @@ export async function hollywoodDispatch(route, { family = 'hollywood', type = 's
     dispatchBodies.set(route, compile(`${func(route, 'isTransientSubmitError')}\n${func(route, 'submitToFalWithOneRetry')}\nreturn (async () => { ${loops[0]} })()`))
   }
   const calls = [], hostCalls = [], context = { submittedPrompts: [], planoDasCenas: [], ultimaRecusa: null }
+  const samples = []
   const plan = { scenes: [{ index: 1, type, prompt: visual, voiceover: type === 'dialogue' ? '' : 'An airline ticket rests on a table.', dialogueLine: type === 'dialogue' ? 'This is the ticket.' : undefined, seconds: 5 }], environmentSheet: '', characterSheet: '', styleSheet: '', stylized: false }
   const globals = {
     ...loadSensitivePure('lib/cinematic/planoGravado.ts'), hSceneFalInputs: [],
@@ -122,7 +123,16 @@ export async function hollywoodDispatch(route, { family = 'hollywood', type = 's
     hSceneAnchors: [], hHostAttempts: new Map(), hHeldByPolicy: new Set(), hRequestIds: [], hDispositions: [], hRecusas: [], hModels: [], hEngines: [], hSubmittedPrompts: [],
     fidelidadeRelato: [], contratoRelato: [], cinematicSubmissionUncertain: false, providerSubmissionMayExist: false,
     FalQueueSubmitError: SubmitError, console: quiet, setTimeout: fn => fn(),
-    submitToFal: async (...args) => { calls.push(args); if (retry && calls.length === 1) throw new SubmitError('fixture transient'); return 'fixture-job' },
+    // Mesma ordem de submitToFal: registra cada tentativa antes de submeter.
+    // O objeto é sintético. Só sua identidade e sua posição são verificadas aqui.
+    submitToFal: async (...args) => {
+      calls.push(args)
+      const sample = Object.freeze({ attempt: calls.length, prompt: args[0] })
+      samples.push(sample)
+      args[9]?.(sample)
+      if (retry && calls.length === 1) throw new SubmitError('fixture transient')
+      return 'fixture-job'
+    },
   }
   await new Function(...Object.keys(globals), dispatchBodies.get(route))(...Object.values(globals))
   if (calls.length) {
@@ -130,7 +140,36 @@ export async function hollywoodDispatch(route, { family = 'hollywood', type = 's
     assert.equal(context.planoDasCenas[0]?.prompt, final.slice(0, 700).join(''), 'telemetria contém o prompt enviado')
     assert.equal(context.planoDasCenas[0]?.prompt_chars, final.length, 'tamanho em pontos de código')
   }
-  return { calls, hostCalls, recorded: globals.hSubmittedPrompts }
+  return { calls, hostCalls, recorded: globals.hSubmittedPrompts, samples, captured: globals.hSceneFalInputs, context }
+}
+
+// Mesmo laço e mesma retentativa da rota. Os três registros têm contratos distintos:
+// amostra curta no evento, descrição da cena e objeto integral de retomada.
+export async function hollywoodRecordChecks(route) {
+  const record = async source => {
+    const r = await hollywoodDispatch(source, { retry: true, visual: 'An airline ticket rests on a table beside a small blue suitcase. The sun casts a long shadow across the polished wooden floor.' })
+    assert.equal(r.calls.length, 2, 'registro: uma falha transitória e uma nova tentativa')
+    const [prompt, model] = r.calls[1]
+    assert(prompt.length > 240, 'a cena de controle deve ultrapassar a amostra curta')
+    assert.equal(r.context.submittedPrompts[0], prompt.slice(0, 240), 'amostra de 240 caracteres do argumento efetivo')
+    assert.equal(r.context.planoDasCenas.length, 1, 'uma única cena após repetir')
+    assert.equal(r.context.planoDasCenas[0].i, 0, 'primeira cena no índice zero')
+    assert.equal(r.context.planoDasCenas[0].engine, model, 'modelo da cena enviada')
+    assert.equal(r.captured.length, 1, 'uma entrada de retomada por cena')
+    assert.strictEqual(r.captured[0], r.samples[1], 'retomada conserva a tentativa mais recente')
+    assert.notStrictEqual(r.captured[0], r.samples[0], 'não reaproveita a primeira tentativa')
+  }
+  await record(route)
+  const annotation = 'anotarCena(ctxDespacho().planoDasCenas, { i: hs.index - 1, engine: sceneModel, hint: null, prompt: submittedPrompt })'
+  assert.equal(route.split(annotation).length, 3, 'anotação da recusa ambígua e do caminho comum')
+  const truncated = route.replaceAll(annotation, annotation.replace('prompt: submittedPrompt', 'prompt: submittedPrompt.slice(0, 240)'))
+  await assert.rejects(() => record(truncated), /telemetria contém o prompt enviado/)
+  const wrongModel = route.replaceAll(annotation, annotation.replace('engine: sceneModel', "engine: 'wrong-model'"))
+  await assert.rejects(() => record(wrongModel), /modelo da cena enviada/)
+  const onInput = 'input => { hSceneFalInputs[idx] = input }'
+  assert.equal(route.split(onInput).length, 2, 'registro do objeto de retomada')
+  const firstOnly = route.replace(onInput, 'input => { hSceneFalInputs[idx] ??= input }')
+  await assert.rejects(() => record(firstOnly), /retomada conserva a tentativa mais recente/)
 }
 
 export async function hollywoodSafetyChecks(route) {

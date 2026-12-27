@@ -476,6 +476,11 @@ if (process.argv.includes('--mutants')) {
   const files = [
     'lib/madeWithKineo.ts', 'lib/madeWithKineoServer.ts', 'lib/madeWithKineoCopy.ts', 'lib/engineLabel.ts',
     'lib/internalAccounts.ts', 'lib/publicVideos.ts', 'lib/indexnow.ts', 'components/MadeWithKineo.tsx',
+    // Mirror the actual runtime imports in the isolated tree, including the
+    // editor's arrival and release policies and the real attribution helpers.
+    'lib/videoShare.ts', 'lib/growth/filmLinkAfterDownload.ts', 'lib/cinematic/geminiNaEsteiraChave2511.ts',
+    'lib/create/entry.ts', 'lib/create/release.ts', 'lib/create/clipNaMolduraRelease.ts',
+    'lib/create/publicFilmEditorServer.ts', 'lib/create/publicEditorRelease.ts', 'lib/create/arrivalParams.ts',
     'components/ShowcaseConsent.tsx', 'app/api/video/showcase/route.ts', 'app/api/video/publish/route.ts',
     'app/(dashboard)/generate/GenerateClient.tsx', 'app/v/[id]/opengraph-image.tsx',
     'app/made-with-kineo/sitemap.xml/route.ts', 'app/robots.ts', 'app/api/cron/submit-indexnow/route.ts',
@@ -483,6 +488,8 @@ if (process.argv.includes('--mutants')) {
     ...['', 'pt/', 'es/'].flatMap(prefix => ['page.tsx', '[slug]/page.tsx'].map(suffix => 'app/' + prefix + 'made-with-kineo/' + suffix)),
   ]
   const mutations = [
+    ['cta-loses-language', 'lib/create/entry.ts', "q.set('language', q.get('lang')!)", "q.set('language', 'zz')"],
+    ['cta-loses-campaign', 'lib/madeWithKineoCopy.ts', 'utm_campaign=vitrine_filmes_2610', 'utm_campaign=missing'],
     ['legacy-consent-is-not-showcase', 'lib/madeWithKineo.ts', 'row.published_via !== SHOWCASE_CONSENT_SOURCE', 'false'],
     ['incomplete-video', 'lib/madeWithKineo.ts', "row.status !== 'completed'", 'false'],
     ['temporary-or-untrusted-playback', 'lib/madeWithKineo.ts', 'if (!isShowcaseMediaUrl(playbackUrl)) return null', 'if (false) return null'],
@@ -506,18 +513,26 @@ if (process.argv.includes('--mutants')) {
   ]
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'kineo-vitrine-mutants-'))
   try {
+    // The empty mutation must pass with the same loader, input and child
+    // process as every mutant. Missing source files never count as kills.
+    const runIsolated = () => spawnSync(process.execPath, [SELF, '--root=' + temporary], { encoding: 'utf8', windowsHide: true, timeout: 60000 })
+    for (const sourceFile of files) {
+      const destination = path.join(temporary, sourceFile)
+      fs.mkdirSync(path.dirname(destination), { recursive: true })
+      fs.writeFileSync(destination, read(sourceFile))
+    }
+    const clean = runIsolated()
+    assert.equal(clean.status, 0, 'clean isolated showcase fixture must pass: ' + clean.stderr)
+    assert.match(clean.stdout, /KINEO-VITRINE-FILMES-2610: \d+ passed, 0 failed/)
     for (const [name, file, before, after] of mutations) {
-      for (const sourceFile of files) {
-        const destination = path.join(temporary, sourceFile)
-        fs.mkdirSync(path.dirname(destination), { recursive: true })
-        fs.writeFileSync(destination, read(sourceFile))
-      }
       const source = read(file)
       assert.equal(source.split(before).length - 1, 1, 'unique mutation anchor ' + name)
       fs.writeFileSync(path.join(temporary, file), source.replace(before, after))
-      const child = spawnSync(process.execPath, [SELF, '--root=' + temporary], { encoding: 'utf8', windowsHide: true, timeout: 60000 })
+      const child = runIsolated()
+      fs.writeFileSync(path.join(temporary, file), source)
       assert.ok(child.status !== null && child.status !== 0, 'mutant survived/timed out: ' + name)
       assert.match(child.stderr, /AssertionError/, 'mutation must fail a contract assertion, not a loader/tool error: ' + name)
+      if (name.startsWith('cta-')) assert.match(child.stderr, /localized CTA opens the public editor with attribution/)
       console.log('KILLED ' + name)
     }
     console.log(`KINEO-VITRINE-FILMES-2610-MUTANTS: ${mutations.length} killed, 0 survived.`)

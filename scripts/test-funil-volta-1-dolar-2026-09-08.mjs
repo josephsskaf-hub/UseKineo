@@ -25,6 +25,9 @@ import { semFilmeGratisComeca0211 } from './test-support/desfaz-filme-gratis-com
 import { semK4NarracaoCabe0111 } from './test-support/desfaz-k4-narracao-cabe-0111.mjs' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — a camada mais nova (GenerateClient: selo honesto do filme grátis) sai antes da do sem-início-automático
 import { SEM_INICIO_AUTOMATICO_0211, semSemInicioAutomatico0211 } from './test-support/desfaz-sem-inicio-automatico-0211.mjs' // KINEO-SEM-INICIO-AUTOMATICO-0211 — [TRAVA 8.2 — aval permanente do fundador (proteção do cliente) 02/11]: a camada mais nova (02/11: o resume não dispara mais sozinho) sai primeiro, pelo recibo exato
 import { execFileSync } from 'node:child_process'
+import assert from 'node:assert/strict'
+import vm from 'node:vm'
+import ts from 'typescript'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -87,6 +90,66 @@ checa('hoje: só confere o saldo após leitura e avisa uma vez se insuficiente',
 checa('hoje: apenas o botão chama a confirmação', /onClick=\{\(\) => confirmarPedidoRestaurado\(\)\}/.test(real) && (real.match(/\bconfirmarPedidoRestaurado\(/g) ?? []).length === 2)
 checa('hoje: render em curso ou guarda de saldo impede novo início', /if \(isProcessingPhase\(phase\) \|\| !prompt.trim\(\)\) return/.test(confirmar) && /if \(qualityFailureRef.current \|\| wallV1PackSyncing \|\| outOfCredits\(\)\) \{[\s\S]*?handleGenerateGuarded\(\)[^\n]*\n\s*return\s*\}[\s\S]*?resumeCliqueRef.current = clique[\s\S]*?void handleGenerate\(\)/.test(confirmar) && !/removeItem\(/.test(confirmar))
 checa('hoje: só consome ao sair de idle e informa o motor confirmado', /if \(!isProcessingPhase\(phase\) && !despachoAceito\(phase\)\) return[\s\S]*?const viaCartao = resumeCliqueRef.current !== null[\s\S]*?resumeCliqueRef.current = null[\s\S]*?setResumeAguardandoClique\(false\)[\s\S]*?sessionStorage\.removeItem\(CARD_ENTRY_DRAFT_KEY\)[\s\S]*?if \(viaCartao\) void trackEvent\(CARD_ENTRY_RESUME_CONFIRMED_EVENT, \{ quality, duration, credits, mode, engine: aiEngine,/.test(consumo))
+
+// Emulate the balance effect, click and receipt separately. Use only the
+// actual page fragments above. No React render, storage or network access.
+const startBalance = volta.indexOf('if (!resumeArmedRef.current || !resumeAguardandoClique) return')
+const endBalance = volta.indexOf('}, [credits, prompt, quality, duration, phase, mode, aiEngine, resumeAguardandoClique])', startBalance)
+assert.ok(startBalance >= 0 && endBalance > startBalance && confirmar.length > 100 && consumo.length > 100)
+const balance = volta.slice(startBalance, endBalance)
+function exercise({ amount = 100, phase = 'idle', press = false, syncing = false,
+                    blockedQuality = false, onBalance = balance, onClick = confirmar, onReceipt = consumo, receiptPhase = null } = {}) {
+  const state = { attempted: 0, guarded: 0, removed: 0, checked: 0, failures: 0, confirmed: [], waiting: true }
+  const ref = current => ({ current })
+  const page = {
+    prompt: 'A river reached the sea.', phase, quality: 'cinematic_ai', duration: 35,
+    credits: amount, mode: 'cinematic_ai', aiEngine: 'seedance', selectedCost: 35,
+    qualityFailureRef: ref(blockedQuality), wallV1PackSyncing: syncing,
+    resumeAguardandoClique: true, resumeArmedRef: ref(true), resumeBlockedReportedRef: ref(false),
+    resumeCliqueRef: ref(null), resumeConsumoPorCliqueRef: ref(null), resumeAceitoRef: ref(false),
+    resumeConsumidoRef: ref(null), resumeSaiuDoIdleRef: ref(false), generationAttemptRef: ref('offline'),
+    SEM_INICIO_AUTOMATICO_VERSION: 'offline', CARD_ENTRY_DRAFT_KEY: 'fixture', CARD_ENTRY_RESUME_CONFIRMED_EVENT: 'confirmed',
+    isProcessingPhase: value => value === 'rendering', despachoAceito: value => value === 'done',
+    outOfCredits() { state.checked++; return amount !== null && amount < 35 },
+    trackEvent(name, meta) {
+      if (name === 'card_entry_resume_blocked') state.failures++
+      if (name === 'confirmed') state.confirmed.push(meta.engine)
+    },
+    sessionStorage: { removeItem(key) { if (key === 'fixture') state.removed++ } },
+    setResumeAguardandoClique(flag) { state.waiting = flag },
+    handleGenerateGuarded() { state.guarded++ },
+    handleGenerate() { state.attempted++; return { finally() {} } },
+  }
+  const run = body => {
+    const js = ts.transpileModule('function run() {\n' + body + '\n}\nrun()', {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+    }).outputText
+    vm.runInNewContext(js, { ...page }, { timeout: 1000 })
+  }
+  run(onBalance)
+  run(onBalance)
+  if (press) run(onClick + '\n}\nconfirmarPedidoRestaurado()')
+  if (receiptPhase) { page.phase = receiptPhase; run(onReceipt) }
+  return state
+}
+const idle = exercise()
+const noBalance = exercise({ amount: null })
+const short = exercise({ amount: 34 })
+const shortClick = exercise({ amount: 34, press: true })
+const paid = exercise({ amount: 35, press: true, receiptPhase: 'rendering' })
+const stay = exercise({ amount: 35, press: true, receiptPhase: 'idle' })
+checa('saldo pendente nem consulta o caixa', noBalance.checked === 0 && noBalance.attempted === 0 && !noBalance.removed)
+checa('saldo suficiente ainda espera o clique', idle.checked === 2 && !idle.attempted && !idle.guarded && !idle.removed)
+checa('duas leituras sem saldo só avisam uma vez, clique bloqueado não apaga', short.failures === 1 && !short.attempted && shortClick.guarded === 1 && !shortClick.attempted && !shortClick.removed)
+checa('qualidade bloqueada, sincronização e render em curso impedem disparo', [{blockedQuality: true}, {syncing: true}, {phase: 'rendering'}].every(opts => exercise({ ...opts, press: true }).attempted === 0))
+checa('o clique no limite exato só consome e confirma ao iniciar', paid.attempted === 1 && paid.removed === 1 && !paid.waiting && paid.confirmed.join(',') === 'seedance' && !stay.removed && stay.waiting && !stay.confirmed.length)
+function mutant(fragment, from, to) {
+  assert.equal(fragment.split(from).length, 2, 'âncora única: ' + from)
+  return fragment.replace(from, to)
+}
+checa('mutante: disparar ao ler saldo seria observado', exercise({ onBalance: mutant(balance, 'if (outOfCredits()) {', 'handleGenerate(); if (outOfCredits()) {') }).attempted === 2)
+checa('mutante: remover a guarda de clique gera indevidamente', exercise({ amount: 34, press: true, onClick: mutant(confirmar, 'wallV1PackSyncing || outOfCredits()', 'wallV1PackSyncing') }).attempted === 1)
+checa('mutante: consumir ainda em idle perde o rascunho', exercise({ press: true, receiptPhase: 'idle', onReceipt: mutant(consumo, 'if (!isProcessingPhase(phase) && !despachoAceito(phase)) return', '') }).removed === 1)
 
 console.log('== o /checkout/success ==')
 checa('destino vira /studio/create?resume=card_entry quando há rascunho', /destination = '\/studio\/create\?resume=card_entry'/.test(sp))

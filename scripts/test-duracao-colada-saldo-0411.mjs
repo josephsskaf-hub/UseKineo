@@ -1,5 +1,5 @@
 // KINEO-DURACAO-COLADA-SALDO-0411 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — guardião.
-// Caso real (manolopez69, 04/11, ES, ChatGPT, conta nova, 10 cr): "de 40 segundos" subiu o Studio de 15 s para 60 s porque a análise
+// Caso de 04/11 (ES, conta nova, 10 cr): "de 40 segundos" subiu o Studio de 15 s para 60 s porque a análise
 // automática correu com /api/credits lido e /api/me/plan ainda no ar; o próximo passo foi a tela de pagamento, 0 filmes.
 // EXECUTA as linhas reais do GenerateClient (o predicado, o bloco da diretiva colada, a descida do filme grátis) com as regras reais:
 //   A. o caso real e os controles: conta paga, plano ainda desconhecido, saldo desconhecido, saldo que paga o alvo, descida;
@@ -9,6 +9,7 @@
 //   M. mutantes ficam vermelhos.
 // Rodar: node scripts/test-duracao-colada-saldo-0411.mjs   (sem rede, sem custo)
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
@@ -43,7 +44,8 @@ const entre = (src, a, b) => { const i = src.indexOf(a); if (i < 0) return null;
 const TEXTO_REAL = 'Crea un YouTube Short vertical 9:16 de 40 segundos sobre el Manuscrito Voynich.'
 // isPaidAccount da tela = hasPaid || trialActive || plano: a conta no teste (o caso real) custa na tabela true.
 const custoSeedance = (s) => creditCostForDuration('cinematic_ai', true, s)
-const OPCOES_SEEDANCE = [15, 35, 45, 60, 90].filter((d) => supportedDurationsFor('seedance').includes(d) || d === 15)
+const OPCOES_SEEDANCE = [...supportedDurationsFor('seedance')]
+const TEXTO_CONTROLE = 'Crea un YouTube Short de 40 segundos sobre el Manuscrito Voynich.'
 
 // Estados da tela no instante da análise automática.
 const GRATIS_SEM_PLANO = { hasPaid: false, isStarter: false, isCreator: false, isStudio: false, planTier: null, activationAccountStatus: 'free' } // o caso real
@@ -61,12 +63,12 @@ function predicado(gc, estado) {
   return roda(`return (${expr})`, { contaPagaNaTela, ...estado })
 }
 /** O bloco REAL da diretiva colada do handleAnalyze, executado. */
-function diretiva(gc, { texto = TEXTO_REAL, duration = 15, credits = 10, estado = GRATIS_SEM_PLANO, opcoes = OPCOES_SEEDANCE, custo = custoSeedance, fixarDuracao = false } = {}) {
+function diretiva(gc, { leitor = readPastedDirectives, texto = TEXTO_REAL, duration = 15, credits = 10, estado = GRATIS_SEM_PLANO, opcoes = OPCOES_SEEDANCE, custo = custoSeedance, fixarDuracao = false } = {}) {
   const bloco = entre(gc, '    const leituraColada = readPastedDirectives(', '\n\n    // ═══ KINEO-ORDEM-NARRADA-2026-09-07')
   if (bloco === null) throw Error('bloco da diretiva não achado')
   const duracoes = [], eventos = []
   const alvo = roda('let alvoAnalise = duration\nconst leituraColada = readPastedDirectives(' + bloco + '\nreturn alvoAnalise', {
-    readPastedDirectives, subidaQueOSaldoPaga, expandBaseRef: { current: texto }, opcoesDeDuracao: opcoes.map((value) => ({ value })),
+    readPastedDirectives: leitor, subidaQueOSaldoPaga, expandBaseRef: { current: texto }, opcoesDeDuracao: opcoes.map((value) => ({ value })),
     duration, credits, contaPagaNaSubida: predicado(gc, estado), custoDaOpcao: custo, opts: { fromTopic: true, fixarDuracao },
     setDuration: (d) => duracoes.push(d), avisarSubidaSegura: () => {}, trackEvent: (n, m) => eventos.push([n, m]), scriptMode: 'verbatim',
   })
@@ -84,15 +86,23 @@ function descida(gc, { requestedSeconds = 60, balance = 10, estado = GRATIS_SEM_
 
 console.log('== A. o caso real e os controles ==')
 {
+  // A shorter control keeps the balance guard independently testable.
+  // The 9:16 input remains mandatory, even when this control succeeds.
+  const controle = diretiva(GC, { texto: TEXTO_CONTROLE })
+  const pago = diretiva(GC, { texto: TEXTO_CONTROLE, estado: PAGA_SEM_PLANO })
+  checa('controle sem formato: grátis segura em 15 e paga sobe para 45', controle.alvo === 15 && controle.evento?.held_by_balance === true && pago.alvo === 45 && pago.evento?.asked_seconds === 40)
+  for (const texto of ['El reloj marca las 9:16.', 'La escena dura 40 segundos.', 'YouTube Short vertical 9:16 sobre un reloj.']) {
+    checa('não inventa duração de filme: ' + texto, !readPastedDirectives(texto, OPCOES_SEEDANCE).directives.some(d => d.kind === 'duration'))
+  }
   const leitura = readPastedDirectives(TEXTO_REAL, OPCOES_SEEDANCE)
-  checa('A0 o texto real pede 40 s e o botão que cobre é maior que 15 s', leitura.directives.find((d) => d.kind === 'duration')?.askedSeconds === 40 && leitura.suggestedDuration > 15)
+  checa('A0 o texto real pede 40 s e o menor botão que cobre é 45 s', leitura.directives.find((d) => d.kind === 'duration')?.askedSeconds === 40 && leitura.suggestedDuration === 45)
   checa('A0b os 15 s cabem em 10 cr e o alvo não (é por isso que o saldo decide)', custoSeedance(15) <= 10 && custoSeedance(leitura.suggestedDuration) > 10)
   const r = diretiva(GC)
-  checa('A1 manolopez69: 10 cr, plano ainda no ar: fica em 15 s (nenhum setDuration)', r.alvo === 15 && r.duracoes.length === 0)
+  checa('A1 10 cr, plano ainda no ar: fica em 15 s (nenhum setDuration)', r.alvo === 15 && r.duracoes.length === 0)
   checa('A2 o evento registra asked 40, applied 15, held_by_balance true', r.evento?.asked_seconds === 40 && r.evento?.applied_seconds === 15 && r.evento?.held_by_balance === true)
   const comPlano = diretiva(GC, { estado: GRATIS_COM_PLANO })
   checa('A3 o MESMO resultado com o plano já lido: a ordem de chegada não muda nada', comPlano.alvo === r.alvo && comPlano.evento?.held_by_balance === true)
-  const alvo = leitura.suggestedDuration
+  const alvo = 45 // explicit expected result, independent of the parser
   for (const [nome, estado] of [['hasPaid', PAGA_SEM_PLANO], ['Starter', STARTER_SEM_PLANO], ['Studio com plano', STUDIO_COM_PLANO]]) {
     const p = diretiva(GC, { estado })
     checa(`A4 conta paga (${nome}): sobe até o alvo, como sempre`, p.alvo === alvo && p.duracoes[0] === alvo && p.evento?.held_by_balance === false)
@@ -127,7 +137,8 @@ console.log('== B. todo motor com seletor de duração ==')
     const custo = (s) => creditCostForDuration(q, true, s)
     const menor = opcoes[0]
     const texto = 'Crea un YouTube Short vertical 9:16 de 40 segundos sobre el Manuscrito Voynich.'
-    const alvo = readPastedDirectives(texto, opcoes).suggestedDuration
+    const alvo = opcoes.find(d => d >= 40) ?? null
+    checa(`B ${nome}: o parser lê os 40 s e escolhe a opção certa`, readPastedDirectives(texto, opcoes).suggestedDuration === alvo)
     if (!(alvo > menor)) { checa(`B ${nome}: 40 s não é subida a partir de ${menor} s neste motor`, true); continue }
     const saldo = custo(alvo) - 1
     if (!(saldo >= 0)) { checa(`B ${nome}: duração sem custo não tem o que segurar`, true); continue }
@@ -141,32 +152,55 @@ console.log('== C. a ordem real de chegada ==')
 {
   const base = { auto: true, prompt: TEXTO_REAL, chaveDaMontagem: null, consumidoNaSessao: false }
   checa('C1 o gatilho automático espera o saldo (não corre com credits null)', decidirAutoanalyze({ ...base, credits: null, creditsLoading: true }) === 'checando_saldo' && decidirAutoanalyze({ ...base, credits: null, creditsLoading: false }) === 'saldo_falhou' && decidirAutoanalyze({ ...base, credits: 10, creditsLoading: false }) === 'decidir')
-  const fetchCredits = entre(GC, "const res = await fetch('/api/credits', { cache: 'no-store' })\n        if (res.status === 401)", 'setFilmsDelivered(')
-  const iStatus = fetchCredits?.indexOf("setActivationAccountStatus(paidAccount ? 'paid' : 'free')") ?? -1
-  const iSaldo = fetchCredits?.indexOf('setCredits(typeof data.credits') ?? -1
-  checa('C2 a prova da conta entra ANTES do saldo, no mesmo bloco, sem await entre os dois', iStatus > 0 && iSaldo > iStatus && !fetchCredits.slice(iStatus, iSaldo).includes('await '))
+  function direitosAntesDoSaldo(gc) {
+    const fetchCredits = entre(gc, "const res = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })\n        if (res.status === 401)", 'setFilmsDelivered(')
+    const iStatus = fetchCredits?.indexOf("setActivationAccountStatus(paidAccount ? 'paid' : 'free')") ?? -1
+    const iSaldo = fetchCredits?.indexOf('setCredits(typeof data.credits') ?? -1
+    return iStatus > 0 && iSaldo > iStatus && !/\bawait\b/.test(fetchCredits.slice(iStatus, iSaldo))
+  }
+  checa('C2 a prova da conta entra ANTES do saldo, no mesmo bloco, sem await entre os dois', direitosAntesDoSaldo(GC))
+  const espera = GC.replace('setCredits(typeof data.credits', 'await Promise.resolve()\n          setCredits(typeof data.credits')
+  checa('C2 mutante: await introduzido entre direitos e saldo é detectado', espera !== GC && !direitosAntesDoSaldo(espera))
   checa('C3 a prova exige entitlementsResolved: leitura secundária que falhou não prova nada', /const hasEntitlementFields =\s+data\.entitlementsResolved === true/.test(GC))
-  const efeito = entre(GC, 'const passoAuto = decidirAutoanalyze(', 'handleAnalyze(sp, mode ===')
-  checa('C4 o gatilho continua sem esperar o plano: quem paga não trava (planTier fora das dependências do efeito)', efeito !== null && GC.includes('}, [searchParams, activeRenderRestoreResolved, credits, autoWaitTick, creditsLoading])'))
+  const deps = '}, [searchParams, activeRenderRestoreResolved, credits, autoWaitTick, creditsLoading, phase])'
+  const independente = gc => {
+    const efeito = entre(gc, 'const passoAuto = decidirAutoanalyze(', '}, [')
+    return !!efeito && efeito.includes('handleAnalyze(sp, mode ===') && gc.includes('const passoAuto = decidirAutoanalyze(' + efeito + deps)
+  }
+  checa('C4 o gatilho continua sem esperar o plano: quem paga não trava (planTier fora das dependências do efeito)', independente(GC))
+  const comPlano = GC.replace(deps, deps.replace('phase]', 'phase, planTier]'))
+  checa('C4 mutante: esperar o plano reprova', comPlano !== GC && !independente(comPlano))
   checa('C5 as 2 leituras do predicado usam a mesma regra', GC.split('contaPagaNaTela({ hasPaid, isStarter, isCreator, isStudio, planoLido: planTier !== null, provadoQueNaoPaga: activationAccountStatus === \'free\' })').length === 3)
   // A 2ª passada: a recusa do texto colado se conserta sozinha no 1º filme, e agora parte de 15 s.
   const ctx = { options: OPCOES_SEEDANCE, costFor: custoSeedance, credits: 10, duration: 15, scriptMode: 'verbatim', rawRoad: false, text: TEXTO_REAL }
   const brief = consertoAutomaticoDoPrimeiroFilme(resolverBotoesDaRecusa({ code: 'ai_structure', reason: 'brief_requires_review' }, ctx), custoSeedance(15))
   checa('C6 recusa "pedido de vídeo": o conserto automático vira modo IA, sem trocar a duração', brief?.code === 'ai_structure' && brief.seconds === undefined)
   const segunda = diretiva(GC, { duration: brief?.seconds ?? 15 })
-  checa('C7 a 2ª análise vê atual=15, alvo=60 e segura de novo (antes via atual=60: "not_raising")', segunda.alvo === 15 && segunda.evento?.held_by_balance === true)
+  checa('C7 a 2ª análise vê atual=15, alvo=45 e segura de novo (antes via atual=60: "not_raising")', segunda.alvo === 15 && segunda.evento?.held_by_balance === true)
 }
 
 console.log('== D. recibo exato ==')
 {
   const baseSha = DURACAO_COLADA_SALDO_0411.base
   const baseGc = lf(require('node:child_process').execFileSync('git', ['show', `${baseSha}:${GC_REL}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
-  checa('D1 sem a camada, o GenerateClient é a base byte a byte', semDuracaoColadaSaldo0411(GC, GC_REL) === baseGc)
-  checa('D2 o delta é exatamente o do recibo', deltaDuracaoColadaSaldo0411Exato(GC, baseGc, GC_REL) === true)
-  checa('D3 edição desconhecida reprova', deltaDuracaoColadaSaldo0411Exato(GC + '\n// a mais\n', baseGc, GC_REL) === false)
+  const historico = (sha, rel) => lf(require('node:child_process').execFileSync('git', ['show', sha + ':' + rel], { encoding: 'utf8', maxBuffer: 64 << 20 }))
+  const hash = text => createHash('sha256').update(text).digest('hex')
+  // The next receipt (BOTAO_35S_0411) names this delivery as its exact base.
+  const entregue = historico('363b2db0722e28a50cc0e1baf3736efb1b28a682', GC_REL)
+  const item = DURACAO_COLADA_SALDO_0411.scope[GC_REL]
+  checa('D0 os dois arquivos correspondem aos hashes originais do recibo', hash(baseGc) === item.beforeSha256 && hash(entregue) === item.afterSha256)
+  checa('D1 sem a camada, o GenerateClient é a base byte a byte', semDuracaoColadaSaldo0411(entregue, GC_REL) === baseGc)
+  checa('D2 o delta é exatamente o do recibo', deltaDuracaoColadaSaldo0411Exato(entregue, baseGc, GC_REL) === true)
+  checa('D3 edição desconhecida reprova', deltaDuracaoColadaSaldo0411Exato(entregue + '\n// a mais\n', baseGc, GC_REL) === false)
   checa('D4 todo trecho novo leva a marca', DURACAO_COLADA_SALDO_0411.scope[GC_REL].hunks.every((h) => h.after.includes('KINEO-DURACAO-COLADA-SALDO-0411')))
   // Controle do defeito: a linha da base, executada, sobe para 60.
-  const velho = diretiva(baseGc, { estado: GRATIS_SEM_PLANO })
+  const fonteAntiga = historico(baseSha, 'lib/pastedDirectives.ts')
+  checa('D5 parser histórico íntegro', hash(fonteAntiga) === '91497ebbedf6cd5e58a73c62d72e68bd6fe39b313ac7c45ae6811a891a595e6b')
+  const leitor = createOfflineLoader({ source: (rel, src) => rel === 'lib/pastedDirectives.ts' ? fonteAntiga : src })('@/lib/pastedDirectives').readPastedDirectives
+  const deNovembro = { leitor, opcoes: [15, 35, 60, 90], estado: GRATIS_SEM_PLANO }
+  const velho = diretiva(baseGc, deNovembro)
+  const entregueAoCliente = diretiva(entregue, deNovembro)
+  checa('D5 na entrega de novembro o mesmo caso segura os 15 s', entregueAoCliente.alvo === 15 && entregueAoCliente.evento?.held_by_balance === true)
   checa('D5 na base o caso real sobe (o defeito existia de verdade)', velho.alvo === 60 && velho.evento?.held_by_balance === false)
   checa('D6 na base a descida não acontece com o plano no ar', descida(baseGc).descer === false)
 }
@@ -175,7 +209,9 @@ console.log('== M. mutantes ==')
 {
   const NOVA = "contaPagaNaTela({ hasPaid, isStarter, isCreator, isStudio, planoLido: planTier !== null, provadoQueNaoPaga: activationAccountStatus === 'free' })"
   const m1 = GC.replace(NOVA, 'planTier === null ? null : hasPaid || isStarter || isCreator || isStudio')
-  checa('M1 predicado antigo: o caso real volta a subir', diretiva(m1).alvo === 60)
+  checa('M1 predicado antigo: o caso real volta a subir até 45 s', m1 !== GC && diretiva(m1).alvo === 45)
+  checa('M1 controle com a grade de novembro: volta a subir até 60 s', diretiva(m1, { opcoes: [15, 35, 60, 90] }).alvo === 60)
+  checa('M1 o mutante também reprova com o controle sem formato', diretiva(m1, { texto: TEXTO_CONTROLE }).alvo === 45)
   const m2 = GC.replace("provadoQueNaoPaga: activationAccountStatus === 'free'", "provadoQueNaoPaga: activationAccountStatus !== 'paid'")
   checa('M2 "não é paga" no lugar de "provado": o desconhecido viraria grátis', predicado(m2, NADA_LIDO) === false)
   const c1 = (f) => contaPagaNaTela(f)

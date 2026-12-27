@@ -3,7 +3,7 @@
 // OFFLINE: executa o código real de lib/meta95/ideiaNoEscritor.ts (e das libs que ele usa) com escritor FALSO; nenhuma rede,
 // chave, banco ou render. Os textos dos casos são os dos renders do diagnóstico, reproduzidos à mão.
 // Provas:
-//   P1  ideia solta = o MESMO predicado de "verbatim" da rota (marcadores OU "as is" que não é brief); só ela passa aqui;
+//   P1  o modo literal preserva até o briefing e pede revisão. Só o pedido em IA vai ao escritor.
 //   P2  o escritor é o POST do /api/generate-script, chamado com o tamanho do filme e o motor (régua da casa: clássicos
 //       3,1 pal/s — 35 s = 100-115, 60 s = 175-195 —, hollywood 2,3); sem motor = Seedance, como a rota;
 //   P3  dali em diante a fala é VERBATIM: o pedido vira "[Idea: …]" + roteiro marcado, a rota segue verbatim e o filtro
@@ -102,14 +102,27 @@ async function provas(L) {
   const tenta = async (k, fn) => { try { r[k] = !!(await fn()) } catch (e) { if (process.env.DEBUG_IDEIA) console.log(k, e && e.stack); r[k] = false } }
   const { lib } = L
 
-  // P1 — o predicado da rota
-  await tenta('P1', () =>
-    lib.ehIdeiaSolta({ prompt: IDEIA_MARY, scriptMode: 'ai' }) === true &&
-    lib.ehIdeiaSolta({ prompt: IDEIA_MARY }) === true &&
-    lib.ehIdeiaSolta({ prompt: 'My grandfather built boats. Every summer he took me to the harbor at dawn.', scriptMode: 'verbatim' }) === false &&
-    lib.ehIdeiaSolta({ prompt: 'Character: a shy robot, 10 years old, blue eyes.\nCreate a 60-second video about him.\nMake the tone warm and funny.', scriptMode: 'verbatim' }) === true &&
-    lib.ehIdeiaSolta({ prompt: ROTEIRO_MARY, scriptMode: 'ai' }) === false &&
-    lib.ehIdeiaSolta({ prompt: '   ', scriptMode: 'ai' }) === false)
+  // docs/video-fiel-2610/pedido-entrega.md:8–9. O mesmo briefing que
+  // antes virava IA no modo literal exige revisão antes de qualquer escritor.
+  // A escolha explícita de IA continua permitindo o mesmo pedido.
+  await tenta('P1', async () => {
+    const prompt = 'Character: a shy robot, 10 years old, blue eyes.\nCreate a 60-second video about him.\nMake the tone warm and funny.'
+    const literal = { prompt, scriptMode: 'verbatim', duration: 60, language: 'en' }
+    const ai = { ...literal, scriptMode: 'ai' }
+    const review = L.review(literal)
+    const writer = escritorFalso(respOk(ROTEIRO_MARY))
+    const rejected = await lib.escreverIdeiaNoServidor({ ...literal, seconds: 60, escritor: writer })
+    if (writer.chamadas.length !== 0 || rejected.usar || rejected.prompt !== prompt || rejected.outcome !== 'not_idea') return false
+    if (!review || review.reason !== 'brief_requires_review' || review.charged !== false || review.retryable !== false || review.review_required !== true) return false
+    if (L.review(ai) !== null || lib.ehIdeiaSolta(literal) !== false || lib.ehIdeiaSolta(ai) !== true) return false
+    await lib.escreverIdeiaNoServidor({ ...ai, seconds: 60, escritor: writer })
+    return writer.chamadas.length === 1 && writer.chamadas[0].topic === prompt &&
+      lib.ehIdeiaSolta({ prompt: IDEIA_MARY, scriptMode: 'ai' }) === true &&
+      lib.ehIdeiaSolta({ prompt: IDEIA_MARY }) === true &&
+      lib.ehIdeiaSolta({ prompt: 'My grandfather built boats. Every summer he took me to the harbor at dawn.', scriptMode: 'verbatim' }) === false &&
+      lib.ehIdeiaSolta({ prompt: ROTEIRO_MARY, scriptMode: 'ai' }) === false &&
+      lib.ehIdeiaSolta({ prompt: '   ', scriptMode: 'ai' }) === false
+  })
 
   // P2 — o escritor: tamanho do filme, motor, régua
   await tenta('P2', async () => {
@@ -213,7 +226,7 @@ async function provas(L) {
 console.log('P. lib/meta95/ideiaNoEscritor.ts (código real, escritor falso)')
 function carregarTudo(source) {
   const load = createOfflineLoader({ source })
-  return { lib: load(F.lib), regua: load(F.regua), fid: load(F.fidelidade), parse: load('lib/scriptParser.ts').parseUserScript }
+  return { review: load('lib/requestFidelity.ts').reviewRequestFidelity, lib: load(F.lib), regua: load(F.regua), fid: load(F.fidelidade), parse: load('lib/scriptParser.ts').parseUserScript }
 }
 const real = await provas(carregarTudo(null))
 for (const [k, v] of Object.entries(real)) checa(k, v)
@@ -232,7 +245,9 @@ function provasDaRota(src) {
   r.R1 = src.includes("import { escreverIdeiaNoServidor, cenasSemMetaTexto, CENA_META_TEXTO_EVENTO } from '@/lib/meta95/ideiaNoEscritor' // " + MARCA) &&
     src.includes("import { POST as escritorMarcadoDoGenerateScript } from '@/app/api/generate-script/route' // " + MARCA)
   // a troca vem ANTES do parse; o predicado da rota (que a lib espelha) segue o mesmo
-  r.R2 = iChamada > 0 && iTroca > iChamada && iParse > iTroca && iBrief > iParse && iVerbatim > iBrief
+  const iReview = src.indexOf('    const requestReview = reviewRequestFidelity({ prompt: intake.text, scriptMode: body.script_mode, duration: Number(body.duration) || 45, language: body.language })')
+  const iBlock = src.indexOf('    if (requestReview) return NextResponse.json(requestReview, { status: 422 })')
+  r.R2 = iReview > 0 && iBlock > iReview && iBlock < iChamada && iTroca > iChamada && iParse > iTroca && iBrief > iParse && iVerbatim > iBrief
   const chamada = iChamada > 0 ? src.slice(iChamada, src.indexOf('\n', iChamada)) : ''
   r.R3 = chamada.includes('prompt, scriptMode: body.script_mode, engine: typeof body.engine === \'string\' ? body.engine : null, seconds: duration, language: narrationLanguage.language') &&
     chamada.includes("escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST'") && chamada.includes('body: JSON.stringify({ ...corpo, language_chosen: true') &&
@@ -295,6 +310,7 @@ console.log('\nM. mutantes (aplicados e VERMELHOS)')
 const libFonte = lf(fs.readFileSync(path.join(ROOT, F.lib), 'utf8'))
 const mutantesDaLib = [
   ['M1 predicado: "as is" vira ideia solta', 'P1', 'return !verbatim', 'return true'],
+  ['M1b um briefing literal volta ao escritor', 'P1', 'if (userSaysVerbatim) return false', 'if (userSaysVerbatim && false) return false'],
   ['M2 o escritor não recebe o tamanho do filme', 'P2', 'targetSeconds: args.seconds, engine })', 'targetSeconds: 60, engine })'],
   ['M3 sem motor não vira Seedance', 'P2', "export const MOTOR_PADRAO_DO_CINEMATIC = 'seedance'", "export const MOTOR_PADRAO_DO_CINEMATIC = 'hollywood'"],
   ['M4 o pedido não leva o roteiro (fala volta a ser escrita na rota)', 'P3', 'return { usar: true, prompt: novoPrompt,', 'return { usar: true, prompt: prompt,'],
@@ -302,7 +318,7 @@ const mutantesDaLib = [
   ['M6 meta-texto sai palavra a palavra (não a frase)', 'P4', "return { texto: frases.filter((f) => !ehMetaTextoDeFala(f, pistaSozinha)).join(' '), removidas }", "return { texto: String(texto ?? '').replace(/voice[\\s-]?over/gi, ''), removidas }"],
   ['M7 o tamanho pedido no texto não vira o do filme', 'P5', 'return { texto: saida, segundosNoTexto, ajustado: saida !== texto }', 'return { texto, segundosNoTexto, ajustado: false }'],
   ['M8 roteiro longo para o filme curto entra assim mesmo', 'P5', "if (!guardaSeedance.ok || !guardaMotor.ok) return nao('longo_para_o_filme')", 'void guardaSeedance; void guardaMotor'],
-  ['M9 sem piso: roteiro curto entra', 'P6', "if (palavras < piso) return nao('curto')", 'void piso'],
+  ['M9 sem piso: roteiro curto entra', 'P6', "if (palavras < piso && !faladoNoPiso) return nao('curto')", 'void piso'],
   ['M10 o escritor que lança derruba o filme', 'P6', "return fallback('writer_threw', { error_name: e instanceof Error ? e.name : 'unknown' })", 'throw e'],
   ['M11 a ideia vai com aspas (vira rótulo/fala)', 'P7', String.raw`.replace(/[[\]"“”«»]/g, ' ')`, String.raw`.replace(/[[\]]/g, ' ')`],
 ]
@@ -313,17 +329,18 @@ for (const [nome, prova, de, para] of mutantesDaLib) {
     const mut = libFonte.replace(de, para)
     r = await provas(carregarTudo((rel, txt) => (rel === F.lib ? mut : txt)))
   }
-  checa(`${nome} → ${prova} vermelho`, aplicou && r && r[prova] === false, aplicou ? '' : 'mutante não aplicou')
+  checa(`${nome} → ${prova} vermelho`, real[prova] === true && aplicou && r && r[prova] === false, aplicou ? '' : 'mutante não aplicou')
 }
 const mutantesDaRota = [
   ['M12 a troca do pedido depois do parse', 'R2', (s) => { const linha = '    if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // ' + MARCA + '\n'; return s.includes(linha) ? s.replace(linha, '').replace('    const parsedScript = parseUserScript(prompt)\n', '    const parsedScript = parseUserScript(prompt)\n' + linha) : null }],
+  ['M12b revisão não bloqueia o briefing literal', 'R2', (s) => s.replace('if (requestReview) return NextResponse.json(requestReview, { status: 422 })', 'if (false) return NextResponse.json(requestReview, { status: 422 })')],
   ['M13 o escritor deixa de ser o POST do generate-script', 'R3', (s) => (s.includes("escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url)") ? s.replace("escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url)", "escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/analyze-idea', req.url)") : null)],
   ['M14 a guarda de meta-texto sai do caminho antigo', 'R4', (s) => { const i = s.indexOf('    if (!verbatim) { const metaDasCenas = cenasSemMetaTexto('); return i > 0 ? s.slice(0, i) + s.slice(s.indexOf('\n', i) + 1) : null }],
   ['M15 a guarda de meta-texto passa a mexer no roteiro do cliente (verbatim)', 'R4', (s) => (s.includes('    if (!verbatim) { const metaDasCenas = cenasSemMetaTexto(') ? s.replace('    if (!verbatim) { const metaDasCenas = cenasSemMetaTexto(', '    if (true) { const metaDasCenas = cenasSemMetaTexto(') : null)],
 ]
 for (const [nome, prova, fn] of mutantesDaRota) {
   const mut = fn(rota)
-  checa(`${nome} → ${prova} vermelho`, mut !== null && mut !== rota && provasDaRota(mut)[prova] === false, mut === null ? 'mutante não aplicou' : '')
+  checa(`${nome} → ${prova} vermelho`, rr[prova] === true && mut !== null && mut !== rota && provasDaRota(mut)[prova] === false, mut === null ? 'mutante não aplicou' : '')
 }
 
 console.log(`\n${pass} ok, ${fail} falha(s)`)

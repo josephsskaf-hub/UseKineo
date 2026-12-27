@@ -162,9 +162,10 @@ const offline = createOfflineLoader({ source: rel => fs.readFileSync(path.join(r
 const { textoDoFilmeGratis } = offline('lib/growth/filmeGratisComeca.ts')
 const { roteiroCabeNoFilmeCurto } = offline('lib/growth/entradaSeedance15.ts')
 const longo = 'A little cat opened the door and walked across the room. '.repeat(14).trim()
-function runHandler({ source = current, trialActive = false, kineo1Shown = true, fits = true, scriptMode = 'ai', mutation = s => s, prompt = fits ? 'A reviewed topic' : longo, clicks = 1, busy = false } = {}) {
+function runHandler({ source = current, trialActive = false, kineo1Shown = true, fits = true, scriptMode = 'ai', mutation = s => s, prompt = fits ? 'A reviewed topic' : longo, clicks = 1, busy = false, structured = null, generated = null } = {}) {
   const state = { closed: false, mode: null, aiEngine: null, duration: null, scriptMode, tick: 0, runs: 0 }
   const filmeGratisDespachoRef = { current: null }
+  const structuredScriptRef = { current: structured }, ideiaDoRoteiroRef = { current: generated }
   const module = { exports: {} }
   const compiled = ts.transpileModule('module.exports = ' + mutation(source), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -172,7 +173,8 @@ function runHandler({ source = current, trialActive = false, kineo1Shown = true,
   vm.runInNewContext(compiled, { module, trialActive, kineo1Shown, scriptMode,
     credits: 10, upgradeReason: 'credits', prompt, language: 'en', SEEDANCE_SHORT_SECONDS: 15, duration: 60,
     filmeGratisDespachoRef, generationInFlightRef: { current: busy }, phase: 'idle', isProcessingPhase: phase => phase !== 'idle',
-    structuredScriptRef: { current: null }, ideiaDoRoteiroRef: { current: null }, textoDoFilmeGratis,
+    structuredScriptRef, ideiaDoRoteiroRef, textoDoFilmeGratis,
+    setPrompt: text => { state.restored = text },
     studioOneClickFiredRef: { current: false }, studioAutoFirePendingRef: { current: true },
     setFilmeGratisTick: fn => { state.tick = fn(state.tick) },
     trackEvent(name) { if (name === 'first_film_free_offer_clicked') state.runs++ }, setShowUpgradeModal: value => { state.closed = value === false },
@@ -181,6 +183,8 @@ function runHandler({ source = current, trialActive = false, kineo1Shown = true,
     roteiroCabeNoFilmeCurto,
   })
   for (let n = 0; n < clicks; n++) module.exports()
+  state.structured = structuredScriptRef.current
+  state.idea = ideiaDoRoteiroRef.current
   state.request = filmeGratisDespachoRef.current
   return state
 }
@@ -197,6 +201,34 @@ checa('02/11: caixa vazia ou render em andamento nunca arma pedido', [runHandler
 checa('02/11: o pedido segue a análise e só gera quando liberado', live.includes('if (!filmeGratisTick || !p || p.analisou) return') && live.includes('void handleAnalyze(p.pedido.texto,') && live.includes("if (phase === 'options' && !error && !verbatimOrderHoldRef.current) handleGenerateGuarded()"))
 checa('mutante: remover a seleção gratuita atual reprova', runHandler({ mutation: s => s.replace("setMode('fast')", "setMode('cinematic_veo')") }).mode !== 'fast')
 checa('mutante: ignorar o despacho pendente arma duas análises', runHandler({ clicks: 2, mutation: s => s.replace('filmeGratisDespachoRef.current || ', '') }).tick === 2)
+
+// Exercise the two branches of the real script selection. Changing the
+// duration may replace an unchanged AI preview. A manual edit must survive.
+const generated = { ideia: 'A lighthouse on a frozen island.', roteiro: longo, segundos: 60 }
+const changeLength = { trialActive: true, kineo1Shown: false, generated, structured: longo, clicks: 2 }
+const restored = runHandler(changeLength)
+checa('prévia antiga de 60 s: o clique de 15 s recupera a ideia e limpa só a prévia', restored.tick === 1 &&
+  restored.restored === generated.ideia && restored.structured === null && restored.idea === null &&
+  restored.request?.pedido.texto === generated.ideia && restored.request.segundos === 15 && restored.request.pedido.estruturar === true)
+const approved = runHandler({ ...changeLength, trialActive: false, kineo1Shown: true })
+checa('prévia da mesma duração vai intacta e sem nova escrita', approved.tick === 1 && approved.structured === longo &&
+  approved.restored === undefined && approved.request?.pedido.texto === longo && approved.request.pedido.estruturar === false)
+const authored = 'The cat closed the door before the snow began.'
+const edited = runHandler({ ...changeLength, structured: authored, prompt: authored, scriptMode: 'verbatim' })
+checa('edição manual que cabe em 15 s permanece literal', edited.tick === 1 && edited.structured === authored &&
+  edited.restored === undefined && edited.request?.pedido.texto === authored && edited.request.pedido.modo === 'verbatim' && !edited.request.pedido.estruturar)
+const withoutIdea = runHandler({ ...changeLength, mutation: source => {
+  const anchor = 'ideiaDoRoteiro: ideiaDoRoteiroRef.current'
+  if (source.split(anchor).length !== 2) throw Error('âncora da ideia ausente ou repetida')
+  return source.replace(anchor, 'ideiaDoRoteiro: null')
+} })
+checa('mutante sem a referência envia a prévia de 60 s em vez da ideia', withoutIdea.request?.pedido.texto === longo && withoutIdea.restored === undefined)
+const withoutEdit = runHandler({ ...changeLength, structured: authored, prompt: authored, scriptMode: 'verbatim', mutation: source => {
+  const anchor = 'estruturado: structuredScriptRef.current'
+  if (source.split(anchor).length !== 2) throw Error('âncora da edição ausente ou repetida')
+  return source.replace(anchor, 'estruturado: ideiaDoRoteiroRef.current.roteiro')
+} })
+checa('mutante que ignora a edição devolve indevidamente a ideia original', withoutEdit.request?.pedido.texto === generated.ideia && withoutEdit.structured === null)
 
 // ── 6. A MEDICAO SAI JUNTO ──────────────────────────────────────────────────
 checa('placar: impressao real da oferta', /trackEvent\('first_film_free_offer_shown'/.test(GEN))

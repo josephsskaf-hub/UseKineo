@@ -284,6 +284,56 @@ check('hoje: a volta preserva 35 segundos e não restitui o texto de outra conta
   assert.equal(M.readCardEntryDraft(own, AGORA, 'test-owner-b', true), null)
   assert.equal(M.readCardEntryDraft(own, AGORA, null, true), null)
 })
+// Exercise the live serializer and reader in the same isolated world as
+// the aspect and language helpers. A historical projection cannot satisfy
+// these checks. Each mutation must be unique and fail its own assertion.
+check('hoje: identidade, idioma, formato e duração sobrevivem ao mesmo checkout', () => {
+  const input = {
+    ownerId: 'fixture-a', prompt: 'A cidade adormeceu.', mode: 'cinematic_ai', quality: 'cinematic_ai',
+    engine: 'seedance', duration: 45, aspect: '16:9', language: 'pt', look: 'anime',
+    publicLookEntry: true, scriptMode: 'verbatim', voiceMode: 'narrator', at: AGORA,
+  }
+  function roundTrip(change = null) {
+    let mutations = 0
+    const load = createOfflineLoader({ source(rel, text) {
+      if (rel !== MODULO || !change) return text
+      assert.equal(text.split(change[0]).length, 2, 'âncora única para ' + change[0])
+      mutations++
+      return text.replace(change[0], change[1])
+    } })
+    const live = load(MODULO)
+    assert.equal(mutations, change ? 1 : 0)
+    const saved = live.serializeCardEntryDraft(input)
+    return {
+      same: live.readCardEntryDraft(saved, AGORA, input.ownerId, true),
+      other: live.readCardEntryDraft(saved, AGORA, 'fixture-b', true),
+      anonymous: live.readCardEntryDraft(saved, AGORA, null, true),
+      expired: live.readCardEntryDraft(saved, AGORA + live.CARD_ENTRY_DRAFT_TTL_MS, input.ownerId, true),
+    }
+  }
+  const verify = ({ same, other, anonymous, expired }) => {
+    assert.equal(other, null, 'transferiu o rascunho entre contas')
+    assert.equal(anonymous, null, 'entregou o rascunho sem titular')
+    assert.ok(same?.fresh)
+    assert.equal(expired?.fresh, false, 'TTL exato')
+    for (const key of ['prompt', 'mode', 'quality', 'engine', 'duration', 'aspect', 'language', 'look']) {
+      assert.equal(same[key], input[key], 'perdeu ' + key)
+    }
+    assert.equal(same.look_source, 'create_film')
+    assert.equal(same.script_mode, 'verbatim')
+  }
+  verify(roundTrip())
+  for (const [from, to, message] of [
+    ['draft.ownerId !== ownerId', 'false', /transferiu o rascunho entre contas/],
+    ['duration: input.duration,', 'duration: 60,', /perdeu duration/],
+    ['aspect: input.aspect, language: input.language,', "aspect: input.aspect, language: 'en',", /perdeu language/],
+    ['now - draft.at < CARD_ENTRY_DRAFT_TTL_MS', 'now - draft.at <= CARD_ENTRY_DRAFT_TTL_MS', /TTL exato/],
+  ]) {
+    const result = roundTrip([from, to])
+    assert.throws(() => verify(result), message)
+  }
+})
+
 // ═══ 7. UMA CHAVE SÓ NA CASA ════════════════════════════════════════════════
 
 check('(22) o /checkout/success le a chave do modulo, nao um literal proprio', () => {
