@@ -27,13 +27,13 @@ export const fetchCache = 'force-no-store'
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, TETO_POR_INSTANCIA = 4
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, TETO_POR_INSTANCIA = 4, ESPERA_MS = 90_000 // acima do maxDuration: o envio anterior já acabou, de um jeito ou de outro
 const estado = { ocupada: false, compras: 0 }
 const diz = (corpo: Record<string, unknown>, status = 200) => NextResponse.json(corpo, { status, headers: { 'Cache-Control': 'no-store' } })
 const dono = async (): Promise<string | null> => { const { data: { user } } = await createClient().auth.getUser(); return user && isConfirmedFounder(user) ? user.id : null }
 type Banco = NonNullable<ReturnType<typeof serviceClient>>
 const NOTA = 'refazer_pedaco_2612', ROTA = '/api/admin/refazer-pedaco'
-interface Montagem { render_id?: unknown; montagem?: unknown; generation_id?: unknown; source?: unknown; clipes?: unknown }
+interface Montagem { tentativa?: unknown; em?: unknown; render_id?: unknown; montagem?: unknown; generation_id?: unknown; source?: unknown; clipes?: unknown }
 
 /** O filme do dono, a montagem guardada dele e o pedido assinado do pedaço. A assinatura da montagem (verifyFilmSource) é sobre o texto de antes de gravar, e o banco devolve os campos noutra ordem: ela nunca
  *  confere na leitura. Aqui basta que a linha seja da conta do dono e deste filme. */
@@ -70,12 +70,18 @@ type Pecas = Exclude<Awaited<ReturnType<typeof pecas>>, { recusa: string }>
 /** Manda montar UMA vez. A anotação é gravada antes do envio, com id fixo por pedido, e guarda a montagem: quem perguntar de novo recebe a mesma. */
 async function monta(db: Banco, segredo: string, conta: string, a: { chave: string; video: string; bloco: number; x: Pecas; source: Record<string, unknown>; clipe: string; repetir: boolean }) {
   const id = idDaRemontagem2612(conta, a.chave), segue = (montagem: string) => diz({ passo: 'montagem', clipe: a.clipe || null, acompanhar: `${ROTA}?bilhete=${bilhete2612(segredo, conta, { passo: 'montagem', video: a.video, render: a.x.render, bloco: a.bloco, montagem, clipe: a.clipe })}` })
-  const { error: jaTem } = await db.from('events').insert({ id, name: NOTA, user_id: conta, path: ROTA, metadata: { fase: 'montando', video_id: a.video, bloco: a.bloco } })
+  const { error: jaTem } = await db.from('events').insert({ id, name: NOTA, user_id: conta, path: ROTA, metadata: { fase: 'montando', video_id: a.video, bloco: a.bloco, tentativa: 1, em: new Date().toISOString() } })
   if (jaTem && jaTem.code !== '23505') throw jaTem
   if (jaTem) {
-    const { data: antes } = await db.from('events').select('metadata').eq('id', id).eq('user_id', conta).maybeSingle(), n = (antes as { metadata?: Montagem } | null)?.metadata
+    const { data: antes, error } = await db.from('events').select('metadata').eq('id', id).eq('user_id', conta).maybeSingle(), n = (antes as { metadata?: Montagem } | null)?.metadata
+    if (error) throw error
     if (typeof n?.montagem === 'string') return segue(n.montagem)
-    if (!a.repetir) return diz({ passo: 'montagem', estado: 'incerta' }, 409)
+    // repetir é ato de quem viu 'incerta', nunca com o primeiro envio ainda no meio; e dois repetidos juntos disputam a mesma vaga
+    const vez = typeof n?.tentativa === 'number' ? n.tentativa : 1, desde = Date.parse(String(n?.em ?? ''))
+    if (!a.repetir || !(Date.now() - desde > ESPERA_MS)) return diz({ passo: 'montagem', estado: 'incerta' }, 409)
+    const { data: levou, error: naoLevou } = await db.from('events').update({ metadata: { ...n, tentativa: vez + 1, em: new Date().toISOString() } }).eq('id', id).eq('user_id', conta).eq('metadata->>tentativa', String(vez)).select('id')
+    if (naoLevou) throw naoLevou
+    if (!levou?.length) return diz({ passo: 'montagem', estado: 'incerta' }, 409)
   }
   const montagem = await submitCreatomateRender(a.source)
   const { error: naoAnotou } = await db.from('events').update({ metadata: { fase: 'montagem', video_id: a.video, bloco: a.bloco, montagem, generation_id: a.x.geracao, clipes: a.x.clipes.map((u, i) => (i === a.bloco ? a.clipe : u)), source: a.source } }).eq('id', id).eq('user_id', conta)

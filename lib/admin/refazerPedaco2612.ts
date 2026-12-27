@@ -34,9 +34,10 @@ export function emendarPedaco2612(source: Record<string, unknown>, antigo: strin
   const onde = els.flatMap((e, i) => (e?.type === 'video' && e.source === antigo ? [i] : [])), e = els[onde[0]]
   if (onde.length !== 1) return { recusa: 'clipe_nao_esta_na_montagem' }
   const v = typeof e.speed === 'string' ? parseFloat(e.speed) / 100 : 1, ini = Number(e.trim_start) || 0, dura = Number(e.duration), fim = ini + dura * v, antes = (ate - ini) / v
-  if (!(v > 0 && antes > 1 && antes < dura - 1 && Math.abs(desde - ate) < 1)) return { recusa: 'corte_invalido' }
+  const v2 = (fim - desde) / (dura - antes) // a montadora aceita de 50% a 200%; aqui o ajuste é só o do quadro da troca de cena
+  if (!(v > 0 && desde >= 0 && antes > 1 && antes < dura - 1 && Math.abs(desde - ate) < 1 && v2 >= 0.5 && v2 <= 2 && Math.abs(v2 / v - 1) < 0.2)) return { recusa: 'corte_invalido' }
   const zoom = (a: number, b: number) => (Array.isArray(e.animations) ? (e.animations as Record<string, unknown>[]).map((z) => { const de = parseFloat(String(z.start_scale)), para = parseFloat(String(z.end_scale)); return Number.isFinite(de) && Number.isFinite(para) ? { ...z, start_scale: `${mil(de + (para - de) * a)}%`, end_scale: `${mil(de + (para - de) * b)}%` } : z }) : e.animations)
-  els.splice(onde[0], 1, { ...e, source: comeco, duration: mil(antes), animations: zoom(0, antes / dura) }, { ...e, source: resto, time: mil(Number(e.time) + antes), duration: mil(dura - antes), trim_start: desde, speed: pct((fim - desde) / (dura - antes)), animations: zoom(antes / dura, 1) })
+  els.splice(onde[0], 1, { ...e, source: comeco, duration: mil(antes), animations: zoom(0, antes / dura) }, { ...e, source: resto, time: mil(Number(e.time) + antes), duration: mil(dura - antes), trim_start: desde, speed: pct(v2), animations: zoom(antes / dura, 1) })
   return { source: fonteSemMarca(copia)?.source ?? copia }
 }
 
