@@ -3,10 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { semEstreia3110 } from './test-support/desfaz-estreia-3110.mjs'
 import { semRostoCards2810 } from './test-support/desfaz-rosto-cards-2810.mjs'
-import { semCaptionCanonico2610 } from './test-support/desfaz-caption-canonico-2610.mjs'
-import { semUpsellFilme152610 } from './test-support/desfaz-upsell-filme15-2610.mjs'
-import { semConsertos2710 } from './test-support/desfaz-consertos-2710.mjs'
-import { comVideoFiel2610, semVideoFiel2610 } from './test-support/desfaz-video-fiel-2610.mjs'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { comVideoFiel2610, semVideoFiel2610, semCamadaVideoFiel2610, VIDEO_FIEL_MANIFEST } from './test-support/desfaz-video-fiel-2610.mjs'
 
 const editor = 'app/(dashboard)/generate/GenerateClient.tsx'
 const admin = 'app/admin/coerencia/page.tsx'
@@ -40,18 +39,28 @@ challenge(ui, editor, semEstreia3110, [
   'const premiereNow =', '{embrulharEspera(<PremiereStage', 'fotos={fotosNaSala} /* FOTO-NA-ESPERA-2712 */',
 ], /semEstreia3110/)
 for (const file of [editor, admin]) {
-  const input = read(file)
-  const prior = semCaptionCanonico2610(semUpsellFilme152610(semConsertos2710(input, file), file), file)
-  const output = semVideoFiel2610(input, file)
+  // O recibo de upsell exige o arquivo inteiro de outubro. Não usar esse
+  // recibo para fabricar a entrada do teste unitário dos contextos de dezembro.
+  const historical = execFileSync('git', ['show', VIDEO_FIEL_MANIFEST.base + ':' + file], {
+    maxBuffer: 6000000, encoding: 'utf8'
+  }).replace(/\r\n/g, '\n')
+  const signature = src => createHash('sha256').update(src).digest('hex')
+  const proof = VIDEO_FIEL_MANIFEST.scope[file]
+  assert.equal(signature(historical),proof.beforeSha256)
+  const original = comVideoFiel2610(historical,file)
+  assert.equal(signature(original),proof.afterSha256)
+  assertSame(semVideoFiel2610(original,file), historical, 'cadeia completa na entrega original ' + file)
+  const prior = read(file)
+  const output = semCamadaVideoFiel2610(prior, file)
   assert.notEqual(output.length, prior.length, file)
   assertSame(comVideoFiel2610(output, file), prior, 'inversa de vídeo fiel ' + file)
-  assertSame(semVideoFiel2610(output, file), output, 'idempotência de vídeo fiel ' + file)
-  assertSame(semVideoFiel2610(input.replaceAll('\n', '\r\n'), file), output.replaceAll('\n', '\r\n'), 'CRLF ' + file)
+  assertSame(semCamadaVideoFiel2610(output, file), output, 'idempotência de vídeo fiel ' + file)
+  assertSame(semCamadaVideoFiel2610(prior.replaceAll('\n', '\r\n'), file), output.replaceAll('\n', '\r\n'), 'CRLF ' + file)
   for (const anchor of file === editor ? ['regra: regraDaCompra', "const capacityLocale = useInterfaceLanguage('avisos')", 'const naLingua = useNaLingua()'] :
     ['const imagemEm2612 = await ultimaImagemDosFilmes2612', 'data-kineo="imagem-ultima-leitura"', 'const requested = requestedFilmModeLabel(q)']) {
     assert.ok(prior.includes(anchor) && output.includes(anchor), anchor)
   }
-  challenge(prior, file, semVideoFiel2610, file === editor ? [
+  challenge(prior, file, semCamadaVideoFiel2610, file === editor ? [
     "const capacityLocale = useInterfaceLanguage('avisos')", 'const ladderCapacity = getPostVideoCapacity(',
   ] : ['const imagemEm2612 = await ultimaImagemDosFilmes2612', 'data-kineo="imagem-ultima-leitura"', 'import QualityAssessment from'], /VIDEO-FIEL-2610/)
 }

@@ -39,5 +39,8 @@ function project(source, file, direction) {
   return source.includes('\r\n') ? result.replace(/\n/g, '\r\n') : result
 }
 
-export const semVideoFiel2610 = (source, file) => project(semCaptionCanonico2610(semUpsellFilme152610(semConsertos2710(source, file), file), file), file, 'reverse') // KINEO-CONSERTOS-2710
+// Mesma projeção e todas as validações. O teste de janelas atuais mede esta
+// camada isolada e mede a cadeia completa usando os blobs do manifesto.
+export const semCamadaVideoFiel2610 = (source, file) => project(source, file, 'reverse')
+export const semVideoFiel2610 = (source, file) => semCamadaVideoFiel2610(semCaptionCanonico2610(semUpsellFilme152610(semConsertos2710(source, file), file), file), file) // KINEO-CONSERTOS-2710
 export const comVideoFiel2610 = (source, file) => project(source, file, 'forward')
