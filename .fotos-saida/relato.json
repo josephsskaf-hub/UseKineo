@@ -1,0 +1,1610 @@
+[
+ {
+  "cena": "abre-1920x1080",
+  "abre": {
+   "cena": "baleia",
+   "frase": "How does a whale jump out of the water?",
+   "caixa": [
+    61,
+    793,
+    1007,
+    281
+   ],
+   "campo": [
+    91,
+    819,
+    951,
+    156
+   ],
+   "botao": [
+    91,
+    988,
+    261,
+    62
+   ],
+   "abas": [
+    1108,
+    768,
+    746,
+    44
+   ],
+   "fita": [
+    1108,
+    824,
+    746,
+    250
+   ],
+   "minis": [
+    "baleia",
+    "rancho",
+    "astronauta",
+    "capitao"
+   ],
+   "linhas": 2,
+   "transborda": false
+  },
+  "linguas": {
+   "en": [
+    [
+     "baleia",
+     "How does a whale jump out of the water?",
+     2,
+     "61,793,1007,281",
+     "91,988,261,62",
+     false
+    ],
+    [
+     "rancho",
+     "After eleven years, a truck turns up her road.",
+     2,
+     "61,793,1007,281",
+     "91,988,261,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Does it rain on Saturn’s biggest moon?",
+     2,
+     "61,793,1007,281",
+     "91,988,261,62",
+     false
+    ],
+    [
+     "capitao",
+     "An old fisherman sees a light where no boat should be.",
+     2,
+     "61,793,1007,281",
+     "91,988,261,62",
+     false
+    ]
+   ],
+   "es": [
+    [
+     "baleia",
+     "¿Cómo salta una ballena fuera del agua?",
+     2,
+     "61,793,1007,281",
+     "91,988,249,62",
+     false
+    ],
+    [
+     "rancho",
+     "Después de once años, una camioneta toma su camino.",
+     2,
+     "61,793,1007,281",
+     "91,988,249,62",
+     false
+    ],
+    [
+     "astronauta",
+     "¿Llueve en la luna más grande de Saturno?",
+     2,
+     "61,793,1007,281",
+     "91,988,249,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un viejo pescador ve una luz donde no debería haber ningún barco.",
+     3,
+     "61,722,1007,352",
+     "91,988,249,62",
+     false
+    ]
+   ],
+   "de": [
+    [
+     "baleia",
+     "Wie springt ein Wal aus dem Wasser?",
+     2,
+     "61,793,1007,281",
+     "91,988,258,62",
+     false
+    ],
+    [
+     "rancho",
+     "Nach elf Jahren biegt ein Truck in ihre Straße ein.",
+     2,
+     "61,793,1007,281",
+     "91,988,258,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Regnet es auf dem größten Mond des Saturn?",
+     2,
+     "61,793,1007,281",
+     "91,988,258,62",
+     false
+    ],
+    [
+     "capitao",
+     "Ein alter Fischer sieht ein Licht, wo kein Boot sein dürfte.",
+     2,
+     "61,793,1007,281",
+     "91,988,258,62",
+     false
+    ]
+   ],
+   "fr": [
+    [
+     "baleia",
+     "Comment une baleine saute-t-elle hors de l’eau ?",
+     2,
+     "61,793,1007,281",
+     "91,988,270,62",
+     false
+    ],
+    [
+     "rancho",
+     "Après onze ans, un pick-up s’engage sur son chemin.",
+     2,
+     "61,793,1007,281",
+     "91,988,270,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Pleut-il sur la plus grande lune de Saturne ?",
+     2,
+     "61,793,1007,281",
+     "91,988,270,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un vieux pêcheur voit une lumière là où aucun bateau ne devrait être.",
+     3,
+     "61,722,1007,352",
+     "91,988,270,62",
+     false
+    ]
+   ],
+   "it": [
+    [
+     "baleia",
+     "Come fa una balena a saltare fuori dall’acqua?",
+     2,
+     "61,793,1007,281",
+     "91,988,242,62",
+     false
+    ],
+    [
+     "rancho",
+     "Dopo undici anni, un pick-up imbocca la sua strada.",
+     2,
+     "61,793,1007,281",
+     "91,988,242,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Piove sulla luna più grande di Saturno?",
+     2,
+     "61,793,1007,281",
+     "91,988,242,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un vecchio pescatore vede una luce dove non dovrebbe esserci nessuna barca.",
+     3,
+     "61,722,1007,352",
+     "91,988,242,62",
+     false
+    ]
+   ],
+   "ru": [
+    [
+     "baleia",
+     "Как кит выпрыгивает из воды?",
+     1,
+     "61,865,1007,210",
+     "91,988,262,62",
+     false
+    ],
+    [
+     "rancho",
+     "Спустя одиннадцать лет на её дорогу сворачивает пикап.",
+     2,
+     "61,793,1007,281",
+     "91,988,262,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Идёт ли дождь на крупнейшем спутнике Сатурна?",
+     2,
+     "61,793,1007,281",
+     "91,988,262,62",
+     false
+    ],
+    [
+     "capitao",
+     "Старый рыбак видит свет там, где не должно быть ни одной лодки.",
+     3,
+     "61,722,1007,352",
+     "91,988,262,62",
+     false
+    ]
+   ],
+   "he": [
+    [
+     "baleia",
+     "איך לווייתן קופץ מהמים?",
+     1,
+     "847,865,1007,210",
+     "1605,988,218,62",
+     false
+    ],
+    [
+     "rancho",
+     "אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.",
+     2,
+     "847,793,1007,281",
+     "1605,988,218,62",
+     false
+    ],
+    [
+     "astronauta",
+     "האם יורד גשם על הירח הגדול ביותר של שבתאי?",
+     2,
+     "847,793,1007,281",
+     "1605,988,218,62",
+     false
+    ],
+    [
+     "capitao",
+     "דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.",
+     2,
+     "847,793,1007,281",
+     "1605,988,218,62",
+     false
+    ]
+   ],
+   "nl": [
+    [
+     "baleia",
+     "Hoe springt een walvis uit het water?",
+     2,
+     "61,793,1007,281",
+     "91,988,238,62",
+     false
+    ],
+    [
+     "rancho",
+     "Na elf jaar draait er een pick-up haar weg op.",
+     2,
+     "61,793,1007,281",
+     "91,988,238,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Regent het op de grootste maan van Saturnus?",
+     2,
+     "61,793,1007,281",
+     "91,988,238,62",
+     false
+    ],
+    [
+     "capitao",
+     "Een oude visser ziet een licht waar geen boot hoort te zijn.",
+     2,
+     "61,793,1007,281",
+     "91,988,238,62",
+     false
+    ]
+   ],
+   "pl": [
+    [
+     "baleia",
+     "Jak wieloryb wyskakuje z wody?",
+     1,
+     "61,865,1007,210",
+     "91,988,253,62",
+     false
+    ],
+    [
+     "rancho",
+     "Po jedenastu latach na jej drogę skręca pikap.",
+     2,
+     "61,793,1007,281",
+     "91,988,253,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Czy na największym księżycu Saturna pada deszcz?",
+     2,
+     "61,793,1007,281",
+     "91,988,253,62",
+     false
+    ],
+    [
+     "capitao",
+     "Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.",
+     3,
+     "61,722,1007,352",
+     "91,988,253,62",
+     false
+    ]
+   ]
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "abre-390x844",
+  "abre": {
+   "cena": "baleia",
+   "frase": "How does a whale jump out of the water?",
+   "caixa": [
+    12,
+    442,
+    362,
+    219
+   ],
+   "campo": [
+    28,
+    462,
+    330,
+    79
+   ],
+   "botao": [
+    28,
+    557,
+    330,
+    60
+   ],
+   "abas": [
+    18,
+    681,
+    350,
+    44
+   ],
+   "fita": [
+    18,
+    731,
+    350,
+    92
+   ],
+   "minis": [
+    "baleia",
+    "rancho",
+    "astronauta",
+    "capitao"
+   ],
+   "linhas": 2,
+   "transborda": true
+  },
+  "linguas": {
+   "en": [
+    [
+     "baleia",
+     "How does a whale jump out of the water?",
+     2,
+     "12,442,362,219",
+     "28,557,330,60",
+     true
+    ],
+    [
+     "rancho",
+     "After eleven years, a truck turns up her road.",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Does it rain on Saturn’s biggest moon?",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "An old fisherman sees a light where no boat should be.",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ]
+   ],
+   "es": [
+    [
+     "baleia",
+     "¿Cómo salta una ballena fuera del agua?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "rancho",
+     "Después de once años, una camioneta toma su camino.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "¿Llueve en la luna más grande de Saturno?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un viejo pescador ve una luz donde no debería haber ningún barco.",
+     4,
+     "12,352,362,309",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "de": [
+    [
+     "baleia",
+     "Wie springt ein Wal aus dem Wasser?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "rancho",
+     "Nach elf Jahren biegt ein Truck in ihre Straße ein.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Regnet es auf dem größten Mond des Saturn?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Ein alter Fischer sieht ein Licht, wo kein Boot sein dürfte.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "fr": [
+    [
+     "baleia",
+     "Comment une baleine saute-t-elle hors de l’eau ?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "rancho",
+     "Après onze ans, un pick-up s’engage sur son chemin.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Pleut-il sur la plus grande lune de Saturne ?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un vieux pêcheur voit une lumière là où aucun bateau ne devrait être.",
+     4,
+     "12,352,362,309",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "it": [
+    [
+     "baleia",
+     "Come fa una balena a saltare fuori dall’acqua?",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "rancho",
+     "Dopo undici anni, un pick-up imbocca la sua strada.",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Piove sulla luna più grande di Saturno?",
+     2,
+     "12,442,362,219",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un vecchio pescatore vede una luce dove non dovrebbe esserci nessuna barca.",
+     4,
+     "12,369,362,292",
+     "28,557,330,60",
+     false
+    ]
+   ],
+   "ru": [
+    [
+     "baleia",
+     "Как кит выпрыгивает из воды?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "rancho",
+     "Спустя одиннадцать лет на её дорогу сворачивает пикап.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Идёт ли дождь на крупнейшем спутнике Сатурна?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Старый рыбак видит свет там, где не должно быть ни одной лодки.",
+     4,
+     "12,352,362,309",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "he": [
+    [
+     "baleia",
+     "איך לווייתן קופץ מהמים?",
+     2,
+     "16,442,362,219",
+     "32,557,330,60",
+     false
+    ],
+    [
+     "rancho",
+     "אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.",
+     3,
+     "16,405,362,256",
+     "32,557,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "האם יורד גשם על הירח הגדול ביותר של שבתאי?",
+     3,
+     "16,405,362,256",
+     "32,557,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.",
+     3,
+     "16,405,362,256",
+     "32,557,330,60",
+     false
+    ]
+   ],
+   "nl": [
+    [
+     "baleia",
+     "Hoe springt een walvis uit het water?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "rancho",
+     "Na elf jaar draait er een pick-up haar weg op.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Regent het op de grootste maan van Saturnus?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Een oude visser ziet een licht waar geen boot hoort te zijn.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "pl": [
+    [
+     "baleia",
+     "Jak wieloryb wyskakuje z wody?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "rancho",
+     "Po jedenastu latach na jej drogę skręca pikap.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Czy na największym księżycu Saturna pada deszcz?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.",
+     4,
+     "12,352,362,309",
+     "28,540,330,60",
+     false
+    ]
+   ]
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "abre-1366x768",
+  "abre": {
+   "cena": "baleia",
+   "frase": "How does a whale jump out of the water?",
+   "caixa": [
+    44,
+    504,
+    709,
+    272
+   ],
+   "campo": [
+    74,
+    530,
+    653,
+    113
+   ],
+   "botao": [
+    74,
+    658,
+    261,
+    62
+   ],
+   "abas": [
+    792,
+    528,
+    525,
+    44
+   ],
+   "fita": [
+    792,
+    584,
+    525,
+    192
+   ],
+   "minis": [
+    "baleia",
+    "rancho",
+    "astronauta",
+    "capitao"
+   ],
+   "linhas": 2,
+   "transborda": false
+  },
+  "linguas": {
+   "en": [
+    [
+     "baleia",
+     "How does a whale jump out of the water?",
+     2,
+     "44,504,709,272",
+     "74,658,261,62",
+     false
+    ],
+    [
+     "rancho",
+     "After eleven years, a truck turns up her road.",
+     2,
+     "44,504,709,272",
+     "74,658,261,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Does it rain on Saturn’s biggest moon?",
+     2,
+     "44,504,709,272",
+     "74,658,261,62",
+     false
+    ],
+    [
+     "capitao",
+     "An old fisherman sees a light where no boat should be.",
+     2,
+     "44,504,709,272",
+     "74,658,261,62",
+     false
+    ]
+   ],
+   "es": [
+    [
+     "baleia",
+     "¿Cómo salta una ballena fuera del agua?",
+     2,
+     "44,504,709,272",
+     "74,658,249,62",
+     false
+    ],
+    [
+     "rancho",
+     "Después de once años, una camioneta toma su camino.",
+     2,
+     "44,504,709,272",
+     "74,658,249,62",
+     false
+    ],
+    [
+     "astronauta",
+     "¿Llueve en la luna más grande de Saturno?",
+     2,
+     "44,504,709,272",
+     "74,658,249,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un viejo pescador ve una luz donde no debería haber ningún barco.",
+     3,
+     "44,452,709,324",
+     "74,658,249,62",
+     false
+    ]
+   ],
+   "de": [
+    [
+     "baleia",
+     "Wie springt ein Wal aus dem Wasser?",
+     2,
+     "44,504,709,272",
+     "74,658,258,62",
+     false
+    ],
+    [
+     "rancho",
+     "Nach elf Jahren biegt ein Truck in ihre Straße ein.",
+     2,
+     "44,504,709,272",
+     "74,658,258,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Regnet es auf dem größten Mond des Saturn?",
+     2,
+     "44,504,709,272",
+     "74,658,258,62",
+     false
+    ],
+    [
+     "capitao",
+     "Ein alter Fischer sieht ein Licht, wo kein Boot sein dürfte.",
+     2,
+     "44,504,709,272",
+     "74,658,258,62",
+     false
+    ]
+   ],
+   "fr": [
+    [
+     "baleia",
+     "Comment une baleine saute-t-elle hors de l’eau ?",
+     2,
+     "44,504,709,272",
+     "74,658,270,62",
+     false
+    ],
+    [
+     "rancho",
+     "Après onze ans, un pick-up s’engage sur son chemin.",
+     2,
+     "44,504,709,272",
+     "74,658,270,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Pleut-il sur la plus grande lune de Saturne ?",
+     2,
+     "44,504,709,272",
+     "74,658,270,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un vieux pêcheur voit une lumière là où aucun bateau ne devrait être.",
+     3,
+     "44,452,709,324",
+     "74,658,270,62",
+     false
+    ]
+   ],
+   "it": [
+    [
+     "baleia",
+     "Come fa una balena a saltare fuori dall’acqua?",
+     2,
+     "44,536,709,240",
+     "74,690,242,62",
+     false
+    ],
+    [
+     "rancho",
+     "Dopo undici anni, un pick-up imbocca la sua strada.",
+     2,
+     "44,536,709,240",
+     "74,690,242,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Piove sulla luna più grande di Saturno?",
+     2,
+     "44,536,709,240",
+     "74,690,242,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un vecchio pescatore vede una luce dove non dovrebbe esserci nessuna barca.",
+     3,
+     "44,485,709,292",
+     "74,690,242,62",
+     false
+    ]
+   ],
+   "ru": [
+    [
+     "baleia",
+     "Как кит выпрыгивает из воды?",
+     1,
+     "44,556,709,221",
+     "74,658,262,62",
+     false
+    ],
+    [
+     "rancho",
+     "Спустя одиннадцать лет на её дорогу сворачивает пикап.",
+     2,
+     "44,504,709,272",
+     "74,658,262,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Идёт ли дождь на крупнейшем спутнике Сатурна?",
+     2,
+     "44,504,709,272",
+     "74,658,262,62",
+     false
+    ],
+    [
+     "capitao",
+     "Старый рыбак видит свет там, где не должно быть ни одной лодки.",
+     3,
+     "44,452,709,324",
+     "74,658,262,62",
+     false
+    ]
+   ],
+   "he": [
+    [
+     "baleia",
+     "איך לווייתן קופץ מהמים?",
+     1,
+     "609,588,709,188",
+     "1069,690,218,62",
+     false
+    ],
+    [
+     "rancho",
+     "אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.",
+     2,
+     "609,536,709,240",
+     "1069,690,218,62",
+     false
+    ],
+    [
+     "astronauta",
+     "האם יורד גשם על הירח הגדול ביותר של שבתאי?",
+     2,
+     "609,536,709,240",
+     "1069,690,218,62",
+     false
+    ],
+    [
+     "capitao",
+     "דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.",
+     2,
+     "609,536,709,240",
+     "1069,690,218,62",
+     false
+    ]
+   ],
+   "nl": [
+    [
+     "baleia",
+     "Hoe springt een walvis uit het water?",
+     2,
+     "44,504,709,272",
+     "74,658,238,62",
+     false
+    ],
+    [
+     "rancho",
+     "Na elf jaar draait er een pick-up haar weg op.",
+     2,
+     "44,504,709,272",
+     "74,658,238,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Regent het op de grootste maan van Saturnus?",
+     2,
+     "44,504,709,272",
+     "74,658,238,62",
+     false
+    ],
+    [
+     "capitao",
+     "Een oude visser ziet een licht waar geen boot hoort te zijn.",
+     2,
+     "44,504,709,272",
+     "74,658,238,62",
+     false
+    ]
+   ],
+   "pl": [
+    [
+     "baleia",
+     "Jak wieloryb wyskakuje z wody?",
+     1,
+     "44,556,709,221",
+     "74,658,253,62",
+     true
+    ],
+    [
+     "rancho",
+     "Po jedenastu latach na jej drogę skręca pikap.",
+     2,
+     "44,504,709,272",
+     "74,658,253,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Czy na największym księżycu Saturna pada deszcz?",
+     2,
+     "44,504,709,272",
+     "74,658,253,62",
+     false
+    ],
+    [
+     "capitao",
+     "Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.",
+     3,
+     "44,452,709,324",
+     "74,658,253,62",
+     false
+    ]
+   ]
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "abre-360x640",
+  "abre": {
+   "cena": "baleia",
+   "frase": "How does a whale jump out of the water?",
+   "caixa": [
+    12,
+    193,
+    332,
+    265
+   ],
+   "campo": [
+    28,
+    213,
+    300,
+    107
+   ],
+   "botao": [
+    28,
+    336,
+    300,
+    60
+   ],
+   "abas": [
+    18,
+    477,
+    320,
+    44
+   ],
+   "fita": [
+    18,
+    527,
+    320,
+    92
+   ],
+   "minis": [
+    "baleia",
+    "rancho",
+    "astronauta",
+    "capitao"
+   ],
+   "linhas": 3,
+   "transborda": false
+  },
+  "linguas": {
+   "en": [
+    [
+     "baleia",
+     "How does a whale jump out of the water?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "After eleven years, a truck turns up her road.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Does it rain on Saturn’s biggest moon?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "An old fisherman sees a light where no boat should be.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "es": [
+    [
+     "baleia",
+     "¿Cómo salta una ballena fuera del agua?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "Después de once años, una camioneta toma su camino.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "¿Llueve en la luna más grande de Saturno?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un viejo pescador ve una luz donde no debería haber ningún barco.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "de": [
+    [
+     "baleia",
+     "Wie springt ein Wal aus dem Wasser?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "Nach elf Jahren biegt ein Truck in ihre Straße ein.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Regnet es auf dem größten Mond des Saturn?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Ein alter Fischer sieht ein Licht, wo kein Boot sein dürfte.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "fr": [
+    [
+     "baleia",
+     "Comment une baleine saute-t-elle hors de l’eau ?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "Après onze ans, un pick-up s’engage sur son chemin.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Pleut-il sur la plus grande lune de Saturne ?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un vieux pêcheur voit une lumière là où aucun bateau ne devrait être.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "it": [
+    [
+     "baleia",
+     "Come fa una balena a saltare fuori dall’acqua?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "Dopo undici anni, un pick-up imbocca la sua strada.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Piove sulla luna più grande di Saturno?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un vecchio pescatore vede una luce dove non dovrebbe esserci nessuna barca.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "ru": [
+    [
+     "baleia",
+     "Как кит выпрыгивает из воды?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "Спустя одиннадцать лет на её дорогу сворачивает пикап.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Идёт ли дождь на крупнейшем спутнике Сатурна?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Старый рыбак видит свет там, где не должно быть ни одной лодки.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "he": [
+    [
+     "baleia",
+     "איך לווייתן קופץ מהמים?",
+     2,
+     "16,226,332,231",
+     "32,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.",
+     3,
+     "16,193,332,265",
+     "32,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "האם יורד גשם על הירח הגדול ביותר של שבתאי?",
+     3,
+     "16,193,332,265",
+     "32,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.",
+     3,
+     "16,193,332,265",
+     "32,336,300,60",
+     false
+    ]
+   ],
+   "nl": [
+    [
+     "baleia",
+     "Hoe springt een walvis uit het water?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "Na elf jaar draait er een pick-up haar weg op.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Regent het op de grootste maan van Saturnus?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Een oude visser ziet een licht waar geen boot hoort te zijn.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "pl": [
+    [
+     "baleia",
+     "Jak wieloryb wyskakuje z wody?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "rancho",
+     "Po jedenastu latach na jej drogę skręca pikap.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Czy na największym księżycu Saturna pada deszcz?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ]
+   ]
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "abre-viva-1920x1080",
+  "lcp": [
+   [
+    580,
+    "baleia-d.webp",
+    1984179
+   ],
+   [
+    984,
+    "baleia-d.webp",
+    1984179
+   ],
+   [
+    604,
+    "baleia-d.webp",
+    1984179
+   ],
+   [
+    836,
+    "baleia-d.webp",
+    1984179
+   ]
+  ],
+  "pesos": [
+   [
+    "baleia-d.webp",
+    192068
+   ],
+   [
+    "baleia-t.webp",
+    27880
+   ],
+   [
+    "rancho-t.webp",
+    23742
+   ],
+   [
+    "astronauta-t.webp",
+    10968
+   ],
+   [
+    "capitao-t.webp",
+    31196
+   ],
+   [
+    "baleia-d.mp4",
+    2988049
+   ],
+   [
+    "rancho-d.webp",
+    141628
+   ],
+   [
+    "rancho-d.mp4",
+    3387866
+   ]
+  ],
+  "video": [
+   "baleia-d.mp4",
+   false,
+   "visto",
+   "1920x1080"
+  ],
+  "trocou": true,
+  "troca": [
+   "baleia",
+   "rancho",
+   3624
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "abre-viva-390x844",
+  "lcp": [
+   [
+    468,
+    "baleia-p.webp",
+    247332
+   ],
+   [
+    1164,
+    "baleia-p.webp",
+    247332
+   ],
+   [
+    528,
+    "baleia-p.webp",
+    247332
+   ],
+   [
+    532,
+    "baleia-p.webp",
+    247332
+   ]
+  ],
+  "pesos": [
+   [
+    "baleia-p.webp",
+    93738
+   ],
+   [
+    "baleia-t.webp",
+    27880
+   ],
+   [
+    "rancho-t.webp",
+    23742
+   ],
+   [
+    "astronauta-t.webp",
+    10968
+   ],
+   [
+    "capitao-t.webp",
+    31196
+   ],
+   [
+    "baleia-p.mp4",
+    1724945
+   ],
+   [
+    "rancho-p.webp",
+    106776
+   ],
+   [
+    "rancho-p.mp4",
+    1766041
+   ]
+  ],
+  "video": [
+   "baleia-p.mp4",
+   false,
+   "visto",
+   "720x1161"
+  ],
+  "trocou": true,
+  "troca": [
+   "baleia",
+   "rancho",
+   3614
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "abre-caminho-1920x1080",
+  "en": {
+   "naTela": "How does a whale jump out of the water?",
+   "chegou": true,
+   "caminho": "/create/film",
+   "texto": "How does a whale jump out of the water?",
+   "carta": "/home-zero/baleia-p.webp",
+   "fundo": "/home-zero/baleia-d.webp"
+  },
+  "de": {
+   "naTela": "",
+   "chegou": true,
+   "caminho": "/create/film",
+   "texto": "How does a whale jump out of the water?",
+   "carta": "/home-zero/baleia-p.webp",
+   "fundo": "/home-zero/baleia-d.webp"
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "abre-caminho-390x844",
+  "en": {
+   "naTela": "How does a whale jump out of the water?",
+   "chegou": true,
+   "caminho": "/create/film",
+   "texto": "How does a whale jump out of the water?",
+   "carta": "/home-zero/baleia-p.webp",
+   "fundo": "/home-zero/baleia-p.webp"
+  },
+  "de": {
+   "naTela": "",
+   "chegou": true,
+   "caminho": "/create/film",
+   "texto": "How does a whale jump out of the water?",
+   "carta": "/home-zero/baleia-p.webp",
+   "fundo": "/home-zero/baleia-p.webp"
+  },
+  "erros": [],
+  "pedidos": []
+ }
+]
