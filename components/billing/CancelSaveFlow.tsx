@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { trackEvent } from '@/lib/analytics'
 import { formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { planSwitchErrorText, planSwitchNeedsRefresh } from '@/lib/growth/planSwitch' // TROCA-DE-PLANO-SALDO-2612
 import {
   CANCEL_EVENTS,
   CANCEL_REASONS,
@@ -48,6 +49,8 @@ export type PausaPhase = 'idle' | 'working' | 'paused' | 'resumed'
 
 export interface SaveInfo {
   tier: string | null
+  /** TROCA-SOBE-E-DESCE-2612 — a assinatura desta tela: a troca volta com ela. */
+  subscriptionRef?: string | null
   inTrial: boolean
   periodEnd: string | null
   cancelAtPeriodEnd: boolean
@@ -81,6 +84,7 @@ export default function CancelSaveFlow({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [savedNote, setSavedNote] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
+  const [unfinished, setUnfinished] = useState(false) // TROCA-SOBE-E-DESCE-2612 — a assinatura trocou e a conta não gravou: o mesmo botão só termina aquela troca
   const opened = useRef(false)
   // KINEO-PAUSA-VOLUNTARIA-1111 — a pausa (null = não há o que mostrar). 'off' = nenhuma leitura.
   const [pausa, setPausa] = useState<PausaInfo | null>(null)
@@ -163,7 +167,7 @@ export default function CancelSaveFlow({ onClose }: { onClose: () => void }) {
       const res = await fetch('/api/stripe/change-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tier: info.downgrade.to }),
+        body: JSON.stringify({ tier: info.downgrade.to, subscription_ref: info.subscriptionRef ?? undefined, from: info.tier ?? undefined, resume: unfinished || undefined }),
       })
       const data = await res.json().catch(() => ({})) as { ok?: boolean; effective_at?: string; error?: string }
       if (res.ok && data?.ok) {
@@ -181,9 +185,17 @@ export default function CancelSaveFlow({ onClose }: { onClose: () => void }) {
         setPhase('saved')
         return
       }
+      const stale = planSwitchNeedsRefresh(data?.error ?? '')
+      if (data?.error === 'account_update_pending' || stale) setUnfinished(!stale)
       setError(data?.error === 'annual_needs_support'
         ? `Annual plans are switched by our team — email ${info.supportEmail}.`
+        : data?.error === 'account_update_pending' || stale
+        ? planSwitchErrorText(data?.error ?? '') // TROCA-DE-PLANO-SALDO-2612 — a assinatura trocou: aqui "nada mudou" não é verdade
         : `The switch didn't go through. Nothing was changed. Try again or email ${info.supportEmail}.`)
+      if (stale) { // a tela ficou velha: mostra o plano de agora antes de oferecer a troca outra vez
+        const now = await fetch('/api/stripe/cancel-save', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        if (now?.ok) setInfo(now as SaveInfo)
+      }
     } catch {
       setError(`The switch didn't go through. Nothing was changed. Try again or email ${info.supportEmail}.`)
     }
