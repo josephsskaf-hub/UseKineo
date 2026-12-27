@@ -1,0 +1,79 @@
+execucao 52086677201 · tipos success · montagem success
+
+## RESUMO
+total 53 · verdes 37 · novos 0 · vermelhos nos dois 16 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-k4-personagem-fixo-1811.mjs
+test-narracao-degrau.mjs
+test-personagens-falam-tela-2511.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-h3-palavras-2026-09-15.mjs
+test-filme15-elenco-2610.mjs
+test-juiz-ficha-2710.mjs
+test-h3max-motor-2026-10-13.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-juiz-estados-3010.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-pausados-2026-09-15.mjs
+test-trial-balance-bridge.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-k4-personagem-fixo-1811.mjs
+   AssertionError [ERR_ASSERTION]: false == true
+test-personagens-falam-tela-2511.mjs
+   Error: Command failed: git show #c#a#d#d#ddd#b#badb#f#c#e#a#:components/create/CaixaNovaDoFilme.tsx
+test-h3-palavras-2026-09-15.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-filme15-elenco-2610.mjs
+   FALHA C# o ajuste dos prompts usa os visuais forçados e o elenco do ajuste
+   FALHA C# o bloco da folha usa o elenco do ajuste
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-juiz-ficha-2710.mjs
+   ok  B# Krishna cena # (# → # FAIL, seguiu a original): precisa, reprovado_#x, nota da folha #
+   ok  B# Krishna cena # (# → # FAIL, seguiu a REFEITA): precisa — a "melhor das duas" ainda é o personagem errado; nota #
+   ok  B# FAIL de anatomia/texto/artefato duas vezes NÃO é caso de folha (falha_de_outro_tipo)
+   ok  B# escolha: texto puro aprovado → sem_folha; sem #º julgamento → sem_folha; texto # FAIL vs folha # → sem_folha; texto # FAIL vs folha # → folha; empate → sem_folha; sem texto → folha
+   FALHA D# o still de texto puro sai do gerador FLUX de sempre, sem folha (generateCinematicSceneStill, sem imageUrls)
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-h3max-motor-2026-10-13.mjs
+   FAIL # interruptor H#MAX_PUBLIC executado (true/false): conta de fora, casa, contagem; rota recusa antes do custo/claim [on.h#maxVisible is not a function]
+   FAIL M portão da rota removido [on.h#maxVisible is not a function]
+   FAIL M recusa do portão cobrando [on.h#maxVisible is not a function]
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+   SyntaxError: Identifier 'real' has already been declared
+test-veo-card-honesto-2026-09-29.mjs
+   Error: desfaz-h#-turbo-#: trecho ausente ou repetido em app/(dashboard)/generate/GenerateClient.tsx
+test-fal-saldo-alerta-2026-09-28.mjs
+   ✗ finalizarDespacho: sem saldo → nenhum alarme
+test-juiz-estados-3010.mjs
+   ok bad Genesis fixture: best of three FAILs remains BEST_FAIL in report and claim
+   ok failed regeneration and log_only do not erase a known FAIL or add retries
+   ReferenceError: elencoTravaRelato is not defined
+test-modal-credito-continuacao-0612.mjs
+   AssertionError [ERR_ASSERTION]: Missing expected rejection: fallback is not a selection
+test-motores-pausados-2026-09-15.mjs
+   ✗ contagem e lista públicas só com os disponíveis (Seven: H# de volta, H# Max novo, Seedance # de volta só plano pago, sem Omni, Avatar e Kineo # fora do catálogo) e a frase de pausa nomeia só o Omni
+   ✗ gate existe, importa do interruptor único, e vem DEPOIS da auth/dry-run e ANTES do primeiro custo de crédito
+   ✗ Studio: card pausado desabilitado, com "Maintenance" e a alternativa; ?engine= pausado não é honrado; H#/Omni/S# continuam no catálogo
+   ✗ Generate: chip pausado desabilitado com "Maintenance" e alternativa; ?engine= pausado ignorado nos dois pontos
+   ✗ landing: FAQ lê a lista/pausa do interruptor; nav não mostra Omni nem H# enquanto pausados
+   ✗ tabela de preços: linhas pausadas filtradas (qualityPaused) e a nota de pausa visível; linhas continuam no catálogo
+   ✗ pricing: Studio não promete H#/Omni; linha do H# fora do calculador; flagship = Kling #
+   ✗ páginas de motor continuam no ar com aviso de manutenção e link para a alternativa
+test-trial-balance-bridge.mjs
+   AssertionError [ERR_ASSERTION]: Studio Generate handler boundaries are found
+test-h3-verbatim-corte-2026-09-23.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
