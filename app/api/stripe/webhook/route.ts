@@ -3215,7 +3215,9 @@ export async function POST(req: NextRequest) {
         let contaLida: { video_credits?: number | null; stripe_subscription_id?: string | null; credit_rule?: string | null } = renewalProfile
         let cotaNaConta = renewalCredits
         let renovacao = renewalBalance(contaLida.video_credits, cotaNaConta)
+        let cotaEntrouEm = '' // DESCONTO-DA-SUBIDA-2712 — a hora entre a leitura e a gravação que valeu: um filme de antes derruba a gravação, um de depois tem hora maior. É a hora da marca, e o gasto do mês conta desde ela
         for (let volta = 1; ; volta++) {
+          cotaEntrouEm = new Date().toISOString()
           const regraNaConta = regraGravada(contaLida.credit_rule)
           if (!regraNaConta) {
             throw new RetryableEntitlementError(`Failed to read the account credit rule for renewal (${renewalUserId})`)
@@ -3277,7 +3279,7 @@ export async function POST(req: NextRequest) {
           try {
             const { error: renewalGrantMarkError } = await supabase
               .from('stripe_events')
-              .insert({ id: renewalGrantKey })
+              .insert({ id: renewalGrantKey, received_at: cotaEntrouEm })
             if (renewalGrantMarkError && renewalGrantMarkError.code !== '23505') {
               console.error('[stripe webhook] renewal grant marker insert failed (credit already applied):', invoice.id, renewalGrantMarkError.code, renewalGrantMarkError.message)
             }
