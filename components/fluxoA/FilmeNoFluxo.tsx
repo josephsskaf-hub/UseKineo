@@ -24,7 +24,7 @@ import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import { colarPorCima2512 } from '@/lib/create/colarPorCima2512'
 import { capaZero, miniZero } from '@/lib/home/homeZeroCenas'
 import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
-import { cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
+import { PERGUNTAS, cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import Ideias from './Ideias'
@@ -35,7 +35,7 @@ import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
 
 const CENAS = cenasDe('film')
 /** A cena da abertura e a ideia pronta que este texto é, se for uma das nossas. */
-const TODAS_AS_CENAS = [...CENAS, ...cenasDe('cartoon')]
+const TODAS_AS_CENAS = [...CENAS, ...cenasDe('cartoon'), ...PERGUNTAS]
 const cenaDoTexto = (texto: string) => TODAS_AS_CENAS.find(x => mesmaIdeia(x.frase, texto))
 const prontaDoTexto = (texto: string) => IDEIAS_DE_FILME.find(x => mesmaIdeia(x.frase, texto))?.id ?? null
 const ESTILOS: Record<string, string> = { photoreal: 'Realistic', animated3d: 'Cartoon', anime: 'Anime' }
@@ -278,7 +278,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   if (VIVO) {
     const desenho = estilo === 'animated3d' || estilo === 'anime', deitada = c.formato === '16:9'
     const trocarEstilo = propDoSeletor(c.filmStylePicker, 'onSelect') as ((look: FilmLook) => void) | undefined
-    const doEstilo = desenho ? cenasDe('cartoon') : CENAS, daVez = doEstilo.find(x => x.nome === cenaId) ?? doEstilo[0]
+    const doEstilo = desenho ? cenasDe('cartoon') : CENAS, daVez = [...doEstilo, ...(desenho ? [] : PERGUNTAS)].find(x => x.nome === cenaId) ?? doEstilo[0]
     const cenas = [daVez, ...doEstilo.filter(x => x !== daVez)]
     // O filme anterior do episódio abre sempre; a ideia pronta e a referência, só quando o estilo é o delas.
     const abre = (continua && c.anterior) || (!desenho && (pronta || !daCena)) ? primeira : undefined
