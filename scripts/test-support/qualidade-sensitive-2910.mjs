@@ -248,6 +248,23 @@ export function kling4TextSafetyChecks(route, compact = loadSensitivePure('lib/c
     contextoFiltro: speech, modo: 'character_story', tagFaceless: false, style: styleAnchor }).prompts[0]
   const afterShort = chunks(route, prepare(scene))[0].input.multi_prompt[0].prompt
   assert(afterShort.includes(noText.trim()), 'K4 retains complete original direction when it fits')
+  // KINEO-PESSOA-DO-PEDIDO-1111, degrau 4 (filmQuality.ts). Num plano
+  // compacto a frase positiva da página substitui as duas negativas.
+  // A tela deve continuar coberta quando ela própria é o objeto do pedido.
+  const pageOnly = /every page shows only aged texture and faint decorative lines/i
+  const screenGuard = /screen (?:is )?off or blurred/i
+  const writingGuard = /out of focus and unreadable/i
+  const protectTicket = p => {
+    if (pageOnly.test(p)) return
+    assert.match(p, screenGuard, 'K4 retains phone-screen direction')
+    assert.match(p, writingGuard, 'K4 retains object text direction')
+  }
+  assert.throws(() => protectTicket('no readable text, no subtitles, no watermarks.'))
+  assert.throws(() => protectTicket('phone screen off or blurred'))
+  assert.throws(() => protectTicket('out of focus and unreadable'))
+  const phone = compact('A keeper holds a lit phone screen. Every screen glows with soft abstract light and colour. ' + noText, styleAnchor)
+  assert.match(phone, /every screen glows with soft abstract light and colour|screen (?:is )?off or blurred/i)
+  assert.match(phone, /no readable text/i)
   const objectSafety = S.textSafetySuffix('a ticket')
   for (const long of [false, true]) {
     for (const approved of [false, true]) {
@@ -257,8 +274,7 @@ export function kling4TextSafetyChecks(route, compact = loadSensitivePure('lib/c
       assert.match(after, /no readable text/i, 'K4 compact must retain text protection')
       assert.match(after, /no subtitles/i, 'K4 retains subtitle prohibition')
       assert.match(after, /no watermarks/i, 'K4 retains watermark prohibition')
-      assert.match(after, /screen (?:is )?off or blurred/i, 'K4 retains phone-screen direction')
-      assert.match(after, /out of focus and unreadable/i, 'K4 retains object text direction')
+      protectTicket(after)
       assert.match(after, /keeper examines a ticket/i, 'K4 retains the action')
       assert.match(after, /gray beard/i, 'K4 retains identity')
       assert.match(after, /Mouth closed, no speaking\./, 'K4 retains closed-mouth direction')
@@ -268,7 +284,8 @@ export function kling4TextSafetyChecks(route, compact = loadSensitivePure('lib/c
   const longestKeyframe = trial.buildKling4TrialInput([raw, raw], ['https://example.test/first.png', null]).input.multi_prompt[1].prompt
   assert.match(longestKeyframe, /^Scene 2: text-directed shot, no new keyframe for this scene\./)
   assert(Array.from(longestKeyframe).length <= 512)
-  for (const rule of [/no readable text/i, /no subtitles/i, /no watermarks/i, /screen (?:is )?off or blurred/i, /out of focus and unreadable/i, /Mouth closed, no speaking\./]) assert.match(longestKeyframe, rule)
+  for (const rule of [/no readable text/i, /no subtitles/i, /no watermarks/i, /Mouth closed, no speaking\./]) assert.match(longestKeyframe, rule)
+  protectTicket(longestKeyframe)
   assert(!/no readable text/i.test(compact('A keeper examines a ticket.', styleAnchor)), 'no new text rule when the source carried none')
   const longCast = 'Period setting: Lituya Bay, Alaska, 1958 with period clothes. Characters in this shot: A weathered fisherman with a heavy gray beard, a yellow raincoat, black wool cap, dark rubber boots, aged hands, blue eyes and a patched sweater beside his small wooden fishing boat — clearly visible in frame. The fisherman steers the boat into the giant wave.' + noText
   const longCastPrompt = compact(longCast, styleAnchor)

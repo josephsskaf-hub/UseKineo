@@ -98,10 +98,10 @@ function problemas(repl = {}) {
 
   // 3. os preços
   const usd = (t, tab) => tab[t].usd
-  checa('anual normal 76 / 160 / 496', usd('starter', Pr.ANNUAL_PRICES) === 7600 && usd('basic', Pr.ANNUAL_PRICES) === 16000 && usd('pro', Pr.ANNUAL_PRICES) === 49600 && Pr.ANNUAL_DISCOUNT_PERCENT === 30)
-  checa('boas-vindas 54 / 114 / 354', usd('starter', Pr.ANNUAL_WELCOME_PRICES) === 5400 && usd('basic', Pr.ANNUAL_WELCOME_PRICES) === 11400 && usd('pro', Pr.ANNUAL_WELCOME_PRICES) === 35400 && Pr.ANNUAL_WELCOME_DISCOUNT_PERCENT === 50)
-  checa('mensal não mudou', Pr.TIER_PRICES.starter.usd === 900 && Pr.TIER_PRICES.basic.usd === 1900 && Pr.TIER_PRICES.pro.usd === 5900)
-  const brl = { starter: [37790, 26990], basic: [79790, 56990], pro: [247790, 176990] }
+  checa('anual normal 76 / 160 / 328', usd('starter', Pr.ANNUAL_PRICES) === 7600 && usd('basic', Pr.ANNUAL_PRICES) === 16000 && usd('pro', Pr.ANNUAL_PRICES) === 32800 && Pr.ANNUAL_DISCOUNT_PERCENT === 30)
+  checa('boas-vindas 54 / 114 / 234', usd('starter', Pr.ANNUAL_WELCOME_PRICES) === 5400 && usd('basic', Pr.ANNUAL_WELCOME_PRICES) === 11400 && usd('pro', Pr.ANNUAL_WELCOME_PRICES) === 23400 && Pr.ANNUAL_WELCOME_DISCOUNT_PERCENT === 50)
+  checa('mensal não mudou', Pr.TIER_PRICES.starter.usd === 900 && Pr.TIER_PRICES.basic.usd === 1900 && Pr.TIER_PRICES.pro.usd === 3900)
+  const brl = { starter: [37790, 26990], basic: [79790, 56990], pro: [163790, 116990] }
   for (const t of TIERS) {
     checa(`${t}: reais normais`, S.BRL_PLAN_PRICES_MINOR[t].annual === brl[t][0] && Pr.ANNUAL_BRL_CURRENT_MINOR[t] === brl[t][0])
     checa(`${t}: reais boas-vindas`, S.BRL_ANNUAL_WELCOME_MINOR[t] === brl[t][1] && Pr.ANNUAL_WELCOME_BRL_MINOR[t] === brl[t][1])
@@ -109,10 +109,10 @@ function problemas(repl = {}) {
     checa(`${t}: em dólar cobra o valor passado`, S.planSettlementAmountMinor(t, 'annual', 'usd', Pr.ANNUAL_WELCOME_PRICES[t].usd, 'welcome') === Pr.ANNUAL_WELCOME_PRICES[t].usd)
     checa(`${t}: 'welcome' não mexe no mensal`, S.planSettlementAmountMinor(t, 'monthly', 'brl', 1, 'welcome') === S.BRL_PLAN_PRICES_MINOR[t].monthly)
   }
-  checa('invariantes', Pr.checkPricingInvariants().length === 0 && S.checkSettlementInvariants({ starter: 900, basic: 1900, pro: 5900 }).length === 0)
+  checa('invariantes', Pr.checkPricingInvariants().length === 0 && S.checkSettlementInvariants({ starter: 900, basic: 1900, pro: 3900 }).length === 0)
 
   // 4. renovação e recarga para cada valor velho e novo
-  const novo = { starter: 40, basic: 150, pro: 470 }
+  const novo = { starter: 40, basic: 150, pro: 320 }
   for (const t of TIERS) {
     for (const v of [Pr.TIER_PRICES[t].usd, Pr.ANNUAL_PRICES[t].usd, Pr.ANNUAL_WELCOME_PRICES[t].usd]) {
       checa(`renovação USD ${t} ${v}`, Pr.renewalCreditsFor(t, v) === novo[t])
@@ -123,13 +123,13 @@ function problemas(repl = {}) {
     for (const v of brl[t]) checa(`recarga BRL ${t} ${v}`, A.annualRefillCredits(t, v, 'brl') === novo[t])
   }
   // legado: mensal e anual antigos, em dólar e em reais (quem comprou mais crédito nunca perde)
-  const velhoUsd = [['starter', 990, 60], ['starter', 1290, 60], ['basic', 1990, 150], ['basic', 2990, 150], ['pro', 3990, 300], ['pro', 5490, 300], ['pro', 2900, 180], ['starter', 8300, 60], ['basic', 16700, 150], ['pro', 46000, 300]]
+  const velhoUsd = [['pro', 5900, 470], ['pro', 49600, 470], ['pro', 35400, 470], ['starter', 990, 60], ['starter', 1290, 60], ['basic', 1990, 150], ['basic', 2990, 150], ['pro', 3990, 300], ['pro', 5490, 300], ['pro', 2900, 180], ['starter', 8300, 60], ['basic', 16700, 150], ['pro', 46000, 300]]
   for (const [t, v, c] of velhoUsd) checa(`legado USD ${t} ${v}`, Pr.renewalCreditsFor(t, v) === c && S.renewalCreditsForInvoice(t, v, 'usd') === c)
-  const anualVelhoUsd = [['starter', 8300, 60], ['basic', 16700, 150], ['pro', 46000, 300], ['starter', 9290, 60], ['basic', 21500, 150], ['pro', 39500, 300], ['starter', 12900, 60], ['basic', 25000, 150], ['pro', 54900, 300], ['pro', 29000, 180]]
+  const anualVelhoUsd = [['pro', 49600, 470], ['pro', 35400, 470], ['starter', 8300, 60], ['basic', 16700, 150], ['pro', 46000, 300], ['starter', 9290, 60], ['basic', 21500, 150], ['pro', 39500, 300], ['starter', 12900, 60], ['basic', 25000, 150], ['pro', 54900, 300], ['pro', 29000, 180]]
   for (const [t, v, c] of anualVelhoUsd) checa(`recarga legado USD ${t} ${v}`, A.annualRefillCredits(t, v, 'usd') === c)
-  const velhoBrl = [['starter', 4990, 60], ['basic', 9990, 150], ['pro', 27490, 300], ['starter', 41990, 60], ['basic', 83990, 150], ['pro', 230990, 300]]
+  const velhoBrl = [['pro', 29490, 470], ['pro', 247790, 470], ['pro', 176990, 470], ['starter', 4990, 60], ['basic', 9990, 150], ['pro', 27490, 300], ['starter', 41990, 60], ['basic', 83990, 150], ['pro', 230990, 300]]
   for (const [t, v, c] of velhoBrl) checa(`legado BRL ${t} ${v}`, S.renewalCreditsForInvoice(t, v, 'brl') === c)
-  for (const [t, v, c] of [['starter', 41990, 60], ['basic', 83990, 150], ['pro', 230990, 300]]) checa(`recarga legado BRL ${t} ${v}`, A.annualRefillCredits(t, v, 'brl') === c)
+  for (const [t, v, c] of [['pro', 247790, 470], ['pro', 176990, 470], ['starter', 41990, 60], ['basic', 83990, 150], ['pro', 230990, 300]]) checa(`recarga legado BRL ${t} ${v}`, A.annualRefillCredits(t, v, 'brl') === c)
 
   // 5. a rota: quem decide é o servidor, e o preço chega à Stripe
   checa('a janela vem da conta verificada', /accountCreatedAt: user\.created_at/.test(rota) && /hasPaid: \(profile as \{ has_paid\?: boolean \| null \}\)\.has_paid/.test(rota))
@@ -201,7 +201,10 @@ function problemas(repl = {}) {
   checa('barra: link no anual', O.ANNUAL_WELCOME_BAR_HREF.startsWith('/pricing?billing=annual'))
   checa('barra: eventos', O.ANNUAL_WELCOME_BAR_SHOWN_EVENT === 'annual_welcome_bar_shown' && O.ANNUAL_WELCOME_BAR_CLICKED_EVENT === 'annual_welcome_bar_clicked' && /sessionStorage\.getItem\(SHOWN_KEY\)/.test(b) && b.includes('trackEvent(ANNUAL_WELCOME_BAR_CLICKED_EVENT'))
   checa('barra: sem preço na tela', !/\$\s?\d|\$\{|ANNUAL_WELCOME_PRICES|formatCheckoutMoney/.test(b.split('\n').filter((l) => /Your \{|aria-label/.test(l)).join('\n')) && !/ANNUAL_WELCOME_PRICES|formatCheckoutMoney/.test(b))
-  checa('barra: falha de leitura some', b.includes(".catch(() => { if (alive) setGone(true) })") && /j\.offer !== 'welcome_3h'[^\n]*setGone\(true\)/.test(b))
+  const modo = createOfflineLoader()('lib/billing/barra3hMensal1111.ts')
+  checa('barra: falha de leitura some nos dois modos', b.includes(".catch(() => { if (alive) setGone(true) })") &&
+    b.includes('const janela = barra3hJanela(MODO, j)') && b.includes('if (!janela) { setGone(true); return }') &&
+    ['annual','monthly'].every(m => modo.barra3hJanela(m, null) === null && modo.barra3hJanela(m, { nowMs: T0, offer: 'closed', monthlyOffer: 'closed' }) === null))
   checa('barra: lê de novo (pagamento) a cada minuto, ao trocar de página e ao voltar à aba', b.includes('setInterval(read, REREAD_MS)') && b.includes("addEventListener('visibilitychange', onVisible)") && b.includes('[pathname, gone]'))
   checa('barra: dispensa por cookie de sessão, sem validade', b.includes('document.cookie = `${ANNUAL_WELCOME_BAR_DISMISS_COOKIE}=1; path=/; SameSite=Lax`') && !/max-age|expires/i.test(b))
   checa('barra: montada no shell e na home, fora do Studio', src(F.shell).includes('<AnnualWelcomeBar initial={annualWelcomeBar} placement="app" />') && src(F.home).includes('<AnnualWelcomeBar initial={annualWelcomeBar} placement="home" />') && !src(F.estudio).includes('AnnualWelcomeBar'))
@@ -214,24 +217,30 @@ function problemas(repl = {}) {
   checa('sem pulo: altura fixa, em fluxo, numa linha', b.includes('h-[30px]') && b.includes('whitespace-nowrap') && b.includes('flex-shrink-0') && !/\bfixed\b|\bsticky\b/.test(b.slice(b.indexOf('data-kineo='))))
   checa('sem pulo: 1º número igual no HTML e na hidratação', b.includes('const firstMsLeft = initial.endsAtMs - initial.serverNowMs') && b.includes('useState(firstMsLeft)'))
   try {
+    for (const annual of [false, true]) {
     const load = offlineModules({
-      replacements: { ...repl, [F.barra]: src(F.barra).replace("import { usePathname } from 'next/navigation'", "const usePathname = () => '/studio'") },
+      replacements: { ...repl, [F.barra]: src(F.barra).replace('const MODO = barra3hModo()', annual ? "const MODO = barra3hModo('off')" : 'const MODO = barra3hModo()').replace("import { usePathname } from 'next/navigation'", "const usePathname = () => '/studio'") },
       mocks: { 'lib/analytics.ts': { trackEvent: async () => {} } },
     })
     const modulo = load(F.barra)
     const inicial = { endsAtMs: T0 + 3 * H, serverNowMs: T0 + 19 * 60_000 + 53_000 }
     const html = renderToStaticMarkup(React.createElement(modulo.default, { initial: inicial, placement: 'app' })).replace(/<!-- -->/g, '')
-    checa('render: a barra já está no 1º desenho, com o tempo do servidor', html.includes('data-kineo="annual-welcome-bar"') && html.includes('Your 50% annual offer ends in 2:40:07'))
-    checa('render: link no anual', html.includes('href="/pricing?billing=annual&amp;from=welcome_bar"'))
+    checa('render: relógio real nos dois modos', html.includes('data-kineo="annual-welcome-bar"') &&
+      (annual ? html.includes('Your 50% annual offer ends in 2:40:07') : html.includes('30% off the first month ends in 2:40:07')))
+    checa('render: link da oferta exibida', html.includes(annual ? 'href="/pricing?billing=annual&amp;from=welcome_bar"' : 'href="/pricing?from=welcome_bar"'))
     checa('render: sem cifrão', !/\$|R\$/.test(html))
     checa('render: sem initial, nada', renderToStaticMarkup(React.createElement(modulo.default, { initial: null, placement: 'home' })) === '')
+    }
   } catch (e) { p.push('render: ' + String(e?.message)) }
 
   // 10. copy
-  checa('llms: linha datada lendo as tabelas, história mantida', src(F.llms).includes('- 2026-11-04 (later the same day): the regular annual discount became ${ANNUAL_DISCOUNT_PERCENT_FACT}%') && src(F.llms).includes('Annual plans are 50% off 12 monthly payments ($54 / $114 / $354 a year)'))
-  checa('GPT: anual novo', src(F.gpt).includes('Yearly: 30% off ($76 / $160 / $496)') && !src(F.gpt).includes('$83 / $167 / $460'))
+  checa('llms: linha datada lendo as tabelas, história mantida', src(F.llms).includes('- 2026-11-04: Kineo updated its plans') &&
+    src(F.llms).includes('annual plans at ${ANNUAL_DISCOUNT_PERCENT_FACT}% off') &&
+    src(F.llms).includes('- 2026-11-05: Creator and Studio credit allowances increased.') &&
+    src(F.llms).includes("The ${ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer applies to Starter (${formatCheckoutMoney('usd', ANNUAL_WELCOME_PRICES.starter.usd)}/year) and Creator (${formatCheckoutMoney('usd', ANNUAL_WELCOME_PRICES.basic.usd)}/year) during the first 3 hours of a signed-in account that has never paid"))
+  checa('GPT: anual novo', src(F.gpt).includes('Yearly: 30% off ($76 / $160 / $328)') && !src(F.gpt).includes('$76 / $160 / $496') && !src(F.gpt).includes('$83 / $167 / $460'))
   const O2 = createOfflineLoader({ source: (rel, t) => repl[rel] ?? t })('lib/billing/month2AnnualOffer.ts')
-  checa('2º mês diz 30', O2.month2SavedPercent(900, Pr.ANNUAL_PRICES.starter.usd) === 30 && O2.month2SavedPercent(1900, Pr.ANNUAL_PRICES.basic.usd) === 30 && O2.month2SavedPercent(5900, Pr.ANNUAL_PRICES.pro.usd) === 30)
+  checa('2º mês diz 30', O2.month2SavedPercent(900, Pr.ANNUAL_PRICES.starter.usd) === 30 && O2.month2SavedPercent(1900, Pr.ANNUAL_PRICES.basic.usd) === 30 && O2.month2SavedPercent(3900, Pr.ANNUAL_PRICES.pro.usd) === 30)
   return p
 }
 
@@ -266,8 +275,8 @@ const MUTANTES = [
   ['BF2026 velho manda ao cadastro', muta(F.rota, 'if (isBf2026PromoCode(promo)) promo = undefined', '')],
   ['anual normal não muda', muta(F.precos, 'starter: { usd: 7600 }', 'starter: { usd: 5400 }')],
   ['desconto anunciado 50 no normal', muta(F.precos, 'ANNUAL_DISCOUNT_PERCENT = 30', 'ANNUAL_DISCOUNT_PERCENT = 50')],
-  ['reais do normal errados', muta(F.moeda, 'pro: { monthly: 29490, annual: 247790 }', 'pro: { monthly: 29490, annual: 176990 }')],
-  ['reais de boas-vindas errados', muta(F.moeda, 'pro: 176990 }\nexport const BRL_ANNUAL_WELCOME_PAID_FRACTION', 'pro: 176900 }\nexport const BRL_ANNUAL_WELCOME_PAID_FRACTION')],
+  ['reais do normal errados', muta(F.moeda, 'pro: { monthly: 19490, annual: 163790 }', 'pro: { monthly: 19490, annual: 116990 }')],
+  ['reais de boas-vindas errados', muta(F.moeda, 'basic: 56990, pro: 116990 }', 'basic: 56990, pro: 116900 }')],
   ['renovação USD trata boas-vindas como legado', muta(F.precos, ' && amountPaidMinor !== ANNUAL_WELCOME_PRICES[tier].usd', '')],
   ['renovação BRL trata boas-vindas como legado', muta(F.moeda, ' || amountPaidMinor === BRL_ANNUAL_WELCOME_MINOR[tier])', ')')],
   ['recarga USD trata boas-vindas como legado', muta(F.recarga, "cur === 'usd' && annualAmountMinor !== ANNUAL_WELCOME_PRICES[tier].usd && ", "cur === 'usd' && ")],
@@ -300,10 +309,10 @@ const MUTANTES = [
   ['layout sem a barra do servidor', muta(F.layout, 'annualWelcomeBar={await readAnnualWelcomeBar(supabase, user)', 'annualWelcomeBar={null /* readAnnualWelcomeBar */')],
   ['barra no Studio', muta(F.estudio, "'use client'", "'use client'\n// AnnualWelcomeBar")],
   ['carta da BF promete preço regular no ano 2', muta(F.bf, 'It renews at the same price each year', 'The second year renews at the regular annual price')],
-  ['llms sem a linha datada', muta(F.llms, '- 2026-11-04 (later the same day):', '- 2026-11-04 again:')],
+  ['llms sem a linha datada', muta(F.llms, '- 2026-11-04: Kineo updated its plans', '- 2026-11-04 again:')],
 ]
 for (const [nome, repl] of MUTANTES) {
-  const r = problemas(repl)
+  const r = problemas(repl).filter(erro => !b0.includes(erro)) // Um erro da base não comprova que o mutante foi pego.
   console.log(`${r.length ? 'PASS' : 'FALHA'} mutante "${nome}" ${r.length ? 'pego — ' + r[0].slice(0, 80) : 'NÃO pego'}`)
   if (!r.length) falhas++
 }

@@ -512,12 +512,16 @@ assert.ok(destinos.vai > 0 && destinos.fica > 0, 'os dois ramos do /studio exerc
 function mutate(file, before, after) {
   const source = read(file)
   assert.equal(source.split(before).length, 2, 'âncora inequívoca do mutante ' + file)
-  return source.replace(before, after)
+  return source.replace(before, () => after)
 }
 assert.throws(() => manual('simple', { [SIMPLE]: mutate(SIMPLE, 'selectedLook ?? suggestedLook', 'suggestedLook') }), /edição posterior não desfaz/)
 assert.throws(() => manual('box', { [LINK]: mutate(LINK, "if (p.look) q.set('look', p.look)", 'void p.look') }), /URL preserva/)
 assert.throws(() => untouched('box', { [SIMPLE]: mutate(SIMPLE, '...(selectedLook ? { look: selectedLook } : {})', '...(look ? { look } : {})') }), /sem toque, a URL/)
-const mutant = mutate(DISPATCH, '...(filmLook ? { look: filmLook } : {})', '...{}')
+// A fila de continuação usa o mesmo spread. Só tirar o estilo do POST real.
+const dispatchPayload = namedExpression(read(DISPATCH), 'cinematicPayload', DISPATCH)
+const dispatchStyle = '...(filmLook ? { look: filmLook } : {})'
+assert.equal(dispatchPayload.split(dispatchStyle).length, 2, 'um único estilo no objeto enviado')
+const mutant = mutate(DISPATCH, dispatchPayload, dispatchPayload.replace(dispatchStyle, '...{}'))
 assert.throws(() => assert.equal(JSON.parse(interceptPost('anime', mutant)).look, 'anime', 'POST precisa do enum'), /POST precisa do enum/)
 const anonymous = mutate(ENTRY, 'authError ? null : user?.email', "'" + internal + "'")
 assert.throws(() => assert.equal(runEntry(new URLSearchParams('look=anime'), external, null, anonymous), undefined, 'conta externa não recebe enum'), /conta externa não recebe enum/)

@@ -59,15 +59,20 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.shell.indexOf('if (usaMolduraNova(pathname))') > 0 && f.shell.indexOf('if (usaMolduraNova(pathname))') < f.shell.indexOf('<Sidebar'), 'M: a moldura volta antes de montar a lateral')
   ok(f.topo.includes("(active === null || surface === 'studio_top') && <BuyCreditsLink"), 'M: "Buy credits" da lateral antiga continua no topo do Studio')
   // R — redirecionamentos
-  const red = "if (searchParams.avancado === undefined && filmParamsSupported(searchParams, { arrival: true })) redirect(rotaDoFilmeNovo(searchParams))"
-  ok(f.studio.includes(red) && f.studio.indexOf(red) < f.studio.indexOf('if (usarCaixaUnica(entryParams)) {') && f.studio.indexOf(red) < f.studio.indexOf('<StudioClient'), 'R: /studio redireciona antes de montar a caixa antiga ou o Studio')
+  const red = "if (searchParams.avancado === undefined && filmParamsSupported(paraATelaNova, { arrival: true })) redirect(rotaDoFilmeNovo(pedido))"
+  ok(f.studio.includes('const pedido = semMotorForaDaOferta(publicFilmEditor() ? assuntoComoIdeia(searchParams) : searchParams)\n  const paraATelaNova = publicFilmEditor() ? chegadaNaTelaNova(pedido).limpos : pedido\n  ' + red) && f.studio.indexOf(red) < f.studio.indexOf('if (usarCaixaUnica(entryParams)) {') && f.studio.indexOf(red) < f.studio.indexOf('<StudioClient'), 'R: /studio redireciona antes de montar a caixa antiga ou o Studio')
   ok(/redirect\(query \? `\/studio\/create\?\$\{query\}` : '\/studio'\)/.test(f.generate), 'R: /generate leva ao /studio/create com a query (já na moldura nova)')
   const q = { prompt: 'A lighthouse keeper', duration: '15', look: 'photoreal', voice_mode: 'characters', engine: 'seedance', intent_campaign: 'x1', gclid: 'G1', utm_source: 'u1', utm_campaign: 'c1', aspect: '9:16', script_mode: 'ai' }
   const destino = new URL(p.rota(q), 'https://k.test')
   ok(destino.pathname === '/create/film' && Object.entries(q).every(([k, v]) => destino.searchParams.get(k) === v), `R: /studio → /create/film preserva a query inteira (${destino.search})`)
   ok(p.rota({}) === '/create/film?intent_campaign=studio_simple' && p.rota({ utm: ['a', 'b'] }).includes('utm=a&utm=b') && p.rota({ utm: ['a'] }).includes('intent_campaign=studio_simple'), 'R: sem query e com valores repetidos')
   ok(p.aceita(q, { arrival: true }), 'R: o /create/film aceita a query que o /studio manda (sem laço)')
-  for (const fora of [{ avancado: '1' }, { texto: 'x' }, { episode: 'e1' }, { voice_mode: 'robot' }, { duration: '17' }]) ok(!p.aceita(fora, { arrival: true }), `R: ${JSON.stringify(fora)} fica no /studio (o /create/film devolveria)`)
+  for (const fora of [{ avancado: '1' }, { resume: '1' }, { episode_return: '1' }, { voice_mode: 'robot' }, { duration: '17' }]) ok(!p.aceita(fora, { arrival: true }), `R: ${JSON.stringify(fora)} fica no /studio (o /create/film devolveria)`)
+  // arrivalParams.ts — chaves não funcionais viajam na URL, sem escolher um editor.
+  for (const [k, v] of [['texto', 'x'], ['episode', 'e1']]) {
+    const livre = { [k]: v }, op = { arrival: true }
+    ok(p.aceita(livre, op) && !p.aceita(livre) && new URL(p.rota(livre), 'https://k.test').searchParams.get(k) === v && !p.aceita({ ...livre, avancado: '1' }, op), 'R: preservar ' + k + ' sem liberar modo avançado')
+  }
   // V — voz
   ok(p.aceita({ voice_mode: 'narrator' }) && p.aceita({ voice_mode: 'characters' }) && !p.aceita({ voice_mode: 'x' }), 'V: voice_mode aceito só com os dois valores reais')
   ok(f.criar.includes("if (voiceModeFields(arrival.voice_mode).voice_mode) delete arrival.voice_mode") && f.criar.includes('initialVoiceMode: voiceModeFields(searchParams.voice_mode).voice_mode'), 'V: o /create/film lê a voz e a passa à caixa')
@@ -75,7 +80,7 @@ function regras(f: Fontes, p: Puros): string[] {
   // E — etapas
   const rev = p.cab({ pronto: false, falhou: false, ideia: false, revisao: true, cenas: false, detalhes: false })
   ok(rev.titulo === 'Review your script' && rev.semCobranca === null && /Nothing is made until you confirm/.test(rev.sub) && !/render/i.test(rev.titulo + rev.rotulo), 'E: a revisão se chama revisão e diz que nada é feito antes de confirmar')
-  const linha = f.gc.includes('{showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? \'\' : undefined}>✓ {linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}')
+  const linha = f.gc.includes('{showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? \'\' : undefined}>✓ {comecaSozinho && !filmeGratisNaRevisao ? planoCopy(capacityLocale).teste.replace(\'{n}\', String(selectedCost)) : linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}')
   ok(linha && f.gc.indexOf('data-fluxo-filme-sem-cobranca') < f.gc.indexOf('data-fluxo-filme-criar=""'), 'E: a linha da cobrança fica junto dos dois botões da revisão')
   const en = planoCopy('en')
   ok(p.linha({ gratis: true, creditos: 35, copy: en }) === 'Your first 15s film is free — no card needed' && p.linha({ gratis: false, creditos: 35, copy: en }) === 'This film uses 35 credits · nothing is charged until you confirm' && p.linha({ gratis: false, creditos: 0, copy: en }) === 'Nothing is charged until you confirm' && !/\$|US\$|R\$/.test(p.linha({ gratis: false, creditos: 9, copy: en })), 'P: revisão — o grátis só quando é o grátis; fora dele, o custo em créditos (sem dinheiro)')
@@ -93,7 +98,7 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.regua.includes("{p.estado === 'feito' ? '✓' : i + 1}") && f.regua.includes("aria-current={p.estado === 'agora' ? 'step' : undefined}"), 'U: na régua, os passos feitos com ✓ e o atual anunciado')
   ok((f.gc.match(/<ReguaDoFilme passo=\{e\.passo\} \/>/g) ?? []).length === 2 && !f.gc.includes('className="ff-passos"'), 'U: a régua no cartão da cortina (escrevendo) e no cabeçalho de todas as etapas')
   ok(p.frase({ fase: 'fal_polling', prontas: 6, total: 10 }) === 'Filming your scenes' && p.frase({ fase: 'fal_polling', prontas: 10, total: 10 }).startsWith('All scenes filmed') && p.frase({ fase: 'composing', prontas: 10, total: 10 }) === 'Putting your final film together' && p.frase({ fase: 'fal_polling', prontas: 1, total: 4, reconectando: true }) === 'Reconnecting to your film — nothing is lost', 'U: UMA frase de estado com os dados de hoje (filmando, voz e legenda, montagem, reconexão)')
-  ok(f.gc.includes('layout="palco"') && f.gc.includes("status={premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}"), 'U: a geração do Filme no palco, com a frase de estado')
+  ok(f.gc.includes("layout={fluxoA ? 'fluxo' : 'palco'}") && f.gc.includes("status={fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}"), 'U: a geração do Filme no palco, com a frase de estado')
   ok(!/<PipelineStages\b|<FastPipelineStages\b/.test(f.gc.slice(0, f.gc.indexOf('function PipelineStages'))) && !f.gc.includes('aria-label="Current project"') && !f.gc.includes('<summary>Next video idea</summary>'), 'U: saem a lista de 5 linhas e o cartão "Current project" com os acordeões')
   const palco = f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
   ok(palco.includes('className={s.palcoGrande}') && palco.includes('className={s.palcoFila}') && palco.includes("?? ultimaPronta ?? items.find((i) => i.status === 'working')") && palco.indexOf('data-premiere-status') < palco.indexOf('className={s.palcoGrande}') && palco.indexOf('role="progressbar"') < palco.indexOf('className={s.palcoGrande}'), 'U: no palco, frase e barra em cima, a cena mais recente grande e a fileira de miniaturas')
@@ -110,7 +115,7 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.gc.includes('{!showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && (') && !p.pronto({ umQuadro: true, caixaExportacao: false, pagante: false, temEpisodio2: true, gemeoLimpo: false, cartaoPrimeiroFilme: false }).proximoEpisodio
     && p.pronto({ umQuadro: true, caixaExportacao: false, pagante: true, temEpisodio2: true, gemeoLimpo: false, cartaoPrimeiroFilme: false }).proximoEpisodio, 'P: "Next episode" é a ação de quem paga; quem não paga segue pela oferta de plano')
   const mais = f.gc.slice(f.gc.indexOf('<details className="ff-mais" data-ff-mais=""'), f.gc.indexOf('<details className="ff-mais" data-ff-mais=""') + 900)
-  ok(mais.includes('<FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer} showPlanLink={!isPaidAccount} />') && f.exits.includes('{showPlanLink && <a') && (f.gc.match(/<FilmReadyExits /g) ?? []).length === 1, 'P: Next film / More credits / Change plan no "More"; "Change plan" nunca para quem assina')
+  ok(mais.includes('<FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer && !sameFilmRequested} showPlanLink={!isPaidAccount && !sameFilmRequested} />') && f.exits.includes('{showPlanLink && <a') && (f.gc.match(/<FilmReadyExits /g) ?? []).length === 1, 'P: Next film / More credits / Change plan no "More"; "Change plan" nunca para quem assina')
   ok(f.gc.indexOf('<details className="ff-mais" data-ff-mais=""') < f.gc.indexOf('<ResultScriptReview') && f.gc.indexOf('<ResultScriptReview') < f.gc.indexOf('<summary>Sharing, publishing & more</summary>') && /\.done-result:has\(\.ff-mais:not\(\[open\]\)\) \.done-result-support\{display:none/.test(f.css), 'P: roteiro, refazer, publicar e o bloco de apoio ficam no "More"')
   ok(f.gc.includes('{credits !== null && !umQuadro && (') && f.gc.includes('{!umQuadro && (/* KINEO-UM-QUADRO-3011 — no cartão do filme o saldo já está na barra de cima */'), 'P: sem a frase de créditos por motor e sem o saldo repetido no cartão')
   const palco3 = f.premiere.slice(f.premiere.indexOf("if (props.layout === 'palco') {"), f.premiere.indexOf('  return (\n    <section className={s.stage}'))
@@ -123,7 +128,7 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(palcoG(f).includes('const pctPalco = total > 0 ? Math.round((ready / total) * 100) : pct') && palcoG(f).includes('aria-valuenow={pctPalco}') && palcoG(f).includes('width: `${Math.max(5, pctPalco)}%`'), 'G: no palco a barra acompanha as cenas prontas (6 de 10 = 60%)')
   const downloadPos = f.gc.indexOf('data-testid="done-download-top"')
   const offerPos = f.gc.indexOf("{renderDownloadUpsell('top')}", downloadPos)
-  ok(downloadPos >= 0 && offerPos > downloadPos && !/\.done-download-primary\{[^}]*order:4|\.done-download-primary\{[^}]*background:transparent/.test(f.css) && /\.done-result-heading \.done-download-primary\{width:100%;min-height:48px/.test(f.css) && /\.done-result-heading\[data-ff-quem=nao-paga\] \.done-ready-offer a\[data-cta-primario\]\{width:100%!important[^}]*background:var\(--rc-primary\)/.test(f.css) && f.upsell.includes("data-cta-primario=\"\" onClick={() => { void trackEvent('film15_full_offer_clicked'") && !/:has\(\.done-ready-offer\)|first-of-type/.test(f.css) && /@media \(min-width:641px\)\{[^}]*\.gv-done-frame\{width:min\(100%,225px\)/.test(f.css), 'G: Download primário antes da oferta, que mantém CTA e player')
+  ok(downloadPos >= 0 && offerPos > downloadPos && !/\.done-download-primary\{[^}]*order:4|\.done-download-primary\{[^}]*background:transparent/.test(f.css) && /\.done-result-heading \.done-download-primary\{width:100%;min-height:48px/.test(f.css) && /\.done-result-heading\[data-ff-quem=nao-paga\] \.done-ready-offer a\[data-cta-primario\]\{width:100%!important[^}]*background:var\(--rc-primary\)/.test(f.css) && /data-cta-primario="" onClick=\{event => \{\s*\/\/[^\n]+\s*if \(event\.defaultPrevented[^\n]+\) return\s*event\.preventDefault\(\)\s*void trackEvent\('film15_full_offer_clicked'/.test(f.upsell) && !/:has\(\.done-ready-offer\)|first-of-type/.test(f.css) && /@media \(min-width:641px\)\{[^}]*\.gv-done-frame\{width:min\(100%,225px\)/.test(f.css), 'G: Download primário antes da oferta, que mantém CTA e player')
   // R2 — o que o revisor achou (30/11)
   ok(f.gc.includes("{(maisAberto || !umQuadro) && <FirstFilmRedo videoId={publicVideoId} />}") && f.gc.includes('{publicVideoId && (maisAberto || !umQuadro) ? <SceneRedoPanel') && f.gc.includes("{phase === 'done' && analysis && (maisAberto || !umQuadro) && (") && f.gc.includes('onToggle={(e) => setMaisAberto('), 'R2: o que mora no "More" só monta (e conta impressão) com ele aberto')
   const mi = new URL(rotaDeMudarIdeia(new URLSearchParams('engine=seedance&prompt=old&duration=60&studio=1&script_mode=ai&voice_mode=narrator&intent_campaign=create_film&utm_source=x&gclid=G'), 'A ship of light'), 'https://k.test')
@@ -158,12 +163,12 @@ function regras(f: Fontes, p: Puros): string[] {
   ok(f.gc.includes('{pronto.gemeoLimpo && cleanDownloadTwinButton}') && f.gc.includes('{!showFilmNextSteps && pronto.proximoEpisodio && episode2Seed && ('), 'P: oferta limpa e Next episode seguem a regra do pronto')
   ok(f.gc.includes('caixaExportacao: showPostVideoExportChoice,') && f.gc.includes('pagante: isPaidAccount,') && f.gc.includes('gemeoLimpo: Boolean(cleanDownloadTwinButton),') && f.gc.includes('cartaoPrimeiroFilme: Boolean(firstFilmContinuation),'), 'P: a regra lê o estado real da tela')
   // Gemini 01/12 — capa que chega depois, piso da barra, alvo de 44 px
-  ok(f.gc.includes('    confirmouNaRevisaoRef.current = Date.now()\n    if (!filmPlanEdit) { await handleAnalyze(undefined, { skipPreview: true }); return }')
+  ok(f.gc.includes('    confirmouNaRevisaoRef.current = Date.now()\n    if (!filmPlanEdit) {\n      // COMECA-SOZINHO-2512 — o clique e o começo automático passam pela mesma trava: um roteiro, um filme.\n      filmPlanSaveLock.current = true\n      try { await handleAnalyze(undefined, { skipPreview: true }) } finally { filmPlanSaveLock.current = false }\n      return\n    }')
     && f.gc.includes("if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return")
     && f.gc.includes('if (!tokenValido && !confirmouNaRevisao) { studioAutoFirePendingRef.current = false; return }')
     && f.gc.includes('confirmouNaRevisaoRef.current = 0 // KINEO-LOOKS-RIGHT-CRIA-0112 — um clique, um filme'), 'L2: o "Looks right" cria o filme em todo caminho (sem token, sem studio=1): a tela velha de opções não aparece; um clique, um filme')
-  ok(f.oferta.includes('<a href={`/pricing?intent_campaign=${CAMPAIGN}#plans`} data-cta-primario=""') && f.gc.includes('#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans"'), 'G2: as 3 ofertas do pronto marcam o botão principal (versão completa, próximo filme e 1º filme)')
-  ok(f.gc.includes('}, [phase, falRequestIds, capasVersao])') && (f.gc.match(/sceneAnchorsRef\.current = capasDasCenas\([a-z]+\); setCapasVersao\(\(v\) => v \+ 1\)/g) ?? []).length === 2, 'G2: capa nova (retomada ou polling) dispara a conferência de novo')
+  ok(f.oferta.includes('<a href={plansPath(campaign, `/pricing?intent_campaign=${CAMPAIGN}#plans`)} data-cta-primario=""') && f.gc.includes('#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans"'), 'G2: as 3 ofertas do pronto marcam o botão principal (versão completa, próximo filme e 1º filme)')
+  ok(f.gc.includes('}, [phase, falRequestIds, capasVersao, fotosDaEspera])') && (f.gc.match(/sceneAnchorsRef\.current = capasDasCenas\([a-z]+\); setCapasVersao\(\(v\) => v \+ 1\)/g) ?? []).length === 2, 'G2: capa nova (retomada ou polling) dispara a conferência de novo')
   ok(f.premiere.includes('width: `${Math.max(5, pctPalco)}%`') && f.premiere.includes('aria-valuenow={pctPalco}'), 'G2: a barra da espera tem piso de 5% no desenho e o número real no aria')
   ok(!f.css.includes('ff-cena-linha{min-height:38px') && !f.css.includes('min-height:38px!important;padding:0 14px') && !f.perguntas.includes('minHeight: 30'), 'G2: nenhum botão do fluxo abaixo de 44 px no celular')
   // N — achados no ar (CEO 01/12)
@@ -195,9 +200,11 @@ const base = regras(fontes, PUROS)
 if (base.length) { console.error('VERMELHO:\n' + base.join('\n')); process.exit(1) }
 const troca = (k: keyof typeof ARQ, de: string, para: string): Fontes => { if (!fontes[k].includes(de)) throw new Error(`âncora sumiu em ${k}: ${de.slice(0, 60)}`); return { ...fontes, [k]: fontes[k].replace(de, para) } }
 const mutantes: [string, () => string[]][] = [
+  ['o Studio perde a normalização', () => regras(troca('studio', 'chegadaNaTelaNova(pedido).limpos', 'pedido'), PUROS)],
+  ['a confirmação pula o bloqueio de clique duplo', () => regras(troca('gc', 'try { await handleAnalyze(undefined, { skipPreview: true }) } finally { filmPlanSaveLock.current = false }', 'await handleAnalyze(undefined, { skipPreview: true })'), PUROS)],
   ['o Studio volta à casca velha', () => regras(fontes, { ...PUROS, usa: (r) => PUROS.usa(r) && !r.startsWith('/studio') })],
   ['a aba Film não fica marcada', () => regras(fontes, { ...PUROS, aba: () => null })],
-  ['o /studio para de redirecionar', () => regras(troca('studio', 'redirect(rotaDoFilmeNovo(searchParams))', 'void 0'), PUROS)],
+  ['o /studio para de redirecionar', () => regras(troca('studio', 'redirect(rotaDoFilmeNovo(pedido))', 'void 0'), PUROS)],
   ['o redirecionamento perde o gclid', () => regras(fontes, { ...PUROS, rota: (s) => PUROS.rota(Object.fromEntries(Object.entries(s).filter(([k]) => k !== 'gclid'))) })],
   ['a voz deixa de ser aceita', () => regras(fontes, { ...PUROS, aceita: (q, o) => { const m = q instanceof URLSearchParams ? new URLSearchParams(q) : { ...q }; if (m instanceof URLSearchParams) { if (m.has('voice_mode')) return false } else if ('voice_mode' in m) return false; return PUROS.aceita(q, o) } })],
   ['a revisão volta a dizer "rendering"', () => regras(fontes, { ...PUROS, cab: (s) => s.revisao ? { ...PUROS.cab(s), titulo: 'Studio — rendering your film' } : PUROS.cab(s) })],
@@ -210,7 +217,7 @@ const mutantes: [string, () => string[]][] = [
   ['a régua marca o passo errado', () => regras(fontes, { ...PUROS, regua: (n) => PUROS.regua(Math.max(0, n - 1) as 0 | 1 | 2 | 3) })],
   ['a frase volta a ser genérica', () => regras(fontes, { ...PUROS, frase: () => 'Rendering…' })],
   ['a lista de 5 linhas volta', () => regras(troca('gc', '              {/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas', '              <PipelineStages phase={phase} renderProgress={renderProgress} finalReady={!!finalVideoUrl} />{/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas'), PUROS)],
-  ['a geração volta à grade', () => regras(troca('gc', 'layout="palco"', 'layout="grade"'), PUROS)],
+  ['a geração volta à grade', () => regras(troca('gc', "layout={fluxoA ? 'fluxo' : 'palco'}", 'layout="grade"'), PUROS)],
   ['o palco perde a cena grande', () => regras(troca('premiere', '<div className={s.palcoGrande} style={ratio} data-capa-limpa', '<div style={ratio} data-capa-limpa'), PUROS)],
   ['volta o "Skip"', () => regras(troca('perguntas', '<UiLabel>Not now</UiLabel>', '<UiLabel>Skip</UiLabel>'), PUROS)],
   ['reconexão volta vermelha', () => regras(troca('gc', "{error && phase !== 'failed' && !(reconectando && isProcessingPhase(phase)) && (", "{error && phase !== 'failed' && ("), PUROS)],
@@ -221,12 +228,12 @@ const mutantes: [string, () => string[]][] = [
   ['o player volta com som e sem botão', () => regras(troca('gc', 'muted={somLigadoEm !== finalVideoUrl}', 'muted={false}'), PUROS)],
   ['volta o 2º download', () => regras(troca('gc', '{!showPostVideoExportChoice && !umQuadro && (', '{!showPostVideoExportChoice && ('), PUROS)],
   ['quem não paga ganha Next episode de graça', () => regras(fontes, { ...PUROS, pronto: (s) => ({ ...PUROS.pronto(s), proximoEpisodio: s.temEpisodio2 }) })],
-  ['assinante vê "Change plan"', () => regras(troca('gc', 'showPlanLink={!isPaidAccount}', 'showPlanLink'), PUROS)],
+  ['assinante vê "Change plan"', () => regras(troca('gc', 'showPlanLink={!isPaidAccount && !sameFilmRequested}', 'showPlanLink'), PUROS)],
   ['o More volta a montar fechado', () => regras(troca('gc', '{(maisAberto || !umQuadro) && <FirstFilmRedo', '{<FirstFilmRedo'), PUROS)],
   ['o preço da oferta some de novo', () => regras(troca('css', '.fluxo-filme[data-um-quadro] .done-ready-offer p{margin:4px 0 0!important', '.fluxo-filme[data-um-quadro] .done-ready-offer p{display:none!important;margin:4px 0 0!important'), PUROS)],
   ['"Change my idea" volta a travar', () => regras(troca('gc', "if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, ideiaDoPlanoRef.current ?? prompt)); return } ", ''), PUROS)],
   ['a frase de créditos volta', () => regras(troca('gc', '{credits !== null && !umQuadro && (', '{credits !== null && ('), PUROS)],
-  ['a pergunta volta na espera', () => regras(troca('premiere', "          {/* KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — \"What best describes you?\" saiu", "          {perguntas}{/* KINEO-UM-QUADRO-3011 [Gemini 30/11, aceito pela CEO] — \"What best describes you?\" saiu"), PUROS)],
+  ['a pergunta volta na espera', () => regras(troca('premiere', '<div className={s.palcoGrande} style={ratio} data-capa-limpa', '{perguntas}<div className={s.palcoGrande} style={ratio} data-capa-limpa'), PUROS)],
   ['a prévia volta nítida', () => regras(troca('gc', 'desfocarPrevia /*', '/*'), PUROS)],
   ['quem não paga volta a ler "charged"', () => regras(fontes, { ...PUROS, linha: (s) => PUROS.linha({ ...s, paga: true }) })],
   ['a barra volta ao tempo estimado', () => regras(troca('premiere', 'aria-valuenow={pctPalco}', 'aria-valuenow={pct}'), PUROS)],
@@ -243,9 +250,9 @@ const mutantes: [string, () => string[]][] = [
   ['o JSX volta à condição antiga do cartão', () => regras(troca('gc', '{pronto.cartaoVelho && (', '{showPostVideoExportChoice && ('), PUROS)],
   ['a barra ignora a regra', () => regras(troca('gc', ' && pronto.barraFixaDeEpisodios && (', ' && ('), PUROS)],
   ['a capa do clássico some de novo', () => regras(troca('gc', '        sceneAnchorsRef.current = capasDasCenas(data)', '        sceneAnchorsRef.current = Array.isArray(data.scene_anchor_urls) ? data.scene_anchor_urls : []'), PUROS)],
-  ['a capa que chega depois não é conferida', () => regras(troca('gc', '}, [phase, falRequestIds, capasVersao])', '}, [phase, falRequestIds])'), PUROS)],
+  ['a capa que chega depois não é conferida', () => regras(troca('gc', '}, [phase, falRequestIds, capasVersao, fotosDaEspera])', '}, [phase, falRequestIds])'), PUROS)],
   ['a oferta do 1º filme perde o botão principal', () => regras(troca('gc', '#plans`} data-cta-primario="" className="btn btn-w done-first-film-plans"', '#plans`} className="btn btn-w done-first-film-plans"'), PUROS)],
-  ['a oferta do próximo filme perde o botão principal', () => regras(troca('oferta', '#plans`} data-cta-primario=""', '#plans`}'), PUROS)],
+  ['a oferta do próximo filme perde o botão principal', () => regras(troca('oferta', '#plans`)} data-cta-primario=""', '#plans`)}'), PUROS)],
   ['o Looks right volta a abrir a tela de opções', () => regras(troca('gc', 'if (!tokenValido && !confirmouNaRevisao) {', 'if (!tokenValido) {'), PUROS)],
   ['o Looks right sem studio=1 para nas opções', () => regras(troca('gc', "if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return", "if (searchParams?.get('studio') !== '1') return"), PUROS)],
   ['o Looks right cria dois filmes', () => regras(troca('gc', 'confirmouNaRevisaoRef.current = 0 // KINEO-LOOKS-RIGHT-CRIA-0112 — um clique, um filme', 'void 0'), PUROS)],

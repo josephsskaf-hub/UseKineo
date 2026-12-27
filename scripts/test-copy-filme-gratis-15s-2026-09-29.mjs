@@ -330,12 +330,21 @@ console.log('== 5. revisão da E2b: telas logadas com portão, carta da cota e a
     s.includes("const offerName = story || textVideo ? 'Standard' : OFFER_ENGINE_NAME[p.engine]") &&
     s.includes("const engineCost = creditsPerReferenceVideo(p.engine)") &&
     s.includes("{offerName} · {example ? <>{TRIAL_FREE_FILM_SECONDS} s · {creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)} credits") &&
-    s.includes(': <>{engineCost} credits per 60-second film</>}')
+    s.includes(': <>{engineCost} credits per 60-second film</>}') &&
+    s.includes('costs ${engineCost} credits per 60-second film')
   checa('mapa histórico dos exemplos continua Seedance 1.5', !!mapa && mapa[2] === 'Seedance 1.5' && pg.includes('on ${ENGINE_NAME[p.engine]}:'))
   checa('selo público deriva do motor e mostra o preço de cada duração', vinculo(pg) &&
     L('lib/seo/citacoesRotina1711.ts').STANDARD_FILM_NAME === nome)
   checa('mutante (nome de venda desligado da oferta) → vermelho', !vinculo(pg.replace('cinematic_ai: STANDARD_FILM_NAME }', "cinematic_ai: 'Kineo 1' }")))
-  checa('mutante (60 s anunciado pelo preço errado) → vermelho', !vinculo(pg.replace('{engineCost} credits per 60-second film', '1 credit per 60-second film')))
+  // O texto de 60 s aparece também na FAQ. Mutar cada superfície explicitamente.
+  const selo60 = ': <>{engineCost} credits per 60-second film</>}'
+  const faq60 = 'costs ${engineCost} credits per 60-second film'
+  const adulterar = alvo => {
+    if (pg.split(alvo).length !== 2) throw new Error('mutante de preço sem alvo único: ' + alvo)
+    return pg.replace(alvo, alvo.replace('{engineCost}', '{1}'))
+  }
+  checa('mutante (60 s anunciado pelo preço errado) → vermelho', !vinculo(adulterar(selo60)))
+  checa('mutante (FAQ de 60 s pelo preço errado) → vermelho', !vinculo(adulterar(faq60)))
   checa('CTA "Make this film free" sem duração cravada (o Studio escolhe a que o saldo paga) e com o motor no vocabulário do Studio', !/duration:\s*'\d+'/.test(pg) && pg.includes("engine: engine === 'cinematic_ai' ? 'seedance' : engine"))
   const mutPadrao = rd('lib/seo/intentPages.ts').replace("  const engine = n.engine ?? 'cinematic_ai'", "  const engine = n.engine ?? 'fast'")
   checa('mutante (padrão das páginas de volta ao Kineo 1) → vermelho', problemasPaginas(paginas(mutPadrao)).length > 0)
