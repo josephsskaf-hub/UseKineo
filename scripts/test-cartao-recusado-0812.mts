@@ -66,7 +66,7 @@ function load(rel: string, over: Over, stubs: Stubs, cache = new Map<string, unk
     if (name.startsWith('node:') || name === 'crypto') return require(name)
     let target: string
     if (name.startsWith('@/')) target = resolveAlias(name)
-    else if (name.startsWith('./')) target = path.posix.join(path.posix.dirname(rel), name.slice(2) + '.ts')
+    else if (name.startsWith('.')) target = path.posix.join(path.posix.dirname(rel), name + '.ts')
     else throw new Error(`${rel}: import inesperado ${name}`)
     return load(target, over, stubs, cache)
   }
