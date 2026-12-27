@@ -110,6 +110,9 @@ async function fatiaAncora(ctx) {
   const user = { email: null }, velocidadeLigada = () => false, FOLHA_ADIANTADA_3011 = 'off'
   const combinam2612 = false, lerFolhas2612 = false, qualidadeHerdada = ctx.qualidadeHerdada
   const fichasDaQualidade = () => [], ancoraHerdadaDaCena = ctx.ancoraHerdadaDaCena
+  // A projeção anterior a 06/11 ainda calcula a opção de crítica antes de chamar a função.
+  // Este cenário isola as âncoras, sem filme Standard curto nem pagante com elenco.
+  const seedanceShortFilm = false, isPaidUser = false, personagemElenco = { elenco: [] }
   const modoDoCriticoDoStill = () => 'off', visualParaImagemOuReserva = prompt => prompt
 ${bloco}
   return { sceneStills, gerados: bancoProvaStillsFlux, providerSubmissionMayExist }

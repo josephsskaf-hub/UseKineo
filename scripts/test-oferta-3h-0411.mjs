@@ -158,7 +158,9 @@ function problemas(repl = {}) {
   checa('parceiro: 50% segue elegível no Creator/Studio mensal', D.affiliateDiscountEligible({ tier: 'basic', isAnnual: false, affiliatePresent: true, discountApplied: false }) && D.affiliateDiscountEligible({ tier: 'pro', isAnnual: false, affiliatePresent: true, discountApplied: false }))
   checa('parceiro: nunca no anual', !D.affiliateDiscountEligible({ tier: 'basic', isAnnual: true, affiliatePresent: true, discountApplied: false }))
   checa('parceiro: logado aplica por discounts', /const coupon = await ensureAffiliateBaseCoupon\(\)\n\s+if \(coupon && affiliateOffer\) \{\n\s+sessionParams\.discounts = \[\{ coupon \}\]/.test(rota))
-  checa('parceiro: convidado aplica por discounts', /if \(coupon\) \{\n\s+params\.discounts = \[\{ coupon \}\]/.test(rota))
+  // O cupom mensal tem outro bloco idêntico. A prova exige o vínculo
+  // completo entre elegibilidade, cupom de afiliado e desconto do convidado.
+  checa('parceiro: convidado aplica por discounts', /if \(partnerEligible && !params\.discounts\?\.length && ctx\.affiliateOffer\) \{\n\s+const coupon = await ensureAffiliateBaseCoupon\(\)\n\s+if \(coupon\) \{\n\s+params\.discounts = \[\{ coupon \}\]/.test(rota))
   checa('?promo= já emitido segue aplicando', rota.includes('sessionParams.discounts = [{ promotion_code: pc.id }]'))
 
   // 7. a linha da Stripe
@@ -284,7 +286,7 @@ const MUTANTES = [
   ['campo de cupom some', muta(F.parceiro, 'MANUAL_PROMO_FIELD_LIVE = true', 'MANUAL_PROMO_FIELD_LIVE = false')],
   ['campo de cupom some no convidado', muta(F.convidado, 'GUEST_MANUAL_PROMO_FIELD_LIVE = true', 'GUEST_MANUAL_PROMO_FIELD_LIVE = false')],
   ['parceiro perde o desconto logado', muta(F.rota, 'if (coupon && affiliateOffer) {\n      sessionParams.discounts = [{ coupon }]', 'if (coupon && affiliateOffer) {\n      void coupon')],
-  ['parceiro perde o desconto convidado', muta(F.rota, 'if (coupon) {\n      params.discounts = [{ coupon }]', 'if (coupon) {\n      void coupon')],
+  ['parceiro perde o desconto convidado', muta(F.rota, 'const coupon = await ensureAffiliateBaseCoupon()\n    if (coupon) {\n      params.discounts = [{ coupon }]', 'const coupon = await ensureAffiliateBaseCoupon()\n    if (coupon) {\n      void coupon')],
   ['parceiro inelegível', muta(F.parceiro, "return input.affiliatePresent &&", "return false && input.affiliatePresent &&")],
   ['frase do dólar volta', muta(F.guia, "return description.trim() || CHECKOUT_LINE_ITEM_FALLBACK", "return `${description.trim()} · Charged in USD worldwide.`")],
   ['linha longa volta', muta(F.linha, '`${head} · Cancel anytime`', '`${credits} credits / month — up to 2 Seedance films`')],
