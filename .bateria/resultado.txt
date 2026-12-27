@@ -1,0 +1,21 @@
+execucao 52093795737 · tipos success · montagem failure
+
+## RESUMO
+total 4 · verdes 2 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-refazer-cena-2710.mjs
+test-refazer-gratis-2810.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-refazer-gratis-2810.mjs
+   FAIL S# fiação: linha abaixo do player (antes do More, longe do download); en/pt/es; painel segue a cadeia só depois da troca
+
+## AUSENTES
+nenhum
