@@ -1,4 +1,4 @@
-// The waiting screen says the page can be closed only after the request is accepted, and says where the film will be.
+// The waiting screen invites the person to stay; only after the request is accepted it says what happens to who leaves, and where the film will be.
 // How long it takes is said from the first second, right under the headline, never below the questions.
 // Run: node scripts/test-espera-pode-sair-2412.mjs
 import assert from 'node:assert/strict'
@@ -16,7 +16,7 @@ const fontes = {
   tela: le('app/(dashboard)/generate/GenerateClient.tsx'), espera: le('components/fluxoA/Espera.tsx'), palco: le('components/premiere/Premiere.tsx'),
   copia: le('components/fluxoA/useFluxoCopy.ts'), tempo: le('lib/renderWaitCopy.ts'), textos: le('lib/ui/fluxoACopy.json'), aviso: le('app/api/cron/finish-stranded-renders/route.ts'),
 }
-const TITULO = 'You can close this page'
+const TITULO = 'Stay and watch it start right here'
 
 function confere(a) {
   // When: only an accepted film of a signed-in person. Before that the screen still asks the person to stay.
@@ -47,12 +47,16 @@ function confere(a) {
   assert.equal(linguas.length, 8)
   const en = monta('en', true, longa)
   assert.ok(en.bloco && en.falas.includes(TITULO) && en.falas.some(f => /Library/.test(f) && /link we email you/.test(f)))
-  assert.ok(!en.falas.some(f => f.includes('Stay on this page')), 'one message, not two opposite ones')
+  assert.ok(!en.falas.some(f => f.includes('Stay on this page')), 'said once')
+  assert.ok(!en.falas.some(f => /close this page/i.test(f)), 'the screen does not send the person away')
+  // The invite to be called back sits with the words about leaving, once.
+  assert.equal(en.falas.filter(f => f === 'AVISO').length, 1)
+  assert.deepEqual(en.falas.slice(en.falas.indexOf(TITULO), en.falas.indexOf(TITULO) + 3), [TITULO, en.falas.find(f => /^If you need to leave/.test(f)), 'AVISO'])
   assert.ok(!en.falas.some(f => /offer|discount|plan|credit/i.test(f)))
   for (const l of linguas) for (const r of [longa, nota(15, longa)]) {
     const x = monta(l, true, r)
     assert.ok(x.bloco && x.falas.length === en.falas.length, l)
-    for (const f of en.falas.filter(f => /^(You can close|We keep|Usually)/.test(f))) assert.ok(!x.falas.includes(f), `${l}: ${f}`)
+    for (const f of en.falas.filter(f => /^(Stay and|If you need|Usually)/.test(f))) assert.ok(!x.falas.includes(f), `${l}: ${f}`)
     assert.ok(!x.falas.some(f => f.includes('{n}')), l)
     const numeros = r === longa ? ['5', '10'] : nota(15, longa).split(' Stay')[0].match(/\d+/g)
     assert.ok(x.falas.some(f => f.match(/\d+/g)?.join() === numeros.join()), `${l}: same numbers, same order`)
@@ -90,6 +94,8 @@ const estraga = [
   ['promises before the request is accepted', troca('tela', "&& !pendingFilm && phase !== 'generating' &&", '&&')],
   ['promises without an account', troca('tela', '&& Boolean(initialUserId)}\n                desfocarPrevia', '}\n                desfocarPrevia')],
   ['the block shows always', troca('espera', '{podeSair && <div', '{<div')],
+  ['the invite far from the words', troca('espera', '        <div className="fa-acoes">{aviso}</div>\n      </div>}', '      </div>}')],
+  ['the invite twice', troca('espera', '{!podeSair && <div className="fa-acoes">', '{<div className="fa-acoes">')],
   ['asks to stay and to leave at once', troca('espera', 'nota = podeSair ? null : rodape', 'nota = rodape')],
   ['the time goes back under the questions', a => { const b = a.espera.match(/ {6}\{\(prazo \|\| nota\)[\s\S]*?<\/div>\}\n/)[0]; return { ...a, espera: a.espera.replace(b, '').replace('      <LugarDoAviso />', () => b + '      <LugarDoAviso />') } }],
   ['no time while the request is being sent', troca('tela', 'wait={pendingFilm ? ', 'wait={!pendingFilm ? ')],

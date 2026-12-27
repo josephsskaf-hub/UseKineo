@@ -59,7 +59,7 @@ function abertura(muda = null) {
   return renderToStaticMarkup(React.createElement(load('components/home/HomeTwoFormatShowcase').default, { signedIn: false }))
 }
 
-const LAYOUT = 'app/layout.tsx', LETRA = 'components/siteNovo/fonteCinema.ts', PALCO = 'components/homeZero/Palco.tsx', AVISO = 'components/EnablePushBanner.tsx', PUSH = 'lib/push.ts', CHAVE = 'lib/pushPublicKey.ts'
+const LAYOUT = 'app/layout.tsx', LETRA = 'components/siteNovo/fonteCinema.ts', PALCO = 'components/homeZero/Palco.tsx', PUSH = 'lib/push.ts', CHAVE = 'lib/pushPublicKey.ts'
 async function suite({ fontes = {}, palco = null, regras = null } = {}) {
   const f = (x) => fontes[x] ?? lf(x)
   // 1. nenhuma letra é pedida adiantada
@@ -93,7 +93,7 @@ const MUTANTES = [
   noPalco('decoding="async" fetchPriority="low" />', 'decoding="async" />'),
   troca('app/page.tsx', "import { CascaDaHome } from './CascaDaHome'", "import { SiteNovoProvider as CascaDaHome } from '@/lib/siteNovoContext'"),
   troca('app/CascaDaHome.tsx', "'use client'\n", ''),
-  troca(AVISO, "from '@/lib/pushPublicKey'", "from '@/lib/push'"),
+  troca('lib/inscricaoDoAviso2712.ts', "from '@/lib/pushPublicKey'", "from '@/lib/push'"), // AVISO-DE-PRONTO-2712 — a faixa usa esta inscrição
   troca(CHAVE, 'export const VAPID_PUBLIC_KEY =', "import crypto from 'crypto'\nexport const VAPID_PUBLIC_KEY ="),
 ]
 for (const [i, m] of MUTANTES.entries()) await assert.rejects(suite(m), 'contraprova sobreviveu: ' + (i + 1))

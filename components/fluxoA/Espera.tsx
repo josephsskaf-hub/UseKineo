@@ -44,12 +44,13 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
         {nota && <p>{t(nota)}</p>}
       </div>}
       {podeSair && <div className="fa-sair" data-pode-fechar="">
-        <strong>{t('You can close this page')}</strong>
-        <p>{t("We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.")}</p>
+        <strong>{t('Stay and watch it start right here')}</strong>
+        <p>{t('If you need to leave, we keep making it. It will be in your Library and in a link we email you.')}</p>
+        <div className="fa-acoes">{aviso}</div>
       </div>}
       <p className="fa-dele" dir="auto">{agora ? t(agora) : titulo}</p>
       {depoisDoTitulo}
-      <div className="fa-acoes">{aviso}</div>
+      {!podeSair && <div className="fa-acoes">{aviso}</div>}
       {children}
       {perguntas}
       <LugarDoAviso />

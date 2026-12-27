@@ -24,6 +24,7 @@ import { useNaLingua } from '@/components/NaLingua'
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { estreiaBaixaPeloModulo, nomeDoVideoDaEstreia, superficieDaEstreia } from '@/lib/premiereDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { useReadyBeacon } from '@/components/video/useReadyBeacon'
+import { inscreverAviso2712 } from '@/lib/inscricaoDoAviso2712' // AVISO-DE-PRONTO-2712
 import { CONVITE_AVISO_RECUSA, CONVITE_AVISO_RECUSADO_KEY, CONVITE_AVISO_TEXTO, FILME_PRONTO_0912_VERSION, estadoDoConvite } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
 import s from './premiere.module.css'
 import { EsperaNoFluxo } from '@/components/fluxoA/Espera'
@@ -94,9 +95,21 @@ function readDeclined(): boolean {
 export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
   const [perm, setPerm] = useState<Perm>('unsupported')
   const [declined, setDeclined] = useState(false)
-  useEffect(() => { setPerm(readPerm()); setDeclined(readDeclined()) }, [])
+  // AVISO-DE-PRONTO-2712 — o aviso que chega com a página fechada depende da inscrição. Sem ela, a tela só promete o que a aba faz sozinha.
+  const [inscrito, setInscrito] = useState(false)
+  const inscrever = async (aoApertar: boolean) => {
+    const ok = await inscreverAviso2712()
+    setInscrito(ok)
+    if (aoApertar) void trackEvent('premiere_notify_push', { surface, ok, version: FILME_PRONTO_0912_VERSION })
+  }
+  useEffect(() => {
+    const agora = readPerm()
+    setPerm(agora); setDeclined(readDeclined())
+    if (agora === 'granted') void inscrever(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const naLingua = useNaLingua(), noun = NOUN[surface]
-  const estado = estadoDoConvite(perm, declined)
+  const estado = estadoDoConvite(perm, declined, inscrito)
   if (estado === 'ligado') {
     return naLingua(<span className={`${s.btn} ${s.btnOn}`} role="status">✓ We&apos;ll ping you when your {noun} is ready</span>)
   }
@@ -114,6 +127,7 @@ export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
           try { next = (await Notification.requestPermission()) as Perm } catch { next = readPerm() }
           setPerm(next)
           void trackEvent('premiere_notify_opted', { surface, permission: next, version: FILME_PRONTO_0912_VERSION })
+          if (next === 'granted') await inscrever(true)
         }}
       >
         <span aria-hidden="true">🔔</span> {CONVITE_AVISO_TEXTO}

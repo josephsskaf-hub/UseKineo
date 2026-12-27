@@ -302,6 +302,7 @@ main.fa.fa::before { content:none; }
 .fa .fa-sair { max-width:34em; }
 .fa .fa-sair strong { display:block; margin:0 0 4px; color:var(--ink); font-size:19px; font-weight:600; letter-spacing:-.02em; }
 .fa .fa-sair p { margin:0; color:var(--soft); font-size:17px; line-height:1.4; }
+.fa .fa-sair .fa-acoes { margin-top:14px; }
 .fa .fa-dele { max-width:28em; font-size:clamp(20px,1.7vw,28px); line-height:1.28; letter-spacing:-.025em; }
 .fa .fa-espera :is(.kkc-note) { color:var(--soft); font-size:16px; }
 .fa [data-notify-invite] { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }

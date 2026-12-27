@@ -63,7 +63,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import { kling4TrialEngineFromClaim, kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
-import { EMAIL_FILME_2412_VERSAO, emailFilme2412, emailFilme2412Ligado, idDoEnvio, type EmailFilme2412 } from '@/lib/growth/emailFilmePronto2412'
+import { AVISO_CURTO_2712_VERSAO, EMAIL_FILME_2412_VERSAO, avisoCurto2712Ligado, emailFilme2412, emailFilme2412Ligado, idDoEnvio, type EmailFilme2412 } from '@/lib/growth/emailFilmePronto2412'
 import { encerrarFilmeSemFala2412 } from '@/lib/cinematic/falaPerdida2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { advanceKling4PaidStatus, kling4PaidMarker, type Kling4PaidAdvance } from '@/lib/kling4PaidAsyncStatus'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
@@ -450,7 +450,7 @@ ${emailFooterHtml(userId)}`
 type Novo2412 = { mail: EmailFilme2412 | null; resendId?: string | null }
 
 /** O e-mail novo com o rodapé de hoje. null (desligado ou sem filme) = o e-mail de hoje, abaixo. */
-function readyMail2412(email: string, userId: string, vid: { id?: unknown; title?: string | null; topic?: string | null; thumbnail_url?: string | null }, rawUrl: string, footer: VideoReadyFooter, fullFilm: { text: string; html: string } | null): EmailFilme2412 | null {
+function readyMail2412(email: string, userId: string, vid: { id?: unknown; title?: string | null; topic?: string | null; thumbnail_url?: string | null }, rawUrl: string, footer: VideoReadyFooter, fullFilm: { text: string; html: string } | null, curto = false): EmailFilme2412 | null {
   if (!emailFilme2412Ligado(email)) return null
   return emailFilme2412({
     appUrl: APP_URL, videoId: typeof vid.id === 'string' ? vid.id : null, title: vid.title, topic: vid.topic, frameUrl: vid.thumbnail_url, rawUrl,
@@ -458,6 +458,7 @@ function readyMail2412(email: string, userId: string, vid: { id?: unknown; title
     <p style="color:#94a3b8;font-size:13px;margin:18px 0 0">Post it somewhere? Paste the link in the app afterwards and you get +3 credits back.</p>
     ${emailFooterHtml(userId, 'dark')}`,
     depoisTexto: `${fullFilm?.text ?? ''}\nPost it somewhere? Paste the link in the app afterwards and you get +3 credits back.\n`,
+    curto, rodape: emailFooterHtml(userId, 'dark'), // AVISO-CURTO-2712
   })
 }
 
@@ -853,10 +854,10 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
           const fullFilm = typeof vid.id === 'string' && film60UpsellEligible({
             plan: prof?.plan, hasPaid: prof?.has_paid, quality: vid.quality_mode, seconds: vid.duration, delivered: true,
           }) ? filmCompleteEmail({ appUrl: APP_URL, videoId: vid.id }) : null
-          const novo2412: Novo2412 = { mail: readyMail2412(email, userId, vid, finalUrl, footer, fullFilm && filmCompleteEmail({ appUrl: APP_URL, videoId: vid.id, dark: true })) }
+          const novo2412: Novo2412 = { mail: readyMail2412(email, userId, vid, finalUrl, footer, fullFilm && filmCompleteEmail({ appUrl: APP_URL, videoId: vid.id, dark: true }), avisoCurto2712Ligado(email, readyIsSubscriber(prof))) }
           const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(`${APP_URL}/history?utm_source=stranded_ready`, fullFilm), readyHtml(`${APP_URL}/history?utm_source=stranded_ready`, userId, footer, fullFilm), { db: admin, renderId }, novo2412)
           if (ok) {
-            await admin.from('events').insert({ user_id: userId, name: READY_EVENT, session_id: genId, metadata: { render_id: renderId, resend_id: novo2412.resendId ?? null, email_version: novo2412.mail ? EMAIL_FILME_2412_VERSAO : null, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine, film15_full_offer: Boolean(fullFilm), film15_offer_version: fullFilm ? FILM_COMPLETE_VERSION : null, source_video_id: fullFilm ? vid.id : null } })
+            await admin.from('events').insert({ user_id: userId, name: READY_EVENT, session_id: genId, metadata: { render_id: renderId, resend_id: novo2412.resendId ?? null, email_version: novo2412.mail ? EMAIL_FILME_2412_VERSAO : null, aviso_curto: novo2412.mail && avisoCurto2712Ligado(email, readyIsSubscriber(prof)) ? AVISO_CURTO_2712_VERSAO : null, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine, film15_full_offer: Boolean(fullFilm), film15_offer_version: fullFilm ? FILM_COMPLETE_VERSION : null, source_video_id: fullFilm ? vid.id : null } })
             ready++
             results.push({ generation: gen8, outcome: 'ready_email_sent' })
           } else results.push({ generation: gen8, outcome: 'ready_email_failed' })
@@ -1272,10 +1273,10 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         }
         const footer = readyFooterFor(prof, vid, await numerosPelaRegra(admin, userId, prof, vid)) // KINEO-CREDITO-VITRINE-2612
         const link = `${APP_URL}/history?utm_source=stranded_fast_ready`
-        const novo2412: Novo2412 = { mail: readyMail2412(email, userId, vid, finalUrl, footer, null) }
+        const novo2412: Novo2412 = { mail: readyMail2412(email, userId, vid, finalUrl, footer, null, avisoCurto2712Ligado(email, readyIsSubscriber(prof))) }
         const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(link), readyHtml(link, userId, footer), { db: admin, renderId }, novo2412)
         if (ok) {
-          await admin.from('events').insert({ user_id: userId, name: FAST_READY_EVENT, session_id: genId, metadata: { render_id: renderId, resend_id: novo2412.resendId ?? null, email_version: novo2412.mail ? EMAIL_FILME_2412_VERSAO : null, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine } })
+          await admin.from('events').insert({ user_id: userId, name: FAST_READY_EVENT, session_id: genId, metadata: { render_id: renderId, resend_id: novo2412.resendId ?? null, email_version: novo2412.mail ? EMAIL_FILME_2412_VERSAO : null, aviso_curto: novo2412.mail && avisoCurto2712Ligado(email, readyIsSubscriber(prof)) ? AVISO_CURTO_2712_VERSAO : null, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine } })
           fastReady++
           results.push({ generation: genId.slice(0, 8), outcome: 'fast_ready_email_sent' })
         }

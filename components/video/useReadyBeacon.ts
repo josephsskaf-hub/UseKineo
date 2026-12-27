@@ -180,7 +180,7 @@ export function useReadyBeacon(pronto: boolean, titulo = '🎬 Your film is read
           body: 'Kineo finished. Click to watch and download.',
           // `tag` colapsa avisos: dois renders seguidos não empilham duas
           // notificações idênticas na bandeja.
-          tag: 'kineo-render-ready',
+          tag: 'video-ready', // AVISO-DE-PRONTO-2712 — a mesma do aviso que vem do servidor (public/sw.js)
         })
         // KINEO-FILME-PRONTO-0912 — o clique traz a pessoa de volta a ESTA aba, que já é a tela de revelação.
         n.onclick = () => {
