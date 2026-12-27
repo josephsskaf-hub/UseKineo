@@ -34,7 +34,10 @@ w('topupEligibilityAberta.mjs', tsjs(read('lib/growth/topupEligibility.ts').repl
 w('checkoutPricing.mjs', `export const TIER_CREDITS = ${JSON.stringify(TIER_CREDITS)};
 export const TIER_PRICES = ${JSON.stringify(TIER_PRICES)};
 export function formatCheckoutMoney(currency, amountMinor) { return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amountMinor / 100) }`)
+// KINEO-CREDITO-VITRINE-2612 — a cota de cada plano vem da regra do crédito; o módulo de verdade, sobre a mesma tabela.
+w('regraDoCredito2701.mjs', tsjs(read('lib/credits/regraDoCredito2701.ts').replace("'@/lib/checkoutPricing'", "'./checkoutPricing.mjs'")))
 const paywallSrc = read('lib/animate/paywall.ts')
+  .replace("'@/lib/credits/regraDoCredito2701'", "'./regraDoCredito2701.mjs'")
   .replace("'@/lib/animate/cost'", "'./cost.mjs'")
   .replace("'@/lib/checkoutPricing'", "'./checkoutPricing.mjs'")
   .replace("'@/lib/growth/topupEligibility'", "'./topupEligibility.mjs'")
