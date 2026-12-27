@@ -1,0 +1,20 @@
+[
+ [
+  "test-ads-pos-entrega-1510.mjs"
+ ],
+ [
+  "test-ads-cena-95-audio-2110.mjs",
+  "test-ads-v2-base-2026-09-28.mjs",
+  "test-close-real-1910.mjs"
+ ],
+ [
+  "test-ads-cena-95-montagem-2110.mjs",
+  "test-ads-v2-musica-2026-09-29.mjs",
+  "test-musica-ads-2712.mjs"
+ ],
+ [
+  "test-ads-cena-95-runtime-2110.mjs",
+  "test-ads-v2-servidor-2026-09-28.mjs",
+  "test-musica-no-ponto-2712.mjs"
+ ]
+]
