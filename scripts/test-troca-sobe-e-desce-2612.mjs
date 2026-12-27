@@ -144,7 +144,7 @@ const cenas = {
     // o mês é outro, e o valor por acaso é o mesmo
     { const m = abre(), leu = await pergunta(m); m.sub.current_period_end += 86_400; poe(m, leu.charge.minor - (await pergunta(m)).charge.minor); assert.equal((await pergunta(m)).charge.minor, leu.charge.minor); await recusa(m, leu, 'outro mês, com o mesmo número') }
     // sem a cobrança que leu, com uma que não se lê, de um instante que ainda não chegou, ou velha
-    { const m = abre(), leu = await pergunta(m), c = leu.charge; for (const charge of [undefined, null, 'x', {}, { ...c, minor: undefined }, { ...c, minor: String(c.minor) }, { ...c, minor: c.minor - 1 }, { ...c, at: undefined }, { ...c, at: c.at + 1 }, { ...c, at: c.at - 40 * 60 }, { ...c, period_end: c.period_end + 1 }, { ...c, currency: 'eur' }, { ...c, balance: undefined }, { ...c, balance: c.balance + 1 }]) await recusa(m, { ...leu, charge }, JSON.stringify(charge ?? null)); m.hora.agora += 30 * MIN + 1000; await recusa(m, leu, 'passou de meia hora') }
+    { const m = abre(), leu = await pergunta(m), c = leu.charge; for (const charge of [undefined, null, 'x', {}, { ...c, minor: undefined }, { ...c, minor: String(c.minor) }, { ...c, minor: c.minor - 1 }, { ...c, at: undefined }, { ...c, at: c.at + 1 }, { ...c, at: c.at - 40 * 60 }, { ...c, period_end: c.period_end + 1 }, { ...c, currency: 'eur' }, { ...c, balance: undefined }, { ...c, balance: c.balance + 1 }, { ...c, renews: undefined }, { ...c, renews: '2027-01-01' }]) await recusa(m, { ...leu, charge }, JSON.stringify(charge ?? null)); m.hora.agora += 30 * MIN + 1000; await recusa(m, leu, 'passou de meia hora') }
     // confirmou dentro da meia hora: cobra ao centavo o que leu, e não o valor de agora
     { const m = abre(); let leu, k = 0; do { m.hora.agora += k ? -28 * MIN : 0; leu = await pergunta(m); m.hora.agora += 29 * MIN } while ((await pergunta(m)).charge.minor === leu.charge.minor && ++k < 90); assert.notEqual((await pergunta(m)).charge.minor, leu.charge.minor); assert.equal((await m.clica(alvo, leu)).status, 200); assert.deepEqual([m.avisos[0].total, m.pedidos[0].add_invoice_items[0].price_data.unit_amount], [leu.charge.minor, leu.charge.minor - m.PRECO[alvo]]) }
     // a mesma confirmação enviada outra vez, até com a conta ainda no plano de antes: uma cobrança só
@@ -294,7 +294,7 @@ const contraprovas = [
   ['o motivo sai em inglês para todos', TEXTOS, 'fill(ui(why), {', 'fill(why, {', 'frases'],
   ['quem usou tudo lê que ainda há parte a tirar', TEXTOS, "off?.by === 'credits' && off.used >= off.quota", 'false as boolean', 'frases'],
   ['o motivo fala dos créditos quando foram os dias', TEXTOS, "off.by === 'days' ? PLAN_SWITCH_COPY.offDays : ", '', 'frases'],
-  ['cobra sem conferir o valor', ROTA, '    if (dueMinor !== seen?.minor) return confirmAgain()\n', '', 'cobrancaConfirmada'],
+  ['cobra sem conferir o valor', ROTA, 'if (dueMinor !== seen?.minor || renewsAt', 'if (renewsAt', 'cobrancaConfirmada'],
   ['cobra sem conferir a moeda', ROTA, 'seen.currency !== currency || ', '', 'cobrancaConfirmada'],
   ['cobra sem conferir o mês', ROTA, 'seen.period_end !== sub.current_period_end || ', '', 'cobrancaConfirmada'],
   ['a cobrança lida vale para sempre', ROTA, ' || nowSec - at > CHARGE_SHOWN_FOR_S', '', 'cobrancaConfirmada'],

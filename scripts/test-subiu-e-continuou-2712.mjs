@@ -3,7 +3,8 @@
 //   filme:   vem da caixa do Film, que leva ao gerador; a parede abre antes do roteiro. É o caminho de quem já assina;
 //   revisao: o crédito faltou no botão de criar, com o roteiro na tela; e quem mudou o texto continua com o texto mudado;
 //   desenho: o aviso na revisão do desenho, antes do clique e depois da recusa do servidor;
-//   studio:  o aviso no Studio avançado.
+//   studio:  o aviso no Studio avançado;
+//   comum:   quem tem crédito não passa por nada disto: o filme começa do clique dela, e a tela de opções não aparece nem por um instante.
 // Rodar uma parte só: node scripts/test-subiu-e-continuou-2712.mjs <cena> [0 = sem contraprovas, ou 1/2 = a primeira metade delas]
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -13,6 +14,7 @@ import { abrir } from './test-support/tela-viva-2312.mjs'
 
 const GERADOR = 'app/(dashboard)/generate/GenerateClient.tsx', STUDIO = 'app/(dashboard)/studio/StudioClient.tsx', DESENHO = 'components/create/KidsCartoonNaCaixa.tsx', EDITOR = 'components/kidsCartoon/KidsCartoonTemplate.tsx', AVISO = 'components/billing/SubscriberUpgradeNudge.tsx', CORES = 'components/siteNovo/filmEditionStyle.ts', DIA = 86_400
 const le = (arquivo, troca) => { const t = fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n'); if (troca?.[1] !== arquivo) return t; assert.equal(t.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única`); return t.replace(troca[2], () => troca[3]) }
+const LONGA = 'A lighthouse keeper named Elias finds a letter on his table. The date on it is tomorrow, and the handwriting is his own. It says that he must not light the lamp tonight. He thinks about the ships out there, climbs the stairs and lights it anyway. Then something answers from the dark sea and calls him by his name, again and again, until the morning comes.' // mais do que cabe em 15 s de fala
 const IDEIA = 'A lighthouse keeper finds a letter written tomorrow', PRONTO = 'The letter was dated tomorrow. Elias read it twice. The ink was still wet. It told him not to light the lamp tonight. He lit it anyway, and a ship answered from the dark.'
 const ROTEIRO = '[Pexels: A lighthouse keeper opens an old letter]\nThe letter was dated tomorrow. Elias read it twice.\n\n[Pexels: Wet ink on yellow paper]\nThe ink was still wet.\n\n[Pexels: The dark lamp room at dusk]\nIt told him not to light the lamp tonight.'
 const analise = { title: 'The letter', summary: 'A keeper and a letter', niche: 'mystery', scenePlan: ['a', 'b'], hook: 'The letter was dated tomorrow.', voiceover_script: PRONTO, scenes: [{ voiceover: PRONTO }], hashtags: ['#lighthouse'] }
@@ -21,10 +23,11 @@ const analise = { title: 'The letter', summary: 'A keeper and a letter', niche: 
 const pessoa = (saldo) => { const m = mundo({ conta: { plan: 'basic', video_credits: 150 } }); m.hora.agora = (m.sub.current_period_end - 20 * DIA) * 1000; if (saldo < 150) m.gasta(150 - saldo); return m }
 
 /** Uma tela inteira no endereço dela, com a pessoa dentro. `casa(caminho, corpo)` = o que o servidor devolve além da troca e do saldo; o que ela não conhece é 404. */
-async function tela(m, arquivo, props, url, casa, troca) {
+async function tela(m, arquivo, props, url, casa, troca, sessaoDeAntes = []) {
+  let olha = null
   const fontes = troca ? { [troca[1]]: le(troca[1], troca) } : {}, pedidos = [], idas = [], ouvintes = {}
   const elemento = (tipo) => { const el = { tipo, open: false, showModal() { el.open = true }, close() { el.open = false }, focus() {}, blur() {}, scrollTo() {}, scrollIntoView() {}, addEventListener() {}, removeEventListener() {}, play: async () => {}, pause() {}, contains: () => false, getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }), style: {}, isConnected: true }; return el }
-  const aba = abrir({ fontes, elemento, caminho: url.split('?')[0], conta: () => 'u1', soQuandoMuda: true }), G = globalThis, W = G.window
+  const aba = abrir({ fontes, elemento, caminho: url.split('?')[0], conta: () => 'u1', soQuandoMuda: true, aoDesenhar: () => olha?.() }), G = globalThis, W = G.window
   // o que o simulador de tela ainda não tinha: estes hooks, os outros eventos, a aba com endereço vivo e o armazenamento que se deixa percorrer
   Object.assign(aba.m('react'), { useSyncExternalStore: (_ouve, agora) => agora(), useTransition: () => [false, (f) => f()], useDeferredValue: (v) => v, useImperativeHandle() {} })
   const eventos = aba.m('@/lib/analytics'); for (const [, nome] of fs.readFileSync('lib/analytics.ts', 'utf8').matchAll(/^export (?:async )?function (\w+)/gm)) eventos[nome] ??= () => undefined
@@ -55,20 +58,22 @@ async function tela(m, arquivo, props, url, casa, troca) {
     ate: async (pronto, nome) => { for (let i = 0; i < 40 && !pronto(); i++) { await new Promise((r) => setTimeout(r, 50)); await t.assenta(2) } assert.ok(pronto(), nome) },
   }
   const calada = [console.error, console.warn]; console.error = console.warn = () => {}; t.fala = () => { [console.error, console.warn] = calada }
+  for (const [k, v] of sessaoDeAntes) sessao.setItem(k, v)
+  t.opcoes = 0; olha = () => { if (t.botao(/^Generate · \d+ credits$/)) t.opcoes++ }
   await aba.montar(React.createElement(aba.m(arquivo.replace(/\.tsx$/, '')).default, props)); await t.assenta(); return t
 }
 /** O gerador, como a caixa do Film o abre: o pedido no endereço e o clique dela guardado na aba. */
-const gerador = async (m, { texto = IDEIA, modo = 'ai', segundos = 60, mais = {}, casa = () => null, troca }) => {
+const gerador = async (m, { texto = IDEIA, modo = 'ai', segundos = 60, mais = {}, casa = () => null, troca, sessaoDeAntes }) => {
   const url = '/studio/create?' + new URLSearchParams({ engine: 'seedance', prompt: texto, duration: String(segundos), studio: '1', autoanalyze: '1', script_mode: modo, ...mais })
   const responde = (c, corpo) => casa(c, corpo) ?? (c === '/api/generate-script' ? [{ script: ROTEIRO, language: 'en' }] : c === '/api/analyze-idea' ? [analise] : c === '/api/compose/active' ? [{ state: 'none' }] : c === '/api/generate-video-cinematic' ? [{ error: 'fim do teste' }, 500] : null)
-  return tela(m, GERADOR, { initialViralPrompt: '', initialUserId: 'u1', initialChipSeed: .5, refusalNotice: null, kineo1Visible: null, fluxoA: true, seedance15: true }, url, responde, troca)
+  return tela(m, GERADOR, { initialViralPrompt: '', initialUserId: 'u1', initialChipSeed: .5, refusalNotice: null, kineo1Visible: null, fluxoA: true, seedance15: true }, url, responde, troca, sessaoDeAntes)
 }
 const FILMES = '/api/generate-video-cinematic', ESCRITOR = '/api/generate-script', ANALISE = '/api/analyze-idea', CLIQUE = 'kineo:studio:go:v1'
 
 const cenas = {
   filme: async (troca) => {
-    // a ideia vira roteiro para revisar; o texto dela, palavra por palavra, vai direto ao botão de criar, também no filme de 15 s, que não passa pelo plano de cenas
-    for (const [nome, o, botao] of [['ideia', { texto: IDEIA, modo: 'ai', segundos: 60 }, /^Looks right — create my film$/], ['palavra por palavra', { texto: PRONTO, modo: 'verbatim', segundos: 35 }, /^Generate · \d+ credits$/], ['palavra por palavra, 15 s', { texto: 'The letter was dated tomorrow. Elias read it twice. The ink was still wet. He lit the lamp anyway, and a ship answered from the dark.', modo: 'verbatim', segundos: 15 }, /^Generate · \d+ credits$/]]) {
+    // a ideia vira roteiro para revisar. O texto dela, palavra por palavra, vai direto ao botão de criar, e também a ideia que não cabe em 15 s e a que o escritor não conseguiu escrever: nenhum deles passa pela revisão
+    for (const [nome, o, botao, quantas = 1] of [['ideia', { texto: IDEIA, modo: 'ai', segundos: 60 }, /^Looks right — create my film$/], ['palavra por palavra', { texto: PRONTO, modo: 'verbatim', segundos: 35 }, /^Generate · \d+ credits$/], ['palavra por palavra, 15 s', { texto: 'The letter was dated tomorrow. Elias read it twice. The ink was still wet. He lit the lamp anyway, and a ship answered from the dark.', modo: 'verbatim', segundos: 15 }, /^Generate · \d+ credits$/], ['ideia longa, 15 s', { texto: LONGA, modo: 'ai', segundos: 15 }, /^Generate · \d+ credits$/, 2], ['o escritor falhou', { texto: IDEIA, modo: 'ai', segundos: 60, casa: (c) => (c === ESCRITOR ? [{ error: 'Try again.' }, 500] : null) }, /^Generate · \d+ credits$/, 2]]) {
       const m = pessoa(5), t = await gerador(m, { ...o, troca }), escritas = () => [...t.de(ESCRITOR), ...t.de(ANALISE)]
       t.sessao.setItem(CLIQUE, JSON.stringify({ t: Date.now(), engine: 'seedance', prompt: o.texto, language: 'en' })) // o clique em "Generate video", há poucos segundos
       assert.deepEqual([t.aviso(), t.caixa(), escritas().length, t.de(FILMES).length], [1, 0, 0, 0], nome + ': a parede abre antes do roteiro')
@@ -78,7 +83,7 @@ const cenas = {
       await t.continua(); await t.ate(() => escritas().length > 0, nome + ': o roteiro anda'); await t.assenta(8); assert.ok(t.botao(botao), nome + ': o botão de criar aparece, e não "Starting your film"')
       assert.deepEqual([t.aviso(), t.idas, t.botao(botao).props.disabled ?? false, t.de(FILMES).length, m.perfil.video_credits], [0, [], false, 0, 320], nome + ': o botão está aberto, e nada foi gasto'); assert.equal(t.de('/api/compose/active').length, perguntas, nome + ': o saldo novo já conta, a parede não pergunta de novo')
       // o mesmo pedido: o texto, a duração e o modo que estavam na caixa
-      const [escrito] = escritas(); assert.equal(escritas().length, 1, nome); assert.deepEqual(o.modo === 'ai' ? [escrito.topic, escrito.targetSeconds] : [escrito.prompt, escrito.duration, escrito.scriptMode], o.modo === 'ai' ? [o.texto, o.segundos] : [o.texto, o.segundos, 'verbatim'], nome)
+      const [escrito] = escritas(); assert.equal(escritas().length, quantas, nome); assert.deepEqual(o.modo === 'ai' ? [escrito.topic, escrito.targetSeconds] : [escrito.prompt, escrito.duration, escrito.scriptMode], o.modo === 'ai' ? [o.texto, o.segundos] : [o.texto, o.segundos, 'verbatim'], nome)
       await t.clica(t.botao(botao), 'criar'); await t.ate(() => t.de(FILMES).length > 0, nome + ': criar pede o filme'); await t.assenta(8); const [filme] = t.de(FILMES); assert.deepEqual([t.de(FILMES).length, filme.duration, t.aviso()], [1, o.segundos, 0], nome + ': um clique, um filme, sem parede'); if (o.modo === 'verbatim') assert.ok(JSON.stringify(filme).includes(o.texto.slice(0, 60)), nome + ': o texto dela'); t.fala()
     }
   },
@@ -113,13 +118,22 @@ const cenas = {
   },
 }
 
+cenas.comum = async (troca) => {
+  for (const [nome, o] of [['a ideia, revisada', { texto: IDEIA, modo: 'ai', segundos: 60 }], ['palavra por palavra', { texto: PRONTO, modo: 'verbatim', segundos: 35 }], ['a ideia longa, em 15 s', { texto: LONGA, modo: 'ai', segundos: 15 }]]) {
+    const m = pessoa(150), t = await gerador(m, { ...o, troca, sessaoDeAntes: [[CLIQUE, JSON.stringify({ t: Date.now(), engine: 'seedance', prompt: o.texto, language: 'en' })]] })
+    if (nome === 'a ideia, revisada') { await t.ate(() => t.botao(/create my/i), 'o roteiro para revisar'); assert.equal(t.de(FILMES).length, 0); await t.clica(t.botao(/create my/i), 'criar') }
+    await t.ate(() => t.de(FILMES).length > 0, nome + ': o filme começa sozinho'); assert.deepEqual([t.de(FILMES).length, t.opcoes, t.aviso()], [1, 0, 0], nome + ': um filme, e a tela de opções nunca apareceu'); t.fala()
+  }
+}
+
 const PAREDE = 'onDone={onSaldoNovo} />}'
 const contraprovas = [
   ['a parede só fecha, e o filme não anda', GERADOR, PAREDE, 'onDone={onClose} />}', 'filme'],
   ['o gatilho gasto não é rearmado', GERADOR, "    autoAnalyzeKeyRef.current = null\n    limparMarcasAutoanalyze()\n    setAutoWaitTick((t) => t + 1)\n  }", '    limparMarcasAutoanalyze()\n    setAutoWaitTick((t) => t + 1)\n  }', 'filme'],
   ['a marca da aba manda de volta à caixa', GERADOR, "    autoAnalyzeKeyRef.current = null\n    limparMarcasAutoanalyze()\n    setAutoWaitTick((t) => t + 1)\n  }", '    autoAnalyzeKeyRef.current = null\n    setAutoWaitTick((t) => t + 1)\n  }', 'filme'],
   ['o clique de antes cria o filme sozinho', GERADOR, "    try { sessionStorage.removeItem('kineo:studio:go:v1') } catch { /* sem armazenamento, não há clique guardado */ }\n", '', 'filme'],
-  ['a cortina cobre o botão de criar', GERADOR, "    if (scriptMode === 'verbatim' || aiEngine !== 'seedance') studioAutoFirePendingRef.current = false", '    if (false as boolean) studioAutoFirePendingRef.current = false', 'filme'],
+  ['a cortina cobre o botão de criar', GERADOR, "  useEffect(() => { if (phase === 'options' && !studioAutoFirePendingRef.current && !studioOneClickFiredRef.current) setVerbatimOrderHeldTick((v) => v + 1) }, [phase, mode, aiEngine, duration])\n", '', 'filme'],
+  ['a tela de opções pisca antes do filme', GERADOR, ' && !studioOneClickFiredRef.current) setVerbatimOrderHeldTick(', ') setVerbatimOrderHeldTick(', 'comum'],
   ['o saldo novo não conta na hora', GERADOR, '    if (saldo !== null) setCredits(saldo)\n    setShowUpgradeModal(false)', '    setShowUpgradeModal(false)', 'filme'],
   ['o botão da recarga some na parede', CORES, '.site-film-edition a[style][style*="background: rgb(41, 151, 255)"] { color: var(--sp-action-ink)!important; }\n', '', 'filme'],
   ['o texto do endereço toma o lugar do texto dela', GERADOR, " || prompt.trim() !== pedido) return // o texto", ') return // o texto', 'revisao'],
