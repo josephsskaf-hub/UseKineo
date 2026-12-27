@@ -20,6 +20,7 @@ import { persistRenderAssets } from '@/lib/renderAssets'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { BUCKET_COPIA_LIMPA_0712, caminhoPrivado0712 } from '@/lib/copiaLimpa0712'
 import { existeNoBucket } from '@/lib/copiaLimpa0712Server'
+import { entrarNaMusica2712, medirPonto2712 } from '@/lib/musicaNoPonto2712'
 import { bilhete2612, clipeDoMotor2612, emendarPedaco2612, idDaRemontagem2612, lerBilhete2612, MODELOS_DO_PEDACO_2612, montagemDoPedaco2612, pedidoDoPedaco2612 } from '@/lib/admin/refazerPedaco2612'
 
 export const dynamic = 'force-dynamic'
@@ -83,8 +84,11 @@ async function monta(db: Banco, segredo: string, conta: string, a: { chave: stri
     if (naoLevou) throw naoLevou
     if (!levou?.length) return diz({ passo: 'montagem', estado: 'incerta' }, 409)
   }
-  const montagem = await submitCreatomateRender(a.source)
-  const { error: naoAnotou } = await db.from('events').update({ metadata: { fase: 'montagem', video_id: a.video, bloco: a.bloco, montagem, generation_id: a.x.geracao, clipes: a.x.clipes.map((u, i) => (i === a.bloco ? a.clipe : u)), source: a.source } }).eq('id', id).eq('user_id', conta)
+  // o filme de antes de 27/12 começava na introdução quase muda da trilha: refeito, entra onde ela já está inteira
+  const trilha = (Array.isArray(a.source.elements) ? a.source.elements : []).find((e) => e?.type === 'audio' && Number(e.track) === 8 && !e.trim_start)?.source
+  const source = typeof trilha === 'string' ? entrarNaMusica2712(a.source, trilha, await medirPonto2712(trilha, Number(a.source.duration) || 0)) : a.source
+  const montagem = await submitCreatomateRender(source)
+  const { error: naoAnotou } = await db.from('events').update({ metadata: { fase: 'montagem', video_id: a.video, bloco: a.bloco, montagem, generation_id: a.x.geracao, clipes: a.x.clipes.map((u, i) => (i === a.bloco ? a.clipe : u)), source } }).eq('id', id).eq('user_id', conta)
   if (naoAnotou) console.error('[refazer-pedaco] montagem sem anotação', montagem)
   return segue(montagem)
 }
