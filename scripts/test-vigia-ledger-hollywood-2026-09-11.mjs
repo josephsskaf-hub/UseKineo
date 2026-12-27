@@ -12,6 +12,7 @@
 // "Formato respeitado" não se media no banco. Agora `requested_aspect` viaja
 // em generation_dispatch_received e `aspect` no claim assinado (dois caminhos).
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { semVozNativaHollywood0211 } from './test-support/desfaz-voz-nativa-hollywood-0211.mjs' // KINEO-VOZ-NATIVA-HOLLYWOOD-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — camada mais nova: sai primeiro, pelo recibo exato
 import { semK4PagoSilencio0211 } from './test-support/desfaz-k4-pago-silencio-0211.mjs' // KINEO-K4-PAGO-SILENCIO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — camada mais nova: sai primeiro, pelo recibo exato
 import { semK4Despacho0211 } from './test-support/desfaz-k4-despacho-0211.mjs' // KINEO-K4-DESPACHO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — camada mais nova: sai primeiro, pelo recibo exato
@@ -69,7 +70,25 @@ const iPubC = idx('return publishCinematicResponse(response, falRequestIds, used
 const pubAntes = (i) => rt.lastIndexOf("c.claimAction = 'published'", i)
 checa('hollywood: claimAction=published imediatamente antes do publish', iPubH > 0 && iPubH - pubAntes(iPubH) < 260)
 checa('salvage: claimAction=published imediatamente antes do publish', iPubS > 0 && iPubS - pubAntes(iPubS) < 200)
-checa('clássico continua igual (3 pontos no total)', iPubC > 0 && iPubC - pubAntes(iPubC) < 200 && conta("c.claimAction = 'published'") === 3)
+// Além dos três pontos originais, a fila Kling 4 paga também publica. A sombra de 25/12
+// fica entre a atribuição e a publicação clássica. Fixar os dois trechos completos de e38f6dac7.
+const dispatchLines = rt.split('\n')
+const dispatchDigest = (start, end) => {
+  const from = dispatchLines.findIndex(l => l.includes(start))
+  const to = dispatchLines.findIndex((l, i) => i >= from && l.includes(end))
+  if (from < 0 || to <= from || rt.split(start).length !== 2 || rt.split(end).length !== 2) return null
+  return createHash('sha256').update(dispatchLines.slice(from, to + 1).join('\n')).digest('hex')
+}
+const iPubK = idx('return publishCinematicResponse(response, ids, models)')
+checa('Kling 4 pago registra e publica a tentativa real', iPubK > 0 &&
+  dispatchDigest('KINEO-K4-DESPACHO-0211 — the paid queue POST', 'return publishCinematicResponse(response, ids, models)') === '68afe4b933ce65b91b323c94cc50e0f788f63488234c51bee9c5e8c0ae4eeb10')
+const shadow = dispatchLines.findIndex(l => l.includes('// KINEO-SOMBRA-DO-ELENCO-2512 — as duas leituras'))
+const published = dispatchLines.findIndex(l => l.includes('return publishCinematicResponse(response, falRequestIds, usedModels)'))
+checa('clássico continua igual, só a sombra de 25/12 separa o registro da publicação', iPubC > 0 && shadow > 0 && published > shadow &&
+  createHash('sha256').update(dispatchLines.slice(shadow - 1, published + 1).join('\n')).digest('hex') === 'f92d386d61f7f296e66942c4b7e466b8329b93f7b3b1a63de70dd4b824082bd4')
+checa('três publicações originais e uma da fila Kling 4, cada uma com seu próprio registro',
+  conta("c.claimAction = 'published'") === 4 && [iPubS, iPubK, iPubH, iPubC].every(i => i > 0 && pubAntes(i) > 0) &&
+  new Set([iPubS, iPubK, iPubH, iPubC].map(pubAntes)).size === 4)
 
 console.log('== 4. o quadro pedido passa a existir no banco ==')
 checa('generation_dispatch_received grava requested_aspect (normalizado)',

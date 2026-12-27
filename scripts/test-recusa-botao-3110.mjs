@@ -176,8 +176,13 @@ async function checa(over = {}) {
   const falha = cli.indexOf('{showGenericFailure && (')
   const falhaFim = cli.indexOf('View all your videos', falha)
   req(falha > 0 && cli.slice(falha, falhaFim).includes('{recusaBotaoNaTela'), 'E botão no cartão de falha (fase failed)')
-  const idle = cli.indexOf("{error && phase !== 'failed' && (")
-  req(idle > 0 && cli.slice(idle, idle + 600).includes('{recusaBotaoNaTela'), 'E botão no cartão de erro da análise (fase idle)')
+  // A reconexão ganhou um aviso neutro. A recusa continua diretamente abaixo de {error} no mesmo cartão.
+  const idleGuard = "{error && phase !== 'failed' && !(reconectando && isProcessingPhase(phase)) && ("
+  const idle = cli.indexOf(idleGuard)
+  const idleEnd = cli.indexOf('{/* KINEO-GATE-STALE-SNAPSHOT-2026-08-07', idle)
+  const card = cli.slice(idle + idleGuard.length, idleEnd)
+  req(idle > 0 && cli.lastIndexOf(idleGuard) === idle && idleEnd > idle &&
+    /^\s*<div\s+className="gv-card rounded-xl px-4 py-3 text-sm mb-6"[^<>]*>\s*\{error\}\s*\{recusaBotaoNaTela\s*\/\* KINEO-RECUSA-BOTAO-3110 [^*]*\*\/\}\s*$/u.test(card), 'E botão no cartão de erro da análise (fase idle)')
   req(/resolverBotoesDaRecusa\(fixDaRecusa\(/.test(cli) && /costFor: \(d: number\) => costForDurationOption\(d as Duration\)/.test(cli) && /options: opcoesDeDuracao\.map/.test(cli), 'E resolvedor recebe o seletor do motor e a função que cobra')
   const ap = cli.slice(cli.indexOf('function aplicarConsertoDaRecusa('), cli.indexOf('// PUSH #38 — a live TAAFT signup'))
   req(/scriptModeOverride: 'ai', targetSeconds: segundos \}/.test(ap) && /scriptModeOverride: modo, targetSeconds: segundos \}/.test(ap),'E conserto reanalisa com a duração/modo DECIDIDOS (não o estado velho)')
@@ -213,6 +218,7 @@ const MUTANTES = [
   ['reescrita sem conferir', { [F.lib]: lib.replace('if (depois !== undefined && depois > selectedSeconds) return null', '').replace('`${selectedSeconds} seconds`', '`${selectedSeconds} seconds and 60 seconds`') }],
   ['anexa em sucesso', { [F.lib]: lib.replace('if (res.ok || res.status < 400) return res', 'if (false) return res') }],
   ['cartão de falha sem botão', { [F.client]: cli.replace('              {recusaBotaoNaTela /* KINEO-RECUSA-BOTAO-3110 — a saída da recusa, em 1 clique, logo embaixo da frase */}', '') }],
+  ['recusa durante reconexão', { [F.client]: cli.replace("{error && phase !== 'failed' && !(reconectando && isProcessingPhase(phase)) && (", "{error && phase !== 'failed' && (") }],
   ['análise sem botão', { [F.client]: cli.replace('          {recusaBotaoNaTela /* KINEO-RECUSA-BOTAO-3110 — recusa da análise (fase idle): o mesmo botão de 1 clique */}', '') }],
   ['conserto com a duração velha', { [F.client]: cli.replace('scriptModeOverride: modo, targetSeconds: segundos }', 'scriptModeOverride: modo }') }],
   ['despacho sem esperar a reanálise', { [F.client]: cli.replace('if (!p.started) return // KINEO-RECUSA-BOTAO-3110', '// KINEO-RECUSA-BOTAO-3110').replace("if (isProcessingPhase(phase)) { p.started = true; return }", 'if (isProcessingPhase(phase)) { return }') }],

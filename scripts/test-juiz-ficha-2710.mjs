@@ -204,7 +204,12 @@ const linhasMarcadas = rota.split('\n').filter((l) => l.includes(MARCA))
   const soEsta = lf(semElencoEpoca2710(rota, ROTA)), abaixo = lf(semJuizFicha2710(rota, ROTA)) // KINEO-CONSERTOS-2710
   const mais = soEsta.split('\n').filter((l) => l.includes(MARCA)) // KINEO-CONSERTOS-2710
   const menos = abaixo.split('\n').filter((l) => !soEsta.includes(l)) // KINEO-CONSERTOS-2710
-  checa(`D11 a rota só ACRESCENTA linhas (nenhuma linha da base mudou) e cada uma leva a marca (+${mais.length} / -${menos.length})`, soEsta.split('\n').filter((l) => !l.includes(MARCA)).join('\n') === abaixo && mais.length === linhasMarcadas.length && soEsta !== abaixo) // KINEO-CONSERTOS-2710
+  // O Object.assign passou a duas linhas. Exigir as duas inteiras uma única vez,
+  // com o selo no fim, antes de aplicar a prova histórica por linha lógica.
+  const atribuicaoMarcada = "        Object.assign(julgado.relato, metadadoSemFolha(semFolha), semFolha.url && semFolha.escolha === 'sem_folha'\n          ? { decisao_final_fallback: { url_final: semFolha.url, ...decisaoFinalStill(semFolha.veredito === 'PASS' || semFolha.veredito === 'FAIL' || semFolha.veredito === 'ERRO' ? semFolha.veredito : 'PULADO', semFolha.nota) } } : {}) // KINEO-JUIZ-FICHA-2710 — a decisão entra no evento cinematic_still_critic desta cena (fallback: 'sem_folha' | 'folha' | null), que a linha abaixo espalha"
+  const porInstrucao = soEsta.replace(atribuicaoMarcada, () => atribuicaoMarcada.replace('\n', ' '))
+  checa('D11a só a atribuição comprovada de decisao_final_fallback ocupa duas linhas', soEsta.split(atribuicaoMarcada).length === 2)
+  checa(`D11 a rota só ACRESCENTA linhas (nenhuma linha da base mudou) e cada instrução leva a marca (+${mais.length} / -${menos.length})`, porInstrucao.split('\n').filter((l) => !l.includes(MARCA)).join('\n') === abaixo && mais.length === linhasMarcadas.length && soEsta !== abaixo) // KINEO-CONSERTOS-2710
   checa('D12 a lib nova leva o selo da trava no cabeçalho', SRC.juiz.startsWith(`// ═══ ${MARCA} [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]`))
 }
 
