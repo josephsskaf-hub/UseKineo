@@ -17,6 +17,9 @@ const quantos = (v: number, um: string, varios: string) => `${n(v)} ${v === 1 ? 
 const idade = (c: UltimaConta, em: number) => (c.nova ? `criou a conta ${haQuanto(c.criada, em)}` : `conta de ${quantos(Math.floor((em - c.criada) / 86_400_000), 'dia', 'dias')}`)
 const ehDaApple = (c: UltimaConta) => c.email.toLowerCase().startsWith('support+apple@')
 
+/** "veio de ChatGPT pela página ai-kids-cartoon-videos": qual página trouxe a pessoa. */
+const porOnde = (c: UltimaConta) => [veioDe(c.origem), c.chegou === null ? null : c.chegou === '' ? 'pelo início' : `pela página ${c.chegou}`].filter(Boolean).join(' ')
+
 function Selos({ c }: { c: UltimaConta }) {
   return <p className="pn-selos">
     {c.nossa ? <span>{ehDaApple(c) ? 'Teste da Apple' : 'Conta nossa'}</span>
@@ -59,7 +62,7 @@ export default function Ultimas({ q, estreito }: { q: Lista; estreito?: boolean 
       <div>
         <Link className="pn-pessoa" href={`/admin/people/${c.id}`} prefetch={false}>{c.email}</Link>
         <Selos c={c} />
-        <small><span className={c.compra ? 'pn-compra' : undefined}>{c.pais}</span>{[c.nossa ? null : veioDe(c.origem), c.aparelho && `no ${c.aparelho}`, idade(c, q.em)].filter(Boolean).map(t => ` · ${t}`).join('')}</small>
+        <small><span className={c.compra ? 'pn-compra' : undefined}>{c.pais}</span>{[c.nossa ? null : porOnde(c), c.aparelho && `no ${c.aparelho}`, idade(c, q.em)].filter(Boolean).map(t => ` · ${t}`).join('')}</small>
       </div>
       <Filme c={c} em={q.em} />
       <Passos c={c} />
