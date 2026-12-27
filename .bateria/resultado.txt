@@ -1,0 +1,213 @@
+execucao 52111619314 · tipos success · montagem success
+
+## RESUMO
+total 316 · verdes 168 · novos 0 · vermelhos nos dois 148 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-que-vendem-1210.mjs
+test-ph-kit-2026-09-09.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-recusa-botao-3110.mjs
+test-restauracao-2026-09-09.mjs
+test-seedance-15s-2026-09-29.mjs
+test-tomada-do-motor-2511.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-idiomas-15-2026-09-17.mjs
+test-google-landing-0111.mts
+test-k4-pago-cabe-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-motores-geo-2026-10-06.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paid-engine-proof-2026-09-27.mjs
+test-plan-fit.mjs
+test-pricing-confianca-3011.mts
+test-regiao-paga-1011.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-filme15-rosto-2610.mjs
+test-aeo-engine-destinations.mjs
+test-arena-media-contract.mjs
+test-citacoes-rotina-1711.mjs
+test-gpt-loja-2026-09-24.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-motor-15s-1510.mjs
+test-motores-pausados-2026-09-15.mjs
+test-paginas-ia-claras-2110.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-remix-paginas-3110.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-selo-citacoes-0212.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-avatar-fora-2026-09-28.mjs
+test-citacoes-compradores-2111.mjs
+test-citation-engine-metadata.mjs
+test-editorial-selo-15s-0312.mjs
+test-home-clips-first-2026-10-05.mjs
+test-k4-gratis-20s-1711.mjs
+test-k4-sujeito-final-0111.mts
+test-s25-abre-2026-10-06.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-trilha-15s-1610.mjs
+test-vs-rivais-0311.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-aeo-business-offer.mjs
+test-anuncio-motor-copia-2026-10-07.mjs
+test-business-84-2026-10-09.mjs
+test-citacoes-paginas-2311.mjs
+test-clips-visitante-2026-10-06.mjs
+test-ctr-titulos-1012.mjs
+test-gpt-handoff.mjs
+test-k4-personagem-fixo-1811.mjs
+test-money-truth-contract.mjs
+test-motores-limpos-0212.mjs
+test-paginas-ia-0111.mts
+test-plano-sem-lugar-2511.mjs
+test-rodape-seedance-0212.mts
+test-seedance-sai-1111.mjs
+test-studio-duracao-saldo-1510.mjs
+test-trafego-pages-2310.mjs
+test-veo-marcado-2026-09-29.mjs
+test-black-friday-2026.mts
+test-bing-seo-1510.mjs
+test-citacoes-formatos-2411.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-engine-landing-intent.mjs
+test-google-brand-1012.mjs
+test-k4-narracao-cabe-0111.mts
+test-llms-engine-availability.mjs
+test-motores-d1-2026-09-01.mjs
+test-paginas-ugc-2010.mjs
+test-ph-landing-2026-09-08.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-topo-3-piores-0712.mjs
+test-vitrine-paginas-1011.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-gpt-handoff-verdade.mjs
+test-cartoon-link-kids-stories-1012.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citation-engine-source.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-efeitos-novos-1310.mjs
+test-idiomas-ia-3010.mts
+test-k4-teto-filme-longo-1711.mjs
+test-llms-commercial-truth.mjs
+test-marca-kineo-2026-10-06.mjs
+test-oferta-3h-0411.mjs
+test-reserva-h3-0611.mjs
+test-k4-despacho-0211.mts
+test-autopilot-lite-2026-09-16.mjs
+test-citacoes-comprador-2011.mjs
+test-citation-cost-current-engine-0811.mjs
+test-compra-sem-seedance-1111.mjs
+test-fluxo2-0411.mjs
+test-h3-turbo-public-page-0711.mjs
+test-k4-faixa-teto-0511.mjs
+test-paginas-motor-1610.mjs
+test-quadro-real-2026-09-02.mjs
+test-reserva-com-imagem-2011.mjs
+test-runway-alternative-1011.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-versao-60s-1310.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-aeo-trial-access.mjs
+test-duracao-colada-saldo-0411.mjs
+test-motor-capacidade-35s-2026-09-27.mjs
+test-motores-saem-0511.mjs
+test-paginas-lote1-1210.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-selo-editorial-residuos-0312.mjs
+test-verbatim-intocavel-2010.mjs
+test-h3max-motor-2026-10-13.mjs
+test-h3-letreiro-0611.mjs
+test-ads-parede-2026-10-06.mjs
+test-answer-engine-hook-workbench.mjs
+test-chatgpt-paste-page.mjs
+test-citacoes-lastmod-0911.mjs
+test-credit-minutes-ui.mjs
+test-juiz-plano-0111.mts
+test-k4-pago-silencio-0211.mts
+test-llms-paginas-citadas.mjs
+test-menu-ugc-2010.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-primeiro-filme-1310.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-showcase-2026-10-02.mjs
+test-trafego-index-2310.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-cena-recovery-3010.mjs
+test-contador-voz-2026-09-28.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-recusa-botao-3110.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-seedance-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-plan-fit.mjs
+   Error: Command failed: /opt/hostedtoolcache/node/#.#/x#/bin/node node_modules/typescript/bin/tsc /tmp/kineo-plan-fit-*/src/planFit.ts /tmp/kineo-plan-fit-*/src/planFitCheckout.ts /tmp/kineo-plan-fit-*/src/planFitCtaExpos
+test-regiao-paga-1011.mjs
+   FAIL lib/enginePlanGate.ts idêntico à main
+test-revisao-e2b-entrada-2026-09-29.mjs
+   Error: desfaz-reserva-h#-#: trecho ausente ou repetido em lib/engineLabel.ts
+test-citacoes-rotina-1711.mjs
+   AssertionError [ERR_ASSERTION]: false == true
+test-gpt-loja-2026-09-24.mjs
+   FAIL #e. seção C e schema dizem que Kling #/H# narram só en/es/pt e mandam o resto para seedance
+test-spaces-visitante-2026-10-08.mjs
+   Error: lib/growth/signupProductDestinationPreview.ts importou @/lib/seo/citacoesRotina# inesperado
+test-trilha-15s-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-gpt-handoff.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-rodape-seedance-0212.mts
+   FALHA R# o rótulo da oferta do slug seedance é MiniMax H# Turbo
+   FALHA R# o nome do motor no catálogo segue "Seedance #" (selo e página histórica intocados)
+   FALHA F# a regra depende do interruptor H#_TURBO_PUBLIC
+   FALHA M# sem a regra nova → vermelho em F#
+   FALHA M# sem o interruptor → vermelho em F#
+test-seedance-15s-3x6-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-contagem-fala-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-marca-kineo-2026-10-06.mjs
+   Error: desfaz KINEO-BING-SEO-# em app/page.tsx: bloco achado #× — import HomeVariantExposure from '@/components/home/HomeVariantExposure
+test-h3-turbo-public-page-0711.mjs
+   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /MiniMax H# Turbo/. Input:
+test-runway-alternative-1011.mjs
+   AssertionError [ERR_ASSERTION]: MiniMax H# Turbo
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-indice-video-ia-2026-10-06.mjs
+   ✗ catalogo: verde — seedance: nome "Seedance #" ≠ catálogo
+   ✗ controle C#: todas as regras seguem verdes com o JSON novo — seedance: nome "Seedance #" ≠ catálogo | exceção: semPaginasIa#: app/sitemap.ts mudou fora da camada (#x)
+   ✗ controle C#: todas as regras verdes — seedance: nome "Seedance #" ≠ catálogo | exceção: semPaginasIa#: app/sitemap.ts mudou fora da camada (#x)
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-contador-voz-2026-09-28.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-h3-turbo-abre-0511.mjs
+   FALHA lib/credits/creditMinutes.ts com o nome real
+
+## AUSENTES
+nenhum
