@@ -3,11 +3,12 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { comParteDoAutor2612 } from './test-support/parte-do-autor-2612.mjs'
 
 const MOD = 'lib/cinematic/planoPorParte2412.ts', BLOCOS = 'lib/cinematic/omniMultiBloco0612.ts'
-const carrega = (rel, troca) => createOfflineLoader({
+const carrega = (rel, troca, daParte = 'public') => createOfflineLoader({
   source: (r, texto) => {
-    if (!troca || r !== rel) return texto
+    if (!troca || r !== rel) return comParteDoAutor2612(daParte)(r, texto)
     const t = texto.replace(/\r\n/g, '\n')
     assert.equal(t.split(troca[0]).length, 2, 'contraprova sem alvo único: ' + troca[0].slice(0, 60))
     return t.replace(troca[0], () => troca[1])
@@ -74,7 +75,7 @@ const cenas = (comPartes) => FALAS.map((voiceover, c) => {
 })
 const plano = (B, extra = {}) => B.montarBlocosOmni0612({ modo: 'public', casaExata: true, guias0812: true, manualShots: true, segundosAlvo: 35, aspecto: '9:16', cenas: cenas(true), narracaoCompleta: FALAS.join(' '), estiloVisual: 'photorealistic', ...extra })
 const planos = (p) => p.blocos.flatMap((b) => b.planosCurtos)
-function blocos(B) {
+function blocos(B, daParte = true) {
   const novo = plano(B), antes = plano(B, { cenas: cenas(false) })
   // o defeito: a cena que juntou duas partes tinha um plano só, e a troca no lago nunca aparecia nela
   assert.equal(planos(antes).filter((s) => s.cenaIndice === 1).length, 1)
@@ -100,11 +101,13 @@ function blocos(B) {
   // roteiro sem plano do autor continua dividido por frase, com ou sem as partes
   const livre = (c) => JSON.stringify(plano(B, { manualShots: false, cenas: c }).blocos.map((b) => b.input))
   assert.equal(livre(cenas(true)), livre(cenas(false)))
-  // bloco sem espaço: nunca menos de 3 s por plano, e a parte que sobra não some do pedido por erro
+  // bloco sem espaço: nunca menos de 3 s por plano, e a parte que sobra não some do pedido por erro. Com a PARTE-DO-AUTOR-2612, 2 s por plano, e nenhuma parte fica sem imagem
   const curto = plano(B, { segundosAlvo: 16 })
-  for (const b of curto.blocos) assert.ok(b.planosCurtos.length <= Math.max(b.cenasIndices.length, Math.floor(b.duration / 3)))
+  if (!daParte) return curto.blocos.forEach((b) => assert.ok(b.planosCurtos.length <= Math.max(b.cenasIndices.length, Math.floor(b.duration / 3))))
+  for (const b of curto.blocos) b.planosCurtos.forEach((s) => assert.ok(s.end - s.start >= 2))
+  marcos.forEach((m, k) => assert.ok(planos(curto).some((s) => m.test(s.prompt)), `16 s: a parte ${k + 1} ficou sem plano`))
 }
-blocos(carrega(BLOCOS))
+blocos(carrega(BLOCOS)); blocos(carrega(BLOCOS, null, 'off'), false)
 
 // a rota usa as duas metades, no 1º e no 2º despacho, e nunca sem marca
 const rota = fs.readFileSync(new URL('../app/api/generate-video-cinematic/route.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
@@ -124,10 +127,10 @@ const contra = [
   [MOD, "if (deOutra < 0.5 || deOutra < 2 * daCena", 'if (true || deOutra < 2 * daCena', modulo],
   [MOD, "if (!proprias.includes(k)) deOutra", 'if (proprias.includes(k)) deOutra', modulo],
   [MOD, 'const minha = limpa(partes[proprias[0]].pexelsQuery)', 'const minha = limpa(partes[c].pexelsQuery)', modulo],
-  [MOD, ': /[?？]\\s*["”’\']?$/u.test(fala) ? visual', ': false ? visual', modulo],
+  [MOD, ': /[?？]\\s*["”’\']?$/u.test(dita) ? daPergunta', ': false ? daPergunta', modulo],
   [MOD, "PLANO_POR_PARTE_2412: ModoPlanoPorParte2412 = 'public'", "PLANO_POR_PARTE_2412: ModoPlanoPorParte2412 = 'internal'", modulo],
-  [BLOCOS, 'const partes = manualShots ? g.cena.partes ?? [] : []', 'const partes: any[] = []', blocos],
-  [BLOCOS, 'const partes = manualShots ? g.cena.partes ?? [] : []', 'const partes = g.cena.partes ?? []', blocos],
+  [BLOCOS, 'const partes = manualShots ? (comOlhares ? g.cena.partes ?? [] : semOlhares2612(g.cena.partes ?? [])) : []', 'const partes: any[] = []', blocos],
+  [BLOCOS, 'const partes = manualShots ? (comOlhares ? g.cena.partes ?? [] : semOlhares2612(g.cena.partes ?? [])) : []', 'const partes = g.cena.partes ?? []', blocos],
   [BLOCOS, 'peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma)', 'peso: g.peso * (1 - daVez.reduce((a, b) => a + b, 0) / soma)', blocos],
   [BLOCOS, 'const parte = partes[k + daVez.indexOf(Math.max(...daVez))]', 'const parte = partes[qtd - 1 - k]', blocos],
 ]

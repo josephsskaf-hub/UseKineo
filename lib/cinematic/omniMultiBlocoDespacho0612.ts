@@ -108,6 +108,7 @@ export type DespachoOmniMultiBlocoResultado0612 =
       falaXImagem0912?: { versao: string; palavrasPorSegundo: number; falaTotalSegundos: number; imagemSegundos: number } | null
       /** CORTE-NA-FALA-LONGO-2612 — só quando a voz medida montou os blocos. */
       corteNaFala2612?: PlanoOmniMultiBloco0612['corteNaFala2612']
+      partesDoAutor2612?: PlanoOmniMultiBloco0612['partesDoAutor2612'] // PARTE-DO-AUTOR-2612
     }
   | {
       ok: false
@@ -502,7 +503,7 @@ export async function despacharOmniMultiBloco0612(args: {
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
-      const stillFallback = typeof primeiraCena?.stillUrl === 'string' ? primeiraCena.stillUrl : null
+      const stillFallback = typeof primeiraCena?.stillUrl === 'string' && !bloco.planosCurtos[0]?.foraDaFoto /* PARTE-DO-AUTOR-2612 */ ? primeiraCena.stillUrl : null
       const deHoje2512 = () => entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco)), bloco.model, hd)
       try {
         posts++
@@ -597,6 +598,7 @@ export async function despacharOmniMultiBloco0612(args: {
     fallbacksSemRef,
     falaXImagem0912: plano.falaXImagem0912 ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     ...(plano.corteNaFala2612 ? { corteNaFala2612: plano.corteNaFala2612 } : {}), // CORTE-NA-FALA-LONGO-2612
+    ...(plano.partesDoAutor2612 ? { partesDoAutor2612: plano.partesDoAutor2612 } : {}), // PARTE-DO-AUTOR-2612
     stillComoReferencia1112, // KINEO-PROTAGONISTA-POR-STILL-1112
     escritaEmObjeto1112: somaContagem1112(plano.escritaEmObjeto1112 ?? contagemVazia1112(), escritaAposJuiz1112), // KINEO-ESCRITA-EM-OBJETO-1112
   }

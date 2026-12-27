@@ -109,6 +109,8 @@ export function planejarFalaPorBloco0912(args: {
   voz?: VozMedidaDoLongo2612 | null
   /** CORTE-NA-FALA-LONGO-2612 — quando o bloco enche, o texto do plano que duas frases vizinhas da mesma cena dividem; null = estas não dividem (roteiro marcado, ou cada uma na sua época). */
   juntar?: (cena: number, a: string, z: string) => string | null
+  /** PARTE-DO-AUTOR-2612 — quantos planos cabem num bloco, quando o autor escreveu mais partes que o teto da casa. Ausente = o teto da casa. O piso de 2 s por plano vale sempre. */
+  teto?: number
 }): PlanoDaFala0912 | null {
   const regua = args.palavrasPorSegundo
   if (!args.voz && (typeof regua !== 'number' || !Number.isFinite(regua) || regua < 1 || regua > 6)) return null
@@ -224,7 +226,7 @@ export function planejarFalaPorBloco0912(args: {
     // teto de planos: sai o mais curto (o tempo dele vai para o anterior); o 1º nunca sai
     const duracaoDoBloco = duracoes[b]
     const tamanho = (lista: Peca[], i: number) => (i + 1 < lista.length ? lista[i + 1].ini : duracaoDoBloco) - lista[i].ini
-    while (pecas.length > FALA_X_IMAGEM_MAX_PLANOS || (medidos && pecas.length > 1 && pecas.length * FALA_X_IMAGEM_PLANO_MIN_S > duracaoDoBloco)) {
+    while (pecas.length > (args.teto ?? FALA_X_IMAGEM_MAX_PLANOS) || (medidos && pecas.length > 1 && pecas.length * FALA_X_IMAGEM_PLANO_MIN_S > duracaoDoBloco)) {
       // CORTE-NA-FALA-LONGO-2612 — com a voz medida nenhuma ação perde a vez: sai a continuação curta, que já foi vista no bloco anterior; senão, as duas frases vizinhas da mesma cena que duram
       // menos dividem um plano, e o texto das duas vai nele, como no planejador de antes. A última frase do filme nunca divide: o plano final é só dela. Sem o que juntar: os blocos de antes
       if (medidos) {

@@ -34,6 +34,9 @@ import {
 import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { corteNaFalaLongoVale2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
+import { parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
+import { cortesDeMenorErro2612 } from '@/lib/cinematic/corteNaFala2612' // PARTE-DO-AUTOR-2612
+import { semFecho2612 } from '@/lib/cinematic/enquadramento2612' // PARTE-DO-AUTOR-2612
 import { cenaComAcaoLigada1112, encaixaComVinculo1112, cabeNoPlano1112, vinculoCurto1112 } from '@/lib/cinematic/cenaComAcao1112' // KINEO-CENA-COM-ACAO-1112
 import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentoDaParte0912, clausulaEquipamento0912, semEpocaNaFrente0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
 
@@ -125,8 +128,9 @@ export interface CenaParaBlocoOmni0612 {
   stillUrl?: string | null
   /** KINEO-PLANO-DO-GEMINI-2612 — o texto maior para a câmera. Não decide nada: o filme é montado com `prompt`, e a troca é o último passo do envio. */
   inteiro?: string | null
-  /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala. */
-  partes?: ReadonlyArray<{ prompt: string; voiceover: string; inteiro?: string | null }>
+  /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala.
+   *  PARTE-DO-AUTOR-2612 — `olhar` = mais um plano da parte anterior, que é longa: só entra se couber; `daCena` = o plano é o da própria cena. */
+  partes?: ReadonlyArray<{ prompt: string; voiceover: string; inteiro?: string | null; olhar?: number; daCena?: true }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
 }
@@ -160,6 +164,8 @@ function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[]): str
 export interface PlanoCurtoDoBloco0612 {
   confirmedAction?: true
   confirmedSequenceBeat?: true
+  /** PARTE-DO-AUTOR-2612 — o plano é de outra parte da cena, que a foto dela não mostra. */
+  foraDaFoto?: true
   cenaIndice: number
   start: number
   end: number
@@ -204,6 +210,8 @@ export interface PlanoOmniMultiBloco0612 {
    * segundo em que a voz começa a frase no relógio da imagem, 1 = continuação da frase do bloco anterior]. `juntas` = frases que dividem o plano com a vizinha, porque o bloco já tinha cinco.
    */
   corteNaFala2612?: { versao: string; vozMedidaSegundos: number; vozNoFilmeSegundos: number; juntas: number; cortes: Array<[number, number, number, 0 | 1]> }
+  /** PARTE-DO-AUTOR-2612 — só números, para medir pelo registro do filme: quantas partes o autor escreveu, quantas têm plano neste filme e quantos planos a mais as longas ganharam. Só no roteiro marcado. */
+  partesDoAutor2612?: { partes: number; comPlano: number; aMais: number }
   /** KINEO-ESCRITA-EM-OBJETO-1112 — presente só quando a regra mexeu em algum plano (chave ligada e escrita na cena). */
   escritaEmObjeto1112?: ContagemEscrita1112 & { versao: string }
 }
@@ -424,18 +432,22 @@ function desdobrarGrupoPorFrase0612(
   natural0812 = false,
   preparaPlano: (prompt: string) => string = (p) => p, // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — identidade (padrão) = como antes
   manualShots = false,
-): Array<{ indice: number; peso: number; prompt: string; camera?: { nasceu: string; inteiro: string } }> {
-  const maxPlanosNoBloco = Math.max(grupo.length, Math.floor(duracaoBloco / 3))
-  const itens: Array<{ indice: number; peso: number; prompt: string; camera?: { nasceu: string; inteiro: string } }> = []
+  daParte2612 = false, // PARTE-DO-AUTOR-2612 — a chave ligada para esta conta
+): Array<{ indice: number; peso: number; prompt: string; ordem?: number; camera?: { nasceu: string; inteiro: string } }> {
+  // PARTE-DO-AUTOR-2612 — toda parte do autor cabe: se não há 3 s para cada uma, há 2. O plano a mais da parte longa só entra se todas elas e ele couberem em 3 s.
+  const quantas = (soDoAutor: boolean) => grupo.reduce((n, g) => n + Math.max(1, (manualShots ? (soDoAutor ? semOlhares2612(g.cena.partes ?? []) : g.cena.partes ?? []) : []).length), 0)
+  const maxPlanosNoBloco = Math.max(grupo.length, Math.floor(duracaoBloco / 3), daParte2612 ? Math.min(quantas(true), Math.floor(duracaoBloco / 2)) : 0), comOlhares = quantas(false) <= Math.floor(duracaoBloco / 3)
+  const itens: Array<{ indice: number; peso: number; prompt: string; ordem?: number; camera?: { nasceu: string; inteiro: string } }> = []
   const comCamera = (prompt: string, inteiro?: string | null) => (inteiro ? { prompt, camera: { nasceu: prompt, inteiro } } : { prompt }) // KINEO-PLANO-DO-GEMINI-2612
   let slotsLivres = Math.max(0, maxPlanosNoBloco - grupo.length)
   for (const g of grupo) {
     // KINEO-PLANO-POR-PARTE-2412 — o roteiro marcado não é dividido por frase, mas a cena que juntou partes mostra a imagem de cada uma quando ela é dita
-    const partes = manualShots ? g.cena.partes ?? [] : []
+    const partes = manualShots ? (comOlhares ? g.cena.partes ?? [] : semOlhares2612(g.cena.partes ?? [])) : []
     if (partes.length >= 2 && slotsLivres > 0) {
+      const origem = (g.cena.partes ?? []).flatMap((p, k) => (comOlhares || !p.olhar ? [k] : [])) // PARTE-DO-AUTOR-2612 — o número de cada uma na lista da cena
       const qtd = Math.min(partes.length, 1 + slotsLivres)
       slotsLivres -= qtd - 1
-      const pesos = partes.map((p) => Math.max(1, palavras(p.voiceover).length))
+      const pesos = pesosDosOlhares2612(partes, partes.map((p) => Math.max(1, palavras(p.voiceover).length))) // PARTE-DO-AUTOR-2612 — sem plano a mais, os mesmos pesos
       const soma = pesos.reduce((a, b) => a + b, 0)
       for (let k = 0; k < qtd; k++) {
         const ultimo = k === qtd - 1
@@ -446,7 +458,7 @@ function desdobrarGrupoPorFrase0612(
         const traduzidoParte = natural0812
           ? traduzirRefsNaturaisOmni0812(promptParte, refs, { casaExata: true, modo: 'public' })
           : traduzirRefsNoTexto(promptParte, refs.length)
-        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), ...comCamera(cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812)), parte.inteiro) })
+        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), ordem: origem[k + daVez.indexOf(Math.max(...daVez))], ...comCamera(cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812)), parte.inteiro) })
       }
       continue
     }
@@ -570,6 +582,15 @@ function timestampsInternos(pesos: readonly number[], duracaoBloco: number, piso
     cursor = end
     return { start, end }
   })
+}
+
+/** PARTE-DO-AUTOR-2612 — sem a voz medida, o plano de poucas palavras ganhava 1 s. Se cabem 2 s para cada um, valem os cortes que menos se afastam da conta das palavras com esse piso; sem plano curto, os tempos de sempre. */
+function comPisoDeDois2612(pesos: readonly number[], tempos: Array<{ start: number; end: number }>, duracaoBloco: number): Array<{ start: number; end: number }> {
+  if (pesos.length * 2 > duracaoBloco || tempos.every((t) => t.end - t.start >= 2)) return tempos
+  const soma = pesos.reduce((a, b) => a + b, 0) || pesos.length
+  let dito = 0
+  const cortes = cortesDeMenorErro2612(pesos.map((p) => { const ini = (dito * duracaoBloco) / soma; dito += p; return ini }), duracaoBloco, 2)
+  return cortes ? cortes.map((c, i) => ({ start: c, end: cortes[i + 1] ?? duracaoBloco })) : tempos
 }
 
 /**
@@ -837,13 +858,15 @@ export function montarBlocosOmni0612(args: {
     !args.referencias?.length && cenasOriginais[0].stillUrl && !cenasOriginais.slice(1).some(c => c.stillUrl)
     ? directAfterOpening(corrected, lines, eixoCurtoKling4) : undefined
   // KINEO-PLANO-DO-GEMINI-2612 — a cena que a casa corrigiu (gesto, observação, desenho) fica com o texto corrigido, sem o maior
-  const cenasValidas = cenasOriginais.map((original, i) => {
+  let cenasValidas = cenasOriginais.map((original, i): CenaParaBlocoOmni0612 => {
     const c = original.inteiro && corrected[i] !== original.prompt ? { ...original, inteiro: null } : original
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The
     // fallback below takes its caption windows from the final script.
     if (!sameScript) return { ...c, prompt: corrected[i], voiceover: '', partes: undefined }
-    return corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] }
+    const certa = corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] }
+    // PARTE-DO-AUTOR-2612 — o primeiro plano da parte longa é o da cena; "final moment of the story" fica só no último dos dois
+    return certa.partes?.some((p) => p.daCena) ? { ...certa, partes: certa.partes.map((p) => (p.daCena ? { ...p, prompt: semFecho2612(certa.prompt), inteiro: certa.inteiro ? semFecho2612(certa.inteiro) : certa.inteiro } : p)) } : certa
   })
 
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
@@ -881,9 +904,21 @@ export function montarBlocosOmni0612(args: {
   // que não tem ação para mostrar, vale o texto da vizinha
   const epoca2612 = (c: number, frase: string) => dataDoPedaco2512(cenasValidas[c]?.epocaDasFrases, frase)
   const juntar2612 = (c: number, a: string, z: string) => (args.manualShots || epoca2612(c, a) !== epoca2612(c, z) ? null : !canDirect(c, z) ? a : !canDirect(c, a) ? z : `${a} ${z}`)
-  const medido2612 = args.vozMedida && corteNaFalaLongoVale2612(args.manualShots === true)
-    ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: null, frasesDaCena: args.manualShots ? partesDoAutor2612 : frasesDeAcaoDaCena0612, voz: args.vozMedida, juntar: juntar2612 })
+  const pelaVoz2612 = (teto?: number) => args.vozMedida && corteNaFalaLongoVale2612(args.manualShots === true)
+    ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: null, frasesDaCena: args.manualShots ? partesDoAutor2612 : frasesDeAcaoDaCena0612, voz: args.vozMedida, juntar: juntar2612, ...(teto ? { teto } : {}) })
     : null
+  let medido2612 = pelaVoz2612()
+  const daParte2612 = args.manualShots === true && parteDoAutorLigada2612(args.casaExata === true) // PARTE-DO-AUTOR-2612
+  // PARTE-DO-AUTOR-2612 — não coube: saem primeiro os planos a mais das partes longas; depois, um plano por parte até o piso de 2 s cada um, antes de voltar aos blocos sem a voz
+  if (!medido2612 && daParte2612) {
+    const comOlhares = cenasValidas
+    if (cenasValidas.some((c) => c.partes?.some((p) => p.olhar))) {
+      cenasValidas = cenasValidas.map((c) => { const p = semOlhares2612(c.partes ?? []); return c.partes ? { ...c, partes: p.length >= 2 ? p : undefined } : c })
+      medido2612 = pelaVoz2612()
+    }
+    medido2612 ??= pelaVoz2612(Math.floor(OMNI_BLOCO_MAX_SEGUNDOS / 2))
+    if (!medido2612) cenasValidas = comOlhares
+  }
   const falaXImagem0912 = medido2612 ?? (!args.manualShots && falaXImagemLigada0912(args.modoFalaXImagem0912 ?? FALA_X_IMAGEM_BLOCOS_0912, args.casaExata === true)
     ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: args.palavrasPorSegundo, frasesDaCena: frasesDeAcaoDaCena0612 })
     : null)
@@ -976,6 +1011,8 @@ export function montarBlocosOmni0612(args: {
   let narracaoAnterior0912 = ''
   const heldScenes = new Set<number>()
   let palavraCursor = 0
+  const vistas2612 = new Set<string>() // PARTE-DO-AUTOR-2612
+  let aMais2612 = 0
 
   let escrita1112 = contagemVazia1112() // KINEO-ESCRITA-EM-OBJETO-1112
   for (let b = 0; b < duracoes.length; b++) {
@@ -984,11 +1021,11 @@ export function montarBlocosOmni0612(args: {
     const falado0912 = falaXImagem0912?.blocos[b] ?? null // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     const planosExpandidos = falado0912
       ? falado0912.planos.map((pl) => ({
-          indice: pl.cena, peso: pl.end - pl.start,
+          indice: pl.cena, peso: pl.end - pl.start, ...(args.manualShots && pl.ordem ? { ordem: pl.ordem } : {}), // PARTE-DO-AUTOR-2612
           ...promptDoPlanoFalado0912(cenasValidas[pl.cena], pl, refs, refNatural0812, preparaPlano0912, confirmedSequence, canDirect, medido2612 ? { marcado: args.manualShots === true } : null),
         }))
       : OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
-      ? desdobrarGrupoPorFrase0612(grupo, canDirect, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots)
+      ? desdobrarGrupoPorFrase0612(grupo, canDirect, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots, daParte2612)
       : grupo.map((g) => ({
           indice: g.indice,
           peso: g.peso,
@@ -1026,11 +1063,15 @@ export function montarBlocosOmni0612(args: {
         ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
       }
     }
+    const porPeso2612 = falado0912 ? [] : timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
     const tempos = falado0912
       ? falado0912.planos.map((pl) => ({ start: pl.start, end: pl.end })) // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o segundo em que a frase começa a ser dita
-      : timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
+      : daParte2612 ? comPisoDeDois2612(planosExpandidos.map((g) => g.peso), porPeso2612, duracao) : porPeso2612 // PARTE-DO-AUTOR-2612
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
-      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt }
+      // PARTE-DO-AUTOR-2612 — de qual parte do autor é este plano
+      const ordem = 'ordem' in g && typeof g.ordem === 'number' ? g.ordem : 0, partes = cenasValidas[g.indice]?.partes, qual = qualParte2612(partes, ordem), fora = daParte2612 && qual > 0
+      vistas2612.add(`${g.indice}:${qual}`); if (partes?.[ordem]?.olhar) aMais2612++
+      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}) }
       // Keep review from reintroducing a gesture on the corrected shot.
       if (editorShots.has(g.indice) || visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
       const gesture = gestures.get(g.indice)
@@ -1101,7 +1142,7 @@ export function montarBlocosOmni0612(args: {
     const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
     escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
     // Optional hints must never replace a reference, truncate a shot or trigger fallback.
-    const cenaDoStill = falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912
+    const cenaDoStill = planosCurtos[0]?.foraDaFoto ? null /* PARTE-DO-AUTOR-2612 — o bloco começa noutra parte da cena, que a foto não mostra: parte do texto */ : falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     const stillInicial = cenaDoStill?.stillUrl && /^https?:\/\//i.test(cenaDoStill.stillUrl) ? cenaDoStill.stillUrl : null
     const photoDirected = aligned && !args.manualShots && !!(refs.length || stillInicial)
     const visibleMemory = photoDirected ? propMemory(memory) : memory
@@ -1216,6 +1257,7 @@ export function montarBlocosOmni0612(args: {
     custo,
     ...(Object.values(escrita1112).some((n) => n > 0) ? { escritaEmObjeto1112: { versao: ESCRITA_EM_OBJETO_1112_VERSAO, ...escrita1112 } } : {}), // KINEO-ESCRITA-EM-OBJETO-1112
     ...(medido2612 && args.vozMedida ? { corteNaFala2612: { versao: medido2612.versao, vozMedidaSegundos: args.vozMedida.segundos, vozNoFilmeSegundos: medido2612.falaTotalSegundos, juntas: medido2612.juntas ?? 0, cortes: medido2612.blocos.flatMap((b) => b.planos.map((p): [number, number, number, 0 | 1] => [b.indice, p.start, p.falaInicio, p.continuacao ? 1 : 0])) } } : {}), // CORTE-NA-FALA-LONGO-2612
+    ...(args.manualShots ? { partesDoAutor2612: { partes: cenasValidas.reduce((n, c) => n + Math.max(1, semOlhares2612(c.partes ?? []).length), 0), comPlano: vistas2612.size, aMais: aMais2612 } } : {}), // PARTE-DO-AUTOR-2612
     ...(falaXImagem0912 && !medido2612 ? { falaXImagem0912: { versao: falaXImagem0912.versao, palavrasPorSegundo: falaXImagem0912.palavrasPorSegundo, falaTotalSegundos: falaXImagem0912.falaTotalSegundos, imagemSegundos: falaXImagem0912.imagemSegundos } } : {}), // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   }
 }

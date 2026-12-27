@@ -7,13 +7,14 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { comParteDoAutor2612 } from './test-support/parte-do-autor-2612.mjs'
 
 const BLOCO = 'lib/cinematic/omniMultiBloco0612.ts', PLANO = 'lib/cinematic/falaXImagemBlocos0912.ts', LONGO = 'lib/cinematic/corteNaFalaLongo2612.ts', VOZ = 'lib/vozDoFilmeLongo2612.ts', DESP = 'lib/cinematic/omniMultiBlocoDespacho0612.ts', ENSAIO = 'lib/cinematic/omniMultiBlocoRota0612.ts', TEMPO = 'lib/cinematic/tempoDoAutor2612.ts'
 const ROTA = 'app/api/generate-video-cinematic/route.ts', MONTAGEM = 'app/api/compose/route.ts', TELA = 'app/(dashboard)/generate/GenerateClient.tsx'
 const lf = t => t.replace(/\r\n/g, '\n'), le = arq => lf(readFileSync(arq, 'utf8'))
 // As peças do fim do filme têm chave própria ('off' | 'casa' | 'public'), e esta peça as lê. As provas abaixo separam a casa do cliente: valem com as chaves em 'casa', seja qual for a do repositório; (k) prova o 'public'
 const poe = (t, modo) => t.replace(/((?:FOLGA_NO_FIM|ORDEM_DO_FIM|BLOCO_PERDIDO|FIM_DA_VOZ)_2612: Modo\w+ = )'(?:off|casa|public)'/, `$1'${modo}'`)
-const mundo = (mocks, mudar, modo = 'casa') => createOfflineLoader({ mocks: { '@fal-ai/client': { fal: {} }, ...mocks }, globals: { setTimeout, clearTimeout }, source: (rel, t) => (mudar[rel] ? mudar[rel](lf(t)) : poe(t, modo)) })
+const mundo = (mocks, mudar, modo = 'casa') => createOfflineLoader({ mocks: { '@fal-ai/client': { fal: {} }, ...mocks }, globals: { setTimeout, clearTimeout }, source: (rel, t) => (mudar[rel] ? mudar[rel](lf(t)) : comParteDoAutor2612('public')(rel, poe(t, modo))) })
 // a montagem de verdade e tudo o que esta peça só usa: carregado uma vez; cada contraprova recarrega só os sete arquivos da peça
 const real = mundo({}, {}), PECA = [BLOCO, PLANO, LONGO, VOZ, DESP, ENSAIO, TEMPO], prontos = {}
 for (const arq of PECA) for (const [, s] of le(arq).matchAll(/ from '((?:@\/|\.)[^']+)'/g)) { const alvo = (s.startsWith('.') ? path.posix.join(path.posix.dirname(arq), s) : s.slice(2)) + '.ts'; if (!PECA.includes(alvo)) prontos[s] = real(alvo) }
@@ -156,14 +157,14 @@ async function provaDosBlocos(p, mod, { mudar, curta, basta }) {
     { const trem = ['The night train leaves the valley in the snow.', 'It crosses the long iron bridge while the whole village holds its breath below.', 'Then the last lamp disappears behind the hill.'], ini = [0, 9, 20], quadro = 'Locked wide shot of the train crossing the bridge, keep the same framing throughout', ps = trem.map((v, i) => parte(v, i, i === 1 ? quadro : `The valley, view ${i + 1}`)), f = { ...filmeDe(30, []), manualShots: true, cenas: ps, narracaoCompleta: trem.join(' ') }
       const q = B.montarBlocosOmni0612({ ...f, vozMedida: vozParada(fala(trem, ini, 29), 29) }), c = q.blocos[1].planosCurtos[0]?.prompt ?? '', t = (q.blocos[1].trocas2612 ?? []).find(x => x.plano === 0)?.para ?? ''
       if (!q.corteNaFala2612 || [c, t].some(x => !/^Continuation of the same moment.*the gesture already done/.test(x) || !x.includes(quadro) || /closer|angle|close-up|zoom/i.test(x))) p.push(`(e) a continuação mexeu na câmera do autor: ${c.slice(0, 260)}`) }
-    // cinco planos do autor no segundo bloco e uma parte que atravessa a virada: por 1,2 s, a vez é dos cinco; por 3,4 s, o quinto não caberia sem adiantar o seguinte: valem os blocos de antes
-    for (const [cruza, pelaVoz] of [[1.2, true], [3.4, false]]) {
+    // cinco planos do autor no segundo bloco e uma parte que atravessa a virada: por 1,2 s, a vez é dos cinco; por 3,4 s, ela continua ali e o bloco leva seis (PARTE-DO-AUTOR-2612: antes, valiam os blocos sem a voz)
+    for (const [cruza, continua] of [[1.2, false], [3.4, true]]) {
       const falas = ['The pier is quiet and the lamps are all lit tonight.', 'Nobody walks there after the last boat has gone home.', ...Array.from({ length: 5 }, (_, i) => `Lantern number ${i + 1} goes dark now.`)], passo = (29 - 14.84 - cruza) / 5, ini = [0, 8, ...Array.from({ length: 5 }, (_, i) => +(14.84 + cruza + i * passo).toFixed(2))], ps = falas.map((v, i) => parte(v, i, `The pier, view ${i + 1}`))
-      const cenas = [{ ...ps[0], voiceover: falas.slice(0, 2).join(' '), partes: ps.slice(0, 2) }, { ...ps[2], voiceover: falas.slice(2).join(' '), partes: ps.slice(2) }], f = { ...filmeDe(30, []), manualShots: true, cenas, narracaoCompleta: falas.join(' ') }, semVoz = B.montarBlocosOmni0612(f), comVoz = B.montarBlocosOmni0612({ ...f, vozMedida: vozParada(fala(falas, ini, 29), 29) })
-      if (!!comVoz.corteNaFala2612 !== pelaVoz || (pelaVoz ? textos(comVoz).length !== 7 || comVoz.blocos[1].planosCurtos.some(x => /^Continuation/.test(x.prompt)) : !igual(comVoz, semVoz))) p.push(`(e) cinco planos do autor depois de uma parte que atravessa ${cruza} s: ${janelas(comVoz)}, pela voz: ${!!comVoz.corteNaFala2612}`)
+      const cenas = [{ ...ps[0], voiceover: falas.slice(0, 2).join(' '), partes: ps.slice(0, 2) }, { ...ps[2], voiceover: falas.slice(2).join(' '), partes: ps.slice(2) }], f = { ...filmeDe(30, []), manualShots: true, cenas, narracaoCompleta: falas.join(' ') }, comVoz = B.montarBlocosOmni0612({ ...f, vozMedida: vozParada(fala(falas, ini, 29), 29) })
+      if (!comVoz.corteNaFala2612 || textos(comVoz).length !== 7 || comVoz.blocos[1].planosCurtos.some(x => /^Continuation/.test(x.prompt)) !== continua || comVoz.blocos[1].planosCurtos.some(x => x.end - x.start < 2)) p.push(`(e) cinco planos do autor depois de uma parte que atravessa ${cruza} s: ${janelas(comVoz)}, pela voz: ${!!comVoz.corteNaFala2612}`)
     }
-    // cinco planos do autor no mesmo bloco: ficam os cinco, na ordem; seis não cabem no teto, e plano do autor não se junta com outro: valem os blocos de antes, sem tirar nem pôr
-    for (const [quantos, passo, pelaVoz] of [[5, 2.9, true], [6, 2.4, false]]) {
+    // cinco planos do autor no mesmo bloco: ficam os cinco, na ordem; seis também (PARTE-DO-AUTOR-2612); oito não cabem em 15 s nem com 2 s cada um, e plano do autor não se junta com outro: valem os blocos de antes, sem tirar nem pôr
+    for (const [quantos, passo, pelaVoz] of [[5, 2.9, true], [6, 2.4, true], [8, 1.8, false]]) {
       const falas = Array.from({ length: quantos }, (_, i) => `Lantern number ${i + 1} goes dark tonight.`), fecho = ['The whole pier listens to the sea without a single light now.', 'Then one small lantern answers from very far away.'], ini = [...falas.map((_, i) => +(i * passo).toFixed(2)), 15.2, 22.4]
       const partes = falas.map((v, i) => parte(v, i, `Lantern ${i + 1} on the pier`)), finais = fecho.map((v, i) => parte(v, 20 + i, `The dark pier, view ${i + 1}`)), cenas = [{ ...partes[0], voiceover: falas.join(' '), partes }, ...finais], f = { ...filmeDe(30, []), manualShots: true, cenas, narracaoCompleta: [...falas, ...fecho].join(' ') }
       const semVoz = B.montarBlocosOmni0612(f), comVoz = B.montarBlocosOmni0612({ ...f, vozMedida: vozParada(fala([...falas, ...fecho], ini, 29), 29) })
@@ -316,7 +317,7 @@ const MUTANTES = [
   ['mais de cinco planos', { [PLANO]: troca('export const FALA_X_IMAGEM_MAX_PLANOS = 5', 'export const FALA_X_IMAGEM_MAX_PLANOS = 6') }],
   ['sem a escala da montagem', { [LONGO]: troca('escala = fim / voz.segundos', 'escala = 1') }],
   ['escala quebrada aceita', { [LONGO]: troca('if (!(escala > 0.5 && escala < 2)) return null', '') }],
-  ['só o cliente fica de fora', { [BLOCO]: troca('const medido2612 = args.vozMedida && ', 'const medido2612 = args.casaExata === true && args.vozMedida && ') }],
+  ['só o cliente fica de fora', { [BLOCO]: troca('const pelaVoz2612 = (teto?: number) => args.vozMedida && ', 'const pelaVoz2612 = (teto?: number) => args.casaExata === true && args.vozMedida && ') }],
   ['continuação cortada no fim', { [BLOCO]: troca("const abre2612 = medido2612 && plano.continuacao ? `${CONTINUACAO_2612} ` : ''", "const abre2612 = ''") }],
   ['a câmera perde a ação inteira', { [BLOCO]: troca('const inteiro2612 = !medido2612 ? null : parte2612 ? parte2612.inteiro : plano.frasesNaCena <= 1 ? cena.inteiro : null', 'const inteiro2612 = null') }],
   ['parte errada do roteiro marcado', { [BLOCO]: troca('cena.partes?.[plano.ordem ?? 0]', 'cena.partes?.[0]') }],

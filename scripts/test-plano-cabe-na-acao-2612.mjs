@@ -76,7 +76,7 @@ const MUTANTES = [
   muda(E, 'f && !NAO_E_CENA.test(f)', 'f'), muda(E, 'a.size > 0 && b.size > 0 && ', ''), muda(E, 'if (CORPO.test(resto) || GENTE.test(resto) || ANDA.test(resto)) return false', ''), muda(K, 'if (!cabem.length) return p', ''), muda(E, '.matchAll(ONDE)]', '.matchAll(new RegExp(`(${LUGARES.source})`, "gi"))]'), muda(E, "(modo === 'public' ? texto.replace(FECHO_RE_2612, '') : texto)", 'texto'),
   muda(K, ' && enquadramentoCabe2612(eixo, prompt))', ')'), muda(K, '!planoQueACenaJaTem(prompt, style) && ', ''), muda(K, 'lista.filter((f) => enquadramentoCabe2612(FRASE[f], p))', '[...lista]'),
   muda(Q, 'mudouDeLugar2612(variedAdj[0], p)', 'true'), muda(Q, 'return tinha ? ', 'return true ? '), muda(G, 'const cabe = enquadramentoCabe2612(kling25ShotAxis(index), prompt)', 'const cabe = true'), muda(E, '&& !enquadramentoCabe2612(eixo, resto) ? meio', '? meio'), muda(F, 'framing ? prefix : freePrefix', 'prefix'), muda(G, 'cabe ? pronto : kling25StripShotAxis(pronto)', 'pronto'), muda(E, ' && !FORCA.test(depois)', ''), muda(E, ' && !APERTADO.test(cena)', ''), muda(F, 'const full = cabecalhoDaCena2612(shot, medium, framing.axis(i))', "const full = medium + framing.axis(i) + '. '"),
-  muda(P, 'n < e.grupo.length - 1 ? semFecho2612(antes) : antes', 'antes'), muda(B, 'if (!temMaterial || typeof', 'if (typeof'), muda(B, 'Array.from(novo).length <= teto ? novo : ', 'true ? novo : '),
+  muda(P, 'ultimo ? antes : semFecho2612(antes)', 'antes'), muda(B, 'if (!temMaterial || typeof', 'if (typeof'), muda(B, 'Array.from(novo).length <= teto ? novo : ', 'true ? novo : '),
 ]
 const vivos = []
 MUTANTES.forEach((m, i) => { try { suite(m); vivos.push(i) } catch { /* reprovada, como deve */ } })

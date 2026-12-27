@@ -115,7 +115,7 @@ assert.ok(PARTES.filter(([a]) => tem(antes, a)).length <= 3, 'a contraprova do d
 // a rota: o texto de sempre continua sendo o que monta; o maior vai ao lado, nos dois envios, nas partes e no ensaio; desligado, nenhum vai
 const rota = lf(fs.readFileSync(ROTA, 'utf8'))
 assert.equal(rota.split("prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}),").length - 1, 2)
-assert.ok(rota.includes('const maior2612 = textoDaCamera2612(p.prompt, i, false)') && rota.includes('return { ...p, ...camera2612, prompt: canonico0112 ? planoComElencoCanonico(curto,') && rota.includes('return { prompt: classicScenePrompts[i], ...(inteiro ? { inteiro } : {}),'))
+assert.ok(rota.includes('const maior2612 = textoDaCamera2612(p.prompt, eixo2612, false)') && rota.includes('const comElenco = canonico0112 || semGente0112 ? planoComElencoCanonico(curto,') && rota.includes('return { ...p, ...camera2612, prompt: ') && rota.includes('return { prompt: classicScenePrompts[i], ...(inteiro ? { inteiro } : {}),'))
 assert.ok(rota.includes('!planoDoGeminiLigado2612() || semGente0112 || soBichos0112 || !visual) return null') && rota.includes('kling4Prompts[i] === klingDeHoje2612[i] ? textoDaCamera2612('))
 assert.ok(rota.includes('const kling4Prompts = classicScenePrompts.map((p, i) => promptDaCenaKling4(p, styleAnchor, i)) //'))
 assert.equal(mundo([NUM, "PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'public'", "PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'off'"]).N.planoDoGeminiLigado2612(), false)

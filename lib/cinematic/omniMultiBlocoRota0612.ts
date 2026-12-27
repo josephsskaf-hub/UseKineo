@@ -67,6 +67,8 @@ export interface EnsaioOmniMultiBloco0612 {
   compose_preview: ContratoComposeOmni0612
   /** CORTE-NA-FALA-LONGO-2612 — presente quando os cortes abaixo vieram da voz medida. */
   corte_na_fala_2612?: PlanoOmniMultiBloco0612['corteNaFala2612']
+  /** PARTE-DO-AUTOR-2612 — só no roteiro marcado: quantas partes o autor escreveu e quantas têm plano. */
+  partes_do_autor_2612?: PlanoOmniMultiBloco0612['partesDoAutor2612']
   blocos: Array<{
     indice: number
     model: string
@@ -167,6 +169,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
     costura: plano.costura,
     compose_preview: contratoComposeOmniMultiBloco0612(plano),
     ...(plano.corteNaFala2612 ? { corte_na_fala_2612: plano.corteNaFala2612 } : {}), // CORTE-NA-FALA-LONGO-2612
+    ...(plano.partesDoAutor2612 ? { partes_do_autor_2612: plano.partesDoAutor2612 } : {}), // PARTE-DO-AUTOR-2612
     blocos: plano.blocos.map((b) => ({
       indice: b.indice,
       model: b.model,

@@ -15,12 +15,12 @@ const IMAGENS_MAX = 10, PEDIDO_MAX = 20_000, ABRE = ' SCENE PHOTOS: ', FECHA = '
 const lista = (n: readonly number[]) => (n.length === 1 ? `shot ${n[0]} looks` : `shots ${n.slice(0, -1).join(', ')} and ${n[n.length - 1]} look`)
 
 /** O pedido de um bloco com as fotos das cenas dele. `planos` = os planos do bloco, na ordem; `cenas` = as cenas do filme, com a foto aprovada de cada uma. */
-export function comFotosDasCenas2512(input: Record<string, unknown>, planos: ReadonlyArray<{ cenaIndice: number }>, cenas: ReadonlyArray<{ stillUrl?: string | null; fotoDeFora?: boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 — a foto traz outro exemplar do objeto da história */ } | null | undefined>): Record<string, unknown> {
+export function comFotosDasCenas2512(input: Record<string, unknown>, planos: ReadonlyArray<{ cenaIndice: number; foraDaFoto?: true /* PARTE-DO-AUTOR-2612 — o plano é de outra parte da cena, que a foto não mostra */ }>, cenas: ReadonlyArray<{ stillUrl?: string | null; fotoDeFora?: boolean /* KINEO-FOTOS-QUE-COMBINAM-2612 — a foto traz outro exemplar do objeto da história */ } | null | undefined>): Record<string, unknown> {
   const ja = Array.isArray(input.image_urls) ? (input.image_urls as unknown[]) : [], prompt = input.prompt
   if (!ja.length || typeof prompt !== 'string') return input
   const i = prompt.indexOf('\n'); if (i < 0) return input
   const porFoto = new Map<string, number[]>()
-  planos.forEach((p, k) => { const cena = cenas[p.cenaIndice], url = cena?.fotoDeFora ? '' : cena?.stillUrl?.trim() ?? ''; if (/^https:\/\/\S+$/.test(url) && !ja.includes(url)) porFoto.set(url, [...(porFoto.get(url) ?? []), k + 1]) })
+  planos.forEach((p, k) => { const cena = cenas[p.cenaIndice], url = p.foraDaFoto ? '' : cena?.fotoDeFora ? '' : cena?.stillUrl?.trim() ?? ''; if (/^https:\/\/\S+$/.test(url) && !ja.includes(url)) porFoto.set(url, [...(porFoto.get(url) ?? []), k + 1]) })
   const fotos = [...porFoto].slice(0, Math.max(0, IMAGENS_MAX - ja.length))
   if (!fotos.length) return input
   const objeto = /KEY OBJECT: wherever the ([a-z][a-z -]*) is seen it is the one in <IMAGE_REF_/.exec(prompt.slice(0, i))?.[1] // KINEO-FOTOS-QUE-COMBINAM-2612 — com a folha dele no pedido, o objeto vem dela, e a foto da cena só diz onde ele está

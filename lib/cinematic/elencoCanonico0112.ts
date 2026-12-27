@@ -449,6 +449,13 @@ export function planoSemGente(plano: string, max?: number): string {
   return out
 }
 
+/** PARTE-DO-AUTOR-2612 — o plano SEM as frases de "sem gente", para o corte dos 512 trabalhar no texto de antes. Com elas na frente o corte não reconhecia o estilo do filme, guardava-o duas vezes e tirava a CENA: num
+ *  desenho "sem pessoas" todo plano saía só com o estilo. As frases voltam depois do corte, por planoSemGente(…, max). Sem a frase: o mesmo texto. */
+export function semFraseSemGente2612(plano: string): string {
+  const antes = String(plano ?? '')
+  return antes.includes(FRASE_SEM_GENTE_0112) ? antes.replace(`${FRASE_SEM_GENTE_0112} `, '').replace(FRASE_SEM_GENTE_0112, '').split(` ${MARCA_SEM_GENTE_1411}`).join('').trim() : antes
+}
+
 /** A passada final num plano: apelidos → protagonista, descritor na 1ª menção nua, e (sem gente) a frase. O texto das fichas não muda. [revisor 01/12,
  *  item 6] Com teto, o RESULTADO inteiro cabe: sem o descritor se precisar; se nem assim couber, o plano de entrada (só a frase sem gente, que corta o corpo). */
 export function planoComElencoCanonico(plano: string, args: { apelidos?: ReadonlyArray<Apelido>; descritores?: ReadonlyArray<DescritorDoElenco>; semGente?: boolean; soBichos?: boolean; max?: number; fichas?: ReadonlyArray<string> }): string {
