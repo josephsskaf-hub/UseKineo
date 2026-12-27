@@ -2,7 +2,7 @@
 // ~US$ 0,0005 por leitura. Não gera imagem nem filme, não grava no banco, não cobra crédito, não escreve o texto em log.
 //   POST { tipo: 'objeto', historia, planos } → { objeto, recusa, video, fotos }: a ficha do objeto da história (lib/cinematic/objetoDaHistoria2512.ts) e como ela entraria no pedido
 //   POST { tipo: 'ficha', pedido, falas, fichas: [{ nome, canonica }] } → { correcoes, recusas, ms, erro }: quem a história diz que o personagem é (lib/cinematic/fichaCerta2612.ts)
-//   POST { tipo: 'hora', pedido?, falas } → { horas, cabecalhos }: a hora do dia de cada frase e o trecho que cada cena levaria se fosse um bloco (lib/cinematic/horaDoDia2712.ts)
+//   POST { tipo: 'hora', pedido?, falas, quadros? } → { horas, quadros, planos, bloco, cabecalhos }: a hora de cada frase e de cada descrição, a que cada plano levaria, e o que o bloco diria (lib/cinematic/horaDoDia2712.ts)
 //   POST { tipo: 'nomes', texto } → { protagonista, nomes: [{ texto, ingles, prova }], recusas: [{ texto, motivo }], bruto, ms, status }: como a história também chama o protagonista (lib/cinematic/outrosNomes2612.ts)
 //   POST { tipo: 'trecho', pedido, nomes } → { lidos: [{ nome, trecho, inicio, recusa, idade }] }  ·  POST { tipo: 'onde', planos, nomes } → { perguntas, onde, regra } · modelo: 'atual' (de hoje) ou 'substituto' (o que fica depois de 14/01/2027)
 //   POST { tipo: 'medir', leitura: 'folha', imagem, ficha: { nome, canonica, tipo, nucleo, genero }, desenho } ou { tipo: 'medir', leitura: 'foto', imagem, mostra, fala, quem: [ficha], desenho } + medir → a leitura da referência e a da foto de cena, como no filme
@@ -16,7 +16,7 @@ import { pessoaEmCena2512 } from '@/lib/cinematic/pessoaEmCena2512'
 import { lerPedidoDaMedida2612, medirLeitura2612 } from '@/lib/cinematic/medirLeituras2612'
 import { FICHA_CERTA_2612_VERSAO, lerFichasCertas2612, lerPedidoDaFicha2612 } from '@/lib/cinematic/fichaCerta2612'
 import { pedirElencoSemantico } from '@/lib/cinematic/elencoSemantico'
-import { fraseDaHora2712, lerHoras2712, lerPedidoDaHora2712, HORA_DO_DIA_2712_VERSAO } from '@/lib/cinematic/horaDoDia2712'
+import { horaDoPlano2712, horasDoBloco2712, lerHoraDoFilme2712, lerPedidoDaHora2712, HORA_DO_DIA_2712_VERSAO } from '@/lib/cinematic/horaDoDia2712'
 import { lerPedidoDosNomes2612, OUTROS_NOMES_2612_VERSAO } from '@/lib/cinematic/outrosNomes2612'
 import { comObjeto2512, comObjetoNaFoto2512, lerObjeto2512, lerPedidoDoObjeto2512, opcoesDoObjeto2512, OBJETO_DA_HISTORIA_2512_VERSAO } from '@/lib/cinematic/objetoDaHistoria2512'
 
@@ -39,7 +39,11 @@ export async function POST(req: NextRequest) {
   estado.ocupada = true; estado.feitas++
   try {
     if (medida) return NextResponse.json(await medirLeitura2612(medida))
-    if (hora) { const horas = await lerHoras2712(hora); return NextResponse.json({ versao: HORA_DO_DIA_2712_VERSAO, horas, cabecalhos: horas?.map((f, i) => fraseDaHora2712(f, i + 1, horas.slice(0, i).flat().filter((x) => !x.semCeu).at(-1) ?? null)) ?? null }) }
+    if (hora) {
+      // cada fala é uma cena, com a descrição de mesmo número; o filme inteiro como se fosse um bloco só, e cada cena como se fosse um bloco
+      const f = await lerHoraDoFilme2712(hora), cenas = (f.horas ?? []).map((frases, i) => ({ frases, descricoes: [hora.quadros?.[i] ?? ''] })), planos = cenas.map((_, cena) => horaDoPlano2712(cenas, f.quadros, { cena }).h)
+      return NextResponse.json({ versao: HORA_DO_DIA_2712_VERSAO, ...f, planos, bloco: horasDoBloco2712(planos, 1, null), cabecalhos: f.horas ? planos.map((p, i) => horasDoBloco2712([p], i + 1, planos[i - 1]?.hora ?? null).cabecalho) : null })
+    }
     if (ficha) return NextResponse.json({ versao: FICHA_CERTA_2612_VERSAO, ...(await lerFichasCertas2612(ficha)) })
     if (nomes) { const r = await pedirElencoSemantico(nomes.texto, { outrosNomes: true }), p = r.elenco?.protagonist ?? null; return NextResponse.json({ versao: OUTROS_NOMES_2612_VERSAO, protagonista: p && { nome: p.name, papel: p.role, papel_no_texto: p.role_text, tipo: p.kind }, nomes: r.elenco?.outros_nomes ?? [], recusas: r.elenco?.nomes_recusados ?? [], bruto: r.raw, ms: r.ms, status: r.status }) }
     if (objeto) { const r = await lerObjeto2512(objeto, opcoesDoObjeto2512()); return NextResponse.json({ versao: OBJETO_DA_HISTORIA_2512_VERSAO, ...r, video: comObjeto2512(['HEADER.', ...objeto.planos].join('\n'), r.objeto), fotos: objeto.planos.map((p) => comObjetoNaFoto2512(p, r.objeto)) }) }

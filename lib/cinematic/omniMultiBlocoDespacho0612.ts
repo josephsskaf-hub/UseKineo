@@ -1,4 +1,5 @@
 import { comTextoDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
+import { comHoraNosPlanos2712 } from '@/lib/cinematic/horaDoDia2712' // KINEO-HORA-DO-DIA-2712
 import { blocosEmTodaCena2512, semBlocosEmTodaCena2512 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-BLOCOS-EM-TODA-CENA-2512
 import { comFolhaDoObjeto2612, comObjeto2512, semObjeto2512, type ObjetoDaHistoria2512 } from './objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512 · KINEO-FOTOS-QUE-COMBINAM-2612: a folha dele
 import { comFotosDasCenas2512, semFotosDasCenas2512 } from './fotosDasCenas2512' // KINEO-FOTOS-DAS-CENAS-2512
@@ -497,6 +498,8 @@ export async function despacharOmniMultiBloco0612(args: {
   const conferido2612 = <T,>(prompt: T): T => (typeof prompt === 'string' && args.conferirPlanos ? args.conferirPlanos(prompt) as T & string : prompt) // KINEO-FICHA-FIEL-2612
   // KINEO-PLANO-DO-GEMINI-2612 — o último passo: a linha que saiu do montador e que ninguém corrigiu ganha a ação inteira
   const naCamera2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => { const comCamera = typeof input.prompt === 'string' && bloco.trocas2612 ? { ...input, prompt: comTextoDaCamera2612(input.prompt, bloco.trocas2612) } : input, fiel = conferido2612(comCamera.prompt); return fiel === comCamera.prompt ? comCamera : { ...comCamera, prompt: fiel } }
+  // KINEO-HORA-DO-DIA-2712 — bloco com mais de uma hora: a de cada plano entra no fim da linha, depois da câmera. A conferência lê o pedido sem ela
+  const naHora2712 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => (typeof input.prompt === 'string' && bloco.etiquetasDaHora2712 ? { ...input, prompt: comHoraNosPlanos2712(input.prompt, bloco.etiquetasDaHora2712) } : input)
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
   const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
   const comReferencias2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => comFotos2512(comFolhaDoObjeto2612(input, args.objetoDaHistoria, args.folhaDoObjeto, bloco.planosCurtos.some((p) => (cenasDoPlano1112[p.cenaIndice] as { temObjeto?: boolean } | undefined)?.temObjeto === true)), bloco) // KINEO-FOTOS-QUE-COMBINAM-2612 — a ordem: as pessoas, a folha do objeto, as fotos das cenas
@@ -504,7 +507,7 @@ export async function despacharOmniMultiBloco0612(args: {
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
       const stillFallback = typeof primeiraCena?.stillUrl === 'string' && !bloco.planosCurtos[0]?.foraDaFoto /* PARTE-DO-AUTOR-2612 */ ? primeiraCena.stillUrl : null
-      const deHoje2512 = () => entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco)), bloco.model, hd)
+      const deHoje2512 = () => entradaEm1080_2412(comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco)), bloco.model, hd)
       try {
         posts++
         args.onPost?.()
@@ -543,7 +546,7 @@ export async function despacharOmniMultiBloco0612(args: {
           const alt = original1112 ? { model: original1112.model, input: original1112.input } : fallbackBlocoSemRef0612(bloco, stillFallback)
           // KINEO-PLANO-DO-GEMINI-2612 — a volta sem as fotos também leva a ação inteira: a linha é trocada antes de sair o nome da foto
           const lidoPelaCamera2612 = naCamera2612(original1112 ? alt.input : bloco.input, bloco), auditado2512 = (original1112 ? lidoPelaCamera2612 : fallbackBlocoSemRef0612({ ...bloco, input: lidoPelaCamera2612 }, stillFallback).input).prompt // KINEO-BLOCOS-EM-TODA-CENA-2512 — a conferência lê o plano sem a marca · KINEO-FICHA-FIEL-2612: e com a ação já restaurada
-          alt.input = comBlocos2512(original1112 ? naCamera2612(alt.input, bloco) : fallbackBlocoSemRef0612({ ...bloco, input: naCamera2612(bloco.input, bloco) }, stillFallback).input)
+          alt.input = comBlocos2512(naHora2712(original1112 ? naCamera2612(alt.input, bloco) : fallbackBlocoSemRef0612({ ...bloco, input: naCamera2612(bloco.input, bloco) }, stillFallback).input, bloco))
           try {
             posts++
             fallbacksSemRef++
@@ -577,7 +580,7 @@ export async function despacharOmniMultiBloco0612(args: {
 
   const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
   const additional = !args.cartoon?.editor && untimedChecks(plano,args.cenas,auditLines,
-    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? comTextoDaCamera2612(semObjeto2512(semBlocosEmTodaCena2512(semFotosDasCenas2512(r.inputUsado.prompt)), args.objetoDaHistoria), r.bloco.trocas2612, true) /* KINEO-PLANO-DO-GEMINI-2612: a conferência lê o plano de sempre */ : r.inputUsado.prompt),args.confirmsSequence)
+    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? comTextoDaCamera2612(comHoraNosPlanos2712(semObjeto2512(semBlocosEmTodaCena2512(semFotosDasCenas2512(r.inputUsado.prompt)), args.objetoDaHistoria), r.bloco.etiquetasDaHora2712, true), r.bloco.trocas2612, true) /* KINEO-PLANO-DO-GEMINI-2612: a conferência lê o plano de sempre */ : r.inputUsado.prompt),args.confirmsSequence)
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,

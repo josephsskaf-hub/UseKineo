@@ -126,7 +126,7 @@ const MUTANTES = [
   [QUAL, 'let core = gemini2612 ? ', 'let core = false ? '], [QUAL, 'if (gemini2612) action = acaoLimpaDoGemini2612(action, origemCurta)', ''],
   /* a condição do plano dito aqui só vale com ENQUADRAMENTO_CABE_2612 desligado: ligado, o texto de hoje já sai sem ele */ [CENA, 'hoje.includes(`${eixo}. `) && ', ''],
   [CENA, "!hoje.includes('Place: ') && !/Setting as the customer asked:/.test(prompt) ? plano", "false ? plano"], [CENA, " && !/Setting as the customer asked:/.test(prompt) ? plano", " ? plano"],
-  [BLOCO, 'fichaNoFim: true', 'fichaNoFim: false'], [DESP, 'comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco))', 'comBlocos2512(bloco.input as unknown as Record<string, unknown>)'], [DESP, 'input: naCamera2612(bloco.input, bloco) }', 'input: bloco.input }'], [NUM, 'm[2] === (volta ? t.para : t.de)', 'true'], [NUM, 'TETO_DO_PLANO_2612 = 1_600', 'TETO_DO_PLANO_2612 = 512'],
+  [BLOCO, 'fichaNoFim: true', 'fichaNoFim: false'], [DESP, 'comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco))', 'comBlocos2512(bloco.input as unknown as Record<string, unknown>)'], [DESP, 'input: naCamera2612(bloco.input, bloco) }', 'input: bloco.input }'], [NUM, 'm[2] === (volta ? t.para : t.de)', 'true'], [NUM, 'TETO_DO_PLANO_2612 = 1_600', 'TETO_DO_PLANO_2612 = 512'],
 ]
 let caiu = 0
 for (const m of MUTANTES) { let passou = true; try { prova(mundo(m)); await provaEnvio(mundo(m)) } catch (e) { if (/alvo único/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova passou: ' + m[1].slice(0, 80)); caiu++ }
