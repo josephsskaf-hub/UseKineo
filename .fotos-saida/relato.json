@@ -1,0 +1,3741 @@
+[
+ {
+  "cena": "fecha-1920x1080",
+  "antes": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "parede": true,
+  "fechou": true,
+  "logo": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "seis": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "vinte": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "roteiros": 0,
+  "voltouDepois": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "fecha-390x844",
+  "antes": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "parede": true,
+  "fechou": true,
+  "logo": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "seis": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "vinte": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "roteiros": 0,
+  "voltouDepois": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "volta-1920x1080",
+  "parede": true,
+  "depois": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "avancou": {
+   "onde": "/create/film?prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&voice_mode=narrator&intent_campaign=create_film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "volta-390x844",
+  "parede": true,
+  "depois": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "avancou": {
+   "onde": "/create/film?prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&voice_mode=narrator&intent_campaign=create_film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "recarrega-390x844",
+  "parede": true,
+  "depois": {
+   "onde": "/create/film?prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&voice_mode=narrator&intent_campaign=create_film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "deNovo": {
+   "onde": "/create/film?prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&voice_mode=narrator&intent_campaign=create_film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "cabe-1920x1080",
+  "antes": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "60 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 35 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "parede": true,
+  "fechou": true,
+  "depois": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=60&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "escolheu": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=60&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "roteiro": [],
+  "fim": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=60&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "cabe-390x844",
+  "antes": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "60 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 35 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "parede": true,
+  "fechou": true,
+  "depois": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=60&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "escolheu": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=60&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "roteiro": [],
+  "fim": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=60&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "assina-1920x1080",
+  "parede": true,
+  "fechou": true,
+  "depois": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=60&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": [
+   "pergunta"
+  ]
+ },
+ {
+  "cena": "assina-390x844",
+  "parede": true,
+  "fechou": true,
+  "depois": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=60&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": [
+   "pergunta"
+  ]
+ },
+ {
+  "cena": "segundo-1920x1080",
+  "planos": true,
+  "depois": {
+   "onde": "/create/film?prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&voice_mode=narrator&intent_campaign=create_film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "segundo-390x844",
+  "planos": true,
+  "depois": {
+   "onde": "/create/film?prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=35&voice_mode=narrator&intent_campaign=create_film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "episodio-390x844",
+  "antes": {
+   "onde": "/create/film?prompt=The+letter+was+dated+tomorrow.+Elias+read+it+twice%2C+and+the+ink+was+still+wet.+It+was+his+own+handwriting.+Do+not+light+the+lamp+tonight%2C+",
+   "titulo": "What do you want to make?",
+   "texto": "The letter was dated tomorrow. Elias read it twice, and the ink was still wet. It was his own handwriting. Do not light the lamp tonight, it said. He climbed the stairs, lit the lamp anyway, and a ship answered from the dark. It was calling his name.",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "35 s",
+    "Narrator",
+    "Auto voice · word for word",
+    "Standard",
+    "More"
+   ],
+   "gerar": "Generate video",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "parede": true,
+  "fechou": true,
+  "depois": {
+   "onde": "/studio/create?engine=seedance&prompt=The+letter+was+dated+tomorrow.+Elias+read+it+twice%2C+and+the+ink+was+still+wet.+It+was+his+own+handwriting.+Do+not+light+the+",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "direto-1920x1080",
+  "parede": true,
+  "fechou": true,
+  "depois": {
+   "onde": "/studio/create?prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting",
+   "titulo": "Create your film",
+   "texto": null,
+   "estilo": [
+    "Narrator",
+    "CREATOR $19 / month $19/mo from day one — no intro trick, cancel anytime 150 credits/month — about 4 AI-generated films every month. ✓ ~4 Standard films/month ✓ AI writes script + voiceover ✓ Auto-captions pipeline ✓ Download watermark-free MP4 ✓ Video library Continue with Creator"
+   ],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "avancado-1920x1080",
+  "botoes": [
+   "ϟ 0 credits",
+   "Need 10 more credits"
+  ],
+  "parede": true,
+  "antesDeFechar": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=15&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Create your film",
+   "texto": null,
+   "estilo": [
+    "Monthly",
+    "Narrator",
+    "CREATOR $19 / month $19/mo from day one — no intro trick, cancel anytime 150 credits/month — about 4 AI-generated films every month. ✓ ~4 Standard films/month ✓ AI writes script + voiceover ✓ Auto-captions pipeline ✓ Download watermark-free MP4 ✓ Video library Continue with Creator"
+   ],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": true
+  },
+  "fechou": true,
+  "depois": {
+   "onde": "/studio/create?engine=seedance&prompt=A+lighthouse+keeper+finds+a+letter+written+tomorrow%2C+in+his+own+handwriting&duration=15&script_mode=ai&studio=1&intent_campa",
+   "titulo": "Writing your script",
+   "texto": null,
+   "estilo": [],
+   "ajustes": [],
+   "gerar": "",
+   "linha": null,
+   "avisos": [
+    "Writing your script Planning every scene of your film. You review the script before anything is made. ✓ Nothing is charged yet Directing you"
+   ],
+   "escrevendo": true,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "desenho-1920x1080",
+  "antes": {
+   "onde": "/create/cartoon",
+   "titulo": "What do you want to make?",
+   "texto": "A shy cloud learns to rain on a tiny garden.",
+   "estilo": [],
+   "ajustes": [
+    "35 s",
+    "Lumi",
+    "Narrator",
+    "English",
+    "Captions on",
+    "More"
+   ],
+   "gerar": "Generate video",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "planos": true,
+  "fechou": [
+   "",
+   "Watch sample",
+   "1",
+   "3",
+   "7",
+   "15",
+   "Continue with Creator · $13.30",
+   "Back to my cartoon"
+  ],
+  "depois": {
+   "onde": "/create/cartoon?draft=49d97640-9149-430f-a440-8b85144a8545&resume=1",
+   "titulo": "What do you want to make?",
+   "texto": "A shy cloud learns to rain on a tiny garden.",
+   "estilo": [],
+   "ajustes": [
+    "35 s",
+    "Lumi",
+    "Narrator",
+    "English",
+    "Captions on",
+    "More"
+   ],
+   "gerar": "Generate video",
+   "linha": null,
+   "avisos": [
+    "Your cartoon · 35 s",
+    "35 s · 21 credits per episode"
+   ],
+   "escrevendo": false,
+   "janela": false
+  },
+  "recarregou": {
+   "onde": "/create/cartoon?draft=49d97640-9149-430f-a440-8b85144a8545&resume=1",
+   "titulo": "What do you want to make?",
+   "texto": "A shy cloud learns to rain on a tiny garden.",
+   "estilo": [],
+   "ajustes": [
+    "35 s",
+    "Lumi",
+    "Narrator",
+    "English",
+    "Captions on",
+    "More"
+   ],
+   "gerar": "Generate video",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "desenho-390x844",
+  "antes": {
+   "onde": "/create/cartoon",
+   "titulo": "What do you want to make?",
+   "texto": "A shy cloud learns to rain on a tiny garden.",
+   "estilo": [],
+   "ajustes": [
+    "35 s",
+    "Lumi",
+    "Narrator",
+    "English",
+    "Captions on",
+    "More"
+   ],
+   "gerar": "Generate video",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "planos": true,
+  "fechou": [
+   "",
+   "Watch sample",
+   "1",
+   "3",
+   "7",
+   "15",
+   "Continue with Creator · $13.30",
+   "Back to my cartoon"
+  ],
+  "depois": {
+   "onde": "/create/cartoon?draft=0852539c-5478-4618-89c7-3f59fe153302&resume=1",
+   "titulo": "What do you want to make?",
+   "texto": "A shy cloud learns to rain on a tiny garden.",
+   "estilo": [],
+   "ajustes": [
+    "35 s",
+    "Lumi",
+    "Narrator",
+    "English",
+    "Captions on",
+    "More"
+   ],
+   "gerar": "Generate video",
+   "linha": null,
+   "avisos": [
+    "Your cartoon · 35 s",
+    "35 s · 21 credits per episode"
+   ],
+   "escrevendo": false,
+   "janela": false
+  },
+  "recarregou": {
+   "onde": "/create/cartoon?draft=0852539c-5478-4618-89c7-3f59fe153302&resume=1",
+   "titulo": "What do you want to make?",
+   "texto": "A shy cloud learns to rain on a tiny garden.",
+   "estilo": [],
+   "ajustes": [
+    "35 s",
+    "Lumi",
+    "Narrator",
+    "English",
+    "Captions on",
+    "More"
+   ],
+   "gerar": "Generate video",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "desenho-assina-390x844",
+  "revisao": true,
+  "depois": {
+   "onde": "/create/cartoon",
+   "titulo": "Your script",
+   "texto": "Lumi finds a cloud that is too shy to rain.\n\nShe sings it a tiny song. One drop falls. Then another.\n\nThe whole garden wakes up and smiles. The cloud is not shy anymore.",
+   "estilo": [],
+   "ajustes": [
+    "Captions on",
+    "More"
+   ],
+   "gerar": "Make my cartoon 21 credits",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": [
+   "pergunta"
+  ]
+ },
+ {
+  "cena": "topo-360-20",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     177.5,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     56.9,
+     173.5,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     183.5,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     49.4,
+     175.5,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     183.5,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     49.4,
+     175.5,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     177.5,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     56.9,
+     173.5,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-360-320",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     169.9,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     49.4,
+     165.9,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     175.9,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     41.9,
+     167.9,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     175.9,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     41.9,
+     167.9,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     169.9,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     49.4,
+     165.9,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-360-1234",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     164.8,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     44.3,
+     160.8,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     170.8,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     36.8,
+     162.8,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     170.8,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     36.8,
+     162.8,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     164.8,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     44.3,
+     160.8,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-375-20",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 375,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     192.5,
+     293,
+     7,
+     51
+    ],
+    "compra": [
+     71.9,
+     188.5,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 375,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     198.5,
+     299,
+     7,
+     51
+    ],
+    "compra": [
+     64.4,
+     190.5,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 375,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     198.5,
+     299,
+     7,
+     51
+    ],
+    "compra": [
+     64.4,
+     190.5,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 375,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     192.5,
+     293,
+     7,
+     51
+    ],
+    "compra": [
+     71.9,
+     188.5,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-375-320",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 375,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     184.9,
+     293,
+     7,
+     51
+    ],
+    "compra": [
+     64.4,
+     180.9,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 375,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     190.9,
+     299,
+     7,
+     51
+    ],
+    "compra": [
+     56.9,
+     182.9,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 375,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     190.9,
+     299,
+     7,
+     51
+    ],
+    "compra": [
+     56.9,
+     182.9,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 375,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     184.9,
+     293,
+     7,
+     51
+    ],
+    "compra": [
+     64.4,
+     180.9,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-375-1234",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 375,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     179.8,
+     293,
+     7,
+     51
+    ],
+    "compra": [
+     59.3,
+     175.8,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 375,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     185.8,
+     299,
+     7,
+     51
+    ],
+    "compra": [
+     51.8,
+     177.8,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 375,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     185.8,
+     299,
+     7,
+     51
+    ],
+    "compra": [
+     51.8,
+     177.8,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 375,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     179.8,
+     293,
+     7,
+     51
+    ],
+    "compra": [
+     59.3,
+     175.8,
+     7,
+     51
+    ],
+    "conta": [
+     307,
+     351,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-390-20",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 390,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     207.5,
+     308,
+     7,
+     51
+    ],
+    "compra": [
+     86.9,
+     203.5,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 390,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     213.5,
+     314,
+     7,
+     51
+    ],
+    "compra": [
+     79.4,
+     205.5,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 390,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     213.5,
+     314,
+     7,
+     51
+    ],
+    "compra": [
+     79.4,
+     205.5,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 390,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     207.5,
+     308,
+     7,
+     51
+    ],
+    "compra": [
+     86.9,
+     203.5,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 20 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-390-320",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 390,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     199.9,
+     308,
+     7,
+     51
+    ],
+    "compra": [
+     79.4,
+     195.9,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 390,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     205.9,
+     314,
+     7,
+     51
+    ],
+    "compra": [
+     71.9,
+     197.9,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 390,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     205.9,
+     314,
+     7,
+     51
+    ],
+    "compra": [
+     71.9,
+     197.9,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 390,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     199.9,
+     308,
+     7,
+     51
+    ],
+    "compra": [
+     79.4,
+     195.9,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 320 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-390-1234",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "en",
+    "onde": "/create/film",
+    "largura": 390,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     194.8,
+     308,
+     7,
+     51
+    ],
+    "compra": [
+     74.3,
+     190.8,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "en",
+    "onde": "/studio/create",
+    "largura": 390,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     200.8,
+     314,
+     7,
+     51
+    ],
+    "compra": [
+     66.8,
+     192.8,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "en",
+    "onde": "/library",
+    "largura": 390,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     200.8,
+     314,
+     7,
+     51
+    ],
+    "compra": [
+     66.8,
+     192.8,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "en",
+    "onde": "/create/cartoon",
+    "largura": 390,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     194.8,
+     308,
+     7,
+     51
+    ],
+    "compra": [
+     74.3,
+     190.8,
+     7,
+     51
+    ],
+    "conta": [
+     322,
+     366,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Cartoons 85.6-158.1",
+     "Library 184.1-236.5"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "topo-linguas-360-1234",
+  "alto": [
+   {
+    "tela": "caixa",
+    "lingua": "de",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     162.7,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     42.2,
+     158.7,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 Credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Filme 20-60.5",
+     "Cartoons 86.5-159",
+     "Bibliothek 185-262.1"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "caixa",
+    "lingua": "fr",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     164.7,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     44.2,
+     160.7,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 crédits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Dessins animés 85.6-206.4",
+     "Bibliothèque 232.4-330.8"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "caixa",
+    "lingua": "ru",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     148.2,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     27.7,
+     144.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ Кредиты: 1234",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Фильмы 20-83.6",
+     "Мультфильмы 109.6-223",
+     "Библиотека 249-343.7"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "caixa",
+    "lingua": "he",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     82,
+     199.9,
+     7,
+     51
+    ],
+    "compra": [
+     203.9,
+     320.4,
+     7,
+     51
+    ],
+    "conta": [
+     24,
+     68,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 קרדיטים",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "סרטים 294.3-340",
+     "סרטים מצוירים 166.9-268.3",
+     "ספרייה 92.7-140.9"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "caixa",
+    "lingua": "es",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     157.2,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     36.7,
+     153.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 créditos",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Películas 20-89.2",
+     "Dibujos 115.2-173.3",
+     "Biblioteca 199.3-276"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "caixa",
+    "lingua": "it",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     168.2,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     47.7,
+     164.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 crediti",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Film 20-50.8",
+     "Cartoni 76.8-134.6",
+     "Libreria 160.6-218.1"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "caixa",
+    "lingua": "nl",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     164.8,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     44.3,
+     160.8,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Tekenfilms 85.6-169.1",
+     "Bibliotheek 195.1-281.9"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "caixa",
+    "lingua": "pl",
+    "onde": "/create/film",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     155.3,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     34.8,
+     151.3,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ Kredyty: 1234",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Filmy 20-59.4",
+     "Kreskówki 85.4-163.2",
+     "Biblioteka 189.2-265.2"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "de",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     168.7,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     34.7,
+     160.7,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 Credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Filme 20-60.5",
+     "Cartoons 86.5-159",
+     "Bibliothek 185-262.1"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "fr",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     170.7,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     36.7,
+     162.7,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 crédits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Dessins animés 85.6-206.4",
+     "Bibliothèque 232.4-330.8"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "ru",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     154.2,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     20.2,
+     146.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ Кредиты: 1234",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Фильмы 20-83.6",
+     "Мультфильмы 109.6-223",
+     "Библиотека 249-343.7"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "he",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     262.7,
+     316,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     76,
+     193.9,
+     7,
+     51
+    ],
+    "compra": [
+     201.9,
+     327.9,
+     7,
+     51
+    ],
+    "conta": [
+     24,
+     68,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 קרדיטים",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "סרטים 294.3-340",
+     "סרטים מצוירים 166.9-268.3",
+     "ספרייה 92.7-140.9"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "es",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     163.2,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     29.2,
+     155.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 créditos",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Películas 20-89.2",
+     "Dibujos 115.2-173.3",
+     "Biblioteca 199.3-276"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "it",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     174.2,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     40.2,
+     166.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 crediti",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Film 20-50.8",
+     "Cartoni 76.8-134.6",
+     "Libreria 160.6-218.1"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "nl",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     170.8,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     36.8,
+     162.8,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Tekenfilms 85.6-169.1",
+     "Bibliotheek 195.1-281.9"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "revisao",
+    "lingua": "pl",
+    "onde": "/studio/create",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     161.3,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     27.3,
+     153.3,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ Kredyty: 1234",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Filmy 20-59.4",
+     "Kreskówki 85.4-163.2",
+     "Biblioteka 189.2-265.2"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "de",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     168.7,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     34.7,
+     160.7,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 Credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Filme 20-60.5",
+     "Cartoons 86.5-159",
+     "Bibliothek 185-262.1"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "fr",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     170.7,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     36.7,
+     162.7,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 crédits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Dessins animés 85.6-206.4",
+     "Bibliothèque 232.4-330.8"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "ru",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     154.2,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     20.2,
+     146.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ Кредиты: 1234",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Фильмы 20-83.6",
+     "Мультфильмы 109.6-223",
+     "Библиотека 249-343.7"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "he",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     262.7,
+     316,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     76,
+     193.9,
+     7,
+     51
+    ],
+    "compra": [
+     201.9,
+     327.9,
+     7,
+     51
+    ],
+    "conta": [
+     24,
+     68,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 קרדיטים",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "סרטים 294.3-340",
+     "סרטים מצוירים 166.9-268.3",
+     "ספרייה 92.7-140.9"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "es",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     163.2,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     29.2,
+     155.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 créditos",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Películas 20-89.2",
+     "Dibujos 115.2-173.3",
+     "Biblioteca 199.3-276"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "it",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     174.2,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     40.2,
+     166.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 crediti",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Film 20-50.8",
+     "Cartoni 76.8-134.6",
+     "Libreria 160.6-218.1"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "nl",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     170.8,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     36.8,
+     162.8,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Tekenfilms 85.6-169.1",
+     "Bibliotheek 195.1-281.9"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "library",
+    "lingua": "pl",
+    "onde": "/library",
+    "largura": 360,
+    "raio": null,
+    "nome": [
+     44,
+     97.3,
+     13.8,
+     44.2
+    ],
+    "saldo": [
+     161.3,
+     284,
+     7,
+     51
+    ],
+    "compra": [
+     27.3,
+     153.3,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ Kredyty: 1234",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Filmy 20-59.4",
+     "Kreskówki 85.4-163.2",
+     "Biblioteka 189.2-265.2"
+    ],
+    "bate": [
+     "nome x compra"
+    ],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "de",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     162.7,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     42.2,
+     158.7,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 Credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Filme 20-60.5",
+     "Cartoons 86.5-159",
+     "Bibliothek 185-262.1"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "fr",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     164.7,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     44.2,
+     160.7,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 crédits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Dessins animés 85.6-206.4",
+     "Bibliothèque 232.4-330.8"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "ru",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     148.2,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     27.7,
+     144.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ Кредиты: 1234",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Фильмы 20-83.6",
+     "Мультфильмы 109.6-223",
+     "Библиотека 249-343.7"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "he",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     82,
+     199.9,
+     7,
+     51
+    ],
+    "compra": [
+     203.9,
+     320.4,
+     7,
+     51
+    ],
+    "conta": [
+     24,
+     68,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 קרדיטים",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "סרטים 294.3-340",
+     "סרטים מצוירים 166.9-268.3",
+     "ספרייה 92.7-140.9"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "es",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     157.2,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     36.7,
+     153.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 créditos",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Películas 20-89.2",
+     "Dibujos 115.2-173.3",
+     "Biblioteca 199.3-276"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "it",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     168.2,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     47.7,
+     164.2,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 crediti",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Film 20-50.8",
+     "Cartoni 76.8-134.6",
+     "Libreria 160.6-218.1"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "nl",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     164.8,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     44.3,
+     160.8,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ 1234 credits",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Films 20-59.6",
+     "Tekenfilms 85.6-169.1",
+     "Bibliotheek 195.1-281.9"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   },
+   {
+    "tela": "desenho",
+    "lingua": "pl",
+    "onde": "/create/cartoon",
+    "largura": 360,
+    "raio": null,
+    "nome": null,
+    "saldo": [
+     155.3,
+     278,
+     7,
+     51
+    ],
+    "compra": [
+     34.8,
+     151.3,
+     7,
+     51
+    ],
+    "conta": [
+     292,
+     336,
+     7,
+     51
+    ],
+    "textoDoSaldo": "ϟ Kredyty: 1234",
+    "textoDaCompra": "ϟ\nBuy credits",
+    "menu": [
+     "Filmy 20-59.4",
+     "Kreskówki 85.4-163.2",
+     "Biblioteka 189.2-265.2"
+    ],
+    "bate": [],
+    "fora": [],
+    "rola": false
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "rotulos-1920x1080",
+  "criar": true,
+  "letras": [
+   {
+    "texto": "Niche · mystery",
+    "contraste": 1.19,
+    "letra": "rgb(240, 164, 74)",
+    "fundo": "rgb(242,185,138)",
+    "classe": "jsx-1c58849e184bae7f text-xs font-black uppercase "
+   },
+   {
+    "texto": "Scene 1.",
+    "contraste": 1.19,
+    "letra": "rgb(240, 164, 74)",
+    "fundo": "rgb(242,185,138)",
+    "classe": "jsx-1c58849e184bae7f"
+   },
+   {
+    "texto": "Scene 2.",
+    "contraste": 1.19,
+    "letra": "rgb(240, 164, 74)",
+    "fundo": "rgb(242,185,138)",
+    "classe": "jsx-1c58849e184bae7f"
+   },
+   {
+    "texto": "Scene 3.",
+    "contraste": 1.19,
+    "letra": "rgb(240, 164, 74)",
+    "fundo": "rgb(242,185,138)",
+    "classe": "jsx-1c58849e184bae7f"
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "rotulos-390x844",
+  "criar": true,
+  "letras": [
+   {
+    "texto": "Niche · mystery",
+    "contraste": 1.19,
+    "letra": "rgb(240, 164, 74)",
+    "fundo": "rgb(242,185,138)",
+    "classe": "jsx-1c58849e184bae7f text-xs font-black uppercase "
+   },
+   {
+    "texto": "Scene 1.",
+    "contraste": 1.19,
+    "letra": "rgb(240, 164, 74)",
+    "fundo": "rgb(242,185,138)",
+    "classe": "jsx-1c58849e184bae7f"
+   },
+   {
+    "texto": "Scene 2.",
+    "contraste": 1.19,
+    "letra": "rgb(240, 164, 74)",
+    "fundo": "rgb(242,185,138)",
+    "classe": "jsx-1c58849e184bae7f"
+   },
+   {
+    "texto": "Scene 3.",
+    "contraste": 1.19,
+    "letra": "rgb(240, 164, 74)",
+    "fundo": "rgb(242,185,138)",
+    "classe": "jsx-1c58849e184bae7f"
+   }
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "visita-1920x1080",
+  "antes": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "Narrator"
+   ],
+   "gerar": "First film free",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "foi": "/signup",
+  "depois": {
+   "onde": "/create/film?draft=0f8be57b-149d-432a-a3c6-28af75d6672c&resume=1",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "Narrator"
+   ],
+   "gerar": "First film free",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "visita-390x844",
+  "antes": {
+   "onde": "/create/film",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "Narrator"
+   ],
+   "gerar": "First film free",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "foi": "/signup",
+  "depois": {
+   "onde": "/create/film?draft=30185569-2f72-4abb-bd2e-deef48f26890&resume=1",
+   "titulo": "What do you want to make?",
+   "texto": "A lighthouse keeper finds a letter written tomorrow, in his own handwriting",
+   "estilo": [
+    "Film"
+   ],
+   "ajustes": [
+    "Narrator"
+   ],
+   "gerar": "First film free",
+   "linha": null,
+   "avisos": [],
+   "escrevendo": false,
+   "janela": false
+  },
+  "erros": [],
+  "pedidos": []
+ }
+]

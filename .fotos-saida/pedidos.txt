@@ -1,0 +1,39 @@
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":"?expand[0]=latest_invoice"}
+{"stripe":"GET /v1/products/search","versao":"2024-06-20","pergunta":"?query=active:'true' AND metadata['kineo_tier']:'pro'&limit=1"}
+{"stripe":"GET /v1/products/kineo_plan_adjustment","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/invoiceitems","versao":"2024-06-20","pergunta":"?customer=cus_teste&pending=true&limit=100"}
+{"stripe":"POST /v1/invoices/create_preview","versao":"2024-06-20","chave":"stripe-node-retry-133b2f26-8d3f-42fd-a5c5-a5872206abe4","corpo":"customer=cus_teste&subscription=sub_teste&invoice_items[0][amount]=-63&invoice_items[0][currency]=usd&subscription_details[items][0][id]=si_teste&subscription_details[items][0][price_data][currency]=usd&subscription_details[items][0][price_data][product]=prod_pro&subscription_details[items][0][price_data][unit_amount]=3900&subscription_details[items][0][price_data][recurring][interval]=month&subscription_details[items][0][quantity]=1&subscription_details[proration_behavior]=none&subscription_details[billing_cycle_anchor]=now"}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":"?expand[0]=latest_invoice"}
+{"stripe":"GET /v1/products/search","versao":"2024-06-20","pergunta":"?query=active:'true' AND metadata['kineo_tier']:'pro'&limit=1"}
+{"stripe":"GET /v1/products/kineo_plan_adjustment","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/invoiceitems","versao":"2024-06-20","pergunta":"?customer=cus_teste&pending=true&limit=100"}
+{"stripe":"POST /v1/invoices/create_preview","versao":"2024-06-20","chave":"stripe-node-retry-147c02ad-7957-4615-ac62-cc02df99a843","corpo":"customer=cus_teste&subscription=sub_teste&invoice_items[0][amount]=-63&invoice_items[0][currency]=usd&subscription_details[items][0][id]=si_teste&subscription_details[items][0][price_data][currency]=usd&subscription_details[items][0][price_data][product]=prod_pro&subscription_details[items][0][price_data][unit_amount]=3900&subscription_details[items][0][price_data][recurring][interval]=month&subscription_details[items][0][quantity]=1&subscription_details[proration_behavior]=none&subscription_details[billing_cycle_anchor]=now"}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":"?expand[0]=latest_invoice"}
+{"stripe":"GET /v1/products/search","versao":"2024-06-20","pergunta":"?query=active:'true' AND metadata['kineo_tier']:'pro'&limit=1"}
+{"stripe":"GET /v1/products/kineo_plan_adjustment","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/invoiceitems","versao":"2024-06-20","pergunta":"?customer=cus_teste&pending=true&limit=100"}
+{"stripe":"POST /v1/invoices/create_preview","versao":"2024-06-20","chave":"stripe-node-retry-dbf91557-d1c7-49d2-b0b1-4284b4a2bd20","corpo":"customer=cus_teste&subscription=sub_teste&invoice_items[0][amount]=-63&invoice_items[0][currency]=usd&subscription_details[items][0][id]=si_teste&subscription_details[items][0][price_data][currency]=usd&subscription_details[items][0][price_data][product]=prod_pro&subscription_details[items][0][price_data][unit_amount]=3900&subscription_details[items][0][price_data][recurring][interval]=month&subscription_details[items][0][quantity]=1&subscription_details[proration_behavior]=none&subscription_details[billing_cycle_anchor]=now"}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
+{"stripe":"GET /v1/subscriptions/sub_teste","versao":"2024-06-20","pergunta":""}
