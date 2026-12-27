@@ -183,10 +183,24 @@ export const jogadorDentroDoJogo2612 = (texto: string | null | undefined): boole
   const t = String(texto ?? '')
   return ESTILO_3D_2612 === 'public' && JOGADOR_DO_JOGO.test(t) && DENTRO_DO_JOGO.test(t) && !VIDA_REAL.test(t) && !ASSUNTO_2612.test(t)
 }
+/** "Avoid real people, 3D characters": a recusa vale para a lista toda. "No text, 3D characters" recusa só o texto. */
+const EVITE_2612 = inteira2612(String.raw`avoid\p{L}*|exclud\p{L}*|negative(?:\s+prompts?)?|(?:don['’]?t|do\s+not|never|no)\s+(?:ever\s+)?(?:use|include|show|add|make|want|put|have)|[eé]vit\p{L}*|(?:no|não|nao|nunca)\s+(?:us|incluy|inclu|quier|quer|muestr|mostr|pong|ponh|coloqu|añad|agreg|adicion|hag|faç|fac)\p{L}*|n['’]\p{L}+\s+pas|ne\s+\p{L}+\s+pas|vermeid\p{L}*|unikaj\p{L}*|избега\p{L}*|уника\p{L}*`)
+const CONTRACAO_2612 = /(?<!\p{L})(?:don|doesn|shouldn|isn|aren|mustn)['’]?t(?!\p{L})/iu
+const DEPOIS_DO_NAO_2612 = /[,;:()—–،]|(?<!\p{L})(?:but|only|just|instead|rather|pero|sino|s[oó]lo|solamente|mas|só|somente|apenas|mais|seulement|sondern|nur|aber|ma|bensì|soltanto|maar|alleen|ale|lecz|tylko|но|только)(?!\p{L})/giu
+const PEDE_DE_NOVO_2612 = inteira2612(String.raw`use|using|usa|usar|utiliza|utilise[rz]?|nutze|verwende|gebruik|użyj|используй|with|con|com|avec|mit|met|make|create|want|quiero|quero|je\s+veux|voglio|haz|faça|crea|crie|cr[eé]e[rz]?|erstelle|ich\s+(?:will|möchte)|chcę|хочу`)
+/** O que vem depois está recusado: "don't use 3D characters", "evita personajes en 3D". "No quiero gente real, quiero personajes en 3D" não recusa. */
+function recusado2612(t: string, i: number): boolean {
+  const frase = t.slice(Math.max(0, i - 300), i).split(/[.!?¡¿\n。]/u).pop() ?? ''
+  const cortes = [...frase.matchAll(DEPOIS_DO_NAO_2612)], corte = cortes[cortes.length - 1]
+  const oracao = corte ? frase.slice((corte.index ?? 0) + corte[0].length) : frase
+  if (NEGA_2612.test(oracao) || CONTRACAO_2612.test(oracao)) return true
+  return EVITE_2612.test(frase) && !(corte && /\p{L}/u.test(corte[0])) && !PEDE_DE_NOVO_2612.test(oracao)
+}
+const semRecusa2612 = (re: RegExp, t: string): boolean => [...t.matchAll(new RegExp(re.source, 'giu'))].some((m) => !recusado2612(t, m.index ?? 0))
 /** O pedido inteiro é de filme com bonecos 3D (ou de blocos, pelo jogador do jogo). */
 export function pedeBoneco3d2612(texto: string | null | undefined): boolean {
   const t = String(texto ?? '')
-  return ESTILO_3D_2612 === 'public' && (jogadorDentroDoJogo2612(t) || pedeObraAnimada2612(t) || (!ASSUNTO_2612.test(t) && PEDE_3D_2612.some((re) => re.test(t))))
+  return ESTILO_3D_2612 === 'public' && (jogadorDentroDoJogo2612(t) || pedeObraAnimada2612(t) || (!ASSUNTO_2612.test(t) && PEDE_3D_2612.some((re) => semRecusa2612(re, t))))
 }
 
 export function pedeBlocos2412(texto: string | null | undefined, modo: ModoEstiloBlocos2412 = ESTILO_BLOCOS_2412): boolean {

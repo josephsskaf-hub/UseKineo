@@ -132,6 +132,16 @@ const ABRE_COM_A_OBRA = [
   "Cortometraje infantil animado en 3D con un pequeño zorro.",
   "Un film animé sur une fille qui est vue par tous."
 ]
+// o 3D está recusado: na própria oração, ou na lista do que evitar
+const RECUSADO = [
+  'Dos hermanos caminan por la plaza. Evita personajes en 3D.', "Two brothers cross the street. Don't use 3D characters.", 'Two brothers cross the street. Do not use cute 3D characters.', 'Dos hermanos caminan. Evita usar personajes animados en 3D.',
+  'A baker opens the shop. Avoid: text on screen, 3D characters, logos.', 'Dois irmãos na praça. Não use personagens em 3D.', 'Dois irmãos na praça, sem personagens em 3D.', 'Deux frères sur la place. Évitez les personnages en 3D.', "Deux frères sur la place. N'utilise pas de personnages en 3D.",
+  'Zwei Brüder auf dem Platz. Vermeide 3D-Figuren.', 'Zwei Brüder auf dem Platz, keine 3D Figuren.', 'Dwaj bracia na placu. Unikaj postaci 3D.', 'Due fratelli in piazza. Evita personaggi in 3D.', "A woman walks home. It shouldn't look like 3D characters.",
+]
+// a recusa é de outra coisa, e o 3D está pedido
+const PEDIDO_COM_RECUSA = [
+  'No quiero actores, quiero personajes en 3D.', 'No captions, cute 3D characters, vibrant colours.', "Don't use logos. Use cute 3D characters.", 'Avoid logos, use cute 3D characters instead.', 'Not a slideshow but stylised 3D characters.', 'Sin texto, personajes en 3D con ojos grandes.', 'Não use logotipos, use personagens em 3D.',
+]
 // a obra animada é uma coisa da história
 const A_OBRA_NA_HISTORIA = [
   "Una película animada cambió la vida de Mara.", "Una película animada fue el regalo de Mara.", "Um filme animado sobre um menino que joga bola foi exibido na praça.",
@@ -163,6 +173,8 @@ function prova(g, comNovo = true) {
   for (const t of comNovo ? ABRE_COM_A_OBRA : []) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'abre com a obra: ' + t)
   if (comNovo) assert.equal(g.M.formatoDoPedidoInteiro2612('A Roblox player spawns alone in a dark lobby and the door locks.'), 'Roblox-style 3D animated film', 'o boneco de dentro do jogo')
   for (const t of A_OBRA_NA_HISTORIA) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'a obra está na história: ' + t)
+  for (const t of RECUSADO) { assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', '3D recusado: ' + t); assert.equal(estilo(g, t), 'photoreal', '3D recusado, pela ideia: ' + t); assert.equal(g.Y.deriveStyleAnchor(t).look, 'photoreal', '3D recusado, no roteiro: ' + t) }
+  for (const t of comNovo ? PEDIDO_COM_RECUSA : []) assert.equal(estilo(g, t), 'animated3d', 'a recusa é de outra coisa: ' + t)
   for (const t of PEDIDO_DE_VERDADE) assert.notEqual(g.M.formatoDoPedidoInteiro2612(t), '', 'pedido de verdade: ' + t)
   for (const t of NAO_E_PEDIDO) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'não é pedido: ' + t)
   for (const t of ['Create a 3D animated film where Leo watches TV.', 'Not photorealistic. Make a short animated film about a pear.']) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'é pedido: ' + t)
@@ -195,6 +207,7 @@ assert.ok(rota.indexOf('const pedidoTodo2512 =') < rota.indexOf(CHAMADA))
 
 const MUTANTES_DO_NOVO = [
   [MOD, NOVO, ''], [MOD, NO_JOGO, ''], [NA_OBRA, ' && !obraNaHistoria2612(t.slice(fim, fim + 260))', ''],
+  [NA_OBRA, 'semRecusa2612(re, t)', 're.test(t)'], [NA_OBRA, ' || CONTRACAO_2612.test(oracao)', ''], [NA_OBRA, 'return EVITE_2612.test(frase) && ', 'return false && '], [NA_OBRA, ' && !PEDE_DE_NOVO_2612.test(oracao)', ''],
   [NA_OBRA, '  if (LOGO_DEPOIS_2612.test(depois)) return true\n', ''], [NA_OBRA, 'if (!DE_QUE_FALA_2612.test(frase.slice(0, m.index))) return true', 'return true'],
 ]
 const MUTANTES = [
