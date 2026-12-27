@@ -39,7 +39,7 @@ import { takeHomeFilmIdea } from '@/lib/create/homeFilmIdea'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
 import { requestFilmProjection } from './requestFilmProjection'
-import { suggestedFilmLook, type FilmLook } from '@/lib/cinematic/filmLook2511'
+import { leituraDoEstilo2712, type FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmStylePicker from './FilmStylePicker'
 import FilmVoicePicker from './FilmVoicePicker'
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
@@ -185,22 +185,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setBeforeDialogue(null)
     setVoiceNotice(reason)
   }
-  const suggestedLook = showFilmStyle ? suggestedFilmLook(texto) : null
   const dialoguePreset = Boolean(moldura && beforeDialogue && voiceMode === 'characters')
   // KINEO-BICHO-FALA-2412 — a conta com a chave (campo do /api/credits) fala também no desenho; sem ela, a fala pede Realistic como sempre
   const [cartoonTalk, setCartoonTalk] = useState(entry?.cartoonTalk === true)
   const drawnLook = cartoonTalk && showFilmStyle && styleChoice && styleChoice.chosen !== 'photoreal' ? styleChoice.chosen : undefined
   const selectedLook = dialoguePreset ? drawnLook ?? 'photoreal' : showFilmStyle ? styleChoice?.chosen : undefined
-  const look = selectedLook ?? suggestedLook
-  const filmStylePicker = showFilmStyle && look && <FilmStylePicker look={look} text={texto} onSelect={next => {
-    if (cartoonTalk && dialoguePreset) setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[next]} and English${next === 'photoreal' ? '' : ', one character'}.`)
-    if (next !== 'photoreal' && !cartoonTalk) switchToNarrator('Narrator selected because dialogue needs Realistic.')
-    setStyleChoice(choice => ({
-      initial: choice?.initial ?? look,
-      chosen: next,
-      changed: choice?.changed === true || next !== (choice?.chosen ?? look),
-    }))
-  }} />
   const actor = useAccountActor()
   const roteiroCopy = useRoteiroCopy(), dicaDoRoteiro = useDicaDoRoteiro() // ROTEIRO-LONGO-2312
   const homeIdea = useRef(false)
@@ -263,6 +252,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const hd1080Cabe = hd1080Cabe2412({ standard: true, segundos: duracao, formato, narrador: effectiveVoice !== 'characters', estrela: false }), hd1080Ligado = hd1080LigadoEm(duracao)
   const nomeMotor = nomeDoMotorEscolhido(motor)
   const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? duracoesDoMotor(motor) : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
+  // ESTILO-MOSTRADO-2712 — sem escolha, fica aceso o estilo que o servidor vai dar a este pedido, pela mesma função dele. Só o toque da pessoa vai no pedido.
+  const lido = showFilmStyle ? leituraDoEstilo2712(texto, { comoEsta: palavraPorPalavra, traco15: duracao === 15 && motor === 'seedance' && effectiveVoice !== 'characters' }) : null
+  const look = selectedLook ?? lido?.vai ?? null
+  const filmStylePicker = showFilmStyle && look && <FilmStylePicker look={look} asks={selectedLook ?? lido?.pede} text={texto} onSelect={next => {
+    if (cartoonTalk && dialoguePreset) setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[next]} and English${next === 'photoreal' ? '' : ', one character'}.`)
+    if (next !== 'photoreal' && !cartoonTalk) switchToNarrator('Narrator selected because dialogue needs Realistic.')
+    setStyleChoice(choice => ({
+      initial: choice?.initial ?? look,
+      chosen: next,
+      changed: choice?.changed === true || next !== (choice?.chosen ?? look),
+    }))
+  }} />
   function selectVoice(next: FilmVoiceMode) {
     touched.current = true
     if (!moldura) { setVoiceMode(next); return }

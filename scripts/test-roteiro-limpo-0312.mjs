@@ -94,7 +94,7 @@ for (const [n, ok] of real) { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}`); if 
 // ── a fiação: os pontos por onde voz, legenda e look passam ──
 const compose = rd('app/api/compose/route.ts')
 const rota = rd('app/api/generate-video-cinematic/route.ts')
-const trava = rd('lib/cinematic/elencoTrava.ts')
+const trava = rd('lib/cinematic/textoDoLook2712.ts') // ESTILO-MOSTRADO-2712: a lista mora no arquivo pequeno, que elencoTrava reexporta
 const gen = rd('app/(dashboard)/generate/GenerateClient.tsx')
 // achado 1: o harness que executa persistCompletedVideo (test-pedido-certo-2710) tem de sair verde; o mutante roda uma cópia mudada.
 const pedidoCertoVerde = (muta) => {

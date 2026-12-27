@@ -26,7 +26,7 @@ export const ESTILO_CIRILICO_1311 = /(пиксар|піксар|дисне[йя�
 const MARCA_DE_ESTILO_1311_RE = /^(?:pixar|disney|dreamworks|ghibli|illumination|aardman|пиксар\p{L}*|піксар\p{L}*|дисне\p{L}*|дісне\p{L}*)$/iu
 /** A palavra é nome de estúdio de estilo ("Pixar", "Пиксар", "Disney")? Nesse caso ela fala do LOOK, nunca de quem aparece no plano. */
 export const marcaDeEstilo = (palavra: string): boolean => MARCA_DE_ESTILO_1311_RE.test(String(palavra ?? '').trim())
-import { ESTILO_BLOCOS_2412, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
+import { ESTILO_BLOCOS_2412, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semAnimadoDeLegenda2712 /* ANIMADO-DE-LEGENDA-2712 */, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
@@ -114,7 +114,7 @@ const NEGADO_CJK_ANTES_0312 = new RegExp(String.raw`(?:不要|不用|不需要|�
 const NEGADO_CJK_DEPOIS_0312 = new RegExp(String.raw`${DESENHO_CJK_0312}[^\n，。、,.!?！？;；]{0,2}?(?:は不要|はなし|なし|ではない|じゃない|ではなく|じゃなく|없이|아닌|아니)`, 'gu')
 export function semEstiloNegado(text: string | null | undefined): string { // KINEO-ROMANCE-ADULTO-2026-10-13
   const src = (text ?? '').replace(NEGADO_CJK_ANTES_0312, ' ').replace(NEGADO_CJK_DEPOIS_0312, ' ') // KINEO-ROTEIRO-LIMPO-0312 — era: text ?? '' // KINEO-ROMANCE-ADULTO-2026-10-13
-  return semListaNegada2412(src, (trecho) => ESTILO_NA_JANELA.some((re) => re.test(trecho))) /* KINEO-ESTILO-BLOCOS-2412: "NOT a slideshow, cartoon or animated illustration" */.replace(JANELA_NEGADA_RE, (janela: string) => (ESTILO_NA_JANELA.some((re) => re.test(janela)) ? ' ' : janela)) // KINEO-ROMANCE-ADULTO-2026-10-13
+  return semListaNegada2412(semAnimadoDeLegenda2712(src), (trecho) => ESTILO_NA_JANELA.some((re) => re.test(trecho))) /* KINEO-ESTILO-BLOCOS-2412: "NOT a slideshow, cartoon or animated illustration" */.replace(JANELA_NEGADA_RE, (janela: string) => (ESTILO_NA_JANELA.some((re) => re.test(janela)) ? ' ' : janela)) // KINEO-ROMANCE-ADULTO-2026-10-13
 } // KINEO-ROMANCE-ADULTO-2026-10-13
 /** O texto pede desenho/animação (qualquer língua da casa)? */
 export function looksLikeDrawnRequest(text: string | null | undefined): boolean {

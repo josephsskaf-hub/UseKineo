@@ -232,7 +232,7 @@ const mutSrv = createOfflineLoader({ globals, env: { FAL_KEY: 'fal-test' }, sour
 } })('lib/cinematic/personagemAjusteServer.ts')
 const rMutSrv = await mutSrv.gerarStillComFolha({ prompt: 'p', imageUrls: ['https://f.invalid/folha.png'], aspect: '9:16', userId: 'u', engine: 'personagem:seedance', pollWindowMs: 40_000, fichas: [meninaT] })
 checa('M8 servidor que esconde o envio ambíguo atrás de um "FAILED" levaria a um 2º POST (vermelho)', trava.planoDaRetentativa(rMutSrv, 60_000) !== null)
-const mutLook = carrega('lib/cinematic/elencoTrava.ts', { arquivo: 'lib/cinematic/elencoTrava.ts', fn: (t) => troca(t, "...DRAWN_LOOK_PATTERNS.filter((re) => !/\\(animated\\|animation\\|anime\\|manga/.test(re.source)),", '...DRAWN_LOOK_PATTERNS,') })
+const mutLook = carrega('lib/cinematic/elencoTrava.ts', { arquivo: 'lib/cinematic/textoDoLook2712.ts' /* ESTILO-MOSTRADO-2712: a função mora aqui */, fn: (t) => troca(t, "...DRAWN_LOOK_PATTERNS.filter((re) => !/\\(animated\\|animation\\|anime\\|manga/.test(re.source)),", '...DRAWN_LOOK_PATTERNS,') })
 checa('M9 com o "animated" solto da ideia de volta, o debate sobre impostos viraria desenho (vermelho)', estilo.deriveStyleAnchor(mutLook.textoDoLook(PROMPT, 'An animated debate about taxes')).look !== 'photoreal')
 
 console.log(`\n${falhas.length === 0 ? '🟢' : '🔴'} elenco-trava-0311: ${ok}/${ok + falhas.length}`)
