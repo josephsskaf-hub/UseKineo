@@ -46,19 +46,23 @@ const PRATO_2712 = 'food|meal|breakfast|lunch|dinner|plate of|bowl of|dish of|br
 const FAMILIAS_2712: ReadonlyArray<readonly [RegExp, RegExp]> = ([
   ['fruits?', FRUTA_2712], ['vegetables?', LEGUME_2712], ['produce', `${FRUTA_2712}|${LEGUME_2712}`], ['drinks?|beverages?', BEBIDA_2712], ['desserts?', DOCE_2712], ['snacks?', `${PETISCO_2712}|${DOCE_2712}|${FRUTA_2712}`],
   ['foods?|ingredients?|meals?|dish(?:es)?', [PRATO_2712, FRUTA_2712, LEGUME_2712, DOCE_2712, PETISCO_2712].join('|')],
-  ['clothes|clothing|garments?|outfits?', 'shirt|t-shirt|blouse|sweater|hoodie|jacket|coat|dress|skirt|pants|trousers|jeans|shorts|suit|tie|scarf|hat|cap|gloves?|socks?|shoes?|sneakers?|boots?|sandals?|heels|uniform|kimono|robe'],
-  ['furniture', 'chair|armchair|sofa|couch|table|desk|bed|shelf|shelves|bookcase|wardrobe|cabinet|drawer|dresser|stool|bench|nightstand'],
+  ['clothes|clothing|garments?|outfits?', 'shirt|t-shirt|blouse|sweater|hoodie|jacket|(?:rain|over|trench |winter |lab |wool )coat|(?:wears?|wearing|in) (?:an?|his|her|the|their) (?:[\\p{L}-]+ ){0,2}coat|dress|skirt|pants|trousers|jeans|shorts|suit|necktie|bow tie|scarf|hat|baseball cap|gloves?|socks?|shoes?|sneakers?|boots?|sandals?|heels|uniform|kimono|robe'],
+  ['furniture', 'chair|armchair|sofa|couch|table|desk|(?<!river |lake |sea |creek |stream |flower |garden |dry |rose )bed(?! of)|shelf|shelves|bookcase|wardrobe|cabinet|drawer|dresser|stool|bench|nightstand'],
 ] as const).map(([a, b]) => [new RegExp(`^(?:${a})$`, 'iu'), new RegExp(`(?<![\\p{L}])(?:${b})(?:s|es)?(?![\\p{L}])`, 'iu')] as const)
 const CATEGORIA_2712 = /^(?:equipment|gear|tools?|devices?|gadgets?|products?|items?|objects?|things?|goods|supplies|accessory|accessories|foods?|vegetables?|fruits?|produce|ingredients?|meals?|dish(?:es)?|drinks?|beverages?|snacks?|desserts?|clothes|clothing|garments?|outfits?|furniture|materials?)$/iu
 /** Qualidade que não distingue uma coisa da outra: "medieval", "wooden", "fresh". */
-const DISTINGUE_POUCO_2712 = /^(?:medieval|modern|historic(?:al)?|traditional|classic|vintage|antique|wooden|metal(?:lic)?|plastic|electric(?:al)?|electronic|digital|industrial|professional|fresh|healthy|popular|common|basic|simple|special|pair|group|collection|variety|piece)$/iu
+const DISTINGUE_POUCO_2712 = /^(?:medieval|modern|historic(?:al)?|traditional|classic|vintage|antique|wooden|metal(?:lic)?|plastic|electric(?:al)?|electronic|digital|industrial|professional|fresh|healthy|popular|common|basic|simple|special|pair|group|collection|variety|piece|local|organic|seasonal|homemade|delicious|tasty|colorful|warm|comfortable|casual|elegant|stylish|best|better|good|great|nice|cool|heavy|light|large|small|little|huge|tiny|long|short|high|full|same|other|many|much|more|most|some|such|this|that|these|those|every|each|only|main|real|true|different|random|useful|important|necessary|home|house|everyday|daily|type|types|kind|kinds|sort|sorts|style|the|his|her|its|our|your|their|all|any|few|one|two|six|ten|new|old|big|hot|top|own|odd|set)$/iu
+/** Qualidade em outro lugar, aqui diz de quem é a coisa: "baby clothes", "water bird food". Só soma prova a uma família com lista: sozinha, "car" numa rua não mostra acessório de carro nenhum. */
+const DE_QUEM_2712 = /^(?:baby|sea|water|night)$/iu
 /** O assunto é uma categoria e o filme já mostra uma coisa dela: a frase do assunto não entra em cena nenhuma. */
 export function categoriaJaAparece2712(planos: readonly string[], frase: string, modo: ModoAssuntoNaCena2612 = ASSUNTO_NA_CENA_2612): boolean {
   const nome = limpa(frase).split(/\s(?:with|in|on|at|of|for|that|who|from|over|under|near|through|inside)\s|[,(]/iu)[0].toLowerCase().split(' '), nucleo = nome[nome.length - 1] ?? ''
   if (modo !== 'public' || !CATEGORIA_2712.test(nucleo)) return false
-  const proprias = nome.slice(0, -1).filter((w) => /^\p{L}{4,}$/u.test(w) && !CATEGORIA_2712.test(w) && !QUALIDADE.test(w) && !DISTINGUE_POUCO_2712.test(w)), acoes = planos.map(soAAcao)
-  const familia = FAMILIAS_2712.find(([nomeDela]) => nomeDela.test(nucleo))
-  return acoes.some((a) => (familia ? familia[1].test(a) : proprias.some((w) => tem(a, w))))
+  const familia = FAMILIAS_2712.find(([nomeDela]) => nomeDela.test(nucleo)), acoes = planos.map(soAAcao)
+  const proprias = nome.slice(0, -1).filter((w) => (familia ? /^\p{L}{3,}$/u : /^\p{L}{4,}$/u).test(w) && !CATEGORIA_2712.test(w) && (!QUALIDADE.test(w) || (familia && DE_QUEM_2712.test(w))) && !DISTINGUE_POUCO_2712.test(w))
+  const temPropria = acoes.some((a) => proprias.some((w) => tem(a, w)))
+  // "dog food", "baby clothes": a lista prova a comida e a roupa, e a palavra própria tem de aparecer em alguma cena.
+  return familia ? (proprias.length === 0 || temPropria) && acoes.some((a) => familia[1].test(a)) : temPropria
 }
 
 /** Outra cena já mostra o assunto, e esta já mostra outra coisa concreta: a frase do assunto não cabe aqui. */

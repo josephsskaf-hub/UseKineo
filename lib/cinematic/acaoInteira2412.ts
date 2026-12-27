@@ -72,10 +72,10 @@ function restoDaAcao(cena: string, nucleo: string): string | null {
 const REFORCO = /\s*Main subject clearly visible in frame:[^.\n]*\.?/giu
 const ROTULOS: readonly RegExp[] = [
   REFORCO,
-  /(?:Identity|Visible(?:, seen from behind)?|Place|Setting|Period setting|People|Cast|Lighting[^:.]{0,30}):[^.\n]*\.?/giu,
+  /(?:Identity|Visible(?:, seen from behind)?|Place|Setting|Period setting|People|Cast|Lighting[^:.]{0,30}):(?:\b(?:Mrs|Mr|Ms|Dr|St|Jr|Sr|Prof)\.|[^.\n])*\.?/giu,
   /Everyone shown has the natural features of [^.\n]*\.?/giu,
   /(?:Photoreal|3D animated|Anime|Illustrated|Black and white noir) film\.?/giu,
-  /9:16 vertical framing\.?|Shot action:/giu,
+  /(?:9:16|16:9|1:1) (?:vertical|horizontal|square) framing\.?|Shot action:/giu,
 ]
 /** Só palavras de câmera: "Tracking shot gliding alongside the subject, steady lateral travelling". "Wide shot of a deserted street" já mostra alguma coisa. */
 const DE_CAMERA = new Set(('a an the of on at in over with and until through this medium wide full long extreme close up closeup establishing low high angle tracking aerial overhead ground level rear three quarter top down clear well lit slow gentle smooth ' +
@@ -86,14 +86,16 @@ const frasesDe = (t: string): string[] => { const fins = [...t.matchAll(FIM_DE_F
 const semRotulo = (t: string): string => frasesDe(ROTULOS.reduce((s, re) => s.replace(re, ' '), t)).filter((f) => !soCamera(f)).join(' ')
 /** A linha não diz o que acontece: tirados os rótulos, sobra no máximo uma palavra ("He runs." já é ação). */
 export const planoSemAcao2712 = (nucleo: string): boolean => (semRotulo(nucleo).match(/\p{L}{2,}/gu) ?? []).length < 2
-const DA_MOLDURA = /^(?:Film visual medium:|Opening shot:|(?:stylized|photorealistic|hand-drawn|cinematic|anime)\b)/iu
+/** "photorealistic, ultra-detailed" e "cinematic 3D animated film look" são estilo; "Cinematic flight over a burning city" conta o que acontece. */
+const DA_MOLDURA = /^(?:Film visual medium:|Opening shot:|(?:stylized|photorealistic|hand-drawn|cinematic|anime)\b(?:\s*,|[^.]*\b(?:look|style|film|animation|render(?:ing)?|lighting|aesthetic|tones|quality|mood|atmosphere|(?:ultra|highly)[- ]?detailed|realistic)\b))/iu
 /** As frases da cena que contam a ação: sem o meio, o estilo, o enquadramento, o reforço e a moldura do fim. */
 function acaoDaCena(cena: string): string | null {
   const boas: string[] = []
   for (const f of frasesDe(cena.split(BARREIRA)[0].replace(REFORCO, ' '))) {
     if (!f || DA_MOLDURA.test(f) || planoSemAcao2712(f)) { if (boas.length) break; continue }
-    if (NAO_DEVOLVER.test(f)) break // fala, letreiro ou negação não voltam
-    const m = MOLDURA.exec(f), util = m ? f.slice(0, Math.max(f.lastIndexOf(',', m.index), 0)) : f
+    // A moldura sai antes da conferência: "no watermark, no readable text" é dela, não da ação. O enquadramento colado na ação corta ali mesmo.
+    const m = MOLDURA.exec(f), util = m ? f.slice(0, /^\d/u.test(m[0]) ? m.index : Math.max(f.lastIndexOf(',', m.index), 0)) : f
+    if (NAO_DEVOLVER.test(util)) break // fala, letreiro ou negação não voltam
     if ((util.match(/\p{L}{2,}/gu) ?? []).length >= 2) boas.push(util)
     if (m || boas.join(' ').length > TETO_DO_RESTO || boas.length > FRASES_A_MAIS) break
   }
