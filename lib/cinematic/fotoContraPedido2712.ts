@@ -1,0 +1,92 @@
+// FOTO-CONTRA-PEDIDO-2712 — a foto barata de cada cena é o ensaio do filme: muita coisa que sai errada nele já estava errada nela. O conferente das fotos compara a foto com o NOSSO texto; aqui a conta é com o que a
+// pessoa pediu e com o que a voz diz naquela hora. O modelo olha, compara e copia as palavras; quem decide é o código.
+//
+// Foto errada com texto certo não conta: o motor lê o texto, e quem pintou a foto foi outro. A exceção é a foto de abertura, quando ela vai ao motor.
+// Os mesmos dois leitores baratos do conferente das fotos, com o mesmo desempate, numa pergunta só para o filme inteiro: assim eles comparam uma cena com a outra ("dez anos mais velho").
+// Por enquanto só a sonda usa isto (app/api/admin/sonda-conferente, `fotos: true`): nenhum filme muda.
+import { citacaoNoTexto } from '@/lib/juizDoPlano'
+import { DESEMPATE_2712, DOIS_LEITORES_2712 } from '@/lib/cinematic/olhoDoConferente2712'
+import { LEITORES_2712, olharPelaFal2712, type Leitor2712, type Olhada2712 } from '@/lib/cinematic/olhoDaFal2712'
+
+export const FOTO_CONTRA_PEDIDO_2712_VERSAO = 'foto_contra_pedido_2712_v1'
+export interface CenaVista2712 { /** o que a voz diz */ fala: string; /** o que vai ao motor: um texto por plano (a cena que juntou duas partes tem dois) */ textos: readonly string[]; foto: string }
+/** abre = a foto da primeira cena vai ao motor, como o primeiro quadro do filme. */
+export interface FilmeVisto2712 { tipo: 'ideia' | 'roteiro'; pedido: string; cenas: readonly CenaVista2712[]; abre: boolean }
+export type Errado2712 = 'assunto' | 'quem' | 'versao' | 'objeto' | 'estilo'
+const ERRADO: Readonly<Record<string, Errado2712>> = { subject: 'assunto', who: 'quem', version: 'versao', object: 'objeto', look: 'estilo' }
+export type Onde2712 = 'foto' | 'texto' | 'os_dois'
+const ONDE: Readonly<Record<string, Onde2712>> = { picture: 'foto', text: 'texto', both: 'os_dois' }
+/** citou = as palavras que o leitor copiou estão mesmo no pedido ou na fala. */
+export interface Apontada2712 { cena: number; errado: Errado2712; citou: boolean; onde: Onde2712 }
+
+export const SISTEMA_DA_FOTO_2712 = 'You are the last check of a very short film before it is filmed. A person asked for it (REQUEST). The film has a few SHOTS. For each shot you get its LINE (what the voice says while the shot is on the screen, in any language), its TEXT (what the film crew will be told to film) and a PICTURE '
+  + '(a quick sketch that a painter made from the same idea; the crew never sees it, unless it says that it opens the film).\n'
+  + 'Look at each shot with the eyes of the person who asked. Would they say "this is not what I asked for"? Only something BIG counts:\n'
+  + '"subject" = the shot is about another thing: the LINE names a thing, a place or an event that can be seen, and the shot shows a different one in its place.\n'
+  + '"who" = the main person, animal or character is another kind of being, or is not there although the LINE is about them.\n'
+  + '"version" = the LINE says that somebody is now much older, younger, bigger, or that there are two of the same person, and the shot shows them as before.\n'
+  + '"object" = the one object that the story is about is another object, or is made of something else, such as a bird with feathers where a bird of folded paper was asked.\n'
+  + '"look" = the REQUEST asks for a look (a drawing, stick figures, blocks, 3D animation, real life) and the shot has another one.\n'
+  + 'Everything else is fine and is "": a missing detail, another pose, angle, light, colour, size or clothes, another person in the background, a poor painting, an empty place where the story happens, a close-up of one thing, a picture for a feeling or an idea that nobody could film. '
+  + 'A LINE often tells more than one shot can show: when the shot shows ONE of the things of its LINE, it is fine. Captions, sound, voice, length, format and written words are not your business. When you are not sure, it is fine.\n'
+  + 'Reply ONLY with JSON: {"shots":[one entry for each shot, in order, with exactly these fields: {"shot": <its number>, "asks": "<what a viewer must see, max 8 words>", "shows": "<what the PICTURE shows, max 8 words>", "wrong": "" | "subject" | "who" | "version" | "object" | "look", '
+  + '"words": "<when wrong: the exact words, copied from the REQUEST or from the LINE in their own language, that the shot goes against, 1 to 10 words; otherwise \\"\\">", "where": "" | "picture" | "text" | "both"}]}. '
+  + '"where" is only for a wrong shot: "picture" = the TEXT says the right thing and only the PICTURE is wrong; "text" = the TEXT is wrong or leaves it out; "both" = both are wrong.'
+
+const PEDIDO_MAX = 1_900, FALA_MAX = 320, TEXTO_MAX = 760, CENAS_MAX = 6
+const limpa = (t: unknown): string => String(t ?? '').replace(/\s+/g, ' ').trim()
+/** O texto de cada plano sem a cauda da casa: "no readable text… Mouth closed…" e as frases de continuidade não dizem o que se vê. */
+const oQueSeVe = (textos: readonly string[]): string => textos.map((t) => limpa(t).replace(/,?\s*no readable text\b.*$/iu, '')).filter(Boolean).join(' Then: ').slice(0, TEXTO_MAX)
+export function textoDoFilme2712(e: FilmeVisto2712): string {
+  return `REQUEST${e.tipo === 'roteiro' ? ' (the person wrote the whole script)' : ''}: ${limpa(e.pedido).slice(0, PEDIDO_MAX)}\n\n`
+    + e.cenas.slice(0, CENAS_MAX).map((c, i) => `SHOT ${i + 1}\nLINE: ${limpa(c.fala).slice(0, FALA_MAX) || '(none)'}\nTEXT: ${oQueSeVe(c.textos) || '(none)'}\nIts sketch is PICTURE ${i + 1}.${i === 0 && e.abre ? ' This picture opens the film: the crew starts from it.' : ''}`).join('\n\n')
+}
+
+/** As cenas da resposta, uma por uma: dentro de "shots", numa lista solta, entre crases, ou numa resposta cortada no fim. Cada cena é um objeto simples. */
+const cenasDaResposta = (cru: string): unknown[] => (cru.match(/\{[^{}]*\}/gu) ?? []).flatMap((x) => { try { return [JSON.parse(x) as unknown] } catch { return [] } })
+/** O que o leitor apontou, uma vez por cena, com a cópia conferida. null = nenhuma cena na resposta. */
+export function lerFotos2712(cru: string, e: FilmeVisto2712): { apontou: Apontada2712[]; lidas: number } | null {
+  const porCena = new Map<number, Apontada2712>(), n = Math.min(e.cenas.length, CENAS_MAX), lidas = new Set<number>()
+  for (const x of cenasDaResposta(cru)) {
+    const q = x && typeof x === 'object' ? x as Record<string, unknown> : {}, cena = Number(q.shot)
+    if (!Number.isInteger(cena) || cena < 1 || cena > n) continue
+    lidas.add(cena)
+    const errado = ERRADO[limpa(q.wrong).toLowerCase()], palavras = limpa(q.words)
+    if (errado && !porCena.has(cena)) porCena.set(cena, { cena, errado, citou: palavras.length >= 2 && citacaoNoTexto(palavras, `${e.pedido} ${e.cenas[cena - 1].fala}`), onde: ONDE[limpa(q.where).toLowerCase()] ?? 'os_dois' })
+  }
+  return lidas.size ? { apontou: [...porCena.values()].sort((a, b) => a.cena - b.cena), lidas: lidas.size } : null
+}
+/** A cena está errada mesmo: a cópia existe, e o erro chega ao motor. */
+export const contaErro2712 = (a: Apontada2712, abre: boolean): boolean => a.citou && (a.onde !== 'foto' || (abre && a.cena === 1))
+
+export type Como2712 = 'concordam' | 'desempate' | 'desempate_mudo' | 'um_so' | 'nenhum'
+export interface OlharDoFilme2712 { leitor: Leitor2712; apontou: Apontada2712[] | null; /** de quantas cenas ele falou */ lidas: number; ms: number; usd: number; erro: string | null }
+export interface VereditoDasFotos2712 { /** null = os dois não responderam: não se mede, e no filme nada muda */ reprovadas: number[] | null; como: Como2712; olhares: OlharDoFilme2712[]; usd: number; ms: number }
+export interface Deps2712 { fetchImpl?: typeof fetch; chave?: string; agora?: () => number; prazoMs?: number; sistema?: string; detalhe?: 'low' | 'high' }
+/** Quem desempata pensa antes de responder, e o pensamento conta. */
+const tokensDe = (leitor: Leitor2712): number => (leitor === DESEMPATE_2712 ? 1_400 : 800)
+/** O mais caro que um filme pode sair com os três: o texto inteiro numa língua que gasta mais, e as fotos no maior número de tokens de cada tamanho. */
+export const custoMaximoDasFotos2712 = (fotos: number, o: { sistema?: string; detalhe?: 'low' | 'high' } = {}): number => {
+  const n = Math.min(fotos, CENAS_MAX), entra = (o.sistema ?? SISTEMA_DA_FOTO_2712).length / 3 + (PEDIDO_MAX + n * (FALA_MAX + TEXTO_MAX + 90)) / 1.5 + n * (o.detalhe === 'high' ? 1_700 : 1_200)
+  return [...DOIS_LEITORES_2712, DESEMPATE_2712].reduce((s, l) => s + entra * LEITORES_2712[l].entrada + tokensDe(l) * LEITORES_2712[l].saida, 0)
+}
+
+/** Quais cenas a pessoa diria que não pediu. Nunca lança. */
+export async function conferirFotos2712(e: FilmeVisto2712, d: Deps2712 = {}): Promise<VereditoDasFotos2712> {
+  const agora = d.agora ?? Date.now, t0 = agora(), texto = textoDoFilme2712(e), fotos = e.cenas.slice(0, CENAS_MAX).map((c) => c.foto)
+  const olhar = async (leitor: Leitor2712): Promise<OlharDoFilme2712> => {
+    const r: Olhada2712 = await olharPelaFal2712({ leitor, sistema: d.sistema ?? SISTEMA_DA_FOTO_2712, texto, imagem: fotos[0], referencias: fotos.slice(1), detalhe: d.detalhe ?? 'low', pensa: LEITORES_2712[leitor].pensa, maxTokens: tokensDe(leitor) }, { fetchImpl: d.fetchImpl, chave: d.chave, agora, timeoutMs: d.prazoMs ?? 9_000 })
+    const lido = r.conteudo === null ? null : lerFotos2712(r.conteudo, e), apontou = lido?.apontou ?? null
+    return { leitor, apontou, lidas: lido?.lidas ?? 0, ms: Math.round(r.ms), usd: r.usd, erro: apontou ? null : r.conteudo !== null ? 'fora_do_formato' : (r.erro ?? 'sem_resposta').split(':')[0].slice(0, 24) }
+  }
+  const pronto = (reprovadas: number[] | null, como: Como2712, olhares: OlharDoFilme2712[]): VereditoDasFotos2712 => ({ reprovadas, como, olhares, usd: olhares.reduce((s, o) => s + o.usd, 0), ms: Math.round(agora() - t0) })
+  if (!fotos.length || fotos.some((f) => !f)) return pronto(null, 'nenhum', [])
+  try {
+    const dois = await Promise.all(DOIS_LEITORES_2712.map(olhar)), valem = (o: OlharDoFilme2712): number[] => (o.apontou ?? []).filter((x) => contaErro2712(x, e.abre)).map((x) => x.cena)
+    if (dois.some((o) => !o.apontou)) return pronto(null, dois.some((o) => o.apontou) ? 'um_so' : 'nenhum', dois)
+    const [a, b] = dois.map(valem), juntas = a.filter((c) => b.includes(c)), soUm = [...new Set([...a, ...b])].filter((c) => !juntas.includes(c))
+    if (!soUm.length) return pronto(juntas, 'concordam', dois)
+    const c = await olhar(DESEMPATE_2712)
+    return pronto([...juntas, ...(c.apontou ? valem(c).filter((x) => soUm.includes(x)) : [])].sort((x, y) => x - y), c.apontou ? 'desempate' : 'desempate_mudo', [...dois, c])
+  } catch { return pronto(null, 'nenhum', []) }
+}
