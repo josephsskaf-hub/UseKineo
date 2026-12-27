@@ -74,7 +74,7 @@ const REFORCO = /\s*Main subject clearly visible in frame:[^.\n]*\.?/giu
 // shown in motion.". A ação daquela parte já existia: a descrição da parte, ou o pedaço da cena que fala dela. Só não cabia nas 430 letras do plano do Kling 4, com a ficha na frente. No Gemini cabe.
 const MARCADOR = /\s*Main subject of this shot: ([^\n]*?), shown in motion\.?/giu
 /** "empty street, no people": o marcador proíbe alguma coisa. O plano dele fica como está: nem a palavra proibida, que está no próprio marcador, serve de prova para devolver nada. */
-export const proibeAlgo2712 = (pista: string | null | undefined): boolean => /(?<!\p{L})(?:no|not|non|without|never|nobody|none|avoid|sem|não|nao|nunca|ninguém|ninguem|sin|nadie|sans|pas|aucune?|personne|ohne|nicht|kein\p{L}*|niemand|bez|senza|nessun\p{L}*|без|нет|بدون|بلا|बिना|नहीं)(?![\p{L}\p{M}])/iu.test(String(pista ?? ''))
+export const proibeAlgo2712 = (pista: string | null | undefined): boolean => /(?<!\p{L})(?:no|not|non|without|never|nobody|none|avoid|zero|don['’]?t|\p{L}+-free|free\s+of|sem|não|nao|nunca|ninguém|ninguem|sin|nadie|sans|pas|aucune?|personne|ohne|nicht|kein\p{L}*|niemand|bez|senza|nessun\p{L}*|без|нет|بدون|بلا|बिना|नहीं)(?![\p{L}\p{M}])/iu.test(String(pista ?? ''))
 /** Oito palavras ou mais no colchete, ou uma proibição: a pessoa escreveu a cena ali, e o marcador É a cena. Não é rótulo, e só volta ao plano o que já está no que ela escreveu. */
 export const cenaEscrita2712 = (pista: string | null | undefined): boolean => (String(pista ?? '').match(/\p{L}[\p{L}\p{N}'’-]*/gu) ?? []).length >= 8 || proibeAlgo2712(pista)
 const semMarcador = (t: string): string => t.replace(MARCADOR, (m: string, pista: string) => (cenaEscrita2712(pista) ? m : ' '))
@@ -115,23 +115,27 @@ function acaoDaCena(cena: string): string | null {
 export type ParteDoPlano2712 = { cena: number; pista: string; pronta?: string | null }
 const VAZIAS_2712 = new Set('the and with her his him she they their its from into onto near over under that this these those for our your out off then while when shot view scene close closeup background'.split(' '))
 /** "sitting", "sits" → sit; "running", "runs" → run: a consoante dobrada do fim sai dos dois lados. */
-const raizes = (t: string): Set<string> => new Set((t.toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((w) => !VAZIAS_2712.has(w)).map((w) => (w.length > 4 ? w.replace(/(?:ing|ed|es|s)$/u, '') : w.replace(/s$/u, '')).replace(/([b-df-hj-np-tv-z])\1$/u, '$1')))
+const raiz = (w: string): string => (w.length > 4 ? w.replace(/(?:ing|ed|es|s)$/u, '') : w.replace(/s$/u, '')).replace(/([b-df-hj-np-tv-z])\1$/u, '$1')
+const raizes = (t: string): Set<string> => new Set((t.toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((w) => !VAZIAS_2712.has(w)).map(raiz))
 const semLigacao = (t: string): string => t.replace(/^(?:and\s+)?(?:(?:while|then|meanwhile|finally)\s+)?/iu, '')
 /** "A girl opens the door and a dog jumps onto her" são duas orações, e cada uma cita uma parte: corta no "and". Só quando os dois lados têm verbo e o de lá tem sujeito próprio ("a dog jumps", "his hands shake",
- * "Rosie runs"). "The man sits and drinks", "An old man and his dog walk", "water rushes in" e "between a wall and a car" não se cortam. */
+ * "Rosie runs") e o verbo dele é a ação que o marcador da parte nomeia ("dog jumping"): plural e adjetivo não servem ("the rusted iron locks", "a small smiling puppet"). "The man sits and drinks", "An old man and
+ * his dog walk", "water rushes in" e "between a wall and a car" não se cortam. */
 const DETERMINANTE_2712 = /^(?:an?|the|his|her|its|their|another|one|two|three|four|five|some|several|many)$/iu
 const SEM_SUFIXO_2712 = new Set('are were have sit stand lie walk run play look hold watch wait talk laugh smile cry fight dance swim fly ride eat drink sleep work climb jump fall move kick push pull open close carry throw catch read write cook paint sing build drive sail march gather enter leave follow chase hug kiss raise lift crawl kneel cheer clap'.split(' '))
-const comSufixo = (w: string): boolean => /\p{L}{2,}(?:s|ed|ing)$/iu.test(w) && !/^(?:its|his|this|across|always|towards|glass|grass|dress|shed|sled|king|ring|wing)$/iu.test(w)
-const temVerbo = (w: string, soSufixo = false): boolean => comSufixo(w) || (!soSufixo && SEM_SUFIXO_2712.has(w.toLowerCase()))
+const temVerbo = (w: string): boolean => SEM_SUFIXO_2712.has(w.toLowerCase()) || (/\p{L}{2,}(?:[^s\P{L}]s|ed|ing)$/iu.test(w) && !/^(?:its|his|this|always|towards|shed|sled|king|ring|wing)$/iu.test(w))
 /** Onde está o verbo desta oração: a posição da palavra, ou -1. O substantivo vem antes dele, com ou sem artigo. */
-const verboEm = (ws: readonly string[], soSufixo = false): number => ws.findIndex((w, k) => k >= (DETERMINANTE_2712.test(ws[0]) ? 2 : 1) && temVerbo(w, soSufixo))
-function ladosDoAnd2712(o: string, quem: (t: string) => number[]): string[] {
+const antesDoVerbo = (ws: readonly string[]): number => (DETERMINANTE_2712.test(ws[0] ?? '') ? 2 : 1)
+const verboEm = (ws: readonly string[]): number => ws.findIndex((w, k) => k >= antesDoVerbo(ws) && temVerbo(w))
+function ladosDoAnd2712(o: string, quem: (t: string) => number[], acoes: readonly Set<string>[]): string[] {
   for (const m of o.matchAll(/\s+and\s+/giu)) {
     const a = o.slice(0, m.index), b = o.slice((m.index ?? 0) + m[0].length), qa = quem(a), qb = quem(b)
-    if (qa.length !== 1 || qb.length !== 1 || qa[0] === qb[0] || /\b(?:between|both|either)\b/iu.test(a)) continue
-    const de = (t: string): string[] => t.match(/[\p{L}'’-]+/gu) ?? [], ca = de(a), la = de(b), va = verboEm(ca), vb = verboEm(la, true)
-    if (!(DETERMINANTE_2712.test(la[0] ?? '') || /^\p{Lu}\p{Ll}/u.test(b)) || va < 0 || verboEm(la) < 0) continue
-    if (va === ca.length - 1 && (vb < 0 || vb > 4)) continue // "The old boys and a dog run": o "s" do fim pode ser plural, e aí o verbo é dos dois
+    if (qa.length !== 1 || qb.length !== 1 || qa[0] === qb[0]) continue
+    const de = (t: string): string[] => t.match(/[\p{L}'’-]+/gu) ?? [], ca = de(a), la = de(b), va = verboEm(ca), k0 = antesDoVerbo(la)
+    if (!(DETERMINANTE_2712.test(la[0] ?? '') || /^\p{Lu}\p{Ll}/u.test(b)) || va < 0) continue
+    const vb = la.findIndex((w, k) => k >= k0 && !/(?:ing|ed)$/iu.test(w) && acoes[qb[0]].has(raiz(w.toLowerCase())))
+    if (vb < 0 || (vb === la.length - 1 && vb > k0)) continue // no fim, com adjetivo antes, "locks" é a coisa e não a ação
+    if (va === ca.length - 1 && !/s$/iu.test(la[vb])) continue // "The old boys and a dog run": o "s" do fim pode ser plural, e aí o verbo é dos dois
     return [a, b]
   }
   return [o]
@@ -141,7 +145,8 @@ function ladosDoAnd2712(o: string, quem: (t: string) => number[]): string[] {
 export function pedacoDaParte2712(acao: string, pistas: readonly string[], qual: number): string | null {
   const alvos = pistas.map(raizes), so = alvos.map((a, i) => [...a].filter((w) => !alvos.some((b, j) => j !== i && b.has(w)))), meu: string[] = []
   const quem = (t: string): number[] => { const r = raizes(t); return so.flatMap((ws, i) => (ws.some((w) => r.has(w)) ? [i] : [])) }
-  for (const o of acao.split(/(?<=[,;.!?])\s+|(?<!\band)\s+(?=(?:and\s+)?(?:while|then)\s)/iu).flatMap((x) => ladosDoAnd2712(x, quem))) {
+  const acoes = pistas.map((p, i) => new Set((p.toLowerCase().match(/\p{L}{2,}ing(?!\p{L})/gu) ?? []).map(raiz).filter((w) => so[i].includes(w))))
+  for (const o of acao.split(/(?<=[,;.!?])\s+|(?<!\band)\s+(?=(?:and\s+)?(?:while|then)\s)/iu).flatMap((x) => ladosDoAnd2712(x, quem, acoes))) {
     const citadas = quem(o)
     if (!citadas.includes(qual)) continue
     if (citadas.length > 1) return null
