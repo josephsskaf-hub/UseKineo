@@ -6,12 +6,14 @@
 // fatura. No Business isso daria ~440 créditos de graça a quem subisse, gastasse e descesse antes da fatura (a descida
 // imediata devolve o rateio como crédito na Stripe). Este módulo fecha as duas pontas:
 //
-//   · SUBIDA para o Business (assinatura mensal ATIVA em Starter/Creator/Studio):
-//       a Stripe cobra AGORA (proration 'always_invoice' + payment_behavior 'error_if_incomplete': cartão recusado ou
-//       3DS pendente = nada muda, 402). A rota NÃO mexe no saldo. Os créditos (TIER_CREDITS.business − a maior cota já
-//       dada no mesmo período pago: lib/billing/cotaDoPeriodo2612.ts) só entram quando a FATURA DA TROCA está paga: o webhook (invoice.payment_succeeded,
-//       billing_reason 'subscription_update') chama applyBusinessUpgradeGrant, idempotente por troca
-//       (troca_business_granted:<assinatura>:<business_upgrade_at>).
+//   · SUBIDA (assinatura mensal ATIVA para um plano acima do que ela já teve neste mês): SUBIDA-MES-NOVO-2612, decidida
+//       pela CEO em 26/12, a mesma regra para todos os planos. Os nomes e as chaves ainda dizem "business", de quando só
+//       ele cobrava no dia. A Stripe cobra AGORA o plano novo cheio menos os dias que a pessoa não usou do antigo, e o mês
+//       novo começa hoje (billing_cycle_anchor 'now' + 'always_invoice' + 'error_if_incomplete': cartão recusado ou 3DS
+//       pendente = nada muda, 402). O plano e os créditos entram juntos quando a FATURA DA TROCA está paga, pela função do
+//       banco grant_purchase_2612: na própria resposta da rota e também no aviso da fatura (invoice.payment_succeeded,
+//       billing_reason 'subscription_update'), o que chegar primeiro, uma vez por troca
+//       (troca_business_granted:<assinatura>:<plano>:<business_upgrade_at>). Quantos: lib/billing/cotaDoPeriodo2612.ts.
 //   · DESCIDA do Business (para Studio/Creator/Starter): NUNCA imediata. A troca vira um Subscription Schedule que
 //       mantém o Business até o fim do período pago e entra no plano novo na renovação (proration 'none': nada é
 //       devolvido, nada é cobrado hoje, nenhum crédito é retirado). A renovação de sempre do webhook concede a cota do
@@ -26,8 +28,6 @@ import { createHash } from 'node:crypto'
 import type { CheckoutTier } from '@/lib/checkoutPricing'
 import { creditosDoPlano, creditosNaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import { regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
-import type { CreditosDaTroca } from '@/lib/billing/cotaDoPeriodo2612' // TROCA-SOBE-E-DESCE-2612
 
 export const TROCA_BUSINESS_TAG = 'KINEO-TROCA-BUSINESS-2026-10-10'
 export const TROCA_BUSINESS_VERSION = 'troca_business_v1'
@@ -87,12 +87,6 @@ export function businessSwitchDirection(from: unknown, to: unknown): BusinessSwi
   return null
 }
 
-/** A diferença de cota para o Business (nunca negativa): o máximo que uma subida concede depois da fatura paga. */
-export function businessUpgradeCredits(from: CheckoutTier, regra: RegraDoCredito = 'filme'): number {
-  const delta = Math.floor(creditosDoPlano(BUSINESS_TIER, regra)) - Math.floor(creditosDoPlano(from, regra))
-  return Number.isFinite(delta) && delta > 0 ? delta : 0
-}
-
 /**
  * TROCA-SOBE-E-DESCE-2612 — `at` = o instante, em segundos, da cobrança que a pessoa confirmou (é também o carimbo business_upgrade_at). A mesma confirmação enviada duas vezes = o mesmo pedido, e uma
  * cobrança. Cartão trocado = outra prévia, outro instante, outro pedido.
@@ -107,21 +101,20 @@ export function businessDowngradeIdempotencyKey(subscriptionId: string, target: 
 }
 
 /**
- * A metadata da assinatura na subida: a de sempre (tier/plan_credits — é dela que a renovação lê) + o carimbo da troca
- * que o webhook usa para conceder UMA vez (business_upgrade_from / business_upgrade_at / business_upgrade_credits).
+ * A metadata da assinatura na subida: a de sempre (tier/plan_credits — é dela que a renovação lê) + o carimbo da troca, que diz ao aviso da fatura quem subiu, de onde, quando e quantos créditos a tela
+ * prometeu (na regra com que a assinatura foi vendida).
  */
-export function businessUpgradeMetadata(existing: Record<string, string> | null | undefined, from: CheckoutTier, upgradeAtIso: string, troca?: CreditosDaTroca): Record<string, string> {
+export function businessUpgradeMetadata(existing: Record<string, string> | null | undefined, from: CheckoutTier, to: UpgradeTier, upgradeAtIso: string, credits: number): Record<string, string> {
   return {
     ...(existing ?? {}),
-    tier: BUSINESS_TIER,
-    plan_credits: String(creditosDoPlano(BUSINESS_TIER, lerRegraDoCredito(existing?.credit_rule))),
+    tier: to,
+    plan_credits: String(creditosDoPlano(to, lerRegraDoCredito(existing?.credit_rule))),
     plan_changed_from: from,
     plan_changed_at: upgradeAtIso,
     business_upgrade_from: from,
     business_upgrade_at: upgradeAtIso,
-    business_upgrade_credits: String(troca?.creditos ?? businessUpgradeCredits(from, lerRegraDoCredito(existing?.credit_rule))),
+    business_upgrade_credits: String(credits),
     business_upgrade_version: TROCA_BUSINESS_VERSION,
-    ...troca?.marca, // TROCA-SOBE-E-DESCE-2612
   }
 }
 
@@ -170,9 +163,9 @@ export function isOwnBusinessSchedule(metadata: Record<string, string> | null | 
   return metadata?.kineo_source === BUSINESS_SCHEDULE_SOURCE
 }
 
-/** Chave da concessão: UMA por troca (assinatura + carimbo da troca), nunca por entrega do webhook. */
-export function businessUpgradeGrantKey(subscriptionId: string, upgradeAtIso: string): string {
-  return `troca_business_granted:${subscriptionId}:${upgradeAtIso}`
+/** Chave da concessão: UMA por troca (assinatura, plano novo e carimbo da troca), nunca por entrega do webhook. */
+export function businessUpgradeGrantKey(subscriptionId: string, to: UpgradeTier, upgradeAtIso: string): string {
+  return `troca_business_granted:${subscriptionId}:${to}:${upgradeAtIso}`
 }
 
 /** uuid determinístico (sha256 da chave) — o mesmo desenho do razão da troca anual (lib/billing/annualSwitchCore.ts). */
@@ -181,176 +174,89 @@ export function businessLedgerId(key: string): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
-export type BusinessGrantDecision =
-  | { grant: false; reason: 'not_subscription_update' | 'not_business_upgrade' | 'no_charge' | 'invoice_before_upgrade' | 'no_credits' }
-  | {
-      grant: true; from: CheckoutTier; credits: number; soldBy: RegraDoCredito; upgradeAt: string; key: string; ledgerId: string
-      /** TROCA-SOBE-E-DESCE-2612 — a assinatura ainda está no Business. Aviso que chega depois da descida entrega os créditos pagos e não mexe no plano. */
-      stillBusiness: boolean
-    }
+export type UpgradeTier = CheckoutTier | typeof BUSINESS_TIER
+/** Uma subida que cobrou no dia, como a assinatura a guarda. `credits` está na regra com que ela foi vendida (`soldBy`). */
+export type ChargedUpgrade = { from: CheckoutTier; to: UpgradeTier; credits: number; soldBy: RegraDoCredito; upgradeAt: string; key: string; ledgerId: string }
+
+/** A última troca desta metadata foi uma subida cobrada no dia? null = não: descida, volta a um plano deste mês, teste, ou outra troca depois dela. */
+export function chargedUpgrade(sub: { id: string; metadata?: Record<string, string> | null }): ChargedUpgrade | null {
+  const meta = sub.metadata ?? {}
+  const from = meta.business_upgrade_from, to = meta.tier as UpgradeTier, upgradeAt = meta.business_upgrade_at
+  if (!isBusinessLadderTier(from) || !(to === BUSINESS_TIER || isBusinessLadderTier(to)) || !Number.isFinite(Date.parse(upgradeAt)) || meta.plan_changed_at !== upgradeAt) return null
+  const soldBy = lerRegraDoCredito(meta.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612
+  const cota = creditosDoPlano(to, soldBy), diferenca = cota - creditosDoPlano(from, soldBy)
+  if (diferenca <= 0) return null
+  // o número que a subida escreveu, até a cota inteira do plano. Sem ele, a diferença entre os dois planos
+  const escrito = /^\d{1,6}$/.test(meta.business_upgrade_credits ?? '') ? Number(meta.business_upgrade_credits) : diferenca
+  const key = businessUpgradeGrantKey(sub.id, to, upgradeAt)
+  return { from, to, credits: Math.max(0, Math.min(escrito, cota)), soldBy, upgradeAt, key, ledgerId: businessLedgerId(key) }
+}
+
+export type BusinessGrantDecision = { grant: false; reason: 'not_subscription_update' | 'not_business_upgrade' | 'invoice_of_another_change' } | { grant: true; upgrade: ChargedUpgrade }
 
 /**
- * O webhook pergunta: esta fatura paga é a cobrança de uma subida para o Business? Só concede se TODAS valem:
- *   billing_reason 'subscription_update' · metadata viva tier=business + business_upgrade_from da escada + carimbo
- *   business_upgrade_at · fatura com total > 0 (cobrança de verdade, não ajuste zerado) · fatura criada depois do carimbo
- *   (com folga de relógio). A chave é por troca: duas faturas da mesma troca nunca concedem duas vezes.
+ * O aviso pergunta: esta fatura paga é a cobrança de uma subida? billing_reason 'subscription_update' + o carimbo da subida + fatura criada na hora dela (da conta mostrada à cobrança passam no máximo
+ * 30 min, na rota change-plan, mais a folga de relógio dos dois lados). A chave é por troca: duas faturas da mesma troca nunca concedem duas vezes.
  * TROCA-SOBE-E-DESCE-2612 — as marcas são as da cópia que a própria fatura guardou quando foi fechada (`subscription_details`): quem subiu, de onde e quantos créditos. A metadata viva pode já ser
  * outra quando o aviso chega tarde; ela só vale para a fatura que não traz a cópia de uma subida.
  */
 export function businessUpgradeGrantDecision(input: {
   billingReason: string | null | undefined
-  invoice: { total?: number | null; created?: number | null; subscription_details?: { metadata?: Record<string, string> | null } | null }
+  invoice: { created?: number | null; subscription_details?: { metadata?: Record<string, string> | null } | null }
   subscription: { id: string; metadata?: Record<string, string> | null }
 }): BusinessGrantDecision {
   if (input.billingReason !== 'subscription_update') return { grant: false, reason: 'not_subscription_update' }
-  const daFatura = input.invoice.subscription_details?.metadata
-  const meta = (daFatura?.tier === BUSINESS_TIER && daFatura.business_upgrade_at ? daFatura : input.subscription.metadata) ?? {}
-  const from = meta.business_upgrade_from
-  const upgradeAt = meta.business_upgrade_at
-  const upgradeAtMs = typeof upgradeAt === 'string' ? Date.parse(upgradeAt) : NaN
-  if (meta.tier !== BUSINESS_TIER || !isBusinessLadderTier(from) || !Number.isFinite(upgradeAtMs)) {
-    return { grant: false, reason: 'not_business_upgrade' }
-  }
-  const total = typeof input.invoice.total === 'number' ? input.invoice.total : 0
-  if (!(total > 0)) return { grant: false, reason: 'no_charge' }
-  const createdMs = typeof input.invoice.created === 'number' ? input.invoice.created * 1000 : NaN
-  if (!Number.isFinite(createdMs) || createdMs < upgradeAtMs - BUSINESS_UPGRADE_SKEW_MS) return { grant: false, reason: 'invoice_before_upgrade' }
-  const soldBy = lerRegraDoCredito(meta.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612
-  // TROCA-SOBE-E-DESCE-2612 — o número que a subida escreveu na assinatura, já sem o que entrou antes neste período. Sem ele, a diferença entre os planos, que é também o teto.
-  const escrito = /^\d{1,6}$/.test(meta.business_upgrade_credits ?? '') ? Number(meta.business_upgrade_credits) : Infinity
-  const credits = Math.min(escrito, businessUpgradeCredits(from, soldBy))
-  if (credits <= 0) return { grant: false, reason: 'no_credits' }
-  const key = businessUpgradeGrantKey(input.subscription.id, upgradeAt as string)
-  return { grant: true, from, credits, soldBy, upgradeAt: upgradeAt as string, key, ledgerId: businessLedgerId(key), stillBusiness: input.subscription.metadata?.tier === BUSINESS_TIER }
+  const upgrade = chargedUpgrade({ id: input.subscription.id, metadata: input.invoice.subscription_details?.metadata }) ?? chargedUpgrade(input.subscription)
+  if (!upgrade) return { grant: false, reason: 'not_business_upgrade' }
+  const elapsed = (typeof input.invoice.created === 'number' ? input.invoice.created * 1000 : NaN) - Date.parse(upgrade.upgradeAt)
+  if (!(elapsed >= -BUSINESS_UPGRADE_SKEW_MS && elapsed <= 30 * 60 * 1000 + BUSINESS_UPGRADE_SKEW_MS)) return { grant: false, reason: 'invoice_of_another_change' }
+  return { grant: true, upgrade }
 }
 
-// ─── a concessão (o webhook chama; o banco entra por injeção, para o guardião executar com um banco de mentira) ─────
+// ─── a concessão (a rota e o webhook chamam; o banco entra por injeção, para o guardião executar com um banco de mentira) ─────
 
-type DbError = { code?: string; message?: string } | null
 type DbLike = {
   from(table: string): any // eslint-disable-line @typescript-eslint/no-explicit-any
+  rpc(name: string, args: Record<string, unknown>): any // eslint-disable-line @typescript-eslint/no-explicit-any
 }
-
-export type BusinessGrantResult =
-  | { status: 'granted'; creditsBefore: number; creditsAfter: number }
-  | { status: 'already_granted' }
-  | { status: 'concurrent' }
-  | { status: 'ambiguous'; creditsBefore: number; creditsAfter: number; creditsNow: number | null }
-
-const MAX_CAS_ATTEMPTS = 3
+export type BusinessGrantResult = { status: 'granted' | 'already_granted'; creditsBefore: number; creditsAfter: number } | { status: 'other_subscription' }
 
 /**
- * Concede os créditos da subida UMA vez, na ordem do razão da troca anual:
- *   (1) razão já existe com credits_granted=true → nada (reentrega da Stripe);
- *       razão pendente (credits_granted=false) → termina por compare-and-set no saldo de ANTES; saldo diferente do de
- *       antes e do de depois = ambíguo → não concede (não dobra), volta 'ambiguous' para o webhook avisar;
- *   (2) saldo lido; (3) RAZÃO gravado ANTES do saldo (id determinístico = a reserva; 23505 = outro pedido concede);
- *   (4) saldo por compare-and-set (eq video_credits = antes), com plano business; corrida com gasto = relê e tenta de
- *       novo (até 3); (5) marca credits_granted=true. Erro de banco = lança: o webhook devolve 500 e a Stripe reenvia.
+ * Concede a subida UMA vez, com a função do banco que as compras usam (grant_purchase_2612): plano, créditos e a marca desta troca entram numa transação só, com a linha da conta travada, sobre a
+ * conta que foi lida aqui. Um filme cobrado ou devolvido no meio faz ler de novo; o mesmo pedido outra vez encontra a marca. Erro de banco = lança: o webhook devolve 500 e a Stripe reenvia. O plano
+ * que entra é o que a assinatura tem agora: um aviso que chega depois de uma descida entrega os créditos pagos e não devolve o plano. A linha em `events` é só o registro para o painel.
  */
 export async function applyBusinessUpgradeGrant(db: DbLike, input: {
   userId: string
-  subscriptionId: string
-  invoiceId: string | null
-  amountPaid: number | null
-  currency: string | null
-  decision: Extract<BusinessGrantDecision, { grant: true }>
+  subscription: { id: string; customer?: string | { id: string } | null; metadata?: Record<string, string> | null }
+  upgrade: ChargedUpgrade
+  invoice?: { id?: string | null; amount_paid?: number | null; currency?: string | null } | null
   path: string
 }): Promise<BusinessGrantResult> {
-  const { decision } = input
-  const plano = decision.stillBusiness ? { plan: BUSINESS_TIER, is_pro: true } : {}
-  const ledger = await db.from('events').select('id, metadata').eq('id', decision.ledgerId).maybeSingle() as { data: { id: string; metadata: Record<string, unknown> | null } | null; error: DbError }
-  if (ledger.error) throw new Error(`ledger read failed: ${ledger.error.message ?? ledger.error.code ?? 'unknown'}`)
-  if (ledger.data) {
-    const record = (ledger.data.metadata ?? {}) as Record<string, unknown>
-    if (record.credits_granted === true) return { status: 'already_granted' }
-    return finishPendingBusinessGrant(db, input.userId, decision.ledgerId, record, plano)
+  const { upgrade, subscription, userId } = input
+  const customer = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id ?? null
+  for (let volta = 1; ; volta++) {
+    const { data: conta, error } = await db.from('profiles').select('video_credits, stripe_subscription_id, stripe_customer_id, plan, is_pro, credit_rule').eq('id', userId).maybeSingle()
+    const regra = regraGravada(conta?.credit_rule)
+    if (error || !conta || !regra) throw new Error(`profile read failed: ${error?.message ?? (conta ? 'credit rule unknown' : 'profile row missing')}`)
+    if (conta.stripe_subscription_id ? conta.stripe_subscription_id !== subscription.id : conta.stripe_customer_id && conta.stripe_customer_id !== customer) return { status: 'other_subscription' }
+    const plan = subscription.metadata?.tier === upgrade.to ? upgrade.to : conta.plan
+    const { data: feita, error: recusa } = await db.rpc('grant_purchase_2612', {
+      p_user: userId, p_seen: conta, p_rule: 'filme' /* não muda a regra da conta */, p_session: upgrade.key, p_subscription: subscription.id, p_customer: customer,
+      p_plan: plan, p_credits: creditosNaRegra(upgrade.credits, upgrade.soldBy, regra), p_tokens: plan === 'pro' ? 1 : 0,
+    })
+    if (!recusa && feita?.state === 'changed' && volta < 5) continue
+    if (recusa || (feita?.state !== 'granted' && feita?.state !== 'already')) throw new Error(`upgrade grant failed: ${recusa?.message ?? feita?.state ?? 'no confirmation'}`)
+    const creditsBefore = Number(feita.before ?? 0), creditsAfter = Number(feita.after ?? 0)
+    if (feita.state === 'already') return { status: 'already_granted', creditsBefore, creditsAfter }
+    const { error: semRegistro } = await db.from('events').insert({
+      id: upgrade.ledgerId, name: BUSINESS_UPGRADE_GRANTED_EVENT, user_id: userId, path: input.path, session_id: null,
+      metadata: {
+        tag: TROCA_BUSINESS_TAG, version: TROCA_BUSINESS_VERSION, grant_key: upgrade.key, stripe_subscription_id: subscription.id, stripe_invoice_id: input.invoice?.id ?? null, amount_paid: input.invoice?.amount_paid ?? null,
+        currency: input.invoice?.currency ?? null, from: upgrade.from, to: upgrade.to, business_upgrade_at: upgrade.upgradeAt, credits_delta: creditsAfter - creditsBefore, credits_before: creditsBefore, credits_after: creditsAfter, credits_granted: true,
+      },
+    })
+    if (semRegistro) console.error('[troca-business] grant recorded in the account and not in events:', upgrade.key, semRegistro.message)
+    return { status: 'granted', creditsBefore, creditsAfter }
   }
-
-  // KINEO-CREDITO-POR-SEGUNDO-2612 — a diferença é a da regra com que a assinatura foi vendida, e entra na unidade da conta que acabou de ser lida.
-  type Conta = { video_credits: number | null; credit_rule: string | null }
-  const naConta = (conta: Conta): number => {
-    const regra = regraGravada(conta.credit_rule)
-    if (!regra) throw new Error('profile read failed: credit rule unknown')
-    return creditosNaRegra(decision.credits, decision.soldBy, regra)
-  }
-  /** A unidade dos números do razão, quando não é a de hoje: quem termina um razão pendente só grava numa conta que ainda está nela. */
-  const naUnidade = (conta: Conta) => (conta.credit_rule ? { credit_rule: conta.credit_rule } : {})
-  const fresh = await db.from('profiles').select('video_credits, credit_rule').eq('id', input.userId).maybeSingle() as { data: Conta | null; error: DbError }
-  if (fresh.error || !fresh.data) throw new Error(`profile read failed: ${fresh.error?.message ?? 'profile row missing'}`)
-  let lida = fresh.data
-  let before = Math.max(0, Math.floor(Number(lida.video_credits ?? 0)))
-  let after = before + naConta(lida)
-  const baseMetadata: Record<string, unknown> = {
-    tag: TROCA_BUSINESS_TAG,
-    version: TROCA_BUSINESS_VERSION,
-    grant_key: decision.key,
-    stripe_subscription_id: input.subscriptionId,
-    stripe_invoice_id: input.invoiceId,
-    amount_paid: input.amountPaid,
-    currency: input.currency,
-    from: decision.from,
-    to: BUSINESS_TIER,
-    business_upgrade_at: decision.upgradeAt,
-  }
-  const inserted = await db.from('events').insert({
-    id: decision.ledgerId,
-    name: BUSINESS_UPGRADE_GRANTED_EVENT,
-    user_id: input.userId,
-    path: input.path,
-    session_id: null,
-    metadata: { ...baseMetadata, ...naUnidade(lida), credits_delta: after - before, credits_before: before, credits_after: after, credits_granted: false },
-  }) as { error: DbError }
-  if (inserted.error) {
-    if (inserted.error.code === '23505') return { status: 'concurrent' }
-    throw new Error(`ledger insert failed: ${inserted.error.message ?? inserted.error.code ?? 'unknown'}`)
-  }
-
-  for (let attempt = 1; attempt <= MAX_CAS_ATTEMPTS; attempt++) {
-    const upd = await sobreOLido(db.from('profiles')
-      .update({ video_credits: after, ...plano })
-      .eq('id', input.userId)
-      .eq('video_credits', before), { credit_rule: lida.credit_rule })
-      .select('id') as { data: unknown[] | null; error: DbError }
-    if (upd.error) throw new Error(`profile update failed: ${upd.error.message ?? upd.error.code ?? 'unknown'}`)
-    if (Array.isArray(upd.data) && upd.data.length > 0) {
-      await db.from('events').update({ metadata: { ...baseMetadata, ...naUnidade(lida), credits_delta: after - before, credits_before: before, credits_after: after, credits_granted: true, credits_granted_at: new Date().toISOString(), attempts: attempt } }).eq('id', decision.ledgerId)
-      return { status: 'granted', creditsBefore: before, creditsAfter: after }
-    }
-    // o saldo mudou entre a leitura e a escrita (a pessoa gastou): relê, regrava o razão com os números novos, tenta de novo
-    const again = await db.from('profiles').select('video_credits, credit_rule').eq('id', input.userId).maybeSingle() as { data: Conta | null; error: DbError }
-    if (again.error || !again.data) throw new Error(`profile re-read failed: ${again.error?.message ?? 'profile row missing'}`)
-    lida = again.data
-    before = Math.max(0, Math.floor(Number(lida.video_credits ?? 0)))
-    after = before + naConta(lida)
-    const remark = await db.from('events').update({ metadata: { ...baseMetadata, ...naUnidade(lida), credits_delta: after - before, credits_before: before, credits_after: after, credits_granted: false } }).eq('id', decision.ledgerId) as { error: DbError }
-    if (remark.error) throw new Error(`ledger re-mark failed: ${remark.error.message ?? 'unknown'}`)
-  }
-  throw new Error('profile balance kept changing; grant left pending in the ledger for the Stripe retry')
-}
-
-/** Razão pendente: compare-and-set no saldo de ANTES; já no de DEPOIS = só marca; outro saldo = ambíguo (não concede). */
-async function finishPendingBusinessGrant(db: DbLike, userId: string, ledgerId: string, record: Record<string, unknown>, plano: Record<string, unknown>): Promise<BusinessGrantResult> {
-  const before = record.credits_before
-  const after = record.credits_after
-  if (typeof before !== 'number' || typeof after !== 'number') {
-    return { status: 'ambiguous', creditsBefore: Number(before) || 0, creditsAfter: Number(after) || 0, creditsNow: null }
-  }
-  const upd = await sobreOLido(db.from('profiles')
-    .update({ video_credits: after, ...plano })
-    .eq('id', userId)
-    .eq('video_credits', before), { credit_rule: record.credit_rule ?? null })
-    .select('id') as { data: unknown[] | null; error: DbError }
-  if (upd.error) throw new Error(`profile update failed: ${upd.error.message ?? upd.error.code ?? 'unknown'}`)
-  let granted = Array.isArray(upd.data) && upd.data.length > 0
-  let now: number | null = null
-  if (!granted) {
-    const read = await db.from('profiles').select('video_credits').eq('id', userId).maybeSingle() as { data: { video_credits: number | null } | null; error: DbError }
-    if (read.error) throw new Error(`profile read failed: ${read.error.message ?? 'unknown'}`)
-    now = read.data ? Number(read.data.video_credits) : null
-    granted = now === after
-    if (!granted) return { status: 'ambiguous', creditsBefore: before, creditsAfter: after, creditsNow: now }
-  }
-  await db.from('events').update({ metadata: { ...record, credits_granted: true, credits_granted_at: new Date().toISOString(), credits_granted_on_retry: true } }).eq('id', ledgerId)
-  return { status: 'granted', creditsBefore: before, creditsAfter: after }
 }
