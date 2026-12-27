@@ -6,7 +6,7 @@ import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import { celular, useEmCena, useMovimento } from './emCena'
 
-const doTipo = (tipo: ShowcaseKind) => CENAS_ZERO.filter(c => c.tipo === tipo)
+const doTipo = (lista: readonly CenaZero[], tipo: ShowcaseKind) => lista.filter(c => c.tipo === tipo)
 
 const comecaEm = (cenas: CenaZero[], nome?: string) => { const i = cenas.findIndex(c => c.nome === nome); return i > 0 ? [...cenas.slice(i), ...cenas.slice(0, i)] : cenas }
 
@@ -105,7 +105,7 @@ export type CampoDoPalco = {
 
 /** A primeira tela: as cenas que trocam sozinhas, as miniaturas, as abas e a caixa de vidro. Quem chama traz o texto e o envio.
  *  A home usa em Abertura.tsx; as páginas de busca, em components/seo/AberturaDaPagina.tsx. */
-export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios }: {
+export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios, lista = CENAS_ZERO }: {
   signedIn: boolean
   play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
   tipoInicial?: ShowcaseKind
@@ -113,6 +113,8 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
   abre?: string
   /** Só nas páginas que abrem com uma série: ocupa a aba inicial. */
   episodios?: readonly EpisodioDoPalco[]
+  /** As cenas da tela, das duas abas. A home manda a dela (cenasDaHome). */
+  lista?: readonly CenaZero[]
 }) {
   const t = useTextoZero()
   const raiz = useRef<HTMLElement>(null)
@@ -124,7 +126,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
   const [foco, setFoco] = useState(false)
   const [saindo, setSaindo] = useState<CenaZero | null>(null)
   // A cena que está na tela. A escolhida só toma o lugar dela com a imagem pronta: até lá, a última fica.
-  const daAba = (qual: ShowcaseKind): readonly CenaZero[] => episodios && qual === tipoInicial ? episodios.map(e => e.cena) : comecaEm(doTipo(qual), abre)
+  const daAba = (qual: ShowcaseKind): readonly CenaZero[] => episodios && qual === tipoInicial ? episodios.map(e => e.cena) : comecaEm(doTipo(lista, qual), abre)
   const inicial = daAba(tipoInicial)[0]
   const [naFrente, setNaFrente] = useState<CenaZero>(inicial)
   const [tocou, setTocou] = useState('')
