@@ -1,0 +1,81 @@
+execucao 52093639964 · tipos success · montagem failure
+
+## RESUMO
+total 196 · verdes 134 · novos 0 · vermelhos nos dois 62 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-atores-ia-1310.mjs
+test-ads-fiel-1510.mjs
+test-afiliado-por-post-1610.mjs
+test-close-real-1910.mjs
+test-emails-regiao-1310.mjs
+test-juiz-plano-0111.mts
+test-oferta-3h-0411.mjs
+test-planos-botao-no-topo-0712.mjs
+test-reserva-com-imagem-2011.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-anual-2mes-2026-10-08.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-events-identity-stamp.mjs
+test-juiz-ficha-2710.mjs
+test-juiz-still-2026-10-06.mjs
+test-recreate-trava-1011.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-em-alta-2610.mjs
+test-admin-leve-undo-2310.mjs
+test-ads-parede-2026-10-06.mjs
+test-juiz-estados-3010.mjs
+test-juiz-still-1410.mjs
+test-llm-fallback-2026-09-28.mjs
+test-checkout-clareza-1610.mjs
+test-clipes-2026-09-29.mjs
+test-ads-escolha-publico-2410.mjs
+test-afiliado-destino-1610.mjs
+test-home-clips-first-2026-10-05.mjs
+test-kit-bf-venda-2010.mjs
+test-remix-paginas-3110.mjs
+test-voz-conferida-2212.mts
+test-equipe-business-2026-10-10.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-brasil-volta-2026-10-03.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-kit-bf-contract-2810.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-pais-sem-gratis-1310.mjs
+test-regiao-paga-1011.mjs
+test-tela-nova-1011.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-admin-jornada-1510.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-servidor-2026-09-25.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-juiz-grade-1610.mjs
+test-pais-na-visita-0312.mjs
+test-regiao-filme-199-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-clipes-tres-2026-10-06.mjs
+test-black-friday-2026.mts
+test-ads-lote-1310.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-recreate-fila-revisao-1411.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ataque-checkout-3011.mts
+test-versao-60s-1310.mjs
+test-contador-voz-2026-09-28.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
