@@ -67,6 +67,39 @@ function restoDaAcao(cena: string, nucleo: string): string | null {
   return escolhido
 }
 
+// ═══ PLANO-SEM-ACAO-2712 — a ficha, o enquadramento e o reforço do assunto encheram as 410 letras, e a ação inteira ficou de fora: o plano foi ao motor só com "Main subject clearly visible in
+// frame: …". A devolução de cima não via, porque procura o meio da ação no fim do plano. Aqui: uma linha por cena, e uma linha em que não sobrou nada além de rótulo = a ação da cena volta, no lugar do reforço.
+const REFORCO = /\s*Main subject clearly visible in frame:[^.\n]*\.?/giu
+const ROTULOS: readonly RegExp[] = [
+  REFORCO,
+  /(?:Identity|Visible(?:, seen from behind)?|Place|Setting|Period setting|People|Cast|Lighting[^:.]{0,30}):[^.\n]*\.?/giu,
+  /Everyone shown has the natural features of [^.\n]*\.?/giu,
+  /(?:Photoreal|3D animated|Anime|Illustrated|Black and white noir) film\.?/giu,
+  /9:16 vertical framing\.?|Shot action:/giu,
+]
+/** Só palavras de câmera: "Tracking shot gliding alongside the subject, steady lateral travelling". "Wide shot of a deserted street" já mostra alguma coisa. */
+const DE_CAMERA = new Set(('a an the of on at in over with and until through this medium wide full long extreme close up closeup establishing low high angle tracking aerial overhead ground level rear three quarter top down clear well lit slow gentle smooth ' +
+  'shot view overview framing camera subject scene action moment final last frame seconds detail telling texture light shallow depth field rack focus centered clearly readable fully recognizable small looking following gliding alongside steady lateral travelling ' +
+  'push pull back tilt upward downward descending crane move moves motion moving keeps opening show described immediately first').split(' '))
+const soCamera = (f: string): boolean => { const w = f.toLowerCase().match(/\p{L}+/gu) ?? []; return w.length > 0 && w.every((x) => DE_CAMERA.has(x)) }
+const frasesDe = (t: string): string[] => { const fins = [...t.matchAll(FIM_DE_FRASE)].map((m) => (m.index ?? 0) + 1); return [...fins, t.length].map((f, i) => t.slice(i ? fins[i - 1] : 0, f).trim()).filter(Boolean) }
+const semRotulo = (t: string): string => frasesDe(ROTULOS.reduce((s, re) => s.replace(re, ' '), t)).filter((f) => !soCamera(f)).join(' ')
+/** A linha não diz o que acontece: tirados os rótulos, sobra no máximo uma palavra ("A door closes." já é ação). */
+export const planoSemAcao2712 = (nucleo: string): boolean => (semRotulo(nucleo).match(/\p{L}{3,}/gu) ?? []).length < 2
+const DA_MOLDURA = /^(?:Film visual medium:|Opening shot:|(?:stylized|photorealistic|hand-drawn|cinematic|anime)\b)/iu
+/** As frases da cena que contam a ação: sem o meio, o estilo, o enquadramento, o reforço e a moldura do fim. */
+function acaoDaCena(cena: string): string | null {
+  const boas: string[] = []
+  for (const f of frasesDe(cena.split(BARREIRA)[0].replace(REFORCO, ' '))) {
+    if (!f || DA_MOLDURA.test(f) || planoSemAcao2712(f)) { if (boas.length) break; continue }
+    const m = MOLDURA.exec(f), util = m ? f.slice(0, Math.max(f.lastIndexOf(',', m.index), 0)) : f
+    if ((util.match(/\p{L}{2,}/gu) ?? []).length >= 3) boas.push(util)
+    if (m || boas.join(' ').length > TETO_DO_RESTO || boas.length > FRASES_A_MAIS) break
+  }
+  const t = boas.join(' ').replace(/[\s,;:—–-]+$/u, '')
+  return t && t.length <= TETO_DO_RESTO * 2 && !/["“”«»<>@]|https?:/iu.test(t) ? t : null
+}
+
 /** Devolve ao texto do Gemini (cabeçalho + uma linha por plano) o fim da ação que o teto do Kling 4 cortou. Nunca lança; sem mudança = o mesmo texto. */
 export function acaoInteiraNoGemini2412(
   prompt: string, cenas: readonly string[],
@@ -90,7 +123,21 @@ export function acaoInteiraNoGemini2412(
       if (resto) achados.push({ linha: k, cena: quais[0], cabeca: m[1], nucleo, cauda: corte ? m[2].slice(corte.index) : '', resto })
     }
     const planos: number[] = []
+    if (linhas.length - 1 === acoes.length) for (let k = 1; k < linhas.length; k++) { // PLANO-SEM-ACAO-2712 — uma linha por cena: só aí se sabe de quem é o plano
+      const m = LINHA.exec(linhas[k]), corte = m ? FIM_DO_NUCLEO.exec(m[2]) : null
+      if (!m) return hoje
+      const nucleo = corte ? m[2].slice(0, corte.index) : m[2]
+      if (!planoSemAcao2712(nucleo)) continue
+      const acao = acaoDaCena(acoes[k - 1])
+      if (!acao) continue
+      const frente = nucleo.replace(REFORCO, '').replace(/[\s,;:]+$/u, ''), inteiro = `${frente}${frente && !/[.!?]$/u.test(frente) ? '.' : ''} ${acao}${/[.!?]$/u.test(acao) ? '' : '.'}${corte ? ` ${m[2].slice(corte.index)}` : ''}`.trim()
+      const limpa = (opcoes.limpar ?? ((p: string) => p))(inteiro)
+      if (!limpa?.trim() || /\n/.test(limpa)) continue
+      linhas[k] = m[1] + limpa
+      planos.push(k)
+    }
     for (const a of achados) {
+      if (planos.includes(a.linha)) continue
       if (achados.some((b) => b !== a && b.cena === a.cena)) continue // duas metades da mesma cena: devolver às duas repetiria a ação
       const acao = `${a.nucleo}${/^[,.;:!?]/u.test(a.resto) ? '' : ' '}${a.resto}`
       const inteiro = `${acao}${/[.!?]$/u.test(acao) ? '' : '.'}${a.cauda ? ` ${a.cauda}` : ''}`
