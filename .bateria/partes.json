@@ -1,0 +1,19 @@
+[
+ [
+  "test-recibo-duracao-2712.mjs",
+  "test-gpt-handoff.mjs"
+ ],
+ [
+  "test-ritmo-por-idioma-15s-2026-09-29.mjs",
+  "test-seedance-15s-2026-09-29.mjs"
+ ],
+ [
+  "test-seedance-15s-3x6-2026-09-29.mjs",
+  "test-contador-voz-2026-09-28.mjs"
+ ],
+ [
+  "test-trilha-15s-1610.mjs",
+  "test-contagem-fala-15s-2026-09-29.mjs",
+  "test-duracoes-curtas-todos-motores-2026-09-29.mjs"
+ ]
+]
