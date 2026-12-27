@@ -1,0 +1,63 @@
+execucao 52041314965 · tipos success · montagem success
+
+## RESUMO
+total 106 · verdes 74 · novos 0 · vermelhos nos dois 32 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-cartao-recusado-1510.mjs
+test-dunning-grace.mjs
+test-frente-0411.mjs
+test-kit-bf-contract-2810.mjs
+test-paginas-que-vendem-1210.mjs
+test-afiliados-40-2026-10-06.mjs
+test-ads-servidor-2026-09-25.mjs
+test-affiliate-payment-chain.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-b2b-bulk-page.mjs
+test-business-depois-da-amostra.mjs
+test-kids-venda-2010.mjs
+test-legenda-e-retomada-1012.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-plan-fit.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-regiao-filme-199-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-avulso-unico-3110.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-business-84-2026-10-09.mjs
+test-kids-sem-oferta-0411.mjs
+test-kit-bf-venda-2010.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-troca-business-2026-10-10.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-plan-fit.mjs
+   FAIL saved-session metadata rebuilds the verified engine
+   FAIL cancel return rebuilds the verified engine label
+   FAIL Plan Fit precedes the referral reward
+   FAIL public calculator exposes the three supported durations
+   FAIL public calculator exposes fast
+   FAIL public calculator exposes cinematic_kling
+   FAIL public calculator exposes cinematic_veo
+   FAIL public calculator keeps cinematic_s# behind the S#_PUBLIC switch (internal only)
+   FAIL public calculator renders Kineo # fallback
+   FAIL public handoff defaults to the lowest-cost engine
+   FAIL valid public handoff round-trips engine duration and cadence
+test-regiao-filme-199-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+
+## AUSENTES
+nenhum
