@@ -20,7 +20,7 @@ export const SONDA_LEITURA_TETO_POR_INSTANCIA = 20
 const URL_MAX = 600
 const CANONICA_MAX = 1200, NOME_MAX = 80, LOOK_MAX = 400
 
-export type PedidoDaSonda = { nome: string; tipo: FichaDePersonagem['tipo']; genero: FichaDePersonagem['genero']; canonica: string; lookPhrase: string; filmeFotorreal: boolean; semNome: boolean; seed: number }
+export type PedidoDaSonda = { nome: string; tipo: FichaDePersonagem['tipo']; genero: FichaDePersonagem['genero']; canonica: string; lookPhrase: string; filmeFotorreal: boolean; semNome: boolean; seed: number; /** KINEO-FOTO-COM-FICHA-2612 — a folha como no filme da casa: a história diz se é infantil ou de terror */ historia?: string | null }
 export type PedidoDeLeitura = { url: string; nome: string; tipo: FichaDePersonagem['tipo']; canonica: string; filmeFotorreal: boolean; aparencia?: true /* KINEO-FOTOS-QUE-COMBINAM-2612 — mede também o cabelo e a idade, como o filme em blocos */ }
 export type EstadoDaSonda = { ocupada: boolean; feitas: Set<string>; chamadas: number; leituras: number }
 export type AdmissaoDaSonda = 'ok' | 'nao_e_da_casa' | 'ocupada' | 'repetida' | 'teto'
@@ -76,7 +76,7 @@ export async function rodarSondaDaFolha(p: PedidoDaSonda, deps: {
   ler: (descricao: string, url: string) => Promise<ChamadaDaFolha>
 }): Promise<ResultadoDaSonda> {
   const ficha: FichaDePersonagem = { nome: p.nome, nucleo: p.nome, tipo: p.tipo, canonica: p.canonica, origem: 'autor', protagonista: true, genero: p.genero }
-  const prompt = promptDaFolha(ficha, { lookPhrase: p.lookPhrase }, p.semNome)
+  const prompt = promptDaFolha(ficha, { lookPhrase: p.lookPhrase }, p.semNome, typeof p.historia === 'string' ? { historia: p.historia } : null)
   const modoForma = formaNaSonda(), descricao = descricaoParaOJuiz(ficha), especie = especieDaDescricao(descricao, modoForma)
   const base = { prompt, descricao, especie, leitura: null, veredito: null }
   const falUrl = await deps.gerar(prompt, p.seed).catch(() => null)

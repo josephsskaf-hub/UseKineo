@@ -116,7 +116,7 @@ function fichaDeCrianca(f: Ficha, quem: 'girl' | 'boy' | 'child' | 'toddler', us
 // nomes inequívocos que a tabela da casa (elencoEpoca) não tem; lidos só aqui
 const MAIS_ELAS = new Set('maya lili aninha nina vera nora eva stella hazel violet scarlett victoria natalie katherine megan lauren amy karen lisa linda barbara nancy sandra monica veronica ingrid greta heidi claudia renata adriana carolina natalia irina olga svetlana tatiana'.split(' '))
 const MAIS_ELES = new Set('leo leonardo elias adam ryan kevin mark marcus eric victor hugo theo oscar henrique diogo andre ricardo eduardo jake luke nathan aaron andrew alexander anthony christopher brian jason jonathan joshua justin kyle mason nicholas patrick paul philip simon stephen steven timothy tyler walter finn hans klaus stefan sergei ivan dmitri vladimir ronaldo messi'.split(' '))
-function generoPeloNome(nome: string): 'man' | 'woman' | null {
+export function generoPeloNome(nome: string): 'man' | 'woman' | null { // KINEO-FOTO-COM-FICHA-2612 — a leitura da folha e a da foto usam a mesma lista de nomes
   const p = limpa(nome).split(' ')[0].toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
   return generoDoNome(nome) ?? (MAIS_ELAS.has(p) ? 'woman' : MAIS_ELES.has(p) ? 'man' : null)
 }

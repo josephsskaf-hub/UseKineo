@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { generateCinematicSceneStill } from '@/lib/hollywood/anchors'
+import { gerarStillOuRetrato2612 } from '@/lib/cinematic/folhaDoObjetoServer2612' // KINEO-FOTO-COM-FICHA-2612 — com `retrato: true`, a folha sai como no filme realista; sem ele, o pedido de sempre, para comparar os dois
 import { persistFastStill } from '@/lib/fastAiScene'
 import { formaNaSonda, lerAFolha } from '@/lib/cinematic/juizDaFolha2411'
 import { admitirSonda, chaveDaLeitura, chaveDaSonda, lerPedidoDaSonda, lerPedidoDeLeitura, liberarSonda, novoEstadoDaSonda, rodarLeituraDaSonda, rodarSondaDaFolha } from '@/lib/cinematic/sondaDaFolha2511'
@@ -36,11 +37,13 @@ export async function POST(req: NextRequest) {
   }
   const pedido = lerPedidoDaSonda(corpo)
   if (!pedido) return NextResponse.json({ erro: 'pedido_invalido' }, { status: 400 })
-  const admissao = admitirSonda(estado, user.email, chaveDaSonda(pedido))
+  const admissao = admitirSonda(estado, user.email, chaveDaSonda(pedido) + ((corpo as { retrato?: unknown }).retrato === true ? '|retrato' : ''))
   if (admissao !== 'ok') return NextResponse.json({ erro: admissao }, { status: RECUSA[admissao] ?? 400 })
   try {
-    const r = await rodarSondaDaFolha(pedido, {
-      gerar: (prompt, seed) => generateCinematicSceneStill({ scenePrompt: prompt, styleSuffix: '', seed, pollWindowMs: 25_000, aspect: '9:16' }),
+    const daCasa2612 = (corpo as { retrato?: unknown }).retrato === true, historia2612 = (corpo as { historia?: unknown }).historia // KINEO-FOTO-COM-FICHA-2612
+    const r = await rodarSondaDaFolha(daCasa2612 ? { ...pedido, historia: typeof historia2612 === 'string' ? historia2612.slice(0, 500) : '' } : pedido, {
+      gerar: (prompt, seed) => (corpo as { retrato?: unknown }).retrato === true ? gerarStillOuRetrato2612({ scenePrompt: prompt, styleSuffix: '', seed, pollWindowMs: 25_000, aspect: '9:16', casa2612: true })
+        : generateCinematicSceneStill({ scenePrompt: prompt, styleSuffix: '', seed, pollWindowMs: 25_000, aspect: '9:16' }),
       guardar: (url) => persistFastStill(url, 10_000),
       ler,
     })

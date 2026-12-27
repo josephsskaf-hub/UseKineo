@@ -11,5 +11,5 @@ export async function julgarStillAdsV2(input: { plan: AdsV2StoredPlan | null; ki
   filme.regeracoesRestantes = 0
   return julgarStillDoFilme({ indice: input.indice, url: input.url, mostra: quality.prompt,
     fala: input.plan?.narration ?? '', prompt: quality.prompt, seed: 0, referencia: quality.referencia },
-    { ...dependencies, filme, fichas: quality.elenco, maxRegeracoesCena: 0, gerarStill: async () => null })
+    { ...dependencies, filme, fichas: quality.elenco, mesmoRosto: true /* KINEO-FOTO-COM-FICHA-2612 — a referência é o retrato do ator */, maxRegeracoesCena: 0, gerarStill: async () => null })
 }
