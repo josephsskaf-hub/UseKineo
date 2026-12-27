@@ -1,7 +1,7 @@
 // REFAZER-PEDACO-2612 — o filme longo é feito de pedaços de até 15 s. Quando um só saiu errado, o dono refaz esse pedaço e a montagem volta com a mesma voz, a mesma legenda, a mesma música e os outros clipes.
 // Um pedaço custa US$ 1,31; o filme de 60 s inteiro, US$ 5,24 mais as fotos. Só filme da própria conta do dono. O filme original e a Library ficam como estão: o novo é outra linha.
 // Aqui só as regras; a rede, o banco e os arquivos ficam em app/api/admin/refazer-pedaco/route.ts.
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { trocarClipe } from '@/lib/freeRedo/core'
 import { fonteSemMarca } from '@/lib/copiaLimpa0712'
 
@@ -24,6 +24,9 @@ export function montagemDoPedaco2612(source: Record<string, unknown>, antigo: st
   if (!r.trocados) return { recusa: 'clipe_nao_esta_na_montagem' }
   return { source: fonteSemMarca(r.source)?.source ?? r.source }
 }
+
+/** A anotação da remontagem tem o mesmo id para o mesmo pedaço comprado: duas perguntas ao mesmo tempo, ou uma resposta que se perdeu, nunca mandam montar duas vezes. */
+export const idDaRemontagem2612 = (dono: string, pedido: string): string => createHash('sha256').update(`refazer-pedaco:${dono}:${pedido}`).digest('hex').slice(0, 32).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, '$1-$2-8$3-8$4-$5')
 
 export type PassoDoPedaco2612 =
   | { passo: 'clipe'; video: string; render: string; bloco: number; modelo: string; pedido: string; antigo: string }
