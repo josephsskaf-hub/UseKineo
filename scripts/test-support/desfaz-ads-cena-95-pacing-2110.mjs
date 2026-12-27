@@ -24,7 +24,22 @@ export const CENA95_PACING_NEW = Object.freeze([
   "scripts/test-support/desfaz-ads-cena-95-pacing-2110-fontes.json",
   "scripts/test-support/desfaz-ads-cena-95-pacing-2110.mjs"
 ])
+// Somente a fotografia histórica do prazo do chamador. O arquivo completo
+// e o resultado precisam bater com os dois commits, inclusive fora do trecho.
+export function semMusicaAds2712(texto, file) {
+  if (typeof texto !== 'string' || String(file).replace(/\\/g, '/') !== 'lib/ads/v2Advance.ts') return texto
+  const lf = texto.replace(/\r\n/g, '\n')
+  const sha2712 = t => createHash('sha256').update(t).digest('hex')
+  if (sha2712(lf) !== 'b7cc9d292381553700f35ae35c0d949220bb038c7123116d4b21e018168dc5b6') return texto
+  const delta = "  // MUSICA-ADS-2712. O áudio do apresentador pode estar no próprio vídeo.\n  // A Cena 95 tem sempre locução ou fala nativa e mantém a montagem original.\n  if (musicUrl && order.narration === false && !voiceUrl && !order.voice_url && !presenterRow && !presenterSource && !plan.presenter && !plan.cena) {\n    try {\n      const { ajustarTrilhaDoAnuncio2712 } = await import('@/lib/ads/musicaNoPonto2712')\n      source = await ajustarTrilhaDoAnuncio2712(admin, order, musicUrl, source)\n    } catch { /* a trilha original continua disponível */ }\n  }\n"
+  if (lf.split(delta).length !== 2) throw Error('musica-ads-2712: trecho ausente ou repetido')
+  const base = lf.replace(delta, '')
+  if (sha2712(base) !== '21c7188caa0888dd61daf20903c63a8866bd49f6eb3eb81423aaca2fbc3e62c1') throw Error('musica-ads-2712: base divergente')
+  return texto.includes('\r\n') ? base.replace(/\n/g, '\r\n') : base
+}
+
 export function semAdsCena95Pacing2110(texto, file) {
+  texto = semMusicaAds2712(texto, file)
   texto = semK4Sempre0511(texto, file)
   texto = semQualidadeElenco2910(texto, file) // KINEO-QUALIDADE-REGRESSOES-2910 — remove only the exact reviewed newer delta, before idiomas/pacing hashes; original assertions/mutants stay unchanged.
   texto = semConsertos2710(texto, file) // KINEO-CONSERTOS-2710

@@ -71,3 +71,13 @@ assert.ok(v2.slice(pos - 340, pos).includes('!presenterRow && !presenterSource &
 assert.ok(!readFileSync('lib/ads/cena/runtime95.ts', 'utf8').includes('ajustarTrilhaDoAnuncio2712'))
 assert.ok(readFileSync(alvo,'utf8').includes("redirect: 'error'"))
 console.log('OK · entrada na música dos anúncios · 6 e 8, fala, titular, bibliotecas, falhas e folga')
+
+import { semMusicaAds2712 } from './test-support/desfaz-ads-cena-95-pacing-2110.mjs'
+import { createHash } from 'node:crypto'
+const advance = 'lib/ads/v2Advance.ts'
+assert.equal(createHash('sha256').update(semMusicaAds2712(v2, advance).replace(/\r\n/g, '\n')).digest('hex'), '21c7188caa0888dd61daf20903c63a8866bd49f6eb3eb81423aaca2fbc3e62c1')
+for (const edit of [v2 + '// mudança', v2.replace('!plan.presenter && !plan.cena','!plan.presenter && true'), v2.replace('advanceCenaOrder(admin, order, deadlineMs)', 'advanceCenaOrder(admin, order)')]) {
+  assert.notEqual(edit, v2)
+  assert.equal(semMusicaAds2712(edit, advance), edit)
+}
+assert.equal(semMusicaAds2712(v2, 'outro'), v2)
