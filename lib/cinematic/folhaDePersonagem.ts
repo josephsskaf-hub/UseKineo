@@ -505,10 +505,20 @@ export function poseDaFolha0412(ficha: Pick<FichaDePersonagem, 'tipo' | 'nome' |
   return 'Full body visible in its natural character proportions and neutral relaxed pose, facing the camera, centered, plain light grey studio background, soft even lighting, '
 }
 
+// COISA-COM-ROSTO-2612 — "the star, a star … natural character proportions, facing the camera" saiu um menino: "star" também é gente famosa, e a pose pedia um corpo. Quando quem age na história é uma
+// coisa, a folha diz que a coisa é o corpo inteiro. Só a folha: os planos e o crítico seguem com a ficha de sempre.
+const COISA_COM_ROSTO_2612 = /^(?:star|moon|sun|cloud|raindrop|snowflake|leaf|flower|tree|mushroom|rock|stone|pebble|wave|bubble|seed|acorn|candle|lantern|lamp|kite|balloon|book|clock|umbrella|pencil|crayon|sock|teapot|car|train|truck|boat|plane|rocket)$/
+export function coisaNaFolha2612(ficha: Pick<FichaDePersonagem, 'tipo' | 'nucleo' | 'canonica'>): string {
+  const n = limpa(ficha.nucleo).toLowerCase().split(' ').pop() ?? ''
+  if (ficha.tipo !== 'criatura' || !COISA_COM_ROSTO_2612.test(n) || /anthropomorphic|(?<![\p{L}])face(?![\p{L}])/iu.test(ficha.canonica)) return ''
+  return `The character is a ${n === 'star' ? 'star shape with five points' : `${n} shape`} with a small cute face on it: the ${n} itself is the whole body, no human body, no person. `
+}
+
 export function promptDaFolha(ficha: FichaDePersonagem, look: Pick<StyleAnchor, 'lookPhrase'> | null | undefined, semNome = false /* KINEO-FICHA-SEM-NOME-2511 */): string {
   const lookPhrase = limpa(look?.lookPhrase ?? 'photorealistic, ultra-detailed')
   return (
     `Character reference sheet, exactly one character, nobody else: ${semNome ? canonicaSemNome(ficha) : ficha.canonica}. ` +
+    coisaNaFolha2612(ficha) +
     poseDaFolha0412(ficha) +
     `${lookPhrase}, sharp focus, no text, no letters, no watermark, no logo, one single frame, no split screen, no collage`
   )

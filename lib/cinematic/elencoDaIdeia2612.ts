@@ -109,13 +109,16 @@ export function semObjetoDaHistoria2612<F extends Pick<FichaDePersonagem, 'nome'
 const DIZER = '(?:exclaim|say|shout|whisper|yell|cry(?:\\s+out)?|call(?:\\s+out)?|ask|declare|murmur|mutter|scream|announce|repl[yi]|answer|beg|plead|roar|sing|utter|speak|laugh)(?:s|es|ing|ed|d)?|cries(?:\\s+out)?|crying(?:\\s+out)?|cried(?:\\s+out)?|says|said|replies|replied|mouthing|mouths|with\\s+the\\s+words?'
 const ASPAS = '(?:"[^"\\n]{1,200}"|“[^”\\n]{1,200}”|«[^»\\n]{1,200}»|(?<=[\\s,:(])[\'‘](?=\\p{L})[^\\n]{1,160}?[.!?,…][\'’](?![\\p{L}]))'
 const COM_VERBO = new RegExp('(?:,\\s*|\\s+)(?:(?:and|while|as\\s+(?:he|she|it|they))\\s+)?(?:(?:he|she|it|they)\\s+)?(?:\\p{L}+ly\\s+)?(?:' + DIZER + ')\\s*[,:]?\\s*' + ASPAS + '([.!?])?', 'giu'), SO_A_FALA = new RegExp('(?:,\\s*|:\\s*|\\s+)' + ASPAS + '(?=\\s*(?:[.,;!?]|$|\\p{Lu}))([.!?])?', 'gu')
+/** ASPAS-DA-FICHA-2612 — `Nilo, exactly as the author wrote: "pequeño zorro"`: aspas da descrição, nunca fala. Sem elas a foto de referência nascia só do nome, e o bicho saía outro. */
+const DESCRICAO_ENTRE_ASPAS_2612 = /(?<=exactly as the author wrote:\s?)"[^"\n]*"/gu
 /** No filme narrado ninguém fala: "exclaiming, 'Master!'" sai, e o gesto fica. Texto escrito em objeto ("a sign that says…") tem regra própria e passa. */
-export function semFalaNaCena2612(cena: string): string {
-  if (!/["“«'‘]/u.test(cena) || /(?<![\p{L}])(?:sign|label|letter|note|poster|banner|book|page|screen|headline|title|plaque|card)s?\s+(?:that\s+)?(?:say|read|show)/iu.test(cena)) return cena
+export function semFalaNaCena2612(cenaInteira: string): string {
+  const descricoes: string[] = [], cena = cenaInteira.replace(DESCRICAO_ENTRE_ASPAS_2612, (m) => `\u0002${descricoes.push(m) - 1}\u0002`), volta = (t: string) => t.replace(/\u0002(\d+)\u0002/gu, (_m, i: string) => descricoes[Number(i)])
+  if (!/["“«'‘]/u.test(cena) || /(?<![\p{L}])(?:sign|label|letter|note|poster|banner|book|page|screen|headline|title|plaque|card)s?\s+(?:that\s+)?(?:say|read|show)/iu.test(cena)) return cenaInteira
   // "He whispers 'run' to the boy": sem o verbo a frase fica sem gesto. A frase só ganha ponto quando acaba ali: "whispers "Wait!" and grabs his hand" continua
   const fecho = (p: string | undefined, antes: string, resto: string) => p ?? (/^\s*(?:$|\p{Lu})/u.test(resto) && antes.trim() && !/[.!?]\s*$/u.test(antes) ? '.' : '')
   const t = cena.replace(COM_VERBO, (m: string, p: string | undefined, i: number, toda: string) => (/^\s*[,]|^\s*(?:and|while|as)\s|ing\b/iu.test(m.split(/["“«'‘]/u)[0]) ? (/^\s*,.*ing\b/iu.test(m.split(/["“«'‘]/u)[0]) && /^\s*,/u.test(toda.slice(i + m.length)) ? '\u0001' : '') : ' gestures') + fecho(p, toda.slice(0, i), toda.slice(i + m.length))).replace(SO_A_FALA, (m: string, p: string | undefined, i: number, toda: string) => fecho(p, toda.slice(0, i), toda.slice(i + m.length))).replace(/\u0001\s*,/gu, '') // "The crowd, screaming "Help!", runs": as duas vírgulas saem
-  return t === cena ? cena : t.replace(/\.(?=\s*[,.;])/gu, '').replace(/\s+(?=[.,;!?])/gu, '').replace(/([.!?])(?:\s*[.,])+/gu, '$1').replace(/[^\S\n]{2,}/gu, ' ')
+  return t === cena ? cenaInteira : volta(t.replace(/\.(?=\s*[,.;])/gu, '').replace(/\s+(?=[.,;!?])/gu, '').replace(/([.!?])(?:\s*[.,])+/gu, '$1').replace(/[^\S\n]{2,}/gu, ' '))
 }
 
 /** O elenco sem quem a história nega e com a ficha inventada sem o objeto dela. */
