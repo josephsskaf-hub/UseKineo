@@ -20,6 +20,7 @@ export const K4_PRAZO_DO_ENCAIXE_MS = 30_000
 /** KINEO-RESERVA-GRATIS-1911 (b) [CEO 19/11] — resposta vazia ou reprovada do modelo gasta a rodada em vez de desistir (lib/kling4TrialReserva1911.ts). false = o de antes. */
 export const K4_ENCAIXE_INSISTE_1911: boolean = false // DESLIGADO (revisão da CEO 19/11): a régua encaixeServe aprova fecho estragado; ligar só com a régua endurecida
 const MIN_PALAVRAS_POR_CENA = 3
+const PASSOU_DO_PRAZO = Symbol('prazo')
 const FIM_DE_FRASE = /[.!?…؟۔।。！？]["'”’»)\]]*\s*$/u
 
 const palavrasDe = (t: string) => (t.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
@@ -124,7 +125,7 @@ export function separarOFecho(falas: readonly string[], fecho: string): { entrad
 export interface EncaixeK4 {
   falas: string[]
   fala: FalaK4
-  rastro: { de: { palavras: number; segundos: number | null }; para: { palavras: number; segundos: number | null }; rodadas: number }
+  rastro: { de: { palavras: number; segundos: number | null }; para: { palavras: number; segundos: number | null }; rodadas: number; /** FALA-QUE-CABE-2712 — a versão que ficou saiu das frases inteiras, sem modelo */ por_frases?: true }
 }
 
 const LER_CENAS = (o: unknown): string[] | null => {
@@ -166,6 +167,10 @@ export async function encaixarFalaNoKling4(a: {
   reguaDoFecho?: boolean
   /** Include only coarse reason codes. Does not enable retries. */
   diagnostic?: boolean
+  /** FALA-QUE-CABE-2712 — frases inteiras, sem modelo, quando a resposta dele não serve (lib/cinematic/cortarPorFrases2712). `ultima`: a rodada em que uma cena pode ficar sem a frase dela. Ausente = desiste, como antes. */
+  semModelo?: (falas: readonly string[], segundos: number, ultima: boolean) => string[] | null
+  /** FALA-QUE-CABE-2712 — a pessoa escreveu parte desta fala: o modelo não mexe nela, só as frases nossas podem sair. */
+  soSemModelo?: boolean
 }): Promise<EncaixeK4 | null> {
   const agora = a.agora ?? Date.now
   const inicio = agora()
@@ -173,6 +178,13 @@ export async function encaixarFalaNoKling4(a: {
   let errorCode = 'indisponivel'
   const encurtar = a.encurtar ?? ((falas, alvo) => encurtarFalas(falas, alvo, a.language, {}, code => { errorCode = code }))
   const conta = (l: readonly string[]) => l.reduce((n, f) => n + narrationWordCount(f, a.language), 0)
+  // FALA-QUE-CABE-2712 — com a rede das frases são até três voltas: o prazo vale para cada espera, e a resposta que chega tarde não entra
+  const noPrazo = async <T>(espera: Promise<T>): Promise<T> => {
+    if (!a.semModelo) return espera
+    let relogio: ReturnType<typeof setTimeout> | undefined
+    const estouro = new Promise<never>((_, nao) => { relogio = setTimeout(() => nao(PASSOU_DO_PRAZO), Math.max(0, prazo - (agora() - inicio))) })
+    try { const r = await Promise.race([espera, estouro]); if (agora() - inicio >= prazo) throw PASSOU_DO_PRAZO; return r } finally { clearTimeout(relogio) }
+  }
   try {
     const falha = (motivo: MotivoDoEncaixe, detalhe?: Record<string, unknown>): null => { try { a.aoFalhar?.(motivo, detalhe) } catch { /* o relato nunca derruba o filme */ } return null } // KINEO-K4-ENCAIXE-MOTIVO-1111
     if (a.fala.seconds === null) return falha('sem_medida')
@@ -186,27 +198,33 @@ export async function encaixarFalaNoKling4(a: {
       const sep1911 = a.reguaDoFecho ? separarOFecho(atuais, fecho1911) : null // KINEO-REGUA-DO-FECHO-1911 — o fecho não vai ao modelo
       const alvo1911 = sep1911 ? alvo - narrationWordCount(fecho1911, a.language) : alvo
       if (sep1911 && alvo1911 < sep1911.entrada.length * MIN_PALAVRAS_POR_CENA) return falha('fecho_nao_cabe', { rodada, alvo }) // KINEO-REGUA-DO-FECHO-1911
-      const novas = sep1911 ? await encurtar(sep1911.entrada, alvo1911).then((x) => (x ? sep1911.colar(x) : null)) : await encurtar(atuais, alvo)
+      // FALA-QUE-CABE-2712 — a resposta do modelo que não serve, e a última volta, passam às frases inteiras: nada é escrito, então não há o que a régua do modelo conferir
+      const ultima = rodada === K4_RODADAS_DO_ENCAIXE, porFrases = () => a.semModelo?.(atuais, segundos, ultima) ?? null
+      let inteiras = a.soSemModelo || ultima ? porFrases() : null
+      const doModelo = inteiras || a.soSemModelo ? null : sep1911 ? await noPrazo(encurtar(sep1911.entrada, alvo1911)).then((x) => (x ? sep1911.colar(x) : null)) : await noPrazo(encurtar(atuais, alvo))
+      if (!inteiras && !a.soSemModelo && !ultima && (!doModelo || !encaixeServe(atuais, doModelo, a.language))) inteiras = porFrases()
+      const novas = inteiras ?? doModelo
       // KINEO-RESERVA-GRATIS-1911 (b) — resposta vazia ou reprovada gasta a rodada e o modelo é chamado de novo com o MESMO texto (antes desistia na 1ª;
       // 5bc6d6b9 e defd272c, 12-13/11). Na última rodada, a desistência de sempre. A régua e a voz continuam decidindo.
       const insiste = (a.insiste ?? K4_ENCAIXE_INSISTE_1911) && rodada < K4_RODADAS_DO_ENCAIXE
       if (!novas) { if (insiste) continue; return falha('encurtar_sem_texto', { rodada, alvo, ...(a.diagnostic && { porque: errorCode }) }) } // KINEO-K4-ENCAIXE-MOTIVO-1111
       if (a.reguaDoFecho && !fechoPreservado(atuais, novas)) { if (insiste) continue; return falha('fecho_alterado', { rodada, alvo }) } // KINEO-REGUA-DO-FECHO-1911 — o fecho de antes, palavra por palavra
-      if (!encaixeServe(atuais, novas, a.language)) { if (insiste) continue; return falha('encurtado_reprovado', { rodada, alvo, palavras: conta(novas), ...((a.diagnostic || (a.insiste ?? K4_ENCAIXE_INSISTE_1911)) ? { porque: porQueOEncaixeNaoServe(atuais, novas, a.language) ?? 'outra' } : {}) }) } // KINEO-K4-ENCAIXE-MOTIVO-1111 · KINEO-RESERVA-GRATIS-1911 (b): + a regra que reprovou
-      const medida = await a.medir(novas.join(' '))
+      if (!inteiras && !encaixeServe(atuais, novas, a.language)) { if (insiste) continue; return falha('encurtado_reprovado', { rodada, alvo, palavras: conta(novas), ...((a.diagnostic || (a.insiste ?? K4_ENCAIXE_INSISTE_1911)) ? { porque: porQueOEncaixeNaoServe(atuais, novas, a.language) ?? 'outra' } : {}) }) } // KINEO-K4-ENCAIXE-MOTIVO-1111 · KINEO-RESERVA-GRATIS-1911 (b): + a regra que reprovou
+      const medida = await noPrazo(a.medir(novas.join(' ')))
       if (medida.seconds === null) return falha('remedida_falhou', { rodada }) // KINEO-K4-ENCAIXE-MOTIVO-1111
       if (medida.cabe) {
         if (medida.seconds < K4_PISO_DO_ENCAIXE_SEGUNDOS) return falha('curto_demais', { rodada, segundos: medida.seconds }) // KINEO-K4-ENCAIXE-MOTIVO-1111
         return {
           falas: novas, fala: medida,
-          rastro: { de: { palavras: conta(a.falas), segundos: a.fala.seconds }, para: { palavras: conta(novas), segundos: medida.seconds }, rodadas: rodada },
+          rastro: { de: { palavras: conta(a.falas), segundos: a.fala.seconds }, para: { palavras: conta(novas), segundos: medida.seconds }, rodadas: rodada, ...(inteiras ? { por_frases: true as const } : {}) },
         }
       }
       atuais = novas
       segundos = medida.seconds
     }
     return falha('rodadas_esgotadas', { segundos }) // KINEO-K4-ENCAIXE-MOTIVO-1111
-  } catch {
+  } catch (e) {
+    if (e === PASSOU_DO_PRAZO) { try { a.aoFalhar?.('prazo') } catch { /* nunca derruba */ } return null } // FALA-QUE-CABE-2712
     console.warn('[kling4-trial] KINEO-K4-SEMPRE-0511 encurtar falhou')
     try { a.aoFalhar?.('erro', { porque: 'excecao' }) } catch { /* nunca derruba */ } // KINEO-K4-ENCAIXE-MOTIVO-1111
     return null

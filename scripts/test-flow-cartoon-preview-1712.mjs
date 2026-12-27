@@ -35,14 +35,17 @@ assert.equal(await condense({...options,promptDoPedido:fixture}),prior.roteiro)
 assert.equal(await condense({...options,faladoPedido2511:true}),prior.roteiro)
 assert.ok(prior.palavrasDepois > options.events[0].metadata.words_after)
 
-const speechStart=route.indexOf('      if (porta0212 && verbatim) return fala')
+const speechStart=route.indexOf('      if (!aberta2212) { if (porta0212 && verbatim) return fala }')
 const speechEnd=route.indexOf('      const encaixe = await encaixarFalaNoKling4({',speechStart)
 assert.ok(speechStart>0 && speechEnd>speechStart)
 // KINEO-FALA-LONGA-GRATIS-2212 — nosso2212 = script written by OUR writer for this account, proven on the server, first free film only.
-const preserve=readBlock('fala,porta0212,verbatim,verbatimDoCliente2011,nosso2212',route.slice(speechStart,speechEnd))
+// FALA-QUE-CABE-2712 — aberta2212 = a free film: the second free film no longer takes the paid shortcut. falaForte2712 = the same speech, a little faster, before refusing.
+const preserve=readBlock('fala,porta0212,verbatim,verbatimDoCliente2011,nosso2212,aberta2212=false,falaForte2712=x=>x',route.slice(speechStart,speechEnd))
 assert.equal(await preserve('approved',false,true,true,false),'approved')
 assert.equal(await preserve('approved',true,true,false,false),'approved')
 assert.equal(await preserve('approved',true,true,true,true),'approved')
+assert.equal(await preserve('second free film',true,true,false,false,true),undefined)
+assert.equal(await preserve('second free film, own words',true,true,true,false,true),'second free film, own words')
 assert.equal(await preserve('adaptable',false,false,false,false),undefined)
 // A labelled script (HOOK, [Pexels]) sent in AI mode is not the customer's literal text: it stays adaptable.
 assert.equal(await preserve('ai',false,true,false,false),undefined)

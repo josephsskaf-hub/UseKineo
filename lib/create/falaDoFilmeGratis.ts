@@ -10,6 +10,7 @@ import { parseSpeed } from '@/lib/scriptParser'
 import { K4_PASSO_REAL_MAIS_RAPIDO } from '@/lib/shortNarrationGuide'
 import { narrationWordCount, type NarrationLanguage } from '@/lib/textLanguage'
 import { segundosDaVoz2512, vozEnche2512 } from '@/lib/create/vozDeVerdade2512'
+import { falaQueCabeLigada2712 } from '@/lib/cinematic/falaQueCabe2712'
 
 /** A voz cabe no filme de 15 s até aqui (K4_TETO_MEDIDO_SEGUNDOS) e, com a fala 1,08x mais rápida, até o teto (GRATIS_TETO_DO_RITMO_S_2212). */
 export const GRATIS_CABE_S = 15.5
@@ -40,7 +41,8 @@ export interface FalaLongaDoGratis { segundos: number; palavras: number; palavra
 export function falaLongaDoGratis(texto: string, language: string): FalaLongaDoGratis | null {
   const s = falaEstimadaDoGratis(texto, language)
   if (s === null || s <= GRATIS_TETO_S) return null
-  const palavras = narrationWordCount(narracaoDoContador(texto).narration, language), cabem = palavrasNoRitmo(palavras, s)
+  // FALA-QUE-CABE-2712 — o aviso usa a voz mais rápida, para não dar alarme falso; o número que vai ao encurtador usa a do meio. Com a rápida, em 25/12 a tela pediu 33 palavras húngaras onde cabiam 25: a versão curta seria recusada outra vez
+  const palavras = narrationWordCount(narracaoDoContador(texto).narration, language), cabem = palavrasNoRitmo(palavras, falaQueCabeLigada2712() ? Math.max(s, segundosDaVoz2512(texto, language, 'meio') ?? 0) : s)
   return cabem === undefined ? null : { segundos: Math.round(s), palavras, palavrasQueCabem: cabem }
 }
 
@@ -62,5 +64,7 @@ export const LETRAS_POR_SEGUNDO_LIMITE = 17
 export function letrasEnchem(narracao: string, segundos: number, language?: string): boolean {
   if (language && vozEnche2512(narracao, language, segundos)) return true // fora do inglês, a medida da língua
   const fala = narracao.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(), letras = fala.match(/\p{L}/gu)?.length ?? 0
-  return letras > 0 && (fala.match(/\p{Script=Latin}/gu)?.length ?? 0) >= letras * 0.9 && fala.length / LETRAS_POR_SEGUNDO_LIMITE >= segundos
+  // FALA-QUE-CABE-2712 — lista de palavras soltas ("Tent. Rope. Lamp."): cada ponto final é uma pausa de 0,42 a 0,45 s na voz (três listas medidas em 27/12). Na prosa, com uma frase a cada 40 letras ou mais, nada soma.
+  const pontos = falaQueCabeLigada2712() ? Math.max(0, (fala.match(/[.!?…](?=\s|$)/g)?.length ?? 0) - Math.ceil(fala.length / 40)) : 0
+  return letras > 0 && (fala.match(/\p{Script=Latin}/gu)?.length ?? 0) >= letras * 0.9 && fala.length / LETRAS_POR_SEGUNDO_LIMITE + pontos * 0.4 >= segundos
 }

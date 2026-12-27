@@ -52,6 +52,7 @@ import {
   resolveTtsVoiceIdentity,
   lookupCachedVoiceover,
   prenderNaReserva2612, // VOZ-INGLES-TEMPO-2612
+  prenderNoTempo2712, // FALA-QUE-CABE-2712
   storeCachedVoiceover,
   predictTtsSecondsFromWords,
   type CachedVoiceoverEntry,
@@ -124,7 +125,8 @@ import { montagemFalada2511, conferirFala2511, type LinhaDeFala2511 } from '@/li
 import { conferirTrecho2412, emendaDaFalaLonga2412, falaLongaCompleta2412, lerMarcaDaFalaLonga2412, palavrasDoFilme2412, type EmendaDaFalaLonga2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
 import { semRotulosDaFala2611, falaPedidaNoClaim2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-PARA-CLIENTE-2611 (1) e (4)
 import { gravarConferenciaDaFala2511 } from '@/lib/cinematic/claim' // KINEO-FALA-DOS-PERSONAGENS-2511
-import { chaveDaReserva2212 } from '@/lib/vozGemini2212' // VOZ-INGLES-TEMPO-2612
+import { chaveApertada2712, chaveDaReserva2212 } from '@/lib/vozGemini2212' // VOZ-INGLES-TEMPO-2612 · FALA-QUE-CABE-2712
+import { tempoDaVozJusta2712 } from '@/lib/kling4TrialScript' // FALA-QUE-CABE-2712
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29
 import { generoDoNarradorNoClaim } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { captionWordsForNarrated15, collectSceneNarrations, verifyObservedSpeech } from '@/lib/cinematic/speechContract'
@@ -3200,6 +3202,8 @@ export async function POST(req: NextRequest) {
             model: `${model}|engine=${VOICEOVER_ENGINE_VERSION}`,
           })
           if (typeof vozDaReserva2612 !== 'undefined' && vozDaReserva2612) { voiceoverCacheKey = chaveDaReserva2212(voiceoverCacheKey); prenderNaReserva2612() } // VOZ-INGLES-TEMPO-2612 — a guardada e toda regravação deste filme
+          const justa2712 = typeof tempoDaVozJusta2712 === 'function' ? tempoDaVozJusta2712(cinematicBirthClaim?.response) : null // FALA-QUE-CABE-2712 — medido com as pausas apertadas: a mesma voz, na chave dela
+          if (justa2712 !== null) { voiceoverCacheKey = chaveApertada2712(voiceoverCacheKey); prenderNoTempo2712(justa2712) }
           cachedVoiceover = await lookupCachedVoiceover(voiceoverCacheKey)
           if (!cachedVoiceover) cachedVoiceover = await audioDoClique.voz(voiceoverCacheKey) // KINEO-FILME-RAPIDO-1710 — a MESMA chave pode estar sendo feita agora pelo clique: espera um pouco por ela
           if (cachedVoiceover && rejectVoiceForReuse(cachedVoiceover.words, cachedVoiceover.audioDuration)) {

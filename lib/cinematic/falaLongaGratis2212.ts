@@ -14,9 +14,12 @@
 // Guardião: scripts/test-fala-longa-gratis-2212.mjs.
 import { createHash } from 'node:crypto'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
-import { parseUserScript } from '@/lib/scriptParser'
+import { citados2712, parseUserScript } from '@/lib/scriptParser'
 import type { EncaixeK4 } from '@/lib/kling4TrialEncaixe'
 import type { FalaK4 } from '@/lib/kling4TrialScript'
+import { frasesDaFala2712 } from '@/lib/cinematic/cortarPorFrases2712'
+import { ASSINANTE_15S_RITMO_FORTE_SPEED, ASSINANTE_15S_RITMO_FORTE_TETO_S } from '@/lib/cinematic/assinanteSemH3_0712'
+import { falaQueCabeLigada2712 } from '@/lib/cinematic/falaQueCabe2712'
 
 /** Grava o escritor: a impressão do roteiro que entregou a esta conta. Nunca o texto. */
 export const ROTEIRO_NOSSO_EVENTO_2212 = 'script_proof_2212'
@@ -29,11 +32,12 @@ export const GRATIS_TETO_DO_RITMO_S_2212 = 16.74
 export const GRATIS_LEITURA_MS_2212 = 2_000
 
 /**
- * O filme grátis narrado. Fora: o pago, o repetido e a casa (entram pela porta de 15 s), a fala dos personagens (a voz é do motor, não tem
+ * O filme grátis narrado. Fora: o pago e a casa (entram pela porta de 15 s), a fala dos personagens (a voz é do motor, não tem
  * ritmo nosso) e a narração aprovada no editor de Cartoon.
+ * FALA-QUE-CABE-2712 — o grátis repetido também: ele não tem o caminho da fala longa do assinante, e em 26/12 uma fala de 16,6 s foi recusada sem tentar 1,08x.
  */
 export function falaDoGratis2212(f: { candidato: boolean; porta: unknown; personagens: boolean; cartoon: boolean; literal: boolean }): boolean {
-  return f.candidato && !f.porta && !f.personagens && !(f.cartoon && f.literal)
+  return f.candidato && (!f.porta || (f.porta === 'gratis_repetido' && falaQueCabeLigada2712())) && !f.personagens && !(f.cartoon && f.literal)
 }
 
 /** 1,08 quando vale testar a mesma fala mais rápida; senão null. Só a partir de até 1,0 (sem velocidade = 1,0): nunca passa de 1,08. */
@@ -43,14 +47,22 @@ export function ritmoDoGratis2212(fala: FalaK4, velocidade: unknown): number | n
   const atual = typeof velocidade === 'number' && Number.isFinite(velocidade) ? velocidade : 1
   return atual <= 1 ? GRATIS_RITMO_2212 : null
 }
+/** FALA-QUE-CABE-2712 — 1,15, o passo mais rápido que o filme do assinante já usa: só quando a outra saída é recusar. O teto (17,8 s) é da fala no passo 1,0. */
+export function passoForteDoGratis2712(fala: FalaK4, velocidade: unknown): number | null {
+  if (!falaQueCabeLigada2712() || fala.cabe || fala.reason !== 'narration_over_kling4_15s' || fala.seconds === null) return null
+  const atual = typeof velocidade === 'number' && Number.isFinite(velocidade) && velocidade > 0 ? velocidade : 1
+  return atual < ASSINANTE_15S_RITMO_FORTE_SPEED && fala.seconds * atual <= ASSINANTE_15S_RITMO_FORTE_TETO_S ? ASSINANTE_15S_RITMO_FORTE_SPEED : null
+}
 
 /** Mede a MESMA fala a 1,08x. Devolve a medida e a velocidade dela só quando coube; senão null, e vale a medida de antes. */
 export async function acelerarNoGratis2212(a: {
   fala: FalaK4
   velocidade: unknown
   medir: (ritmo: number) => Promise<FalaK4>
+  /** FALA-QUE-CABE-2712 — a última tentativa antes de recusar. */
+  forte?: boolean
 }): Promise<{ fala: FalaK4; ritmo: number } | null> {
-  const ritmo = ritmoDoGratis2212(a.fala, a.velocidade)
+  const ritmo = a.forte ? passoForteDoGratis2712(a.fala, a.velocidade) : ritmoDoGratis2212(a.fala, a.velocidade)
   if (ritmo === null) return null
   try {
     const fala = await a.medir(ritmo)
@@ -121,31 +133,59 @@ export function palavrasDaPessoa2212(f: { roteiro: string; pedido: string; colad
     || frasesDelaNoRoteiro(pedido, roteiro)
 }
 
-/** A prova que o escritor grava para o roteiro que vai entregar, ou null quando as palavras são da pessoa. Refazer um roteiro que já era nosso continua nosso. */
-export function provaDoRoteiro2212(f: { roteiro: string; pedido: string; coladoInteiro: boolean; pedidoNosso: boolean }): { sha256: string } | null {
+/** A prova que o escritor grava para o roteiro que vai entregar, ou null quando as palavras são da pessoa. Refazer um roteiro que já era nosso continua nosso.
+ *  FALA-QUE-CABE-2712 — `nossas`: a fala dela está aqui, com frases que NÓS pusemos em volta ("Narration: «…»" virou 44 palavras). Só as que têm a marca nesta lista podem sair do filme. */
+export function provaDoRoteiro2212(f: { roteiro: string; pedido: string; coladoInteiro: boolean; pedidoNosso: boolean }): { sha256: string; nossas?: string[] } | null {
   const sha256 = impressaoDoRoteiro2212(f.roteiro)
-  return sha256 && (f.pedidoNosso || !palavrasDaPessoa2212(f)) ? { sha256 } : null
+  if (!sha256) return null
+  if (f.pedidoNosso || !palavrasDaPessoa2212(f)) return { sha256 }
+  if (!falaQueCabeLigada2712() || f.coladoInteiro) return null
+  const dela = fraseDaPessoa2712(f.pedido), nossas = frasesDaFala2712(parseUserScript(norma(f.roteiro)).narration).filter((x) => !dela(x)).map(marcaDaFrase2712)
+  return nossas.length > 0 ? { sha256, nossas: nossas.slice(0, 40) } : null
+}
+/** A marca de uma frase: 10 letras do sha256 das palavras dela. Nunca o texto. */
+export const marcaDaFrase2712 = (frase: string): string => createHash('sha256').update(palavrasDe(frase).join(' ')).digest('hex').slice(0, 10)
+
+/** FALA-QUE-CABE-2712 — esta frase do roteiro é da pessoa? Sim quando 60% das palavras dela estão, na mesma ordem, numa frase do pedido, ou 70% no pedido inteiro (duas frases dela que juntamos numa).
+ *  Frase de até 2 palavras: as duas. A nossa frase que embrulha uma fala dela ("e ela sussurra: volte para casa") também fica. Na dúvida é dela. */
+export function fraseDaPessoa2712(pedido: unknown): (frase: string) => boolean {
+  const texto = norma(pedido).slice(0, PEDIDO_LIDO), divide = (t: string) => t.split(/(?<=[.!?:。！？：؟।…»”"])|\n+/u).map(palavrasDe).filter((l) => l.length > 0)
+  const dela = divide(texto), tudo = dela.flat(), citadas = citados2712(texto).flatMap(([a, b]) => divide(texto.slice(a + 1, b))) // "Ela disse ‘Volte para casa!’": a fala é só o que está nas aspas
+  const falas = [...dela.filter((l) => l.length > 1), ...citadas] // entre aspas, uma palavra já é fala: “Pare!”
+    .map((l) => ` ${l.join(' ')} `)
+  const quatro = (p: readonly string[]): string[] => p.slice(3).map((_, i) => p.slice(i, i + 4).join(' ')), seguidas = new Set(dela.flatMap(quatro)) // quatro palavras dela seguidas: a nossa frase leva um pedaço da fala
+  return (frase) => { const f = palavrasDe(frase), inteira = ` ${f.join(' ')} `; return f.length === 0 || falas.some((l) => inteira.includes(l)) || quatro(f).some((x) => seguidas.has(x)) || dela.some((l) => naMesmaOrdem(f, l) >= (f.length <= 2 ? f.length : f.length * 0.6)) || (f.length > 2 && naMesmaOrdem(f, tudo) >= f.length * 0.7) }
 }
 
 type LeitorDeEventos = { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
-/** Este texto, inteiro, é um roteiro que o nosso escritor entregou a ESTA conta? Falhou, demorou ou não achou = false. Nunca lança. */
-export async function roteiroEscritoPorNos2212(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number = GRATIS_LEITURA_MS_2212): Promise<boolean> {
+/** As provas que o nosso escritor gravou deste texto, inteiro, para ESTA conta. Falhou, demorou ou não achou = nenhuma. Nunca lança. */
+async function provasDoRoteiro(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number): Promise<{ nossas?: unknown }[]> {
   const sha256 = impressaoDoRoteiro2212(roteiro)
-  if (!userId || !sha256) return false
+  if (!userId || !sha256) return []
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
     const db: LeitorDeEventos | null = admin ?? (url && key ? (createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) as unknown as LeitorDeEventos) : null)
-    if (!db) return false
-    const leitura = Promise.resolve(db.from('events').select('metadata').eq('user_id', userId).eq('name', ROTEIRO_NOSSO_EVENTO_2212).eq('metadata->>sha256', sha256).limit(1))
-      .then(({ data, error }) => !error && Array.isArray(data) && data.some((e) => e?.metadata?.sha256 === sha256), () => false)
-    const teto = new Promise<boolean>((ok) => { timer = setTimeout(() => ok(false), tetoMs) })
+    if (!db) return []
+    const leitura = Promise.resolve(db.from('events').select('metadata').eq('user_id', userId).eq('name', ROTEIRO_NOSSO_EVENTO_2212).eq('metadata->>sha256', sha256).limit(2))
+      .then(({ data, error }): { nossas?: unknown }[] => (!error && Array.isArray(data) ? data.map((e) => e?.metadata).filter((m) => m?.sha256 === sha256) : []), () => [])
+    const teto = new Promise<[]>((ok) => { timer = setTimeout(() => ok([]), tetoMs) })
     return await Promise.race([leitura, teto])
   } catch {
-    return false
+    return []
   } finally {
     if (timer !== undefined) clearTimeout(timer)
   }
+}
+/** Este texto, inteiro, é um roteiro que o nosso escritor entregou a ESTA conta? Falhou, demorou ou não achou = false. Nunca lança. */
+export async function roteiroEscritoPorNos2212(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number = GRATIS_LEITURA_MS_2212): Promise<boolean> {
+  return (await provasDoRoteiro(admin, userId, roteiro, tetoMs)).some((p) => p.nossas === undefined)
+}
+/** FALA-QUE-CABE-2712 — o roteiro traz a fala da pessoa com frases nossas em volta? As marcas dessas frases, as únicas que podem sair do filme. null = não traz, ou não deu para saber. Nunca lança. */
+export async function frasesNossas2712(admin: LeitorDeEventos | null, userId: string, roteiro: unknown, tetoMs: number = GRATIS_LEITURA_MS_2212): Promise<ReadonlySet<string> | null> {
+  if (!falaQueCabeLigada2712()) return null
+  const marcas = (await provasDoRoteiro(admin, userId, roteiro, tetoMs)).map((p) => p.nossas).find(Array.isArray)
+  return marcas ? new Set(marcas.filter((m: unknown): m is string => typeof m === 'string')) : null
 }
 
 /** `sem_medida`: a voz não respondeu (ou ficou curta demais) e a rota segue outro caminho; `motivo` diz qual dos dois. */
@@ -161,7 +201,7 @@ export function desfechoDaFala2212(a: { fala: FalaK4; ritmo: number | null; base
     palavras: a.palavras,
     segundos: a.fala.seconds,
     velocidade: a.fala.cabe && a.ritmo !== null ? a.ritmo : typeof a.base === 'number' ? a.base : 1,
-    ...(a.rastro ? { palavras_antes: a.rastro.de.palavras, segundos_antes: a.rastro.de.segundos, rodadas: a.rastro.rodadas } : {}),
+    ...(a.rastro ? { palavras_antes: a.rastro.de.palavras, segundos_antes: a.rastro.de.segundos, rodadas: a.rastro.rodadas, ...(a.rastro.por_frases ? { por_frases: true } : {}) } : {}),
   }
 }
 

@@ -899,7 +899,7 @@ const palavras2712 = (t: string): string[] => t.split(/[^\p{L}\p{M}\p{N}¤'-]+/u
  *  fecha antes de abrir outra: na primeira que vem depois de pontuação ("Wait,'"), ou, sem essa, na primeira. A que abre e não fecha protege até o fim; a reta, sem par, é apóstrofo ('90s). */
 const ASPAS_2712: Readonly<Record<string, string>> = { '“': '”“', '„': '“”', '«': '»', '»': '«', '‹': '›', '「': '」', '『': '』', '"': '"', '‘': '’', '‚': '‘’', "'": "'" }
 const DE_PALAVRA_2712 = /[\p{L}\p{M}\p{N}]/u
-function citados2712(t: string): [number, number][] {
+export function citados2712(t: string): [number, number][] {
   const trechos: [number, number][] = []
   for (let i = 0; i < t.length; i++) {
     const fecha = ASPAS_2712[t[i]], simples = "‘‚'".includes(t[i])

@@ -136,7 +136,9 @@ function suite(texto) {
 
 // ═══ 5. A rota inteira ═══
 const ia = (t) => (/\\"descriptions\\"/.test(t) ? JSON.stringify({ descriptions: ['Wide shot. A small paper boat rests in a street puddle at dusk.', 'Medium shot. The paper boat drifts along the wet kerb in the rain.', 'Wide shot. The paper boat reaches the river as the clouds open.'] }) : /casting/i.test(t) && /characters/.test(t) ? JSON.stringify({ characters: [] }) : null)
-const filme = (falas, { source, lingua = 'en', modo = 'verbatim', cru = null } = {}) => pedirFilme({ email: 'a@example.org', source, iaAntes: ia, idea: 'a paper boat goes on a trip', script: cru ?? falas.map((f, i) => `${['HOOK (0-2s)', 'MICRO REWARD 1', 'MICRO REWARD 2', 'PAYOFF'][i]}: [Pexels: paper boat ${i + 1}] ${f}`).join('\n\n'),
+// a voz longa que se ajeita sozinha (FALA-QUE-CABE-2712) tem guardião próprio e fica desligada aqui: os retratos da base são de antes dela
+const sozinha = (source) => (r, t) => { const x = source ? source(r, t) : t; return r === 'lib/cinematic/falaQueCabe2712.ts' ? troca("FALA_QUE_CABE_2712: 'off' | 'public' = 'public'", "FALA_QUE_CABE_2712: 'off' | 'public' = 'off'", x) : x }
+const filme = (falas, { source, lingua = 'en', modo = 'verbatim', cru = null } = {}) => pedirFilme({ email: 'a@example.org', source: sozinha(source), iaAntes: ia, idea: 'a paper boat goes on a trip', script: cru ?? falas.map((f, i) => `${['HOOK (0-2s)', 'MICRO REWARD 1', 'MICRO REWARD 2', 'PAYOFF'][i]}: [Pexels: paper boat ${i + 1}] ${f}`).join('\n\n'),
   corpo: { voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, language: lingua, script_mode: modo } })
 const vozes = (r) => r.mundo.registro.filter((x) => x.tipo === 'voz').map((x) => [x.corpo.input, x.corpo.voice, x.corpo.speed]), tudo = (r) => [r.status, vozes(r), r.envios, r.json.voiceover_script ?? null, r.json.speed ?? null, r.json.scenes ?? null, r.json.scene_captions ?? null, r.credito]
 /** A montagem limpa o voiceover_script e dele tira a voz e a legenda: tem de ser, palavra por palavra, o texto que a voz medida já falou. */

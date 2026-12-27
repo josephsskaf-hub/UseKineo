@@ -12,6 +12,9 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const LIB = 'lib/cinematic/falaLongaGratis2212.ts', FILME = 'app/api/generate-video-cinematic/route.ts'
 const ESCRITOR = 'app/api/generate-script/route.ts', EVENTOS = 'app/api/events/route.ts'
 const REAL = Object.fromEntries([LIB, FILME, ESCRITOR, EVENTOS].map((f) => [f, readFileSync(f, 'utf8').replace(/\r\n/g, '\n')]))
+// FALA-QUE-CABE-2712 — este guardião confere a regra de 22/12, que é o que volta com a chave nova em 'off'. O que ela liga tem guardião próprio: scripts/test-fala-que-cabe-2712.mjs.
+const CHAVE = 'lib/cinematic/falaQueCabe2712.ts', LIGADA = "FALA_QUE_CABE_2712: 'off' | 'public' = 'public'"
+const desligada = (rel, src) => { if (rel !== CHAVE) return src; if (!src.includes(LIGADA)) throw new Error('a chave FALA_QUE_CABE_2712 mudou de lugar'); return src.replace(LIGADA, "FALA_QUE_CABE_2712: 'off' | 'public' = 'off'") }
 const PROVA = 'script_proof_2212', DESFECHO = 'free_film_speech_2212', EU = 'conta-a', OUTRA = 'conta-b'
 
 // ── textos inventados ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -54,21 +57,21 @@ function banco(linhas, modo = 'ok') {
 const semTravar = (p, ms = 4_000) => { let t; return Promise.race([p, new Promise((_, ko) => { t = setTimeout(() => ko(new Error('travou')), ms) })]).finally(() => clearTimeout(t)) }
 
 const modelo = { respostas: [], pedidos: 0 }
-const comum = createOfflineLoader({ mocks: { '@/lib/cinematic/sujeitoObrigatorio': { perguntaSemantica: async () => { modelo.pedidos++; return modelo.respostas.shift() ?? { ok: false, erro: 'prazo' } } } } })
+const comum = createOfflineLoader({ source: desligada, mocks: { '@/lib/cinematic/sujeitoObrigatorio': { perguntaSemantica: async () => { modelo.pedidos++; return modelo.respostas.shift() ?? { ok: false, erro: 'prazo' } } } } })
 const encaixeK4 = comum('lib/kling4TrialEncaixe.ts'), k4 = comum('lib/kling4TrialScript.ts'), reserva = comum('lib/kling4TrialReserva1911.ts')
-const reais = { ...comum('lib/cinematic/fatia16sSemH30612.ts'), ...comum('lib/cinematic/assinanteSemH3_0712.ts'), ...comum('lib/create/falaDoFilmeGratis.ts'), ...comum('lib/textLanguage.ts'), ...reserva, ...k4, ...encaixeK4 }
+const reais = { ...comum('lib/cinematic/fatia16sSemH30612.ts'), ...comum('lib/cinematic/assinanteSemH3_0712.ts'), ...comum('lib/create/falaDoFilmeGratis.ts'), ...comum('lib/textLanguage.ts'), ...comum(CHAVE), ...comum('lib/cinematic/cortarPorFrases2712.ts'), ...reserva, ...k4, ...encaixeK4 }
 
 // ── a rota do filme: o trecho real, da medida da voz ao evento do desfecho ──────────────────────────────────────────────────────
 const INICIO = '    const kling4Encaixe: { r: EncaixeK4 | null } = { r: null }\n', FIM = '    // KINEO-K4-GRATIS-20S-1711 — o clipe nasce do tamanho da voz medida'
 const NOMES = ['kling4TrialCandidate', 'porta0212', 'faladoPedido2511', 'desenhoInfantil', 'verbatim', 'verbatimDoCliente2011', 'casaExata0212', 'cinematicAdmin', 'user', 'body', 'generationId', 'parsedScript', 'scenes', 'kling4Timing',
   'narrationLanguage', 'vozCurta', 'claimQuality', 'duration', 'k4GratisMaxSeconds', 'seedanceShortFilm', 'ctxDespacho', 'console', 'medirFalaK4Crua', 'writeServerEvent', 'waitUntilDaRequisicao', 'isDryRunAccount', 'isInternalEmail',
   'approvedShortPace', 'velocidadeFixadaParaMedir', 'falaCurtaSemEscala', 'tentarRitmoFatia16s0612', 'decidirRitmoAssinante15s0712', 'insistirNoEncaixeAssinante0712', 'encaixarFalaNoKling4', 'ENCAIXE_FALHOU_EVENTO', 'reguaDoFechoLigada',
-  'K4_REGUA_DO_FECHO_1911', 'palavrasNoRitmo', 'narrationWordCount', 'FALA_GRATIS_EVENTO_2212', 'acelerarNoGratis2212', 'desfechoDaFala2212', 'falaDoGratis2212', 'roteiroEscritoPorNos2212']
+  'K4_REGUA_DO_FECHO_1911', 'palavrasNoRitmo', 'narrationWordCount', 'FALA_GRATIS_EVENTO_2212', 'acelerarNoGratis2212', 'desfechoDaFala2212', 'falaDoGratis2212', 'roteiroEscritoPorNos2212', 'frasesNossas2712', 'marcaDaFrase2712', 'cortarPorFrases2712', 'falasDasCenas2712', 'CABE_S_2712', 'falaQueCabeLigada2712']
 
 function montarFilme(F) {
   const relogio = { prazos: [], travado: false }
   const lib = createOfflineLoader({
-    source: (rel, src) => (rel === LIB ? F[LIB] : src),
+    source: (rel, src) => (rel === LIB ? F[LIB] : desligada(rel, src)),
     globals: { clearTimeout, setTimeout: (fn, ms) => { relogio.prazos.push(ms); return setTimeout(fn, relogio.travado ? 5 : 60_000) } },
   })(LIB)
   const i = F[FILME].indexOf(INICIO), j = F[FILME].indexOf(FIM, i)
@@ -206,7 +209,7 @@ async function provarFilme(F, ok) {
 
 // ── a trava de 2 falhas em 15 min: o bloco real ────────────────────────────────────────────────────────────────────────────────
 async function provarTrava(F, ok) {
-  const lib = createOfflineLoader({ source: (rel, src) => (rel === LIB ? F[LIB] : src) })(LIB)
+  const lib = createOfflineLoader({ source: (rel, src) => (rel === LIB ? F[LIB] : desligada(rel, src)) })(LIB)
   const i = F[FILME].indexOf('    const cooldownCutoff = '), j = F[FILME].indexOf('    const billingReference = ', i)
   if (i < 0 || j < 0) throw new Error('a trava de 2 falhas não foi achada na rota do filme')
   const fonte = `async function trava(ctx: any) { const { now, cinematicAdmin, user, estornoPorSaldo, falaLongaTrancada2212, NextResponse, console } = ctx;\n${F[FILME].slice(i, j)}\nreturn { status: 200, body: {} } }`
@@ -281,7 +284,7 @@ function montarEscritor(F) {
   const perfil = (tabela) => { const q = new Proxy({ maybeSingle: async () => ({ data: tabela === 'profiles' ? { plan: 'free', has_paid: false } : null, error: null }), then: (ok) => ok({ count: 0, data: [], error: null }) }, { get: (alvo, p) => alvo[p] ?? (() => q) }); return q }
   const POST = createOfflineLoader({
     env: { NEXT_PUBLIC_SUPABASE_URL: 'https://exemplo.invalid', SUPABASE_SERVICE_ROLE_KEY: 'de-mentira' }, globals: { setTimeout, clearTimeout },
-    source: (rel, src) => (rel === LIB || rel === ESCRITOR ? F[rel] : src),
+    source: (rel, src) => (rel === LIB || rel === ESCRITOR ? F[rel] : desligada(rel, src)),
     mocks: {
       'next/server': { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, NextRequest: class {} },
       '@supabase/supabase-js': { createClient: () => ({ from: (t) => est.db.from(t) }) },
@@ -311,7 +314,7 @@ function montarEscritor(F) {
 
 /** De quem são as palavras: só a lib, sem rota. */
 async function provarPalavras(F, ok) {
-  const lib = createOfflineLoader({ source: (rel, src) => (rel === LIB ? F[LIB] : src) })(LIB)
+  const lib = createOfflineLoader({ source: (rel, src) => (rel === LIB ? F[LIB] : desligada(rel, src)) })(LIB)
   const dela = (pedido, roteiro) => lib.palavrasDaPessoa2212({ pedido, roteiro, coladoInteiro: false })
   for (const [nome, pedido, roteiro] of DELA) ok(dela(pedido, roteiro), `C2 ${nome}: o texto é da pessoa`)
   for (const [nome, pedido, roteiro] of NOSSO) ok(!dela(pedido, roteiro), `C1 ${nome}: o roteiro é nosso`)
@@ -320,7 +323,7 @@ async function provarPalavras(F, ok) {
   ok(!com(16), 'C1 80% das palavras do roteiro vieram do pedido: o roteiro é nosso')
   ok(dela(PT, '') && lib.provaDoRoteiro2212({ roteiro: '[Pexels: lake]', pedido: 'a lake', coladoInteiro: false, pedidoNosso: false }) === null, 'C2 roteiro sem fala: sem prova')
   const lidas = []
-  createOfflineLoader({ source: (rel, src) => (rel === LIB ? F[LIB] : src), mocks: { '@/lib/scriptParser': { parseUserScript: (t) => { lidas.push(t.length); return { narration: '' } } } } })(LIB).palavrasDaPessoa2212({ pedido: 'uma frase qualquer '.repeat(60_000), roteiro: ESCRITO, coladoInteiro: false })
+  createOfflineLoader({ source: (rel, src) => (rel === LIB ? F[LIB] : desligada(rel, src)), mocks: { '@/lib/scriptParser': { parseUserScript: (t) => { lidas.push(t.length); return { narration: '' } } } } })(LIB).palavrasDaPessoa2212({ pedido: 'uma frase qualquer '.repeat(60_000), roteiro: ESCRITO, coladoInteiro: false })
   ok(lidas.length === 2 && lidas.every((n) => n <= 20_000), 'C6 de um pedido enorme só o começo é lido')
 }
 
@@ -428,7 +431,8 @@ const M = [
   ['Cartoon aprovado entra na regra (rota)', FILME, 'cartoon: desenhoInfantil.ativo, literal', 'cartoon: false, literal', /^C3/],
   ['Cartoon aprovado entra na regra (lib)', LIB, ' && !(f.cartoon && f.literal)', '', /^C3/],
   ['porta paga entra na regra (rota)', FILME, 'porta: porta0212, personagens', 'porta: null, personagens', /^C4/],
-  ['porta paga entra na regra (lib)', LIB, '!f.porta && ', '', /^C4/],
+  ['porta paga entra na regra (lib)', LIB, "(!f.porta || (f.porta === 'gratis_repetido' && falaQueCabeLigada2712())) && ", '', /^C4/],
+  ['o segundo filme grátis entra na regra de 22/12', LIB, " && falaQueCabeLigada2712())) && !f.personagens", ')) && !f.personagens', /^C4/],
   ['fala dos personagens entra na regra', LIB, '!f.personagens && ', '', /^C7/],
   ['confia na marca do navegador', FILME, LEITURA, 'await Promise.resolve(body.roteiro_nosso === true)', /^C5/],
   ['prova de qualquer conta', LIB, "select('metadata').eq('user_id', userId)", "select('metadata')", /^C5/],
@@ -441,11 +445,11 @@ const M = [
   ['prova leva o texto', ESCRITOR, 'metadata: prova })', 'metadata: { ...prova, roteiro } })', /^C5/],
   ['navegador manda a prova', EVENTOS, "  'script_proof_2212',\n", '', /^C5/],
   ['erro do banco ignorado', LIB, '!error && Array', 'Array', /^C6/],
-  ['banco que rejeita vira nosso', LIB, ', () => false)', ', () => true)', /^C6/],
-  ['banco lento vira nosso', LIB, 'ok(false), tetoMs', 'ok(true), tetoMs', /^C6/],
+  ['banco que rejeita vira nosso', LIB, ', () => [])', ', () => [{}])', /^C6/],
+  ['banco lento vira nosso', LIB, 'ok([]), tetoMs', 'ok([{}]), tetoMs', /^C6/],
   ['banco que trava segura o pedido', LIB, 'await Promise.race([leitura, teto])', 'await leitura', /^C6/],
   ['prazo da leitura solto', LIB, 'GRATIS_LEITURA_MS_2212 = 2_000', 'GRATIS_LEITURA_MS_2212 = 20_000', /^C6/],
-  ['banco que lança derruba o pedido', LIB, '  } catch {\n    return false\n  } finally {', '  } catch (e) {\n    throw e\n  } finally {', /^C6/],
+  ['banco que lança derruba o pedido', LIB, '  } catch {\n    return []\n  } finally {', '  } catch (e) {\n    throw e\n  } finally {', /^C6/],
   ['a prova que falha derruba o escritor', ESCRITOR, 'catch { /* sem prova = texto da pessoa: o filme não encurta */ }', 'catch (e) { throw e }', /^C6/],
   ['primeira medida sem ritmo', FILME, 'if (acelerada2212.cabe) return acelerada2212', '', /^C7/],
   ['versão encurtada sem ritmo', FILME, 'medir: async (texto) => noRitmo2212(await medirFalaK4Crua({ ...a, voiceoverScript: texto }), texto)', 'medir: async (texto) => medirFalaK4Crua({ ...a, voiceoverScript: texto })', /^C7/],
@@ -455,8 +459,8 @@ const M = [
   ['1,15x no filme grátis', LIB, 'GRATIS_RITMO_2212 = 1.08', 'GRATIS_RITMO_2212 = 1.15', /^C7/],
   ['acelera quem já fala acima de 1,0', LIB, 'atual <= 1 ?', 'atual <= 2 ?', /^C7/],
   ['aceita a 1,08x sem caber', LIB, 'return fala.cabe ? { fala, ritmo } : null', 'return { fala, ritmo }', /^C7/],
-  ['sem o evento do desfecho', FILME, 'if (kling4TrialCandidate && !porta0212 && kling4Fala) {', 'if (false) {', /^C9/],
-  ['desfecho também no filme pago', FILME, 'if (kling4TrialCandidate && !porta0212 && kling4Fala) {', 'if (kling4Fala) {', /^C4/],
+  ['sem o evento do desfecho', FILME, 'if (kling4TrialCandidate && (!porta0212 || falaGratis2212.aberta) && kling4Fala) {', 'if (false) {', /^C9/],
+  ['desfecho também no filme pago', FILME, 'if (kling4TrialCandidate && (!porta0212 || falaGratis2212.aberta) && kling4Fala) {', 'if (kling4Fala) {', /^C4/],
   ['o pedido espera a gravação do desfecho', FILME, 'const pFala2212 = writeServerEvent(', 'const pFala2212 = await writeServerEvent(', /^C9/],
   ['desfecho leva o texto', FILME, 'generation_id: generationId, language: narrationLanguage.language, literal', 'generation_id: generationId, fala: parsedScript.narration, language: narrationLanguage.language, literal', /^C9/],
   ['sem medida vira recusada', LIB, "? 'recusada' : 'sem_medida'", "? 'recusada' : 'recusada'", /^C9/],

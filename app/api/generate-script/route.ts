@@ -19,7 +19,7 @@ import { razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIAL
 import { DIALOGO_CLASSIFICADO_EVENTO_2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
 import { writeServerEvent } from '@/lib/serverEvents'
-import { encurtadorNovo2612, encurtarParaCaber, encurtarSoApagando, palavrasPedidas, type Parada, type VersaoCurta } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
+import { frasesInteiras2712, encurtadorNovo2612, encurtarParaCaber, encurtarSoApagando, palavrasPedidas, type Parada, type VersaoCurta } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
 import { letrasDaFala2512 } from '@/lib/create/vozDeVerdade2512'
 import { buildRefusalEvent } from '@/lib/stageRefusal'
 import {
@@ -426,7 +426,7 @@ export async function POST(req: NextRequest) {
     if (caber2312 !== null) {
       const novo2612 = encurtadorNovo2612(user.email), casa2612 = contaDaCasaExata0212(user.email), lingua2512 = novo2612 ? resolveNarrationLanguage(language, topic).language : language, paradas: Parada[] = []
       const curta: VersaoCurta | null = novo2612 ? await encurtarParaCaber({ texto: topic, palavras: caber2312, language: lingua2512, ate: inicioDaRota + 38_000, anotar: p => { if (paradas.length < 24) paradas.push(p) } })
-        : await encurtarSoApagando({ texto: topic, palavras: caber2312, language }).then(t => t === null ? null : { texto: t, como: 'encurtada' as const })
+        : await encurtarSoApagando({ texto: topic, palavras: caber2312, language }).then(t => t === null ? frasesInteiras2712({ texto: topic, palavras: caber2312, language }) /* FALA-QUE-CABE-2712 */ : { texto: t, como: 'encurtada' as const })
       // Reescrita com palavras nossas ganha a prova do nosso roteiro, e a rota do filme o ajusta em vez de recusar. Quem diz de quem são as palavras é a mesma régua do
       // escritor: 85% dela = dela, sem prova.
       const prova2512 = curta?.como === 'reescrita' ? provaDoRoteiro2212({ roteiro: curta.texto, pedido: topic, coladoInteiro: false, pedidoNosso: false }) : null

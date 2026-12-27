@@ -8,7 +8,7 @@ import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/
 
 import { createHash } from 'node:crypto'
 import { vozComGenero, vozElevenComGenero, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
-import { chaveDaReserva2212, chaveDaVozGemini2212, usaVozGemini2212, vozGemini2212 } from '@/lib/vozGemini2212'
+import { chaveApertada2712, chaveDaReserva2212, chaveDaVozGemini2212, usaVozGemini2212, vozGemini2212 } from '@/lib/vozGemini2212'
 import { captionFontFor, DEFAULT_CAPTION_FONT, isRtlLanguage, textDirectionOf, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 // KINEO-LEGENDA-RTL-2710
 import { algarismosDaLegendaRtl, numeroPresoAPalavraRtl } from '@/lib/textLanguage' // KINEO-LEGENDA-NUMERO-RTL-0111
 import { planoDaNegacao, linhasDaLegenda, LEGENDA_NEGACAO_LINHAS, LEGENDA_NEGACAO_PALAVRAS } from '@/lib/legendaNegacao' // KINEO-LEGENDA-NEGACAO-0911
@@ -678,6 +678,11 @@ const pedidoNaReserva2612 = new AsyncLocalStorage<true>()
 export const prenderNaReserva2612 = (): void => pedidoNaReserva2612.enterWith(true)
 /** VOZ-GEMINI-2212 — os áudios que saíram na voz de antes no lugar da Gemini: nunca são guardados com o nome dela. */
 const vozesDaReserva2212 = new WeakSet<Buffer>()
+/** FALA-QUE-CABE-2712 — as vozes de pausas apertadas (filme grátis de 15 s), guardadas em chave própria. A montagem de um filme medido assim prende o pedido no mesmo tempo: toda regravação dele aperta igual. */
+const vozesApertadas2712 = new WeakSet<Buffer>()
+export const foiApertada2712 = (audio: Buffer): boolean => vozesApertadas2712.has(audio)
+const pedidoNoTempo2712 = new AsyncLocalStorage<number>()
+export const prenderNoTempo2712 = (segundos: number): void => pedidoNoTempo2712.enterWith(segundos)
 
 export async function generateTTS(
   script: string,
@@ -686,7 +691,7 @@ export async function generateTTS(
   userTier: 'free' | 'premium' | 'cinematic' = 'free',
   language: NarrationLanguage = 'en', // KINEO-IDIOMAS-15
   genero?: GeneroDoNarrador | null, // KINEO-FILTROS-2-3-0112 (c) — o gênero do narrador pedido (assinado no claim); sem ele, a voz de sempre
-  opcoes?: { novaTomada?: boolean; prazoMs?: number; reserva?: boolean; semVolume?: boolean }, // VOZ-GEMINI-2212 — só a voz Gemini usa · KINEO-VOLUME-DA-VOZ-2412 — semVolume: a gravação como a OpenAI entrega
+  opcoes?: { novaTomada?: boolean; prazoMs?: number; reserva?: boolean; semVolume?: boolean; caberEm?: number /* FALA-QUE-CABE-2712 */ }, // VOZ-GEMINI-2212 — só a voz Gemini usa · KINEO-VOLUME-DA-VOZ-2412 — semVolume: a gravação como a OpenAI entrega
 ): Promise<Buffer> {
   // Push #236 — last line of defense: strip any residual script markers /
   // directives so the narrator can never speak "[Pexels: ...]" or a "speed:"
@@ -707,7 +712,9 @@ export async function generateTTS(
   if (usaVozGemini2212(language) && !opcoes?.reserva) {
     const { narrarComGemini2212 } = await import('@/lib/vozGeminiServidor2212')
     const vozDaCasa = vertical ? selectPersonaForScript(cleaned, vertical, userTier, language, genero).voice : vozComGenero('onyx', genero)
-    const gemini = pedidoNaReserva2612.getStore() ? null : await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes })
+    let apertou2712 = false // FALA-QUE-CABE-2712
+    const gemini = pedidoNaReserva2612.getStore() ? null : await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes, caberEm: opcoes?.caberEm ?? pedidoNoTempo2712.getStore(), aoApertar: () => { apertou2712 = true } })
+    if (gemini && apertou2712) vozesApertadas2712.add(gemini)
     if (gemini) return gemini
     const deAntes = await generateTTS(script, speed, vertical, userTier, language, genero, { reserva: true })
     vozesDaReserva2212.add(deAntes)
@@ -1950,6 +1957,7 @@ export async function storeCachedVoiceover(
   try {
     if (!cacheKey || !buffer || buffer.length === 0 || !(audioDuration > 0)) return null
     if (vozesDaReserva2212.has(buffer)) cacheKey = chaveDaReserva2212(cacheKey) // VOZ-GEMINI-2212
+    if (vozesApertadas2712.has(buffer)) cacheKey = chaveApertada2712(cacheKey) // FALA-QUE-CABE-2712
     const admin = getAdminClient()
     await ensureVoiceoverBucket(admin)
     const mp3Path = `${VOICEOVER_CACHE_PREFIX}/${cacheKey}.mp3`

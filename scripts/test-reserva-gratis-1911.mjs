@@ -193,7 +193,7 @@ const MUT = [
   ['C: desligar o (c)', 'lib/kling4TrialReserva1911.ts', (s) => s.replace('K4_ESPERA_QUEM_RODA_1911: boolean = true', 'K4_ESPERA_QUEM_RODA_1911: boolean = false')],
   ['C: espera sem limite', 'lib/kling4TrialReserva1911.ts', (s) => s.replace("a.status === 'processing' && a.idadeMs < a.prazoMs + K4_ESPERA_EXTRA_MS", "a.status === 'processing'")],
   ['C: espera também na fila', 'lib/kling4TrialReserva1911.ts', (s) => s.replace("a.status === 'processing' && a.idadeMs", "(a.status === 'processing' || a.status === 'pending') && a.idadeMs")],
-  ['B: não insiste na reprovada', 'lib/kling4TrialEncaixe.ts', (s) => s.replace('if (!encaixeServe(atuais, novas, a.language)) { if (insiste) continue;', 'if (!encaixeServe(atuais, novas, a.language)) {')],
+  ['B: não insiste na reprovada', 'lib/kling4TrialEncaixe.ts', (s) => s.replace('if (!inteiras && !encaixeServe(atuais, novas, a.language)) { if (insiste) continue;', 'if (!inteiras && !encaixeServe(atuais, novas, a.language)) {')],
   ['B: não insiste na vazia', 'lib/kling4TrialEncaixe.ts', (s) => s.replace('if (!novas) { if (insiste) continue;', 'if (!novas) {')],
   ['B: insiste até na última', 'lib/kling4TrialEncaixe.ts', (s) => s.replace('&& rodada < K4_RODADAS_DO_ENCAIXE', '')],
   ['B: sem a regra do número do final', 'lib/kling4TrialEncaixe.ts', (s) => s.replace("!finalNovo.has(w))) return 'numero_do_final'", "!finalNovo.has(w) && false)) return 'numero_do_final'")],

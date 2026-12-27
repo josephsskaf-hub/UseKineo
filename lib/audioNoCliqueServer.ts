@@ -6,13 +6,15 @@
 // baterem; se algo não bater, a montagem simplesmente não acha e gera como sempre (o pior caso é o de ontem).
 // Sem waitUntil (dev, runtime sem contexto) nada é reservado nem gerado: o comportamento de antes, inclusive o
 // pré-aquecimento de voz que a aba dispara.
-import { chaveDaReserva2212 } from '@/lib/vozGemini2212' // VOZ-INGLES-TEMPO-2612
+import { chaveApertada2712, chaveDaReserva2212 } from '@/lib/vozGemini2212' // VOZ-INGLES-TEMPO-2612 · FALA-QUE-CABE-2712
+import { tempoDaVozJusta2712 } from '@/lib/kling4TrialScript' // FALA-QUE-CABE-2712
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
   computeVoiceoverCacheKey,
   estimateMp3DurationSeconds,
   generateTTS,
   lookupCachedVoiceover,
+  foiApertada2712, // FALA-QUE-CABE-2712
   resolveTtsVoiceIdentity,
   storeCachedVoiceover,
   transcribeTTSWithTimestamps,
@@ -62,6 +64,8 @@ export function vozClassicaAquecivel(a: {
   prazoMs?: number
   /** VOZ-INGLES-TEMPO-2612 — este pedido já foi medido na voz de antes: grava e guarda nela, na chave da reserva. */
   reserva?: boolean
+  /** FALA-QUE-CABE-2712 — passou disto (s), as pausas da voz Gemini apertam. */
+  caberEm?: number
 }): { chave: string; produzir: () => Promise<boolean> } | null {
   if (!a.script) return null
   const tier = tierDa(a.quality)
@@ -69,14 +73,21 @@ export function vozClassicaAquecivel(a: {
   const identity = resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model, a.genero) // KINEO-FILTROS-2-3-0112 (c)
   const principal = computeVoiceoverCacheKey({ script: a.script, voice: identity.voice, speed: identity.speed, model: `${model}|engine=${VOICEOVER_ENGINE_VERSION}` }), chave = a.reserva ? chaveDaReserva2212(principal) : principal
   const produzir = async (): Promise<boolean> => {
+    let comprida: number | null = null // FALA-QUE-CABE-2712 — quantos segundos leva a guardada que passa do tempo deste filme: a que couber mora em chave própria, sem trocar a do filme pago
+    if (a.caberEm) {
+      const guardada = await lookupCachedVoiceover(chave); comprida = guardada && guardada.audioDuration > a.caberEm ? guardada.audioDuration : null
+      if ((guardada && comprida === null) || await lookupCachedVoiceover(chaveApertada2712(chave))) return true
+    } else
     if (await lookupCachedVoiceover(chave)) return true
     const audio = a.reserva ? await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { reserva: true }) // VOZ-INGLES-TEMPO-2612
+      : a.caberEm ? await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { prazoMs: a.prazoMs, caberEm: a.caberEm }) // FALA-QUE-CABE-2712
       : await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { prazoMs: a.prazoMs }) // KINEO-FILTROS-2-3-0112 (c)
     if (!audio || audio.length === 0) return false
     const duration = estimateMp3DurationSeconds(audio)
     if (!(duration > 0.5)) return false
+    if (comprida !== null && !foiApertada2712(audio) && duration > comprida - 0.05) return true // FALA-QUE-CABE-2712 — a mesma tomada, sem pausa para apertar: vale a guardada
     const words = await transcreverNaEscritaDoRoteiro(audio, a.script).catch(() => []) // KINEO-META95-ESCRITA-2010 — a voz do clique entra no cache já na escrita do roteiro
-    const stored = await storeCachedVoiceover(chave, audio, words ?? [], duration)
+    const stored = await storeCachedVoiceover(comprida === null ? chave : chaveApertada2712(chave), audio, words ?? [], duration)
     console.log(`[audio-no-clique] voz ${a.log ?? ''} key=${chave.slice(0, 12)} dur=${duration.toFixed(1)}s words=${(words ?? []).length} stored=${!!stored}`)
     return !!stored
   }
@@ -131,7 +142,7 @@ export async function agendarAudioNoClique(a: {
       // ≡ compose: o texto só é falado como está com speed explícito ou roteiro verbatim no claim; fora disso o compose
       // reescreve o texto antes do TTS e a chave não é derivável daqui.
       if ((explicitSpeed != null || r.verbatim === true) && !falaEnviada2611) { // KINEO-FALA-PARA-CLIENTE-2611 (4)
-        voz = vozClassicaAquecivel({ script: voiceoverScript, speed: explicitSpeed ?? 1.0, vertical, language, quality: a.quality, log: `gen=${a.generationId.slice(0, 8)}`, genero: generoDoNarradorNoClaim(r) /* KINEO-FILTROS-2-3-0112 (c) */ })
+        voz = vozClassicaAquecivel({ script: voiceoverScript, speed: explicitSpeed ?? 1.0, vertical, language, quality: a.quality, log: `gen=${a.generationId.slice(0, 8)}`, genero: generoDoNarradorNoClaim(r) /* KINEO-FILTROS-2-3-0112 (c) */, ...(tempoDaVozJusta2712(r) ? { caberEm: tempoDaVozJusta2712(r) as number } : {}) /* FALA-QUE-CABE-2712 */ })
       }
     } else {
       // ≡ compose (estrada hollywood): engines normalizados, narrações por cena, voz fixada pelo claim (host_voice) ou

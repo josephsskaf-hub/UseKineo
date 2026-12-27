@@ -53,6 +53,8 @@ export const chaveDaVozGemini2212 = (voz: VozGemini2212, lingua: unknown, vozDaC
 
 /** A voz de antes que cobriu uma falha da Gemini mora em chave própria: só a medição da fala a lê, e o próximo filme do roteiro tenta a Gemini. */
 export const chaveDaReserva2212 = (chave: string): string => (chave.endsWith('-reserva') ? chave : `${chave}-reserva`)
+/** FALA-QUE-CABE-2712 — a mesma voz com as pausas apertadas para caber no filme grátis: outra chave, para o filme pago do mesmo texto nunca herdar a apertada, nem o grátis a comprida. */
+export const chaveApertada2712 = (chave: string): string => (chave.endsWith('-justa') ? chave : `${chave}-justa`)
 
 const NOME: Partial<Record<string, string>> = { pt: 'Brazilian Portuguese', es: 'Latin American Spanish', ar: 'Arabic' }
 /** O modelo não tem campo de língua: ela vai no estilo, com as mesmas palavras das amostras aprovadas. */

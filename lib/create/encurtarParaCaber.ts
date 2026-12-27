@@ -18,6 +18,8 @@ import { parseSpeed } from '@/lib/scriptParser'
 import { falaNaReguaDaTela, narracaoDoContador, reguaDoServidorNaTela } from '@/lib/contadorVoz'
 import { LANGUAGE_NAMES, narrationSentences, narrationTokens, narrationWordCount, type NarrationLanguage } from '@/lib/textLanguage'
 import { falaLongaDoGratis, letrasEnchem } from '@/lib/create/falaDoFilmeGratis'
+import { cortarPorFrases2712 } from '@/lib/cinematic/cortarPorFrases2712'
+import { falaQueCabeLigada2712 } from '@/lib/cinematic/falaQueCabe2712'
 import { escritaDe2512, falaLimpa2512, letrasDaFala2512, letrasQueCabemNo15, letrasQueEnchem2512, vozCabeNo15, RITMO_DO_15 } from '@/lib/create/vozDeVerdade2512'
 
 /** O que é lido de um texto longo: uns 10 minutos de fala. Passou disso, saem frases do meio: o começo e o fim da história ficam. */
@@ -290,6 +292,15 @@ export async function encurtarParaCaber(a: {
   let boa: string | undefined | null = null
   if (resta() >= MINIMO_MS) try { boa = await aprovada(frases, Math.min(8_000, resta()), 'frases') } catch { /* fora do ar */ }
   return boa ? { texto: boa, como: 'frases' } : null
+}
+
+/** FALA-QUE-CABE-2712 — o modelo não deu uma versão que sirva: ficam frases inteiras da própria pessoa, na ordem dela, com a primeira e a última. O botão deixa de acabar em nada.
+ *  A tela mostra o texto, diz que ficaram frases de fora e só filma com o clique dela. null = não há como só com frases inteiras. */
+export function frasesInteiras2712(a: { texto: string; palavras: number; language: string }): VersaoCurta | null {
+  const fala = narracaoDoContador(a.texto).narration.replace(/\s+/g, ' ').trim(), total = narrationWordCount(fala, a.language)
+  if (!falaQueCabeLigada2712() || !fala || a.texto.length > 4000 || !(a.palavras < total)) return null
+  const nova = cortarPorFrases2712({ falas: [fala], segundos: 15.5 * total / a.palavras, language: a.language })?.[0] // `palavras` é o que cabe em 15,5 s
+  return nova && tamanhoErrado(nova, a.language, Infinity) !== 'curta' ? { texto: nova, como: 'frases' } : null
 }
 
 /** O encurtador de antes, o que o cliente usa hoje: só apaga, em duas tentativas. null = não deu.

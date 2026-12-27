@@ -54,6 +54,15 @@ export type PedidoDeVoz2212 = {
   /** Grava de novo mesmo com tomada guardada: a voz conferida saiu embolada. */ novaTomada?: boolean
   /** REDE-DE-JANEIRO-2512 — 'wav': o som como a OpenAI o entrega, sem o ajuste de volume, que quem chamou faz depois de juntar os trechos. */ saida?: 'wav'
   /** Quanto quem chama pode esperar. Passou, a voz é a de antes; a gravação em curso segue e serve à próxima chamada. */ prazoMs?: number
+  /** FALA-QUE-CABE-2712 — a fala tem de caber em tantos segundos (o filme grátis de 15 s): se passar, as pausas apertam, e quem pediu fica sabendo. */ caberEm?: number; aoApertar?: () => void
+}
+
+/** FALA-QUE-CABE-2712 — passou de `caberEm`: as pausas encurtam só o que falta, até o mínimo que a voz do inglês já usa. Nenhum som é cortado. Ainda não coube: fica com as pausas no mínimo, e quem mede
+ *  decide o resto. A tomada com passo próprio (inglês) já passou por isto na gravação e não aperta outra vez. */
+function apertarPausas2712(pcm: Som, ritmo: number, caberEm: number | undefined): Som {
+  if (caberEm === undefined || pcm.passo !== undefined || !(pcm.amostras.length / pcm.taxa / ritmo > caberEm)) return pcm
+  const { amostras, taxa } = caberNoTempo2612(pcm, (caberEm - 0.1) * ritmo, 0.3, 1)
+  return { amostras, taxa }
 }
 
 export async function narrarComGemini2212(p: PedidoDeVoz2212): Promise<Buffer | null> {
@@ -65,7 +74,9 @@ export async function narrarComGemini2212(p: PedidoDeVoz2212): Promise<Buffer | 
   try {
     const t = tomada(JSON.stringify([voz, estiloGemini2212(p.lingua, texto), texto]), p.novaTomada === true, () => gravar(texto, voz, p.lingua))
     retomada = t.retomada
-    const pcm = await (p.prazoMs ? Promise.race([t.audio, new Promise<never>((_, nao) => { relogio = setTimeout(() => nao(new Error('prazo')), p.prazoMs) })]) : t.audio)
+    const tomadaInteira = await (p.prazoMs ? Promise.race([t.audio, new Promise<never>((_, nao) => { relogio = setTimeout(() => nao(new Error('prazo')), p.prazoMs) })]) : t.audio)
+    const pcm = apertarPausas2712(tomadaInteira, ritmoGemini2212(voz, p.velocidade, tomadaInteira.passo), p.caberEm) // FALA-QUE-CABE-2712
+    if (pcm !== tomadaInteira) p.aoApertar?.()
     if (p.saida === 'wav') { // REDE-DE-JANEIRO-2512
       const passo = ritmoGemini2212(voz, p.velocidade, pcm.passo), cru = mudarRitmo2212(pcm, passo)
       anota('ok', { segundos: Math.round((cru.amostras.length / cru.taxa) * 100) / 100, ritmo: Math.round(passo * 1000) / 1000, saida: 'wav' })
@@ -73,7 +84,7 @@ export async function narrarComGemini2212(p: PedidoDeVoz2212): Promise<Buffer | 
     }
     const ritmo = ritmoGemini2212(voz, p.velocidade, pcm.passo), noRitmo = mudarRitmo2212(pcm, ritmo), pronto = volumeDaVozLigado2412() ? nivelarVoz2412(noRitmo) : noRitmo, mp3 = await gravarMp32212(pronto) // KINEO-VOLUME-DA-VOZ-2412
     if (!mp3.length) throw new Error('mp3_vazio')
-    anota('ok', { segundos: Math.round((pronto.amostras.length / pronto.taxa) * 100) / 100, ritmo: Math.round(ritmo * 1000) / 1000 })
+    anota('ok', { segundos: Math.round((pronto.amostras.length / pronto.taxa) * 100) / 100, ritmo: Math.round(ritmo * 1000) / 1000, ...(pcm === tomadaInteira ? {} : { pausas_tiradas: Math.round((tomadaInteira.amostras.length - pcm.amostras.length) / pcm.taxa * 100) / 100 }) /* FALA-QUE-CABE-2712 */ })
     return mp3
   } catch (e) {
     const motivo = (e instanceof Error ? e.message : String(e)).slice(0, 120)

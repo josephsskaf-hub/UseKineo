@@ -2,7 +2,7 @@
 // devolveu o crédito, a pessoa recebia "safely closed" no lugar do motivo, e a tela não tinha como oferecer a saída certa.
 // Puro: só traduz o motivo assinado no registro. Não cobra, não devolve, não despacha.
 
-export interface PedidoFechado { generationId: string; resolutionReason: string }
+export interface PedidoFechado { generationId: string; resolutionReason: string; /** FALA-QUE-CABE-2712 — a medida que a recusa fez: sem ela a tela pedia ao encurtador mais palavras do que cabem */ fala?: { segundos: number; palavrasQueCabem?: number } | null }
 export interface RespostaDoPedidoFechado { status: number; body: Record<string, unknown> }
 
 /** Fechado por falta de saldo: quem responde é o portão de saldo de sempre, com o número de agora. */
@@ -11,10 +11,11 @@ export function fechadoPorSaldo(motivo: string): boolean {
 }
 
 /** A resposta que a pessoa teria lido se a conexão não tivesse caído. O estorno só é afirmado quando o registro assinado o confirma (`_refunded`). */
-export function respostaDoPedidoFechado({ generationId, resolutionReason: motivo }: PedidoFechado): RespostaDoPedidoFechado {
+export function respostaDoPedidoFechado({ generationId, resolutionReason: motivo, fala }: PedidoFechado): RespostaDoPedidoFechado {
   const devolvido = motivo.endsWith('_refunded')
   if (motivo === 'narration_over_short_clip_refunded') {
     return { status: 422, body: { generationId, qualityCheckFailed: true, reason: 'narration_over_short_clip', retryable: false, refunded: true, refundConfirmed: true, claimReleased: true,
+      ...(fala ? { narrationSeconds: fala.segundos, ...(fala.palavrasQueCabem ? { suggestedWords: fala.palavrasQueCabem } : {}) } : {}),
       scenePosts: 0, error: 'The narration went over 15 seconds. Keep one action and a short ending. Your credits were returned.' } }
   }
   if (devolvido && motivo.startsWith('provider_')) {

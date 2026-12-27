@@ -74,7 +74,9 @@ import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScri
 import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911
 import { semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { dialogoClassificado2512 } from '@/lib/cinematic/quemFala2512Servidor' // KINEO-QUEM-FALA-2512
-import { FALA_GRATIS_EVENTO_2212, acelerarNoGratis2212, desfechoDaFala2212, falaDoGratis2212, ritmoDoGratis2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
+import { FALA_GRATIS_EVENTO_2212, acelerarNoGratis2212, desfechoDaFala2212, falaDoGratis2212, frasesNossas2712, marcaDaFrase2712, passoForteDoGratis2712, ritmoDoGratis2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212 · FALA-QUE-CABE-2712
+import { cortarPorFrases2712, falasDasCenas2712 } from '@/lib/cinematic/cortarPorFrases2712' // FALA-QUE-CABE-2712
+import { CABE_S_2712, falaQueCabeLigada2712 } from '@/lib/cinematic/falaQueCabe2712' // FALA-QUE-CABE-2712
 import { encaixarFalaNoKling4, ENCAIXE_FALHOU_EVENTO, type EncaixeK4 } from '@/lib/kling4TrialEncaixe' // KINEO-K4-SEMPRE-0511 · KINEO-K4-ENCAIXE-MOTIVO-1111: ENCAIXE_FALHOU_EVENTO
 import { kling4TrialEngineFromClaim } from '@/lib/kling4TrialClaim'
 import { kling4GratisPassaNaTrava } from '@/lib/kling4GratisTravaServer' // KINEO-TRAVA-K4-GRATIS-1111
@@ -444,7 +446,7 @@ import { faixaDoEscritorNoLugar } from '@/lib/cinematic/escritorNoLugar' // KINE
 import { classifyEngineFit } from '@/lib/engineFit'
 import { FalQueueSubmitError, submitFalQueueOnce } from '@/lib/falQueue'
 import { fechadoPorSaldo, pedidoAindaVivo, respostaDoPedidoFechado } from '@/lib/cinematic/pedidoFechado2412' // PEDIDO-FECHADO-2412
-import { lerPedido2412 } from '@/lib/cinematic/pedidoFechado2412Server' // PEDIDO-FECHADO-2412
+import { lerPedido2412, medidaDaRecusa2712 } from '@/lib/cinematic/pedidoFechado2412Server' // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
 import {
   acquireCinematicClaim,
   cinematicClaimId,
@@ -2031,9 +2033,9 @@ async function manipularPost(req: NextRequest) {
 
     // PEDIDO-FECHADO-2412 — a tela reconectou com um pedido que o servidor já fechou: a resposta é o motivo verdadeiro, antes de qualquer portão.
     const pedido2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
-    const responderFechado2412 = (motivo: string) => { // PEDIDO-FECHADO-2412
+    const responderFechado2412 = async (motivo: string) => { // PEDIDO-FECHADO-2412
       const c = ctxDespacho(); c.userId = user.id; c.generationId = generationId; c.claimId = cinematicClaimId(user.id, generationId) // PEDIDO-FECHADO-2412
-      const r = respostaDoPedidoFechado({ generationId, resolutionReason: motivo }) // PEDIDO-FECHADO-2412
+      const r = respostaDoPedidoFechado({ generationId, resolutionReason: motivo, fala: motivo === 'narration_over_short_clip_refunded' ? await medidaDaRecusa2712(user.id, generationId) : null }) // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
       return NextResponse.json(r.body, { status: r.status }) // PEDIDO-FECHADO-2412
     } // PEDIDO-FECHADO-2412
     if (pedido2412?.status === 'released' && !fechadoPorSaldo(pedido2412.resolutionReason)) return responderFechado2412(pedido2412.resolutionReason) // PEDIDO-FECHADO-2412
@@ -9278,11 +9280,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (falaDoGratis2212({ candidato: kling4TrialCandidate, literal: verbatimDoCliente2011, cartoon: desenhoInfantil.ativo, personagens: Boolean(faladoPedido2511), porta: porta0212 }) &&
         duration === 15 && seedanceShortFilm && k4GratisMaxSeconds === 15 && !casaExata0212 && verbatim && verbatimDoCliente2011 && parsedScript.narration && !providerSubmissionMayExist &&
         activeBirthClaim?.debitConfirmed === true && cost > 0 && ehStandardMultiBloco0612 && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6))) {
-      const ritmo2312 = approvedShortPace({ seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration, language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: false }) ?? parsedScript.speed
-      const fala2312 = await medirFalaK4Crua({ voiceoverScript: parsedScript.narration, verbatim, scriptSpeed: ritmo2312, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)} antes` })
+      const ritmo2312 = approvedShortPace({ seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration, language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: false, natural: falaQueCabeLigada2712() }) ?? parsedScript.speed
+      const fala2312 = await medirFalaK4Crua({ ...(falaQueCabeLigada2712() ? { caberEm: CABE_S_2712 } : {}) /* FALA-QUE-CABE-2712 */, voiceoverScript: parsedScript.narration, verbatim, scriptSpeed: ritmo2312, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)} antes` })
       falaAntes2612 = fala2312
       if (!fala2312.cabe && fala2312.reason === 'narration_over_kling4_15s' && typeof fala2312.seconds === 'number' &&
-          ritmoDoGratis2212(fala2312, ritmo2312) === null && !(await roteiroEscritoPorNos2212(cinematicAdmin, user.id, pedido2312))) {
+          ritmoDoGratis2212(fala2312, ritmo2312) === null && !(await roteiroEscritoPorNos2212(cinematicAdmin, user.id, pedido2312)) &&
+          passoForteDoGratis2712(fala2312, ritmo2312) === null && !(await frasesNossas2712(cinematicAdmin, user.id, pedido2312)) /* FALA-QUE-CABE-2712 */) {
         const palavras2312 = narrationWordCount(parsedScript.narration, narrationLanguage.language)
         const released = await releaseBirthClaim('narration_over_short_clip')
         const c = ctxDespacho()
@@ -10119,7 +10122,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // 12 a 18/11). Agora mede o texto como está, a 1,0; se o filme for ao Kling 4, `speed: 1` vai assinado e a montagem fala o que foi medido.
     const velocidadeFixada1911 = velocidadeFixadaParaMedir({ candidato: kling4TrialCandidate, verbatim, speed: parsedScript.speed })
     const ritmoFatia16s0612: { speed: number | null } = { speed: null } // KINEO-FATIA-16S-SEM-H3-0612
-    const falaGratis2212 = { aberta: falaDoGratis2212({ candidato: kling4TrialCandidate, porta: porta0212, personagens: Boolean(faladoPedido2511), cartoon: desenhoInfantil.ativo, literal: verbatimDoCliente2011 }), nosso: null as boolean | null } // KINEO-FALA-LONGA-GRATIS-2212
+    const falaGratis2212 = { aberta: falaDoGratis2212({ candidato: kling4TrialCandidate, porta: porta0212, personagens: Boolean(faladoPedido2511), cartoon: desenhoInfantil.ativo, literal: verbatimDoCliente2011 }), nosso: null as boolean | null, misto: false } // KINEO-FALA-LONGA-GRATIS-2212 · FALA-QUE-CABE-2712: misto = traz a fala da pessoa com frases nossas em volta
     const medirFalaDoKling4Trial = async (a: Parameters<typeof medirFalaK4Crua>[0]): Promise<FalaK4> => {
       if (velocidadeFixada1911) a = { ...a, scriptSpeed: 1 } // KINEO-RESERVA-GRATIS-1911 (a) — a mesma velocidade da medida, do encurtamento e da montagem
       let fala = await medirFalaK4Crua(a)
@@ -10148,11 +10151,20 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (acelerada2212.cabe) return acelerada2212
       // O roteiro que o NOSSO escritor entregou a esta conta, sem mudança, volta ao encurtador. Sem a prova do servidor, o texto é da pessoa e fica inteiro.
       if (aberta2212 && verbatim && verbatimDoCliente2011) falaGratis2212.nosso = await roteiroEscritoPorNos2212(cinematicAdmin, user.id, body.prompt)
-      const nosso2212 = aberta2212 && falaGratis2212.nosso === true
-      if (porta0212 && verbatim) return fala // Longer-speech paths keep the full text.
-      if (verbatim && verbatimDoCliente2011 && !nosso2212) return fala // Includes approved narration in the Cartoon editor.
-      const encaixe = await encaixarFalaNoKling4({ falas: kling4Timing.voiceovers, fala, language: a.language, medir: async (texto) => noRitmo2212(await medirFalaK4Crua({ ...a, voiceoverScript: texto }), texto), reguaDoFecho: reguaDoFechoLigada(K4_REGUA_DO_FECHO_1911, isDryRunAccount(user.email)), /* KINEO-REGUA-DO-FECHO-1911 — o fecho fica palavra por palavra (off = o de antes) */
+      // FALA-QUE-CABE-2712 — soEstas: o roteiro traz a fala da pessoa com frases nossas em volta, e só estas podem sair. falaForte: antes de recusar, a MESMA fala a 1,15x, o passo que o filme do assinante já usa
+      const soEstas2712 = aberta2212 && falaGratis2212.nosso === false ? await frasesNossas2712(cinematicAdmin, user.id, body.prompt) : null
+      if (soEstas2712) falaGratis2212.misto = true
+      const falaForte2712 = async (medida: FalaK4): Promise<FalaK4> => {
+        const r = aberta2212 ? await acelerarNoGratis2212({ fala: medida, forte: true, velocidade: speedMedido0612, medir: (ritmo) => medirFalaK4Crua({ ...a, scriptSpeed: ritmo, prazoMs: 10_000 /* a gravação já existe: só estica e confere */ }) }) : null
+        if (r) ritmoFatia16s0612.speed = r.ritmo
+        return r?.fala ?? medida
+      }
+      const nosso2212 = aberta2212 && (falaGratis2212.nosso === true || !!soEstas2712)
+      if (!aberta2212) { if (porta0212 && verbatim) return fala } // Longer-speech paths keep the full text. FALA-QUE-CABE-2712 — the second free film has no such path: it follows the first one.
+      if (verbatim && verbatimDoCliente2011 && !nosso2212) return falaForte2712(fala) // Includes approved narration in the Cartoon editor.
+      const encaixe = await encaixarFalaNoKling4({ falas: aberta2212 && falaQueCabeLigada2712() ? falasDasCenas2712(kling4Timing.voiceovers, a.voiceoverScript) /* FALA-QUE-CABE-2712 */ : kling4Timing.voiceovers, fala, language: a.language, medir: async (texto) => noRitmo2212(await medirFalaK4Crua({ ...a, voiceoverScript: texto }), texto), reguaDoFecho: reguaDoFechoLigada(K4_REGUA_DO_FECHO_1911, isDryRunAccount(user.email)), /* KINEO-REGUA-DO-FECHO-1911 — o fecho fica palavra por palavra (off = o de antes) */
         diagnostic: true,
+        ...(aberta2212 && falaQueCabeLigada2712() ? { insiste: true, semModelo: (falas: readonly string[], segundos: number, ultima: boolean) => cortarPorFrases2712({ falas, segundos, language: a.language, calaCena: ultima && passoForteDoGratis2712(fala, speedMedido0612) === null /* a fala inteira a 1,15x vem antes de calar uma cena */, ...(soEstas2712 ? { nossa: (frase: string) => soEstas2712.has(marcaDaFrase2712(frase)) } : {}) }), soSemModelo: !!soEstas2712 } : {}), // FALA-QUE-CABE-2712 — do roteiro com a fala da pessoa, só saem as frases que nós pusemos
         ...(typeof insistirNoEncaixeAssinante0712 === 'function' && insistirNoEncaixeAssinante0712({ casaExata: casaExata0212, porta: porta0212, verbatim }) ? { insiste: true } : {}), // KINEO-ASSINANTE-SEM-H3-0712 — assinante não desiste na 1ª recusa transitória do encurtador
         aoFalhar: (motivo, detalhe) => { void writeServerEvent({ name: ENCAIXE_FALHOU_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, motivo, ...detalhe, segundos_antes: fala.seconds, language: a.language, palavras_antes: kling4Timing.voiceovers.join(' ').split(/\s+/).filter(Boolean).length /* KINEO-RESERVA-GRATIS-1911 — era /s+/ (cortava na letra s) */ } }) } }) // KINEO-K4-ENCAIXE-MOTIVO-1111 — o motivo de ir à reserva fica no banco
       if (!encaixe) {
@@ -10161,6 +10173,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           const reMedidaPos0712 = await medirFalaK4Crua({ ...a, scriptSpeed: ajusteRitmoPos0712.novoSpeed })
           if (reMedidaPos0712.cabe) { ritmoFatia16s0612.speed = ajusteRitmoPos0712.novoSpeed; return reMedidaPos0712 }
         }
+        const forte2712 = await falaForte2712(fala)
+        if (forte2712.cabe) return forte2712
         return fala
       }
       kling4Encaixe.r = encaixe
@@ -10180,10 +10194,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       ? approvedShortPace({
           seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration,
           language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: Boolean(faladoPedido2511),
+          natural: typeof falaGratis2212 !== 'undefined' && falaGratis2212.aberta && falaQueCabeLigada2712(), // FALA-QUE-CABE-2712
         })
       : null
     if (typeof falaAoLado2712 !== 'undefined' && falaAoLado2712) falaAntes2612 = await falaAoLado2712 // FICHA-CEDO-2712 — a primeira medida deste pedido: a de baixo lê o áudio que ela deixou pronto, na mesma voz
-    const kling4Fala: FalaK4 | null = kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial({ voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: approvedPace ?? parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)}`, ...(k4GratisMaxSeconds > 15 ? { tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) } : {}) /* KINEO-K4-GRATIS-20S-1711 */, ...(typeof falaAntes2612 !== 'undefined' && falaAntes2612?.reserva ? { reserva: true } : {}) /* VOZ-INGLES-TEMPO-2612 */ }) : null // KINEO-K4-NARRACAO-CABE-0111 — o mesmo voiceover_script da resposta abaixo
+    const kling4Fala: FalaK4 | null = kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial({ ...(typeof falaGratis2212 !== 'undefined' && falaGratis2212.aberta && falaQueCabeLigada2712() ? { caberEm: CABE_S_2712 } : {}) /* FALA-QUE-CABE-2712 */, voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: approvedPace ?? parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)}`, ...(k4GratisMaxSeconds > 15 ? { tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) } : {}) /* KINEO-K4-GRATIS-20S-1711 */, ...(typeof falaAntes2612 !== 'undefined' && falaAntes2612?.reserva ? { reserva: true } : {}) /* VOZ-INGLES-TEMPO-2612 */ }) : null // KINEO-K4-NARRACAO-CABE-0111 — o mesmo voiceover_script da resposta abaixo
     // Reuse the exact measured pace only on the signed short-clip path below.
     if (approvedPace !== null && kling4Fala?.cabe && ritmoFatia16s0612.speed === null) ritmoFatia16s0612.speed = approvedPace
     if (seedanceShortFilm && kling4Fala) {
@@ -10198,9 +10213,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
     }
     // KINEO-FALA-LONGA-GRATIS-2212 — como a fala do filme grátis terminou (inteira, no ritmo, encurtada ou recusada): só números, sem o texto e sem segurar o pedido.
-    if (kling4TrialCandidate && !porta0212 && kling4Fala) {
+    if (kling4TrialCandidate && (!porta0212 || falaGratis2212.aberta) && kling4Fala) {
       const pFala2212 = writeServerEvent({ name: FALA_GRATIS_EVENTO_2212, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: {
-        generation_id: generationId, language: narrationLanguage.language, literal: verbatimDoCliente2011, roteiro_nosso: falaGratis2212.nosso, cartoon: desenhoInfantil.ativo, personagens: Boolean(faladoPedido2511),
+        generation_id: generationId, language: narrationLanguage.language, literal: verbatimDoCliente2011, roteiro_nosso: falaGratis2212.nosso, ...(falaGratis2212.misto ? { roteiro_misto: true } : {}), ...(porta0212 ? { porta: porta0212 } : {}), cartoon: desenhoInfantil.ativo, personagens: Boolean(faladoPedido2511),
         ...desfechoDaFala2212({ fala: kling4Fala, ritmo: ritmoFatia16s0612.speed, base: approvedPace ?? parsedScript.speed, rastro: kling4Encaixe.r?.rastro ?? null,
           palavras: kling4Timing.voiceovers.reduce((n, v) => n + narrationWordCount(v, narrationLanguage.language), 0) }) } }).catch(() => false)
       try { waitUntilDaRequisicao()?.(pFala2212) } catch { /* sem contexto: gravação já está em voo */ }
