@@ -1,0 +1,24 @@
+execucao 52094519748 · tipos success · montagem success
+
+## RESUMO
+total 10 · verdes 4 · novos 0 · vermelhos nos dois 6 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-ads-cena-95-audio-2110.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-close-real-1910.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
