@@ -1,0 +1,40 @@
+execucao 52102970544 · tipos success · montagem success
+
+## RESUMO
+total 2 · verdes 1 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-conferente-do-pedido-2712.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-conferente-do-pedido-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sem alvo único: lidos = l.filter((x) => x.estado === 'lido')
+
+3 !== 2
+
+    at muda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-conferente-do-pedido-2712.mjs:163:68)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-conferente-do-pedido-2712.mjs:171:343 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
