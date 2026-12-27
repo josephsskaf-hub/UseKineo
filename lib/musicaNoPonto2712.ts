@@ -5,7 +5,7 @@
 
 export type ModoDaMusica2712 = 'off' | 'internal' | 'public'
 /** 'off' = toda música toca do começo. */
-export const MUSICA_NO_PONTO_2712: ModoDaMusica2712 = 'internal'
+export const MUSICA_NO_PONTO_2712: ModoDaMusica2712 = 'public'
 export const musicaNoPontoLigada2712 = (casa: boolean, modo: ModoDaMusica2712 = MUSICA_NO_PONTO_2712): boolean => modo === 'public' || (modo === 'internal' && casa)
 
 const TAXAS: Record<number, number[]> = { 3: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], 2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160] }

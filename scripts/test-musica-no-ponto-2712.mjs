@@ -42,7 +42,7 @@ function suite(source) {
   const S = { duration: 15, elements: [{ type: 'video', track: 2, source: 'v' }, voz, trilha, pop, mesma] }, antes = JSON.stringify(S), r = M.entrarNaMusica2712(S, URL_M, { entra: 40, segundos: 170 })
   assert.deepEqual(JSON.parse(JSON.stringify(r.elements)), [S.elements[0], voz, { ...trilha, trim_start: 40, loop: false }, pop, mesma]); assert.equal(JSON.stringify(S), antes, 'mexeu na montagem recebida')
   for (const [u, p, d] of [[URL_M, { entra: null, segundos: 170 }, 15], [URL_M, { entra: 0, segundos: 170 }, 15], ['https://outra.example/m.mp3', { entra: 40, segundos: 170 }, 15], [URL_M, { entra: 40, segundos: 55 }, 15], [URL_M, { entra: 40, segundos: 170 }, 131], [URL_M, { entra: 40, segundos: 170 }, null]]) { const s = { ...S, duration: d }; assert.equal(JSON.stringify(M.entrarNaMusica2712(s, u, p)), JSON.stringify(s), JSON.stringify([u, p, d])) }
-  assert.deepEqual([M.musicaNoPontoLigada2712(false, 'public'), M.musicaNoPontoLigada2712(false, 'internal'), M.musicaNoPontoLigada2712(true, 'internal'), M.musicaNoPontoLigada2712(true, 'off')], [true, false, true, false])
+  assert.deepEqual([M.musicaNoPontoLigada2712(false), M.musicaNoPontoLigada2712(false, 'internal'), M.musicaNoPontoLigada2712(true, 'internal'), M.musicaNoPontoLigada2712(true, 'off')], [true, false, true, false])
   return M
 }
 async function rede(M) {
