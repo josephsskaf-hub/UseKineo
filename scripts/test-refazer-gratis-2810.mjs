@@ -13,7 +13,7 @@
 //   S5  sem dinheiro: só `events` e `videos`, credits_used 0 nas versões novas, nenhum import de crédito nos arquivos tocados;
 //   S6  eventos: scene_redo_free_used (servidor, film_id + scene_index + free_seq) a cada refação entregue;
 //       scene_redo_offer_viewed / scene_redo_clicked (navegador, film_id + scene_index) na fiação do painel e da linha;
-//   S7  fiação da tela: a linha mora ACIMA do player do Studio (antes do <video> e longe do download), 3 línguas, o painel
+//   S7  fiação da tela: a linha mora ABAIXO do player do Studio (antes do More e longe do download), 3 línguas, o painel
 //       segue a cadeia só depois de o player trocar;
 //   M   mutantes: cada regra quebrada fica vermelha.
 // Roda: node scripts/test-refazer-gratis-2810.mjs
@@ -325,12 +325,14 @@ async function provas(L) {
 
   await tenta('S7', () => {
     const studio = rd(F.studio), painel = rd(F.painel), linha = rd(F.linha), regra = rd(F.regra)
-    const iLinha = studio.indexOf('<FirstFilmRedoHint videoId={publicVideoId} />')
+    const iLinha = studio.indexOf('<FirstFilmRedoHint videoId={publicVideoId} key={publicVideoId} onPick={redo2712.open} />')
+    const iFim = studio.indexOf('</CinemaHero>', studio.indexOf('<div className="done-result-preview">'))
+    const iMais = studio.indexOf('<details className="ff-mais" data-ff-mais="" ref={redo2712.details}', iFim)
     const iPreview = studio.indexOf('<div className="done-result-preview">')
     const iVideo = studio.indexOf('ref={videoRef}', iPreview)
     const iDownload = studio.indexOf('Download my film (', iPreview)
     const codigoPainel = painel.replace(/^\s*\/\/.*$/gm, '')
-    return iLinha > 0 && iPreview > iLinha && iPreview - iLinha < 400 && iVideo > iPreview && iDownload > iVideo && studio.split('<FirstFilmRedoHint ').length === 2 &&
+    return iPreview > 0 && iVideo > iPreview && iFim > iVideo && iLinha > iFim && iLinha - iFim < 60 && iDownload > iLinha && iMais > iLinha && studio.split('<FirstFilmRedoHint ').length === 2 &&
       /^import FirstFilmRedoHint from '@\/components\/video\/FirstFilmRedoHint'/m.test(studio) &&
       L.regra.COPY_PRIMEIRO_FILME.en.line === 'Something off? Redo any scene for free on your first film.' &&
       ['pt', 'es'].every((k) => L.regra.COPY_PRIMEIRO_FILME[k].line && L.regra.COPY_PRIMEIRO_FILME[k].line !== L.regra.COPY_PRIMEIRO_FILME.en.line) &&
@@ -353,7 +355,7 @@ const NOMES = {
   S4: 'S4 elo forjado = sem refação (elo_invalido); elo seq 3 = teto_da_cadeia; nada enviado',
   S5: 'S5 sem dinheiro: só events+videos, credits_used 0, nenhum import de crédito/checkout',
   S6: 'S6 eventos: scene_redo_free_used (servidor, film_id/scene_index/free_seq); offer_viewed + clicked na fiação (film_id, scene_index)',
-  S7: 'S7 fiação: linha acima do player (antes do <video>, longe do download); en/pt/es; painel segue a cadeia só depois da troca',
+  S7: 'S7 fiação: linha abaixo do player (antes do More, longe do download); en/pt/es; painel segue a cadeia só depois da troca',
 }
 for (const k of Object.keys(NOMES)) ok(real[k] === true, NOMES[k])
 

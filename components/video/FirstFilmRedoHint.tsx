@@ -1,5 +1,5 @@
 'use client'
-// KINEO-REFAZER-GRATIS-2810 — a linha curta ACIMA do player do filme pronto, só no PRIMEIRO filme da conta e só enquanto
+// KINEO-REFAZER-GRATIS-2810 — a linha curta logo ABAIXO do player do filme pronto, só no PRIMEIRO filme da conta e só enquanto
 // sobra refação grátis: "Something off? Redo any scene for free on your first film." + "Pick a scene" (rola até o painel
 // de miniaturas, components/video/SceneRedoPanel.tsx). A tela não decide nada: pergunta ao servidor (consulta leve do
 // /api/free-redo/film) e só pinta quando ele responde first_film + free_left > 0. Volta a perguntar quando uma refação
@@ -17,7 +17,7 @@ import {
   saldoDaResposta,
 } from '@/lib/cinematic/refazerGratis2810'
 
-export default function FirstFilmRedoHint({ videoId }: { videoId: string | null }) {
+export default function FirstFilmRedoHint({ videoId, onPick }: { videoId: string | null; onPick: () => void }) {
   const p = copyPrimeiroFilme(useInterfaceLanguage())
   const [mostrar, setMostrar] = useState(false)
   const [freeLeft, setFreeLeft] = useState(0)
@@ -55,22 +55,23 @@ export default function FirstFilmRedoHint({ videoId }: { videoId: string | null 
   if (!mostrar || !videoId) return null
 
   const irAoPainel = () => {
-    if (typeof document === 'undefined') return
-    const el = document.querySelector('[data-kineo="scene-redo"]')
-    if (el && 'scrollIntoView' in el) (el as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' })
+    onPick()
+    void trackEvent(SCENE_REDO_FUNNEL_EVENTS.clicked, metaDoFunil({ filmId: videoId, videoId, sceneIndex: null, firstFilm: true, freeLeft, surface: 'player_line' }))
   }
 
   return (
     <p
       data-kineo="first-film-redo-line"
       className="mx-auto"
-      style={{ maxWidth: 'min(460px, 90vw)', margin: '10px auto 0', fontSize: '0.8rem', lineHeight: 1.4, color: 'var(--text2)', textAlign: 'center' }}
+      style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', columnGap: 12,
+        maxWidth: '100%', boxSizing: 'border-box', margin: '8px auto 0', padding: '6px 14px', borderRadius: 12,
+        fontSize: '0.93rem', lineHeight: 1.45, background: 'var(--card2)', color: 'var(--text)', textAlign: 'center' }}
     >
       {p.line}{' '}
       <button
         type="button"
         onClick={irAoPainel}
-        style={{ background: 'transparent', border: 'none', padding: 0, color: '#a78bfa', fontWeight: 800, cursor: 'pointer', fontSize: 'inherit', textDecoration: 'underline' }}
+        style={{ background: 'transparent', border: 'none', padding: 0, color: 'inherit', fontWeight: 700, cursor: 'pointer', fontSize: 'inherit', minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 4 }}
       >
         {p.action} ↓
       </button>

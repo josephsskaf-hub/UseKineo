@@ -516,7 +516,8 @@ import { estrelaDisponivelNoMotor } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA
 import { scheduleProgressCheck } from '@/lib/scheduleProgressCheck'
 import { intervaloDePoll, POLL_RAPIDO_FILME_MS, nextReviewRead } from '@/lib/pollingRapido' // KINEO-FILME-RAPIDO-1710 · polling — cenas e montagem a cada 2,5 s nos 2 primeiros minutos (linha própria)
 import { useTrocaDoLinkDoBucket } from '@/lib/useTrocaDoLink' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — "pronto" na hora; o link troca para o bucket depois (linha própria)
-import FirstFilmRedoHint from '@/components/video/FirstFilmRedoHint' // KINEO-REFAZER-GRATIS-2810 — "Something off? Redo any scene for free on your first film." acima do player (só no primeiro filme)
+import { RedoDestination2712, useRedoJump2712 } from '@/components/video/RedoDestination2712'
+import FirstFilmRedoHint from '@/components/video/FirstFilmRedoHint' // KINEO-REFAZER-GRATIS-2810 — "Something off? Redo any scene for free on your first film." abaixo do player (só no primeiro filme)
 import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — ?kids_cartoon=<personagem> do template /kids-cartoon viaja ao filme (o servidor decide)
 import { contaPagaNaTela } from '@/lib/growth/contaPagaNaTela' // KINEO-DURACAO-COLADA-SALDO-0411 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — "esta conta paga?" não depende de /api/me/plan ter chegado
 import { esquecerIdeiaDaAba } from '@/lib/create/ideiaDaAba2512' // IDEIA-DA-ABA-2512
@@ -2613,6 +2614,7 @@ export default function GenerateClient({
   // #465 — the saved video's DB id, for the public /v/[id] share link on the
   // done screen (share at peak delight → growth loop).
   const [publicVideoId, setPublicVideoId] = useState<string | null>(null)
+  const redo2712 = useRedoJump2712(publicVideoId, setMaisAberto)
   const [sharedPublic, setSharedPublic] = useState<'copied' | 'ready' | null>(null)
   const [shareReferralCode, setShareReferralCode] = useState<string | null>(null)
   // KINEO-LACO-VIRAL-2026-09-17 — a página pública deste filme existe? Só depois do clique explícito da pessoa
@@ -19198,6 +19200,7 @@ export default function GenerateClient({
               </div>
               </div>
               </CinemaHero>
+              <FirstFilmRedoHint videoId={publicVideoId} key={publicVideoId} onPick={redo2712.open} />
               {(readyPlansBelowPlayer || shortPlansBelowPlayer) && (
                 <div className="done-episode-plans">
                   {showNextFilmBenefit
@@ -19337,7 +19340,6 @@ export default function GenerateClient({
                   filme deitado a largura que ele merece (460px de largura em
                   16:9 renderiam uma tarja de 259px de altura). */}
               {textoEncurtadoK4 ? <p data-kling4-shortened-note style={{ fontSize: 12, margin: '6px auto 0', maxWidth: 460, textAlign: 'center', color: 'var(--muted)' }}><UiLabel>We shortened your text to fit this free 15-second film. The 60-second version tells all of it.</UiLabel></p> : null /* KINEO-K4-SEMPRE-0511 */}
-              <FirstFilmRedoHint videoId={publicVideoId} />{/* KINEO-REFAZER-GRATIS-2810 — a linha do primeiro filme, acima do player; o servidor decide se aparece */}
               <div className="done-result-export">
               {pronto.cartaoVelho && (/* KINEO-PRONTO-NO-AR-0112 [CEO 01/12, no ar: filme com marca do servidor (serverWatermark) abria o cartão velho — 2º download, Next episode e "clean export from $4.99" até para quem assina]. No quadro único: UM download (o do topo), UMA ação secundária e, para quem não paga, UMA oferta */
                 <div
@@ -19956,14 +19958,18 @@ export default function GenerateClient({
                     o "Download MP4", UMA ação (quem paga: Next episode; quem não paga: a oferta de plano) e o "Make it HD" pequeno. As outras
                     saídas (Next film / More credits — "Change plan" só para quem não assina —, refazer, ajustar o roteiro, refazer cena,
                     compartilhar e publicar) moram aqui. */}
-                <details className="ff-mais" data-ff-mais="" onToggle={(e) => setMaisAberto((e.currentTarget as HTMLDetailsElement).open)}>
+                <details key={publicVideoId} className="ff-mais" data-ff-mais="" ref={redo2712.details} onToggle={(e) => redo2712.toggle(e.currentTarget.open)}>
                   <summary>More</summary>
                   {(maisAberto || !umQuadro) && <FilmReadyExits videoId={publicVideoId} plan={commercialPlan} showPurchaseLinks={!useUnifiedDeliveryOffer && !sameFilmRequested} showPlanLink={!isPaidAccount && !sameFilmRequested} />}{/* a leitura da recarga grava recarga_assinante_shown: só com o More aberto */}
                 {/* BEGIN COMPRA-CLAREZA-2610 result-review */}
                 {(maisAberto || !umQuadro) && <FirstFilmRedo videoId={publicVideoId} />}{/* KINEO-REFAZER-1O-FILME-3010 — o 1º vídeo da conta ganha 1 refação grátis; no cartão, só com o "More" aberto (a impressão conta o que foi visto) */}
                 <ResultScriptReview key={publicVideoId ?? finalVideoUrl ?? 'result'} initialScript={prompt} onReview={handleReviewResultScript} />
                 {/* END COMPRA-CLAREZA-2610 result-review */}
-                {publicVideoId && (maisAberto || !umQuadro) ? <SceneRedoPanel videoId={publicVideoId} /> : null}
+                {publicVideoId && (maisAberto || !umQuadro) ? (
+                  <RedoDestination2712 key={publicVideoId} click={redo2712.click}>
+                    <SceneRedoPanel videoId={publicVideoId} />
+                  </RedoDestination2712>
+                ) : null}
                 {commercialPlan === 'free' && planTier === 'free' && hasPaid === false && <MrrShareFooter />}
 
                 <details className="done-result-options">
