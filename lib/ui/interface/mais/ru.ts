@@ -447,6 +447,8 @@ export const DICT: Record<string, string> = {
   'A tiger runs out of the winter forest, straight at you.': 'Тигр выбегает из зимнего леса прямо на вас.',
   'The last astronaut walks toward a planet that should not be there.': 'Последний астронавт идёт к планете, которой там быть не должно.',
   'The midnight train stops for one passenger.': 'Полночный поезд останавливается ради одного пассажира.',
+  'How far can a whale’s song travel?': 'Как далеко слышна песня кита?',
+  'What happens to your body in deep space?': 'Что происходит с телом в глубоком космосе?',
   'An old fisherman sees a light where no boat should be.': 'Старый рыбак видит свет там, где не должно быть ни одной лодки.',
   'After eleven years, a truck turns up her road.': 'Спустя одиннадцать лет на её дорогу сворачивает пикап.',
   'She was about to drive away when the upstairs light came on.': 'Она уже собиралась уехать, когда наверху зажёгся свет.',

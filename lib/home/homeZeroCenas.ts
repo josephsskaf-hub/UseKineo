@@ -39,6 +39,24 @@ const FORA_DA_ABERTURA: readonly CenaZero[] = [
 /** Qualquer cena da casa, esteja ou não na abertura. */
 export const cenaZero = (nome?: string | null) => [...CENAS_ZERO, ...FORA_DA_ABERTURA].find(c => c.nome === nome)
 
+// CURIOSIDADE-NA-HOME-2712 — duas das quatro ideias de filme da abertura da home viram perguntas de curiosidade, com filmes que já são nossos. A tela só pergunta: nenhum fato é afirmado.
+// Saem o carro e o cão, as duas menos escolhidas. Quase todo mundo que aperta o botão sem escrever leva a primeira ideia da tela, então a ordem pesa mais do que a lista:
+//   'abre' = a pergunta da baleia abre a página;   'meio' = o rancho continua abrindo, e as perguntas são a segunda e a quarta;   'off' = a abertura de sempre.
+export type Curiosidade2712 = 'off' | 'meio' | 'abre'
+export const CURIOSIDADE_NA_HOME_2712 = 'off' as Curiosidade2712
+const comPergunta = (nome: string, frase: string): CenaZero => ({ ...cenaZero(nome)!, frase })
+/** Só na home, e no criar para quem chega com uma delas. Nos outros lugares estes dois filmes seguem com a frase de sempre. */
+export const PERGUNTAS_ZERO: readonly CenaZero[] = [
+  comPergunta('baleia', 'How far can a whale’s song travel?'),
+  comPergunta('astronauta', 'What happens to your body in deep space?'),
+]
+/** As oito cenas da abertura da home, na ordem da tela. As páginas de busca seguem com CENAS_ZERO: as séries delas usam as quatro cenas de filme. */
+export function cenasDaHome(modo: Curiosidade2712 = CURIOSIDADE_NA_HOME_2712): readonly CenaZero[] {
+  if (modo === 'off') return CENAS_ZERO
+  const [baleia, astronauta] = PERGUNTAS_ZERO, rancho = cenaZero('rancho')!, capitao = cenaZero('capitao')!
+  return [...(modo === 'abre' ? [baleia, rancho, astronauta, capitao] : [rancho, baleia, capitao, astronauta]), ...CENAS_ZERO.filter(c => c.tipo === 'cartoon')]
+}
+
 const PASTA = '/home-zero/'
 export const capaZero = (nome: string, celular = false) => `${PASTA}${nome}${celular ? '-p' : '-d'}.webp`
 export const miniZero = (nome: string) => `${PASTA}${nome}-t.webp`
