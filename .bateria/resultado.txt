@@ -1,0 +1,21 @@
+execucao 52116425216 · tipos success · montagem success
+
+## RESUMO
+total 13 · verdes 10 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-duracao-colada-saldo-0411.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-filme15-fiel-2610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
