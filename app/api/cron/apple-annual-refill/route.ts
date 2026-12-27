@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
       continue
     }
     const product = appleProduct(row.product_id)
-    if (!row.yearly || !row.user_id || !product || row.status === 'retry' || Date.parse(row.expires_at) <= now) continue
+    if (!row.yearly || row.environment !== 'Production' || !row.user_id || !product || row.status === 'retry' || Date.parse(row.expires_at) <= now) continue
     const due = annualRefillDueMonths(Math.floor(Date.parse(row.period_started_at) / 1000), now)
     if (due.length === 0) continue
     const keys = due.map((month) => `${row.environment}/${row.last_transaction_id}/${month}`)
