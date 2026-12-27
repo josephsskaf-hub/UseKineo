@@ -31,6 +31,9 @@ const EVENTOS = 'create table if not exists public.events (id uuid primary key d
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito da conta entra no banco antes do site que a lê
 const COBRANCAS = cobrancas()
 const CREDITO = ler(['supabase/migrations', 'migrations_pending'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('credito_por_segundo_2612.sql')))
+// KINEO-COMPRA-APPLE-2712 — a lista das contas de teste e a recarga do ano conferida: o banco como fica com a compra ligada
+const acha = (fim) => ['supabase/migrations', 'migrations_pending'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith(`compra_apple_teste_2712${fim}.sql`))
+const TESTE = ler(acha('')); const DESFAZER_TESTE = ler(acha('_DESFAZER')); const CHAVE = 'lib/payments/apple/chave.ts'
 const pedaco = process.argv.find((a) => a.startsWith('--contraprovas='))?.slice(15) ?? 'tudo'
 assert.match(pedaco, /^(tudo|0|[1-9]\/[1-9])$/)
 const [parte, partes] = pedaco.split('/').map(Number)
@@ -155,20 +158,22 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
   await db.exec(`begin; ${sql}; commit;`)
   await db.exec(`begin; ${sql}; commit;`) // de novo: nada muda
   await db.exec(`${COBRANCAS} begin; ${CREDITO}; commit;`)
+  await db.exec(`alter table auth.users add column if not exists created_at timestamptz default now(); begin; ${TESTE}; commit;`)
   const abrir = carregador({ trocas })
   const { createAppleVerifier } = abrir('lib/payments/apple/verify.ts')
   const { handleSignedTransaction, handleNotification } = abrir('lib/payments/apple/apply.ts')
   const { appleDeps } = abrir('lib/payments/apple/server.ts')
   const { grantSubscriptionPlan, grantOneTimePackCredits, renewSubscriptionCredits } = abrir('lib/payments/grant.ts')
   const admin = adminDe(db)
-  const casa = new Set()
   const verificadores = Object.fromEntries(['Sandbox', 'Production'].map((e) => [e, createAppleVerifier(e, { roots: [boa.raiz], onlineChecks: false })]))
-  const deps = { ...appleDeps(admin, '/teste'), sandboxUsers: casa, verifierFor: (e) => verificadores[e] }
+  const deps = { ...appleDeps(admin, '/teste'), verifierFor: (e) => verificadores[e] }
   const um = async (s, v) => (await db.query(s, v)).rows[0] ?? null
   let n = 0
   return {
-    db, admin, casa, deps, um,
-    async concede(a, pedido) { const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'; try { return await grantSubscriptionPlan(a, { regra: 'filme', ...pedido }) } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes } },
+    db, admin, deps, um,
+    /** A conta entra na lista das contas de teste. */
+    naLista: (id) => db.query("insert into public.apple_sandbox_accounts (user_id, expires_at) values ($1, now() + interval '30 days')", [id]),
+    concede: (a, pedido) => grantSubscriptionPlan(a, { regra: 'filme', ...pedido }),
     async pessoa(patch = {}) {
       const id = uid(1000 + ++n)
       await db.query('insert into auth.users (id, email) values ($1, $2)', [id, `p${n}@example.com`])
@@ -180,13 +185,12 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
     avulso: (id, credits) => grantOneTimePackCredits(admin, { userId: id, credits }), // o pacote avulso de verdade
     // renovação do site com o código de verdade. Dodo grava saldo absoluto; os outros usam lib/credits/renewalBalance.ts. 'lido' = saldo que a rota leu antes.
     async renovaSite(id, trilho, lido) {
-      const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'
-      try {
+      {
         const c = await um('select * from public.profiles where id = $1', [id])
         if (trilho === 'dodo') return await renewSubscriptionCredits(admin, { userId: id, tier: 'starter', subscriptionId: c.dodo_subscription_id, subscriptionColumn: 'dodo_subscription_id', regra: 'filme' })
         const { renewalBalance, siteRenewalMark } = abrir('lib/credits/renewalBalance.ts'); const r = renewalBalance(lido ?? c.video_credits, C.starter)
         const { error } = await admin.from('profiles').update({ video_credits: r.balance, is_pro: true, plan: 'starter', cinematic_tokens: 0, ...siteRenewalMark(r.grant) }).eq('id', id).select('id').maybeSingle(); assert.equal(error, null)
-      } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes }
+      }
     },
     resto: async (id) => (await um('select coalesce(sum(remaining), 0)::int n from public.apple_grants where user_id = $1', [id])).n,
     async doisTrilhos(trilho, gasto) { const id = await this.pessoa({ plan: 'starter', is_pro: true, [`${trilho}_subscription_id`]: `${trilho}_${++n}` }); const t = tx(id); await this.app(t, id); if (gasto) await this.gasta(id, gasto); return [id, t] },
@@ -204,7 +208,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
 }
 const renova = (t, extra = {}) => ({ ...t, transactionId: `r${++serie}`, transactionReason: 'RENEWAL', purchaseDate: t.expiresDate - 29 * DIA, expiresDate: t.expiresDate + 30 * DIA, signedDate: agora, ...extra })
 
-const { TIER_CREDITS, TIER_PRICES, ANNUAL_PRICES } = carregador()('lib/checkoutPricing.ts')
+const { TIER_CREDITS, APPLE_MONTHLY_PRICES_USD_MINOR: MENSAL, ANNUAL_PRICES } = carregador()('lib/checkoutPricing.ts')
 const C = TIER_CREDITS
 
 // ── cenários do banco: lista de [nome, função]; as contraprovas rodam a mesma lista ─────────────────────────────────────────────
@@ -248,7 +252,7 @@ const CENARIOS = [
     const r = await m.app({ ...t, revocationDate: agora - HORA - 500, signedDate: agora - HORA }, id); assert.deepEqual([r.status, r.body.state], [200, 'recorded']); assert.deepEqual(await fim(m, id), ['basic', true, C.basic])
   }],
   ['o mesmo número de transação no Sandbox não decide pela compra de verdade', async (m) => {
-    const id = await m.pessoa(); m.casa.add(id); const t = tx(id); await m.app(t, id)
+    const id = await m.pessoa(); await m.naLista(id); const t = tx(id); await m.app(t, id)
     await m.apple('REFUND_REVERSED', null, { ...t, environment: 'Sandbox' }, {}, { signedDate: agora }); await m.apple('REFUND', null, { ...t, revocationDate: agora - HORA }, {}, { signedDate: agora - HORA })
     assert.equal((await m.um("select count(*)::int n from public.apple_decisions where transaction_id = $1", [t.transactionId])).n, 2)
     assert.equal((await m.um("select state from public.apple_decisions where transaction_id = $1 and environment = 'Production'", [t.transactionId])).state, 'reverted')
@@ -580,7 +584,7 @@ const CENARIOS = [
   }],
   ['Sandbox só concede em conta da lista e não conta como pagamento', async (m) => {
     const id = await m.pessoa(); const t = tx(id, { environment: 'Sandbox' })
-    assert.deepEqual([(await m.app(t, id)).body.state, (await m.conta(id)).plan], ['recorded', 'free']); m.casa.add(id)
+    assert.deepEqual([(await m.app(t, id)).body.state, (await m.conta(id)).plan], ['recorded', 'free']); await m.naLista(id)
     assert.deepEqual([(await m.app(t, id)).body.state, (await m.conta(id)).plan], ['granted', 'basic']); assert.equal((await m.eventos('payment_success', id)).length, 0)
   }],
   ['entrega atrasada de período encerrado: anota, não concede, CEO avisada', async (m) => {
@@ -669,16 +673,15 @@ await caso('a tela e o banco dão a mesma resposta para "assinatura viva"', asyn
 await caso('catálogo: seis produtos, crédito e preço do código; moeda estrangeira vai pelo preço de tabela com o cobrado ao lado', async () => {
   const { APPLE_PRODUCT_IDS, appleProduct, applePaymentAmount } = carregador()('lib/payments/apple/catalog.ts')
   assert.equal(APPLE_PRODUCT_IDS.length, 6)
-  for (const [nome, tier] of [['starter', 'starter'], ['creator', 'basic'], ['studio', 'pro']]) for (const [fim, preco] of [['monthly', TIER_PRICES], ['yearly', ANNUAL_PRICES]]) {
-    const p = appleProduct(`com.usekineo.app.${nome}.${fim}`); assert.deepEqual([p.tier, p.credits, p.listUsdMinor], [tier, C[tier], preco[tier].usd])
+  for (const [nome, tier] of [['starter', 'starter'], ['creator', 'basic'], ['studio', 'pro']]) for (const [fim, preco] of [['monthly', MENSAL], ['yearly', Object.fromEntries(Object.entries(ANNUAL_PRICES).map(([t, x]) => [t, x.usd]))]]) {
+    const p = appleProduct(`com.usekineo.app.${nome}.${fim}`); assert.deepEqual([p.tier, p.credits, p.listUsdMinor], [tier, C[tier], preco[tier]])
   }
   const p = appleProduct('com.usekineo.app.studio.monthly')
   assert.deepEqual(applePaymentAmount(p, 129900, 'BRL'), { amount_total: 12990, currency: 'brl' })
-  assert.deepEqual(applePaymentAmount(p, 4500000, 'JPY'), { amount_total: TIER_PRICES.pro.usd, currency: 'usd', amount_source: 'list_price_usd', charged_amount: 4500, charged_currency: 'jpy' })
+  assert.deepEqual(applePaymentAmount(p, 4500000, 'JPY'), { amount_total: MENSAL.pro, currency: 'usd', amount_source: 'list_price_usd', charged_amount: 4500, charged_currency: 'jpy' })
 })
 
 console.log('Parte 3 · portas')
-const env = (k, v) => { if (v === undefined) delete process.env[k]; else process.env[k] = v }
 const proibido = { from() { throw new Error('leu o banco com a chave desligada') }, rpc() { throw new Error('leu o banco com a chave desligada') } }
 function rotas({ usuario = null, admin = proibido, trocas } = {}) {
   return carregador({ trocas, falsos: { '@supabase/supabase-js': { createClient: () => admin }, '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: usuario } }) } }) } } })
@@ -687,7 +690,7 @@ const { NextRequest } = (() => { try { return require('next/server') } catch { r
 const pedir = (url, corpo, headers = {}) => new NextRequest(`http://localhost${url}`, corpo === undefined ? { headers } : { method: 'POST', body: JSON.stringify(corpo), headers })
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'http://localhost', SUPABASE_SERVICE_ROLE_KEY: 'teste', CRON_SECRET: 'segredo-de-teste' })
 await caso('chave desligada: 404 nas portas, rotina do dia responde 200 sem fazer nada e nenhuma leitura das tabelas novas', async () => {
-  env('KINEO_APPLE_PURCHASE', undefined); const abrir = rotas({ usuario: { id: uid(1) } })
+  const abrir = rotas({ usuario: { id: uid(1) }, trocas: { [CHAVE]: [['COMPRA_PELA_APPLE_LIGADA: boolean = true', 'COMPRA_PELA_APPLE_LIGADA: boolean = false']] } })
   assert.equal((await abrir('app/api/apple/transactions/route.ts').POST(pedir('/api/apple/transactions', {}))).status, 404)
   assert.equal((await abrir('app/api/apple/notifications/route.ts').POST(pedir('/api/apple/notifications', {}))).status, 404)
   assert.equal((await abrir('app/api/cron/apple-annual-refill/route.ts').GET(pedir('/api/cron/apple-annual-refill', undefined, { authorization: 'Bearer segredo-de-teste' }))).status, 200)
@@ -695,7 +698,6 @@ await caso('chave desligada: 404 nas portas, rotina do dia responde 200 sem faze
   const v = abrir('lib/payments/apple/viva.ts'); assert.equal(await v.hasLiveAppleSubscription(uid(1)), false)
   assert.deepEqual([await v.billingSource(uid(1), 'basic'), await v.billingSource(uid(1), 'free'), await v.billingSource(uid(1), null)], ['site', null, null])
 })
-env('KINEO_APPLE_PURCHASE', 'enabled')
 await caso('sem sessão 401; cabeçalho de outra conta 403; corpo ruim ou grande 400', async () => {
   const eu = { id: uid(1) }; const ir = (usuario, corpo, h) => rotas({ usuario })('app/api/apple/transactions/route.ts').POST(pedir('/api/apple/transactions', corpo, h))
   assert.equal((await ir(null, {})).status, 401); assert.equal((await ir(eu, {})).status, 403); assert.equal((await ir(eu, {}, { 'x-draft-owner': uid(2) })).status, 403)
@@ -728,12 +730,12 @@ await caso('os checkouts recusam assinatura nova e deixam o pacote avulso; a rot
   const d = ler('app/api/dodo/checkout/route.ts'); assert.match(d, /if \(tier && \(await hasLiveAppleSubscription\(user\.id\)\)\)/)
   const india = d.slice(d.indexOf('async function handleIndia0912')); assert.ok(india.indexOf('hasLiveAppleSubscription(user.id)') > 0 && india.indexOf('hasLiveAppleSubscription(user.id)') < india.indexOf('createDodoIndiaCheckout({'))
   assert.match(ler('app/api/paypal/checkout/route.ts'), /intent\.kind !== 'pack' && \(await hasLiveAppleSubscription\(user\.id\)\)/)
-  assert.match(ler('app/api/me/credits/route.ts'), /billing: await billingSource\(user\.id, plan\)/)
+  assert.match(ler('app/api/me/credits/route.ts'), /await camposDoApp\(supabase, user\.id, plan, [\s\S]*billing: app\.billing,/)
   assert.equal(JSON.parse(ler('vercel.json')).crons.filter((c) => c.path === '/api/cron/apple-annual-refill?confirm=SEND').length, 1)
 })
 await caso('desfazer: com cobrança gravada as tabelas ficam; vazias, saem; as contas não mudam', async () => {
   const antes = (await M.db.query('select id, plan, video_credits from public.profiles order by id')).rows
-  await M.db.exec(`begin; ${DESFAZER}; commit;`)
+  await M.db.exec(`begin; ${DESFAZER_TESTE}; commit; begin; ${DESFAZER}; commit;`)
   assert.deepEqual((await M.db.query('select id, plan, video_credits from public.profiles order by id')).rows, antes)
   const sobra = async () => (await M.um("select (select count(*)::int from pg_proc where proname like 'apple\\_%') f, (select count(*)::int from pg_class where relname in ('apple_events', 'apple_grants', 'apple_subscriptions', 'apple_decisions', 'apple_track_misses')) t"))
   assert.deepEqual(await sobra(), { f: 0, t: 4 })
@@ -848,7 +850,6 @@ const CONTRAPROVAS = [
   ['gatilho desligado', trocaSql('  if plano is null then return new; end if;', '  return new;')],
   ['vínculo velho conta como segunda loja', trocaSql('else vinculos end)', 'else null end)')],
   ['volta ao grátis mesmo com plano do site', trocaSql("  if vinculos <> '' and vinculos is distinct from p_stale then", '  if false then')],
-  ['Sandbox concede a qualquer conta', { trocas: { [A]: [["p.environment === 'Sandbox' && !(p.userId && deps.sandboxUsers.has(p.userId))", 'false']] } }],
   ['conta da transação ignorada na porta do app', { trocas: { [A]: [['if (p.userId && p.userId !== sessionUserId.toLowerCase())', 'if (false)']] } }],
 ]
 for (const [i, [nome, opcoes]] of CONTRAPROVAS.entries()) if (pedaco === 'tudo' || (partes && i % partes === parte - 1)) await caso(`contraprova: ${nome}`, async () => {
