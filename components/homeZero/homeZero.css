@@ -97,7 +97,7 @@ html .klp.edition-home .hz .hz-abre .hz-ideia { position:relative; isolation:iso
 .hz .hz-abre .hz-ideia::after { padding:1.5px; background:linear-gradient(115deg,var(--luz),color-mix(in srgb,var(--luz) 24%,transparent) 34%,rgba(255,255,255,.14) 62%,color-mix(in srgb,var(--luz) 80%,transparent)); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); transition:opacity .25s; opacity:.8; }
 .hz .hz-abre .hz-ideia:focus-within::after { opacity:1; padding:2.5px; }
 .hz .hz-abre .hz-campo { font-size:calc(clamp(30px,3.5vw,66px) * var(--f,1)); line-height:1.08; }
-.hz .hz-abre .hz-campo:not(:focus-within) .hz-exemplo:not(.apagada)::after { content:""; display:inline-block; width:3px; height:.86em; margin-inline-start:.12em; vertical-align:-.1em; border-radius:3px; background:var(--luz); animation:hz-pisca 1.1s steps(1) infinite; }
+.hz .hz-abre .hz-campo:not(:focus-within) .hz-exemplo:not(.apagada)::after { content:""; display:inline-block; width:3px; height:.86em; margin-inline:.12em calc(-3px - .12em); /* o cursor não ocupa largura: nunca cai sozinho numa linha a mais */ vertical-align:-.1em; border-radius:3px; background:var(--luz); animation:hz-pisca 1.1s steps(1) infinite; }
 @keyframes hz-pisca { 50% { opacity:0 } }
 html .klp.edition-home .hz .hz-abre .hz-vai { height:62px; font-size:20px; box-shadow:none; }
 .hz .hz-abre .hz-linha { margin-top:20px; }

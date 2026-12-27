@@ -447,6 +447,8 @@ export const DICT: Record<string, string> = {
   'A tiger runs out of the winter forest, straight at you.': 'Tygrys wybiega z zimowego lasu prosto na ciebie.',
   'The last astronaut walks toward a planet that should not be there.': 'Ostatni astronauta idzie ku planecie, której nie powinno tam być.',
   'The midnight train stops for one passenger.': 'Nocny pociąg zatrzymuje się dla jednego pasażera.',
+  'How does a whale jump out of the water?': 'Jak wieloryb wyskakuje z wody?',
+  'Does it rain on Saturn’s biggest moon?': 'Czy na największym księżycu Saturna pada deszcz?',
   'An old fisherman sees a light where no boat should be.': 'Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.',
   'After eleven years, a truck turns up her road.': 'Po jedenastu latach na jej drogę skręca pikap.',
   'She was about to drive away when the upstairs light came on.': 'Już miała odjechać, gdy na piętrze zapaliło się światło.',

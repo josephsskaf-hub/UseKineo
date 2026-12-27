@@ -1,9 +1,11 @@
-import { CENAS_ZERO, capaZero, cenaZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
+import { CENAS_ZERO, CURIOSIDADE_NA_HOME_2712, PERGUNTAS_ZERO, capaZero, cenaZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { LUZ_PADRAO, type Carta, type Filme } from './Palco'
 
 // As cenas do fluxo são as mesmas da abertura da home. Vídeo novo lá aparece aqui.
 export const cenasDe = (tipo: 'film' | 'cartoon') => CENAS_ZERO.filter(c => c.tipo === tipo)
-export const cenaPorId = cenaZero
+/** CURIOSIDADE-NA-HOME-2712 — as perguntas da abertura da home. Não entram na fileira daqui, mas quem chega com uma delas abre com o filme dela. */
+export const PERGUNTAS: readonly CenaZero[] = CURIOSIDADE_NA_HOME_2712 === 'off' ? [] : PERGUNTAS_ZERO
+export const cenaPorId = (nome?: string | null) => PERGUNTAS.find(c => c.nome === nome) ?? cenaZero(nome)
 export const luzDaCena = (id?: string | null) => cenaPorId(id)?.cor ?? LUZ_PADRAO
 
 export const filmeDaCena = (cena: CenaZero, celular = false): Filme => ({

@@ -1221,6 +1221,8 @@ export const DICT: Record<string, string> = {
   'A tiger runs out of the winter forest, straight at you.': 'טיגריס רץ מתוך היער החורפי, ישר אליכם.',
   'The last astronaut walks toward a planet that should not be there.': 'האסטרונאוט האחרון צועד אל כוכב לכת שלא אמור להיות שם.',
   'The midnight train stops for one passenger.': 'רכבת חצות עוצרת בשביל נוסע אחד.',
+  'How does a whale jump out of the water?': 'איך לווייתן קופץ מהמים?',
+  'Does it rain on Saturn’s biggest moon?': 'האם יורד גשם על הירח הגדול ביותר של שבתאי?',
   'An old fisherman sees a light where no boat should be.': 'דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.',
   'After eleven years, a truck turns up her road.': 'אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.',
   'She was about to drive away when the upstairs light came on.': 'היא כבר עמדה לנסוע כשהאור בקומה העליונה נדלק.',
