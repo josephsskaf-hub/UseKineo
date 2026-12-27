@@ -28,6 +28,9 @@ const outDir = join(temp, 'out')
 mkdirSync(sourceDir, { recursive: true })
 
 const files = [
+  ['lib/standardDurations.ts', 'standardDurations.ts'],
+  ['lib/seo/citacoesRotina1711.ts', 'citacoesRotina1711.ts'],
+  ['lib/cinematic/geminiNaEsteiraChave2511.ts', 'geminiNaEsteiraChave2511.ts'],
   ['lib/growth/planFit.ts', 'planFit.ts'],
   ['lib/growth/planFitCheckout.ts', 'planFitCheckout.ts'],
   ['lib/growth/planFitCtaExposure.ts', 'planFitCtaExposure.ts'],
@@ -42,6 +45,9 @@ const files = [
 
 for (const [source, destination] of files) {
   const content = readFileSync(join(root, source), 'utf8')
+    .replaceAll("from '../standardDurations'", "from './standardDurations'")
+    .replaceAll("from '../seo/citacoesRotina1711'", "from './citacoesRotina1711'")
+    .replaceAll("from '../cinematic/geminiNaEsteiraChave2511'", "from './geminiNaEsteiraChave2511'")
     .replace(/from '@\/lib\/checkoutPricing'/g, "from './checkoutPricing'")
     .replace(/from '@\/lib\/credits\/engineCost'/g, "from './engineCost'")
     .replace(/from '@\/lib\/credits\/regraDoCredito2701'/g, "from './regraDoCredito2701'")
@@ -438,7 +444,7 @@ check('client cannot forge monthly credits', Number(checkout.verifyPlanFitChecko
 check('Stripe retry metadata rehydrates closed context', checkout.planFitRetrySearchParamsFromMetadata(validContext) === checkout.planFitRetrySearchParams(validContext))
 check('Stripe retry rejects arbitrary origin', checkout.planFitRetrySearchParamsFromMetadata({ ...validContext, checkout_origin: 'forged' }) === null)
 const metadataReturnSummary = checkout.readPlanFitCheckoutReturnFromMetadata(validContext, seedanceFour.plan.tier, 'usd')
-check('saved-session metadata rebuilds the verified engine', metadataReturnSummary?.engineLabel === 'Seedance 1.5')
+check('saved-session metadata rebuilds the verified engine', metadataReturnSummary?.engineLabel === planFit.engineName('cinematic_ai') && !metadataReturnSummary?.engineLabel?.includes('H3'))
 check('saved-session metadata rebuilds the verified goal', metadataReturnSummary?.monthlyVideos === 8 && metadataReturnSummary?.seconds === 45)
 check('saved-session metadata rejects a forged origin', checkout.readPlanFitCheckoutReturnFromMetadata({ ...validContext, checkout_origin: 'forged' }, seedanceFour.plan.tier, 'usd') === null)
 const originOnly = new URL('/api/stripe/checkout?checkout_origin=plan_fit_first_delivery', 'https://www.usekineo.com')
@@ -559,7 +565,7 @@ const returnSummary = checkout.readPlanFitCheckoutReturn(
   seedanceFour.plan.tier,
   'usd',
 )
-check('cancel return rebuilds the verified engine label', returnSummary?.engineLabel === 'Seedance 1.5')
+check('cancel return rebuilds the verified engine label', returnSummary?.engineLabel === planFit.engineName('cinematic_ai') && !returnSummary?.engineLabel?.includes('H3'))
 check('cancel return rebuilds the verified monthly cadence', returnSummary?.monthlyVideos === 8)
 check('cancel return rebuilds the verified duration', returnSummary?.seconds === 45)
 check('cancel return marks the recommended tier as matching', returnSummary?.selectedTierMatches === true)
@@ -600,7 +606,7 @@ check('already-funded trial bridge precedes Plan Fit', /planFitSellableCohort\s*
 // no visible subscription ask. Deliver first, then sell, then retain/share.
 const planFitRenderIndex = generate.indexOf('<PlanFitCard')
 const deliveredFirstMarkerIndex = generate.indexOf('⚠ POSIÇÃO: DEPOIS DO DOWNLOAD, NUNCA ANTES.')
-const referralRewardRenderIndex = generate.indexOf("{phase === 'done' && planTier === 'free' && !hasPaid && !showTrialPostVideoOffer && (")
+const referralRewardRenderIndex = generate.indexOf("{PREMIO_POR_POST_ANTIGO_0712 && phase === 'done' && planTier === 'free' && !hasPaid && !showTrialPostVideoOffer && (")
 // The previous indexOf('<NextShortsSection') matched a prose comment around
 // line 9k, not the JSX render around line 15k. Anchor to a tag that begins a
 // rendered line so this test verifies product order instead of comment order.
@@ -637,19 +643,23 @@ const publicCalculator = readFileSync(join(root, 'app/cheapest-ai-shorts-maker/S
 check('public calculator imports canonical Plan Fit', publicCalculator.includes("from '@/lib/growth/planFit'") && publicCalculator.includes('calculatePlanFit({'))
 check('public calculator has no private plan table', !publicCalculator.includes('const PLANS:') && !publicCalculator.includes('TIER_PRICES'))
 check('public calculator has no duplicated engine credit costs', !publicCalculator.includes('creditsPerReferenceVideo'))
-check('public calculator exposes the three supported durations', publicCalculator.includes('const PUBLIC_DURATIONS = [35, 60, 90] as const'))
-// 15/09 (KINEO-MOTOR-EM-MANUTENCAO): H3 e Omni pausados pelo fundador — a calculadora pública não os expõe enquanto durar a pausa.
-for (const quality of ['fast', 'cinematic_ai', 'cinematic_kling', 'cinematic_veo', 'cinematic_hollywood']) {
-  check(`public calculator exposes ${quality}`, publicCalculator.includes(`quality: '${quality}'`))
+// A calculadora pública só pode anunciar o que o editor aceita como filme novo.
+const publicDurationValues = requireFromTemp(join(outDir, 'standardDurations.js')).STANDARD_DURATIONS
+check('calculator consumes the editor durations', publicCalculator.includes("from '@/lib/standardDurations'") &&
+  publicCalculator.includes('const PUBLIC_DURATIONS = STANDARD_DURATIONS') && publicCalculator.includes('PUBLIC_DURATIONS.map('))
+check('every current duration is offered and none exceeds 60s', JSON.stringify(publicDurationValues) === '[15,30,35,45,60]')
+check('saved Standard uses the current public label', planFit.engineName('cinematic_ai') === 'Gemini Omni Flash 1.2')
+const visibleEngines = [...publicCalculator.matchAll(/quality: '([a-z_0-9]+)'/g)].map(m => m[1])
+check('public engines are exactly Standard and Kling 4', visibleEngines.length === 2 && ['cinematic_ai','cinematic_hollywood'].every(key => visibleEngines.includes(key)))
+for (const quality of ['fast', 'cinematic_kling','cinematic_veo','cinematic_h3','cinematic_h3max','cinematic_omni','cinematic_s25']) {
+  check('calculator excludes obsolete public option ' + quality, !publicCalculator.includes("quality: '" + quality + "'"))
 }
-for (const quality of ['cinematic_h3', 'cinematic_omni']) {
-  check(`public calculator does NOT expose paused ${quality}`, !publicCalculator.includes(`quality: '${quality}'`))
-}
-check('public calculator keeps cinematic_s25 behind the S25_PUBLIC switch (internal only)', /S25_PUBLIC\s*\?[\s\S]{0,200}quality: 'cinematic_s25'/.test(publicCalculator))
+check('Kling is only offered at 60s in this calculator', publicCalculator.includes("option.quality !== 'cinematic_hollywood' || seconds === 60") &&
+  publicCalculator.includes("quality === 'cinematic_hollywood' && next !== 60 ? 'cinematic_ai' : quality"))
 check('public calculator recalculates cost by duration', publicCalculator.includes('quality, seconds, monthlyFilms: videos, currency'))
 check('public calculator renders the lower-cost plan path', publicCalculator.includes('result.lowerCostAlternative') && publicCalculator.includes("'lower_plan_capacity'"))
 check('public calculator renders same-engine no-plan capacity', publicCalculator.includes('result.maximumSameEngineFilms') && publicCalculator.includes("'same_engine_capacity'"))
-check('public calculator renders Kineo 1 fallback', publicCalculator.includes('result.fastAlternative') && publicCalculator.includes("'fast_alternative'"))
+check('public calculator never sends customers into retired Kineo 1 fallback', !publicCalculator.includes('result.fastAlternative') && !publicCalculator.includes("'fast_alternative'"))
 check('public volume guard matches Plan Fit ceiling', publicCalculator.includes('Math.min(60, Math.round(value))') && (publicCalculator.match(/max=\{60\}/g) ?? []).length === 2)
 check('public CTA telemetry carries duration', (publicCalculator.match(/seconds,/g) ?? []).length >= 3)
 
@@ -658,16 +668,27 @@ const earningsCalculator = readFileSync(join(root, 'app/shorts-money-calculator/
 const dailySchedule = publicHandoff.buildPublicPlanFitLink({ shortsPerWeek: 7 })
 check('weekly cadence converts conservatively to a monthly integer', dailySchedule.monthlyVideos === 31)
 check('earnings and production handoff share one month constant', publicHandoff.WEEKS_PER_MONTH === 4.345 && !earningsCalculator.includes('const WEEKS_PER_MONTH'))
-check('public handoff defaults to the lowest-cost engine', dailySchedule.quality === 'fast' && dailySchedule.seconds === 60)
+check('public handoff defaults to the lowest-cost public engine', dailySchedule.quality === 'cinematic_ai' && dailySchedule.seconds === 60)
 check('public handoff targets the existing calculator anchor', dailySchedule.href.startsWith('/cheapest-ai-shorts-maker?') && dailySchedule.href.endsWith('#short-cost-calculator-title'))
 check('public handoff declares the earnings source', dailySchedule.href.includes('plan_source=shorts_money_calculator') && dailySchedule.href.includes('internal_source=%2Fshorts-money-calculator'))
 check('ordinary schedule is not capped', dailySchedule.capped === false && dailySchedule.requestedMonthlyVideos === 31)
 const oversizedSchedule = publicHandoff.buildPublicPlanFitLink({ shortsPerWeek: 20 })
 check('oversized schedule is capped honestly at the public ceiling', oversizedSchedule.capped === true && oversizedSchedule.monthlyVideos === 60 && oversizedSchedule.requestedMonthlyVideos > 60)
 const roundTrip = publicHandoff.readPublicPlanFitHandoff(new URL(dailySchedule.href, 'https://www.usekineo.com').searchParams)
-check('valid public handoff round-trips engine duration and cadence', roundTrip?.quality === 'fast' && roundTrip?.seconds === 60 && roundTrip?.monthlyVideos === 31)
+check('valid public handoff round-trips engine duration and cadence', roundTrip?.quality === 'cinematic_ai' && roundTrip?.seconds === 60 && roundTrip?.monthlyVideos === 31)
+for (const retired of ['fast','cinematic_kling','cinematic_h3','cinematic_h3max','cinematic_omni','cinematic_veo','cinematic_s25']) {
+  const recovered = publicHandoff.readPublicPlanFitHandoff('plan_source=shorts_money_calculator&engine=' + retired + '&seconds=35&monthly_videos=31')
+  check('legacy ' + retired + ' keeps volume and duration without resurrecting the engine', recovered?.quality === 'cinematic_ai' && recovered.seconds === 35 && recovered.monthlyVideos === 31)
+}
+for (const seconds of [...publicDurationValues, 90]) {
+  for (const quality of ['cinematic_ai', 'cinematic_hollywood']) {
+    const carried = publicHandoff.readPublicPlanFitHandoff('plan_source=shorts_money_calculator&engine=' + quality + '&seconds=' + seconds + '&monthly_videos=31')
+    const expectedEngine = seconds === 60 ? quality : 'cinematic_ai'
+    check('shared price links preserve supported choices ' + quality + ' ' + seconds, carried?.quality === expectedEngine && carried.seconds === Math.min(seconds, 60) && carried.monthlyVideos === 31)
+  }
+}
 check('forged source fails closed', publicHandoff.readPublicPlanFitHandoff('plan_source=forged&engine=fast&seconds=60&monthly_videos=31') === null)
-check('unsupported duration fails closed', publicHandoff.readPublicPlanFitHandoff('plan_source=shorts_money_calculator&engine=fast&seconds=45&monthly_videos=31') === null)
+check('unsupported duration fails closed', publicHandoff.readPublicPlanFitHandoff('plan_source=shorts_money_calculator&engine=fast&seconds=46&monthly_videos=31') === null)
 check('out-of-range cadence fails closed', publicHandoff.readPublicPlanFitHandoff('plan_source=shorts_money_calculator&engine=fast&seconds=60&monthly_videos=61') === null)
 check('unknown engine fails closed', publicHandoff.readPublicPlanFitHandoff('plan_source=shorts_money_calculator&engine=unknown&seconds=60&monthly_videos=31') === null)
 check('earnings calculator uses the executable handoff builder', earningsCalculator.includes('buildPublicPlanFitLink({ shortsPerWeek: Number(shortsPerWeek) || 0 })'))
