@@ -1,0 +1,23 @@
+execucao 52117615097 · tipos success · montagem success
+
+## RESUMO
+total 13 · verdes 9 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-modelos-openai-inventario-1410.mjs
+test-precos-clipes-kling25-1610.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-h3max-motor-2026-10-13.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-precos-clipes-kling25-1610.mjs
+   FAIL floor: hollywood/t#v #s: # cr dá #% no Creator mensal (< #%) · hollywood/i#v #s: # cr dá #% no Creator mensal (< #%) · hollywood/t#v #s: # cr dá #% no Creator mensal (< #%) · hollywood/i#v #s: # cr dá #% no Creator 
+
+## AUSENTES
+nenhum
