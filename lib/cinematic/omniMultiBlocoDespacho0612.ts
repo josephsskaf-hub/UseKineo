@@ -390,6 +390,8 @@ export async function despacharOmniMultiBloco0612(args: {
   objetoDaHistoria?: ObjetoDaHistoria2512 | null
   /** KINEO-FICHA-FIEL-2612 — a última conferência de cada plano (quem está nele). Vale no envio, no reenvio sem a referência, na conferência e no registro. Ausente = o pedido de hoje. */
   conferirPlanos?: (prompt: string) => string
+  /** CONFERENTE-DO-PEDIDO-2712 — recebe o texto final de todos os blocos e a fala de cada um; devolve os mesmos textos, com o que a pessoa pediu e tinha sumido. */
+  conferente?: (textos: string[], falas: string[][]) => Promise<string[]>
   /** KINEO-FOTOS-DAS-CENAS-2512 — a foto aprovada de cada cena vai ao motor junto da folha do personagem. */
   fotosDasCenas?: boolean
   /** KINEO-FOTOS-QUE-COMBINAM-2612 — a foto do objeto da história sozinho: vai nos blocos que o mostram, depois das pessoas e antes das fotos das cenas. Ausente = o pedido de antes. */
@@ -503,6 +505,10 @@ export async function despacharOmniMultiBloco0612(args: {
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
   const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
   const comReferencias2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => comFotos2512(comFolhaDoObjeto2612(input, args.objetoDaHistoria, args.folhaDoObjeto, bloco.planosCurtos.some((p) => (cenasDoPlano1112[p.cenaIndice] as { temObjeto?: boolean } | undefined)?.temObjeto === true)), bloco) // KINEO-FOTOS-QUE-COMBINAM-2612 — a ordem: as pessoas, a folha do objeto, as fotos das cenas
+  // CONFERENTE-DO-PEDIDO-2712 — uma leitura do filme inteiro, antes do primeiro envio: os textos de todos os blocos, já prontos, e a fala de cada um. Volta o mesmo texto quando nada falta, ou quando a leitura falha
+  const prontos2712 = args.conferente && !pair && !directed ? plano.blocos.map((bloco) => String(comReferencias2612(entradaEm1080_2412(comBlocos2512(naHora2712(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco), bloco)), bloco.model, hd), bloco).prompt ?? '')) : null
+  const conferidos2712 = prontos2712 && args.conferente ? await args.conferente(prontos2712, plano.blocos.map((b) => [b.narracaoDoBloco])).catch(() => prontos2712) : null
+  const comPedido2712 = (input: Record<string, unknown>, index: number): Record<string, unknown> => (prontos2712 && conferidos2712 && conferidos2712.length === prontos2712.length && conferidos2712[index] !== prontos2712[index] && input.prompt === prontos2712[index] ? { ...input, prompt: conferidos2712[index] } : input)
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
@@ -517,9 +523,18 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco).prompt /* KINEO-FICHA-FIEL-2612: a conferência lê o plano com a ação já restaurada, o mesmo que vai */, auditLines?.[index], bloco.duration)
-        const enviado = comReferencias2612(deHoje2512(), bloco)
-        const job = await args.submit(enviado, bloco.model)
-        return { ok: true as const, bloco, audit, job, inputUsado: enviado }
+        const semConferente2712 = comReferencias2612(deHoje2512(), bloco), enviado = comPedido2712(semConferente2712, index)
+        try {
+          const job = await args.submit(enviado, bloco.model)
+          return { ok: true as const, bloco, audit, job, inputUsado: enviado, semConferente2712 }
+        } catch (err2712) {
+          // a frase que voltou pode ser o motivo da recusa: o mesmo bloco vai de novo com o texto de hoje. Só a recusa do conteúdo (400 e 422), e só quando o texto mudou
+          if (enviado === semConferente2712 || ![400, 422].includes(erroHttp4xx(err2712) ?? 0)) throw err2712
+          posts++
+          args.onPost?.()
+          const job = await args.submit(semConferente2712, bloco.model)
+          return { ok: true as const, bloco, audit, job, inputUsado: semConferente2712 }
+        }
       } catch (err) {
         let http4xx = erroHttp4xx(err)
         // KINEO-FOTOS-DAS-CENAS-2512 — recusado com as fotos das cenas: o mesmo bloco vai de novo sem elas, com o rosto de sempre. Só a recusa do conteúdo (400 e 422); saldo, chave e limite seguem como antes
@@ -580,7 +595,7 @@ export async function despacharOmniMultiBloco0612(args: {
 
   const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
   const additional = !args.cartoon?.editor && untimedChecks(plano,args.cenas,auditLines,
-    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? comTextoDaCamera2612(comHoraNosPlanos2712(semObjeto2512(semBlocosEmTodaCena2512(semFotosDasCenas2512(r.inputUsado.prompt)), args.objetoDaHistoria), r.bloco.etiquetasDaHora2712, true), r.bloco.trocas2612, true) /* KINEO-PLANO-DO-GEMINI-2612: a conferência lê o plano de sempre */ : r.inputUsado.prompt),args.confirmsSequence)
+    aceitos.map(r=>{ const lido2712 = 'semConferente2712' in r && r.semConferente2712 ? r.semConferente2712 : r.inputUsado /* CONFERENTE-DO-PEDIDO-2712: a frase que voltou é conferida por quem a pôs */; return typeof lido2712.prompt === 'string' ? comTextoDaCamera2612(comHoraNosPlanos2712(semObjeto2512(semBlocosEmTodaCena2512(semFotosDasCenas2512(lido2712.prompt)), args.objetoDaHistoria), r.bloco.etiquetasDaHora2712, true), r.bloco.trocas2612, true) /* KINEO-PLANO-DO-GEMINI-2612: a conferência lê o plano de sempre */ : lido2712.prompt }),args.confirmsSequence)
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,

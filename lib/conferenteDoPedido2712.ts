@@ -128,9 +128,9 @@ export interface Edicao2712 { plano: number; oQue: OQue2712; como: 'falta' | 'co
 const LINHA = /^(\s*\d+(?:\.\d+)?-\d+(?:\.\d+)?\s*s\s*(?:\([^)]*\))?:?\s*)([\s\S]*)$/u
 const FIM_DO_MIOLO = /(?:photorealistic,\s*ultra-detailed,\s*)?\bno (?:readable text|legible words)\b|Mouth closed, no speaking|Same characters where present/iu
 const CLAUSULA = /\b(?:Identity|Visible(?:, seen from behind)?|Place|Setting|Period setting|People|Cast|Lighting[^:.]{0,30}):(?:\b(?:Mrs|Mr|Ms|Dr|St|Jr|Sr|Prof)\.|[^.\n])*\.?/gu
-const DE_CAMERA = /^(?:Photoreal|3D animated|2D animated|Anime|Illustrated|Black and white noir) film\.?$|^(?:Clear well-lit shot|Medium shot|Wide (?:establishing )?shot|Wide aerial overview|(?:Extreme )?close-?up|Low-angle shot|High-angle shot|Tracking shot|Rear three-quarter view|Ground-level shot|Top-down)[^.]*\.?$/iu
-/** A cena vazia de propósito, ou a pessoa que a história diz que sumiu: ninguém volta para ela. */
-const SEM_GENTE = /\bno (?:people|person|human figures?|one|characters?)\b|\bnobody\b|\bempty of people\b|Keep the missing subject out of frame/iu
+const DE_CAMERA = /^(?:Photoreal|3D animated|2D animated|Anime|Illustrated|Black and white noir) film\.?$|^(?:Clear well-lit shot|Medium shot|Wide (?:establishing )?shot|Wide aerial overview|(?:Extreme )?close-?up|Low-angle shot|High-angle shot|Tracking shot|Rear three-quarter view|Ground-level shot|Top-down|Final shot, in continuous motion)[^.]*\.?$/iu
+/** A cena vazia de propósito, ou a pessoa que a história diz que sumiu (a ordem fica no fim da linha): ninguém volta para ela. */
+const SEM_GENTE = /\bno (?:people|person|human figures?|one|characters?)\b|\bnobody\b|\bempty of people\b/iu, SUMIU = 'Keep the missing subject out of frame'
 const FIM_DE_FRASE = /(?<!\b(?:Mrs|Mr|Ms|Dr|St|Jr|Sr|Prof|vs|\p{Lu}))[.!?](?=\s|$)/gu
 type Trecho = { de: number; ate: number; texto: string }
 const frasesCom = (t: string): Trecho[] => { const fins = [...t.matchAll(FIM_DE_FRASE)].map((m) => (m.index ?? 0) + 1); return [...fins, t.length].map((f, i) => { const a = i ? fins[i - 1] : 0, cru = t.slice(a, f), v = cru.length - cru.trimStart().length; return { de: a + v, ate: f, texto: cru.trim() } }).filter((x) => x.texto) }
@@ -151,8 +151,9 @@ export function edicoesDoConferente2712(acusacoes: readonly Acusacao2712[], e: P
   for (const a of [...acusacoes].sort((x, y) => x.plano - y.plano || ORDEM_DE.indexOf(x.oQue) - ORDEM_DE.indexOf(y.oQue))) {
     const oQue = a.oQue, cena = e.cenas[a.plano - 1]
     if (oQue === 'estilo' || !cena || !a.ingles || saida.some((x) => x.plano === a.plano && (x.oQue === 'acao') === (oQue === 'acao'))) continue
-    if ((oQue === 'acao' || oQue === 'quem') && SEM_GENTE.test(cena.prompt)) continue
-    const frase = oQue === 'acao' ? fraseDoTexto2712(a.pedido, a.fonte === 'pedido' ? e.texto : cena.fala) : coisaDoTexto2712(a.pedido), miolo = abrir(`0-1 s: ${cena.prompt}`)?.miolo ?? ''
+    const miolo = abrir(`0-1 s: ${cena.prompt}`)?.miolo ?? ''
+    if ((oQue === 'acao' || oQue === 'quem') && (SEM_GENTE.test(miolo) || cena.prompt.includes(SUMIU))) continue
+    const frase = oQue === 'acao' ? fraseDoTexto2712(a.pedido, a.fonte === 'pedido' ? e.texto : cena.fala) : coisaDoTexto2712(a.pedido)
     if (!frase || usadas.has(frase.toLowerCase())) continue
     const nada = { plano: a.plano, oQue, como: a.como, poe: null, tira: null, de: null, por: null }, poe = oQue === 'acao' ? `${frase}.` : `${ROTULO_DE[oQue]}: ${frase}.`
     let ed: Edicao2712 | null = null
@@ -172,7 +173,7 @@ export function edicoesDoConferente2712(acusacoes: readonly Acusacao2712[], e: P
 }
 
 /** A folha do personagem não vale na cena em que ele é outra pessoa (criança, mais velho). */
-const GUARDA_O_ROSTO = /\s*Keep the (?:face and outfit|exact look|look|design)[^.\n]*reference images?\.?/giu
+const GUARDA_O_ROSTO = /\s*Keep the (?:face and outfit|exact look|look|design)[^.\n]*?(?:reference images?|<IMAGE_REF_\d+>)\.?/giu
 function mudar(linha: string, eds: readonly Edicao2712[], limpar: (t: string) => string): string {
   const a = abrir(linha)
   if (!a) return linha
@@ -197,13 +198,15 @@ export function comConferente2712(prompt: string, edicoes: readonly Edicao2712[]
 /** Quais cenas ficaram diferentes, contadas do começo do filme. */
 export const linhasMudadas2712 = (antes: string, depois: string, primeiro = 1): number[] => { const l = (t: string) => t.split('\n').filter((x) => LINHA.test(x)), a = l(antes), d = l(depois); return a.flatMap((x, i) => (x === d[i] ? [] : [primeiro + i])) }
 
+/** A fala do narrador, copiada no fim da linha para o motor saber o momento ("never shown as text"): não é o que a cena mostra, e o leitor a tomaria por isso. */
+const DO_NARRADOR = /\s*Story beat \([^)]*\):\s*"[\s\S]*?"(?=\s|$)/gu
 /** O texto que foi ao motor, plano por plano: o do Gemini numa lista de linhas "0-4 s (shot 1, hard cut): …", ou o do Kling em `multi_prompt`. */
 export function cenasDoEnvio2712(entradas: unknown): string[] {
   return (Array.isArray(entradas) ? entradas : []).flatMap((x) => {
     const e = x && typeof x === 'object' ? x as { prompt?: unknown; multi_prompt?: unknown } : {}
     if (Array.isArray(e.multi_prompt)) return e.multi_prompt.map((m) => limpa((m as { prompt?: unknown } | null)?.prompt)).filter(Boolean)
     if (typeof e.prompt !== 'string') return []
-    const linhas = e.prompt.split('\n').map((l) => LINHA.exec(l)?.[2]).filter((l): l is string => !!l)
+    const linhas = e.prompt.split('\n').map((l) => LINHA.exec(l)?.[2]?.replace(DO_NARRADOR, '')).filter((l): l is string => !!l)
     return linhas.length ? linhas : [limpa(e.prompt)]
   }).filter(Boolean)
 }
