@@ -32,6 +32,7 @@ import { formatoDoPedidoInteiro2612 } from '@/lib/cinematic/formatoInteiro2612' 
 import { CLAUSULA_FICHA, figuraConhecida } from '@/lib/cinematic/personagemAjuste' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraConhecida
 import { ESTILO_INFANTIL, figuraFiel, ANATOMIA_PELA_ESPECIE_0312, CASCO_0312_RE, COBRA_0312_RE, REPTIL_0312_RE, AVE_0312_RE, ANFIBIO_0312_RE, PEIXE_0312_RE, CETACEO_0312_RE, POLVO_0312_RE, ARANHA_0312_RE, LAGARTA_0312_RE, INSETO_ALADO_0312_RE, INSETO_0312_RE } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel · KINEO-ANATOMIA-PELA-ESPECIE-0312: + a anatomia pela espécie
 import { fichaSemData2512 } from '@/lib/cinematic/epocaSemData2512'
+import { fotoComFichaLigada2612, tipoPelaPalavra2612 } from '@/lib/cinematic/figurasDaFoto2612' // KINEO-FOTO-COM-FICHA-2612
 import { roupaDeQuem2612 } from '@/lib/cinematic/roupaDaDecada2612' // KINEO-ROUPA-DA-DECADA-2612
 import { epocaDaHistoria, pistasDaEpoca, trocarModernidades, generoDoNome, type Epoca } from '@/lib/cinematic/elencoEpoca' // KINEO-EPOCA-NA-FICHA-0311 · KINEO-PELO-SO-EM-HOMEM-0312: + generoDoNome
 
@@ -362,8 +363,9 @@ export function fichaNaEpoca(f: FichaDePersonagem, epoca: Epoca | null): FichaDe
 }
 
 /** O elenco inteiro com o estilo travado (mudou = alguma ficha trocou de texto). */
-export function travarEstiloDoElenco(elenco: ReadonlyArray<FichaDePersonagem>, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): { elenco: FichaDePersonagem[]; trocas: Array<[string, string]> } {
-  const novo = elenco.map((f) => travarEstiloDaFicha(f, style, textoDoPedido))
+export function travarEstiloDoElenco(elenco: ReadonlyArray<FichaDePersonagem>, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string, casa2612 = false /* KINEO-FOTO-COM-FICHA-2612 — a conta é da casa: vale a chave 'texto' */): { elenco: FichaDePersonagem[]; trocas: Array<[string, string]> } {
+  const peloQueEle = fotoComFichaLigada2612('texto', casa2612) // o bebê e o boneco de palito marcados como bicho ganhavam pelo e quatro patas
+  const novo = elenco.map((f) => travarEstiloDaFicha(peloQueEle ? tipoPelaPalavra2612(f, elenco) : f, style, textoDoPedido))
   return { elenco: novo, trocas: novo.flatMap((f, i): Array<[string, string]> => (f.canonica !== elenco[i].canonica ? [[elenco[i].canonica, f.canonica]] : [])) }
 }
 
@@ -523,7 +525,7 @@ export async function lerAncorasDaFolha(f: FichaDePersonagem, url: string, opts?
 }
 
 // ═══ 3. O STILL QUE FALHOU — refaz uma vez, depois a vizinha, por último o texto com a ficha inteira ══════════════════
-export type DecisaoDaReferencia = 'ok' | 'retry_ok' | 'vizinha' | 'texto_ficha'
+export type DecisaoDaReferencia = 'ok' | 'retry_ok' | 'vizinha' | 'texto_ficha' | 'so_folha' /* KINEO-FOTO-COM-FICHA-2612 — filme em blocos: o motor recebe a folha, e a cena não tem foto própria */
 /** A janela máxima da 2ª tentativa do edit (a 1ª é de até 40 s; o edit leva 15-40 s, a fila às vezes mais) — nunca passa do prazo do lote. */
 export const STILL_RETRY_JANELA_MS = 50_000
 /** Menos que isto até o prazo do lote = não há 2ª tentativa (o edit não volta antes). */

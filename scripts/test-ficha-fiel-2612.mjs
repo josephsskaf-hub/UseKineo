@@ -65,7 +65,8 @@ async function historia(h, source) {
     for (const p of planos) { const c = cenasDe(h, p); if (c.length !== 1) continue; lidos++; e.push(...contradicoes(h, p, c[0][1], false).map((x) => `${h.id} · ${casa ? 'ensaio' : 'cliente'} · "${c[0][0]}": ${x}`)) }
     assert.ok(lidos >= 5, `${h.id}: só ${lidos} planos reconhecidos de ${planos.length}`)
     for (const f of fotos) {
-      if (/reference sheet/i.test(f)) { const n = f.includes(`else: ${h.nome},`) ? h.nome : h.outro; for (const p of n === h.nome ? h.escrito : h.escritoDoOutro ?? []) if (!f.includes(p)) e.push(`${h.id} · folha de ${n}: falta "${p}"`); if (h.nunca.test(f.split('Full body')[0])) e.push(`${h.id} · folha diz "${h.nunca.exec(f)[0]}"`); continue }
+      if (/reference sheet|studio photograph of (?:one )?real/i.test(f)) { // KINEO-FOTO-COM-FICHA-2612: no filme realista a folha é um retrato
+        const n = f.includes(`else: ${h.nome},`) ? h.nome : h.outro; for (const p of n === h.nome ? h.escrito : h.escritoDoOutro ?? []) if (!f.includes(p)) e.push(`${h.id} · folha de ${n}: falta "${p}"`); if (h.nunca.test(f.split('Full body')[0])) e.push(`${h.id} · folha diz "${h.nunca.exec(f)[0]}"`); continue }
       const c = cenasDe(h, f); if (!c.length) continue
       e.push(...contradicoes(h, f, [...new Set(c.flatMap((x) => x[1]))], true).map((x) => `${h.id} · foto "${c.map((y) => y[0]).join(' + ')}": ${x}`))
     }
