@@ -1,0 +1,40 @@
+[
+ [
+  "test-recarga-pagante-0111.mts",
+  "node scripts/test-credito-por-segundo-2612.mjs assinatura",
+  "node scripts/test-subida-mes-novo-2612.mjs bancoCai",
+  "node scripts/test-subida-mes-novo-2612.mjs sorteio",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs duasAbas",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs businessConfirma",
+  "test-troca-de-plano-saldo-2612.mjs",
+  "test-renovacao-pelo-plano-2612.mjs"
+ ],
+ [
+  "node scripts/test-credito-por-segundo-2612.mjs banco 1/3",
+  "node scripts/test-subida-mes-novo-2612.mjs exemplos",
+  "node scripts/test-subida-mes-novo-2612.mjs naoMuda",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs sobeEDesce",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs parou",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs cobrancaConfirmada",
+  "test-troca-de-plano-2026-09-09.mjs",
+  "test-compra-apple-2312.mjs"
+ ],
+ [
+  "node scripts/test-credito-por-segundo-2612.mjs banco 2/3",
+  "node scripts/test-subida-mes-novo-2612.mjs creditos",
+  "node scripts/test-subida-mes-novo-2612.mjs desce",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs virada",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs outraAssinatura",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs frases",
+  "test-troca-business-2026-10-10.mjs"
+ ],
+ [
+  "node scripts/test-credito-por-segundo-2612.mjs banco 3/3",
+  "node scripts/test-subida-mes-novo-2612.mjs renovacao",
+  "node scripts/test-subida-mes-novo-2612.mjs aviso",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs teste",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs business",
+  "node scripts/test-troca-sobe-e-desce-2612.mjs telas",
+  "test-assinante-sobe-2026-10-06.mjs"
+ ]
+]
