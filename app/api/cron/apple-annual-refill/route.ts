@@ -67,7 +67,9 @@ export async function GET(req: NextRequest) {
     const ref = { environment: row.environment, original: row.original_transaction_id }
     const args = { p_environment: row.environment, p_original_id: row.original_transaction_id }
     if (!appleSubAlive(row, now)) {
-      expired.push({ ...ref, ...(await call('apple_expire_due', args)) })
+      const r = await call('apple_expire_due', args) as { state: string; dropped?: boolean }
+      expired.push({ ...ref, ...r })
+      if (row.environment === 'Sandbox' && r.dropped) await call('apple_sandbox_back_2712', { p_original_id: row.original_transaction_id }) // KINEO-COMPRA-APPLE-2712
       continue
     }
     const product = appleProduct(row.product_id)
