@@ -26,7 +26,10 @@ export const LIMPEZA_FINAL_V8_1012_VERSAO = 'limpeza_final_v8_1012_v1'
 export const limpezaFinalV8Ligada = (modo: ModoLimpezaFinalV8, contaDaCasa: boolean): boolean =>
   modo === 'public' || (modo === 'internal' && contaDaCasa === true)
 
-export type OpcoesAcaoAteOFimV8 = { contaDaCasa?: boolean; modoLimpezaV8?: ModoLimpezaFinalV8 }
+/** A outra metade da limpeza: o enchimento (", evoking…", ", highlighting the contrast…"). Fica na casa: a frase pode levar junto um objeto ou uma cor que a pessoa descreveu. Para o cliente sai só a câmera do nosso molde. */
+export const LIMPEZA_DE_FRASES_2712: ModoLimpezaFinalV8 = 'internal'
+
+export type OpcoesAcaoAteOFimV8 = { contaDaCasa?: boolean; modoLimpezaV8?: ModoLimpezaFinalV8; modoFrases?: ModoLimpezaFinalV8 }
 
 const ADJ_ABSTRATO_V8 = '(?:(?:quiet|deep|pure|raw|vast|silent|gentle|serene|haunting|timeless|sheer|unmistakable|overwhelming|subtle|profound|poignant|dramatic|visual|emotional|inner)\\s+){0,2}'
 const SUBST_ABSTRATO_EDITORIAL_V8 = '(?:vastness|essence|beauty|mood|scale|feeling|sense|solitude|wonder|serenity|grandeur|triumph|emotion|atmosphere|drama|tension|mystery|loneliness|freedom|stillness|calm|warmth|weight|fragility|harmony|magnitude|grace|determination|resilience|peace|contrast|isolation|melancholy|awe|power|depth|elegance)'
@@ -50,9 +53,10 @@ const soProtecaoFim = (s: string): boolean =>
   s.replace(/,?\s*no (?:readable text|legible words)[^.]*\.?/giu, ' ').replace(/Mouth closed, no speaking\.?/giu, ' ').replace(/[^\p{L}]+/gu, '').length < 20
 
 /** Limpa a câmera do nosso molde e o enchimento contemplativo morto antes da proteção final; preserva a ação física e a câmera pedida, e nunca quebra pontuação. Nada a limpar = o plano byte a byte. */
-export function limparDesfechoEstaticoV8(plano: string, opcoes: { ativo?: boolean } = {}): string {
+export function limparDesfechoEstaticoV8(plano: string, opcoes: { ativo?: boolean; frases?: boolean } = {}): string {
   const ativo = opcoes.ativo ?? (LIMPEZA_FINAL_V8_1012 === 'public')
   if (!ativo || typeof plano !== 'string' || !plano) return plano
+  if (opcoes.frases === false) return semCameraDoMolde2712(plano)
   const m = [...plano.matchAll(PROTECAO_RE)].find((x) => soProtecaoFim(plano.slice(x.index ?? 0)))
   const acao = m && m.index !== undefined ? plano.slice(0, m.index) : plano
   const prot = m && m.index !== undefined ? plano.slice(m.index) : ''
@@ -82,7 +86,7 @@ export function planosComLimpezaFinalV8(planos: readonly string[], opcoes?: Opco
   const out = [...planos]
   const k = out.length - 1
   if (k < 0 || !limpezaFinalV8Ligada(opcoes?.modoLimpezaV8 ?? LIMPEZA_FINAL_V8_1012, opcoes?.contaDaCasa === true)) return out
-  out[k] = limparDesfechoEstaticoV8(out[k], { ativo: true })
+  out[k] = limparDesfechoEstaticoV8(out[k], { ativo: true, frases: limpezaFinalV8Ligada(opcoes?.modoFrases ?? LIMPEZA_DE_FRASES_2712, opcoes?.contaDaCasa === true) })
   return out
 }
 
@@ -91,7 +95,7 @@ export function comAcaoAteOFim(planos: readonly string[], segundos: readonly num
   const out = [...planos]
   const k = out.length - 1
   if (k >= 0 && segundos.length === out.length && limpezaFinalV8Ligada(opcoes?.modoLimpezaV8 ?? LIMPEZA_FINAL_V8_1012, opcoes?.contaDaCasa === true)) {
-    out[k] = limparDesfechoEstaticoV8(out[k], { ativo: true })
+    out[k] = limparDesfechoEstaticoV8(out[k], { ativo: true, frases: limpezaFinalV8Ligada(opcoes?.modoFrases ?? LIMPEZA_DE_FRASES_2712, opcoes?.contaDaCasa === true) })
   }
   if (k < 0 || segundos.length !== out.length || (segundos[k] ?? 0) < PLANO_LONGO_3011 || out[k].includes(FRASE_ACAO_ATE_O_FIM)) return out
   const p = out[k]

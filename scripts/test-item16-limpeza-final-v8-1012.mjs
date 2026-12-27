@@ -136,7 +136,15 @@ function checagens({ A, K, C }, rotaSrc) {
   const comLimpeza = A.comAcaoAteOFim([planosCurto[0], pertoDoTeto], [5, 8], { contaDaCasa: true })
   ok(!semLimpeza[1].includes(A.FRASE_ACAO_ATE_O_FIM), `V8-8 caso controle deveria estar acima do teto sem limpeza (${Array.from(pertoDoTeto).length} cp)`)
   ok(comLimpeza[1].includes(A.FRASE_ACAO_ATE_O_FIM) && !/slow pull-?back/iu.test(comLimpeza[1]) && Array.from(comLimpeza[1]).length <= A.TETO_COM_A_FRASE_3011, `V8-8 limpeza deveria liberar espaço para FRASE_ACAO_ATE_O_FIM: ${comLimpeza[1]}`)
-  ok(A.comAcaoAteOFim([planosCurto[0], pertoDoTeto], [5, 8], { contaDaCasa: false })[1] === comLimpeza[1], 'V8-8 o cliente deveria receber a mesma limpeza da casa')
+  // O cliente perde só a câmera do nosso molde. A frase fica inteira: ela pode levar junto a ação, o objeto ou a cor que a pessoa descreveu.
+  ok(A.LIMPEZA_DE_FRASES_2712 === 'internal', 'V8-8 a limpeza de frases abriu para o cliente')
+  const doCliente = A.comAcaoAteOFim([planosCurto[0], pertoDoTeto], [5, 8], { contaDaCasa: false })[1]
+  ok(!/slow pull-?back/iu.test(doCliente) && doCliente.includes('capturing the vastness of quiet ocean solitude') && doCliente.replace('subject fully recognizable. ', 'subject fully recognizable, slow pull-back. ') === pertoDoTeto, 'V8-8 o cliente deveria perder só a câmera do molde: ' + doCliente)
+  for (const t of ['She stares at the letter, conveying her grief as she tears it in half', 'The camera pulls back, highlighting the contrast between her red umbrella and the gray crowd', 'The child smiles at the sea, evoking wonder, hope and joy']) {
+    ok(A.planosComLimpezaFinalV8([planosCurto[0], P(t)], { contaDaCasa: false })[1] === P(t), 'V8-8 mexeu na frase do cliente: ' + t)
+    ok(A.planosComLimpezaFinalV8([planosCurto[0], PM(t)], { contaDaCasa: false })[1].includes(t), 'V8-8 mexeu na frase do cliente com o molde: ' + t)
+  }
+  ok(A.comAcaoAteOFim([planosCurto[0], pertoDoTeto], [5, 8], { contaDaCasa: false, modoFrases: 'public' })[1] === comLimpeza[1], 'V8-8 com a chave das frases aberta, o cliente recebe a mesma da casa')
 
   // 8. Nunca apaga "slow push-in" da própria FRASE_ACAO_ATE_O_FIM + idempotência + guarda de mínimo de 12 letras
   const idemp = A.comAcaoAteOFim(comLimpeza, [5, 8], { contaDaCasa: true })
@@ -167,11 +175,12 @@ function checagens({ A, K, C }, rotaSrc) {
   const payloadOff = K.buildKling4TrialInput(A.planosComAcaoAteOFim(planos3, timing3, { modoLimpezaV8: 'off' }), [], timing3).input
   const ultCasa = payloadCasa.multi_prompt[payloadCasa.multi_prompt.length - 1].prompt
   ok(!/slow pull-?back|evoking timeless solitude/iu.test(ultCasa) && ultCasa.includes(A.FRASE_ACAO_ATE_O_FIM) && ultCasa.includes('no readable text') && ultCasa.endsWith('Mouth closed, no speaking.') && Array.from(ultCasa).length <= 512, `V8-11 payload casa falhou: ${ultCasa}`)
-  ok(JSON.stringify(payloadExt) === JSON.stringify(payloadCasa), 'V8-11 o pedido do CLIENTE (chave public) diferiu do da casa')
+  const ultExt = payloadExt.multi_prompt.at(-1).prompt
+  ok(!/slow pull-?back/iu.test(ultExt) && ultExt.includes('evoking timeless solitude') && ultExt.includes('no readable text') && Array.from(ultExt).length <= 512, `V8-11 o pedido do CLIENTE deveria perder só a câmera do molde: ${ultExt}`)
   ok(JSON.stringify(payloadAntes) === JSON.stringify(payloadOff) && /evoking timeless solitude/iu.test(payloadAntes.multi_prompt.at(-1).prompt), 'V8-11 com a chave internal o cliente deveria sair byte a byte como com a chave desligada')
   // V8-12 a função que a rota chama limpa SOZINHA só o último plano do cliente, sem depender do reforço de comAcaoAteOFim
   const direto = A.planosComLimpezaFinalV8(planos3, { contaDaCasa: false })
-  ok(!/slow pull-?back|evoking/iu.test(direto[2]) && direto[2].includes('brass lantern') && direto[0] === planos3[0] && direto[1] === planos3[1], `V8-12 planosComLimpezaFinalV8(cliente) deveria limpar só o último plano: ${direto[2]}`)
+  ok(!/slow pull-?back/iu.test(direto[2]) && direto[2].includes('brass lantern on the cliff edge, evoking timeless solitude') && direto[0] === planos3[0] && direto[1] === planos3[1], `V8-12 planosComLimpezaFinalV8(cliente) deveria limpar só o último plano: ${direto[2]}`)
   ok(A.planosComLimpezaFinalV8(planos3, ANTES)[2] === planos3[2], 'V8-12 com a chave internal o cliente não pode ser limpo')
   ok(/r\.prompts = planosComLimpezaFinalV8\(r\.prompts, \{ contaDaCasa: contaDaCasaExata2511\(user\.email\) \}\)/.test(rotaSrc), 'V8-11 rota (kling4PorSecao) não repassa contaDaCasa para planosComLimpezaFinalV8')
   ok(/motor1411\.kling4 = planosComLimpezaFinalV8\(motor1411\.kling4, \{ contaDaCasa: contaDaCasaExata2511\(user\.email\) \}\)/.test(rotaSrc), 'V8-11 rota (dry-run k4EnsaioRelato) não repassa contaDaCasa para planosComLimpezaFinalV8')
@@ -229,8 +238,10 @@ console.log(`ok · ${base.okCount} checagens passam na ponta`)
 const MUT = [
   ['M1 chave volta a internal (o cliente perde a limpeza)', (s) => s.replace("export const LIMPEZA_FINAL_V8_1012: ModoLimpezaFinalV8 = 'public'", "export const LIMPEZA_FINAL_V8_1012: ModoLimpezaFinalV8 = 'internal'")],
   ['M2 internal liga para cliente externo', (s) => s.replace("modo === 'public' || (modo === 'internal' && contaDaCasa === true)", "modo === 'public' || modo === 'internal'")],
-  ['M3 limpeza desplugada de comAcaoAteOFim', (s) => s.replace('out[k] = limparDesfechoEstaticoV8(out[k], { ativo: true })', 'void 0')],
-  ['M4 a câmera do molde não sai', (s) => s.replace('limpa = semCameraDoMolde2712(limparSeguro(ENCHIMENTO_REFLECTING_V8_RE)(limpa))', 'limpa = limparSeguro(ENCHIMENTO_REFLECTING_V8_RE)(limpa)')],
+  ['M3 limpeza desplugada de comAcaoAteOFim', (s) => s.replace(/(if \(k >= 0 && segundos\.length === out\.length[^\n]*\n)\s*out\[k\] = limparDesfechoEstaticoV8\([^\n]*\n/, '$1    void 0\n')],
+  ['M3b a limpeza de frases abre para o cliente', (s) => s.replace("LIMPEZA_DE_FRASES_2712: ModoLimpezaFinalV8 = 'internal'", "LIMPEZA_DE_FRASES_2712: ModoLimpezaFinalV8 = 'public'")],
+  ['M3c o cliente não perde nem a câmera do molde', (s) => s.replace('if (opcoes.frases === false) return semCameraDoMolde2712(plano)', 'if (opcoes.frases === false) return plano')],
+  ['M4 a câmera do molde não sai na casa', (s) => s.replace('limpa = semCameraDoMolde2712(limparSeguro(ENCHIMENTO_REFLECTING_V8_RE)(limpa))', 'limpa = limparSeguro(ENCHIMENTO_REFLECTING_V8_RE)(limpa)')],
   ['M4b qualquer câmera parada sai (apaga a que a pessoa pediu)', (s) => s.replace('limpa = semCameraDoMolde2712(', "limpa = ((x) => x.replace(/(?:[,;]\\s*|\\s+)?\\b(?:slow\\s+pull[- ]?back|static\\s+(?:final\\s+)?(?:shot|camera|frame)|locked[- ]off\\s+(?:shot|camera)|fades?\\s+to\\s+black)\\b/giu, ''))(")],
   ['M4c a pontuação muda mesmo sem nada a limpar', (s) => s.replace('  if (limpa === acao) return plano\n', '')],
   ['M5 ENCHIMENTO_SEMPRE_ABSTRATO_V8_RE desativada', (s) => s.replace('.replace(ENCHIMENTO_SEMPRE_ABSTRATO_V8_RE, \'\')', '')],
