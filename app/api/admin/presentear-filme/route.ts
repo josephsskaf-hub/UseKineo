@@ -1,12 +1,12 @@
 // PRESENTEAR-FILME-2612 — POST { video_id, para, titulo?, confirmar? }: põe na Library de uma pessoa o filme que a casa refez para ela, sem a marca d'água.
 // Sem `confirmar: true` é ensaio: diz o que faria e não grava nada. A regra está em lib/admin/presentearFilme2612.ts; aqui só o login do dono, o banco e os arquivos.
-import { randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail, serviceClient } from '../_shared/db'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { BUCKET_COPIA_LIMPA_0712 } from '@/lib/copiaLimpa0712'
-import { guardarCopiaLimpa0712 } from '@/lib/copiaLimpa0712Server'
+import { BUCKET_COPIA_LIMPA_0712, caminhoPrivado0712 } from '@/lib/copiaLimpa0712'
+import { existeNoBucket, guardarCopiaLimpa0712 } from '@/lib/copiaLimpa0712Server'
+import { isPayingPlan } from '../_shared/mrr'
 import { EVENTO_FILME_PRESENTEADO_2612, presentearFilme2612, type FilmeDaCasa2612, type PedidoDoPresente2612 } from '@/lib/admin/presentearFilme2612'
 
 export const dynamic = 'force-dynamic'
@@ -25,22 +25,25 @@ export async function POST(req: Request) {
   const pedido = (await req.json().catch(() => ({}))) as PedidoDoPresente2612
   try {
     const r = await presentearFilme2612(user.id, pedido ?? {}, {
-      filme: async (id) => { const { data, error } = await db.from('videos').select('id,user_id,status,render_id,thumbnail_url,title,topic,script,duration,quality_mode,engine_used,platform').eq('id', id).maybeSingle(); if (error) throw error; return (data as FilmeDaCasa2612 | null) ?? null },
-      conta: async (id) => { const { data, error } = await db.from('profiles').select('id').eq('id', id).maybeSingle(); if (error) throw error; return !!data },
-      entregue: async (videoId, para) => { const { data, error } = await db.from('events').select('id').eq('name', EVENTO_FILME_PRESENTEADO_2612).eq('user_id', para).contains('metadata', { de: videoId }).limit(1); if (error) throw error; return (data ?? []).length > 0 },
-      limpa: async (render) => { const g = await guardarCopiaLimpa0712(db, user.id, render, 20_000); return g.status === 'guardada' ? g.caminho : null },
+      filme: async (id, dono) => { const { data, error } = await db.from('videos').select('id,user_id,status,render_id,thumbnail_url,title,topic,script,duration,quality_mode,engine_used,platform').eq('id', id).eq('user_id', dono).maybeSingle(); if (error) throw error; return (data as FilmeDaCasa2612 | null) ?? null },
+      conta: async (id) => { const { data, error } = await db.from('profiles').select('id,has_paid,plan').eq('id', id).maybeSingle(); if (error) throw error; const c = data as { has_paid: boolean | null; plan: string | null } | null; return !c ? 'nao_existe' : c.has_paid === true && isPayingPlan(c.plan) ? 'paga' : 'gratis' },
+      entregue: async (presente) => { const { data, error } = await db.from('videos').select('id').eq('render_id', presente).maybeSingle(); if (error) throw error; return (data as { id: string } | null)?.id ?? null },
+      limpa: async (render, soOlhar) => {
+        if (soOlhar) { const caminho = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, render); return caminho && (await existeNoBucket(db, caminho)) ? caminho : null }
+        const g = await guardarCopiaLimpa0712(db, user.id, render, 20_000)
+        return g.status === 'guardada' ? g.caminho : null
+      },
       levar: async (caminho, capa, para, novo) => {
         const { data, error } = await db.storage.from(BUCKET_COPIA_LIMPA_0712).download(caminho)
         if (error || !data) throw error ?? new Error('copia_limpa_nao_abriu')
-        const por = async (nome: string, dados: ArrayBuffer, tipo: string) => { const up = await db.storage.from(PUBLICO).upload(nome, Buffer.from(dados), { contentType: tipo, upsert: false }); if (up.error) throw up.error; return db.storage.from(PUBLICO).getPublicUrl(nome).data.publicUrl }
+        const por = async (nome: string, dados: ArrayBuffer, tipo: string) => { const up = await db.storage.from(PUBLICO).upload(nome, Buffer.from(dados), { contentType: tipo, upsert: false }); if (up.error && !/already exists|duplicate/i.test(up.error.message) /* a tentativa anterior parou no meio: o arquivo é o mesmo */) throw up.error; return db.storage.from(PUBLICO).getPublicUrl(nome).data.publicUrl }
         const video = await por(`${para}/${novo}.mp4`, await data.arrayBuffer(), 'video/mp4')
         // sem a capa o filme vai do mesmo jeito: a Library desenha a do próprio vídeo
         const img = capa ? await fetch(capa, { cache: 'no-store', signal: AbortSignal.timeout(8_000) }).then(async (r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null
         return { video, capa: img ? await por(`${para}/${novo}.jpg`, img, 'image/jpeg').catch(() => null) : null }
       },
-      gravar: async (linha) => { const { data, error } = await db.from('videos').insert(linha).select('id').single(); if (error) throw error; return (data as { id: string }).id },
+      gravar: async (linha) => { const { data, error } = await db.from('videos').insert(linha).select('id').single(); if (error?.code === '23505') return null; if (error) throw error; return (data as { id: string }).id },
       evento: async (para, dados) => { await writeServerEvent({ name: EVENTO_FILME_PRESENTEADO_2612, userId: para, path: '/api/admin/presentear-filme', metadata: dados }) },
-      novoId: randomUUID,
     })
     return diz(r.corpo, r.status)
   } catch (e) {
