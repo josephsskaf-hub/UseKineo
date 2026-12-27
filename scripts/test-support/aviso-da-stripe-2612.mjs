@@ -31,7 +31,7 @@ function rota(troca) {
   class Relogio extends Date { constructor(...a) { if (a.length) super(...a); else super(atual.hora.agora) } static now() { return atual.hora.agora } }
   const source = (a, t) => { if (!troca || troca[1] !== a) return t; assert.equal(t.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única`); return t.replace(troca[2], () => troca[3]) }
   const L = createOfflineLoader({ source, globals: { Date: Relogio, setTimeout: (f) => setTimeout(f, 0) }, env: { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', STRIPE_WEBHOOK_SECRET: 'z' }, mocks: {
-    'next/server': { NextResponse: { json: (body, i) => ({ status: i?.status ?? 200, body }) } }, '@supabase/supabase-js': { createClient: () => ({ from: (t) => atual.banco.from(t) }) },
+    'next/server': { NextResponse: { json: (body, i) => ({ status: i?.status ?? 200, body }) } }, '@supabase/supabase-js': { createClient: () => ({ from: (t) => atual.banco.from(t), rpc: (nome, args) => atual.banco.rpc(nome, args) }) },
     '@/lib/stripe': { stripe: { webhooks: { constructEvent: (corpo) => JSON.parse(corpo) }, subscriptions: { retrieve: async (id) => copia(atual.subs[id]) } } },
   } })
   const R = L('app/api/stripe/webhook/route.ts'); montados.set(chave, R); return R

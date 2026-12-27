@@ -9,7 +9,7 @@
 //     starter/basic/pro). Não assinante, PayPal, autopilot, leitura que falhou ou ainda lendo → nada é pintado;
 //   · números só das fontes: os créditos da troca pela prévia do servidor (TROCA-SOBE-E-DESCE-2612), TIER_PRICES (lib/checkoutPricing) e
 //     PLANS[t].name (lib/pricing);
-//   · confirmação antes de trocar (o mesmo padrão do /pricing), com preço, créditos e o rateio por extenso;
+//   · confirmação antes de trocar (a mesma do /pricing: confirmAndSwitchPlan), com o que ela paga hoje, os créditos e a nova data;
 //   · textos pelo useUiCopy (16 línguas em lib/ui/refinementCopy.json).
 // Telemetria: subscriber_upgrade_shown (1x por montagem, só quando pinta) · subscriber_upgrade_clicked (switch, topup,
 // plans) · plan_switch_clicked (a troca confirmada: o MESMO evento do /pricing, com surface própria) · e o servidor
@@ -23,7 +23,7 @@ import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { RECARGA_ASSINANTE_1111 } from '@/lib/credits/creditSlider' // KINEO-RECARGA-ASSINANTE-1111 — o botão e a barra: uma fonte
 import { PLANS } from '@/lib/pricing'
 import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'
-import { PLAN_SWITCH_COPY, PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchErrorText, planSwitchNeedsRefresh, previewPlanSwitch, switchPlan, unfinishedAfter, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
+import { PLAN_SWITCH_COPY, PLAN_SWITCH_EMPTY, confirmAndSwitchPlan, fetchPlanSwitchState, planSwitchErrorText, planSwitchNeedsRefresh, previewPlanSwitch, switchMoneyLabel, type PlanSwitchCredits, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
 import {
   SUBSCRIBER_UPGRADE_CLICKED_EVENT,
   SUBSCRIBER_UPGRADE_COPY as COPY,
@@ -83,7 +83,7 @@ export default function SubscriberUpgradeNudge({
   const ui = useUiCopy()
   const [state, setState] = useState<PlanSwitchState | null>(null)
   // TROCA-SOBE-E-DESCE-2612 — o que a troca para o próximo degrau dá hoje, dito pelo servidor; a troca que ficou por terminar; e a releitura da tela quando ela ficou velha
-  const [creditsToday, setCreditsToday] = useState<number | null>(null)
+  const [preview, setPreview] = useState<PlanSwitchCredits | null>(null)
   const [unfinished, setUnfinished] = useState<SwitchableTier | null>(null)
   const [reads, setReads] = useState(0)
   const [phase, setPhase] = useState<'idle' | 'switching' | 'done'>('idle')
@@ -100,9 +100,9 @@ export default function SubscriberUpgradeNudge({
     let alive = true
     void fetchPlanSwitchState().then(async (s) => {
       const next = s.subscribed && s.status === 'active' ? nextTierUp(s.tier as SwitchableTier) : null
-      const preview = next && alive ? await previewPlanSwitch(next, s.ref) : null
+      const asked = next && alive ? await previewPlanSwitch(next, s.ref) : null
       if (!alive) return
-      setCreditsToday(preview?.ok ? preview.creditsToday : null)
+      setPreview(asked?.ok ? asked : null)
       setState(s)
     })
     return () => { alive = false }
@@ -163,7 +163,7 @@ export default function SubscriberUpgradeNudge({
   const plan = planFromSwitchState(current)
   const offer = subscriberUpgradeOffer({
     state: current,
-    creditsToday,
+    creditsToday: preview?.creditsToday ?? null,
     pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },
     topupAllowed: canPurchaseCreditTopup(plan),
   })
@@ -210,28 +210,28 @@ export default function SubscriberUpgradeNudge({
 
   async function onSwitch() {
     if (offer.kind !== 'switch' || phase !== 'idle') return
-    const resume = unfinished === offer.to // apertar de novo só termina a troca que já foi feita: sem nova pergunta
-    if (!resume) {
-      track('switch')
-      const name = PLANS[offer.to].name
-      const price = formatCheckoutMoney('usd', offer.priceMinor)
-      if (typeof window !== 'undefined' && !window.confirm(fillCopy(ui(COPY.confirm), { plan: name, price, credits: offer.creditsToday }))) return
-      try {
-        void trackEvent('plan_switch_clicked', { from: offer.from, to: offer.to, status: current.status, surface: `subscriber_upgrade_${surface}`, version: SUBSCRIBER_UPGRADE_VERSION })
-      } catch { /* ignore */ }
-    }
+    if (unfinished !== offer.to) track('switch') // apertar de novo só termina a troca que já foi feita: sem nova pergunta
     setPhase('switching')
     setError(null)
-    const result = await switchPlan(offer.to, { ref: current.ref, from: offer.from, credits: resume ? null : offer.creditsToday, resume })
-    if (result.ok) {
+    const result = await confirmAndSwitchPlan({
+      state: current, tier: offer.to, planName: PLANS[offer.to].name, monthlyUsd: formatCheckoutMoney('usd', offer.priceMinor), unfinished, ui,
+      confirm: (text) => typeof window === 'undefined' || window.confirm(text),
+      onConfirmed: () => {
+        try {
+          void trackEvent('plan_switch_clicked', { from: offer.from, to: offer.to, status: current.status, surface: `subscriber_upgrade_${surface}`, version: SUBSCRIBER_UPGRADE_VERSION })
+        } catch { /* ignore */ }
+      },
+    })
+    if (result.status === 'done') {
       setBalance(result.credits)
       setPhase('done')
       try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* o saldo da tela relê no próximo evento */ }
       return
     }
     setPhase('idle')
+    if (result.status === 'cancelled') return
     setError(planSwitchErrorText(result.error))
-    setUnfinished(unfinishedAfter(result, resume ? offer.to : null))
+    setUnfinished(result.unfinished)
     if (planSwitchNeedsRefresh(result.error)) setReads((n) => n + 1)
   }
 
@@ -244,6 +244,7 @@ export default function SubscriberUpgradeNudge({
   const c = TONES[tone]
   const name = offer.kind === 'switch' ? PLANS[offer.to].name : ''
   const price = offer.kind === 'switch' ? formatCheckoutMoney('usd', offer.priceMinor) : ''
+  const up = preview?.upgrade // SUBIDA-MES-NOVO-2612 — o que ela paga hoje e a mensalidade, na moeda da assinatura
   const primary: CSSProperties = {
     display: 'block', width: '100%', padding: '12px 14px', borderRadius: 10, border: 'none', background: c.primary,
     color: c.onPrimary, fontSize: '0.92rem', fontWeight: 900, textAlign: 'left', cursor: phase === 'switching' ? 'wait' : 'pointer',
@@ -310,7 +311,7 @@ export default function SubscriberUpgradeNudge({
                 {phase === 'switching' ? ui(COPY.switching) : fillCopy(ui(COPY.switchCta), { plan: name, credits: offer.creditsToday })}
               </button>
               <span style={{ display: 'block', marginTop: 6, color: c.muted, fontSize: '0.74rem', fontWeight: 600, lineHeight: 1.4 }}>
-                {fillCopy(ui(COPY.terms), { price })}
+                {fillCopy(ui(COPY.terms), { price: up ? switchMoneyLabel(up.currency, up.monthlyMinor) : price, today: switchMoneyLabel(up?.currency ?? 'usd', up?.chargedNowMinor ?? 0) })}
               </span>
             </>
           )}

@@ -127,7 +127,7 @@ export function produtoDoDebito(renderId: string | null | undefined): ProdutoDeb
 
 const ROTULO_PRESENTE: Record<string, string> = {
   region_free_clip_granted: 'Clipe grátis de região', region_free_film_granted: 'Filme grátis de região', free_weekly_film_granted: 'Filme grátis da semana',
-  admin_courtesy_granted: 'Cortesia', admin_courtesy_expired: 'Cortesia venceu', post_reward_claimed: 'Prêmio por post', business_upgrade_credits_granted: 'Subida p/ Business',
+  admin_courtesy_granted: 'Cortesia', admin_courtesy_expired: 'Cortesia venceu', post_reward_claimed: 'Prêmio por post', business_upgrade_credits_granted: 'Subida de plano',
   admin_credit_granted: 'Concessão antiga', admin_credits_revoked: 'Revogado pelo admin',
   credit_rule_changed: 'Saldo antigo convertido', credit_rule_refund_converted: 'Estorno antigo convertido', // KINEO-CREDITO-POR-SEGUNDO-2612
 }
