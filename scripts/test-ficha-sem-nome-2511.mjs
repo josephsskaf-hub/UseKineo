@@ -180,12 +180,23 @@ async function suite(change) {
   assert.ok(CASOS.length >= 90, 'as fichas da revisora e as minhas')
   igual([L.quemNaFolha({ tipo: 'humano', genero: 'man' }), L.quemNaFolha({ tipo: 'humano', genero: 'woman' }), L.quemNaFolha({ tipo: 'humano', genero: null }), L.quemNaFolha({ tipo: 'humano' }),
     L.quemNaFolha({ tipo: 'animal', genero: 'man' }), L.quemNaFolha({ tipo: 'criatura', genero: 'woman' })], [M, W, X, X, X, X], 'o gênero só para gente; nada de ser, idade ou profissão')
-  // o prompt: sem o pedido = a main; com o pedido = a main com a canônica nova
+  // POSE-FOLHA-BICHO-0412 é independente do nome. Fixamos as únicas poses
+  // presentes nestes casos e mantemos a referência histórica para o resto do texto.
+  function promptHistoricoComPose(f, look) {
+    const base = FM.promptDaFolha(f, look)
+    const de = 'Full body visible from head to feet, standing, facing the camera, neutral relaxed pose, centered, plain light grey studio background, soft even lighting, '
+    assert.equal(base.split(de).length, 2, 'a base tem exatamente a pose inicial')
+    if (f.tipo === 'humano') return base
+    const para = f.nome === 'Nemo' ? 'Full body visible in a natural side-profile swimming pose from head to tail fin, no legs or feet, centered, plain light grey studio background, soft even lighting, '
+      : f.tipo === 'animal' || /\bdragon\b/i.test(f.canonica) ? 'Full body visible in a natural three-quarter animal posture on all fours from head to tail, neutral relaxed pose, centered, plain light grey studio background, soft even lighting, '
+      : 'Full body visible in its natural character proportions and neutral relaxed pose, facing the camera, centered, plain light grey studio background, soft even lighting, '
+    return base.replace(de, para)
+  }
   for (const f of [...CASOS.map(c => c[1]), ...IGUAIS]) {
-    assert.equal(L.promptDaFolha(f, LOOK), FM.promptDaFolha(f, LOOK), 'byte a byte com a main: ' + f.nome)
-    assert.equal(L.promptDaFolha(f, LOOK, false), FM.promptDaFolha(f, LOOK))
-    assert.equal(L.promptDaFolha(f, null), FM.promptDaFolha(f, null))
-    assert.equal(L.promptDaFolha(f, LOOK, true), FM.promptDaFolha({ ...f, canonica: L.canonicaSemNome(f) }, LOOK), 'sem nome: só a canônica muda')
+    assert.equal(L.promptDaFolha(f, LOOK), promptHistoricoComPose(f, LOOK), 'base histórica mais a pose da espécie: ' + f.nome)
+    assert.equal(L.promptDaFolha(f, LOOK, false), promptHistoricoComPose(f, LOOK))
+    assert.equal(L.promptDaFolha(f, null), promptHistoricoComPose(f, null))
+    assert.equal(L.promptDaFolha(f, LOOK, true), promptHistoricoComPose({ ...f, canonica: L.canonicaSemNome(f) }, LOOK), 'sem nome: só a canônica muda')
   }
   assert.ok(L.promptDaFolha(BOLT, LOOK_DA_PROVA, true).includes('nobody else: this character, exactly as the author wrote: "small round orange robot with big blue eyes"'), 'o Bolt que a CEO vai provar na sonda')
   assert.ok(!/\bBolt\b/.test(L.promptDaFolha(BOLT, LOOK, true)) && L.promptDaFolha(BOLT, LOOK).includes('nobody else: Bolt, exactly as the author wrote'))
@@ -204,21 +215,22 @@ async function suite(change) {
   const chave = (email) => Function('fichaSemNomeLigada', 'FICHA_SEM_NOME_2511', 'user', ts.transpile(linha + '\nreturn folhaSemNome2511'))(S.fichaSemNomeLigada, S.FICHA_SEM_NOME_2511, { email })
   assert.equal(chave(CASA), true); assert.equal(chave(CLIENTE), false); assert.equal(chave(null), false)
   assert.equal(route.split('promptDaFolha(f, styleAnchor, folhaSemNome2511)').length - 1, 2, 'as 2 folhas (a do filme e a nova do conferente)')
-  assert.equal(route.split('promptDaFolha(f, styleAnchor)').length - 1, 0, 'nenhuma folha com o nome por esquecimento')
-  const folhaDoFilme = trechoDaRota(route, '      const folhasP = await Promise.all(', '\n')
+  assert.equal(route.split('promptDaFolha(f, styleAnchor)').length - 1, 1, 'somente o retrato independente do falado longo')
+  assert.ok(route.includes('const retrato2412 = promptDaFolha(f, styleAnchor) + rostoDaIdade2612(f)'))
+  const folhaDoFilme = trechoDaRota(route, '      const folhasP = await Promise.all(', '\n      // KINEO-DIALOGO-VIRA-FALA-2412')
   const pedirFolhas = async (folhaSemNome2511, elencoP) => {
     const pedidos = []
     const corpo = ts.transpile('return (async () => {\n' + folhaDoFilme + '\nreturn folhasP })()', { target: ts.ScriptTarget.ES2022 })
-    const folhas = await Function('elencoP', 'qualidadeHerdada', 'referenciaDaCena', 'generateCinematicSceneStill', 'promptDaFolha', 'styleAnchor', 'folhaSemNome2511', 'generationSeed', 'aspectRequested', 'aplicarEpocaVisual', 'epocaVisual', 'visualParaImagemOuReserva', corpo)(
-      elencoP, null, () => assert.fail('herdada'), async (a) => { pedidos.push(a); return 'https://x.org/folha.png' }, L.promptDaFolha, LOOK, folhaSemNome2511, 7, '9:16', createOfflineLoader()('@/lib/cinematic/epocaVisual2411').aplicarEpocaVisual, null, texto => texto)
+    const folhas = await Function('elencoP', 'qualidadeHerdada', 'referenciaDaCena', 'generateCinematicSceneStill', 'promptDaFolha', 'styleAnchor', 'folhaSemNome2511', 'generationSeed', 'aspectRequested', 'aplicarEpocaVisual', 'epocaVisual', 'visualParaImagemOuReserva', 'portaCartoon0612', 'herancaPersonagem0612', corpo)(
+      elencoP, null, () => assert.fail('herdada'), async (a) => { pedidos.push(a); return 'https://x.org/folha.png' }, L.promptDaFolha, LOOK, folhaSemNome2511, 7, '9:16', createOfflineLoader()('@/lib/cinematic/epocaVisual2411').aplicarEpocaVisual, null, texto => texto, null, null)
     assert.equal(folhas.length, elencoP.length)
     return pedidos
   }
   const MARA_SEM = { ...MARA, genero: null }, ELENCO = [BOLT, MARA, MARA_SEM, ELIAS]
   const casa = await pedirFolhas(chave(CASA), ELENCO), cliente = await pedirFolhas(chave(CLIENTE), ELENCO), ligada = await pedirFolhas(true, [BOLT, MARA])
-  igual(casa.map(p => p.scenePrompt), [L.promptDaFolha(BOLT, LOOK, true), L.promptDaFolha(MARA, LOOK, true), FM.promptDaFolha(MARA_SEM, LOOK), L.promptDaFolha(ELIAS, LOOK, true)], 'a casa: criatura e gente com gênero sem o nome; gente sem gênero = a main')
+  igual(casa.map(p => p.scenePrompt), [L.promptDaFolha(BOLT, LOOK, true), L.promptDaFolha(MARA, LOOK, true), promptHistoricoComPose(MARA_SEM, LOOK), L.promptDaFolha(ELIAS, LOOK, true)], 'a casa: criatura e gente com gênero sem o nome; gente sem gênero = a main')
   assert.ok(casa[0].scenePrompt.includes('nobody else: this character, exactly') && casa[1].scenePrompt.includes('nobody else: this female character,') && casa[2].scenePrompt.includes('nobody else: Mara Quinn,') && casa[3].scenePrompt.includes('nobody else: this male character, kept'))
-  igual(cliente.map(p => p.scenePrompt), ELENCO.map(f => FM.promptDaFolha(f, LOOK)), 'cliente: byte a byte o da main')
+  igual(cliente.map(p => p.scenePrompt), ELENCO.map(f => promptHistoricoComPose(f, LOOK)), 'cliente: base histórica mais a pose da espécie')
   igual(ligada.map(p => p.scenePrompt), [L.promptDaFolha(BOLT, LOOK, true), L.promptDaFolha(MARA, LOOK, true)], 'a chave ligada (depois da sonda): a folha sem o nome')
   assert.ok(ligada.every(p => !/\b(?:Bolt|Mara|Quinn)\b/.test(p.scenePrompt)) && ligada[1].scenePrompt.includes('nobody else: this female character, a young radio operator; this female character wears'))
   igual(cliente.map(p => [p.seed, p.styleSuffix, p.pollWindowMs, p.aspect]), casa.map(p => [p.seed, p.styleSuffix, p.pollWindowMs, p.aspect]), 'só o texto muda')
@@ -237,7 +249,7 @@ async function suite(change) {
   igual(await folhaNova(chave(CASA), leituraJson(C1_CAO)), [], 'a leitura sem head_check (a forma no filme é do test-forma-nos-filmes-2511): nada reprova pela forma')
   igual(await folhaNova(chave(CASA), SEM_SMALL), [L.promptDaFolha(BOLT, LOOK, true) + ' Exactly as the author wrote, clearly visible: small. Rendered in stylized 3D animated film look.'], 'a casa: a folha nova sem o nome')
   igual(await folhaNova(true, SEM_SMALL), [L.promptDaFolha(BOLT, LOOK, true) + ' Exactly as the author wrote, clearly visible: small. Rendered in stylized 3D animated film look.'], 'a chave ligada: a folha nova sem o nome')
-  igual(await folhaNova(false, SEM_SMALL), [FM.promptDaFolha(BOLT, LOOK) + ' Exactly as the author wrote, clearly visible: small. Rendered in stylized 3D animated film look.'], "sem a chave: a folha nova da main")
+  igual(await folhaNova(false, SEM_SMALL), [promptHistoricoComPose(BOLT, LOOK) + ' Exactly as the author wrote, clearly visible: small. Rendered in stylized 3D animated film look.'], "sem a chave: a folha nova da main")
 
   // ── 1b. o conferente sem profissão (KINEO-JUIZ-SEM-PROFISSAO-2511): as leituras REAIS da sonda 2, ficha CERTA ───────────────────────────
   const DM = 'young red-haired radio operator in a green sweater, cargo pants and brown boots', DE = 'gray-bearded lighthouse keeper in a navy coat'
@@ -364,7 +376,7 @@ async function suite(change) {
   igual([s.res.url, s.res.custo_usd, s.res.especie, s.res.veredito.forma, s.res.erro], ['https://nosso.bucket/f.png', 0.025559, 'robot', 'outra_especie', null], 'a sonda julga a forma (o filme não) e NÃO regera')
   s = await sonda({ ...corpoOk, nome: 'Mara Quinn', tipo: 'humano', genero: 'woman', canonica: MARA.canonica })
   assert.ok(s.log.gerar[0][0].includes('nobody else: this female character, a young radio operator; this female character wears'), 'o gênero do corpo chega à folha')
-  s = await sonda({ ...corpoOk, sem_nome: false }); igual(s.log.gerar[0][0], FM.promptDaFolha(BOLT, LOOK), 'com o nome: a folha de hoje')
+  s = await sonda({ ...corpoOk, sem_nome: false }); igual(s.log.gerar[0][0], promptHistoricoComPose(BOLT, LOOK), 'com o nome: a folha de hoje')
   s = await sonda(corpoOk, { falha: 1 }); igual([s.res.erro, s.res.custo_usd, s.log.guardar.length, s.log.ler.length], ['folha_falhou', 0.025, 0, 0])
   s = await sonda(corpoOk, { semBucket: 1 }); igual([s.res.erro, s.res.url, s.log.ler.length], ['bucket_falhou', null, 0])
   s = await sonda(corpoOk, { semLeitura: 1 }); igual([s.res.erro, s.res.veredito, s.res.custo_usd], ['timeout', null, 0.025559])

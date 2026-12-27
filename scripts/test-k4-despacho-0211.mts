@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { advanceKling4PaidStatus } from '../lib/kling4PaidAsyncStatus'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { KLING4_TRIAL_FALLBACK_AFTER_MS } from '../lib/kling4TrialAsyncStatus'
 import { accepted, failed, notAttempted } from '../lib/cinematic/sceneDisposition'
 import { resumirPlano, invarianteFecha } from '../lib/cinematic/dispatchScenes'
@@ -58,10 +59,21 @@ const claimDe = (minAgo: number, extra: Record<string, unknown> = {}) => ({
     chunk_scenes: [{ prompt: 'octopus reef', duration: 15 }], fallback_prompts: ['a', 'b', 'c'],
     fallback_budget_reserved: true, ...extra } },
 }) as never
-const run = async (minAgo: number, status: 'done' | 'processing' | 'pending' | 'failed', extra: Record<string, unknown> = {}) => {
+// Com o modelo histórico ainda disponível, a mesma função precisa solicitar uma reserva pelo motivo certo.
+const motivos: string[] = []
+const comModeloAnterior = createOfflineLoader({ mocks: {
+  '@/lib/kling4Trial': { KLING4_I2V_MODEL: 'kling/v4/image-to-video', KLING4_T2V_MODEL: 'kling/v4/text-to-video' },
+  '@/lib/kling4TrialFallback': { KLING4_TRIAL_FALLBACK_MODEL: 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video' },
+  '@/lib/cinematic/claim': { replaceKling4PaidBinding: async (a: { response: { kling4_paid: { fallback_reason: string } } }) => {
+    motivos.push(a.response.kling4_paid.fallback_reason)
+    return { ok: false }
+  } },
+  '@/lib/kling4PaidQueue': {}, '@/lib/kling4PromoCarry': {},
+} })('@/lib/kling4PaidAsyncStatus').advanceKling4PaidStatus as typeof advanceKling4PaidStatus
+const run = async (minAgo: number, status: 'done' | 'processing' | 'pending' | 'failed', extra: Record<string, unknown> = {}, advance = advanceKling4PaidStatus) => {
   let polls = 0, dbTouches = 0, submits = 0
   const db = new Proxy({}, { get: () => { dbTouches++; throw new Error('db offline in test') } })
-  const r = await advanceKling4PaidStatus({ db: db as never, secret: 's', userId: 'e92d81bf-0068-46c3-8de7-1f67e2006756',
+  const r = await advance({ db: db as never, secret: 's', userId: 'e92d81bf-0068-46c3-8de7-1f67e2006756',
     generationId: 'e306d742-9698-4d87-97ce-cd4c10f59ea9', claim: claimDe(minAgo, extra), now: NOW }, {
     poll: async () => { polls++; return { status, url: status === 'done' ? URL_K4 : null } },
     submit: async () => { submits++; return 'seedance-id' },
@@ -81,7 +93,9 @@ console.log('== 2. o pago tem janela própria (20 min), o grátis segue em 8 min
 { const x = await run(19.5, 'pending')
   ok(x.r.kind === 'pending' && !x.fallbackTried, '2 aos 19,5 min na fila: espera') }
 { const x = await run(21, 'processing')
-  ok(x.polls === 1 && x.fallbackTried, '2 aos 21 min sem clipe: consulta e só então vai à reserva (timeout)') }
+  ok(x.polls === 1 && !x.fallbackTried && x.r.kind === 'fallback_empty', '2 aos 21 min consulta antes de encerrar e nunca abre reserva no motor retirado')
+  const legado = await run(21, 'processing', {}, comModeloAnterior)
+  ok(legado.polls === 1 && motivos.length === 1 && motivos[0] === 'timeout', '2 aos 21 min com motor disponível: consulta e só então vai à reserva por timeout') }
 { const x = await run(21, 'done')
   ok(x.r.kind === 'ready' && !x.fallbackTried, '2 aos 21 min com clipe pronto: o Kling 4 atrasado ainda vence a reserva') }
 ok(KLING4_TRIAL_FALLBACK_AFTER_MS === 8 * 60_000, '2 relógio do filme GRÁTIS intocado (8 min)')
@@ -123,7 +137,9 @@ ok(KLING4_TRIAL_FALLBACK_AFTER_MS === 8 * 60_000, '2 relógio do filme GRÁTIS i
 
 console.log('== 3. falha real e reserva já começada continuam como antes ==')
 { const x = await run(3, 'failed')
-  ok(x.polls === 1 && x.fallbackTried, '3 a fal disse FAILED aos 3 min: reserva imediata (provider_failed)') }
+  ok(x.polls === 1 && !x.fallbackTried && x.r.kind === 'fallback_empty', '3 aos 3 min a falha encerra sem criar reserva no motor retirado')
+  const legado = await run(3, 'failed', {}, comModeloAnterior)
+  ok(legado.polls === 1 && motivos.length === 2 && motivos[1] === 'provider_failed', '3 com motor disponível, FAILED aos 3 min dá reserva imediata por provider_failed') }
 { const x = await run(3, 'done', { fallback_started: true, fallback_reason: 'timeout' })
   ok(x.polls === 0 && x.fallbackTried, '3 reserva já começada: não reconsulta o Kling, termina a reserva congelada') }
 

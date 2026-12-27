@@ -874,28 +874,33 @@ console.log(`== 9. rota cinematic — trava 8.2 ${TRAVA_82_APLICADA ? 'APLICADA'
     // EXECUTA a fatia real de finalizarDespacho
     if (corpo) {
       const src = `export async function rodar(ctx: any, res: any, deps: any) {\n  const { writeServerEvent, resumirPlano, invarianteFecha, providerSpendPossible, safeLogFields, alertFalExhausted, process } = deps\n  ${corpo}\n  return finalizarDespacho(ctx, res)\n}`
-      const F = carrega('finalizarDespacho', {}, {}, src)
+      const { planoParaOEvento } = carrega('lib/cinematic/planoGravado.ts', {})
+      const F = carrega('finalizarDespacho', {}, { planoParaOEvento }, src)
       const exec = async (ctx, eventoLanca = false) => {
         const alarmes = []
         const eventos = []
+        let tentativas = 0
         await F.rodar(ctx, { status: 503 }, {
-          writeServerEvent: async (e) => { if (eventoLanca) throw new Error('db'); eventos.push(e) },
+          writeServerEvent: async (e) => { tentativas++; if (eventoLanca) throw new Error('db'); eventos.push(e) },
           resumirPlano: () => ({ planned: 8, attempted: 8, accepted: 3, rejected: 5, ambiguous: 0, not_attempted: 0, total_posts: 8, reason_histogram: { ok: 3, balance_quota: 5 }, provider_status_histogram: { 200: 3, 403: 5 } }),
           invarianteFecha: () => true, providerSpendPossible: () => true, safeLogFields: (x) => x,
           alertFalExhausted: async (i) => { alarmes.push(i); return 'sent' },
           process: { env: {} },
         })
-        return { alarmes, eventos }
+        return { alarmes, eventos, tentativas }
       }
-      const base = () => ({ balanceExhausted: true, registrado: false, outcomes: [], attempts: [], totalPosts: 8, planned: 8, userId: 'u-1', generationId: 'g-1', claimId: null, billingReference: 'b', engine: 'seedance', quality: 'cinematic', claimAction: 'released', refundConfirmed: true, submittedPrompts: [], cenarioRemovido: [] })
+      const base = () => ({ balanceExhausted: true, registrado: false, outcomes: [], attempts: [], totalPosts: 8, planned: 8, userId: 'u-1', generationId: 'g-1', claimId: null, billingReference: 'b', engine: 'seedance', quality: 'cinematic', claimAction: 'released', refundConfirmed: true, submittedPrompts: [], planoDasCenas: [], cenarioRemovido: [] })
       const a = await exec(base())
       checa('finalizarDespacho (fatia real): saldo → 1 alarme com source cinematic, motor, pessoa e cenas recusadas do histograma', a.alarmes.length === 1 && a.alarmes[0].source === 'cinematic' && a.alarmes[0].engine === 'seedance' && a.alarmes[0].userId === 'u-1' && a.alarmes[0].generationId === 'g-1' && a.alarmes[0].scenesRefused === 5)
       const b = await exec({ ...base(), balanceExhausted: false })
-      checa('finalizarDespacho: sem saldo → nenhum alarme', b.alarmes.length === 0 && b.eventos.length === 1)
+      checa('finalizarDespacho: sem recusa de saldo → nenhum alarme e um evento', b.alarmes.length === 0 && b.eventos.length === 1 &&
+        b.eventos[0].name === 'cinematic_dispatch_result' && b.eventos[0].metadata.balance_exhausted === false && b.eventos[0].metadata.scene_plan === null)
+      checa('finalizarDespacho: com recusa, um só evento com a mesma contagem do alarme', a.eventos.length === 1 &&
+        a.eventos[0].metadata.balance_exhausted === true && a.eventos[0].metadata.reason_histogram.balance_quota === a.alarmes[0]?.scenesRefused)
       const cc = await exec({ ...base(), registrado: true })
       checa('finalizarDespacho: já registrado → nenhum alarme duplicado', cc.alarmes.length === 0)
       const d = await exec(base(), true)
-      checa('finalizarDespacho: telemetria que cai não cala o alarme', d.alarmes.length === 1)
+      checa('finalizarDespacho: telemetria que cai não cala o alarme', d.tentativas === 1 && d.eventos.length === 0 && d.alarmes.length === 1)
     }
   }
   // ═══ REVISÃO 2 (28/09) — o host do Hollywood (cena de diálogo por submitAvatarJob) não alarma por conta própria ═══

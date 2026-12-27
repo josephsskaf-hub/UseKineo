@@ -94,7 +94,7 @@ async function suite(change) {
     const live=sectionPlan(route,modules,merged,ref)
     const sent=await post(api,live), input=JSON.parse(sent.request.body)
     assert.equal(sent.request.url,'https://queue.fal.run/kling/v4/reference-to-video')
-    assert.deepEqual(input.image_urls,[url]); assert.equal(input.resolution,'720p')
+    assert.deepEqual(input.image_urls,[url]); assert.equal(input.resolution,'720p'); assert.equal(input.aspect_ratio,'9:16')
     assert.equal(input.multi_prompt.length,merged?4:1)
     assert.equal(input.multi_prompt.reduce((n,s)=>n+s.duration,0),input.duration)
     for(const [i,s] of input.multi_prompt.entries()){
@@ -135,13 +135,13 @@ const mutants=[
   [feature,"process.env.KLING4_FIXED_CHARACTER_ENABLED === 'true'","true"],
   [feature,"lead?.tipo !== 'humano'","!lead"], [feature,"s.characterNames.length === 1","s.characterNames.length > 0"],
   ['lib/kling4TrialAsyncStatus.ts','KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL].includes','KLING4_I2V_MODEL].includes'],
-  [transport,'image_urls: [reference.imageUrl]','image_urls: []'],[transport,"resolution: '720p', aspect_ratio: '9:16'","resolution: '1080p', aspect_ratio: '9:16'"],
-  [transport,'duration: shot.duration','duration: 1'],[feature,'@Image1','@Image2'],
+  [transport,'image_urls: [reference.imageUrl]','image_urls: []'],[transport,"image_urls: [reference.imageUrl], multi_prompt, duration, resolution: '720p', aspect_ratio: aspectRatio","image_urls: [reference.imageUrl], multi_prompt, duration, resolution: '1080p', aspect_ratio: aspectRatio"],
+  [transport,'prompt: action + tail, duration: shot.duration','prompt: action + tail, duration: 1'],[feature,'@Image1','@Image2'],
   [routeFile,"f.protagonista && f.tipo === 'humano'","f.protagonista"],
   [routeFile,'Object.assign(r.timing, { fixedCharacter: a.timing.fixedCharacter })','Object.assign(r.timing, {})'],
 ]
 for(const mutant of mutants){
-  assert.ok(local(mutant[0]).includes(mutant[1]))
+  assert.equal(local(mutant[0]).split(mutant[1]).length, 2, 'âncora ausente ou repetida em ' + mutant[0])
   await assert.rejects(suite(mutant),{name:'AssertionError'},'survived: '+mutant[1])
 }
 console.log('PASS: founder, image provenance, both wire formats, real merged/single plans, no-spend rehearsal, 3–30s, 512 code points, '+mutants.length+' mutants.')

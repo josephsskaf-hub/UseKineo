@@ -72,8 +72,16 @@ const regrasEmVoo: Record<string, (M: any) => boolean> = {
     const r = M.filmesEmVooDasClaims({ compose: [], cinematic: [{ session_id: 'gen-aaaaaaaa', created_at: T0, metadata: { status: 'settled' } }], falhas: [], renderIdsProntos: [] })
     return r.length === 1 && r[0].stage === 'scenes' && r[0].started_at === T0
   },
-  'claim de cenas pending/released não é render andando': (M) =>
-    M.filmesEmVooDasClaims({ compose: [], cinematic: [{ session_id: 'gen-aaaaaaaa', created_at: T0, metadata: { status: 'pending' } }, { session_id: 'gen-bbbbbbbb', created_at: T0, metadata: { status: 'released' } }], falhas: [], renderIdsProntos: [] }).length === 0,
+  'claim pending recente aparece somente nos primeiros três minutos e released nunca aparece': (M) => {
+    const ler = (ms: number) => M.filmesEmVooDasClaims({ compose: [], cinematic: [
+      { session_id: 'gen-aaaaaaaa', created_at: T0, metadata: { status: 'pending' } },
+      { session_id: 'gen-bbbbbbbb', created_at: T0, metadata: { status: 'released' } },
+    ], falhas: [], renderIdsProntos: [], agoraMs: Date.parse(T0) + ms })
+    const recente = ler(179999)
+    return recente.length === 1 && recente[0].id === 'gen-aaaaaaaa' && recente[0].stage === 'scenes' && ler(180000).length === 0
+  },
+  'claim de cenas pending antiga/released não é render andando': (M) =>
+    M.filmesEmVooDasClaims({ compose: [], cinematic: [{ session_id: 'gen-aaaaaaaa', created_at: T0, metadata: { status: 'pending' } }, { session_id: 'gen-bbbbbbbb', created_at: T0, metadata: { status: 'released' } }], falhas: [], renderIdsProntos: [], agoraMs: Date.parse(T2) }).length === 0,
   'montagem sem linha em videos = em voo, "final_cut", contando do nascimento do filme': (M) => {
     const r = M.filmesEmVooDasClaims({ compose: [{ session_id: 'gen-aaaaaaaa', created_at: T1, metadata: { render_id: 'r1' } }], cinematic: [{ session_id: 'gen-aaaaaaaa', created_at: T0, metadata: { status: 'settled' } }], falhas: [], renderIdsProntos: [] })
     return r.length === 1 && r[0].stage === 'final_cut' && r[0].started_at === T0
@@ -142,7 +150,7 @@ roda('lib/growth/filmeProntoAviso0912.ts', AVISO, regrasAviso, [
   ['som longo', 'duracao: 0.28', 'duracao: 1.5'],
 ])
 roda('lib/renders/emVoo0912.ts', EMVOO, regrasEmVoo, [
-  ['claim de cenas pendente conta', "if (m.status !== 'settled' || !Number.isFinite(t)) continue", 'if (!Number.isFinite(t)) continue'],
+  ['claim de cenas pendente conta', "if ((m.status !== 'settled' && !estaNascendo(row, agoraMs)) || !Number.isFinite(t)) continue", 'if (!Number.isFinite(t)) continue'],
   ['erro depois do nascimento ignorado', "    if (morreu(id, t)) continue\n    if (!saida.has(id))", '    if (!saida.has(id))'],
   ['filme pronto continua em voo', 'if (renderId && prontos.has(renderId)) continue', ''],
   ['começa a contar na montagem', 'Math.min(t, nasceuEm.get(id) ?? t)', 't'],
@@ -152,7 +160,7 @@ roda('lib/renders/emVoo0912.ts', EMVOO, regrasEmVoo, [
 ])
 roda('lib/growth/emailFilmePronto.ts', EMAIL, regrasEmail, [
   ['destino volta à Library solta', "export const EMAIL_FILME_REVELACAO_LIVE = true as boolean", "export const EMAIL_FILME_REVELACAO_LIVE = false as boolean"],
-  ['link do lembrete perde from', '  if (origem) q.from = origem\n  return `${appUrl', '  return `${appUrl'],
+  ['link do lembrete perde from', '  if (origem) q.from = origem\n  if (para) q.to = para', '  if (para) q.to = para'],
   ['origem aceita qualquer coisa', "return raw === 'nudge' ? 'nudge' : null", "return (raw as any) ?? null"],
   ['revelação em outra página', "export const EMAIL_FILME_REVELACAO_PATH = '/studio/film-ready'", "export const EMAIL_FILME_REVELACAO_PATH = '/library'"],
 ])
@@ -189,7 +197,7 @@ const fontes: Regra[] = [
   ['Premiere: convite "Notify me when it\'s ready" recusável; permissão só no clique', 'components/premiere/Premiere.tsx', (s) =>
     s.includes('{CONVITE_AVISO_TEXTO}') && s.includes('{CONVITE_AVISO_RECUSA}') && s.includes('localStorage.setItem(CONVITE_AVISO_RECUSADO_KEY') &&
     /onClick=\{async \(\) => \{\n\s*let next: Perm = 'default'\n\s*try \{ next = \(await Notification\.requestPermission\(\)\)/.test(s) && (s.match(/requestPermission/g) ?? []).length === 1,
-    [['convite sem recusa', '{CONVITE_AVISO_RECUSA}', ''], ['permissão pedida ao montar', "useEffect(() => { setPerm(readPerm()); setDeclined(readDeclined()) }, [])", "useEffect(() => { void Notification.requestPermission(); setPerm(readPerm()); setDeclined(readDeclined()) }, [])"]]],
+    [['convite sem recusa', '{CONVITE_AVISO_RECUSA}', ''], ['permissão pedida ao montar', "confere(); setDeclined(readDeclined())", "void Notification.requestPermission(); confere(); setDeclined(readDeclined())"]]],
   ['GenerateClient: filme pede som e mede; título com progresso só na espera; outros filmes no palco', 'app/(dashboard)/generate/GenerateClient.tsx', (s) =>
     s.includes("readyKey: phase === 'done' && finalVideoUrl ? publicVideoId : null") &&
     s.includes("useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: true, surface: 'film', badgeFavicon: true })") &&

@@ -18,7 +18,8 @@ import { semJuizPlano0111 } from './test-support/desfaz-juiz-plano-0111.mjs' // 
 import { semProtagonistaSeedance0111 } from './test-support/desfaz-protagonista-seedance-0111.mjs' // KINEO-PROTAGONISTA-SEEDANCE-0111
 import { semRecusaBotao3110Recibo } from './test-support/recibo-recusa-botao-3110.mjs' // KINEO-RECUSA-BOTAO-3110
 import { semDecisoesPreco3110Recibo } from './test-support/recibo-decisoes-preco-3110.mjs' // KINEO-DECISOES-PRECO-3110
-
+    elencoTravaRelato: null, hd1080Decisao: { ligado: false }, regraDoCredito: 'filme',
+    carimboDaRegra: puros('@/lib/credits/regraDoCredito2701').carimboDaRegra,
 const root = new URL('../', import.meta.url)
 const read = p => readFileSync(new URL(p, root), 'utf8').replace(/\r\n/g, '\n')
 const source = read('lib/cinematic/criticoStill.ts')

@@ -52,9 +52,14 @@ const client = read('app/(dashboard)/generate/GenerateClient.tsx')
 const mDur = client.match(/const DURATION_OPTIONS:[^=]*=\s*\[([\s\S]*?)\n\]/)
 check('1.1 DURATION_OPTIONS encontrado no cliente', !!mDur)
 const botoesDoCliente = [...(mDur?.[1] ?? '').matchAll(/value:\s*(\d+)/g)].map((m) => Number(m[1])).sort((a, b) => a - b)
-check('1.2 o módulo lista exatamente os botões do cliente',
-  JSON.stringify(botoesDoCliente) === JSON.stringify([...DURACOES_SUPORTADAS].sort((a, b) => a - b)),
-  `cliente=${JSON.stringify(botoesDoCliente)} modulo=${JSON.stringify([...DURACOES_SUPORTADAS])}`)
+// c03d5a62f: a tela deixou de oferecer 90 s. O parser genérico ainda atende
+// rascunhos antigos. A chamada que altera o pedido precisa usar a lista da tela.
+check('1.2 botões públicos exatos e limite do seletor',
+  JSON.stringify(botoesDoCliente) === '[35,60]' &&
+  JSON.stringify([...DURACOES_SUPORTADAS]) === '[35,60,90]' &&
+  client.includes('readPastedDirectives(expandBaseRef.current, opcoesDeDuracao.map((o) => o.value))') &&
+  menorBotaoQueCobre(45, botoesDoCliente) === 60 && menorBotaoQueCobre(90, botoesDoCliente) === null)
+
 
 bloco('2. menorBotaoQueCobre — nunca ABAIXO do pedido')
 // Régua do fundador (02/09): "passar do alvo é bom; ficar abaixo é defeito".
@@ -179,7 +184,7 @@ check('11.7 a troca é guardada por suggestedDuration !== null',
 // O aviso é derivado do texto ao vivo e renderizado junto aos botões — se
 // virasse estado setado só na análise, ele piscaria e sumiria na troca de fase.
 check('11.8 o aviso é derivado de readPastedDirectives(prompt)',
-  /const avisoColado = fraseDoQueNaoDamosConta\(readPastedDirectives\(prompt\)\)/.test(client))
+  /const avisoColado = fraseDoQueNaoDamosConta\(readPastedDirectives\(prompt\), capacityLocale\)/.test(client))
 check('11.9 o aviso é renderizado', /\{avisoColado &&/.test(client))
 check('11.6 nenhum débito/render é chamado nesse trecho', !/handleGenerate|\/api\/compose|\/api\/generate-video/.test(trecho))
 

@@ -188,7 +188,11 @@ const secao = frozen('a99c5ec14e12fc74a7a9aa7a35fe80328f09e0c7')
 const atual = readFileSync(path.join(raiz, componente), 'utf8').replace(/\r\n/g, '\n') // KINEO-LEVA-REBASE-2610: preserve the complete source pin across checkout EOL.
 // A rodada01/09 substituiu a convocação por download por visibilidade35%.
 // As provas anteriores continuam acima/abaixo; esta é a fronteira vigente.
-checa('componente atual corresponde à substituição aprovada na main', atual === frozen('1c078ed01'))
+const aprovada = frozen('1c078ed01')
+const localAnterior = '        video you just finished stays saved in My Videos.\n'
+const localAtual = '        video you just finished stays saved in Library.\n'
+checa('a única diferença da substituição aprovada é o destino Library', aprovada.split(localAnterior).length === 2 &&
+  atual.split(localAtual).length === 2 && atual.replace(localAtual, localAnterior) === aprovada)
 checa('atual separa carregado de visto com guarda uma vez', atual.includes("'next_shorts_shown'") && atual.includes("'next_shorts_seen'") && atual.includes('if (seenRef.current) return'))
 checa('atual mede35% com observador e desconecta', atual.includes('intersectionRatio >= 0.35') && atual.includes('io?.disconnect()'))
 checa('atual mantém escolha que só carrega o compositor', atual.includes('onPick(idea)') && atual.includes('Load into the composer') && !atual.includes('handleGenerate'))

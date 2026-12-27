@@ -60,7 +60,14 @@ ok(page.includes('showWelcomeGoalRouter={showWelcomeGoalRouter}'), 'server passe
 ok(frozen('2c918543', 'app/KineoLanding.tsx').includes("const order = ['cinematic_ai', 'cinematic_kling', 'cinematic_veo', 'cinematic_hollywood']"), 'fixed16/09 fixture preserves the original approved engine order')
 ok(landing.includes('<HomeFeaturedFilms />') && source('components/HomeFeaturedFilms.tsx').includes('heroOnly featuredCount={4}'), 'approved24/09 film gallery is mounted before the router')
 equal(source('lib/ui/homeFeaturedFilms.ts'), frozen('1c078ed01', 'lib/ui/homeFeaturedFilms.ts'), 'current four-film selection and playlists retain their approved main bytes')
-ok(landing.indexOf('</header>') < landing.indexOf('<HomeWelcomeGoalRouter />'), 'router renders after the four-video hero')
+// A declaração do fragmento não é a posição de montagem (home de 23/12).
+const hero = landing.indexOf('<HomeFeaturedFilms />')
+const endHero = landing.indexOf('</header>', hero)
+const welcome = landing.indexOf('const boasVindas = <>')
+const router = landing.indexOf('<HomeWelcomeGoalRouter />')
+ok(hero > 0 && endHero > hero && landing.indexOf('{!homeZero && boasVindas}') > endHero &&
+  welcome > 0 && router > welcome && router < landing.indexOf('</>', welcome), 'router renders after the four-video hero')
+ok(landing.includes('planos={homeZero ? <><Kling4TrialNotice surface="home" />{boasVindas}{planosZero}</> : null}'), 'new home keeps the conditional handoff before plans')
 ok(landing.includes('{showWelcomeGoalRouter ? <HomeWelcomeGoalRouter /> : null}'), 'React conditional is explicit')
 ok(component.includes("'use client'"), 'router can measure the real human handoff')
 ok(component.includes("trackEvent('viral_onboarding_viewed'"), 'view is measured with the established event')

@@ -71,7 +71,7 @@ checa('poller cinematic-clip-status tem os 6 ids clássicos', CLASSICOS.every((n
 // Re-ancorado em 28/09: os 6 ids saíram da rota para lib/classicSceneRetry.ts (o compose e o cron também leem); a rota
 // importa CLASSIC/CLASSIC_I2V de lá. A intenção é a mesma: o espelho do poller é conferido valor a valor.
 checa('lib/classicSceneRetry declara os 6 com o MESMO valor do poller (mexeu lá, mexe na lib)', CLASSICOS.every((n) => constDe(libClassica, n) === ID[n]))
-checa('a retomada importa CLASSIC/CLASSIC_I2V da lib e não redeclara nenhum id clássico', retry.includes("import { CLASSIC, CLASSIC_I2V } from '@/lib/classicSceneRetry'") && CLASSICOS.every((n) => constDe(retry, n) === null))
+checa('a retomada importa CLASSIC/CLASSIC_I2V da lib e não redeclara nenhum id clássico', retry.includes("import { BLOCO_GEMINI_2612, CLASSIC, CLASSIC_I2V } from '@/lib/classicSceneRetry'") && CLASSICOS.every((n) => constDe(retry, n) === null))
 const blocoAllowed = fatia(retry, 'const H3_SET = new Set<string>(', 'for (const model of CLASSIC) ALLOWED.add(model)')
 checa('fatia H3_SET → ALLOWED (+ clássicos) existe na rota', Boolean(blocoAllowed))
 checa('a linha do ALLOWED hollywood segue byte a byte (test-qualidade-comprovada ancora nela)', retry.includes('OMNI_I2V_MODEL, S25_I2V_MODEL, S25_T2V_MODEL]) // KINEO-S25-STATUS-2026-09-15'))
@@ -80,12 +80,16 @@ const A = blocoAllowed ? montaAllowed(blocoAllowed) : {}
 checa('ALLOWED executado contém os 6 clássicos', A.ALLOWED && CLASSICOS.every((n) => A.ALLOWED.has(ID[n])))
 checa('ALLOWED ainda recusa modelo desconhecido e o Sora (sem retomada clássica conferida)', A.ALLOWED && !A.ALLOWED.has('unsupported') && !A.ALLOWED.has('fal-ai/sora-2/text-to-video') && !A.ALLOWED.has('fal-ai/kling-video/ai-avatar/v2/standard'))
 checa('ALLOWED mantém a família hollywood (Kling 3 t2v/i2v, H3, H3 Max, Omni, S25)', A.ALLOWED && [ROUTER.HOLLYWOOD_MODELS.support, ROUTER.KLING3_I2V_MODEL, ROUTER.H3_I2V_MODEL, ROUTER.H3_MODELS.support, ROUTER.H3MAX_I2V_MODEL, ROUTER.H3MAX_MODELS.support, ROUTER.OMNI_I2V_MODEL, ROUTER.S25_I2V_MODEL, ROUTER.S25_T2V_MODEL].every((m) => A.ALLOWED.has(m))) // KINEO-H3MAX-2026-10-13 — reancorado: + os dois endpoints do H3 Max
-checa('i2v clássicos (lib) = Seedance/Kling/Veo image-to-video; CLASSIC = os 6 e nenhum hollywood', LIB.CLASSIC_I2V && LIB.CLASSIC_I2V.size === 3 && [ID.SEEDANCE_I2V_MODEL, ID.KLING_I2V_MODEL, ID.VEO_I2V_MODEL].every((m) => LIB.CLASSIC_I2V.has(m)) && LIB.CLASSIC.size === 6 && CLASSICOS.every((n) => LIB.CLASSIC.has(ID[n])) && ![ROUTER.HOLLYWOOD_MODELS.support, ROUTER.KLING3_I2V_MODEL, ROUTER.H3_I2V_MODEL, ROUTER.H3_MODELS.support, ROUTER.OMNI_I2V_MODEL, ROUTER.S25_I2V_MODEL, ROUTER.S25_T2V_MODEL].some((m) => LIB.CLASSIC.has(m)))
+const turboI2V = 'minimax/h3-max-turbo/image-to-video', turboT2V = 'minimax/h3-max-turbo/text-to-video'
+checa('i2v clássicos (lib) = Seedance/Kling/Veo e H3 Turbo image-to-video; CLASSIC = os 6 mais os 2 do Turbo', LIB.CLASSIC_I2V && LIB.CLASSIC_I2V.size === 4 && [ID.SEEDANCE_I2V_MODEL, ID.KLING_I2V_MODEL, ID.VEO_I2V_MODEL, turboI2V].every((m) => LIB.CLASSIC_I2V.has(m)) && LIB.CLASSIC.size === 8 && LIB.CLASSIC.has(turboI2V) && LIB.CLASSIC.has(turboT2V) && CLASSICOS.every((n) => LIB.CLASSIC.has(ID[n])) && ![ROUTER.HOLLYWOOD_MODELS.support, ROUTER.KLING3_I2V_MODEL, ROUTER.H3_I2V_MODEL, ROUTER.H3_MODELS.support, ROUTER.OMNI_I2V_MODEL, ROUTER.S25_I2V_MODEL, ROUTER.S25_T2V_MODEL].some((m) => LIB.CLASSIC.has(m)))
+const blocos = ['image-to-video', 'reference-to-video', 'text-to-video'].map(f => 'google/gemini-omni-flash/v1.2/' + f)
+checa('Gemini em blocos tem só os três endereços assinados e não entra em CLASSIC', LIB.BLOCO_GEMINI_2612.size === 3 && blocos.every(m => LIB.BLOCO_GEMINI_2612.has(m) && A.ALLOWED.has(m) && !LIB.CLASSIC.has(m)))
 
 console.log('== (b) signedClassic, fatia real ==')
 const fnSigned = fatia(retry, 'function signedClassic(', '\n}\n')
 checa('fatia signedClassic existe', Boolean(fnSigned))
-const montaSigned = (fn) => roda(`export ${fn}`, { CLASSIC_I2V: LIB.CLASSIC_I2V }).signedClassic
+const { pedidoDoBloco2612 } = createOfflineLoader()('@/lib/cinematic/blocoPerdido2612')
+const montaSigned = (fn) => roda(`export ${fn}`, { BLOCO_GEMINI_2612: LIB.BLOCO_GEMINI_2612, pedidoDoBloco2612, CLASSIC_I2V: LIB.CLASSIC_I2V }).signedClassic
 const SC = fnSigned ? montaSigned(fnSigned) : () => 'sem-fatia'
 const PROMPT = 'Vertical 9:16 documentary shot of basalt columns at dusk, slow push-in, volumetric light. '
 const i2v = { image_url: 'https://v3.fal.media/files/still.png', prompt: PROMPT, aspect_ratio: '9:16', resolution: '720p', duration: '8', generate_audio: false, seed: 4242 }
@@ -96,6 +100,7 @@ const slotDe = (model, index = 0) => ({ index, oldRequestId: 'old', model })
   const r = SC(claimCom([i2v]), slotDe(ID.SEEDANCE_I2V_MODEL))
   checa('i2v com image_url https: aceito, prompt EXATO (espaço final preservado) e payload inteiro', r && r.prompt === PROMPT && JSON.stringify(r.input) === JSON.stringify(i2v))
   checa('t2v sem image_url: aceito (Seedance, Kling e Veo)', [ID.SEEDANCE_MODEL, ID.KLING_MODEL, ID.VEO_MODEL].every((m) => SC(claimCom([t2v]), slotDe(m))?.prompt === PROMPT))
+  checa('bloco Gemini de imagem exige HTTPS e devolve o objeto assinado', SC(claimCom([i2v]), slotDe(blocos[0]))?.input === i2v && SC(claimCom([t2v]), slotDe(blocos[0])) === null)
   checa('i2v com image_url http://: recusado', SC(claimCom([{ ...i2v, image_url: 'http://x.invalid/a.png' }]), slotDe(ID.KLING_I2V_MODEL)) === null)
   checa('i2v sem image_url: recusado (Veo i2v)', SC(claimCom([t2v]), slotDe(ID.VEO_I2V_MODEL)) === null)
   checa('t2v carregando image_url (payload de outro modelo): recusado', SC(claimCom([i2v]), slotDe(ID.SEEDANCE_MODEL)) === null)

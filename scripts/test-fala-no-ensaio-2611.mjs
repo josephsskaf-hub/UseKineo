@@ -76,17 +76,22 @@ function prova(w, rota) {
   // ── B ──
   const ini = rota.indexOf('      const fala2611 = '), fim = rota.indexOf("      })() : null\n", ini)
   assert.ok(ini > 0 && fim > ini, 'B a fatia está na rota (âncora)')
-  const dry = rota.lastIndexOf("    if (body.dry_run === true && isDryRunAccount(user.email)) {\n", ini), dev = rota.indexOf("      const refunded = await releaseBirthClaim('dry_run_no_charge')\n      return NextResponse.json({\n        dry_run: true,\n        ...(fala2611 ? { fala_2511: fala2611 } : {}),", fim)
-  assert.ok(dry > 0 && dev > fim && dev - fim < 200, 'B a fatia mora no dry_run da casa, logo antes de devolver o crédito, e a resposta espalha fala_2511')
+  const dry = rota.lastIndexOf("    if (body.dry_run === true && isDryRunAccount(user.email)) {\n", ini)
+  const dev = rota.indexOf("      const refunded = await releaseBirthClaim('dry_run_no_charge')\n", ini)
+  const resp = rota.indexOf("      return NextResponse.json({\n        dry_run: true,\n", dev)
+  const fimResp = rota.indexOf("\n      })", resp)
+  const fimDry = rota.indexOf("\n    }\n", ini)
+  assert.ok(dry > 0 && dev > fim && dev - fim < 200 && resp > dev && fimResp > resp && fimResp < fimDry &&
+    rota.slice(resp, fimResp).includes("        ...(fala2611 ? { fala_2511: fala2611 } : {}),"), 'B a fatia mora no dry_run da casa, logo antes de devolver o crédito, e a mesma resposta espalha fala_2511')
   const js = ts.transpileModule(rota.slice(ini, fim + "      })() : null\n".length) + '\nreturn fala2611', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const corre = (body, motor, chaveGemini) => new Function('ensaioDaFala2611', 'vozPedida2511', 'body', 'motorDoFilmeGratis2511', 'cinematicAdmin', 'geminiNaEsteiraLigado', 'GEMINI_NA_ESTEIRA_2511', 'user',
     'falaDosPersonagensLigada', 'FALA_DOS_PERSONAGENS_2511', 'narrationLanguage', 'isStylizedLook', 'styleAnchor', 'desenhoInfantil', 'scenes', 'personagemElenco', 'mentionsRealPerson', 'descritos2611',
     '"use strict"; return (async () => {' + js + '})()')(f.ensaioDaFala2611, f.vozPedida2511, body, async () => motor, {}, () => chaveGemini, 'internal', { email: 'casa@example.org' },
     () => true, 'internal', { language: 'en' }, () => false, '', { ativo: false }, planos.map((v) => ({ voiceover: v })), { elenco, casting: 'ajuste' }, rp.mentionsRealPerson, ['Maria', 'Thomas'])
   // ── B2 · (2) a troca da ficha na rota, executada: só no falado; fora dele, o mesmo elenco (byte a byte) ──
-  const i2 = rota.indexOf('    const descritos2611: string[] = []\n'), f2 = rota.indexOf('    // The founder may already have a subscription and previous films. Only opt this\n', i2)
+  const i2 = rota.indexOf('    const descritos2611: string[] = []\n'), f2 = rota.indexOf('    // KINEO-DIALOGO-VIRA-FALA-2412 — o elenco do filme falado', i2)
   assert.ok(i2 > 0 && f2 > i2 && f2 - i2 < 2500, 'B2 a troca está na rota, logo antes do retrato assinado (âncora)')
-  assert.ok(rota.indexOf('    qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: personagemElenco.elenco,', f2) > f2, 'B2 o retrato assinado lê o elenco já trocado')
+  assert.ok(rota.indexOf('    qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: snapshotCast(personagemElenco.elenco, customLead),', f2) > f2, 'B2 o retrato assinado lê o elenco já trocado')
   const js2 = ts.transpileModule(rota.slice(i2, f2) + '\nreturn { descritos2611, personagemElenco, classicVisualPolicy }', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const LIXO = [{ nome: 'Thomas', nucleo: 'Thomas', tipo: 'humano', protagonista: true, origem: 'autor', canonica: 'Thomas, Then we give them light, exactly as the author wrote; a real person filmed' },
     { nome: 'Maria', nucleo: 'Maria', tipo: 'humano', protagonista: false, origem: 'autor', canonica: 'Maria, a 28-year-old red-haired woman in a green sweater, at the lighthouse radio during a storm] Maria: There is a boat out there in the storm' },

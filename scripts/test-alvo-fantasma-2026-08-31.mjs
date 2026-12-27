@@ -88,14 +88,15 @@ t('telemetria nunca derruba a resposta (try/catch)', /duration_ghost_rescued[\s\
 const iResgate = rota.indexOf('const resgate = deveResgatar')
 const iFit = rota.indexOf('let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)')
 const iRelease = rota.indexOf("releaseBirthClaim('narration_too_short_no_charge')")
-const i422 = rota.indexOf('narrationTooShort: true')
+// O 422 de fala curta do Cartoon precede o bloco verbatim. Verificar o primeiro 422 deste bloco.
+const i422 = rota.indexOf('narrationTooShort: true', iFit)
 t('resgate vem DEPOIS do primeiro fit', iResgate > iFit && iFit > 0)
 t('resgate vem ANTES do estorno do claim', iResgate < iRelease && iRelease > 0)
 t('resgate vem ANTES da resposta 422', iResgate < i422 && i422 > 0)
 t('o guard 422 CONTINUA existindo (nao foi removido)', i422 > 0 && /status: 422/.test(rota))
 t('o estorno do claim CONTINUA existindo', iRelease > 0)
 t('narration_guard_blocked continua sendo emitido', /name: 'narration_guard_blocked'/.test(rota))
-t('o resgate so roda no caminho verbatim', /if \(verbatim && parsedScript\.narration\) \{\s*\n\s*let fit = narrationFit/.test(rota))
+t('o resgate so roda no caminho verbatim', /if \(verbatim && parsedScript\.narration && !paidKling4 && !faladoNoPortao2511\) \{\s*\n\s*let fit = narrationFit/.test(rota))
 const assignments = [...rota.matchAll(/^\s*duration = ([^\n]+)/gm)].map((m) => m[1].trim())
 t('só os resgates aprovados reatribuem a duração; nenhuma escrita extra',
   assignments.length === 4 && ['degrau.effectiveSeconds', 'resgate.alvo', 'pouso.alvo', 'seguir.to'].every((value) => assignments.includes(value)))

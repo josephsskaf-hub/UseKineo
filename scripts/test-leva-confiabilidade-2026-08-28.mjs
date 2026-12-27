@@ -16,7 +16,9 @@ console.log('P1) Rede que pisca não é mais derrota (líder: 69 pessoas/30d)')
 chk('helper fetchResilienteSemDinheiro existe', gen.includes('async function fetchResilienteSemDinheiro'))
 chk('3 tentativas com backoff', gen.includes('const esperas = [0, 900, 2200]'))
 chk('AbortError é respeitado, nunca insistido', gen.includes("e.name === 'AbortError') throw e"))
-chk('os DOIS fetches do generate-script usam o helper', (lineCod('app/(dashboard)/generate/GenerateClient.tsx').match(/fetchResilienteSemDinheiro\('\/api\/generate-script'/g)??[]).length === 2)
+const chamadasScript = lineCod('app/(dashboard)/generate/GenerateClient.tsx')
+chk('todos os três pedidos do generate-script usam o helper', (chamadasScript.match(/['"]\/api\/generate-script['"]/g) ?? []).length === 3 &&
+  (chamadasScript.match(/readEditorJson\(signal => fetchResilienteSemDinheiro\('\/api\/generate-script'/g) ?? []).length === 3)
 chk('o kick do compose (dinheiro) NÃO passa pelo helper', !lineCod('app/(dashboard)/generate/GenerateClient.tsx').includes("fetchResilienteSemDinheiro('/api/compose'"))
 
 console.log('\nP2) Entrega nunca mais some da biblioteca (caso omargamer)')
@@ -53,9 +55,9 @@ chk('aviso âmbar na tela de vídeo pronto', gen.includes('Free preview is limit
 console.log('\nP7) Selo do motor (pedido do fundador)')
 const lab = ler('lib/engineLabel.ts')
 chk('mapa único quality_mode→nome público', lab.includes("fast: 'Kineo 1'") && lab.includes("cinematic_hollywood: 'Kling 3'"))
-chk('My Videos usa o selo honesto', ler('app/(dashboard)/my-videos/MyVideosClient.tsx').includes('engineLabelFor(v.quality_mode)'))
+chk('My Videos usa o selo honesto', ler('app/(dashboard)/my-videos/MyVideosClient.tsx').includes('engineLabelFor(v.quality_mode, v.engine_used)'))
 chk('o ADIVINHADOR por preço morreu', !lineCod('app/(dashboard)/my-videos/MyVideosClient.tsx').includes('credits <= 2'))
-chk('Library também mostra o selo', ler('app/(dashboard)/library/LibraryClient.tsx').includes('engineLabelFor(v.quality_mode)'))
+chk('Library também mostra o selo', ler('app/(dashboard)/library/LibraryClient.tsx').includes('engineLabelFor(v.quality_mode, v.engine_used)'))
 chk('/api/videos envia quality_mode', ler('app/api/videos/route.ts').includes('quality_mode: strOrNull(row.quality_mode)'))
 
 console.log('\nP5-audit) snapshot_time fica DENTRO do source, nunca no corpo do POST (correção aprovada 08/09)')

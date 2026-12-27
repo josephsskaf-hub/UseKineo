@@ -84,8 +84,9 @@ console.log('== C. rota ==')
 const rota = rd('app/api/generate-video-cinematic/route.ts')
 checa('C1 import do módulo', rota.includes("import { elencoDoFilme15, protagonistaEmTodaCena, ORDEM_DO_PROTAGONISTA } from '@/lib/filmes/filme15Elenco' " + '// ' + MARCA))
 checa('C2 só no 15 s novo com a folha e história com personagem; continuação conserva a ficha herdada', rota.includes("const elencoFilme15 = !qualidadeHerdada && filme15RostoFixo && personagem.ativo && !estrelaFicha && classicVisualMode === 'character_story' ? elencoDoFilme15(")) // KINEO-QUALIDADE-TODOS-MOTORES-2910
-checa('C3 o ajuste dos prompts usa os visuais forçados e o elenco do ajuste', rota.includes('visuals: protagonista15 ? protagonista15.visuals : ') && rota.includes('elenco: elencoDoAjuste }) : null'))
-checa('C4 o bloco da folha usa o elenco do ajuste', rota.includes('!estrelaAtiva && elencoDoAjuste.length > 0) {') && rota.includes('const elencoP = elencoDoAjuste '))
+checa('C3 o ajuste dos prompts usa os visuais forçados e o elenco do ajuste', rota.includes('visuals: protagonista15 ? protagonista15.visuals : ') && rota.includes('elenco: elencoDoAjuste, presenca: presenca2511 /* KINEO-QUEM-APARECE-2511 */ }) : null'))
+checa('C4 a folha lê o elenco do ajuste sem fichas cortadas', rota.includes('const elencoDaFolha1311 = elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311)') &&
+  rota.includes('!estrelaAtiva && elencoDaFolha1311.length > 0) {') && rota.includes('const elencoP = elencoDaFolha1311 '))
 checa('C5 as cenas forçadas ganham ORDEM_DO_PROTAGONISTA antes do still e do clipe', rota.includes('classicScenePrompts[i] = ORDEM_DO_PROTAGONISTA(p15.canonica) + classicScenePrompts[i]'))
 checa('C6 a ordem entra ANTES da moderação do texto final', rota.indexOf('ORDEM_DO_PROTAGONISTA(p15.canonica)') < rota.indexOf('KINEO-ROMANCE-ADULTO-2026-10-13 — a moderação lê o TEXTO FINAL'))
 

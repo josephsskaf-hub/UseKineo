@@ -15,6 +15,7 @@
 import { semK4FaixaTeto0511 } from './test-support/desfaz-k4-faixa-teto-0511.mjs' // KINEO-K4-FAIXA-TETO-0511 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a camada mais nova sai primeiro, pelo recibo exato
 import fs from 'node:fs'
 import ts from 'typescript'
+import { SHOT_DIRECTION } from '../lib/cinematic/shotFidelity'
 
 let ok = 0
 const falhas: string[] = []
@@ -117,11 +118,11 @@ if (bspGS) {
   checa('B5 relógio real: a data de hoje', temRegraEData(real, HOJE))
 }
 const sisGS = sistemas(GS)
-checa('B6 as 3 chamadas ao modelo têm system prompt', sisGS.length === 3)
+checa('B6 as 7 chamadas ao modelo têm system prompt e preservam o resgate separado', sisGS.length === 7 && sisGS.filter(x => x === 'PROMPT_DO_ROTEIRO').length === 6 && sisGS.filter(x => x.startsWith('SYSTEM_PROMPT + instrucaoDoResgate(')).length === 1)
 checa('B7 todas partem do SYSTEM_PROMPT (1ª e nova tentativa via PROMPT_DO_ROTEIRO; resgate direto)',
   sisGS.length > 0 && sisGS.every((e) => /^(PROMPT_DO_ROTEIRO|SYSTEM_PROMPT\b)/.test(e)))
 checa('B8 SYSTEM_PROMPT = buildSystemPrompt(...) e PROMPT_DO_ROTEIRO = SYSTEM_PROMPT + ...',
-  /const SYSTEM_PROMPT = buildSystemPrompt\(/.test(GS) && /const PROMPT_DO_ROTEIRO = SYSTEM_PROMPT \+/.test(GS))
+  /const SYSTEM_PROMPT = comTresPartes2512\(buildSystemPrompt\([^\n]*\), tresPartes2512, false\) \+ storyOrder/.test(GS) && /const PROMPT_DO_ROTEIRO = SYSTEM_PROMPT \+/.test(GS))
 
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('== C. /api/analyze-idea (brief + diretores visuais: título e legendas na tela) ==')
@@ -133,7 +134,7 @@ if (bspAI && langAI) {
   const env = {
     durationPlanFor: (d: number) => ({ duration: d, wordCountRange: [80, 100], sceneCount: 5 }),
     MICRO_KNOWLEDGE_SYSTEM_RULES: 'MK', SAFE_COMPOSITION_RULES: 'SC', LANGUAGE_NAMES: { pt: 'Portuguese (Brazil)' },
-    regraDePessoasReais: (s: string) => s, ESTRELA_REAL_PEOPLE_EXCEPTION: 'EX',
+    SHOT_DIRECTION, regraDePessoasReais: (s: string) => s, ESTRELA_REAL_PEOPLE_EXCEPTION: 'EX',
   }
   let en: unknown = null, pt: unknown = null, real: unknown = null
   try {
@@ -147,8 +148,16 @@ if (bspAI && langAI) {
 }
 const sisAI = sistemas(AI)
 const pontuacao = sisAI.filter((e) => e.includes('Improve ONLY the punctuation'))
-const escritores = sisAI.filter((e) => !e.includes('Improve ONLY the punctuation'))
-checa('C5 4 system prompts: 1 de pontuação (não muda palavra) + 3 escritores', pontuacao.length === 1 && escritores.length === 3)
+// O pedido isolado de refazer o último visual não escreve voz, título nem legenda.
+const ultimo = AI.split('\n').filter(s => s.includes('const pedirUltimoPlano = async (mensagem: string)'))
+const soUmVisual = lf(fs.readFileSync('lib/cinematic/ultimoPlanoAcontece.ts', 'utf8'))
+checa('C5a o novo pedido é exclusivo do visual final e a fala permanece fixa', ultimo.length === 1 &&
+  sistemas(ultimo[0]).length === 1 && ultimo[0].includes("{ role: 'user', content: mensagem }") &&
+  (AI.match(/ultimoPlanoComAcontecimento\(scenes, pedirUltimoPlano,/g) ?? []).length === 2 &&
+  soUmVisual.includes('The voiceover is FIXED:') && soUmVisual.includes('u.visual_prompt = ajusta(novo)') &&
+  !/\.(?:voiceover|caption|captions|viral_title)\s*=(?!=)/.test(soUmVisual))
+const escritores = sistemas(AI.replace(ultimo[0], '')).filter((e) => !e.includes('Improve ONLY the punctuation'))
+checa('C5 cinco mensagens, uma de pontuação, uma só de plano e três de escrita', sisAI.length === 5 && pontuacao.length === 1 && escritores.length === 3)
 checa('C6 o brief usa buildSystemPrompt', escritores.some((e) => e.startsWith('buildSystemPrompt(')))
 const diretores = escritores.filter((e) => !e.startsWith('buildSystemPrompt('))
 checa('C7 os 2 diretores visuais (viral_title + captions) achados', diretores.length === 2)

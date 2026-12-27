@@ -37,6 +37,7 @@ export function loadLocal(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText
   new Function('require', 'exports', output)((name) => {
+    if (file === 'lib/textLanguage.ts' && name === './linguaDoTexto2612') return loadLocal('lib/linguaDoTexto2612.ts')
     if (!name.startsWith('@/lib/')) throw new Error('Unexpected dependency: ' + name)
     return loadLocal(name.slice(2) + '.ts')
   }, module.exports)

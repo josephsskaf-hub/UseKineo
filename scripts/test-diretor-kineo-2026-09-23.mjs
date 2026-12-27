@@ -1,6 +1,6 @@
 // DIRETOR-KINEO-20260923 — guardião do "Diretor Kineo" (sugestão opcional antes do Generate, desenho aprovado
 // pelo fundador em 23/09). Prova: (1) literal sem consentimento volta BYTE A BYTE mesmo que o modelo devolva outro
-// texto; (2) 35/60/90 honrados — 45 nunca aparece, 4:5 não vira 9:16; (3) a meta de palavras vem da régua por voz
+// texto; (2) 35/45/60/90 honrados — duração desconhecida recusada, 4:5 não vira 9:16; (3) a meta de palavras vem da régua por voz
 // (lib/speechRate) e do piso do portão (MIN_COVERAGE), sem número redigitado; (4) orientação visual desligada até a
 // etiqueta [visual:] existir no analyze-idea, e nunca no Kineo 1; (5) a rota conta o teto ANTES do modelo, não grava
 // texto e não toca crédito; (6) o componente não arma o token do Generate, só chama a própria rota, descarta
@@ -60,7 +60,11 @@ function prova(L, tag = '') {
   const v35 = L.validateDiretorRequest({ ...base, duration: 35 })
   R.push(['35 s aceito e mantido em 35' + tag, v35.ok === true && v35.input.duration === 35])
   const v45 = L.validateDiretorRequest({ ...base, duration: 45 })
-  R.push(['45 s recusado (nunca substituído)' + tag, v45.ok === false && v45.error === 'duration_invalid'])
+  R.push(['45 s aceito sem substituição' + tag, v45.ok === true && v45.input.duration === 45])
+  for (const n of [44, 46]) {
+    const invalido = L.validateDiretorRequest({ ...base, duration: n })
+    R.push([n + ' s recusado sem arredondamento nem troca por 45' + tag, invalido.ok === false && invalido.error === 'duration_invalid'])
+  }
   const v45s = L.validateDiretorRequest({ ...base, duration: '35' })
   R.push(['"35" em string vira 35, não 45' + tag, v45s.ok === true && v45s.input.duration === 35])
   R.push(['4:5 mantido (não vira 9:16)' + tag, L.validateDiretorRequest({ ...base, aspect: '4:5' }).input?.aspect === '4:5'])

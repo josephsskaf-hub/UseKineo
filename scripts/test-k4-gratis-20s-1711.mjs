@@ -71,9 +71,15 @@ function problemas(load, rota, rotaCompose) {
     }
     const k4 = (s) => JSON.parse(s).elements.filter((e) => e.type === 'video' && e.track === 2 && e.source === base.clipUrls[0])
     const longo = k4(fonte({ realAudioDuration: 17.3, kling4TrialClipSeconds: 18 }))
-    if (longo.length !== 1 || longo[0].trim_start !== 0 || Math.abs(longo[0].duration - 17.3) > 0.05) p.push(`(d) clipe de 18 s com voz de 17,3 s: ${JSON.stringify(longo.map((e) => [e.time, e.duration, e.trim_start]))}, esperado um trecho 0–17,3 s`)
+    if (longo.length !== 1 || longo[0].time !== 0 || longo[0].trim_start !== 0 || longo[0].duration !== 17.8 || longo[0].speed !== undefined || longo[0].loop !== false) p.push('(d) clipe de 18 s deve cobrir voz de 17,3 s e folga de 0,5 s sem alterar a velocidade')
     const curto = k4(fonte({ realAudioDuration: 17.3 }))
-    if (curto.length < 2) p.push('(d) referência: sem o campo, voz de 17,3 s devia ter a cauda de hoje (clipe de 15 s)')
+    if (curto.length !== 1 || curto[0].time !== 0 || curto[0].trim_start !== 0 || curto[0].duration !== 17.8 || curto[0].speed !== '84.2%' || curto[0].loop !== false) p.push('(d) sem o campo, o clipe de 15 s deve cobrir 17,8 s sem recomeçar, a 84,2%')
+    if (fonte({ realAudioDuration: 17.3 }) !== fonte({ realAudioDuration: 17.3, kling4TrialClipSeconds: 15 })) p.push('(d) sem o campo, a montagem de 17,8 s deve ser exatamente a de um clipe de 15 s')
+    // A chave off deve ainda reproduzir a cauda histórica nos mesmos dois casos.
+    const antes = carrega((rel, t) => rel === 'lib/cinematic/folgaNoFim2612.ts' ? t.replace("FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'public'", "FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'off'") : t)(COMP)
+    const anterior = extra => k4(JSON.stringify(antes.buildCreatomateSource({ ...base, realAudioDuration: 17.3, ...extra })))
+    const antigoLongo = anterior({ kling4TrialClipSeconds: 18 })
+    if (antigoLongo.length !== 1 || antigoLongo[0].trim_start !== 0 || Math.abs(antigoLongo[0].duration - 17.3) > 0.05 || anterior({}).length < 2) p.push('(d) com folga off, 18 s deve dar um trecho de 17,3 s e 15 s deve repetir a cauda')
   } catch (e) { p.push(`(d) lib/compose.ts não carregou offline: ${e instanceof Error ? e.message.slice(0, 160) : e}`) }
   // (e) rota
   const precisa = (txt, alvo, msg) => { if (!txt.includes(alvo)) p.push(msg) }
@@ -85,7 +91,10 @@ function problemas(load, rota, rotaCompose) {
   precisa(rota, 'clip_seconds: [kling4TrialClipTotal(kling4Timing.clipSeconds)]', '(e) o claim não assina o clipe real')
   precisa(rota, '...(kling4Timing.clipSeconds ? { clip_duration: kling4Timing.clipSeconds,', '(e) o marcador não leva clip_duration')
   precisa(rota, "    else if (KLING4_TRIAL_LIVE && seedanceShortFilm && !isPaidUser && currentProfile.has_paid !== true &&", '(e) a porta de hoje do filme grátis mudou')
-  if ((rota.match(/kling4Timing\.clipSeconds = /g) ?? []).length !== 1) p.push('(e) o total do clipe é escrito em mais de um lugar')
+  const escritas = [...rota.matchAll(/kling4Timing\.clipSeconds\s*=\s*(\S+)/g)].map(m => m[1])
+  if (escritas.join('|') !== 'clipK4|planoFalaLonga0712.segundosNecessarios|clipAntes0712') p.push('(e) escrita inesperada no total do clipe')
+  precisa(rota, 'const clipAntes0712 = kling4Timing.clipSeconds\n        kling4Timing.clipSeconds = planoFalaLonga0712.segundosNecessarios', '(e) a tentativa longa não preservou o tamanho anterior')
+  precisa(rota, 'if (tentativaK4_0712.job) {\n          kling4Trial = tentativaK4_0712\n        } else {\n          kling4Timing.clipSeconds = clipAntes0712', '(e) a tentativa longa falha sem recuperar o tamanho anterior')
   precisa(rotaCompose, 'kling4TrialClipSeconds: kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)', '(e) a montagem não lê o clipe do claim')
   return p
 }
@@ -101,6 +110,7 @@ const MUTANTES = [
   ['M3 teto ignorado na medição', (rel, t) => rel === SCR ? t.replace('cabe: s <= teto,', 'cabe: s <= K4_TETO_MEDIDO_SEGUNDOS,') : t, null],
   ['M4 ensaio sem isDryRunAccount', null, (r) => r.replace('body.k4_gratis_ensaio === true && isDryRunAccount(user.email)', 'body.k4_gratis_ensaio === true')],
   ['M5 montagem ignora o campo', (rel, t) => rel === COMP ? t.replace('kling4TrialClipSeconds > 15 && kling4TrialClipSeconds <= 30 ? kling4TrialClipSeconds : 15', 'false ? 0 : 15') : t, null],
+  ['M7 falha da reserva perde o total anterior', null, (r) => r.replace('kling4Timing.clipSeconds = clipAntes0712', 'kling4Timing.clipSeconds = 15')],
   ['M6 arredonda para baixo', (rel, t) => rel === POL ? t.replace('Math.ceil(falaSeconds - 1e-9)', 'Math.floor(falaSeconds)') : t, null],
 ]
 for (const [nome, mLib, mRota] of MUTANTES) {

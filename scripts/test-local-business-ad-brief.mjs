@@ -93,7 +93,9 @@ try {
   equal(signup.pathname, '/signup', 'draft continues through signup')
   equal(signup.searchParams.get('utm_campaign'), 'growth_local_business_brief_20260828', 'B2B cohort has its own campaign')
   const destination = new URL(signup.searchParams.get('redirect'), 'https://www.usekineo.com')
-  equal(destination.pathname, '/generate', 'approved draft reaches the editor, not checkout or render')
+  equal(destination.pathname, '/studio/create', 'approved draft reaches the editor, not checkout or render')
+  const editorPage = readFileSync(join(repo, 'app/(dashboard)/studio/create/page.tsx'), 'utf8')
+  check(editorPage.includes("import GenerateClient from '../../generate/GenerateClient'") && editorPage.includes('<GenerateClient'), 'signup target mounts the editor')
   equal(destination.searchParams.get('prompt'), maxResult.script, 'exact draft survives the signup redirect')
   equal(destination.searchParams.get('script_mode'), 'verbatim', 'editor receives the draft in verbatim mode')
   equal(destination.searchParams.get('duration'), '35', 'editor opens the matching 35-second preset')
@@ -125,11 +127,13 @@ try {
   check(signupPage.includes("const explicitRedirect = normalizeInternalRedirect(params.get('redirect'))"), 'the real signup caller validates and prioritizes the saved destination')
   check(generateClient.includes("const initialPrompt = searchParams.get('prompt')"), 'the real editor initializes from the carried draft')
   check(generateClient.includes('if (handoff.scriptMode) setScriptMode(handoff.scriptMode)'), 'the real editor applies verbatim mode')
-  check(generateClient.includes('if (handoff.duration) setDuration(handoff.duration)'), 'the real editor applies the 35-second preset')
+  check(generateClient.includes('if (handoff.duration) setDuration(capNewFilmDuration(handoff.duration))'), 'editor applies the public cap to the 35-second preset')
+  const controls = readFileSync(join(repo, 'lib/create/publicFilmControls1112.ts'), 'utf8')
+  check(controls.includes('export const MAX_NEW_FILM_SECONDS = 60') && controls.includes('return seconds > MAX_NEW_FILM_SECONDS ? MAX_NEW_FILM_SECONDS : seconds'), 'the public cap preserves 35 seconds')
   check(generateClient.includes("const auto = searchParams?.get('autoanalyze') === '1'"), 'the real editor recognizes the bounded analysis trigger')
   // Upstream sprint-v1v4 generalized the gate from a Fast-only comparison to
   // the actual invariant: no explicit create_intent means no charged autostart.
-  check(generateClient.includes('if (!activationContract.createIntent) return'), 'the real charged-autostart caller rejects this no-intent handoff')
+  check(/const contratoPedido = resolveActivationCreationContract\(searchParams\)\s+if \(!contratoPedido\.createIntent\) return/.test(generateClient), 'the real charged-autostart caller rejects this no-intent handoff before resolving an engine')
 
   const legacyHref = toolActivationHref({ prompt: 'legacy idea', campaign: 'legacy_tool' })
   const legacySignup = new URL(legacyHref, 'https://www.usekineo.com')

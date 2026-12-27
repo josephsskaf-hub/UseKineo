@@ -46,23 +46,23 @@ function carregar(rel, codigo, mocks = {}) {
     if (Object.prototype.hasOwnProperty.call(mocks, id)) return mocks[id]
     throw new Error(`${rel} tentou importar módulo não permitido no teste: ${id}`)
   }
-  new Function('require', 'module', 'exports', `${out}\n//# sourceURL=${filename}`)(req, module, module.exports)
+  new Function('require', 'module', 'exports', 'process', `${out}\n//# sourceURL=${filename}`)(req, module, module.exports, { env: {} })
   return module.exports
 }
 
 // Módulos reais de apoio (nenhum deles é alvo de mutação).
-const real = (path, deps = {}) => carregar(path, ler(path), deps)
-const engine = real('lib/credits/engineCost.ts', {
-  '@/lib/kling4PaidPolicy': real('lib/kling4PaidPolicy.ts'),
-  '@/lib/kling4PaidPricing': real('lib/kling4PaidPricing.ts'),
+const moduloReal = (path, deps = {}) => carregar(path, ler(path), deps)
+const engine = moduloReal('lib/credits/engineCost.ts', {
+  '@/lib/kling4PaidPolicy': moduloReal('lib/kling4PaidPolicy.ts'),
+  '@/lib/kling4PaidPricing': moduloReal('lib/kling4PaidPricing.ts'),
 })
 const rotulo = carregar('lib/engineLabel.ts', ler('lib/engineLabel.ts'), { './cinematic/geminiNaEsteiraChave2511': carregar('lib/cinematic/geminiNaEsteiraChave2511.ts', ler('lib/cinematic/geminiNaEsteiraChave2511.ts')) })
-const nomeDoFilme = real('lib/freeFilmEngine.ts', {
-  './kling4TrialPolicy': real('lib/kling4TrialPolicy.ts'),
-  './cinematic/geminiNaEsteiraChave2511': real('lib/cinematic/geminiNaEsteiraChave2511.ts'),
-  './cinematic/trialOmni0212': real('lib/cinematic/trialOmni0212.ts'),
+const nomeDoFilme = moduloReal('lib/freeFilmEngine.ts', {
+  './kling4TrialPolicy': moduloReal('lib/kling4TrialPolicy.ts'),
+  './cinematic/geminiNaEsteiraChave2511': moduloReal('lib/cinematic/geminiNaEsteiraChave2511.ts'),
+  './cinematic/trialOmni0212': moduloReal('lib/cinematic/trialOmni0212.ts'),
 })
-const entrada = real('lib/entryPolicy.ts', { './freeFilmEngine': nomeDoFilme })
+const entrada = moduloReal('lib/entryPolicy.ts', { './freeFilmEngine': nomeDoFilme })
 const oferta = carregar('lib/freeTierOffer.ts', ler('lib/freeTierOffer.ts'), {
   './credits/engineCost': engine,
   './entryPolicy': entrada,
@@ -163,7 +163,9 @@ function suiteA({ helperSrc, clienteSrc }) {
 
   // Fonte do helper: deriva do engineCost, sem número digitado.
   const helperCodigo = semComentarios(helperSrc)
-  checa('H1 helper cobra com creditCostForDuration(q, isPaidAccount, seconds)', helperCodigo.includes('creditCostForDuration(q, input.isPaidAccount, seconds)'))
+  checa('H1 helper cobra com creditCostForDuration(q, isPaidAccount, seconds, regra)', helperCodigo.includes('creditCostForDuration(q, input.isPaidAccount, seconds, input.regra)'))
+  const porSegundo = helper.readyCreditsLine({ credits: 60, seconds: 60, quality: 'cinematic_ai', isPaidAccount: true, regra: 'segundo' })
+  checa('H1 a regra por segundo acompanha o custo da conta', porSegundo === `enough for about 1 more 60s ${sd} video (60 credits each).`)
   checa('H1 helper nomeia com engineLabelFor', helperCodigo.includes('engineLabelFor(q)'))
   checa('H2 helper sem número digitado (só 0/1 de comparação)', !/\b(?![01]\b)\d+\b/.test(helperCodigo))
 
@@ -186,7 +188,7 @@ function suiteA({ helperSrc, clienteSrc }) {
     'C3 a frase é decidida pelo motor/duração usados (readyCreditsLine amarrado às variáveis)',
     // Reancorado 29/09 (KINEO-ENTRADA-SEEDANCE15, E2b): a chamada ganhou os 2 campos da entrada nova (kineo1Allowed,
     // shortSeedanceSeconds) DEPOIS dos de sempre; motor/duração usados continuam amarrados às mesmas variáveis.
-    /\{credits !== null && \([\s\S]{0,600}readyCreditsLine\(\{\s*credits,\s*quality: planFitNormalizedQuality,\s*seconds: duration,\s*isPaidAccount,\s*freeOffer: \{ cardEntry: OFFER\.cardEntry, residual: OFFER\.copy\.residual, chip: OFFER\.copy\.chip \},\s*freeQuotaSpent: freeFastQuotaSpent,\s*(\/\/[^\n]*\s*)?kineo1Allowed: kineo1Shown,\s*shortSeedanceSeconds: entrada15 \? SEEDANCE_SHORT_SECONDS : null,\s*\}\)/.test(blocoCodigo),
+    /\{credits !== null && !umQuadro && \([\s\S]{0,600}readyCreditsLine\(\{\s*credits,\s*quality: planFitNormalizedQuality,\s*seconds: duration,\s*isPaidAccount,\s*freeOffer: \{ cardEntry: OFFER\.cardEntry, residual: OFFER\.copy\.residual, chip: OFFER\.copy\.chip \},\s*freeQuotaSpent: freeFastQuotaSpent,\s*(\/\/[^\n]*\s*)?kineo1Allowed: kineo1Shown,\s*shortSeedanceSeconds: entrada15 \? SEEDANCE_SHORT_SECONDS : null,\s*regra: regraDaConta,\s*\/\/ KINEO-CREDITO-POR-SEGUNDO-2612\s*\}\)/.test(blocoCodigo),
   )
   checa(
     'C4 planFitNormalizedQuality = o ref do motor que rodou (restaurado na retomada)',
@@ -282,6 +284,12 @@ const semLinha = (src, trecho) =>
     .filter((l) => !l.includes(trecho))
     .join('\n')
 const mutantes = [
+  {
+    nome: 'MA7 a frase perde a regra da conta',
+    suite: 'A',
+    campo: 'helperSrc',
+    muta: (s) => trocaUma(s, 'creditCostForDuration(q, input.isPaidAccount, seconds, input.regra)', 'creditCostForDuration(q, input.isPaidAccount, seconds)'),
+  },
   {
     nome: 'MA1 helper volta ao Seedance fixo',
     suite: 'A',

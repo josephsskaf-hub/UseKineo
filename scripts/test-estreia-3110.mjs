@@ -20,7 +20,7 @@ const G = read('app/(dashboard)/generate/GenerateClient.tsx')
 ok(G.includes("import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere'"), 'Filme importa a estreia')
 ok(G.includes('setPremiereClips(data.clips.map('), 'Filme guarda o status de CADA cena que o poll já recebia')
 ok(G.includes("useEffect(() => { if (phase === 'generating') setPremiereClips([]) }, [phase])"), 'filme novo começa com a sala vazia')
-ok(G.includes('<PremiereStage') && G.includes('items={premiereItems}') && G.includes('now={premiereNow}'), 'Filme mostra a sala ao vivo')
+ok(G.includes('<PremiereStage') && G.includes('items={premiereItems}') && G.includes('now={pendingFilm ?? premiereNow}'), 'Filme mostra a sala ao vivo')
 
 // Todas as telas de geração ao vivo (as legadas /create e /video não têm link; /ads/producao é interna).
 const SURFACES = [

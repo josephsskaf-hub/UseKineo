@@ -34,7 +34,11 @@ check('C.8 a guarda de saldo continua antes do plano', gen.indexOf('if (credits 
 console.log('D) refazer grátis o 1º vídeo (1 por conta)')
 check('D.1 devolve exatamente o que o vídeo custou', creditosDoRefazer(9) === 9 && creditosDoRefazer(35) === 35)
 check(`D.2 teto de ${REFAZER_TETO_CREDITOS}`, creditosDoRefazer(150) === REFAZER_TETO_CREDITOS)
-check('D.3 filme grátis devolve o preço de um filme curto', creditosDoRefazer(0) === 9 && creditosDoRefazer(null) === 9)
+const { creditCostForDuration } = require('../lib/credits/engineCost.ts') as typeof import('../lib/credits/engineCost')
+const precoCurto = creditCostForDuration('cinematic_ai', true, 15)
+check('D.3 filme grátis devolve o preço de um filme curto', precoCurto === 10 && creditosDoRefazer(0) === precoCurto && creditosDoRefazer(null) === precoCurto)
+check('D.3b só o padrão antigo de 15 s recebe complemento', creditosDoRefazer(9, 'cinematic_ai') === precoCurto && creditosDoRefazer(9, 'clip') === 9)
+check('D.3c padrão na regra por segundo permite refazer os 15 s', creditosDoRefazer(0, 'cinematic_ai', 'segundo') === 15 && creditosDoRefazer(precoCurto, 'cinematic_ai', 'segundo') === 15)
 const agora = Date.parse('2026-10-30T22:00:00Z')
 const V: VideoDoRefazer = { id: 'v1', user_id: 'u1', status: 'completed', credits_used: 9, created_at: '2026-10-30T15:35:00Z', prompt: null, topic: '[Idea: a girl plans a slumber party]\nHOOK: …', quality_mode: 'cinematic_ai' }
 check('D.4 1º vídeo pronto, do dono, em 72 h → pode', podeRefazer({ video: V, userId: 'u1', videosAntes: 0, jaRefez: false, agora }) === 'ok')

@@ -92,13 +92,16 @@ function blocoDoEnvio(rota) {
   const j = rota.indexOf('\n    if (desfechoMultiBloco0612.desfechoEvento !== null)', i)
   return i > 0 && j > i ? rota.slice(i, j) : ''
 }
-async function rodaEnvio(rota, { retomada, bloquear0712 = false, job = null, definida = true }) {
+const { retiredVideoModel } = createOfflineLoader()('@/lib/cinematic/newFilmPolicy')
+const SEEDANCE_DO_ENVIO = 'fal-ai/bytedance/seedance/v1.5/pro/text-to-video'
+const KLING_DO_ENVIO = 'fal-ai/kling-video/v2.5-turbo/pro/text-to-video'
+async function rodaEnvio(rota, { retomada, bloquear0712 = false, job = null, definida = true, modelo = KLING_DO_ENVIO, standard = retomada || bloquear0712 }) {
   let h3 = 0
   const submitAllScenes = async () => { h3++; return { ids: ['h3-1'], models: ['minimax/h3-max-turbo/image-to-video'] } }
   const pre = definida ? `const retomadaSemH3_1012 = ${retomada ? 'true' : 'false'};` : ''
-  const fn = new Function('kling4Trial', 'despachoMultiBloco0612', 'desfechoMultiBloco0612', 'bloqueioH3Assinante0712', 'submitAllScenes', 'usedModel',
+  const fn = new Function('kling4Trial', 'despachoMultiBloco0612', 'desfechoMultiBloco0612', 'bloqueioH3Assinante0712', 'submitAllScenes', 'usedModel', 'ehStandardMultiBloco0612', 'SEEDANCE_MODEL', 'retiredVideoModel',
     `return (async () => { ${pre} ${js(blocoDoEnvio(rota))}\nreturn submittedScenes; })()`)
-  const r = await fn(job, null, { acao: 'seguir_hoje' }, { bloquearH3: bloquear0712 }, submitAllScenes, 'minimax/h3-max-turbo/image-to-video')
+  const r = await fn(job, null, { acao: 'seguir_hoje' }, { bloquearH3: bloquear0712 }, submitAllScenes, modelo, standard, SEEDANCE_DO_ENVIO, retiredVideoModel)
   return { h3, ids: r.ids }
 }
 function reservaEfetiva(rota, { porta, retomada }) {
@@ -213,13 +216,19 @@ async function casos(F) {
   let e = await rodaEnvio(rota, { retomada: true }).catch(() => null)
   c('D13 envio: retomada sem Gemini/Kling 4 aceito NÃO chama submitAllScenes (H3); despacho vazio = estorno e fica estacionada', e?.h3 === 0 && e?.ids.length === 0)
   e = await rodaEnvio(rota, { retomada: false }).catch(() => null)
-  c('D14 envio: sem a marca, o caminho de antes (submitAllScenes)', e?.h3 === 1)
+  c('D14 envio: sem a marca, no Kling clássico, o caminho de antes (submitAllScenes)', e?.h3 === 1)
   e = await rodaEnvio(rota, { retomada: false, definida: false }).catch(() => null)
-  c('D15 envio: fatia sem a variável (outros guardiões) = caminho de antes', e?.h3 === 1)
+  c('D15 envio: Kling clássico na fatia sem a variável (outros guardiões) = caminho de antes', e?.h3 === 1)
   e = await rodaEnvio(rota, { retomada: true, job: { job: { requestId: 'g1', model: 'google/gemini-omni-flash/v1.2' } } }).catch(() => null)
   c('D16 envio: retomada com o Gemini aceito usa o job dele (nenhum H3)', e?.h3 === 0 && e?.ids[0] === 'g1')
   e = await rodaEnvio(rota, { retomada: false, bloquear0712: true }).catch(() => null)
-  c('D17 envio: a trava do assinante (0712) segue igual', e?.h3 === 0)
+  c('D17 envio: Standard do assinante sem aceite também fica bloqueado', e?.h3 === 0 && e?.ids.length === 0)
+  for (const modelo of [SEEDANCE_DO_ENVIO, 'minimax/h3-max-turbo/image-to-video']) {
+    e = await rodaEnvio(rota, { retomada: false, modelo, standard: false })
+    c('D17b envio: sem a marca e fora do Standard também recusa ' + modelo, e.h3 === 0 && e.ids.length === 0)
+  }
+  e = await rodaEnvio(rota, { retomada: false, standard: true })
+  c('D17c a proteção do Standard independe da marca de retomada', e.h3 === 0 && e.ids.length === 0)
   c('D18 a resposta vazia fica estacionada no robô: 5xx = retry_later/provider_down (lib/filaQuedaFal.ts)', (() => { const fq = rd('lib/filaQuedaFal.ts'); return fq.includes("if (status === 503 && (j.queued === true || j.parked === true)) return 'provider_down'") && fq.includes("if (j.pending === true || status === 429 || status === 0 || status >= 500) return 'retry_later'") })())
   c('D19 débito e preço intocados: nenhuma linha de custo/débito da rota mudou', (() => { const re = /debitVideoCredits|ensureCinematicDebit|creditCost|const cost\b|let cost\b|cost = |checkoutPricing/; const a = semHd1080(rota).split('\n').filter((l) => re.test(l) && !l.includes('TEMPORADA-2612') /* o episódio de temporada é cobrado da reserva dele, em linhas próprias */).join('\n'); const b = daBase(ROTA).split('\n').filter((l) => re.test(l)).join('\n'); return a.length > 0 && a === b })())
   return out
@@ -244,7 +253,7 @@ const MUTANTES = [
   ['MD5 rota marca qualquer desvio como retomada', troca(ROTA, 'retomadaSemH3_1012 = kling4TrialCandidate && retomadaDoGratisSemH3_1012(kling4TetoEhRobo({ modoServico: isServiceJob, generationId }));', 'retomadaSemH3_1012 = kling4TrialCandidate;')],
   ['MD6 retomada reserva no razão do grátis', troca(ROTA, '        ...(retomadaSemH3_1012 ? { reserve: reservaDaPorta0212 } : {}),', '        ...({}),')],
   ['MD7 Kling 4 da retomada sem o teto da porta', troca(ROTA, "if (retomadaSemH3_1012 && !porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) throw new Kling4TrialRefusedError(0);", '')],
-  ['MD8 envio da retomada volta ao H3', troca(ROTA, ": typeof retomadaSemH3_1012 !== 'undefined' && retomadaSemH3_1012\n", ': false\n')],
+  ['MD8 envio da retomada volta ao H3', troca(ROTA, ': ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel)\n', ': false\n')],
   ['MD9 a regra (a) cai (robô deixa de ser desviado do razão)', troca(TETO, "if (p.robo === true) return 'retomada_do_robo'", '')],
 ]
 for (const [nome, mutar] of MUTANTES) {

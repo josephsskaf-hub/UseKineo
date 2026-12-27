@@ -94,7 +94,7 @@ function casosC(o) {
   const velho = caminho(o, false, {}), novo = caminho(o, true, {})
   out.push(['C1 desligado: os 3 passos de hoje, sem caixa nova', velho.antes.includes('id="sm-idea"') && !velho.antes.includes('data-caixa-nova')])
   out.push(['C2 ligado: a caixa nova, sem os 3 passos', novo.antes.includes('data-caixa-nova') && !novo.antes.includes('id="sm-idea"') && !novo.antes.includes('rc-progress')])
-  for (const [n, op] of [['padrão', {}], ['35 s · 16:9', { duracao: 35, formato: '16:9' }], ['90 s · 1:1', { duracao: 90, formato: '1:1' }]]) {
+  for (const [n, op] of [['padrão', {}], ['35 s · 16:9', { duracao: 35, formato: '16:9' }], ['60 s · 1:1', { duracao: 60, formato: '1:1' }]]) {
     const a = caminho(o, false, op), b = caminho(o, true, op)
     out.push([`C3 ${n}: o MESMO pedido, sessionStorage e eventos do Generate`, a.pushes.length === 1 && JSON.stringify(a.pushes) === JSON.stringify(b.pushes) && JSON.stringify(a.storage) === JSON.stringify(b.storage) && JSON.stringify(a.gen) === JSON.stringify(b.gen)])
     out.push([`C4 ${n}: nada navega antes do clique em Generate`, b.navegouAntes === 0])

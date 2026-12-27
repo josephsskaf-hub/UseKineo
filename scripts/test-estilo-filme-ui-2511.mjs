@@ -29,7 +29,7 @@ const BASE_BOX = Object.fromEntries([
   'components/create/CaixaDeCriar.tsx',
   'components/create/FilmAdvancedSettings.tsx',
 ].map(file => {
-  const frozen = fromGit(file, '61c5a5d7d708ddd0b56badb088f9c096e2387a87')
+  const frozen = fromGit(file, 'eea80e1f0aac0390859a2519dc3994a89a2cbf32') // mesmos três blobs de 61c5a5d7d708ddd0b56badb088f9c096e2387a87, alcançáveis na main
   if (!file.endsWith('/CaixaNovaDoFilme.tsx')) return [file, frozen]
   const header = '<CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} />'
   assert.equal(frozen.split(header).length, 2, 'reviewed box has exactly one Film header')

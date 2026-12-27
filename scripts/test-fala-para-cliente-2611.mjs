@@ -41,10 +41,10 @@ async function prova({ f, g, e, r, i }, ler) {
   const comum = roda({ kling4_trial: {} }, 'kling/v4/reference-to-video', ['https://x.test/c.mp4'])
   assert.equal(comum.voiceoverScript, ROTEIRO, '1 sem a fala pedida no claim: o texto de sempre, byte a byte'); assert.equal(comum.falaPedida2611, false)
   // (4) o TTS: os três pontos do compose leem o previsto, e a guarda devolve a recusa de voz (com estorno) quando a montagem não confirma
-  assert.ok(c.includes("        if (!cachedVoiceover && (!audioBuffer || audioBuffer.length === 0) && !(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611)) { // KINEO-FALA-PARA-CLIENTE-2611 (4)\n          audioBuffer = await generateTTS("), '4 o TTS não é gerado no falado')
+  assert.ok(c.includes("        if (!cachedVoiceover && !(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611)) { // KINEO-FALA-PARA-CLIENTE-2611 (4)\n          if (discardedVoiceCache && portuguesePilot) audioBuffer = await recordReplacement()\n          else audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador) // KINEO-FILTROS-2-3-0112 (c)\n        }"), '4 nem a substituição do cache nem o TTS rodam no falado')
   assert.ok(c.includes("      if (!cachedVoiceover && (!audioBuffer || audioBuffer.length === 0) && !(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611)) { // KINEO-FALA-PARA-CLIENTE-2611 (4)\n        console.error('[compose] TTS produced an empty buffer"), '4 sem buffer no falado não é 502')
-  assert.ok(c.includes("typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !audioBuffer ? Promise.resolve({ url: '' }) : (avatarMode || hasUserVoice)"), '4 nada a guardar = sem o 502 do upload')
-  assert.ok(/if \(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !falaMontada2511 && !voiceoverUrl\) \{[^\n]*\n      return rejectBeforeProviderSubmission\(/.test(c), '4 previsto falado sem montagem = a recusa de voz de sempre, nunca filme mudo')
+  assert.ok(c.includes("        voicePilot || (typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !audioBuffer)\n          ? Promise.resolve({ url: '' })\n          : (avatarMode || hasUserVoice)"), '4 nada a guardar = sem o 502 do upload')
+  assert.ok(/if \(typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !falaMontada2511 && !\(typeof falaLonga2412 !== 'undefined' && falaLonga2412\) && !voiceoverUrl\) \{[^\n]*\n      return rejectBeforeProviderSubmission\(/.test(c), '4 previsto falado sem montagem = a recusa de voz de sempre, nunca filme mudo')
   assert.ok(c.indexOf('const falaPedida2611 = ') < c.indexOf('audioBuffer = await generateTTS(scaledScript'), '4 o previsto nasce antes do TTS')
   // (1) e (4) na voz do clique: o mesmo texto sem rótulo (a mesma chave do cache) e nenhuma voz no enviado falado
   const q = ler(CLIQUE)
@@ -57,7 +57,7 @@ async function prova({ f, g, e, r, i }, ler) {
   const cad = async (moderar) => {
     const chamadas = { gemini: 0, moderar: [] }
     const r = await new Function('lidas', 'fm2511', 'mentionsRealPerson', 'falantes2511', 'moderateContent', 'user', 'generationId', 'fichas2511', 'vozDaFicha2511', 'estilizado2511', 'geminiFaladoDoKling4', 'wire', 'nome2511', 'ru', 'chamadas',
-      '"use strict"; return (async () => { let entrada2511 = null, falado2511 = null;\n' + js(cadeia) + '\nreturn { fm2511, entrada2511, falado2511 } })()')(
+      '"use strict"; return (async () => { const bicho2412 = false; let entrada2511 = null, falado2511 = null;\n' + js(cadeia) + '\nreturn { fm2511, entrada2511, falado2511 } })()')(
       { falas: FALAS }, { motivo: 'sem_gemini' }, () => false, null, moderar === undefined ? undefined : async (a) => { chamadas.moderar.push(a); return moderar(a) }, { id: 'u1' }, 'g1', [null, null], () => 'v', false,
       () => { chamadas.gemini++; return { entrada: { prompt: 'p' } } }, { input: {} }, (n) => n, { nomes: ['Maria'], segundo: { nomes: ['Thomas'] } }, chamadas)
     return { ...r, chamadas }
