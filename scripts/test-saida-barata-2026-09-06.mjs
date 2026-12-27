@@ -25,12 +25,14 @@
 // antes da 1ª verificação (memória `guardioes-com-alias-nao-rodam`).
 // Toda leitura normaliza CRLF (memória `guardiao-crlf-falso-vermelho`).
 
-import { semMotoresSaem0511 } from './test-support/desfaz-motores-saem-0511.mjs' // KINEO-MOTORES-SAEM-0511 [fundador 05/11 "3 sim"] — guardião histórico: lê a fonte sem a saída dos motores da oferta
+import assert from 'node:assert/strict'
+import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const raiz = process.cwd()
-const ler = (p) => semMotoresSaem0511(readFileSync(join(raiz, p), 'utf8').replace(/\r\n/g, '\n'), p)
+const ler = (p) => readFileSync(join(raiz, p), 'utf8').replace(/\r\n/g, '\n')
 
 let ok = 0
 let falhas = 0
@@ -88,18 +90,136 @@ if (mMotores) {
 }
 checa('3.2 todo motor da lista tem deeplink', motores.length === 7)
 
-// O conjunto que a TELA aceita, lido do proprio GenerateClient.
-const mFast = /if \(engine === 'fast'\)/.test(tela)
-const mLista = tela.match(/if \(\[([^\]]*)\]\.includes\(engine\)\)/)
-checa('3.3 a tela ainda aceita o deeplink de motor', mFast && !!mLista)
-const aceitos = new Set(mFast ? ['fast'] : [])
-if (mLista) for (const t of mLista[1].split(',')) {
-  const v = t.trim().replace(/^'|'$/g, '')
-  if (v) aceitos.add(v)
+function bloco(src, inicio, fim) {
+  const i = src.indexOf(inicio), j = src.indexOf(fim, i + inicio.length)
+  assert.ok(i >= 0 && i === src.lastIndexOf(inicio) && j > i, 'bloco único: ' + inicio)
+  return src.slice(i, j)
 }
-for (const m of motores) {
-  checa(`3.4 a tela aceita o deeplink de ${m.label} ('${m.deeplink}')`, aceitos.has(m.deeplink))
+function compila(codigo, escopo) {
+  const js = ts.transpileModule(codigo, { compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
+  } }).outputText
+  return new Function(...Object.keys(escopo), js + '\nreturn executar')(...Object.values(escopo))
 }
+
+// A lista também traduz recibos antigos. O teste exercita a seleção do editor e
+// verifica que nenhuma dessas chaves antigas chega como opção de filme novo.
+const load = createOfflineLoader({ env: { KLING4_PAID_LIVE: 'true' } })
+const { motorDaUrl } = load('lib/growth/entradaSeedance15.ts')
+const { isPublicFilmEngine, MAX_NEW_FILM_SECONDS } = load('lib/create/publicFilmControls1112.ts')
+const { enginePaused, engineOffered } = load('lib/engineLaunch.ts')
+const { cabeNoEditor2712, isKling4PaidFilmSeconds } = load('lib/engineAffordability.ts')
+const { supportedDurationsFor, SEEDANCE_SHORT_SECONDS } = load('lib/durationByEngine.ts')
+const { creditCostForDuration } = load('lib/credits/engineCost.ts')
+const { seriesContinuationHrefOrNull } = load('lib/seriesContinuation.ts')
+const { readCreationHandoff } = load('lib/creationHandoff.ts')
+const abrir = compila([
+  'function executar(searchParams, kineo1NaMontagem) {',
+  'let mode, motor',
+  'const setMode = value => { mode = value }, setAiEngine = value => { motor = value }',
+  'function aplicar() {',
+  bloco(tela, "const engine = motorDaUrl(searchParams.get('engine'), kineo1NaMontagem)", '// eslint-disable-next-line react-hooks/exhaustive-deps'),
+  '}',
+  'aplicar()',
+  "return mode === 'fast' ? 'fast' : mode === 'cinematic_ai' ? motor : null",
+  '}',
+].join('\n'), { motorDaUrl, isPublicFilmEngine, enginePaused })
+const ativas = ['seedance', 'hollywood', 'fast']
+assert.deepEqual(motores.map(m => m.deeplink).sort(), ['fast', 'h3', 'hollywood', 'kling', 'omni', 'seedance', 'veo'])
+for (const { deeplink, quality } of motores) {
+  const abertura = abrir(new URLSearchParams({ engine: deeplink }), true)
+  if (ativas.includes(deeplink)) assert.equal(abertura, deeplink)
+  else assert.notEqual(abertura, deeplink, 'histórico não é seleção nova: ' + deeplink)
+  if (quality !== 'fast') assert.notEqual(abrir(new URLSearchParams({ engine: quality }), true), quality)
+}
+assert.equal(abrir(new URLSearchParams({ engine: 'fast' }), false), 'seedance')
+
+// Executa o cálculo e os links da rota, com último filme e saldo sintéticos.
+// A chamada de telemetria só grava no objeto local; não há rede nem persistência.
+function calcular(src) {
+  return compila([
+    bloco(src, 'const MOTORES:', '\n]') + '\n]',
+    bloco(src, 'const DEEPLINK_PADRAO_COMPOSITOR =', '\n'),
+    bloco(src, 'function deeplinkDoMotor(', '\n}') + '\n}',
+    bloco(src, 'function rotuloDoMotor(', '\n}') + '\n}',
+    "function executar({ tema = null, balance = 45, duracao = 60, regra = 'filme', isPaidUser = true, entrada15 = true, kineo1Ok = false, vagas = 1, pausa = null, teto = 60 } = {}) {",
+    "const user = { id: 'fixture', email: null }, ultimo = { topic: tema, duration_seconds: duracao, credits_used: 150 }, lista = [ultimo]",
+    "const req = { nextUrl: { searchParams: new URLSearchParams({ sid: 'fixture' }) } }, tentativaMinutos = null",
+    "const ent = { treatAsPaid: isPaidUser, maxDurationSeconds: teto }, noCaminhoGratis = !isPaidUser",
+    "const enginePaused = m => m === pausa || pausaReal(m), duracoesCurtasVisible = () => true",
+    "let evento; const writeServerEvent = e => { evento = e.metadata }",
+    bloco(src, 'const ultimoCusto =', '\n\n    // KINEO-TENTATIVA-PERDIDA'),
+    bloco(src, 'const vagasConhecidas =', '\n\n    // KINEO-OMNI-FORA'),
+    bloco(src, 'const cabeNaTela =', '\n    return NextResponse.json({\n      ok: true,\n      state,'),
+    'return { primary, secondary, evento, acessiveis }',
+    '}',
+  ].join('\n'), {
+    engineOffered, pausaReal: enginePaused, MAX_NEW_FILM_SECONDS, SEEDANCE_SHORT_SECONDS,
+    cabeNoEditor2712, KLING4_PAID_LIVE: true, supportedDurationsFor, creditCostForDuration, seriesContinuationHrefOrNull,
+  })
+}
+const sugerir = calcular(rota)
+const historia = 'A fox finds a golden key beside a lighthouse.'
+function conferir(args, esperado, duracao) {
+  const { primary, secondary, evento, acessiveis } = sugerir(args)
+  assert.equal(primary.kind, 'see_plans')
+  assert.equal(primary.href, '/pricing?src=next_action_dry')
+  assert.equal(evento.affordable, acessiveis.length)
+  for (const item of acessiveis) {
+    assert.ok(['fast', 'cinematic_ai', 'cinematic_hollywood'].includes(item.engine), item.engine)
+    assert.ok(item.cost <= (args.balance ?? 45))
+  }
+  if (!esperado) {
+    assert.equal(secondary, null)
+    assert.equal(evento.alternative_route, 'none')
+    assert.equal(evento.engine_deeplink, null)
+    return
+  }
+  assert.equal(secondary.kind, 'continue_cheaper')
+  const link = new URL(secondary.href, 'https://example.test')
+  const q = link.searchParams
+  assert.equal(link.pathname, '/studio/create')
+  assert.equal(q.get('engine'), esperado)
+  assert.equal(abrir(q, args.kineo1Ok ?? false), esperado)
+  assert.equal(readCreationHandoff(q).duration, duracao)
+  assert.equal(Number(q.get('duration')), duracao)
+  if (esperado === 'hollywood') assert.ok(isKling4PaidFilmSeconds(duracao))
+  if (esperado === 'seedance') assert.ok(supportedDurationsFor(esperado).includes(duracao))
+  assert.ok(duracao <= MAX_NEW_FILM_SECONDS)
+  assert.equal(evento.engine_deeplink, esperado)
+  const serie = args.tema === historia
+  assert.equal(evento.alternative_route, serie ? 'series' : 'composer')
+  assert.equal(q.has('prompt'), serie)
+  if (!serie) assert.equal(q.get('src'), 'next_action_dry_cheap')
+  const quality = { seedance: 'cinematic_ai', hollywood: 'cinematic_hollywood', fast: 'fast' }[esperado]
+  assert.equal(evento.engine_offered, quality)
+  assert.equal(secondary.cost, creditCostForDuration(quality, args.isPaidUser ?? true, duracao, args.regra ?? 'filme'))
+  assert.ok(secondary.cost <= (args.balance ?? 45))
+}
+for (const tema of [null, '   ', historia]) {
+  conferir({ tema, balance: 45 }, 'seedance', 60)
+  conferir({ tema, balance: 45, regra: 'segundo' }, 'seedance', 15)
+  conferir({ tema, balance: 45, regra: 'segundo', duracao: 45 }, 'seedance', 45)
+  conferir({ tema, balance: 80, duracao: 30 }, 'hollywood', 30)
+  conferir({ tema, balance: 100, duracao: 35 }, 'seedance', 35)
+  conferir({ tema, balance: 10 }, 'seedance', 15)
+  conferir({ tema, balance: 10, entrada15: false }, null)
+  conferir({ tema, balance: 9 }, null)
+  conferir({ tema, pausa: 'seedance' }, null)
+  conferir({ tema, isPaidUser: false }, null)
+}
+for (const vagas of [null, 0]) conferir({ isPaidUser: false, kineo1Ok: true, vagas }, null)
+conferir({ isPaidUser: false, kineo1Ok: true, teto: 35 }, null)
+conferir({ isPaidUser: false, kineo1Ok: true }, 'fast', 60)
+const continua = sugerir({ tema: historia, balance: 150 })
+assert.equal(continua.primary.kind, 'continue_series')
+assert.equal(continua.secondary.href, '/pricing?src=next_action_side')
+assert.equal(continua.evento.alternative_route, null)
+// Contraprova sobre o filtro real. Sem ele a oferta de H3 reaparece.
+const semFiltro = rota.replace('.filter(m => cabeNaTela(m.deeplink, segundos))', '')
+assert.notEqual(semFiltro, rota)
+assert.equal(calcular(semFiltro)().evento.engine_deeplink, 'h3')
+
 // O defeito original, nomeado: nenhum deeplink pode ser o nome do cobrador.
 for (const m of motores) {
   checa(`3.5 ${m.label} NAO manda o nome do cobrador ('${m.quality}') para a tela`,
