@@ -34,7 +34,9 @@ function check(overrides = {}) {
     assert.ok(item.idea && item.src.endsWith(item.id + '-h.mp4') && item.poster.endsWith(item.id + '-h.webp'))
     for (const file of [item.src, item.poster]) assert.ok(fs.statSync('public' + file).size > 0)
   }
-  const { CENAS_ZERO, exemploDaCena } = load(scene)
+  const { CENAS_ZERO, CURIOSIDADE_NA_HOME_2712, exemploDaCena } = load(scene)
+  // CURIOSIDADE-NA-HOME-2712: the film scenes of the home, in the order of each position of the switch
+  const daHome = { off: ['rancho', 'capitao', 'carro', 'cao'], meio: ['rancho', 'baleia', 'capitao', 'astronauta'], abre: ['baleia', 'rancho', 'astronauta', 'capitao'] }[CURIOSIDADE_NA_HOME_2712]
   const { PAREDE_ZERO } = load('lib/home/homeZeroParede')
   const actorIds = ['lumi', 'fynn', 'nori', 'tico', 'pipa']
   const ideas = CARTOON_WORLDS.flatMap(w => w.paths.map(p => p.idea))
@@ -45,8 +47,8 @@ function check(overrides = {}) {
     assert.equal((html.match(/id="samples"/g) || []).length, 1)
     const opening = html.split('<section class="hz-abre"')[1].split('</section>')[0]
     const thumbs = part => [...part.split('class="hz-fitas"')[1].matchAll(/<button[^>]*data-id="([^"]+)"/g)].map(m => m[1])
-    assert.match(opening, /^ data-kind="film" data-id="rancho"/)
-    assert.deepEqual(thumbs(opening), ['rancho', 'capitao', 'carro', 'cao'], 'film scenes')
+    assert.ok(opening.startsWith(` data-kind="film" data-id="${daHome[0]}"`))
+    assert.deepEqual(thumbs(opening), daHome, 'film scenes')
     assert.equal((html.match(/id="edition-idea"/g) || []).length, 1)
     assert.ok(opening.includes('id="edition-idea"'), 'the idea box is in the opening')
     assert.doesNotMatch(html, /<video/, 'no video before the page loads')
