@@ -89,6 +89,7 @@ export interface VistoPeloOlho2712 {
   meio: 'foto' | 'desenho' | null; deitada: boolean; quadros: number | null; bordas: boolean; figuras: Figura2612[] | null
   defeitos: Record<DefeitoDoOlho2712, string>; sujeito: string; epoca: string; origem: string; gente: number | null; quantos: number | null; objeto: boolean | null
   /** por referência, na ordem: o que está no lugar dela, só quando foi trocada */ trocados: Array<string | null>
+  /** quantas das referências ninguém faz na foto. Ainda não é defeito: a foto pode mostrar só o lugar */ ausentes: number
 }
 const NADA = /^(?:no|none|nothing|false|null|n\/?a|not applicable|empty|no defects?|none visible|no issues?|""|-+)\.?$/i
 /** O campo de defeito: vazio, "none", "false" = não há. "no face on the left figure" é um defeito, e fica. */
@@ -108,6 +109,7 @@ export function lerOlho2712(raw: string): VistoPeloOlho2712 | null {
     defeitos: { hybrid: dito(j.hybrid), loose_limb: dito(j.loose_limb), no_face: dito(j.no_face), bad_text: dito(j.bad_text), wrong_scale: dito(j.wrong_scale), undressed: dito(j.undressed), floating: dito(j.floating), spoiled: dito(j.spoiled) },
     sujeito: dito(j.subject), epoca: dito(j.era), origem: dito(j.origin), gente: inteiro(j.people), quantos: inteiro(j.count), objeto: typeof v === 'boolean' ? v : null,
     trocados: Array.from({ length: FOLHAS_POR_FOTO_2712 }, (_, i) => { const q = quem.find((x) => inteiro(x.picture) === i + 2); return limpa(q?.found).toLowerCase() === 'changed' ? dito(q?.now) || null : null }),
+    ausentes: quem.filter((x) => limpa(x.found).toLowerCase() === 'absent').length,
   }
 }
 // ═══ A decisão, no código ═══
@@ -117,10 +119,11 @@ const PEDE_SEM_ROSTO = /(?<!\p{L})(?:faceless|no\s+face|without\s+(?:a\s+)?face|
 const PEDE_TAMANHO = /(?<!\p{L})(?:giant|gigantic|huge|enormous|colossal|massive|towering|oversized|larger\s+than\s+life|tiny|miniature|minuscule|shrunk(?:en)?|thumb-sized|looms?|dream|surreal)(?!\p{L})/iu
 const PEDE_FLUTUAR = /(?<!\p{L})(?:float\p{L}*|hover\p{L}*|levitat\p{L}*|flying|fl(?:y|ies)|soar\p{L}*|weightless|zero\s+gravity|in\s+(?:space|orbit|mid-?air)|magic\p{L}*|dream\p{L}*|surreal|hologra\p{L}*|drone)(?!\p{L})/iu
 export type Achado2712 = readonly [ProblemaStill, string]
-export function decidirOlho2712(v: VistoPeloOlho2712, c: CenaDoOlho2712, corpoProprio = false): Achado2712[] {
+/** `meioLivre` = o que a história pediu ali não existe para ser filmado (o dragão de um filme realista), diga o leitor o que disser que viu. */
+export function decidirOlho2712(v: VistoPeloOlho2712, c: CenaDoOlho2712, corpoProprio = false, meioLivre = false): Achado2712[] {
   const estilo = estiloDoFilme2712(c.meio), primeira = v.figuras?.[0]?.ser ?? null, texto = `${c.mostra ?? ''} ${c.elenco ?? ''}`, d = v.defeitos, achados: Achado2712[] = []
   // o meio só julga quem tem um meio certo: o dragão de um filme realista é sempre computação, e o legume de um desenho 3D bem feito parece foto
-  const julgaMeio = primeira !== null && (estilo === 'foto' ? !meioNaoJulga2612({ seres: [primeira] }) : !['thing', 'other', 'toy_or_doll'].includes(primeira))
+  const julgaMeio = !meioLivre && primeira !== null && (estilo === 'foto' ? !meioNaoJulga2612({ seres: [primeira] }) : !['thing', 'other', 'toy_or_doll'].includes(primeira))
   if (estilo && v.meio && julgaMeio && v.meio !== (estilo === 'foto' ? 'foto' : 'desenho')) achados.push(['estilo', estilo === 'foto' ? 'a cartoon character in a live action film' : 'a real being in an animated film'])
   if (v.deitada) achados.push(['artefato', 'the whole scene is turned on its side'])
   if ((v.quadros ?? 0) >= 2) achados.push(['artefato', 'more than one picture in the image'])
@@ -159,8 +162,9 @@ export function cenaDoOlho2712(e: EntradaCritico): CenaDoOlho2712 {
 }
 type Faltam2712 = ReturnType<NonNullable<EntradaCritico['quem']>['ler']>['faltam']
 /** O que um leitor disse desta foto. `achados` null = não respondeu. */
-interface Olhar2712 { leitor: Leitor2712; achados: Achado2712[] | null; faltam: Faltam2712; deitada: boolean; objeto: boolean | null; ms: number; usd: number; erro: string | null }
-/** Os defeitos que dois leitores viram. Os dois dizem que está errada, cada um por um motivo: ela está errada, e a foto nova sabe dos dois. */
+interface Olhar2712 { leitor: Leitor2712; achados: Achado2712[] | null; avisos: string[]; faltam: Faltam2712; deitada: boolean; objeto: boolean | null; ms: number; usd: number; erro: string | null }
+const emComum2712 = (a: readonly Achado2712[], b: readonly Achado2712[]): boolean => a.some(([p]) => b.some(([q]) => q === p))
+/** Os defeitos que dois leitores viram. Os dois dizem que está errada, cada um por um motivo: ela está errada, e a foto nova sabe dos dois. Em 27/12 isso foi 1 das 21 fotos que os dois reprovaram, e ela estava errada; o evento conta à parte ('dois_motivos'). */
 export function juntos2712(a: readonly Achado2712[], b: readonly Achado2712[]): Achado2712[] {
   const de = (x: readonly Achado2712[]) => new Set(x.map(([p]) => p)), pa = de(a), comuns = new Set([...de(b)].filter((p) => pa.has(p))), todos = [...a, ...b], valem = comuns.size ? todos.filter(([p]) => comuns.has(p)) : todos
   return valem.filter(([p], i) => valem.findIndex(([q]) => q === p) === i) // um motivo por defeito: o do primeiro que o viu
@@ -170,20 +174,20 @@ export const olhoDoConferente2712: OlhoDoCritico2712 = async (e, url, o) => {
   const agora = o.agora ?? Date.now, t0 = agora(), cena = cenaDoOlho2712(e), texto = textoDoOlho2712(cena), desenhado = estiloDoFilme2712(cena.meio) !== 'foto', imagens = (cena.folhas ?? []).map((f) => f.url)
   const olhar = async (leitor: Leitor2712, timeoutMs: number): Promise<Olhar2712> => {
     const r = await olharPelaFal2712({ leitor, sistema: SISTEMA_DO_OLHO_2712, texto, imagem: url, ...(imagens.length ? { referencias: imagens } : {}), detalhe: 'high', pensa: LEITORES_2712[leitor].pensa, maxTokens: 1_400 }, { fetchImpl: o.fetchImpl, agora, timeoutMs })
-    const base = { leitor, faltam: [], deitada: false, objeto: null, ms: r.ms, usd: r.usd }, visto = r.conteudo ? lerOlho2712(r.conteudo) : null
+    const base = { leitor, avisos: [], faltam: [], deitada: false, objeto: null, ms: r.ms, usd: r.usd }, visto = r.conteudo ? lerOlho2712(r.conteudo) : null
     if (!visto) return { ...base, achados: null, erro: (r.erro ?? 'resposta_ilegivel').slice(0, 60) }
     const quem = e.quem ? e.quem.ler(r.conteudo!.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''), desenhado) : null
     // KINEO-FOTO-COM-FICHA-2612 — com ele, o código também compara: falta alguém, ou é outro; e as dez cabeças que a história quis não são defeito
     const deQuem: Achado2712[] = quem ? [...new Set(quem.faltam.map((x): ProblemaStill => (x.eixos.includes('ausente') ? 'sujeito' : 'identidade')))].map((p): Achado2712 => [p, quem.motivo]) : []
-    return { ...base, achados: [...deQuem, ...decidirOlho2712(visto, cena, quem?.corpoProprio)], faltam: quem?.faltam ?? [], deitada: visto.deitada, objeto: visto.objeto, erro: null }
+    return { ...base, avisos: [...(visto.ausentes ? ['ausente'] : []), ...(visto.bordas ? ['bordas'] : [])], achados: [...deQuem, ...decidirOlho2712(visto, cena, quem?.corpoProprio, quem?.meioLivre)], faltam: quem?.faltam ?? [], deitada: visto.deitada, objeto: visto.objeto, erro: null }
   }
-  const conta = (como: OlhoNoRelato2712['como'], viram: readonly Olhar2712[]): OlhoNoRelato2712 => ({ como, viram: viram.map((x) => ({ leitor: x.leitor, viu: (x.achados ?? []).slice(0, 4).map(([p, m]) => `${p}: ${m}`.slice(0, 90)), ms: Math.round(x.ms), usd: Math.round(x.usd * 1e6) / 1e6, ...(x.erro ? { erro: x.erro } : {}) })) })
+  const conta = (como: OlhoNoRelato2712['como'], viram: readonly Olhar2712[]): OlhoNoRelato2712 => ({ como, viram: viram.map((x) => ({ leitor: x.leitor, viu: (x.achados ?? []).slice(0, 4).map(([p, m]) => `${p}: ${m}`.slice(0, 90)), ms: Math.round(x.ms), usd: Math.round(x.usd * 1e6) / 1e6, ...(x.erro ? { erro: x.erro } : {}), ...(x.avisos.length ? { avisos: x.avisos } : {}) })) })
   const soma = (l: readonly Olhar2712[]) => Math.round(l.reduce((s, x) => s + x.usd, 0) * 1e6) / 1e6
   try {
     const dois = await Promise.all(DOIS_LEITORES_2712.map((l) => olhar(l, Math.max(1_000, Math.min(o.timeoutMs, PRAZO_DOS_DOIS_2712))))), [a, b] = dois
     if (!a.achados || !b.achados) return { resposta: null, olho: conta(a.achados || b.achados ? 'um_so' : 'nenhum', dois), custoUsd: soma(dois) }
     let como: OlhoNoRelato2712['como'] = 'concordam', valem: Achado2712[] = [], viram: Olhar2712[] = dois, contra: Olhar2712[] = []
-    if (a.achados.length > 0 && b.achados.length > 0) { valem = juntos2712(a.achados, b.achados); contra = [a, b] }
+    if (a.achados.length > 0 && b.achados.length > 0) { valem = juntos2712(a.achados, b.achados); contra = [a, b]; if (!emComum2712(a.achados, b.achados)) como = 'dois_motivos' }
     else if (a.achados.length > 0 || b.achados.length > 0) {
       const viu = a.achados.length > 0 ? a : b, cabe = (o.restanteMs ?? o.timeoutMs) - (agora() - t0) - 250
       if (cabe < MINIMO_DO_DESEMPATE_2712) como = 'sem_tempo' // não cabe no prazo da cena: um leitor sozinho não derruba a foto

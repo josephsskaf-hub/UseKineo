@@ -1,14 +1,14 @@
 {
  "file": "lib/cinematic/criticoStill.ts",
  "beforeSha256": "f04066679e7257697cbcdfa9df83cc40de0c8b3aa18f1c58c2b4f94ed6996e22",
- "afterSha256": "623394981370ecfde0dbecd307b1eaf16ec3b977e9d7dd3a4ae35422357fd862",
+ "afterSha256": "698ba17b8a655910dc0b2e4356d99ed32db23a59da0bcb807f015b9d0abd3bba",
  "hunks": [
   {
    "after": "  /** KINEO-FOTO-COM-FICHA-2612 — quem deveria estar na foto (quemNaFoto2612, figurasDaFoto2612.ts). Com ele o crítico observa também quando há folha: o pedido não diz quem se espera, pergunta quem aparece, e `ler` compara no\n   *  código. Ausente = o pedido de sempre. Este módulo não importa nada: a pergunta e a leitura chegam prontas. */\n  quem?: QuemNaFotoDoCritico2612 | null\n  /** OLHO-QUE-ENXERGA-2712 — quem olha a foto no lugar do gpt-4o-mini (olhoDoConferente2712.ts), com a imagem de referência de quem está na cena. Ausente = o de sempre. */\n  olho?: OlhoDoCritico2712 | null\n  folhas?: ReadonlyArray<{ nome: string; url: string; descricao: string }>\n",
    "before": ""
   },
   {
-   "after": "/** OLHO-QUE-ENXERGA-2712 — o que cada leitor viu nesta foto, o tempo e o dólar de cada um, e como se decidiu: 'um_so' e 'nenhum' = quem decidiu foi o conferente de sempre. */\nexport type OlhoNoRelato2712 = { como: 'concordam' | 'desempate' | 'sem_tempo' | 'desempate_mudo' | 'um_so' | 'nenhum'; viram: Array<{ leitor: string; viu: string[]; ms: number; usd: number; erro?: string }> }\n/** `resposta` null = os leitores não responderam os dois. `restanteMs` = o que a cena ainda tem de prazo. */\nexport type OlhoDoCritico2712 = (e: EntradaCritico, url: string, o: { timeoutMs: number; restanteMs?: number; fetchImpl?: typeof fetch; agora?: () => number }) => Promise<{ resposta: ChamadaDoCritico | null; olho: OlhoNoRelato2712; custoUsd: number }>\nexport type FaltaNaFoto2612 = { nome: string; eixos: readonly string[]; visto: string }\nexport type QuemNaFotoDoCritico2612 = { pergunta: string; ler: (raw: string, desenhado: boolean) => { faltam: FaltaNaFoto2612[]; coladas: boolean; corpoProprio: boolean; meioLivre: boolean; motivo: string } }\n",
+   "after": "/** OLHO-QUE-ENXERGA-2712 — o que cada leitor viu nesta foto, o tempo e o dólar de cada um, e como se decidiu: 'um_so' e 'nenhum' = quem decidiu foi o conferente de sempre. */\nexport type OlhoNoRelato2712 = { como: 'concordam' | 'dois_motivos' /* os dois reprovam, sem nenhum defeito em comum: medido à parte */ | 'desempate' | 'sem_tempo' | 'desempate_mudo' | 'um_so' | 'nenhum'; viram: Array<{ leitor: string; viu: string[]; ms: number; usd: number; erro?: string; /** visto, e ainda não conta como defeito */ avisos?: string[] }> }\n/** OLHO-QUE-ENXERGA-2712 — os leitores novos gastaram o tempo da cena: não sobrou o de uma chamada. A foto segue sem veredito, e isto não conta como falha do conferente. */\nexport const SEM_TEMPO_2712 = 'sem_tempo'\n/** `resposta` null = os leitores não responderam os dois. `restanteMs` = o que a cena ainda tem de prazo. */\nexport type OlhoDoCritico2712 = (e: EntradaCritico, url: string, o: { timeoutMs: number; restanteMs?: number; fetchImpl?: typeof fetch; agora?: () => number }) => Promise<{ resposta: ChamadaDoCritico | null; olho: OlhoNoRelato2712; custoUsd: number }>\nexport type FaltaNaFoto2612 = { nome: string; eixos: readonly string[]; visto: string }\nexport type QuemNaFotoDoCritico2612 = { pergunta: string; ler: (raw: string, desenhado: boolean) => { faltam: FaltaNaFoto2612[]; coladas: boolean; corpoProprio: boolean; meioLivre: boolean; motivo: string } }\n",
    "before": ""
   },
   {
@@ -64,7 +64,7 @@
    "before": "  opts: { timeoutMs: number; fetchImpl?: typeof fetch; apiKey?: string; agora?: () => number; /** LEITURAS-DE-JANEIRO-2612 — só a sonda da casa */ medir?: unknown },\n"
   },
   {
-   "after": "  if (e.olho && (opts.filme?.semOlho ?? 0) < 2) { // OLHO-QUE-ENXERGA-2712 — duas fotos do filme sem a resposta deles: as outras vão direto ao de sempre, sem esperar\n    const visto = await e.olho(e, url, { timeoutMs: opts.timeoutMs, restanteMs: opts.restanteMs, fetchImpl: opts.fetchImpl, agora }); if (visto.resposta) return visto.resposta\n    if (opts.filme) opts.filme.semOlho = (opts.filme.semOlho ?? 0) + 1 // faltou um dos dois: o de sempre, com o prazo dele e o tempo que a cena ainda tem\n    const r = await chamarCritico({ ...e, olho: null }, url, { ...opts, timeoutMs: Math.max(1, Math.min(opts.timeoutMs, (opts.restanteMs ?? opts.timeoutMs) - (agora() - t0))) })\n    return { ...r, custoUsd: arred(r.custoUsd + visto.custoUsd), ms: agora() - t0, olho: visto.olho }\n  }\n",
+   "after": "  if (e.olho && (opts.filme?.semOlho ?? 0) < 2) { // OLHO-QUE-ENXERGA-2712 — duas fotos do filme sem a resposta deles: as outras vão direto ao de sempre, sem esperar\n    const visto = await e.olho(e, url, { timeoutMs: opts.timeoutMs, restanteMs: opts.restanteMs, fetchImpl: opts.fetchImpl, agora }); if (visto.resposta) return visto.resposta\n    if (opts.filme) opts.filme.semOlho = (opts.filme.semOlho ?? 0) + 1 // faltou um dos dois: o de sempre, com o prazo dele e o tempo que a cena ainda tem\n    const resta = (opts.restanteMs ?? opts.timeoutMs) - (agora() - t0)\n    if (resta < STILL_CRITIC_MIN_CHAMADA_MS) return { veredito: 'ERRO', problemas: [], motivo: '', nota: null, custoUsd: visto.custoUsd, ms: agora() - t0, erro: SEM_TEMPO_2712, olho: visto.olho }\n    const r = await chamarCritico({ ...e, olho: null }, url, { ...opts, timeoutMs: Math.min(opts.timeoutMs, resta) })\n    return { ...r, custoUsd: arred(r.custoUsd + visto.custoUsd), ms: agora() - t0, olho: visto.olho }\n  }\n",
    "before": ""
   },
   {
@@ -100,12 +100,20 @@
    "before": "    r.tentativas.push({ n: 0, origem: 'original', url: e.url, veredito: v1.veredito, problemas: v1.problemas, motivo: v1.motivo, nota: v1.nota, instrucao: null, ...(v1.olhar ? { olhar: v1.olhar } : {}) }) // KINEO-JUIZ-REFAZ-2810\n"
   },
   {
+   "after": "    if (v1.erro === SEM_TEMPO_2712) { Object.assign(r, { veredito: 'PULADO', erro: null, pulado_por: quemLimita(), motivo: 'sem tempo para julgar' }); Object.assign(r.tentativas[0], { veredito: 'PULADO', motivo: 'sem tempo para julgar' }); return { url, relato: r } } // OLHO-QUE-ENXERGA-2712\n",
+   "before": ""
+  },
+  {
    "after": "      const vN = await chamarCritico(e, urlNova, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora, ...(e.olho ? { restanteMs: restante(), filme } : {}) }) // KINEO-JUIZ-REFAZ-2810 — JULGA DE NOVO, sempre que há tempo\n",
    "before": "      const vN = await chamarCritico(e, urlNova, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora }) // KINEO-JUIZ-REFAZ-2810 — JULGA DE NOVO, sempre que há tempo\n"
   },
   {
    "after": "      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}), ...(vN.faltam ? { faltam: vN.faltam } : {}), ...(vN.olho ? { olho: vN.olho } : {}) }) // KINEO-JUIZ-REFAZ-2810\n",
    "before": "      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}) }) // KINEO-JUIZ-REFAZ-2810\n"
+  },
+  {
+   "after": "      if (vN.erro === SEM_TEMPO_2712) { Object.assign(r.tentativas[r.tentativas.length - 1], { veredito: 'PULADO', motivo: 'sem tempo para julgar' }); break } // OLHO-QUE-ENXERGA-2712\n",
+   "before": ""
   }
  ]
 }
