@@ -10,7 +10,7 @@ import type { ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
 
 export type ModoOrdemDoFim2612 = ModoDaChave2612
 /** 'off' = a ordem de antes: voz até 1,25, imagem até 80 %, e o filme acaba na última imagem. */
-export const ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'casa'
+export const ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'public'
 export const ORDEM_DO_FIM_VERSAO_2612 = 'ordem_do_fim_2612'
 export const FOLGA_DA_ORDEM_2612 = 0.5
 export const IMAGEM_MIN_2612 = 0.8
