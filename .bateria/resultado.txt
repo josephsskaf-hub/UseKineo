@@ -1,0 +1,48 @@
+execucao 52038868567 · tipos success · montagem success
+
+## RESUMO
+total 1224 · verdes 1220 · novos 1 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-compra-apple-2312.mjs
+
+## NOS_DOIS
+test-recarga-pagante-0111.mts
+test-voz-conferida-2212.mts
+test-compra-sem-login-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-compra-apple-2312.mjs
+  ok  contraprova: reembolso desfeito não anota o plano do site
+      pega em: venceu, trocou de plano no site e voltou a assinar na Apple: a volta é para o plano de agora
+  ok  contraprova: volta a assinar com a anotação velha
+      pega em: navegador não lê as tabelas nem chama as funções
+  ok  contraprova: navegador apaga a anotação
+      pega em: aviso de vencimento velho ou de período anterior não derruba quem renovou
+  ok  contraprova: vencimento de período anterior vale
+      pega em: o site troca o saldo inteiro pela cota de lá: o reembolso da Apple não tira a cota do site
+  ok  contraprova: gatilho desligado
+      pega em: outro trilho tenta tirar o plano: a conta da Apple fica, e cai quando a Apple vence
+  ok  contraprova: vínculo velho conta como segunda loja
+      pega em: o site regrava o plano sem baixar o saldo (renovação que nada soma, aviso de estado): o reembolso ainda tira o que é da Apple
+  ok  contraprova: volta ao grátis mesmo com plano do site
+      pega em: Sandbox só concede em conta da lista e não conta como pagamento
+  ok  contraprova: Sandbox concede a qualquer conta
+      pega em: outra conta e conta que não existe: nada concedido, CEO avisada
+  ok  contraprova: conta da transação ignorada na porta do app
+
+114 ok, 1 falhas
+FALHOU: desfazer: com cobrança gravada as tabelas ficam; vazias, saem; as contas não mudam
+
+[apple transactions] RETRYABLE_VERIFICATION_FAILURE
+[apple notifications] fora
+[apple transactions] fora
+[apple notifications] apple_apply_transaction: 23514 new row for relation "apple_grants" violates check constraint "apple_grants_remaining_check"
