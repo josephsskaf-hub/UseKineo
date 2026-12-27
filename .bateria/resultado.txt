@@ -1,0 +1,263 @@
+execucao 52111325407 · tipos success · montagem success
+
+## RESUMO
+total 91 · verdes 10 · novos 2 · vermelhos nos dois 79 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-mesma-leitura-2712.mjs
+test-recibos-grupo-d-2712.mjs
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-home-remodela-2010.mjs
+test-kids-venda-2010.mjs
+test-mcp-studio-2010.mjs
+test-meta95-personagem-2010.mjs
+test-verbatim-intocavel-2010.mjs
+test-meta95-ideia-1910.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-fim-filmavel-1112.mjs
+test-gpt-handoff.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-plan-fit.mjs
+test-veo-planos-2026-09-29.mjs
+test-desenho-som-2110.mjs
+test-ancora-legenda-1410.mjs
+test-contador-voz-2026-09-28.mjs
+test-home-cards-claros-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-em-alta-2610.mjs
+test-admin-leve-undo-2310.mjs
+test-ads-cena-texto-2310.mjs
+test-cartoon-tracao.mjs
+test-guardiao-2026-08-28.mjs
+test-idiomas-formatos-undo-2410.mjs
+test-laco-viral-2026-09-17.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-public-video-remix.mjs
+test-s25-clipes-2026-10-06.mjs
+test-workspace-spanish.mjs
+test-veo-marcado-2026-09-29.mjs
+test-oferta-3h-0411.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-moderacao-1410.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-trial-watermark.mjs
+test-seedance-15s-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-contrato-classicos-1410.mjs
+test-bebe-que-fala-2010.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-cena-95-2110.mjs
+test-avatar-estorno-2010.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-home-3-cards-1910.mjs
+test-legenda-bengali-2010.mjs
+test-menu-ugc-2010.mjs
+test-s25-foto-clipes-1610.mjs
+test-romance-adulto-1310.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-parceiro-eyebible-1410.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-trilha-15s-1610.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-desenho-nota9-2110.mjs
+test-ads-nota9-2110.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-avatar-preso-2010.mjs
+test-idiomas-15-2026-09-17.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-done-workspace.mjs
+test-home-clipes-novos-2810.mjs
+test-leva-rebase-2610.mjs
+test-meta95-escrita-2010.mjs
+test-studio-hierarchy-runtime.mjs
+test-meta95-assunto-1910.mjs
+test-primeiro-filme-1310.mjs
+test-money-truth-contract.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-juiz-still-1410.mjs
+test-llm-fallback-2026-09-28.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-clipes-tres-2026-10-06.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-galeria-home-2710.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-cena-com-acao-1112.mjs
+   Error: Command failed: git show #e#f#e#b#cd#a#ba#f#a#d#fde#:lib/cinematic/omniMultiBloco#.ts
+test-kids-venda-2010.mjs
+   FAIL D# desfaz exato = origin/main #d#c (sem páginas claras, sem# e sem venda): scripts/test-cena-negacao-#.mjs
+test-mcp-studio-2010.mjs
+   Error: desfaz-compra-avulsa-#: fonte divergente app/api/compose/route.ts
+test-verbatim-intocavel-2010.mjs
+   ✗ os outros chamadores da tela seguem lendo a mesma função (parede ×#, episódio, conta sem subida, auto-start)
+   Error: desfaz KINEO-PAGINAS-IA-CLARAS-# em scripts/test-mcp-studio-#.mjs: fonte divergente
+test-meta95-ideia-1910.mjs
+   FAIL R#c fora da rota, só acréscimos marcados de reâncora/encadeamento (+ a troca listada do guardião do assunto), e o desfaz devolve cada arquivo à base — scripts/test-support/desfaz-filme-rapido-#.mjs, scripts/test-sup
+   FAIL R# todo commit da entrega traz a marca e o selo da TRAVA # no assunto — KINEO-RECONEXAO-MESMO-PEDIDO-# [dono #/# ~#:#: "quero saber porque todo cliente que falha"; item A da CEO]: a reconexão do mesmo pedido não vir
+test-kling25-60s-ancora-2026-09-28.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source lib/compose.ts
+test-fim-filmavel-1112.mjs
+   Error: Command failed: git show #e#f#e#b#cd#a#ba#f#a#d#fde#:lib/cinematic/omniMultiBloco#.ts
+test-gpt-handoff.mjs
+   Error: semEstreia#: app/(dashboard)/studio/StudioClient.tsx mudou fora da camada (#x)
+test-qualidade-classicos-2026-09-12.mjs
+   Error: desfaz KINEO-VISUAL-INGLES-#: resultado diverge da base em lib/runway.ts
+test-plan-fit.mjs
+   FAIL every public estimate fits the editor ceiling
+test-veo-planos-2026-09-29.mjs
+   Error: VIDEO-FIEL-#: partial or ambiguous source lib/hollywood/router.ts
+test-desenho-som-2110.mjs
+   FALHA K# # arquivos tocados por linha, desfeitos, = base #e#c#b (scripts/test-verbatim-intocavel-#.mjs: desfaz KINEO-PAGINAS-IA-CLARAS-# em scripts/test-verbatim-intocavel-#.mjs: fonte divergente; scripts/test-cena-negac
+   Error: desfaz KINEO-PAGINAS-IA-CLARAS-# em scripts/test-verbatim-intocavel-#.mjs: fonte divergente
+test-ancora-legenda-1410.mjs
+   FALHOU lib/aspect.ts: desfeito = base #b#
+test-contador-voz-2026-09-28.mjs
+   Error: desfaz upsell-filme#-#: missing hunk in app/(dashboard)/generate/GenerateClient.tsx
+test-estrela-do-filme-2026-09-29.mjs
+   Error: semEstreia#: app/(dashboard)/studio/StudioClient.tsx mudou fora da camada (#x)
+test-laco-viral-2026-09-17.mjs
+   Error: semImpulsoFilme#: changed historical CTA context
+test-veo-marcado-2026-09-29.mjs
+   Error: desfaz-parceiro-eyebible-#: forma inesperada em lib/scriptParser.ts (trocas #/#, acréscimos #/#)
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source app/api/compose/route.ts
+test-moderacao-1410.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente app/api/generate-script/route.ts
+test-kineo1-hibrido-2026-09-16.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source lib/compose.ts
+test-seedance-15s-3x6-2026-09-29.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source app/api/compose/route.ts
+test-trial-watermark.mjs
+   Error: desfaz upsell-filme#-#: missing hunk in app/(dashboard)/generate/GenerateClient.tsx
+test-seedance-15s-2026-09-29.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source app/api/compose/route.ts
+test-filme-rapido-1710.mjs
+   Error: desfaz upsell-filme#-#: missing hunk in app/api/compose/status/[renderId]/route.ts
+test-contrato-classicos-1410.mjs
+   Error: desfaz KINEO-FILME#-FIEL-#: resultado diverge da base em lib/cinematic/visualMode.ts
+test-cobertura-15s-2026-09-30.mjs
+   Error: desfaz upsell-filme#-#: missing hunk in app/(dashboard)/generate/GenerateClient.tsx
+test-despacho-vazio-2026-09-04.mjs
+   ✗ # o ramo novo so dispara dentro de totalPosts === #
+   ✗ # provider_balance_rejected_refunded NAO conta (fal sem saldo é da casa)
+   Error: ENOENT: no such file or directory, open 'app/api/admin/quality-refunds/route.ts'
+test-legenda-bengali-2010.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source lib/compose.ts
+test-romance-adulto-1310.mjs
+   Error: desfaz KINEO-ELENCO-EPOCA-#: lib/cinematic/visualPromptPolicy.ts mudou fora da camada (#x)
+test-veo-modo-ia-2026-09-29.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source lib/compose.ts
+test-parceiro-eyebible-1410.mjs
+   Error: desfaz-parceiro-eyebible-#: forma inesperada em lib/scriptParser.ts (trocas #/#, acréscimos #/#)
+test-seedance-blocos-e-voz-2026-09-29.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source app/api/compose/route.ts
+test-visual-contract-2026-09-11.mjs
+   Error: VIDEO-FIEL-#: partial or ambiguous source lib/hollywood/router.ts
+test-trilha-15s-1610.mjs
+   Error: desfaz KINEO-ELENCO-EPOCA-#: lib/cinematic/visualPromptPolicy.ts mudou fora da camada (#x)
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+   Error: desfaz upsell-filme#-#: missing hunk in app/api/compose/status/[renderId]/route.ts
+test-kling25-descricoes-2026-09-28.mjs
+   FALHOU: a lib do supervisor (compartilhada com o hollywood) está byte-idêntica à base
+   FALHOU: hollywood intocado: klingShots.ts (fora a generalização do alinhador do #x#) e speechImageAlign.ts idênticos à base; contagem de hollywoodPath igual; o align do hollywood (plan.scenes) igual
+test-desenho-nota9-2110.mjs
+   FALHA T# /generate, engineWall, homeVideoCuration, rota da história, rota do filme, compose e engineCost intocados (lançou: desfaz upsell-filme#-#: missing hunk in app/(dashboard)/generate/GenerateClient.tsx)
+   FALHA K# # arquivos tocados por linha, desfeitos, = base f# (scripts/test-mcp-studio-#.mjs: desfaz KINEO-PAGINAS-IA-CLARAS-# em scripts/test-mcp-studio-#.mjs: fonte divergente)
+   Error: desfaz KINEO-PAGINAS-IA-CLARAS-# em scripts/test-mcp-studio-#.mjs: fonte divergente
+test-cinematic-timeline-2026-09-11.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source lib/compose.ts
+test-idiomas-15-2026-09-17.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente app/api/generate-script/route.ts
+test-done-workspace.mjs
+   Error: desfaz upsell-filme#-#: missing hunk in app/(dashboard)/generate/GenerateClient.tsx
+test-leva-rebase-2610.mjs
+   Error: KINEO-LEVA-REBASE-#: fonte divergente docs/qa/compra-avulsa-#/.gitattributes
+test-meta95-escrita-2010.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source lib/compose.ts
+test-meta95-assunto-1910.mjs
+   Error: VIDEO-FIEL-#: partial or ambiguous source lib/hollywood/router.ts
+test-primeiro-filme-1310.mjs
+   Error: desfaz upsell-filme#-#: missing hunk in app/(dashboard)/generate/GenerateClient.tsx
+test-money-truth-contract.mjs
+   ✗ comparações: Kineo vs Submagic executa a verdade atual de preço e Fast
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente app/api/generate-script/route.ts
+test-kling25-planos-5s-2026-09-28.mjs
+   Error: FILME#-PERFEITO-#: partial or ambiguous source lib/compose.ts
+test-juiz-still-1410.mjs
+   Error: desfaz KINEO-FILME#-FIEL-#: resultado diverge da base em lib/cinematic/criticoStill.ts
+test-llm-fallback-2026-09-28.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/ttsFallback.ts
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+   ✗ MX downgraded anterior ao piloto continua sem cota semanal
+   ✗ a releitura fresca antes do débito também honra a admissão (o saldo continua cobrando)
+   ✗ a trava roda DEPOIS de gravar/auditar o próprio claim e ANTES do débito
+   Error: desfaz upsell-filme#-#: missing hunk in app/api/compose/status/[renderId]/route.ts
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   FALHOU: preço a # s = ⌈base × #/#⌉ (Kling # # cr, Veo # cr, Seedance #), abaixo do de # s, #/#/# intactos
+   Error: FILME#-PERFEITO-#: partial or ambiguous source lib/compose.ts
+
+## AUSENTES
+nenhum
+
+## test-mesma-leitura-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ '🟡\r\nlinha\r\n'
+- '🟡\r\nlinha\n'
+               ^
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-mesma-leitura-2712.mjs:31:69
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '🟡\r\nlinha\r\n',
+  expected: '🟡\r\nlinha\n',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-recibos-grupo-d-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: app/api/compose/status/[renderId]/route.ts · diferenças exatas
++ actual - expected
+
++ 'cb61dd0231ad7f98025e00166429b2cfc8101c943903d5c12115bbdb457c9488'
+- '3046c4691d9e4037a5ff80d2f615e8740104104d0e9c978fb65d028bebaa1a8d'
+
+    at checkWindows (file:///home/runner/work/UseKineo/UseKineo/scripts/test-recibos-grupo-d-2712.mjs:89:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-recibos-grupo-d-2712.mjs:114:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'cb61dd0231ad7f98025e00166429b2cfc8101c943903d5c12115bbdb457c9488',
+  expected: '3046c4691d9e4037a5ff80d2f615e8740104104d0e9c978fb65d028bebaa1a8d',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
