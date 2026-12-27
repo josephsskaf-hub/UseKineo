@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Switch plan</title>
+<style>
+@font-face { font-family:Manrope; font-weight:200 800; src:url("/fonts/manrope-v23/latin.woff2") format("woff2"); }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:#050607; color:#eef1f3; font-family:Manrope,"Segoe UI",Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+.fundo { position:fixed; inset:0;  filter:blur(16px) saturate(1.1); transform:scale(1.06); }
+.fundo::after { content:""; position:absolute; inset:0; background:rgba(3,5,6,.74); }
+
+/* ── a janela da troca ── */
+.td { --luz:#f3b66a; --suave:rgba(226,232,236,.72); --fio:rgba(255,255,255,.12);
+  position:fixed; inset:0; margin:auto; width:min(1120px,calc(100vw - 48px)); height:fit-content; max-height:calc(100dvh - 48px); overflow:hidden; display:grid; grid-template-columns:minmax(0,11fr) minmax(0,12fr);
+  border-radius:34px; background:#0b0f11; box-shadow:0 70px 180px -20px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07); }
+.td p { margin:0; }
+.td-palco { position:relative; min-height:600px; overflow:hidden; background:radial-gradient(90% 60% at 50% 104%,rgba(243,182,106,.34),transparent 70%),radial-gradient(80% 60% at 50% -10%,rgba(120,170,210,.13),transparent 70%),#06080a; }
+.td-leque { container-type:size; position:absolute; inset:7% 0 9%; display:grid; place-items:center; perspective:1400px; }
+.td-carta { grid-area:1/1; position:relative; height:min(96cqh,86cqw); aspect-ratio:3/4; overflow:hidden; border-radius:22px; background:#12171a; transform:translateX(var(--x,0)) rotate(var(--giro,0deg)); transform-origin:50% 118%; box-shadow:0 26px 60px -18px rgba(0,0,0,.9); }
+.td-carta img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.td-carta::after { content:""; position:absolute; inset:0; background:#050607; opacity:calc(1 - var(--claro,1)); }
+.td-carta[data-nova] { animation:td-chega .9s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--n)*70ms + .15s); }
+@keyframes td-chega { from { transform:translate(90%,46%) rotate(38deg) scale(.86); opacity:0; } }
+
+.td-lado { display:flex; flex-direction:column; min-width:0; padding:44px 48px 36px; }
+.td-rota { display:flex; align-items:center; gap:12px; font-size:19px; font-weight:650; letter-spacing:-.02em; }
+.td-rota span:first-child { color:var(--suave); }
+.td-rota svg { width:26px; height:14px; fill:none; stroke:var(--luz); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.td-hoje { display:flex; align-items:flex-end; gap:16px; margin-top:26px !important; }
+.td-hoje strong { font-size:112px; font-weight:600; line-height:.8; letter-spacing:-.068em; font-variant-numeric:lining-nums; white-space:nowrap; }
+.td-hoje i { font-style:normal; font-size:.5em; font-weight:500; letter-spacing:0; vertical-align:.62em; margin-inline-end:.05em; color:var(--suave); }
+.td-hoje small { font-size:.42em; font-weight:600; letter-spacing:-.04em; vertical-align:.93em; margin-inline-start:.06em; }
+.td-hoje span { padding-bottom:1px; font-size:19px; font-weight:600; line-height:1.25; letter-spacing:-.02em; }
+.td-hoje span em { display:block; font-style:normal; font-weight:500; font-size:16px; letter-spacing:0; color:var(--suave); }
+.td-conta { margin:34px 0 0; border-top:1px solid var(--fio); }
+.td-conta div { display:flex; justify-content:space-between; gap:20px; padding:15px 0; border-bottom:1px solid var(--fio); font-size:17px; font-weight:500; letter-spacing:-.01em; }
+.td-conta dt { min-width:0; } .td-conta dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.td-conta small { display:block; margin-top:3px; font-size:15px; letter-spacing:0; color:var(--suave); }
+.td-conta div[data-menos] dd { color:var(--luz); }
+.td-creditos { margin-top:26px; }
+.td-creditos p { display:flex; justify-content:space-between; align-items:baseline; gap:16px; font-size:17px; font-weight:650; letter-spacing:-.02em; }
+.td-creditos p b { font-size:26px; font-weight:650; letter-spacing:-.04em; color:var(--luz); }
+.td-barra { position:relative; height:12px; margin-top:12px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; }
+.td-barra i { position:absolute; inset-block:0; inset-inline-start:0; border-radius:99px; }
+.td-barra i:first-child { width:100%; background:linear-gradient(90deg,#c98a3e,#f3b66a 62%,#ffd9a0); box-shadow:0 0 26px rgba(243,182,106,.55); animation:td-enche 1.1s cubic-bezier(.2,.8,.2,1) .35s both; }
+.td-barra i:last-child { width:var(--ja); background:#eef1f3; box-shadow:4px 0 0 #0b0f11; }
+@keyframes td-enche { from { width:var(--ja); } }
+.td-escala { display:flex; justify-content:space-between; margin-top:9px !important; font-size:15px !important; font-weight:500 !important; letter-spacing:0 !important; color:var(--suave); }
+.td-depois { margin-top:22px !important; font-size:16px; line-height:1.45; color:var(--suave); }
+.td-hoje span em { white-space:nowrap; }
+.td-depois b { font-weight:650; color:#eef1f3; }
+.td-acoes { display:flex; align-items:center; gap:10px; margin-top:auto; padding-top:28px; }
+.td-acoes button { min-height:62px; padding:12px 28px; border:0; border-radius:999px; font:700 18px/1.2 Manrope,"Segoe UI",Arial,sans-serif; letter-spacing:-.02em; cursor:pointer; }
+.td-paga { flex:1; background:var(--luz); color:#0a0d0f; box-shadow:0 0 60px -14px var(--luz); }
+.td-fica { background:rgba(255,255,255,.09); color:#eef1f3; white-space:nowrap; }
+
+@media (max-width:760px) {
+  .td { inset:auto 0 0; margin:0; width:100%; max-height:96dvh; display:flex; flex-direction:column; border-radius:30px 30px 0 0; }
+  .td-palco { flex:0 0 auto; min-height:0; height:252px; -webkit-mask-image:linear-gradient(#000 74%,transparent); mask-image:linear-gradient(#000 74%,transparent); }
+  .td-leque { inset:22px 0 -34px; } .td-carta { border-radius:18px; height:min(96cqh,64cqw); }
+  .td-lado { padding:0 22px calc(18px + env(safe-area-inset-bottom)); margin-top:-6px; }
+  .td-rota { font-size:17px; } .td-hoje { margin-top:18px !important; gap:12px; } .td-hoje strong { font-size:80px; } .td-hoje span { font-size:17px; } .td-hoje span em { font-size:15px; }
+  .td-conta { margin-top:22px; } .td-conta div { padding:12px 0; font-size:16px; } .td-conta small { font-size:14px; }
+  .td-creditos { margin-top:18px; } .td-creditos p { font-size:16px; } .td-creditos p b { font-size:23px; }
+  .td-depois { margin-top:16px !important; font-size:15px; }
+  .td-acoes { flex-direction:column; gap:4px; padding-top:20px; } .td-acoes button { width:100%; min-height:58px; font-size:17px; } .td-fica { background:none; min-height:46px !important; color:var(--suave); }
+}
+@media (prefers-reduced-motion:reduce) { .td-carta[data-nova],.td-barra i:first-child { animation:none; } }
+</style>
+</head>
+<body>
+<div class="fundo"></div>
+<section class="td" role="dialog" aria-modal="true" aria-label="Switch to Studio">
+  <div class="td-palco"><div class="td-leque" id="leque"></div></div>
+  <div class="td-lado">
+    <p class="td-rota"><span>Creator</span><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7h23M18 1l6 6-6 6"/></svg><span>Studio</span></p>
+    <p class="td-hoje"><strong><i>$</i>29<small>50</small></strong><span>today<em>New month starts now</em></span></p>
+    <dl class="td-conta">
+      <div><dt>Studio, one month</dt><dd>$39.00</dd></div>
+      <div data-menos><dt>Unused part of Creator<small>You used 75 of 150 credits this month</small></dt><dd>−$9.50</dd></div>
+    </dl>
+    <div class="td-creditos" style="--ja:23.4%">
+      <p><span>Credits added now</span><b>+245</b></p>
+      <div class="td-barra"><i></i><i></i></div>
+      <p class="td-escala"><span>You have 75</span><span>320 in total</span></p>
+    </div>
+    <p class="td-depois">Next payment: <b>$39.00</b> on <b>January 26, 2027</b>. Cancel anytime.</p>
+    <div class="td-acoes"><button class="td-paga">Pay $29.50 and switch</button><button class="td-fica">Keep Creator</button></div>
+  </div>
+</section>
+<script>
+const filmes = ['farol','navio','menina','surfe','vulcao','robo','aguia','mergulho','penhasco'], total = filmes.length, tinha = 4
+document.getElementById('leque').innerHTML = filmes.map((f, i) => {
+  const lado = i % 2 ? 1 : -1, volta = Math.ceil(i / 2), voltas = Math.ceil((total - 1) / 2), giro = i ? lado * volta * 19 / voltas : 0, x = i ? lado * volta * 21 / voltas : 0
+  return `<div class="td-carta" ${i >= tinha || i === 0 ? `data-nova style="--n:${i === 0 ? 6 : i - tinha};` : 'style="'}z-index:${total - i};--giro:${giro}deg;--x:${x}%;--claro:${i ? Math.max(.5, .86 - i * .045) : 1}"><img src="/home-zero/ideias/${f}.webp" alt=""></div>`
+}).join('')
+</script>
+</body>
+</html>
