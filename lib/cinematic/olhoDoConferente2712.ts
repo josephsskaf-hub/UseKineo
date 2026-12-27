@@ -146,7 +146,7 @@ export function decidirOlho2712(v: VistoPeloOlho2712, c: CenaDoOlho2712, corpoPr
 
 // ═══ Quem olha ═══
 /** A chave: 'off' = o conferente de sempre, byte a byte; 'casa' = só a conta da casa; 'public' = todas. */
-export const OLHO_QUE_ENXERGA_2712: 'off' | 'casa' | 'public' = 'casa'
+export const OLHO_QUE_ENXERGA_2712: 'off' | 'casa' | 'public' = 'public'
 export const olhoLigado2712 = (casa: boolean, chave: 'off' | 'casa' | 'public' = OLHO_QUE_ENXERGA_2712): boolean => chave === 'public' || (chave === 'casa' && casa)
 /** O que a rota soma à entrada do conferente. No anúncio (`mesmoRosto`) a segunda imagem é o rosto do ator, e a pergunta é outra: fica com o de sempre até ser medido. */
 export const comOlho2712 = (casa: boolean, e: { mesmoRosto?: boolean; folhas?: readonly FolhaDoOlho2712[] } = {}): { olho?: OlhoDoCritico2712; folhas?: readonly FolhaDoOlho2712[] } => (olhoLigado2712(casa) && !e.mesmoRosto ? { olho: olhoDoConferente2712, ...(e.folhas?.length ? { folhas: e.folhas } : {}) } : {})
