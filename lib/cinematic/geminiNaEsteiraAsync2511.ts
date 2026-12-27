@@ -15,7 +15,7 @@ import { ehModeloGeminiDoGratis } from '@/lib/cinematic/trialOmni0212' // KINEO-
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // [revisora 25/11, conserto 1]
 import { writeServerEvent } from '@/lib/serverEvents'
 import { reservarKling4DaPorta0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
-import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
+import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
 
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim; now?: number }
 type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' /* KINEO-DIALOGO-VIRA-FALA-2412 */; claim: CinematicClaim; url?: string }
@@ -26,7 +26,7 @@ export type DepsDoGemini = {
   fallback?: typeof ensureKling4TrialFallback
   evento?: (metadata: Record<string, unknown>) => void
   kling4DaPorta?: (generationId: string) => Promise<boolean> // KINEO-FILME-15S-SEM-H3-0212 — só para o guardião
-  fotosNaQueda?: Parameters<typeof fazFotosNaQueda2712>[1] // SO-A-FOTO-QUE-VAI-2712 — só para o guardião
+  fotosNaQueda?: Parameters<typeof fazFotosNaQueda2712>[1] & { atrasadas?: string[] } // SO-A-FOTO-QUE-VAI-2712 — só para o guardião
 }
 
 /** O claim é de um filme que está no Gemini agora (o marcador e o modelo assinados dizem). */
@@ -92,13 +92,13 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }
   }
   // SO-A-FOTO-QUE-VAI-2712 — as fotos que só a reserva usa são feitas agora, por quem ganhou a vez, e com o Kling 4 já liberado. Falhou, ou não há o que fazer: o pedido guardado, igual
-  let entrada = guardada.input, fotosNaQueda: { pedidas: number; feitas: number; ms: number } | null = null
+  let entrada = guardada.input, fotosNaQueda: FotosNaQuedaNoEvento2712 | null = null
   const comFotos = lerReservaGuardada2712(marker.reserva_com_fotos_2712)
   if (comFotos) {
     const t0 = Date.now()
     try {
-      const feitas = await fazFotosNaQueda2712(comFotos.fotos, deps.fotosNaQueda ?? (await import('@/lib/cinematic/soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: args.userId, casa: comFotos.casa }))
-      entrada = reservaComFotos2712(guardada.input, comFotos.com, feitas); fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: feitas.size, ms: Date.now() - t0 }
+      const quem = deps.fotosNaQueda ?? (await import('@/lib/cinematic/soAFotoQueVaiServer2712')).fotosNaQuedaDeVerdade2712({ userId: args.userId, casa: comFotos.casa }), feitas = await fazFotosNaQueda2712(comFotos.fotos, quem)
+      entrada = reservaComFotos2712(guardada.input, comFotos.com, feitas); fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: feitas.size, ms: Date.now() - t0, ...(quem.atrasadas?.length ? { atrasadas: [...quem.atrasadas] } : {}) }
     } catch { entrada = guardada.input; fotosNaQueda = { pedidas: comFotos.fotos.length, feitas: 0, ms: Date.now() - t0 } }
   }
   let kid: string

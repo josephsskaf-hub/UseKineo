@@ -80,7 +80,7 @@ const NAO_NEGAM = ['a rather tall man in a red coat', 'menos de 30 anos, cabelo 
 async function suite(change) {
   const pares = change ? (Array.isArray(change[1]) ? change[1] : [[change[1], change[2]]]) : []
   const muda = (file, src) => change && file.replaceAll('\\', '/') === change[0] ? pares.reduce((t, [de, para]) => t.split(de).join(para), src) : src
-  const tipCom = (...fs) => load((file, src) => { const k = file.replaceAll('\\', '/'); const t = muda(k, src); return k === J ? fs.reduce((x, f) => f(x), t) : t })('@/' + J)
+  const tipCom = (...fs) => load((file, src) => { const k = file.replaceAll('\\', '/'); const t = muda(k, k === J ? src.replace("export const JUIZ_DA_FOLHA_2411: ModoJuizDaFolha2411 = 'off'", "export const JUIZ_DA_FOLHA_2411: ModoJuizDaFolha2411 = 'internal'") /* [CEO 27/12] desligado no código; aqui, a peça ligada na casa */ : src); return k === J ? fs.reduce((x, f) => f(x), t) : t })('@/' + J)
   const j = tipCom(), critico = load()('@/' + CRITICO)
   const route = muda(routeFile, local(routeFile)), routeBase = BASE_SRC[routeFile]
 

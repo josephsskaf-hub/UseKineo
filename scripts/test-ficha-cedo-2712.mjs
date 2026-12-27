@@ -17,7 +17,7 @@ const trecho = (r, de, ate) => { const i = r.indexOf(de), f = r.indexOf(ate, i);
 function A(rota = lf(ROTA)) {
   const js = trecho(rota, "    if (fotoComFichaLigada2612('cedo', ", '    let scenes: { description: string'), F = (nome, protagonista = false) => ({ nome, protagonista })
   const roda = (muda = {}, elenco = [F('Orin', true), F('the kite')]) => {
-    const pedidos = [], guardadas = [], cedo2712 = { pedidas: 0, usadas: 0 }, m = { casa: true, chaves: ['cedo', 'folha'], ...muda }
+    const pedidos = [], guardadas = [], cedo2712 = { pedidas: 0, usadas: 0, nulas: 0 }, m = { casa: true, chaves: ['cedo', 'folha'], ...muda }
     const escopo = { fotoComFichaLigada2612: (qual, casa) => m.chaves.includes(qual) && casa === true, contaDaCasaNoEnsaio2412: false, contaDaCasaExata2511: () => m.casa, user: { email: 'a@example.org' }, body: { dry_run: m.dry_run, original_idea: 'ideia' }, bancoProvaStills: false, hollywoodPath: false, wantsSora: false, CINEMATIC_ANCHOR_ENABLED: true, personagem: { ativo: true }, qualidadeFilme: { gerarFolha: true }, estrelaAtiva: false, qualidadeHerdada: null, privatePair: null, romanceAdulto: { ativo: false },
       fichaSemNomeLigada: () => 'sem-nome', FICHA_SEM_NOME_2511: 'on', deterministicSeed: (ref) => { assert.equal(ref, 'cobranca-1'); return 1000 }, billingReference: 'cobranca-1', portaCartoon0612: null, herancaPersonagem0612: null, personagemElenco: { elenco }, promptDaFolha: (f, look, semNome) => `${f.nome} | ${look} | ${semNome}${f.estilo ?? ''}`, travarEstiloDoElenco: (e, look, texto) => ({ elenco: e.map((f) => ({ ...f, estilo: ` | ${look} · ${texto}` })) }), textoDoPedido: (...x) => x.join('+'), prompt: 'roteiro', styleAnchor: 'look', aspectRequested: '9:16', cedo2712, chaveDaFolha,
       folhasCedo2712: { guardar: (k, p) => guardadas.push([k, p]) }, generateCinematicSceneStill: (p) => { pedidos.push(p); return Promise.resolve(img(p.scenePrompt.split(' |')[0])) }, ...(muda.escopo ?? {}) }
@@ -34,13 +34,13 @@ function A(rota = lf(ROTA)) {
 }
 // ═══ B ═══ o gerador de imagem deste filme
 async function B1(rota = lf(ROTA)) {
-  const js = trecho(rota, '    const folhasCedo2712 = novoCadernoDeFolhas', '    // O que muda no TEXTO da ficha')
+  const js = trecho(rota, '    const folhasCedo2712 = ', '    // O que muda no TEXTO da ficha')
   const monta = (gerar) => { const pedidos = [], r = new Function('novoCadernoDeFolhas', 'chaveDaFolha', 'gerarStillOuRetrato2612', 'casaExata0212', `${js}; return { pede: generateCinematicSceneStill, caderno: folhasCedo2712, cedo2712 }`)(novoCadernoDeFolhas, chaveDaFolha, async (p) => { pedidos.push(p); return gerar(pedidos.length) }, true); return { ...r, pedidos } }
   const P = (x = {}) => ({ scenePrompt: 'Orin', styleSuffix: '', seed: 7, pollWindowMs: 15000, aspect: '9:16', ...x })
   const m = monta((n) => img('n' + n)); m.caderno.guardar(chaveDaFolha(P()), m.pede(P())); assert.deepEqual(m.pedidos, [{ ...P(), casa2612: true }]); assert.equal(m.cedo2712.usadas, 0)
   assert.equal(await m.pede(P()), img('n1')); assert.deepEqual([m.pedidos.length, m.cedo2712.usadas], [1, 1], 'a mesma folha não é paga duas vezes'); assert.equal(await m.pede(P()), img('n2'), 'uma vez só')
   const outra = monta((n) => img('n' + n)); outra.caderno.guardar(chaveDaFolha(P()), outra.pede(P())); for (const x of [{ scenePrompt: 'Orin.' }, { seed: 8 }, { aspect: '16:9' }]) assert.notEqual(await outra.pede(P(x)), img('n1')); assert.equal(outra.cedo2712.usadas, 0, 'mudou uma letra: é outra folha')
-  for (const falha of [() => null, () => { throw new Error('fora do ar') }]) { const x = monta((n) => (n === 1 ? falha() : img('n' + n))); x.caderno.guardar(chaveDaFolha(P()), x.pede(P())); assert.equal(await x.pede(P()), img('n2'), 'a que falhou é pedida de novo'); assert.equal(x.pedidos.length, 2) }
+  for (const falha of [() => null, () => { throw new Error('fora do ar') }]) { const x = monta((n) => (n === 1 ? falha() : img('n' + n))); x.caderno.guardar(chaveDaFolha(P()), x.pede(P())); assert.equal(await x.pede(P()), img('n2'), 'a que falhou é pedida de novo'); assert.deepEqual([x.pedidos.length, x.cedo2712.usadas, x.cedo2712.nulas], [2, 0, 1]) }
 }
 
 // ═══ H ═══ o filme inteiro
@@ -57,17 +57,17 @@ const H = {
   // a folha sai antes das fotos, a voz começa antes de a primeira foto ser julgada, e o filme é o mesmo
   async igual(aRota) {
     const x = await filme(NADIA15, { aRota, ...MOCA }), y = await filme(NADIA15, { chaves: { cedo: 'off' }, ...MOCA }), plano = (q) => q.L.findIndex((r) => r.tipo === 'ia' && !/return its CAST/.test(JSON.stringify(r.corpo?.messages ?? '')))
-    assert.deepEqual(doFilme(x), doFilme(y)); assert.deepEqual(x.pedidos.map((p) => [p.nome, p.prompt]).sort(), y.pedidos.map((p) => [p.nome, p.prompt]).sort(), 'as mesmas imagens'); assert.deepEqual([x.cedo, y.cedo], [{ pedidas: 1, usadas: 1 }, null])
+    assert.deepEqual(doFilme(x), doFilme(y)); assert.deepEqual(x.pedidos.map((p) => [p.nome, p.prompt]).sort(), y.pedidos.map((p) => [p.nome, p.prompt]).sort(), 'as mesmas imagens'); assert.deepEqual([x.cedo, y.cedo], [{ pedidas: 1, usadas: 1, nulas: 0 }, null])
     assert.ok(x.folha[0] < plano(x) || x.folha[0] < x.fotos[0] - 5, 'a folha é pedida antes do planejamento: ' + [x.folha, plano(x), x.fotos]); assert.ok(x.folha[0] < y.folha[0]); assert.deepEqual([x.vozes.length, y.vozes.length], [1, 1], 'uma gravação da voz'); assert.ok(x.pedeVoz < x.fotos.at(-1) + 3 && x.pedeVoz < x.julga && y.pedeVoz > y.julga, 'a voz não espera as fotos: ' + [x.pedeVoz, x.julga, y.pedeVoz, y.julga])
   },
   // o plano mudou a ficha da pipa: a folha adiantada dela não entra no filme nem na tela, e a do urso é aproveitada
   async mudou(aRota) {
     const x = await filme(ORIN15, { aRota, ...URSO }), y = await filme(ORIN15, { chaves: { cedo: 'off' }, ...URSO }), semVez = (q) => JSON.parse(JSON.stringify(doFilme(q)).replace(/(folha-kite)-\d/g, '$1')), [antes, depois] = x.pedidos.filter((p) => /^folha-kite/.test(p.nome)), [deHoje] = y.pedidos.filter((p) => /^folha-kite/.test(p.nome))
-    assert.deepEqual(x.cedo, { pedidas: 2, usadas: 1 }); assert.notEqual(antes.prompt, depois.prompt); assert.equal(depois.prompt, deHoje.prompt, 'a que entra é a que seria pedida'); assert.deepEqual(semVez(x), semVez(y)); assert.ok(!JSON.stringify([x.motor, x.telas, x.refs, x.r.json]).includes('folha-kite-1'), 'a trocada não aparece em lugar nenhum')
+    assert.deepEqual(x.cedo, { pedidas: 2, usadas: 1, nulas: 0 }); assert.notEqual(antes.prompt, depois.prompt); assert.equal(depois.prompt, deHoje.prompt, 'a que entra é a que seria pedida'); assert.deepEqual(semVez(x), semVez(y)); assert.ok(!JSON.stringify([x.motor, x.telas, x.refs, x.r.json]).includes('folha-kite-1'), 'a trocada não aparece em lugar nenhum')
   },
   // a folha adiantada falhou no fornecedor: é pedida de novo, e o filme sai com ela
   async falhou(aRota) {
-    let n = 0; const x = await filme(NADIA15, { aRota, ...MOCA, quebra: (p) => RETRATO.test(p) && ++n === 1 }); assert.deepEqual(x.de('folha'), ['folha-nadia-1', 'folha-nadia-2']); assert.deepEqual([x.refs, x.motor[0].corpo.image_urls], [[['Nadia', 'folha-nadia-2']], [img('folha-nadia-2')]])
+    let n = 0; const x = await filme(NADIA15, { aRota, ...MOCA, quebra: (p) => RETRATO.test(p) && ++n === 1 }); assert.deepEqual(x.de('folha'), ['folha-nadia-1', 'folha-nadia-2']); assert.deepEqual(x.cedo, { pedidas: 1, usadas: 0, nulas: 1 }, 'a que voltou vazia não conta como usada'); assert.deepEqual([x.refs, x.motor[0].corpo.image_urls], [[['Nadia', 'folha-nadia-2']], [img('folha-nadia-2')]])
   },
   // a fala não coube e o filme para antes das fotos: o crédito volta inteiro, como antes. A folha adiantada não conta como envio do filme
   async parou(aRota) {
@@ -99,13 +99,13 @@ const MUTANTES = process.env.SO_ROTA ? [] : [
   muda('A', "fotoComFichaLigada2612('cedo', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && ", ''), ...CONDICAO.split(/ &&\s+/).map((c) => muda('A', CONDICAO, CONDICAO.replace(c, () => 'true'))), muda('A', "fotoComFichaLigada2612('cedo', !!contaDaCasaNoEnsaio2412 || ", "fotoComFichaLigada2612('cedo', "),
   muda('A', 'if (pronta(f)) return\n', '\n'), ...[[' && f.protagonista) ||', ') ||'], ['portaCartoon0612.urlFolhaPronta && f.pro', 'f.pro'], ['r.nome.toLowerCase() === f.nome.toLowerCase()', 'r.nome === f.nome']].map(([de, para]) => muda('A', PRONTA, PRONTA.replace(de, para))), muda('A', 'seed: (semente + 7_919 * (101 + i))', 'seed: (semente + 7_919 * (102 + i))'),
   muda('A', 'travarEstiloDoElenco(personagemElenco.elenco, styleAnchor, textoDoPedido(prompt, body.original_idea)).elenco.forEach((f, i) => {', 'personagemElenco.elenco.forEach((f, i) => {'),
-  muda('B', 'if (!cedo) return agora()\n', 'return agora()\n'), muda('B', 'cedo.catch(() => null).then((url) => url ?? agora())', 'cedo'), muda('B', 'cedo.catch(() => null).then(', 'cedo.then('), muda('B', 'folhasCedo2712.tomar(chaveDaFolha(pedido))', "folhasCedo2712.tomar(chaveDaFolha({ ...pedido, seed: 7 }))"),
+  muda('B', 'if (!cedo) return agora()\n', 'return agora()\n'), muda('B', 'if (url) { cedo2712.usadas++; return url } cedo2712.nulas++; return agora() })', 'cedo2712.usadas++; return url })'), muda('B', 'if (url) { cedo2712.usadas++; return url } cedo2712.nulas++;', 'cedo2712.usadas++; if (url) return url;'), muda('B', 'cedo.catch(() => null).then(', 'cedo.then('), muda('B', 'folhasCedo2712?.tomar(chaveDaFolha(pedido))', "folhasCedo2712?.tomar(chaveDaFolha({ ...pedido, seed: 7 }))"),
 ], vivos = []
 for (const [parte, t, de] of MUTANTES) { let caiu = false; try { await PARTES[parte](t) } catch { caiu = true } if (!caiu) vivos.push(`${parte}: ${de.slice(0, 90)}`) }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
 const DA_ROTA = [
   ['igual', "&& lerFolhas2612 && !falaAntes2612 && kling4TrialCandidate && scenes.length === 3", '&& false && kling4TrialCandidate && scenes.length === 3'], ['igual', 'if (typeof falaAoLado2712 !== \'undefined\' && falaAoLado2712) falaAntes2612 = await falaAoLado2712', 'if (false) falaAntes2612 = await falaAoLado2712'], ['voz', ' ? 1 : (seedanceShortFilm && verbatim && verbatimDoCliente2011 ? approvedShortPace({', ' ? 1 : (false ? approvedShortPace({'],
-  ['parou', 'cedo2712.pedidas++; folhasCedo2712.guardar(', 'providerSubmissionMayExist = true; cedo2712.pedidas++; folhasCedo2712.guardar('], ['cliente', "fotoComFichaLigada2612('cedo', casa2612) && lerFolhas2612 &&", 'true &&'], ['cliente', "fotoComFichaLigada2612('cedo', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && fotoComFichaLigada2612('folha', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && ", ''],
+  ['parou', 'cedo2712.pedidas++; folhasCedo2712?.guardar(', 'providerSubmissionMayExist = true; cedo2712.pedidas++; folhasCedo2712?.guardar('], ['cliente', "fotoComFichaLigada2612('cedo', casa2612) && lerFolhas2612 &&", 'true &&'], ['cliente', "fotoComFichaLigada2612('cedo', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && fotoComFichaLigada2612('folha', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && ", ''],
 ]
 const [de0, ate0] = (process.env.SO_MUT ?? '0-99').split('-').map(Number), daRota = process.env.SEM_ROTA || process.env.SO_CENA ? [] : DA_ROTA.slice(de0, ate0 + 1), deles = []
 for (const [parte, de, para] of daRota) { const t = lf(ROTA); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 90)); let caiu = false; try { await H[parte](t.replace(de, () => para)) } catch { caiu = true } if (!caiu) deles.push(`${parte}: ${de.slice(0, 90)}`) }
