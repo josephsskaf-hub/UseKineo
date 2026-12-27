@@ -1,0 +1,22 @@
+execucao 52074995972 · tipos success · montagem success
+
+## RESUMO
+total 119 · verdes 115 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+node scripts/test-gpt-5h-b-2026-09-24.mjs --mutant
+test-recarga-pagante-0111.mts
+node scripts/test-gpt-5h-c-2026-09-24.mjs --mutant
+node scripts/test-gpt-5h-a-2026-09-24.mjs --mutant
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
