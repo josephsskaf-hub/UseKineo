@@ -144,6 +144,14 @@ const cenas = {
       if (primeira === 'compra') { await manda(); igual(await m.conta(b), antes, nome + ': a vencida não mexe na conta'); assert.equal((await m.todos('select 1 from public.apple_subscriptions where user_id = $1', [b])).length, 1, nome) } assert.equal((await m.aviso('DID_RENEW', r)).body.state, 'granted', nome); if (primeira !== 'compra') await manda()
       igual((await m.conta(b)).slice(0, 2), fica, nome); await m.poe(b, 0); await m.em(m.hora.agora + 30 * DIA); ok(await m.aviso('DID_RENEW', m.renova(r)), nome); assert.equal(await m.saldo(b), fica[1] === 'filme' ? 40 : comprada < 0 ? 69 : 60, nome + ': a seguinte')
     }
+    // quem voltou a assinar e cujo comprovante só chegou vencido: a renovação entrega aquela venda, e o fim é o mesmo de quem recebeu em dia. Sem o comprovante, nada se adivinha
+    for (const [volta, perfil, emDia] of [[10 * DIA, {}, [120, 'segundo']], [10 * DIA, { credit_rule: 'segundo' }, [95, 'segundo']], [HORA, {}, [75, 'filme']]]) for (const chega of ['em dia', 'vencido', 'nunca']) {
+      const nome = 'voltou ' + j([volta, perfil, chega]); await m.em(VIRADA - 70 * DIA); const b = await m.pessoa(perfil), x = m.tx(b, 'starter'); ok(await m.app(x, b), nome); await m.em(VIRADA - 39 * DIA); ok(await m.aviso('EXPIRED', x, { sub: 'VOLUNTARY' }), nome); await m.poe(b, 35); await m.em(VIRADA + volta); const y = m.denovo(x, 'starter'); if (chega === 'em dia') ok(await m.app(y, b), nome)
+      await m.em(VIRADA + volta + 30 * DIA + HORA); const r = m.renova(y), antes = await m.conta(b); if (chega === 'vencido') for (const v of [await m.app(y, b), await m.aviso('SUBSCRIBED', y)]) { igual([v.status, v.body.state], [200, 'recorded'], nome); igual(await m.conta(b), antes, nome) } assert.equal((await m.aviso('DID_RENEW', r)).body.state, 'granted', nome)
+      igual((await m.conta(b)).slice(0, 2), chega === 'nunca' ? [perfil.credit_rule ? 69 : 40, perfil.credit_rule ?? 'filme'] : emDia, nome); await m.poe(b, 10); await m.em(m.hora.agora + 30 * DIA); ok(await m.aviso('DID_RENEW', m.renova(r)), nome); if (chega !== 'nunca') assert.equal(await m.saldo(b), emDia[1] === 'filme' ? 40 : 60, nome + ': a seguinte só completa')
+    }
+    // a subida de plano de um assinante antigo que chega vencida não é volta: ele continua por filme
+    { await m.em(VIRADA - 10 * DIA); const b = await m.pessoa({ video_credits: 0 }), x = m.tx(b, 'starter'); ok(await m.app(x, b), 'assina'); await m.em(VIRADA + 10 * DIA); const s = m.denovo(x, 'studio'); await m.em(VIRADA + 28 * DIA); await m.rotina(); assert.equal((await m.conta(b))[2], 'free'); await m.em(VIRADA + 41 * DIA); ok(await m.app(s, b), 'a subida vencida'); ok(await m.aviso('DID_RENEW', m.renova(s)), 'renova'); igual((await m.conta(b)).slice(0, 3), [320, 'filme', 'pro'], 'segue por filme') }
     // a compra por segundo que o banco recusa não muda a conta: devolvida antes de chegar, ou de um período mais velho que o de agora
     { await m.em(VIRADA + 20 * DIA); const b = await m.pessoa(), x = m.tx(b, 'starter'), antes = await m.conta(b); ok(await m.aviso('REFUND', { ...x, revocationDate: m.hora.agora }), 'devolvida antes'); for (const v of [await m.app(x, b), await m.aviso('SUBSCRIBED', x)]) igual([v.status, v.body.state], [200, 'recorded'], 'devolvida antes de chegar'); igual(await m.conta(b), antes)
       const c = await m.pessoa(), y = m.tx(c, 'starter'), antesC = await m.conta(c); await m.um("insert into public.apple_subscriptions (environment, original_transaction_id, user_id, product_id, plan, yearly, status, period_started_at, expires_at, last_transaction_id, last_signed_at) values ('Production', $1, $2, 'p', 'starter', false, 'expired', public.relogio() + interval '1 hour', public.relogio() + interval '2 hours', 'z', public.relogio()) returning 1 n", [y.originalTransactionId, c]); for (const v of [await m.app(y, c), await m.aviso('SUBSCRIBED', y)]) igual([v.status, v.body.state], [200, 'recorded'], 'de um período mais velho'); igual(await m.conta(c), antesC) }
@@ -188,7 +196,7 @@ const cenas = {
   },
 
   // a compra de teste e a de verdade não se misturam: enquanto a de verdade vive, a de teste não entra, nem sobe nem desce o plano; e o teste que já existia não derruba a de verdade
-  async testeEDeVerdade(m) {
+  async testeEDeVerdade(m, pg) {
     const S = { environment: 'Sandbox' }, lista = (id) => m.um("insert into public.apple_sandbox_accounts (user_id, expires_at) values ($1, public.relogio() + interval '200 days') returning 1 n", [id])
     for (const [real, teste] of [['starter', 'studio'], ['studio', 'starter'], ['creator', 'creator']]) {
       await m.em(VIRADA + 20 * DIA); const id = await m.pessoa({ credit_rule: 'segundo', video_credits: 0 }), nome = j([real, teste]); await lista(id); const v = m.tx(id, real); ok(await m.app(v, id), nome); const foto = await m.retrato(id)
@@ -202,6 +210,13 @@ const cenas = {
         const pago = [PLANO[real], true]; igual((await m.conta(b)).slice(2), pago, nome + ': o pago'); assert.equal((await m.aviso('DID_RENEW', m.renova(t))).body.state, 'recorded', nome + ': o teste não renova por cima'); if (fim === 'rotina') { await m.em(m.hora.agora + 8 * DIA); await m.rotina() } else { await m.em(m.hora.agora + 6 * MIN); ok(await m.aviso('EXPIRED', t), nome) } igual((await m.conta(b)).slice(2), pago, nome + ': o teste acabou')
         await m.em(VIRADA + 91 * DIA); ok(await m.aviso('EXPIRED', w, { sub: 'VOLUNTARY' }), nome); igual((await m.conta(b)).slice(2), ['free', false], nome + ': e o pago acaba no grátis'); igual(await m.um('select has_paid from public.profiles where id = $1', [b]), { has_paid: true })
       }
+      // o pago é devolvido com o teste ainda no prazo: não sobra plano nenhum, nem quando o teste vence
+      await m.em(VIRADA + 60 * DIA); const c = await m.pessoa({ credit_rule: 'segundo', video_credits: 0 }); await lista(c); const t = m.tx(c, teste, { ...S, expiresDate: m.hora.agora + HORA }); assert.equal((await m.app(t, c)).body.state, 'granted'); await m.em(m.hora.agora + MIN); const w = m.tx(c, real); ok(await m.app(w, c), nome); ok(await m.app(w, c), nome); await m.em(m.hora.agora + MIN); ok(await m.aviso('REFUND', { ...w, revocationDate: m.hora.agora }), nome); igual((await m.conta(c)).slice(2), ['free', false], nome + ': devolvido'); await m.em(m.hora.agora + 2 * HORA); ok(await m.aviso('EXPIRED', t), nome); igual((await m.conta(c)).slice(2), ['free', false], nome + ': e o teste venceu')
+    }
+    // assina no site, e o teste no meio: o plano do site volta quando o teste acaba, e não volta se o site o cancelou enquanto isso
+    for (const cancela of [false, true]) {
+      await m.em(VIRADA + 60 * DIA); const d = await m.pessoa({ plan: 'starter', is_pro: true, has_paid: true, stripe_subscription_id: 'sub_t' + cancela }); await lista(d); const t = m.tx(d, 'studio', { ...S, expiresDate: m.hora.agora + HORA }); assert.equal((await m.app(t, d)).body.state, 'granted'); igual((await m.conta(d)).slice(2), ['pro', true])
+      if (cancela) await pg.transaction(async (x) => { await x.exec('set local role service_role'); await x.query("update public.profiles set is_pro = false, plan = 'free', stripe_subscription_id = null where id = $1", [d]) }); await m.em(m.hora.agora + 2 * HORA); ok(await m.aviso('EXPIRED', t), 'o teste venceu'); igual((await m.conta(d)).slice(2), cancela ? ['free', false] : ['starter', true], 'plano do site ' + cancela)
     }
   },
 
@@ -357,16 +372,23 @@ const CONTRAPROVAS = [
   ['vale a hora em que o aviso chega', SRV, 'regraNaApple(conta, Date.parse(t.soldAt))', 'regraNaApple(conta, Date.now())', 'atrasada'],
   ['a renovação sem a compra conta pela hora dela', APPLY, "tx.transactionReason === 'RENEWAL' ? iso(tx.originalPurchaseDate) ?? started : started", 'started', 'atrasada'],
   ['a compra não leva a conta para a regra dela', TESTE, "      perform public.set_credit_rule_2612(p_user, 'segundo', jsonb_build_object('source', 'apple', 'reference', p_environment || '/' || p_transaction_id));\n", '      null;\n', 'atrasada'],
-  ['a compra vencida muda a conta', TESTE, " and v_regra = 'filme' and p_expires > now()\n", " and v_regra = 'filme'\n", 'atrasada'],
+  ['a compra vencida muda a conta', TESTE, "  v_entra := p_expires > now()\n", "  v_entra := true\n", 'atrasada'],
   ['a compra já devolvida muda a conta', TESTE, "    and not exists (select 1 from public.apple_grants where key = p_environment || '/' || p_transaction_id || '/0')\n", '', 'atrasada'],
   ['a compra de um período mais velho muda a conta', TESTE, ' or p_started < s.period_started_at)', ')', 'atrasada'],
-  ['a linha sem concessão conta como assinatura que renova', SRV, 'if (linha && dadas?.length) {', 'if (linha) {', 'atrasada'],
-  ['a renovação de quem nunca recebeu só completa o saldo', TESTE, "case when p_reason = 'RENEWAL' and not v_entregou then 'PURCHASE' else p_reason end", 'p_reason', 'atrasada'],
-  ['a primeira entrega se decide pelo que o servidor leu antes', TESTE, "case when p_reason = 'RENEWAL' and not v_entregou then", "case when p_reason = 'RENEWAL' and p_sold_by is not null then", 'viradaDoPeriodo'],
+  ['a linha sem concessão conta como assinatura que renova', SRV, 'if (linha && dadas?.length && !volta) {', 'if (linha && !volta) {', 'atrasada'],
+  ['a renovação de quem nunca recebeu só completa o saldo', TESTE, "case when p_reason = 'RENEWAL' and (v_volta or not v_entregou) then 'PURCHASE' else p_reason end", 'p_reason', 'atrasada'],
+  ['a primeira entrega se decide pelo que o servidor leu antes', TESTE, "case when p_reason = 'RENEWAL' and (v_volta or not v_entregou) then", "case when p_reason = 'RENEWAL' and p_sold_by is not null then", 'viradaDoPeriodo'],
+  ['a volta de quem recebeu vencido não fica anotada', TESTE, '      update public.apple_subscriptions set undelivered_rule = p_sold_by\n', '      update public.apple_subscriptions set undelivered_rule = null\n', 'atrasada'],
+  ['a subida atrasada de quem já assina conta como volta', TESTE, ' and user_id = p_user and p_started >= expires_at;', ' and user_id = p_user;', 'atrasada'],
+  ['a venda anotada se entrega duas vezes', TESTE, 'set undelivered_rule = null where environment = p_environment and original_transaction_id = p_original_id;', 'set updated_at = now() where environment = p_environment and original_transaction_id = p_original_id;', 'atrasada'],
+  ['o servidor não lê a venda anotada', SRV, 'decidida ?? volta ?? regraNaApple', 'decidida ?? regraNaApple', 'atrasada'],
+  ['a compra de verdade deixa o teste vivo', TESTE, "  if p_environment = 'Production' and v_entra then", '  if false then', 'testeEDeVerdade'],
+  ['a compra de verdade repetida encerra o teste', TESTE, "  if p_environment = 'Production' and v_entra then", "  if p_environment = 'Production' then", 'repetidaDeVerdade'],
+  ['o plano do site ressurge depois de cancelado', TESTE, "plan_before = case when v_pro and (select public.apple_other_links(p) from public.profiles p where p.id = p_user) <> '' then null else v_plano end", 'plan_before = v_plano', 'testeEDeVerdade'],
   ['a compra de teste entra em conta que paga de verdade', TESTE, "    if not found or exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment = 'Production' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)) then", '    if not found then', 'testeEDeVerdade'],
   ['a tela mostra a compra de teste a quem paga de verdade', TESTE, "      when exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment = 'Production' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)) then 'paying' end;", '      end;', 'testeEDeVerdade'],
   ['a compra de teste marca a conta como pagante', TESTE, '        update public.profiles set has_paid = v_pagou where id = p_user;\n', '', 'teste'],
-  ['o teste esquece o plano de antes', TESTE, '          update public.apple_sandbox_accounts set plan_before = v_plano, pro_before = v_pro where user_id = p_user;\n', '          null;\n', 'teste'],
+  ['o teste esquece o plano de antes', TESTE, "<> '' then null else v_plano end", "<> '' then null else null end", 'teste'],
   ['a subida no teste apaga a memória do plano', TESTE, '        if v_primeira then\n', '        if true then\n', 'teste'],
   ['acabou o teste e a conta não volta', TESTE, "when (new.environment = 'Sandbox' and new.status in", "when (new.environment = 'nunca' and new.status in", 'teste'],
   ['a volta do plano corre antes de a conta cair', TESTE, 'create constraint trigger apple_sandbox_back_2712 after update of status on public.apple_subscriptions deferrable initially deferred for each row', 'create trigger apple_sandbox_back_2712 after update of status on public.apple_subscriptions for each row', 'teste'],
@@ -429,6 +451,8 @@ const CONTRAPROVAS = [
 const extras = {
   // a validade que acaba entre a porta e a concessão: quem decide é o banco
   async validade(m) { await m.em(VIRADA + 20 * DIA); const id = await m.pessoa({ credit_rule: 'segundo' }); await m.um("insert into public.apple_sandbox_accounts (user_id, expires_at) values ($1, public.relogio() - interval '1 second') returning user_id", [id]); igual(await m.um("select public.grant_apple_purchase_2612($1, 'Sandbox', 'v1', 'v1', 'p', 'pro', false, 'PURCHASE', 320, public.relogio() - interval '1 minute', public.relogio() + interval '1 day', public.relogio(), 'segundo', 'segundo') r", [id]), { r: { state: 'recorded', reason: 'sandbox' } }) },
+  // o aviso repetido de uma compra de verdade que já acabou não encerra o teste de agora
+  async repetidaDeVerdade(m) { await m.em(VIRADA + 20 * DIA); const id = await m.pessoa({ credit_rule: 'segundo' }), real = m.tx(id, 'starter'); ok(await m.app(real, id), 'de verdade'); await m.em(m.hora.agora + 31 * DIA); ok(await m.aviso('EXPIRED', real, { sub: 'VOLUNTARY' }), 'acabou'); await m.um("insert into public.apple_sandbox_accounts (user_id, expires_at) values ($1, public.relogio() + interval '90 days') returning 1 n", [id]); assert.equal((await m.app(m.tx(id, 'studio', { environment: 'Sandbox' }), id)).body.state, 'granted'); for (const r of [await m.app(real, id), await m.aviso('SUBSCRIBED', real)]) ok(r, 'repetida'); igual((await m.conta(id)).slice(2), ['pro', true], 'o teste segue') },
   // quem já comprou de verdade tem o teto do teste inteiro
   async tetoSeparado(m) { await m.em(VIRADA + 20 * DIA); const id = await m.pessoa({ credit_rule: 'segundo', video_credits: 0 }), real = m.tx(id, 'studio'); ok(await m.app(real, id), 'de verdade'); await m.um("insert into public.apple_sandbox_accounts (user_id, counted_from, expires_at) values ($1, public.relogio() - interval '1 day', public.relogio() + interval '90 days') returning user_id", [id]); await m.em(m.hora.agora + 31 * DIA); ok(await m.aviso('EXPIRED', real, { sub: 'VOLUNTARY' }), 'acabou'); assert.equal((await m.app(m.tx(id, 'studio', { environment: 'Sandbox' }), id)).body.state, 'granted') },
 }

@@ -25,7 +25,8 @@ with f as (
 select item, case when ok then 'certo' else 'falta' end as estado from (values
   ('01. a lista das contas de teste: ninguém mexe direto, nem o servidor', exists (select 1 from t where relname = 'apple_sandbox_accounts' and fechada)),
   ('02. a janela do revisor: ninguém mexe direto, nem o servidor', exists (select 1 from t where relname = 'apple_review_window' and fechada)),
-  ('03. a compra troca a regra, confere a lista e o teto na mesma transação', exists (select 1 from f where proname = 'grant_apple_purchase_2612' and prosecdef and caminho and fechada and servidor and prosrc ~ 'apple_sandbox_accounts where user_id = p_user and expires_at > ' and prosrc ~ 'KNCAP' and prosrc ~ 'perform public\.set_credit_rule_2612')),
+  ('03. a compra troca a regra, confere a lista e o teto na mesma transação', exists (select 1 from f where proname = 'grant_apple_purchase_2612' and prosecdef and caminho and fechada and servidor and prosrc ~ 'apple_sandbox_accounts where user_id = p_user and expires_at > ' and prosrc ~ 'KNCAP' and prosrc ~ 'perform public\.set_credit_rule_2612')
+    and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'apple_subscriptions' and column_name = 'undelivered_rule')),
   ('04. as portas são do servidor; abrir a janela, só a equipe; a volta do plano ligada', (select count(*) = 2 and bool_and(prosecdef and caminho and fechada and servidor) from f where proname in ('apple_sandbox_account_2712', 'apple_refill_month_2712'))
     and (select count(*) = 3 and bool_and(prosecdef and caminho and fechada and not servidor) from f where proname in ('apple_review_open_2712', 'apple_sandbox_used_2712', 'apple_sandbox_back_2712'))
     and exists (select 1 from pg_trigger where tgrelid = 'public.apple_subscriptions'::regclass and tgname = 'apple_sandbox_back_2712' and tgenabled in ('O', 'A'))),
