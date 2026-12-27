@@ -172,7 +172,7 @@ export default function PricingCards({
       setSwitching(tier)
       setSwitchNotice(null)
       void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'generate_step_1' })
-      const result = await confirmAndSwitchBusiness({ tier, planName: name, ref: planSwitch.ref, confirm: (text) => typeof window === 'undefined' || window.confirm(text) })
+      const result = await confirmAndSwitchBusiness({ tier, planName: name, ref: planSwitch.ref, ui, confirm: (text) => typeof window === 'undefined' || window.confirm(text) })
       setSwitching(null)
       if (result.status === 'cancelled') return
       if (result.status === 'done') setPlanSwitch({ ...planSwitch, tier: result.tier })
