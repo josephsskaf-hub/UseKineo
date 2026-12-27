@@ -3,11 +3,11 @@
 // Os 3 casos reais de 11/12 (narração como foi): a70e1fd3 Nvidia ("The story is far from over…"), a70e1fd3 Rajab ("Remember, Rajab is
 // sacred, but distinguish…") e 34d687f4 Leo (o poema sem ponto final). Mecânico: zero modelo, zero rede, zero gasto.
 // 'off' = a base byte a byte (git show), mais a regra de fotos de 0d847b7f7.
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { withPhotoInstruction } from './test-support/photo-instruction-1812.mjs'
 
-const BASE = '36566e0f0' // a escrita v3 (KINEO-ESCRITA-V3-1112), de que este ramo nasce
+const BASE = '36566e0f0e1b657cd490a69ba129f5a0d31fde32' // a escrita v3 (KINEO-ESCRITA-V3-1112), de que este ramo nasce
 let ok = 0
 const falhas = []
 const checa = (nome, cond) => { if (cond) { ok++; console.log('  ok  ' + nome) } else { falhas.push(nome); console.log('  FALHA ' + nome) } }
@@ -16,11 +16,32 @@ const MOD_CENA = 'lib/cinematic/cenaComAcao1112.ts'
 const MOD_MULTI = 'lib/cinematic/omniMultiBloco0612.ts'
 const MOD_LONGO = 'lib/cinematic/omniLongoContinuidade0912.ts'
 const MOD_KIDS = 'lib/kidsCartoon/kidsCartoon.ts'
-const carrega = (alvo, muts = {}, base = false) => createOfflineLoader({
+// Congele apenas as provas históricas. Nenhuma divergência de git show
+// pode cair silenciosamente no código atual. O teste vivo usa uma segunda
+// referência, com as chamadas das chaves substituídas por false no consumidor.
+const ENTREGA = 'cfb649c53a704a4649f919c6d836f2bd281bdda5'
+const cacheHistorico = new Map()
+const historico = (rev, rel) => {
+  const chave = rev + ':' + rel
+  if (!cacheHistorico.has(chave)) {
+    const raw = execFileSync('git', ['show', chave], { encoding: 'utf8', maxBuffer: 64 << 20 })
+    cacheHistorico.set(chave, raw.replace(/\r\n/g, '\n'))
+  }
+  return cacheHistorico.get(chave)
+}
+const cortaChamadas = (nome, total) => (t) => {
+  const chamada = nome + '()'
+  if (t.split(chamada).length !== total + 1) throw Error('Mudou o consumidor de ' + nome)
+  return t.split(chamada).join('false')
+}
+const SEM_CAMINHO = {
+  [MOD_MULTI]: cortaChamadas('cenaComAcaoLigada1112', 2),
+  [MOD_LONGO]: cortaChamadas('fimFilmavelLigado1112', 2),
+}
+const carrega = (alvo, muts = {}, rev = null) => createOfflineLoader({
   globals: { AbortController, setTimeout, clearTimeout },
   source: (rel, text) => {
-    let t = text.replace(/\r\n/g, '\n')
-    if (base) { try { t = execSync(`git show ${BASE}:${rel}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).replace(/\r\n/g, '\n') } catch { /* arquivo novo */ } }
+    const t = rev ? historico(rev, rel) : text.replace(/\r\n/g, '\n')
     return muts[rel] ? muts[rel](t) : t
   },
 })(alvo)
@@ -96,6 +117,21 @@ const FILMAVEIS = [
   'The story of the fisherman begins on a cold pier at sunrise.',
 ]
 
+// Compare a interface atual inteira e confira separadamente a instrução
+// fotográfica em cada bloco. Há instruções novas depois da nota de 18/12.
+const mesmosPrompts = (a, b, fotos = 0) => {
+  const lista = p => p.blocos.map(x => x.input.prompt)
+  const texto = lista(a)
+  const nota = withPhotoInstruction('\n', fotos).trim()
+  return texto.length > 0 && JSON.stringify(texto) === JSON.stringify(lista(b)) &&
+    (!fotos || texto.every(t => t.split('\n')[0].split(nota).length === 2))
+}
+// Reproduz o par exato de 11/12 antes de alterações independentes de câmera,
+// memória visual e fotografia. Os mutantes continuam rodando no código atual.
+const MBhistorico = carrega(MOD_MULTI, DESLIGA, ENTREGA)
+const MBantes = carrega(MOD_MULTI, {}, BASE)
+const MBreferencia = carrega(MOD_MULTI, SEM_CAMINHO)
+
 async function bateria(muts = {}) {
   const C = carrega(MOD_CENA, muts)
   const MB = carrega(MOD_MULTI, muts)
@@ -103,7 +139,6 @@ async function bateria(muts = {}) {
   const K = carrega(MOD_KIDS, muts)
   const MBoff = carrega(MOD_MULTI, { ...muts, ...DESLIGA })
   const Loff = carrega(MOD_LONGO, { ...muts, ...DESLIGA })
-  const MBbase = carrega(MOD_MULTI, {}, true)
   const r = {}
   const ultima = (narr) => L.ultimaFraseNarrada0912(MB.frasesDeAcaoDaCena0612(narr))
 
@@ -145,15 +180,17 @@ async function bateria(muts = {}) {
   const narrMara = VERSOS_MARA.join(' ')
   const cenasMara = VERSOS_MARA.map((v) => ({ prompt: `Photoreal film. Depict this exact action and setting: ${v} Mouth closed, no speaking.`, voiceover: v, seconds: 9 }))
   const REFS_MARA = [{ url: 'https://v3b.fal.media/files/b/mara.jpg', tipo: 'humano', descricao: 'Mara' }]
-  const iguais = (a, b, fotosNaBase = 0) => JSON.stringify(a.blocos.map((x) => x.input.prompt)) ===
-    JSON.stringify(b.blocos.map((x) => withPhotoInstruction(x.input.prompt, fotosNaBase)))
+  const iguais = mesmosPrompts
   r.F8_fim_filmavel_igual_a_antes = iguais(monta(MB, cenasMara, narrMara, []), monta(MBoff, cenasMara, narrMara, [])) && iguais(monta(MB, cenasMara, narrMara, REFS_MARA), monta(MBoff, cenasMara, narrMara, REFS_MARA))
   const curta = 'She lit the wick herself and the beam swept out over the black water.'
   const pfCurta = 'Photoreal film. A lighthouse on a cliff at night. Mara (<IMAGE_REF_0>) clearly visible in the foreground. Mouth closed, no speaking.'
   r.F8c_frase_curta_igual_a_antes = L.planoFinalComUltimaFrase0912(pfCurta, curta, 512) === Loff.planoFinalComUltimaFrase0912(pfCurta, curta, 512)
-  r.F12_off_igual_a_base = iguais(monta(MBoff, cenasDaFala(MBoff, NVIDIA), NVIDIA, []), monta(MBbase, cenasDaFala(MBbase, NVIDIA), NVIDIA, []))
-    && iguais(monta(MBoff, cenasDaFala(MBoff, RAJAB), RAJAB, []), monta(MBbase, cenasDaFala(MBbase, RAJAB), RAJAB, []))
-    && iguais(monta(MBoff, cenasLeo, POEMA, REFS_LEO), monta(MBbase, cenasLeo, POEMA, REFS_LEO), REFS_LEO.length)
+  r.F12_off_igual_a_base = iguais(monta(MBoff, cenasDaFala(MBoff, NVIDIA), NVIDIA, []), monta(MBreferencia, cenasDaFala(MBreferencia, NVIDIA), NVIDIA, []))
+    && iguais(monta(MBoff, cenasDaFala(MBoff, RAJAB), RAJAB, []), monta(MBreferencia, cenasDaFala(MBreferencia, RAJAB), RAJAB, []))
+    && iguais(monta(MBoff, cenasLeo, POEMA, REFS_LEO), monta(MBreferencia, cenasLeo, POEMA, REFS_LEO), REFS_LEO.length)
+  r.F12b_historico = iguais(monta(MBhistorico, cenasDaFala(MBhistorico, NVIDIA), NVIDIA, []), monta(MBantes, cenasDaFala(MBantes, NVIDIA), NVIDIA, []))
+    && iguais(monta(MBhistorico, cenasDaFala(MBhistorico, RAJAB), RAJAB, []), monta(MBantes, cenasDaFala(MBantes, RAJAB), RAJAB, []))
+    && iguais(monta(MBhistorico, cenasLeo, POEMA, REFS_LEO), monta(MBantes, cenasLeo, POEMA, REFS_LEO))
   return { r, fimNv, fimRj, fimLeo: ultimoPlano(monta(MB, cenasLeo, POEMA, REFS_LEO)) }
 }
 

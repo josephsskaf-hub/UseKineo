@@ -7,6 +7,7 @@
 //       cena fundida só com a pista de cada seção e a frase ficava fora das duas. Agora ela vai à metade cuja fala cita o sujeito.
 // Executa o código REAL offline (resposta do modelo gravada no fetch), com os textos REAIS do filme e controles que não podem mudar. Mutantes no fim.
 import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { createHash } from 'node:crypto'
 import { SUJEITO_FALA_SEGUINTE_1711, semSujeitoFalaSeguinte1711 } from './test-support/desfaz-sujeito-fala-seguinte-1711.mjs'
@@ -208,9 +209,20 @@ checa('C a rota continua chamando o passo nas duas estradas e o plano por seçã
 const srcS = lf(fs.readFileSync(SU, 'utf8')), srcQ = lf(fs.readFileSync(QP, 'utf8'))
 // R — recibo exato [TRAVA 8.2]: desfazer esta entrega devolve a base do recibo; edição desconhecida não é desfeita; a cadeia antiga (avião não vira carro, 03/11) volta a casar
 const sha = (t) => createHash('sha256').update(lf(t)).digest('hex')
+// O recibo de novembro compara as duas árvores realmente revisadas. A rota atual
+// tem mudanças independentes e continua exercitada acima e abaixo desta prova.
+const ENTREGA = 'bf13b0031bb80c39b4d6f96fc9303ba7d827386a'
+const recibo = (sha, f) => lf(execFileSync('git', ['show', sha + ':' + f], { encoding: 'utf8', maxBuffer: 64 << 20 }))
 const R = SUJEITO_FALA_SEGUINTE_1711.scope
 const ROTA = 'app/api/generate-video-cinematic/route.ts'
-checa('R o recibo cobre os 3 arquivos e desfaz exato', Object.keys(R).sort().join() === [SU, QP, ROTA].sort().join() && sha(semSujeitoFalaSeguinte1711(srcS, SU)) === R[SU].beforeSha256 && sha(semSujeitoFalaSeguinte1711(srcQ, QP)) === R[QP].beforeSha256 && sha(semSujeitoFalaSeguinte1711(rota, ROTA)) === R[ROTA].beforeSha256)
+checa('R o recibo cobre os 3 arquivos e desfaz exato', Object.keys(R).sort().join() === [SU, QP, ROTA].sort().join() && [SU, QP, ROTA].every(file => {
+  const original = recibo(SUJEITO_FALA_SEGUINTE_1711.base, file)
+  const revisado = recibo(ENTREGA, file)
+  const mutante = revisado + '\n// edição desconhecida'
+  return sha(original) === R[file].beforeSha256 && sha(revisado) === R[file].afterSha256 &&
+    semSujeitoFalaSeguinte1711(revisado, file) === original &&
+    semSujeitoFalaSeguinte1711(mutante, file) === mutante
+}))
 // (a) volta 2 — a ficha não recebe o sujeito da frase seguinte: a função e a fiação na rota (depois de guardar o sujeito, antes de refazer o plano)
 const e3 = provasFicha(carrega(SU))
 checa(`(a) o sujeito da frase seguinte não alimenta a ficha; baleias iguais; pedido e 1ª frase como sempre${e3.length ? ': ' + e3.join(' · ') : ''}`, e3.length === 0)

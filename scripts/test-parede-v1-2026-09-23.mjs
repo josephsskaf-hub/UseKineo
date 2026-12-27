@@ -139,7 +139,7 @@ const SC = semComentarios(norm('app/(dashboard)/studio/StudioClient.tsx'))
 const studioOffer = '<DfyOfferCard prompt={prompt} userId={null} email={null} source="studio_cockpit" />'
 function studioOfferBeforeGenerate(source) {
   const card = source.indexOf(studioOffer)
-  const generate = source.indexOf('<button type="button" onClick={generate} disabled={!prompt.trim() || limit.over')
+  const generate = source.indexOf('<button type="button" onClick={generate} disabled={!!reviewParent && !reviewConfirmed || !prompt.trim() || limit.over || linkOnlyInput')
   return /import DfyOfferCard from '@\/components\/DfyOfferCard'/.test(source) &&
     source.split(studioOffer).length === 2 && card >= 0 && generate > card &&
     !/<\/(?:form|section|main)>/.test(source.slice(card, generate))
@@ -156,11 +156,13 @@ check('(8a) WALL_V1_RESUME_PATH é /studio/create?resume=wall_v1', /export const
 check('(8b) checkoutSuccessResumeHref leva intent_campaign=checkout_success_resume_v1',
   /CHECKOUT_SUCCESS_RESUME_INTENT_CAMPAIGN = 'checkout_success_resume_v1'/.test(WALL) && /return `\$\{WALL_V1_RESUME_PATH\}&intent_campaign=\$\{CHECKOUT_SUCCESS_RESUME_INTENT_CAMPAIGN\}`/.test(WALL))
 check('(8c) a tela de sucesso lê o rascunho com o leitor do módulo (readCardEntryDraft)',
-  /readCardEntryDraft\(sessionStorage\.getItem\(CARD_ENTRY_DRAFT_KEY\), Date\.now\(\)\)/.test(SUCCESS_CODIGO))
-check('(8d) só rascunho FRESCO com texto arma o CTA', /if \(draft && draft\.fresh && draft\.prompt\)/.test(SUCCESS_CODIGO))
+  /import \{ CARD_ENTRY_DRAFT_KEY, checkoutFilmDraftSummary \} from '@\/lib\/growth\/cardEntryResumeDraft'/.test(SUCCESS_CODIGO) &&
+  /const draft = checkoutFilmDraftSummary\(sessionStorage\.getItem\(CARD_ENTRY_DRAFT_KEY\), Date\.now\(\)\)/.test(SUCCESS_CODIGO) &&
+  /const draft = readCardEntryDraft\(raw, now, owner\)\s+return draft\?\.fresh \? \{ engine: draft\.engine, mode: draft\.mode, duration: draft\.duration \} : null/.test(semComentarios(norm('lib/growth/cardEntryResumeDraft.ts'))))
+check('(8d) só rascunho FRESCO com texto arma o CTA', /if \(draft\) setFreshDraft\(draft\)/.test(SUCCESS_CODIGO) && (SUCCESS_CODIGO.match(/setFreshDraft\(/g) ?? []).length === 1)
 check('(8e) o CTA principal vira "Back to your script →" e o destino é o resume da parede',
   // KINEO-VERSAO-60S-2026-10-13 — reancorado: o CTA ganhou o ramo film60Pending na frente; o par da parede segue exigido igual.
-  /\{film60Pending \? 'Make the 60-second version →' : freshDraft \? 'Back to your script →' : 'Go to Generate Video'\}/.test(SUCCESS) && /if \(freshDraft\) destination = checkoutSuccessResumeHref\(\)/.test(SUCCESS_CODIGO))
+  /: film60Pending \? 'Make the 60-second version →' : freshDraft \? 'Back to your script →' : 'Go to Generate Video'\}/.test(SUCCESS) && /if \(freshDraft\) destination = checkoutSuccessResumeHref\(\)/.test(SUCCESS_CODIGO))
 check('(8f) checkout_success_resume_offered com engine/mode/duration, uma vez',
   /checkout_success_resume_offered', \{\n\s+version: WALL_V1_VERSION,\n\s+engine: freshDraft\.engine,\n\s+mode: freshDraft\.mode,\n\s+duration: freshDraft\.duration,/.test(SUCCESS) && /resumeOfferedEventSent\.current = true/.test(SUCCESS))
 check('(8g) o caminho antigo card_entry segue no arquivo (trava da outra pista) e sem create_intent na volta',
@@ -209,6 +211,23 @@ function loadTs(rel, deps = {}) {
   )
   return module.exports
 }
+// A confirmação lê apenas metadados. Exercita o leitor real com o mesmo TTL, inclusive no limite.
+const draftReader = loadTs('lib/growth/cardEntryResumeDraft.ts', {
+  '@/lib/cinematic/filmVoice2511': { voiceModeFields: () => ({}) },
+  '@/lib/cinematic/characterVoiceAvailable': { previewStyle: () => undefined },
+  '@/lib/aspect': { normalizeAspect: () => undefined },
+  '@/lib/textLanguage': { narrationLanguage: () => undefined },
+})
+const nowForDraft = 1700000000000
+const checkoutSummary = (prompt, age = 0) => draftReader.checkoutFilmDraftSummary(
+  JSON.stringify({ prompt, at: nowForDraft - age, mode: 'cinematic_ai', engine: 'seedance', duration: 60 }), nowForDraft)
+check('(8d.1) texto e TTL válido, só os metadados chegam à tela de sucesso',
+  JSON.stringify(checkoutSummary('  film idea  ', draftReader.CARD_ENTRY_DRAFT_TTL_MS - 1)) ===
+    JSON.stringify({ engine: 'seedance', mode: 'cinematic_ai', duration: 60 }))
+check('(8d.2) não arma a retomada sem texto, com texto vencido, ou em JSON inválido',
+  checkoutSummary('   ') === null && checkoutSummary(undefined) === null &&
+  checkoutSummary('film idea', draftReader.CARD_ENTRY_DRAFT_TTL_MS) === null &&
+  draftReader.checkoutFilmDraftSummary('{', nowForDraft) === null)
 const engineLabel = loadTs('lib/engineLabel.ts', {
   './cinematic/geminiNaEsteiraChave2511': loadTs('lib/cinematic/geminiNaEsteiraChave2511.ts'),
 })
@@ -217,8 +236,8 @@ const wall = loadTs('lib/growth/wallV1.ts', { '@/lib/engineLabel': engineLabel }
 check('[B1] wallV1Title: 6 primeiras palavras entre aspas, com reticências',
   wall.wallV1Title('The hidden country between Russia and China almost no one visits') === '“The hidden country between Russia and…”')
 check('[B2] wallV1Title: prompt vazio vira your script', wall.wallV1Title('') === 'your script' && wall.wallV1Title(null) === 'your script')
-check('[B3] wallV1EngineLabel: seedance = Seedance 1.5, fast = Kineo 1, hollywood = Kling 3',
-  wall.wallV1EngineLabel('cinematic_ai', 'seedance') === 'Seedance 1.5' && wall.wallV1EngineLabel('fast', 'seedance') === 'Kineo 1' && wall.wallV1EngineLabel('cinematic_ai', 'hollywood') === 'Kling 3')
+check('[B3] wallV1EngineLabel: seedance = Standard, fast = Kineo 1, hollywood = Kling 3',
+  wall.wallV1EngineLabel('cinematic_ai', 'seedance') === 'Standard' && wall.wallV1EngineLabel('fast', 'seedance') === 'Kineo 1' && wall.wallV1EngineLabel('cinematic_ai', 'hollywood') === 'Kling 3')
 check('[B4] wallV1GapLine: o exemplo do pedido',
   wall.wallV1GapLine({ engineLabel: 'Seedance 1.5', requiredCredits: 15, balance: 10, reason: 'trial_spent' }) === 'This film on Seedance 1.5 = 15 credits. Your trial has 10.')
 check('[B5] wallV1GapLine: fora do trial diz You have', /You have 3\.$/.test(wall.wallV1GapLine({ engineLabel: 'Kling 3', requiredCredits: 150, balance: 3, reason: 'credits' })))

@@ -5,11 +5,11 @@
 // (iii) o juiz acha e conserta 'cena_sem_acao' e o evento diz bloco, palavras e se consertou.
 // 'off' = a base byte a byte (git show). Zero rede, zero gasto.
 import fs from 'node:fs'
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { withPhotoInstruction } from './test-support/photo-instruction-1812.mjs'
 
-const BASE = '36566e0f0' // as duas chaves de cenaComAcao1112 em 'off' = a escrita v3, de que o ramo nasce
+const BASE = '36566e0f0e1b657cd490a69ba129f5a0d31fde32' // as duas chaves de cenaComAcao1112 em 'off' = a escrita v3, de que o ramo nasce
 let ok = 0
 const falhas = []
 const checa = (nome, cond) => { if (cond) { ok++; console.log('  ok  ' + nome) } else { falhas.push(nome); console.log('  FALHA ' + nome) } }
@@ -20,11 +20,33 @@ const MOD_LONGO = 'lib/cinematic/omniLongoContinuidade0912.ts'
 const MOD_JUIZ = 'lib/cinematic/juizMultiBloco1112.ts'
 const MOD_KIDS = 'lib/kidsCartoon/kidsCartoon.ts'
 const MOD_ROUTE = 'app/api/generate-video-cinematic/route.ts'
-const carrega = (alvo, muts = {}, base = false) => createOfflineLoader({
+// Congele apenas as provas históricas. Nenhuma divergência de git show
+// pode cair silenciosamente no código atual. O teste vivo usa uma segunda
+// referência, com as chamadas das chaves substituídas por false no consumidor.
+const ENTREGA = 'cfb649c53a704a4649f919c6d836f2bd281bdda5'
+const cacheHistorico = new Map()
+const historico = (rev, rel) => {
+  const chave = rev + ':' + rel
+  if (!cacheHistorico.has(chave)) {
+    const raw = execFileSync('git', ['show', chave], { encoding: 'utf8', maxBuffer: 64 << 20 })
+    cacheHistorico.set(chave, raw.replace(/\r\n/g, '\n'))
+  }
+  return cacheHistorico.get(chave)
+}
+const cortaChamadas = (nome, total) => (t) => {
+  const chamada = nome + '()'
+  if (t.split(chamada).length !== total + 1) throw Error('Mudou o consumidor de ' + nome)
+  return t.split(chamada).join('false')
+}
+const SEM_CAMINHO = {
+  [MOD_MULTI]: cortaChamadas('cenaComAcaoLigada1112', 2),
+  [MOD_LONGO]: cortaChamadas('fimFilmavelLigado1112', 2),
+  [MOD_JUIZ]: cortaChamadas('cenaComAcaoLigada1112', 1),
+}
+const carrega = (alvo, muts = {}, rev = null) => createOfflineLoader({
   globals: { AbortController, setTimeout, clearTimeout },
   source: (rel, text) => {
-    let t = text.replace(/\r\n/g, '\n')
-    if (base) { try { t = execSync(`git show ${BASE}:${rel}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).replace(/\r\n/g, '\n') } catch { /* arquivo novo */ } }
+    const t = rev ? historico(rev, rel) : text.replace(/\r\n/g, '\n')
     return muts[rel] ? muts[rel](t) : t
   },
 })(alvo)
@@ -102,6 +124,21 @@ const BLOCOS_COM_ACAO = [
   { prompt: 'Photoreal film, Part 1 of 2.\n0-6 s (shot 1, hard cut): Photoreal film. Depict this exact action and setting: A tech chief returns to lead his company with a salary of one dollar. Mouth closed, no speaking.\n6-12 s (shot 2, hard cut): Photoreal film. Depict this exact action and setting: Fresh start? Bigger crisis? Unfolding... Mouth closed, no speaking.', narracaoDoBloco: 'A tech chief returns to lead his company with a salary of one dollar. Fresh start? Bigger crisis? Unfolding...' },
   { prompt: 'Photoreal film, Part 2 of 2.\n0-4 s (shot 1, hard cut): Photoreal film. Medium shot, subject centered and clearly readable. Place: the airport. A close-up of Emma, her eyes reflecting sadness as she sips coffee, a blue velvet box resting beside her on the table. no readable text, letters, numbers, labels or signage anywhere in the frame. Identity: Emma, a woman in her early thirties with messy brown hair and freckles. Emma (<IMAGE_REF_0>) clearly visible in the foreground. Mouth closed, no speaking.\n4-8 s (shot 2, hard cut): Photoreal film. Everyone shown has the natural features of Muslim people. A close-up of a fasting calendar with dates marked, showing anticipation for upcoming fasts. photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, no readable text, letters, numbers, labels or signage. Mouth closed, no speaking.\n8-11 s (shot 3, hard cut): Photoreal film. Depict this exact action and setting: Ethan, at the airport, suitcase in hand... Mouth closed, no speaking.', narracaoDoBloco: 'Emma sips coffee at the airport. A fasting calendar waits. Ethan, at the airport, suitcase in hand...' },
 ]
+
+// Compare a interface atual inteira e confira separadamente a instrução
+// fotográfica em cada bloco. Há instruções novas depois da nota de 18/12.
+const mesmosPrompts = (a, b, fotos = 0) => {
+  const lista = p => p.blocos.map(x => x.input.prompt)
+  const texto = lista(a)
+  const nota = withPhotoInstruction('\n', fotos).trim()
+  return texto.length > 0 && JSON.stringify(texto) === JSON.stringify(lista(b)) &&
+    (!fotos || texto.every(t => t.split('\n')[0].split(nota).length === 2))
+}
+// Reproduz o par exato de 11/12 antes de alterações independentes de câmera,
+// memória visual e fotografia. Os mutantes continuam rodando no código atual.
+const MBhistorico = carrega(MOD_MULTI, DESLIGA, ENTREGA)
+const MBantes = carrega(MOD_MULTI, {}, BASE)
+const MBreferencia = carrega(MOD_MULTI, SEM_CAMINHO)
 
 async function bateria(muts = {}) {
   const C = carrega(MOD_CENA, muts)
@@ -196,15 +233,11 @@ async function bateria(muts = {}) {
   r.C10e_ficha_generica_nao_e_cena = !!vMara && vMara.cenaSemAcao.length === 1 && vMara.cenaSemAcao[0].consertou && /Depict this exact action and setting: The storm/.test(vMara.prompts[0])
   r.C14_evento_leva_o_numero = /cena_sem_acao: v\.cenaSemAcao \?\? \[\]/.test(rota) && J.JUIZ_MULTIBLOCO_VERSAO_1112 === 'juiz_multibloco_1112_v2'
 
-  // ── 'off' = a base mais a instrução exata de fotos de 0d847b7f7, byte a byte ──
-  const MBbase = carrega(MOD_MULTI, {}, true)
-  const iguais = (a, b, refs) => JSON.stringify(a.blocos.map((x) => x.input.prompt)) ===
-    JSON.stringify(b.blocos.map((x) => withPhotoInstruction(x.input.prompt, refs.length)))
-  r.C9_off_igual_a_base = iguais(pLeoOff, monta(MBbase, cenasLeo(), POEMA, REFS_LEO), REFS_LEO) &&
-    iguais(monta(MBoff, cenasMara(), narrMara, REFS_MARA), monta(MBbase, cenasMara(), narrMara, REFS_MARA), REFS_MARA)
+  r.C9_off_igual_a_base = mesmosPrompts(pLeoOff, monta(MBreferencia, cenasLeo(), POEMA, REFS_LEO), REFS_LEO.length) &&
+    mesmosPrompts(monta(MBoff, cenasMara(), narrMara, REFS_MARA), monta(MBreferencia, cenasMara(), narrMara, REFS_MARA), REFS_MARA.length)
   const Joff = carrega(MOD_JUIZ, { ...muts, ...DESLIGA })
   const vOff = await Joff.juizDoMultiBloco1112({ blocos: BLOCOS_REAIS, estiloVisual: null, temReferencia: true, descrever: async () => ({ descricao: null, motivo: 'x', usd: 0, ms: 0 }) })
-  const Jbase = carrega(MOD_JUIZ, {}, true)
+  const Jbase = carrega(MOD_JUIZ, SEM_CAMINHO)
   const vBase = await Jbase.juizDoMultiBloco1112({ blocos: BLOCOS_REAIS, estiloVisual: null, temReferencia: true, descrever: async () => ({ descricao: null, motivo: 'x', usd: 0, ms: 0 }) })
   r.C9b_juiz_off_igual_a_base = !!vOff && !!vBase && JSON.stringify(vOff.prompts) === JSON.stringify(vBase.prompts) && vOff.cenaSemAcao.length === 0
   // KINEO-APOSTO-COM-ACAO-1112 [VOLTA da CEO 22:47] — a frase que é ficha E ação perde só o aposto, nunca a ação
@@ -241,6 +274,13 @@ async function bateria(muts = {}) {
   return { r, pLeo, v }
 }
 
+checa('C9 entrega 11/12 desligada = SHA da base, Leo e Mara',
+  mesmosPrompts(monta(MBhistorico, cenasLeo(), POEMA, REFS_LEO), monta(MBantes, cenasLeo(), POEMA, REFS_LEO)) &&
+  mesmosPrompts(monta(MBhistorico, cenasMara(), VERSOS_MARA.join(' '), REFS_MARA), monta(MBantes, cenasMara(), VERSOS_MARA.join(' '), REFS_MARA)))
+const julgaArquivo = (J) => J.juizDoMultiBloco1112({ blocos: BLOCOS_REAIS, estiloVisual: null, temReferencia: true, descrever: async () => ({ descricao: null, motivo: 'x', usd: 0, ms: 0 }) })
+const antigoOff = await julgaArquivo(carrega(MOD_JUIZ, DESLIGA, ENTREGA))
+const antigoBase = await julgaArquivo(carrega(MOD_JUIZ, {}, BASE))
+checa('C9b juiz de 11/12 desligado = SHA da base', !!antigoOff && !!antigoBase && JSON.stringify(antigoOff.prompts) === JSON.stringify(antigoBase.prompts) && antigoOff.cenaSemAcao.length === 0)
 const { r, pLeo, v } = await bateria()
 for (const [k, val] of Object.entries(r)) checa(k, val)
 if (process.env.DRYRUN) {

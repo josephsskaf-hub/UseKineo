@@ -287,7 +287,13 @@ console.log('G — fiação, agenda e migration')
   ok(desfeito.length > 0 && !desfeito.includes(SERIE_AUTO_MARCA) && route.split('\n').filter((l) => l.includes(SERIE_AUTO_MARCA)).length === 4, 'G9 desfaz exato: o cron menos as 4 linhas marcadas = origin/main 2359bf434 (sha256)')
   // revisão 01/11: a linha nova no test-kids-venda-2010 quebrava o desfaz do afiliado50 (D3/D4 deixavam de rodar). O guardião dos
   // desenhos volta a ser o da base; a camada sai DENTRO do desfaz da origem do cron (a mais nova primeiro, como a galeria de 27/10).
-  ok(rd('scripts/test-kids-venda-2010.mjs') === execGit(['show', '2359bf434288d0bf2b2727b994e3c374d23901ab:scripts/test-kids-venda-2010.mjs']) && !rd('scripts/test-kids-venda-2010.mjs').includes(SERIE_AUTO_MARCA), 'G10 o guardião dos desenhos (test-kids-venda-2010) ficou byte a byte como na base: nenhuma linha desta entrega')
+  // G10 distingue a série de 01/11 dos ajustes posteriores de 05/11 (eec033b62)
+  // e 26/12 (ef965824e). As duas pontas são fixas e o G10d continua executando o teste de hoje.
+  const arquivoDaVenda = 'scripts/test-kids-venda-2010.mjs'
+  const naRevisao = (ref: string) => execGit(['show', ref + ':' + arquivoDaVenda])
+  ok(naRevisao('a48ffedad790a0fdd08a734a7c91dc73655061ea') === naRevisao('2359bf434288d0bf2b2727b994e3c374d23901ab')
+    && rd(arquivoDaVenda) === naRevisao('ef965824e34b450f01b8181498412863f63ca02a')
+    && !rd(arquivoDaVenda).includes(SERIE_AUTO_MARCA), 'G10 a série preservou o guardião de 01/11 e hoje ele mantém byte a byte a revisão da temporada de 26/12')
   const origem = rd('scripts/test-support/desfaz-cron-origem-2610.mjs')
   ok(/^  text = semSerieAuto0111\(text, rel\) \/\/ KINEO-SERIE-AUTO-ETAPA1-0111/m.test(origem) && origem.indexOf('text = semSerieAuto0111(') < origem.indexOf('text = semGaleriaHome2710('), 'G10b encadeado: o desfaz da origem do cron tira esta camada antes de todas')
   // @ts-ignore — módulo .mjs de apoio dos guardiões (sem tipos)

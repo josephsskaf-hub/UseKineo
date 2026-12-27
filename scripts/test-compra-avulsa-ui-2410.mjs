@@ -15,8 +15,21 @@ let checks = 0
 function ok(value, message) { assert.ok(value, message); checks++ }
 function equal(actual, expected, message) { assert.deepEqual(actual, expected, message); checks++ }
 
+// Venda nova retirada. A confirmação de compra antiga e o estado desligado são
+// exercitados na árvore atual. Só a antiga oferta LIGADA usa o recibo do último
+// teste de 24/10. Decisão documentada em docs/semana-2/STUDIO-O-QUE-ENTREGA.md:23
+// e docs/semana-3/VARREDURA-BECOS-COMPRA-0612.md:6–9. Nenhuma chave é alterada.
+const receipt = 'edc7edb8a602c410079486a73492b67e03346403'
+const historicalFiles = new Set(execFileSync('git', ['ls-tree','-r','--name-only',receipt,'--','lib','app','components'],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024}).trim().split('\n'))
+const history = new Map()
+function previous(file) {
+  if (!historicalFiles.has(file) || !/\.(?:tsx?|json)$/.test(file)) throw new Error('Missing UI receipt: '+file)
+  if (!history.has(file)) history.set(file,execFileSync('git',['show',receipt+':'+file],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024}))
+  return history.get(file)
+}
+
 // Fixtures name the real component state instead of depending on another feature's hook count.
-const adsAst = ts.createSourceFile(adsFile, fs.readFileSync(path.join(root, adsFile), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+const adsAst = ts.createSourceFile(adsFile, previous(adsFile), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 const adsComponent = adsAst.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'AdsV2Escolha')
 assert.ok(adsComponent?.body, 'the real Ads choice component must exist')
 const adsHooks = {}, adsStateNames = []
@@ -34,14 +47,15 @@ const adsState = values => Object.fromEntries(Object.entries(values).map(([name,
   return [adsHooks[name], value]
 }))
 
-function environment({ state = {}, effects = [], track = async () => true, storage = new Map(), fetcher = noNetwork, sources = {}, disabled = false, visible = false, checkoutLauncher = null } = {}) {
+function environment({ current = false, state = {}, effects = [], track = async () => true, storage = new Map(), fetcher = noNetwork, sources = {}, disabled = false, visible = false, checkoutLauncher = null } = {}) {
   let index = 0
   const cache = new Map(), states = { ...state }
   const hooks = { ...React, useState(initial) { const at = index++; if (!(at in states)) states[at] = typeof initial === 'function' ? initial() : initial; return [states[at], value => { states[at] = typeof value === 'function' ? value(states[at]) : value }] }, useRef: initial => ({ current: visible && initial === null ? {} : initial }), useEffect: effect => { effects.push(effect) } }
   function load(file) {
     if (cache.has(file)) return cache.get(file)
     const box = { exports: {} }; cache.set(file, box.exports)
-    let source = sources[file] ?? fs.readFileSync(path.join(root, file), 'utf8')
+    const actual = current || file === confirmationFile
+    let source = sources[file] ?? (actual ? fs.readFileSync(path.join(root, file), 'utf8') : previous(file))
     if (file.endsWith('.json')) { const json = JSON.parse(source); cache.set(file, json); return json } // Reviewed presenter candidates are real JSON data, never a stubbed catalog.
     if (disabled && file === 'lib/oneTimeItem.ts') source = source.replace('export const ONE_TIME_ITEMS_LIVE = true', 'export const ONE_TIME_ITEMS_LIVE = false')
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText
@@ -53,7 +67,8 @@ function environment({ state = {}, effects = [], track = async () => true, stora
       if (id.includes('checkoutTelemetry')) return { useCheckoutLaunch: () => checkoutLauncher ?? ({ pending: null, error: null, launch: noNetwork, setError() {} }) }
       if (id.includes('uploadFootage')) return { AdsUploadError: class extends Error {}, uploadFootage: noNetwork }
       let next = id.startsWith('@/') ? id.slice(2) : path.posix.join(path.posix.dirname(file), id)
-      if (!fs.existsSync(path.join(root, next))) next += fs.existsSync(path.join(root, `${next}.tsx`)) ? '.tsx' : '.ts'
+      const exists = f => actual ? fs.existsSync(path.join(root, f)) : historicalFiles.has(f)
+      if (!exists(next)) next += exists(next + '.tsx') ? '.tsx' : '.ts'
       return load(next)
     } }, { filename: file })
     return box.exports
@@ -106,6 +121,32 @@ function offerContract(sources = {}) {
   equal(off.render(offerFile, { surface: 'pricing' }), '', 'OFF renders no offer')
   equal(off.effects.length, 0, 'OFF starts no view effect or checkout launcher')
 }
+// Safety checks for the code being merged. Paid receipts remain valid even
+// when new sales are closed. The disabled card has no buttons, effects or requests.
+function currentContract(sources = {}) {
+  for (const surface of ['pricing', 'generate_paywall', 'ads_choice']) {
+    const live = environment({current:true, sources, visible:true, track:noNetwork})
+    const contract = live.load('lib/oneTimeItem.ts')
+    equal(contract.ONE_TIME_ITEMS_LIVE, false, 'new one-off sales remain closed')
+    equal(contract.oneTimeItemV1Credits('one_time_ad'),41)
+    equal(contract.oneTimeItemV1Credits('one_time_film35'),21)
+    equal(live.load('lib/offers/avulsoUnico3110.ts').FILM_PASS_LIVE,false)
+    for (const [id,usd,brl] of [['one_time_ad',900,4490], ['one_time_film35',500,2490]]) {
+      equal(contract.oneTimeItemV1Amount(id,'usd'),usd)
+      equal(contract.oneTimeItemV1Amount(id,'brl'),brl)
+    }
+    const offer = live.load(offerFile)
+    const props = {surface,checkout:{pending:null,error:null,launch:noNetwork}}
+    equal(offer.default(props),null, surface+' exposes no paid launcher')
+    equal(offer.OneTimeItemOfferView(props),null, surface+' exposes no paid markup')
+    equal(live.effects.length,0,surface+' registers no checkout effect')
+  }
+}
+currentContract()
+const liveAds=fs.readFileSync(path.join(root,adsFile),'utf8')
+ok(liveAds.includes("const needsOneTime = ONE_TIME_ITEMS_LIVE && (creditBlocked || balance !== null && balance < renderCredits)"),'live ad still gates the offer on the sales flag')
+ok(liveAds.includes("if (!r.ok && !sampleMode && ONE_TIME_ITEMS_LIVE &&"), 'free sample refuses paid fall-through')
+ok(liveAds.includes("needsOneTime && !sampleMode && !sessionDenied && !resumeOnly"),'closed offer cannot surface inside sample')
 offerContract()
 for (const [file, surface] of [['app/pricing/PricingClient.tsx', 'pricing'], ['components/PricingCards.tsx', 'generate_paywall']]) {
   const source = fs.readFileSync(path.join(root, file), 'utf8')
@@ -124,7 +165,10 @@ for (const [file, surface] of [['app/pricing/PricingClient.tsx', 'pricing'], ['c
   ok(gate?.initializer, 'the actual phase gate exists')
   for (const phase of ['idle', 'analyzing', 'scripting', 'options', 'generating', 'done']) equal(vm.runInNewContext(gate.initializer.getText(ast), { phase }), ['idle', 'analyzing', 'scripting'].includes(phase), `pre-video offer visibility follows phase ${phase}`)
   ok(!nodes.some(node => (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) && node.tagName.getText(ast) === 'PostVideoPaywall'), 'the orphan PostVideoPaywall has no active GenerateClient mount')
-  const orphan = fs.readFileSync(path.join(root, 'components/PostVideoPaywall.tsx'))
+  // The only permitted change since 7950e411 is the documented 04/11 gate.
+  const guarded = fs.readFileSync(path.join(root, 'components/PostVideoPaywall.tsx'),'utf8').replace(/\r\n/g,'\n')
+  equal(execFileSync('git',['hash-object','--path=components/PostVideoPaywall.tsx','--stdin'],{cwd:root,input:guarded}).toString().trim(),'5ff6a15d2f0395ed5d6596572fea3f002b36e175','04/11 switch is present, no other change')
+  const orphan = guarded.replace("import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411\n",'').replace('{FILM_PASS_LIVE && (<button','<button').replace('</button>)}','</button>')
   equal(execFileSync('git', ['hash-object', '--path=components/PostVideoPaywall.tsx', '--stdin'], { cwd: root, input: orphan }).toString().trim(), execFileSync('git', ['rev-parse', '7950e411:components/PostVideoPaywall.tsx'], { cwd: root }).toString().trim(), 'orphan PostVideoPaywall has the exact canonical versioned bytes from 7950e411')
 }
 function activePaywall(sources = {}) {
@@ -235,7 +279,7 @@ function clock() {
   return { tasks, schedule: (callback, delay) => { const handle = ++id; tasks.set(handle, { at: now + delay, callback }); return handle }, cancel: handle => tasks.delete(handle), async advance(ms) { const end = now + ms; for (;;) { const first = [...tasks.entries()].filter(([, task]) => task.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!first) break; now = first[1].at; tasks.delete(first[0]); first[1].callback(); await flush() } now = end; await flush() } }
 }
 async function confirmation({ responses = [{ status: 202 }], sources = {}, advance = 0 } = {}) {
-  const e = environment({ sources }), mod = e.load(confirmationFile), time = clock(), calls = [], states = [], redirects = []
+  const e = environment({ current:true, sources }), mod = e.load(confirmationFile), time = clock(), calls = [], states = [], redirects = []
   const stop = mod.startOneTimeItemConfirmation({ sessionId: 'cs_test_offline2410', origin: 'https://www.usekineo.com', onState: state => states.push(state), onFulfilled: next => redirects.push(next), schedule: time.schedule, cancel: time.cancel, fetcher: async (url, init) => { calls.push({ url, init }); const r = responses[Math.min(calls.length - 1, responses.length - 1)]; return { status: r.status, json: async () => r.body ?? {} } } })
   await flush(); if (advance) await time.advance(advance)
   return { e, mod, time, calls, states, redirects, stop }
@@ -260,7 +304,7 @@ equal(premature.redirects, [], 'HTTP pending is never treated as fulfillment'); 
 const cancelled = await confirmation(); cancelled.stop(); await cancelled.time.advance(30000)
 equal(cancelled.calls.length, 1, 'unmount cancels all future polls'); equal(cancelled.time.tasks.size, 0)
 {
-  const mod = environment().load(confirmationFile), time = clock(), redirects = []; let resolveRequest, signal
+  const mod = environment({current:true}).load(confirmationFile), time = clock(), redirects = []; let resolveRequest, signal
   const response = new Promise(resolve => { resolveRequest = resolve })
   const stop = mod.startOneTimeItemConfirmation({ sessionId: 'cs_test_offline2410', origin: 'https://www.usekineo.com', onState() {}, onFulfilled: next => redirects.push(next), schedule: time.schedule, cancel: time.cancel, fetcher: (_url, init) => { signal = init.signal; return response } })
   stop(); ok(signal.aborted, 'unmount aborts a currently pending network request')
@@ -269,7 +313,7 @@ equal(cancelled.calls.length, 1, 'unmount cancels all future polls'); equal(canc
   equal(time.tasks.size, 0, 'in-flight cleanup leaves no deadline timer')
 }
 for (const state of ['confirming', 'pending', 'auth', 'unavailable']) {
-  const mod = environment().load(confirmationFile), html = renderToStaticMarkup(React.createElement(mod.OneTimeItemConfirmationView, { state, loginHref: '/login?redirect=receipt' }))
+  const mod = environment({current:true}).load(confirmationFile), html = renderToStaticMarkup(React.createElement(mod.OneTimeItemConfirmationView, { state, loginHref: '/login?redirect=receipt' }))
   ok(!html.includes('/api/stripe/checkout?'), 'confirmation screen never offers a new payment')
   ok(!/(#ff6b6b|text-red-|#bd6c64)/i.test(html), 'all confirmation states use neutral feedback')
 }
@@ -277,9 +321,12 @@ for (const state of ['confirming', 'pending', 'auth', 'unavailable']) {
 // Principal mutants prove the checks protect financial/telemetry behavior rather than just executing the happy path.
 let killed = 0
 async function kills(name, task) { try { await task() } catch (error) { if (error instanceof assert.AssertionError) { killed++; return } throw error } throw new Error(`Surviving mutant: ${name}`) }
-const offerSource = fs.readFileSync(path.join(root, offerFile), 'utf8'), confirmSource = fs.readFileSync(path.join(root, confirmationFile), 'utf8')
-const adsSource = fs.readFileSync(path.join(root, adsFile), 'utf8')
-const paywallSource = fs.readFileSync(path.join(root, 'components/PricingCards.tsx'), 'utf8')
+const liveItemSource = fs.readFileSync(path.join(root,'lib/oneTimeItem.ts'),'utf8')
+await kills('new one-off sales reopen', () => currentContract({'lib/oneTimeItem.ts':liveItemSource.replace('export const ONE_TIME_ITEMS_LIVE = false','export const ONE_TIME_ITEMS_LIVE = true')}))
+await kills('earlier film gets the wrong grant', () => currentContract({'lib/oneTimeItem.ts':liveItemSource.replace('41 : 21','41 : 20')}))
+const offerSource = previous(offerFile), confirmSource = fs.readFileSync(path.join(root, confirmationFile), 'utf8')
+const adsSource = previous(adsFile)
+const paywallSource = previous('components/PricingCards.tsx')
 await kills('generic one-off credit handler swallows sample upgrade', () => sampleUpgradeWithOneTime({ [adsFile]: adsSource.replace('if (!r.ok && !sampleMode && ONE_TIME_ITEMS_LIVE', 'if (!r.ok && ONE_TIME_ITEMS_LIVE') }))
 await kills('stale paid refusal shows checkout inside the free sample', () => freeSampleAfterPaidCreditFailure({ [adsFile]: adsSource.replace('needsOneTime && !sampleMode && !sessionDenied', 'needsOneTime && !sessionDenied') }))
 await kills('live paywall drops the one-off option', () => activePaywall({ 'components/PricingCards.tsx': paywallSource.replace('<OneTimeItemOffer surface="generate_paywall" checkout={checkout} />', '') }))
@@ -289,5 +336,5 @@ await kills('rejected view closes dedupe', () => viewDedupe({ sources: { [offerF
 await kills('Strict remount inflates pending view', () => viewDedupe({ pending: true, sources: { [offerFile]: offerSource.replace('viewed.has(key) || pendingViews.has(key)', 'viewed.has(key)') } }))
 await kills('HTTP pending redirects before receipt', async () => { const r = await confirmation({ sources: { [confirmationFile]: confirmSource.replace('response.status === 200', 'response.status === 202') }, responses: [{ status: 202, body: { state: 'fulfilled', next: '/studio' } }] }); equal(r.redirects, []) })
 await kills('pending body unlocks creation', async () => { const r = await confirmation({ sources: { [confirmationFile]: confirmSource.replace("body.state === 'fulfilled'", "body.state === 'pending'") }, responses: [{ status: 200, body: { state: 'pending', next: '/studio' } }] }); equal(r.redirects, []) })
-await kills('arbitrary internal destinations accepted', () => { const e = environment({ sources: { [confirmationFile]: confirmSource.replace("!['/ads/v2', '/studio'].includes(url.pathname)", 'false') } }); equal(e.load(confirmationFile).oneTimeItemConfirmedDestination('/pricing', 'https://www.usekineo.com'), null) })
+await kills('arbitrary internal destinations accepted', () => { const e = environment({ current:true, sources: { [confirmationFile]: confirmSource.replace("!['/ads/v2', '/studio'].includes(url.pathname)", 'false') } }); equal(e.load(confirmationFile).oneTimeItemConfirmedDestination('/pricing', 'https://www.usekineo.com'), null) })
 console.log(JSON.stringify({ status: 'PASS', checks, mutantsKilled: killed, network: 'offline mocks only', providers: 0, database: 0, realCheckout: 0 }))

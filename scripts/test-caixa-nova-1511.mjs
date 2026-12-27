@@ -31,8 +31,8 @@ const IDEA = 'The ghost ship Mary Celeste'
 const isGen = p => p['data-testid'] === 'studio-simple-generate'
 const PAGE = 'app/create/[tab]/page.tsx'
 const STYLE_PROP = ' showFilmStyle={showFilmStyle}'
-const LINHA_NOVA = 'if (filmNaMoldura(params.tab, user?.email) && caixaNovaVisivel(user?.email)) return <><StudioIdeaArrival /><StudioNaMoldura caixaNova showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>'
-const LINHA_DE_SEMPRE = 'if (filmNaMoldura(params.tab, user?.email)) return <><StudioIdeaArrival /><StudioNaMoldura showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>'
+const LINHA_NOVA = 'if (filmNaMoldura(params.tab, user?.email) && caixaNovaVisivel(user?.email)) return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>)'
+const LINHA_DE_SEMPRE = 'if (filmNaMoldura(params.tab, user?.email)) return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura showRecreate={decision.showRecreate} showClip={showClip} motor={motorDaCaixa(undefined)} campanha={campanha} ideiaInicial={ideiaDoLink(searchParams.ideia)} /></>)'
 
 const src = (o, p) => lf(o[p] ?? read(p))
 // ─── A. Interruptor e porta ────────────────────────────────────────────────────────────────────────────────────────────
@@ -48,15 +48,29 @@ function casosA(o) {
     ["A4 'off': ninguém; 'public': toda conta logada, nunca visitante", [HOUSE, CUSTOMER, null].every(e => v(e, 'off') === false) && v(CUSTOMER, 'public') === true && v(null, 'public') === false],
     ['A5 a página troca a casca só com filmNaMoldura E caixaNovaVisivel', iNova > 0],
     ['A6 a linha de sempre (3 passos) segue intacta, logo depois', iSempre > iNova && iSempre - iNova < LINHA_NOVA.length + 400],
-    ['A7 o caixaNova só aparece na linha guardada pela régua', (page.match(/StudioNaMoldura caixaNova/g) ?? []).length === 2 && /if \(publicEditor\(params\.tab\)\) \{\s*const loggedIn = [^\n]+\s*if \(params\.tab === 'film'\) \{[^}]*?const trusted = [\s\S]*?<StudioNaMoldura caixaNova entry=/.test(page)],
+    ['A7 o caixaNova só aparece na linha guardada pela régua', (page.match(/StudioNaMoldura caixaNova/g) ?? []).length === 2 && /if \(publicEditor\(params\.tab\)\) \{\s*const loggedIn = [^\n]+\s*if \(params\.tab === 'film'\) \{[^}]*?const trusted = [\s\S]*?<StudioNaMoldura caixaNova fluxoA=\{fluxoAVisivel\(user\?\.email\)\} entry=/.test(page)],
   ]
 }
 
 // ─── B. O gerador é o de antes ─────────────────────────────────────────────────────────────────────────────────────────
+// O recibo da entrega de 15/11 continua imutável. Para o código vivo, fixamos
+// separadamente a revisão de idioma (e2b368770) e a de tarifas (f23fb9d17),
+// integradas na main de 27/12. Nenhuma dessas referências é derivada do HEAD.
+const antesDaTarifa = '42d6f114b59a2feca85cd8ea5a7b3d2a7f974beb'
+const revistos = {
+  'components/studio/StudioSimples.tsx': '3a3bfe5e51602cf9c99e8b4a8bb45de5d317ac04',
+  'lib/growth/studioSimples.ts': 'e2b368770830883e4c2ca0366a0ee3c420839e1a',
+  'lib/create/filmNaMoldura.ts': 'f23fb9d173d630923ff6fdbdd7f10af6dc57c216',
+  'lib/credits/engineCost.ts': 'f23fb9d173d630923ff6fdbdd7f10af6dc57c216',
+}
+const historico = Object.fromEntries(Object.keys(revistos).map(f => [f, lf(baseSrc(antesDaTarifa, f))]))
+const esperado = Object.fromEntries(Object.entries(revistos).map(([f, ref]) => [f, lf(baseSrc(ref, f))]))
+const custoOriginal = lf(baseSrc(BASE, 'lib/credits/engineCost.ts'))
 function casosB(o) {
   return [
-    ...Object.entries(ESTILO).map(([file, hash], i) => [`B${i + 1} ${file} igual à referência do pedido com voz`, createHash('sha256').update(src(o, file)).digest('hex') === hash]),
-    ...['lib/credits/engineCost.ts'].map((file, i) => [`B${i + 3} ${file} igual à main ${BASE.slice(0, 9)}`, src(o, file) === lf(baseSrc(BASE, file))]),
+    ...Object.entries(ESTILO).map(([file, hash], i) => [`B${i + 1} ${file} igual à revisão do pedido com voz e ao recibo atualizado`,
+      createHash('sha256').update(historico[file]).digest('hex') === hash && src(o, file) === esperado[file]]),
+    ['B4 custo preservado no histórico e igual à última revisão tarifária', historico['lib/credits/engineCost.ts'] === custoOriginal && src(o, 'lib/credits/engineCost.ts') === esperado['lib/credits/engineCost.ts']],
   ]
 }
 
@@ -132,7 +146,8 @@ function casosD(o) {
     ['app/api/generate-video-cinematic/route.ts', 'await refundRenderCredits(billingReference)'],
     ['app/api/cron/finish-stranded-renders/route.ts', 'await refundRenderCredits('],
   ]
-  const tela = (s) => s.replace(/<header[\s\S]*?<\/header>/, ' ').replace(/<[^>]+>/g, ' ') // o cabeçalho (saldo · Pricing) é o de toda tela nova
+  // A classe .ct-credit-menu do tema é um seletor de CSS. Preços em conteúdo/markup seguem protegidos.
+  const tela = (s) => s.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, css => css.replaceAll('.ct-credit-menu', '.ct-menu')).replace(/<header[\s\S]*?<\/header>/, ' ').replace(/<[^>]+>/g, ' ')
   return [
     ['D1 o número vem de quem chama (precoDoGenerate) e aparece só no botão', /class="cx-gerar"[^>]*>[\s\S]*?✦ (<!-- -->)?35</.test(com) && (tela(com).match(/✦/g) ?? []).length === 1],
     ['D2 sem número (null), o botão diz só Generate', !sem.includes('✦')],
@@ -156,11 +171,11 @@ const MUTANTES = [
   ['M3 página sem a régua da caixa nova', mut(PAGE, ' && caixaNovaVisivel(user?.email)) return', ') return')],
   ['M4 Generate que não é o gerar() do Studio', mut('components/create/CaixaNovaDoFilme.tsx', 'advanced.generate() // KINEO-ATIVACAO-1O-FILME-0112: o Generate é o gerar() do Studio', 'c.setDuracao(60)') /* reancorado KINEO-ATIVACAO-1O-FILME-0112: o botão chama gerar(), que mede a origem e chama advanced.generate() */],
   ['M5 o exemplo gera sozinho', mut('components/create/CaixaNovaDoFilme.tsx', '// só PREENCHE: o filme nunca começa sozinho', '; c.gerar()')],
-  ['M6 o pedido mudou no StudioSimples', mut('components/studio/StudioSimples.tsx', 'router.push(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua, palavraPorPalavra, campanha', 'router.push(pedidoDoStudioSimples({ motor, texto: t, duracao: 90, formato, lingua, palavraPorPalavra, campanha'), 'C8 35 s'],
+  ['M6 o pedido mudou no StudioSimples', mut('components/studio/StudioSimples.tsx', 'router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha', 'router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao: 90, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha'), 'C8 35 s'],
   ['M7 estorno sumiu do filme', mut('app/api/generate-video-cinematic/route.ts', 'await refundRenderCredits(billingReference)', 'await Promise.resolve(0)')],
-  ['M8 preço escrito fora do botão', mut('components/create/CaixaNovaDoFilme.tsx', "valor: `${c.duracao} s`,", "valor: `${c.duracao} s · ✦ 35`,")],
+  ['M8 preço escrito fora do botão', mut('components/create/CaixaNovaDoFilme.tsx', "valor: `${c.duracao} s`,", "valor: `${c.duracao} s · ✦ 35`,"), 'D3 '],
   ['M9 selo volta para cima do vídeo', mut('components/create/CaixaNovaDoFilme.tsx', '<header className="cx-palco-caption">', '<div className="cx-palco-video"><header className="cx-palco-caption">')],
-  ['M10 título volta a aparecer abaixo da capa', mut('components/create/CaixaDeCriar.tsx', '<span className="sr-only">{e.title}</span>', '<span>{e.title}</span>')],
+  ['M10 título volta a aparecer abaixo da capa', mut('components/create/CaixaDeCriar.tsx', '<span className="sr-only">{t(e.title)}</span>', '<span>{t(e.title)}</span>')],
 ]
 for (const [nome, o, testeEsperado] of MUTANTES) {
   let reprovou, porque = ''
