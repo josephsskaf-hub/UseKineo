@@ -298,6 +298,8 @@ async function problems(over = {}) {
     }
     const l2 = makeLoader(over, {
       ...baseMocks,
+      // REANCORADO KINEO-COMPRA-APPLE-2712: a rota ganhou o que só o app do iPhone lê (lib/payments/apple/telaDoApp.ts, provado em scripts/test-compra-apple-2712.mjs), que usa o crypto do Node.
+      crypto: require('node:crypto'), 'node:crypto': require('node:crypto'),
       'next/server': { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } },
       '@/lib/supabase/server': { createClient: () => sb },
       '@/lib/kineo1Access': { readKineo1Access: async () => ({ ok: true, usedFast: false, boughtPack: false }) },
