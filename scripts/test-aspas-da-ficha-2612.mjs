@@ -57,7 +57,7 @@ assert.deepEqual(defeitos(certas), [], certas.map((p) => p.slice(0, 200)).join('
 
 // contraprovas: sem cada conserto, a prova reprova
 const muda = (rel, de, para) => (r, x) => { const t = lf(x); if (r !== rel) return t; assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 60)); return t.replace(de, () => para) }
-const M = [muda(IDEIA, 'cena = cenaInteira.replace(DESCRICAO_ENTRE_ASPAS_2612, (m) => `\\u0002${descricoes.push(m) - 1}\\u0002`)', 'cena = cenaInteira'), muda(FOLHA, "    coisaNaFolha2612(ficha) +\n", ''), muda(FOLHA, "if (ficha.tipo !== 'criatura' || ", 'if ('), muda(FOLHA, "|| /anthropomorphic|(?<![\\p{L}])face(?![\\p{L}])/iu.test(ficha.canonica)", '')]
+const M = [muda(IDEIA, 'cena = cenaInteira.replace(DESCRICAO_ENTRE_ASPAS_2612, (m) => `\\u0002${descricoes.push(m) - 1}\\u0002`)', 'cena = cenaInteira'), muda(FOLHA, '    coisaNaFolha2612(ficha, casa, lookPhrase) +\n', ''), muda(FOLHA, "  if (!casa) {\n    if (ficha.tipo !== 'criatura' || ", '  if (!casa) {\n    if ('), muda(FOLHA, "|| /anthropomorphic|(?<![\\p{L}])face(?![\\p{L}])/iu.test(ficha.canonica)", '')]
 const vivos = []
 for (const [i, m] of M.entries()) { let caiu = false; try { regras(m) } catch (e) { caiu = e.code === 'ERR_ASSERTION' } if (!caiu) vivos.push(i + 1) }
 assert.deepEqual(vivos, [], 'contraprovas que sobreviveram')

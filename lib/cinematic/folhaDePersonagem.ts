@@ -508,17 +508,31 @@ export function poseDaFolha0412(ficha: Pick<FichaDePersonagem, 'tipo' | 'nome' |
 // COISA-COM-ROSTO-2612 — "the star, a star … natural character proportions, facing the camera" saiu um menino: "star" também é gente famosa, e a pose pedia um corpo. Quando quem age na história é uma
 // coisa, a folha diz que a coisa é o corpo inteiro. Só a folha: os planos e o crítico seguem com a ficha de sempre.
 const COISA_COM_ROSTO_2612 = /^(?:star|moon|sun|cloud|raindrop|snowflake|leaf|flower|tree|mushroom|rock|stone|pebble|wave|bubble|seed|acorn|candle|lantern|lamp|kite|balloon|book|clock|umbrella|pencil|crayon|sock|teapot|car|train|truck|boat|plane|rocket)$/
-export function coisaNaFolha2612(ficha: Pick<FichaDePersonagem, 'tipo' | 'nucleo' | 'canonica'>): string {
+// O que o autor disse vence, em qualquer língua: a "estrella sin rostro" não ganha rosto, e a "star with a human body" não perde o corpo. O que ele não disse continua dito por nós.
+const ROSTO_DITO_2612 = /(?<![\p{L}])(?:face(?:s|d|less)?|eye(?:s|d|less)?|mouths?|smil\p{L}*|nose|cheeks?|rostos?|rostros?|car(?:a|inha|ita)s?|olh(?:os?|inhos)|ojos?|ojitos|bocas?|sorri\p{L}*|sonri\p{L}*|nariz|visages?|yeux|bouche|souri\p{L}*|gesicht\p{L}*|augen|mund|lächel\p{L}*|vis[oi]|volt[oi]|facci[ae]|occhi|bocc[ah]e?|лиц\p{L}*|глаз\p{L}*)(?![\p{L}])/iu
+const CORPO_DITO_2612 = /(?<![\p{L}])(?:anthropomorphic|humanoid|human(?:s|e|es|oid)?|bod(?:y|ies)|arms?|legs?|hands?|feet|torso|wear(?:s|ing)|dressed|person|people|boys?|girls?|m[ae]n|wom[ae]n|child(?:ren)?|kids?|cuerpos?|human[oa]s?|brazos?|piernas?|manos?|pies|vestid[oa]s?|personas?|niñ[oa]s?|corpos?|braços?|pernas?|mãos?|pés|pessoas?|menin[oa]s?|corps|humaine?s?|bras|jambes?|mains?|personnes?|enfants?|körper\p{L}*|menschlich\p{L}*|menschen\p{L}*|armen?|beinen?|händen?|uman[oaie]|bracci[oa]|gamb[ae]|mani|тел\p{L}*|рук\p{L}*|ног\p{L}*|человек\p{L}*)(?![\p{L}])/iu
+/** A carinha fofa é de história infantil ou de desenho. Numa de terror, nem no desenho. */
+const TERROR_2612 = /(?<!\p{L})(?:horror|terror\p{L}*|scary|spooky|creepy|haunt\p{L}*|nightmar\p{L}*|sinister|demon\p{L}*|possessed|curse[ds]?|corpses?|murder\p{L}*|kill(?:s|ed|er|ing)?|blood\p{L}*|gore|evil|miedo|pesadill\p{L}*|asust\p{L}*|maldit\p{L}*|sangr\p{L}*|assombr\p{L}*|assust\p{L}*|pesadelo\p{L}*|medo|susto|sangue|horreur|épouvant\p{L}*|cauchemar\p{L}*|grusel\p{L}*|schreck\p{L}*|albtr[aä]um\p{L}*|paura|spavent\p{L}*|incub[oi]|orrore|ужас\p{L}*|страш\p{L}*|кошмар\p{L}*)(?!\p{L})/iu
+const INFANTIL_2612 = /(?<!\p{L})(?:for\s+(?:kids|children|toddlers|preschoolers)|(?:kids|children)['’]?s?\s+(?:story|stories|book|film|movie|video|cartoon|tale)|bedtime|nursery|fairy\s?tales?|fables?|para\s+niñ[oa]s|infanti[ls]|cuentos?|para\s+crianças|historinhas?|contos?\s+de\s+fadas?|pour\s+(?:les\s+)?enfants|contes?|für\s+kinder|märchen|per\s+bambini|fiab[ae]|favol[ae]|для\s+детей|сказк\p{L}*)(?!\p{L})/iu
+/** KINEO-FOTO-COM-FICHA-2612 — a folha da coisa que age, com a chave 'texto' aberta para a conta: a história inteira, para saber de que gênero ela é. Ausente = o pedido de sempre. */
+export interface FolhaDaCasa2612 { historia: string }
+export function coisaNaFolha2612(ficha: Pick<FichaDePersonagem, 'tipo' | 'nucleo' | 'canonica'>, casa: FolhaDaCasa2612 | null = null, lookPhrase = ''): string {
   const n = limpa(ficha.nucleo).toLowerCase().split(' ').pop() ?? ''
-  if (ficha.tipo !== 'criatura' || !COISA_COM_ROSTO_2612.test(n) || /anthropomorphic|(?<![\p{L}])face(?![\p{L}])/iu.test(ficha.canonica)) return ''
-  return `The character is a ${n === 'star' ? 'star shape with five points' : `${n} shape`} with a small cute face on it: the ${n} itself is the whole body, no human body, no person. `
+  if (!casa) {
+    if (ficha.tipo !== 'criatura' || !COISA_COM_ROSTO_2612.test(n) || /anthropomorphic|(?<![\p{L}])face(?![\p{L}])/iu.test(ficha.canonica)) return ''
+    return `The character is a ${n === 'star' ? 'star shape with five points' : `${n} shape`} with a small cute face on it: the ${n} itself is the whole body, no human body, no person. `
+  }
+  const dito = ficha.canonica.split(/;\s/)[0], corpo = CORPO_DITO_2612.test(dito), historia = `${casa.historia} ${dito}`
+  const carinha = !ROSTO_DITO_2612.test(dito) && !TERROR_2612.test(historia) && (/not photorealistic/i.test(lookPhrase) || INFANTIL_2612.test(historia))
+  if (ficha.tipo !== 'criatura' || !COISA_COM_ROSTO_2612.test(n) || (corpo && !carinha)) return ''
+  return `The character is a ${n === 'star' ? 'star shape with five points' : `${n} shape`}${carinha ? ' with a small cute face on it' : ''}${corpo ? '' : `: the ${n} itself is the whole body, no human body, no person`}. `
 }
 
-export function promptDaFolha(ficha: FichaDePersonagem, look: Pick<StyleAnchor, 'lookPhrase'> | null | undefined, semNome = false /* KINEO-FICHA-SEM-NOME-2511 */): string {
+export function promptDaFolha(ficha: FichaDePersonagem, look: Pick<StyleAnchor, 'lookPhrase'> | null | undefined, semNome = false /* KINEO-FICHA-SEM-NOME-2511 */, casa: FolhaDaCasa2612 | null = null /* KINEO-FOTO-COM-FICHA-2612 */): string {
   const lookPhrase = limpa(look?.lookPhrase ?? 'photorealistic, ultra-detailed')
   return (
     `Character reference sheet, exactly one character, nobody else: ${semNome ? canonicaSemNome(ficha) : ficha.canonica}. ` +
-    coisaNaFolha2612(ficha) +
+    coisaNaFolha2612(ficha, casa, lookPhrase) +
     poseDaFolha0412(ficha) +
     `${lookPhrase}, sharp focus, no text, no letters, no watermark, no logo, one single frame, no split screen, no collage`
   )

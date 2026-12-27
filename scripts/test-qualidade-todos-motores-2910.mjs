@@ -164,7 +164,7 @@ await test('juiz comum executa crítico real e juiz_ficha sem elevar gerações 
   const entry = { indice: 0, url: 'https://example.test/still.png', mostra: 'a little girl holding a teddy bear', fala: falas[2], prompt: prepared.prompts[2], seed: 7,
     referencia: { url: 'https://example.test/girl-sheet.png', descricao: 'a small animated girl with a yellow raincoat' } }
   const calls = []; let generated = 0
-  const deps = { filme: C.novoFilmeDoCritico('enforce'), fichas: prepared.elenco.filter((f) => f.nucleo === 'girl'), maxRegeracoesCena: 0, apiKey: 'offline-fixture',
+  const deps = { filme: C.novoFilmeDoCritico('enforce'), fichas: prepared.elenco.filter((f) => f.nucleo === 'girl'), maxRegeracoesCena: 0, apiKey: 'offline-fixture', casa2612: true, // KINEO-FOTO-COM-FICHA-2612 — a chave pode estar só na casa
     gerarStill: async () => { generated++; throw new Error('fal não autorizado') },
     fetchImpl: async (_, init) => { calls.push(JSON.parse(init.body)); return Response.json({ choices: [{ message: { content: JSON.stringify({ verdict: 'FAIL', issues: ['identity'], reason: 'wrong character identity', score: 20 }) } }] }) } }
   const result = await J.julgarStillDoFilme(entry, deps)
@@ -172,8 +172,9 @@ await test('juiz comum executa crítico real e juiz_ficha sem elevar gerações 
   assert.equal(result.relato.juiz_ficha, 'juiz_ficha_v1')
   assert.equal(result.relato.ficha_reprovada, true)
   assert.equal(result.relato.fal_extra, 0)
-  assert(calls[0].messages.some((m) => JSON.stringify(m).includes('girl-sheet.png')))
-  assert(calls[0].messages.some((m) => JSON.stringify(m).includes('IDENTITY')))
+  // KINEO-FOTO-COM-FICHA-2612 — quem confere só descreve o still: a folha não vai mais no pedido, ele não diz quem se espera, e o código compara
+  const pedido = JSON.stringify(calls[0].messages)
+  assert(!pedido.includes('girl-sheet.png')); assert(!pedido.includes('yellow raincoat')); assert(/figures/.test(pedido))
 })
 
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — as ligações são lidas da fonte usada na entrega, nunca de uma tabela paralela.

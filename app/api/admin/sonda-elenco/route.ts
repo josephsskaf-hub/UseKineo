@@ -5,6 +5,8 @@
 //   POST { tipo: 'hora', pedido?, falas } → { horas, cabecalhos }: a hora do dia de cada frase e o trecho que cada cena levaria se fosse um bloco (lib/cinematic/horaDoDia2712.ts)
 //   POST { tipo: 'nomes', texto } → { protagonista, nomes: [{ texto, ingles, prova }], recusas: [{ texto, motivo }], bruto, ms, status }: como a história também chama o protagonista (lib/cinematic/outrosNomes2612.ts)
 //   POST { tipo: 'trecho', pedido, nomes } → { lidos: [{ nome, trecho, inicio, recusa, idade }] }  ·  POST { tipo: 'onde', planos, nomes } → { perguntas, onde, regra } · modelo: 'atual' (de hoje) ou 'substituto' (o que fica depois de 14/01/2027)
+//   POST { tipo: 'medir', leitura: 'folha', imagem, ficha: { nome, canonica, tipo, nucleo, genero }, desenho } ou { tipo: 'medir', leitura: 'foto', imagem, mostra, fala, quem: [ficha], desenho } + medir → a leitura da referência e a da foto de cena, como no filme
+//     (KINEO-FOTO-COM-FICHA-2612; a imagem pode ser do nosso balde ou a que a fal fez para um filme nosso)
 //   POST { tipo: 'medir', leitura: 'elenco', texto } ou { tipo: 'medir', leitura: 'critico', imagem, mostra, fala } + medir: 'hoje' | 'luna' | 'luna-low' → a resposta, o tempo e os tokens (lib/cinematic/medirLeituras2612.ts)
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
