@@ -328,9 +328,13 @@ const ROTULO_DE_PAPEL_NA_CABECA_0812 = new RegExp(String.raw`^(${DECORACAO_0312}
 const ROTULO_DE_PAPEL_NO_MEIO_0812 = new RegExp(String.raw`${FIM_DE_FRASE_0312}(${PAPEL_MAIUSCULO_0812})${DOIS_PONTOS_DE_PAPEL_0812}`, 'gu')
 const ehPapel0812 = (papel: string) => (papel.match(/\p{Lu}/gu) ?? []).length >= 2
 
+// NOME-DE-QUEM-FALA-2612 — "… las hojas. 🎙️ Narrador: De pronto…": o ChatGPT desenha um microfone antes de cada nome, e com ele no meio nenhuma regra via o rótulo.
+// Sai só o desenho de fala que vem colado num nome seguido de dois-pontos; o resto do texto fica.
+const MICROFONE_ANTES_DO_NOME_2612 = /(?:🎙\uFE0F?|🎤|🗣\uFE0F?|🔊|🎧|📢|💬)\s*(?=[*_]{0,2}\p{Lu}[^\n:.!?]{0,40}[:：])/gu
+
 /** KINEO-ROTULOS-FALADOS-0812 — tira o rótulo de quem fala ("BABA:", "ELİF:", "NARRATOR:") da cabeça e de cada começo de frase. */
 export function semRotuloDePapel(texto: string): string {
-  let t = (texto ?? '').toString()
+  let t = (texto ?? '').toString().replace(MICROFONE_ANTES_DO_NOME_2612, '')
   for (let i = 0; i < 3; i++) {
     const antes = t
     t = t.replace(ROTULO_DE_PAPEL_NA_CABECA_0812, (tudo: string, deco: string, papel: string) => (ehPapel0812(papel) ? deco.replace(/[*_]+\s*$/, '') : tudo))

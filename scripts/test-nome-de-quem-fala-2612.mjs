@@ -1,0 +1,45 @@
+// NOME-DE-QUEM-FALA-2612 — "🎙️ Narrador: …", "Leo: —¡No te preocupes!": o nome de quem fala não é lido em voz alta nem vai à legenda, para todas as contas.
+// Histórias nossas. Sem rede.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const lf = (t) => t.replace(/\r\n/g, '\n'), ler = (f) => lf(fs.readFileSync(f, 'utf8'))
+const LEI = 'lib/scriptParser.ts', MOD = 'lib/cinematic/omni15Nota95_0812.ts'
+/** O que a rota faz com o texto, na mesma ordem: lê o roteiro e tira os nomes. */
+const vozDe = (L) => { const { parseUserScript } = L(LEI), M = L(MOD); return (t, falado = false) => { let v = parseUserScript(t).narration; if (M.falaSemRotuloLigada0812({ casaExata: false, falado })) { const r = M.rotulosDeFalante0812(v); if (r.length) v = M.semRotulosDeFalante0812(v, r) } return v } }
+
+const CONTO = 'Había una vez un zorro llamado Nilo junto al lago.\n\n🎙️ Luna: —¡Ayuda! ¡No puedo brillar!\n\n🎙️ Nilo: —¡No te preocupes! Yo te acompaño.\n\n🎙️ Narrador: Nilo cantó bajito y contó las olas. Brilló. Subió... 🎙️ Narrador: De pronto, la luna abrió los ojos. 🎙️ Luna: —¡Gracias, Nilo! Desde aquella noche, Nilo saluda a su amiga.'
+const LE = [ // [texto, o que a voz não pode dizer, o que tem de continuar]
+  [CONTO, [/narrador/i, /Luna:/, /Nilo:/, /🎙/u], ['¡Ayuda! ¡No puedo brillar!', 'Yo te acompaño', 'De pronto, la luna abrió los ojos', '¡Gracias, Nilo!', 'Nilo cantó bajito']],
+  ['HOOK (0-2s): [Pexels: lake] 🎤 Narrator: A lake sleeps under the moon.\n\nPAYOFF: [Pexels: moon] The wind stops. 🎤 Narrator: The moon wakes up.', [/narrator/i, /🎤/u], ['A lake sleeps under the moon', 'The moon wakes up']],
+  ['The bell rings at noon. Keeper: "Who rang the bell?" Mara: "I did, before I was born!" The door closes.', [/Keeper:/, /Mara:/], ['Who rang the bell?', 'I did, before I was born!', 'The door closes']],
+  ['The night shift ends at 6. Boss: You are hired. Stickman: In the dark? The lift goes up.', [/Boss:/, /Stickman:/], ['ends at 6.', 'You are hired', 'In the dark?']],
+  ['Text: "5:30am" Kudzi: "Where is my shoe?" Rudo: "Under the couch!" The bus leaves.', [/Kudzi:/, /Rudo:/], ['Where is my shoe?', 'Under the couch!']],
+  ['Baba: Kapıyı kim açtı? Elif: Ben açtım baba! Rüzgar eser.', [/Baba:/, /Elif:/], ['Kapıyı kim açtı?', 'Ben açtım baba!']],
+]
+const FICA = [ // nada disto é gente falando
+  'Three places nobody left. 1. Paradise: beaches and quiet water. 2. Glass City: cars without drivers. 3. Ice Planet: storms every night.',
+  'Ingredients: flour and salt. Step: mix with warm water. The bread rises alone.', 'Antes: una calle vacía. Después: una plaza llena de gente.',
+  'The clock stops at 10:30. Nobody moves. One rule: never open the red door.', 'The sign had one word left. Remember: the lake is deeper at night.', 'A lighthouse keeper opens his mic 🎙️ and tells the storm a secret.',
+]
+function suite(trocas = {}) {
+  const L = createOfflineLoader({ source: (r, t) => lf(trocas[r] ?? t) }), voz = vozDe(L)
+  for (const [t, fora, dentro] of LE) { const v = voz(t); for (const re of fora) assert.ok(!re.test(v), 'a voz leria ' + re + ': ' + v.slice(0, 160)); for (const x of dentro) assert.ok(v.includes(x), 'a fala sumiu: ' + x + ' em ' + v.slice(0, 200)) }
+  for (const t of FICA) { const v = voz(t); assert.equal(v.replace(/\s+/g, ' ').trim(), t.replace(/\s+/g, ' ').trim(), 'mudou o que não é diálogo: ' + t.slice(0, 60)) }
+  assert.ok(/Keeper:/.test(voz(LE[2][0], true)), 'no filme falado o nome escolhe a voz e fica')
+}
+suite()
+const rota = ler('app/api/generate-video-cinematic/route.ts')
+assert.ok(rota.includes("parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812)") && rota.includes('voiceover: semRotulosDeFalante0812(s.voiceover, r0812), caption: semRotulosDeFalante0812(s.caption, r0812)'), 'a rota limpa a voz, a fala de cada cena e a legenda')
+
+const muda = (f, de, para) => { const t = ler(f); assert.equal(t.split(de).length, 2, 'alvo único: ' + de.slice(0, 60)); return { [f]: t.replace(de, () => para) } }
+const MUTANTES = [
+  muda(LEI, ".toString().replace(MICROFONE_ANTES_DO_NOME_2612, '')", '.toString()'), muda(LEI, '(?=[*_]{0,2}\\p{Lu}[^\\n:.!?]{0,40}[:：])', ''), muda(LEI, '🎙\\uFE0F?|🎤|', '🎙\\uFE0F?|'),
+  muda(MOD, "OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'public'", "OMNI15_FALA_SEM_ROTULO_0812: ModoMotorGuia0812 = 'internal'"), muda(MOD, '(?<!(?:^|[\\n.!?…»"”])\\s*\\d{1,2})[.!?…»"”][ \\t]+)(', '[.!?…»"”][ \\t]+)('), muda(MOD, '(?<!(?:^|[\\n.!?…»"”])\\s*\\d{1,2})', '(?<!\\d)'),
+  muda(MOD, 'ingredient(?:s|es|e)?|steps?|', ''), muda(MOD, '|before|after|antes|después|depois', ''), muda(MOD, 'return ctx.falado !== true && ', 'return '), muda(MOD, 'gente.length >= 2 && nomes.length >= 2 ? nomes : []', 'nomes'), muda(MOD, 'achados.filter((name) => !TITULO_DE_LISTA_2612.test(name))', 'achados'),
+]
+let pegos = 0
+for (const [i, m] of MUTANTES.entries()) { let caiu = false; try { suite(m) } catch { caiu = true } if (caiu) pegos++; else console.error('NÃO PEGO: ' + (i + 1)) }
+console.log(`NOME-DE-QUEM-FALA-2612: ${LE.length} diálogos, ${FICA.length} que não são · ${pegos}/${MUTANTES.length} contraprovas reprovadas`)
+if (pegos !== MUTANTES.length) process.exit(1)
