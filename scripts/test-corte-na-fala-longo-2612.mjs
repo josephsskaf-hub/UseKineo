@@ -150,6 +150,10 @@ async function provaDosBlocos(p, mod, { mudar, curta, basta }) {
     const ouve = 'Listen to this one. ', antesDaMarca = { ...marcado, narracaoCompleta: ouve + texto, cenas: marcadas.map((c, i) => (i ? c : { ...c, voiceover: ouve + c.voiceover })) }
     const comAntes = B.montarBlocosOmni0612({ ...antesDaMarca, vozMedida: vozParada([...fala([ouve.trim()], [0], 0.3), ...naVoz.map(w => ({ ...w, start: w.start + 0.3 }))], NO_FILME + 0.3) })
     if (!comAntes.corteNaFala2612 || !igual(textos(comAntes), textos(de))) p.push('(e) a fala antes da primeira marca trocou as imagens')
+    // a cena do GPT (26/12, 21:45): o autor prende a câmera ("keep the same framing throughout") e a parte atravessa a virada. A continuação pede o instante depois, e não mexe no enquadramento dele, nem no texto inteiro
+    { const trem = ['The night train leaves the valley in the snow.', 'It crosses the long iron bridge while the whole village holds its breath below.', 'Then the last lamp disappears behind the hill.'], ini = [0, 9, 20], quadro = 'Locked wide shot of the train crossing the bridge, keep the same framing throughout', ps = trem.map((v, i) => parte(v, i, i === 1 ? quadro : `The valley, view ${i + 1}`)), f = { ...filmeDe(30, []), manualShots: true, cenas: ps, narracaoCompleta: trem.join(' ') }
+      const q = B.montarBlocosOmni0612({ ...f, vozMedida: vozParada(fala(trem, ini, 29), 29) }), c = q.blocos[1].planosCurtos[0]?.prompt ?? '', t = (q.blocos[1].trocas2612 ?? []).find(x => x.plano === 0)?.para ?? ''
+      if (!q.corteNaFala2612 || [c, t].some(x => !/^Continuation of the same moment.*the gesture already done/.test(x) || !x.includes(quadro) || /closer|angle|close-up|zoom/i.test(x))) p.push(`(e) a continuação mexeu na câmera do autor: ${c.slice(0, 260)}`) }
     // cinco planos do autor no segundo bloco e uma parte que atravessa a virada: por 1,2 s, a vez é dos cinco; por 3,4 s, o quinto não caberia sem adiantar o seguinte: valem os blocos de antes
     for (const [cruza, pelaVoz] of [[1.2, true], [3.4, false]]) {
       const falas = ['The pier is quiet and the lamps are all lit tonight.', 'Nobody walks there after the last boat has gone home.', ...Array.from({ length: 5 }, (_, i) => `Lantern number ${i + 1} goes dark now.`)], passo = (29 - 14.84 - cruza) / 5, ini = [0, 8, ...Array.from({ length: 5 }, (_, i) => +(14.84 + cruza + i * passo).toFixed(2))], ps = falas.map((v, i) => parte(v, i, `The pier, view ${i + 1}`))
@@ -177,7 +181,7 @@ async function provaDosBlocos(p, mod, { mudar, curta, basta }) {
       const q = B.montarBlocosOmni0612({ ...filmeDe(30, []), cenas, narracaoCompleta: falas.join(' '), referencias, vozMedida: vozParada(fala(falas, ini, 29), 29) }), c = q.blocos[1].planosCurtos[0].prompt, t = (q.blocos[1].trocas2612 ?? []).find(x => x.plano === 0)?.para ?? ''
       if (!/^Continuation of the same moment/.test(c) || q.blocos[1].planosCurtos[0].cenaIndice !== 2) p.push(`(f) sem continuação: ${c.slice(0, 60)}`)
       // o auditor de vídeo (26/12): com "the action keeps going" e o mesmo verbo atrás, o motor fazia o gesto duas vezes. Pede-se o instante depois dele, e quem lê as cenas reconhece o rótulo
-      if ([c, t].some(x => !/the gesture already done/.test(x) || /the action keeps going/.test(x)) || /gesture|closer|angle/.test(real('lib/cinematic/cenaComAcao1112.ts').palavrasDeCena1112(c).join(' '))) p.push(`(f) a continuação pede o gesto outra vez: ${c.slice(0, 150)}`)
+      if ([c, t].some(x => !/the gesture already done/.test(x) || /the action keeps going/.test(x)) || /gesture|moment|steady/.test(real('lib/cinematic/cenaComAcao1112.ts').palavrasDeCena1112(c).join(' '))) p.push(`(f) a continuação pede o gesto outra vez: ${c.slice(0, 150)}`)
       if ([...c].length > 512 || !c.endsWith('Mouth closed, no speaking.') || !t.endsWith('Mouth closed, no speaking.')) p.push(`(f) a boca fechada caiu no corte: …${c.slice(-60)}`)
       if (!/^Continuation of the same moment/.test(t) || !t.includes('with a paper ticket inside')) p.push('(f) a câmera não recebe a ação inteira na continuação')
       if (referencias.length && !(/first reference image/.test(c) && /first reference image/.test(t))) p.push('(f) a continuação perdeu o vínculo com a foto')
@@ -289,6 +293,7 @@ const MUTANTES = [
   ['o fecho pede de novo o gesto da continuação', { [BLOCO]: troca('medido2612 ? !falado0912.planos[falado0912.planos.length - 1]?.continuacao', 'medido2612 ? true') }],
   ['a frase junta some do texto', { [PLANO]: troca('frase: junto,', 'frase: a.frase,') }],
   ['bloco cheio perde a frase mais curta', { [PLANO]: troca('      if (medidos) {\n        const continua', '      if (medidos && !args.voz) {\n        const continua') }],
+  ['a continuação aproxima a câmera do autor', { [BLOCO]: troca('a moment later, the gesture already done, any steady motion going on:', 'a moment later from a closer angle, the gesture already done, any steady motion going on:') }],
   ['a continuação manda fazer a ação exata', { [BLOCO]: troca("${abre2612 ? '' : 'Depict this exact action and setting: '}", 'Depict this exact action and setting: ') }],
   ['a continuação pede o gesto de novo', { [BLOCO]: troca('medido2612 && plano.continuacao ? `${CONTINUACAO_2612} `', 'medido2612 && plano.continuacao ? `${CONTINUACAO_0912} `') }],
   ['o registro perde os cortes', { [BLOCO]: troca('[b.indice, p.start, p.falaInicio, p.continuacao ? 1 : 0]', '[b.indice, p.start, p.start, 0]') }],

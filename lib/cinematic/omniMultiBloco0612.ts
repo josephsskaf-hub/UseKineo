@@ -487,8 +487,8 @@ function desdobrarGrupoPorFrase0612(
 /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o texto de um plano falado: o plano da cena quando a cena é uma frase só; senão a própria frase
  * (o mesmo texto do desdobramento por frase); a continuação de uma frase que veio do bloco anterior diz que é o mesmo momento. */
 const CONTINUACAO_0912 = 'Continuation of the same moment, same place and same people, the action keeps going:'
-/** CORTE-NA-FALA-LONGO-2612 — com a voz medida: o texto da cena vem inteiro depois desta frase, e a de cima, com o mesmo verbo atrás, pedia o gesto outra vez (porta aberta duas vezes). Aqui é o instante depois dele. */
-const CONTINUACAO_2612 = 'Continuation of the same moment, same place and same people, a moment later from a closer angle, the gesture already done, any steady motion going on:'
+/** CORTE-NA-FALA-LONGO-2612 — com a voz medida: o texto da cena vem inteiro depois desta frase, e a de cima, com o mesmo verbo atrás, pedia o gesto outra vez (porta aberta duas vezes). Aqui é o instante depois dele, sem mexer no enquadramento: quem manda na câmera é o texto da cena, e no roteiro marcado é o autor. */
+const CONTINUACAO_2612 = 'Continuation of the same moment, same place and same people, a moment later, the gesture already done, any steady motion going on:'
 function promptDoPlanoFalado0912(
   cena: CenaParaBlocoOmni0612,
   plano: PlanoFalado0912,
