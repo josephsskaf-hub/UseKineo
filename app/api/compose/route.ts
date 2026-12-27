@@ -3625,7 +3625,7 @@ export async function POST(req: NextRequest) {
     // KINEO-FIM-DA-VOZ-2612 — as três últimas palavras do roteiro têm de estar na voz. Faltou a última: grava uma vez de novo; faltou de novo, o filme segue com o áudio inteiro que há. Vale para todas as contas.
     if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirFim2612 === 'function') {
       try {
-        const fim2612 = await conferirFim2612<Buffer, WhisperWord>({ modo: modoPara2612(FIM_DA_VOZ_2612, casa2612), roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
+        const fim2612 = await conferirFim2612<Buffer, WhisperWord>({ modo: modoPara2612(FIM_DA_VOZ_2612, casa2612), curto: (s) => shortStandardCut(cinematicBirthClaim?.response, s), roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
           gravar: async () => { const audio = await generateTTS(scaledScript, velocidadeDoAudio0912, vertical, narrationTier, language, generoDoNarrador, { novaTomada: true }); return { audio, segundos: estimateMp3DurationSeconds(audio), palavras: await transcreverNoIdiomaDoFilme(audio, scaledScript, language) } } })
         if (fim2612?.trocar) {
           voiceoverUrl = await uploadVoiceoverToSupabase(user.id, fim2612.trocar.audio) // endereço novo: o da chave fica 24 h na borda

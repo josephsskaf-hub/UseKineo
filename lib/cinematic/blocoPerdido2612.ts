@@ -8,7 +8,7 @@ import { vale2612, type ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
 
 export type ModoBlocoPerdido2612 = ModoDaChave2612
 /** 'off' = o de antes: o bloco não é refeito e o filme sai com os que ficaram prontos. */
-export const BLOCO_PERDIDO_2612: ModoBlocoPerdido2612 = 'casa'
+export const BLOCO_PERDIDO_2612: ModoBlocoPerdido2612 = 'public'
 export const BLOCO_PERDIDO_EVENTO_2612 = 'bloco_perdido_2612'
 /** Quantas vezes o mesmo bloco pode ser refeito. */
 export const REFAZ_BLOCO_MAX_2612 = 1
@@ -24,11 +24,22 @@ export function filmeEmBlocos2612(response: Record<string, unknown> | null | und
 /** Falta algum bloco? Só o filme em blocos responde sim. */
 export const faltaBloco2612 = (response: Record<string, unknown> | null | undefined, prontos: number, total: number): boolean => filmeEmBlocos2612(response) && prontos < total
 
-export type RegraDoBloco2612 = { maximo: number; confirmadaBasta: boolean; todosOuNenhum: true }
+/** O tamanho que o despacho aceita (OMNI_PROMPT_MAX_CHARS): o bloco refeito aceita o mesmo. */
+export const LETRAS_DO_BLOCO_2612 = 20_000
+/** O pedido assinado do bloco, conferido antes de qualquer gasto. null = não dá para reenviar. O prompt volta exato. */
+export function pedidoDoBloco2612(response: Record<string, unknown> | null | undefined, index: number, model: string): { input: Record<string, unknown>; prompt: string } | null {
+  const lista = response?.scene_fal_inputs, cru: unknown = Array.isArray(lista) ? lista[index] : null
+  if (!cru || typeof cru !== 'object' || Array.isArray(cru)) return null
+  const input = cru as Record<string, unknown>, { prompt, image_url: foto } = input
+  if (typeof prompt !== 'string' || prompt.trim().length < 20 || prompt.length > LETRAS_DO_BLOCO_2612) return null
+  return (model.endsWith('/image-to-video') ? typeof foto === 'string' && foto.startsWith('https://') : foto === undefined) ? { input, prompt } : null
+}
+
+export type RegraDoBloco2612 = { maximo: number; confirmadaBasta: boolean; todosOuNenhum: true; serve: (index: number, model: string) => boolean }
 /** A regra de refazer deste filme. null = a de sempre. O limite de uma vez vale sempre; a falha sem motivo só basta quando algum bloco ficou pronto: com nenhum, o filme inteiro falhou, e comprar tudo de
- *  novo não é refazer "o que faltou". Todos ou nenhum: se um dos blocos que faltam não pode ser refeito, o filme já não sai, e refazer os outros seria gasto à toa. */
+ *  novo não é refazer "o que faltou". Todos ou nenhum: se um dos blocos que faltam não pode ser refeito (nem o pedido dele serve), o filme já não sai, e refazer os outros seria gasto à toa. */
 export const regraDoBloco2612 = (response: Record<string, unknown> | null | undefined, prontos: number): RegraDoBloco2612 | null =>
-  filmeEmBlocos2612(response) ? { maximo: REFAZ_BLOCO_MAX_2612, confirmadaBasta: prontos > 0, todosOuNenhum: true } : null
+  filmeEmBlocos2612(response) ? { maximo: REFAZ_BLOCO_MAX_2612, confirmadaBasta: prontos > 0, todosOuNenhum: true, serve: (index, model) => pedidoDoBloco2612(response, index, model) !== null } : null
 
 /** O motivo de saldo escondido no corpo de um erro HTTP. Sem ele um 422 de "saldo esgotado" parecia recusa comum e ganhava outro envio. */
 export function saldoNoErro2612(error: unknown): string {

@@ -19,7 +19,7 @@ import { HOLLYWOOD_MODELS, KLING3_I2V_MODEL, H3_MODELS, H3_I2V_MODEL, H3_RESOLUT
 import { H3MAX_MODELS, H3MAX_I2V_MODEL, H3MAX_RESOLUTION, H3_PROMPT_EXPANSION } from '@/lib/hollywood/router' // KINEO-H3MAX-2026-10-13
 import { openai } from '@/lib/openai'
 import { normalizeAspect } from '@/lib/aspect' // LOTE2-RESGATE-FIEL-2026-09-23
-import { filmeEmBlocos2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
+import { filmeEmBlocos2612, pedidoDoBloco2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { BLOCO_GEMINI_2612, CLASSIC, CLASSIC_I2V } from '@/lib/classicSceneRetry' // KINEO-CENA-CLASSICA-2026-09-28
 import { reserveSceneRetryBudget, sceneRetryBudgetOpen } from '@/lib/sceneRetryBudget' // KINEO-RETRY-BUDGET-3010
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
@@ -111,6 +111,7 @@ function signedScene(claim: CinematicClaim, slot: Slot) {
 // 6000 caracteres; i2v só com image_url https, t2v sem image_url (payload de outro modelo nunca é reenviado). O prompt volta
 // EXATO (sem trim): a 1ª rodada reenvia byte a byte o que o fal já aceitou.
 function signedClassic(claim: CinematicClaim, slot: Slot): { input: Record<string, unknown>; prompt: string } | null {
+  if (BLOCO_GEMINI_2612.has(slot.model)) return pedidoDoBloco2612(claim.response, slot.index, slot.model) // KINEO-BLOCO-PERDIDO-2612 — a mesma conferência feita antes do primeiro reenvio
   const inputs = claim.response?.scene_fal_inputs
   const raw: unknown = Array.isArray(inputs) ? inputs[slot.index] : null
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
@@ -118,7 +119,7 @@ function signedClassic(claim: CinematicClaim, slot: Slot): { input: Record<strin
   const prompt = input.prompt
   if (typeof prompt !== 'string' || prompt.trim().length < 20 || prompt.length > 6000) return null
   const image = input.image_url
-  if (CLASSIC_I2V.has(slot.model) || slot.model === 'google/gemini-omni-flash/v1.2/image-to-video' ? typeof image !== 'string' || !image.startsWith('https://') : image !== undefined) return null
+  if (CLASSIC_I2V.has(slot.model) ? typeof image !== 'string' || !image.startsWith('https://') : image !== undefined) return null
   return { input, prompt }
 }
 
