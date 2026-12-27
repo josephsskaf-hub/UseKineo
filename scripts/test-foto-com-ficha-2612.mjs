@@ -21,7 +21,7 @@ const ficha = (nome, canonica, x = {}) => ({ nome, nucleo: nome.replace(/^the /,
 // ═══ A ═══
 function A(f) {
   const { esperadoDoTexto2612: le, fotoComFichaLigada2612: liga } = carrega(f)(FIGURAS), v = (x, nome) => { const e = le(x, nome); return [e.seres?.join('/') ?? null, e.sexo, e.idade ? e.idade.join('-') : null, e.diz] }
-  assert.match((f?.[FIGURAS] ?? lf(FIGURAS)), /^  retrato: '(casa|public)',[^\n]*\n  folha: '\1',[^\n]*\n  blocos: '\1',[^\n]*\n  curto: '\1',[^\n]*\n  conferente: '\1',/m, 'as cinco chaves andam juntas: na casa, ou para todas as contas'); assert.deepEqual([liga('folha', false, { folha: 'casa' }), liga('folha', true, { folha: 'casa' }), liga('folha', true, { folha: 'off' }), liga('folha', false, { folha: 'public' })], [false, true, false, true])
+  assert.match((f?.[FIGURAS] ?? lf(FIGURAS)), /^  retrato: '(casa|public)',[^\n]*\n  folha: '\1',[^\n]*\n  blocos: '\1',[^\n]*\n  curto: '\1',[^\n]*\n  cedo: '\1',[^\n]*\n  conferente: '\1',/m, 'as seis chaves andam juntas: na casa, ou para todas as contas'); assert.deepEqual([liga('folha', false, { folha: 'casa' }), liga('folha', true, { folha: 'casa' }), liga('folha', true, { folha: 'off' }), liga('folha', false, { folha: 'public' })], [false, true, false, true])
   for (const [x, quer, nome] of [
     [ficha('Nadia', 'a bus driver in her early forties with short dark hair, wearing a green jacket'), ['human', 'female', '4-4', 'a middle-aged woman'], 'woman'],
     [ficha('the old gardener', 'an elderly human male, tall and lean'), ['human', 'male', '5-5', 'an elderly man']],
