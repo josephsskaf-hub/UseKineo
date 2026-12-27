@@ -29,6 +29,8 @@ const PEDIDO = { video_id: FILME, para: PESSOA, titulo: '  Nilo y   la luna perd
 async function suite(source) {
   // o ensaio não grava nada
   { const w = mundo({ source }), r = await w.pede(PEDIDO); assert.equal(r.status, 200); assert.equal(r.ensaio, true); assert.equal(r.creditos, 0); assert.deepEqual([w.m.linhas, w.m.arquivos, w.m.eventos, w.m.guardou], [[], [], [], 0], 'ensaio gravou') }
+  // sem a cópia guardada, o ensaio só avisa: não vai buscar nada
+  { const w = mundo({ source, limpa: null }), r = await w.pede(PEDIDO); assert.equal(r.status, 409); assert.equal(w.m.guardou, 0) }
   // confirmado: arquivo limpo na pasta da pessoa, linha dela, zero crédito, evento com a origem
   { const w = mundo({ source }), r = await w.pede({ ...PEDIDO, confirmar: true }); assert.equal(r.status, 200); assert.equal(r.video_id, NOVO)
     assert.deepEqual(w.m.arquivos.map((a) => a.slice(0, 3)), [['abre', 'copias-limpas', 'pasta/limpo.mp4'], ['poe', 'renders', `${PESSOA}/${PRESENTE}.mp4`], ['poe', 'renders', `${PESSOA}/${PRESENTE}.jpg`]])

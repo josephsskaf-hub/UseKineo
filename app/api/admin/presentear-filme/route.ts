@@ -30,7 +30,9 @@ export async function POST(req: Request) {
       conta: async (id) => { const { data, error } = await db.from('profiles').select('id,has_paid,plan').eq('id', id).maybeSingle(); if (error) throw error; const c = data as { has_paid: boolean | null; plan: string | null } | null; return !c ? 'nao_existe' : c.has_paid === true && isPayingPlan(c.plan) ? 'paga' : 'gratis' },
       entregue: async (presente) => { const { data, error } = await db.from('videos').select('id').eq('render_id', presente).maybeSingle(); if (error) throw error; return (data as { id: string } | null)?.id ?? null },
       limpa: async (render, soOlhar) => {
-        if (soOlhar) { const caminho = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, render); return caminho && (await existeNoBucket(db, caminho)) ? caminho : null }
+        const caminho = caminhoPrivado0712(process.env.SUPABASE_SERVICE_ROLE_KEY, user.id, render)
+        if (caminho && (await existeNoBucket(db, caminho))) return caminho // já guardada, ou filme que nasceu sem a plaqueta (refazer-pedaco)
+        if (soOlhar) return null
         const g = await guardarCopiaLimpa0712(db, user.id, render, 20_000)
         return g.status === 'guardada' ? g.caminho : null
       },
