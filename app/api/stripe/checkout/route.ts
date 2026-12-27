@@ -910,7 +910,7 @@ const AUTOPILOT_PRICE_ID_RE = /^price_[A-Za-z0-9]+$/
 // ao /pricing com o caminho da troca — "Switch to Business", sem cancelar. Assinatura pelo PayPal não tem troca
 // self-serve (a rota responde paypal_subscription): para ela, o suporte segue sendo o caminho.
 const BUSINESS_SWITCH_SELF_SERVE_MESSAGE =
-  'You already have a Kineo subscription. To move it to Business, use "Switch to Business" in the Business section of the pricing page. Today you pay Business minus the unused days of your current plan, and a new month starts. No need to cancel.' // SUBIDA-MES-NOVO-2612
+  'You already have a Kineo subscription. To move it to Business, use "Switch to Business" in the Business section of the pricing page. Today you pay Business minus the unused part of your current plan, and a new month starts. No need to cancel.' // SUBIDA-MES-NOVO-2612
 const BUSINESS_SWITCH_PAYPAL_MESSAGE =
   'Your Kineo subscription is billed through PayPal. To move it to Business, email support@usekineo.com and we switch it for you — no need to cancel.'
 function autopilotPriceIdOverride(currency: Currency): string | null {

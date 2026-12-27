@@ -1,41 +1,96 @@
 // SUBIDA-MES-NOVO-2612 — quem sobe de plano paga na hora e começa um mês novo no dia. A rota da troca, o aviso da Stripe e a conta dos créditos de verdade, com a Stripe e o banco de mentira. Sem rede.
-//   1. paga hoje o plano novo cheio menos os dias do antigo que não usou, e a próxima cobrança é daqui a um mês, no preço cheio. O que a tela mostra é o que é cobrado;
+//   1. paga hoje o plano novo cheio menos o que sobrou do atual, e a próxima cobrança é daqui a um mês, no preço cheio. O que a tela mostra é o que é cobrado. O que sobrou é a menor das duas partes, dias
+//      ou créditos do plano, sobre o que ela pagou por este mês: quem usou metade dos créditos no primeiro dia desconta metade, e quem usou tudo paga o plano novo inteiro (DESCONTO-DA-SUBIDA-2712);
 //   2. o que é do plano no saldo vai à cota inteira do novo. Recarga, presente e o que mais houver ficam por cima: nunca somem, nunca são trocados, e nada entra duas vezes;
 //   3. com a renovação do mês ainda entrando, a subida espera: a cota do mês e a da subida nunca se somam, em nenhuma ordem;
 //   4. cartão recusado, banco caindo no meio, aviso atrasado ou repetido: nada muda pela metade, e os créditos pagos entram uma vez;
 //   5. quem desce continua como estava, e voltar a um plano que já teve no mês não cobra nem dá crédito.
 // Rodar uma parte só: node scripts/test-subida-mes-novo-2612.mjs <cena> [0 = sem contraprovas, ou 1/3 = o primeiro terço delas]
 import assert from 'node:assert/strict'
+import { linhaDoMes } from './test-support/faturas-da-stripe-2712.mjs'
 import { COMECO, FIM, MES, MIN, ROTA, U, copia, mundo, porta, respira } from './test-support/mundo-da-troca-2612.mjs'
 
-const CONTA = 'lib/billing/cotaDoPeriodo2612.ts', SUBIDA = 'lib/billing/trocaBusiness.ts', WEBHOOK = 'app/api/stripe/webhook/route.ts', DIA = 86_400
+const CONTA = 'lib/billing/cotaDoPeriodo2612.ts', DESCONTO = 'lib/billing/descontoDaSubida2712.ts', TEXTOS = 'lib/growth/planSwitch.ts', AJUSTE = 'kineo_plan_adjustment', SUBIDA = 'lib/billing/trocaBusiness.ts', WEBHOOK = 'app/api/stripe/webhook/route.ts', DIA = 86_400
 const fora = { message: 'timeout' }, sorteador = (s) => (n) => ((s = (s * 48271) % 2147483647) % n)
-/** Põe o relógio com tantos dias pela frente no mês pago. */
-const faltam = (m, dias) => { m.hora.agora = (m.sub.current_period_end - dias * DIA) * 1000 }
+/** Põe o relógio com tantos dias pela frente no mês pago. 30 = um minuto depois de o mês começar. */
+const faltam = (m, dias) => { m.hora.agora = dias === 30 ? m.sub.current_period_start * 1000 + MIN : (m.sub.current_period_end - dias * DIA) * 1000 }
 /** Pergunta, confere que a pergunta não mudou nada, confirma, e confere que cobrou e entregou o que ela disse. */
 const sobe = async (m, tier) => {
   const antes = copia([m.perfil, m.sub, m.pedidos.length, m.avisos.length, m.linhas.stripe_events.length]), p = await m.previa(tier); assert.equal(p.status, 200, JSON.stringify(p.body)); assert.deepEqual(copia([m.perfil, m.sub, m.pedidos.length, m.avisos.length, m.linhas.stripe_events.length]), antes, 'a prévia só lê')
   const saldo = m.perfil.video_credits, r = await m.clica(tier, { from: p.body.from, credits: p.body.credits_today, charge: p.body.charge }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(m.fim(), [tier, saldo + p.body.credits_today, tier]); assert.equal(r.body.credits, m.perfil.video_credits)
-  assert.equal(m.avisos.at(-1).total, p.body.charge.minor, 'cobrou o que mostrou'); assert.equal(new Date(m.sub.current_period_end * 1000).toISOString(), p.body.renews_at, 'e a data que mostrou'); assert.equal(m.sub.items.data[0].price.unit_amount, p.body.monthly_minor, 'e a mensalidade que mostrou'); return p.body
+  assert.equal(m.avisos.at(-1).total, p.body.charge.minor, 'cobrou o que mostrou'); assert.deepEqual(m.F.esperando, [], 'nada fica para a próxima fatura'); assert.equal(new Date(m.sub.current_period_end * 1000).toISOString(), p.body.renews_at, 'e a data que mostrou'); assert.equal(m.sub.items.data[0].price.unit_amount, p.body.monthly_minor, 'e a mensalidade que mostrou'); return p.body
 }
 
 const cenas = {
-  // os números combinados: Starter subindo com 15 dias e com 1 dia pela frente
+  // os números combinados: cada subida no primeiro dia, com 15 dias e com 1 dia pela frente, sem usar nada, com metade dos créditos usados e com tudo usado
   exemplos: async (troca) => {
     const m = mundo({ troca }), C = m.C, paga = {}
-    for (const [de, para] of [['starter', 'basic'], ['starter', 'pro'], ['starter', 'business'], ['basic', 'pro'], ['basic', 'business'], ['pro', 'business']]) for (const dias of [15, 1]) {
-      m.zera(de, C[de]); m.gasta(C[de]); faltam(m, dias); const b = await sobe(m, para); paga[`${de} ${para} ${dias}`] = b.charge.minor; assert.equal(b.charge.minor, Math.round(m.PRECO[para] - m.PRECO[de] * dias / 30), 'o novo cheio menos o que sobrou do antigo'); assert.equal(m.perfil.video_credits, C[para], 'a cota inteira')
-      assert.deepEqual([m.sub.current_period_start, m.sub.current_period_end], [m.hora.agora / 1000, m.hora.agora / 1000 + MES], 'o mês novo começa hoje'); const p = m.pedidos[0]; assert.deepEqual([m.pedidos.length, p.billing_cycle_anchor, p.proration_behavior, p.payment_behavior, p.proration_date], [1, 'now', 'always_invoice', 'error_if_incomplete', b.charge.at])
-      // um mês depois: a mensalidade cheia, e a cota do plano novo
-      m.vira(); m.cobra(); assert.deepEqual([m.perfil.plan, m.perfil.video_credits], [para, C[para]]); assert.equal(m.sub.items.data[0].price.unit_amount, m.PRECO[para])
+    for (const [de, para] of [['starter', 'basic'], ['starter', 'pro'], ['starter', 'business'], ['basic', 'pro'], ['basic', 'business'], ['pro', 'business']]) for (const dias of [30, 15, 1]) for (const usou of [0, C[de] / 2, C[de]]) {
+      m.zera(de, C[de]); faltam(m, dias); if (usou) m.gasta(usou); const b = await sobe(m, para), nome = `${de} ${para} ${dias} ${usou}`, sai = Math.round(m.PRECO[de] * Math.min(dias / 30, 1 - usou / C[de])); paga[nome] = b.charge.minor
+      assert.deepEqual([b.charge.minor, b.discount_minor, b.credits_used, b.credits_quota, b.discount_by], [m.PRECO[para] - sai, sai, usou, C[de], usou / C[de] >= 1 - dias / 30 && usou ? 'credits' : 'days'], nome + ': o novo cheio menos a menor parte'); assert.equal(m.perfil.video_credits, C[para], 'a cota inteira')
+      assert.deepEqual([m.sub.current_period_start, m.sub.current_period_end], [m.hora.agora / 1000, m.hora.agora / 1000 + MES], 'o mês novo começa hoje'); const p = m.pedidos[0]; assert.deepEqual([m.pedidos.length, p.billing_cycle_anchor, p.proration_behavior, p.payment_behavior, p.proration_date], [1, 'now', 'none', 'error_if_incomplete', undefined])
+      assert.deepEqual(p.add_invoice_items, sai ? [{ price_data: { currency: 'usd', product: AJUSTE, unit_amount: -sai }, quantity: 1 }] : undefined, 'um desconto só, no mesmo pedido'); assert.deepEqual(m.avisos.at(-1).lines.data.map((l) => l.amount), sai ? [-sai, m.PRECO[para]] : [m.PRECO[para]], 'e a Stripe não faz outro')
+      // um mês depois: a mensalidade cheia, sem o desconto, e a cota do plano novo
+      m.vira(); assert.deepEqual(m.F.abertura(m.sub).data.map((l) => l.amount), [m.PRECO[para]]); m.cobra(); assert.deepEqual([m.perfil.plan, m.perfil.video_credits], [para, C[para]])
     }
-    assert.deepEqual([paga['starter basic 15'], paga['starter pro 15'], paga['starter business 15'], paga['starter basic 1'], paga['starter pro 1'], paga['starter business 1']], [1450, 3450, 7950, 1870, 3870, 8370])
+    // de Creator para Studio: no primeiro dia, no dia 15 e no dia 29, com 0, 75 e 150 dos 150 créditos por usar
+    assert.deepEqual([30, 15, 1].map((d) => [150, 75, 0].map((usou) => paga[`basic pro ${d} ${usou}`])), [[3900, 2950, 2000], [3900, 2950, 2950], [3900, 3837, 3837]])
+    // de Starter, com tudo usado, é o preço cheio em qualquer dia
+    for (const d of [30, 15, 1]) assert.deepEqual(['basic', 'pro', 'business'].map((p) => paga[`starter ${p} ${d} 40`]), [1900, 3900, 8400])
     // o registro na assinatura, que a renovação e o aviso leem, e o que já estava nela fica
     m.zera('starter', 40, { outra: 'fica', affiliate_system: 'kineo' }); await sobe(m, 'pro'); const d = m.sub.metadata; assert.deepEqual([d.tier, d.plan_credits, d.plan_changed_from, d.outra, d.affiliate_system, d.supabase_user_id], ['pro', String(C.pro), 'starter', 'fica', 'kineo', U]); assert.equal(m.L('lib/billing/cotaDaRenovacao2612.ts').cotaDaRenovacao('pro', m.sub).creditos, C.pro)
     // o desconto da pessoa continua nos outros planos, e sai no Business
     for (const [para, sem] of [['basic', undefined], ['business', '']]) { m.zera('starter', 40); await sobe(m, para); assert.deepEqual([m.pedidos[0].discounts, m.pedidos[0].items[0].discounts, m.previas[0].discounts], [sem, sem, sem], para) }
     // em reais, a conta é a da tabela em reais, no servidor
-    { m.zera('starter', 40); const S = m.L('lib/settlementCurrency.ts'), brl = (t, usd) => S.planSettlementAmountMinor(t, 'monthly', 'brl', usd), preco = m.sub.items.data[0].price; Object.assign(preco, { currency: 'brl', unit_amount: brl('starter', 900) }); faltam(m, 15); const b = await sobe(m, 'basic'); assert.deepEqual([b.currency, b.monthly_minor, b.charge.minor], ['brl', brl('basic', 1900), brl('basic', 1900) - Math.round(brl('starter', 900) / 2)]) }
+    { m.zera('starter', 40); const S = m.L('lib/settlementCurrency.ts'), brl = (t, usd) => S.planSettlementAmountMinor(t, 'monthly', 'brl', usd), preco = m.sub.items.data[0].price; Object.assign(preco, { currency: 'brl', unit_amount: brl('starter', 900) }); faltam(m, 15); m.gasta(30); const b = await sobe(m, 'basic'); assert.deepEqual([b.currency, b.monthly_minor, b.charge.minor, m.pedidos[0].add_invoice_items[0].price_data.currency], ['brl', brl('basic', 1900), brl('basic', 1900) - Math.round(brl('starter', 900) / 4), 'brl']) }
+    // a prévia da Stripe pode mostrar a fatura de hoje ou a do mês que vem: a próxima cobrança é a mesma
+    { m.zera('starter', 40); m.F.previaSeguinte = true; await sobe(m, 'basic') }
+  },
+  // sobre o que a conta é feita: o que a pessoa pagou por este mês, e não o preço da tabela. E o que não passa por aqui
+  desconto: async (troca) => {
+    const m = mundo({ troca }), C = m.C
+    // o cupom do primeiro mês (30%) saiu do Creator: ela pagou 13,30, e é disso que sai a parte. O mês novo é cheio, e o seguinte também
+    for (const [dias, usou, hoje] of [[30, 0, 2570], [30, 75, 3235], [30, 150, 3900], [15, 0, 3235], [15, 75, 3235], [15, 120, 3634], [15, 150, 3900], [1, 0, 3856], [1, 75, 3856], [1, 150, 3900]]) { m.zera('basic', 150); m.F.cupomDoMes = 30; faltam(m, dias); if (usou) m.gasta(usou); const b = await sobe(m, 'pro'); assert.equal(b.charge.minor, hoje, ['cupom', dias, usou].join(' ')); m.vira(); assert.deepEqual(m.F.abertura(m.sub).data.map((l) => l.amount - l.discount_amounts.length), [3900]) }
+    { m.zera('basic', 150); m.F.cupomDoMes = 100; const b = await sobe(m, 'pro'); assert.deepEqual([b.charge.minor, b.discount_minor, m.pedidos[0].add_invoice_items], [3900, 0, undefined], 'mês que saiu de graça: nada a descontar') }
+    // cupom que ainda vale na assinatura: sai do mês novo, pela Stripe, e não encolhe a linha do desconto. No Business ele acaba
+    for (const [para, cheio] of [['pro', 2730], ['business', 8400]]) { m.zera('basic', 150); m.F.cupomDoMes = 30; m.sub.cupom = 30; faltam(m, 15); m.gasta(105); const b = await sobe(m, para); assert.equal(b.charge.minor, cheio - 399, para) }
+    // quem assinou noutra época: a parte é do preço e da cota daquela época
+    for (const [preco, cota, usou, sai] of [[2900, 180, 90, 1450], [3990, 300, 300, 0], [5900, 470, 0, 5900]]) { m.zera('pro', cota); m.sub.items.data[0].price.unit_amount = preco; faltam(m, 30); if (usou) m.gasta(usou); const b = await sobe(m, 'business'); assert.deepEqual([b.charge.minor, b.credits_quota], [8400 - sai, cota], String(preco)) }
+    // recarga e presente não contam: nem quando sobram, nem quando pagam os filmes depois de a cota acabar
+    for (const [recarga, usou, sai] of [[100, 0, 1900], [100, 150, 0], [100, 200, 0], [1000, 75, 950]]) { m.zera('basic', 150); m.perfil.video_credits += recarga; faltam(m, 30); if (usou) m.gasta(usou); const b = await sobe(m, 'pro'); assert.deepEqual([b.discount_minor, m.perfil.video_credits], [sai, 320 + recarga - Math.max(0, usou - 150)], [recarga, usou].join(' ')) }
+    // o filme que voltou não foi usado, e o que um filme mais curto devolveu também não: sobra e desconto exatos
+    { m.zera('basic', 150); faltam(m, 30); m.devolve(m.gasta(75)); assert.equal((await sobe(m, 'pro')).discount_minor, 1900) }
+    { m.zera('basic', 150); faltam(m, 30); m.encurta(m.gasta(100), 75); const b = await sobe(m, 'pro'); assert.deepEqual([b.credits_used, b.discount_minor, m.perfil.video_credits], [75, 950, 320]) }
+    // duas subidas no mesmo dia, usando tudo em cada uma: cada plano é pago inteiro. E com metade usada em cada uma
+    for (const [parte, pagas] of [[1, [1900, 3900, 8400]], [0.5, [1900 - 450, 3900 - 950, 8400 - 1950]]]) { m.zera('starter', 40); faltam(m, 30); for (const [k, para] of ['basic', 'pro', 'business'].entries()) { m.gasta(Math.round(m.perfil.video_credits * parte)); m.hora.agora += MIN; assert.equal((await sobe(m, para)).charge.minor, pagas[k], [parte, para].join(' ')); m.hora.agora += MIN } }
+    // a fatura mais nova não é a que abriu o mês: a conta procura a que abriu. Não achou: não pergunta e não cobra
+    for (const acha of [true, false]) { m.zera('basic', 150); faltam(m, 30); m.gasta(75); const abriu = { id: 'in_1', subscription: 'sub_1', status: 'paid', lines: m.F.abertura(m.sub) }; m.sub.latest_invoice = { id: 'in_avulsa', status: 'paid', billing_reason: 'manual', lines: { data: [] } }; if (acha) { m.F.faturas.push(abriu); assert.equal((await sobe(m, 'pro')).charge.minor, 2950) } else { assert.deepEqual([(await m.previa('pro')).status, (await m.clica('pro', { charge: null })).status, m.pedidos.length], [502, 409, 0]) } }
+    // o plano anual não troca por aqui, para nenhum lado: nada é perguntado à Stripe
+    for (const [para, erro] of [['pro', 'annual_needs_support'], ['business', 'business_annual_needs_support']]) { m.zera('basic', 150); m.sub.items.data[0].price.recurring.interval = 'year'; for (const mais of [{ preview: true }, { charge: null }]) assert.deepEqual(await m.clica(para, mais), { status: 409, body: { error: erro, interval: 'year' } }); m.sub.items.data[0].price.recurring.interval = 'month'; assert.deepEqual([m.pedidos.length, m.previas.length], [0, 0]) }
+    // desceu e subiu no mesmo mês. A descida deixou dias a devolver; juntando tudo, o que volta não passa da parte dos créditos que sobrou, e o acerto dela não fica para depois
+    for (const [usou, hoje] of [[0, 8400 - 3900 + 900 - 900], [160, 8400 - 1950], [320, 8400]]) { m.zera('pro', 320); faltam(m, 30); if (usou) m.gasta(usou); assert.equal((await m.clica('starter')).status, 200); assert.deepEqual(m.F.esperando.map((x) => x.linha.amount), [-3900, 900]); assert.equal((await sobe(m, 'business')).charge.minor, hoje, 'usou ' + usou) }
+    // e com dias no plano de baixo: os que ela passou lá, sem ter usado nada, continuam descontados
+    { m.zera('pro', 320); faltam(m, 30); await m.clica('starter'); faltam(m, 10); assert.equal((await sobe(m, 'business')).charge.minor, 8400 - 3000 - 300) }
+    // a diferença de uma troca de antes, que ela ainda deve, entra nesta fatura e conta como paga
+    { m.zera('basic', 150, { period_quota: '150', period_quota_paid_until: String(FIM) }); m.sub.latest_invoice = { id: 'in_1', status: 'paid', billing_reason: 'subscription_create', lines: { data: [linhaDoMes(900, COMECO, FIM)] } }; m.F.deixa(m.sub, [{ ...linhaDoMes(600, COMECO, FIM), type: 'invoiceitem', proration: true }]); faltam(m, 30); m.gasta(75); assert.equal((await sobe(m, 'pro')).charge.minor, 3900 + 600 - 750) }
+  },
+  // a cobrança falha no meio, ou alguma coisa muda entre a pergunta e o clique
+  falhaNoMeio: async (troca) => {
+    const m = mundo({ troca }), igual = (nome) => assert.deepEqual([m.fim(), m.pedidos.length, m.avisos.length, m.sub.current_period_end, m.sub.items.data[0].price.unit_amount], [['basic', 75, 'basic'], 0, 0, FIM, 1900], nome), comeca = () => { m.zera('basic', 150); faltam(m, 30); m.gasta(75) }
+    // o cartão recusa: nem o plano, nem o mês, nem a linha do desconto. Mesmo se a Stripe deixasse a linha para trás, ela sai, e a pergunta seguinte é a mesma
+    for (const sobra of [false, true]) { comeca(); m.F.sobraNaRecusa = sobra; m.cartao.recusa = true; const antes = (await m.previa('pro')).body; assert.deepEqual(await m.confirma('pro'), { status: 402, body: { error: 'payment_failed' } }); igual('recusado'); assert.deepEqual(m.F.esperando, []); m.cartao.recusa = false; m.hora.agora += MIN; const b = await sobe(m, 'pro'); assert.deepEqual([b.charge.minor, b.discount_minor, antes.charge.minor], [2950, 950, 2950]); assert.deepEqual(m.fim(), ['pro', 320, 'pro']) }
+    // a linha ficou e não deu para tirar: a conta seguinte desconta uma vez só, e ela não sobra
+    { comeca(); m.F.sobraNaRecusa = true; m.cartao.recusa = true; const lista = m.F.itens.list; m.F.itens.list = async () => { throw new Error('timeout') }; assert.equal((await m.confirma('pro')).status, 402); m.F.itens.list = lista; assert.equal(m.F.esperando.length, 1); m.cartao.recusa = false; m.hora.agora += MIN; const b = await sobe(m, 'pro'); assert.deepEqual([b.charge.minor, b.discount_minor, m.pedidos[0].add_invoice_items], [2950, 950, undefined]) }
+    // linha de outra coisa que espera a próxima fatura não é nossa: fica, e entra na conta que a pessoa lê
+    { comeca(); m.F.deixa(m.sub, [{ type: 'invoiceitem', proration: false, amount: -200, discount_amounts: [], period: { start: COMECO, end: COMECO }, price: { unit_amount: -200, product: 'prod_cortesia' } }]); m.cartao.recusa = true; assert.equal((await m.confirma('pro')).status, 402); assert.equal(m.F.esperando.length, 1); m.cartao.recusa = false; m.hora.agora += MIN; const b = await sobe(m, 'pro'); assert.deepEqual([b.charge.minor, b.discount_minor], [2750, 950]) }
+    // a resposta da Stripe se perde depois de cobrar: o mesmo clique termina, e nada é cobrado nem descontado de novo
+    { let perde = true; const n = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, naStripe: () => { if (perde) { perde = false; throw new Error('resposta perdida') } } }); n.gasta(75); assert.equal((await n.confirma('pro')).status, 502); assert.deepEqual([n.perfil.plan, n.sub.metadata.tier, n.F.esperando.length], ['basic', 'pro', 0]); assert.equal((await n.clica('pro', { resume: true })).status, 200); assert.deepEqual([n.fim(), n.pedidos.length], [['pro', 320, 'pro'], 1]) }
+    // o saldo mudou entre a pergunta e o clique, para mais ou para menos: pergunta de novo, com a conta nova
+    for (const [nome, muda, novo] of [['um filme', () => m.gasta(35), 3900 - 507], ['uma recarga', () => { m.perfil.video_credits += 100 }, 2950], ['um estorno', () => m.devolve('cinematic-1'), 2000]]) { comeca(); const b = (await m.previa('pro')).body; muda(); const saldo = m.perfil.video_credits; assert.deepEqual(await m.pede('pro', { from: b.from, credits: b.credits_today, charge: b.charge }), { status: 409, body: { error: 'confirm_again' } }, nome); assert.deepEqual([m.pedidos.length, m.perfil.plan, m.perfil.video_credits], [0, 'basic', saldo]); assert.equal((await sobe(m, 'pro')).charge.minor, novo, nome) }
+    // o valor sai do instante da pergunta: 29 minutos depois ainda é o mesmo, e depois de meia hora pergunta de novo
+    for (const [min, status] of [[29, 200], [31, 409]]) { m.zera('basic', 150); faltam(m, 15); const b = (await m.previa('pro')).body; m.hora.agora += min * MIN; const r = await m.pede('pro', { from: b.from, credits: b.credits_today, charge: b.charge }); assert.equal(r.status, status, min + ' min'); assert.equal(m.avisos.at(-1)?.total, status === 200 ? 2950 : undefined) }
+    // a Stripe disse que mudou e não fez fatura nova: a de antes, já paga, não entrega nada
+    { comeca(); const n = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, naStripe: () => { n.sub.latest_invoice = { id: 'in_1', status: 'paid', billing_reason: 'subscription_create' } } }); assert.deepEqual(await n.confirma('pro'), { status: 503, body: { error: 'account_update_pending', tier: 'pro' } }); assert.equal(n.perfil.video_credits, 150) }
   },
   // só o que é do plano vai à cota. O gasto do mês sai primeiro da cota do plano; o resto do saldo fica por cima, inteiro
   creditos: async (troca) => {
@@ -57,20 +112,21 @@ const cenas = {
     // por segundo: conta e assinatura na regra nova; e a assinatura vendida por filme numa conta que passou para segundo, em que a cota do Creator vale 258 e um filme cobrado por filme vale mais
     const S = { credit_rule: 'segundo' }; m.zera('starter', 60, S, S); m.perfil.video_credits += 20; m.gasta(30); await sobe(m, 'basic'); assert.equal(m.perfil.video_credits, 170, 'por segundo'); m.zera('starter', 69, {}, S); m.perfil.video_credits += 31; m.gasta(0, { amount: 35, credit_rule: null }); m.perfil.video_credits -= 60; const b = await sobe(m, 'basic'); assert.ok(m.perfil.video_credits >= 258 + 31 && m.perfil.video_credits <= 258 + 31 + 2, 'no máximo 2 a mais, pelo arredondamento a favor da pessoa: ' + m.perfil.video_credits); assert.equal(m.perfil.credit_rule, 'segundo'); assert.equal(m.sub.metadata.credit_rule, undefined); assert.ok(b.credits_today > 0)
     // não deu para ler o que foi gasto: não pergunta e não cobra
-    for (const tabela of ['credit_debits', 'season_charges']) { m.zera('starter', 40); m.semLer = tabela; for (const mais of [{ preview: true }, { charge: null }]) assert.deepEqual(await m.clica('basic', mais), { status: 503, body: { error: 'try_again' } }, tabela); m.semLer = null; assert.deepEqual([m.pedidos.length, m.fim()], [0, ['starter', 40, 'starter']]) }
+    for (const tabela of ['credit_debits', 'season_charges', 'events']) { m.zera('starter', 40); m.semLer = tabela; for (const mais of [{ preview: true }, { charge: null }]) assert.deepEqual(await m.clica('basic', mais), { status: 503, body: { error: 'try_again' } }, tabela); m.semLer = null; assert.deepEqual([m.pedidos.length, m.fim()], [0, ['starter', 40, 'starter']]) }
     // sorteio: recargas, presentes, filmes, estornos, subidas e meses virando. Uma conta à parte segue cada crédito: o que saiu do plano e o que saiu do que é da pessoa, com o plano gasto primeiro, e o
-    // estorno volta para onde estava. Depois de cada subida o saldo tem a cota nova inteira e tudo o que ainda era da pessoa, e nunca mais do que a cota nova e o que ela pôs
+    // estorno volta para onde estava. Depois de cada subida o saldo tem a cota nova inteira e tudo o que ainda era da pessoa, e nunca mais do que a cota nova e o que ela pôs. O preço também é conferido: o que
+    // ela usou do plano deste mês fica pago, na proporção do que ele custou, e o que não usou sai do preço, até onde vão os dias
     const sorte = sorteador(31), PLANOS = ['starter', 'basic', 'pro', 'business']; let subidas = 0
     for (let k = 0; k < 120; k++) {
-      const inicio = PLANOS[sorte(3)]; m.zera(inicio, C[inicio]); let doPlano = C[inicio], dela = 0, pos = 0, filmes = []; const hist = [inicio], diz = () => JSON.stringify([k, { doPlano, dela, pos }, m.perfil.video_credits, hist])
+      const inicio = PLANOS[sorte(3)]; m.zera(inicio, C[inicio]); let doPlano = C[inicio], dela = 0, pos = 0, gastoDoMes = 0, filmes = []; const hist = [inicio], diz = () => JSON.stringify([k, { doPlano, dela, pos }, m.perfil.video_credits, hist])
       for (let j = 0; j < 16; j++) {
         const op = sorte(12); m.hora.agora += 7 * MIN
         if (op < 2) { const n = 1 + sorte(300); dela += n; pos += n; ganha(n); hist.push('+' + n) }
-        else if (op < 6) { const n = Math.min(1 + sorte(90), doPlano + dela); if (n) { const doP = Math.min(doPlano, n); doPlano -= doP; dela -= n - doP; filmes.push({ ref: m.gasta(n), doP, daP: n - doP }); hist.push('-' + n) } }
-        else if (op === 6 && filmes.length) { const f = filmes.splice(sorte(filmes.length), 1)[0]; m.devolve(f.ref); if (f.velho) { dela += f.doP + f.daP; pos += f.doP + f.daP } else { doPlano += f.doP; dela += f.daP } hist.push('volta ' + (f.doP + f.daP)) }
+        else if (op < 6) { const n = Math.min(1 + sorte(90), doPlano + dela); if (n) { const doP = Math.min(doPlano, n); doPlano -= doP; dela -= n - doP; filmes.push({ ref: m.gasta(n), doP, daP: n - doP }); gastoDoMes += n; hist.push('-' + n) } }
+        else if (op === 6 && filmes.length) { const f = filmes.splice(sorte(filmes.length), 1)[0]; m.devolve(f.ref); if (f.velho) { dela += f.doP + f.daP; pos += f.doP + f.daP } else { doPlano += f.doP; dela += f.daP; gastoDoMes -= f.doP + f.daP } hist.push('volta ' + (f.doP + f.daP)) }
         else if (op < 9) { const acima = PLANOS.slice(PLANOS.indexOf(m.perfil.plan) + 1); if (acima.length) {
-          const para = acima[sorte(acima.length)], antes = m.perfil.video_credits; hist.push('sobe ' + para); await sobe(m, para); const fica = m.perfil.video_credits - C[para]; assert.ok(fica >= dela, 'nada do que é dela sumiu: ' + diz()); assert.ok(fica <= Math.min(antes, pos), 'nem entrou a mais: ' + diz()); doPlano = C[para]; dela = pos = fica; for (const f of filmes) f.velho = true; subidas++ } }
-        else if (op === 9) { m.vira(); m.cobra(); hist.push('mês novo'); doPlano = C[m.perfil.plan]; dela = pos = m.perfil.video_credits - doPlano; for (const f of filmes) f.velho = true }
+          const para = acima[sorte(acima.length)], antes = m.perfil.video_credits; hist.push('sobe ' + para); const de = m.perfil.plan, sobra = Math.max(0, C[de] - gastoDoMes), sai = Math.round(m.PRECO[de] * Math.min((m.sub.current_period_end - m.hora.agora / 1000) / MES, sobra / C[de])), b = await sobe(m, para); gastoDoMes = 0; assert.deepEqual([b.discount_minor, b.charge.minor], [sai, m.PRECO[para] - sai], diz()); const fica = m.perfil.video_credits - C[para]; assert.ok(fica >= dela, 'nada do que é dela sumiu: ' + diz()); assert.ok(fica <= Math.min(antes, pos), 'nem entrou a mais: ' + diz()); doPlano = C[para]; dela = pos = fica; for (const f of filmes) f.velho = true; subidas++ } }
+        else if (op === 9) { m.vira(); m.cobra(); hist.push('mês novo'); gastoDoMes = 0; doPlano = C[m.perfil.plan]; dela = pos = m.perfil.video_credits - doPlano; for (const f of filmes) f.velho = true }
         assert.equal(m.perfil.video_credits, doPlano + dela, diz())
       }
     }
@@ -146,7 +202,7 @@ const cenas = {
       }
       const avisaSubida = async (s) => { const antes = m.perfil.video_credits, r = await m.avisa(s.fatura, s.id), ganhou = m.perfil.video_credits - antes; hist.push('aviso ' + r.status); assert.equal(ganhou, r.status === 200 && !s.entrou && s.fatura.subscription === m.perfil.stripe_subscription_id ? s.creditos : 0, diz('aviso')); if (r.status === 200) { s.entrou = true; livro += ganhou } else assert.equal(r.status, 500) }
       for (let k = 0; k < 16; k++) {
-        const op = sorte(24), a = abas[sorte(2)]
+        const op = sorte(25), a = abas[sorte(2)]
         if (op < 10) { const alvos = PLANOS.filter((p) => p !== a.tier && a.leu[p]); if (!alvos.length) { await abre(a); continue } if (sorte(4) === 0) quedas = 5; if (sorte(6) === 0) perde = true; await clica(a, a.pendente ?? alvos[sorte(alvos.length)]) }
         else if (op < 12) { if (subidas.length) { if (sorte(3) === 0) caiAviso = 3; await avisaSubida(subidas[sorte(subidas.length)]); caiAviso = 0 } }
         else if (op < 15) { const n = Math.min(1 + sorte(90), m.perfil.video_credits); if (n > 0) { filmes.push(m.gasta(n)); livro -= n; hist.push('-' + n) } }
@@ -155,6 +211,7 @@ const cenas = {
         else if (op < 21) { if (renova === 'cobrar') { m.cobra(false); renova = 'avisar'; hist.push('cobrou o mês') } else if (renova === 'avisar') { m.daCota(); livro = Math.max(livro, C[m.perfil.plan]); renova = null; hist.push('cota de ' + m.perfil.plan) } }
         else if (op === 21) { if (!outra && !renova && !aberta() && sorte(3) === 0) { outra = true; m.entraOutra('sub_2', { plan: PLANOS[sorte(3)], video_credits: m.perfil.video_credits + 40 }); livro += 40; hist.push('outra assinatura, ' + m.perfil.plan) } }
         else if (op === 22) await abre(a)
+        else if (op === 24) { m.F.deixa(dela(), [{ type: 'invoiceitem', proration: false, amount: -100 * (1 + sorte(3)), discount_amounts: [], period: { start: 0, end: 0 }, price: { unit_amount: 0, product: 'prod_cortesia' } }]); hist.push('cortesia na próxima fatura') } // a pergunta que está aberta já não diz o valor certo
         else { // a resposta da Stripe chega depois de a reserva vencer, com a outra aba no meio
           const alvos = PLANOS.filter((p) => p !== a.tier && a.leu[p] && !a.pendente); if (!alvos.length || aberta()) continue; const alvo = alvos[sorte(alvos.length)], n = m.pedidos.length, antes = m.perfil.video_credits, vale = (await m.estado()).body.subscription_ref; espera = porta(); const lenta = m.pede(alvo, { subscription_ref: a.ref, ...a.leu[alvo] }); await respira(); await respira(); const p = espera; espera = null; hist.push(alvo + ' demorou'); depois(n, antes, a.leu[alvo], { ref: a.ref, vale })
           if (m.pedidos.length > n) { m.hora.agora += 10 * MIN; const b = abas.find((x) => x !== a); await abre(b); for (let j = 0; j <= sorte(3); j++) { const q = PLANOS.filter((x) => x !== b.tier && b.leu[x]); if (q.length) await clica(b, b.pendente ?? q[sorte(q.length)]) } }
@@ -182,8 +239,8 @@ const cenas = {
     const m = mundo({ troca }), C = m.C, semCobrar = (nome, n) => { const p = m.pedidos.at(-1); assert.deepEqual([m.pedidos.length, m.avisos.length, p.proration_behavior, p.billing_cycle_anchor, p.proration_date, m.sub.current_period_start, m.sub.current_period_end], [n, 0, 'create_prorations', undefined, undefined, COMECO, FIM], nome) }
     for (const [de, para] of [['pro', 'basic'], ['pro', 'starter'], ['basic', 'starter']]) { m.zera(de, C[de]); m.gasta(35); const p = await m.previa(para); assert.deepEqual([p.body.direction, p.body.credits_today, p.body.charge, p.body.already_paid], ['downgrade', 0, undefined, undefined]); assert.equal((await m.confirma(para)).status, 200); assert.deepEqual(m.fim(), [para, C[de] - 35, para]); semCobrar(de + ' → ' + para, 1) }
     m.zera('pro', C.pro); m.gasta(C.pro); for (let k = 1; k <= 5; k++) { assert.equal((await m.confirma('starter')).status, 200); assert.equal((await m.previa('pro')).body.credits_today, 0); assert.equal((await m.confirma(k % 2 ? 'pro' : 'basic')).status, 200); assert.equal(m.perfil.video_credits, 0, k + 'ª volta'); semCobrar('volta ' + k, 2 * k) }
-    // e do Starter para o Business depois de descer: é uma subida, com o que a descida guardou descontado, e a cota inteira
-    await m.confirma('starter'); m.acerto = -2000; const b = await sobe(m, 'business'); assert.deepEqual([b.credits_today, m.perfil.video_credits], [500, 500]); assert.equal((await m.confirma('starter')).body.scheduled_tier, 'starter'); assert.deepEqual(m.fim(), ['business', 500, 'business'])
+    // e do Starter para o Business depois de descer: é uma subida, com a cota inteira. Tudo do Studio foi usado: o que as descidas guardaram não desconta nada, e também não fica para depois
+    await m.confirma('starter'); assert.ok(m.F.esperando.length > 2); const b = await sobe(m, 'business'); assert.deepEqual([b.charge.minor, b.credits_today, m.perfil.video_credits], [8400, 500, 500]); assert.equal((await m.confirma('starter')).body.scheduled_tier, 'starter'); assert.deepEqual(m.fim(), ['business', 500, 'business'])
     // subiu, desceu e quer subir de novo no mês novo: já teve
     m.zera('starter', 40); await sobe(m, 'pro'); m.gasta(200); await m.confirma('starter'); const n = m.avisos.length; for (const x of ['basic', 'pro']) { assert.equal((await m.previa(x)).body.credits_today, 0, x) } await m.confirma('pro'); assert.deepEqual([m.fim(), m.avisos.length], [['pro', 120, 'pro'], n])
   },
@@ -234,23 +291,43 @@ const cenas = {
 const contraprovas = [
   ['o mês não recomeça no dia', ROTA, ", billing_cycle_anchor: 'now' as const }", ' }', 'exemplos'],
   ['a subida volta a ser cobrada na próxima fatura', ROTA, 'const sobe = creditos > 0 && !subida', 'const sobe = (false as boolean) && !subida', 'exemplos'],
-  ['a tela mostra a data de antes', ROTA, 'renewsAt = new Date(month.period.end * 1000).toISOString()', 'renewsAt = new Date(sub.current_period_end * 1000).toISOString()', 'exemplos'],
+  ['a tela mostra a data de antes', ROTA, 'renewsAt = new Date((month.period.start > nowSec + 3600 ? month.period.start : month.period.end) * 1000).toISOString()', 'renewsAt = new Date(sub.current_period_end * 1000).toISOString()', 'exemplos'],
+  ['a prévia do mês que vem adia a cobrança um mês', ROTA, 'month.period.start > nowSec + 3600 ? month.period.start : month.period.end', 'month.period.end', 'exemplos'],
+  ['a linha do desconto passa por mês novo', ROTA, "line.type === 'subscription' && !line.proration", '!line.proration', 'exemplos'],
+  // DESCONTO-DA-SUBIDA-2712
+  ['desconta sempre os dias', DESCONTO, 'Math.round(Math.min(pelosDias, pelosCreditos))', 'Math.round(pelosDias)', 'exemplos'],
+  ['desconta sempre os créditos', DESCONTO, 'Math.round(Math.min(pelosDias, pelosCreditos))', 'Math.round(pelosCreditos)', 'exemplos'],
+  ['a Stripe também faz o rateio dela', SUBIDA, "BUSINESS_UPGRADE_PRORATION = 'none' as const", "BUSINESS_UPGRADE_PRORATION = 'always_invoice' as const", 'exemplos'],
+  ['a linha do desconto não vai no pedido', ROTA, '        ...(conta.linha ? { add_invoice_items: [{ price_data: { currency, product: ajuste, unit_amount: conta.linha }, quantity: 1 }] } : {}),\n', '', 'exemplos'],
+  ['a pergunta diz os créditos quando foram os dias', DESCONTO, "pelosCreditos <= pelosDias ? 'credits' : 'days'", "'credits'", 'exemplos'],
+  ['desconta do preço da tabela, e não do que ela pagou', DESCONTO, 'linha.amount - (linha.discount_amounts ?? []).reduce((soma, d) => soma + d.amount, 0)', 'linha.amount', 'desconto'],
+  ['só olha a última fatura', ROTA, " ?? pagoPeloMes((await stripe.invoices.list({ subscription: sub.id, status: 'paid', limit: 10 })).data, sub)", '', 'desconto'],
+  ['o que um filme mais curto devolveu conta como gasto', CONTA, 'c.amount - voltou(c.render_id, c.amount)', 'c.amount', 'desconto'],
+  ['a descida devolve os dias por fora', DESCONTO, 'linha: Math.max(0, -rateio) - desconto', 'linha: -desconto', 'desconto'],
+  ['os dias da descida não entram na conta', DESCONTO, ' + Math.max(0, -rateio), pelosCreditos', ', pelosCreditos', 'desconto'],
+  ['o plano de baixo vale o preço do de cima', ROTA, 'precoAtual: mes.cheio === preco ? mes.pago : preco', 'precoAtual: mes.pago', 'desconto'],
+  ['o que ela ainda deve não conta como pago', DESCONTO, '(input.pago + Math.max(0, rateio))', 'input.pago', 'desconto'],
+  ['a linha recusada fica para a próxima fatura', ROTA, '      await dropLeftoverAdjustment(customerId, sub.id, ajuste)\n', '', 'falhaNoMeio'],
+  ['a linha que sobrou desconta de novo', DESCONTO, ' - (input.nosso ?? 0)', '', 'falhaNoMeio'],
+  ['apaga a linha de outra coisa', ROTA, 'if (produto === ajuste && (', 'if ((', 'falhaNoMeio'],
+  ['o saldo mudou e ninguém pergunta de novo', ROTA, 'seen.balance !== input.balanceRead || ', '', 'falhaNoMeio'],
+  ['a fatura de antes entrega a troca', ROTA, "latest && latest.id !== (typeof sub.latest_invoice === 'object' ? sub.latest_invoice?.id : sub.latest_invoice) ? latest : null", 'latest', 'falhaNoMeio'],
   ['a assinatura guarda a cota de antes', SUBIDA, 'plan_credits: String(creditosDoPlano(to, ', 'plan_credits: String(creditosDoPlano(from, ', 'exemplos'],
   ['o Business mantém o desconto', ROTA, 'const noPromotion = to === BUSINESS_TIER ? { discounts: BUSINESS_CLEAR_DISCOUNTS } : {}', 'const noPromotion = {}', 'exemplos'],
   ['todo mundo perde o desconto', ROTA, 'const noPromotion = to === BUSINESS_TIER ? { discounts: BUSINESS_CLEAR_DISCOUNTS } : {}', 'const noPromotion = { discounts: BUSINESS_CLEAR_DISCOUNTS }', 'exemplos'],
   ['em reais, cobra o número em dólar', ROTA, "planSettlementAmountMinor(to, 'monthly', currency, to", "planSettlementAmountMinor(to, 'monthly', 'usd', to", 'exemplos'],
-  ['o saldo inteiro vai à cota, com a recarga junto', CONTA, 'input.cotaNova - Math.min(Math.max(0, input.saldo), Math.max(0, input.jaDada - gasto))', 'input.cotaNova - Math.max(0, input.saldo)', 'creditos'],
-  ['a cota nova entra por cima da que sobrou', CONTA, 'input.cotaNova - Math.min(Math.max(0, input.saldo), Math.max(0, input.jaDada - gasto))', 'input.cotaNova', 'creditos'],
+  ['o saldo inteiro vai à cota, com a recarga junto', CONTA, 'Math.min(Math.max(0, input.saldo), Math.max(0, input.jaDada - gasto))', 'Math.max(0, input.saldo)', 'creditos'],
+  ['a cota nova entra por cima da que sobrou', CONTA, 'ganha: Math.max(0, input.cotaNova - sobra)', 'ganha: input.cotaNova', 'creditos'],
   ['a cota de quem assinou noutra época é a de hoje', ROTA, 'noPlano ? cotaDaRenovacao(noPlano, sub).creditos : creditosDoPlano(target, regra), creditosDoPlano(target, regra))', 'creditosDoPlano(noPlano ?? target, regra), creditosDoPlano(target, regra))', 'creditos'],
   ['o gasto do mês não conta', CONTA, 'Math.max(0, input.jaDada - gasto)', 'Math.max(0, input.jaDada - 0 * gasto)', 'creditos'],
   ['o saldo que sumiu é descontado', CONTA, 'Math.min(Math.max(0, input.saldo), Math.max(0, input.jaDada - gasto))', 'Math.max(0, input.jaDada - gasto)', 'creditos'],
   ['o filme estornado conta como gasto', CONTA, ".is('refunded_at', null)", '', 'creditos'],
-  ['o episódio da temporada conta como gasto', CONTA, 'daTemporada.has(c.render_id) ? soma : ', '', 'creditos'],
+  ['o episódio da temporada conta como gasto', CONTA, 'if (!daTemporada.has(c.render_id)) ', '', 'creditos'],
   ['o gasto dos outros meses conta', CONTA, ".is('refunded_at', null).gte('created_at', desde)", ".is('refunded_at', null)", 'creditos'],
   ['o gasto de outra pessoa conta', CONTA, "credit_rule').eq('user_id', input.userId)", "credit_rule')", 'creditos'],
   ['o crédito de avatar conta', CONTA, ".eq('kind', 'video')", '', 'creditos'],
-  ['a cobrança por filme conta na unidade errada', CONTA, 'creditosNaRegra(c.amount, lerRegraDoCredito(c.credit_rule), input.naConta)', 'c.amount', 'creditos'],
-  ['sem ler o gasto, cobra no escuro', CONTA, '  if (cobrancas.error || episodios.error) return null\n', '', 'creditos'],
+  ['a cobrança por filme conta na unidade errada', CONTA, "creditosNaRegra(gastos.filme, 'filme', input.naConta)", 'gastos.filme', 'creditos'],
+  ['sem ler o gasto, cobra no escuro', CONTA, '  if (cobrancas.error || episodios.error || devolvidas.error) return null\n', '', 'creditos'],
   ['sobe com a renovação por cobrar', CONTA, "    if (fatura.status !== 'paid') return fatura.status === 'draft' || fatura.status === 'open' ? 'renovando' : 'sem pagar'\n", '', 'renovacao'],
   ['desconta um mês que ninguém pagou', ROTA, "    if (lido === 'sem pagar') return NextResponse.json({ error: 'payment_needs_support' }, { status: 409 })\n", "    if (lido === 'sem pagar') return NextResponse.json({ error: 'renewal_in_progress' }, { status: 409 })\n", 'renovacao'],
   ['sobe antes de a cota do mês entrar', CONTA, "if (!entrou.data && input.agora", 'if (false && input.agora', 'renovacao'],
