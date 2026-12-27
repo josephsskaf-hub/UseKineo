@@ -191,7 +191,7 @@ function prova(g, comNovo = true) {
   // a tela marca o que o servidor faz
   assert.equal(g.F.suggestedFilmLook('Vertical, estilo película animada 3D.'), 'animated3d')
   assert.equal(g.F.suggestedFilmLook('Style: blocky Roblox-like figures.'), 'animated3d')
-  assert.equal(g.F.suggestedFilmLook('Ultra-realistic 3D medical animation of a knee.'), 'animated3d', 'a régua antiga da tela continua mandando no que ela já reconhecia')
+  assert.equal(g.F.suggestedFilmLook('Ultra-realistic 3D medical animation of a knee.'), 'photoreal', 'ESTILO-MOSTRADO-2712: a tela acende o que o servidor faz com a ideia, e ele não lê isto como desenho')
   assert.equal(g.F.suggestedFilmLook('A lighthouse keeper on a cold night.'), 'photoreal')
   // sem o pedido inteiro, lê a ideia que chegou; com os 600 da tela só, o que vem depois não existe
   assert.equal(g.T.textoDoLook(ROTEIRO, 'Krótki film animowany.'), ROTEIRO + '\n3D animated film')

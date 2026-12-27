@@ -234,3 +234,56 @@ export function semListaNegada2412(texto: string, ehEstilo: (trecho: string) => 
   // em português 'no estilo anime' é 'em o estilo anime', não negação
   return texto.replace(/(?<!\p{L})no(?=\s+estilo(?!\p{L}))/giu, 'em').replace(LISTA_NEGADA_RE, (lista: string) => (ehEstilo(lista) && !NAO_DECIDE_RE.test(lista) ? ' ' : lista))
 }
+
+// ANIMADO-DE-LEGENDA-2712 — "Ultra-realistic… with synchronized animated subtitles": o "animated" é da legenda, e o filme inteiro virava desenho. O mesmo com "animación de texto" e "legendas com animação".
+// Só entra o que fica POR CIMA do filme: legenda, texto, título, transição, botão de seguir, e o logo que acompanha ("with an animated logo"). "An animated story", "an animated fox" e "3D animation" continuam
+// pedindo desenho. Na dúvida nada muda: "Style: 3D animated / Subtitles: English", mapa, gráfico, letras do alfabeto, o logo como assunto do filme, "make this text animated" e "animation of the text below"
+// (o texto é a história). Só a leitura do estilo perde a palavra: o texto do filme fica como a pessoa escreveu.
+export type ModoAnimadoDeLegenda2712 = 'off' | 'public'
+/** 'off' = a leitura de antes. */
+export const ANIMADO_DE_LEGENDA_2712: ModoAnimadoDeLegenda2712 = 'public'
+const animadoDeLegenda2712 = (() => {
+  const E = '[ \\t]+', FIM = '(?!\\p{L})'
+  const SO_LEGENDA = String.raw`(?:on-?screen text|(?:on-?screen |text |title )?overlays?|captions?|sub-?titles?|typography|lower[ -]thirds?|subt[ií]tulos?|legendas?|tipograf[ií]as?|sous[ -]?titres?|untertiteln?|typografie|einblendungen?)`
+  const LEGENDA = String.raw`(?:${SO_LEGENDA}|titles?|lyrics|headlines?|transitions?|(?:subscribe|follow|like) (?:buttons?|icons?)|cta|call[ -]to[ -]action|t[ií]tulos?|r[oó]tulos?|letreros?|letreiros?|titres?|titeln?)`
+  const TEXTO = '(?:texts?|textos?|textes?|texte[ns]?)', LOGO = '(?<logo>logos?|logotipos?|logotypes?)'
+  const JEITO = String.raw`(?:(?:fully|bold|big|large|small|clean|clear|closed|modern|stylish|dynamic|kinetic|smooth|simple|minimal|colou?rful|bright|white|yellow|red|blue|green|black|orange|pink|gold(?:en)?|neon|sync(?:ed|hroni[sz]ed)?|auto(?:matic)?|burned[ -]in|on-?screen|word[ -]by[ -]word|karaoke|tiktok|capcut|reels?|readable|viral|engaging|professional|cool|nice|cinematic|opening|closing|final|end|main|english|spanish|portuguese|french|german|italian|hindi|arabic|urdu)(?:[ -]style)?|\p{L}+-(?:styled?|coded|synced|timed|up))`
+  const COR = String.raw`(?:grandes?|clar[oa]s?|blanc[oa]s?|amarill[oa]s?|modern[oa]s?|din[aáâ]mic[oa]s?|llamativ[oa]s?|branc[oa]s?|amarel[oa]s?|chamativ[oa]s?|jaunes?|blancs?|blanches?|große[nrs]?|weiße[nrs]?|gelbe[nrs]?)`
+  const MOVIMENTO = String.raw`(?:animations?|animationen|animaci[oó]n(?:es)?|anima[çc](?:[aã]o|[oõ]es))`
+  const DE = '(?:of|for|on|de|del|do|da|dos|das|des|du|der|von|f[üu]r|sur|pour|para|nas?|nos?|en(?=[ \\t]+(?:los|las|el|la)[ \\t]))', ARTIGO = "(?:(?:the|your|los|las|el|la|os|as|les?|den|die|das)[ \\t]+|l['’])"
+  // depois da legenda vem a obra ("animated text story"), a conversa ou a medida ("animación 3D"): é o filme
+  const SEM_OBRA = String.raw`(?![ \t-]+(?:stor(?:y|ies)|tales?|films?|movies?|videos?|shorts?|series|cartoons?|characters?|adventures?|episodes?|scenes?|messages?|chats?|conversations?|[23]-?d|infantil)(?!\p{L}))`
+  const ESTILO_ANTES = String.raw`(?<!(?:[23]-?d|fully|styles?|looks?|formats?|types?|genres?|visuals?|medium|estilo|formato|tipo|stil)[ \t]*[:=-]?[ \t]*)`
+  const E_A_HISTORIA = String.raw`(?<!(?:this|these|my|our|following|est[ea]s?|ess[ea]s?|mis?|meus?|ce|cette|mon|notre|diese[nrms]?|meine?[nrms]?)[ \t]+(?=tex))`
+  const CAMPO = '(?![ \\t]*:)' // "animated Title: …": o título é outro campo do pedido. Entre aspas simples: a montagem do site estraga o "\\t" de um texto entre crases sem ${}
+  const ACABA = `(?=[ \\t]*(?:[.,;:!?)\\n]|$)|${E}(?:and|with|in|on|at|for|by|word|like|as|und|mit|im|wie|wort)${FIM})`
+  const re = (s: string) => new RegExp(`(?<!\\p{L})${s}`, 'giu')
+  return [
+    // animated (bold, yellow) captions
+    re(`${ESTILO_ANTES}animated(?:${E}(?:and${E})?${JEITO}){0,4}${E}(?:(?:titles?|${TEXTO})${FIM}${CAMPO}|(?!titles?${FIM})${LEGENDA}${FIM}|${LOGO}${FIM})${SEM_OBRA}`),
+    // animation of the captions · animación de texto · animação nas legendas · animation des sous-titres · Animation der Untertitel
+    re(`${MOVIMENTO}${E}(?:(?:of|for|de|von|f[üu]r|pour|para)${E}${TEXTO}|${DE}${E}${ARTIGO}?(?:${LEGENDA}|${LOGO}))${FIM}${CAMPO}${SEM_OBRA}`), // "animation of the text", com artigo, é a história
+    // text animation · Text-Animation · logo animation
+    re(`${E_A_HISTORIA}(?:${LEGENDA}|${TEXTO}|${LOGO})[ \\t-]+animation(?:s|en)?${FIM}${SEM_OBRA}`),
+    // subtítulos (grandes) con animación · legendas com animação · sous-titres avec animation
+    re(`${E_A_HISTORIA}(?:${LEGENDA}|${TEXTO}|${LOGO})(?:${E}(?:(?:y|e|et|und)${E})?${COR}){0,2}${E}(?:with|con|com|avec|mit)${E}(?:(?:an?|una?|uma|une|einer?)${E})?${MOVIMENTO}${FIM}${SEM_OBRA}`),
+    // subtitles (are) animated · Untertitel animiert
+    re(`${E_A_HISTORIA}(?:${LEGENDA}|${TEXTO}|${LOGO})${E}(?:(?:that|are|is|be|should|must|fully|all|also|smoothly|sind|werden|sollen)${E}){0,3}(?:animated|animiert)${ACABA}`),
+    // Subtitles: bold, animated, synchronized
+    re(`${SO_LEGENDA}(?:${E}(?:style|format|design|font))?[ \\t]*:[^.:;!?\\n*•|]{0,60}?(?<!\\p{L})(?:animated|animiert)${ACABA}`),
+  ]
+})()
+/** O logo só não é o filme quando acompanha: "…, with an animated logo at the end". */
+const ACOMPANHA_2712 = /(?<!\p{L})(?:with|and|plus|add(?:ing)?|includ(?:e|es|ing)|has|having|con|y|com|e|avec|et|mit|und|m[aá]s|mais|incluy\p{L}*|inclu[ia]\p{L}*)\s+(?:(?!stor|film|video|movie)[\p{L}-]+\s+){0,2}$/iu
+/** O texto do pedido sem o "animado" que é da legenda, do texto na tela ou do logo que acompanha. */
+export function semAnimadoDeLegenda2712(texto: string, modo: ModoAnimadoDeLegenda2712 = ANIMADO_DE_LEGENDA_2712): string {
+  if (modo !== 'public' || !/anim/iu.test(texto)) return texto
+  let t = texto
+  for (const re of animadoDeLegenda2712) {
+    t = t.replace(re, (...a: unknown[]) => {
+      const { logo } = a[a.length - 1] as { logo?: string }, onde = a[a.length - 3] as number, todo = a[a.length - 2] as string
+      return logo && !ACOMPANHA_2712.test(todo.slice(Math.max(0, onde - 60), onde)) ? (a[0] as string) : ' '
+    })
+  }
+  return t
+}

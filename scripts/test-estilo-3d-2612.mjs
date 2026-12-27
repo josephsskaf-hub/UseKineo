@@ -25,7 +25,8 @@ const suite = (troca = {}) => {
   assert.equal(N.deriveStyleAnchor(BLOCOS[0], undefined, 'photoreal').look, 'photoreal')
   // quem escolheu realista não perde o assunto da cena: a limpeza do texto não conhece este pedido
   for (const t of [...TRES_D.filter((x) => !/3D style|estilo 3D/.test(x)), ...BLOCOS, 'An artist creates 3D characters on a computer.', 'Cute 3D robot characters wave at the harbor']) for (const l of ['photoreal', 'animated3d', 'anime']) assert.equal(N.visualTextForFilmLook(t, l), t, l + ': ' + t)
-  const daTela = Object.values(T).find((f) => typeof f === 'function' && f(TRES_D[0]) === 'animated3d'); assert.ok(daTela, 'a tela já abre no estilo 3D'); assert.equal(daTela(BLOCOS[1]), 'animated3d'); assert.notEqual(daTela(IGUAIS[0]), 'animated3d')
+  const daTela = (t) => T.suggestedFilmLook(t, { comoEsta: true }); assert.equal(daTela(TRES_D[0]), 'animated3d', 'o roteiro colado já acende o estilo 3D'); // ESTILO-MOSTRADO-2712: a tela acende o que o servidor faz; com a ideia na caixa, quem decide é textoDoLook
+  assert.equal(daTela(BLOCOS[1]), 'animated3d'); assert.notEqual(daTela(IGUAIS[0]), 'animated3d')
 }
 suite()
 // com a chave desligada tudo volta ao que era

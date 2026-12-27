@@ -17,7 +17,7 @@ const TIPOS: readonly { look: FilmLook; nome: string; cena: string }[] = [{ look
 export function TiposDeFilme({ look, escolher }: { look: string; escolher: (look: FilmLook) => void }) {
   const t = useFluxoCopy()
   return <div className="sv-tipos" role="group" aria-label={t('Film style')}>
-    {TIPOS.map(x => <button key={x.look} type="button" data-sv-tipo={x.look} aria-pressed={look === x.look} onClick={() => { if (look !== x.look) escolher(x.look) }}>
+    {TIPOS.map(x => <button key={x.look} type="button" data-sv-tipo={x.look} aria-pressed={look === x.look} onClick={() => escolher(x.look)} /* ESTILO-MOSTRADO-2712: tocar no que já está aceso também é escolher, e vai no pedido */>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={miniZero(x.cena)} alt="" /><b>{t(x.nome)}</b>
     </button>)}
