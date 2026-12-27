@@ -70,6 +70,14 @@ function restoDaAcao(cena: string, nucleo: string): string | null {
 // ═══ PLANO-SEM-ACAO-2712 — a ficha, o enquadramento e o reforço do assunto encheram as 410 letras, e a ação inteira ficou de fora: o plano foi ao motor só com "Main subject clearly visible in
 // frame: …". A devolução de cima não via, porque procura o meio da ação no fim do plano. Aqui: uma linha por cena, e uma linha em que não sobrou nada além de rótulo = a ação da cena volta, no lugar do reforço.
 const REFORCO = /\s*Main subject clearly visible in frame:[^.\n]*\.?/giu
+// ═══ MARCADOR-SEM-ACAO-2712 — o roteiro tem mais partes que cenas: a cena que cobre duas partes é dividida (lib/kling4QuatroPlanos), e a metade ia ao motor só com o marcador de busca, "Main subject of this shot: …,
+// shown in motion.". A ação daquela parte já existia: a descrição da parte, ou o pedaço da cena que fala dela. Só não cabia nas 430 letras do plano do Kling 4, com a ficha na frente. No Gemini cabe.
+const MARCADOR = /\s*Main subject of this shot: ([^\n]*?), shown in motion\.?/giu
+/** "empty street, no people": o marcador proíbe alguma coisa. O plano dele fica como está: nem a palavra proibida, que está no próprio marcador, serve de prova para devolver nada. */
+export const proibeAlgo2712 = (pista: string | null | undefined): boolean => /(?<!\p{L})(?:no|not|non|without|never|nobody|none|avoid|sem|não|nao|nunca|ninguém|ninguem|sin|nadie|sans|pas|aucune?|personne|ohne|nicht|kein\p{L}*|niemand|bez|senza|nessun\p{L}*|без|нет|بدون|بلا|बिना|नहीं)(?![\p{L}\p{M}])/iu.test(String(pista ?? ''))
+/** Oito palavras ou mais no colchete, ou uma proibição: a pessoa escreveu a cena ali, e o marcador É a cena. Não é rótulo, e só volta ao plano o que já está no que ela escreveu. */
+export const cenaEscrita2712 = (pista: string | null | undefined): boolean => (String(pista ?? '').match(/\p{L}[\p{L}\p{N}'’-]*/gu) ?? []).length >= 8 || proibeAlgo2712(pista)
+const semMarcador = (t: string): string => t.replace(MARCADOR, (m: string, pista: string) => (cenaEscrita2712(pista) ? m : ' '))
 const ROTULOS: readonly RegExp[] = [
   REFORCO,
   /(?:Identity|Visible(?:, seen from behind)?|Place|Setting|Period setting|People|Cast|Lighting[^:.]{0,30}):(?:\b(?:Mrs|Mr|Ms|Dr|St|Jr|Sr|Prof)\.|[^.\n])*\.?/giu,
@@ -83,7 +91,7 @@ const DE_CAMERA = new Set(('a an the of on at in over with and until through thi
   'push pull back tilt upward downward descending crane move moves motion moving keeps opening show described immediately first').split(' '))
 const soCamera = (f: string): boolean => { const w = f.toLowerCase().match(/\p{L}+/gu) ?? []; return w.length > 0 && w.every((x) => DE_CAMERA.has(x)) }
 const frasesDe = (t: string): string[] => { const fins = [...t.matchAll(FIM_DE_FRASE)].map((m) => (m.index ?? 0) + 1); return [...fins, t.length].map((f, i) => t.slice(i ? fins[i - 1] : 0, f).trim()).filter(Boolean) }
-const semRotulo = (t: string): string => frasesDe(ROTULOS.reduce((s, re) => s.replace(re, ' '), t)).filter((f) => !soCamera(f)).join(' ')
+const semRotulo = (t: string): string => frasesDe(ROTULOS.reduce((s, re) => s.replace(re, ' '), semMarcador(t))).filter((f) => !soCamera(f)).join(' ')
 /** A linha não diz o que acontece: tirados os rótulos, sobra no máximo uma palavra ("He runs." já é ação). */
 export const planoSemAcao2712 = (nucleo: string): boolean => (semRotulo(nucleo).match(/\p{L}{2,}/gu) ?? []).length < 2
 /** "photorealistic, ultra-detailed" e "cinematic 3D animated film look" são estilo; "Cinematic flight over a burning city" conta o que acontece. */
@@ -103,10 +111,68 @@ function acaoDaCena(cena: string): string | null {
   return t && t.length <= TETO_DO_RESTO * 2 ? t : null
 }
 
+/** De quem é cada plano: a cena, o marcador da parte e a ação já escrita para ela (se houver). Uma por plano, na ordem do pedido. */
+export type ParteDoPlano2712 = { cena: number; pista: string; pronta?: string | null }
+const VAZIAS_2712 = new Set('the and with her his him she they their its from into onto near over under that this these those for our your out off then while when shot view scene close closeup background'.split(' '))
+/** "sitting", "sits" → sit; "running", "runs" → run: a consoante dobrada do fim sai dos dois lados. */
+const raizes = (t: string): Set<string> => new Set((t.toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((w) => !VAZIAS_2712.has(w)).map((w) => (w.length > 4 ? w.replace(/(?:ing|ed|es|s)$/u, '') : w.replace(/s$/u, '')).replace(/([b-df-hj-np-tv-z])\1$/u, '$1')))
+const semLigacao = (t: string): string => t.replace(/^(?:and\s+)?(?:(?:while|then|meanwhile|finally)\s+)?/iu, '')
+/** "A girl opens the door and a dog jumps onto her" são duas orações, e cada uma cita uma parte: corta no "and". Só quando os dois lados têm verbo e o de lá tem sujeito próprio ("a dog jumps", "his hands shake",
+ * "Rosie runs"). "The man sits and drinks", "An old man and his dog walk", "water rushes in" e "between a wall and a car" não se cortam. */
+const DETERMINANTE_2712 = /^(?:an?|the|his|her|its|their|another|one|two|three|four|five|some|several|many)$/iu
+const SEM_SUFIXO_2712 = new Set('are were have sit stand lie walk run play look hold watch wait talk laugh smile cry fight dance swim fly ride eat drink sleep work climb jump fall move kick push pull open close carry throw catch read write cook paint sing build drive sail march gather enter leave follow chase hug kiss raise lift crawl kneel cheer clap'.split(' '))
+const comSufixo = (w: string): boolean => /\p{L}{2,}(?:s|ed|ing)$/iu.test(w) && !/^(?:its|his|this|across|always|towards|glass|grass|dress|shed|sled|king|ring|wing)$/iu.test(w)
+const temVerbo = (w: string, soSufixo = false): boolean => comSufixo(w) || (!soSufixo && SEM_SUFIXO_2712.has(w.toLowerCase()))
+/** Onde está o verbo desta oração: a posição da palavra, ou -1. O substantivo vem antes dele, com ou sem artigo. */
+const verboEm = (ws: readonly string[], soSufixo = false): number => ws.findIndex((w, k) => k >= (DETERMINANTE_2712.test(ws[0]) ? 2 : 1) && temVerbo(w, soSufixo))
+function ladosDoAnd2712(o: string, quem: (t: string) => number[]): string[] {
+  for (const m of o.matchAll(/\s+and\s+/giu)) {
+    const a = o.slice(0, m.index), b = o.slice((m.index ?? 0) + m[0].length), qa = quem(a), qb = quem(b)
+    if (qa.length !== 1 || qb.length !== 1 || qa[0] === qb[0] || /\b(?:between|both|either)\b/iu.test(a)) continue
+    const de = (t: string): string[] => t.match(/[\p{L}'’-]+/gu) ?? [], ca = de(a), la = de(b), va = verboEm(ca), vb = verboEm(la, true)
+    if (!(DETERMINANTE_2712.test(la[0] ?? '') || /^\p{Lu}\p{Ll}/u.test(b)) || va < 0 || verboEm(la) < 0) continue
+    if (va === ca.length - 1 && (vb < 0 || vb > 4)) continue // "The old boys and a dog run": o "s" do fim pode ser plural, e aí o verbo é dos dois
+    return [a, b]
+  }
+  return [o]
+}
+/** Sem a ação pronta: o pedaço da ação da cena que fala da parte `qual`. Uma regra só: cada oração do pedaço cita UMA parte, e só ela. Palavra que está nos dois marcadores não conta para nenhum; oração que não
+ * cita ninguém fica de fora; oração que cita duas partes e não dá para cortar com segurança deixa os dois planos como estão. Na dúvida, cala. */
+export function pedacoDaParte2712(acao: string, pistas: readonly string[], qual: number): string | null {
+  const alvos = pistas.map(raizes), so = alvos.map((a, i) => [...a].filter((w) => !alvos.some((b, j) => j !== i && b.has(w)))), meu: string[] = []
+  const quem = (t: string): number[] => { const r = raizes(t); return so.flatMap((ws, i) => (ws.some((w) => r.has(w)) ? [i] : [])) }
+  for (const o of acao.split(/(?<=[,;.!?])\s+|(?<!\band)\s+(?=(?:and\s+)?(?:while|then)\s)/iu).flatMap((x) => ladosDoAnd2712(x, quem))) {
+    const citadas = quem(o)
+    if (!citadas.includes(qual)) continue
+    if (citadas.length > 1) return null
+    meu.push(o)
+  }
+  const t = semLigacao(meu.join(' ')).replace(/[\s,;:.!?—–-]+$/u, ''), ws = t.match(/[\p{L}'’-]+/gu) ?? []
+  // "The dog, a brown dog" não é ação: sem verbo, também cala
+  return ws.length >= 2 && (temVerbo(ws[0]) || verboEm(ws) >= 0) ? t.charAt(0).toUpperCase() + t.slice(1) : null
+}
+function acaoDaParte(partes: readonly ParteDoPlano2712[], i: number, acoes: readonly string[]): string | null {
+  const p = partes[i], irmas = partes.filter((x) => x.cena === p.cena), pronta = acaoDaCena(limpo(String(p.pronta ?? '')))
+  if (pronta) return pronta
+  const daCena = acaoDaCena(acoes[p.cena] ?? '')
+  if (!daCena || irmas.length < 2) return daCena
+  const pedaco = pedacoDaParte2712(daCena, irmas.map((x) => x.pista), irmas.indexOf(p))
+  return pedaco && `Main subject of this shot: ${limpo(p.pista).replace(/[\s.!?…;,:]+$/u, '')}. ${pedaco}` // o foco fica: a metade é dele
+}
+/** Na cena dividida, o fim que faltou pode ser a ação da OUTRA metade: volta só o que é desta parte. */
+function restoDaParte(resto: string, partes: readonly ParteDoPlano2712[], i: number, acoes: readonly string[]): string {
+  const p = partes[i], irmas = partes.filter((x) => x.cena === p.cena)
+  if (irmas.length < 2) return resto
+  const meu = pedacoDaParte2712(acaoDaCena(acoes[p.cena] ?? '') ?? '', irmas.map((x) => x.pista), irmas.indexOf(p))?.toLowerCase() ?? ''
+  let fica = ''
+  for (const o of resto.split(/(?<=[,;.!?])\s+|\s+(?=and\s+(?:an?|the|his|her|its|their|another|one|two|three|four|five|some|several|many|\p{Lu}\p{Ll}+)\s)/u)) { const t = semLigacao(o.replace(/^[\s,;]+|[\s,;:.!?]+$/gu, '')).toLowerCase(); if (t && !meu.includes(t)) break; fica += (fica ? ' ' : '') + o }
+  return fica.replace(/[\s,;:—–-]+$/u, '').trimStart()
+}
+
 /** Devolve ao texto do Gemini (cabeçalho + uma linha por plano) o fim da ação que o teto do Kling 4 cortou. Nunca lança; sem mudança = o mesmo texto. */
 export function acaoInteiraNoGemini2412(
   prompt: string, cenas: readonly string[],
-  opcoes: { ativo?: boolean; limpar?: (plano: string) => string } = {},
+  opcoes: { ativo?: boolean; limpar?: (plano: string) => string; partes?: readonly ParteDoPlano2712[] | null; /** todos os marcadores do roteiro: vale quando não se sabe de que parte é o plano */ marcadores?: readonly string[] } = {},
 ): { prompt: string; planos: number[] } {
   const hoje = { prompt, planos: [] as number[] }
   if (!(opcoes.ativo ?? ACAO_INTEIRA_NO_GEMINI_2412) || typeof prompt !== 'string' || !Array.isArray(cenas)) return hoje
@@ -126,23 +192,37 @@ export function acaoInteiraNoGemini2412(
       if (resto) achados.push({ linha: k, cena: quais[0], cabeca: m[1], nucleo, cauda: corte ? m[2].slice(corte.index) : '', resto })
     }
     const planos: number[] = []
-    if (linhas.length - 1 === acoes.length) for (let k = 1; k < linhas.length; k++) { // PLANO-SEM-ACAO-2712 — uma linha por cena: só aí se sabe de quem é o plano
+    const partes = opcoes.partes?.length === linhas.length - 1 ? opcoes.partes : null // MARCADOR-SEM-ACAO-2712 — cena dividida: a rota diz de quem é cada plano
+    /** O que volta não contraria nem acrescenta nada ao que a pessoa escreveu no colchete. Marcador curto (o nosso, ou o dela) não limita; marcador que proíbe não deixa voltar nada. */
+    const cabe = (volta: string, k: number): boolean => {
+      const pistas = partes ? [partes[k - 1].pista] : opcoes.marcadores ?? [] // sem saber de que parte é o plano, valem todos
+      if (pistas.some(proibeAlgo2712)) return false
+      const dela = pistas.filter(cenaEscrita2712).join(' ')
+      if (!dela) return true
+      const r = raizes(dela)
+      return [...raizes(volta)].every((w) => r.has(w))
+    }
+    if (partes || linhas.length - 1 === acoes.length) for (let k = 1; k < linhas.length; k++) { // PLANO-SEM-ACAO-2712 — uma linha por cena: só aí se sabe de quem é o plano
       const m = LINHA.exec(linhas[k]), corte = m ? FIM_DO_NUCLEO.exec(m[2]) : null
       if (!m) return hoje
       const nucleo = corte ? m[2].slice(0, corte.index) : m[2]
       if (!planoSemAcao2712(nucleo)) continue
-      const acao = acaoDaCena(acoes[k - 1])
-      if (!acao) continue
-      const frente = nucleo.replace(REFORCO, '').replace(/[\s,;:]+$/u, ''), inteiro = `${frente}${frente && !/[.!?]$/u.test(frente) ? '.' : ''} ${acao}${/[.!?]$/u.test(acao) ? '' : '.'}${corte ? ` ${m[2].slice(corte.index)}` : ''}`.trim()
+      const acao = partes ? acaoDaParte(partes, k - 1, acoes) : acaoDaCena(acoes[k - 1])
+      if (!acao || !cabe(acao, k)) continue
+      const fecho = /[.!?]$/u.test(acao) ? acao : `${acao}.`, semReforco = nucleo.replace(REFORCO, ''), semNada = semMarcador(semReforco)
+      // a ação entra no lugar do marcador: a frase do fim do filme e a câmera continuam depois dela. Sem marcador, vai no fim do núcleo.
+      const frente = (semNada === semReforco ? semReforco : semReforco.replace(MARCADOR, () => ` ${fecho}`)).replace(/\s{2,}/gu, ' ').replace(/[\s,;:]+$/u, '')
+      const inteiro = `${frente}${frente && !/[.!?]$/u.test(frente) ? '.' : ''}${semNada === semReforco ? ` ${fecho}` : ''}${corte ? ` ${m[2].slice(corte.index)}` : ''}`.trim()
       const limpa = (opcoes.limpar ?? ((p: string) => p))(inteiro)
       if (!limpa?.trim() || /\n/.test(limpa)) continue
       linhas[k] = m[1] + limpa
       planos.push(k)
     }
     for (const a of achados) {
-      if (planos.includes(a.linha)) continue
+      const resto = partes ? restoDaParte(a.resto, partes, a.linha - 1, acoes) : a.resto
+      if (!resto || planos.includes(a.linha) || !cabe(resto, a.linha)) continue
       if (achados.some((b) => b !== a && b.cena === a.cena)) continue // duas metades da mesma cena: devolver às duas repetiria a ação
-      const acao = `${a.nucleo}${/^[,.;:!?]/u.test(a.resto) ? '' : ' '}${a.resto}`
+      const acao = `${a.nucleo}${/^[,.;:!?]/u.test(resto) ? '' : ' '}${resto}`
       const inteiro = `${acao}${/[.!?]$/u.test(acao) ? '' : '.'}${a.cauda ? ` ${a.cauda}` : ''}`
       const final = opcoes.limpar ? opcoes.limpar(inteiro) : inteiro
       if (!final || !final.trim() || final.includes('\n')) continue
