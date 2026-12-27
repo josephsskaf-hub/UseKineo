@@ -156,7 +156,7 @@ async function problemas(repl = {}) {
   }
   const wh = src(F.webhook)
   checa('a 1ª fatura (subscription_create) não passa pela régua do valor', /const billingReason = invoice\.billing_reason\n\s+if \(billingReason === 'subscription_create'\) break/.test(wh))
-  checa('a renovação usa o valor da fatura (2ª fatura cheia = grant cheio)', wh.includes('const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))'))
+  checa('a renovação usa o preço cheio do plano (2ª fatura = grant cheio)', wh.includes('const { creditos: renewalCredits, preco: renewalPlanPrice } = cotaDaRenovacao(renewalTier, subscription)')) // RENOVACAO-PELO-PLANO-2612
   // por que o caminho importa: se o 1º mês fosse pela régua do valor, o desconto daria o grant legado
   checa('(controle) a régua do valor dá outro grant para o valor com desconto em pelo menos um plano', TIERS.some((t) => Pr.renewalCreditsFor(t, R.monthlyFirstMonthMinor(Pr.TIER_PRICES[t].usd)) !== Pr.TIER_CREDITS[t]))
   checa('o carimbo não tem intro', !Object.keys(R.monthlyFirstMonthStamp(T0)).some((k) => /intro|plan_credits/.test(k)))

@@ -5,7 +5,7 @@
 //                             só com a nova fatura PAGA a fatura recusada é anulada; tudo vira evento com o desfecho real;
 //   · applyStarterRescueGrant — o webhook concede a cota do Starter pela régua da renovação, idempotente por fatura.
 // Preço SÓ de lib/checkoutPricing.ts (TIER_PRICES.starter → planSettlementAmountMinor na moeda da assinatura); cota SÓ de
-// renewalCreditsForInvoice / TIER_CREDITS. Nada aqui debita crédito (débito só em lib/credits/debit.ts).
+// TIER_CREDITS (creditosDoPlano). Nada aqui debita crédito (débito só em lib/credits/debit.ts).
 // SERVIDOR APENAS.
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -15,7 +15,7 @@ import { TIER_PRICES } from '@/lib/checkoutPricing'
 import { cotaNaConta, creditosDoPlano, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import { regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { formatSettlementMoney, planSettlementAmountMinor, renewalCreditsForInvoice } from '@/lib/settlementCurrency'
+import { formatSettlementMoney, planSettlementAmountMinor } from '@/lib/settlementCurrency'
 import { RENEWAL_CARRY_VERSION, renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance'
 import { houseProductFor, stripeErrorShape } from '@/lib/billing/annualSwitchCore'
 import {
@@ -328,7 +328,8 @@ export async function applyStarterRescueGrant(supabase: Admin, input: {
   // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota da regra com que a assinatura foi vendida, na unidade da conta. Só vale sobre a regra que foi lida: se ela mudou no meio, a Stripe reenvia.
   const conta = regraGravada(profile.credit_rule)
   if (!conta) throw new Error(`starter rescue profile read failed (${input.userId}): credit rule unknown`)
-  const credits = cotaNaConta('starter', input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency), conta)
+  // RENOVACAO-PELO-PLANO-2612 — a troca vende o Starter de hoje: a cota é a dele, a mesma que a tela mostrou, e não a do total da fatura, que muda com crédito guardado na Stripe.
+  const credits = cotaNaConta('starter', input.metadata, creditosDoPlano('starter', 'filme'), conta)
   const bal = renewalBalance(profile.video_credits, credits)
   const { data: updated, error: updateError } = await sobreOLido(supabase
     .from('profiles')

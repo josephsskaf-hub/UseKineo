@@ -36,7 +36,8 @@ export function mundo({ conta = {}, trial = false, naStripe = () => {}, aoLer = 
   sub.items.data[0].price.unit_amount ??= L('lib/checkoutPricing.ts').TIER_PRICES[sub.metadata.tier]?.usd
   const R = L(ROTA), clica = async (tier, mais = {}) => copia(await R.POST({ json: async () => ({ tier, ...mais }) }))
   const vira = () => { sub.current_period_start = sub.current_period_end; sub.current_period_end += MES; sub.latest_invoice = { id: 'in_' + sub.current_period_end, status: 'draft', billing_reason: 'subscription_cycle' }; sub.status = 'active' }
-  const cobra = (centavos) => { sub.latest_invoice.status = 'paid'; const tier = sub.metadata.tier, cota = L('lib/settlementCurrency.ts').renewalCreditsForInvoice(tier, centavos, 'usd'); Object.assign(perfil, { plan: tier, video_credits: L('lib/credits/renewalBalance.ts').renewalBalance(perfil.video_credits, cota).balance }) }
+  const cobra = () => { sub.latest_invoice.status = 'paid'; const tier = sub.metadata.tier, cota = L('lib/billing/cotaDaRenovacao2612.ts').cotaDaRenovacao(tier, sub).creditos; // RENOVACAO-PELO-PLANO-2612 — o total cobrado não conta
+    Object.assign(perfil, { plan: tier, video_credits: L('lib/credits/renewalBalance.ts').renewalBalance(perfil.video_credits, cota).balance }) }
   /** A descida agendada começa a valer na Stripe: a fase dela troca a metadata e o preço da assinatura. */
   const desce = () => { const f = agendado.at(-1).phases[1]; Object.assign(sub.metadata, copia(f.metadata)); sub.items.data[0].price.unit_amount = f.items[0].price_data.unit_amount }
   /** Outra compra passa a ser a assinatura da conta. A de antes continua viva na Stripe. */
