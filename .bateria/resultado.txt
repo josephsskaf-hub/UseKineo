@@ -1,0 +1,337 @@
+execucao 52087700336 · tipos success · montagem success
+
+## RESUMO
+total 115 · verdes 31 · novos 2 · vermelhos nos dois 82 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-recibo-h3-turbo-2712.mjs
+test-recibo-free15-2712.mjs
+
+## NOS_DOIS
+test-juiz-estados-3010.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-refazer-gratis-2810.mjs
+test-studio-na-moldura-1011.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-seedance-15s-2026-09-29.mjs
+test-verbatim-intocavel-2010.mjs
+test-juiz-plano-0111.mts
+test-verbatim-scene-plan.mjs
+test-gpt-handoff.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-romance-adulto-1310.mjs
+test-desenho-nota9-2110.mjs
+test-ancora-legenda-1410.mjs
+test-fala-no-ensaio-2611.mjs
+test-filme15-rosto-2610.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-juiz-ficha-2710.mjs
+test-primeiro-filme-1310.mjs
+test-vitrine-filmes-2610.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-s25-nota95-2026-10-06.mjs
+test-trilha-15s-1610.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-juiz-still-2026-10-06.mjs
+test-meta95-assunto-1910.mjs
+test-qualidade-camadas-2910.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-saida-barata-2026-09-06.mjs
+test-visual-contract-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contador-voz-2026-09-28.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-personagens-falam-tela-2511.mjs
+test-proximo-episodio-0111.mts
+test-sem-inicio-automatico-0211.mts
+test-trial-watermark.mjs
+test-veo-planos-2026-09-29.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-veo-marcado-2026-09-29.mjs
+test-meta95-ideia-1910.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-mcp-studio-2010.mjs
+test-studio-series-review.mjs
+test-done-workspace.mjs
+test-estilo-filme-ui-2511.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-contrato-classicos-1410.mjs
+test-clipes-2026-09-29.mjs
+test-first-film-free-offer.mjs
+test-home-welcome-goal-router.mjs
+test-serie-memoria-2026-09-04.mjs
+test-duracao-colada-saldo-0411.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-recusa-botao-3110.mjs
+test-juiz-still-1410.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-repeticao-free15-1011.mjs
+test-laco-viral-2026-09-17.mjs
+test-desenho-som-2110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ficha-sem-nome-2511.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-estados-3010.mjs
+   SyntaxError: Unexpected token ':'
+test-porta-episodio2-2026-09-04.mjs
+   FALHAS: #
+   ✗ # a porta se chama pelo que ela faz
+test-studio-na-moldura-1011.mjs
+   AssertionError [ERR_ASSERTION]: StudioSimples sem moldura seedance/create_film: HTML = #e#
+test-funil-volta-1-dolar-2026-09-08.mjs
+   ✗ grava ideia + MOTOR DE VERDADE (mode + aiEngine) + duração + hora
+   ✗ regrava a cada mudança das escolhas
+   ✗ restaura ideia + quality + duração
+   ✗ dispara UMA vez (ref)
+   ✗ passa pela guarda de crédito da casa (handleGenerateGuarded)
+   ✗ os eventos dizem COM QUE MOTOR — senão não há denominador
+test-kling25-60s-ancora-2026-09-28.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-veo-modo-ia-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-kling25-planos-5s-2026-09-28.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-seedance-15s-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-verbatim-intocavel-2010.mjs
+   Error: semPublicarGanhar#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-juiz-plano-0111.mts
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-verbatim-scene-plan.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-gpt-handoff.mjs
+   Error: semEstreia#: app/(dashboard)/studio/StudioClient.tsx mudou fora da camada (#x)
+test-reconexao-mesmo-filme-2026-10-13.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-romance-adulto-1310.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-desenho-nota9-2110.mjs
+   FALHA T# /generate, engineWall, homeVideoCuration, rota da história, rota do filme, compose e engineCost intocados (lançou: semPublicarGanhar#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x))
+test-ancora-legenda-1410.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-fala-no-ensaio-2611.mjs
+   AssertionError [ERR_ASSERTION]: mutante não aplica: faladoPedido# === true && !qualidadeHerdada
+test-filme15-rosto-2610.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-dryrun-classico-2026-09-12.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-estrela-do-filme-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-despacho-vazio-2026-09-04.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+   ✗ H# helper sem número digitado (só #/# de comparação)
+test-juiz-ficha-2710.mjs
+   ok  B# Krishna cena # (# → # FAIL, seguiu a original): precisa, reprovado_#x, nota da folha #
+   ok  B# Krishna cena # (# → # FAIL, seguiu a REFEITA): precisa — a "melhor das duas" ainda é o personagem errado; nota #
+   ok  B# FAIL de anatomia/texto/artefato duas vezes NÃO é caso de folha (falha_de_outro_tipo)
+   ok  B# escolha: texto puro aprovado → sem_folha; sem #º julgamento → sem_folha; texto # FAIL vs folha # → sem_folha; texto # FAIL vs folha # → folha; empate → sem_folha; sem texto → folha
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-primeiro-filme-1310.mjs
+   Error: semPublicarGanhar#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-vitrine-filmes-2610.mjs
+   Error: Unmocked dependency @/lib/growth/filmLinkAfterDownload
+test-resume-1dolar-fiel-2026-09-09.mjs
+   Error: import inesperado: @/lib/aspect
+test-s25-nota95-2026-10-06.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-trilha-15s-1610.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-kling25-descricoes-2026-09-28.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-seedance-blocos-e-voz-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-juiz-still-2026-10-06.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-meta95-assunto-1910.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-qualidade-camadas-2910.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-revisao-e2b-entrada-2026-09-29.mjs
+   ✗ /generate: ?engine=fast traduzido segue a entrada; a duração vem de duracaoDaUrlNaEntrada
+   ✗ as réguas do filme curto nascem ANTES do retorno antecipado, e o corte vem antes do "devolve intacto"
+   ✗ handleAnalyze: duracaoPedida = override ?? estado; alvo da análise e do escritor usam ela
+   Error: desfaz-motor-#s-#: linha marcada inesperada:       const subidaColada = leituraColada.suggestedDuration !== null && !opts?.fixarDuracao /* KINEO-FILME-GRATIS-COMECA-
+test-visual-contract-2026-09-11.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-caixa-nova-1511.mjs
+   FAIL A# a página troca a casca só com filmNaMoldura E caixaNovaVisivel
+   FAIL A# a linha de sempre (# passos) segue intacta, logo depois
+   FAIL A# o caixaNova só aparece na linha guardada pela régua
+   FAIL B# components/studio/StudioSimples.tsx igual à referência do pedido com voz
+   FAIL B# lib/growth/studioSimples.ts igual à referência do pedido com voz
+   FAIL B# lib/create/filmNaMoldura.ts igual à referência do pedido com voz
+   FAIL B# lib/credits/engineCost.ts igual à main ec#f#b
+   FAIL D# nenhum preço escrito na tela fora do botão
+   Error: mutante sem alvo em components/studio/StudioSimples.tsx: router.push(pedidoDoStudioSimples({ motor, texto: t, duracao
+test-geo-rodada3-2026-10-08.mjs
+   FAIL R# → R#: a regra lançou (desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts)
+   FAIL K# a edição muda (JSON + espelho + GenerateClient juntos) → tempo e copy acompanham → verde → (controle lançou: semPublicarGanhar#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x))
+   FAIL M# a faixa volta ao GenerateClient → vermelho pelo motivo certo (esperado /GenerateClient: "#-# minutes"/; veio: (mutante lançou: semPublicarGanhar#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada 
+   FAIL M# número do GenerateClient diverge do índice → vermelho pelo motivo certo (esperado /GenerateClient: sem o número medido «Seedance #\.# films take a measured median of #\.# minutes»/; veio: (mutante lançou: semPubl
+   FAIL M# o timer digita a régua hollywood → vermelho pelo motivo certo (esperado /número de régua digitado/; veio: R#: a regra lançou (desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinemat
+   FAIL M# o timer ignora a persona (passo base #,#) → vermelho pelo motivo certo (esperado /passo clássico .* ≠ o do ensaio do servidor/; veio: R#: a regra lançou (desfaz-ficha-do-pedido-#: trecho ausente ou repetido em ap
+   FAIL M# a régua do servidor muda e o timer fica para trás → vermelho pelo motivo certo (esperado /a régua do servidor mudou/; veio: (mutante lançou: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generat
+   FAIL M# o timer passa a chamar API → vermelho pelo motivo certo (esperado /o timer chama API/; veio: R#: a regra lançou (desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts))
+test-contador-voz-2026-09-28.mjs
+   TypeError: (# , generoDoNarrador#_#.personaComGenero) is not a function
+test-coerencia-historia-2026-09-02.mjs
+   FAIL na URL # vira # exceto Seedance, que mantém #
+test-cobertura-15s-2026-09-30.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-personagens-falam-tela-2511.mjs
+   ReferenceError: longaPedida# is not defined
+test-proximo-episodio-0111.mts
+   FALHA (#b) sem chave de serviço: motor e duração medida do filme (Kling #, # s → #): ?engine=seedance&duration=#&script_mode=ai&language=en&prompt=Episode+#+of+my+s
+   FALHA (#b) escritor em cooldown (#): o link sai com ficha + história, e o motor/língua que a tela pediu
+   ❌ # ok, # falhas
+test-sem-inicio-automatico-0211.mts
+   FALHAS:
+test-trial-watermark.mjs
+   Error: semPublicarGanhar#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-veo-planos-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-veo-ancora-916-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-veo-marcado-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-meta95-ideia-1910.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-vigia-ledger-hollywood-2026-09-11.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-qualidade-classicos-2026-09-12.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-mcp-studio-2010.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-studio-series-review.mjs
+   Error: Unexpected dependency: ./cinematic/standardFilmOffer#
+test-done-workspace.mjs
+   Error: semPublicarGanhar#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-estilo-filme-ui-2511.mjs
+   Error: Cartoon: # elementos
+test-cena-classica-retentativa-2026-09-28.mjs
+   FALHOU: #ª rodada Veo t#v (sanitize): #
+   FALHOU: #ª rodada: só o prompt muda (suavizado); negative_prompt, safety_tolerance, seed, #p e duração ficam
+   FALHOU: evento: family classic e sanitize true
+   FALHOU: hollywood (H# t#v) intacto: #, payload construído do jeito de sempre (duration #, #P), evento family hollywood
+   Error: FILME#-PERFEITO-#: partial or ambiguous source app/api/compose/route.ts
+test-contrato-classicos-1410.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-clipes-2026-09-29.mjs
+   AssertionError [ERR_ASSERTION]: Seedance i#v: auto, sem áudio
+test-first-film-free-offer.mjs
+   ReferenceError: filmeGratisDespachoRef is not defined
+test-home-welcome-goal-router.mjs
+   AssertionError [ERR_ASSERTION]: real Studio caller selects the requested engine
+test-serie-memoria-2026-09-04.mjs
+   #/# verificacoes passaram — # FALHARAM
+test-duracao-colada-saldo-0411.mjs
+   FALHOU: # verdes, # vermelhas
+test-motores-r2-r6-2026-09-09.mjs
+   ReferenceError: require is not defined
+test-kling25-variedade-2026-09-28.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-seedance-15s-3x6-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-kling25-60s-teto-2026-09-28.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-recusa-botao-3110.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-juiz-still-1410.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-silencio-na-cena-2026-09-11.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-regua-do-escritor-2026-09-17.mjs
+   ✗ chamada principal do estruturador leva targetSeconds e engine (fast | quality)
+   ✗ o prompt fala na régua certa (palavras/s e piso) e não mais em #,# fixo
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-repeticao-free15-1011.mjs
+   FALHA recibo exato: app/api/generate-video-cinematic/route.ts = origin/main + só esta entrega
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em lib/cinematic/cenaKling#.ts
+test-laco-viral-2026-09-17.mjs
+   Error: semPublicarGanhar#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-desenho-som-2110.mjs
+   FALHA S# rota: vertical infantil antes da voz; claim com kids_cartoon e voz do # s; só com desenhoInfantil.ativo (lançou: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts)
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-ficha-sem-nome-2511.mjs
+   AssertionError [ERR_ASSERTION]: a trava da folha antes da chamada paga
+test-contagem-fala-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente app/api/generate-script/route.ts
+test-filme15-elenco-2610.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   Error: desfaz-ficha-do-pedido-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
+
+## test-recibo-h3-turbo-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Missing expected exception: const e = cabecalhoDaEtapa({ pronto: phase === 'done'
+    at recusar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-recibo-h3-turbo-2712.mjs:44:14)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-recibo-h3-turbo-2712.mjs:48:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: /desfaz-h3-turbo-0511/,
+  operator: 'throws',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-recibo-free15-2712.mjs
+r;return e===123?(++y,r=Le(L.indexOf("}",y)-y),++y,r>1114111&&D()):r=Le(4),r<=65535?String.fromCharCode(r):(r-=65536,String.fromCharCode(55296+(r>>10),56320+(1023&r)))})();case 116:return"	";case 98:return"\b";case 118:return"\v";case 102:return"\f";case 13:L.charCodeAt(y)===10&&++y;case 10:return"";case 56:case 57:D();default:if(s>=48&&s<=55){let e=L.substr(y-1,3).match(/^[0-7]+/)[0],r=parseInt(e,8);return r>255&&(e=e.slice(0,-1),r=parseInt(e,8)),y+=e.length-1,s=L.charCodeAt(y),e==="0"&&s!==56&&s!==57||D(),String.fromCharCode(r)}return qe(s)?"":String.fromCharCode(s)}}u(fr,"k");function Le(s){const e=y;let r=0,i=0;for(let o=0;o<s;++o,++y){let a,l=L.charCodeAt(y);if(l!==95){if(l>=97)a=l-97+10;else if(l>=65)a=l-65+10;else{if(!(l>=48&&l<=57))break;a=l-48}if(a>=16)break;i=l,r=16*r+a}else i!==95&&o!==0||D(),i=l}return i!==95&&y-e===s||D(),r}u(Le,"l");function qe(s){return s===13||s===10}u(qe,"u");function D(){throw Object.assign(Error(`Parse error ${ze}:${L.slice(0,y).split(`
+                                                                                                                                                                                                                                                                                                                    	                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+
+Error: Parse error /home/runner/work/UseKineo/UseKineo/scripts/test-recibo-free15-2712.mjs:7:53
+    at o (file:///home/runner/work/_temp/extra/node_modules/tsx/dist/index-BNfGITxV.mjs:2:1060)
+    at parse (file:///home/runner/work/_temp/extra/node_modules/tsx/dist/index-BNfGITxV.mjs:1:18516)
+    at parseEsm (file:///home/runner/work/_temp/extra/node_modules/tsx/dist/index-BNfGITxV.mjs:4:176)
+    at transformDynamicImport (file:///home/runner/work/_temp/extra/node_modules/tsx/dist/index-BNfGITxV.mjs:13:8713)
+    at load (file:///home/runner/work/_temp/extra/node_modules/tsx/dist/register-BhlKhLvV.mjs:2:7247)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at loadWithHooks (node:internal/modules/customization_hooks:374:18)
+    at #loadSync (node:internal/modules/esm/loader:829:16)
+    at ModuleLoader.load (node:internal/modules/esm/loader:787:26)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:498:31) {
+  idx: 431
+}
+
+Node.js v24.24.0
