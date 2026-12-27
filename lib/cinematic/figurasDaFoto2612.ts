@@ -126,33 +126,42 @@ export function retratoDaFolha2612(pedido: string): string {
   const quem = pedido.slice(ini + ABRE_A_FOLHA.length, pose).trim(), dito = quem.split(/;\s/)[0].replace(AS_PALAVRAS_DO_AUTOR, '').replace(/["“”]/g, ''), gente = /; a real person filmed in photorealistic/i.test(quem), nome = /; a real living ([\p{L} -]+?) filmed in photorealistic/iu.exec(quem)?.[1] ?? null
   if (!gente && !nome) return pedido
   // a espécie da marca pode ser o nome dele ("a real living bento", "a real living cookie"): só vale palavra de bicho que a descrição não desminta. Senão, "animal" basta
-  const daMarca = nome ? seresDaPalavra2612(nome) : null, dizem = seresDaPalavra2612(cabeca(dito.slice(dito.indexOf(',') + 1)), 'animal'), seres = daMarca && !daMarca.some((s) => NAO_E_BICHO.has(s)) && (!dizem || dizem.some((s) => daMarca.includes(s))) ? daMarca : null
-  const varios = saoVarios2612(dito), comAdulto = varios && partesDe(dito.replace(/\s+(?:and|&)\s+/gi, ' + ')).some((p) => (p.match(inteira(GENTE, 'giu')) ?? []).some((w) => !/^(?:humans?|persons?|people|boys?|girls?|child|children|kids?|toddlers?|baby|babies|infants?|newborns?|twins?|teens?|teenagers?|(?:grand)?(?:sons?|daughters?|child|children)|brothers?|sisters?|students?)$/i.test(w))), bicho = seres ? nome : varios ? 'animals' : 'animal'
-  // criança: a idade escrita diz; sem ela, a palavra que diz quem ele é ("a boy", nunca "a mother with her baby boy") ou a faixa que a casa anotou na ficha. "A girl" sozinha pode ter vinte anos: na dúvida, "person", que serve para todos
-  const eu = esperadoDoTexto2612({ nome: '', canonica: dito, tipo: 'humano' }), faixa = /;\s*appearance anchors:\s*(?:\d{1,2}\s*-\s*(\d{1,2})|(baby|infant|toddler|child|kid))(?![\p{L}\d])/iu.exec(quem), crianca = !comAdulto && (eu.idadeEscrita ? (eu.idade?.[1] ?? 9) <= 1 : (GRUPO.test(ultima(partesDe(dito)[0] ?? '')) && /^\S+\s+[\p{L}-]+\s+of\s+(?:[\p{L}-]+\s+)?(?:children|kids|boys|babies|toddlers)(?!\p{L})/iu.test(dito)) || (!!faixa && (!!faixa[2] || Number(faixa[1]) <= 12)) || partesDe(dito).some((p) => /^(?:boys?|child|children|kids?|toddlers?|baby|babies|infants?|newborns?)$/i.test(ultima(p)) || /(?<!\p{L})little\s+girls?$/iu.test(p)))
+  const daMarca = nome ? seresDaPalavra2612(nome) : null, dizem = seresDaPalavra2612(quemEle2612(dito.slice(dito.indexOf(',') + 1)), 'animal'), seres = daMarca && !daMarca.some((s) => NAO_E_BICHO.has(s)) && (!dizem || dizem.some((s) => daMarca.includes(s))) ? daMarca : null
+  // "a small group of children": quem está no grupo vem depois do "of"
+  const varios = saoVarios2612(dito), deQuem = varios ? dito.replace(/^(?:[\p{L}\d'’-]+\s+){0,3}?(?:group|crowd|gang|band|squad|team|crew|pair|duo|trio|quartet|couple|choir|troupe|tribe|class|bunch|handful)\s+of\s+/iu, '') : dito, comAdulto = varios && partesDe(deQuem.replace(/\s+(?:and|&)\s+/gi, ' + ')).some((p) => (p.match(inteira(GENTE, 'giu')) ?? []).some((w) => !/^(?:humans?|persons?|people|boys?|girls?|child|children|kids?|toddlers?|baby|babies|infants?|newborns?|twins?|teens?|teenagers?|(?:grand)?(?:sons?|daughters?|child|children)|brothers?|sisters?|students?)$/i.test(w))), bicho = seres ? nome : varios ? 'animals' : 'animal'
+  // criança: a idade escrita diz; sem ela, a faixa que a casa anotou na ficha; sem as duas, a palavra que diz quem ele é ("a boy", nunca "a mother with her baby boy" nem "a father, holding his baby"). "A girl" sozinha pode
+  // ter vinte anos: na dúvida, "person", que serve para todos
+  const eu = esperadoDoTexto2612({ nome: '', canonica: dito, tipo: 'humano' }), faixa = /;\s*appearance anchors:\s*(?:\d{1,2}\s*-\s*(\d{1,2})|(baby|infant|toddler|child|kid))(?![\p{L}\d])/iu.exec(quem), ate = !faixa ? null : faixa[2] ? 0 : Number(faixa[1]), partes = partesDe(deQuem.replace(QUALIDADES, (m, a: string) => (temPalavra(ultima(a)) ? m : `${a} `)))
+  const crianca = !comAdulto && (eu.idadeEscrita ? (eu.idade?.[1] ?? 9) <= 1 : ate !== null && (ate <= 12 || ate >= 18) ? ate <= 12 : partes.some((p, i) => (varios ? CRIANCAS : UMA_CRIANCA).test(p) && !(i > 0 && ADULTO_CERTO.test(partes[0]))))
   const abre = nome ? `Studio photograph of ${varios ? `real living ${bicho}, only them` : `one real living ${bicho}, exactly one animal, nothing else`}: `
     : `Full-length studio photograph of ${varios ? `real ${crianca ? 'children' : 'people'}, only them` : `one real ${crianca ? 'child' : 'person'}, exactly one person, nobody else`}: `
   const como = nome ? 'Photographed with a real camera: the natural eyes, body and proportions of its species. ' : 'Photographed with a real camera: natural skin, natural eyes and real human proportions, fully dressed. '
   return `${pedido.slice(0, ini)}${abre}${quem} ${como}${pedido.slice(pose)}`
 }
 /** Os dois primeiros pedaços da descrição, só quem cada um é: "a girl with freckles, smiling" → "a girl", "smiling"; "the hiker followed by wolves" → "the hiker". Sardas, botas, asas e quem está em volta vêm depois. */
-const partesDe = (dito: string): string[] => dito.split(/\s*,\s*/).slice(0, 2).map((p) => cabeca(p).replace(EM_VOLTA, '').trim())
-const EM_VOLTA = new RegExp(`\\s+(?:behind|under|at|near|among|between|without|above|below|over|by|for|to|inside|outside|against|around|across|through|along|beside|after|before|off|as)\\s.*$|(?<=\\p{L}\\s+\\p{L}+)\\s+\\p{L}+(?:ing|ed)\\s+(?:his|her|their|its|the|an?|two|three|some|many)\\s.*$|(?<=(?:${GENTE})s?)\\s+\\p{L}+ing\\s.*$`, 'iu')
+const partesDe = (dito: string): string[] => dito.split(VIRGULA).slice(0, 2).map((p) => quemEle2612(p).replace(FAZENDO, ''))
+const UMA_CRIANCA = /(?<![\p{L}-])(?:boy|child|kid|toddler|baby|infant|newborn|(?:little|small)\s+girl)(?:\s+about\s.*|\s+\p{L}+ed)?$/iu, CRIANCAS = /(?<![\p{L}-])(?:boys?|child|children|kids?|toddlers?|baby|babies|infants?|newborns?|(?:little|small)\s+girls?)$/iu
+/** Quem se chama assim é adulto, diga o que disser o pedaço seguinte. Ofício não entra: "the king, a little boy in a paper crown" é criança. */
+const ADULTO_CERTO = /(?<![\p{L}-])(?:m[ae]n|wom[ae]n|gentleman|lady|father|mother|dad|mom|mum|grand(?:father|mother|pa|ma)|husband|wife|widow(?:er)?|uncle|aunt|parent|adult|elder|bride|groom)s?$/iu
+const EM_VOLTA = new RegExp(`\\s+(?:behind|under|at|near|next|among|between|without|above|below|over|by|for|to|inside|outside|against|around|across|through|along|beside|after|before|off|as)\\s(?!\\d|\\p{L}+(?:[\\s-]\\p{L}+)?[\\s-]years?(?!\\p{L})).*$|(?<=\\p{L}\\s+\\p{L}+)\\s+\\p{L}+(?:ing|ed)\\s+(?:two|three|four|five|some|many|several)\\s.*$`, 'iu')
+/** "Children laughing", "a man singing in the rain". Só no retrato: na criatura, "a man eating plant" é uma planta. */
+const FAZENDO = new RegExp(`(?<=(?:${GENTE})s?)\\s+\\p{L}+ing(?:\\s.*)?$`, 'iu')
 const ultima = (p: string): string => p.match(/[\p{L}-]+$/u)?.[0] ?? ''
-const GRUPO = /^(?:twins|triplets|quadruplets|couple|pair|duo|trio|quartet|family|team|crew|group|crowd|gang|band|squad|army|audience|troops|staff|troupe|choir|tribe|clan|pack|herd|flock|swarm|school|litter|colony|pride|siblings|parents|friends|brothers|sisters|men|women|children|kids|people|boys|girls|babies|soldiers)$/i
+const GRUPO = /^(?:twins|triplets|quadruplets|couple|pair|duo|trio|quartet|family|team|crew|group|crowd|gang|band|squad|class|bunch|handful|army|audience|troops|staff|troupe|choir|tribe|clan|pack|herd|flock|swarm|school|litter|colony|pride|siblings|parents|friends|brothers|sisters|men|women|children|kids|people|boys|girls|babies|soldiers)$/i
 /** "two old women", "a dozen dancers". "Ten year old boy", "six feet tall" e "two headed dog" são de um só. */
 const NUMERO = /^(?:two|three|four|five|six|seven|eight|nine|ten|twelve|several|many|both|twin|triplet|identical|a\s+few|a\s+dozen)\s(?!(?:[\p{L}-]+\s+)?(?:feet|foot|met(?:er|re)s?|years?|inch(?:es)?|headed|faced|eyed|armed|legged|toned?)(?!\p{L}))/iu
 /** Plural de verdade: termina em s, e não é "octopus", "walrus", "princess" nem "triceratops". */
 const noPlural = (w: string): boolean => /s$/i.test(w) && !/(?:us|is|ss|ceros|ceratops|cyclops)$/i.test(w)
-/** Dois ligados por "and": "a mother and her daughter", "the bride and groom", "Cloe and Bia". "A wife and mother" e "a singer and actress" são uma só. */
+/** Dois ligados por "and": "a mother and her daughter", "the bride and groom", "Cloe and Bia", "the brothers Leon and Max". "A wife and mother" e "a singer and actress" são uma só. */
 function saoDois2612(dito: string): boolean {
-  if (/^\p{Lu}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*)?(?:,\s*\p{Lu}[\p{L}'’-]*)*,?\s+(?:and|&)\s+\p{Lu}/u.test(dito)) return true
+  if (/^(?:(?:the\s+)?\p{Ll}[\p{L}-]*\s+)?\p{Lu}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*)?(?:,\s*\p{Lu}[\p{L}'’-]*)*,?\s+(?:and|&)\s+\p{Lu}/u.test(dito)) return true
   return dito.split(/\s*,\s*/).slice(0, 2).some((p) => {
-    const m = PAR.exec(cabeca(p.replace(/\s+and\s+/gi, ' & ')).replace(EM_VOLTA, '')), sexo = (x: string) => (inteira(ELA).test(x) ? 1 : inteira(ELE).test(x) ? 2 : 0)
+    // "a boy with a red cap and a girl with braids": o que o primeiro veste sai da frente do segundo
+    const m = PAR.exec(quemEle2612(p.replace(/\s+and\s+/gi, ' & ').replace(/\s+(?:with|wearing|in)\s[^&]*(?=&\s+(?:an?|the|his|her|their)\s)/giu, ' '))), sexo = (x: string) => (inteira(ELA).test(x) ? 1 : inteira(ELE).test(x) ? 2 : 0)
     return !!m && (!!m[2] || sexo(m[1]) * sexo(m[3]) === 2 || /^(?:(?:grand)?(?:son|daughter|child)|children|baby|kids?)$/i.test(m[3]))
   })
 }
-const PAR = new RegExp(`(?<![\\p{L}-])(${GENTE})\\s+&\\s+((?:his|her|their|the|an?)\\s+)?(?:[\\p{L}-]+\\s+){0,2}?(${GENTE})s?(?![\\p{L}'’-])`, 'iu')
+const PAR = new RegExp(`(?<![\\p{L}-])(${GENTE})\\s+&\\s+((?:his|her|their|the|an?)\\s+)?(?:[\\p{L}\\d-]+\\s+){0,4}?(${GENTE})s?(?![\\p{L}'’-])(?!\\s+(?:star|actor|actress|model|prodigy|psychologist)s?(?!\\p{L}))`, 'iu')
 /** A descrição é de vários? Começou com "a", é um só, a não ser que o núcleo seja um grupo ("a couple", "a pack of wolves"). Nome próprio também é um só, até a descrição dizer o número ("the Moura, three brothers"). */
 function saoVarios2612(dito: string): boolean {
   const [um = '', dois = ''] = partesDe(dito), ser = (p: string) => GRUPO.test(ultima(p)) || (noPlural(ultima(p)) && temPalavra(ultima(p)))
@@ -188,6 +197,28 @@ const descricao = (f: FichaLida2612): string => {
 }
 /** O começo da descrição, antes da roupa e dos traços: "a small, gray donkey with long ears" → "a small, gray donkey". O que vem depois fala de peças, e "a boy with a dog" não é um cachorro. */
 const cabeca = (d: string): string => d.split(/\s+(?:with|wearing|dressed|who|whose|that|which|holding|carrying|riding|named|called|in|on|of|and|from|like)\s+|[.;:]/i)[0]
+const ARTIGO = 'an?|the|one|his|her|their|its|our|my'
+/** O segundo artigo abre outra pessoa ou outro tempo: "holding his baby", "loves her little boy", "once a little girl", "hugging two boys". Depois de "&" são dois ("a mother & her daughter"), e em "a one armed man" ou "the last two men" ainda é ele. */
+const OUTRO_ARTIGO = new RegExp(`^((?:(?:${ARTIGO})\\s+)?(?!(?:${ARTIGO})\\s).*?[^\\s&+])\\s+(?:${ARTIGO})\\s.*$|^(?!(?:${ARTIGO}|about|around|aged|nearly|almost|only|just|barely)\\s)(\\p{L}.*?[^\\s&+])\\s+(?:two|three|four|five|six|some|many|several|every|each|all|both)\\s.*$`, 'iu')
+const SER = PALAVRAS.map(([p]) => p).join('|'), ATE_QUEM = new RegExp(`^(.*(?<![\\p{L}-])(?:${SER})s?)(?![\\p{L}-])`, 'iu')
+/** "A newborn in her arms", "baby on her hip", "a boy by the hand", "toddler in tow": é quem está com ele. "A boy with a bird on his shoulder" continua sendo o menino. */
+const COM_ELE = new RegExp(`^(?:(?:${ARTIGO}|two|three|four|five|both)\\s+)?(?:(?!(?:${ARTIGO}|with|wearing|dressed|in|on|of|who|whose|that|which|like|from|&)\\s)[\\p{L}\\d'’-]+\\s+){0,4}?(?:${SER})s?(?:\\s+(?!(?:with|wearing|in|on|of|who|whose|&)\\s)[\\p{L}-]+){0,2}\\s+(?:(?:in|on|under|over|across|against|around|to)\\s+(?:(?:his|her|their|each|one|both)\\s+)?(?:arms?|lap|shoulders?|hips?|chest|neck)|(?:at|by)\\s+(?:(?:his|her|their|the)\\s+)?(?:side|hand|heart)|in\\s+(?:tow|hand)|(?:beside|behind|near|around|next\\s+to|in\\s+front\\s+of)\\s+(?:him|her|them|it))(?![\\p{L}-])|^(?:(?!(?:with|wearing|whose|who)\\s)[\\p{L}\\d'’-]+\\s+){1,7}?\\p{L}+ing\\s+(?:him|her|them)(?![\\p{L}-])`, 'iu')
+/** "Nursing baby", "protecting children", "chasing rabbits": sem artigo, só o verbo diz que são dois. "Smiling boy" e "talking parrot" são ele mesmo. */
+const FAZ_COM_OUTRO = /^(?:hold|carry|hugg|nurs|feed|protect|guard|chas|hunt|herd|watch|rais|teach|guid|push|pull|lead|rid|comfort|cradl|sav|rescu|examin|treat|help|fac|fight|follow|kiss|embrac|lift|bath|wash)ing\s/iu
+/** "Whose little boy is sick" e "with her toddler" também não dizem quem ele é; "child of immigrants" é filho, de qualquer idade ("a child of six" é criança). */
+const NAO_DIZ_QUEM = /^(?:who|whose|which|that|with|without|where|when|while)\s|^(?:(?:an?|the|only)\s+){0,2}(?:child|kid)\s+of\s+(?!(?:(?:about|only|just)\s+)?(?:\d|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L}))/iu
+/** O que um pedaço da descrição diz que ELE é, até o que ele veste, segura ou faz. '' = o pedaço fala de outro. */
+function quemEle2612(pedaco: string): string {
+  const p = pedaco.trim().replace(/^(?:just|only|simply|now)\s+(?=(?:an?|the)\s)/i, ''), c = cabeca(p).trim().replace(EM_VOLTA, '')
+  if (COM_ELE.test(p) || FAZ_COM_OUTRO.test(p) || NAO_DIZ_QUEM.test(p)) return ''
+  const corte = OUTRO_ARTIGO.exec(c)
+  return corte ? ATE_QUEM.exec(corte[1] ?? corte[2])?.[1] ?? '' : c // "the boy pedals his bike" → "the boy"; "carrying a toddler" → nada
+}
+/** A descrição inteira, pedaço por pedaço, até onde `cabeca` alcança. A vírgula de "a 2,000-year-old emperor" não separa nada. */
+const VIRGULA = /\s*,\s*(?!\d{3}(?!\d))/
+const soDele2612 = (d: string): string => { const c = cabeca(d), ps = c.split(VIRGULA); return ps.map((p, i) => quemEle2612(i === ps.length - 1 ? p + d.slice(c.length).split(VIRGULA)[0] : p)).filter(Boolean).join(', ') }
+/** "A small, brave boy", "a brave and curious boy": a qualidade antes da vírgula ou do "and" é dele. */
+const QUALIDADES = new RegExp(`^((?:[^,]*,\\s*)?(?:an?|the)\\s+[\\p{L}-]+)(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?=(?:(?!(?:${ARTIGO})\\s)[\\p{L}-]+\\s+){0,2}(?:boy|girl|child|kid|toddler|baby)(?![\\p{L}-]|\\s+of\\s))`, 'iu')
 /** Quem ele é, sem o que é dos outros: "a queen's guard", "a child psychologist" e "a boy band singer" não são rainha, criança nem menino. */
 function semOsOutros(t: string): string {
   const x = t.replace(/[\p{L}-]+(?:s['’]|['’]s)(?=\s)/gu, ' ').replace(/(?<![\p{L}-])(?:boys?|girls?|child|children|kids?|baby|infants?|teens?|teenage|youth|elderly|men|women)\s+(?=(?:bands?|schools?|care|wards?|homes?|hospital|clinic|clubs?|shelter|choir|league|soccer|football|basketball)(?![\p{L}-]))/giu, ' ')
@@ -206,7 +237,7 @@ const papelDe = (f: FichaLida2612): string => (f.nucleo ?? '').trim() || f.nome.
 const papelDito = (f: FichaLida2612): string => { const p = papelDe(f), proprio = f.tipo !== 'humano' && /^\p{Lu}/u.test(p) && p.toLowerCase() === f.nome.trim().toLowerCase(); return proprio && !(f.tipo === 'criatura' && inteira(NOME_DE_CRIATURA).test(p)) ? '' : p }
 const NOME_DE_CRIATURA = 'monster|dragon|robot|ghost|alien|dino|dinosaur|skeleton|ogre|troll|goblin|yeti|golem|fairy|witch|wizard|unicorn'
 export function esperadoDoTexto2612(f: FichaLida2612, sexoDoNome: 'man' | 'woman' | null = null): Esperado2612 {
-  const d = descricao(f), tipo = f.tipo ?? null, dele = (t: string): string => (tipo === 'humano' ? semOsOutros(t) : t), inteiro = cabeca(d), c = dele(inteiro), papel = papelDe(f)
+  const d = descricao(f), tipo = f.tipo ?? null, dele = (t: string): string => (tipo === 'humano' ? semOsOutros(t) : t), inteiro = cabeca(d), c = dele(soDele2612(d)), papel = papelDe(f)
   // onde está a palavra que diz o ser: a descrição, o papel, e a marca da casa em inglês ("a real living lion filmed in…"), que vale quando o autor escreveu noutra língua. Sem palavra conhecida o tipo da ficha não basta: "the
   // stickman" e "the baby" vêm marcados como bicho, e a fruta "Nilo, la fraise" vem marcada como gente
   const lugares = [c, dele(papelDito(f)), /; a real living ([\p{L} -]+?) filmed/iu.exec(f.canonica)?.[1] ?? ''].filter(temPalavra)
