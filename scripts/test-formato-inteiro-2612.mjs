@@ -5,10 +5,11 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const MOD = 'lib/cinematic/formatoInteiro2612.ts', TRAVA = 'lib/cinematic/elencoTrava.ts', DO_LOOK = 'lib/cinematic/textoDoLook2712.ts' /* ESTILO-MOSTRADO-2712: textoDoLook mora aqui, e elencoTrava reexporta */, TELA = 'lib/cinematic/filmLook2511.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = t => t.replace(/\r\n/g, '\n')
-const NOVO = ' || pedeObraAnimada2612(t, true)', NA_OBRA = 'lib/cinematic/estiloBlocos2412.ts'
+const NOVO = ' || pedeObraAnimada2612(t, true)', NA_OBRA = 'lib/cinematic/estiloBlocos2412.ts', JOGO = "JOGO_DE_BLOCOS_2712: ModoJogoDeBlocos2712 = 'public'"
 const mundo = (troca = null, semNovo = false) => {
   const L = createOfflineLoader({ source: (rel, t) => {
     let s = lf(t)
+    if (semNovo && rel === NA_OBRA) { assert.equal(s.split(JOGO).length, 2, 'alvo único: a chave do jogo de blocos'); s = s.replace(JOGO, JOGO.replace("'public'", "'off'")) } // JOGO-DE-BLOCOS-2712 — a camada de cima também acerta o pedido de blocos e encobria a contraprova desta
     if (semNovo && rel === MOD) { assert.equal(s.split(NOVO).length, 2, 'alvo único: o leitor novo'); s = s.replace(NOVO, '') }
     if (!troca || rel !== troca[0]) return s
     assert.equal(s.split(troca[1]).length, 2, 'alvo único: ' + troca[1])

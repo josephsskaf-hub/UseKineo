@@ -7,6 +7,7 @@
 // Módulo puro.
 import { semEstiloNegado } from './sceneStyle'
 import { pedeObraAnimada2612 } from './estiloBlocos2412' // ESTILO-ANIMADO-2612
+import { jogoDeBlocos2712, pedeBlocos2412 } from './estiloBlocos2412' // JOGO-DE-BLOCOS-2712
 
 export type ModoFormatoInteiro2612 = 'off' | 'public'
 /** 'off' = o estilo de antes, byte a byte. */
@@ -97,6 +98,12 @@ function acha(t: string, regras: readonly RegExp[]): boolean {
   return false
 }
 
+/** JOGO-DE-BLOCOS-2712 — a ideia de onde o roteiro nasceu se passa num jogo de blocos, e o texto ainda não diz isso ("un corto animado en Roblox" só deixava "animado"): vai junto a forma que a régua conhece.
+ *  Só decide o estilo; nunca vai ao motor. */
+export function comBlocosDaIdeia2712(texto: string, pedidoInteiro: unknown, ideia: unknown, modo: ModoFormatoInteiro2612 = FORMATO_INTEIRO_2612): string {
+  if (modo !== 'public' || pedeBlocos2412(semEstiloNegado(texto.slice(0, 8_000)))) return texto
+  return [pedidoInteiro, ideia].some((x) => typeof x === 'string' && jogoDeBlocos2712(semEstiloNegado(x.slice(0, 8_000)))) ? `${texto}\nblocky characters` : texto
+}
 /** A forma que a régua do estilo conhece ('' = nada a acrescentar). */
 export function formatoDoPedidoInteiro2612(pedido: unknown, modo: ModoFormatoInteiro2612 = FORMATO_INTEIRO_2612): string {
   if (modo !== 'public' || typeof pedido !== 'string' || !pedido.trim()) return ''

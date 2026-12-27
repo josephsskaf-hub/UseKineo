@@ -26,7 +26,7 @@ export const ESTILO_CIRILICO_1311 = /(пиксар|піксар|дисне[йя�
 const MARCA_DE_ESTILO_1311_RE = /^(?:pixar|disney|dreamworks|ghibli|illumination|aardman|пиксар\p{L}*|піксар\p{L}*|дисне\p{L}*|дісне\p{L}*)$/iu
 /** A palavra é nome de estúdio de estilo ("Pixar", "Пиксар", "Disney")? Nesse caso ela fala do LOOK, nunca de quem aparece no plano. */
 export const marcaDeEstilo = (palavra: string): boolean => MARCA_DE_ESTILO_1311_RE.test(String(palavra ?? '').trim())
-import { ESTILO_BLOCOS_2412, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semAnimadoDeLegenda2712 /* ANIMADO-DE-LEGENDA-2712 */, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
+import { ESTILO_BLOCOS_2412, jogoDeBlocos2712, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semAnimadoDeLegenda2712 /* ANIMADO-DE-LEGENDA-2712 */, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412, semMundoDeAlguem2712, lugarEmPortugues2712 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
@@ -113,8 +113,8 @@ const JANELA_NEGADA_RE = new RegExp(String.raw`(?<![\p{L}\p{N}])${NEGADOR_DE_EST
 const NEGADO_CJK_ANTES_0312 = new RegExp(String.raw`(?:不要|不用|不需要|无(?![论比])|無(?![論比])|没有|沒有|非(?!常)|不是)[^\n，。、,.!?！？;；而但却卻]{0,8}${DESENHO_CJK_0312}`, 'gu')
 const NEGADO_CJK_DEPOIS_0312 = new RegExp(String.raw`${DESENHO_CJK_0312}[^\n，。、,.!?！？;；]{0,2}?(?:は不要|はなし|なし|ではない|じゃない|ではなく|じゃなく|없이|아닌|아니)`, 'gu')
 export function semEstiloNegado(text: string | null | undefined): string { // KINEO-ROMANCE-ADULTO-2026-10-13
-  const src = (text ?? '').replace(NEGADO_CJK_ANTES_0312, ' ').replace(NEGADO_CJK_DEPOIS_0312, ' ') // KINEO-ROTEIRO-LIMPO-0312 — era: text ?? '' // KINEO-ROMANCE-ADULTO-2026-10-13
-  return semListaNegada2412(semAnimadoDeLegenda2712(src), (trecho) => ESTILO_NA_JANELA.some((re) => re.test(trecho))) /* KINEO-ESTILO-BLOCOS-2412: "NOT a slideshow, cartoon or animated illustration" */.replace(JANELA_NEGADA_RE, (janela: string) => (ESTILO_NA_JANELA.some((re) => re.test(janela)) ? ' ' : janela)) // KINEO-ROMANCE-ADULTO-2026-10-13
+  const src = semMundoDeAlguem2712(text ?? '') /* JOGO-DE-BLOCOS-2712 */.replace(NEGADO_CJK_ANTES_0312, ' ').replace(NEGADO_CJK_DEPOIS_0312, ' ') // KINEO-ROTEIRO-LIMPO-0312 — era: text ?? '' // KINEO-ROMANCE-ADULTO-2026-10-13
+  return semListaNegada2412(semAnimadoDeLegenda2712(src), (trecho) => ESTILO_NA_JANELA.some((re) => re.test(trecho))) /* KINEO-ESTILO-BLOCOS-2412: "NOT a slideshow, cartoon or animated illustration" */.replace(JANELA_NEGADA_RE, (janela: string) => (ESTILO_NA_JANELA.some((re) => re.test(janela)) && !lugarEmPortugues2712(janela, src) ? ' ' : janela)) // KINEO-ROMANCE-ADULTO-2026-10-13
 } // KINEO-ROMANCE-ADULTO-2026-10-13
 /** O texto pede desenho/animação (qualquer língua da casa)? */
 export function looksLikeDrawnRequest(text: string | null | undefined): boolean {
@@ -216,7 +216,9 @@ export function deriveStyleAnchor(scriptAndVisuals: string, explicitStyleSuffix?
   let look: StyleLook = 'photoreal'
   // The client's explicit style must decide the look, not merely be appended
   // after a contradictory photoreal lock chosen from a planner's description.
-  const matched = LOOK_RE.find(([re]) => re.test(explicit)) ?? LOOK_RE.find(([re]) => re.test(t))
+  const doTexto2712 = LOOK_RE.find(([re]) => re.test(t))
+  // JOGO-DE-BLOCOS-2712 — "a Roblox story in black and white", "a Minecraft bedtime story": o mundo é o do jogo; a lista de blocos já vinha antes destes dois
+  const matched = LOOK_RE.find(([re]) => re.test(explicit)) ?? (doTexto2712 && (doTexto2712[1] === 'illustration' || doTexto2712[1] === 'noir') && jogoDeBlocos2712(t) && pedeBoneco3d2612(t) ? undefined : doTexto2712)
   if (selected) look = selected
   else if (matched) look = matched[1]
   else if (pedeBoneco3d2612(`${t}\n${explicit}`)) look = 'animated3d' // ESTILO-3D-2612 — só o estilo: a limpeza do texto da cena não conhece este pedido

@@ -39,7 +39,10 @@ const MUTANTES = [
   muda(EST, 'eltern|sohn|', 'eltern|'), muda(EST, '3-?d\\s+(?:style|look|cgi)', '3-?d\\s+(?:cgi)'), muda(EST, '\\s+){0,2}(?:${EM_3D}', '\\s+){0,0}(?:${EM_3D}'), muda(EST, 'trois\\s+dimensions|', ''), muda(EST, 'três\\s+dimensões|', ''), muda(EST, '3-?d|three-dimensional|', '3-?d|'), muda(EST, '|דמויות', ''),
   muda(EST, '|sculpt\\p{L}*|designers?', '|designers?'), muda(EST, '|3-?b\\s+karakter\\p{L}*', ''), muda(EST, '|tokoh|nhân\\s+vật', '|tokoh'), muda(EST, '(?:${SEM_NEGAR}[', '(?:['), muda(EST, 'sem|não|nao|sin|sans|', 'sem|não|nao|sans|'), muda(EST, 'sem|não|nao|sin', 'sem|sin'), muda(EST, '|(?:photo|hyper)?-?r[eé]alis(?:m\\p{L}*|t\\p{L}*)|', '|'), muda(EST, 'r[eé]alis(?:m\\p{L}*|t\\p{L}*)', 'r[eé]alis\\p{L}*'), muda(EST, '|jugador(?:a|es|as)?', ''), muda(EST, '|gracz(?:e|y|a)?', ''), muda(EST, 'players?|spieler', 'spieler'), muda(EST, '(?:my|his|her|our|their|your|the|a)\\s+son|', 'son|'), muda(EST, 'camera\\s+da\\s+letto|', 'camera|'), muda(EST, 'live[- ]action|documentar(?:y|ies)|', ''),
 ]
+// JOGO-DE-BLOCOS-2712 — a camada de cima acerta os mesmos pedidos e encobria 5 contraprovas daqui: elas rodam com aquela chave desligada. As listas, lá em cima, rodam com tudo ligado.
+const JOGO = "JOGO_DE_BLOCOS_2712: ModoJogoDeBlocos2712 = 'public'", soEsta = (m) => { const t = m[EST] ?? ler(EST); assert.equal(t.split(JOGO).length, 2, 'a chave do jogo de blocos'); return { ...m, [EST]: t.replace(JOGO, JOGO.replace("'public'", "'off'")) } }
+suite(soEsta({}))
 const vivos = []
-for (const [i, m] of MUTANTES.entries()) { let caiu = false; try { suite(m) } catch { caiu = true } if (!caiu) vivos.push(i + 1) }
+for (const [i, m] of MUTANTES.entries()) { let caiu = false; const so = soEsta(m); try { suite(so) } catch { caiu = true } if (!caiu) vivos.push(i + 1) }
 assert.deepEqual(vivos, [], 'contraprovas que sobreviveram')
 console.log(`ok: estilo 3D (${TRES_D.length + BLOCOS.length} pedidos de boneco, ${IGUAIS.length} que não são, ${MUTANTES.length} contraprovas reprovadas)`)

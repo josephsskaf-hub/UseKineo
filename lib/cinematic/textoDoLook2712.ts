@@ -2,7 +2,7 @@
 // Módulo puro e pequeno: a rota e a caixa do Studio leem daqui, e a tela acende o estilo que o filme vai ter.
 import { DRAWN_LOOK_PATTERNS, semEstiloNegado, deriveStyleAnchor } from '@/lib/cinematic/sceneStyle'
 import { isPreviewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
-import { formatoDoPedidoInteiro2612 } from '@/lib/cinematic/formatoInteiro2612' // KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612
+import { comBlocosDaIdeia2712, formatoDoPedidoInteiro2612 } from '@/lib/cinematic/formatoInteiro2612' // KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612
 
 const limpa = (s: string) => String(s ?? '').replace(/\s+/g, ' ').trim()
 
@@ -30,6 +30,9 @@ export function pedidoDeDesenhoDaIdeia(ideiaOriginal: unknown): string {
 export function textoDoLook(prompt: string, ideiaOriginal: unknown, pedidoInteiro?: unknown): string {
   // On checkout resume the entire original_idea can be a single normalized visual cue.
   if (isPreviewStyleCue(ideiaOriginal)) return `${prompt}\n${ideiaOriginal}`
+  return comBlocosDaIdeia2712(textoComOEstiloDaIdeia(prompt, ideiaOriginal, pedidoInteiro), pedidoInteiro, ideiaOriginal) // JOGO-DE-BLOCOS-2712
+}
+function textoComOEstiloDaIdeia(prompt: string, ideiaOriginal: unknown, pedidoInteiro: unknown): string {
   const pedido = pedidoDeDesenhoDaIdeia(ideiaOriginal)
   if (!pedido) {
     // KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612 — a tela corta a ideia em 600 letras; o estilo dito depois disso (ou numa forma fora da lista) entra aqui
