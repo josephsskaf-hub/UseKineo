@@ -27,11 +27,15 @@ async function inscrever(): Promise<boolean> {
   return res.ok
 }
 
+/** O clique e a mudança de permissão podem pedir ao mesmo tempo: os dois esperam a mesma inscrição. */
+let emAndamento: Promise<boolean> | null = null
+
 /** true = o servidor tem para onde avisar. false = navegador sem suporte, permissão negada, falha ou demora. */
 export async function inscreverAviso2712(prazoMs = 10_000): Promise<boolean> {
   try {
     if (!podeInscrever2712() || Notification.permission !== 'granted') return false
-    return await Promise.race([inscrever(), new Promise<boolean>((r) => setTimeout(() => r(false), prazoMs))])
+    emAndamento ??= inscrever().finally(() => { emAndamento = null })
+    return await Promise.race([emAndamento, new Promise<boolean>((r) => setTimeout(() => r(false), prazoMs))])
   } catch {
     return false
   }

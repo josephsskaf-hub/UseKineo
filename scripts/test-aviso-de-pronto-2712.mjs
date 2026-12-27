@@ -53,6 +53,10 @@ async function confere(a) {
   assert.equal((await roda({ resposta: false })).ok, false, 'o servidor recusou')
   assert.equal(await Promise.race([roda({ falha: 'nunca' }, 30).then(r => r.ok), espera(500).then(() => 'travou')]), false, 'a tela não fica esperando')
 
+  { const n = navegador(), m = carrega(a.inscricao, CHAVE, n.globais), juntas = await Promise.all([m.inscreverAviso2712(), m.inscreverAviso2712()])
+    assert.deepEqual([juntas, n.feito.filter(x => x[0] === 'fetch').length], [[true, true], 1], 'dois pedidos ao mesmo tempo, uma inscrição')
+    assert.ok(await m.inscreverAviso2712() && n.feito.filter(x => x[0] === 'fetch').length === 2, 'depois de pronta, pode inscrever de novo') }
+
   // ── 2. O que a tela promete.
   const { estadoDoConvite } = carrega(a.regra)
   assert.deepEqual([['default', false], ['default', true], ['granted', false], ['granted', true], ['denied', false], ['unsupported', false]].map(x => estadoDoConvite(...x)), ['convite', 'nada', 'ligado', 'ligado', 'aba', 'aba'])
@@ -170,7 +174,8 @@ const troca = (f, de, para) => a => { assert.ok(a[f].includes(de), de); return {
 const estraga = [
   ['inscreve sem permissão', troca('inscricao', " || Notification.permission !== 'granted'", '')],
   ['a inscrição derruba a tela', troca('inscricao', '  } catch {\n    return false\n  }', '  } finally {\n  }')],
-  ['a tela espera para sempre', troca('inscricao', 'Promise.race([inscrever(), new Promise<boolean>((r) => setTimeout(() => r(false), prazoMs))])', 'inscrever()')],
+  ['a tela espera para sempre', troca('inscricao', 'Promise.race([emAndamento, new Promise<boolean>((r) => setTimeout(() => r(false), prazoMs))])', 'emAndamento')],
+  ['duas inscrições ao mesmo tempo', troca('inscricao', 'emAndamento ??= inscrever()', 'emAndamento = inscrever()')],
   ['diz que inscreveu sem o servidor guardar', troca('inscricao', 'return res.ok', 'return true')],
   ['troca a inscrição de quem já tem', troca('inscricao', 'await reg.pushManager.getSubscription() ??', '')],
   ['o pedido morre com a página', troca('inscricao', '    keepalive: true,\n', '')],
