@@ -5,7 +5,9 @@
 --      marca a conta como pagante, e quando acaba a conta volta ao plano que tinha.
 --   3. O revisor pode chegar com uma conta nova, dele. Para isso há a janela (apple_review_window): fechada até a equipe abrir, no máximo 3 vagas, só para conta criada depois de aberta e pedido vindo
 --      da rede da Apple (quem confere a rede é o servidor), e fecha sozinha na data. Quem ocupa uma vaga entra na lista com o mesmo teto.
---   4. A compra por segundo leva a conta para essa regra na mesma transação que concede, e só quando ela vai entrar. Antes eram duas chamadas.
+--   4. A compra de teste não vale enquanto a conta tem assinatura de verdade viva na Apple: uma nunca muda o plano da outra.
+--   5. A compra por segundo leva a conta para essa regra na mesma transação que concede, e só quando ela vai entrar. Antes eram duas chamadas.
+--   6. "Primeira entrega" se decide aqui, com a assinatura travada: a renovação de quem nunca recebeu nada soma ao saldo, como a compra; a de quem já recebeu só completa a cota.
 -- Só cria coisas novas e troca uma função. Nenhuma linha de cliente muda. Pode rodar de novo sem efeito extra. Rodar inteiro numa transação (apply_migration já faz isso).
 -- Aplicar ANTES de publicar o site que a usa. Quem está na lista é dado do banco: não escreva conta nenhuma neste arquivo.
 set local lock_timeout = '5s';
@@ -24,7 +26,7 @@ begin
      or (select count(*) from pg_trigger where tgrelid = 'public.profiles'::regclass and tgname in ('zz_apple_site_renewal', 'zz_apple_track_spent', 'zz_apple_keep_plan') and tgenabled in ('O', 'A')) <> 3 then
     raise exception 'apple sandbox: the Apple purchase migration is not in place, nothing was changed';
   end if;
-  if coalesce(v_concede, '') not in ('c6c9f08c5f399033421499931d7a2916', 'b66b3fb988a30e368800d9dd372648fc') then
+  if coalesce(v_concede, '') not in ('c6c9f08c5f399033421499931d7a2916', '186d35352bf8ec4cf00d29468b6cd16c') then
     raise exception 'grant_apple_purchase_2612 changed since this migration was written: %', v_concede;
   end if;
 end
@@ -80,7 +82,9 @@ begin
   aberta := to_char(janela.opened_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'); -- nula = fechada
   select * into conta from public.apple_sandbox_accounts where user_id = p_user;
   if found then
-    return jsonb_build_object('allowed', conta.expires_at > now(), 'reason', case when conta.expires_at > now() then 'listed' else 'expired' end, 'listed', true,
+    motivo := case when conta.expires_at <= now() then 'expired'
+      when exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment = 'Production' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)) then 'paying' end;
+    return jsonb_build_object('allowed', motivo is null, 'reason', coalesce(motivo, 'listed'), 'listed', true,
       'left', greatest(0, conta.credit_cap - public.apple_sandbox_used_2712(p_user, conta.counted_from)), 'window', aberta);
   end if;
   select created_at into nasceu from auth.users where id = p_user;
@@ -98,7 +102,8 @@ end $$;
 
 -- 5) A compra pela Apple: a função de 2026-12-26 com a troca de regra e a compra de teste dentro. p_unit é a regra em que p_credits foi contado. Vendida por segundo, a conta vai para essa regra aqui,
 -- com o saldo convertido, e só se a transação vai mesmo entrar: as três perguntas são as de apple_apply_transaction, e as travas já estão todas na mão. Nos outros casos p_unit tem de ser a regra da
--- conta, ou a resposta é 'changed' e quem chama conta de novo. Em Sandbox, a linha da lista fica travada até o fim, e passar do teto desfaz tudo o que este bloco gravou: regra, saldo, plano,
+-- conta, ou a resposta é 'changed' e quem chama conta de novo. A renovação de quem nunca recebeu nada entra como a compra teria entrado, e isso se decide aqui, com a
+-- assinatura travada: se a compra atrasada entrou um instante antes, ela só completa a cota. Em Sandbox, a linha da lista fica travada até o fim, e passar do teto desfaz tudo o que este bloco gravou: regra, saldo, plano,
 -- crédito e assinatura. As travas de antes continuam na mesma ordem, e a da lista vem depois delas.
 create or replace function public.grant_apple_purchase_2612(p_user uuid, p_environment text, p_transaction_id text, p_original_id text, p_product_id text, p_plan text, p_yearly boolean, p_reason text, p_credits integer, p_started timestamptz, p_expires timestamptz, p_signed timestamptz, p_unit text, p_sold_by text default null)
 returns jsonb
@@ -112,7 +117,8 @@ declare
   v_pro boolean;
   v_pagou boolean;
   v_converte boolean;
-  v_primeira boolean;
+  v_primeira boolean; -- nenhuma assinatura da Apple viva antes desta
+  v_entregou boolean; -- esta assinatura já concedeu crédito alguma vez
   v_feita jsonb;
   v_teste public.apple_sandbox_accounts%rowtype;
 begin
@@ -123,7 +129,7 @@ begin
   perform public.apple_lock_user(p_user);
   if p_environment is distinct from 'Production' then
     select * into v_teste from public.apple_sandbox_accounts where user_id = p_user and expires_at > now() for update;
-    if not found then
+    if not found or exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and s.environment = 'Production' and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)) then
       return jsonb_build_object('state', 'recorded', 'reason', 'sandbox');
     end if;
   end if;
@@ -131,6 +137,7 @@ begin
   if found and v_regra <> p_unit and p_sold_by is distinct from 'segundo' then
     return jsonb_build_object('state', 'changed');
   end if;
+  v_entregou := exists (select 1 from public.apple_grants where environment = p_environment and original_transaction_id = p_original_id and mode in ('add', 'set', 'raise'));
   v_converte := p_sold_by = 'segundo' and v_regra = 'filme' and p_expires > now()
     and not exists (select 1 from public.apple_grants where key = p_environment || '/' || p_transaction_id || '/0')
     and not exists (select 1 from public.apple_subscriptions s where s.environment = p_environment and s.original_transaction_id = p_original_id and (s.user_id is distinct from p_user or p_started < s.period_started_at));
@@ -139,7 +146,8 @@ begin
     if v_converte then
       perform public.set_credit_rule_2612(p_user, 'segundo', jsonb_build_object('source', 'apple', 'reference', p_environment || '/' || p_transaction_id));
     end if;
-    v_feita := public.apple_apply_transaction(p_user, p_environment, p_transaction_id, p_original_id, p_product_id, p_plan, p_yearly, p_reason, p_credits, p_started, p_expires, p_signed);
+    v_feita := public.apple_apply_transaction(p_user, p_environment, p_transaction_id, p_original_id, p_product_id, p_plan, p_yearly,
+      case when p_reason = 'RENEWAL' and not v_entregou then 'PURCHASE' else p_reason end, p_credits, p_started, p_expires, p_signed);
     if v_feita->>'state' = 'granted' then
       -- Crédito contado numa unidade só entra em conta que está nela. Se um dia não fechar, nada disto fica.
       if p_unit is distinct from (select coalesce(credit_rule, 'filme') from public.profiles where id = p_user) then
@@ -169,24 +177,22 @@ begin
 end
 $function$;
 
--- A compra de teste acabou (venceu ou foi devolvida): a conta volta ao plano que tinha antes dela. Só age com a assinatura de teste encerrada, nenhuma outra da Apple viva e a conta já no grátis.
-create or replace function public.apple_sandbox_back_2712(p_original_id text) returns jsonb
+-- A compra de teste acabou (venceu ou foi devolvida): a conta volta ao plano que tinha antes dela, na mesma transação que a encerrou e com as travas dela. O gatilho corre no fim da transação, depois
+-- de a conta já ter ido para o grátis, e só em linha de Sandbox. Com outra assinatura da Apple viva, ou com a conta em outro plano, não faz nada.
+create or replace function public.apple_sandbox_back_2712() returns trigger
 language plpgsql security definer set search_path to '' as $$
-declare dono uuid; conta public.apple_sandbox_accounts%rowtype; n integer := 0;
+declare conta public.apple_sandbox_accounts%rowtype;
 begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('apple_original:Sandbox:' || p_original_id, 0));
-  select user_id into dono from public.apple_subscriptions where environment = 'Sandbox' and original_transaction_id = p_original_id and status in ('expired', 'revoked');
-  if dono is null then return jsonb_build_object('state', 'nothing'); end if;
-  perform public.apple_lock_user(dono);
-  select * into conta from public.apple_sandbox_accounts where user_id = dono for update;
-  if found and conta.plan_before is not null
-     and not exists (select 1 from public.apple_subscriptions s where s.user_id = dono and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)) then
+  select * into conta from public.apple_sandbox_accounts where user_id = new.user_id and plan_before <> 'free';
+  if found and not exists (select 1 from public.apple_subscriptions s where s.user_id = new.user_id and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)) then
     update public.profiles set plan = conta.plan_before, is_pro = coalesce(conta.pro_before, false), cinematic_tokens = case when conta.plan_before = 'pro' then 1 else cinematic_tokens end
-     where id = dono and plan = 'free' and conta.plan_before <> 'free';
-    get diagnostics n = row_count;
+     where id = new.user_id and plan = 'free';
   end if;
-  return jsonb_build_object('state', case when n > 0 then 'back' else 'nothing' end);
+  return null;
 end $$;
+drop trigger if exists apple_sandbox_back_2712 on public.apple_subscriptions;
+create constraint trigger apple_sandbox_back_2712 after update of status on public.apple_subscriptions deferrable initially deferred for each row
+  when (new.environment = 'Sandbox' and new.status in ('expired', 'revoked') and old.status is distinct from new.status) execute function public.apple_sandbox_back_2712();
 
 -- 6) A recarga do mês de quem pagou o ano, com a mesma conferência da compra: p_unit é a regra da conta em que p_credits foi contado. Se ela mudou desde a leitura, nada entra ('changed'). No ambiente
 -- de teste não há recarga: o crédito dele só entra pela compra, que confere a lista e o teto.
@@ -219,10 +225,10 @@ begin
   return jsonb_build_object('opened_at', janela.opened_at, 'closes_at', janela.closes_at, 'seats', janela.seats, 'listed_accounts', n);
 end $$;
 
-revoke all on function public.apple_sandbox_used_2712(uuid, timestamptz), public.apple_review_open_2712(integer, integer), public.apple_sandbox_account_2712(uuid, boolean, boolean), public.apple_sandbox_back_2712(text),
+revoke all on function public.apple_sandbox_used_2712(uuid, timestamptz), public.apple_review_open_2712(integer, integer), public.apple_sandbox_account_2712(uuid, boolean, boolean), public.apple_sandbox_back_2712(),
   public.apple_refill_month_2712(text, text, integer, integer, text),
   public.grant_apple_purchase_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text) from public, anon, authenticated, service_role;
-grant execute on function public.apple_sandbox_account_2712(uuid, boolean, boolean), public.apple_sandbox_back_2712(text), public.apple_refill_month_2712(text, text, integer, integer, text),
+grant execute on function public.apple_sandbox_account_2712(uuid, boolean, boolean), public.apple_refill_month_2712(text, text, integer, integer, text),
   public.grant_apple_purchase_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text) to service_role;
 
 notify pgrst, 'reload schema';

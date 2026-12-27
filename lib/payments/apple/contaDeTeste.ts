@@ -20,7 +20,7 @@ const deNavegador = (headers: Headers | null | undefined): boolean => /mozilla\/
 
 export type ContaDeTeste = {
   allowed: boolean
-  /** 'listed' e 'seat' podem comprar. O resto diz por que não: 'expired', 'not_listed', 'older_account', 'other_network', 'no_seats'. */
+  /** 'listed' e 'seat' podem comprar. O resto diz por que não: 'expired', 'paying' (tem assinatura de verdade viva na Apple), 'not_listed', 'older_account', 'other_network', 'no_seats'. */
   reason: string
   /** Está na lista do banco (ou já ocupou uma vaga da janela). */
   listed: boolean

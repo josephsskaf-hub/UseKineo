@@ -34,14 +34,14 @@ export async function cotaDaRenovacaoApple(admin: Admin, userId: string, product
   if (error || !linha) throw new Error('credit_rule_unavailable')
   return { creditos: cotaVendida(product, vendidaPor(linha.credit_rule, conta), conta), unidade: conta }
 }
-/** Os créditos, a regra da venda, e o que o banco confere e grava com eles: `p_unit` = a regra em que foram contados; `p_sold_by` = como esta compra foi vendida (nulo na renovação, que não muda a
- *  marca); `p_reason` = se ela entra como compra ou como renovação. */
-type CotaDaApple = { creditos: number; regra: RegraDoCredito; noBanco: { p_unit: RegraDoCredito; p_sold_by: RegraDoCredito | null; p_reason: AppleCreditTransaction['reason'] } }
+/** Os créditos, a regra da venda, e o que o banco confere e grava com eles: `p_unit` = a regra em que foram contados; `p_sold_by` = como esta venda foi feita, na primeira entrega dela (nulo na
+ *  renovação de quem já recebeu, que não muda a marca). */
+type CotaDaApple = { creditos: number; regra: RegraDoCredito; noBanco: { p_unit: RegraDoCredito; p_sold_by: RegraDoCredito | null } }
 /** `decidida` = a regra desta compra, quando ela já foi decidida e só a conta mudou no meio: a da hora da compra vale, e a cota é contada de novo na unidade nova. */
 async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, t: AppleCreditTransaction, decidida?: RegraDoCredito): Promise<CotaDaApple> {
   const conta = await contaNaCompra(admin, userId)
   if (!conta) throw new Error('credit_rule_unavailable')
-  if (conta === 'ausente') return { creditos: product.credits, regra: 'filme', noBanco: { p_unit: 'filme', p_sold_by: null, p_reason: t.reason } } // a função do banco responde 'orphan' e nada é concedido
+  if (conta === 'ausente') return { creditos: product.credits, regra: 'filme', noBanco: { p_unit: 'filme', p_sold_by: null } } // a função do banco responde 'orphan' e nada é concedido
   if (t.reason === 'RENEWAL') {
     const { data: linha, error } = await admin.from('apple_subscriptions').select('credit_rule').eq('environment', t.environment).eq('original_transaction_id', t.originalId).maybeSingle()
     if (error) throw new Error('credit_rule_unavailable')
@@ -52,13 +52,13 @@ async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, 
     if (semLer) throw new Error('credit_rule_unavailable')
     if (linha && dadas?.length) {
       const regra = vendidaPor(linha.credit_rule, conta.regra)
-      return { creditos: cotaVendida(product, regra, conta.regra), regra, noBanco: { p_unit: conta.regra, p_sold_by: null, p_reason: 'RENEWAL' } }
+      return { creditos: cotaVendida(product, regra, conta.regra), regra, noBanco: { p_unit: conta.regra, p_sold_by: null } }
     }
   }
   // A compra. Ou a renovação de uma assinatura que nunca entregou nada: o aviso da compra se perdeu, ou chegou vencido. Ela entra como a compra teria entrado, pela hora dela. Vendida por segundo, quem
-  // leva a conta para essa regra é o banco, na mesma transação que concede, e só se ela entrar.
+  // leva a conta para essa regra é o banco, na mesma transação que concede, e só se ela entrar. É ele também quem diz, com a assinatura travada, se esta é mesmo a primeira entrega.
   const regra = decidida ?? regraNaApple(conta, Date.parse(t.soldAt)), unidade = regra === 'segundo' ? regra : conta.regra
-  return { creditos: cotaVendida(product, regra, unidade), regra, noBanco: { p_unit: unidade, p_sold_by: regra, p_reason: 'PURCHASE' } }
+  return { creditos: cotaVendida(product, regra, unidade), regra, noBanco: { p_unit: unidade, p_sold_by: regra } }
 }
 
 /** `doApp` = a porta do app, onde a pessoa está presente: é por ela que o revisor da Apple ocupa uma vaga da janela. Nos avisos da Apple não vai nada: valem as contas que já estão na lista. */
@@ -86,12 +86,7 @@ export function appleDeps(admin: Admin, path: string, doApp?: { redeDaApple: boo
       return { credits: cota.creditos, rule: cota.regra }
     },
     async rpc(name, args) {
-      if (name !== 'apple_apply_transaction') {
-        const r = await chamar(name, args)
-        // KINEO-COMPRA-APPLE-2712 — a compra de teste acabou e o plano caiu: a conta volta ao que era antes dela.
-        if (args.p_environment === 'Sandbox' && r.dropped === true) await chamar('apple_sandbox_back_2712', { p_original_id: args.p_original_id })
-        return r
-      }
+      if (name !== 'apple_apply_transaction') return chamar(name, args)
       if (!cota || !contar) throw new Error('apple quota was not counted')
       // KINEO-CREDITO-POR-SEGUNDO-2612 — a concessão leva junto a unidade dos créditos e a regra da venda: o banco troca a regra da conta e grava a marca com ela, ou nada, se a conta já mudou desde a
       // leitura ('changed'). A conta só muda uma vez: contada de novo, entra.

@@ -36,7 +36,8 @@ grant execute on function public.grant_apple_purchase_2612(uuid, text, text, tex
 
 drop function if exists public.apple_review_open_2712(integer, integer);
 drop function if exists public.apple_sandbox_account_2712(uuid, boolean, boolean);
-drop function if exists public.apple_sandbox_back_2712(text);
+drop trigger if exists apple_sandbox_back_2712 on public.apple_subscriptions;
+drop function if exists public.apple_sandbox_back_2712();
 drop function if exists public.apple_refill_month_2712(text, text, integer, integer, text);
 drop function if exists public.apple_sandbox_used_2712(uuid, timestamptz);
 drop table if exists public.apple_review_window;
