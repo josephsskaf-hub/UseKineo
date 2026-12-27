@@ -317,7 +317,6 @@ const MUTANTS = [
   ['pior caso: Kling 2.5 custando US$ 9,00 (acima de 0,116/cr)', mut(CHECKOUT, 'cinematic_kling: 8.4,', 'cinematic_kling: 9.0,'), ['kling']],
   ['Studio muda de preço (3900 → 3901)', mut(CHECKOUT, 'pro: { usd: 3900 },', 'pro: { usd: 3901 },'), ['studio']],
   ['Creator cai e derruba a margem sem alterar a tabela', mut(CHECKOUT, 'basic: { usd: 1900 },', 'basic: { usd: 1000 },'), ['floor']],
-  ['efeitos e Espaços em Kling 2.5 ficam abaixo do piso', mut(PRICE, 'kling: { usdPerSecond: 0.07,', 'kling: { usdPerSecond: 0.12,'), ['floor']],
   ['liquidação recalcula pela tabela (sem intentCost)', mut(STATUS, 'const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration, ', 'const cost = creditCostForDuration(quality, fastIsPaidUser, duration, '), ['inflight']],
 ]
 for (const [name, over, expect] of MUTANTS) {
@@ -325,6 +324,16 @@ for (const [name, over, expect] of MUTANTS) {
   try { res = run(loadSet(over), over) } catch (e) { res = { crash: [String(e.message || e)] } }
   const red = Object.keys(real).filter(k => res[k]?.some(problem => !real[k].includes(problem)))
   ok(expect.every(k => red.includes(k)), `mutante "${name}" gera falha nova em ${expect.join('+')} (obtido: ${red.join(', ') || res.crash?.join(', ') || 'nada'})`)
+}
+
+// Uma fatura maior não muda a tabela de créditos já cobrada. Simular apenas a
+// cotação do fornecedor, sem recalcular os créditos no código de preços.
+{
+  const market = BASE.mk.ENGINE_MARKET
+  const mk = { ...BASE.mk, ENGINE_MARKET: { ...market, kling: { ...market.kling, falUsdPerSecond: 2 } } }
+  const extra = floorProblems({ ...BASE, mk }).filter(problem => !real.floor.includes(problem))
+  ok(extra.some(p => p.startsWith('efeito ')), 'aumento isolado do custo Kling 2.5 reprova efeitos')
+  ok(extra.some(p => p.startsWith('Espaços kling ')), 'aumento isolado do custo Kling 2.5 reprova Espaços')
 }
 
 // P8 — o utilitário de desfazer a mudança de outubro deve recuperar o pai exato daquela mudança.
