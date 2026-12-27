@@ -1,6 +1,6 @@
 // Shared data for the engine page, hub and sitemap. Route modules export only Next-supported names.
 // Mechanical extraction for CITACOES-01; existing content and feature gates are preserved.
-import { S25_PUBLIC, AVATAR_PUBLIC, enginePaused } from '@/lib/engineLaunch'
+import { AVATAR_PUBLIC, enginePaused } from '@/lib/engineLaunch'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { H3MAX_PUBLIC, engineOffered } from '@/lib/engineLaunch' // KINEO-H3MAX-2026-10-13 · KINEO-MOTORES-SAEM-0511
 import { engineIsPaidPlansOnly } from '@/lib/engineLaunch' // KINEO-S25-ABRE-2026-10-06
@@ -17,7 +17,6 @@ import { buildEngineCitation, dayMonthYear, type CitationPlan, type EngineCitati
 // KINEO-GEO-RODADA3-2026-10-08 — o tempo das cenas geradas sai do Kineo AI Video Index (era uma faixa digitada).
 import { generatedScenesTimeClause, measuredTimeFor } from '@/lib/seo/measuredRenderTime'
 import { OPEN_ACCESS, type CitationAccess } from '@/lib/seo/engineCitation' // KINEO-S25-ABRE-2026-10-06
-import { s25PageCopy } from '@/lib/growth/s25EnginePage' // KINEO-S25-ABRE-2026-10-06 — módulo puro (só imports relativos)
 // KINEO-GEO-RODADA2-2026-10-08 — o "é grátis?" e o "1.5 × 2.5" da página do Seedance (módulo puro, números da fonte).
 import { seedanceFreeAnswer, seedanceFreeFacts, seedanceVs25 } from '@/lib/seo/seedanceAnswer'
 
@@ -32,8 +31,6 @@ const H3_COST = creditsPerReferenceVideo('cinematic_h3')
 const H3MAX_COST = creditsPerReferenceVideo('cinematic_h3max') // KINEO-H3MAX-2026-10-13
 const OMNI_COST = creditsPerReferenceVideo('cinematic_omni')
 const S25_COST = creditsPerReferenceVideo('cinematic_s25')
-// KINEO-S25-ABRE-2026-10-06 — o texto da página do 2.5 (sessão CEO), com os números derivados da fonte.
-const S25_COPY = s25PageCopy()
 
 // ═══ KINEO-MOTORES-GEO-2026-10-06 — a página de motor que o ChatGPT cita (TAREFA 12) ═══════════════════════════
 // Planos e trial chegam das MESMAS constantes que cobram e concedem (TIER_PRICES/TIER_CREDITS; lib/freeTierOffer);
@@ -44,9 +41,9 @@ const GEO_PLANS: CitationPlan[] = [
   { tier: 'pro', label: 'Studio', usdCents: TIER_PRICES.pro.usd, credits: TIER_CREDITS.pro },
 ]
 const GEO_TRIAL = { credits: TRIAL_CREDITS_SHOWN, countryClause: GRANT_COUNTRY_CLAUSE, freeFilmLabel: FREE_FILM_LABEL, freeFilmCredits: TRIAL_FREE_FILM_CREDITS }
-/** Página de motor indexável = motor fora de manutenção e liberado pelo interruptor de lançamento (S25 só com S25_PUBLIC). */
+/** The Seedance 2.5 archive has no sales citation, including in the Standard comparison. */
 function geoVisible(param: EngineLandingParam): boolean {
-  return engineOffered(param) && !enginePaused(param) && (param !== 's25' || S25_PUBLIC) && (param !== 'h3max' || H3MAX_PUBLIC) // KINEO-H3MAX-2026-10-13 · KINEO-MOTORES-SAEM-0511
+  return param !== 's25' && engineOffered(param) && !enginePaused(param) && (param !== 'h3max' || H3MAX_PUBLIC)
 }
 // KINEO-S25-ABRE-2026-10-06 — quem usa o motor e se o clipe avulso dele está à venda: o 2.5 é só de plano pago (o servidor
 // recusa trial e conta grátis, lib/s25Access.ts). KINEO-S25-CLIPES-2026-10-06 — o clipe do 2.5 está à venda para o público
@@ -418,34 +415,29 @@ export const ENGINES: Record<string, Engine> = {
       },
     ],
   },
-  // KINEO-S25-LAUNCH-2026-09-01 — pagina do Seedance 2.5, atras do interruptor
-  // unico: com S25_PUBLIC=false o slug nem e gerado (404 limpo, nada indexado
-  // antes do canario).
-  // KINEO-S25-ABRE-2026-10-06 — a volta do 2.5 como motor PAGO EXTRA (aposta A do fundador). O texto antigo mentia em 4
-  // pontos e saiu: "fits the $29 Studio plan" (o Studio é TIER_PRICES.pro), "the Studio tier" (o Creator já paga um filme
-  // de 60 s), "masters to 1080×1920 with Topaz-based enhancement" (o Enhance é o botão do filme pronto, nunca embutido) e
-  // "Scenes run up to 15 seconds, the longest in the catalog" (Kling 3 e H3 têm o mesmo teto). O texto novo é o da sessão
-  // CEO, com todo número derivado em lib/growth/s25EnginePage.ts. A página tem rota própria
-  // (app/ai-video-generator/seedance-2-5/page.tsx): a genérica diria "unlocked on every account" e "Start free".
-  ...(S25_PUBLIC
-    ? {
-        'seedance-2-5': {
-          param: 's25' as EngineLandingParam,
-          qualityMode: 'cinematic_s25',
-          name: 'Seedance 2.5',
-          model: 'fal-ai/seedance-2.5 — image-to-video from a scene still, text-to-video without one',
-          creditCost: S25_COST,
-          tier: tierFor('cinematic_s25'), // KINEO-MOTORES-GEO-2026-10-06 — derivado (o Creator paga um filme de 60 s)
-          h1: S25_COPY.h1,
-          intro: S25_COPY.lead,
-          bestFor: pausedLead('s25') + 'Spectacle: weather, explosions, machines, crowds, historical set pieces — scenes where the newest motion model earns its cost. On paid plans only.',
-          tradeoff: 'Slower than the other engines — long scenes queue longer at the provider. Fine on-screen text and very close faces hold up less well than on Kling 3, which also still wins for on-camera speech with lip sync.',
-          // KINEO-MOTORES-GEO-2026-10-06 · KINEO-S25-ABRE-2026-10-06 — a entrada citável (onde usar + quanto custa, só plano pago,
-          // sem clipe avulso) e o "é mais barato direto?" vêm de S25_GEO; o resto é o texto da sessão CEO.
-          faq: [...geoFaq(S25_GEO), ...S25_COPY.faq],
-        },
-      }
-    : {}),
+  // Keep the old URL and film labels available without listing this engine for new films.
+  'seedance-2-5': {
+    param: 's25',
+    qualityMode: 'cinematic_s25',
+    name: 'Seedance 2.5',
+    model: 'fal-ai/seedance-2.5',
+    creditCost: S25_COST,
+    tier: tierFor('cinematic_s25'),
+    h1: 'Seedance 2.5 on Kineo',
+    intro: 'Kineo no longer offers Seedance 2.5 for new films. You may still see the name on films you made with it.',
+    bestFor: 'Identifying the model used in an earlier film.',
+    tradeoff: 'Unavailable for new films.',
+    faq: [
+      {
+        q: 'Can I unlock Seedance 2.5 by upgrading?',
+        a: 'No. Seedance 2.5 is unavailable for new films on every plan.',
+      },
+      {
+        q: 'What can I use for a new narrated film?',
+        a: `Choose Standard and start with an idea or a script. Kineo uses ${STANDARD_FILM_ROUTE}. Your film includes narration, captions and music.`,
+      },
+    ],
+  },
 }
 
 // KINEO-FILME-GRATIS-15S-2026-09-29 — slugs aposentados das páginas públicas: /ai-video-generator/kineo-1 (e /<lang>)
@@ -459,7 +451,7 @@ export const RETIRED_ENGINE_SLUGS: readonly string[] = ['kineo-1']
 // catálogo fica (mesmo padrão do Kineo 1) para o dia em que o fundador devolver o motor à oferta. Lista separada da do
 // Kineo 1 de propósito: o guardião do Kineo 1 muta a linha acima pelo texto exato.
 // KINEO-MOTORES-SAEM-0511 — o mesmo para as páginas do Kling 2.5 e do Veo 3.1 (301 para a comparação de motores, next.config.js).
-export const OFFER_RETIRED_ENGINE_SLUGS: readonly string[] = ['gemini-omni-flash', 'kling', 'veo', 'minimax-h3', 'minimax-h3-max']
+export const OFFER_RETIRED_ENGINE_SLUGS: readonly string[] = ['gemini-omni-flash', 'kling', 'veo', 'minimax-h3', 'minimax-h3-max', 'seedance-2-5']
 export const ENGINE_SLUGS = Object.keys(ENGINES).filter((slug) => !RETIRED_ENGINE_SLUGS.includes(slug) && !OFFER_RETIRED_ENGINE_SLUGS.includes(slug))
 
 // ═══ KINEO-MOTORES-GEO-2026-10-06 — a camada citável por slug e a régua "motor desligado não tem página indexável" ═══
@@ -475,7 +467,7 @@ export const ENGINE_GEO: Record<string, EngineCitation | null> = {
   'minimax-h3': H3_GEO,
   ...(H3MAX_PUBLIC ? { 'minimax-h3-max': H3MAX_GEO } : {}), // KINEO-H3MAX-2026-10-13
   'gemini-omni-flash': OMNI_GEO, // KINEO-OMNI-FORA-2026-10-12 — null enquanto pausado; e o slug está fora de ENGINE_SLUGS (não indexável)
-  ...(S25_PUBLIC ? { 'seedance-2-5': S25_GEO } : {}),
+  'seedance-2-5': S25_GEO,
 }
 // KINEO-MOTORES-SAEM-0511 — o nome e o destino NA OFERTA. A página /ai-video-generator/kling-3 fica no ar (descreve o clipe Kling 3, que é real); as tabelas, o hub e os links
 // "outros motores" falam do filme premium, que renderiza Kling 4.0, e levam à página dele.
