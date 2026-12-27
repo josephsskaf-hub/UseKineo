@@ -5,8 +5,8 @@
 // por /api/stripe/change-plan.
 export type SwitchableTier = 'starter' | 'basic' | 'pro'
 // KINEO-TROCA-BUSINESS-2026-10-10 — o Business (US$ 84) também troca sem cancelar, com regra própria de dinheiro
-// (rota /api/stripe/change-plan + lib/billing/trocaBusiness.ts): subir cobra a diferença AGORA e os créditos chegam
-// quando a Stripe confirma o pagamento; descer vale na renovação. SwitchableTier continua sendo a escada dos 3 cartões
+// (rota /api/stripe/change-plan + lib/billing/trocaBusiness.ts): descer dele vale na renovação. Subir é igual em todos os
+// planos (SUBIDA-MES-NOVO-2612): cobra hoje e começa um mês novo. SwitchableTier continua sendo a escada dos 3 cartões
 // (mapas Record<SwitchableTier, …> dependem disso); PlanSwitchTier é o que a troca aceita.
 export type PlanSwitchTier = SwitchableTier | 'business'
 
@@ -39,36 +39,39 @@ export function planSwitchLabel(state: PlanSwitchState, tier: PlanSwitchTier, pl
 }
 
 // TROCA-SOBE-E-DESCE-2612 — a confirmação diz os créditos que o servidor vai dar, nunca uma conta da tela: o que já entrou neste mês pago não entra de novo. As frases estão nas línguas do catálogo
-// (lib/ui/refinementCopy.json e lib/ui/interface/he.ts); `upgrade` é a mesma do aviso de sem crédito (SUBSCRIBER_UPGRADE_COPY.confirm).
+// (lib/ui/refinementCopy.json e lib/ui/interface/he.ts).
+// SUBIDA-MES-NOVO-2612 — quem sobe paga hoje e começa um mês novo: a pergunta diz o valor de hoje e a nova data, da prévia da própria Stripe, os créditos que entram e com quantos ela fica.
 export const PLAN_SWITCH_COPY = {
-  upgrade: 'Switch to {plan} for {price}/month? It takes effect now: +{credits} credits today, and the price difference is prorated on your next invoice.',
+  upgrade: 'Switch to {plan}? You pay {today} today and get +{credits} credits now, {total} in total. Your new month starts today, and the next payment is {price} on {date}.',
+  finish: 'Finish your switch to {plan}? It was already paid, so nothing is charged now. You get +{credits} credits.',
   plain: 'Switch to {plan} for {price}/month? It takes effect now, and the price difference is prorated on your next invoice.',
   alreadyGiven: 'Your plan credits for this month were already added. New ones come at your next renewal.',
   keep: 'You keep the credits you have.',
 } as const
 
-export type PlanSwitchCredits = { direction: 'upgrade' | 'downgrade'; creditsToday: number }
+export type PlanSwitchCredits = { direction: 'upgrade' | 'downgrade'; creditsToday: number; /** A subida: o que ela cobra hoje, e a nova data. */ upgrade?: BusinessSwitchPreview | null }
 
 /** `credits` = a prévia do servidor (previewPlanSwitch). No teste a troca não dá crédito, e a frase não fala deles. */
 export function planSwitchConfirmText(state: PlanSwitchState, planName: string, monthlyUsd: string, credits: PlanSwitchCredits | null = null, ui: (text: string) => string = (text) => text): string {
   if (state.status === 'trialing') return `Switch to ${planName} (${monthlyUsd}/month)? Your $1 trial continues; from day 8 you pay ${monthlyUsd}/month for ${planName}.`
-  const upgrade = credits?.direction === 'upgrade'
-  const template = upgrade && credits.creditsToday > 0 ? PLAN_SWITCH_COPY.upgrade : PLAN_SWITCH_COPY.plain
-  const text = ui(template).split('{plan}').join(planName).split('{price}').join(monthlyUsd).split('{credits}').join(String(credits?.creditsToday ?? 0))
-  if (!credits || template === PLAN_SWITCH_COPY.upgrade) return text
-  return `${text} ${ui(upgrade ? PLAN_SWITCH_COPY.alreadyGiven : PLAN_SWITCH_COPY.keep)}`
+  if (credits?.upgrade) return businessSwitchConfirmText(credits.upgrade, planName, ui)
+  const text = fill(ui(PLAN_SWITCH_COPY.plain), { plan: planName, price: monthlyUsd })
+  return credits ? `${text} ${ui(credits.direction === 'upgrade' && credits.creditsToday === 0 ? PLAN_SWITCH_COPY.alreadyGiven : PLAN_SWITCH_COPY.keep)}` : text
 }
 
-/** O que a pessoa confirmou: a assinatura, o plano de onde sai e os créditos que a tela mostrou. `resume` = só terminar uma troca que a Stripe já fez, sem pedir nada novo a ela. */
+/** Preenche {chave} sem regex: um "$" no preço nunca vira retrovisor de replace. */
+const fill = (template: string, vars: Record<string, string | number>): string => Object.entries(vars).reduce((text, [key, value]) => text.split(`{${key}}`).join(String(value)), template)
+
+/** O que a pessoa confirmou: a assinatura, o plano de onde sai, os créditos e a cobrança de hoje que a tela mostrou. `resume` = só terminar uma troca que a Stripe já fez, sem pedir nada novo a ela. */
 export async function switchPlan(
   tier: SwitchableTier,
-  confirmed: { ref?: string | null; from?: PlanSwitchTier | null; credits?: number | null; resume?: boolean } = {},
+  confirmed: { ref?: string | null; from?: PlanSwitchTier | null; credits?: number | null; charge?: unknown; resume?: boolean } = {},
 ): Promise<{ ok: true; tier: SwitchableTier; credits: number } | { ok: false; error: string; tier?: SwitchableTier }> {
   try {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ tier, subscription_ref: confirmed.ref ?? undefined, from: confirmed.from ?? undefined, credits: confirmed.credits ?? undefined, resume: confirmed.resume || undefined }),
+      body: JSON.stringify({ tier, subscription_ref: confirmed.ref ?? undefined, from: confirmed.from ?? undefined, credits: confirmed.credits ?? undefined, charge: confirmed.charge, resume: confirmed.resume || undefined }),
     })
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: SwitchableTier; credits?: number }
     if (res.ok && data.ok && data.tier) return { ok: true, tier: data.tier, credits: Number(data.credits ?? 0) }
@@ -87,7 +90,7 @@ export function planSwitchErrorText(error: string): string {
     // KINEO-TROCA-BUSINESS-2026-10-10 — os motivos da troca do Business (o anual continua pelo suporte, com o motivo certo)
     case 'business_annual_needs_support': return 'Business is billed monthly only. Your plan is annual, so support moves it for you — email support@usekineo.com, no need to cancel.'
     case 'business_after_trial': return 'Business starts after your trial: switch once your first monthly payment goes through.'
-    case 'payment_failed': return 'Your bank did not approve the charge, so nothing was changed. Update your card in Manage billing and try again in a couple of minutes.'
+    case 'payment_failed': return 'Your card was declined. Nothing changed — update your card in Manage billing and try again.' // SUBIDA-MES-NOVO-2612 — a frase que já está em todas as línguas
     case 'subscription_canceling': return 'Your plan is set to cancel at the end of this period. Resume it in Manage billing before switching.'
     case 'payment_needs_support':
     case 'currency_needs_support':
@@ -96,6 +99,7 @@ export function planSwitchErrorText(error: string): string {
     case 'account_update_pending': return 'Your subscription was switched, but your account has not updated yet. Press the same button again to finish it. You will not be charged twice.'
     // TROCA-SOBE-E-DESCE-2612 — a conta já não é a que a tela mostrava: nada para repetir. A tela lê de novo (planSwitchNeedsRefresh) e a próxima troca é outra confirmação
     case 'subscription_changed': return 'The subscription on your account changed, so this switch was not applied to it. Check your plan before you switch again. If you see two subscriptions, email support@usekineo.com.'
+    case 'renewal_in_progress': return 'Your plan is renewing right now, so nothing was changed. Try again in about an hour, after the monthly payment goes through and your new credits are added.' // SUBIDA-MES-NOVO-2612
     case 'confirm_again': return 'Your plan changed after this page was opened, so nothing was done now. Check the plan and confirm again.'
     default: return 'Could not switch the plan right now. Nothing was changed — please try again.'
   }
@@ -121,14 +125,16 @@ export async function confirmAndSwitchPlan(input: {
   const { state, tier } = input
   const resume = input.unfinished === tier
   let credits: number | null = null
+  let charge: unknown
   if (!resume) {
     const preview = state.status === 'trialing' ? null : await previewPlanSwitch(tier, state.ref)
     if (preview && !preview.ok) return { status: 'error', error: preview.error, unfinished: null }
     if (!input.confirm(planSwitchConfirmText(state, input.planName, input.monthlyUsd, preview, input.ui))) return { status: 'cancelled' }
     credits = preview ? preview.creditsToday : null
+    charge = preview?.upgrade?.charge
     input.onConfirmed?.()
   }
-  const result = await switchPlan(tier, { ref: state.ref, from: state.tier, credits, resume })
+  const result = await switchPlan(tier, { ref: state.ref, from: state.tier, credits, charge, resume })
   if (result.ok) return { status: 'done', tier: result.tier, credits: result.credits }
   return { status: 'error', error: result.error, unfinished: unfinishedAfter(result, resume ? tier : null) }
 }
@@ -139,7 +145,7 @@ export function unfinishedAfter(result: { error: string; tier?: SwitchableTier }
   return planSwitchNeedsRefresh(result.error) ? null : before
 }
 
-// ═══ KINEO-TROCA-BUSINESS-2026-10-10 — a troca de/para o Business, com a prévia do que muda no dinheiro ══════════════
+// ═══ KINEO-TROCA-BUSINESS-2026-10-10 — a prévia do que muda no dinheiro: toda subida, e a descida do Business ════════
 
 export type BusinessSwitchPreview = {
   direction: 'upgrade' | 'downgrade'
@@ -150,12 +156,15 @@ export type BusinessSwitchPreview = {
   /** TROCA-SOBE-E-DESCE-2612 — a cobrança de hoje como o servidor a mandou. Volta igual na confirmação, e ele só cobra se ela ainda for essa. */
   charge?: unknown
   currency: string
-  /** O que a Stripe cobra AGORA (a diferença do período; 0 na descida). */
+  /** O que a Stripe cobra AGORA (o plano novo menos os dias não usados do antigo; 0 na descida). */
   chargedNowMinor: number
   /** O preço mensal do plano de destino. */
   monthlyMinor: number
-  /** Subida: créditos que entram quando o pagamento confirma. Descida: 0. */
+  /** Subida: créditos que entram com o pagamento de hoje, e o saldo com eles. Descida: 0. */
   creditsAfterPayment: number
+  creditsTotal?: number
+  /** Subida: a nova data de renovação. */
+  renewsAt?: string | null
   /** Descida: a cota mensal do plano novo, a partir da renovação. */
   creditsPerMonth: number
   /** Descida: quando o plano novo começa (fim do período pago). */
@@ -171,7 +180,7 @@ export function switchMoneyLabel(currency: string, minor: number): string {
 function switchDateLabel(iso: string | null): string {
   const t = iso ? Date.parse(iso) : NaN
   if (!Number.isFinite(t)) return 'the end of your current billing period'
-  return new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  return new Date(t).toLocaleDateString((typeof document !== 'undefined' && document.documentElement?.lang) || 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
 /** POST { tier, preview: true }: o que a troca faria, sem trocar nada. */
@@ -198,43 +207,47 @@ export async function previewPlanSwitch(tier: SwitchableTier, ref?: string | nul
   if (!asked.ok) return asked
   const creditsToday = asked.data.credits_today
   if (typeof creditsToday !== 'number' || !Number.isFinite(creditsToday)) return { ok: false, error: 'preview_failed' }
-  return { ok: true, direction: asked.direction, creditsToday: Math.max(0, Math.floor(creditsToday)) }
+  const subida = asked.data.charge || asked.data.already_paid === true
+  return { ok: true, direction: asked.direction, creditsToday: Math.max(0, Math.floor(creditsToday)), upgrade: subida ? previewOf(asked.data, asked.direction) : null }
+}
+
+function previewOf(data: Record<string, unknown>, direction: 'upgrade' | 'downgrade'): BusinessSwitchPreview {
+  const credits = Number(data.credits_today ?? 0)
+  return {
+    direction,
+    from: typeof data.from === 'string' ? data.from : null,
+    alreadyPaid: data.already_paid === true,
+    charge: data.charge,
+    currency: typeof data.currency === 'string' ? data.currency : 'usd',
+    chargedNowMinor: Number(data.charged_now_minor ?? 0),
+    monthlyMinor: Number(data.monthly_minor ?? 0),
+    creditsAfterPayment: credits,
+    creditsTotal: credits + Number(data.credits_now ?? 0),
+    renewsAt: typeof data.renews_at === 'string' ? data.renews_at : null,
+    creditsPerMonth: Number(data.credits_per_month ?? 0),
+    effectiveAt: typeof data.effective_at === 'string' ? data.effective_at : null,
+  }
 }
 
 /** A prévia da troca de ou para o Business. */
 export async function previewBusinessSwitch(tier: PlanSwitchTier, ref?: string | null): Promise<{ ok: true; preview: BusinessSwitchPreview } | { ok: false; error: string }> {
   const asked = await askPreview(tier, ref)
-  if (!asked.ok) return asked
-  const { data, direction } = asked
-  return {
-    ok: true,
-    preview: {
-      direction,
-      from: typeof data.from === 'string' ? data.from : null,
-      alreadyPaid: data.already_paid === true,
-      charge: data.charge,
-      currency: typeof data.currency === 'string' ? data.currency : 'usd',
-      chargedNowMinor: Number(data.charged_now_minor ?? 0),
-      monthlyMinor: Number(data.monthly_minor ?? 0),
-      creditsAfterPayment: Number(data.credits_after_payment ?? 0),
-      creditsPerMonth: Number(data.credits_per_month ?? 0),
-      effectiveAt: typeof data.effective_at === 'string' ? data.effective_at : null,
-    },
-  }
+  return asked.ok ? { ok: true, preview: previewOf(asked.data, asked.direction) } : asked
 }
 
-/** A confirmação mostra a diferença de preço e os créditos — e QUANDO cada coisa acontece. */
-export function businessSwitchConfirmText(preview: BusinessSwitchPreview, planName: string): string {
+/** A confirmação mostra o que muda no dinheiro e nos créditos — e QUANDO cada coisa acontece. */
+export function businessSwitchConfirmText(preview: BusinessSwitchPreview, planName: string, ui: (text: string) => string = (text) => text): string {
   const monthly = switchMoneyLabel(preview.currency, preview.monthlyMinor)
-  if (preview.alreadyPaid) return `Finish your switch to ${planName} (${monthly}/month)? It was already paid, so nothing is charged now.${preview.creditsAfterPayment > 0 ? ` Your +${preview.creditsAfterPayment} credits come with that payment.` : ''}`
-  if (preview.direction === 'upgrade') {
-    return `Switch to ${planName} (${monthly}/month)? You pay ${switchMoneyLabel(preview.currency, preview.chargedNowMinor)} now — the price difference for the rest of this billing period${preview.creditsAfterPayment > 0 ? ` — and +${preview.creditsAfterPayment} credits are added as soon as the payment goes through.` : `. ${PLAN_SWITCH_COPY.alreadyGiven}`} Then ${monthly}/month.`
+  if (preview.alreadyPaid || preview.direction === 'upgrade') {
+    return fill(ui(preview.alreadyPaid ? PLAN_SWITCH_COPY.finish : PLAN_SWITCH_COPY.upgrade), {
+      plan: planName, price: monthly, today: switchMoneyLabel(preview.currency, preview.chargedNowMinor), credits: preview.creditsAfterPayment, total: preview.creditsTotal ?? preview.creditsAfterPayment, date: switchDateLabel(preview.renewsAt ?? null),
+    })
   }
   return `Switch to ${planName} (${monthly}/month)? Nothing is charged today. You keep Business and your credits until ${switchDateLabel(preview.effectiveAt)}; from then on you pay ${monthly}/month and get ${preview.creditsPerMonth} credits a month.`
 }
 
-export function businessSwitchDoneText(preview: BusinessSwitchPreview, planName: string): string {
-  if (preview.direction === 'upgrade') return `Done — you are now on ${planName}. ${preview.creditsAfterPayment > 0 ? `+${preview.creditsAfterPayment} credits arrive as soon as the payment confirms (usually a few seconds).` : PLAN_SWITCH_COPY.alreadyGiven}`
+export function businessSwitchDoneText(preview: BusinessSwitchPreview, planName: string, credits: number | null = null): string {
+  if (preview.direction === 'upgrade') return `Done — you are now on ${planName}.${credits === null ? '' : ` Credits: ${credits}.`}`
   return `Done — you move to ${planName} on ${switchDateLabel(preview.effectiveAt)}. Until then you keep Business.`
 }
 
@@ -244,21 +257,22 @@ export async function confirmAndSwitchBusiness(input: {
   planName: string
   /** A assinatura que a tela mostra (PlanSwitchState.ref). */
   ref?: string | null
+  ui?: (text: string) => string
   confirm: (text: string) => boolean
 }): Promise<{ status: 'cancelled' } | { status: 'done'; tier: PlanSwitchTier; notice: string } | { status: 'error'; error: string; notice: string }> {
   const failed = (error: string) => ({ status: 'error' as const, error, notice: planSwitchErrorText(error) })
   const pv = await previewBusinessSwitch(input.tier, input.ref)
   if (!pv.ok) return failed(pv.error)
-  if (!input.confirm(businessSwitchConfirmText(pv.preview, input.planName))) return { status: 'cancelled' }
+  if (!input.confirm(businessSwitchConfirmText(pv.preview, input.planName, input.ui))) return { status: 'cancelled' }
   try {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       // TROCA-SOBE-E-DESCE-2612 — o que a pessoa leu vai junto: de qual plano, quantos créditos e quanto paga hoje. Se já não é isso, o servidor não faz nada e pede nova confirmação.
-      body: JSON.stringify({ tier: input.tier, subscription_ref: input.ref ?? undefined, from: pv.preview.from ?? undefined, credits: pv.preview.creditsAfterPayment, charge: pv.preview.charge }),
+      body: JSON.stringify({ tier: input.tier, subscription_ref: input.ref ?? undefined, from: pv.preview.from ?? undefined, credits: pv.preview.creditsAfterPayment, charge: pv.preview.charge, effective_at: pv.preview.effectiveAt ?? undefined }),
     })
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: PlanSwitchTier }
-    if (res.ok && data.ok && data.tier) return { status: 'done', tier: data.tier, notice: businessSwitchDoneText(pv.preview, input.planName) }
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: PlanSwitchTier; credits?: number }
+    if (res.ok && data.ok && data.tier) return { status: 'done', tier: data.tier, notice: businessSwitchDoneText(pv.preview, input.planName, typeof data.credits === 'number' ? data.credits : null) }
     return failed(data.error ?? `http_${res.status}`)
   } catch {
     return failed('network')
