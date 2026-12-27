@@ -28,6 +28,11 @@ assert.throws(()=>ler((t,f)=>{ ler(base,t,f,1); throw Error('fora') },'oi','a'),
 ler(base,'oi','a',1)
 assert.equal(chamadas,6)
 for (const texto of ['nada\n','nada\r\n','🟡\r\nlinha\n','']) {
-  for (const desfaz of [semConsertos2710, semTrilha15s1610]) assert.equal(desfaz(texto,'scripts/test-mesma-leitura-2712.mjs'),texto)
+  // Sem marca, Consertos preserva bytes. Trilha padroniza texto misto em CRLF.
+  const arquivo = 'scripts/test-mesma-leitura-2712.mjs'
+  assert.equal(semConsertos2710(texto,arquivo),texto)
+  const uniforme = texto.includes('\r\n') ? texto.replace(/\r?\n/g,'\r\n') : texto
+  assert.equal(semTrilha15s1610(texto,arquivo),uniforme)
+  assert.equal(semTrilha15s1610(uniforme,arquivo),uniforme)
 }
 console.log('Leitura síncrona com controles de camada, caminho, função, LF, CRLF, exceção e textos novos OK')

@@ -111,7 +111,8 @@ checkWindows(compose, [161, 162, 167, 2014, 2152, 2153, 2154, 2155, 2156, 2163, 
   "text: captionUpper(text ?? ''),",
   "let totalDuration = clamp(Math.ceil(masterDuration * 10) / 10, hasAvatar ? 3 : 5, hasAvatar ? 90 : 120)",
 ])
-checkWindows(status, [61, 143, 144, 145, 173, 174, 175, 176, 177, 178, 603, 1235, 1236, 1237, 1238, 1239, 1240, 1241, 1258], {
+// A leitura de status também desfaz a vitrine de 26/12 nos imports, no rodapé e no pedido de avaliação.
+checkWindows(status, [45, 46, 61, 143, 144, 145, 173, 174, 175, 176, 177, 178, 603, 1235, 1236, 1237, 1238, 1239, 1240, 1241, 1258, 1345, 1355], {
   148: "}): Promise<{ ok: boolean; id?: string; error?: string; duplicate?: boolean; title?: string | null }> {",
   179: "  // 1ª linha do tema, sem [marcadores]. KINEO-ROTEIRO-LIMPO-0312 — e sem rótulo de estrutura (vídeo a03f5393",
   181: "  const derivedTitle = tituloDoTema(args.topic)",
@@ -121,6 +122,7 @@ checkWindows(status, [61, 143, 144, 145, 173, 174, 175, 176, 177, 178, 603, 1235
   243: "    return { ok: true, duplicate: true, id, title: tituloGravado }",
   576: "    const topicFinal = topic || topicFromClaim",
   1334: "            const safeTopic = (topic || 'your topic').replace(/[<>]/g, '')",
+  1496: "                ${feedbackRowHtml(shareVideoId, process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', 'video_ready_delivery', 'dark')}",
 }, [
   "temasCandidatos?: () => Array",
   "const temaEscolhido = escolherTemaDoFilme",
