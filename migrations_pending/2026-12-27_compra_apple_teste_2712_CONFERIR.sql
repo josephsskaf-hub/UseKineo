@@ -7,6 +7,7 @@ with f as (
   from pg_proc p where p.pronamespace = 'public'::regnamespace
 ), t as (
   select c.relname, c.relrowsecurity and not has_table_privilege('anon', c.oid, 'select, insert, update, delete') and not has_table_privilege('authenticated', c.oid, 'select, insert, update, delete')
+    and not has_table_privilege('service_role', c.oid, 'select, insert, update, delete')
     and not exists (select 1 from pg_policy p where p.polrelid = c.oid) as fechada
   from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname in ('apple_sandbox_accounts', 'apple_review_window')
 ), lista as (
@@ -22,10 +23,10 @@ with f as (
     from public.apple_grants g left join lista l on l.user_id = g.user_id where g.environment = 'Sandbox' and g.user_id is not null and g.mode <> 'blocked' group by g.user_id
 )
 select item, case when ok then 'certo' else 'falta' end as estado from (values
-  ('01. a lista das contas de teste: só o servidor lê', exists (select 1 from t where relname = 'apple_sandbox_accounts' and fechada)),
-  ('02. a janela do revisor: só o servidor lê', exists (select 1 from t where relname = 'apple_review_window' and fechada)),
-  ('03. a compra confere a lista e o teto na mesma transação', exists (select 1 from f where proname = 'grant_apple_purchase_2612' and prosecdef and caminho and fechada and servidor and prosrc ~ 'apple_sandbox_accounts where user_id = p_user and expires_at > ' and prosrc ~ 'KNCAP')),
-  ('04. as portas são do servidor; abrir a janela, só a equipe', (select count(*) = 2 and bool_and(prosecdef and caminho and fechada and servidor) from f where proname in ('apple_sandbox_account_2712', 'apple_refill_month_2712'))
+  ('01. a lista das contas de teste: ninguém mexe direto, nem o servidor', exists (select 1 from t where relname = 'apple_sandbox_accounts' and fechada)),
+  ('02. a janela do revisor: ninguém mexe direto, nem o servidor', exists (select 1 from t where relname = 'apple_review_window' and fechada)),
+  ('03. a compra troca a regra, confere a lista e o teto na mesma transação', exists (select 1 from f where proname = 'grant_apple_purchase_2612' and prosecdef and caminho and fechada and servidor and prosrc ~ 'apple_sandbox_accounts where user_id = p_user and expires_at > ' and prosrc ~ 'KNCAP' and prosrc ~ 'perform public\.set_credit_rule_2612')),
+  ('04. as portas são do servidor; abrir a janela, só a equipe', (select count(*) = 3 and bool_and(prosecdef and caminho and fechada and servidor) from f where proname in ('apple_sandbox_account_2712', 'apple_sandbox_back_2712', 'apple_refill_month_2712'))
     and (select count(*) = 2 and bool_and(prosecdef and caminho and fechada and not servidor) from f where proname in ('apple_review_open_2712', 'apple_sandbox_used_2712'))),
   ('05. a renovação do site: a coluna do recado e os gatilhos da Apple ligados', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'apple_site_quota')
     and (select count(*) = 3 from pg_trigger where tgrelid = 'public.profiles'::regclass and tgname in ('zz_apple_site_renewal', 'zz_apple_track_spent', 'zz_apple_keep_plan') and tgenabled in ('O', 'A'))),
