@@ -43,7 +43,28 @@ function verifiedBefore(known, integrated, rel) {
 /** KINEO-CREDITO-POR-SEGUNDO-2612 — camada mais nova (26/12) sai primeiro: a sugestão de motor passou a dizer o preço pela regra do crédito da conta. */
 const semCreditoPorSegundo2612 = (text, file) => (typeof text !== 'string' || String(file ?? '').replace(/\\/g, '/') !== 'app/api/generate-video-fast/route.ts' ? text
   : text.replace(/import \{ regraParaMostrar \} from '@\/lib\/credits\/regraDaConta2701'[^\n]*\n/, '').replace('requestedForFit, await regraParaMostrar(supabase, user.id))', 'requestedForFit)'))
+// Only the receipt of 24/10 projects this table. Never substitute a different
+// revision, an unrelated change or a mutant for the accepted source.
+function duracaoEm2410(text, file) {
+  if (typeof text !== 'string' || String(file ?? '').replaceAll('\\', '/') !== 'lib/durationByEngine.ts') return text
+  let lf = text.replaceAll('\r\n', '\n')
+  if (sourceHash(lf) !== '8160cf62ea4dc800988eabbffc51318be57d44ecae33daa8b239f97583a84c99') return text // 36273d3c1
+  for (const [current, previous] of [
+    ["import { STANDARD_FILM_NAME } from './seo/citacoesRotina1711'\nimport { STANDARD_DURATIONS } from '@/lib/standardDurations'\nimport { standardFilm15Offer } from './cinematic/standardFilmOffer0212'\n\n",""],
+    ["export const SEEDANCE_DURATIONS = [...STANDARD_DURATIONS, 90] as const\n","export const SEEDANCE_DURATIONS = [15, 35, 60, 90] as const\n"],
+    ["  if (k === 'hollywood' || k === 'cinematic_hollywood') return 'Kling 4.0' // KINEO-MOTORES-SAEM-0511 — recusa de pedido novo fala o nome da oferta\n","  if (k === 'hollywood' || k === 'cinematic_hollywood') return 'Kling 3'\n"],
+    ["  if (k === 'h3_max_turbo') return 'MiniMax H3 Turbo'\n  return STANDARD_FILM_NAME\n","  return 'Seedance 1.5'\n"],
+    ["const verticalStandard15 = standardFilm15Offer(15, '9:16')\nexport const ONLY_SEEDANCE_15S_MESSAGE = verticalStandard15\n  ? `For Standard at 15 seconds in 9:16: ${verticalStandard15}. Some other engines also support short films; pick 35 s for this engine.`\n  : `Short films are available on Standard (${STANDARD_FILM_NAME}) and Kling 4.0. Pick 35 s for this engine.`\nexport const SEEDANCE_DURATION_NOT_OFFERED_MESSAGE = verticalStandard15\n  ? `Standard films offer ${SEEDANCE_DURATIONS.join(', ')} seconds. Pick one of those. At 15 seconds in 9:16: ${verticalStandard15}. Nothing was charged.`\n  : `Standard films (${STANDARD_FILM_NAME}) are ${SEEDANCE_DURATIONS.join(', ')} seconds long; pick one of those. Nothing was charged.`\n","export const ONLY_SEEDANCE_15S_MESSAGE = 'Short films are available on Seedance 1.5, Kling 2.5, Veo 3.1, Kling 3, MiniMax H3, Omni and Seedance 2.5; pick 35 s for this engine.'\nexport const SEEDANCE_DURATION_NOT_OFFERED_MESSAGE = `Seedance 1.5 films are ${SEEDANCE_DURATIONS.join(', ')} seconds long; pick one of those. Nothing was charged.`\n"],
+  ]) {
+    if (lf.split(current).length !== 2) throw new Error('durationByEngine: ambiguous 27/12 receipt')
+    lf = lf.replace(current, () => previous)
+  }
+  if (sourceHash(lf) !== IDIOMAS_FORMATOS_2410_MANIFEST.sources['lib/durationByEngine.ts'].afterHash)
+    throw new Error('durationByEngine: invalid projection to 020e839bb')
+  return text.includes('\r\n') ? lf.replaceAll('\n', '\r\n') : lf
+}
 export function semIdiomasFormatos2410(text, file) {
+  text = duracaoEm2410(text, file)
   text = semCreditoPorSegundo2612(text, file)
   text = semRotulosFalados0812(text, file) // KINEO-ROTULOS-FALADOS-0812
   text = semK4Sempre0511(text, file)
