@@ -1,0 +1,152 @@
+execucao 52044813060 · tipos success · montagem success
+
+## RESUMO
+total 259 · verdes 154 · novos 1 · vermelhos nos dois 104 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-fidelity-1412.mjs
+
+## NOS_DOIS
+test-apresentador-olhos-1910.mjs
+test-varredura-limites-2026-09-23.mjs
+test-vitrine-filmes-2610.mjs
+test-filmes-f1-virgula-1910.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-fala-15s-gratis-0212.mjs
+test-plano-sem-lugar-2511.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-rotulo-porta-15s-0212.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-botao-35s-0411.mjs
+test-filmes-f1f4-1910.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-legenda-e-retomada-1012.mjs
+test-legenda-rtl-2710.mjs
+test-llm-fallback-2026-09-28.mjs
+test-retentar-cena-1410.mjs
+test-ugc-ajustes-2010.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-ads-mao-juiz-1610.mjs
+test-chatgpt-paste-page.mjs
+test-fim-nao-volta-0611.mjs
+test-legenda-bengali-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-trilha-15s-1610.mjs
+test-visual-contract-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-fala-para-cliente-2611.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-apresentador-v2-ajuste-3-1710.mjs
+test-close-real-v3-1910.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-ideia-1910.mjs
+test-pessoa-falando-tela-1211.mjs
+test-trial-watermark.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-h3max-motor-2026-10-13.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-close-real-legenda-1910.mjs
+test-escritor-de-dialogo-2511.mjs
+test-idiomas-2410.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-multiformato-2026-09-02.mjs
+test-parser-voice-1510.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-veo-marcado-2026-09-29.mjs
+test-ancora-legenda-1410.mjs
+test-fala-no-ensaio-2611.mjs
+test-bebe-que-fala-2010.mjs
+test-h3-turbo-0511.mjs
+test-caption-chunker.mjs
+test-close-real-ajuste-1910.mjs
+test-guardiao-2026-08-28.mjs
+test-kling-duracao-2026-09-15.mjs
+test-motores-pausados-2026-09-15.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-rotulo-conector-h3-1411.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-estorno-narracao-1310.mjs
+test-atores-ia-1310.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-apresentador-v2-libera-1910.mjs
+test-close-real-1910.mjs
+test-gpt-handoff.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-parceiro-eyebible-1410.mjs
+test-retry-budget-3010.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-legenda-negacao-0911.mjs
+test-meta95-escrita-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-verbatim-intocavel-2010.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-apresentador-v2-1710.mjs
+test-cartoon-tracao.mjs
+test-k4-gratis-20s-1711.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-veo-planos-2026-09-29.mjs
+test-voz-lenta-1112.mjs
+test-contador-voz-2026-09-28.mjs
+test-gancho-1q-2026-10-03.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-cena-classica-retentativa-2026-09-28.mjs
+   ReferenceError: BLOCO_GEMINI_# is not defined
+test-apresentador-v2-libera-1910.mjs
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+   FAIL D# encadeamento: o desfaz do ajuste # (e, por ele, o ajuste, o v#, a grade do juiz e a cadeia toda) tira esta camada PRIMEIRO; texto sem a marca, arquivo fora da lista e null passam igual
+
+## AUSENTES
+nenhum
+
+## test-fidelity-1412.mjs
+OK 45 synthetic cases + 3 styles on Kling/Gemini 15s + 8 Omni 35/60s plans
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fidelity-1412.mjs:96:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
