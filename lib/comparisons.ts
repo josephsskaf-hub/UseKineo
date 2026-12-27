@@ -1342,7 +1342,7 @@ export const PAIRS: Pair[] = [
       },
       {
         h: 'On volume, Pictory’s quota is larger and differently shaped',
-        p: `Pictory Starter is $29/month, or $25/month annually, for 200 video minutes a month. At 35 seconds a Short that is well over three hundred. Kineo Starter is ${K(TIER_PRICES.starter.usd)}/month for ${TIER_CREDITS.starter} credits; a 60-second ${STANDARD_FILM_NAME} film costs ${KINEO_SEEDANCE_COST} and MiniMax H3 costs ${KINEO_H3_COST}. Cheaper per month, and metered by render quality and duration rather than a monthly minute pool.`,
+        p: `Pictory Starter is $29/month, or $25/month annually, for 200 video minutes a month. At 35 seconds a Short that is well over three hundred. Kineo Starter is ${K(TIER_PRICES.starter.usd)}/month for ${TIER_CREDITS.starter} credits. A 60-second Standard reference film costs ${KINEO_SEEDANCE_COST} credits. New films use ${STANDARD_FILM_NAME} first, with Kling 4.0 as backup. The cost depends on the model and duration.`,
       },
     ],
     pickA: [
