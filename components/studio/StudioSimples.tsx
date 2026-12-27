@@ -27,6 +27,7 @@ import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
+import { guardarPedidoDaCaixa, oQueParou } from '@/lib/create/saidaDaParede2712'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
@@ -154,6 +155,8 @@ export interface CaixaNaMoldura {
   anterior?: { titulo: string; video: string; poster: string | null } | null
   /** EPISODIO-NA-CAIXA-2612 — a caixa abriu com o próximo episódio que já estava escrito. `intacto` = sem mudança da pessoa. */
   proximo?: { serie: string; numero: number | null; intacto: boolean; limpar: () => void; temporada?: { conta: string; oferta: Oferta } }
+  /** SAIDA-DA-PAREDE-2712 — a pessoa voltou dos planos sem pagar. `faltam` = os créditos que faltam agora para este filme; null = o preço ainda não foi lido. */
+  parado?: { faltam: number | null }
 }
 
 import { useUiCopy } from '@/components/InterfaceLanguage'
@@ -222,6 +225,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [aviso, setAviso] = useState<string | null>(entry?.adjustment || null)
   const [temFilmeGratis, setTemFilmeGratis] = useState(false) // KINEO-CAIXA-GRATIS-VISIVEL-0411 — só com prova do servidor; desconhecido = não mostra
   const [saldo, setSaldo] = useState<number | null>(null) // ROTEIRO-LONGO-2312 — da mesma leitura de /api/credits
+  const [parou, setParou] = useState<{ texto: string; saldo: number | null } | null>(null) // SAIDA-DA-PAREDE-2712 — o pedido que parou por falta de crédito nesta aba
   const [contaPaga, setContaPaga] = useState(false) // KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — só com prova do servidor (contaPagaNaTela); desconhecido = false
   // KINEO-MOTOR-OPCIONAL-1011 [fundador 10/11: "se a pessoa quiser escolher, ela tem que ter essa opção"] — SÓ na moldura: o motor escolhido no
   // passo Details (padrão = o do link). Sem moldura, o motor é o do link, como sempre. As flags do seletor (o MESMO /api/me/credits do Studio
@@ -456,6 +460,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setTexto(saved.text); setFormato(saved.aspect); setDuracao(Math.min(saved.duration, MAX_NEW_FILM_SECONDS)); setLingua(saved.language)
     linguaTocada.current = saved.linguaEscolhida === true // KINEO-LINGUA-DA-IDEIA-2612 — a escolha volta com o rascunho
     setPalavraPorPalavra(saved.verbatim)
+    if (saved.hd1080) setHd1080Escolhido(true) // SAIDA-DA-PAREDE-2712
     if (saved.verbatim && !saved.dialogue) {
       const longo = medirRoteiro({ texto: saved.text, motor: allowedEngine(saved.engine), duracao: saved.duration, lingua: saved.language, opcoes: duracoesDoMotor(allowedEngine(saved.engine)) })
       if (longo || (allowedEngine(saved.engine) === 'seedance' && saved.duration === 15 && falaLongaDoGratis(saved.text, linguaDaFala(saved.text, saved.language)))) setDica('medir')
@@ -593,7 +598,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const draft: GuestFilmDraft = {
       text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, engine: motor,
       duration: duracao, aspect: formato, language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
-      ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}),
+      ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}), ...(hd1080Ligado ? { hd1080: true as const } : {}),
       dialogue: dialoguePreset && beforeDialogue ? {
         look: beforeDialogue.style?.chosen ?? entry?.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
         aspect: beforeDialogue.aspect, language: beforeDialogue.language,
@@ -621,6 +626,26 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const gratisAoEncurtar = dica === 'medir' && palavraPorPalavra && !contaPaga && motor === 'seedance' && duracao === 15 ? falaLongaDoGratis(texto, linguaDaFala(texto, lingua)) : null
   const dicaNaTela = dica !== 'medir' ? dica : limiteAoEncurtar ? dicaDoRoteiro(limiteAoEncurtar)
     : gratisAoEncurtar ? roteiroCopy('gratisDica', { w: gratisAoEncurtar.palavrasQueCabem, p: gratisAoEncurtar.palavras }) : null
+  // SAIDA-DA-PAREDE-2712 — fechou os planos sem pagar, apertou voltar ou recarregou: a linha fica enquanto faltar crédito para este texto. O saldo é o de agora, e o preço é o da função que cobra.
+  useEffect(() => { setParou(entry && !entry.visitor && actor ? oQueParou(actor) : null) }, [entry, actor])
+  useEffect(() => {
+    if (!parou) return
+    let vivo = true
+    const reler = () => { void fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(d => { if (vivo && typeof d?.credits === 'number') setSaldo(d.credits) }).catch(() => { /* vale o saldo que já estava */ }) }
+    window.addEventListener('creditsChanged', reler)
+    return () => { vivo = false; window.removeEventListener('creditsChanged', reler) }
+  }, [parou])
+  useEffect(() => { if (parou && motor === 'hollywood' && !kling4) void checkKling() }, [parou, motor]) // o preço do Kling 4.0 vem do servidor
+  const semPreco = motor === 'hollywood' && !kling4, saldoAgora = saldo ?? parou?.saldo ?? null
+  const preco = custoDoMotor(motor, duracao, kling4AoVivo(kling4), regra) + (motor === 'seedance' && hd1080Ligado ? precoStandard : 0) // em 1080p, o dobro
+  const faltam = saldoAgora === null ? 0 : preco - saldoAgora
+  const naFalta = parou !== null && (contaLida !== null || !checkingAccount) && !deOutraConta && !firstFilmFree && (semPreco || faltam > 0) && aindaEhOProximo(texto, parou.texto)
+  const faltaVista = useRef(false)
+  useEffect(() => {
+    if (!naFalta || faltaVista.current) return
+    faltaVista.current = true
+    void trackEvent('wall_return_shown', { missing: semPreco ? null : faltam, credits: saldoAgora, engine: motor, duration: duracao, paid: contaPaga })
+  }, [naFalta])
   const [longo, setLongo] = useState<{ limite: LimiteDoRoteiro; paths: string[]; atual: () => boolean } | null>(null)
   const seguirCom = useRef<{ texto: string; duracao: number; paths: string[]; atual: () => boolean } | null>(null)
   function seguirComRoteiro() {
@@ -743,6 +768,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     try { sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine: motor, prompt: t, language: lingua === 'auto' ? 'en' : lingua })) } catch {}
     if (proximoVisto.current && proximoVisto.current.dono === actor) void trackEvent(PROXIMO_EVENTOS.criou, { video_id: proximoVisto.current.id, text: !proximo ? 'own' : idea.trim() === proximo.texto.trim() ? 'ours' : 'ours_edited', engine: motor, duration: duracao })
+    if (entry && actor) { // SAIDA-DA-PAREDE-2712 — se faltar crédito, a volta traz tudo como estava aqui. A etiqueta do próximo episódio tem gaveta própria.
+      const { sugerida: _sugerida, origem: deOnde, ...rascunho } = signupFilmDraft().draft
+      guardarPedidoDaCaixa(actor, t, { ...rascunho, ...(deOnde && !proximo ? { origem: deOnde } : {}) })
+    }
     if (proximo && actor) {
       proximoPedido.current = true
       guardarProximoDaAba(actor, proximo, texto, true)
@@ -790,7 +819,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       ...(origem && !deOutraConta ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : proximo ? proximo.filme : null } : {}),
       ...(proximo ? { proximo: { serie: proximo.serie, numero: proximo.numero, intacto: texto.trim() === proximo.texto.trim(), limpar: () => { limpou.current = true; escrever(''); caixa.current?.focus() }, ...(actor && lerOferta(proximo.temporada) ? { temporada: { conta: actor, oferta: proximo.temporada! } } : {}) } } : {}),
       lingua, setLingua: escolherLingua,
-      palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
+      palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}), ...(naFalta ? { parado: { faltam: semPreco ? null : faltam } } : {}) })}</>
   }
 
   return (

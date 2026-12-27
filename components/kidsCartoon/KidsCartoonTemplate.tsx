@@ -217,6 +217,8 @@ export interface CartoonNaCaixa {
   shorterFits: boolean
   shorterLabel: string
   semPlano: boolean
+  /** SAIDA-DA-PAREDE-2712 — viu os planos nesta tela e fechou sem pagar. */
+  fechouPlanos: boolean
   filmeGratis: boolean
   openFreeFilm: (event: ReactMouseEvent) => void
   /** DESENHO-GRATIS-2512 — visitante num país em que o primeiro filme é grátis. */
@@ -323,6 +325,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const [reference, setReference] = useState('')
   const [restored, setRestored] = useState(false)
   const [planOwner, setPlanOwner] = useState<string | null>(null)
+  const [fechouPlanos, setFechouPlanos] = useState(false) // SAIDA-DA-PAREDE-2712 — a pessoa viu os planos e fechou: a tela diz que o texto está salvo e o que falta
   const [planChoice, setPlanChoice] = useState<CartoonPlanChoice | null>(null)
   // A duration change is checked against the new plan capacities on reopen.
   useEffect(() => { setPlanChoice(null) }, [actor, reference, character, idea, ideaId, series, script, semPlano, visitante])
@@ -597,6 +600,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
 
   function dismissPlans() {
     setPlanOwner(null)
+    setFechouPlanos(true)
     if (editorCheckoutHref() === '/create/cartoon?resume=1&draft=' + reference) clearEditorCheckout()
   }
 
@@ -1074,7 +1078,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
     error, cost, costLine, shorterFits, shorterLabel: `${t.shorter} · ${kidsDurationChip(ui, 15, shortCost).split(' · ').slice(1).join(' · ')}`,
-    semPlano, filmeGratis, gratisNoPais: visitante && gratisNoPais, openFreeFilm, needPlans, recargaPintou, setRecargaPintou, plansHref, write, make, irAosPlanos, keepForPlans,
+    semPlano, fechouPlanos: fechouPlanos && semPlano, filmeGratis, gratisNoPais: visitante && gratisNoPais, openFreeFilm, needPlans, recargaPintou, setRecargaPintou, plansHref, write, make, irAosPlanos, keepForPlans,
     plansFromReview: irAosPlanos,
     backToIdea: () => { setStage('idle'); setScript(''); setError(null) },
     readBalance, setBalance: recebeSaldo,

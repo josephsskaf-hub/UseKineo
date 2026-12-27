@@ -91,6 +91,11 @@ main.fa.fa::before { content:none; }
 .fa .fa-suave { color:var(--soft); font-size:17px; max-width:46em; }
 .fa .fa-suave:empty { display:none; }
 .fa .fa-suave p { margin:0 0 4px; font-size:inherit; }
+/* Voltou dos planos sem pagar: uma linha com a verdade. */
+.fa .fa-parado { scroll-margin-block:20px; display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; max-width:46em; padding-inline-start:16px; border-inline-start:2px solid var(--luz); }
+.fa .fa-parado p { flex:1 1 100%; color:var(--ink); font-size:17px; font-weight:500; line-height:1.4; text-wrap:pretty; }
+.fa .fa-parado :is(a,button) { display:inline-flex; align-items:center; min-height:44px; padding:0!important; border:0; background:none; color:var(--luz)!important; font-size:16px!important; font-weight:600!important; text-decoration:none!important; cursor:pointer; }
+.fa .fa-parado :is(a,button):hover { text-decoration:underline!important; }
 .fa .fa-aviso { color:var(--danger); font-size:17px; font-weight:600; max-width:40em; }
 .fa .fa-confianca { display:flex; flex-wrap:wrap; gap:2px 22px; color:var(--soft); font-size:15px; }
 
@@ -201,9 +206,7 @@ main.fa.fa::before { content:none; }
   .fa .fa-passo { gap:12px; font-size:14px; }
   .fa .fa-passo b { width:16px; }
   .fa .fa-direita { gap:4px; }
-  .fa .fa-topo:has(.ct-buy-credits) .fa-marca span:last-child { display:none; }
   .fa .fa-topo .fa-direita .ct-buy-credits.ct-buy-credits.ct-buy-credits { padding-inline:14px; font-size:13px; }
-  .fa .fa-topo .ct-buy-credits.ct-buy-credits .kineo-bolt { display:none; }
   .fa .fa-planos { font-size:14px; }
   .fa .fa-coluna, .fa[data-fa-tela=idea] .fa-coluna { grid-column:1; grid-row:2; max-width:none; padding:14px var(--g) max(22px,env(safe-area-inset-bottom)); gap:14px; align-self:end; }
   .fa .fa-baralho { grid-column:1; grid-row:1; padding:8px 0 0; gap:12px; }

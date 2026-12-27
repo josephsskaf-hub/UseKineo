@@ -155,7 +155,7 @@ main.site-film-edition::before { display: none!important; }
 .site-film-edition span:not(.kineo-bolt)[style*="41,151,255"],
 .site-film-edition span:not(.kineo-bolt)[style*="92, 179, 255"],
 .site-film-edition span:not(.kineo-bolt)[style*="92,179,255"] {
-  background: var(--sp-action)!important; box-shadow: none!important;
+  background: var(--sp-action)!important; color: var(--sp-action-ink)!important; box-shadow: none!important;
 }
 .site-film-edition :is(p, a, div.text-xs)[style*="41, 151, 255"],
 .site-film-edition :is(p, a, div.text-xs)[style*="41,151,255"],

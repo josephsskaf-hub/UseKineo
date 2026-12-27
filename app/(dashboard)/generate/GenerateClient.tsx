@@ -521,6 +521,10 @@ import FirstFilmRedoHint from '@/components/video/FirstFilmRedoHint' // KINEO-RE
 import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — ?kids_cartoon=<personagem> do template /kids-cartoon viaja ao filme (o servidor decide)
 import { contaPagaNaTela } from '@/lib/growth/contaPagaNaTela' // KINEO-DURACAO-COLADA-SALDO-0411 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — "esta conta paga?" não depende de /api/me/plan ter chegado
 import { esquecerIdeiaDaAba } from '@/lib/create/ideiaDaAba2512' // IDEIA-DA-ABA-2512
+import { jaParou, pedidoParou, esquecerPedidoDaCaixa } from '@/lib/create/saidaDaParede2712'
+import type { GuestFilmDraft } from '@/lib/create/publicEditor'
+import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
+import { NadaAndando } from '@/components/create/CortinaSaida'
 import CortinaSaida from '@/components/create/CortinaSaida' // KINEO-CORTINA-SAIDA-0112 — "Back to Film" depois de 15 s na mesma fase
 import { subidaQueOSaldoPaga, notaDaSubidaSegura, SUBIDA_SEGURA_PELO_SALDO_EVENT, MOTOR_15S_VERSION } from '@/lib/growth/motor15s' // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — diretiva colada e autofit sobem só até onde o saldo paga
 // KINEO-LOWCREDITS-UPSELL import removed 09/07 — banner retired (see note at
@@ -2599,6 +2603,9 @@ export default function GenerateClient({
   const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; devolvido: EstornoDaFala2412; filme?: string } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
   const falaConferidaRef = useRef<string | null>(null) // o texto que a pessoa já escolheu filmar: não pergunta de novo
   const [caixaDoRoteiro, setCaixaDoRoteiro] = useState(false) // a pessoa quis encurtar aqui: a cortina não cobre a caixa
+  // SAIDA-DA-PAREDE-2712 — o pedido que parou antes do roteiro, o endereço da caixa que o abre de novo, e se a página já está de saída.
+  const pedidoParadoRef = useRef<string | null>(null), caixaDoPedidoRef = useRef<string | null>(null), deSaidaRef = useRef(false)
+  const [voltandoACaixa, setVoltandoACaixa] = useState(false)
   const [scriptLinkRejected, setScriptLinkRejected] = useState(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
   // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — keep the arrival idea available without sending or opening the pasted URL.
   const [originalArrivalIdea, setOriginalArrivalIdea] = useState<string | null>(null)
@@ -9064,12 +9071,34 @@ export default function GenerateClient({
   function voltarParaEditar(texto: string, segundos: number, verbatim = true, falado = false) {
     setCaixaDoRoteiro(true)
     // Quem veio do Film volta para a caixa do Film, com o texto inteiro no rascunho que ela já sabe abrir.
-    if (searchParams?.get('studio') === '1' && leaveFilmForLibrary(initialUserId, {
-      text: texto, engine: aiEngine, verbatim, ...(falado // KINEO-DIALOGO-VIRA-FALA-2412: quem volta para mudar a ideia continua com os personagens falando
-        ? { duration: 15, aspect: '9:16', language: 'en', dialogue: { engine: aiEngine, duration: 15, aspect: '9:16', language: 'en' } }
-        : { duration: segundos, aspect: aspectRequested, language, dialogue: null }), ...(filmLook ? { look: filmLook } : {}) })) {
+    if (searchParams?.get('studio') === '1' && leaveFilmForLibrary(initialUserId, rascunhoDaqui(texto, segundos, verbatim, falado))) {
       window.location.assign('/create/film')
     }
+  }
+  function rascunhoDaqui(texto: string, segundos: number, verbatim: boolean, falado: boolean): GuestFilmDraft {
+    return {
+      text: texto, engine: aiEngine, verbatim, ...(falado // KINEO-DIALOGO-VIRA-FALA-2412: quem volta para mudar a ideia continua com os personagens falando
+        ? { duration: 15, aspect: '9:16', language: 'en', dialogue: { engine: aiEngine, duration: 15, aspect: '9:16', language: 'en' } }
+        : { duration: segundos, aspect: aspectRequested, language, dialogue: null }), ...(filmLook ? { look: filmLook } : {}) }
+  }
+  /** SAIDA-DA-PAREDE-2712 — guarda o pedido parado e devolve o endereço da caixa que o abre como estava. Sem onde guardar, o texto vai no endereço, como em "mudar minha ideia". */
+  function guardarParaACaixa(texto: string): string {
+    const { origem } = chegadaNaTelaNova(Object.fromEntries(searchParams?.entries() ?? [])) // o episódio aberto direto aqui continua ligado ao filme de onde veio
+    return pedidoParou(initialUserId, texto, { ...rascunhoDaqui(texto, duration, scriptMode === 'verbatim', voiceMode === 'characters'), ...(origem ? { origem } : {}) }, credits) ?? rotaDeMudarIdeia(searchParams, texto)
+  }
+  /** SAIDA-DA-PAREDE-2712 — fechar os planos sem pagar. Quem parou antes do roteiro volta à caixa, com o pedido inteiro. Nos outros casos o texto já está nesta tela, e fechar basta. */
+  function fecharParede() {
+    if (upgradeModalCheckout.pending !== null) return // o pagamento está abrindo: sair daqui o cancelaria
+    const caixa = phase === 'idle' ? caixaDoPedidoRef.current : null
+    void trackEvent('wall_closed', { reason: upgradeReason, before_script: caixa !== null, required_credits: selectedCost, credits, engine: aiEngine, mode, duration })
+    setShowUpgradeModal(false)
+    if (caixa) irParaACaixa(caixa)
+  }
+  function irParaACaixa(endereco: string) {
+    if (deSaidaRef.current) return
+    deSaidaRef.current = true
+    setVoltandoACaixa(true)
+    router.replace(endereco) // no lugar desta tela: voltar no navegador não cai de novo num pedido que já foi gasto. Pelo Next, sem recarregar: recarregada, a caixa voltaria só com o texto que o navegador guardou
   }
 
   async function handleAnalyze(
@@ -10159,7 +10188,10 @@ export default function GenerateClient({
       // KINEO-LINK-STUDIO-0112 — recarregou (ou reabriu) o Studio com um texto que já virou roteiro NESTA aba e nada está andando: a cortina
       // do studio=1 girava para sempre. Volta à caixa do /create/film com a ideia (como o "Change my idea"); nada é gerado nem cobrado.
       if (searchParams?.get('studio') === '1' && autoAnalyzeKeyRef.current !== key && phase === 'idle') {
+        if (deSaidaRef.current) return // SAIDA-DA-PAREDE-2712 — este efeito roda de novo quando o saldo chega: uma ida basta
         void trackEvent('autoanalyze_replay_blocked', { reason: 'same_text_this_tab', prompt_length: key.length, back_to: 'create_film' })
+        if (jaParou(initialUserId, key)) { irParaACaixa(guardarParaACaixa(key)); return } // recarregou depois da parede: a mesma caixa, com os ajustes e a linha do que falta
+        deSaidaRef.current = true
         window.location.replace(rotaDeMudarIdeia(searchParams, key))
         return
       }
@@ -10200,6 +10232,7 @@ export default function GenerateClient({
       // Vale só a resposta DESTA pergunta: falha ou demora agora não reaproveita a de antes, nem a de outra conta. A ideia fica
       // na caixa do Film, um "voltar" atrás da Library, sem gatilho. Quem tocou ou digitou durante a espera não é tirado da página, e
       // abrir os planos por conta própria encerra a pergunta (openOutOfCreditsModal).
+      pedidoParadoRef.current = key // SAIDA-DA-PAREDE-2712
       if (paredePerguntaRef.current?.chave !== key) {
         const nova = { chave: key, conta: currentUserIdRef.current, respondida: false, filme: null as { state: string; startedAtMs?: number } | null, saiu: false, agiu: false }
         paredePerguntaRef.current = nova
@@ -10219,7 +10252,7 @@ export default function GenerateClient({
       if (pergunta.saiu) return
       if (pergunta.conta && pergunta.conta === currentUserIdRef.current && filmeEmCursoSeguraParede(pergunta.filme, Date.now())) {
         void trackEvent('wall_held_film_rendering', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration, stayed: pergunta.agiu })
-        if (pergunta.agiu) { paredePerguntaRef.current = null; consumirAutoanalyze(pergunta.chave); return }
+        if (pergunta.agiu && searchParams?.get('studio') !== '1') { paredePerguntaRef.current = null; consumirAutoanalyze(pergunta.chave); return } // SAIDA-DA-PAREDE-2712 — com a cortina não há onde escrever: tocar nela não segura ninguém
         pergunta.saiu = true
         try { window.history.replaceState(null, '', rotaDeMudarIdeia(searchParams, key)) } catch { /* history bloqueado: a Library abre do mesmo jeito */ }
         window.location.assign('/library')
@@ -11351,6 +11384,7 @@ export default function GenerateClient({
         narracaoVerbatimRef.current = data.verbatim === true // KINEO-SEEDANCE-15S-2026-09-29 (revisão E2a): o MESMO campo que o compose lê no claim
         const ids = Array.isArray(data.fal_request_ids) ? data.fal_request_ids : []
         esquecerIdeiaDaAba() // o filme foi aceito: a próxima caixa abre limpa
+        esquecerPedidoDaCaixa(initialUserId)
         setFalRequestIds(ids)
         setFalClipsDone({ done: 0, total: ids.filter((id: string | null) => id !== null).length })
         // ═══ KINEO-PREAQUECER-VOZ-2026-08-28 ═════════════════════════════════
@@ -12772,6 +12806,9 @@ export default function GenerateClient({
         : null
     const resolvedReason = trialReasonHere ?? trialEngineShortfall ?? reason
     setUpgradeReason(resolvedReason)
+    // SAIDA-DA-PAREDE-2712 — nada foi escrito ainda: o pedido fica guardado já aqui, e fechar, voltar ou recarregar dão na mesma caixa.
+    caixaDoPedidoRef.current = phase === 'idle' && pedidoParadoRef.current && pedidoParadoRef.current === prompt.trim() ? guardarParaACaixa(pedidoParadoRef.current) : null
+    pedidoParadoRef.current = null
 
     // ═══ KINEO-PORTA-V2-2026-09-09 — A COORTE DA PORTA VÊ UMA PORTA, NÃO UMA
     // GRADE DE PLANOS ══════════════════════════════════════════════════════
@@ -12834,7 +12871,8 @@ export default function GenerateClient({
     if (!episodeOffer && vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt, voltouDoPagamento: Boolean(searchParams?.get('resume') || searchParams?.get('session_id')) }) && saveStudioDraftNow()) {
       void trackEvent(SEGUNDO_FILME_EVENTO, { reason: resolvedReason, films_delivered: filmsDelivered, engine: aiEngine, mode, duration, required_credits: selectedCost, credits: credits ?? null })
       // Direto no navegador, sem passar pelo Next: pelo caminho dele esta tela nasce de novo e regrava o rascunho com o tamanho de fábrica (60 s viravam 35).
-      try { History.prototype.replaceState.call(window.history, window.history.state, '', rotaDeMudarIdeia(searchParams, prompt)) } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
+      try { History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current ?? rotaDeMudarIdeia(searchParams, prompt)) } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
+      deSaidaRef.current = true
       window.location.assign(SEGUNDO_FILME_HREF)
       return
     }
@@ -12909,6 +12947,7 @@ export default function GenerateClient({
     const pedido = searchParams?.get('studio') === '1' ? searchParams.get('prompt')?.trim() : ''
     if (phase !== 'idle' || !pedido || prompt.trim() !== pedido) return // o texto e o botão já estão à vista
     try { sessionStorage.removeItem('kineo:studio:go:v1') } catch { /* sem armazenamento, não há clique guardado */ }
+    caixaDoPedidoRef.current = null
     autoAnalyzeKeyRef.current = null
     limparMarcasAutoanalyze()
     setAutoWaitTick((t) => t + 1)
@@ -15648,6 +15687,7 @@ export default function GenerateClient({
     !error &&
     !showUpgradeModal &&
     !engineFit && // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — o 409 de encaixe põe phase 'idle' sem erro; sem isto a cortina engolia o aviso
+    !aindaNoForno && !dialogueEditHint && // SAIDA-DA-PAREDE-2712 — estes dois avisos também param a tela, e ficavam por baixo da cortina
     !semDialogo && !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') // ROTEIRO-LONGO-2312
   ) {
     return naLingua(
@@ -15656,7 +15696,7 @@ export default function GenerateClient({
       <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-a-filme={fluxoA ? 'script' : undefined} data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
         {fluxoA && <TopoDoFilme passo="Script" />}
         <div className="ff-cortina" role="status" aria-live="polite">
-          {(() => { const e = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: phase !== 'options', podeComecarSozinho: vaiPoderComecar }); return (
+          {(() => { const e = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: phase !== 'options', podeComecarSozinho: vaiPoderComecar }); if (voltandoACaixa) Object.assign(e, { titulo: 'Your text is saved', sub: '', semCobranca: null }); return (
             <div className="ff-cabeca" style={{ margin: 0 }}>
               <ReguaDoFilme passo={e.passo} />
               <h1 className="ff-titulo">{e.titulo}</h1>
@@ -15664,8 +15704,9 @@ export default function GenerateClient({
               {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
             </div>
           ) })()}
-          <p className="ff-linha"><span className="ff-giro" aria-hidden="true" />{phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'}</p>
+          <p className="ff-linha"><span className="ff-giro" aria-hidden="true" />{voltandoACaixa ? 'Taking you back to it…' : phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'}</p>
           <CortinaSaida key={phase} />
+          {phase === 'idle' && <NadaAndando parado={() => autoAnalyzeKeyRef.current !== null && !resumedRenderRef.current && !deSaidaRef.current} sair={() => { deSaidaRef.current = false; irParaACaixa(caixaDoPedidoRef.current ?? guardarParaACaixa(prompt)) }} />}{/* SAIDA-DA-PAREDE-2712 */}
         </div>
         {fluxoA && <LugarDoAviso />}
       </main>
@@ -16579,7 +16620,7 @@ export default function GenerateClient({
             filmeGratisDespachoRef.current = { at: Date.now(), started: false, analisou: false, segundos: segundosDoFilme, pedido }
             setFilmeGratisTick((t) => t + 1)
           }}
-          onClose={() => setShowUpgradeModal(false)}
+          onClose={fecharParede}
           onSaldoNovo={continuarComSaldoNovo}
         />
       )}
@@ -24375,6 +24416,7 @@ function UpgradeModal({
   // them) as a guard. Their own launcher, separate from the plan rows above.
   const siteNovoActive = useSiteNovoActive()
   const topupCheckout = useCheckoutLaunch('generate_upgrade_modal_topup')
+  const fechar = () => { if (topupCheckout.pending === null) onClose() } // SAIDA-DA-PAREDE-2712 — a recarga está abrindo: fechar agora tiraria a pessoa do pagamento
   // KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 — impressao REAL da oferta: dispara
   // na montagem do modal e so quando ela vai mesmo ser pintada. Fica aqui, e
   // nao no pai, porque o modal tem mais de um caminho de abertura e o placar
@@ -24612,7 +24654,7 @@ function UpgradeModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="upgrade-modal-title"
-      onClick={onClose}
+      onClick={fechar}
       style={{
         position: 'fixed',
         inset: 0,
@@ -25202,7 +25244,7 @@ function UpgradeModal({
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={fechar}
           style={{
             display: 'block',
             margin: '16px auto 0',
