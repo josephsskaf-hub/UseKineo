@@ -11,7 +11,9 @@ const read = 'lib/admin/film15Receipts0212.ts'
 const modeDeclaration = /(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(off|internal|public)'/
 assert.match(readFileSync(flag, 'utf8'), modeDeclaration, 'the real release mode has an explicit declaration')
 assert.equal(createOfflineLoader()(flag).FILME_15S_SEM_H3_0212, 'public', 'this junction must use the approved public default')
-const oldShort = 'Short films are available on MiniMax H3 Turbo, Kling 4.0, MiniMax H3 and Seedance 2.5; pick 35 s for this engine.'
+// MOTOR-INTERNO-2712 (d644e42f8). Disabling the 15 s badge must not
+// restore retired providers in the fallback. Historical receipts stay intact.
+const fallbackShort = 'Short films are available on Standard (Gemini Omni Flash 1.2) and Kling 4.0. Pick 35 s for this engine.'
 function checkOffer(mode, change) {
   const load = createOfflineLoader({ source: (file, text) => {
     if (file === flag) text = text.replace(modeDeclaration, (_, assignment) => assignment + "'" + mode + "'")
@@ -44,6 +46,7 @@ function checkOffer(mode, change) {
   for (const seconds of [15, 30, 35, 45, 60]) for (const aspect of ['9:16', '16:9', '1:1']) {
     assert.equal(standardFilm15Offer(seconds, aspect), mode === 'public' && seconds === 15 && aspect === '9:16' ? expected : null)
   }
+  assert.doesNotMatch(duration.ONLY_SEEDANCE_15S_MESSAGE + duration.SEEDANCE_DURATION_NOT_OFFERED_MESSAGE, /MiniMax|H3|Seedance 2\.5/i)
   if (mode === 'public') {
     assert.doesNotMatch(retirement.message + duration.ONLY_SEEDANCE_15S_MESSAGE, /MiniMax|H3 Turbo/i)
     assert.ok(duration.ONLY_SEEDANCE_15S_MESSAGE.includes(expected))
@@ -52,7 +55,9 @@ function checkOffer(mode, change) {
     assert.equal(retirement.alternative.label, 'Standard')
     assert.equal(retirement.alternative.key, legacyRetirement.alternative.key)
   } else {
-    assert.equal(duration.ONLY_SEEDANCE_15S_MESSAGE, oldShort)
+    assert.equal(duration.ONLY_SEEDANCE_15S_MESSAGE, fallbackShort)
+    assert.match(duration.SEEDANCE_DURATION_NOT_OFFERED_MESSAGE, /^Standard films \(Gemini Omni Flash 1\.2\) are /)
+    assert.match(duration.SEEDANCE_DURATION_NOT_OFFERED_MESSAGE, /Nothing was charged\.$/)
     assert.equal(retirement, legacyRetirement)
   }
 }
