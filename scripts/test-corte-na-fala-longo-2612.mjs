@@ -11,7 +11,9 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const BLOCO = 'lib/cinematic/omniMultiBloco0612.ts', PLANO = 'lib/cinematic/falaXImagemBlocos0912.ts', LONGO = 'lib/cinematic/corteNaFalaLongo2612.ts', VOZ = 'lib/vozDoFilmeLongo2612.ts', DESP = 'lib/cinematic/omniMultiBlocoDespacho0612.ts', ENSAIO = 'lib/cinematic/omniMultiBlocoRota0612.ts', TEMPO = 'lib/cinematic/tempoDoAutor2612.ts'
 const ROTA = 'app/api/generate-video-cinematic/route.ts', MONTAGEM = 'app/api/compose/route.ts', TELA = 'app/(dashboard)/generate/GenerateClient.tsx'
 const lf = t => t.replace(/\r\n/g, '\n'), le = arq => lf(readFileSync(arq, 'utf8'))
-const mundo = (mocks, mudar) => createOfflineLoader({ mocks: { '@fal-ai/client': { fal: {} }, ...mocks }, globals: { setTimeout, clearTimeout }, source: (rel, t) => (mudar[rel] ? mudar[rel](lf(t)) : t) })
+// As peças do fim do filme têm chave própria ('off' | 'casa' | 'public'), e esta peça as lê. As provas abaixo separam a casa do cliente: valem com as chaves em 'casa', seja qual for a do repositório; (k) prova o 'public'
+const poe = (t, modo) => t.replace(/((?:FOLGA_NO_FIM|ORDEM_DO_FIM|BLOCO_PERDIDO|FIM_DA_VOZ)_2612: Modo\w+ = )'(?:off|casa|public)'/, `$1'${modo}'`)
+const mundo = (mocks, mudar, modo = 'casa') => createOfflineLoader({ mocks: { '@fal-ai/client': { fal: {} }, ...mocks }, globals: { setTimeout, clearTimeout }, source: (rel, t) => (mudar[rel] ? mudar[rel](lf(t)) : poe(t, modo)) })
 // a montagem de verdade e tudo o que esta peça só usa: carregado uma vez; cada contraprova recarrega só os sete arquivos da peça
 const real = mundo({}, {}), PECA = [BLOCO, PLANO, LONGO, VOZ, DESP, ENSAIO, TEMPO], prontos = {}
 for (const arq of PECA) for (const [, s] of le(arq).matchAll(/ from '((?:@\/|\.)[^']+)'/g)) { const alvo = (s.startsWith('.') ? path.posix.join(path.posix.dirname(arq), s) : s.slice(2)) + '.ts'; if (!PECA.includes(alvo)) prontos[s] = real(alvo) }
@@ -276,6 +278,16 @@ async function provaDaRota(p, mod, { fontes }) {
   if (!r.includes('...(autorMarcouTempo2612 ? { tempo_do_autor: true } : {})')) p.push('(j) o filme não registra que o tempo era do autor')
   if (!r.includes('despachoMultiBloco0612.corteNaFala2612) Object.assign(response, vozDoLongo2612.assinada() ?? {})') || !r.includes('voz: vozDoLongo2612.relato(), ')) p.push('(i) a voz medida não vai assinada, ou o filme não registra o que houve')
 }
+
+// (k) as peças do fim abertas a todos: a conta da voz do cliente é a mesma da casa, em toda língua, e o filme montado também
+{ const abertas = mundo({}, {}, 'public'), Vp = abertas(VOZ), Vc = real(VOZ), Cp = abertas('lib/compose.ts'), difs = []
+  for (const lingua of ['en', 'pt']) for (const alvoSegundos of [30, 45, 60]) for (const f of [0.8, 0.95, 0.985, 1, 1.02, 1.1, 1.3]) {
+    const a = { segundos: alvoSegundos * f, alvoSegundos, lingua, velocidade: 1, persona: 1 }, blocos = Array(alvoSegundos / 15).fill(15), conta = (V, casa) => [V.ritmoNaMontagem2612({ ...a, casa }), String(V.vozNaImagem2612({ ...a, casa }, blocos))]
+    if (!igual(conta(Vp, false), conta(Vc, true)) || !igual(conta(Vp, false), conta(Vp, true))) difs.push([lingua, alvoSegundos, f, conta(Vp, false), conta(Vc, true)])
+  }
+  const filme = (C, casa) => { const falas = CARTA.map(c => c.join(' ')), blocos = [falas.slice(0, 2).join(' '), falas.slice(2).join(' ')]; return C.buildCreatomateSource({ clipUrls: ['https://cdn.example/b0.mp4', 'https://cdn.example/b1.mp4'], clipSeconds: [15, 15], clipSpeech: { narrationWords: texto.split(' '), wordStarts: K.kling25SceneWordStarts(texto, blocos) }, whisperWords: CARTA_VOZ, voiceoverUrl: 'https://cdn.example/v.mp3', voiceoverScript: texto, sceneCaptions: ['x', 'x'], duration: 30, aspect: '9:16', quality: 'cinematic_ai', realAudioDuration: 29.74, kling4TrialEngine: null, omniMultiBloco: true, fimDaCasa2612: casa }) }
+  if (!igual(filme(Cp, false), filme(C, true)) || igual(filme(C, false), filme(C, true))) difs.push('a montagem')
+  if (difs.length) { console.error('FALHOU\n(k) com as peças abertas, o cliente não tem a conta da casa: ' + JSON.stringify(difs).slice(0, 600)); process.exit(1) } }
 
 const erros = await problemas()
 if (erros.length) { console.error('FALHOU\n' + erros.join('\n')); process.exit(1) }
