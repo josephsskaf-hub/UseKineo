@@ -15,7 +15,7 @@ const CONTA = 'lib/billing/cotaDoPeriodo2612.ts', BUSINESS = 'lib/billing/trocaB
 const fora = { message: 'timeout' }, tentos = (n) => { let k = 0; return () => (k++ < n ? fora : null) }
 const soma = (m) => m.eventos.map((e) => e.metadata.credits_delta)
 /** O mesmo mundo de novo, com outra conta: a rota não guarda nada. */
-const zera = (m, plan, video_credits, metadata = {}) => { Object.assign(m.perfil, { plan, video_credits, stripe_subscription_id: 'sub_1' }); m.sub.metadata = { supabase_user_id: U, tier: plan, ...metadata }; m.eventos.length = 0; m.pedidos.length = 0 }
+const zera = (m, plan, video_credits, metadata = {}) => { Object.assign(m.perfil, { plan, video_credits, stripe_subscription_id: 'sub_1' }); m.sub.metadata = { supabase_user_id: U, tier: plan, ...metadata }; m.sub.items.data[0].price.unit_amount = m.L('lib/checkoutPricing.ts').TIER_PRICES[plan].usd; m.eventos.length = 0; m.pedidos.length = 0 }
 /** Pergunta e clica: a prévia não muda nada, e diz o que o clique dá. */
 const troca1 = async (m, tier) => {
   const antes = m.perfil.video_credits, estado = JSON.stringify([m.perfil, m.sub, m.pedidos.length, m.eventos.length]), p = await m.previa(tier); assert.equal(p.status, 200, JSON.stringify(p.body)); assert.equal(JSON.stringify([m.perfil, m.sub, m.pedidos.length, m.eventos.length]), estado, 'a prévia só lê')
