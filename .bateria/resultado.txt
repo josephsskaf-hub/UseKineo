@@ -1,0 +1,36 @@
+execucao 52057396003 · tipos failure · montagem success
+
+## RESUMO
+total 123 · verdes 117 · novos 0 · vermelhos nos dois 6 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs carimbo
+node scripts/test-support/com-relogio-2701.mjs test-compra-sem-login-2026-10-06.mjs
+node scripts/test-support/com-relogio-2701.mjs test-temporada-telas-2612.mjs
+node scripts/test-support/com-relogio-2701.mjs test-cartao-recusado-0111.mts
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs montagem
+node scripts/test-support/com-relogio-2701.mjs test-ficha-fiel-2612.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+node scripts/test-support/com-relogio-2701.mjs test-compra-sem-login-2026-10-06.mjs
+   ✗ interruptor desligado = caminho de hoje — desligado: status #, esperava #
+   ✗ interruptor desligado = caminho de hoje — desligado: redirect mudou ()
+   ✗ interruptor desligado = caminho de hoje — desligado: eventos []
+   ✗ interruptor desligado = caminho de hoje — desligado: dono/sessão do evento mudou
+   ✗ sessão de convidado (EUA) — sessão de convidado (EUA): lançou TypeError: Cannot read properties of undefined (reading 'find') |     at sGuestSession (scripts/test-compra-sem-login-#-#-#.mjs:#:#) |     at async run (scr
+   ✗ moeda e preço = caminho logado — EUA Creator mensal: faltou uma das sessões
+   ✗ moeda e preço = caminho logado — Brasil por IP: faltou uma das sessões
+   ✗ moeda e preço = caminho logado — Brasil por idioma: faltou uma das sessões
+   ✗ moeda e preço = caminho logado — Índia (INR na vitrine nunca; USD no caixa): faltou uma das sessões
+   ✗ moeda e preço = caminho logado — Brasil anual: faltou uma das sessões
+   ✗ moeda e preço = caminho logado — Autopilot EUA: faltou uma das sessões
+   ✗ moeda e preço = caminho logado — Autopilot Brasil: faltou uma das sessões
+
+## AUSENTES
+nenhum
