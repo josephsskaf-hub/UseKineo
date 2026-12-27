@@ -18741,7 +18741,7 @@ export default function GenerateClient({
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
               {embrulharEspera(<PremiereStage
                 surface="film"
-                notify={Boolean(initialUserId && generationAttemptRef.current)} /* AVISO-DE-PRONTO-2712 — quem sai, sai no primeiro minuto: o convite vem desde o começo */
+                notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
                 wait={pendingFilm ? renderWaitTimeOnly(renderWaitStageFootnoteForDuration(filmagemLenta ? null : duration, 'Usually ready in 5–10 minutes.')) : null}
                 canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}

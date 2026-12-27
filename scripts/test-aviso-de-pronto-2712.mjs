@@ -65,7 +65,7 @@ async function confere(a) {
   assert.match(a.palco, /Notification\.requestPermission\(\)\) as Perm[\s\S]{0,260}'premiere_notify_opted'[^\n]*\n\s+if \(next === 'granted'\) await inscrever\(true\)/)
   assert.match(a.palco, /if \(agora === 'granted'\) void inscrever\(false\)/)
   assert.equal(a.palco.split('Notification.requestPermission(').length, 2, 'a permissão só é pedida no clique da pessoa')
-  // A caixinha antes de gerar também inscreve, e só com o sim. O convite da espera vem desde o primeiro segundo.
+  // A caixinha antes de gerar também inscreve, e só com o sim. O convite da espera só vem depois que o pedido foi aceito (regra de 21/12).
   const marca = async (permissao, marcada = true) => {
     const feito = [], estados = []
     const quando = []
@@ -78,7 +78,7 @@ async function confere(a) {
     return feito
   }
   assert.deepEqual([await marca('granted'), await marca('denied'), await marca('default'), await marca('granted', false)], [['pede', 'inscreve'], ['pede'], ['pede'], []])
-  assert.match(a.tela, /notify=\{Boolean\(initialUserId && generationAttemptRef\.current\)\}/)
+  assert.match(a.tela, /notify=\{Boolean\(initialUserId && generationAttemptRef\.current && !pendingFilm\)\}/)
   // Uma inscrição só no site: a faixa antiga usa a mesma.
   assert.ok(a.faixa.includes("from '@/lib/inscricaoDoAviso2712'") && !/pushManager|serviceWorker\.register|VAPID/.test(a.faixa))
   assert.match(a.faixa, /if \(Notification\.permission === 'granted'\) \{[\s\S]{0,120}void inscreverAviso2712\(\)\n\s+return/)
@@ -178,7 +178,7 @@ const estraga = [
   ['a permissão antiga não inscreve', troca('palco', "    if (agora === 'granted') void inscrever(false)\n", '')],
   ['a caixinha pede e não inscreve', troca('caixinha', "if (permission === 'granted') void inscreverAviso2712()", '')],
   ['a caixinha inscreve sem o sim', troca('caixinha', "if (permission === 'granted') void inscreverAviso2712()", 'void inscreverAviso2712()')],
-  ['o convite chega tarde', troca('tela', 'notify={Boolean(initialUserId && generationAttemptRef.current)}', 'notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}')],
+  ['o convite promete antes do aceite', troca('tela', 'generationAttemptRef.current && !pendingFilm)}', 'generationAttemptRef.current)}')],
   ['a falha não chega à tela', troca('palco', 'setInscrito(ok)', 'setInscrito(true)')],
   ['confirma antes de o servidor guardar', troca('palco', '[inscrito, setInscrito] = useState(false)', '[inscrito, setInscrito] = useState(true)')],
   ['a faixa antiga volta a ter a própria inscrição', troca('faixa', 'void inscreverAviso2712()', 'void navigator.serviceWorker.register("/sw.js")')],
