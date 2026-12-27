@@ -92,9 +92,10 @@ export const CONVITE_AVISO_RECUSADO_KEY = 'kineo_notify_invite_declined_0912'
 
 export type PermissaoAviso = 'unsupported' | 'default' | 'granted' | 'denied'
 
-/** O que o convite mostra: o botão (só com permissão ainda não pedida e sem recusa), a confirmação, ou nada. */
-export function estadoDoConvite(perm: PermissaoAviso, recusou: boolean): 'convite' | 'ligado' | 'aba' | 'nada' {
-  if (perm === 'granted') return 'ligado'
+/** O que o convite mostra: o botão (só com permissão ainda não pedida e sem recusa), a confirmação, ou nada.
+ *  semInscricao: a permissão existe, mas o servidor não tem para onde avisar. Aí vale só o que a aba faz sozinha. */
+export function estadoDoConvite(perm: PermissaoAviso, recusou: boolean, semInscricao = false): 'convite' | 'ligado' | 'aba' | 'nada' {
+  if (perm === 'granted') return semInscricao ? 'aba' : 'ligado'
   if (perm === 'unsupported' || perm === 'denied') return 'aba'
   return recusou ? 'nada' : 'convite'
 }

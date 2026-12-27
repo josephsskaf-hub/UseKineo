@@ -17,6 +17,17 @@ export function emailFilme2412Ligado(email: string | null | undefined, modo: Ema
   return modo === 'all' || (modo === 'internal' && contaDaCasaExata(email))
 }
 
+// AVISO-CURTO-2712 — o aviso só com o filme: o quadro, o nome e o botão. Ensaio na conta da casa: antes de valer para cliente, o pacote de
+// postagem precisa de um lugar na tela do filme. 'off' = o e-mail com os blocos, como antes.
+export const AVISO_CURTO_2712: EmailFilme2412Modo = 'internal'
+export const AVISO_CURTO_2712_VERSAO = 'aviso_curto_2712_v1'
+/** Quem assina segue com o próximo episódio e o saldo no e-mail; a conta da casa entra no ensaio mesmo assinando. */
+export function avisoCurto2712Ligado(email: string | null | undefined, assinante: boolean, modo: EmailFilme2412Modo = AVISO_CURTO_2712): boolean {
+  if (!emailFilme2412Ligado(email)) return false
+  return modo === 'internal' ? contaDaCasaExata(email) : modo === 'all' && !assinante
+}
+const CONVITE_CURTO = 'Something off in this film? Just reply to this email and tell us.'
+
 const html = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const endereco = (raw: string | null | undefined) => (raw && /^https:\/\/[^\s"'<>]+$/.test(raw) ? raw : null)
 
@@ -42,8 +53,11 @@ export function emailFilme2412(input: {
   /** Os blocos de hoje, prontos, na ordem de hoje. null = não deu para separar: vai o e-mail de hoje. */
   depois: string | null
   depoisTexto?: string
+  /** AVISO-CURTO-2712 — no lugar dos blocos de hoje, uma linha para responder. `rodape`: o que a lei pede em quem envia pelo cron. */
+  curto?: boolean
+  rodape?: string
 }): EmailFilme2412 | null {
-  if (!videoIdValido(input.videoId) || input.depois === null) return null
+  if (!videoIdValido(input.videoId) || (input.depois === null && !input.curto)) return null
   // O mesmo nome que a pessoa vê na Library. Vazio = o filme não tem nome de verdade, e nada é inventado.
   const nome = nomeDoFilme({ title: input.title ?? '', topic: input.topic }).replace(/\s+/g, ' ').trim()
   const href = emailFilmeHref(input.appUrl, input.videoId, null, EMAIL_FILME_2412_DESTINO)
@@ -52,7 +66,7 @@ export function emailFilme2412(input: {
   const titulo = nome || 'Your film'
   return {
     subject: nome ? `Your film is ready: ${nome}` : 'Your film is ready to watch',
-    text: `${nome ? `Your film is ready: ${nome}` : 'Your film is ready.'}\n\nWatch your film: ${href}\n${arquivo ? `Download the file: ${arquivo}\n` : ''}${input.depoisTexto ?? ''}`,
+    text: `${nome ? `Your film is ready: ${nome}` : 'Your film is ready.'}\n\nWatch your film: ${href}\n${arquivo ? `Download the file: ${arquivo}\n` : ''}${input.curto ? `\n${CONVITE_CURTO}\n` : input.depoisTexto ?? ''}`,
     html: `
 <div style="background:#050607;padding:28px 16px;">
   <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#eef1f3;line-height:1.5;">
@@ -62,7 +76,7 @@ export function emailFilme2412(input: {
     <h1 dir="auto" style="margin:0 0 20px;font-size:28px;line-height:1.15;font-weight:700;color:#eef1f3;">${html(titulo)}</h1>
     <a href="${html(href)}" style="display:inline-block;background:#f5b46a;color:#14100a;text-decoration:none;padding:15px 30px;border-radius:999px;font-size:17px;font-weight:700;">Watch your film</a>${arquivo ? `
     <p style="margin:14px 0 0;font-size:14px;color:#9aa3a9;">or <a href="${html(arquivo)}" style="color:#cfd5d9;">download the file</a></p>` : ''}
-    <div style="margin-top:26px;">${input.depois}</div>
+    <div style="margin-top:26px;">${input.curto ? `<p style="margin:0;font-size:14px;color:#9aa3a9;">${CONVITE_CURTO}</p>${input.rodape ?? ''}` : input.depois}</div>
   </div>
 </div>`,
   }

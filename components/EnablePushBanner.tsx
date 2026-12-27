@@ -10,21 +10,12 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { isFocusedWorkspace } from '@/lib/ui/workspaceFocus'
-import { VAPID_PUBLIC_KEY } from '@/lib/pushPublicKey' // KINEO-HOME-RAPIDA-2512
+import { inscreverAviso2712 } from '@/lib/inscricaoDoAviso2712' // AVISO-DE-PRONTO-2712 — a inscrição mora em um lugar só
 
 const DISMISS_KEY = 'sfai_push_dismissed_at'
 const DISMISS_DAYS = 14
 // KINEO-AVISOS-ANTIGOS-0511 [fundador 05/11: "tira esses avisos tb, muito antigos"] — o cartão não aparece mais. Fica só o trabalho silencioso: quem já autorizou continua inscrito. Pedir aviso segue no botão "Ping me when it's ready" da espera do filme.
 const CARTAO_DO_PUSH_LIGADO = false as boolean
-
-function urlBase64ToUint8Array(base64: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64.length % 4)) % 4)
-  const b64 = (base64 + padding).replace(/-/g, '+').replace(/_/g, '/')
-  const raw = atob(b64)
-  const arr = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i)
-  return arr
-}
 
 function recentlyDismissed(): boolean {
   try {
@@ -34,24 +25,6 @@ function recentlyDismissed(): boolean {
   } catch {
     return false
   }
-}
-
-async function subscribeAndSave(): Promise<boolean> {
-  const reg = await navigator.serviceWorker.register('/sw.js')
-  await navigator.serviceWorker.ready
-  let sub = await reg.pushManager.getSubscription()
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as unknown as ArrayBuffer,
-    })
-  }
-  const res = await fetch('/api/push/subscribe', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(sub.toJSON()),
-  })
-  return res.ok
 }
 
 export default function EnablePushBanner() {
@@ -70,7 +43,7 @@ export default function EnablePushBanner() {
 
     if (Notification.permission === 'granted') {
       // Keep the subscription fresh, invisibly.
-      subscribeAndSave().catch(() => {/* best-effort */})
+      void inscreverAviso2712()
       return
     }
     if (Notification.permission === 'default' && !recentlyDismissed()) {
@@ -90,7 +63,7 @@ export default function EnablePushBanner() {
     try {
       const perm = await Notification.requestPermission()
       if (perm === 'granted') {
-        await subscribeAndSave()
+        await inscreverAviso2712()
         setShow(false)
       } else {
         dismiss()

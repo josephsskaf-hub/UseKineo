@@ -8,7 +8,7 @@ export const NOME_MAXIMO = 60
 const GENERICO = /^(?:(?:your|my|the|a|new|latest|first|untitled|kineo|ai|short|meu|minha|novo|mi|nuevo)\s+)*(?:untitled|film|filme|video|vídeo|cartoon|movie|short|story|episode|project|clip|película)s?\s*#?\s*\d*$/i
 /** Restos de roteiro e de pedido que não fazem parte da história. */
 const MARCAS = /\[[^\]]*\]|https?:\/\/\S+|[*_#`]+/g
-const ETIQUETA = /^\s*(?:hook|scene\s*\d*|title|topic|idea|prompt|script|narrator|voiceover|micro[\s-]?reward\s*\d*|escalation|payoff)\s*[:\-–—]\s*/i
+const ETIQUETA = /^\s*(?:hook|scene\s*\d*|title|topic|idea|prompt|script|narrator|voiceover|micro[\s-]?reward\s*\d*|escalation|payoff)(?:\s*\(\s*\d{1,3}[^()]{0,20}\))?\s*[:\-–—]\s*/i
 const PEDIDO = /^(?:please\s+)?(?:create|make|generate|produce|write|crie|faça|gere|crea|haz|genera)\s+(?:me\s+)?[^.!?\n]{0,70}?\b(?:about|showing|where|in which|of|sobre|de|donde|onde)\s+(?=\S)/i
 
 /** Palavrinha pendurada no fim do corte. */

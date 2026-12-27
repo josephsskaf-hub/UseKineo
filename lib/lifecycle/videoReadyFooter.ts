@@ -32,6 +32,7 @@ import { trialEntryFeeLabel, trialMonthlyAfterLabel } from '@/lib/lifecycle/tria
 import { filmsPerPlan, filmNoun, sanitizeFilmCost } from '@/lib/lifecycle/trialFilmPlans'
 import { buildSeriesContinuationEmailUrl, normalizeSeriesSeed, type SeriesContinuationSource } from '@/lib/seriesContinuation'
 import { SEEDANCE_SHORT_FILM_CREDITS, videosForCredits } from '@/lib/marketingPrice'
+import { nomeDoFilme } from '@/lib/library/filmName2312' // AVISO-DE-PRONTO-2712
 import type { VendaDoFilme } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
 // sprint16h-e W (27/09/2026) — Studio Ads no rodape do assinante: a lista de
 // planos e a MESMA do portao (lib/ads/access.ts), o interruptor e o custo vem
@@ -125,7 +126,7 @@ function episodeTwoHtml(
     utm_medium: 'email',
     utm_campaign: campaign,
   })
-  return `<p style="margin:18px 0 0"><a href="${esc(url)}" style="display:block;background:#1f1f23;border:1px solid #2a2a30;border-left:4px solid #2997ff;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 16px;border-radius:8px;">Episode 2: ${esc(tema)} &rarr;</a></p>`
+  return `<p style="margin:18px 0 0"><a href="${esc(url)}" style="display:block;background:#1f1f23;border:1px solid #2a2a30;border-left:4px solid #2997ff;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 16px;border-radius:8px;">Episode 2: ${esc(nomeDoFilme({ title: '', topic }) || 'your next film')} &rarr;</a></p>`
 }
 
 function creditsLeftLine(n: number | null): string {
