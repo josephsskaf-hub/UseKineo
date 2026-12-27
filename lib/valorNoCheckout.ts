@@ -15,7 +15,8 @@ import { creditosDoPlano, type RegraDoCredito } from './credits/regraDoCredito27
 import { TIER_PRICES, type CheckoutTier } from './checkoutPricing'
 import { buildCheckoutValueContext, checkoutPlanLine, type CheckoutValueContextInput } from './growth/checkoutValueContext'
 import { engineLabelFor } from './engineLabel'
-import { H3_TURBO_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME } from './engineLaunch' // KINEO-MOTORES-LIMPOS-0212
+import { STANDARD_FILM_NAME } from './seo/citacoesRotina1711'
+import { PREMIUM_FILM_ENGINE_OFFER_NAME } from './engineLaunch' // KINEO-MOTORES-LIMPOS-0212
 import { KLING4_PAID_LIVE } from './kling4PaidPolicy'
 import { kling4PaidCredits } from './kling4PaidPricing' // KINEO-MOTORES-LIMPOS-0212
 
@@ -82,12 +83,12 @@ export function filmsLikeThisMath(value: FilmsLikeThis | null): string | null {
 export type PlanFinderEngine = 'seedance' | 'kling' | 'cinematic'
 export interface PlanFinderEngineOption { key: PlanFinderEngine; quality: Quality; label: string; hint: string }
 
-/** As estradas que o público vê (Seedance 1.5 · Kling 4.0), do custo menor ao maior. KINEO-MOTORES-SAEM-0511: saiu o Kling 2.5. */
+/** As estradas que o público vê (Standard · Kling 4.0), do custo menor ao maior. KINEO-MOTORES-SAEM-0511: saiu o Kling 2.5. */
 export const PLAN_FINDER_ENGINES: readonly PlanFinderEngineOption[] = [
-  { key: 'seedance', quality: 'cinematic_ai', label: H3_TURBO_PUBLIC ? 'MiniMax H3 Turbo' : 'Seedance 1.5', hint: 'AI scenes · best value' }, // KINEO-MOTORES-LIMPOS-0212
+  { key: 'seedance', quality: 'cinematic_ai', label: STANDARD_FILM_NAME, hint: 'AI scenes · best value' }, // KINEO-MOTORES-LIMPOS-0212
   { key: 'cinematic', quality: 'cinematic_hollywood', label: PREMIUM_FILM_ENGINE_OFFER_NAME, hint: 'top cinematic' }, // KINEO-MOTORES-LIMPOS-0212: cliente nunca lia process.env.KLING4_PAID_LIVE
 ]
-/** Durações do filme padrão (MiniMax H3 Turbo: 15/35/60/90). */
+/** Durações do filme padrão no simulador. */
 export const PLAN_FINDER_LENGTHS: readonly number[] = [15, 35, 60, 90]
 /** Durações do Kling 4.0 pago (kling4PaidCredits: 15/30/60; 35 e 90 não existem no Kling 4.0). */
 export const KLING4_PLAN_FINDER_LENGTHS: readonly number[] = [15, 30, 60]

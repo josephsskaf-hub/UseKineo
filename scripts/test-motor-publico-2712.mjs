@@ -57,11 +57,44 @@ for (const example of ['MiniMax H3 Turbo · 35 credits per 60-second film','Stan
 assert.doesNotMatch('Made with MiniMax H3 Turbo',forbidden)
 for (const p of INTENT_PAGES) assert.doesNotMatch(JSON.stringify(p),forbidden,intentPagePath(p.slug))
 assert.ok(INTENT_PAGES.some(p=>p.slug.includes('faceless')))
-for(const dir of ['app','components','lib/growth','lib/seo']) {
+// Também conferir a fonte das páginas /vs. Um preço entre "uses" e
+// "with" pode esconder a volta do nome legado da expressão geral.
+function checkComparisonCopy(src) {
+  const publicLines = src.split('\n').filter(line => !line.trimStart().startsWith('//')).join('\n')
+  assert.doesNotMatch(publicLines, /\bMiniMax\s+H3(?:\s+(?:Turbo|Max))?\b/i, 'lib/comparisons.ts')
+  assert.match(publicLines, /A 60-second Standard film uses \$\{KINEO_SEEDANCE_COST\} credits with \$\{STANDARD_FILM_NAME\}/)
+}
+const comparisons = read('lib/comparisons.ts')
+checkComparisonCopy(comparisons)
+const wrongEngine = comparisons.replace('credits with $' + '{STANDARD_FILM_NAME}', 'credits with MiniMax H3 Turbo')
+assert.notEqual(wrongEngine, comparisons)
+assert.throws(() => checkComparisonCopy(wrongEngine), { code: 'ERR_ASSERTION' })
+// A lista é restrita às duas funções que precisam reconstituir o
+// nome de filmes antigos. Uma exceção nunca libera um arquivo inteiro.
+const oldLabelLines = new Set([
+  "lib/durationByEngine.ts:if (k === 'h3_max_turbo') return 'MiniMax H3 Turbo'",
+  "lib/enginePlanGate.ts:return 'MiniMax H3'",
+  "lib/enginePlanGate.ts:return 'MiniMax H3 Max'",
+  "lib/durationByEngine.ts:if (k === 'h3' || k === 'cinematic_h3') return 'MiniMax H3'",
+  "lib/durationByEngine.ts:if (k === 'h3max' || k === 'cinematic_h3max') return 'MiniMax H3 Max'",
+])
+const newOfferFiles = new Set(['lib/credits/creditMinutes.ts','lib/enginePlanGate.ts','lib/valorNoCheckout.ts','lib/durationByEngine.ts','lib/comparisons.ts'])
+const seen = new Set()
+function checkLine(file, line) {
+  if (/^\s*(?:\/\/|\*|\/\*)/.test(line) || !/MiniMax\s+H3/i.test(line)) return
+  const key = file+':'+line.split(' //')[0].trim()
+  if (oldLabelLines.has(key)) { seen.add(key); return }
+  assert.ok(!newOfferFiles.has(file), key)
+  assert.doesNotMatch(line,forbidden,file)
+}
+for (const dir of ['app','components','lib']) {
   for (const f of readdirSync(dir,{recursive:true})) {
-    if (!/\.tsx?$/.test(f) || /(^|[/\\])(?:api|admin|\(dashboard\))[/\\]/.test(f)) continue
-    const src = read(dir+'/'+f)
-    for (const line of src.split('\n')) if (!line.trim().startsWith('//') && line.includes('MiniMax H3')) assert.doesNotMatch(line,forbidden,dir+'/'+f)
+    if (!/\.tsx?$/.test(f) || (dir==='app' && /(^|[/\\])(?:api|admin|\(dashboard\))[/\\]/.test(f))) continue
+    const file=dir+'/'+f.replaceAll('\\','/')
+    for (const line of read(file).split('\n')) checkLine(file,line)
   }
 }
+assert.deepEqual(seen,oldLabelLines)
+for(const f of newOfferFiles) assert.throws(()=>checkLine(f,"label: 'MiniMax H3 Turbo'"),{code:'ERR_ASSERTION'})
+assert.throws(()=>checkLine('lib/otherModule.ts',"Choose MiniMax H3"),{code:'ERR_ASSERTION'})
 console.log('Standard, archives, calculators, localized copy, API and '+INTENT_PAGES.length+' intent pages OK')

@@ -11,7 +11,6 @@ export interface EngineMinutes { quality: Quality; label: string; creditsPerMinu
 export const MINUTE_ENGINES: ReadonlyArray<{ quality: Quality; label: string }> = [
   { quality: 'fast', label: 'Kineo 1' },
   { quality: 'cinematic_ai', label: STANDARD_FILM_NAME },
-  { quality: 'cinematic_h3', label: 'MiniMax H3' }, // KINEO-MOTORES-SAEM-0511: saem Kling 2.5 e Veo 3.1
   { quality: 'cinematic_hollywood', label: 'Kling 4.0' },
 ]
 
@@ -30,7 +29,7 @@ export function creditsToMinutes(credits: number, engines = MINUTE_ENGINES, regr
 // EXEMPLO muda: créditos e preços cobrados (inclusive a descrição da Stripe do passe de anúncios) seguem os mesmos.
 export function minutesLine(
   credits: number,
-  pick: Quality[] = ['cinematic_ai', 'cinematic_h3', 'cinematic_hollywood'], // KINEO-MOTORES-SAEM-0511
+  pick: Quality[] = ['cinematic_ai', 'cinematic_hollywood'], // Exemplos para novas compras, sem H3.
   format: (engine: EngineMinutes) => string = (e) => `${Number.isInteger(e.minutes) ? e.minutes : e.minutes.toFixed(1)} min of ${e.label}`,
   regra?: RegraDoCredito,
 ): string {

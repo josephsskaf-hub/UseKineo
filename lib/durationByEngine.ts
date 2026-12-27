@@ -146,10 +146,10 @@ export function checarDuracao(engine: string | null | undefined, seconds: number
 const verticalStandard15 = standardFilm15Offer(15, '9:16')
 export const ONLY_SEEDANCE_15S_MESSAGE = verticalStandard15
   ? `For Standard at 15 seconds in 9:16: ${verticalStandard15}. Some other engines also support short films; pick 35 s for this engine.`
-  : 'Short films are available on MiniMax H3 Turbo, Kling 4.0, MiniMax H3 and Seedance 2.5; pick 35 s for this engine.'
+  : `Short films are available on Standard (${STANDARD_FILM_NAME}) and Kling 4.0. Pick 35 s for this engine.`
 export const SEEDANCE_DURATION_NOT_OFFERED_MESSAGE = verticalStandard15
   ? `Standard films offer ${SEEDANCE_DURATIONS.join(', ')} seconds. Pick one of those. At 15 seconds in 9:16: ${verticalStandard15}. Nothing was charged.`
-  : `MiniMax H3 Turbo films are ${SEEDANCE_DURATIONS.join(', ')} seconds long; pick one of those. Nothing was charged.`
+  : `Standard films (${STANDARD_FILM_NAME}) are ${SEEDANCE_DURATIONS.join(', ')} seconds long; pick one of those. Nothing was charged.`
 /** Recusa de duração fora da tabela de um motor com duração curta (Kling 2.5, Veo, estrada hollywood). */
 export function duracaoNaoOferecidaMessage(engine: string | null | undefined): string {
   const tabela = supportedDurationsFor(engine)
