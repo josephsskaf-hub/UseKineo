@@ -4,7 +4,7 @@
 // /api/stripe/change-plan com Stripe/Supabase de mentira, a concessão do webhook (applyBusinessUpgradeGrant) com um
 // banco de mentira e o lado do cliente (lib/growth/planSwitch.ts) com um fetch de mentira — e lendo o que não roda fora
 // do servidor (readFileSync: o fio do webhook, o checkout, o /pricing e o /business):
-//   (1) SUBIDA (SUBIDA-MES-NOVO-2612, igual em todos os planos): a Stripe cobra hoje e o mês novo começa no dia ('always_invoice'
+//   (1) SUBIDA (SUBIDA-MES-NOVO-2612, igual em todos os planos): a Stripe cobra hoje e o mês novo começa no dia ('none'
 //       + billing_cycle_anchor 'now' + 'error_if_incomplete', chave de idempotência); cartão recusado = 402 e nada muda; a prévia
 //       não troca nada. Quanto cobra e o que dá: scripts/test-subida-mes-novo-2612.mjs;
 //   (2) CRÉDITOS e plano só com a fatura paga, juntos, pela função do banco grant_purchase_2612, na rota ou no aviso, uma vez
@@ -105,6 +105,7 @@ function makeSub(o = {}) {
     discount: o.discounted ? { id: 'di_welcome', coupon: { id: 'WELCOME20' } } : null,
     discounts: o.discounted ? ['di_welcome'] : [],
     current_period_start: PERIOD_START, current_period_end: PERIOD_END,
+    latest_invoice: { id: 'in_1', status: 'paid', billing_reason: 'subscription_create', lines: { data: [{ type: 'subscription', proration: false, amount: o.amount ?? 900, discount_amounts: [], period: { start: PERIOD_START, end: PERIOD_END }, price: { unit_amount: o.amount ?? 900, product: 'prod_plano' } }] } },
     metadata: { supabase_user_id: 'u1', tier: o.tier ?? 'starter', affiliate_system: 'kineo' },
     items: { data: [{ id: 'si_1', quantity: 1, discounts: o.discounted ? ['di_item'] : [], price: { id: 'price_cur', currency: o.currency ?? 'usd', unit_amount: o.amount ?? 900, recurring: { interval: o.interval ?? 'month' } } }] },
   }
@@ -124,10 +125,12 @@ function makeStripe(sub, o = {}) {
     products: {
       async search(params) { calls.push({ op: 'products.search', params: clone(params) }); return { data: [{ id: 'prod_house' }] } },
       async create(params) { calls.push({ op: 'products.create', params: clone(params) }); return { id: 'prod_new' } },
+      async retrieve(id) { return { id, active: true } },
     },
     invoices: {
-      async createPreview(params) { calls.push({ op: 'invoices.createPreview', params: clone(params) }); return { amount_due: 3700, total: 3700, lines: { data: [{ proration: true, period: { start: NOW_SEC, end: PERIOD_END } }, { proration: false, period: { start: NOW_SEC, end: NOW_SEC + 30 * 86400 } }] } } },
+      async createPreview(params) { calls.push({ op: 'invoices.createPreview', params: clone(params) }); return { amount_due: 3700, total: 3700, lines: { data: [{ type: 'invoiceitem', proration: false, amount: -400, period: { start: NOW_SEC, end: NOW_SEC }, price: null }, { type: 'subscription', proration: false, amount: 4100, period: { start: NOW_SEC, end: NOW_SEC + 30 * 86400 } }] } } },
     },
+    invoiceItems: { async list(params) { calls.push({ op: 'invoiceItems.list', params: clone(params) }); return { data: [] } } },
     subscriptionSchedules: {
       async create(params, opts) {
         calls.push({ op: 'schedules.create', params: clone(params), idempotencyKey: opts?.idempotencyKey ?? null })
@@ -171,7 +174,7 @@ async function runRoute(over, o) {
   const route = load('@/' + F.ROUTE)
   const res = o.method === 'GET'
     ? await route.GET()
-    : await route.POST({ json: async () => ((o.body.tier === 'business' || o.sobe) && !o.body.preview ? { charge: { minor: 3700, currency: o.sub?.currency ?? 'usd', period_end: PERIOD_END, at: NOW_SEC }, ...o.body } : o.body) }) // TROCA-SOBE-E-DESCE-2612 — a tela devolve a cobrança que a prévia mostrou
+    : await route.POST({ json: async () => ((o.body.tier === 'business' || o.sobe) && !o.body.preview ? { charge: { minor: 3700, currency: o.sub?.currency ?? 'usd', period_end: PERIOD_END, at: NOW_SEC, balance: o.credits }, ...o.body } : o.body) }) // TROCA-SOBE-E-DESCE-2612 — a tela devolve a cobrança que a prévia mostrou
   return { res, calls: stripe.calls, profile: db.row('profiles', 'u1'), events }
 }
 const callsOf = (calls, op) => calls.filter((c) => c.op === op)
@@ -195,7 +198,7 @@ async function runChecks(over = {}, verbose = false) {
   }
 
   // (1)(2)(3) a regra, executada
-  check(L.BUSINESS_UPGRADE_PRORATION === 'always_invoice', '(1) subida cobra a proration AGORA (always_invoice)')
+  check(L.BUSINESS_UPGRADE_PRORATION === 'none', '(1) subida: a Stripe não faz rateio (o desconto é uma linha nossa)')
   check(L.BUSINESS_UPGRADE_PAYMENT_BEHAVIOR === 'error_if_incomplete', '(1) subida: cartão recusado = a Stripe não aplica (error_if_incomplete)')
   check(L.BUSINESS_DOWNGRADE_PRORATION === 'none', '(3) descida sem rateio (nada devolvido, nada cobrado hoje)')
   check(L.businessSwitchDirection('starter', 'business') === 'upgrade' && L.businessSwitchDirection('pro', 'business') === 'upgrade', '(1) escada → business = subida')
@@ -251,7 +254,7 @@ async function runChecks(over = {}, verbose = false) {
   const upd = callsOf(up.calls, 'subscriptions.update')
   const p0 = upd[0]?.params
   check(up.res.status === 200 && up.res.body.ok === true && up.res.body.tier === 'business' && up.res.body.plan === 'business', '(1) subida responde ok (tier business)')
-  check(upd.length === 1 && p0.proration_behavior === 'always_invoice' && p0.billing_cycle_anchor === 'now' && p0.payment_behavior === 'error_if_incomplete' && Boolean(upd[0].idempotencyKey), '(1) Stripe: always_invoice + mês novo hoje + error_if_incomplete + chave de idempotência')
+  check(upd.length === 1 && p0.proration_behavior === 'none' && p0.billing_cycle_anchor === 'now' && p0.payment_behavior === 'error_if_incomplete' && Boolean(upd[0].idempotencyKey) && JSON.stringify(p0.add_invoice_items) === JSON.stringify([{ price_data: { currency: 'usd', product: 'kineo_plan_adjustment', unit_amount: -600 }, quantity: 1 }]), '(1) Stripe: sem rateio dela, o desconto (20 de 30 dias de US$ 9) no mesmo pedido, mês novo hoje, error_if_incomplete e chave de idempotência')
   check(p0 && p0.items[0].id === 'si_1' && p0.items[0].price_data.unit_amount === 8400 && p0.items[0].price_data.recurring.interval === 'month' && p0.metadata.tier === 'business' && p0.metadata.business_upgrade_from === 'starter' && p0.metadata.supabase_user_id === 'u1', '(1) item vira US$ 84/mês, metadata carimbada com a troca')
   check(up.profile.video_credits === up.res.body.credits && up.profile.video_credits === TC.business + 20, '(1)(2) com a fatura paga a rota entrega: a cota inteira do Business, e os 20 que não eram do plano ficam')
   check(up.profile.plan === 'business', '(1) plano vira business com a fatura da troca paga')
@@ -269,7 +272,7 @@ async function runChecks(over = {}, verbose = false) {
   check(upEv && upEv.metadata.ok === true && upEv.metadata.credits_delta === TC.business - TC.starter && upEv.metadata.new_month === true && upEv.metadata.charged_now_minor === 3700 && upEv.metadata.stripe_invoice_id === 'in_up', '(1) evento plan_changed: cobrado agora, mês novo e os créditos que entraram')
   const pv = await runRoute(over, { plan: 'pro', credits: 120, body: { tier: 'business', preview: true } })
   check(pv.res.status === 200 && pv.res.body.preview === true && pv.res.body.charged_now_minor === 3700 && pv.res.body.credits_today === TC.business - 120 && pv.res.body.renews_at === new Date((NOW_SEC + 30 * 86400) * 1000).toISOString(), '(1) prévia: cobrado agora (fatura de prévia), créditos e a nova data')
-  check(callsOf(pv.calls, 'subscriptions.update').length === 0 && callsOf(pv.calls, 'invoices.createPreview')[0]?.params?.subscription_details?.proration_behavior === 'always_invoice' && pv.profile.video_credits === 120 && pv.profile.plan === 'pro', '(1) prévia não troca nada')
+  check(callsOf(pv.calls, 'subscriptions.update').length === 0 && callsOf(pv.calls, 'invoices.createPreview')[0]?.params?.subscription_details?.proration_behavior === 'none' && pv.profile.video_credits === 120 && pv.profile.plan === 'pro', '(1) prévia não troca nada')
   const card = await runRoute(over, { plan: 'basic', credits: 90, body: { tier: 'business' }, stripe: { cardError: true } })
   check(card.res.status === 402 && card.res.body.error === 'payment_failed' && card.profile.plan === 'basic' && card.profile.video_credits === 90, '(1) cartão recusado: 402, plano e saldo intactos')
   const annual = await runRoute(over, { plan: 'pro', credits: 300, body: { tier: 'business' }, sub: { interval: 'year', amount: 46116 } })
@@ -297,7 +300,7 @@ async function runChecks(over = {}, verbose = false) {
   check(foreign.res.status === 409 && foreign.res.body.error === 'schedule_needs_support' && callsOf(foreign.calls, 'schedules.release').length === 0, '(3) Schedule alheio não é mexido (suporte)')
   const old = await runRoute(over, { plan: 'starter', credits: 60, sobe: true, body: { tier: 'pro' } })
   const oldUpd = callsOf(old.calls, 'subscriptions.update')[0]?.params
-  check(old.res.status === 200 && oldUpd?.proration_behavior === 'always_invoice' && oldUpd?.billing_cycle_anchor === 'now' && !('discounts' in oldUpd) && old.profile.plan === 'pro' && old.profile.video_credits === 60 + (TC.pro - TC.starter), '(1) Starter → Studio sobe pela mesma regra, e o desconto da pessoa fica')
+  check(old.res.status === 200 && oldUpd?.proration_behavior === 'none' && oldUpd?.billing_cycle_anchor === 'now' && !('discounts' in oldUpd) && old.profile.plan === 'pro' && old.profile.video_credits === 60 + (TC.pro - TC.starter), '(1) Starter → Studio sobe pela mesma regra, e o desconto da pessoa fica')
   const desce = await runRoute(over, { plan: 'pro', credits: 60, body: { tier: 'starter' }, sub: { tier: 'pro', amount: 3900 } })
   const desceUpd = callsOf(desce.calls, 'subscriptions.update')[0]?.params
   check(desce.res.status === 200 && desceUpd?.proration_behavior === 'create_prorations' && !('billing_cycle_anchor' in desceUpd) && desce.profile.plan === 'starter' && desce.profile.video_credits === 60, '(3) descida comum (Studio → Starter) segue a regra de antes')
@@ -387,8 +390,8 @@ function mutate(rel, from, to) {
 const MUTANTS = [
   ['subida mantém o cupom da assinatura', F.ROUTE, "        ...noPromotion, // Business sem promoção: cupom/código da assinatura sai na subida\n", '', /\(7\) subida para o Business remove/],
   ['subida mantém o desconto do item', F.ROUTE, "      quantity: 1,\n      ...noPromotion,\n", "      quantity: 1,\n", /\(7\) subida para o Business remove|\(7\) prévia sem desconto/],
-  ['prévia herda o desconto', F.ROUTE, "        ...noPromotion,\n        subscription_details:", "        subscription_details:", /\(7\) prévia sem desconto/],
-  ['subida volta ao rateio na próxima fatura', F.LIB, "export const BUSINESS_UPGRADE_PRORATION = 'always_invoice' as const", "export const BUSINESS_UPGRADE_PRORATION = 'create_prorations' as const", /\(1\) subida cobra|\(1\) Stripe: always_invoice/],
+  ['prévia herda o desconto', F.ROUTE, "        ...noPromotion,\n        ...(conta.linha ?", "        ...(conta.linha ?", /\(7\) prévia sem desconto/],
+  ['a Stripe também faz o rateio', F.LIB, "export const BUSINESS_UPGRADE_PRORATION = 'none' as const", "export const BUSINESS_UPGRADE_PRORATION = 'create_prorations' as const", /\(1\) subida: a Stripe não faz rateio|\(1\) Stripe: sem rateio/],
   ['cartão recusado deixa a troca pela metade', F.LIB, "export const BUSINESS_UPGRADE_PAYMENT_BEHAVIOR = 'error_if_incomplete' as const", "export const BUSINESS_UPGRADE_PAYMENT_BEHAVIOR = 'allow_incomplete' as const", /error_if_incomplete/],
   ['rota credita antes da fatura paga', F.ROUTE, "const answer = invoice?.status === 'paid' && upgrade ? await finishUpgrade(", "await input.admin.from('profiles').update({ video_credits: input.creditsBefore + input.ganha }).eq('id', userId)\n    const answer = invoice?.status === 'paid' && upgrade ? await finishUpgrade(", /não escreve video_credits|a rota entrega/],
   ['decisão aceita a fatura de outra troca', F.LIB, ' && elapsed <= 30 * 60 * 1000 + BUSINESS_UPGRADE_SKEW_MS', '', /fatura de outra troca/],

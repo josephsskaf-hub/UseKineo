@@ -106,7 +106,7 @@ const idOf = (v: unknown): string | null =>
 // faltar (id fixo + chave de idempotência). O ensaio pode criá-lo: é catálogo, sem preço e sem cobrança. Product da casa
 // arquivado = recusa (409): reativar é decisão de quem cuida do catálogo, não desta rota.
 const HOUSE_PRODUCT_PREFIX = 'kineo_plan_'
-const HOUSE_PRODUCT_NAMES: Record<string, string> = { starter: 'Kineo Starter', basic: 'Kineo Creator', pro: 'Kineo Studio' }
+const HOUSE_PRODUCT_NAMES: Record<string, string> = { starter: 'Kineo Starter', basic: 'Kineo Creator', pro: 'Kineo Studio', adjustment: 'Unused part of your previous plan' /* DESCONTO-DA-SUBIDA-2712 */ }
 type HouseProduct = { id: string; created: boolean }
 
 export async function houseProductFor(tier: string): Promise<HouseProduct | { inactive: true; id: string }> {
