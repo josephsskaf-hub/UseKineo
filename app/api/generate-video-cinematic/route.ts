@@ -192,7 +192,7 @@ import { FICHA_POR_PLANO_2011, fichaPorPlanoLigada, novaFichaCortada, guardarFic
 import { depoisDaResposta } from '@/lib/posResposta' // KINEO-SOMBRA-DO-ELENCO-2512
 import { ESTADOS_COM_CUSTO_2512, rodarSombra2512, SOMBRA_DO_ELENCO_2512, SOMBRA_DO_ELENCO_EVENTO_2512, type LinhaDaSombra2512 } from '@/lib/cinematic/sombraDoElenco2512' // KINEO-SOMBRA-DO-ELENCO-2512
 import { CENARIO_DO_ENSAIO_2612, lerCenario2612, promptDoLugarVazio2612, rostoDaIdade2612 } from '@/lib/cinematic/cenarioDoFalado2612' // KINEO-CENARIO-DO-FALADO-2612
-import { comHoraNaFoto2712, horaDoDiaLigada2712, lerHoras2712, relatoDaHora2712 } from '@/lib/cinematic/horaDoDia2712' // KINEO-HORA-DO-DIA-2712
+import { comHoraNaFoto2712, horaDoDiaLigada2712, lerHoraDoFilme2712, relatoDaHora2712 } from '@/lib/cinematic/horaDoDia2712' // KINEO-HORA-DO-DIA-2712
 import { comObjeto2512, comObjetoNaFoto2512, lerObjeto2512, objetoLigado2512, objetoNaFoto2612, opcoesDoObjeto2512, umSoNaCena2612, OBJETO_DA_HISTORIA_2512_VERSAO } from '@/lib/cinematic/objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512
 import { fotosDasCenasLigadas2512 } from '@/lib/cinematic/fotosDasCenas2512' // KINEO-FOTOS-DAS-CENAS-2512
 import type { PalavraDaVoz2612 } from '@/lib/cinematic/corteNaFala2612' // CORTE-NA-FALA-2612
@@ -8750,7 +8750,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const promptDoStillComFolhaAjuste: typeof promptDaFotoComFolha2612 = (cena, fichas, aspecto) => comFolhaNaFoto2612(cena, fichas.length, promptDaFotoComFolha2612(fotoFiel2612(cena, elencoDoPlano2612()), fichas, aspecto)) // antes do teto do pedido da foto: a ficha repetida empurrava a época para fora
     // KINEO-FOTOS-QUE-COMBINAM-2612 — a cena mostra o objeto e a folha dele saiu: a frase que diz o que é a última imagem. A ficha do objeto entra antes, pela cena; depois desta frase, toda cena citaria o objeto inteiro
     const comFolhaNaFoto2612 = (cena: string, pessoas: number, pedido: string): string => (folhaDoObjeto2612?.url && objeto2512 && objetoNaFoto2612(cena, objeto2512) ? fotoComFolhaDoObjeto2612(comObjetoNaFoto2512(pedido, objeto2512), objeto2512, pessoas) : pedido)
-    const visualParaImagemOuReserva = (texto: string, cena?: number /* KINEO-HORA-DO-DIA-2712 — só a foto de uma cena leva hora; a folha do personagem não */) => { const limpo2612 = papelVisual2411?.(texto, Infinity) ?? texto, limpo = typeof fotoFiel2612 === 'function' ? fotoFiel2612(textoDaIdeia2612(limpo2612), elencoDoPlano2612()) : limpo2612; const comObjeto = typeof objeto2512 !== 'undefined' && objeto2512 ? comObjetoNaFoto2512(limpo, objeto2512) : limpo; return cena === undefined ? comObjeto : comHoraNaFoto2712(comObjeto, horas2712?.[cena]) } // KINEO-OBJETO-DA-HISTORIA-2512
+    const visualParaImagemOuReserva = (texto: string, cena?: number /* KINEO-HORA-DO-DIA-2712 — só a foto de uma cena leva hora; a folha do personagem não */) => { const limpo2612 = papelVisual2411?.(texto, Infinity) ?? texto, limpo = typeof fotoFiel2612 === 'function' ? fotoFiel2612(textoDaIdeia2612(limpo2612), elencoDoPlano2612()) : limpo2612; const comObjeto = typeof objeto2512 !== 'undefined' && objeto2512 ? comObjetoNaFoto2512(limpo, objeto2512) : limpo; return cena === undefined ? comObjeto : comHoraNaFoto2712(comObjeto, horas2712, cena, classicScenePrompts) } // KINEO-OBJETO-DA-HISTORIA-2512
     const kling4Sujeito: { r: Awaited<ReturnType<typeof sujeitoNoKling4>> | null } = { r: null } // KINEO-K4-SUJEITO-0111 — preenchido dentro do submit (depois da reserva); nunca lança
     // KINEO-K4-PLANO-POR-SECAO-1111 — o pedido ao Kling 4 grátis com UM plano por seção do roteiro (lib/kling4QuatroPlanos.ts), atrás do interruptor
     // KLING4_PLANO_POR_SECAO ('internal' = só a casa). Lido na hora do envio (depois do sujeito e da fala encaixada): o que vai à fal, o
@@ -8870,7 +8870,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     })
     const vaiEmBlocos2612 = vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate })
     // KINEO-HORA-DO-DIA-2712 — a leitura da hora corre ao lado das fotos; quem espera por ela é o planejador dos blocos. Desligada, falhou ou filme de um bloco só = null, e o pedido sai como antes
-    const leituraDaHora2712 = vaiEmBlocos2612 && horaDoDiaLigada2712(casaExata0212) ? lerHoras2712({ pedido: pedidoTodo2512 ?? pedidoDoCliente, falas: scenes.map((s) => s.voiceover ?? '') }) : null
+    const leituraDaHora2712 = vaiEmBlocos2612 && horaDoDiaLigada2712(casaExata0212) ? lerHoraDoFilme2712({ pedido: pedidoTodo2512 ?? pedidoDoCliente, falas: scenes.map((s) => s.voiceover ?? ''), quadros: manualShots && parsedScript.hasMarkers ? parsedScript.segments.map((s) => s.pexelsQuery) : scenes.map((s, i) => directed1412[i] || s.stockSearchQuery || s.description) /* as descrições como foram escritas, antes do que a casa acrescenta */ }) : null
     if (body.dry_run === true && typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412) user.email = contaDaCasaNoEnsaio2412 // KINEO-DESENHO-FALA-PUBLICO-2412 — tudo já foi decidido como cliente; o relatório abaixo devolve sem gastar
     if (body.dry_run === true && isDryRunAccount(user.email)) {
       const classicReport = classicDryRunReport({
@@ -9063,7 +9063,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         segundosAlvo: duration,
         aspecto: aspectRequested,
         manualShots,
-        cenas: scenes.map((s, i) => { const partes = partesDoEnsaio2512(i); const inteiro = textoDaCamera2612(classicScenePrompts[i], i, false); return { prompt: classicScenePrompts[i], ...(inteiro ? { inteiro } : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, ...(partes ? { partes } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}), ...(typeof horas2712 !== 'undefined' && horas2712?.[i]?.length ? { horaDasFrases: horas2712[i] } : {}) } }),
+        cenas: scenes.map((s, i) => { const partes = partesDoEnsaio2512(i); const inteiro = textoDaCamera2612(classicScenePrompts[i], i, false); return { prompt: classicScenePrompts[i], ...(inteiro ? { inteiro } : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, ...(partes ? { partes } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}), ...(typeof horas2712 !== 'undefined' && horas2712?.horas?.[i]?.length ? { horaDasFrases: horas2712.horas[i], quadrosLidos: horas2712.quadros } : {}) } }),
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
         palavrasPorSegundo: narrationRate.wordsPerSecond,
@@ -9113,7 +9113,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       return NextResponse.json({
         dry_run: true,
         ...(lido2512 ? { objeto_2512: { ...lido2512, fotos: classicScenePrompts.map((p) => comObjetoNaFoto2512(p, objeto2512)) } } : {}), // KINEO-OBJETO-DA-HISTORIA-2512
-        ...(leituraDaHora2712 ? { hora_do_dia_2712: { ...relatoDaHora2712(horas2712), fotos: classicScenePrompts.map((p, i) => comHoraNaFoto2712(p, horas2712?.[i]).slice(p.length).trim()) } } : {}), // KINEO-HORA-DO-DIA-2712 — o que cada foto de cena leva a mais
+        ...(leituraDaHora2712 ? { hora_do_dia_2712: { ...relatoDaHora2712(horas2712), fotos: classicScenePrompts.map((p, i) => comHoraNaFoto2712(p, horas2712, i, classicScenePrompts).slice(p.length).trim()) } } : {}), // KINEO-HORA-DO-DIA-2712 — o que cada foto de cena leva a mais
         ...(fotosNoEnsaio2612 ? { fotos_que_combinam_2612: { versao: FOTOS_QUE_COMBINAM_2612_VERSAO, // KINEO-FOTOS-QUE-COMBINAM-2612 — as imagens de cada pedido, na ordem do envio
           folha_do_objeto: objeto2512 ? aplicarEpocaVisual(promptDaFolhaDoObjeto2612(objeto2512, styleAnchor.lookPhrase), epocaVisual?.ficha) : null, fotos: fotosNoEnsaio2612.fotos, imagens_por_bloco: fotosNoEnsaio2612.blocos.map((b) => b.imagens),
           pedido_da_foto: objeto2512 ? cenasNoEnsaio2612.filter((c) => objetoNaFoto2612(motor1411.prompts[c.indice], objeto2512)).map((c) => { const fichas = quemNoEnsaio2612.filter((f) => c.nomes.includes(f.nome)); return { cena: c.indice + 1, pedido: visualParaImagemOuReserva(fotoComFolhaDoObjeto2612(comObjetoNaFoto2512(promptDoStillComFolhaAjuste(motor1411.prompts[c.indice], fichas, aspectRequested), objeto2512), objeto2512, fichas.length)) } }) : [] } } : {}),
@@ -10332,7 +10332,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
           ...(typeof vozMedida0712 !== 'undefined' && { vozMedida: vozMedida0712 }), // CORTE-NA-FALA-LONGO-2612
           aspecto: aspectRequested,
-          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}), ...(typeof horas2712 !== 'undefined' && horas2712?.[i]?.length ? { horaDasFrases: horas2712[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
+          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}), ...(typeof horas2712 !== 'undefined' && horas2712?.horas?.[i]?.length ? { horaDasFrases: horas2712.horas[i], quadrosLidos: horas2712.quadros } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
           referencias: extrairReferenciasMultiBloco0612({
@@ -10405,7 +10405,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           segundosAlvo: duration,
           ...(typeof vozMedida2612 !== 'undefined' && { vozMedida: vozMedida2612 }), // CORTE-NA-FALA-LONGO-2612
           aspecto: aspectRequested,
-          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}), ...(typeof horas2712 !== 'undefined' && horas2712?.[i]?.length ? { horaDasFrases: horas2712[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
+          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}), ...(typeof horas2712 !== 'undefined' && horas2712?.horas?.[i]?.length ? { horaDasFrases: horas2712.horas[i], quadrosLidos: horas2712.quadros } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
           cartoon: longCartoon,
@@ -10852,7 +10852,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (chamadaQuemAparece2511) response.quem_aparece = relatoQuemAparece(chamadaQuemAparece2511, elencoDoAjuste, mudou2511.map((i) => i + 1), semImagemChave2511, pisoQuemAparece2511) // KINEO-QUEM-APARECE-2511 — só a casa; só número
     if (typeof combinaram2612 !== 'undefined' && combinaram2612) response.fotos_que_combinam_2612 = combinaram2612.relato // KINEO-FOTOS-QUE-COMBINAM-2612 — só códigos e números
     if (kling4Trial) {
-      const promptsDaReserva = papelVisual2411 ? classicScenePrompts.map(visualParaImagemOuReserva) : classicScenePrompts
+      const promptsDaReserva = papelVisual2411 ? classicScenePrompts.map((p) => visualParaImagemOuReserva(p) /* KINEO-HORA-DO-DIA-2712 — sem a cena: este texto vai a um vídeo reserva, e não a uma foto */) : classicScenePrompts
       response.kling4_trial = {
         version: 'kling4_trial_2810', engine_used: kling4Trial.engineUsed,
         ...(porta0212 ? { porta_0212: porta0212, porta_0212_versao: FILME_15S_SEM_H3_0212_VERSAO } : {}), // KINEO-FILME-15S-SEM-H3-0212 — não é o 1º filme grátis (o refazer de cena grátis não vale) nem linha do razão
