@@ -1,6 +1,6 @@
 export type IdiomaDeSentido = 'en' | 'pt' | 'es'
 type Release = 'off' | 'internal' | 'public'
-export const LEGENDA_SENTIDO_RELEASE: Release = 'internal'
+export const LEGENDA_SENTIDO_RELEASE: Release = 'public' // KINEO-ABRE-ESQUECIDAS-2712 [CEO 27/12] — só a casa desde 24/11; agora todo filme de 15 s em inglês, português e espanhol. Desligar = 'off'
 
 // The signed-in email comes from Auth. In service mode the editable profile is only
 // a negative filter: a second check against Auth must confirm an internal account.
