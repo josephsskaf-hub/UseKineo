@@ -59,16 +59,16 @@ export function planSwitchConfirmText(state: PlanSwitchState, planName: string, 
   return `${text} ${ui(upgrade ? PLAN_SWITCH_COPY.alreadyGiven : PLAN_SWITCH_COPY.keep)}`
 }
 
-/** O que a pessoa confirmou: a assinatura e os créditos que a tela mostrou. `resume` = só terminar uma troca que a Stripe já fez, sem pedir nada novo a ela. */
+/** O que a pessoa confirmou: a assinatura, o plano de onde sai e os créditos que a tela mostrou. `resume` = só terminar uma troca que a Stripe já fez, sem pedir nada novo a ela. */
 export async function switchPlan(
   tier: SwitchableTier,
-  confirmed: { ref?: string | null; credits?: number | null; resume?: boolean } = {},
+  confirmed: { ref?: string | null; from?: PlanSwitchTier | null; credits?: number | null; resume?: boolean } = {},
 ): Promise<{ ok: true; tier: SwitchableTier; credits: number } | { ok: false; error: string; tier?: SwitchableTier }> {
   try {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ tier, subscription_ref: confirmed.ref ?? undefined, credits: confirmed.credits ?? undefined, resume: confirmed.resume || undefined }),
+      body: JSON.stringify({ tier, subscription_ref: confirmed.ref ?? undefined, from: confirmed.from ?? undefined, credits: confirmed.credits ?? undefined, resume: confirmed.resume || undefined }),
     })
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: SwitchableTier; credits?: number }
     if (res.ok && data.ok && data.tier) return { ok: true, tier: data.tier, credits: Number(data.credits ?? 0) }
@@ -128,7 +128,7 @@ export async function confirmAndSwitchPlan(input: {
     credits = preview ? preview.creditsToday : null
     input.onConfirmed?.()
   }
-  const result = await switchPlan(tier, { ref: state.ref, credits, resume })
+  const result = await switchPlan(tier, { ref: state.ref, from: state.tier, credits, resume })
   if (result.ok) return { status: 'done', tier: result.tier, credits: result.credits }
   return { status: 'error', error: result.error, unfinished: unfinishedAfter(result, resume ? tier : null) }
 }
@@ -147,6 +147,8 @@ export type BusinessSwitchPreview = {
   from?: string | null
   /** TROCA-SOBE-E-DESCE-2612 — a subida já foi cobrada numa tentativa de antes, e só falta a conta acompanhar. */
   alreadyPaid?: boolean
+  /** TROCA-SOBE-E-DESCE-2612 — a cobrança de hoje como o servidor a mandou. Volta igual na confirmação, e ele só cobra se ela ainda for essa. */
+  charge?: unknown
   currency: string
   /** O que a Stripe cobra AGORA (a diferença do período; 0 na descida). */
   chargedNowMinor: number
@@ -210,6 +212,7 @@ export async function previewBusinessSwitch(tier: PlanSwitchTier, ref?: string |
       direction,
       from: typeof data.from === 'string' ? data.from : null,
       alreadyPaid: data.already_paid === true,
+      charge: data.charge,
       currency: typeof data.currency === 'string' ? data.currency : 'usd',
       chargedNowMinor: Number(data.charged_now_minor ?? 0),
       monthlyMinor: Number(data.monthly_minor ?? 0),
@@ -251,8 +254,8 @@ export async function confirmAndSwitchBusiness(input: {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      // TROCA-SOBE-E-DESCE-2612 — o que a pessoa leu vai junto: de qual plano e quantos créditos. Se já não é isso, o servidor não faz nada e pede nova confirmação.
-      body: JSON.stringify({ tier: input.tier, subscription_ref: input.ref ?? undefined, from: pv.preview.from ?? undefined, credits: pv.preview.creditsAfterPayment }),
+      // TROCA-SOBE-E-DESCE-2612 — o que a pessoa leu vai junto: de qual plano, quantos créditos e quanto paga hoje. Se já não é isso, o servidor não faz nada e pede nova confirmação.
+      body: JSON.stringify({ tier: input.tier, subscription_ref: input.ref ?? undefined, from: pv.preview.from ?? undefined, credits: pv.preview.creditsAfterPayment, charge: pv.preview.charge }),
     })
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: PlanSwitchTier }
     if (res.ok && data.ok && data.tier) return { status: 'done', tier: data.tier, notice: businessSwitchDoneText(pv.preview, input.planName) }

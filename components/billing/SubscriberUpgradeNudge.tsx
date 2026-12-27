@@ -222,7 +222,7 @@ export default function SubscriberUpgradeNudge({
     }
     setPhase('switching')
     setError(null)
-    const result = await switchPlan(offer.to, { ref: current.ref, credits: resume ? null : offer.creditsToday, resume })
+    const result = await switchPlan(offer.to, { ref: current.ref, from: offer.from, credits: resume ? null : offer.creditsToday, resume })
     if (result.ok) {
       setBalance(result.credits)
       setPhase('done')
