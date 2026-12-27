@@ -13,7 +13,7 @@ import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeit
 
 export type ModoHoraDoDia2712 = 'off' | 'internal' | 'public'
 /** 'off' = o pedido de antes, byte a byte. 'internal' = só a conta exata da casa. */
-export const HORA_DO_DIA_2712: ModoHoraDoDia2712 = 'internal'
+export const HORA_DO_DIA_2712: ModoHoraDoDia2712 = 'public'
 export const HORA_DO_DIA_2712_VERSAO = 'hora_do_dia_2712_v4'
 export const horaDoDiaLigada2712 = (casa: boolean, modo: ModoHoraDoDia2712 = HORA_DO_DIA_2712): boolean => modo === 'public' || (modo === 'internal' && casa)
 
