@@ -12,7 +12,7 @@ import { directAfterOpening, directNarratedShots, directReturningAction, holdCon
 import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312, namedCastMemory, namedWardrobe } from './visualMemory'
 import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
-import { fraseDaHora2712, horaDoPedaco2712, type HoraDaFrase2712 } from './horaDoDia2712' // KINEO-HORA-DO-DIA-2712
+import { fraseDaHora2712, horaDoPedaco2712, luzDoPlano2712, type HoraDaFrase2712, type HoraDoPlano2712 } from './horaDoDia2712' // KINEO-HORA-DO-DIA-2712
 import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epocaPorCena2512' // KINEO-EPOCA-POR-CENA-2512
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
@@ -473,7 +473,7 @@ function desdobrarGrupoPorFrase0612(
         ? traduzirRefsNaturaisOmni0812(promptCena, refs, { casaExata: true, modo: 'public' })
         : traduzirRefsNoTexto(promptCena, refs.length)
       const vinculado = vincularReferenciasNoPlano0612(traduzido, g.cena.voiceover, refs, natural0812)
-      itens.push({ indice: g.indice, peso: g.peso, ...comCamera(cabePlano1112(vinculado), g.cena.inteiro) }) // KINEO-CENA-COM-ACAO-1112
+      itens.push({ indice: g.indice, peso: g.peso, dita: g.cena.voiceover, ...comCamera(cabePlano1112(vinculado), g.cena.inteiro) }) // KINEO-CENA-COM-ACAO-1112
       continue
     }
     const qtdPlanos = Math.min(frases.length, 1 + slotsLivres)
@@ -1019,7 +1019,7 @@ export function montarBlocosOmni0612(args: {
 
   let escrita1112 = contagemVazia1112() // KINEO-ESCRITA-EM-OBJETO-1112
   const ondeParou2712 = new Map<number, { frase: number; depois: number }>() // por cena: a frase do último plano e a seguinte
-  let horaAnterior2712: HoraDaFrase2712 | null = null // KINEO-HORA-DO-DIA-2712 — a hora em que o bloco anterior acabou
+  let horaAnterior2712: HoraDoPlano2712 | null = null // KINEO-HORA-DO-DIA-2712 — a hora em que o bloco anterior acabou
   for (let b = 0; b < duracoes.length; b++) {
     const duracao = duracoes[b]
     const grupo = grupos[b]
@@ -1105,14 +1105,23 @@ export function montarBlocosOmni0612(args: {
     if (falado0912 && planosCurtos.length > 1) cabecalhoPartes.push(OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912) // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     if (estilo) cabecalhoPartes.push(`STYLE: ${cortaNoTeto(estilo, 220)}.`)
     if (duracoes.length > 1) { // KINEO-HORA-DO-DIA-2712 — o motor não vê o bloco anterior: sem isto a luz é sorteada em cada um
-      const horas2712 = planosExpandidos.map((g) => {
-        const frases = cenasValidas[g.indice]?.horaDasFrases, antes = ondeParou2712.get(g.indice), r = horaDoPedaco2712(frases, g.dita, !antes ? 0 : 'segue' in g && g.segue ? antes.frase : antes.depois)
+      let descrita2712 = false
+      const horas2712 = planosExpandidos.map((g): HoraDoPlano2712 | null => {
+        const cena = cenasValidas[g.indice], frases = cena?.horaDasFrases, antes = ondeParou2712.get(g.indice), r = horaDoPedaco2712(frases, g.dita, !antes ? 0 : 'segue' in g && g.segue ? antes.frase : antes.depois)
         if (frases && r.hora) ondeParou2712.set(g.indice, { frase: frases.indexOf(r.hora), depois: r.depois })
-        return r.hora
+        if (!frases || !r.hora) return null
+        // a luz da descrição vence: a da parte, no roteiro marcado; senão a da cena. No plano feito só da frase, a descrição está na foto da cena e vale até a fala, dentro da cena, dizer outra hora
+        const parte = args.manualShots && (cena?.partes?.length ?? 0) >= 2 ? cena?.partes?.['ordem' in g && typeof g.ordem === 'number' ? g.ordem : 0] : null
+        const soFrase = !args.manualShots && canDirect(g.indice, g.dita ?? ''), mudou = soFrase && frases.slice(1, frases.indexOf(r.hora) + 1).some((f) => f.propria)
+        const luz = luzDoPlano2712(r.hora, mudou ? '' : parte?.prompt ?? cena?.prompt)
+        if (luz.daDescricao) { descrita2712 = true; return luz.h }
+        // um plano só para duas frases em horas diferentes: abre na primeira e acaba na última
+        return luz.h && !luz.h.semCeu && r.fim && !r.fim.semCeu && luz.h.dita && r.fim.dita && r.fim.hora !== luz.h.hora ? { ...luz.h, vira: r.fim.hora } : luz.h
       }), frase2712 = fraseDaHora2712(horas2712, b + 1, horaAnterior2712)
       if (frase2712) cabecalhoPartes.push(frase2712)
-      if (frase2712 && b > 0) cabecalhoPartes[0] = cabecalhoPartes[0].replace('visual style, lighting, color grade', 'visual style, color grade') // a luz é a da hora deste bloco, que pode não ser a da Parte 1
-      horaAnterior2712 = horas2712.filter((h) => h && !h.semCeu).at(-1) ?? horaAnterior2712
+      if ((frase2712 || descrita2712) && b > 0) cabecalhoPartes[0] = cabecalhoPartes[0].replace('visual style, lighting, color grade', 'visual style, color grade') // a luz é a da hora deste bloco, que pode não ser a da Parte 1
+      const ultima2712 = horas2712.filter((h) => h && !h.semCeu).at(-1)
+      if (ultima2712) horaAnterior2712 = { ...ultima2712, hora: ultima2712.vira ?? ultima2712.hora }
     }
     if (b > 0 && ultimoPromptAnterior) {
       const sufixoLugar = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612 && mudaDeLugarNoBloco0612(planosCurtos[0]?.prompt ?? '', ultimoPromptAnterior)
