@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { offlineModules, source } from './gpt24h-offline-support.mjs'
 
 const controls = 'lib/create/publicFilmControls1112.ts'
+const engines = 'lib/engineAffordability.ts' // a regra dos motores da tela mora aqui desde 27/12; controls só a reexporta
 const generator = 'app/(dashboard)/generate/GenerateClient.tsx'
 const studio = 'app/(dashboard)/studio/StudioClient.tsx'
 const simple = 'components/studio/StudioSimples.tsx'
@@ -60,7 +61,7 @@ wired(source)
 console.log('PASS · selectors, legacy links and resume, Standard label and Film bridge')
 
 for (const [file, from, to, failure] of [
-  [controls, "return engine === 'seedance'", "return engine === 'h3' || engine === 'seedance'", /retired film engine h3/],
+  [engines, "return engine === 'seedance'", "return engine === 'h3' || engine === 'seedance'", /retired film engine h3/],
   [controls, 'MAX_NEW_FILM_SECONDS = 60', 'MAX_NEW_FILM_SECONDS = 90', /duration cap/],
 ]) {
   assert.throws(() => allowedChoices(offlineModules({ replacements: mutation(file, from, to) })), failure)
