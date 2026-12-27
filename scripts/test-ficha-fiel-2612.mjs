@@ -2,7 +2,9 @@
 // Onze histórias inventadas passam pela rota inteira (ensaio da casa e filme do cliente), sem rede e sem banco, e um conferente lê cada plano procurando: roupa ou cabelo que não é o
 // escrito, palavra cortada, "No people" com gente, ficha sem gente, duas fichas. Cada defeito plantado no fim tem de ficar vermelho.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 const lf = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), J = (o) => JSON.parse(JSON.stringify(o))
@@ -161,9 +163,16 @@ async function leitura(f = {}) {
   const linha = '15-second film.\n0-5 s (shot 1, hard cut): Photoreal film. A door. Identity: Zed, a man. no readable text. Mouth closed, no speaking.'
   assert.equal(P.blocoFiel2612(linha, []), linha); assert.equal(P.blocoFiel2612('texto sem planos', [F]), 'texto sem planos')
 }
-await leitura()
-for (const h of HISTORIAS) assert.deepEqual(await historia(h), [], h.id)
-for (const h of CURTAS) assert.deepEqual(await curta(h), [], h.id)
+// Cada filme carrega a rota inteira, e o processo não devolve a memória: com todos juntos ele morria sem reprovar nada, até com 6 GB (medido em 27/12). Quatro processos, um depois do outro; as histórias só no primeiro.
+if (process.env.PARTE === undefined) {
+  for (let p = 0; p < 4; p++) { const r = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, PARTE: String(p), PARTES: '4' } }); if (r.status !== 0) process.exit(r.status ?? 1) }
+  process.exit(0)
+}
+if (process.env.PARTE === '0') {
+  await leitura()
+  for (const h of HISTORIAS) assert.deepEqual(await historia(h), [], h.id)
+  for (const h of CURTAS) assert.deepEqual(await curta(h), [], h.id)
+}
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
 // [defeito, histórias que o pegam] — sem história, é o leitor que pega
 const MUTANTES = [
@@ -188,4 +197,4 @@ for (const [i, [m, quais]] of MUTANTES.entries()) {
   if (!caiu) vivos.push(i + 1)
 }
 assert.deepEqual(vivos, [], 'contraprovas que sobreviveram')
-console.log(`ok: ficha fiel (${HISTORIAS.length} histórias sem contradição, ${MUTANTES.length} contraprovas reprovadas)`)
+console.log(`ok: ficha fiel, parte ${parte + 1} de ${partes} (${parte ? '' : `${HISTORIAS.length} histórias sem contradição, `}${MUTANTES.filter((_m, i) => i % partes === parte).length} de ${MUTANTES.length} contraprovas reprovadas)`)
