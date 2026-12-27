@@ -12,6 +12,8 @@ import Agora, { AGORA_CADA_MS } from './Agora'
 import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
 import PrimeiroPago from './PrimeiroPago'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
+import { QUALITY_REFUNDS_2712 } from '@/lib/qualityRefunds2712'
+import { Devolucoes2712 } from './Devolucoes2712'
 import { SESSAO_ENCERRADA, useBloco, type EstadoDoBloco } from './useBloco'
 import './painel.css'
 
@@ -228,6 +230,7 @@ export default function Painel() {
     <main className="pn"><div className="pn-w" id="hoje">
       <Topo lidoEm={lidos.length ? Math.min(...lidos) : null} atrasado={todos.some(b => b.falhou)} />
 
+      {QUALITY_REFUNDS_2712 && <Devolucoes2712 />}
       <section className="pn-hero" aria-label="Vendas">
         <div>
           {d ? <><h1>{tituloDasVendas(Date.now(), d.ultimaVenda)}</h1><p className="pn-sub">{fraseDasVendas(d.ultimaVenda, caminho.dados)}</p></>

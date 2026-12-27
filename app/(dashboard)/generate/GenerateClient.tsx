@@ -30,6 +30,7 @@ import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
+import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
@@ -19198,6 +19199,9 @@ export default function GenerateClient({
               </div>
               </div>
               </CinemaHero>
+              {publicVideoId && episodeActor === initialUserId && (
+                <QualityRefundNotice2712 ownerId={initialUserId} videoId={publicVideoId} />
+              )}
               {(readyPlansBelowPlayer || shortPlansBelowPlayer) && (
                 <div className="done-episode-plans">
                   {showNextFilmBenefit

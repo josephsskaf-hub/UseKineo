@@ -25,6 +25,7 @@ import { downloadVideoFile } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import { useAccountActor } from '@/components/AccountActorContext'
+import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { useLibraryFavorites } from './useLibraryFavorites'
 import { episodeSetup, type EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { EPISODE_REVIEW_1212, episodeReviewHref, readEpisodeReview, saveEpisodeReview } from '@/lib/growth/episodeReview1212'
@@ -808,6 +809,9 @@ export default function LibraryCinema0912({
                 </>}
               </div>
             </CinemaHero>
+            {own && ownerId && concluido && (
+              <QualityRefundNotice2712 ownerId={ownerId} videoId={activeFilm.id} />
+            )}
 
             <details className="la-ficha">
               <summary>{t('Details')}</summary>
