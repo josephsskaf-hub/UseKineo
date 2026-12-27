@@ -12,12 +12,13 @@ export type FotoDaEspera = { cena: number; url: string }
 const endereco = (x: unknown): x is string => typeof x === 'string' && x.length < 2048 && /^https:\/\/[^\s"'<>\\]+$/.test(x)
 const numero = (x: unknown): number | null => { const n = typeof x === 'number' || typeof x === 'string' ? Number(x) : NaN; return Number.isInteger(n) && n >= 1 && n <= 40 ? n : null }
 
-/** Uma foto por cena, na ordem da história: só a que passou na conferência; se a cena foi refeita, a mais nova. `linhas` vem da mais velha para a mais nova. */
+/** Uma foto por cena, na ordem da história: só a que passou na conferência; se a cena foi refeita, a mais nova. A que ainda será refeita com a ficha do
+ *  personagem não entra: o rosto dela pode não ser o do filme. `linhas` vem da mais velha para a mais nova. */
 export function fotosAprovadas2712(linhas: readonly { metadata?: unknown }[]): FotoDaEspera[] {
   const porCena = new Map<number, string>()
   for (const l of linhas) {
     const m = (l?.metadata && typeof l.metadata === 'object' ? l.metadata : {}) as Record<string, unknown>, cena = numero(m.cena)
-    if (cena !== null && m.estado_final === 'PASS' && endereco(m.url_final)) porCena.set(cena, m.url_final)
+    if (cena !== null && m.estado_final === 'PASS' && m.refaz_com_ficha !== true && endereco(m.url_final)) porCena.set(cena, m.url_final)
   }
   return emOrdem(porCena)
 }
