@@ -41,8 +41,12 @@ export function planSwitchLabel(state: PlanSwitchState, tier: PlanSwitchTier, pl
 // TROCA-SOBE-E-DESCE-2612 — a confirmação diz os créditos que o servidor vai dar, nunca uma conta da tela: o que já entrou neste mês pago não entra de novo. As frases estão nas línguas do catálogo
 // (lib/ui/refinementCopy.json e lib/ui/interface/he.ts).
 // SUBIDA-MES-NOVO-2612 — quem sobe paga hoje e começa um mês novo: a pergunta diz o valor de hoje e a nova data, da prévia da própria Stripe, os créditos que entram e com quantos ela fica.
+// DESCONTO-DA-SUBIDA-2712 — e o motivo do valor, em uma linha: o que sobrou do plano atual sai do preço, pelos créditos ou pelos dias, o que for menor. A linha diz qual dos dois foi, e quanto.
 export const PLAN_SWITCH_COPY = {
   upgrade: 'Switch to {plan}? You pay {today} today and get +{credits} credits now, {total} in total. Your new month starts today, and the next payment is {price} on {date}.',
+  offPart: 'You used {used} of {quota} credits this month, so we take off the unused part: {off}.',
+  offNone: 'You used all {quota} credits this month, so there is nothing to take off.',
+  offDays: 'We take off the days left in your current month: {off}.',
   finish: 'Finish your switch to {plan}? It was already paid, so nothing is charged now. You get +{credits} credits.',
   plain: 'Switch to {plan} for {price}/month? It takes effect now, and the price difference is prorated on your next invoice.',
   alreadyGiven: 'Your plan credits for this month were already added. New ones come at your next renewal.',
@@ -156,7 +160,7 @@ export type BusinessSwitchPreview = {
   /** TROCA-SOBE-E-DESCE-2612 — a cobrança de hoje como o servidor a mandou. Volta igual na confirmação, e ele só cobra se ela ainda for essa. */
   charge?: unknown
   currency: string
-  /** O que a Stripe cobra AGORA (o plano novo menos os dias não usados do antigo; 0 na descida). */
+  /** O que a Stripe cobra AGORA (o plano novo menos o que sobrou do atual; 0 na descida). */
   chargedNowMinor: number
   /** O preço mensal do plano de destino. */
   monthlyMinor: number
@@ -165,6 +169,8 @@ export type BusinessSwitchPreview = {
   creditsTotal?: number
   /** Subida: a nova data de renovação. */
   renewsAt?: string | null
+  /** Subida: o que sai do preço de hoje, se a conta foi pelos créditos ou pelos dias, e quantos créditos do plano ela usou neste mês. */
+  off?: { minor: number; by: 'credits' | 'days'; used: number; quota: number } | null
   /** Descida: a cota mensal do plano novo, a partir da renovação. */
   creditsPerMonth: number
   /** Descida: quando o plano novo começa (fim do período pago). */
@@ -224,6 +230,7 @@ function previewOf(data: Record<string, unknown>, direction: 'upgrade' | 'downgr
     creditsAfterPayment: credits,
     creditsTotal: credits + Number(data.credits_now ?? 0),
     renewsAt: typeof data.renews_at === 'string' ? data.renews_at : null,
+    off: Number(data.credits_quota) > 0 ? { minor: Number(data.discount_minor ?? 0), by: data.discount_by === 'days' ? 'days' : 'credits', used: Number(data.credits_used ?? 0), quota: Number(data.credits_quota) } : null,
     creditsPerMonth: Number(data.credits_per_month ?? 0),
     effectiveAt: typeof data.effective_at === 'string' ? data.effective_at : null,
   }
@@ -239,9 +246,13 @@ export async function previewBusinessSwitch(tier: PlanSwitchTier, ref?: string |
 export function businessSwitchConfirmText(preview: BusinessSwitchPreview, planName: string, ui: (text: string) => string = (text) => text): string {
   const monthly = switchMoneyLabel(preview.currency, preview.monthlyMinor)
   if (preview.alreadyPaid || preview.direction === 'upgrade') {
-    return fill(ui(preview.alreadyPaid ? PLAN_SWITCH_COPY.finish : PLAN_SWITCH_COPY.upgrade), {
+    const text = fill(ui(preview.alreadyPaid ? PLAN_SWITCH_COPY.finish : PLAN_SWITCH_COPY.upgrade), {
       plan: planName, price: monthly, today: switchMoneyLabel(preview.currency, preview.chargedNowMinor), credits: preview.creditsAfterPayment, total: preview.creditsTotal ?? preview.creditsAfterPayment, date: switchDateLabel(preview.renewsAt ?? null),
     })
+    const off = preview.alreadyPaid ? null : preview.off
+    if (!off) return text
+    const why = off.by === 'days' ? PLAN_SWITCH_COPY.offDays : off.used >= off.quota ? PLAN_SWITCH_COPY.offNone : PLAN_SWITCH_COPY.offPart
+    return `${text}\n\n${fill(ui(why), { used: off.used, quota: off.quota, off: switchMoneyLabel(preview.currency, off.minor) })}`
   }
   return `Switch to ${planName} (${monthly}/month)? Nothing is charged today. You keep Business and your credits until ${switchDateLabel(preview.effectiveAt)}; from then on you pay ${monthly}/month and get ${preview.creditsPerMonth} credits a month.`
 }

@@ -3,6 +3,7 @@
 //   node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612            (tudo)
 //   acrescente --contraprovas=0 para só as cenas, ou --contraprovas=1/4 para uma fatia das contraprovas
 import assert from 'node:assert/strict'
+import { faturasDaStripe } from './faturas-da-stripe-2712.mjs'
 import { convertido } from './regra-no-banco-2612.mjs'
 
 const VIRADA = Date.UTC(2027, 0, 1, 5, 0, 0), DIA = 86_400_000, HORA = 3_600_000, MIN = 60_000
@@ -26,7 +27,7 @@ export async function testCreditoPorSegundo(h) {
   let serie = 0, transforms = {}
   // o que o `next build` faz com a hora da montagem, trocado por um valor que a cena muda (naVersao). Sem versão = como nos testes de sempre: vale só o instante
   const GRAVADA = { label: 'a hora da montagem', apply: (s) => s.replace('process.env.KINEO_MONTADA_EM_MS', '(globalThis as any).montadaDoTeste') }
-  const novo = ({ mais = {}, ...opcoes } = {}) => { const env = makeEnv({ ...opcoes, transforms: { ...transforms, ...mais, [REGRA]: [GRAVADA, ...(transforms[REGRA] ?? [])] } }); env.stripe.products = { search: async () => ({ data: [{ id: 'prod_casa' }] }), create: async () => ({ id: 'prod_casa' }) }; return env }
+  const novo = ({ mais = {}, ...opcoes } = {}) => { const env = makeEnv({ ...opcoes, transforms: { ...transforms, ...mais, [REGRA]: [GRAVADA, ...(transforms[REGRA] ?? [])] } }); env.stripe.products = { search: async () => ({ data: [{ id: 'prod_casa' }] }), create: async () => ({ id: 'prod_casa' }), retrieve: async (id) => ({ id, active: true }) }; return env }
   const pessoa = (env, profile = {}) => { const user = env.db.seedUser({ email: `pessoa${++serie}@exemplo.test`, createdAt: new DateReal(VIRADA - 90 * DIA).toISOString(), profile }); const browser = newBrowser(); browser.userId = user.id; return { user, browser } }
   const assinante = (env, marca, stripe = {}) => {
     const p = pessoa(env, { plan: 'starter', is_pro: true, has_paid: true, video_credits: 7, stripe_customer_id: 'cus_v', stripe_subscription_id: 'sub_v', ...marca })
@@ -34,13 +35,14 @@ export async function testCreditoPorSegundo(h) {
     env.stripe.subscriptionStore.set('sub_v', { id: 'sub_v', object: 'subscription', customer: 'cus_v', status: 'active', items: { data: [{ id: 'si_v', price: { id: 'price_v', currency: 'usd', unit_amount: 900, recurring: { interval: 'month' } } }] }, ...stripe, metadata: { tier: 'starter', supabase_user_id: p.user.id, plan_credits: '40', ...marca } })
     return p
   }
-  /** SUBIDA-MES-NOVO-2612 — sobe de plano como as telas: pergunta o valor de hoje, e confirma o que a pergunta mostrou. A Stripe cobra na hora e começa um mês novo. */
-  const sobeDePlano = async (env, p, id, tier, de, para) => {
-    const sub = env.stripe.subscriptionStore.get(id), agora = Math.floor(Date.now() / 1000), fim = agora + 30 * DIA / 1000, muda = env.stripe.subscriptions.update, period = { start: agora, end: fim }
-    Object.assign(sub, { collection_method: 'charge_automatically', current_period_start: agora - 60, current_period_end: fim - 60, latest_invoice: { id: 'in_1', status: 'paid', billing_reason: 'subscription_create' }, items: { data: [{ id: 'si_1', price: { id: 'price_1', currency: 'usd', unit_amount: de, recurring: { interval: 'month' } } }] } })
-    env.stripe.invoices = { ...env.stripe.invoices, createPreview: async () => ({ amount_due: para - de, lines: { data: [{ proration: true, amount: -de, period }, { proration: false, amount: para, period }] } }) }; env.stripe.subscriptions.update = async (qual, params) => ({ ...(await muda(qual, params)), latest_invoice: (sub.latest_invoice = { id: 'in_2', status: 'paid', billing_reason: 'subscription_update', amount_paid: para - de }) })
+  /** SUBIDA-MES-NOVO-2612 — sobe de plano como as telas: pergunta o valor de hoje, e confirma o que a pergunta mostrou. A Stripe cobra na hora e começa um mês novo. `de` = o preço do plano em que ela está. */
+  const sobeDePlano = async (env, p, id, tier, de) => {
+    const sub = env.stripe.subscriptionStore.get(id), agora = () => Math.floor(Date.now() / 1000), mes = 30 * DIA / 1000, muda = env.stripe.subscriptions.update, F = faturasDaStripe({ agora, mes })
+    Object.assign(sub, { collection_method: 'charge_automatically', current_period_start: agora() - 60, current_period_end: agora() - 60 + mes, items: { data: [{ id: 'si_1', price: { id: 'price_1', currency: 'usd', unit_amount: de, recurring: { interval: 'month' } } }] } }); sub.latest_invoice = { id: 'in_1', status: 'paid', billing_reason: 'subscription_create', lines: F.abertura({ ...sub, latest_invoice: null }) }
+    env.stripe.invoices = { ...env.stripe.invoices, createPreview: F.previa({ [id]: sub }), list: F.lista }; env.stripe.invoiceItems = F.itens
+    env.stripe.subscriptions.update = async (qual, params) => { const c = F.conta(sub, params, F.avulsas(params.add_invoice_items)), feita = await muda(qual, params); return { ...feita, latest_invoice: (sub.latest_invoice = { id: 'in_2', status: 'paid', billing_reason: 'subscription_update', amount_paid: c.total, lines: { data: c.linhas } }) } }
     const pede = async (mais) => { const r = await requestBrowser.run(p.browser, () => env.world.load(CP).POST({ json: async () => ({ tier, ...mais }) })); return { status: r.status, body: await r.json() } }, { status, body: b } = await pede({ preview: true })
-    assert.deepEqual([status, b.charge?.minor], [200, para - de], JSON.stringify(b)); return pede({ from: b.from, credits: b.credits_today, charge: b.charge })
+    assert.equal(status, 200, JSON.stringify(b)); const r = await pede({ from: b.from, credits: b.credits_today, charge: b.charge }); assert.equal(sub.latest_invoice.amount_paid, b.charge.minor, 'cobrou o que mostrou'); return r
   }
   /** O endereço como o botão da página o monta nesta hora (lib/growth/checkoutSubmit1012.ts): sempre com a conta de créditos que ela mostra. */
   const doBotao = (query) => `${query}&cr=${Date.now() >= VIRADA ? 'segundo' : 'filme'}`
@@ -176,7 +178,7 @@ export async function testCreditoPorSegundo(h) {
     caiuDepois: async () => {
       for (const [quando, regra] of [[VIRADA - DIA, null], [VIRADA + HORA, 'segundo']]) await comRelogio(quando, async () => {
         const meios = {
-          'só o aviso de novo': [async () => {}, 160, 'basic'], 'a pessoa troca de plano': [async (env, p, pago) => { assert.deepEqual(await sobeDePlano(env, p, pago.subscription, 'pro', 1900, 3900), { status: 200, body: { ok: true, tier: 'pro', plan: 'pro', credits: 330, trialing: false } }) }, 330, 'pro'],
+          'só o aviso de novo': [async () => {}, 160, 'basic'], 'a pessoa troca de plano': [async (env, p, pago) => { assert.deepEqual(await sobeDePlano(env, p, pago.subscription, 'pro', 1900), { status: 200, body: { ok: true, tier: 'pro', plan: 'pro', credits: 330, trialing: false } }) }, 330, 'pro'],
           'outro caixa põe outro plano': [async (env, p) => { Object.assign(env.db.profile(p.user.id), { plan: 'pro', paypal_subscription_id: 'I-1', video_credits: 480 }) }, 480, 'pro'],
           'a assinatura acaba': [async (env, p, pago) => { const sub = env.stripe.subscriptionStore.get(pago.subscription); sub.status = 'canceled'; await certo(deliver(env, 'customer.subscription.deleted', sub)) }, 160, 'free'],
         }
@@ -348,7 +350,7 @@ export async function testCreditoPorSegundo(h) {
     }),
     // troca de plano: a regra da assinatura fica, e a cota sai por ela. Subir leva o saldo do plano à cota inteira do novo: com 7 de sobra, entram 143
     troca: () => comRelogio(VIRADA + 10 * DIA, async () => {
-      const S = { credit_rule: 'segundo' }, sobe = (env, p) => sobeDePlano(env, p, 'sub_v', 'basic', 900, 1900)
+      const S = { credit_rule: 'segundo' }, sobe = (env, p) => sobeDePlano(env, p, 'sub_v', 'basic', 900)
       // a cota é a da regra com que a assinatura foi vendida, e entra na unidade da conta: 150 numa conta que passou para 'segundo' são 258, e o arredondamento das duas voltas dá um a mais, a favor dela
       for (const [marca, naConta, tem, fica] of [[{}, {}, 7, 150], [S, S, 7, 150], [{}, S, 7, 259], [{}, {}, 40, 150], [S, S, 60, 150], [{}, {}, 100, 210], [S, S, 100, 190]]) {
         const env = novo(), p = assinante(env, { ...marca, video_credits: tem }); Object.assign(env.db.profile(p.user.id), naConta); const nome = JSON.stringify([marca, naConta, tem])

@@ -17,11 +17,13 @@
 //     ficam; no dia 8 a fatura cobra o preço do plano novo e o webhook concede
 //     o grant desse plano (renewalCreditsFor lê metadata.tier + amount_paid).
 //   · active, upgrade: SUBIDA-MES-NOVO-2612 (CEO, 26/12) — um mês novo começa
-//     hoje. A Stripe cobra AGORA o plano novo cheio menos os dias que a pessoa
-//     não usou do antigo; o que é do plano no saldo vai à cota inteira do novo,
-//     e o resto (recarga, presente, temporada) fica por cima. A tela mostra
-//     antes o valor de hoje, os créditos e a nova data (preview: true, sem
-//     escrita), e a confirmação traz de volta o que ela mostrou. Vale para todo
+//     hoje. A Stripe cobra AGORA o plano novo cheio menos o que sobrou do
+//     atual: a menor das duas partes, dias ou créditos do plano
+//     (lib/billing/descontoDaSubida2712.ts). O que é do plano no saldo vai à
+//     cota inteira do novo, e o resto (recarga, presente, temporada) fica por
+//     cima. A tela mostra antes o valor de hoje e o motivo dele, os créditos e a
+//     nova data (preview: true, sem escrita), e a confirmação traz de volta o
+//     que ela mostrou. Vale para todo
 //     plano, inclusive o Business. Voltar a um plano que ela já teve neste mês
 //     pago não é subida: segue sem cobrança hoje e sem crédito.
 //   · active, downgrade: proration (crédito) na próxima fatura; os créditos
@@ -31,8 +33,9 @@
 //
 // KINEO-TROCA-BUSINESS-2026-10-10 — a cobrança da subida e a descida do Business moram em lib/billing/trocaBusiness.ts;
 // aqui só a orquestração (businessSwitch, no fim do arquivo):
-//   · subida (qualquer plano mensal ATIVO): 'always_invoice' + 'error_if_incomplete' (cartão recusado = nada muda). O
-//     plano e os créditos entram juntos com a fatura paga, aqui ou pelo aviso dela, uma vez por troca.
+//   · subida (qualquer plano mensal ATIVO): um pedido só, com o mês novo ('now'), sem rateio da Stripe ('none'), a
+//     linha do desconto e 'error_if_incomplete' (cartão recusado = nada muda, nem a linha entra). O plano e os créditos
+//     entram juntos com a fatura paga, aqui ou pelo aviso dela, uma vez por troca.
 //     O Business não aceita promoção: a subida para ele REMOVE todo desconto da assinatura e do item (discounts ''), e a
 //     prévia também ignora desconto — o valor mostrado é o preço cheio. Nos outros planos o desconto continua.
 //   · descida (Business → Studio/Creator/Starter): agendada para o fim do período pago (Subscription Schedule,
@@ -54,6 +57,8 @@ import { sobreOLido } from '@/lib/payments/sobreOLido' // TROCA-DE-PLANO-SALDO-2
 import { referenciaDaAssinatura, reservaDaTroca2612 } from '@/lib/billing/reservaDaTroca2612' // TROCA-DE-PLANO-SALDO-2612
 import { creditosDaSubida, creditosDaTroca, creditosDaTrocaParada } from '@/lib/billing/cotaDoPeriodo2612' // TROCA-SOBE-E-DESCE-2612
 import { cotaDaRenovacao } from '@/lib/billing/cotaDaRenovacao2612'
+import { descontoDaSubida, doAjuste, esperandoFatura, pagoPeloMes } from '@/lib/billing/descontoDaSubida2712'
+import { houseProductFor } from '@/lib/billing/annualSwitchCore'
 import {
   BUSINESS_CLEAR_DISCOUNTS,
   BUSINESS_DOWNGRADE_PRORATION,
@@ -62,6 +67,7 @@ import {
   BUSINESS_TIER,
   BUSINESS_UPGRADE_PAYMENT_BEHAVIOR,
   BUSINESS_UPGRADE_PRORATION,
+  PLAN_ADJUSTMENT,
   TROCA_BUSINESS_TAG,
   TROCA_BUSINESS_VERSION,
   applyBusinessUpgradeGrant,
@@ -186,13 +192,13 @@ type SwitchProfile = { plan?: string | null; stripe_subscription_id?: string | n
  * `resumeOnly` = "aperte de novo": só termina uma troca que a Stripe já fez para este plano nesta assinatura, e nunca pede nada novo a ela.
  */
 type SwitchRequest = { user: { id: string }; target: CheckoutTier; wantsBusiness: boolean; wantsPreview: boolean; seenRef: string | null; seenFrom: string | null; seenCredits: number | null; seenCharge: SeenCharge | null; seenDate: string | null; resumeOnly: boolean }
-/** TROCA-SOBE-E-DESCE-2612 — a cobrança que a prévia mostrou: o valor, a moeda, o fim do período e o instante em que a Stripe fez a conta. A tela a devolve como veio. */
-type SeenCharge = { minor: number; currency: string; period_end: number; at: number }
+/** TROCA-SOBE-E-DESCE-2612 — a cobrança que a prévia mostrou: o valor, a moeda, o fim do período, o instante da conta e o saldo com que ela foi feita. A tela a devolve como veio. */
+type SeenCharge = { minor: number; currency: string; period_end: number; at: number; balance: number }
 /** Por quanto tempo, em segundos, uma cobrança mostrada ainda pode ser confirmada. */
 const CHARGE_SHOWN_FOR_S = 30 * 60
 function seenChargeOf(value: unknown): SeenCharge | null {
   const c = (value ?? {}) as Partial<SeenCharge>
-  return Number.isInteger(c.minor) && typeof c.currency === 'string' && Number.isInteger(c.period_end) && Number.isInteger(c.at) ? (c as SeenCharge) : null
+  return Number.isInteger(c.minor) && typeof c.currency === 'string' && Number.isInteger(c.period_end) && Number.isInteger(c.at) && Number.isInteger(c.balance) ? (c as SeenCharge) : null
 }
 const SWITCH_COLUMNS = 'plan, stripe_subscription_id, paypal_subscription_id, video_credits, credit_rule'
 
@@ -248,7 +254,7 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
   const { creditos, jaDada, marca } = creditosDaTroca(sub, noPlano ? cotaDaRenovacao(noPlano, sub).creditos : creditosDoPlano(target, regra), creditosDoPlano(target, regra))
   // SUBIDA-MES-NOVO-2612 — uma cota que este mês ainda não teve é uma subida: o mês começa hoje, com a cota inteira. As outras trocas não dão crédito. A assinatura guarda o número na regra dela.
   const sobe = creditos > 0 && !subida
-  let ganha = 0
+  let ganha = 0, sobrou = { cota: 0, sobra: 0 } // o que sobrou da cota deste mês, na unidade da conta: a parte dos créditos no desconto
   if (sobe) {
     const lido = await creditosDaSubida(admin, {
       userId: user.id, sub, naConta, agora: Math.floor(Date.now() / 1000), saldo: Number(profile.video_credits ?? 0) + porDar,
@@ -257,7 +263,8 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
     if (lido === 'renovando') return NextResponse.json({ error: 'renewal_in_progress' }, { status: 409 })
     if (lido === 'sem pagar') return NextResponse.json({ error: 'payment_needs_support' }, { status: 409 })
     if (lido === null) return NextResponse.json({ error: 'try_again' }, { status: 503 })
-    ganha = regra === 'filme' && naConta === 'segundo' ? Math.min(Math.ceil((lido * 35) / 60), creditosDoPlano(target, regra)) : lido
+    ganha = regra === 'filme' && naConta === 'segundo' ? Math.min(Math.ceil((lido.ganha * 35) / 60), creditosDoPlano(target, regra)) : lido.ganha
+    sobrou = lido
   }
   const prometidos = porDar + creditosNaRegra(ganha, regra, naConta)
   const mudou = (input.resumeOnly && parada !== target) || (input.seenFrom !== null && input.seenFrom !== anyTierOfPlan(profile.plan)) || (input.seenCredits !== null && input.seenCredits !== prometidos)
@@ -311,6 +318,8 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
       promised: prometidos,
       sobe,
       ganha,
+      sobrou,
+      balanceRead: Number(input.profile.video_credits ?? 0),
       seenCharge: input.seenCharge,
       seenDate: input.seenDate,
       creditsBefore: Number(profile.video_credits ?? 0),
@@ -481,6 +490,29 @@ function stripeFailure(e: unknown): { cardError: boolean; message: string; code:
   }
 }
 
+/** DESCONTO-DA-SUBIDA-2712 — o produto que dá nome à linha do desconto. A Stripe não aceita linha de um produto arquivado, e a prévia não o confere: sem ele, nem a pergunta aparece. */
+async function adjustmentProductId(): Promise<string> {
+  const produto = await houseProductFor(PLAN_ADJUSTMENT)
+  if ('inactive' in produto) throw new Error(`the product ${produto.id} is archived`)
+  return produto.id
+}
+
+/** As linhas que já esperam a próxima fatura desta assinatura. */
+async function waitingItems(customer: string | null, subscriptionId: string): Promise<Stripe.InvoiceItem[]> {
+  if (!customer) return []
+  const { data } = await stripe.invoiceItems.list({ customer, pending: true, limit: 100 })
+  return data.filter((item) => (typeof item.subscription === 'string' ? item.subscription : item.subscription?.id) === subscriptionId)
+}
+
+/** A troca recusada não muda nada, e a linha do desconto vai junto com ela. Por garantia, se alguma ficou à espera da próxima fatura, sai agora. */
+async function dropLeftoverAdjustment(customer: string | null, subscriptionId: string, ajuste: string): Promise<void> {
+  try {
+    for (const item of await waitingItems(customer, subscriptionId)) if (doAjuste(item, ajuste)) await stripe.invoiceItems.del(item.id)
+  } catch (e) {
+    console.error('[change-plan] leftover adjustment not checked:', stripeFailure(e).message)
+  }
+}
+
 async function recordPlanChange(eventName: string, userId: string, metadata: Record<string, unknown>) {
   await writeServerEvent({ name: eventName, userId, metadata: { tag: TROCA_BUSINESS_TAG, version: TROCA_BUSINESS_VERSION, ...metadata } })
 }
@@ -499,6 +531,9 @@ async function businessSwitch(input: {
   /** SUBIDA-MES-NOVO-2612 — é uma subida, e quantos créditos só ela dá (na regra da assinatura). */
   sobe: boolean
   ganha: number
+  /** DESCONTO-DA-SUBIDA-2712 — quantos créditos a cota deste mês deu e quantos dela sobraram, e o saldo que foi lido para dizer isso. */
+  sobrou: { cota: number; sobra: number }
+  balanceRead: number
   seenCharge: SeenCharge | null
   seenDate: string | null
   creditsBefore: number
@@ -526,17 +561,17 @@ async function businessSwitch(input: {
     if (sub.collection_method !== 'charge_automatically' || sub.pause_collection) return NextResponse.json({ error: 'payment_needs_support' }, { status: 409 })
     if (sub.cancel_at_period_end || sub.cancel_at) return NextResponse.json({ error: 'subscription_canceling' }, { status: 409 })
     const amountMinor = planSettlementAmountMinor(to, 'monthly', currency, to === BUSINESS_TIER ? BUSINESS_PRICES.usd : TIER_PRICES[to].usd)
-    // TROCA-SOBE-E-DESCE-2612 — a conta do rateio é a da Stripe num instante (`at`). A prévia a mostra; a confirmação a traz de volta, e aqui ela é refeita no mesmo instante antes de cobrar. Moeda,
-    // período ou valor que não são mais os que a pessoa leu pedem outra confirmação, e nada é cobrado. A cobrança sai nesse mesmo instante: é a mesma, ao centavo.
+    // TROCA-SOBE-E-DESCE-2612 — a conta do desconto é a de um instante (`at`). A prévia a mostra; a confirmação a traz de volta, e aqui ela é refeita para o mesmo instante, com o saldo lido agora,
+    // antes de cobrar. Saldo, moeda, período ou valor que não são mais os que a pessoa leu pedem outra confirmação, e nada é cobrado.
     const seen = input.preview ? null : input.seenCharge
     const nowSec = Math.floor(nowMs / 1000)
     const at = seen?.at ?? nowSec
     const confirmAgain = () => NextResponse.json({ error: 'confirm_again' }, { status: 409 })
-    if (!input.preview && (!seen || seen.currency !== currency || seen.period_end !== sub.current_period_end || at > nowSec || nowSec - at > CHARGE_SHOWN_FOR_S)) return confirmAgain()
+    if (!input.preview && (!seen || seen.currency !== currency || seen.period_end !== sub.current_period_end || seen.balance !== input.balanceRead || at > nowSec || nowSec - at > CHARGE_SHOWN_FOR_S)) return confirmAgain()
     const upgradeAt = new Date(at * 1000).toISOString()
-    let productId: string
+    let productId: string, ajuste: string, itens: Stripe.InvoiceItem[]
     try {
-      productId = await productIdForTier(to, PLANS[to].name)
+      [productId, ajuste, itens] = await Promise.all([productIdForTier(to, PLANS[to].name), adjustmentProductId(), waitingItems(customerId, sub.id)])
     } catch (e) {
       return NextResponse.json({ error: 'stripe_update_failed', detail: stripeFailure(e).message }, { status: 502 })
     }
@@ -548,23 +583,33 @@ async function businessSwitch(input: {
       quantity: 1,
       ...noPromotion,
     }
-    // SUBIDA-MES-NOVO-2612 — o mês novo começa hoje: o plano novo cheio, menos os dias não usados do antigo.
-    const newMonth = { proration_behavior: BUSINESS_UPGRADE_PRORATION, proration_date: at, billing_cycle_anchor: 'now' as const }
+    // SUBIDA-MES-NOVO-2612 — o mês novo começa hoje, e a Stripe não faz rateio. DESCONTO-DA-SUBIDA-2712 — o que sai do preço é uma linha nossa, na mesma fatura.
+    const newMonth = { proration_behavior: BUSINESS_UPGRADE_PRORATION, billing_cycle_anchor: 'now' as const }
     const discountsRemoved = to === BUSINESS_TIER ? discountRefsOf(sub, item) : []
     let dueMinor: number
     let renewsAt: string
+    let conta: ReturnType<typeof descontoDaSubida>
     try {
+      const mes = pagoPeloMes([sub.latest_invoice], sub) ?? pagoPeloMes((await stripe.invoices.list({ subscription: sub.id, status: 'paid', limit: 10 })).data, sub)
+      if (!mes) throw new Error('no paid invoice opened this month')
+      const preco = Number(item.price.unit_amount ?? 0)
+      conta = descontoDaSubida({
+        pago: mes.pago, precoAtual: mes.cheio === preco ? mes.pago : preco,
+        dias: (sub.current_period_end - at) / (sub.current_period_end - sub.current_period_start), creditos: input.sobrou.sobra / input.sobrou.cota,
+        ...esperandoFatura(itens, ajuste), // o que uma troca de antes deixou para a próxima fatura entra nesta
+      })
       const pv = await stripe.invoices.createPreview({
         customer: customerId ?? undefined,
         subscription: sub.id,
         // '' = a prévia não herda desconto da assinatura nem do cliente: o "agora" é o preço cheio do Business.
         ...noPromotion,
+        ...(conta.linha ? { invoice_items: [{ amount: conta.linha, currency }] } : {}),
         subscription_details: { items: [newItem], ...newMonth },
       })
-      const month = pv.lines.data.find((line) => !line.proration)
+      const month = pv.lines.data.find((line) => line.type === 'subscription' && !line.proration)
       if (!month) throw new Error('the preview has no new month')
       dueMinor = Math.max(0, Number(pv.amount_due ?? 0))
-      renewsAt = new Date(month.period.end * 1000).toISOString()
+      renewsAt = new Date((month.period.start > nowSec + 3600 ? month.period.start : month.period.end) * 1000).toISOString() // a prévia mostra a fatura de hoje ou a seguinte: nos dois casos, a próxima cobrança
     } catch (e) {
       return NextResponse.json({ error: 'preview_failed', detail: stripeFailure(e).message }, { status: 502 })
     }
@@ -572,7 +617,11 @@ async function businessSwitch(input: {
       return NextResponse.json({
         ok: true, preview: true, direction, from: anyTierOfPlan(input.planBefore), to, currency, // o plano em que a conta está, que é o que a tela mostra
         charged_now_minor: dueMinor,
-        charge: { minor: dueMinor, currency, period_end: sub.current_period_end, at } satisfies SeenCharge,
+        charge: { minor: dueMinor, currency, period_end: sub.current_period_end, at, balance: input.balanceRead } satisfies SeenCharge,
+        discount_minor: conta.desconto,
+        discount_by: conta.por,
+        credits_used: input.sobrou.cota - input.sobrou.sobra,
+        credits_quota: input.sobrou.cota,
         monthly_minor: amountMinor,
         renews_at: renewsAt,
         credits_today: input.promised,
@@ -585,6 +634,7 @@ async function businessSwitch(input: {
       updated = await stripe.subscriptions.update(sub.id, {
         items: [newItem],
         ...newMonth,
+        ...(conta.linha ? { add_invoice_items: [{ price_data: { currency, product: ajuste, unit_amount: conta.linha }, quantity: 1 }] } : {}),
         payment_behavior: BUSINESS_UPGRADE_PAYMENT_BEHAVIOR,
         ...noPromotion, // Business sem promoção: cupom/código da assinatura sai na subida
         metadata: businessUpgradeMetadata(sub.metadata as Record<string, string>, from, to, upgradeAt, input.ganha),
@@ -593,10 +643,12 @@ async function businessSwitch(input: {
     } catch (e) {
       const f = stripeFailure(e)
       console.error('[change-plan] upgrade refused by Stripe:', f.code, f.message)
+      if (f.cardError) await dropLeftoverAdjustment(customerId, sub.id, ajuste) // só com a recusa na mão: sem resposta, a Stripe ainda pode estar montando a fatura com essa linha
       await recordPlanChange(PLAN_CHANGED_EVENT, userId, { ok: false, from, to, direction, status: sub.status, card_error: f.cardError, error: f.message })
       return NextResponse.json({ error: f.cardError ? 'payment_failed' : 'stripe_update_failed' }, { status: f.cardError ? 402 : 502 })
     }
-    const invoice = typeof updated.latest_invoice === 'object' && updated.latest_invoice ? updated.latest_invoice : null
+    const latest = typeof updated.latest_invoice === 'object' ? updated.latest_invoice : null
+    const invoice = latest && latest.id !== (typeof sub.latest_invoice === 'object' ? sub.latest_invoice?.id : sub.latest_invoice) ? latest : null // a fatura desta troca, e não a de antes
     const upgrade = chargedUpgrade(updated)
     // error_if_incomplete garante a fatura paga no cartão. Sem ela paga, nada entra aqui: quem entrega é o aviso da fatura.
     const answer = invoice?.status === 'paid' && upgrade ? await finishUpgrade(input.admin, userId, updated, upgrade, invoice) : notWritten('pending', to)
@@ -609,6 +661,10 @@ async function businessSwitch(input: {
       stripe_invoice_id: invoice?.id ?? null,
       invoice_status: invoice?.status ?? null,
       charged_now_minor: Number(invoice?.amount_paid ?? 0),
+      discount_minor: conta.desconto,
+      discount_by: conta.por,
+      plan_credits_left: input.sobrou.sobra,
+      plan_credits_quota: input.sobrou.cota,
       currency,
       credits_before: input.creditsBefore,
       credits_delta: written ? creditosNaRegra(input.ganha, regra, input.naConta) : 0,
