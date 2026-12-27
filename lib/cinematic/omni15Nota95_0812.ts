@@ -37,14 +37,20 @@ export type ModosOmni15_0812 = { continuidade?: ModoMotorGuia0812; fiel?: ModoMo
 // Rótulo = 1 ou 2 palavras com inicial maiúscula (qualquer alfabeto), no começo do texto, de uma linha ou de uma frase, seguidas de ":" e espaço.
 const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|(?<!(?:^|[\n.!?…»"”])\s*\d{1,2})[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
 /** Título de lista ou de receita, não gente: "Ingredients: …", "Paso: …", "Antes: …". */
-const TITULO_DE_LISTA_2612 = /^(?:ingredient(?:s|es|e)?|steps?|paso|passo|tips?|consejo|dica|facts?|dato|fato|rules?|regla|regra|reasons?|razón|razão|lesson|lección|lição|problem(?:a|s)?|solu(?:tions?|ción|ção)|results?|resultado|answers?|respuesta|resposta|questions?|pregunta|pergunta|examples?|ejemplo|exemplo|warning|advertencia|aviso|pros?|cons?|before|after|antes|después|depois|days?|d[ií]a|week|month|years?|parte?|chapter|capítulo|price|precio|preço|goal|meta|method|método|caus[ea]|effect|efecto|efeito|text|texto|caption|subtitle|zutaten|schritt|tipp|fakt|regel|grund|lektion|lösung|ergebnis|antwort|frage|beispiel|warnung|vorher|nachher|tag|woche|teil|kapitel|preis|étape|conseil|fait|règle|raison|leçon|problème|résultat|réponse|exemple|avant|après|jour|semaine|partie|chapitre|prix)$/iu
+const TITULO_DE_LISTA_2612 = /^(?:ingredient(?:s|es|e)?|steps?|paso|passo|tips?|consejo|dica|facts?|dato|fato|rules?|regla|regra|reasons?|razón|razão|lesson|lección|lição|problem(?:a|s)?|solu(?:tions?|ción|ção)|results?|resultado|answers?|respuesta|resposta|questions?|pregunta|pergunta|examples?|ejemplo|exemplo|warning|advertencia|aviso|pros?|cons?|before|after|antes|después|depois|days?|d[ií]a|week|month|years?|parte?|chapter|capítulo|price|precio|preço|goal|meta|method|método|caus[ea]|effect|efecto|efeito|text|texto|caption|subtitle|zutaten|schritt|tipp|fakt|regel|grund|lektion|lösung|ergebnis|antwort|frage|beispiel|warnung|vorher|nachher|tag|woche|teil|kapitel|preis|étape|conseil|fait|règle|raison|leçon|problème|résultat|réponse|exemple|avant|après|jour|semaine|partie|chapitre|prix|myths?|truth|reality|fiction|fake|real|true|false|mitos?|verda(?:d|de)|realida(?:d|de)|ficción|ficção|verdader[oa]|verdadeir[oa]|fals[oa]|expectations?|expectativa|mythos|wahrheit|realität|mythe|vérité|réalité|verità|realtà|vero|mit|prawda|миф|правда|факт|old|new|then|now|yesterday|today|tomorrow|ayer|hoy|mañana|ontem|hoje|amanhã)$/iu
+/** Quem costuma falar com rótulo, mesmo sem aspas nem exclamação na frase. */
+const PAPEL_QUE_FALA_2612 = /^(?:narrator|narrador[ae]?|narrateur|erzähler(?:in)?|anlatıcı|voice(?:over)?|mom|mum|mommy|mother|dad|daddy|father|son|daughter|boy|girl|man|woman|boss|teacher|doctor|king|queen|mamá|papá|madre|padre|niñ[oa]|hij[oa]|mamãe|papai|mãe|pai|menin[oa]|filh[oa]|maman|papa|mère|père|garçon|fille|mutter|vater|junge|mädchen|baba|anne)$/iu
+/** A fala depois do rótulo tem cara de fala: abre com aspas ou travessão, pergunta, exclama, ou diz eu, tu, você. */
+const PARECE_FALA_2612 = /^\s*(?:["“”«„'‘]|[—–-]\s*\S)|[!?¡¿]|(?<![\p{L}'’])(?:i|i['’]m|i['’]ve|i['’]ll|me|my|we|we['’]re|us|our|you|you['’]re|your|yo|t[uú]|mi|te|nos|vos|usted|eu|você|vocês|meu|minha|teu|nós|je|j['’]\p{L}+|tu|moi|mon|ma|nous|vous|ich|du|wir|mir|mich|dir|io|noi|ja|ty|мы|я|ты|ben|sen|biz)(?![\p{L}])/iu
 /** Os rótulos de quem fala, quando o texto é um diálogo (2+ rótulos e 2+ nomes diferentes); senão nenhum (uma "Note:" sozinha fica). */
 export function rotulosDeFalante0812(texto: string): string[] {
-  const achados = Array.from(String(texto ?? '').matchAll(ROTULO_FALANTE_0812), (m) => m[2])
+  const t = String(texto ?? ''), marcas = Array.from(t.matchAll(ROTULO_FALANTE_0812)), achados = marcas.map((m) => m[2])
   // A structured brief can look like dialogue. Leave headings and literal copy intact.
   if (achados.some(name => /^(?:title|location|setting|time|scene|date|note|título|local|data|cena|hora|nota|escena|lugar|fecha|ubicación)$/i.test(name))) return []
-  const gente = achados.filter((name) => !TITULO_DE_LISTA_2612.test(name)), nomes = Array.from(new Set(gente))
-  return gente.length >= 2 && nomes.length >= 2 ? nomes : []
+  // NOME-DE-QUEM-FALA-2612 — "Mito: … Verdade: …" são títulos: dois rótulos só viram diálogo quando a maioria deles tem fala atrás
+  const gente = marcas.flatMap((m, i) => (TITULO_DE_LISTA_2612.test(m[2]) ? [] : [{ nome: m[2], fala: t.slice((m.index ?? 0) + m[0].length, marcas[i + 1]?.index ?? t.length).split(/(?<=[.!?…]) /u).slice(0, 2).join(' ') }]))
+  const nomes = Array.from(new Set(gente.map((g) => g.nome))), falam = gente.filter((g) => PAPEL_QUE_FALA_2612.test(g.nome) || PARECE_FALA_2612.test(g.fala)).length
+  return gente.length >= 2 && nomes.length >= 2 && falam * 2 >= gente.length ? nomes : []
 }
 /** Tira os rótulos dados (só nas posições de rótulo); o resto do texto fica igual. */
 export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[]): string {
