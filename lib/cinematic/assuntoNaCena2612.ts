@@ -32,6 +32,31 @@ const NAO_E_COISA = /^(?:camera|shot|frame|scene|view|angle|lens|background|fore
 /** O que a cena mostra, sem a frase do assunto, as fichas, o meio e o enquadramento. */
 // a linha que vai ao motor: o relógio na frente ("0-5 s (shot 1, hard cut):") e as frases fixas do fim ("no readable text…", "Mouth closed…") também saem, só desta cópia de análise
 const soAAcao = (plano: string): string => limpa(plano).replace(/^[\d.]+\s*-\s*[\d.]+\s*s\s*\(shot[^)]*\):\s*/iu, '').split(/\s*(?:no readable text|no legible words|Mouth closed|Same characters where present|Match returning designs|Final shot: finish)/iu)[0].replace(/(?:^|(?<=\.\s))[^.]*\b(?:look in this shot too|never real footage)[^.]*\.\s*/giu, '').replace(/Main subject clearly visible in frame:\s*[^.\n]+\./gu, ' ').replace(/^Film visual medium:[^.]*\.\s*/u, '').replace(/(?:Identity|Visible|consistent design|Named character in this shot):[^\n]*?\.(?=\s|$)/gu, ' ').split(/\b9:16\b/u)[0]
+// ═══ ASSUNTO-DE-CATEGORIA-2712 — às vezes o leitor dá ao assunto o nome da categoria: "coffee brewing equipment", "a snack". Nenhuma cena escreve essa palavra; elas mostram "a hand coffee grinder",
+// "popcorn". A conferência dava o assunto por ausente e punha a frase na última cena: a ação dela saía do texto e a foto já aprovada era jogada fora.
+// A regra, só para coisa sem vida: se o nome traz uma palavra própria ("coffee"), basta uma cena trazer essa palavra; se não traz ("a snack"), uma cena tem de mostrar uma coisa daquela família.
+// Família sem lista ("a product", "an object") = não se sabe, e a frase entra como sempre.
+// Só o que é comida em qualquer frase: "orange sneakers", "nuts and bolts", "computer chips", "a traffic jam" e "a satellite dish" não provam nada (a fruta entra no plural, que cor não tem).
+const COMIDA_2712 = 'food|meal|breakfast|lunch|dinner|plate of|bowl of|dish of|jar of|slice of|snack|dessert|fruit|vegetable|bread|sandwich|burger|pizza|pasta|noodles?|rice|soup|stew|salad|fried egg|boiled egg|omelette|cheese|butter|meat|steak|beef|pork|bacon|sausage|shrimp|sushi|taco|burrito|curry|french fries|potato chips|popcorn|walnuts?|cashews?|almonds?|peanuts?|cereal|oatmeal|yogurt|honey|chocolate|candy|candies|cookie|cake|cupcake|apple pie|pastry|pastries|croissant|donut|pancake|waffle|ice cream|' +
+  'apples|bananas?|oranges|lemons|limes|grapes?|cherries|strawberry|strawberries|blueberry|blueberries|raspberry|raspberries|peaches|pears|plums|mango(?:es)?|pineapple|watermelon|melons?|papaya|coconut|pomegranate|avocado(?:es)?|tomato(?:es)?|potato(?:es)?|carrot|onion|garlic|bell peppers?|cucumber|broccoli|cauliflower|cabbage|lettuce|spinach|kale|pumpkin|zucchini|eggplant|celery|radish|mushrooms|coffee|tea|juice|smoothie|milk|soda|lemonade|cocktail|wine|beer'
+const FAMILIAS_2712: ReadonlyArray<readonly [RegExp, RegExp]> = ([
+  ['foods?|vegetables?|fruits?|produce|ingredients?|meals?|dish(?:es)?|drinks?|beverages?|snacks?|desserts?', COMIDA_2712],
+  ['clothes|clothing|garments?|outfits?', 'shirt|t-shirt|blouse|sweater|hoodie|jacket|coat|dress|skirt|pants|trousers|jeans|shorts|suit|tie|scarf|hat|cap|gloves?|socks?|shoes?|sneakers?|boots?|sandals?|heels|uniform|kimono|robe'],
+  ['furniture', 'chair|armchair|sofa|couch|table|desk|bed|shelf|shelves|bookcase|wardrobe|cabinet|drawer|dresser|stool|bench|nightstand'],
+] as const).map(([a, b]) => [new RegExp(`^(?:${a})$`, 'iu'), new RegExp(`(?<![\\p{L}])(?:${b})(?:s|es)?(?![\\p{L}])`, 'iu')] as const)
+const CATEGORIA_2712 = /^(?:equipment|gear|tools?|devices?|gadgets?|products?|items?|objects?|things?|goods|supplies|accessory|accessories|foods?|vegetables?|fruits?|produce|ingredients?|meals?|dish(?:es)?|drinks?|beverages?|snacks?|desserts?|clothes|clothing|garments?|outfits?|furniture|materials?)$/iu
+/** Qualidade que não distingue uma coisa da outra: "medieval", "wooden", "fresh". */
+const DISTINGUE_POUCO_2712 = /^(?:medieval|modern|historic(?:al)?|traditional|classic|vintage|antique|wooden|metal(?:lic)?|plastic|electric(?:al)?|electronic|digital|industrial|professional|fresh|healthy|popular|common|basic|simple|special|pair|group|collection|variety|piece)$/iu
+/** O assunto é uma categoria e o filme já mostra uma coisa dela: a frase do assunto não entra em cena nenhuma. */
+export function categoriaJaAparece2712(planos: readonly string[], frase: string, modo: ModoAssuntoNaCena2612 = ASSUNTO_NA_CENA_2612): boolean {
+  const nome = limpa(frase).split(/\s(?:with|in|on|at|of|for|that|who|from|over|under|near|through|inside)\s|[,(]/iu)[0].toLowerCase().split(' '), nucleo = nome[nome.length - 1] ?? ''
+  if (modo !== 'public' || !CATEGORIA_2712.test(nucleo)) return false
+  const proprias = nome.slice(0, -1).filter((w) => /^\p{L}{4,}$/u.test(w) && !CATEGORIA_2712.test(w) && !QUALIDADE.test(w) && !DISTINGUE_POUCO_2712.test(w)), acoes = planos.map(soAAcao)
+  if (proprias.length > 0) return acoes.some((a) => proprias.some((w) => tem(a, w)))
+  const familia = FAMILIAS_2712.find(([nomeDela]) => nomeDela.test(nucleo))
+  return !!familia && acoes.some((a) => familia[1].test(a))
+}
+
 /** Outra cena já mostra o assunto, e esta já mostra outra coisa concreta: a frase do assunto não cabe aqui. */
 export const temCenaPropria2612 = (planos: readonly string[], i: number, frase: string, modo: ModoAssuntoNaCena2612 = ASSUNTO_NA_CENA_2612): boolean => { const nomes = nomesDoAssunto2612(frase), cita = (p: string) => nomes.some((n) => tem(soAAcao(p), n)); return modo === 'public' && nomes.length > 0 && !cita(planos[i] ?? '') && planos.some((p, j) => j !== i && cita(p)) && mostraOutraCoisa2612(planos[i] ?? '', frase) }
 

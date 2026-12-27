@@ -49,7 +49,7 @@
 //      é tirada. A fala nunca é tocada ("Use my script as is" continua literal).
 //   4. O relato (leitura semântica crua, sujeito, motivo de descarte, fonte do pedido, já presente, corrigido, cena, imagem tirada) vai
 //      no claim, em kling4_trial.sujeito_obrigatorio.
-import { listaNaoCabe2612 } from '@/lib/cinematic/assuntoNaCena2612' // KINEO-ASSUNTO-NA-CENA-2612
+import { categoriaJaAparece2712, listaNaoCabe2612 } from '@/lib/cinematic/assuntoNaCena2612' // KINEO-ASSUNTO-NA-CENA-2612 · ASSUNTO-DE-CATEGORIA-2712
 import { KLING4_ORCAMENTO_DA_CAMADA, eixoCurtoKling4 } from '@/lib/cinematic/cenaKling4'
 import { temaDiscordaDaFala } from '@/lib/pedidoCerto'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
@@ -713,6 +713,8 @@ export interface RelatoSujeitoK4 {
   /** Cena corrigida, 1-based (null = nada corrigido). */
   cena: number | null
   keyframe_removido: boolean
+  /** ASSUNTO-DE-CATEGORIA-2712 — o assunto é uma categoria ("equipment") e uma cena já mostra uma coisa dela: nada entrou */
+  categoria_2712?: true
   /** KINEO-SUJEITO-APARENCIA-1311 (b) — os planos (1-based) que ganharam o sujeito completo. */
   planos_com_sujeito?: number[]
 }
@@ -751,6 +753,7 @@ export function exigirSujeitoNoKling4(args: {
     }
     return { prompts, stills, relato }
   }
+  if (s.tipo === 'objeto' && categoriaJaAparece2712(prompts, s.frase)) { relato.ja_presente = true; relato.categoria_2712 = true; return { prompts, stills, relato } } // ASSUNTO-DE-CATEGORIA-2712
   const n = prompts.length
   const pelaFala = prompts.map((_, i) => i).filter((i) => falaCita(args.falas[i] ?? '', s))
   const ordem = [...pelaFala, n - 1, ...prompts.map((_, i) => i)].filter((i, k, a) => a.indexOf(i) === k)
