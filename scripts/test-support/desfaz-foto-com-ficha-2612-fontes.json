@@ -1,0 +1,79 @@
+{
+ "file": "lib/cinematic/criticoStill.ts",
+ "beforeSha256": "f04066679e7257697cbcdfa9df83cc40de0c8b3aa18f1c58c2b4f94ed6996e22",
+ "afterSha256": "d5519c26c90c452d9ced281c1d31e832450594c36679bb28b0a1793950979e28",
+ "hunks": [
+  {
+   "after": "  /** KINEO-FOTO-COM-FICHA-2612 — quem deveria estar na foto (quemNaFoto2612, figurasDaFoto2612.ts). Com ele o crítico observa também quando há folha: o pedido não diz quem se espera, pergunta quem aparece, e `ler` compara no\n   *  código. Ausente = o pedido de sempre. Este módulo não importa nada: a pergunta e a leitura chegam prontas. */\n  quem?: QuemNaFotoDoCritico2612 | null\n",
+   "before": ""
+  },
+  {
+   "after": "export type FaltaNaFoto2612 = { nome: string; eixos: readonly string[]; visto: string }\nexport type QuemNaFotoDoCritico2612 = { pergunta: string; ler: (raw: string, desenhado: boolean) => { faltam: FaltaNaFoto2612[]; coladas: boolean; corpoProprio: boolean; meioLivre: boolean; motivo: string } }\n",
+   "before": ""
+  },
+  {
+   "after": "  /** KINEO-FOTO-COM-FICHA-2612 — quem da história foi trocado nesta foto; só quando alguém foi. */\n  faltam?: FaltaNaFoto2612[]\n",
+   "before": ""
+  },
+  {
+   "after": "/** O pedido observador vale nesta entrada? Com o interruptor no padrão, e sem folha de personagem; com folha, só quando a rota disse quem deveria estar na foto (KINEO-FOTO-COM-FICHA-2612). */\nexport function usarCriticoObservador(e: Pick<EntradaCritico, 'referencia' | 'quem'>, formato: 'observa' | 'veredito' = formatoDoCritico()): boolean {\n  if (e.quem && formato === 'observa') return true // KINEO-FOTO-COM-FICHA-2612\n",
+   "before": "/** O pedido observador vale nesta entrada? Só sem folha de personagem e com o interruptor no padrão. */\nexport function usarCriticoObservador(e: Pick<EntradaCritico, 'referencia'>, formato: 'observa' | 'veredito' = formatoDoCritico()): boolean {\n"
+  },
+  {
+   "after": "/** KINEO-FOTO-COM-FICHA-2612 — com folha, a pergunta \"é o assunto certo?\" dá lugar a \"quem aparece?\": o modelo não sabe quem se espera. O resto do pedido é o medido em 09/11, letra por letra. */\nconst sistemaComQuem2612 = (q: QuemNaFotoDoCritico2612): string => STILL_CRITIC_SISTEMA_OBSERVA.replace(/\"subject_kind_ok\":<[^>]*>,/, () => q.pergunta)\n",
+   "before": ""
+  },
+  {
+   "after": "  const elenco = elencoNoPrompt(e.prompt), sistema = e.quem ? sistemaComQuem2612(e.quem) : STILL_CRITIC_SISTEMA_OBSERVA\n",
+   "before": "  const elenco = elencoNoPrompt(e.prompt)\n"
+  },
+  {
+   "after": "    ...(e.quem ? [] : [`What the shot must show: ${limpa(e.mostra || e.prompt).slice(0, 420)}`, // KINEO-FOTO-COM-FICHA-2612 — com quem: nada do que se espera\n",
+   "before": "    `What the shot must show: ${limpa(e.mostra || e.prompt).slice(0, 420)}`,\n"
+  },
+  {
+   "after": "    `Narration heard during the shot: \"${limpa(e.fala).slice(0, 300)}\"`]),\n",
+   "before": "    `Narration heard during the shot: \"${limpa(e.fala).slice(0, 300)}\"`,\n"
+  },
+  {
+   "after": "    messages: [{ role: 'system', content: sistema }, { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }] }],\n",
+   "before": "    messages: [{ role: 'system', content: STILL_CRITIC_SISTEMA_OBSERVA }, { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }] }],\n"
+  },
+  {
+   "after": "    caracteres: sistema.length + texto.length,\n",
+   "before": "    caracteres: STILL_CRITIC_SISTEMA_OBSERVA.length + texto.length,\n"
+  },
+  {
+   "after": "/** KINEO-FOTO-COM-FICHA-2612 — a observação mais quem aparece: alguém trocado = identidade; ninguém onde o plano põe a pessoa = sujeito; duas imagens numa só = artefato; o corpo que a história quis (\"ten heads\") não é defeito de anatomia, e o dragão de um filme realista não é \"desenho\". */\nconst comQuem2612 = (r: RespostaDoCritico, q: ReturnType<QuemNaFotoDoCritico2612['ler']> | null): RespostaDoCritico => {\n  if (!q) return r\n  const problemas = Array.from(new Set<ProblemaStill>([...q.faltam.map((x) => (x.eixos.includes('ausente') ? 'sujeito' as const : 'identidade' as const)), ...r.problemas.filter((p) => p !== 'sujeito' && !(p === 'anatomia' && q.corpoProprio) && !(p === 'estilo' && q.meioLivre)), ...(q.coladas ? ['artefato' as const] : [])]))\n  if (!problemas.length) return { veredito: 'PASS', problemas: [], motivo: '', nota: 90 }\n  return { veredito: 'FAIL', problemas, motivo: [q.motivo, r.motivo, q.coladas ? 'more than one picture in the image' : ''].filter(Boolean).join('; ').slice(0, 160), nota: Math.max(10, 30 - 10 * (problemas.length - 1)) }\n}\n",
+   "before": ""
+  },
+  {
+   "after": "export function meioNormalizado(v: unknown): string { // KINEO-FOTO-COM-FICHA-2612 — a leitura da folha usa as mesmas palavras\n",
+   "before": "function meioNormalizado(v: unknown): string {\n"
+  },
+  {
+   "after": "      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.olhar ? 40 : 0) + (observa && e.quem ? 140 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120\n",
+   "before": "      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.olhar ? 40 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120\n"
+  },
+  {
+   "after": "    const quem2612 = observa && e.quem ? e.quem.ler(data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e).estilo === 'desenho') : null // KINEO-FOTO-COM-FICHA-2612\n    Object.assign(r, comQuem2612(r, quem2612))\n",
+   "before": ""
+  },
+  {
+   "after": "    return { ...base, veredito: r.veredito, problemas: r.problemas, motivo: r.motivo, nota: r.nota, custoUsd, ms: agora() - t0, ...(olhar ? { olhar } : {}), ...(quem2612?.faltam.length ? { faltam: quem2612.faltam } : {}) }\n",
+   "before": "    return { ...base, veredito: r.veredito, problemas: r.problemas, motivo: r.motivo, nota: r.nota, custoUsd, ms: agora() - t0, ...(olhar ? { olhar } : {}) }\n"
+  },
+  {
+   "after": "  faltam?: FaltaNaFoto2612[] // KINEO-FOTO-COM-FICHA-2612 — quem foi trocado NESTA foto\n",
+   "before": ""
+  },
+  {
+   "after": "    r.tentativas.push({ n: 0, origem: 'original', url: e.url, veredito: v1.veredito, problemas: v1.problemas, motivo: v1.motivo, nota: v1.nota, instrucao: null, ...(v1.olhar ? { olhar: v1.olhar } : {}), ...(v1.faltam ? { faltam: v1.faltam } : {}) }) // KINEO-JUIZ-REFAZ-2810\n",
+   "before": "    r.tentativas.push({ n: 0, origem: 'original', url: e.url, veredito: v1.veredito, problemas: v1.problemas, motivo: v1.motivo, nota: v1.nota, instrucao: null, ...(v1.olhar ? { olhar: v1.olhar } : {}) }) // KINEO-JUIZ-REFAZ-2810\n"
+  },
+  {
+   "after": "      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}), ...(vN.faltam ? { faltam: vN.faltam } : {}) }) // KINEO-JUIZ-REFAZ-2810\n",
+   "before": "      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}) }) // KINEO-JUIZ-REFAZ-2810\n"
+  }
+ ]
+}

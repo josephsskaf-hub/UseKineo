@@ -13,6 +13,7 @@ import { fichaDaFolha2612, type EixoDaAparencia2612 } from '@/lib/cinematic/apar
 import { lerAncorasDaFolha } from '@/lib/cinematic/elencoTrava'
 import { PERSONAGEM_FOLHA_USD, PERSONAGEM_STILL_USD, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { comFotosDasCenas2512 } from '@/lib/cinematic/fotosDasCenas2512'
+import type { Esperado2612, Figura2612 } from '@/lib/cinematic/figurasDaFoto2612'
 import { descricaoParaOJuiz, julgarAFolha, lerAFolha, type ChamadaDaFolha, type RelatoDaFolha } from '@/lib/cinematic/juizDaFolha2411'
 import { FOLHA_NA_FOTO_2612, comFolhaDoObjeto2612, comObjeto2512, objetoNaFoto2612, type ObjetoDaHistoria2512 } from '@/lib/cinematic/objetoDaHistoria2512'
 import { cenaDeRisco, ROUPA_CLAUSULA, vestirPrompt } from '@/lib/safety/nudityPolicy'
@@ -74,19 +75,31 @@ export function objetoNasCenas2612(a: { textos: readonly string[]; fotos: Readon
 }
 
 // ═══ 2. A folha da pessoa ═══
-/** `lida` = a folha que entrou; `url` = a que segue no filme; `ficha` = a ficha nova, só quando o texto teve de acompanhar a folha. */
-export interface FolhaConferida2612 { lida: string; url: string; ficha: FichaDePersonagem | null; eixos: EixoDaAparencia2612[]; relato: RelatoDaFolha | null }
-export async function conferirFolha2612(a: { ficha: FichaDePersonagem; url: string; filmeFotorreal: boolean; lookPhrase: string; refaz: boolean }, deps: {
+/** `lida` = a folha que entrou; `url` = a que segue no filme; `ficha` = a ficha nova, só quando o texto teve de acompanhar a folha.
+ *  KINEO-FOTO-COM-FICHA-2612 — `serve` = foi lida e é quem o texto diz; `tirar` = as duas folhas são de outra pessoa ou de outro meio: o personagem segue sem folha; `quem` = quem a folha mostra. */
+export interface FolhaConferida2612 { nome: string; lida: string; url: string; ficha: FichaDePersonagem | null; eixos: EixoDaAparencia2612[]; relato: RelatoDaFolha | null; serve: boolean; tirar: boolean; quem: Figura2612 | null }
+/** `esperado` = quem o texto diz que ele é (figurasDaFoto2612.ts). `fechada` = só os campos fechados, sem o texto do autor e sem mexer nele: a leitura de todo filme. Sem ela, o juiz inteiro de antes, mais quem é. */
+export async function conferirFolha2612(a: { ficha: FichaDePersonagem; url: string; filmeFotorreal: boolean; lookPhrase: string; refaz: boolean; esperado?: Esperado2612 | null; fechada?: boolean }, deps: {
   gerar: (instrucao: string) => Promise<string | null>; ler?: (descricao: string, url: string) => Promise<ChamadaDaFolha>; ancoras?: typeof lerAncorasDaFolha
 }): Promise<FolhaConferida2612> {
-  const como = { lida: a.url, url: a.url, ficha: null, eixos: [], relato: null }
+  const como: FolhaConferida2612 = { nome: a.ficha.nome, lida: a.url, url: a.url, ficha: null, eixos: [], relato: null, serve: false, tirar: false, quem: null }
   try {
-    const j = await julgarAFolha({ ficha: a.ficha, url: a.url, filmeFotorreal: a.filmeFotorreal, lookPhrase: a.lookPhrase, aparencia: true },
-      { ler: deps.ler ?? ((descricao, url) => lerAFolha(descricao, url, { forma: 'off', aparencia: a.ficha.tipo === 'humano' })), gerar: deps.gerar, podeRefazer: () => a.refaz })
-    if (j.url) return { ...como, url: j.url, relato: j.relato }
+    let nova: string | null = null
+    const j = await julgarAFolha({ ficha: a.ficha, url: a.url, filmeFotorreal: a.filmeFotorreal, lookPhrase: a.lookPhrase, aparencia: !a.fechada, esperado: a.esperado, fechada: a.fechada },
+      { ler: deps.ler ?? ((descricao, url) => lerAFolha(descricao, url, a.fechada ? { quem: 'so' } : { forma: 'off', aparencia: a.ficha.tipo === 'humano', ...(a.esperado ? { quem: 'tambem' as const } : {}) })), gerar: async (instrucao) => (nova = await deps.gerar(instrucao)), podeRefazer: () => a.refaz })
+    if (j.url) return { ...como, url: j.url, relato: j.relato, serve: true, quem: j.leitura?.quem ?? null }
     if (!j.ficou) return { ...como, relato: j.relato } // ninguém leu: a folha de antes, sem mexer no texto
+    // KINEO-FOTO-COM-FICHA-2612 — a primeira era de outro, e a nova ninguém conseguiu ler: segue a nova. Uma folha desconhecida vence uma que se sabe errada
+    if (a.esperado && nova && j.relato.regerou && j.relato.tracos === 'sem_leitura') return { ...como, url: nova, relato: j.relato }
     // nenhuma das duas serviu: segue a menos errada, e o texto passa a dizer o que ela mostra. Desenho num filme de foto, duas pessoas ou nenhuma não se conserta com texto: segue como antes
-    const { url, leitura, veredito } = j.ficou, daRoupa = veredito.tracos === 'traco' && leitura.tracos.some((t) => t.categoria === 'clothing' && veredito.ausentes.includes(t.traco))
+    const { url, leitura, veredito } = j.ficou
+    if (a.esperado) { // KINEO-FOTO-COM-FICHA-2612 — outra pessoa ou outro meio nas duas: ele fica sem folha. Bicho desenhado em filme de foto é tolerado, como na 2ª folha; contagem errada sozinha não prova que é outro.
+      // No filme realista, só a criança perde a folha pelo meio: foi nelas que a folha saía desenhada. O adulto lido duas vezes como desenho é mais provável engano de quem leu: a folha fica, e as fotos a provam, como antes
+      const tolera = a.filmeFotorreal && a.ficha.tipo !== 'humano', outro = !!veredito.quem?.eixos.length, meioCerto = veredito.meio === 'ok' || tolera, crianca = [a.esperado.idade?.[0], leitura.quem?.idade?.[1]].some((i) => i !== undefined && i <= 2)
+      if (outro || (!meioCerto && (crianca || !a.filmeFotorreal))) return { ...como, url, relato: j.relato, tirar: true, quem: leitura.quem ?? null }
+      if (a.fechada || !meioCerto) return { ...como, url, relato: j.relato, serve: meioCerto && veredito.tracos === 'ok', quem: leitura.quem ?? null }
+    }
+    const daRoupa = veredito.tracos === 'traco' && leitura.tracos.some((t) => t.categoria === 'clothing' && veredito.ausentes.includes(t.traco))
     const eixos: EixoDaAparencia2612[] = [...(veredito.aparencia ?? []).map((x) => x.eixo), ...(daRoupa ? ['roupa' as const] : [])]
     // a roupa que se vê: a leitura de âncoras de sempre, sem dizer a ela a roupa que o texto pedia
     const lida = daRoupa ? (await (deps.ancoras ?? lerAncorasDaFolha)({ ...a.ficha, canonica: `${a.ficha.nome}, a person` }, url).catch(() => null))?.roupa : null
@@ -94,8 +107,29 @@ export async function conferirFolha2612(a: { ficha: FichaDePersonagem; url: stri
     const nucleo = (t: string) => (t.split(/\s+with\s+/i)[0].match(/[\p{L}-]+$/u)?.[0] ?? t).toLowerCase(), ficam = leitura.tracos.filter((t) => t.categoria === 'clothing' && t.visivel !== 'no' && !String(lida ?? '').toLowerCase().includes(nucleo(t.traco))).map((t) => t.traco)
     const roupa = lida ? [lida, ...ficam].join(', ') : null
     const canonica = fichaDaFolha2612(a.ficha.canonica, descricaoParaOJuiz(a.ficha), eixos, leitura.aparencia, roupa)
-    return { ...como, url, ficha: canonica === a.ficha.canonica ? null : { ...a.ficha, canonica }, eixos, relato: j.relato }
+    return { ...como, url, ficha: canonica === a.ficha.canonica ? null : { ...a.ficha, canonica }, eixos, relato: j.relato, serve: !!a.esperado && veredito.tracos !== 'mais_de_um' && veredito.tracos !== 'nenhum', quem: leitura.quem ?? null }
   } catch { return como }
+}
+
+// ═══ KINEO-FOTO-COM-FICHA-2612 — as folhas de um filme, depois de lidas ═══
+/** `aceitas` = a folha foi lida e é quem o texto diz (ou já veio pronta, aprovada antes); `quem` = o que ela mostra; `tiradas` = de quem a folha saiu, em que hora e por quê. */
+export interface FolhasDoFilme2612 { aceitas: Set<string>; quem: Map<string, Figura2612 | null>; lidas: FolhaConferida2612[]; tiradas: Array<{ nome: string; quando: 'folha' | 'fotos'; motivo: string }>; semFoto: number }
+export const novasFolhasDoFilme2612 = (): FolhasDoFilme2612 => ({ aceitas: new Set(), quem: new Map(), lidas: [], tiradas: [], semFoto: 0 })
+/** Anota a leitura. Devolve se a folha fica no filme. `semSaida` = o filme em que os personagens falam não existe sem a referência deles: a menos errada fica, como antes. */
+export function anotarFolha2612(f: FolhasDoFilme2612, c: FolhaConferida2612, semSaida = false): boolean {
+  f.lidas.push(c)
+  if (c.tirar && !semSaida) { f.tiradas.push({ nome: c.nome, quando: 'folha', motivo: c.relato?.quem?.join('+') || 'meio' }); return false }
+  if (c.serve) f.aceitas.add(c.nome)
+  if (c.quem) f.quem.set(c.nome, c.quem)
+  return true
+}
+/** Os números do filme, para o evento: tudo no primeiro nível, para sair num SELECT. */
+export function numerosDasFolhas2612(f: FolhasDoFilme2612) {
+  const lidas = f.lidas.filter((c) => c.relato && c.relato.tracos_1 !== 'sem_leitura'), refeitas = lidas.filter((c) => (c.relato?.custo_usd ?? 0) >= PERSONAGEM_FOLHA_USD)
+  return {
+    folhas_lidas: lidas.length, folhas_sem_leitura: f.lidas.length - lidas.length, folhas_refeitas: refeitas.length, folhas_refeitas_por: refeitas.map((c) => c.relato?.quem_1?.join('+') || (c.relato?.meio_1 === 'meio' ? 'meio' : c.relato?.tracos_1 ?? '')), folhas_tiradas: f.tiradas,
+    cenas_sem_foto: f.semFoto, folhas_leitura_usd: Math.round(f.lidas.reduce((s, c) => s + (c.relato?.custo_usd ?? 0), 0) * 1e6) / 1e6 + Math.round(refeitas.length * (IMAGEM_USD_2612 - PERSONAGEM_FOLHA_USD) * 1e4) / 1e4,
+  }
 }
 
 /** O que o evento e o registro do filme guardam: só códigos e números, nunca texto nem endereço. */
