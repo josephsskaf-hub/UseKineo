@@ -178,7 +178,7 @@ import { SEEDANCE_SHORT_SECONDS, supportedDurationsFor } from '@/lib/durationByE
 import {
   cabeNoSaldo,
   faltamCreditos,
-  planoDeResgate,
+  planoDeResgate, KLING4_PAID_FILM_DURATIONS,
 } from '@/lib/engineAffordability'
 import {
   classifyPlanFitAccount,
@@ -23489,14 +23489,14 @@ function ModeSelector({
   ]
   // KINEO-SEEDANCE-15S-2026-09-29 (B10) — espelho de `duracoesDoResgate` na rota do cinematic: 15 s só no Seedance e só
   // para quem o interruptor SEEDANCE_15S_PUBLIC mostra o botão.
-  const duracoesDoSeletor: Duration[] = aiEngine === 'hollywood' && kling4Availability?.paidLive ? [15, 30, 60] : aiEngine === 'seedance'
+  const duracoesDoSeletor: Duration[] = aiEngine === 'hollywood' && kling4Availability?.paidLive ? [...KLING4_PAID_FILM_DURATIONS] : aiEngine === 'seedance'
     ? publicFilmDurations(supportedDurationsFor('seedance')).filter(d => d !== 15 || seedance15Ok).map((d) => d as Duration)
     : curtasOk ? publicFilmDurations(supportedDurationsFor(aiEngine)).map((d) => d as Duration)
     : DURATION_OPTIONS.map((o) => o.value)
   const resgateDeMotor =
     mode === 'cinematic_ai'
       ? planoDeResgate({
-          motorAtual: aiEngine,
+          motorAtual: aiEngine, kling4Pago: kling4Availability?.paidLive === true,
           duracaoAtual: duration,
           saldo: credits,
           duracoes: duracoesDoSeletor,

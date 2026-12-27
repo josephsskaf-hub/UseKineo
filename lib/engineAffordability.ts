@@ -41,6 +41,14 @@
 // O teste desta rodada (scripts/test-motor-que-cabe-2026-08-31.mjs) lê o
 // GenerateClient.tsx e PROVA que as funções abaixo estão ligadas na tela.
 
+// A rota valida o pedido com esta mesma grade via lib/kling4PaidFilm.
+// Módulo puro também usado pelo cliente, sem dependência da fila ou de variáveis de ambiente.
+export const KLING4_PAID_FILM_DURATIONS = [15, 30, 60] as const
+export type Kling4PaidFilmSeconds = typeof KLING4_PAID_FILM_DURATIONS[number]
+export function isKling4PaidFilmSeconds(value: unknown): value is Kling4PaidFilmSeconds {
+  return typeof value === 'number' && (KLING4_PAID_FILM_DURATIONS as readonly number[]).includes(value)
+}
+
 /** Saldo desconhecido (`null`) nunca reprova nada — a tela não inventa recusa. */
 export function cabeNoSaldo(custo: number, saldo: number | null): boolean {
   if (saldo === null || !Number.isFinite(saldo)) return true
@@ -85,6 +93,8 @@ export type PlanoDeResgate =
  */
 export function planoDeResgate(args: {
   motorAtual: string
+  /** A chave hollywood também identifica o motor anterior. A disponibilidade vem do chamador. */
+  kling4Pago: boolean
   duracaoAtual: number
   saldo: number | null
   duracoes: readonly number[]
@@ -94,12 +104,17 @@ export function planoDeResgate(args: {
   motoresDisponiveis: readonly string[]
 }): PlanoDeResgate {
   const { motorAtual, duracaoAtual, saldo, duracoes, custoDe, motoresDisponiveis } = args
-  const custoAtual = custoDe(motorAtual, duracaoAtual)
-  if (cabeNoSaldo(custoAtual, saldo)) return { tipo: 'cabe' }
+  const usaKling4 = (motor: string) => args.kling4Pago === true && motor === 'hollywood'
+  // É a grade do próprio produto. O interruptor de curtas só altera as opções legadas.
+  // Filtrar antes de cotar evita cobrar por engano o preço proporcional de uma duração inválida.
+  const gradeAtual = usaKling4(motorAtual) ? KLING4_PAID_FILM_DURATIONS : duracoes
+  const aceita = (motor: string, d: number) => !usaKling4(motor) || isKling4PaidFilmSeconds(d)
+  const custoAtual = aceita(motorAtual, duracaoAtual) ? custoDe(motorAtual, duracaoAtual) : null
+  if (custoAtual !== null && cabeNoSaldo(custoAtual, saldo)) return { tipo: 'cabe' }
 
   // 1º — mesma câmera, a MAIOR duração que ainda cabe (não a menor: o filme
   // mais longo que o saldo paga é o melhor filme que ela consegue hoje).
-  const maisCurtas = duracoes
+  const maisCurtas = gradeAtual
     .filter((d) => d < duracaoAtual)
     .map((d) => ({ motor: motorAtual, duracao: d, custo: custoDe(motorAtual, d) }))
     .filter((c) => cabeNoSaldo(c.custo, saldo))
@@ -108,7 +123,7 @@ export function planoDeResgate(args: {
 
   // 2º — mesma duração, a câmera MAIS CARA que cabe.
   const outras = motoresDisponiveis
-    .filter((m) => m !== motorAtual)
+    .filter((m) => m !== motorAtual && aceita(m, duracaoAtual))
     .map((m) => ({ motor: m, duracao: duracaoAtual, custo: custoDe(m, duracaoAtual) }))
     .filter((c) => cabeNoSaldo(c.custo, saldo) && c.custo > 0)
     .sort((a, b) => b.custo - a.custo)
@@ -121,7 +136,7 @@ export function planoDeResgate(args: {
   const outrasMaisCurtas = duracoes
     .filter((d) => d < duracaoAtual)
     .flatMap((d) => motoresDisponiveis
-      .filter((m) => m !== motorAtual)
+      .filter((m) => m !== motorAtual && aceita(m, d))
       .map((m) => ({ motor: m, duracao: d, custo: custoDe(m, d) })))
     .filter((c) => cabeNoSaldo(c.custo, saldo) && c.custo > 0)
     .sort((a, b) => b.duracao - a.duracao || b.custo - a.custo)
