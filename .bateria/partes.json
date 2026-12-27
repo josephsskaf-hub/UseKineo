@@ -1,0 +1,31 @@
+[
+ [
+  "test-ads-pos-entrega-1510.mjs"
+ ],
+ [
+  "test-ads-cena-95-audio-2110.mjs",
+  "test-ads-v2-base-2026-09-28.mjs",
+  "test-close-real-1910.mjs",
+  "test-kling4-pago-resgate-2712.mjs",
+  "test-musica-no-ponto-2712.mjs",
+  "test-next-action-card-2026-09-06.mjs",
+  "test-motores-saem-0511.mjs"
+ ],
+ [
+  "test-ads-cena-95-montagem-2110.mjs",
+  "test-ads-v2-musica-2026-09-29.mjs",
+  "test-k4-pago-cabe-0211.mts",
+  "test-motor-que-cabe-2026-08-31.mjs",
+  "test-resgate-402-2026-09-01.mjs",
+  "test-saida-barata-2026-09-06.mjs",
+  "test-duracoes-curtas-todos-motores-2026-09-29.mjs"
+ ],
+ [
+  "test-ads-cena-95-runtime-2110.mjs",
+  "test-ads-v2-servidor-2026-09-28.mjs",
+  "test-k4-pago-silencio-0211.mts",
+  "test-musica-ads-2712.mjs",
+  "test-next-action-2026-09-05.mjs",
+  "test-hd1080-2412.mjs"
+ ]
+]
