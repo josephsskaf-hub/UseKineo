@@ -25,6 +25,10 @@ const carrega = (alvo, muts = {}) => createOfflineLoader({
 })(alvo)
 const troca = (de, para) => (t) => { const n = t.split(de).length - 1; if (n !== 1) throw new Error(`mutante: âncora ${n}x: ${de.slice(0, 80)}`); return t.replace(de, () => para) }
 
+const cortesOriginais = Object.fromEntries([PLAN,DESP,MOD].map(file => {
+  const raw = execFileSync('git', ['show', 'd6c70bcc3582a3e894800b8d5a4fa72f68cb7c51:'+file], { encoding:'utf8', maxBuffer:64<<20 }).replace(/\r\n/g,'\n')
+  return [file, () => file === MOD ? troca("ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'", "ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'off'")(raw) : raw]
+}))
 const ESTILO = 'photorealistic, ultra-detailed, same photorealistic look in every scene, one consistent color grade and lighting'
 // extras: texto que só o PLANO tem (a narração não diz) — como o planejador e o juiz escrevem
 const cenas = (frases, extras = {}) => frases.map((f, i) => ({ prompt: `Photoreal film. Depict this exact action and setting: ${f}${extras[i] ? ` ${extras[i]}` : ''} Mouth closed, no speaking.`, voiceover: f, seconds: 7, stillUrl: `https://v3b.fal.media/files/b/still-${i}.png` }))
@@ -175,13 +179,23 @@ async function bateria(muts = {}, dry = false) {
   const longo3 = pl('Photoreal film, warm tungsten light, shallow depth of field, slow push-in, soft rain on the glass. Mara, a tall woman with silver-streaked black hair, a navy wool coat, a red scarf, worn leather gloves and a canvas satchel, slams the ledger shut, grabs the lantern and runs down the flooded corridor toward the screaming. She reads the old letter by the window. ' + VINC + ' Mouth closed, no speaking.')
   r.E20b_aposto_com_acao_fica = Array.from(longo3).length <= 512 && longo3.includes('Mara (navy wool coat) slams the ledger shut, grabs the lantern and runs down the flooded corridor toward the screaming.') && longo3.endsWith(`${NAO_LEGIVEL} Mouth closed, no speaking.`)
 
-  // E14 — 'off' = o pedido de antes (código de a18761c84), byte a byte
+  // E14 — preserve o par da introdução e isole a transformação na esteira de hoje.
   if (!muts.__semOff) {
     const Doff = carrega(DESP, { ...muts, [MOD]: (t) => (muts[MOD] ? muts[MOD](t) : t).replace("export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'", "export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'off'") })
     const Dvelho = carrega(DESP, { [PLAN]: () => antigo(PLAN), [DESP]: () => antigo(DESP) })
+    const semTransformacao = carrega(DESP, { ...muts, [MOD]: t => troca(
+      'if (!escritaEmObjetoLigada1112(opts.modo ?? ESCRITA_EM_OBJETO_1112, opts.casaExata === true)) return { prompt: promptBloco, contagem: contagemVazia1112() }',
+      'return { prompt: promptBloco, contagem: contagemVazia1112() }'
+    )(t) })
+    const publicado = Object.keys(muts).length ? null : carrega(DESP, cortesOriginais)
     let iguais = true
     for (const [frases, juizA, extras] of [[NOIVA, null, {}], [SAIDA, null, {}], [SAIDA_INVENTADA, null, PLACA_NO_PLANO], [MERCADO, juiz, {}]]) {
-      const a = await despacha(Doff, frases, juizA, {}, extras), b = await despacha(Dvelho, frases, juizA, {}, extras)
+      const a = await despacha(Doff, frases, juizA, {}, extras), b = await despacha(semTransformacao, frases, juizA, {}, extras)
+      if (publicado) {
+        const ontem = await despacha(Dvelho, frases, juizA, {}, extras)
+        const entrega = await despacha(publicado, frases, juizA, {}, extras)
+        if (JSON.stringify(entrega.enviados) !== JSON.stringify(ontem.enviados)) iguais = false
+      }
       if (JSON.stringify(a.enviados) !== JSON.stringify(b.enviados)) iguais = false
     }
     r.E14_off_byte_a_byte = iguais
@@ -199,8 +213,8 @@ const MUTANTES = {
   M4_sem_a_excecao_do_pedido: { [MOD]: troca('if (pedido && contaPalavras(bruto) <= MAX_PALAVRAS_LEGIVEIS_1112)', 'if (false)') },
   M5_contradicao_volta: { [MOD]: troca('const clausula = legiveis.length > 0 ? clausulaSoEssasPalavras1112(legiveis) : CLAUSULA_ESCRITA_BORRADA_1112', 'const clausula = CLAUSULA_ESCRITA_BORRADA_1112') },
   M6_pedido_longo_em_silencio: { [MOD]: troca('if (pedido) c.textoPedidoLongo++', '') },
-  M7_planejador_sem_a_regra: { [PLAN]: troca('    const promptBloco = escritaDoBloco1112.prompt\n', '    const promptBloco = `${cabecalhoFinal}\\n${linhas.join(\'\\n\')}`\n') },
-  M8_juiz_escapa_da_regra: { [DESP]: troca('prompt: escritaDoJuiz1112[i].prompt', 'prompt: rev.prompts[i]') },
+  M7_planejador_sem_a_regra: { [PLAN]: troca('    const original = escritaDoBloco1112.prompt\n', '    const original = `${cabecalhoFinal}\\n${linhas.join(\'\\n\')}`\n') },
+  M8_juiz_escapa_da_regra: { [DESP]: troca('reviewedPrompt(b, escritaDoJuiz1112[i].prompt, verified)', 'reviewedPrompt(b, rev.prompts[i], verified)') },
   M9_teto_ignorado: { [MOD]: troca('const espaco = teto - cps(cauda) - cps(clausula) - 1', 'const espaco = Number.MAX_SAFE_INTEGER') },
   M10_chave_internal: { [MOD]: troca("export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'public'", "export const ESCRITA_EM_OBJETO_1112: ModoEscritaEmObjeto1112 = 'internal'") },
   M11_off_nao_desliga: { [MOD]: troca('  if (!escritaEmObjetoLigada1112(opts.modo ?? ESCRITA_EM_OBJETO_1112, opts.casaExata === true)) return { prompt: promptBloco, contagem: contagemVazia1112() }\n', '') },
