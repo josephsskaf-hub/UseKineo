@@ -14,7 +14,7 @@ export const LEITORES_2712 = {
 export type Leitor2712 = keyof typeof LEITORES_2712
 export const ehLeitor2712 = (v: unknown): v is Leitor2712 => typeof v === 'string' && Object.prototype.hasOwnProperty.call(LEITORES_2712, v)
 
-export interface PedidoDoOlho2712 { leitor: Leitor2712; sistema: string; texto: string; imagem: string; detalhe: 'low' | 'high' | 'auto'; pensa: Pensa2712 | null; maxTokens: number }
+export interface PedidoDoOlho2712 { leitor: Leitor2712; sistema: string; texto: string; imagem: string; /** a imagem de referência de quem está na foto: vai depois dela, numerada */ referencias?: readonly string[]; detalhe: 'low' | 'high' | 'auto'; pensa: Pensa2712 | null; maxTokens: number }
 export interface Olhada2712 { conteudo: string | null; usd: number; ms: number; status: number | null; tokens: { entrada: number; saida: number } | null; erro: string | null }
 type Resposta = { error?: { message?: unknown } | null; choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown } }>; usage?: { cost?: unknown; prompt_tokens?: unknown; completion_tokens?: unknown } }
 const numero = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null)
@@ -23,10 +23,11 @@ export async function olharPelaFal2712(p: PedidoDoOlho2712, deps: { fetchImpl?: 
   const agora = deps.agora ?? Date.now, t0 = agora(), chave = deps.chave ?? process.env.FAL_KEY, nada = { conteudo: null, usd: 0, ms: 0, status: null, tokens: null, erro: null }
   if (!chave) return { ...nada, erro: 'sem_chave' }
   const ctrl = new AbortController(), relogio = setTimeout(() => ctrl.abort(), deps.timeoutMs ?? 9_000)
+  const foto = (url: string) => ({ type: 'image_url', image_url: { url, detail: p.detalhe } }), rotulo = (n: number) => ({ type: 'text', text: `PICTURE ${n}:` })
   try {
     const r = await (deps.fetchImpl ?? fetch)(ROTEADOR_DA_FAL_2512, { method: 'POST', signal: ctrl.signal, cache: 'no-store', headers: { 'content-type': 'application/json', authorization: `Key ${chave}` }, body: JSON.stringify({
       model: p.leitor, temperature: 0, max_tokens: p.maxTokens, response_format: { type: 'json_object' }, ...(p.pensa ? { reasoning: { effort: p.pensa } } : {}),
-      messages: [{ role: 'system', content: p.sistema }, { role: 'user', content: [{ type: 'text', text: p.texto }, { type: 'image_url', image_url: { url: p.imagem, detail: p.detalhe } }] }],
+      messages: [{ role: 'system', content: p.sistema }, { role: 'user', content: [{ type: 'text', text: p.texto }, ...(p.referencias?.length ? [rotulo(1), foto(p.imagem), ...p.referencias.flatMap((u, i) => [rotulo(i + 2), foto(u)])] : [foto(p.imagem)])] }],
     }) })
     const cru = await r.text(), c = (() => { try { return JSON.parse(cru) as Resposta } catch { return null } })(), entrada = numero(c?.usage?.prompt_tokens), saida = numero(c?.usage?.completion_tokens), preco = LEITORES_2712[p.leitor]
     const conta = { usd: numero(c?.usage?.cost) ?? (entrada !== null && saida !== null ? entrada * preco.entrada + saida * preco.saida : 0), ms: agora() - t0, status: r.status, tokens: entrada !== null && saida !== null ? { entrada, saida } : null }
@@ -60,8 +61,9 @@ export function lerPedidoDoOlho2712(b: unknown): (PedidoDoOlho2712 & { gasto: nu
   if (!o || !ehLeitor2712(o.leitor)) return null
   const sistema = texto(o.sistema, 40, 9_000), pergunta = texto(o.texto, 1, 2_000), imagem = daNossaFal(o.imagem) ?? embutida(o.imagem), gasto = numero(o.gasto), maxTokens = o.max_tokens ?? 900
   const detalhe = o.detalhe ?? 'high', pensa = o.pensa === undefined ? LEITORES_2712[o.leitor].pensa : o.pensa
-  if (!sistema || !pergunta || !imagem || gasto === null || !Number.isInteger(maxTokens) || (maxTokens as number) < 50 || (maxTokens as number) > 1_500) return null
+  const refs = o.referencias === undefined ? [] : Array.isArray(o.referencias) && o.referencias.length <= 2 ? o.referencias.map(daNossaFal) : [null] // até duas folhas de personagem, só da nossa fal
+  if (!sistema || !pergunta || !imagem || refs.includes(null) || gasto === null || !Number.isInteger(maxTokens) || (maxTokens as number) < 50 || (maxTokens as number) > 1_500) return null
   if ((detalhe !== 'low' && detalhe !== 'high' && detalhe !== 'auto') || (pensa !== null && pensa !== 'none' && pensa !== 'minimal' && pensa !== 'low')) return null
-  return { leitor: o.leitor, sistema, texto: pergunta, imagem, detalhe, pensa, maxTokens: maxTokens as number, gasto }
+  return { leitor: o.leitor, sistema, texto: pergunta, imagem, ...(refs.length ? { referencias: refs as string[] } : {}), detalhe, pensa, maxTokens: maxTokens as number, gasto }
 }
 export const cabeNoTeto2712 = (gasto: number): boolean => gasto + RESERVA_USD_2712 <= TETO_USD_2712
