@@ -1,0 +1,46 @@
+execucao 52053357286 · tipos success · montagem success
+
+## RESUMO
+total 30 · verdes 28 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+node scripts/test-troca-sobe-e-desce-2612.mjs parou
+
+## NOS_DOIS
+test-recarga-pagante-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## node scripts/test-troca-sobe-e-desce-2612.mjs parou
++     period_end: 1800592000
++   }
+-   170,
+-   undefined
+  ]
+
+    at Object.parou (file:///home/runner/work/UseKineo/UseKineo/scripts/test-troca-sobe-e-desce-2612.mjs:87:307)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-troca-sobe-e-desce-2612.mjs:321:35 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    310,
+    {
+      minor: 2234,
+      currency: 'usd',
+      period_end: 1800592000,
+      at: 1798318800
+    }
+  ],
+  expected: [ 170, undefined ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
