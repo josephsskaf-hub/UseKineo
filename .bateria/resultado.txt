@@ -1,0 +1,31 @@
+execucao 52100090538 · tipos failure · montagem success
+
+## RESUMO
+total 21 · verdes 8 · novos 0 · vermelhos nos dois 13 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-ads-cena-95-audio-2110.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-close-real-1910.mjs
+test-motores-saem-0511.mjs
+test-k4-pago-cabe-0211.mts
+test-motor-que-cabe-2026-08-31.mjs
+test-resgate-402-2026-09-01.mjs
+test-saida-barata-2026-09-06.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-k4-pago-silencio-0211.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
