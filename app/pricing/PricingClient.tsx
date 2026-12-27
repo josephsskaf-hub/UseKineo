@@ -562,7 +562,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     setSwitching(tier)
     setSwitchNotice(null)
     void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'pricing_page' })
-    const result = await confirmAndSwitchBusiness({ tier, planName, ref: planSwitch.ref, confirm: (text) => typeof window === 'undefined' || window.confirm(text) })
+    const result = await confirmAndSwitchBusiness({ tier, planName, ref: planSwitch.ref, ui: pricingText, confirm: (text) => typeof window === 'undefined' || window.confirm(text) })
     setSwitching(null)
     if (result.status === 'cancelled') return
     if (result.status === 'done') setPlanSwitch({ ...planSwitch, tier: result.tier })
