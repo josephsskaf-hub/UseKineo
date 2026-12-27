@@ -44,7 +44,7 @@ export const LEDGER_GRANT_LABEL: Record<string, string> = {
   admin_courtesy_granted: 'Courtesy',
   admin_courtesy_expired: 'Courtesy expired',
   post_reward_claimed: 'Post reward',
-  business_upgrade_credits_granted: 'Business upgrade',
+  business_upgrade_credits_granted: 'Plan upgrade', // SUBIDA-MES-NOVO-2612 — vale para todos os planos
   admin_credit_granted: 'Admin grant (old)',
   admin_credits_revoked: 'Revoked',
   remix_reward_granted: 'Remix reward', // KINEO-PUBLICAR-GANHAR-3110
