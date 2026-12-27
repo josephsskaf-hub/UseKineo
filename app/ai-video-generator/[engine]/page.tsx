@@ -74,14 +74,49 @@ export function generateStaticParams() {
   // KINEO-S25-ABRE-2026-10-06 — o Seedance 2.5 tem rota própria (app/ai-video-generator/seedance-2-5/page.tsx: motor só de
   // plano pago, sem o "Start free"/"unlocked on every account" desta página). O segmento estático já vence no roteamento;
   // tirar daqui evita gerar a mesma URL duas vezes.
-  return ENGINE_SLUGS.filter((engine) => engine !== S25_PAGE_SLUG).map((engine) => ({ engine }))
+  return Array.from(new Set([...ENGINE_SLUGS, 'minimax-h3', 'minimax-h3-max'])).filter((engine) => engine !== S25_PAGE_SLUG).map((engine) => ({ engine }))
 }
 
 const BASE = 'https://www.usekineo.com'
 
+function retiredMiniMax(slug: string) {
+  return slug === 'minimax-h3' || slug === 'minimax-h3-max'
+}
+
+function MiniMaxArchive({ engine, slug }: { engine: Engine; slug: string }) {
+  const campaign = `seo_engine_${slug}`
+  const href = buildEngineLandingSignupHref({ engine: 'seedance', campaign })
+  const faq = { '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: engine.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }
+  return (
+    <main className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116' }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, '\\u003c') }} />
+      <PaginaClaraTopo />
+      <article style={{ margin: '0 auto', maxWidth: 840, padding: '44px 20px 72px', lineHeight: 1.6 }}>
+        <strong style={{ color: '#0A5CFF' }}>Kineo · Engine archive</strong>
+        <h1 style={{ lineHeight: 1.18 }}>{engine.h1}</h1>
+        <p>{engine.intro}</p>
+        <p><OrganicCtaLink href={href} source={campaign} placement="hero">Start a Standard film →</OrganicCtaLink>{' · '}<Link href="/made-with-kineo">Watch examples</Link></p>
+        <h2>About {engine.name} on Kineo</h2>
+        {engine.faq.map(({ q, a }) => <details key={q} style={{ ...CARD, padding: 16, borderRadius: 12, marginBottom: 8 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{q}</summary><p>{a}</p>
+        </details>)}
+        <H3TurboDetails />
+      </article>
+      <Footer />
+    </main>
+  )
+}
+
 export function generateMetadata({ params }: { params: { engine: string } }): Metadata {
   const e = params.engine === 'seedance' && H3_TURBO_PUBLIC ? H3_TURBO_PAGE : ENGINES[params.engine]
   if (!e) return {}
+  if (retiredMiniMax(params.engine)) {
+    const url = `${BASE}/ai-video-generator/${params.engine}`
+    const title = `${e.name} on Kineo — Engine archive and current alternatives`
+    return { title, description, alternates: { canonical: url }, openGraph: { title, description, url },
+      twitter: { card: 'summary_large_image', title, description } }
+  }
   const pause = enginePaused(e.param)
   const title = pause
     ? `${e.name} — Temporarily Paused | Kineo`
@@ -112,6 +147,7 @@ export default async function EnginePage({ params }: { params: { engine: string 
   const standardH3 = params.engine === 'seedance' && H3_TURBO_PUBLIC
   const e = standardH3 ? H3_TURBO_PAGE : ENGINES[params.engine]
   if (!e) notFound()
+  if (retiredMiniMax(params.engine)) return <MiniMaxArchive engine={e} slug={params.engine} />
   const geo = standardH3 ? null : engineGeoFor(params.engine)
 
   // KINEO-PAGINAS-IA-CLARAS-2110 — a galeria velha (renders do banco + filmes da casa deste motor) saiu; a página mostra a vitrine atual da home.
@@ -122,8 +158,8 @@ export default async function EnginePage({ params }: { params: { engine: string 
   const campaign = `seo_engine_${params.engine}`
   const studioUrl = buildEngineLandingDestination({ engine: e.param, campaign })
   const signupUrl = buildEngineLandingSignupHref({ engine: e.param, campaign })
-  // KINEO-VITRINE-PAGINAS-1011 — a faixa segue o motor que a página VENDE: o endereço do Seedance vende o H3 Turbo enquanto
-  // H3_TURBO_PUBLIC estiver ligado (e volta ao Seedance 1.5 se desligar). Página sem acervo do próprio motor = sem faixa.
+  // The original gallery keeps its historical film labels.
+  // Navigation and engine comparisons below list current choices only.
   const vitrineKey = standardH3 ? '/ai-video-generator/seedance' : params.engine === 'seedance' ? '/ai-video-generator/seedance#seedance-1-5' : `/ai-video-generator/${params.engine}`
   const vitrine = Object.prototype.hasOwnProperty.call(VITRINE_PAGINAS, vitrineKey) ? vitrineDaPagina(vitrineKey as VitrinePaginaKey) : null
   // EVIDÊNCIA DE PRODUÇÃO (29/08/2026): seo_engine_kineo-1 ativou 7 de 19
@@ -330,8 +366,8 @@ export default async function EnginePage({ params }: { params: { engine: string 
                 </tr>
               </thead>
               <tbody>
-                {ENGINE_SLUGS.map((slug, i) => {
-                  const o = standardH3 && slug === 'seedance' ? e : ENGINES[slug]
+                {ENGINE_SLUGS.filter(slug => !retiredMiniMax(slug)).map((slug, i) => {
+                  const o = slug === 'seedance' && H3_TURBO_PUBLIC ? H3_TURBO_PAGE : ENGINES[slug]
                   const here = slug === params.engine
                   return (
                     <tr key={slug} style={{ borderTop: '1px solid rgba(14,17,22,0.08)', background: here ? '#E8EFFF' : i % 2 ? 'transparent' : 'rgba(14,17,22,0.025)' }}>
@@ -395,7 +431,7 @@ export default async function EnginePage({ params }: { params: { engine: string 
         <nav style={{ marginTop: 40, textAlign: 'center', fontSize: '0.85rem', color: '#5A5F67', lineHeight: 2 }}>
           <div>
             <span>Other engines: </span>
-            {ENGINE_SLUGS.filter((s) => s !== params.engine).map((s, i) => (
+            {ENGINE_SLUGS.filter((s) => s !== params.engine && !retiredMiniMax(s)).map((s, i) => (
               <span key={s}>
                 {i > 0 && ' · '}
                 <Link href={engineOfferPath(s)} style={{ color: '#5A5F67', textDecoration: 'none' }}>{engineOfferName(s)}</Link>

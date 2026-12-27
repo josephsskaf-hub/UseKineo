@@ -1,12 +1,10 @@
 import { standardFilmFaq0212 } from '@/lib/seo/standardFilmFaq0212'
-import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch'
-import { H3_TURBO_PAGE } from '@/lib/growth/h3TurboPage'
 import { STARTER_MONTH } from '@/lib/marketingPrice'
 import { STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
+import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
 
 export const RUNWAY_REVIEWED_ON = '2026-11-10'
-export const RUNWAY_KINEO_ENGINE = H3_TURBO_PUBLIC ? H3_TURBO_PAGE.name : STANDARD_FILM_NAME
+export const RUNWAY_KINEO_ENGINE = STANDARD_FILM_NAME
 const cost = creditsPerReferenceVideo('cinematic_ai')
 
 export const RUNWAY_SOURCES = [
@@ -33,9 +31,7 @@ export const RUNWAY_ALTERNATIVE = {
     { q: 'What is the best Runway alternative for a finished short film?', a: `Kineo is an option if you want generated scenes, narration, captions and music assembled into a vertical film from an idea or script. The standard ${RUNWAY_KINEO_ENGINE} workflow uses ${cost} credits for 60 seconds. This page does not establish a universal quality winner; Runway also documents multi-shot video creation with Agent.` },
     { q: 'Can Runway generate voiceover and assemble videos?', a: 'Yes. Runway documents Generate Speech, audio generation in Agent and Workflows, and Stitch and Add Audio nodes for combining videos and narration. Check its current tools and plans for the complete caption and export workflow you need.' },
     { q: 'Is Kineo cheaper than Runway for a finished film?', a: `A standard 60-second Kineo film uses ${cost} credits. Starter is ${STARTER_MONTH} with ${STARTER_CREDITS} monthly credits shared across your creations. The duration table on this page allocates that plan’s credit cost; it is not a separate purchase price. We have not priced an equivalent finished Runway project, so we do not claim Kineo is cheaper.` },
-    { q: 'Which model does the Kineo standard film use?', a: standardFilmFaq0212() ?? (H3_TURBO_PUBLIC
-      ? 'Image-anchored scenes use MiniMax H3 Max Turbo, sold in Kineo as H3 Turbo. The current standard film lane is selected in Studio; no second fallback model is promised.'
-      : `The standard narrated-film workflow uses ${STANDARD_FILM_NAME}. Check the selected model and duration in Studio.`) },
+    { q: 'Which model does the Kineo standard film use?', a: standardFilmFaq0212() ?? STANDARD_FILM_ROUTE },
     { q: 'What should I check before paying?', a: 'Review character continuity, faces, hands, on-screen text, narration and captions. Generated details can vary. The workflow does not guarantee lip-synced dialogue, exact product reproduction, a fixed completion time or audience results. Trial eligibility and watermark terms are shown in Studio and on the plans page.' },
   ],
 }

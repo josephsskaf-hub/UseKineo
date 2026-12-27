@@ -1,9 +1,8 @@
-import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { creditCostForDuration, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { STANDARD_FILM_NAME } from './citacoesRotina1711'
+import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
 
 export const BUYER_REVIEW_DATE_2011 = '2026-11-20'
 export type BuyerKind2011 = 'portuguese' | 'urdu' | 'h3' | 'cost' | 'script' | 'text'
@@ -11,7 +10,6 @@ export type BuyerPage2011 = { path: string; q: string; answer: string; heading: 
 const cost60 = creditCostForDuration('cinematic_ai', true, 60)
 const cost15 = creditCostForDuration('cinematic_ai', true, 15)
 const starter = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
-const paidVertical15 = standardFilm15Offer(15, '9:16')
 export const BUYER_2011 = {
   portuguese: {
     path: '/gerador-de-shorts-gratis',
@@ -41,8 +39,8 @@ export const BUYER_2011 = {
   },
   h3: {
     path: '/ai-video-generator/seedance',
-    q: 'MiniMax H3 Turbo narrated film generator cost?',
-    answer: `${paidVertical15 ? `On Kineo, a paid 15-second vertical (9:16) standard film without a star photo uses ${paidVertical15}. A 15-second landscape film and a 60-second standard film use ${STANDARD_FILM_NAME}. A finished faceless film uses` : 'On Kineo, a finished faceless H3 Turbo film uses'} ${cost15} credits at 15 seconds or ${cost60} at 60 seconds, including narration, generated scenes, captions and music. Starter lists ${starter} per month for ${TIER_CREDITS.starter} credits. This is an assembled film, not the price of one raw clip.`,
+    q: 'What replaced MiniMax H3 Turbo and how much does a narrated film cost?',
+    answer: `Kineo no longer offers MiniMax H3 Turbo for new Standard films. It uses ${STANDARD_FILM_ROUTE}. A finished faceless film uses ${cost15} credits at 15 seconds or ${cost60} at 60 seconds, including narration, generated scenes, captions and music. Starter lists ${starter} per month for ${TIER_CREDITS.starter} credits. A raw clip is priced separately.`,
     heading: 'Compare a finished film with a raw clip',
     labels: ['Starting point', 'Delivered output', 'How to compare cost'],
     rows: [

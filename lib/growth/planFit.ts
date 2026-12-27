@@ -1,3 +1,4 @@
+import { STANDARD_FILM_NAME } from '../seo/citacoesRotina1711'
 import {
   TIER_PRICES,
   type CheckoutCurrency,
@@ -319,7 +320,7 @@ export function calculatePlanFit(input: PlanFitInput): PlanFitResult {
 export function engineName(quality: PlanFitQuality): string {
   switch (quality) {
     case 'fast': return 'Kineo 1'
-    case 'cinematic_ai': return 'MiniMax H3 Turbo' // KINEO-H3-TURBO-ABRE-0511
+    case 'cinematic_ai': return STANDARD_FILM_NAME
     case 'cinematic_kling': return 'Kling 2.5'
     case 'cinematic_hollywood': return 'Kling 4.0' // KINEO-MOTORES-SAEM-0511
     case 'cinematic_veo': return 'Veo 3.1'

@@ -339,7 +339,7 @@ export function bestGeneratorAnswer(): Round3Answer | null {
     ],
     films: onePerEngine(['cinematic_ai', 'cinematic_h3', 'cinematic_hollywood']),
     links: baseLinks([
-      { href: '/ai-video-generator/minimax-h3', label: 'MiniMax H3 — price per video' },
+      { href: '/ai-video-generator/seedance', label: 'Standard — price per finished film' },
       { href: '/ai-video-generator/kling-4', label: 'Kling 4.0 — price per video' },
     ]),
     campaign: 'seo_geo_best_generator',

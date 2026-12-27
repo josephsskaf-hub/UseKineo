@@ -1,3 +1,4 @@
+import { STANDARD_DURATIONS } from '../standardDurations'
 import { CITATION_TOOLS } from './citationTools2411'
 import { citationReleaseForSlug, isCitationDraftSlug } from '../growth/citationPagesRelease'
 import { FREE_FILM_ENGINE_NAME } from '../freeFilmEngine' // KINEO-LLMS-K4-2910
@@ -30,7 +31,7 @@ export interface IntentPage {
   intro: string
   /** o que a pessoa escreve na caixa — vai pré-preenchido para o Studio */
   examplePrompt: string
-  /** motor sugerido: Seedance 1.5 (gerado; o trial paga o filme grátis de 15 s). 'fast' fica no tipo só por compatibilidade: nenhuma página o usa desde a E2b. */
+  /** motor sugerido: Standard (gerado; o trial paga o filme grátis de 15 s). 'fast' fica no tipo só por compatibilidade: nenhuma página o usa desde a E2b. */
   engine: IntentEngine
   /** por que este motor para este caso */
   engineWhy: string
@@ -185,7 +186,7 @@ const KINEO_TRUTHS = {
   finished: 'Kineo delivers a finished MP4: script, AI voice, matched scenes, captions and music, from one idea or a pasted script.',
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 deixou de caber no trial de conta nova (fora do catálogo público); o filme
   // grátis é o Seedance 1.5 de 15 s. O motor padrão das páginas (engine) é decisão da E2b — aqui só o texto.
-  engines: `You choose the engine per film: ${STANDARD_FILM_NAME}, MiniMax H3 or ${PREMIUM_FILM_ENGINE_OFFER_NAME}. A new account's trial pays for one free 15-second film made with ${FREE_FILM_ENGINE_NAME}.`, // KINEO-LLMS-K4-2910 · KINEO-MOTORES-LIMPOS-0212
+  engines: `A new Standard film starts with ${STANDARD_FILM_NAME}, with ${PREMIUM_FILM_ENGINE_OFFER_NAME} as backup. Eligible accounts can try one free 15-second film with ${FREE_FILM_ENGINE_NAME}.`,
   noCard: 'The free trial needs no card; the trial size and every price on this page are read live from the same source as the pricing page.',
   series: 'Every finished film comes with a written next episode, so a channel becomes a series instead of one-off videos.',
 }
@@ -259,7 +260,7 @@ function formatPage(f: FormatSeed): IntentPage {
     engineWhy: f.why ?? `${STANDARD_FILM_NAME} generates a scene for every line of the script.`, // KINEO-MOTORES-LIMPOS-0212
     faq: [
       { q: `How long does a ${f.name.replace(/s$/, '')} take?`, a: 'Every scene is rendered from your text, so it takes a few minutes; the screen shows the estimate before you start.' },
-      { q: 'Can I pick the length and the format?', a: 'Yes: 15, 30, 35, 60 or 90 seconds depending on the engine, and 9:16, 16:9, 1:1 or 4:5.' },
+      { q: 'Can I pick the length and the format?', a: `Standard narrated films support ${STANDARD_DURATIONS.slice(0, -1).join(', ')} or ${STANDARD_DURATIONS[STANDARD_DURATIONS.length - 1]} seconds. Choose 9:16, 16:9, 1:1 or 4:5.` },
       { q: 'Are captions included?', a: 'Yes. Every word is on screen, timed to the voice, so the video works with the sound off.' },
     ],
   }

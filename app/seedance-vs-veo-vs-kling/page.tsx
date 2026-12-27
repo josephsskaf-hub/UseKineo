@@ -1,6 +1,6 @@
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 // KINEO-BENCHMARK-MOTORES-2026-09-23 — "Seedance vs Veo vs Kling", medido nos renders reais da casa.
 //
 // POR QUE ESTA PÁGINA EXISTE (medido 23/09): o ChatGPT manda ~200 sessões/semana; a /state-of-ai-shorts-2026 é a 2ª
@@ -85,16 +85,14 @@ type TableRow = EngineBenchmarkRow & {
 }
 
 // KINEO-MOTORES-SAEM-0511 [TRAVA 8.2 — fundador 05/11 "3 sim"] — esta é a página para onde vão os 301 do Veo e do Kling 2.5. Quem chega precisa ler o que houve e o que usar.
-const RETIRED_MEASURED: Readonly<Record<string, string>> = { cinematic_veo: 'veo', cinematic_kling: 'kling' }
+const RETIRED_MEASURED: Readonly<Record<string, string>> = { cinematic_veo: 'veo', cinematic_kling: 'kling', cinematic_h3: 'minimax-h3', cinematic_h3max: 'minimax-h3-max' }
 // KINEO-VITRINE-PAGINAS-1011 — a faixa e o clique dela (cadastro → Studio no filme padrão, com a campanha desta página).
 const VITRINE = vitrineDaPagina('/seedance-vs-veo-vs-kling')
 const VITRINE_CAMPAIGN = 'seo_seedance_vs_veo_vs_kling'
 const VITRINE_HREF = buildEngineLandingSignupHref({ engine: 'seedance', campaign: VITRINE_CAMPAIGN })
 const standard15 = standardFilm15PricingSentence0212()
-const benchmarkStandard = standard15
-  ? `the historical Standard workflow (Seedance 1.5 followed by ${STANDARD_FILM_NAME})`
-  : `the standard lane (${STANDARD_FILM_NAME}, which replaced Seedance 1.5)`
-const RETIRED_NOTICE = `Veo 3.1 and Kling 2.5 left Kineo’s engine list on November 5, 2026, so they cannot be picked for new films. Films already made with them keep their engine label and stay in your library. For new films: ${STANDARD_FILM_NAME} for ${standard15 ? 'Standard 35-, 60- and 90-second films and 15-second landscape films' : 'frequent narrated Shorts'}, MiniMax H3 for a character who speaks on camera, Kling 4.0 for premium directed films.${standard15 ? ` ${standard15}` : ''}` // KINEO-MOTORES-LIMPOS-0212
+const benchmarkStandard = `the Standard workflow (historical results include previous engines; new films use ${STANDARD_FILM_ROUTE})`
+const RETIRED_NOTICE = `Veo 3.1 and Kling 2.5 left Kineo’s engine list on November 5, 2026. Existing films keep their original labels, including MiniMax H3, which is also retired. Standard uses ${STANDARD_FILM_ROUTE}.${standard15 ? ` ${standard15}` : ""}`
 
 function buildRows(rows: EngineBenchmarkRow[]): TableRow[] {
   const starterMinorPerCredit = TIER_PRICES.starter.usd / TIER_CREDITS.starter
@@ -128,7 +126,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = titleFor(s.totalFilms)
   const description =
     `How many finished Shorts each AI video engine actually delivered on Kineo in the last ${s.windowDays} days — ` +
-    `${STANDARD_FILM_NAME}, MiniMax H3 and Kling 4.0, plus Veo 3.1 and Kling 2.5 until they left the list on November 5, 2026 — with distinct creators, median length and ` + // KINEO-FILME-GRATIS-15S-2026-09-29 · KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
+    `${STANDARD_FILM_NAME}, Kling 4.0 and archival MiniMax H3 results, plus Veo 3.1 and Kling 2.5 until they left the list on November 5, 2026 — with distinct creators, median length and ` + // KINEO-FILME-GRATIS-15S-2026-09-29 · KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
     `credits per 60-second film. Internal accounts excluded, free to cite.`
   return {
     title,

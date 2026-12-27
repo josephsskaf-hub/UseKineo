@@ -46,17 +46,14 @@ import { BUSINESS_SEATS } from '@/lib/ads/team'
 // este módulo só é importado por código server-side, ver revisão no SPRINT).
 const OFFER = getFreeTierOffer()
 const KINEO_SEEDANCE_COST = creditsPerReferenceVideo('cinematic_ai')
-const KINEO_H3_COST = creditsPerReferenceVideo('cinematic_h3')
 const KINEO_KLING3_COST = creditsPerReferenceVideo('cinematic_hollywood')
 // KINEO-AVATAR-FORA-2026-09-28 — saiu 'AI Presenter 70' da régua pública: o fundador tirou o Avatar do catálogo em
 // 27/09 ("avatar sai por hora"). Esta constante entra em 8 páginas de comparação; enquanto ela listava o presenter,
 // a mesma página que diz "you cannot get a talking avatar out of Kineo at any price" (HeyGen) cobrava 70 por um.
 // O custo continua no biller (engineCost 'presenter'); só não é vendido. Volta junto com AVATAR_PUBLIC=true.
 // KINEO-FILME-GRATIS-15S-2026-09-29 · KINEO-VS-MOTORES-LIMPOS-0212 — motor padrão derivado de STANDARD_FILM_NAME
-// (MiniMax H3 Turbo com H3_TURBO_PUBLIC ligado; volta a Seedance 1.5 se desligado).
 const KINEO_ENGINE_METERING =
   `${STANDARD_FILM_NAME} ${KINEO_SEEDANCE_COST}, ` +
-  `MiniMax H3 ${KINEO_H3_COST}, ` +
   `${PREMIUM_FILM_ENGINE_OFFER_NAME} ${KINEO_KLING3_COST} credits per 60-second video`
 
 export const VERIFIED_ON = 'July 26, 2026'
@@ -374,12 +371,12 @@ export const TOOLS: Record<ToolId, Tool> = {
     // nenhum dos 27 concorrentes tem. Ficar de fora daqui era esconder o
     // argumento no lugar onde a decisão acontece.
     voice:
-      'AI voiceover generated from the script, with a narrator voice matched to the subject. On MiniMax H3 a character on screen can also speak the scripted line with lip sync, alternating with the narrator inside the same film.',
+      'AI voiceover generated from the script, with a narrator voice matched to the subject.',
     stock: 'Stock footage matched scene by scene to the actual voiceover lines, plus generative engines on higher tiers.',
     exportLimits:
       // Custo SEMPRE de creditCostFor (disciplina #296). KINEO-OMNI-FORA-2026-10-12 — o Omni Flash saiu desta régua
       // pública (motor fora da oferta, lib/engineLaunch.ts OFFER_RETIRED_ENGINE_KEYS).
-      `Credit-metered per 60-second video: ${STANDARD_FILM_NAME} ${KINEO_SEEDANCE_COST} credits, MiniMax H3 ${KINEO_H3_COST}, ${PREMIUM_FILM_ENGINE_OFFER_NAME} ${KINEO_KLING3_COST}. Credits do not roll over between months.`,
+      `A 60-second Standard film uses ${KINEO_SEEDANCE_COST} credits with ${STANDARD_FILM_NAME}. A 60-second film ordered with ${PREMIUM_FILM_ENGINE_OFFER_NAME} uses ${KINEO_KLING3_COST} credits. Credits do not roll over between months.`,
     source: BASE + '/pricing',
     homepage: BASE,
     verified: VERIFIED_ON,
@@ -4580,4 +4577,3 @@ export function relatedPairs(pair: Pair, limit = 6): Pair[] {
 export const TOOLS_IN_PAIRS: Tool[] = (Object.keys(TOOLS) as ToolId[])
   .filter((id) => PAIRS.some((p) => p.a === id || p.b === id))
   .map((id) => TOOLS[id])
-

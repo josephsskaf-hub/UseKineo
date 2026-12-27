@@ -84,7 +84,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Tapez une idée ou collez votre script. Kineo écrit les scènes, fait tourner ${f.engine}, enregistre la voix en français, ajoute les sous-titres et vous rend un Short 9:16 prêt à publier.`,
     about: {
       'kineo-1': () => `${K1} est le moteur le plus rapide et le moins cher de Kineo : des plans réels choisis pour chaque phrase de votre narration, une voix neurale et des sous-titres mot à mot. C’est le moteur de votre première vidéo, et celui du volume quotidien.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) ne cherche pas des plans en banque : il génère chaque scène à partir de votre script. Vous tapez une idée, Kineo dirige Seedance scène par scène, narre, sous-titre et assemble le Short.`,
+      seedance: ({ engine }) => `${engine} ne cherche pas des plans en banque : il génère chaque scène à partir de votre script. Vous tapez une idée, Kineo dirige ${engine} scène par scène, narre, sous-titre et assemble le Short.`,
       veo: () => `Veo 3.1 est le modèle vidéo phare de Google. Dans Kineo, ce n’est pas un générateur de clips à monter ensuite : une idée entre, un Short complet sort — script, voix, scènes Veo et sous-titres.`,
     },
     howTitle: 'Comment ça marche',
@@ -107,7 +107,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Tippe eine Idee ein oder füge dein Skript ein. Kineo schreibt die Szenen, lässt ${f.engine} rendern, nimmt die deutsche Stimme auf, setzt Untertitel und liefert einen 9:16-Short zum Posten.`,
     about: {
       'kineo-1': () => `${K1} ist der schnellste und günstigste Motor von Kineo: echte Aufnahmen zu jedem Satz deiner Erzählung, eine neuronale Stimme und Wort-für-Wort-Untertitel. Der Motor für dein erstes Video — und für den täglichen Ausstoß.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) sucht kein Stock-Material: es generiert jede Szene aus deinem Skript. Du tippst eine Idee, Kineo führt Seedance Szene für Szene, spricht, untertitelt und schneidet den Short.`,
+      seedance: ({ engine }) => `${engine} sucht kein Stock-Material: es generiert jede Szene aus deinem Skript. Du tippst eine Idee, Kineo führt ${engine} Szene für Szene, spricht, untertitelt und schneidet den Short.`,
       veo: () => `Veo 3.1 ist Googles Flaggschiff-Videomodell. In Kineo ist es kein Clip-Generator, den du danach schneiden musst: eine Idee rein, ein fertiger Short raus — Skript, Stimme, Veo-Szenen und Untertitel.`,
     },
     howTitle: 'So funktioniert es',
@@ -130,7 +130,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Scrivi un’idea o incolla il tuo copione. Kineo scrive le scene, fa girare ${f.engine}, registra la voce in italiano, aggiunge i sottotitoli e ti restituisce uno Short 9:16 pronto da pubblicare.`,
     about: {
       'kineo-1': () => `${K1} è il motore più veloce ed economico di Kineo: riprese reali scelte per ogni frase della narrazione, voce neurale e sottotitoli parola per parola. È il motore del tuo primo video e del volume quotidiano.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) non cerca riprese d’archivio: genera ogni scena dal tuo copione. Scrivi un’idea, Kineo dirige Seedance scena per scena, narra, sottotitola e monta lo Short.`,
+      seedance: ({ engine }) => `${engine} non cerca riprese d’archivio: genera ogni scena dal tuo copione. Scrivi un’idea, Kineo dirige ${engine} scena per scena, narra, sottotitola e monta lo Short.`,
       veo: () => `Veo 3.1 è il modello video di punta di Google. In Kineo non è un generatore di clip da montare dopo: entra un’idea, esce uno Short completo — copione, voce, scene Veo e sottotitoli.`,
     },
     howTitle: 'Come funziona',
@@ -153,7 +153,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Typ een idee of plak je script. Kineo schrijft de scènes, laat ${f.engine} renderen, neemt de Nederlandse stem op, voegt ondertitels toe en levert een 9:16-Short die klaar is om te posten.`,
     about: {
       'kineo-1': () => `${K1} is de snelste en goedkoopste engine van Kineo: echte beelden bij elke zin van je vertelling, een neurale stem en woord-voor-woord ondertitels. De engine van je eerste video — en van je dagelijkse volume.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) zoekt geen stockbeelden: het genereert elke scène uit je script. Jij typt een idee, Kineo regisseert Seedance scène voor scène, spreekt in, ondertitelt en monteert de Short.`,
+      seedance: ({ engine }) => `${engine} zoekt geen stockbeelden: het genereert elke scène uit je script. Jij typt een idee, Kineo regisseert ${engine} scène voor scène, spreekt in, ondertitelt en monteert de Short.`,
       veo: () => `Veo 3.1 is Googles vlaggenschip-videomodel. In Kineo is het geen clipgenerator die je daarna moet monteren: één idee erin, een complete Short eruit — script, stem, Veo-scènes en ondertitels.`,
     },
     howTitle: 'Zo werkt het',
@@ -176,7 +176,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Wpisz pomysł albo wklej scenariusz. Kineo pisze sceny, uruchamia ${f.engine}, nagrywa polski głos, dodaje napisy i oddaje Shorta 9:16 gotowego do publikacji.`,
     about: {
       'kineo-1': () => `${K1} to najszybszy i najtańszy silnik Kineo: prawdziwe ujęcia dobrane do każdego zdania narracji, głos neuronowy i napisy słowo po słowie. Silnik pierwszego wideo — i codziennej produkcji.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) nie szuka ujęć w banku: generuje każdą scenę z Twojego scenariusza. Wpisujesz pomysł, Kineo prowadzi Seedance scena po scenie, czyta, dodaje napisy i montuje Shorta.`,
+      seedance: ({ engine }) => `${engine} nie szuka ujęć w banku: generuje każdą scenę z Twojego scenariusza. Wpisujesz pomysł, Kineo prowadzi ${engine} scena po scenie, czyta, dodaje napisy i montuje Shorta.`,
       veo: () => `Veo 3.1 to flagowy model wideo Google. W Kineo to nie generator klipów do późniejszego montażu: wchodzi pomysł, wychodzi kompletny Short — scenariusz, głos, sceny Veo i napisy.`,
     },
     howTitle: 'Jak to działa',
@@ -199,7 +199,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Bir fikir yazın ya da senaryonuzu yapıştırın. Kineo sahneleri yazar, ${f.engine} ile üretir, Türkçe sesi kaydeder, altyazı ekler ve paylaşıma hazır 9:16 Short’u teslim eder.`,
     about: {
       'kineo-1': () => `${K1}, Kineo’nun en hızlı ve en ucuz motoru: anlatımınızın her cümlesi için seçilmiş gerçek çekimler, nöral ses ve kelime kelime altyazı. İlk videonuzun — ve günlük üretimin — motoru.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) stok çekim aramaz: her sahneyi senaryonuzdan üretir. Siz fikri yazarsınız, Kineo Seedance’i sahne sahne yönetir, seslendirir, altyazılar ve Short’u birleştirir.`,
+      seedance: ({ engine }) => `${engine} stok çekim aramaz: her sahneyi senaryonuzdan üretir. Siz fikri yazarsınız, Kineo ${engine}’i sahne sahne yönetir, seslendirir, altyazılar ve Short’u birleştirir.`,
       veo: () => `Veo 3.1, Google’ın amiral gemisi video modeli. Kineo’da sonradan kurgulanacak bir klip üreticisi değil: bir fikir girer, eksiksiz bir Short çıkar — senaryo, ses, Veo sahneleri ve altyazı.`,
     },
     howTitle: 'Nasıl çalışır',
@@ -222,7 +222,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Введите идею или вставьте сценарий. Kineo пишет сцены, запускает ${f.engine}, записывает русскую озвучку, добавляет субтитры и отдаёт Short 9:16, готовый к публикации.`,
     about: {
       'kineo-1': () => `${K1} — самый быстрый и дешёвый движок Kineo: реальные кадры под каждую фразу озвучки, нейросетевой голос и субтитры слово в слово. Движок первого видео и ежедневного потока.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) не ищет стоковые кадры: генерирует каждую сцену по вашему сценарию. Вы вводите идею, Kineo ведёт Seedance сцену за сценой, озвучивает, субтитрует и собирает Short.`,
+      seedance: ({ engine }) => `${engine} не ищет стоковые кадры: генерирует каждую сцену по вашему сценарию. Вы вводите идею, Kineo ведёт ${engine} сцену за сценой, озвучивает, субтитрует и собирает Short.`,
       veo: () => `Veo 3.1 — флагманская видеомодель Google. В Kineo это не генератор клипов, которые потом надо монтировать: на входе идея, на выходе готовый Short — сценарий, голос, сцены Veo и субтитры.`,
     },
     howTitle: 'Как это работает',
@@ -245,7 +245,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Введіть ідею або вставте сценарій. Kineo пише сцени, запускає ${f.engine}, записує українську озвучку, додає субтитри й віддає Short 9:16, готовий до публікації.`,
     about: {
       'kineo-1': () => `${K1} — найшвидший і найдешевший рушій Kineo: справжні кадри під кожну фразу озвучки, нейромережевий голос і субтитри слово в слово. Рушій першого відео — і щоденного потоку.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) не шукає стокові кадри: генерує кожну сцену за вашим сценарієм. Ви вводите ідею, Kineo веде Seedance сцену за сценою, озвучує, субтитрує й збирає Short.`,
+      seedance: ({ engine }) => `${engine} не шукає стокові кадри: генерує кожну сцену за вашим сценарієм. Ви вводите ідею, Kineo веде ${engine} сцену за сценою, озвучує, субтитрує й збирає Short.`,
       veo: () => `Veo 3.1 — флагманська відеомодель Google. У Kineo це не генератор кліпів, які потім треба монтувати: на вході ідея, на виході готовий Short — сценарій, голос, сцени Veo і субтитри.`,
     },
     howTitle: 'Як це працює',
@@ -268,7 +268,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `اكتب فكرة أو الصق نصك. يكتب Kineo المشاهد، ويشغّل ${f.engine}، ويسجّل الصوت بالعربية، ويضيف الترجمة، ويسلّمك شورتس 9:16 جاهزًا للنشر.`,
     about: {
       'kineo-1': () => `${K1} هو أسرع محركات Kineo وأرخصها: لقطات حقيقية مختارة لكل جملة في السرد، صوت عصبي، وترجمة كلمة بكلمة. إنه محرك فيديوك الأول — ومحرك الإنتاج اليومي.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) لا يبحث عن لقطات مخزّنة: يولّد كل مشهد من نصك. تكتب الفكرة، ويقود Kineo محرك Seedance مشهدًا مشهدًا، ويعلّق صوتيًا ويترجم ويجمّع الشورتس.`,
+      seedance: ({ engine }) => `${engine} لا يبحث عن لقطات مخزّنة: يولّد كل مشهد من نصك. تكتب الفكرة، ويقود Kineo محرك ${engine} مشهدًا مشهدًا، ويعلّق صوتيًا ويترجم ويجمّع الشورتس.`,
       veo: () => `Veo 3.1 هو نموذج الفيديو الرائد من Google. في Kineo ليس مولّد مقاطع تحتاج إلى مونتاج لاحق: تدخل فكرة، ويخرج شورتس كامل — نص وصوت ومشاهد Veo وترجمة.`,
     },
     howTitle: 'كيف يعمل',
@@ -291,7 +291,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `ایک آئیڈیا لکھیں یا اپنا اسکرپٹ پیسٹ کریں۔ Kineo مناظر لکھتا ہے، ${f.engine} چلاتا ہے، اردو آواز ریکارڈ کرتا ہے، سب ٹائٹلز لگاتا ہے اور پوسٹ کرنے کے لیے تیار 9:16 شارٹ دیتا ہے۔`,
     about: {
       'kineo-1': () => `${K1} Kineo کا تیز ترین اور سستا ترین انجن ہے: بیانیے کے ہر جملے کے لیے حقیقی مناظر، نیورل آواز اور لفظ بہ لفظ سب ٹائٹلز۔ آپ کی پہلی ویڈیو — اور روزانہ کے حجم — کا انجن۔`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) اسٹاک مناظر نہیں ڈھونڈتا: ہر منظر آپ کے اسکرپٹ سے بناتا ہے۔ آپ آئیڈیا لکھتے ہیں، Kineo منظر بہ منظر Seedance کو ہدایت دیتا ہے، آواز، سب ٹائٹلز اور شارٹ جوڑتا ہے۔`,
+      seedance: ({ engine }) => `${engine} اسٹاک مناظر نہیں ڈھونڈتا: ہر منظر آپ کے اسکرپٹ سے بناتا ہے۔ آپ آئیڈیا لکھتے ہیں، Kineo منظر بہ منظر ${engine} کو ہدایت دیتا ہے، آواز، سب ٹائٹلز اور شارٹ جوڑتا ہے۔`,
       veo: () => `Veo 3.1 گوگل کا فلیگ شپ ویڈیو ماڈل ہے۔ Kineo میں یہ کلپ جنریٹر نہیں جسے بعد میں ایڈٹ کرنا پڑے: ایک آئیڈیا اندر، مکمل شارٹ باہر — اسکرپٹ، آواز، Veo کے مناظر اور سب ٹائٹلز۔`,
     },
     howTitle: 'یہ کیسے کام کرتا ہے',
@@ -314,7 +314,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `एक आइडिया लिखें या अपनी स्क्रिप्ट पेस्ट करें। Kineo सीन लिखता है, ${f.engine} चलाता है, हिंदी आवाज़ रिकॉर्ड करता है, सबटाइटल जोड़ता है और पोस्ट के लिए तैयार 9:16 शॉर्ट देता है।`,
     about: {
       'kineo-1': () => `${K1} Kineo का सबसे तेज़ और सबसे सस्ता इंजन है: नैरेशन के हर वाक्य के लिए चुने गए असली शॉट्स, न्यूरल आवाज़ और शब्द-दर-शब्द सबटाइटल। यह आपके पहले वीडियो — और रोज़ के वॉल्यूम — का इंजन है।`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) स्टॉक फ़ुटेज नहीं ढूँढता: हर सीन आपकी स्क्रिप्ट से जनरेट करता है। आप आइडिया लिखते हैं, Kineo सीन-दर-सीन Seedance को निर्देश देता है, नैरेट करता है, सबटाइटल लगाता है और शॉर्ट जोड़ता है।`,
+      seedance: ({ engine }) => `${engine} स्टॉक फ़ुटेज नहीं ढूँढता: हर सीन आपकी स्क्रिप्ट से जनरेट करता है। आप आइडिया लिखते हैं, Kineo सीन-दर-सीन ${engine} को निर्देश देता है, नैरेट करता है, सबटाइटल लगाता है और शॉर्ट जोड़ता है।`,
       veo: () => `Veo 3.1 Google का फ़्लैगशिप वीडियो मॉडल है। Kineo में यह क्लिप जनरेटर नहीं जिसे बाद में एडिट करना पड़े: एक आइडिया अंदर, पूरा शॉर्ट बाहर — स्क्रिप्ट, आवाज़, Veo के सीन और सबटाइटल।`,
     },
     howTitle: 'यह कैसे काम करता है',
@@ -337,7 +337,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Ketik ide atau tempel naskah Anda. Kineo menulis adegan, menjalankan ${f.engine}, merekam suara bahasa Indonesia, menambahkan subtitel, dan menyerahkan Short 9:16 siap posting.`,
     about: {
       'kineo-1': () => `${K1} adalah mesin tercepat dan termurah Kineo: rekaman nyata yang dipilih untuk setiap kalimat narasi, suara neural, dan subtitel kata per kata. Mesin untuk video pertama Anda — dan volume harian.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) tidak mencari stok rekaman: ia menghasilkan setiap adegan dari naskah Anda. Anda mengetik ide, Kineo mengarahkan Seedance adegan demi adegan, mengisi suara, memberi subtitel, dan merakit Short.`,
+      seedance: ({ engine }) => `${engine} tidak mencari stok rekaman: ia menghasilkan setiap adegan dari naskah Anda. Anda mengetik ide, Kineo mengarahkan ${engine} adegan demi adegan, mengisi suara, memberi subtitel, dan merakit Short.`,
       veo: () => `Veo 3.1 adalah model video unggulan Google. Di Kineo, ini bukan generator klip yang harus Anda edit lagi: satu ide masuk, satu Short lengkap keluar — naskah, suara, adegan Veo, dan subtitel.`,
     },
     howTitle: 'Cara kerjanya',
@@ -360,7 +360,7 @@ export const ENGINE_LANGS: Record<FreeShortsLang['code'], EngineLang> = {
     lead: (f) => `Gõ một ý tưởng hoặc dán kịch bản. Kineo viết cảnh, chạy ${f.engine}, thu giọng tiếng Việt, thêm phụ đề và trả về Short 9:16 sẵn sàng đăng.`,
     about: {
       'kineo-1': () => `${K1} là động cơ nhanh nhất và rẻ nhất của Kineo: cảnh quay thật được chọn cho từng câu lời dẫn, giọng nơ-ron và phụ đề từng chữ. Động cơ cho video đầu tiên của bạn — và cho khối lượng hằng ngày.`,
-      seedance: () => `Seedance 1.5 Pro (ByteDance) không tìm cảnh quay kho: nó tạo từng cảnh từ kịch bản của bạn. Bạn gõ ý tưởng, Kineo điều khiển Seedance từng cảnh, đọc lời, thêm phụ đề và ráp Short.`,
+      seedance: ({ engine }) => `${engine} không tìm cảnh quay kho: nó tạo từng cảnh từ kịch bản của bạn. Bạn gõ ý tưởng, Kineo điều khiển ${engine} từng cảnh, đọc lời, thêm phụ đề và ráp Short.`,
       veo: () => `Veo 3.1 là mô hình video đầu bảng của Google. Trong Kineo, đây không phải trình tạo clip để bạn dựng lại sau: một ý tưởng vào, một Short hoàn chỉnh ra — kịch bản, giọng, cảnh Veo và phụ đề.`,
     },
     howTitle: 'Cách hoạt động',

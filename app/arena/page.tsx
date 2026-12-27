@@ -26,7 +26,7 @@ import { formatCheckoutMoney, getTierPrice } from '@/lib/checkoutPricing'
 import { GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
 import { getPublicEngineExample } from '@/lib/publicExamples'
 import { KINEO1_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME, engineOffered } from '@/lib/engineLaunch' // KINEO-OMNI-FORA-2026-10-12 · KINEO-MOTORES-LIMPOS-0212
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
+import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-MOTORES-LIMPOS-0212
 
@@ -46,12 +46,12 @@ const ARENA_COUNT_CAP = KINEO1_PUBLIC ? 'Four' : 'Three'
 const standard15 = standardFilm15PricingSentence0212()
 const ARENA_ENGINE_LIST = standard15
   ? `Historical examples and current workflows${KINEO1_PUBLIC ? ', including Kineo 1' : ''}`
-  : `${PREMIUM_FILM_ENGINE_OFFER_NAME}, MiniMax H3` + (KINEO1_PUBLIC ? `, ${STANDARD_FILM_NAME} and Kineo 1` : ` and ${STANDARD_FILM_NAME}`) // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
+  : `${PREMIUM_FILM_ENGINE_OFFER_NAME}` + (KINEO1_PUBLIC ? `, ${STANDARD_FILM_NAME} and Kineo 1` : ` and ${STANDARD_FILM_NAME}`) // KINEO-MOTORES-SAEM-0511 · KINEO-MOTORES-LIMPOS-0212
 
 export const metadata: Metadata = {
-  title: standard15 ? 'AI Video Engine Arena — historical renders and current workflows | Kineo' : `AI Video Engine Arena — ${PREMIUM_FILM_ENGINE_OFFER_NAME} vs MiniMax H3 vs ${STANDARD_FILM_NAME} | Kineo`, // KINEO-MOTORES-LIMPOS-0212
+  title: standard15 ? 'AI Video Engine Arena — historical renders and current workflows | Kineo' : `AI Video Engine Arena — ${PREMIUM_FILM_ENGINE_OFFER_NAME} vs ${STANDARD_FILM_NAME} | Kineo`, // KINEO-MOTORES-LIMPOS-0212
   description:
-    `The same kind of script, rendered by ${ARENA_COUNT} different AI video engines — real Kineo renders, honest engine labels, credit cost per film. Pick the engine by what you actually see, not by a demo reel.`,
+    `The same kind of script, rendered by ${ARENA_COUNT} different AI video engines — real Kineo renders, honest engine labels, credit cost per film. Includes archived examples from retired models.`,
   alternates: { canonical: `${BASE}/arena` },
   openGraph: {
     title: `AI Video Engine Arena — ${ARENA_COUNT} engines, real renders, one pipeline`,
@@ -108,9 +108,9 @@ const FIGHTER_CARDS: Fighter[] = soNaOferta([
     engineParam: 'h3',
     quality: 'cinematic_h3',
     exampleId: '8aabb05a-2492-48de-a96a-0a7875c0c8d3',
-    strength: 'Directed talking-character scenes with lip sync, alternating with documentary narration, at a lower credit cost than Kling 4.0.',
-    watchOut: 'Each scene uses one anchor image, so identity can still drift between shots. Renders at 768p, mastered vertically on delivery.',
-    bestFor: 'Dialogue-led explainers and channels that need cinematic output more often.',
+    strength: 'This archived clip shows a character speaking between narrated scenes.',
+    watchOut: 'MiniMax H3 is no longer available for new films.',
+    bestFor: 'Comparing older character animation with current footage.',
   },
   {
     badge: 'KLING 2.5',
@@ -118,7 +118,7 @@ const FIGHTER_CARDS: Fighter[] = soNaOferta([
     quality: 'cinematic_kling',
     exampleId: 'c4e4fbab-0978-4daa-9fcf-119096370210',
     strength: `Lower-credit cinematic camera work — dolly, crane and orbit — without paying the Veo or ${PREMIUM_FILM_ENGINE_OFFER_NAME} tier.`, // KINEO-MOTORES-LIMPOS-0212
-    watchOut: 'No directed lip-synced dialogue — for a character who speaks on camera, use MiniMax H3.', // KINEO-MOTORES-LIMPOS-0212
+    watchOut: 'Standard narration does not guarantee lip sync for on-screen dialogue.',
     bestFor: 'The daily driver for cinematic Shorts on a budget.',
   },
   {
@@ -127,7 +127,7 @@ const FIGHTER_CARDS: Fighter[] = soNaOferta([
     quality: 'cinematic_ai',
     exampleId: '75728dfb-3b29-47fa-aea8-b806d549a2b9',
     strength: standard15
-      ? `This example was rendered on Seedance 1.5. ${standard15} Standard films of 35, 60 and 90 seconds, and 15-second landscape films, use ${STANDARD_FILM_NAME}. The free 15-second trial uses ${FREE_FILM_ENGINE_NAME}.`
+      ? `This example was rendered on Seedance 1.5. ${standard15} The free 15-second trial uses ${FREE_FILM_ENGINE_NAME}.`
       : `This film was made on Seedance 1.5, the standard engine before ${STANDARD_FILM_NAME}. New standard films run on ${STANDARD_FILM_NAME}, and the free 15-second trial runs on ${FREE_FILM_ENGINE_NAME}.`, // KINEO-MOTORES-LIMPOS-0212: selo histórico preservado como no card do Kling 3
     watchOut: 'Simpler motion than the premium engines.',
     bestFor: 'Volume: posting every day without burning the budget.',
@@ -153,9 +153,7 @@ const FAQ_JSONLD = {
       name: 'Which AI video model is the best in 2026?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: standard15
-          ? `Choose by the shot: ${PREMIUM_FILM_ENGINE_OFFER_NAME} is the premium directed option and MiniMax H3 supports lip-synced dialogue. For Standard films, ${STANDARD_FILM_NAME} remains the engine at 35, 60 and 90 seconds and for 15 seconds in landscape. ${standard15}`
-          : `"Best" depends on the shot: ${PREMIUM_FILM_ENGINE_OFFER_NAME} leads on premium directed scenes; MiniMax H3 supports directed lip-synced dialogue at a lower credit cost; and ${STANDARD_FILM_NAME} is the lower-credit everyday option. On Kineo all of them run in the same pipeline, so you pick per video instead of per subscription.`, // KINEO-MOTORES-LIMPOS-0212
+        text: `For directed scenes, consider ${PREMIUM_FILM_ENGINE_OFFER_NAME}. Standard uses ${STANDARD_FILM_ROUTE}. ${standard15 || ""}`,
       },
     },
     {
@@ -163,7 +161,7 @@ const FAQ_JSONLD = {
       name: 'Can I compare AI video engines on the same script?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `Yes. Every clip on this page is a real Kineo render, labeled with the engine that actually generated it. You can render your own script on any engine from the same text box and compare the results yourself — every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`,
+        text: `Yes. Every clip on this page is a real Kineo render, labeled with the engine that actually generated it. Choose an available option in Studio for your script. Archived models are no longer selectable. Every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`,
       },
     },
     {
@@ -171,7 +169,7 @@ const FAQ_JSONLD = {
       name: 'Do I have to pay for each AI video model separately?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `No. One Kineo plan unlocks all ${ARENA_COUNT} engines and you spend credits per video, so an expensive flagship film and a cheap fast render come out of the same balance. Plans start at ${STARTER_PRICE_LABEL}/month.`,
+        text: `No. Your available video models draw from the same credit balance. Archived examples may feature retired models. Plans start at ${STARTER_PRICE_LABEL}/month.`,
       },
     },
   ],
@@ -186,10 +184,7 @@ export default function ArenaPage() {
         {ARENA_COUNT_CAP} AI video engines. <span style={{ color: '#5cb3ff' }}>Real renders, honest labels.</span>
       </h1>
       <p style={{ color: '#c7c7cc', fontSize: 16, maxWidth: 760 }}>
-        Every comparison you find online is a blog post with a demo reel. This page is the opposite: each clip below
-        came out of the same Kineo pipeline, from a customer-style script, and carries the badge of the engine that
-        actually rendered it. Read the trade-offs, then send your own script to the one you like — they all live in
-        the same text box.
+        The badges identify the models that rendered these examples. Some clips are from retired models. For a new narrated film, Standard uses {STANDARD_FILM_ROUTE}.
       </p>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, margin: '30px 0' }}>
@@ -221,12 +216,12 @@ export default function ArenaPage() {
               <p style={{ color: '#a1a1a8', fontSize: 12.5, margin: '0 0 10px' }}><b style={{ color: '#e0a458' }}>Trade-off.</b> {f.watchOut}</p>
               <p style={{ color: '#a1a1a8', fontSize: 12.5, margin: '0 0 14px' }}><b style={{ color: '#34d399' }}>Best for.</b> {f.bestFor}</p>
               <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <span style={{ color: '#86868b', fontSize: 11.5, fontWeight: 700 }}>{creditCostFor(f.quality, true)} credits / {standard15 ? '60 s film' : 'film'}</span>
+                <span style={{ color: '#86868b', fontSize: 11.5, fontWeight: 700 }}>{f.engineParam === 'h3' ? 'Archived example' : <>{creditCostFor(f.quality, true)} credits / {standard15 ? '60 s film' : 'film'}</>}</span>
                 <Link
-                  href={publicCreateCtaHref(`/studio?engine=${f.engineParam}&intent_campaign=arena`)}
+                  href={publicCreateCtaHref(`/studio?engine=${f.engineParam === 'h3' ? 'seedance' : f.engineParam}&intent_campaign=arena`)}
                   style={{ background: '#2997ff', color: '#fff', fontWeight: 900, fontSize: 12.5, padding: '8px 14px', borderRadius: 10, textDecoration: 'none' }}
                 >
-                  {standard15 && f.engineParam === 'seedance' ? 'Try Standard →' : 'Try this engine →'}
+                  {f.engineParam === 'h3' || standard15 && f.engineParam === 'seedance' ? 'Try Standard →' : 'Try this engine →'}
                 </Link>
               </div>
             </div>
@@ -236,9 +231,9 @@ export default function ArenaPage() {
       </div>
 
       <div style={{ padding: '22px 24px', borderRadius: 16, background: 'rgba(41,151,255,.08)', border: '1px solid rgba(41,151,255,.3)', textAlign: 'center' }}>
-        <p style={{ fontSize: 18, fontWeight: 900, margin: '0 0 6px' }}>One subscription. All {ARENA_COUNT}.</p>
+        <p style={{ fontSize: 18, fontWeight: 900, margin: '0 0 6px' }}>One credit balance.</p>
         <p style={{ color: '#a1a1a8', fontSize: 14, margin: '0 0 14px' }}>
-          You don&apos;t pick an engine when you subscribe — you pick it per video, from the same text box. Plans from {STARTER_PRICE_LABEL}/month; every new account{GRANT_COUNTRY_CLAUSE}{` starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`}
+          Check the available options in Studio before you generate. Plans from {STARTER_PRICE_LABEL}/month; every new account{GRANT_COUNTRY_CLAUSE}{` starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`}
         </p>
         <Link
           href={publicCreateCtaHref("/studio?intent_campaign=arena&utm_source=seo&utm_medium=arena&utm_campaign=engine_arena")}

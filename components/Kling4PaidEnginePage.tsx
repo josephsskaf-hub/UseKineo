@@ -40,6 +40,6 @@ export default function Kling4PaidEnginePage({ serverPaidLive = false, freeFilmI
         </article>)}
       </div>
     </> : <p role="status" style={{ margin: '24px 0', padding: 18, border: '1px solid var(--border)', borderRadius: 14 }}><UiLabel>Kling 4.0 is currently unavailable for manual selection.</UiLabel> <Link href={publicCreateCtaHref("/studio")}>Studio →</Link></p>}
-    <p style={{ marginTop: 32 }}><Link href="/ai-video-generator/seedance">{STANDARD_FILM_NAME}</Link> · <Link href="/ai-video-generator/minimax-h3">MiniMax H3</Link></p>
+    <p style={{ marginTop: 32 }}><Link href="/ai-video-generator/seedance">{STANDARD_FILM_NAME}</Link> · <Link href="/ai-video-generator/minimax-h3">MiniMax H3 archive</Link></p>
   </main>
 }

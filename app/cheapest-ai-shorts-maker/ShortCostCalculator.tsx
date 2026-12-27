@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { useEffect, useMemo, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import {
@@ -27,7 +28,7 @@ const PUBLIC_ENGINES: readonly PublicEngine[] = [
   { quality: 'cinematic_ai', detail: 'Generated scenes, narration and captions' },
   { quality: 'cinematic_hollywood', detail: 'Directed scenes for a 60-second film' },
 ]
-const PUBLIC_DURATIONS = [15, 35, 60, 90] as const
+const PUBLIC_DURATIONS = STANDARD_DURATIONS
 const engineName = (quality: PlanFitQuality) => quality === 'cinematic_hollywood' ? 'Kling 4.0' : 'Standard'
 
 function clampVideos(value: number): number {
@@ -125,7 +126,7 @@ export default function ShortCostCalculator() {
 
   function chooseDuration(next: (typeof PUBLIC_DURATIONS)[number]) {
     setSeconds(next)
-    // KINEO-MOTORES-SAEM-0511 — o Kling 4.0 não faz 35 nem 90 s: nessas durações ele some da lista e a conta volta ao motor padrão.
+    // Only compare the premium reference at the length offered in this calculator.
     const nextQuality = quality === 'cinematic_hollywood' && next !== 60 ? 'cinematic_ai' : quality
     if (nextQuality !== quality) setQuality(nextQuality)
     recordChange(nextQuality, videos, next, 'duration')
@@ -206,7 +207,7 @@ export default function ShortCostCalculator() {
 
       <div style={{ marginTop: 22 }}>
         <div style={{ color: '#d2d2d7', fontSize: 13, fontWeight: 800, marginBottom: 9 }}>2. Duration</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', maxWidth: 430, gap: 6 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${PUBLIC_DURATIONS.length}, minmax(0, 1fr))`, maxWidth: 430, gap: 6 }}>
           {PUBLIC_DURATIONS.map((duration) => (
             <button
               key={duration}
