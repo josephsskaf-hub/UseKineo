@@ -590,14 +590,11 @@ async function businessSwitch(input: {
     let renewsAt: string
     let conta: ReturnType<typeof descontoDaSubida>
     try {
-      const mes = pagoPeloMes([sub.latest_invoice], sub) ?? pagoPeloMes((await stripe.invoices.list({ subscription: sub.id, status: 'paid', limit: 10 })).data, sub)
-      if (!mes) throw new Error('no paid invoice opened this month')
-      const preco = Number(item.price.unit_amount ?? 0)
-      conta = descontoDaSubida({
-        pago: mes.pago, precoAtual: mes.cheio === preco ? mes.pago : preco,
-        dias: (sub.current_period_end - at) / (sub.current_period_end - sub.current_period_start), creditos: input.sobrou.sobra / input.sobrou.cota,
-        ...esperandoFatura(itens, ajuste), // o que uma troca de antes deixou para a próxima fatura entra nesta
-      })
+      const pago = pagoPeloMes([sub.latest_invoice], sub) ?? pagoPeloMes((await stripe.invoices.list({ subscription: sub.id, status: 'paid', limit: 10 })).data, sub)
+      if (pago === null) throw new Error('no paid invoice opened this month')
+      const espera = esperandoFatura(itens, ajuste) // o que uma troca de antes deixou para a próxima fatura entra nesta
+      const falta = (desde: number) => (sub.current_period_end - desde) / (sub.current_period_end - sub.current_period_start)
+      conta = descontoDaSubida({ pago, preco: Number(item.price.unit_amount ?? 0), dias: falta(at), diasNaDescida: falta(espera.desde ?? at), creditos: input.sobrou.sobra / input.sobrou.cota, ...espera })
       const pv = await stripe.invoices.createPreview({
         customer: customerId ?? undefined,
         subscription: sub.id,
@@ -608,6 +605,8 @@ async function businessSwitch(input: {
       })
       const month = pv.lines.data.find((line) => line.type === 'subscription' && !line.proration)
       if (!month) throw new Error('the preview has no new month')
+      // Um cupom que ainda vale a Stripe aplica também à nossa linha, na troca mas não na prévia (só a versão 2026-05-27 da API deixa desligar): cobraria mais do que a pergunta diz. Sem linha, não há diferença.
+      if (conta.linha && month.discount_amounts?.some((d) => d.amount)) return NextResponse.json({ error: 'payment_needs_support' }, { status: 409 })
       dueMinor = Math.max(0, Number(pv.amount_due ?? 0))
       renewsAt = new Date((month.period.start > nowSec + 3600 ? month.period.start : month.period.end) * 1000).toISOString() // a prévia mostra a fatura de hoje ou a seguinte: nos dois casos, a próxima cobrança
     } catch (e) {

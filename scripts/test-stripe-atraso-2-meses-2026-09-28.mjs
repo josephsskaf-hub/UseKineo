@@ -181,7 +181,7 @@ function renewalFailures(t) {
     keyDef !== null && count(block, '`renewal_granted:${invoice.id}`') === 1)
   const KEY = keyDef ? keyDef[1] : '__sem_chave__'
   const lookupRe = new RegExp(`\\.from\\('stripe_events'\\)\\s*\\n\\s*\\.select\\('id'\\)\\s*\\n\\s*\\.eq\\('id', ${esc(KEY)}\\)`, 'g')
-  const insertRe = new RegExp(`\\.from\\('stripe_events'\\)\\s*\\n\\s*\\.insert\\(\\{ id: ${esc(KEY)} \\}\\)`, 'g')
+  const insertRe = new RegExp(`\\.from\\('stripe_events'\\)\\s*\\n\\s*\\.insert\\(\\{ id: ${esc(KEY)}, received_at: cotaEntrouEm \\}\\)`, 'g') // DESCONTO-DA-SUBIDA-2712 — a marca leva a hora em que a cota entrou
   const lookups = [...block.matchAll(lookupRe)]
   const inserts = [...block.matchAll(insertRe)]
   const updM = /\.update\(\{\s*\n\s*video_credits: renovacao\.balance/.exec(block)
