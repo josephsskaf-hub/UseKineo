@@ -49,6 +49,8 @@ export function reservaComFotos2712(sem: Entrada, com: Entrada, feitas: Readonly
   })
   return meio.length ? { ...com, multi_prompt: planos, middle_image_urls: meio } : sem
 }
+/** O que o registro guarda delas. `atrasadas`: os pedidos que a fal aceitou e não entregou no prazo. São pagos, e o número deles mostra lá quanto demoraram. */
+export interface FotosNaQuedaNoEvento2712 { pedidas: number; feitas: number; ms: number; atrasadas?: string[] }
 /** Faz e confere as fotos guardadas, todas ao mesmo tempo, e devolve só as aprovadas que chegaram no prazo. Nunca lança. */
 export async function fazFotosNaQueda2712(pedidos: ReadonlyArray<FotoNaQueda2712>, deps: { fazer: (p: FotoNaQueda2712) => Promise<string | null>; conferir: (p: FotoNaQueda2712, url: string) => Promise<boolean> }, prazoMs = PRAZO_DAS_FOTOS_NA_QUEDA_MS): Promise<Map<string, string>> {
   const prontas = new Map<string, string>(); let relogio: ReturnType<typeof setTimeout> | undefined

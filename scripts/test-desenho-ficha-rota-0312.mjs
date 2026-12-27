@@ -187,7 +187,7 @@ async function suite(change) {
   const julgarNaRota = async ({ email, desenho, leituras, elencoP = [FLIPPY], look = 'animated3d', qualidadeHerdada = null, ensaioPersonagemFixo = false, kling4TrialCandidate = true }) => {
     const chamadas = { ler: 0, gerar: 0 }
     const folhaDe = new Map(elencoP.map((f, i) => [f.nome, i ? URL_FOLHA_2 : URL_FOLHA]))
-    const escopo = { visualParaImagemOuReserva: t => t, epocaVisual: null, aplicarEpocaVisual: (t) => t, juizDaFolhaLigado: jz.juizDaFolhaLigado, JUIZ_DA_FOLHA_2411: jz.JUIZ_DA_FOLHA_2411, user: { email },
+    const escopo = { visualParaImagemOuReserva: t => t, epocaVisual: null, aplicarEpocaVisual: (t) => t, juizDaFolhaLigado: jz.juizDaFolhaLigado, JUIZ_DA_FOLHA_2411: 'internal' /* [CEO 27/12] desligado no código; aqui, a peça ligada na casa */, user: { email },
       kling4TrialCandidate, qualidadeHerdada, ensaioPersonagemFixo, folhaDe, elencoP, julgarAFolha: jz.julgarAFolha, isStylizedLook: vp.isStylizedLook, styleAnchor: { look, lookPhrase: 'stylized 3D animated film look' },
       desenhoInfantil: { ativo: false }, lerAFolha: async () => { const l = leituras[chamadas.ler++]; return { leitura: l ?? null, custoUsd: 0, erro: l ? null : 'sem' } },
       generateCinematicSceneStill: async () => { chamadas.gerar++; return URL_NOVA }, promptDaFolha: f => 'Character reference sheet: ' + f.canonica, generationSeed: 7, aspectRequested: '9:16',

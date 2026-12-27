@@ -49,13 +49,17 @@ function julgarNaRota(route, j, { email, folhaDe, elencoP, look = 'photoreal', i
   return Function(...Object.keys(escopo), 'let juizDaFolhaRelato2411 = null\n' + corpo)(...Object.values(escopo))
 }
 
+// [CEO 27/12] no código a chave está em 'off': a folha da casa é lida como a do cliente, uma vez só. As provas daqui são da peça ligada na casa
+const liga = (file, src) => file === modulo ? src.replace("export const JUIZ_DA_FOLHA_2411: ModoJuizDaFolha2411 = 'off'", "export const JUIZ_DA_FOLHA_2411: ModoJuizDaFolha2411 = 'internal'") : src
+
 async function suite(change) {
   const pares = change ? (Array.isArray(change[1]) ? change[1] : [[change[1], change[2]]]) : []
-  const source = (file, src) => change && file === change[0] ? pares.reduce((t, [de, para]) => t.split(de).join(para), src) : src
+  const source = (file, src) => change && file === change[0] ? pares.reduce((t, [de, para]) => t.split(de).join(para), liga(file, src)) : liga(file, src)
   const j = load(source)('@/' + modulo)
   const route = source(routeFile, local(routeFile))
 
   // 1. o interruptor: 'internal' = só a lista exata da casa
+  assert.equal(load()('@/' + modulo).JUIZ_DA_FOLHA_2411, 'off', 'desligado no código [CEO 27/12]')
   assert.equal(j.JUIZ_DA_FOLHA_2411, 'internal')
   assert.equal(j.juizDaFolhaLigado('internal', CASA), true)
   for (const e of [CLIENTE, 'joseph@usekineo.com', 'xjosephsskaf@gmail.com', '', null]) assert.equal(j.juizDaFolhaLigado('internal', e), false, String(e))
@@ -371,7 +375,7 @@ const mutants = [
 ]
 let mortos = 0
 for (const mutant of mutants) {
-  for (const [de] of Array.isArray(mutant[1]) ? mutant[1] : [[mutant[1]]]) assert.ok(local(mutant[0]).includes(de), 'mutante não aplica: ' + de)
+  for (const [de] of Array.isArray(mutant[1]) ? mutant[1] : [[mutant[1]]]) assert.ok(liga(mutant[0], local(mutant[0])).includes(de), 'mutante não aplica: ' + de)
   await assert.rejects(suite(mutant), err => err instanceof assert.AssertionError, 'SOBREVIVEU: ' + mutant[1])
   mortos++
 }

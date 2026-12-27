@@ -52,7 +52,7 @@ import { PERGUNTA_DA_APARENCIA_2612, aparenciaDaResposta2612, cabeloDoTexto2612,
 
 export const JUIZ_DA_FOLHA_2411_VERSAO = 'KINEO-JUIZ-DA-FOLHA-2411'
 export type ModoJuizDaFolha2411 = 'off' | 'internal' | 'public'
-export const JUIZ_DA_FOLHA_2411: ModoJuizDaFolha2411 = 'internal'
+export const JUIZ_DA_FOLHA_2411: ModoJuizDaFolha2411 = 'off' // [CEO 27/12] era 'internal': na casa ele lia a folha de novo, depois de quem lê a de todo filme (KINEO-FOTO-COM-FICHA-2612), e às vezes pedia outra. O filme da casa demorava mais que o do cliente
 export const juizDaFolhaLigado = (modo: ModoJuizDaFolha2411, email: string | null | undefined): boolean =>
   modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))
 export const JUIZ_DA_FOLHA_TIMEOUT_MS = 8_000
