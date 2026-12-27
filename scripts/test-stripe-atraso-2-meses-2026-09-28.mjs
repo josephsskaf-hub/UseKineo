@@ -134,8 +134,9 @@ function deletedFailures(t) {
 // linhas pode mudar: o conserto é sobre QUANDO renovar, nunca sobre QUANTO.
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma conta, por dentro da regra da assinatura: sem o carimbo, cotaDaAssinatura devolve o que recebeu.
 // A cota entra na unidade da conta (creditosNaRegra: numa conta de hoje, a mesma), sobre a conta que acabou de ser lida.
+// RENOVACAO-PELO-PLANO-2612 — e o valor comparado com a tabela é o preço cheio do plano, não o total da fatura (o quanto, com desconto, saldo e rateio, é de scripts/test-renovacao-pelo-plano-2612.mjs).
 const NA_REGRA = (l) => [
-  ['const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)', 'const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))'],
+  ['const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)', 'const { creditos: renewalCredits, preco: renewalPlanPrice } = cotaDaRenovacao(renewalTier, subscription)'],
   ["plan, video_credits')", "plan, video_credits, credit_rule')"], ['const renovacao = renewalBalance(renewalProfile.video_credits, renewalCredits)', 'renovacao = renewalBalance(contaLida.video_credits, cotaNaConta)'],
   ['(${renewalCredits} + ${renovacao.carried} carried', '(${cotaNaConta} + ${renovacao.carried} carried'], ['credits_granted: renewalCredits,', 'credits_granted: cotaNaConta,'],
 ].reduce((x, [de, para]) => x.replace(de, () => para), l)
@@ -180,7 +181,7 @@ function renewalFailures(t) {
     keyDef !== null && count(block, '`renewal_granted:${invoice.id}`') === 1)
   const KEY = keyDef ? keyDef[1] : '__sem_chave__'
   const lookupRe = new RegExp(`\\.from\\('stripe_events'\\)\\s*\\n\\s*\\.select\\('id'\\)\\s*\\n\\s*\\.eq\\('id', ${esc(KEY)}\\)`, 'g')
-  const insertRe = new RegExp(`\\.from\\('stripe_events'\\)\\s*\\n\\s*\\.insert\\(\\{ id: ${esc(KEY)} \\}\\)`, 'g')
+  const insertRe = new RegExp(`\\.from\\('stripe_events'\\)\\s*\\n\\s*\\.insert\\(\\{ id: ${esc(KEY)}, received_at: cotaEntrouEm \\}\\)`, 'g') // DESCONTO-DA-SUBIDA-2712 — a marca leva a hora em que a cota entrou
   const lookups = [...block.matchAll(lookupRe)]
   const inserts = [...block.matchAll(insertRe)]
   const updM = /\.update\(\{\s*\n\s*video_credits: renovacao\.balance/.exec(block)

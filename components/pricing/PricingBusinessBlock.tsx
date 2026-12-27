@@ -78,7 +78,7 @@ export default function PricingBusinessBlock({ onBuy, pending, switchLabel = nul
             {pending ? 'Opening secure checkout…' : switchLabel ?? 'Get Business →'}
           </button>
           {switchNote ? (
-            <p className="kb-biz-note" data-testid="pricing-business-switch-note">You pay only the price difference for the rest of this billing period today, and the extra credits arrive as soon as it goes through. No need to cancel.</p>
+            <p className="kb-biz-note" data-testid="pricing-business-switch-note">Today you pay Business minus the unused part of your current plan, and a new month starts with the full {BUSINESS_MONTHLY_CREDITS} credits. No need to cancel.</p>
           ) : null}
           <div className="kb-biz-links">
             <a href={BUSINESS_DFY_HREF}>Prefer we make it for you? →</a>

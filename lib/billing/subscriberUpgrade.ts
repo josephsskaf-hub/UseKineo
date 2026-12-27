@@ -1,8 +1,8 @@
 // KINEO-ASSINANTE-SOBE-2026-10-06 — ASSINANTE SEM CRÉDITO SOBE DE PLANO NA HORA (MRR de expansão).
 //
 // O defeito (auditoria de 06/10, sprint "MRR hoje"): a troca de plano sem cancelar existe desde 09/09
-// (POST /api/stripe/change-plan — o upgrade de assinatura ativa rateia na próxima fatura e credita a
-// diferença de grant NA HORA), mas só morava no /pricing. Na parede que o assinante de fato bate — o modal
+// (POST /api/stripe/change-plan — quem sobe paga hoje o plano novo menos o que sobrou do atual, e recebe a cota
+// inteira NA HORA: SUBIDA-MES-NOVO-2612), mas só morava no /pricing. Na parede que o assinante de fato bate — o modal
 // de "sem crédito" do /studio/create — as linhas de plano mandavam o assinante para
 // /api/stripe/checkout?tier=…, que recusa a segunda assinatura e devolve ao /pricing com erro. Medido em
 // 06/10: em 02/10 um Starter bateu duas vezes nessa parede com 7 créditos, 25 min depois de pagar, e saiu
@@ -96,8 +96,7 @@ export function fillCopy(template: string, vars: Readonly<Record<string, string 
  */
 export const SUBSCRIBER_UPGRADE_COPY = {
   switchCta: 'Switch to {plan} now — +{credits} credits today',
-  terms: '{price}/month · the difference is prorated on your next invoice',
-  confirm: 'Switch to {plan} for {price}/month? It takes effect now: +{credits} credits today, and the price difference is prorated on your next invoice.',
+  terms: '{today} today, then {price}/month. Your new month starts today.',
   switching: 'Switching…',
   done: 'Done — you are now on {plan}. Balance: {credits} credits.',
   keepCreating: 'Keep creating →',
