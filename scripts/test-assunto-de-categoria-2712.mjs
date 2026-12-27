@@ -72,7 +72,7 @@ const MUTANTES = [
   troca(SUJ, "s.tipo === 'objeto' && categoriaJaAparece2712(prompts, s.frase)", 'false'),
   troca(ACAO, 'linhas.length - 1 === acoes.length', 'true'), troca(ACAO, '?? []).length < 2', '?? []).length < 3'), troca(ACAO, 'if (NAO_DEVOLVER.test(util)) break', ''),
   troca(ACAO, "if (!planoSemAcao2712(nucleo)) continue", ''),
-  troca(ACAO, "nucleo.replace(REFORCO, '').replace(/[\\s,;:]+$/u, '')", "nucleo.replace(/[\\s,;:]+$/u, '')"),
+  troca(ACAO, "semReforco = nucleo.replace(REFORCO, '')", 'semReforco = nucleo'),
   troca(ACAO, 'if (!f || DA_MOLDURA.test(f) || planoSemAcao2712(f))', 'if (!f || planoSemAcao2712(f))'),
   troca(ACAO, ".filter((f) => !soCamera(f)).join(' ')", ".join(' ')"),
   troca(ACAO, '(?:\\b(?:Mrs|Mr|Ms|Dr|St|Jr|Sr|Prof)\\.|[^.\\n])*', '[^.\\n]*'), troca(ACAO, '(?:9:16|16:9|1:1) (?:vertical|horizontal|square) framing\\.?|Shot action:', '9:16 vertical framing\\.?|Shot action:'), troca(ACAO, "/^\\d/u.test(m[0]) ? m.index : ", ''), troca(ACAO, 'if (NAO_DEVOLVER.test(util)) break', 'if (NAO_DEVOLVER.test(f)) break'), troca(ACAO, '(?:\\s*,|[^.]*', '(?:[^.]*'),
