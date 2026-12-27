@@ -1,0 +1,151 @@
+execucao 52092539324 · tipos success · montagem success
+
+## RESUMO
+total 50 · verdes 7 · novos 0 · vermelhos nos dois 43 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-kling25-planos-5s-2026-09-28.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-done-workspace.mjs
+test-juiz-still-1410.mjs
+test-s25-nota95-2026-10-06.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-recusa-botao-3110.mjs
+test-cena-negacao-1510.mjs
+test-filme15-elenco-2610.mjs
+test-seedance-15s-2026-09-29.mjs
+test-romance-adulto-1310.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-trilha-15s-1610.mjs
+test-juiz-still-2026-10-06.mjs
+test-desenho-som-2110.mjs
+test-filme15-rosto-2610.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-verbatim-intocavel-2010.mjs
+test-trial-watermark.mjs
+test-veo-marcado-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-laco-viral-2026-09-17.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-estilo-filme-ui-2511.mjs
+test-contador-voz-2026-09-28.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-verbatim-scene-plan.mjs
+test-veo-planos-2026-09-29.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-primeiro-filme-1310.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-ancora-legenda-1410.mjs
+test-contrato-classicos-1410.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-kling25-planos-5s-2026-09-28.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-reconexao-mesmo-filme-2026-10-13.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-veo-ancora-916-2026-09-29.mjs
+   ReferenceError: velocidadeLigada is not defined
+test-done-workspace.mjs
+   Error: semEstreia#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-juiz-still-1410.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-s25-nota95-2026-10-06.mjs
+   FAIL (#–#) os # filmes de #/# pelo pedaço determinístico: prefixo, variedade, abstrata, época, âncora, H#/Omni intactos, ensaio de $# → rota: a âncora de ambiente do S# não leva a época do filme | rota: a passada do S# n
+   FAIL (T# o ensaio pula o supervisor fala×imagem) âncora do mutante não encontrada — reancore
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-recusa-botao-3110.mjs
+   FALHA mutante "despacho sem esperar a reanálise" fica vermelho (# erro(s))
+test-cena-negacao-1510.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-filme15-elenco-2610.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-seedance-15s-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-romance-adulto-1310.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-kling25-variedade-2026-09-28.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-trilha-15s-1610.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-juiz-still-2026-10-06.mjs
+   FAIL rota: juiz da foto de ambiente entre inNarratorWorld e a escolha da âncora; resumo depois do laço, antes do acolchoamento
+   FAIL rota: as fatias rodam sem lançar (ancoraHerdadaDaCena is not defined)
+   FAIL aba: leitor e linha rodam (VIDEO-FIEL-#: partial or ambiguous source app/admin/coerencia/page.tsx)
+   Error: VIDEO-FIEL-#: partial or ambiguous source app/admin/coerencia/page.tsx
+test-desenho-som-2110.mjs
+   FALHA S# rota: vertical infantil antes da voz; claim com kids_cartoon e voz do # s; só com desenhoInfantil.ativo (o vertical infantil não entra entre a recusa do desenho e a medida da voz)
+   FALHA K# # arquivos tocados por linha, desfeitos, = base #e#c#b (scripts/test-verbatim-intocavel-#.mjs: semAfiliado#_#: scripts/test-verbatim-intocavel-#.mjs mudou fora deste conserto (#x); scripts/test-cena-negacao-#.mj
+test-filme15-rosto-2610.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-cobertura-15s-2026-09-30.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-kling25-60s-ancora-2026-09-28.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-verbatim-intocavel-2010.mjs
+   Error: semEstreia#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-trial-watermark.mjs
+   Error: semEstreia#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-veo-marcado-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-seedance-15s-3x6-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-laco-viral-2026-09-17.mjs
+   Error: semEstreia#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-kling25-descricoes-2026-09-28.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-meta95-assunto-1910.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-estilo-filme-ui-2511.mjs
+   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+test-contador-voz-2026-09-28.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-estrela-do-filme-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-veo-modo-ia-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-verbatim-scene-plan.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-veo-planos-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-qualidade-classicos-2026-09-12.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-kling25-60s-teto-2026-09-28.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-primeiro-filme-1310.mjs
+   Error: semEstreia#: app/(dashboard)/generate/GenerateClient.tsx mudou fora da camada (#x)
+test-seedance-blocos-e-voz-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-visual-contract-2026-09-11.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-ancora-legenda-1410.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-contrato-classicos-1410.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-dryrun-classico-2026-09-12.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   Error: desfaz KINEO-FILME#-ELENCO-#: trecho ausente em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
