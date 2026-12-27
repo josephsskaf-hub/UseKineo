@@ -1,5 +1,5 @@
 // KINEO-COMPRA-APPLE-2312 — o que o app do iPhone vende. Só código: crédito e preço vêm de lib/checkoutPricing.ts, nunca do aviso da Apple.
-import { ANNUAL_PRICES, TIER_CREDITS, TIER_PRICES, type CheckoutTier } from '@/lib/checkoutPricing'
+import { ANNUAL_PRICES, APPLE_MONTHLY_PRICES_USD_MINOR, TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
 
 export const APPLE_BUNDLE_ID = 'com.usekineo.app'
 export const APPLE_APP_ID = 6849405131
@@ -9,11 +9,14 @@ const PLANOS: Readonly<Record<string, CheckoutTier>> = { starter: 'starter', cre
 
 export type AppleProduct = { productId: string; tier: CheckoutTier; yearly: boolean; credits: number; listUsdMinor: number }
 
+// KINEO-COMPRA-APPLE-2712 — à venda hoje, só os três por mês. O anual não tem preço decidido nem produto na Apple: nada aqui depende dele. O código o entende para que ninguém pague e fique sem o
+// plano se ele for criado lá um dia, e até então a referência dele é o preço do ano no site.
+
 const CATALOGO: ReadonlyMap<string, AppleProduct> = new Map(
   Object.entries(PLANOS).flatMap(([nome, tier]) =>
     [false, true].map((yearly) => {
       const productId = `${APPLE_BUNDLE_ID}.${nome}.${yearly ? 'yearly' : 'monthly'}`
-      const listUsdMinor = (yearly ? ANNUAL_PRICES : TIER_PRICES)[tier].usd
+      const listUsdMinor = yearly ? ANNUAL_PRICES[tier].usd : APPLE_MONTHLY_PRICES_USD_MINOR[tier]
       return [productId, { productId, tier, yearly, credits: TIER_CREDITS[tier], listUsdMinor }] as const
     }),
   ),
