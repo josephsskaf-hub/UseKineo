@@ -4,6 +4,7 @@
 // Chave OMNI_MULTIBLOCO_0612 segue em 'internal': fora de 'internal'+casaExata (ou em 'off', ou duração <= 15 s)
 // devolve null — origin/main byte a byte, sem gasto, sem tocar preço ou despacho pago.
 import { comTextoDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
+import type { VozMedidaDoLongo2612 } from './corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
 import {
   OMNI_MULTIBLOCO_0612,
   OMNI_MULTIBLOCO_0612_VERSAO,
@@ -64,6 +65,8 @@ export interface EnsaioOmniMultiBloco0612 {
   custo: PlanoOmniMultiBloco0612['custo']
   costura: PlanoOmniMultiBloco0612['costura']
   compose_preview: ContratoComposeOmni0612
+  /** CORTE-NA-FALA-LONGO-2612 — presente quando os cortes abaixo vieram da voz medida. */
+  corte_na_fala_2612?: PlanoOmniMultiBloco0612['corteNaFala2612']
   blocos: Array<{
     indice: number
     model: string
@@ -132,6 +135,9 @@ export function montarEnsaioOmniMultiBloco0612(args: {
   cartoon?: CartoonCast
   guias0812?: boolean
   manualShots?: boolean // KINEO-PLANO-POR-PARTE-2412 — como no envio
+  /** CORTE-NA-FALA-LONGO-2612 — a régua e a voz do envio: o ensaio mostra os mesmos cortes que o pedido real teria. */
+  palavrasPorSegundo?: number | null
+  vozMedida?: VozMedidaDoLongo2612 | null
 }): EnsaioOmniMultiBloco0612 | null {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
   const guias0812 = args.guias0812 === true
@@ -147,6 +153,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
     cartoon: args.cartoon,
     guias0812,
     ...(args.manualShots === undefined ? {} : { manualShots: args.manualShots }),
+    palavrasPorSegundo: args.palavrasPorSegundo ?? null, vozMedida: args.vozMedida ?? null, // CORTE-NA-FALA-LONGO-2612
   })
   if (!plano) return null
   return {
@@ -159,6 +166,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
     custo: plano.custo,
     costura: plano.costura,
     compose_preview: contratoComposeOmniMultiBloco0612(plano),
+    ...(plano.corteNaFala2612 ? { corte_na_fala_2612: plano.corteNaFala2612 } : {}), // CORTE-NA-FALA-LONGO-2612
     blocos: plano.blocos.map((b) => ({
       indice: b.indice,
       model: b.model,
