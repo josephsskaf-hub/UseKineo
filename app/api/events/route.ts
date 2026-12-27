@@ -339,6 +339,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'script_proof_2212',
   'free_film_speech_2212',
   'free_speech_shortened', // FALA-GRATIS-ANTES-2312 — só o servidor grava
+  'spoken_note_removed_2712', // KINEO-FALA-LIMPA-2712 — só o servidor grava
   // TEMPORADA-2612 — só o servidor grava. Os dois primeiros ligam o filme montado à geração dele: é por eles que um episódio é dado como entregue.
   'stranded_composed', 'stranded_recovery_composed',
   // E os três da retomada: o aluguel prova que a geração nova é do mesmo episódio.

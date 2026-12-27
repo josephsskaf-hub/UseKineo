@@ -292,7 +292,7 @@ import { POST as escritorMarcadoDoGenerateScript } from '@/app/api/generate-scri
 import { looksLikeInstruction } from '@/lib/momentumTopic'
 // KINEO-CAPACITY-2026-08-08 — teto GLOBAL diário de renders de IA (disjuntor).
 import { checkAiRenderDailyCap, AI_RENDER_CAP_MESSAGE } from '@/lib/aiRenderCircuitBreaker'
-import { parseUserScript } from '@/lib/scriptParser'
+import { cenasSemRecado2712, parseUserScript, recadosNaFala2712 } from '@/lib/scriptParser'
 import { cartoonShotPolicy } from '@/lib/cinematic/cartoonShotContinuity'
 import { longEditorApproval, protectEditorCartoon15 } from '@/lib/kidsCartoon/editorContinuity'
 import { ownIdentity, returningIdentity, snapshotCast, withOwnIdentity, withOwnShot } from '@/lib/cinematic/characterContinuity'
@@ -2339,6 +2339,10 @@ async function manipularPost(req: NextRequest) {
     const parsedScript = parseUserScript(prompt)
     const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (nunca no falado)
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
+    if (typeof recadosNaFala2712 === 'function') { // KINEO-FALA-LIMPA-2712 — quantos recados ao editor o parser tirou da voz: só números
+      const recados2712 = recadosNaFala2712(prompt)
+      if (recados2712.estilo + recados2712.cena + recados2712.som > 0) void writeServerEvent({ name: 'spoken_note_removed_2712', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { ...recados2712, literal: verbatimDoCliente2011, language: narrationLanguage.language, generation_id: generationId } }).catch(() => false)
+    }
     // Only adapt visuals the server planned. Keep submitted shot directions,
     // including those in the original idea before the writer ran.
     const submittedShots = planScenes.length > 0 || (promptDoPedido === prompt
@@ -2751,7 +2755,7 @@ ${prompt}`) } catch { return null } })()
       if (!isKling4PaidFilmSeconds(duration)) return NextResponse.json({ error: 'Choose 15, 30 or 60 seconds for Kling 4.0.', reason: 'kling4_paid_duration_not_offered', charged: false }, { status: 422 })
       if (verbatim && parsedScript.narration) {
         const paidFit = narrationFitAt(parsedScript.narration, duration, narrationRate)
-        if (!paidFit.ok) return NextResponse.json({ error: `This script does not fill the selected ${duration}-second Kling 4.0 film. Choose a shorter offered duration or add about ${paidFit.missingWords} words.`,
+        if (!paidFit.ok && !(parsedScript.comRecado && narrationFitAt(parsedScript.comRecado, duration, narrationRate).ok) /* KINEO-FALA-LIMPA-2712 */) return NextResponse.json({ error: `This script does not fill the selected ${duration}-second Kling 4.0 film. Choose a shorter offered duration or add about ${paidFit.missingWords} words.`,
           reason: 'kling4_paid_script_duration_mismatch', requested_seconds: duration, missing_words: paidFit.missingWords,
           offered_seconds: [15, 30, 60], charged: false }, { status: 422 })
       }
@@ -4102,6 +4106,8 @@ ${prompt}`) } catch { return null } })()
       let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
       // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
       if (!fit.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration) * Math.min(1, parsedScript.speed ?? 1), narrationLanguage.language)) fit = { ...fit, ok: true, missingWords: 0 }
+      // KINEO-FALA-LIMPA-2712 — o texto enchia o filme antes de o recado sair da voz: segue como antes, com um respiro a mais no fim
+      if (!fit.ok && parsedScript.comRecado && narrationFitAt(parsedScript.comRecado, duration, narrationRate).ok) fit = { ...fit, ok: true, missingWords: 0 }
       // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29 — a duração curta que o MOTOR oferece (15 s; 30 s na
       // [KINEO-DURACOES-CURTAS-2026-09-29] hollywood — lib/durationByEngine supportedDurationsFor) não é "alvo fantasma": sem isto o resgate/aterrissagem abaixo trocava o
       // [KINEO-DURACOES-CURTAS-2026-09-29] 15 pedido por 35 só para escrever a recusa ("you asked for a 35-second video" a quem pediu 15). Fora dos curtos, a lista de sempre.
@@ -5299,6 +5305,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     }
     if (!verbatim) { const metaDasCenas = cenasSemMetaTexto(scenes, shortCaptionFromVoiceover); if (metaDasCenas.removidas.length) void writeServerEvent({ name: CENA_META_TEXTO_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', metadata: { generation_id: generationId, scenes: metaDasCenas.cenas, removed: metaDasCenas.removidas.map((f) => f.slice(0, 160)), engine: typeof body.engine === 'string' ? body.engine : 'seedance', version: 'meta95_ideia_1910' } }) } // KINEO-META95-IDEIA-1910 — caminho antigo (generateScenes, verbatim=false): fala que descreve a cena/instrução/"voiceover" (5cb320bb) sai como FRASE INTEIRA, nunca é narrada; o roteiro do cliente (verbatim) nunca é tocado
     if (rubricaLigada1112Rota) { const rc1112 = cenasSemRubrica1112(scenes, shortCaptionFromVoiceover); if (rc1112.removidas.length) void writeServerEvent({ name: RUBRICA_NAO_VIRA_FALA_EVENTO_1112, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: RUBRICA_NAO_VIRA_FALA_VERSAO_1112, generation_id: generationId, onde: 'cenas', scenes: rc1112.cenas, removed: rc1112.removidas.map((r) => r.slice(0, 160)), verbatim, engine: typeof body.engine === 'string' ? body.engine : null } }).catch(() => {}) } // KINEO-RUBRICA-NAO-VIRA-FALA-1112 — em todo caminho: a fala que a IA escreveu cena a cena também (a legenda acompanha)
+    if (typeof cenasSemRecado2712 === 'function') cenasSemRecado2712(scenes, shortCaptionFromVoiceover) // KINEO-FALA-LIMPA-2712 — a fala que a IA escreveu cena a cena; a do roteiro marcado já chega limpa do parser
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(scenes.map((s) => s.voiceover).join('\n')); if (r0812.length) scenes = scenes.map((s) => ({ ...s, voiceover: semRotulosDeFalante0812(s.voiceover, r0812), caption: semRotulosDeFalante0812(s.caption, r0812) })) } // KINEO-OMNI15-NOTA95-0812 — os mesmos rótulos saem da fala e da legenda de cada cena (o texto visual da cena fica)
     // PARTE-DO-AUTOR-2612 — e das partes do roteiro marcado: com o nome só nelas ("Luna: —¡Ayuda!"), a fala da cena não batia com a das partes, e a cena que juntou duas ficava com um plano só. Só quando, sem o nome, as duas batem letra por letra
     if (falaSemRotulo0812 && parsedScript.hasMarkers && typeof partesComoAsCenas2612 === 'function') { const faladas2612 = parsedScript.segments.map((s) => s.voiceover), nomes2612 = rotulosDeFalante0812(faladas2612.join('\n')), semNome2612 = nomes2612.length ? partesComoAsCenas2612(faladas2612, faladas2612.map((v) => semRotulosDeFalante0812(v, nomes2612)), scenes.map((s) => s.voiceover)) : null; if (semNome2612) parsedScript.segments.forEach((parte, i) => { parte.voiceover = semNome2612[i] }) }

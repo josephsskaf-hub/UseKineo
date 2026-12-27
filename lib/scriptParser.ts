@@ -32,6 +32,8 @@ export interface ParsedScript {
   narration: string
   /** Explicit playback speed from a `speed:` directive (0.7–1.3), or null. */
   speed: number | null
+  /** KINEO-FALA-LIMPA-2712 — a fala ainda com os recados que a voz não lê; só existe quando algum saiu. É por ela que se diz se o texto enche o filme: ninguém é recusado por palavra que nós tiramos. */
+  comRecado?: string
 }
 
 // Matches [Pexels: query], [pexels - query], [PEXELS: query], etc. The label is
@@ -768,7 +770,7 @@ function withoutMarkedBeatLabels(text: string): string {
   return text.replace(/^[ \t]*(?:\*\*(?:Story|Final)[ \t]*:\*\*|\*\*(?:Story|Final)\*\*[ \t]*:|(?:Story|Final)[ \t]*:)[ \t]*(?=\[[ \t]*pexels[ \t]*[:–-][ \t]*[^\s\]\r\n][^\]\r\n]*\])/gim, '')
 }
 
-function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, cenaDeDialogo = contaFalasDePersonagem(raw) >= 2): string { // KINEO-PARCEIRO-EYEBIBLE-1410
+function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, cenaDeDialogo = contaFalasDePersonagem(raw) >= 2, semRecado2712 = false): string { // KINEO-PARCEIRO-EYEBIBLE-1410
   raw = withoutMarkedBeatLabels(raw)
   // KINEO-ROTEIRO-DE-CINEMA-2026-09-03: regra 5 primeiro (fala rotulada manda
   // em tudo); sem rotulo de fala, so o preambulo do assistente sai do topo.
@@ -830,8 +832,244 @@ function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, ce
   // TRAVA DE SEGURANCA (KINEO-ROTEIRO-DE-CINEMA-2026-09-03): se as regras
   // novas comeram tudo, devolve exatamente o que o parser antigo devolveria.
   // Nenhum roteiro que funcionava pode virar string vazia por causa delas.
-  if (roteiroDeCinema && !limpo) return cleanNarration(raw, lenient, false)
+  if (roteiroDeCinema && !limpo) return cleanNarration(raw, lenient, false, undefined, semRecado2712)
+  if (semRecado2712) return semEstiloNemSom2712(semPapel).texto // KINEO-FALA-LIMPA-2712
   return semPapel // KINEO-ROTULOS-FALADOS-0812
+}
+
+// ═══ KINEO-FALA-LIMPA-2712 — a voz não lê o recado para quem monta o filme ═══
+// Ouvido em três filmes de dezembro: a frase que só diz o estilo do desenho ("Simple 2D outline animation."), o título da cena no meio da linha ("Ok, Scene 1: The Lost Kite 🪁") e a nota de som no fim
+// da frase ("…accompanied by a funny sound effect"). As regras acima só conhecem o rótulo que abre a linha.
+// O princípio é o da HISTORIA-INTEIRA-2512: só sai o trecho em que não sobra NENHUMA palavra além das de imagem, de cena ou de som. Palavra que estas listas não conhecem é história, e o trecho inteiro
+// fica: "Kids love 3D animation", "Style never dies", "Every button comes with a sound effect". Lista incompleta nunca apaga história: na dúvida a voz lê, como antes.
+// Vale para todas as contas, também no "Use my script as is", como os outros rótulos daqui. 'off' = o texto de antes, letra por letra. Guardião: scripts/test-fala-limpa-2712.mjs.
+export const FALA_LIMPA_2712: 'off' | 'public' = 'public'
+/** Minúscula, sem acento latino, grego ou cirílico. Em texto NFC o tamanho não muda: o que se acha aqui se corta lá. */
+const simples2712 = (t: string): string => t.normalize('NFC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[’‘ʼ`´]/g, "'")
+/** Lista em regex: o espaço separa, "_" é o espaço dentro do termo, "*" é qualquer pedaço de palavra, "~" é -o, -a, -os, -as. */
+const lista2712 = (t: string): string => simples2712(t).trim().split(/\s+/).map((p) => p.replace(/_/g, '[\\s-]+').replace(/\*/g, '[\\p{L}\\p{M}]*').replace(/~/g, '[oa]s?')).join('|')
+const solta2712 = (t: string, coladas = '', flags = 'gu'): RegExp => new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}])(?:${lista2712(t)})(?![\p{L}\p{M}\p{N}])` + (coladas ? '|' + coladas : ''), flags)
+const inteira2712 = (t: string): RegExp => new RegExp(`^(?:${lista2712(t)})$`, 'u')
+
+// 1 · A FRASE SÓ DE ESTILO. O meio do desenho tem de estar nela ("Soft light. Warm coffee." é anúncio), e tudo o mais tem de dizer como a imagem é.
+const MEIO_2712 = solta2712(`*animation animated cartoon anime claymation stop_motion line_art pixel_art cgi zeichentrick* animations* animiert* animação animad~ desenhos?_animados? animación dibujos?_animados? animació dessins?_animés? animée? animazione animat[oaie]
+  carton[ei]_animat[oi] animați* desene?_animate? *animatie tekenfilm* animasjon* tegnefilm* tecknad* animasie* animacj* animowan* kreskówk* animac* animovan* animáci* animaatio* rajzfilm* animasyon* çizgi_film* animasi kartun hoạt_hình κινούμεν*_σχέδι* анимаци* мульт* аниме анімаці*
+  رسوم_متحركة كرتون* كارتون أنيميشن کارٹون اینیمیشن* कार्टून एनिमेशन एनीमेशन অ্যানিমেশন কার্টুন אנימצי* 애니메이션* 카툰*`, '动画|動畫|卡通|动漫|動漫|アニメーション|アニメ|แอนิเมชั่?น|การ์ตูน')
+const MEDIDA_2712 = solta2712('[23]d [23]-d [248]k u?hd ثنائي[ةه]?_(?:ال)?أبعاد ثلاثي[ةه]?_(?:ال)?أبعاد', '[二三][维維]|[23]\\s?มิติ')
+const IMAGEM_2712 = inteira2712(`styles? look aesthetics? visuals? colou?rs? palette tones? lines? linework outlines? textures? shading lighting light movements? details? clean crisp smooth soft simple minimal minimalist flat bold thick thin rounded bright vivid vibrant colou?rful pastel warm muted neon dark moody expressive
+  exaggerated styli[sz]ed painterly sketchy hand drawn painted watercolou?r low poly blocky cinematic realistic photorealistic detailed modern futuristic
+  estilos? visual visua(?:is|les) cor(?:es)? colores tons tonos linhas? líneas? traç* trazos? contornos? luz sombras? movim* detalhes? detalles? limpi?~ suaves? simples minimalistas? plan~ arredondad~ brilhantes? brillantes? viv~ vibrantes? colorid~ escur~ oscur~ sombri~ flu[ií]d~ expresi?s?iv~ estilizad~ desenhad~ dibujad~ pintad~
+  mão mano aquarela acuarela cinematográfic~ realistas? detalhad~ detallad~ modern~ net~ línies
+  visuels? couleurs? lignes? traits? lumières? mouvements? détails? propres? nette?s? épurée?s? douce?s? doux vifs? vives? colorée?s? sombres? fluides? expressi* stylisée?s? dessinée?s? peinte?s? main aquarelle cinématographiques? réalistes? détaillée?s? modernes?
+  stile colori? linee? tratt[oi] luc[ei] moviment[oi] pulit[oaie] morbid[oaie] semplic[ei] piatt[oaie] vivac[ei] vibrant[ei] colorat[oaie] scur[oaie] stilizzat[oaie] disegnat[oaie] dipint[oaie] cinematografic* realistic* dettagliat[oaie]
+  stil *stil optik farben? *linien? strich* licht schatten sauber* klar* glatt* flüssig* weich* sanft* einfach* schlicht* flach* hell* bunt* farbenfroh* dunkel* düster* stilisiert* handgezeichnet* gezeichnet* gemalt* filmisch* realistisch* detailliert* modern*
+  stijl styl* kleur* *lijn(?:en)? lyn* schone? skoon strakke? vloeiende? zachte? eenvoudige? simpele? heldere? donkere? handgetekende? getekende? filmische? realistische? gedetailleerde?
+  färg* farg?ver? farger? farverige? fargerike? linjer? streker? rena rene? rein mjuka? bløde? myke? enkl?[ae]l? klara? klare? levande levende mörka? mørke? handritade? håndtegnede? realistiska? realistiske? filmiska? filmiske?
+  tyyli* väri* viiva* puhdas siisti* sulava* pehmeä* yksinkertai* kirkas värikäs tumma* käsin piirretty realisti* elokuvamai* stílus* szín* vonal* tiszta lágy egyszerű élénk színes sötét kézzel rajzolt valósághű filmszerű
+  kolor* barw* barev* farb* lini* link* kresk* čár* čiar* črt* crt* czyst* čist* gładk* hladk* glatk* płynn* plynul* miękk* mäkk* jemn* mek* prost(?:y|a|e|ą) jednoduch* jednostavn* preprost* jasn* żyw(?:y|a|e|ą) živ(?:ý|á|é) živahn* pestr* šaren* pisan(?:a|e|i|o) ciemn* tmav* tamn* tem(?:na|ne|en) ręcznie ručn* ročno
+  rysowan* kreslen* risan* filmow* filmov* filmsk* realist[yi]czn* realistick* realističn*
+  culori? linii? curat* moale simpl[uăe] colorat* întunecat* desenat* mână realist[ăe]* tarz* renk* çizgi* temiz pürüzsüz akıcı yumuşak basit sade parlak canlı karanlık çizim* çizilmiş el sinematik gerçekçi
+  gaya warna berwarna garis bersih halus lembut sederhana ringkas cerah gelap sinematik realist?ik dilukis digambar tangan phong cách màu sắc nét sạch sẽ mượt mà mềm mại đơn giản rực rỡ tối điện ảnh chân thực vẽ tay
+  στυλ χρώμα* γραμμ* καθαρ[όήάέ]ς? απαλ[όήάέ]ς? απλ[όήάέ]ς? φωτειν* ζωνταν* πολύχρωμ* σκοτειν* κινηματογραφικ* ρεαλιστικ* ζωγραφισμέν* χέρι
+  стил[ьяюеі]* цвет(?:а|ов|ами|ове)? кольор* лини* ліні* контур* (?:чист|плавн|мягк|м'як|прост|плоск|толст|тонк|ярк|яскрав|красочн|барвист|цветн|цветист|кольоров|тёмн|темн|мрачн|рисованн|мальован|рисуван|кинематографичн|кінематографічн|реалистичн|реалістичн|современн|сучасн|модерн|глянцев|чітк)(?:[ыиоеаі]й|[ая]я|[оеы]е|ие|[ыиі]х|[ыиі]ми?|[уюо]ю|а|е|і|и|о)
+  (?:ب|بال)?(?:أسلوب|ألوان|خطوط) (?:نظيف|ناعم|سلس|بسيط|زاهي|ملون|مظلم|سينمائي|واقعي|مرسوم)[ةه]? انداز اسٹائل رنگ رنگین صاف نرم سادہ سنیماٹک لکیروں शैली स्टाइल रंग रंगीन रेखा लाइन साफ मुलायम सरल चमकीले सिनेमाई শৈলী স্টাইল রঙ রঙিন রেখা লাইন পরিষ্কার নরম সরল উজ্জ্বল সিনেমাটিক
+  סגנון צבע* ב?קווים ב?קו נקי* חלק* רך רכה פשוט* בהיר* קולנועי* ריאליסטי* מצויר* ביד 스타일* 색감* 색상* 라인* 선* 깔끔* 부드러* 단순* 심플* 밝은 선명* 화려* 알록달록* 어두* 손* 시네마틱* 사실적*`)
+/** O humor do desenho, o elogio e o público também cabem na crítica de um desenho ou no anúncio de um estúdio ("Very funny 3D cartoon."): acompanham o estilo, e sozinhos não provam nada. */
+const ELOGIO_2712 = inteira2712(`cute adorable playful cheerful funny cozy magical whimsical dreamy very ultra highly high quality resolution premium polished professional beautiful stunning kids?'? children's? preschool educational family friendly for original fof~ fofinh~ tiern~ lind~ divertid~ alegres? mágic~ muito muy molt alta máxima qualidade
+  calidad haute qualité qualità infantil infantis infantiles para profissional profesional magiques? mignonn?e?s? drôles? très beaux? belles? professionnelle? carin[oaie] divertent[ei] molto bell[oa] magisch* niedlich* süß* lustig* fröhlich* sehr schön* hochwertig* schattige? oulike? grappige? vrolijke? zeer heel baie söta? søde? søte? roliga? sjove? morsomme?
+  mycket meget veldig svært söpö* hauska* erittäin aranyos vicces nagyon urocz* roztomil* slatk* srčkan* zabawn* vtipn* zabavn* bardzo velmi veľmi vrlo zelo drăguț* amuzant* foarte sevimli şirin eğlenceli komik çok lucu comel imut sangat dễ thương vui nhộn rất χαριτωμέν* αστεί* πολύ (?:мил|забавн|кумедн|весел)(?:[ыиоі]й|ая|ое|ые|а|е|і|и|о)
+  очень дуже много لطيف[ةه]? مضحك[ةه]? جدا مزاحیہ پیاری پیارا خوبصورت بہت प्यारा प्यारी मज़ेदार मजेदार सुंदर बहुत মজার সুন্দর খুব חמוד* מצחיק* מאוד 귀여* 재미있* 아주 매우`)
+const COLADAS_2712 = /风格|風格|画风|畫風|色彩|颜色|顏色|线条|線條|光影|画面|畫面|干净|乾淨|简洁|簡潔|简约|簡約|流畅|流暢|柔和|明亮|鲜艳|鮮豔|彩色|黑暗|手绘|手繪|水彩|扁平|电影感|電影感|写实|寫實|逼真|细腻|細膩|现代|現代|スタイル|タッチ|線画|ライン|カラフル|シンプル|きれい|綺麗|柔らかい|やわらかい|明るい|暗い|手描き|フラット|なめらか|滑らか|映画的|リアル|สไตล์|สีสัน|ลายเส้น|เส้น|แสง|สะอาด|เรียบง่าย|นุ่มนวล|สดใส|มืด|วาดมือ|สมจริง|ลื่นไหล/gu
+const COLADAS_ELOGIO_2712 = /可爱|可愛|搞笑|有趣|精致|精緻|精美|温暖|溫暖|かわいい|可愛い|楽しい|面白い|น่ารัก|ตลก/gu
+const ESTILO_2712 = inteira2712(`styles? look aesthetics? estilos? stile stil *stil stijl styl* tyyli* stílus* tarz* gaya cách στυλ стил* (?:ب|بال)?أسلوب انداز اسٹائل शैली स्टाइल শৈলী স্টাইল סגנון 스타일*`)
+const LIGACAO_2712 = inteira2712(`and with in of but e com em de do da no na y con en del et avec à au aux und mit im di della met och og med i jest w z s v o ve ile и с в со та з із у و مع في اور کے کی میں और के की में এবং ও dan dengan và với có și cu και με ja és amb และ แบบ 風 มี`)
+/** Abre com artigo: frase de história ("A clean 2D cartoon."). */
+const ARTIGO_2712 = /^(?:an?|the|um|uma|os?|as?|un|una|unos|unas|el|la|los|las|une|les?|des|ein|eine|einen|il|lo|gli|uno|een|het|de|en|ett|et)\s/u
+/** O texto fala de uma imagem, de quem a faz ou de como algo parece ("The game looked harmless. Simple 2D cartoon style."): ali o estilo é da história. */
+const ASSUNTO_2712 = solta2712(`project[oe]r* projet* proyector* projektor* proiettor* проектор* cinemas? kinos? theat(?:er|re)s? teatr* videos? wideo видео відео games? movies? films? shows? series episodes? channels? apps? websites? books? comics? posters? murals? pictures? paintings? art artists? screens? tapes? tv studio* logos? brands? designers? animators? look* draw* drew paint* we our us
+  jogos? filmes? séries? episódios? canal aplicativos? livros? quadros? arte artistas? telas? estúdios? marcas? nós noss~ parec* desenh* juegos? películas? episodios? libros? cuadros? pantallas? estudios? nosotr~ nuestr~ dibuj* pintur* jeux? jeu séries? livres? tableaux? écrans? nous notre dessin(?:e|er|a|ait|é)? ressembl*
+  spiele? spiel filme? serien? bücher bilder bild kunst wir unser* zeichn* aussah aussieht gioc[oh]i? libr[oi] quadr[oi] scherm[oi] noi nostr[oaie] sembr* disegn* игр* фильм* книг* oyun* kitap* لعبة فيلم فيديو ویڈیو गेम खेल फिल्म वीडियो ভিডিও משחק סרט וידאו βίντεο παιχνίδι 비디오 영상 게임 영화`, '视频|影片|視頻|游戏|遊戲|电影(?!感)|電影(?!感)|ビデオ|ゲーム|映画(?!的)|วิดีโอ|เกม', 'u')
+/** "Soft 3D cartoon style. That was the last thing she drew.": a frase seguinte fala dela. */
+const APONTA_2712 = /^(?:that|this|it|which|isso|isto|ess[ea]|est[ea]|eso|esto|es[ea]|[cç]a|c'est|cela|das|dies\p{L}*|es|quest[oa]|quell[oa])(?!\p{L})/u
+const SEM_ESPACO_2712 = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u
+const FIM_DE_FRASE_2712 = /(?<=[.!?…؟۔।]["”’»)\]]*)(?=\s)|(?<=[。！？][」』”]*)/u
+const palavras2712 = (t: string): string[] => t.split(/[^\p{L}\p{M}\p{N}¤'-]+/u).map((p) => p.replace(/^[-']+|[-']+$/g, '')).filter(Boolean)
+
+/** O que alguém disse, leu ou escreveu na história nunca perde palavra. As aspas todas: “ ”, „ “, « », » «, ‹ ›, 「 」, 『 』, " ", ‘ ’, ‚ ‘ e ' '. A simples só abre fora de palavra ("it's" e "kids'" são apóstrofos) e
+ *  fecha antes de abrir outra: na primeira que vem depois de pontuação ("Wait,'"), ou, sem essa, na primeira. A que abre e não fecha protege até o fim; a reta, sem par, é apóstrofo ('90s). */
+const ASPAS_2712: Readonly<Record<string, string>> = { '“': '”“', '„': '“”', '«': '»', '»': '«', '‹': '›', '「': '」', '『': '』', '"': '"', '‘': '’', '‚': '‘’', "'": "'" }
+const DE_PALAVRA_2712 = /[\p{L}\p{M}\p{N}]/u
+function citados2712(t: string): [number, number][] {
+  const trechos: [number, number][] = []
+  for (let i = 0; i < t.length; i++) {
+    const fecha = ASPAS_2712[t[i]], simples = "‘‚'".includes(t[i])
+    if (!fecha || (simples && (DE_PALAVRA_2712.test(t[i - 1] ?? '') || /\s|^$/.test(t[i + 1] ?? '')))) continue
+    let fim = -1
+    for (let f = i + 1; f < t.length; f++) {
+      const antes = t[f - 1], palavraDepois = DE_PALAVRA_2712.test(t[f + 1] ?? '')
+      if (simples && t[f] === t[i] && palavraDepois && !DE_PALAVRA_2712.test(antes)) break // outra que abre
+      if (!fecha.includes(t[f]) || (simples && (palavraDepois || /\s/.test(antes)))) continue
+      if (fim < 0 || !DE_PALAVRA_2712.test(antes)) fim = f
+      if (!simples || !DE_PALAVRA_2712.test(antes)) break
+    }
+    if (fim < 0 && t[i] === "'") continue
+    trechos.push([i, fim < 0 ? t.length : fim]); i = fim < 0 ? t.length : fim
+  }
+  return trechos
+}
+const citado2712 = (trechos: readonly (readonly [number, number])[], de: number, ate: number): boolean => trechos.some(([a, b]) => de <= b && ate >= a)
+/** Esta frase é só o estilo do desenho? Uma palavra desconhecida e ela é história. `resto` = as outras frases do texto. */
+function soEstilo2712(frase: string, resto: string): boolean {
+  if (/[?؟？!！]/.test(frase) || frase.length > 160) return false // "Bright colorful cartoon!" é alguém contando o que viu
+  // "Pixar-style", "estilo Pixar": o nome próprio colado na palavra "style" diz o estilo, seja qual for.
+  let t = simples2712(frase.replace(/(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])(?=[0-9A-Za-z])|(?<=[0-9A-Za-z])(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])/gu, ' ').replace(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}\p{M}]+(?:\s\p{Lu}[\p{L}\p{M}]+)?(?=[\s-](?:[Ss]tyle|Stil|stijl)(?!\p{L}))/gu, (nome) => (simples2712(nome).search(MEIO_2712) < 0 ? 'style' : nome)).replace(/((?:[Ee]stilo|[Ss]tyle|[Ss]tile|[Ss]tyl|стиле) )\p{Lu}[\p{L}\p{M}]+/gu, '$1')).trim()
+  if (ARTIGO_2712.test(t)) return false
+  let palavras = 0, imagem = 0, tecnica = 0 // palavras de imagem ao todo · as que dizem como ela é · "2D", "style"
+  t = t.replace(MEIO_2712, () => { palavras++; return ' ¤ ' })
+  if (!palavras) return false
+  t = t.replace(MEDIDA_2712, () => { palavras++; tecnica++; return ' ¤ ' })
+  if (SEM_ESPACO_2712.test(t)) t = t.replace(COLADAS_2712, (p) => { palavras++; imagem++; if (/风格|風格|画风|畫風|スタイル|สไตล์/u.test(p)) tecnica++; return ' ' }).replace(COLADAS_ELOGIO_2712, () => { palavras++; return ' ' }).replace(/[的之嘅与與和なのでとにも風]/gu, ' ')
+  for (const p of palavras2712(t)) {
+    if (/^¤(?:-¤)*$/.test(p)) continue
+    const partes = p.split('-').filter((x) => x && x !== '¤')
+    if (partes.every((x) => IMAGEM_2712.test(x))) { palavras++; imagem++; if (partes.some((x) => ESTILO_2712.test(x))) tecnica++ }
+    else if (partes.every((x) => ELOGIO_2712.test(x) || IMAGEM_2712.test(x))) palavras++
+    else if (!LIGACAO_2712.test(p)) return false
+  }
+  // Três palavras de imagem ou mais, com uma que diga como ela é, e a técnica ou outra dessas. "He fell down the stairs. Cartoon style." fica.
+  if (!imagem || palavras < 3 || (tecnica < 1 && imagem < 2)) return false
+  const fora = simples2712(resto)
+  return fora.search(MEIO_2712) < 0 && !ASSUNTO_2712.test(fora)
+}
+
+const COM_PONTO_2712 = /[.!?…؟۔।。！？]["”’»)\]]*$/u
+/** A mesma frase sem ponto, na linha dela e na ponta do roteiro: juntas as linhas, ela viraria o fim da frase de cima. A linha sai com a pista dela. */
+function semLinhaDeEstilo2712(raw: string, conta?: Recados2712): string {
+  if (FALA_LIMPA_2712 === 'off' || !raw.includes('\n')) return raw
+  const linhas = raw.split('\n'), falas = linhas.map((l) => semRotuloDeEstruturaNaLinha(l.replace(/\[[^\]]*\]/g, ' ').trim().replace(INLINE_STAGE_PREFIX, '')).replace(/[*_`#>]/g, ' ').trim())
+  const ditas = falas.flatMap((f, i) => (f ? [i] : [])), citados = citados2712(raw), inicio = (k: number) => linhas.slice(0, k).reduce((n, l) => n + l.length + 1, 0)
+  if (ditas.length < 2) return raw
+  const sai = [ditas[0], ditas[ditas.length - 1]].filter((k) => !COM_PONTO_2712.test(falas[k]) && !citado2712(citados, inicio(k), inicio(k) + linhas[k].length) && soEstilo2712(falas[k], falas.filter((_, i) => i !== k).join(' ')))
+  if (!sai.length || sai.length === ditas.length) return raw
+  if (conta) conta.estilo += sai.length
+  return linhas.filter((_, i) => !sai.includes(i)).join('\n')
+}
+
+// 2 · O TÍTULO DA CENA NO MEIO DA LINHA. O rótulo que abre a linha já saía; faltavam o recado antes dele, na primeira linha ("Yes, Scene 1: The Lost Kite"), e o título depois de uma frase.
+const CENA_2712 = String.raw`(?:(?:sc[eè]ne|sc[eé]n[aă]|e?scena|cena|szene|scen|sahne|сцена|adegan|babak|c[aả]nh|σκην[ήη]|kohtaus|toneel|prizor|סצנה|(?:ال)?مشهد|منظر|दृश्य|सीन|দৃশ্য|シーン|場面|场景|場景|장면|씬|ฉาก(?:ที่)?)\s*#?\s*\p{Nd}{1,2}|\p{Nd}{1,2}\.\s*jelenet|第\s*[\p{Nd}一二三四五六七八九十]{1,2}\s*[场場幕])(?:\s*[:：–—]|\s+-(?=\s))\s*`
+/** O que se diz à ferramenta antes do rótulo, e a numeração. Nada aqui é frase: "My favorite is Scene 3" fica. Um "ok" ou "yes" tem de estar lá: só "About Scene 2: why did you lie?" é de quem fala. */
+const RESPONDE_2712 = String.raw`(?:yea|yeah|yes|yep|ok|okay|sure|alright|right|great|perfect|please|sim|t[áa]|certo|beleza|s[íi]|vale|bueno|claro|oui|bon|ja|gut|va bene|tak|dobrze|evet|tamam|да|хорошо|نعم|حسنا|हाँ|ठीक है|oke|baik|vâng|はい|네|好的|\p{Nd}{1,2}[.)])[\s,.!:，、–—-]*`
+const LIGA_2712 = String.raw`(?:so|well|now|and|then|next|about|for|with|here|start|begin|first|let'?s|go|ent[ãa]o|agora|depois|sobre|aqu[ií]|entonces|ahora|luego|alors|maintenant|puis|voici|also|jetzt|dann|hier|allora|ora|poi|ecco|teraz|şimdi|так|теперь|вот|الآن|अब|sekarang|bây giờ|이제|现在)[\s,.!:，、–—-]*`
+const ABRE_COM_CENA_2712 = new RegExp(`^(\\s*)(?:${LIGA_2712}){0,2}(?:${RESPONDE_2712})(?:${RESPONDE_2712}|${LIGA_2712}){0,3}${CENA_2712}`, 'iu')
+const ROTULO_DE_CENA_2712 = new RegExp(CENA_2712, 'giu')
+/** O segundo título seguido, que passou a abrir a fala quando o primeiro saiu. */
+const ABRE_SO_COM_CENA_2712 = new RegExp(`^(\\s*)${CENA_2712}`, 'iu')
+/** "Ok, Scene 2: why did you lie?": a pergunta fala da cena, e o rótulo é o assunto dela. */
+const PERGUNTA_2712 = /^[^.!…\n]*[?？؟]/u
+const DEPOIS_DA_FRASE_2712 = new RegExp(`([.!?…؟۔।]["”’»)]?[ \\t]+)${CENA_2712}([^\\n.!?…]{1,80}?)[ \\t]*(?:\\p{Extended_Pictographic}[\\p{Extended_Pictographic}\\uFE0F\\u200D \\t]*|(?=\\r?\\n))`, 'giu')
+/** Título, e não história: cada palavra em maiúscula, como em "The Boy and the Sea", ou tudo em maiúsculas. "Tom is sad" fica. */
+function ehTitulo2712(t: string): boolean {
+  const ps = t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D"“”'’*_]+/gu, ' ').trim().split(/\s+/).filter(Boolean)
+  return ps.length > 0 && ps.length <= 8 && !/[.!?…;]/.test(t) && /^\p{Lu}/u.test(ps[0]) && ps.every((p, i) => /^[\p{Lu}\p{N}&(–—-]/u.test(p) || (i > 0 && /^(?:an?|the|of|and|or|in|on|at|to|for|with|by|from|de|da|do|dos|das|e|del|la|el|y|le|les|du|des|et|der|die|das|und|von|di|il|vs)$/u.test(p)))
+}
+/** Um trecho que sai do texto, e o que fica no lugar dele. */
+type Corte2712 = { de: number; ate: number; poe?: string }
+/** `jaSaiu` = um recado já saiu daqui, e o rótulo pode ter ficado na frente. */
+function titulosDeCena2712(t: string, conta?: Recados2712, jaSaiu = false): Corte2712[] {
+  if (FALA_LIMPA_2712 === 'off') return []
+  const cortes: Corte2712[] = [], abre = ABRE_COM_CENA_2712.exec(t) ?? (jaSaiu ? ABRE_SO_COM_CENA_2712.exec(t) : null)
+  if (abre) {
+    const fim = t.indexOf('\n', abre[0].length), linha = fim < 0 ? t.slice(abre[0].length) : t.slice(abre[0].length, fim)
+    const colado = /^([^\n.!?…]{1,80}?)\s*\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D]*(?:\s+(?=\S)|\s*$)/u.exec(linha) // o texto que chegou numa linha só: o desenho fecha o título
+    const titulo = fim >= 0 && ehTitulo2712(linha) ? fim + 1 : colado && ehTitulo2712(colado[1]) ? abre[0].length + colado[0].length : null, ate = titulo ?? abre[0].length
+    if (t.slice(ate).trim() && (titulo !== null || !PERGUNTA_2712.test(linha))) { cortes.push({ de: abre[1].length, ate }); if (conta) conta.cena++ }
+  }
+  // No meio do texto, só no roteiro dividido em cenas: "She pointed at the board. Scene 2: The Final Act" é da história
+  if ((t.match(ROTULO_DE_CENA_2712)?.length ?? 0) < 2) return cortes
+  const citados = citados2712(t), desde = cortes[0]?.ate ?? 0
+  for (const m of t.matchAll(DEPOIS_DA_FRASE_2712)) {
+    const de = (m.index ?? 0) + m[1].length, ate = (m.index ?? 0) + m[0].length
+    if (de < desde || !ehTitulo2712(m[2]) || citado2712(citados, de, ate - 1)) continue
+    cortes.push({ de, ate }); if (conta) conta.cena++
+  }
+  return cortes
+}
+/** Tira os trechos, de trás para a frente. `lugares` = onde começa e termina cada parte da fala: elas andam junto. */
+function tira2712(t: string, cortes: readonly Corte2712[], lugares: readonly (readonly [number, number])[] = []): { t: string; lugares: (readonly [number, number])[] } {
+  let onde = [...lugares]
+  for (const { de, ate, poe = '' } of [...cortes].reverse()) {
+    const anda = (p: number): number => (p < de ? p : p >= ate ? p - (ate - de) + poe.length : de + poe.length)
+    t = t.slice(0, de) + poe + t.slice(ate); onde = onde.map(([a, b]) => [anda(a), anda(b)] as const)
+  }
+  return { t, lugares: onde }
+}
+
+// 3 · A NOTA DE SOM NO FIM DA FRASE. Só a oração solta, depois de vírgula, reticências ou travessão, que não diz nada além de "acompanhado de um … efeito sonoro". "The door is accompanied by a sound effect" fica.
+const EFEITO_INICIAL_2712 = lista2712(`efeito_sonoro efeito_de_som efecto_de_sonido efecto_sonoro effet_sonore bruitage effetto_sonoro efect_sonor efecte_de_so efecte_sonor [بل]?(?:ال)?مؤثر*_صوتي* [بل]?(?:ال)?تأثير*_صوتي* אפקט*_קולי* אפקט*_סאונד efek_suara efek_bunyi kesan_bunyi hiệu_ứng_âm_thanh`) + '|เสียงเอฟเฟกต์|เสียงเอฟเฟค|ซาวด์เอฟเฟกต์|เสียงประกอบ' // o adjetivo vem depois dele
+const EFEITO_FINAL_2712 = lista2712(`sound_effect sfx soundeffekt sound-effekt geräuscheffekt toneffekt klangeffekt geluidseffect efekt*_dźwiękow* звуков*_эффект* звуков*_ефект* ηχητικ*_εφέ zvukov*_efekt* lydeffekt ljudeffekt zvučn*_efek* zvočn*_učink* zvočn*_efekt* klankeffek
+  ses_efekt* साउंड_इफेक्ट* साउंड_इफ़ेक्ट* ध्वनि_प्रभाव* ساؤنڈ_ایفیکٹ* সাউন্ড_ইফেক্ট* hangeffekt* hanghatás* ääniefekt* äänitehost*`) + '|音效|声音效果|聲音效果|効果音|サウンドエフェクト|효과음|사운드 이펙트|음향 효과'
+const EFEITO_2712 = `${EFEITO_INICIAL_2712}|${EFEITO_FINAL_2712}`
+const JUNTO_ANTES_2712 = lista2712(`accompanied_by followed_by acompanhad~_(?:de|por|com|pel[oa]s?) seguid~_(?:de|por) ao_som_de acompañad~_(?:de|por|con) accompagnée?s?_(?:de|d'|par|des) suivie?s?_(?:de|d'|par) begleitet_von gefolgt_von untermalt_von accompagnat[oaie]_d[aei]* seguit[oaie]_d[aei]* vergezeld_(?:van|door) begeleid_door gevolgd_door vergesel_(?:van|deur)
+  przy_akompaniamencie w_towarzystwie z_towarzyszeniem в_сопровождении сопровожда*_? под у_супроводі в_супроводі супроводжу*_? під придруж*_(?:от|с|със) съпровод*_(?:от|с|със) diiringi(?:_oleh)? disertai kèm_theo cùng_với însoți*_de acompaniat*_de συνοδευ*_από με_(?:τη_)?συνοδεία doprovázen*_? za_doprovodu sprevádzan*_? za_sprievodu ledsaget_a[fv] akkompagneret_af akkompagnert_av
+  etterfulgt_av efterfulgt_af ackompanjer*_av åtfölj*_av följ*_av uz_pratnju popraćen*_? praćen*_? ob_spremljavi spremljan*_? acompanyat*_(?:de|d'|per) מלוו*(?:_ב)? בליווי مصحوب*(?:_ب)? برفقة يرافق*`) + '|伴随着?|伴隨著?|伴着|伴著|配上|配着|พร้อม(?:กับ|ด้วย)?|ตามด้วย'
+const JUNTO_DEPOIS_2712 = lista2712("eşliğinde ile_birlikte ile के_साथ کے_ساتھ সহ এর_সাথে সহকারে kíséretében kísérve säestämänä säestyksellä kera saattelemana") + '|とともに|と共に|と一緒に|に合わせて|[와과] 함께'
+const SEP_2712 = String.raw`(?:\s*[,;،、，–—]|\s*(?:\.{3}|…)|\s+-)`, SOLTA_2712 = String.raw`(?!(?:and|or|e|ou|y|und|oder|och|og|i|и|или|ve|dan|va|και|si|es|ja|और|اور|এবং)\s)[^\s.,;:!?…।۔؟。！？،、，]+`
+const SOM_2712 = new RegExp(EFEITO_2712, 'giu')
+const NOTA_DE_SOM_2712 = new RegExp(`(^|${SEP_2712})\\s*(?:(?:and|e|y|et|und|и|و)\\s+)?(?:(?:${JUNTO_ANTES_2712})\\s*(?:${SOLTA_2712}\\s+){0,6}?(?:${SOLTA_2712})??(?:(?:${EFEITO_INICIAL_2712})(?!\\p{Script=Latin})[\\p{L}\\p{M}]{0,12}(?:\\s+(?!(?:que|qui|che|e|y|et|i|dan|yang|và|و)\\s)${SOLTA_2712}){0,2}|(?:${EFEITO_FINAL_2712}))|(?:${SOLTA_2712}\\s+){0,5}?(?:${SOLTA_2712})??(?:${EFEITO_FINAL_2712})[\\p{L}\\p{M}]*\\s*(?:${JUNTO_DEPOIS_2712}))\\s*([.!?…।۔؟。！？]*)\\s*$`, 'iu')
+
+/** O que sai antes de juntar as linhas. */
+const semRecadoNasLinhas2712 = (raw: string, conta?: Recados2712): string => semLinhaDeEstilo2712(tira2712(raw, titulosDeCena2712(raw, conta)).t, conta)
+/** Quantos recados saíram, por tipo. Só números: é o que o evento grava. */
+export interface Recados2712 { estilo: number; cena: number; som: number }
+/** A frase só de estilo e a nota de som desta fala. */
+function recadosDaFala2712(t: string, conta?: Recados2712): Corte2712[] {
+  const todas = t.split(FIM_DE_FRASE_2712).map((f) => f.trim()).filter(Boolean), n = todas.length - 1, citados = citados2712(t), cortes: Corte2712[] = []
+  /** Só na ponta da fala, e com frase de verdade ao lado: "Logos. Websites. Cute 3D cartoon animation." é lista de serviços. */
+  const pontas = n > 0 ? [0, n].filter((i) => {
+    const vizinha = todas[i === 0 ? 1 : n - 1]
+    return (palavras2712(vizinha).length >= 4 || SEM_ESPACO_2712.test(vizinha)) && !(i === 0 && APONTA_2712.test(simples2712(vizinha))) && soEstilo2712(todas[i], todas.filter((_, k) => k !== i).join(' '))
+  }) : []
+  let sons = -1, onde = 0
+  for (const pedaco of t.split(FIM_DE_FRASE_2712)) {
+    const ini = onde, frase = pedaco.trim(), de = ini + pedaco.length - pedaco.trimStart().length; onde += pedaco.length
+    if (!frase) continue
+    if (pontas.some((k) => frase === todas[k]) && !citado2712(citados, de, de + frase.length - 1)) { cortes.push({ de: ini, ate: onde }); if (conta) conta.estilo++; continue }
+    const s = simples2712(pedaco), m = s.length === pedaco.length ? NOTA_DE_SOM_2712.exec(s) : null
+    // Dentro das aspas a nota é fala; fora delas sai, mesmo que a frase tenha uma citação. E o som é o assunto quando o texto fala dele em outro lugar.
+    if (!m || (m[1] === '' && todas.length < 2) || citado2712(citados, ini + m.index, ini + pedaco.trimEnd().length - 1)) continue
+    if (sons < 0) sons = simples2712(t).match(SOM_2712)?.length ?? 0
+    if (sons > 1) continue
+    const antes = pedaco.slice(0, m.index).trimEnd(), sep = pedaco.slice(m.index, m.index + m[1].length).trim()
+    // "Soft 3D cartoon style, accompanied by a sound effect!": a exclamação era da nota, e o que sobra é só estilo
+    const ponto = /[!！]/.test(m[2]) && soEstilo2712(antes, todas.filter((f) => f !== frase).join(' ')) ? '.' : m[2] || '.'
+    cortes.push({ de: ini + antes.length, ate: onde, poe: antes ? (/^(?:\.{3}|…)$/.test(sep) ? sep : ponto) : '' }); if (conta) conta.som++
+  }
+  return cortes
+}
+/** Tira os recados até nada mais sair: sem a nota de som, "Simple 2D outline animation, accompanied by a funny sound effect." vira só estilo; sem o estilo, o "Ok, Scene 1:" passa a abrir a fala. A montagem limpa o
+ *  texto outra vez, e a voz e a legenda têm de ficar iguais. `falas` = as partes desta fala: cada uma devolve o que ficou no lugar dela. */
+function semEstiloNemSom2712(original: string, conta?: Recados2712, falas: readonly string[] = []): { texto: string; falas: string[] } {
+  let t = original.normalize('NFC'), mudou = false, ate = t.length
+  // de trás para a frente: a fala antes da primeira pista não é de parte nenhuma, e pode ter a mesma palavra que uma delas
+  let lugares = [...falas].reverse().map((f): readonly [number, number] => { const x = f.normalize('NFC').trim(), i = x && x.length <= ate ? t.lastIndexOf(x, ate - x.length) : -1; if (i < 0) return [-1, -1]; ate = i; return [i, i + x.length] }).reverse()
+  const perdida = lugares.map(([a]) => a < 0), tira = (cortes: Corte2712[]): boolean => { if (cortes.length) ({ t, lugares } = tira2712(t, cortes, lugares)); return cortes.length > 0 }
+  if (FALA_LIMPA_2712 !== 'off' && t.trim()) for (let volta = 0; volta < 6; volta++) {
+    const titulos = tira(titulosDeCena2712(t, conta, mudou)), recados = tira(recadosDaFala2712(t, conta))
+    if (!titulos && !recados) break
+    mudou = true; tira([{ de: 0, ate: t.length - t.trimStart().length }].filter((c) => c.ate > 0)); t = t.trimEnd()
+  }
+  return mudou ? { texto: t, falas: falas.map((f, i) => (perdida[i] ? f : t.slice(...lugares[i]).trim())) } : { texto: original, falas: [...falas] }
+}
+/** Para o evento da rota: o que saiu deste roteiro. Nunca o texto. */
+export function recadosNaFala2712(raw: string): Recados2712 {
+  const conta: Recados2712 = { estilo: 0, cena: 0, som: 0 }
+  semEstiloNemSom2712(cleanNarration(semRecadoNasLinhas2712((raw ?? '').toString(), conta)), conta)
+  return conta
+}
+/** A fala que a IA escreveu cena a cena perde os mesmos recados, e a legenda acompanha. */
+export function cenasSemRecado2712<T extends { voiceover: string; caption: string }>(cenas: T[], legenda: (fala: string) => string): void {
+  const faladas = cenas.map((c) => c.voiceover ?? ''), limpas = semEstiloNemSom2712(faladas.map((f) => f.trim()).filter(Boolean).join(' '), undefined, faladas).falas
+  cenas.forEach((c, i) => { if (limpas[i] !== faladas[i]) { c.voiceover = limpas[i]; c.caption = legenda(limpas[i]) } })
 }
 
 /**
@@ -849,7 +1087,7 @@ function cleanNarration(raw: string, lenient = false, roteiroDeCinema = true, ce
  * the script was assembled. Safe to call on already-clean text — idempotent.
  */
 export function stripScriptMarkers(raw: string): string {
-  return cleanNarration((raw ?? '').toString())
+  return cleanNarration(semRecadoNasLinhas2712((raw ?? '').toString()), false, true, undefined, true) // KINEO-FALA-LIMPA-2712
 }
 
 /**
@@ -881,7 +1119,7 @@ export function stripScriptMarkers(raw: string): string {
  * `/api/compose` cai no `topic` do usuário antes de negar).
  */
 export function salvageScriptNarration(raw: string): string {
-  return cleanNarration((raw ?? '').toString(), true)
+  return cleanNarration(semRecadoNasLinhas2712((raw ?? '').toString()), true, true, undefined, true) // KINEO-FALA-LIMPA-2712
 }
 
 /**
@@ -906,7 +1144,7 @@ export function scriptVisualMarkers(text: string): Array<{ start: number; end: n
 }
 
 export function parseUserScript(raw: string, preserveSceneLines = false): ParsedScript {
-  const text = withoutMarkedBeatLabels((raw ?? '').toString())
+  const text = withoutMarkedBeatLabels(preserveSceneLines === true ? (raw ?? '').toString() : semRecadoNasLinhas2712((raw ?? '').toString())) // KINEO-FALA-LIMPA-2712 — a prévia mostra o texto da pessoa como ela escreveu
   const speed = parseSpeed(text)
 
   // Push #241 — pair each marker with the narration that FOLLOWS it.
@@ -945,7 +1183,13 @@ export function parseUserScript(raw: string, preserveSceneLines = false): Parsed
   }
 
   const hasMarkers = segments.length > 0
-  const narration = cleanNarration(text)
+  let narration = cleanNarration(text)
+  const comRecado = FALA_LIMPA_2712 === 'off' || preserveSceneLines === true ? narration : cleanNarration(withoutMarkedBeatLabels((raw ?? '').toString())) // KINEO-FALA-LIMPA-2712
+  const limpo2712 = semEstiloNemSom2712(narration, undefined, segments.map((s) => s.voiceover)), limpa2712 = limpo2712.texto
+  if (preserveSceneLines !== true && limpa2712 && limpa2712 !== narration) { // as partes perdem o mesmo trecho que o todo; a parte que era só recado sai com a pista dela (nenhum bloco mudo)
+    const limpas = segments.map((s, i) => ({ ...s, voiceover: limpo2712.falas[i] })).filter((s, i) => s.voiceover || !segments[i].voiceover)
+    if (!hasMarkers || limpas.some((s) => s.voiceover)) { narration = limpa2712; segments.splice(0, segments.length, ...limpas) }
+  }
 
-  return { hasMarkers, segments, narration, speed }
+  return { hasMarkers, segments, narration, speed, ...(comRecado && comRecado !== narration ? { comRecado } : {}) }
 }
