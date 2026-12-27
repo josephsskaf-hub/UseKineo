@@ -4,7 +4,7 @@
 // então ninguém paga o dobro e recebe 720p. O de 15 s tem reserva em outro motor, sem 1080p: fica de fora.
 export type ModoHd1080_2412 = 'off' | 'internal' | 'public'
 /** 'internal' = só a conta da casa · 'public' = todo assinante · 'off' = a opção some e o servidor recusa. */
-export const HD1080_FILME_2412: ModoHd1080_2412 = 'internal'
+export const HD1080_FILME_2412: ModoHd1080_2412 = 'public'
 export const HD1080_MIN_SEGUNDOS = 17
 export const HD1080_MAX_SEGUNDOS = 60
 
