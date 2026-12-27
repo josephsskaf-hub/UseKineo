@@ -8,7 +8,13 @@ const entrada = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 const retiradas = entrada.split('\n').filter(x => x.includes('KINEO-REPETICAO-FREE15-1011'))
 assert.equal(retiradas.length, 5)
 const sem = desfaz(entrada, file)
-assert.equal(sem, entrada.split('\n').filter(l => !retiradas.includes(l)).join('\n'))
+// As quatro primeiras marcas são inserções. A quinta substituiu a
+// gravação anterior do resumo. Ela precisa voltar exatamente ao lugar.
+const anterior = "      c.submittedPrompts = [classicScenePrompts.join(' ').slice(0, 240)]"
+assert.ok(retiradas[4].includes('classicScenePrompts.map(semEixoDoFilmeGratis)'))
+const esperado = entrada.split('\n').filter(l => !retiradas.slice(0, 4).includes(l))
+  .map(l => l === retiradas[4] ? anterior : l).join('\n')
+assert.equal(sem, esperado)
 assert.equal(desfaz(sem, file), sem)
 assert.equal(desfaz(entrada.replaceAll('\n', '\r\n'), file), sem.replaceAll('\n', '\r\n'))
 for (const l of retiradas) {
