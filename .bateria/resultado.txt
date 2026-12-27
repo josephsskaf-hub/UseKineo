@@ -1,0 +1,49 @@
+execucao 52028543955 · tipos success · montagem success
+
+## RESUMO
+total 1212 · verdes 1207 · novos 1 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-cartao-recusado-0812.mts
+
+## NOS_DOIS
+test-segunda-leitura-da-gente-1911.mjs
+test-recarga-pagante-0111.mts
+test-voz-conferida-2212.mts
+test-compra-sem-login-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-cartao-recusado-0812.mts
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
