@@ -34,6 +34,8 @@ assert.match(archive,/if \(retiredMiniMax\(params\.engine\)\) return <MiniMaxArc
 assert.match(archive,/engine: 'seedance', campaign/)
 const catalog = read('lib/growth/enginePageCatalog.ts')
 for (const slug of ['minimax-h3','minimax-h3-max']) {
+  const retired = catalog.split('export const OFFER_RETIRED_ENGINE_SLUGS')[1].split('\n')[0]
+  assert.ok(retired.includes("'"+slug+"'"))
   assert.ok(archive.includes("slug === '"+slug+"'"))
   const entry = catalog.split("'"+slug+"': {")[1].split('bestFor:')[0]
   assert.match(entry,/no longer offered for new/)
