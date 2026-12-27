@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { cenasDe, luzDaCena } from './cenas'
+import { PERGUNTAS, cenasDe, luzDaCena } from './cenas'
 
 // A luz do filme acompanha a pessoa: a cena aberta em Idea segue até o filme pronto, que usa a cor do próprio quadro.
 const antesDaTela = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -7,7 +7,7 @@ const CHAVE = 'kineo_fluxo_cena'
 export const LUZ_DO_FILME = luzDaCena(cenasDe('film')[0]?.nome)
 
 export function guardarCena(nome: string) { try { sessionStorage.setItem(CHAVE, nome) } catch { /* sem storage, vale a luz de abertura */ } }
-function luzGuardada() { try { const nome = sessionStorage.getItem(CHAVE); if (cenasDe('film').some(c => c.nome === nome)) return luzDaCena(nome) } catch { /* idem */ } return LUZ_DO_FILME }
+function luzGuardada() { try { const nome = sessionStorage.getItem(CHAVE); if ([...cenasDe('film'), ...PERGUNTAS].some(c => c.nome === nome)) return luzDaCena(nome) } catch { /* idem */ } return LUZ_DO_FILME }
 
 /** A cor que mais aparece entre os pontos claros e vivos, sempre clara o bastante para o texto escuro do botão. Quadro cinza devolve null. */
 export function luzDosPontos(pontos: ArrayLike<number>): string | null {
