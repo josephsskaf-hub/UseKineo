@@ -161,7 +161,8 @@ function temLetreiro(texto: string): boolean {
   return false
 }
 /** A cena sem o que ela mesma nega: "no sign of life", "no on-screen text", "without any logo". */
-const semNegado = (t: string) => t.replace(/(?<![\p{L}])(?:no|without(?:\s+any)?|free\s+of|not\s+an?|never\s+an?)\s+[^,.;:()]*/giu, ' ')
+// O "no" vale até o fim da coisa negada: em "No people and a weathered warning sign", a placa está na cena.
+const semNegado = (t: string) => t.replace(/(?<![\p{L}])(?:no|without(?:\s+any)?|free\s+of|not\s+an?|never\s+an?)\s+(?:(?!\s(?:and|but|while|as)\s+(?:an?|the|one|two|three|his|her|its|their|some)\s)[^,.;:()])*/giu, ' ')
 
 const naCena = (texto: string): Set<GrupoEscrito2612> => { const t = semNegado(texto), g = new Set(GRUPOS.filter((x) => NA_CENA[x].test(t))); if (temLetreiro(texto)) g.add('placa'); return g }
 /** As coisas escritas que a reescrita acrescentou à cena, e que nem a cena de antes nem a fala traziam. */

@@ -44,6 +44,11 @@ const CASOS = [
   ['It was her favorite story.', 'A child in bed.', 'A child in bed holding a book titled "The End of the Sea".', false],
   ['The lift was broken again.', 'A lift door.', 'A lift door with a yellow warning notice taped across it.', false],
   ['The driver waited for the signal.', 'A car at a crossing.', 'A car waits beside a STOP sign at the crossing.', false],
+  // o "no" acaba na coisa negada; o que vem depois do "and a…" está na cena
+  ['The path ended there.', 'A path in the woods.', 'No people and a weathered wooden warning sign by the path.', false],
+  ['The city slept.', 'An empty alley.', 'Empty alley with no cars and a bright neon sign.', false],
+  ['The city slept.', 'An empty alley.', 'Empty alley with no signs and no posters and no people.', true],
+  ['She waited alone.', 'A bench.', 'A quiet bench without any signs and labels around it.', true],
   // a fala em outra língua pede a coisa que a cena escreve em inglês
   ['Ele abriu o jornal da manhã e leu a notícia.', 'Um homem à mesa.', 'A man unfolding a morning newspaper at the table.', true],
   ['Ele abriu o mapa antigo.', 'A man in a cave.', 'A man in a cave unrolling an old map.', true],
@@ -86,6 +91,7 @@ const MUTANTES = [
   ['ignora o que a fala pede em inglês', '!NA_CENA[g].test(dita) && ', ''],
   ['ignora o que a fala pede em outra língua', '!NA_FALA[g].test(dita) && ', ''],
   ['ignora a escrita sem espaço', ' && !SEM_ESPACO[g].test(dita)', ''],
+  ['o no atravessa o and', '(?:(?!\\s(?:and|but|while|as)\\s+(?:an?|the|one|two|three|his|her|its|their|some)\\s)[^,.;:()])*', '[^,.;:()]*'],
   ['o que a cena nega conta', "const semNegado = (t: string) => t.replace(", 'const semNegado = (t: string) => t || t.replace('],
   ['língua de sinais conta como placa', '(?:of|language)', '(?:of)'],
   ['o verbo conta', '${VERBO}|signage', '|signage'],
