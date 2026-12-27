@@ -253,8 +253,9 @@ const CENARIOS = [
     const r = await m.app({ ...t, revocationDate: agora - HORA - 500, signedDate: agora - HORA }, id); assert.deepEqual([r.status, r.body.state], [200, 'recorded']); assert.deepEqual(await fim(m, id), ['basic', true, C.basic])
   }],
   ['o mesmo número de transação no Sandbox não decide pela compra de verdade', async (m) => {
-    const id = await m.pessoa(); await m.naLista(id); const t = tx(id); await m.app(t, id)
-    await m.apple('REFUND_REVERSED', null, { ...t, environment: 'Sandbox' }, {}, { signedDate: agora }); await m.apple('REFUND', null, { ...t, revocationDate: agora - HORA }, {}, { signedDate: agora - HORA })
+    const id = await m.pessoa(); await m.naLista(id); const t = tx(id)
+    // KINEO-COMPRA-APPLE-2712: o aviso de teste vem antes, porque com assinatura de verdade viva o teste nem entra
+    await m.apple('REFUND_REVERSED', null, { ...t, environment: 'Sandbox' }, {}, { signedDate: agora }); await m.app(t, id); await m.apple('REFUND', null, { ...t, revocationDate: agora - HORA }, {}, { signedDate: agora - HORA })
     assert.equal((await m.um("select count(*)::int n from public.apple_decisions where transaction_id = $1", [t.transactionId])).n, 2)
     assert.equal((await m.um("select state from public.apple_decisions where transaction_id = $1 and environment = 'Production'", [t.transactionId])).state, 'reverted')
   }],
