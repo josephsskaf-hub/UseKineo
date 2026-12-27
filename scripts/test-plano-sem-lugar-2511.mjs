@@ -47,7 +47,7 @@ async function suite(change) {
   // [KINEO-PLANO-SEM-LUGAR-METADE-0412, CEO 04/12] a parte B (a metade) tem chave própria, pela mesma conta; este guardião mede as duas partes com a
   // casa (ligada nas duas); o cliente (B aberta, A fechada) está em scripts/test-plano-sem-lugar-publico-0412.mjs
   assert.ok(rota.includes('const planoSemLugarMetade0412 = planoSemLugarLigado(PLANO_SEM_LUGAR_METADE_0412, contaDaCasaExata2511(user.email))'), 'B: a metade pela chave própria, pela mesma conta')
-  { const linhas = (r, t) => r.split('\n').filter((l) => l.includes(t))
+  { const linhas = (r, t) => r.split('\n').filter((l) => l.includes(t) && !l.includes('// CENA-REESCRITA-2712')) // a cena reprovada chama o escritor bom mais uma vez, com a mesma política do pedido: quem prova é test-cena-reescrita-na-rota-2712
     igual(linhas(rota, 'generateCinematicDescriptions('), linhas(rotaB, 'generateCinematicDescriptions('), 'as chamadas ao descritor = a main (a chave não passa por elas)')
     igual(linhas(rota, 'planosPorSecao({'), linhas(rotaB, 'planosPorSecao({'), 'as 2 montagens = a main')
     const iAdd = rota.indexOf(`    if (typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) PISTA_DE_CLIMA_2511.add(classicVisualPolicy)`), iPol = rota.indexOf('    const classicVisualPolicy: VisualPromptPolicy = {'), iDesc = rota.indexOf('generateCinematicDescriptions(secoesParaODescritor(parsedScript.segments)')

@@ -45,7 +45,7 @@ async function suite(change) {
     const iDesc = rota.indexOf('generateCinematicDescriptions(secoesParaODescritor(parsedScript.segments)')
     assert.ok(iFlag > 0 && iPol > iFlag && iAdd > iPol && iDesc > iAdd, 'a política do pedido é marcada logo depois de nascer e antes do 1º pedido ao descritor')
     assert.ok(rota.includes("  const cameraNoDeslocamento2511 = typeof CAMERA_NO_DESLOCAMENTO_POLITICAS_2511 !== 'undefined' && CAMERA_NO_DESLOCAMENTO_POLITICAS_2511.has(visualPolicy)"), 'o descritor lê a marca da política do seu pedido')
-    const linhas = (r, t) => r.split('\n').filter((l) => l.includes(t))
+    const linhas = (r, t) => r.split('\n').filter((l) => l.includes(t) && !l.includes('// CENA-REESCRITA-2712')) // a cena reprovada chama o escritor bom mais uma vez, com a mesma política do pedido: quem prova é test-cena-reescrita-na-rota-2712
     igual(linhas(rota, 'generateCinematicDescriptions('), linhas(rotaB, 'generateCinematicDescriptions('), 'as chamadas ao descritor = a main') }
 
   // ── 1. o descritor (o trecho REAL da rota) ──────────────────────────────────────────────────────────────────────────────────────────────────────
