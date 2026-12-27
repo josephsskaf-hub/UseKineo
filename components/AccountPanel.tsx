@@ -38,6 +38,8 @@ function portal(node: React.ReactNode) {
   return createPortal(node, document.body)
 }
 import PresenteNoMenu from '@/components/PresenteNoMenu'
+import { useAccountActor } from '@/components/AccountActorContext'
+import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import LinhaInstalar from '@/components/conta/LinhaInstalar'
 import { useContaCopy } from '@/components/conta/useContaCopy'
 import { InterfaceLanguageSelect, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
@@ -105,6 +107,8 @@ export default function AccountPanel({
   const c = useContaCopy()
   const language = useInterfaceLanguage()
   const regra = useRegraDaConta()
+  const actor = useAccountActor()
+  const [openedBy] = useState(actor)
   const [sub, setSub] = useState<MySubscription | null>(null)
   const ownPanel = useRef<HTMLDivElement>(null)
   const panelRef = panelRegion ?? ownPanel
@@ -215,6 +219,9 @@ export default function AccountPanel({
               {renewal.kind === 'due' && <span data-warn="true">{t('Payment issue — update your card')}</span>}
               {renewal.kind === 'active' && <span>{t('Active subscription')}</span>}
             </div>
+          )}
+          {openedBy && openedBy === actor && !signingOut && !creditsReadFailed && credits !== null && (
+            <QualityRefundNotice2712 ownerId={openedBy} balance />
           )}
           <div className="kmc-acoes">
         {onBuyCredits ? ( /* KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — assinante pago, qualquer saldo: a barra de créditos */

@@ -32,6 +32,7 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
+  'film_quality_refund_2712', 'film_quality_limit_2712', // Exclusivos da rotina transacional de qualidade.
   'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
   'cinematic_duration_price_adjusted', // KINEO-SOBRA-NO-ESTORNO-2412: o estorno lê este registro
   'credit_rule_changed', 'credit_rule_refund_converted', // KINEO-CREDITO-POR-SEGUNDO-2612: só as funções do banco gravam

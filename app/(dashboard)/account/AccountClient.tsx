@@ -1,6 +1,7 @@
 'use client'
 
 import '@/components/conta/conta.css'
+import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { InterfaceLanguageSelect, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import LinhaInstalar from '@/components/conta/LinhaInstalar'
 import GanheNaConta from '@/components/conta/GanheNaConta'
@@ -40,6 +41,7 @@ import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { ACCOUNT_EDITION_CSS } from '@/components/siteNovo/authAccountStyle'
 
 interface AccountClientProps {
+  ownerId?: string
   email: string
   isPro: boolean
   generationsUsed: number
@@ -109,7 +111,7 @@ export default function AccountClient(props: AccountClientProps) {
   )
 }
 
-function AccountInner({ email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
+function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
   const router = useRouter()
@@ -367,6 +369,7 @@ function AccountInner({ email, isPro, hasPaid, hasStripeCustomer, createdAt, pla
                 )}
                 {/* KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — "Avatar credits" row removed. */}
               </dl>
+              {ownerId && credits !== null && !creditsFailed && <QualityRefundNotice2712 ownerId={ownerId} balance />}
               {/* Plano de cortesia, sem cobrança: não há cartão, fatura nem assinatura para cancelar. */}
               {tier !== 'free' && !hasPaid && !hasStripeCustomer ? (
                 <div className="account-acoes">
@@ -422,6 +425,7 @@ function AccountInner({ email, isPro, hasPaid, hasStripeCustomer, createdAt, pla
         {activeTab === 'usage' && (
           <section className="account-bloco">
             <h2>{c(tier !== 'free' ? 'Credits' : trialActive ? 'Trial credits' : 'Free videos')}</h2>
+            {ownerId && credits !== null && !creditsFailed && <QualityRefundNotice2712 ownerId={ownerId} balance />}
             {tier === 'free' ? (
               <>
                 <p className="account-grande" data-frase="true">

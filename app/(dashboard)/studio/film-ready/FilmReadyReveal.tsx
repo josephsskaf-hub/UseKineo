@@ -5,6 +5,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
 import { sameFilmCopy, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -140,6 +141,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
         ) : null}
       </PremiereResult>
+      <QualityRefundNotice2712 ownerId={actor} videoId={film.id} />
       <p className="mt-4 text-center text-xs" style={{ color: 'var(--muted2)' }}>
         <a href="/library" style={{ color: 'var(--muted2)' }}>{labels.films}</a>
         {retryOwner && <a href="/studio/create" style={{ color: 'var(--muted2)', marginInlineStart: 16 }}>{labels.another}</a>}
