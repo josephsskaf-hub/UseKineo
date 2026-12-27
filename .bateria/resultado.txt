@@ -1,0 +1,83 @@
+execucao 52036650060 · tipos success · montagem success
+
+## RESUMO
+total 232 · verdes 193 · novos 1 · vermelhos nos dois 38 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-fotos-que-combinam-2612.mjs
+
+## NOS_DOIS
+test-juiz-ficha-2710.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-cena-com-acao-1112.mjs
+test-fim-filmavel-1112.mjs
+test-images-tela-0511.mjs
+test-juiz-still-2026-10-06.mjs
+test-painel-banidos-0712.mjs
+test-trial-best-activation.mjs
+test-first-film-free-offer.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-admin-leve-undo-2310.mjs
+test-juiz-still-1410.mjs
+test-motores-dia-2026-09-22.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-recreate-trava-1011.mjs
+test-trial-balance-bridge.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-citation-engine-source.mjs
+test-meta95-personagem-2010.mjs
+test-origem-gemini-1012.mjs
+test-ficha-sem-nome-2511.mjs
+test-escrita-em-objeto-1112.mjs
+test-pessoa-falando-tela-1211.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-parede-v1-2026-09-23.mjs
+test-recarga-desenho-1211.mjs
+test-filme15-fiel-2610.mjs
+test-juiz-estados-3010.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-desenho-ficha-rota-0312.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-studio-cls-painel-1310.mjs
+test-h3-letreiro-0611.mjs
+test-admin-jornada-1510.mjs
+test-cartoon-tela-0411.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-fotos-que-combinam-2612.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
++   1,
+    0,
+-   0
+  ]
+
+    at H (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:238:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:268:30 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 0, 1, 0 ],
+  expected: [ 0, 0, 0 ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
