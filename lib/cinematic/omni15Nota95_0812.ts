@@ -38,19 +38,25 @@ export type ModosOmni15_0812 = { continuidade?: ModoMotorGuia0812; fiel?: ModoMo
 const ROTULO_FALANTE_0812 = /(^|\n[ \t]*|(?<!(?:^|[\n.!?…»"”])\s*\d{1,2})[.!?…»"”][ \t]+)(\p{Lu}[\p{L}\p{M}'’-]{0,23}(?: \p{Lu}[\p{L}\p{M}'’-]{0,23})?)[ \t]*:[ \t]+(?=\S)/gu
 /** Título de lista ou de receita, não gente: "Ingredients: …", "Paso: …", "Antes: …". */
 const TITULO_DE_LISTA_2612 = /^(?:ingredient(?:s|es|e)?|steps?|paso|passo|tips?|consejo|dica|facts?|dato|fato|rules?|regla|regra|reasons?|razón|razão|lesson|lección|lição|problem(?:a|s)?|solu(?:tions?|ción|ção)|results?|resultado|answers?|respuesta|resposta|questions?|pregunta|pergunta|examples?|ejemplo|exemplo|warning|advertencia|aviso|pros?|cons?|before|after|antes|después|depois|days?|d[ií]a|week|month|years?|parte?|chapter|capítulo|price|precio|preço|goal|meta|method|método|caus[ea]|effect|efecto|efeito|text|texto|caption|subtitle|zutaten|schritt|tipp|fakt|regel|grund|lektion|lösung|ergebnis|antwort|frage|beispiel|warnung|vorher|nachher|tag|woche|teil|kapitel|preis|étape|conseil|fait|règle|raison|leçon|problème|résultat|réponse|exemple|avant|après|jour|semaine|partie|chapitre|prix|myths?|truth|reality|fiction|fake|real|true|false|mitos?|verda(?:d|de)|realida(?:d|de)|ficción|ficção|verdader[oa]|verdadeir[oa]|fals[oa]|expectations?|expectativa|mythos|wahrheit|realität|mythe|vérité|réalité|verità|realtà|vero|mit|prawda|миф|правда|факт|old|new|then|now|yesterday|today|tomorrow|ayer|hoy|mañana|ontem|hoje|amanhã)$/iu
-/** Quem costuma falar com rótulo, mesmo sem aspas nem exclamação na frase. */
-const PAPEL_QUE_FALA_2612 = /^(?:narrator|narrador[ae]?|narrateur|erzähler(?:in)?|anlatıcı|voice(?:over)?|mom|mum|mommy|mother|dad|daddy|father|son|daughter|boy|girl|man|woman|boss|teacher|doctor|king|queen|mamá|papá|madre|padre|niñ[oa]|hij[oa]|mamãe|papai|mãe|pai|menin[oa]|filh[oa]|maman|papa|mère|père|garçon|fille|mutter|vater|junge|mädchen|baba|anne)$/iu
-/** A fala depois do rótulo tem cara de fala: abre com aspas ou travessão, pergunta, exclama, ou diz eu, tu, você. */
-const PARECE_FALA_2612 = /^\s*(?:["“”«„'‘]|[—–-]\s*\S)|[!?¡¿]|(?<![\p{L}'’])(?:i|i['’]m|i['’]ve|i['’]ll|me|my|we|we['’]re|us|our|you|you['’]re|your|yo|t[uú]|mi|te|nos|vos|usted|eu|você|vocês|meu|minha|teu|nós|je|j['’]\p{L}+|tu|moi|mon|ma|nous|vous|ich|du|wir|mir|mich|dir|io|noi|ja|ty|мы|я|ты|ben|sen|biz)(?![\p{L}])/iu
+/** Este rótulo nunca é informação: vale como prova forte. */
+const NARRA_2612 = /^(?:narrator|narrador[ae]?|narrateur|narratrice|narratore|erzähler(?:in)?|anlatıcı|locutora?|voice(?: ?over)?)$/iu
+/** Quem costuma falar com rótulo. Sozinho não prova nada: "Man: 2500 calories. Woman: 2000." é tabela. */
+const PAPEL_2612 = 'mom|mum|mommy|mother|dad|daddy|father|son|daughter|boy|girl|man|woman|boss|teacher|doctor|king|queen|mamá|papá|madre|padre|niñ[oa]|hij[oa]|mamãe|papai|mãe|pai|menin[oa]|filh[oa]|maman|papa|mère|père|garçon|fille|mutter|vater|junge|mädchen|baba|anne|grandma|grandpa|grandmother|grandfather|uncle|aunt|brother|sister|captain|prince|princess|kid|baby|abuel[oa]|tí[oa]|herman[oa]|capitán|profesora?|doctora|rey|reina|príncipe|princesa|vov[óô]|av[óô]|ti[oa]|irmão|irmã|capitão|professora?|doutora?|rei|rainha|bebê|bebé|oma|opa', PAPEL_QUE_FALA_2612 = new RegExp(`^(?:(?:${PAPEL_2612})(?: \\p{L}+)?|\\p{L}+ (?:${PAPEL_2612}))$`, 'iu') // também "Mamãe Galinha", "Captain Genius"
+/** Indício fraco: pergunta, exclama, ou diz eu, tu, você. "Mensal: você paga vinte dólares. Anual: cento e oitenta." também tem, e ali o nome é a informação. */
+const PARECE_FALA_2612 = /[!?¡¿]|(?<![\p{L}'’])(?:i|i['’]m|i['’]ve|i['’]ll|me|my|we|we['’]re|us|our|you|you['’]re|your|yo|t[uú]|mi|te|nos|vos|usted|eu|você|vocês|meu|minha|teu|nós|je|j['’]\p{L}+|tu|moi|mon|ma|nous|vous|ich|du|wir|mir|mich|dir|io|noi|ja|ty|мы|я|ты|ben|sen|biz)(?![\p{L}])/iu
+const ABRE_COM_ASPAS_2612 = /^\s*["“”«„'‘]/u, ABRE_COM_TRAVESSAO_2612 = /^\s*[—–-]\s*\S/u, TEM_MEDIDA_2612 = /[\d%$€£]/u
 /** Os rótulos de quem fala, quando o texto é um diálogo (2+ rótulos e 2+ nomes diferentes); senão nenhum (uma "Note:" sozinha fica). */
 export function rotulosDeFalante0812(texto: string): string[] {
   const t = String(texto ?? ''), marcas = Array.from(t.matchAll(ROTULO_FALANTE_0812)), achados = marcas.map((m) => m[2])
   // A structured brief can look like dialogue. Leave headings and literal copy intact.
   if (achados.some(name => /^(?:title|location|setting|time|scene|date|note|título|local|data|cena|hora|nota|escena|lugar|fecha|ubicación)$/i.test(name))) return []
-  // NOME-DE-QUEM-FALA-2612 — "Mito: … Verdade: …" são títulos: dois rótulos só viram diálogo quando a maioria deles tem fala atrás
-  const gente = marcas.flatMap((m, i) => (TITULO_DE_LISTA_2612.test(m[2]) ? [] : [{ nome: m[2], fala: t.slice((m.index ?? 0) + m[0].length, marcas[i + 1]?.index ?? t.length).split(/(?<=[.!?…]) /u).slice(0, 2).join(' ') }]))
-  const nomes = Array.from(new Set(gente.map((g) => g.nome))), falam = gente.filter((g) => PAPEL_QUE_FALA_2612.test(g.nome) || PARECE_FALA_2612.test(g.fala)).length
-  return gente.length >= 2 && nomes.length >= 2 && falam * 2 >= gente.length ? nomes : []
+  // NOME-DE-QUEM-FALA-2612 — "Mito: … Verdade: …", "Paris: … Roma: …" são títulos, e sem eles a informação some: dois rótulos só viram diálogo com prova forte (travessão, fala entre aspas, um papel que
+  // pergunta ou diz eu, ou o mesmo nome falando duas vezes) e com a maioria dos trechos parecendo fala. Sem prova, o nome fica, como sempre foi
+  const gente = marcas.flatMap((m, i) => (TITULO_DE_LISTA_2612.test(m[2]) ? [] : [{ nome: m[2], fala: t.slice((m.index ?? 0) + m[0].length, marcas[i + 1] ? (marcas[i + 1].index ?? 0) + marcas[i + 1][1].length : t.length).split(/(?<=[.!?…]) /u).slice(0, 2).join(' ') }]))
+  const nomes = Array.from(new Set(gente.map((g) => g.nome))), fraco = (g: { fala: string }) => PARECE_FALA_2612.test(g.fala)
+  const forte = (g: { nome: string; fala: string }) => NARRA_2612.test(g.nome) || ABRE_COM_TRAVESSAO_2612.test(g.fala) || (fraco(g) && (ABRE_COM_ASPAS_2612.test(g.fala) || (PAPEL_QUE_FALA_2612.test(g.nome) && !TEM_MEDIDA_2612.test(g.fala))))
+  const prova = gente.some(forte) || (gente.length > nomes.length && nomes.length >= 2), falam = gente.filter((g) => forte(g) || (prova && (fraco(g) || ABRE_COM_ASPAS_2612.test(g.fala)))).length
+  return gente.length >= 2 && nomes.length >= 2 && prova && falam * 2 >= gente.length ? nomes : []
 }
 /** Tira os rótulos dados (só nas posições de rótulo); o resto do texto fica igual. */
 export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[]): string {
