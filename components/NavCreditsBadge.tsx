@@ -103,7 +103,9 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
     style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',
       borderRadius: 980, padding: '4px 10px', border: '1px solid var(--border)', background: 'var(--card)',
       color: 'var(--text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-    <KineoBolt /> {t(credits === null ? 'Credits' : `${credits} credit${credits === 1 ? '' : 's'}`)}
+    <KineoBolt /> <span data-saldo-frase="">{t(credits === null ? 'Credits' : `${credits} credit${credits === 1 ? '' : 's'}`)}</span>
+    {/* TOPO-NO-CELULAR-2712 — só o número, para o alto estreito que também traz o botão de comprar (components/create/studio-panel.css) */}
+    {credits !== null && <span data-saldo-curto="" hidden aria-hidden="true">{credits}</span>}
   </AccountMenuTrigger>
 
   if (labelOnly) return credits === null ? <>Credits</> : <span><KineoBolt /> {credits} credit{credits === 1 ? '' : 's'}</span>

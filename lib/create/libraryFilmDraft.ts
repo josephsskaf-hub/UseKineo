@@ -3,11 +3,12 @@ import { validEditorFilmDraft, validFilmDraftId, type GuestFilmDraft } from './p
 // This receipt is local to one tab, bound to the authenticated account and consumed on return.
 const key = 'kineo:film-library-return:v1'
 
-export function leaveFilmForLibrary(owner: string, draft: GuestFilmDraft, checkoutId?: string) {
+/** `search`: the address the draft belongs to, when the caller is on another screen. */
+export function leaveFilmForLibrary(owner: string, draft: GuestFilmDraft, checkoutId?: string, search = window.location.search) {
   try {
     const storage = window.sessionStorage
     const destination = validFilmDraftId(checkoutId) ? key + ':checkout:' + checkoutId : key
-    storage.setItem(destination, JSON.stringify({ owner, draft, at: Date.now(), search: window.location.search }))
+    storage.setItem(destination, JSON.stringify({ owner, draft, at: Date.now(), search }))
     return true
   } catch { return false }
 }
