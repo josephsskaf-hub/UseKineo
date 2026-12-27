@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { semSaldoGuarda2512 } from './test-support/desfaz-saldo-guarda-2512.mjs' // KINEO-SALDO-GUARDA-FILME-2512 — recibo exato do aviso da recusa em lib/kling4Trial.ts
+import { deltaCorte2712 } from './test-support/recibo-corte-2712.mjs'
 import { deltaMotoresGuias0812Exato } from './test-support/desfaz-motores-guias-0812.mjs' // KINEO-MOTORES-GUIAS-0812 — recibo exato dos guias em lib/kling4Trial.ts
 
 // KINEO-VIRAR-PACOTE2-3011 [dono 30/11 "Videos ficaram perfeitos"] — a porta da rota avaliada nos casos: 'all' = cliente entra, casa só com o pedido;
@@ -25,8 +26,9 @@ const CASOS_DA_PORTA = [['all', false, false, true], ['all', false, true, true],
 const MOD = 'lib/acaoAteOFim3011.ts', K4 = 'lib/kling4Trial.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = (s) => s.replace(/\r\n/g, '\n')
 // KINEO-ABRE-ESQUECIDAS-2712 — o aviso da recusa (KINEO-SALDO-GUARDA-FILME-2512) já está na main desde 25/12: o recibo tira o mesmo trecho dos DOIS lados. Só do lado novo, este teste ficava vermelho em toda árvore, sem mudança nenhuma.
-const BASE_K4 = semSaldoGuarda2512(lf(execFileSync('git', ['show', `origin/main:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 })))
-const k4PresoAoRecibo = (texto) => { const k4 = semSaldoGuarda2512(texto); return k4 === BASE_K4 || deltaMotoresGuias0812Exato(k4, BASE_K4, K4) }
+const baseK4Crua = lf(execFileSync('git', ['show', `origin/main:${K4}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
+const BASE_K4 = semSaldoGuarda2512(baseK4Crua)
+const k4PresoAoRecibo = (texto) => { const k4 = semSaldoGuarda2512(texto); return k4 === BASE_K4 || deltaCorte2712(texto, baseK4Crua, K4) || deltaMotoresGuias0812Exato(k4, BASE_K4, K4) }
 const carrega = (trocas = {}) => { const ld = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (trocas[rel] ? trocas[rel](lf(text)) : text) }); return { A: ld('@/' + MOD), K: ld('@/' + K4) } }
 const P = (x) => `Photoreal film. ${x}, no readable text, letters, numbers, labels or signage anywhere in the frame. Mouth closed, no speaking.`
 const PLANOS = [P('A hand opens an old drawer'), P('A pair of lungs glows inside a chest'), P('Red blood cells rush through a vein'), P('A close-up of fingernails under soft light')]
