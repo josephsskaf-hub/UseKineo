@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import ts from 'typescript'
 const read = f => fs.readFileSync(f,'utf8')
-assert.match(read('lib/qualityRefunds2712.ts'), /export const QUALITY_REFUNDS_2712: boolean = false/)
+const settings = {}
+const code = ts.transpileModule(read('lib/qualityRefunds2712.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+new Function('exports',code)(settings)
+assert.equal(settings.QUALITY_REFUNDS_2712,true)
+let paused = false, missing = false, receiptReads = 0
 const cron = '/api/cron/quality-refunds'
 const path = '/api/quality-refunds'
 const admin = '/api/admin/quality-refunds'
@@ -23,7 +27,10 @@ const db = {
     return {
       select(fields, options){
         if (options?.head) return {eq(col,date){assert.equal(col,'local_day'); assert.match(date,/^\d{4}-\d\d-\d\d$/);return {count:5,error:null}}}
-        if(table==='quality_control_2712') return {eq:()=>({single:()=>({data:{paused:false,enabled_at:enabledAt,last_limit_day:null}})})}
+        if(table==='quality_control_2712') return {eq:()=>({single:()=>missing
+          ? {data:null,error:{code:'42P01'}}
+          : {data:{paused,enabled_at:enabledAt,last_limit_day:null}}})}
+        receiptReads++
         assert.equal(fields,'video_id,credits')
         return {eq(col,owner){
           assert.equal(col,'user_id');assert.equal(owner,user.id)
@@ -59,7 +66,7 @@ function endpoint(url, enabled, secret='testing') {
     'next/server':{NextResponse:{json:(data,init)=>({data,...init})}},
     '@/app/api/admin/_shared/db':{serviceClient:()=>{serviceCalls++;return db},isAdminEmail:()=>adminOk},
     '@/lib/supabase/server':{createClient:()=>({auth:{getUser:()=>{authCalls++;return {data:{user}}}}})},
-    '@/lib/qualityRefunds2712':{QUALITY_REFUNDS_2712:enabled},
+    '@/lib/qualityRefunds2712':{...settings, QUALITY_REFUNDS_2712:enabled},
   }
   const js=ts.transpileModule(read('app'+url+'/route.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
   new Function('exports','require','process',js)(mod,k=>{assert.ok(k in mocks,k);return mocks[k]}, {env:{CRON_SECRET:secret}})
@@ -95,9 +102,23 @@ assert.deepEqual((await endpoint(path,true)({...mine,'X-Kineo-Film':oldFilm.repl
 assert.equal((await endpoint(path,true)({...mine,'X-Kineo-Film':'invalido'})).status,400)
 adminOk=true
 assert.deepEqual((await endpoint(admin,true)()).data,{waiting:false,returned:5,paused:false})
-for (enabledAt of [null,'bad',new Date(Date.now()+86400000).toISOString()]) {
+const since = enabledAt, reads = receiptReads
+for ([paused,enabledAt] of [[true,since],[false,null],[false,'bad'],[false,new Date(Date.now()+86400000).toISOString()]]) {
   assert.equal((await endpoint(admin,true)()).data.paused,true)
+  assert.deepEqual((await endpoint(cron,true)(ok)).data,{enabled:false,returned:0,waiting:false})
+  for (const h of [mine,{...mine,'X-Kineo-Film':oldFilm}]) {
+    assert.deepEqual((await endpoint(path,true)(h)).data,{refunds:[]})
+  }
 }
+missing=true
+enabledAt=since
+assert.equal((await endpoint(admin,true)()).status,503)
+assert.equal((await endpoint(cron,true)(ok)).status,503)
+const absent = await endpoint(path,true)(mine)
+assert.deepEqual([absent.status,absent.data],[503,{refunds:[]}])
+assert.equal(receiptReads, reads)
+assert.equal(calls,0)
+missing=false
 user=null
 assert.equal((await endpoint(path,true)(mine)).status,401)
 assert.equal(calls,0)

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { serviceClient, isAdminEmail } from '@/app/api/admin/_shared/db'
-import { QUALITY_REFUNDS_2712 } from '@/lib/qualityRefunds2712'
+import { QUALITY_REFUNDS_2712, qualityWindowOpen2712 } from '@/lib/qualityRefunds2712'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -22,6 +22,6 @@ export async function GET() {
     ])
     if (today.error || today.count === null || state.error || !state.data) return reply(503)
     return reply(200, { returned: today.count, waiting: state.data.last_limit_day === day,
-      paused: state.data.paused || !(Date.parse(state.data.enabled_at ?? '') < Date.now()) })
+      paused: !qualityWindowOpen2712(state.data) })
   } catch { return reply(503) }
 }

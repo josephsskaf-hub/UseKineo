@@ -289,7 +289,11 @@ try {
   assert.equal(await one('select count(*)::int as r from quality_candidates_2712'),outstanding-5)
   await pg.exec("update quality_control_2712 set paused=true")
   assert.equal((await run()).enabled,false)
-  await pg.exec("update quality_control_2712 set paused=false")
+  assert.equal(await count(),5)
+  await pg.exec("update quality_control_2712 set paused=false, enabled_at=now()+interval '1 day'")
+  assert.deepEqual(await run(),{enabled:false,returned:0,waiting:false})
+  assert.equal(await count(),5)
+  await pg.exec("update quality_control_2712 set enabled_at='2024-01-01 00:39:59Z'")
   for (let i=1; i<=Math.ceil(outstanding/5); i++) {
     await pg.exec('update quality_receipts_2712 set local_day=local_day-'+i+' where local_day=(now() at time zone \'America/Sao_Paulo\')::date')
     assert.ok((await run()).returned <= 5)
