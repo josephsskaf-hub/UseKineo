@@ -6,7 +6,7 @@
 // Na dúvida fica o de antes: realismo forte em qualquer frase, pedido de realismo, medicina ou ciência na mesma frase, lista do que evitar, e "animado" de legenda, mapa ou gráfico.
 // Módulo puro.
 import { semEstiloNegado } from './sceneStyle'
-import { jogadorDentroDoJogo2612, pedeBoneco3d2612 } from './estiloBlocos2412' // ESTILO-ANIMADO-2612
+import { pedeObraAnimada2612 } from './estiloBlocos2412' // ESTILO-ANIMADO-2612
 
 export type ModoFormatoInteiro2612 = 'off' | 'public'
 /** 'off' = o estilo de antes, byte a byte. */
@@ -102,8 +102,8 @@ export function formatoDoPedidoInteiro2612(pedido: unknown, modo: ModoFormatoInt
   if (modo !== 'public' || typeof pedido !== 'string' || !pedido.trim()) return ''
   const t = semEstiloNegado(pedido.slice(0, TETO_2612))
   if (realismoForte(t)) return ''
-  if (acha(t, BLOCOS) || jogadorDentroDoJogo2612(t)) return 'Roblox-style 3D animated film'
+  if (acha(t, BLOCOS)) return 'Roblox-style 3D animated film'
   if (acha(t, ANIME)) return 'anime style'
   // ESTILO-ANIMADO-2612 — "cortometraje infantil animado en 3D", "un cuento infantil en 3D", "conte pour enfants animé": a palavra de gênero no meio escapava da lista acima
-  return acha(t, DESENHO) || pedeBoneco3d2612(t) ? '3D animated film' : ''
+  return acha(t, DESENHO) || pedeObraAnimada2612(t) ? '3D animated film' : ''
 }

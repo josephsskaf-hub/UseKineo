@@ -5,11 +5,11 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const MOD = 'lib/cinematic/formatoInteiro2612.ts', TRAVA = 'lib/cinematic/elencoTrava.ts', TELA = 'lib/cinematic/filmLook2511.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const lf = t => t.replace(/\r\n/g, '\n')
-const NOVO = ' || pedeBoneco3d2612(t)', NO_JOGO = ' || jogadorDentroDoJogo2612(t)', NA_OBRA = 'lib/cinematic/estiloBlocos2412.ts'
+const NOVO = ' || pedeObraAnimada2612(t)', NA_OBRA = 'lib/cinematic/estiloBlocos2412.ts'
 const mundo = (troca = null, semNovo = false) => {
   const L = createOfflineLoader({ source: (rel, t) => {
     let s = lf(t)
-    if (semNovo && rel === MOD) for (const x of [NOVO, NO_JOGO]) { assert.equal(s.split(x).length, 2, 'alvo único: o leitor novo'); s = s.replace(x, '') }
+    if (semNovo && rel === MOD) { assert.equal(s.split(NOVO).length, 2, 'alvo único: o leitor novo'); s = s.replace(NOVO, '') }
     if (!troca || rel !== troca[0]) return s
     assert.equal(s.split(troca[1]).length, 2, 'alvo único: ' + troca[1])
     return s.replace(troca[1], () => troca[2])
@@ -138,9 +138,10 @@ const RECUSADO = [
   'A baker opens the shop. Avoid: text on screen, 3D characters, logos.', 'Dois irmãos na praça. Não use personagens em 3D.', 'Dois irmãos na praça, sem personagens em 3D.', 'Deux frères sur la place. Évitez les personnages en 3D.', "Deux frères sur la place. N'utilise pas de personnages en 3D.",
   'Zwei Brüder auf dem Platz. Vermeide 3D-Figuren.', 'Zwei Brüder auf dem Platz, keine 3D Figuren.', 'Dwaj bracia na placu. Unikaj postaci 3D.', 'Due fratelli in piazza. Evita personaggi in 3D.', "A woman walks home. It shouldn't look like 3D characters.",
 ]
-// a recusa é de outra coisa, e o 3D está pedido
-const PEDIDO_COM_RECUSA = [
-  'No quiero actores, quiero personajes en 3D.', 'No captions, cute 3D characters, vibrant colours.', "Don't use logos. Use cute 3D characters.", 'Avoid logos, use cute 3D characters instead.', 'Not a slideshow but stylised 3D characters.', 'Sin texto, personajes en 3D con ojos grandes.', 'Não use logotipos, use personagens em 3D.',
+// "3D characters" solto na ideia não decide nada: fica como estava (a frase pode ser recusa, produto ou aula)
+const BONECO_SOLTO = [
+  'Skip the 3D characters, keep it natural.', "I didn't like the 3D look of my last video.", 'Personajes en 3D no, por favor.', 'Quita los personajes en 3D.', '3D-Figuren möchte ich nicht.', 'Aucun personnage 3D.', 'Niente personaggi 3D.', 'Żadnych postaci 3D.', 'Никаких 3D персонажей.', '3D-personages wil ik niet.',
+  'Math lesson: 3D figures like cubes, spheres and cones.', 'Nail salon ad: flowers with a 3D look.', 'uñas estilo 3D con flores', 'Handgeschnitzte 3D-Figuren aus Holz für den Garten.',
 ]
 // a obra animada é uma coisa da história
 const A_OBRA_NA_HISTORIA = [
@@ -171,10 +172,10 @@ function prova(g, comNovo = true) {
   for (const t of CENA_OU_REAL) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'cena ou realismo: ' + t)
   for (const t of NA_DUVIDA_COMO_HOJE) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'na dúvida como hoje: ' + t)
   for (const t of comNovo ? ABRE_COM_A_OBRA : []) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'abre com a obra: ' + t)
-  if (comNovo) assert.equal(g.M.formatoDoPedidoInteiro2612('A Roblox player spawns alone in a dark lobby and the door locks.'), 'Roblox-style 3D animated film', 'o boneco de dentro do jogo')
   for (const t of A_OBRA_NA_HISTORIA) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'a obra está na história: ' + t)
-  for (const t of RECUSADO) { assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', '3D recusado: ' + t); assert.equal(estilo(g, t), 'photoreal', '3D recusado, pela ideia: ' + t); assert.equal(g.Y.deriveStyleAnchor(t).look, 'photoreal', '3D recusado, no roteiro: ' + t) }
-  for (const t of comNovo ? PEDIDO_COM_RECUSA : []) assert.equal(estilo(g, t), 'animated3d', 'a recusa é de outra coisa: ' + t)
+  for (const t of RECUSADO) { assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', '3D recusado: ' + t); assert.equal(estilo(g, t), 'photoreal', '3D recusado, pela ideia: ' + t) }
+  for (const t of BONECO_SOLTO) assert.equal(estilo(g, t), 'photoreal', 'boneco solto na ideia: ' + t)
+  assert.equal(g.Y.deriveStyleAnchor('Quero uma aventura no fundo do mar com personagens em 3D.').look, 'animated3d', 'no roteiro, o 3D pedido continua como estava')
   for (const t of PEDIDO_DE_VERDADE) assert.notEqual(g.M.formatoDoPedidoInteiro2612(t), '', 'pedido de verdade: ' + t)
   for (const t of NAO_E_PEDIDO) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'não é pedido: ' + t)
   for (const t of ['Create a 3D animated film where Leo watches TV.', 'Not photorealistic. Make a short animated film about a pear.']) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'é pedido: ' + t)
@@ -206,8 +207,8 @@ assert.equal(rota.split(CHAMADA).length - 1, 4); assert.equal(rota.split('textoD
 assert.ok(rota.indexOf('const pedidoTodo2512 =') < rota.indexOf(CHAMADA))
 
 const MUTANTES_DO_NOVO = [
-  [MOD, NOVO, ''], [MOD, NO_JOGO, ''], [NA_OBRA, ' && !obraNaHistoria2612(t.slice(fim, fim + 260))', ''],
-  [NA_OBRA, 'semRecusa2612(re, t)', 're.test(t)'], [NA_OBRA, ' || CONTRACAO_2612.test(oracao)', ''], [NA_OBRA, 'return EVITE_2612.test(frase) && ', 'return false && '], [NA_OBRA, ' && !PEDE_DE_NOVO_2612.test(oracao)', ''],
+  [MOD, NOVO, ''], [NA_OBRA, ' && !obraNaHistoria2612(t.slice(fim, fim + 260))', ''],
+  [MOD, "import { pedeObraAnimada2612 } from", "import { pedeBoneco3d2612 as pedeObraAnimada2612 } from"],
   [NA_OBRA, '  if (LOGO_DEPOIS_2612.test(depois)) return true\n', ''], [NA_OBRA, 'if (!DE_QUE_FALA_2612.test(frase.slice(0, m.index))) return true', 'return true'],
 ]
 const MUTANTES = [

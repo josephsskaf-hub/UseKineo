@@ -48,7 +48,8 @@ const suite = (troca = {}) => {
   assert.equal(N.deriveStyleAnchor(DESENHO[0], undefined, 'photoreal').look, 'photoreal', 'quem escolheu realista na tela manda')
   // o caminho da rota: o roteiro não diz estilo nenhum, e o pedido vive só na ideia da pessoa
   const { textoDoLook } = L(TRAVA), guiao = 'HOOK (0-2s): [Pexels: lago de noche] Nilo camina junto al lago.\n\nPAYOFF: [Pexels: luna] La luna vuelve a brillar.', pelaIdeia = (t) => N.deriveStyleAnchor(textoDoLook(guiao, t, null)).look
-  for (const t of DESENHO) assert.equal(pelaIdeia(t), 'animated3d', 'pela ideia: ' + t)
+  // "3D kids film" depois de "can you" só vale no roteiro: na ideia fica como estava
+  for (const t of DESENHO) assert.equal(pelaIdeia(t), /^Can you make a 3D kids film/.test(t) ? 'photoreal' : 'animated3d', 'pela ideia: ' + t)
   for (const t of REAL) assert.equal(pelaIdeia(t), 'photoreal', 'pela ideia: ' + t)
   assert.equal(pelaIdeia('Crea un cortometraje infantil animado en 3D de 60 segundos, con un pequeño zorro llamado Nilo. Estilo película infantil 3D, colores vibrantes. Incluye una moraleja.'), 'animated3d', 'a ideia inteira, como a pessoa escreveu')
   // o letreiro: a descrição da ficha não é escrita, mesmo quando a narração diz as mesmas palavras
@@ -69,7 +70,7 @@ const MUTANTES = [
   muda(EST, "$" + "{LIGA}){0,3}\\s+animad[oa]s?$" + "{DE_QUEM_PEDE}", "$" + "{LIGA}){0,3}\\s+animad[oa]s?"), muda(EST, '(?!\\s+(?:por|pel[oa]s?)\\s)', ''),
   muda(EST, ' || comGenteReal2612(t)) return false', ') return false'), muda(EST, '(?:(?:en|em|in|im|w|в|no|au|dans\\s+le)\\s+)?', '(?:(?:en|em|in|im|w|в|no|au|con|com|dans\\s+le)\\s+(?:una\\s+)?)?'),
   muda(EST, '(!pergunta && ', '('), muda(EST, ' && !EM_CENA_2612.test(resto)', ''), muda(EST, "cabeca === 'com verbo' || ", ''), muda(EST, '!RECUSA_2612.test(depois) && ', ''), muda(EST, '|cort(?:it)?os?|', '|cortit?os?|'), muda(EST, 'COM_ESTILO_2612 = inteira2612(String.raw' + String.fromCharCode(96) + 'estilo|', 'COM_ESTILO_2612 = inteira2612(String.raw' + String.fromCharCode(96) + 'como|estilo|'),
-  muda(INTEIRO, ' || pedeBoneco3d2612(t) ? ', ' ? '),
+  muda(INTEIRO, ' || pedeObraAnimada2612(t) ? ', ' ? '),
   muda(ESC, '  let t = guardaFicha2612(plano)\n', '  let t = plano\n'), muda(ESC, '  t = devolveFicha2612(t)\n', ''),
 ]
 let mortos = 0
