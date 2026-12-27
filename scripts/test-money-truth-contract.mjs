@@ -35,12 +35,15 @@ function loadTs(rel, mocks = {}) {
     if (Object.prototype.hasOwnProperty.call(mocks, id)) return mocks[id]
     throw new Error(`${rel} tentou importar módulo não permitido no teste: ${id}`)
   }
-  const execute = new Function('require', 'module', 'exports', `${output}\n//# sourceURL=${filename}`)
-  execute(localRequire, module, module.exports)
+  const execute = new Function('require', 'module', 'exports', 'process', `${output}\n//# sourceURL=${filename}`)
+  execute(localRequire, module, module.exports, { env: {} })
   return module.exports
 }
 
-const engine = loadTs('lib/credits/engineCost.ts')
+const engine = loadTs('lib/credits/engineCost.ts', {
+  '@/lib/kling4PaidPolicy': loadTs('lib/kling4PaidPolicy.ts'),
+  '@/lib/kling4PaidPricing': loadTs('lib/kling4PaidPricing.ts'),
+})
 const autopilot = loadTs('lib/autopilot/config.ts', {
   '@/lib/credits/engineCost': engine,
 })
@@ -48,19 +51,42 @@ const checkout = loadTs('lib/checkoutPricing.ts', {
   '@/lib/credits/engineCost': engine,
   '@/lib/autopilot/config': autopilot,
 })
+const creditRule = loadTs('lib/credits/regraDoCredito2701.ts', { '@/lib/checkoutPricing': checkout })
 const marketing = loadTs('lib/marketingPrice.ts', {
+  '@/lib/credits/regraDoCredito2701': creditRule,
   '@/lib/checkoutPricing': checkout,
   '@/lib/credits/engineCost': engine,
 })
 // A porta de entrada (VERSAO B, 08/09) virou dependencia REAL de freeTierOffer.
 // Carregamos o modulo de verdade, nunca um stub: um stub faria o contrato
 // aprovar uma politica que a casa nao aplica.
-const entryPolicy = loadTs('lib/entryPolicy.ts')
+const omni = loadTs('lib/cinematic/geminiNaEsteiraChave2511.ts')
+const freeFilm = loadTs('lib/freeFilmEngine.ts', {
+  './kling4TrialPolicy': loadTs('lib/kling4TrialPolicy.ts'),
+  './cinematic/geminiNaEsteiraChave2511': omni,
+  './cinematic/trialOmni0212': loadTs('lib/cinematic/trialOmni0212.ts'),
+})
+const entryPolicy = loadTs('lib/entryPolicy.ts', { './freeFilmEngine': freeFilm })
 const freeTier = loadTs('lib/freeTierOffer.ts', {
+  './freeFilmEngine': freeFilm,
   './credits/engineCost': engine,
   './entryPolicy': entryPolicy,
 })
+const engineLaunch = loadTs('lib/engineLaunch.ts', { './cinematic/geminiNaEsteiraChave2511': omni })
+const standard = loadTs('lib/seo/citacoesRotina1711.ts', { '../cinematic/geminiNaEsteiraChave2511': omni })
+const publicRule = loadTs('lib/credits/regraDaVitrine2612.ts', { '@/lib/credits/regraDoCredito2701': creditRule })
+const publicCredits = loadTs('lib/credits/vitrine2701.ts', {
+  '@/lib/credits/engineCost': engine,
+  '@/lib/credits/regraDaVitrine2612': publicRule,
+  '@/lib/credits/regraDoCredito2701': creditRule,
+  '@/lib/entryPolicy': entryPolicy,
+  '@/lib/freeTierOffer': freeTier,
+  '@/lib/marketingPrice': marketing,
+})
 const comparisons = loadTs('lib/comparisons.ts', {
+  '@/lib/credits/vitrine2701': publicCredits,
+  '@/lib/engineLaunch': engineLaunch,
+  '@/lib/seo/citacoesRotina1711': standard,
   '@/lib/checkoutPricing': checkout,
   '@/lib/freeTierOffer': freeTier,
   '@/lib/marketingPrice': marketing,
@@ -120,7 +146,7 @@ for (const [id, credits] of Object.entries({
   starter290: checkout.PACK_CREDITS.starter290,
   ...checkout.TOPUP_CREDITS,
 })) {
-  // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: o resto do saldo é contado em Seedance 1.5 de 15 s (o Kineo 1 saiu do
+  // O nome e o custo públicos vêm dos módulos de produção da vitrine.
   // catálogo público); custo do 15 s = creditCostForDuration, créditos vendidos intactos.
   check(`${id}: mix anunciado não inventa parcelas zero`, () => {
     const safe = Math.max(0, Math.floor(credits))
@@ -158,9 +184,10 @@ check('valor de créditos no Creator deriva de preço e grant canônicos', () =>
     marketing.planCreditSpendUsd('basic', 10),
     (checkout.TIER_PRICES.basic.usd / 100) * (10 / checkout.TIER_CREDITS.basic),
   )
-  // Alarme proposital: com Creator a $29/150cr (V7, 09/09), 10 creditos valem $1.93. Se o
-  // preco ou o grant do Creator mudarem, esta linha fica vermelha DE PROPOSITO.
-  assert.equal(marketing.formatUsd(marketing.planCreditSpendUsd('basic', 10)), '$1.33')
+  // Escada 9/19/39. Dez dos 150 créditos de US$ 19 custam US$ 1,27.
+  assert.equal(checkout.TIER_PRICES.basic.usd, 1900)
+  assert.equal(checkout.TIER_CREDITS.basic, 150)
+  assert.equal(marketing.formatUsd(marketing.planCreditSpendUsd('basic', 10)), '$1.27')
 })
 
 check('checker canônico de pricing fica verde', () => {
@@ -216,9 +243,9 @@ const requiredReferences = {
   // The approved slider replaced fixed pack cards; guard its actual pricing and capacity callers.
   'components/CreditsTopupModal.tsx': ['sliderPriceUsdMinor(amount)', '<CreditMinutesSummary credits={amount} live />'],
   'components/AvatarLandingClient.tsx': ["creditsPerReferenceVideo('avatar')"],
-  'components/StructuredData.tsx': ["videosPerMonth('basic', 'cinematic_ai')", "videosPerMonth('basic', 'fast')"],
+  'components/StructuredData.tsx': ["videosPerMonth('basic', 'cinematic_ai', REGRA)", "videosPerMonth('basic', 'fast')"],
   'components/TrialActiveBanner.tsx': ['TRIAL_FREE_FILM_SECONDS', 'filmeGratisNaCaixa(conta)'],
-  'components/TrialDowngradeModal.tsx': ["creditsPerReferenceVideo('cinematic_ai')"],
+  'components/TrialDowngradeModal.tsx': ["creditsPerReferenceVideo('cinematic_ai', regraDaCompra)"],
   // K17 replaced the single Creator snapshot constant with per-card calls.
   // Guard the canonical calculator and grant source, not the old symbol name;
   // test-plan-film-language executes the resulting Starter/Creator values.
@@ -244,14 +271,14 @@ const requiredReferences = {
     // scripts/test-creditos-restantes-e-resgate-2026-09-28.mjs.
     'readyCreditsLine({',
   ],
-  'lib/growth/readyCreditsLine.ts': ['creditCostForDuration(q, input.isPaidAccount, seconds)', 'engineLabelFor(q)'],
+  'lib/growth/readyCreditsLine.ts': ['creditCostForDuration(q, input.isPaidAccount, seconds, input.regra)', 'engineLabelFor(q)'],
   'app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx': [
     // The calculator moved from three direct 60s-only lookups to the Plan Fit
     // contract so engine + 35/60/90s + monthly volume share Checkout's ruler.
     // Anchoring the removed helper names made this inventory red while the
     // executed calculation was stronger. These needles describe behavior.
-    'calculatePlanFit({ quality, seconds, monthlyFilms: videos, currency })',
-    'PUBLIC_ENGINES.map',
+    'calculatePlanFit({ quality, seconds, monthlyFilms: videos, currency, regra })',
+    "PUBLIC_ENGINES.filter((option) => option.quality !== 'cinematic_hollywood' || seconds === 60).map",
     'PUBLIC_DURATIONS.map',
     'oneFilm.filmCredits',
   ],
@@ -367,15 +394,15 @@ check('comparações: preço derivado não pode sair como placeholder literal', 
   }
 })
 
-check('comparações: Kineo vs Submagic executa a verdade atual de preço e Fast', () => {
+check('comparações: Kineo vs Submagic usa o preço e o nome atuais do Standard', () => {
   const pair = comparisons.PAIRS.find((item) => item.slug === 'kineo-vs-submagic')
   assert.ok(pair, 'par kineo-vs-submagic ausente')
   const renderedContract = JSON.stringify(pair)
   // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: as comparações medem o Kineo pelo Seedance 1.5 (Kineo 1 fora do catálogo).
-  assert.match(
-    renderedContract,
-    new RegExp(`60-second Seedance 1\\.5 film costing ${marketing.creditsPerReferenceVideo('cinematic_ai')} credits`),
-  )
+  const engineName = standard.STANDARD_FILM_NAME
+  assert.equal(engineName, 'Gemini Omni Flash 1.2')
+  const cost = engine.creditCostForDuration('cinematic_ai', true, 60, publicRule.REGRA_DA_VITRINE)
+  assert.ok(renderedContract.includes(`60-second ${engineName} film costing ${cost} credits`))
   assert.doesNotMatch(renderedContract, /Kineo 1/)
   assert.ok(
     renderedContract.includes(
