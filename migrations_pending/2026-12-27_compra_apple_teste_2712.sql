@@ -188,12 +188,14 @@ begin
   return jsonb_build_object('state', case when n > 0 then 'back' else 'nothing' end);
 end $$;
 
--- 6) A recarga do mês de quem pagou o ano, com a mesma conferência da compra: p_unit é a regra da conta em que p_credits foi contado. Se ela mudou desde a leitura, nada entra ('changed').
+-- 6) A recarga do mês de quem pagou o ano, com a mesma conferência da compra: p_unit é a regra da conta em que p_credits foi contado. Se ela mudou desde a leitura, nada entra ('changed'). No ambiente
+-- de teste não há recarga: o crédito dele só entra pela compra, que confere a lista e o teto.
 create or replace function public.apple_refill_month_2712(p_environment text, p_original_id text, p_month integer, p_credits integer, p_unit text) returns jsonb
 language plpgsql security definer set search_path to '' as $$
 declare dono uuid; regra text;
 begin
   if p_unit is null or p_unit not in ('filme', 'segundo') then raise exception 'apple_refill_month_2712: invalid input'; end if;
+  if p_environment is distinct from 'Production' then return jsonb_build_object('state', 'not_due'); end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('apple_original:' || p_environment || ':' || p_original_id, 0));
   select user_id into dono from public.apple_subscriptions where environment = p_environment and original_transaction_id = p_original_id;
   perform public.apple_lock_user(dono);
