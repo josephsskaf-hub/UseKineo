@@ -9322,6 +9322,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const criticoFilme = criticoModo === 'off' ? null : novoFilmeDoCritico(criticoModo, { prazo: stillDeadline, regeracoes: scenes.length + 3 }) // KINEO-H3-LETREIRO-0611
       const criticoTarefas: Promise<{ idx: number; url: string; animar?: boolean }>[] = [] // KINEO-JUIZ-STILL-1410 · KINEO-REPROVADA-NAO-ANIMA-1111: animar
       const criticoEventos: Promise<boolean>[] = [] // KINEO-JUIZ-STILL-1410
+      // FOTO-NA-ESPERA-2712 — a mesma condição do bloco da folha, mais abaixo: esta cena tem personagem com ficha, e a foto dela ainda será refeita. A tela de espera aguarda a definitiva.
+      const refazComFicha2712 = (idx: number): boolean => { try { return Boolean(qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva && cenasDoElenco(classicScenePrompts, scenes.map((s) => s.voiceover ?? ''), elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311), false, presenca2511).some((c) => c.indice === idx && c.nomes.length > 0)) } catch { return false } }
       const criticarStillClassico = async (idx: number, url: string): Promise<{ idx: number; url: string; animar?: boolean }> => { // KINEO-JUIZ-STILL-1410 · KINEO-REPROVADA-NAO-ANIMA-1111: animar
         if (!criticoFilme) return { idx, url } // KINEO-JUIZ-STILL-1410
         const cenaC = scenes[idx] // KINEO-JUIZ-STILL-1410
@@ -9333,7 +9335,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         stillDecisionReports.push(julgado.relato) // KINEO-JUIZ-ESTADOS-3010
         const rc: RelatoCriticoStill = julgado.relato // KINEO-JUIZ-STILL-1410
         console.log(`[still-critic] cena ${rc.cena} (${anchorEngine}, ${rc.modo}): ${rc.veredito}${rc.problemas.length ? ` ${rc.problemas.join('+')}` : ''}${rc.motivo ? ` — ${rc.motivo}` : ''}${rc.regerou ? ` → foto nova ${rc.regeracao_ok ? (rc.veredito_regerada ?? 'sem 2º julgamento') : 'falhou'}, segue a ${rc.escolhida}` : ''} · US$ ${rc.custo_usd.toFixed(4)} · ${rc.ms} ms`) // KINEO-JUIZ-STILL-1410
-        criticoEventos.push(writeServerEvent({ name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, engine: anchorEngine, path_kind: 'classico', ...rc } })) // KINEO-JUIZ-STILL-1410
+        criticoEventos.push(writeServerEvent({ name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, engine: anchorEngine, path_kind: 'classico', ...rc, refaz_com_ficha: refazComFicha2712(idx) } })) // KINEO-JUIZ-STILL-1410
         const animar = stillPodeAnimar(rc) // KINEO-REPROVADA-NAO-ANIMA-1111
         if (!animar) console.log(`[still-critic] KINEO-REPROVADA-NAO-ANIMA-1111: cena ${rc.cena} reprovada por ${rc.problemas.join('+')} — segue sem foto (texto→vídeo)`) // KINEO-REPROVADA-NAO-ANIMA-1111
         return { idx, url: julgado.url, animar } // KINEO-JUIZ-STILL-1410 · KINEO-REPROVADA-NAO-ANIMA-1111

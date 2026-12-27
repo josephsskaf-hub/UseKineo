@@ -24,6 +24,10 @@ async function confere(a) {
   assert.deepEqual(R.fotosAprovadas2712([linha(3, U('c')), linha('1', U('a')), linha(2, U('b'))]), [{ cena: 1, url: U('a') }, { cena: 2, url: U('b') }, { cena: 3, url: U('c') }], 'na ordem da história')
   assert.deepEqual(R.fotosAprovadas2712([linha(1, U('velha')), linha(1, U('nova'))]), [{ cena: 1, url: U('nova') }], 'a cena refeita usa a mais nova')
   assert.deepEqual(R.fotosAprovadas2712([linha(1, U('boa')), linha(1, U('ruim'), 'BEST_FAIL')]), [{ cena: 1, url: U('boa') }], 'a reprovada não entra nem apaga a boa')
+  // A foto que ainda será refeita com a ficha do personagem não entra: o rosto pode não ser o do filme. A refeita entra; a cena sem personagem, na hora.
+  const vai = (cena, url) => { const l = linha(cena, url); l.metadata.refaz_com_ficha = true; return l }
+  assert.deepEqual(R.fotosAprovadas2712([vai(1, U('ruiva')), vai(3, U('ruiva3')), linha(2, U('praia'))]), [{ cena: 2, url: U('praia') }])
+  assert.deepEqual(R.fotosAprovadas2712([vai(1, U('ruiva')), linha(1, U('loira')), vai(3, U('ruiva3')), linha(3, U('loira3'), 'BEST_FAIL')]), [{ cena: 1, url: U('loira') }])
   assert.deepEqual(R.fotosAprovadas2712([linha(1, U('x'), 'ERRO'), linha(0, U('x')), linha(1.5, U('x')), linha('dois', U('x')), linha(2, 'http://fal.media/a.jpg'), linha(2, 'https://fal.media/a" onerror="x'), linha(2, null), {}, { metadata: null }, { metadata: 'x' }]), [])
   assert.equal(R.fotosAprovadas2712([1, 2, 3, 4, 5, 6].map(n => linha(n, U(n)))).length, 4)
   assert.deepEqual(R.listaDeFotos2712([{ cena: 2, url: U('b') }, { cena: 1, url: U('a') }, { cena: 3, url: 'javascript:alert(1)' }, null, 'x']), [{ cena: 1, url: U('a') }, { cena: 2, url: U('b') }])
@@ -84,6 +88,14 @@ async function confere(a) {
   // O registro que a rota lê é o do criador do filme, com a geração na sessão.
   assert.ok(a.criador.split("name: STILL_CRITIC_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId").length >= 4)
 
+  // O criador do filme marca a foto que será refeita, pela mesma condição do bloco que refaz, e nunca derruba o filme por causa disso.
+  const expressao = a.criador.match(/const refazComFicha2712 = \(idx: number\): boolean => (\{ try \{ return [^\n]+\} catch \{ return false \} \})\n/)[1]
+  const marca = (v = {}) => new Function('idx', 'v', 'const { qualidadeFilme, anchorActive, estrelaAtiva, cenasDoElenco, classicScenePrompts, scenes, elencoSemFichaCortada, elencoDoAjuste, fichaCortada1311, presenca2511 } = v; return (() => ' + expressao + ')()')
+  const mundo = { qualidadeFilme: { gerarFolha: true }, anchorActive: true, estrelaAtiva: false, classicScenePrompts: ['a', 'b'], scenes: [{ voiceover: 'x' }, {}], elencoDoAjuste: ['Rosie'], fichaCortada1311: {}, presenca2511: null, elencoSemFichaCortada: e => e, cenasDoElenco: (p, f, e) => (assert.deepEqual([p, f, e], [['a', 'b'], ['x', ''], ['Rosie']]), [{ indice: 0, nomes: ['Rosie'] }, { indice: 1, nomes: [] }]) }
+  assert.deepEqual([marca()(0, mundo), marca()(1, mundo), marca()(0, { ...mundo, qualidadeFilme: { gerarFolha: false } }), marca()(0, { ...mundo, anchorActive: false }), marca()(0, { ...mundo, estrelaAtiva: true }), marca()(0, { ...mundo, cenasDoElenco: () => { throw Error('x') } })], [true, false, false, false, false, false])
+  assert.match(a.criador, /if \(qualidadeFilme\.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311\.length > 0\)/, 'a condição do bloco que refaz não mudou')
+  assert.match(a.criador, /path_kind: 'classico', \.\.\.rc, refaz_com_ficha: refazComFicha2712\(idx\) \}/)
+
   // ── A sala: as fotos enquanto mostram mais do que ela mostraria.
   const copia = carrega(a.copia, { '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', useUiCopy: () => en => en }, '@/lib/ui/fluxoACopy.json': { __esModule: true, default: JSON.parse(a.textos) } })
   const { EsperaNoFluxo } = carrega(a.sala, { './useFluxoCopy': copia, './Palco': { Cartas: 'C', LugarDoAviso: 'L', tamanhoDoTexto: () => 'g' }, '@/lib/renderWaitCopy': carrega(a.tempo), '@/lib/growth/fotosDaEspera2712': R })
@@ -119,6 +131,9 @@ await confere(F)
 const troca = (f, de, para) => a => { assert.ok(a[f].includes(de), de); return { ...a, [f]: a[f].replace(de, () => para) } }
 const estraga = [
   ['foto reprovada na tela', troca('regra', "m.estado_final === 'PASS' && ", '')],
+  ['a foto do rosto errado na tela', troca('regra', "m.refaz_com_ficha !== true && ", '')],
+  ['o criador não marca a foto que será refeita', troca('criador', ', refaz_com_ficha: refazComFicha2712(idx) }', ' }')],
+  ['marca quando não haverá folha', troca('criador', 'return Boolean(qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva && cenasDoElenco', 'return Boolean(cenasDoElenco')],
   ['a cena velha no lugar da nova', troca('regra', 'porCena.set(cena, m.url_final)', 'porCena.has(cena) || porCena.set(cena, m.url_final)')],
   ['endereço qualquer', troca('regra', '/^https:\\/\\/[^\\s"\'<>\\\\]+$/.test(x)', 'true')],
   ['fora de ordem', troca('regra', '.sort(([a], [b]) => a - b)', '')],
