@@ -6,7 +6,8 @@ import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
-import { TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_FREE_FILM_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 type Props = { example: string; campaign: string; cartoon?: boolean; reel?: boolean }
 

@@ -20,7 +20,7 @@ function pagina({ assistente = 'claude', trocas = {} } = {}) {
   }, trocas)
   const { default: Pagina, metadata } = carrega('app/claude-connector/page')
   const html = renderToStaticMarkup(React.createElement(Pagina)).replaceAll('&amp;', '&').replaceAll('&#x27;', "'").replaceAll('&quot;', '"')
-  return { html, metadata, pedidos: carrega('components/conector/pedidos'), catalogo: carrega('lib/mcp/studioMcp').engineCatalog(carrega('lib/engineLaunch').UNAVAILABLE_ENGINE_KEYS) }
+  return { html, metadata, pedidos: carrega('components/conector/pedidos'), catalogo: carrega('lib/mcp/studioMcp').engineCatalog(carrega('lib/engineLaunch').UNAVAILABLE_ENGINE_KEYS, undefined, carrega('lib/credits/vitrine2701').REGRA_DA_VITRINE) } // a página fala com quem chega: a regra do dia em que o teste roda
 }
 const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 const abertas = (html) => html.slice(0, html.indexOf('<details'))

@@ -91,7 +91,7 @@ equal((pages.talking.match(/href=\{TALKING_CHARACTERS_SIGNUP_HREF\}/g) ?? []).le
 ok(!pages.talking.includes('Make one free'), 'talking-character CTA no longer promises an unaffordable free render')
 // The approved FAQ now describes the credit grant in plural; bind the
 // disclosure to canonical inputs and execute the actual FAQ template.
-ok(/import \{[^}]*TRIAL_CREDITS_SHOWN[^}]*\} from '@\/lib\/freeTierOffer'/.test(pages.talking), 'trial disclosure imports the canonical grant')
+ok(/import \{[^}]*TRIAL_CREDITS_SHOWN[^}]*\} from '@\/lib\/credits\/vitrine2701'/.test(pages.talking), 'trial disclosure imports the canonical grant')
 const talkingAst = ts.createSourceFile('talking.tsx', pages.talking, 99, true, ts.ScriptKind.TSX)
 let faq
 for (const node of talkingAst.statements) if (ts.isVariableStatement(node)) for (const decl of node.declarationList.declarations) if (decl.name.getText(talkingAst) === 'FAQ') faq = decl.initializer

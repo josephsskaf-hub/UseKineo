@@ -19,7 +19,7 @@ import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy'
 import { FREE_FILM_LABEL, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { KLING4_PAID_CREDITS } from '@/lib/kling4PaidPricing'
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy'
-import { creditsPerReferenceVideo } from '@/lib/marketingPrice'
+import { creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { VS_RIVAL_IDS, VS_RIVAL_PAGES, VS_RIVALS, type VsRivalId } from '@/lib/seo/vsRivais0311'
 
 const creator = buyCreatorCopy('en')

@@ -550,7 +550,7 @@ function seed(env, o = {}) {
   const userId = o.userId ?? USER
   const sub = o.sub ?? SUB
   env.db.T('profiles').push({
-    id: userId, email: o.email ?? EMAIL_ADDR, plan: o.plan ?? tier, is_pro: true, has_paid: true, video_credits: o.credits ?? CREDITS_NOW,
+    id: userId, email: o.email ?? EMAIL_ADDR, plan: o.plan ?? tier, is_pro: true, has_paid: true, video_credits: o.credits ?? CREDITS_NOW, credit_rule: null, // KINEO-CREDITO-POR-SEGUNDO-2612
     stripe_customer_id: o.customer ?? CUS, stripe_subscription_id: o.noStripe ? null : sub, paypal_subscription_id: o.paypal ? 'I-PAYPAL01' : null,
     email_opted_out: Boolean(o.optedOut), signup_country: o.country ?? 'US', last_country: null,
   })

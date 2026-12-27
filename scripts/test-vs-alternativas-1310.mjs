@@ -35,6 +35,10 @@ const promo = offlineModules()('lib/growth/publicPromoTruth.ts')
 const read = (p, rep) => (rep[p] ?? source(p)).replace(/\r\n/g, '\n')
 
 /** Um mundo: os módulos reais, com a fonte de um mutante quando houver. */
+// KINEO-CREDITO-POR-SEGUNDO-2612 — o mapa é conferido pelas datas de leitura: ele sai na regra em que as páginas foram lidas, em qualquer dia. O dia em que os nossos números mudam, e
+// quem o leva, estão em test-credito-vitrine-2612.
+const REGRA_2612 = 'lib/credits/regraDaVitrine2612.ts', NA_REGRA_DA_LEITURA = { [REGRA_2612]: source(REGRA_2612).replace('regraDeQuemChega(Date.now())', "'filme'") }
+if (!NA_REGRA_DA_LEITURA[REGRA_2612].includes("??= 'filme')")) throw new Error('âncora da regra')
 function world({ rep = {}, cardEntry = false, welcomeLive = true } = {}) {
   const offer = canon.buildFreeTierOffer(true)
   const freeTier = cardEntry
@@ -120,7 +124,7 @@ function run(opts = {}) {
     const altSrc = source('app/alternatives/[competitor]/page.tsx')
     const altSlugs = [...altSrc.slice(altSrc.indexOf('export const COMPETITORS'), altSrc.indexOf('export const COMPETITOR_SLUGS')).matchAll(/^ {2}'?([a-z0-9-]+)'?: \{$/gm)].map((m) => m[1])
     const sm = offlineModules({
-      replacements: w.rep,
+      replacements: { ...NA_REGRA_DA_LEITURA, ...w.rep },
       mocks: {
         'app/free-ai-shorts/[niche]/page.tsx': { NICHE_SLUGS: [] },
         'app/alternatives/[competitor]/page.tsx': { COMPETITOR_SLUGS: altSlugs },

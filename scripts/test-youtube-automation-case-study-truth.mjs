@@ -7,7 +7,7 @@ const normalized = source.replace(/\s+/g, ' ')
 const checks = [
   ['headline states the failed outcome', source.includes('Our first public Autopilot test did not publish a video.')],
   ['metadata title carries the ledger result', source.includes('Our Public YouTube Autopilot Experiment: 4 Runs, 0 Posts')],
-  ['schema modification date is current', source.includes("dateModified: '2026-09-01'")],
+  ['schema modification date is current', source.includes("dateModified: dataDoPreco('2026-09-01')")],
   ['public verification date is explicit', source.includes("lastVerified: 'September 1, 2026'")],
   ['baseline subscribers remain dated', source.includes("baselineSubs: '12,641'")],
   ['baseline videos remain dated', source.includes('baselineVideos: 155')],

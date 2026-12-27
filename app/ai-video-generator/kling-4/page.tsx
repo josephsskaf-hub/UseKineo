@@ -9,7 +9,8 @@ import { FREE_FILM_ENGINE_NAME, FREE_FILM_IS_KLING4, FREE_FILM_ON_KLING4_CLAUSE 
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { GRANT_COUNTRY_CLAUSE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
-import { TIER_PRICES, TIER_CREDITS, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { dataDoPreco, dataPorExtenso, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { ShowcaseStrip } from '@/app/claude-connector/ShowcaseGrid' // KINEO-VITRINE-PAGINAS-1011
 import { vitrineDaPagina } from '@/lib/seo/vitrinePaginas1011' // KINEO-VITRINE-PAGINAS-1011
@@ -39,8 +40,8 @@ export const metadata: Metadata = {
 
 const credits = (s: 15 | 30 | 60) => KLING4_PAID_CREDITS[s]
 // KINEO-CITACOES-FLUXO-D00 — tabela citável "custo por filme Kling 4.0", datada. Tudo sai do código: TIER_PRICES/TIER_CREDITS (o que cobra) e KLING4_PAID_CREDITS (a régua do motor). Nada digitado.
-const COST_TABLE_UPDATED_ISO = '2026-11-12'
-const COST_TABLE_UPDATED = 'November 12, 2026'
+const COST_TABLE_UPDATED_ISO = dataDoPreco('2026-11-12')
+const COST_TABLE_UPDATED = dataPorExtenso(COST_TABLE_UPDATED_ISO)
 const COST_PLANS = [['starter', 'Starter'], ['basic', 'Creator'], ['pro', 'Studio']] as const
 const costRows = COST_PLANS.map(([tier, name]) => {
   const usd = TIER_PRICES[tier].usd / 100

@@ -11,7 +11,8 @@
 // posting the same 9:16 export to both, which is Kineo's whole pitch.
 
 import type { Metadata } from 'next'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { creditosDesde, dataDoPreco, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import PlatformDecisionClient from './PlatformDecisionClient'
 import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
@@ -134,7 +135,7 @@ export default function TikTokVsYouTubeShortsPage() {
     headline: 'TikTok vs YouTube Shorts: Which Pays More in 2026?',
     description: metadata.description,
     datePublished: DATE_PUBLISHED,
-    dateModified: DATE_MODIFIED,
+    dateModified: dataDoPreco(DATE_MODIFIED),
     mainEntityOfPage: CANONICAL,
     author: {
       '@type': 'Organization',
@@ -193,7 +194,7 @@ export default function TikTokVsYouTubeShortsPage() {
             margin: '0 0 12px',
           }}
         >
-          Monetization guide — updated {UPDATED}
+          Monetization guide — updated {UPDATED}{creditosDesde(DATE_MODIFIED)}
         </p>
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           Short answer: it depends on how you count. TikTok can post a higher rate on a

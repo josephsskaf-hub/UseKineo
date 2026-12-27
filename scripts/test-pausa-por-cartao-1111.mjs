@@ -66,7 +66,7 @@ async function suite(S) {
   t(/if \(!migrarNovaParaFlexivel\(PAUSA_POR_CARTAO_1111_MIGRA_NOVAS, sub\.billing_mode\)\) break/.test(criado) && !/throw /.test(criado), 'B4 criação: migra só pelo interruptor e nunca derruba o webhook')
   // C
   t(/'paused',\n\] as const/.test(S.access) || /STRIPE_REVOKE_STATUSES = \[[^\]]*'paused'/.test(S.access), 'C1 `paused` continua sem acesso de plano (regra única de acesso)')
-  t(/const renovacao = renewalBalance\(renewalProfile\.video_credits, renewalCredits\)/.test(W) && /plan: renewalTier,/.test(W), 'C2 a volta concede pela renovação de sempre (plano + renewalBalance)')
+  t(/^ {12}renovacao = renewalBalance\(contaLida\.video_credits, cotaNaConta\)$/m.test(W) && /cotaNaConta = creditosNaRegra\(renewalCredits, regraDaAssinatura, regraNaConta\)/.test(W) && /plan: renewalTier,/.test(W), 'C2 a volta concede pela renovação de sempre (plano + renewalBalance)')
   // D
   const calls = []
   const fakeFetch = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, json: async () => ({}) } }

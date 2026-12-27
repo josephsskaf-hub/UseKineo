@@ -17,6 +17,7 @@ import { kling4PromoZeroCredits, validKling4PaidAvailability } from '@/lib/kling
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
 import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112'
 import { STANDARD_DURATIONS } from '@/lib/standardDurations'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** O motor que a tela manda quando a pessoa não escolhe nada (sem nome na tela). */
 export const MOTOR_PADRAO = 'seedance'
@@ -99,15 +100,15 @@ export function durationOnSwitch(seconds: number, choices: readonly number[]) {
 
 /** Créditos que o servidor debita (conta paga) para motor × duração — a função que cobra, nunca tabela da tela. O Kling 4.0 pago, como no
  *  Studio antigo: kling4PaidCredits (a mesma tabela que creditCostForDuration usa no servidor com o Kling 4.0 ligado). */
-export function custoDoMotor(motor: string, duracao: number, kling4Live = false): number {
+export function custoDoMotor(motor: string, duracao: number, kling4Live = false, regra?: RegraDoCredito): number {
   if (motor === 'hollywood' && kling4Live && [15, 30, 60].includes(duracao)) return kling4PaidCredits(duracao)
-  return creditCostForDuration(qualidadeDoMotor(motor), true, duracao)
+  return creditCostForDuration(qualidadeDoMotor(motor), true, duracao, regra)
 }
 
 /** O número do botão para o Kling 4.0: sem a leitura do Studio (kling4) não se sabe o preço; promoção grátis = sem número (o passo
  *  seguinte confirma). Outros motores: sempre o custoDoMotor. */
-export function custoNoBotao(motor: string, duracao: number, kling4: unknown): number | null {
-  if (motor !== 'hollywood') return custoDoMotor(motor, duracao)
+export function custoNoBotao(motor: string, duracao: number, kling4: unknown, regra?: RegraDoCredito): number | null {
+  if (motor !== 'hollywood') return custoDoMotor(motor, duracao, false, regra)
   if (!validKling4PaidAvailability(kling4)) return null
   if (kling4PromoZeroCredits(kling4, duracao)) return null
   return custoDoMotor(motor, duracao, kling4AoVivo(kling4))

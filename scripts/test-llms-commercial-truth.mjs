@@ -27,7 +27,7 @@ async function verify(reverseTrialEnabled, refillRelease) {
   const body = await response.text()
   assert.equal(response.status, 200)
   assert.equal(response.headers.get('content-type'), 'text/plain; charset=utf-8')
-  assert.equal(response.headers.get('cache-control'), 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400')
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=0, must-revalidate')
   assert.equal(response.headers.get('x-robots-tag'), 'all')
   assert.equal(route.dynamic, 'force-static')
   assert.equal(route.fetchCache, 'force-no-store')

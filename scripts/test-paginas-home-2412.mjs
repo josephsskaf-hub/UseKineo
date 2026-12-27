@@ -57,7 +57,7 @@ const palavras = html => html.replace(/<style[\s\S]*?<\/style>|<noscript>[\s\S]*
 const abertura = html => html.slice(html.indexOf('<div class="cena-home'), Math.min(...['class="cena-bloco', 'class="nc-below"'].map(c => html.indexOf(c)).filter(n => n > 0)))
 const { CENAS_ZERO } = load('lib/home/homeZeroCenas.ts')
 const FREE = load('lib/home/twoDoorsShowcase.ts').SHOWCASE_FREE_FILM_LINE
-const cost = s => load('lib/credits/engineCost.ts').creditCostForDuration('cinematic_ai', true, s)
+const cost = s => load('lib/credits/vitrine2701.ts').creditCostForDuration('cinematic_ai', true, s) // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço de quem chega no dia em que o teste roda
 const { SERIES_DA_ABERTURA, custoDaSerie } = load('lib/seo/serieDaAbertura.ts')
 // Cada página abre com uma cena só dela; as outras da aba seguem na ordem da home.
 const ABRE = { cartoon: 'raposinha', pay: 'capitao', cheap: 'cao', text: 'carro' }

@@ -8,7 +8,8 @@
 //   · anúncio clássico: KINEO1_35S_CREDITS (lib/ads/offer.ts) com a duração do modelo mais curto de ADS_MODELS;
 //   · Express: DFY_TIERS.express (lib/growth/dfyOffer.ts) — url vazia ou inválida = dfyPaymentLink devolve null = o botão some.
 // O guardião scripts/test-ads-parede-2026-10-06.mjs executa este arquivo pelo carregador offline e compara com as fontes.
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney, getTierPrice, type CheckoutTier } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney, getTierPrice, type CheckoutTier } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { planName } from '@/lib/growth/planFit'
 import { ADS_SUBSCRIBER_PLANS } from '@/lib/ads/accessPublic'
 import { ADS_V2_LEVEL_PRICES } from '@/lib/ads/v2Levels'

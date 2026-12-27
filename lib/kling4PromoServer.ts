@@ -50,11 +50,11 @@ export const resolveKling4PaidSubscription: Kling4SubscriptionResolver = async (
   const verifyPaypal = async (): Promise<Kling4PaidSubscription | null> => {
     if (typeof p.paypal_subscription_id !== 'string' || !p.paypal_subscription_id
       || !process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET || process.env.PAYPAL_ENV === 'sandbox') return null
-    const { paypalFetch, tierFromPlanId } = await import('./paypal')
+    const { paypalFetch, tierFromPlanId, readPaypalCustomId } = await import('./paypal') // KINEO-CREDITO-POR-SEGUNDO-2612
     const sub = await paypalFetch(`/v1/billing/subscriptions/${encodeURIComponent(p.paypal_subscription_id)}`,
       { signal: AbortSignal.timeout(8_000) })
     const billing = sub?.billing_info as { next_billing_time?: string; last_payment?: { time?: string; amount?: {value?: string} } } | undefined
-    if (!sub || sub.id !== p.paypal_subscription_id || sub.status !== 'ACTIVE' || sub.custom_id !== userId
+    if (!sub || sub.id !== p.paypal_subscription_id || sub.status !== 'ACTIVE' || readPaypalCustomId(sub.custom_id).userId !== userId
       || !billing?.last_payment?.time || Date.parse(billing.last_payment.time) > now
       || !(Number(billing.last_payment.amount?.value) > 0)) return null
     const mapped = await tierFromPlanId(admin, String(sub.plan_id ?? ''))

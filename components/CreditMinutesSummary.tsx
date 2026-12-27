@@ -2,15 +2,19 @@
 
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { minutesLine } from '@/lib/credits/creditMinutes'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** Presentation only: quantities and rounding belong to the billing-backed source. */
-export default function CreditMinutesSummary({ credits, live = false }: { credits: number; live?: boolean }) {
+export default function CreditMinutesSummary({ credits, live = false, regra }: { credits: number; live?: boolean; /** Ausente = a da conta. */ regra?: RegraDoCredito }) {
+  const daConta = useRegraDaConta()
   const language = useInterfaceLanguage()
   const ui = useUiCopy()
   const line = minutesLine(credits, undefined, ({ minutes, label }) =>
     ui('{minutes} min of {engine}')
       .replace('{minutes}', new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(minutes))
       .replace('{engine}', label),
+    regra ?? daConta,
   )
   if (!line) return null
   return (

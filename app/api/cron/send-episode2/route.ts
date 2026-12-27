@@ -23,6 +23,7 @@ import { claimEmailSlot, recordResendResponse } from '@/lib/email/quota'
 import { buildSeriesContinuationEmailUrl } from '@/lib/seriesContinuation'
 import { pickMomentumTopic } from '@/lib/momentumTopic'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { EPISODIO_ESCRITO_EVENT, lerGravado, memoriaAindaVale } from '@/lib/nextEpisodeMemoria'
 import { TEMPORADA_EVENT, lerTemporada, temporadaAindaVale } from '@/lib/temporada'
@@ -177,6 +178,7 @@ async function handle(req: NextRequest) {
     recebeu_carta_irma: 0, sem_custo: 0, sem_saldo: 0, sem_tema: 0, sem_perfil: 0,
   }
   const profById = new Map(profs.map((p) => [p.id, p]))
+  const lerRegra = await regrasParaTexto(admin, ids, now) // KINEO-CREDITO-VITRINE-2612
   const candidatos: Target[] = []
   for (const id of ids) {
     const v = vida.get(id)
@@ -187,7 +189,7 @@ async function handle(req: NextRequest) {
     const seg = typeof v.first.duration_seconds === 'number' && v.first.duration_seconds > 0 ? v.first.duration_seconds : 35
     let cost: number | null = null
     try {
-      cost = v.first.quality_mode ? creditCostForDuration(v.first.quality_mode as Quality, ent.treatAsPaid, seg) : null
+      cost = v.first.quality_mode ? creditCostForDuration(v.first.quality_mode as Quality, ent.treatAsPaid, seg, lerRegra(id)) : null
     } catch {
       cost = null
     }

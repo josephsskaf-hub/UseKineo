@@ -11,7 +11,8 @@
 
 import type { Metadata } from 'next'
 import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-FERRAMENTA-NA-PAGINA-2026-08-14 — ver o bloco no corpo. Client island;
 // o resto da página segue server e `force-static` continua valendo.
 import CalculatorClient from '@/app/shorts-money-calculator/CalculatorClient'

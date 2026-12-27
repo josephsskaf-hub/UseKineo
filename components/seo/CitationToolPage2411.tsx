@@ -7,8 +7,8 @@ import { CITATION_TOOLS_REVIEWED_ISO, type CitationTool } from '@/lib/seo/citati
 import { standardFilmFaq0212 } from '@/lib/seo/standardFilmFaq0212'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
-import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
-import { TRIAL_CREDITS_SHOWN } from '@/lib/freeTierOffer'
+import { STARTER_MONTH } from '@/lib/marketingPrice'
+import { STARTER_CREDITS, creditosDesde, creditsPerReferenceVideo, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { caminhoForaDasLinguas } from '@/lib/seo/linguasPublicas0311'
 const BASE='https://www.usekineo.com'
 const path=(slug:string)=>'/ai-video-generator/for/'+slug
@@ -60,7 +60,7 @@ export default function CitationToolPage({tool}:{tool:CitationTool}) {
    <h1>{tool.h1}</h1><p className="ct-intro">{tool.intro}</p>
    <div className="ct-grid"><CitationToolForm slug={tool.slug} language={tool.language} examplePrompt={tool.examplePrompt}/><figure><video src={example.src} poster={example.poster} controls muted playsInline preload="metadata" aria-label={example.title}/><figcaption><strong>{example.title}</strong><br/>{example.badge}<br/>Historical Kineo example. Not made from the prompt on this page; not a sample of {tool.language.toUpperCase()} narration.</figcaption></figure></div>
    <section className="ct-section"><h2>Your input, your choice</h2><div className="ct-table"><table><thead><tr><th scope="col">Starting mode</th><th scope="col">What you provide</th><th scope="col">Before generating</th></tr></thead><tbody><tr><th scope="row">Write from my idea</th><td>A premise, tone and ending</td><td>Review the prepared draft in Studio</td></tr><tr><th scope="row">Use my script as is</th><td>Your finished narration</td><td>Check wording, language and length in Studio</td></tr></tbody></table></div><p>{tool.review}</p></section>
-   <section className="ct-section ct-panel"><h2>Current film facts</h2><p>Standard narrated film: <strong>{STANDARD_FILM_NAME}</strong>, {creditsPerReferenceVideo('cinematic_ai')} credits for 60 seconds. Free-film model: {FREE_FILM_ENGINE_NAME}. The trial shows {TRIAL_CREDITS_SHOWN} credits; eligibility and the actual duration are shown in Studio.</p><p>Plans start at {STARTER_MONTH} for {STARTER_CREDITS} monthly credits. Other creations share the same balance. <Link href="/pricing">See current plan and trial terms</Link>.</p><small>Facts reviewed <time dateTime={CITATION_TOOLS_REVIEWED_ISO}>{CITATION_TOOLS_REVIEWED_ISO}</time>. A topic or script is not a published film. No automatic upload, audience or revenue promise.</small></section>
+   <section className="ct-section ct-panel"><h2>Current film facts</h2><p>Standard narrated film: <strong>{STANDARD_FILM_NAME}</strong>, {creditsPerReferenceVideo('cinematic_ai')} credits for 60 seconds. Free-film model: {FREE_FILM_ENGINE_NAME}. The trial shows {TRIAL_CREDITS_SHOWN} credits; eligibility and the actual duration are shown in Studio.</p><p>Plans start at {STARTER_MONTH} for {STARTER_CREDITS} monthly credits. Other creations share the same balance. <Link href="/pricing">See current plan and trial terms</Link>.</p><small>Facts reviewed <time dateTime={CITATION_TOOLS_REVIEWED_ISO}>{CITATION_TOOLS_REVIEWED_ISO}</time>{creditosDesde(CITATION_TOOLS_REVIEWED_ISO, 'iso')}. A topic or script is not a published film. No automatic upload, audience or revenue promise.</small></section>
    <section className="ct-section"><h2>Questions</h2>{questions.map(f=><details className="ct-panel" key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
   </div><footer className="ct-tool" style={{borderTop:"1px solid var(--kpl-line,#e4e4e0)"}}><Link href="/">Kineo</Link> · <Link href="/pricing">Plans and trial terms</Link> · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link></footer>
  </main>

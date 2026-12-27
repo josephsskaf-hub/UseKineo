@@ -48,6 +48,6 @@ function mutante(nome, de, para) {
   checa(`mutante "${nome}" é pego`, cai)
 }
 mutante('arredonda para cima', 'Math.floor((saldo / creditsPerMinute) * 2) / 2', 'Math.ceil((saldo / creditsPerMinute) * 2) / 2')
-mutante('régua fixa em vez da de cobrança', 'creditCostForDuration(quality, true, DURATION_REFERENCE_SECONDS)', '5')
+mutante('régua fixa em vez da de cobrança', 'creditCostForDuration(quality, true, DURATION_REFERENCE_SECONDS, regra)', '5')
 console.log(`test-credito-em-minutos-2026-09-25: ${ok} ok, ${falhas.length} falha(s)`)
 if (falhas.length) process.exit(1)

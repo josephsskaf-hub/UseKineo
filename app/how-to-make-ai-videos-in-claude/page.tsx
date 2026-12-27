@@ -7,6 +7,7 @@ import Custo from '@/components/conector/Custo'
 import Dobra from '@/components/conector/Dobra'
 import { Duas, Escolha, Frase1, NaoServe, Passos4 } from '@/components/conector/Guia'
 import { engineCatalog } from '@/lib/mcp/studioMcp'
+import { REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch'
 import '@/components/conector/conector.css'
 import '@/components/conector/guia.css'
@@ -39,7 +40,7 @@ const PERGUNTAS: readonly (readonly [string, string])[] = [
 
 export default function GuiaClaude() {
   // Os números saem do catálogo do conector, os mesmos que a cobrança usa.
-  const duracoes = engineCatalog(UNAVAILABLE_ENGINE_KEYS).flatMap((c) => c.durations)
+  const duracoes = engineCatalog(UNAVAILABLE_ENGINE_KEYS, undefined, REGRA_DA_VITRINE).flatMap((c) => c.durations)
   const linhas = [15, 30, 60].filter((s) => duracoes.some((d) => d.seconds === s))
     .map((s) => ({ segundos: s, creditos: Math.min(...duracoes.filter((d) => d.seconds === s).map((d) => d.credits)) }))
   const dados = {

@@ -12,6 +12,8 @@
 //   · comprou 1.000 e não gastou (1.150) → 1.150          · comprou 1.000 e gastou 100 (1.050) → 1.050
 // A régua é uma cota: tudo acima dela sobrevive. Quem comprou nunca perde o comprado; só a sobra da cota do mês zera.
 // Os três pontos que renovam (webhook da Stripe, recarga mensal do anual, PayPal) leem daqui. Sem rede, sem banco.
+import { applePurchaseEnabled } from '../payments/apple/chave' // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma chave da compra pela Apple
+
 export const RENEWAL_CARRY_VERSION = 'renovacao_preserva_comprado_v1_20260925'
 
 /**
@@ -21,7 +23,7 @@ export const RENEWAL_CARRY_VERSION = 'renovacao_preserva_comprado_v1_20260925'
  */
 export function siteRenewalMark(quota: number, regra: 'preserva' | 'zera' = 'preserva'): { apple_site_quota?: number } {
   const cota = Math.max(0, Math.floor(quota))
-  return process.env.KINEO_APPLE_PURCHASE === 'enabled' ? { apple_site_quota: regra === 'zera' ? 0 - cota : cota } : {}
+  return applePurchaseEnabled() ? { apple_site_quota: regra === 'zera' ? 0 - cota : cota } : {}
 }
 
 export interface RenewalBalance {

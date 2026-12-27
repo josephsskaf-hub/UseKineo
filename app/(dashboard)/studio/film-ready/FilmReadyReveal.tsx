@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
 import { sameFilmCopy, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import './film-retry.css'
 import '@/components/growth/continuacao.css'
 import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912'
@@ -39,7 +40,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
   const reveal = useRef<HTMLElement>(null)
   const videoId = film?.id
   const language = useInterfaceLanguage('avisos')
-  const labels = sameFilmCopy(language, 'standard', null)
+  const labels = sameFilmCopy(language, 'standard', null, 0, useRegraDaCompra())
   const impression = useRef<SameFilmImpression | null>(null)
   const returned = useRef<string | null>(null)
   useEffect(() => {

@@ -203,7 +203,8 @@ function provaDaTela(mutar = {}) {
   exige(/data-kids-character="leo"/.test(sem) && /<textarea/.test(sem), 'a tela segue aberta: personagem e ideia')
   // a linha de custo de quem tem plano
   const rev = tela({ over: { [STAGE]: 'review', [SCRIPT]: 'Leo finds a mitten.' }, mutar })
-  exige(/35-second cartoon · 21 credits/.test(rev) && (rev.match(/kkc-cost/g) ?? []).length === 1, 'plano: a linha de custo segue uma só, com o preço de sempre')
+  const custo35 = carregador()('lib/credits/vitrine2701.ts').creditCostForDuration('cinematic_ai', true, 35) // KINEO-CREDITO-POR-SEGUNDO-2612 — 21 até 31/12/2026, 35 para quem chega depois
+  exige([21, 35].includes(custo35) && rev.includes(`35-second cartoon · ${custo35} credits`) && (rev.match(/kkc-cost/g) ?? []).length === 1, 'plano: a linha de custo segue uma só, com o preço de sempre')
   const fonte = (mutar[TPL] ?? ((t) => t))(ler(TPL))
   const ir = fonte.slice(fonte.indexOf('function irAosPlanos()'), fonte.indexOf('async function write('))
   exige(ir.includes('keepForPlans()') && ir.includes('window.location.assign(plansHref)') && !ir.includes('fetch(')

@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 // month … Starter is $9.90/month". Os dois números eram da V5. Este e-mail
 // chega no minuto em que o vídeo fica pronto — o instante de maior boa
 // vontade do cliente — e é o pior momento possível para o preço estar errado.
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 // Push #104 — email the user when their video is ready. Mirrors the
 // env conventions used by /api/send-welcome (RESEND_API_KEY +

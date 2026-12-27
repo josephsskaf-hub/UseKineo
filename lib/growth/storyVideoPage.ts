@@ -1,5 +1,5 @@
-import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { STARTER_MONTH } from '@/lib/marketingPrice'
+import { STARTER_CREDITS, creditsPerReferenceVideo, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 export const STORY_VIDEO_UPDATED = '2026-12-23'
 const cost = creditsPerReferenceVideo('cinematic_ai')

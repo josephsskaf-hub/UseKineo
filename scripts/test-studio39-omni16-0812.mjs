@@ -89,28 +89,28 @@ async function avalia(trocas = {}) {
   const dodoFalso = (row) => {
     const gravado = {}
     const q = {
-      select() { return q }, eq() { return q },
-      single: async () => ({ data: row, error: null }), maybeSingle: async () => ({ data: { id: 'u' }, error: null }),
+      select() { return q }, eq() { return q }, is() { return q },
+      single: async () => ({ data: { credit_rule: null, ...row }, error: null }), maybeSingle: async () => ({ data: { id: 'u', credit_rule: null }, error: null }), // KINEO-CREDITO-POR-SEGUNDO-2612 — conta sem carimbo
       update(patch) { Object.assign(gravado, patch); return q },
     }
     return { db: { from: () => q }, gravado }
   }
-  const dodoRenova = async (valor) => { const f = dodoFalso({ video_credits: 7 }); await GR.renewSubscriptionCredits(f.db, { userId: 'u', tier: 'pro', subscriptionId: 's', subscriptionColumn: 'dodo_subscription_id', valorPagoUsdMinor: valor }); return f.gravado.video_credits }
-  const dodoAtiva = async (valor) => { const f = dodoFalso({ video_credits: 7, plan: 'free', is_pro: false }); await GR.grantSubscriptionPlan(f.db, { userId: 'u', tier: 'pro', subscriptionId: 's', subscriptionColumn: 'dodo_subscription_id', valorPagoUsdMinor: valor }); return f.gravado.video_credits }
+  const dodoRenova = async (valor) => { const f = dodoFalso({ video_credits: 7 }); await GR.renewSubscriptionCredits(f.db, { userId: 'u', tier: 'pro', subscriptionId: 's', subscriptionColumn: 'dodo_subscription_id', valorPagoUsdMinor: valor, regra: 'filme' }); return f.gravado.video_credits }
+  const dodoAtiva = async (valor) => { const f = dodoFalso({ video_credits: 7, plan: 'free', is_pro: false }); await GR.grantSubscriptionPlan(f.db, { userId: 'u', tier: 'pro', subscriptionId: 's', subscriptionColumn: 'dodo_subscription_id', valorPagoUsdMinor: valor, regra: 'filme' }); return f.gravado.video_credits }
   checa('Dodo (executado): renovação de US$ 59 → 470; de US$ 39 → 320; sem valor → 320', (await dodoRenova(5900)) === 470 && (await dodoRenova(3900)) === 320 && (await dodoRenova(null)) === 320)
   checa('Dodo (executado): ativação de US$ 59 soma 470; de US$ 39 soma 320', (await dodoAtiva(5900)) === 477 && (await dodoAtiva(3900)) === 327)
   const dodo = texto(FONTES.dodo)
   checa('Dodo: o webhook passa o valor da assinatura para a ativação e a renovação',
-    /grantSubscriptionPlan\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor \}\)/.test(dodo) &&
-    /renewSubscriptionCredits\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor \}\)/.test(dodo))
+    /grantSubscriptionPlan\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor, regra \}\)/.test(dodo) &&
+    /renewSubscriptionCredits\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor, regra \}\)/.test(dodo))
 
   // PayPal, EXECUTADO: lib/paypal.ts com o updatePaymentProfile falso (a renovação e a ativação usam o snapshot do perfil).
   const paypalCom = (perfil) => {
     const visto = {}
     const L = createOfflineLoader({ source: aplica, mocks: { './payments/alternative': {
       updatePaymentProfile: async (_admin, _user, fn) => { Object.assign(visto, fn(perfil)) },
-      grantAlternativePack: async () => {}, paymentError: (c) => new Error(c),
-    } } })
+      grantAlternativePack: async () => {}, paymentError: (c) => new Error(c), GrantNotAppliedError: class extends Error {},
+    }, '@/lib/credits/regraDaConta2701': { porContaNaRegra: async () => 'filme', regraDaConta: async () => 'filme', regraGravada: () => 'filme' } } }) // KINEO-CREDITO-POR-SEGUNDO-2612 — conta sem carimbo: a conta de hoje
     return { PP: L(FONTES.paypal), visto }
   }
   {
@@ -123,8 +123,8 @@ async function avalia(trocas = {}) {
   }
   const venda = texto(FONTES.paypalVenda)
   checa('PayPal: a venda passa o valor (USD conferido) à ativação e registra o grant real',
-    /const valorPagoUsdMinor = Math\.round\(Number\(sale\.amount\?\.total\) \* 100\)/.test(venda) && venda.includes('await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor)') &&
-    venda.includes('credits_granted: paypalPlanCreditsFor(mapped.tier, valorPagoUsdMinor)'))
+    /const valorPagoUsdMinor = Math\.round\(Number\(sale\.amount\?\.total\) \* 100\)/.test(venda) && venda.includes('await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra)') &&
+    venda.includes('credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra)')) // KINEO-CREDITO-POR-SEGUNDO-2612
 
   // (5) espelho em reais
   checa('espelho do legado em reais = os valores que o Studio de US$ 59 cobrava e o mesmo grant',
@@ -151,7 +151,8 @@ async function avalia(trocas = {}) {
     pv('pro', null, 'usd') === 320 && pv('basic', 5900, 'usd') === 150 && pv('starter', 900, 'usd') === 40)
   const wh = texto(FONTES.stripeWebhook)
   checa('webhook da Stripe: o grant da 1ª compra (checkout.session.completed) e o credits_granted do evento leem o valor da sessão',
-    (wh.match(/const planCredits = creditosPeloValorDoPlano0812\(tier, session\.amount_subtotal \?\? session\.amount_total, session\.currency\)/g) || []).length === 2 &&
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma conta, agora por dentro de cotaDaAssinatura (só a sessão com o carimbo 'segundo' sai dela)
+    (wh.match(/const planCredits = cotaDaAssinatura\(tier, session\.metadata, creditosPeloValorDoPlano0812\(tier, session\.amount_subtotal \?\? session\.amount_total, session\.currency\)\)/g) || []).length === 2 &&
     !/const planCredits = TIER_CREDITS\[tier\]/.test(wh))
 
   // item 2: a Dodo só vende o Studio quando o produto de lá cobra o preço da tela. Dono 09/12: "troquei o Studio na Dodo para 39" → aberto.
@@ -193,7 +194,7 @@ async function avalia(trocas = {}) {
   // item 4: a tela de cancelamento mostra a cota real (470 no legado), pelo mesmo helper do webhook.
   const cs = texto(FONTES.cancelSave)
   checa('cancel-save: a cota vem de creditosPeloValorDoPlano0812 com o preço e a moeda da assinatura',
-    cs.includes('const planQuota = tier ? creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano) : 0') &&
+    cs.includes('const planQuota = tier ? cotaNaConta(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano), naConta) : 0') &&
     cs.includes("valorDoPlanoMinor = typeof unit === 'number' ? unit : null") && cs.includes('const unit = sub.items?.data?.[0]?.price?.unit_amount') &&
     cs.includes('moedaDoPlano = sub.items?.data?.[0]?.price?.currency ?? sub.currency ?? null'))
 
@@ -224,15 +225,13 @@ const mutantes = [
   ['Omni 15 s sobe para 16 (o dono não mexe nos vídeos agora)', troca(FONTES.custo, 'export const FILME_PADRAO_15S_CREDITOS_0212 = 10', 'export const FILME_PADRAO_15S_CREDITOS_0212 = 16')],
   ['trial aumentado para 16', troca(FONTES.trial, 'export const TRIAL_CREDIT_CAP = 10', 'export const TRIAL_CREDIT_CAP = 16')],
   ['trilhos alternativos sem o degrau de US$ 59', troca(FONTES.preco, "  if (tier === 'pro' && typeof valorPagoUsdMinor === 'number' && LEGACY_STUDIO_59_0812_USD_MINOR.includes(valorPagoUsdMinor)) return LEGACY_STUDIO_59_0812_CREDITS\n", '')],
-  ['Dodo renova pelo TIER_CREDITS de hoje', troca(FONTES.grant, 'const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — renovação', 'const credits = creditosDoTrilhoAlternativo0812(input.tier, null) // renovação')],
-  ['Dodo ativa pelo TIER_CREDITS de hoje', troca(FONTES.grant, 'const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812\n', 'const credits = creditosDoTrilhoAlternativo0812(input.tier, null)\n')],
+  ['Dodo ativa e renova pelo TIER_CREDITS de hoje', troca(FONTES.grant, 'creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor), conta)', 'creditosDoTrilhoAlternativo0812(input.tier, null), conta)')], // KINEO-CREDITO-POR-SEGUNDO-2612 — um lugar só
   ['webhook da Dodo não passa o valor', troca(FONTES.dodo, "num(data, 'recurring_pre_tax_amount'), str(data, 'created_at'))", "null, str(data, 'created_at'))")],
-  ['PayPal renova pelo grant de hoje', troca(FONTES.paypal, 'renewalBalance(profile.video_credits, paypalPlanCreditsFor(tier, valorPagoUsdMinor)).balance', 'renewalBalance(profile.video_credits, PAYPAL_PLAN_CREDITS[tier]).balance')],
-  ['PayPal ativa pelo grant de hoje', troca(FONTES.paypal, 'const credits = paypalPlanCreditsFor(tier, valorPagoUsdMinor)', 'const credits = PAYPAL_PLAN_CREDITS[tier]')],
-  ['a venda do PayPal não passa o valor', troca(FONTES.paypalVenda, 'await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor)', 'await activateSubscription(db, userId, mapped.tier, subId)')],
+  ['PayPal ativa e renova pelo grant de hoje', troca(FONTES.paypal, 'paypalPlanCreditsFor(tier, valorPagoUsdMinor), conta)', 'PAYPAL_PLAN_CREDITS[tier], conta)')], // KINEO-CREDITO-POR-SEGUNDO-2612 — um lugar só
+  ['a venda do PayPal não passa o valor', troca(FONTES.paypalVenda, 'await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, regra)', 'await activateSubscription(db, userId, mapped.tier, subId, null, regra)')],
   ['débito fora de debitVideoCredits no grant da Dodo', troca(FONTES.grant, "import type { SupabaseClient } from '@supabase/supabase-js'", "import type { SupabaseClient } from '@supabase/supabase-js'\nconst _x = (db: any) => db.rpc('debit_video_credits', {})")],
-  ['1ª compra na Stripe de volta ao TIER_CREDITS (grant)', troca(FONTES.stripeWebhook, '        const planCredits = creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)', '        const planCredits = TIER_CREDITS[tier]')],
-  ['credits_granted da 1ª compra de volta ao TIER_CREDITS', troca(FONTES.stripeWebhook, '  const planCredits = creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)\n  const introCreditsRaw', '  const planCredits = TIER_CREDITS[tier]\n  const introCreditsRaw')],
+  ['1ª compra na Stripe de volta ao TIER_CREDITS (grant)', troca(FONTES.stripeWebhook, '        const planCredits = cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency))', '        const planCredits = TIER_CREDITS[tier]')],
+  ['credits_granted da 1ª compra de volta ao TIER_CREDITS', troca(FONTES.stripeWebhook, '  const planCredits = cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)) // KINEO-CREDITO-POR-SEGUNDO-2612\n  const introCreditsRaw', '  const planCredits = TIER_CREDITS[tier]\n  const introCreditsRaw')],
   ['1ª compra em reais sem o legado', troca(FONTES.moeda, "LEGACY_STUDIO_59_0812_BRL_MINOR.includes(valorMinor) ? LEGACY_STUDIO_59_0812_CREDITS_BRL : TIER_CREDITS[tier]", 'TIER_CREDITS[tier]')],
   ['1ª compra em dólar sem o legado', troca(FONTES.moeda, "if (cur === 'usd') return creditosDoTrilhoAlternativo0812(tier, valorMinor)", "if (cur === 'usd') return TIER_CREDITS[tier]")],
   ['Studio da Dodo fechado de novo sem ordem', troca(FONTES.dodoCat, 'export const DODO_STUDIO_REPRECADO = true', 'export const DODO_STUDIO_REPRECADO = false')],
@@ -243,7 +242,7 @@ const mutantes = [
   ['Dodo sem valor em USD derruba o Studio a 320', troca(FONTES.dodoCat, '  if (!DODO_STUDIO_REPRECADO || DODO_STUDIO_REPRECADO_EM === null) return legado', '  if (!DODO_STUDIO_REPRECADO || DODO_STUDIO_REPRECADO_EM === null) return null')],
   ['Dodo depois da troca: data ao contrário', troca(FONTES.dodoCat, 'criada < Date.parse(DODO_STUDIO_REPRECADO_EM)', 'criada > Date.parse(DODO_STUDIO_REPRECADO_EM)')],
   ['webhook da Dodo volta à leitura só em USD', troca(FONTES.dodo, "valorUsdDaAssinaturaDodo0812(tier, str(data, 'currency'), num(data, 'recurring_pre_tax_amount'), str(data, 'created_at'))", "((str(data, 'currency') ?? 'USD').toUpperCase() === 'USD' ? num(data, 'recurring_pre_tax_amount') : null)")],
-  ['cancel-save mostra o TIER_CREDITS', troca(FONTES.cancelSave, 'const planQuota = tier ? creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano) : 0', 'const planQuota = tier ? TIER_CREDITS[tier] : 0')],
+  ['cancel-save mostra o TIER_CREDITS', troca(FONTES.cancelSave, 'const planQuota = tier ? cotaNaConta(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano), naConta) : 0', 'const planQuota = tier ? TIER_CREDITS[tier] : 0')],
   ['cancel-save não lê o preço da assinatura', troca(FONTES.cancelSave, "valorDoPlanoMinor = typeof unit === 'number' ? unit : null", 'valorDoPlanoMinor = null')],
   ['comentário colado de volta na lista do Studio Ads', troca(FONTES.ads, '35400, 49600,\n  3900,', '35400, 49600, // comentário colado\n  3900,')],
 ]

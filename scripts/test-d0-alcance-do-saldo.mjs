@@ -96,7 +96,7 @@ if (!klingCabeNoTrial) {
   check('o d0 não nomeia mais Kling 3', !/Kling 3/.test(ramoD0Codigo))
   check('o d0 não diz mais "Kling 3 included"', !/Kling 3 included/.test(ramoD0Codigo))
 }
-check('o d0 usa a cláusula derivada', /trialReachClause\(c\.creditsLeft\)/.test(ramoD0))
+check('o d0 usa a cláusula derivada', /trialReachClause\(c\.creditsLeft, c\.regra\)/.test(ramoD0))
 check('a cláusula entra nas DUAS superfícies (text e html)', (ramoD0.match(/\$\{engineLine\}/g) || []).length === 2)
 check('o ramo trata o null da cláusula', /reachClause \?/.test(ramoD0))
 // KINEO-VERDADE-TRIAL-2026-10-05 — o fundador retirou a promessa de motores do trial (05/10): o fallback do null agora
@@ -109,7 +109,7 @@ check('a marca d\'água continua declarada', /watermark until you upgrade/.test(
 check('a rota importa a cláusula', /import \{ trialReachClause, trialFilmsWithinReach \} from '@\/lib\/lifecycle\/trialReachLine'/.test(rota))
 
 // ── O MÓDULO ──────────────────────────────────────────────────────────────
-check('o módulo lê a tabela do cobrador', /import \{ creditCostFor \} from '@\/lib\/credits\/engineCost'/.test(lib))
+check('o módulo lê a tabela do cobrador', /import \{ creditCostFor, creditCostForDuration, DURATION_REFERENCE_SECONDS \} from '@\/lib\/credits\/engineCost'/.test(lib))
 check('o módulo NÃO digita o custo do motor', !/=\s*25\b/.test(lib.replace(/\/\/.*$/gm, '')))
 check('o módulo devolve null abaixo do custo de um render', /if \(films < 1\) return null/.test(lib))
 check('o plural nasce do número, na mesma expressão', /films === 1 \? 'film' : 'films'/.test(lib))
@@ -118,9 +118,9 @@ check('o módulo guarda o custo em cost e divide por ele', /Math\.floor\(credits
 check('o módulo se defende de custo zero', /cost <= 0\) return 0/.test(lib))
 
 // ── O CARIMBO DA MEDIÇÃO ──────────────────────────────────────────────────
-check('o envio carimba reach_films', /reach_films: trialFilmsWithinReach\(c\.creditsLeft\)/.test(rota))
+check('o envio carimba reach_films', /reach_films: trialFilmsWithinReach\(c\.creditsLeft, c\.regra\)/.test(rota))
 check('o carimbo é só do d0_welcome', /c\.kind === 'd0_welcome' \? \{ reach_films/.test(rota))
-check('o carimbo grava zero explícito (não some do denominador)', /trialFilmsWithinReach\(c\.creditsLeft\)/.test(rota))
+check('o carimbo grava zero explícito (não some do denominador)', /trialFilmsWithinReach\(c\.creditsLeft, c\.regra\)/.test(rota))
 
 // ── A ARITMÉTICA DA FRASE QUE VAI SAIR ────────────────────────────────────
 // Reproduz trialFilmsWithinReach com os números lidos: para o saldo cheio do
@@ -160,13 +160,13 @@ mutar(P_ROTA, '${engineLine}Films carry a watermark until you upgrade.',
     return /Kling 3/.test(t.slice(a, b).replace(/\/\/.*$/gm, ''))
   })
 
-mutar(P_ROTA, 'const reachClause = trialReachClause(c.creditsLeft)',
+mutar(P_ROTA, 'const reachClause = trialReachClause(c.creditsLeft, c.regra)',
   'const reachClause = null as string | null',
   'arranca a cláusula derivada',
-  (t) => !/trialReachClause\(c\.creditsLeft\)/.test(t))
+  (t) => !/trialReachClause\(c\.creditsLeft, c\.regra\)/.test(t))
 
-mutar(P_ROTA, 'reach_films: trialFilmsWithinReach(c.creditsLeft)',
-  'reach_films_x: trialFilmsWithinReach(c.creditsLeft)',
+mutar(P_ROTA, 'reach_films: trialFilmsWithinReach(c.creditsLeft, c.regra)',
+  'reach_films_x: trialFilmsWithinReach(c.creditsLeft, c.regra)',
   'renomeia o carimbo da medição',
   (t) => !/reach_films: trialFilmsWithinReach/.test(t))
 
@@ -178,10 +178,10 @@ mutar(P_LIB, `films === 1 ? 'film' : 'films'`, `'films'`,
   'crava o plural e publicaria "1 films"',
   (t) => !/films === 1 \? 'film' : 'films'/.test(t))
 
-mutar(P_LIB, `import { creditCostFor } from '@/lib/credits/engineCost'`,
-  `const creditCostFor = (_q, _p) => 25`,
+mutar(P_LIB, `import { creditCostFor, creditCostForDuration, DURATION_REFERENCE_SECONDS } from '@/lib/credits/engineCost'`,
+  `const creditCostFor = (_q, _p) => 25, creditCostForDuration = (_q, _p, _s) => 25, DURATION_REFERENCE_SECONDS = 60`,
   'desliga a leitura da tabela do cobrador',
-  (t) => !/import \{ creditCostFor \} from '@\/lib\/credits\/engineCost'/.test(t))
+  (t) => !/import \{ creditCostFor, creditCostForDuration, DURATION_REFERENCE_SECONDS \} from '@\/lib\/credits\/engineCost'/.test(t))
 
 mutar(P_CUSTO, `    case 'cinematic_hollywood':`, `    case 'cinematic_hollywood_x':`,
   'esconde o custo do Kling 3 da leitura',

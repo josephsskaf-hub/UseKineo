@@ -30,6 +30,7 @@ import { useUiCopy } from '@/components/InterfaceLanguage'
 import { downloadVideoFile, type DownloadSurface } from '@/lib/videoDownload'
 import { clipEffectByKey } from '@/lib/clips/clipEffects'
 import { isPhotoToVideoEffectKey, type PhotoToVideoEffectKey } from '@/lib/seo/photoToVideo1012'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
 
 // KINEO-ESTREIA-3110 — o tipo DownloadSurface (lib/videoDownload.ts) ainda não lista 'animate'; o valor só rotula o evento.
 // Quando o tipo ganhar 'animate', trocar por 'animate' puro.
@@ -870,7 +871,7 @@ function AnimateOutOfCredits({
   onCta: () => void
   compact?: boolean
 }) {
-  const rows = animatePlanRows()
+  const rows = animatePlanRows(useRegraDaCompra()) // KINEO-CREDITO-VITRINE-2612
   return (
     <section
       className="card"

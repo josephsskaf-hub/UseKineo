@@ -9,12 +9,12 @@ import { LOTE1_NICHES } from '@/lib/seo/paginasLote1' // KINEO-PAGINAS-LOTE1-202
 import { IA0111_NICHES } from '@/lib/seo/paginasIa0111' // KINEO-PAGINAS-IA-0111
 import { NICHOS_LOTE_0112_LIGADOS } from '@/lib/seo/seoLote0112' // KINEO-LINKS-INTERNOS-0612
 import { nichoLote0112 } from '@/lib/seo/nichosLote0112' // KINEO-LINKS-INTERNOS-0612
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
 import { STARTER_MO } from '@/lib/marketingPrice'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()

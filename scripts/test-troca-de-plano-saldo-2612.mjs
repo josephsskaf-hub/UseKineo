@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { LIDO, MIN, RESERVA, ROTA, TEXTOS, U, copia, mundo, porta, registro, respira } from './test-support/mundo-da-troca-2612.mjs'
 
-const COTA = 'lib/billing/cotaDoPeriodo2612.ts'
+const COTA = 'lib/billing/cotaDoPeriodo2612.ts', CANCELAR = 'app/api/stripe/cancel-save/route.ts'
 const cenas = {
   // sem ninguém no meio: o pedido à Stripe, o saldo, a resposta e o registro de sempre, e a ordem de tudo
   sempre: async (troca) => {
@@ -96,10 +96,35 @@ const cenas = {
     for (const [nome, [muda, fica, diz = [409, 'subscription_changed']]] of Object.entries(casos)) { const m = mundo({ troca, naStripe: (p) => { Object.assign(p, muda) } }), r = await m.clica('basic'); assert.deepEqual([r.status, r.body.error], diz, nome); assert.deepEqual(m.fim().slice(0, 2), fica, nome); assert.deepEqual([registro(m)[1], registro(m)[5], registro(m)[6]], [false, 0, false], nome) }
     const a = mundo({ troca, aoLer: (vez, p) => { if (vez === 2) p.stripe_subscription_id = 'sub_2' } }); assert.deepEqual([(await a.clica('basic')).body, a.pedidos.length, a.reservas], [{ error: 'subscription_changed' }, 0, []], 'mudou antes de a troca começar')
   },
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a diferença é a da regra com que a assinatura foi vendida, na unidade da conta: também com duas abas, com a troca parada e com a conta mudando de regra no meio.
+  // [a assinatura, a conta, basic → pro, starter → basic, starter → business, a cota do Starter]
+  naUnidadeDaConta: async (troca) => {
+    const S = { credit_rule: 'segundo' }, assinada = (marca, tier, mais = {}) => ({ metadata: { supabase_user_id: U, tier, ...marca }, collection_method: 'charge_automatically', customer: 'cus', current_period_start: 1, current_period_end: 2_000_000_000, items: { data: [{ id: 'si_1', price: { id: 'p', currency: 'usd', unit_amount: 1900, recurring: { interval: 'month' } } }] }, ...mais })
+    for (const [marca, conta, proDeBasic, basicDeStarter, businessDeStarter, starter] of [[{}, {}, 170, 110, 460, 40], [S, S, 170, 90, 440, 60], [{}, S, 292, 189, 789, 69]]) {
+      const nome = JSON.stringify([marca, conta]), abre = (plan, video_credits, mais = {}) => mundo({ troca, conta: { plan, video_credits, ...conta }, assinatura: assinada(marca, plan), ...mais })
+      { const m = abre('starter', 7); assert.equal((await m.clica('basic')).body.credits, 7 + basicDeStarter, nome); assert.deepEqual([m.fim(), registro(m)[5], m.pedidos[0].metadata.credit_rule, m.pedidos[0].metadata.plan_credits], [['basic', 7 + basicDeStarter, 'basic'], basicDeStarter, marca.credit_rule, '150'], nome); await m.clica('starter'); assert.equal(m.pedidos[1].metadata.plan_credits, marca === S ? '60' : '40', nome) }
+      // as duas abas do mesmo plano, com a resposta da primeira chegando por último e a reserva dela já vencida
+      { const volta = porta(), m = abre('basic', 150, { naStripe: (_p, n) => (n === 1 ? volta.p : null) }), primeira = m.clica('pro'); await respira(); assert.equal((await m.clica('starter')).status, 409, nome); m.hora.agora += 10 * MIN; assert.equal((await m.clica('starter')).status, 200); volta.abre(); assert.equal((await primeira).status, 503); assert.deepEqual(m.fim(), ['starter', 150 + proDeBasic, 'starter'], nome + ': uma diferença só') }
+      // o que as telas prometem é o que entra
+      { const m = abre('starter', 7), r = await m.clica('business', { preview: true }); assert.deepEqual([r.status, r.body.credits_after_payment], [200, businessDeStarter], nome); const feita = await m.clica('business', { from: r.body.from, credits: r.body.credits_after_payment }); assert.deepEqual([feita.status, feita.body.credits_pending], [200, businessDeStarter], nome); await m.avisa(m.avisos[0]); assert.equal(m.perfil.video_credits, 7 + businessDeStarter, nome + ': o aviso dá o que a tela disse'); const d = abre('business', 7), rd = await d.clica('starter', { preview: true }); assert.deepEqual([rd.status, rd.body.credits_per_month, d.pedidos.length], [200, starter, 0], nome)
+        const tela = await abre('basic', 7).L(CANCELAR).GET(); assert.deepEqual([tela.status, tela.body.cheapest.creditsPerMonth], [200, starter], nome) }
+    }
+    // outra compra muda a conta para 'segundo' enquanto a Stripe responde, ou bem na hora de gravar: a diferença entra na unidade nova
+    for (const quando of ['naStripe', 'aoGravar']) { let vez = 0; const m = mundo({ troca, conta: { plan: 'basic', video_credits: 0 }, [quando]: (a, b) => { if (vez++ === 0) Object.assign(quando === 'naStripe' ? a : b, S) } }); assert.equal((await m.clica('pro')).status, 200, quando); assert.deepEqual(m.fim(), ['pro', 292, 'pro'], quando) }
+    // sem ler a regra da conta nada é prometido nem pedido à Stripe; se ela deixa de ser lida no meio, a resposta não é de sucesso, e o clique seguinte termina
+    const m = mundo({ troca, conta: { plan: 'basic', video_credits: 150, credit_rule: 'outra' } }); for (const mais of [{}, { preview: true }]) assert.deepEqual(await m.clica('pro', mais), { status: 503, body: { error: 'try_again' } }); assert.deepEqual([m.fim(), m.pedidos.length, m.reservas], [['basic', 150, 'basic'], 0, []])
+    const n = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, naStripe: (p) => { p.credit_rule = 'outra' } }); assert.equal((await n.clica('pro')).body.error, 'account_update_pending'); assert.deepEqual(n.fim(), ['basic', 150, 'pro']); n.perfil.credit_rule = null; assert.equal((await n.clica('pro')).status, 200); assert.deepEqual([n.fim(), n.pedidos.length], [['pro', 320, 'pro'], 1])
+    // subir e descer no mesmo mês, na unidade da conta: a prévia diz o que entra, por etapas o arredondamento passa no máximo de 1 a cada conversão, e na volta não entra nada
+    for (const [marca, conta, direto, porEtapas] of [[{}, {}, 280, [110, 170]], [S, S, 260, [90, 170]], [{}, S, 480, [189, 292]]]) for (const [passos, somas] of [[['pro', 'starter', 'pro', 'starter', 'pro'], [direto, 0, 0, 0, 0]], [['basic', 'pro', 'starter', 'pro'], [...porEtapas, 0, 0]]]) {
+      const s = mundo({ troca, conta: { plan: 'starter', video_credits: 0, ...conta }, assinatura: assinada(marca, 'starter') }), nome = JSON.stringify([marca, conta, passos]); for (const [k, p] of passos.entries()) { const dito = (await s.previa(p)).body.credits_today; assert.equal(dito, somas[k], nome + k); assert.equal((await s.clica(p, { credits: dito })).status, 200); assert.equal(registro(s)[5], somas[k], nome + k) }
+    }
+    // a troca parada e a pedida, cada uma convertida como entra
+    { let k = 0; const s = mundo({ troca, conta: { plan: 'starter', video_credits: 0, ...S }, assinatura: assinada({}, 'starter'), aoGravar: () => (k++ < 5 ? { message: 'timeout' } : null) }); await s.clica('basic'); const dito = (await s.previa('pro')).body.credits_today; assert.equal(dito, 189 + 292); assert.equal((await s.clica('pro', { credits: dito })).status, 200); assert.equal(s.perfil.video_credits, dito) }
+  },
 }
 const contraprovas = [
   ['soma ao saldo lido antes da Stripe', ROTA, '    before = Number(agora.video_credits ?? 0)\n', '', 'noMeio'],
-  ['grava sem conferir o saldo', ROTA, '...(delta > 0 ? { video_credits: agora.video_credits } : {}) },', '},', 'noMeio'],
+  ['grava sem conferir o saldo', ROTA, '...(delta > 0 ? { video_credits: agora.video_credits, credit_rule: agora.credit_rule } : {}) },', '},', 'noMeio'],
   ['a gravação não confere nada', LIDO, 'return Object.entries(lido).reduce(', 'return Object.entries({}).reduce(', 'noMeio'],
   ['duas trocas ao mesmo tempo', ROTA, "  if (reserva === 'ocupada') return NextResponse.json({ error: 'switch_in_progress' }, { status: 409 })\n", "  if (reserva === 'ocupada') return runSwitch({ ...pedido, subscriptionId, profile: profile as SwitchProfile, admin })\n", 'duasAbas'],
   ['a reserva é da conta de todo mundo', RESERVA, '`plan_switch:${assinatura}`', "'plan_switch'", 'reserva'],
@@ -123,6 +148,17 @@ const contraprovas = [
   ['começa a troca na assinatura de antes', ROTA, "    if (agora.stripe_subscription_id && agora.stripe_subscription_id !== subscriptionId) return NextResponse.json({ error: 'subscription_changed' }, { status: 409 })\n", '', 'outraAssinatura'],
   ['descer tira crédito', COTA, 'const creditos = Math.max(0, cotaNova - jaDada)', 'const creditos = cotaNova - jaDada', 'sempre'],
   ['o teste ganha a diferença', COTA, "  if (sub.status === 'trialing') return { creditos: 0, marca: { [DA_TROCA]: '0' } }\n", '', 'sempre'],
+  // KINEO-CREDITO-POR-SEGUNDO-2612
+  ['a diferença entra sem conversão', ROTA, 'delta = creditosNaRegra(input.credits, soldBy, naConta)', 'delta = input.credits', 'naUnidadeDaConta'],
+  ['as cotas saem da tabela de hoje', ROTA, 'const regra = lerRegraDoCredito(sub.metadata?.credit_rule), naConta', "const regra = 'filme' as RegraDoCredito, naConta", 'naUnidadeDaConta'],
+  ['grava por cima de outra regra', ROTA, 'video_credits: agora.video_credits, credit_rule: agora.credit_rule }', 'video_credits: agora.video_credits }', 'naUnidadeDaConta'],
+  ['grava sem saber a regra da conta', ROTA, "    if (!naConta) { motivo = 'the credit rule of the account could not be read'; continue }\n    delta = creditosNaRegra(input.credits, soldBy, naConta)", "    delta = creditosNaRegra(input.credits, soldBy, naConta ?? 'filme')", 'naUnidadeDaConta'],
+  ['pede à Stripe sem saber a regra da conta', ROTA, "  if (!naConta) return NextResponse.json({ error: 'try_again' }, { status: 503 })\n", '', 'naUnidadeDaConta'],
+  ['a prévia promete na conta da assinatura', ROTA, 'const prometidos = creditosNaRegra(porDar, regra, naConta) + creditosNaRegra(creditos, regra, naConta)', 'const prometidos = porDar + creditos', 'naUnidadeDaConta'],
+  ['a prévia converte as duas trocas de uma vez', ROTA, 'const prometidos = creditosNaRegra(porDar, regra, naConta) + creditosNaRegra(creditos, regra, naConta)', 'const prometidos = creditosNaRegra(porDar + creditos, regra, naConta)', 'naUnidadeDaConta'],
+  ['a subida para o Business responde na conta da assinatura', ROTA, 'creditosNaRegra(troca.creditos, regra, input.naConta)', 'troca.creditos', 'naUnidadeDaConta'],
+  ['a prévia da descida do Business promete a conta da assinatura', ROTA, 'credits_per_month: creditosNaRegra(creditosDoPlano(target, regra), regra, input.naConta)', 'credits_per_month: creditosDoPlano(target, regra)', 'naUnidadeDaConta'],
+  ['a tela de cancelar promete a conta da assinatura', CANCELAR, 'creditosNaRegra(creditosDoPlano(CHEAPEST_TIER, regraDaAssinatura), regraDaAssinatura, naConta)', 'creditosDoPlano(CHEAPEST_TIER, regraDaAssinatura)', 'naUnidadeDaConta'],
   ['o registro diz que gravou sem ter gravado', ROTA, 'profile_updated: !motivo', 'profile_updated: true', 'outraAssinatura'],
 ]
 for (const [nome, cena] of Object.entries(cenas)) { try { await cena() } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } }

@@ -235,6 +235,15 @@ export const TRIAL_KINEO1_FILMS = trialFilmsForEngine(
 // scripts/test-copy-filme-gratis-15s-2026-09-29.mjs confere a igualdade executando os dois.
 export const TRIAL_FREE_FILM_SECONDS = 15
 export const TRIAL_FREE_FILM_CREDITS = creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — os créditos com que a conta grátis nasce, por regra: 10 na de hoje; na nova, o preço do mesmo filme grátis de 15 s
+ *  (15), para ele continuar zerando a conta. Quem nasce em qual: regraDeQuemChega, em lib/credits/regraDoCredito2701.ts. */
+export function creditosDaContaNova(regra: 'filme' | 'segundo'): number {
+  return regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS, regra) : TRIAL_GRANT_CREDITS_COPY
+}
+/** KINEO-CREDITO-VITRINE-2612 — o número que a casa MOSTRA (TRIAL_CREDITS_SHOWN) pela regra de quem lê. */
+export function creditosMostrados(regra: 'filme' | 'segundo'): number {
+  return CARD_ENTRY_ONLY ? TRIAL_CREDITS_SHOWN : creditosDaContaNova(regra)
+}
 export const TRIAL_SEEDANCE15_FILMS = trialFilmsForEngine(TRIAL_FREE_FILM_CREDITS)
 // KINEO-LLMS-K4-2910 — duração e crédito preservados; só o nome acompanha o interruptor do motor.
 export const FREE_FILM_LABEL = `free ${TRIAL_FREE_FILM_SECONDS}-second film (${FREE_FILM_ENGINE_NAME})`
@@ -490,6 +499,14 @@ export function getFreeTierOffer(): FreeTierOffer {
     console.warn('[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead')
   }
   return buildFreeTierOffer(process.env.KINEO_REVERSE_TRIAL_ENABLED === 'true')
+}
+
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma oferta dita a quem nasce na regra nova: o filme grátis é o mesmo, só muda o número de créditos que o paga. */
+export function ofertaNaRegra(offer: FreeTierOffer, regra: 'filme' | 'segundo'): FreeTierOffer {
+  if (regra !== 'segundo' || !offer.reverseTrial || offer.cardEntry) return offer
+  const copy = Object.fromEntries(Object.entries(offer.copy).map(([nome, frase]) =>
+    [nome, typeof frase === 'string' ? frase.replaceAll(`${TRIAL_GRANT_CREDITS_COPY} free credits`, `${creditosDaContaNova(regra)} free credits`) : frase]))
+  return { ...offer, copy: copy as unknown as FreeTierCopy }
 }
 
 /**

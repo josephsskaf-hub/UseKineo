@@ -11,7 +11,7 @@ function check(overrides = {}) {
   const valueCard = load(stagePath)
   const perks = load(benefitsPath)
   const { characterLimitFor } = load('lib/characters')
-  const { TIER_CREDITS } = load('lib/checkoutPricing')
+  const { TIER_CREDITS, REGRA_DA_VITRINE } = load('lib/credits/vitrine2701') // KINEO-CREDITO-POR-SEGUNDO-2612 — o plano de quem chega no dia em que o teste roda
   const { twoProductsModelForPage } = load('components/pricing/TwoProductsPricing')
   const confirmedLimit = characterLimitFor('pro', true)
   const apiAllowance = Number(read('app/api/enhance/route.ts').match(/if \(\(count \?\? 0\) < (\d+)\) freeGrant = true/)?.[1])
@@ -34,7 +34,7 @@ function check(overrides = {}) {
     assert.doesNotMatch(card, /Unlimited projects/, 'Studio does not promise unlimited projects')
   }
   const legacy = renderToStaticMarkup(React.createElement(valueCard.StudioFilmCounts))
-  const rows = twoProductsModelForPage().films
+  const rows = twoProductsModelForPage(REGRA_DA_VITRINE).films
   const { TWO_PRODUCTS_FILM_SECONDS } = load('lib/pricingTwoProducts')
   const oneMinute = TWO_PRODUCTS_FILM_SECONDS.indexOf(60)
   for (const row of rows) {
@@ -50,7 +50,7 @@ check()
 for (const [file, from, to, expected] of [
   [benefitsPath, 'MONTH = 2', 'MONTH = 3', /the HD benefit matches the route/],
   [benefitsPath, 'up to ${savedCharacters}', 'up to 12', /the real saved-character/],
-  [stagePath, 'planValueForPage(TIER_CREDITS.pro).films', 'planValueForPage(TIER_CREDITS.basic).films', /legacy lists Studio units/],
+  [stagePath, 'planValueForPage(TIER_CREDITS.pro, useRegraDaCompra()).films', 'planValueForPage(TIER_CREDITS.basic, useRegraDaCompra()).films', /legacy lists Studio units/],
   [valuePath, 'Math.floor(safeCredits / each)', 'Math.ceil(safeCredits / each)', /legacy lists Studio units/],
   [stagePath, "const studio = props.tier === 'pro'", 'const studio = false', /engine counts are alternatives/],
   [stagePath, '<summary>See 60-second films by engine</summary>', '<summary>See films by engine</summary>', /duration is visible/],

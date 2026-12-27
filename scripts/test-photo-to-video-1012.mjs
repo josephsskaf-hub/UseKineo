@@ -75,6 +75,7 @@ function verifyAll(overrides = {}) {
   const mod = loadTsModule(modPath, overrides)
   const animateCostMod = loadTsModule('lib/animate/cost.ts', overrides)
   const pricingMod = loadTsModule('lib/checkoutPricing.ts', overrides)
+  const { TIER_CREDITS } = loadTsModule('lib/credits/vitrine2701.ts', overrides) // KINEO-CREDITO-POR-SEGUNDO-2612 — o plano de quem chega no dia em que o teste roda
   const clipEffectsMod = loadTsModule('lib/clips/clipEffects.ts', overrides)
   const clipCatalogMod = loadTsModule('lib/clips/clipCatalog.ts', overrides)
 
@@ -99,9 +100,9 @@ function verifyAll(overrides = {}) {
   assert.equal(mod.PHOTO_TO_VIDEO_STEPS.length, 3, 'Must have exactly 3 steps')
   const summary = mod.photoToVideoPlanSummary()
   assert.equal(summary.animateCost, animateCostMod.ANIMATE_COST)
-  assert.equal(summary.starterCredits, pricingMod.TIER_CREDITS.starter)
-  assert.equal(summary.creatorCredits, pricingMod.TIER_CREDITS.basic)
-  assert.equal(summary.studioCredits, pricingMod.TIER_CREDITS.pro)
+  assert.equal(summary.starterCredits, TIER_CREDITS.starter)
+  assert.equal(summary.creatorCredits, TIER_CREDITS.basic)
+  assert.equal(summary.studioCredits, TIER_CREDITS.pro)
   assert.equal(
     summary.starterPrice,
     pricingMod.formatCheckoutMoney('usd', pricingMod.getTierPrice('starter', 'usd')),
@@ -173,7 +174,7 @@ function verifyAll(overrides = {}) {
   const faq = mod.photoToVideoFaq()
   assert.ok(faq.length >= 4 && faq.length <= 6, `Expected 4-6 FAQ items, got ${faq.length}`)
   assert.ok(pageSrc.includes('PAGINA_CLARA_CLASSE') && pageSrc.includes('<PaginaClaraTopo') && pageSrc.includes('<Footer />'))
-  assert.ok(pageSrc.includes('<time dateTime={PHOTO_TO_VIDEO_REVIEWED_ISO}>'))
+  assert.ok(pageSrc.includes('<time dateTime={dataDoPreco(PHOTO_TO_VIDEO_REVIEWED_ISO)}>'))
 
   // 8. CTA leva ao /animate (logado direto; deslogado via /signup?redirect=...) com bring_to_life e restore_old_photo
   const signedInBring = mod.photoToVideoEntryHref(true, 'bring_to_life')

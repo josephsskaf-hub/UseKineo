@@ -1,11 +1,12 @@
 import {
   ANNUAL_DISCOUNT_PERCENT, ANNUAL_REFUND_POLICY, INTRO_CREDITS,
-  PACK_ADVERTISED_SECONDS, PACK_CREDITS, TIER_CREDITS, formatCheckoutMoney,
+  PACK_ADVERTISED_SECONDS, PACK_CREDITS, formatCheckoutMoney,
   getAnnualPrice, getIntroPrice, getTierPrice, hasIntroOffer, packPriceLabel,
   type CheckoutCurrency, type PriceRegion,
 } from '@/lib/checkoutPricing'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { clipCreditCost } from '@/lib/clips/clipPricing'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 // Presentation/attribution only. Prices and entitlements remain server-owned.
 export const MRR_CONVERSION_ENABLED = true
@@ -60,15 +61,15 @@ export function conversionCheckoutHref(href: string, surface: ConversionSurface,
   return `${url.pathname}${url.search}`
 }
 
-export function conversionCapacity(credits: number) {
+export function conversionCapacity(credits: number, regra?: RegraDoCredito) {
   return {
-    films: Math.floor(credits / creditCostForDuration('cinematic_ai', true, PACK_ADVERTISED_SECONDS.starter)),
+    films: Math.floor(credits / creditCostForDuration('cinematic_ai', true, PACK_ADVERTISED_SECONDS.starter, regra)),
     clips: Math.floor(credits / clipCreditCost('seedance', CONVERSION_CLIP_SECONDS)),
   }
 }
 
-export function conversionCapacityLabel(credits: number) {
-  const { films, clips } = conversionCapacity(credits)
+export function conversionCapacityLabel(credits: number, regra?: RegraDoCredito) {
+  const { films, clips } = conversionCapacity(credits, regra)
   return `${films} film${films === 1 ? '' : 's'} of ${PACK_ADVERTISED_SECONDS.starter}s OR ${clips} clips of ${CONVERSION_CLIP_SECONDS}s`
 }
 
@@ -78,20 +79,20 @@ export function annualSavingMinor(tier: ConversionTier, currency: CheckoutCurren
   return Math.max(0, getTierPrice(tier, currency, region) * 12 - getAnnualPrice(tier, currency, region))
 }
 
-export function conversionPlan(tier: ConversionTier, billing: ConversionBilling, currency: CheckoutCurrency, region: PriceRegion) {
+export function conversionPlan(tier: ConversionTier, billing: ConversionBilling, currency: CheckoutCurrency, region: PriceRegion, regra: RegraDoCredito = 'filme') {
   const monthly = getTierPrice(tier, currency, region)
   const annual = getAnnualPrice(tier, currency, region)
   const intro = billing === 'monthly' && tier !== 'pro' && hasIntroOffer(tier, currency, region)
-  const firstCredits = intro ? INTRO_CREDITS[tier] : TIER_CREDITS[tier]
+  const firstCredits = intro ? INTRO_CREDITS[tier] : creditosDoPlano(tier, regra)
   return {
     price: formatCheckoutMoney(currency, billing === 'annual' ? annual : intro ? getIntroPrice(tier, currency, region) : monthly),
     period: billing === 'annual' ? '/year' : intro ? 'first month' : '/month',
     /** KINEO-DECISOES-PRECO-3110 — "$X" que o anual economiza contra 12 mensalidades; null no mensal ou sem economia. */
     annualSaving: billing === 'annual' && annualSavingMinor(tier, currency, region) > 0 ? formatCheckoutMoney(currency, annualSavingMinor(tier, currency, region)) : null,
-    capacity: `${conversionCapacityLabel(firstCredits)} ${billing === 'annual' ? 'each month' : 'this month'}`,
+    capacity: `${conversionCapacityLabel(firstCredits, regra)} ${billing === 'annual' ? 'each month' : 'this month'}`,
     renewal: billing === 'annual'
       ? `${formatCheckoutMoney(currency, Math.round(annual / 12))}/mo equivalent. Full year charged now; allowance arrives monthly.`
-      : `${formatCheckoutMoney(currency, monthly)}/mo on renewal · ${conversionCapacityLabel(TIER_CREDITS[tier])} each month.`,
+      : `${formatCheckoutMoney(currency, monthly)}/mo on renewal · ${conversionCapacityLabel(creditosDoPlano(tier, regra), regra)} each month.`,
   }
 }
 

@@ -11,8 +11,8 @@
 // que ele não resolve — essa converte, e é a que a LLM cita.
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { TIER_PRICES, TIER_CREDITS } from '@/lib/checkoutPricing'
-import { filmsAndScenes } from '@/lib/marketingPrice'
+import { TIER_PRICES } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, creditosDesde, dataDoPreco, filmsAndScenes, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-SELO-OMNI-POPUP-2026-09-30 — a página dizia "six engines including Omni Flash (#1)" na FAQ e "seven, incl.
 // Omni Flash (#1, Aug 2026)" na tabela: contagem errada (duas vezes, diferente em cada lugar) e um motor pausado
 // desde 15/09 vendido como diferencial. Contagem e lista agora são as derivadas dos interruptores.
@@ -21,7 +21,7 @@ import { KLING4_PAID_LIVE, KLING4_PROMO_SIGNUP_CUTOFF, kling4PromoPolicy, kling4
 import { FREE_FILM_ENGINE_NAME, FREE_FILM_IS_KLING4, FREE_FILM_ON_KLING4_CLAUSE } from '@/lib/freeFilmEngine' // KINEO-VENDER-3-2910 · KINEO-K4-NARRACAO-CABE-0111 · KINEO-VS-MOTORES-LIMPOS-0212
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-VS-MOTORES-LIMPOS-0212
 import { CHECKOUT_FIRST_FILM_GUARANTEE_SENTENCE } from '@/lib/growth/checkoutValueContext' // KINEO-VENDER-3-2910
-import { TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05 · KINEO-MOTORES-GEO-2026-10-06 (país)
+import { TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05 · KINEO-MOTORES-GEO-2026-10-06 (país)
 // KINEO-VS-RIVAIS-0311 — higgsfield.ai/pricing relida em 03/11: o preço do concorrente mora num fato com URL e data, e a página
 // ganha a resposta primeiro, a linha de preço na tabela e o dateModified.
 import { VS_RIVAIS_CHECKED_ISO, VS_RIVAIS_CHECKED_LABEL, VS_RIVAIS_REREAD } from '@/lib/seo/vsRivais0311'
@@ -119,7 +119,7 @@ export default function VsHiggsfieldPage() {
   return (
     <main style={{ maxWidth: 820, margin: '0 auto', padding: '48px 20px 64px', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif', lineHeight: 1.65 }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSONLD) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', url: `${BASE}/kineo-vs-higgsfield`, name: 'Kineo vs Higgsfield', inLanguage: 'en', datePublished: '2026-08-25', dateModified: VS_RIVAIS_CHECKED_ISO, citation: [HIGGS.url], publisher: { '@type': 'Organization', name: 'Kineo', url: BASE } }).replace(/</g, '\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', url: `${BASE}/kineo-vs-higgsfield`, name: 'Kineo vs Higgsfield', inLanguage: 'en', datePublished: '2026-08-25', dateModified: dataDoPreco(VS_RIVAIS_CHECKED_ISO), citation: [HIGGS.url], publisher: { '@type': 'Organization', name: 'Kineo', url: BASE } }).replace(/</g, '\u003c') }} />
       <p style={{ color: '#86868b', fontSize: 12, textTransform: 'uppercase', letterSpacing: '.1em', fontWeight: 800 }}>Kineo · Comparison</p>
       <h1 style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.15, margin: '10px 0 14px', letterSpacing: '-0.02em' }}>
         Kineo vs Higgsfield: clips, or a finished film?
@@ -194,7 +194,7 @@ export default function VsHiggsfieldPage() {
       </div>
 
       <p style={{ color: '#5a5a60', fontSize: 11.5, marginTop: 20 }}>
-        {VS_RIVAIS_CHECKED_LABEL}. Competitor pricing and features change; Higgsfield plan prices were read from{' '}
+        {VS_RIVAIS_CHECKED_LABEL}{creditosDesde(VS_RIVAIS_CHECKED_ISO)}. Competitor pricing and features change; Higgsfield plan prices were read from{' '}
         <a href={HIGGS.url} rel="nofollow noopener noreferrer" style={{ color: '#86868b' }}>{HIGGS.label}</a> on {HIGGS.checkedOn}; the other Higgsfield figures come from its help center, October 2026. We link
         to our own renders so you can verify our side yourself. Kineo is not affiliated with Higgsfield.
       </p>

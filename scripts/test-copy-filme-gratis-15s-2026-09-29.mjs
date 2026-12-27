@@ -177,7 +177,7 @@ console.log('== 1. /llms.txt e /api/facts executados: motor grátis derivado do 
   checa(`mutante (filme grátis de 35 s) → vermelho (${m1.length} problemas)`, m1.length > 0)
   const m2 = problemasPublicos(await publica(muta('lib/kineoFacts.ts', 'const RECURRING_FREE_ANNOUNCED: boolean = false', 'const RECURRING_FREE_ANNOUNCED: boolean = true')))
   checa(`mutante (cota semanal de Kineo 1 volta a ser anunciada) → vermelho (${m2.length} problemas)`, m2.length > 0)
-  const m3 = problemasPublicos(await publica(muta('lib/kineoFacts.ts', "const OFFER_EFFECTIVE_ISO = '2026-09-29'", "const OFFER_EFFECTIVE_ISO = '2026-09-17'")))
+  const m3 = problemasPublicos(await publica(muta('lib/kineoFacts.ts', "const OFFER_EFFECTIVE_ISO = dataDoPreco('2026-09-29')", "const OFFER_EFFECTIVE_ISO = dataDoPreco('2026-09-17')")))
   checa('mutante (vigência antiga de 17/09) → vermelho', m3.length > 0)
 }
 
@@ -199,7 +199,7 @@ console.log('== 2. números derivados e espelhos batem com lib/durationByEngine 
   checa('videoReadyFooter: o piso do próximo filme é o custo do 15 s (import, não número)', /^export const NEXT_VIDEO_MIN_CREDITS = SEEDANCE_SHORT_FILM_CREDITS$/m.test(rd('lib/lifecycle/videoReadyFooter.ts')))
   const momentum = rd('app/api/cron/send-momentum-nudge/route.ts')
   checa('send-momentum-nudge: piso = creditCostForDuration do Seedance de 15 s e sem ramo de motor grátis anunciado',
-    /^ {2}const minCredits = creditCostForDuration\('cinematic_ai', true, 15\)$/m.test(momentum) && /^ {4}const freeEngineCost = minCredits$/m.test(momentum))
+    /^ {4}const minCredits = creditCostForDuration\('cinematic_ai', true, 15, lerRegra\(id\)\)$/m.test(momentum) && /^ {4}const freeEngineCost = minCredits$/m.test(momentum))
   const on = fto.buildFreeTierOffer(true).copy
   const onTexto = [on.sentence, on.planCardBody, on.cmpKineoFree, on.residual, on.planLimitLine, on.limitHitError, on.limitHitEmailSubject, on.limitHitEmailIntro, on.limitResetLine].join(' || ')
   checa('ON_COPY: frase do filme grátis de 15 s, sem Kineo 1 e sem promessa semanal', on.sentence.includes(fto.FREE_FILM_LABEL) && !/Kineo 1/.test(onTexto) && !/every week|per week|1 every/i.test(onTexto))

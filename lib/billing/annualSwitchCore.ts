@@ -27,6 +27,9 @@ import { stripe } from '@/lib/stripe'
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance'
 import type { CheckoutTier } from '@/lib/checkoutPricing'
+import { creditosNaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   ANNUAL_SWITCH_EVENT,
   ANNUAL_SWITCH_OFFER_RULES,
@@ -200,7 +203,7 @@ function switchFacts(profile: AnnualSwitchProfile, sub: Stripe.Subscription, off
   // KINEO-ANUAL-2o-MES-COERENCIA-2026-10-08 — o plano entra na regra: mensal vigente = o anual do site.
   const expectedUsd = annualUsdForOffer(offer, monthlyMinor, tierPick.tier)
   const credits = tierPick.tier && monthlyMinor && expectedUsd && currency
-    ? annualSwitchCredits(tierPick.tier, monthlyMinor, expectedUsd * 100, currency)
+    ? annualSwitchCredits(tierPick.tier, monthlyMinor, expectedUsd * 100, currency, metadata)
     : null
   const blockers = annualSwitchBlockers({
     status: sub.status ?? null,
@@ -450,6 +453,7 @@ export async function runAnnualSwitch(input: AnnualSwitchRunInput): Promise<Annu
     const repair = await recordSwitch({
       admin, userId, ledgerId, tier, customerId, subscriptionId, path: input.path,
       quota: Number.isInteger(stampedQuota) && stampedQuota > 0 ? stampedQuota : null,
+      soldBy: lerRegraDoCredito(metadata.credit_rule), // KINEO-CREDITO-POR-SEGUNDO-2612
       eventMetadata: {
         source: input.source,
         version: ANNUAL_SWITCH_VERSION,
@@ -668,6 +672,7 @@ export async function runAnnualSwitch(input: AnnualSwitchRunInput): Promise<Annu
   const recorded = await recordSwitch({
     admin, userId, ledgerId, tier, customerId, subscriptionId, path: input.path,
     quota: switchCredits.perMonthAfter,
+    soldBy: lerRegraDoCredito(metadata.credit_rule), // KINEO-CREDITO-POR-SEGUNDO-2612
     eventMetadata: {
       source: input.source,
       version: ANNUAL_SWITCH_VERSION,
@@ -766,20 +771,25 @@ async function recordSwitch(input: {
   path: string
   /** Créditos por mês do plano anual (a recarga do cron); null = não dá para conceder (o razão diz). */
   quota: number | null
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra com que a assinatura foi vendida: `quota` é dela, e entra na unidade da conta. */
+  soldBy: RegraDoCredito
   eventMetadata: Record<string, unknown>
 }): Promise<SwitchRecordResult> {
   const warnings: string[] = []
   const none = { credits_before: null, credits_after: null, credits_carried: null }
-  const { data: fresh, error: readError } = await input.admin.from('profiles').select('video_credits').eq('id', input.userId).maybeSingle()
-  if (readError || !fresh) {
-    warnings.push(`saldo não lido (${readError?.message ?? 'perfil sumiu'}); a Stripe JÁ trocou. Rode o SEND de novo: ele só completa o registro, sem cobrar outra vez.`)
+  const { data: fresh, error: readError } = await input.admin.from('profiles').select('video_credits, credit_rule').eq('id', input.userId).maybeSingle()
+  const conta = regraGravada(fresh?.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612
+  if (readError || !fresh || !conta) {
+    warnings.push(`saldo não lido (${readError?.message ?? (fresh ? 'regra do crédito desconhecida' : 'perfil sumiu')}); a Stripe JÁ trocou. Rode o SEND de novo: ele só completa o registro, sem cobrar outra vez.`)
     return { ledger_written: false, profile_updated: false, credits_granted: false, ...none, warnings }
   }
   const before = Number(fresh.video_credits ?? 0)
-  const grant = input.quota !== null ? renewalBalance(before, input.quota) : null
+  const quota = input.quota !== null ? creditosNaRegra(input.quota, input.soldBy, conta) : null
+  const grant = quota !== null ? renewalBalance(before, quota) : null
   const ledgerMetadata: Record<string, unknown> = {
     ...input.eventMetadata,
-    credits_quota: input.quota,
+    ...(fresh.credit_rule ? { credit_rule: fresh.credit_rule } : {}), // a unidade destes números, quando não é a de hoje
+    credits_quota: quota,
     credits_before: before,
     credits_after: grant ? grant.balance : before,
     credits_carried: grant ? grant.carried : 0,
@@ -804,9 +814,9 @@ async function recordSwitch(input: {
   const patch = profilePatchFor(input)
   if (grant) patch.video_credits = grant.balance
   if (grant) Object.assign(patch, siteRenewalMark(grant.grant))
-  const { data: updated, error: profileError } = await input.admin.from('profiles').update(patch).eq('id', input.userId).select('id').maybeSingle()
+  const { data: updated, error: profileError } = await sobreOLido(input.admin.from('profiles').update(patch).eq('id', input.userId), { credit_rule: fresh.credit_rule }).select('id').maybeSingle()
   if (profileError || !updated) {
-    warnings.push(`perfil não gravado (${profileError?.message ?? 'perfil sumiu'}); a cota do mês ficou pendente no razão. Rode o SEND de novo: ele concede só se o saldo ainda for ${before}.`)
+    warnings.push(`perfil não gravado (${profileError?.message ?? 'a conta mudou no meio'}); a cota do mês ficou pendente no razão. Rode o SEND de novo: ele concede só se o saldo ainda for ${before}.`)
     return { ledger_written: true, profile_updated: false, credits_granted: false, credits_before: before, credits_after: grant ? grant.balance : before, credits_carried: grant ? grant.carried : 0, warnings }
   }
   const granted = grant !== null
@@ -837,7 +847,7 @@ async function finishPendingGrant(input: {
   const patch = profilePatchFor({ tier: typeof input.record.tier === 'string' ? input.record.tier : null, customerId: input.customerId, subscriptionId: input.subscriptionId })
   patch.video_credits = after
   Object.assign(patch, siteRenewalMark(Number(input.record.credits_quota)))
-  const { data: rows, error } = await input.admin.from('profiles').update(patch).eq('id', input.userId).eq('video_credits', before).select('id')
+  const { data: rows, error } = await sobreOLido(input.admin.from('profiles').update(patch).eq('id', input.userId).eq('video_credits', before), { credit_rule: input.record.credit_rule ?? null }).select('id') // KINEO-CREDITO-POR-SEGUNDO-2612: só numa conta que ainda está na unidade do razão
   if (error) return { credits_granted: false, warnings: [`perfil não gravado (${error.message}); rode o SEND de novo.`] }
   let granted = Array.isArray(rows) && rows.length > 0
   if (!granted) {

@@ -17,6 +17,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { applePlanOnTop } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import { siteRenewalMark } from '@/lib/credits/renewalBalance'
+import { porContaNaRegra, regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { cotaNaConta, creditosNaRegra, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditosDoTrilhoAlternativo0812, type CheckoutTier } from '@/lib/checkoutPricing' // KINEO-STUDIO39-OMNI16-0812 — era TIER_CREDITS direto: a fatura do Studio de US$ 59 segue com 470
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,6 +36,32 @@ export class RetryableGrantError extends Error {
 export type SubscriptionColumn = 'dodo_subscription_id'
 
 export type GrantResult = { userId: string; before: number; after: number; resumed: boolean }
+
+/** Uma assinatura da Dodo para conceder. KINEO-CREDITO-POR-SEGUNDO-2612: `regra` = a regra com que ela foi vendida (regraDaAssinaturaDodo), a mesma na compra e na renovação. */
+export type SubscriptionGrantInput = {
+  userId: string
+  tier: CheckoutTier
+  subscriptionId: string
+  subscriptionColumn: SubscriptionColumn
+  /** KINEO-STUDIO39-OMNI16-0812 — o valor cobrado em centavos de dólar (Dodo: recurring_pre_tax_amount); ausente = o grant de hoje. */
+  valorPagoUsdMinor?: number | null
+  regra: RegraDoCredito
+}
+
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra gravada na linha que acabou de ser lida. Sem ela nada é somado, e o fornecedor reenvia. */
+function regraDaLinha(row: Record<string, unknown>, userId: string): RegraDoCredito {
+  const regra = regraGravada(row.credit_rule)
+  if (!regra) throw new RetryableGrantError(`Failed to confirm the account credit rule (${userId})`)
+  return regra
+}
+/** A conta passa para a regra da assinatura, com o saldo convertido, antes de o saldo ser lido. Repetir não converte de novo; assinatura vendida por filme não muda conta nenhuma. */
+async function levaParaARegra(admin: AdminClient, input: SubscriptionGrantInput): Promise<void> {
+  try { await porContaNaRegra(admin, input.userId, input.regra, { source: 'dodo', reference: input.subscriptionId }) }
+  catch { throw new RetryableGrantError(`Failed to confirm the account credit rule (${input.userId})`) }
+}
+// A cota da assinatura, na unidade da conta. KINEO-STUDIO39-OMNI16-0812: a de US$ 59 segue com 470, na compra e na renovação, como na Stripe.
+const cotaDodo = (input: SubscriptionGrantInput, conta: RegraDoCredito): number =>
+  cotaNaConta(input.tier, { credit_rule: input.regra }, creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor), conta)
 
 /** Pacote único: SOMA créditos e marca pagante (saída sem marca d'água). */
 export async function grantOneTimePackCredits(
@@ -73,73 +102,70 @@ export async function grantOneTimePackCredits(
  */
 export async function grantSubscriptionPlan(
   admin: AdminClient,
-  input: {
-    userId: string
-    tier: CheckoutTier
-    subscriptionId: string
-    subscriptionColumn: SubscriptionColumn
-    /** KINEO-STUDIO39-OMNI16-0812 — o valor cobrado em centavos de dólar (Dodo: recurring_pre_tax_amount); ausente = o grant de hoje. */
-    valorPagoUsdMinor?: number | null
-  },
+  input: SubscriptionGrantInput,
 ): Promise<GrantResult> {
-  const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812
-  const { data: current, error: readErr } = await admin
-    .from('profiles')
-    .select(`video_credits, plan, is_pro, ${input.subscriptionColumn}`)
-    .eq('id', input.userId)
-    .single()
-  if (readErr) {
-    throw new RetryableGrantError(`Failed to read subscription profile (${input.userId}): ${readErr.message}`)
-  }
-  const row = (current ?? {}) as Record<string, unknown>
-  const before = typeof row.video_credits === 'number' ? row.video_credits : 0
-  const resumed =
-    row[input.subscriptionColumn] === input.subscriptionId &&
-    row.is_pro === true &&
-    (row.plan === input.tier || (await applePlanOnTop(admin, input.userId, { sameSubscription: true, isPro: row.is_pro })))
-  const after = resumed ? before : before + credits
-  if (resumed) return { userId: input.userId, before, after, resumed: true }
+  await levaParaARegra(admin, input) // KINEO-CREDITO-POR-SEGUNDO-2612
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a soma só é gravada sobre o que foi lido: um débito, um estorno, outra compra ou o mesmo aviso no meio faz ler de novo.
+  for (let volta = 1; ; volta++) {
+    const { data: current, error: readErr } = await admin
+      .from('profiles')
+      .select(`video_credits, plan, is_pro, credit_rule, ${input.subscriptionColumn}`)
+      .eq('id', input.userId)
+      .single()
+    if (readErr) {
+      throw new RetryableGrantError(`Failed to read subscription profile (${input.userId}): ${readErr.message}`)
+    }
+    const row = (current ?? {}) as Record<string, unknown>
+    const before = typeof row.video_credits === 'number' ? row.video_credits : 0
+    const resumed =
+      row[input.subscriptionColumn] === input.subscriptionId &&
+      row.is_pro === true &&
+      (row.plan === input.tier || (await applePlanOnTop(admin, input.userId, { sameSubscription: true, isPro: row.is_pro })))
+    if (resumed) return { userId: input.userId, before, after: before, resumed: true }
+    const after = before + cotaDodo(input, regraDaLinha(row, input.userId))
 
-  // Push #088 espelhado: só o pro ganha 1 token cinematográfico/mês.
-  const cinematicTokens = input.tier === 'pro' ? 1 : 0
-  const patch: Record<string, unknown> = {
-    is_pro: true,
-    plan: input.tier,
-    video_credits: after,
-    cinematic_tokens: cinematicTokens,
-    has_paid: true,
-    [input.subscriptionColumn]: input.subscriptionId,
+    // Push #088 espelhado: só o pro ganha 1 token cinematográfico/mês.
+    const cinematicTokens = input.tier === 'pro' ? 1 : 0
+    const patch: Record<string, unknown> = {
+      is_pro: true,
+      plan: input.tier,
+      video_credits: after,
+      cinematic_tokens: cinematicTokens,
+      has_paid: true,
+      [input.subscriptionColumn]: input.subscriptionId,
+    }
+    const { data: updated, error: updateErr } = await sobreOLido(admin.from('profiles').update(patch).eq('id', input.userId), {
+      video_credits: row.video_credits,
+      [input.subscriptionColumn]: row[input.subscriptionColumn],
+      credit_rule: row.credit_rule,
+    }).select('id').maybeSingle()
+    if (updated?.id) return { userId: input.userId, before, after, resumed: false }
+    if (updateErr || volta >= 5) {
+      throw new RetryableGrantError(
+        `Subscription grant failed (${input.userId}): ${updateErr?.message ?? 'the account kept changing'}`,
+      )
+    }
   }
-  const { data: updated, error: updateErr } = await admin
-    .from('profiles')
-    .update(patch)
-    .eq('id', input.userId)
-    .select('id')
-    .maybeSingle()
-  if (updateErr || !updated?.id) {
-    throw new RetryableGrantError(
-      `Subscription grant failed (${input.userId}): ${updateErr?.message ?? 'profile row missing'}`,
-    )
-  }
-  return { userId: input.userId, before, after, resumed: false }
 }
 
 /** Renovação: saldo ABSOLUTO = créditos do plano (espelho de invoice.payment_succeeded). */
 export async function renewSubscriptionCredits(
   admin: AdminClient,
-  input: { userId: string; tier: CheckoutTier; subscriptionId: string; subscriptionColumn: SubscriptionColumn; valorPagoUsdMinor?: number | null },
+  input: SubscriptionGrantInput,
 ): Promise<GrantResult> {
-  const credits = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — renovação de US$ 59 segue com 470, como na Stripe
+  await levaParaARegra(admin, input) // KINEO-CREDITO-POR-SEGUNDO-2612
   const { data: current, error: readErr } = await admin
     .from('profiles')
-    .select('video_credits')
+    .select('video_credits, credit_rule')
     .eq('id', input.userId)
     .single()
   if (readErr) {
     throw new RetryableGrantError(`Failed to read profile for renewal (${input.userId}): ${readErr.message}`)
   }
   const before = typeof current?.video_credits === 'number' ? current.video_credits : 0
-  const { data: updated, error: updateErr } = await admin
+  const credits = cotaDodo(input, regraDaLinha(current ?? {}, input.userId))
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — só vale sobre a regra que foi lida: se uma compra mudou a conta no meio, o fornecedor reenvia e a cota sai na unidade certa.
+  const { data: updated, error: updateErr } = await sobreOLido(admin
     .from('profiles')
     .update({
       is_pro: true,
@@ -150,12 +176,12 @@ export async function renewSubscriptionCredits(
       [input.subscriptionColumn]: input.subscriptionId,
       ...siteRenewalMark(credits, 'zera'),
     })
-    .eq('id', input.userId)
+    .eq('id', input.userId), { credit_rule: current?.credit_rule })
     .select('id')
     .maybeSingle()
   if (updateErr || !updated?.id) {
     throw new RetryableGrantError(
-      `Renewal grant failed (${input.userId}): ${updateErr?.message ?? 'profile row missing'}`,
+      `Renewal grant failed (${input.userId}): ${updateErr?.message ?? 'the account changed during the renewal'}`,
     )
   }
   return { userId: input.userId, before, after: credits, resumed: false }
@@ -198,7 +224,7 @@ export async function grantIndiaPlan0912(
   }
   const { data: current, error: readErr } = await admin
     .from('profiles')
-    .select(`video_credits, plan, is_pro, ${input.subscriptionColumn}`)
+    .select(`video_credits, plan, is_pro, credit_rule, ${input.subscriptionColumn}`)
     .eq('id', input.userId)
     .single()
   if (readErr) {
@@ -211,8 +237,9 @@ export async function grantIndiaPlan0912(
     row.is_pro === true &&
     (row.plan === input.tier || (await applePlanOnTop(admin, input.userId, { sameSubscription: true, isPro: row.is_pro })))
   if (resumed) return { userId: input.userId, before, after: before, resumed: true }
-  const after = input.renewal ? input.credits : before + input.credits
-  const { data: updated, error: updateErr } = await admin
+  const credits = creditosNaRegra(input.credits, 'filme', regraDaLinha(row, input.userId)) // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço indiano só foi vendido por filme
+  const after = input.renewal ? credits : before + credits
+  const { data: updated, error: updateErr } = await sobreOLido(admin
     .from('profiles')
     .update({
       is_pro: true,
@@ -221,9 +248,9 @@ export async function grantIndiaPlan0912(
       cinematic_tokens: input.tier === 'pro' ? 1 : 0,
       has_paid: true,
       [input.subscriptionColumn]: input.subscriptionId,
-      ...(input.renewal ? siteRenewalMark(input.credits, 'zera') : {}),
+      ...(input.renewal ? siteRenewalMark(credits, 'zera') : {}),
     })
-    .eq('id', input.userId)
+    .eq('id', input.userId), { credit_rule: row.credit_rule })
     .select('id')
     .maybeSingle()
   if (updateErr || !updated?.id) {

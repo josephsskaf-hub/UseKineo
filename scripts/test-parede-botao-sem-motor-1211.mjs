@@ -31,7 +31,7 @@ function battery(src) {
   if (math.includes('engineLabel')) p.push('a conta à vista voltou a citar o motor')
   // reancorado KINEO-MOTORES-LIMPOS-0212: filmsLikeThis usa kling4PaidCredits em 15/30/60 s do Kling 4.0 mesmo no navegador sem process.env.KLING4_PAID_LIVE
   if (!v.includes("const engineLabel = isKling4Offer ? PREMIUM_FILM_ENGINE_OFFER_NAME : engineLabelFor(q)") || !v.includes('if (!engineLabel) return null')) p.push('o motor deixou de decidir a conta (base honesta)')
-  if (!v.includes('const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs)')) p.push('o custo do filme mudou')
+  if (!v.includes('const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs, regra)')) p.push('o custo do filme mudou')
   return p
 }
 
@@ -50,7 +50,7 @@ const MUTANTES = [
   ['motor volta na conta', muta(VAL, 'return `${value.seconds}-second film · ${value.creditsEach} credits each`', 'return `${value.engineLabel} · ${value.seconds} s · ${value.creditsEach} credits each`')],
   ['conta sem base honesta', muta(VAL, '  if (!engineLabel) return null\n', '')],
   ['clique mudou', muta(GEN, 'freeAction={freeLabel && onFirstFilmFree ? { label: freeLabel, onClick: onFirstFilmFree } : null}', 'freeAction={null}')],
-  ['custo mudou', muta(VAL, 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs)', 'const creditsEach = 10')],
+  ['custo mudou', muta(VAL, 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs, regra)', 'const creditsEach = 10')],
 ]
 let killed = 0
 for (const [nome, src] of MUTANTES) {

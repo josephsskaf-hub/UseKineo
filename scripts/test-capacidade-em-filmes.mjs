@@ -64,10 +64,10 @@ check('lang.6 recusa credito nao-inteiro', /credits must be a non-negative integ
 // 2. A DERIVACAO E A MESMA DE ANTES — nenhum numero foi digitado
 // ---------------------------------------------------------------------------
 check('deriv.1 videosPerMonth e videosForCredits(TIER_CREDITS[tier])',
-  /export function videosPerMonth\([^)]*\):\s*number\s*\{\s*return videosForCredits\(TIER_CREDITS\[tier\], quality\)/s.test(mkt),
+  /export function videosPerMonth\([^)]*\):\s*number\s*\{\s*return videosForCredits\(creditosDoPlano\(tier, regra\), quality, regra\)/s.test(mkt),
   'se isto deixar de valer, "so a ordem mudou" vira mentira')
 check('deriv.2 videosForCredits usa o custo do motor, nao literal',
-  /export function videosForCredits[\s\S]{0,220}creditsPerReferenceVideo\(quality\)/.test(mkt))
+  /export function videosForCredits[\s\S]{0,220}creditsPerReferenceVideo\(quality, regra\)/.test(mkt))
 
 const tierCreditsBloco = price.slice(price.indexOf('export const TIER_CREDITS'))
 const creditosDe = (tier) => {
@@ -87,7 +87,7 @@ const iUnlock = gen.indexOf("function planUnlockLine(tier: 'starter' | 'basic' |
 check('gen.1 planUnlockLine existe', iUnlock > 0)
 const unlock = iUnlock > 0 ? gen.slice(iUnlock, iUnlock + 2600) : ''
 
-check('gen.2 usa videosPerMonth', /const aiVideos = videosPerMonth\(tier, 'cinematic_ai'\)/.test(unlock))
+check('gen.2 usa videosPerMonth', /const aiVideos = videosPerMonth\(tier, 'cinematic_ai', regraDaCompra\)/.test(unlock))
 check('gen.3 monta a linha pelo helper compartilhado',
   /formatPlanFilmCapacity\(aiVideos, 'AI film', credits\)/.test(unlock))
 check('gen.4 o template CREDIT-FIRST morreu',
@@ -133,16 +133,16 @@ for (const [nome, evento] of eventos) {
 // 5. A LISTA DA ABA DE USO (/account) — FILME PRIMEIRO
 // ---------------------------------------------------------------------------
 check('acc.1 helper unico para as tres linhas',
-  /function planCapacityLine\(tier: 'starter' \| 'basic' \| 'pro'\): string \{/.test(acc))
+  /function planCapacityLine\(tier: 'starter' \| 'basic' \| 'pro', regra: RegraDoCredito\): string \{/.test(acc))
 check('acc.2 helper deriva de videosPerMonth',
-  /const films = videosPerMonth\(tier, 'cinematic_ai'\)/.test(acc))
+  /const films = videosPerMonth\(tier, 'cinematic_ai', regra\)/.test(acc))
 check('acc.3 helper usa o mesmo formato compartilhado',
   /formatPlanFilmCapacity\(films, 'AI film', credits\)/.test(acc))
 check('acc.4 helper deriva o credito de TIER_CREDITS',
-  /const credits = TIER_CREDITS\[tier\]/.test(acc))
+  /const credits = creditosDoPlano\(tier, regra\)/.test(acc))
 for (const [rotulo, tier] of [['Starter', 'starter'], ['Creator', 'basic'], ['Studio', 'pro']]) {
   check('acc.5.' + rotulo + ' usa o helper',
-    acc.includes(`<Linha nome="${rotulo}" valor={c(planCapacityLine('${tier}'))} />`))
+    acc.includes(`<Linha nome="${rotulo}" valor={c(planCapacityLine('${tier}', regraDaCompra))} />`))
 }
 check('acc.6 os literais credit-first morreram',
   !/\{TIER_CREDITS\.(starter|basic|pro)\} credits \/ month/.test(acc),

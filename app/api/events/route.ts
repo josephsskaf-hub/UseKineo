@@ -34,6 +34,7 @@ const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const SERVER_ONLY_EVENTS = new Set([
   'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
   'cinematic_duration_price_adjusted', // KINEO-SOBRA-NO-ESTORNO-2412: o estorno lê este registro
+  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO-CREDITO-POR-SEGUNDO-2612: só as funções do banco gravam
   'dialogue_proof_2512', // KINEO-QUEM-FALA-2512
   'voz_conferida_2212', // VOZ-CONFERIDA-2212
   'voz_gemini_2212', // VOZ-GEMINI-2212
@@ -396,6 +397,7 @@ const SERVER_ONLY_EVENTS = new Set([
   // assinatura) e `renewal_ignored_non_access` o pagamento de renovação descartado; forjá-los mentiria no placar.
   'subscription_ended',
   'subscription_cancel_scheduled', 'subscription_cancel_undone', // SAIDA-MARCADA-2512
+  'two_active_subscriptions', 'second_subscription_ended', // DUAS-ASSINATURAS-2612
   'renewal_ignored_non_access',
   // KINEO-TROCA-ANUAL-2026-10-07 — escrito SÓ por /api/admin/switch-to-annual depois que a Stripe trocou a assinatura
   // para o anual (id determinístico por assinatura = o razão que impede cobrar duas vezes). Forjado pelo navegador,

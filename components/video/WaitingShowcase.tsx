@@ -51,8 +51,8 @@
 // disco no dia em que este arquivo nasceu.
 
 import { useEffect, useRef, useState } from 'react'
-import { creditCostFor } from '@/lib/credits/engineCost'
-import { TIER_CREDITS } from '@/lib/checkoutPricing'
+import { videosPerMonth } from '@/lib/marketingPrice'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 type Vitrine = { id: string; badge: string; legenda: string }
 
@@ -67,7 +67,6 @@ const FILMES: Vitrine[] = [
   { id: 'a88b7564-3592-4b12-9560-1646ea998e78', badge: 'SEEDANCE 1.5', legenda: 'Sea tornado' },
 ]
 
-const SEEDANCE = creditCostFor('cinematic_ai')
 
 export default function WaitingShowcase() {
   // Começa num ponto aleatório para que dois renders seguidos não mostrem a
@@ -92,7 +91,7 @@ export default function WaitingShowcase() {
 
   // Filmes de IA que a mensalidade do Creator compra — DERIVADO, nunca
   // redigitado. É a mesma derivação do TrialDowngradeModal.
-  const filmesPorMes = SEEDANCE > 0 ? Math.floor(TIER_CREDITS.basic / SEEDANCE) : 0
+  const filmesPorMes = videosPerMonth('basic', 'cinematic_ai', useRegraDaCompra())
 
   return (
     <div className="mt-4">

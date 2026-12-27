@@ -40,17 +40,14 @@ import { paidEngineBudget } from '@/lib/growth/paidEngineProof'
 import ScriptToSeedanceBridge from '@/components/ScriptToSeedanceBridge' // KINEO-PONTE-ACIMA-DA-DOBRA-2026-09-23
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import {
-  getFreeTierOffer,
   swapFreeTierCopy as ft,
-  TRIAL_CREDITS_SHOWN,
   FREE_FILM_LABEL,
-  TRIAL_SEEDANCE15_FILMS,
 } from '@/lib/freeTierOffer'
+import { dataDoPreco, dataPorExtenso, getFreeTierOffer, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   buildEngineLandingDestination,
   buildEngineLandingSignupHref,
 } from '@/lib/growth/engineLandingIntent'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 import { ENGINES, ENGINE_SLUGS, engineOfferName, engineOfferPath, type Engine } from '@/lib/growth/enginePageCatalog'
 import { EngineAnswerLead, EnginePriceCard, engineGeoFor, pausedAccessNote } from '@/components/EngineCitationAnswer' // KINEO-MOTORES-GEO-2026-10-06
 import { EngineBuyerGuide } from '@/components/PaginasMotor1610' // KINEO-PAGINAS-MOTOR-1610
@@ -355,7 +352,7 @@ export default async function EnginePage({ params }: { params: { engine: string 
             </table>
           </div>
           <p style={{ fontSize: '0.74rem', color: '#5A5F67', textAlign: 'center', margin: '10px 0 0' }}>
-            {standardH3 ? 'Credit costs read from Kineo’s current pricing source. Other creations share the same balance; review the selected engine and duration in Studio.' : geo ? geo.costsNote : <>Credit costs read from Kineo&rsquo;s single pricing source (August 2026). Engines and costs may change.</>}
+            {standardH3 ? 'Credit costs read from Kineo’s current pricing source. Other creations share the same balance; review the selected engine and duration in Studio.' : geo ? geo.costsNote : `Credit costs read from Kineo’s single pricing source (${dataPorExtenso(dataDoPreco('2026-08-15')).replace(/ \d+,/, '')}). Engines and costs may change.`}
           </p>
         </section>
 

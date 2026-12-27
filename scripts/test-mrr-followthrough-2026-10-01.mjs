@@ -15,7 +15,7 @@ function contract(text=source){
  assert.equal(load('lib/acquisitionSource.ts').sanitizeAcquisitionUtmSource('share'),'share')
 }
 contract()
-for(const [from,to]of[['Math.floor(TIER_CREDITS[tier] / cost)','999'],['getTierPrice(tier, \'usd\')','1'],['utm_source=share','utm_source=home'],['/studio?','/studio?autoanalyze=1&']]){assert.ok(source.includes(from));assert.throws(()=>contract(source.replace(from,to)))}
+for(const [from,to]of[['Math.floor(creditosDoPlano(tier, regra) / cost)','999'],['getTierPrice(tier, \'usd\')','1'],['utm_source=share','utm_source=home'],['/studio?','/studio?autoanalyze=1&']]){assert.ok(source.includes(from));assert.throws(()=>contract(source.replace(from,to)))}
 const pricing=read('components/growth/MrrPricingProof.tsx'),episode=read('components/growth/MrrEpisodeValue.tsx'),share=read('components/growth/MrrShareFooter.tsx'),generate=read('app/(dashboard)/generate/GenerateClient.tsx')
 assert.ok(pricing.includes('/v/83db8b63-b654-491e-a0aa-86ce1bc1f3d7'))
 assert.ok(pricing.includes('7 days of the first charge'))

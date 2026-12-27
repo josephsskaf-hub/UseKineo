@@ -11,6 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { cobrancas } from './test-support/credito-banco-2612.mjs' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
@@ -27,6 +28,9 @@ const BASE = ler('scripts/test-support/conta-trancada-base-2212.sql')
 const GUARDA = ler(['supabase/migrations', 'migrations_pending'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('_conta_trancada_2212.sql')))
 const EVENTOS = 'create table if not exists public.events (id uuid primary key default gen_random_uuid(), name text not null, user_id uuid references auth.users(id) on delete set null, path text, session_id text, metadata jsonb, created_at timestamptz default now()); grant all on public.events to service_role;'
 
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito da conta entra no banco antes do site que a lê
+const COBRANCAS = cobrancas()
+const CREDITO = ler(['supabase/migrations', 'migrations_pending'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('credito_por_segundo_2612.sql')))
 const pedaco = process.argv.find((a) => a.startsWith('--contraprovas='))?.slice(15) ?? 'tudo'
 assert.match(pedaco, /^(tudo|0|[1-9]\/[1-9])$/)
 const [parte, partes] = pedaco.split('/').map(Number)
@@ -43,13 +47,16 @@ function carregador({ falsos = {}, trocas = {} } = {}) {
   const abrir = (arquivo) => {
     if (cache.has(arquivo)) return cache.get(arquivo).exports
     let src = ler(arquivo)
+    // esta prova usa a cota de hoje em qualquer data; a compra pela regra nova está em scripts/test-credito-por-segundo-2612.mjs
+    if (arquivo === 'lib/credits/regraDoCredito2701.ts') { const chave = 'CREDITO_POR_SEGUNDO_2701_LIGADO: boolean = '; assert.equal(src.split(chave + 'true').length, 2); src = src.replace(chave + 'true', chave + 'false') }
     for (const [de, para] of trocas[arquivo] ?? []) { assert.equal(src.split(de).length, 2, `contraprova sem âncora única em ${arquivo}: ${de}`); src = src.replace(de, () => para) }
     const js = ts.transpileModule(src, { fileName: arquivo, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
     const modulo = { exports: {} }
     cache.set(arquivo, modulo)
     new Function('require', 'module', 'exports', js)((id) => {
       if (id in falsos) return falsos[id]
-      if (id.startsWith('@/')) return abrir(['.ts', '.tsx', '/index.ts'].map((x) => id.slice(2) + x).find((x) => existsSync(x)))
+      const interno = id.startsWith('@/') ? id.slice(2) : id.startsWith('.') ? new URL(id, 'file:///' + arquivo).pathname.slice(1) : null
+      if (interno) return abrir(['.ts', '.tsx', '/index.ts'].map((x) => interno + x).find((x) => existsSync(x)))
       return require(id)
     }, modulo, modulo.exports)
     return modulo.exports
@@ -123,6 +130,7 @@ function adminDe(db) {
       const cadeia = {
         select(c) { cols = c; return cadeia },
         eq(c, v) { vals.push(v); onde.push(`${q(c)} = $${vals.length}`); return cadeia },
+        is(c) { onde.push(`${q(c)} is null`); return cadeia },
         in(c, v) { vals.push(v); onde.push(`${q(c)} = any($${vals.length})`); return cadeia },
         order(c) { ordem += `${ordem ? ', ' : ' order by '}${q(c)}`; return cadeia },
         range(a, b) { faixa = ` limit ${b - a + 1} offset ${a}`; return cadeia },
@@ -146,6 +154,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
   await db.exec(EVENTOS)
   await db.exec(`begin; ${sql}; commit;`)
   await db.exec(`begin; ${sql}; commit;`) // de novo: nada muda
+  await db.exec(`${COBRANCAS} begin; ${CREDITO}; commit;`)
   const abrir = carregador({ trocas })
   const { createAppleVerifier } = abrir('lib/payments/apple/verify.ts')
   const { handleSignedTransaction, handleNotification } = abrir('lib/payments/apple/apply.ts')
@@ -159,7 +168,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
   let n = 0
   return {
     db, admin, casa, deps, um,
-    async concede(a, pedido) { const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'; try { return await grantSubscriptionPlan(a, pedido) } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes } },
+    async concede(a, pedido) { const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'; try { return await grantSubscriptionPlan(a, { regra: 'filme', ...pedido }) } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes } },
     async pessoa(patch = {}) {
       const id = uid(1000 + ++n)
       await db.query('insert into auth.users (id, email) values ($1, $2)', [id, `p${n}@example.com`])
@@ -174,7 +183,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
       const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'
       try {
         const c = await um('select * from public.profiles where id = $1', [id])
-        if (trilho === 'dodo') return await renewSubscriptionCredits(admin, { userId: id, tier: 'starter', subscriptionId: c.dodo_subscription_id, subscriptionColumn: 'dodo_subscription_id' })
+        if (trilho === 'dodo') return await renewSubscriptionCredits(admin, { userId: id, tier: 'starter', subscriptionId: c.dodo_subscription_id, subscriptionColumn: 'dodo_subscription_id', regra: 'filme' })
         const { renewalBalance, siteRenewalMark } = abrir('lib/credits/renewalBalance.ts'); const r = renewalBalance(lido ?? c.video_credits, C.starter)
         const { error } = await admin.from('profiles').update({ video_credits: r.balance, is_pro: true, plan: 'starter', cinematic_tokens: 0, ...siteRenewalMark(r.grant) }).eq('id', id).select('id').maybeSingle(); assert.equal(error, null)
       } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes }
@@ -805,7 +814,7 @@ const CONTRAPROVAS = [
   ['reembolso calculado sobre o saldo total', trocaSql('least(coalesce(saldo, 0), g.remaining)', 'least(coalesce(saldo, 0), g.credits)')],
   ['gasto não desconta da cota da Apple', trocaSql('  perform public.apple_spend(p_user, p_spent);', '')],
   ['gasto sai da compra mais nova', trocaSql('sum(a.remaining) over (order by a.n rows', 'sum(a.remaining) over (order by a.n desc rows')],
-  ['renovação do site não diz que renovou', { trocas: { 'lib/credits/renewalBalance.ts': [["process.env.KINEO_APPLE_PURCHASE === 'enabled' ?", 'false ?']] } }],
+  ['renovação do site não diz que renovou', { trocas: { 'lib/credits/renewalBalance.ts': [['applePurchaseEnabled() ?', 'false ?']] } }],
   ['a cota só troca de origem quando o saldo cai', trocaSql('perform public.apple_track(new.id, cota - subiu);', 'if new.video_credits < old.video_credits then perform public.apple_track(new.id, cota - subiu); end if;')],
   ['renovação do site zera toda a origem Apple, até a que sobreviveu', trocaSql('perform public.apple_track(new.id, cota - subiu);', 'perform public.apple_track(new.id, 100000);')],
   ['a volta devolve o que a cota nova já cobriu', trocaSql('set returnable = g.returnable - x.sai', 'set returnable = g.returnable')],

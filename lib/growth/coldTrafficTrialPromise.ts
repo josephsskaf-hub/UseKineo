@@ -1,5 +1,5 @@
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
+import { CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 /**
  * KINEO-SPRINT-FRIO-2026-09-09 r3 — A PROMESSA QUE PAGOU O CLIQUE TEM QUE

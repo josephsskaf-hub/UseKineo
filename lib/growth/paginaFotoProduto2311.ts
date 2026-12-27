@@ -12,8 +12,9 @@ import { ADS_V2_MAX_PHOTOS, ADS_V2_MIN_PHOTOS } from '@/lib/ads/v2ShotLists'
 import { ADS_V2_SCREEN_SECONDS } from '@/lib/ads/v2Screen'
 import { ADS_SAMPLE_LIVE } from '@/lib/ads/sample'
 import { adsPassLive } from '@/lib/ads/offer'
-import { TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
-import { CREATOR_MO, STARTER_MO, STUDIO_MO, formatUsd, planCreditSpendUsd } from '@/lib/marketingPrice'
+import { type CheckoutTier } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, creditosDesde, planCreditSpendUsd } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { CREATOR_MO, STARTER_MO, STUDIO_MO, formatUsd } from '@/lib/marketingPrice'
 
 export const FOTO_PRODUTO_MARK = 'KINEO-CITACOES-FLUXO-D11'
 export const FOTO_PRODUTO_PATH = '/ai-ugc-ads/product-photo-ads'
@@ -110,7 +111,7 @@ export function fotoProdutoCopy(f: FotoProdutoFacts) {
       'With fewer photos than shots, the same photo is reused with a different movement each time.',
     ],
     faqs: [
-      { q: 'How much does one AI product video ad cost on Kineo?', a: `A ${f.seconds[0]}-second ad costs ${f.levels.map((l) => `${l.credits15} credits at the ${l.name} level`).join(', ')}. On the ${ref.name} plan (${ref.month}) that is ${ref.perLevel.map((p) => `${p.usd} (${p.level})`).join(', ')} per ad.${entryLine} (Reviewed ${FOTO_PRODUTO_REVIEWED_ISO}.)` },
+      { q: 'How much does one AI product video ad cost on Kineo?', a: `A ${f.seconds[0]}-second ad costs ${f.levels.map((l) => `${l.credits15} credits at the ${l.name} level`).join(', ')}. On the ${ref.name} plan (${ref.month}) that is ${ref.perLevel.map((p) => `${p.usd} (${p.level})`).join(', ')} per ad.${entryLine} (Reviewed ${FOTO_PRODUTO_REVIEWED_ISO}${creditosDesde(FOTO_PRODUTO_REVIEWED_ISO, 'iso')}.)` },
       { q: 'How many ads does a plan make per month?', a: f.plans.map((p) => `${p.name} (${p.month}, ${p.credits} credits): ${p.perLevel.map((x) => `${x.ads} at ${x.level}`).join(', ')}`).join('. ') + `. These counts are for ${f.seconds[0]}-second ads and assume the credits are not spent on anything else.` },
       { q: 'Do I need to film the product?', a: `No. ${f.minPhotos === 1 ? 'One photo is' : `${f.minPhotos} photos are`} enough to start and you can send up to ${f.maxPhotos}. With fewer photos than shots, the same photo comes back with a different movement, so more angles make a more varied ad.` },
       { q: 'Is the first ad free?', a: sampleLine },

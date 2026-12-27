@@ -66,7 +66,7 @@ function load(rel: string, over: Over, stubs: Stubs, cache = new Map<string, unk
     if (name.startsWith('node:') || name === 'crypto') return require(name)
     let target: string
     if (name.startsWith('@/')) target = resolveAlias(name)
-    else if (name.startsWith('./')) target = path.posix.join(path.posix.dirname(rel), name.slice(2) + '.ts')
+    else if (name.startsWith('.')) target = path.posix.join(path.posix.dirname(rel), name + '.ts')
     else throw new Error(`${rel}: import inesperado ${name}`)
     return load(target, over, stubs, cache)
   }
@@ -93,6 +93,7 @@ function nextServerStub() {
 
 type Row = Record<string, any>
 function supabaseStub(tables: Record<string, Row[]>, log: { writes: Array<[string, string, Row]> }) {
+  for (const p of tables.profiles ?? []) p.credit_rule ??= null // KINEO-CREDITO-POR-SEGUNDO-2612 — a coluna existe no banco, vazia na conta de hoje
   const from = (table: string) => {
     const filters: Array<[string, unknown]> = []
     let op: 'select' | 'update' | 'insert' = 'select'
@@ -120,6 +121,7 @@ function supabaseStub(tables: Record<string, Row[]>, log: { writes: Array<[strin
       update: (p: Row) => { op = 'update'; payload = p; return q },
       insert: (p: Row) => { op = 'insert'; payload = p; return q },
       eq: (k: string, v: unknown) => { filters.push([k, v]); return q },
+      is: (k: string, v: unknown) => { filters.push([k, v]); return q },
       limit: (n: number) => { lim = n; return q },
       maybeSingle: async () => { const r = run(); return { data: Array.isArray(r.data) ? r.data[0] ?? null : r.data, error: r.error } },
       single: async () => { const r = run(); return { data: Array.isArray(r.data) ? r.data[0] ?? null : r.data, error: r.error } },
@@ -463,7 +465,7 @@ async function problems(over: Over = {}): Promise<string[]> {
   const client = src(CLIENT)
   if (/\$\s?\d|\b(9|19|59)\b(\.\d\d)?\s*(\/|a month|per month)/.test(client)) p.push('tela do Starter digita preço literal')
   const server = src(SERVER)
-  if (!/TIER_PRICES\.starter\.usd/.test(server) || !/TIER_CREDITS\.starter/.test(server) || /unit_amount:\s*\d/.test(server)) p.push('troca: preço/cota fora de lib/checkoutPricing (literal?)')
+  if (!/TIER_PRICES\.starter\.usd/.test(server) || !/creditosDoPlano\('starter', /.test(server) || /unit_amount:\s*\d/.test(server)) p.push('troca: preço/cota fora de lib/checkoutPricing (literal?)')
   if (/video_credits/.test(server.slice(server.indexOf('export async function runStarterRescue'), server.indexOf('export type StarterRescueGrantResult')))) p.push('troca: a rota toca video_credits')
   if (/debitVideoCredits|\.rpc\(/.test(server)) p.push('troca: débito/rpc de crédito no módulo da troca')
   const mutating = /\.(update|create|del|cancel|pay|voidInvoice|finalizeInvoice|markUncollectible)\(/
@@ -502,7 +504,7 @@ async function main() {
     ['M18 anula sem a nova paga', SERVER, "  if (!newInvoicePaid) {\n", '  if (false) {\n'],
     ['M19 preço do Creator', SERVER, "  return planSettlementAmountMinor('starter', 'monthly', currency === 'brl' ? 'brl' : 'usd', TIER_PRICES.starter.usd)\n", "  return planSettlementAmountMinor('basic', 'monthly', currency === 'brl' ? 'brl' : 'usd', TIER_PRICES.basic.usd)\n"],
     ['M20 rota dá créditos', SERVER, "  const { error: planError } = await admin.from('profiles').update({ plan: STARTER_RESCUE_TARGET_TIER, is_pro: true }).eq('id', userId)\n", "  const { error: planError } = await admin.from('profiles').update({ plan: STARTER_RESCUE_TARGET_TIER, is_pro: true, video_credits: planCredits }).eq('id', userId)\n"],
-    ['M21 concessão com a cota do plano antigo', SERVER, "  const credits = renewalCreditsForInvoice('starter', input.amountPaid, input.currency)\n", "  const credits = renewalCreditsForInvoice('basic', input.amountPaid, input.currency)\n"],
+    ['M21 concessão com a cota do plano antigo', SERVER, "input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency)", "input.metadata, renewalCreditsForInvoice('basic', input.amountPaid, input.currency)"],
     ['M22 concessão sem idempotência', SERVER, "    if (done?.id === grantKey) return { status: 'already_granted' }\n", ''],
     ['M23 troca ignora bloqueios', SERVER, '  if (blockers.length > 0 || !oldInvoice?.id) {\n', '  if (!oldInvoice?.id) {\n'],
     ['M24 webhook sem o ramo da troca', HOOK, '            if (rescueDecision.grant) {\n', '            if (false) {\n'],

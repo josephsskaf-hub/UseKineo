@@ -6,6 +6,7 @@
 // Gerado do diff b3be388f7..codex/lembrete-checkout-3011 (contexto de 2 linhas); não editar à mão sem regerar.
 // Cada bloco tem de aparecer exatamente uma vez; o resultado é conferido contra o sha256 da base.
 import { createHash } from 'node:crypto'
+import { semCreditoVitrine2612 } from './desfaz-credito-vitrine-2612.mjs' // KINEO-CREDITO-VITRINE-2612 — a camada mais nova sai primeiro
 
 export const MARCA_LEMBRETE_CHECKOUT_2611 = 'checkoutReminderAuthority'
 /** sha256 (LF) de cada rota antes das travas. */
@@ -128,6 +129,7 @@ const BLOCOS = {
 
 /** Desfaz as travas do lembrete. Arquivo sem a marca volta igual (a trava ainda não está nesta árvore). */
 export function desfazLembreteCheckout2611(rel, src) {
+  src = semCreditoVitrine2612(src, rel)
   const blocos = BLOCOS[rel]
   if (!blocos || typeof src !== 'string' || !src.includes(MARCA_LEMBRETE_CHECKOUT_2611)) return src
   let s = src.split(String.fromCharCode(13, 10)).join(String.fromCharCode(10))

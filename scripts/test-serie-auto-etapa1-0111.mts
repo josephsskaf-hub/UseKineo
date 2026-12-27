@@ -135,7 +135,7 @@ const FICHA = [
 const SOURCE = 'Dina, a young explorer named Dina, finds a brass compass that points to lost places. Her robot dog Bolt follows her into the old lighthouse, where the compass starts to glow.'
 function semear(db: FakeDb, opts: { credits: number; email?: string; ficha?: unknown; id?: string }) {
   const id = opts.id ?? 'aaaaaaaa-0000-4000-8000-000000000001'
-  db.tables.profiles = [{ id: 'user-1', email: opts.email ?? FUNDADOR, video_credits: opts.credits }]
+  db.tables.profiles = [{ id: 'user-1', email: opts.email ?? FUNDADOR, video_credits: opts.credits, credit_rule: null }] // KINEO-CREDITO-POR-SEGUNDO-2612: a coluna existe e nasce vazia
   db.tables.serie_auto = [{ id, user_id: 'user-1', status: 'active', theme: 'The Lost Places Compass', engine: 'seedance', duration: 60, language: 'en', weekday: 1, hour_utc: 10, next_run_at: null, ficha: opts.ficha === undefined ? FICHA : opts.ficha, source_script: SOURCE, anchor: null, episodes_delivered: 0, last_episode_seq: 1, last_episode_idea: null, consecutive_skips: 0 }]
   db.tables.serie_auto_episodios = []
   db.tables.events = []
@@ -630,7 +630,7 @@ function filaTravada(db: FakeDb) {
   const casa = db.tables.serie_auto[0]
   casa.next_run_at = iso(Date.UTC(2026, 10, 2, 10, 0))
   for (let i = 0; i < 120; i++) {
-    db.tables.profiles.push({ id: `u-${i}`, email: `cliente${i}@gmail.com`, video_credits: 500 })
+    db.tables.profiles.push({ id: `u-${i}`, email: `cliente${i}@gmail.com`, video_credits: 500, credit_rule: null })
     db.tables.serie_auto.push({ ...casa, id: `bbbbbbbb-0000-4000-8000-${String(i).padStart(12, '0')}`, user_id: `u-${i}`, next_run_at: iso(Date.UTC(2026, 10, 1, 0, i)) })
   }
   return casa

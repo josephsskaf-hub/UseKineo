@@ -13,7 +13,9 @@ mocks['lib/scriptLibrary.ts']={SCRIPT_VERTICAL_SLUGS:[]}
 mocks['components/OrganicCtaLink.tsx']={__esModule:true,default:({children,source,placement,...p})=>React.createElement('a',p,children)}
 mocks['components/seo/PaginaClara.tsx']={PaginaClaraTopo:plain,PaginaClaraCards:plain,PaginaClaraVitrine:plain}
 const crypto="import { createHash } from 'node:crypto'",gh=source('lib/gptHandoff.ts');assert.ok(gh.includes(crypto))
-const deps={'lib/gptHandoff.ts':gh.replace(crypto,"const createHash=()=>{throw Error('Hash outside SSR boundary')}")}
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a base histórica é de antes da regra nova: os dois lados são desenhados na regra dela, em qualquer dia.
+const RULE='lib/credits/regraDaVitrine2612.ts',porFilme=source(RULE).replace('regraDeQuemChega(Date.now())',"'filme'");assert.ok(porFilme.includes("??= 'filme')"),'RULE pin anchor')
+const deps={[RULE]:porFilme,'lib/gptHandoff.ts':gh.replace(crypto,"const createHash=()=>{throw Error('Hash outside SSR boundary')}")}
 // KINEO-CITACOES-PUBLIC-2411: esta prova é da caixa de ideia (CITATION_IDEA_RELEASE). A caixa de filme virou 'public' e tem a
 // própria prova de HTML exato (test-citacoes-filme-2411); aqui ela fica fixada em 'off' para isolar a variável medida.
 const FILM_RELEASE='lib/growth/citationFilmRelease.ts',filmOff=(()=>{const t=source(FILM_RELEASE).replace(/(CITATION_FILM_RELEASE: CitationFilmRelease = )'(?:off|internal|public)'/,"$1'off'");assert.ok(t.includes("CITATION_FILM_RELEASE: CitationFilmRelease = 'off'"),'FILM pin anchor');return t})()

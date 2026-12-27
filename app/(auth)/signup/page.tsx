@@ -41,7 +41,7 @@ import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
 import { MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 // KINEO-LOGIN-MODAL-1410 — a MESMA tela, dentro do modal da home (components/auth/HomeAuthModal.tsx): só o layout muda.
 import { useAuthSurface } from '@/components/auth/AuthSurfaceContext'
-import { swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import { carryCreationHandoff } from '@/lib/creationHandoff'
 import { narrationLanguage } from '@/lib/textLanguage'
 import {

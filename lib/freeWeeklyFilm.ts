@@ -31,6 +31,8 @@ export const FREE_WEEKLY_FILM_QUALITY = 'cinematic_ai' as const
 export const FREE_WEEKLY_FILM_SECONDS = 15
 /** 9 cr hoje (era 7 até KINEO-SEEDANCE-35CR-2026-10-04) — a MESMA função que o cinematic cobra; nunca digitado. */
 export const FREE_WEEKLY_FILM_CREDITS = creditCostForDuration(FREE_WEEKLY_FILM_QUALITY, true, FREE_WEEKLY_FILM_SECONDS)
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — o mesmo filme pela regra da conta (15 na nova); ausente = a de hoje. */
+export const freeWeeklyFilmCredits = (regra?: 'filme' | 'segundo'): number => creditCostForDuration(FREE_WEEKLY_FILM_QUALITY, true, FREE_WEEKLY_FILM_SECONDS, regra)
 export const FREE_WEEKLY_FILM_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 /** Conta sem decisão de trial (trial_status NULL) só entra depois disto — não corre contra o grant do cadastro. */
 export const FREE_WEEKLY_FILM_MIN_ACCOUNT_AGE_MS = 48 * 60 * 60 * 1000
@@ -103,9 +105,9 @@ export function freeWeeklyCountryMatches(input: { firstRead: boolean; firstCount
 }
 
 /** Quanto a recarga soma: completa até o custo de UM filme, nunca além (saldo ≥ 7 → 0). */
-export function freeWeeklyTopUp(balance: number | null | undefined): number {
+export function freeWeeklyTopUp(balance: number | null | undefined, regra?: 'filme' | 'segundo'): number {
   const b = Math.max(0, Math.floor(Number(balance ?? 0) || 0))
-  return Math.max(0, FREE_WEEKLY_FILM_CREDITS - b)
+  return Math.max(0, freeWeeklyFilmCredits(regra) - b)
 }
 
 /**

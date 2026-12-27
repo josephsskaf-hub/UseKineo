@@ -22,7 +22,8 @@ import Link from 'next/link'
 import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { creditosDesde, getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
@@ -253,7 +254,7 @@ export default function BrainrotVideoGeneratorPage() {
             padding: '6px 12px',
           }}
         >
-          Split-screen format guide — updated {UPDATED}
+          Split-screen format guide — updated {UPDATED}{creditosDesde('2026-07')}
         </span>
         <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.8rem)', fontWeight: 900, lineHeight: 1.12, margin: '18px 0 0' }}>
           Brainrot Video Generator
@@ -296,7 +297,7 @@ export default function BrainrotVideoGeneratorPage() {
             placeholder: 'Type one idea, or paste the script you already wrote',
             submit: 'Generate the narrated half →',
             examplesLabel: 'Ideas that survive a 40-second cut',
-            note: 'Your text stays attached through signup. Paste a full script and it is narrated verbatim — it starts free with 10 credits, no card.',
+            note: `Your text stays attached through signup. Paste a full script and it is narrated verbatim — it starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`,
           }}
         />
 

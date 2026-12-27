@@ -42,7 +42,9 @@ import { createClient as createAdminClient, type SupabaseClient } from '@supabas
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { BUSINESS_PRICES, TIER_CREDITS, TIER_PRICES, type CheckoutTier } from '@/lib/checkoutPricing'
+import { BUSINESS_PRICES, TIER_PRICES, type CheckoutTier } from '@/lib/checkoutPricing'
+import { creditosDoPlano, creditosNaRegra, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { PLANS } from '@/lib/pricing'
 // KINEO-TROCA-BUSINESS-2026-10-10 — a regra da troca do Business (cobrança agora, créditos só com a fatura paga).
 import type Stripe from 'stripe'
@@ -172,7 +174,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-type SwitchProfile = { plan?: string | null; stripe_subscription_id?: string | null; paypal_subscription_id?: string | null; video_credits?: number | null }
+type SwitchProfile = { plan?: string | null; stripe_subscription_id?: string | null; paypal_subscription_id?: string | null; video_credits?: number | null; credit_rule?: string | null }
 /**
  * TROCA-SOBE-E-DESCE-2612 — `seenRef`, `seenFrom` e `seenCredits` = a assinatura, o plano de antes e os créditos que a tela mostrou quando a pessoa confirmou. Se já não são esses, nada é feito
  * e a tela pede nova confirmação. Vale para o Business também. `seenCharge` = a cobrança de hoje que ela mostrou, conferida antes de cobrar (businessSwitch).
@@ -187,7 +189,7 @@ function seenChargeOf(value: unknown): SeenCharge | null {
   const c = (value ?? {}) as Partial<SeenCharge>
   return Number.isInteger(c.minor) && typeof c.currency === 'string' && Number.isInteger(c.period_end) && Number.isInteger(c.at) ? (c as SeenCharge) : null
 }
-const SWITCH_COLUMNS = 'plan, stripe_subscription_id, paypal_subscription_id, video_credits'
+const SWITCH_COLUMNS = 'plan, stripe_subscription_id, paypal_subscription_id, video_credits, credit_rule'
 
 /** O que o perfil já decide sozinho, sem a Stripe. null = pode seguir. */
 function refusedByProfile(profile: SwitchProfile | null, { target, wantsBusiness, seenRef }: SwitchRequest): NextResponse | null {
@@ -210,6 +212,10 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
   const onBusiness = planIsBusiness(profile.plan)
   const businessMove = wantsBusiness || onBusiness
   const sub = await stripe.subscriptions.retrieve(subscriptionId, { expand: ['latest_invoice'] }) // TROCA-SOBE-E-DESCE-2612 — a fatura diz se o período de agora já foi cobrado
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — `regra` = a da assinatura, que trocar de plano não muda: o carimbo segue no ...sub.metadata. As cotas e a marca do período são contadas nela, e o que a tela
+  // promete sai na unidade da conta, como entra. Sem ler a regra da conta, nada é pedido à Stripe.
+  const regra = lerRegraDoCredito(sub.metadata?.credit_rule), naConta = regraGravada(profile.credit_rule)
+  if (!naConta) return NextResponse.json({ error: 'try_again' }, { status: 503 })
   if (sub.metadata?.supabase_user_id && sub.metadata.supabase_user_id !== user.id) {
     return NextResponse.json({ error: 'not_owner' }, { status: 403 })
   }
@@ -229,9 +235,9 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
   // à Stripe, porque outro pedido trocaria o número que aquela fatura ainda vai dar.
   const parada = stoppedSwitch(sub, currentTier)
   // TROCA-SOBE-E-DESCE-2612 — o que a troca parada ainda deve à conta, o que a troca pedida dá a partir dela, e a marca que ela deixa na assinatura. A prévia e a troca dizem o mesmo número.
-  const porDar = parada && currentTier ? creditosDaTrocaParada(sub, TIER_CREDITS[currentTier], TIER_CREDITS[parada]) : 0
-  const { creditos, marca } = creditosDaTroca(sub, TIER_CREDITS[parada ?? currentTier ?? target], TIER_CREDITS[target])
-  const prometidos = porDar + creditos
+  const porDar = parada && currentTier ? creditosDaTrocaParada(sub, creditosDoPlano(currentTier, regra), creditosDoPlano(parada, regra)) : 0
+  const { creditos, marca } = creditosDaTroca(sub, creditosDoPlano(parada ?? currentTier ?? target, regra), creditosDoPlano(target, regra))
+  const prometidos = creditosNaRegra(porDar, regra, naConta) + creditosNaRegra(creditos, regra, naConta)
   const mudou = (input.resumeOnly && parada !== target) || (input.seenFrom !== null && input.seenFrom !== anyTierOfPlan(profile.plan)) || (input.seenCredits !== null && input.seenCredits !== prometidos)
   if ((mudou && !wantsPreview) || (parada === BUSINESS_TIER && !wantsBusiness)) return NextResponse.json({ error: 'confirm_again' }, { status: 409 })
   if (parada === BUSINESS_TIER) {
@@ -245,7 +251,7 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
     }
   }
   if (admin && parada) {
-    const conta = await followStripe(admin, { user, subscriptionId, profile, status: sub.status, from: currentTier, to: parada, credits: parada === BUSINESS_TIER ? 0 : porDar, writeUntil, resumed: true })
+    const conta = await followStripe(admin, { user, subscriptionId, profile, status: sub.status, from: currentTier, to: parada, credits: parada === BUSINESS_TIER ? 0 : porDar, soldBy: regra, writeUntil, resumed: true })
     if (typeof conta === 'string') return notWritten(conta, parada)
     if (parada === target) return NextResponse.json({ ok: true, tier: target, plan: conta.plan, credits: conta.credits, trialing: sub.status === 'trialing' })
     profile = { ...profile, plan: conta.plan, video_credits: conta.credits }
@@ -283,6 +289,7 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
       seenCharge: input.seenCharge,
       creditsBefore: Number(profile.video_credits ?? 0),
       planBefore: String(profile.plan ?? ''),
+      naConta, // KINEO-CREDITO-POR-SEGUNDO-2612
       ownScheduleId,
     })
   }
@@ -291,7 +298,7 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
     const antes = tierOfPlan(profile.plan)
     return NextResponse.json({
       ok: true, preview: true, from: antes, to: target, trialing,
-      direction: antes && TIER_CREDITS[target] < TIER_CREDITS[antes] ? 'downgrade' : 'upgrade',
+      direction: antes && creditosDoPlano(target, regra) < creditosDoPlano(antes, regra) ? 'downgrade' : 'upgrade',
       credits_today: prometidos,
       credits_now: Number(profile.video_credits ?? 0),
     })
@@ -319,7 +326,7 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
       metadata: {
         ...sub.metadata,
         tier: target,
-        plan_credits: String(TIER_CREDITS[target]),
+        plan_credits: String(creditosDoPlano(target, regra)),
         plan_changed_from: currentTier ?? 'unknown',
         plan_changed_at: new Date().toISOString(),
         ...marca,
@@ -333,7 +340,7 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
   }
 
   // Perfil: plano na hora; créditos sobem só até a cota do plano novo neste período. Sem a conta gravada a resposta não é de sucesso: o próximo clique termina o que faltou.
-  const conta = await followStripe(admin, { user, subscriptionId, profile, status: sub.status, from: currentTier, to: target, credits: creditos, writeUntil })
+  const conta = await followStripe(admin, { user, subscriptionId, profile, status: sub.status, from: currentTier, to: target, credits: creditos, soldBy: regra, writeUntil })
   if (typeof conta === 'string') return notWritten(conta, target)
   return NextResponse.json({ ok: true, tier: target, plan: conta.plan, credits: conta.credits, trialing })
 }
@@ -356,6 +363,7 @@ function stoppedSwitch(sub: Stripe.Subscription, currentTier: CheckoutTier | nul
  * TROCA-DE-PLANO-SALDO-2612 — a conta acompanha o plano que a Stripe já tem. Os créditos da troca (`credits`) são contados uma vez, antes de a Stripe trocar, e ficam escritos nela; aqui entram
  * sobre o saldo de AGORA: a Stripe leva segundos para responder, e nesse meio tempo um filme pode ser cobrado ou devolvido. A gravação só vale enquanto a conta está naquele plano, naquela
  * assinatura e com o saldo que acabou de ser lido; saldo que mudou é lido de novo, plano ou assinatura que mudou para tudo.
+ * KINEO-CREDITO-POR-SEGUNDO-2612 — os créditos são contados na regra com que a assinatura foi vendida (`soldBy`), e entram na unidade da conta.
  */
 async function followStripe(admin: SupabaseClient, input: {
   user: { id: string }
@@ -365,27 +373,32 @@ async function followStripe(admin: SupabaseClient, input: {
   from: CheckoutTier | null
   to: AnyTier
   credits: number
+  soldBy: RegraDoCredito
   /** TROCA-SOBE-E-DESCE-2612 — até quando a reserva desta troca ainda é dela. */
   writeUntil: number
   resumed?: boolean
 }): Promise<{ plan: string; credits: number } | NotWritten> {
-  const { user, profile, from, to, credits: delta } = input
+  const { user, profile, from, to, soldBy } = input
   const trialing = input.status === 'trialing'
   const plan = trialing ? `${to}_trial` : to
   let before = Number(profile.video_credits ?? 0)
+  let delta = 0
   let motivo: string | null = 'not tried'
   let outra = false
   for (let volta = 1, tentou = false; volta <= 5 && motivo; volta++) {
     if (volta > 1) await new Promise((pronto) => setTimeout(pronto, 100 * volta))
-    const { data: agora, error } = await admin.from('profiles').select('plan, stripe_subscription_id, video_credits').eq('id', user.id).maybeSingle()
+    const { data: agora, error } = await admin.from('profiles').select('plan, stripe_subscription_id, video_credits, credit_rule').eq('id', user.id).maybeSingle()
     if (error || !agora) { motivo = error?.message ?? 'profile row missing'; continue }
     before = Number(agora.video_credits ?? 0)
     if (tentou && agora.plan === plan && agora.stripe_subscription_id === input.subscriptionId) { before -= delta; motivo = null; break } // a gravação de antes entrou, e só a resposta dela se perdeu
     if (agora.plan !== profile.plan || agora.stripe_subscription_id !== input.subscriptionId) { motivo = 'the account changed during the switch'; outra = agora.stripe_subscription_id !== input.subscriptionId; break }
     if (Date.now() > input.writeUntil) { motivo = 'the reservation of this switch expired'; break }
+    const naConta = regraGravada(agora.credit_rule)
+    if (!naConta) { motivo = 'the credit rule of the account could not be read'; continue }
+    delta = creditosNaRegra(input.credits, soldBy, naConta)
     const { data: gravada, error: recusa } = await sobreOLido(
       admin.from('profiles').update({ plan, is_pro: true, ...(delta > 0 ? { video_credits: before + delta } : {}) }).eq('id', user.id),
-      { plan: agora.plan, stripe_subscription_id: agora.stripe_subscription_id, ...(delta > 0 ? { video_credits: agora.video_credits } : {}) },
+      { plan: agora.plan, stripe_subscription_id: agora.stripe_subscription_id, ...(delta > 0 ? { video_credits: agora.video_credits, credit_rule: agora.credit_rule } : {}) },
     ).select('id').maybeSingle()
     motivo = gravada?.id ? null : recusa?.message ?? 'the account kept changing'
     tentou = Boolean(recusa)
@@ -446,6 +459,8 @@ async function businessSwitch(input: {
   seenCharge: SeenCharge | null
   creditsBefore: number
   planBefore: string
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra da conta: o que a tela promete sai na unidade em que o crédito entra. */
+  naConta: RegraDoCredito
   /** Descida já agendada (Schedule nosso, ativo): a nova descida reescreve as fases dele em vez de criar outro. */
   ownScheduleId: string | null
 }): Promise<NextResponse> {
@@ -458,14 +473,15 @@ async function businessSwitch(input: {
   if (currency !== 'usd' && currency !== 'brl') return NextResponse.json({ error: 'currency_needs_support', currency }, { status: 409 })
   const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id ?? null
   const nowMs = Date.now()
+  const regra = lerRegraDoCredito(sub.metadata?.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612
 
   if (direction === 'upgrade') {
     const from = input.currentTier as CheckoutTier
     // A cobrança é AGORA, no cartão salvo: assinatura que não cobra sozinha não tem como cumprir a regra.
     if (sub.collection_method !== 'charge_automatically') return NextResponse.json({ error: 'payment_needs_support' }, { status: 409 })
     const amountMinor = planSettlementAmountMinor(BUSINESS_TIER, 'monthly', currency, BUSINESS_PRICES.usd)
-    const troca = creditosDaTroca(sub, TIER_CREDITS[from], TIER_CREDITS[BUSINESS_TIER]) // TROCA-SOBE-E-DESCE-2612 — a mesma conta: o que já entrou neste período não entra de novo
-    const creditsPending = troca.creditos
+    const troca = creditosDaTroca(sub, creditosDoPlano(from, regra), creditosDoPlano(BUSINESS_TIER, regra)) // TROCA-SOBE-E-DESCE-2612 — a mesma conta: o que já entrou neste período não entra de novo
+    const creditsPending = creditosNaRegra(troca.creditos, regra, input.naConta)
     // TROCA-SOBE-E-DESCE-2612 — a conta do rateio é a da Stripe num instante (`at`). A prévia a mostra; a confirmação a traz de volta, e aqui ela é refeita no mesmo instante antes de cobrar. Moeda,
     // período ou valor que não são mais os que a pessoa leu pedem outra confirmação, e nada é cobrado. A cobrança sai nesse mesmo instante: é a mesma, ao centavo.
     const seen = input.preview ? null : input.seenCharge
@@ -588,7 +604,7 @@ async function businessSwitch(input: {
       ok: true, preview: true, direction, from: BUSINESS_TIER, to: target, currency,
       charged_now_minor: 0,
       monthly_minor: amountMinor,
-      credits_per_month: TIER_CREDITS[target],
+      credits_per_month: creditosNaRegra(creditosDoPlano(target, regra), regra, input.naConta),
       credits_now: input.creditsBefore,
       effective_at: effectiveAt,
     })
@@ -621,7 +637,7 @@ async function businessSwitch(input: {
         currency,
         productId,
         unitAmount: amountMinor,
-        phaseMetadata: businessDowngradePhaseMetadata(target, effectiveAt, new Date(nowMs).toISOString()),
+        phaseMetadata: businessDowngradePhaseMetadata(target, effectiveAt, new Date(nowMs).toISOString(), regra),
       }),
     })
   } catch (e) {

@@ -1,7 +1,8 @@
 import { standardFilmFaq0212 } from '@/lib/seo/standardFilmFaq0212'
 import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch'
 import { H3_TURBO_PAGE } from '@/lib/growth/h3TurboPage'
-import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
+import { STARTER_MONTH } from '@/lib/marketingPrice'
+import { STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 
 export const RUNWAY_REVIEWED_ON = '2026-11-10'

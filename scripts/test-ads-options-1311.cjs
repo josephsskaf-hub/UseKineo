@@ -38,6 +38,7 @@ function fixture({ moldura = false, source, busy = '' } = {}) {
     react: fakeReact,
     'react-dom': { createPortal: tree => tree },
     '@/components/Kling4PaidNotice': { useKling4PaidAvailability: () => null },
+    '@/lib/credits/regraNaTela2701': { useCreditosDosPlanos: () => loader()('lib/checkoutPricing').TIER_CREDITS }, // KINEO-CREDITO-VITRINE-2612
     '@/lib/ads/uploadFootage': { AdsUploadError: FixtureUploadError, uploadFootage: forbidden('upload') },
     '@/lib/oneTimeItem': { ONE_TIME_ITEMS_LIVE: false },
     '@/components/OneTimeItemOffer': { __esModule: true, default: () => null },

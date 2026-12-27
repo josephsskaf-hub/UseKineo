@@ -3,13 +3,14 @@
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { creditsPerReferenceVideo } from '@/lib/marketingPrice'
 import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export interface ContaDeFilmes { padrao60: number; kling60: number; kling15: number }
 
-export function contaDeFilmes(credits: number): ContaDeFilmes {
+export function contaDeFilmes(credits: number, regra?: RegraDoCredito): ContaDeFilmes {
   const n = Number.isFinite(credits) ? Math.max(0, credits) : 0
   return {
-    padrao60: Math.floor(n / creditsPerReferenceVideo('cinematic_ai')),
+    padrao60: Math.floor(n / creditsPerReferenceVideo('cinematic_ai', regra)),
     kling60: Math.floor(n / kling4PaidCredits(60)),
     kling15: Math.floor(n / kling4PaidCredits(15)),
   }
@@ -23,11 +24,11 @@ export const TAMANHO_DE_ENTRADA: TamanhoDoFilme = 15
 export const TAMANHO_ESCOLHIDO_EVENTO = 'pricing_film_length_selected'
 
 /** Quantos créditos custa um filme padrão deste tamanho: o mesmo número que o servidor cobra. */
-export function creditosPorFilme(segundos: TamanhoDoFilme): number {
-  return creditCostForDuration('cinematic_ai', true, segundos)
+export function creditosPorFilme(segundos: TamanhoDoFilme, regra?: RegraDoCredito): number {
+  return creditCostForDuration('cinematic_ai', true, segundos, regra)
 }
 /** Quantos filmes padrão deste tamanho cabem nos créditos do mês. */
-export function filmesPorTamanho(credits: number, segundos: TamanhoDoFilme): number {
+export function filmesPorTamanho(credits: number, segundos: TamanhoDoFilme, regra?: RegraDoCredito): number {
   const n = Number.isFinite(credits) ? Math.max(0, credits) : 0
-  return Math.floor(n / creditosPorFilme(segundos))
+  return Math.floor(n / creditosPorFilme(segundos, regra))
 }

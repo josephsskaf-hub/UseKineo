@@ -40,6 +40,7 @@ import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as nodeCrypto from 'node:crypto'
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { rpcDaRegra } from './test-support/regra-no-banco-2612.mjs' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const nodeRequire = createRequire(join(root, 'package.json'))
@@ -161,6 +162,7 @@ function makeWorld({ stubs, transforms = {}, globals }) {
   function load(rel) {
     const hit = cache.get(rel)
     if (hit) return hit.exports
+    if (rel.endsWith('.json')) return JSON.parse(read(rel))
     let src = read(rel)
     for (const t of transforms[rel] ?? []) {
       const before = src
@@ -266,6 +268,7 @@ function makeDb() {
     contains(c, o) { this.filters.push((r) => containsJson(r[c], o)); return this }
     gte(c, v) { this.filters.push((r) => String(getPath(r, c) ?? '') >= String(v)); return this }
     lte(c, v) { this.filters.push((r) => String(getPath(r, c) ?? '') <= String(v)); return this }
+    lt(c, v) { this.filters.push((r) => getPath(r, c) !== null && String(getPath(r, c)) < String(v)); return this }
     order() { return this }
     limit(n) { this.lim = n; return this }
     single() { this.mode = 'single'; return this }
@@ -320,7 +323,7 @@ function makeDb() {
   const profileDefaults = (id, email) => ({
     id, email, video_credits: 0, free_ai_generate_used: false, plan: 'free', is_pro: false, has_paid: false,
     stripe_customer_id: null, stripe_subscription_id: null, paypal_subscription_id: null, affiliate_id: null,
-    trial_status: null, trial_credits_granted: 0, trial_credits_used: 0, cinematic_tokens: 0, offer290_used: false,
+    trial_status: null, trial_credits_granted: 0, trial_credits_used: 0, cinematic_tokens: 0, offer290_used: false, credit_rule: null,
   })
   const db = {
     tables,
@@ -329,6 +332,7 @@ function makeDb() {
     takeFailure,
     fail(table, op, error, times = 1, match = null) { failures.push({ table, op, error, remaining: times, match }) },
     from: (t) => new Query(t),
+    rpc: rpcDaRegra(() => T('profiles'), () => T('events'), () => T('stripe_events')), // KINEO-CREDITO-POR-SEGUNDO-2612
     rows: (t) => T(t),
     auth: {
       users: authUsers,
@@ -774,7 +778,7 @@ function makeEnv({ live = true, welcomeLive = false, checkoutPostMode = 'off', t
       },
       paidAmountLabel: (amount, currency) => `${(Number(amount) / 100).toFixed(2)} ${String(currency).toUpperCase()}`,
     },
-    '@/lib/reverseTrial': { REVERSE_TRIAL_ENABLED: true, TRIAL_GRANT_CREDITS: 25, maybeActivateReverseTrial: async () => ({ activated: false }) },
+    '@/lib/reverseTrial': { REVERSE_TRIAL_ENABLED: true, TRIAL_GRANT_CREDITS: 25, maybeActivateReverseTrial: async () => ({ activated: false }), trialUiState: () => ({ phase: null, creditsUsedForDisplay: 0 }) },
     '@/lib/email/quota': { recordEmailSend: async () => {}, recordResendResponse: async () => {} },
     // Só a /auth/callback usa estes (cookies do pedido, impressão digital do trial, afiliado do cadastro).
     'next/headers': {
@@ -921,6 +925,11 @@ const creates = (env) => env.stripe.calls.filter((c) => c.op === 'checkout.sessi
 if (process.argv.includes('--episodio-1212')) {
   const { testEpisodeCheckout } = await import('./test-support/episode-checkout-1212.mjs')
   await testEpisodeCheckout({ makeEnv, newBrowser, creates, fakeReq, requestBrowser, ORIGIN })
+  process.exit(0)
+}
+if (process.argv.includes('--credito-por-segundo-2612')) {
+  const { testCreditoPorSegundo } = await import('./test-support/caixa-credito-2612.mjs')
+  await testCreditoPorSegundo({ makeEnv, newBrowser, creates, lastCreate, deliver, checkoutGet, sessionIdFromLocation, guestPurchase, requestBrowser, fakeReq, ORIGIN })
   process.exit(0)
 }
 if (process.argv.includes('--portao-igual-1012')) {

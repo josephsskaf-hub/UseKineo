@@ -91,7 +91,8 @@ export function withCheckoutClickMark(url: string): string {
 /**
  * O formulário nativo confirma a seleção na URL atual. Telemetria é opcional.
  */
-export function checkoutGateHtml(reason: string, plan?: { name?: string; reference?: string; season?: true }): string {
+// KINEO-CREDITO-POR-SEGUNDO-2612 — `conta` = o que o plano dá hoje e o endereço com que o botão segue (checkoutConta2612.ts). Ausente = a página de sempre.
+export function checkoutGateHtml(reason: string, plan?: { name?: string; reference?: string; season?: true }, conta?: { linha: string; endereco: string }): string {
   const safeReason = reason.replace(/[^a-z0-9_.-]/gi, '').slice(0, 40)
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -109,8 +110,9 @@ h1{font-size:1.65rem;letter-spacing:-.035em}p{color:var(--muted)}button{width:10
 ` : ''}
 </style></head><body><main>
 ${plan ? `<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="#2997ff" transform="translate(5.676671 -5.410644) scale(0.039116)" d="M513.672,502.93L370.117,905.274L275.391,905.274L378.418,616.211L14.16,616.211L14.16,592.285L159.18,189.453L253.906,189.453L149.414,479.004L513.672,479.004Z"/></svg>Kineo</div><h1>${plan.name ?? 'Secure checkout'}</h1>${plan.reference ? `<p>${plan.reference} Stripe confirms your currency and final total.</p>` : ''}` : '<h1>Continue to secure checkout</h1>'}
-<p>${plan?.season ? 'You’ll finish on Stripe. One payment, no subscription.' : 'You’ll finish on Stripe — no account needed. Your account is created after payment.'}</p>
-<form id="kineo-checkout-form" method="post">
+${conta ? `<p>${conta.linha}</p>
+` : ''}<p>${plan?.season ? 'You’ll finish on Stripe. One payment, no subscription.' : 'You’ll finish on Stripe — no account needed. Your account is created after payment.'}</p>
+<form id="kineo-checkout-form" method="post"${conta ? ` action="${conta.endereco}"` : ''}>
 <input type="hidden" name="checkout_confirm" value="1">
 <button id="kineo-checkout-continue" type="submit">${plan ? 'Continue to Stripe' : 'Continue to secure checkout'}</button>
 </form>

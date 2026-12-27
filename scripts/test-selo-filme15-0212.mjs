@@ -125,7 +125,7 @@ function renderInvite(mode, expression) {
   const { publicStandardShortFilmLabel } = load('lib/create/publicFilmControls1112.ts')
   const { describeSeedanceMix } = load(marketing)
   // Execute the mounted referral description's real expression using the real price ruler.
-  return new Function('describeSeedanceMix', 'publicStandardShortFilmLabel', 'return ' + expression)(describeSeedanceMix, publicStandardShortFilmLabel)
+  return new Function('describeSeedanceMix', 'publicStandardShortFilmLabel', 'regraDaConta', 'return ' + expression)(describeSeedanceMix, publicStandardShortFilmLabel, 'filme')
 }
 for (const mode of ['off', 'internal']) assert.equal(renderInvite(mode, invite), renderInvite(mode, 'describeSeedanceMix(30)'))
 const withPublicLabel = renderInvite('public', invite)

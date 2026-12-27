@@ -100,8 +100,11 @@ for (const [from, to] of [
 // base, using real content and CSS. Null tracker must add zero visible markup.
 const component = 'components/GuiaIaPage.tsx'
 const baseSource = execFileSync('git', ['show', 'dc39b556126392a802116bb3f43f8ea65b5542a6:' + component], { encoding: 'utf8' })
-const before = offlineModules({ replacements: { [component]: baseSource } })
-const after = offlineModules()
+// KINEO-CREDITO-POR-SEGUNDO-2612 — the base predates the per-second rule: both sides are drawn with the rule of the base, on any day.
+const rule = 'lib/credits/regraDaVitrine2612.ts', perFilm = fs.readFileSync(rule, 'utf8').replace('regraDeQuemChega(Date.now())', "'filme'")
+assert.ok(perFilm.includes("??= 'filme')"), 'rule pin anchor')
+const before = offlineModules({ replacements: { [component]: baseSource, [rule]: perFilm } })
+const after = offlineModules({ replacements: { [rule]: perFilm } })
 const guides = after('lib/growth/guiasIa1610.ts').GUIAS_IA
 const paths = after('lib/seo/guiasIa1610Paths.ts').GUIAS_IA_PATHS
 assert.equal(paths.length, 8)

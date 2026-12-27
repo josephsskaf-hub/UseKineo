@@ -2,7 +2,7 @@
 // tabela por cartão + as 3 do "Compare what each engine costs", cada uma atrás de um clique diferente). Cada número sai de
 // planValueForPage(TIER_CREDITS[plano]), a mesma conta que o cartão usava; nada digitado. Mora fora da PricingClient de propósito:
 // a página de preços não monta tabela própria desde KINEO-PRECOS-LIMPEZA-1510 (guardião test-pricing-diz-a-verdade-2026-09-27).
-import { TIER_CREDITS } from '@/lib/checkoutPricing'
+import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { planValueForPage } from '@/components/pricing/PlanValueStage'
 import { useNaLingua } from '@/components/NaLingua'
@@ -17,7 +17,8 @@ export const CREDITOS_POR_MOTOR_CSS = `.pricing-engines{max-width:760px;margin:1
 
 export default function CreditosPorMotor() {
   const naLingua = useNaLingua()
-  const planos = PLANOS.map((p) => ({ ...p, value: planValueForPage(TIER_CREDITS[p.tier]) }))
+  const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos()
+  const planos = PLANOS.map((p) => ({ ...p, value: planValueForPage(TIER_CREDITS[p.tier], regra) }))
   const tabela = (kind: 'films' | 'clips', titulo: string) => {
     const motores: Array<{ key: string; label: string; seconds: number }> = []
     for (const p of planos) for (const x of p.value[kind]) {
@@ -47,7 +48,7 @@ export default function CreditosPorMotor() {
     <div className="pricing-engines-body" data-pricing-engines-body>
       {tabela('films', 'Narrated films a month, by engine')}
       {tabela('clips', 'Single AI clips a month, by engine')}
-      <p>Each count assumes you spend the whole month of credits on that engine. Films and clips share one balance. A 15-second standard film costs {creditCostForDuration('cinematic_ai', true, 15)} credits.</p>
+      <p>Each count assumes you spend the whole month of credits on that engine. Films and clips share one balance. A 15-second standard film costs {creditCostForDuration('cinematic_ai', true, 15, regra)} credits.</p>
     </div>
   )
 }

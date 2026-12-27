@@ -28,6 +28,7 @@ import { contarDia, type DiaDoPublico, type PousoDoDia, type Publico, type Visit
 import { montarPrimeiros, SINAIS_DO_PRIMEIRO, type PrimeiroPago, type SinalDoCliente } from './primeiroPago'
 import { JANELA_EM_VOO_MS } from '@/lib/renders/emVoo0912'
 import { deSaida2512, SAIDA_DESFEITA_2512, SAIDA_MARCADA_2512, type AvisoDeSaida } from '@/lib/billing/saidaMarcada2512'
+import { AVISOS_DE_DUAS_2612, COLUNAS_DE_DUAS_2612, comDuasAssinaturas2612, type AvisoDeDuas } from '@/lib/billing/duasAssinaturas2612'
 
 const route = '/api/admin/painel'
 const iso = (quando: number) => new Date(quando).toISOString()
@@ -129,7 +130,7 @@ async function ultimosFilmes(db: SupabaseClient, filmes: Filme[]): Promise<Map<s
 }
 
 export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promise<Dinheiro> {
-  const [{ data: perfis }, cortesias, pagos, vendas, { data: recusas }, { data: avisos }] = await Promise.all([
+  const [{ data: perfis }, cortesias, pagos, vendas, { data: recusas }, { data: avisos }, { data: pares }] = await Promise.all([
     readAll<{ id: string; email: string | null; plan: string | null; plan_expires_at: string | null; stripe_subscription_id?: string | null }>(() => db.from('profiles')
       .select('id,email,plan,plan_expires_at,stripe_subscription_id').not('plan', 'is', null).neq('plan', 'free'), { route, table: 'profiles' }),
     loadActiveCourtesyGrants(db, route), lerPagos(db), vendasNovas(db),
@@ -138,6 +139,8 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
     // SAIDA-MARCADA-2512 — um plano anual pode marcar a saída com quase um ano de antecedência.
     readAll<AvisoDeSaida>(() => db.from('events').select('id,name,user_id,created_at,ref:metadata->>subscription_ref,stripe_em:metadata->>stripe_at,fim:metadata->>ends_at,motivo:metadata->>feedback,texto:metadata->>comment')
       .in('name', [SAIDA_MARCADA_2512, SAIDA_DESFEITA_2512]).gte('created_at', iso(inicioDaJanela(agora, 400))), { route, table: 'events' }),
+    // DUAS-ASSINATURAS-2612
+    readAll<AvisoDeDuas>(() => db.from('events').select(COLUNAS_DE_DUAS_2612).in('name', [...AVISOS_DE_DUAS_2612]).gte('created_at', iso(inicioDaJanela(agora, 400))), { route, table: 'events' }),
   ])
   const pagoPor = paidMonthlyUsdByUser(pagos)
   // Mesma regra de assinante do painel completo (computeCeoData): paga agora, não é piloto e não venceu.
@@ -149,7 +152,8 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
   const emDia = assinantes.filter(p => !recusados.has(p.id)), atrasados = assinantes.filter(p => recusados.has(p.id))
   const marcaram = deSaida2512(avisos ?? [], agora, new Map(emDia.map(p => [p.id, p.stripe_subscription_id]))), deSaida = emDia.filter(p => marcaram.has(p.id)) // SAIDA-MARCADA-2512
   const saindo = deSaida.map(p => ({ quem: p.id, plano: normalizePlan(p.plan), mensal: soma([p]), ...marcaram.get(p.id)! })).sort((a, b) => (a.fim ?? '9').localeCompare(b.fim ?? '9'))
-  return { mensal: soma(emDia), assinantes: emDia.length, recusados: atrasados.length, mensalRecusado: soma(atrasados), saindo, mensalSaindo: soma(deSaida), ...vendasRecentes(agora, vendas) }
+  return { mensal: soma(emDia), assinantes: emDia.length, recusados: atrasados.length, mensalRecusado: soma(atrasados), saindo, mensalSaindo: soma(deSaida),
+    duas: comDuasAssinaturas2612(pares ?? [], new Map((perfis ?? []).map(p => [p.id, p.stripe_subscription_id]))), ...vendasRecentes(agora, vendas) }
 }
 
 export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promise<Caminho> {

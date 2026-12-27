@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { formatCheckoutMoney, hasIntroOffer, type PriceRegion } from '@/lib/checkoutPricing'
 import { formatSettlementMoney, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { starterMonthlyTerms } from '@/lib/offers/continuationCreditModal'
+import { regraDeQuemChega } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   MONTHLY_FIRST_MONTH_3H_LIVE, MONTHLY_FIRST_MONTH_COUPON_ID, monthlyFirstMonthCouponAccepts,
   monthlyFirstMonthDecision, monthlyFirstMonthMinor, monthlyFirstMonthUsedBy,
@@ -21,7 +22,7 @@ export async function episodeStarterQuote(db: Pick<SupabaseClient, 'from'>, user
   if (error || !profile || profile.plan !== 'free' || profile.has_paid !== false ||
       profile.is_pro === true || profile.stripe_subscription_id || profile.paypal_subscription_id || profile.paddle_subscription_id || hasIntroOffer('starter', 'usd', region)) return null
 
-  const terms = starterMonthlyTerms(currency, region)
+  const terms = starterMonthlyTerms(currency, region, regraDeQuemChega(Date.now())) // KINEO-CREDITO-POR-SEGUNDO-2612 — quem lê este preço ainda vai comprar
   const quote: EpisodeStarterQuote = { actor: user.id, regular: terms.label, firstCredits: terms.firstCredits,
     renewalCredits: terms.renewalCredits, promo: null, nowMs: Date.now(), endsAtMs: null }
   const window = monthlyFirstMonthDecision({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn: true, isAnnual: false,

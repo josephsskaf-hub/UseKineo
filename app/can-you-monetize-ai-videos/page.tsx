@@ -9,7 +9,8 @@
 
 import type { Metadata } from 'next'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { creditosDesde, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import OriginalityRecipeBuilder from './OriginalityRecipeBuilder'
 // KINEO-BING-SEO-1510 — "does youtube pay for ai generated videos": 152 impressões no Bing em 3 meses, 0 cliques, posição
 // 7,2. O título perguntava outra coisa ("Can You Monetize…") e a description tinha 249 caracteres (o Bing corta em 160).
@@ -191,7 +192,7 @@ export default function CanYouMonetizeAiVideosPage() {
             margin: '0 0 12px',
           }}
         >
-          YouTube policy explainer — updated {LAST_UPDATED}
+          YouTube policy explainer — updated {LAST_UPDATED}{creditosDesde('2026-10-15')}
         </p>
         {/* KINEO-BING-SEO-1510 — a resposta direta em 3 frases, das páginas oficiais do YouTube (fontes com data no fim). */}
         <section data-kineo="bing-seo-1510-answer" style={{ ...CARD, padding: '18px 20px', margin: '0 0 22px', borderColor: ACCENT }}>
@@ -463,7 +464,7 @@ export default function CanYouMonetizeAiVideosPage() {
           This page is a general explainer, not legal or financial advice, and is not affiliated
           with or endorsed by YouTube or Google. YouTube’s monetization and disclosure
           policies can change at any time — always confirm current requirements on YouTube’s
-          official Help Center. Last updated {LAST_UPDATED}.
+          official Help Center. Last updated {LAST_UPDATED}{creditosDesde('2026-10-15')}.
         </p>
       </div>
     </main>

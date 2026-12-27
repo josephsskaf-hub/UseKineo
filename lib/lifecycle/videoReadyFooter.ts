@@ -32,6 +32,7 @@ import { trialEntryFeeLabel, trialMonthlyAfterLabel } from '@/lib/lifecycle/tria
 import { filmsPerPlan, filmNoun, sanitizeFilmCost } from '@/lib/lifecycle/trialFilmPlans'
 import { buildSeriesContinuationEmailUrl, normalizeSeriesSeed, type SeriesContinuationSource } from '@/lib/seriesContinuation'
 import { SEEDANCE_SHORT_FILM_CREDITS, videosForCredits } from '@/lib/marketingPrice'
+import type { VendaDoFilme } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
 // sprint16h-e W (27/09/2026) — Studio Ads no rodape do assinante: a lista de
 // planos e a MESMA do portao (lib/ads/access.ts), o interruptor e o custo vem
 // de lib/ads/offer.ts e os segundos do menor modelo de lib/ads/models.ts.
@@ -77,6 +78,9 @@ export interface VideoReadyFooterInput {
    * tem Studio Ads. `null`/ausente = nao sabemos = sem linha (falha fechada).
    */
   plan?: string | null
+  /** KINEO-CREDITO-VITRINE-2612 — os números pela regra do crédito (numerosDoRodape). Ausentes = a conta de hoje. */
+  venda?: VendaDoFilme
+  proximoFilme?: number
 }
 
 export interface VideoReadyFooter {
@@ -139,13 +143,13 @@ function starterPrice(): string {
 }
 
 /** Copy de hoje, com o numero certo (videosForCredits) — o controle. */
-function genericPlanHtml(appUrl: string): string {
-  return `<p style="color:#64748b;font-size:12px;margin:24px 0 0">Want a clean export and ${videosForCredits(TIER_CREDITS.starter, 'fast')} more Fast Shorts this month? <a href="${esc(pricingUrl(appUrl, 'video_ready_plan_generic'))}" style="color:#2997ff;">Starter is ${starterPrice()}/month &rarr;</a></p>`
+function genericPlanHtml(appUrl: string, venda?: VendaDoFilme): string {
+  return `<p style="color:#64748b;font-size:12px;margin:24px 0 0">Want a clean export and ${videosForCredits((venda?.creditos ?? TIER_CREDITS).starter, 'fast')} more Fast Shorts this month? <a href="${esc(pricingUrl(appUrl, 'video_ready_plan_generic'))}" style="color:#2997ff;">Starter is ${starterPrice()}/month &rarr;</a></p>`
 }
 
 /** Plano medido em filmes COMO ESTE. null quando nenhum plano compra >= 1. */
-function filmsPlanHtml(appUrl: string, cost: number, durationSeconds: number | null, campaign: string): string | null {
-  const rows = filmsPerPlan(cost)
+function filmsPlanHtml(appUrl: string, cost: number, durationSeconds: number | null, campaign: string, venda?: VendaDoFilme): string | null {
+  const rows = filmsPerPlan(cost, venda)
   if (!rows) return null
   const c = sanitizeFilmCost(cost)
   if (c === null) return null
@@ -154,7 +158,7 @@ function filmsPlanHtml(appUrl: string, cost: number, durationSeconds: number | n
     .filter((r) => r.films >= 1)
     .map((r) => `${r.name} &mdash; ${r.films} ${r.films === 1 ? 'film' : 'films'} like this a month`)
     .join(' &middot; ')
-  return `<p style="color:#94a3b8;font-size:12px;margin:24px 0 0">This ${noun} cost <strong style="color:#fff">${c} credit${c === 1 ? '' : 's'}</strong>. ${lines}. <a href="${esc(pricingUrl(appUrl, campaign))}" style="color:#2997ff;">Plans from ${starterPrice()}/month &rarr;</a></p>`
+  return `<p style="color:#94a3b8;font-size:12px;margin:24px 0 0">This ${noun} cost <strong style="color:#fff">${c} credit${c === 1 ? '' : 's'}</strong>${venda?.custo && venda.custo !== c ? ` (${venda.custo} on a plan started now)` : ''}. ${lines}. <a href="${esc(pricingUrl(appUrl, campaign))}" style="color:#2997ff;">Plans from ${starterPrice()}/month &rarr;</a></p>`
 }
 
 // ═══ sprint16h-e W (27/09/2026) — STUDIO ADS NO RODAPE DO ASSINANTE ═════════
@@ -301,10 +305,10 @@ export function videoReadyFooter(input: VideoReadyFooterInput): VideoReadyFooter
   }
 
   // 2) Nao paga, mas tem saldo para o proximo video: o 2o video vem antes do preco.
-  if (credits !== null && credits >= NEXT_VIDEO_MIN_CREDITS) {
+  if (credits !== null && credits >= (input.proximoFilme ?? NEXT_VIDEO_MIN_CREDITS)) {
     const ep2 = episodeTwoHtml(appUrl, input.topic, 'video_ready_trial_episode2')
     const left = creditsLeftLine(credits)
-    const plan = filmsPlanHtml(appUrl, input.cost, input.durationSeconds, 'video_ready_trial_plan_films') ?? genericPlanHtml(appUrl)
+    const plan = filmsPlanHtml(appUrl, input.cost, input.durationSeconds, 'video_ready_trial_plan_films', input.venda) ?? genericPlanHtml(appUrl, input.venda)
     // Ela tem saldo: o episodio 2 continua sendo o primeiro pedido (27 pessoas
     // usaram o botao de serie e 3 pagaram, ~7x a base). A porta entra DEPOIS
     // dele, como linha, e antes do plano cheio — e o degrau mais barato, nao o
@@ -342,8 +346,8 @@ export function videoReadyFooter(input: VideoReadyFooterInput): VideoReadyFooter
     const ep2 = episodeTwoHtml(appUrl, input.topic, 'video_ready_unknown_balance_episode2', 'video_ready_unknown_balance')
     if (ep2) {
       const plan =
-        filmsPlanHtml(appUrl, input.cost, input.durationSeconds, 'video_ready_unknown_balance_plan_films') ??
-        genericPlanHtml(appUrl)
+        filmsPlanHtml(appUrl, input.cost, input.durationSeconds, 'video_ready_unknown_balance_plan_films', input.venda) ??
+        genericPlanHtml(appUrl, input.venda)
       const door = trialDoorHtml(appUrl, input.hasPaid, 'video_ready_unknown_balance_door_1usd', false)
       return {
         kind: 'unknown_balance_episode2',
@@ -363,11 +367,11 @@ export function videoReadyFooter(input: VideoReadyFooterInput): VideoReadyFooter
   // que recebia "Plans from $7/month", o pedido com zero cliques na historia.
   const door = trialDoorHtml(appUrl, input.hasPaid, 'video_ready_no_balance_door_1usd', true)
 
-  const films = filmsPlanHtml(appUrl, input.cost, input.durationSeconds, 'video_ready_plan_films')
+  const films = filmsPlanHtml(appUrl, input.cost, input.durationSeconds, 'video_ready_plan_films', input.venda)
   if (films) return { kind: 'plan_films', html: `${door ?? ''}${films}`, trialDoor: door !== null, adsLine: false }
 
   // 4) Custo desconhecido: a copy de hoje.
-  return { kind: 'plan_generic', html: `${door ?? ''}${genericPlanHtml(appUrl)}`, trialDoor: door !== null, adsLine: false }
+  return { kind: 'plan_generic', html: `${door ?? ''}${genericPlanHtml(appUrl, input.venda)}`, trialDoor: door !== null, adsLine: false }
 }
 
 // ═══ sprint-assinaturas #26 (02/09) — mesma leitura de perfil + linha de
@@ -389,7 +393,7 @@ export function isSubscriberProfile(prof: ReadyProfileRow): boolean {
   return prof?.has_paid === true || READY_PAID_PLANS.has(planName)
 }
 
-export function videoReadyFooterFromRows(prof: ReadyProfileRow, vid: ReadyVideoRow, appUrl: string): VideoReadyFooter {
+export function videoReadyFooterFromRows(prof: ReadyProfileRow, vid: ReadyVideoRow, appUrl: string, pelaRegra: Pick<VideoReadyFooterInput, 'venda' | 'proximoFilme'> = {}): VideoReadyFooter {
   const credits = typeof prof?.video_credits === 'number' && Number.isFinite(prof.video_credits) ? prof.video_credits : null
   const cost = typeof vid?.credits_used === 'number' && Number.isFinite(vid.credits_used) ? vid.credits_used : 0
   const topic = ((vid?.title ?? '') || (vid?.topic ?? '') || '').trim()
@@ -410,5 +414,6 @@ export function videoReadyFooterFromRows(prof: ReadyProfileRow, vid: ReadyVideoR
     // studioAdsLineHtml (ADS_SUBSCRIBER_PLANS, nunca has_paid). Coluna ausente
     // ou nao-string => null => sem linha (falha fechada, como no W).
     plan: typeof prof?.plan === 'string' ? prof.plan.toLowerCase() : null,
+    ...pelaRegra,
   })
 }

@@ -46,6 +46,7 @@ function screen({ calm = false, width = 1600 } = {}) {
       return [s.v, x => { const v = typeof x === 'function' ? x(s.v) : x; if (!Object.is(v, s.v)) { s.v = v; dirty = true } }]
     },
     useRef: init => slot(() => ({ current: init })),
+    useContext: context => context._currentValue, // KINEO-CREDITO-POR-SEGUNDO-2612 — o valor de quem não tem provedor
     useEffect(run, deps) { const s = slot(() => ({})); if (!same(s.deps, deps)) { s.deps = deps; s.run = run } },
   }
   let nodes = new Map(), seen

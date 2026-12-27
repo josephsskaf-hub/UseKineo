@@ -33,7 +33,7 @@ function draw(replacements = {}) {
   dom.querySelectorAll('style, script').forEach((n) => n.remove())
   return {
     pack: load(PACK),
-    trial: load('lib/freeTierOffer.ts').TRIAL_CREDITS_SHOWN,
+    trial: load('lib/credits/vitrine2701.ts').TRIAL_CREDITS_SHOWN, // KINEO-CREDITO-POR-SEGUNDO-2612 — o do filme grátis de quem chega no dia em que o teste roda
     pct: load('lib/affiliateCommission.ts').AFFILIATE_COMMISSION_PCT,
     visible: dom.textContent.replace(/\s+/g, ' '),
     ld: ld.mainEntity.map((q) => q.name + ' ' + q.acceptedAnswer.text).join('\n'),
