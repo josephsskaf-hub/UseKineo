@@ -1,0 +1,21 @@
+execucao 52064607175 · tipos success · montagem success
+
+## RESUMO
+total 17 · verdes 14 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-sujeito-cadeia-2411.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-k4-sujeito-final-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
