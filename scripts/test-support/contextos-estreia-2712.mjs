@@ -154,7 +154,7 @@ export function videoFiel2712(text, file, hunks) {
   } else if (file === editor && text.includes("const capacityLocale = useInterfaceLanguage('avisos')")) {
     if (text.split("const capacityLocale = useInterfaceLanguage('avisos')").length !== 2) throw new Error('VIDEO-FIEL-2610: locale repetido')
     out[0] = { ...hunks[0], after: join(language), before: join(language.filter((_, i) => i !== 6)) }
-    out[2] = sides(hunks[2], s => s.replace('kineo1Allowed: kineo1Shown })', 'kineo1Allowed: kineo1Shown, regra: regraDaCompra })')
+    out[2] = sides(hunks[2], s => s.replace('kineo1Allowed: kineo1Shown })', 'kineo1Allowed: kineo1Shown, regra: regraDaCompra })'))
     out[2].before = out[2].before.replace('const capacityLocale = useInterfaceLanguage()', "const capacityLocale = useInterfaceLanguage('avisos')")
   } else return hunks
   const edited = out.filter((h, i) => h !== hunks[i])
