@@ -459,7 +459,7 @@ export const RETIRED_ENGINE_SLUGS: readonly string[] = ['kineo-1']
 // catálogo fica (mesmo padrão do Kineo 1) para o dia em que o fundador devolver o motor à oferta. Lista separada da do
 // Kineo 1 de propósito: o guardião do Kineo 1 muta a linha acima pelo texto exato.
 // KINEO-MOTORES-SAEM-0511 — o mesmo para as páginas do Kling 2.5 e do Veo 3.1 (301 para a comparação de motores, next.config.js).
-export const OFFER_RETIRED_ENGINE_SLUGS: readonly string[] = ['gemini-omni-flash', 'kling', 'veo']
+export const OFFER_RETIRED_ENGINE_SLUGS: readonly string[] = ['gemini-omni-flash', 'kling', 'veo', 'minimax-h3', 'minimax-h3-max']
 export const ENGINE_SLUGS = Object.keys(ENGINES).filter((slug) => !RETIRED_ENGINE_SLUGS.includes(slug) && !OFFER_RETIRED_ENGINE_SLUGS.includes(slug))
 
 // ═══ KINEO-MOTORES-GEO-2026-10-06 — a camada citável por slug e a régua "motor desligado não tem página indexável" ═══
