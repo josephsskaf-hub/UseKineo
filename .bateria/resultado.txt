@@ -1,0 +1,126 @@
+execucao 52085753369 · tipos success · montagem success
+
+## RESUMO
+total 163 · verdes 121 · novos 3 · vermelhos nos dois 39 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-roteiro-limpo-0312.mjs
+test-formato-inteiro-2612.mjs
+test-hd1080-2412.mjs
+
+## NOS_DOIS
+test-k4-assunto-3010.mts
+test-library-aba-b-0612.mjs
+test-monumento-real-1310.mjs
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-sem-enchimento-2026-09-15.mjs
+test-filme15-rosto-2610.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-caixa-nova-1511.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-ads-moldura-1311.cjs
+test-motores-r2-r6-2026-09-09.mjs
+test-filme15-elenco-2610.mjs
+test-escritor-de-dialogo-2511.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-estilo-filme-ui-2511.mjs
+test-juiz-ficha-2710.mjs
+test-repeticao-free15-1011.mjs
+test-h3-palavras-2026-09-15.mjs
+test-k4-sujeito-final-0111.mts
+test-parceiro-eyebible-2-1410.mjs
+test-protagonista-seedance-0111.mts
+test-reserva-do-lugar-0412.mjs
+test-s25-nota95-2026-10-06.mjs
+test-trilha-15s-1610.mjs
+test-frente-0411.mjs
+test-proximo-episodio-0111.mts
+test-studio-na-moldura-1011.mjs
+test-caixa-unica-0411.mjs
+test-juiz-still-2026-10-06.mjs
+test-meta95-personagem-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-romance-adulto-1310.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-visual-contract-2026-09-11.mjs
+test-escritor-monumento-1310.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-roteiro-limpo-0312.mjs
+  ok   F6 o título do vídeo (compose/status persistCompletedVideo) nasce do tituloDoTema
+  ok   F7 (achado 1) scripts/test-pedido-certo-2710.mjs, que executa persistCompletedVideo, sai verde
+  ok   MA1 test-pedido-certo-2710 sem o tituloDoTema no harness — morto
+  ok   M1 sem a limpeza na cabeça da linha — morto
+  ok   M2 sem a limpeza do texto juntado — morto
+  ok   M3 rótulo com separador só em maiúsculas — morto
+  ok   M4 rótulo no meio sem exigir fim de frase — morto
+  ok   M5 CJK sem o separador colado ("："/"—" sem espaço) nas duas regras — morto
+  ok   M6 sem o padrão zh/ja/ko do desenho — morto
+  ok   M8 sem o aviso em chinês — morto
+  ok   M9 sem o aviso "no dialogue"/"sem diálogo" — morto
+  ok   M10 isDroppableLine volta a derrubar escrita sem caixa (sem \p{Lo}) — morto
+  ok   M11 isDroppableLine sem a regra de maiúsculas (rótulo vira fala) — morto
+  ok   MA2a separador misto só com dois-pontos (achado 2) — morto
+  ok   MA2b sem o descarte do rótulo sozinho na linha (achado 2) — morto
+  ok   MA3 a regra da 2ª volta (só ASCII + \p{Lo}) volta: cirílico/grego com sigla somem (achado 3) — morto
+  ok   MA4a título só da 1ª linha (achado 4) — morto
+  ok   MA4b título sem pular a linha que é só rótulo (achado 4) — morto
+  ok   MA5a sem a janela negada CJK antes (achado 5) — morto
+  ok   MA5b sem a janela negada ja/ko depois (achado 5) — morto
+  ok   MA5c "非常" volta a negar (achado 5) — morto
+  ok   MA5d a janela não para em 而 (achado 5) — morto
+  ok   MA5e aviso zh volta a casar "说话"/"静音"/"默片" (achado 5) — morto
+
+1 FALHA(S)
+
+## test-formato-inteiro-2612.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: alvo único: typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal
+
+1 !== 2
+
+    at source (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formato-inteiro-2612.mjs:14:12)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:47:38)
+    at mundo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-formato-inteiro-2612.mjs:17:52)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-formato-inteiro-2612.mjs:234:60
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-hd1080-2412.mjs
+<anonymous_script>:12
+const filmStylePicker = showFilmStyle && look && look, { look }, asks = { selectedLook } ?? lido?.pede;
+                                                         ^
+
+SyntaxError: Identifier 'look' has already been declared
+    at new Function (<anonymous>)
+    at avalia (file:///home/runner/work/UseKineo/UseKineo/scripts/test-hd1080-2412.mjs:26:35)
+    at promete (file:///home/runner/work/UseKineo/UseKineo/scripts/test-hd1080-2412.mjs:111:19)
+    at prova (file:///home/runner/work/UseKineo/UseKineo/scripts/test-hd1080-2412.mjs:114:18)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-hd1080-2412.mjs:168:11
+
+Node.js v24.24.0
