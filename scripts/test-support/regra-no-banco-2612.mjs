@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 const ARQUIVO = ['supabase/migrations', 'migrations_pending'].flatMap((d) => fs.readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('credito_por_segundo_2612.sql'))
 /** Os nomes dos argumentos de cada função, lidos da própria migração. */
-const ARGUMENTOS = Object.fromEntries(['set_credit_rule_2612', 'grant_purchase_2612', 'apple_apply_transaction_2612'].map((nome) => {
+const ARGUMENTOS = Object.fromEntries(['set_credit_rule_2612', 'grant_purchase_2612', 'grant_apple_purchase_2612'].map((nome) => {
   const lista = new RegExp(`create or replace function public\\.${nome}\\((.*)\\)\\r?\\nreturns`).exec(fs.readFileSync(ARQUIVO, 'utf8'))?.[1].split(',').map((p) => ({ nome: p.trim().split(' ')[0], padrao: / default /.test(p) }))
   if (!lista?.length || lista.some((p) => !/^p_[a-z_]+$/.test(p.nome))) throw new Error('argumentos de ' + nome + ' na migração')
   return [nome, lista]

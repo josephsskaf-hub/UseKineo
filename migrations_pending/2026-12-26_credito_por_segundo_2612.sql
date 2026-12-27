@@ -319,7 +319,7 @@ grant execute on function public.grant_purchase_2612(uuid, jsonb, text, text, te
 -- 10) A compra pela Apple: quem concede é apple_apply_transaction, como sempre, e a marca da assinatura entra na mesma transação. A marca diz como foi vendida a compra que a assinatura tem
 -- agora, então só a muda a compra que o banco acabou de conceder: a atrasada, a recusada, a repetida e a renovação (p_sold_by nulo) deixam a que está. p_unit é a regra da conta em que
 -- p_credits foi contado: se a conta mudou desde a leitura, nada é gravado e a resposta é 'changed', para o aviso vir de novo. As travas entram na ordem das funções da Apple.
-create or replace function public.apple_apply_transaction_2612(p_user uuid, p_environment text, p_transaction_id text, p_original_id text, p_product_id text, p_plan text, p_yearly boolean, p_reason text, p_credits integer, p_started timestamptz, p_expires timestamptz, p_signed timestamptz, p_unit text, p_sold_by text default null)
+create or replace function public.grant_apple_purchase_2612(p_user uuid, p_environment text, p_transaction_id text, p_original_id text, p_product_id text, p_plan text, p_yearly boolean, p_reason text, p_credits integer, p_started timestamptz, p_expires timestamptz, p_signed timestamptz, p_unit text, p_sold_by text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -330,7 +330,7 @@ declare
   v_feita jsonb;
 begin
   if p_unit is null or p_unit not in ('filme', 'segundo') or p_sold_by not in ('filme', 'segundo') then
-    raise exception 'apple_apply_transaction_2612: invalid input';
+    raise exception 'grant_apple_purchase_2612: invalid input';
   end if;
   perform pg_advisory_xact_lock(hashtextextended('apple_original:' || p_environment || ':' || p_original_id, 0));
   perform public.apple_lock_user(p_user);
@@ -347,7 +347,7 @@ begin
 end
 $function$;
 
-revoke all on function public.apple_apply_transaction_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text) from public, anon, authenticated;
-grant execute on function public.apple_apply_transaction_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text) to service_role;
+revoke all on function public.grant_apple_purchase_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text) from public, anon, authenticated;
+grant execute on function public.grant_apple_purchase_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text) to service_role;
 
 notify pgrst, 'reload schema';

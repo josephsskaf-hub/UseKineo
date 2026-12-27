@@ -28,7 +28,7 @@ export function eventId(seed: string): string {
 // ═══ KINEO-CREDITO-POR-SEGUNDO-2612 — a cota de uma transação da Apple ═══
 // A oferta que a pessoa viu vem dita na própria transação (readAccountToken, em apply.ts). O que a conta fez depois fica na linha da assinatura (apple_subscriptions.credit_rule), que é o que a
 // renovação e a recarga do mês leem: 'filme' = foi vendida por filme e a conta passou para 'segundo' depois, por outra compra; vazia = a regra da conta. Só o banco escreve essa marca: na mesma
-// gravação que muda a conta (set_credit_rule_2612), ou na que concede uma compra nova (apple_apply_transaction_2612). Compra atrasada, recusada ou repetida não mexe nela.
+// gravação que muda a conta (set_credit_rule_2612), ou na que concede uma compra nova (grant_apple_purchase_2612). Compra atrasada, recusada ou repetida não mexe nela.
 /** O app mostrou a conta por filme nesta compra. A oferta por segundo não existe antes da virada. */
 const mostrouPorFilme = (t: AppleCreditTransaction): boolean => t.soldBy !== 'segundo' || Date.parse(t.started) < VIRADA_DO_CREDITO_2701_MS
 const cotaRenovada = (product: AppleProduct, marca: unknown, conta: RegraDoCredito): number => cotaNaConta(product.tier, { credit_rule: marca === 'filme' ? 'filme' : conta }, product.credits, conta)
@@ -77,7 +77,7 @@ export function appleDeps(admin: Admin, path: string): AppleDeps {
       // KINEO-CREDITO-POR-SEGUNDO-2612 — a concessão leva junto a unidade dos créditos e a oferta: o banco grava a marca com ela, ou nada, se a conta mudou de regra desde a leitura ('changed', que
       // quem chama trata como erro: a Apple ou o app avisa de novo).
       const compra = name === 'apple_apply_transaction'
-      const { data, error } = await (compra ? admin.rpc('apple_apply_transaction_2612', { ...args, ...noBanco }) : admin.rpc(name, args))
+      const { data, error } = await (compra ? admin.rpc('grant_apple_purchase_2612', { ...args, ...noBanco }) : admin.rpc(name, args))
       if (error) throw new Error(`${name}: ${error.code ?? ''} ${error.message}`)
       return (data ?? {}) as Record<string, unknown>
     },
