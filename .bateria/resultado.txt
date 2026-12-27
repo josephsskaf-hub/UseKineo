@@ -1,0 +1,126 @@
+execucao 52048490556 · tipos success · montagem success
+
+## RESUMO
+total 261 · verdes 157 · novos 0 · vermelhos nos dois 104 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-apresentador-olhos-1910.mjs
+test-retentar-cena-1410.mjs
+test-veo-marcado-2026-09-29.mjs
+test-contador-voz-2026-09-28.mjs
+test-fala-15s-gratis-0212.mjs
+test-legenda-e-retomada-1012.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-escrita-2010.mjs
+test-parceiro-eyebible-1410.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-ugc-ajustes-2010.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-voz-lenta-1112.mjs
+test-estorno-narracao-1310.mjs
+test-fala-para-cliente-2611.mjs
+test-filmes-f1f4-1910.mjs
+test-h3-turbo-0511.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-apresentador-v2-ajuste-3-1710.mjs
+test-cartoon-tracao.mjs
+test-close-real-ajuste-1910.mjs
+test-fim-nao-volta-0611.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-modelos-openai-inventario-1410.mjs
+test-parser-voice-1510.mjs
+test-desenho-nota9-2110.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-ads-mao-juiz-1610.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-close-real-1910.mjs
+test-escritor-de-dialogo-2511.mjs
+test-k4-gratis-20s-1711.mjs
+test-kling-duracao-2026-09-15.mjs
+test-legenda-rtl-2710.mjs
+test-meta95-ideia-1910.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-rotulo-porta-15s-0212.mjs
+test-sem-legenda-2026-10-06.mjs
+test-varredura-limites-2026-09-23.mjs
+test-visual-contract-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-gpt-handoff.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-plano-sem-lugar-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-retry-budget-3010.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-filmes-f1-virgula-1910.mjs
+test-botao-35s-0411.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-gancho-1q-2026-10-03.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-apresentador-v2-libera-1910.mjs
+test-close-real-legenda-1910.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-vitrine-filmes-2610.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-ancora-legenda-1410.mjs
+test-bebe-que-fala-2010.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-chatgpt-paste-page.mjs
+test-guardiao-2026-08-28.mjs
+test-legenda-negacao-0911.mjs
+test-motores-pausados-2026-09-15.mjs
+test-personagens-falam-tela-2511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-trial-watermark.mjs
+test-veo-planos-2026-09-29.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-atores-ia-1310.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-apresentador-v2-1710.mjs
+test-caption-chunker.mjs
+test-close-real-v3-1910.mjs
+test-idiomas-2410.mjs
+test-legenda-bengali-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-pessoa-falando-tela-1211.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-rotulo-conector-h3-1411.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-trilha-15s-1610.mjs
+test-verbatim-intocavel-2010.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-fala-no-ensaio-2611.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-h3max-motor-2026-10-13.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-apresentador-v2-libera-1910.mjs
+   FAIL L# o /plan decide pelo interruptor (as # chamadas usam o modo padrão = a constante; nenhuma trava interna à parte)
+   FAIL X# o padrão é o MESMO do Kling #/hollywood e do Kineo # (lib/compose.ts: enter_transition fade); o registro "o dissolve não sai em nenhum caminho medido — não inventar" está ao lado do close
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+
+## AUSENTES
+nenhum
