@@ -11,7 +11,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { CASOS, daBase2712, saida2712 } from './test-support/cliente-da-base-2712.mjs'
-import { ABERTA, B, BEBE, CURTA, FIGURAS, G, NADIA, ORIN, TERROR, VIU, chave, comChaves, filmar, img, lf, lida, puro } from './test-support/filme-com-ficha-2712.mjs'
+import { B, BEBE, CURTA, FIGURAS, G, NADIA, ORIN, TERROR, VIU, chave as todasAsChaves, comChaves, filmar as filma, img, lf, lida, puro } from './test-support/filme-com-ficha-2712.mjs'
+// A folha pedida com o elenco pronto tem o teste dela (test-ficha-cedo-2712): aqui ela espera o plano, e cada folha pedida é uma folha do filme
+const chave = (k) => todasAsChaves({ cedo: 'off', ...k }), ABERTA = chave({}), filmar = (h, o = {}) => filma(h, { ...o, source: o.source ?? ABERTA })
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
 const L = 'lib/cinematic/', FOLHA = 'lib/cinematic/folhaDePersonagem.ts', JUIZ = L + 'juizDaFolha2411.ts', COMBINA = L + 'fotosQueCombinam2612.ts', CRITICO = L + 'criticoStill.ts', FILME = L + 'filmQualityJudge.ts', SERVIDOR = L + 'folhaDoObjetoServer2612.ts', TRAVA = L + 'elencoTrava.ts', MEDIR = L + 'medirLeituras2612.ts', PLANO = L + 'planoFiel2612.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
 const GLOBAIS = { AbortController, setTimeout, clearTimeout, URL }
@@ -300,7 +302,7 @@ const H = {
   },
   // o filme de 15 s, em que as fotos ainda contam: a folha lida fica mesmo com as fotos reprovadas, e cada foto reprovada é refeita como sempre
   async curto(aRota) {
-    const source = (r, t) => (r === FIGURAS ? comChaves(t, { curto: 'off' }) : (aRota ?? ABERTA)(r, t)) // as fotos com a folha ainda são feitas: a peça que as dispensa tem o teste dela (test-so-a-foto-que-vai-2712)
+    const source = (r, t) => (r === FIGURAS ? comChaves(t, { curto: 'off', cedo: 'off' }) : (aRota ?? ABERTA)(r, t)) // as fotos com a folha ainda são feitas: a peça que as dispensa tem o teste dela (test-so-a-foto-que-vai-2712)
     const x = await filmar(CURTA, { source, corpo: { duration: 15 }, le: () => ({ who: G('female', 'middle_aged') }), olha: (a) => (/^cena/.test(a) ? { medium: '3d_animation' } : {}) }); assert.ok(x.de('cena').length >= 1); assert.deepEqual(x.refs.map(([, u]) => u), x.de('folha').slice(0, 1)); assert.deepEqual([x.ev.folha_descartada, x.ev.folhas_tiradas, x.ev.cenas_sem_foto], [false, [], 0]); assert.ok(x.ev.fotos_reprovadas >= 1 && !x.ev.fotos_reprovadas_por_motivo.identidade)
   },
   // o ensaio sem gasto mostra quem o texto diz que cada um é, e o pedido da folha
