@@ -3,7 +3,7 @@
 --   1. A conta só anda de 'filme' para 'segundo', e cada conversão é teto(créditos × 60 / 35), a favor da pessoa. Num estorno em partes a soma é exata: 17 + 18 devolvem 60, nunca 61.
 --   2. Vale o preço que a pessoa viu: filme pedido por 18 numa conta que muda antes do débito debita 18, uma vez, e a cobrança guarda a unidade do saldo naquele instante.
 --   3. A unidade é a do saldo, não a da tabela de preço: vale para tudo que debita. Todo estorno corresponde a uma linha de cobrança; sem linha, não há conversão.
---      O que no saldo é de uma compra da Apple muda de unidade junto com ele, na mesma transação.
+--      O que no saldo é de uma compra da Apple muda de unidade junto com ele, na mesma transação, cada compra pela própria conversão: é o que um reembolso dela tira, e desfeito põe.
 --   4. A mesma compra nunca concede duas vezes, em qualquer ordem: regra, vínculo, saldo, cota e a marca da sessão entram numa transação só, com a linha da conta travada.
 -- Aplicar ANTES de publicar o site que a usa: sem as colunas o site não cobra filme nem concede plano, ele para e pede para tentar de novo.
 -- Nenhuma linha de cliente muda: as colunas nascem nulas em todas. Pode rodar de novo sem efeito extra. Rodar inteiro numa transação (apply_migration já faz isso).
@@ -20,7 +20,8 @@ begin
      or has_table_privilege('authenticated', 'public.profiles', 'insert') or has_table_privilege('anon', 'public.profiles', 'insert') then
     raise exception 'credit_rule: the profiles guard is not in place, nothing was changed';
   end if;
-  if to_regclass('public.apple_grants') is null or to_regprocedure('public.apple_settle(uuid)') is null then
+  if to_regclass('public.apple_grants') is null or to_regprocedure('public.apple_settle(uuid)') is null or to_regprocedure('public.apple_spend(uuid, integer)') is null
+     or to_regprocedure('public.apple_apply_transaction(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz)') is null then
     raise exception 'credit_rule: the Apple purchase tables are not in place, nothing was changed';
   end if;
 end
@@ -57,6 +58,7 @@ declare
   v_regra text;
   v_antes integer;
   v_depois integer;
+  v_da_apple integer;
 begin
   if p_user is null or p_rule is null or p_rule not in ('filme', 'segundo') then
     raise exception 'credit_rule: invalid input';
@@ -69,27 +71,31 @@ begin
   if v_regra = 'segundo' or p_rule = 'filme' then
     return jsonb_build_object('changed', false, 'rule', v_regra, 'before', v_antes, 'after', v_antes);
   end if;
-  -- O gasto que ainda não saiu das compras da Apple sai antes, na unidade em que foi feito.
+  -- O gasto que ainda não saiu das compras da Apple sai antes, na unidade em que foi feito. E o que é delas nunca passa do saldo.
   perform public.apple_settle(p_user);
-  update public.profiles
-     set credit_rule = 'segundo', video_credits = case when video_credits > 0 then ceil(video_credits::numeric * 60 / 35)::integer else video_credits end
-   where id = p_user
-  returning video_credits into v_depois;
+  perform public.apple_spend(p_user, (select (sum(remaining) - greatest(coalesce(v_antes, 0), 0))::integer from public.apple_grants where user_id = p_user));
+  select coalesce(sum(remaining), 0) into v_da_apple from public.apple_grants where user_id = p_user;
   -- As assinaturas da Apple que a conta já tinha foram vendidas por filme: a renovação delas converte a cota.
   update public.apple_subscriptions set credit_rule = 'filme' where user_id = p_user and credit_rule is null;
-  -- A parte do saldo que é de cada compra da Apple (remaining) vira por segundo empilhada sobre o que não é dela: as partes somam o saldo convertido, e um reembolso deixa na conta exatamente
-  -- a conversão do resto. O que a Apple já tirou e ainda pode mandar devolver (returnable) também vira, somado por compra.
+  -- Cada compra da Apple vira por segundo sozinha, arredondada para cima (os meses de uma mesma compra, somados), e o que no saldo não é delas também. O saldo é a soma das partes. Assim um
+  -- reembolso tira exatamente o que aquela compra vale e, desfeito, devolve o mesmo, em qualquer ordem, e o que fica na conta nunca é menos que a conversão do resto. O que a Apple já tirou e
+  -- ainda pode mandar devolver (returnable) vira do mesmo jeito. Conta sem crédito da Apple: a conversão é a do saldo inteiro.
   update public.apple_grants g
      set remaining = x.fica, returnable = x.volta
     from (select key,
-                 (ceil((de_outros + ate)::numeric * 60 / 35) - ceil((de_outros + ate - remaining)::numeric * 60 / 35))::integer as fica,
+                 (ceil(ate::numeric * 60 / 35) - ceil((ate - remaining)::numeric * 60 / 35))::integer as fica,
                  (ceil(tirado::numeric * 60 / 35) - ceil((tirado - returnable)::numeric * 60 / 35))::integer as volta
-            from (select key, remaining, returnable,
-                         sum(remaining) over (order by n) as ate,
-                         sum(returnable) over (partition by environment, transaction_id order by n) as tirado,
-                         greatest(coalesce(v_antes, 0) - sum(remaining) over (), 0) as de_outros
-                    from public.apple_grants where user_id = p_user) s) x
+            from (select key, remaining, returnable, sum(remaining) over compra as ate, sum(returnable) over compra as tirado
+                    from public.apple_grants where user_id = p_user
+                  window compra as (partition by environment, transaction_id order by n)) s) x
    where g.key = x.key and (g.remaining > 0 or g.returnable > 0);
+  update public.profiles
+     set credit_rule = 'segundo',
+         video_credits = case when video_credits > 0
+           then ceil((video_credits - v_da_apple)::numeric * 60 / 35)::integer + (select coalesce(sum(remaining), 0) from public.apple_grants where user_id = p_user)::integer
+           else video_credits end
+   where id = p_user
+  returning video_credits into v_depois;
   insert into public.events (user_id, name, path, created_at, metadata)
   values (p_user, 'credit_rule_changed', '/credits/rule', clock_timestamp(),
     coalesce(p_meta, '{}'::jsonb) || jsonb_build_object('from', 'filme', 'to', 'segundo', 'before', coalesce(v_antes, 0), 'after', coalesce(v_depois, 0)));
@@ -309,5 +315,39 @@ $function$;
 
 revoke all on function public.grant_purchase_2612(uuid, jsonb, text, text, text, text, text, integer, integer) from public, anon, authenticated;
 grant execute on function public.grant_purchase_2612(uuid, jsonb, text, text, text, text, text, integer, integer) to service_role;
+
+-- 10) A compra pela Apple: quem concede é apple_apply_transaction, como sempre, e a marca da assinatura entra na mesma transação. A marca diz como foi vendida a compra que a assinatura tem
+-- agora, então só a muda a compra que o banco acabou de conceder: a atrasada, a recusada, a repetida e a renovação (p_sold_by nulo) deixam a que está. p_unit é a regra da conta em que
+-- p_credits foi contado: se a conta mudou desde a leitura, nada é gravado e a resposta é 'changed', para o aviso vir de novo. As travas entram na ordem das funções da Apple.
+create or replace function public.apple_apply_transaction_2612(p_user uuid, p_environment text, p_transaction_id text, p_original_id text, p_product_id text, p_plan text, p_yearly boolean, p_reason text, p_credits integer, p_started timestamptz, p_expires timestamptz, p_signed timestamptz, p_unit text, p_sold_by text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+declare
+  v_regra text;
+  v_feita jsonb;
+begin
+  if p_unit is null or p_unit not in ('filme', 'segundo') or p_sold_by not in ('filme', 'segundo') then
+    raise exception 'apple_apply_transaction_2612: invalid input';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('apple_original:' || p_environment || ':' || p_original_id, 0));
+  perform public.apple_lock_user(p_user);
+  select coalesce(credit_rule, 'filme') into v_regra from public.profiles where id = p_user;
+  if found and v_regra <> p_unit then
+    return jsonb_build_object('state', 'changed');
+  end if;
+  v_feita := public.apple_apply_transaction(p_user, p_environment, p_transaction_id, p_original_id, p_product_id, p_plan, p_yearly, p_reason, p_credits, p_started, p_expires, p_signed);
+  if v_feita->>'state' = 'granted' and p_sold_by is not null then
+    update public.apple_subscriptions set credit_rule = case when p_sold_by = 'filme' and p_unit = 'segundo' then 'filme' end
+     where environment = p_environment and original_transaction_id = p_original_id;
+  end if;
+  return v_feita;
+end
+$function$;
+
+revoke all on function public.apple_apply_transaction_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text) from public, anon, authenticated;
+grant execute on function public.apple_apply_transaction_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text) to service_role;
 
 notify pgrst, 'reload schema';

@@ -1,11 +1,11 @@
-// KINEO-CREDITO-POR-SEGUNDO-2612 — o que as funções set_credit_rule_2612 e grant_purchase_2612 do banco fazem, para os bancos de mentira dos testes.
+// KINEO-CREDITO-POR-SEGUNDO-2612 — o que as funções set_credit_rule_2612 e grant_purchase_2612 do banco fazem, para os bancos de mentira dos testes (a compra da Apple: trilhos-credito-2612.mjs).
 // scripts/test-credito-por-segundo-2612.mjs (parte "banco") roda as funções de verdade e estes dublês lado a lado, e os dois têm de dar o mesmo resultado.
 import fs from 'node:fs'
 const ARQUIVO = ['supabase/migrations', 'migrations_pending'].flatMap((d) => fs.readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('credito_por_segundo_2612.sql'))
 /** Os nomes dos argumentos de cada função, lidos da própria migração. */
-const ARGUMENTOS = Object.fromEntries(['set_credit_rule_2612', 'grant_purchase_2612'].map((nome) => {
+const ARGUMENTOS = Object.fromEntries(['set_credit_rule_2612', 'grant_purchase_2612', 'apple_apply_transaction_2612'].map((nome) => {
   const lista = new RegExp(`create or replace function public\\.${nome}\\((.*)\\)\\r?\\nreturns`).exec(fs.readFileSync(ARQUIVO, 'utf8'))?.[1].split(',').map((p) => ({ nome: p.trim().split(' ')[0], padrao: / default /.test(p) }))
-  if (!lista?.length || lista.some((p) => !/^p_[a-z]+$/.test(p.nome))) throw new Error('argumentos de ' + nome + ' na migração')
+  if (!lista?.length || lista.some((p) => !/^p_[a-z_]+$/.test(p.nome))) throw new Error('argumentos de ' + nome + ' na migração')
   return [nome, lista]
 }))
 /** O Supabase acha a função pelos NOMES dos argumentos: com um trocado, faltando ou a mais, responde que ela não existe. Aqui também. null = pode chamar. */

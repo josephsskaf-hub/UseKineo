@@ -85,6 +85,7 @@ $volta$;
   drop function if exists public.credit_rule_refund_2612();
   drop function if exists public.credit_rule_back_2612(text, uuid, text, integer, integer);
   drop function if exists public.grant_purchase_2612(uuid, jsonb, text, text, text, text, text, integer, integer);
+  drop function if exists public.apple_apply_transaction_2612(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz, text, text);
   drop function if exists public.set_credit_rule_2612(uuid, text, jsonb);
   alter table public.credit_debits drop constraint if exists credit_debits_credit_rule_2612;
   alter table public.credit_debits drop column if exists credit_rule;
