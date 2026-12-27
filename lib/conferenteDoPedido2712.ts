@@ -12,14 +12,16 @@ import { LEITORES_2712, type Leitor2712 } from '@/lib/cinematic/olhoDaFal2712'
 
 export const CONFERENTE_2712_VERSAO = 'conferente_do_pedido_2712_v1'
 export const CONFERENTE_2712_EVENTO = 'conferente_do_pedido'
-export type ModoConferente2712 = 'off' | 'internal' | 'public'
-/** 'internal' = só a conta da casa. Desligar = 'off': nenhuma leitura, e o pedido ao motor sai byte a byte o de antes. */
-export const CONFERENTE_DO_PEDIDO_2712: ModoConferente2712 = 'internal'
+export type ModoConferente2712 = 'off' | 'registra' | 'internal' | 'public'
+/** 'registra' = na conta da casa ele lê e grava os números, e o texto do motor não muda: na primeira medida acusou filme bom quase tanto quanto ruim. 'internal' = age, só na casa. 'off' = nenhuma leitura. */
+export const CONFERENTE_DO_PEDIDO_2712: ModoConferente2712 = 'registra'
+/** O texto do motor pode mudar? O ensaio sem gasto mostra as duas versões em qualquer modo. */
+export const conferenteAge2712 = (modo: ModoConferente2712 = CONFERENTE_DO_PEDIDO_2712): boolean => modo === 'internal' || modo === 'public'
 export const LEITOR_DO_CONFERENTE_2712: Leitor2712 = 'openai/gpt-6-luna'
 export const PRAZO_DO_CONFERENTE_2712_MS = 4_000
 /** A casa pode desligar num pedido (`conferente_2712: false`); no ensaio "como cliente", que não leva nenhuma chave da casa, só liga pedindo (`true`). */
 export const conferenteLigado2712 = (o: { casa: boolean; comoCliente?: boolean; pedido?: unknown }, modo: ModoConferente2712 = CONFERENTE_DO_PEDIDO_2712): boolean =>
-  modo === 'public' ? !(o.casa && o.pedido === false) : modo === 'internal' && o.casa && (o.comoCliente ? o.pedido === true : o.pedido !== false)
+  modo === 'public' ? !(o.casa && o.pedido === false) : (modo === 'internal' || modo === 'registra') && o.casa && (o.comoCliente ? o.pedido === true : o.pedido !== false)
 
 export type OQue2712 = 'quem' | 'acao' | 'objeto' | 'lugar' | 'estilo'
 const O_QUE: Record<string, OQue2712> = { who: 'quem', action: 'acao', object: 'objeto', place: 'lugar', look: 'estilo' }
@@ -74,7 +76,7 @@ export function conferirPedido2712(bruto: unknown, e: PedidoDoFilme2712): Confer
     const vale = (n === 0 || !!cena) && !!oQue && fonte !== null && palavras.length >= (oQue === 'acao' || oQue === 'lugar' ? 2 : 1) && pedido.split(' ').length <= 25
       && (n === 0 ? status === 'missing' && (oQue === 'quem' || oQue === 'acao') : status === 'missing' || status === 'contradicted')
       // "falta" do que o texto da cena diz, ou do que outra cena mostra, não é falta. O estilo tem de estar em cada cena
-      && (status === 'missing' ? aqui < JA_ESTA[oQue] && (oQue === 'estilo' || noFilme < JA_ESTA[oQue]) : texto.length >= 3 && citacaoNoTexto(texto, cena!.prompt) && parteNo(palavras, texto) < 1)
+      && (status === 'missing' ? aqui < JA_ESTA[oQue] && (oQue === 'estilo' || noFilme < JA_ESTA[oQue]) : texto.length >= 3 && citacaoNoTexto(texto, cena!.prompt) && nivel(texto) < 1)
     if (!vale) { descartadas++; continue }
     if (acusacoes.some((a) => a.plano === n && a.oQue === oQue)) continue
     const como = status === 'missing' ? 'falta' as const : 'contradiz' as const
@@ -95,16 +97,17 @@ const NAO_VOLTA = /["“”«»<>@{}]|https?:|\b(?:no|not|without|never|nobody|n
 /** O que o planejador abranda de propósito não volta pela porta dos fundos: o motor recusa o filme inteiro. */
 const PESADO = /\b(?:blood\w*|gore|corpses?|dead bod(?:y|ies)|murder\w*|kill\w*|assassin\w*|shoot\w*|shot (?:dead|him|her|them)|stab\w*|suicid\w*|tortur\w*|abus\w*|weapons?|guns?|rifles?|pistols?|nude|nudity|naked|sex\w*|porn\w*|rap(?:e|ed|ist)|cocaine|heroin|drugs?|kiss\w*|underwear|bikinis?)\b/iu
 const PALAVRAS = (t: string): number => (t.match(/[\p{L}\p{N}'’-]+/gu) ?? []).length
-const semRotulo = (t: string): string => { let s = t.trim(); for (let i = 0; i < 4; i++) { const m = ROTULO.exec(s); if (!m || !m[0]) break; s = s.slice(m[0].length).trim() } return s.replace(ORDEM, '').replace(ORDEM_CURTA, '').replace(/\]\s*$/u, '').trim() }
+const semRotulo = (t: string): string => { let s = t.trim(); for (let i = 0; i < 4; i++) { const m = ROTULO.exec(s); if (!m || !m[0]) break; s = s.slice(m[0].length).trim() } return s.replace(/^[\s*_#>•]+|[\s*_]+$/gu, '').replace(ORDEM, '').replace(ORDEM_CURTA, '').replace(/\]\s*$/u, '').trim() }
 const boaParaACena = (t: string): boolean => !NAO_VOLTA.test(t) && !PRODUCAO.test(t) && !PESADO.test(t)
 const comoFrase = (t: string): string => { const s = t.replace(/^[\s,;:–—-]+|[\s,;:.!?…–—-]+$/gu, '').replace(/^(?:(?:and|but|then|so|when|while|suddenly|finally|there is|there are|there's)[,\s]+)+(?=\S)/iu, '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : '' }
+const frasesDoTexto = (texto: string): string[] => String(texto ?? '').split(/\n+|(?<=[^.\d][.!?…])\s+|(?<=\])\s+|\s+(?=\[)/u).map(semRotulo).filter(Boolean)
 /** "then rides the wave", "holding a lamp": a parte que começa em minúscula sem artigo, dono ou número não diz quem é. */
 const SEM_SUJEITO = /^(?:(?:and|then|but|while)\s+)*(?!(?:an?|the|his|her|its|their|my|our|he|she|it|they|we|one|two|three|four|five|some|many|several|another|every|each|both)\b)\p{Ll}/u
 /** A frase do texto que contém o que foi pedido, sem o rótulo, a ordem e o que fala do vídeo. null = não há frase que se possa devolver. */
 export function fraseDoTexto2712(pedido: string, texto: string): string | null {
   const alvo = conteudo(pedido)
   if (!alvo.length) return null
-  const frases = String(texto ?? '').split(/\n+|(?<=[^.\d][.!?…])\s+|(?<=\])\s+|\s+(?=\[)/u).map(semRotulo).filter(Boolean)
+  const frases = frasesDoTexto(texto)
   const melhor = frases.map((f) => ({ f, n: parteNo(alvo, f) })).filter((x) => x.n >= 0.85).sort((a, b) => b.n - a.n || a.f.length - b.f.length)[0]?.f
   if (!melhor) return null
   // as partes entre vírgulas: a que traz o pedido e as vizinhas, até a que fala do vídeo ou não pode voltar. Frase comprida é mais do que cabe numa cena: só a parte do pedido, e a da frente se faltar o sujeito
@@ -122,15 +125,63 @@ export function fraseDoTexto2712(pedido: string, texto: string): string | null {
 /** Quem, o quê ou onde: as próprias palavras do pedido, curtas. */
 function coisaDoTexto2712(pedido: string): string | null { const s = comoFrase(semRotulo(pedido)), n = PALAVRAS(s); return n >= 1 && n <= 15 && conteudo(s).length > 0 && boaParaACena(s) ? s.replace(/^(?:An?|The|His|Her|Their|My|In|On|At|Inside|Under|Near|Two|Three|Four|Some)(?=\s)/u, (x) => x.toLowerCase()) : null }
 
+// ═══ Em que cena ela entra ═══
+// O leitor pode acertar a falta e errar a cena: "Scene 1: a fox opens the box. Scene 2: an owl lights a candle.", com a coruja apontada na cena 1. Quando o texto da pessoa numera as cenas, é o número que manda.
+const INICIO = String.raw`(?:^|\n|(?<=[.!?…\])"”])[ \t])[*#>•–— \t-]*` // uma classe só: "-----" de um texto colado não pode virar busca sem fim
+const ROTULOS_DE_CENA: ReadonlyArray<{ re: RegExp; em_ordem: (m: RegExpMatchArray[]) => boolean }> = [
+  { re: new RegExp(INICIO + String.raw`(?:scene|shot|part|clip|frame|panel|beat|cena|escena|szene|scène)\s*#?\s*(\d{1,2})\b[ \t]*(?:[(\[][^)\]\n]{0,40}[)\]])?[ \t]*[:.)–—-]`, 'giu'), em_ordem: (m) => m.every((x, i) => Number(x[1]) === i + 1) },
+  { re: new RegExp(INICIO + String.raw`[(\[]?(\d{1,3}(?:[:.]\d{1,2})?)\s*s?\s*[–—-]\s*(?:\d{1,3}(?:[:.]\d{1,2})?)\s*(?:s|secs?|seconds?)?[)\]]?[ \t]*[:–—-]?(?=[ \t]+\S)`, 'giu'), em_ordem: (m) => m.every((x, i) => /[s:)\]]/iu.test(x[0].trim()) && (i ? segundos(x[1]) > segundos(m[i - 1][1]) : segundos(x[1]) === 0)) },
+  { re: new RegExp(INICIO + String.raw`(\d{1,2})[.)][ \t]+(?=\S)`, 'giu'), em_ordem: (m) => m.every((x, i) => Number(x[1]) === i + 1) },
+  { re: /(?:^|\n)[ \t]*(hook|micro reward(?: \d)?|payoff)[ \t]*:/giu, em_ordem: (m) => /hook/iu.test(m[0][1]) && /payoff/iu.test(m[m.length - 1][1]) && m.slice(1, -1).every((x) => /micro/iu.test(x[1])) },
+]
+const segundos = (t: string): number => { const [a, b] = t.split(':'); return b === undefined ? Number(a) : Number(a) * 60 + Number(b) }
+/** As cenas que a pessoa numerou, na ordem. null = o texto não numera as cenas, ou numera de um jeito que não fecha. */
+export function cenasNumeradas2712(texto: string): string[] | null {
+  for (const { re, em_ordem } of ROTULOS_DE_CENA) {
+    const m = [...String(texto ?? '').matchAll(re)]
+    if (m.length >= 2 && em_ordem(m)) return m.map((x, i) => texto.slice((x.index ?? 0) + x[0].length, m[i + 1]?.index ?? texto.length))
+  }
+  return null
+}
+const igualado = (t: string): string => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+/** A cena do filme que recebe o que a pessoa pediu; null = há dúvida, e nada muda.
+ *  Texto com cenas numeradas: a do número, se cada número cai numa cena só (pela fala da parte; ou, na ideia, quando há tantas cenas quanto números). O que o leitor apontou não conta.
+ *  Texto corrido: a cena cuja fala diz as mesmas palavras, quando é uma só. Senão, a que o leitor apontou, se a fala dela tem alguma palavra da frase e a de outra não disser que é dela (na ação, duas palavras a
+ *  mais; em quem, no objeto e no lugar, metade das palavras lá e nenhuma aqui). Com frase parecida no pedido ("a fox opens the red box", "an owl opens the blue box"), a fala da cena tem de ganhar de todas. E quem
+ *  escreve uma frase por cena conta na ordem. */
+export function cenaCerta2712(a: Pick<Acusacao2712, 'plano' | 'oQue' | 'fonte' | 'pedido'>, frase: string, e: PedidoDoFilme2712): number | null {
+  if (a.fonte === 'fala') return a.plano // as palavras já foram achadas na fala desta cena
+  const partes = cenasNumeradas2712(e.texto), falas = e.cenas.map((c) => igualado(c.fala))
+  if (partes) {
+    const dela = partes.flatMap((p, i) => (citacaoNoTexto(a.pedido, p) ? [i] : []))
+    if (dela.length > 1) return null
+    if (dela.length === 1) {
+      const fala = igualado(partes[dela[0]].replace(/\[[^\]]*\]/gu, ' ')), nas = fala.length >= 8 ? falas.flatMap((f, i) => (f && (f.includes(fala) || (f.length >= 8 && fala.includes(f))) ? [i + 1] : [])) : []
+      return nas.length === 1 ? nas[0] : nas.length === 0 && partes.length === e.cenas.length ? dela[0] + 1 : null
+    } // está fora das cenas numeradas (a lista de personagens, o começo): vale a regra do texto corrido
+  }
+  // a fala de UMA cena diz as mesmas palavras (o roteiro colado sem número é isto): é dela, aponte o leitor onde apontar
+  const ditas = e.cenas.flatMap((c, i) => (citacaoNoTexto(a.pedido, c.fala) ? [i + 1] : []))
+  if (ditas.length === 1) return ditas[0]
+  const alvo = conteudo(a.pedido), todas = frasesDoTexto(e.texto), outras = todas.filter((f) => parteNo(alvo, f) < 0.85)
+  if (a.oQue === 'acao') { // tantas frases quanto cenas, ou mais: a pessoa contou na ordem, e a ação apontada longe do lugar dela é dúvida
+    const contam = todas.filter((f) => PALAVRAS(f) >= 3 && boaParaACena(f)), s = contam.findIndex((f) => parteNo(alvo, f) >= 0.85), cenas = e.cenas.length
+    if (s >= 0 && contam.length >= cenas && (contam.length === cenas ? s + 1 !== a.plano : Math.abs(((s + 0.5) / contam.length) * cenas + 0.5 - a.plano) > 1)) return null
+  }
+  const parecida = outras.some((f) => parteNo(alvo, f) >= 0.4), dela = conteudo(frase)
+  const provas = falas.map((f) => { const t = new Set(conteudo(f)); return dela.filter((w) => t.has(w)).length }), minha = provas[a.plano - 1] ?? 0, maior = Math.max(0, ...provas.filter((_, i) => i !== a.plano - 1))
+  return (parecida ? minha > maior : a.oQue === 'acao' ? (minha > 0 || !outras.length) && maior < minha + 2 : minha > 0 || maior * 2 < dela.length) ? a.plano : null
+}
+
 // ═══ O que muda na cena ═══
-/** poe = o que entra na frente da ação; tira = a frase ou a cláusula nossa que sai; de/por = a palavra nossa que dá lugar à da pessoa. */
-export interface Edicao2712 { plano: number; oQue: OQue2712; como: 'falta' | 'contradiz'; poe: string | null; tira: string | null; de: string | null; por: string | null }
+/** poe = o que entra na frente da ação; tira = a frase, ou a cláusula, nossa e inteira, que sai. Palavra solta não se troca: remendar por dentro estraga a frase ("covered" virou "coveblue"). */
+export interface Edicao2712 { plano: number; oQue: OQue2712; como: 'falta' | 'contradiz'; poe: string; tira: string | null }
 const LINHA = /^(\s*\d+(?:\.\d+)?-\d+(?:\.\d+)?\s*s\s*(?:\([^)]*\))?:?\s*)([\s\S]*)$/u
 const FIM_DO_MIOLO = /(?:photorealistic,\s*ultra-detailed,\s*)?\bno (?:readable text|legible words)\b|Mouth closed, no speaking|Same characters where present/iu
 const CLAUSULA = /\b(?:Identity|Visible(?:, seen from behind)?|Place|Setting|Period setting|People|Cast|Lighting[^:.]{0,30}):(?:\b(?:Mrs|Mr|Ms|Dr|St|Jr|Sr|Prof)\.|[^.\n])*\.?/gu
-const DE_CAMERA = /^(?:Photoreal|3D animated|2D animated|Anime|Illustrated|Black and white noir) film\.?$|^(?:Clear well-lit shot|Medium shot|Wide (?:establishing )?shot|Wide aerial overview|(?:Extreme )?close-?up|Low-angle shot|High-angle shot|Tracking shot|Rear three-quarter view|Ground-level shot|Top-down)[^.]*\.?$/iu
-/** A cena vazia de propósito, ou a pessoa que a história diz que sumiu: ninguém volta para ela. */
-const SEM_GENTE = /\bno (?:people|person|human figures?|one|characters?)\b|\bnobody\b|\bempty of people\b|Keep the missing subject out of frame/iu
+const DE_CAMERA = /^(?:Photoreal|3D animated|2D animated|Anime|Illustrated|Black and white noir) film\.?$|^(?:Clear well-lit shot|Medium shot|Wide (?:establishing )?shot|Wide aerial overview|(?:Extreme )?close-?up|Low-angle shot|High-angle shot|Tracking shot|Rear three-quarter view|Ground-level shot|Top-down|Final shot, in continuous motion)[^.]*\.?$/iu
+/** A cena vazia de propósito, ou a pessoa que a história diz que sumiu (a ordem fica no fim da linha): ninguém volta para ela. */
+const SEM_GENTE = /\bno (?:people|person|human figures?|one|characters?)\b|\bnobody\b|\bempty of people\b/iu, SUMIU = 'Keep the missing subject out of frame'
 const FIM_DE_FRASE = /(?<!\b(?:Mrs|Mr|Ms|Dr|St|Jr|Sr|Prof|vs|\p{Lu}))[.!?](?=\s|$)/gu
 type Trecho = { de: number; ate: number; texto: string }
 const frasesCom = (t: string): Trecho[] => { const fins = [...t.matchAll(FIM_DE_FRASE)].map((m) => (m.index ?? 0) + 1); return [...fins, t.length].map((f, i) => { const a = i ? fins[i - 1] : 0, cru = t.slice(a, f), v = cru.length - cru.trimStart().length; return { de: a + v, ate: f, texto: cru.trim() } }).filter((x) => x.texto) }
@@ -142,45 +193,55 @@ function abrir(linha: string): { ini: string; miolo: string; fim: string } | nul
 }
 /** As frases do miolo que contam o que acontece: fora as nossas cláusulas, a câmera e o estilo. */
 const daAcao = (miolo: string): Trecho[] => { const nossas = [...miolo.matchAll(CLAUSULA)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]); return frasesCom(miolo).filter((f) => !DE_CAMERA.test(f.texto) && !nossas.some(([a, b]) => f.de >= a && f.de < b)) }
+const RE = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&').replace(/\s+/gu, '\\s+')
+/** Onde o trecho está, com palavras inteiras, e em um lugar só. null = não está, ou está em dois lugares e não se sabe de qual o leitor falava. */
+function trechoInteiro(texto: string, trecho: string): number | null { const m = trecho ? [...texto.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${RE(trecho)}(?![\\p{L}\\p{N}])`, 'giu'))] : []; return m.length === 1 ? m[0].index ?? null : null }
 const ROTULO_DE = { quem: 'Also in this shot', objeto: 'Key object in this shot', lugar: 'Place' } as const
 const ORDEM_DE: readonly OQue2712[] = ['acao', 'quem', 'objeto', 'lugar']
 
-/** O que fazer com cada acusação: no máximo uma ação e uma coisa por cena, e a mesma frase uma vez só no filme. Sem frase pronta, ou estilo (a foto de abertura já saiu nele), nada muda: só fica registrado. */
+/** O que fazer com cada acusação, na cena certa (cenaCerta2712): no máximo uma ação e uma coisa por cena, e a mesma frase uma vez só no filme. Sem frase pronta, ou estilo (a foto de abertura já saiu nele), nada muda: só fica registrado. */
 export function edicoesDoConferente2712(acusacoes: readonly Acusacao2712[], e: PedidoDoFilme2712): Edicao2712[] {
   const saida: Edicao2712[] = [], usadas = new Set<string>()
-  for (const a of [...acusacoes].sort((x, y) => x.plano - y.plano || ORDEM_DE.indexOf(x.oQue) - ORDEM_DE.indexOf(y.oQue))) {
-    const oQue = a.oQue, cena = e.cenas[a.plano - 1]
-    if (oQue === 'estilo' || !cena || !a.ingles || saida.some((x) => x.plano === a.plano && (x.oQue === 'acao') === (oQue === 'acao'))) continue
-    if ((oQue === 'acao' || oQue === 'quem') && SEM_GENTE.test(cena.prompt)) continue
-    const frase = oQue === 'acao' ? fraseDoTexto2712(a.pedido, a.fonte === 'pedido' ? e.texto : cena.fala) : coisaDoTexto2712(a.pedido), miolo = abrir(`0-1 s: ${cena.prompt}`)?.miolo ?? ''
-    if (!frase || usadas.has(frase.toLowerCase())) continue
-    const nada = { plano: a.plano, oQue, como: a.como, poe: null, tira: null, de: null, por: null }, poe = oQue === 'acao' ? `${frase}.` : `${ROTULO_DE[oQue]}: ${frase}.`
-    let ed: Edicao2712 | null = null
+  const aqui = acusacoes.flatMap((a) => { // a frase e a cena de cada uma, antes da ordem: quem chega primeiro não pode mudar o resultado
+    const apontada = e.cenas[a.plano - 1]
+    if (a.oQue === 'estilo' || !apontada || !a.ingles) return []
+    const frase = a.oQue === 'acao' ? fraseDoTexto2712(a.pedido, a.fonte === 'pedido' ? e.texto : apontada.fala) : coisaDoTexto2712(a.pedido), plano = frase ? cenaCerta2712(a, frase, e) : null
+    return frase && plano && e.cenas[plano - 1] && (a.como === 'falta' || plano === a.plano) ? [{ a, frase, plano }] : [] // o que contradiz é o texto da cena apontada: em outra, há conflito
+  })
+  for (const { a, frase, plano } of aqui.sort((x, y) => x.plano - y.plano || ORDEM_DE.indexOf(x.a.oQue) - ORDEM_DE.indexOf(y.a.oQue) || Number(y.plano === y.a.plano) - Number(x.plano === x.a.plano) || (x.frase < y.frase ? -1 : 1))) {
+    const oQue = a.oQue as 'quem' | 'acao' | 'objeto' | 'lugar', cena = e.cenas[plano - 1]
+    if (saida.some((x) => x.plano === plano && (x.oQue === 'acao') === (oQue === 'acao')) || usadas.has(frase.toLowerCase())) continue
+    const miolo = abrir(`0-1 s: ${cena.prompt}`)?.miolo ?? ''
+    const vazia = SEM_GENTE.test(miolo) || cena.prompt.includes(SUMIU)
+    if ((oQue === 'acao' || oQue === 'quem') && vazia) continue
+    const nada = { plano, oQue, como: a.como, tira: null }, poe = oQue === 'acao' ? `${frase}.` : `${ROTULO_DE[oQue]}: ${frase}.`
+    let ed: Edicao2712 | null = null, usada = frase
     if (a.como === 'falta') ed = { ...nada, poe }
     else {
-      const dito = a.texto.replace(/[.\s]+$/u, ''), onde = miolo.toLowerCase().indexOf(dito.toLowerCase()), nossa = onde < 0 ? null : miolo.slice(onde, onde + dito.length)
-      const clausula = nossa === null ? undefined : [...miolo.matchAll(CLAUSULA)].find((m) => onde >= (m.index ?? 0) && onde < (m.index ?? 0) + m[0].length)?.[0], daFicha = !!clausula && /^(?:Identity|Visible|People|Cast)/u.test(clausula)
-      const acao = nossa === null || clausula ? undefined : daAcao(miolo).find((f) => onde >= f.de && onde < f.ate), dela = !!acao && parteNo(conteudo(acao.texto), e.texto) >= 0.6 // a frase da cena que já é da pessoa fica
-      const troca = nossa !== null && PALAVRAS(nossa) <= PALAVRAS(frase) + 3 && PALAVRAS(frase) <= 12 ? { ...nada, de: nossa, por: frase } : null
-      if (clausula) ed = oQue === 'acao' ? { ...nada, poe } : (oQue === 'quem' && daFicha) || (oQue === 'lugar' && !daFicha) ? { ...nada, tira: clausula, poe } : daFicha ? troca : null
-      else if (acao && !dela) ed = oQue === 'acao' ? { ...nada, tira: acao.texto, poe } : troca ?? { ...nada, poe }
+      const dito = a.texto.replace(/[.,;:\s]+$/u, ''), onde = trechoInteiro(miolo, dito), cabe = (de: number, ate: number): boolean => onde !== null && onde >= de && onde + dito.length <= ate // o trecho apontado tem de caber numa frase só
+      const clausula = [...miolo.matchAll(CLAUSULA)].find((m) => cabe(m.index ?? 0, (m.index ?? 0) + m[0].length))?.[0], daFicha = !!clausula && /^(?:Identity|Visible|People|Cast)/u.test(clausula)
+      const acao = clausula ? undefined : daAcao(miolo).find((f) => cabe(f.de, f.ate)), dela = !!acao && parteNo(conteudo(dito), e.texto) >= 0.6 // o que contradiz são palavras da própria pessoa, de outro momento da história: fica
+      // na ação, entra a frase dela inteira no lugar da nossa inteira; o objeto trocado só tira a nossa se as duas contam a mesma coisa ("hands a silver necklace to a girl", "hands a brass watch to a girl")
+      const inteira = oQue === 'acao' ? frase : fraseDoTexto2712(a.pedido, a.fonte === 'pedido' ? e.texto : cena.fala), comuns = acao && inteira ? conteudo(inteira).filter((w) => conteudo(acao.texto).includes(w)).length : 0
+      if (clausula) ed = oQue === 'acao' ? { ...nada, poe } : (oQue === 'quem' && daFicha) || (oQue === 'lugar' && !daFicha) ? { ...nada, tira: clausula, poe } : null
+      else if (acao && !dela && !vazia && inteira && !usadas.has(inteira.toLowerCase()) && (oQue !== 'objeto' || comuns >= 2)) { ed = { ...nada, tira: acao.texto, poe: `${inteira}.` }; usada = inteira }
     }
-    if (!ed) continue
-    usadas.add(frase.toLowerCase()); saida.push(ed)
+    // só conta como usada a frase que entrou de verdade
+    if (!ed || mudar(`0-1 s: ${cena.prompt}`, [...saida.filter((x) => x.plano === plano), ed], (t) => t) === mudar(`0-1 s: ${cena.prompt}`, saida.filter((x) => x.plano === plano), (t) => t)) continue
+    usadas.add(usada.toLowerCase()); saida.push(ed)
   }
   return saida
 }
 
 /** A folha do personagem não vale na cena em que ele é outra pessoa (criança, mais velho). */
-const GUARDA_O_ROSTO = /\s*Keep the (?:face and outfit|exact look|look|design)[^.\n]*reference images?\.?/giu
+const GUARDA_O_ROSTO = /\s*Keep the (?:face and outfit|exact look|look|design)[^.\n]*?(?:reference images?|<IMAGE_REF_\d+>)\.?/giu
 function mudar(linha: string, eds: readonly Edicao2712[], limpar: (t: string) => string): string {
   const a = abrir(linha)
   if (!a) return linha
   let { miolo, fim } = a, mudou = false
   for (const ed of eds) {
-    if (ed.de && ed.por) { const i = miolo.toLowerCase().indexOf(ed.de.toLowerCase()); if (i >= 0) { miolo = miolo.slice(0, i) + limpar(ed.por) + miolo.slice(i + ed.de.length); mudou = true } continue }
-    if (ed.tira) { const i = miolo.indexOf(ed.tira); if (i < 0) continue; miolo = miolo.slice(0, i) + miolo.slice(i + ed.tira.length).replace(/^\s+/u, ''); if (/^(?:Identity|Visible)/u.test(ed.tira)) fim = fim.replace(GUARDA_O_ROSTO, '') }
-    if (ed.poe) { const primeira = daAcao(miolo)[0]?.de ?? miolo.length; miolo = `${miolo.slice(0, primeira).replace(/\s*$/u, ' ')}${limpar(ed.poe)} ${miolo.slice(primeira)}`; mudou = true }
+    if (ed.tira) { const i = trechoInteiro(miolo, ed.tira); if (i === null) continue; miolo = miolo.slice(0, i) + miolo.slice(i + ed.tira.length).replace(/^\s+/u, ''); if (/^(?:Identity|Visible)/u.test(ed.tira)) fim = fim.replace(GUARDA_O_ROSTO, '') }
+    const primeira = daAcao(miolo)[0]?.de ?? miolo.length; miolo = `${miolo.slice(0, primeira).replace(/\s*$/u, ' ')}${limpar(ed.poe)} ${miolo.slice(primeira)}`; mudou = true
   }
   return mudou ? `${a.ini}${miolo.trim().replace(/[ \t]{2,}/gu, ' ')} ${fim.trimStart()}`.trimEnd() : linha
 }
@@ -197,13 +258,15 @@ export function comConferente2712(prompt: string, edicoes: readonly Edicao2712[]
 /** Quais cenas ficaram diferentes, contadas do começo do filme. */
 export const linhasMudadas2712 = (antes: string, depois: string, primeiro = 1): number[] => { const l = (t: string) => t.split('\n').filter((x) => LINHA.test(x)), a = l(antes), d = l(depois); return a.flatMap((x, i) => (x === d[i] ? [] : [primeiro + i])) }
 
+/** A fala do narrador, copiada no fim da linha para o motor saber o momento ("never shown as text"): não é o que a cena mostra, e o leitor a tomaria por isso. */
+const DO_NARRADOR = /\s*Story beat \([^)]*\):\s*"[\s\S]*?"(?=\s|$)/gu
 /** O texto que foi ao motor, plano por plano: o do Gemini numa lista de linhas "0-4 s (shot 1, hard cut): …", ou o do Kling em `multi_prompt`. */
 export function cenasDoEnvio2712(entradas: unknown): string[] {
   return (Array.isArray(entradas) ? entradas : []).flatMap((x) => {
     const e = x && typeof x === 'object' ? x as { prompt?: unknown; multi_prompt?: unknown } : {}
     if (Array.isArray(e.multi_prompt)) return e.multi_prompt.map((m) => limpa((m as { prompt?: unknown } | null)?.prompt)).filter(Boolean)
     if (typeof e.prompt !== 'string') return []
-    const linhas = e.prompt.split('\n').map((l) => LINHA.exec(l)?.[2]).filter((l): l is string => !!l)
+    const linhas = e.prompt.split('\n').map((l) => LINHA.exec(l)?.[2]?.replace(DO_NARRADOR, '')).filter((l): l is string => !!l)
     return linhas.length ? linhas : [limpa(e.prompt)]
   }).filter(Boolean)
 }
@@ -232,7 +295,7 @@ export async function lerPelaFal2712(leitor: Leitor2712, texto: string, maxToken
   } catch { return { bruto: null, usd: 0, incerto: true, ms: agora() - t0, erro: ctrl.signal.aborted ? 'prazo' : 'rede' } } finally { clearTimeout(relogio) }
 }
 
-export interface Relato2712 { versao: string; leitor: Leitor2712; pedido: 'ideia' | 'roteiro'; ingles: boolean; planos: number; itens: number; descartadas: number; acusacoes: Array<{ plano: number; o_que: OQue2712; como: 'falta' | 'contradiz'; fonte: 'pedido' | 'fala'; ingles: boolean; aqui: number; no_filme: number; pronta: boolean }>; ms: number; usd: number; custo_incerto: boolean; erro: string | null }
+export interface Relato2712 { versao: string; leitor: Leitor2712; pedido: 'ideia' | 'roteiro'; ingles: boolean; planos: number; itens: number; descartadas: number; acusacoes: Array<{ plano: number; o_que: OQue2712; como: 'falta' | 'contradiz'; fonte: 'pedido' | 'fala'; ingles: boolean; aqui: number; no_filme: number; /** a cena que recebe a frase; null = só fica registrada */ entra_no: number | null; pronta: boolean }>; ms: number; usd: number; custo_incerto: boolean; erro: string | null }
 const cem = (n: number): number => Math.round(n * 100) / 100
 /** A leitura inteira de um filme: o que muda, e o relato, que só tem números. Nunca lança. */
 export async function lerPedidoDoFilme2712(e: PedidoDoFilme2712, o: RedeDoConferente2712 & { leitor?: Leitor2712 } = {}): Promise<{ edicoes: Edicao2712[]; relato: Relato2712 }> {
@@ -242,6 +305,6 @@ export async function lerPedidoDoFilme2712(e: PedidoDoFilme2712, o: RedeDoConfer
     const r = await lerPelaFal2712(leitor, perguntaDoConferente2712(e), tokensDoConferente2712(e.cenas.length), o), c = r.bruto === null ? null : conferirPedido2712(r.bruto, e)
     if (!c) return { edicoes: [], relato: { ...relato, ms: r.ms, usd: r.usd, custo_incerto: r.incerto, erro: r.erro ?? 'fora_do_formato' } }
     // "pronta" se mede sozinha: esta acusação teria o que pôr na cena, mesmo que outra tenha entrado no lugar
-    return { edicoes: edicoesDoConferente2712(c.acusacoes, e), relato: { ...relato, ingles: c.ingles, itens: c.itens, descartadas: c.descartadas, ms: r.ms, usd: r.usd, custo_incerto: r.incerto, acusacoes: c.acusacoes.map((a) => ({ plano: a.plano, o_que: a.oQue, como: a.como, fonte: a.fonte, ingles: a.ingles, aqui: cem(a.aqui), no_filme: cem(a.noFilme), pronta: edicoesDoConferente2712([a], e).length > 0 })) } }
+    return { edicoes: edicoesDoConferente2712(c.acusacoes, e), relato: { ...relato, ingles: c.ingles, itens: c.itens, descartadas: c.descartadas, ms: r.ms, usd: r.usd, custo_incerto: r.incerto, acusacoes: c.acusacoes.map((a) => { const entra_no = edicoesDoConferente2712([a], e)[0]?.plano ?? null; return { plano: a.plano, o_que: a.oQue, como: a.como, fonte: a.fonte, ingles: a.ingles, aqui: cem(a.aqui), no_filme: cem(a.noFilme), entra_no, pronta: entra_no !== null } }) } }
   } catch { return { edicoes: [], relato: { ...relato, erro: 'inesperado' } } }
 }
