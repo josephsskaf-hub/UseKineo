@@ -1,3 +1,4 @@
+import { naMesmaLeitura2712 } from './mesma-leitura-2712.mjs'
 // KINEO-K4-SEMPRE-0511 — [TRAVA 8.2 — fundador 05/11 "vai"] (Kling 4 em todo filme grátis: fala longa encurtada e medida de novo antes de pagar).
 // Recibo EXATO desta entrega no escritor: para cada arquivo existente, o hash de antes (origin/main),
 // o de depois e os trechos trocados; para cada arquivo novo, o hash dele. Um guardião histórico só ignora o arquivo se desfazer
@@ -13,6 +14,9 @@ const rel = (f) => String(f ?? '').replace(/\\/g, '/')
 
 /** O texto de hoje sem esta entrega (exato) — ou o mesmo texto, se ele não é o "depois" desta entrega. */
 export function semK4Sempre0511(source, file) {
+  return naMesmaLeitura2712(semK4Sempre0511SemReuso, source, file)
+}
+function semK4Sempre0511SemReuso(source, file) {
   source = semMotoresSaem0511(source, file)
   const entry = K4_SEMPRE_0511.scope[rel(file)]
   if (typeof source !== 'string' || !entry) return source

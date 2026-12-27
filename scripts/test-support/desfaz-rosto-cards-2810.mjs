@@ -1,3 +1,4 @@
+import { naMesmaLeitura2712 } from './mesma-leitura-2712.mjs'
 // KINEO-ROSTO-NO-CLIPE-2810 — a CORRENTE das camadas DESFAZ das entregas de 28/10 deste ramo (codex/rosto-cards-2810), da mais nova
 // para a mais velha. Os guardiões antigos que conferem arquivos byte a byte chamam SÓ esta função, antes de todas as outras camadas:
 //   semRostoCards2810(fs.readFileSync(p, 'utf8'), p)
@@ -39,6 +40,9 @@ export function relDe(p) {
 }
 
 export function semRostoCards2810(text, p) {
+  return naMesmaLeitura2712(semRostoCards2810SemReuso, text, p)
+}
+function semRostoCards2810SemReuso(text, p) {
   const rel = relDe(p)
   return CAMADAS.reduce((s, desfaz) => desfaz(s, rel), text)
 }

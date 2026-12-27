@@ -1,3 +1,4 @@
+import { naMesmaLeitura2712 } from './mesma-leitura-2712.mjs'
 import { semK4Sempre0511 } from './desfaz-k4-sempre-0511.mjs' // KINEO-K4-SEMPRE-0511 — a camada mais nova (05/11) sai primeiro
 // KINEO-ADS-CENA-95-PLAN-FAILED-2110 — camada mais nova, snapshot exato; usado só pelos guardiões históricos.
 import { semPaginasIaClaras2110 } from './desfaz-paginas-ia-claras-2110.mjs' // KINEO-PAGINAS-IA-CLARAS-2110 [TRAVA 8.2 — vai do fundador 21/10 "a preta está muito longe do que é o site"]
@@ -17,6 +18,9 @@ export const ADS_CENA_95_PLAN_FAILED_NEW = Object.freeze([
   'docs/ADS-CENA-95-PLAN-FAILED-2026-10-22.md',
 ])
 export function semAdsCena95PlanFailed2110(texto, file) {
+  return naMesmaLeitura2712(semAdsCena95PlanFailed2110SemReuso, texto, file)
+}
+function semAdsCena95PlanFailed2110SemReuso(texto, file) {
   texto = semK4Sempre0511(texto, file)
   texto = semCartoonTracao2210(texto, file) // KINEO-CARTOON-TRACAO-2210 — newest exact delta before historical adapters/hashes.
   texto = semPaginasIaClaras2110(texto, file) // KINEO-PAGINAS-IA-CLARAS-2110 [TRAVA 8.2 — vai do fundador 21/10 "a preta está muito longe do que é o site"] — integração mais nova antes das camadas Ads e dos hashes.

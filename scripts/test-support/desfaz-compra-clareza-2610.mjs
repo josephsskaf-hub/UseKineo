@@ -1,3 +1,4 @@
+import { naMesmaLeitura2712 } from './mesma-leitura-2712.mjs'
 import { semConsertos2710 } from './desfaz-consertos-2710.mjs' // KINEO-CONSERTOS-2710 — as 6 entregas de 27/10 (camada mais nova) saem primeiro
 // COMPRA-CLAREZA-2610 — exact later UI layer, only for historical guardians.
 // Frozen against 563d7f30064cb0e7ee392490d0e9e48e95c4e1bc. Does not replace current behavioral checks.
@@ -177,6 +178,9 @@ export const COMPRA_CLAREZA_HUNKS = {
   ]
 }
 export function semCompraClareza2610(source, file) {
+  return naMesmaLeitura2712(semCompraClareza2610SemReuso, source, file)
+}
+function semCompraClareza2610SemReuso(source, file) {
   source = semConsertos2710(source, file) // KINEO-CONSERTOS-2710
   source = semVideoFiel2610(source, file)
   const relative = typeof file === 'string' ? file.replace(/\\/g, '/') : file

@@ -1,3 +1,4 @@
+import { naMesmaLeitura2712 } from './mesma-leitura-2712.mjs'
 import { varianteDaCadeia2712 } from './variante-da-cadeia-2712.mjs'
 import { semK4Sempre0511 } from './desfaz-k4-sempre-0511.mjs' // KINEO-K4-SEMPRE-0511 — a camada mais nova (05/11) sai primeiro
 // KINEO-CONSERTOS-2710 — DESFAZ, em memória, as 6 entregas de 27/10 (banco de prova · juiz da ficha · elenco de época · legenda RTL ·
@@ -27,6 +28,9 @@ function tira(c, text, rel) {
   return text
 }
 function desde(idx, text, rel) {
+  return naMesmaLeitura2712(desdeSemReuso, text, rel, idx)
+}
+function desdeSemReuso(idx, text, rel) {
   text = semK4Sempre0511(text, rel)
   if (typeof text !== 'string') return text
   rel = String(rel ?? '').replace(/\\/g, '/')

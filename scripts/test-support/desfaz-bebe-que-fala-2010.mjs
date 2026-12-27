@@ -1,3 +1,4 @@
+import { naMesmaLeitura2712 } from './mesma-leitura-2712.mjs'
 import { semK4Sempre0511 } from './desfaz-k4-sempre-0511.mjs' // KINEO-K4-SEMPRE-0511 — a camada mais nova (05/11) sai primeiro
 import { semConsertos2710 } from './desfaz-consertos-2710.mjs' // KINEO-CONSERTOS-2710 — as 6 entregas de 27/10 (camada mais nova) saem primeiro
 // KINEO-BEBE-QUE-FALA-2010 — DESFAZ, em memória, o "AI Kids Cartoon Stories" (template /kids-cartoon, `kids_cartoon` na rota do filme e no
@@ -94,6 +95,9 @@ export const BEBE_QUE_FALA_2010_NOVOS = [
 
 /** O texto do arquivo sem a entrega (acréscimos fora, trocas desfeitas). Fora da lista ou sem linha marcada = devolve igual; contagem errada = erro. Preserva CRLF. */
 export function semBebeQueFala2010(texto, p) {
+  return naMesmaLeitura2712(semBebeQueFala2010SemReuso, texto, p)
+}
+function semBebeQueFala2010SemReuso(texto, p) {
   texto = semK4Sempre0511(texto, p)
   texto = semConsertos2710(texto, p) // KINEO-CONSERTOS-2710
   texto = semKidsVenda2010(texto, p) // KINEO-KIDS-VENDA-2010 — a camada mais nova sai primeiro

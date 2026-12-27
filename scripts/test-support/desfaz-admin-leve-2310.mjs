@@ -1,3 +1,4 @@
+import { naMesmaLeitura2712 } from './mesma-leitura-2712.mjs'
 // KINEO-ADMIN-LEVE-2310 — exact complete fifteen-existing-source delta; pure in-memory undo.
 // Validate all candidate matches before replacing; preserve bytes outside these hunks.
 import { semAdsCenaTexto2310 } from './desfaz-ads-cena-texto-2310.mjs' // KINEO-ADS-CENA-TEXTO-2310
@@ -199,6 +200,9 @@ const offsets = (source, needle) => {
   return result
 }
 export function semAdminLeve2310(source, file) {
+  return naMesmaLeitura2712(semAdminLeve2310SemReuso, source, file)
+}
+function semAdminLeve2310SemReuso(source, file) {
   source = semAdsCenaTexto2310(source, file) // KINEO-ADS-CENA-TEXTO-2310 — restore the exact newer text layer before every Admin hunk.
   const relative = typeof file === 'string' ? file.replace(/\\/g, '/') : file
   const hunks = ADMIN_LEVE_2310_HUNKS[relative]
