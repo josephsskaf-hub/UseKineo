@@ -312,6 +312,11 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       .then((d) => { if (alive.current && typeof d?.credits === 'number') setBalance(d.credits) })
       .catch(() => { /* sem saldo lido: a linha mostra só o preço; o servidor é a guarda final */ })
   }
+  /** TROCA-BONITA-2712 — subiu de plano no aviso de sem crédito: o roteiro fica na tela, e a recusa por falta de crédito sai dela. */
+  function recebeSaldo(b: number) {
+    setBalance(b)
+    if (stage === 'failed' && needPlans) { setStage('review'); setNeedPlans(false); setError(null) }
+  }
 
   const naCaixaAgora = useRef(idea), teveIdeia = useRef(false)
   naCaixaAgora.current = idea
@@ -1072,7 +1077,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     semPlano, filmeGratis, gratisNoPais: visitante && gratisNoPais, openFreeFilm, needPlans, recargaPintou, setRecargaPintou, plansHref, write, make, irAosPlanos, keepForPlans,
     plansFromReview: irAosPlanos,
     backToIdea: () => { setStage('idle'); setScript(''); setError(null) },
-    readBalance, setBalance: (b: number) => setBalance(b),
+    readBalance, setBalance: recebeSaldo,
     guardarRascunho: () => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor),
     episodeNumber: series?.character === character ? series.line?.part : undefined,
     previousVideoId: actor && series?.character === character && series.previousEnding ? series.line?.parent : undefined,
@@ -1207,7 +1212,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
                     onShown={() => setRecargaPintou(true)}
                     plansHref={plansHref}
                     onChoice={(choice) => choice === 'plans' ? keepForPlans() : guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor)}
-                    onDone={(b) => { if (typeof b === 'number') setBalance(b); else readBalance() }} />
+                    onDone={(b) => { if (typeof b === 'number') recebeSaldo(b); else readBalance() }} />
                 ) : null}
               </div>
             </section>

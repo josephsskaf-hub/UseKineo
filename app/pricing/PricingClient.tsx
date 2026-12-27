@@ -45,7 +45,8 @@ import CreditMinutesSummary from '@/components/CreditMinutesSummary'
 // launch offer.
 
 import { PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchErrorText, planSwitchLabel, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
-import { confirmAndSwitchBusiness, confirmAndSwitchPlan, planSwitchNeedsRefresh, type PlanSwitchTier } from '@/lib/growth/planSwitch' // KINEO-TROCA-BUSINESS-2026-10-10
+import { confirmAndSwitchBusiness, confirmAndSwitchPlan, planSwitchNeedsRefresh, type PlanSwitchOutcome, type PlanSwitchTier } from '@/lib/growth/planSwitch' // KINEO-TROCA-BUSINESS-2026-10-10
+import TrocaDePlano2712, { type PortaDaTroca } from '@/components/pricing/TrocaDePlano2712' // TROCA-BONITA-2712
 import { S25_PUBLIC, AVATAR_PUBLIC, VIDEO_ENGINE_LIST_COPY } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-28
 import Link from 'next/link'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo (lib/legal/advertiser.ts)
@@ -549,6 +550,12 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const [switching, setSwitching] = useState<PlanSwitchTier | null>(null)
   const [switchNotice, setSwitchNotice] = useState<string | null>(null)
   const [unfinishedSwitch, setUnfinishedSwitch] = useState<SwitchableTier | null>(null) // TROCA-SOBE-E-DESCE-2612
+  const caixaDaTroca = useRef<PortaDaTroca | null>(null) // TROCA-BONITA-2712 — a pergunta da troca, desenhada. Sem ela, a do navegador
+  /** A caixa diz como acabou, e o alto da página lê o saldo e o plano novos. */
+  function mostraComoAcabou(result: PlanSwitchOutcome) {
+    void caixaDaTroca.current?.termina(result)
+    if (result.status === 'done') window.dispatchEvent(new Event('creditsChanged'))
+  }
   useEffect(() => {
     let alive = true
     void fetchPlanSwitchState().then((s) => { if (alive) setPlanSwitch(s) })
@@ -562,8 +569,9 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     setSwitching(tier)
     setSwitchNotice(null)
     void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'pricing_page' })
-    const result = await confirmAndSwitchBusiness({ tier, planName, ref: planSwitch.ref, ui: pricingText, confirm: (text) => typeof window === 'undefined' || window.confirm(text) })
+    const result = await confirmAndSwitchBusiness({ tier, planName, ref: planSwitch.ref, ui: pricingText, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text) })
     setSwitching(null)
+    mostraComoAcabou(result)
     if (result.status === 'cancelled') return
     if (result.status === 'done') setPlanSwitch({ ...planSwitch, tier: result.tier })
     if (result.status === 'error' && planSwitchNeedsRefresh(result.error)) setPlanSwitch(await fetchPlanSwitchState())
@@ -578,10 +586,11 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     // TROCA-SOBE-E-DESCE-2612 — a confirmação mostra os créditos que o servidor vai dar, e a troca vale só para a assinatura desta tela
     const result = await confirmAndSwitchPlan({
       state: planSwitch, tier, planName, monthlyUsd, unfinished: unfinishedSwitch, ui: pricingText,
-      confirm: (text) => typeof window === 'undefined' || window.confirm(text),
+      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),
       onConfirmed: () => { void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'pricing_page' }) },
     })
     setSwitching(null)
+    mostraComoAcabou(result)
     if (result.status === 'cancelled') return
     setUnfinishedSwitch(result.status === 'error' ? result.unfinished : null)
     if (result.status === 'done') {
@@ -2059,6 +2068,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
           </div>
         ) : null}
 
+        <TrocaDePlano2712 porta={caixaDaTroca} />
         {/* Push #171 — "already subscribed" info banner. Shown instead of
             the old silent redirect so users understand their plan is active. */}
         {switchNotice && (

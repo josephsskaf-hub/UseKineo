@@ -165,6 +165,7 @@ main.site-film-edition::before { display: none!important; }
 .site-film-edition :is(p, a, div.text-xs)[style*="#5cb3ff" i] {
   color: var(--sp-action)!important;
 }
+.site-film-edition a[style][style*="background: rgb(41, 151, 255)"] { color: var(--sp-action-ink)!important; }
 .site-film-edition .gv-card[style*="34, 197, 94"],
 .site-film-edition .gv-card[style*="34,197,94"] {
   background: var(--sp-paper)!important; border-color: var(--sp-action)!important; border-radius: 7px!important;

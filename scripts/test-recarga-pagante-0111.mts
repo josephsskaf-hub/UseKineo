@@ -57,7 +57,7 @@ ok(/await confirmAndSwitchPlan\(\{\s*state: current, tier: offer\.to,/.test(nudg
 // subscriber_upgrade_shown/clicked com a própria surface (e o guardião de 06/10 pina as linhas exatas).
 ok(/SUBSCRIBER_UPGRADE_SHOWN_EVENT/.test(nudge) && /surface,/.test(nudge), 'paredes antigas seguem medindo subscriber_upgrade_shown com a surface')
 const gen = rd('app/(dashboard)/generate/GenerateClient.tsx')
-ok(gen.includes('{isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onClose} />}'), 'parede do /studio/create (troca + pacotes) intacta')
+ok(gen.includes('{isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onSaldoNovo} />}'), 'parede do /studio/create (troca + pacotes) intacta') // Reancorado 27/12 (TROCA-BONITA-2712): fecha e continua com o saldo novo
 ok(studio.includes(`<SubscriberUpgradeNudge surface="studio_clip_402" topup`), 'parede do clipe intacta')
 
 console.log('— e-mail cap_hit (não é do assinante)')

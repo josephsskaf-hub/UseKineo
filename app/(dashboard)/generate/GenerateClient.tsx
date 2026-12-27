@@ -12896,6 +12896,23 @@ export default function GenerateClient({
     handleGenerate()
   }
 
+  /**
+   * TROCA-BONITA-2712 — subiu de plano na parede de crédito: o saldo novo já conta, a parede fecha, e o texto e as escolhas continuam na tela.
+   * Quem vem da caixa do Film para na parede antes do roteiro, com o gatilho dele já gasto. Sem rearmar, a tela diria "writing" sem nada andando. O roteiro começa agora, com o mesmo pedido, e não cobra.
+   * O filme só sai no botão de criar: o clique de antes, na caixa do Film, não vale mais.
+   */
+  function continuarComSaldoNovo(saldo: number | null) {
+    if (saldo !== null) setCredits(saldo)
+    setShowUpgradeModal(false)
+    const pedido = searchParams?.get('studio') === '1' ? searchParams.get('prompt')?.trim() : ''
+    if (phase !== 'idle' || !pedido || prompt.trim() !== pedido) return // o texto e o botão já estão à vista
+    try { sessionStorage.removeItem('kineo:studio:go:v1') } catch { /* sem armazenamento, não há clique guardado */ }
+    if (scriptMode === 'verbatim' || aiEngine !== 'seedance') studioAutoFirePendingRef.current = false // sem revisão do roteiro, o botão de criar é o da tela de opções: a cortina não o cobre
+    autoAnalyzeKeyRef.current = null
+    limparMarcasAutoanalyze()
+    setAutoWaitTick((t) => t + 1)
+  }
+
   // ═══ KINEO-RECUSA-BOTAO-3110 — o botão de 1 clique da recusa (lib/recusaBotao resolve o que cabe; aqui só se aplica) ═══
   // Duração/modo/texto mudam AGORA e a análise roda de novo com os valores decididos (targetSeconds/scriptModeOverride: o estado
   // do React só muda no próximo render). Texto que o escritor reescreve em modo IA passa pelo plano de sempre (script_preview,
@@ -16562,6 +16579,7 @@ export default function GenerateClient({
             setFilmeGratisTick((t) => t + 1)
           }}
           onClose={() => setShowUpgradeModal(false)}
+          onSaldoNovo={continuarComSaldoNovo}
         />
       )}
 
@@ -24239,6 +24257,7 @@ function UpgradeModal({
   loading,
   onUpgrade,
   onClose,
+  onSaldoNovo,
   reason = 'credits',
   isSubscriber = false,
   plan = null,
@@ -24277,6 +24296,8 @@ function UpgradeModal({
   loading: boolean
   onUpgrade: (tier: 'starter' | 'basic' | 'pro', billing?: ConversionBilling) => void | false
   onClose: () => void
+  /** TROCA-BONITA-2712 — quem já assina ganhou saldo aqui mesmo: fecha e continua o que estava fazendo. */
+  onSaldoNovo: (saldo: number | null) => void
   reason?: 'credits' | 'studio' | 'creator' | 'trial_ended' | 'trial_stalled' | 'trial_spent' | 'footage'
   isSubscriber?: boolean
   /**
@@ -24860,7 +24881,7 @@ function UpgradeModal({
 
         {/* KINEO-ASSINANTE-SOBE-2026-10-06 — assinante sem crédito: o próximo degrau pela TROCA (POST /api/stripe/change-plan),
             nunca pelo checkout, que recusa a segunda assinatura. As linhas de plano abaixo somem para ele; a recarga segue. */}
-        {isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onClose} />}
+        {isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onSaldoNovo} />}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {PLAN_LIST.map((plan) => {

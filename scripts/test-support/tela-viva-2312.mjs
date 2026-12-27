@@ -4,8 +4,9 @@ const require = createRequire(import.meta.url)
 const { loader } = require('../../docs/recreate-0911/test-recreate.cjs')
 const React = require('react')
 
-/** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. */
-export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null, sessao = new Map() } = {}) {
+/** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. `elemento(tipo)` = o nó de mentira que o `ref` de uma tag recebe; como no React, é o mesmo enquanto ela está
+ *  na tela e vira null quando ela sai. Sem ele os refs ficam vazios. `soQuandoMuda` = como no React, a tela só redesenha depois de uma mudança de estado: o que mudou só num ref não aparece sozinho. */
+export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null, sessao = new Map(), elemento = null, soQuandoMuda = false } = {}) {
   const log = { pushes: [], events: [], sessao, local }, estados = new Map(), deps = new Map()
   let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null
   const chave = () => cur + '#' + idx++
@@ -29,18 +30,19 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
     '@/lib/supabase/client': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) }, channel: () => ({ on() { return this }, subscribe() { return this } }), removeChannel() {}, ...(banco ? { from: banco } : {}) }) },
     '@/components/SiteSettingsMenu': { __esModule: true, default: () => null } }, fontes)
   // `campo`: a caixa de verdade, com o que a pessoa digitou antes de a página acordar. Como no React, o primeiro desenho não mexe nela e os seguintes impõem o valor do estado.
-  let campoLigado = false
+  let campoLigado = false, presos = new Map(), neste = new Map()
   const expandir = (no, p) => {
     if (campo && no?.type === 'textarea' && no.ref) { no.ref.current = campo; if (campoLigado) campo.value = no.props.value; campoLigado = true }
+    if (elemento && typeof no?.type === 'string' && no.ref && typeof no.ref === 'object') { const antes = presos.get(p), el = antes?.el ?? elemento(no.type); no.ref.current = el; neste.set(p, { el, ref: no.ref }) }
     if (no == null || typeof no !== 'object') return no
     if (Array.isArray(no)) return no.map((n, i) => expandir(n, p + '.' + (n?.key ?? i)))
     if (typeof no.type === 'function') { const s = [cur, idx]; cur = p + '/' + no.type.name; idx = 0; const fora = no.type(no.props), aqui = cur; [cur, idx] = s; return expandir(fora, aqui) }
     return { type: no.type, props: { ...no.props, children: expandir(no.props?.children, p + '>' + String(no.type?.toString?.() ?? 'f')) } }
   }
-  const desenhar = () => { for (let i = 0; i < 40; i++) { mudou = false; fila = []; arvore = expandir(raiz, 'raiz'); for (const f of fila) f(); if (!mudou) return } throw new Error('a tela não para de redesenhar') }
+  const desenhar = () => { for (let i = 0; i < 40; i++) { mudou = false; fila = []; neste = new Map(); arvore = expandir(raiz, 'raiz'); for (const [k, v] of presos) if (!neste.has(k) && v.ref.current === v.el) v.ref.current = null; presos = neste; for (const f of fila) f(); if (!mudou) return } throw new Error('a tela não para de redesenhar') }
   const achar = (pred, no, fora) => { if (Array.isArray(no)) no.forEach(n => achar(pred, n, fora)); else if (no && typeof no === 'object') { if (typeof no.type === 'string' && pred(no.props, no.type)) fora.push(no); achar(pred, no.props?.children ?? null, fora) } return fora }
   const todos = pred => achar(pred, arvore, [])
-  const assentar = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); desenhar() }
+  const assentar = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); if (mudou || !soQuandoMuda) desenhar() }
   const um = (pred, nome) => { const h = todos(pred); if (h.length !== 1) throw new Error(`${nome}: ${h.length} elementos`); return h[0] }
   const escrito = no => no == null || typeof no === 'boolean' ? '' : Array.isArray(no) ? no.map(escrito).join('') : typeof no === 'object' ? escrito(no.props?.children) : String(no)
   return { m, log, achar: todos, um, texto: no => escrito(no), assentar,

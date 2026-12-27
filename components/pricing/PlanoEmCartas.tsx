@@ -7,18 +7,11 @@ import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
 import { Trecho } from '@/components/homeZero/Parede'
 import { CadaFilme } from '@/components/homeZero/TamanhoDoFilme'
 import { useNaLingua } from '@/components/NaLingua'
+import { CARTAS, PASTA_DAS_CARTAS as PASTA } from '@/lib/cartasDosPlanos'
 import { filmesPorTamanho, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { partesDoPreco, PLAN_VALUE_TAGLINES, type PlanValueCardProps, type PlanValueTier } from './PlanValueStage'
-
-const PASTA = '/home-zero/ideias/'
-/** Trechos de 720 de largura ou mais, sem letra e sem marca. O plano de um filme tem uma carta só, que vira e mostra outro. */
-export const CARTAS: Readonly<Record<PlanValueTier, { ritmo: number; filmes: readonly string[] }>> = {
-  starter: { ritmo: 4800, filmes: ['leao', 'lumi', 'cavalo', 'observatorio'] },
-  basic: { ritmo: 3000, filmes: ['raposinha', 'trem', 'manta', 'gigantes', 'carta', 'neve'] },
-  pro: { ritmo: 2200, filmes: ['surfe', 'menina', 'farol', 'navio', 'vulcao', 'robo', 'deriva', 'aguia', 'clarao', 'antena', 'penhasco', 'mergulho'] },
-}
 
 /** Onde fica cada carta: a da frente de pé, as outras abrindo em leque para os dois lados. */
 function lugar(posto: number, total: number) {

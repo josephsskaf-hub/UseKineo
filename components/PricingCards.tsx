@@ -13,7 +13,8 @@
 // the flow falls back to /login.
 
 import { PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchErrorText, planSwitchLabel, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
-import { confirmAndSwitchBusiness, confirmAndSwitchPlan, planSwitchNeedsRefresh, type PlanSwitchTier } from '@/lib/growth/planSwitch' // KINEO-TROCA-BUSINESS-2026-10-10
+import { confirmAndSwitchBusiness, confirmAndSwitchPlan, planSwitchNeedsRefresh, type PlanSwitchOutcome, type PlanSwitchTier } from '@/lib/growth/planSwitch' // KINEO-TROCA-BUSINESS-2026-10-10
+import TrocaDePlano2712, { type PortaDaTroca } from '@/components/pricing/TrocaDePlano2712' // TROCA-BONITA-2712
 import { useUiCopy } from '@/components/InterfaceLanguage' // TROCA-SOBE-E-DESCE-2612
 import { useEffect, useRef, useState } from 'react'
 import { PLANS } from '@/lib/pricing'
@@ -159,6 +160,12 @@ export default function PricingCards({
   const [switchNotice, setSwitchNotice] = useState<string | null>(null)
   const [unfinishedSwitch, setUnfinishedSwitch] = useState<SwitchableTier | null>(null) // TROCA-SOBE-E-DESCE-2612
   const ui = useUiCopy()
+  const caixaDaTroca = useRef<PortaDaTroca | null>(null) // TROCA-BONITA-2712 — a pergunta da troca, desenhada. Sem ela, a do navegador
+  /** Estes cartões ficam embaixo da caixa em que a pessoa escreve: enquanto ela vê como acabou, a tela lê o saldo novo. Ao fechar, ela continua o texto dela. */
+  function mostraComoAcabou(result: PlanSwitchOutcome) {
+    void caixaDaTroca.current?.termina(result)
+    if (result.status === 'done') window.dispatchEvent(new Event('creditsChanged'))
+  }
   useEffect(() => {
     let alive = true
     void fetchPlanSwitchState().then((s) => { if (alive) setPlanSwitch(s) })
@@ -172,8 +179,9 @@ export default function PricingCards({
       setSwitching(tier)
       setSwitchNotice(null)
       void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'generate_step_1' })
-      const result = await confirmAndSwitchBusiness({ tier, planName: name, ref: planSwitch.ref, ui, confirm: (text) => typeof window === 'undefined' || window.confirm(text) })
+      const result = await confirmAndSwitchBusiness({ tier, planName: name, ref: planSwitch.ref, ui, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text) })
       setSwitching(null)
+      mostraComoAcabou(result)
       if (result.status === 'cancelled') return
       if (result.status === 'done') setPlanSwitch({ ...planSwitch, tier: result.tier })
       if (result.status === 'error' && planSwitchNeedsRefresh(result.error)) setPlanSwitch(await fetchPlanSwitchState())
@@ -185,10 +193,11 @@ export default function PricingCards({
     // TROCA-SOBE-E-DESCE-2612 — a confirmação mostra os créditos que o servidor vai dar, e a troca vale só para a assinatura desta tela
     const result = await confirmAndSwitchPlan({
       state: planSwitch, tier, planName: name, monthlyUsd: priceFor(tier), unfinished: unfinishedSwitch, ui: ui,
-      confirm: (text) => typeof window === 'undefined' || window.confirm(text),
+      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),
       onConfirmed: () => { void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'generate_step_1' }) },
     })
     setSwitching(null)
+    mostraComoAcabou(result)
     if (result.status === 'cancelled') return
     setUnfinishedSwitch(result.status === 'error' ? result.unfinished : null)
     if (result.status === 'done') {
@@ -416,6 +425,7 @@ export default function PricingCards({
         </div>
       )}
 
+      <TrocaDePlano2712 porta={caixaDaTroca} noMeioDoFilme />
       {switchNotice && (
         <div className="rounded-xl px-4 py-3 text-sm mb-4 mx-auto text-center" style={{ maxWidth: 720, background: 'rgba(41,151,255,.06)', border: '1px solid rgba(41,151,255,.25)', color: '#2997ff', fontWeight: 700 }} data-testid="plan-switch-notice">{switchNotice}</div>
       )}
