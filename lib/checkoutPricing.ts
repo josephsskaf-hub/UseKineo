@@ -191,6 +191,9 @@ export const TIER_PRICES: Record<CheckoutTier, Record<CheckoutCurrency, number>>
   pro: { usd: 3900 },
 }
 
+/** KINEO-COMPRA-APPLE-2712 — o preço por mês dentro do app do iPhone, aprovado pelo dono em 23/12. Quem cobra é a Apple, pelo cadastro dos produtos lá; aqui serve às métricas. */
+export const APPLE_MONTHLY_PRICES_USD_MINOR: Readonly<Record<CheckoutTier, number>> = { starter: 999, basic: 1999, pro: 3999 }
+
 // KINEO-AUTOPILOT-299-2026-07-26 — $299/mo done-for-you tier.
 export const AUTOPILOT_PRICES: Record<CheckoutCurrency, number> = {
   usd: 29900,

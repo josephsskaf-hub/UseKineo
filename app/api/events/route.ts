@@ -37,6 +37,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'film_quality_refund_2712', 'film_quality_limit_2712', // Exclusivos da rotina transacional de qualidade.
   'cinematic_duration_price_adjusted', // KINEO-SOBRA-NO-ESTORNO-2412: o estorno lê este registro
   'credit_rule_changed', 'credit_rule_refund_converted', // KINEO-CREDITO-POR-SEGUNDO-2612: só as funções do banco gravam
+  'apple_review_refused', 'apple_purchase_ignored', 'apple_purchase_orphan', 'apple_purchase_other_account', 'apple_purchase_late', 'apple_two_stores', 'apple_refund', // KINEO-COMPRA-APPLE-2712: só as portas da Apple gravam
   'dialogue_proof_2512', // KINEO-QUEM-FALA-2512
   'voz_conferida_2212', // VOZ-CONFERIDA-2212
   'voz_gemini_2212', // VOZ-GEMINI-2212

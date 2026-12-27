@@ -1,5 +1,6 @@
 // KINEO-COMPRA-APPLE-2312 — a chave da compra pela Apple e a pergunta "esta conta já paga pela Apple?".
 // Chave desligada = nenhuma leitura das tabelas novas.
+import { isCourtesyLevel } from '@/lib/courtesy' // KINEO-COMPRA-APPLE-2712
 import { applePurchaseEnabled } from './chave'
 export { applePurchaseEnabled }
 
@@ -22,8 +23,9 @@ export function appleSubAlive(sub: AppleSubState, nowMs: number): boolean {
 }
 
 type Leitor = { from: (table: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
+type Servidor = Leitor & { rpc: (nome: string, args: Record<string, unknown>) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
 
-async function leitorDoServidor(): Promise<Leitor | null> {
+export async function servidorDaApple(): Promise<Servidor | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return null
@@ -54,7 +56,7 @@ export async function applePlanOnTop(admin: unknown, userId: string, row: { same
 export async function hasLiveAppleSubscription(userId: string, leitor?: Leitor | null, nowMs: number = Date.now()): Promise<boolean> {
   if (!applePurchaseEnabled()) return false
   try {
-    const banco = leitor === undefined ? await leitorDoServidor() : leitor
+    const banco = leitor === undefined ? await servidorDaApple() : leitor
     if (!banco) return false
     return await lerViva(banco, userId, nowMs)
   } catch (error) {
@@ -63,8 +65,14 @@ export async function hasLiveAppleSubscription(userId: string, leitor?: Leitor |
   }
 }
 
-/** Quem cobra esta conta, para o app: 'apple', 'site' (plano pago por fora da Apple) ou null (sem plano pago). */
-export async function billingSource(userId: string, plan: string | null): Promise<'apple' | 'site' | null> {
+/** O que diz se uma conta com plano paga por ele no site. */
+export type ContaQuePaga = { is_pro?: unknown; stripe_subscription_id?: unknown; paypal_subscription_id?: unknown; dodo_subscription_id?: unknown; paddle_subscription_id?: unknown }
+/** KINEO-COMPRA-APPLE-2712 — tem plano de cortesia e não paga: nenhum caixa a ligou (is_pro) e nenhuma assinatura está anotada. Sem ler a conta, ou com qualquer vínculo, paga no site, como sempre. */
+const soCortesia = (plan: string, conta: ContaQuePaga | null | undefined): boolean =>
+  isCourtesyLevel(plan) && !!conta && conta.is_pro !== true && !conta.stripe_subscription_id && !conta.paypal_subscription_id && !conta.dodo_subscription_id && !conta.paddle_subscription_id
+
+/** Quem cobra esta conta, para o app: 'apple', 'site' (plano pago por fora da Apple) ou null (não paga: conta grátis ou plano de cortesia). Nenhuma tela do site lê isto. */
+export async function billingSource(userId: string, plan: string | null, conta?: Promise<ContaQuePaga | null>): Promise<'apple' | 'site' | null> {
   if (await hasLiveAppleSubscription(userId)) return 'apple'
-  return plan && plan !== 'free' ? 'site' : null
+  return plan && plan !== 'free' && !soCortesia(plan, await conta) ? 'site' : null
 }

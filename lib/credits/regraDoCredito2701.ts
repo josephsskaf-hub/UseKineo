@@ -64,6 +64,16 @@ export function regraNaCompra(conta: { regra: RegraDoCredito; assina: boolean },
   return conta.assina ? conta.regra : aberta
 }
 
+/**
+ * KINEO-COMPRA-APPLE-2712 — a regra de uma compra pela Apple. O app não manda marca nenhuma: o que a Apple assina é a hora da compra, e vale ela, não a hora em que o aviso chega. Antes da virada, por
+ * filme. Depois, quem já assina fica na regra da conta, e quem chega compra como no caixa do site, com a conta no lugar da marca da página: conta por segundo leva por segundo, e conta que ainda é por
+ * filme leva por filme por mais 48 horas, por causa da tela de planos aberta antes. A tela do app (/api/me/credits) e a concessão (lib/payments/apple/server.ts) perguntam aqui, para nunca discordar.
+ */
+export function regraNaApple(conta: { regra: RegraDoCredito; assina: boolean }, compradaEmMs: number): RegraDoCredito {
+  if (compradaEmMs < VIRADA_DO_CREDITO_2701_MS) return 'filme'
+  return regraNaCompra(conta, regraNoCaixa(compradaEmMs, conta.regra) ?? 'segundo')
+}
+
 /** O carimbo que viaja na metadata e na resposta assinada. Em 'filme' não vai nada: antes da virada tudo sai igual ao de hoje, byte a byte. */
 export function carimboDaRegra(regra: RegraDoCredito): { credit_rule?: 'segundo' } {
   return regra === 'segundo' ? { credit_rule: 'segundo' } : {}

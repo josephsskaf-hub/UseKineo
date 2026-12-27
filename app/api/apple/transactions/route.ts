@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { MAX_TRANSACTION_BODY, handleSignedTransaction } from '@/lib/payments/apple/apply'
+import { daRedeDaApple } from '@/lib/payments/apple/contaDeTeste' // KINEO-COMPRA-APPLE-2712
 import { appleAdmin, appleDeps } from '@/lib/payments/apple/server'
 import { applePurchaseEnabled } from '@/lib/payments/apple/viva'
 
@@ -27,6 +28,6 @@ export async function POST(req: NextRequest) {
 
   const admin = appleAdmin()
   if (!admin) return reply({ error: 'try_again' }, 503)
-  const result = await handleSignedTransaction(body?.signedTransaction, user.id, appleDeps(admin, '/api/apple/transactions'))
+  const result = await handleSignedTransaction(body?.signedTransaction, user.id, appleDeps(admin, '/api/apple/transactions', { redeDaApple: daRedeDaApple(req.headers) }))
   return reply(result.body, result.status)
 }
