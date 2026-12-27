@@ -32,6 +32,9 @@ for (const [source, destination] of [
   ['lib/growth/topupEligibility.ts', 'topupEligibility.ts'],
   ['lib/checkoutPricing.ts', 'checkoutPricing.ts'],
   ['lib/credits/engineCost.ts', 'engineCost.ts'],
+  ['lib/credits/regraDoCredito2701.ts', 'regraDoCredito2701.ts'],
+  ['lib/kling4PaidPolicy.ts', 'kling4PaidPolicy.ts'],
+  ['lib/kling4PaidPricing.ts', 'kling4PaidPricing.ts'],
   ['lib/autopilot/config.ts', 'autopilotConfig.ts'],
 ]) {
   const content = readFileSync(join(root, source), 'utf8')
@@ -39,6 +42,8 @@ for (const [source, destination] of [
     .replace(/from '@\/lib\/growth\/topupEligibility'/g, "from './topupEligibility'")
     .replace(/from '@\/lib\/credits\/engineCost'/g, "from './engineCost'")
     .replace(/from '@\/lib\/autopilot\/config'/g, "from './autopilotConfig'")
+    .replace(/from '@\/lib\/(?:credits\/regraDoCredito2701|kling4PaidPolicy|kling4PaidPricing)'/g,
+      dep => "from './" + dep.split('/').at(-1))
   writeFileSync(join(sourceDir, destination), content)
 }
 
@@ -86,6 +91,16 @@ const partialToSeedance = fit.calculateLimitPurchaseFit({ balance: 21, requiredC
 check('partial balance shortfall is exact', partialToSeedance?.shortfall === 4)
 check('Starter is the smallest fitting plan', partialToSeedance?.recommended?.type === 'plan' && partialToSeedance?.recommended?.id === 'starter')
 check('partial free balance still does not grant top-up eligibility', partialToSeedance?.fittingTopupIds.length === 0 && partialToSeedance?.recommended?.type !== 'topup')
+const eligibility = requireFromTemp(join(outDir, 'topupEligibility.js'))
+const none = c => c.recommended === null && c.fittingTopupIds.length === 0 && c.fittingPlanIds.length === 0
+for (const plan of ['starter', 'basic', 'pro', 'business', 'basic_trial', undefined]) {
+  const actual = fit.calculateLimitPurchaseFit({ balance: 21, requiredCredits: 25, isSubscriber: true, plan })
+  check('live account uses server preview only for ' + plan, none(actual) && !actual.topupPurchasable)
+}
+// As provas históricas continuam exercitando os pacotes no módulo isolado, com a chave aberta.
+const oldSwitch = eligibility.TOPUP_SALES_OPEN
+check('legacy pack gate is closed in the actual product', oldSwitch === false)
+eligibility.TOPUP_SALES_OPEN = true
 const paidPartial = fit.calculateLimitPurchaseFit({ balance: 21, requiredCredits: 25, isSubscriber: true, plan: 'starter' })
 check('eligible paid Starter gets the smallest fitting canonical top-up', paidPartial?.recommended?.type === 'topup' && paidPartial?.recommended?.id === 'topup40' && pricing.TOPUP_CREDITS.topup40 >= paidPartial.shortfall)
 
@@ -94,6 +109,7 @@ check('subscriber receives no second-plan recommendation', subscriber?.fittingPl
 check('subscriber gets the smallest fitting top-up', subscriber?.recommended?.type === 'topup' && subscriber?.recommended?.id === 'topup300')
 check('subscriber recommendation covers exact request', fit.limitPurchaseChoiceFits(subscriber, subscriber.recommended))
 
+eligibility.TOPUP_SALES_OPEN = oldSwitch
 const hugeRequest = fit.calculateLimitPurchaseFit({ balance: 0, requiredCredits: 500, isSubscriber: false })
 check('no option is represented honestly', hugeRequest?.recommended === null)
 check('no fitting option counts remain zero', hugeRequest?.fittingPlanIds.length === 0 && hugeRequest?.fittingTopupIds.length === 0)
