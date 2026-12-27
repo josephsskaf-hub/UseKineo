@@ -1,0 +1,183 @@
+execucao 52057383722 · tipos failure · montagem success
+
+## RESUMO
+total 348 · verdes 229 · novos 3 · vermelhos nos dois 116 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+node scripts/test-credito-por-segundo-2612.mjs caixa 0
+node scripts/test-credito-por-segundo-2612.mjs
+node scripts/test-subida-mes-novo-2612.mjs sorteio
+
+## NOS_DOIS
+test-apresentador-olhos-1910.mjs
+test-ataque-checkout-3011.mts
+test-affiliate-payment-chain.mjs
+test-kids-sem-oferta-0411.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-b2b-auth-context.mjs
+test-ads-ator-2026-10-09.mjs
+test-studio-cls-painel-1310.mjs
+test-anual-2mes-2026-10-08.mjs
+test-planos-botao-no-topo-0712.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-restauracao-2026-09-09.mjs
+test-ugc-ajustes-2010.mjs
+test-works-with-claude-2026-09-30.mjs
+test-frente-0411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-home-remodela-2010.mjs
+test-kids-venda-2010.mjs
+test-money-truth-contract.mjs
+test-oferta-3h-0411.mjs
+test-paypal-canonical-catalog.mjs
+test-watch-precos-1311.mjs
+test-ads-servidor-2026-09-25.mjs
+test-dunning-grace.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-saida-regiao-2026-10-07.mjs
+test-site-novo-episodio-0712.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-business-depois-da-amostra.mjs
+test-compra-avulsa-ui-2410.mjs
+test-credit-minutes-ui.mjs
+test-kit-bf-1910.mjs
+test-motores-pausados-2026-09-15.mjs
+test-pricing-enxuta-1711.cjs
+test-regiao-paga-1011.mjs
+test-welcome20-onde-anuncia.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-black-friday-2026.mts
+test-ads-mao-juiz-1610.mjs
+test-business-84-2026-10-09.mjs
+test-close-real-ajuste-1910.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-motores-d1-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-pessoa-falando-tela-1211.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-regiao-filme-199-1011.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-s25-nota95-2026-10-06.mjs
+test-cartao-recusado-1510.mjs
+test-plan-fit.mjs
+test-h3max-motor-2026-10-13.mjs
+test-apresentador-v2-libera-1910.mjs
+test-cartoon-tela-0411.mjs
+test-home-3-cards-1910.mjs
+test-library-aba-b-0612.mjs
+test-pricing-monthly-campaign.mjs
+test-recarga-desenho-1211.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-vitrine-paginas-1011.mjs
+test-sem-inicio-automatico-0211.mts
+test-ads-fundacao-2026-09-25.mjs
+test-resgate-cupom-rico-0111.mts
+test-imagem-para-video-2026-09-25.mjs
+test-decisoes-preco-3110.mjs
+test-ads-reteste-1510.mjs
+test-ads-demo-universo-1410.mjs
+test-app-blue-layout.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-duas-portas-1310.mjs
+test-fluxo2-0411.mjs
+test-kit-bf-venda-2010.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-paginas-ugc-2010.mjs
+test-precos-limpeza-1510.mjs
+test-pricing-confianca-3011.mts
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-pais-sem-gratis-1310.mjs
+test-afiliados-40-2026-10-06.mjs
+test-checkout-clareza-1610.mjs
+test-h3-turbo-abre-0511.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-consentimento-1610.mjs
+test-ads-parede-2026-10-06.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-avatar-fora-2026-09-28.mjs
+test-bf-so-starter-2311.mjs
+test-caminho-da-compra-0312.mjs
+test-efeitos-novos-1310.mjs
+test-menu-ugc-2010.mjs
+test-parede-mensal-1111.mjs
+test-trending-1310.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-recarga-pagante-0111.mts
+test-ads-amostra-data-2410.mjs
+test-b2b-bulk-page.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-ads-estilos-2026-10-09.mjs
+test-parede-episodio-0712.mjs
+test-clipes-2026-09-29.mjs
+test-equipe-business-2026-10-10.mjs
+test-avulso-unico-3110.mjs
+test-abandono-rapido-1610.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-caixa-presente-0511.mjs
+test-compra-sem-seedance-1111.mjs
+test-kit-bf-contract-2810.mjs
+test-motores-saem-0511.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-s25-abre-2026-10-06.mjs
+test-legenda-e-retomada-1012.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-paginas-que-vendem-1210.mjs
+test-estrela-do-filme-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-regiao-paga-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+   Error: VARREDURA-# sem alvo único:         {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-# m
+test-regiao-filme-199-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+test-apresentador-v2-libera-1910.mjs
+   FAIL L# o /plan decide pelo interruptor (as # chamadas usam o modo padrão = a constante; nenhuma trava interna à parte)
+   FAIL X# o padrão é o MESMO do Kling #/hollywood e do Kineo # (lib/compose.ts: enter_transition fade); o registro "o dissolve não sai em nenhum caminho medido — não inventar" está ao lado do close
+
+## AUSENTES
+nenhum
+
+## node scripts/test-credito-por-segundo-2612.mjs caixa 0
+FALHOU caixa: Error: <anonymous_script>:68 |     const desde = new Date(input.sub.current_period_start * 1000).toISOString(); |                                                                   ^ |  | RangeError: cena "caiuDepois": Invalid time value |     at globalThis.Date.toISOString (<anonymous>)
+1 problema(s)
+
+## node scripts/test-credito-por-segundo-2612.mjs
+ok regra (13 contraprovas)
+ok custo (5 contraprovas)
+FALHOU caixa: Error: <anonymous_script>:68 |     const desde = new Date(input.sub.current_period_start * 1000).toISOString(); |                                                                   ^ |  | RangeError: cena "caiuDepois": Invalid time value |     at globalThis.Date.toISOString (<anonymous>)
+ok leitura (14 contraprovas)
+ok trilhos (0 contraprovas)
+ok assinatura (13 contraprovas)
+ok banco (0 contraprovas)
+ok pedido (0 contraprovas)
+ok chamadores (9 contraprovas)
+ok gratis (10 contraprovas)
+ok telas (15 contraprovas)
+1 problema(s)
+
+## node scripts/test-subida-mes-novo-2612.mjs sorteio
+CONTRAPROVA VIVA: no sorteio, cada entrega tem a própria marca
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 1 contraprova(s) sem acusar
+
+1 !== 0
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-subida-mes-novo-2612.mjs:297:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
