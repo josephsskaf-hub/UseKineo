@@ -1,0 +1,92 @@
+execucao 52038386976 · tipos success · montagem success
+
+## RESUMO
+total 166 · verdes 116 · novos 1 · vermelhos nos dois 49 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-visual-memory-1312.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-legenda-e-retomada-1012.mjs
+test-estorno-narracao-1310.mjs
+test-fala-para-cliente-2611.mjs
+test-bebe-que-fala-2010.mjs
+test-atores-ia-1310.mjs
+test-legenda-negacao-0911.mjs
+test-llm-fallback-2026-09-28.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-trilha-15s-1610.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-ancora-legenda-1410.mjs
+test-fala-no-ensaio-2611.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-close-real-legenda-1910.mjs
+test-parceiro-eyebible-1410.mjs
+test-vitrine-filmes-2610.mjs
+test-botao-35s-0411.mjs
+test-plano-sem-lugar-2511.mjs
+test-rotulo-conector-h3-1411.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-parser-voice-1510.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-sem-legenda-2026-10-06.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-escritor-de-dialogo-2511.mjs
+test-gpt-handoff.mjs
+test-personagens-falam-tela-2511.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-rotulo-porta-15s-0212.mjs
+test-veo-marcado-2026-09-29.mjs
+test-chatgpt-paste-page.mjs
+test-pessoa-falando-tela-1211.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-verbatim-intocavel-2010.mjs
+test-legenda-bengali-2010.mjs
+test-legenda-rtl-2710.mjs
+test-meta95-ideia-1910.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-contador-voz-2026-09-28.mjs
+test-entrada-seedance15-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-visual-memory-1312.mjs
+PASS: 15s Cartoon role, prop, wardrobe, hidden friend, manual and opening reference
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+true !== false
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-visual-memory-1312.mjs:79:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: false,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
