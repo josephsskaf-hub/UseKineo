@@ -59,8 +59,8 @@ async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, 
     }
   }
   // A compra. Ou a renovação de uma assinatura que nunca entregou nada: o aviso da compra se perdeu, ou chegou vencido. Ela entra como a compra teria entrado, pela hora dela. Vendida por segundo, quem
-  // leva a conta para essa regra é o banco, na mesma transação que concede, e só se ela entrar. É ele também quem diz, com a assinatura travada, se esta é mesmo a primeira entrega.
-  const regra = decidida ?? volta ?? regraNaApple(conta, Date.parse(t.soldAt)), unidade = regra === 'segundo' ? regra : conta.regra
+  // leva a conta para essa regra é o banco, na mesma transação que concede, e só se ela entrar. Se outro aviso desta assinatura entrou depois desta leitura, ele responde 'changed'.
+  const regra = volta ?? decidida ?? regraNaApple(conta, Date.parse(t.soldAt)), unidade = regra === 'segundo' ? regra : conta.regra
   return { creditos: cotaVendida(product, regra, unidade), regra, noBanco: { p_unit: unidade, p_sold_by: regra } }
 }
 
@@ -91,8 +91,8 @@ export function appleDeps(admin: Admin, path: string, doApp?: { redeDaApple: boo
     async rpc(name, args) {
       if (name !== 'apple_apply_transaction') return chamar(name, args)
       if (!cota || !contar) throw new Error('apple quota was not counted')
-      // KINEO-CREDITO-POR-SEGUNDO-2612 — a concessão leva junto a unidade dos créditos e a regra da venda: o banco troca a regra da conta e grava a marca com ela, ou nada, se a conta já mudou desde a
-      // leitura ('changed'). A conta só muda uma vez: contada de novo, entra.
+      // KINEO-CREDITO-POR-SEGUNDO-2612 — a concessão leva junto a unidade dos créditos e a regra da venda: o banco troca a regra da conta e grava a marca com ela, ou nada, se a conta ou a assinatura
+      // já mudou desde a leitura ('changed'). Contada de novo, entra. Se mudar outra vez, quem chama trata como erro, e a Apple ou o app avisa de novo.
       const concede = (c: CotaDaApple) => chamar('grant_apple_purchase_2612', { ...args, p_credits: c.creditos, ...c.noBanco })
       const feita = await concede(cota)
       if (feita.state !== 'changed') return feita
