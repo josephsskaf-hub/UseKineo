@@ -64,6 +64,12 @@ const semFalsoObjeto1112 = (s: string): string =>
 // (a) KINEO-ESCRITA-ASPAS-1112 — o nome entre aspas depois de "named", "called"…: fica no plano sem as aspas
 const NOME_ENTRE_ASPAS_1112_RE = new RegExp(String.raw`\b((?:named|called|call|known\s+as|nicknamed|dubbed|chamad[oa]s?|conhecid[oa]s?\s+(?:como|por)|apelidad[oa]s?(?:\s+de)?)\s+)(?:"([^"\n]{1,60})"|“([^”\n]{1,60})”|‘([^’\n]{1,60})’|'([^'\n]{1,60})'(?=[\s.,;:!?)]|$))`, 'giu')
 
+// LETREIRO-DA-FICHA-2612 — a ficha cita a pessoa entre aspas (`Leo, exactly as the author wrote: "pequeño león llamado Leo"`): é descrição, não letreiro. O "wrote:" casava o verbo de escrita, a narração
+// dizia as mesmas palavras, e o pedido mandava escrever "pequeño león llamado Leo" na tela. Enquanto se procura escrita, a citação fica com outras aspas; depois volta igual.
+const FICHA_DO_AUTOR_2612_RE = /(\bexactly as the author wrote:\s*)"([^"\n]{1,200})"/gu
+const guardaFicha2612 = (s: string): string => s.replace(FICHA_DO_AUTOR_2612_RE, '$1\u2039$2\u203a')
+const devolveFicha2612 = (s: string): string => s.replace(/\u2039([^\u203a\n]*)\u203a/gu, '"$1"')
+
 // (1) KINEO-ESCRITA-VOLTA-1112 [VOLTA do kineo 3d 20:07, CEO 20:27] — says/said/diz é ESCRITA só quando o sujeito é objeto de escrita ("The sign
 // by the door says EXIT"); gente ou bicho que fala ("Jo says 'I am home'") é FALA: a citação sai da imagem e nunca vira texto legível.
 const VERBO_DE_FALA_1112_RE = /\b(?:says?|saying|said|diz(?:endo)?)\b/iu
@@ -130,7 +136,7 @@ export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto
     c.textosTirados++
     return false
   }
-  let t = plano
+  let t = guardaFicha2612(plano)
   t = t.replace(NOME_ENTRE_ASPAS_1112_RE, (m, antes, a, b, d, e) => `${antes}${String(a ?? b ?? d ?? e ?? '').trim()}`) // (a) KINEO-ESCRITA-ASPAS-1112
   t = t.replace(ESCRITA_COM_DOIS_PONTOS_1112_RE, (m, obj, a, b, d, e) => (fica(a ?? b ?? d ?? e ?? '') ? m : `${obj}: its handwritten words`))
   t = t.replace(ESCRITA_COM_VERBO_1112_RE, (m, a, b, d, e, off: number, s: string) => {
@@ -147,6 +153,7 @@ export function escritaEmObjetoNoPlano1112(plano: string, narracao: string, teto
   t = t.replace(/,?\s+(?:and|e)\s+\u0001/gu, '').replace(/\s*\u0001/gu, `, ${ACAO_SEM_A_FALA_1112}`) // (3) o verbo de fala no fim da frase sai com o 'and' de antes
   // FALA: as aspas soltas saem da imagem (ficam na voz e na legenda); as que a ESCRITA guardou legíveis ficam
   t = t.replace(ASPAS_SOLTAS_1112_RE, (m, a, b, d, e) => { const q = String(a ?? b ?? d ?? e ?? '').trim(); if (legiveis.includes(q)) return m; c.textosTirados++; return '' })
+  t = devolveFicha2612(t)
   const mexeu = t !== plano
   if (!mexeu && !escritaVista) {
     const semProt0 = semFalsoObjeto1112(plano.replace(PROTECAO_1112_RE, ' ')) // (b) KINEO-ESCRITA-ASPAS-1112
