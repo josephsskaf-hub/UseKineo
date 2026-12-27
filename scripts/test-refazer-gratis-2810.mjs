@@ -13,11 +13,12 @@
 //   S5  sem dinheiro: só `events` e `videos`, credits_used 0 nas versões novas, nenhum import de crédito nos arquivos tocados;
 //   S6  eventos: scene_redo_free_used (servidor, film_id + scene_index + free_seq) a cada refação entregue;
 //       scene_redo_offer_viewed / scene_redo_clicked (navegador, film_id + scene_index) na fiação do painel e da linha;
-//   S7  fiação da tela: a linha mora ACIMA do player do Studio (antes do <video> e longe do download), 3 línguas, o painel
+//   S7  fiação da tela: linha após o CinemaHero e antes da exportação, 3 línguas, o painel
 //       segue a cadeia só depois de o player trocar;
 //   M   mutantes: cada regra quebrada fica vermelha.
 // Roda: node scripts/test-refazer-gratis-2810.mjs
 import fs from 'node:fs'
+import ts from 'typescript'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -100,7 +101,7 @@ function fakeDb(seed = {}) {
   return { from: (t) => builder(t), tables, touched }
 }
 
-// ── o filme de teste (Seedance i2v, 2 cenas) ──
+// ── Filme já entregue, 2 cenas. A refação do arquivo usa Kling i2v, sem inferir oferta de novos filmes. ──
 const SECRET = 'segredo-de-teste-2810'
 const DONO = '11111111-1111-4111-8111-111111111111'
 const OUTRO = '22222222-2222-4222-8222-222222222222'
@@ -109,6 +110,7 @@ const ANTIGO = '44444444-4444-4444-8444-444444444444'
 const GEN = 'gen-refazer-2810'
 const RENDER = 'render-original-2810'
 const SEED = 'fal-ai/bytedance/seedance/v1.5/pro/image-to-video'
+const KLING_I2V = 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video'
 const CLIP0 = 'https://v3.fal.media/files/c0.mp4'
 const CLIP1 = 'https://v3.fal.media/files/c1.mp4'
 const fonteFilme = () => ({
@@ -120,7 +122,7 @@ const fonteFilme = () => ({
   ],
 })
 const claimFilme = () => ({
-  status: 'settled', userId: DONO, falModels: [SEED, SEED], authorizedCompletedUrls: [CLIP0, CLIP1],
+  status: 'settled', userId: DONO, falModels: [KLING_I2V, KLING_I2V], authorizedCompletedUrls: [CLIP0, CLIP1],
   response: {
     scene_captions: ['A figura entra.', 'A figura sorri.'],
     scene_fal_inputs: [
@@ -167,6 +169,44 @@ async function refazer(L, w, videoId, sceneIndex) {
 
 const fontesDe = (w, L, renderId) => w.db.tables.events.filter((e) => e.name === L.core.FILM_SOURCE_EVENT && e.metadata && e.metadata.render_id === renderId)
 const usados = (w) => w.log.events.filter((e) => e.name === 'scene_redo_free_used')
+
+// Prova de estrutura JSX, sem render. Uma cópia comentada ou escondida em outra tela não satisfaz S7.
+// Pendente em navegador: visibilidade e ação “ir ao painel” quando o More começa fechado.
+function estruturaDeEntrega(studio) {
+  const file = ts.createSourceFile(F.studio, studio, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const nodes = []
+  function collect(n) {
+    if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) nodes.push(n)
+    ts.forEachChild(n, collect)
+  }
+  collect(file)
+  const open = n => ts.isJsxElement(n) ? n.openingElement : n
+  const tag = n => open(n).tagName.getText(file)
+  const attr = (n, key) => open(n).attributes.properties.find(a => ts.isJsxAttribute(a) && a.name.getText(file) === key)?.initializer?.getText(file)
+  const inside = (child, parent) => child.pos > parent.pos && child.end < parent.end
+  const hints = nodes.filter(n => tag(n) === 'FirstFilmRedoHint')
+  if (hints.length !== 1 || attr(hints[0], 'videoId') !== '{publicVideoId}') return false
+  const hint = hints[0], section = hint.parent
+  if (!ts.isJsxElement(section) || tag(section) !== 'section' || !attr(section, 'className')?.includes('gv-card done-result ')) return false
+  let guard = section.parent
+  while (ts.isParenthesizedExpression(guard)) guard = guard.parent
+  if (!ts.isBinaryExpression(guard) || guard.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken ||
+      !guard.left.getText(file).includes("phase === 'done' && finalVideoUrl")) return false
+  const local = nodes.filter(n => inside(n, section))
+  const delivery = local.find(n => n.parent === section && attr(n, 'data-cinema-delivery') != null)
+  const hero = local.find(n => tag(n) === 'CinemaHero' && delivery && inside(n, delivery))
+  const preview = local.find(n => attr(n, 'className') === '"done-result-preview"' && hero && inside(n, hero))
+  const video = local.find(n => tag(n) === 'video' && attr(n, 'ref') === '{videoRef}' && attr(n, 'src') === '{finalVideoUrl}' && preview && inside(n, preview))
+  const download = local.find(n => tag(n) === 'a' && attr(n, 'data-testid') === '"done-download-top"' && attr(n, 'href') === '{finalVideoUrl}' && hero && inside(n, hero))
+  const exp = local.find(n => n.parent === section && attr(n, 'className') === '"done-result-export"')
+  const more = local.find(n => tag(n) === 'details' && attr(n, 'data-ff-mais') != null)
+  const panel = local.find(n => tag(n) === 'SceneRedoPanel' && attr(n, 'videoId') === '{publicVideoId}' && more && inside(n, more))
+  const siblings = section.children.filter(n => !ts.isJsxText(n) && !(ts.isJsxExpression(n) && !n.expression))
+  return !!(video && download && exp && panel && delivery.end < hint.pos && siblings[siblings.indexOf(hint) + 1] === exp &&
+    exp.end < more.pos && section.getText(file).includes('Download my film ('))
+}
+const studioSrc = rd(F.studio)
+const estruturaAtual = estruturaDeEntrega(studioSrc)
 
 async function provas(L) {
   const r = {}
@@ -235,7 +275,10 @@ async function provas(L) {
     const de2 = await L.film.iniciarRefacaoFilme(w.d, { userId: DONO, videoId: v2, sceneIndex: 1 })
     const de3 = await L.film.iniciarRefacaoFilme(w.d, { userId: DONO, videoId: v3, sceneIndex: 1 })
     fluxo1 = w
-    return g0.body.estado === 'available' && g0.body.first_film === true && g0.body.free_left === 2 &&
+    // Seedance 1.5 é redirecionado ao H3 retirado. O arquivo fica preservado, sem cena reenviável.
+    const antigo = { ...claimFilme(), falModels: [SEED, SEED] }
+    if (L.core.cenasDoFilme(antigo, DONO, fonteFilme()).length !== 0) return false
+    return w.log.submits.every(p => p.model === KLING_I2V) && g0.body.estado === 'available' && g0.body.first_film === true && g0.body.free_left === 2 &&
       typeof v2 === 'string' && fonteV2.length === 1 && fonteV2[0].id === C.uuidFrom('kineo:free-redo:film-chain:v1:render-novo-1') &&
       fonteV2[0].metadata.chain.seq === 2 && fonteV2[0].metadata.chain.root_video_id === VIDEO && fonteV2[0].metadata.chain.parent_video_id === VIDEO &&
       gR.body.estado === 'done' && gR.body.free_left === 1 && gR.body.new_video_id === v2 && L.regra.proximaVersao(gR.body) === v2 &&
@@ -324,13 +367,9 @@ async function provas(L) {
   })
 
   await tenta('S7', () => {
-    const studio = rd(F.studio), painel = rd(F.painel), linha = rd(F.linha), regra = rd(F.regra)
-    const iLinha = studio.indexOf('<FirstFilmRedoHint videoId={publicVideoId} />')
-    const iPreview = studio.indexOf('<div className="done-result-preview">')
-    const iVideo = studio.indexOf('ref={videoRef}', iPreview)
-    const iDownload = studio.indexOf('Download my film (', iPreview)
+    const studio = studioSrc, painel = rd(F.painel), linha = rd(F.linha), regra = rd(F.regra)
     const codigoPainel = painel.replace(/^\s*\/\/.*$/gm, '')
-    return iLinha > 0 && iPreview > iLinha && iPreview - iLinha < 400 && iVideo > iPreview && iDownload > iVideo && studio.split('<FirstFilmRedoHint ').length === 2 &&
+    return estruturaAtual &&
       /^import FirstFilmRedoHint from '@\/components\/video\/FirstFilmRedoHint'/m.test(studio) &&
       L.regra.COPY_PRIMEIRO_FILME.en.line === 'Something off? Redo any scene for free on your first film.' &&
       ['pt', 'es'].every((k) => L.regra.COPY_PRIMEIRO_FILME[k].line && L.regra.COPY_PRIMEIRO_FILME[k].line !== L.regra.COPY_PRIMEIRO_FILME.en.line) &&
@@ -353,9 +392,12 @@ const NOMES = {
   S4: 'S4 elo forjado = sem refação (elo_invalido); elo seq 3 = teto_da_cadeia; nada enviado',
   S5: 'S5 sem dinheiro: só events+videos, credits_used 0, nenhum import de crédito/checkout',
   S6: 'S6 eventos: scene_redo_free_used (servidor, film_id/scene_index/free_seq); offer_viewed + clicked na fiação (film_id, scene_index)',
-  S7: 'S7 fiação: linha acima do player (antes do <video>, longe do download); en/pt/es; painel segue a cadeia só depois da troca',
+  S7: 'S7 JSX do filme pronto: aviso após CinemaHero e antes da exportação, painel em More, en/pt/es, cadeia só depois da troca',
 }
 for (const k of Object.keys(NOMES)) ok(real[k] === true, NOMES[k])
+const linha = '<FirstFilmRedoHint videoId={publicVideoId} />'
+ok(estruturaAtual && !estruturaDeEntrega(studioSrc.replace(linha, '{/* ' + linha + ' */}')), 'S7 rejeita aviso somente em comentário')
+ok(estruturaAtual && !estruturaDeEntrega(studioSrc.replace(linha, '').replace('<CinemaHero ', linha + '<CinemaHero ')), 'S7 rejeita aviso deslocado para dentro do bloco de cinema')
 
 async function mutante(nome, L, alvo) {
   let r

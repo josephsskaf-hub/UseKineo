@@ -5,19 +5,21 @@
 // NENHUMA zerada — e em 19 das 26 existia uma combinacao motor x duracao deste
 // mesmo cardapio que o saldo pagava naquele segundo.
 //
-// Este teste prova TRES coisas, nesta ordem de importancia:
-//   A) o contrato da copy: a frase de plano do Codex sai PRIMEIRA e byte a
-//      byte, e a frase nova nao fala de dinheiro;
-//   B) a regra: replay do `planoDeResgate` sobre as 26 linhas REAIS medidas
-//      em producao, com a MESMA funcao de custo que cobra;
-//   C) a pista do Codex intacta.
+// A rota e o seletor são executados com entradas sintéticas e a régua atual.
+// O bloco B preserva a simulação histórica de setembro. Seus totais não
+// descrevem a oferta atual. O caso antes/depois do Kling 4 fica também em
+// scripts/test-kling4-pago-resgate-2712.mjs.
+import assert from 'node:assert/strict'
+import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
-const rota = readFileSync(join(raiz, 'app/api/generate-video-cinematic/route.ts'), 'utf8')
-const lib = readFileSync(join(raiz, 'lib/engineAffordability.ts'), 'utf8')
+const ler = arquivo => readFileSync(join(raiz, arquivo), 'utf8').replace(/\r\n/g, '\n')
+const rota = ler('app/api/generate-video-cinematic/route.ts')
+const lib = ler('lib/engineAffordability.ts')
 
 let ok = 0, falhas = []
 const t = (nome, cond) => { if (cond) ok++; else falhas.push(nome) }
@@ -71,16 +73,100 @@ t('A13 sem premium, o resgate so pode oferecer o motor de entrada',
 t('A14 o gate de plano acima usa EXATAMENTE a mesma condicao',
   rota.includes('!isPaidUser && !(TRIAL_UNLOCKS_PREMIUM && trialActive)'))
 
-// A duracao nunca pode ser um numero que o seletor nao oferece (licao da #11).
-t('A15 as duracoes sao as tres do seletor, em constante nomeada',
-  rota.includes('const DURACOES_DO_SELETOR = [35, 60, 90] as const'))
-const cliente = readFileSync(join(raiz, 'app/(dashboard)/generate/GenerateClient.tsx'), 'utf8')
-for (const d of [35, 60, 90]) {
-  t(`A16 o seletor do cliente realmente oferece ${d}s`, cliente.includes(`{ value: ${d},`))
+// O seletor de filmes novos e o resgate usam a mesma grade. Os botões básicos
+// não incluem as opções por motor. Exercitar os dois, inclusive as flags.
+const cliente = ler('app/(dashboard)/generate/GenerateClient.tsx')
+function bloco(src, inicio, fim) {
+  const i = src.indexOf(inicio), j = src.indexOf(fim, i + inicio.length)
+  assert.ok(i >= 0 && i === src.lastIndexOf(inicio) && j > i, 'bloco único: ' + inicio)
+  return src.slice(i, j)
 }
-t('A17 o seletor NAO tem uma quarta duracao que o servidor ignoraria',
-  (cliente.match(/const DURATION_OPTIONS: \{ value: Duration; label: string \}\[\] = \[([\s\S]*?)\]/) || [,''])[1]
-    .split('value:').length - 1 === 3)
+function compila(codigo, escopo) {
+  const js = ts.transpileModule(codigo, { compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
+  } }).outputText
+  return new Function(...Object.keys(escopo), js + '\nreturn executar')(...Object.values(escopo))
+}
+
+const load = createOfflineLoader({ env: { KLING4_PAID_LIVE: 'true' } })
+const { MAX_NEW_FILM_SECONDS } = load('lib/create/publicFilmControls1112.ts')
+const { KLING4_PAID_FILM_DURATIONS, planoDeResgate } = load('lib/engineAffordability.ts')
+const { supportedDurationsFor, SEEDANCE_SHORT_SECONDS } = load('lib/durationByEngine.ts')
+const { engineOffered, enginePaused } = load('lib/engineLaunch.ts')
+const { creditCostForDuration: custoPorDuracao } = load('lib/credits/engineCost.ts')
+const opcoes = compila([
+  bloco(cliente, 'const DURATION_OPTIONS:', '\n]') + '\n]',
+  bloco(cliente, 'const SEEDANCE_SHORT_OPTION:', 'const POLL_GENERATING_MS'),
+  "function executar(aiEngine, seedance15Ok=true, curtasOk=true, paidLive=true) {",
+  "const mode = 'cinematic_ai', duration = 60, kling4DispatchAvailability = { paidLive }",
+  bloco(cliente, 'const opcoesDeDuracao =', '\n'),
+  'return Array.from(opcoesDeDuracao, o => o.value)',
+  '}',
+].join('\n'), { supportedDurationsFor, MAX_NEW_FILM_SECONDS, KLING4_PAID_FILM_DURATIONS, SEEDANCE_SHORT_SECONDS })
+assert.equal(MAX_NEW_FILM_SECONDS, 60)
+assert.deepEqual(opcoes('seedance'), [15, 30, 35, 45, 60])
+assert.deepEqual(opcoes('seedance', false), [30, 35, 45, 60])
+assert.deepEqual(opcoes('hollywood'), [15, 30, 60])
+assert.deepEqual(opcoes('hollywood', true, false), [15, 30, 60])
+assert.deepEqual(opcoes('hollywood', true, false, false), [35, 60])
+assert.deepEqual(opcoes('hollywood', true, true, false), [15, 30, 35, 60])
+
+// Exatamente o bloco de 402 (cálculo, texto e evento), sem chamar o endpoint.
+// Saldo, direitos, adicionais e reserva são entradas sintéticas, sem banco.
+const resposta402 = compila([
+  "async function executar({ engine, balance, regraDoCredito, duration, trialBuyer, held, hd, estrela, event, cost }) {",
+  "const isPaidUser = !trialBuyer, trialActive = false, TRIAL_UNLOCKS_PREMIUM = true",
+  "const wantsHollywood = engine === 'hollywood', wantsKling = false, wantsS25 = false, wantsH3 = false, wantsH3Max = false, wantsOmni = false, wantsVeo = false",
+  "const user = { id: 'fixture', email: null }, trialUi = { phase: 'fixture', creditsGranted: 10, creditsUsedForDisplay: 0 }",
+  "const heldExplainsGap = held, holdIsInFlight = false, heldByUnsettled = held ? cost : 0, hold = { newestAgeMs: 0 }, liveRelease = { creditsReturned: 0 }",
+  "const estrelaAtiva = estrela > 0, estrelaSobretaxa = () => estrela, hd1080SobretaxaDe = () => hd",
+  "const seedance15sVisible = () => true, duracoesCurtasVisible = () => true, h3maxVisible = () => true",
+  "const NextResponse = { json: (body, options) => ({ ...body, ...options }) }",
+  "const logCinematicRefusal = async (reason, id, data) => Object.assign(event, data, { reason })",
+  bloco(rota, 'const creditCostForDuration = (quality:', '\n'),
+  bloco(rota, 'const DURACOES_DO_SELETOR =', '\n    }\n    if (episodioPago2612) balance'),
+  '}',
+].join('\n'), { MAX_NEW_FILM_SECONDS, KLING4_PAID_LIVE: true, supportedDurationsFor, planoDeResgate, custoPorDuracao, engineOffered, enginePaused })
+
+const qualidade = { seedance: 'cinematic_ai', hollywood: 'cinematic_hollywood' }
+async function verificar402({ engine, balance, regraDoCredito = 'filme', trialBuyer = false, held = false, hd = 0, estrela = 0 }, esperado, segundos) {
+  const evento = {}
+  const cotar = (m, d) => custoPorDuracao(qualidade[m], true, d, regraDoCredito) + estrela + (m === 'seedance' ? hd : 0)
+  const cost = cotar(engine, 60)
+  assert.ok(balance < cost, 'cenário de recusa')
+  const r = await resposta402({ engine, balance, regraDoCredito, duration: 60, trialBuyer, held, hd, estrela, event: evento, cost })
+  const reason = held ? 'credits_held_by_render' : !trialBuyer ? 'insufficient_credits' : balance ? 'trial_credits_stalled' : 'trial_credits_spent'
+  assert.equal(r.status, 402)
+  assert.equal(r.reason, reason)
+  assert.equal(r.upsell, trialBuyer && !held ? 'creator' : undefined)
+  assert.deepEqual([r.balance, r.needed, evento.balance, evento.needed, evento.reason], [balance, cost, balance, cost, reason])
+  assert.equal(evento.rescue, held ? 'cabe' : !esperado ? 'nada_cabe' : esperado === engine ? 'mesma_camera' : 'outra_camera')
+  if (!esperado) {
+    assert.deepEqual([evento.rescue_engine, evento.rescue_seconds, evento.rescue_cost], [null, null, null])
+    assert.doesNotMatch(r.error, /your balance covers/)
+    if (held) assert.doesNotMatch(r.error, /Add a plan/)
+    return
+  }
+  const preco = cotar(esperado, segundos)
+  assert.ok(opcoes(esperado).includes(segundos), 'alvo visível no seletor')
+  assert.ok(preco > 0 && preco <= balance)
+  assert.deepEqual([evento.rescue_engine, evento.rescue_seconds, evento.rescue_cost], [esperado, segundos, preco])
+  assert.ok(r.error.includes(segundos + 's') && r.error.includes('costs ' + preco + ' credits'))
+  if (trialBuyer) assert.ok(r.error.includes(COPY_PLANO + ' A ' + segundos + 's'))
+}
+await verificar402({ engine: 'hollywood', balance: 100 }, 'hollywood', 30)
+await verificar402({ engine: 'hollywood', balance: 45 }, 'hollywood', 15)
+await verificar402({ engine: 'hollywood', balance: 35 }, 'seedance', 60)
+await verificar402({ engine: 'hollywood', balance: 21 }, 'seedance', 35)
+await verificar402({ engine: 'hollywood', balance: 100, estrela: 21 }, 'hollywood', 15)
+await verificar402({ engine: 'seedance', balance: 27 }, 'seedance', 45)
+await verificar402({ engine: 'seedance', balance: 27, hd: 1 }, 'seedance', 35)
+await verificar402({ engine: 'seedance', balance: 45, regraDoCredito: 'segundo' }, 'seedance', 45)
+await verificar402({ engine: 'seedance', balance: 30, regraDoCredito: 'segundo' }, 'seedance', 30)
+await verificar402({ engine: 'seedance', balance: 10, trialBuyer: true }, 'seedance', 15)
+await verificar402({ engine: 'seedance', balance: 9, trialBuyer: true }, null)
+await verificar402({ engine: 'seedance', balance: 0, trialBuyer: true }, null)
+await verificar402({ engine: 'seedance', balance: 10, trialBuyer: true, held: true }, null)
 
 // O custo sai da funcao que COBRA, nunca de tabela local.
 t('A18 custoDe usa creditCostForDuration, a mesma do biller',
@@ -94,14 +180,14 @@ t('A21 e os tres campos do alvo', rota.includes('rescue_engine:') && rota.includ
 t('A22 `used`/`balance`/`needed` do evento nao mudaram',
   rota.includes('needed: cost,') && rota.includes('balance,\n        held_by_unsettled_render'))
 
-// ───────────────────── BLOCO B — A REGRA, SOBRE DADO REAL ─────────────────
+// ───────────────────── BLOCO B — REPLAY HISTÓRICO DE SETEMBRO ─────────────────
 const REF = 60
 const BASE = { seedance: 25, h3: 45, kling: 60, veo: 100, hollywood: 150, omni: 150 }
 const custoDe = (m, d) => Math.max(1, Math.ceil(BASE[m] * (Math.min(180, Math.max(10, d)) / REF)))
 const DUR = [35, 60, 90]
 const TODOS = ['seedance', 'h3', 'kling', 'veo', 'hollywood', 'omni']
 
-// copia fiel da ordem documentada em lib/engineAffordability.ts
+// Simulação antiga, antes das opções curtas e da retirada dos motores.
 function resgate({ motorAtual, duracaoAtual, saldo, motoresDisponiveis }) {
   if (custoDe(motorAtual, duracaoAtual) <= saldo) return { tipo: 'cabe' }
   const curtas = DUR.filter((d) => d < duracaoAtual)
@@ -115,7 +201,7 @@ function resgate({ motorAtual, duracaoAtual, saldo, motoresDisponiveis }) {
   return { tipo: 'nada_cabe' }
 }
 
-t('B0 a ordem testada aqui e a mesma documentada na lib',
+t('B0 a preferência pela mesma câmera continua documentada',
   lib.includes('1º tenta a MESMA câmera mais curta') && lib.includes('a MAIS CARA que'))
 
 // As 26 recusas REAIS de 60 dias (motor, saldo, duracao inferida, quantas vezes).
@@ -139,7 +225,7 @@ for (const [motor, saldo, dur, n] of REAIS) {
     // (a escala por duracao de 20/08 mudou os numeros). Nao e resgate: hoje
     // essa pessoa nem veria a recusa.
     jaCabe += n
-    t(`B3 ${motor}/${saldo}cr/${dur}s hoje passaria direto`, custoDe(motor, dur) <= saldo)
+    t(`B3 ${motor}/${saldo}cr/${dur}s passava na simulação histórica`, custoDe(motor, dur) <= saldo)
   } else {
     // nada_cabe tem que ser VERDADE: nenhuma combinacao do cardapio cabe.
     const alguma = TODOS.some((m) => DUR.some((d) => custoDe(m, d) <= saldo))
@@ -148,7 +234,7 @@ for (const [motor, saldo, dur, n] of REAIS) {
 }
 t('B4 as 26 recusas medidas estao todas no replay', total === 26)
 t('B5 17 das 26 ganham o segundo caminho', comSaida === 17)
-t('B6 mais 2 nem seriam recusadas hoje — 19 das 26 tinham saida', comSaida + jaCabe === 19)
+t('B6 mais 2 passavam na régua histórica — 19 das 26 tinham saida', comSaida + jaCabe === 19)
 t('B7 as 7 restantes sao "nada cabe" honesto', total - comSaida - jaCabe === 7)
 
 // Fail-closed: saldo ilegivel nunca vira oferta.
@@ -174,7 +260,7 @@ t('C1 a rota nao importa nada de checkout/pricing/growth',
   !/from '@\/lib\/(checkoutPricing|marketingPrice|growth)/.test(rota))
 t('C2 nenhum preco em dolar escrito na rota nova',
   !trechoFrase.includes('$9') && !trechoFrase.includes('$19') && !trechoFrase.includes('$39'))
-t('C3 a lib de resgate nao foi tocada (segue sem I/O e sem preco)',
+t('C3 a lib de resgate segue sem I/O e sem preco',
   !lib.includes('fetch(') && !lib.includes('$'))
 
 console.log(`\n${ok} verificacoes ok, ${falhas.length} falhas`)

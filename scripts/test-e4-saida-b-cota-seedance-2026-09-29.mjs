@@ -7,8 +7,8 @@ import { semConsertos2710 } from './test-support/desfaz-consertos-2710.mjs' // K
 // grátis, e o servidor recusa ANTES de qualquer fornecedor.
 //
 // O guardião EXECUTA o código real (loader offline; alias @/ por caminho; rede/SDK proibidos). Prova:
-//   (a) lib/freeFilmPolicy.ts em 'pais_rico': PK/IN/NG/BR sem filme grátis, US/ES/GB com, país nulo concede;
-//   (b) lib/reverseTrial.ts executado com banco falso: PK nasce region_paid_only com 0 crédito; US e sem país ganham o
+//   (a) lib/freeFilmPolicy.ts em 'pais_rico': PK/IN/NG sem filme grátis, US/ES/GB/BR/MX com, país nulo concede;
+//   (b) lib/reverseTrial.ts executado com banco falso: PK nasce region_paid_only com 0 crédito; US, MX e sem país ganham o
 //       trial; conta que já existe (trial encerrado, saldo 3) não perde nada e não é reescrita;
 //   (c) cota semanal nova (lib/freeWeeklyFilm.ts + lib/freeWeeklyFilmGrant.ts executados): só conta grátis de país da
 //       lista, nunca region_paid_only; recarga só até 7 (não acumula), 1× por 7 dias, compare-and-set contra corrida;
@@ -185,12 +185,13 @@ const L0 = criaLoader()
 const POL = L0('lib/freeFilmPolicy.ts')
 const provaPais = (M) =>
   M.FREE_FILM_POLICY === 'pais_rico' &&
-  // Reancorado 03/10 (KINEO-BRASIL-VOLTA): o fundador devolveu o BR à lista; a exclusão segue provada com PK/IN/NG/MX.
-  ['PK', 'IN', 'NG', 'MX'].every((c) => M.filmeGratisPermitido(c) === false) &&
-  ['US', 'ES', 'GB', 'BR'].every((c) => M.filmeGratisPermitido(c) === true) &&
+  // BR voltou em 03/10 e MX em 04/11 (KINEO-PAISES-5-0411, lib/freeFilmPolicy.ts). PK, IN e NG seguem fora.
+  ['PK', 'IN', 'NG'].every((c) => M.filmeGratisPermitido(c) === false) &&
+  ['US', 'ES', 'GB', 'BR', 'MX'].every((c) => M.filmeGratisPermitido(c) === true) &&
   [null, undefined, '', 'XX'].every((c) => M.filmeGratisPermitido(c) === true)
-checa("FREE_FILM_POLICY='pais_rico': PK/IN/NG/MX → sem filme grátis; US/ES/GB/BR → com; país nulo/'XX' → concede", provaPais(POL))
+checa("FREE_FILM_POLICY='pais_rico' mantém PK/IN/NG fora e inclui US/ES/GB/BR/MX. País nulo ou 'XX' concede", provaPais(POL))
 checa("mutante (política volta a 'todos') → vermelho", !provaPais(criaLoader({ sobrescritas: muta('lib/freeFilmPolicy.ts', "export const FREE_FILM_POLICY: FreeFilmPolicy = 'pais_rico'", "export const FREE_FILM_POLICY: FreeFilmPolicy = 'todos'") })('lib/freeFilmPolicy.ts')))
+checa('mutante que exclui apenas MX precisa falhar', !provaPais({ ...POL, filmeGratisPermitido: c => c !== 'MX' && POL.filmeGratisPermitido(c) }))
 
 // ══ (b) concessão do trial executada ════════════════════════════════════════════════════════════════════════════════
 console.log('== (b) lib/reverseTrial.ts executado: a regra só age na concessão ==')
@@ -203,21 +204,26 @@ async function ativa({ country, perfil, criadoEm = new Date(AGORA_FIXTURE).toISO
   return { r, db, eventos, RT }
 }
 {
-  for (const c of ['PK', 'IN', 'NG', 'MX']) { // Reancorado 03/10 (KINEO-BRASIL-VOLTA): BR saiu daqui e entrou abaixo, com trial
-    // Reancorado 05/10 (KINEO-CLIPE-GRATIS-REGIAO, fundador item 1A): continua 'region_paid_only' (sem filme grátis), mas
-    // nasce com os créditos de 1 clipe de 5 s e o evento region_free_clip_granted (granted:true) — antes era 0 crédito.
+  for (const c of ['PK', 'IN', 'NG']) {
+    // 27/12: as duas concessões regionais estão desativadas na configuração pública.
     const x = await ativa({ country: c })
-    // Reancorado 07/10 (KINEO-SAIDA-REGIAO-2026-10-07, fundador "vai pra tudo"): com REGION_FREE_FILM_LIVE ligado a região ganha também os
-    // créditos de UM filme Seedance de 15 s (REGION_FREE_FILM_CREDITS) — o número vem do interruptor e da constante, nunca cravado.
-    const filmeDeRegiao = POL.REGION_FREE_FILM_LIVE === true ? POL.REGION_FREE_FILM_CREDITS : 0
-    checa(`cadastro novo de ${c}: region_paid_only, 5 cr do clipe grátis${filmeDeRegiao ? ` + ${filmeDeRegiao} cr do filme de região` : ''}, eventos trial_region_excluded + region_free_clip_granted`, x.r.reason === 'region_paid_only' && x.db.estado.perfil.trial_status === 'region_paid_only' && x.db.estado.perfil.video_credits === 5 + filmeDeRegiao && x.eventos.some((e) => e.name === 'trial_region_excluded' && e.metadata?.country === c) && x.eventos.some((e) => e.name === 'region_free_clip_granted' && e.metadata?.granted === true && e.metadata?.country === c && e.metadata?.credits === 5))
+    checa('região ' + c + ': sem filme e sem clipe, evento de exclusão sem concessão',
+      POL.REGION_FREE_CLIP_PUBLIC === false && POL.REGION_FREE_FILM_LIVE === false &&
+      x.r.reason === 'region_paid_only' && x.db.estado.perfil.trial_status === 'region_paid_only' &&
+      x.db.estado.perfil.video_credits === 0 && x.eventos.some(e => e.name === 'trial_region_excluded' && e.metadata?.country === c) &&
+      !x.eventos.some(e => e.name === POL.REGION_FREE_CLIP_GRANTED_EVENT || e.name === POL.REGION_FREE_FILM_GRANTED_EVENT))
+    const ligado = await ativa({ country: c, sobrescritas: muta('lib/freeFilmPolicy.ts',
+      'export const REGION_FREE_CLIP_PUBLIC = false', 'export const REGION_FREE_CLIP_PUBLIC = true') })
+    checa('contraprova com o clipe ligado só no simulador ' + c,
+      ligado.db.estado.perfil.video_credits === 5 && ligado.eventos.some(e => e.name === 'region_free_clip_granted' &&
+        e.metadata?.granted === true && e.metadata?.country === c && e.metadata?.credits === 5))
   }
   {
     // Segunda entrada da mesma conta (já marcada, saldo do clipe gasto): a transição não acontece de novo → nada de crédito.
     const x = await ativa({ country: 'PK', perfil: { id: 'u-1', trial_status: 'region_paid_only', plan: 'free', has_paid: false, video_credits: 0 } })
     checa('conta que já era region_paid_only (clipe usado) entra de novo: 0 crédito, nenhum region_free_clip_granted', x.db.estado.perfil.video_credits === 0 && !x.eventos.some((e) => e.name === 'region_free_clip_granted'))
   }
-  for (const c of ['US', 'ES', 'GB', 'BR', null]) {
+  for (const c of ['US', 'ES', 'GB', 'BR', 'MX', null]) {
     const x = await ativa({ country: c })
     checa(`cadastro novo de ${c ?? 'país nulo'}: trial concedido (${x.db.estado.perfil.video_credits} cr)`, x.r.activated === true && x.db.estado.perfil.trial_status === 'active' && x.db.estado.perfil.video_credits > 0)
   }
@@ -242,7 +248,7 @@ const matriz = (M) => [
   // KINEO-E4-CONSERTO-2026-09-29 — reancorado com motivo (revisão de dinheiro, achado 4): país desconhecido (nulo, 'XX',
   // 'T1' do Tor) deixou de conceder a cota semanal — era a porta de conta antiga de fora da lista pelo Tor/VPN.
   [P(), 'US', 'eligible'], [P(), 'ES', 'eligible'], [P(), 'GB', 'eligible'], [P(), null, 'country'], [P(), 'XX', 'country'], [P(), 'T1', 'country'], [P(), '', 'country'],
-  [P(), 'PK', 'country'], [P(), 'IN', 'country'], [P(), 'NG', 'country'], [P(), 'MX', 'country'], [P(), 'BR', 'eligible'], // Reancorado 03/10 (KINEO-BRASIL-VOLTA)
+  [P(), 'PK', 'country'], [P(), 'IN', 'country'], [P(), 'NG', 'country'], [P(), 'MX', 'eligible'], [P(), 'BR', 'eligible'],
   [P({ trial_status: 'region_paid_only' }), 'US', 'region_paid_only'], [P({ trial_status: 'region_paid_only' }), null, 'region_paid_only'],
   [P({ has_paid: true }), 'US', 'paid'], [P({ plan: 'starter' }), 'US', 'paid'], [P({ plan: 'autopilot' }), 'US', 'paid'],
   [P({ trial_status: 'active' }), 'US', 'trial_status'], [P({ trial_status: 'blocked' }), 'US', 'trial_status'], [P({ trial_status: 'card_required' }), 'US', 'trial_status'],

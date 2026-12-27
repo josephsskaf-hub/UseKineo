@@ -251,23 +251,26 @@ function rulesBilling(routeSrc, composeSrc, statusSrc, speechSrc, durationSrc, g
 }
 
 // ── (6) onde o cliente vê ─────────────────────────────────────────────────────────────────────────────────────────────
+// H3 Max remains in the archive. A historical title may identify this model,
+// but the new film route rejects it even for a paying customer.
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 function rulesSurfaces(s) {
-  return s.studio.includes("{ key: 'h3max', paused: Boolean(enginePaused('h3max')), icon: 'H3+', name: 'MiniMax H3 Max', tag: 'New',") &&
-    s.studio.includes("credits: `${creditCostFor('cinematic_h3max', true)} cr`") && s.studio.includes("  h3max: 'cinematic_h3max', // KINEO-H3MAX-2026-10-13") &&
-    s.studio.includes("(e.key !== 'h3max' || h3maxOk) /* KINEO-H3MAX-2026-10-13 */") && s.studio.includes('useState<boolean>(H3MAX_PUBLIC)') &&
-    s.generate.includes("...(h3maxOk ? [{ key: 'h3max' as const, label: 'MiniMax H3 Max', sub: 'MiniMax · newest · sharper film', cr: creditCostForDuration('cinematic_h3max', true, duration) }] : [])") &&
-    s.generate.includes("data.quality === 'cinematic_h3max' ? 'cinematic_h3max'") &&
-    s.landing.includes("{h3maxVisible(initialEmail) && !enginePaused('h3max') && <NavEngineItem href=\"/studio?engine=h3max&intent_campaign=nav_mega\" name=\"MiniMax H3 Max\"") &&
-    s.models.includes("...(H3MAX_PUBLIC ? [{ key: 'h3max', name: 'MiniMax H3 Max', quality: 'cinematic_h3max' as Quality,") &&
-    // reancorado KINEO-PRECOS-LIMPEZA-1510 — a linha do H3 Max vivia na tabela "Compare plans", que o fundador tirou do /pricing (15/10).
-    !s.pricing.includes('MiniMax H3 Max — cinematic') && !s.pricing.includes('What you get at each tier') &&
-    s.intent.includes("  h3max: '/ai-video-generator/minimax-h3-max', // KINEO-H3MAX-2026-10-13") &&
-    desmarca(s.catalog).includes("        'minimax-h3-max': {\n          param: 'h3max' as EngineLandingParam,\n          qualityMode: 'cinematic_h3max',") &&
-    s.catalog.includes("  return !enginePaused(param) && (param !== 's25' || S25_PUBLIC) && (param !== 'h3max' || H3MAX_PUBLIC) // KINEO-H3MAX-2026-10-13") &&
-    s.llms.includes("${H3MAX_PUBLIC ? `- 2026-10-13: MiniMax H3 Max is live on Kineo") &&
-    s.facts.includes("credits: creditsPerReferenceVideo('cinematic_h3max'), // KINEO-H3MAX-2026-10-13") &&
-    // o Omni continua fora da oferta: nenhuma superfície de venda volta a citá-lo
-    !/key: 'omni'/.test(s.studio) && !/engine=omni/.test(s.landing) && !/\{ key: 'omni', label/.test(s.generate) && !/key: 'omni', name/.test(s.models)
+  const load = createOfflineLoader({ source: (p, original) => p.endsWith('enginePageCatalog.ts') ? s.catalog : original })
+  const catalog = load('@/lib/growth/enginePageCatalog')
+  const policy = load('@/lib/cinematic/newFilmPolicy')
+  const page = read('app/ai-video-generator/[engine]/page.tsx')
+  const slug = 'minimax-h3-max'
+  const entry = catalog.ENGINES[slug]
+  return entry?.param === 'h3max' && entry.qualityMode === 'cinematic_h3max' &&
+    catalog.OFFER_RETIRED_ENGINE_SLUGS.includes(slug) && !catalog.ENGINE_SLUGS.includes(slug) &&
+    !catalog.isIndexableEngineSlug(slug) && !catalog.INDEXABLE_ENGINE_SLUGS.includes(slug) &&
+    catalog.INDEXABLE_ENGINE_SLUGS.includes('seedance') &&
+    page.includes("slug === 'minimax-h3-max'") && page.includes("if (retiredMiniMax(params.engine)) return <MiniMaxArchive") &&
+    page.includes("engine: 'seedance', campaign") && !s.pricing.includes('MiniMax H3 Max — cinematic') &&
+    policy.retiredVideoModel('h3max') && policy.retiredVideoModel('cinematic_h3max') &&
+    policy.unavailableFilm.charged === false &&
+    s.route.includes('if (retiredVideoModel(body.engine)') && s.route.includes('return NextResponse.json(unavailableFilm, { status: 422 })') &&
+    !catalog.ENGINE_SLUGS.includes('gemini-omni-flash')
 }
 
 check('1 preço: 60 cr a 60 s pela régua única (15/30/35/60/90 = 15/30/35/60/90), H3 intacto em 45, escada certa', () => rulesPrice(SRC.cost))
@@ -278,7 +281,7 @@ check('2d poller assinado (cinematic-clip-status) aceita os dois endpoints do H3
 check('3 interruptor H3MAX_PUBLIC executado (true/false): conta de fora, casa, contagem; rota recusa antes do custo/claim', () => rulesFlag(SRC.launch, SRC.route, SRC.me))
 check('4 dry-run de $0: família h3max na estrada hollywood, canário de 35 s = PASS, plano ruim = FAIL, ensaio antes do POST', () => rulesDryRun(SRC.route, SRC.router, SRC.timeline))
 check('5 cobra e estorna como o H3 (custo, claim, compose, status, régua de voz, durações, portão, selo)', () => rulesBilling(SRC.route, SRC.compose, SRC.status, SRC.speech, SRC.duration, SRC.gate, SRC.label))
-check('6 aparece no /studio, /generate, mega-menu, /models-pricing, /pricing, página do motor, llms.txt, fatos — e o Omni segue fora', () => rulesSurfaces(SRC))
+check('6 H3 Max arquivado, sem oferta, rejeitado e sem cobrança. Omni fora do catálogo', () => rulesSurfaces(SRC))
 
 // Mutantes: cada um tem de aplicar (o texto muda) e deixar a regra vermelha.
 const mut = (name, key, from, to, rule) => {
@@ -304,8 +307,8 @@ mut('claim assina como H3', 'route', "      : wantsH3Max // KINEO-H3MAX-2026-10-
 mut('compose deixa de mutar o áudio do H3 Max', 'compose', "muteClipAudio: quality === 'cinematic_h3' || quality === 'cinematic_h3max' /* KINEO-H3MAX-2026-10-13 */ ||", "muteClipAudio: quality === 'cinematic_h3' ||", (c) => rulesBilling(SRC.route, c, SRC.status, SRC.speech, SRC.duration, SRC.gate, SRC.label))
 mut('compose encolhe a cena narrada do H3 Max', 'compose', "if (c && c.engine === 'support' && quality !== 'cinematic_h3' && quality !== 'cinematic_h3max') {", "if (c && c.engine === 'support' && quality !== 'cinematic_h3') {", (c) => rulesBilling(SRC.route, c, SRC.status, SRC.speech, SRC.duration, SRC.gate, SRC.label))
 mut('H3 Max na régua clássica (3,1 pal/s)', 'speech', '(hollywood|h3|h3max|omni|s25)', '(hollywood|h3|omni|s25)', (sp) => rulesBilling(SRC.route, SRC.compose, SRC.status, sp, SRC.duration, SRC.gate, SRC.label))
-mut('card do /studio sumiu', 'studio', "{ key: 'h3max', paused:", "{ key: 'h3maxx', paused:", (st) => rulesSurfaces({ ...SRC, studio: st }))
-mut('Omni volta ao seletor do /studio', 'studio', "  // KINEO-H3MAX-2026-10-13 — o MiniMax H3 Max entra no lugar que era do Omni", "  { key: 'omni', name: 'Omni Flash' },\n  // KINEO-H3MAX-2026-10-13 — o MiniMax H3 Max entra no lugar que era do Omni", (st) => rulesSurfaces({ ...SRC, studio: st }))
+mut('H3 Max volta à venda', 'catalog', "'minimax-h3', 'minimax-h3-max'", "'minimax-h3'", (catalog) => rulesSurfaces({ ...SRC, catalog }))
+mut('Omni volta à venda', 'catalog', "['gemini-omni-flash', 'kling'", "['kling'", (catalog) => rulesSurfaces({ ...SRC, catalog }))
 
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTODOS PASS')
 process.exit(fails ? 1 : 0)
