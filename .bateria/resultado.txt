@@ -1,0 +1,110 @@
+execucao 52039778539 · tipos success · montagem success
+
+## RESUMO
+total 106 · verdes 71 · novos 3 · vermelhos nos dois 32 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-compra-apple-2312.mjs
+test-continue-now-2026-09-08.mjs
+test-moeda-local-2026-09-09.mjs
+
+## NOS_DOIS
+test-cartao-recusado-1510.mjs
+test-dunning-grace.mjs
+test-frente-0411.mjs
+test-kit-bf-contract-2810.mjs
+test-paginas-que-vendem-1210.mjs
+test-afiliados-40-2026-10-06.mjs
+test-ads-servidor-2026-09-25.mjs
+test-affiliate-payment-chain.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-b2b-bulk-page.mjs
+test-business-depois-da-amostra.mjs
+test-kids-venda-2010.mjs
+test-legenda-e-retomada-1012.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-plan-fit.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-regiao-filme-199-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-avulso-unico-3110.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-business-84-2026-10-09.mjs
+test-kids-sem-oferta-0411.mjs
+test-kit-bf-venda-2010.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-troca-business-2026-10-10.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-plan-fit.mjs
+   FAIL saved-session metadata rebuilds the verified engine
+   FAIL cancel return rebuilds the verified engine label
+   FAIL Plan Fit precedes the referral reward
+   FAIL public calculator exposes the three supported durations
+   FAIL public calculator exposes fast
+   FAIL public calculator exposes cinematic_kling
+   FAIL public calculator exposes cinematic_veo
+   FAIL public calculator keeps cinematic_s# behind the S#_PUBLIC switch (internal only)
+   FAIL public calculator renders Kineo # fallback
+   FAIL public handoff defaults to the lowest-cost engine
+   FAIL valid public handoff round-trips engine duration and cadence
+test-regiao-filme-199-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+
+## AUSENTES
+nenhum
+
+## test-compra-apple-2312.mjs
+  ok  contraprova: reembolso desfeito não anota o plano do site
+      pega em: venceu, trocou de plano no site e voltou a assinar na Apple: a volta é para o plano de agora
+  ok  contraprova: volta a assinar com a anotação velha
+      pega em: navegador não lê as tabelas nem chama as funções
+  ok  contraprova: navegador apaga a anotação
+      pega em: aviso de vencimento velho ou de período anterior não derruba quem renovou
+  ok  contraprova: vencimento de período anterior vale
+      pega em: o site troca o saldo inteiro pela cota de lá: o reembolso da Apple não tira a cota do site
+  ok  contraprova: gatilho desligado
+      pega em: outro trilho tenta tirar o plano: a conta da Apple fica, e cai quando a Apple vence
+  ok  contraprova: vínculo velho conta como segunda loja
+      pega em: o site regrava o plano sem baixar o saldo (renovação que nada soma, aviso de estado): o reembolso ainda tira o que é da Apple
+  ok  contraprova: volta ao grátis mesmo com plano do site
+      pega em: Sandbox só concede em conta da lista e não conta como pagamento
+  ok  contraprova: Sandbox concede a qualquer conta
+      pega em: outra conta e conta que não existe: nada concedido, CEO avisada
+  ok  contraprova: conta da transação ignorada na porta do app
+
+114 ok, 1 falhas
+FALHOU: desfazer: com cobrança gravada as tabelas ficam; vazias, saem; as contas não mudam
+
+[apple transactions] RETRYABLE_VERIFICATION_FAILURE
+[apple notifications] fora
+[apple transactions] fora
+[apple notifications] apple_apply_transaction: 23514 new row for relation "apple_grants" violates check constraint "apple_grants_remaining_check"
+
+## test-continue-now-2026-09-08.mjs
+== a rota ==
+== o webhook que concede ==
+== a faixa ==
+== o layout ==
+
+  verificacoes: 20 · falhas: 1
+  ✗ renovação por subscription_cycle concede o grant pela régua (renewalCreditsFor)
+
+## test-moeda-local-2026-09-09.mjs
+== a lib, executada ==
+== a rota de checkout usa a decisão ==
+== webhook e régua ==
+== telas ==
+
+53 ok · 1 falhas
+  ✗ renovação passa a moeda da fatura pela régua com moeda
