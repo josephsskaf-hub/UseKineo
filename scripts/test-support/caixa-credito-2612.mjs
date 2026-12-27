@@ -420,7 +420,7 @@ export async function testCreditoPorSegundo(h) {
     ['a cota da compra sem login fica na de hoje', 'semLogin', CK, 'const plan = { ...TIERS[ctx.tier], credits: creditosDoPlano(ctx.tier, ctx.regraDoCredito) }', 'const plan = TIERS[ctx.tier]'],
     ['a tela trata o plano de cortesia como assinatura', 'tela', REGRA, 'return conta.is_pro === true', "return conta.is_pro === true || !['', 'free'].includes(String((conta as { plan?: unknown }).plan ?? ''))"],
     ['quem tem assinatura ativa abre outra', 'ativa', CK, '  if (existingCustomerSubscription) {', '  if (false as boolean && existingCustomerSubscription) {'],
-    ['a renovação ignora o carimbo', 'renova', WH, 'cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))', 'renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)'],
+    ['a renovação ignora o carimbo', 'renova', WH, 'cotaDaRenovacao(renewalTier, subscription)', 'cotaDaRenovacao(renewalTier, { ...subscription, metadata: {} })'],
     ['a renovação por filme entra sem conversão', 'renova', WH, 'cotaNaConta = creditosNaRegra(renewalCredits, regraDaAssinatura, regraNaConta)', 'cotaNaConta = renewalCredits'],
     ['a renovação por segundo não leva a conta', 'renova', WH, "if (regraDaAssinatura === 'segundo' && regraNaConta === 'filme') {", 'if (false as boolean) {'],
     ['a renovação grava por cima do que mudou', 'renova', WH, '              video_credits: contaLida.video_credits,\n              stripe_subscription_id: contaLida.stripe_subscription_id,\n              credit_rule: contaLida.credit_rule,\n', ''],
