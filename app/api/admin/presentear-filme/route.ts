@@ -2,7 +2,8 @@
 // Sem `confirmar: true` é ensaio: diz o que faria e não grava nada. A regra está em lib/admin/presentearFilme2612.ts; aqui só o login do dono, o banco e os arquivos.
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { isAdminEmail, serviceClient } from '../_shared/db'
+import { serviceClient } from '../_shared/db'
+import { isConfirmedFounder } from '@/lib/internalAccounts'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { BUCKET_COPIA_LIMPA_0712, caminhoPrivado0712 } from '@/lib/copiaLimpa0712'
 import { existeNoBucket, guardarCopiaLimpa0712 } from '@/lib/copiaLimpa0712Server'
@@ -19,7 +20,7 @@ const diz = (corpo: Record<string, unknown>, status = 200) => NextResponse.json(
 
 export async function POST(req: Request) {
   const { data: { user } } = await createClient().auth.getUser()
-  if (!user || !isAdminEmail(user.email)) return diz({ erro: 'so_o_dono' }, 403)
+  if (!user || !isConfirmedFounder(user)) return diz({ erro: 'so_o_dono' }, 403)
   const db = serviceClient()
   if (!db) return diz({ erro: 'servidor' }, 503)
   const pedido = (await req.json().catch(() => ({}))) as PedidoDoPresente2612

@@ -34,6 +34,7 @@ export async function presentearFilme2612(dono: string, p: PedidoDoPresente2612,
   const f = await x.filme(de, dono)
   if (!f || f.user_id !== dono) return erro(404, 'filme_nao_e_da_casa')
   if (f.status !== 'completed' || !f.render_id) return erro(409, 'filme_nao_esta_pronto')
+  if (f.quality_mode !== 'cinematic_ai') return erro(409, 'so_filme_standard') // a tela antiga chama de "com marca" todo fast de custo zero
   const conta = await x.conta(para)
   if (conta !== 'paga') return conta === 'gratis' ? erro(409, 'so_para_quem_paga') : erro(404, 'conta_nao_existe')
   const presente = idDoPresente2612(de, para)
