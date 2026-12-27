@@ -112,9 +112,9 @@ function problems(over = {}) {
   }
   if (L.fillCopy('{plan} {plan} $1 +{credits}', { plan: 'Creator', credits: 90 }) !== 'Creator Creator $1 +90') p.push('fillCopy não preenche todos os marcadores')
 
-  // a rota credita o que a prévia dela diz (a conta: lib/billing/cotaDoPeriodo2612.ts, em scripts/test-troca-sobe-e-desce-2612.mjs) e grava exatamente esse preço (senão a tela promete o que a rota não faz)
+  // a rota credita o que a prévia dela diz (a conta: lib/billing/cotaDoPeriodo2612.ts, em scripts/test-subida-mes-novo-2612.mjs) e grava exatamente esse preço (senão a tela promete o que a rota não faz)
   const route = src(ROUTE)
-  if (lineCount(route, 'const { creditos, marca } = creditosDaTroca(sub, creditosDoPlano(parada ?? currentTier ?? target, regra), creditosDoPlano(target, regra))') !== 1 || lineCount(route, 'credits_today: prometidos,') !== 1) {
+  if (lineCount(route, 'const { creditos, jaDada, marca } = creditosDaTroca(sub, creditosDoPlano(parada ?? currentTier ?? target, regra), creditosDoPlano(target, regra))') !== 1 || lineCount(route, 'credits_today: prometidos,') !== 1 || lineCount(route, 'credits_today: input.promised,') !== 1 || lineCount(route, 'promised: prometidos,') !== 1) {
     p.push('a prévia e a troca não usam mais a mesma conta (a promessa "+N today" ficaria falsa)')
   }
   if (lineCount(route, 'unit_amount: TIER_PRICES[target].usd,') !== 1) p.push('a rota de troca não grava mais TIER_PRICES[alvo].usd (o preço mostrado ficaria falso)')
@@ -122,6 +122,11 @@ function problems(over = {}) {
   const sw = src(SWITCH)
   const iPost = lineIndex(sw, "const res = await fetch('/api/stripe/change-plan', {")
   if (iPost < 0 || !/^\s*method: 'POST',$/m.test(sw.slice(iPost, iPost + 200))) p.push('switchPlan não faz mais POST /api/stripe/change-plan')
+  // SUBIDA-MES-NOVO-2612 — a peça usa a troca das outras telas: a pergunta, com o que se paga hoje, vem ANTES da troca
+  const iConfirm = lineIndex(sw, 'if (!input.confirm(planSwitchConfirmText(state, input.planName, input.monthlyUsd, preview, input.ui))) return { status: \'cancelled\' }')
+  const iSwitch = lineIndex(sw, 'const result = await switchPlan(tier, { ref: state.ref, from: state.tier, credits, charge, resume })')
+  if (iConfirm < 0) p.push('a troca não pede confirmação (o que paga hoje, os créditos e a nova data) antes')
+  else if (iSwitch < 0 || iConfirm > iSwitch) p.push('a confirmação não vem ANTES da troca')
 
   // ── (4) a peça ─────────────────────────────────────────────────────────────────────────────────────────────────
   const nudge = src(NUDGE)
@@ -129,24 +134,21 @@ function problems(over = {}) {
     "import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'",
     "import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'",
     'void fetchPlanSwitchState().then(async (s) => {',
-    'const preview = next && alive ? await previewPlanSwitch(next, s.ref) : null',
-    'setCreditsToday(preview?.ok ? preview.creditsToday : null)',
+    'const asked = next && alive ? await previewPlanSwitch(next, s.ref) : null',
+    'setPreview(asked?.ok ? asked : null)',
     'const plan = planFromSwitchState(current)',
-    'creditsToday,',
+    'creditsToday: preview?.creditsToday ?? null,',
     'pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },',
     'topupAllowed: canPurchaseCreditTopup(plan),',
     "const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)",
-    'const result = await switchPlan(offer.to, { ref: current.ref, from: offer.from, credits: resume ? null : offer.creditsToday, resume })',
+    'const result = await confirmAndSwitchPlan({',
+    "confirm: (text) => typeof window === 'undefined' || window.confirm(text),",
   ]) if (lineCount(nudge, line) !== 1) p.push(`peça sem a linha "${line}" (uma vez)`)
-  const iConfirm = lineIndex(nudge, "if (typeof window !== 'undefined' && !window.confirm(fillCopy(ui(COPY.confirm), { plan: name, price, credits: offer.creditsToday }))) return")
-  const iSwitch = lineIndex(nudge, 'const result = await switchPlan(offer.to, { ref: current.ref, from: offer.from, credits: resume ? null : offer.creditsToday, resume })')
-  if (iConfirm < 0) p.push('a troca não pede confirmação (preço, créditos e rateio) antes')
-  else if (iSwitch < 0 || iConfirm > iSwitch) p.push('a confirmação não vem ANTES da troca')
   if (nudge.includes('/api/stripe/checkout')) p.push('a peça menciona /api/stripe/checkout — assinante nunca vai ao checkout de plano')
   if (/location\.(href|assign|replace)/.test(nudge)) p.push('a peça navega sozinha (location.*) — a troca é por POST, a recarga pelo modal existente')
   if (/\$\s?\d/.test(nudge)) p.push('preço digitado na peça ($ + dígito)')
   if (/[+]\s?\d+\s*(credits|cr)\b/.test(nudge)) p.push('créditos digitados na peça (+N credits)')
-  for (const key of ['switchCta', 'terms', 'confirm', 'switching', 'done', 'keepCreating', 'comparePlans', 'addCredits']) {
+  for (const key of ['switchCta', 'terms', 'switching', 'done', 'keepCreating', 'comparePlans', 'addCredits']) {
     if (!nudge.includes(`COPY.${key}`)) p.push(`a peça não usa a frase COPY.${key}`)
   }
   if (!nudge.includes('ui(error)') || lineCount(nudge, 'setError(planSwitchErrorText(result.error))') !== 1) p.push('o erro da troca não sai pelo texto honesto traduzido (planSwitchErrorText → ui)')
@@ -195,8 +197,8 @@ function problems(over = {}) {
   const marks = (s) => (String(s).match(/\{[a-z]+\}/g) || []).sort().join(',')
   const C = L.SUBSCRIBER_UPGRADE_COPY ?? {}
   const keys = Object.entries(C).filter(([id]) => id !== 'addCredits').map(([, en]) => en)
-  if (keys.length !== 7) p.push(`esperava 7 frases novas no SUBSCRIBER_UPGRADE_COPY, achei ${keys.length}`)
-  const errors = ['annual_needs_support', 'paypal_subscription', 'same_plan', 'no_subscription', 'account_update_pending', 'subscription_changed', 'confirm_again', 'qualquer_outro'].map((code) => S.planSwitchErrorText(code))
+  if (keys.length !== 6) p.push(`esperava 6 frases novas no SUBSCRIBER_UPGRADE_COPY, achei ${keys.length}`)
+  const errors = ['annual_needs_support', 'paypal_subscription', 'same_plan', 'no_subscription', 'account_update_pending', 'subscription_changed', 'confirm_again', 'renewal_in_progress', 'payment_failed', 'subscription_canceling', 'qualquer_outro'].map((code) => S.planSwitchErrorText(code))
   for (const en of [...keys, ...errors]) {
     for (const lang of langs) {
       const v = copy[lang]?.[en]
@@ -229,11 +231,11 @@ const mutants = [
   ['M6 teste de 7 dias ganha a troca (que não credita nada hoje)', LIB, "if (!to || state.status !== 'active') return topupOnly", 'if (!to) return topupOnly'],
   ['M7 interruptor desligado', LIB, 'export const SUBSCRIBER_UPGRADE_ENABLED = true', 'export const SUBSCRIBER_UPGRADE_ENABLED = false'],
   ['M8 preço digitado na peça', NUDGE, 'pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },', 'pricesMinor: { starter: 1290, basic: 2990, pro: 5490 },'],
-  ['M9 créditos digitados na peça', NUDGE, '    creditsToday,\n', '    creditsToday: 110,\n'],
-  ['M10 a peça manda o assinante ao checkout', NUDGE, 'const result = await switchPlan(offer.to, { ref: current.ref, from: offer.from, credits: resume ? null : offer.creditsToday, resume })', "window.location.href = `/api/stripe/checkout?tier=${offer.to}`; const result = { ok: false as const, error: 'redirect' }"],
+  ['M9 créditos digitados na peça', NUDGE, '    creditsToday: preview?.creditsToday ?? null,\n', '    creditsToday: 110,\n'],
+  ['M10 a peça manda o assinante ao checkout', NUDGE, 'const result = await confirmAndSwitchPlan({', "window.location.href = `/api/stripe/checkout?tier=${offer.to}`; const result = await confirmAndSwitchPlan({"],
   ['M11 recarga por outra régua que a do cobrador', NUDGE, 'topupAllowed: canPurchaseCreditTopup(plan),', 'topupAllowed: true,'],
   ['M12 pinta sem assinatura confirmada', NUDGE, "const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)", 'const visible = true'],
-  ['M13 troca sem confirmação', NUDGE, "if (typeof window !== 'undefined' && !window.confirm(fillCopy(ui(COPY.confirm), { plan: name, price, credits: offer.creditsToday }))) return", ''],
+  ['M13 troca sem confirmação', NUDGE, "confirm: (text) => typeof window === 'undefined' || window.confirm(text),", 'confirm: () => true,'],
   ['M14 modal: linhas de plano voltam para o assinante (checkout)', GEN, 'if (!tier || (isSubscriber && SUBSCRIBER_UPGRADE_ENABLED)) return null', 'if (!tier) return null'],
   ['M15 modal: empurrão para todo mundo', GEN, '{isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onClose} />}', '{<SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onClose} />}'],
   ['M16 clipe: empurrão sem o 402', STUDIO, "{clipState.phase === 'failed' && clipState.noCredits && <SubscriberUpgradeNudge", "{clipState.phase === 'failed' && <SubscriberUpgradeNudge"],

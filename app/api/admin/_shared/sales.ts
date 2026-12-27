@@ -174,6 +174,6 @@ export function saleKindLabel(kind: SaleKind): string {
     case 'renewal': return 'renovação'
     case 'plan_change': return 'troca de plano'
     case 'annual_switch': return 'troca p/ anual'
-    case 'business_upgrade': return 'subida p/ Business'
+    case 'business_upgrade': return 'subida de plano' // SUBIDA-MES-NOVO-2612 — vale para todos os planos
   }
 }
