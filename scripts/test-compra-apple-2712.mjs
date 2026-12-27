@@ -272,8 +272,13 @@ const cenas = {
     const d = mundo(pg, { muda: [[CHAVE, 'COMPRA_PELA_APPLE_LIGADA: boolean = true', 'COMPRA_PELA_APPLE_LIGADA: boolean = false']] }); await d.em(VIRADA + 20 * DIA); const id = await d.pessoa({ plan: 'creator_trial' })
     d.espia.rpc = d.espia.le = async (nome) => { throw new Error('leu ' + nome) }; const t = d.tx(id, 'starter')
     igual([(await d.app(t, id)).status, (await d.aviso('SUBSCRIBED', t)).status, (await d.rotina()).skipped], [404, 404, 'disabled']); const r = await d.tela(id); igual([r.billing, r.apple_sandbox, numeros(r)], [null, false, naTela('filme', 'segundo')]); igual({ ...d.L('lib/credits/renewalBalance.ts').siteRenewalMark(60) }, {})
-    // e ligada, que é como está no código: a renovação do site avisa o banco
-    igual({ ...m.L('lib/credits/renewalBalance.ts').siteRenewalMark(60) }, { apple_site_quota: 60 })
+    // e ligada, que é como está no código: a renovação do site avisa o banco. Quem nunca comprou pela Apple recebe exatamente o que receberia com ela desligada
+    igual({ ...m.L('lib/credits/renewalBalance.ts').siteRenewalMark(60) }, { apple_site_quota: 60 }); await m.em(VIRADA + 20 * DIA)
+    const renova = async (w, credit_rule, saldo, cota, modo) => {
+      const id = await m.pessoa({ plan: 'starter', is_pro: true, stripe_subscription_id: 'sub_' + saldo + modo, credit_rule, video_credits: saldo }), R = w.L('lib/credits/renewalBalance.ts'), patch = { video_credits: modo === 'zera' ? cota : R.renewalBalance(saldo, cota).balance, is_pro: true, plan: 'starter', ...R.siteRenewalMark(cota, modo) }, ks = Object.keys(patch)
+      await pg.transaction(async (t) => { await t.exec('set local role service_role'); await t.query(`update public.profiles set ${ks.map((k, i) => `${k} = $${i + 2}`).join(', ')} where id = $1`, [id, ...Object.values(patch)]) }); return m.um('select video_credits, plan, is_pro, credit_rule, apple_site_quota from public.profiles where id = $1', [id])
+    }
+    for (const regra of [null, 'segundo']) for (const saldo of [0, 3, 39, 40, 41, 60, 61, 149, 150, 151, 2000]) for (const [cota, modo] of [[40, 'preserva'], [60, 'preserva'], [69, 'preserva'], [150, 'preserva'], [320, 'zera'], [40, 'zera']]) igual(await renova(m, regra, saldo, cota, modo), await renova(d, regra, saldo, cota, modo), 'renovação do site ' + j([regra, saldo, cota, modo]))
   },
 
   // à venda só os três por mês, com o preço da Apple; sem o anual no catálogo, tudo acima continua de pé
