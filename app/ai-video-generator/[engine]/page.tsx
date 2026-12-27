@@ -1,3 +1,4 @@
+import { STANDARD_FILM_ROUTE } from '@/lib/seo/citacoesRotina1711'
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 // KINEO-ENGINE-SEO-2026-08-15 — o cluster de SEO por MOTOR.
@@ -114,6 +115,7 @@ export function generateMetadata({ params }: { params: { engine: string } }): Me
   if (retiredMiniMax(params.engine)) {
     const url = `${BASE}/ai-video-generator/${params.engine}`
     const title = `${e.name} on Kineo — Engine archive and current alternatives`
+    const description = `${e.name} is no longer available for new films. See past uses and current Standard film costs. Kineo uses ${STANDARD_FILM_ROUTE}.`
     return { title, description, alternates: { canonical: url }, openGraph: { title, description, url },
       twitter: { card: 'summary_large_image', title, description } }
   }
