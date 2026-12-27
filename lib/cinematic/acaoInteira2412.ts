@@ -89,7 +89,7 @@ const ROTULOS: readonly RegExp[] = [
 const DE_CAMERA = new Set(('a an the of on at in over with and until through this medium wide full long extreme close up closeup establishing low high angle tracking aerial overhead ground level rear three quarter top down clear well lit slow gentle smooth ' +
   'shot view overview framing camera subject scene action moment final last frame seconds detail telling texture light shallow depth field rack focus centered clearly readable fully recognizable small looking following gliding alongside steady lateral travelling ' +
   'push pull back tilt upward downward descending crane move moves motion moving keeps opening show described immediately first').split(' '))
-const soCamera = (f: string): boolean => { const w = f.toLowerCase().match(/\p{L}+/gu) ?? []; return w.length > 0 && w.every((x) => DE_CAMERA.has(x)) }
+export const soCamera = (f: string): boolean => { const w = f.toLowerCase().match(/\p{L}+/gu) ?? []; return w.length > 0 && w.every((x) => DE_CAMERA.has(x)) }
 const frasesDe = (t: string): string[] => { const fins = [...t.matchAll(FIM_DE_FRASE)].map((m) => (m.index ?? 0) + 1); return [...fins, t.length].map((f, i) => t.slice(i ? fins[i - 1] : 0, f).trim()).filter(Boolean) }
 const semRotulo = (t: string): string => frasesDe(ROTULOS.reduce((s, re) => s.replace(re, ' '), semMarcador(t))).filter((f) => !soCamera(f)).join(' ')
 /** A linha não diz o que acontece: tirados os rótulos, sobra no máximo uma palavra ("He runs." já é ação). */
