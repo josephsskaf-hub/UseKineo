@@ -2950,7 +2950,7 @@ export async function POST(req: NextRequest) {
             }
             const trocaDecision = businessUpgradeGrantDecision({
               billingReason,
-              invoice: { total: invoice.total, created: invoice.created },
+              invoice: { total: invoice.total, created: invoice.created, subscription_details: invoice.subscription_details }, // TROCA-SOBE-E-DESCE-2612 — a fatura diz por qual subida ela cobrou
               subscription: { id: trocaSubscription.id, metadata: trocaSubscription.metadata },
             })
             const trocaUserId = trocaSubscription.metadata?.supabase_user_id ?? null

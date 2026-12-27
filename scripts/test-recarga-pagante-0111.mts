@@ -31,10 +31,10 @@ ok(subscriberOutOfCreditsVisible({ paid: true, balance: 0, cost: 10, mode: 'clip
 
 console.log('— decisão do empurrão para um Creator ativo')
 const state = { subscribed: true, tier: 'basic', status: 'active' } as any
-const offer = subscriberUpgradeOffer({ state, credits: TIER_CREDITS, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('basic'), enabled: true })
+const offer = subscriberUpgradeOffer({ state, creditsToday: TIER_CREDITS.pro - TIER_CREDITS.basic, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('basic'), enabled: true })
 ok(offer.kind === 'switch' && offer.to === 'pro' && offer.creditsToday === TIER_CREDITS.pro - TIER_CREDITS.basic, `Creator → Studio, +${TIER_CREDITS.pro - TIER_CREDITS.basic} créditos hoje (só a diferença)`)
 ok(offer.kind === 'switch' && offer.topup === true, 'Creator também vê a recarga avulsa')
-const studioOffer = subscriberUpgradeOffer({ state: { subscribed: true, tier: 'pro', status: 'active' } as any, credits: TIER_CREDITS, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('pro'), enabled: true })
+const studioOffer = subscriberUpgradeOffer({ state: { subscribed: true, tier: 'pro', status: 'active' } as any, creditsToday: null, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('pro'), enabled: true })
 ok(studioOffer.kind === 'topup_only', 'Studio (topo) → só recarga')
 
 console.log('— fiação no /studio')
@@ -52,7 +52,7 @@ console.log('— telemetria nas paredes do assinante')
 ok(SUBSCRIBER_OUT_OF_CREDITS_SHOWN_EVENT === 'subscriber_out_of_credits_offer_shown' && SUBSCRIBER_OUT_OF_CREDITS_CLICKED_EVENT === 'subscriber_out_of_credits_offer_clicked', 'nomes dos eventos')
 const nudge = rd('components/billing/SubscriberUpgradeNudge.tsx')
 ok(/onShown\?\.\(/.test(nudge) && /onChoice\?\.\(/.test(nudge), 'SubscriberUpgradeNudge avisa impressão e clique a quem montou')
-ok(/switchPlan\(offer\.to\)/.test(nudge) && !/\/api\/stripe\/checkout\?tier=/.test(nudge), 'troca vai pelo change-plan (switchPlan), nunca pelo checkout de assinatura')
+ok(/switchPlan\(offer\.to, \{ ref: current\.ref,/.test(nudge) && !/\/api\/stripe\/checkout\?tier=/.test(nudge), 'troca vai pelo change-plan (switchPlan), nunca pelo checkout de assinatura')
 // As paredes que já existiam (studio_clip_402 e o modal do /studio/create) continuam intocadas: elas já gravam
 // subscriber_upgrade_shown/clicked com a própria surface (e o guardião de 06/10 pina as linhas exatas).
 ok(/SUBSCRIBER_UPGRADE_SHOWN_EVENT/.test(nudge) && /surface,/.test(nudge), 'paredes antigas seguem medindo subscriber_upgrade_shown com a surface')

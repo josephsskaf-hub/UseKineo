@@ -55,7 +55,7 @@ function makeDb(seed = {}, hooks = {}) {
     row: (name, id) => tables[name]?.get(id) ?? null,
     from(name) {
       const t = (tables[name] ??= new Map())
-      const q = { op: 'select', filters: [], patch: null, row: null, single: false }
+      const q = { op: 'select', filters: [], lt: [], patch: null, row: null, single: false }
       const run = () => {
         if (hooks.before) { const r = hooks.before(name, q, tables); if (r) return r }
         const match = (row) => q.filters.every(([k, v]) => row[k] === v)
@@ -67,8 +67,9 @@ function makeDb(seed = {}, hooks = {}) {
         if (q.op === 'update') {
           const hit = [...t.values()].filter(match)
           for (const r of hit) Object.assign(r, clone(q.patch))
-          return { data: hit.map((r) => ({ id: r.id })), error: null }
+          return { data: q.single ? (hit[0] ? { id: hit[0].id } : null) : hit.map((r) => ({ id: r.id })), error: null }
         }
+        if (q.op === 'delete') { for (const [id, r] of t) if (match(r) && q.lt.every(([k, v]) => r[k] < v)) t.delete(id); return { data: null, error: null } }
         const hit = [...t.values()].filter(match)
         return { data: q.single ? (hit[0] ? clone(hit[0]) : null) : hit.map(clone), error: null }
       }
@@ -77,6 +78,9 @@ function makeDb(seed = {}, hooks = {}) {
         insert(row) { q.op = 'insert'; q.row = row; return b },
         update(patch) { q.op = 'update'; q.patch = patch; return b },
         eq(k, v) { q.filters.push([k, v]); return b },
+        is(k, v) { q.filters.push([k, v]); return b }, // TROCA-DE-PLANO-SALDO-2612 — a reserva da troca entra e sai de stripe_events
+        lt(k, v) { q.lt.push([k, v]); return b },
+        delete() { q.op = 'delete'; return b },
         maybeSingle() { q.single = true; return Promise.resolve(run()) },
         then(res, rej) { return Promise.resolve(run()).then(res, rej) },
       }
@@ -162,7 +166,7 @@ async function runRoute(over, o) {
   const route = load('@/' + F.ROUTE)
   const res = o.method === 'GET'
     ? await route.GET()
-    : await route.POST({ json: async () => o.body })
+    : await route.POST({ json: async () => (o.body.tier === 'business' && !o.body.preview ? { charge: { minor: 3700, currency: o.sub?.currency ?? 'usd', period_end: PERIOD_END, at: NOW_SEC }, ...o.body } : o.body) }) // TROCA-SOBE-E-DESCE-2612 — a tela devolve a cobrança que a prévia mostrou
   return { res, calls: stripe.calls, profile: db.row('profiles', 'u1'), events }
 }
 const callsOf = (calls, op) => calls.filter((c) => c.op === op)
@@ -197,7 +201,7 @@ async function runChecks(over = {}, verbose = false) {
   const meta = L.businessUpgradeMetadata({ supabase_user_id: 'u1', affiliate_system: 'kineo', tier: 'starter' }, 'starter', '2026-10-10T12:00:00.000Z')
   check(meta.supabase_user_id === 'u1' && meta.affiliate_system === 'kineo' && meta.tier === 'business' && meta.plan_credits === String(TC.business) && meta.business_upgrade_from === 'starter' && meta.business_upgrade_at === '2026-10-10T12:00:00.000Z', '(2) metadata da subida: dono preservado, tier business, carimbo da troca')
   const k1 = L.businessUpgradeIdempotencyKey('sub_1', 'si_1', 'starter', 8400, 1_000_000)
-  check(k1 === L.businessUpgradeIdempotencyKey('sub_1', 'si_1', 'starter', 8400, 1_000_000 + 30_000) && k1 !== L.businessUpgradeIdempotencyKey('sub_1', 'si_1', 'starter', 8400, 1_000_000 + 10 * 60_000), '(1) chave de idempotência da Stripe: dois cliques = uma cobrança; janela curta')
+  check(k1 === L.businessUpgradeIdempotencyKey('sub_1', 'si_1', 'starter', 8400, 1_000_000) && k1 !== L.businessUpgradeIdempotencyKey('sub_1', 'si_1', 'starter', 8400, 1_000_001), '(1) chave de idempotência da Stripe: a mesma confirmação = uma cobrança; outra prévia = outro pedido')
   const UP_AT = '2026-10-10T12:00:00.000Z'
   const upSec = Date.parse(UP_AT) / 1000
   const liveMeta = { tier: 'business', business_upgrade_from: 'starter', business_upgrade_at: UP_AT }
@@ -296,7 +300,7 @@ async function runChecks(over = {}, verbose = false) {
   const su = callsOf(down.calls, 'schedules.update')[0]?.params
   check(down.res.status === 200 && down.res.body.scheduled_tier === 'pro' && down.res.body.effective_at === new Date(PERIOD_END * 1000).toISOString(), '(3) descida responde agendada para o fim do período pago')
   check(callsOf(down.calls, 'subscriptions.update').length === 0 && sc?.params?.from_subscription === 'sub_1', '(3) descida NÃO troca o item agora: nasce um Schedule da assinatura')
-  check(su && su.end_behavior === 'release' && su.proration_behavior === 'none' && su.phases?.[0]?.end_date === PERIOD_END && su.phases?.[1]?.metadata?.tier === 'pro' && su.phases?.[1]?.items?.[0]?.price_data?.unit_amount === 5900 && su.metadata?.kineo_source === 'change-plan', '(3) Schedule: Business até a virada, Studio depois, sem rateio, marcado como nosso')
+  check(su && su.end_behavior === 'release' && su.proration_behavior === 'none' && su.phases?.[0]?.end_date === PERIOD_END && su.phases?.[1]?.metadata?.tier === 'pro' && su.phases?.[1]?.items?.[0]?.price_data?.unit_amount === P.TIER_PRICES.pro.usd && su.metadata?.kineo_source === 'change-plan', '(3) Schedule: Business até a virada, Studio depois, sem rateio, marcado como nosso')
   check(down.profile.plan === 'business' && down.profile.video_credits === 420, '(3) descida: plano e créditos intactos até a renovação (nada retirado)')
   const dpv = await runRoute(over, { plan: 'business', credits: 420, body: { tier: 'basic', preview: true }, sub: { tier: 'business', amount: 8400 } })
   check(dpv.res.body.preview === true && dpv.res.body.charged_now_minor === 0 && dpv.res.body.credits_per_month === TC.basic && callsOf(dpv.calls, 'schedules.create').length === 0, '(3) prévia da descida: nada cobrado, cota nova, nada agendado')
@@ -314,7 +318,7 @@ async function runChecks(over = {}, verbose = false) {
   const oldUpd = callsOf(old.calls, 'subscriptions.update')[0]?.params
   check(old.res.status === 200 && oldUpd?.proration_behavior === 'create_prorations' && old.profile.video_credits === 60 + (TC.pro - TC.starter), '(3) troca comum (Starter → Studio) segue a regra de antes')
   const notSupported = await runRoute(over, { plan: 'starter', credits: 60, body: { tier: 'pro', preview: true } })
-  check(notSupported.res.status === 400 && callsOf(notSupported.calls, 'subscriptions.update').length === 0, '(1) prévia nunca troca uma troca comum (400 preview_unsupported)')
+  check(notSupported.res.status === 200 && notSupported.res.body.preview === true && notSupported.res.body.credits_today === TC.pro - TC.starter && callsOf(notSupported.calls, 'subscriptions.update').length === 0 && notSupported.profile.plan === 'starter' && notSupported.profile.video_credits === 60, '(1) prévia de uma troca comum: diz os créditos de hoje e não troca nada') // TROCA-SOBE-E-DESCE-2612
   const get = await runRoute(over, { method: 'GET', plan: 'business', credits: 10 })
   check(get.res.body.subscribed === true && get.res.body.tier === 'business' && get.calls.length === 0, '(6) GET: assinante do Business aparece (sem chamar a Stripe)')
 
@@ -399,7 +403,7 @@ function mutate(rel, from, to) {
 const MUTANTS = [
   ['subida mantém o cupom da assinatura', F.ROUTE, "        discounts: BUSINESS_CLEAR_DISCOUNTS, // Business sem promoção: cupom/código da assinatura sai na subida\n", '', /\(7\) subida para o Business remove/],
   ['subida mantém o desconto do item', F.ROUTE, "      quantity: 1,\n      discounts: BUSINESS_CLEAR_DISCOUNTS,\n", "      quantity: 1,\n", /\(7\) subida para o Business remove|\(7\) prévia sem desconto/],
-  ['prévia herda o desconto', F.ROUTE, "          discounts: BUSINESS_CLEAR_DISCOUNTS,\n          subscription_details:", "          subscription_details:", /\(7\) prévia sem desconto/],
+  ['prévia herda o desconto', F.ROUTE, "        discounts: BUSINESS_CLEAR_DISCOUNTS,\n        subscription_details:", "        subscription_details:", /\(7\) prévia sem desconto/],
   ['subida volta ao rateio na próxima fatura', F.LIB, "export const BUSINESS_UPGRADE_PRORATION = 'always_invoice' as const", "export const BUSINESS_UPGRADE_PRORATION = 'create_prorations' as const", /\(1\) subida cobra|\(1\) Stripe: always_invoice/],
   ['cartão recusado deixa a troca pela metade', F.LIB, "export const BUSINESS_UPGRADE_PAYMENT_BEHAVIOR = 'error_if_incomplete' as const", "export const BUSINESS_UPGRADE_PAYMENT_BEHAVIOR = 'allow_incomplete' as const", /error_if_incomplete/],
   ['rota credita na hora (antes da fatura paga)', F.ROUTE, ".update({ plan: BUSINESS_TIER, is_pro: true }).eq('id', userId)", ".update({ plan: BUSINESS_TIER, is_pro: true, video_credits: input.creditsBefore + creditsPending }).eq('id', userId)", /a rota NÃO mexe no saldo|não escreve video_credits/],
@@ -410,7 +414,7 @@ const MUTANTS = [
   ['descida imediata com rateio', F.LIB, "export const BUSINESS_DOWNGRADE_PRORATION = 'none' as const", "export const BUSINESS_DOWNGRADE_PRORATION = 'create_prorations' as const", /\(3\) descida sem rateio|\(3\) Schedule/],
   ['anual deixa de ter motivo próprio', F.ROUTE, "    if (businessMove) return NextResponse.json({ error: 'business_annual_needs_support', interval }, { status: 409 })\n", '', /\(4\) anual → 409/],
   ['teste de 7 dias sobe para o Business', F.ROUTE, "  if (sub.status === 'trialing' || input.inTrial) return NextResponse.json({ error: 'business_after_trial' }, { status: 409 })\n", '', /\(4\) teste de 7 dias/],
-  ['prévia passa a trocar', F.ROUTE, '    if (input.preview) {\n      try {\n        const pv = await stripe.invoices.createPreview({', '    if (input.preview && false) {\n      try {\n        const pv = await stripe.invoices.createPreview({', /prévia/],
+  ['prévia passa a trocar', F.ROUTE, '    if (input.preview) {\n      return NextResponse.json({\n        ok: true, preview: true, direction, from: anyTierOfPlan(input.planBefore)', '    if (input.preview && false) {\n      return NextResponse.json({\n        ok: true, preview: true, direction, from: anyTierOfPlan(input.planBefore)', /prévia/],
   ['descida pendente é solta antes de reescrever', F.ROUTE, "      if (kind === 'own' && !onBusiness) await stripe.subscriptionSchedules.release(scheduleRef)", "      if (kind === 'own') await stripe.subscriptionSchedules.release(scheduleRef)", /reescreve as fases|descida de antes continua/],
   ['webhook concede sem a decisão', F.WEBHOOK, '            if (!trocaDecision.grant || !trocaUserId) {', '            if (!trocaUserId) {', /só concede depois da decisão/],
   ['comissão da subida sem o plano', F.WEBHOOK, "attributionSystem: trocaSubscription.metadata?.affiliate_system, plan: trocaSubscription.metadata?.tier })", 'attributionSystem: trocaSubscription.metadata?.affiliate_system })', /\(5\) webhook: comissão/],
