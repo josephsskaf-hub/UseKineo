@@ -23,7 +23,7 @@ checa('preço do plano novo vem da fonte única (TIER_PRICES[target].usd)', /uni
 checa('metadata.tier e plan_credits carimbados (é de lá que a renovação lê)', /tier: target,\s*\n\s*plan_credits: String\(creditosDoPlano\(target, regra\)\)/.test(r))
 checa('trial troca sem proration; ativo rateia na próxima fatura', /proration_behavior: trialing \? 'none' : 'create_prorations'/.test(r))
 checa('perfil: plano vira <tier>_trial no trial e <tier> quando ativo', /const plan = trialing \? `\$\{to\}_trial` : to\n/.test(r))
-checa('créditos sobem só no upgrade de assinatura ativa (delta ≥ 0)', /creditosDaTroca\(sub, creditosDoPlano\(parada \?\? currentTier \?\? target, regra\), creditosDoPlano\(target, regra\)\)/.test(r) && /delta = creditosNaRegra\(input\.credits, soldBy, naConta\)/.test(r) && /Math\.max\(0, cotaNova - jaDada\)/.test(rd('lib/billing/cotaDoPeriodo2612.ts')) && /delta > 0 \? \{ video_credits: before \+ delta \} : \{\}/.test(r)) // TROCA-DE-PLANO-SALDO-2612: a conta toda está em test-troca-de-plano-saldo-2612
+checa('créditos sobem só no upgrade de assinatura ativa (delta ≥ 0)', /creditosDaTroca\(sub, noPlano \? cotaDaRenovacao\(noPlano, sub\)\.creditos : creditosDoPlano\(target, regra\), creditosDoPlano\(target, regra\)\)/.test(r) && /delta = creditosNaRegra\(input\.credits, soldBy, naConta\)/.test(r) && /Math\.max\(0, cotaNova - jaDada\)/.test(rd('lib/billing/cotaDoPeriodo2612.ts')) && /delta > 0 \? \{ video_credits: before \+ delta \} : \{\}/.test(r)) // TROCA-DE-PLANO-SALDO-2612: a conta toda está em test-troca-de-plano-saldo-2612
 checa('escrita no perfil pela chave de serviço (RLS não deixa o cliente mudar plano)', /createAdminClient\(url, svc/.test(r))
 checa('evento plan_changed nos dois desfechos', (r.match(/name: PLAN_CHANGED_EVENT/g) || []).length === 2)
 checa('GET não chama a Stripe (só o perfil)', !/stripe\.subscriptions\.retrieve/.test(r.slice(0, r.indexOf('export async function POST'))))
@@ -44,7 +44,7 @@ console.log('== o webhook ==')
 const wh = rd('app/api/stripe/webhook/route.ts')
 const iCreate = wh.indexOf("if (billingReason === 'subscription_create') break")
 const iUpdate = wh.indexOf("if (billingReason === 'subscription_update') {")
-const iGrant = wh.indexOf('const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(') // KINEO-CREDITO-POR-SEGUNDO-2612
+const iGrant = wh.indexOf('const { creditos: renewalCredits, preco: renewalPlanPrice } = cotaDaRenovacao(renewalTier, subscription)') // RENOVACAO-PELO-PLANO-2612
 checa('fatura de proration (subscription_update) sai ANTES do grant de renovação', iCreate > 0 && iUpdate > iCreate && iGrant > iUpdate)
 checa('proration deixa rastro (subscription_update_invoice_paid)', /name: 'subscription_update_invoice_paid'/.test(wh))
 

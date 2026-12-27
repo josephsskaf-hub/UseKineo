@@ -19,7 +19,7 @@ async function comRelogio(quando, f) {
 /** Roda f com o relógio em `quando` e a versão do site montada em `montada`. Trocar a versão no meio da cena = publicar, ou voltar para uma de antes. */
 const naVersao = async (montada, quando, f) => { globalThis.montadaDoTeste = String(montada); try { return await comRelogio(quando, f) } finally { delete globalThis.montadaDoTeste } }
 
-const CK = 'app/api/stripe/checkout/route.ts', WH = 'app/api/stripe/webhook/route.ts', GC = 'lib/stripe/guestCheckout.ts', CV = 'lib/growth/checkoutValueContext.ts', CP = 'app/api/stripe/change-plan/route.ts', REGRA = 'lib/credits/regraDoCredito2701.ts', CONTA = 'lib/credits/regraDaConta2701.ts', LIDO = 'lib/payments/sobreOLido.ts', CONFIRMA = 'lib/growth/checkoutConta2612.ts', PORTAO = 'lib/growth/checkoutRobotGate.ts'
+const CK = 'app/api/stripe/checkout/route.ts', WH = 'app/api/stripe/webhook/route.ts', GC = 'lib/stripe/guestCheckout.ts', CV = 'lib/growth/checkoutValueContext.ts', CP = 'app/api/stripe/change-plan/route.ts', SUBIDA = 'lib/billing/trocaBusiness.ts', REGRA = 'lib/credits/regraDoCredito2701.ts', CONTA = 'lib/credits/regraDaConta2701.ts', LIDO = 'lib/payments/sobreOLido.ts', CONFIRMA = 'lib/growth/checkoutConta2612.ts', PORTAO = 'lib/growth/checkoutRobotGate.ts'
 
 export async function testCreditoPorSegundo(h) {
   const { makeEnv, checkoutGet, sessionIdFromLocation, deliver, lastCreate, creates, guestPurchase, newBrowser, requestBrowser, fakeReq, ORIGIN } = h
@@ -33,6 +33,14 @@ export async function testCreditoPorSegundo(h) {
     env.stripe.customerStore.set('cus_v', { id: 'cus_v', object: 'customer', email: p.user.email, metadata: { supabase_user_id: p.user.id } })
     env.stripe.subscriptionStore.set('sub_v', { id: 'sub_v', object: 'subscription', customer: 'cus_v', status: 'active', items: { data: [{ id: 'si_v', price: { id: 'price_v', currency: 'usd', unit_amount: 900, recurring: { interval: 'month' } } }] }, ...stripe, metadata: { tier: 'starter', supabase_user_id: p.user.id, plan_credits: '40', ...marca } })
     return p
+  }
+  /** SUBIDA-MES-NOVO-2612 — sobe de plano como as telas: pergunta o valor de hoje, e confirma o que a pergunta mostrou. A Stripe cobra na hora e começa um mês novo. */
+  const sobeDePlano = async (env, p, id, tier, de, para) => {
+    const sub = env.stripe.subscriptionStore.get(id), agora = Math.floor(Date.now() / 1000), fim = agora + 30 * DIA / 1000, muda = env.stripe.subscriptions.update, period = { start: agora, end: fim }
+    Object.assign(sub, { collection_method: 'charge_automatically', current_period_start: agora - 60, current_period_end: fim - 60, latest_invoice: { id: 'in_1', status: 'paid', billing_reason: 'subscription_create' }, items: { data: [{ id: 'si_1', price: { id: 'price_1', currency: 'usd', unit_amount: de, recurring: { interval: 'month' } } }] } })
+    env.stripe.invoices = { ...env.stripe.invoices, createPreview: async () => ({ amount_due: para - de, lines: { data: [{ proration: true, amount: -de, period }, { proration: false, amount: para, period }] } }) }; env.stripe.subscriptions.update = async (qual, params) => ({ ...(await muda(qual, params)), latest_invoice: (sub.latest_invoice = { id: 'in_2', status: 'paid', billing_reason: 'subscription_update', amount_paid: para - de }) })
+    const pede = async (mais) => { const r = await requestBrowser.run(p.browser, () => env.world.load(CP).POST({ json: async () => ({ tier, ...mais }) })); return { status: r.status, body: await r.json() } }, { status, body: b } = await pede({ preview: true })
+    assert.deepEqual([status, b.charge?.minor], [200, para - de], JSON.stringify(b)); return pede({ from: b.from, credits: b.credits_today, charge: b.charge })
   }
   /** O endereço como o botão da página o monta nesta hora (lib/growth/checkoutSubmit1012.ts): sempre com a conta de créditos que ela mostra. */
   const doBotao = (query) => `${query}&cr=${Date.now() >= VIRADA ? 'segundo' : 'filme'}`
@@ -167,8 +175,8 @@ export async function testCreditoPorSegundo(h) {
     // mesma conta, ou a assinatura acaba. O aviso volta e a cota não entra de novo; o que faltou da compra é feito, uma vez: a comissão de quem indicou e a conversão do teste grátis
     caiuDepois: async () => {
       for (const [quando, regra] of [[VIRADA - DIA, null], [VIRADA + HORA, 'segundo']]) await comRelogio(quando, async () => {
-        const sobe = (env, p) => requestBrowser.run(p.browser, () => env.world.load(CP).POST({ json: async () => ({ tier: 'pro' }) })), meios = {
-          'só o aviso de novo': [async () => {}, 160, 'basic'], 'a pessoa troca de plano': [async (env, p, pago) => { env.stripe.subscriptionStore.get(pago.subscription).items = { data: [{ id: 'si_1', price: { id: 'price_1', currency: 'usd', unit_amount: 1900, recurring: { interval: 'month' } } }] }; assert.equal((await sobe(env, p)).status, 200) }, 330, 'pro'],
+        const meios = {
+          'só o aviso de novo': [async () => {}, 160, 'basic'], 'a pessoa troca de plano': [async (env, p, pago) => { assert.deepEqual(await sobeDePlano(env, p, pago.subscription, 'pro', 1900, 3900), { status: 200, body: { ok: true, tier: 'pro', plan: 'pro', credits: 330, trialing: false } }) }, 330, 'pro'],
           'outro caixa põe outro plano': [async (env, p) => { Object.assign(env.db.profile(p.user.id), { plan: 'pro', paypal_subscription_id: 'I-1', video_credits: 480 }) }, 480, 'pro'],
           'a assinatura acaba': [async (env, p, pago) => { const sub = env.stripe.subscriptionStore.get(pago.subscription); sub.status = 'canceled'; await certo(deliver(env, 'customer.subscription.deleted', sub)) }, 160, 'free'],
         }
@@ -338,17 +346,17 @@ export async function testCreditoPorSegundo(h) {
       { const env = novo(), p = assinante(env, {}), f = fatura(); antesDeGravar(env, async () => { Object.assign(env.db.profile(p.user.id), { stripe_subscription_id: 'sub_nova', video_credits: 200 }) }); const caiu = await deliver(env, 'invoice.payment_succeeded', f); assert.equal(caiu.res.status, 500); await certo(deliver(env, 'invoice.payment_succeeded', f, caiu.eventId)); assert.deepEqual(conta(env, p), [200, null]) }
       for (const resposta of [{ data: null, error: { code: '42703' } }, { data: null, error: { code: 'PGRST204' } }]) { const env = novo(), p = assinante(env, {}), f = fatura(); falhaDaRegra(env, resposta); const caiu = await deliver(env, 'invoice.payment_succeeded', f); assert.equal(caiu.res.status, 500); assert.deepEqual(conta(env, p), [7, null]); await certo(deliver(env, 'invoice.payment_succeeded', f, caiu.eventId)); assert.deepEqual(conta(env, p), [40, null]) }
     }),
-    // troca de plano: a regra da assinatura fica, e a diferença sai por ela (Starter 60 → Creator 150 dá 90; na regra de hoje, 110)
+    // troca de plano: a regra da assinatura fica, e a cota sai por ela. Subir leva o saldo do plano à cota inteira do novo: com 7 de sobra, entram 143
     troca: () => comRelogio(VIRADA + 10 * DIA, async () => {
-      const S = { credit_rule: 'segundo' }, sobe = (env, p) => requestBrowser.run(p.browser, () => env.world.load(CP).POST({ json: async () => ({ tier: 'basic' }) }))
-      // a diferença é a da regra com que a assinatura foi vendida, e entra na unidade da conta: 110 numa conta que passou para 'segundo' viram 189
-      for (const [marca, naConta, soma] of [[{}, {}, 110], [S, S, 90], [{}, S, 189]]) {
-        const env = novo(), p = assinante(env, marca); Object.assign(env.db.profile(p.user.id), naConta); const res = await sobe(env, p), nome = JSON.stringify([marca, naConta])
-        assert.equal(res.status, 200); assert.equal(env.db.profile(p.user.id).video_credits, 7 + soma, nome); assert.equal((await res.json()).credits, 7 + soma, nome)
-        const m = env.stripe.subscriptionStore.get('sub_v').metadata; assert.deepEqual([m.tier, m.plan_credits, m.credit_rule], ['basic', '150', marca.credit_rule])
+      const S = { credit_rule: 'segundo' }, sobe = (env, p) => sobeDePlano(env, p, 'sub_v', 'basic', 900, 1900)
+      // a cota é a da regra com que a assinatura foi vendida, e entra na unidade da conta: 150 numa conta que passou para 'segundo' são 258, e o arredondamento das duas voltas dá um a mais, a favor dela
+      for (const [marca, naConta, tem, fica] of [[{}, {}, 7, 150], [S, S, 7, 150], [{}, S, 7, 259], [{}, {}, 40, 150], [S, S, 60, 150], [{}, {}, 100, 210], [S, S, 100, 190]]) {
+        const env = novo(), p = assinante(env, { ...marca, video_credits: tem }); Object.assign(env.db.profile(p.user.id), naConta); const nome = JSON.stringify([marca, naConta, tem])
+        assert.deepEqual(await sobe(env, p), { status: 200, body: { ok: true, tier: 'basic', plan: 'basic', credits: fica, trialing: false } }, nome); assert.deepEqual(conta(env, p), [fica, naConta.credit_rule ?? null], nome)
+        const m = env.stripe.subscriptionStore.get('sub_v').metadata; assert.deepEqual([m.tier, m.plan_credits, m.credit_rule], ['basic', '150', marca.credit_rule], nome)
       }
       // a regra da conta muda entre a leitura e a gravação, com o saldo em zero: lê de novo
-      { const env = novo(), p = assinante(env, { video_credits: 0 }), from = env.db.from; let vez = 1; env.db.from = (t) => { const q = from(t); if (t !== 'profiles') return q; const update = q.update.bind(q); q.update = (patch) => { if (vez-- > 0) env.db.profile(p.user.id).credit_rule = 'segundo'; return update(patch) }; return q }; await sobe(env, p); assert.deepEqual(conta(env, p), [189, 'segundo']) }
+      { const env = novo(), p = assinante(env, { video_credits: 0 }), rpc = env.db.rpc; let vez = 1; env.db.rpc = async (nome, args) => { if (nome === 'grant_purchase_2612' && vez-- > 0) env.db.profile(p.user.id).credit_rule = 'segundo'; return rpc(nome, args) }; assert.equal((await sobe(env, p)).status, 200); assert.deepEqual(conta(env, p), [258, 'segundo']) }
     }),
     // não deu para ler a regra da conta, ou o banco não confirmou a troca: nada é concedido e a Stripe recebe erro; o reenvio do mesmo aviso concede uma vez
     semLer: async () => {
@@ -420,17 +428,17 @@ export async function testCreditoPorSegundo(h) {
     ['a cota da compra sem login fica na de hoje', 'semLogin', CK, 'const plan = { ...TIERS[ctx.tier], credits: creditosDoPlano(ctx.tier, ctx.regraDoCredito) }', 'const plan = TIERS[ctx.tier]'],
     ['a tela trata o plano de cortesia como assinatura', 'tela', REGRA, 'return conta.is_pro === true', "return conta.is_pro === true || !['', 'free'].includes(String((conta as { plan?: unknown }).plan ?? ''))"],
     ['quem tem assinatura ativa abre outra', 'ativa', CK, '  if (existingCustomerSubscription) {', '  if (false as boolean && existingCustomerSubscription) {'],
-    ['a renovação ignora o carimbo', 'renova', WH, 'cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))', 'renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)'],
+    ['a renovação ignora o carimbo', 'renova', WH, 'cotaDaRenovacao(renewalTier, subscription)', 'cotaDaRenovacao(renewalTier, { ...subscription, metadata: {} })'],
     ['a renovação por filme entra sem conversão', 'renova', WH, 'cotaNaConta = creditosNaRegra(renewalCredits, regraDaAssinatura, regraNaConta)', 'cotaNaConta = renewalCredits'],
     ['a renovação por segundo não leva a conta', 'renova', WH, "if (regraDaAssinatura === 'segundo' && regraNaConta === 'filme') {", 'if (false as boolean) {'],
     ['a renovação grava por cima do que mudou', 'renova', WH, '              video_credits: contaLida.video_credits,\n              stripe_subscription_id: contaLida.stripe_subscription_id,\n              credit_rule: contaLida.credit_rule,\n', ''],
     ['a renovação não confere a regra', 'renova', WH, '              credit_rule: contaLida.credit_rule,\n', ''],
     ['a renovação toma o lugar de outra compra', 'renova', WH, ' || (deNovo.stripe_subscription_id && deNovo.stripe_subscription_id !== subscriptionId)', ''],
-    ['a troca de plano entra sem conversão', 'troca', CP, 'delta = creditosNaRegra(input.credits, soldBy, naConta)', 'delta = input.credits'],
-    ['a troca de plano não confere a regra', 'troca', CP, 'video_credits: agora.video_credits, credit_rule: agora.credit_rule }', 'video_credits: agora.video_credits }'],
+    ['a troca de plano entra sem conversão', 'troca', SUBIDA, 'creditosNaRegra(upgrade.credits, upgrade.soldBy, regra)', 'upgrade.credits'],
+    ['a troca de plano não lê de novo quando a conta muda', 'troca', SUBIDA, "    if (!recusa && feita?.state === 'changed' && volta < 5) continue\n", ''],
     ['a renovação segue a data', 'renova', REGRA, 'const regra = lerRegraDoCredito(metadata?.credit_rule)\n', 'const regra = regraDeQuemChega(Date.now())\n'],
     ['a troca de plano soma pela conta de hoje', 'troca', CP, 'const regra = lerRegraDoCredito(sub.metadata?.credit_rule), naConta', "const regra = 'filme' as 'filme' | 'segundo', naConta"],
-    ['a troca de plano perde o carimbo', 'troca', CP, '        ...sub.metadata,\n        tier: target,', "        ...sub.metadata, credit_rule: '',\n        tier: target,"],
+    ['a troca de plano perde o carimbo', 'troca', SUBIDA, '    ...(existing ?? {}),\n    tier: to,', "    ...(existing ?? {}), credit_rule: '',\n    tier: to,"],
     ['sem ler a regra, a compra segue no escuro', 'semLer', WH, 'const regraNaConta = regraGravada(currentProfile?.credit_rule)\n', "const regraNaConta = regraGravada(currentProfile?.credit_rule) ?? 'filme'\n"],
     ['sem ler a regra, a renovação segue no escuro', 'renova', WH, "        if (renewalProfileError || !renewalProfile?.id) {", '        if (false as boolean || !renewalProfile?.id && !renewalProfileError) {'],
     ['resposta sem o campo vira filme', 'semLer', CONTA, "(valor === null || valor === 'filme' ?", "(valor == null || valor === 'filme' ?"],

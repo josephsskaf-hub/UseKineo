@@ -167,7 +167,7 @@ export default function CancelSaveFlow({ onClose }: { onClose: () => void }) {
       const res = await fetch('/api/stripe/change-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tier: info.downgrade.to, subscription_ref: info.subscriptionRef ?? undefined, from: info.tier ?? undefined, resume: unfinished || undefined }),
+        body: JSON.stringify({ tier: info.downgrade.to, subscription_ref: info.subscriptionRef ?? undefined, from: info.tier ?? undefined, effective_at: (info.downgrade.timing === 'period_end' && info.periodEnd) || undefined, resume: unfinished || undefined }),
       })
       const data = await res.json().catch(() => ({})) as { ok?: boolean; effective_at?: string; error?: string }
       if (res.ok && data?.ok) {
