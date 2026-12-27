@@ -62,9 +62,14 @@ async function problems(S) {
     const veoUrl = await moduleUrl(S.veo)
     V = await import(veoUrl)
     const rateUrl = await moduleUrl(S.rate), letUrl = await moduleUrl(S.letreiro)
-    Q = await import(await moduleUrl(S.queue, { '@/lib/rateLimit': rateUrl, '@/lib/semConviteDeLetreiro': letUrl, '@/lib/veoDesligado': veoUrl }))
+    const politica = await moduleUrl(read('lib/cinematic/newFilmPolicy.ts'))
+    const seguranca = await moduleUrl(read('lib/safety/nudityPolicy.ts'), {
+      '@/lib/contentPolicy/sexualContent': await moduleUrl(read('lib/contentPolicy/sexualContent.ts')),
+      './moderationPolicy': await moduleUrl(read('lib/safety/moderationPolicy.ts')),
+    })
+    Q = await import(await moduleUrl(S.queue, { './cinematic/newFilmPolicy': politica, '@/lib/safety/nudityPolicy': seguranca, '@/lib/rateLimit': rateUrl, '@/lib/semConviteDeLetreiro': letUrl, '@/lib/veoDesligado': veoUrl }))
     const internalUrl = await moduleUrl('export function isInternalEmail() { return false }')
-    L = await import(await moduleUrl(S.launch, { '@/lib/internalAccounts': internalUrl }))
+    L = await import(await moduleUrl(S.launch, { '@/lib/internalAccounts': internalUrl, './cinematic/geminiNaEsteiraChave2511': await moduleUrl(read('lib/cinematic/geminiNaEsteiraChave2511.ts')) }))
     A = await import(await moduleUrl(S.adapters, { './produtoSemEtiqueta': await moduleUrl(S.productSurface) }))
   } catch (e) { return [`módulos não carregam: ${e instanceof Error ? e.message : e}`] }
 
@@ -145,7 +150,7 @@ n++
 
 const MUTANTES = [
   ['M1 fila sem o cinto do Veo', 'queue', (s) => s.replace(/  if \(veoDesligado\(model, Date\.now\(\)\)\) \{\n[^\n]*\n  \}\n/, '')],
-  ['M2 cinto lança erro AMBÍGUO', 'queue', (s) => s.replace("{ ambiguous: false, status: 410 })", "{ ambiguous: true, status: 410 })")],
+  ['M2 cinto lança erro AMBÍGUO', 'queue', (s) => s.replace(/(veo_fal_desligado:[^\n]*?\{ ambiguous: )false(, status: 410 \})/, '$1true$2')],
   ['M3 cinto depois do POST', 'queue', (s) => s.replace(/  if \(veoDesligado\(model, Date\.now\(\)\)\) \{\n([^\n]*)\n  \}\n/, '').replace("  return requestId\n}", "  if (veoDesligado(model, Date.now())) throw new FalQueueSubmitError('late', { ambiguous: false, status: 410 })\n  return requestId\n}")],
   ['M4 régua só pega veo3.1/fast', 'veo', (s) => s.replace("startsWith('fal-ai/veo')", "startsWith('fal-ai/veo3.1/fast')")],
   ['M5 data trocada para 18/11', 'veo', (s) => s.replace('Date.UTC(2026, 10, 17, 0, 0, 0)', 'Date.UTC(2026, 10, 18, 0, 0, 0)')],

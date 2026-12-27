@@ -39,7 +39,7 @@ const conta = (s) => rt.split(s).length - 1
 console.log('== 1. o descritor cobra a contagem antes de cair no texto cru ==')
 checa('laço de 2 tentativas em generateCinematicDescriptions', /let best: string\[\] = \[\]\n\s*for \(let tentativa = 0; tentativa < 2; tentativa\+\+\) \{/.test(rt))
 checa('segunda chamada pede EXACTLY N, em ordem', /Return EXACTLY \$\{scenes\.length\} descriptions, one per scene, in order\./.test(rt))
-checa('primeira chamada usa a mensagem original; a segunda acrescenta a cobrança', /content: tentativa === 0 \? userMsg : `\$\{userMsg\}\\n\\nYour previous answer had \$\{best\.length\} descriptions\./.test(rt))
+checa('primeira chamada usa a mensagem original; a segunda acrescenta a cobrança', rt.includes('const userDescritor0412 = ab0412.userMsg') && rt.includes('enriquecerDescritorAbertura0412(system, userMsg, scenes) : { system, userMsg, abertura: null }') && /content: tentativa === 0 \? userDescritor0412 : `\$\{userDescritor0412\}\\n\\nYour previous answer had \$\{best\.length\} descriptions\./.test(rt))
 checa('guarda a MELHOR resposta (mais descrições não vazias), nunca a última', /if \(got\.filter\(Boolean\)\.length > best\.filter\(Boolean\)\.length\) best = got/.test(rt))
 // KINEO-SOM-NA-CENA-2612 — o laço devolve a melhor resposta; no filme narrado, a mesma lista, na mesma ordem, sem o que só se ouve
 const DEVOLVE_BEST = /\n  return (?:typeof semSomNaCena2612 === 'function' && !COM_VOZ_NA_CENA_2612\.has\(visualPolicy\) \? best\.map\(\(d\) => semSomNaCena2612\(d\)\) : )?best\n\}/

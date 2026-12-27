@@ -810,7 +810,10 @@ console.log('== 13. Rodada 13/14: bebê em meses/semanas vai como o autor escrev
     const T = 'Mila, an inventor with turquoise hair and a star-shaped backpack, returns to Rainbow Valley. Mila finds a glowing trail.'
     const ap = ap1(T, P('Mila', 'inventor', 'female', null))!
     const m = fichaLiteralConferida(T, ap.elenco, ap).elenco[0].canonica
-    ok(m === 'Mila, an inventor, exactly as the author wrote', `só papel, juiz sem trecho ("Mila, an inventor with…" não é complemento colado ao nome): só o trecho do autor, sem a aparência do gerador que brigaria com o "turquoise hair" da cena (${m.slice(0, 140)})`)
+    ok(m === 'Mila, an inventor with turquoise hair and a star-shaped backpack, exactly as the author wrote', `Mila: a aparência colada ao papel é do próprio autor, sem acréscimo do gerador (${m.slice(0, 140)})`)
+    const semAparencia = 'Mila, an inventor, returns to Rainbow Valley. Mila finds a glowing trail.'
+    const curta = ap1(semAparencia, P('Mila', 'inventor', 'female', null))!
+    ok(fichaLiteralConferida(semAparencia, curta.elenco, curta).elenco[0].canonica === 'Mila, an inventor, exactly as the author wrote', 'Mila: só o papel quando o autor não escreveu aparência')
   }
   // a resposta REAL (API) dos 16 casos da revisão da rodada 12, pelo caminho real de 15 s
   const R13 = (id: string) => caminho15(id, gravado(id))

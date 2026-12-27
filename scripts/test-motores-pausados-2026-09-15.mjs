@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import vm from 'node:vm'
 import ts from 'typescript'
 
@@ -19,7 +20,8 @@ const roda = (src, globals = {}) => { const js = ts.transpileModule(src, { compi
 
 console.log('== (a) interruptor único, executado ==')
 const launchSrc = rd('lib/engineLaunch.ts').replace(/import \{ isInternalEmail \} from '@\/lib\/internalAccounts'\n/, '')
-const L = roda(launchSrc, { isInternalEmail: (e) => /@usekineo\.com$|josephsskaf/.test(String(e ?? '')) })
+const loadLaunch = createOfflineLoader()
+const L = roda(launchSrc, { require: name => loadLaunch(name, join(RAIZ, 'lib')), isInternalEmail: (e) => /@usekineo\.com$|josephsskaf/.test(String(e ?? '')) })
 // REANCORADO KINEO-S25-ABRE-2026-10-06 — o Seedance 2.5 saiu da manutenção (aposta A do fundador, 06/10: 3 filmes de teste
 // pelo critério do H3) e voltou SÓ para quem paga — o portão pago é provado em scripts/test-s25-abre-2026-10-06.mjs. A
 // vigilância desta trava segue a mesma para quem continua pausado: o Omni (pausado, recusado antes do débito) e os ativos.

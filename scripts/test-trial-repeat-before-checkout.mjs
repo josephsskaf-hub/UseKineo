@@ -15,6 +15,7 @@ function executeTs(file, mocks = {}) {
   }).outputText
   const moduleBox = { exports: {} }
   vm.runInNewContext(output, {
+    process: { env: {} },
     module: moduleBox,
     exports: moduleBox.exports,
     require: (id) => {
@@ -27,7 +28,10 @@ function executeTs(file, mocks = {}) {
   return moduleBox.exports
 }
 
-const costs = executeTs('lib/credits/engineCost.ts')
+const costs = executeTs('lib/credits/engineCost.ts', {
+  '@/lib/kling4PaidPolicy': executeTs('lib/kling4PaidPolicy.ts'),
+  '@/lib/kling4PaidPricing': executeTs('lib/kling4PaidPricing.ts'),
+})
 const policy = executeTs('lib/growth/trialRepeatBeforeCheckout.ts', {
   '@/lib/credits/engineCost': costs,
   '@/lib/expandPolicy': { SUPPORTED_DURATIONS: [35, 60, 90] },

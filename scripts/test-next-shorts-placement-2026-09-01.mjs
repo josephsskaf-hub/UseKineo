@@ -36,10 +36,12 @@ t('meta original preservada no carimbo', gc.includes('...(meta ?? {})'))
 t('next_shorts_seen continua sendo emitido pelo componente', ns.includes("'next_shorts_seen'"))
 
 // 14..16 — por que a hipotese do allowlist foi descartada (fica provado em codigo)
-t('trackEvent do cliente nao filtra nome de evento', !/ALLOW|allowlist|WHITELIST|KNOWN_EVENTS/i.test(an))
-t('/api/events nao filtra nome de evento', !/ALLOW|allowlist|WHITELIST|KNOWN_EVENTS/i.test(ev))
+t('trackEvent do cliente nao filtra nome de evento', !/ALLOW|allowlist|WHITELIST|KNOWN_EVENTS/i.test(an.replaceAll('landingUtmAllowlist', '')) && !an.includes('next_shorts_'))
+t('/api/events nao filtra nome de evento', !/ALLOW|allowlist|WHITELIST|KNOWN_EVENTS/i.test(ev.replaceAll('landingUtmAllowlist', '')) && !ev.includes('next_shorts_'))
 t('next_shorts_shown segue intacto para a serie historica', ns.includes("'next_shorts_shown'"))
 
+t('trackEvent persiste o evento recebido', an.includes('persistBrowserEvent(event_name,'))
+t('a rota le o nome recebido e protege os eventos do servidor', ev.includes('const name = rawName.trim().slice(0, 64)') && ev.includes('if (SERVER_ONLY_EVENTS.has(name))'))
 // 17..20 — pista do Codex intocada nesta mudanca
 const iNota = gc.indexOf('sprint-v1v4 #32 (2026-09-01)')
 // exatamente o trecho que eu movi: da minha nota ate o nudge de tracking.

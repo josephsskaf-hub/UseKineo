@@ -86,11 +86,13 @@ console.log('== (d) compose: escala e prevê na régua da voz; corretivo tenta d
   // KINEO-PLANO-B-OPENAI-2026-09-28 — re-âncora: a fatia do corretivo passou a ler `ttsFallbackUsed` e a chamar
   // `narrarPeloPlanoB` (voz reserva da fal quando a TTS da OpenAI cai). Aqui o plano B fica DESLIGADO (false / null = erro
   // que não é apagão), então a régua por voz medida aqui segue idêntica. Plano B: scripts/test-llm-fallback-2026-09-28.mjs.
-  const rodar = roda(`export async function rodar(ctx: any) {\n  const { scaledScript, composeRate, predictTtsSecondsFromWords, DURATION_TOLERANCE_SECONDS, cachedVoiceover, avatarMode, hasUserVoice, clonedVoiceUsed, explicitSpeed, claimVerbatim, duration, generateTTS, estimateMp3DurationSeconds, vertical, narrationTier, language, generoDoNarrador = null /* reancorado KINEO-FILTROS-2-3-0112: a fatia real do corretivo passa o gênero do narrador assinado no claim */, console } = ctx\n  let realAudioDuration = ctx.realAudioDuration\n  let audioBuffer = ctx.audioBuffer\n  let ttsFallbackUsed = ctx.ttsFallbackUsed ?? false\n  const narrarPeloPlanoB = ctx.narrarPeloPlanoB ?? (async () => null)\n${fatia}\n  return { realAudioDuration, audioBuffer }\n}`).rodar
+  const rodar = roda(`export async function rodar(ctx: any) {\n  const { scaledScript, composeRate, predictTtsSecondsFromWords, DURATION_TOLERANCE_SECONDS, discardedVoiceCache, portuguesePilot, emBlocos2612, VOZ_PISO_EFETIVO, personaDaTts1112, cachedVoiceover, avatarMode, hasUserVoice, clonedVoiceUsed, explicitSpeed, claimVerbatim, duration, generateTTS, estimateMp3DurationSeconds, vertical, narrationTier, language, generoDoNarrador = null /* reancorado KINEO-FILTROS-2-3-0112: a fatia real do corretivo passa o gênero do narrador assinado no claim */, console } = ctx\n  let velocidadeDoAudio0912 = ctx.explicitSpeed ?? 1\n  let realAudioDuration = ctx.realAudioDuration\n  let audioBuffer = ctx.audioBuffer\n  let ttsFallbackUsed = ctx.ttsFallbackUsed ?? false\n  const narrarPeloPlanoB = ctx.narrarPeloPlanoB ?? (async () => null)\n${fatia}\n  return { realAudioDuration, audioBuffer, velocidadeDoAudio0912 }\n}`).rodar
   const script198 = Array.from({ length: 198 }, (_, i) => `p${i}`).join(' ')
   const mundo = (over = {}) => {
     const chamadas = []
     const ctx = {
+      discardedVoiceCache: false, portuguesePilot: false, emBlocos2612: false,
+      VOZ_PISO_EFETIVO: roda(rd('lib/vozPisoEfetivo.ts')).VOZ_PISO_EFETIVO, personaDaTts1112: 0.92,
       scaledScript: script198, composeRate: { family: 'classic', wordsPerSecond: 2.3 }, predictTtsSecondsFromWords: (w) => w / 3.1, DURATION_TOLERANCE_SECONDS: 3,
       cachedVoiceover: null, avatarMode: false, hasUserVoice: false, clonedVoiceUsed: false, explicitSpeed: null, claimVerbatim: false,
       duration: 60, realAudioDuration: 86.4, audioBuffer: Buffer.from('original'),
@@ -104,9 +106,15 @@ console.log('== (d) compose: escala e prevê na régua da voz; corretivo tenta d
   {
     const { ctx, chamadas } = mundo()
     const r = await rodar(ctx)
+    checa('a velocidade registrada é a da voz corretiva aceita', r.velocidadeDoAudio0912 === chamadas[0])
     checa(`d6e8e8b3 na régua da voz: 198 palavras preveem 86 s (não 64) → o atalho não cala o corretivo, que dispara (${chamadas.length} chamada a ×${(chamadas[0] || 0).toFixed(2)}) e o áudio volta para ${r.realAudioDuration}s`, chamadas.length === 1 && Math.abs(chamadas[0] - 1.44) < 0.01 && r.realAudioDuration < 70)
   }
   {
+    for (const guard of [{ emBlocos2612: true }, { discardedVoiceCache: true, portuguesePilot: true }]) {
+      const { ctx, chamadas } = mundo(guard)
+      const r = await rodar(ctx)
+      checa('voz longa protegida do passe clássico ' + JSON.stringify(guard), chamadas.length === 0 && r.audioBuffer === ctx.audioBuffer && r.realAudioDuration === 86.4 && r.velocidadeDoAudio0912 === 1)
+    }
     let n = 0
     const { ctx, chamadas } = mundo({ generateTTS: async (_s, speed) => { n++; if (n === 1) throw new Error('Request timed out.'); chamadas.push(speed); return Buffer.from('retry@' + speed) } })
     const r = await rodar(ctx)

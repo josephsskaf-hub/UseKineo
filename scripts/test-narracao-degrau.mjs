@@ -40,17 +40,23 @@ function acharTsc(base) {
 }
 const TSC = acharTsc(raiz)
 
-// narrationFit.ts e engineCost.ts nao importam nada: compilam sozinhos.
+// Compila em TEMP as duas dependências reais de engineCost. Os aliases viram caminhos relativos só na cópia.
 const saida = mkdtempSync(join(tmpdir(), 'kineo-degrau-'))
 const requerer = createRequire(join(saida, 'x.cjs'))
 mkdirSync(join(saida, 'src'), { recursive: true })
 writeFileSync(join(saida, 'src', 'narrationFit.ts'), semIdiomasFormatos2410(readFileSync(join(raiz, 'lib/narrationFit.ts'), 'utf8'), 'lib/narrationFit.ts')) // KINEO-IDIOMAS-FORMATOS-2410
-writeFileSync(join(saida, 'src', 'engineCost.ts'), readFileSync(join(raiz, 'lib/credits/engineCost.ts'), 'utf8'))
+for (const dep of ['kling4PaidPolicy', 'kling4PaidPricing']) {
+  writeFileSync(join(saida, 'src', dep + '.ts'), readFileSync(join(raiz, 'lib', dep + '.ts'), 'utf8'))
+}
+const custoTS = readFileSync(join(raiz, 'lib/credits/engineCost.ts'), 'utf8').replaceAll("'@/lib/kling4Paid", "'./kling4Paid")
+writeFileSync(join(saida, 'src', 'engineCost.ts'), custoTS)
+writeFileSync(join(saida, 'src', 'ambient.d.ts'), 'declare const process: { env: Record<string, string | undefined> }')
 try {
   execFileSync(process.execPath, [
     TSC,
     join(saida, 'src', 'narrationFit.ts'),
     join(saida, 'src', 'engineCost.ts'),
+    join(saida, 'src', 'ambient.d.ts'),
     '--outDir', join(saida, 'out'), '--module', 'commonjs', '--target', 'es2022',
     '--moduleResolution', 'node', '--skipLibCheck', '--rootDir', join(saida, 'src'),
   ], { stdio: 'pipe' })

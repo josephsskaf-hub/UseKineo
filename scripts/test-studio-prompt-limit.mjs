@@ -116,25 +116,25 @@ eq(MAX, 5000, 'teto unico continua 5000')
     }
   }
   const generate = declarations.get('generate').initializer
-  const limitIndex = generate.body.statements.findIndex(n => ts.isIfStatement(n) && n.expression.getText(ast) === 'limit.over')
+  const limitIndex = generate.body.statements.findIndex(n => ts.isIfStatement(n) && n.expression.getText(ast) === 'limit.over || duration > MAX_NEW_FILM_SECONDS || !isPublicFilmEngine(engine)')
   ok(limitIndex >= 2, 'bloqueio de limite do caminho principal vem após URL e modo clipe')
   const prefix = generate.body.statements.slice(0, limitIndex + 1).map(n => n.getText(ast)).join('\n')
   const { isStandaloneHttpUrl } = loadTs('lib/scriptInput.ts')
   function dispatchAllowed(code, { prompt = 'A complete story.', scriptMode = 'ai', over = false } = {}) {
     let dispatched = 0, focused = 0
-    const run = evaluate('() => {\n' + code + '\n dispatch() }', { prompt, scriptMode, limit: { over }, isStandaloneHttpUrl, promptRef: { current: { focus: () => { focused++ } } }, generateClip: () => { dispatched++ }, dispatch: () => { dispatched++ } })
+    const run = evaluate('() => {\n' + code + '\n dispatch() }', { reviewParent:null, duration:35, MAX_NEW_FILM_SECONDS:60, isPublicFilmEngine:()=>true, engine:"seedance", decidirClipeNoStudio:()=>"clipe", prompt, scriptMode, limit: { over }, isStandaloneHttpUrl, promptRef: { current: { focus: () => { focused++ } } }, generateClip: () => { dispatched++ }, dispatch: () => { dispatched++ } })
     run(); return { dispatched, focused }
   }
   for (const mode of ['ai','verbatim','clip']) eq(dispatchAllowed(prefix, { scriptMode: mode, over: true }).dispatched, 0, 'generate real bloqueia excesso antes de navegar/renderizar: ' + mode)
   for (const mode of ['ai','verbatim','clip']) eq(dispatchAllowed(prefix, { scriptMode: mode }).dispatched, 1, 'controle abaixo do teto despacha uma vez: ' + mode)
   for (const mode of ['ai','verbatim','clip']) { const result = dispatchAllowed(prefix, { scriptMode: mode, prompt: 'https://example.invalid/script' }); eq(result.dispatched, 0, 'URL isolada não gera: ' + mode); eq(result.focused, 1, 'URL devolve foco para o texto: ' + mode) }
   eq(dispatchAllowed(prefix.replace('if (limit.over) return', 'if (false) return'), { scriptMode: 'clip', over: true }).dispatched, 1, 'mutante que ignora limite do clipe seria detectado')
-  eq(dispatchAllowed(prefix.replaceAll('if (limit.over) return', 'if (false) return'), { scriptMode: 'ai', over: true }).dispatched, 1, 'mutante que ignora limite principal seria detectado')
+  eq(dispatchAllowed(prefix.replace('if (limit.over ||', 'if (false ||'), { scriptMode: 'ai', over: true }).dispatched, 1, 'mutante que ignora limite principal seria detectado')
   eq(dispatchAllowed(prefix.replace('if (isStandaloneHttpUrl(prompt))', 'if (false)'), { prompt: 'https://example.invalid/script' }).dispatched, 1, 'mutante que ignora URL seria detectado')
   const button = buttons.find(n => n.attributes.properties.some(a => ts.isJsxAttribute(a) && a.name.text === 'onClick' && a.initializer?.expression?.getText(ast) === 'generate'))
   const disabled = button?.attributes.properties.find(a => ts.isJsxAttribute(a) && a.name.text === 'disabled')?.initializer?.expression.getText(ast)
-  ok(disabled === '!prompt.trim() || limit.over || linkOnlyInput', 'botão Generate liga limite e bloqueio de URL reais')
-  for (const [prompt, over, linkOnlyInput, expected] of [['',false,false,true],['story',true,false,true],['https://example.invalid',false,true,true],['story',false,false,false]]) eq(evaluate(disabled,{prompt,limit:{over},linkOnlyInput}),expected,'estado real do botão bloqueia só entradas recusadas')
+  ok(disabled === "!!reviewParent && !reviewConfirmed || !prompt.trim() || limit.over || linkOnlyInput || engine === 'hollywood' && kling4Availability?.paidLive && (aspect !== '9:16' || estrelaLigada)", 'botão Generate liga limite e bloqueio de URL reais')
+  for (const [prompt, over, linkOnlyInput, expected] of [['',false,false,true],['story',true,false,true],['https://example.invalid',false,true,true],['story',false,false,false]]) eq(evaluate(disabled,{reviewParent:null,engine:"seedance",prompt,limit:{over},linkOnlyInput}),expected,'estado real do botão bloqueia só entradas recusadas')
   ok(src.includes('? `Trim ${limit.excess.toLocaleString(\'en-US\')} characters to continue`'), 'rotulo do botao diz quantos cortar')
   ok(src.includes('formatLimitCounter(limit)'), 'contador na caixa')
   ok(src.includes('✂ Trim to fit'), 'botao de corte de 1 clique')

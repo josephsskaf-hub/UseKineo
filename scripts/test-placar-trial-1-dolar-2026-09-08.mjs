@@ -29,9 +29,11 @@ checa('página: trial NÃO conta como pagante', /if \(isTrialPlan\(plan\)\) \{[\
 // KINEO-MRR-PRECO-PAGO-2026-09-28 — reancorado: o número passou a ser a última fatura paga por assinante
 // (régua única _shared/mrr); a Stripe continua lida na mesma rodada, como conferência no rótulo, e a tabela
 // nunca é o valor do card. A intenção original ("MRR real, tabela é fallback rotulado") fica mais estrita.
-checa('página: MRR real (última fatura paga), Stripe conferida na mesma rodada, tabela só no rótulo', /const \[stripeMrr, revenue\] = await Promise\.all\(\[stripeMrrUsd\(payingSubscriptionIds\), stripeNetRevenue\(\)\]\)/.test(page) /* KINEO-RECEITA-LIQUIDA-2026-09-21: MRR e receita líquida lidos da Stripe na mesma rodada */ && /value=\{fmtMoney\(m\.mrrPaidUsd\)\}/.test(page) && !/value=\{fmtMoney\(m\.mrrStripeUsd \?\? m\.mrrUsd\)\}/.test(page) && /const paidMrr = paidMrrForProfiles\(external, paidByUser\)/.test(page))
+checa('página: MRR real (última fatura paga), Stripe conferida na mesma rodada, tabela só no rótulo', /const \[stripeMrr, revenue\] = await Promise\.all\(\[stripeMrrUsd\(payingSubscriptionIds\), stripeNetRevenue\(\)\]\)/.test(page) /* KINEO-RECEITA-LIQUIDA-2026-09-21: MRR e receita líquida lidos da Stripe na mesma rodada */ && /value=\{fmtMoney\(m\.mrrPaidUsd\)\}/.test(page) && !/value=\{fmtMoney\(m\.mrrStripeUsd \?\? m\.mrrUsd\)\}/.test(page) && /const external = profiles\.filter\(\(p\) => !isInternalEmail\(p\.email\)\)/.test(page) &&
+  /for \(const p of external\) \{[\s\S]{0,240}p\.plan_expires_at && !\(Date\.parse\(p\.plan_expires_at\) > now\)\)\) continue[\s\S]{0,450}continue\s*\}\s*activePaid\.push\(p\)/.test(page) &&
+  /const paidMrr = paidMrrForProfiles\(activePaid, paidByUser\)/.test(page))
 checa('página: KPI "Trials $1" separado', /label="Trials \$1"/.test(page))
-checa('página: perfis trazem stripe_subscription_id', /'id, email, plan, created_at, utm_source, stripe_subscription_id, video_credits'/.test(page))
+checa('página: perfis trazem stripe_subscription_id', /'id, email, plan, plan_expires_at, created_at, utm_source, stripe_subscription_id, video_credits'/.test(page))
 checa('rota JSON: trial separado do pagante', /if \(isTrialPlan\(plan\)\) \{ trialsActive \+= 1; trialPotentialMrrUsd \+= PLAN_PRICE_USD\[plan\] \?\? 0; continue \}/.test(route))
 checa('rota JSON: devolve trialsActive', /trialsActive,/.test(route))
 

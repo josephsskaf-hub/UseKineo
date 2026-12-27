@@ -118,7 +118,7 @@ function filmRequests(fields, voiceMode, source = read(film), mode = 'cinematic_
   assert.equal(generator.length, 1)
   const context = {
     fetch: record, fetchResilienteSemDinheiro: record, voiceModeFields: fields, voiceMode, mode, filmLook: undefined, publicLookEntry: false,
-    myVoiceUrl: null, useClonedVoice: false, searchParams: null, signal: undefined,
+    myVoiceUrl: null, useClonedVoice: false, searchParams: null, inglesEscolhido2612: {}, signal: undefined,
     dispatchOwner: 'fixture-owner', leavingPage: false, reconnectAttempt: 0,
     quality: 'cinematic_ai', cinematicGenerationId: 'sample-voice-2511', trimmed: idea, duration: 15, language: 'en',
     aspectRequested: '9:16', scriptMode: 'ai', analysis: null, aiEngine: 'seedance', cineBrollScenes: undefined,

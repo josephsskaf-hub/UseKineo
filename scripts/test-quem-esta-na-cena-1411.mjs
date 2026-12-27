@@ -110,7 +110,7 @@ const MUTANTES = [
   [AJ, 'o prompt já marcado volta a ganhar gente', (s) => s.replace("const marcadoSemGente1411 = (visual: string) => quemEstaNaCenaLigado() && String(visual ?? '').includes(MARCA_SEM_GENTE_1411)", 'const marcadoSemGente1411 = (visual: string) => false')],
   [AJ, '"they" dos navios conta na regra da fala', (s) => s.replace("semGenteNegada(v).replace(/(?<![\\p{L}])(?:they|them|their|theirs)(?![\\p{L}])/giu, ' ')", 'v')],
   [AJ, '"deserted street" volta a apagar os soldados', (s) => s.split('return (quemEstaNaCenaLigado() || !SEM_GENTE_RE.test(v))').join('return (!SEM_GENTE_RE.test(v))')],
-  [AJ, 'o detector volta a ler o texto cru (a palavra negada conta)', (s) => s.split("  const v = semGenteNegada(String(visual ?? '')) // KINEO-QUEM-ESTA-NA-CENA-1411 (i)\n").join("  const v = String(visual ?? '')\n")],
+  [AJ, 'o detector volta a ler o texto cru (a palavra negada conta)', (s) => s.replaceAll("semGenteNegada(semClausulaHipotetica0412(String(visual ?? '')))", "semClausulaHipotetica0412(String(visual ?? ''))").replaceAll("semGenteNegada(String(visual ?? ''))", "String(visual ?? '')")],
 ]
 for (const [arq, nome, fn] of MUTANTES) {
   const src = lf(fs.readFileSync(arq, 'utf8'))

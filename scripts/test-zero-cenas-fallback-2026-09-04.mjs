@@ -27,7 +27,10 @@ checa('o fallback vem DEPOIS dos dois construtores', iGuard > iVerbatimBuild && 
 checa('o fallback vem ANTES do L2B (plano do cliente) e do despacho', iGuard < iL2B && iGuard < iDispatch)
 checa('a saida verdadeira do #21 (planoVazio) continua existindo depois, para quando nada recupera', iZeroSaida > iGuard)
 
-const bloco = src.slice(iFallback, iL2B)
+// A limpeza de metatexto e rubricas é posterior à guarda.
+const fimFallback = src.indexOf('\n    }\n', iGuard)
+checa('o bloco fecha antes das etapas posteriores', fimFallback > iGuard && fimFallback < iL2B)
+const bloco = src.slice(iFallback, fimFallback + 6)
 // KINEO-UNBRACKET-2026-09-04 — causa raiz reproduzida: cleanNarration apaga [colchetes];
 // roteiro do ChatGPT com toda fala entre colchetes -> narracao vazia -> 0 cenas.
 checa('verbatim vazio -> 1a tentativa: tirar colchetes e faixas de tempo e re-parsear (palavras do cliente)', /if \(verbatim\) \{[\s\S]*?const desembrulhado = prompt[\s\S]*?replace\(\/\[\\\[\\\]\]\/g, ' '\)[\s\S]*?const reparse = parseUserScript\(desembrulhado\)/.test(bloco))
@@ -48,7 +51,7 @@ checa('telemetria nunca derruba a resposta', bloco.includes('catch { /* telemetr
 
 // trava de qualidade: para scenes.length > 0 o bloco e inerte (nao ha outra atribuicao a scenes dentro dele)
 // `let recuperadas: typeof scenes = []` e anotacao de tipo, nao atribuicao — sai da conta.
-const atribuicoes = (bloco.replace(/typeof scenes = /g, '').match(/\bscenes = /g) || []).length
+const atribuicoes = (bloco.replace(/typeof scenes\s*=/g, '').match(/\bscenes\s*=(?!=|>)/g) || []).length
 checa('dentro do bloco ha exatamente 1 atribuicao a scenes, e ela e condicional', atribuicoes === 1)
 checa('nada muda para quem hoje gera filme: o bloco inteiro esta dentro da guarda de ZERO cenas', bloco.indexOf('if (scenes.length === 0 && prompt.trim().length > 0) {') < bloco.indexOf('scenes = recuperadas'))
 

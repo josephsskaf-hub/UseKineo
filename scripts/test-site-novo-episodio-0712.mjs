@@ -112,13 +112,13 @@ for(const params of [checkout(false),checkout(true,{tier:'pro'}),checkout(true,{
 const app=fs.readFileSync('app/checkout/success/page.tsx','utf8')
 assert.ok(app.includes('flow && checkoutReady') && app.includes('if (episodeParent) destination = episodeStudioHref(episodeParent)'))
 const gen=fs.readFileSync('app/(dashboard)/generate/GenerateClient.tsx','utf8')
-const save=gen.slice(gen.indexOf('function saveStudioDraftNow'),gen.indexOf('// resume=wall_v1'))
+const save=gen.slice(gen.indexOf('function saveStudioDraftNow'),gen.indexOf('\n  }',gen.indexOf('function saveStudioDraftNow'))+4)
 assert.ok(save.includes('SITE_NOVO_SALVIA_0712') && !save.includes('visibleEpisodeWall'), 'unrelated draft saves cannot inherit a closed wall')
 assert.ok(gen.includes('const saved = saveStudioDraftNow(studioEpisodeWall(upgradeReason) ? visibleEpisodeWall : null)'))
 const draftCode=ts.transpileModule(save,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
 const localStore=new Map()
 const storeApi={setItem:(k,v)=>localStore.set(k,v)}
-const draftContext={PAREDE_EPISODIO_0712:false,SITE_NOVO_SALVIA_0712:true,selected:story,prompt:story.editorText,quality:'cinematic_ai',duration:15,
+const draftContext={clearEditorCheckout:()=>{},filmDraftFields:()=>({}),PAREDE_EPISODIO_0712:false,SITE_NOVO_SALVIA_0712:true,selected:story,prompt:story.editorText,quality:'cinematic_ai',duration:15,
   mode:'cinematic_ai',aiEngine:'seedance',voiceMode:'characters',scriptMode:'verbatim',resumedStyle:()=>undefined,
   sessionStorage:storeApi,CARD_ENTRY_DRAFT_KEY:'generic',Date,visibleEpisodeWall:story,
   serializeCardEntryDraft:w.load('@/lib/growth/cardEntryResumeDraft').serializeCardEntryDraft,saveEpisodePaymentReturn:tabB.saveEpisodePaymentReturn}

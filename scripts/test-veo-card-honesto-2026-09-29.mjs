@@ -7,6 +7,7 @@ import { semMotoresSaem0511 } from './test-support/desfaz-motores-saem-0511.mjs'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import vm from 'node:vm'
 import ts from 'typescript'
 
@@ -17,7 +18,10 @@ const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
 const exec = (src) => {
   const exp = {}
-  vm.runInNewContext(ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText, { exports: exp, require: () => { throw new Error('puro') } })
+  vm.runInNewContext(ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText, { exports: exp, require: key => {
+    if (key !== '@/lib/checkoutPricing') throw new Error('Import inesperado no gate: ' + key)
+    return createOfflineLoader()(key)
+  } })
   return exp
 }
 

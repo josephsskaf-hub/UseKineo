@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const offline = createOfflineLoader()
 
 const file = 'app/(dashboard)/generate/GenerateClient.tsx'
 const source = fs.readFileSync(file, 'utf8')
@@ -24,7 +26,11 @@ function run(input = {}, requested = 'credits', implementation = opener) {
     MRR_CONVERSION_ENABLED: true,
     // Here no selected episode exists. The companion guard executes the
     // opener with real episode receipts and the release both on and off.
-    CONTINUATION_CREDIT_MODAL_0612: false,
+    EPISODE_CREDIT_ENABLED: false, siteNovoActive: false,
+    paredePerguntaRef: { current: null }, phase: 'options',
+    firstFilmRenderHoldsCreditsWall: offline('@/lib/growth/firstFilmReadyGate1012').firstFilmRenderHoldsCreditsWall,
+    vaiAosPlanos2512: offline('@/lib/growth/segundoFilme2512').vaiAosPlanos2512,
+    filmsDelivered: 0, prompt: '', searchParams: new URLSearchParams(),
     notPaidProven: input.hasPaid !== true,
     conversionMetadata: surface => ({ offer_version: 'mrr0610_v1', offer_surface: surface }),
     hasPaid: false, isStarter: false, isCreator: false, isStudio: false,

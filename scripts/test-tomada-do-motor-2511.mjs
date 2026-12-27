@@ -107,8 +107,22 @@ async function checar(src, verbose) {
     const iG = r.indexOf("      if (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)) return null\n", iL)
     const iEnvio = r.indexOf('submitGeminiTrialVideo(entrada', iT)
     ok(iT > 0 && iL > iT && iK > iL && iG > iK && iEnvio > iG, 'D dentro de tentarGemini2511: lê a chave → kling4/reserva saem → gemini ou a constante → só então o envio ao Gemini')
-    ok(r.split('motorDoFilmeGratis2511(').length - 1 === 1, 'D a rota lê a chave num lugar só (o envio novo); o acompanhamento de pedido já enviado não lê')
-    const iReserve = r.indexOf('reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin'), iSubmit = r.indexOf('const viaGemini2511 = await tentarGemini2511()', iReserve) // KINEO-FILME-15S-SEM-H3-0212 — reancorado: a reserva ganhou a porta do filme de 15 s (sem o razão; a chave 'reserva' também a nega); a ordem reserva → Gemini é a mesma
+    // As leituras adicionais de admissão, ensaio e reserva também são anteriores ao despacho.
+    const chamadas = [...r.matchAll(/\bmotorDoFilmeGratis2511\s*\(/g)].map(m => m.index)
+    const permitidas = [
+      "duration === 15 && await motorDoFilmeGratis2511(cinematicAdmin) === 'reserva'",
+      "const motor = typeof motorDoFilmeGratis2511 === 'function' ? await motorDoFilmeGratis2511(cinematicAdmin) : null",
+      'const chave = await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)',
+      "const motor2511 = typeof motorDoFilmeGratis2511 === 'function' ? await motorDoFilmeGratis2511(cinematicAdmin) : null",
+      "const reservaDaPorta0212 = async (): Promise<{ allowed: boolean; reason?: string; release?: () => Promise<unknown> }> => (await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)) === 'reserva'",
+    ]
+    const posicoes = permitidas.map(s => r.indexOf(s) < 0 ? -1 : r.indexOf(s) + s.indexOf('motorDoFilmeGratis2511('))
+    const ensaioFala = r.indexOf('const fala2611 = typeof ensaioDaFala2611'), ensaioPorta = r.indexOf('const ensaio0212 = porta0212 ?')
+    ok(chamadas.length === permitidas.length && chamadas.every((inicio, i) => inicio === posicoes[i]) &&
+      chamadas[0] < ensaioFala && ensaioFala < chamadas[1] && chamadas[1] < ensaioPorta && ensaioPorta < chamadas[2] &&
+      chamadas[2] < iT && iL < chamadas[3] && chamadas[3] < iK && chamadas[4] < r.indexOf('reserve: () => porta0212 ?'),
+      'D unicamente admissão de 15 s, dois ensaios, envio e reserva anterior ao despacho. Nenhuma leitura no acompanhamento')
+    const iReserve = r.indexOf('reserve: () => porta0212 ? reservaDaPorta0212() /* KINEO-FILME-15S-SEM-H3-0212 — sem o razão do grátis */ : reserveKling4Trial(cinematicAdmin'), iSubmit = r.indexOf('const viaGemini2511 = await tentarGemini2511()', iReserve) // KINEO-FILME-15S-SEM-H3-0212 — reancorado: a reserva ganhou a porta do filme de 15 s (sem o razão; a chave 'reserva' também a nega); a ordem reserva → Gemini é a mesma
     ok(iReserve > 0 && iSubmit > iReserve, 'D o Gemini só é tentado no submit, depois da reserva do teto (a reserva negada = nem Gemini nem Kling 4)')
 
     // E. a migration
@@ -148,6 +162,8 @@ const MUTANTES = [
   [ROUTE, "      if (motor2511 === 'kling4' || motor2511 === 'reserva') return null\n", ""],
   [ROUTE, "      if (motor2511 !== 'gemini' && !geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)) return null\n", "      if (!geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email)) return null\n"],
   [ROUTE, "import { motorDoFilmeGratis2511 } from '@/lib/cinematic/chaveDoMotor2511'", "import { motorDoFilmeGratis2511 as _m } from '@/lib/cinematic/chaveDoMotor2511'"],
+  [ROUTE, "const chave = await motorDoFilmeGratis2511(cinematicAdmin).catch(() => null)", "const chave = null"],
+  [ROUTE, "const viaGemini2511 = await tentarGemini2511()", "const viaGemini2511 = await tentarGemini2511(); await motorDoFilmeGratis2511(cinematicAdmin)"],
   [SQL, "alter table public.chaves_de_motor enable row level security;\n", ""],
   [SQL, "revoke all on table public.chaves_de_motor from anon, authenticated;\n", "create policy leitura on public.chaves_de_motor for select using (true);\n"],
   [SQL, "check (valor in ('gemini', 'kling4', 'reserva'))", "check (valor in ('gemini', 'kling4'))"],
