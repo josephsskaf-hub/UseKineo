@@ -1,0 +1,24 @@
+execucao 52148271533 · tipos success · montagem success
+
+## RESUMO
+total 6 · verdes 0 · novos 0 · vermelhos nos dois 6 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs carimbo
+node scripts/test-support/com-relogio-2701.mjs test-anual-recarga-mensal-2026-09-24.mjs
+node scripts/test-support/com-relogio-2701.mjs test-cartao-recusado-0111.mts
+node scripts/test-support/com-relogio-2701.mjs test-compra-sem-login-2026-10-06.mjs
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs montagem
+node scripts/test-support/com-relogio-2701.mjs test-temporada-telas-2612.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
