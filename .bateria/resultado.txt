@@ -1,0 +1,150 @@
+execucao 52147362981 · tipos success · montagem success
+
+## RESUMO
+total 137 · verdes 131 · novos 6 · vermelhos nos dois 0 · sararam 0 · sem resultado 6 · instaveis 0
+
+## NOVOS
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs carimbo
+node scripts/test-support/com-relogio-2701.mjs test-cartao-recusado-0111.mts
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs montagem
+node scripts/test-support/com-relogio-2701.mjs test-anual-recarga-mensal-2026-09-24.mjs
+node scripts/test-support/com-relogio-2701.mjs test-compra-sem-login-2026-10-06.mjs
+node scripts/test-support/com-relogio-2701.mjs test-temporada-telas-2612.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs carimbo
+node scripts/test-support/com-relogio-2701.mjs test-cartao-recusado-0111.mts
+node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs montagem
+node scripts/test-support/com-relogio-2701.mjs test-anual-recarga-mensal-2026-09-24.mjs
+node scripts/test-support/com-relogio-2701.mjs test-compra-sem-login-2026-10-06.mjs
+node scripts/test-support/com-relogio-2701.mjs test-temporada-telas-2612.mjs
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs carimbo
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: é a hora em que a montagem começou
+    at Object.exame (file:///home/runner/work/UseKineo/UseKineo/scripts/test-virada-publicacao-2612.mjs:55:131)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-virada-publicacao-2612.mjs:247:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## node scripts/test-support/com-relogio-2701.mjs test-cartao-recusado-0111.mts
+[renewal-followup] stamp read failed: renewal_payment_failed_reminder_sent in_eva events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_final_sent in_eva events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_email_sent in_fel events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_reminder_sent in_fel events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_final_sent in_fel events indisponível
+[card-recovered] could not record (webhook continues): banco explodiu
+[renewal-followup] stamp read failed: renewal_payment_failed_email_sent in_ana events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_reminder_sent in_ana events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_final_sent in_ana events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_email_sent in_bru events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_reminder_sent in_bru events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_final_sent in_bru events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_email_sent in_cin events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_reminder_sent in_cin events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_final_sent in_cin events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_email_sent in_dan events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_reminder_sent in_dan events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_final_sent in_dan events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_email_sent in_eva events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_reminder_sent in_eva events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_final_sent in_eva events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_email_sent in_fel events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_reminder_sent in_fel events indisponível
+[renewal-followup] stamp read failed: renewal_payment_failed_final_sent in_fel events indisponível
+[card-recovered] could not record (webhook continues): banco explodiu
+
+## node scripts/test-support/com-relogio-2701.mjs test-virada-publicacao-2612.mjs montagem
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: versão de antes: a hora é a desta montagem
+    at umaSo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-virada-publicacao-2612.mjs:225:329)
+    at Object.exame (file:///home/runner/work/UseKineo/UseKineo/scripts/test-virada-publicacao-2612.mjs:227:44)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-virada-publicacao-2612.mjs:247:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## node scripts/test-support/com-relogio-2701.mjs test-anual-recarga-mensal-2026-09-24.mjs
+evalmachine.<anonymous>:5
+    if (tier === 'pro' && LEGACY_STUDIO_59_0812_USD_MINOR.includes(amountPaidMinor))
+                          ^
+
+ReferenceError: LEGACY_STUDIO_59_0812_USD_MINOR is not defined
+    at legacyCreditsForUsd (evalmachine.<anonymous>:5:27)
+    at Object.annualRefillCredits (evalmachine.<anonymous>:91:62)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-anual-recarga-mensal-2026-09-24.mjs:109:158
+    at Array.every (<anonymous>)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-anual-recarga-mensal-2026-09-24.mjs:109:141
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## node scripts/test-support/com-relogio-2701.mjs test-compra-sem-login-2026-10-06.mjs
+&promo=WELCOME20&checkout_origin=welcome20_modal&recovery=1: checkout_auth_required mudou de forma
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=pro&billing=monthly&promo=WELCOME20&checkout_origin=welcome20_modal&return=wm: não voltou ao cadastro ()
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=pro&billing=monthly&promo=WELCOME20&checkout_origin=welcome20_modal&return=wm: motivo undefined, esperava watermark_return
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=pro&billing=monthly&promo=WELCOME20&checkout_origin=welcome20_modal&return=wm: checkout_auth_required mudou de forma
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=starter&billing=monthly&promo=WELCOME20&checkout_origin=welcome20_modal: não voltou ao cadastro ()
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=starter&billing=monthly&promo=WELCOME20&checkout_origin=welcome20_modal: motivo undefined, esperava welcome_promo_unavailable
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=starter&billing=monthly&promo=WELCOME20&checkout_origin=welcome20_modal: sem o motivo da oferta (undefined)
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=starter&billing=monthly&promo=WELCOME20&checkout_origin=welcome20_modal: checkout_auth_required mudou de forma
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=basic&billing=annual&promo=WELCOME20&checkout_origin=welcome20_modal: não voltou ao cadastro ()
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=basic&billing=annual&promo=WELCOME20&checkout_origin=welcome20_modal: motivo undefined, esperava welcome_promo_unavailable
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=basic&billing=annual&promo=WELCOME20&checkout_origin=welcome20_modal: sem o motivo da oferta (undefined)
+  ✗ oferta de boas-vindas: outros cupons e recuperação continuam no cadastro — tier=basic&billing=annual&promo=WELCOME20&checkout_origin=welcome20_modal: checkout_auth_required mudou de forma
+  ✗ oferta de boas-vindas: Stripe sem o desconto = hoje + guest_checkout_fallback — falha do cupom: a referência de hoje não foi o cadastro (referência quebrada)
+  ✗ oferta de boas-vindas: o mesmo grant do logado, oferta registrada no evento — basic: o caminho logado não abriu a sessão de referência
+  ✗ oferta de boas-vindas: o mesmo grant do logado, oferta registrada no evento — pro: o caminho logado não abriu a sessão de referência
+  ✗ oferta de boas-vindas: reuso grava guest_welcome_promo_reused e avisa o fundador — reuso: webhook undefined []
+  ✗ clique pago do anúncio: cookie → eventos de checkout → payment_success, nunca na Stripe — anúncio: GET do convidado não abriu sessão
+  ✗ logado: a referência não aplicou o desconto (cenário quebrado)
+
+## node scripts/test-support/com-relogio-2701.mjs test-temporada-telas-2612.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-telas-2612.mjs:56
+globalThis.setTimeout = (g, ms, ...z) => { const minha = aberta; return espera0(() => { if (ms >= 1_000) { if (minha !== aberta) return; salto += ms } g(...z) }, ms >= 1_000 ? 0 : ms) }; Date.now = () => agora0() + salto
+                                                                                                                                                                                                                     ^
+
+RangeError: Maximum call stack size exceeded
+    at Date.now (file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-telas-2612.mjs:56:214)
+    at agora (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/relogio-2701.mjs:4:107)
+    at Date.now (file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-telas-2612.mjs:56:205)
+    ... collapsed 46 duplicate lines matching above 2 lines 23 times...
+    at agora (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/relogio-2701.mjs:4:107)
+
+Node.js v24.24.0
