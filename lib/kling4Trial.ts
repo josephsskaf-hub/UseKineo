@@ -61,19 +61,43 @@ export function cabeNoTetoDoPlano(texto: string, teto = KLING4_TETO_DO_PLANO): s
   const temCauda = texto.endsWith(CAUDA_DA_BOCA)
   const corpo = temCauda ? texto.slice(0, -CAUDA_DA_BOCA.length) : texto
   const orcamento = teto - (temCauda ? cp(CAUDA_DA_BOCA) : 0)
-  const caberia = Array.from(corpo).slice(0, orcamento).join('')
-  // 1º: a última frase inteira que cabe; 2º: a última oração (vírgula) que não comece por proibição; nunca o meio da palavra
-  const fimDeFrase = Math.max(caberia.lastIndexOf('. '), caberia.lastIndexOf('! '), caberia.lastIndexOf('? '), caberia.endsWith('.') ? caberia.length - 1 : -1)
+  // KINEO-CORTE-SEM-VIRGULA-2712. Sem espaço para a cauda, nunca enviar metade dela.
+  if (orcamento <= 0) return orcamento === 0 && temCauda ? CAUDA_DA_BOCA : ''
+  const caracteres = Array.from(corpo)
+  const caberia = caracteres.slice(0, orcamento).join('')
+  const fimDeFrase = Math.max(caberia.lastIndexOf('. '), caberia.lastIndexOf('! '), caberia.lastIndexOf('? '), /[.!?]$/u.test(caberia) ? caberia.length - 1 : -1)
   let base: string
   if (fimDeFrase >= Math.floor(orcamento * 0.5)) base = caberia.slice(0, fimDeFrase + 1)
   else {
-    const partes = caberia.split(/,\s*/)
-    partes.pop() // a última oração pode estar cortada no meio
-    while (partes.length > 1 && /^(?:no|not|never|without)\b/i.test(partes[partes.length - 1].trim())) partes.pop()
-    base = partes.join(', ').replace(/[\s,;:—-]+$/u, '') + '.'
+    // A instrução automática de imagem, inclusive sua vírgula, não é a ação da cena.
+    const guia = caberia.match(/^Scene \d+: (?:use the start image|use middle keyframe \d+|text-directed shot, no new keyframe for this scene)\.\s*/u)?.[0] ?? ''
+    const inicio = Math.max(guia.length, fimDeFrase + 1)
+    // Uma proibição pode incluir uma lista com vírgulas. Não guardar metade da lista.
+    const restante = caberia.slice(inicio)
+    // Ver também o começo de “do not” quando o teto corta entre as duas palavras.
+    // “no parque” é lugar. Fora do começo de oração, só “no” de uma
+    // proteção conhecida. “without shoes, ...” já é uma oração completa.
+    // Uma vírgula fora do orçamento não completa "not" ou "without".
+    // Usar a continuação só para reconhecer palavras que atravessam o corte.
+    const trecho = restante + corpo.slice(caberia.length, caberia.length + 16).split(',', 1)[0]
+    const risco = trecho.search(/(?:^|[,;:—])\s*(?:no|not|never|without|avoid)\b|\b(?:no\s+(?:readable|legible|text|signage|letters|watermarks?|logos?|subtitles?|captions?|people|humans?|split\s+screen)|(?:do|does|must|should)\s+not|don't|never|avoid|(?:not|without)(?![^,]*,))\b/iu)
+    const proibicao = risco < restante.length ? risco : -1
+    const limite = proibicao < 0 ? caberia.length : inicio + proibicao
+    const virgula = caberia.lastIndexOf(',', limite)
+    if (virgula > inicio) base = caberia.slice(0, virgula)
+    else if (fimDeFrase >= guia.length) base = caberia.slice(0, fimDeFrase + 1)
+    else if (proibicao > 0 && restante.slice(0, proibicao).trim()) base = caberia.slice(0, limite)
+    else if (proibicao >= 0 && restante.includes(',')) base = caberia.slice(0, inicio + restante.indexOf(','))
+    else {
+      // Não há frase nem oração completa. Reservar o ponto e olhar o caractere
+      // seguinte para não descartar uma palavra que coube exatamente.
+      base = caracteres.slice(0, orcamento - 1).join('')
+      if (!/[\s,;:!?.]/u.test(caracteres[orcamento - 1])) base = base.replace(/\s+\S*$/u, '')
+    }
+    base = base.replace(/[\s,;:—-]+$/u, '')
+    if (base && !/[.!?]$/u.test(base)) base += '.'
   }
-  const final = base + (temCauda ? CAUDA_DA_BOCA : '')
-  return cp(final) <= teto ? final : Array.from(base).slice(0, teto).join('').replace(/\s+\S*$/u, '')
+  return base + (temCauda ? CAUDA_DA_BOCA : '')
 }
 
 // KINEO-REFERENCIA-UNICA-2411 [teste pago 23/11: nota visual 4,0 → 7,3 no mesmo motor e no mesmo preço] — UMA referência do personagem principal,
