@@ -13,19 +13,19 @@
 // com o rótulo "indicative"; motor sem filme da casa diz isso em vez de mostrar outro.
 //
 // Tudo é calculado na CHAMADA (as páginas chamam no render): nada roda no carregamento do módulo.
-import { ENGINE_GEO, ENGINES } from '@/lib/growth/enginePageCatalog'
-import { INVIDEO_FACTS, hubPlans } from '@/lib/seo/citableHubPages'
+import { ENGINE_GEO } from '@/lib/growth/enginePageCatalog'
+import { INVIDEO_FACTS, hubPlans, hubEngines, creditsOnPlan } from '@/lib/seo/citableHubPages'
 import { dayMonthYear, money, usd, type EngineCitation } from '@/lib/seo/engineCitation'
 import { AI_VIDEO_INDEX_PATH, perSecondUsd, providerPriceFor } from '@/lib/seo/aiVideoIndex'
-import type { Quality } from '@/lib/credits/engineCost'
 import { fmtMeasured, indexEditionRef, leadMeasuredTime, measuredSourceLabel, measuredTimeFor, type IndexEngineTime } from '@/lib/seo/measuredRenderTime'
 import { houseFilms, type HouseFilm } from '@/lib/seo/houseFilmIdeas'
 import { publicFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'
-import { CARD_ENTRY_COPY, creditosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { CARD_ENTRY_COPY, creditosDesde, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { KLING4_PAID_CREDITS } from '@/lib/kling4PaidPricing'
 import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112' // KINEO-CREDITO-VITRINE-2612
-import { CAPCUT_FACTS, COMPETITOR_PRICES_CHECKED_ON, DIRECT_MODEL_ROUTES_2026_10_08 as DIRECT, GEO_RODADA3_ANSWER_PAGES, GEO_RODADA3_REVIEWED_ISO, HEYGEN_FACTS, OPUSCLIP_FACTS, SCRIPT_TIMER_PATH } from '@/lib/seo/geoRodada3'
+import { CAPCUT_FACTS, COMPETITOR_PRICES_CHECKED_ON, GEO_RODADA3_ANSWER_PAGES, GEO_RODADA3_REVIEWED_ISO, HEYGEN_FACTS, OPUSCLIP_FACTS, SCRIPT_TIMER_PATH } from '@/lib/seo/geoRodada3'
 import { scriptTimerRulerFacts } from '@/lib/growth/scriptTimerEngines'
-import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
+import { STANDARD_FILM_NAME, STANDARD_FILM_ROUTE, STANDARD_PLAN_LABEL } from '@/lib/seo/citacoesRotina1711'
 
 export type Round3Key = keyof typeof GEO_RODADA3_ANSWER_PAGES
 export interface Round3Row { label: string; cells: string[] }
@@ -46,7 +46,7 @@ export interface Round3Answer {
   links: { href: string; label: string }[]
   /** A campanha dos CTAs da página (intent_campaign). */
   campaign: string
-  /** Uma segunda tabela (só no bloco "best": os preços públicos das outras ferramentas, com a data da leitura). */
+  /** Quadro separado para medições históricas ou preços públicos de outras ferramentas. */
   priceTable?: { heading: string; columns: string[]; rows: Round3Row[] }
 }
 
@@ -63,13 +63,11 @@ function joinAnd(items: readonly string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
 }
 
-/** O motor-manchete do índice (renders de cliente) com o preço do filme de 60 s dele na Kineo. */
+/** A medição mantém o motor do arquivo. O preço é o de um filme Standard novo. */
 function kineoLead(): { t: IndexEngineTime; geo: EngineCitation } | null {
   const t = leadMeasuredTime()
-  if (!t) return null
-  const slug = Object.keys(ENGINE_GEO).find((s) => ENGINE_GEO[s]?.quality === t.qualityMode)
-  const geo = slug ? ENGINE_GEO[slug] : null
-  return geo ? { t, geo } : null
+  const geo = ENGINE_GEO.seedance
+  return t && geo ? { t, geo } : null
 }
 
 function timeCell(t: IndexEngineTime | null): string {
@@ -94,12 +92,6 @@ function onePerEngine(engines: readonly string[]): HouseFilm[] {
   const all = houseFilms()
   return engines.map((e) => all.find((f) => f.engine === e)).filter((f): f is HouseFilm => Boolean(f))
 }
-/** Quem pode usar o motor e o menor plano que paga um filme de 60 s (da camada citável do motor). */
-function accessCell(geo: EngineCitation): string {
-  const plan = geo.smallestPlanFor60 ? `smallest plan for one 60-second film: ${geo.smallestPlanFor60.label} (${money(geo.smallestPlanFor60.usdCents)}/month)` : 'no single monthly plan covers a 60-second film'
-  return `${geo.paidPlansOnly ? 'Paid plans only' : 'Every plan'}; ${plan}`
-}
-
 function kineoPlanLine(): string {
   const plans = hubPlans()
   const starter = plans[0]
@@ -116,92 +108,68 @@ function baseLinks(extra: { href: string; label: string }[] = []): { href: strin
   ]
 }
 
-// ─── (a) Seedance 2.5 vs Veo 3.1 vs Kling 3 ──────────────────────────────────────────────────────────────────────────
-const MODEL_SLUGS = ['seedance-2-5', 'seedance', 'minimax-h3'] as const // KINEO-MOTORES-SAEM-0511: Veo 3.1 saiu da oferta; a citação do Kling 3 descreve outro motor do filme de hoje (Kling 4.0, 15/30/60 s, seção própria)
-/** O ponto forte de cada modelo, nas palavras do catálogo (bestFor das páginas de motor) — resumido, nunca inventado. */
-const MODEL_STRENGTH: Record<(typeof MODEL_SLUGS)[number], string> = {
-  'seedance-2-5': 'spectacle — weather, crowds, machines and historical set pieces',
-  seedance: `frequent narrated Shorts on ${STANDARD_FILM_NAME}`,
-  'minimax-h3': 'characters who speak on camera with lip sync',
+// O índice mede os vídeos antigos. Só o catálogo de filmes novos decide o que se compra.
+function currentFilms() {
+  return hubEngines().filter((m) => isPublicFilmEngine(m.param)).map(m => ({
+    ...m,
+    offerName: m.name,
+    price: (seconds: 30 | 60) => m.param === 'hollywood'
+      ? KLING4_PAID_CREDITS[seconds]
+      : creditCostForDuration('cinematic_ai', true, seconds),
+  }))
 }
 
 export function modelsAnswer(): Round3Answer | null {
-  const models = MODEL_SLUGS.map((slug) => ({ slug, geo: ENGINE_GEO[slug] ?? null, e: ENGINES[slug] ?? null })).filter((m): m is { slug: (typeof MODEL_SLUGS)[number]; geo: EngineCitation; e: NonNullable<typeof m.e> } => Boolean(m.geo && m.e))
+  const models = currentFilms()
   if (models.length < 2) return null
-  const withTime = models.map((m) => ({
-    ...m,
-    offerName: m.slug === 'seedance' ? STANDARD_FILM_NAME : m.geo.name,
-    t: measuredTimeFor(m.geo.quality),
+  const reference = models[0].geo.reference
+  const rows: Round3Row[] = ([30, 60] as const).map((seconds) => ({
+    label: `Kineo price, ${seconds}-second film`,
+    cells: models.map((m) => {
+      const credits = m.price(seconds)
+      return `${credits} credits (about ${creditsOnPlan(credits, reference)})`
+    }),
   }))
-  const reference = withTime[0].geo.reference
-  const cheapest = [...withTime].sort((a, b) => a.geo.rows.film60.credits - b.geo.rows.film60.credits)[0]
-  // KINEO-CREDITO-VITRINE-2612 — "o mais barato dos três" só quando é um motor que a pessoa escolhe num filme novo; senão a frase começa pelo ponto forte.
-  const abre = isPublicFilmEngine(cheapest.geo.key) ? `Pick ${cheapest.offerName} for the lowest price of the three, and choose by strength` : 'Choose by strength'
-  const byPrice = new Map<number, string[]>()
-  for (const m of withTime) byPrice.set(m.geo.rows.film60.credits, [...(byPrice.get(m.geo.rows.film60.credits) ?? []), m.offerName])
-  const priceParts = [...byPrice.entries()].sort((a, b) => a[0] - b[0]).map(([cr, names], i) => `${cr}${i === 0 ? ' credits' : ''} on ${names.join(' or ')}`)
-  const timed = withTime.filter((m) => m.t)
-  const allIndicative = timed.every((m) => m.t?.source !== 'customers')
-  const lead =
-    `${withTime.map((m) => m.offerName).join(' vs ')} for Shorts: on Kineo a finished 60-second film costs ${joinAnd(priceParts)} ` +
-    `(about ${joinAnd([...byPrice.keys()].sort((a, b) => a - b).map((cr) => usd(Math.round((cr * reference.usdCents) / reference.credits))))} at the ${reference.label} plan’s credit price)` +
-    (timed.length
-      ? `, and ${allIndicative ? 'Kineo’s internal test renders' : 'measured renders'} took a median ${joinAnd(timed.map((m) => `${fmtMeasured((m.t as IndexEngineTime).medianMinutes)} minutes on ${m.geo.name}`))} from request to finished film${allIndicative ? ' (indicative)' : ''}. `
-      : '. ') +
-    `${abre}: ${withTime.map((m) => `${m.offerName} for ${MODEL_STRENGTH[m.slug]}${m.geo.paidPlansOnly ? ' (paid plans only)' : ''}`).join('; ')}.`
-
-  const rows: Round3Row[] = [
-    { label: 'Kineo price, 60-second film', cells: withTime.map((m) => `${m.geo.rows.film60.credits} credits (about ${usd(m.geo.rows.film60.usdCents)})`) },
-    { label: 'Kineo price, 35-second film', cells: withTime.map((m) => `${m.geo.rows.film35.credits} credits (about ${usd(m.geo.rows.film35.usdCents)})`) },
-    { label: 'Who can use it on Kineo', cells: withTime.map((m) => accessCell(m.geo)) },
-    { label: 'Time to finished film', cells: withTime.map((m) => timeCell(m.t)) },
-    { label: 'Median film length', cells: withTime.map((m) => lengthCell(m.t)) },
-    {
-      label: 'Raw video at the provider (fal.ai list price)',
-      cells: withTime.map((m) => {
-        const p = providerPriceFor(m.geo.quality as Quality)
-        return p ? `${p.approximate ? '≈ ' : ''}${perSecondUsd(p.usdPerSecond)} per second (${p.resolution}, no audio; checked ${p.checkedOn})` : NOT_PUBLISHED
-      }),
-    },
-    {
-      label: `Direct route (${CHECKED})`,
-      cells: withTime.map((m) => {
-        if (m.geo.key === 's25') return `Runway Pro (${money(DIRECT.runwayPro.usdCentsMonthly)}/month for ${n(DIRECT.runwayPro.creditsMonthly)} credits): ${DIRECT.seedance25CreditsPerSecond720p} credits per second at 720p`
-        if (m.geo.key === 'veo') return `Google Gemini API: Veo 3.1 Fast ${perSecondUsd(DIRECT.veo31FastUsdPerSecond720p)} per second at 720p, audio included`
-        if (m.geo.key === 'hollywood') return `Runway Standard (${money(DIRECT.runwayStandard.usdCentsMonthly)}/month for ${n(DIRECT.runwayStandard.creditsMonthly)} credits): Kling 3.0 Pro ${DIRECT.kling3CreditsPerSecond} credits per second without audio`
-        return NOT_PUBLISHED
-      }),
-    },
-    { label: 'Best for', cells: withTime.map((m) => MODEL_STRENGTH[m.slug]) },
-  ]
-  const films = filmsFor(withTime.map((m) => m.geo.quality), 3)
-  const noFilm = withTime.filter((m) => !films.some((f) => f.engine === m.geo.quality)).map((m) => m.geo.name)
-  const faq = [
-    {
-      q: `${withTime.map((m) => m.offerName).join(' vs ')} — which AI video model is best for Shorts?`,
-      a: lead,
-    },
-    {
-      q: `How long does a ${models.map((m) => m.geo.name).join(', ')} film take on Kineo?`,
-      a: `${timed.map((m) => `${m.geo.name}: a median ${fmtMeasured((m.t as IndexEngineTime).medianMinutes)} minutes from request to finished film, 90% within ${fmtMeasured((m.t as IndexEngineTime).p90Minutes)} (${measuredSourceLabel(m.t as IndexEngineTime)})`).join('; ')}. Source: ${indexEditionRef()}, usekineo.com${AI_VIDEO_INDEX_PATH}.`,
-    },
-  ]
+  const cheapest = [...models].sort((a,b) => a.price(60) - b.price(60))[0]
+  const tip = models.filter(m => m.price(60) === cheapest.price(60)).length === 1
+    ? ` Pick ${cheapest.offerName} for the lowest price per 60-second film.` : ''
+  const title = models.map(m => m.name).join(' vs ')
+  const prices = models.map(m => `${m.price(60)} credits on ${m.name}`)
+  const strengths = models.map(m => m.param === 'seedance'
+    ? `${m.name} for a narrated Standard film`
+    : `${m.name} for a vertical film or ad of 15, 30 or 60 seconds without a face reference photo`)
+  const lead = `${title} for Shorts. On Kineo a finished 60-second film costs ${joinAnd(prices)}.${tip} Choose by strength: ${joinAnd(strengths)}.`
+  const archived = ['seedance-2-5', 'seedance', 'minimax-h3'].map(slug => ENGINE_GEO[slug])
+    .filter((geo): geo is EngineCitation => !!geo)
+    .map(geo => ({ geo, t: measuredTimeFor(geo.quality) }))
+  const timed = archived.filter((m): m is { geo: EngineCitation; t: IndexEngineTime } => !!m.t)
+  const faq = [{ q: `${title} — which AI video model is best for Shorts?`, a: lead }]
+  if (timed.length) faq.push({
+    q: 'How long did earlier Kineo renders take?',
+    a: timed.map(({ geo, t }) => `${geo.name}: a median ${fmtMeasured(t.medianMinutes)} minutes (${measuredSourceLabel(t)}). In 90% of these renders the wait was at most ${fmtMeasured(t.p90Minutes)} minutes`).join('. ') +
+      `. Source: ${indexEditionRef()}. These are historical results. Timing varies by model and demand.`,
+  })
   return {
     key: 'models',
     lead,
-    heading: `${withTime.map((m) => m.offerName).join(' vs ')}: current prices and historical measurements`,
-    intro: `The three premium models side by side on one account: what a finished film costs on Kineo, how long Kineo’s renders took (${indexEditionRef()}), what the raw video costs at the provider and the cheapest direct route we found on the official price pages.${noFilm.length ? ` No Kineo-owned film on ${joinAnd(noFilm)} is published yet.` : ''}`,
-    columns: ['', ...withTime.map((m) => m.offerName === m.geo.name ? m.offerName : `${m.offerName} (historical data: ${m.geo.name})`)],
+    heading: `${title}: current film prices`,
+    intro: `For new films, Standard uses ${STANDARD_FILM_ROUTE}. Dollar equivalents use the ${reference.label} plan’s credit price. The timing data below comes from earlier films and keeps their original model names.`,
+    columns: ['Finished film', ...models.map(m => m.name)],
     rows,
-    sources: [
-      { label: 'Runway plans', url: DIRECT.runwayPlansUrl, checkedOn: DIRECT.checkedOn },
-      { label: 'Runway credits per model', url: DIRECT.runwayModelsUrl, checkedOn: DIRECT.checkedOn },
-      { label: 'Google Gemini API pricing', url: DIRECT.geminiUrl, checkedOn: DIRECT.checkedOn },
-    ],
+    priceTable: archived.length ? {
+      heading: `Earlier renders · ${indexEditionRef()} · historical measurements only`,
+      columns: ['Original model', 'Time to finished film', 'Median film length', 'Raw video rate at fal.ai (archive)'],
+      rows: archived.map(({ geo, t }) => {
+        const p = providerPriceFor(geo.quality)
+        const rate = p ? `${p.approximate ? '≈ ' : ''}${perSecondUsd(p.usdPerSecond)} per second (${p.resolution}, no audio, checked ${p.checkedOn})` : NOT_PUBLISHED
+        return { label: geo.name, cells: [timeCell(t), lengthCell(t), rate] }
+      }),
+    } : undefined,
+    sources: [{ label: 'Kineo AI Video Index', url: 'https://www.usekineo.com' + AI_VIDEO_INDEX_PATH, checkedOn: GEO_RODADA3_REVIEWED_ISO }],
     faq,
-    films,
+    films: filmsFor(archived.map(m => m.geo.quality), 3),
     links: [
-      ...withTime.map((m) => ({ href: `/ai-video-generator/${m.slug}`, label: `${m.offerName} — price per video` })),
+      ...models.map(m => ({ href: m.path, label: `${m.name} — price per video` })),
       { href: AI_VIDEO_INDEX_PATH, label: 'Kineo AI Video Index' },
       { href: '/pricing', label: 'Kineo pricing' },
       { href: '/studio', label: 'Open the Studio' },
@@ -228,11 +196,11 @@ export function invideoAnswer(): Round3Answer | null {
   const rows: Round3Row[] = [
     { label: 'What you get', cells: ['A finished vertical Short: script, narration, generated scenes, captions and music in one MP4', 'A broad AI video creation suite for many formats, with an editor'] },
     { label: 'Paid plans', cells: [kineoPlanLine(), `${iv.basic.plan} ${iv.basic.perSeatMonthly}/seat/month (${n(iv.basic.credits)} credits), ${iv.pro.plan} ${iv.pro.perSeatMonthly}/seat/month (${n(iv.pro.credits)} credits), ${iv.ultra.plan} ${iv.ultra.perSeatMonthly}/seat/month (${n(iv.ultra.credits)} credits) on monthly billing; ${iv.annualNote} (${ivChecked})`] },
-    { label: 'Price of a finished 60-second Short', cells: [`${k.geo.rows.film60.credits} credits on ${k.geo.name} (about ${usd(k.geo.rows.film60.usdCents)})`, `${NOT_PUBLISHED} — ${iv.perVideoNote.replace(/^InVideo prices in credits per seat; /, '')}`] },
+    { label: 'Price of a finished 60-second Short', cells: [`${k.geo.rows.film60.credits} credits on ${STANDARD_PLAN_LABEL} (about ${usd(k.geo.rows.film60.usdCents)})`, `${NOT_PUBLISHED} — ${iv.perVideoNote.replace(/^InVideo prices in credits per seat; /, '')}`] },
     { label: 'Time to finished film', cells: [`${timeCell(k.t)} (${k.t.engine}, ${measuredSourceLabel(k.t)})`, NOT_PUBLISHED] },
     { label: 'Median film length', cells: [lengthCell(k.t), NOT_PUBLISHED] },
     { label: 'Reliability', cells: [reliabilityCell(k.t), NOT_PUBLISHED] },
-    { label: 'Seedance 2.5', cells: [ENGINE_GEO['seedance-2-5'] ? `Paid plans: ${ENGINE_GEO['seedance-2-5'].rows.film60.credits} credits per 60-second film` : 'Not available', `${iv.pro.plan} and ${iv.ultra.plan} only (${ivChecked})`] },
+    { label: 'Seedance 2.5', cells: ['Not a choice for new films in the editor', `${iv.pro.plan} and ${iv.ultra.plan} only (${ivChecked})`] },
     { label: 'Free path', cells: [freePathCell(), iv.freeNote] },
   ]
   return {
@@ -248,7 +216,7 @@ export function invideoAnswer(): Round3Answer | null {
     ],
     faq: [
       { q: 'Kineo vs InVideo AI — which is better for faceless YouTube Shorts?', a: lead },
-      { q: 'How much does InVideo AI cost compared with Kineo?', a: `InVideo AI: ${iv.basic.plan} ${iv.basic.perSeatMonthly}, ${iv.pro.plan} ${iv.pro.perSeatMonthly} and ${iv.ultra.plan} ${iv.ultra.perSeatMonthly} per seat per month on monthly billing, with ${n(iv.basic.credits)}, ${n(iv.pro.credits)} and ${n(iv.ultra.credits)} credits; ${iv.annualNote} (${ivChecked}). Kineo: ${kineoPlanLine()}; a finished 60-second ${k.geo.name} Short costs ${k.geo.rows.film60.credits} credits.` },
+      { q: 'How much does InVideo AI cost compared with Kineo?', a: `InVideo AI: ${iv.basic.plan} ${iv.basic.perSeatMonthly}, ${iv.pro.plan} ${iv.pro.perSeatMonthly} and ${iv.ultra.plan} ${iv.ultra.perSeatMonthly} per seat per month on monthly billing, with ${n(iv.basic.credits)}, ${n(iv.pro.credits)} and ${n(iv.ultra.credits)} credits; ${iv.annualNote} (${ivChecked}). Kineo: ${kineoPlanLine()}; a finished 60-second ${STANDARD_PLAN_LABEL} Short costs ${k.geo.rows.film60.credits} credits.` },
     ],
     films: filmsFor([k.geo.quality], 3),
     links: baseLinks([{ href: '/ai-video-generator/seedance-2-5', label: 'Seedance 2.5 on Kineo' }]),
@@ -267,7 +235,7 @@ export function capcutAnswer(): Round3Answer | null {
   const rows: Round3Row[] = [
     { label: 'How the Short gets made', cells: ['Kineo writes or takes your script, narrates it, generates the scenes and edits the film; you review the result', 'You assemble and edit it on a timeline, with AI tools and templates'] },
     { label: 'Price', cells: [kineoPlanLine(), `Free editor; CapCut Pro ${cc.proMonthly}/month or ${cc.proYearly}/year for individuals — ${cc.varies} (${CHECKED})`] },
-    { label: 'Price of a finished 60-second Short', cells: [`${k.geo.rows.film60.credits} credits on ${k.geo.name} (about ${usd(k.geo.rows.film60.usdCents)})`, 'Not applicable — you build it yourself'] },
+    { label: 'Price of a finished 60-second Short', cells: [`${k.geo.rows.film60.credits} credits on ${STANDARD_PLAN_LABEL} (about ${usd(k.geo.rows.film60.usdCents)})`, 'Not applicable — you build it yourself'] },
     { label: 'Time to finished film', cells: [`${timeCell(k.t)} (${k.t.engine}, ${measuredSourceLabel(k.t)})`, 'Your editing time'] },
     { label: 'Median film length', cells: [lengthCell(k.t), NOT_PUBLISHED] },
     { label: 'Reliability', cells: [reliabilityCell(k.t), NOT_PUBLISHED] },
@@ -286,7 +254,7 @@ export function capcutAnswer(): Round3Answer | null {
     ],
     faq: [
       { q: 'Kineo vs CapCut — which should I use for AI Shorts?', a: lead },
-      { q: 'How much does CapCut Pro cost?', a: `CapCut lists CapCut Pro at ${cc.proMonthly} per month or ${cc.proYearly} per year for individuals, and says ${cc.varies} (${CHECKED}). Kineo: ${kineoPlanLine()}; a finished 60-second ${k.geo.name} Short costs ${k.geo.rows.film60.credits} credits.` },
+      { q: 'How much does CapCut Pro cost?', a: `CapCut lists CapCut Pro at ${cc.proMonthly} per month or ${cc.proYearly} per year for individuals, and says ${cc.varies} (${CHECKED}). Kineo: ${kineoPlanLine()}; a finished 60-second ${STANDARD_PLAN_LABEL} Short costs ${k.geo.rows.film60.credits} credits.` },
     ],
     films: filmsFor([k.geo.quality], 3),
     links: baseLinks(),
@@ -307,10 +275,14 @@ export function bestGeneratorAnswer(): Round3Answer | null {
     .filter((x) => Boolean(x.geo))
     .map((x) => ({ ...x, t: measuredTimeFor(x.geo.quality) }))
     .sort((a, b) => (a.t?.source === 'customers' ? -1 : 0) - (b.t?.source === 'customers' ? -1 : 0) || a.geo.rows.film60.credits - b.geo.rows.film60.credits)
-  const rows: Round3Row[] = engineRows.map((x) => ({
-    label: x.geo.name,
-    cells: [timeCell(x.t), lengthCell(x.t), reliabilityCell(x.t), `${x.geo.rows.film60.credits} credits (about ${usd(x.geo.rows.film60.usdCents)})${x.geo.paidPlansOnly ? ' · paid plans' : ''}`],
-  }))
+  const offers = currentFilms()
+  const rows: Round3Row[] = engineRows.map((x) => {
+    const offer = offers.find(m => m.param === x.geo.key)
+    const price = offer
+      ? `Today on ${offer.name} · ${offer.price(60)} credits (about ${creditsOnPlan(offer.price(60), offer.geo.reference)})`
+      : 'Historical data only'
+    return { label: x.geo.name, cells: [timeCell(x.t), lengthCell(x.t), reliabilityCell(x.t), price] }
+  })
   const iv = INVIDEO_FACTS
   const competitorPrices: Round3Row[] = [
     { label: 'Kineo', cells: [kineoPlanLine(), 'usekineo.com/pricing'] },
@@ -324,7 +296,7 @@ export function bestGeneratorAnswer(): Round3Answer | null {
     lead,
     heading: 'Tested: Kineo’s engines on real renders',
     intro: `What Kineo can test is its own product: every engine below was measured on Kineo’s renders over 30 days (${indexEditionRef()}; the other tools on this page were not tested by us). Engines without enough customer renders show Kineo’s internal test renders, marked indicative.`,
-    columns: ['Engine', 'Time to finished film', 'Median length', 'Reliability', 'Kineo price, 60-second film'],
+    columns: ['Engine measured', 'Time to finished film', 'Median length', 'Reliability', 'New film, 60 seconds'],
     rows,
     priceTable: { heading: `Public prices of the other tools (${CHECKED})`, columns: ['Tool', 'Plans and price', 'Read on'], rows: competitorPrices },
     sources: [
