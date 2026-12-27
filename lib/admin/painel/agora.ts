@@ -125,7 +125,9 @@ export function montarAgora(agora: number, dados: {
   const soma = (nome: string | null) => { if (nome) telas.set(nome, (telas.get(nome) ?? 0) + 1) }
 
   // ── pagamento: a abertura mais nova de cada pessoa e o que veio depois dela ──
-  const quem = (a: AvisoDePagamento) => a.user_id ?? (a.session_id ? 's:' + a.session_id : 'a:' + a.id)
+  // Quem pagou sem ter conta ganha a conta na mesma aba: o pagamento é dela, não de outro visitante.
+  const contaDaAba = new Map(sinais.flatMap(s => (s.user_id && s.session_id && perfis.has(s.user_id) ? [[s.session_id, s.user_id] as const] : [])))
+  const quem = (a: AvisoDePagamento) => a.user_id ?? (a.session_id ? contaDaAba.get(a.session_id) ?? 's:' + a.session_id : 'a:' + a.id)
   const pagamentos = new Map<string, PagamentoAgora & { sessao: string | null }>()
   for (const [chave, lista] of porChave(avisos.filter(a => !(a.user_id ? !perfis.has(a.user_id) : deFora.has(a.session_id ?? ''))), quem)) {
     const p = pagamentoComSessao(lista)
@@ -142,7 +144,7 @@ export function montarAgora(agora: number, dados: {
     const sinal = seus.length ? ms(seus[0].created_at) : null
     const fez = seus.find(s => fraseDe(s.name))
     return [{
-      id: p.id, email: p.email, pais: nomeDoPais(p.pais ?? seus.find(s => s.country)?.country), assinante: p.assinante, nova: agora - ms(p.created_at) < 24 * 60 * MIN,
+      id: p.id, email: p.email, pais: nomeDoPais(p.pais ?? seus.find(s => s.country)?.country ?? sinais.find(s => s.country && contaDaAba.get(s.session_id ?? '') === p.id)?.country), assinante: p.assinante, nova: agora - ms(p.created_at) < 24 * 60 * MIN,
       online: sinal !== null && !oculta && sinal >= agora - ONLINE_MS, oculta, sinal, tela: telaDe(seus),
       fez: fez ? { frase: fraseDe(fez.name)!, em: ms(fez.created_at) } : null, filme,
       pagamento: aberto ? { estado: aberto.estado, em: aberto.em, plano: aberto.plano } : null,

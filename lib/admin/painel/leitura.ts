@@ -274,17 +274,24 @@ export async function lerAgora(db: SupabaseClient, agora = Date.now()): Promise<
   return montarAgora(agora, { sinais: sinais.data ?? [], avisos: avisos.data ?? [], perfis, filmes })
 }
 
+const SINAL_DA_CONTA = 'id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,device:metadata->>device,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source'
 /** Quem apareceu no site nas últimas 24 horas, com as nossas contas marcadas. Os e-mails ficam só na resposta. */
 export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promise<Ultimas> {
   const de = iso(agora - ULTIMAS_MS), ate = iso(agora)
   const [sinais, avisos] = await Promise.all([
-    readAll<Sinal>(() => db.from('events').select('id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,device:metadata->>device')
+    readAll<Sinal>(() => db.from('events').select(SINAL_DA_CONTA)
       .eq('metadata->>is_bot', 'false').not('user_id', 'is', null).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
     readAll<AvisoDePagamento>(() => db.from('events')
       .select('id,user_id,session_id,name,created_at,tier:metadata->>tier,film_complete_id:metadata->>film_complete_id,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch')
       .in('name', ['checkout_started', 'checkout_cancelled', 'payment_success']).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
   ])
   const ids = [...new Set((sinais.data ?? []).flatMap(s => (s.user_id ? [s.user_id] : [])))]
+  // ANTES-DO-CADASTRO-2612 — o que a pessoa fez antes de ter conta foi na mesma aba: entra na história da conta que nasceu nela.
+  const contaDaAba = new Map<string, string>()
+  for (const s of sinais.data ?? []) if (s.user_id && s.session_id && !contaDaAba.has(s.session_id)) contaDaAba.set(s.session_id, s.user_id)
+  const semLogin = emLotes(emCem([...contaDaAba.keys()]), 2, lote => readAll<Sinal>(() => db.from('events').select(SINAL_DA_CONTA)
+    .in('session_id', lote).is('user_id', null).eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }))
+    .then(partes => partes.flatMap(p => (p.data ?? []).map(s => ({ ...s, user_id: contaDaAba.get(s.session_id!) ?? null })))).catch(() => [] as Sinal[])
   const [lidos, lista, gravando] = await Promise.all([
     emLotes(emCem(ids), 2, lote => readAll<{ id: string; email: string | null; plan: string | null; has_paid: boolean | null; video_credits: number | null; created_at: string; signup_country: string | null; last_country: string | null; signup_utm_source: string | null; utm_source: string | null; signup_referrer: string | null }>(() => db.from('profiles')
       .select('id,email,plan,has_paid,video_credits,created_at,signup_country,last_country,signup_utm_source,utm_source,signup_referrer').in('id', lote), { route, table: 'profiles' })),
@@ -293,8 +300,11 @@ export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promis
   const filmes = lista && lista.reduce((n, f) => (f.user_id ? n.set(f.user_id, (n.get(f.user_id) ?? 0) + 1) : n), new Map<string, number>())
   const ultimoFilme = lista && await ultimosFilmes(db, lista).catch(() => null)
   const perfis = lidos.flatMap(l => l.data ?? []).flatMap((p): PerfilDaUltima[] => (p.email
-    ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, origem: acquisitionSource({ utmSource: p.signup_utm_source, legacyUtmSource: p.utm_source, referrer: p.signup_referrer }), assinante: isPayingPlan(p.plan), plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null, jaPagou: p.has_paid === true, creditos: p.video_credits, nossa: isInternalEmail(p.email) || /@usekineo\.com$/i.test(p.email) }] : []))
-  return montarUltimas(agora, { sinais: sinais.data ?? [], avisos: avisos.data ?? [], perfis, filmes, ultimoFilme, gravando })
+    ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, origem: p.signup_utm_source || p.utm_source || p.signup_referrer ? acquisitionSource({ utmSource: p.signup_utm_source, legacyUtmSource: p.utm_source, referrer: p.signup_referrer }) : null, assinante: isPayingPlan(p.plan), plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null, jaPagou: p.has_paid === true, creditos: p.video_credits, nossa: isInternalEmail(p.email) || /@usekineo\.com$/i.test(p.email) }] : []))
+  return montarUltimas(agora, {
+    sinais: [...(sinais.data ?? []), ...await semLogin], avisos: (avisos.data ?? []).map(a => (a.user_id || !a.session_id ? a : { ...a, user_id: contaDaAba.get(a.session_id) ?? null })),
+    perfis, filmes, ultimoFilme, gravando,
+  })
 }
 
 // Dia que já acabou não muda: fica na memória do servidor. Só o de hoje se lê de novo.
