@@ -3,7 +3,7 @@
 // 720p e carregavam um selo "Studio" digitado — com o gate de planos DESLIGADO na fonte (restauração 09/09) e
 // o Veo a 35 s cabendo no Starter. Este guardião lê a fonte (readFileSync) e EXECUTA lib/enginePlanGate.ts:
 // o selo de plano só existe quando o gate está ligado, e volta sozinho (mutante) no dia em que religar.
-import { semMotoresSaem0511 } from './test-support/desfaz-motores-saem-0511.mjs' // KINEO-MOTORES-SAEM-0511 [fundador 05/11 "3 sim"] — guardião histórico: lê a fonte sem a saída dos motores da oferta
+import { execFileSync } from 'node:child_process' // KINEO-MOTORES-SAEM-0511, docs/PROPOSTA-CREDITOS-B-E-MOTORES-2026-11-05.md §3 e §6
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,7 +12,12 @@ import vm from 'node:vm'
 import ts from 'typescript'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
-const rd = (p) => semMotoresSaem0511(readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n'), p)
+// O pai de 79c489120 é o último estado com a oferta do Veo. Não desfazer
+// mudanças em cascata sobre a árvore viva. Se faltar o objeto, o teste falha.
+const antes = '6aa75026b9532b7df2afbc780bca3d40b065f460'
+const rd = p => execFileSync('git', ['--no-pager', 'show', '--no-ext-diff', '--no-textconv', antes + ':' + p],
+  { cwd: RAIZ, encoding: 'utf8', maxBuffer: 16 << 20 }).replace(/\r\n/g, '\n')
+const vivo = p => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
@@ -26,7 +31,7 @@ const exec = (src) => {
 }
 
 // ── 1. o selo bate com lib/enginePlanGate.ts (executado, não lido de cabeça) ─────────────────────────────
-const gateSrc = rd('lib/enginePlanGate.ts')
+const gateSrc = vivo('lib/enginePlanGate.ts')
 const gate = exec(gateSrc)
 checa('enginePlanGate exporta ENGINE_GATE_ACTIVE (boolean) e enginePlanBadge (função)', typeof gate.ENGINE_GATE_ACTIVE === 'boolean' && typeof gate.enginePlanBadge === 'function')
 checa('ENGINE_GATE_ACTIVE deriva da constante ENGINE_GATE_SINCE (sem env, sem número digitado)', /export const ENGINE_GATE_ACTIVE: boolean = Date\.parse\(ENGINE_GATE_SINCE\) <= Date\.now\(\)/.test(gateSrc))
@@ -89,6 +94,8 @@ for (const p of superficies) {
   try { src = rd(p) } catch { checa(`${p}: arquivo existe`, false); continue }
   const ruins = src.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l) && /veo/i.test(l) && /\b720p?\b/.test(l))
   checa(`${p}: nenhuma linha de código fala de Veo e 720 juntos${ruins.length ? ` (${ruins.length}: ${ruins[0].trim().slice(0, 90)}…)` : ''}`, ruins.length === 0)
+  const ruinsHoje = vivo(p).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l) && /veo/i.test(l) && /\b720p?\b/.test(l))
+  checa(`hoje: ${p} não oferece Veo a 720p`, ruinsHoje.length === 0)
 }
 
 // ── 6. dicionários: a desc nova tem tradução (es + hi), senão a interface cai no inglês ────────────────────
@@ -113,6 +120,23 @@ checa('interfaceHindi traduz a desc nova do mega-menu', /'Google’s flagship en
   checa(`Veo 60 s = ${custo(60)} cr e 90 s = ${custo(90)} cr continuam os da casa (100 / 150)`, custo(60) === 100 && custo(90) === 150)
 }
 
+// ── 8. Contrato atual da oferta e telas, em paralelo à prova histórica.
+const load = createOfflineLoader()
+const { engineOffered } = load('lib/engineLaunch.ts')
+const { isPublicFilmEngine } = load('lib/create/publicFilmControls1112.ts')
+const { ENGINE_SLUGS, isIndexableEngineSlug } = load('lib/growth/enginePageCatalog.ts')
+checa('hoje: Veo não está em oferta', engineOffered('veo') === false && engineOffered('VEO') === false)
+checa('hoje: controles recusam Veo e aceitam Standard', !isPublicFilmEngine('veo') && isPublicFilmEngine('seedance'))
+checa('hoje: Veo fora de páginas indexáveis', !ENGINE_SLUGS.includes('veo') && !isIndexableEngineSlug('veo'))
+const studio = vivo('app/(dashboard)/studio/StudioClient.tsx')
+const generate = vivo('app/(dashboard)/generate/GenerateClient.tsx')
+const landing = vivo('app/KineoLanding.tsx')
+checa('hoje: Studio filtra a oferta e não exibe o card do Veo',
+  /ENGINES\.filter\(\(e\) => isPublicFilmEngine\(e\.key\)/.test(studio) && !/\bkey\s*:\s*['"]veo['"]/i.test(studio))
+checa('hoje: Generate valida o motor e não inclui Veo no seletor',
+  /!isPublicFilmEngine\(aiEngine\)/.test(generate) && !/\bkey\s*:\s*['"]veo['"]/i.test(generate))
+checa('hoje: sem atalho de venda para Veo no menu', !/engine=veo\b|<NavEngineItem[^>]*\bVeo\b/i.test(landing))
+
 console.log(`\n  verificacoes: ${ok + falhas.length} · falhas: ${falhas.length}`)
 if (falhas.length) { for (const f of falhas) console.log('  ✗ ' + f); process.exit(1) }
-console.log('OK — o Veo diz 1080p em todas as superfícies e o selo de plano segue lib/enginePlanGate.ts')
+console.log('OK — Veo histórico a 1080p, gate atual e nenhuma oferta nova de Veo')

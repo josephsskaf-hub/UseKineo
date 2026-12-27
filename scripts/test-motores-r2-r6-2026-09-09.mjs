@@ -4,7 +4,8 @@
 //
 // Executa as libs PURAS em sandbox (sem imports) com casos reais lidos do
 // banco em 09/09, e prova por texto que as rotas e a tela as chamam.
-import { semMotoresSaem0511 } from './test-support/desfaz-motores-saem-0511.mjs' // KINEO-MOTORES-SAEM-0511 [fundador 05/11 "3 sim"] — guardião histórico: lê a fonte sem a saída dos motores da oferta
+import { execFileSync } from 'node:child_process'
+import { reservaVigente2712 } from './test-support/reserva-h3-2712.mjs'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +15,7 @@ import ts from 'typescript'
 import { hollywoodSafetyChecks, storyModeChecks, sensitiveMutationChecks, kling4TextSafetyChecks } from './test-support/qualidade-sensitive-2910.mjs'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
-const rd = (p) => semMotoresSaem0511(readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n'), p)
+const rd = p => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
@@ -115,16 +116,23 @@ checa('a submissão hollywood passa pelo retry', /id = await submitToFalWithOneR
   checa('503 transitório → retenta; ambíguo → não; 422 → não; timeout de rede → sim', x.t(new x.E('x', { ambiguous: false, status: 503 })) && !x.t(new x.E('x', { ambiguous: true, status: 503 })) && !x.t(new x.E('Field required', { ambiguous: false, status: 422 })) && x.t(new Error('fetch failed: ETIMEDOUT')))
 }
 
-console.log('== item 6: H3 visível para quem paga ==')
+console.log('== item 6: posição histórica do H3 e bloqueio atual ==')
 await sensitiveMutationChecks(cin) // proves removal of safety/character or noir-as-story makes the guard red
 checa('mutantes: remover sufixo, ligar noir sozinho, remover derivação ou desligar character da policy falha', true)
-const sc = rd('app/(dashboard)/studio/StudioClient.tsx')
+// KINEO-MOTORES-SAEM-0511 §3 e §6 retirou Kling do card de comparação.
+// Pai imediato de 79c489120. As demais verificações usam o código vigente.
+const sc = execFileSync('git', ['--no-pager', 'show', '--no-ext-diff', '--no-textconv', '6aa75026b9532b7df2afbc780bca3d40b065f460:app/(dashboard)/studio/StudioClient.tsx'], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 16 << 20 })
 // MOTORES-EM-MANUTENCAO (15/09): a entrada do H3 ganhou o campo `paused: Boolean(enginePaused('h3'))` antes do ícone
 // (o card fica desabilitado com selo Maintenance enquanto o motor está pausado). A posição e o selo "Fits your plan"
 // continuam os mesmos — a verificação aceita a entrada com ou sem o campo, nunca fora do lugar.
 const h3Entrada = sc.match(/\{ key: 'h3', (?:paused: Boolean\(enginePaused\('h3'\)\), )?icon: 'H3', name: 'MiniMax H3', tag: 'Fits your plan'/)
 checa('Studio: H3 vem logo depois do Seedance, com selo "Fits your plan" (com ou sem o campo paused da manutenção)', !!h3Entrada && h3Entrada.index > sc.indexOf("{ key: 'seedance'") && h3Entrada.index < sc.indexOf("{ key: 'kling', preview:"))
-
+const studioHoje = rd('app/(dashboard)/studio/StudioClient.tsx')
+const { isPublicFilmEngine } = offline('lib/create/publicFilmControls1112.ts')
+checa('hoje: Studio limita criação aos motores públicos e H3 não entra',
+  /ENGINES\.filter\(\(e\) => isPublicFilmEngine\(e\.key\)/.test(studioHoje) &&
+  isPublicFilmEngine('seedance') && !isPublicFilmEngine('h3') && !isPublicFilmEngine('h3max'))
+await reservaVigente2712()
 console.log(`\n  verificacoes: ${ok + falhas.length} · falhas: ${falhas.length}`)
 if (falhas.length) { for (const f of falhas) console.log('  ✗ ' + f); process.exit(1) }
-console.log('OK — motores r2–r6: engine fit no Kineo 1, estilo travado e fecho sem repetição no Seedance, retry no Kling 3, texto ilegível de propósito, H3 na frente')
+console.log('OK — motores r2–r6: engine fit no Kineo 1, estilo travado e fecho sem repetição no Seedance, retry no Kling 3, texto ilegível de propósito, posição histórica do H3 e recusa atual')

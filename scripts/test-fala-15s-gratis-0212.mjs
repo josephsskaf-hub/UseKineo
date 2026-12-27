@@ -15,7 +15,9 @@
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { postarComRelogio } from './test-support/relogio-fala-15s-gratis-0212.mjs'
-import { semFala15sGratis0212 } from './test-support/desfaz-fala-15s-gratis-0212.mjs'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { semFala15sGratis0212, FALA_15S_GRATIS_0212_RECIBO } from './test-support/desfaz-fala-15s-gratis-0212.mjs'
 
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
 const MOD = 'lib/cinematic/fala15sGratis0212.ts'
@@ -25,7 +27,22 @@ const carrega = (mutar = null, mutarRota = null, post = true) => {
   const L = createOfflineLoader({ env: { KINEO_REVERSE_TRIAL_ENABLED: 'true' }, globals: { setTimeout, clearTimeout, AbortController }, source: (rel, text) => (mutar && rel.replace(/\\/g, '/').endsWith(MOD) ? mutar(lf(text)) : text) })
   return { m: L(MOD), k: L('lib/kling4TrialScript.ts'), mutar, mutarRota, post }
 }
-const BASE_ROTA = semFala15sGratis0212(fs.readFileSync(ROTA, 'utf8'), ROTA) // a base exata (o recibo desfaz esta entrega); lança se a rota não for o "depois" do recibo
+// A prova histórica usa o recibo original, com os hashes de entrada e
+// saída da V4. O controle contemporâneo preserva as outras mudanças da rota,
+// inclusive o escritor de três partes e o teto que a fala longa reutiliza.
+const noGit = sha => lf(execFileSync('git', ['--no-pager','show','--no-ext-diff','--no-textconv',sha + ':' + ROTA],
+  { encoding: 'utf8', maxBuffer: 8 << 20, cwd: new URL('../', import.meta.url) }))
+const v4 = noGit('081a5a76b65e5fb69b0668e3e06a9be3c8c6617c')
+assert.equal(semFala15sGratis0212(v4, ROTA), noGit('a7090a24a648183df9b14c93c4aec363abbeb23f'), 'recibo original de 02/12')
+const trechos = FALA_15S_GRATIS_0212_RECIBO.scope[ROTA].hunks
+assert.equal(trechos.length, 5)
+const BASE_ROTA = trechos.reduce((r, h) => {
+  const depois = h.after.replace('admitido: await admissaoComPrazo0212(', 'admitido: medir2512?.gratis === true || await admissaoComPrazo0212(')
+  const antes = h.after.startsWith('import { FALA_15S_GRATIS_0212,')
+    ? "import { gravarComTeto0212 } from '@/lib/cinematic/fala15sGratis0212'\n" : h.before
+  assert.equal(r.split(depois).length, 2, 'trecho da reescrita ausente ou ambíguo no escritor atual')
+  return r.replace(depois, () => antes)
+}, rota)
 const basesCache = new Map()
 const troca = (src, de, para) => { if (!src.includes(de)) throw new Error('mutante: trecho ausente — ' + de.slice(0, 80)); return src.replace(de, para) }
 
@@ -272,9 +289,10 @@ async function bateria({ m, k, mutar = null, mutarRota = null, post = true }) {
   const iNovo = rota.indexOf('const caso0212 = {')
   ok(iApara > 0 && iNovo > iApara && iNovo < rota.indexOf('} // KINEO-PRIMEIRO-FILME-2026-10-13 — fim'), 'fiação: depois da apara, dentro do "sem 3ª chamada da história"')
   const bloco = rota.slice(iNovo - 200, rota.indexOf('} // KINEO-PRIMEIRO-FILME-2026-10-13 — fim'))
-  ok(/const caso0212 = \{ modo: FALA_15S_GRATIS_0212, faixaGratis: faixaK4, pago: false, colado: colado\.pasted, segundosDoFilme: alvoSegundos, palavras: palavrasDoFilmeCurto\(script\) \}/.test(bloco) && /const leAdmissao0212 = !!faixaK4 && !faixaK4Pago && reescritaPodeSeAplicar0212\(caso0212\) && prazoDaReescrita0212\(Date\.now\(\) - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS\) !== null/.test(bloco) && /if \(faixaK4 && leAdmissao0212 && reescritaSeAplica0212\(\{ \.\.\.caso0212, admitido: await/.test(bloco), 'fiação: só a faixa do grátis, não pago, não colado, 15 s, e a admissão só é lida depois do resto')
+  ok(/const caso0212 = \{ modo: FALA_15S_GRATIS_0212, faixaGratis: faixaK4, pago: false, colado: colado\.pasted, segundosDoFilme: alvoSegundos, palavras: palavrasDoFilmeCurto\(script\) \}/.test(bloco) && /const leAdmissao0212 = !!faixaK4 && !faixaK4Pago && reescritaPodeSeAplicar0212\(caso0212\) && prazoDaReescrita0212\(Date\.now\(\) - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS\) !== null/.test(bloco) && /if \(faixaK4 && leAdmissao0212 && reescritaSeAplica0212\(\{ \.\.\.caso0212, admitido: medir2512\?\.gratis === true \|\| await/.test(bloco), 'fiação: só a faixa do grátis, não pago, não colado, 15 s, e a admissão só é lida depois do resto')
   // ── VOLTA 2 · BLOQUEIA 1 na rota: a admissão vem do perfil (trial/cota semanal), nunca presumida ──
-  ok(/leAdmissao0212 && reescritaSeAplica0212\(\{ \.\.\.caso0212, admitido: await admissaoComPrazo0212\(leitorasDaAdmissao0212\(supabase, user\.id\), req\.headers, Date\.now\(\) - inicioDaRota\) \}\)/.test(bloco), 'volta 3 fiação: a admissão da rota do filme, com teto, só lida quando ainda há tempo para uma chamada')
+  ok(rota.includes("const medir2512 = body.medir_escritor !== null && typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email) ?"), 'a medição de grátis depende da conta da casa')
+  ok(/leAdmissao0212 && reescritaSeAplica0212\(\{ \.\.\.caso0212, admitido: medir2512\?\.gratis === true \|\| await admissaoComPrazo0212\(leitorasDaAdmissao0212\(supabase, user\.id\), req\.headers, Date\.now\(\) - inicioDaRota\) \}\)/.test(bloco), 'volta 3 fiação: a admissão da rota do filme, com teto, só lida quando ainda há tempo para uma chamada')
   // volta 3: a rota do filme continua usando as MESMAS funções e a MESMA leitura do país fixado que a admissão do escritor espelha (deriva = vermelho)
   const cine = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
   const modSrc = lf(fs.readFileSync(MOD, 'utf8'))
@@ -321,6 +339,7 @@ const CASOS_DO_POST = {
   semanalComFilmeNaSemana: { perfil: SEMANAL, pais: 'US', paisFixado: 'US', filmesDaSemana: 1, reescritas: [{ textos: [FAROL31] }] },
   regiaoComConcessao: { perfil: { trial_status: 'region_paid_only', video_credits: 15, trial_ends_at: null }, pais: 'PK', concessao: true, reescritas: [{ textos: [FAROL31] }] },
   regiaoSemConcessao: { perfil: { trial_status: 'region_paid_only', video_credits: 0, trial_ends_at: null }, pais: 'PK', concessao: false, reescritas: [{ textos: [FAROL31] }] },
+  medicaoExterna: { corpo: { medir_escritor: { gratis: true } }, perfil: { trial_status: 'region_paid_only', video_credits: 0, trial_ends_at: null }, pais: 'PK', concessao: false, reescritas: [{ textos: [FAROL31] }] },
   perfilLento: { legado: PREP, atrasoDoPerfil: 31500, reescritas: ATRASADAS },
   escritoLento: { legado: PREP, reescritas: ATRASADAS, atrasoDoEvento: { gratis_fala_reescrita_0212: 12000, script_written: 8500 } },
   escritoLentoComWaitUntil: { legado: PREP, reescritas: ATRASADAS, atrasoDoEvento: { gratis_fala_reescrita_0212: 12000, script_written: 8500 }, waitUntil: true },
@@ -387,6 +406,7 @@ async function bateriaDoPost(ok, m, mutar, mutarRota) {
   // DEVERIA
   ok(chamou(r.regiaoComConcessao.on) === 1 && adotou(r.regiaoComConcessao), 'v3 DEVERIA: região de quem já ganhou (concessão gravada, saldo 15) reescreve')
   ok(chamou(r.regiaoSemConcessao.on) === 0 && ficou(r.regiaoSemConcessao), 'v3: região sem concessão = nenhuma chamada')
+  ok(chamou(r.medicaoExterna.on) === 0 && ficou(r.medicaoExterna), 'medição de grátis de fora não ignora a admissão')
   // BLOQUEIA 2
   const pl = r.perfilLento, el = r.escritoLento, ew = r.escritoLentoComWaitUntil
   ok(pl.base.decorrido === 30000 && chamou(pl.on) === 0 && ficou(pl) && pl.on.decorrido <= pl.base.decorrido + FOLGA_DA_LEITURA, `v3 BLOQUEIA 2a: perfil lento (31,5 s) → ON em ${pl.on.decorrido} ms (base ${pl.base.decorrido}; antes da volta 3: 61500), o roteiro de antes`)

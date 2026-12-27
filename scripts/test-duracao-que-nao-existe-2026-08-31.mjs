@@ -40,14 +40,16 @@ const WPS = Number(/export const WORDS_PER_SECOND = ([\d.]+)/.exec(fonteNarratio
 const SUPPORTED = JSON.parse(
   /export const SUPPORTED_DURATIONS = (\[[^\]]*\])/.exec(fonteExpand)?.[1] ?? 'null',
 )
-const OPCOES_UI = [...fonteClient.matchAll(/\{ value: (\d+), label: '([^']+)' \}/g)].map((m) => Number(m[1]))
+// c03d5a62f retirou 90s do seletor. O catálogo antigo ainda atende o cálculo de roteiros.
+const bloco = /const DURATION_OPTIONS:[^=]+ = \[([\s\S]+?)\n\]/.exec(fonteClient)?.[1] ?? ''
+const OPCOES_UI = [...bloco.matchAll(/\{ value: (\d+), label: '([^']+)' \}/g)].map((m) => Number(m[1]))
 
-console.log('\nA) As três listas do produto são a MESMA lista')
+console.log('\nA) A régua inclui o legado de 90 s e a tela só oferece durações ativas')
 checa('MIN_COVERAGE lido do fonte', MIN_COVERAGE === 0.95, `lido=${MIN_COVERAGE}`)
 checa('WORDS_PER_SECOND lido do fonte', WPS === 2.3, `lido=${WPS}`)
 checa('SUPPORTED_DURATIONS = [35,60,90]', JSON.stringify(SUPPORTED) === '[35,60,90]', JSON.stringify(SUPPORTED))
-checa('DURATION_OPTIONS da UI = SUPPORTED_DURATIONS', JSON.stringify(OPCOES_UI) === JSON.stringify(SUPPORTED), JSON.stringify(OPCOES_UI))
-checa('45 NÃO está no seletor (foi removido em 20/08)', !SUPPORTED.includes(45))
+checa('Seletor clássico = todas as durações vigentes do catálogo, sem 90s', JSON.stringify(OPCOES_UI) === '[35,60]' && JSON.stringify(OPCOES_UI) === JSON.stringify(SUPPORTED.filter(d => d !== 90)), JSON.stringify(OPCOES_UI))
+checa('45 não está no seletor clássico (Standard tem regras próprias)', !SUPPORTED.includes(45) && !OPCOES_UI.includes(45))
 
 // ─── Reimplementação fiel das duas funções sob teste ───────────────────────
 const fit = (fala, alvo) => {

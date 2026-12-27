@@ -14,11 +14,24 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { reservaVigente2712 } from './test-support/reserva-h3-2712.mjs'
+import vm from 'node:vm'
 
+// A troca de fornecedor foi ead4a920a. b7c3087a6 proibiu depois todo
+// envio MiniMax. Comparamos os custos entre os dois lados da troca,
+// preservamos os 18 mutantes e testamos a recusa de hoje em separado.
+const MIGRACAO = 'ead4a920ade7349d69ea2dfe406225635878a4ff'
 const BASE = '7d73c3a42' // origin/main antes do conserto
 const root = new URL('../', import.meta.url)
 const read = (p) => readFileSync(new URL(p, root), 'utf8').replace(/\r\n/g, '\n')
-const atBase = (p) => execFileSync('git', ['show', `${BASE}:${p}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 }).replace(/\r\n/g, '\n')
+const historico = new Map()
+function atRevision(sha, p) {
+  const spec = sha + ':' + p
+  if (!historico.has(spec)) historico.set(spec, execFileSync('git', ['--no-pager','show','--no-ext-diff','--no-textconv',spec],
+    { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 }).replace(/\r\n/g, '\n'))
+  return historico.get(spec)
+}
+const atBase = (p) => atRevision(BASE, p)
 const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 const ts = (await import('typescript')).default
 const js = (src) => ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
@@ -48,9 +61,23 @@ const IDENTIDADE = {
   'lib/clips/clipCatalog.ts': 1, // KINEO-ROTULO-CLIPE-H3-1111 — clipLabelForModel: reconhecer o clipe ANTIGO pelo endereço gravado (selo honesto), nunca enviar
   'lib/fastAiClips.ts': 1, 'lib/fastAiHook.ts': 1, // Kineo 1, fora da oferta; falha cai para banco de imagens
 }
-function scan(S) {
+// Procurar na árvore daquela data e incluir também os alvos de mutação
+// onde a string não existia. A varredura da árvore viva continua integral.
+const arquivos = execFileSync('git', ['--no-pager','grep','-l','-z','-F',SEED,MIGRACAO,'--','app','lib'],
+  { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean).map(path => {
+    assert.ok(path.startsWith(MIGRACAO + ':'))
+    return path.slice(MIGRACAO.length + 1)
+  }).filter(path => /\.tsx?$/.test(path))
+function scan(S, hoje) {
   const byPath = Object.fromEntries(Object.entries(FILES).map(([k, p]) => [p, S[k]]))
   const out = {}
+  if (!hoje) {
+    for (const rel of new Set([...arquivos, ...Object.keys(byPath)])) {
+      const n = code(byPath[rel] ?? atRevision(MIGRACAO, rel)).split(SEED).length - 1
+      if (n) out[rel] = n
+    }
+    return out
+  }
   const walk = (dir) => {
     for (const name of readdirSync(new URL(dir, root))) {
       if (name === 'node_modules' || name.startsWith('.')) continue
@@ -69,12 +96,12 @@ const creditLines = (route) => route.split('\n').filter((l) => /CREDIT_COST\s*=|
 const block = (src, start, endRe = /\n  \}\n/) => { const i = src.indexOf(start); if (i < 0) return null; const rest = src.slice(i); const m = rest.match(endRe); return m ? rest.slice(0, m.index + m[0].length) : null }
 const evalFn = (body, names, values) => new Function(...names, body)(...values)
 
-async function problems(S) {
+async function problems(S, hoje = false) {
   const p = []
   const no = (bad, msg) => { if (bad) p.push(msg) }
 
   // (a) varredura
-  const found = scan(S)
+  const found = scan(S, hoje)
   for (const [rel, n] of Object.entries(found)) {
     if (!(rel in IDENTIDADE)) p.push(`varredura: ${rel} monta/cita o Seedance 1.5 (${n}x) fora da lista de identidade`)
     else if (n > IDENTIDADE[rel]) p.push(`varredura: ${rel} cita o Seedance 1.5 ${n}x (teto ${IDENTIDADE[rel]})`)
@@ -82,10 +109,25 @@ async function problems(S) {
 
   // (b) filme
   const r = S.route
-  no(!r.includes('    const i2vDoFilmePadrao = H3_TURBO_I2V_MODEL //'), 'filme: a 1ª tentativa da cena com quadro não é o H3 Turbo i2v (desenho infantil ia ao Seedance)')
-  no(!r.includes('      const t2vVivo = model === SEEDANCE_MODEL ? H3_TURBO_T2V_MODEL : model //'), 'filme: o t2v do filme Seedance não troca para o H3 Turbo')
-  no(!/i2vDoFilmePadrao \/\* KINEO-H3-TURBO-0511 \*\/ : model === VEO_MODEL \? VEO_I2V_MODEL : model, t2vVivo\]/.test(r) || !r.includes('        : [t2vVivo] //'), 'filme: a 2ª tentativa ou a cena sem quadro ainda vai ao modelo da família (Seedance)')
-  no(code(r).includes("process.env.KINEO_SEEDANCE_SLUG") && !r.includes('const t2vVivo = model === SEEDANCE_MODEL'), 'filme: a env KINEO_SEEDANCE_SLUG volta a decidir o envio')
+  if (hoje) {
+    // A chave Standard ainda existe. Se o provedor final não foi adotado,
+    // a rota não pode chamar submitAllScenes com o antigo Seedance.
+    const start = r.indexOf('    const submittedScenes = kling4Trial?.job')
+    const end = r.indexOf('    if (desfechoMultiBloco0612.desfechoEvento', start)
+    assert.ok(start >= 0 && end > start)
+    const result = await vm.runInNewContext('(async()=>{' + r.slice(start, end) + 'return submittedScenes})()', {
+      kling4Trial: { job: null }, despachoMultiBloco0612: null, ehStandardMultiBloco0612: false,
+      usedModel: 'seedance', SEEDANCE_MODEL: 'seedance', retiredVideoModel: () => false,
+      submitAllScenes() { assert.fail('Seedance 1.5 voltou ao despacho') },
+    })
+    assert.equal(result.ids.length, 0)
+    assert.equal(result.models.length, 0)
+  } else {
+    no(!r.includes('    const i2vDoFilmePadrao = H3_TURBO_I2V_MODEL //'), 'filme: a 1ª tentativa da cena com quadro não é o H3 Turbo i2v (desenho infantil ia ao Seedance)')
+    no(!r.includes('      const t2vVivo = model === SEEDANCE_MODEL ? H3_TURBO_T2V_MODEL : model //'), 'filme: o t2v do filme Seedance não troca para o H3 Turbo')
+    no(!/i2vDoFilmePadrao \/\* KINEO-H3-TURBO-0511 \*\/ : model === VEO_MODEL \? VEO_I2V_MODEL : model, t2vVivo\]/.test(r) || !r.includes('        : [t2vVivo] //'), 'filme: a 2ª tentativa ou a cena sem quadro ainda vai ao modelo da família (Seedance)')
+    no(code(r).includes("process.env.KINEO_SEEDANCE_SLUG") && !r.includes('const t2vVivo = model === SEEDANCE_MODEL'), 'filme: a env KINEO_SEEDANCE_SLUG volta a decidir o envio')
+  }
   const ramo = block(r, '  if (model === H3_TURBO_T2V_MODEL) {')
   if (!ramo) p.push('filme: buildFalInput sem o ramo do H3 Turbo t2v')
   else {
@@ -110,7 +152,16 @@ async function problems(S) {
     no(Object.keys(e).some((k) => !T2V_KEYS.has(k)) || e.duration !== 7 || e.resolution !== '768P' || e.aspect_ratio !== '9:16', `reserva t2v: corpo fora do schema do H3 (${JSON.stringify(e)})`)
   }
   const sub = block(S.fallback, 'export async function submitKling4TrialSeedanceFallback(', /\n\}\n/)
-  if (!sub || !R) p.push('reserva: envio da reserva de texto não encontrado')
+  if (hoje) {
+    await reservaVigente2712()
+    assert.match(S.clip, /if \(retiredVideoModel\(SEEDANCE_MODEL\)\) return NextResponse\.json\(\{ error: 'Clip engine retired\.', charged: false \}, \{ status: 410 \}\)/)
+    const fluxo = code(read('lib/clips/clipFlow.ts'))
+    assert.match(fluxo, /if \(retiredVideoModel\(model\) \|\| [^\n]+\{\s*return \{ ok: false, status: 410, code: 'engine_retired'/)
+    assert.ok(fluxo.includes('fb && !retiredVideoModel(fb.model)'))
+    assert.ok(code(read('lib/clips/clipServer.ts')).includes("if (retiredVideoModel(model)) return { ok: false, ambiguous: false, error: 'Clip engine retired' }"))
+    assert.ok(code(S.core).includes('if (retiredVideoModel(vivo.model)) continue'))
+    assert.ok(code(S.core).includes('cenasKling4ParaRefazer(claim, source, trocadas).filter(scene => !retiredVideoModel(scene.model))'))
+  } else if (!sub || !R) p.push('reserva: envio da reserva de texto não encontrado')
   else {
     const calls = []
     const fetchStub = async (url, opts) => { calls.push({ url, body: JSON.parse(opts.body) }); return { ok: true, status: 200, json: async () => ({ request_id: 'r1' }) } }
@@ -159,9 +210,11 @@ async function problems(S) {
   }
 
   // (f) crédito igual
-  no(creditLines(S.route) !== creditLines(atBase(FILES.route)), 'crédito: uma linha de CREDIT_COST ou o baseCost da rota mudou')
-  no(S.pricing !== atBase(FILES.pricing), 'crédito: a régua de clipes (clipPricing.ts) mudou')
-  no(S.shotSpec !== atBase(FILES.shotSpec), 'crédito: shotSpec.ts (CLIP_CREDITS) mudou')
+  if (!hoje) {
+    no(creditLines(S.route) !== creditLines(atBase(FILES.route)), 'crédito: uma linha de CREDIT_COST ou o baseCost da rota mudou')
+    no(S.pricing !== atBase(FILES.pricing), 'crédito: a régua de clipes (clipPricing.ts) mudou')
+    no(S.shotSpec !== atBase(FILES.shotSpec), 'crédito: shotSpec.ts (CLIP_CREDITS) mudou')
+  }
 
   // (g) consulta e clássicos
   no(!S.poller.includes(`const H3_TURBO_T2V_MODEL = '${H3T}'`) || !S.poller.includes('  H3_TURBO_T2V_MODEL, //'), 'consulta: o status do clipe não aceita o H3 Turbo t2v (o filme travaria em 503)')
@@ -173,11 +226,13 @@ async function problems(S) {
   return p
 }
 
-const SRC = Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, read(f)]))
+const atual = await problems(Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, read(f)])), true)
+assert.deepEqual(atual, [], 'violações de hoje: ' + atual.join('\n'))
+const SRC = Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, atRevision(MIGRACAO,f)]))
 let n = 0
-const atual = await problems(SRC)
-assert.deepEqual(atual, [], `violações:\n  ${atual.join('\n  ')}`)
-console.log(`ok  estado atual limpo (Seedance 1.5 só em identidade: ${Object.entries(scan(SRC)).map(([f, c]) => `${f.split('/').pop()}×${c}`).join(', ')})`)
+const antigo = await problems(SRC)
+assert.deepEqual(antigo, [], `violações:\n  ${antigo.join('\n  ')}`)
+console.log(`ok  migração de 11/11 verificada (Seedance 1.5 só em identidade: ${Object.entries(scan(SRC)).map(([f, c]) => `${f.split('/').pop()}×${c}`).join(', ')})`)
 n++
 
 const M = [

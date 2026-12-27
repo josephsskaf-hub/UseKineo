@@ -145,12 +145,19 @@ async function publica(sobrescritas = {}) {
   const facts = await L('app/api/facts/route.ts').GET().json()
   return { L, llms, facts }
 }
+// 02/12 e 25/11 — ver lib/freeFilmEngine.ts:7–23 e lib/cinematic/geminiNaEsteiraChave2511.ts:1–10.
+// O oráculo lê as chaves de geração, sem derivar o esperado do nome que está sendo testado.
+function motoresDoFilmeGratis(L) {
+  if (!L('lib/kling4TrialPolicy.ts').KLING4_TRIAL_LIVE) return 'Standard'
+  const modo = L('lib/cinematic/geminiNaEsteiraChave2511.ts').GEMINI_NA_ESTEIRA_2511
+  return modo === 'public' ? 'Gemini Omni Flash 1.2 / Kling 4.0' : 'Kling 4.0'
+}
 function problemasPublicos({ L, llms, facts }) {
   const p = []
   const custo = L('lib/credits/engineCost.ts').creditCostForDuration('cinematic_ai', true, L('lib/durationByEngine.ts').SEEDANCE_SHORT_SECONDS)
   const trial = L('lib/freeTierOffer.ts').TRIAL_GRANT_CREDITS_COPY
   // KINEO-LLMS-K4-2910 — expectativa independente do rótulo, derivada do interruptor real.
-  const engine = L('lib/kling4TrialPolicy.ts').KLING4_TRIAL_LIVE ? 'Kling 4.0 / Seedance 1.5' : 'Seedance 1.5' /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — selo honesto: o grátis nomeia os dois motores */
+  const engine = motoresDoFilmeGratis(L)
   const frase = `free ${L('lib/durationByEngine.ts').SEEDANCE_SHORT_SECONDS}-second film (${engine})`
   if (!(custo <= trial)) p.push(`custo do 15 s (${custo}) não cabe no trial (${trial})`)
   if (!llms.includes(frase)) p.push('llms.txt sem a frase do filme grátis de 15 s')
@@ -179,6 +186,16 @@ console.log('== 1. /llms.txt e /api/facts executados: motor grátis derivado do 
   checa(`mutante (cota semanal de Kineo 1 volta a ser anunciada) → vermelho (${m2.length} problemas)`, m2.length > 0)
   const m3 = problemasPublicos(await publica(muta('lib/kineoFacts.ts', "const OFFER_EFFECTIVE_ISO = dataDoPreco('2026-09-29')", "const OFFER_EFFECTIVE_ISO = dataDoPreco('2026-09-17')")))
   checa('mutante (vigência antiga de 17/09) → vermelho', m3.length > 0)
+  const m4 = problemasPublicos(await publica(muta('lib/freeFilmEngine.ts', 'export const FREE_FILM_ENGINE_NAME = KLING4_TRIAL_LIVE ?', "export const FREE_FILM_ENGINE_NAME = true ? 'Kling 4.0 / Seedance 1.5' : KLING4_TRIAL_LIVE ?")))
+  checa('mutante (motor anterior congelado em todas as superfícies) → vermelho', m4.some(x => x.startsWith('trialAccess.freeFilm diverge')))
+  for (const [arquivo, de, para, esperado] of [
+    ['lib/kling4TrialPolicy.ts', 'export const KLING4_TRIAL_LIVE = true', 'export const KLING4_TRIAL_LIVE = false', 'Standard'],
+    ['lib/cinematic/geminiNaEsteiraChave2511.ts', "export const GEMINI_NA_ESTEIRA_2511: ModoGeminiNaEsteira2511 = 'public'", "export const GEMINI_NA_ESTEIRA_2511: ModoGeminiNaEsteira2511 = 'off'", 'Kling 4.0'],
+  ]) {
+    const volta = criaLoader(muta(arquivo, de, para))
+    checa('reversão do motor ' + esperado, motoresDoFilmeGratis(volta) === esperado &&
+      volta('lib/freeTierOffer.ts').FREE_FILM_LABEL === 'free 15-second film (' + esperado + ')')
+  }
 }
 
 console.log('== 2. números derivados e espelhos batem com lib/durationByEngine ==')
@@ -193,7 +210,7 @@ console.log('== 2. números derivados e espelhos batem com lib/durationByEngine 
   checa(`freeTierOffer: ${fto.TRIAL_FREE_FILM_SECONDS} s = ${S} s; custo ${fto.TRIAL_FREE_FILM_CREDITS} = creditCostForDuration (${custo}); filmes ${fto.TRIAL_SEEDANCE15_FILMS} = ⌊${fto.TRIAL_GRANT_CREDITS_COPY}/${custo}⌋`,
     fto.TRIAL_FREE_FILM_SECONDS === S && fto.TRIAL_FREE_FILM_CREDITS === custo && fto.TRIAL_SEEDANCE15_FILMS === Math.floor(fto.TRIAL_GRANT_CREDITS_COPY / custo) && fto.TRIAL_SEEDANCE15_FILMS >= 1)
   // KINEO-LLMS-K4-2910 — trocar o rótulo sem obedecer ao interruptor continua ficando vermelho.
-  const engine = L('lib/kling4TrialPolicy.ts').KLING4_TRIAL_LIVE ? 'Kling 4.0 / Seedance 1.5' : 'Seedance 1.5' /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — selo honesto: o grátis nomeia os dois motores */
+  const engine = motoresDoFilmeGratis(L)
   checa(`FREE_FILM_LABEL = "${fto.FREE_FILM_LABEL}"`, fto.FREE_FILM_LABEL === `free ${S}-second film (${engine})`)
   checa(`marketingPrice: ${mp.SEEDANCE_SHORT_FILM_SECONDS} s e ${mp.SEEDANCE_SHORT_FILM_CREDITS} cr espelham o 15 s`, mp.SEEDANCE_SHORT_FILM_SECONDS === S && mp.SEEDANCE_SHORT_FILM_CREDITS === custo)
   checa('videoReadyFooter: o piso do próximo filme é o custo do 15 s (import, não número)', /^export const NEXT_VIDEO_MIN_CREDITS = SEEDANCE_SHORT_FILM_CREDITS$/m.test(rd('lib/lifecycle/videoReadyFooter.ts')))
@@ -218,16 +235,16 @@ console.log('== 3. varredura do texto público (literais e JSX, sem comentários
   const achados = varre()
   checa(`${FONTES_PUBLICAS.length} fontes públicas sem "free Kineo 1", "two Kineo 1", cota semanal grátis nem filme grátis de 35 s${achados.length ? ' — ' + achados.join(' | ') : ''}`, achados.length === 0)
   const muts = [
-    ['app/pricing/PricingClient.tsx', "outcome: `MiniMax H3 Turbo: ${videosPerMonth('basic', 'cinematic_ai')} AI films", "outcome: `MiniMax H3 Turbo, enough for two Kineo 1 films: ${videosPerMonth('basic', 'cinematic_ai')} AI films"],
+    ['app/pricing/PricingClient.tsx', "outcome: `Standard: ${videosPerMonth('basic', 'cinematic_ai', regra)} AI films", "outcome: `Standard, enough for two Kineo 1 films: ${videosPerMonth('basic', 'cinematic_ai', regra)} AI films"],
     // Revisão da E2b: os dois alvos abaixo mudaram de texto (a negação da cota saiu; o padrão das páginas é o Seedance) —
     // o mutante segue a linha nova, com a mesma frase proibida de antes.
     ['lib/freeTierOffer.ts', "  residual: 'your saved library',", "  residual: '1 free Kineo 1 video every week',"],
-    ['lib/seo/intentPages.ts', "    engineWhy: f.why ?? 'Seedance 1.5 generates a scene for every line of the script.',", "    engineWhy: f.why ?? 'Kineo 1 matches real footage to every line and fits inside the free trial.',"],
+    ['lib/seo/intentPages.ts', "    engineWhy: f.why ?? `${STANDARD_FILM_NAME} generates a scene for every line of the script.`,", "    engineWhy: f.why ?? 'Kineo 1 matches real footage to every line and fits inside the free trial.',"],
     // KINEO-VERDADE-TRIAL-2026-10-05 — âncora re-ancorada: a linha do /ph perdeu a promessa de motores; mesmo mutante (35 s).
     ['app/ph/page.tsx', 'enough for one {FREE_FILM_LABEL} — no card.', 'enough for a free 35-second film — no card.'],
     // Revisão da E2b (texto, achado 8): as paráfrases que passavam verdes, e um arquivo que antes nem era lido.
     ['lib/freeTierOffer.ts', "  planLimitLine: `one ${FREE_FILM_LABEL} with the trial credits`,", "  planLimitLine: `one ${FREE_FILM_LABEL} with the trial credits, then 1 free film every 7 days`,"],
-    ['lib/seo/intentPages.ts', "    engineWhy: f.why ?? 'Seedance 1.5 generates a scene for every line of the script.',", "    engineWhy: f.why ?? 'Kineo 1 matches real footage and costs 0 credits on the trial.',"],
+    ['lib/seo/intentPages.ts', "    engineWhy: f.why ?? `${STANDARD_FILM_NAME} generates a scene for every line of the script.`,", "    engineWhy: f.why ?? 'Kineo 1 matches real footage and costs 0 credits on the trial.',"],
     ['lib/freeTierOffer.ts', "  residual: 'your saved library',", "  residual: 'your saved library (no recurring free films)',"],
     ['components/TrialActiveBanner.tsx', "'use client'", "'use client'\nexport const X = 'Your free Kineo 1 video is waiting'"],
   ]
@@ -304,7 +321,21 @@ console.log('== 5. revisão da E2b: telas logadas com portão, carta da cota e a
   checa(`${reais.length} páginas /for executadas: todas no Seedance 1.5, nenhuma cita o Kineo 1${problemasPaginas(reais).length ? ' — ' + problemasPaginas(reais).slice(0, 5).join(', ') : ''}`, reais.length >= 100 && problemasPaginas(reais).length === 0)
   const pg = rd('app/ai-video-generator/for/[slug]/page.tsx')
   const mapa = pg.match(/const ENGINE_NAME: Record<IntentEngine, string> = \{ fast: '([^']+)', cinematic_ai: '([^']+)' \}/)
-  checa('selo e título da página vêm de ENGINE_NAME[p.engine] e o motor das páginas é "Seedance 1.5"', !!mapa && mapa[2] === 'Seedance 1.5' && pg.includes('{ENGINE_NAME[p.engine]} · {engineCost} credits per 60-second film'))
+  // A oferta usa STANDARD_FILM_NAME (lib/seo/citacoesRotina1711.ts:3–5). Preservar
+  // o mapa histórico dos exemplos e verificar à parte o selo e os dois custos ao vivo.
+  const L = criaLoader()
+  const nome = L('lib/engineLaunch.ts').H3_TURBO_PUBLIC ? 'MiniMax H3 Turbo' : 'Seedance 1.5'
+  const vinculo = (s) => s.includes("import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'") &&
+    s.includes("const OFFER_ENGINE_NAME: Record<IntentEngine, string> = { fast: 'Kineo 1', cinematic_ai: STANDARD_FILM_NAME }") &&
+    s.includes("const offerName = story || textVideo ? 'Standard' : OFFER_ENGINE_NAME[p.engine]") &&
+    s.includes("const engineCost = creditsPerReferenceVideo(p.engine)") &&
+    s.includes("{offerName} · {example ? <>{TRIAL_FREE_FILM_SECONDS} s · {creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)} credits") &&
+    s.includes(': <>{engineCost} credits per 60-second film</>}')
+  checa('mapa histórico dos exemplos continua Seedance 1.5', !!mapa && mapa[2] === 'Seedance 1.5' && pg.includes('on ${ENGINE_NAME[p.engine]}:'))
+  checa('selo público deriva do motor e mostra o preço de cada duração', vinculo(pg) &&
+    L('lib/seo/citacoesRotina1711.ts').STANDARD_FILM_NAME === nome)
+  checa('mutante (nome de venda desligado da oferta) → vermelho', !vinculo(pg.replace('cinematic_ai: STANDARD_FILM_NAME }', "cinematic_ai: 'Kineo 1' }")))
+  checa('mutante (60 s anunciado pelo preço errado) → vermelho', !vinculo(pg.replace('{engineCost} credits per 60-second film', '1 credit per 60-second film')))
   checa('CTA "Make this film free" sem duração cravada (o Studio escolhe a que o saldo paga) e com o motor no vocabulário do Studio', !/duration:\s*'\d+'/.test(pg) && pg.includes("engine: engine === 'cinematic_ai' ? 'seedance' : engine"))
   const mutPadrao = rd('lib/seo/intentPages.ts').replace("  const engine = n.engine ?? 'cinematic_ai'", "  const engine = n.engine ?? 'fast'")
   checa('mutante (padrão das páginas de volta ao Kineo 1) → vermelho', problemasPaginas(paginas(mutPadrao)).length > 0)

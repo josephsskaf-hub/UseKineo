@@ -1,4 +1,4 @@
-import { semIdiomasFormatos2410 } from './test-support/desfaz-idiomas-formatos-2410.mjs' // KINEO-IDIOMAS-FORMATOS-2410 — restore this newer layer before historical contracts; current code has raw guardians.
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 // KINEO-VERSAO-60S-2026-10-13 — guardião da AÇÃO 1 de vendas ("Faça a versão de 60 s deste filme", fundador 13/10).
 // Prova por COMPORTAMENTO (módulo puro executado) e amarrado ao lugar que decide:
 //   (a) o bloco só existe para conta que NÃO paga (has_paid=false + plano lido fora da assinatura) com o filme CURTO do
@@ -16,12 +16,16 @@ import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
-import { execSync } from 'node:child_process'
-import { semClareza1610 } from './test-support/desfaz-checkout-clareza-1610.mjs' // reancorado KINEO-CHECKOUT-CLAREZA-1610 — a garantia única / o prazo de 48 h saem antes, em memória
+import { execFileSync } from 'node:child_process'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const ts = require(join(root, 'node_modules', 'typescript'))
-const rd = (p) => semClareza1610(p, semIdiomasFormatos2410(readFileSync(join(root, p), 'utf8'), p)).replace(/\r\n/g, '\n') // reancorado KINEO-CHECKOUT-CLAREZA-1610
+// A oferta de 60 s foi entregue em 6d84ad264. A tela posterior passou
+// para a versão completa de 35 s. Provas das duas, sem projetar uma na outra.
+const entrega = '6d84ad264e4131b5e3371118271eda372e69bb01'
+const git = (...args) => execFileSync('git', ['--no-pager',...args], { cwd: root, encoding: 'utf8', maxBuffer: 16 << 20 })
+const rd = p => git('show','--no-ext-diff','--no-textconv',entrega + ':' + p).replace(/\r\n/g,'\n')
+const vivo = p => readFileSync(join(root, p), 'utf8').replace(/\r\n/g,'\n')
 
 let passed = 0
 const falhas = []
@@ -183,9 +187,9 @@ ok(!/fetch\(|generate|autoanalyze/i.test(COMP_CODE.replace(/film_ready_60s|FILM6
 const GEN = semComentarios(GEN_SRC, true)
 const iTwin = GEN.indexOf('{!showPostVideoExportChoice && cleanDownloadTwinButton}')
 const iBloco = GEN.indexOf('film60UpsellEligible({')
-const iTop = GEN.indexOf('data-testid="done-download-top"')
+const iExits = GEN.indexOf('<FilmReadyExits ')
 ok(GEN.split('<FilmReady60sUpsell ').length === 2, '(a) o bloco monta UMA vez no filme pronto')
-ok(iTop > 0 && iTwin > iTop && iBloco > iTwin, '(a) depois do download do cabeçalho e do download principal (deliver-first)')
+ok(iTwin > 0 && iBloco > iTwin && iExits > iBloco, '(a) 6d84ad264: depois do download, antes das 3 saídas')
 const chamada = GEN.slice(iBloco, GEN.indexOf('<FilmReady60sUpsell ', iBloco))
 ok(/plan: commercialPlan/.test(chamada) && /hasPaid,/.test(chamada) && /engine: mode === 'cinematic_ai' \? aiEngine : null/.test(chamada)
   && /seconds: duration/.test(chamada) && /delivered: phase === 'done' && Boolean\(finalVideoUrl\)/.test(chamada),
@@ -263,20 +267,51 @@ ok(SERVER_ONLY.length > 50 && ['film_ready_60s_upsell_shown', 'film_ready_60s_up
 const PROIBIDOS = [/^lib\/hollywood\//, /^lib\/compose/, /^app\/api\/generate-video-cinematic\//, /^app\/api\/compose\//, /^lib\/engineWall\.ts$/,
   /^lib\/checkoutPricing\.ts$/, /^lib\/credits\//, /^app\/page\.tsx$/, /^app\/HomePageClient\.tsx$/, /^components\/HomePageClient\.tsx$/,
   /^app\/api\/stripe\/checkout\//, /^lib\/growth\/publicPromoTruth\.ts$/, /^lib\/growth\/buyCreatorOffer\.ts$/]
-let mudados = null
-try {
-  const git = (c) => execSync(c, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-  const h = git('git log -1 --format=%H --grep=KINEO-VERSAO-60S-2026-10-13')
-  mudados = h
-    ? git(`git diff --name-only ${h}^ ${h}`).split('\n')
-    : [...git('git diff --name-only HEAD').split('\n'), ...git('git ls-files --others --exclude-standard').split('\n')]
-} catch { mudados = null }
-if (mudados) {
-  const tocados = mudados.filter(Boolean).filter((f) => PROIBIDOS.some((re) => re.test(f)))
-  ok(tocados.length === 0, '(g) nenhum arquivo do pipeline/preço/home/engineWall mudou' + (tocados.length ? ': ' + tocados.join(', ') : ''))
-} else {
-  console.log('  · (g) sem git disponível: verificação de diff pulada')
+const mudados = git('diff','--no-ext-diff','--no-textconv','--name-only',entrega + '^',entrega).trim().split('\n')
+const tocados = mudados.filter(Boolean).filter(f => PROIBIDOS.some(re => re.test(f)))
+ok(mudados.includes('lib/growth/filmReady60s.ts') && tocados.length === 0, '(g) escopo de 6d84ad264: ' + tocados.join(', '))
+
+// A volta de 60 s antiga ainda deve funcionar sem iniciar geração.
+// A oferta vigente usa o ID do filme pronto, o controle de plano e o
+// checkout de versão completa, após o download no cabeçalho (7c1a27f21).
+const load = createOfflineLoader()
+const legado = load('lib/growth/filmReady60s.ts')
+const atual = load('lib/growth/filmComplete.ts')
+const links = load('lib/growth/filmCompleteCopy.ts')
+const pronto = { plan: 'free', hasPaid: false, quality: 'cinematic_ai', seconds: 15, delivered: true }
+const pode = (over = {}) => legado.film60UpsellEligible({ ...pronto, ...over })
+ok(pode() && pode({ seconds: 17 }) && !pode({ seconds: 35 }) && !pode({ seconds: 60 }) &&
+  !pode({ hasPaid: true }) && !pode({ hasPaid: undefined }) && !pode({ delivered: false }) &&
+  !pode({ plan: 'pro' }) && !pode({ quality: 'cinematic_kling' }), 'hoje: só curta entregue, não pagante identificado')
+ok(vivo('lib/growth/filmReady60sHandoff.ts') === HANDOFF_SRC, 'hoje: leitura e links do bilhete histórico fiéis, byte a byte')
+ok(vivo('app/checkout/success/page.tsx').includes('if (film60Pending && !editorReturn) destination = film60StudioHref()') &&
+  vivo('app/(dashboard)/studio/StudioClient.tsx').includes('readFilm60Handoff(sessionStorage.getItem(FILM60_HANDOFF_KEY), Date.now())'),
+  'hoje: a volta antiga ainda chega ao Studio sem atropelar a edição')
+const g = vivo('app/(dashboard)/generate/GenerateClient.tsx')
+const card = vivo('components/FilmReadyFullVersionUpsell.tsx')
+const hero = vivo('components/library/CinemaHero.tsx')
+const download = g.indexOf('data-testid="done-download-top"')
+const slot = g.indexOf('followUp={<>{readyOfferForFilm(', download)
+const offer = g.indexOf('<FilmReadyFullVersionUpsell ')
+ok(download > 0 && slot > download && offer > slot && offer === g.lastIndexOf('<FilmReadyFullVersionUpsell ') &&
+  hero.indexOf('{naLingua(actions)}') > 0 && hero.indexOf('{followUp}') > hero.indexOf('{naLingua(actions)}'),
+  'hoje: o download no topo é exibido antes da oferta única de versão completa')
+ok(!g.includes('<FilmReady60sUpsell ') && g.includes('Boolean(publicVideoId) && film60UpsellEligible({') &&
+  g.includes("seconds: finalVideoSeconds ?? duration, delivered: phase === 'done' && Boolean(finalVideoUrl)") &&
+  g.includes('fullVersionEligible: legacyFullVersionOfferEligible') && g.includes('fullVersionOfferEligible\n                      ? <FilmReadyFullVersionUpsell videoId={publicVideoId}'),
+  'hoje: o card requer o ID do filme pronto e a verificação de elegibilidade')
+ok(atual.FILM_COMPLETE_TARGET_SECONDS === 35 && atual.filmCompleteOfferTier() === 'starter' &&
+  atual.filmCompleteOfferTier('off') === 'basic' && atual.FILM_READY_CREATOR_PRIMARY_2511 === 'off', 'hoje: versão completa de 35 s, Starter e alternativa Creator')
+for (const [fn, tier] of [[links.filmCompleteCheckoutHref, 'starter'], [links.filmCompleteCreatorHref, 'basic']]) {
+  const url = new URL(fn('fixture-15', 'film_ready'), 'https://fixture.invalid')
+  const q = url.searchParams
+  ok(url.pathname === '/api/film-complete/checkout' && q.get('v') === 'fixture-15' && q.get('surface') === 'film_ready' &&
+    atual.filmCompleteRequestedTier(q.get('plan')) === tier && [...q.keys()].every(k => ['v','plan','surface'].includes(k)),
+    'hoje: checkout ' + tier + ' só recebe o identificador e a escolha')
 }
+ok(card.includes("filmCompleteCheckoutHref(videoId, 'film_ready')") && card.includes("filmCompleteCreatorHref(videoId, 'film_ready')") &&
+  card.includes('href={primaryCheckout}') && card.includes('openFilmCheckout(primaryCheckout)') &&
+  !/\$\s?\d|\b\d+\.\d{2}\b/.test(semComentarios(card,true).replace("setProperty('opacity', '0.65')", '').replace('lineHeight: 1.45', '')), 'hoje: o card encaminha ao checkout da oferta, sem preço digitado')
 
 console.log(`test-versao-60s-1310: ${passed} ok, ${falhas.length} falha(s)`)
 if (falhas.length) process.exit(1)

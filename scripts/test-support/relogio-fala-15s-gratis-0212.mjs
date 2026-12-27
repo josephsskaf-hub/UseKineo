@@ -57,7 +57,10 @@ export async function postarComRelogio(caso, { rotaSrc = null, off = false, muta
   const create = async (req, opts) => {
     const system = req.messages.find((m) => m.role === 'system')?.content ?? ''
     if (!ehEscritor(system)) { modelo.push({ tipo: 'juiz', em: decorrido }); return { choices: [{ message: { content: '{"hook_promises_answer":true,"ends_with_concrete_answer":true}' } }] } }
-    const reescrita = req.n === 3
+    // KINEO-TRES-PARTES-2512 também pede n=3 na escrita inicial e no retry.
+    // Só o pedido da função pedidoDaFala0212 é uma reescrita da fala.
+    const reescrita = /^This film is ONE 15-second shot and this script has \d+ spoken words: read aloud it runs past 15 seconds\. Rewrite the WHOLE script, shorter,/.test(req.messages.at(-1)?.content ?? '')
+    if (reescrita && req.n !== 3) throw new Error('a reescrita precisa solicitar os três candidatos')
     const d = reescrita ? (caso.reescritas ?? [])[novas++] ?? { textos: [] } : (caso.legado ?? [])[legado++] ?? { textos: [caso.original], atraso: 0 }
     const item = { tipo: reescrita ? 'reescrita' : 'legado', em: decorrido, timeout: opts?.timeout ?? null, sinal: !!opts?.signal, pedido: reescrita ? req.messages[req.messages.length - 1]?.content : undefined }
     modelo.push(item)

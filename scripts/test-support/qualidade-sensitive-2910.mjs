@@ -6,7 +6,7 @@ import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
-
+import { createOfflineLoader } from './offline-ts-loader.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const read = p => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const cache = new Map()
@@ -99,9 +99,10 @@ export async function hollywoodDispatch(route, { family = 'hollywood', type = 's
     assert.equal(loops.length, 1, 'unique actual Hollywood dispatch loop')
     dispatchBodies.set(route, compile(`${func(route, 'isTransientSubmitError')}\n${func(route, 'submitToFalWithOneRetry')}\nreturn (async () => { ${loops[0]} })()`))
   }
-  const calls = [], hostCalls = [], context = { submittedPrompts: [], ultimaRecusa: null }
+  const calls = [], hostCalls = [], context = { submittedPrompts: [], planoDasCenas: [], ultimaRecusa: null }
   const plan = { scenes: [{ index: 1, type, prompt: visual, voiceover: type === 'dialogue' ? '' : 'An airline ticket rests on a table.', dialogueLine: type === 'dialogue' ? 'This is the ticket.' : undefined, seconds: 5 }], environmentSheet: '', characterSheet: '', styleSheet: '', stylized: false }
   const globals = {
+    ...loadSensitivePure('lib/cinematic/planoGravado.ts'), hSceneFalInputs: [],
     ...ss, ...loadSensitivePure('lib/cinematic/filmQuality.ts'),
     ...loadSensitivePure('lib/cinematic/filmQualityReference.ts'),
     ...loadSensitivePure('lib/cinematic/sceneTruth.ts'), ...loadSensitivePure('lib/cinematic/visualMode.ts'),
@@ -124,6 +125,11 @@ export async function hollywoodDispatch(route, { family = 'hollywood', type = 's
     submitToFal: async (...args) => { calls.push(args); if (retry && calls.length === 1) throw new SubmitError('fixture transient'); return 'fixture-job' },
   }
   await new Function(...Object.keys(globals), dispatchBodies.get(route))(...Object.values(globals))
+  if (calls.length) {
+    const final = Array.from(calls.at(-1)[0])
+    assert.equal(context.planoDasCenas[0]?.prompt, final.slice(0, 700).join(''), 'telemetria contém o prompt enviado')
+    assert.equal(context.planoDasCenas[0]?.prompt_chars, final.length, 'tamanho em pontos de código')
+  }
   return { calls, hostCalls, recorded: globals.hSubmittedPrompts }
 }
 
@@ -166,7 +172,7 @@ export async function sensitiveMutationChecks(route) {
   await assert.rejects(() => hollywoodSafetyChecks(noSafety), /suffix before every native submit/)
   const noirStory = mutate('isStylizedLook(styleAnchor) ||', "styleAnchor.look !== 'photoreal' ||")
   assert.throws(() => storyModeChecks(noirStory), /look noir/)
-  const noCharacter = mutate('storyMode ? deriveStoryCharacter(prompt) : null', 'storyMode ? null : null')
+  const noCharacter = mutate('storyMode ? fichaDaPessoa(deriveStoryCharacter(prompt), pessoaPedida) : null', 'storyMode ? null : null')
   assert.throws(() => storyModeChecks(noCharacter), /derived character reaches policy/)
   const noPolicy = mutate('character: storyCharacter, aspect:', 'character: null, aspect:')
   assert.throws(() => storyModeChecks(noPolicy), /derived character reaches policy/)
@@ -189,11 +195,13 @@ export function kling4TextSafetyChecks(route, compact = loadSensitivePure('lib/c
   const scene = `${speech} The same main character appears in this scene, consistent design: ${identity}.${noText}`
   const chunks = (src, prompt, approved = false) => {
     const globals = { ...F, ...K, promptCurtoDoFilmeKling4: compact, styleAnchor,
+      ...loadSensitivePure('lib/cinematic/shotFidelity.ts'), manualShots: false, herancaPersonagem0612: null, body: {},
       promptDaCenaKling4: (p, st, i) => loadSensitivePure('lib/cinematic/cenaKling4.ts').promptDaCenaKling4Com(compact, p, st, i), // KINEO-CENA-PEDIDO-3010 — a rota passa pelo invólucro; o adaptador (inclusive o mutante) continua sendo o injetado
       plan: { scenes: [{ prompt, seconds: 15, voiceover: speech }], styleSheet: '' }, eraSuffix: '',
       duration: 15, narration: speech, qualidadeHerdada: null, fichasDaQualidade: () => [],
       ancoraHerdadaDaCena: () => approved ? 'https://example.test/keeper.png' : null }
-    return new Function(...Object.keys(globals), compile(`${declaration(src, 'paidScenes')}\n${declaration(src, 'chunks')}\nreturn chunks`))(...Object.values(globals))
+    const statements = src === baseline ? ['paidScenes','chunks'] : ['directedPaid','paidScenes','chunks']
+    return new Function(...Object.keys(globals), compile(statements.map(name => declaration(src, name)).join('\n') + '\nreturn chunks'))(...Object.values(globals))
   }
   const before = chunks(baseline, scene)[0].input.multi_prompt[0].prompt
   assert(before.includes(noText.trim()), 'main payload carried full no-text direction before the refactor')
@@ -240,11 +248,19 @@ export function kling4TextSafetyChecks(route, compact = loadSensitivePure('lib/c
   // Remove protection from the real helper's return: the old tail-loss must
   // become observable, even though style/identity/action assertions still pass.
   const src = read('lib/cinematic/filmQuality.ts')
-  const currentReturn = 'return `${take(core, coreBudget)}${textProtection} Mouth closed, no speaking.`'
-  assert(src.includes(currentReturn), 'K4 mutation applied to real helper')
-  const mutated = func(src.replace(currentReturn, 'return `${take(core, coreBudget)} Mouth closed, no speaking.`'), 'promptCurtoDoFilmeKling4')
-  const exports = {}
-  new Function('exports', 'NO_READABLE_TEXT_SUFFIX', 'textSafetySuffix', compile(mutated))(exports, S.NO_READABLE_TEXT_SUFFIX, S.textSafetySuffix)
-  const broken = exports.promptCurtoDoFilmeKling4(prepare(scene), styleAnchor)
+  // O compactador tem dois retornos com proteção e depende de outras
+  // funções de filmQuality. Remover a mesma proteção em ambos e carregar
+  // o módulo inteiro no ambiente sem rede. Sem os alvos, falhar.
+  const exits = [
+    "return `${nucleo.trimEnd()} ${textProtection.replace(/^,\\s*/u, '')} Mouth closed, no speaking.`",
+    'return `${nucleo}${textProtection} Mouth closed, no speaking.`',
+  ]
+  let mutated = src
+  for (const target of exits) {
+    assert.equal(mutated.split(target).length, 2, 'retorno único com proteção de texto')
+    mutated = mutated.replace(target, 'return `${nucleo} Mouth closed, no speaking.`')
+  }
+  const change = createOfflineLoader({ source: (p, s) => p === 'lib/cinematic/filmQuality.ts' ? mutated : s })
+  const broken = change('lib/cinematic/filmQuality.ts').promptCurtoDoFilmeKling4(prepare(scene), styleAnchor)
   assert(!/no readable text/i.test(broken), 'old compact return demonstrably loses previously protected tail')
 }

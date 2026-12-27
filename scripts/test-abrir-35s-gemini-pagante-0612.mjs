@@ -6,39 +6,57 @@
 //   4. Casa exata continua via OMNI_MULTIBLOCO_0612 = 'internal' sem regressão (inclusive 60 s e 16:9, 0 H3).
 //   5. Despacho completo nos 4 desfechos:
 //      · 3/3 aceitos → usar_omni, selo 'Gemini Omni Flash 1.2', evento com conta (8), duração, blocos, custo previsto, caiu_no_h3:false;
-//      · 0 aceitos (pagante_35s) → fallback_h3 para o pagante não ficar sem filme, evento com caiu_no_h3:true;
+//      · 0 aceitos (pagante_35s) → fallback_h3 na abertura de 06/12. Hoje, estorno sem H3.
 //      · 2/3 aceitos + 1 falha após 1× retry sem ref no próprio Gemini → estornar_sem_h3 (crédito de volta + erro claro);
 //      · 0 aceitos (casa_internal) → estornar_sem_h3 (preserva SEM-H3-TOTAL-0612).
 //   6. Amarração estática em route.ts (lê isPayingPlan(planVal) no servidor, nunca do cliente; preço intacto; dry_run preview).
-//   7. 10 mutantes reais mortos (10/10).
+//   7. Mutantes independentes para as regras antiga e atual.
 import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const require = createRequire(import.meta.url)
 
-function loadTs(relPath, overrides = {}) {
+// A abertura de 06/12 precede a retirada do H3 dos assinantes e o bloqueio
+// de MiniMax (b7c3087a6). Conservar as contraprovas da antiga reserva, sem
+// ativá-la no código atual ou assumir que o formato do evento ficou igual.
+const abertura = 'ff2807b27c2faa433f7976c25ac7ceba1b099747'
+const pagamento = 'lib/cinematic/omniPagante35s0612.ts'
+const rota = 'app/api/generate-video-cinematic/route.ts'
+const anterior = f => execFileSync('git', ['show', abertura + ':' + f], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+const anteriorPag = anterior(pagamento)
+const anteriorRota = anterior(rota)
+
+// Reutilizar só a saída imutável do compilador para fonte idêntica.
+// Cada leitura de raiz tem um grafo novo, inclusive os mutantes.
+const compiled = new Map()
+function loadTs(relPath, overrides = {}, graph = new Map()) {
   const full = path.join(ROOT, relPath)
+  if (graph.has(full)) return graph.get(full).exports
   const src = overrides[relPath] ?? fs.readFileSync(full, 'utf8')
-  const { outputText } = ts.transpileModule(src, {
+  const key = full + '\0' + src
+  if (!compiled.has(key)) compiled.set(key, ts.transpileModule(src, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
       esModuleInterop: true,
     },
     fileName: full,
-  })
+  }).outputText)
+  const outputText = compiled.get(key)
   const mod = { exports: {} }
+  graph.set(full, mod)
   const customRequire = (spec) => {
     if (spec.startsWith('@/')) {
       const target = spec.slice(2)
       const candidates = [target + '.ts', target + '.tsx', path.join(target, 'index.ts')]
       for (const c of candidates) {
-        if (fs.existsSync(path.join(ROOT, c))) return loadTs(c, overrides)
+        if (fs.existsSync(path.join(ROOT, c))) return loadTs(c, overrides, graph)
       }
     }
     if (spec.startsWith('./') || spec.startsWith('../')) {
@@ -46,7 +64,7 @@ function loadTs(relPath, overrides = {}) {
       const rel = path.relative(ROOT, base).replace(/\\/g, '/')
       const candidates = [rel + '.ts', rel + '.tsx', rel]
       for (const c of candidates) {
-        if (fs.existsSync(path.join(ROOT, c))) return loadTs(c, overrides)
+        if (fs.existsSync(path.join(ROOT, c))) return loadTs(c, overrides, graph)
       }
     }
     return require(spec)
@@ -79,12 +97,13 @@ const BASE_PAGANTE_PUBLIC = {
   modoVoz: 'narrador',
 }
 
-async function runSuite(overrides = {}) {
+async function runSuite(overrides = {}, pag0612 = anteriorPag) {
+  const original = loadTs(pagamento, { [pagamento]: pag0612 })
   const pag = loadTs('lib/cinematic/omniPagante35s0612.ts', overrides)
   const desp = loadTs('lib/cinematic/omniMultiBlocoDespacho0612.ts', overrides)
   const label = loadTs('lib/engineLabel.ts', overrides)
   const mrrSrc = fs.readFileSync(path.join(ROOT, 'app/api/admin/_shared/mrr.ts'), 'utf8')
-  const routeSrc = fs.readFileSync(path.join(ROOT, 'app/api/generate-video-cinematic/route.ts'), 'utf8')
+  const routeSrc = overrides[rota] ?? fs.readFileSync(path.join(ROOT, rota), 'utf8')
 
   const checks = []
   const assert = (name, cond, detail = '') => {
@@ -108,7 +127,9 @@ async function runSuite(overrides = {}) {
     assert(`pagante_${dur}s_admitido`, ok.admitido === true && ok.via === 'pagante_35s')
   }
   const viaPag = pag.resolverViaMultiBloco0612(BASE_PAGANTE_PUBLIC)
-  assert('via_pagante_ativa_com_fallback', viaPag.ativa === true && viaPag.via === 'pagante_35s' && viaPag.modoDespacho === 'public' && viaPag.fallbackH3EmZeroAceitos === true)
+  const viaAntiga = original.resolverViaMultiBloco0612(BASE_PAGANTE_PUBLIC)
+  assert('via_pagante_ativa_com_fallback', viaAntiga.ativa === true && viaAntiga.via === 'pagante_35s' && viaAntiga.modoDespacho === 'public' && viaAntiga.fallbackH3EmZeroAceitos === true)
+  assert('pagante_atual_nao_cai_em_h3', viaPag.ativa === true && viaPag.via === 'pagante_35s' && viaPag.modoDespacho === 'public' && viaPag.fallbackH3EmZeroAceitos === false)
 
   // 4. Trava 1: grátis e trial sem plano pago → BLOQUEADOS
   const gratis = pag.decidirOmniPagante35s0612({ ...BASE_PAGANTE_PUBLIC, paganteAtivo: false })
@@ -195,7 +216,7 @@ async function runSuite(overrides = {}) {
   })
   assert('evento_sucesso_campos_e_privacidade', evOk.conta === 'e92d81bf' && !('email' in evOk) && evOk.duracao === 35 && evOk.blocos_aceitos === 3 && evOk.caiu_no_h3 === false && typeof evOk.custo_previsto_usd === 'number' && evOk.custo_previsto_usd > 0)
 
-  // 12. Despacho ponta-a-ponta — CASO 2: 0 blocos aceitos na via pagante_35s → FALLBACK H3 + evento caiu_no_h3:true
+  // 12. As duas políticas recebem a mesma falha de provedor sem nenhum recibo.
   const zeroDesp = await desp.despacharOmniMultiBloco0612({
     modo: viaPag.modoDespacho,
     casaExata: false,
@@ -214,8 +235,10 @@ async function runSuite(overrides = {}) {
     },
   })
   assert('despacho_zero_aceitos_ok_false', zeroDesp && zeroDesp.ok === false && zeroDesp.idsAceitos.length === 0)
-  const acaoFallback = pag.resolverDesfechoDespachoMultiBloco0612({ via: viaPag, despacho: zeroDesp })
+  const acaoFallback = original.resolverDesfechoDespachoMultiBloco0612({ via: viaAntiga, despacho: zeroDesp })
   assert('pagante_zero_aceitos_cai_h3_com_evento', acaoFallback.acao === 'fallback_h3' && acaoFallback.desfechoEvento === 'fallback_h3_zero_aceitos' && acaoFallback.caiuNoH3 === true && acaoFallback.blocosAceitos === 0)
+  const estornoAtual = pag.resolverDesfechoDespachoMultiBloco0612({ via: viaPag, despacho: zeroDesp })
+  assert('pagante_zero_atual_estorna_sem_h3', estornoAtual.acao === 'estornar_sem_h3' && estornoAtual.desfechoEvento === 'falha_sem_h3' && estornoAtual.caiuNoH3 === false && estornoAtual.blocosAceitos === 0 && estornoAtual.ids.length === 0 && estornoAtual.models.length === 0 && estornoAtual.custoPrevistoUsd === 0)
 
   // 13. Despacho ponta-a-ponta — CASO 3a: 1 bloco dá 422 com ref → 1× retry sem ref no próprio Gemini Omni → recupera!
   let tentativasBloco2 = 0
@@ -267,10 +290,15 @@ async function runSuite(overrides = {}) {
   assert('parcial_falha_tem_2_aceitos', parcialFalha && parcialFalha.ok === false && parcialFalha.idsAceitos.length === 2)
   const acaoParcial = pag.resolverDesfechoDespachoMultiBloco0612({ via: viaPag, despacho: parcialFalha })
   assert('parcial_falha_estorna_sem_h3', acaoParcial.acao === 'estornar_sem_h3' && acaoParcial.ids.length === 0 && acaoParcial.desfechoEvento === 'falha_parcial_estornado' && acaoParcial.caiuNoH3 === false)
+  const parcial0612 = original.resolverDesfechoDespachoMultiBloco0612({ via: viaAntiga, despacho: parcialFalha })
+  assert('parcial_de_06_12_tambem_estorna_sem_h3', parcial0612.acao === 'estornar_sem_h3' && parcial0612.ids.length === 0 && parcial0612.desfechoEvento === 'falha_parcial_estornado' && parcial0612.caiuNoH3 === false)
 
   // 15. Despacho ponta-a-ponta — CASO 4: 0 blocos aceitos na via casa_internal → estorna SEM H3 (preserva SEM-H3-TOTAL-0612)
   const acaoCasaZero = pag.resolverDesfechoDespachoMultiBloco0612({ via: viaCasa60, despacho: zeroDesp })
-  assert('casa_zero_aceitos_nunca_cai_h3', acaoCasaZero.acao === 'estornar_sem_h3' && acaoCasaZero.desfechoEvento === 'falha_casa_sem_h3' && acaoCasaZero.caiuNoH3 === false)
+  const casa0612 = original.resolverViaMultiBloco0612({ ...BASE_PAGANTE_PUBLIC, modo: 'off', casaExata: true, segundosAlvo: 60, aspecto: '16:9' })
+  const acaoCasa0612 = original.resolverDesfechoDespachoMultiBloco0612({ via: casa0612, despacho: zeroDesp })
+  assert('casa_zero_aceitos_nunca_cai_h3', acaoCasa0612.acao === 'estornar_sem_h3' && acaoCasa0612.desfechoEvento === 'falha_casa_sem_h3' && acaoCasa0612.caiuNoH3 === false)
+  assert('casa_atual_zero_sem_h3', acaoCasaZero.acao === 'estornar_sem_h3' && acaoCasaZero.desfechoEvento === 'falha_sem_h3' && acaoCasaZero.caiuNoH3 === false && acaoCasaZero.ids.length === 0)
 
   // 16. Prévia dry_run (só casaExata)
   const dryExt = pag.montarEnsaioOmniPagante35s0612({
@@ -303,7 +331,8 @@ async function runSuite(overrides = {}) {
   // 17. Amarração estática em app/api/generate-video-cinematic/route.ts
   assert('rota_le_isPayingPlan_do_servidor', /isPayingPlan\(planVal\)/.test(routeSrc))
   assert('rota_usa_vozPedida2511', /modoVoz:\s*vozPedida2511\(body\)/.test(routeSrc))
-  assert('rota_cai_submitAllScenes_em_fallback', /despachoMultiBloco0612 && desfechoMultiBloco0612\.acao !== 'fallback_h3'[\s\S]{0,160}:\s*await submitAllScenes\(usedModel\)/.test(routeSrc))
+  assert('rota_cai_submitAllScenes_em_fallback', /despachoMultiBloco0612 && desfechoMultiBloco0612\.acao !== 'fallback_h3'[\s\S]{0,160}:\s*await submitAllScenes\(usedModel\)/.test(anteriorRota))
+  assert('rota_hoje_nao_redespacha_standard_sem_recibo', /: despachoMultiBloco0612\?\.ok\s*\? \{ ids: despachoMultiBloco0612\.ids, models: despachoMultiBloco0612\.models \}\s*: ehStandardMultiBloco0612 \|\| usedModel === SEEDANCE_MODEL \|\| retiredVideoModel\(usedModel\)\s*\? \{ ids: \[\], models: \[\] \}[^\n]*\n\s*: await submitAllScenes\(usedModel\)/.test(routeSrc))
   assert('rota_emite_evento_medicao', /name:\s*OMNI_PAGANTE_35S_EVENTO/.test(routeSrc))
   assert('rota_expoe_dry_run_preview', /omni_multibloco_pagante_35s_0612:\s*ensaioOmniPagante35s0612/.test(routeSrc))
   assert('rota_nao_mexe_no_razao_gratis', !/kling4_trial_films[\s\S]{0,120}OMNI_MULTIBLOCO_PAGANTE_35S_0612/.test(routeSrc))
@@ -354,11 +383,13 @@ const MUTANTS = [
   },
   {
     name: 'M8_sem_fallback_h3_em_zero_aceitos_pagante',
+    historico: true,
     file: 'lib/cinematic/omniPagante35s0612.ts',
     mutate: (s) => s.replace('if (aceitos === 0 && via.fallbackH3EmZeroAceitos)', 'if (false && aceitos === 0 && via.fallbackH3EmZeroAceitos)'),
   },
   {
     name: 'M9_cai_h3_em_falha_parcial',
+    historico: true,
     file: 'lib/cinematic/omniPagante35s0612.ts',
     mutate: (s) => s.replace('if (aceitos === 0 && via.fallbackH3EmZeroAceitos)', 'if (via.fallbackH3EmZeroAceitos)'),
   },
@@ -371,12 +402,27 @@ const MUTANTS = [
         "via: 'casa_internal',\n      modoDespacho: modoCasa,\n      fallbackH3EmZeroAceitos: true,",
       ),
   },
+  {
+    name: 'M11_atual_zero_volta_h3',
+    file: pagamento,
+    mutate: s => s.replace("acao: 'estornar_sem_h3',", "acao: aceitos === 0 ? 'fallback_h3' : 'estornar_sem_h3',"),
+  },
+  {
+    name: 'M12_atual_parcial_volta_h3',
+    file: pagamento,
+    mutate: s => s.replace("acao: 'estornar_sem_h3',", "acao: aceitos > 0 ? 'fallback_h3' : 'estornar_sem_h3',"),
+  },
+  {
+    name: 'M13_atual_perde_trava_de_reenvio',
+    file: rota,
+    mutate: s => s.replace(': ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel)', ': usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel)'),
+  },
 ]
 
 const baseChecks = await runSuite()
 let killed = 0
 for (const m of MUTANTS) {
-  const orig = fs.readFileSync(path.join(ROOT, m.file), 'utf8')
+  const orig = m.historico ? anteriorPag : fs.readFileSync(path.join(ROOT, m.file), 'utf8')
   const mutated = m.mutate(orig)
   if (mutated === orig) {
     console.error(`ERRO: mutante ${m.name} não alterou o arquivo`)
@@ -384,8 +430,10 @@ for (const m of MUTANTS) {
   }
   let failed = false
   try {
-    await runSuite({ [m.file]: mutated })
-  } catch {
+    if (m.historico) await runSuite({}, mutated)
+    else await runSuite({ [m.file]: mutated })
+  } catch (err) {
+    if (!String(err?.message ?? '').startsWith('FALHA [')) throw err
     failed = true
   }
   if (!failed) {

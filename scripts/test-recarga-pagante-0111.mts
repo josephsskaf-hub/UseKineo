@@ -11,8 +11,11 @@ import {
   SUBSCRIBER_OUT_OF_CREDITS_STUDIO_SURFACE,
 } from '../lib/billing/subscriberOutOfCredits'
 import { subscriberUpgradeOffer } from '../lib/billing/subscriberUpgrade'
-import { TIER_CREDITS, TIER_PRICES } from '../lib/checkoutPricing'
-import { canPurchaseCreditTopup } from '../lib/growth/topupEligibility'
+import { TIER_CREDITS, TIER_PRICES, TOPUPS_LIVE, recargaAssinanteMinFilmCredits } from '../lib/checkoutPricing'
+import { canPurchaseCreditTopup, TOPUP_SALES_OPEN } from '../lib/growth/topupEligibility'
+import { RECARGA_ASSINANTE_1111_RELEASE, recargaAssinanteSubscriber, recargaAssinanteEligible,
+  recargaAssinanteMode, recargaAssinanteCheckoutAllowed } from '../lib/billing/recargaAssinante'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { creditCostForDuration } from '../lib/credits/engineCost'
 
 let pass = 0, fail = 0
@@ -33,9 +36,49 @@ console.log('— decisão do empurrão para um Creator ativo')
 const state = { subscribed: true, tier: 'basic', status: 'active' } as any
 const offer = subscriberUpgradeOffer({ state, creditsToday: TIER_CREDITS.pro - TIER_CREDITS.basic, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('basic'), enabled: true })
 ok(offer.kind === 'switch' && offer.to === 'pro' && offer.creditsToday === TIER_CREDITS.pro - TIER_CREDITS.basic, `Creator → Studio, +${TIER_CREDITS.pro - TIER_CREDITS.basic} créditos hoje (só a diferença)`)
-ok(offer.kind === 'switch' && offer.topup === true, 'Creator também vê a recarga avulsa')
+// KINEO-PRECO-MERCADO-0411 (lib/checkoutPricing.ts): em 04/11 saíram os pacotes antigos.
+ok(TOPUPS_LIVE === false && TOPUP_SALES_OPEN === false, 'as duas chaves dos pacotes legados estão fechadas')
+ok(offer.kind === 'switch' && offer.topup === false, 'Creator mantém a troca sem a recarga antiga')
 const studioOffer = subscriberUpgradeOffer({ state: { subscribed: true, tier: 'pro', status: 'active' } as any, creditsToday: null, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('pro'), enabled: true })
-ok(studioOffer.kind === 'topup_only', 'Studio (topo) → só recarga')
+ok(studioOffer.kind === 'none', 'o topo não recebe um pacote que o checkout rejeitaria')
+
+// Reabrir só em memória a chave de elegibilidade para conservar os casos de 01/11.
+{
+  const chave = 'export const TOPUP_SALES_OPEN = false as boolean'
+  const reaberto = createOfflineLoader({ source: (path: string, source: string) => {
+    if (path !== 'lib/growth/topupEligibility.ts') return source
+    if (source.split(chave).length !== 2) throw new Error('alvo da reversão de 01/11 ausente ou ambíguo')
+    return source.replace(chave, 'export const TOPUP_SALES_OPEN = true as boolean')
+  } })('lib/growth/topupEligibility.ts')
+  const offer = subscriberUpgradeOffer({ state, creditsToday: TIER_CREDITS.pro - TIER_CREDITS.basic, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: reaberto.canPurchaseCreditTopup('basic'), enabled: true })
+  ok(offer.kind === 'switch' && offer.to === 'pro' && offer.creditsToday === TIER_CREDITS.pro - TIER_CREDITS.basic, `Creator → Studio, +${TIER_CREDITS.pro - TIER_CREDITS.basic} créditos hoje (só a diferença)`)
+  ok(offer.kind === 'switch' && offer.topup === true, 'Creator também vê a recarga avulsa')
+  const studioOffer = subscriberUpgradeOffer({ state: { subscribed: true, tier: 'pro', status: 'active' } as any, creditsToday: null, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: reaberto.canPurchaseCreditTopup('pro'), enabled: true })
+  ok(studioOffer.kind === 'topup_only', 'Studio (topo) → só recarga')
+  ok(!reaberto.canPurchaseCreditTopup('free'), 'reabrir os pacotes não oferece recarga ao grátis')
+}
+
+// 11/11 e 12/11: oferta exclusiva do assinante, autorizada pelo servidor.
+const release = RECARGA_ASSINANTE_1111_RELEASE, piso = recargaAssinanteMinFilmCredits()
+ok(release === 'public' && piso > 1, 'recarga nova publicada para assinantes e custo mínimo conhecido')
+for (const plan of ['basic', 'pro']) {
+  for (const video_credits of [1, piso]) {
+    const perfil = { plan, stripe_subscription_id: 'sub_offline', video_credits }
+    const eligible = recargaAssinanteSubscriber(perfil)
+    ok(eligible && recargaAssinanteMode({ release, house: false, eligible }) === 'real' &&
+      recargaAssinanteCheckoutAllowed(release, eligible), plan + ' pode recarregar com saldo ' + video_credits)
+    ok(recargaAssinanteEligible(perfil, piso) === (video_credits < piso), 'zeroed só mede se o saldo paga um filme')
+  }
+}
+for (const perfil of [{ plan: 'basic', stripe_subscription_id: '' }, { plan: 'pro_trial', stripe_subscription_id: 'sub_offline' }, { plan: 'free', stripe_subscription_id: 'sub_offline' }]) {
+  const eligible = recargaAssinanteSubscriber(perfil)
+  ok(!eligible && recargaAssinanteMode({ release, house: false, eligible }) === 'hide' &&
+    !recargaAssinanteCheckoutAllowed(release, eligible), perfil.plan + ' sem assinatura paga válida não recebe o pacote')
+}
+const api = rd('app/api/billing/recarga-assinante/route.ts')
+ok(api.includes('const subscriber = recargaAssinanteSubscriber(p)') &&
+  api.includes('recargaAssinanteMode({ release: RECARGA_ASSINANTE_1111_RELEASE, house, eligible: subscriber })') &&
+  api.includes('const button = qa || subscriber'), 'assinatura governa a exibição e o botão, independentemente de zeroed')
 
 console.log('— fiação no /studio')
 const studio = rd('app/(dashboard)/studio/StudioClient.tsx')
@@ -51,6 +94,9 @@ ok(SUBSCRIBER_OUT_OF_CREDITS_STUDIO_SURFACE === 'studio_cockpit_short', 'superf�
 console.log('— telemetria nas paredes do assinante')
 ok(SUBSCRIBER_OUT_OF_CREDITS_SHOWN_EVENT === 'subscriber_out_of_credits_offer_shown' && SUBSCRIBER_OUT_OF_CREDITS_CLICKED_EVENT === 'subscriber_out_of_credits_offer_clicked', 'nomes dos eventos')
 const nudge = rd('components/billing/SubscriberUpgradeNudge.tsx')
+ok(nudge.includes('topupAllowed: canPurchaseCreditTopup(plan)') && nudge.includes('const topupHere = recarga === null && topup &&') &&
+  nudge.includes('const mostrar = visible || recarga !== null || recargaPaid !== null') &&
+  nudge.includes('data-kineo="recarga-assinante-cta"') && nudge.includes('RECARGA_ASSINANTE_API}?surface='), 'o botão atual depende do servidor e não duplica a oferta antiga')
 ok(/onShown\?\.\(/.test(nudge) && /onChoice\?\.\(/.test(nudge), 'SubscriberUpgradeNudge avisa impressão e clique a quem montou')
 ok(/switchPlan\(offer\.to, \{ ref: current\.ref,/.test(nudge) && !/\/api\/stripe\/checkout\?tier=/.test(nudge), 'troca vai pelo change-plan (switchPlan), nunca pelo checkout de assinatura')
 // As paredes que já existiam (studio_clip_402 e o modal do /studio/create) continuam intocadas: elas já gravam

@@ -1,4 +1,6 @@
 // KINEO-RESERVA-H3-0611 — guardião sem rede: a reserva do filme grátis vai de H3 só com as 3 imagens; envio, claim e selo seguem a mesma regra.
+import { historicoH32712, reservaVigente2712 } from './test-support/reserva-h3-2712.mjs'
+await reservaVigente2712()
 import fs from 'node:fs'
 import ts from 'typescript'
 const ler = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
@@ -21,7 +23,9 @@ const mut = await carrega(fonte.replace('shots.every(temImagemDaReserva)', 'shot
 checa('mutante (aceita filme com cena sem imagem) é pego', mut.modeloDaReservaDoTeste([img(1), { prompt: 'p', duration: 7 }, img(3)]) === mut.RESERVA_H3_MODEL)
 const envio = ler('lib/kling4TrialFallback.ts'), claim = ler('lib/cinematic/claim.ts'), rota = ler('app/api/generate-video-cinematic/route.ts'), selo = ler('lib/engineLabel.ts'), status = ler('app/api/compose/status/[renderId]/route.ts'), clip = ler('app/api/cinematic-clip-status/route.ts')
 checa('envio e claim usam a mesma regra', envio.includes('modeloDaReservaDoTeste(shots)') && claim.includes('modeloDaReservaDoTeste(shots)'))
-checa('envio sem repetição', envio.includes('submitKling4TrialH3Fallback') && !/retry/i.test(envio.slice(envio.indexOf('export async function submitKling4TrialH3Fallback'), envio.indexOf('/** Called only'))))
+const envioAntigo = historicoH32712('lib/kling4TrialFallback.ts')
+checa('limites da função de envio histórico encontrados', envioAntigo.indexOf('export async function submitKling4TrialH3Fallback') >= 0 && envioAntigo.indexOf('/** Called only') > envioAntigo.indexOf('export async function submitKling4TrialH3Fallback'))
+checa('histórico 9a54f4987: envio sem repetição', envioAntigo.includes('submitKling4TrialH3Fallback') && !/retry/i.test(envioAntigo.slice(envioAntigo.indexOf('export async function submitKling4TrialH3Fallback'), envioAntigo.indexOf('/** Called only'))))
 checa('imagem aprovada viaja no plano assinado', rota.includes('image_url: kling4ApprovedStills[i]'))
 checa('caminho síncrono sem a trava do grátis; desenho segue no Seedance', rota.includes('h3TurboNoFilmePadrao(user.email) && !desenhoInfantil.ativo ? H3_TURBO_I2V_MODEL : SEEDANCE_I2V_MODEL'))
 checa('Kling 4 entregue mantém o selo', selo.includes("teste.engine_used !== 'seedance15_fallback' && teste.engine_used !== 'seedance15_cap'") && selo.includes('claim.response?.kling4_paid || claim.response?.kling4_trial'))

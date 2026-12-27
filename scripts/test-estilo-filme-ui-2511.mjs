@@ -400,10 +400,16 @@ assert.equal(JSON.parse(interceptPost(runEntry(advancedParams, internal))).look,
 
 const quickstartHref = load('@/lib/growth/chatgptQuickstart').buildChatGptQuickstartHref('finished_script', ordinary)
 const quickstartQuery = parse(quickstartHref)
-const quickstartProps = await entryProps(STUDIO, external, quickstartQuery, null, {}, {real: true})
+// TELA-ANTIGA-SAI-2412: a chegada comum vai à tela nova, sem perder campanha, idioma, texto, duração ou escolha.
+for (const q of [quickstartQuery, {...quickstartQuery,look:'animated3d'}]) {
+  const arrived = await entryProps(STUDIO, external, q, null, {}, {real:true})
+  assert.equal(arrived.__redirect, '/create/film?' + new URLSearchParams(q))
+}
+const advancedQuickstart = { ...quickstartQuery, avancado: '1' }
+const quickstartProps = await entryProps(STUDIO, external, advancedQuickstart, null, {}, {real: true})
 assert.equal(quickstartProps.publicQuickstartLook, true)
 assert.equal(quickstartProps.initialFilmLook, undefined)
-assert.equal((await entryProps(STUDIO, external, {...quickstartQuery, look:'animated3d'}, null, {}, {real: true})).initialFilmLook, 'animated3d')
+assert.equal((await entryProps(STUDIO, external, {...advancedQuickstart, look:'animated3d'}, null, {}, {real: true})).initialFilmLook, 'animated3d')
 assert.equal((await entryProps(STUDIO, external, {...quickstartQuery, look:'wrong'}, null, {}, {real: true})).initialFilmLook, undefined)
 assert.equal((await entryProps(STUDIO, external, {...quickstartQuery, chatgpt_quickstart:['idea','finished_script']}, null, {}, {real: true})).publicQuickstartLook, false)
 const offPublic = { 'lib/create/publicEditorRelease.ts': 'export const PUBLIC_CREATE_EDITORS = false' }
@@ -484,8 +490,9 @@ assert.equal(fromEmptyPreview.initialFilmLook, 'animated3d', 'sem prévia pronta
 // medidas acima (estilo, ideia, liberação por conta) — nenhuma consulta some no caminho.
 const { filmParamsSupported } = loader({}, {})('lib/create/entry')
 const destinos = { vai: 0, fica: 0 }
-for (const q of [{}, { prompt: cartoon, look: 'anime' }, publicResume, publicFallback, resume, parse(voltaParaCaixa(cartoon, previewQuery.look))]) {
-  const vai = q.avancado === undefined && filmParamsSupported(q, { arrival: true })
+for (const q of [{}, { prompt: ordinary, avancado: '1' }, { prompt: cartoon, look: 'anime' }, publicResume, publicFallback, resume, parse(voltaParaCaixa(cartoon, previewQuery.look))]) {
+  const { chegadaNaTelaNova } = loader({}, {})('lib/create/chegadaNaTelaNova2412')
+  const vai = q.avancado === undefined && filmParamsSupported(chegadaNaTelaNova(q).limpos, { arrival: true })
   for (const email of [internal, external, null]) {
     const real = await entryProps(STUDIO, email, q, null, {}, { real: true })
     if (vai) {

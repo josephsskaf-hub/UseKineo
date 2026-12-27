@@ -11,6 +11,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 
 const require = createRequire(import.meta.url)
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -22,6 +24,7 @@ const F = {
   client: 'app/(dashboard)/generate/GenerateClient.tsx',
   studio: 'app/(dashboard)/studio/StudioClient.tsx',
   pricing: 'components/Kling4PaidNotice.tsx',
+  publicFilm: 'lib/create/publicFilmControls1112.ts',
 }
 let pass = 0
 let fail = 0
@@ -88,16 +91,48 @@ function checa(over = {}) {
   req(/refusal_auto_fixed/.test(efeito) && /aplicarConsertoDaRecusa\(consertoAuto\)/.test(efeito), 'B registra refusal_auto_fixed e usa o MESMO conserto do botão')
   req(/const consertoAutoRef = useRef<\{ feitos: number; chaves: Set<string> \}>/.test(cli), 'B o contador vive num ref (sobrevive a re-render, zera por carga)')
 
-  // (C)
-  req(/s25Ok=\{s25Ok && !\(s25Liberado !== true && filmsDelivered === 0\)\}/.test(cli), 'C Generate: o 2.5 trancado some só para conta sem filme')
+  // (C) Desde 11/12 o seletor público não inclui 2.5 em nenhuma conta.
+  // Abaixo do teste atual, o recibo de 03/11 mantém a prova anterior do selo.
+  const publicFilm = (over[F.publicFilm] ?? read(F.publicFilm)).replace(/^\s*\/\/.*$/gm, '')
+  req(/export function isPublicFilmEngine\([^)]*\)[^{]*\{\s*return engine === 'seedance' \|\| engine === 'hollywood'\s*\}/.test(publicFilm), 'C o 2.5 não pode ser um motor público')
+  req(!/\bs25Ok\s*=|\bkey:\s*['"]s25['"]|trackEvent\(S25_PAID_SHOWN_EVENT/.test(cli) && cli.includes("if (mode === 'cinematic_ai' && !isPublicFilmEngine(aiEngine)) {"), 'C Generate: sem botão ou impressão de 2.5 e sem gerar motor retirado')
   req(/primeiroFilme=\{filmsDelivered === 0 && !hasPaid\}/.test(cli) && /\{!primeiroFilme && <Kling4PaidNotice surface="generate"/.test(cli), 'C Generate: aviso do Kling 4 some só para conta sem filme e sem pagar')
   const st = over[F.studio] ?? read(F.studio)
-  req(/const s25SomeNoPrimeiroFilme = firstFilmHistoryEmpty && s25Liberado !== true/.test(st) && /\(e\.key !== 's25' \|\| \(internal && !s25SomeNoPrimeiroFilme\)\)/.test(st), 'C Studio: o card trancado do 2.5 some do seletor para conta sem filme')
-  req(/s25SomeNoPrimeiroFilme \/\* KINEO-MURO-PRIMEIRO-FILME-0311 \*\/ \|\| s25SeloVistoRef\.current/.test(st), 'C Studio: a impressão do selo não conta quem não viu o selo')
+  req(st.includes('{ENGINES.filter((e) => isPublicFilmEngine(e.key) && (!episodeHandoff') && st.includes('if (limit.over || duration > MAX_NEW_FILM_SECONDS || !isPublicFilmEngine(engine)) return'), 'C Studio: nem o seletor nem Generate expõem 2.5')
+  req(!/s25SeloVistoRef|trackEvent\(S25_PAID_SHOWN_EVENT/.test(st), 'C Studio: nenhuma impressão do selo retirado')
   req(/const semOfertaAntesDoFilme = \(firstFilmHistoryEmpty \|\| !historicoLido\) && contaPaga !== true/.test(st) && /\{!semOfertaAntesDoFilme && <Kling4PaidNotice surface="studio"/.test(st), 'C Studio: aviso do Kling 4 some só para conta sem filme e sem pagar')
   req(!/primeiroFilme|semOfertaAntesDoFilme/.test(over[F.pricing] ?? read(F.pricing)), 'C o componente do aviso não muda (preços/anúncios seguem mostrando)')
   return erros
 }
+
+// Restaura apenas em memória as telas da decisão de 03/11 com os dois
+// hashes do recibo. Um trecho ausente, ambíguo ou extra interrompe a prova.
+const receipt = JSON.parse(read('scripts/test-support/desfaz-muro-primeiro-filme-0311-fontes.json'))
+function historical(file) {
+  const part = receipt.scope[file]
+  const sha = s => createHash('sha256').update(s).digest('hex')
+  let src = execFileSync('git', ['show', receipt.base + ':' + file], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+  if (sha(src) !== part.beforeSha256) throw Error('base de 03/11 divergente ' + file)
+  for (const { before, after } of part.hunks) {
+    if (!before || src.split(before).length !== 2) throw Error('trecho de 03/11 ambíguo ou ausente ' + file)
+    src = src.replace(before, () => after)
+  }
+  if (sha(src) !== part.afterSha256) throw Error('resultado de 03/11 divergente ' + file)
+  return src
+}
+function legacyS25(cli, st) {
+  const erros = []
+  const req = (c, m) => { if (!c) erros.push(m) }
+  req(/s25Ok=\{s25Ok && !\(s25Liberado !== true && filmsDelivered === 0\)\}/.test(cli), 'C Generate: o 2.5 trancado some só para conta sem filme')
+  req(/const s25SomeNoPrimeiroFilme = firstFilmHistoryEmpty && s25Liberado !== true/.test(st) && /\(e\.key !== 's25' \|\| \(internal && !s25SomeNoPrimeiroFilme\)\)/.test(st), 'C Studio: o card trancado do 2.5 some do seletor para conta sem filme')
+  req(/s25SomeNoPrimeiroFilme \/\* KINEO-MURO-PRIMEIRO-FILME-0311 \*\/ \|\| s25SeloVistoRef\.current/.test(st), 'C Studio: a impressão do selo não conta quem não viu o selo')
+  return erros
+}
+const oldCli = historical(F.client), oldStudio = historical(F.studio)
+const oldErrors = legacyS25(oldCli, oldStudio)
+ok(oldErrors.length === 0, '03/11: selo antes da retirada ' + oldErrors.join(' · '))
+const hidden = oldCli.replace('s25Ok={s25Ok && !(s25Liberado !== true && filmsDelivered === 0)}', 's25Ok={false}')
+ok(hidden !== oldCli && legacyS25(hidden, oldStudio).length > 0, 'mutante de 03/11: 2.5 some para todo mundo')
 
 const base = checa()
 ok(base.length === 0, `todas as provas verdes (${base.length} erro(s))${base.length ? ': ' + base.join(' · ') : ''}`)
@@ -110,7 +145,9 @@ const MUTANTES = [
   ['retry_later entra no automático', { [F.lib]: lib.replace("if (!b || b.fix.code === 'retry_later') continue", 'if (!b) continue') }],
   ['dispara para quem já tem filme', { [F.client]: cli.replace('const consertoAuto = filmsDelivered === 0 && recusaBotoes', 'const consertoAuto = recusaBotoes') }],
   ['sem teto por carga', { [F.client]: cli.replace('consertoAutoRef.current.feitos >= 2 || ', '') }],
-  ['2.5 some para todo mundo', { [F.client]: cli.replace('s25Ok={s25Ok && !(s25Liberado !== true && filmsDelivered === 0)}', 's25Ok={false}') }],
+  ['2.5 volta ao filtro público', { [F.publicFilm]: read(F.publicFilm).replace("return engine === 'seedance'", "return engine === 's25' || engine === 'seedance'") }],
+  ['Studio volta a expor o card', { [F.studio]: st.replace('{ENGINES.filter((e) => isPublicFilmEngine(e.key) && (!episodeHandoff', '{ENGINES.filter((e) => (!episodeHandoff') }],
+  ['impressão do selo sem card', { [F.studio]: st + "\nvoid trackEvent(S25_PAID_SHOWN_EVENT, { surface: 'studio' })\n" }],
   ['aviso do Kling 4 volta no Studio', { [F.studio]: st.replace('{!semOfertaAntesDoFilme && <Kling4PaidNotice surface="studio" availability={kling4Availability} />}', '<Kling4PaidNotice surface="studio" availability={kling4Availability} />') }],
 ]
 for (const [nome, over] of MUTANTES) {

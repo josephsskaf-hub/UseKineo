@@ -68,10 +68,12 @@ const L = await import('../lib/filaQuedaFal')
 let pass = 0, fail = 0
 const ok = (c: unknown, m: string) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++; console.log('  FALHA', m) } }
 const rd = (p: string) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
-const BASE = '124824492'
-const ANTERIOR = 'e1edb2c36'
-const REV5 = '583bb7387'
-const REV6 = 'fab79145c'
+// A regravação do histórico mudou os nomes dos commits, preservando os
+// dois blobs de cada revisão. Estes ancestrais têm os OIDs conferidos abaixo.
+const BASE = 'b760f1e8dc4bf51ebe8fe68bad8d6b8253bd9d6d' // par de blobs original de 124824492
+const ANTERIOR = '911aa926da37a60dcae1f83ce97c2127bd86903d' // par de blobs original de e1edb2c36
+const REV5 = '81fbc5ec12a37c8b9b3901a09e271d81bf614a7c' // par de blobs original de 583bb7387
+const REV6 = 'e181d31bb3e4f0ee41171d6a642623faefa6cacb' // par de blobs original de fab79145c
 const FUNDADOR = 'josephsskaf@gmail.com'
 const ROTA = 'app/api/cron/resume-parked-renders/route.ts'
 const LIB = 'lib/filaQuedaFal.ts'
@@ -280,6 +282,17 @@ let atual: Get
 const rotaAtual = rd(ROTA)
 const libAtual = troca(rd(LIB), "export const RETOMADA_ESPACADA_2511: ModoRetomadaEspacada2511 = 'on'", "export const RETOMADA_ESPACADA_2511: ModoRetomadaEspacada2511 = 'off'", 'cadencia_off')
 const git = (a: string[]) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 26 }).replace(/\r\n/g, '\n')
+// Prova a identidade dos oito arquivos antes de importar até a primeira referência.
+// Nem arquivo alternativo nem código de HEAD pode substituir a contraprova.
+for (const [rev, expectedRoute, expectedLib] of [
+  [BASE, '04e36ea3f6658300f632a6a8e3ad39294c3e5989', '21f0ec682c72827e4ab614832b946723ccf4ad88'],
+  [ANTERIOR, 'e145821344e612b176d5babdad5171fb4f740d2f', 'f681846e4445e3e0777b3ad904a65bef887bb441'],
+  [REV5, 'd94362c28cc717c973f347b8c893dd6fc13dfe7b', 'b42decc71f4a35e262b9b52c31c679abf5e7ad9c'],
+  [REV6, '0d3b2afb666586ef92f9541a5cb11e7134262936', '3f58c3e657b4eb6cc74800384ba5cd8e49302dd5'],
+] as const) {
+  const ids = git(['rev-parse', `${rev}:${ROTA}`, `${rev}:${LIB}`]).trim().split('\n')
+  if (ids.length !== 2 || ids[0] !== expectedRoute || ids[1] !== expectedLib) throw new Error('Par histórico da retomada divergente: ' + rev)
+}
 let base: Get, anterior: Get, rev5: Get, rev6: Get, semEspera: Get, filtroVelho: Get, quatroCentosCego: Get, settledCego: Get, adotaVivo: Get, reabreVivo: Get
 try {
   atual = await rotaDe('atual', rotaAtual, libAtual) // KINEO-RETOMADA-SEM-RAJADA-2511 — a rota atual com a cadência 'off'

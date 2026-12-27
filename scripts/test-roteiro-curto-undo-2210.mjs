@@ -1,17 +1,13 @@
 // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — reproducible proof of the exact legacy-only in-memory adapter.
-// Reads the actual existing candidate files and adapter with readFileSync; git show supplies the immutable base.
+// The original candidate and base are immutable Git objects. The adapter and current UI are read from disk.
 // No disk mutation, network, SDK, environment files, engineWall or homeVideoCuration are read.
 import fs from 'node:fs'
-import { semAfiliado50_2610 } from './test-support/desfaz-afiliado50-2610.mjs'
-import { semEmAlta2610 } from './test-support/desfaz-em-alta-2610.mjs' // KINEO-EM-ALTA-2610 — a vitrine dos Clipes mexeu no guardião do filme rápido; sai antes, em memória
-import { semCompraClareza2610 } from './test-support/desfaz-compra-clareza-2610.mjs' // COMPRA-CLAREZA-2610
-import { semAdminLeve2310 } from './test-support/desfaz-admin-leve-2310.mjs' // KINEO-ADMIN-LEVE-2310 — remove only the exact later admin delta before historical source integrity checks.
-import { semPaginasIaClaras2110 } from './test-support/desfaz-paginas-ia-claras-2110.mjs' // KINEO-PAGINAS-IA-CLARAS-2110 [TRAVA 8.2 — vai do fundador 21/10 "a preta está muito longe do que é o site"]
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { semRoteiroCurto2210 as adapterWithLaterLayers } from './test-support/desfaz-roteiro-curto-2210.mjs'
 import path from 'node:path'
 import vm from 'node:vm'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { semAdsCena95PlanFailed2110 } from './test-support/desfaz-ads-cena-95-plan-failed-2110.mjs' // KINEO-ADS-CENA-95-PLAN-FAILED-2110
 
 const argument = process.argv.find((arg) => arg.startsWith('--root='))?.slice('--root='.length)
 const ROOT = path.resolve(argument || process.env.TEST_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'))
@@ -60,8 +56,30 @@ const SCOPE = {
   "scripts/test-support/desfaz-filmes-f1-virgula-1910.mjs": 2,
   "scripts/test-verbatim-intocavel-2010.mjs": 1
 }
-const affiliateRaw = file => { const source=semEmAlta2610(fs.readFileSync(path.join(ROOT,file),'utf8'),file), projected=semAfiliado50_2610(file,source); return source.includes('\r\n')?projected.replace(/\n/g,'\r\n'):projected } // KINEO-EM-ALTA-2610
-const read = (file) => semAdminLeve2310(semPaginasIaClaras2110(semCompraClareza2610(affiliateRaw(file), file), file), file) // COMPRA-CLAREZA-2610 — exact presentation layer first; preserve every historical comparison and mutant.
+const RELEASE = 'b7bd5e738094d68cab78667cda1130084e5a55e6'
+const at = file => execFileSync('git', ['--no-pager', 'show', '--no-ext-diff', '--no-textconv', RELEASE + ':' + file],
+  { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 << 20, windowsHide: true })
+const current = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n')
+// Only the imports/calls of the five later adapters differ from b7bd5e738.
+// Check every pair once. Unknown edits anywhere else fail the byte comparison.
+function ownAdapter() {
+  let source = current(HELPER)
+  for (const [fn, file] of [
+    ['semK4Sempre0511', 'desfaz-k4-sempre-0511'],
+    ['semConsertos2710', 'desfaz-consertos-2710'],
+    ['semAdminLeve2310', 'desfaz-admin-leve-2310'],
+    ['semCompraClareza2610', 'desfaz-compra-clareza-2610'],
+    ['semAdsCena95PlanFailed2110', 'desfaz-ads-cena-95-plan-failed-2110'],
+  ]) {
+    for (const prefix of [`import { ${fn} } from './${file}.mjs'`, `  source = ${fn}(source, file)`]) {
+      const lines = source.split('\n').filter(line => line === prefix || line.startsWith(prefix + ' //'))
+      if (lines.length !== 1) throw Error('missing or repeated adapter layer: ' + fn)
+      source = source.replace(lines[0] + '\n', '')
+    }
+  }
+  if (source !== at(HELPER)) throw Error('unknown change to original adapter implementation, scope or hunks')
+  return source
+}
 const unavailable = () => { throw new Error('Offline adapter proof forbids external operations') }
 let passed = 0
 function assert(condition, message) { if (!condition) throw new Error(message); passed++ }
@@ -74,9 +92,8 @@ function rejects(run, message) {
 try {
   // Execute the adapter actually on disk. Its private hunk data stays private in production;
   // this VM-only observation avoids adding a new public export solely for this proof.
-  const context = vm.createContext({ fetch: unavailable, require: unavailable, setTimeout: unavailable, semCompraClareza2610 })
-  const helper = semAdsCena95PlanFailed2110(read(HELPER), HELPER) // KINEO-ADS-CENA-95-PLAN-FAILED-2110 — executar o helper Roteiro exato antes da VM.
-  const executableHelper = helper.replace(/^import \{ semCompraClareza2610 \} from [^\n]+\n/m, '') // COMPRA-CLAREZA-2610 — inject the real imported pure function into the bounded VM.
+  const context = vm.createContext({ fetch: unavailable, require: unavailable, setTimeout: unavailable })
+  const executableHelper = ownAdapter()
   vm.runInContext(executableHelper.replace(/^export\s+/gm, '') + '\nglobalThis.proof = { undo: semRoteiroCurto2210, hunks: HUNKS }', context, { timeout: 3000, filename: HELPER })
   const { undo, hunks } = context.proof
   const actualScope = Object.fromEntries(Object.entries(hunks).map(([file, changes]) => [file, changes.length]))
@@ -84,7 +101,7 @@ try {
     'Adapter scope must be exactly the 40 existing task sources/131 hunks; unrelated sources must survive')
 
   for (const [file, changes] of Object.entries(hunks)) {
-    const candidate = semAdsCena95PlanFailed2110(read(file), file) // KINEO-ADS-CENA-95-PLAN-FAILED-2110 — manter os725 checks e seus mutantes originais.
+    const candidate = at(file)
     const base = execFileSync('git', ['show', BASE + ':' + file], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, windowsHide: true })
     const eol = candidate.includes('\r\n') ? '\r\n' : '\n'
     const candidateLf = candidate.replace(/\r\n/g, '\n')
@@ -135,6 +152,20 @@ try {
     console.log('PASS ' + file + ': exact roundtrip, base/CRLF/Windows, outside mutation preserved; ' + changes.length + ' hunks mutation/missing/duplicate rejected')
   }
   if (passed !== 725) throw new Error('Proof changed scope: expected 725 checks, found ' + passed)
+  // Exercise today's full chain independently on a real original fixture.
+  const sample = 'scripts/test-failure-screen-40.mjs'
+  const original = execFileSync('git', ['--no-pager', 'show', '--no-ext-diff', '--no-textconv', BASE + ':' + sample], { cwd: ROOT, encoding: 'utf8' })
+  if (adapterWithLaterLayers(at(sample), sample) !== original) throw Error('full adapter chain failed historical fixture')
+  const generate = current('app/(dashboard)/generate/GenerateClient.tsx')
+  if (!generate.includes("setPhase('script_completion')") ||
+      !generate.includes("phase === 'script_completion' && scriptTooShort && (") ||
+      !generate.includes("phase !== 'failed' || qualityFailure || scriptTooShort ? null")) throw Error('short narration left neutral review')
+  const studio = current('app/(dashboard)/studio/StudioClient.tsx')
+  if (!studio.includes('const linkOnlyInput = isStandaloneHttpUrl(prompt)')) throw Error('standalone link check missing from Studio')
+  const { isNarrationCompletionEvent } = createOfflineLoader()('lib/admin/narrationCompletion.ts')
+  if (!isNarrationCompletionEvent({ name: 'script_completion_offered' }) ||
+      !isNarrationCompletionEvent({ name: 'generate_failed', metadata: { reason: 'narration_too_short' } }) ||
+      isNarrationCompletionEvent({ name: 'generate_failed', metadata: { reason: 'backend_error' } })) throw Error('current neutral-event classification failed')
   console.log('KINEO-ROTEIRO-CURTO-UNDO-2210: ' + passed + ' passed, 0 failed.')
 } catch (e) {
   console.error('FAIL ' + e.message)

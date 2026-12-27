@@ -36,7 +36,9 @@
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { semFilmeGratisComeca0211 } from './test-support/desfaz-filme-gratis-comeca-0211.mjs' // KINEO-FILME-GRATIS-COMECA-0211 — [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]: a camada mais nova (GenerateClient: o clique do filme grátis começa o filme) sai primeiro, pelo recibo exato
 import { semK4NarracaoCabe0111 } from './test-support/desfaz-k4-narracao-cabe-0111.mjs' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — a camada mais nova (GenerateClient: selo honesto do filme grátis) sai antes da do sem-início-automático
-import { semSemInicioAutomatico0211 } from './test-support/desfaz-sem-inicio-automatico-0211.mjs' // KINEO-SEM-INICIO-AUTOMATICO-0211 — [TRAVA 8.2 — aval permanente do fundador (proteção do cliente) 02/11]: a camada mais nova (02/11: o resume não dispara mais sozinho) sai primeiro, pelo recibo exato
+import { SEM_INICIO_AUTOMATICO_0211, semSemInicioAutomatico0211 } from './test-support/desfaz-sem-inicio-automatico-0211.mjs' // KINEO-SEM-INICIO-AUTOMATICO-0211 — [TRAVA 8.2 — aval permanente do fundador (proteção do cliente) 02/11]: a camada mais nova (02/11: o resume não dispara mais sozinho) sai primeiro, pelo recibo exato
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -74,7 +76,7 @@ function loadModule(rel) {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
   }).outputText
   const requireLocal = name => {
-    if (rel === MODULO && name === '@/lib/cinematic/characterVoiceAvailable') return createOfflineLoader()(name)
+    if (rel === MODULO && ['@/lib/cinematic/characterVoiceAvailable', '@/lib/aspect', '@/lib/textLanguage'].includes(name)) return createOfflineLoader()(name)
     if (rel === MODULO && name === '@/lib/cinematic/filmVoice2511') return loadModule('lib/cinematic/filmVoice2511.ts')
     throw new Error('import inesperado: ' + name)
   }
@@ -214,12 +216,18 @@ check('(16) a restauracao so escreve o que EXISTE no rascunho (nulo nao vira chu
 
 // ═══ 6. O DISPARO PERGUNTA AO MESMO CAIXA (o defeito 3) ══════════════════════
 
-const iAuto = generateBody.indexOf('card_entry_resume_autostart')
-const disparo = generateBody.slice(
-  generateBody.lastIndexOf('useEffect', iAuto),
-  generateBody.indexOf('}, [credits, prompt', iAuto),
+// A decisão de 02/11 retirou o disparo automático. A prova original continua
+// no arquivo exato que o recibo substituiu. A de hoje exige a confirmação.
+const receipt = SEM_INICIO_AUTOMATICO_0211
+const before = execFileSync('git', ['show', receipt.base + ':' + GENERATE], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+if (createHash('sha256').update(before).digest('hex') !== receipt.scope[GENERATE].beforeSha256) throw Error('Generate anterior a 02/11 difere do recibo')
+const anterior = semComentarios(before)
+const iAuto = anterior.indexOf('card_entry_resume_autostart')
+const disparo = anterior.slice(
+  anterior.lastIndexOf('useEffect', iAuto),
+  anterior.indexOf('}, [credits, prompt', iAuto),
 )
-assert.ok(disparo.length > 200 && disparo.length < 2500, 'nao recortei o efeito de DISPARO')
+assert.ok(disparo.length > 200 && disparo.length < 2500, 'nao recortei o efeito de DISPARO anterior a 02/11')
 
 check('(17) o disparo consulta `outOfCredits()` — a funcao que o botao consulta', () => {
   assert.match(disparo, /if\s*\(\s*outOfCredits\(\)\s*\)/, 'o disparo nao pergunta ao caixa')
@@ -254,6 +262,28 @@ check('(21) o evento de disparo diz COM QUE MOTOR o filme comecou', () => {
   assert.match(evento, /engine:\s*aiEngine/, 'sem o motor no evento a leitura futura nao tem denominador')
 })
 
+check('hoje: o saldo restaurado não autoriza gerar, apagar o texto ou anunciar início', () => {
+  const actual = semComentarios(fs.readFileSync(path.join(root, GENERATE), 'utf8'))
+  const restoreAt = actual.indexOf('const draft = readCardEntryDraft(')
+  const clickAt = actual.indexOf('function confirmarPedidoRestaurado()')
+  assert.ok(restoreAt > 0 && clickAt > restoreAt)
+  const restore = actual.slice(restoreAt, clickAt)
+  assert.match(restore, /setResumeAguardandoClique\(draft\.fresh\)/)
+  assert.match(restore, /if \(credits === null\) return[\s\S]*?if \(outOfCredits\(\)\) \{[\s\S]*?card_entry_resume_blocked/)
+  assert.doesNotMatch(restore, /handleGenerate|confirmarPedidoRestaurado\(|removeItem\(|credits\s*<=\s*0/)
+  assert.doesNotMatch(actual, /card_entry_resume_autostart/)
+  assert.match(actual, /onClick=\{\(\) => confirmarPedidoRestaurado\(\)\}/)
+  const click = actual.slice(clickAt, actual.indexOf('\n  }', clickAt))
+  assert.match(click, /if \(qualityFailureRef\.current \|\| wallV1PackSyncing \|\| outOfCredits\(\)\) \{[\s\S]*?card_entry_resume_blocked[\s\S]*?handleGenerateGuarded\(\)[^\n]*\n\s*return\s*\}[\s\S]*?resumeCliqueRef\.current = clique[\s\S]*?void handleGenerate\(\)/)
+  assert.doesNotMatch(click, /removeItem\(/)
+})
+
+check('hoje: a volta preserva 35 segundos e não restitui o texto de outra conta', () => {
+  const own = gravar({ ownerId: 'test-owner-a', duration: 35 })
+  assert.equal(M.readCardEntryDraft(own, AGORA, 'test-owner-a', true).duration, 35)
+  assert.equal(M.readCardEntryDraft(own, AGORA, 'test-owner-b', true), null)
+  assert.equal(M.readCardEntryDraft(own, AGORA, null, true), null)
+})
 // ═══ 7. UMA CHAVE SÓ NA CASA ════════════════════════════════════════════════
 
 check('(22) o /checkout/success le a chave do modulo, nao um literal proprio', () => {
@@ -266,4 +296,4 @@ check('(23) o literal da chave nao sobrevive em nenhuma das duas telas', () => {
   }
 })
 
-console.log('\n' + checks + ' verificacoes OK — o primeiro minuto pago entrega o filme que a pessoa comprou.')
+console.log('\n' + checks + ' verificacoes OK — a escolha sobrevive ao checkout e aguarda confirmação.')

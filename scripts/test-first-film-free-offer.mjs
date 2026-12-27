@@ -16,7 +16,9 @@
 // Le os arquivos REAIS. Nao ha mock: o valor deste teste e provar que o codigo
 // em producao tem estas propriedades, nao que uma copia delas passa.
 // ═══════════════════════════════════════════════════════════════════════════
-import { semFilmeGratisComeca0211 } from './test-support/desfaz-filme-gratis-comeca-0211.mjs' // KINEO-FILME-GRATIS-COMECA-0211 — [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]: a camada mais nova (GenerateClient: o clique do filme grátis começa o filme) sai primeiro, pelo recibo exato
+import { FILME_GRATIS_COMECA_0211, semFilmeGratisComeca0211 } from './test-support/desfaz-filme-gratis-comeca-0211.mjs' // KINEO-FILME-GRATIS-COMECA-0211 — [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]: a camada mais nova (GenerateClient: o clique do filme grátis começa o filme) sai primeiro, pelo recibo exato
+import { createHash } from 'node:crypto'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
@@ -128,7 +130,7 @@ checa(
 )
 checa('modal: o botao existe e chama o handler', /onClick=\{onFirstFilmFree\}/.test(GEN))
 
-// ── 5. O CLIQUE NAO GERA NADA E NAO MUDA PRECO ──────────────────────────────
+// ── 5. Até 02/11 o clique selecionava o motor. Agora arma uma única análise, sem checkout.
 // The callback now serves both legacy-free and included-trial films. Parse its
 // entire real body, rather than cutting off the close/selection after 700 chars.
 checa('call site: handler existe', !!freeHandler && ts.isArrowFunction(freeHandler))
@@ -136,31 +138,65 @@ const handler = freeHandler?.body.getText(ast) ?? ''
 checa('handler: fecha a caixa', /setShowUpgradeModal\(false\)/.test(handler))
 checa('handler: seleciona o motor gratuito', /setMode\('fast'\)/.test(handler))
 checa(
-  'handler: NAO dispara geracao (trava de qualidade do fundador de 03/09)',
+  'handler: nenhum despacho direto durante a seleção do motor',
   !/handleGenerate|handleAnalyze|generateVideo|submitToFal/.test(handler),
 )
 checa('handler: NAO manda para checkout nem pricing', !/checkout|pricing|stripe/i.test(handler))
-function runHandler({ trialActive = false, kineo1Shown = true, fits = true, scriptMode = 'ai', mutation = source => source } = {}) {
-  const state = { closed: false, mode: null, aiEngine: null, duration: null, scriptMode }
+// O recibo abrange o arquivo inteiro. Se o texto atual divergir, preservar a prova
+// anterior no pai identificado pelo recibo e testar também o callback em uso.
+const generatePath = 'app/(dashboard)/generate/GenerateClient.tsx'
+const receipt = FILME_GRATIS_COMECA_0211
+const original = execFileSync('git', ['show', receipt.base + ':' + generatePath], { cwd: raiz, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+if (createHash('sha256').update(original).digest('hex') !== receipt.scope[generatePath].beforeSha256) throw Error('Generate anterior a 02/11 difere do recibo')
+const callbackFrom = text => {
+  const found = [...text.matchAll(/onFirstFilmFree=\{(\(\) => \{[\s\S]*?\n          \})\}/g)]
+  if (found.length !== 1) throw Error('callback onFirstFilmFree ausente ou ambíguo')
+  return found[0][1]
+}
+const previous = callbackFrom(original)
+const live = fs.readFileSync(path.join(raiz, generatePath), 'utf8').replace(/\r\n/g, '\n')
+const current = callbackFrom(live)
+checa('03/09: callback anterior apenas seleciona, sem iniciar nem cobrar', !/handleGenerate|handleAnalyze|generateVideo|submitToFal|checkout|pricing|stripe|setFilmeGratisTick/i.test(previous))
+checa('02/11: sem despacho direto nem checkout no clique', !/handleGenerate|handleAnalyze|generateVideo|submitToFal|checkout|pricing|stripe/i.test(current))
+const offline = createOfflineLoader({ source: rel => fs.readFileSync(path.join(raiz, rel), 'utf8') })
+const { textoDoFilmeGratis } = offline('lib/growth/filmeGratisComeca.ts')
+const { roteiroCabeNoFilmeCurto } = offline('lib/growth/entradaSeedance15.ts')
+const longo = 'A little cat opened the door and walked across the room. '.repeat(14).trim()
+function runHandler({ source = current, trialActive = false, kineo1Shown = true, fits = true, scriptMode = 'ai', mutation = s => s, prompt = fits ? 'A reviewed topic' : longo, clicks = 1, busy = false } = {}) {
+  const state = { closed: false, mode: null, aiEngine: null, duration: null, scriptMode, tick: 0, runs: 0 }
+  const filmeGratisDespachoRef = { current: null }
   const module = { exports: {} }
-  const compiled = ts.transpileModule('module.exports = ' + mutation(freeHandler.getText(ast)), {
+  const compiled = ts.transpileModule('module.exports = ' + mutation(source), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText
   vm.runInNewContext(compiled, { module, trialActive, kineo1Shown, scriptMode,
-    credits: 10, upgradeReason: 'credits', prompt: 'A reviewed topic', language: 'en', SEEDANCE_SHORT_SECONDS: 15,
-    trackEvent() {}, setShowUpgradeModal: value => { state.closed = value === false },
+    credits: 10, upgradeReason: 'credits', prompt, language: 'en', SEEDANCE_SHORT_SECONDS: 15, duration: 60,
+    filmeGratisDespachoRef, generationInFlightRef: { current: busy }, phase: 'idle', isProcessingPhase: phase => phase !== 'idle',
+    structuredScriptRef: { current: null }, ideiaDoRoteiroRef: { current: null }, textoDoFilmeGratis,
+    studioOneClickFiredRef: { current: false }, studioAutoFirePendingRef: { current: true },
+    setFilmeGratisTick: fn => { state.tick = fn(state.tick) },
+    trackEvent(name) { if (name === 'first_film_free_offer_clicked') state.runs++ }, setShowUpgradeModal: value => { state.closed = value === false },
     setMode: value => { state.mode = value }, setAiEngine: value => { state.aiEngine = value },
     setDuration: value => { state.duration = value }, setScriptMode: value => { state.scriptMode = value },
-    roteiroCabeNoFilmeCurto: () => fits,
+    roteiroCabeNoFilmeCurto,
   })
-  module.exports()
+  for (let n = 0; n < clicks; n++) module.exports()
+  state.request = filmeGratisDespachoRef.current
   return state
 }
-const legacyClick = runHandler()
-checa('clique real gratuito fecha e seleciona Fast sem gerar', legacyClick.closed && legacyClick.mode === 'fast')
-const trialClick = runHandler({ trialActive: true, kineo1Shown: false, fits: false, scriptMode: 'verbatim' })
-checa('clique real incluido respeita Seedance15 e revisa roteiro comprido', trialClick.closed && trialClick.mode === 'cinematic_ai' && trialClick.aiEngine === 'seedance' && trialClick.duration === 15 && trialClick.scriptMode === 'ai')
-checa('mutante: remover a selecao gratuita reprova', runHandler({ mutation: source => source.replace("setMode('fast')", "setMode('cinematic_veo')") }).mode !== 'fast')
+const legacyClick = runHandler({ source: previous })
+checa('clique real gratuito fecha e seleciona Fast sem gerar', legacyClick.closed && legacyClick.mode === 'fast' && legacyClick.tick === 0 && !legacyClick.request)
+const trialClick = runHandler({ source: previous, trialActive: true, kineo1Shown: false, fits: false, scriptMode: 'verbatim' })
+checa('clique real incluido respeita Seedance15 e revisa roteiro comprido', trialClick.closed && trialClick.mode === 'cinematic_ai' && trialClick.aiEngine === 'seedance' && trialClick.duration === 15 && trialClick.scriptMode === 'ai' && trialClick.tick === 0 && !trialClick.request)
+checa('mutante: remover a selecao gratuita reprova', runHandler({ source: previous, mutation: source => source.replace("setMode('fast')", "setMode('cinematic_veo')") }).mode !== 'fast')
+const selected = runHandler({ clicks: 2 })
+checa('02/11: duplo clique fecha, seleciona Fast e arma uma análise da ideia', selected.closed && selected.mode === 'fast' && selected.runs === 1 && selected.tick === 1 && selected.request?.pedido.texto === 'A reviewed topic' && selected.request.segundos === 60)
+const included = runHandler({ trialActive: true, kineo1Shown: false, fits: false, scriptMode: 'verbatim' })
+checa('02/11: Seedance 15 preserva roteiro comprido no pedido em modo IA', included.closed && included.mode === 'cinematic_ai' && included.aiEngine === 'seedance' && included.duration === 15 && included.scriptMode === 'ai' && included.tick === 1 && included.request?.segundos === 15 && included.request.pedido.texto === longo && included.request.pedido.estruturar)
+checa('02/11: caixa vazia ou render em andamento nunca arma pedido', [runHandler({ prompt: ' ' }), runHandler({ busy: true })].every(s => !s.request && !s.tick))
+checa('02/11: o pedido segue a análise e só gera quando liberado', live.includes('if (!filmeGratisTick || !p || p.analisou) return') && live.includes('void handleAnalyze(p.pedido.texto,') && live.includes("if (phase === 'options' && !error && !verbatimOrderHoldRef.current) handleGenerateGuarded()"))
+checa('mutante: remover a seleção gratuita atual reprova', runHandler({ mutation: s => s.replace("setMode('fast')", "setMode('cinematic_veo')") }).mode !== 'fast')
+checa('mutante: ignorar o despacho pendente arma duas análises', runHandler({ clicks: 2, mutation: s => s.replace('filmeGratisDespachoRef.current || ', '') }).tick === 2)
 
 // ── 6. A MEDICAO SAI JUNTO ──────────────────────────────────────────────────
 checa('placar: impressao real da oferta', /trackEvent\('first_film_free_offer_shown'/.test(GEN))

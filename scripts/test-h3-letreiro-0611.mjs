@@ -1,4 +1,6 @@
 // KINEO-H3-LETREIRO-0611 — o motor sem proibição não recebe mais "captions" no prompt; todo filme refaz a imagem reprovada, até a última cena.
+import { historicoH32712, reservaVigente2712 } from './test-support/reserva-h3-2712.mjs'
+await reservaVigente2712()
 import { readFileSync } from 'node:fs'
 import { semConviteDeLetreiro as s } from '../lib/semConviteDeLetreiro.ts'
 let falhas = 0
@@ -24,9 +26,9 @@ const semFrase = 'A whale, no readable text, letters, numbers, labels or signage
 ok('prompt sem a frase não muda (clipes e anúncios)', s(H3, semFrase) === semFrase)
 ok('proteção da cena fica', /out of focus and unreadable/.test(s(H3, `${historia} writing out of focus and unreadable`)))
 
-const fila = ler('lib/falQueue.ts'), reserva = ler('lib/kling4TrialFallback.ts'), rota = ler('app/api/generate-video-cinematic/route.ts'), critico = ler('lib/cinematic/criticoStill.ts')
+const fila = ler('lib/falQueue.ts'), reserva = historicoH32712('lib/kling4TrialFallback.ts'), rota = ler('app/api/generate-video-cinematic/route.ts'), critico = ler('lib/cinematic/criticoStill.ts')
 ok('envio único usa o filtro', fila.includes('JSON.stringify(entradaSemConviteDeLetreiro(model, input))') && !fila.includes('body: JSON.stringify(input)'))
-ok('reserva do grátis usa o filtro', reserva.includes('entradaSemConviteDeLetreiro(RESERVA_H3_MODEL, input)'))
+ok('histórico 9a54f4987: reserva do grátis usa o filtro', reserva.includes('entradaSemConviteDeLetreiro(RESERVA_H3_MODEL, input)'))
 ok('todo filme refaz a imagem', rota.includes("const criticoModo = modoDoCriticoDoStill(undefined, 'enforce')"))
 ok('refações acompanham as cenas', rota.includes('regeracoes: scenes.length + 3'))
 ok('teto nunca cai abaixo de 6', /Math\.max\(STILL_CRITIC_MAX_REGERACOES_FILME, o\.regeracoes \?\? 0\)/.test(critico))

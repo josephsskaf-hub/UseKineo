@@ -204,7 +204,13 @@ console.log('== F. recibo e vizinhos ==')
 {
   const baseSha = BOTAO_35S_0411.base
   const baseGc = lf(execFileSync('git', ['show', `${baseSha}:${GC_REL}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
-  const historico = semRetiradaH3DasTelas1112(GC, GC_REL)
+  // O recibo de cada mudança pertence à sua própria entrega. Os cenários,
+  // os vizinhos e os nove mutantes continuam sobre o GenerateClient de hoje.
+  const fonte = (sha, f = GC_REL) => lf(execFileSync('git', ['--no-pager', 'show', '--no-ext-diff', '--no-textconv', sha + ':' + f], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 }))
+  const entrega = 'a4a0f8e678eed73eb2934dfae7330b2da2ada450'
+  const historico = fonte(entrega)
+  checa('F0 retirada de H3 também confere contra a base do próprio recibo',
+    semRetiradaH3DasTelas1112(fonte('54b175b7c89de91c2c1296f9e99300dacb96b224'), GC_REL) === fonte('2b441adbb33915a196936e5ffb8ff3358ecac67e'))
   checa('F1 sem a camada, o GenerateClient é a base byte a byte', semBotao35s0411(historico, GC_REL) === baseGc)
   checa('F2 o delta é exatamente o do recibo', deltaBotao35s0411Exato(historico, baseGc, GC_REL) === true)
   checa('F3 edição desconhecida reprova', deltaBotao35s0411Exato(historico + '\n// a mais\n', baseGc, GC_REL) === false)
@@ -215,8 +221,13 @@ console.log('== F. recibo e vizinhos ==')
   checa('F6 o aviso de recusa antiga ("for your next film") não mudou: o texto daquela tentativa pode não estar na caixa', aviso(GC) !== null && aviso(GC) === aviso(baseGc))
   checa('F7 o botão de saldo do seletor não mudou', GC.includes('Make it {maxAffordableDuration}s ({costForDurationOption(maxAffordableDuration)} cr) →'))
   const regua = (src) => src.split('\n').filter((l) => /largestFittingDuration\(|minCoverageFor\(/.test(l)).join('\n')
-  checa('F8 nenhuma linha de régua mudou no GenerateClient', regua(GC) === regua(baseGc))
-  const tocados = execFileSync('git', ['diff', '--name-only', baseSha, '--', 'lib/pastedScript.ts', 'lib/pastedDirectives.ts', 'lib/scriptParser.ts', 'lib/expandPolicy.ts', 'lib/narrationFit.ts', 'lib/speechRate.ts', 'app/api', ':!app/api/kids-cartoon', ':!app/api/kids-venda'], { encoding: 'utf8' }).trim().split('\n').filter((f) => !(f === 'app/api/generate-video-cinematic/route.ts' && lf(fs.readFileSync(path.join(ROOT, f), 'utf8')).split('\n').filter((l) => !l.includes('KINEO-CARTOON-SO-PLANO-0411')).join('\n') === lf(execFileSync('git', ['show', `${baseSha}:${f}`], { encoding: 'utf8', maxBuffer: 64 << 20 })))).join('\n').trim() // KINEO-CARTOON-SO-PLANO-0411 — a guarda do plano do desenho: só as linhas marcadas na rota do filme; rotas de Kids não são régua nem motor
+  checa('F8 nenhuma linha de régua mudou na entrega do botão', regua(historico) === regua(baseGc))
+  // 08/12 só adicionou gateWordsPerSecond à mensagem de roteiro curto.
+  // Exigir a mudança exata e, ao retirá-la, todas as chamadas originais.
+  const mensagem = ", ...(typeof gateWordsPerSecond === 'number' && Number.isFinite(gateWordsPerSecond) ? { gateWordsPerSecond } : {}) }) // KINEO-REGUA-DO-PORTAO-0812"
+  checa('F8b a régua atual preserva todas as chamadas e inclui a velocidade do portão',
+    regua(GC).split(mensagem).length === 2 && regua(GC).replace(mensagem, ' })') === regua(baseGc))
+  const tocados = execFileSync('git', ['--no-pager', 'diff', '--no-ext-diff', '--no-textconv', '--name-only', baseSha, entrega, '--', 'lib/pastedScript.ts', 'lib/pastedDirectives.ts', 'lib/scriptParser.ts', 'lib/expandPolicy.ts', 'lib/narrationFit.ts', 'lib/speechRate.ts', 'app/api', ':!app/api/kids-cartoon', ':!app/api/kids-venda'], { encoding: 'utf8' }).trim().split('\n').filter((f) => !(f === 'app/api/generate-video-cinematic/route.ts' && fonte(entrega, f).split('\n').filter((l) => !l.includes('KINEO-CARTOON-SO-PLANO-0411')).join('\n') === lf(execFileSync('git', ['show', `${baseSha}:${f}`], { encoding: 'utf8', maxBuffer: 64 << 20 })))).join('\n').trim() // KINEO-CARTOON-SO-PLANO-0411 — a guarda do plano do desenho: só as linhas marcadas na rota do filme; rotas de Kids não são régua nem motor
   checa('F9 fora de escopo intocado (régua, motores, rotas)', tocados === '')
 }
 

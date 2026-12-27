@@ -37,6 +37,8 @@ function load(file, imports = {}, globals = {}) {
     if (name === '@/lib/internalAccounts') return load('lib/internalAccounts.ts')
     if (name === '@/lib/engineLabel') return load('lib/engineLabel.ts')
     if (name === '@/lib/madeWithKineo') return pure
+    if (name === '@/lib/create/entry') return load('lib/create/entry.ts')
+    if (file.startsWith('lib/create/') && /^\.\/(?:release|clipNaMolduraRelease|publicFilmEditorServer|publicEditorRelease|arrivalParams)$/.test(name)) return load('lib/create/' + name.slice(2) + '.ts')
     throw Error('Unmocked dependency ' + name)
   }, console: quiet, process: { env: { ...ENV } }, URL, URLSearchParams, Headers, Request, Response, Date, AbortSignal, AbortController, setTimeout, clearTimeout, fetch: forbid, ...globals }, { filename: file, timeout: 5000 })
   return exports
@@ -334,7 +336,12 @@ for (const locale of ['en', 'pt', 'es']) {
   const galleryHtml = renderToStaticMarkup(await page.MadeWithKineoGallery({ locale }))
   check(galleryHtml.includes(film.title) && galleryHtml.includes(film.engine) && galleryHtml.includes(film.language), 'real gallery SSR includes title, engine and language')
   check(galleryHtml.includes(pure.showcasePath(locale, film.slug)), 'gallery has crawlable individual watch link')
-  check(galleryHtml.includes(copyModule.SHOWCASE_COPY[locale].cta) && galleryHtml.includes('/signup?'), 'localized free creation CTA rendered')
+  // Oferta pública atual. Valide o href de verdade e preserve língua e atribuição.
+  const target = load('lib/create/entry.ts').publicCreateCtaHref(copyModule.showcaseCreateHref(locale))
+  const url = new URL(target, ORIGIN)
+  check(galleryHtml.includes(copyModule.SHOWCASE_COPY[locale].cta) && galleryHtml.includes('href="' + target.replaceAll('&', '&amp;') + '"') &&
+    url.pathname === '/create/film' && url.searchParams.get('language') === locale && url.searchParams.get('utm_source') === 'made_with_kineo' &&
+    url.searchParams.get('utm_campaign') === 'vitrine_filmes_2610' && url.searchParams.get('utm_medium') === 'showcase', 'localized CTA opens the public editor with attribution')
   const detailHtml = renderToStaticMarkup(await page.MadeWithKineoFilm({ locale, slug: film.slug }))
   check(detailHtml.includes('application/ld+json') && detailHtml.includes('VideoObject'), 'real film SSR emits VideoObject')
   check(detailHtml.includes('<video') && detailHtml.includes(film.playbackUrl), 'real film SSR exposes playable film')
