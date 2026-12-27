@@ -147,7 +147,7 @@ export function pedacoDaParte2712(acao: string, pistas: readonly string[], qual:
     if (citadas.length > 1) return null
     meu.push(o)
   }
-  const t = semLigacao(meu.join(' ')).replace(/[\s,;:.!?—–-]+$/u, ''), ws = t.match(/[\p{L}'’-]+/gu) ?? []
+  const t = semLigacao(meu.join(' ')).replace(/[\s,;:.!?—–-]+$/u, ''), ws: string[] = t.match(/[\p{L}'’-]+/gu) ?? []
   // "The dog, a brown dog" não é ação: sem verbo, também cala
   return ws.length >= 2 && (temVerbo(ws[0]) || verboEm(ws) >= 0) ? t.charAt(0).toUpperCase() + t.slice(1) : null
 }
