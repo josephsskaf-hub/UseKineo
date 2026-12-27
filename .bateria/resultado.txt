@@ -1,0 +1,41 @@
+execucao 52115158705 · tipos success · montagem success
+
+## RESUMO
+total 9 · verdes 1 · novos 0 · vermelhos nos dois 8 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-gpt-handoff.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-contador-voz-2026-09-28.mjs
+test-trilha-15s-1610.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-gpt-handoff.mjs
+   Error: semEstreia#: app/(dashboard)/studio/StudioClient.tsx mudou fora da camada (#x)
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-seedance-15s-2026-09-29.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-seedance-15s-3x6-2026-09-29.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-contador-voz-2026-09-28.mjs
+   TypeError: (# , generoDoNarrador#_#.personaComGenero) is not a function
+test-trilha-15s-1610.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-contagem-fala-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente app/api/generate-script/route.ts
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
