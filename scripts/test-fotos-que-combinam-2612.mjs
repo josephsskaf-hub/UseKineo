@@ -228,7 +228,7 @@ async function filmar(corpo, { folhas = [], emPe = () => true, email, apontadas 
       if (/inspect ONE still|You check ONE still/.test(t)) { leituras.push(['foto', alvo, /ground_side/.test(t)]); return JSON.stringify(/inspect/.test(t) ? { seen: 'x', medium: 'photo', people_visible: /objeto|base-1/.test(alvo) ? 0 : 1, subject_kind_ok: true, ...viu } : { ...viu, verdict: 'PASS', issues: [], reason: '', score: 95 }) }
       return null } })
   assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300))
-  const video = r.mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo === 'POST' && /google\/gemini/.test(x.url)).map((x) => { const c = typeof x.corpo === 'string' ? JSON.parse(x.corpo) : x.corpo; return { prompt: c.prompt, imagens: (c.image_urls ?? []).map((u) => /media\/(.+)\.png/.exec(u)?.[1] ?? u) } })
+  const video = r.mundo.registro.filter((x) => x.tipo === 'rede' && x.metodo === 'POST' && /google\/gemini-omni/.test(x.url)).map((x) => { const c = typeof x.corpo === 'string' ? JSON.parse(x.corpo) : x.corpo; return { prompt: c.prompt, imagens: (c.image_urls ?? []).map((u) => /media\/(.+)\.png/.exec(u)?.[1] ?? u) } })
   return { r, pedidos, video, leituras, de: (n) => pedidos.filter((p) => p.nome.startsWith(n)) }
 }
 async function H() {
