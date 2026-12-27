@@ -1,0 +1,73 @@
+execucao 52056620458 · tipos failure · montagem success
+
+## RESUMO
+total 115 · verdes 81 · novos 1 · vermelhos nos dois 33 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+node scripts/test-subida-mes-novo-2612.mjs sorteio
+
+## NOS_DOIS
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-cartao-recusado-1510.mjs
+test-frente-0411.mjs
+test-regiao-filme-199-1011.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-servidor-2026-09-25.mjs
+test-business-depois-da-amostra.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-black-friday-2026.mts
+test-decisoes-preco-3110.mjs
+test-avulso-unico-3110.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-business-84-2026-10-09.mjs
+test-legenda-e-retomada-1012.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-afiliados-40-2026-10-06.mjs
+test-recarga-pagante-0111.mts
+test-b2b-bulk-page.mjs
+test-kids-sem-oferta-0411.mjs
+test-plan-fit.mjs
+test-kids-venda-2010.mjs
+test-affiliate-payment-chain.mjs
+test-kit-bf-contract-2810.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-ads-amostra-data-2410.mjs
+test-dunning-grace.mjs
+test-kit-bf-venda-2010.mjs
+test-paginas-que-vendem-1210.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-saida-regiao-2026-10-07.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## node scripts/test-subida-mes-novo-2612.mjs sorteio
+CONTRAPROVA VIVA: no sorteio, cada entrega tem a própria marca
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 1 contraprova(s) sem acusar
+
+1 !== 0
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-subida-mes-novo-2612.mjs:297:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
