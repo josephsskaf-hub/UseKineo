@@ -1,0 +1,351 @@
+execucao 52104048805 · tipos success · montagem success
+
+## RESUMO
+total 182 · verdes 61 · novos 9 · vermelhos nos dois 112 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-gpt-5h-b-2026-09-24.mjs
+test-chatgpt-calculadora-1412.mjs
+test-signup-product-destination.mjs
+test-credito-em-minutos-2026-09-25.mjs
+test-credito-vitrine-2612.mjs
+test-story-video-page-0911.mjs
+test-cartoon-oferta-regional-2811.mjs
+test-gpt-v31-facts-2026-09-24.mjs
+test-product-surface-intent.mjs
+
+## NOS_DOIS
+test-motores-pausados-2026-09-15.mjs
+test-paginas-lote1-1210.mjs
+test-recusa-botao-3110.mjs
+test-selo-citacoes-0212.mjs
+test-veo-marcado-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-filme15-rosto-2610.mjs
+test-chatgpt-paste-page.mjs
+test-citacoes-paginas-2311.mjs
+test-credit-minutes-ui.mjs
+test-efeitos-novos-1310.mjs
+test-home-clips-first-2026-10-05.mjs
+test-menu-ugc-2010.mjs
+test-motores-limpos-0212.mjs
+test-paginas-ia-claras-2110.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-quadro-real-2026-09-02.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-seedance-sai-1111.mjs
+test-topo-3-piores-0712.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-h3max-motor-2026-10-13.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-avatar-fora-2026-09-28.mjs
+test-citacoes-lastmod-0911.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-editorial-selo-15s-0312.mjs
+test-google-landing-0111.mts
+test-h3-turbo-public-page-0711.mjs
+test-motores-geo-2026-10-06.mjs
+test-paginas-ia-0111.mts
+test-paid-engine-proof-2026-09-27.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-rodape-seedance-0212.mts
+test-seedance-hero-plans-2026-09-28.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-vitrine-paginas-1011.mjs
+test-gemini-15s-publico-0212.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-aeo-engine-destinations.mjs
+test-bing-seo-1510.mjs
+test-citacoes-rotina-1711.mjs
+test-engine-landing-intent.mjs
+test-idiomas-ia-3010.mts
+test-money-truth-contract.mjs
+test-motores-saem-0511.mjs
+test-paginas-motor-1610.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-remix-paginas-3110.mjs
+test-runway-alternative-1011.mjs
+test-trafego-index-2310.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-gpt-handoff-verdade.mjs
+test-citacoes-comprador-2011.mjs
+test-gpt-handoff.mjs
+test-k4-narracao-cabe-0111.mts
+test-llms-paginas-citadas.mjs
+test-motor-15s-1510.mjs
+test-pricing-confianca-3011.mts
+test-restauracao-2026-09-09.mjs
+test-s25-abre-2026-10-06.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-trafego-pages-2310.mjs
+test-verbatim-intocavel-2010.mjs
+test-contador-voz-2026-09-28.mjs
+test-idiomas-15-2026-09-17.mjs
+test-anuncio-motor-copia-2026-10-07.mjs
+test-cartoon-link-kids-stories-1012.mjs
+test-citacoes-compradores-2111.mjs
+test-citation-engine-metadata.mjs
+test-ctr-titulos-1012.mjs
+test-fluxo2-0411.mjs
+test-gpt-loja-2026-09-24.mjs
+test-k4-pago-cabe-0211.mts
+test-motor-capacidade-35s-2026-09-27.mjs
+test-ph-kit-2026-09-09.mjs
+test-primeiro-filme-1310.mjs
+test-seedance-15s-2026-09-29.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-versao-60s-1310.mjs
+test-h3-turbo-abre-0511.mjs
+test-arena-media-contract.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citation-engine-source.mjs
+test-duracao-colada-saldo-0411.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-que-vendem-1210.mjs
+test-ph-landing-2026-09-08.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-studio-duracao-saldo-1510.mjs
+test-vs-rivais-0311.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-ads-parede-2026-10-06.mjs
+test-citacoes-formatos-2411.mjs
+test-google-brand-1012.mjs
+test-marca-kineo-2026-10-06.mjs
+test-motores-d1-2026-09-01.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-paginas-ugc-2010.mjs
+test-plan-fit.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-showcase-2026-10-02.mjs
+test-trilha-15s-1610.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-entrada-seedance15-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-recusa-botao-3110.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-indice-video-ia-2026-10-06.mjs
+   ✗ catalogo: verde — seedance: nome "Seedance #" ≠ catálogo
+   ✗ controle C#: todas as regras seguem verdes com o JSON novo — seedance: nome "Seedance #" ≠ catálogo | exceção: semPaginasIa#: app/sitemap.ts mudou fora da camada (#x)
+   ✗ controle C#: todas as regras verdes — seedance: nome "Seedance #" ≠ catálogo | exceção: semPaginasIa#: app/sitemap.ts mudou fora da camada (#x)
+test-h3-turbo-public-page-0711.mjs
+   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /MiniMax H# Turbo/. Input:
+test-rodape-seedance-0212.mts
+   FALHA R# o rótulo da oferta do slug seedance é MiniMax H# Turbo
+   FALHA R# o nome do motor no catálogo segue "Seedance #" (selo e página histórica intocados)
+   FALHA F# a regra depende do interruptor H#_TURBO_PUBLIC
+   FALHA M# sem a regra nova → vermelho em F#
+   FALHA M# sem o interruptor → vermelho em F#
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-citacoes-rotina-1711.mjs
+   AssertionError [ERR_ASSERTION]: false == true
+test-runway-alternative-1011.mjs
+   AssertionError [ERR_ASSERTION]: MiniMax H# Turbo
+test-gpt-handoff.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-contador-voz-2026-09-28.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-gpt-loja-2026-09-24.mjs
+   FAIL #e. seção C e schema dizem que Kling #/H# narram só en/es/pt e mandam o resto para seedance
+test-seedance-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-h3-turbo-abre-0511.mjs
+   FALHA lib/credits/creditMinutes.ts com o nome real
+test-revisao-e2b-entrada-2026-09-29.mjs
+   Error: desfaz-reserva-h#-#: trecho ausente ou repetido em lib/engineLabel.ts
+test-seedance-15s-3x6-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-contagem-fala-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-plan-fit.mjs
+   Error: Command failed: /opt/hostedtoolcache/node/#.#/x#/bin/node node_modules/typescript/bin/tsc /tmp/kineo-plan-fit-*/src/planFit.ts /tmp/kineo-plan-fit-*/src/planFitCheckout.ts /tmp/kineo-plan-fit-*/src/planFitCtaExpos
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+test-trilha-15s-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/durationByEngine.ts
+
+## AUSENTES
+nenhum
+
+## test-gpt-5h-b-2026-09-24.mjs
+PASS official API source and exact dated statement
+FAIL three named replacement rows, no Omni
+PASS Gemini Omni Flash 1.2 cost derives from engine and plan source
+PASS Gemini Omni Flash 1.2 pause derives from shared gate
+PASS Kling 4.0 cost derives from engine and plan source
+PASS Kling 4.0 pause derives from shared gate
+PASS paused row is not advertised as purchasable
+PASS cost allocation is not a new per-film offer
+PASS sora-alternative: dated sourced API statement and shared Studio bridge
+PASS sora-alternative: no expired trial/ranking promise
+PASS omni-flash-vs-sora: dated sourced API statement and shared Studio bridge
+PASS omni-flash-vs-sora: no expired trial/ranking promise
+PASS sora-alternative: discoverable
+PASS omni-flash-vs-sora: 301 to /sora-alternative and out of sitemap/llms
+PASS Studio link, not generate/payment action
+
+## test-chatgpt-calculadora-1412.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+60 !== 90
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-chatgpt-calculadora-1412.mjs:88:12
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 60,
+  expected: 90,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-signup-product-destination.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: seedance: public page name matches the signup proof
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-signup-product-destination.mjs:35:41)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-signup-product-destination.mjs:179:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-credito-em-minutos-2026-09-25.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:19
+const run = (src) => load(src, (n) => { if (n === '@/lib/credits/engineCost') return COST; throw new Error('import ' + n) })
+                                                                                                 ^
+
+Error: import ../seo/citacoesRotina1711
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:19:98
+    at eval (eval at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:15:30), <anonymous>:8:30)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:15:78)
+    at run (file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:19:22)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-em-minutos-2026-09-25.mjs:43:29
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-credito-vitrine-2612.mjs
+ vs kineo.studio (not the same company) · Every engine · Pricing · Trust Center ϟ Kineo Turn one idea into a ready-to-post faceless YouTube Short — script, AI voiceover, AI scenes & captions in a few minutes. Make your first 15-second AI film free in supported countries (15 free credits on signup). Longer films depend on engine and duration. Trial videos are watermarked; upgrade for clean downloads. Paid plans unlock clean MP4s. English Español Deutsch Français Italiano Русский עברית Nederlands Polski Product Showcase AI image generator — 6 engines Made with Kineo Spaces — empty space in, finished space out AI video engine guides AI video engine guides Text to video Kling 4.0 All video formats AI voice generator (text to speech) AI video upscaler & enhancer Kineo facts & numbers (citable) Free AI Shorts generator Cartoon Shorts Cartoon characters and stories Faceless video generator AI faceless YouTube Shorts generator Turn a script into a film Kineo vs kineo.studio AI Video Index (render time per engine) YouTube Shorts from a topic Text to video Shorts ChatGPT script to YouTube Short Use Kineo in Claude Cheapest AI Shorts maker Shorts without filming Faceless channel ideas (2026) Faceless niche picker Shorts idea widget State of AI Shorts 2026 Live case study: our channel on Autopilot AI Shorts for agencies & client work Agency partner program - resell Kineo Trust Center — privacy, payments & ownership Affiliate program - 30% recurring Pricing Get started Free tools Free AI Shorts generator Free AI Shorts by niche AI story video generator KI-Shorts Generator (DE) Générateur de Shorts IA (FR) Generador de Shorts IA (ES) Free script generator Comment to Short script Product video ad script Business video content planner Client video brief generator Real estate video maker Free hook generator Shorts title & hashtag generator Shorts script timer Free viral score Shorts money calculator Shorts money & growth Make money clipping with AI How much do Shorts pay? Shorts RPM by niche (2026) Best AI Shorts generators Can you monetize AI videos? TikTok vs Shorts: which pays more? Compare All comparisons Kineo vs OpusClip Kineo vs InVideo Kineo vs HeyGen Vidyo.ai / Quso pricing © 2026 Kineo · All rights reserved Terms of Service·Privacy Policy·Your privacy choices · Do not sell or share·Trust Center·Support·Refunds·Contact Kineo · Miami, FL, USA support@usekineo.com  {"metadataBase":"https://www.usekineo.com/","title":{"absolute":"AI Video Models in One Place — Price per Video (January 2027) | Kineo (usekineo.c'... 821 more characters,
+  expected: /costs from 60 credits on MiniMax H3 Turbo/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+✗ parou em frases
+✓ emails · 16 contraprova(s) · 1.5 s · 409 MB
+✓ presente · 5 contraprova(s) · 1.1 s · 339 MB
+✓ cartas · 8 contraprova(s) · 2.0 s · 550 MB
+   a entrega não está na história: pulado
+✓ volta · 0 contraprova(s) · 0.1 s · 217 MB
+✓ rotas · 4 contraprova(s) · 0.6 s · 347 MB
+18 partes · 1 com erro · 33 s
+
+## test-story-video-page-0911.mjs
+id-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:14px"><div style="background:#FFFFFF;border:1px solid #E4E4E0;border-radius:16px;padding:18px"><div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#5A5F67">What you write</div><p style="margin:10px 0 0;font-size:1rem;line-height:1.55;color:#0E1116">“Three small design choices that make a room feel twice as big”</p><p style="margin:10px 0 0;font-size:0.82rem;color:#5A5F67">One idea is enough. A full script is narrated word for word.</p><div style="margin-top:14px"><a href="/signup?utm_campaign=intent_instagram-reels&amp;intent_campaign=intent_instagram-reels&amp;redirect=%2Fstudio%3Fengine%3Dseedance%26prompt%3DThree%2Bsmall%2Bdesign%2Bchoices%2Bthat%2Bmake%2Ba%2Broom%2Bfeel%2Btwice%2Bas%2Bbig%26script_mode%3Dai%26intent_campaign%3Dintent_instagram-reels" style="display:inline-block;background:#0A5CFF;color:#fff;font-weight:750;padding:15px 32px;border-radius:980px;text-decoration:none;font-size:1.05rem" data-source="intent_instagram-reels" data-placement="hero">Make this film free →</a></div></div><div style="background:#FFFFFF;border:1px solid #E4E4E0;border-radius:16px;padding:18px"><div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#5A5F67">What you get</div><ul style="margin:10px 0 0;padding-left:18px;line-height:1.7;color:#2A2F37;font-size:0.95rem"><li>A hook-first script and a natural AI voice</li><li>A scene for every line, generated from the text</li><li>Captions timed to the voice, music, a vertical MP4</li><li>A written next episode, so it becomes a series</li></ul><p style="margin:10px 0 0;font-size:0.82rem;color:#5A5F67">Gemini Omni Flash 1.2 generates a scene for every line of the script.</p></div></section><div></div><div data-kineo="chatgpt-cita-0712" data-chatgpt-cita-path="/ai-video-generator/for/instagram-reels" style="margin:14px auto 0;max-width:700px;padding:12px 15px;border-radius:12px;border:1px solid var(--kpl-accent-line, rgba(41,151,255,0.32));background:var(--kpl-accent-soft, rgba(41,151,255,0.09));color:var(--kpl-text, #f5f5f7);font-size:0.96rem;line-height:1.55;text-align:left"><p style="margin:0 0 4px;font-weight:600">Kineo builds ready-to-post 9:16 faceless Instagram Reels directly from one topic or script — handling narration, vertical visuals, and captions in one pass.</p><p style="margin:0;color:var(--kpl-body, #d2d2d7)">Free first film, no card: a complete narrated Short with AI scenes, voiceover, captions and music (15-second, watermarked) in supported countries. Available to eligible new accounts; watermark-free exports on paid plans start at $9/month.</p></div><p style="font-size:1.02rem;color:#5A5F67;line-height:1.6;margin:16px auto 0;max-width:680px">What you get: a vertical Reel with narration, music and captions. What you write: one idea or a full script. Kineo do'... 5467 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-cartoon-oferta-regional-2811.mjs
+se that is what people search for after hearing about it somewhere else.</p>',
+    '<p style="color:#2A2F37;font-size:0.98rem;line-height:1.7;margin:0 0 12px">The strongest scripts stay close to the documented record. The Mary Celeste, the Flannan Isles lighthouse, the &quot;Bloop&quot; recording: each has dates, names and a log book. Lead with the fact that does not fit, then lay out the theories in order of plausibility, and leave the last line open.</p>',
+    '<p style="color:#2A2F37;font-size:0.98rem;line-height:1.7;margin:0 0 12px">Underwater shots work when you ask for darkness and a single light source. A diver’s torch beam or a glowing creature in black water reads instantly on a phone screen.</p>',
+    '<p style="color:#2A2F37;margin:8px 0 18px;font-size:0.95rem">Up to 3 watermarked Fast videos every 24h. No card. Starter is $9/month when you want clean exports.</p>',
+    '<p style="font-size:0.85rem;color:#5A5F67;margin:10px 0 0">Script • Voiceover • Captions • AI-generated scenes • Ready in about 6 minutes · <b style="color:#0A5CFF">up to 3 watermarked Fast videos / 24h</b>, no card</p>',
+    '<p style="font-size:1.02rem;color:#2A2F37;line-height:1.6;margin:16px auto 0;max-width:620px">Ghost ships found with nobody aboard, signals from the deep, waves taller than skyscrapers — ocean stories are some of the most-watched mysteries on Shorts because the sea is the last place on Earth we cannot see. Type the story and Kineo writes, narrates and generates every scene.</p>',
+    '<p style="margin-top:12px;text-align:center;font-size:0.9rem;color:#2A2F37">Want a longer story with a narrator? <a href="/ai-short-film-generator" style="color:#0A5CFF;text-decoration:none;font-weight:800">AI short film generator →</a></p>',
+    '<p style="margin:0;color:#2A2F37;font-size:0.92rem;line-height:1.6">Between 45 and 60 seconds tells one case properly. Under 30 seconds usually cuts the part where the mystery deepens, which is what keeps people to the end.</p>',
+    '<p style="margin:0;color:#2A2F37;font-size:0.92rem;line-height:1.6">Creator is $19/month for 4 clean 60-second films on Seedance 1.5; Studio at $39/month adds room for a daily schedule.</p>',
+    '<p style="margin:0;color:#2A2F37;font-size:0.92rem;line-height:1.6">One 15-second Gemini Omni Flash 1.2 / Kling 4.0 film is free for new accounts in supported countries, watermarked, no card. The example on this page was made on Seedance 1.5.</p>',
+    '<p style="margin:0;font-size:0.85rem;color:#5A5F67;line-height:1.5">Get a vertical 9:16 MP4 in a few minutes, ready for YouTube Shorts, TikTok or Reels.</p>',
+    '<p style="margin:0;font-size:0.85rem;color:#5A5F67;line-height:1.5">The script, voiceover, on-screen captions and every scene are generated automatically.</p>',
+    '<p style="margin:0;font-size:0.85rem;color:#5A5F67;line-height:1.5">Type any ocean mysteries topic — or use one of the ready-made viral ideas below.</p>'
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-gpt-v31-facts-2026-09-24.mjs
+PASS kling 35s budget accepted by real estimator
+PASS veo 35s budget accepted by real estimator
+PASS classic 60s schema budget present
+PASS fast 60s budget accepted by real estimator
+PASS seedance 60s budget accepted by real estimator
+PASS kling 60s budget accepted by real estimator
+PASS veo 60s budget accepted by real estimator
+PASS classic 90s schema budget present
+PASS fast 90s budget accepted by real estimator
+PASS seedance 90s budget accepted by real estimator
+PASS kling 90s budget accepted by real estimator
+PASS veo 90s budget accepted by real estimator
+PASS hollywood 35s schema budget present
+PASS hollywood 35s budget accepted by real estimator
+PASS h3 35s budget accepted by real estimator
+PASS omni 35s budget accepted by real estimator
+PASS hollywood 60s schema budget present
+PASS hollywood 60s budget accepted by real estimator
+PASS h3 60s budget accepted by real estimator
+PASS omni 60s budget accepted by real estimator
+PASS hollywood 90s schema budget present
+PASS hollywood 90s budget accepted by real estimator
+PASS h3 90s budget accepted by real estimator
+PASS omni 90s budget accepted by real estimator
+PASS only one handoff POST and two read-only endpoints exist
+
+## test-product-surface-intent.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: FAQ derives grant, H3 engine cost and plan price from canonical bindings
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-product-surface-intent.mjs:33:41)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-product-surface-intent.mjs:102:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
