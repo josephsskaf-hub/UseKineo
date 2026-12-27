@@ -1,7 +1,7 @@
 // KINEO-ASSINANTE-SOBE-2026-10-06 — ASSINANTE SEM CRÉDITO SOBE DE PLANO NA HORA (MRR de expansão).
 //
 // O defeito (auditoria de 06/10, sprint "MRR hoje"): a troca de plano sem cancelar existe desde 09/09
-// (POST /api/stripe/change-plan — quem sobe paga hoje o plano novo menos os dias que não usou, e recebe a cota
+// (POST /api/stripe/change-plan — quem sobe paga hoje o plano novo menos o que sobrou do atual, e recebe a cota
 // inteira NA HORA: SUBIDA-MES-NOVO-2612), mas só morava no /pricing. Na parede que o assinante de fato bate — o modal
 // de "sem crédito" do /studio/create — as linhas de plano mandavam o assinante para
 // /api/stripe/checkout?tier=…, que recusa a segunda assinatura e devolve ao /pricing com erro. Medido em

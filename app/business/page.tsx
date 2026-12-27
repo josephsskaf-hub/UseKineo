@@ -198,7 +198,7 @@ export default function BusinessPage() {
               <p className="kbz-fine">{BUSINESS_MONTHLY_CREDITS} credits a month · billed monthly · cancel anytime</p>
               <a className="kbz-btn kbz-primary" href={BUSINESS_CHECKOUT_HREF}>Get Business →</a>
               <p className="kbz-fine" data-testid="business-switch-line">
-                Already on a Kineo plan? <a href={BUSINESS_SWITCH_HREF} style={{ color: 'var(--accent)', fontWeight: 700 }}>Switch to Business</a>. Today you pay Business minus the unused days of your current plan, and a new month starts. No need to cancel.
+                Already on a Kineo plan? <a href={BUSINESS_SWITCH_HREF} style={{ color: 'var(--accent)', fontWeight: 700 }}>Switch to Business</a>. Today you pay Business minus the unused part of your current plan, and a new month starts. No need to cancel.
               </p>
             </div>
           </div>
