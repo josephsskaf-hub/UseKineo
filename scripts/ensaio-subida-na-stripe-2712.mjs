@@ -24,18 +24,28 @@ async function pessoa(plano, { usou = 0, dias = 0, cupom } = {}) {
   const cartao = async (qual) => { const c = await stripe.paymentMethods.attach(qual, { customer: cliente.id }); await stripe.customers.update(cliente.id, { invoice_settings: { default_payment_method: c.id } }) }
   return { m, sub, agora, naStripe, cartao, avanca }
 }
-/** Pergunta, confirma, e confere na Stripe que cobrou o que mostrou, que o mês novo começou e que nada ficou para trás. */
-async function sobe(p, para, espera) {
+const cupom = async (duration) => (await stripe.coupons.create({ percent_off: 30, duration, name: NOME })).id
+/** Pergunta, confirma, e confere na Stripe que cobrou o que mostrou, que o mês novo começou e que nada ficou para trás. `mensal` = a próxima cobrança, se não for o preço cheio. */
+async function sobe(p, para, espera, mensal = PRECO[para]) {
   const { status, body: b } = await p.m.previa(para); assert.equal(status, 200, 'a pergunta não apareceu: ' + JSON.stringify(b)); if (espera !== undefined) assert.equal(b.charge.minor, espera, `a pergunta diz ${dolar(b.charge.minor)}, e a regra dá ${dolar(espera)}`)
   const r = await p.m.pede(para, { from: b.from, credits: b.credits_today, charge: b.charge }), s = await p.naStripe(); assert.equal(r.status, 200, 'a cobrança não passou: ' + JSON.stringify(r.body))
-  assert.deepEqual([s.situacao, s.pagou, s.preco, s.plano, s.esperando, s.seguinte], ['paid', b.charge.minor, PRECO[para], para, 0, PRECO[para]], JSON.stringify(s)); assert.ok(Math.abs(s.comecou - p.agora) < 60, 'o mês novo começa hoje'); assert.ok(Math.abs(Date.parse(b.renews_at) / 1000 - s.acaba) < DIA, 'a data que mostrou é a da próxima cobrança'); assert.equal(p.m.perfil.video_credits, COTA[para])
+  assert.deepEqual([s.situacao, s.pagou, s.preco, s.plano, s.esperando, s.seguinte], ['paid', b.charge.minor, PRECO[para], para, 0, mensal], JSON.stringify(s)); assert.ok(Math.abs(s.comecou - p.agora) < 60, 'o mês novo começa hoje'); assert.ok(Math.abs(Date.parse(b.renews_at) / 1000 - s.acaba) < DIA, 'a data que mostrou é a da próxima cobrança'); assert.equal(p.m.perfil.video_credits, COTA[para])
   return `pagou ${dolar(s.pagou)}, linhas ${JSON.stringify(s.linhas)}, próxima ${dolar(s.seguinte)}`
 }
 const cenas = {
   'usou metade dos créditos no 1º dia': async () => sobe(await pessoa('basic', { usou: 75 }), 'pro', 3900 - 950),
   'usou tudo: paga o plano novo inteiro': async () => sobe(await pessoa('basic', { usou: 150 }), 'pro', 3900),
   'não usou nada, no dia 15: desconta os dias': async () => { const p = await pessoa('basic', { dias: 15 }), s = p.sub; return sobe(p, 'pro', 3900 - Math.round(1900 * (s.current_period_end - p.agora) / (s.current_period_end - s.current_period_start))) },
-  'entrou com cupom de 30% no 1º mês: desconta do que pagou': async () => { const cupom = await stripe.coupons.create({ percent_off: 30, duration: 'once', name: NOME }); return sobe(await pessoa('basic', { cupom: cupom.id }), 'pro', 3900 - 1330) },
+  'entrou com cupom de 30% no 1º mês: desconta do que pagou': async () => sobe(await pessoa('basic', { cupom: await cupom('once') }), 'pro', 3900 - 1330),
+  'cupom que vale para sempre, com algo a descontar: não troca sozinho, e nada muda': async () => {
+    const p = await pessoa('basic', { usou: 75, cupom: await cupom('forever') }), antes = await p.naStripe(), r = await p.m.previa('pro'); assert.deepEqual([r.status, r.body.error], [409, 'payment_needs_support'], JSON.stringify(r)); assert.deepEqual(await p.naStripe(), antes)
+    // por que não troca: o mesmo pedido, feito direto, diz se a Stripe aplica o cupom também à nossa linha (a documentação diz que sim)
+    const casa = await stripe.products.create({ name: 'Ensaio: desconto' }), feita = await stripe.subscriptions.update(p.sub.id, { items: [{ id: p.sub.items.data[0].id, price_data: { currency: 'usd', product: casa.id, unit_amount: 3900, recurring: { interval: 'month' } } }], proration_behavior: 'none', billing_cycle_anchor: 'now', payment_behavior: 'error_if_incomplete', add_invoice_items: [{ price_data: { currency: 'usd', product: casa.id, unit_amount: -665 } }], expand: ['latest_invoice'] })
+    return `recusou como devia. O pedido direto cobrou ${dolar(feita.latest_invoice.total)}: ${feita.latest_invoice.total === 2730 - 665 ? 'o cupom NÃO toca na nossa linha' : 'o cupom toca na nossa linha, e a pergunta mostraria ' + dolar(2730 - 665)}`
+  },
+  'cupom que vale para sempre, e usou tudo: sobe com o cupom no mês novo': async () => sobe(await pessoa('basic', { usou: 150, cupom: await cupom('forever') }), 'pro', 2730, 2730),
+  'cupom que vale para sempre, para o Business: o cupom sai na mesma troca, e o desconto vai inteiro': async () => sobe(await pessoa('basic', { usou: 75, cupom: await cupom('forever') }), 'business', 8400 - 665),
+  'entrou com cupom no Studio, desceu e subiu no dia 15: volta metade do que pagou': async () => { const p = await pessoa('pro', { dias: 15, cupom: await cupom('once') }), s = p.sub; assert.equal((await p.m.pede('basic')).status, 200); const guardado = (await p.naStripe()).guardado; return `a descida guardou ${dolar(guardado)}; ` + await sobe(p, 'business', 8400 - Math.round(2730 * (s.current_period_end - p.agora) / (s.current_period_end - s.current_period_start))) },
   'para o Business': async () => sobe(await pessoa('pro', { usou: 160 }), 'business', 8400 - 1950),
   'desceu e subiu no mesmo mês, com tudo usado: nada volta': async () => { const p = await pessoa('pro', { usou: 320 }), d = await p.m.pede('starter'); assert.equal(d.status, 200, JSON.stringify(d.body)); assert.ok((await p.naStripe()).esperando > 0, 'a descida deixa um acerto à espera'); return sobe(p, 'business', 8400) },
   'cartão recusado: nada muda, e nada fica à espera': async () => {

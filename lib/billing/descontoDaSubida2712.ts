@@ -9,39 +9,39 @@ type Linha = {
   type?: string
   period: { start: number; end: number }
   discount_amounts?: { amount: number }[] | null
-  price?: { unit_amount?: number | null } | null
 }
-type Fatura = { lines?: { data: Linha[] } | null }
+type Fatura = { status?: string | null; lines?: { data: Linha[] } | null }
 const UMA_HORA_S = 3600
 
 /**
- * O que a pessoa pagou pelo plano deste mês: a linha do mês na fatura que o abriu, já sem o cupom (o de um mês só não está mais na assinatura, mas está na fatura). `cheio` = o preço dela antes do cupom.
- * null = nenhuma destas faturas abriu este mês.
+ * O que a pessoa pagou pelo plano deste mês: a linha do mês na fatura PAGA que o abriu, já sem o cupom (o de um mês só não está mais na assinatura, mas está na fatura).
+ * null = nenhuma destas faturas abriu este mês e está paga.
  */
-export function pagoPeloMes(faturas: (Fatura | string | null | undefined)[], mes: { current_period_end: number }): { pago: number; cheio: number } | null {
+export function pagoPeloMes(faturas: (Fatura | string | null | undefined)[], mes: { current_period_end: number }): number | null {
   for (const fatura of faturas) {
-    const linha = typeof fatura === 'object' ? fatura?.lines?.data.find((l) => l.type === 'subscription' && !l.proration && Math.abs(l.period.end - mes.current_period_end) < UMA_HORA_S) : undefined
-    if (linha) return { pago: Math.max(0, linha.amount - (linha.discount_amounts ?? []).reduce((soma, d) => soma + d.amount, 0)), cheio: linha.price?.unit_amount ?? linha.amount }
+    const linha = typeof fatura === 'object' && fatura?.status === 'paid' ? fatura.lines?.data.find((l) => l.type === 'subscription' && !l.proration && Math.abs(l.period.end - mes.current_period_end) < UMA_HORA_S) : undefined
+    if (linha) return Math.max(0, linha.amount - (linha.discount_amounts ?? []).reduce((soma, d) => soma + d.amount, 0))
   }
   return null
 }
 
-type Espera = { amount: number; proration?: boolean; price?: { product?: string | { id: string } | null } | null }
+type Espera = { amount: number; proration?: boolean; date?: number; price?: { product?: string | { id: string } | null } | null }
 /** A linha avulsa é do produto do ajuste (PLAN_ADJUSTMENT)? */
 export const doAjuste = (item: Espera, ajuste: string): boolean => !item.proration && (typeof item.price?.product === 'string' ? item.price.product : item.price?.product?.id) === ajuste
-/** O que já espera a próxima fatura: `rateio` = o acerto de trocas de antes neste mês (menor que zero = a devolver); `nosso` = um desconto desta conta que sobrou de uma tentativa recusada. */
-export function esperandoFatura(itens: Espera[], ajuste: string): { rateio: number; nosso: number } {
-  const soma = (vale: (item: Espera) => boolean) => itens.reduce((total, item) => (vale(item) ? total + item.amount : total), 0)
-  return { rateio: soma((item) => item.proration === true), nosso: soma((item) => doAjuste(item, ajuste)) }
+/** O que já espera a próxima fatura: `rateio` = o acerto de trocas de antes neste mês (menor que zero = a devolver), e `desde` = quando foi a primeira; `nosso` = um desconto desta conta que sobrou de uma tentativa recusada. */
+export function esperandoFatura(itens: Espera[], ajuste: string): { rateio: number; nosso: number; desde?: number } {
+  const soma = (vale: (item: Espera) => boolean) => itens.reduce((total, item) => (vale(item) ? total + item.amount : total), 0), trocas = itens.filter((item) => item.proration)
+  return { rateio: soma((item) => item.proration === true), nosso: soma((item) => doAjuste(item, ajuste)), ...(trocas.length ? { desde: Math.min(...trocas.map((item) => item.date ?? 0)) } : {}) }
 }
 
 /**
  * O desconto, em centavos, a linha que o leva à fatura, e qual das duas partes foi a menor. `dias` e `creditos` = a fração que sobrou de cada um, de 0 a 1. O acerto de uma descida neste mês já devolve
- * dias, então entra na parte dos dias e sai da fatura por esta mesma linha: a soma do que volta nunca passa da parte dos créditos que sobrou.
+ * dias, então entra na parte dos dias e sai da fatura por esta mesma linha: a soma do que volta nunca passa da parte dos créditos que sobrou. E a parte dos dias nunca passa do que ela pagou pelo mês, contado
+ * pelos dias que faltavam quando ela desceu (`diasNaDescida`; sem descida, os de agora): a Stripe acerta a descida pelo preço cheio, mesmo de quem entrou com cupom.
  */
-export function descontoDaSubida(input: { pago: number; precoAtual: number; dias: number; creditos: number; rateio?: number; nosso?: number }): { desconto: number; linha: number; por: 'credits' | 'days' } {
+export function descontoDaSubida(input: { pago: number; preco: number; dias: number; diasNaDescida: number; creditos: number; rateio?: number; nosso?: number }): { desconto: number; linha: number; por: 'credits' | 'days' } {
   const fracao = (v: number) => (v > 0 ? Math.min(1, v) : 0), rateio = input.rateio ?? 0
-  const pelosDias = input.precoAtual * fracao(input.dias) + Math.max(0, -rateio), pelosCreditos = (input.pago + Math.max(0, rateio)) * fracao(input.creditos)
+  const pelosDias = rateio > 0 ? input.preco * fracao(input.dias) : Math.min(input.preco * fracao(input.dias) - rateio, input.pago * fracao(input.diasNaDescida)), pelosCreditos = (input.pago + Math.max(0, rateio)) * fracao(input.creditos)
   const desconto = Math.round(Math.min(pelosDias, pelosCreditos))
-  return { desconto, linha: Math.max(0, -rateio) - desconto - (input.nosso ?? 0), por: pelosCreditos <= pelosDias ? 'credits' : 'days' }
+  return { desconto, linha: Math.max(0, -rateio) - desconto - (input.nosso ?? 0), por: input.pago > 0 && input.creditos < 1 && pelosCreditos <= pelosDias ? 'credits' : 'days' }
 }
