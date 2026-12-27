@@ -36,6 +36,8 @@ export const FALA_X_IMAGEM_TRIM_S = 0.1
 export const FALA_X_IMAGEM_OVERLAP_S = 0.06
 /** CORTE-NA-FALA-LONGO-2612 — com a voz medida, a frase que soa pelo menos isto num bloco ganha plano nele: nenhuma imagem fica mais de 1 s longe da voz na virada. */
 export const FALA_X_IMAGEM_ENCOSTA_S_2612 = 1
+/** CORTE-NA-FALA-LONGO-2612 — no bloco cheio, a continuação que dura até isto dá a vez a uma ação nova; a mais longa fica, senão a imagem seguinte entraria muito antes da fala. */
+export const FALA_X_IMAGEM_CONTINUA_CURTA_S_2612 = 1.5
 
 export function falaXImagemLigada0912(modo: ModoFalaXImagem0912 = FALA_X_IMAGEM_BLOCOS_0912, casaExata = false): boolean {
   return modo === 'public' || (modo === 'internal' && casaExata === true)
@@ -85,8 +87,8 @@ export interface PlanoDaFala0912 {
   /** imagem útil na montagem (soma das janelas). falaTotalSegundos acima disto = a voz é cortada no fim do filme (rastro para a CEO) */
   imagemSegundos: number
   blocos: BlocoFalado0912[]
-  /** CORTE-NA-FALA-LONGO-2612 — só com a voz medida: quantas frases (ou partes) ficaram sem imagem própria */
-  semImagem?: number
+  /** CORTE-NA-FALA-LONGO-2612 — só com a voz medida: quantas frases dividem o plano com a vizinha da mesma cena, porque o bloco já estava cheio */
+  juntas?: number
 }
 
 /**
@@ -105,6 +107,8 @@ export function planejarFalaPorBloco0912(args: {
   overlap?: number
   /** CORTE-NA-FALA-LONGO-2612 — a voz gravada antes do vídeo: os instantes são os dela, e a régua não entra. Ausente = como antes. */
   voz?: VozMedidaDoLongo2612 | null
+  /** CORTE-NA-FALA-LONGO-2612 — duas frases vizinhas da mesma cena podem dividir um plano quando o bloco enche? No roteiro marcado não: cada parte é um plano que o autor escreveu. */
+  podeJuntar?: boolean
 }): PlanoDaFala0912 | null {
   const regua = args.palavrasPorSegundo
   if (!args.voz && (typeof regua !== 'number' || !Number.isFinite(regua) || regua < 1 || regua > 6)) return null
@@ -171,8 +175,8 @@ export function planejarFalaPorBloco0912(args: {
   })
 
   // 4. Palavras de cada bloco: as que começam a ser ditas dentro da janela (o que passar do fim do filme fica no último).
-  const blocos: BlocoFalado0912[] = [], comImagem = new Set<number>()
-  let w = 0
+  const blocos: BlocoFalado0912[] = []
+  let w = 0, juntas = 0
   let mostradasNoAnterior = new Set<number>() // frases que já viraram plano no bloco anterior (só elas têm "continuação")
   for (let b = 0; b < duracoes.length; b++) {
     const ultimo = b === duracoes.length - 1
@@ -185,7 +189,7 @@ export function planejarFalaPorBloco0912(args: {
     const jIni = janelas[b].ini
     // a imagem acaba no fim da janela: fala além do último bloco não ganha plano (a montagem termina na imagem e corta a voz ali)
     const jFim = janelas[b].fim
-    type Peca = PlanoFalado0912 & { ini: number; k: number }
+    type Peca = PlanoFalado0912 & { ini: number; k: number; com?: number[] /* CORTE-NA-FALA-LONGO-2612 — as frases que dividem este plano */ }
     let pecas: Peca[] = []
     for (let k = 0; k < frases.length; k++) {
       const f = frases[k]
@@ -220,6 +224,19 @@ export function planejarFalaPorBloco0912(args: {
     const duracaoDoBloco = duracoes[b]
     const tamanho = (lista: Peca[], i: number) => (i + 1 < lista.length ? lista[i + 1].ini : duracaoDoBloco) - lista[i].ini
     while (pecas.length > FALA_X_IMAGEM_MAX_PLANOS || (medidos && pecas.length > 1 && pecas.length * FALA_X_IMAGEM_PLANO_MIN_S > duracaoDoBloco)) {
+      // CORTE-NA-FALA-LONGO-2612 — com a voz medida nenhuma ação perde a vez: sai a continuação curta, que já foi vista no bloco anterior; senão, as duas frases vizinhas da mesma cena que duram
+      // menos dividem um plano, e o texto das duas vai nele, como no planejador de antes. Sem o que juntar nem o que tirar: os blocos de antes
+      if (medidos) {
+        const continua = pecas[0].continuacao, curta = continua && pecas[1].ini - trim <= FALA_X_IMAGEM_CONTINUA_CURTA_S_2612
+        let par = -1
+        if (args.podeJuntar && !curta) for (let i = continua ? 1 : 0; i + 1 < pecas.length; i++) if (pecas[i].cena === pecas[i + 1].cena && (par < 0 || tamanho(pecas, i) + tamanho(pecas, i + 1) < tamanho(pecas, par) + tamanho(pecas, par + 1))) par = i
+        if (par < 0 && !continua) return null
+        if (par < 0) { pecas.shift(); continue }
+        const [a, z] = [pecas[par], pecas[par + 1]]
+        pecas.splice(par, 2, { ...a, frase: `${a.frase} ${z.frase}`, frasesNaCena: a.frasesNaCena - 1, falaFim: z.falaFim, com: [...(a.com ?? []), z.k, ...(z.com ?? [])] })
+        juntas++
+        continue
+      }
       let menor = 1
       for (let i = 2; i < pecas.length; i++) if (tamanho(pecas, i) < tamanho(pecas, menor)) menor = i
       pecas.splice(menor, 1)
@@ -238,12 +255,12 @@ export function planejarFalaPorBloco0912(args: {
       const start = i === 0 ? 0 : cortes[i]
       const end = i + 1 < pecas.length ? cortes[i + 1] : duracaoDoBloco
       if (end - start < 1) continue // bloco curto demais para tantos planos: o vizinho fica com o tempo
-      const { ini: _ini, k: _k, ...resto } = pecas[i]
+      const { ini: _ini, k: _k, com, ...resto } = pecas[i]
       void _ini
       void _k
       planos.push({ ...resto, start, end })
       mostradasAgora.add(pecas[i].k)
-      comImagem.add(pecas[i].k)
+      com?.forEach((k) => mostradasAgora.add(k))
     }
     mostradasNoAnterior = mostradasAgora
     for (let i = 0; i < planos.length; i++) {
@@ -252,5 +269,5 @@ export function planejarFalaPorBloco0912(args: {
     }
     blocos.push({ indice: b, duracao: duracaoDoBloco, janelaInicio: jIni, janelaFim: r3(janelas[b].fim), narracao, planos })
   }
-  return { versao: medidos ? CORTE_NA_FALA_LONGO_2612_VERSAO : FALA_X_IMAGEM_BLOCOS_0912_VERSAO, palavrasPorSegundo: medidos ? r3(pps) : pps, falaTotalSegundos: r3(falaTotal), imagemSegundos: r3(g), blocos, ...(medidos ? { semImagem: frases.length - comImagem.size } : {}) }
+  return { versao: medidos ? CORTE_NA_FALA_LONGO_2612_VERSAO : FALA_X_IMAGEM_BLOCOS_0912_VERSAO, palavrasPorSegundo: medidos ? r3(pps) : pps, falaTotalSegundos: r3(falaTotal), imagemSegundos: r3(g), blocos, ...(medidos ? { juntas } : {}) }
 }

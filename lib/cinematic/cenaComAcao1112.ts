@@ -327,7 +327,7 @@ const NAO_E_CENA_RE = [
   // direção de câmera sozinha ("Extreme close-up on a telling detail of the subject.", "Low-angle shot looking up at the subject, slow upward tilt.")
   /^(?:(?:extreme\s+)?close-up|medium(?:-wide)? shot|wide shot|high-angle shot|low-angle shot|over-the-shoulder shot|tracking shot|aerial shot|establishing shot)\b[^.]{0,80}\b(?:the subject|the scene|subject centered|clearly readable|tilt|detail)\b[^.]*\.?$/i,
 ]
-const ROTULO_DE_CENA_RE = /^(?:Depict this exact action and setting|Final shot, medium-wide framing so the whole action and its object are visible|Continuation of the same moment, same place and same people, the action keeps going)\s*:\s*/i
+const ROTULO_DE_CENA_RE = /^(?:Depict this exact action and setting|Final shot, medium-wide framing so the whole action and its object are visible|Continuation of the same moment, same place and same people, (?:the action keeps going|a moment later from a closer angle, the gesture already done, any steady motion going on))\s*:\s*/i // a segunda continuação: CORTE-NA-FALA-LONGO-2612
 const ESTILO_SOLTO_RE = /\b(?:photorealistic|ultra-detailed|dramatic cinematic lighting|smooth camera motion|cinematic|4k|8k|high detail|hyper-realistic)\b/gi
 const VAZIAS = new Set('the a an and or but of to in on at by for with from into onto over under as is are was were be been being this that these those it its his her their them they he she we you i my our your there here then than so very just only also still now while when where who whom which what not no nor yet all any each every some such same other another both either neither one two three shot scene frame subject film visible foreground background action setting moment detail camera shows show showing'.split(' '))
 

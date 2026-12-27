@@ -201,9 +201,9 @@ export interface PlanoOmniMultiBloco0612 {
   falaXImagem0912?: { versao: string; palavrasPorSegundo: number; falaTotalSegundos: number; imagemSegundos: number }
   /**
    * CORTE-NA-FALA-LONGO-2612 — presente só quando a voz medida montou os blocos. Só números, para medir o filme pronto pelo registro dele. `cortes` = um por plano: [bloco, segundo pedido no bloco,
-   * segundo em que a voz começa a frase no relógio da imagem, 1 = continuação da frase do bloco anterior]. `semImagem` = frases que ficaram sem plano próprio.
+   * segundo em que a voz começa a frase no relógio da imagem, 1 = continuação da frase do bloco anterior]. `juntas` = frases que dividem o plano com a vizinha, porque o bloco já tinha cinco.
    */
-  corteNaFala2612?: { versao: string; vozMedidaSegundos: number; vozNoFilmeSegundos: number; semImagem: number; cortes: Array<[number, number, number, 0 | 1]> }
+  corteNaFala2612?: { versao: string; vozMedidaSegundos: number; vozNoFilmeSegundos: number; juntas: number; cortes: Array<[number, number, number, 0 | 1]> }
   /** KINEO-ESCRITA-EM-OBJETO-1112 — presente só quando a regra mexeu em algum plano (chave ligada e escrita na cena). */
   escritaEmObjeto1112?: ContagemEscrita1112 & { versao: string }
 }
@@ -487,6 +487,8 @@ function desdobrarGrupoPorFrase0612(
 /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o texto de um plano falado: o plano da cena quando a cena é uma frase só; senão a própria frase
  * (o mesmo texto do desdobramento por frase); a continuação de uma frase que veio do bloco anterior diz que é o mesmo momento. */
 const CONTINUACAO_0912 = 'Continuation of the same moment, same place and same people, the action keeps going:'
+/** CORTE-NA-FALA-LONGO-2612 — com a voz medida: o texto da cena vem inteiro depois desta frase, e a de cima, com o mesmo verbo atrás, pedia o gesto outra vez (porta aberta duas vezes). Aqui é o instante depois dele. */
+const CONTINUACAO_2612 = 'Continuation of the same moment, same place and same people, a moment later from a closer angle, the gesture already done, any steady motion going on:'
 function promptDoPlanoFalado0912(
   cena: CenaParaBlocoOmni0612,
   plano: PlanoFalado0912,
@@ -502,7 +504,7 @@ function promptDoPlanoFalado0912(
   // CORTE-NA-FALA-LONGO-2612 — roteiro marcado: vale o plano escrito para esta parte, e a cena nunca é dividida por frase
   const parte2612 = medido2612?.marcado ? (plano.frasesNaCena > 1 ? cena.partes?.[plano.ordem ?? 0] : null) ?? cena : null
   // a frase da continuação entra antes do encaixe no teto: depois dele, o vínculo com a foto e "Mouth closed" caíam no corte
-  const abre2612 = medido2612 && plano.continuacao ? `${CONTINUACAO_0912} ` : ''
+  const abre2612 = medido2612 && plano.continuacao ? `${CONTINUACAO_2612} ` : ''
   if (parte2612) {
     corpo = vincularReferenciasNoPlano0612(traduz(abre2612 + preparaPlano(parte2612.prompt)), parte2612.voiceover, refs, natural0812)
   } else if (plano.frasesNaCena <= 1 || !canDirect(plano.cena, plano.frase)) {
@@ -519,14 +521,14 @@ function promptDoPlanoFalado0912(
     if (abre2612) corpo = vincularReferenciasNoPlano0612(traduz(abre2612 + naDataDaFrase2512(preparaPlano(cena.prompt), cena, plano.frase)), plano.frase, refs, natural0812)
   } else {
     const prefixo = naDataDaFrase2512(extrairEpocaEEstilo0612(cena.prompt), cena, plano.frase)
-    const baseFrase = `${abre2612}${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${plano.frase} Mouth closed, no speaking.`
+    const baseFrase = `${abre2612}${prefixo ? `${prefixo} ` : ''}${abre2612 ? '' : 'Depict this exact action and setting: '}${plano.frase} Mouth closed, no speaking.`
     corpo = vincularReferenciasNoPlano0612(traduz(baseFrase), plano.frase, refs, natural0812)
   }
   if (abre2612 && Array.from(corpo).length > OMNI_SHOT_MAX_CODEPOINTS) corpo = encaixaComVinculo1112(corpo.replace(BOCA_2612, ''), '', BOCA_2612.test(corpo) ? ' Mouth closed, no speaking.' : '', OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto).texto
   const texto = plano.continuacao && !abre2612 ? `${CONTINUACAO_0912} ${corpo}` : corpo
   // CORTE-NA-FALA-LONGO-2612 — o plano que é a cena inteira continua levando a ação inteira à câmera (KINEO-PLANO-DO-GEMINI-2612), como no planejador de antes
   const inteiro2612 = !medido2612 ? null : parte2612 ? parte2612.inteiro : plano.frasesNaCena <= 1 ? cena.inteiro : null
-  if (inteiro2612) { const prompt = cabePlano1112(texto); return { prompt, camera: { nasceu: prompt, inteiro: plano.continuacao ? `${CONTINUACAO_0912} ${inteiro2612}` : inteiro2612 } } }
+  if (inteiro2612) { const prompt = cabePlano1112(texto); return { prompt, camera: { nasceu: prompt, inteiro: abre2612 + inteiro2612 } } }
   return { prompt: cabePlano1112(texto) } // KINEO-CENA-COM-ACAO-1112
 }
 export const OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912 = 'SHOT TIMING: each shot starts exactly at its listed second and holds until the next one, in this order; the timing follows the narration.'
@@ -875,10 +877,10 @@ export function montarBlocosOmni0612(args: {
     const p = cenasValidas[c]?.partes?.map((x) => limpaEspaco(x.voiceover)) ?? [], junto = p.join(' ')
     return p.length >= 2 && vo.endsWith(junto) ? [vo.slice(0, vo.length - junto.length) + p[0], ...p.slice(1)] : [vo] // a fala escrita antes da 1ª marca fica com a 1ª parte
   }
-  const pelaVoz2612 = args.vozMedida && corteNaFalaLongoVale2612(args.manualShots === true)
-    ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: null, frasesDaCena: args.manualShots ? partesDoAutor2612 : frasesDeAcaoDaCena0612, voz: args.vozMedida })
+  // Toda frase, e todo plano que o autor escreveu, continua com a imagem dela: se o bloco não comporta, vêm os blocos de antes
+  const medido2612 = args.vozMedida && corteNaFalaLongoVale2612(args.manualShots === true)
+    ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: null, frasesDaCena: args.manualShots ? partesDoAutor2612 : frasesDeAcaoDaCena0612, voz: args.vozMedida, podeJuntar: !args.manualShots })
     : null
-  const medido2612 = args.manualShots && pelaVoz2612?.semImagem ? null : pelaVoz2612 // o corte pela voz nunca tira um plano que o autor escreveu: se algum não coubesse (mais de 5 no bloco), os blocos seguem como antes
   const falaXImagem0912 = medido2612 ?? (!args.manualShots && falaXImagemLigada0912(args.modoFalaXImagem0912 ?? FALA_X_IMAGEM_BLOCOS_0912, args.casaExata === true)
     ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: args.palavrasPorSegundo, frasesDaCena: frasesDeAcaoDaCena0612 })
     : null)
@@ -1209,7 +1211,7 @@ export function montarBlocosOmni0612(args: {
     },
     custo,
     ...(Object.values(escrita1112).some((n) => n > 0) ? { escritaEmObjeto1112: { versao: ESCRITA_EM_OBJETO_1112_VERSAO, ...escrita1112 } } : {}), // KINEO-ESCRITA-EM-OBJETO-1112
-    ...(medido2612 && args.vozMedida ? { corteNaFala2612: { versao: medido2612.versao, vozMedidaSegundos: args.vozMedida.segundos, vozNoFilmeSegundos: medido2612.falaTotalSegundos, semImagem: medido2612.semImagem ?? 0, cortes: medido2612.blocos.flatMap((b) => b.planos.map((p): [number, number, number, 0 | 1] => [b.indice, p.start, p.falaInicio, p.continuacao ? 1 : 0])) } } : {}), // CORTE-NA-FALA-LONGO-2612
+    ...(medido2612 && args.vozMedida ? { corteNaFala2612: { versao: medido2612.versao, vozMedidaSegundos: args.vozMedida.segundos, vozNoFilmeSegundos: medido2612.falaTotalSegundos, juntas: medido2612.juntas ?? 0, cortes: medido2612.blocos.flatMap((b) => b.planos.map((p): [number, number, number, 0 | 1] => [b.indice, p.start, p.falaInicio, p.continuacao ? 1 : 0])) } } : {}), // CORTE-NA-FALA-LONGO-2612
     ...(falaXImagem0912 && !medido2612 ? { falaXImagem0912: { versao: falaXImagem0912.versao, palavrasPorSegundo: falaXImagem0912.palavrasPorSegundo, falaTotalSegundos: falaXImagem0912.falaTotalSegundos, imagemSegundos: falaXImagem0912.imagemSegundos } } : {}), // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   }
 }

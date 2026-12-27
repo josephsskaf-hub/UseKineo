@@ -4,7 +4,7 @@
 //   1. ela é gravada ao lado das fotos das cenas, e só se espera por ela na hora de planejar os blocos;
 //   2. no inglês a montagem refaz a voz curta mais devagar e a longa mais depressa, para caber na imagem. Medido em 26/12: refazer às vezes grava OUTRA tomada, e o mesmo texto saiu com 29,5 s numa e 26,8 s na
 //      outra; os instantes da primeira não servem para a segunda. Então a voz já fica pronta aqui no ritmo final, com as contas da montagem (a mesma tomada, esticada, sem gravar de novo), e a velocidade vai assinada:
-//      a montagem acha essa voz no cache, vê que ela cabe e não refaz nada. Se não der, vale a primeira voz com os instantes esticados pela mesma conta;
+//      a montagem acha essa voz no cache, vê que ela cabe e não refaz nada. Se nem assim ela couber (curta ou longa demais), a montagem gravaria outra: não há o que medir, e os cortes ficam os de antes;
 //   3. a voz vai assinada (narration_voice), como no filme de 15 s: sem isso a montagem feita pelo servidor, que não recebe o `vertical`, procurava outra chave e gravava outra tomada.
 // Sem voz a tempo, ou com texto que não bate: null, e os blocos são planejados como antes.
 import { stripScriptMarkers, salvageScriptNarration } from '@/lib/scriptParser'
@@ -41,17 +41,19 @@ export function ritmoNaMontagem2612(a: VozNoFilme2612, blocos: readonly number[]
 }
 
 /**
- * Quantos segundos de imagem a voz cobre no filme montado. Se ela ainda passar da imagem, os blocos tocam mais devagar (lib/compose), e um segundo de voz cobre menos imagem.
+ * Quantos segundos de imagem a voz cobre no filme montado. Se ela passar da imagem, os blocos tocam mais devagar (lib/compose), e um segundo de voz cobre menos imagem.
  * No filme da casa também quando cabe: ele acaba meio segundo depois da voz e, para nenhum bloco entrar atrasado por isso, a imagem cede um pouco (KINEO-FOLGA-NO-FIM-2612).
+ * NaN = com esses blocos a montagem ainda mudaria o ritmo da voz, e isso pode ser outra tomada: os instantes desta não servem.
  */
 export function vozNaImagem2612(a: VozNoFilme2612, blocos: readonly number[], palavras: readonly PalavraDaVoz2612[] = []): number {
-  const ritmo = ritmoNaMontagem2612(a, blocos), voz = a.segundos / ritmo, total = Math.ceil(voz * 10) / 10, comFolga = totalComFolga2612(total, voz, modoPara2612(FOLGA_NO_FIM_2612, a.casa))
+  if (ritmoNaMontagem2612(a, blocos) !== 1) return NaN
+  const voz = a.segundos, total = Math.ceil(voz * 10) / 10, comFolga = totalComFolga2612(total, voz, modoPara2612(FOLGA_NO_FIM_2612, a.casa))
   const lenta = (velocidadeMaxima: number) => imagemLentaParaOFim2412({ omniMultiBloco: true, velocidadeMaxima, vozSegundos: comFolga, clipSeconds: blocos, ...(comFolga > total ? { respiro: 0 } : {}), ...(vale2612(ORDEM_DO_FIM_2612, a.casa) ? { caudaLenta: true } : {}) })?.velocidade ?? 1
   let velocidade = lenta(1)
   // cada bloco entra na primeira palavra dita depois da imagem dos anteriores; mais lenta a imagem, mais tarde essa palavra: duas ou três voltas bastam
   for (let volta = 0; volta < 4 && comFolga > total; volta++) {
     let passou = 0
-    const entradas = blocos.map((s, i) => { const de = passou / velocidade; passou += s - 0.16; return i === 0 ? 0 : Math.max(de, (palavras.find((p) => p.start / ritmo >= de)?.start ?? 0) / ritmo) })
+    const entradas = blocos.map((s, i) => { const de = passou / velocidade; passou += s - 0.16; return i === 0 ? 0 : Math.max(de, palavras.find((p) => p.start >= de)?.start ?? 0) })
     const nova = lenta(velocidadeQueGuardaAsEntradas2612(comFolga, blocos, entradas))
     if (nova === velocidade) break
     velocidade = nova
@@ -96,7 +98,8 @@ export interface PedidoDaVozLonga2612 {
   casa?: boolean
   log?: string
 }
-export type EstadoDaVozLonga2612 = 'fora' | 'medida' | 'sem_voz' | 'texto_mudou' | 'prazo'
+/** 'ritmo' = curta ou longa demais: nem no ritmo que a montagem pede ela caberia, e a montagem gravaria outra. */
+export type EstadoDaVozLonga2612 = 'fora' | 'medida' | 'sem_voz' | 'texto_mudou' | 'prazo' | 'ritmo'
 /** Para o registro do filme: só o estado e números, nunca o texto. `ritmo` = a velocidade assinada, quando a voz já foi deixada no ritmo final. */
 export interface RelatoDaVozLonga2612 { estado: EstadoDaVozLonga2612; espera_ms: number; voz_segundos: number | null; ritmo: number | null }
 /** Os campos do pedido assinado que fazem a montagem falar a voz medida. */
@@ -106,7 +109,7 @@ const limpa = (t: string) => t.replace(/\s+/gu, ' ').trim()
 const falada = (bruto: string) => stripScriptMarkers(bruto) || (bruto.trim() ? salvageScriptNarration(bruto) : '') // ≡ compose
 type Medida2612 = { voz: VozMedidaDoLongo2612; ritmo: number | null }
 
-async function gravarEMedir2612(p: PedidoDaVozLonga2612, voz: VozDoFilmeCurto, narracao: string, deps?: DepsDaVozLonga2612): Promise<Medida2612 | null> {
+async function gravarEMedir2612(p: PedidoDaVozLonga2612, voz: VozDoFilmeCurto, narracao: string, deps?: DepsDaVozLonga2612): Promise<Medida2612 | 'ritmo' | null> {
   const script = falada(narracao)
   const assinada = script ? vozAssinadaDoClaim({ narration_voice: campoDaVozAssinada(voz), speed: p.velocidadeDoRoteiro }) : null
   if (!assinada) return null
@@ -127,8 +130,9 @@ async function gravarEMedir2612(p: PedidoDaVozLonga2612, voz: VozDoFilmeCurto, n
   const fator = ritmoNaMontagem2612(natural.noFilme)
   if (fator === 1) return medida(natural, null)
   const ritmo = Math.round(natural.noFilme.velocidade * fator * 1000) / 1000
-  const noRitmo = await gravar(ritmo)
-  return noRitmo && ritmoNaMontagem2612(noRitmo.noFilme) === 1 ? medida(noRitmo, ritmo) : medida(natural, null) // a montagem ainda mexeria nela: fica a primeira, com os instantes esticados pela conta
+  // a mesma tomada, esticada: dá para saber antes se ela vai caber, sem gravar à toa
+  const noRitmo = ritmoNaMontagem2612({ ...natural.noFilme, segundos: natural.noFilme.segundos / fator, velocidade: ritmo }) === 1 ? await gravar(ritmo) : null
+  return noRitmo && ritmoNaMontagem2612(noRitmo.noFilme) === 1 ? medida(noRitmo, ritmo) : 'ritmo'
 }
 
 export interface VozDoLongo2612 {
@@ -142,7 +146,7 @@ export interface VozDoLongo2612 {
 }
 
 export function abrirVozDoLongo2612(p: PedidoDaVozLonga2612, deps?: DepsDaVozLonga2612): VozDoLongo2612 {
-  let curso: { texto: string; desde: number; voz: VozDoFilmeCurto; medida: Promise<Medida2612 | null> } | null = null
+  let curso: { texto: string; desde: number; voz: VozDoFilmeCurto; medida: Promise<Medida2612 | 'ritmo' | null> } | null = null
   let relato: RelatoDaVozLonga2612 = { estado: 'fora', espera_ms: 0, voz_segundos: null, ritmo: null }
   const comecar = (narracao: string) => {
     const texto = limpa(narracao)
@@ -160,8 +164,8 @@ export function abrirVozDoLongo2612(p: PedidoDaVozLonga2612, deps?: DepsDaVozLon
     let relogio: ReturnType<typeof setTimeout> | undefined
     const r = await Promise.race([curso.medida, new Promise<'prazo'>((passou) => { relogio = setTimeout(() => passou('prazo'), resta) })])
     if (relogio !== undefined) clearTimeout(relogio)
-    const pronta = r === 'prazo' ? null : r
-    relato = { estado: r === 'prazo' ? 'prazo' : pronta ? 'medida' : mudou ? 'texto_mudou' : 'sem_voz', espera_ms: Date.now() - inicio, voz_segundos: pronta ? Math.round(pronta.voz.segundos * 100) / 100 : null, ritmo: pronta?.ritmo ?? null }
+    const pronta = typeof r === 'string' ? null : r
+    relato = { estado: typeof r === 'string' ? r : pronta ? 'medida' : mudou ? 'texto_mudou' : 'sem_voz', espera_ms: Date.now() - inicio, voz_segundos: pronta ? Math.round(pronta.voz.segundos * 100) / 100 : null, ritmo: pronta?.ritmo ?? null }
     return pronta?.voz ?? null
   }
   return { comecar, esperar, relato: () => relato, assinada: () => (curso && relato.estado === 'medida' ? { narration_voice: campoDaVozAssinada(curso.voz), ...(relato.ritmo !== null ? { speed: relato.ritmo } : {}) } : null) }
