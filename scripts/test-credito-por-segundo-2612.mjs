@@ -341,7 +341,7 @@ parte('assinatura', async ({ load, loadCom }) => {
   ['o Business termina um razão de outra unidade', BUSINESS, '{ credit_rule: record.credit_rule ?? null })', '{})'],
   ['a descida do Business anuncia a cota de hoje', BUSINESS, 'plan_credits: String(creditosDoPlano(target, regra))', "plan_credits: String(creditosDoPlano(target, 'filme'))"],
   ['o resgate concede a cota de hoje', RESGATE, "cotaNaConta('starter', input.metadata, ", "cotaNaConta('starter', {}, "],
-  ['o resgate entra sem conversão', RESGATE, "renewalCreditsForInvoice('starter', input.amountPaid, input.currency), conta)", "renewalCreditsForInvoice('starter', input.amountPaid, input.currency), 'filme')"],
+  ['o resgate entra sem conversão', RESGATE, "creditosDoPlano('starter', 'filme'), conta)", "creditosDoPlano('starter', 'filme'), 'filme')"],
   ['o resgate grava por cima de outra regra', RESGATE, ".eq('id', input.userId), { credit_rule: profile.credit_rule })", ".eq('id', input.userId), {})"],
 ])
 
