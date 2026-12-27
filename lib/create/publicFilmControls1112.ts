@@ -4,9 +4,7 @@ import { standardFilm15Offer } from '../cinematic/standardFilmOffer0212'
 /** Public choices for new films. Providers and historical receipts keep their own keys. */
 export const MAX_NEW_FILM_SECONDS = 60
 
-export function isPublicFilmEngine(engine: unknown): engine is 'seedance' | 'hollywood' {
-  return engine === 'seedance' || engine === 'hollywood'
-}
+export { isPublicFilmEngine } from '../engineAffordability'
 
 export function publicFilmDurations<T extends number>(seconds: readonly T[]): T[] {
   return seconds.filter(value => value <= MAX_NEW_FILM_SECONDS)
