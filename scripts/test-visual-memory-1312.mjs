@@ -76,7 +76,8 @@ const keep = 'keeper wearing yellow raincoat'
 const actions = ['The keeper waits by a lighthouse. No speaking.', 'The keeper climbs the stairs.', 'The keeper lights a match.']
 const speech = ['The lighthouse went dark.', 'A keeper in a yellow raincoat climbed the narrow stairs.', 'The beam returned.']
 const pilot = ['15-second film.', ...actions.map((v,i) => (i*5)+'-'+(i*5+5)+' s (shot '+(i+1)+', hard cut): '+v)].join('\n')
-assert.equal(falaSemRotuloLigada0812({ casaExata:false }), false)
+assert.equal(falaSemRotuloLigada0812({ casaExata:false }), true) // NOME-DE-QUEM-FALA-2612: every account since 26/12
+assert.equal(falaSemRotuloLigada0812({ casaExata:false, falado:true }), false)
 for (const look of looks) for (const casaExata of [false,true]) {
   const req = { look, casaExata, falas:speech }
   const prompt = stage(pilot,req)
