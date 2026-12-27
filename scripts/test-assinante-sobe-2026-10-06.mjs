@@ -136,10 +136,10 @@ function problems(over = {}) {
     'pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },',
     'topupAllowed: canPurchaseCreditTopup(plan),',
     "const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)",
-    'const result = await switchPlan(offer.to, { ref: current.ref, credits: resume ? null : offer.creditsToday, resume })',
+    'const result = await switchPlan(offer.to, { ref: current.ref, from: offer.from, credits: resume ? null : offer.creditsToday, resume })',
   ]) if (lineCount(nudge, line) !== 1) p.push(`peça sem a linha "${line}" (uma vez)`)
   const iConfirm = lineIndex(nudge, "if (typeof window !== 'undefined' && !window.confirm(fillCopy(ui(COPY.confirm), { plan: name, price, credits: offer.creditsToday }))) return")
-  const iSwitch = lineIndex(nudge, 'const result = await switchPlan(offer.to, { ref: current.ref, credits: resume ? null : offer.creditsToday, resume })')
+  const iSwitch = lineIndex(nudge, 'const result = await switchPlan(offer.to, { ref: current.ref, from: offer.from, credits: resume ? null : offer.creditsToday, resume })')
   if (iConfirm < 0) p.push('a troca não pede confirmação (preço, créditos e rateio) antes')
   else if (iSwitch < 0 || iConfirm > iSwitch) p.push('a confirmação não vem ANTES da troca')
   if (nudge.includes('/api/stripe/checkout')) p.push('a peça menciona /api/stripe/checkout — assinante nunca vai ao checkout de plano')
@@ -230,7 +230,7 @@ const mutants = [
   ['M7 interruptor desligado', LIB, 'export const SUBSCRIBER_UPGRADE_ENABLED = true', 'export const SUBSCRIBER_UPGRADE_ENABLED = false'],
   ['M8 preço digitado na peça', NUDGE, 'pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },', 'pricesMinor: { starter: 1290, basic: 2990, pro: 5490 },'],
   ['M9 créditos digitados na peça', NUDGE, '    creditsToday,\n', '    creditsToday: 110,\n'],
-  ['M10 a peça manda o assinante ao checkout', NUDGE, 'const result = await switchPlan(offer.to, { ref: current.ref, credits: resume ? null : offer.creditsToday, resume })', "window.location.href = `/api/stripe/checkout?tier=${offer.to}`; const result = { ok: false as const, error: 'redirect' }"],
+  ['M10 a peça manda o assinante ao checkout', NUDGE, 'const result = await switchPlan(offer.to, { ref: current.ref, from: offer.from, credits: resume ? null : offer.creditsToday, resume })', "window.location.href = `/api/stripe/checkout?tier=${offer.to}`; const result = { ok: false as const, error: 'redirect' }"],
   ['M11 recarga por outra régua que a do cobrador', NUDGE, 'topupAllowed: canPurchaseCreditTopup(plan),', 'topupAllowed: true,'],
   ['M12 pinta sem assinatura confirmada', NUDGE, "const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)", 'const visible = true'],
   ['M13 troca sem confirmação', NUDGE, "if (typeof window !== 'undefined' && !window.confirm(fillCopy(ui(COPY.confirm), { plan: name, price, credits: offer.creditsToday }))) return", ''],
