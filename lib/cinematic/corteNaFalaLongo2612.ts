@@ -8,8 +8,11 @@ import { iniciosDasFalas2612, type PalavraDaVoz2612 } from './corteNaFala2612'
 export const CORTE_NA_FALA_LONGO_2612_VERSAO = 'corte_na_fala_longo_2612_v1'
 /** 'off' = os blocos de antes, byte a byte. 'public' = todas as contas, quando a voz foi medida a tempo. */
 export const CORTE_NA_FALA_LONGO_2612: 'off' | 'public' = 'public'
-/** O roteiro com marcas de imagem ([Pexels: …]) chega como `manualShots`, mesmo quando quem escreveu fomos nós. 'off' = fica fora. 'public' = os mesmos planos, na mesma ordem, no segundo da voz. */
-export const CORTE_NA_FALA_ROTEIRO_MARCADO_2612: 'off' | 'public' = 'off'
+/**
+ * O roteiro com marcas de imagem ([Pexels: …]) chega como `manualShots`, mesmo quando quem escreveu fomos nós: 15 dos 26 filmes de clientes em blocos, de 9 a 26/12. 'public' (CEO, 26/12) = os mesmos planos,
+ * na mesma ordem, no segundo da voz. 'off' = fica fora. Quando o próprio autor escreveu o tempo da cena, o dele manda e o filme fica fora (tempoDoAutor2612).
+ */
+export const CORTE_NA_FALA_ROTEIRO_MARCADO_2612: 'off' | 'public' = 'public'
 
 /** Este filme pode ser cortado pela voz medida? `planosDoAutor` = o `manualShots` da rota. */
 export function corteNaFalaLongoVale2612(planosDoAutor: boolean, modo: 'off' | 'public' = CORTE_NA_FALA_LONGO_2612, marcado: 'off' | 'public' = CORTE_NA_FALA_ROTEIRO_MARCADO_2612): boolean {

@@ -85,6 +85,8 @@ export interface PlanoDaFala0912 {
   /** imagem útil na montagem (soma das janelas). falaTotalSegundos acima disto = a voz é cortada no fim do filme (rastro para a CEO) */
   imagemSegundos: number
   blocos: BlocoFalado0912[]
+  /** CORTE-NA-FALA-LONGO-2612 — só com a voz medida: quantas frases (ou partes) ficaram sem imagem própria */
+  semImagem?: number
 }
 
 /**
@@ -169,7 +171,7 @@ export function planejarFalaPorBloco0912(args: {
   })
 
   // 4. Palavras de cada bloco: as que começam a ser ditas dentro da janela (o que passar do fim do filme fica no último).
-  const blocos: BlocoFalado0912[] = []
+  const blocos: BlocoFalado0912[] = [], comImagem = new Set<number>()
   let w = 0
   let mostradasNoAnterior = new Set<number>() // frases que já viraram plano no bloco anterior (só elas têm "continuação")
   for (let b = 0; b < duracoes.length; b++) {
@@ -241,6 +243,7 @@ export function planejarFalaPorBloco0912(args: {
       void _k
       planos.push({ ...resto, start, end })
       mostradasAgora.add(pecas[i].k)
+      comImagem.add(pecas[i].k)
     }
     mostradasNoAnterior = mostradasAgora
     for (let i = 0; i < planos.length; i++) {
@@ -249,5 +252,5 @@ export function planejarFalaPorBloco0912(args: {
     }
     blocos.push({ indice: b, duracao: duracaoDoBloco, janelaInicio: jIni, janelaFim: r3(janelas[b].fim), narracao, planos })
   }
-  return { versao: medidos ? CORTE_NA_FALA_LONGO_2612_VERSAO : FALA_X_IMAGEM_BLOCOS_0912_VERSAO, palavrasPorSegundo: medidos ? r3(pps) : pps, falaTotalSegundos: r3(falaTotal), imagemSegundos: r3(g), blocos }
+  return { versao: medidos ? CORTE_NA_FALA_LONGO_2612_VERSAO : FALA_X_IMAGEM_BLOCOS_0912_VERSAO, palavrasPorSegundo: medidos ? r3(pps) : pps, falaTotalSegundos: r3(falaTotal), imagemSegundos: r3(g), blocos, ...(medidos ? { semImagem: frases.length - comImagem.size } : {}) }
 }
