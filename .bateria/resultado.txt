@@ -1,0 +1,21 @@
+execucao 52115704758 · tipos success · montagem success
+
+## RESUMO
+total 3 · verdes 2 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-money-truth-contract.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-money-truth-contract.mjs
+   ✗ lib/growth/enginePageCatalog.ts: ancora videosPerMonth('basic', 'cinematic_h#')
+   ✗ lib/growth/enginePageCatalog.ts: ancora videosPerMonth('pro', 'cinematic_h#')
+
+## AUSENTES
+nenhum
