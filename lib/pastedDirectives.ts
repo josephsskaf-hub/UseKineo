@@ -72,11 +72,17 @@ export type PastedDirectivesReading = {
 // Formas vistas no banco: "40-second", "45-second", "35–45 second",
 // "25-30 second", "2–4 minute", "60 second", "30-second", "35-45 second".
 // O travessão longo (– U+2013) aparece tanto quanto o hífen; "to" também.
-const SEPARADOR_FAIXA = '(?:\\s*(?:-|–|—|to|até)\\s*)'
-const NUM = '(\\d{1,3})'
+// KINEO-DURACAO-MENU-2712 — número antes ou depois da unidade. Não use \b
+// para fechar palavras cirílicas. O ponto de uma abreviatura não entra em raw.
+const SEGUNDOS = 'seconds?|secs?|segs?|segundos?|second[io]|secondes?|sekunden?|sekündig(?:e[nrms]?)?|seconden?|sekund(?:a|y|ę|ow[aye])?|секунд(?:а|ы|у|ное|ный|ная)?|сек'
+const MINUTOS = 'minutes?|mins?|minut[oi]|minuten?|minuut|minut(?:a|y|ę)?|минут(?:а|ы|у)?|мин'
+const UNIDADE = '(?:' + SEGUNDOS + '|' + MINUTOS + ')'
+const FAIXA = '(\\d{1,3})(?:\\s*(?:-|–|—|to|até|a|à|bis|tot|do|до)\\s*(\\d{1,3}))?'
 const RE_DURACAO = new RegExp(
-  `\\b${NUM}(?:${SEPARADOR_FAIXA}${NUM})?[\\s-]*(second|sec|seg|segundo|minute|min|minuto)s?\\b`,
-  'gi',
+  '(?:(?<![\\p{L}\\p{N}])|(?<=\\bde))(?<!\\d[.,:])(?:' +
+  FAIXA + '[\\s-]*(' + UNIDADE + '|s)(?![\\p{L}\\p{N}])|' +
+  '(' + UNIDADE + ')(?:\\s*[:=]\\s*|\\s+(?:на\\s+)?)' + FAIXA + '(?![\\p{L}\\p{N}]|[.,:]\\d))',
+  'giu',
 )
 
 // ── PROPORÇÃO ──────────────────────────────────────────────────────────────
@@ -114,25 +120,45 @@ export function menorBotaoQueCobre(segundos: number, duracoes: readonly number[]
 }
 
 function segundosDe(valor: number, unidade: string): number {
-  return /^(minute|min|minuto)/i.test(unidade) ? valor * 60 : valor
+  return /^(?:min|мин)/i.test(unidade) ? valor * 60 : valor
 }
 
 // A scene can declare its own duration before the duration of the whole film.
 function outputDurationLabel(before: string): boolean {
-  const label = /\b(?:duration|length|dura[çc][ãa]o|duraci[oó]n)\s*(?:(?:is|should be|must be|of|é(?: de)?|es(?: de)?|de)\s+)?[:=]?\s*(?:(?:exactly|precisely|exatamente|exactamente|precisamente)\s+)?$/i.exec(before)
+  const label = /(?<!\p{L})(?:duration|length|dura[çc][ãa]o|duraci[oó]n|durata|dur[ée]e|dauer|länge|duur|lengte|długość|czas trwania|длительность|продолжительность)(?:\s+(?:is|should be|must be|of|é(?: de)?|es(?: de)?|de|di|est(?: de)?|ist|van|en|em|in|w|в))?\s*[:=]?\s*(?:(?:exactly|precisely|exatamente|exactamente|precisamente)\s+)?$/iu.exec(before)
   if (!label) return false
   const owner = before.slice(0, label.index)
-  return !/\b(?:scene|shot|clock|timer|countdown|cena|plano|rel[oó]gio|escena|toma|temporizador)(?:\s+\d+)?(?:['’]s)?(?:\s+total)?\s*[:–—-]?\s*$/i.test(owner)
+  return !/(?<!\p{L})(?:scene|shot|clock|timer|countdown|cena|plano|rel[oó]gio|escena|toma|temporizador|scena|scène|szene|sceny|сцена|кадр|таймер)(?:\s+\d+)?(?:['’]s)?(?:\s+total)?\s*[:–—-]?\s*$/iu.test(owner)
 }
 
-// KINEO-CI-VERDE-0112 [CEO 01/12]: o conector pode vir grudado no número ("vídeo de1:00", texto colado que perdeu os espaços).
-// 11a4c7c5b (18/11) passou a exigir espaço, e o pedido de 1:00 com 15 s escolhidos deixou de ir à revisão (docs/video-fiel-2610/pedido-test.mjs).
-const FILM_DURATION_PREFIX = /\b(?:v[íi]deo|filme?|movie|short|reel|clip|story|hist[oó]ria|pel[ií]cula)\s*(?:(?:de|of|com|with|lasting|tenha|dure|lasts|is|(?:should|must|will|needs to|has to)\s+(?:be|last)|(?:deve|debe)\s+(?:ter|durar))\s*)?[:=]?\s*(?:(?:exactly|precisely|exatamente|exactamente|precisamente)\s+)?$/i
+// O formato pode separar o nome do filme da duração. Só descritores conhecidos,
+// nunca um trecho livre como “sobre una chica que espera”, ligam as duas partes.
+const FILME = '(?:v[íi]d[eé]o|filme?|movie|shorts?|reel|clip|story|hist[oó]ria|pel[ií]cula|filmik|wideo|видео|фильм|ролик|клип|шортс)'
+const FORMATO = '(?:long|vertical(?:e|es)?|horizontal(?:e|es)?|vertikal(?:e[snrm]?)?|pionowy|вертикальн(?:ое|ый)|cinematic|animated|cartoon|YouTube|you tube|viral|background|educational|STEM|documentary-style|9:16|16:9|widescreen|lang(?:e[snrm]?)?|durende)'
+const LIGACAO = '(?:de|of|com|with|lasting|tenha|dure|lasts|is|di|da|lungo|von|van|duurt|dauert|o długości|trwający|на|длиной|длительностью|продолжительностью|(?:should|must|will|needs to|has to)\\s+(?:be|last)|(?:deve|debe)\\s+(?:ter|durar))'
+const FILM_DURATION_PREFIX = new RegExp(
+  '(?<![\\p{L}\\p{N}])' + FILME + '(?:[\\s,-]+' + FORMATO + '){0,8}\\s*' +
+  '(?:' + LIGACAO + '\\s*)?[:=]?\\s*(?:(?:exactly|precisely|exatamente|exactamente|precisamente)\\s+)?$', 'iu',
+)
+const FILM_DURATION_SUFFIX = new RegExp('^(?:[\\s,-]+' + FORMATO + '){0,8}[\\s-]+' + FILME + '(?!\\p{L})', 'iu')
 const MAKE_IT_PREFIX = /(?:^|[.!?;\n])\s*(?:please\s+)?(?:make|keep)\s+it\s+(?:(?:exactly|precisely)\s+)?$/i
+
+// Mascare falas sem unir palavras de contextos distintos nem deslocar raw.
+// A mesma máscara protege números com unidade e o relógio mm:ss.
+const CITACAO = /"[^"]*"|“[^”]*”|„[^“”]*[“”]|«[^»]*»|‘[^’]*’|(?<!\p{L})'[^']*'(?!\p{L})/gu
+
+// Assistir a um filme dentro da história não define o tamanho do novo filme.
+const REFERENCIA_NARRADA = /(?<!\p{L})(?:watches?|watched|ve|vio|viu|assiste|assistiu|guarda|regarde|sieht|schaut|kijkt|ogląda|смотрит|about|sobre)(?:\s+(?:a|an|the|un|um|uma|une|o|el|la|ein|einen|een|this|that|youtube)){0,3}\s*$/iu
+function dentroDaHistoria(before: string): boolean {
+  const film = FILM_DURATION_PREFIX.exec(before)
+  const prefix = film ? before.slice(0, film.index) : before
+  return REFERENCIA_NARRADA.test(prefix)
+}
 
 /** PEDIDO-FIEL-2610: mm:ss is duration only next to a film/duration request.
  * A story's clock time ("at 3:00") and aspect ratio ("9:16") are not duration. */
 function primeiraDuracaoPedida(texto: string): { raw: string; seconds: number; index: number } | null {
+  texto = texto.replace(CITACAO, trecho => '#'.repeat(trecho.length))
   RE_DURACAO.lastIndex = 0
   let first: { raw: string; seconds: number; index: number } | null = null
   // Units need a duration/film context too. A scene's elapsed time is content,
@@ -144,10 +170,14 @@ function primeiraDuracaoPedida(texto: string): { raw: string; seconds: number; i
       && /^\s*(?:long\b|[.!?;]|$)/i.test(after)
     const explicit = requestedLength || outputDurationLabel(before)
     const filmBefore = FILM_DURATION_PREFIX.test(before)
-    const filmAfter = /^\s*(?:[,\s-]*(?:long|vertical|horizontal|cinematic|animated|cartoon|YouTube|you tube|viral|background|educational|STEM|documentary-style|9:16|16:9|widescreen)){0,8}[,\s-]+(?:v[íi]deo|filme|film|movie|shorts?|reel|clip|story|hist[oó]ria)\b/i.test(after)
-    const standalone = unit.index === 0 && /^[.!?]?$/.test(texto.slice(unit[0].length).trim())
+    const filmAfter = FILM_DURATION_SUFFIX.test(after)
+    const standalone = unit.index === before.length && /^(?:de\s+)?$/i.test(before) && /^[.!?]?$/.test(texto.slice(unit.index + unit[0].length).trim())
     if (!explicit && !filmBefore && !filmAfter && !standalone) continue
-    first = { raw: unit[0].trim(), seconds: segundosDe(unit[2] ? Math.max(Number(unit[1]), Number(unit[2])) : Number(unit[1]), unit[3]), index: unit.index }
+    if (!explicit && !standalone && dentroDaHistoria(before)) continue
+    const [, numero, limite, unidade, unidadeAntes, valor, fim] = unit
+    const maior = Math.max(Number(numero ?? valor), Number(limite ?? fim ?? 0))
+    if (!maior) continue
+    first = { raw: unit[0], seconds: segundosDe(maior, unidade ?? unidadeAntes), index: unit.index }
     break
   }
   const clock = /(?<!\d)(\d{1,3}):([0-5]\d)(?!\d)/g
@@ -159,6 +189,7 @@ function primeiraDuracaoPedida(texto: string): { raw: string; seconds: number; i
     const film = FILM_DURATION_PREFIX.test(before)
       || /^\s*(?:-\s*)?(?:v[íi]deo|filme|film|movie|short|reel|clip)\b/i.test(after)
     if (!explicit && (!film || m[0] === '9:16')) continue
+    if (!explicit && dentroDaHistoria(before)) continue
     const seconds = Number(m[1]) * 60 + Number(m[2])
     if (seconds > 0 && (!first || m.index < first.index)) first = { raw: m[0], seconds, index: m.index }
   }
