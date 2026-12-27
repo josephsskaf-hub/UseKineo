@@ -37,7 +37,7 @@ async function prova(muta) {
   c('desligada: ninguém', !P.hd1080Aberto2412(casa, 'off') && !P.hd1080Aberto2412(pag, 'off'))
   // Em qual filme.
   c('cabe de 30 a 60 s, vertical ou deitado', [30, 35, 45, 60].every((s) => ['9:16', '16:9'].every((f) => P.hd1080Cabe2412(filme({ segundos: s, formato: f })))))
-  c('não cabe no resto', [{ segundos: 15 }, { segundos: 16 }, { segundos: 61 }, { formato: '1:1' }, { formato: '4:5' }, { narrador: false }, { estrela: true }, { standard: false }].every((o) => !P.hd1080Cabe2412(filme(o))))
+  c('não cabe no resto', [{ segundos: 15 }, { segundos: 16 }, { segundos: 17 }, { segundos: 40 }, { segundos: 55 }, { segundos: 61 }, { formato: '1:1' }, { formato: '4:5' }, { narrador: false }, { estrela: true }, { standard: false }].every((o) => !P.hd1080Cabe2412(filme(o))))
   c('só true literal pede', ['true', 1, 'yes', {}, null, undefined, false].every((v) => { const d = P.decidirHd1080_2412(v, true, filme()); return d.ok && d.ligado === false }))
   c('pedido válido liga', P.decidirHd1080_2412(true, true, filme()).ligado === true)
   c('conta sem a opção: recusa', P.decidirHd1080_2412(true, false, filme()).ok === false)
@@ -137,6 +137,7 @@ const mut = {
   'qualquer valor liga': troca(REGRA, 'if (pedido !== true)', 'if (!pedido)'),
   'sem conferir a conta': troca(REGRA, 'if (!aberto) return', 'if (false) return'),
   'cabe em 15 s': troca(REGRA, 'HD1080_MIN_SEGUNDOS = 17', 'HD1080_MIN_SEGUNDOS = 15'),
+  'cabe em duração que a montagem recusa': troca(REGRA, 'HD1080_DURACOES.includes(f.segundos)', 'f.segundos >= HD1080_MIN_SEGUNDOS && f.segundos <= HD1080_MAX_SEGUNDOS'),
   'cabe com personagens': troca(REGRA, 'f.standard && f.narrador && ', 'f.standard && '),
   'cabe com a foto': troca(REGRA, '!f.estrela && ', ''),
   'de graça': troca(REGRA, '? precoDoFilme : 0', '? 0 : 0'),

@@ -7,6 +7,8 @@ export type ModoHd1080_2412 = 'off' | 'internal' | 'public'
 export const HD1080_FILME_2412: ModoHd1080_2412 = 'public'
 export const HD1080_MIN_SEGUNDOS = 17
 export const HD1080_MAX_SEGUNDOS = 60
+/** As durações que a tela oferece. A montagem só aceita estas: um pedido feito à mão com 55 s seria cobrado aqui e recusado lá. */
+export const HD1080_DURACOES: readonly number[] = [30, 35, 45, 60]
 
 export function hd1080Aberto2412(conta: { pagante: boolean; casa: boolean }, modo: ModoHd1080_2412 = HD1080_FILME_2412): boolean {
   return modo !== 'off' && (conta.casa || (modo === 'public' && conta.pagante))
@@ -16,7 +18,7 @@ export interface FilmeHd1080_2412 { standard: boolean; segundos: number; formato
 
 export function hd1080Cabe2412(f: FilmeHd1080_2412): boolean {
   return f.standard && f.narrador && !f.estrela && (f.formato === '9:16' || f.formato === '16:9') &&
-    f.segundos >= HD1080_MIN_SEGUNDOS && f.segundos <= HD1080_MAX_SEGUNDOS
+    HD1080_DURACOES.includes(f.segundos)
 }
 
 /** O que se soma ao preço do filme: o próprio preço, então o total é o dobro. */
