@@ -124,7 +124,7 @@ import {
   type ExistingAffiliateCommission,
 } from '@/lib/affiliateLedger'
 import { CARD_ENTRY_TRIAL_STATUS } from '@/lib/entryPolicy'
-import { renewalCreditsForInvoice } from '@/lib/settlementCurrency'
+import { cotaDaRenovacao } from '@/lib/billing/cotaDaRenovacao2612' // RENOVACAO-PELO-PLANO-2612
 import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812 — a 1ª compra pelo valor da sessão (legado US$ 59 = 470)
 import { cotaDaAssinatura, creditosNaRegra, lerRegraDoCredito, VIRADA_DO_CREDITO_2701_MS } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { porContaNaRegra, regraDaConta, regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -3110,7 +3110,8 @@ export async function POST(req: NextRequest) {
         // is applied only once, at checkout.session.completed.
         // KINEO-MOEDA-LOCAL-2026-09-09 — fatura em reais é comparada com a tabela em reais.
         // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota da renovação é a da regra com que a assinatura foi vendida, nunca a da data. A unidade em que ela entra é a da conta (mais abaixo).
-        const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))
+        // RENOVACAO-PELO-PLANO-2612 — e sai do preço cheio do plano, nunca do total da fatura.
+        const { creditos: renewalCredits, preco: renewalPlanPrice } = cotaDaRenovacao(renewalTier, subscription)
         if (!renewalUserId) {
           entitlementPending = false
           break
@@ -3316,6 +3317,7 @@ export async function POST(req: NextRequest) {
             trial_conversion: previousPlanNormalized.endsWith('_trial'),
             amount_paid: invoice.amount_paid ?? 0,
             currency: invoice.currency ?? 'usd',
+            plan_price: renewalPlanPrice, // RENOVACAO-PELO-PLANO-2612 — o preço cheio do plano, de onde saiu a cota
             credits_granted: cotaNaConta,
             ...(cotaNaConta === renewalCredits ? {} : { credits_paid: renewalCredits }), // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota da assinatura, antes de virar crédito da regra da conta
             credits_carried: renovacao.carried, // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
