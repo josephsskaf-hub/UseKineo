@@ -2,8 +2,9 @@
 //
 // O defeito (pilotos de 26/12): o gerador obedeceu às fotos das cenas (KINEO-FOTOS-DAS-CENAS-2512), e as fotos não combinavam entre si, porque cada uma foi feita sozinha. O gravador de rolo saiu deitado numa, em
 // pé noutra e de madeira na terceira; a folha da personagem saiu com cabelo grande, o texto pedia curto, e cada foto obedeceu a um dos dois; e uma foto nasceu girada 90 graus.
-//   1 · O OBJETO GANHA UMA FOLHA. Uma foto dele sozinho, pela ficha de sempre (objetoDaHistoria2512.ts), que vai em toda foto de cena que o mostra e em todo bloco de vídeo que o mostra. A foto de cena que mostra o
-//       objeto e não nasceu da folha traz outro: não vai ao gerador de vídeo.
+//   1 · O OBJETO GANHA UMA FOLHA. Uma foto dele sozinho, pela ficha de sempre (objetoDaHistoria2512.ts), que vai em toda foto de cena que o mostra e em todo bloco de vídeo que o mostra. Mostrar não é só dizer o
+//       nome: em "she rewinds the tape" o gravador está na mão dela. Vale a cena que a leitura do objeto apontou, e a foto em que o crítico o viu. A foto que o mostra e não nasceu da folha traz outro: não vai ao
+//       gerador de vídeo, e o bloco dela leva a folha.
 //   2 · A FOLHA DA PESSOA BATE COM O TEXTO. O juiz da folha (juizDaFolha2411.ts) mede cabelo, idade e roupa e manda refazer UMA vez. Reprovou de novo: a ficha em texto passa a descrever a folha que ficou.
 //   3 · FOTO DEITADA NÃO PASSA (criticoStill.ts, o campo `olhar`).
 // Custo: no máximo DUAS imagens a mais por filme (a folha do objeto e uma folha refeita) e meia dúzia de leituras baratas: até US$ 0,06. Tudo corre ao lado das fotos-base, e qualquer falha = o filme de antes.
@@ -13,7 +14,7 @@ import { lerAncorasDaFolha } from '@/lib/cinematic/elencoTrava'
 import { PERSONAGEM_FOLHA_USD, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { comFotosDasCenas2512 } from '@/lib/cinematic/fotosDasCenas2512'
 import { descricaoParaOJuiz, julgarAFolha, lerAFolha, type ChamadaDaFolha, type RelatoDaFolha } from '@/lib/cinematic/juizDaFolha2411'
-import { comFolhaDoObjeto2612, comObjeto2512, objetoNaCena2612, type ObjetoDaHistoria2512 } from '@/lib/cinematic/objetoDaHistoria2512'
+import { FOLHA_NA_FOTO_2612, comFolhaDoObjeto2612, comObjeto2512, objetoNaFoto2612, type ObjetoDaHistoria2512 } from '@/lib/cinematic/objetoDaHistoria2512'
 import { cenaDeRisco, ROUPA_CLAUSULA, vestirPrompt } from '@/lib/safety/nudityPolicy'
 
 export const FOTOS_QUE_COMBINAM_2612_VERSAO = 'fotos_que_combinam_2612_v1'
@@ -59,13 +60,17 @@ export function fotoComFolhaDoObjeto2612(prompt: string, o: Pick<ObjetoDaHistori
   const limpo = vestirPrompt(prompt).prompt, vestido = cenaDeRisco(limpo) && !limpo.includes(ROUPA_CLAUSULA) ? `${limpo} ${ROUPA_CLAUSULA}` : limpo
   return vestido.replace('the character shown in the reference image:', `the character shown in the ${primeiras}:`).replace('The reference image is only a character sheet:', 'The first reference image is only a character sheet:')
     .replace(/The (\d+) reference images are separate character sheets:/, 'The first $1 reference images are separate character sheets:')
-    + ` The last reference image is not a character: it is the ${o.nome} of this story, photographed alone. Wherever the ${o.nome} or a part of it shows in this picture, it is that same one: its make, shape, parts, colours and materials come from that image, and only its place in the frame, its size and the light on it change. Draw it inside the scene; never paste that image or its plain background.`
+    + ` ${FOLHA_NA_FOTO_2612} it is the ${o.nome} of this story, photographed alone. Wherever the ${o.nome} or a part of it shows in this picture, it is that same one: its make, shape, parts, colours and materials come from that image, and only its place in the frame, its size and the light on it change. When it shows, draw it inside the scene; never paste that image or its plain background.`
 }
-/** As fotos de cena que mostram o objeto e não nasceram da folha dele: trazem outro. Quem diz que ele está na foto é o texto da cena ou o olho do crítico (o gravador que ninguém pediu, no canto da estante). */
-export function fotosDeFora2612(a: { textos: readonly string[]; fotos: ReadonlyArray<string | null | undefined>; objeto: ObjetoDaHistoria2512; daFolha: ReadonlySet<string>; relatos: ReadonlyArray<Pick<RelatoCriticoStill, 'tentativas'>> }): Set<string> {
-  const viu = (url: string) => a.relatos.some((r) => r.tentativas.some((t) => t.url === url && t.olhar?.objeto === true)), fora = new Set<string>()
-  a.fotos.forEach((f, i) => { const url = f?.trim(); if (url && !a.daFolha.has(url) && (objetoNaCena2612(a.textos[i] ?? '', a.objeto) || viu(url))) fora.add(url) })
-  return fora
+/** Em que cenas o objeto está (0 = a primeira): pelo texto, pela leitura dele, ou pelo olho do crítico na foto (o gravador que ninguém pediu, na mão dela). 'outro' = a foto que iria ao gerador de vídeo o mostra e
+ *  não nasceu da folha dele: traz outro, e fica de fora. O bloco dessas cenas leva a folha do objeto, cite o texto ou não: sem ela, o gerador inventaria mais um. */
+export function objetoNasCenas2612(a: { textos: readonly string[]; fotos: ReadonlyArray<string | null | undefined>; objeto: ObjetoDaHistoria2512; daFolha: ReadonlySet<string>; relatos: ReadonlyArray<Pick<RelatoCriticoStill, 'cena' | 'tentativas'>> }): Map<number, 'ele' | 'outro'> {
+  const onde = new Map<number, 'ele' | 'outro'>()
+  a.textos.forEach((texto, i) => {
+    const url = a.fotos[i]?.trim(), viu = a.relatos.some((r) => r.cena === i + 1 && r.tentativas.some((t) => t.olhar?.objeto === true && (!url || t.url === url)))
+    if (viu || objetoNaFoto2612(texto, a.objeto)) onde.set(i, url && !a.daFolha.has(url) ? 'outro' : 'ele')
+  })
+  return onde
 }
 
 // ═══ 2. A folha da pessoa ═══
@@ -91,13 +96,13 @@ export async function conferirFolha2612(a: { ficha: FichaDePersonagem; url: stri
 }
 
 /** O que o evento e o registro do filme guardam: só códigos e números, nunca texto nem endereço. */
-export function relatoDasFotos2612(a: { objeto: FolhaDoObjeto2612 | null; pessoas: readonly FolhaConferida2612[]; fotos: ReadonlyArray<string | null | undefined>; daFolha: ReadonlySet<string>; deFora: ReadonlySet<string> | null; relatos: ReadonlyArray<Pick<RelatoCriticoStill, 'cena' | 'tentativas'>> }) {
+export function relatoDasFotos2612(a: { objeto: FolhaDoObjeto2612 | null; pessoas: readonly FolhaConferida2612[]; fotos: ReadonlyArray<string | null | undefined>; daFolha: ReadonlySet<string>; onde: ReadonlyMap<number, 'ele' | 'outro'> | null; relatos: ReadonlyArray<Pick<RelatoCriticoStill, 'cena' | 'tentativas'>> }) {
   // a estimativa do juiz conta a folha refeita a US$ 0,015; aqui vale o que a fal cobra
   const daPessoa = (r: RelatoDaFolha | null) => { const usd = r?.custo_usd ?? 0; return usd >= PERSONAGEM_FOLHA_USD ? { refez: true, usd: usd - PERSONAGEM_FOLHA_USD + IMAGEM_USD_2612 } : { refez: false, usd } }
   const pessoas = a.pessoas.map((p) => ({ ...daPessoa(p.relato), passou: p.relato?.serve === true, trocou: p.url !== p.lida, eixos: p.eixos, texto_acompanhou: p.ficha !== null, tracos: p.relato?.tracos ?? null, meio: p.relato?.meio ?? null, na_1a: p.relato?.aparencia_1 ?? [] }))
   return {
     versao: FOTOS_QUE_COMBINAM_2612_VERSAO, folha_do_objeto: a.objeto?.motivo ?? null, folha_do_objeto_problemas: a.objeto?.problemas ?? [], pessoas: pessoas.map(({ usd: _usd, ...p }) => p),
-    fotos_com_a_folha: a.fotos.flatMap((f, i) => (f && a.daFolha.has(f) ? [i + 1] : [])), fotos_de_fora: a.fotos.flatMap((f, i) => (f && a.deFora?.has(f) ? [i + 1] : [])),
+    cenas_com_o_objeto: [...(a.onde?.keys() ?? [])].map((i) => i + 1), fotos_com_a_folha: a.fotos.flatMap((f, i) => (f && a.daFolha.has(f) ? [i + 1] : [])), fotos_de_fora: a.fotos.flatMap((_f, i) => (a.onde?.get(i) === 'outro' ? [i + 1] : [])),
     fotos_deitadas: a.relatos.flatMap((r) => r.tentativas.filter((t) => t.olhar?.deitada).map(() => r.cena)),
     imagens_a_mais: (a.objeto ? 1 : 0) + pessoas.filter((p) => p.refez).length, custo_a_mais_usd: Math.round(((a.objeto?.custoUsd ?? 0) + pessoas.reduce((s, p) => s + p.usd, 0)) * 1e4) / 1e4,
   }
@@ -111,12 +116,12 @@ export function ensaioDasFotos2612(a: {
   blocos: ReadonlyArray<{ prompt: string; planos: ReadonlyArray<{ cenaIndice: number }> }>; pessoas: ReadonlyArray<{ nome: string; url: string }>; objeto: ObjetoDaHistoria2512 | null; textos: readonly string[]; comPessoa: ReadonlySet<number>; fotosDasCenas: boolean
 }): { fotos: Array<{ cena: number; com_a_folha_do_objeto: boolean; vai_ao_motor: boolean }>; blocos: Array<{ prompt: string; imagens: string[] }> } {
   const folha = a.objeto ? imagemDoEnsaio2612(`folha do objeto ${a.objeto.nome}`) : null
-  const cenas = a.textos.map((t, i) => { const mostra = objetoNaCena2612(t, a.objeto), daFolha = mostra && a.comPessoa.has(i); return { stillUrl: imagemDoEnsaio2612(`foto da cena ${i + 1}`), fotoDeFora: mostra && !daFolha, daFolha } })
+  const cenas = a.textos.map((t, i) => { const mostra = objetoNaFoto2612(t, a.objeto), daFolha = mostra && a.comPessoa.has(i); return { stillUrl: imagemDoEnsaio2612(`foto da cena ${i + 1}`), fotoDeFora: mostra && !daFolha, daFolha, mostra } })
   const rotulo = new Map<string, string>([...a.pessoas.map((p): [string, string] => [p.url, `folha: ${p.nome}`]), ...(folha && a.objeto ? [[folha, `folha do objeto: ${a.objeto.nome}`] as [string, string]] : []), ...cenas.map((c, i): [string, string] => [c.stillUrl, `foto da cena ${i + 1}`])])
   return {
     fotos: cenas.map((c, i) => ({ cena: i + 1, com_a_folha_do_objeto: c.daFolha, vai_ao_motor: a.fotosDasCenas && !c.fotoDeFora })),
     blocos: a.blocos.map((b) => {
-      const comTexto = comFolhaDoObjeto2612({ prompt: comObjeto2512(b.prompt, a.objeto), image_urls: a.pessoas.map((p) => p.url) }, a.objeto, folha), r = a.fotosDasCenas ? comFotosDasCenas2512(comTexto, b.planos, cenas) : comTexto
+      const comTexto = comFolhaDoObjeto2612({ prompt: comObjeto2512(b.prompt, a.objeto), image_urls: a.pessoas.map((p) => p.url) }, a.objeto, folha, b.planos.some((p) => cenas[p.cenaIndice]?.mostra)), r = a.fotosDasCenas ? comFotosDasCenas2512(comTexto, b.planos, cenas) : comTexto
       return { prompt: String(r.prompt), imagens: (r.image_urls as string[]).map((u) => rotulo.get(u) ?? u) }
     }),
   }

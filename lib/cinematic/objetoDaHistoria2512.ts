@@ -14,7 +14,7 @@ export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
 export const objetoLigado2512 = (casa: boolean, pedido: unknown, modo: ModoObjeto2512 = OBJETO_DA_HISTORIA_2512): boolean => modo === 'public' || (modo === 'casa' && casa && pedido === true)
 
-export interface ObjetoDaHistoria2512 { /** "watch" */ nome: string; /** "an antique gold pocket watch with a white dial" */ visual: string; /** a história diz que é um só */ um: boolean; /** as outras palavras das cenas para ele ou para a parte dele: "biplane", "gears" */ palavras: string[]; /** cenas que citam o nome e em que a leitura disse que ele NÃO está: "an empty drawer with no key" */ fora: string[] }
+export interface ObjetoDaHistoria2512 { /** "watch" */ nome: string; /** "an antique gold pocket watch with a white dial" */ visual: string; /** a história diz que é um só */ um: boolean; /** as outras palavras das cenas para ele ou para a parte dele: "biplane", "gears" */ palavras: string[]; /** cenas que citam o nome e em que a leitura disse que ele NÃO está: "an empty drawer with no key" */ fora: string[]; /** KINEO-FOTOS-QUE-COMBINAM-2612 — o contrário: cenas em que a leitura o vê e que não o chamam por nome nenhum ("She rewinds the tape", com um gravador). Só existe quando há alguma */ vistas?: string[] }
 
 const HISTORIA_MAX = 4000, PLANOS_MAX = 24, PLANO_MAX = 500
 const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -160,7 +160,8 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
   if (dentro.length < 2) return nao('uma_cena_so')
   // "the only golden key among dozens of ordinary keys": é a única dourada, não a única chave. Com o plural na história ou nas cenas, ninguém conta
   const outros = new RegExp(`(?<![\\p{L}])${escapa(n)}(?:s|es)(?![\\p{L}])`, 'iu').test([f.historia, ...planos].join('\n'))
-  return { objeto: { nome, visual, um: o?.one === true && !outros, palavras, fora: cenasDele.filter((x) => !x.apontada).map((x) => x.p) }, recusa: null }
+  const vistas = planos.filter((p, i) => p.length > 3 && apontadas.has(i + 1) && !cita(nome, visual, palavras).test(p)) // KINEO-FOTOS-QUE-COMBINAM-2612
+  return { objeto: { nome, visual, um: o?.one === true && !outros, palavras, fora: cenasDele.filter((x) => !x.apontada).map((x) => x.p), ...(vistas.length ? { vistas } : {}) }, recusa: null }
 }
 
 /** O modelo que fica depois de 14/01/2027, uma tentativa, 5 s: quem espera é a foto da primeira cena. */
@@ -213,17 +214,20 @@ const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever t
 const fichaComFolha2612 = (o: ObjetoDaHistoria2512, ref: number): string => ` ${MARCA} wherever the ${o.nome} is seen it is the one in <IMAGE_REF_${ref}>, ${o.visual}. Same make, shape, parts, colours and materials as that image in every shot; only its place in the frame, its size and the light change.${umSoNoQuadro(o)}`
 /** As imagens de referência que o gerador de vídeo aceita num pedido. */
 const IMAGENS_DO_MOTOR = 10
-/** O pedido de um bloco com a folha do objeto: a imagem entra depois das pessoas (e antes das fotos das cenas, que vêm depois daqui), e a ficha passa a apontar para ela. Bloco sem pessoa de referência, sem a
- *  ficha do objeto, sem endereço https ou sem espaço = o mesmo pedido, letra por letra. */
-export function comFolhaDoObjeto2612(input: Record<string, unknown>, o: ObjetoDaHistoria2512 | null | undefined, folha: string | null | undefined, teto = 20_000): Record<string, unknown> {
+/** O pedido de um bloco com a folha do objeto: a imagem entra depois das pessoas (e antes das fotos das cenas, que vêm depois daqui), e a ficha passa a apontar para ela. `naCena` = o objeto está numa cena deste
+ *  bloco sem que o texto o cite (a leitura apontou, ou o crítico o viu na foto): a ficha entra mesmo assim, no lugar de sempre. Bloco sem pessoa de referência, sem o objeto, sem endereço https ou sem espaço = o
+ *  mesmo pedido, letra por letra. */
+export function comFolhaDoObjeto2612(input: Record<string, unknown>, o: ObjetoDaHistoria2512 | null | undefined, folha: string | null | undefined, naCena = false, teto = 20_000): Record<string, unknown> {
   const ja = Array.isArray(input.image_urls) ? (input.image_urls as unknown[]) : [], prompt = input.prompt, url = String(folha ?? '').trim()
   if (!o || !ja.length || ja.length >= IMAGENS_DO_MOTOR || ja.includes(url) || !/^https:\/\/\S+$/.test(url) || typeof prompt !== 'string') return input
-  const ficha = fichaDoPedido(o), nova = fichaComFolha2612(o, ja.length)
-  if (!prompt.includes(ficha) || prompt.length - ficha.length + nova.length > teto) return input
-  return { ...input, prompt: prompt.replace(ficha, () => nova), image_urls: [...ja, url] }
+  const ficha = fichaDoPedido(o), nova = fichaComFolha2612(o, ja.length), i = prompt.indexOf('\n')
+  const com = prompt.includes(ficha) ? prompt.replace(ficha, () => nova) : naCena && i > 0 && !o.fora.some((p) => limpa(prompt.slice(i)).includes(p)) ? prompt.slice(0, i) + nova + prompt.slice(i) : prompt
+  return com === prompt || com.length > teto ? input : { ...input, prompt: com, image_urls: [...ja, url] }
 }
 /** A cena mostra o objeto, pela régua da ficha (a mesma de quem escreve a frase na foto e no pedido). */
 export const objetoNaCena2612 = (texto: string, o: ObjetoDaHistoria2512 | null | undefined): boolean => !!o && typeof texto === 'string' && estaNaCena(texto, o)
+/** A cena mostra o objeto, ou a leitura o viu nela sem o texto dizer o nome. É a régua da FOTO: "She rewinds the tape" traz o gravador para dentro do quadro, e sem a folha a foto inventa outro. */
+export const objetoNaFoto2612 = (texto: string, o: ObjetoDaHistoria2512 | null | undefined): boolean => objetoNaCena2612(texto, o) || (!!o && typeof texto === 'string' && (o.vistas ?? []).some((p) => limpa(texto).includes(p)) && negado(texto, o) === false)
 /** O pedido ao gerador de vídeo: a primeira linha é o cabeçalho, as outras são as cenas. A ficha entra no fim do cabeçalho, e só quando alguma cena deste pedido cita o objeto. */
 export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | undefined, teto = 20_000): string {
   if (!o || typeof pedido !== 'string') return pedido
@@ -240,9 +244,12 @@ export const semObjeto2512 = (inteiro: string, o: ObjetoDaHistoria2512 | null | 
 }
 /** O começo do pedido da folha do rosto (promptDaFolha, lib/cinematic/folhaDePersonagem.ts): ela mostra a pessoa, e o objeto na mão dela iria parar em toda cena. */
 const FOLHA = 'Character reference sheet, exactly one character'
+/** KINEO-FOTOS-QUE-COMBINAM-2612 — o começo da frase que diz o que é a última imagem do pedido da foto. Com ela, o pedido já disse tudo do objeto: a frase cita o nome dele, e uma segunda passada daria ordem de
+ *  presença a uma cena que não o pede. */
+export const FOLHA_NA_FOTO_2612 = 'The last reference image is not a character:'
 /** A foto de partida de uma cena: a mesma ficha, em uma frase, só na cena que cita o objeto. A cena que cita só uma peça ("tiny gears") ou outro nome dele não ganha ordem de presença nem de quantidade. */
 export function comObjetoNaFoto2512(texto: string, o: ObjetoDaHistoria2512 | null | undefined): string {
-  if (!o || typeof texto !== 'string' || texto.includes(FOLHA) || !estaNaCena(texto, o) || texto.includes(o.visual)) return texto
+  if (!o || typeof texto !== 'string' || texto.includes(FOLHA) || texto.includes(FOLHA_NA_FOTO_2612) || !estaNaCena(texto, o) || texto.includes(o.visual)) return texto
   return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} ${inteiroNaCena(texto, o) ? `The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${o.nome}.` : ''}` : `If the ${o.nome} is in view, it is ${o.visual}.`}`
 }
 

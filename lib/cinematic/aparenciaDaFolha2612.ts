@@ -103,7 +103,8 @@ export function faltaNaAparencia2612(descricao: string, vista: AparenciaVista261
   if (!vista) return []
   const falta: FaltaNaAparencia2612[] = [], c = cabeloDoTexto2612(descricao), i = idadeDoTexto2612(descricao)
   if (c) {
-    const pede: string[] = [], pescoco = 'with both ears and the whole neck in plain view'
+    // com fone ou chapéu as orelhas ficam cobertas, e com cachecol ou capuz também o pescoço: pedir para mostrá-los tiraria a peça da folha
+    const pede: string[] = [], pescoco = tem(descricao, 'scar(?:f|ves)|hood(?:ie|ed)?|hijab|niqab|veil|shawl|turtleneck|balaclava|(?:diving|space)?[- ]?helmet') ? 'with the outline of the head in plain view' : tem(descricao, 'headphones?|headset|earmuffs?|earphones?|hat|cap|beret|beanie|bonnet|turban|crown|headscarf|bandana|goggles') ? 'with the whole neck in plain view' : 'with both ears and the whole neck in plain view'
     if (c.comprimento && vista.ate && (!SERVE[c.comprimento].includes(vista.ate) || ((c.comprimento === 'curto' || c.comprimento === 'rente') && !c.cheio && vista.volume === 'big')))
       pede.push(c.comprimento === 'sem' ? 'The head is completely bald, bare skin from the forehead to the neck.' : c.comprimento === 'rente' ? `The hair is cropped down to the scalp all around, ${c.trecho}, ${pescoco}.` : c.comprimento === 'curto' ? `The hair is cut short and lies close to the head all around, ${c.trecho}, ${pescoco}.`
         : c.comprimento === 'medio' ? `The hair comes down to the shoulders: ${c.trecho}.` : `The hair is long and comes down well past the shoulders: ${c.trecho}.`)
