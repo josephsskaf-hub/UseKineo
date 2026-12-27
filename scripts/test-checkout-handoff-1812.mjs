@@ -55,7 +55,8 @@ function browser() {
 }
 const basic='/api/stripe/checkout?tier=basic&billing=monthly&checkout_origin=pricing_page'
 const next='/api/stripe/checkout?tier=pro&billing=annual&checkout_origin=history_film'
-const url=raw=>'https://example.invalid'+raw
+// KINEO-CREDITO-POR-SEGUNDO-2612: a plan address always says which credit numbers the page showed; this page carries no mark, so it showed the earlier ones.
+const url=raw=>'https://example.invalid'+raw+'&cr=filme'
 for (const address of [basic,next]) {
   for (const locks of [true,false]) {
     const b=browser()

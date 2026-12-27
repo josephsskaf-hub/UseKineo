@@ -1,9 +1,9 @@
 import {
   ANNUAL_PRICES,
   formatCheckoutMoney,
-  TIER_CREDITS,
   TIER_PRICES,
 } from '@/lib/checkoutPricing'
+import { DIA_DA_VIRADA, REGRA_DA_VITRINE, TIER_CREDITS, dataPorExtenso, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 /** Rótulo USD do NOSSO preço. Concorrente nunca passa por aqui. */
 const K = (minor: number) => formatCheckoutMoney('usd', minor)
@@ -28,7 +28,7 @@ const K = (minor: number) => formatCheckoutMoney('usd', minor)
 //  - This file is the single source of truth for the whole cluster, so a fact
 //    can never drift between two pages.
 
-import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05
+import { swapFreeTierCopy as ft, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05
 // #296 — o custo em créditos de CADA motor passa a ser derivado, pela mesma
 // razão que o preço em dólar já era (ver a nota do KINEO-PRICING-V6 abaixo, em
 // `entryPrice`): a linha `exportLimits` do Kineo listava "a Fast video costs 1
@@ -36,7 +36,6 @@ import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRA
 // H3, que existe desde 19/08. Preço escrito à mão numa página pública envelhece
 // em silêncio, e esta linha aparece em 73 páginas (27 de /alternatives + 46 de
 // /vs), incluindo as que o ChatGPT lê para nos comparar.
-import { creditsPerReferenceVideo } from '@/lib/marketingPrice'
 import { PREMIUM_FILM_ENGINE_OFFER_NAME } from '@/lib/engineLaunch' // KINEO-VS-MOTORES-LIMPOS-0212
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-VS-MOTORES-LIMPOS-0212
 // KINEO-COPY-EQUIPE-1610 — "Kineo publishes no seat tier at all" ficou falso: o Business inclui BUSINESS_SEATS colegas no
@@ -107,6 +106,8 @@ export type Tool = {
   source: string
   homepage: string
   verified: string
+  /** Só na ficha da Kineo, na regra nova do crédito: o dia em que os números dela passaram a valer. `verified` é a leitura dos rivais e só anda com outra leitura. */
+  inEffectSince?: string
   /** Optional extra verified detail worth surfacing. */
   note?: string
 }
@@ -382,6 +383,7 @@ export const TOOLS: Record<ToolId, Tool> = {
     source: BASE + '/pricing',
     homepage: BASE,
     verified: VERIFIED_ON,
+    ...(REGRA_DA_VITRINE === 'segundo' ? { inEffectSince: dataPorExtenso(DIA_DA_VIRADA) } : {}),
   },
 }
 
@@ -404,7 +406,7 @@ export const SPEC_ROWS: { label: string; get: (t: Tool) => string }[] = [
   // is each tool's OWN `verified` field, so if one vendor is ever re-checked
   // ahead of the others this row stops agreeing with itself — which is exactly
   // the behaviour we want, rather than one global date that quietly lies.
-  { label: 'Verified', get: (t) => `Verified ${t.verified} — read from ${t.source}` },
+  { label: 'Verified', get: (t) => `${t.inEffectSince ? `Credit terms in effect since ${t.inEffectSince}` : `Verified ${t.verified}`} — read from ${t.source}` },
 ]
 
 export type Pair = {
@@ -1303,7 +1305,7 @@ export const PAIRS: Pair[] = [
       },
       {
         q: 'Which is cheaper?',
-        a: `Kineo Starter at ${K(TIER_PRICES.starter.usd)}/month, against OpusClip Starter at $15/month. OpusClip Pro billed annually works out to $14.50/month at $174/year. Both sets of figures from their own pricing pages on July 26, 2026.`,
+        a: `Kineo Starter at ${K(TIER_PRICES.starter.usd)}/month, against OpusClip Starter at $15/month. OpusClip Pro billed annually works out to $14.50/month at $174/year. ${REGRA_DA_VITRINE === 'segundo' ? 'OpusClip figures from its own pricing page' : 'Both sets of figures from their own pricing pages'} on July 26, 2026.`,
       },
       {
         q: 'Could I use both?',
@@ -4452,6 +4454,9 @@ export const PAIRS: Pair[] = [
 
 /** Canonical slugs, in the order the hub renders them. */
 export const CANONICAL_SLUGS: string[] = PAIRS.map((p) => p.slug)
+
+// KINEO-CREDITO-VITRINE-2612 — "Verified 2026 pricing" datava as duas fichas no mesmo ano. Nos pares com a Kineo a descrição fica sem o ano: a tabela diz a data de cada uma.
+if (REGRA_DA_VITRINE === 'segundo') for (const p of PAIRS) if (p.a === 'kineo' || p.b === 'kineo') p.description = p.description.replace('Verified 2026 pricing', 'Verified pricing')
 
 /**
  * The reverse of a canonical pair slug: "opus-clip-vs-submagic" ->

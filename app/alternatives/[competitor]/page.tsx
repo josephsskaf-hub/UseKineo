@@ -23,7 +23,8 @@ import QusoDecisionSections, { QUSO_INTENT_CAMPAIGN } from './QusoDecisionSectio
 // back to search. The map and the lookup both live in lib/comparisons.ts, which
 // is the single source of truth for the comparison cluster.
 import { TOOLS, TOOL_ID_BY_ALTERNATIVES_SLUG, otherTool, pairsForTool } from '@/lib/comparisons'
-import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05
+import { swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-VERDADE-TRIAL-2026-10-05
+import { creditosDesde, getFreeTierOffer, termosDesde, TRIAL_GRANT_CREDITS_COPY, TRIAL_CREDITS_SHOWN, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — o preço do Starter aparece dezenas de vezes
 // nesta página. Foi exatamente por ser digitado à mão que ele sobreviveu a
 // duas mudanças de tabela ($4.90 → $9.90 → $7) e continuou mentindo aqui
@@ -31,7 +32,6 @@ import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, TRI
 import { STARTER_MO, STARTER_MONTH } from '@/lib/marketingPrice'
 import { isEnterpriseAlternativeCompetitor } from '@/lib/growth/enterpriseAlternativeBusinessPath'
 import EnterpriseAlternativeBusinessPath from './EnterpriseAlternativeBusinessPath'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 // KINEO-GEO-RODADA3-2026-10-08 — o tempo de entrega sai do Kineo AI Video Index (mediana medida do motor-manchete, com p90 e
 // fonte); a faixa de minutos e a mediana velha do Kineo 1 saíram de todas as páginas de alternativa.
 import { PRODUCT_TIME } from '@/lib/seo/measuredRenderTime'
@@ -902,7 +902,7 @@ function InVideoFreeDecision({ signupUrl, campaign }: { signupUrl: string; campa
   return (
     <section aria-labelledby="invideo-free-answer" style={{ marginTop: 36, background: 'linear-gradient(145deg, rgba(16,35,62,0.96), rgba(9,14,28,0.96))', border: '1px solid rgba(41,151,255,0.34)', borderRadius: 18, padding: 'clamp(20px, 4vw, 30px)' }}>
       <div style={{ color: '#5cb3ff', fontSize: '0.72rem', fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-        Free-plan answer · checked {INVIDEO_FACTS_CHECKED}
+        Free-plan answer · checked {INVIDEO_FACTS_CHECKED}{creditosDesde('2026-08-28')}
       </div>
       <h2 id="invideo-free-answer" style={{ fontSize: 'clamp(1.35rem, 3vw, 1.8rem)', lineHeight: 1.2, margin: '9px 0 10px' }}>
         Is there a free InVideo AI alternative?
@@ -955,7 +955,7 @@ function SynthesiaDecision() {
       }}
     >
       <div style={{ color: '#a99bff', fontSize: '0.72rem', fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-        Short answer · checked {SYNTHESIA_FACTS_CHECKED}
+        Short answer · checked {SYNTHESIA_FACTS_CHECKED}{creditosDesde('2026-08-28')}
       </div>
       <h2 id="synthesia-short-answer" style={{ fontSize: 'clamp(1.35rem, 3vw, 1.8rem)', lineHeight: 1.2, margin: '9px 0 10px' }}>
         Kineo is an alternative for the Short — not for the enterprise avatar workspace
@@ -1134,7 +1134,7 @@ export default function AlternativePage({ params }: { params: { competitor: stri
             </table>
           </div>
           <p style={{ fontSize: '0.74rem', color: '#6e6e73', textAlign: 'center', margin: '10px 0 0' }}>
-            {isRunway ? <>Checked <time dateTime={RUNWAY_REVIEWED_ON}>November 10, 2026</time>. Runway capabilities are documented by Runway; no equivalent-project price or quality benchmark was measured.</> : 'Comparison reflects each tool’s core product focus as publicly described (August 2026); features and pricing may change.'}
+            {isRunway ? <>Checked <time dateTime={RUNWAY_REVIEWED_ON}>November 10, 2026</time>{creditosDesde(RUNWAY_REVIEWED_ON)}. Runway capabilities are documented by Runway; no equivalent-project price or quality benchmark was measured.</> : 'Comparison reflects each tool’s core product focus as publicly described (August 2026)' + termosDesde('2026-08') + '; features and pricing may change.'}
           </p>
           {isRunway && <p style={{ fontSize: '0.82rem', color: '#a1a1a6', lineHeight: 1.7 }}>Official sources: {RUNWAY_SOURCES.map((source, i) => <span key={source.href}>{i > 0 && ' · '}<a href={source.href} style={{ color: '#2997ff' }}>{source.label}</a></span>)}</p>}
         </section>

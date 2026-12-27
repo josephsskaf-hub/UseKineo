@@ -54,6 +54,7 @@ function rules(s){
   assert.equal(recovery('same_film_download',purchaseUrl).eligible,false,'Film-specific return cannot resume an unrelated subscription')
   assert.equal(recovery('done_screen',purchaseUrl).eligible,true,'Existing subscriptions keep recovery even with a film parameter')
   const policy=load(s[policyFile],policyFile,{'@/lib/checkoutPricing':fakePrice,
+    '@/lib/credits/regraDoCredito2701':{creditosDoPlano:tier=>fakePrice.TIER_CREDITS[tier]}, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/billing/monthlyFirstMonthOffer':billing, '@/lib/billing/annualWelcomeOffer':fromProduct('lib/billing/annualWelcomeOffer.ts'),
     '@/lib/settlementCurrency':fromProduct('lib/settlementCurrency.ts')})
   for(const mode of ['off','internal','public'])for(const internal of [false,true]){
@@ -131,7 +132,7 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null}={}){
   const imports={'react':hooks,'react/jsx-runtime':jsx,'@/components/growth/DownloadUpsell':{DownloadUpsellCard:()=>null},
     '@/lib/analytics':{trackEvent:event},'@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>launch},
     './useSameFilmQuote':{useSameFilmQuote:()=>({ready:true,currency:'usd',region:'standard',deadline,remaining:()=>Math.max(0,(deadline??0)-now)})},
-    '@/lib/checkoutPricing':canonical,'@/lib/growth/ofertaMesmoFilme0712':policy,
+    '@/lib/checkoutPricing':canonical,'@/lib/growth/ofertaMesmoFilme0712':policy, '@/lib/credits/regraNaTela2701': { useRegraDaConta: () => 'filme', useRegraDaCompra: () => 'filme' }, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/growth/telaPronta2212':fromProduct('lib/growth/telaPronta2212.ts'),'@/lib/growth/voltaEpisodio2212':{savePaidEpisode:()=>{}}}
   const globals={document:doc,performance:{now:()=>now},IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},
     fetch:async(url,opts)=>{calls.push({url,opts});assert(opts.credentials==='same-origin'&&opts.cache==='no-store');return url.includes('/library/offer-currency')?{ok:true,json:async()=>({settlement_currency:'usd'})}:{ok:code===200,json:async()=>answer}}}

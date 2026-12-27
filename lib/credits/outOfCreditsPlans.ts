@@ -10,7 +10,8 @@
 // fez para o /animate: quem vai para onde, e as 3 linhas de plano com numeros
 // DERIVADOS (TIER_CREDITS / TIER_PRICES / custo real da unidade) — nunca
 // digitados. Nada aqui muda preco, credito, trial ou SKU.
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'
 
 export type OutOfCreditsProduct = 'images' | 'audio'
@@ -45,14 +46,14 @@ export function sanitizeUnitCost(unitCost: unknown): number {
 /** As 3 linhas da parede, em ordem de preco. `units` = quantas unidades do
  *  produto (imagens / clipes de audio como o pedido) o plano compra por mes
  *  ao custo informado. Creator e o destacado: e o 1o plano que tambem compra
- *  recarga e o que mais gente escolhe. */
-export function planRowsForUnit(unitCost: number): UnitPlanRow[] {
+ *  recarga e o que mais gente escolhe. `regra` = a que vale na compra. */
+export function planRowsForUnit(unitCost: number, regra: RegraDoCredito = 'filme'): UnitPlanRow[] {
   const cost = sanitizeUnitCost(unitCost)
   return (['starter', 'basic', 'pro'] as CheckoutTier[]).map((tier) => ({
     tier,
     name: TIER_NAMES[tier],
-    credits: TIER_CREDITS[tier],
-    units: Math.floor(TIER_CREDITS[tier] / cost),
+    credits: creditosDoPlano(tier, regra),
+    units: Math.floor(creditosDoPlano(tier, regra) / cost),
     price: formatCheckoutMoney('usd', TIER_PRICES[tier].usd),
     highlighted: tier === 'basic',
   }))

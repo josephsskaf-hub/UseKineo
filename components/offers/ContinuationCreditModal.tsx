@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { INTRO_CREDITS, TIER_CREDITS, coercePriceRegion, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { formatSettlementMoney, type SettlementCurrency } from '@/lib/settlementCurrency'
+import { creditosDoPlano } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown'
 import { starterMonthlyTerms } from '@/lib/offers/continuationCreditModal'
@@ -10,6 +11,7 @@ import type { EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import { studioEpisodeWall } from '@/lib/offers/continuationEpisodeChoice'
 import StudioEpisodePayment from './StudioEpisodePayment'
 import EpisodeFilmPreview from './EpisodeFilmPreview'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import './continuationCreditModal.css'
 
 export type ContinuationModalProps = {
@@ -28,6 +30,7 @@ function LegacyEpisodePayment({ choice, reason, refundOnFailure, loading, error,
   const [watching, setWatching] = useState(false)
   const [quote, setQuote] = useState<{ currency: SettlementCurrency; terms: ReturnType<typeof starterMonthlyTerms> } | null>(null)
   const welcome = useWelcomeOffers()
+  const regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
 
   useEffect(() => {
     const node = dialog.current
@@ -43,11 +46,11 @@ function LegacyEpisodePayment({ choice, reason, refundOnFailure, loading, error,
       .then(data => {
         const currency = data?.settlement_currency
         if (!controller.signal.aborted && (currency === 'usd' || currency === 'brl')) {
-          setQuote({ currency, terms: starterMonthlyTerms(currency, coercePriceRegion(data.region)) })
+          setQuote({ currency, terms: starterMonthlyTerms(currency, coercePriceRegion(data.region), regra) })
         }
       }).catch(() => {})
     return () => controller.abort()
-  }, [])
+  }, [regra])
 
   const { film, episode } = choice
   const welcomeOpen = welcome.monthly.deadlineMs !== null && welcome.monthly.deadlineMs > Date.now()
@@ -72,7 +75,7 @@ function LegacyEpisodePayment({ choice, reason, refundOnFailure, loading, error,
       <div className="episode-credit-line"><strong>Starter · monthly</strong>{quote && <strong>{quote.terms.label}/month</strong>}</div>
       {quote ? <p>{quote.terms.firstCredits} credits this month. {promo ? <>{promo} today if eligible. </> : <>Up to {quote.terms.label} today. </>}
         Renews at {quote.terms.label}/month with {quote.terms.renewalCredits} credits.</p>
-        : <p>At least {Math.min(TIER_CREDITS.starter, INTRO_CREDITS.starter)} credits this month. Stripe will confirm the amount in your billing currency.</p>}
+        : <p>At least {regra === 'segundo' ? creditosDoPlano('starter', regra) : Math.min(TIER_CREDITS.starter, INTRO_CREDITS.starter)} credits this month. Stripe will confirm the amount in your billing currency.</p>}
       {refundOnFailure && <p className="episode-credit-refund">If this render fails to deliver, its credits are returned.</p>}
       <button type="button" className="episode-credit-pay" onClick={onPay} disabled={loading}>{loading ? 'Opening checkout…' : 'Continue to Stripe →'}</button>
       {error && <p role="alert">{error}</p>}

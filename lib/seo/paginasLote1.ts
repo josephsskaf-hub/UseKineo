@@ -23,14 +23,14 @@ import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 //   · nenhuma frase repetida entre as 10 páginas (o guardião scripts/test-paginas-lote1-1210.mjs confere), e nada de motor
 //     aposentado/pausado nem promessa de "sem limite" ou "para sempre".
 import { buyCreatorPrice, creatorSeedanceFilms } from '@/lib/growth/buyCreatorOffer'
-import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_FREE_FILM_CREDITS, videosPerMonth, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { APPROVED_HOME_VIDEOS_REAL_0812 } from '@/lib/homeVideoCuration'
 import { GEMINI_OMNI_NOME_PUBLICO_2511 as OMNI } from '@/lib/cinematic/geminiNaEsteiraChave2511'
 import { FREE_FILM_ALL_GEMINI } from '@/lib/freeFilmEngine'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { FREE_ENTRY_COUNTRY_CLAUSE_MIRROR } from '@/lib/entryPolicy'
-import { STARTER_PRICE, STUDIO_PRICE, STUDIO_HOLLYWOOD_FILMS, videosPerMonth } from '@/lib/marketingPrice'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { STARTER_PRICE, STUDIO_PRICE, STUDIO_HOLLYWOOD_FILMS } from '@/lib/marketingPrice'
 import { resolveHouseFilm, type HouseFilm, type HouseFilmEngine, type IdeaSource } from '@/lib/seo/houseFilmIdeas'
 
 export { LOTE1_REVIEWED_ISO } from '@/lib/seo/paginasLote1Paths'

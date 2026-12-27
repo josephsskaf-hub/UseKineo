@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { sobreOLido } from './sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export type PaymentDb = SupabaseClient
 export type AlternativeProvider = 'paypal' | 'mercadopago' | 'hotmart'
@@ -74,7 +75,7 @@ export async function reportPaymentFailure(provider: AlternativeProvider, eventI
 export async function requirePaymentProfile(db: PaymentDb, userId: string) {
   try {
     const { data, error } = await db.from('profiles')
-      .select('id,email,video_credits,is_pro,plan,paypal_subscription_id,updated_at')
+      .select('id,email,video_credits,is_pro,plan,paypal_subscription_id,credit_rule') // KINEO-CREDITO-POR-SEGUNDO-2612 - only columns that profiles has in the database
       .eq('id', userId).maybeSingle()
     if (error || !data) throw paymentError('payment_profile_unavailable', error)
     return data
@@ -87,10 +88,10 @@ export async function requirePaymentProfile(db: PaymentDb, userId: string) {
 export async function updatePaymentProfile(db: PaymentDb, userId: string,
   build: (profile: Record<string, any>) => Record<string, unknown>) {
   const profile = await requirePaymentProfile(db, userId)
-  let query = db.from('profiles').update(build(profile)).eq('id', userId)
-  query = profile.video_credits == null ? query.is('video_credits', null) : query.eq('video_credits', profile.video_credits)
-  query = profile.updated_at == null ? query.is('updated_at', null) : query.eq('updated_at', profile.updated_at)
-  const { data, error } = await query.select('id').maybeSingle()
+  // KINEO-CREDITO-POR-SEGUNDO-2612 - the snapshot is the lock: balance, link, plan and credit rule. Anything that changed in between makes the provider retry.
+  const { data, error } = await sobreOLido(db.from('profiles').update(build(profile)).eq('id', userId), {
+    video_credits: profile.video_credits, paypal_subscription_id: profile.paypal_subscription_id, plan: profile.plan, is_pro: profile.is_pro, credit_rule: profile.credit_rule,
+  }).select('id').maybeSingle()
   if (error) {
     // SQLSTATE class 22/23/42 is a rejected statement, not a transport timeout.
     if (/^(22|23|42)/.test(error.code ?? '')) throw new GrantNotAppliedError(`grant_rejected (${error.code})`)

@@ -27,12 +27,13 @@ import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
 // Hollywood film … also half off"). É a assinatura do problema: a copy foi
 // duplicada entre rotas, então o reprice teria de ser lembrado em cada uma.
 // Derivando da tabela, uma correção vale para todas.
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
-import { CREATOR_AI_FILMS } from '@/lib/marketingPrice'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, videosPerMonth } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612 — a carta fala do plano que a pessoa levaria agora
 import { PAID_PLANS } from '../_shared/mrr'
 
 const STARTER_PRICE = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
 const CREATOR_PRICE = formatCheckoutMoney('usd', TIER_PRICES.basic.usd)
+const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai') // KINEO-CREDITO-VITRINE-2612
 
 export const maxDuration = 300
 export const dynamic = 'force-dynamic'

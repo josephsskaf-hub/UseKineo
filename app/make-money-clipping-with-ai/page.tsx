@@ -13,7 +13,8 @@
 // tier. Metric: signups with utm_source=clipping-page.
 
 import type { Metadata } from 'next'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { creditosDesde, dataDoPreco, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import ClippingEarnAngleTelemetry from './ClippingEarnAngleTelemetry'
 import {
   CLIPPING_EARN_ANGLE_DESTINATION,
@@ -169,7 +170,7 @@ export default function MakeMoneyClippingWithAiPage() {
     headline: 'How to Make Money Clipping with AI (2026)',
     description: metadata.description,
     datePublished: DATE_PUBLISHED,
-    dateModified: DATE_MODIFIED,
+    dateModified: dataDoPreco(DATE_MODIFIED),
     mainEntityOfPage: CANONICAL_URL,
     author: {
       '@type': 'Organization',
@@ -225,7 +226,7 @@ export default function MakeMoneyClippingWithAiPage() {
             margin: '0 0 12px',
           }}
         >
-          Creator earnings guide — updated {UPDATED}
+          Creator earnings guide — updated {UPDATED}{creditosDesde(DATE_MODIFIED)}
         </p>
         <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
           How to Make Money Clipping with AI (2026)

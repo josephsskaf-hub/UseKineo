@@ -225,9 +225,9 @@ function check(overrides = {}) {
   assert.match(landing, /annualHref = \(tier: [^)]*\) => pricingCheckoutHref\(`\/api\/stripe\/checkout\?tier=\$\{tier\}&billing=annual`, isSignedIn\)/, 'annual checkout')
   const tiers = ['starter', 'basic', 'pro']
   const links = Object.fromEntries(tiers.map(t => [t, { mensal: '/m-' + t, anual: '/a-' + t }]))
-  const { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney } = load('lib/checkoutPricing')
+  const { ANNUAL_PRICES, formatCheckoutMoney } = load('lib/checkoutPricing')
   const { TAMANHO_DE_ENTRADA, filmesPorTamanho } = load('lib/contaDeFilmes')
-  const { creditCostForDuration } = load('lib/credits/engineCost')
+  const { creditCostForDuration, TIER_CREDITS, REGRA_DA_VITRINE } = load('lib/credits/vitrine2701') // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra de quem chega no dia em que o teste roda
   for (const annual of [false, true]) {
     const tab = loader({
       react: { ...React, useState(x) { return React.useState(annual && x === false ? true : x) } },
@@ -243,7 +243,7 @@ function check(overrides = {}) {
       const card = plans.split(`data-tier="${t}"`)[1].split('</article>')[0]
       assert.ok(card.includes(`href="${annual ? '/a-' : '/m-'}${t}"`), (annual ? 'annual ' : 'monthly ') + t)
       assert.equal(card.includes(formatCheckoutMoney('usd', ANNUAL_PRICES[t].usd)), annual, 'price ' + t)
-      assert.ok(card.includes(`<b>${filmesPorTamanho(TIER_CREDITS[t], TAMANHO_DE_ENTRADA)}</b>`), 'films ' + t)
+      assert.ok(card.includes(`<b>${filmesPorTamanho(TIER_CREDITS[t], TAMANHO_DE_ENTRADA, REGRA_DA_VITRINE)}</b>`), 'films ' + t)
       assert.ok(card.includes(String(TIER_CREDITS[t])), 'credits ' + t)
       assert.ok(card.includes(`${TAMANHO_DE_ENTRADA}\u00a0seconds, ${creditCostForDuration('cinematic_ai', true, TAMANHO_DE_ENTRADA)}\u00a0credits each`), 'each film ' + t)
     }
@@ -293,7 +293,7 @@ const broken = [
   [F.create, 'Turn one character into a series', 'Keep the same character in every episode', /episode promise: create/],
   [F.opening, '!signedIn && daPagina?.gratis', 'daPagina?.gratis', /account sees no visitor line/],
   [F.opening, 'data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}', 'data-home-free="">{"1st film free"}', /free film by the button/],
-  [F.plans, 'filmesPorTamanho(TIER_CREDITS[tier], tamanho)', 'filmesPorTamanho(TIER_CREDITS[tier], 60)', /films starter/],
+  [F.plans, 'filmesPorTamanho(TIER_CREDITS[tier], tamanho, regra)', 'filmesPorTamanho(TIER_CREDITS[tier], 60, regra)', /films starter/],
   [F.plans, '<CadaFilme filmes={quantos} segundos={tamanho} />', '<CadaFilme filmes={quantos} segundos={30} />', /each film starter/],
   [F.scenes, "nome: 'menina'", "nome: 'menino'", /missing file/],
   [F.plans, 'anual ? links[tier].anual : links[tier].mensal', 'links[tier].mensal', /annual starter/],

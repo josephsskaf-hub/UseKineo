@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { openai, buildGenerationPrompt, buildSingleVideoPrompt, ShortVideo } from '@/lib/openai'
 // KINEO-PRICING-V6-2026-08-19 — a mensagem de recusa por limite grátis citava
 // preço e créditos à mão. Ver o comentário no 402 mais abaixo.
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 // Increase Vercel function timeout to 60s (hobby plan max)
 export const maxDuration = 60
@@ -109,6 +110,7 @@ export async function POST(req: NextRequest) {
     const generationsUsed = profile?.generations_used ?? 0
 
     // ── 5. Check free tier limit ─────────────────────────────────────────────
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — só quem não assina chega a esta recusa (isPro), e quem não assina compra pela conta de quem chega agora: a de TIER_CREDITS da vitrine.
     if (!isTopicMode && !isPro && generationsUsed >= FREE_LIMIT) {
       return NextResponse.json(
         {

@@ -19,6 +19,7 @@ import { FILME_15S_SEM_H3_0212, type ModoFilme15sSemH30212 } from '@/lib/cinemat
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212 — o nome público de cada motor (selo honesto)
 import { portaPublica15s0212, rotuloDaPorta15s0212, notaDaPorta15s0212 } from '@/lib/mcp/notaDaPorta15s0212' // KINEO-PLUGIN-MOTOR-HONESTO-0312 — módulo-folha (sem ciclo)
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { supportedDurationsFor } from '@/lib/durationByEngine'
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy' // KINEO-CONECTOR-K4-2910
 import { KLING4_PAID_CREDITS } from '@/lib/kling4PaidPricing' // KINEO-CONECTOR-K4-2910
@@ -105,8 +106,8 @@ export function durationsFor(engine: StudioEngine): number[] {
 }
 
 /** Créditos que o site cobra deste motor nesta duração (conta paga/trial pagam igual). Sem número digitado. */
-export function estimateCredits(engine: StudioEngine, seconds: number): number {
-  return creditCostForDuration(STUDIO_ENGINE_QUALITY[engine], true, seconds)
+export function estimateCredits(engine: StudioEngine, seconds: number, regra?: RegraDoCredito): number {
+  return creditCostForDuration(STUDIO_ENGINE_QUALITY[engine], true, seconds, regra) // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra da conta; ausente = a de hoje (as páginas públicas)
 }
 
 // KINEO-CONECTOR-TRAVA-2512 — o que o site aceita para ESTE pedido: o Standard de 15 s só existe na vertical e, acima de 15 s, só com plano pago ativo.
@@ -115,17 +116,17 @@ export function lengthsFor(engine: StudioEngine, aspect: string, payingPlan?: bo
 }
 export type LengthOption = { engine: StudioEngine; aspect: string; duration: number; credits: number }
 /** O filme mais longo que o saldo cobre (até `max`, quando vier). */
-export function longestAffordable(engine: StudioEngine, aspect: string, bal: Pick<StudioBalance, 'credits' | 'payingPlan'>, max: number = Number.POSITIVE_INFINITY): LengthOption | null {
-  const cabem = lengthsFor(engine, aspect, bal.payingPlan).filter((d) => d <= max && estimateCredits(engine, d) <= bal.credits)
+export function longestAffordable(engine: StudioEngine, aspect: string, bal: Pick<StudioBalance, 'credits' | 'payingPlan' | 'regra'>, max: number = Number.POSITIVE_INFINITY): LengthOption | null {
+  const cabem = lengthsFor(engine, aspect, bal.payingPlan).filter((d) => d <= max && estimateCredits(engine, d, bal.regra) <= bal.credits)
   if (!cabem.length) return null
   const duration = Math.max(...cabem)
-  return { engine, aspect, duration, credits: estimateCredits(engine, duration) }
+  return { engine, aspect, duration, credits: estimateCredits(engine, duration, bal.regra) }
 }
 
 // KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — a nota da OFERTA (notaDaPorta15s0212) mora em lib/mcp/notaDaPorta15s0212.ts desde 03/12 (KINEO-PLUGIN-MOTOR-HONESTO-0312).
 
 /** Catálogo que kineo_account devolve: cada motor com o preço por duração. */
-export function engineCatalog(pausedEngines: readonly string[], modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212): { engine: StudioEngine; label: string; note?: string; family: 'standard' | 'premium'; durations: { seconds: number; credits: number }[] }[] {
+export function engineCatalog(pausedEngines: readonly string[], modo: ModoFilme15sSemH30212 = FILME_15S_SEM_H3_0212, regra?: RegraDoCredito): { engine: StudioEngine; label: string; note?: string; family: 'standard' | 'premium'; durations: { seconds: number; credits: number }[] }[] {
   return activeStudioEngines(pausedEngines).map((engine) => {
     const note = notaDaPorta15s0212(engine, modo) // KINEO-ROTULO-PORTA-15S-0212
     return {
@@ -133,7 +134,7 @@ export function engineCatalog(pausedEngines: readonly string[], modo: ModoFilme1
       label: studioEngineLabel(engine),
       ...(note ? { note } : {}), // KINEO-ROTULO-PORTA-15S-0212 — só com a porta 'public' e só no 'seedance'
       family: engine === 'hollywood' || engine === 'h3' ? 'premium' : 'standard',
-      durations: durationsFor(engine).map((seconds) => ({ seconds, credits: estimateCredits(engine, seconds) })),
+      durations: durationsFor(engine).map((seconds) => ({ seconds, credits: estimateCredits(engine, seconds, regra) })),
     }
   })
 }
@@ -268,8 +269,8 @@ export type StudioTool = {
   annotations: McpToolAnnotations
 }
 
-export function buildStudioTools(opts: { pausedEngines: readonly string[] }): StudioTool[] {
-  const catalog = engineCatalog(opts.pausedEngines)
+export function buildStudioTools(opts: { pausedEngines: readonly string[]; regra?: RegraDoCredito }): StudioTool[] {
+  const catalog = engineCatalog(opts.pausedEngines, undefined, opts.regra)
   const engines = catalog.map((c) => c.engine)
   const priceLine = catalog
     .map((c) => `${c.engine} = ${c.label} (${c.durations.map((d) => `${d.seconds}s: ${d.credits} cr`).join(', ')})${c.note ? ` — ${c.note}` : ''}`) // KINEO-ROTULO-PORTA-15S-0212
@@ -356,7 +357,7 @@ export type StudioToolResult =
   | { ok: false; error: string; details?: Record<string, unknown> }
 
 /** `payingPlan`: plano pago ativo (false = o site só faz o Standard de 15 s para esta conta; ausente = não se sabe). */
-export type StudioBalance = { credits: number; plan: string; canRender: boolean; reason?: string; payingPlan?: boolean }
+export type StudioBalance = { credits: number; plan: string; canRender: boolean; reason?: string; payingPlan?: boolean; /** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito da conta */ regra?: RegraDoCredito }
 
 export type StudioDeps = {
   user: { id: string; email: string | null }
@@ -365,6 +366,8 @@ export type StudioDeps = {
   /** Contagens para o teto por usuário; null = não deu para contar (create falha fechado, leituras seguem). */
   counts: (tool: string) => Promise<StudioCounts | null>
   balance: () => Promise<StudioBalance | null>
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra da conta, para a lista de preços da ferramenta; ausente = a de hoje. */
+  creditRule?: () => Promise<RegraDoCredito>
   account: () => Promise<StudioToolResult>
   /** O mesmo pedido já gravado (null = é um pedido novo). Lido antes dos tetos e do saldo: repetir não é filme novo. */
   replay?: (input: CreateVideoInput) => Promise<StudioToolResult | null>
@@ -444,7 +447,7 @@ async function callStudioTool(name: string, args: Record<string, unknown>, deps:
     const best = longestAffordable(input.engine, input.aspect, bal, STUDIO_DEFAULT_DURATION)
     input.duration = best?.duration ?? Math.min(input.duration, ...lengthsFor(input.engine, input.aspect, bal.payingPlan))
   }
-  const estimate = estimateCredits(input.engine, input.duration)
+  const estimate = estimateCredits(input.engine, input.duration, bal.regra)
   if (!bal.canRender || bal.credits < estimate) {
     return { ok: false, refused: 'no_balance', result: noBalance(input, estimate, bal, deps.plansUrl) }
   }
@@ -504,7 +507,7 @@ export async function handleStudioMessage(msg: unknown, deps: StudioDeps): Promi
     case 'ping':
       return { response: { jsonrpc: '2.0', id, result: {} }, trace: { method } }
     case 'tools/list':
-      return { response: { jsonrpc: '2.0', id, result: { tools: buildStudioTools({ pausedEngines: deps.pausedEngines }) } }, trace: { method } }
+      return { response: { jsonrpc: '2.0', id, result: { tools: buildStudioTools({ pausedEngines: deps.pausedEngines, regra: await deps.creditRule?.() }) } }, trace: { method } }
     case 'tools/call': {
       const name = typeof params.name === 'string' ? params.name : ''
       if (!(STUDIO_TOOL_NAMES as readonly string[]).includes(name)) {

@@ -30,7 +30,8 @@ import {
   verifyDodoWebhook,
   type DodoWebhookEnvelope,
 } from '@/lib/dodo'
-import { DODO_SKU_TO_TIER, dodoSkuCheckoutMode, dodoSkuCredits, isDodoSubscriptionSku, valorUsdDaAssinaturaDodo0812 } from '@/lib/dodoCatalog'
+import { regraDaAssinaturaDodo } from '@/lib/payments/dodoRegra2612' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { DODO_SKU_TO_TIER, dodoRenovou, dodoSkuCheckoutMode, dodoSkuCredits, isDodoSubscriptionSku, valorUsdDaAssinaturaDodo0812 } from '@/lib/dodoCatalog' // KINEO-CREDITO-POR-SEGUNDO-2612: + dodoRenovou, regraDoCaixaDodo
 import {
   RetryableGrantError,
   grantOneTimePackCredits,
@@ -292,6 +293,7 @@ export async function POST(req: NextRequest) {
         }
         const sku = dodoMetadataString(data, 'sku')
         const subscriptionId = str(data, 'subscription_id')
+        const renovou = dodoRenovou(eventType, str(data, 'created_at')) // KINEO-CREDITO-POR-SEGUNDO-2612 — o aviso da 1ª cobrança é a mesma compra, não um mês novo
         // KINEO-INDIA-B-0912 — produto do preço indiano: créditos de INDIA_CREDITS pelo produto, na compra E em toda renovação
         // (inclusive depois do fim do teste: quem assinou mantém preço e créditos). Cobrança com país fora da Índia não ganha
         // crédito automático: grava india_price_leak e a CEO decide o estorno.
@@ -325,7 +327,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ received: true, held: 'india_price_leak' })
           }
           const creditsIn = indiaSkuCredits(skuIn)
-          const renewal = eventType === 'subscription.renewed'
+          const renewal = renovou
           const resultIn = await grantIndiaPlan0912(admin, { userId: resolved.userId, tier: tierIn, credits: creditsIn, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, renewal })
           await recordEvent(admin, 'india_price_subscription_granted', resolved.userId, { ...indiaFacts, credits: creditsIn, renewal, resumed: resultIn.resumed })
           return NextResponse.json({ received: true, tier: tierIn, resumed: resultIn.resumed, india: true })
@@ -339,9 +341,11 @@ export async function POST(req: NextRequest) {
         // KINEO-STUDIO39-OMNI16-0812 — o valor da assinatura (centavos de USD, billing_currency da casa): a cobrança do Studio de US$ 59 segue com 470.
         // Studio sem valor em USD (moeda local): o produto da Dodo ainda é o de US$ 59, ou a assinatura nasceu antes da troca → 470 (valorUsdDaAssinaturaDodo0812).
         const valorPagoUsdMinor = valorUsdDaAssinaturaDodo0812(tier, str(data, 'currency'), num(data, 'recurring_pre_tax_amount'), str(data, 'created_at'))
-        const result = eventType === 'subscription.active'
-          ? await grantSubscriptionPlan(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor })
-          : await renewSubscriptionCredits(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor })
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — compra e renovação dão a cota da regra com que ESTA assinatura foi vendida, na unidade da conta em que ela entra.
+        const regra = regraDaAssinaturaDodo((campo) => dodoMetadataString(data, campo), str(data, 'created_at'))
+        const result = !renovou
+          ? await grantSubscriptionPlan(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor, regra })
+          : await renewSubscriptionCredits(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor, regra })
         return NextResponse.json({ received: true, tier, resumed: result.resumed })
       }
 

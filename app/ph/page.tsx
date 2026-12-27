@@ -15,9 +15,8 @@ import PhLandingBeacon from '@/components/PhLandingBeacon'
 import { FOUNDER_SHOWCASE } from '@/lib/publicExamples'
 import { engineDisplayName } from '@/lib/enginePlanGate'
 import { CARD_TRIAL_DAYS, CARD_TRIAL_GRANT_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
-import { CARD_ENTRY_COPY, FREE_ENTRY_CREDITS } from '@/lib/entryPolicy'
+import { CARD_ENTRY_COPY, FREE_ENTRY_CREDITS, videosPerMonth } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612 · KINEO-FILME-GRATIS-15S-2026-09-29
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_SHORT } from '@/lib/freeTierOffer' // KINEO-FILME-GRATIS-15S-2026-09-29 · KINEO-VERDADE-TRIAL-2026-10-05
-import { videosPerMonth } from '@/lib/marketingPrice' // KINEO-FILME-GRATIS-15S-2026-09-29
 // KINEO-PH-CONTAGEM-2026-09-09 — a contagem de motores É DERIVADA. Esta página
 // era o ÚNICO lugar do site que digitava "Nine" à mão, em três lugares (título
 // social, descrição social e o parágrafo do herói) enquanto

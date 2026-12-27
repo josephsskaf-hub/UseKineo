@@ -19,8 +19,8 @@
 //   · "In our October tests the 35-second option ran 45–50 seconds": os 3 filmes de teste de 06/10 mediram 39,8 / 43,4 /
 //     45,8 s — a faixa não bate, então a frase saiu (volta com o número que a sessão CEO confirmar).
 // Módulo PURO (só imports relativos de módulos puros): o guardião scripts/test-s25-abre-2026-10-06.mjs o executa isolado.
-import { ANNUAL_PRICES, TIER_CREDITS, TIER_PRICES, formatCheckoutMoney, type CheckoutTier } from '../checkoutPricing'
-import { creditCostForDuration } from '../credits/engineCost'
+import { ANNUAL_PRICES, TIER_PRICES, formatCheckoutMoney, type CheckoutTier } from '../checkoutPricing'
+import { TIER_CREDITS, creditCostForDuration } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { SEEDANCE_DURATIONS, supportedDurationsFor } from '../durationByEngine'
 import { PLANS } from '../pricing'
 

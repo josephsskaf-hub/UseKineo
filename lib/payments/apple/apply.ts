@@ -10,6 +10,7 @@ import {
   type AppleTransaction,
   type AppleVerifier,
 } from '@/lib/payments/apple/verify'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export type AppleEventName =
   | 'payment_success'
@@ -41,7 +42,11 @@ export interface AppleDeps {
   event(name: AppleEventName, userId: string | null, key: string, metadata: Record<string, unknown>): Promise<void>
   /** Contas de teste em que o Sandbox concede. */
   sandboxUsers: ReadonlySet<string>
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — os créditos desta transação, na unidade da conta: a cota da regra com que a assinatura foi vendida. Compra por segundo leva a conta para essa regra
+   *  antes, com o saldo convertido. Lança se não der para ler: a Apple ou o app reenvia. */
+  creditsFor(userId: string, product: AppleProduct, transaction: AppleCreditTransaction): Promise<number>
 }
+export type AppleCreditTransaction = { environment: AppleEnvironment; transactionId: string; originalId: string; reason: 'PURCHASE' | 'RENEWAL'; started: string; expires: string; soldBy: RegraDoCredito }
 
 export type AppleReply = { status: number; body: Record<string, unknown> }
 
@@ -49,12 +54,24 @@ export const MAX_TRANSACTION_BODY = 64 * 1024
 export const MAX_NOTICE_BODY = 256 * 1024
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
+/**
+ * KINEO-CREDITO-POR-SEGUNDO-2612 — a conta e a oferta de UMA compra, no appAccountToken dela. A Apple o assina junto com a transação e o repete em toda renovação, nas duas portas: é a prova do que a
+ * tela de planos mostrou a quem comprou. O token é o id da conta. Quando a tela mostrou os créditos por segundo (/api/facts com creditTermsEffectiveSince), o app manda o mesmo id com 8 no lugar do
+ * dígito da versão, que em todo id de conta é 4. Sem essa marca a oferta é a por filme: nunca a data, nem o que outra conta viu. A compra só pode ser ligada numa versão do app que manda a marca.
+ */
+export function readAccountToken(token: unknown): { userId: string | null; soldBy: RegraDoCredito } {
+  const lido = typeof token === 'string' ? token.toLowerCase() : ''
+  if (!UUID.test(lido)) return { userId: null, soldBy: 'filme' }
+  return lido[14] === '8' ? { userId: `${lido.slice(0, 14)}4${lido.slice(15)}`, soldBy: 'segundo' } : { userId: lido, soldBy: 'filme' }
+}
+
 type Purchase = {
   environment: AppleEnvironment
   transactionId: string
   originalId: string
   product: AppleProduct
   userId: string | null
+  soldBy: RegraDoCredito
   reason: 'PURCHASE' | 'RENEWAL'
   started: string
   expires: string
@@ -77,13 +94,12 @@ function readPurchase(tx: AppleTransaction): Purchase | null {
   const signed = iso(tx.signedDate)
   if (!product || !environment || !started || !expires || !signed || !tx.transactionId || !tx.originalTransactionId) return null
   if (tx.type !== 'Auto-Renewable Subscription' || tx.inAppOwnershipType !== 'PURCHASED') return null
-  const conta = typeof tx.appAccountToken === 'string' ? tx.appAccountToken.toLowerCase() : ''
   return {
     environment,
     transactionId: tx.transactionId,
     originalId: tx.originalTransactionId,
     product,
-    userId: UUID.test(conta) ? conta : null,
+    ...readAccountToken(tx.appAccountToken), // KINEO-CREDITO-POR-SEGUNDO-2612
     reason: tx.transactionReason === 'RENEWAL' ? 'RENEWAL' : 'PURCHASE',
     started,
     expires,
@@ -102,6 +118,7 @@ const facts = (p: Purchase) => ({
   product_id: p.product.productId,
   tier: p.product.tier,
   billing: p.product.yearly ? 'annual' : 'monthly',
+  ...(p.soldBy === 'segundo' ? { credit_rule: 'segundo' } : {}), // KINEO-CREDITO-POR-SEGUNDO-2612
 })
 
 const sandboxBlocked = (p: Purchase, deps: AppleDeps) => p.environment === 'Sandbox' && !(p.userId && deps.sandboxUsers.has(p.userId))
@@ -151,7 +168,7 @@ async function grant(p: Purchase, deps: AppleDeps): Promise<Outcome> {
   const r = await deps.rpc('apple_apply_transaction', {
     p_user: p.userId, p_environment: p.environment, p_transaction_id: p.transactionId, p_original_id: p.originalId,
     p_product_id: p.product.productId, p_plan: p.product.tier, p_yearly: p.product.yearly, p_reason: p.reason,
-    p_credits: p.product.credits, p_started: p.started, p_expires: p.expires, p_signed: p.signed,
+    p_credits: await deps.creditsFor(p.userId, p.product, p), p_started: p.started, p_expires: p.expires, p_signed: p.signed,
   })
   const state = String(r.state ?? '')
   if (state === 'orphan') {

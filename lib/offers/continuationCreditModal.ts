@@ -1,6 +1,7 @@
 import { EPISODE_PAYMENT_CAMPAIGN, episodePaymentParent } from './episodePaymentReturn'
 import { INTRO_CREDITS, TIER_CREDITS, formatCheckoutMoney, getTierPrice, hasIntroOffer, type PriceRegion } from '@/lib/checkoutPricing'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { selectedPreviewDraft } from '@/lib/retomadaDaPrevia'
 import { previaResumeScript } from '@/lib/scenePreview'
 import { studioEpisodeWall, CONTINUATION_CREDIT_MODAL_0612, EPISODE_CREDIT_ENABLED, readEpisodeChoice, type EpisodeChoice } from './continuationEpisodeChoice'
@@ -15,10 +16,12 @@ export function selectedEpisodeOffer(input: {
   neverPaid: boolean; subscriber: boolean; freeFilm: boolean; cost: number; balance: number | null
   originalText?: string | null
   films?: readonly HistoryFilm[] | null
+  /** A regra que vale na compra (useRegraDaCompra). Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }): EpisodeChoice | null {
   if (!EPISODE_CREDIT_ENABLED || !input.actor || !input.parent || !input.neverPaid || input.subscriber || input.freeFilm) return null
   if (!['credits', 'trial_ended', 'trial_spent', 'trial_stalled', 'creator'].includes(input.reason)) return null
-  const starterCredits = Math.min(TIER_CREDITS.starter, INTRO_CREDITS.starter)
+  const starterCredits = input.regra === 'segundo' ? creditosDoPlano('starter', input.regra) : Math.min(TIER_CREDITS.starter, INTRO_CREDITS.starter)
   if (!Number.isFinite(input.cost) || input.cost <= 0 || input.balance === null || !Number.isFinite(input.balance) || input.cost > starterCredits) return null
 
   const studioWall = studioEpisodeWall(input.reason)
@@ -51,13 +54,13 @@ export function continuationCheckoutHref(href: string, reason: string, parentId?
   return url.pathname + url.search
 }
 
-export function starterMonthlyTerms(currency: SettlementCurrency, region: PriceRegion) {
+export function starterMonthlyTerms(currency: SettlementCurrency, region: PriceRegion, regra: RegraDoCredito = 'filme') {
   const monthly = getTierPrice('starter', 'usd', region)
   const amount = planSettlementAmountMinor('starter', 'monthly', currency, monthly)
   return {
     amount,
     label: currency === 'brl' ? formatSettlementMoney(currency, amount) : formatCheckoutMoney('usd', amount),
-    firstCredits: hasIntroOffer('starter', 'usd', region) ? INTRO_CREDITS.starter : TIER_CREDITS.starter,
-    renewalCredits: TIER_CREDITS.starter,
+    firstCredits: hasIntroOffer('starter', 'usd', region) ? INTRO_CREDITS.starter : creditosDoPlano('starter', regra),
+    renewalCredits: creditosDoPlano('starter', regra),
   }
 }

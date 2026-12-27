@@ -14,10 +14,12 @@
 // sobre dinheiro. O console.warn abaixo existe para essa regressão não passar
 // despercebida em dev.
 
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import BlackFridayBanner from '@/components/BlackFridayBanner' // KINEO-BLACK-FRIDAY-2026
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   buildFreeTierOffer,
+  ofertaNaRegra,
   swapFreeTierCopy,
   type FreeTierCopy as FreeTierCopyStrings,
   type FreeTierOffer,
@@ -41,7 +43,8 @@ export function FreeTierOfferProvider({
 }
 
 export function useFreeTierOffer(): FreeTierOffer {
-  const offer = useContext(FreeTierOfferContext)
+  const daRaiz = useContext(FreeTierOfferContext), regra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612 — "N free credits" é o que a conta nova recebe hoje
+  const offer = useMemo(() => (daRaiz ? ofertaNaRegra(daRaiz, regra) : null), [daRaiz, regra])
   if (offer) return offer
   if (process.env.NODE_ENV !== 'production') {
     console.warn('[freeTierOffer] useFreeTierOffer() outside FreeTierOfferProvider — falling back to the legacy offer')

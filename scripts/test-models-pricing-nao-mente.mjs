@@ -41,7 +41,7 @@ check('a frase do trial existe na página', frase.length > 0)
 // TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS) da mesma fonte; o crédito segue vindo dela.
 check(
   'a página importa o crédito de trial da fonte canônica',
-  /import \{[^}]*\bTRIAL_CREDITS_SHOWN\b[^}]*\} from '@\/lib\/freeTierOffer'/.test(page)
+  /import \{[^}]*\bTRIAL_CREDITS_SHOWN\b[^}]*\} from '@\/lib\/credits\/vitrine2701'/.test(page)
 )
 check(
   'a frase usa a constante, não um número escrito à mão',

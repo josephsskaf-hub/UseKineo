@@ -1,5 +1,6 @@
 import { PLANS } from '@/lib/pricing'
-import { creditCostForDuration, DURATION_REFERENCE_SECONDS, type Quality } from '@/lib/credits/engineCost'
+import { DURATION_REFERENCE_SECONDS, type Quality } from '@/lib/credits/engineCost'
+import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { enginePaused } from '@/lib/engineLaunch'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711'
 

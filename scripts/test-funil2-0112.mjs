@@ -178,7 +178,7 @@ function verificar({ load, fonte }) {
   const ready = fonte(F.ready)
   assert(ready.includes("import { MONEY_BACK_GUARANTEE, TIER_CREDITS } from '@/lib/checkoutPricing'"))
   assert(ready.includes('>{MONEY_BACK_GUARANTEE}</p>'), '(3) a garantia aparece')
-  assert(ready.includes("const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds) : null"))
+  assert(ready.includes("const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds, regra) : null"))
   const botao = trecho(ready, 'data-cta-primario=""', '</a>')
   assert(botao.includes('{filmsLine && !historia ?') && botao.includes('{historia.button}'), '(3) o número de filmes está DENTRO do botão; com as próximas cenas na tela (24/12) o botão leva só a ação')
   assert(ready.includes('{copy.more && !umaOferta ?'), '(3) no quadro único, uma oferta só')
@@ -210,7 +210,7 @@ const MUTANTES = [
   ['M16 Kling 4 pelo custo do navegador (38)', { [F.f2]: troca('    if (input.kling4PaidLive) return s === 15 || s === 30 || s === 60 ? kling4PaidCredits(s) : null\n', '') }],
   ['M17 Kling 4 sem leitura vira número', { [F.f2]: troca('    if (input.kling4PaidLive === null) return null\n', '') }],
   ['M18 Starter que não paga continua com o link', { [F.f2]: troca('if (cost && starter < 1 && creator >= 1)', 'if (false)') }],
-  ['M19 a linha ignora a versão completa', { [F.f2]: troca('const k = Math.floor(sobra / cap.cost)', 'const k = Math.floor(TIER_CREDITS.starter / cap.cost)') }],
+  ['M19 a linha ignora a versão completa', { [F.f2]: troca('const k = Math.floor(sobra / cap.cost)', "const k = Math.floor(creditosDoPlano('starter', regra) / cap.cost)") }],
   ['M20 o título volta a dizer que está baixando', { [F.dl]: troca("    eyebrow: 'This film has no watermark',", "    eyebrow: '✓ Your film is downloading — no watermark',") }],
   ['M15 o clique grava a versão velha', { [F.card]: troca('const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION', 'const metadata = { version: DOWNLOAD_UPSELL_VERSION') }],
   ['M21 o atalho anterior ao download duplica a oferta', { [F.gen]: troca('{showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (', '{showReadyOffer && !sameFilmRequested && (') }],

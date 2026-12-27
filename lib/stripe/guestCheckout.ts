@@ -136,6 +136,8 @@ export type GuestSessionInput = {
   lineItemDescription: string
   imageUrl: string
   planCredits: number
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito desta compra (lib/credits/regraDoCredito2701.ts); ausente = 'filme', objeto idêntico ao de antes. */
+  creditRule?: 'filme' | 'segundo'
   introRequested: boolean
   intentCampaign: string | null
   mrrCampaign?: string | null
@@ -218,6 +220,7 @@ export function buildGuestSubscriptionSessionParams(input: GuestSessionInput): {
     tier: input.tier,
     price_region: input.region,
     plan_credits: String(input.planCredits),
+    ...(input.creditRule === 'segundo' ? { credit_rule: 'segundo' } : {}), // KINEO-CREDITO-POR-SEGUNDO-2612 — na sessão e na assinatura, como no caminho logado
     checkout_origin: 'standard',
     checkout_recovery: '0',
     checkout_value_context: input.valueContext.version,

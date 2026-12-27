@@ -6,7 +6,7 @@
 //
 // A oferta do primeiro mês é lida do relógio a cada chamada, então ela some sozinha quando termina.
 // PURO: sem banco e sem rede. Nenhum preço ou crédito digitado aqui.
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { KLING4_PAID_CREDITS } from '@/lib/kling4PaidPricing'
 import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { RENDER_TIME_MEDIDO, RENDER_TIME_TYPICAL } from '@/lib/pricingConfianca3011'
@@ -88,6 +88,7 @@ export function connectorFacts(facts: Obj, nowMs: number): Obj {
     notAFit: list(facts.notAFit).map(notAFit).filter(Boolean),
     currency: facts.currency,
     offerEffectiveSince: facts.offerEffectiveSince,
+    creditTerms: facts.creditTermsEffectiveSince && { effectiveSince: facts.creditTermsEffectiveSince, appliesTo: facts.creditTermsApplyTo }, // KINEO-CREDITO-VITRINE-2612 — quem já assinava não muda
     plans: list(facts.plans).map((p) => plan(p, nowMs)),
     trialAccess: {
       ...pick(trial, ['credits', 'noCardRequired', 'watermark', 'cleanDownloadRequiresPaidPlan']),

@@ -77,7 +77,7 @@ function loader(S, stubs = {}, env = {}) {
 
 const HOUSE = 'josephsskaf@gmail.com'
 const USER = { id: '22222222-2222-4222-8222-222222222222', email: 'buyer@example.com' }
-const SUB = { plan: 'basic', stripe_subscription_id: 'sub_123', video_credits: 1, email: 'buyer@example.com', stripe_customer_id: 'cus_1' }
+const SUB = { plan: 'basic', credit_rule: null /* KINEO-CREDITO-POR-SEGUNDO-2612: quem já assina fica na conta de hoje */, stripe_subscription_id: 'sub_123', video_credits: 1, email: 'buyer@example.com', stripe_customer_id: 'cus_1' }
 const REL = (s, v) => ({ ...s, lib: s.lib.replace(/RECARGA_ASSINANTE_1111_RELEASE: RecargaAssinanteRelease = '(off|internal|public)'/, `RECARGA_ASSINANTE_1111_RELEASE: RecargaAssinanteRelease = '${v}'`) })
 
 function fakeDb(profile, calls, { profileErr = false, tables = {} } = {}) {

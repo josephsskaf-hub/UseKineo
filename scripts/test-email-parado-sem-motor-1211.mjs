@@ -19,7 +19,7 @@ function battery(src) {
   if (!bloco.includes("? `That's ${films.seedance} full AI film${films.seedance === 1 ? '' : 's'}, or ${films.short} short 15-second ones.`")) p.push('o ramo "full AI films" mudou ou voltou a citar motor')
   if (!bloco.includes(": `That's ${films.short} short 15-second film${films.short === 1 ? '' : 's'}.`")) p.push('o ramo "short 15-second films" mudou ou voltou a citar motor')
   if (/Seedance|MiniMax|Kling|Veo/u.test(bloco.replace(/\/\/[^\n]*/gu, '').replace(/films\.seedance/gu, ''))) p.push('a conta de filmes ainda cita motor')
-  if (!src.includes('const films = filmsFor(t.credits)')) p.push('a conta de filmes deixou de vir de filmsFor')
+  if (!src.includes('const films = filmsFor(t.credits, t.regra)')) p.push('a conta de filmes deixou de vir de filmsFor')
   if (!src.includes('Kling 4.0 and MiniMax H3 render true film scenes, and Nano Banana Pro is in the image studio.')) p.push('a lista de novidades foi reescrita (era para só listar)')
   return p
 }
@@ -33,7 +33,7 @@ const muta = (from, to) => { if (!SRC.includes(from)) throw new Error('mutante s
 const MUTANTES = [
   ['Seedance volta no ramo longo', muta("full AI film${films.seedance === 1 ? '' : 's'}, or", "full AI film${films.seedance === 1 ? '' : 's'} on Seedance, or")],
   ['Seedance volta no ramo curto', muta("short 15-second film${films.short === 1 ? '' : 's'}.`", "short 15-second Seedance film${films.short === 1 ? '' : 's'}.`")],
-  ['conta chumbada', muta('const films = filmsFor(t.credits)', 'const films = { seedance: 1, short: 3 }')],
+  ['conta chumbada', muta('const films = filmsFor(t.credits, t.regra)', 'const films = { seedance: 1, short: 3 }')],
   ['novidades reescritas', muta('Kling 4.0 and MiniMax H3 render true film scenes, and Nano Banana Pro is in the image studio.', 'Premium engines render true film scenes.')],
 ]
 let killed = 0

@@ -13,6 +13,7 @@ function checkCurrentCheckout({ card: cardSource, page: sourceOverride } = {}) {
   const load = loader({
     '@/components/NaLingua': { __esModule: true, default: ({ children }) => children, useNaLingua: () => node => node },
     '@/lib/home/homeZeroTexto': { useTextoZero: () => english => english },
+    '@/lib/credits/regraNaTela2701': { useRegraDaConta: () => 'filme', useRegraDaCompra: () => 'filme' }, // KINEO-CREDITO-POR-SEGUNDO-2612
   }, cardSource ? { [CARD + '.tsx']: cardSource } : {})
   const prices = load('lib/checkoutPricing')
   const dates = load('lib/growth/welcome20Deadline')

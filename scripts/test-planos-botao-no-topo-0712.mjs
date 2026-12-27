@@ -75,6 +75,7 @@ function mountPage(code) {
       strips.push([strip.type === Preview ? 'preview' : strip.type === Cartoon ? 'cartoon' : 'unknown', strip.props])
       node = plans
     }
+    if (node.type?.name === 'PlanosNaRegra') node = node.props.children // KINEO-CREDITO-POR-SEGUNDO-2612 — por fora, só a regra do crédito
     if (node.type !== Client) node = await node.type(node.props)
     assert.equal(node.type, Client)
     return { props: node.props, key: node.key, strips, reads, events, unknownColumns }

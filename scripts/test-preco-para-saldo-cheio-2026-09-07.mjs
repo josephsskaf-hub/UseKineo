@@ -48,7 +48,7 @@ console.log('\n═══ PREÇO PARA SALDO CHEIO — degrau trial_repeat na tela
 // saldo cheio, ou o repeat deixar de assumir quando a ponte recusa, este
 // guardião protege a peça errada.
 t('A1 a ponte recusa saldo >= FULL_SEEDANCE_COST com full_seedance_already_fits',
-  /if \(input\.credits >= FULL_SEEDANCE_COST\) \{\s*\n\s*return \{ \.\.\.base, eligible: false, reason: 'full_seedance_already_fits' \}/.test(bridgeLib))
+  /if \(input\.credits >= custo60\) \{\s*\n\s*return \{ \.\.\.base, eligible: false, reason: 'full_seedance_already_fits' \}/.test(bridgeLib))
 t('A2 FULL_SEEDANCE_COST é o Seedance de 60s, não um número solto',
   /export const FULL_SEEDANCE_COST = creditCostForDuration\('cinematic_ai', true, 60\)/.test(bridgeLib))
 t('A3 o repeat só cede o slot para a ponte quando ela é elegível',
@@ -87,7 +87,7 @@ t('C1 o clique de assinatura do repeat está DENTRO do degrau',
 t('C2 o destino é /pricing com a campanha desta peça',
   degrau.includes("/pricing?intent_campaign=trial_repeat_secondary_v1#plans"))
 t('C3 o texto visível promete plano e preço, condicionado a STARTER_PLAN_FACTS',
-  /\{STARTER_PLAN_FACTS\s*\n?\s*\? <>Prefer clean exports now\? Plans start at \{STARTER_PLAN_FACTS\.priceLabel\}\/month for \{STARTER_PLAN_FACTS\.credits\} credits\. See plans →<\/>/.test(degrau))
+  /\{STARTER_PLAN_FACTS\s*\n?\s*\? <>Prefer clean exports now\? Plans start at \{STARTER_PLAN_FACTS\.priceLabel\}\/month for \{TIER_CREDITS\.starter\} credits\. See plans →<\/>/.test(degrau))
 t('C4 sem Starter o texto volta ao antigo (link sem número), não some o link',
   degrau.includes(": 'Prefer clean exports now? See paid plans →'"))
 const ocorrenciasNoArquivo = (gc.match(/trial_repeat_subscription_clicked/g) || []).length

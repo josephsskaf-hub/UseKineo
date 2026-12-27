@@ -9,6 +9,7 @@ import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112'
 import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { DURACOES_CURTAS_PUBLIC, PREMIUM_FILM_ENGINE_OFFER_NAME, S25_PUBLIC, SEEDANCE_15S_PUBLIC, engineOffered, enginePaused } from '@/lib/engineLaunch'
 import { KLING4_PAID_CREDITS } from '@/lib/kling4PaidPricing' // KINEO-MOTORES-SAEM-0511
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { CLIP_S25_PUBLIC } from '@/lib/clips/clipLaunch' // KINEO-S25-CLIPES-2026-10-06 — o interruptor único do clipe do 2.5
 import {
   TWO_PRODUCTS_CLIP_TARGETS,
@@ -29,17 +30,17 @@ const PLANS: TwoProductsPlan[] = [
 ]
 
 /** O modelo que a página mostra hoje (interruptores de lib/engineLaunch.ts; visitante = público). */
-export function twoProductsModelForPage(): TwoProductsModel {
+export function twoProductsModelForPage(regra: RegraDoCredito = 'filme'): TwoProductsModel {
   return buildTwoProductsModel({
     creator: PLANS[1],
-    plans: PLANS,
+    plans: PLANS.map((p) => ({ ...p, credits: creditosDoPlano(p.tier, regra) })), // KINEO-CREDITO-POR-SEGUNDO-2612
     visibility: {
       engineListed: (engine) => engineOffered(engine) && !enginePaused(engine) && (engine !== 's25' || S25_PUBLIC), // KINEO-MOTORES-SAEM-0511
       // KINEO-MOTORES-SAEM-0511 — a régua do filme premium na oferta: Kling 4.0 em 15/30/60 s (lib/kling4PaidPricing.ts; 35 e 90 a rota recusa). Constante, não env: este módulo também roda no navegador.
       filmListed: isPublicFilmEngine,
       filmOffer: (engine) => {
         if (engine === 'hollywood') return { label: PREMIUM_FILM_ENGINE_OFFER_NAME, credits: (s) => (s === 15 || s === 30 || s === 60 ? KLING4_PAID_CREDITS[s] : null) }
-        if (engine === 'seedance') return { label: 'Standard', credits: (seconds) => creditCostForDuration('cinematic_ai', true, seconds) }
+        if (engine === 'seedance') return { label: 'Standard', credits: (seconds) => creditCostForDuration('cinematic_ai', true, seconds, regra) }
         return null
       },
       // KINEO-S25-ABRE-2026-10-06 — o filme do 2.5 está à venda (planos pagos). KINEO-S25-CLIPES-2026-10-06 — o CLIPE dele
@@ -172,6 +173,6 @@ export function TwoProductsPricingView({ model }: { model: TwoProductsModel }) {
   )
 }
 
-export default function TwoProductsPricing() {
-  return <TwoProductsPricingView model={twoProductsModelForPage()} />
+export default function TwoProductsPricing({ regra }: { regra?: RegraDoCredito }) {
+  return <TwoProductsPricingView model={twoProductsModelForPage(regra)} />
 }

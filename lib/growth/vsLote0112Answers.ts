@@ -17,7 +17,11 @@ import { CLASSIC_SHORT_ENGINE_DURATIONS } from '@/lib/durationByEngine'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
-import { VS_LOTE_0112_PAGES, VS_LOTE_0112_RIVALS, type VsLote0112Id, type VsLote0112PageId } from '@/lib/seo/seoLote0112'
+import { SEO_LOTE_0112_CHECKED_ISO, VS_LOTE_0112_PAGES, VS_LOTE_0112_RIVALS, type VsLote0112Id, type VsLote0112PageId } from '@/lib/seo/seoLote0112'
+import { creditosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+
+/** "Each official page" inclui a nossa. Com os nossos números novos, a leitura de 1º de dezembro é só a do rival. */
+const lido = (rival: string): string => (creditosDesde(SEO_LOTE_0112_CHECKED_ISO) ? `${rival} read on its official page on 1 December 2026` : 'read on each official page on 1 December 2026')
 
 const creator = buyCreatorCopy('en')
 const [starterPlan, creatorPlan] = CITATION_PLANS
@@ -85,7 +89,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   invideo: {
     ...base('invideo'),
     question: 'Kineo vs InVideo AI: which one makes faceless Shorts faster?',
-    description: 'Kineo vs InVideo AI, read on each official page on 1 December 2026: what you start with, models, publishing, plans and when to choose each.',
+    description: `Kineo vs InVideo AI, ${lido('InVideo AI')}: what you start with, models, publishing, plans and when to choose each.`,
     answer: [
       `Pick InVideo AI if you want an AI editor with a multitrack timeline, stock footage and team seats. Pick Kineo if you want one idea turned into a finished narrated vertical film without touching a timeline; ${KINEO_FREE_FILM_LINE}.`,
       price('invideo'),
@@ -114,7 +118,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   revid: {
     ...base('revid'),
     question: 'Kineo vs Revid: which is better for narrated faceless Shorts?',
-    description: 'Kineo vs Revid, read on each official page on 1 December 2026: inputs, models, publishing, plans, free credits and when to choose each.',
+    description: `Kineo vs Revid, ${lido('Revid')}: inputs, models, publishing, plans, free credits and when to choose each.`,
     answer: [
       `Pick Revid if you want a video workflow that also publishes to your social accounts and makes multi-minute videos. Pick Kineo if you want one idea turned into a finished narrated vertical film on an engine you choose by name; ${KINEO_FREE_FILM_LINE}.`,
       price('revid'),
@@ -142,7 +146,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   higgsfield: {
     ...base('higgsfield'),
     question: 'Kineo vs Higgsfield AI: finished Shorts or raw AI clips?',
-    description: 'Kineo vs Higgsfield AI, read on each official page on 1 December 2026: finished narrated Shorts versus generated clips and images, plans and free tiers.',
+    description: `Kineo vs Higgsfield AI, ${lido('Higgsfield AI')}: finished narrated Shorts versus generated clips and images, plans and free tiers.`,
     answer: [
       `Pick Higgsfield AI if you want generated clips, images and audio to cut in your own editor. Pick Kineo if you want the whole narrated Short, with script, scenes, voice, captions and music, in one render; ${KINEO_FREE_FILM_LINE}.`,
       price('higgsfield'),
@@ -170,7 +174,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   autoshorts: {
     ...base('autoshorts'),
     question: 'Kineo vs AutoShorts: generated AI video or a series that posts itself?',
-    description: 'Kineo vs AutoShorts, read on each official page on 1 December 2026: scene images and auto-posting versus generated video scenes, plans and free options.',
+    description: `Kineo vs AutoShorts, ${lido('AutoShorts')}: scene images and auto-posting versus generated video scenes, plans and free options.`,
     answer: [
       `Pick AutoShorts if your priority is a faceless series that schedules and posts itself. Pick Kineo if you want every scene generated as video on an engine you choose and you post the film yourself; ${KINEO_FREE_FILM_LINE}.`,
       price('autoshorts'),
@@ -198,7 +202,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   best: {
     ...base('best'),
     question: 'What are the best AI faceless Shorts generators in 2026?',
-    description: 'Kineo, InVideo AI, Revid, Higgsfield AI and AutoShorts compared on facts read on each official page on 1 December 2026, with links and dates.',
+    description: `Kineo, InVideo AI, Revid, Higgsfield AI and AutoShorts compared on facts read on ${creditosDesde(SEO_LOTE_0112_CHECKED_ISO) ? 'each rival’s' : 'each'} official page on 1 December 2026, with links and dates.`,
     answer: [
       `There is no single best tool: it depends on whether you want a finished narrated film, a timeline editor, a publishing workflow, raw clips or a series on autopilot. Kineo is for one idea turned into a finished narrated vertical film on an engine you choose; ${KINEO_FREE_FILM_LINE}.`,
       `Every rival fact below was read on that tool’s own page on 1 December 2026 and is linked; ${CREATOR_LINE}.`,
@@ -224,7 +228,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   capcut: {
     ...base('capcut'),
     question: 'Kineo vs CapCut: automated Shorts or manual editing?',
-    description: 'Kineo vs CapCut, read on each official page on 1 December 2026: one-idea narrated films versus an editor with AI credits, plans and trials.',
+    description: `Kineo vs CapCut, ${lido('CapCut')}: one-idea narrated films versus an editor with AI credits, plans and trials.`,
     answer: [
       `Pick CapCut if you edit your own footage and want a full editor with templates, effects and AI credits. Pick Kineo if you want one idea turned into a finished narrated vertical film with no editing; ${KINEO_FREE_FILM_LINE}.`,
       `CapCut pricing: ${r.capcut.price.text} ${CREATOR_LINE}.`,
@@ -252,7 +256,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   opusclip: {
     ...base('opusclip'),
     question: 'Kineo vs OpusClip: create from scratch or clip what you recorded?',
-    description: 'Kineo vs OpusClip, read on each official page on 1 December 2026: original narrated films from text versus clips cut from long videos you already have.',
+    description: `Kineo vs OpusClip, ${lido('OpusClip')}: original narrated films from text versus clips cut from long videos you already have.`,
     answer: [
       `Pick OpusClip if you already record podcasts, webinars or long videos and want them cut into captioned clips. Pick Kineo if you have no footage and want an original narrated vertical film from one idea; ${KINEO_FREE_FILM_LINE}.`,
       price('opusclip'),
@@ -280,7 +284,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   heygen: {
     ...base('heygen'),
     question: 'Kineo vs HeyGen: faceless films or talking AI avatars?',
-    description: 'Kineo vs HeyGen, read on each official page on 1 December 2026: narrated multi-scene faceless Shorts versus talking avatars and translation.',
+    description: `Kineo vs HeyGen, ${lido('HeyGen')}: narrated multi-scene faceless Shorts versus talking avatars and translation.`,
     answer: [
       `Pick HeyGen if you need a realistic talking AI presenter, long explainers or lip-synced translation. Pick Kineo if you want a faceless narrated vertical film with generated scenes and no presenter; ${KINEO_FREE_FILM_LINE}.`,
       price('heygen'),
@@ -308,7 +312,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   pika: {
     ...base('pika'),
     question: 'Kineo vs Pika: finished Shorts or separate AI clips?',
-    description: 'Kineo vs Pika, read on each official page on 1 December 2026: one finished narrated film versus clips and effects on many models, plans and free tier.',
+    description: `Kineo vs Pika, ${lido('Pika')}: one finished narrated film versus clips and effects on many models, plans and free tier.`,
     answer: [
       `Pick Pika if you want individual generated clips, creative effects and a wide model menu to cut together yourself. Pick Kineo if you want one idea turned into a finished narrated film with scenes, voice, captions and music in one render; ${KINEO_FREE_FILM_LINE}.`,
       price('pika'),
@@ -335,7 +339,7 @@ export const VS_LOTE_0112_ANSWERS: Record<VsLote0112PageId, CitationAnswer> = {
   hailuo: {
     ...base('hailuo'),
     question: 'Kineo vs Hailuo AI: finished Shorts or MiniMax clips?',
-    description: 'Kineo vs Hailuo AI (MiniMax), read on each official page on 1 December 2026: finished narrated films with MiniMax H3 versus raw clip generation.',
+    description: `Kineo vs Hailuo AI (MiniMax), ${lido('Hailuo AI')}: finished narrated films with MiniMax H3 versus raw clip generation.`,
     answer: [
       `Pick Hailuo AI if you want to generate standalone MiniMax clips and edit narration, captions and music yourself. Pick Kineo if you want the finished narrated vertical film, with MiniMax H3 among the engines you can pick by name; ${KINEO_FREE_FILM_LINE}.`,
       price('hailuo'),

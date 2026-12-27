@@ -46,16 +46,16 @@ import { trackEvent as trackAnalyticsEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { AVULSO_UNICO_VERSION, FILM_PASS_SKU, filmPassCheckoutHref, filmPassOffer } from '@/lib/offers/avulsoUnico3110' // KINEO-AVULSO-UNICO-3110 [TRAVA 8.2 — vai do fundador 31/10 "2A"] — era o one_time_film35 (KINEO-DECISOES-PRECO-3110)
 import { FreeTierCopy } from '@/components/FreeTierOfferProvider'
-import { FREE_FILM_LABEL, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_SECONDS, TRIAL_GRANT_CREDITS_COPY, TRIAL_SEEDANCE15_FILMS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer' // KINEO-FILME-GRATIS-15S-2026-09-29
+import { creditosDaContaNova, creditosMostrados, FREE_FILM_LABEL, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer' // KINEO-FILME-GRATIS-15S-2026-09-29
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { videosPerMonth } from '@/lib/marketingPrice'
+import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 // KINEO-OMNI-FORA-2026-10-12 — o import de enginePaused saiu junto com o chip do Omni (única leitura do interruptor aqui).
 // KINEO-VITRINE-MOEDA-2026-08-19 — ver o bloco grande junto ao texto do modal.
 import {
   coercePriceRegion,
   formatCheckoutMoney,
   getTierPrice,
-  TIER_CREDITS,
   type CheckoutCurrency,
   type CheckoutTier,
   type PriceRegion,
@@ -129,6 +129,9 @@ const EXIT_FREE_HEADLINE = 'You haven’t tried it yet — and trying it is free
 // false = o gatilho passa sem abrir e sem gastar a vez da sessão. Antes de abrir, reserva a vaga do pop-up da visita (lib/growth/popupDaVisita0112):
 // se o convite de boas-vindas já abriu, este não abre. Sem `allowed`: o de sempre.
 export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { variant?: 'deal' | 'free'; allowed?: boolean } = {}) {
+  const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const TRIAL_GRANT_CREDITS_COPY = creditosDaContaNova(regra) // KINEO-CREDITO-VITRINE-2612
+  const TRIAL_CREDITS_SHOWN = creditosMostrados(regra)
   const allowedRef = useRef(allowed) // KINEO-FILTROS-2-3-0112
   allowedRef.current = allowed
   const [open, setOpen] = useState(false)
@@ -616,7 +619,7 @@ export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { 
           >
             <span className="text-[10px] font-black uppercase tracking-[.12em] text-[var(--muted)] mb-1.5">
               Starter · {formatPlanFilmCapacity(
-                videosPerMonth('starter', 'cinematic_ai'),
+                videosPerMonth('starter', 'cinematic_ai', regra),
                 'Standard film',
                 TIER_CREDITS.starter,
               )}
@@ -661,7 +664,7 @@ export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { 
             </span>
             <span className="text-[10px] font-black uppercase tracking-[.12em] mb-1.5" style={{ color: 'var(--accent)' }}>
               Creator · {formatPlanFilmCapacity(
-                videosPerMonth('basic', 'cinematic_ai'),
+                videosPerMonth('basic', 'cinematic_ai', regra),
                 'Standard film',
                 TIER_CREDITS.basic,
               )}

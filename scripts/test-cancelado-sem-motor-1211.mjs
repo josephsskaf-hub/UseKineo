@@ -16,7 +16,7 @@ function battery(src) {
   const p = []
   const textos = [
     '`Your included ${firstDelivery.duration}s film is still available.`',
-    'Your trial covers this {firstDelivery.duration}s film ({firstDelivery.cost} credits). Nothing starts until you choose Generate.',
+    "Your trial covers this {firstDelivery.duration}s film ({custoDoFilme('cinematic_ai', true, firstDelivery.duration)} credits). Nothing starts until you choose Generate.",
     'Build my {firstDelivery.duration}s film →',
   ]
   for (const t of textos) if (!src.includes(t)) p.push(`falta a frase sem motor: ${t.slice(0, 60)}`)

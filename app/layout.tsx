@@ -24,7 +24,9 @@ import { installColors, iphoneStartupImages } from '@/lib/ui/installAppearance'
 import CreditBalanceNotice from '@/components/billing/CreditBalanceNotice'
 import { APPEARANCE_BOOT, DEFAULT_APPEARANCE } from '@/lib/ui/appearance'
 import { FreeTierOfferProvider } from '@/components/FreeTierOfferProvider'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { MARCA_DA_VITRINE } from '@/lib/credits/regraDaVitrine2612' // KINEO-CREDITO-VITRINE-2612
 import { LLMS_TXT_PATH } from '@/lib/gptHandoff'
 // KINEO-CLARITY-WELCOME20-2026-10-12 — gravação de sessão (Microsoft Clarity) só com NEXT_PUBLIC_CLARITY_ID; travas em lib/clarityTag.ts.
 import ClarityTag from '@/components/ClarityTag'
@@ -228,7 +230,7 @@ export default function RootLayout({
     </>
   )
   return (
-    <html lang="en" data-theme={DEFAULT_APPEARANCE} suppressHydrationWarning className={devanagari.variable + ' ' + fonteCinema.variable}>
+    <html lang="en" data-theme={DEFAULT_APPEARANCE} suppressHydrationWarning className={devanagari.variable + ' ' + fonteCinema.variable} {...MARCA_DA_VITRINE}>
       <head>
         {/* KINEO-HOME-RAPIDA-2512 — sem pedir a letra adiantada: no Chrome, o pedido adiantado segura a tela VAZIA até a letra chegar (0,7 s num celular
             comum, medido 4 vezes com 7 aberturas). Sem ele a página aparece logo, na letra reserva, e troca quando a Manrope chega; nada pula de lugar. */}

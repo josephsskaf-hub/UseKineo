@@ -44,7 +44,7 @@ const faixaAcimaDosPlanos = (s: string) => {
   return faixa > 0 && planos > faixa && !/<ConviteFilmeGratisAntes/.test(s)
 }
 const videoMudoEmLoop = (s: string) => /<video src=\{f\.video\} poster=\{f\.poster\} muted loop playsInline /.test(s)
-const cartaoSemTabela = (s: string) => !/<details className="pv-more">/.test(s) && /data-kineo="plano-filmes-15"/.test(s) && /creditCostForDuration\('cinematic_ai', true, 15\)/.test(s)
+const cartaoSemTabela = (s: string) => !/<details className="pv-more">/.test(s) && /data-kineo="plano-filmes-15"/.test(s) && /creditCostForDuration\('cinematic_ai', true, 15, regra\)/.test(s)
 const acordeaoFechado = (s: string) => /<details className="pricing-engines" data-pricing-engines /.test(s) && !/<details className="pricing-engines"[^>]*\bopen\b/.test(s)
   && /<summary>See credits by engine<\/summary><CreditosPorMotor \/>/.test(s) && (s.match(/<details className="pricing-engines"/g) ?? []).length === 1
 
@@ -104,7 +104,7 @@ ok(/`\$\{RENDER_TIME_RANGE\} for 15-second films`/.test(ler('app/(dashboard)/stu
 // E
 ok(cartaoSemTabela(ler(CARTAO)), 'E: o cartão não monta a tabela por motor quando a página pede')
 ok(acordeaoFechado(pricing), 'E: um acordeão "See credits by engine", fechado, abaixo dos planos')
-ok(!/pricing-compare/.test(pricing) && (pricing.match(/<TwoProductsPricing \/>/g) ?? []).length === 1 && !/<table/.test(pricing), 'E: o "Compare" separado saiu; as tabelas moram no acordeão (nenhuma <table> na página)')
+ok(!/pricing-compare/.test(pricing) && (pricing.match(/<TwoProductsPricing regra=\{regra\} \/>/g) ?? []).length === 1 && !/<table/.test(pricing), 'E: o "Compare" separado saiu; as tabelas moram no acordeão (nenhuma <table> na página)')
 
 // M — mutantes
 const vermelho = (nome: string, regra: (s: string) => boolean, original: string, de: string, para: string, esperado: boolean) => {

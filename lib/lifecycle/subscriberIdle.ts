@@ -13,6 +13,7 @@
 // app/api/admin/send-subscriber-idle decide QUEM recebe.
 import { emailFooterHtml, emailFooterText } from '@/lib/emailSuppression'
 import { creditCostFor, creditCostForDuration } from '@/lib/credits/engineCost'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 
 export const STAMP = 'subscriber_idle_sent'
 export const IDLE_DAYS = 3 // KINEO-ASSINANTE-DIA3-2026-10-13 — era 10: o pagante some no dia 1 e cancela antes do dia 10
@@ -38,14 +39,16 @@ export type IdleTarget = {
   credits: number
   daysIdle: number | null // null = nunca fez video
   lastTitle: string | null
+  /** KINEO-CREDITO-VITRINE-2612 — a regra do crédito desta assinatura. Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }
 
 // KINEO-FILME-GRATIS-15S-2026-09-29 — `short` = filmes Seedance 1.5 de 15 s (a unidade barata depois que o Kineo 1 saiu
 // do catálogo público). `fast` fica no retorno para leitores antigos, mas a carta não cita mais o Kineo 1.
-export function filmsFor(credits: number): { seedance: number; fast: number; short: number } {
-  const seed = Math.max(1, creditCostFor('cinematic_ai', true))
+export function filmsFor(credits: number, regra: RegraDoCredito = 'filme'): { seedance: number; fast: number; short: number } {
+  const seed = Math.max(1, regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, 60, regra) : creditCostFor('cinematic_ai', true))
   const fast = Math.max(1, creditCostFor('fast', true))
-  const short = Math.max(1, creditCostForDuration('cinematic_ai', true, 15))
+  const short = Math.max(1, creditCostForDuration('cinematic_ai', true, 15, regra))
   return { seedance: Math.floor(credits / seed), fast: Math.floor(credits / fast), short: Math.floor(credits / short) }
 }
 
@@ -83,7 +86,7 @@ function escapeHtml(s: string): string {
 
 export function buildEmail(t: IdleTarget): { subject: string; text: string; html: string } {
   const plan = PLAN_LABEL[t.plan] ?? 'Kineo'
-  const films = filmsFor(t.credits)
+  const films = filmsFor(t.credits, t.regra)
   const filmsLine = films.seedance >= 1
     ? `That's ${films.seedance} full AI film${films.seedance === 1 ? '' : 's'}, or ${films.short} short 15-second ones.` // KINEO-EMAIL-PARADO-SEM-MOTOR-1211 — sem nome de motor; a conta é a mesma
     : `That's ${films.short} short 15-second film${films.short === 1 ? '' : 's'}.`

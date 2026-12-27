@@ -12,7 +12,11 @@ const pagePath = 'app/ai-video-generator/for/[slug]/page.tsx'
 const dataPath = 'lib/seo/intentPages.ts'
 const beforeSources = Object.fromEntries([pagePath, dataPath].map(path => [path, execFileSync('git', ['show', `bb260242a:${path}`], { encoding: 'utf8' })]))
 // Controls follow the approved published version; bb260242a remains the historical VideoObject/CTA fixture.
-const controls = offlineModules({ mocks, replacements: Object.fromEntries([pagePath, dataPath].map(path => [path, execFileSync('git', ['show', `89bc23e72:${path}`], { encoding: 'utf8' })])) })
+// KINEO-CREDITO-POR-SEGUNDO-2612 — the controls predate the per-second rule: today's page is compared with them under their rule, on any day.
+const rule = 'lib/credits/regraDaVitrine2612.ts', perFilm = source(rule).replace('regraDeQuemChega(Date.now())', "'filme'")
+assert.ok(perFilm.includes("??= 'filme')"), 'rule pin anchor')
+const controls = offlineModules({ mocks, replacements: { [rule]: perFilm, ...Object.fromEntries([pagePath, dataPath].map(path => [path, execFileSync('git', ['show', `89bc23e72:${path}`], { encoding: 'utf8' })])) } })
+const loadInControlsRule = offlineModules({ mocks, replacements: { [rule]: perFilm } })
 const load = offlineModules({ mocks })
 const before = offlineModules({ mocks, replacements: beforeSources })
 const render = (loader, slug) => renderToStaticMarkup(React.createElement(loader(pagePath).default, { params: { slug } }))
@@ -48,7 +52,7 @@ const textOf = s => s.replace(/<[^>]+>/g,' ').replace(/&#(?:x([a-f\d]+)|(\d+));/
 const visible = textOf(html.replace(/<script[\s\S]*?<\/script>/g,''))
 for (const item of faq.mainEntity) assert.ok(visible.includes(textOf(item.acceptedAnswer.text)), 'every structured answer is visible')
 for (const item of faq.mainEntity) assert.ok(html.includes(item.name), `Visible FAQ matches schema: ${item.name}`)
-const cost = load('lib/marketingPrice.ts').creditsPerReferenceVideo('cinematic_ai')
+const cost = load('lib/credits/vitrine2701.ts').creditsPerReferenceVideo('cinematic_ai') // KINEO-CREDITO-POR-SEGUNDO-2612 — o preço de quem chega no dia em que o teste roda
 assert.ok(faq.mainEntity.some(item => item.acceptedAnswer.text.includes(`${cost} credits`)))
 const links = text => [...text.matchAll(/href="([^\"]+)"/g)].map(match => match[1].replaceAll('&amp;', '&')).filter(href => href.startsWith('/signup?'))
 assert.ok(links(html).length > 0)
@@ -69,8 +73,8 @@ const metadata = load(pagePath).generateMetadata({ params: { slug: 'story-videos
 assert.equal(metadata.alternates.canonical, 'https://www.usekineo.com/ai-video-generator/for/story-videos')
 assert.match(metadata.description, /prompt or paste a script for a narrated story video/)
 assert.doesNotMatch(metadata.description, /MiniMax/i)
-assert.equal(render(load, 'urdu'), render(controls, 'urdu'), 'urdu keeps its existing output')
-const reelsHtml = render(load, 'instagram-reels')
+assert.equal(render(loadInControlsRule, 'urdu'), render(controls, 'urdu'), 'urdu keeps its existing output')
+const reelsHtml = render(loadInControlsRule, 'instagram-reels')
 const reelsOld = render(controls, 'instagram-reels')
 assert.deepEqual(videos(reelsHtml), videos(reelsOld), 'instagram-reels preserves historical VideoObject attribution')
 assert.equal(reelsHtml, reelsOld, 'instagram-reels keeps its existing output')

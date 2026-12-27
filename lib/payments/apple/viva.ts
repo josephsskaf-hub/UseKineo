@@ -1,15 +1,13 @@
 // KINEO-COMPRA-APPLE-2312 — a chave da compra pela Apple e a pergunta "esta conta já paga pela Apple?".
 // Chave desligada = nenhuma leitura das tabelas novas.
+import { applePurchaseEnabled } from './chave'
+export { applePurchaseEnabled }
 
 export const APPLE_ALREADY_SUBSCRIBED = 'You already subscribe through Apple. Manage your plan in your iPhone Settings, under Subscriptions.'
 
 const DIA = 86_400_000
 /** Espelho de public.apple_sub_alive: 'active' tem 7 dias de folga para o aviso de renovação chegar. */
 export const APPLE_ACTIVE_SLACK_MS = 7 * DIA
-
-export function applePurchaseEnabled(): boolean {
-  return process.env.KINEO_APPLE_PURCHASE === 'enabled'
-}
 
 export type AppleSubState = { status: string; expires_at: string; grace_until: string | null }
 

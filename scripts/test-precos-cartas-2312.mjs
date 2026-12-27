@@ -41,7 +41,7 @@ ok('uma carta por filme até o maço ficar cheio', () => {
     if (tier === 'starter') assert.ok(filmes.length >= filmesPorTamanho(TIER_CREDITS[tier], 15))
     assert.equal(new Set(filmes).size, filmes.length)
   }
-  assert.match(cartas, /const filmes = filmesPorTamanho\(props\.credits, props\.segundos\)/)
+  assert.match(cartas, /const filmes = filmesPorTamanho\(props\.credits, props\.segundos, useRegraDaCompra\(\)\)/)
   assert.match(cartas, /<Maco tier=\{props\.tier\} quantos=\{filmes\} \/>/)
 })
 ok('todo trecho tem capa e filme no nosso site, com 720 de largura ou mais', () => {
@@ -96,7 +96,7 @@ ok('o texto do Google vende sem falar do Brasil, no tamanho que ele mostra', () 
   for (const t of textos) { assert.doesNotMatch(t, /brazil|BRL|reais/i); assert.ok(t.length <= 155, `${t.length}: ${t}`) }
 })
 ok('garantia, moeda, tabelas e perguntas continuam escritas na página', () => {
-  for (const trecho of ['{MONEY_BACK_GUARANTEE}', '{FIRST_FILM_GUARANTEE.en}', 'data-testid="pricing-currency-note"', '<CreditosPorMotor />', '<TwoProductsPricing />', 'FAQS.map', '{referencia}', '{businessPlans}', '<PricingIncludes0511 />']) assert.ok(nova.includes(trecho), trecho)
+  for (const trecho of ['{MONEY_BACK_GUARANTEE}', '{FIRST_FILM_GUARANTEE.en}', 'data-testid="pricing-currency-note"', '<CreditosPorMotor />', '<TwoProductsPricing regra={regra} />', 'FAQS.map', '{referencia}', '{businessPlans}', '<PricingIncludes0511 />']) assert.ok(nova.includes(trecho), trecho)
   assert.match(pagina, /pricing_engines_opened/); assert.match(pagina, /pricing_reference_opened/); assert.match(pagina, /pricing_audience_tab_clicked/)
   assert.doesNotMatch(nova, /💬|✅|✦/u)
 })

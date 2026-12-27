@@ -69,6 +69,7 @@ export async function runEscolhaUiProof({ source = text => text, current: rawCur
       : id === 'react-dom' ? { createPortal: value => value }
       : id === '@/components/Kling4PaidNotice' ? { __esModule: true, default: () => null, useKling4PaidAvailability: () => availability } // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — offline = motor pago desligado, como o guardião do Black Friday
       : id === '@/lib/analytics' ? { trackEvent: async () => true }
+      : id === '@/lib/credits/regraNaTela2701' ? { useCreditosDosPlanos: () => pure('@/lib/checkoutPricing').TIER_CREDITS } // KINEO-CREDITO-VITRINE-2612
         : id.includes('escolhaCatalog') ? catalog
           : id.includes('v2Tiers') ? tiers
           : id === '@/lib/oneTimeItem' || id === '@/components/OneTimeItemOffer' ? purchaseModules(id === '@/components/OneTimeItemOffer' ? id + '.tsx' : id) // KINEO-COMPRA-AVULSA-2410 — explicit whitelist; current:true retains the complete raw purchase layer.

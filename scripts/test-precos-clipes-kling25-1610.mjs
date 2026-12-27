@@ -202,7 +202,7 @@ function studioProblems({ price, cp }) {
 function inFlightProblems(over) {
   const p = []
   const status = src(over, STATUS)
-  if (!/const cost = intentCost \?\? creditCostForDuration\(quality, fastIsPaidUser, duration\)/.test(status)) p.push('compose/status: a liquidação não prioriza o custo gravado no nascimento (intentCost)')
+  if (!/const cost = intentCost \?\? creditCostForDuration\(quality, fastIsPaidUser, duration, /.test(status)) p.push('compose/status: a liquidação não prioriza o custo gravado no nascimento (intentCost)')
   const clipServer = src(over, 'lib/clips/clipServer.ts')
   if (!/refund: \(ref\) => refundRenderCredits\(ref\)/.test(clipServer)) p.push('clipServer: o estorno não é por referência do débito (refundRenderCredits)')
   return p
@@ -255,7 +255,7 @@ const MUTANTS = [
   ['rota cobra pelo espelho digitado (baseCost)', mut(ROUTE, 'const cost = creditCostForDuration(costQuality, true, duration)', 'const cost = baseCost + 0 * creditCostForDuration(costQuality, true, duration)'), ['kling']],
   ['pior caso: Kling 2.5 custando US$ 9,00 (acima de 0,116/cr)', mut(CHECKOUT, 'cinematic_kling: 8.4,', 'cinematic_kling: 9.0,'), ['kling']],
   ['Studio muda de preço (5490 → 5491)', mut(CHECKOUT, 'pro: { usd: 5490 },', 'pro: { usd: 5491 },'), ['studio']],
-  ['liquidação recalcula pela tabela (sem intentCost)', mut(STATUS, 'const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration)', 'const cost = creditCostForDuration(quality, fastIsPaidUser, duration)'), ['inflight']],
+  ['liquidação recalcula pela tabela (sem intentCost)', mut(STATUS, 'const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration, ', 'const cost = creditCostForDuration(quality, fastIsPaidUser, duration, '), ['inflight']],
 ]
 for (const [name, over, expect] of MUTANTS) {
   let res

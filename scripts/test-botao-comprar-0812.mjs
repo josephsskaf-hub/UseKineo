@@ -115,6 +115,7 @@ function runSuite(overrides = {}) {
 
   const offer = loadModule(OFFER_REL, { overrides, stubs })
   const pricing = loadModule('lib/checkoutPricing.ts', { overrides, stubs })
+  const { TIER_CREDITS } = loadModule('lib/credits/vitrine2701.ts', { overrides, stubs }) // KINEO-CREDITO-POR-SEGUNDO-2612 — o plano de quem chega no dia em que o teste roda
   const ctaMod = loadModule(CTA_REL, { overrides, stubs })
   const BuyCreatorCta = ctaMod.default
 
@@ -161,7 +162,7 @@ function runSuite(overrides = {}) {
     check(!/60-second|60\s*s\b/i.test(all), `R3(${lang}): contém 60-second/60 s -> ${all}`)
     check(c.button.includes(expectedStarter), `R3(${lang}): button deve trazer preço Starter ${expectedStarter}`)
     check(c.priceLine.includes(expectedStarter) && c.priceLine.includes(expectedCreator), `R3(${lang}): priceLine deve derivar Starter e Creator`)
-    check(c.priceLine.includes(String(pricing.TIER_CREDITS.starter)) && c.priceLine.includes(String(pricing.TIER_CREDITS.basic)), `R3(${lang}): priceLine deve derivar créditos da fonte`)
+    check(c.priceLine.includes(String(TIER_CREDITS.starter)) && c.priceLine.includes(String(TIER_CREDITS.basic)), `R3(${lang}): priceLine deve derivar créditos da fonte`)
     check(c.note.includes('Gemini Omni Flash 1.2') && c.note.includes('Kling 4.0'), `R3(${lang}): note deve mostrar rótulo real do motor`)
   }
 

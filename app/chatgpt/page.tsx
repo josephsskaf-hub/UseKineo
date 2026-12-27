@@ -28,7 +28,8 @@ import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
-import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, swapFreeTierCopy as ft, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   ASSISTANT_PASTE_PROMPT,
   DEFAULT_DURATION,

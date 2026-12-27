@@ -31,7 +31,7 @@ ok(d10.includes("promo=${COMEBACK_CODE}&${utm('trial_offer_d10')}"), 'CTA do cup
 ok(d10.indexOf("cta(libraryUrl, 'Open your Library')") < d10.indexOf("cta(url, 'Claim 50% off')"), 'Library vem antes do cupom no HTML')
 ok(d10.includes("episodeTwoBlock(c.lastTopic, 'trial_offer_d10_episode2'"), 'episodio 2 do tema dela (falha aberta: sem tema = sem bloco)')
 // filmes: so a linha do Creator, derivada de TIER_CREDITS
-ok(d10.includes("filmsPerPlan(c.lastCost)?.find((r) => r.tier === 'basic')"), 'so a linha do Creator (tier basic), derivada de filmsPerPlan/TIER_CREDITS')
+ok(d10.includes("filmsPerPlan(c.lastCost, c.venda)?.find((r) => r.tier === 'basic')"), 'so a linha do Creator (tier basic), derivada de filmsPerPlan/TIER_CREDITS')
 ok(d10.includes('creatorRow && creatorRow.films >= 1'), 'sem custo conhecido ou 0 filmes = a frase cala')
 ok(d10.includes('filmNoun(c.lastDuration)'), 'segundos so quando a duracao e real')
 // assunto

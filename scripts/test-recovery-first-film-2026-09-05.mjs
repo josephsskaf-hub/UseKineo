@@ -78,7 +78,7 @@ console.log('\n== 2. A CONDIÇÃO: 0 filmes E saldo que compra um filme ==')
 check('2.1 firstFilmBranch exige films === 0', /const firstFilmBranch = canAffordFilm && films === 0/.test(route))
 check(
   '2.2 canAffordFilm exige saldo conhecido E >= piso',
-  /const canAffordFilm = balance !== null && balance >= NEXT_VIDEO_MIN_CREDITS/.test(route),
+  /const canAffordFilm = balance !== null && balance >= \(regras\.conta === 'segundo' \? menorFilme\(regras\.conta\) : NEXT_VIDEO_MIN_CREDITS\)/.test(route),
 )
 // sprint-assinaturas #8 (05/09) — ESTA VERIFICAÇÃO FOI INVERTIDA DE PROPÓSITO.
 // No #3 a consulta só valia a pena com saldo, porque só o ramo do PRIMEIRO

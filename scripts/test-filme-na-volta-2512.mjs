@@ -73,7 +73,7 @@ const RESPOSTA = { ok: true, generationId: CORPO.generationId, fal_request_ids: 
 const plataforma = Object.fromEntries(['node:async_hooks', 'async_hooks', 'node:buffer', 'node:fs', 'fs', 'node:path', 'path', 'node:util', 'util', 'node:os', 'os'].map(n => [n, require(n)]))
 function mundo({ perfil = {}, muda = null } = {}) {
   const agora = Date.now(), avisos = []
-  const db = banco({ profiles: [{ id: DONO, email: 'pessoa@exemplo.com', plan: 'free', is_pro: false, has_paid: false, video_credits: 10, trial_status: 'active', trial_ends_at: new Date(agora + 3 * 864e5).toISOString(), trial_credits_granted: 10, trial_credits_used: 0, signup_country: 'US', last_country: 'US', created_at: new Date(agora - 6e5).toISOString(), ...perfil }] })
+  const db = banco({ profiles: [{ id: DONO, email: 'pessoa@exemplo.com', plan: 'free', is_pro: false, has_paid: false, credit_rule: null /* KINEO-CREDITO-POR-SEGUNDO-2612: a coluna existe e nasce vazia */, video_credits: 10, trial_status: 'active', trial_ends_at: new Date(agora + 3 * 864e5).toISOString(), trial_credits_granted: 10, trial_credits_used: 0, signup_country: 'US', last_country: 'US', created_at: new Date(agora - 6e5).toISOString(), ...perfil }] })
   const usuario = { id: DONO, email: 'pessoa@exemplo.com', created_at: new Date(agora - 6e5).toISOString() }
   const guarda = tipo => (...a) => avisos.push(tipo + ' ' + a.map(x => x?.stack ? String(x.stack).slice(0, 300) : typeof x === 'string' ? x : JSON.stringify(x)).join(' '))
   const proibida = nome => () => { throw new Error('fora do teste: ' + nome) }

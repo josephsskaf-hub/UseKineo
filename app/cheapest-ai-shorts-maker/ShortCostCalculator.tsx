@@ -15,6 +15,7 @@ import {
   type PlanFitQuality,
 } from '@/lib/growth/planFit'
 import { readPublicPlanFitHandoff } from '@/lib/growth/publicPlanFitHandoff'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
 
 type PublicEngine = {
   quality: PlanFitQuality
@@ -41,14 +42,15 @@ function currentInternalSource(): string {
 }
 
 export default function ShortCostCalculator() {
+  const regra = useRegraDaCompra() // KINEO-CREDITO-VITRINE-2612
   const [quality, setQuality] = useState<PlanFitQuality>(PUBLIC_DEFAULT_QUALITY)
   const [seconds, setSeconds] = useState<(typeof PUBLIC_DURATIONS)[number]>(60)
   const [videos, setVideos] = useState(12)
   const [currency, setCurrency] = useState<CheckoutCurrency | null>(null)
   const [carriedFromEarnings, setCarriedFromEarnings] = useState(false)
   const result = useMemo(
-    () => calculatePlanFit({ quality, seconds, monthlyFilms: videos, currency }),
-    [quality, seconds, videos, currency],
+    () => calculatePlanFit({ quality, seconds, monthlyFilms: videos, currency, regra }),
+    [quality, seconds, videos, currency, regra],
   )
 
   useEffect(() => {
@@ -100,6 +102,7 @@ export default function ShortCostCalculator() {
       seconds: nextSeconds,
       monthlyFilms: nextVideos,
       currency,
+      regra,
     })
     void trackEvent('short_cost_calculator_changed', {
       engine: nextQuality,
@@ -175,7 +178,7 @@ export default function ShortCostCalculator() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
           {PUBLIC_ENGINES.filter((option) => option.quality !== 'cinematic_hollywood' || seconds === 60).map((option) => {
             const selected = option.quality === quality
-            const oneFilm = calculatePlanFit({ quality: option.quality, seconds, monthlyFilms: 1, currency })
+            const oneFilm = calculatePlanFit({ quality: option.quality, seconds, monthlyFilms: 1, currency, regra })
             return (
               <button
                 key={option.quality}

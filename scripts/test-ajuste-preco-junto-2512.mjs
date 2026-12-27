@@ -35,7 +35,7 @@ async function prova(muta) {
   const pg = new PGlite(); await pg.exec(BASE); await pg.exec(muta?.sql ? muta.sql(ler(SQL)) : ler(SQL))
   let n = 0; const caso = async (nome, o, f) => { const m = await mundo(pg, o); try { await f(m) } catch (e) { e.message = `${nome}: ${e.message}`; throw e } finally { await pg.exec('rollback') } n++ }
   try {
-  for (const [cobrado, entregue] of [[70, 42], [54, 42], [36, 10], [35, 21], [18, 10]]) await caso(`${cobrado} vira ${entregue} e o filme falha: fecha em zero`, { cobrado }, async (m) => {
+  for (const [cobrado, entregue] of [[70, 42], [54, 42], [36, 10], [35, 21], [18, 10], /* KINEO-CREDITO-POR-SEGUNDO-2612: 1 crédito por segundo */ [30, 15], [60, 35], [120, 70], [90, 60]]) await caso(`${cobrado} vira ${entregue} e o filme falha: fecha em zero`, { cobrado }, async (m) => {
     assert.equal(await m.ajusta(entregue), cobrado - entregue); assert.equal(await m.saldo(), 100 - entregue); assert.equal(await m.estorna(), entregue); assert.equal(await m.saldo(), 100); assert.equal(await m.estorna(), 0); assert.equal(await m.saldo(), 100)
   })
   await caso('o servidor cai logo depois do estorno e repete: fecha em zero', {}, async (m) => {

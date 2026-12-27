@@ -50,6 +50,8 @@ import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge'
 import { scheduleProgressCheck } from '@/lib/scheduleProgressCheck'
 import { PremiereResult, PremiereStage, usePremiereBeacon, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { STUDIO_KIT_CSS } from '@/components/studioKit' // KINEO-CARTOON-TELA-0411 — a mesma pilha de estilos do /ads/v2
 import { ADS_WIZARD_THEME_CSS } from '@/app/(dashboard)/ads/new/adsWizardTheme' // KINEO-CARTOON-TELA-0411
 import { ADS_QUADRO_STUDIO_CSS, ADS_QUADRO_TINT_CSS } from '@/app/(dashboard)/ads/v2/AdsV2Quadro' // KINEO-CARTOON-TELA-0411
@@ -85,8 +87,8 @@ import {
 
 const LANG_LABEL = Object.fromEntries(NARRATION_LANGUAGES.map(l => [l.code, l.native])) as Record<NarrationLanguage, string> // KINEO-IDIOMAS-FORMATOS-2410
 /** O preço do filme na duração: a MESMA função e os MESMOS argumentos do débito do servidor (generate-video-cinematic). */
-export function kidsCartoonCost(seconds: number): number {
-  return creditCostForDuration('cinematic_ai', true, seconds)
+export function kidsCartoonCost(seconds: number, regra?: RegraDoCredito): number {
+  return creditCostForDuration('cinematic_ai', true, seconds, regra)
 }
 
 const POLL_MS = 5000
@@ -293,9 +295,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const submitting = useRef(false)
   usePremiereBeacon(stage === 'done' && Boolean(videoUrl), 'cartoon') // KINEO-ESTREIA-3110
 
-  const cost = kidsCartoonCost(duration)
+  const regra = useRegraDaConta() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const cost = kidsCartoonCost(duration, regra)
   const costLine = kidsCostLine(ui, { seconds: duration, cost, balance })
-  const shortCost = kidsCartoonCost(15)
+  const shortCost = kidsCartoonCost(15, regra)
   const shorterFits = duration !== 15 && typeof balance === 'number' && balance >= shortCost
   const editedRefusal = stage === 'review' ? kidsContentRefusal(script) : null
   const busy = stage === 'writing' || stage === 'starting' || stage === 'clips' || stage === 'composing'
@@ -1023,7 +1026,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           next={deliveredCartoon ? null : { label: 'Next episode', title: `${char.name}’s next adventure`, hint: canPlanNext ? 'Keep the character and plan what happens next.' : 'Same character, a new story — you review it before anything is charged.', cta: canPlanNext ? 'Continue the series' : 'Make the next episode', onClick: nextEpisode }}
         >
           {deliveredCartoon && <CartoonSequel source={videoUrl} surface="delivery" videoId={nextLine?.parent} ui={ideaLang} translate={translate} memory={deliveredCartoon}
-            guide={nextLine ? seasonGuide(actor, deliveredCartoon, nextLine.part - 1, false) : undefined}
+            guide={nextLine ? seasonGuide(actor, deliveredCartoon, nextLine.part - 1, false, regra) : undefined}
             onChoose={startNextCartoon} onPlan={canPlanNext ? nextEpisode : undefined} />}
           <div className="kkc-actions">
             <Link className="kkc-ghost" href="/library">{t.library}</Link>

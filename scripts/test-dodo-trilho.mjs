@@ -226,9 +226,11 @@ ok('o id do produto na rota vem de dodoProductId (env)', /const productId = dodo
 
 // ── BLOCO F — preço e crédito vêm de lib/checkoutPricing.ts ─────────────────
 console.log('\nF. preço/crédito não são redigitados')
-ok('lib/dodoCatalog importa PACK_CREDITS/TIER_CREDITS/TIER_PRICES/PACK_PRICE_MINOR de @/lib/checkoutPricing', /import \{[\s\S]*?PACK_CREDITS,[\s\S]*?PACK_PRICE_MINOR,[\s\S]*?TIER_CREDITS,[\s\S]*?TIER_PRICES,[\s\S]*?\} from '@\/lib\/checkoutPricing'/.test(libCatalog))
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a cota do plano sai de creditosDoPlano, que é TIER_CREDITS[tier] com uma exceção só: o Starter de quem compra na regra nova
+const libRegraDodo = ler('lib/credits/regraDoCredito2701.ts')
+ok('lib/dodoCatalog importa PACK_CREDITS/TIER_PRICES/PACK_PRICE_MINOR de @/lib/checkoutPricing e a cota do plano da regra do crédito', /import \{[\s\S]*?PACK_CREDITS,[\s\S]*?PACK_PRICE_MINOR,[\s\S]*?TIER_PRICES,[\s\S]*?\} from '@\/lib\/checkoutPricing'/.test(libCatalog) && /import \{[^}]*\bcreditosDoPlano\b[^}]*\} from '@\/lib\/credits\/regraDoCredito2701'/.test(libCatalog))
 ok('first_pack → PACK_CREDITS.starter e PACK_PRICE_MINOR.usd (o MESMO ?pack=starter da Stripe)', /return PACK_CREDITS\.starter/.test(libCatalog) && /return PACK_PRICE_MINOR\.usd/.test(libCatalog))
-ok('assinaturas → TIER_CREDITS / TIER_PRICES pelo mapa sku→tier', /TIER_CREDITS\[DODO_SKU_TO_TIER\[sku\]\]/.test(libCatalog) && /TIER_PRICES\[DODO_SKU_TO_TIER\[sku\]\]\.usd/.test(libCatalog))
+ok('assinaturas → TIER_CREDITS (pela regra da compra) / TIER_PRICES pelo mapa sku→tier', /regra: RegraDoCredito = 'filme'\)/.test(libCatalog) && /return creditosDoPlano\(DODO_SKU_TO_TIER\[sku\], regra\)/.test(libCatalog) && /return regra === 'segundo' && tier === 'starter' \? STARTER_CREDITOS_POR_SEGUNDO_2701 : TIER_CREDITS\[tier\]/.test(libRegraDodo) && /TIER_PRICES\[DODO_SKU_TO_TIER\[sku\]\]\.usd/.test(libCatalog))
 ok('mapa sku→tier: starter→starter, creator→basic, studio→pro', /starter: 'starter',\n\s*creator: 'basic',\n\s*studio: 'pro',/.test(libCatalog))
 const semComentario = (s) => s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
 const literaisDePreco = /\b(490|700|1500|2900|30|40|90|180)\b/
@@ -237,12 +239,14 @@ ok('nenhum número de preço/crédito digitado em dodoCatalog, grant, checkout o
 // TIER_CREDITS[tier] para tudo, menos a fatura Studio de US$ 59 legada (470). O helper é conferido aqui também.
 const libPricingDodo = ler('lib/checkoutPricing.ts')
 ok('lib/payments/grant.ts concede plano com TIER_CREDITS[tier] (via creditosDoTrilhoAlternativo0812, legado US$ 59 = 470)',
-  (libGrant.match(/const credits = creditosDoTrilhoAlternativo0812\(input\.tier, input\.valorPagoUsdMinor\)/g) || []).length === 2 &&
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma conta, agora por dentro de cotaDodo: na compra e na renovação, a cota da regra com que a assinatura foi vendida, na unidade da conta
+  libGrant.includes('cotaNaConta(input.tier, { credit_rule: input.regra }, creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor), conta)') &&
+  libGrant.includes('const after = before + cotaDodo(input, regraDaLinha(row, input.userId))') && libGrant.includes('const credits = cotaDodo(input, regraDaLinha(current ?? {}, input.userId))') &&
   /export function creditosDoTrilhoAlternativo0812\([^)]*\): number \{\n\s*if \(tier === 'pro' && typeof valorPagoUsdMinor === 'number' && LEGACY_STUDIO_59_0812_USD_MINOR\.includes\(valorPagoUsdMinor\)\) return LEGACY_STUDIO_59_0812_CREDITS\n\s*return TIER_CREDITS\[tier\]\n\}/.test(libPricingDodo))
 ok('grant.ts falha ALTO (RetryableGrantError), nunca engole', (libGrant.match(/throw new RetryableGrantError\(/g) || []).length >= 6 && !/catch\s*\(/.test(libGrant))
 ok('grant de pacote escreve video_credits somado + has_paid:true (espelho da Stripe)', /\.update\(\{ video_credits: after, has_paid: true \}\)/.test(libGrant))
 ok('grant de assinatura escreve is_pro/plan/video_credits/cinematic_tokens/has_paid (espelho da Stripe)', /is_pro: true,\n\s*plan: input\.tier,\n\s*video_credits: after,\n\s*cinematic_tokens: cinematicTokens,\n\s*has_paid: true,/.test(libGrant))
-ok('grant de assinatura é idempotente por subscription id (resumed)', /row\[input\.subscriptionColumn\] === input\.subscriptionId/.test(libGrant) && /const after = resumed \? before : before \+ credits/.test(libGrant))
+ok('grant de assinatura é idempotente por subscription id (resumed)', /row\[input\.subscriptionColumn\] === input\.subscriptionId/.test(libGrant) && /if \(resumed\) return \{ userId: input\.userId, before, after: before, resumed: true \}/.test(libGrant))
 
 // ── BLOCO G — sink público não cunha os eventos do trilho ───────────────────
 console.log('\nG. eventos do trilho são server-only')

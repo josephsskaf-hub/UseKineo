@@ -35,8 +35,10 @@ w('topupEligibilityAberta.mjs', tsjs(read('lib/growth/topupEligibility.ts').repl
 w('checkoutPricing.mjs', `export const TIER_CREDITS = ${JSON.stringify(TIER_CREDITS)};
 export const TIER_PRICES = ${JSON.stringify(TIER_PRICES)};
 export function formatCheckoutMoney(currency, amountMinor) { return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amountMinor / 100) }`)
+w('regraDoCredito2701.mjs', tsjs(read('lib/credits/regraDoCredito2701.ts').replace("'@/lib/checkoutPricing'", "'./checkoutPricing.mjs'"))) // KINEO-CREDITO-VITRINE-2612 — a tabela dos planos pela regra; sem regra, a de hoje
 const src = read('lib/credits/outOfCreditsPlans.ts')
   .replace("'@/lib/checkoutPricing'", "'./checkoutPricing.mjs'")
+  .replace("'@/lib/credits/regraDoCredito2701'", "'./regraDoCredito2701.mjs'") // KINEO-CREDITO-VITRINE-2612
   .replace("'@/lib/growth/topupEligibility'", "'./topupEligibility.mjs'")
 const modPath = w('outOfCreditsPlans.mjs', tsjs(src))
 const m = await import(`file://${modPath}?t=${Date.now()}`)
@@ -96,7 +98,7 @@ ok(!/\$\s?\d/.test(src.replace(/\/\/.*$/gm, '')) && !/\b(40|90|180)\b/.test(src.
 
 console.log('OutOfCreditsPlansModal (leitura)')
 const modal = read('components/OutOfCreditsPlansModal.tsx')
-ok(modal.includes("from '@/lib/credits/outOfCreditsPlans'") && modal.includes('planRowsForUnit(unitCost)'), 'modal deriva as linhas do modulo')
+ok(modal.includes("from '@/lib/credits/outOfCreditsPlans'") && modal.includes('planRowsForUnit(unitCost, useRegraDaCompra())'), 'modal deriva as linhas do modulo')
 ok(modal.includes('outOfCreditsPricingHref(product)') && modal.includes('href={href}'), 'CTA vai ao /pricing com utm')
 ok(modal.includes('`${product}_paywall_shown`') && modal.includes('`${product}_paywall_cta`'), 'eventos images_/audio_paywall_shown e _cta')
 const modalCode = modal.replace(/\/\/.*$/gm, '')

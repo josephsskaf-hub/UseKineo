@@ -4,7 +4,8 @@ import { FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { parseInterfaceLanguage, type InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
 import { KINEO_VERSAO_COMPLETA_STARTER_1111, filmCompleteOfferTier } from '@/lib/growth/filmComplete' // KINEO-VERSAO-COMPLETA-STARTER-1111
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing' // KINEO-VERSAO-COMPLETA-STARTER-1111
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing' // KINEO-VERSAO-COMPLETA-STARTER-1111
+import { creditosDoPlano, regraDeQuemChega, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-VERSAO-COMPLETA-STARTER-1111
 
 // KINEO-VERSAO-COMPLETA-STARTER-1111 — a linha do Starter e a 2ª opção (Creator), nas 16 línguas. Todo número vem das fontes:
@@ -31,11 +32,11 @@ const STARTER_COPY: Record<InterfaceLanguage, StarterTemplate> = {
 }
 
 /** KINEO-VERSAO-COMPLETA-STARTER-1111 — os números da linha do Starter, das fontes únicas (nenhum digitado). */
-export function filmCompleteStarterNumbers(): { starter: string; credits: number; cost: number } {
+export function filmCompleteStarterNumbers(regra: RegraDoCredito = 'filme'): { starter: string; credits: number; cost: number } {
   return {
     starter: formatCheckoutMoney('usd', TIER_PRICES.starter.usd),
-    credits: TIER_CREDITS.starter,
-    cost: creditCostForDuration('cinematic_ai', true, FILM_COMPLETE_TARGET_SECONDS),
+    credits: creditosDoPlano('starter', regra),
+    cost: creditCostForDuration('cinematic_ai', true, FILM_COMPLETE_TARGET_SECONDS, regra),
   }
 }
 
@@ -59,11 +60,11 @@ const COPY: Record<InterfaceLanguage, Template> = {
   vi: { title: 'Phiên bản đầy đủ của phim bạn', body: 'Cùng kịch bản và chủ đề, mở rộng thành {s} giây. Không watermark. Tự động bắt đầu sau khi thanh toán.', button: 'Tạo bản đầy đủ — {s} giây, không watermark', monthly: 'Creator {full}/tháng. Hủy bất cứ lúc nào.', intro: 'Creator {first} tháng đầu, sau đó {full}/tháng. Hủy bất cứ lúc nào.' },
 }
 
-export function filmCompleteCopy(language: unknown = 'en', welcomeLive = WELCOME20_SITE_OFFER_LIVE, chave: 'on' | 'off' = KINEO_VERSAO_COMPLETA_STARTER_1111) {
+export function filmCompleteCopy(language: unknown = 'en', welcomeLive = WELCOME20_SITE_OFFER_LIVE, chave: 'on' | 'off' = KINEO_VERSAO_COMPLETA_STARTER_1111, regra?: RegraDoCredito) {
   const lang = parseInterfaceLanguage(language)
   const template = COPY[lang]
   const price = buyCreatorPrice(welcomeLive)
-  const starter = filmCompleteStarterNumbers()
+  const starter = filmCompleteStarterNumbers(regra)
   const vars: Record<string, string | number> = { s: FILM_COMPLETE_TARGET_SECONDS, full: price.full, first: price.firstMonth ?? price.full, starter: starter.starter, credits: starter.credits, cost: starter.cost }
   const fill = (value: string) => value.replace(/\{(\w+)\}/g, (match, key: string) => String(vars[key] ?? match))
   const creatorBilling = fill(price.firstMonth ? template.intro : template.monthly)
@@ -97,7 +98,7 @@ function escapeHtml(value: string): string {
 export function filmCompleteEmail(input: { appUrl: string; videoId: string; language?: string; dark?: boolean; welcomeLive?: boolean }) {
   // A delivery email does not know this person's discount deadline. Show the regular plan price;
   // checkout may still apply an eligible discount, using the existing server rules.
-  const copy = filmCompleteCopy(input.language, input.welcomeLive ?? false)
+  const copy = filmCompleteCopy(input.language, input.welcomeLive ?? false, undefined, regraDeQuemChega(Date.now()))
   const href = filmCompleteEmailHref(input.appUrl, input.videoId)
   const creatorHref = `${input.appUrl.replace(/\/$/, '')}${filmCompleteCreatorHref(input.videoId, 'email')}` // KINEO-VERSAO-COMPLETA-STARTER-1111
   const text = `\n${copy.title}\n${copy.body}\n${copy.billing}\n${copy.button}: ${href}\n${copy.more ? `${copy.more}: ${creatorHref}\n` : ''}`

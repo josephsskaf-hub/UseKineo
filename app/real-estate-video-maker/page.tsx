@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import { agencyPacksHref } from '@/lib/agencyDistribution'
-import { getFreeTierOffer } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   buildRealEstateStudioHref,
   REAL_ESTATE_SHORT_FORMATS,

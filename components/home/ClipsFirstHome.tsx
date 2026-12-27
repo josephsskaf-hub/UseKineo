@@ -32,7 +32,7 @@ import { CLIP_EFFECTS, clipEffectCredits, clipEffectEngineLabel, type ClipEffect
 import { clipCreditCost } from '@/lib/clips/clipPricing'
 import { ENGINE_PAGE_LEAD, FOUNDER_SHOWCASE, type FounderShowcaseExample } from '@/lib/publicExamples'
 import { engineLabelFor } from '@/lib/engineLabel'
-import { creditCostFor } from '@/lib/credits/engineCost'
+import { creditCostFor } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   clipEffectEntryHref,
   clipUploadEntryHref,

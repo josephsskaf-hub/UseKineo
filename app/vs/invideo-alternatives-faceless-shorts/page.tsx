@@ -8,7 +8,8 @@ import { CITATION_ANSWERS, type CitationAnswer } from '@/lib/growth/citationAnsw
 // mostrava o próprio InVideo. Entra a linha de base do InVideo (invideo.io/pricing, lido em 06/10) e o preço por Short da
 // Kineo por motor (ENGINE_GEO). Não se estima preço por vídeo do InVideo: a página dele não publica crédito por vídeo.
 import { dayMonthYear, money, usd } from '@/lib/seo/engineCitation'
-import { HUB_REVIEWED_DAY, INVIDEO_FACTS, hubEngines, hubPlans } from '@/lib/seo/citableHubPages'
+import { HUB_REVIEWED_ISO, INVIDEO_FACTS, hubEngines, hubPlans } from '@/lib/seo/citableHubPages'
+import { creditosDesde, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-VS-RIVAIS-0311 — a página que converteu: invideo.io/pricing relida em 03/11. A tabela de 4 ferramentas abaixo continua com
 // a data dela (COMPARISON_REVIEW_DATE, lida em 11/09): só a linha do InVideo foi relida, e a página diz qual é qual.
 import { VS_RIVAIS_CHECKED_ISO, VS_RIVAIS_CHECKED_LABEL, VS_RIVAIS_REREAD, VS_RIVAL_PAGES } from '@/lib/seo/vsRivais0311'
@@ -47,7 +48,7 @@ function InVideoBaseline() {
     <section className="kc-section" aria-labelledby="invideo-baseline-heading" data-kineo="invideo-baseline">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'CreativeWork', '@id': PRICING_SNAPSHOT_ID, name: 'InVideo pricing source snapshot', inLanguage: 'en', dateModified: VS_RIVAIS_CHECKED_ISO, isPartOf: { '@id': EDITORIAL_ID }, citation: VS_RIVAIS_REREAD.invideo.plans.url, publisher: { '@type': 'Organization', name: 'Kineo' } }).replace(/</g, '\u003c') }} />
       <h2 id="invideo-baseline-heading">InVideo AI and Kineo: price per Short</h2>
-      <p className="kc-source" data-kineo="invideo-review-scope">Editorial answer reviewed <time dateTime={BUYER_BATCH2_DATE}>{BUYER_BATCH2_DATE}</time>. InVideo pricing sources checked <time dateTime={VS_RIVAIS_CHECKED_ISO}>{VS_RIVAIS_CHECKED_ISO}</time>.</p>
+      <p className="kc-source" data-kineo="invideo-review-scope">Editorial answer reviewed <time dateTime={BUYER_BATCH2_DATE}>{BUYER_BATCH2_DATE}</time>{creditosDesde(BUYER_BATCH2_DATE, 'iso')}. InVideo pricing sources checked <time dateTime={VS_RIVAIS_CHECKED_ISO}>{VS_RIVAIS_CHECKED_ISO}</time>.</p>
       <p className="kc-source" data-vs-rival-checked="invideo">{VS_RIVAIS_CHECKED_LABEL}: {VS_RIVAIS_REREAD.invideo.plans.text} <a href={VS_RIVAIS_REREAD.invideo.plans.url} rel="nofollow noopener noreferrer">{VS_RIVAIS_REREAD.invideo.plans.label}</a> ({VS_RIVAIS_REREAD.invideo.plans.checkedOn}).</p>
       <p>
         {/* KINEO-GEO-RODADA3-2026-10-08 — os planos da InVideo relidos em 08/10 (Basic/Pro/Ultra, preço por assento no mensal). */}
@@ -55,14 +56,14 @@ function InVideoBaseline() {
         <a href={iv.url} rel="nofollow noopener noreferrer">InVideo pricing</a>
       </p>
       <p>
-        {`Kineo: ${plans.map((p) => `${p.label} ${money(p.usdCents)}/month (${p.credits} credits)`).join(', ')}, billed monthly, no seats. A finished 60-second Short costs ${engines.map((e) => `${e.geo.rows.film60.credits} credits on ${e.name} (about ${usd(e.geo.rows.film60.usdCents)})`).join(', ')} — so ${starter.label} covers ${Math.floor(starter.credits / engines[0].geo.rows.film60.credits)} 60-second ${engines[0].name} Short a month. Prices as of ${HUB_REVIEWED_DAY}.`}
+        {`Kineo: ${plans.map((p) => `${p.label} ${money(p.usdCents)}/month (${p.credits} credits)`).join(', ')}, billed monthly, no seats. A finished 60-second Short costs ${engines.map((e) => `${e.geo.rows.film60.credits} credits on ${e.name} (about ${usd(e.geo.rows.film60.usdCents)})`).join(', ')} — so ${starter.label} covers ${Math.floor(starter.credits / engines[0].geo.rows.film60.credits)} 60-second ${engines[0].name} Short a month. Prices as of ${dayMonthYear(dataDoPreco(HUB_REVIEWED_ISO))}.`}
       </p>
     </section>
   )
 }
 
 export default function Page() {
-  const article = { '@context': 'https://schema.org', '@type': 'Article', '@id': EDITORIAL_ID, headline: answer.question, dateModified: BUYER_BATCH2_DATE, mainEntityOfPage: { '@id': `${PAGE_URL}#buyer-answer` }, citation: { '@id': PRICING_SNAPSHOT_ID } }
+  const article = { '@context': 'https://schema.org', '@type': 'Article', '@id': EDITORIAL_ID, headline: answer.question, dateModified: dataDoPreco(BUYER_BATCH2_DATE), mainEntityOfPage: { '@id': `${PAGE_URL}#buyer-answer` }, citation: { '@id': PRICING_SNAPSHOT_ID } }
   return <CitationAnswerPage
     answer={answer}
     heroSecondaryAction={<a href="#comparison-heading" style={{display:'inline-flex', alignItems:'center', minHeight:44, paddingInline:14, textUnderlineOffset:4}}>Compare workflows ↓</a>}

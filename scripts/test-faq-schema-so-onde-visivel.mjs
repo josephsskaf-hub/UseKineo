@@ -86,7 +86,12 @@ function offlineLoader(source, faqNode) {
     let code = source(rel)
     // The probe renders the actual #faq AST node, retaining its original
     // imported billing/offer/text globals; it does not recreate Q&A data.
-    if (rel === LANDING) code += '\nexport function __FaqProbe(){return (' + faqNode.getText() + ')}\n'
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a oferta e os créditos nascem dentro da página, pela regra; a sonda usa as mesmas duas linhas, na regra do dia em que o teste roda.
+    if (rel === LANDING) {
+      const daRegra = code.match(/  const TIER_CREDITS = creditosDosPlanos\(regra\)[^\n]*\n  const TRIAL_GRANT_CREDITS_COPY = [^\n]*\n/)?.[0]
+      assert.ok(daRegra, 'as linhas da regra do crédito na Landing')
+      code += "\nexport function __FaqProbe(){const regra = require('@/lib/credits/regraDaVitrine2612').REGRA_DA_VITRINE\n" + daRegra + 'return (' + faqNode.getText() + ')}\n'
+    }
     const shim = id => {
       if (id === 'react') return React
       if (id === 'react/jsx-runtime') return require(id)
@@ -187,7 +192,7 @@ const mutants = [
     assert(faq, 'mutante precisa da seção FAQ real')
     return { [LANDING]: source.slice(0, faq.getStart(ast)) + '{!watchVisitor && (' + faq.getText(ast) + ')}' + source.slice(faq.end) }
   }, 'visibilidade: FAQ único e incondicional nos dois topos da Landing'],
-  ['prévia sem conteúdo visível', () => replacement(PREVIEW, '<KineoLanding watchVisitor watchPreview initialUser={null}/>', ''), 'prévia visitante: um FAQPage junto da mesma Landing visível'],
+  ['prévia sem conteúdo visível', () => replacement(PREVIEW, '<KineoLanding watchVisitor watchPreview initialUser={null} regra={REGRA_DA_VITRINE}/>', ''), 'prévia visitante: um FAQPage junto da mesma Landing visível'],
   ['prévia duplica FAQ visitante', () => replacement(PREVIEW, '<FaqStructuredData/>', '<FaqStructuredData/><FaqStructuredData/>'), 'prévia visitante: um FAQPage junto da mesma Landing visível'],
   ['prévia duplica FAQ logado', () => replacement(PREVIEW, 'if(user)return <HomePage />', 'if(user)return <><FaqStructuredData/><HomePage /></>'), 'prévia logada: somente HomePage inteira, sem FAQ extra'],
   ['prévia indexável', () => replacement(PREVIEW, 'robots: { index:false', 'robots: { index:true'), 'prévia: exceção exige noindex explícito'],

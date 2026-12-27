@@ -8,6 +8,7 @@ import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/Interface
 import { CleanDownloadUpsellCard, DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
 import { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
+import { useCreditosDosPlanos, useRegraDaCompra, useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   DOWNLOAD_UPSELL_CHECKOUT_PATH,
   DOWNLOAD_UPSELL_ONE_TIME_CHECKOUT_PATH,
@@ -72,7 +73,7 @@ import { resolveHistoryMilestoneMode } from '@/lib/growth/historyMilestone'
 // seguinte ao reprice. USD fixo aqui (o checkout re-resolve a moeda pelo IP no
 // servidor), mas nunca mais um dígito à mão.
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
-import { MONEY_BACK_GUARANTEE, PACK_CREDITS, TIER_CREDITS, TIER_PRICES, coercePriceRegion, formatCheckoutMoney, getTierPrice, packPriceLabel, type PriceRegion } from '@/lib/checkoutPricing'
+import { MONEY_BACK_GUARANTEE, PACK_CREDITS, TIER_PRICES, coercePriceRegion, formatCheckoutMoney, getTierPrice, packPriceLabel, type PriceRegion } from '@/lib/checkoutPricing'
 import {
   HISTORY_REFERRAL_MISSION_VARIANT,
   historyReferralMissionCopy,
@@ -387,6 +388,7 @@ interface VideoSummary {
 }
 
 export default function MyVideosClient({ videos: initialVideos, snapshotTime, loadError = false, creatorTrialEligible = false, embedded = false, shelf, actor }: Props) {
+  const regraDaConta = useRegraDaConta(), regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   const ui = useUiCopy()
   // The server and first browser render must use the same clock and calendar.
   // Refresh display-only age after hydration; never change a stored job status.
@@ -527,14 +529,14 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   const cleanOfferInput = cleanOfferQuality ? {
     quality: cleanOfferQuality, seconds: cleanOfferVideo?.duration ?? null, kling4PaidLive: cleanOfferKling4?.paidLive ?? null,
   } : null
-  const cleanOffer = cleanOfferInput ? cleanUpsellOffer(cleanOfferInput) : null
+  const cleanOffer = cleanOfferInput ? cleanUpsellOffer({ ...cleanOfferInput, regra: regraDaCompra }) : null
   const cleanLibraryOffer = cleanOfferVideo && cleanOffer && cleanOfferInput && cleanOfferAccount
     ? decideCleanDownloadUpsell({
         trigger: 'library',
         downloadClicked: false, hasWatermark: false, confirmedFree: true, hasPaid: false,
         trialActive: cleanOfferAccount.trialActive,
         trialCanAffordAnother: trialCanAffordAnotherCleanFilm(cleanOfferAccount.balance,
-          cleanOfferVideo.credits_used && cleanOfferVideo.credits_used > 0 ? cleanOfferVideo.credits_used : cleanUpsellFilmCost(cleanOfferInput)),
+          cleanOfferVideo.credits_used && cleanOfferVideo.credits_used > 0 ? cleanOfferVideo.credits_used : cleanUpsellFilmCost({ ...cleanOfferInput, regra: regraDaConta })),
         fullVersionOffer: false,
         dismissed: downloadUpsellDismissed[cleanOfferVideo.id] === true,
       }).visible : false

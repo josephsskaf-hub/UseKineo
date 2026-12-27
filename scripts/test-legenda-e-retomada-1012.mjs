@@ -36,6 +36,14 @@ const HD1080_NO_PRECO = [
   ['estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration) // KINEO-ESTRELA', 'estrelaSobretaxaDe(duration) // KINEO-ESTRELA'],
   ['creditCostForDuration(costQuality, true, cabe0912.sugestao) + hd1080SobretaxaDe(cabe0912.sugestao) : null', 'creditCostForDuration(costQuality, true, cabe0912.sugestao) : null'],
 ]
+// KINEO-CREDITO-POR-SEGUNDO-2612 — as linhas da regra do crédito, uma a uma; a prova delas está em test-credito-por-segundo-2612.mjs
+HD1080_NO_PRECO.push(
+  ["creditCostForDuration as custoPorDuracao, type Quality } from '@/lib/credits/engineCost' // KINEO-CREDITO-POR-SEGUNDO-2612 — o nome creditCostForDuration, nesta rota, é o preço pela regra do pedido (mais abaixo)", "creditCostForDuration, type Quality } from '@/lib/credits/engineCost'"],
+  ['    const creditCostForDuration = (quality: Quality, pago: boolean, segundos: number): number => custoPorDuracao(quality, pago, segundos, regraDoCredito)\n', ''],
+  ['    if (pedido2412 && !pedido2412.response && pedido2412.creditCost !== cost) {\n', ''],
+  ['      const pelaOutra = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration)\n', ''],
+  ['      if (pelaOutra === pedido2412.creditCost) cost = pelaOutra\n', ''],
+)
 const semHd1080 = (t) => HD1080_NO_PRECO.reduce((x, [novo, antes]) => (x.split(novo).length === 2 ? x.replace(novo, () => antes) : x), t)
 const daBase = (p) => lf(execFileSync('git', ['show', `${BASE}:${p}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
 

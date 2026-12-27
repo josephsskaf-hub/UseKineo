@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { semCreditoVitrine2612 } from './test-support/desfaz-credito-vitrine-2612.mjs' // KINEO-CREDITO-VITRINE-2612
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
@@ -120,8 +121,8 @@ function checkLetterC({ readySrc, failSrc, eveSrc, baseReady, baseFail, baseEve 
     'lifecycleUrl de send-trial-eve-notice retornou URL inesperada',
   )
 
-  if (baseReady) assert(stripHelperAndFooterUtms(readySrc) === stripHelperAndFooterUtms(baseReady), 'send-video-ready alterou algo além do href lifecycleUrl')
-  if (baseFail) assert(stripHelperAndFooterUtms(failSrc) === stripHelperAndFooterUtms(baseFail), 'send-failure-recovery alterou algo além dos 5 hrefs composerUrl')
+  if (baseReady) assert(stripHelperAndFooterUtms(semCreditoVitrine2612(readySrc, 'app/api/cron/send-video-ready/route.ts')) === stripHelperAndFooterUtms(semCreditoVitrine2612(baseReady, 'app/api/cron/send-video-ready/route.ts')), 'send-video-ready alterou algo além do href lifecycleUrl')
+  if (baseFail) assert(stripHelperAndFooterUtms(semCreditoVitrine2612(failSrc, 'app/api/cron/send-failure-recovery/route.ts')) === stripHelperAndFooterUtms(semCreditoVitrine2612(baseFail, 'app/api/cron/send-failure-recovery/route.ts')), 'send-failure-recovery alterou algo além dos 5 hrefs composerUrl')
   if (baseEve) assert(stripHelperAndFooterUtms(eveSrc) === stripHelperAndFooterUtms(baseEve), 'send-trial-eve-notice alterou algo além do helper e do href')
 
   return errs

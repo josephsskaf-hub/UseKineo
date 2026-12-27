@@ -13,11 +13,12 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import ExampleVideoPlayer from '@/app/examples/ExampleVideoPlayer'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
-import { FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { FREE_FILM_LABEL, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
-import { STARTER_MONTH, creditsPerReferenceVideo } from '@/lib/marketingPrice'
+import { STARTER_MONTH } from '@/lib/marketingPrice'
 import { RENDER_TIME_RANGE } from '@/lib/pricingConfianca3011' // KINEO-PRICING-CONFIANCA-3011
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).

@@ -37,7 +37,7 @@ const filmNoun = (d) => { if (typeof d !== 'number' || !Number.isFinite(d)) retu
 ok(lib.includes("if (input.status !== 'downgraded') return false"), 'fonte: so linha downgraded (revogacao provada)')
 ok(lib.includes('input.used < input.granted) return false'), 'fonte: gasto >= concessao')
 ok(lib.includes('input.videosMade >= 1'), 'fonte: exige video entregue')
-ok(lib.includes('TIER_CREDITS[tier] / c'), 'fonte: filmes por plano derivados de TIER_CREDITS')
+ok(lib.includes('creditos = venda?.creditos ?? TIER_CREDITS') && lib.includes('creditos[tier] / c'), 'fonte: filmes por plano derivados de TIER_CREDITS') // KINEO-CREDITO-VITRINE-2612 — ou da tabela da regra de quem compraria agora
 ok(!/\$\s?\d/.test(lib), 'fonte: nenhum preco literal no modulo')
 ok(lib.includes("rows.every((r) => r.films < 1)) return null"), 'fonte: nenhum plano compra 1 -> sem linhas')
 
@@ -80,7 +80,7 @@ ok(nrIdx > 0 && bfIdx > nrIdx, 'cron: never_ran decide ANTES (quem nao tem video
 ok(route.includes("subject: c.videosMade === 1"), 'cron: assunto no singular/plural pelo numero real')
 ok(route.includes("`${APP_URL}/library?${utm('trial_loss_burned_film_library')}`"), 'cron: CTA da Library com utm proprio')
 ok(route.includes("`${APP_URL}/pricing?${utm('trial_loss_burned_film')}`"), 'cron: CTA de planos com utm proprio')
-ok(route.includes('const rows = filmsPerPlan(c.lastCost)'), 'cron: linhas de plano derivadas do custo real do ultimo video')
+ok(route.includes('const rows = filmsPerPlan(c.lastCost, c.venda)'), 'cron: linhas de plano derivadas do custo real do ultimo video')
 ok(route.includes("? `\\nIf you want the next one, a plan is measured in films like that one:"), 'cron: sem custo -> sem linhas de plano (texto)')
 ok(route.includes('videos_made: c.videosMade,') && route.includes('credits_lost: c.creditsLost,') && route.includes('...(body.body ? { body: body.body } : {})'), 'cron: evento grava videos_made/credits_lost/body (o que a pessoa leu)')
 ok(!route.includes('COMEBACK50') || !/burned_with_film[\s\S]{0,3000}COMEBACK50/.test(route.slice(bfIdx, bfIdx + 4000)), 'cron: ramo novo sem cupom')

@@ -1,5 +1,5 @@
 import { CENAS_ZERO, type CenaZero } from '@/lib/home/homeZeroCenas'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 
 /** Um episódio na fita da abertura. `cena` é o fundo da tela. Sem `imagem`, a carta é só texto: não há filme nosso sobre o assunto. */

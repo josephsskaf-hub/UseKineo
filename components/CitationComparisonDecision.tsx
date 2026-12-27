@@ -10,6 +10,7 @@ import {
 // lê, inclusive na linha da PRÓPRIA Kineo. Na tela vira "Not confirmed"; o dado no snapshot segue marcado igual. A duração da
 // Kineo deixa de ser "não confirmada": vem da régua que o Studio aplica (lib/durationByEngine.ts).
 import { supportedDurationsFor } from '@/lib/durationByEngine'
+import { creditosDesde, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 const UNCONFIRMED_LABEL = 'Not confirmed'
 const KINEO_MAX_SECONDS = Math.max(...supportedDurationsFor('seedance'))
@@ -32,10 +33,10 @@ export default function CitationComparisonDecision() {
     <p className="kc-source">Provider sources checked {COMPARISON_REVIEW_DATE}. Prices below use monthly billing in USD, not annual-plan equivalents. {UNCONFIRMED_LABEL} marks an unverified limit or conflicting source, not a missing feature. Brazilian Kineo customers pay in reais.</p>
     <div className="kc-table-scroll" role="region" aria-label="Video tool comparison, scroll horizontally for all columns" tabIndex={0}>
       <table className="kc-table">
-        <caption>Kineo and four alternatives · sources and limits checked {COMPARISON_REVIEW_DATE}</caption>
+        <caption>Kineo and four alternatives · sources and limits checked {COMPARISON_REVIEW_DATE}{creditosDesde(COMPARISON_REVIEW_DATE, 'iso')}</caption>
         <thead><tr><th scope="col">Tool / workflow</th><th scope="col">Monthly entry price</th><th scope="col">Free trial</th><th scope="col">Engines</th><th scope="col">Maximum duration</th><th scope="col">Watermark</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Kineo<small>Text to a finished narrated video</small><small><Link href="/llms.txt">Public fact sheet</Link> ({COMPARISON_REVIEW_DATE})</small></th><td>{CITATION_PLANS[0].price}<div className="kc-source">{CITATION_PLANS[0].name} · <Link href="/pricing">Current plans</Link></div></td><td>{CITATION_TRIAL}</td><td>{/* KINEO-LLMS-K4-2910 */}{FREE_FILM_ENGINE_NAME} generated scenes for the free first 15-second film; further engines available subject to sufficient credits</td><td>Up to {KINEO_MAX_SECONDS} seconds per video on {CITATION_COST_ENGINE_NAME}<br />A {CITATION_REFERENCE_SECONDS}-second cost reference is used for prices.</td><td>{CITATION_WATERMARK}</td></tr>
+          <tr><th scope="row">Kineo<small>Text to a finished narrated video</small><small><Link href="/llms.txt">Public fact sheet</Link> ({dataDoPreco(COMPARISON_REVIEW_DATE)})</small></th><td>{CITATION_PLANS[0].price}<div className="kc-source">{CITATION_PLANS[0].name} · <Link href="/pricing">Current plans</Link></div></td><td>{CITATION_TRIAL}</td><td>{/* KINEO-LLMS-K4-2910 */}{FREE_FILM_ENGINE_NAME} generated scenes for the free first 15-second film; further engines available subject to sufficient credits</td><td>Up to {KINEO_MAX_SECONDS} seconds per video on {CITATION_COST_ENGINE_NAME}<br />A {CITATION_REFERENCE_SECONDS}-second cost reference is used for prices.</td><td>{CITATION_WATERMARK}</td></tr>
           {COMPARISON_PROVIDERS.map((provider) => <tr key={provider.name}>
             <th scope="row">{provider.name}<small><SourcedFact fact={provider.workflow} /></small></th>
             {(['price', 'trial', 'engines', 'duration', 'watermark'] as const).map((field) => <td key={field}><SourcedFact fact={provider[field]} /></td>)}

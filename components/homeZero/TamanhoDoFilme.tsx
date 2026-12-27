@@ -4,11 +4,13 @@
 import { trackEvent } from '@/lib/analytics'
 import { TAMANHOS_DO_FILME, TAMANHO_ESCOLHIDO_EVENTO, creditosPorFilme, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** O que é um filme desta conta: segundos e créditos, sempre juntos do número grande. */
 export function CadaFilme({ filmes, segundos }: { filmes: number; segundos: TamanhoDoFilme }) {
   const t = useTextoZero()
-  return <small>{t(filmes === 1 ? '{s} seconds, {n} credits' : '{s} seconds, {n} credits each').replace('{s} ', `${segundos}\u00a0`).replace('{n} ', `${creditosPorFilme(segundos)}\u00a0`)}</small>
+  const regra = useRegraDaCompra()
+  return <small>{t(filmes === 1 ? '{s} seconds, {n} credits' : '{s} seconds, {n} credits each').replace('{s} ', `${segundos}\u00a0`).replace('{n} ', `${creditosPorFilme(segundos, regra)}\u00a0`)}</small>
 }
 
 export default function SeletorDeTamanho({ valor, muda, onde, classe }: { valor: TamanhoDoFilme; muda: (segundos: TamanhoDoFilme) => void; onde: 'home' | 'pricing'; classe: string }) {

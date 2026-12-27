@@ -20,7 +20,8 @@ import { FreeTierCopy, useFreeTierOffer } from '@/components/FreeTierOfferProvid
 import CreditsTopupModal from '@/components/CreditsTopupModal' // KINEO-TOPUP-POPUP-2026-08-18
 import { BUY_CREDITS_LABEL, BUY_CREDITS_OPENED_EVENT, BuyCreditsModal, useRecargaEntrada } from '@/components/billing/BuyCreditsEntry' // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — o chip abre a barra para o assinante pago, com qualquer saldo
 import AccountPanel from '@/components/AccountPanel' // KINEO-ACCOUNT-PANEL-2026-08-19
-import { GRANT_COUNTRY_CLAUSE, TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer' // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — fora da lista de países a conta nasce com 0 crédito (lib/freeFilmPolicy.ts): o aviso do visitante leva a cláusula, como as outras frases públicas do grant
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
+import { GRANT_COUNTRY_CLAUSE, creditosDaContaNova } from '@/lib/freeTierOffer' // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — fora da lista de países a conta nasce com 0 crédito (lib/freeFilmPolicy.ts): o aviso do visitante leva a cláusula, como as outras frases públicas do grant
 import { trackEvent } from '@/lib/analytics'
 import { isCreditsReadFailure, READ_FAILED_EVENT, READ_FAILED_LABEL, READ_FAILED_HINT } from '@/lib/creditsReadFailure'
 import {
@@ -369,7 +370,8 @@ export default function Sidebar({
   // mesma caixa, e a de baixo e a que tem maior taxa de leitura. Sob a porta
   // unica o rotulo vem da fonte unica (CARD_ENTRY_COPY.ctaLong via ctaPrimary);
   // fora dela o literal legado fica no call site, diff byte a byte zero.
-  const freeTierOffer = useFreeTierOffer()
+  const freeTierOffer = useFreeTierOffer(), regra = useRegraDaCompra()
+  const TRIAL_GRANT_CREDITS_COPY = creditosDaContaNova(regra) // KINEO-CREDITO-VITRINE-2612
   const signupCtaLabel = freeTierOffer.cardEntry ? freeTierOffer.copy.ctaPrimary : 'Get started →' // KINEO-BOTOES-SEM-FREE-0411
   const [showAuthModal, setShowAuthModal] = useState(false)
   // KINEO-TOPUP-POPUP-2026-08-18 — popup de recarga sem troca de plano

@@ -18,10 +18,11 @@
 
 import { useEffect, useState } from 'react'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — quantos vídeos de IA o grant do Starter paga
 // de verdade. Ver lib/marketingPrice.ts.
-import { STARTER_AI_FILMS, videosPerMonth } from '@/lib/marketingPrice'
+import { videosPerMonth } from '@/lib/marketingPrice'
 import { KINEO1_PUBLIC } from '@/lib/engineLaunch' // KINEO-ENTRADA-SEEDANCE15-2026-09-29
 
 const DISMISSED_KEY = 'kineo_lowcredits_dismissed'
@@ -36,6 +37,7 @@ const THRESHOLD = 5
 const STARTER_USD = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
 
 export default function LowCreditsUpsell() {
+  const TIER_CREDITS = useCreditosDosPlanos(), STARTER_AI_FILMS = videosPerMonth('starter', 'cinematic_ai', useRegraDaCompra()) // KINEO-CREDITO-VITRINE-2612
   const [eligible, setEligible] = useState(false)
   const [credits, setCredits] = useState<number>(0)
   const [dismissed, setDismissed] = useState(false)

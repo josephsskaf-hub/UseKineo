@@ -1,10 +1,10 @@
-import { formatCheckoutMoney, TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { formatCheckoutMoney, TIER_PRICES } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, creditCostForDuration, creditosDesde, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { FILME_15S_MOTOR_NOME_0212 } from '@/lib/cinematic/filme15sSemH30212'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { FREE_FILM_POLICY } from '@/lib/freeFilmPolicy'
-import { TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { CITATION_FILM_REVIEW_DATE } from '@/lib/seo/citationFilmReview0312'
 
 const text = {
@@ -64,7 +64,7 @@ export default function CitationFilmFacts0312({ language = 'en' }: { language?: 
   return (
     <section data-citation-film-facts={language} aria-label={t.heading} style={{ margin: '24px 0', textAlign: 'left', color: 'inherit' }}>
       <h2 style={{ fontSize: '1.25rem', marginBottom: 6 }}>{t.heading}</h2>
-      <p style={{ fontSize: 14 }}>{t.updated} <time dateTime={CITATION_FILM_REVIEW_DATE}>{date}</time> · <a href="/pricing" style={{ color: 'inherit' }}>{t.plans}</a></p>
+      <p style={{ fontSize: 14 }}>{t.updated} <time dateTime={CITATION_FILM_REVIEW_DATE}>{date}</time>{creditosDesde(CITATION_FILM_REVIEW_DATE, language)} · <a href="/pricing" style={{ color: 'inherit' }}>{t.plans}</a></p>
       <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', overflowWrap: 'anywhere', fontSize: 14 }}>
         <thead><tr>{t.columns.map(column => <th key={column} scope="col" style={{ padding: '10px 6px', borderBottom: '1px solid currentColor' }}>{column}</th>)}</tr></thead>
         <tbody>{rows.map(([name, detail, credits]) => <tr key={name}>

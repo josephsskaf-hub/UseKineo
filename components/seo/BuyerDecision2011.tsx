@@ -1,4 +1,5 @@
 import { BUYER_2011, BUYER_REVIEW_DATE_2011, type BuyerPage2011, type BuyerKind2011 } from '@/lib/seo/buyerAnswers2011'
+import { creditosDesde, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 const css = `
 .buyer2011{--b-bg:#fff;--b-text:#0e1116;--b-muted:#4d535c;--b-line:#d5d9e1;--b-head:#eef3ff;text-align:left;color:var(--b-text);font-size:16px;line-height:1.6}
@@ -23,7 +24,7 @@ export function BuyerDecision2011({ kind }: { kind: BuyerKind2011 }) {
   const page: BuyerPage2011 = BUYER_2011[kind], pt = kind === 'portuguese'
   const reviewed = page.reviewed ?? BUYER_REVIEW_DATE_2011
   const dateLabel = new Intl.DateTimeFormat(pt ? 'pt-BR' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(reviewed))
-  const schema = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `https://www.usekineo.com${page.path}#webpage`, url: `https://www.usekineo.com${page.path}`, name: page.q, dateModified: reviewed }
+  const schema = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `https://www.usekineo.com${page.path}#webpage`, url: `https://www.usekineo.com${page.path}`, name: page.q, dateModified: dataDoPreco(reviewed) }
   return <section className="buyer2011 buyer2011-decision" aria-labelledby={`buyer2011-${kind}`} data-buyer-decision={kind}>
     <h2 id={`buyer2011-${kind}`}>{page.heading}</h2>
     <table>
@@ -32,7 +33,7 @@ export function BuyerDecision2011({ kind }: { kind: BuyerKind2011 }) {
       <tbody>{page.rows.map(row => <tr key={row[0]}>{row.map((cell,i) => <td key={page.labels[i]} data-label={page.labels[i]}>{cell}</td>)}</tr>)}</tbody>
     </table>
     <p>{page.note}</p>
-    <p className="buyer2011-date">{pt ? 'Fatos revistos em ' : 'Facts reviewed '}<time dateTime={reviewed}>{dateLabel}</time> · <a href="/pricing">{pt ? 'Planos e condições atuais' : 'Current plan and trial terms'}</a></p>
+    <p className="buyer2011-date">{pt ? 'Fatos revistos em ' : 'Facts reviewed '}<time dateTime={reviewed}>{dateLabel}</time>{creditosDesde(reviewed, pt ? 'pt' : 'en')} · <a href="/pricing">{pt ? 'Planos e condições atuais' : 'Current plan and trial terms'}</a></p>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
   </section>
 }

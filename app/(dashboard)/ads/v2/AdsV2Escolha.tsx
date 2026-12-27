@@ -12,7 +12,8 @@ import { CENA_ESCOLHA_FORMATS, escolhaFormat, escolhaShotPreview, type CenaEscol
 import { CENA_ESCOLHA_MARK, CENA_ESCOLHA_PRESENTERS, CENA_ESCOLHA_CATEGORY_LABELS, escolhaPresenter, escolhaScenario, escolhaScenarios, escolhaPreviewDataUrl } from '@/lib/ads/cena/escolhaCatalog'
 import type { CenaCategory } from '@/lib/ads/cena/catalog'
 import { adsV2Credits } from '@/lib/ads/v2Tiers'
-import { TIER_CREDITS, monthlyPriceMinor, type CheckoutPlanTier } from '@/lib/checkoutPricing'
+import { monthlyPriceMinor, type CheckoutPlanTier } from '@/lib/checkoutPricing'
+import { useCreditosDosPlanos } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
 import OneTimeItemOffer from '@/components/OneTimeItemOffer' // KINEO-COMPRA-AVULSA-2410
 import { ONE_TIME_ITEMS_LIVE } from '@/lib/oneTimeItem' // KINEO-COMPRA-AVULSA-2410
 import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
@@ -65,6 +66,7 @@ export default function AdsV2Escolha({ moldura = false, onAskStartOver, guest = 
   const pt = lang === 'pt', t = (a: string, b: string) => pt ? a : b
   const t3 = (a: string, b: string, c: string) => pt ? a : lang === 'es' ? c : b // KINEO-FLUXO2-A-0411 — o que nasce nesta entrega já vem em espanhol; o resto da tela segue em t()
   const kling4Availability = useKling4PaidAvailability()
+  const TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-VITRINE-2612
   const [localPhoto, setLocalPhoto] = useState<File | null>(null)
   const [localPreview, setLocalPreview] = useState('')
   useEffect(() => {

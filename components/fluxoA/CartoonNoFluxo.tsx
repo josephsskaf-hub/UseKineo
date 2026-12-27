@@ -20,7 +20,7 @@ import { worldFor } from '@/lib/create/cartoonWorld'
 import { DESENHO_NUMA_TELA_2512 } from '@/lib/create/desenhoNumaTela2512'
 import { CARTOON_IDEA_MAX_CHARS, CREATE_EVENTS } from '@/lib/create/tabs'
 import { EXEMPLO_COM_FALA_2512, LINHA_DA_FALA_2512, VOZ_DO_DESENHO_SEGUNDOS_2512, pedidoComFala2512 } from '@/lib/create/vozDoDesenho2512'
-import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { useCustoDoFilme } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { filmVoiceEnabled } from '@/lib/cinematic/filmVoice2511'
 import { miniZero } from '@/lib/home/homeZeroCenas'
 import { CARTOON_FREE_FILM_HREF } from '@/lib/kidsCartoon/cartoonFreeFilm'
@@ -43,6 +43,7 @@ const UMA_TELA = DESENHO_NUMA_TELA_2512 === 'public'
 /** Idea, Cast, Script, Filming e Ready do Cartoon. Estado, pedido, débito, planos e retomada são do editor de sempre. */
 export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: CartoonNaCaixa; showRecreate: boolean; showClip: boolean; falaNoDesenho?: boolean }) {
   const t = useFluxoCopy(), ideiaDe = useIdeiaDoExemplo()
+  const creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
   const celular = useCelular()
   const campo = useRef<HTMLTextAreaElement>(null)
   const revisando = k.reviewing

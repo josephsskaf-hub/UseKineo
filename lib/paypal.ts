@@ -15,7 +15,9 @@ import { renewalBalance } from './credits/renewalBalance' // KINEO-RENOVACAO-PRE
 import { siteRenewalMark } from './credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
 import { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanConfigKey, paypalPlanRequestId, paypalPlanCreditsFor } from '@/lib/paypalCatalog'
 
-import { grantAlternativePack, updatePaymentProfile, paymentError } from './payments/alternative'
+import { grantAlternativePack, updatePaymentProfile, paymentError, GrantNotAppliedError } from './payments/alternative'
+import { porContaNaRegra, regraDaConta, regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { cotaNaConta, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export type PayPalTier = 'starter' | 'basic' | 'pro'
 export type PayPalBilling = 'monthly' | 'annual'
@@ -232,25 +234,61 @@ export async function grantPackCredits(admin: Admin, userId: string, credits: nu
   await grantAlternativePack(admin, userId, credits)
 }
 
-// KINEO-STUDIO39-OMNI16-0812 — valorPagoUsdMinor: a venda do PayPal (centavos de USD). A cobrança do Studio de US$ 59 segue com 470.
-export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string, valorPagoUsdMinor?: number | null): Promise<void> {
-  const credits = paypalPlanCreditsFor(tier, valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — era PAYPAL_PLAN_CREDITS[tier]
-  await updatePaymentProfile(admin, userId, (profile) => ({
-    is_pro: true, plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
-    // Decide first charge versus renewal from the SAME snapshot guarded by
-    // the UPDATE. Concurrent sales cannot both add an activation allowance.
-    video_credits: profile.paypal_subscription_id === subscriptionId
-      ? renewalBalance(profile.video_credits, credits).balance
-      : (profile.video_credits ?? 0) + credits,
-    cinematic_tokens: tier === 'pro' ? 1 : 0,
-    ...(profile.paypal_subscription_id === subscriptionId ? siteRenewalMark(credits) : {}),
-  }))
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a regra com que o caixa do PayPal abriu viaja no custom_id da assinatura, ao lado da conta. Em 'filme' vai só a conta, como sempre: sem a marca é
+// 'filme', nunca a data. Só este servidor escreve o custom_id.
+export function paypalCustomId(userId: string, regra: RegraDoCredito): string {
+  return regra === 'segundo' ? `${userId}|segundo` : userId
+}
+export function readPaypalCustomId(customId: unknown): { userId: string; regra: RegraDoCredito } {
+  const [userId = '', carimbo] = String(customId ?? '').split('|')
+  return { userId, regra: lerRegraDoCredito(carimbo) }
 }
 
-export async function renewSubscriptionCredits(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null): Promise<void> {
-  await updatePaymentProfile(admin, userId, (profile) => ({
-    video_credits: renewalBalance(profile.video_credits, paypalPlanCreditsFor(tier, valorPagoUsdMinor)).balance, // KINEO-STUDIO39-OMNI16-0812 — US$ 59 segue com 470
-    cinematic_tokens: tier === 'pro' ? 1 : 0, is_pro: true, plan: tier, has_paid: true,
-    ...siteRenewalMark(paypalPlanCreditsFor(tier, valorPagoUsdMinor)),
-  }))
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a cota desta assinatura (`regra` = a regra com que ela foi vendida, a mesma na 1ª venda e em toda renovação), na unidade da conta.
+// KINEO-STUDIO39-OMNI16-0812 — valorPagoUsdMinor: a venda do PayPal (centavos de USD). A cobrança do Studio de US$ 59 segue com 470.
+const cotaDoPaypal = (tier: PayPalTier, valorPagoUsdMinor: number | null | undefined, regra: RegraDoCredito, conta: RegraDoCredito): number =>
+  cotaNaConta(tier, { credit_rule: regra }, paypalPlanCreditsFor(tier, valorPagoUsdMinor), conta)
+
+/** A regra gravada na linha que acabou de ser lida. Sem ela nada é concedido, e o aviso pode ser repetido. */
+function regraDaLinha(profile: Record<string, unknown>): RegraDoCredito {
+  const regra = regraGravada(profile.credit_rule)
+  if (!regra) throw new GrantNotAppliedError('payment_profile_unavailable')
+  return regra
+}
+/** Os créditos que esta venda põe na conta. Só lê: se falhar, nada foi concedido e o aviso pode ser repetido. */
+export async function paypalQuotaFor(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme'): Promise<number> {
+  const conta = regra === 'segundo' ? regra : await regraDaConta(admin, userId)
+  if (!conta) throw new GrantNotAppliedError('payment_profile_unavailable')
+  return cotaDoPaypal(tier, valorPagoUsdMinor, regra, conta)
+}
+
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a conta passa para a regra da assinatura, com o saldo convertido, antes de o saldo ser lido. Repetir não converte de novo, e a cota sai na unidade
+// da MESMA linha que a gravação confere.
+export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme'): Promise<void> {
+  await porContaNaRegra(admin, userId, regra, { source: 'paypal', reference: subscriptionId })
+    .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })
+  await updatePaymentProfile(admin, userId, (profile) => {
+    const credits = cotaDoPaypal(tier, valorPagoUsdMinor, regra, regraDaLinha(profile))
+    return {
+      is_pro: true, plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
+      // Decide first charge versus renewal from the SAME snapshot guarded by
+      // the UPDATE. Concurrent sales cannot both add an activation allowance.
+      video_credits: profile.paypal_subscription_id === subscriptionId
+        ? renewalBalance(profile.video_credits, credits).balance
+        : (profile.video_credits ?? 0) + credits,
+      cinematic_tokens: tier === 'pro' ? 1 : 0,
+      ...(profile.paypal_subscription_id === subscriptionId ? siteRenewalMark(credits) : {}),
+    }
+  })
+}
+
+export async function renewSubscriptionCredits(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null, regra: RegraDoCredito = 'filme'): Promise<void> {
+  await updatePaymentProfile(admin, userId, (profile) => {
+    const credits = cotaDoPaypal(tier, valorPagoUsdMinor, regra, regraDaLinha(profile))
+    return {
+      video_credits: renewalBalance(profile.video_credits, credits).balance,
+      cinematic_tokens: tier === 'pro' ? 1 : 0, is_pro: true, plan: tier, has_paid: true,
+      ...siteRenewalMark(credits),
+    }
+  })
 }

@@ -18,13 +18,13 @@ import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
 import { EPISODE_REVIEW_1212 } from '@/lib/growth/episodeReview1212'
 import { attemptParam } from '@/lib/growth/episodeAttempt1212'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
+import { useCreditosDosPlanos, useCustoDoFilme, useRegraDaCompra, useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   AUTOPILOT_PILOT_DAYS,
   AUTOPILOT_PILOT_PRICES,
   CARD_TRIAL_DAYS,
   CARD_TRIAL_ENTRY_FEE_MINOR,
   CARD_TRIAL_GRANT_CREDITS,
-  TIER_CREDITS,
   coercePriceRegion,
   formatCheckoutMoney,
   getAnnualPrice,
@@ -39,7 +39,7 @@ import {
 } from '@/lib/checkoutPricing'
 import { formatSettlementMoney, planSettlementAmountMinor } from '@/lib/settlementCurrency'
 import { useFreeTierOffer } from '@/components/FreeTierOfferProvider'
-import { swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
+import { creditosDaContaNova, swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
 import { readAutopilotCheckoutReturn } from '@/lib/growth/autopilotCheckoutReturn'
 import { readPlanFitCheckoutReturn } from '@/lib/growth/planFitCheckout'
 import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch'
@@ -139,7 +139,10 @@ function CheckoutCancelledContent() {
   // antiga; ignorada de propósito. Existe uma moeda só, e quem manda é o servidor.
   const checkoutCurrency: 'usd' = 'usd'
   void rawCurrency
-  const planFitReturn = readPlanFitCheckoutReturn(searchParams, tier, checkoutCurrency)
+  const regraDaCompra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos(), custoDoFilme = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
+  const regraDaConta = useRegraDaConta() // KINEO-CREDITO-VITRINE-2612
+  const TRIAL_GRANT_CREDITS_COPY = creditosDaContaNova(regraDaConta) // o crédito que esta conta recebeu
+  const planFitReturn = readPlanFitCheckoutReturn(searchParams, tier, checkoutCurrency, regraDaCompra)
   const planFitCheckoutOrigin = planFitReturn?.context.checkout_origin ?? 'standard'
   const planFitEngine = planFitReturn?.context.plan_fit_planned_engine ?? null
   const planFitMonthlyVideos = planFitReturn?.monthlyVideos ?? null
@@ -490,7 +493,7 @@ function CheckoutCancelledContent() {
                 Use what is already included — no card
               </p>
               <p style={{ fontSize: '0.82rem', color: 'var(--muted2)', margin: '6px 0 14px', lineHeight: 1.55 }}>
-                Your trial covers this {firstDelivery.duration}s film ({firstDelivery.cost} credits). Nothing starts until you choose Generate.
+                Your trial covers this {firstDelivery.duration}s film ({custoDoFilme('cinematic_ai', true, firstDelivery.duration)} credits). Nothing starts until you choose Generate.
               </p>
               <Link
                 href={firstDeliveryHref}

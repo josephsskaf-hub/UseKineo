@@ -23,6 +23,7 @@ import { isTrialActive, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 // client's ?quality / ?deducted query params. creditCostFor is the single
 // shared price table (was a local copy here).
 import { creditCostFor, normalizeQuality, creditCostForDuration } from '@/lib/credits/engineCost'
+import { lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 // KINEO-REVERSE-TRIAL-P1-2026-08-06 — todo débito passa pelo wrapper único
 // (mesmo RPC; com a flag OFF é byte-idêntico ao rpc direto).
 import { debitVideoCredits } from '@/lib/credits/debit'
@@ -41,6 +42,8 @@ import { getRenderIntent } from '@/lib/credits/renderIntent'
 // = 8. Quantidade e preco agora vem das MESMAS funcoes que cobram, e o link
 // leva campanha fechada para a origem ser distinguivel no pricing/checkout.
 import { videoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'
+import { numerosDoRodape } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
+import { regrasDoEmail } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
 import { EMAIL_FILME_2412_VERSAO, depoisDoBotaoDeHoje, emailFilme2412, emailFilme2412Ligado, idDoEnvio } from '@/lib/growth/emailFilmePronto2412'
@@ -774,7 +777,8 @@ export async function GET(
       // (gravado no nascimento) continua tendo prioridade — o fallback é que
       // precisava escalar junto. `duration` aqui já é a REAL do arquivo quando
       // o render terminou; para o cálculo de custo isso é conservador e certo.
-      const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration)
+      // KINEO-CREDITO-POR-SEGUNDO-2612 — sem o custo gravado, a regra é a assinada no filme; sem ela, 'filme'.
+      const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration, lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))
 
       // Push #230 — URL returned to the client. Defaults to the Creatomate
       // output; upgraded to the permanent Supabase URL after the asset
@@ -1338,6 +1342,7 @@ export async function GET(
             // Saldo do debito quando existe; senao o do perfil (lido acima, ja
             // pos-debito). So fica `null` se as duas fontes falharem.
             const readyCredits = creditsRemaining ?? readyEmailCreditsFallback
+            const regrasDoAviso = await regrasDoEmail(supabase, user.id, readyEmailIsSubscriber) // KINEO-CREDITO-VITRINE-2612
             const readyFooter = videoReadyFooter({
               isSubscriber: readyEmailIsSubscriber,
               creditsRemaining: readyCredits,
@@ -1347,6 +1352,7 @@ export async function GET(
               appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com',
               hasPaid: readyEmailHasPaid,
               plan: readyEmailPlan,
+              ...numerosDoRodape({ custo: cost, qualidade: quality, segundos: duration }, regrasDoAviso), // KINEO-CREDITO-VITRINE-2612
             })
             // ═══ KINEO-CONSENTIMENTO-DE-PARTILHA-2026-09-06 (#28) ══════════
             // A #27 construiu a porta e a ligou no e-mail ERRADO: o cron
@@ -1484,7 +1490,7 @@ export async function GET(
                 ${readyFooter.html}
                 ${shareHtml}
                 ${packHtml}
-                ${feedbackRowHtml(shareVideoId, process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', 'video_ready_delivery', 'dark')}
+                ${feedbackRowHtml(shareVideoId, process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', 'video_ready_delivery', 'dark', regrasDoAviso.presente)}
                 <!-- KINEO-REVIEW-NO-EMAIL-2026-08-24 (pacote noturno 2, AQ) — o
                      e-mail de entrega vai para TODO render pronto: é o maior
                      canal de pedido-no-pico que a casa tem, e estava mudo.
