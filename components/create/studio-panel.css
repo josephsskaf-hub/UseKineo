@@ -91,6 +91,16 @@
 :is(.ct-nav, .fa .fa-topo) .ct-buy-credits.ct-buy-credits.ct-buy-credits:hover { transform: translateY(-1px); box-shadow: 0 14px 40px -10px var(--rc-accent); }
 :is(.ct-nav, .fa .fa-topo) .ct-buy-credits.ct-buy-credits.ct-buy-credits:focus-visible { outline: 2px solid var(--rc-text); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { :is(.ct-nav, .fa .fa-topo) .ct-buy-credits.ct-buy-credits.ct-buy-credits { transition: none; } }
+/* TOPO-NO-CELULAR-2712 — em 360 px cabem a marca inteira, a compra, o saldo e a conta: ao lado do botão de comprar, o saldo é só o número. A frase segue lá para quem ouve a tela. */
+@media (max-width: 480px) {
+  :is(.ct-nav, .fa .fa-topo):has(.ct-buy-credits) [data-saldo-frase] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(.ct-nav, .fa .fa-topo):has(.ct-buy-credits) [data-saldo-curto] { display: inline !important; }
+  :is(.ct-nav, .fa .fa-topo):has(.ct-buy-credits) .ct-nav-account { gap: 2px !important; }
+  :is(.ct-nav, .fa .fa-topo):has(.ct-buy-credits) .ct-nav-account > button:has([data-saldo-curto]) { padding: 4px 6px !important; border: 0 !important; background: none !important; }
+  :is(.ct-nav, .fa .fa-topo) :has(> .ct-buy-credits) { gap: 6px !important; }
+  :is(.ct-nav, .fa .fa-topo) .ct-buy-credits.ct-buy-credits.ct-buy-credits.ct-buy-credits { padding-inline: 12px; font-size: 13px; }
+  :is(.ct-nav, .fa .fa-topo) .ct-buy-credits.ct-buy-credits.ct-buy-credits .kineo-bolt.kineo-bolt { display: none !important; }
+}
 .ct-credit-menu { position: relative; }
 .ct-credit-menu summary {
   display: flex;

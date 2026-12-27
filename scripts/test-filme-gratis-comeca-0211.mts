@@ -88,7 +88,7 @@ if (helper) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('== B/C. o clique, executado ==')
-const cliqueSrc = trecho(GC, 'onFirstFilmFree={() => {', '\n          onClose={() => setShowUpgradeModal(false)}')
+const cliqueSrc = trecho(GC, 'onFirstFilmFree={() => {', '\n          onClose={fecharParede}')
 checa('B0 o clique onFirstFilmFree foi achado no GenerateClient', cliqueSrc !== null)
 const corpoClique = cliqueSrc ? cliqueSrc.replace(/\}\}\s*$/, '') : ''
 const efeitoAnalise = trecho(GC, 'useEffect(() => { // KINEO-FILME-GRATIS-COMECA-0211\n', '    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [filmeGratisTick])')
