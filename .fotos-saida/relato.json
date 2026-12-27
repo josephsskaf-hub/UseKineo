@@ -1,0 +1,1610 @@
+[
+ {
+  "cena": "meio-1920x1080",
+  "abre": {
+   "cena": "rancho",
+   "frase": "After eleven years, a truck turns up her road.",
+   "caixa": [
+    61,
+    793,
+    1007,
+    281
+   ],
+   "campo": [
+    91,
+    819,
+    951,
+    156
+   ],
+   "botao": [
+    91,
+    988,
+    261,
+    62
+   ],
+   "abas": [
+    1108,
+    768,
+    746,
+    44
+   ],
+   "fita": [
+    1108,
+    824,
+    746,
+    250
+   ],
+   "minis": [
+    "rancho",
+    "baleia",
+    "capitao",
+    "astronauta"
+   ],
+   "linhas": 2,
+   "transborda": false
+  },
+  "linguas": {
+   "en": [
+    [
+     "rancho",
+     "After eleven years, a truck turns up her road.",
+     2,
+     "61,793,1007,281",
+     "91,988,261,62",
+     false
+    ],
+    [
+     "baleia",
+     "How far can a whale’s song travel?",
+     2,
+     "61,793,1007,281",
+     "91,988,261,62",
+     false
+    ],
+    [
+     "capitao",
+     "An old fisherman sees a light where no boat should be.",
+     2,
+     "61,793,1007,281",
+     "91,988,261,62",
+     false
+    ],
+    [
+     "astronauta",
+     "What happens to your body in deep space?",
+     2,
+     "61,793,1007,281",
+     "91,988,261,62",
+     false
+    ]
+   ],
+   "es": [
+    [
+     "rancho",
+     "Después de once años, una camioneta toma su camino.",
+     2,
+     "61,793,1007,281",
+     "91,988,249,62",
+     false
+    ],
+    [
+     "baleia",
+     "¿Hasta dónde llega el canto de una ballena?",
+     2,
+     "61,793,1007,281",
+     "91,988,249,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un viejo pescador ve una luz donde no debería haber ningún barco.",
+     3,
+     "61,722,1007,352",
+     "91,988,249,62",
+     false
+    ],
+    [
+     "astronauta",
+     "¿Qué le pasa a tu cuerpo en el espacio profundo?",
+     2,
+     "61,793,1007,281",
+     "91,988,249,62",
+     false
+    ]
+   ],
+   "de": [
+    [
+     "rancho",
+     "Nach elf Jahren biegt ein Truck in ihre Straße ein.",
+     2,
+     "61,793,1007,281",
+     "91,988,258,62",
+     false
+    ],
+    [
+     "baleia",
+     "Wie weit trägt der Gesang eines Wals?",
+     2,
+     "61,793,1007,281",
+     "91,988,258,62",
+     false
+    ],
+    [
+     "capitao",
+     "Ein alter Fischer sieht ein Licht, wo kein Boot sein dürfte.",
+     2,
+     "61,793,1007,281",
+     "91,988,258,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Was passiert mit deinem Körper tief im All?",
+     2,
+     "61,793,1007,281",
+     "91,988,258,62",
+     false
+    ]
+   ],
+   "fr": [
+    [
+     "rancho",
+     "Après onze ans, un pick-up s’engage sur son chemin.",
+     2,
+     "61,793,1007,281",
+     "91,988,270,62",
+     false
+    ],
+    [
+     "baleia",
+     "Jusqu’où porte le chant d’une baleine ?",
+     2,
+     "61,793,1007,281",
+     "91,988,270,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un vieux pêcheur voit une lumière là où aucun bateau ne devrait être.",
+     3,
+     "61,722,1007,352",
+     "91,988,270,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Qu’arrive-t-il à votre corps dans l’espace lointain ?",
+     2,
+     "61,793,1007,281",
+     "91,988,270,62",
+     false
+    ]
+   ],
+   "it": [
+    [
+     "rancho",
+     "Dopo undici anni, un pick-up imbocca la sua strada.",
+     2,
+     "61,793,1007,281",
+     "91,988,242,62",
+     false
+    ],
+    [
+     "baleia",
+     "Fin dove arriva il canto di una balena?",
+     2,
+     "61,793,1007,281",
+     "91,988,242,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un vecchio pescatore vede una luce dove non dovrebbe esserci nessuna barca.",
+     3,
+     "61,722,1007,352",
+     "91,988,242,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Cosa succede al tuo corpo nello spazio profondo?",
+     2,
+     "61,793,1007,281",
+     "91,988,242,62",
+     false
+    ]
+   ],
+   "ru": [
+    [
+     "rancho",
+     "Спустя одиннадцать лет на её дорогу сворачивает пикап.",
+     2,
+     "61,793,1007,281",
+     "91,988,262,62",
+     false
+    ],
+    [
+     "baleia",
+     "Как далеко слышна песня кита?",
+     1,
+     "61,865,1007,210",
+     "91,988,262,62",
+     false
+    ],
+    [
+     "capitao",
+     "Старый рыбак видит свет там, где не должно быть ни одной лодки.",
+     3,
+     "61,722,1007,352",
+     "91,988,262,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Что происходит с телом в глубоком космосе?",
+     2,
+     "61,793,1007,281",
+     "91,988,262,62",
+     false
+    ]
+   ],
+   "he": [
+    [
+     "rancho",
+     "אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.",
+     2,
+     "847,793,1007,281",
+     "1605,988,218,62",
+     false
+    ],
+    [
+     "baleia",
+     "עד לאיזה מרחק נשמעת שירת לווייתן?",
+     2,
+     "847,793,1007,281",
+     "1605,988,218,62",
+     false
+    ],
+    [
+     "capitao",
+     "דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.",
+     2,
+     "847,793,1007,281",
+     "1605,988,218,62",
+     false
+    ],
+    [
+     "astronauta",
+     "מה קורה לגוף שלכם בחלל העמוק?",
+     2,
+     "847,793,1007,281",
+     "1605,988,218,62",
+     false
+    ]
+   ],
+   "nl": [
+    [
+     "rancho",
+     "Na elf jaar draait er een pick-up haar weg op.",
+     2,
+     "61,793,1007,281",
+     "91,988,238,62",
+     false
+    ],
+    [
+     "baleia",
+     "Hoe ver reikt het gezang van een walvis?",
+     2,
+     "61,793,1007,281",
+     "91,988,238,62",
+     false
+    ],
+    [
+     "capitao",
+     "Een oude visser ziet een licht waar geen boot hoort te zijn.",
+     2,
+     "61,793,1007,281",
+     "91,988,238,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Wat gebeurt er met je lichaam diep in de ruimte?",
+     2,
+     "61,793,1007,281",
+     "91,988,238,62",
+     false
+    ]
+   ],
+   "pl": [
+    [
+     "rancho",
+     "Po jedenastu latach na jej drogę skręca pikap.",
+     2,
+     "61,793,1007,281",
+     "91,988,253,62",
+     false
+    ],
+    [
+     "baleia",
+     "Jak daleko niesie się pieśń wieloryba?",
+     2,
+     "61,793,1007,281",
+     "91,988,253,62",
+     false
+    ],
+    [
+     "capitao",
+     "Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.",
+     3,
+     "61,722,1007,352",
+     "91,988,253,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Co się dzieje z twoim ciałem w głębi kosmosu?",
+     2,
+     "61,793,1007,281",
+     "91,988,253,62",
+     false
+    ]
+   ]
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "meio-390x844",
+  "abre": {
+   "cena": "rancho",
+   "frase": "After eleven years, a truck turns up her road.",
+   "caixa": [
+    12,
+    405,
+    362,
+    256
+   ],
+   "campo": [
+    28,
+    425,
+    330,
+    115
+   ],
+   "botao": [
+    28,
+    557,
+    330,
+    60
+   ],
+   "abas": [
+    18,
+    681,
+    350,
+    44
+   ],
+   "fita": [
+    18,
+    731,
+    350,
+    92
+   ],
+   "minis": [
+    "rancho",
+    "baleia",
+    "capitao",
+    "astronauta"
+   ],
+   "linhas": 3,
+   "transborda": false
+  },
+  "linguas": {
+   "en": [
+    [
+     "rancho",
+     "After eleven years, a truck turns up her road.",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "How far can a whale’s song travel?",
+     2,
+     "12,442,362,219",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "An old fisherman sees a light where no boat should be.",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "What happens to your body in deep space?",
+     2,
+     "12,442,362,219",
+     "28,557,330,60",
+     false
+    ]
+   ],
+   "es": [
+    [
+     "rancho",
+     "Después de once años, una camioneta toma su camino.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "¿Hasta dónde llega el canto de una ballena?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un viejo pescador ve una luz donde no debería haber ningún barco.",
+     4,
+     "12,352,362,309",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "¿Qué le pasa a tu cuerpo en el espacio profundo?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "de": [
+    [
+     "rancho",
+     "Nach elf Jahren biegt ein Truck in ihre Straße ein.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "Wie weit trägt der Gesang eines Wals?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Ein alter Fischer sieht ein Licht, wo kein Boot sein dürfte.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Was passiert mit deinem Körper tief im All?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "fr": [
+    [
+     "rancho",
+     "Après onze ans, un pick-up s’engage sur son chemin.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "Jusqu’où porte le chant d’une baleine ?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un vieux pêcheur voit une lumière là où aucun bateau ne devrait être.",
+     4,
+     "12,352,362,309",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Qu’arrive-t-il à votre corps dans l’espace lointain ?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "it": [
+    [
+     "rancho",
+     "Dopo undici anni, un pick-up imbocca la sua strada.",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "Fin dove arriva il canto di una balena?",
+     2,
+     "12,442,362,219",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un vecchio pescatore vede una luce dove non dovrebbe esserci nessuna barca.",
+     4,
+     "12,369,362,292",
+     "28,557,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Cosa succede al tuo corpo nello spazio profondo?",
+     3,
+     "12,405,362,256",
+     "28,557,330,60",
+     false
+    ]
+   ],
+   "ru": [
+    [
+     "rancho",
+     "Спустя одиннадцать лет на её дорогу сворачивает пикап.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "Как далеко слышна песня кита?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Старый рыбак видит свет там, где не должно быть ни одной лодки.",
+     4,
+     "12,352,362,309",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Что происходит с телом в глубоком космосе?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "he": [
+    [
+     "rancho",
+     "אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.",
+     3,
+     "16,405,362,256",
+     "32,557,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "עד לאיזה מרחק נשמעת שירת לווייתן?",
+     2,
+     "16,442,362,219",
+     "32,557,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.",
+     3,
+     "16,405,362,256",
+     "32,557,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "מה קורה לגוף שלכם בחלל העמוק?",
+     2,
+     "16,442,362,219",
+     "32,557,330,60",
+     false
+    ]
+   ],
+   "nl": [
+    [
+     "rancho",
+     "Na elf jaar draait er een pick-up haar weg op.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "Hoe ver reikt het gezang van een walvis?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Een oude visser ziet een licht waar geen boot hoort te zijn.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Wat gebeurt er met je lichaam diep in de ruimte?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ]
+   ],
+   "pl": [
+    [
+     "rancho",
+     "Po jedenastu latach na jej drogę skręca pikap.",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "baleia",
+     "Jak daleko niesie się pieśń wieloryba?",
+     2,
+     "12,424,362,237",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "capitao",
+     "Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.",
+     4,
+     "12,352,362,309",
+     "28,540,330,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Co się dzieje z twoim ciałem w głębi kosmosu?",
+     3,
+     "12,388,362,273",
+     "28,540,330,60",
+     false
+    ]
+   ]
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "meio-1366x768",
+  "abre": {
+   "cena": "rancho",
+   "frase": "After eleven years, a truck turns up her road.",
+   "caixa": [
+    44,
+    504,
+    709,
+    272
+   ],
+   "campo": [
+    74,
+    530,
+    653,
+    113
+   ],
+   "botao": [
+    74,
+    658,
+    261,
+    62
+   ],
+   "abas": [
+    792,
+    528,
+    525,
+    44
+   ],
+   "fita": [
+    792,
+    584,
+    525,
+    192
+   ],
+   "minis": [
+    "rancho",
+    "baleia",
+    "capitao",
+    "astronauta"
+   ],
+   "linhas": 2,
+   "transborda": false
+  },
+  "linguas": {
+   "en": [
+    [
+     "rancho",
+     "After eleven years, a truck turns up her road.",
+     2,
+     "44,504,709,272",
+     "74,658,261,62",
+     false
+    ],
+    [
+     "baleia",
+     "How far can a whale’s song travel?",
+     2,
+     "44,504,709,272",
+     "74,658,261,62",
+     false
+    ],
+    [
+     "capitao",
+     "An old fisherman sees a light where no boat should be.",
+     2,
+     "44,504,709,272",
+     "74,658,261,62",
+     false
+    ],
+    [
+     "astronauta",
+     "What happens to your body in deep space?",
+     2,
+     "44,504,709,272",
+     "74,658,261,62",
+     false
+    ]
+   ],
+   "es": [
+    [
+     "rancho",
+     "Después de once años, una camioneta toma su camino.",
+     2,
+     "44,504,709,272",
+     "74,658,249,62",
+     false
+    ],
+    [
+     "baleia",
+     "¿Hasta dónde llega el canto de una ballena?",
+     2,
+     "44,504,709,272",
+     "74,658,249,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un viejo pescador ve una luz donde no debería haber ningún barco.",
+     3,
+     "44,452,709,324",
+     "74,658,249,62",
+     false
+    ],
+    [
+     "astronauta",
+     "¿Qué le pasa a tu cuerpo en el espacio profundo?",
+     2,
+     "44,504,709,272",
+     "74,658,249,62",
+     false
+    ]
+   ],
+   "de": [
+    [
+     "rancho",
+     "Nach elf Jahren biegt ein Truck in ihre Straße ein.",
+     2,
+     "44,504,709,272",
+     "74,658,258,62",
+     false
+    ],
+    [
+     "baleia",
+     "Wie weit trägt der Gesang eines Wals?",
+     2,
+     "44,504,709,272",
+     "74,658,258,62",
+     false
+    ],
+    [
+     "capitao",
+     "Ein alter Fischer sieht ein Licht, wo kein Boot sein dürfte.",
+     2,
+     "44,504,709,272",
+     "74,658,258,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Was passiert mit deinem Körper tief im All?",
+     2,
+     "44,504,709,272",
+     "74,658,258,62",
+     false
+    ]
+   ],
+   "fr": [
+    [
+     "rancho",
+     "Après onze ans, un pick-up s’engage sur son chemin.",
+     2,
+     "44,504,709,272",
+     "74,658,270,62",
+     false
+    ],
+    [
+     "baleia",
+     "Jusqu’où porte le chant d’une baleine ?",
+     2,
+     "44,504,709,272",
+     "74,658,270,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un vieux pêcheur voit une lumière là où aucun bateau ne devrait être.",
+     3,
+     "44,452,709,324",
+     "74,658,270,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Qu’arrive-t-il à votre corps dans l’espace lointain ?",
+     2,
+     "44,504,709,272",
+     "74,658,270,62",
+     false
+    ]
+   ],
+   "it": [
+    [
+     "rancho",
+     "Dopo undici anni, un pick-up imbocca la sua strada.",
+     2,
+     "44,536,709,240",
+     "74,690,242,62",
+     false
+    ],
+    [
+     "baleia",
+     "Fin dove arriva il canto di una balena?",
+     2,
+     "44,536,709,240",
+     "74,690,242,62",
+     false
+    ],
+    [
+     "capitao",
+     "Un vecchio pescatore vede una luce dove non dovrebbe esserci nessuna barca.",
+     3,
+     "44,485,709,292",
+     "74,690,242,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Cosa succede al tuo corpo nello spazio profondo?",
+     2,
+     "44,536,709,240",
+     "74,690,242,62",
+     false
+    ]
+   ],
+   "ru": [
+    [
+     "rancho",
+     "Спустя одиннадцать лет на её дорогу сворачивает пикап.",
+     2,
+     "44,504,709,272",
+     "74,658,262,62",
+     false
+    ],
+    [
+     "baleia",
+     "Как далеко слышна песня кита?",
+     2,
+     "44,504,709,272",
+     "74,658,262,62",
+     false
+    ],
+    [
+     "capitao",
+     "Старый рыбак видит свет там, где не должно быть ни одной лодки.",
+     3,
+     "44,452,709,324",
+     "74,658,262,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Что происходит с телом в глубоком космосе?",
+     2,
+     "44,504,709,272",
+     "74,658,262,62",
+     false
+    ]
+   ],
+   "he": [
+    [
+     "rancho",
+     "אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.",
+     2,
+     "609,536,709,240",
+     "1069,690,218,62",
+     false
+    ],
+    [
+     "baleia",
+     "עד לאיזה מרחק נשמעת שירת לווייתן?",
+     2,
+     "609,536,709,240",
+     "1069,690,218,62",
+     false
+    ],
+    [
+     "capitao",
+     "דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.",
+     2,
+     "609,536,709,240",
+     "1069,690,218,62",
+     false
+    ],
+    [
+     "astronauta",
+     "מה קורה לגוף שלכם בחלל העמוק?",
+     2,
+     "609,536,709,240",
+     "1069,690,218,62",
+     false
+    ]
+   ],
+   "nl": [
+    [
+     "rancho",
+     "Na elf jaar draait er een pick-up haar weg op.",
+     2,
+     "44,504,709,272",
+     "74,658,238,62",
+     false
+    ],
+    [
+     "baleia",
+     "Hoe ver reikt het gezang van een walvis?",
+     2,
+     "44,504,709,272",
+     "74,658,238,62",
+     false
+    ],
+    [
+     "capitao",
+     "Een oude visser ziet een licht waar geen boot hoort te zijn.",
+     2,
+     "44,504,709,272",
+     "74,658,238,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Wat gebeurt er met je lichaam diep in de ruimte?",
+     2,
+     "44,504,709,272",
+     "74,658,238,62",
+     false
+    ]
+   ],
+   "pl": [
+    [
+     "rancho",
+     "Po jedenastu latach na jej drogę skręca pikap.",
+     2,
+     "44,504,709,272",
+     "74,658,253,62",
+     false
+    ],
+    [
+     "baleia",
+     "Jak daleko niesie się pieśń wieloryba?",
+     2,
+     "44,504,709,272",
+     "74,658,253,62",
+     false
+    ],
+    [
+     "capitao",
+     "Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.",
+     3,
+     "44,452,709,324",
+     "74,658,253,62",
+     false
+    ],
+    [
+     "astronauta",
+     "Co się dzieje z twoim ciałem w głębi kosmosu?",
+     2,
+     "44,504,709,272",
+     "74,658,253,62",
+     false
+    ]
+   ]
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "meio-360x640",
+  "abre": {
+   "cena": "rancho",
+   "frase": "After eleven years, a truck turns up her road.",
+   "caixa": [
+    12,
+    193,
+    332,
+    265
+   ],
+   "campo": [
+    28,
+    213,
+    300,
+    107
+   ],
+   "botao": [
+    28,
+    336,
+    300,
+    60
+   ],
+   "abas": [
+    18,
+    477,
+    320,
+    44
+   ],
+   "fita": [
+    18,
+    527,
+    320,
+    92
+   ],
+   "minis": [
+    "rancho",
+    "baleia",
+    "capitao",
+    "astronauta"
+   ],
+   "linhas": 3,
+   "transborda": false
+  },
+  "linguas": {
+   "en": [
+    [
+     "rancho",
+     "After eleven years, a truck turns up her road.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "How far can a whale’s song travel?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "An old fisherman sees a light where no boat should be.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "What happens to your body in deep space?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "es": [
+    [
+     "rancho",
+     "Después de once años, una camioneta toma su camino.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "¿Hasta dónde llega el canto de una ballena?",
+     2,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un viejo pescador ve una luz donde no debería haber ningún barco.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "¿Qué le pasa a tu cuerpo en el espacio profundo?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "de": [
+    [
+     "rancho",
+     "Nach elf Jahren biegt ein Truck in ihre Straße ein.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "Wie weit trägt der Gesang eines Wals?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Ein alter Fischer sieht ein Licht, wo kein Boot sein dürfte.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Was passiert mit deinem Körper tief im All?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "fr": [
+    [
+     "rancho",
+     "Après onze ans, un pick-up s’engage sur son chemin.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "Jusqu’où porte le chant d’une baleine ?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un vieux pêcheur voit une lumière là où aucun bateau ne devrait être.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Qu’arrive-t-il à votre corps dans l’espace lointain ?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "it": [
+    [
+     "rancho",
+     "Dopo undici anni, un pick-up imbocca la sua strada.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "Fin dove arriva il canto di una balena?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Un vecchio pescatore vede una luce dove non dovrebbe esserci nessuna barca.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Cosa succede al tuo corpo nello spazio profondo?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "ru": [
+    [
+     "rancho",
+     "Спустя одиннадцать лет на её дорогу сворачивает пикап.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "Как далеко слышна песня кита?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Старый рыбак видит свет там, где не должно быть ни одной лодки.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Что происходит с телом в глубоком космосе?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "he": [
+    [
+     "rancho",
+     "אחרי אחת־עשרה שנים, טנדר פונה אל הדרך שלה.",
+     3,
+     "16,193,332,265",
+     "32,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "עד לאיזה מרחק נשמעת שירת לווייתן?",
+     2,
+     "16,226,332,231",
+     "32,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "דייג זקן רואה אור במקום שלא אמורה להיות בו סירה.",
+     3,
+     "16,193,332,265",
+     "32,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "מה קורה לגוף שלכם בחלל העמוק?",
+     2,
+     "16,226,332,231",
+     "32,336,300,60",
+     false
+    ]
+   ],
+   "nl": [
+    [
+     "rancho",
+     "Na elf jaar draait er een pick-up haar weg op.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "Hoe ver reikt het gezang van een walvis?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Een oude visser ziet een licht waar geen boot hoort te zijn.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Wat gebeurt er met je lichaam diep in de ruimte?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ],
+   "pl": [
+    [
+     "rancho",
+     "Po jedenastu latach na jej drogę skręca pikap.",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "baleia",
+     "Jak daleko niesie się pieśń wieloryba?",
+     2,
+     "12,226,332,231",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "capitao",
+     "Stary rybak widzi światło tam, gdzie nie powinno być żadnej łodzi.",
+     4,
+     "12,159,332,298",
+     "28,336,300,60",
+     false
+    ],
+    [
+     "astronauta",
+     "Co się dzieje z twoim ciałem w głębi kosmosu?",
+     3,
+     "12,193,332,265",
+     "28,336,300,60",
+     false
+    ]
+   ]
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "meio-viva-1920x1080",
+  "lcp": [
+   [
+    464,
+    "rancho-d.webp",
+    1984179
+   ],
+   [
+    800,
+    "rancho-d.webp",
+    1984179
+   ],
+   [
+    472,
+    "rancho-d.webp",
+    1984179
+   ],
+   [
+    492,
+    "rancho-d.webp",
+    1984179
+   ]
+  ],
+  "pesos": [
+   [
+    "rancho-d.webp",
+    141628
+   ],
+   [
+    "rancho-t.webp",
+    23742
+   ],
+   [
+    "baleia-t.webp",
+    27880
+   ],
+   [
+    "capitao-t.webp",
+    31196
+   ],
+   [
+    "astronauta-t.webp",
+    10968
+   ],
+   [
+    "rancho-d.mp4",
+    3387866
+   ],
+   [
+    "baleia-d.webp",
+    192068
+   ],
+   [
+    "baleia-d.mp4",
+    2988049
+   ]
+  ],
+  "video": [
+   "rancho-d.mp4",
+   false,
+   "visto",
+   "1920x1080"
+  ],
+  "trocou": true,
+  "troca": [
+   "rancho",
+   "baleia",
+   3231
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "meio-viva-390x844",
+  "lcp": [
+   [
+    508,
+    "rancho-p.webp",
+    247332
+   ],
+   [
+    820,
+    "rancho-p.webp",
+    247332
+   ],
+   [
+    368,
+    "rancho-p.webp",
+    247332
+   ],
+   [
+    468,
+    "rancho-p.webp",
+    247332
+   ]
+  ],
+  "pesos": [
+   [
+    "rancho-p.webp",
+    106776
+   ],
+   [
+    "rancho-t.webp",
+    23742
+   ],
+   [
+    "baleia-t.webp",
+    27880
+   ],
+   [
+    "capitao-t.webp",
+    31196
+   ],
+   [
+    "astronauta-t.webp",
+    10968
+   ],
+   [
+    "rancho-p.mp4",
+    1766041
+   ],
+   [
+    "baleia-p.webp",
+    93738
+   ],
+   [
+    "baleia-p.mp4",
+    1724945
+   ]
+  ],
+  "video": [
+   "rancho-p.mp4",
+   false,
+   "visto",
+   "720x1160"
+  ],
+  "trocou": true,
+  "troca": [
+   "rancho",
+   "baleia",
+   3226
+  ],
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "meio-caminho-1920x1080",
+  "en": {
+   "naTela": "After eleven years, a truck turns up her road.",
+   "chegou": true,
+   "caminho": "/create/film",
+   "texto": "After eleven years, a truck turns up her road.",
+   "carta": "/home-zero/rancho-p.webp",
+   "fundo": "/home-zero/rancho-d.webp"
+  },
+  "de": {
+   "naTela": "",
+   "chegou": true,
+   "caminho": "/create/film",
+   "texto": "After eleven years, a truck turns up her road.",
+   "carta": "/home-zero/rancho-p.webp",
+   "fundo": "/home-zero/rancho-d.webp"
+  },
+  "erros": [],
+  "pedidos": []
+ },
+ {
+  "cena": "meio-caminho-390x844",
+  "en": {
+   "naTela": "After eleven years, a truck turns up her road.",
+   "chegou": true,
+   "caminho": "/create/film",
+   "texto": "After eleven years, a truck turns up her road.",
+   "carta": "/home-zero/rancho-p.webp",
+   "fundo": "/home-zero/rancho-p.webp"
+  },
+  "de": {
+   "naTela": "",
+   "chegou": true,
+   "caminho": "/create/film",
+   "texto": "After eleven years, a truck turns up her road.",
+   "carta": "/home-zero/rancho-p.webp",
+   "fundo": "/home-zero/rancho-p.webp"
+  },
+  "erros": [],
+  "pedidos": []
+ }
+]
