@@ -1,3 +1,4 @@
+import { estreia2712 } from './contextos-estreia-2712.mjs'
 import { semK4Sempre0511 } from './desfaz-k4-sempre-0511.mjs' // KINEO-K4-SEMPRE-0511 — a camada mais nova (05/11) sai primeiro
 // KINEO-ESTREIA-3110 — DESFAZ, em memória, esta entrega (a estreia ao vivo (sala de espera + estreia final) nas 12 telas de geração) nos arquivos que ela MODIFICOU, para os guardiões que
 // conferem arquivos BYTE A BYTE contra uma base anterior. Diff REVERSO exato (contexto 3, gerado por generate-rosto-cards-2810-undo.mjs
@@ -21,7 +22,7 @@ export function semEstreia3110(text, rel) {
   if (SEM_MARCA.has(chave) ? !original.replace(/\r\n/g, '\n').includes(hunks[0].now) : !original.includes(MARCA)) return original
   const crlf = original.includes('\r\n')
   let s = '\n' + original.replace(/\r\n/g, '\n') + '\n'
-  for (const h of hunks) {
+  for (const h of estreia2712(s, chave, hunks)) {
     const parts = s.split('\n' + h.now + '\n')
     if (parts.length !== 2) throw new Error('semEstreia3110: ' + rel + ' mudou fora da camada (' + (parts.length - 1) + 'x)')
     s = parts.join('\n' + h.before + '\n')

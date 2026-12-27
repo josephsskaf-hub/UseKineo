@@ -64,7 +64,13 @@ const rdCand = (p) => { if (!SHA) return rd(p); try { return git(['show', `${SHA
 checa('a base (o "antes", Veo com teto de 6 cenas ancoradas) está disponível', Boolean(BASE))
 
 const ROTA = 'app/api/generate-video-cinematic/route.ts'
-const rota = desfazAncoraEJuizStill1410(ROTA, rd(ROTA)) // reancorado KINEO-ANCORA-LEGENDA-1410 [TRAVA 8.2 — vai do fundador 14/10]: Seedance com still em todas as cenas + legenda 9:16 centralizada saem em memória antes do byte a byte
+// O juiz hoje tem chamadas também em linhas das entregas posteriores. Não executar uma
+// função de que saíram só as linhas 1410. Validar esse recibo em separado e usar
+// a fatia intacta com crítico off para a prova do pool.
+const atual = rd(ROTA)
+const semJuiz = desfazAncoraEJuizStill1410(ROTA, atual)
+checa('recibo de outubro remove só a marca do juiz no caminho de compatibilidade', atual.includes('KINEO-JUIZ-STILL-1410') && !semJuiz.includes('KINEO-JUIZ-STILL-1410') && semJuiz.includes(MARCA))
+const rota = desfazAncoraLegenda1410(ROTA, atual)
 const rotaBase = rdBase(ROTA) ?? ''
 const rotaCand = rdCand(ROTA) ?? ''
 checa('o route.ts de HEAD carrega o marcador ' + MARCA, rota.includes(MARCA))
@@ -97,6 +103,11 @@ async function fatiaAncora(ctx) {
   const KLING_CREDIT_COST = 50
   let providerSubmissionMayExist = false
   const sceneStills = new Array(scenes.length).fill(null)
+  // Filme novo, sem ficha, imagem herdada ou chamadas ao avaliador.
+  const user = { email: null }, velocidadeLigada = () => false, FOLHA_ADIANTADA_3011 = 'off'
+  const combinam2612 = false, lerFolhas2612 = false, qualidadeHerdada = null
+  const fichasDaQualidade = () => [], ancoraHerdadaDaCena = () => null
+  const modoDoCriticoDoStill = () => 'off', visualParaImagemOuReserva = prompt => prompt
 ${bloco}
   return { sceneStills, providerSubmissionMayExist }
 }
@@ -128,6 +139,12 @@ async function simula(bloco, { anchorEngine, planos, msPorStill = 3000 }) {
   return { stills, sceneStills: r.sceneStills, chamadas, maxEmVoo, providerSubmissionMayExist: r.providerSubmissionMayExist, decorridoMs: relogio.t - 1_000_000 }
 }
 
+// Também rodar o HEAD sem nenhum desfaz. O Seedance de hoje ganhou todas as cenas.
+const vivo = fatia(atual, INI_BLOCO, FIM_BLOCO)
+const nove = await simula(vivo, { anchorEngine: 'veo', planos: 9, msPorStill: 12_000 })
+const treze = await simula(vivo, { anchorEngine: 'veo', planos: 13, msPorStill: 12_000 })
+checa('Veo atual sem desfaz: 9 em 36 s, 13 em 60 s e pool de três', nove.stills === 9 && nove.decorridoMs === 36_000 && treze.stills === 13 && treze.decorridoMs === 60_000 && treze.maxEmVoo === 3)
+checa('Seedance atual sem desfaz: todas as 9 cenas', (await simula(vivo, { anchorEngine: 'seedance', planos: 9 })).stills === 9)
 const novoV9 = await simula(blocoNovo, { anchorEngine: 'veo', planos: 9 })
 const novoV12 = await simula(blocoNovo, { anchorEngine: 'veo', planos: 12 })
 const novoV13 = await simula(blocoNovo, { anchorEngine: 'veo', planos: 13 })
@@ -209,7 +226,16 @@ if (buildFalInput) {
 // ═══ (c) o still chega ao despacho do Veo e vira i2v primeiro ═══════════════════════════════════════════════════════
 checa('o despacho PARALELO (Seedance/Veo) leva sceneStills[idx] a submitScene', rota.includes('batch.map(async (idx) => ({ idx, res: await submitScene(scenes[idx], model, idx, sceneStills[idx] ?? undefined) })),'))
 checa('Veo é despachado em paralelo (canParallelize inclui VEO_MODEL)', rota.includes('const canParallelize = model === SEEDANCE_MODEL || model === VEO_MODEL'))
-checa('cena com still → VEO_I2V_MODEL primeiro, VEO_MODEL (t2v) como outro modelo', rota.includes("? [model === KLING_MODEL ? KLING_I2V_MODEL : model === SEEDANCE_MODEL ? SEEDANCE_I2V_MODEL : model === VEO_MODEL ? VEO_I2V_MODEL : model, model]"))
+// O modelo de reserva passou a se chamar t2vVivo. Executar a escolha real
+// do Veo com e sem still, inclusive o segundo elemento da lista.
+function ordemDoVeo(text, imageUrl) {
+  const models = fatia(text, '      const t2vVivo = model\n', '      const safeVisualPrompt =', false)
+  if (!models) throw new Error('bloco de escolha do modelo Veo ausente')
+  return roda(models + '\nexports.order = modelos', { imageUrl, model: VEO_MODEL, VEO_MODEL, VEO_I2V_MODEL, KLING_MODEL: 'kling', SEEDANCE_MODEL: 'seedance' }).order
+}
+checa('cena com still → VEO_I2V_MODEL primeiro, VEO_MODEL (t2v) como outro modelo', eqJ(ordemDoVeo(atual, 'still'), [VEO_I2V_MODEL, VEO_MODEL]) && eqJ(ordemDoVeo(atual, null), [VEO_MODEL]))
+const semI2v = atual.replace('model === VEO_MODEL ? VEO_I2V_MODEL : model, t2vVivo]', 'model === VEO_MODEL ? VEO_MODEL : model, t2vVivo]')
+checa('mutante: still ignorado reprova a ordem', semI2v !== atual && eqJ(ordemDoVeo(semI2v, 'still'), [VEO_MODEL, VEO_MODEL]))
 checa("a escolha do motor ancorado segue wantsVeo → 'veo'", rota.includes("const anchorEngine: 'kling' | 'veo' | 'seedance' | null = wantsKling ? 'kling' : wantsVeo ? 'veo' : wantsSora ? null : 'seedance'"))
 checa('o payload de cada cena fica gravado (classicSceneInputs) — a próxima cena 16:9 terá o input exato para investigar', rota.includes('classicSceneInputs[sceneIndex] = input // KINEO-CENA-CLASSICA-2026-09-28'))
 

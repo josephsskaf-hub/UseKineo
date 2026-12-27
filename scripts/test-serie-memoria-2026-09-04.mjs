@@ -196,9 +196,9 @@ secao('4. alreadyDone: servidor monta, exclui a origem, normaliza, teto 6/8')
   ok(/ALREADY COVERED — do not repeat these:\\n\$\{jaFeitosFinal\.map/.test(rota), 'a lista "ALREADY COVERED" e a uniao final (jaFeitosFinal), nao so a do cliente')
   ok(/\.eq\('status', 'completed'\)/.test(rota) && /\.order\('created_at', \{ ascending: false \}\)/.test(rota) && /\.limit\(LIMITE_LEITURA_MEMORIA\)/.test(rota) && /LIMITE_LEITURA_MEMORIA = 12\b/.test(rota), 'a leitura e completed / created_at desc / limit 12')
   ok(/Write EPISODE \$\{episodeNumber\}\./.test(rota), 'o prompt nomeia o episodio ("Write EPISODE ${episodeNumber}.")')
-  ok(/Math\.max\(2, memoria\.totalConcluidos \+ 1\)/.test(rota), 'episodeNumber = concluidos + 1, minimo 2')
+ok(/const episodeNumber = 2\b/.test(rota) && !rota.includes('memoria.totalConcluidos'), 'o par origem + continuação usa 2, sem contar histórias de outra série')
   ok(/hadMemory: memoria\.hadMemory/.test(rota) && /alreadyDoneCount: jaFeitosFinal\.length/.test(rota) && /episodeNumber,/.test(rota), 'a resposta devolve episodeNumber, hadMemory e alreadyDoneCount')
-  ok(/const tituloFinal = titulo \|\| `Episode \$\{episodeNumber\}`/.test(rota) && /title: tituloFinal,/.test(rota), 'fallback do título acompanha o número e é compartilhado pela resposta e memória')
+ok(/const tituloFinal = titulo \|\| 'Next chapter'/.test(rota) && (rota.match(/title: tituloFinal,/g) ?? []).length === 2, 'título alternativo sem numeração global, compartilhado pela resposta e memória')
   ok((rota.match(/console\.warn\('\[next-episode\] memoria/g) ?? []).length >= 4, 'toda leitura de banco falha fechada com console.warn (4 pontos: erro e throw, x2 leituras)')
 }
 
@@ -345,8 +345,8 @@ secao('3b. executado: previousTopic vazio + fromVideoId do dono → 200 com memo
   equal(r.res.status, 200, 'nao deu 400: o servidor buscou videos.topic')
   ok(r.prompt.includes(VIDEOS[0].topic), 'EPISODE 1 no prompt = videos.topic do filme de origem')
   equal(r.res.body.hadMemory, true, 'hadMemory=true')
-  equal(r.res.body.episodeNumber, 11, 'episodeNumber = 10 concluidos + 1 (o falhado nao conta)')
-  ok(/Write EPISODE 11\./.test(r.prompt), 'o prompt diz "Write EPISODE 11."')
+equal(r.res.body.episodeNumber, 2, '10 filmes de outras histórias e 1 falha não mudam a posição relativa da continuação')
+ok(/Write EPISODE 2\./.test(r.prompt) && !r.prompt.includes('Write EPISODE 11.'), 'o prompt permanece no par 1–2')
   equal(r.res.body.title, 'The Lake That Turns Animals To Stone', 'TITLE: separado do script (contrato antigo)')
   ok(!/TITLE:/.test(r.res.body.script), 'o script nao carrega o titulo')
   ok(typeof r.res.body.words === 'number' && r.res.body.words > 40, 'words continua vindo')
@@ -360,7 +360,7 @@ secao('3b. executado: previousTopic vazio + fromVideoId do dono → 200 com memo
   const qLista = r.queries.find((q) => !q.single)
   ok(!!qLista && qLista.eqs.some(([c, v]) => c === 'user_id' && v === U1) && qLista.eqs.some(([c, v]) => c === 'status' && v === 'completed'), 'a lista levou user_id + status=completed')
   equal(qLista?.limit, 12, 'limit 12')
-  equal(qLista?.count, 'exact', 'count exact (para o episodeNumber)')
+equal(qLista?.count, null, 'a memória não conta o catálogo inteiro para numerar uma série')
   // A lista "ALREADY COVERED":
   const cob = listaCoberta(r.prompt)
   equal(r.res.body.alreadyDoneCount, 6, 'alreadyDoneCount = 6 (7 unicos disponiveis, teto do servidor 6)')
@@ -384,7 +384,7 @@ secao('cliente manda a narracao → ela e o EPISODE 1, nao o topic do banco')
   ok(r.prompt.includes('NARRACAO REAL DO FILME'), 'EPISODE 1 = narracao do cliente')
   ok(!r.prompt.includes('so hot that it cooks'), 'videos.topic NAO substituiu a narracao')
   equal(r.res.body.hadMemory, true, 'mas a memoria (alreadyDone/episodeNumber) veio do servidor mesmo assim')
-  equal(r.res.body.episodeNumber, 11, 'episodeNumber 11')
+equal(r.res.body.episodeNumber, 2, 'a origem continua sendo o episódio 1')
 }
 
 // ── uniao com o que o cliente mandou: dedup + teto 8 ────────────────────────
@@ -410,7 +410,7 @@ secao('1b. executado: fromVideoId de outra pessoa nao vira memoria')
   ok(!r2.prompt.includes('OUTRA pessoa'), 'o topic alheio nao vazou para o prompt')
   const cob = listaCoberta(r2.prompt)
   ok(!cob.some((t) => /OUTRA pessoa/.test(t)), 'nem para a lista "ja cobri"')
-  equal(r2.res.body.episodeNumber, 11, 'a lista do proprio U1 continua valendo')
+equal(r2.res.body.episodeNumber, 2, 'não herda o tamanho do catálogo de U1')
 }
 
 // ── uuid invalido / sem fromVideoId / sem nada ──────────────────────────────
@@ -535,7 +535,7 @@ secao('9. a regra do prompt cru continua')
 ok(/NUNCA CAIR NO `prompt` CRU/.test(bloco), 'o comentario "NUNCA CAIR NO `prompt` CRU" esta no bloco')
 ok(/VIRAL_STARTER_TOPICS/.test(bloco), '...com o motivo (VIRAL_STARTER_TOPICS na volta da Stripe)')
 ok(!/previousTopic: prompt\b/.test(bloco) && !/\bbase = .*\bprompt\b/.test(bloco) && !/narracao \|\| prompt/.test(bloco), 'o `prompt` cru NAO e usado como fonte em lugar nenhum do bloco')
-ok(/const \[nextEpisode, setNextEpisode\] = useState<\{ title: string; script: string \} \| null>/.test(cliente), 'o estado do cartao nao mudou de forma (UI intocada)')
+ok(cliente.includes('const [nextEpisode, setNextEpisode] = useState<{ title: string; script: string; parentId?: string | null } | null>(null)'), 'cartão preserva roteiro, título e referência opcional ao pai')
 
 // ═══ 10. TRAVA DE QUALIDADE DO FUNDADOR ════════════════════════════════════
 secao('10. trava de qualidade: nenhum caminho proibido no diff')

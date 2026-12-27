@@ -20,6 +20,7 @@
 //       de meta-texto no caminho antigo; desfeitas as linhas marcadas a rota é EXATAMENTE a base (pai do 1º commit);
 //   M   mutantes: cada regra quebrada fica vermelha, e cada mutante prova que aplicou.
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
@@ -234,7 +235,9 @@ function provasDaRota(src) {
   r.R2 = iChamada > 0 && iTroca > iChamada && iParse > iTroca && iBrief > iParse && iVerbatim > iBrief
   const chamada = iChamada > 0 ? src.slice(iChamada, src.indexOf('\n', iChamada)) : ''
   r.R3 = chamada.includes('prompt, scriptMode: body.script_mode, engine: typeof body.engine === \'string\' ? body.engine : null, seconds: duration, language: narrationLanguage.language') &&
-    chamada.includes("escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST'") && chamada.includes('JSON.stringify(corpo)') &&
+    chamada.includes("escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST'") && chamada.includes('body: JSON.stringify({ ...corpo, language_chosen: true') &&
+    // O pedido hoje leva também vertical e fala. Prender a linha inteira evita sobregravar o corpo depois do spread.
+    createHash('sha256').update(chamada).digest('hex') === '61611320aa1036d049a6ee49d936297bc1fd9f1b036f3ee01c00bb6180bdf6c3' &&
     chamada.includes("path: '/api/generate-video-cinematic'") && chamada.includes('generation_id: generationId')
   // o filtro anti-invenção da fala só existe no ramo verbatim=false (que a ideia escrita não visita mais); a guarda de meta-texto
   // roda só com verbatim=false (o roteiro do cliente nunca é tocado), depois dos construtores e do resgate de zero cenas, antes do L2B
@@ -246,7 +249,8 @@ function provasDaRota(src) {
   const iZero = src.indexOf('    if (scenes.length === 0 && prompt.trim().length > 0) {', iSenao)
   const iGuarda = src.indexOf('    if (!verbatim) { const metaDasCenas = cenasSemMetaTexto(scenes, shortCaptionFromVoiceover); if (metaDasCenas.removidas.length) void writeServerEvent({ name: CENA_META_TEXTO_EVENTO,', iSenao)
   const iL2B = src.indexOf('    // L2B - prefer the smart BrollPlan per-scene cinematic prompt when provided')
-  r.R4 = iSe > iTroca && iSenao > iSe && iFiltro > iSenao && iZero > iFiltro && iGuarda > iZero && iL2B > iGuarda && src.slice(iGuarda, iL2B).split('\n').length === 2 && src.split(FILTRO.trim()).length === 2
+  r.R4 = iSe > iTroca && iSenao > iSe && iFiltro > iSenao && iZero > iFiltro && iGuarda > iZero && iL2B > iGuarda && // A guarda vem seguida exatamente pelas correções de rubrica, rótulo e partes de 11, 08 e 26/12.
+    createHash('sha256').update(src.slice(iGuarda, iL2B - 1)).digest('hex') === 'bbf438e3dcfd009601a8bbe5a155f332bfaf94b835541e0a24459be520cf6e6a' && src.split(FILTRO.trim()).length === 2
   return r
 }
 const rr = provasDaRota(rota)

@@ -151,7 +151,9 @@ function provasFicha(L) {
   return e
 }
 
-function provasMetade(L) {
+function provasMetade(L, historico = false) {
+  // A primeira etiqueta casa com a ação da cena. A segunda não pode herdar essa ação.
+  const primeira = historico ? METADE_1 : METADE_1.replace('foggy forest path, shown in motion.', 'foggy forest path. ' + PLANOS[0])
   const e = []
   const K = L('lib/cinematic/cenaKling4.ts'), Q = L(QP), ST = L('lib/cinematic/sceneStyle.ts')
   const anchor = ST.deriveStyleAnchor(ROTEIRO)
@@ -160,14 +162,14 @@ function provasMetade(L) {
   // controle: sem a frase do sujeito na cena, o pedido é byte a byte o que foi à fal em 16/11
   const antes = Q.planosPorSecao({ prompts: k4(false), stills, falas: FALAS, secoes: SECOES, objetoConcreto: true })
   if (!antes || JSON.stringify(antes.grupos) !== '[[0,1],[2],[3]]') { e.push('fixture: o filme não virou 4 planos'); return e }
-  if (antes.prompts[0] !== METADE_1 || antes.prompts[1] !== METADE_2) e.push('controle sem sujeito: as metades mudaram: ' + antes.prompts[1])
+  if (antes.prompts[0] !== primeira || antes.prompts[1] !== METADE_2) e.push('controle sem sujeito: as metades mudaram: ' + antes.prompts[1])
   // o caso: a cena 1 traz o avião (sobrevive ao corte do Kling 4) e a metade cuja fala o cita passa a pedi-lo
   const cenas = k4(true)
   if (!cenas[0].includes(CLAUSULA)) { e.push('fixture: a frase do sujeito não sobreviveu ao corte da cena'); return e }
   const q = Q.planosPorSecao({ prompts: cenas, stills, falas: FALAS, secoes: SECOES, objetoConcreto: true })
   if (!q) { e.push('com sujeito: sem plano por seção'); return e }
   if (q.prompts[1] !== METADE_2.replace('Photoreal film. ', `Photoreal film. ${CLAUSULA} `)) e.push('a metade que fala do avião não o pede logo depois do meio: ' + q.prompts[1])
-  if (q.prompts[0] !== METADE_1) e.push('a outra metade mudou: ' + q.prompts[0])
+  if (q.prompts[0] !== primeira) e.push('a outra metade mudou: ' + q.prompts[0])
   if (q.prompts[2] !== antes.prompts[2] || q.prompts[3] !== antes.prompts[3]) e.push('plano de cena não fundida mudou')
   if (JSON.stringify(q.stills) !== JSON.stringify(antes.stills) || JSON.stringify(q.falas) !== JSON.stringify(antes.falas)) e.push('imagens-chave ou falas mudaram')
   if (Array.from(q.prompts[1]).length > 464) e.push('a metade passou do orçamento')
@@ -193,6 +195,12 @@ function provasMetade(L) {
 const comSo = (L) => Object.assign({}, L(SU), { __so: L('lib/cinematic/sujeitoObrigatorio.ts') })
 const e1 = await provasLeitura(comSo(carrega(SU)))
 checa(`A a leitura segue pelas frases seguintes da narração; controles iguais${e1.length ? ': ' + e1.join(' · ') : ''}`, e1.length === 0)
+const chave0412 = 'export const METADE_COM_ACAO_DA_CENA_0412: boolean = true'
+const e2Antigo = provasMetade(carrega(QP, (t) => {
+  if (t.split(chave0412).length !== 2) throw new Error('chave 04/12 ausente ou repetida')
+  return t.replace(chave0412, chave0412.replace('= true', '= false'))
+}), true)
+checa('B0 controle histórico de 16/11 íntegro sem a ação de 04/12', e2Antigo.length === 0)
 const e2 = provasMetade(carrega(QP))
 checa(`B a frase do sujeito sobrevive à cena fundida do Kling 4; controles iguais${e2.length ? ': ' + e2.join(' · ') : ''}`, e2.length === 0)
 const rota = lf(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'))
@@ -233,7 +241,7 @@ for (const [nome, fn] of MUT_S) {
   checa(`mutante "${nome}" fica vermelho (${mudou ? e.length + ' erro(s)' : 'NÃO APLICOU'})`, mudou && e.length > 0)
 }
 const MUT_Q = [
-  ['a metade não recebe o sujeito', (t) => lf(t).replace('prompts: comSujeitoDaCenaNaMetade(prompts, a.prompts, falas, grupos), stills', 'prompts, stills')],
+  ['a metade não recebe o sujeito', (t) => lf(t).replace('const comSujeito = comSujeitoDaCenaNaMetade(prompts, a.prompts, falas, grupos)', 'const comSujeito = prompts')],
   ['sempre a 1ª metade', (t) => lf(t).replace('const alvo = ini + (cita >= 0 ? cita : g.length - 1)', 'const alvo = ini')],
   ['mexe em cena não fundida', (t) => lf(t).replace('const m = g.length > 1 ? SUJEITO_DA_CENA_RE', 'const m = g.length > 0 ? SUJEITO_DA_CENA_RE')],
   ['(d) adjetivo decide a metade', (t) => lf(t).replace("return ws[ws.length - 1] ?? ''", "return ws[1] ?? ''")],

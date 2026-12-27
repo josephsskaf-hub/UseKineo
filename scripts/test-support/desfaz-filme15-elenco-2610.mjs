@@ -3,6 +3,7 @@ import { semConsertos2710 } from './desfaz-consertos-2710.mjs' // KINEO-CONSERTO
 // elenco do filme de 15 s na rota (import, elenco pelos visuais das cenas, protagonista em toda cena, bloco da folha com o elenco do
 // ajuste). Arquivo novo da camada: lib/filmes/filme15Elenco.ts. Sem a marca = intocado; trecho ausente/ambíguo ou resultado
 // diferente da base = LANÇA. Camada MAIS NOVA: desfaz-filme15-rosto-2610 chama isto PRIMEIRO.
+import { antesDoElenco2712 } from './recibo-elenco-2712.mjs'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { semVisualIngles2610 } from './desfaz-visual-ingles-2610.mjs' // KINEO-VISUAL-INGLES-2610 — camada mais nova sai primeiro
@@ -20,6 +21,7 @@ export function semFilme15Elenco2610(texto, p) {
   const crlf = texto.includes('\r\n')
   let t = texto.replace(/\r\n/g, '\n')
   if (sha(t) === entry.beforeSha256) return texto
+  t = antesDoElenco2712(t, rel, entry, (s, f) => semVisualIngles2610(semConsertos2710(s, f), f))
   for (const h of entry.hunks) {
     const n = t.split(h.after).length - 1
     if (n !== 1) throw new Error(`desfaz ${MARCA_FILME15_ELENCO_2610}: trecho ${n === 0 ? 'ausente' : 'ambíguo'} em ${rel}`)

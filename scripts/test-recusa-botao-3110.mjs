@@ -187,7 +187,13 @@ async function checa(over = {}) {
   const ap = cli.slice(cli.indexOf('function aplicarConsertoDaRecusa('), cli.indexOf('// PUSH #38 — a live TAAFT signup'))
   req(/scriptModeOverride: 'ai', targetSeconds: segundos \}/.test(ap) && /scriptModeOverride: modo, targetSeconds: segundos \}/.test(ap),'E conserto reanalisa com a duração/modo DECIDIDOS (não o estado velho)')
   req(/structureFirst: true/.test(ap) && !/structureFirst: true, skipPreview: true/.test(ap), 'E modo IA passa pelo plano de sempre (sem skipPreview)')
-  req(/if \(isProcessingPhase\(phase\)\) \{ p\.started = true; return \}/.test(ap) && /if \(phase === 'options' && !error\) handleGenerateGuarded\(\)/.test(ap) && /180_000/.test(ap), 'E despacho único: só depois da reanálise começar, só em options, expira em 3 min')
+  // O próximo efeito (filme grátis) também tem p.started. Somente a transição dentro da recusa vale.
+  const begin = 'const p = recusaDespachoRef.current // KINEO-RECUSA-BOTAO-3110'
+  const end = '}, [phase, error]) // KINEO-RECUSA-BOTAO-3110'
+  const dispatch = ap.slice(ap.indexOf(begin), ap.indexOf(end))
+  req(ap.split(begin).length === 2 && ap.split(end).length === 2 && ap.indexOf(end) > ap.indexOf(begin) &&
+    /if \(!p\) return\s*\/\/[^\n]*\n\s*if \(Date.now\(\) - p.at > 180_000\) \{ recusaDespachoRef.current = null; return \}\s*\/\/[^\n]*\n\s*if \(isProcessingPhase\(phase\)\) \{ p\.started = true; return \}\s*\/\/[^\n]*\n\s*if \(!p\.started\) return\s*\/\/[^\n]*\n\s*recusaDespachoRef\.current = null\s*\/\/[^\n]*\n\s*if \(phase === 'options' && !error\) handleGenerateGuarded\(\)/.test(dispatch) &&
+    dispatch.split('handleGenerateGuarded(').length === 2, 'E despacho único: só depois da reanálise começar, só em options, expira em 3 min')
   req(/fix\.code === 'retry_later'\) \{ setError\(null\); handleGenerateGuarded\(\); return \}/.test(ap), 'E retry_later = o mesmo Retry, guardado')
   req(/refusal_fix_clicked/.test(ap) && /refusal_fix_shown/.test(cli), 'E eventos refusal_fix_shown / refusal_fix_clicked')
   // (E) componente
@@ -221,7 +227,8 @@ const MUTANTES = [
   ['recusa durante reconexão', { [F.client]: cli.replace("{error && phase !== 'failed' && !(reconectando && isProcessingPhase(phase)) && (", "{error && phase !== 'failed' && (") }],
   ['análise sem botão', { [F.client]: cli.replace('          {recusaBotaoNaTela /* KINEO-RECUSA-BOTAO-3110 — recusa da análise (fase idle): o mesmo botão de 1 clique */}', '') }],
   ['conserto com a duração velha', { [F.client]: cli.replace('scriptModeOverride: modo, targetSeconds: segundos }', 'scriptModeOverride: modo }') }],
-  ['despacho sem esperar a reanálise', { [F.client]: cli.replace('if (!p.started) return // KINEO-RECUSA-BOTAO-3110', '// KINEO-RECUSA-BOTAO-3110').replace("if (isProcessingPhase(phase)) { p.started = true; return }", 'if (isProcessingPhase(phase)) { return }') }],
+  ['despacho sem esperar a reanálise', { [F.client]: cli.replace('if (!p.started) return // KINEO-RECUSA-BOTAO-3110', '// KINEO-RECUSA-BOTAO-3110') }],
+  ['reanálise nunca sinaliza o início', { [F.client]: cli.replace('if (isProcessingPhase(phase)) { p.started = true; return } // KINEO-RECUSA-BOTAO-3110', 'if (isProcessingPhase(phase)) { return } // KINEO-RECUSA-BOTAO-3110') }],
   ['componente sem Cancel', { [F.comp]: comp.replace(/>\s*Cancel\s*</, '><') }],
   ['frase da rota mudou sem o cliente', { [F.duracao]: read(F.duracao).replace(/reads for about \$\{Math\.round\(checagem\.estSeconds\)\} seconds/, 'is about ${Math.round(checagem.estSeconds)} seconds long') }],
 ]

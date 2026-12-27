@@ -1,6 +1,7 @@
 import { semConsertos2710 } from './desfaz-consertos-2710.mjs' // KINEO-CONSERTOS-2710 — as 6 entregas de 27/10 (camada mais nova) saem primeiro
 // VIDEO-FIEL-2610 — frozen, reversible compatibility for historical guardians only.
 // Current behavior tests must never import this projection. No product module uses it.
+import { videoFiel2712 } from './contextos-estreia-2712.mjs'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { semCaptionCanonico2610 } from './desfaz-caption-canonico-2610.mjs'
@@ -20,7 +21,8 @@ function project(source, file, direction) {
   const targetHash = reverse ? entry.beforeSha256 : entry.afterSha256
   if (hash(text) === targetHash) return source
   const from = reverse ? 'after' : 'before', to = reverse ? 'before' : 'after'
-  const matches = entry.hunks.map((hunk, index) => {
+  const exact = videoFiel2712(text, relative, entry.hunks)
+  const matches = exact.map((hunk, index) => {
     if (!hunk[from]) throw new Error('VIDEO-FIEL-2610: empty hunk ' + relative)
     const positions = []
     for (let at = text.indexOf(hunk[from]); at >= 0; at = text.indexOf(hunk[from], at + 1)) positions.push(at)
