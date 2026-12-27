@@ -60,14 +60,15 @@ function borders(src) {
   return {vars,outputs}
 }
 function captures(b, mode, email, film) {
-  const scope = {...lib,LEITOR_DO_ELENCO_2411:mode,user:{email},kling4TrialCandidate:true,body:{original_idea:film.pedido},
+  const scope = {...lib,horas2712:null,comHoraNaFoto2712:p=>p, // KINEO-HORA-DO-DIA-2712: aqui sem leitura da hora
+    LEITOR_DO_ELENCO_2411:mode,user:{email},kling4TrialCandidate:true,body:{original_idea:film.pedido},
     prompt:film.voices.join(' '),classicScenePrompts:film.plans,scenes:film.plans.map(()=>({clipSeconds:6})),kling4ApprovedStills:film.plans.map((_,i)=>'fixture:'+i)}
   scope.papelVisual2411=b.vars.get('papelVisual2411')?.run(scope)
   scope.visualParaImagemOuReserva=b.vars.get('visualParaImagemOuReserva')?.run(scope)
   scope.promptsDaReserva=b.vars.get('promptsDaReserva')?.run(scope)
   return b.outputs.map(({key,run}) => {
     const values = film.plans.map((text,i) => {
-      const q={...scope,folhasC:['https://fixture.invalid/folha'],scenePrompt:text,promptForAttempt:text,c:{indice:i},promptNovo:text,fichasDaCena:()=>[],
+      const q={...scope,idx:i,folhasC:['https://fixture.invalid/folha'],scenePrompt:text,promptForAttempt:text,c:{indice:i},promptNovo:text,fichasDaCena:()=>[],
         folhaSemNome2511:true,epocaVisual:null,styleAnchor:{},instrucao:'',f:{},aspectRequested:'9:16',
         promptDaFolha:()=>text,aplicarEpocaVisual:p=>p,promptDoStillComFolhaAjuste:p=>'Identity: '+p,
         estrelaPlanoClassico:[{protagonista:true,indice:i,prompt:text}]}
@@ -124,10 +125,10 @@ function leak(key,needle,replacement) {
   const output=captures(broken,'internal',house,samples[0])
   assert.ok(output.some(row=>row.key===key && escapes.test(JSON.stringify(row.values))), 'mutation must leak at '+key)
 }
-leak('retry-still','prompt_still: folhasC.length > 0 ? visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested)).slice(0, 2600)', 'prompt_still: folhasC.length > 0 ? promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested).slice(0, 2600)')
+leak('retry-still','prompt_still: folhasC.length > 0 ? visualParaImagemOuReserva(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested), c.indice).slice(0, 2600)', 'prompt_still: folhasC.length > 0 ? promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), aspectRequested).slice(0, 2600)')
 leak('fallback_scenes-final',').fallback_scenes = promptsDaReserva.map(',').fallback_scenes = classicScenePrompts.map(')
-leak('generateCinematicSceneStill','scenePrompt: visualParaImagemOuReserva(scenePrompt),\n              styleSuffix','scenePrompt,\n              styleSuffix')
-leak('gerarStillComFolha','prompt: visualParaImagemOuReserva(promptNovo), imageUrls','prompt: promptNovo, imageUrls')
+leak('generateCinematicSceneStill','scenePrompt: visualParaImagemOuReserva(scenePrompt, idx),\n              styleSuffix','scenePrompt,\n              styleSuffix')
+leak('gerarStillComFolha','prompt: visualParaImagemOuReserva(promptNovo, c.indice), imageUrls','prompt: promptNovo, imageUrls')
 leak('reserva-imediata','buildFalInput(m, visualParaImagemOuReserva(promptForAttempt),','buildFalInput(m, promptForAttempt,')
 console.log('PASS: '+tested.outputs.length+' final image/fallback expressions; '+samples.length+' input sets; OFF/external, role assignment, M5/M9 and five leaking-sink mutants.')
 
