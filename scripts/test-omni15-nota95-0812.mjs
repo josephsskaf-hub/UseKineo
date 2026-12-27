@@ -329,7 +329,7 @@ const MUTANTES = [
   ['2 não lembra o anterior', MOD, troca('      anterior = enq\n', '\n')],
   ['2 plano único também ganha', MOD, troca('if (corte && corpo.length > 1)', 'if (corte && corpo.length > 0)')],
   ['3 rótulo só no começo do texto', MOD, troca('(^|\\n[ \\t]*|(?<!(?:^|[\\n.!?…»"”])\\s*\\d{1,2})[.!?…»"”][ \\t]+)', '(^)')],
-  ['3 um nome só já é diálogo', MOD, troca('gente.length >= 2 && nomes.length >= 2 && falam * 2 >= gente.length', 'achados.length >= 1')],
+  ['3 um nome só já é diálogo', MOD, troca('gente.length >= 2 && nomes.length >= 2 && prova && falam * 2 >= gente.length', 'achados.length >= 1')],
   ['3 tira rótulo fora da lista', MOD, troca('(set.has(nome) ? antes : todo)', '(antes)')],
   ['3 liga no falado', MOD, troca('return ctx.falado !== true && guiaMotorLigado0812', 'return guiaMotorLigado0812')],
   ['3 liga para o cliente', MOD, troca('guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)', 'guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, true)')],
