@@ -1,16 +1,12 @@
 import { buildKling4TrialInput, submitKling4TrialVideo, type Kling4TrialJob } from '@/lib/kling4Trial'
+import { isKling4PaidFilmSeconds } from './engineAffordability'
+export { KLING4_PAID_FILM_DURATIONS, isKling4PaidFilmSeconds, type Kling4PaidFilmSeconds } from './engineAffordability'
 
 /** The paid film reuses the trial's proven 15-second queue payload and transport. */
-export const KLING4_PAID_FILM_DURATIONS = [15, 30, 60] as const
-export type Kling4PaidFilmSeconds = typeof KLING4_PAID_FILM_DURATIONS[number]
 export type Kling4PaidScene = { prompt: string; seconds: number; approvedStillUrl?: string | null }
 export type Kling4PaidChunk = {
   index: number; seconds: 15; narration: string; prompts: string[]; approvedStills: (string | null)[]
   model: string; input: Record<string, unknown>
-}
-
-export function isKling4PaidFilmSeconds(value: unknown): value is Kling4PaidFilmSeconds {
-  return typeof value === 'number' && (KLING4_PAID_FILM_DURATIONS as readonly number[]).includes(value)
 }
 
 /** No text is discarded. Each chunk owns a disjoint slice of the original spoken words. */

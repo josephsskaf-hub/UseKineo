@@ -1381,6 +1381,14 @@ async function prepareAndSubmit(admin: SupabaseClient, order: AdsV2OrderRow, lea
   // KINEO-HOME-3-CARDS-1910 — a amostra grátis fora do Close real (a do card UGC, com a pessoa, ou o anúncio de reserva dela se o ator desistir) leva a MESMA
   // KINEO-HOME-3-CARDS-1910 — marca-d'água do Close real (que já a desenha): um texto por cima de tudo, do 0 ao fim. Pago nunca passa aqui (chave 'adsv2').
   if (isAdsSampleRef(order.billing_ref) && !closeRealSource) source = adsSampleWatermarkSource(source, { text: ADS_V2_CLOSE_REAL_WATERMARK, fontFamily: captionFontFor(language), width: Number(source.width) || out.width }) // KINEO-HOME-3-CARDS-1910
+  // MUSICA-ADS-2712. O áudio do apresentador pode estar no próprio vídeo.
+  // A Cena 95 tem sempre locução ou fala nativa e mantém a montagem original.
+  if (musicUrl && order.narration === false && !voiceUrl && !order.voice_url && !presenterRow && !presenterSource && !plan.presenter && !plan.cena) {
+    try {
+      const { ajustarTrilhaDoAnuncio2712 } = await import('@/lib/ads/musicaNoPonto2712')
+      source = await ajustarTrilhaDoAnuncio2712(admin, order, musicUrl, source)
+    } catch { /* a trilha original continua disponível */ }
+  }
   // 4. Carimbo ANTES do POST (só quem ainda segura a trava): com ele e sem id, o envio é ambíguo e nunca se repete.
   const stamp = await admin
     .from('ads_v2_orders')

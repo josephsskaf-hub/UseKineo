@@ -3165,7 +3165,10 @@ ${prompt}`) } catch { return null } })()
       const resgateDoSaldo = heldExplainsGap
         ? ({ tipo: 'cabe' } as const)
         : planoDeResgate({
-            motorAtual: motorPedido,
+            motorAtual: motorPedido, kling4Pago: KLING4_PAID_LIVE,
+            editor: { maxSeconds: MAX_NEW_FILM_SECONDS, seedance15: seedance15sVisible(user.email),
+              grade: m => supportedDurationsFor(m, { curtas: duracoesCurtasVisible(user.email) }),
+              disponivel: m => engineOffered(m) && !enginePaused(m) },
             duracaoAtual: duration,
             saldo: balance,
             duracoes: duracoesDoResgateCurtas ?? duracoesDoResgate, // KINEO-DURACOES-CURTAS-2026-09-29
