@@ -1,0 +1,53 @@
+execucao 52035967507 · tipos success · montagem success
+
+## RESUMO
+total 152 · verdes 118 · novos 0 · vermelhos nos dois 34 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-recreate-trava-1011.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-parede-v1-2026-09-23.mjs
+test-h3-letreiro-0611.mjs
+test-cartoon-tela-0411.mjs
+test-citation-engine-source.mjs
+test-juiz-estados-3010.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-pessoa-falando-tela-1211.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-filme15-fiel-2610.mjs
+test-first-film-free-offer.mjs
+test-desenho-ficha-rota-0312.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-painel-banidos-0712.mjs
+test-trial-best-activation.mjs
+test-admin-jornada-1510.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-juiz-ficha-2710.mjs
+test-motores-dia-2026-09-22.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-recarga-desenho-1211.mjs
+test-trial-balance-bridge.mjs
+test-juiz-still-1410.mjs
+test-juiz-still-2026-10-06.mjs
+test-studio-cls-painel-1310.mjs
+test-images-tela-0511.mjs
+test-meta95-personagem-2010.mjs
+test-ficha-sem-nome-2511.mjs
+test-admin-leve-undo-2310.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-origem-gemini-1012.mjs
+test-despacho-vazio-2026-09-04.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
