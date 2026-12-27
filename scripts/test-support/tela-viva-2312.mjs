@@ -5,12 +5,13 @@ const { loader } = require('../../docs/recreate-0911/test-recreate.cjs')
 const React = require('react')
 
 /** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. `elemento(tipo)` = o nó de mentira que o `ref` de uma tag recebe; como no React, é o mesmo enquanto ela está
- *  na tela e vira null quando ela sai. Sem ele os refs ficam vazios. `soQuandoMuda` = como no React, a tela só redesenha depois de uma mudança de estado: o que mudou só num ref não aparece sozinho. */
-export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null, sessao = new Map(), elemento = null, soQuandoMuda = false } = {}) {
-  const log = { pushes: [], events: [], sessao, local }, estados = new Map(), deps = new Map()
+ *  na tela e vira null quando ela sai. Sem ele os refs ficam vazios. `soQuandoMuda` = como no React, a tela só redesenha depois de uma mudança de estado: o que mudou só num ref não aparece sozinho.
+ *  `aoDesenhar()` = chamado a cada desenho: vê também o que ficou na tela só por um instante. */
+export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null, sessao = new Map(), elemento = null, soQuandoMuda = false, aoDesenhar = () => {} } = {}) {
+  const log = { pushes: [], events: [], sessao, local }, estados = new Map(), deps = new Map(), saidas = new Map()
   let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null
   const chave = () => cur + '#' + idx++
-  const efeito = (f, d) => { const k = chave(), antes = deps.get(k); if (!antes || !d || d.length !== antes.length || d.some((v, i) => !Object.is(v, antes[i]))) { deps.set(k, d ?? []); fila.push(f) } }
+  const efeito = (f, d) => { const k = chave(), antes = deps.get(k); if (!antes || !d || d.length !== antes.length || d.some((v, i) => !Object.is(v, antes[i]))) { deps.set(k, d ?? []); fila.push(() => { const fim = f(); if (typeof fim === 'function') saidas.set(k, fim) }) } }
   const guardado = (init) => { const k = chave(); if (!estados.has(k)) estados.set(k, typeof init === 'function' ? init() : init); return k }
   const react = { ...React, useEffect: efeito, useLayoutEffect: efeito, useId: chave, useMemo: f => (chave(), f()), useCallback: f => (chave(), f), useContext: c => c._currentValue,
     useRef: v => { const k = chave(); if (!estados.has(k)) estados.set(k, { current: v }); return estados.get(k) },
@@ -39,7 +40,7 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
     if (typeof no.type === 'function') { const s = [cur, idx]; cur = p + '/' + no.type.name; idx = 0; const fora = no.type(no.props), aqui = cur; [cur, idx] = s; return expandir(fora, aqui) }
     return { type: no.type, props: { ...no.props, children: expandir(no.props?.children, p + '>' + String(no.type?.toString?.() ?? 'f')) } }
   }
-  const desenhar = () => { for (let i = 0; i < 40; i++) { mudou = false; fila = []; neste = new Map(); arvore = expandir(raiz, 'raiz'); for (const [k, v] of presos) if (!neste.has(k) && v.ref.current === v.el) v.ref.current = null; presos = neste; for (const f of fila) f(); if (!mudou) return } throw new Error('a tela não para de redesenhar') }
+  const desenhar = () => { for (let i = 0; i < 40; i++) { mudou = false; fila = []; neste = new Map(); arvore = expandir(raiz, 'raiz'); for (const [k, v] of presos) if (!neste.has(k) && v.ref.current === v.el) v.ref.current = null; presos = neste; aoDesenhar(); for (const f of fila) f(); if (!mudou) return } throw new Error('a tela não para de redesenhar') }
   const achar = (pred, no, fora) => { if (Array.isArray(no)) no.forEach(n => achar(pred, n, fora)); else if (no && typeof no === 'object') { if (typeof no.type === 'string' && pred(no.props, no.type)) fora.push(no); achar(pred, no.props?.children ?? null, fora) } return fora }
   const todos = pred => achar(pred, arvore, [])
   const assentar = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); if (mudou || !soQuandoMuda) desenhar() }
@@ -47,6 +48,8 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
   const escrito = no => no == null || typeof no === 'boolean' ? '' : Array.isArray(no) ? no.map(escrito).join('') : typeof no === 'object' ? escrito(no.props?.children) : String(no)
   return { m, log, achar: todos, um, texto: no => escrito(no), assentar,
     async montar(el) { raiz = el; desenhar(); await assentar() },
+    /** A pessoa saiu da tela: cada efeito faz a limpeza que deixou combinada, e não sobra nada desenhado. */
+    async desmontar() { for (const fim of saidas.values()) fim(); saidas.clear(); raiz = null; desenhar(); await assentar() },
     async clicar(pred, nome) { um(pred, nome).props.onClick({ preventDefault() {}, currentTarget: { focus() {} }, target: {} }); await assentar() },
     async escrever(pred, v, nome) { um(pred, nome).props.onChange({ target: { value: v, checked: v } }); await assentar() } }
 }

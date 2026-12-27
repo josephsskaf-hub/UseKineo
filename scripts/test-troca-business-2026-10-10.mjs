@@ -174,7 +174,7 @@ async function runRoute(over, o) {
   const route = load('@/' + F.ROUTE)
   const res = o.method === 'GET'
     ? await route.GET()
-    : await route.POST({ json: async () => ((o.body.tier === 'business' || o.sobe) && !o.body.preview ? { charge: { minor: 3700, currency: o.sub?.currency ?? 'usd', period_end: PERIOD_END, at: NOW_SEC, balance: o.credits }, ...o.body } : o.body) }) // TROCA-SOBE-E-DESCE-2612 — a tela devolve a cobrança que a prévia mostrou
+    : await route.POST({ json: async () => ((o.body.tier === 'business' || o.sobe) && !o.body.preview ? { charge: { minor: 3700, currency: o.sub?.currency ?? 'usd', period_end: PERIOD_END, at: NOW_SEC, balance: o.credits, renews: new Date((NOW_SEC + 30 * 86400) * 1000).toISOString().slice(0, 10) }, ...o.body } : o.body) }) // TROCA-SOBE-E-DESCE-2612 — a tela devolve a cobrança que a prévia mostrou
   return { res, calls: stripe.calls, profile: db.row('profiles', 'u1'), events }
 }
 const callsOf = (calls, op) => calls.filter((c) => c.op === op)

@@ -217,7 +217,7 @@ export default function SubscriberUpgradeNudge({
     setError(null)
     const result = await confirmAndSwitchPlan({
       state: current, tier: offer.to, planName: PLANS[offer.to].name, monthlyUsd: formatCheckoutMoney('usd', offer.priceMinor), unfinished, ui,
-      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),
+      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,
       onConfirmed: () => {
         try {
           void trackEvent('plan_switch_clicked', { from: offer.from, to: offer.to, status: current.status, surface: `subscriber_upgrade_${surface}`, version: SUBSCRIBER_UPGRADE_VERSION })

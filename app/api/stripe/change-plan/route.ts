@@ -192,13 +192,13 @@ type SwitchProfile = { plan?: string | null; stripe_subscription_id?: string | n
  * `resumeOnly` = "aperte de novo": só termina uma troca que a Stripe já fez para este plano nesta assinatura, e nunca pede nada novo a ela.
  */
 type SwitchRequest = { user: { id: string }; target: CheckoutTier; wantsBusiness: boolean; wantsPreview: boolean; seenRef: string | null; seenFrom: string | null; seenCredits: number | null; seenCharge: SeenCharge | null; seenDate: string | null; resumeOnly: boolean }
-/** TROCA-SOBE-E-DESCE-2612 — a cobrança que a prévia mostrou: o valor, a moeda, o fim do período, o instante da conta e o saldo com que ela foi feita. A tela a devolve como veio. */
-type SeenCharge = { minor: number; currency: string; period_end: number; at: number; balance: number }
+/** TROCA-SOBE-E-DESCE-2612 — a cobrança que a prévia mostrou: o valor, a moeda, o fim do período, o instante da conta, o saldo com que ela foi feita e o dia da próxima cobrança. A tela a devolve como veio. */
+type SeenCharge = { minor: number; currency: string; period_end: number; at: number; balance: number; renews: string }
 /** Por quanto tempo, em segundos, uma cobrança mostrada ainda pode ser confirmada. */
 const CHARGE_SHOWN_FOR_S = 30 * 60
 function seenChargeOf(value: unknown): SeenCharge | null {
   const c = (value ?? {}) as Partial<SeenCharge>
-  return Number.isInteger(c.minor) && typeof c.currency === 'string' && Number.isInteger(c.period_end) && Number.isInteger(c.at) && Number.isInteger(c.balance) ? (c as SeenCharge) : null
+  return Number.isInteger(c.minor) && typeof c.currency === 'string' && Number.isInteger(c.period_end) && Number.isInteger(c.at) && Number.isInteger(c.balance) && typeof c.renews === 'string' ? (c as SeenCharge) : null
 }
 const SWITCH_COLUMNS = 'plan, stripe_subscription_id, paypal_subscription_id, video_credits, credit_rule'
 
@@ -616,7 +616,7 @@ async function businessSwitch(input: {
       return NextResponse.json({
         ok: true, preview: true, direction, from: anyTierOfPlan(input.planBefore), to, currency, // o plano em que a conta está, que é o que a tela mostra
         charged_now_minor: dueMinor,
-        charge: { minor: dueMinor, currency, period_end: sub.current_period_end, at, balance: input.balanceRead } satisfies SeenCharge,
+        charge: { minor: dueMinor, currency, period_end: sub.current_period_end, at, balance: input.balanceRead, renews: renewsAt.slice(0, 10) } satisfies SeenCharge,
         discount_minor: conta.desconto,
         discount_by: conta.por,
         credits_used: input.sobrou.cota - input.sobrou.sobra,
@@ -627,7 +627,7 @@ async function businessSwitch(input: {
         credits_now: input.creditsBefore,
       })
     }
-    if (dueMinor !== seen?.minor) return confirmAgain()
+    if (dueMinor !== seen?.minor || renewsAt.slice(0, 10) !== seen?.renews) return confirmAgain() // TROCA-BONITA-2712 — o dia virou com a pergunta aberta: a próxima cobrança já não cai na data que ela leu
     let updated: Stripe.Subscription
     try {
       updated = await stripe.subscriptions.update(sub.id, {

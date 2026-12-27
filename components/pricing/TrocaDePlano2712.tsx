@@ -13,7 +13,7 @@ import { fillCopy } from '@/lib/billing/subscriberUpgrade'
 import './trocaDePlano2712.css'
 
 export type PortaDaTroca = {
-  /** Abre a caixa e espera a pessoa. Num navegador sem <dialog>, a caixa de sempre, com o texto de sempre. */
+  /** Abre a caixa e espera a pessoa. Num navegador sem <dialog>, a caixa de sempre, com o texto de sempre. Sem porta, a pessoa saiu da tela enquanto a conta carregava: quem chama responde não. */
   pergunta: PlanSwitchConfirm
   /** Como a troca acabou. Volta quando a pessoa fecha a caixa: true = ela viu. Sem caixa aberta, volta false na hora. */
   termina: (fim: PlanSwitchOutcome) => Promise<boolean>

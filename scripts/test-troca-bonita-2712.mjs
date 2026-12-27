@@ -2,7 +2,9 @@
 //   1. a caixa diz os mesmos números da pergunta em texto, que continua existindo, em cada caso. Toda subida mostra a conta, e só quando ela fecha; senão, vale o texto;
 //   2. desistir (Escape, clique fora, o segundo botão) não pede nada à rota; pagar pede uma vez só, e a caixa fica aberta até a resposta;
 //   3. depois ela diz como acabou: o plano e o saldo, ou a frase do erro. O aviso da página continua lá para quem não vê a caixa;
-//   4. toda língua que tem a pergunta tem todos os textos da caixa, com os mesmos números.
+//   4. toda língua que tem a pergunta tem todos os textos da caixa, com os mesmos números;
+//   5. quem sai da tela enquanto a conta carrega não recebe pergunta nenhuma, e nada é pedido;
+//   6. se o dia vira com a pergunta aberta, a próxima cobrança já não cai na data que ela leu: nada é cobrado, e ela lê a data nova antes de pagar.
 // Como a caixa fica na tela (celular baixo, alemão, russo, hebraico, árabe), quem confere é o navegador de verdade, nas fotos.
 // Rodar uma parte só: node scripts/test-troca-bonita-2712.mjs <cena> [0 = sem contraprovas, ou 1/3 = o primeiro terço delas]
 import assert from 'node:assert/strict'
@@ -12,7 +14,7 @@ import { MIN, copia, mundo, porta, respira } from './test-support/mundo-da-troca
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 
-const TEXTOS = 'lib/growth/planSwitch.ts', CONTA = 'lib/growth/caixaDaTroca2712.ts', CAIXA = 'components/pricing/TrocaDePlano2712.tsx', CSS = 'components/pricing/trocaDePlano2712.css', PLANOS = 'app/pricing/PricingClient.tsx', AVISO = 'components/billing/SubscriberUpgradeNudge.tsx', CARTOES = 'components/PricingCards.tsx', LINGUAS = 'lib/ui/refinementCopy.json', HEBRAICO = 'lib/ui/interface/he.ts', DIA = 86_400
+const ROTA = 'app/api/stripe/change-plan/route.ts', TEXTOS = 'lib/growth/planSwitch.ts', CONTA = 'lib/growth/caixaDaTroca2712.ts', CAIXA = 'components/pricing/TrocaDePlano2712.tsx', CSS = 'components/pricing/trocaDePlano2712.css', PLANOS = 'app/pricing/PricingClient.tsx', AVISO = 'components/billing/SubscriberUpgradeNudge.tsx', CARTOES = 'components/PricingCards.tsx', LINGUAS = 'lib/ui/refinementCopy.json', HEBRAICO = 'lib/ui/interface/he.ts', DIA = 86_400
 const le = (arquivo, troca) => { const t = fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n'); if (troca?.[1] !== arquivo) return t; assert.equal(t.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única`); return t.replace(troca[2], () => troca[3]) }
 /** Tudo o que é número num texto: dinheiro, data e quantidade. */
 const numeros = (t) => (t.match(/(?:R\$ ?|\$)\d+[.,]\d\d|[A-Z][a-z]+ \d{1,2}, \d{4}|\d+/g) ?? []), conjunto = (t) => [...new Set(numeros(t))].sort()
@@ -29,7 +31,7 @@ async function abre(m, arquivo, props, { troca, dialogo = true, calmo = false } 
   const sb = aba.m('@/lib/supabase/client'), cria = sb.createClient; sb.createClient = () => { const c = cria(); Object.assign(c.auth, { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) }); return c }
   globalThis.fetch = async (url, init = {}) => {
     if (String(url).split('?')[0] !== '/api/stripe/change-plan') return { ok: false, status: 404, json: async () => ({}) }
-    const corpo = init.body ? JSON.parse(init.body) : null; if (corpo && !corpo.preview) pedidos.push(corpo); const r = init.method === 'POST' ? await m.R.POST({ json: async () => corpo }) : await m.R.GET(); return { ok: r.status < 400, status: r.status, json: async () => copia(r.body) }
+    const corpo = init.body ? JSON.parse(init.body) : null; if (corpo && !corpo.preview) pedidos.push(corpo); if (corpo?.preview && t.segura) await t.segura.p; const r = init.method === 'POST' ? await m.R.POST({ json: async () => corpo }) : await m.R.GET(); return { ok: r.status < 400, status: r.status, json: async () => copia(r.body) }
   }
   const assenta = async () => { for (let i = 0; i < 5; i++) { await respira(); await aba.assentar() } }, ehCaixa = (p, tipo) => tipo === 'dialog', acha = (classe) => aba.achar((p) => p.className === classe)
   const t = {
@@ -63,6 +65,8 @@ const CASOS = {
   'descer de plano': { jeito: 'texto', conta: { plan: 'pro', video_credits: 320 }, para: 'basic', botao: 'Switch to Creator', fica: 'Keep Studio' },
   'teste em andamento': { jeito: 'texto', trial: true, conta: { plan: 'basic_trial', video_credits: 80 }, para: 'pro', botao: 'Switch to Studio' },
 }
+/** Cada botão que pergunta: a tela, o que ela recebe, o botão e a conta de quem aperta. */
+const PORTAS = [[PLANOS, { contaAberta: true }, /^Switch to Studio$/, CASOS['usou parte dos créditos']], [PLANOS, { contaAberta: true }, /^Switch to Business$/, CASOS['do Creator para o Business']], [AVISO, { surface: 'teste', topup: true, onDone: () => assert.fail('a tela que já saiu') }, /^Switch to Studio now/, CASOS['usou parte dos créditos']], [CARTOES, {}, /^Switch to Studio$/, CASOS['usou parte dos créditos']], [CARTOES, {}, /^Switch to Studio$/, { conta: { plan: 'business', video_credits: 90 } }]]
 const mundoDe = async (c, troca) => { let vez = 0; const m = mundo({ conta: c.conta, trial: c.trial, troca: troca && /^app\/api|^lib\/billing/.test(troca[1]) ? troca : undefined, naStripe: () => { if (c.cai && vez++ === 0) throw new Error('resposta perdida') } }); await c.antes?.(m); return m }, dolar = (n) => '$' + (n / 100).toFixed(2)
 
 const cenas = {
@@ -152,6 +156,24 @@ const cenas = {
     }
   },
   // toda língua tem todos os textos, e em cada uma a caixa diz os números da pergunta daquela língua
+  // a pessoa sai da tela enquanto a conta carrega, e a resposta chega depois: nenhuma pergunta, nem a do navegador, e nada é pedido
+  saiu: async (troca) => {
+    for (const [arquivo, props, qual, c] of PORTAS) { if (troca && [PLANOS, AVISO, CARTOES].includes(troca[1]) && troca[1] !== arquivo) continue
+      const nome = `${arquivo}, ${c.conta.plan} ${qual}`, m = await mundoDe(c, troca), t = await abre(m, arquivo, props, { troca }), espera = porta(); t.responde(true); t.segura = espera; await t.clica(t.botao(qual)); assert.deepEqual([t.aberta(), t.perguntas.length], [false, 0], nome + ': a conta ainda carrega')
+      await t.aba.desmontar(); espera.abre(); await t.assenta(); assert.deepEqual([t.perguntas.length, t.pedidos.length, m.pedidos.length, m.perfil.plan], [0, 0, 0, c.conta.plan], nome + ': quem saiu não é perguntado')
+      // e quem ficou é
+      t.segura = null; const fica = await abre(m, arquivo, props, { troca }); await fica.clica(fica.botao(qual)); assert.deepEqual([fica.aberta(), fica.perguntas.length], [true, 0], nome) }
+  },
+  // a pergunta aberta às 23:59 e o sim às 00:01, na hora de Londres, que é a da data mostrada
+  virada: async (troca) => {
+    for (const para of ['pro', 'business']) {
+      const c = CASOS[para === 'pro' ? 'usou parte dos créditos' : 'do Creator para o Business'], DO_DIA = 86_400_000, meiaNoite = (m) => Math.ceil(m.hora.agora / DO_DIA) * DO_DIA, dia = (ms) => new Date(ms + 30 * DO_DIA).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+      const m = await mundoDe(c, troca), virou = meiaNoite(m); m.hora.agora = virou - MIN; const t = await soCaixa(m, para, { troca }); assert.ok(t.lê('td-depois').includes(dia(virou - MIN)), para + ': a data que ela lê'); m.hora.agora = virou + MIN
+      await t.clica(t.acha('td-paga')[0]); assert.deepEqual([t.pedidos.length, m.pedidos.length, m.avisos.length, m.perfil.plan, m.perfil.video_credits, t.lê('td-texto'), t.acha('td-paga').length], [1, 0, 0, 'basic', c.tinha, 'Your plan changed after this page was opened, so nothing was done now. Check the plan and confirm again.', 0], para + ': o dia virou, e nada foi cobrado'); await t.clica(t.botao(/^Close$/))
+      // de novo: a data nova, o mesmo valor, e o sim dela cobra uma vez, na data que ela leu
+      const de = await soCaixa(m, para, { troca }); assert.ok(de.lê('td-depois').includes(dia(virou + MIN)) && !de.lê('td-depois').includes(dia(virou - MIN)), para + ': a data nova'); assert.equal(de.lê('td-paga'), `Pay ${dolar(c.hoje)} and switch`); m.hora.agora += 20 * MIN; await de.clica(de.acha('td-paga')[0]); assert.deepEqual([m.pedidos.length, m.avisos.map((f) => f.amount_paid), m.perfil.plan], [1, [c.hoje], para], para + ': no mesmo dia, o sim vale'); assert.equal(dia((m.sub.current_period_end - 30 * DIA) * 1000), dia(virou + MIN), para + ': e o mês acaba no dia que ela leu')
+    }
+  },
   linguas: async (troca) => {
     const L = (lang) => createOfflineLoader({ source: (a, f) => (troca?.[1] === a ? le(a, troca) : f), globals: { document: { documentElement: { lang } } } }), C = L('en')(CONTA), T = L('en')(TEXTOS), tabela = JSON.parse(le(LINGUAS, troca)), he = {}; new Function('exports', le(HEBRAICO, troca).replace(/^export const DICT[^=]*=/m, 'exports.DICT ='))(he)
     const tem = Object.entries(tabela).filter(([, f]) => f[T.PLAN_SWITCH_COPY.offPart]).map(([l]) => l), series = JSON.parse(fs.readFileSync('lib/ui/seriesCopy.json', 'utf8')), marcas = (s) => (s.match(/\{[a-z]+\}/g) ?? []).sort().join(); assert.equal(tem.length, 16); assert.ok(he.DICT[T.PLAN_SWITCH_COPY.offPart]); const novas = Object.values(C.CAIXA_DA_TROCA_COPY); assert.equal(novas.length, 19); assert.equal(new Set(novas).size, 19)
@@ -208,16 +230,23 @@ const contraprovas = [
   ['a página de planos não conta como acabou', PLANOS, "    setSwitching(null)\n    mostraComoAcabou(result)\n    if (result.status === 'cancelled') return\n    setUnfinishedSwitch", "    setSwitching(null)\n    if (result.status === 'cancelled') return\n    setUnfinishedSwitch", 'telas'],
   ['o Business não conta como acabou', PLANOS, "    mostraComoAcabou(result)\n    if (result.status === 'cancelled') return\n    if (result.status === 'done') setPlanSwitch", "    if (result.status === 'cancelled') return\n    if (result.status === 'done') setPlanSwitch", 'telas'],
   ['o alto da página de planos fica com o plano velho', PLANOS, "    if (result.status === 'done') window.dispatchEvent(new Event('creditsChanged'))\n", '', 'telas'],
-  ['a página de planos volta à caixa do navegador', PLANOS, 'ui: pricingText,\n      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),', 'ui: pricingText,\n      confirm: (text) => window.confirm(text),', 'telas'],
+  ['a página de planos volta à caixa do navegador', PLANOS, 'ui: pricingText,\n      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,', 'ui: pricingText,\n      confirm: (text) => window.confirm(text),', 'telas'],
   ['a tela recebe o saldo antes de a pessoa ver', AVISO, 'if (await caixaDaTroca.current?.termina(result)) onDone?.(result.credits)', 'void caixaDaTroca.current?.termina(result); onDone?.(result.credits)', 'telas'],
   ['a tela não recebe o saldo', AVISO, 'if (await caixaDaTroca.current?.termina(result)) onDone?.(result.credits)', 'await caixaDaTroca.current?.termina(result)', 'telas'],
   ['sem a caixa, a tela segue sem dizer como acabou', AVISO, 'if (await caixaDaTroca.current?.termina(result)) onDone', 'await caixaDaTroca.current?.termina(result); onDone', 'telas'],
   ['o fim do aviso leva para outra página', AVISO, 'porta={caixaDaTroca} noMeioDoFilme />', 'porta={caixaDaTroca} />', 'telas'],
   ['o fim dos cartões leva para outra página', CARTOES, 'porta={caixaDaTroca} noMeioDoFilme />', 'porta={caixaDaTroca} />', 'telas'],
   ['os cartões não avisam o saldo novo', CARTOES, "    if (result.status === 'done') window.dispatchEvent(new Event('creditsChanged'))\n", '', 'telas'],
-  ['os cartões voltam à caixa do navegador', CARTOES, 'ui: ui,\n      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),', 'ui: ui,\n      confirm: (text) => window.confirm(text),', 'telas'],
-  ['nos cartões, a descida do Business volta à caixa do navegador', CARTOES, 'ref: planSwitch.ref, ui, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text) })', 'ref: planSwitch.ref, ui, confirm: (text) => window.confirm(text) })', 'telas'],
+  ['os cartões voltam à caixa do navegador', CARTOES, 'ui: ui,\n      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,', 'ui: ui,\n      confirm: (text) => window.confirm(text),', 'telas'],
+  ['nos cartões, a descida do Business volta à caixa do navegador', CARTOES, 'ref: planSwitch.ref, ui, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false })', 'ref: planSwitch.ref, ui, confirm: (text) => window.confirm(text) })', 'telas'],
   ['o aviso lê de novo por cima do erro', AVISO, '    await caixaDaTroca.current?.termina(result)\n    if (planSwitchNeedsRefresh', '    void caixaDaTroca.current?.termina(result)\n    if (planSwitchNeedsRefresh', 'telas'],
+  ['a página de planos pergunta a quem já saiu', PLANOS, 'ui: pricingText,\n      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,', 'ui: pricingText,\n      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),', 'saiu'],
+  ['o Business pergunta a quem já saiu', PLANOS, 'ui: pricingText, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false })', 'ui: pricingText, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text) })', 'saiu'],
+  ['o aviso pergunta a quem já saiu', AVISO, 'confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,', 'confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),', 'saiu'],
+  ['os cartões perguntam a quem já saiu', CARTOES, 'ui: ui,\n      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,', 'ui: ui,\n      confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text),', 'saiu'],
+  ['nos cartões, o Business pergunta a quem já saiu', CARTOES, 'ref: planSwitch.ref, ui, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false })', 'ref: planSwitch.ref, ui, confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? window.confirm(text) })', 'saiu'],
+  ['o servidor cobra mesmo com a data virada', ROTA, ' || renewsAt.slice(0, 10) !== seen?.renews) return confirmAgain()', ') return confirmAgain()', 'virada'],
+  ['o servidor compara a hora, e não o dia', ROTA, 'balance: input.balanceRead, renews: renewsAt.slice(0, 10) }', 'balance: input.balanceRead, renews: renewsAt }', 'virada'],
   ['falta um texto em alemão', LINGUAS, '"Neue Credits sofort"', '""', 'linguas'],
   ['um texto perde o valor em russo', LINGUAS, '"Заплатить {today} и перейти"', '"Заплатить и перейти"', 'linguas'],
   ['falta um texto em hebraico', HEBRAICO, "  'Credits added now': 'קרדיטים שנוספים עכשיו',\n", '', 'linguas'],
