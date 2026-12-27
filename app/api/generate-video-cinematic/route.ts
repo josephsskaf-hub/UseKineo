@@ -628,7 +628,7 @@ interface DispatchContext {
   assuntoTraduzido?: { precisou: boolean; ok: boolean; ms: number | null; nomes: string[]; filtro_pulado: boolean } | null // KINEO-META95-ASSUNTO-1910 — o pedido traduzido que o filtro anti-invenção leu (null = não precisou)
   monumento?: { lugar: string; curado: boolean; cenas: number; com_nome: number; reparadas: number[] } | null // KINEO-MONUMENTO-2026-10-13
   leitura2411?: MedidaDaLeitura2411 | null // KINEO-LEITURA-2411 — medida da contagem da leitura semântica e da regra da pista (só números, booleanos e códigos de língua)
-  fotosComFicha2712?: ReturnType<typeof contaDasFotos2712> | null // SO-A-FOTO-QUE-VAI-2712 — as fotos feitas com a folha do personagem, e quantas o motor recebeu
+  fotosComFicha2712?: (ReturnType<typeof contaDasFotos2712> & { folhas_cedo?: { pedidas: number; usadas: number } }) | null // SO-A-FOTO-QUE-VAI-2712 — as fotos feitas com a folha do personagem, e quantas o motor recebeu
   elencoEpoca?: RelatoElencoEpoca | null // KINEO-ELENCO-EPOCA-2710 — quem entrou em que cena, a época aplicada, os falsos amigos trocados (null = não rodou) — lugar real ancorado (cenas com o nome / reparadas pela verificação)
   /** KINEO-MOTIVO-REAL-2026-09-16 — a última recusa EXPLÍCITA classificada por submitToFal (status + classe). O laço
    *  hollywood lê isto logo depois de um `null` para o ledger dizer "balance_quota 403" em vez de "unknown null". */
@@ -4368,7 +4368,13 @@ ${prompt}`) } catch { return null } })()
     if (prior0212.barrado && kling4TrialCandidate) prior0212.barrado = false // KINEO-FILME-15S-SEM-H3-0212 — passou na trava e no teto: é o grátis de sempre
     const casaExata0212 = contaDaCasaExata2511(user.email) // KINEO-FILME-15S-SEM-H3-0212
     // KINEO-FOTO-COM-FICHA-2612 — o gerador de imagem deste filme: o de sempre (lib/hollywood/anchors.ts). Só a folha de gente ou de bicho do filme realista muda, e sai como retrato
-    const generateCinematicSceneStill = (pedido: Parameters<typeof gerarStillOuRetrato2612>[0]): Promise<string | null> => gerarStillOuRetrato2612({ ...pedido, casa2612: casaExata0212 })
+    // FICHA-CEDO-2712 — quem pede uma imagem com o mesmo pedido de uma folha que já foi pedida, letra por letra, recebe a dela. A que falhou é pedida de novo
+    const folhasCedo2712 = novoCadernoDeFolhas<string | null>(), cedo2712 = { pedidas: 0, usadas: 0 }
+    const generateCinematicSceneStill = (pedido: Parameters<typeof gerarStillOuRetrato2612>[0]): Promise<string | null> => {
+      const cedo = folhasCedo2712.tomar(chaveDaFolha(pedido)), agora = () => gerarStillOuRetrato2612({ ...pedido, casa2612: casaExata0212 })
+      if (!cedo) return agora()
+      cedo2712.usadas++; return cedo.catch(() => null).then((url) => url ?? agora())
+    }
     // O que muda no TEXTO da ficha, da folha e do plano fica atrás da mesma conta: com a chave fechada, o filme do cliente é o de antes, letra por letra
     const textoDaCasa2612 = typeof fotoComFichaLigada2612 === 'function' && fotoComFichaLigada2612('texto', casaExata0212)
     const promptDaFolha: typeof promptDaFolhaDeSempre2612 = (f, look, semNome) => promptDaFolhaDeSempre2612(f, look, semNome, textoDaCasa2612 ? { historia: textoDoPedido(prompt, body.original_idea) } : null)
@@ -4979,6 +4985,18 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         language: narrationLanguage.language, fal_request_ids: envio2412.ids, fal_model: envio2412.models[0], fal_models: envio2412.models, quality: claimQuality, verbatim: true, speed: null,
         visual_mode: modoVisual2412, contrato_modo: classicVisualMode, fala_longa_2412: marcaDaFalaLonga2412(falaLonga2412),
       }, envio2412.ids, envio2412.models)
+    }
+    // FICHA-CEDO-2712 — a folha de cada personagem é pedida aqui, com o elenco pronto, ao lado do planejamento das cenas (uns 17 s). Se o plano mudar a ficha de alguém, a dele é pedida de novo, como antes: em 17 filmes de ensaio, 19 das 21 já eram
+    // as finais. Não conta como envio do filme: se ele parar no planejamento, o crédito volta como sempre, e a folha (US$ 0,025) é nossa
+    if (fotoComFichaLigada2612('cedo', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && fotoComFichaLigada2612('folha', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && body.dry_run !== true && !bancoProvaStills && !hollywoodPath && !wantsSora && CINEMATIC_ANCHOR_ENABLED &&
+      personagem.ativo && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada && !privatePair && !romanceAdulto.ativo) {
+      const semNome = fichaSemNomeLigada(FICHA_SEM_NOME_2511, user.email), semente = deterministicSeed(billingReference), pronta = (f: FichaDePersonagem) => (portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && f.protagonista) || herancaPersonagem0612?.referencias.some((r) => r.nome.toLowerCase() === f.nome.toLowerCase())
+      // com o estilo do filme já escrito na ficha, como ela vai estar depois do plano: a de quem fala ainda não tem a linha dele
+      travarEstiloDoElenco(personagemElenco.elenco, styleAnchor, textoDoPedido(prompt, body.original_idea)).elenco.forEach((f, i) => {
+        if (pronta(f)) return
+        const pedido = { scenePrompt: promptDaFolha(f, styleAnchor, semNome), styleSuffix: '', seed: (semente + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested } // os campos e a ordem de pedidoDaFolha3011
+        cedo2712.pedidas++; folhasCedo2712.guardar(chaveDaFolha(pedido), generateCinematicSceneStill(pedido))
+      })
     }
     let scenes: { description: string; voiceover: string; caption: string; stockSearchQuery?: string; aiPrompt?: string; clipSeconds?: number }[] // clipSeconds: KINEO-KLING25-PLANOS-5S-2026-09-28 (só Kling 2.5)
 
@@ -9274,6 +9292,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }, { status: released ? 422 : 503 })
       }
     }
+    // FICHA-CEDO-2712 — a voz do filme de 15 s é medida ao lado das fotos: levava uns 8 s, depois delas. É a mesma medida (texto, voz e velocidade), e a de sempre, mais abaixo, acha o áudio pronto
+    const falaAoLado2712 = typeof fotoComFichaLigada2612 === 'function' && fotoComFichaLigada2612('cedo', casa2612) && lerFolhas2612 && !falaAntes2612 && kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? medirFalaK4Crua({
+      voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)} ao lado`,
+      scriptSpeed: velocidadeFixadaParaMedir({ candidato: kling4TrialCandidate, verbatim, speed: parsedScript.speed }) ? 1 : (seedanceShortFilm && verbatim && verbatimDoCliente2011 ? approvedShortPace({ seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration, language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: Boolean(faladoPedido2511) }) : null) ?? parsedScript.speed,
+    }).catch(() => null) : null
     const gerarStillDaCasa3011 = generateCinematicSceneStill // KINEO-VELOCIDADE-3011 — o gerador de sempre (o bloco da folha o sombreia para ler o caderno)
     const folhasAdiantadas3011 = novoCadernoDeFolhas<Awaited<ReturnType<typeof generateCinematicSceneStill>>>() // KINEO-VELOCIDADE-3011
     const pedidoDaFolha3011 = (f: (typeof elencoDoAjuste)[number], i: number, semNome: boolean) => ({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, semNome), epocaVisual?.ficha, true)), styleSuffix: '', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) // KINEO-VELOCIDADE-3011 — o MESMO objeto do bloco da folha, campo a campo e na mesma ordem
@@ -10146,6 +10169,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: Boolean(faladoPedido2511),
         })
       : null
+    if (typeof falaAoLado2712 !== 'undefined' && falaAoLado2712) falaAntes2612 = await falaAoLado2712 // FICHA-CEDO-2712 — a primeira medida deste pedido: a de baixo lê o áudio que ela deixou pronto, na mesma voz
     const kling4Fala: FalaK4 | null = kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial({ voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: approvedPace ?? parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), genero: typeof generoPedido0112 !== 'undefined' ? generoPedido0112 : null, log: `gen=${generationId.slice(0, 8)}`, ...(k4GratisMaxSeconds > 15 ? { tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) } : {}) /* KINEO-K4-GRATIS-20S-1711 */, ...(typeof falaAntes2612 !== 'undefined' && falaAntes2612?.reserva ? { reserva: true } : {}) /* VOZ-INGLES-TEMPO-2612 */ }) : null // KINEO-K4-NARRACAO-CABE-0111 — o mesmo voiceover_script da resposta abaixo
     // Reuse the exact measured pace only on the signed short-clip path below.
     if (approvedPace !== null && kling4Fala?.cabe && ritmoFatia16s0612.speed === null) ritmoFatia16s0612.speed = approvedPace
@@ -11035,7 +11059,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // ainda pode devolver 402/409/503 e ainda pode terminar `settled`. O
     // desfecho real e lido pelo finalizador, depois da Response existir.
     { const c = ctxDespacho(); c.claimAction = 'published' }
-    if (typeof comFicha2712 !== 'undefined' && personagemRelatoFinal) ctxDespacho().fotosComFicha2712 = contaDasFotos2712(comFicha2712, response.scene_fal_inputs) // SO-A-FOTO-QUE-VAI-2712 — em todas as contas: é o antes e o depois
+    if (typeof comFicha2712 !== 'undefined' && personagemRelatoFinal) ctxDespacho().fotosComFicha2712 = { ...contaDasFotos2712(comFicha2712, response.scene_fal_inputs), ...(cedo2712.pedidas ? { folhas_cedo: cedo2712 } : {}) } // SO-A-FOTO-QUE-VAI-2712 — em todas as contas: é o antes e o depois
     // KINEO-SOMBRA-DO-ELENCO-2512 — as duas leituras do elenco, só para medir: correm em paralelo por waitUntil, o filme não espera nem lê o resultado. Sem waitUntil, não rodam.
     if (SOMBRA_DO_ELENCO_2512 === 'public' && body.dry_run !== true && !qualidadeHerdada) {
       try {
