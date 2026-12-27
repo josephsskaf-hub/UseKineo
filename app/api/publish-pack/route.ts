@@ -34,7 +34,8 @@ import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { garantirPacote, type FilmeDoPacote } from '@/lib/publishPackServer'
-import type { PacoteDePublicacao } from '@/lib/publishPack'
+import { prepararPacote, type PacoteDePublicacao } from '@/lib/publishPack'
+import { KINEO_CREDIT_LINE } from '@/lib/videoDescription'
 
 export const dynamic = 'force-dynamic'
 // Ver KINEO-DATA-CACHE-2026-09-02: rota so-GET no Next 14.2 nasce com
@@ -112,6 +113,16 @@ export async function GET(req: NextRequest) {
   const { userId, admin, alvo, gratuito } = ctx
   if (!alvo) return resposta(null, null)
   const pack = await garantirPacote(admin, userId, alvo, { escrever: false, isFreePlan: gratuito })
+  // Rascunho efêmero apenas para a Library. Nunca enviar a ideia ou a transcrição,
+  // chamar modelo, persistir texto ou alterar o GET dos consumidores antigos.
+  if (!pack && req.nextUrl.searchParams.get('draft') === 'title' && req.nextUrl.searchParams.get('videoId') === alvo.id) {
+    const title = typeof alvo.title === 'string' ? alvo.title.trim() : ''
+    if (title && title.length <= 100 && !/[\r\n]|https?:\/\/|\S+@\S+/i.test(title)) {
+      return resposta(prepararPacote({
+        ytTitle: title, ytDescription: title + '\n\n#ShortFilm #Shorts', tiktokCaption: title + '\n\n#ShortFilm #AIVideo',
+      }, { creditLine: gratuito ? KINEO_CREDIT_LINE : null }), alvo)
+    }
+  }
   return resposta(pack, alvo)
 }
 
