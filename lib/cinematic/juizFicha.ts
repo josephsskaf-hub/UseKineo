@@ -323,6 +323,8 @@ export interface DepsSemFolha {
   gerarStill: (scenePrompt: string, seed: number, pollWindowMs: number) => Promise<string | null>
   /** o crítico de sempre, sem referência (padrão: chamarCritico) */
   julgar?: (e: EntradaCritico, url: string, timeoutMs: number) => Promise<ChamadaDoCritico>
+  /** OLHO-QUE-ENXERGA-2712 — quem olha a foto, quando a rota diz; ausente = o de sempre */
+  olho?: EntradaCritico['olho']
   agora?: () => number
 }
 
@@ -354,8 +356,8 @@ export async function julgarSemFolha(
     const restante = estado.prazo - agora()
     let julgamento: ChamadaDoCritico | null = null
     if (restante >= STILL_CRITIC_MIN_CHAMADA_MS) {
-      const julgar = deps.julgar ?? ((e, u, timeoutMs) => chamarCritico(e, u, { timeoutMs }))
-      try { julgamento = await julgar({ indice: args.indice, url, mostra: mostraSemFolha(args.visual, args.fichas), fala: args.fala, prompt: args.scenePrompt, seed: args.seed }, url, Math.min(STILL_CRITIC_TIMEOUT_MS, restante)) } catch { julgamento = null }
+      const julgar = deps.julgar ?? ((e, u, timeoutMs) => chamarCritico(e, u, { timeoutMs, ...(e.olho ? { restanteMs: restante } : {}) }))
+      try { julgamento = await julgar({ indice: args.indice, url, mostra: mostraSemFolha(args.visual, args.fichas), fala: args.fala, prompt: args.scenePrompt, seed: args.seed, ...(deps.olho ? { olho: deps.olho } : {}) }, url, Math.min(STILL_CRITIC_TIMEOUT_MS, restante)) } catch { julgamento = null }
     }
     if (julgamento) { r.veredito = julgamento.veredito; r.problemas = julgamento.problemas; r.nota = julgamento.nota; r.custo_usd = Math.round((r.custo_usd + julgamento.custoUsd) * 1e6) / 1e6 }
     const util = julgamento && julgamento.veredito !== 'ERRO' ? { veredito: julgamento.veredito, nota: julgamento.nota } : null

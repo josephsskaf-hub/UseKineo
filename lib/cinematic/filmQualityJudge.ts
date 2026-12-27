@@ -4,6 +4,7 @@ import { decidirSemFolha, mostraSemFolha, JUIZ_FICHA_VERSAO } from '@/lib/cinema
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { fotoComFichaLigada2612, quemNaFoto2612 } from '@/lib/cinematic/figurasDaFoto2612'
 import { generoPeloNome } from '@/lib/cinematic/fichaSemContradicao2412'
+import { comOlho2712 } from '@/lib/cinematic/olhoDoConferente2712'
 
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — approval is attached to the selected URL, never to a scene number.
 export function stillFoiAprovado(relato: RelatoCriticoStill, url: string): boolean {
@@ -23,7 +24,8 @@ export async function julgarStillDoFilme(e: EntradaCritico, d: DepsCritico & {
   const input = d.herdado ? { ...e, mostra: d.herdado.prompt, fala: d.herdado.voiceover } : e
   // KINEO-FOTO-COM-FICHA-2612 — with a reference, the model only describes who is in the picture and the code compares. The reference here may be another scene's frame, drawn on its own: hair and clothes never matched.
   const quem = input.referencia && d.fichas?.length && !d.mesmoRosto && fotoComFichaLigada2612('conferente', d.casa2612 === true) ? quemNaFoto2612(d.fichas, { mostra: input.mostra, fala: input.fala }, null, generoPeloNome) : {}
-  const judged = await criticarStill({ ...quem, ...input, mostra: mostraSemFolha(input.mostra, d.fichas ?? []) }, d)
+  // OLHO-QUE-ENXERGA-2712 — two readers that see better, and a third one when they disagree. The ad's same-face check keeps the usual reader until it is measured.
+  const judged = await criticarStill({ ...quem, ...comOlho2712(d.casa2612 === true, { mesmoRosto: d.mesmoRosto }), ...input, mostra: mostraSemFolha(input.mostra, d.fichas ?? []) }, d)
   const decision = decidirSemFolha(judged.relato)
   Object.assign(judged.relato, { juiz_ficha: JUIZ_FICHA_VERSAO, ficha_reprovada: decision.precisa,
     ficha_motivo: decision.motivo, fal_extra: 0 })

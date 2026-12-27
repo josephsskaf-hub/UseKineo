@@ -123,7 +123,14 @@ export type EntradaCritico = {
   /** KINEO-FOTO-COM-FICHA-2612 — quem deveria estar na foto (quemNaFoto2612, figurasDaFoto2612.ts). Com ele o crítico observa também quando há folha: o pedido não diz quem se espera, pergunta quem aparece, e `ler` compara no
    *  código. Ausente = o pedido de sempre. Este módulo não importa nada: a pergunta e a leitura chegam prontas. */
   quem?: QuemNaFotoDoCritico2612 | null
+  /** OLHO-QUE-ENXERGA-2712 — quem olha a foto no lugar do gpt-4o-mini (olhoDoConferente2712.ts), com a imagem de referência de quem está na cena. Ausente = o de sempre. */
+  olho?: OlhoDoCritico2712 | null
+  folhas?: ReadonlyArray<{ nome: string; url: string; descricao: string }>
 }
+/** OLHO-QUE-ENXERGA-2712 — o que cada leitor viu nesta foto, o tempo e o dólar de cada um, e como se decidiu: 'um_so' e 'nenhum' = quem decidiu foi o conferente de sempre. */
+export type OlhoNoRelato2712 = { como: 'concordam' | 'desempate' | 'sem_tempo' | 'desempate_mudo' | 'um_so' | 'nenhum'; viram: Array<{ leitor: string; viu: string[]; ms: number; usd: number; erro?: string }> }
+/** `resposta` null = os leitores não responderam os dois. `restanteMs` = o que a cena ainda tem de prazo. */
+export type OlhoDoCritico2712 = (e: EntradaCritico, url: string, o: { timeoutMs: number; restanteMs?: number; fetchImpl?: typeof fetch; agora?: () => number }) => Promise<{ resposta: ChamadaDoCritico | null; olho: OlhoNoRelato2712; custoUsd: number }>
 export type FaltaNaFoto2612 = { nome: string; eixos: readonly string[]; visto: string }
 export type QuemNaFotoDoCritico2612 = { pergunta: string; ler: (raw: string, desenhado: boolean) => { faltam: FaltaNaFoto2612[]; coladas: boolean; corpoProprio: boolean; meioLivre: boolean; motivo: string } }
 
@@ -173,7 +180,7 @@ export const MARCA_JUIZ_PERGUNTAS_0311 = 'KINEO-JUIZ-PERGUNTAS-0311'
 const PERGUNTA_DO_OLHAR_2612 = (objeto: string | null): string => 'FIRST look at how the still stands, and start the JSON with these fields: "ground_side":"bottom"|"left"|"right"|"top"|"unclear" (along which edge of the picture the floor, the ground or the surface of the tables is; "unclear" when none is in view or the camera looks straight down), '
   + '"head_from_body":"above"|"left"|"right"|"below"|"none" (where the head of the main person is, seen from their own chest; "none" without a person), "turn_needed":0|90|180 (by how many degrees the WHOLE picture must be turned for the room to stand upright; 0 when only a person is lying down)'
   + (objeto ? `, "object_in_view":true|false (is any ${objeto} visible anywhere in the still, even small, partly hidden or in the background?)` : '') + '.'
-const objetoDoOlhar2612 = (e: Pick<EntradaCritico, 'olhar'>): string | null => (/^[a-z][a-z -]{1,29}$/.test(e.olhar?.objeto ?? '') ? (e.olhar?.objeto as string) : null)
+export const objetoDoOlhar2612 = (e: Pick<EntradaCritico, 'olhar'>): string | null => (/^[a-z][a-z -]{1,29}$/.test(e.olhar?.objeto ?? '') ? (e.olhar?.objeto as string) : null)
 /** O que o crítico viu, além do veredito. `objeto` null = não foi perguntado, ou não respondeu. */
 export type OlharDoCritico2612 = { deitada: boolean; objeto: boolean | null }
 export function lerOlhar2612(raw: string): OlharDoCritico2612 | null {
@@ -202,7 +209,7 @@ export function contextoDoCritico0311(prompt: string | null | undefined): Contex
   return { epoca, semGente: p.includes('No people, no human figures and no faces anywhere in this shot'), estilo, ...(origens0311.length === 1 ? { origem: origens0311[0] } : {}) }
 }
 /** KINEO-CONTA-O-OBJETO-2612 — o contexto da entrada inteira: o do prompt mais o objeto que a história diz ser um só. No filme de teste a fala dizia "um pão", a cesta tinha seis, e o crítico deu 95. */
-const contextoDaEntrada2612 = (e: Pick<EntradaCritico, 'prompt' | 'umSo'>): ContextoCritico0311 => { const c = contextoDoCritico0311(e.prompt), umSo = /^[a-z][a-z -]{1,29}$/.test(e.umSo ?? '') ? e.umSo : null; return umSo ? { ...c, umSo } : c }
+export const contextoDaEntrada2612 = (e: Pick<EntradaCritico, 'prompt' | 'umSo'>): ContextoCritico0311 => { const c = contextoDoCritico0311(e.prompt), umSo = /^[a-z][a-z -]{1,29}$/.test(e.umSo ?? '') ? e.umSo : null; return umSo ? { ...c, umSo } : c }
 /** Os critérios extras (anexados ao texto do pedido). '' = nenhum: o pedido de sempre. */
 export function criteriosDoCritico0311(c: ContextoCritico0311, comReferencia: boolean): string {
   const partes: string[] = []
@@ -296,6 +303,8 @@ export type ChamadaDoCritico = {
   olhar?: OlharDoCritico2612
   /** KINEO-FOTO-COM-FICHA-2612 — quem da história foi trocado nesta foto; só quando alguém foi. */
   faltam?: FaltaNaFoto2612[]
+  /** OLHO-QUE-ENXERGA-2712 — só quando os leitores novos foram chamados. */
+  olho?: OlhoNoRelato2712
 }
 
 /** Custo: pelo `usage` quando veio; senão estimado (imagens × 2.833 + texto/4 de entrada, ~60 de saída). */
@@ -422,10 +431,16 @@ export function lerObservacaoDoCritico(raw: string, ctx: ContextoCritico0311): R
 export async function chamarCritico(
   e: EntradaCritico,
   url: string,
-  opts: { timeoutMs: number; fetchImpl?: typeof fetch; apiKey?: string; agora?: () => number; /** LEITURAS-DE-JANEIRO-2612 — só a sonda da casa */ medir?: unknown },
+  opts: { timeoutMs: number; fetchImpl?: typeof fetch; apiKey?: string; agora?: () => number; /** LEITURAS-DE-JANEIRO-2612 — só a sonda da casa */ medir?: unknown; /** OLHO-QUE-ENXERGA-2712 — o que a cena ainda tem de prazo, e o filme dela; só com ele */ restanteMs?: number; filme?: Pick<FilmeDoCritico, 'semOlho'> },
 ): Promise<ChamadaDoCritico> {
   const agora = opts.agora ?? (() => Date.now())
   const t0 = agora()
+  if (e.olho && (opts.filme?.semOlho ?? 0) < 2) { // OLHO-QUE-ENXERGA-2712 — duas fotos do filme sem a resposta deles: as outras vão direto ao de sempre, sem esperar
+    const visto = await e.olho(e, url, { timeoutMs: opts.timeoutMs, restanteMs: opts.restanteMs, fetchImpl: opts.fetchImpl, agora }); if (visto.resposta) return visto.resposta
+    if (opts.filme) opts.filme.semOlho = (opts.filme.semOlho ?? 0) + 1 // faltou um dos dois: o de sempre, com o prazo dele e o tempo que a cena ainda tem
+    const r = await chamarCritico({ ...e, olho: null }, url, { ...opts, timeoutMs: Math.max(1, Math.min(opts.timeoutMs, (opts.restanteMs ?? opts.timeoutMs) - (agora() - t0))) })
+    return { ...r, custoUsd: arred(r.custoUsd + visto.custoUsd), ms: agora() - t0, olho: visto.olho }
+  }
   const observa = usarCriticoObservador(e) // KINEO-CRITICO-OBSERVA-0911
   const { messages, imagens, caracteres } = observa ? montarPedidoObservado(e, url) : montarPedidoAoCritico(e, url) // KINEO-CRITICO-OBSERVA-0911 — era: montarPedidoAoCritico(e, url)
   const base: ChamadaDoCritico = { veredito: 'ERRO', problemas: [], motivo: '', nota: null, custoUsd: 0, ms: 0, erro: null }
@@ -563,6 +578,7 @@ export type TentativaCritico = { // KINEO-JUIZ-REFAZ-2810
   instrucao: string | null // KINEO-JUIZ-REFAZ-2810
   olhar?: OlharDoCritico2612 // KINEO-FOTOS-QUE-COMBINAM-2612 — o que o crítico viu NESTA foto; só quando perguntado
   faltam?: FaltaNaFoto2612[] // KINEO-FOTO-COM-FICHA-2612 — quem foi trocado NESTA foto
+  olho?: ChamadaDoCritico['olho'] // OLHO-QUE-ENXERGA-2712 — quem olhou ESTA foto, quando não foi o de sempre
 } // KINEO-JUIZ-REFAZ-2810
 /**
  * Qual tentativa segue (índice n): uma APROVADA (a última, que é a mais recente); senão uma foto nova SEM veredito (timeout/erro do
@@ -681,6 +697,7 @@ export type FilmeDoCritico = {
   desligado: boolean
   regeracoesRestantes: number
   relatos: RelatoCriticoStill[]
+  /** OLHO-QUE-ENXERGA-2712 — em quantas fotos deste filme os leitores novos não responderam os dois */ semOlho?: number
 }
 export function novoFilmeDoCritico(modo: ModoCriticoStill, o: { prazo?: number; orcamentoMs?: number; regeracoes?: number /* KINEO-H3-LETREIRO-0611 */ } = {}): FilmeDoCritico {
   return {
@@ -743,15 +760,16 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
     }
     if (filme.desligado) { r.pulado_por = 'disjuntor'; r.motivo = 'crítico desligado no filme depois de erros'; return { url, relato: r } }
     if (restante() < STILL_CRITIC_MIN_CHAMADA_MS) { r.pulado_por = quemLimita(); r.motivo = 'sem tempo para julgar'; return { url, relato: r } }
-    const v1 = await chamarCritico(e, e.url, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora })
+    const v1 = await chamarCritico(e, e.url, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora, ...(e.olho ? { restanteMs: restante(), filme } : {}) })
     r.chamadas = 1
+    if (v1.olho && v1.olho.como !== 'um_so' && v1.olho.como !== 'nenhum') r.modelo = 'dois-leitores-2712' // OLHO-QUE-ENXERGA-2712 — quem são eles, e o que cada um viu, está em `tentativas`
     r.custo_usd = arred(r.custo_usd + v1.custoUsd)
     r.veredito = v1.veredito
     r.problemas = v1.problemas
     r.motivo = v1.motivo
     r.nota = v1.nota
     r.erro = v1.erro
-    r.tentativas.push({ n: 0, origem: 'original', url: e.url, veredito: v1.veredito, problemas: v1.problemas, motivo: v1.motivo, nota: v1.nota, instrucao: null, ...(v1.olhar ? { olhar: v1.olhar } : {}), ...(v1.faltam ? { faltam: v1.faltam } : {}) }) // KINEO-JUIZ-REFAZ-2810
+    r.tentativas.push({ n: 0, origem: 'original', url: e.url, veredito: v1.veredito, problemas: v1.problemas, motivo: v1.motivo, nota: v1.nota, instrucao: null, ...(v1.olhar ? { olhar: v1.olhar } : {}), ...(v1.faltam ? { faltam: v1.faltam } : {}), ...(v1.olho ? { olho: v1.olho } : {}) }) // KINEO-JUIZ-REFAZ-2810
     r.notas.push(v1.nota) // KINEO-JUIZ-REFAZ-2810
     if (v1.veredito === 'ERRO') {
       filme.erros += 1
@@ -794,10 +812,10 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
       if (!urlNova) { r.tentativas.push({ n, origem: 'regerada', url: null, veredito: 'PULADO', problemas: [], motivo: 'foto nova não saiu', nota: null, instrucao: instrucaoN.slice(0, 240) }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — gerador falhou/estourou a janela: não insiste (a 2ª falharia igual e o prazo acabaria)
       r.regeracao_ok = true // KINEO-JUIZ-REFAZ-2810 — ao menos uma foto nova saiu
       if (restante() < STILL_CRITIC_MIN_CHAMADA_MS) { r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: 'PULADO', problemas: [], motivo: 'sem tempo para julgar', nota: null, instrucao: instrucaoN.slice(0, 240) }); r.notas.push(null); break } // KINEO-JUIZ-REFAZ-2810 — foto nova sem 2º veredito: segue (regra de antes), o laço para
-      const vN = await chamarCritico(e, urlNova, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora }) // KINEO-JUIZ-REFAZ-2810 — JULGA DE NOVO, sempre que há tempo
+      const vN = await chamarCritico(e, urlNova, { timeoutMs: Math.min(STILL_CRITIC_TIMEOUT_MS, restante()), fetchImpl: d.fetchImpl, apiKey: d.apiKey, agora, ...(e.olho ? { restanteMs: restante(), filme } : {}) }) // KINEO-JUIZ-REFAZ-2810 — JULGA DE NOVO, sempre que há tempo
       r.chamadas += 1
       r.custo_usd = arred(r.custo_usd + vN.custoUsd)
-      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}), ...(vN.faltam ? { faltam: vN.faltam } : {}) }) // KINEO-JUIZ-REFAZ-2810
+      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}), ...(vN.faltam ? { faltam: vN.faltam } : {}), ...(vN.olho ? { olho: vN.olho } : {}) }) // KINEO-JUIZ-REFAZ-2810
       r.notas.push(vN.nota) // KINEO-JUIZ-REFAZ-2810
       if (vN.veredito === 'ERRO') { filme.erros += 1; if (filme.erros >= STILL_CRITIC_ERROS_PARA_DESLIGAR) filme.desligado = true; break } // KINEO-JUIZ-REFAZ-2810 — crítico caiu na foto nova: ela segue sem veredito (regra de antes) e o laço para
       atual = vN // KINEO-JUIZ-REFAZ-2810
