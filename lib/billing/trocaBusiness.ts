@@ -62,7 +62,7 @@ export function discountRefsOf(
   return [...new Set(ids)]
 }
 
-/** Janela da chave de idempotência da Stripe: dois cliques juntos = uma cobrança; cartão trocado = tenta de novo em 2 min. */
+/** Janela da chave de idempotência da descida: dois cliques juntos = um agendamento. */
 export const BUSINESS_IDEMPOTENCY_WINDOW_MS = 2 * 60 * 1000
 /** Folga de relógio entre o servidor e a Stripe ao conferir que a fatura é DESTA troca. */
 export const BUSINESS_UPGRADE_SKEW_MS = 15 * 60 * 1000
@@ -93,13 +93,12 @@ export function businessUpgradeCredits(from: CheckoutTier, regra: RegraDoCredito
   return Number.isFinite(delta) && delta > 0 ? delta : 0
 }
 
-/** Início da janela de idempotência (ms) — também é o carimbo business_upgrade_at (mesmo pedido = mesmos parâmetros). */
-export function businessWindowStartMs(nowMs: number): number {
-  return Math.floor(nowMs / BUSINESS_IDEMPOTENCY_WINDOW_MS) * BUSINESS_IDEMPOTENCY_WINDOW_MS
-}
-
-export function businessUpgradeIdempotencyKey(subscriptionId: string, itemId: string, from: CheckoutTier, amountMinor: number, nowMs: number): string {
-  return `kineo-troca-business-v1:${subscriptionId}:${itemId}:${from}:${amountMinor}:${Math.floor(nowMs / BUSINESS_IDEMPOTENCY_WINDOW_MS)}`
+/**
+ * TROCA-SOBE-E-DESCE-2612 — `at` = o instante, em segundos, da cobrança que a pessoa confirmou (é também o carimbo business_upgrade_at). A mesma confirmação enviada duas vezes = o mesmo pedido, e uma
+ * cobrança. Cartão trocado = outra prévia, outro instante, outro pedido.
+ */
+export function businessUpgradeIdempotencyKey(subscriptionId: string, itemId: string, from: CheckoutTier, amountMinor: number, at: number): string {
+  return `kineo-troca-business-v2:${subscriptionId}:${itemId}:${from}:${amountMinor}:${at}`
 }
 
 /** Com a janela de 2 min: um Schedule liberado (outra troca no meio) nunca volta como resposta guardada da Stripe. */

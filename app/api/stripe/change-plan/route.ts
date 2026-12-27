@@ -70,7 +70,6 @@ import {
   businessUpgradeGrantKey,
   businessUpgradeIdempotencyKey,
   businessUpgradeMetadata,
-  businessWindowStartMs,
   isOwnBusinessSchedule,
 } from '@/lib/billing/trocaBusiness'
 
@@ -131,7 +130,7 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
-  let body: { tier?: unknown; preview?: unknown; subscription_ref?: unknown; from?: unknown; credits?: unknown; resume?: unknown } = {}
+  let body: { tier?: unknown; preview?: unknown; subscription_ref?: unknown; from?: unknown; credits?: unknown; charge?: unknown; resume?: unknown } = {}
   try { body = await req.json() } catch { /* vazio */ }
   const target = String(body.tier ?? '').toLowerCase() as CheckoutTier
   const wantsBusiness = (target as string) === BUSINESS_TIER // KINEO-TROCA-BUSINESS-2026-10-10
@@ -148,6 +147,7 @@ export async function POST(req: NextRequest) {
     seenRef: typeof body.subscription_ref === 'string' ? body.subscription_ref : null,
     seenFrom: typeof body.from === 'string' ? body.from : null,
     seenCredits: typeof body.credits === 'number' ? body.credits : null,
+    seenCharge: seenChargeOf(body.charge),
     resumeOnly: body.resume === true,
   }
   const recusado = refusedByProfile(profile, pedido)
@@ -177,10 +177,18 @@ export async function POST(req: NextRequest) {
 type SwitchProfile = { plan?: string | null; stripe_subscription_id?: string | null; paypal_subscription_id?: string | null; video_credits?: number | null; credit_rule?: string | null }
 /**
  * TROCA-SOBE-E-DESCE-2612 — `seenRef`, `seenFrom` e `seenCredits` = a assinatura, o plano de antes e os créditos que a tela mostrou quando a pessoa confirmou. Se já não são esses, nada é feito
- * e a tela pede nova confirmação. Vale para o Business também.
+ * e a tela pede nova confirmação. Vale para o Business também. `seenCharge` = a cobrança de hoje que ela mostrou, conferida antes de cobrar (businessSwitch).
  * `resumeOnly` = "aperte de novo": só termina uma troca que a Stripe já fez para este plano nesta assinatura, e nunca pede nada novo a ela.
  */
-type SwitchRequest = { user: { id: string }; target: CheckoutTier; wantsBusiness: boolean; wantsPreview: boolean; seenRef: string | null; seenFrom: string | null; seenCredits: number | null; resumeOnly: boolean }
+type SwitchRequest = { user: { id: string }; target: CheckoutTier; wantsBusiness: boolean; wantsPreview: boolean; seenRef: string | null; seenFrom: string | null; seenCredits: number | null; seenCharge: SeenCharge | null; resumeOnly: boolean }
+/** TROCA-SOBE-E-DESCE-2612 — a cobrança que a prévia mostrou: o valor, a moeda, o fim do período e o instante em que a Stripe fez a conta. A tela a devolve como veio. */
+type SeenCharge = { minor: number; currency: string; period_end: number; at: number }
+/** Por quanto tempo, em segundos, uma cobrança mostrada ainda pode ser confirmada. */
+const CHARGE_SHOWN_FOR_S = 30 * 60
+function seenChargeOf(value: unknown): SeenCharge | null {
+  const c = (value ?? {}) as Partial<SeenCharge>
+  return Number.isInteger(c.minor) && typeof c.currency === 'string' && Number.isInteger(c.period_end) && Number.isInteger(c.at) ? (c as SeenCharge) : null
+}
 const SWITCH_COLUMNS = 'plan, stripe_subscription_id, paypal_subscription_id, video_credits, credit_rule'
 
 /** O que o perfil já decide sozinho, sem a Stripe. null = pode seguir. */
@@ -278,6 +286,7 @@ async function runSwitch(input: SwitchRequest & { subscriptionId: string; profil
       inTrial,
       preview: wantsPreview,
       promised: prometidos,
+      seenCharge: input.seenCharge,
       creditsBefore: Number(profile.video_credits ?? 0),
       planBefore: String(profile.plan ?? ''),
       naConta, // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -447,6 +456,7 @@ async function businessSwitch(input: {
   preview: boolean
   /** TROCA-SOBE-E-DESCE-2612 — os créditos que a tela mostra e confirma: os desta subida e os de uma troca parada, que entram antes dela. */
   promised: number
+  seenCharge: SeenCharge | null
   creditsBefore: number
   planBefore: string
   /** KINEO-CREDITO-POR-SEGUNDO-2612 — a regra da conta: o que a tela promete sai na unidade em que o crédito entra. */
@@ -472,7 +482,14 @@ async function businessSwitch(input: {
     const amountMinor = planSettlementAmountMinor(BUSINESS_TIER, 'monthly', currency, BUSINESS_PRICES.usd)
     const troca = creditosDaTroca(sub, creditosDoPlano(from, regra), creditosDoPlano(BUSINESS_TIER, regra)) // TROCA-SOBE-E-DESCE-2612 — a mesma conta: o que já entrou neste período não entra de novo
     const creditsPending = creditosNaRegra(troca.creditos, regra, input.naConta)
-    const upgradeAt = new Date(businessWindowStartMs(nowMs)).toISOString()
+    // TROCA-SOBE-E-DESCE-2612 — a conta do rateio é a da Stripe num instante (`at`). A prévia a mostra; a confirmação a traz de volta, e aqui ela é refeita no mesmo instante antes de cobrar. Moeda,
+    // período ou valor que não são mais os que a pessoa leu pedem outra confirmação, e nada é cobrado. A cobrança sai nesse mesmo instante: é a mesma, ao centavo.
+    const seen = input.preview ? null : input.seenCharge
+    const nowSec = Math.floor(nowMs / 1000)
+    const at = seen?.at ?? nowSec
+    const confirmAgain = () => NextResponse.json({ error: 'confirm_again' }, { status: 409 })
+    if (!input.preview && (!seen || seen.currency !== currency || seen.period_end !== sub.current_period_end || at > nowSec || nowSec - at > CHARGE_SHOWN_FOR_S)) return confirmAgain()
+    const upgradeAt = new Date(at * 1000).toISOString()
     let productId: string
     try {
       productId = await productIdForTier(BUSINESS_TIER, PLANS.business.name)
@@ -487,36 +504,41 @@ async function businessSwitch(input: {
       discounts: BUSINESS_CLEAR_DISCOUNTS,
     }
     const discountsRemoved = discountRefsOf(sub, item)
-    if (input.preview) {
-      try {
-        const pv = await stripe.invoices.createPreview({
-          customer: customerId ?? undefined,
-          subscription: sub.id,
-          // '' = a prévia não herda desconto da assinatura nem do cliente: o "agora" é o preço cheio do Business.
-          discounts: BUSINESS_CLEAR_DISCOUNTS,
-          subscription_details: { items: [businessItem], proration_behavior: BUSINESS_UPGRADE_PRORATION },
-        })
-        return NextResponse.json({
-          ok: true, preview: true, direction, from: anyTierOfPlan(input.planBefore), to: BUSINESS_TIER, currency, // o plano em que a conta está, que é o que a tela mostra
-          charged_now_minor: Math.max(0, Number(pv.amount_due ?? 0)),
-          monthly_minor: amountMinor,
-          credits_after_payment: input.promised,
-          credits_now: input.creditsBefore,
-        })
-      } catch (e) {
-        return NextResponse.json({ error: 'preview_failed', detail: stripeFailure(e).message }, { status: 502 })
-      }
+    let dueMinor: number
+    try {
+      const pv = await stripe.invoices.createPreview({
+        customer: customerId ?? undefined,
+        subscription: sub.id,
+        // '' = a prévia não herda desconto da assinatura nem do cliente: o "agora" é o preço cheio do Business.
+        discounts: BUSINESS_CLEAR_DISCOUNTS,
+        subscription_details: { items: [businessItem], proration_behavior: BUSINESS_UPGRADE_PRORATION, proration_date: at },
+      })
+      dueMinor = Math.max(0, Number(pv.amount_due ?? 0))
+    } catch (e) {
+      return NextResponse.json({ error: 'preview_failed', detail: stripeFailure(e).message }, { status: 502 })
     }
+    if (input.preview) {
+      return NextResponse.json({
+        ok: true, preview: true, direction, from: anyTierOfPlan(input.planBefore), to: BUSINESS_TIER, currency, // o plano em que a conta está, que é o que a tela mostra
+        charged_now_minor: dueMinor,
+        charge: { minor: dueMinor, currency, period_end: sub.current_period_end, at } satisfies SeenCharge,
+        monthly_minor: amountMinor,
+        credits_after_payment: input.promised,
+        credits_now: input.creditsBefore,
+      })
+    }
+    if (dueMinor !== seen?.minor) return confirmAgain()
     let updated: Stripe.Subscription
     try {
       updated = await stripe.subscriptions.update(sub.id, {
         items: [businessItem],
         proration_behavior: BUSINESS_UPGRADE_PRORATION,
+        proration_date: at,
         payment_behavior: BUSINESS_UPGRADE_PAYMENT_BEHAVIOR,
         discounts: BUSINESS_CLEAR_DISCOUNTS, // Business sem promoção: cupom/código da assinatura sai na subida
         metadata: businessUpgradeMetadata(sub.metadata as Record<string, string>, from, upgradeAt, troca),
         expand: ['latest_invoice'],
-      }, { idempotencyKey: businessUpgradeIdempotencyKey(sub.id, item.id, from, amountMinor, nowMs) })
+      }, { idempotencyKey: businessUpgradeIdempotencyKey(sub.id, item.id, from, amountMinor, at) })
     } catch (e) {
       const f = stripeFailure(e)
       console.error('[change-plan] business upgrade refused by Stripe:', f.code, f.message)
