@@ -20,7 +20,7 @@ export default function ConferenciaReceitaClient() {
       <h2 style={{ fontSize: 15, fontWeight: 800, margin: '0 0 4px' }}>1. O aviso de sem crédito (recarga + barra)</h2>
       <p style={{ fontSize: 12, color: 'var(--muted)', margin: '0 0 4px' }}>
         Esperado: faixa vermelha &quot;House check&quot;, o botão &quot;Add 60 credits — $9&quot; e o link &quot;Need more? Choose your amount&quot;
-        (abre a barra de 60 a 3.700). Clicar no botão volta para o /studio com ?recarga=qa, sem abrir pagamento.
+        (abre a barra de 60 a 3.700). Clicar no botão abre a página de pagamento de verdade: volte sem confirmar o cartão.
       </p>
       <SubscriberUpgradeNudge surface="conferencia_receita" topup idea="Conferência da casa" />
 

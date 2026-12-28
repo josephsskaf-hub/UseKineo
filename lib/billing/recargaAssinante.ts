@@ -113,9 +113,10 @@ export function recargaAssinanteMode(a: { release: RecargaAssinanteRelease; hous
   return 'hide'
 }
 
-/** O checkout pode abrir uma sessão? SÓ com 'public' e assinante elegível. Em 'internal' ninguém compra (nem a casa). */
-export function recargaAssinanteCheckoutAllowed(release: RecargaAssinanteRelease, eligible: boolean): boolean {
-  return release === 'public' && eligible === true
+/** O checkout pode abrir uma sessão? SÓ com 'public', para o assinante elegível e para a casa (lista exata). A casa confere o caminho
+ *  inteiro, igual ao cliente: a página de pagamento abre de verdade e só cobra se um cartão for confirmado. Em 'internal', ninguém. */
+export function recargaAssinanteCheckoutAllowed(release: RecargaAssinanteRelease, eligible: boolean, house = false): boolean {
+  return release === 'public' && (eligible === true || house === true)
 }
 
 /**
@@ -126,6 +127,16 @@ export function recargaAssinanteCheckoutAllowed(release: RecargaAssinanteRelease
  * linka (guardião scripts/test-tela-nova-1011.mjs) — quem vier dali volta ao /studio.
  */
 export const RECARGA_ASSINANTE_BACK_PREFIXES: readonly string[] = ['/studio', '/library', '/account', '/recreate', '/create/', '/generate', '/kids-cartoon', '/images', '/audio', '/animate', '/clips'] // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 · KINEO-RECARGA-TELAS-1211 — o desenho volta para o desenho
+/** COMPRA-DE-CREDITOS-2812 — quem desiste na página de pagamento volta para a MESMA página em que estava (a home, os planos, qualquer
+ *  página do site). Nada é confirmado ali: a confirmação da compra segue por recargaAssinanteBack, nas telas que sabem mostrá-la. */
+export function recargaAssinanteDesiste(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > 2000 || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null
+  let u: URL
+  try { u = new URL(raw, 'https://kineo.invalid') } catch { return null }
+  if (u.origin !== 'https://kineo.invalid' || u.pathname.startsWith('//') || /^\/(?:api|admin|auth|checkout)(?:\/|$)/.test(u.pathname)) return null
+  for (const k of BACK_DROP) u.searchParams.delete(k)
+  return `${u.pathname}${u.searchParams.toString() ? `?${u.searchParams.toString()}` : ''}`
+}
 const BACK_DROP = ['autoanalyze', 'studio', 'create_intent', 'resume', 'session_id', 'success', 'checkout_error', 'recarga', 'pack', 'topup']
 export function recargaAssinanteBack(raw: unknown, idea?: unknown): string {
   const fallback = '/studio'
@@ -170,7 +181,7 @@ export interface RecargaAssinanteOffer {
 export const RECARGA_ASSINANTE_COPY = {
   cta: 'Add {credits} credits — {price}',
   terms: 'One-time payment. Your plan stays the same.',
-  qa: 'Test account: nothing is charged here. A subscriber goes to secure checkout from this button.',
+  qa: 'Test account: this opens the real payment page. Nothing is charged until a card is confirmed.',
   more: 'Need more? Choose your amount',
   paidWaiting: 'Payment received — adding your {credits} credits…',
   paidDone: 'Done — {credits} credits added. Your idea is still here.',

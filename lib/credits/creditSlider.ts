@@ -24,7 +24,10 @@ export const CREDIT_SLIDER_PACK_ID = 'credits_custom'
 export const CREDIT_SLIDER_MIN = RECARGA_ASSINANTE_1111.credits
 export const CREDIT_SLIDER_MAX = 3700
 export const CREDIT_SLIDER_STEP = 10
-export const CREDIT_SLIDER_DEFAULT = 350
+/** COMPRA-DE-CREDITOS-2812 — a janela abre no menor pacote, o do botão: quem paga pouco por mês não encontra um valor alto já marcado. */
+export const CREDIT_SLIDER_DEFAULT = RECARGA_ASSINANTE_1111.credits
+/** Os quatro atalhos da janela, do menor para o maior. O preço de cada um sai da escada. */
+export const CREDIT_SLIDER_ATALHOS = [RECARGA_ASSINANTE_1111.credits, 100, 350, 1000] as const
 
 const RATE_TOP = RECARGA_ASSINANTE_1111.usdMinor / 100 / RECARGA_ASSINANTE_1111.credits // 0,150
 const RATE_FLOOR = 0.135

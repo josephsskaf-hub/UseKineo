@@ -210,7 +210,7 @@ async function suite(S) {
     t(calls.stripe.length === 1 && res.location.includes('checkout.stripe.test'), 'D1 elegível em public: UMA sessão e redirect para a Stripe')
     t(s0?.mode === 'payment' && s0?.line_items?.[0]?.price_data?.currency === 'usd' && s0?.line_items?.[0]?.price_data?.unit_amount === 900, 'D2 pagamento único USD 900')
     t(s0?.metadata?.pack === 'recarga_assinante_1111' && s0?.metadata?.pack_credits === '60' && s0?.metadata?.supabase_user_id === USER.id, 'D3 metadata.pack, 60 créditos da fonte e o dono')
-    t(typeof s0?.expires_at === 'number' && s0.expires_at - Math.floor(Date.now() / 1000) <= 30 * 60 && s0.expires_at - Math.floor(Date.now() / 1000) >= 29 * 60, 'D4 sessão vence em 30 min')
+    t(typeof s0?.expires_at === 'number' && s0.expires_at - Math.floor(Date.now() / 1000) <= 36 * 60 && s0.expires_at - Math.floor(Date.now() / 1000) >= 30 * 60 + 30, 'D4 sessão vence em 30 a 36 min, nunca abaixo do mínimo da Stripe')
     t(s0?.success_url?.includes('/studio?prompt=my+idea&recarga=paid&session_id={CHECKOUT_SESSION_ID}') && !s0?.success_url?.includes('autoanalyze'), 'D5 volta para onde estava, com a ideia, sem autoanalyze')
     t(calls.serverEvents.some((e) => e.name === 'recarga_assinante_checkout_started' && e.userId === USER.id), 'D6 evento de servidor do checkout aberto')
   }
@@ -240,6 +240,30 @@ async function suite(S) {
     t(max.calls.stripe[0]?.params?.line_items?.[0]?.price_data?.unit_amount === 50000, 'D14 barra: o teto 3.700 = US$ 500')
     const btnRich = await runCheckout(P, { profile: rich, url: 'https://www.usekineo.com/api/stripe/checkout?pack=recarga_assinante_1111&back=%2Fstudio' })
     t(btnRich.calls.stripe.length === 1 && btnRich.calls.stripe[0]?.params?.line_items?.[0]?.price_data?.unit_amount === 900, 'D15 botão (sem quantidade) com saldo que paga: abre o checkout de 60 por US$ 9 (KINEO-ASSINANTE-COMPRA-SEMPRE-1211)')
+    // COMPRA-DE-CREDITOS-2812
+    const casa = { user: { id: USER.id, email: HOUSE }, profile: { ...SUB, plan: 'pro', stripe_subscription_id: null, stripe_customer_id: null, email: HOUSE } }
+    const daCasa = await runCheckout(P, { ...casa, url: u('credits=100') })
+    t(daCasa.calls.stripe.length === 1 && daCasa.res.location.includes('checkout.stripe.test') && daCasa.calls.stripe[0]?.params?.line_items?.[0]?.price_data?.unit_amount === 1500, 'D17 a casa abre a página de pagamento de verdade, pelo preço do cliente')
+    const casaInt = await runCheckout(INT, { ...casa, url: u('credits=100') })
+    t(casaInt.calls.stripe.length === 0, "D18 'internal': nem a casa abre sessão")
+    const semConta = await runCheckout(P, { user: { id: USER.id, email: 'josephsskaf@gmail.com.evil.test' }, profile: casa.profile, url: u('credits=100') })
+    t(semConta.calls.stripe.length === 0, 'D19 e-mail parecido com o da casa não compra sem assinatura')
+    const v1 = await runCheckout(P, { profile: rich, url: u('credits=60&from=%2F') })
+    const v2 = await runCheckout(P, { profile: rich, url: u('credits=60&from=%2F') })
+    const igual = (a, b) => a.calls.stripe[0]?.opts?.idempotencyKey === b.calls.stripe[0]?.opts?.idempotencyKey
+    const mesmos = (a, b) => JSON.stringify(a.calls.stripe[0]?.params) === JSON.stringify(b.calls.stripe[0]?.params)
+    t(igual(v1, v2) === mesmos(v1, v2), 'D20 mesma chave só com os mesmos parâmetros (senão a Stripe recusa o segundo clique)')
+    const C0 = loader(P, baseStubs(P, USER, rich, { stripe: [], serverEvents: [], dbReads: [], auth: 0 }), ENV)(FILES.checkout)
+    const ini = 1798440000000 - (1798440000000 % 300000)
+    t([1, 60_000, 299_999].every((ms) => C0.recargaAssinanteExpiresAt(ini + ms) === C0.recargaAssinanteExpiresAt(ini)) && C0.recargaAssinanteExpiresAt(ini + 300_000) > C0.recargaAssinanteExpiresAt(ini), 'D21 a validade não muda entre dois cliques na mesma janela de 5 min')
+    t([0, 150_000, 299_999].every((ms) => C0.recargaAssinanteExpiresAt(ini + ms) * 1000 - (ini + ms) >= 30 * 60_000 + 30_000), 'D22 a validade nunca fica abaixo do mínimo de 30 min')
+    t(v1.calls.stripe[0]?.params?.cancel_url === 'https://www.usekineo.com/' && v1.calls.stripe[0]?.params?.success_url?.startsWith('https://www.usekineo.com/studio'), 'D23 desistiu na home: volta para a home; pagou: vai para a tela que confirma')
+    const outra = await runCheckout(P, { profile: rich, url: u('credits=60&from=%2Fpricing') })
+    t(outra.calls.stripe[0]?.params?.cancel_url === 'https://www.usekineo.com/pricing' && !igual(v1, outra), 'D24 partindo de outra página, outra chave')
+    for (const fora of ['%2F%2Fevil.example', '%2F.%2F%2Fevil.example', '%2F%09%2Fevil.example', '%2Fapi%2Fx']) {
+      const r = await runCheckout(P, { profile: rich, url: u('credits=60&from=' + fora) })
+      t(r.calls.stripe[0]?.params?.cancel_url === 'https://www.usekineo.com/studio', 'D25 volta que não é página do site não passa: ' + fora)
+    }
     for (const saldo of [0, 1, 3, 200]) { const r = await runCheckout(P, { profile: { ...SUB, video_credits: saldo } }); t(r.calls.stripe.length === 1, `D16 assinante com saldo ${saldo} compra o botão`) } // KINEO-ASSINANTE-COMPRA-SEMPRE-1211
   }
   {
@@ -288,6 +312,10 @@ async function suite(S) {
     t(intHouse.res.body.show === true && intHouse.res.body.qa === true, "F6 'internal': a casa vê marcada como conferência")
     const qaGo = await runRoute(INT, { user: { id: USER.id, email: HOUSE }, url: 'https://www.usekineo.com/api/billing/recarga-assinante?go=1&surface=x&back=%2Fstudio' })
     t(qaGo.res.kind === 'redirect' && qaGo.res.location.includes('/studio?recarga=qa') && !qaGo.res.location.includes('/api/stripe/checkout'), 'F7 clique da conferência volta sem ir ao checkout')
+    const casaGo = await runRoute(P, { user: { id: USER.id, email: HOUSE }, profile: { ...SUB, plan: 'pro', stripe_subscription_id: null }, url: 'https://www.usekineo.com/api/billing/recarga-assinante?go=1&surface=x&credits=100&back=%2Fstudio&from=%2F' })
+    t(casaGo.res.location.includes('/api/stripe/checkout?pack=recarga_assinante_1111') && casaGo.res.location.includes('credits=100') && casaGo.res.location.includes('from=%2F') && casaGo.calls.serverEvents.some((e) => e.name === 'recarga_assinante_clicked' && e.metadata.qa === true), 'F7b no ar, a casa segue o caminho do cliente, com o clique marcado')
+    const foraGo = await runRoute(P, { url: 'https://www.usekineo.com/api/billing/recarga-assinante?go=1&surface=x&credits=100&back=%2Fstudio&from=https%3A%2F%2Fevil.example' })
+    t(foraGo.res.location.includes('/api/stripe/checkout?pack=') && !foraGo.res.location.includes('evil'), 'F7c página de fora não segue para o checkout')
     const realGo = await runRoute(P, { url: 'https://www.usekineo.com/api/billing/recarga-assinante?go=1&surface=x&back=%2Fstudio%3Fprompt%3Dhi' })
     t(realGo.res.location.includes('/api/stripe/checkout?pack=recarga_assinante_1111') && realGo.calls.serverEvents.some((e) => e.name === 'recarga_assinante_clicked'), 'F8 clique real: evento de clique e checkout do SKU')
     const off = await runRoute(REL(S, 'off'), { user: { id: USER.id, email: HOUSE } })
@@ -391,7 +419,15 @@ const MUTANTS = [
   ['elegibilidade sem assinatura', 'lib', "if (typeof row.stripe_subscription_id !== 'string' || !row.stripe_subscription_id.trim()) return false", ''],
   ['saldo <= em vez de <', 'lib', 'return balance < minFilmCredits', 'return balance <= minFilmCredits'],
   ['saldo ignorado', 'lib', 'return balance < minFilmCredits', 'return true'],
-  ["'internal' vende", 'lib', "return release === 'public' && eligible === true\n}", "return release !== 'off' && eligible === true\n}"],
+  ["'internal' vende", 'lib', "return release === 'public' && (eligible === true || house === true)\n}", "return release !== 'off' && (eligible === true || house === true)\n}"],
+  ['a casa volta a ser barrada', 'lib', "return release === 'public' && (eligible === true || house === true)\n}", "return release === 'public' && eligible === true\n}"],
+  ['qualquer conta passa por casa', 'checkout', "const house = releaseVisible(user.email, 'internal')", 'const house = true'],
+  ['validade contada do clique', 'checkout', '(Math.floor(nowMs / 1000 / janela) + 1) * janela', 'Math.floor(nowMs / 1000)'],
+  ['validade abaixo do mínimo', 'checkout', '(Math.floor(nowMs / 1000 / janela) + 1) * janela', 'Math.floor(nowMs / 1000 / janela) * janela'],
+  ['chave sem a volta de quem desiste', 'checkout', 'cancel_url: sessionParams.cancel_url, expires_at: sessionParams.expires_at, ', ''],
+  ['desistência perde a página', 'checkout', "recargaAssinanteDesiste(req.nextUrl.searchParams.get('from')) ?? back", 'back'],
+  ['desistência aceita fora', 'lib', "if (u.origin !== 'https://kineo.invalid' || u.pathname.startsWith('//') || /^", "if (/^"],
+  ['rota perde a página', 'route', "if (desiste) checkout.searchParams.set('from', desiste)", ''],
   ['conta de fora em conferência', 'lib', "if (a.house === true) return 'qa'", "if (a.house === true || a.eligible) return 'qa'"],
   ['volta mantém autoanalyze', 'lib', "const BACK_DROP = ['autoanalyze', ", "const BACK_DROP = ["],
   ['volta aceita qualquer página', 'lib', 'if (!okPath) return withIdea(fallback, idea)', ''],
@@ -406,16 +442,17 @@ const MUTANTS = [
   ['rota: botão volta a exigir zerado', 'route', 'const button = qa || subscriber', 'const button = qa || zeroed'],
   ['aviso: botão sempre', 'nudge', '{recarga.button && (', '{(\n'],
   ['checkout sem trava do interruptor', 'checkout', "if (RECARGA_ASSINANTE_1111_RELEASE !== 'public') return refused()", ''],
-  ['checkout sem elegibilidade', 'checkout', 'if (!recargaAssinanteCheckoutAllowed(RECARGA_ASSINANTE_1111_RELEASE, eligible)) return refused()', ''],
+  ['checkout sem elegibilidade', 'checkout', 'if (!recargaAssinanteCheckoutAllowed(RECARGA_ASSINANTE_1111_RELEASE, eligible, house)) return refused()', ''],
   ['checkout em moeda local', 'checkout', "price_data: { currency: 'usd',", "price_data: { currency: (req.nextUrl.searchParams.get('currency') ?? 'usd') as 'usd',"],
-  ['checkout sem validade', 'checkout', 'expires_at: Math.floor(Date.now() / 1000) + RECARGA_ASSINANTE_SESSION_TTL_SECONDS,', ''],
+  ['checkout sem validade', 'checkout', 'expires_at: recargaAssinanteExpiresAt(Date.now()),', ''],
   ['checkout créditos digitados', 'checkout', 'pack_credits: String(credits),', "pack_credits: '61',"],
   ['webhook pelo valor', 'webhook', 'const isRecargaAssinante = packMeta === RECARGA_ASSINANTE_SKU', 'const isRecargaAssinante = amount === 900'],
   ['webhook concede a metadata crua', 'webhook', 'creditsToAdd = normalizeSliderCredits(metaCredits) ?? RECARGA_ASSINANTE_1111.credits // KINEO', 'creditsToAdd = metaCredits // KINEO'],
   ['webhook evento antes da concessão', 'webhook', 'if (isRecargaAssinante) await writeServerEvent({ name: RECARGA_ASSINANTE_EVENTS.paid', 'if (false) await writeServerEvent({ name: RECARGA_ASSINANTE_EVENTS.paid'],
   ['rota mostra a não assinante', 'route', 'const subscriber = recargaAssinanteSubscriber(p)', 'const subscriber = true'],
   ['rota lê em off', 'route', "if (RECARGA_ASSINANTE_1111_RELEASE === 'off') return go ? goBack() : HIDE()", ''],
-  ['conferência vai ao checkout', 'route', "if (qa) return NextResponse.redirect(new URL(recargaAssinanteWithParam(back, 'recarga', 'qa'), req.url), 303)", ''],
+  ["conferência em 'internal' vai ao checkout", 'route', "if (qa && RECARGA_ASSINANTE_1111_RELEASE !== 'public') return NextResponse.redirect(new URL(recargaAssinanteWithParam(back, 'recarga', 'qa'), req.url), 303)", ''],
+  ['no ar, a casa volta sem abrir o pagamento', 'route', "if (qa && RECARGA_ASSINANTE_1111_RELEASE !== 'public') return", 'if (qa) return'],
   ['aviso lê em off', 'nudge', "if (RECARGA_ASSINANTE_1111_RELEASE === 'off') return\n    let alive = true\n    void fetch(", "let alive = true\n    void fetch("],
   ['aviso: troca continua principal', 'nudge', 'style={recarga ? secondary : primary}', 'style={primary}'],
   ['aviso: preço digitado', 'nudge', '{recargaAssinanteFill(RECARGA_ASSINANTE_COPY.cta, { price: recarga.price, credits: recarga.credits })}', 'Add 60 credits — $9'],

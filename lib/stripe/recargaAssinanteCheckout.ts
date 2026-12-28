@@ -14,7 +14,8 @@
 //     (recargaAssinanteSubscriber; decisão do fundador 11/11 "só para assinantes", sem exigir zerado);
 //   · quem não pode (inclusive com a URL na mão, com o interruptor em 'internal' ou 'off') volta para onde estava, SEM
 //     sessão da Stripe e sem evento de falha (não é falha: é recusa);
-//   · a sessão vence em 30 min (o mínimo da Stripe): duas sessões abertas e pagas viram duas recargas pagas — nunca crédito
+//   · a casa (lista exata) abre a mesma página, para conferir; só cobra se um cartão for confirmado;
+//   · a sessão vence em 30 a 36 min (perto do mínimo da Stripe): duas sessões abertas e pagas viram duas recargas pagas — nunca crédito
 //     sem pagamento —, e a janela para isso fica curta (achado da revisão do filme de US$ 1,99, 11/11).
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
@@ -22,6 +23,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { writeServerEvent } from '@/lib/serverEvents'
+import { releaseVisible } from '@/lib/recreate/access'
 import { CREDIT_SLIDER_MAX, CREDIT_SLIDER_MIN, RECARGA_ASSINANTE_1111, normalizeSliderCredits, sliderPriceUsdMinor } from '@/lib/credits/creditSlider'
 import {
   CREDIT_BALANCE_NOTICE_SURFACE,
@@ -32,6 +34,7 @@ import {
   RECARGA_ASSINANTE_VERSION,
   recargaAssinanteBack,
   recargaAssinanteCheckoutAllowed,
+  recargaAssinanteDesiste,
   recargaAssinanteSubscriber,
   recargaAssinanteWithParam,
   type RecargaAssinanteProfile,
@@ -46,8 +49,14 @@ export interface RecargaAssinanteCheckoutDeps {
   oneTimeIdempotencyKey: (parts: Record<string, unknown>) => string
 }
 
-/** Validade da sessão da Stripe: 30 min (o mínimo aceito). */
+/** Validade da sessão da Stripe: 30 min (o mínimo aceito), contados do FIM da janela de 5 min da chave de repetição. */
 export const RECARGA_ASSINANTE_SESSION_TTL_SECONDS = 30 * 60
+/** COMPRA-DE-CREDITOS-2812 — a chave de repetição vale 5 min e a Stripe recusa a mesma chave com parâmetro diferente. Com a validade
+ *  contada do clique, quem abria o pagamento, voltava e comprava de novo recebia erro. Presa à janela, o segundo clique reabre a mesma sessão. */
+export function recargaAssinanteExpiresAt(nowMs: number): number {
+  const janela = 5 * 60
+  return (Math.floor(nowMs / 1000 / janela) + 1) * janela + RECARGA_ASSINANTE_SESSION_TTL_SECONDS + 60
+}
 
 /** GET /api/stripe/checkout?pack=recarga_assinante_1111&back=… → sessão da Stripe (redirect) ou de volta, sem cobrança. */
 export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: RecargaAssinanteCheckoutDeps): Promise<NextResponse> {
@@ -93,7 +102,8 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
   const { data: row, error: rowErr } = await db.from('profiles').select('email, stripe_customer_id, stripe_subscription_id, plan, video_credits').eq('id', user.id).maybeSingle()
   const profile = rowErr ? null : (row as RecargaAssinanteProfile | null)
   const eligible = recargaAssinanteSubscriber(profile) // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 [dono 12/11: "TODOS que são sub podendo comprar"] — botão e barra: todo assinante pago, com qualquer saldo (antes o botão exigia saldo zerado)
-  if (!recargaAssinanteCheckoutAllowed(RECARGA_ASSINANTE_1111_RELEASE, eligible)) return refused()
+  const house = releaseVisible(user.email, 'internal') // a casa = a lista EXATA; confere o mesmo caminho do cliente
+  if (!recargaAssinanteCheckoutAllowed(RECARGA_ASSINANTE_1111_RELEASE, eligible, house)) return refused()
 
   const p = row as { email?: string | null; stripe_customer_id?: string | null } & RecargaAssinanteProfile
   skuContext.plan = typeof p.plan === 'string' ? p.plan : null
@@ -105,8 +115,8 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
     line_items: [{ price_data: { currency: 'usd', product_data: { name: `Kineo — +${credits} credits`, description: `One-time payment: ${credits} credits added to your balance. Your plan stays the same.` }, unit_amount: unitAmount }, quantity: 1 }],
     client_reference_id: user.id,
     success_url: `${appUrl}${recargaAssinanteWithParam(recargaAssinanteWithParam(back, 'recarga', 'paid'), 'session_id', '{CHECKOUT_SESSION_ID}')}`,
-    cancel_url: `${appUrl}${back}`,
-    expires_at: Math.floor(Date.now() / 1000) + RECARGA_ASSINANTE_SESSION_TTL_SECONDS,
+    cancel_url: `${appUrl}${recargaAssinanteDesiste(req.nextUrl.searchParams.get('from')) ?? back}`,
+    expires_at: recargaAssinanteExpiresAt(Date.now()),
     metadata: {
       supabase_user_id: user.id,
       // metadata.pack é o que o webhook lê; pack_credits = o que a pessoa viu (o webhook concede pela fonte única).
@@ -122,7 +132,7 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
   else sessionParams.customer_email = p?.email ?? user.email ?? undefined
 
   // Um clique = no máximo uma sessão (a mesma chave devolve a mesma sessão na mesma janela de 5 min da rota).
-  const key = deps.oneTimeIdempotencyKey({ sku: RECARGA_ASSINANTE_SKU, user_id: user.id, currency: 'usd', unit_amount: unitAmount, credits, contract_version: RECARGA_ASSINANTE_VERSION, success_url: sessionParams.success_url, customer: sessionParams.customer ?? null, ...attribution })
+  const key = deps.oneTimeIdempotencyKey({ sku: RECARGA_ASSINANTE_SKU, user_id: user.id, currency: 'usd', unit_amount: unitAmount, credits, contract_version: RECARGA_ASSINANTE_VERSION, success_url: sessionParams.success_url, cancel_url: sessionParams.cancel_url, expires_at: sessionParams.expires_at, customer: sessionParams.customer ?? null, ...attribution })
   let session: Stripe.Checkout.Session
   try {
     session = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey: key })

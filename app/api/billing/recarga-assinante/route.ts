@@ -5,8 +5,8 @@
 //                                           recarga_assinante_shown. `button` = o botão de 60 (só quem não paga o filme
 //                                           mais barato); a barra ("Need more?") vale para todo assinante que chegou ao aviso;
 //   · GET ?go=1&surface=…&back=[&credits=N] → o clique: re-decide, grava recarga_assinante_clicked e leva ao checkout do SKU
-//                                           (que decide de novo). Conferência da casa grava o clique marcado qa e VOLTA
-//                                           para onde estava, sem cobrar.
+//                                           (que decide de novo). A casa grava o clique marcado qa e segue o MESMO caminho
+//                                           do cliente até a página de pagamento; em 'internal', volta sem abrir nada.
 // Interruptor 'off' = nenhuma leitura, nenhum evento: { show:false } (o clique volta para onde estava).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
@@ -26,6 +26,7 @@ import {
   RECARGA_ASSINANTE_EVENTS,
   RECARGA_ASSINANTE_SKU,
   recargaAssinanteBack,
+  recargaAssinanteDesiste,
   recargaAssinanteEligible,
   recargaAssinanteMode,
   recargaAssinanteSubscriber,
@@ -85,9 +86,11 @@ export async function GET(req: NextRequest) {
     if (rawCredits !== null && credits === null) return goBack()
     if (rawCredits === null && !button) return goBack()
     await writeServerEvent({ name: RECARGA_ASSINANTE_EVENTS.clicked, userId: user.id, path: RECARGA_ASSINANTE_API, metadata: { ...meta, kind: credits === null ? 'button' : 'slider', credits: credits ?? RECARGA_ASSINANTE_1111.credits } })
-    if (qa) return NextResponse.redirect(new URL(recargaAssinanteWithParam(back, 'recarga', 'qa'), req.url), 303)
+    if (qa && RECARGA_ASSINANTE_1111_RELEASE !== 'public') return NextResponse.redirect(new URL(recargaAssinanteWithParam(back, 'recarga', 'qa'), req.url), 303)
     const checkout = new URL(`/api/stripe/checkout?pack=${RECARGA_ASSINANTE_SKU}&intent_campaign=${RECARGA_ASSINANTE_CAMPAIGN}${credits === null ? '' : `&credits=${credits}`}&back=${encodeURIComponent(back)}`, req.url)
     if (surface === CREDIT_BALANCE_NOTICE_SURFACE) checkout.searchParams.set('recarga_entry', surface)
+    const desiste = recargaAssinanteDesiste(req.nextUrl.searchParams.get('from'))
+    if (desiste) checkout.searchParams.set('from', desiste)
     return NextResponse.redirect(checkout, 303)
   }
 

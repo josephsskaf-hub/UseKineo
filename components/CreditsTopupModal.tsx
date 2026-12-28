@@ -33,7 +33,7 @@ import {
 import { useCustoDoFilme } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import {
-  CREDIT_SLIDER_DEFAULT, CREDIT_SLIDER_MAX, CREDIT_SLIDER_MIN, CREDIT_SLIDER_PACK_ID, CREDIT_SLIDER_STEP, sliderCreditsForShortfall, sliderPriceUsdMinor,
+  CREDIT_SLIDER_ATALHOS, CREDIT_SLIDER_DEFAULT, CREDIT_SLIDER_MAX, CREDIT_SLIDER_MIN, CREDIT_SLIDER_PACK_ID, CREDIT_SLIDER_STEP, sliderCreditsForShortfall, sliderPriceUsdMinor,
 } from '@/lib/credits/creditSlider'
 import { CREDIT_BALANCE_NOTICE_SURFACE, RECARGA_ASSINANTE_COPY } from '@/lib/billing/recargaAssinante' // KINEO-RECARGA-ASSINANTE-1111
 
@@ -78,13 +78,18 @@ function CreditsTopupModalVenda({
 }) {
   const custoDoFilme = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612 — quantos filmes a recarga dá é na conta de quem recarrega
   const checkout = useCheckoutLaunch(`credits_topup_modal_${surface}`)
-  const [qaAviso, setQaAviso] = useState(false) // conta da casa: explica no lugar, sem recarregar a tela
   const [recargaGoing, setRecargaGoing] = useState(false) // KINEO-RECARGA-ASSINANTE-1111
   const [currency, setCurrency] = useState<CheckoutCurrency | null>(null)
   const [credits, setCredits] = useState<number | null>(null)
   const [amount, setAmount] = useState(() => surface === `buy_credits_${CREDIT_BALANCE_NOTICE_SURFACE}`
     ? sliderCreditsForShortfall(shortfall)
     : CREDIT_SLIDER_DEFAULT)
+  // COMPRA-DE-CREDITOS-2812 — quem foi ao pagamento e voltou pelo navegador encontra a janela como deixou, com o botão vivo.
+  useEffect(() => {
+    const voltou = () => setRecargaGoing(false)
+    window.addEventListener('pageshow', voltou)
+    return () => window.removeEventListener('pageshow', voltou)
+  }, [])
   const panel = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const reportedOffer = useRef(false)
@@ -211,7 +216,7 @@ function CreditsTopupModalVenda({
             <div data-kineo="credit-slider">
               {recarga && (
                 <div className="credit-topup-packs" role="group" aria-label="Quick amounts">
-                  {[100, 350, 1000, 2000].map((n) => (
+                  {CREDIT_SLIDER_ATALHOS.map((n) => (
                     <button key={n} type="button" aria-pressed={amount === n} disabled={recargaGoing} onClick={() => setAmount(n)}>
                       <b>{n.toLocaleString('en-US')}</b>
                       <span>{currency ? formatCheckoutMoney(currency, sliderPriceUsdMinor(n) ?? 0) : '—'}</span>
@@ -261,24 +266,18 @@ function CreditsTopupModalVenda({
               ) : (
                 <CreditMinutesSummary credits={amount} live />
               )}
-              {recarga?.qa && qaAviso && (
-                <p data-kineo="recarga-assinante-qa" role="status" style={{ margin: '12px 0 0', color: 'var(--text)', fontSize: 14, lineHeight: 1.45, textAlign: 'center' }}>
-                  {RECARGA_ASSINANTE_COPY.qa}
-                </p>
-              )}
               <button
                 type="button"
                 data-kineo={recarga ? 'recarga-assinante-slider-cta' : undefined}
                 disabled={checkout.pending !== null || recargaGoing}
                 onClick={() => {
-                  // KINEO-RECARGA-ASSINANTE-1111 — pela rota da recarga: grava o clique no servidor e leva ao checkout (ou, na
-                  // conferência da casa, volta sem cobrar). Só a quantidade e a volta saem daqui.
-                  if (recarga?.qa) { setQaAviso(true); return }
+                  // KINEO-RECARGA-ASSINANTE-1111 — pela rota da recarga: grava o clique no servidor e leva ao checkout, também na
+                  // conta da casa. Só a quantidade e as duas voltas (pagou / desistiu) saem daqui.
                   if (recarga) {
                     setRecargaGoing(true)
                     // O saldo de antes: na volta, o aviso diz o que entrou mesmo que o crédito chegue primeiro.
                     try { if (credits !== null) window.sessionStorage.setItem('kineo:saldo-antes-da-compra', String(credits)); else window.sessionStorage.removeItem('kineo:saldo-antes-da-compra') } catch { /* sem armazenamento */ }
-                    window.location.href = `${recarga.go}&credits=${amount}&back=${encodeURIComponent(recarga.back)}`
+                    window.location.href = `${recarga.go}&credits=${amount}&back=${encodeURIComponent(recarga.back)}&from=${encodeURIComponent(window.location.pathname + window.location.search)}`
                     return
                   }
                   checkout.launch(CREDIT_SLIDER_PACK_ID, `/api/stripe/checkout?pack=${CREDIT_SLIDER_PACK_ID}&credits=${amount}`, {
