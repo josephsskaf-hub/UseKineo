@@ -15,7 +15,7 @@ const analise = { title: 'The letter', summary: 'A keeper and a letter', niche: 
 /** Uma pessoa no Creator, no meio do mês, com `saldo` créditos sobrando do plano. */
 export const pessoa = (saldo) => { const m = mundo({ conta: { plan: 'basic', video_credits: 150 } }); m.hora.agora = (m.sub.current_period_end - 20 * DIA) * 1000; if (saldo < 150) m.gasta(150 - saldo); return m }
 
-/** Uma tela inteira no endereço dela, com a pessoa dentro (`quem` = a conta; null = visita). `casa(caminho, corpo)` = o que o servidor devolve além da troca e do saldo; o que ela não conhece é 404. */
+/** Uma tela inteira no endereço dela, com a pessoa dentro (`quem` = a conta; null = visita). `casa(caminho, corpo, endereco)` = o que o servidor devolve além da troca e do saldo; o que ela não conhece é 404. */
 export async function tela(m, arquivo, props, url, casa, troca, sessaoDeAntes = [], { quem = 'u1' } = {}) {
   let olha = null
   const fontes = troca ? { [troca[1]]: le(troca[1], troca) } : {}, pedidos = [], idas = [], ouvintes = {}
@@ -35,7 +35,7 @@ export async function tela(m, arquivo, props, url, casa, troca, sessaoDeAntes = 
   G.fetch = async (endereco, init = {}) => {
     const caminho = String(endereco).split('?')[0], corpo = typeof init.body === 'string' ? JSON.parse(init.body) : null, sai = (o, status = 200) => ({ ok: status < 400, status, headers: { get: () => null }, json: async () => copia(o), text: async () => JSON.stringify(o) }), p = m.perfil.plan
     if (caminho === '/api/stripe/change-plan') { const r = init.method === 'POST' ? await m.R.POST({ json: async () => corpo }) : await m.R.GET(); if (corpo) pedidos.push([caminho + (corpo.preview ? '?preview' : ''), corpo]); return sai(r.body, r.status) }
-    pedidos.push([caminho, corpo]); const [resposta, status] = await casa(caminho, corpo) ?? []; if (espera && /\/credits$/.test(caminho)) await espera
+    pedidos.push([caminho, corpo]); const [resposta, status] = await casa(caminho, corpo, String(endereco)) ?? []; if (espera && /\/credits$/.test(caminho)) await espera
     if (resposta) return sai(resposta, status)
     if (caminho === '/api/credits' || caminho === '/api/me/credits') return sai({ credits: m.perfil.video_credits, plan: p, hasPaid: true, isStarter: false, isCreator: p === 'basic', isStudio: p === 'pro', entitlementsResolved: true, entitlementTier: p === 'pro' ? 'studio' : 'creator', filmsDelivered: 4, trialActive: false, seedance15: true, kineo1: false })
     if (caminho === '/api/me/plan') return sai({ plan: p })

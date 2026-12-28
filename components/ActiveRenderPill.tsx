@@ -72,7 +72,7 @@ const DISMISS_KEY = 'kineo_render_pill_dismissed'
 
 type Probe =
   | { state: 'rendering'; renderId: string | null; resumable: boolean; startedAtMs: number; segundos?: number; motor?: string }
-  | { state: 'completed'; videoId: string | null; title: string | null; seriesSeed: string | null }
+  | { state: 'completed'; videoId: string | null; title: string | null; seriesSeed: string | null } & { url?: string; capa?: string }
   // KINEO-RENDER-MORTO-2026-09-01: estado terminal e honesto — o render morreu antes de virar video.
   | { state: 'failed'; message: string; startedAtMs: number }
   | null
@@ -93,8 +93,8 @@ function probeIdentity(probe: Probe): string {
       : `v:${probe.videoId ?? 'unknown'}`
 }
 
-/** FILME-EM-ANDAMENTO-2812 — o que a sonda leu, para a tela de criar desenhar a linha dela. `filme` só troca quando chega outra leitura; `tocar` mede o toque e, com o filme pronto, leva a ele. */
-export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'completed' }>; agora: number; tocar: () => void }
+/** FILME-EM-ANDAMENTO-2812 — o que a sonda leu, para a tela de criar desenhar a linha dela. `filme` só troca quando chega outra leitura; `tocar` mede o toque, que nunca sai da página; `visto` = a pessoa viu o filme ali, e o aviso dele não repete. */
+export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'completed' }>; agora: number; tocar: () => void; visto: () => void }
 
 /** `naCriacao`: em /create/film e /create/cartoon a mesma sonda desenha uma linha dentro da tela, no lugar da pílula flutuante. null = nada a dizer. */
 export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeNaCriacao | null) => ReactNode }) {
@@ -213,6 +213,8 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
                 : typeof data.title === 'string' && data.title.trim()
                   ? data.title.trim()
                   : null,
+            ...(typeof data.video_url === 'string' && data.video_url ? { url: data.video_url } : {}),
+            ...(typeof data.thumbnail_url === 'string' && data.thumbnail_url ? { capa: data.thumbnail_url } : {}),
           }
         }
         // PAREDE-NASCENDO-2512 — o pedido entrou e o servidor ainda prepara o filme: para quem olha, ele já está sendo feito. Sem id: leva à Library, como todo filme no motor.
@@ -287,7 +289,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     renderNaPropriaTela ||
     (probe.state !== 'rendering' && dismissedId != null && dismissedId === identity) ||
     // FILME-EM-ANDAMENTO-2812 — a linha só fala do filme que anda e do que ficou pronto sem a pessoa ver.
-    (naTelaDeCriar && (probe.state === 'failed' || (probe.state === 'completed' && (actor === undefined || jaViu2812(actor, probe.videoId)))))
+    (naTelaDeCriar && (probe.state === 'failed' || (probe.state === 'completed' && (!probe.url || jaViu2812(actor, probe.videoId)))))
 
   useEffect(() => {
     if (hidden || !probe) return
@@ -379,7 +381,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // vozes dizendo a mesma coisa na mesma tela, uma delas com um botao que
   // nao faz nada, e pior do que uma.
   const cliqueMudaDeTela = !mesmaTela(alvo.href, pathname)
-  if (naCriacao && probe.state !== 'failed') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction })}</>
+  if (naCriacao && probe.state !== 'failed') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction, visto: naoRepete })}</>
   if (isRendering && !cliqueMudaDeTela) return null
 
   function handleAction() {
@@ -404,7 +406,6 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     // render na propria tela de destino, mas um push para a rota atual nunca
     // pode sair daqui em nenhum estado.
     if (!cliqueMudaDeTela) return
-    if (naTelaDeCriar) try { localStorage.setItem(DISMISS_KEY, probeIdentity(probe)) } catch { /* sem armazenamento, a linha volta */ } // foi ver o filme: na volta ela não repete
     router.push(alvo.href)
   }
 
@@ -416,6 +417,11 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
       video_id: probe.state === 'completed' ? probe.videoId : null,
       path: pathname ?? null,
     })
+    naoRepete()
+  }
+
+  function naoRepete() {
+    if (!probe) return
     try {
       localStorage.setItem(DISMISS_KEY, probeIdentity(probe))
     } catch {

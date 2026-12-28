@@ -3,7 +3,9 @@
 //   anda:    com id e sem id, nas duas telas: a linha, o toque, a espera por cima da caixa; nada navega, nenhum filme começa, o texto fica;
 //   tempo:   quanto falta: a faixa medida menos os minutos que passaram, contados de quando o filme nasceu;
 //   fotos:   só entra na espera a foto que passou nas duas conferências; a pergunta segue a sonda, sem relógio próprio;
-//   pronto:  a linha muda, e o toque leva ao filme; quem já viu não lê de novo;
+//   pronto:  a linha muda, e o filme passa ali mesmo, com som só para quem pediu; quem já viu não lê de novo;
+//   texto:   ver o filme não custa o que a pessoa escreveu: a ideia, o personagem, o tamanho e a história em revisão;
+//   conta:   trocou a conta nesta aba: a espera fecha, nada da primeira aparece para a segunda, nem a resposta que ainda vinha;
 //   nada:    sem filme, visita, servidor fora, filme que falhou: nada na tela e nenhuma pergunta a mais;
 //   lugar:   o filme some com a pessoa escrevendo: o lugar da linha fica; e o que está em cima cede a altura exata dela;
 //   chave:   em 'off', a tela é a de antes e o servidor não é perguntado; fora da tela de criar a pílula é a de sempre;
@@ -14,36 +16,40 @@ import fs from 'node:fs'
 import { DESENHO, FILMES, GERADOR, le, pessoa, tela } from './test-support/pessoa-na-tela-2712.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 
-const CAIXA = 'components/create/StudioNaMoldura.tsx', TELA = 'components/fluxoA/FilmeNoFluxo.tsx', CARTOON = 'components/fluxoA/CartoonNoFluxo.tsx', LINHA = 'components/fluxoA/FilmeEmAndamento.tsx', REGRA = 'lib/create/filmeEmAndamento2812.ts', PILULA = 'components/ActiveRenderPill.tsx', CSS = 'components/fluxoA/filmeEmAndamento.css', VIVO = 'components/fluxoA/studioVivo.css', TEXTOS = 'lib/ui/fluxoACopy.json'
-const TEXTO = 'A paper boat crosses the city at night', GERACAO = '33333333-3333-4333-8333-333333333333', FILME = '44444444-4444-4444-8444-444444444444', ATIVO = '/api/compose/active', LISTA = '/api/renders/in-flight', FOTOS = '/api/film-preview/first', CAPAS = '/api/film-preview/covers'
+const DESTINO = 'lib/renderPillTarget.ts', PERGUNTAS = 'lib/create/useFilmeEmAndamento2812.ts', CAIXA = 'components/create/StudioNaMoldura.tsx', TELA = 'components/fluxoA/FilmeNoFluxo.tsx', CARTOON = 'components/fluxoA/CartoonNoFluxo.tsx', LINHA = 'components/fluxoA/FilmeEmAndamento.tsx', REGRA = 'lib/create/filmeEmAndamento2812.ts', PILULA = 'components/ActiveRenderPill.tsx', CSS = 'components/fluxoA/filmeEmAndamento.css', VIVO = 'components/fluxoA/studioVivo.css', TEXTOS = 'lib/ui/fluxoACopy.json'
+const TEXTO = 'A paper boat crosses the city at night', GERACAO = '33333333-3333-4333-8333-333333333333', GERACAO_B = '55555555-5555-4555-8555-555555555555', FILME = '44444444-4444-4444-8444-444444444444', ATIVO = '/api/compose/active', LISTA = '/api/renders/in-flight', FOTOS = '/api/film-preview/first', CAPAS = '/api/film-preview/covers'
 const ha = (s) => new Date(Date.now() - s * 1000).toISOString(), foto = (n) => `https://fotos.exemplo.test/${n}.webp`
 const cenasNoMotor = (s = 70, mais = {}) => ({ state: 'rendering', render_id: null, resumable: false, stage: 'ai_scenes', started_at: ha(s), quality: 'cinematic_ai', duration: 15, ...mais }), montagem = (s = 10, mais = {}) => ({ state: 'rendering', render_id: 'r-1', resumable: true, started_at: ha(s), quality: 'cinematic_ai', duration: 15, ...mais })
-const pronto = { state: 'completed', video_id: FILME, video_url: 'https://fotos.exemplo.test/f.mp4', title: 'The paper boat', series_seed: 'The paper boat', completed_at: ha(5), render_id: 'r-1' }
+const pronto = { state: 'completed', video_id: FILME, video_url: 'https://fotos.exemplo.test/f.mp4', thumbnail_url: 'https://fotos.exemplo.test/capa.webp', title: 'The paper boat', series_seed: 'The paper boat', completed_at: ha(5), render_id: 'r-1' }
 const conta = { credits: 0, plan: 'free', hasPaid: false, isStarter: false, isCreator: false, isStudio: false, entitlementsResolved: true, entitlementTier: 'free', filmsDelivered: 0, trialActive: false, seedance15: true, kineo1: false }
 
 /** Uma tela de criar com o servidor neste estado. `srv` muda durante a cena; `sonda()` faz passar os 15 s da pílula. */
-async function criar(ativo, { onde = 'film', quem = 'u1', troca, local = {}, srv = {}, escreve = TEXTO } = {}) {
+async function criar(ativo, { onde = 'film', quem = 'u1', visita = quem === null, troca, local = {}, srv = {}, mais = {}, escreve = TEXTO } = {}) {
   Object.assign(srv, { ativo, nasceu: 70, etapa: 'scenes', fotos: [1, 2, 3].map((cena) => ({ cena, url: foto(cena) })), fora: [], nitida: () => true, ...srv })
-  const casa = async (c, corpo) => {
-    if (c === ATIVO) { if (srv.ativo === 'rede') throw new TypeError('rede'); return typeof srv.ativo === 'number' ? [{ error: 'x' }, srv.ativo] : [srv.ativo] }
-    if (c === LISTA) { await srv.espera; return [srv.lista ?? { films: [{ id: GERACAO, started_at: ha(srv.nasceu), stage: srv.etapa }] }] }
-    if (c === FOTOS) return [{ fotos: srv.fotos, fora: srv.fora }]
+  const casa = async (c, corpo, endereco) => {
+    // a resposta é a de quando perguntaram, mesmo que chegue depois
+    if (c === ATIVO) { const a = srv.ativo; await srv.sonda; if (a === 'rede') throw new TypeError('rede'); return typeof a === 'number' ? [{ error: 'x' }, a] : [a] }
+    if (c === LISTA) { const lista = srv.lista ?? { films: [{ id: GERACAO, started_at: ha(srv.nasceu), stage: srv.etapa }] }; await srv.espera; return [lista] }
+    if (c === FOTOS) return [{ fotos: srv.fotosDe?.[endereco.split('?g=')[1]] ?? srv.fotos, fora: srv.fora }]
     if (c === CAPAS) return srv.capas === 'fora' ? [{ error: 'x' }, 503] : [{ capas: corpo.urls.map((url) => ({ url, nitida: srv.nitida(url) })) }]
-    return c === '/api/credits' || c === '/api/me/credits' ? [conta] : c === '/api/me/plan' ? [{ plan: 'free' }] : c === '/api/kids-venda/status' ? [{ cartoon_plan: false, free_film: false }] : null
+    if (c === '/api/kids-cartoon/story') return [{ script: 'Fynn finds a cold lamp. He breathes on it once, and the whole street wakes up.', caption: '' }]
+    return c === '/api/credits' || c === '/api/me/credits' ? [srv.plano ? { ...conta, credits: 300 } : conta] : c === '/api/me/plan' ? [{ plan: 'free' }] : c === '/api/kids-venda/status' ? [{ cartoon_plan: srv.plano === true, free_film: false }] : null
   }
   const relogios = []; globalThis.setInterval = (f, ms) => { const r = { f, ms, vivo: true }; relogios.push(r); return r }; globalThis.clearInterval = (r) => { if (r) r.vivo = false } // nenhum relógio anda sozinho
   const voltas = [], guardado = { *[Symbol.iterator]() { for (const [k, v] of Object.entries(local)) globalThis.localStorage.setItem(k, v); globalThis.document.addEventListener = (n, f) => { if (n === 'visibilitychange') voltas.push(f) } } } // o que o navegador já guardava, posto antes de a tela abrir
-  const visita = quem === null, chegada = { visitor: visita, confirmedCountry: false, draftId: undefined, duration: undefined, verbatim: false, look: undefined, adjustment: '', text: '', language: 'auto', aspect: '9:16', resumed: false }
+  const chegada = { visitor: visita, confirmedCountry: false, draftId: undefined, duration: undefined, verbatim: false, look: undefined, adjustment: '', text: '', language: 'auto', aspect: '9:16', resumed: false }
   const t = onde === 'film'
     ? await tela(pessoa(150), CAIXA, { entry: chegada, caixaNova: true, fluxoA: true, showFilmStyle: true, showRecreate: false, showClip: false, motor: 'seedance', campanha: 'create_film', ideiaInicial: '' }, '/create/film', casa, troca, guardado, { quem })
-    : await tela(pessoa(150), DESENHO, { fluxoA: true, showRecreate: false, showClip: false, visitante: visita, accountId: quem }, '/create/cartoon', casa, troca, guardado, { quem })
+    : await tela(pessoa(150), DESENHO, { fluxoA: true, showRecreate: false, showClip: false, visitante: visita, accountId: quem, ...mais }, '/create/cartoon', casa, troca, guardado, { quem })
   t.fala(); await t.assenta(8)
   const um = (nome, valor) => t.acha((p) => (valor === undefined ? p[nome] !== undefined : p[nome] === valor))[0], limpo = (no) => (no ? t.texto(no) : null)
   Object.assign(t, {
     srv, campo: () => um('id', 'cx-ideia'), linha: () => um('data-filme'), sala: () => t.acha((p, tipo) => tipo === 'dialog' && p.className === 'fa-espera-aberta')[0], vaga: () => um('data-vaga'),
     /** As partes da linha: o que acontece, quanto falta, o convite. */
     diz: () => { const l = t.linha(); return l ? l.props.children.flat().filter((x) => x?.type && x.type !== 'i').map(limpo) : null },
-    toca: () => t.clica(t.linha(), 'a linha'), quadros: () => t.acha((p, tipo) => tipo === 'img' && String(p.src).startsWith('https://fotos.')).map((n) => n.props.src).filter((s, i, l) => l.indexOf(s) === i),
+    toca: () => t.clica(t.linha(), 'a linha'), filme: () => t.acha((p, tipo) => tipo === 'video' && p.className === 'fa-filme')[0], fecha: async () => { await t.clica(t.acha((p) => p.className === 'fa-volta')[0], 'Back'); t.sala().props.onClose(); await t.assenta() },
+    /** Outra conta (ou ninguém) nesta aba. A tela fica sabendo pelo mesmo lugar de sempre. */
+    entra: async (id) => { t.aba.m('@/components/AccountActorContext').useAccountActor = () => id; t.campo().props.onChange({ target: { value: TEXTO + '!' } }); await t.assenta(8) }, quadros: () => t.acha((p, tipo) => tipo === 'img' && String(p.src).startsWith('https://fotos.')).map((n) => n.props.src).filter((s, i, l) => l.indexOf(s) === i),
     vivos: (ms) => relogios.filter((r) => r.vivo && r.ms === ms).length, relogios, voltaAAba: async () => { for (const f of voltas) f(); await t.assenta(8) }, sonda: async () => { for (const r of relogios.filter((x) => x.vivo && x.ms === 15000)) r.f(); await t.assenta(8) },
     eventos: (nome) => t.aba.log.events.filter(([n]) => n === nome).map(([, m]) => m), perguntas: (c) => t.pedidos.filter(([x]) => x === c).length,
   })
@@ -66,7 +72,7 @@ const cenas = {
       assert.match(dito, nome === 'começando' ? /Keep this tab open until we confirm/ : /we keep making it\. It will be in your Library/, 'antes do aceite, a tela não promete terminar sozinha')
       assert.deepEqual(t.quadros(), [1, 2, 3].map(foto), oque + ': as fotos da história'); parada(t, oque)
       assert.deepEqual(t.eventos('active_render_pill_shown').map((e) => [e.state, e.path]), [['rendering', '/create/' + onde]]); assert.deepEqual(t.eventos('active_render_pill_clicked').map((e) => [e.action, e.same_screen, e.path]), [['wait', true, '/create/' + onde]])
-      await t.clica(t.acha((p) => p.className === 'fa-volta')[0], 'Back'); t.sala().props.onClose(); await t.assenta(); assert.equal(t.sala(), undefined); assert.ok(t.linha()); parada(t, oque + ', de volta')
+      await t.fecha(); assert.equal(t.sala(), undefined); assert.ok(t.linha()); parada(t, oque + ', de volta')
       const linha = telaToda(t).indexOf('fa-andando'); assert.ok(linha > 0 && linha < telaToda(t).indexOf('fa-caixa'), 'acima da caixa')
     }
   },
@@ -88,19 +94,38 @@ const cenas = {
     { const t = await criar(cenasNoMotor(), { troca, srv: { capas: 'fora' } }); await t.toca(); await t.assenta(6); assert.deepEqual(t.quadros(), [], 'sem a conferência, nenhuma foto'); assert.ok(t.sala()); t.srv.capas = undefined; await t.sonda(); assert.equal(t.quadros().length, 3, 'e a próxima leitura pede de novo') }
   },
   pronto: async (troca) => {
-    { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); await t.assenta(6); t.srv.ativo = pronto; await t.sonda()
-      assert.deepEqual(t.diz(), ['Your film is ready', 'Watch it']); const sala = t.texto(t.sala()); assert.match(sala, /Your film is ready.*The paper boat.*Watch it/); assert.doesNotMatch(sala, /min left|we keep making it/); assert.equal(t.quadros().length, 3); parada(t, 'ficou pronto'); assert.equal(t.vivos(15000), 0, 'pronto: ninguém pergunta mais')
-      const ver = t.acha((p) => p.className === 'fa-vai' && t.texto({ props: p }) === 'Watch it')[0]; await t.clica(ver, 'Watch it'); assert.deepEqual(t.aba.log.pushes, ['/history?v=' + FILME]) }
-    const t = await criar(pronto, { troca }); assert.deepEqual(t.diz(), ['Your film is ready', 'Watch it']); assert.equal(t.perguntas(LISTA), 0); await t.toca(); assert.equal(t.sala(), undefined); assert.deepEqual(t.aba.log.pushes, ['/history?v=' + FILME]); assert.equal(t.campo().props.value, TEXTO); assert.deepEqual(t.eventos('active_render_pill_clicked').map((e) => e.action), ['watch'])
-    const local = Object.fromEntries(t.aba.log.local); assert.equal((await criar(pronto, { troca, local })).linha(), undefined, 'foi ver: na volta a linha não repete'); assert.ok((await criar({ ...pronto, video_id: GERACAO }, { troca, local })).linha(), 'outro filme pronto ganha a dele')
+    const passa = (t, sozinho) => { const v = t.filme(); assert.ok(v, 'o filme passa ali mesmo'); assert.deepEqual([v.props.src, v.props.poster, v.props.controls, v.props.controlsList, v.props.playsInline, v.props.autoPlay], [pronto.video_url + '#t=0.1', pronto.thumbnail_url, true, 'nodownload', true, sozinho]); const dito = t.texto(t.sala()); assert.match(dito, /Your film is ready.*The paper boat/); assert.doesNotMatch(dito, /min left|we keep making it/); return v.props }
+    // esperava com as fotos abertas: o filme entra no lugar delas, na capa, sem som de surpresa. Fechou sem ver: a linha continua
+    { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); await t.assenta(6); assert.equal(t.filme(), undefined); t.srv.ativo = pronto; await t.sonda(); assert.deepEqual(t.diz(), ['Your film is ready', 'Watch it']); passa(t, false); parada(t, 'ficou pronto'); assert.equal(t.vivos(15000), 0, 'pronto: ninguém pergunta mais'); await t.fecha(); assert.deepEqual([t.sala(), t.diz()], [undefined, ['Your film is ready', 'Watch it']], 'não viu: o aviso fica') }
+    const t = await criar(pronto, { troca }); assert.deepEqual(t.diz(), ['Your film is ready', 'Watch it']); assert.deepEqual([t.perguntas(LISTA), t.sala()], [0, undefined]); await t.toca(); const v = passa(t, true)
+    // o arquivo que acabou de ficar pronto ainda recusa: tenta de novo, e para
+    const esperou = [], relogio = globalThis.setTimeout; let cargas = 0; globalThis.setTimeout = (f, ms) => { esperou.push(ms); f() }; try { for (let i = 0; i < 6; i++) v.onError({ currentTarget: { isConnected: i !== 3, load: () => { cargas++ } } }) } finally { globalThis.setTimeout = relogio } assert.deepEqual([esperou, cargas], [[2000, 4000, 8000, 16000], 3])
+    v.onPlay(); await t.fecha(); assert.deepEqual([t.sala(), t.linha(), t.vaga()?.props.className], [undefined, undefined, 'fa-andando'], 'viu e fechou: a linha sai, o lugar fica'); parada(t, 'fechou'); assert.deepEqual(t.eventos('active_render_pill_clicked').map((e) => [e.action, e.same_screen]), [['watch', true]], 'viu: não conta como dispensado')
+    const local = Object.fromEntries(t.aba.log.local); assert.equal((await criar(pronto, { troca, local })).linha(), undefined, 'viu: na volta a linha não repete'); assert.equal((await criar({ ...pronto, video_url: '' }, { troca })).linha(), undefined, 'sem o arquivo não há o que tocar'); assert.ok((await criar({ ...pronto, video_id: GERACAO }, { troca, local })).linha(), 'outro filme pronto ganha a dele')
     const visto = await criar(pronto, { troca, local: { 'kineo:first-film-ready-viewed:1012:u1': FILME } }); assert.deepEqual([visto.linha(), visto.eventos('active_render_pill_shown').length], [undefined, 0], 'viu o filme na tela do gerador: nem linha, nem medida de quem viu a linha'); assert.ok((await criar(pronto, { troca, local: { 'kineo:first-film-ready-viewed:1012:outra-conta': FILME } })).linha())
+  },
+  texto: async (troca) => {
+    // o endereço que já escolhe o personagem abre sempre nele, sem a ideia de antes: sair dali custaria o que a pessoa escreveu
+    const escolhas = (t) => [t.campo().props.value, ...t.acha((p) => p['data-cx-chip'] !== undefined).map(t.texto)], monta = () => criar(pronto, { onde: 'cartoon', troca, mais: { personagemInicial: 'fynn' }, srv: { plano: true } }), um = (t, nome, valor) => t.acha((p) => p[nome] === valor)[0]
+    { const t = await monta(); await t.clica(um(t, 'data-cx-chip', 'duracao'), 'o tamanho'); await t.clica(um(t, 'data-kids-duration', '60'), '60 s'); const antes = escolhas(t); assert.ok(antes[0] === TEXTO && antes.includes('60 s') && antes.includes('Fynn'), antes.join(' | ')); await t.toca(); parada(t, 'vendo'); t.filme().props.onPlay(); await t.fecha(); parada(t, 'viu'); assert.deepEqual(escolhas(t), antes, 'a ideia, o personagem e o tamanho') }
+    { const t = await monta(), minha = 'Fynn finds a cold lamp. He breathes on it twice, because the first time he sneezed.'; await t.clica(um(t, 'data-testid', 'fluxo-ideia-segue'), 'escrever a história'); await t.ate(() => um(t, 'data-kids-story', '1'), 'a história para revisar'); t.campo().props.onChange({ target: { value: minha } }); await t.assenta(4); await t.toca(); t.filme().props.onPlay(); await t.fecha(); assert.deepEqual([t.campo().props.value, um(t, 'data-kids-story', '1') !== undefined, t.idas, t.aba.log.pushes, t.perguntas(FILMES)], [minha, true, [], [], 0], 'a história que ela mexeu') }
+  },
+  conta: async (troca) => {
+    const daB = { ativo: cenasNoMotor(20), lista: { films: [{ id: GERACAO_B, started_at: ha(20), stage: 'scenes' }] }, fotosDe: { [GERACAO_B]: [{ cena: 1, url: foto('b1') }] } }
+    { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); await t.assenta(6); assert.equal(t.quadros().length, 3); Object.assign(t.srv, daB); await t.entra('u2'); assert.deepEqual([t.sala(), t.quadros()], [undefined, []], 'a espera da primeira conta fechou'); assert.deepEqual(t.diz(), ['Your film is being made', '3–5 min left', 'See it'], 'a linha é a do filme da segunda')
+      await t.toca(); await t.assenta(6); assert.deepEqual(t.quadros(), [foto('b1')], 'só as fotos do filme dela'); assert.equal(t.vivos(15000), 1, 'a pergunta da primeira parou') }
+    // as respostas que ainda vinham para a primeira conta chegam depois da troca
+    { let solta; const t = await criar(cenasNoMotor(), { troca, srv: { sonda: new Promise((ok) => { solta = ok }) } }); assert.equal(t.linha(), undefined); Object.assign(t.srv, { ativo: { state: 'none' }, sonda: undefined }); await t.entra('u2'); solta(); await t.assenta(8); assert.deepEqual([t.linha(), t.vaga(), t.perguntas(ATIVO)], [undefined, undefined, 2], 'o filme da primeira não é desenhado para a segunda') }
+    { let solta; const t = await criar(cenasNoMotor(), { troca, srv: { espera: new Promise((ok) => { solta = ok }) } }); await t.toca(); Object.assign(t.srv, daB, { espera: undefined }); await t.entra('u2'); await t.toca(); await t.assenta(6); solta(); await t.assenta(8); assert.deepEqual(t.quadros(), [foto('b1')], 'nem as fotos da primeira') }
+    // saiu da conta noutra aba: nada fica, e ninguém pergunta mais
+    { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); const n = t.perguntas(ATIVO); await t.entra(null); assert.deepEqual([t.linha(), t.vaga(), t.sala(), t.vivos(15000), t.perguntas(ATIVO)], [undefined, undefined, undefined, 0, n]) }
   },
   nada: async (troca) => {
     for (const [onde, nome, ativo] of [['film', 'sem filme', { state: 'none' }], ['film', 'servidor sem banco', { state: 'none', degraded: true }], ['film', '500', 500], ['film', 'sessão vencida', 401], ['film', 'sem rede', 'rede'], ['film', 'falhou', { state: 'failed', message: 'x', started_at: ha(60) }], ['cartoon', 'sem filme', { state: 'none' }], ['cartoon', '500', 500]]) {
       const canais = () => process.getActiveResourcesInfo().filter((x) => x === 'MessagePort').length, abertos = canais(), t = await criar(ativo, { onde, troca, local: { kineo_proxima_ideia_v1: JSON.stringify({ seed: 'A kite that remembers', savedAt: Date.now() }) } }), oque = `${onde}, ${nome}`; assert.deepEqual([t.linha(), t.vaga(), t.sala()], [undefined, undefined, undefined], oque); assert.equal(t.acha((p) => /kineo-render-notice/.test(p.className ?? '')).length, 0, oque + ': nem a pílula'); parada(t, oque)
       await t.sonda(); assert.deepEqual([t.perguntas(ATIVO), t.perguntas(LISTA), t.vivos(15000), t.vivos(1000)], [1, 0, 0, 0], oque + ': uma pergunta ao abrir, e só'); assert.equal(canais(), abertos, oque + ': nem fica escutando'); assert.deepEqual(t.aba.log.events.filter(([n]) => /render_pill|next_idea/.test(n)), [], oque + ': nada medido')
     }
-    for (const onde of ['film', 'cartoon']) { const t = await criar(cenasNoMotor(), { onde, quem: null, troca }); assert.deepEqual([t.linha(), t.perguntas(ATIVO), t.relogios.filter((r) => r.ms === 15000).length], [undefined, 0, 0], onde + ': visita não pergunta nada') }
+    for (const [onde, quem] of [['film', null], ['cartoon', null], ['film', 'u1']]) { const t = await criar(cenasNoMotor(), { onde, quem, visita: true, troca }); assert.deepEqual([t.linha(), t.perguntas(ATIVO), t.relogios.filter((r) => r.ms === 15000).length], [undefined, 0, 0], onde + ': visita não pergunta nada') }
   },
   lugar: async (troca) => {
     { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); for (const soluço of [500, 'rede', { state: 'none', degraded: true }]) { t.srv.ativo = soluço; await t.sonda(); assert.ok(t.linha() && t.sala(), 'o servidor falhou uma vez: a linha e a espera ficam'); assert.equal(t.vivos(15000), 1) }
@@ -133,8 +158,11 @@ const cenas = {
 
 const contraprovas = [
   ['o toque leva ao gerador ou à Library', PILULA, '    telaDeCriar: naTelaDeCriar ? pathname : null,\n', '', 'anda'],
-  ['a linha não abre a espera', LINHA, 'if (fazendo) setAberta(true)', '', 'anda'],
+  ['a linha não abre a espera', LINHA, "setAberta(fazendo ? 'espera' : 'filme')", 'void 0', 'anda'],
   ['a espera sem fotos', LINHA, 'geracao={geracao?.id}', 'geracao={undefined}', 'anda'],
+  ['a segunda conta vê as fotos da primeira', LINHA, '<ActiveRenderPill key={conta} ', '<ActiveRenderPill ', 'conta'],
+  ['saiu da conta, e a pergunta continua', LINHA, "=== 'public' && conta ? ", "=== 'public' ? ", 'conta'],
+  ['ver o filme tira a pessoa da página', DESTINO, "if (entrada.telaDeCriar && entrada.state === 'completed')", 'if (false)', 'texto'],
   ['promete terminar sozinho antes do aceite', LINHA, "rodape={filme.segundos ? ", 'rodape={true ? ', 'anda'],
   ['o Cartoon não tem a linha', CARTOON, '        {signedIn && <FilmeEmAndamento />}\n', '', 'anda'],
   ['o Film não tem a linha', TELA, '        {!c.visitor && <FilmeEmAndamento />}\n        {c.proximo &&', '        {c.proximo &&', 'anda'],
@@ -143,17 +171,21 @@ const contraprovas = [
   ['passou do prazo e segue contando', REGRA, 'if (foram >= tarde) return', 'if (false) return', 'tempo'],
   ['conta do começo da montagem', LINHA, 'geracao ? Date.parse(geracao.started_at) : Infinity', 'Infinity', 'tempo'],
   ['diz um número antes de saber', LINHA, 'montando && geracao === undefined ? undefined : falta', 'falta', 'tempo'],
-  ['com dois filmes, pega o errado', LINHA, "lista.filter(g => (g.stage === 'final_cut') === montando).pop() ?? lista.pop() ?? null", 'lista[0] ?? null', 'tempo'],
-  ['mostra foto sem a conferência de segurança', LINHA, 'return fotosNitidas2712(fotos.vistas, conferidas)', 'return [...fotos.vistas]', 'fotos'],
-  ['um relógio próprio', LINHA, "    void le('/api/renders/in-flight')", "    setInterval(() => void le('/api/renders/in-flight'), 5000)\n    void le('/api/renders/in-flight')", 'fotos'],
-  ['a conferência falhou e ninguém pede de novo', LINHA, '      else novas.forEach(u => pedidas.current.delete(u))', '      else void 0', 'fotos'],
-  ['pronto, e o toque não leva ao filme', PILULA, '    router.push(alvo.href)\n  }\n\n  function handleDismiss', '  }\n\n  function handleDismiss', 'pronto'],
-  ['foi ver, voltou, e a linha repete', PILULA, 'if (naTelaDeCriar) try { localStorage.setItem(DISMISS_KEY, probeIdentity(probe)) }', 'if (false) try { localStorage.setItem(DISMISS_KEY, probeIdentity(probe)) }', 'pronto'],
+  ['com dois filmes, pega o errado', PERGUNTAS, "lista.filter(g => (g.stage === 'final_cut') === montando).pop() ?? lista.pop() ?? null", 'lista[0] ?? null', 'tempo'],
+  ['mostra foto sem a conferência de segurança', PERGUNTAS, 'return fotosNitidas2712(fotos.vistas, conferidas)', 'return [...fotos.vistas]', 'fotos'],
+  ['um relógio próprio', PERGUNTAS, "    void le('/api/renders/in-flight')", "    setInterval(() => void le('/api/renders/in-flight'), 5000)\n    void le('/api/renders/in-flight')", 'fotos'],
+  ['a conferência falhou e ninguém pede de novo', PERGUNTAS, '      else novas.forEach(u => pedidas.current.delete(u))', '      else void 0', 'fotos'],
+  ['pronto, e o filme não passa', LINHA, 'src={comPrimeiroQuadro(filme.url)} ', '', 'pronto'],
+  ['o som começa sem ninguém pedir', LINHA, 'autoPlay={toca}', 'autoPlay', 'pronto'],
+  ['o arquivo recusou e ninguém tenta de novo', LINHA, 'if (ms) setTimeout(', 'if (false) setTimeout(', 'pronto'],
+  ['viu, fechou, e a linha repete', LINHA, 'if (viu) f.visto()', '', 'pronto'],
+  ['fechou sem ver, e o aviso some', LINHA, 'if (viu) f.visto()', 'f.visto()', 'pronto'],
+  ['quem viu conta como quem dispensou', PILULA, 'visto: naoRepete', 'visto: handleDismiss', 'pronto'],
+  ['pronto sem arquivo', PILULA, '(!probe.url || jaViu2812(', '(false || jaViu2812(', 'pronto'],
   ['conta de novo o filme que a pessoa já viu', REGRA, "localStorage.getItem(firstFilmReadyKey(conta!)) === filme", 'false', 'pronto'],
   ['o visto de outra conta cala a linha', REGRA, 'localStorage.getItem(firstFilmReadyKey(conta!)) === filme', "Object.values(Object.fromEntries([['x', localStorage.getItem('kineo:first-film-ready-viewed:1012:outra-conta')], ['y', localStorage.getItem(firstFilmReadyKey(conta!))]])).includes(filme)", 'pronto'],
   ['o filme que falhou aparece', PILULA, "(naTelaDeCriar && (probe.state === 'failed' || (", "(naTelaDeCriar && ((", 'nada'],
   ['visita também pergunta (Film)', TELA, '        {!c.visitor && <FilmeEmAndamento />}\n        {c.proximo &&', '        <FilmeEmAndamento />\n        {c.proximo &&', 'nada'],
-  ['visita também pergunta (Cartoon)', CARTOON, '{signedIn && <FilmeEmAndamento />}', '<FilmeEmAndamento />', 'nada'],
   ['sem filme, segue perguntando', PILULA, 'if (suppressed || !visible || !hasActiveRender) return', 'if (suppressed || !visible) return', 'nada'],
   ['sem filme, fica escutando', PILULA, 'if (suppressed || nadaAnda) return', 'if (suppressed) return', 'nada'],
   ['conta como vista a ideia guardada que ninguém viu', PILULA, '    if (naTelaDeCriar) return // a ideia guardada é a que está na caixa\n', '', 'nada'],
@@ -163,7 +195,7 @@ const contraprovas = [
   ['a espera se abre sozinha com o filme seguinte', LINHA, '  useEffect(() => { if (sumiu) setAberta(false) }, [sumiu])\n', '', 'lugar'],
   ['as cartas não cedem a altura', CSS, '.sv-tipos button { height:56px; }', '.sv-tipos button { height:78px; }', 'lugar'],
   ['o baralho do celular não cede', CSS, '--ch:calc(clamp(120px,23svh,210px) - 40px)', '--ch:clamp(120px,23svh,210px)', 'lugar'],
-  ['em off, a linha continua', LINHA, "FILME_NA_CRIACAO_2812 === 'public' ? ", 'true ? ', 'chave'],
+  ['em off, a linha continua', LINHA, "FILME_NA_CRIACAO_2812 === 'public' && ", '', 'chave'],
   ['a pílula das outras telas perde o destino', PILULA, 'telaDeCriar: naTelaDeCriar ? pathname : null', 'telaDeCriar: pathname', 'chave'],
   ['falta uma tradução', TEXTOS, '    "Your film is being made · taking longer": "Je film wordt gemaakt · duurt iets langer",', '', 'linguas'],
 ]
