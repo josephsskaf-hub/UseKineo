@@ -42,7 +42,7 @@ import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EpisodeHandoff, useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
 import { episodeModalVariant, continuationCheckoutHref, selectedEpisodeOffer } from '@/lib/offers/continuationCreditModal'
-import { filmeDeOrigemDoLink } from '@/lib/proximoEpisodioLink'
+import { filmeDeOrigemDoLink, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
 import ShowcaseConsent from '@/components/ShowcaseConsent'
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
@@ -522,8 +522,8 @@ import FirstFilmRedoHint from '@/components/video/FirstFilmRedoHint' // KINEO-RE
 import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — ?kids_cartoon=<personagem> do template /kids-cartoon viaja ao filme (o servidor decide)
 import { contaPagaNaTela } from '@/lib/growth/contaPagaNaTela' // KINEO-DURACAO-COLADA-SALDO-0411 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — "esta conta paga?" não depende de /api/me/plan ter chegado
 import { esquecerIdeiaDaAba } from '@/lib/create/ideiaDaAba2512' // IDEIA-DA-ABA-2512
-import { jaParou, pedidoParou, esquecerPedidoDaCaixa } from '@/lib/create/saidaDaParede2712'
-import type { GuestFilmDraft } from '@/lib/create/publicEditor'
+import { jaParou, pedidoParou, esquecerPedidoDaCaixa, rascunhoDoPedido } from '@/lib/create/saidaDaParede2712'
+import { validEditorFilmDraft, type GuestFilmDraft } from '@/lib/create/publicEditor'
 import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import { NadaAndando } from '@/components/create/CortinaSaida'
 import CortinaSaida from '@/components/create/CortinaSaida' // KINEO-CORTINA-SAIDA-0112 — "Back to Film" depois de 15 s na mesma fase
@@ -2479,6 +2479,7 @@ export default function GenerateClient({
     since: number
     released: boolean
     checking: boolean
+    checkFailed?: boolean
   } | null>(null)
   // sprint-v1v4 #33 — rechecagem do saldo. NUNCA inicia render sozinha: so
   // descobre que o credito voltou e libera o botao. Comecar um render sozinho
@@ -2493,16 +2494,16 @@ export default function GenerateClient({
     setCreditsHeld((s) => (s ? { ...s, checking: true } : s))
     let saldo: number | null = null
     try {
-      const r = await fetch('/api/credits', { cache: 'no-store' })
+      const r = await fetch('/api/credits', { cache: 'no-store', signal: dispatchTimeoutSignal(8000) })
       if (r.ok) {
         const d = await r.json().catch(() => null)
-        if (typeof d?.credits === 'number') saldo = d.credits
+        if (typeof d?.credits === 'number' && Number.isFinite(d.credits)) saldo = d.credits
       }
     } catch { /* rede caida nao pode quebrar a tela de espera */ }
     const voltou = typeof saldo === 'number' && saldo >= alvo.needed
     const esperou = Math.max(0, Math.round((Date.now() - alvo.since) / 1000))
     setCreditsHeld((s) =>
-      s ? { ...s, checking: false, released: voltou || s.released, balance: typeof saldo === 'number' ? saldo : s.balance } : s,
+      s?.since === alvo.since && !s.released ? { ...s, checking: false, checkFailed: saldo === null, released: voltou, balance: saldo ?? s.balance } : s,
     )
     void trackEvent(voltou ? 'credits_held_released' : 'credits_held_recheck', {
       origin: origem,
@@ -3197,6 +3198,7 @@ export default function GenerateClient({
   }
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const watchFilmRef = useRef<(() => void) | null>(null)
   const autoAnalyzeKeyRef = useRef<string | null>(null)
   const seriesLandingKeyRef = useRef<string | null>(null)
   // Push #095 — player retry bookkeeping. attempt counts how many retries
@@ -4493,6 +4495,8 @@ export default function GenerateClient({
       } finally {
         clearTimeout(timeoutId)
         if (!cancelled) setCreditsLoading(false)
+        // A segunda falha também precisa acordar o aviso, mesmo com saldo ainda null.
+        if (!cancelled && isRefresh) setAutoWaitTick(t => t + 1)
       }
     }
     const handleRefresh = () => { void fetchCredits(true) }
@@ -9083,6 +9087,21 @@ export default function GenerateClient({
         ? { duration: 15, aspect: '9:16', language: 'en', dialogue: { engine: aiEngine, duration: 15, aspect: '9:16', language: 'en' } }
         : { duration: segundos, aspect: aspectRequested, language, dialogue: null }), ...(filmLook ? { look: filmLook } : {}) }
   }
+  function voltarComRascunho(texto: string): boolean {
+    if (searchParams?.get('studio') !== '1' || !initialUserId) return false
+    const { origem } = chegadaNaTelaNova(Object.fromEntries(searchParams.entries()))
+    const salvo = phase === 'done' ? null : rascunhoDoPedido(initialUserId, texto)
+    const pedido: GuestFilmDraft = {
+      ...(salvo ?? rascunhoDaqui(texto, duration, scriptMode === 'verbatim', voiceMode === 'characters')),
+      ...(origem ? { origem } : {}),
+      ...(searchParams.get('language_chosen') === '1' ? { linguaEscolhida: true } : {}),
+      ...(hd1080NoFilme(duration, texto) ? { hd1080: true } : {}),
+    }
+    const caixa = rotaDeMudarIdeia(searchParams, '')
+    if (!validEditorFilmDraft(pedido) || !leaveFilmForLibrary(initialUserId, pedido, undefined, caixa.slice('/create/film'.length))) return false
+    window.location.assign(caixa)
+    return true
+  }
   /** SAIDA-DA-PAREDE-2712 — guarda o pedido parado e devolve o endereço da caixa que o abre como estava. Sem onde guardar, o texto vai no endereço, como em "mudar minha ideia". */
   function guardarParaACaixa(texto: string): string {
     const { origem } = chegadaNaTelaNova(Object.fromEntries(searchParams?.entries() ?? [])) // o episódio aberto direto aqui continua ligado ao filme de onde veio
@@ -12405,6 +12424,7 @@ export default function GenerateClient({
     return true
   }
 
+  const [continuationFailed, setContinuationFailed] = useState<string | null>(null)
   function handleContinueSeries(
     seed: string | null | undefined,
     source: SeriesContinuationSource,
@@ -12433,16 +12453,23 @@ export default function GenerateClient({
       // com o motor herdado da que foi desviada para o motor gratis.
       engine: engine ?? null,
     })
-    const href = buildSeriesContinuationHref(seed, source, { engine })
+    const linked = source === 'done_screen' && videoId ? linkDoProximoEpisodio({
+      prompt: nextPrompt, parentVideoId: videoId, aspect: aspectRequested, look: filmLook,
+      engine: motorDoStudio(falUsedRef.current ? falQualityRef.current : quality), duration, language,
+    }) : null
+    const href = linked ?? buildSeriesContinuationHref(seed, source, { engine })
     // KINEO-PROXIMO-EPISODIO-0111 — no botão do topo da tela de pronto, com o filme salvo e o motor herdado (sem o desvio
     // para o motor grátis), o servidor escreve a ideia do episódio seguinte com a FICHA do personagem (nome + espécie +
     // aparência) e devolve o Studio no MESMO motor, duração e língua. A tela só troca depois do link pronto; se o servidor
-    // falhar, o caminho de sempre (abaixo) roda inteiro, byte a byte.
+    // falhar ao editar um roteiro exibido, mantenha o cartão para repetir a consulta.
     if (source === 'done_screen_top' && videoId && !engine) {
+      const editing = Boolean(editionNextStory)
+      if (editing) setContinuationFailed(null)
       void abrirProximoEpisodio({
         surface: 'done_screen_top',
         videoId,
-        fallbackHref: href,
+        fallbackHref: editing ? '' : href,
+        somenteEsteEpisodio: editing,
         language,
         engine: falUsedRef.current ? falQualityRef.current : quality,
         // KINEO-PROXIMO-EPISODIO-0111 (revisão) — o ALVO escolhido, não o MP4 medido (60 s que saiu com 78 s abria em 90 s)
@@ -12459,6 +12486,8 @@ export default function GenerateClient({
           limparMarcasAutoanalyze()
           router.push(href)
         },
+      }).then(destino => {
+        if (editing && !destino) setContinuationFailed(videoId)
       })
       return
     }
@@ -12653,7 +12682,7 @@ export default function GenerateClient({
 
   // BEGIN COMPRA-CLAREZA-2610 script-review
   function handleReviewResultScript(reviewed: string) {
-    if (!reviewed.trim()) return
+    if (!reviewed.trim() || voltarComRascunho(reviewed)) return
     if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return } // KINEO-UM-QUADRO-3011 [revisor] — a cortina do studio=1 travava a tela
     if (reviewed !== prompt) structuredScriptRef.current = null
     setPrompt(reviewed)
@@ -15286,9 +15315,10 @@ export default function GenerateClient({
   }
   const semMotorParaOPedido = showGenericFailure && pedidoSemMotor(error)
   const textoDaPessoa = showGenericFailure ? (ideiaDoPlanoRef.current ?? prompt).trim() : ''
-  // No Studio guiado a caixa de texto mora na tela da ideia: o texto vai junto no endereço, como em "mudar minha ideia".
+  // No Studio guiado, o endereço leva o texto apenas se a aba não puder guardá-lo.
   function voltarAoTexto() {
     void trackEvent('failed_edit_text_clicked', { cause: semMotorParaOPedido ? 'engine_unavailable' : failureCause, repeat_count: sameFailureCount })
+    if (voltarComRascunho(textoDaPessoa)) return
     if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, textoDaPessoa)); return }
     setError(null)
     setPhase('idle')
@@ -15695,6 +15725,7 @@ export default function GenerateClient({
   if (
     searchParams?.get('studio') === '1' &&
     !(phase === 'idle' && editorParent) &&
+    autoanalyzeSaldo === null &&
     (phase === 'idle' || phase === 'analyzing' || phase === 'scripting' ||
       (phase === 'options' && studioAutoFirePendingRef.current)) &&
     !error &&
@@ -15807,16 +15838,14 @@ export default function GenerateClient({
       {filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} title={analysis?.title} onClose={filmReadyReveal.close}
         next={episode2Seed && !showFilmNextSteps ? <FilmDirections episodios={episodiosDoPronto} videoId={publicVideoId} title={episode2Seed}
-          source={finalVideoUrl} surface="delivery" duration={duration} language={language}
+          source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
           engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)}
           onPick={choice => { void trackEvent('film_ready_notice_action', { action: 'next', choice, video_id: publicVideoId }) }} /> : undefined}
         onWatch={() => {
-          const video = videoRef.current
-          if (!video) return
-          video.muted = false
-          void video.play().catch(() => {})
-          requestAnimationFrame(() => { video.scrollIntoView({ block: 'center' }); video.focus() })
-        }}
+          watchFilmRef.current?.()
+          // O diálogo ainda retém o foco até o próximo desenho.
+          requestAnimationFrame(() => videoRef.current?.focus({ preventScroll: true }))
+        }
         onDownload={event => { void handleDownload(event) }}
       />}
       {showFilmEdition && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
@@ -17938,7 +17967,7 @@ export default function GenerateClient({
               type="button"
               // KINEO-PLANO-ANTES-DE-GASTAR-3010 — "Start over" apagava a ideia; agora volta com a ideia da pessoa no campo, para corrigir
               disabled={filmPlanSaving}
-              onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, ideiaDoPlanoRef.current ?? prompt)); return } setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); setCenaAberta(null); planoVistoRef.current = false }}
+              onClick={() => { void trackEvent(PLANO_EVENTOS.edit, { engine: aiEngine, mode }); if (voltarComRascunho(ideiaDoPlanoRef.current ?? prompt)) return; if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, ideiaDoPlanoRef.current ?? prompt)); return } setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); setCenaAberta(null); planoVistoRef.current = false }}
               className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm"
               style={{
                 background: 'rgba(255,255,255,.05)',
@@ -18885,7 +18914,7 @@ export default function GenerateClient({
               <div className="text-sm mb-3" style={{ color: 'var(--muted)' }}>
                 {creditsHeld.released
                   ? `You have ${creditsHeld.balance} credit${creditsHeld.balance === 1 ? '' : 's'} again. Nothing was lost — you can start this video now.`
-                  : creditsHeld.message}
+                  : creditsHeld.checkFailed ? <span role="alert"><UiLabel>Balance unavailable</UiLabel></span> : creditsHeld.message}
               </div>
               {creditsHeld.released ? (
                 <button
@@ -18996,13 +19025,20 @@ export default function GenerateClient({
                 <button
                   onClick={() => {
                     // Import inline para não pesar o bundle de quem nunca vê a trava.
+                    const original = structuredScriptRef.current ?? prompt
+                    const revision = editorRevisionRef.current
+                    const vigente = () => !editorDetachedRef.current && editorRevisionRef.current === revision
                     void import('@/lib/hollywood/router').then(({ sanitizeRealPeople }) => {
-                      const fixed = sanitizeRealPeople(prompt)
-                      if (fixed && fixed !== prompt) {
+                      if (!vigente() || (structuredScriptRef.current ?? prompt) !== original) return
+                      const fixed = sanitizeRealPeople(original)
+                      if (fixed && fixed !== original) {
+                        structuredScriptRef.current = fixed
                         setPrompt(fixed)
                         void trackEvent('real_person_autofix_clicked', {})
                         // O retry sai no próximo tick, já com o prompt corrigido.
-                        setTimeout(() => handleGenerateGuarded(), 60)
+                        setTimeout(() => {
+                          if (vigente() && structuredScriptRef.current === fixed) tentarDeNovoRef.current()
+                        }, 60)
                       }
                     })
                   }}
@@ -19107,7 +19143,7 @@ export default function GenerateClient({
             >
               <div className="done-result-heading" data-cinema-delivery="">
               <div className="kc-delivery">
-              <CinemaHero key={finalVideoUrl} title={analysis?.title?.trim() || 'Your film'}
+              <CinemaHero key={finalVideoUrl} title={analysis?.title?.trim() || 'Your film'} playRef={watchFilmRef}
                 watch={readyLabels?.watch} closeLabel={readyLabels?.close}
                 label={`Film · ${finalVideoSeconds ?? duration}s`} failed={playerFailed}
                 actions={<>
@@ -19288,7 +19324,7 @@ export default function GenerateClient({
               )}
                 {publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
                   <FilmDirections episodios={episodiosDoPronto} key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
-                    source={finalVideoUrl} surface="delivery" duration={duration} language={language}
+                    source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
                     engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
                 )}
               {/* PUSH #25 — make the real export decision explicit. The previous
@@ -19325,7 +19361,7 @@ export default function GenerateClient({
                   <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
                   <button type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
                     onClick={() => { const seed = episode2Seed; if (seed) void handleContinueSeries(seed, 'done_screen_top', publicVideoId, episode2Engine) }}>
-                    {proximoEpisodioEsperando ? ROTULO_ESPERANDO : 'Edit this continuation →'}</button>
+                    {proximoEpisodioEsperando ? ROTULO_ESPERANDO : continuationFailed && continuationFailed === publicVideoId ? 'Try again' : 'Edit this continuation →'}</button>
                 </section>}
                 {showMakeItHd && publicVideoId && <MakeItHdButton videoId={publicVideoId} surface="done_screen_top" />}
                 {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
