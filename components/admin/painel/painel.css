@@ -55,6 +55,16 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 [data-tom=bom] .pn-valor strong { color:var(--bom) } [data-tom=bom] .pn-trilho i { background:var(--bom) }
 [data-tom=ruim] .pn-valor strong { color:var(--ruim) } [data-tom=ruim] .pn-trilho i { background:var(--ruim) }
 [data-tom=pouco] .pn-valor strong { color:var(--soft) } [data-tom=pouco] .pn-trilho i { background:var(--resto) }
+/* ORIGENS-2812: de onde vêm as contas novas, na forma dos motores e mais baixa */
+.pn-origens { margin-top:40px }
+.pn-origens ul { list-style:none; padding:0; margin-top:18px!important }
+.pn-origens .pn-motor { grid-template:"nome nota" auto "fatos fatos" auto "barra barra" auto / minmax(0,1fr) auto }
+.pn-origens .pn-motor+.pn-motor { margin-top:14px }
+.pn-origens li p { color:var(--soft); font-size:13.5px }
+.pn-origens .pn-assinou { color:var(--ink); font-weight:600 }
+.pn-origens .pn-valor strong { min-width:46px; font-size:26px }
+.pn-origens .pn-trilho { height:4px; margin-top:7px }
+.pn-origens .pn-trilho i { background:var(--serie) }
 .pn-bl { background:var(--folha); border-radius:26px; padding:28px 30px; min-width:0; scroll-margin-top:20px }
 .pn h2 { font-size:21px; line-height:1.3; letter-spacing:-.02em; font-weight:700; color:var(--ink) }
 .pn-nota { color:var(--soft); font-size:14px; margin-top:4px!important }
@@ -84,7 +94,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-forte { margin-right:6px; font-style:normal; color:var(--luz) }
 .pn-seis>div { display:flex; flex-direction:column }
 .pn-seis small { min-height:1.45em; line-height:1.45; text-wrap:balance }
-.pn-frente .pn-nota { text-wrap:pretty }
+.pn .pn-nota { text-wrap:pretty }
 .pn-seis .pn-porque { color:var(--ink) }
 .pn-seis .pn-melhor { color:var(--luz); font-weight:700 }
 .pn-seis .pn-mini { margin-top:auto; padding-top:14px; height:66px }

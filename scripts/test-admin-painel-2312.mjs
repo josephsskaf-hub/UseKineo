@@ -124,6 +124,7 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
     ['Vale até 02/01. Ainda sem cliente para medir', '2 pessoas abriram o pagamento depois. No mesmo tempo antes: 1', '1 filme depois dele, nota 8,5. Na semana antes: 6,0'], 'efeito de cada mudança')
   igual([C.ateOndeFoi({ pagamento: true }), C.ateOndeFoi({ filme: true, oferta: true }), C.ateOndeFoi({})], ['Abriu o pagamento, sem filme', 'Viu uma oferta', 'Só criou a conta'], 'até onde foi')
   igual(['bing.com', 'www.bing.com', 'chatgpt.com', 'direct', 'ca.search.yahoo.com', 'ai_assistant_likely'].map(C.nomeDaOrigem), ['Bing', 'Bing', 'ChatGPT', 'Direto', 'Yahoo', 'Outra IA, provável'], 'nome da origem')
+  igual(['claude.ai', 'claude', 'claude_connector', 'generate_in_claude', 'chatgpt_gpt', 'perplexity.ai', 'copilot.microsoft.com', 'claudette.test'].map(C.nomeDaOrigem), ['Claude', 'Claude', 'Claude', 'Claude', 'ChatGPT', 'Outra IA', 'Outra IA', 'claudette.test'], 'Claude tem nome próprio, e os nossos links dentro dele contam para ele')
   const { PAISES_QUE_COMPRAM } = carregar()('lib/admin/painel/paisQueCompra.ts'), { PAISES_FILME_GRATIS } = carregar()('lib/freeFilmPolicy.ts')
   certo([...PAISES_QUE_COMPRAM].every(p => PAISES_FILME_GRATIS.includes(p)) && !PAISES_QUE_COMPRAM.has('BR') && !PAISES_QUE_COMPRAM.has('IN'), 'país que compra cabe na lista do filme grátis')
 }
@@ -189,7 +190,7 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   const lido = {}
   for (const b of BLOCOS) { const r = await pedir(b); igual([r.status, r.body.atrasado, r.headers['Cache-Control']], [200, false, 'private, no-store'], b); lido[b] = puro(r.body.dados) }
   igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, duas: [], ultimaVenda: em(3), vendas7: 1, vendas30: 1, vendas30Antes: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
-  const { semanas, ultimas24h, forcas, ...caminhoLido } = lido.caminho
+  const { semanas, ultimas24h, forcas, origens, ...caminhoLido } = lido.caminho
   // KINEO-SINAIS-2712: as últimas 24 horas e a força de cada sinal saem da mesma leitura
   igual([ultimas24h.contas, ultimas24h.filme, ultimas24h.quis, ultimas24h.pagamento], [0, 0, 0, 0], 'as últimas 24 horas saem da mesma leitura do caminho')
   igual(lido.dias.notas24h, { soma: 6, notas: 1 }, 'a nota das últimas 24 horas sai da mesma leitura dos dias')
@@ -202,6 +203,10 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
   const geral = lido.semanas.gerais.at(-1), somaS = k => lido.semanas.gerais.reduce((t, s) => t + s[k], 0)
   igual([lido.semanas.gerais.length, geral.visitas, geral.filmes, geral.notas, geral.entrou, somaS('filmes'), somaS('notas')], [8, 2, 0, 1, 15, 1, 2], 'semanas: visita sem robô e sem casa, dinheiro sem a casa, hoje e nota automática fora')
   certo(somaS('contas') > 2000, 'semanas: nenhuma conta cortada em mil')
+  // ORIGENS-2812 — as origens somam a mesma semana dos outros blocos: todas as contas, e nelas as de país que compra
+  const somaO = k => origens.reduce((t, o) => t + o[k], 0)
+  igual([somaO('semana'), somaO('antes'), somaO('compra')], [geral.contas, lido.semanas.gerais.at(-2).contas, semanas.at(-1).contas], 'as origens fecham com a semana do primeiro bloco')
+  igual(origens.map(o => [o.nome, o.compra, o.assinaram]), [['Direto', 0, 5], ['Bing', 1, 0], ['ChatGPT', 0, 1], ['Google', 0, 0], ['Claude', 0, 0]], 'origens lidas do banco, sem a casa e com as quatro de sempre')
   igual(lido.pessoas.pessoas.map(p => [p.pais, p.origem, p.nota, p.pagou]), [['Alemanha', 'Bing', 6, false], ['Estados Unidos', 'ChatGPT', 9, true], ['Estados Unidos', 'Direto', null, true]], 'quem chegou por último')
   certo(!/@|email/.test(JSON.stringify(lido)), 'nenhuma resposta leva e-mail')
 
@@ -254,7 +259,7 @@ async function provarMotores(source = (_rel, texto) => texto) {
     [3, true, true], 'motor com nota, mudança da semana e barra de 6 a 10')
   e([linhas[1].includes('data-tom="pouco"') && linhas[1].includes('<small>poucos filmes</small><strong>5,2</strong>') && linhas[1].includes('width:4%') && !linhas[1].includes('pn-dif'), linhas[2].includes('<strong>—</strong>') && linhas[2].includes('sem nota ainda') && !linhas[2].includes('poucos filmes') && !linhas[2].includes('<i')], [true, true], 'poucos filmes na cor apagada, sem nota é traço')
 }
-await provarMotores(); provas += 12
+await provarMotores(); provas += 11
 const DEFEITOS = [
   [CONTAS, "[20, '15 s']", "[30, '15 s']"], [CONTAS, "[75, '60 s']", "[80, '60 s']"], [CONTAS, "nome === '90 s'", 'false'], [CONTAS, 'agora - DIAS_DOS_MOTORES * DIA_MS && ms(f.em) <= agora', 'agora - DIAS_DOS_MOTORES * DIA_MS'], [CONTAS, 'DIAS_DOS_MOTORES = 14', 'DIAS_DOS_MOTORES = 30'],
   [CONTAS, 'POUCOS_FILMES = 5', 'POUCOS_FILMES = 4'], [CONTAS, 'b.filmes - a.filmes || ', ''], [CONTAS, 'o.length % 2 ? o[m] :', 'false ? o[m] :'], [CONTAS, '[...v].sort((a, b) => a - b), m', 'v, m'], [CONTAS, '(f.nota === null ? [] : [f.nota])', '[f.nota ?? 0]'], [CONTAS, 'mudou(media(novas), media(velhas)', 'mudou(media(velhas), media(novas)'],
@@ -270,9 +275,50 @@ for (const [arquivo, de, para] of DEFEITOS) {
 {
   // MOTORES-2812 no lugar do título por dia; a última venda embaixo da barra; um h1 só, escondido
   const tela = ler('components/admin/painel/Painel.tsx'), bloco = tela.slice(tela.indexOf('className="pn-hero"'), tela.indexOf('<HojeNoCelular bloco'))
-  const lugar = ['<h2>Motores</h2>', 'pelo motor que entregou. Meta: nota {META_NOTA}.', '<Motores tamanhos={motores.dados.tamanhos} />', '<Atraso bloco={motores} />', 'className="pn-nums"', 'Vendas nos últimos 7 dias', '<p>{fraseDaUltimaVenda(Date.now(), d)}</p>', '<Atraso bloco={dinheiro} />'].map(x => bloco.indexOf(x))
+  const lugar = ['<h2>Motores</h2>', 'pelo motor que entregou. Meta: nota {META_NOTA}.', '<Motores tamanhos={motores.dados.tamanhos} />', '<Atraso bloco={motores} />', 'className="pn-nums"', 'Vendas nos últimos 7 dias', '<p>{fraseDaUltimaVenda(Date.now(), d)}</p>', '<Atraso bloco={dinheiro} />', '<h2>De onde vêm as contas novas</h2>', 'Todas as contas, de qualquer país. A mesma semana do bloco de cima.', '<Origens linhas={caminho.dados.origens} />', '<Atraso bloco={caminho} />'].map(x => bloco.indexOf(x))
   certo(lugar.every((x, i) => x > (lugar[i - 1] ?? 0)), 'motores à esquerda, vendas à direita: ' + lugar)
   igual([tela.match(/<h1[^>]*>[^<]+/g), /sem venda nova|tituloDasVendas|fraseDasVendas/.test(tela + ler(CONTAS))], [['<h1>Sua entrada venceu', '<h1 className="pn-oculto">Painel da Kineo'], false], 'o título por dia saiu e a página tem o h1 dela')
+}
+
+// ── 3c. ORIGENS-2812 — de onde vêm as contas novas ───────────────────────────────
+const ORIGENS = 'components/admin/painel/Origens.tsx'
+async function provarOrigens(source = (_rel, texto) => texto) {
+  const abrir = carregar({}, {}, source), C = abrir(CONTAS), e = (a, b, nome) => assert.deepEqual(puro(a), b, nome)
+  // AGORA é 30/12 às 22:00: a semana completa vai de 23/12 a 29/12, e a anterior de 16/12 a 22/12
+  let n = 0; const conta = (fonte, dias, hora = '12:00', pais = 'IN', x = {}) => ({ id: 'o' + n++, created_at: em(dias, hora), signup_country: pais, signup_utm_source: fonte, ...x })
+  const vezes = (q, ...a) => Array.from({ length: q }, () => conta(...a)), quadro = (contas, pagos = []) => C.origensDasContas(AGORA, contas, pagos), so = (nome, contas, pagos) => { const o = quadro(contas, pagos).find(l => l.nome === nome); return o && [o.semana, o.antes, o.compra, o.ultimas24h, o.assinaram] }
+  e(quadro([]).map(o => [o.nome, o.semana]), [['ChatGPT', 0], ['Google', 0], ['Bing', 0], ['Claude', 0]], 'as quatro aparecem mesmo zeradas, na ordem de sempre')
+  const chat = [[1, '23:59', 'US'], [1, '23:59'], [7, '00:01'], [8, '23:59', 'US'], [14, '00:01'], [15, '23:59'], [0, '01:00'], [0, '02:00'], [40]].map(a => conta('chatgpt.com', ...a))
+  e(so('ChatGPT', chat, [{ user_id: chat[8].id, created_at: em(39) }, { user_id: 'de-antes', created_at: em(2) }]), [3, 2, 1, 4, 1], 'semana, anterior, país que compra, últimas 24 horas pelo relógio e quem assinou')
+  e([so('Bing', [conta(null, 2, '12:00', 'US', { signup_referrer: 'https://www.bing.com/' })]), so('Google', [conta(null, 2, '12:00', 'US', { utm_source: 'google' })]), so('Direto', [conta(null, 2)])], [[1, 0, 1, 0, 0], [1, 0, 1, 0, 0], [1, 0, 0, 0, 0]], 'a origem é a mesma regra de quem chegou por último')
+  const fontes = [['tiktok', 9], ['reddit', 8], ['yahoo.com', 7], ['taaft', 6], ['facebook', 3], ['perplexity.ai', 2]].flatMap(([f, q]) => vezes(q, f, 3, '12:00', 'US'))
+  const cheio = quadro([...fontes, ...vezes(4, 'facebook', 10), ...vezes(5, 'claude_connector', 3)])
+  e(cheio.map(o => [o.nome, o.semana]), [['TikTok', 9], ['Reddit', 8], ['Yahoo', 7], ['TAAFT', 6], ['Claude', 5], ['ChatGPT', 0], ['Google', 0], ['Bing', 0], ['Outras', 5]], 'maior primeiro, oito linhas, e o que sobra vira Outras no fim')
+  e([cheio.at(-1).antes, cheio.at(-1).compra], [4, 5], 'Outras soma tudo o que sobrou')
+  e(quadro([conta('instagram', 60), conta('tiktok', 0)]).map(o => o.nome), ['TikTok', 'ChatGPT', 'Google', 'Bing', 'Claude'], 'origem sem conta nas duas semanas nem hoje não ocupa linha')
+  e(quadro([...vezes(2, 'yahoo.com', 3), ...vezes(2, 'reddit', 3), conta('yahoo.com', 9)]).slice(0, 2).map(o => o.nome), ['Yahoo', 'Reddit'], 'empate se decide pela semana anterior')
+
+  // a leitura: todas as contas de clientes, não só as de país que compra
+  const m = mundo(), paga = m.conta(3, 'IN', { signup_utm_source: 'chatgpt' }); m.conta(3, 'US', { signup_utm_source: 'chatgpt' }); m.conta(3, 'US', { signup_utm_source: 'chatgpt', email: CASA }); m.pagar(paga, 2)
+  const lida = (await abrir(LEITURA).lerCaminho(banco(m.t).db, AGORA)).origens[0]
+  e([lida.nome, lida.semana, lida.compra, lida.assinaram], ['ChatGPT', 2, 1, 1], 'origens lidas de todas as contas, sem a casa')
+
+  // a tela
+  const tela = {}
+  new Function('exports', 'require', ts.transpileModule(source(ORIGENS, ler(ORIGENS)), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(tela, () => jsx)
+  const linhas = renderToStaticMarkup(React.createElement(tela.default, { linhas: [{ nome: 'ChatGPT', semana: 1200, antes: 900, compra: 80, ultimas24h: 33, assinaram: 5 }, { nome: 'Bing', semana: 300, antes: 310, compra: 9, ultimas24h: 0, assinaram: 0 }, { nome: 'Claude', semana: 0, antes: 0, compra: 0, ultimas24h: 0, assinaram: 0 }] })).split('<li').slice(1)
+  e([linhas.length, linhas[0].includes('<b>ChatGPT</b>') && linhas[0].includes('<span>semana anterior: 900</span><span>80 de país que compra</span><span>últimas 24 h: 33</span><span class="pn-assinou">assinaram: 5</span></p>') && linhas[0].includes('pn-sobe') && linhas[0].includes('▲ 300</em><strong>1.200</strong>') && linhas[0].includes('width:100%')], [3, true], 'a linha inteira, com assinaram no fim')
+  e([linhas[1].includes('pn-desce') && linhas[1].includes('▼ 10') && linhas[1].includes('width:25%') && !linhas[1].includes('assinaram'), linhas[2].includes('>igual</em><strong>0</strong>') && linhas[2].includes('width:0%')], [true, true], 'queda, barra pelo tamanho, assinaram some no zero')
+}
+await provarOrigens(); provas += 10
+for (const [arquivo, de, para] of [
+  [CONTAS, "[/(^|_)claude([._]|$)/, 'Claude'],", "[/^claude(\\.|$)/, 'Claude'],"], [CONTAS, 'limitesDasSemanas(agora, 2), pagou', 'limitesDasSemanas(agora + DIA_MS, 2), pagou'], [CONTAS, '{ l.semana++; if (paisQueCompra(c.signup_country)) l.compra++ }', '{ l.semana++; l.compra++ }'],
+  [CONTAS, 'if (em >= agora - DIA_MS && em <= agora) l.ultimas24h++', 'if (em >= inicioDoDia(agora)) l.ultimas24h++'], [CONTAS, 'if (pagou.has(c.id)) l.assinaram++', 'l.assinaram = pagou.size'], [CONTAS, "['ChatGPT', 'Google', 'Bing', 'Claude']", "['ChatGPT', 'Google', 'Bing']"], [CONTAS, 'LINHAS_DE_ORIGEM = 8', 'LINHAS_DE_ORIGEM = 9'],
+  [CONTAS, ' && l.semana + l.antes + l.ultimas24h > 0)', ')'], [CONTAS, "antes: soma('antes')", "antes: soma('semana')"], [CONTAS, 'b.semana - a.semana || b.antes - a.antes', 'b.semana - a.semana'], [CONTAS, 'legacyUtmSource: c.utm_source, referrer: c.signup_referrer }))), em', 'legacyUtmSource: null, referrer: c.signup_referrer }))), em'],
+  [LEITURA, 'origensDasContas(agora, todas, pagos)', 'origensDasContas(agora, contas, pagos)'], [ORIGENS, '{l.assinaram > 0 && ', '{'], [ORIGENS, '100 * l.semana / maior', 'l.semana'], [ORIGENS, 'const dif = l.semana - l.antes', 'const dif = l.antes - l.semana'],
+]) {
+  assert.equal(ler(arquivo).split(de).length, 2, 'âncora: ' + de)
+  await assert.rejects(provarOrigens((rel, texto) => (rel === arquivo ? texto.replace(de, () => para) : texto)), assert.AssertionError, 'contraprova: ' + de); provas++
 }
 
 // ── 4. montagem: nada do admin antigo se perde ────────────────────────────────

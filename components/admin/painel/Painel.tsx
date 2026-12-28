@@ -13,6 +13,7 @@ import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
 import PrimeiroPago from './PrimeiroPago'
 import Sinais from './Sinais'
 import Motores from './Motores'
+import Origens from './Origens'
 import { montarSinais, oQueVem } from '@/lib/admin/painel/sinais2712'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
 import { QUALITY_REFUNDS_2712 } from '@/lib/qualityRefunds2712'
@@ -246,6 +247,12 @@ export default function Painel() {
             {d && <p>{fraseDaUltimaVenda(Date.now(), d)}</p>}
           </div>
           <Atraso bloco={dinheiro} />
+          <div className="pn-origens" aria-busy={!caminho.dados?.origens && !caminho.falhou}>
+            <h2>De onde vêm as contas novas</h2>
+            <p className="pn-nota">Todas as contas, de qualquer país. A mesma semana do bloco de cima. Assinaram: contas dos últimos 90 dias.</p>
+            {caminho.dados?.origens ? <Origens linhas={caminho.dados.origens} /> : !caminho.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={320} /></div>}
+            <Atraso bloco={caminho} />
+          </div>
         </div>
       </section>
 

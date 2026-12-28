@@ -19,7 +19,7 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, caminhoDas24h, COMECOU_FILME, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
+  caminhoDaCompra, caminhoDas24h, COMECOU_FILME, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, origensDasContas, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type TamanhoDoFilme, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
@@ -158,12 +158,13 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
 }
 
 export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promise<Caminho> {
-  const contas = ultimasContas(await lerContas(db, agora), Infinity), ids = contas.map(c => c.id)
+  const todas = await lerContas(db, agora), contas = ultimasContas(todas, Infinity), ids = contas.map(c => c.id)
   const [filmes, eventos, pagos, pedidos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, desdeQuando(agora)), vendasNovas(db), pedidosDeFilme(db, ids, desdeQuando(agora))])
   const passos = [...eventos, ...pedidos]
   return {
     ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, passos, pagos),
     ultimas24h: caminhoDas24h(agora, contas, filmes, passos, pagos), forcas: forcaDosSinais(contas, filmes, passos, pagos),
+    origens: origensDasContas(agora, todas, pagos),
   }
 }
 

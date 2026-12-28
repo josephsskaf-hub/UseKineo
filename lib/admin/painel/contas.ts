@@ -84,7 +84,7 @@ export function passosPorConta(ids: Iterable<string>, filmes: Filme[], eventos: 
 }
 
 export type Periodo = { contas: number; filme: number; oferta: number; pagamento: number; depoisDaOferta: number; pagou: number }
-export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[]; ultimas24h?: Semana; forcas?: Forcas }
+export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[]; ultimas24h?: Semana; forcas?: Forcas; origens?: OrigemDasContas[] }
 
 /** Contas novas de país que compra, nos últimos 30 dias e nos 30 anteriores. */
 export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Caminho {
@@ -361,9 +361,10 @@ export function tomDaNota({ nota, comNota }: Pick<LinhaDoMotor, 'nota' | 'comNot
 }
 
 // ── Visitas ───────────────────────────────────────────────────────────────────
+// Os nossos links dentro do ChatGPT e do Claude gravam o nome com "_" (chatgpt_gpt, claude_connector): contam para eles.
 const ORIGENS: [RegExp, string][] = [
-  [/^direct$/, 'Direto'], [/^(chatgpt|openai)(\.|$)/, 'ChatGPT'], [new RegExp(`^${AI_ASSISTANT_LIKELY_SOURCE}$`), 'Outra IA, provável'],
-  [/^gemini$/, 'Gemini'], [/^(claude|perplexity|copilot|grok)(\.|$)/, 'Outra IA'], [/(^|\.)bing(\.|$)/, 'Bing'], [/^google$/, 'Google'], [/^duckduckgo(\.|$)/, 'DuckDuckGo'],
+  [/^direct$/, 'Direto'], [/^(chatgpt|openai)([._]|$)/, 'ChatGPT'], [/(^|_)claude([._]|$)/, 'Claude'], [new RegExp(`^${AI_ASSISTANT_LIKELY_SOURCE}$`), 'Outra IA, provável'],
+  [/^gemini$/, 'Gemini'], [/^(perplexity|copilot|grok)(\.|$)/, 'Outra IA'], [/(^|\.)bing(\.|$)/, 'Bing'], [/^google$/, 'Google'], [/^duckduckgo(\.|$)/, 'DuckDuckGo'],
   [/(^|\.)yahoo\./, 'Yahoo'], [/(^|\.)brave\./, 'Brave'], [/^taaft$/, 'TAAFT'], [/^(gmail|google-keep)$/, 'Gmail'], [/email/, 'E-mail nosso'],
   [/^facebook$/, 'Facebook'], [/^(instagram|ig)$/, 'Instagram'], [/^tiktok$/, 'TikTok'], [/^youtube$/, 'YouTube'], [/^reddit$/, 'Reddit'],
   [/^affiliate$/, 'Afiliado'], [/^seo$/, 'Páginas de busca'],
@@ -396,6 +397,32 @@ export function visitasDeQuemCompra(pousos: Pouso[], fim: number, quantos = 6): 
   const maiores = (m: Map<string, number>) => [...m].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome)).slice(0, quantos)
   const robo = [...suspeitas].filter(([, s]) => s.n >= 50 && s.semOrigem >= s.n * 0.8).sort((a, b) => b[1].n - a[1].n)[0]
   return { total, ultimas24h, origens: maiores(origens), paises: maiores(paises), robos: robo ? { nome: robo[0], n: robo[1].n } : null }
+}
+
+// ── De onde vêm as contas novas ───────────────────────────────────────────────
+/** ORIGENS-2812 — contas de qualquer país. `semana` e `antes` são as duas últimas semanas completas, as mesmas do primeiro bloco da tela; `compra`: as da semana que são de país que compra; `assinaram`: de todas as contas recebidas. */
+export type OrigemDasContas = { nome: string; semana: number; antes: number; compra: number; ultimas24h: number; assinaram: number }
+/** Aparecem sempre, mesmo zeradas. */
+const ORIGENS_FIXAS = ['ChatGPT', 'Google', 'Bing', 'Claude']
+const LINHAS_DE_ORIGEM = 8
+
+export function origensDasContas(agora: number, contas: Conta[], pagos: Pagamento[]): OrigemDasContas[] {
+  const [antes, semana] = limitesDasSemanas(agora, 2), pagou = new Set(pagos.map(p => p.user_id))
+  const linhas = new Map<string, OrigemDasContas>()
+  const linha = (nome: string) => { const l = linhas.get(nome) ?? { nome, semana: 0, antes: 0, compra: 0, ultimas24h: 0, assinaram: 0 }; linhas.set(nome, l); return l }
+  const fixas = ORIGENS_FIXAS.map(linha)
+  for (const c of contas) {
+    const l = linha(nomeDaOrigem(acquisitionSource({ utmSource: c.signup_utm_source, legacyUtmSource: c.utm_source, referrer: c.signup_referrer }))), em = ms(c.created_at)
+    if (em >= semana.de && em < semana.ate) { l.semana++; if (paisQueCompra(c.signup_country)) l.compra++ }
+    if (em >= antes.de && em < antes.ate) l.antes++
+    if (em >= agora - DIA_MS && em <= agora) l.ultimas24h++
+    if (pagou.has(c.id)) l.assinaram++
+  }
+  const maior = (a: OrigemDasContas, b: OrigemDasContas) => b.semana - a.semana || b.antes - a.antes || b.ultimas24h - a.ultimas24h
+  const demais = [...linhas.values()].filter(l => !fixas.includes(l) && l.semana + l.antes + l.ultimas24h > 0).sort((a, b) => maior(a, b) || a.nome.localeCompare(b.nome))
+  const cabem = LINHAS_DE_ORIGEM - fixas.length, resto = demais.slice(cabem), lista = [...fixas, ...demais.slice(0, cabem)].sort(maior)
+  const soma = (k: Exclude<keyof OrigemDasContas, 'nome'>) => resto.reduce((t, l) => t + l[k], 0)
+  return resto.length ? [...lista, { nome: 'Outras', semana: soma('semana'), antes: soma('antes'), compra: soma('compra'), ultimas24h: soma('ultimas24h'), assinaram: soma('assinaram') }] : lista
 }
 
 // ── Quem chegou por último ────────────────────────────────────────────────────
