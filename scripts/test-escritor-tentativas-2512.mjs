@@ -89,7 +89,7 @@ async function suite(muda) {
   // ── 4. a marca não fala no lugar do bicho: a 2ª chamada diz o porquê
   const ROOMBA = 'The Roomba keeps bumping into a sleepy cat, 3D cartoon', roomba = resposta('roomba', ['Another obstacle in my cleaning path.', "Oops! Sorry, didn't see you.", 'I will try a new route now.', 'Hope your nap is fine again!']), gato = resposta('sleepy cat', ['That machine hit my tail again this morning.', 'Can a cat not sleep in this house?', 'Go clean the kitchen and leave me alone.', 'Fine. I will sleep on top of you.'])
   const g = await escreve(ROOMBA, [roomba, gato]); sim(g, 2); assert.match(g.script, /^HOOK: \[Pexels: Cat, a sleepy /); assert.match(g.ultimo(1), /"roomba" is a brand or a proper name in the idea.*Choose another character/)
-  nao(await escreve(ROOMBA, [roomba]), 'papel_de_nome', 2); const R = L('@/lib/create/dialogoIndisponivel.ts').razaoDaTela2412; assert.deepEqual([R('papel_de_nome'), R('papel'), R('fala_infantil')], ['known', 'adult', 'retry'])
+  nao(await escreve(ROOMBA, [roomba]), 'papel_de_nome', 2); const R = L('@/lib/create/dialogoIndisponivel.ts').razaoDaTela2412; assert.deepEqual([R('papel_de_nome'), R('papel'), R('fala_infantil')], ['crowd', 'adult', 'retry'])
 
   // ── 5. o filhote que o modelo chama de criança: vale o que a ideia diz; com criança na ideia, vale o modelo
   const urso = (q) => resposta('bear cub', ['Where is my phone? I need it right now!', "I can't find it anywhere. This is bad.", 'Oh, there it is! I found my phone!', "I'm so happy! I won't lose it again."], { quem_fala: q })

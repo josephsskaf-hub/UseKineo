@@ -8,10 +8,10 @@ export function razaoDaTela2412(motivo: string | null | undefined): RazaoDaTela2
     case 'lingua': return 'language'
     case 'estilo': return 'style'
     case 'menor': return 'minor'
-    case 'figura': case 'pessoa_unica': case 'nome_de_gente': case 'conhecida': case 'papel_de_nome': return 'known'
+    case 'figura': case 'pessoa_unica': case 'nome_de_gente': case 'conhecida': return 'known'
     case 'sem_adulto': case 'papel': case 'nome_inventado': return 'adult'
     case 'nao_humano': return 'animal'
-    case 'muitos': return 'crowd'
+    case 'muitos': case 'papel_de_nome': return 'crowd' // PAPEL-DE-NOME-2812: quase sempre são dois personagens de desenho que a pessoa inventou; "Try someone you made up" confundia
     case 'sem_falas': return 'lines'
     case 'sem_descricao': return 'describe'
     case 'longo': return 'long'
