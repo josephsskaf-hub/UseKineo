@@ -35,7 +35,7 @@ import {
 import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { corteNaFalaLongoVale2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
-import { planejarNaTrocaDeCena2812 } from '@/lib/cinematic/blocoNaTroca2812' // BLOCO-NA-TROCA-DE-CENA-2812
+import { BLOCO_NA_TROCA_DE_CENA_2812, planejarNaTrocaDeCena2812 } from '@/lib/cinematic/blocoNaTroca2812' // BLOCO-NA-TROCA-DE-CENA-2812
 import { parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
 import { cortesDeMenorErro2612 } from '@/lib/cinematic/corteNaFala2612' // PARTE-DO-AUTOR-2612
 import { semFecho2612 } from '@/lib/cinematic/enquadramento2612' // PARTE-DO-AUTOR-2612
@@ -1081,10 +1081,15 @@ export function montarBlocosOmni0612(args: {
     const tempos = falado0912
       ? falado0912.planos.map((pl) => ({ start: pl.start, end: pl.end })) // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o segundo em que a frase começa a ser dita
       : daParte2612 ? comPisoDeDois2612(planosExpandidos.map((g) => g.peso), porPeso2612, duracao) : porPeso2612 // PARTE-DO-AUTOR-2612
+    // BLOCO-NA-TROCA-DE-CENA-2812 — a divisão original também pode separar duas frases da cena.
+    const abertura = medido2612?.blocos[b].planos[0]
+    const repeteFoto = BLOCO_NA_TROCA_DE_CENA_2812 === 'public' && abertura && !args.manualShots &&
+      (abertura.ordem ?? 0) > 0 && (medido2612?.naTroca || (!args.privatePair && !refs.length &&
+        !!cenasValidas[abertura.cena]?.stillUrl && blocos[b - 1]?.planosCurtos[0]?.cenaIndice === abertura.cena))
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
       // PARTE-DO-AUTOR-2612 — de qual parte do autor é este plano
       const ordem = 'ordem' in g && typeof g.ordem === 'number' ? g.ordem : 0, partes = cenasValidas[g.indice]?.partes, qual = qualParte2612(partes, ordem), fora = (daParte2612 || !!medido2612?.naTroca /* BLOCO-NA-TROCA-DE-CENA-2812 — a virada foi posta no começo desta parte: aberto pela foto da cena, que mostra a parte anterior, o bloco repetia a ação que acabou de passar */) && qual > 0
-        || (idx === 0 && !args.manualShots && !!medido2612?.naTroca && (falado0912?.planos[0]?.ordem ?? 0) > 0) // na prosa também: o bloco que abre na 2ª frase da cena abria com a foto que já abriu o bloco da 1ª
+        || (idx === 0 && repeteFoto)
       vistas2612.add(`${g.indice}:${qual}`); if (partes?.[ordem]?.olhar) aMais2612++
       const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}) }
       // Keep review from reintroducing a gesture on the corrected shot.
