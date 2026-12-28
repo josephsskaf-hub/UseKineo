@@ -1,0 +1,46 @@
+execucao 52197875296 · tipos success · montagem success
+
+## RESUMO
+total 12 · verdes 11 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-admin-painel-2312.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-admin-painel-2312.mjs
+    }
+  },
+  expected: {
+    agora: {
+      contas: 2,
+      filme: 2,
+      oferta: 1,
+      pagamento: 1,
+      depoisDaOferta: 1,
+      pagou: 1
+    },
+    antes: {
+      contas: 1,
+      filme: 0,
+      oferta: 0,
+      pagamento: 0,
+      depoisDaOferta: 0,
+      pagou: 1
+    }
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
