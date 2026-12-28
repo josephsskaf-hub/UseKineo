@@ -52,6 +52,7 @@ function loadCatalogo() {
     cache[rel] = mod
     new Function('require', 'module', 'exports', js)((s) => {
       if (s.startsWith('./')) return compile(path.posix.join(path.posix.dirname(rel), s.slice(2)) + '.ts')
+      if (s === '@/lib/contentPolicy/sexualContent') return compile('lib/contentPolicy/sexualContent.ts')
       throw new Error('import inesperado ' + s)
     }, mod, mod.exports)
     return mod.exports

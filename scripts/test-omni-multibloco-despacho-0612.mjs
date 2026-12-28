@@ -68,12 +68,12 @@ checa('B1 extrairReferenciasMultiBloco0612 exclui reprovadas, limita a 2 e limpa
   refsLimpas[1].descricao === 'Thomas Vance' &&
   !refsLimpas.some((r) => r.descricao === 'Elon Musk' || r.descricao === 'Reprovado'))
 
-// (C) Despacho paralelo 30 s (2 blocos), 45 s (3 blocos) e 60 s (4 blocos) com 2 folhas limpas
+// (C) Despacho paralelo 30 s (2 blocos), 45 s (3 blocos) e 60 s (4 blocos) com 2 folhas limpas, de quem está em cada bloco (FOTO-SO-ONDE-APARECE-2812)
 for (const [dur, esperadoBlocos, segEsperados] of [[30, 2, '15,15'], [45, 3, '15,15,15'], [60, 4, '15,15,15,15']]) {
   const enviados = []
   const r = await M.despacharOmniMultiBloco0612({
     casaExata: true, ehStandard: true, estrelaAtiva: false, segundosAlvo: dur, aspecto: '9:16',
-    cenas: cenasBase, narracaoCompleta: cenasBase.map((c) => c.voiceover).join(' '), referencias: refsLimpas,
+    cenas: cenasBase, narracaoCompleta: cenasBase.map((c) => c.voiceover).join(' '), referencias: [{ ...refsLimpas[0], descricao: 'Clara Mercer' }, refsLimpas[1]],
     submit: async (entrada, model) => {
       enviados.push({ entrada, model })
       return { requestId: `req-${dur}-${enviados.length}`, model, submittedAt: '2026-12-06T00:00:00Z' }

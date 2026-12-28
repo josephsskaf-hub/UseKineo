@@ -148,7 +148,7 @@ function formasDoNucleo0312(p: PersonagemDaFicha): string[] {
 // um "he" ou qualquer dúvida mantém a ficha. Só o inglês, que é a língua destas construções; nas outras nada muda.
 export const NOME_NAO_E_PRESENCA_2812: boolean = true // false = letra por letra o de antes
 const POSSE_2812_RE = /^(?:['’]s(?![\p{L}])|['’](?=\s))/u
-const ASSUNTO_2812_RE = /(?<![\p{L}])(?:named|called|nicknamed|(?:link|connect|trac|point|belong|tie|tied|lead|led)\p{L}*(?:\s+(?!to\b)[\p{L}'’-]+){0,4}\s+to|(?:evidence|case|charges?|proof|clues?|warrants?)\s+(?:against|on|about)|about|registered to|owned by)\s+(?:(?:an?|the)\s+[\p{L}-]+\s+(?:named|called)\s+)?(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?$/iu
+const ASSUNTO_2812_RE = /(?<![\p{L}])(?:(?:link|connect|trac|point|belong|tie|tied|lead|led)\p{L}*(?:\s+(?!to\b)[\p{L}'’-]+){0,4}\s+to|(?:evidence|case|charges?|proof|clues?|warrants?)\s+(?:against|on|about)|about|registered to|owned by)\s+(?:(?:an?|the)\s+[\p{L}-]+\s+(?:named|called)\s+)?(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?$/iu
 /** Os pedaços do nome próprio, como a pessoa escreveu. Sem nome próprio a regra não vale. */
 const nomeProprio2812 = (p: PersonagemDaFicha): string[] => norm(p.nome).trim().replace(ARTIGO_RE, '').split(/[\s,]+/u).filter((w) => /^\p{Lu}/u.test(w) && w.length >= 2)
 export function nomeSoDeAssunto2812(texto: string, p: PersonagemDaFicha): boolean {

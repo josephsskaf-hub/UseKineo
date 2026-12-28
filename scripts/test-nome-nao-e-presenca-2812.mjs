@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
 const { createOfflineLoader } = await import('./test-support/offline-ts-loader.mjs')
-const FICHA = 'lib/cinematic/fichaSoOndeCita3011.ts', AJUSTE = 'lib/cinematic/personagemAjuste.ts', lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
+const FICHA = 'lib/cinematic/fichaSoOndeCita3011.ts', AJUSTE = 'lib/cinematic/personagemAjuste.ts', BLOCOS = 'lib/cinematic/omniMultiBloco0612.ts', lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const carrega = (f = {}) => createOfflineLoader({ source: (r, t) => f[r] ?? t.replace(/\r\n/g, '\n'), env: {} })
 const CORPO = 'a man in his early thirties, with straight dark hair, a brown leather jacket and a silver chain'
 const crane = { nome: 'Victor Crane', nucleo: 'suspect', origem: 'modelo', tipo: 'humano', protagonista: true, canonica: 'Victor Crane, ' + CORPO }
@@ -22,6 +22,7 @@ const CASOS = [
   ['assunto: linked to', 'The officers traced the number back to Victor Crane.', 'phone records', 'Police officers read long phone records at a desk.', false],
   ['ele age', 'Crane walked into the laboratory and asked for coffee.', 'laboratory', 'Scientists in lab coats look up from a microscope.', true],
   ['ele sofre a ação', 'At dawn, officers arrested Crane outside his house.', 'house at dawn', 'Police officers surround a small house at dawn.', true],
+  ['apresentado na prisão', 'At dawn, police arrested a man named Victor Crane.', 'house at dawn', 'Police officers surround a small house at dawn.', true],
   ['o pronome é dele', "Scientists examined Crane's truck while he waited outside.", 'laboratory', 'Scientists in lab coats examine two seed samples.', true],
   ['a ação mostra ele', "The evidence in Crane's truck was enough.", 'courtroom', 'Crane lowers his head while officers stand behind him.', true],
   ['uma menção é dele agindo', "The detectives opened Crane's truck. Crane said nothing.", 'garage', 'Detectives search a pickup truck in a garage.', true],
@@ -32,7 +33,7 @@ const VISUAIS = [
   ['A dirt bike speeds along a rugged trail, kicking up dust under the bright sun.', /One rider in riding gear and a closed helmet rides it/], ['A motorcycle roars down an empty highway at dusk', /One rider/], ['a red bicycle slowly crosses the old bridge', /One rider is on it/],
   ['A small kayak glides across a still lake at dawn.', /One person paddles it/], ['a snowmobile races over the ridge', /closed helmet/],
   ['A motorcycle parked outside a diner in the rain.', null], ['An abandoned bicycle leaning on a wall', null], ['A riderless motorcycle speeds along the road, a ghost story.', null], ['A pickup truck speeds along a desert road.', null], ['Wild horses gallop across the plain.', null],
-  ['A dusty road and a broken bike under a bush.', null], ['An empty motorcycle rolls and moves by itself.', null], ['Waves rush at the shore at sunset.', null],
+  ['A dusty road and a broken bike under a bush.', null], ['A kayak strapped to a moving truck on the highway.', null], ['A bike and a dog race down the hill.', null], ['An empty motorcycle rolls and moves by itself.', null], ['Waves rush at the shore at sunset.', null],
 ]
 function suite(f = {}) {
   const load = carrega(f), { fichaSoOndeCita } = load(FICHA), { quemMonta2812, ajustarPromptsDoElenco, CLAUSULA_SEM_GENTE } = load(AJUSTE)
@@ -46,6 +47,21 @@ function suite(f = {}) {
   // só neste plano ele é citado: a ficha não some do filme
   const [, fala, marcador, acao] = CASOS[0]; assert.ok(passa([{ fala, marcador, acao }]).planos[0].includes(CORPO), 'único plano: nada muda')
   for (const [v, quer] of VISUAIS) { const q = quemMonta2812(v); if (quer) assert.match(q ?? '', quer, v); else assert.equal(q, null, v) }
+  { // o filme longo, em blocos: a foto dele só vai ao bloco em que ele aparece
+    const { montarBlocosOmni0612, vincularReferenciasNoPlano0612 } = load(BLOCOS), foto = { url: 'https://exemplo.test/crane.jpg', descricao: 'Victor Crane', tipo: 'humano' }
+    const SEM = ' No people, no human figures and no faces anywhere in this shot.', ficha = ' Identity: Victor Crane, ' + CORPO + '.'
+    const cenas = [['A dirt bike speeds along a rugged trail, kicking up dust under the bright sun. One rider in riding gear and a closed helmet rides it the whole time.', 'It began with a dirt bike ride across the quiet desert of Arizona, early one morning in May, when the road was still empty.'],
+      ['Inside a stark interview room, Crane nervously tells his story.' + ficha, 'Crane admitted giving a stranger a ride that night, but he denied ever going out to the desert where the police had found her.'],
+      ['Scientists in lab coats examine two seed samples under bright lights.', "Scientists examined the samples for weeks. The evidence in Crane's truck now connected his pickup to one single desert tree near the road."],
+      ['A majestic green tree stands tall in the desert, its leaves moving in the wind.' + SEM, 'Two small seedpods. One quiet tree. That was enough to answer the question nobody else could answer, thirty years ago.']]
+      .map(([prompt, voiceover]) => ({ prompt, voiceover, seconds: 15 }))
+    const monta = (refs) => montarBlocosOmni0612({ cenas, narracaoCompleta: cenas.map((c) => c.voiceover).join(' '), segundosAlvo: 60, aspecto: '9:16', referencias: refs, modo: 'public', casaExata: false })
+    const p = monta([foto]); assert.ok(p && p.blocos.length >= 3, 'o filme de 60 s foi montado')
+    for (const b of p.blocos) { const pedido = String(b.input.prompt), mostra = b.planosCurtos.some((x) => cenas[x.cenaIndice].prompt.includes(CORPO)); assert.equal(Array.isArray(b.input.image_urls), mostra, 'bloco ' + (b.indice + 1) + ': foto e plano concordam'); if (!mostra) assert.ok(!/REFERENCES:|Victor Crane|IMAGE_REF|clearly visible/.test(pedido), 'bloco ' + (b.indice + 1) + ' sem ele: ' + pedido.slice(0, 200)) }
+    assert.ok(p.blocos.some((b) => b.input.image_urls) && p.blocos.some((b) => !b.input.image_urls), 'há bloco com e bloco sem a foto')
+    assert.ok(monta([{ ...foto, identityOnly: true }]).blocos.every((b) => b.input.image_urls), 'a foto da própria pessoa vai a todos os blocos')
+    assert.ok(!/Crane/.test(vincularReferenciasNoPlano0612(cenas[2].prompt, cenas[2].voiceover, [foto], true)), 'a posse na fala não põe ele na frente'); assert.match(vincularReferenciasNoPlano0612('A man waits by the door.', 'Crane waited by the door.', [foto], true), /Crane/)
+  }
   const filme = ajustarPromptsDoElenco({ prompts: ['Shot. ' + VISUAIS[0][0], 'Shot. Two seedpods on the sand.'], visuals: [VISUAIS[0][0], 'Two seedpods on the sand.'], falas: ['It began with a ride in the desert.', 'Two seedpods.'], elenco: [crane] })
   assert.ok(/closed helmet/.test(filme.prompts[0]) && !filme.prompts[0].includes(CLAUSULA_SEM_GENTE.trim()), 'a moto leva piloto, sem "No people"'); assert.ok(filme.prompts[1].includes(CLAUSULA_SEM_GENTE.trim()), 'a cena de objeto continua sem gente'); assert.equal(filme.semGente.join(), '2')
 }
@@ -54,6 +70,7 @@ const muda = (arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).le
 const MUTANTES = [
   muda(FICHA, 'NOME_NAO_E_PRESENCA_2812: boolean = true', 'NOME_NAO_E_PRESENCA_2812: boolean = false'), muda(FICHA, 'POSSE_2812_RE.test(depois) || ', ''), muda(FICHA, ' || ASSUNTO_2812_RE.test(antes)', ''), muda(FICHA, 'mencoes.every(', 'mencoes.some('),
   muda(FICHA, 'nomeSoDeAssunto2812(textos[k], p) && ', ''), muda(FICHA, 'outroAgeSemOPersonagem0312(semCorpoDeOutro2812(plano, p), p))', 'true)'), muda(FICHA, 'semCorpoDeOutro2812(plano, p), p))', 'plano, p))'), muda(FICHA, "if (soCitado.some(Boolean) && c.some((x, k) => x && !soCitado[k])) soCitado.forEach((t, k) => { if (t) { c[k] = false; porOutro0312[k]", "if (soCitado.some(Boolean)) soCitado.forEach((t, k) => { if (t) { c[k] = false; porOutro0312[k]"),
+  muda(BLOCOS, 'return foraDaqui ? [] : refs', 'return refs'), muda(BLOCOS, 'refs.some((r) => r.identityOnly || !nomePrincipalDaRef0612(r))', 'false'), muda(BLOCOS, " && !nomeSoDeAssunto2812(texto, { nome: nomePrincipalDaRef0612(ref)?.completo ?? '' })", ''), muda(BLOCOS, ' || SEM_ELENCO_2812_RE.test(cena)', ''), muda(BLOCOS, ' || deOutros(cena)', ''),
   muda(AJUSTE, ' || PARADO_2812_RE.test(visual)', ''), muda(AJUSTE, 'if (monta) return out.includes(monta.trim())', 'if (false) return out.includes(monta!.trim())'), muda(AJUSTE, 'if (m[2]) return', 'if (false) return'),
 ]
 const vivos = []
