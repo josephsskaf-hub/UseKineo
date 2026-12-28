@@ -34,7 +34,7 @@ import {
   RECARGA_ASSINANTE_VERSION,
   recargaAssinanteBack,
   recargaAssinanteCheckoutAllowed,
-  recargaAssinanteDesiste,
+  recargaAssinanteCancelar,
   recargaAssinanteSubscriber,
   recargaAssinanteWithParam,
   type RecargaAssinanteProfile,
@@ -115,7 +115,7 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
     line_items: [{ price_data: { currency: 'usd', product_data: { name: `Kineo — +${credits} credits`, description: `One-time payment: ${credits} credits added to your balance. Your plan stays the same.` }, unit_amount: unitAmount }, quantity: 1 }],
     client_reference_id: user.id,
     success_url: `${appUrl}${recargaAssinanteWithParam(recargaAssinanteWithParam(back, 'recarga', 'paid'), 'session_id', '{CHECKOUT_SESSION_ID}')}`,
-    cancel_url: `${appUrl}${recargaAssinanteDesiste(req.nextUrl.searchParams.get('from')) ?? back}`,
+    cancel_url: `${appUrl}${recargaAssinanteCancelar(req.nextUrl.searchParams.get('from'), back)}`,
     expires_at: recargaAssinanteExpiresAt(Date.now()),
     metadata: {
       supabase_user_id: user.id,
@@ -132,17 +132,30 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
   else sessionParams.customer_email = p?.email ?? user.email ?? undefined
 
   // Um clique = no máximo uma sessão (a mesma chave devolve a mesma sessão na mesma janela de 5 min da rota).
-  const key = deps.oneTimeIdempotencyKey({ sku: RECARGA_ASSINANTE_SKU, user_id: user.id, currency: 'usd', unit_amount: unitAmount, credits, contract_version: RECARGA_ASSINANTE_VERSION, success_url: sessionParams.success_url, cancel_url: sessionParams.cancel_url, expires_at: sessionParams.expires_at, customer: sessionParams.customer ?? null, ...attribution })
+  const key = deps.oneTimeIdempotencyKey({ sku: RECARGA_ASSINANTE_SKU, kind, user_id: user.id, currency: 'usd', unit_amount: unitAmount, credits, contract_version: RECARGA_ASSINANTE_VERSION, success_url: sessionParams.success_url, cancel_url: sessionParams.cancel_url, expires_at: sessionParams.expires_at, customer: sessionParams.customer ?? null, ...attribution })
+  // COMPRA-DE-CREDITOS-2812 — a chave repetida devolve a sessão guardada, mesmo já paga. Quem compra o mesmo pacote de novo logo depois
+  // de pagar recebe uma sessão nova; quem só voltou e clicou outra vez recebe a que ainda está aberta.
+  async function abreSessao(chave: string): Promise<Stripe.Checkout.Session> {
+    let atual = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey: chave })
+    for (let i = 0; i < 5; i++) {
+      const guardada = (atual as { lastResponse?: { headers?: Record<string, string> } }).lastResponse?.headers?.['idempotent-replayed'] === 'true'
+      if (!guardada) return atual
+      const agora = await stripe.checkout.sessions.retrieve(atual.id)
+      if (agora.status === 'open' && agora.url) return agora
+      atual = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey: `${chave}:${atual.id}` })
+    }
+    return atual
+  }
   let session: Stripe.Checkout.Session
   try {
-    session = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey: key })
+    session = await abreSessao(key)
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     if (!msg.toLowerCase().includes('cannot combine currencies')) return redirectError(`Payment session failed: ${msg || 'Please try again'}`)
     delete sessionParams.customer
     sessionParams.customer_email = p?.email ?? user.email ?? undefined
     try {
-      session = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey: `${key}:email` })
+      session = await abreSessao(`${key}:email`)
     } catch (retryErr) {
       const rmsg = retryErr instanceof Error ? retryErr.message : String(retryErr)
       return redirectError(`Payment session failed: ${rmsg || 'Please try again'}`)

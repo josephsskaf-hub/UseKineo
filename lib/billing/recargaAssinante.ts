@@ -127,8 +127,14 @@ export function recargaAssinanteCheckoutAllowed(release: RecargaAssinanteRelease
  * linka (guardião scripts/test-tela-nova-1011.mjs) — quem vier dali volta ao /studio.
  */
 export const RECARGA_ASSINANTE_BACK_PREFIXES: readonly string[] = ['/studio', '/library', '/account', '/recreate', '/create/', '/generate', '/kids-cartoon', '/images', '/audio', '/animate', '/clips'] // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 · KINEO-RECARGA-TELAS-1211 — o desenho volta para o desenho
-/** COMPRA-DE-CREDITOS-2812 — quem desiste na página de pagamento volta para a MESMA página em que estava (a home, os planos, qualquer
- *  página do site). Nada é confirmado ali: a confirmação da compra segue por recargaAssinanteBack, nas telas que sabem mostrá-la. */
+/** COMPRA-DE-CREDITOS-2812 — quem desiste na página de pagamento volta para a MESMA página em que estava. Na tela de criar, a volta de
+ *  sempre já traz a ideia digitada e é ela que vale; a página exata entra quando é outra (a home, os planos, qualquer página do site).
+ *  Nada é confirmado ali: a confirmação da compra segue por recargaAssinanteBack, nas telas que sabem mostrá-la. */
+export function recargaAssinanteCancelar(from: unknown, back: string): string {
+  const pagina = recargaAssinanteDesiste(from)
+  return pagina && pagina.split('?')[0] !== back.split('?')[0] ? pagina : back
+}
+/** O endereço de onde a pessoa saiu, limpo: só página do próprio site, sem o que dispara filme ou mostra compra. */
 export function recargaAssinanteDesiste(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > 2000 || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null
   let u: URL

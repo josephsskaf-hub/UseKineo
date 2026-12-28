@@ -260,6 +260,40 @@ async function suite(S) {
     t(v1.calls.stripe[0]?.params?.cancel_url === 'https://www.usekineo.com/' && v1.calls.stripe[0]?.params?.success_url?.startsWith('https://www.usekineo.com/studio'), 'D23 desistiu na home: volta para a home; pagou: vai para a tela que confirma')
     const outra = await runCheckout(P, { profile: rich, url: u('credits=60&from=%2Fpricing') })
     t(outra.calls.stripe[0]?.params?.cancel_url === 'https://www.usekineo.com/pricing' && !igual(v1, outra), 'D24 partindo de outra página, outra chave')
+    // Uma Stripe de mentira que guarda por chave, como a de verdade: repete a resposta e recusa a mesma chave com outro parâmetro.
+    const loja = () => {
+      const guardadas = new Map(), sessoes = new Map(); let n = 0
+      return { sessoes, checkout: { sessions: {
+        create: async (params, o) => {
+          const corpo = JSON.stringify(params), g = guardadas.get(o.idempotencyKey)
+          if (o.idempotencyKey.length > 255) throw new Error('chave longa demais')
+          if (g && g.corpo !== corpo) throw new Error('Keys for idempotent requests can only be used with the same parameters they were first used with.')
+          if (g) return { ...g.resposta, lastResponse: { headers: { 'idempotent-replayed': 'true' } } }
+          const s = { id: 'cs_' + ++n, url: 'https://checkout.stripe.test/cs_' + n, status: 'open' }
+          guardadas.set(o.idempotencyKey, { corpo, resposta: { ...s } }); sessoes.set(s.id, s); return { ...s, lastResponse: { headers: {} } }
+        },
+        retrieve: async (id) => ({ ...sessoes.get(id) }),
+      } } }
+    }
+    const compra = async (stripe, q) => {
+      const calls = { stripe: [], checkoutEvents: [], serverEvents: [], dbReads: [], auth: 0 }
+      const C = loader(P, { ...baseStubs(P, USER, rich, calls), '@/lib/stripe': { stripe } }, ENV)(FILES.checkout)
+      const url = 'https://www.usekineo.com/api/stripe/checkout?pack=recarga_assinante_1111&' + q
+      const res = await C.buildRecargaAssinanteAndRedirect({ url, nextUrl: new URL(url), headers: { get: () => null } }, { recordCheckoutEvent: async () => {}, browserSessionIdFrom: () => undefined, checkoutFailureReason: (m) => m, oneTimeIdempotencyKey: (p) => 'idem:' + require('node:crypto').createHash('sha256').update(JSON.stringify(p)).digest('hex') })
+      return res.location
+    }
+    const L1 = loja(), a1 = await compra(L1, 'credits=60&back=%2Fstudio'), a2 = await compra(L1, 'credits=60&back=%2Fstudio')
+    t(a1.includes('/cs_1') && a2 === a1, 'D26 voltou e clicou de novo: a mesma sessão, ainda aberta')
+    L1.sessoes.set('cs_1', { ...L1.sessoes.get('cs_1'), status: 'complete', url: null })
+    const a3 = await compra(L1, 'credits=60&back=%2Fstudio')
+    t(a3.includes('/cs_2'), 'D27 pagou e comprou o mesmo pacote de novo: sessão nova')
+    L1.sessoes.set('cs_2', { ...L1.sessoes.get('cs_2'), status: 'complete', url: null })
+    const a4 = await compra(L1, 'credits=60&back=%2Fstudio')
+    t(a4.includes('/cs_3'), 'D28 terceira compra igual na mesma janela: outra sessão nova')
+    const L2 = loja(), b1 = await compra(L2, 'back=%2Fstudio'), b2 = await compra(L2, 'credits=60&back=%2Fstudio')
+    t(b1.includes('checkout.stripe.test') && b2.includes('checkout.stripe.test') && b1 !== b2, 'D29 do botão de 60 para a barra em 60: nenhuma recusa da Stripe')
+    const ideia = await runCheckout(P, { profile: rich, url: 'https://www.usekineo.com/api/stripe/checkout?pack=recarga_assinante_1111&credits=60&back=%2Fstudio%3Favancado%3D1%26prompt%3Da%2Bboat&from=%2Fstudio%3Favancado%3D1' })
+    t(ideia.calls.stripe[0]?.params?.cancel_url?.includes('prompt=a+boat'), 'D30 desistiu na tela de criar: a ideia digitada volta junto')
     for (const fora of ['%2F%2Fevil.example', '%2F.%2F%2Fevil.example', '%2F%09%2Fevil.example', '%2Fapi%2Fx']) {
       const r = await runCheckout(P, { profile: rich, url: u('credits=60&from=' + fora) })
       t(r.calls.stripe[0]?.params?.cancel_url === 'https://www.usekineo.com/studio', 'D25 volta que não é página do site não passa: ' + fora)
@@ -425,7 +459,11 @@ const MUTANTS = [
   ['validade contada do clique', 'checkout', '(Math.floor(nowMs / 1000 / janela) + 1) * janela', 'Math.floor(nowMs / 1000)'],
   ['validade abaixo do mínimo', 'checkout', '(Math.floor(nowMs / 1000 / janela) + 1) * janela', 'Math.floor(nowMs / 1000 / janela) * janela'],
   ['chave sem a volta de quem desiste', 'checkout', 'cancel_url: sessionParams.cancel_url, expires_at: sessionParams.expires_at, ', ''],
-  ['desistência perde a página', 'checkout', "recargaAssinanteDesiste(req.nextUrl.searchParams.get('from')) ?? back", 'back'],
+  ['desistência perde a página', 'checkout', "recargaAssinanteCancelar(req.nextUrl.searchParams.get('from'), back)", 'back'],
+  ['desistência perde a ideia', 'lib', "return pagina && pagina.split('?')[0] !== back.split('?')[0] ? pagina : back", 'return pagina ?? back'],
+  ['botão e barra com a mesma chave', 'checkout', 'sku: RECARGA_ASSINANTE_SKU, kind, user_id: user.id,', 'sku: RECARGA_ASSINANTE_SKU, user_id: user.id,'],
+  ['recompra cai na sessão paga', 'checkout', "if (agora.status === 'open' && agora.url) return agora", 'return atual'],
+  ['terceira compra repete a segunda', 'checkout', 'for (let i = 0; i < 5; i++) {', 'for (let i = 0; i < 1; i++) {'],
   ['desistência aceita fora', 'lib', "if (u.origin !== 'https://kineo.invalid' || u.pathname.startsWith('//') || /^", "if (/^"],
   ['rota perde a página', 'route', "if (desiste) checkout.searchParams.set('from', desiste)", ''],
   ['conta de fora em conferência', 'lib', "if (a.house === true) return 'qa'", "if (a.house === true || a.eligible) return 'qa'"],
@@ -467,7 +505,11 @@ const MUTANTS = [
   ['aviso cobre o filme pronto', 'notice', '.rc-player,.kineo-render-notice,', '.rc-player,'],
   ['preço digitado no texto do aviso', 'notice', 'Add credits to make your next video.', 'Add credits for $9.'],
 ]
+// SO_MUTANTES=<regex> roda só uma parte, para conferir rápido no computador; a bateria roda todas.
+const so = process.env.SO_MUTANTES ? new RegExp(process.env.SO_MUTANTES) : null
+if (so) console.log('PARCIAL: só as contraprovas ' + so)
 for (const [name, key, from, to] of MUTANTS) {
+  if (so && !so.test(name)) continue
   const src = norm(SRC[key])
   if (!src.includes(from)) { ok(false, `mutante "${name}": trecho não encontrado`); continue }
   const M = { ...SRC, [key]: src.replace(from, to) }
