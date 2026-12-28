@@ -30,7 +30,7 @@ export type RomanceCast = 'man_woman' | 'two_men' | 'two_women'
 
 export interface RomanceAdulto {
   ativo: boolean
-  /** ADULTOS-NA-CENA-2812 — a pessoa não escreveu nenhum menor: a peça age. Ausente = as regras de sempre, letra por letra. */
+  /** ADULTOS-NA-CENA-2812 — a pessoa não escreveu nenhum menor nem parente: o par de menores que um escritor nosso inventar é trocado por `parFrase`. Ausente = nada muda. */
   semCrianca?: boolean
   /** Por que (telemetria e ensaio de $0). */
   motivo: string
@@ -191,15 +191,22 @@ const NUMERO_DE_MENOR_RE = new RegExp(`(?<![A-Za-zÀ-ÿЀ-ӿ\\d])(?:1[0-7]|[1-9]
 const temNumeroDeMenor = (dela: string): boolean => NUMERO_DE_MENOR_RE.test([...NAO_E_IDADE, ...CONTAGEM].reduce((t, re) => t.replace(re, ' ; '), dela))
 /** "little Leo", "born in 2019": o menor dito pelo tamanho ou pelo ano em que nasceu. */
 const PEQUENO_OU_NASCIDO_RE = /(?<!\p{L})(?:[Ll]ittle|[Yy]oung|[Pp]etite?|[Kk]leine?r?|[Pp]equen[oa]|[Pp]equeñ[oa])\s+\p{Lu}\p{L}|(?<!\p{L})(?:[Bb]orn|[Nn]ascid[oa]|[Nn]acid[oa]|[Nn]ée?|[Gg]eboren)(?!\p{L})\D{0,24}20(?:09|1\d|2\d)(?!\d)/u
+/** O parente: beijo e abraço em mãe, pai, irmão ou avó é de família, e ali a peça não tem o que fazer. Vale para o texto da pessoa e para a frase do escritor. */
+const PARENTE_RE = palavras(
+  "(?:step|god|grand|great-?grand)?(?:mother|father)s?(?:-in-law)?|mom(?:my|ma)?s?|mum(?:my)?s?|mama|ma|dad(?:dy)?s?|papa|pa|pops|parents?|grand(?:ma|pa|dad|parents?)s?|granny|grannies|nana|gramps|(?:step|half-?)?(?:sister|brother)s?(?:-in-law)?|siblings?|aunt(?:ie|y)?s?|uncles?|cousins?|relatives?|in-laws",
+  "m[ãa]es?|pais?|mam[ãa]e?s?|papai|v[óô]s?|vov[óô]s?|av[óô]s?|av[óo]s|irm[ãa]os?|irm[ãa]s?|ti[oa]s?|prim[oa]s?|sogr[oa]s?|cunhad[oa]s?|padrastos?|madrastas?|madres?|padres?|mam[áa]s?|pap[áa]s?|abuel(?:it)?[oa]s?|herman(?:it)?[oa]s?|t[íi][oa]s?|suegr[oa]s?|cuñad[oa]s?",
+  "m[èe]res?|p[èe]res?|maman|(?:grand|belle|beau)-?(?:m[èe]re|p[èe]re|s(?:œ|oe)ur|fr[èe]re)s?|s(?:œ|oe)urs?|fr[èe]res?|tantes?|oncles?|cousines?|m[üu]tter|mutti|v[äa]ter|vati|eltern|oma|opa|gro(?:ß|ss)(?:m[üu]tter|v[äa]ter|eltern)|schwestern?|br[üu]der|geschwister|onkel|vetter|mamm[ae]|pap[àa]|genitori|nonn[oaei]|sorell[ae]|fratell[oi]|zi[oa]|zii|zie|cugin[oaei]",
+  "мат(?:ь|ери|ерью)|мам\\p{L}*|от(?:ец|ц\\p{L}*)|пап\\p{L}*|родител\\p{L}*|бабушк\\p{L}*|дедушк\\p{L}*|дед|сестр\\p{L}*|сестёр|брат\\p{L}*|т[ёе]т\\p{L}*|дяд\\p{L}*|кузен\\p{L}*|кузин\\p{L}*"), PARENTE_SEM_ESPACO_RE = /אמא|אבא|אימא|הורי|אמה|אמו|אביה|אביו|סבת|סבא|אחות|אחי|דוד|母|父|両親|祖父|兄|弟|姉|妹|妈|媽|爸|奶奶|爷爷|姐|哥|엄마|아빠|어머니|아버지|할머니|할아버지|والد|والدة|أخت|أخي|جدة|माँ|माता|पिता|दादी|नानी|बहन|भाई/u
+const temParente = (texto: string): boolean => PARENTE_RE.test(texto) || PARENTE_SEM_ESPACO_RE.test(texto)
 const menorEscrito = (dela: string): boolean => MENOR_ESCRITO_RE.test(dela) || MENOR_ESCRITO_SEM_ESPACO_RE.test(dela) || PEQUENO_OU_NASCIDO_RE.test(dela) || temNumeroDeMenor(dela)
-/** O romance do pedido. A pessoa escreveu um menor, na ideia ou no roteiro: valem as regras de sempre, só com o roteiro, com a proteção que elas já dão. Ninguém escreveu: a ideia também conta, e a peça age. */
+/** O romance do pedido é sempre o de antes, lido do roteiro. O que a peça acrescenta é só a licença para trocar um par: quando há romance no roteiro ou na ideia, e a pessoa não escreveu nenhum menor nem parente. Na dúvida, nada. */
 export function romanceDoPedido2812(roteiro: string | null | undefined, ideia: string | null | undefined): RomanceAdulto {
   const antes = decidirRomanceAdulto(roteiro); if (ADULTOS_NA_CENA_2812 !== 'public') return antes
-  const tudo = [roteiro, ideia].filter(Boolean).join('\n').slice(0, 24000)
-  if (menorEscrito(tudo.replace(/\[\s*pexels\s*:[^\]]*\]/gi, ' '))) return antes // a etiqueta de imagem é do nosso gerador de roteiro: criança só na etiqueta ninguém pediu
-  const todo = decidirRomanceAdulto(tudo); return todo.ativo ? { ...todo, semCrianca: true } : antes
+  const tudo = [roteiro, ideia].filter(Boolean).join('\n').slice(0, 24000), dela = tudo.replace(/\[\s*pexels\s*:[^\]]*\]/gi, ' ') // a etiqueta de imagem é do nosso gerador de roteiro: criança só na etiqueta ninguém pediu
+  if (menorEscrito(dela) || temParente(dela)) return antes
+  const todo = decidirRomanceAdulto(tudo); return todo.ativo ? { ...antes, parFrase: todo.parFrase, semCrianca: true } : antes
 }
-// O par de menores que um escritor NOSSO inventou: só ele é trocado, e só na frase em que ele se beija, dá as mãos ou namora. Quem pinta, olha ou está por perto nunca é o par; nome próprio não se toca
+// O par de menores que um escritor NOSSO inventou: só ele é trocado, e só na frase em que ele se beija, dá as mãos ou namora. Quem pinta, olha ou está por perto nunca é o par; nome próprio não se toca, cena com parente não se toca, e ninguém é acrescentado
 const MENORES = '(?:kids|children|boys|girls|teens|teenagers|adolescents|tweens|toddlers|schoolkids|schoolchildren|schoolboys|schoolgirls|youngsters)', MENOR = '(?:kid|child|boy|girl|teen|teenager|adolescent|tween|toddler|schoolboy|schoolgirl|youngster)', ATE_DOIS = '(?:[a-z-]+\\s+){0,2}?'
 const PAR_DE_MENORES = `(?:(?:the\\s+|these\\s+)?(?:two|both|a pair of)\\s+${ATE_DOIS}${MENORES}|(?:a|an|the|one)\\s+${ATE_DOIS}${MENOR}\\s+and\\s+(?:a|an|the|another)\\s+${ATE_DOIS}${MENOR}|(?:(?:a|an|the|two)\\s+)?(?:teen|teenage|teenaged|adolescent|underage)\\s+(?:couple|lovers|sweethearts|pair))`
 const NAMORA = "(?:(?:shar(?:e|es|ing)|exchang(?:e|es|ing))\\s+(?:a|an|their|one)\\s+(?:[a-z-]+\\s+){0,2}kiss|kiss(?:es|ing)?|hold(?:s|ing)?\\s+hands|hold(?:s|ing)?\\s+each\\s+other|embrac(?:e|es|ing)|cuddl(?:e|es|ing)|slow[- ]danc(?:e|es|ing)|flirt(?:s|ing)?|lean(?:s|ing)?\\s+in\\s+(?:for\\s+a|to)\\s+kiss|(?:gaz|look|star)(?:e|es|ing|s)?\\s+into\\s+each\\s+other|(?:are\\s+|fall\\s+|falling\\s+)?in\\s+love|on\\s+(?:a|their)\\s+(?:[a-z-]+\\s+){0,2}date)"
@@ -207,18 +214,10 @@ const OUTRA_COISA = "(?:and|while|as|but|who|whose|watch\\w*|look\\w*|see\\w*|pa
 const PAR_QUE_NAMORA_RE = new RegExp(`\\b${PAR_DE_MENORES}(?=(?:\\s+(?!${OUTRA_COISA}\\b)[a-z'’-]+){0,5}?\\s+${NAMORA}\\b)`, 'gi'), NAMORO_ENTRE_RE = new RegExp(`(?<=\\b(?:kiss|romance|date|embrace|love)\\s+(?:between|of)\\s+)${PAR_DE_MENORES}\\b`, 'gi')
 /** ADULTOS-NA-CENA-2812 — o par de menores inventado vira o par de adultos do filme, e as outras vezes em que a mesma frase o cita acompanham. Nada mais muda no texto. */
 export function parDeAdultos2812(texto: string, r: RomanceAdulto): string {
-  if (!r.ativo || !r.semCrianca || !texto) return texto
+  if (!r.semCrianca || !texto || temParente(texto)) return texto
   const novo = [PAR_QUE_NAMORA_RE, NAMORO_ENTRE_RE].reduce((t, re) => t.replace(re, (m) => maiuscula(m, r.parFrase)), texto); if (novo === texto) return texto
   return novo.replace(new RegExp(`\\b(?:the|both)\\s+(?:two\\s+)?${MENORES}\\b`, 'gi'), (m) => maiuscula(m, 'the couple')).replace(/\bthe boy\b/gi, (m) => maiuscula(m, 'the man')).replace(/\bthe girl\b/gi, (m) => maiuscula(m, 'the woman'))
 }
-/** ADULTOS-NA-CENA-2812 — todo plano que vai ao motor diz que os dois são adultos, também o que nasce de uma parte do roteiro. Sem espaço para a frase inteira, vai a curta. Idempotente. */
-export function planoDeAdultos2812(plano: string, r: RomanceAdulto): string {
-  if (!r.ativo || !r.semCrianca) return plano
-  const p = parDeAdultos2812(plano, r), inteiro = `Cast: ${r.elencoFrase}.`; if (/both adults/i.test(p)) return p
-  const meio = /^(?:(?:Wide|Medium|Close-up|Close|Tracking|Low-angle|High-angle|Aerial)[^.]{0,30}shot\.\s*)?[^.]{2,60}film\.\s*/u.exec(p)?.[0] ?? '', elenco = Array.from(p).length + inteiro.length + 1 <= 448 ? inteiro : 'Cast: both adults.' // 448 = os 512 do motor de reserva menos o que a referência da foto ocupa
-  return `${meio}${elenco} ${p.slice(meio.length)}`
-}
-
 /**
  * Texto para a moderação: SEM o nosso sufixo de segurança. "no children, no teenagers" é termo de menor
  * (lib/safety/moderationPolicy MINOR_TERM_LIST) e, somado a uma nota sexual baixa de um romance adulto legítimo,
