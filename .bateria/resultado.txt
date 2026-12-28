@@ -1,0 +1,48 @@
+execucao 52313054089 · tipos success · montagem success
+
+## RESUMO
+total 88 · verdes 58 · novos 0 · vermelhos nos dois 30 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-passe-b-90-creditos-2026-09-28.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-business-depois-da-amostra.mjs
+test-dunning-grace.mjs
+test-kids-venda-2010.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-b2b-bulk-page.mjs
+test-business-84-2026-10-09.mjs
+test-kids-sem-oferta-0411.mjs
+test-paginas-que-vendem-1210.mjs
+test-black-friday-2026.mts
+test-decisoes-preco-3110.mjs
+test-avulso-unico-3110.mjs
+test-affiliate-payment-chain.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-cartao-recusado-1510.mjs
+test-frente-0411.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-regiao-filme-199-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-kit-bf-contract-2810.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-servidor-2026-09-25.mjs
+test-kit-bf-venda-2010.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-afiliados-40-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
