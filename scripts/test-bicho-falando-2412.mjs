@@ -132,7 +132,7 @@ async function suite(change) {
 
   // ── D. chave própria: aberta a todos, o cliente só no desenho ──
   const CLI = 'cliente@example.org', CASA = L('lib/internalAccounts.ts'), casa = CASA.INTERNAL_EXACT_EMAILS[0]; assert.ok(CASA.contaDaCasaExata(casa), 'há conta da casa')
-  igual([B.BICHO_FALA_2412, B.DOIS_COM_BICHO_2412, B.bichoFalaLigado2412(CLI), B.bichoFalaLigado2412(null), B.bichoFalaLigado2412(casa), B.bichoFalaLigado2412(casa, 'off'), V.naoHumanoFala2412()], ['public', 'off', true, true, true, false, false], 'as chaves')
+  igual([B.BICHO_FALA_2412, B.DOIS_COM_BICHO_2412, B.bichoFalaLigado2412(CLI), B.bichoFalaLigado2412(null), B.bichoFalaLigado2412(casa), B.bichoFalaLigado2412(casa, 'off'), V.naoHumanoFala2412()], ['public', 'internal', true, true, true, false, false], 'as chaves')
   igual([[CLI, true], [CLI, false], [null, false], [casa, false], [CLI, true, 'internal'], [casa, false, 'internal'], [casa, true, 'off']].map((x) => B.bichoNoFilme2412(...x)), [true, false, false, true, false, true, false], 'o cliente só no desenho; a casa também na foto')
   assert.ok(!muda(VIRA, ler(VIRA)).includes('DESENHO_FICHA_ROTA_0312'), 'abrir a folha do desenho não abre a fala')
   for (const [ideia, papel] of [['An otter refuses to share a shell', 'otter'], ['A dragon guards a pizza oven', 'dragon']]) igual([(await escreve(ideia, bruto(papel), false)).script], [null], 'sem a chave o bicho segue recusado: ' + ideia)
@@ -196,7 +196,7 @@ await suite(null)
 if (process.env.SO_A_SUITE) process.exit(0)
 const mutantes = [
   [BICHO, "BICHO_FALA_2412: ModoBichoFala2412 = 'public'", "BICHO_FALA_2412: ModoBichoFala2412 = 'internal'"], [BICHO, '(desenhado || contaDaCasaExata(email))', 'true'],
-  [BICHO, "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'off'", "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'public'"],
+  [BICHO, "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'internal'", "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'public'"],
   [BICHO, "if (!antes || GENTE_QUE_LIDA_COM.test(ultima)) return false", 'if (!antes) return false'],
   [BICHO, "'strawberry ", "'"], [BICHO, "'skeleton ", "'"],
   [ESC, ' || bichoComOficio2412(papel)', ''],

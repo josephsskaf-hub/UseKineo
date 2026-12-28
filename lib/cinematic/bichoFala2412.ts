@@ -11,9 +11,11 @@ export const bichoFalaLigado2412 = (email: string | null | undefined, modo: Modo
 /** KINEO-DESENHO-FALA-PUBLICO-2412 — quem não é gente fala NESTE filme? O cliente, só no desenho; em filme de foto só a casa (nunca passou por prova paga). */
 export const bichoNoFilme2412 = (email: string | null | undefined, desenhado: boolean, modo: ModoBichoFala2412 = BICHO_FALA_2412): boolean =>
   bichoFalaLigado2412(email, modo) && (desenhado || contaDaCasaExata(email))
-/** Etapa 2 (dois personagens com bicho no mesmo filme): fechada para todos. */
-export type ModoDoisComBicho2412 = 'off' | 'public'
-export const DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'off'
+/** Diálogo desenhado em um único filme curto. Sem contexto de desenho, a foto conserva a regra anterior. */
+export type ModoDoisComBicho2412 = ModoBichoFala2412
+export const DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'internal'
+export const doisComBicho2412 = (email?: string | null, desenho = false, segundos = 0, modo: ModoDoisComBicho2412 = DOIS_COM_BICHO_2412): boolean =>
+  desenho && segundos === 15 && bichoFalaLigado2412(email, modo)
 
 // ── quem não é gente: palavra no singular, lista fechada. As cinco primeiras são a lista de sempre do escritor; as "novas" só valem com a chave.
 const ANIMAIS = 'puppy kitten kitty cub foal duckling chick piglet calf fawn joey hatchling lamb cat dog fox owl bear wolf rabbit bunny hare mouse rat bird parrot crow raven eagle hawk falcon pigeon dove duck goose swan chicken hen rooster cow bull ox horse pony donkey mule goat sheep ram pig hog boar camel llama alpaca elephant lion lioness tiger leopard cheetah panther jaguar cougar puma lynx giraffe zebra hippo hippopotamus rhino rhinoceros monkey gorilla ape chimp chimpanzee orangutan baboon sloth koala kangaroo wallaby panda raccoon squirrel chipmunk hedgehog badger otter beaver deer stag moose elk reindeer bat frog toad turtle tortoise snake serpent lizard gecko iguana chameleon crocodile alligator dinosaur fish goldfish shark whale dolphin octopus squid crab lobster shrimp jellyfish starfish seal walrus penguin snail slug ant bee bumblebee wasp butterfly moth spider beetle ladybug caterpillar worm grasshopper cricket firefly dragonfly mosquito flamingo peacock pelican seagull gull toucan ostrich emu vulture woodpecker hummingbird robin sparrow canary turkey yak bison buffalo hamster gerbil ferret mole skunk porcupine armadillo platypus lemur meerkat hyena coyote jackal mongoose weasel stoat'
