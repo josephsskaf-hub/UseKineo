@@ -10,6 +10,8 @@ import { createClient } from '@/lib/supabase/server'
 import { fal } from '@fal-ai/client'
 import { randomUUID } from 'crypto'
 import { imageCreditCost, type ImgModelKey } from '@/lib/imageModels'
+import { mediaBalanceRefusal } from '@/lib/credits/mediaBalance'
+import { mediaRefusal } from '@/lib/credits/mediaRefusal'
 import { debitVideoCredits } from '@/lib/credits/debit'
 import { refundRenderCredits } from '@/lib/credits/refund'
 import { persistImage, signReferencePhotos } from '@/lib/imageStore'
@@ -117,6 +119,9 @@ export async function POST(req: NextRequest) {
     ? writeServerEvent({ name: 'images_reference_used', userId: user.id, path: '/images', metadata: { count: referenceUrls.length, model: engineKey, outcome, ...extra } }).catch(() => false)
     : Promise.resolve(false)
 
+  const semSaldo = await mediaBalanceRefusal(user.id, cost) // SALDO-DA-MIDIA-2812
+  if (semSaldo) return NextResponse.json(semSaldo.body, { status: semSaldo.status })
+
   const inputCheck = await moderateContent({ surface: 'images', stage: 'input', userId: user.id, text: prompt, imageUrls: referenceUrls, meta: { model: modelKey, reference_count: referenceUrls.length } })
   if (!inputCheck.ok) {
     return NextResponse.json({ error: moderationRefusalMessage(inputCheck.reason), code: inputCheck.reason === 'blocked' ? 'moderation' : `moderation_${inputCheck.reason}` }, { status: moderationRefusalStatus(inputCheck.reason) })
@@ -126,7 +131,8 @@ export async function POST(req: NextRequest) {
   const renderId = `image-${randomUUID()}`
   const debit = await debitVideoCredits(supabase, { userId: user.id, renderId, cost })
   if (debit.error || debit.data === null) {
-    return NextResponse.json({ error: 'Not enough credits.', code: 'credits' }, { status: 402 })
+    const refusal = mediaRefusal(debit.error)
+    return NextResponse.json(refusal.body, { status: refusal.status })
   }
 
   try {
@@ -163,13 +169,13 @@ export async function POST(req: NextRequest) {
     const detail = falErrorText(falErr).replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>()\]]+/gi, '[url]').replace(/[A-Za-z0-9_+/=:-]{32,}/g, '[redacted]').slice(0, 200) // KINEO-ROSTO-QUADRO-CHAVE-2810
     const exhausted = looksExhausted(falErr) // KINEO-ROSTO-QUADRO-CHAVE-2810
     console.error(`[images] provider failed — refunding: fal ${status ?? '?'} ${detail || (e instanceof Error ? e.message : String(e))}`) // KINEO-ROSTO-QUADRO-CHAVE-2810 — era só e.message ("Forbidden")
-    await refundRenderCredits(renderId).catch(() => {})
+    const refunded = await refundRenderCredits(renderId).catch(() => 0)
     if (exhausted) await alertFalExhausted({ source: 'clips', engine: falSlug, context: `images generate http=${status ?? '?'}` }).catch(() => 'error' as const) // KINEO-ROSTO-QUADRO-CHAVE-2810 — mesma fonte 'clips' (um POST pago na fal); o alarme é deduplicado por janela de 6 h
     await referenceEvent('provider_failed', { provider_status: status, provider_error: detail || null, exhausted }) // KINEO-ROSTO-QUADRO-CHAVE-2810
     return NextResponse.json( // KINEO-ROSTO-QUADRO-CHAVE-2810
       exhausted // KINEO-ROSTO-QUADRO-CHAVE-2810
-        ? { error: 'The image engine is paused for a few minutes (provider account). Your credits were refunded — please try again shortly.', code: 'provider_paused' } // KINEO-ROSTO-QUADRO-CHAVE-2810
-        : { error: 'Image generation failed. Your credits were refunded — try again.', code: 'provider_failed' }, // KINEO-ROSTO-QUADRO-CHAVE-2810
+        ? { error: refunded > 0 ? 'The image engine is paused for a few minutes (provider account). Your credits were refunded — please try again shortly.' : 'That did not work. Please try again.', code: 'provider_paused' } // KINEO-ROSTO-QUADRO-CHAVE-2810
+        : { error: refunded > 0 ? 'Image generation failed. Your credits were refunded — try again.' : 'That did not work. Please try again.', code: 'provider_failed' }, // KINEO-ROSTO-QUADRO-CHAVE-2810
       { status: exhausted ? 503 : 502, headers: exhausted ? { 'Retry-After': '300' } : undefined }, // KINEO-ROSTO-QUADRO-CHAVE-2810
     )
   }

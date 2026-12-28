@@ -40,6 +40,7 @@ import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import type { CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonOffer'
 import { NARRATION_LANGUAGES, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
+import { useCreditReturn } from '@/lib/create/useCreditReturn'
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { ShortSpeechHint } from './ShortSpeechHint'
@@ -307,15 +308,24 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const characters = cartoonCharacters(coraAllowed)
   const char = characters.find((c) => c.id === character) ?? characters[0]
 
+  const [balanceFailed, setBalanceFailed] = useState(false)
+  const balanceRead = useRef(0)
   function readBalance() {
     if (visitante) return
-    fetch('/api/me/credits', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (alive.current && typeof d?.credits === 'number') setBalance(d.credits) })
-      .catch(() => { /* sem saldo lido: a linha mostra só o preço; o servidor é a guarda final */ })
+    const request = ++balanceRead.current
+    fetch('/api/credits', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((d) => {
+        if (!alive.current || request !== balanceRead.current) return
+        const failed = !!d?.readFailed || !!d?.migrationNeeded || !Number.isFinite(d?.credits)
+        setBalanceFailed(failed)
+        setBalance(failed ? null : d.credits)
+      })
   }
   /** TROCA-BONITA-2712 — subiu de plano no aviso de sem crédito: o roteiro fica na tela, e a recusa por falta de crédito sai dela. */
   function recebeSaldo(b: number) {
+    balanceRead.current++
+    setBalanceFailed(false)
     setBalance(b)
     if (stage === 'failed' && needPlans) { setStage('review'); setNeedPlans(false); setError(null) }
   }
@@ -328,12 +338,17 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const [fechouPlanos, setFechouPlanos] = useState(false) // SAIDA-DA-PAREDE-2712 — a pessoa viu os planos e fechou: a tela diz que o texto está salvo e o que falta
   const [planChoice, setPlanChoice] = useState<CartoonPlanChoice | null>(null)
   // A duration change is checked against the new plan capacities on reopen.
+  const creditReturn = useRef<string | null>(null)
+  useCreditReturn(() => {
+    if (!actor || !restored || busy || !reference || !saveCartoonReturn(reference, actor, editorDraft(script ? 'review' : 'idle'))) return null
+    return reference
+  }, ref => { creditReturn.current = ref }, !visitante)
   useEffect(() => { setPlanChoice(null) }, [actor, reference, character, idea, ideaId, series, script, semPlano, visitante])
   useEffect(() => {
     if (actor === undefined) return
     let active = true
     const query = new URLSearchParams(window.location.search)
-    const requested = (query.get('volta') === '1' || query.get('resume') === '1') ? query.get('draft') : null
+    const requested = (query.get('volta') === '1' || query.get('resume') === '1') ? query.get('draft') : creditReturn.current
     // Keep old checkout links usable. Only normalize an unambiguous reference.
     if (validFilmDraftId(requested) && query.get('volta') === '1' && window.location.pathname === '/create/cartoon'
         && query.getAll('volta').length === 1 && query.getAll('draft').length === 1 && !query.has('resume')) {
@@ -519,6 +534,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   function fail(message: string, reason: string, plans = false) {
     if (!alive.current) return
     setError(message); setNeedPlans(plans); setStage('failed')
+    window.dispatchEvent(new Event('creditsChanged'))
     void trackEvent('kids_cartoon_failed', { reason, character, language, duration })
   }
 
@@ -632,6 +648,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     window.location.assign(destino)
   }
 
+  const retryBalance = balanceFailed && <button type="button" onClick={readBalance}>{translate('That did not work. Please try again.')}</button>
   const planDialog = actor && planOwner === actor && semPlano && !visitante ? (
     <CartoonPlanDialog
       key={duration} previousChoice={planChoice} rememberChoice={setPlanChoice}
@@ -743,7 +760,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       if (res.status === 402) {
         // credits_held_by_render: o saldo está preso num filme que ainda volta sozinho — pedir compra aqui seria o defeito de 15/08.
         fail(msg ?? `You need ${cost} credits.`, `dispatch_402_${typeof data.reason === 'string' ? data.reason : 'credits'}`, data.reason !== 'credits_held_by_render')
-        readBalance(); return
+        return
       }
       if (!res.ok && data.reason === 'narration_over_short_clip') {
         const overrun = res.status === 422 && data.generationId === generationId
@@ -751,10 +768,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         if (overrun) {
           setStage('review')
           setError([overrun.title + '.', overrun.detail, overrun.settled].join(' '))
+          window.dispatchEvent(new Event('creditsChanged'))
         } else {
           fail(translate('We could not confirm your credit balance. Please wait before starting another video.'), 'narration_settlement_unconfirmed')
         }
-        readBalance()
         return
       }
       if (!res.ok) { fail(msg ?? 'The cartoon could not start. Nothing was charged — please try again.', `dispatch_${res.status}`); return }
@@ -794,7 +811,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       if (r.speed !== null) void fetch('/api/prewarm-voiceover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ script: r.voiceover, speed: r.speed, language, quality: r.quality, generationId }) }).catch(() => {})
       await follow(r)
     } catch {
-      fail('Network error. If anything was charged, it is returned automatically when the cartoon does not finish.', 'network')
+      fail(translate('That did not work. Please try again.'), 'network')
     } finally {
       submitting.current = false
     }
@@ -812,7 +829,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         let delay = 2500
         let healthy = true
         while (alive.current && !urls) {
-          if (Date.now() - started > CLIPS_DEADLINE_MS) { save(null, r.character); fail('This is taking far longer than usual. Your credits are returned automatically if it does not finish.', 'clips_deadline'); return }
+          if (Date.now() - started > CLIPS_DEADLINE_MS) { save(null, r.character); fail(translate('That did not work. Please try again.'), 'clips_deadline'); return }
           await new Promise<void>(resolve => scheduleProgressCheck(resolve, delay, healthy))
           if (!alive.current) return
           delay = POLL_MS
@@ -821,8 +838,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           healthy = Boolean(s?.ok)
           if (!s) continue
           if (!s.ok) {
-            if (s.status === 502) { save(null, r.character); fail(typeof s.data.error === 'string' ? s.data.error : 'The scenes could not be drawn. Your credits were refunded automatically.', 'clips_502'); return }
-            if (s.status === 404) { save(null, r.character); fail('This cartoon was closed and your credits were already returned.', 'clips_404'); return }
+            if (s.status === 502) { save(null, r.character); fail(typeof s.data.error === 'string' ? s.data.error : translate('That did not work. Please try again.'), 'clips_502'); return }
+            if (s.status === 404) { save(null, r.character); fail(translate('That did not work. Please try again.'), 'clips_404'); return }
             continue
           }
           const list = Array.isArray(s.data.clips) ? s.data.clips as { status?: string; url?: string | null }[] : []
@@ -852,7 +869,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
             if (changed) { r = { ...r, ids: next }; save(r); continue }
           }
           const done = list.filter((c) => c.status === 'done' && typeof c.url === 'string' && c.url).map((c) => c.url as string)
-          if (done.length === 0) { save(null, r.character); fail('All the scenes failed. Your credits are returned automatically — please try again.', 'all_clips_failed'); return }
+          if (done.length === 0) { save(null, r.character); fail(translate('That did not work. Please try again.'), 'all_clips_failed'); return }
           urls = done
         }
         if (!alive.current || !urls) return
@@ -860,7 +877,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         const c = await postJson('/api/compose', { ...(r.line && { cartoon_parent: r.line.parent }), ...kidsComposePayload({ generationId: r.generationId, clipUrls: urls, voiceover: r.voiceover, captions: r.captions, duration: r.duration, topic: r.script, quality: r.quality, language: r.language, speed: r.speed }) })
         const renderId = typeof c.data.render_id === 'string' ? c.data.render_id : ''
         if (c.res.status === 402) { save(null, r.character); fail(typeof c.data.error === 'string' ? c.data.error : 'This needs more credits.', 'compose_402', true); return }
-        if (!c.res.ok || !renderId) { save(null, r.character); fail(typeof c.data.error === 'string' ? c.data.error : 'Adding the voice failed. Any credits taken are returned automatically.', `compose_${c.res.status}`); return }
+        if (!c.res.ok || !renderId) { save(null, r.character); fail(typeof c.data.error === 'string' ? c.data.error : translate('That did not work. Please try again.'), `compose_${c.res.status}`); return }
         r = { ...r, renderId }
         save(r)
       }
@@ -896,12 +913,12 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           })
           return
         }
-        if (s.ok && s.data.phase === 'failed') { save(null, r.character); fail(typeof s.data.error === 'string' ? s.data.error : 'The cartoon failed. Any credits taken are returned automatically.', 'compose_failed'); return }
+        if (s.ok && s.data.phase === 'failed') { save(null, r.character); fail(typeof s.data.error === 'string' ? s.data.error : translate('That did not work. Please try again.'), 'compose_failed'); return }
         if (s.ok && typeof s.data.progress === 'number') setComposePct(s.data.progress)
         if (!s.ok && (s.status === 400 || s.status === 403 || s.status === 404 || s.status === 410 || s.status === 422)) { save(null, r.character); fail(typeof s.data.error === 'string' ? s.data.error : 'This cartoon can no longer be resumed.', `status_${s.status}`); return }
       }
     } catch {
-      fail('Network error. If anything was charged, it is returned automatically when the cartoon does not finish.', 'network')
+      fail(translate('That did not work. Please try again.'), 'network')
     }
   }
 
@@ -1079,7 +1096,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       <input type="file" ref={pairFile} accept="image/jpeg" style={{maxWidth:'100%'}} />
     </label>
   )
-  if (moldura) return <>{planDialog}{moldura({
+  if (moldura) return <>{planDialog}{retryBalance}{moldura({
     pairInput, ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, renderTitle, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
     idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration, setDuration, captions, setCaptions,
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
@@ -1104,7 +1121,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
 
   return (
     <div className="stu adsw adv2 kps-page adv2q kkc" data-kids-cartoon="template" data-stage={stage}>
-      {planDialog}
+      {planDialog}{retryBalance}
       <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
       <style dangerouslySetInnerHTML={{ __html: ADS_WIZARD_THEME_CSS }} />
       <ProductStageStyles />

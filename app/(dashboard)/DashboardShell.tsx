@@ -4,6 +4,7 @@ import { useCreateNavigationVisibility } from '@/lib/create/useCreateNavigationV
 
 import { useState } from 'react'
 import Sidebar from '@/components/Sidebar'
+import CompraConfirmada from '@/components/billing/CompraConfirmada'
 import TopBar from '@/components/TopBar'
 import MobileNav from '@/components/MobileNav'
 import AvatarLaunchBanner from '@/components/AvatarLaunchBanner'
@@ -166,6 +167,7 @@ export default function DashboardShell({
       <div className="flex-1 flex flex-col overflow-hidden relative z-10 min-w-0">
         {/* KINEO-OFERTA-3H-0411 — a barra fina das 3 h: vem do servidor no 1º desenho, ou não existe. */}
         <AnnualWelcomeBar initial={annualWelcomeBar} placement="app" />
+        {['/images', '/audio', '/clips', '/animate', '/kids-cartoon'].includes(pathname) && <CompraConfirmada />}
         <TopBar
           title={title}
           isPro={isPro}

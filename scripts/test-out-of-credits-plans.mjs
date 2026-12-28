@@ -26,7 +26,7 @@ const TIER_CREDITS = { starter: num(tierCreditsBlock, 'starter'), basic: num(tie
 const TIER_PRICES = { starter: { usd: usd(tierPricesBlock, 'starter') }, basic: { usd: usd(tierPricesBlock, 'basic') }, pro: { usd: usd(tierPricesBlock, 'pro') } }
 ok(Object.values(TIER_CREDITS).every(Number.isFinite) && Object.values(TIER_PRICES).every((p) => Number.isFinite(p.usd)), `tabelas lidas: credits ${JSON.stringify(TIER_CREDITS)} prices ${JSON.stringify(TIER_PRICES)}`)
 
-const tmpDir = path.join(root, 'scripts', '.out-of-credits-test')
+const tmpDir = path.join(root, 'scripts', '.obra-local', '.out-of-credits-test')
 fs.mkdirSync(tmpDir, { recursive: true })
 const w = (name, code) => { const p = path.join(tmpDir, name); fs.writeFileSync(p, code); return p }
 w('topupEligibility.mjs', tsjs(read('lib/growth/topupEligibility.ts')))
@@ -112,11 +112,9 @@ for (const [file, product, unitExpr] of [
 ]) {
   console.log(`${product}: cliente (leitura)`)
   const c = read(file)
-  ok(c.includes("import OutOfCreditsPlansModal from '@/components/OutOfCreditsPlansModal'") && c.includes("outOfCreditsDestination } from '@/lib/credits/outOfCreditsPlans'"), 'importa modal + regra')
-  ok(c.includes("if (outOfCreditsDestination(plan) === 'topup') setShowTopup(true)") && c.includes('else setShowPlans(true)'), 'openCreditsWall decide pela regra do checkout')
-  const direct = c.split('\n').filter((l) => l.includes('setShowTopup(true)') && !l.includes('outOfCreditsDestination'))
-  ok(direct.length === 0, `nenhum setShowTopup(true) direto sobrou (${direct.length})`)
-  ok(!/not enough credits\/i\.test\(m\)\) setShowTopup/.test(c), '402 -> openCreditsWall, nao mais direto ao pack')
+  ok(c.includes("import OutOfCreditsPlansModal from '@/components/OutOfCreditsPlansModal'") && c.includes("import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'"), 'planos e recarga do assinante')
+  ok(c.includes(`<BuyCreditsLink surface="${product}_402" fallback={<button`) && !c.includes('outOfCreditsDestination('), 'o servidor decide se mostra a recarga ou o botão de planos')
+  ok(c.includes('setShowPlans(true)') && !c.includes("includes('credits')"), 'somente falta de saldo oferece planos')
   ok(c.includes('onClick={openCreditsWall}'), '"Add credits →" do erro tambem decide pela regra')
   ok(c.includes(`product="${product}"`) && c.includes(unitExpr) && c.includes('madeThisSession={madeThisSession}'), `modal montado com custo real (${unitExpr}) e contagem da visita`)
   ok(c.includes("const [plan, setPlan] = useState<string>('free')"), "plano nasce 'free' (= planos, destino seguro)")
@@ -126,7 +124,7 @@ for (const [file, product, unitExpr] of [
 }
 const img = read('app/(dashboard)/images/ImagesClient.tsx')
 ok(img.includes("import { IMG_ENGINES, imageCreditCost,") && img.includes('const unitCost = imageCreditCost(model)'), 'imagens: custo da unidade = motor selecionado (ex.: "5 cr" -> 5)')
-ok((img.match(/test\(m\)\) openCreditsWall\(\)/g) || []).length === 3, 'imagens: generate + edit + upscale passam pela parede (3 pontos de 402)')
+ok((img.match(/setNeedsCredits\(res.status === 402 && data\?\.code === 'credits'\)/g) || []).length === 3, 'imagens: gerar, editar e ampliar exigem 402 e código de saldo')
 
 console.log(`\n${pass} ok, ${fail} falhas`)
 process.exit(fail ? 1 : 0)

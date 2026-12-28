@@ -230,7 +230,9 @@ export default function RecreateClient({ initialId, internalTools = false, forma
   }
   useEffect(() => () => { photoTask.current++; for (const photo of photosRef.current) if (photo) URL.revokeObjectURL(photo.url) }, [])
 
+  const quoteRevision = useRef(0)
   async function loadQuotes() {
+    const request = ++quoteRevision.current
     if (currentFlow && !signedIn) { setQuotes([...guestQuotes]); setFlowQuoteReady(true); return }
     if (currentFlow) { setFlowQuoteReady(false); setAvailabilityRetry(false) }
     try {
@@ -239,9 +241,10 @@ export default function RecreateClient({ initialId, internalTools = false, forma
       const data = result?.data ?? await res.json()
       if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status })
       if (currentFlow && !Array.isArray(data.catalog)) throw new Error('Availability response missing.')
+      if (request !== quoteRevision.current) return
       setQuotes(data.catalog)
       if (currentFlow) { setFlowQuoteReady(true); setAuthRetry(false); setMessage(previous => previous === 'Could not check availability. Retry before generating.' ? '' : previous) }
-    } catch (error) { setMessage('Could not check availability. Retry before generating.'); if (currentFlow) { setAvailabilityRetry(true); if ((error as { status?: number }).status === 401 || (error as { status?: number }).status === 404) setAuthRetry(true) } }
+    } catch (error) { if (request !== quoteRevision.current) return; setMessage('Could not check availability. Retry before generating.'); if (currentFlow) { setAvailabilityRetry(true); if ((error as { status?: number }).status === 401 || (error as { status?: number }).status === 404) setAuthRetry(true) } }
   }
   async function loadSocial() {
     if (currentFlow && !signedIn) return
@@ -252,7 +255,12 @@ export default function RecreateClient({ initialId, internalTools = false, forma
       setSocial(Object.fromEntries(data.items.map((i: Social & { id: string }) => [i.id, { count: i.count, liked: i.liked }])))
     } catch { setMessage('Likes are unavailable. No counts are being estimated.') }
   }
-  useEffect(() => { void loadQuotes(); void loadSocial() }, [currentFlow, signedIn])
+  useEffect(() => {
+    void loadQuotes(); void loadSocial()
+    const refresh = () => void loadQuotes()
+    if (signedIn) window.addEventListener('creditsChanged', refresh)
+    return () => { quoteRevision.current++; window.removeEventListener('creditsChanged', refresh) }
+  }, [currentFlow, signedIn])
   useEffect(() => {
     const dialog = dialogRef.current
     if (expanded || report) { if (dialog && !dialog.open) dialog.showModal() }
