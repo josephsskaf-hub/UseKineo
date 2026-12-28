@@ -1,0 +1,66 @@
+execucao 52274772500 · tipos success · montagem success
+
+## RESUMO
+total 152 · verdes 104 · novos 0 · vermelhos nos dois 48 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-entradas-tela-nova-1011.mjs
+test-trending-1310.mjs
+test-filme-rapido-1710.mjs
+test-recreate-trava-1011.mjs
+test-home-limpa-1410.mjs
+test-idiomas-2410.mjs
+test-locale-readiness.mjs
+test-personagens-falam-tela-2511.mjs
+test-desenho-som-2110.mjs
+test-chatgpt-paste-page.mjs
+test-clip-na-moldura-1011.mjs
+test-clips-tela-0511.mjs
+test-estreia-download-1911.mjs
+test-fluxo-leva1-3010.mts
+test-library-aba-b-0612.mjs
+test-public-video-remix.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-temas-iguais-1811.mjs
+test-home-mosaico-2910.mjs
+test-clipes-2026-09-29.mjs
+test-estreia-3110.mjs
+test-tela-nova-1011.mjs
+test-anual-2mes-2026-10-08.mjs
+test-em-alta-2610.mjs
+test-consentimento-1610.mjs
+test-bing-seo-1510.mjs
+test-clipe360-amostra-1410.mjs
+test-efeitos-novos-1310.mjs
+test-espera-retorno-1312.mjs
+test-paginas-ia-claras-2110.mjs
+test-desenho-nota9-2110.mjs
+test-bebe-que-fala-2010.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-clips-visitante-2026-10-06.mjs
+test-frente-0411.mjs
+test-recarga-desenho-1211.mjs
+test-s25-clipes-2026-10-06.mjs
+test-login-modal-1410.mjs
+test-s25-foto-clipes-1610.mjs
+test-clipes-tres-2026-10-06.mjs
+test-gpt-handoff-verdade.mjs
+test-cartoon-tela-0411.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-fluxo-10x-0912-3-library-ep2.mjs
+test-interface-language.mjs
+test-studio-na-moldura-1011.mjs
+test-galeria-home-2710.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
