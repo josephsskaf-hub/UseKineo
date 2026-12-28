@@ -66,6 +66,7 @@ function loader(S, stubs = {}, env = {}) {
       if (Object.prototype.hasOwnProperty.call(stubs, id)) return stubs[id]
       if (id === 'node:crypto') return require(id)
       if (id.startsWith('@/lib/')) return load('lib/' + id.slice(6) + '.ts')
+      if (/^\.\.?\//.test(id)) return load(path.posix.join(path.posix.dirname(file), id) + '.ts')
       throw new Error('import inesperado: ' + id + ' em ' + file)
     }
     vm.runInNewContext(js, { module: mod, exports: mod.exports, require: req, process: { env: { NODE_ENV: 'test', ...env } }, console: { warn: () => {}, log: () => {}, error: () => {} }, Math, Date, Number, String, Array, Object, JSON, Map, Set, Promise, Error, URL, URLSearchParams, RegExp, encodeURIComponent, Symbol, parseInt, parseFloat, isFinite, Infinity, NaN, Buffer, setTimeout })
@@ -363,6 +364,16 @@ async function suite(S) {
     t(foraGo.res.location.includes('/api/stripe/checkout?pack=') && !foraGo.res.location.includes('evil'), 'F7c página de fora não segue para o checkout')
     const realGo = await runRoute(P, { url: 'https://www.usekineo.com/api/billing/recarga-assinante?go=1&surface=x&back=%2Fstudio%3Fprompt%3Dhi' })
     t(realGo.res.location.includes('/api/stripe/checkout?pack=recarga_assinante_1111') && realGo.calls.serverEvents.some((e) => e.name === 'recarga_assinante_clicked'), 'F8 clique real: evento de clique e checkout do SKU')
+    // SEM-TELA-NO-MEIO-2812 — o botão recebe só o endereço e abre o pagamento num toque.
+    const toque = await runRoute(P, { url: 'https://www.usekineo.com/api/billing/recarga-assinante?go=1&surface=x&credits=100&back=%2Fstudio&from=%2Fpricing&respond=json' })
+    t(toque.res.kind === 'json' && toque.res.body.url?.startsWith('/api/stripe/checkout?pack=recarga_assinante_1111') && toque.res.body.url.includes('credits=100') && toque.res.body.url.includes('from=%2Fpricing') && toque.calls.serverEvents.filter((e) => e.name === 'recarga_assinante_clicked').length === 1, 'F10 o botão recebe o endereço, com o clique gravado uma vez')
+    const semPlano = await runRoute(P, { profile: { ...SUB, plan: 'free', stripe_subscription_id: null }, url: 'https://www.usekineo.com/api/billing/recarga-assinante?go=1&surface=x&credits=100&back=%2Fstudio&respond=json' })
+    t(semPlano.res.kind === 'redirect' && !semPlano.res.location.includes('checkout') && semPlano.calls.serverEvents.length === 0, 'F11 quem não assina não recebe endereço nenhum')
+    const PLANO = load('lib/growth/checkoutGatePlan0312.ts').checkoutGatePlan, PAGINA = load('lib/growth/checkoutRobotGate.ts').checkoutGateHtml
+    const cem = PLANO(new URLSearchParams('pack=recarga_assinante_1111&credits=100'), 'on'), botao60 = PLANO(new URLSearchParams('pack=recarga_assinante_1111'), 'on')
+    t(cem?.name === '+100 credits' && cem.reference === '$15, one payment.' && botao60?.name === '+60 credits' && botao60.reference === '$9, one payment.', 'F12 quem abre pelo link vê o que está comprando, com o preço da escada')
+    const html = PAGINA('confirmation', cem), plano = PAGINA('confirmation', PLANO(new URLSearchParams('tier=starter'), 'on'))
+    t(html.includes('Your plan stays the same') && !/no account needed|account is created/.test(html) && !/no account needed/.test(plano), 'F13 quem já tem conta não lê que a conta será criada')
     const off = await runRoute(REL(S, 'off'), { user: { id: USER.id, email: HOUSE } })
     t(off.res.body.show === false && off.calls.auth === 0 && off.calls.dbReads.length === 0 && off.calls.serverEvents.length === 0, "F9 'off': nenhuma leitura, nenhum evento")
   }
@@ -376,7 +387,7 @@ async function suite(S) {
   t(/recarga !== null/.test(S.nudge.split('const mostrar =')[1]?.split('\n')[0] ?? '') && /if \(!mostrar\) return null/.test(S.nudge), 'G5 o Studio (sem degrau) vê a recarga')
   t(!/location\.(href|assign|replace)/.test(S.nudge) && /<a href=\{recargaHref \?\? recarga\.go\}/.test(S.nudge), 'G5e o botão é um link (o aviso nunca navega sozinho)')
   t(/\{recarga\.button && \(/.test(S.nudge) && /data-kineo="recarga-assinante-more"/.test(S.nudge) && /RECARGA_ASSINANTE_COPY\.more/.test(S.nudge), 'G5b botão de 60 só para quem zerou; "Need more? Choose your amount" abre a barra')
-  t(/if \(TOPUPS_LIVE \|\| props\.recarga\) return <CreditsTopupModalVenda/.test(S.modal) && /window\.location\.href = `\$\{recarga\.go\}&credits=\$\{amount\}&back=/.test(S.modal), 'G5c a barra é o MESMO pop-up, e com a recarga manda só a quantidade à rota da recarga')
+  t(/if \(TOPUPS_LIVE \|\| props\.recarga\) return <CreditsTopupModalVenda/.test(S.modal) && /void abrePagamento\(`\$\{recarga\.go\}&credits=\$\{amount\}&back=/.test(S.modal), 'G5c a barra é o MESMO pop-up, e com a recarga manda só a quantidade à rota da recarga')
   t(/const priceMinor = sliderPriceUsdMinor\(amount\)/.test(S.modal) && !/\$\d/.test(S.modal.replace(/\$\{/g, '')), 'G5d o pop-up mostra o preço da função que cobra; nenhum preço digitado')
   t(!/never expire|don't expire|do not expire/i.test(S.lib + S.nudge), 'G6 nenhum "créditos não expiram" (a renovação apaga comprado abaixo de uma cota)')
   // G7 — o GenerateClient fica IGUAL à main: guardiões antigos exigem o hash exato dele (camadas de desfazer). A frase errada
@@ -477,6 +488,7 @@ const MUTANTS = [
   ['a corrente para na quinta', 'checkout', 'for (let i = 0; i < 40; i++) {', 'for (let i = 0; i < 5; i++) {'],
   ['cobra de novo com o anterior pendente', 'checkout', "if (agora.status === 'complete' && agora.payment_status === 'unpaid') throw new PagamentoPendente()", ''],
   ['desistência aceita fora', 'lib', "if (u.origin !== 'https://kineo.invalid' || u.pathname.startsWith('//') || /^", "if (/^"],
+  ['botão volta a cair na tela do meio', 'route', "if (req.nextUrl.searchParams.get('respond') === 'json') return NextResponse.json({ url: `${checkout.pathname}${checkout.search}` }, { headers: NO_STORE })", ''],
   ['rota perde a página', 'route', "if (desiste) checkout.searchParams.set('from', desiste)", ''],
   ['conta de fora em conferência', 'lib', "if (a.house === true) return 'qa'", "if (a.house === true || a.eligible) return 'qa'"],
   ['volta mantém autoanalyze', 'lib', "const BACK_DROP = ['autoanalyze', ", "const BACK_DROP = ["],

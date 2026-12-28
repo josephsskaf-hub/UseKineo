@@ -56,6 +56,10 @@ export async function GET(req: NextRequest) {
   const go = req.nextUrl.searchParams.get('go') === '1'
   const surface = regiaoPagaSurface(req.nextUrl.searchParams.get('surface'))
   const back = () => NextResponse.redirect(new URL('/pricing', req.url), 303)
+  // SEM-TELA-NO-MEIO-2812 — o botão pede só o endereço e abre o pagamento num toque, como os planos; o link puro continua levando.
+  const segue = (href: string) => req.nextUrl.searchParams.get('respond') === 'json'
+    ? NextResponse.json({ url: href }, { headers: NO_STORE })
+    : NextResponse.redirect(new URL(href, req.url), 303)
   const { data: { user } } = await createClient().auth.getUser()
   if (!user || REGIAO_PAGA_1011_RELEASE === 'off') return go ? back() : HIDE()
 
@@ -77,12 +81,12 @@ export async function GET(req: NextRequest) {
     const film199 = await film199ModeFor(db, user.id, house)
     if (film199 === 'hide') return back()
     await writeServerEvent({ name: REGIAO_FILME_199_EVENTS.clicked, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_FILME_199_CAMPAIGN, surface, qa: film199 === 'qa' } })
-    return NextResponse.redirect(new URL(film199 === 'qa' ? REGIAO_FILME_199_CANCEL_PATH : REGIAO_FILME_199_CHECKOUT_HREF, req.url), 303)
+    return segue(film199 === 'qa' ? REGIAO_FILME_199_CANCEL_PATH : REGIAO_FILME_199_CHECKOUT_HREF)
   }
 
   if (go) {
     await writeServerEvent({ name: REGIAO_PAGA_EVENTS.clicked, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_PAGA_CAMPAIGN, tier: 'starter', surface, qa } })
-    return NextResponse.redirect(new URL(REGIAO_PAGA_CHECKOUT_HREF, req.url), 303)
+    return segue(REGIAO_PAGA_CHECKOUT_HREF)
   }
 
   const selected = req.nextUrl.searchParams.get('preview')

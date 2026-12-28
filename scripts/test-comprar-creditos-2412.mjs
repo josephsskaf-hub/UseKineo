@@ -14,7 +14,7 @@ for (const p of ['//evil.test', 'https://evil.test/library', '/libraryx', '/admi
 const m = r('components/CreditsTopupModal.tsx')
 // COMPRA-DE-CREDITOS-2812 — a conta da casa confere o mesmo caminho do cliente, até a página de pagamento.
 const botao = m.slice(m.indexOf("data-kineo={recarga ? 'recarga-assinante-slider-cta'"), m.indexOf('checkout.launch('))
-ok(botao.length > 200 && !/\bqa\b/.test(botao) && botao.includes('window.location.href = `${recarga.go}'), 'conta da casa: o botão faz o mesmo que para o cliente')
+ok(botao.length > 200 && !/\bqa\b/.test(botao) && botao.includes('void abrePagamento(`${recarga.go}'), 'conta da casa: o botão faz o mesmo que para o cliente')
 ok(/addEventListener\('pageshow', voltou\)/.test(m) && /const voltou = \(\) => setRecargaGoing\(false\)/.test(m) && /removeEventListener\('pageshow', voltou\)/.test(m), 'voltou do pagamento pelo navegador: o botão está vivo')
 ok(botao.includes('&from=${encodeURIComponent(window.location.pathname + window.location.search)}'), 'a página exata vai junto, para quem desiste')
 ok(m.includes('CREDIT_SLIDER_ATALHOS.map(') && !/\[100, 350/.test(m), 'os atalhos vêm da fonte única')
@@ -43,7 +43,7 @@ ok(C.compraTexto({ fase: 'pronto', entrou: 350, saldo: 1353 }) === '350 credits 
 ok(r('components/billing/SubscriberUpgradeNudge.tsx').includes("querySelector?.('[data-create-nav-account]')) return") && r('components/create/CreateNavConta.tsx').includes('data-create-nav-account'), 'com o cabeçalho novo na tela, o aviso antigo fica quieto')
 const css = r('components/create/studio-panel.css')
 ok(/\.ct-buy-credits \{[^}]*color: var\(--rc-on-primary, var\(--on-accent, #0a0d0f\)\) !important/.test(css) && css.includes('.ct-buy-credits .kineo-bolt.kineo-bolt { color: currentColor !important; }'), 'letra e raio com o par de cor oficial, nos dois temas')
-ok(cc.includes('= saldoAntes()') && m.indexOf("setItem('kineo:saldo-antes-da-compra'") > 0 && m.indexOf("setItem('kineo:saldo-antes-da-compra'") < m.indexOf('window.location.href = `${recarga.go}'), 'crédito que entra antes da volta também é contado')
+ok(cc.includes('= saldoAntes()') && m.indexOf("setItem('kineo:saldo-antes-da-compra'") > 0 && m.indexOf("setItem('kineo:saldo-antes-da-compra'") < m.indexOf('void abrePagamento(`${recarga.go}'), 'crédito que entra antes da volta também é contado')
 { // COMPRA-DE-CREDITOS-2812 — a recusa aparece, com frase da casa.
   const pend = encodeURIComponent(encodeURIComponent('Your last payment is still being confirmed. The credits arrive as soon as it clears.'))
   ok(C.recusaDaCompra('?checkout_error=' + pend)?.startsWith('Your last payment is still'), 'pagamento anterior pendente: a frase certa')

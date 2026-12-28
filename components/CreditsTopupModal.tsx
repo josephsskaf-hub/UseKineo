@@ -32,6 +32,7 @@ import {
 } from '@/lib/checkoutPricing'
 import { useCustoDoFilme } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
+import { openFilmCheckout as abrePagamento } from '@/lib/growth/openFilmCheckout2312' // SEM-TELA-NO-MEIO-2812
 import {
   CREDIT_SLIDER_ATALHOS, CREDIT_SLIDER_DEFAULT, CREDIT_SLIDER_MAX, CREDIT_SLIDER_MIN, CREDIT_SLIDER_PACK_ID, CREDIT_SLIDER_STEP, sliderCreditsForShortfall, sliderPriceUsdMinor,
 } from '@/lib/credits/creditSlider'
@@ -277,7 +278,8 @@ function CreditsTopupModalVenda({
                     setRecargaGoing(true)
                     // O saldo de antes: na volta, o aviso diz o que entrou mesmo que o crédito chegue primeiro.
                     try { if (credits !== null) window.sessionStorage.setItem('kineo:saldo-antes-da-compra', String(credits)); else window.sessionStorage.removeItem('kineo:saldo-antes-da-compra') } catch { /* sem armazenamento */ }
-                    window.location.href = `${recarga.go}&credits=${amount}&back=${encodeURIComponent(recarga.back)}&from=${encodeURIComponent(window.location.pathname + window.location.search)}`
+                    window.setTimeout(() => setRecargaGoing(false), 15_000) // sem rede: o botão volta a valer
+                    void abrePagamento(`${recarga.go}&credits=${amount}&back=${encodeURIComponent(recarga.back)}&from=${encodeURIComponent(window.location.pathname + window.location.search)}`)
                     return
                   }
                   checkout.launch(CREDIT_SLIDER_PACK_ID, `/api/stripe/checkout?pack=${CREDIT_SLIDER_PACK_ID}&credits=${amount}`, {

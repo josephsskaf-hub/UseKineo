@@ -91,6 +91,8 @@ export async function GET(req: NextRequest) {
     if (surface === CREDIT_BALANCE_NOTICE_SURFACE) checkout.searchParams.set('recarga_entry', surface)
     const desiste = recargaAssinanteDesiste(req.nextUrl.searchParams.get('from'))
     if (desiste) checkout.searchParams.set('from', desiste)
+    // SEM-TELA-NO-MEIO-2812 — o botão pede só o endereço e abre o pagamento num toque, como os planos; o link puro continua levando.
+    if (req.nextUrl.searchParams.get('respond') === 'json') return NextResponse.json({ url: `${checkout.pathname}${checkout.search}` }, { headers: NO_STORE })
     return NextResponse.redirect(checkout, 303)
   }
 

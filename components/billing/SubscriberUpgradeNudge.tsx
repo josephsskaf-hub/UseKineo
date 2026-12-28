@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import CreditsTopupModal from '@/components/CreditsTopupModal'
+import { openFilmCheckout as abrePagamento } from '@/lib/growth/openFilmCheckout2312'
 import TrocaDePlano2712, { type PortaDaTroca } from '@/components/pricing/TrocaDePlano2712' // TROCA-BONITA-2712
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
@@ -296,7 +297,7 @@ export default function SubscriberUpgradeNudge({
               )}
               {recarga.button && (
                 <>
-                  <a href={recargaHref ?? recarga.go} data-kineo="recarga-assinante-cta" data-qa={recarga.qa ? '1' : undefined} aria-disabled={recargaGoing || undefined} onClick={() => { track('recarga'); setRecargaGoing(true) }} style={{ ...primary, textAlign: 'center', textDecoration: 'none', ...(recarga.qa ? { outline: '2px dashed #d93025', outlineOffset: 2 } : {}) }}>
+                  <a href={recargaHref ?? recarga.go} data-kineo="recarga-assinante-cta" data-qa={recarga.qa ? '1' : undefined} aria-disabled={recargaGoing || undefined} onClick={(e) => { track('recarga'); setRecargaGoing(true); if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); void abrePagamento(recargaHref ?? recarga.go) /* SEM-TELA-NO-MEIO-2812 */ }} style={{ ...primary, textAlign: 'center', textDecoration: 'none', ...(recarga.qa ? { outline: '2px dashed #d93025', outlineOffset: 2 } : {}) }}>
                     {recargaAssinanteFill(RECARGA_ASSINANTE_COPY.cta, { price: recarga.price, credits: recarga.credits })}
                   </a>
                   <span style={{ display: 'block', marginTop: 6, color: c.muted, fontSize: '0.74rem', fontWeight: 600, lineHeight: 1.4 }}>

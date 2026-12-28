@@ -205,7 +205,7 @@ function suite(s) {
   const i0 = s.events.indexOf('const SERVER_ONLY_EVENTS')
   const set = s.events.slice(i0, s.events.indexOf('\n])', i0))
   t(set.includes("'region_preview_pricing_shown'") && set.includes("'region_preview_pricing_clicked'"), 'os dois eventos são SÓ de servidor (o navegador não cunha)')
-  t(s.route.indexOf('REGIAO_PAGA_EVENTS.clicked') > 0 && s.route.indexOf('REGIAO_PAGA_EVENTS.clicked') < s.route.indexOf('NextResponse.redirect(new URL(REGIAO_PAGA_CHECKOUT_HREF'), 'o clique é gravado antes do redirecionamento')
+  t(s.route.indexOf('REGIAO_PAGA_EVENTS.clicked') > 0 && s.route.indexOf('REGIAO_PAGA_EVENTS.clicked') < s.route.indexOf('return segue(REGIAO_PAGA_CHECKOUT_HREF)'), 'o clique é gravado antes do redirecionamento')
   t(s.route.indexOf("if (mode === 'hide')") < s.route.indexOf('writeServerEvent('), 'nenhum evento antes da decisão de quem vê')
   t(s.route.indexOf('if (scenes.length === 0) return HIDE()') < s.route.indexOf('REGIAO_PAGA_EVENTS.shown'), 'shown só é gravado quando a faixa aparece de verdade')
   t(/href=\{data\.go\}/.test(s.strip), 'o botão passa pela rota que grava o clique')

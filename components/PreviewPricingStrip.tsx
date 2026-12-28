@@ -5,7 +5,8 @@
 // o /pricing vindo da prévia (surface 'pricing') e a prévia recusada pelo limite (surface 'preview_limit'). O servidor decide
 // tudo (app/api/scene-preview/pricing-strip); sem resposta "show" esta faixa não desenha nada — a tela de sempre.
 // Na conferência da casa (qa) a faixa vem marcada "QA sample" / "only the Kineo team sees this".
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { openFilmCheckout as abrePagamento } from '@/lib/growth/openFilmCheckout2312' // SEM-TELA-NO-MEIO-2812
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
 import { draftForPreview, savePreviewDraft } from '@/lib/retomadaDaPrevia'
@@ -64,6 +65,13 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
       if (typeof film.balance === 'number' && film.balance >= 0) sessionStorage.setItem(WALL_V1_PACK_BALANCE_KEY, String(film.balance))
     } catch { /* sem armazenamento: o aviso da prévia no painel leva ao mesmo roteiro */ }
   }
+  // SEM-TELA-NO-MEIO-2812 — um toque abre o pagamento; em outra aba, ou sem JavaScript, o link segue como sempre.
+  const abre = (guarda: () => unknown) => (e: MouseEvent<HTMLAnchorElement>) => {
+    guarda()
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    void abrePagamento(e.currentTarget.getAttribute('href') ?? data.go)
+  }
   if (film) {
     const fc = pickInterfaceCopy(REGIAO_FILME_199_COPY, language)
     const fv = { price: film.price, seconds: film.seconds, starterPrice: data.price, films: data.films }
@@ -91,10 +99,10 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
           <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, color: 'var(--text2)' }}>{regiaoFilme199Fill(fc.body, fv)}</div>
         </div>
         <div style={{ display: 'grid', gap: 6, justifyItems: 'start', flex: '0 0 auto' }}>
-          <a href={film.go} onClick={saveFilmResume} data-testid="region-film-199-cta" style={{ background: '#2997ff', color: '#000', borderRadius: 999, padding: '12px 18px', fontSize: 15, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+          <a href={film.go} onClick={abre(saveFilmResume)} data-testid="region-film-199-cta" style={{ background: '#2997ff', color: '#000', borderRadius: 999, padding: '12px 18px', fontSize: 15, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }}>
             {regiaoFilme199Fill(fc.cta, fv)}
           </a>
-          <a href={data.go} onClick={saveResume} data-testid="region-preview-pricing-cta" style={{ fontSize: 13, color: 'var(--text2)' }}>
+          <a href={data.go} onClick={abre(saveResume)} data-testid="region-preview-pricing-cta" style={{ fontSize: 13, color: 'var(--text2)' }}>
             {regiaoFilme199Fill(fc.starter, fv)}
           </a>
         </div>
@@ -123,7 +131,7 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
         <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, color: 'var(--text2)' }}>{regiaoPagaFill(copy.body, v)}</div>
       </div>
       <div style={{ display: 'grid', gap: 6, justifyItems: 'start', flex: '0 0 auto' }}>
-        <a href={data.go} onClick={saveResume} data-testid="region-preview-pricing-cta" style={{ background: '#2997ff', color: '#000', borderRadius: 999, padding: '12px 18px', fontSize: 15, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+        <a href={data.go} onClick={abre(saveResume)} data-testid="region-preview-pricing-cta" style={{ background: '#2997ff', color: '#000', borderRadius: 999, padding: '12px 18px', fontSize: 15, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }}>
           {regiaoPagaFill(copy.cta, v)}
         </a>
         {surface === 'pricing'
