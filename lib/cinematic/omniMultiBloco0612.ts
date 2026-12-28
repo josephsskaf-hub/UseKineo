@@ -1,4 +1,4 @@
-import { nomeSoDeAssunto2812, outroAgeSemOPersonagem0312 } from '@/lib/cinematic/fichaSoOndeCita3011'
+import { nomeSoDeAssunto2812, outroAgeSemOPersonagem0312, pronomeDePresenca2812 } from '@/lib/cinematic/fichaSoOndeCita3011'
 import { isMultiBlockDuration } from '@/lib/standardDurations'
 import { directAfterOpening, directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, repeatedMiddleBeat, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
@@ -324,14 +324,24 @@ function textoCitaRef0612(texto: string, ref: ReferenciaOmni0612): boolean {
 
 /** NOME-NAO-E-PRESENCA-2812 — citado como quem está na cena: "the evidence in Crane's truck" traz o nome e não traz Crane. */
 const citaPresente2812 = (texto: string, ref: ReferenciaOmni0612): boolean => textoCitaRef0612(texto, ref) && !nomeSoDeAssunto2812(texto, { nome: nomePrincipalDaRef0612(ref)?.completo ?? '' })
+/** Qualquer sinal de que alguém do elenco está no plano: a ficha, o nome (com ou sem acento) agindo, ou um pronome. */
+const semAcento2812 = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '')
+const nomeNoTexto2812 = (texto: string, ref: ReferenciaOmni0612): boolean => {
+  const t = semAcento2812(texto)
+  return (nomePrincipalDaRef0612(ref)?.tokens ?? []).some((k) => new RegExp('(?<![\\p{L}\\p{N}])' + escapaRe(semAcento2812(k)) + '(?![\\p{L}\\p{N}])', 'iu').test(t)) && !nomeSoDeAssunto2812(t, { nome: semAcento2812(nomePrincipalDaRef0612(ref)?.completo ?? '') })
+}
+const temAlguemDoElenco2812 = (texto: string, refs: readonly ReferenciaOmni0612[]): boolean =>
+  /<IMAGE_REF_\d|reference image|Identity:|main character|only person in this shot|protagonist/i.test(texto) || pronomeDePresenca2812(texto) || refs.some((r) => nomeNoTexto2812(texto, r))
 const SEM_ELENCO_2812_RE = /No people, no human figures and no faces anywhere in this shot|One rider (?:in riding gear|is on it)|One person paddles it/i
 /** FOTO-SO-ONDE-APARECE-2812 — a foto do elenco ia a todos os blocos do filme longo, e o motor punha a pessoa da foto até no plano "No people": um suspeito apareceu no
  *  fim, olhando a árvore. No bloco em que cada plano é sem gente ou é de outras pessoas, sem ninguém do elenco na frase nem na cena, a foto não vai: o bloco nasce da foto da
  *  cena ou do texto. Foto da própria pessoa, elenco sem nome, qualquer plano em dúvida, ou cortes e desenho dirigidos à mão: como antes. */
 export function fotosDoBloco2812<T extends ReferenciaOmni0612>(refs: readonly T[], planos: ReadonlyArray<{ texto: string; cena: string }>, dirigido: boolean): readonly T[] {
   if (dirigido || !refs.length || !planos.length || refs.some((r) => r.identityOnly || !nomePrincipalDaRef0612(r))) return refs
-  const deOutros = (texto: string) => refs.every((r) => outroAgeSemOPersonagem0312(texto, { nome: nomePrincipalDaRef0612(r)!.completo }))
-  const foraDaqui = planos.every(({ texto, cena }) => !/<IMAGE_REF_\d|reference image/i.test(texto) && !refs.some((r) => citaPresente2812(texto, r) || citaPresente2812(cena, r))
+  // aqui o nome só aparece como assunto ("Crane's jacket"): sai da frase para se ler quem age
+  const semNome = (texto: string) => refs.reduce((t, r) => t.replace(new RegExp('(?<![\\p{L}\\p{N}])(?:' + nomePrincipalDaRef0612(r)!.tokens.map((k) => escapaRe(semAcento2812(k))).join('|') + ')(?:[\'’]s)?(?![\\p{L}\\p{N}])', 'giu'), ' '), semAcento2812(texto))
+  const deOutros = (texto: string) => refs.every((r) => outroAgeSemOPersonagem0312(semNome(texto), { nome: nomePrincipalDaRef0612(r)!.completo }))
+  const foraDaqui = planos.every(({ texto, cena }) => !temAlguemDoElenco2812(texto, refs) && !temAlguemDoElenco2812(cena, refs)
     && (SEM_ELENCO_2812_RE.test(texto) || SEM_ELENCO_2812_RE.test(cena) || deOutros(texto) || deOutros(cena)))
   return foraDaqui ? [] : refs
 }
@@ -1163,6 +1173,9 @@ export function montarBlocosOmni0612(args: {
       cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) : resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
     }
     const refsDoBloco = fotosDoBloco2812(refs, planosCurtos.map((p) => ({ texto: p.prompt, cena: cenasValidas[p.cenaIndice]?.prompt ?? '' })), !!args.manualShots || !!cartoon?.editor || !!cartoon?.lead) // FOTO-SO-ONDE-APARECE-2812
+    // Sem a foto, o resumo da parte anterior também não pode trazer a pessoa pelo nome.
+    const antes2812 = refsDoBloco.length === refs.length ? -1 : cabecalhoPartes.findIndex((p) => p.startsWith('CONTINUING IMMEDIATELY AFTER:') && temAlguemDoElenco2812(p, refs))
+    if (antes2812 >= 0) cabecalhoPartes.splice(antes2812, 1)
     const cast = cartoon ? {
       identity: cartoonIdentity(cartoon, planosCurtos),
       references: '',
