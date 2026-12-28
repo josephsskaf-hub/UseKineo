@@ -4097,6 +4097,7 @@ ${prompt}`) } catch { return null } })()
     const classificado2512 = typeof dialogoClassificado2512 === 'function' && desenhado2412 && bichoDoFilme2412 && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 === true
       && await dialogoClassificado2512(cinematicAdmin, user.id, ideiaNoEscritor.usar ? ideiaNoEscritor.prompt : body.prompt)
     const permiteDupla2812 = bichoDoFilme2412 && typeof doisComBicho2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 && doisComBicho2412(user.email, desenhado2412, duration)
+      && typeof falasDoRoteiroSemElenco2511 === 'function' && falasDoRoteiroSemElenco2511(parsedScript.segments.map((s) => s.voiceover))?.falantes !== 1
     const textoDaFala2512 = !permiteDupla2812 && classificado2512 ? prompt : [prompt, pedidoDoCliente ?? ''].join('\n')
     let elencoFalado2412 = typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { elenco: falaLonga2412.elenco } /* KINEO-FALA-LONGA-30-2412 */ : typeof elencoDoDialogo2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 === true && !qualidadeHerdada && !estrelaAtiva
       ? elencoDoDialogo2412(parsedScript.segments, textoDaFala2512, bichoDoFilme2412 ? { estilizado: desenhado2412 } : null /* KINEO-BICHO-FALA-2412 */, permiteDupla2812) : null
