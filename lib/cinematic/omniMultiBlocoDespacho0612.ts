@@ -13,7 +13,7 @@ import { directSceneSequence, portraitFirst, shotCast } from './propContinuity'
 import { inspectFinalShots, inspectSceneSequence, sumShotAudits, type SceneCheck } from './finalShotAudit'
 import { pairShot } from '@/lib/kidsCartoon/pair1312'
 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
-// Despacho real em paralelo (2..4 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
+// Despacho real em paralelo (2..5 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
 // atrás de OMNI_MULTIBLOCO_0612 = 'internal' (OFF ou cliente externo = null, origin/main byte a byte).
 //
 // Regras invioláveis:
@@ -359,7 +359,7 @@ function fallbackBlocoSemRef0612(
 }
 
 /**
- * Monta e despacha todos os blocos Gemini Omni (2..4 blocos <= 15 s) em paralelo.
+ * Monta e despacha todos os blocos Gemini Omni (2..5 blocos <= 15 s) em paralelo.
  * Retorna null quando a chave está 'off', fora da casa exata ou fora do escopo (16..60 s, Standard).
  * Quando ativa e falha, devolve { ok: false } para estorno limpo (NUNCA cai em H3).
  */
@@ -607,7 +607,8 @@ export async function despacharOmniMultiBloco0612(args: {
   }
 }
 
-export const OMNI_MULTIBLOCO_SIGNED_STEPS: readonly number[] = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+/** Os segundos que um bloco pode ter no registro assinado. BLOCO-NA-TROCA-DE-CENA-2812 — o bloco de 3 s, que o motor sempre aceitou, também: fora da lista, a montagem perdia o tamanho de todos. */
+export const OMNI_MULTIBLOCO_SIGNED_STEPS: readonly number[] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 
 /**
  * Reconhece exclusivamente claims nascidos no despacho Gemini Omni Multi-Bloco

@@ -89,6 +89,8 @@ export interface PlanoDaFala0912 {
   blocos: BlocoFalado0912[]
   /** CORTE-NA-FALA-LONGO-2612 — só com a voz medida: quantas frases dividem o plano com a vizinha da mesma cena, porque o bloco já estava cheio */
   juntas?: number
+  /** BLOCO-NA-TROCA-DE-CENA-2812 — só quando os blocos mudaram de tamanho para a virada cair na troca de cena: os de antes e quantas cenas eles cortavam. */
+  naTroca?: { blocosDeAntes: number[]; cortadasAntes: number; cortadas: number }
 }
 
 /**

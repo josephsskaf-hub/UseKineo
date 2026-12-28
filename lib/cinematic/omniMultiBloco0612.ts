@@ -35,6 +35,7 @@ import {
 import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { corteNaFalaLongoVale2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
+import { planejarNaTrocaDeCena2812 } from '@/lib/cinematic/blocoNaTroca2812' // BLOCO-NA-TROCA-DE-CENA-2812
 import { parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2612 } from '@/lib/cinematic/parteDoAutor2612' // PARTE-DO-AUTOR-2612
 import { cortesDeMenorErro2612 } from '@/lib/cinematic/corteNaFala2612' // PARTE-DO-AUTOR-2612
 import { semFecho2612 } from '@/lib/cinematic/enquadramento2612' // PARTE-DO-AUTOR-2612
@@ -108,8 +109,8 @@ export interface CustoOmniMultiBloco0612 {
 const arred4 = (n: number) => Math.round(n * 10_000) / 10_000
 const arred2 = (n: number) => Math.round(n * 100) / 100
 
-export function custoOmniMultiBloco0612(segundosAlvo: number, opts?: { comFolha?: boolean }): CustoOmniMultiBloco0612 | null {
-  const blocos = duracoesDosBlocosOmni0612(segundosAlvo)
+export function custoOmniMultiBloco0612(segundosAlvo: number, opts?: { comFolha?: boolean; /** BLOCO-NA-TROCA-DE-CENA-2812 — os blocos que vão ao motor, quando não são os de tamanho fixo. A soma é a mesma, e o custo também. */ blocos?: readonly number[] }): CustoOmniMultiBloco0612 | null {
+  const blocos = opts?.blocos ? [...opts.blocos] : duracoesDosBlocosOmni0612(segundosAlvo)
   if (!blocos) return null
   const totalSegundos = blocos.reduce((a, b) => a + b, 0)
   const videoUsd = arred4(totalSegundos * OMNI_USD_POR_SEGUNDO_720P)
@@ -216,7 +217,7 @@ export interface PlanoOmniMultiBloco0612 {
    * CORTE-NA-FALA-LONGO-2612 — presente só quando a voz medida montou os blocos. Só números, para medir o filme pronto pelo registro dele. `cortes` = um por plano: [bloco, segundo pedido no bloco,
    * segundo em que a voz começa a frase no relógio da imagem, 1 = continuação da frase do bloco anterior]. `juntas` = frases que dividem o plano com a vizinha, porque o bloco já tinha cinco.
    */
-  corteNaFala2612?: { versao: string; vozMedidaSegundos: number; vozNoFilmeSegundos: number; juntas: number; cortes: Array<[number, number, number, 0 | 1]> }
+  corteNaFala2612?: { versao: string; vozMedidaSegundos: number; vozNoFilmeSegundos: number; juntas: number; cortes: Array<[number, number, number, 0 | 1]>; /** BLOCO-NA-TROCA-DE-CENA-2812 — só quando os blocos mudaram de tamanho */ naTroca2812?: { blocosDeAntes: number[]; cortadasAntes: number; cortadas: number } }
   /** PARTE-DO-AUTOR-2612 — só números, para medir pelo registro do filme: quantas partes o autor escreveu, quantas têm plano neste filme e quantos planos a mais as longas ganharam. Só no roteiro marcado. */
   partesDoAutor2612?: { partes: number; comPlano: number; aMais: number }
   /** KINEO-ESCRITA-EM-OBJETO-1112 — presente só quando a regra mexeu em algum plano (chave ligada e escrita na cena). */
@@ -912,7 +913,8 @@ export function montarBlocosOmni0612(args: {
   const epoca2612 = (c: number, frase: string) => dataDoPedaco2512(cenasValidas[c]?.epocaDasFrases, frase)
   const juntar2612 = (c: number, a: string, z: string) => (args.manualShots || epoca2612(c, a) !== epoca2612(c, z) ? null : !canDirect(c, z) ? a : !canDirect(c, a) ? z : `${a} ${z}`)
   const pelaVoz2612 = (teto?: number) => args.vozMedida && corteNaFalaLongoVale2612(args.manualShots === true)
-    ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: null, frasesDaCena: args.manualShots ? partesDoAutor2612 : frasesDeAcaoDaCena0612, voz: args.vozMedida, juntar: juntar2612, ...(teto ? { teto } : {}) })
+    ? planejarNaTrocaDeCena2812({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: null, frasesDaCena: args.manualShots ? partesDoAutor2612 : frasesDeAcaoDaCena0612, voz: args.vozMedida, juntar: juntar2612, ...(teto ? { teto } : {}) },
+        { minimo: OMNI_BLOCO_MIN_SEGUNDOS, maximo: OMNI_BLOCO_MAX_SEGUNDOS }) // BLOCO-NA-TROCA-DE-CENA-2812
     : null
   let medido2612 = pelaVoz2612()
   const daParte2612 = args.manualShots === true && parteDoAutorLigada2612(args.casaExata === true) // PARTE-DO-AUTOR-2612
@@ -926,6 +928,7 @@ export function montarBlocosOmni0612(args: {
     medido2612 ??= pelaVoz2612(Math.floor(OMNI_BLOCO_MAX_SEGUNDOS / 2))
     if (!medido2612) cenasValidas = comOlhares
   }
+  if (medido2612?.naTroca) duracoes.splice(0, duracoes.length, ...medido2612.blocos.map((b) => b.duracao)) // BLOCO-NA-TROCA-DE-CENA-2812 — daqui em diante valem os blocos que a voz escolheu
   const falaXImagem0912 = medido2612 ?? (!args.manualShots && falaXImagemLigada0912(args.modoFalaXImagem0912 ?? FALA_X_IMAGEM_BLOCOS_0912, args.casaExata === true)
     ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: args.palavrasPorSegundo, frasesDaCena: frasesDeAcaoDaCena0612 })
     : null)
@@ -1080,7 +1083,7 @@ export function montarBlocosOmni0612(args: {
       : daParte2612 ? comPisoDeDois2612(planosExpandidos.map((g) => g.peso), porPeso2612, duracao) : porPeso2612 // PARTE-DO-AUTOR-2612
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
       // PARTE-DO-AUTOR-2612 — de qual parte do autor é este plano
-      const ordem = 'ordem' in g && typeof g.ordem === 'number' ? g.ordem : 0, partes = cenasValidas[g.indice]?.partes, qual = qualParte2612(partes, ordem), fora = daParte2612 && qual > 0
+      const ordem = 'ordem' in g && typeof g.ordem === 'number' ? g.ordem : 0, partes = cenasValidas[g.indice]?.partes, qual = qualParte2612(partes, ordem), fora = (daParte2612 || !!medido2612?.naTroca /* BLOCO-NA-TROCA-DE-CENA-2812 — a virada foi posta no começo desta parte: aberto pela foto da cena, que mostra a parte anterior, o bloco repetia a ação que acabou de passar */) && qual > 0
       vistas2612.add(`${g.indice}:${qual}`); if (partes?.[ordem]?.olhar) aMais2612++
       const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}) }
       // Keep review from reintroducing a gesture on the corrected shot.
@@ -1268,7 +1271,7 @@ export function montarBlocosOmni0612(args: {
       }
     }
   }
-  const custo = custoOmniMultiBloco0612(totalSegundos, { comFolha: refs.length > 0 })
+  const custo = custoOmniMultiBloco0612(totalSegundos, { comFolha: refs.length > 0, ...(medido2612?.naTroca ? { blocos: duracoes } : {}) })
   if (!custo) return null
 
   return {
@@ -1288,7 +1291,7 @@ export function montarBlocosOmni0612(args: {
     },
     custo,
     ...(Object.values(escrita1112).some((n) => n > 0) ? { escritaEmObjeto1112: { versao: ESCRITA_EM_OBJETO_1112_VERSAO, ...escrita1112 } } : {}), // KINEO-ESCRITA-EM-OBJETO-1112
-    ...(medido2612 && args.vozMedida ? { corteNaFala2612: { versao: medido2612.versao, vozMedidaSegundos: args.vozMedida.segundos, vozNoFilmeSegundos: medido2612.falaTotalSegundos, juntas: medido2612.juntas ?? 0, cortes: medido2612.blocos.flatMap((b) => b.planos.map((p): [number, number, number, 0 | 1] => [b.indice, p.start, p.falaInicio, p.continuacao ? 1 : 0])) } } : {}), // CORTE-NA-FALA-LONGO-2612
+    ...(medido2612 && args.vozMedida ? { corteNaFala2612: { versao: medido2612.versao, vozMedidaSegundos: args.vozMedida.segundos, vozNoFilmeSegundos: medido2612.falaTotalSegundos, juntas: medido2612.juntas ?? 0, cortes: medido2612.blocos.flatMap((b) => b.planos.map((p): [number, number, number, 0 | 1] => [b.indice, p.start, p.falaInicio, p.continuacao ? 1 : 0])), ...(medido2612.naTroca ? { naTroca2812: medido2612.naTroca } : {}) } } : {}), // CORTE-NA-FALA-LONGO-2612
     ...(args.manualShots ? { partesDoAutor2612: { partes: cenasValidas.reduce((n, c) => n + Math.max(1, semOlhares2612(c.partes ?? []).length), 0), comPlano: vistas2612.size, aMais: aMais2612 } } : {}), // PARTE-DO-AUTOR-2612
     ...(falaXImagem0912 && !medido2612 ? { falaXImagem0912: { versao: falaXImagem0912.versao, palavrasPorSegundo: falaXImagem0912.palavrasPorSegundo, falaTotalSegundos: falaXImagem0912.falaTotalSegundos, imagemSegundos: falaXImagem0912.imagemSegundos } } : {}), // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   }

@@ -21,6 +21,7 @@
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { knownCoherenceCase, narrationCutSeconds, verdictFor, type CoherenceVerdict } from '@/lib/fastCoherence'
 import { assessEvidence, isScore, objectRecord, type EvidenceAssessment } from '@/lib/regua95/evidence'
+import { isMultiBlockDuration } from '@/lib/standardDurations' // BLOCO-NA-TROCA-DE-CENA-2812
 
 export const COHERENCE_V2_EVENT = 'coherence_v2'
 export const COHERENCE_V2_VERSION = 'regua95_coerencia_v2'
@@ -170,7 +171,7 @@ function completeCuts(rows: string[], duration: number): boolean {
 // No reconstruction from voiceover and no extra evaluation request.
 function timedParts(scenes: CoherenceV2Scene[]): string[][] | null {
   const count = scenes.length
-  if (count < 2 || count > 4) return null
+  if (count < 2 || count > 5) return null // BLOCO-NA-TROCA-DE-CENA-2812 — the parts follow the scenes of the film: any whole length from 3 to 15 s, and one part more than the fixed split
   const parts: string[][] = []
   let seconds = 0
   let aspect = ''
@@ -186,7 +187,7 @@ function timedParts(scenes: CoherenceV2Scene[]): string[][] | null {
     parts.push(rows)
     seconds += duration
   }
-  return (count === 3 && seconds === 35) || seconds === count * 15 ? parts : null
+  return isMultiBlockDuration(seconds) ? parts : null
 }
 
 /** One budget per submitted shot, including the final action. */

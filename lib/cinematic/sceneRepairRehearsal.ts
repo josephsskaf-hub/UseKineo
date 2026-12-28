@@ -43,7 +43,7 @@ export function rehearseSceneRepair(master:Master, blocks:readonly Block[], scre
       screening.revision !== master.revision || screening.source !== 'frames') return stop('source')
   if (!natural(master.width) || !natural(master.height) || !natural(master.frames) ||
       ![24,25,30,50,60].includes(master.fps) || ![15,30,35,45,60].includes(master.frames/master.fps) ||
-      !Array.isArray(blocks) || !blocks.length || blocks.length>4 || !Array.isArray(screening.shots)) return stop('format')
+      !Array.isArray(blocks) || !blocks.length || blocks.length>5 || !Array.isArray(screening.shots)) return stop('format')
   let offset = 0, index = 0
   const faults:Observation[] = []
   for (const block of blocks) {

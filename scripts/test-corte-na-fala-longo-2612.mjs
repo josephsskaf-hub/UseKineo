@@ -9,14 +9,15 @@ import path from 'node:path'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { comParteDoAutor2612 } from './test-support/parte-do-autor-2612.mjs'
 
-const BLOCO = 'lib/cinematic/omniMultiBloco0612.ts', PLANO = 'lib/cinematic/falaXImagemBlocos0912.ts', LONGO = 'lib/cinematic/corteNaFalaLongo2612.ts', VOZ = 'lib/vozDoFilmeLongo2612.ts', DESP = 'lib/cinematic/omniMultiBlocoDespacho0612.ts', ENSAIO = 'lib/cinematic/omniMultiBlocoRota0612.ts', TEMPO = 'lib/cinematic/tempoDoAutor2612.ts'
+const BLOCO = 'lib/cinematic/omniMultiBloco0612.ts', PLANO = 'lib/cinematic/falaXImagemBlocos0912.ts', LONGO = 'lib/cinematic/corteNaFalaLongo2612.ts', VOZ = 'lib/vozDoFilmeLongo2612.ts', DESP = 'lib/cinematic/omniMultiBlocoDespacho0612.ts', ENSAIO = 'lib/cinematic/omniMultiBlocoRota0612.ts', TEMPO = 'lib/cinematic/tempoDoAutor2612.ts', VIRADA = 'lib/cinematic/blocoNaTroca2812.ts'
 const ROTA = 'app/api/generate-video-cinematic/route.ts', MONTAGEM = 'app/api/compose/route.ts', TELA = 'app/(dashboard)/generate/GenerateClient.tsx'
 const lf = t => t.replace(/\r\n/g, '\n'), le = arq => lf(readFileSync(arq, 'utf8'))
 // As peças do fim do filme têm chave própria ('off' | 'casa' | 'public'), e esta peça as lê. As provas abaixo separam a casa do cliente: valem com as chaves em 'casa', seja qual for a do repositório; (k) prova o 'public'
-const poe = (t, modo) => t.replace(/((?:FOLGA_NO_FIM|ORDEM_DO_FIM|BLOCO_PERDIDO|FIM_DA_VOZ)_2612: Modo\w+ = )'(?:off|casa|public)'/, `$1'${modo}'`)
+// E os blocos têm o tamanho fixo: é nele que uma frase atravessa a virada, e o que ela pede ao motor quando atravessa se prova aqui. O tamanho que a troca de cena escolhe tem prova própria (test-filme-longo-2812)
+const poe = (t, modo) => t.replace(/((?:FOLGA_NO_FIM|ORDEM_DO_FIM|BLOCO_PERDIDO|FIM_DA_VOZ)_2612: Modo\w+ = )'(?:off|casa|public)'/, `$1'${modo}'`).replace(/(BLOCO_NA_TROCA_DE_CENA_2812: 'public' \| 'off' = )'\w+'/, "$1'off'")
 const mundo = (mocks, mudar, modo = 'casa') => createOfflineLoader({ mocks: { '@fal-ai/client': { fal: {} }, ...mocks }, globals: { setTimeout, clearTimeout }, source: (rel, t) => (mudar[rel] ? mudar[rel](lf(t)) : comParteDoAutor2612('public')(rel, poe(t, modo))) })
-// a montagem de verdade e tudo o que esta peça só usa: carregado uma vez; cada contraprova recarrega só os sete arquivos da peça
-const real = mundo({}, {}), PECA = [BLOCO, PLANO, LONGO, VOZ, DESP, ENSAIO, TEMPO], prontos = {}
+// a montagem de verdade e tudo o que esta peça só usa: carregado uma vez; cada contraprova recarrega só os arquivos da peça
+const real = mundo({}, {}), PECA = [BLOCO, PLANO, LONGO, VOZ, DESP, ENSAIO, TEMPO, VIRADA], prontos = {}
 for (const arq of PECA) for (const [, s] of le(arq).matchAll(/ from '((?:@\/|\.)[^']+)'/g)) { const alvo = (s.startsWith('.') ? path.posix.join(path.posix.dirname(arq), s) : s.slice(2)) + '.ts'; if (!PECA.includes(alvo)) prontos[s] = real(alvo) }
 const carrega = (mudar = {}) => mundo(prontos, mudar)
 const troca = (de, para) => t => { if (t.split(de).length !== 2) throw new Error('mutante sem alvo: ' + de.slice(0, 70)); return t.replace(de, () => para) }
