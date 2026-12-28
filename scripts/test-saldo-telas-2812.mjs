@@ -52,3 +52,13 @@ for (const product of ['audio', 'images', 'animate', 'clips']) {
   }
   console.log('OK', product)
 }
+
+for (const product of ['audio', 'images']) {
+  for (const [status, error] of [[401, 'Sessão expirada.'], [503, 'The service could not tell if you are signed in.']]) {
+    const t = await open(product, false, { error }, status)
+    assert.equal(t.acha(p => p.href === '/login?redirect=/' + product).length, status === 401 ? 1 : 0, product + ' uses HTTP status for sign-in')
+    assert.equal(t.botao(/Buy credits|Add credits/), undefined)
+    await t.aba.desmontar()
+  }
+  console.log('OK', product, '401')
+}

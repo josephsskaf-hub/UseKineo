@@ -65,6 +65,7 @@ export default function AudioClient() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [needsSignIn, setNeedsSignIn] = useState(false)
   const [needsCredits, setNeedsCredits] = useState(false)
   const [showPlans, setShowPlans] = useState(false)
   const [plan, setPlan] = useState<string>('free')
@@ -146,6 +147,7 @@ export default function AudioClient() {
     if (!text.trim() || busy) return
     setBusy(true)
     setFailedTransfer(null)
+    setNeedsSignIn(false)
     setNeedsCredits(false)
     setError(null)
     setPremiere({ text: text.trim(), engine: eng.name, voice: eng.voices.find((v) => v.id === voice)?.label ?? null, url: null }) // KINEO-ESTREIA-3110
@@ -155,6 +157,7 @@ export default function AudioClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: text.trim(), model, voice: voice ?? undefined }),
       })
+      setNeedsSignIn(res.status === 401)
       const data = await res.json()
       setNeedsCredits(res.status === 402 && data?.code === 'credits')
       if (!res.ok || !data?.url) throw new Error(ui(data?.error ?? 'Generation failed.'))
@@ -237,7 +240,7 @@ export default function AudioClient() {
                 ⚠️ {error}
                 {/* KINEO-AUDIT-401-2026-08-18: 401 vira porta, nao beco */}
                 {needsCredits && <BuyCreditsLink surface="audio_402" fallback={<button type="button" onClick={openCreditsWall} style={{ color: 'var(--accent, #2997ff)', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}><UiLabel>Add credits →</UiLabel></button>} />}
-                {error.toLowerCase().includes('signed in') && (
+                {needsSignIn && (
                   <> <a href="/login?redirect=/audio" style={{ color: '#7cc0ff', fontWeight: 700 }}><UiLabel>Sign in →</UiLabel></a></>
                 )}
               </p>

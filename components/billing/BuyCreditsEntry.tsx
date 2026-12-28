@@ -9,6 +9,7 @@
 // buy_credits_entry_opened (navegador, superfície) · clicked / checkout_started / paid (servidor).
 import { useEffect, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import { UiLabel } from '@/components/InterfaceLanguage'
 import KineoBolt from '@/components/KineoBolt'
 import CreditsTopupModal from '@/components/CreditsTopupModal'
 import { trackEvent } from '@/lib/analytics'
@@ -94,7 +95,7 @@ export default function BuyCreditsLink({ surface, idea = null, style, onOpen, va
         style={variant === 'header' ? style : { border: 0, background: 'transparent', padding: '6px 0', color: 'var(--accent, #2997ff)', fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', ...style }}
       >
         {variant === 'header' && <KineoBolt size={17} style={{ color: 'inherit' }} />}
-        <span>{BUY_CREDITS_LABEL}</span>
+        <span><UiLabel>{BUY_CREDITS_LABEL}</UiLabel></span>
       </button>
       {open ? <BuyCreditsModal offer={offer} surface={surface} idea={idea} onClose={() => setOpen(false)} /> : null}
     </>

@@ -5,6 +5,7 @@
 // Recraft V3 pra texto perfeito), aspecto, geracao em grade com Download e
 // Upscale 2x por imagem. Aprovado pra stage; sobe pra prod no ok do fundador.
 import { UiLabel, useUiCopy } from '@/components/InterfaceLanguage'
+import { isOwnReferencePath } from '@/lib/imageReference'
 import { useCreditReturn } from '@/lib/create/useCreditReturn'
 import { useEffect, useRef, useState } from 'react'
 import { STUDIO_KIT_CSS } from '@/components/studioKit'
@@ -98,6 +99,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   const [prompt, setPrompt] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [needsSignIn, setNeedsSignIn] = useState(false)
   const [needsCredits, setNeedsCredits] = useState(false)
   const [showPlans, setShowPlans] = useState(false)
   const [plan, setPlan] = useState<string>('free')
@@ -232,21 +234,24 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   async function addRefPhotos(list: FileList | null) {
     const files = Array.from(list ?? []).slice(0, Math.max(0, REF_MAX - refs.length))
     if (!refConsent || files.length === 0) return
+    photoReturn.clearMissing()
+    setNeedsSignIn(false)
     setNeedsCredits(false)
     setError(null)
+    const added: (RefPhoto & { file: File })[] = []
     for (const file of files) {
       if (!REF_TYPES.includes(file.type)) { setError(ui('Only JPG, PNG or WEBP photos.')); continue }
       if (file.size > REF_MAX_BYTES) { setError(ui('Photo is too large — max 10 MB.')); continue }
       const key = `${Date.now()}-${Math.random().toString(36).slice(2)}`
       const preview = URL.createObjectURL(file)
-      if (visitor) {
-        setRefs(xs => xs.length < REF_MAX ? [...xs, { key, path: null, preview, uploading: false, file }] : xs)
-        continue
-      }
-      setRefs((xs) => [...xs, { key, path: null, preview, uploading: true }])
+      added.push({ key, path: null, preview, uploading: !visitor, file })
+    }
+    setRefs(xs => [...xs, ...added].slice(0, REF_MAX))
+    if (visitor) return
+    for (const { key, file, preview } of added) {
       try {
         const path = await uploadPhoto(file)
-        setRefs((xs) => xs.map(x => x.key === key ? { ...x, path, uploading: false } : x))
+        setRefs((xs) => xs.map(x => x.key === key ? { ...x, path, uploading: false, file: undefined } : x))
       } catch (e) {
         URL.revokeObjectURL(preview)
         setRefs((xs) => xs.filter((x) => x.key !== key))
@@ -261,6 +266,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
     form.append('file', blob, blob === file ? file.name : 'reference.jpg')
     form.append('rights', 'true')
     const res = await fetch('/api/images/reference', { method: 'POST', body: form })
+    setNeedsSignIn(res.status === 401)
     const data = await res.json().catch(() => null)
     if (!res.ok || typeof data?.path !== 'string') throw new Error(data?.error ?? 'Photo upload failed. Please try again.')
     return data.path
@@ -298,6 +304,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
       return
     }
     setBusy(true)
+    setNeedsSignIn(false)
     setNeedsCredits(false)
     setError(null)
     setPremiere({ prompt: prompt.trim(), size, engine: eng.name, url: null }) // KINEO-ESTREIA-3110
@@ -319,6 +326,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
           ...(sendRefs ? { reference_paths: referencePaths, reference_consent: refConsent } : {}),
         }),
       })
+      setNeedsSignIn(res.status === 401)
       const data = await res.json()
       setNeedsCredits(res.status === 402 && data?.code === 'credits')
       if (!res.ok || !data?.url) throw new Error(ui(data?.error ?? 'Generation failed.'))
@@ -377,16 +385,38 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   const [editTxt, setEditTxt] = useState('')
   const [editBusy, setEditBusy] = useState(false)
   const editReturn = useRef<string | null>(null)
-  useCreditReturn(() => ({ prompt, model, size, editTxt, id: editIdx === null ? null : items[editIdx]?.id }), draft => {
+  const restoredPreviews = useRef<string[]>([])
+  useEffect(() => () => { restoredPreviews.current.forEach(url => URL.revokeObjectURL(url)) }, [])
+  const photoReturn = useCreditReturn(() => ({
+    prompt, model, size, editTxt, id: editIdx === null ? null : items[editIdx]?.id, paths: refs.map(r => r.path),
+  }), (draft, photos, owner) => {
     if (typeof draft.prompt !== 'string' || !IMG_ENGINES.some(e => e.key === draft.model) || !SIZES.some(s => s.key === draft.size)) return
     setPrompt(draft.prompt)
     setModel(draft.model)
     setSize(draft.size)
+    setRefConsent(false)
+    if (Array.isArray(draft.paths)) {
+      const restored: RefPhoto[] = []
+      for (const path of draft.paths.slice(0, REF_MAX)) {
+        const key = crypto.randomUUID()
+        if (path && isOwnReferencePath(path, owner)) {
+          const preview = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '') + '/storage/v1/object/public/renders/' + path
+          restored.push({ key, path, preview, uploading: false })
+        } else if (path === null) {
+          const file = photos.shift()
+          if (!file) continue
+          const preview = URL.createObjectURL(file)
+          restoredPreviews.current.push(preview)
+          restored.push({ key, path, preview, uploading: false, file })
+        }
+      }
+      setRefs(restored)
+    }
     if (draft.id && typeof draft.editTxt === 'string') {
       editReturn.current = draft.id
       setEditTxt(draft.editTxt)
     }
-  }, !visitor && !restoring)
+  }, !visitor && !restoring, { files: () => refs.flatMap(r => !r.path && r.file ? [r.file] : []) })
   useEffect(() => {
     if (!editReturn.current || !items.length) return
     const idx = items.findIndex(item => item.id === editReturn.current)
@@ -397,6 +427,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
     const item = items[idx]
     if (!item || !editTxt.trim() || editBusy) return
     setEditBusy(true)
+    setNeedsSignIn(false)
     setNeedsCredits(false)
     setError(null)
     try {
@@ -405,6 +436,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: item.upscaled ?? item.url, instruction: editTxt.trim() }),
       })
+      setNeedsSignIn(res.status === 401)
       const data = await res.json()
       setNeedsCredits(res.status === 402 && data?.code === 'credits')
       if (!res.ok || !data?.url) throw new Error(ui(data?.error ?? 'Edit failed.'))
@@ -422,6 +454,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   async function upscale(idx: number) {
     const item = items[idx]
     if (!item || item.upscaling || item.upscaled) return
+    setNeedsSignIn(false)
     setNeedsCredits(false)
     setError(null)
     setItems((xs) => xs.map((x, i) => (i === idx ? { ...x, upscaling: true } : x)))
@@ -431,6 +464,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: item.url, id: item.id ?? undefined }),
       })
+      setNeedsSignIn(res.status === 401)
       const data = await res.json()
       setNeedsCredits(res.status === 402 && data?.code === 'credits')
       if (!res.ok || !data?.url) throw new Error(ui(data?.error ?? 'Upscale failed.'))
@@ -594,6 +628,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
     e montados (nenhum valor se perde ao fechar); abaixo, a galeria da pessoa ou a vitrine. Coluna única: a vitrine saiu da direita. */}
 <div className={publicEditor ? 'cx-area' : 'kps-grid'}>
 <div className={publicEditor ? 'cx-coluna' : 'kps-panel'}>
+{photoReturn.missing && <p role="alert"><UiLabel>Add your photo again</UiLabel></p>}
 {publicEditor ? <ImageCreationBox prompt={prompt} setPrompt={setPrompt} promptRef={promptRef} model={model} setModel={setModel}
   formats={SIZES} size={size} setSize={key => setSize(SIZES.find(s => s.key === key)!.key)} cost={unitCost} error={error}
   pending={busy || refsUploading || needsConsent || loadingDraft}
@@ -623,14 +658,14 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
               <p role="alert" style={{ marginTop: 10, padding: '9px 12px', borderRadius: 10, background: 'rgba(255,107,107,.08)', border: '1px solid rgba(255,107,107,.35)', color: 'var(--text)', fontSize: 12.5 }}>
                 ⚠️ {error}
                 {/* KINEO-AUDIT-401-2026-08-18: 401 vira porta, nao beco */}
-                {error.toLowerCase().includes('signed in') && (
+                {needsSignIn && (
                   <> <a href="/login?redirect=/images" style={{ color: 'var(--indigo)', fontWeight: 700 }}><UiLabel>Sign in →</UiLabel></a></>
                 )}
               </p>
             )}
           </div>
 
-<details className="ace-more" data-kineo="images-mais-opcoes">
+<details className="ace-more" data-kineo="images-mais-opcoes" open={model === REF_MODEL && refs.length > 0 || undefined}>
   <summary><strong><UiLabel>Details</UiLabel></strong><span className="ace-more-list">{SIZES.find((s) => s.key === size)?.label}{/* KINEO-IMAGES-DETAILS-1111 [regra do dono: motor só dentro de Details] — era: {eng.name} · … e o rótulo "Settings" */}{sendRefs ? ` · 📷 ${readyRefs.length}` : ''}</span></summary>
   <div className="ace-open-body">
       <fieldset className="image-engine-picker">
