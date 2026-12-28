@@ -2,6 +2,12 @@
  * Unknown copy explicitly falls back to English; country never selects this locale.
  */
 export const INTERFACE_HI: Record<string, string> = {
+  'Annual': 'वार्षिक',
+  'We could not read your account just now. Nothing was charged. Please try again.': 'अभी आपके खाते की जानकारी नहीं मिल सकी। कोई शुल्क नहीं लिया गया। फिर से कोशिश करें।',
+  'That did not work. Please try again.': 'ऐसा नहीं हो सका। फिर से कोशिश करें।',
+  'Sign in to continue': 'जारी रखने के लिए साइन इन करें',
+  'Monthly': 'मासिक',
+  'Could not start the payment. Please try again.': 'भुगतान शुरू नहीं हो सका। फिर से कोशिश करें।',
   'Any video engine — premium engines use more credits per film': 'कोई भी वीडियो इंजन — प्रीमियम इंजन प्रति फ़िल्म ज़्यादा क्रेडिट इस्तेमाल करते हैं',
   '500 projects · your films stay in your library': '500 प्रोजेक्ट · आपकी फ़िल्में आपकी लाइब्रेरी में रहती हैं',
   'Unlimited projects · your films stay in your library': 'असीमित प्रोजेक्ट · आपकी फ़िल्में आपकी लाइब्रेरी में रहती हैं',

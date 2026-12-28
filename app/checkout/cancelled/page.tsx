@@ -32,6 +32,7 @@ import {
   getTierPrice,
   hasIntroOffer,
   isRegionalTier,
+  INDIVIDUAL_PLAN_NAMES,
   monthlyPriceMinor,
   type CheckoutCurrency,
   type CheckoutPlanTier,
@@ -57,7 +58,8 @@ import { useOfertasDaVolta } from '@/components/pricing/usePrimeiroMes'
 import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry'
 import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011
 import VoltaDosPlanos from '@/components/checkout/VoltaDosPlanos' // VOLTA-DOS-PLANOS-2512
-import { precoDaVolta2512, voltaSimples2512 } from '@/lib/growth/voltaDosPlanos2512'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { precoDaVolta2512, voltaDosPlanosCopy, voltaSimples2512 } from '@/lib/growth/voltaDosPlanos2512'
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
 import { CHECKOUT_CANCEL_OBJECTION_TARGET_ID } from '@/lib/growth/checkoutCancelObjectionVisibility'
 import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
@@ -96,6 +98,31 @@ export default function CheckoutCancelledPage() {
 }
 
 function CheckoutCancelledContent() {
+  const query = useSearchParams()
+  return query.get('rail') === 'dodo' ? <DodoReturn /> : <StripeReturn />
+}
+
+// A Dodo revalida a oferta. Nem a sondagem de retomada nem os descontos da Stripe se aplicam aqui.
+function DodoReturn() {
+  const query = useSearchParams()
+  const copy = voltaDosPlanosCopy(useInterfaceLanguage('avisos'))
+  const tier = query.get('tier'), currency = query.get('currency')
+  const plan = tier === 'starter' || tier === 'basic' || tier === 'pro' ? tier : null
+  const retry = plan && !query.has('pack') && query.get('billing') === 'monthly' && (currency === 'usd' || currency === 'inr')
+    ? `/api/dodo/checkout?${currency === 'inr' ? 'price=india&' : ''}tier=${plan}`
+    : null
+  return <main className="pc vp">
+    <div className="vp-meio">
+      <section className="vp-historia"><h1>{copy.plano}</h1></section>
+      <section className="vp-plano">
+        {retry && plan && <a className="vp-botao" href={retry}>{copy.ir.replace('{p}', INDIVIDUAL_PLAN_NAMES[plan])} · UPI</a>}
+        <a className="vp-link" href="/pricing?billing=monthly#plans">{copy.todos}</a>
+      </section>
+    </div>
+  </main>
+}
+
+function StripeReturn() {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
   // KINEO-CHECKOUT-TRIAGE-2026-07-25 — the retry link was a bare <a href>: a

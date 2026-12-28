@@ -1,5 +1,6 @@
 // O que falta em interface/ru.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'Could not start the payment. Please try again.': 'Не удалось начать оплату. Попробуйте ещё раз.',
   'The next film is yours.': 'Следующий фильм — ваш.',
   'Guides and comparisons': 'Руководства и сравнения',
   'Affiliates': 'Партнёрам',
@@ -403,6 +404,8 @@ export const DICT: Record<string, string> = {
   'A puddle in the sky': 'Лужа в небе',
   'Character portrait': 'Портрет персонажа',
   'Change the character': 'Сменить персонажа',
+  'We could not read your account just now. Nothing was charged. Please try again.': 'Не удалось загрузить данные аккаунта. Деньги не списаны. Попробуйте ещё раз.',
+  'That did not work. Please try again.': 'Не получилось. Попробуйте ещё раз.',
   'Sign in to continue': 'Войдите, чтобы продолжить',
   'Edit your story': 'Изменить историю',
   'Narration & guidelines': 'Озвучка и указания',

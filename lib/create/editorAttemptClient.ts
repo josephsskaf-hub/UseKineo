@@ -32,6 +32,11 @@ function issue(actor: string, surface: Ticket['surface'], draft: string, retryId
   return id
 }
 
+// A faixa da prévia já está nos planos. Só a referência aleatória da tentativa sai da aba.
+export function filmCheckoutAttempt(actor: string, draft: string) {
+  return CHECKOUT_EDITOR_RETURN_1112 ? issue(actor, 'film', draft) : ''
+}
+
 function lookup(q: URLSearchParams, actor: string) {
   const id = editorAttemptId(q)
   if (!id) return null

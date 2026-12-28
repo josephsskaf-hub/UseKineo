@@ -10,6 +10,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js' // KINEO-REGIAO-FILME-199-1011
 import { createClient } from '@/lib/supabase/server'
+import { CONTA_SEM_LEITURA } from '@/lib/growth/checkoutConta2612'
+import { editorAttemptId, editorParam } from '@/lib/create/editorAttempt'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { releaseVisible } from '@/lib/recreate/access'
 import { PREVIA_CENAS_PUBLIC, PREVIA_EVENTS, previaEligible, previaIdentityFields, type PreviaProfile } from '@/lib/scenePreview'
@@ -55,19 +57,34 @@ async function film199ModeFor(db: AdminDb, userId: string, house: boolean): Prom
 export async function GET(req: NextRequest) {
   const go = req.nextUrl.searchParams.get('go') === '1'
   const surface = regiaoPagaSurface(req.nextUrl.searchParams.get('surface'))
-  const back = () => NextResponse.redirect(new URL('/pricing', req.url), 303)
   // SEM-TELA-NO-MEIO-2812 — o botão pede só o endereço e abre o pagamento num toque, como os planos; o link puro continua levando.
   const segue = (href: string) => req.nextUrl.searchParams.get('respond') === 'json'
     ? NextResponse.json({ url: href }, { headers: NO_STORE })
     : NextResponse.redirect(new URL(href, req.url), 303)
   const { data: { user } } = await createClient().auth.getUser()
+  const back = (error?: string) => {
+    const target = new URL('/pricing', req.url)
+    if (REGIAO_PAGA_1011_RELEASE !== 'off') {
+      const id = previaIdentityFields(req.nextUrl.searchParams.get('preview')).previewId
+      target.searchParams.set('from', 'scene_preview')
+      if (id) target.searchParams.set('preview', id)
+      if (!user) {
+        const login = new URL('/login?reason=checkout', req.url)
+        login.searchParams.set('redirect', target.pathname + target.search)
+        return segue(login.pathname + login.search)
+      }
+      if (error) target.searchParams.set('checkout_error', error)
+    }
+    return segue(target.pathname + target.search)
+  }
   if (!user || REGIAO_PAGA_1011_RELEASE === 'off') return go ? back() : HIDE()
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) return go ? back() : HIDE()
+  if (!url || !key) return go ? back(CONTA_SEM_LEITURA) : HIDE()
   const db = createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data: profile } = await db.from('profiles').select('trial_status, has_paid, plan, video_credits').eq('id', user.id).maybeSingle()
+  const { data: profile, error: profileError } = await db.from('profiles').select('trial_status, has_paid, plan, video_credits').eq('id', user.id).maybeSingle()
+  if (profileError || !profile) return go ? back(CONTA_SEM_LEITURA) : HIDE()
   const eligible = previaEligible(profile as PreviaProfile | null)
   // A casa = a allowlist EXATA, sempre com 'internal' — nunca com o valor do interruptor.
   const house = releaseVisible(user.email, 'internal')
@@ -86,6 +103,8 @@ export async function GET(req: NextRequest) {
 
   if (go) {
     await writeServerEvent({ name: REGIAO_PAGA_EVENTS.clicked, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_PAGA_CAMPAIGN, tier: 'starter', surface, qa }, sessionId: `regiao:${user.id}`, dedupeMinutes: 1 })
+    const attempt = editorAttemptId(req.nextUrl.searchParams)
+    if (attempt) return segue(REGIAO_PAGA_CHECKOUT_HREF + '&' + editorParam + '=' + attempt)
     return segue(REGIAO_PAGA_CHECKOUT_HREF)
   }
 
@@ -106,9 +125,10 @@ export async function GET(req: NextRequest) {
   const film199Mode: RegiaoFilme199Mode = surface === 'pricing' ? await film199ModeFor(db, user.id, house) : 'hide'
   const film199: RegiaoFilme199Offer | null = film199Mode === 'hide' ? null : { price: regiaoFilme199PriceLabel(), credits: regiaoFilme199Credits(), seconds: REGIAO_FILME_199_SECONDS, go: `${REGIAO_PAGA_STRIP_API}?go=1&surface=pricing&offer=film199`, qa: film199Mode === 'qa', balance: typeof (profile as { video_credits?: unknown } | null)?.video_credits === 'number' ? (profile as { video_credits: number }).video_credits : null }
   if (film199) await writeServerEvent({ name: REGIAO_FILME_199_EVENTS.shown, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_FILME_199_CAMPAIGN, surface, qa: film199.qa, credits: film199.credits, price: film199.price } })
+  const { previewId } = previaIdentityFields(sample ? null : meta?.reservation)
   return NextResponse.json({
     ...(film199 ? { film199 } : {}),
-    ...(!sample ? previaIdentityFields(meta?.reservation) : {}),
+    ...(previewId ? { previewId } : {}),
     show: true,
     ownerId: user.id,
     qa,
@@ -119,6 +139,6 @@ export async function GET(req: NextRequest) {
     language: !sample && typeof meta?.language === 'string' ? meta.language.slice(0, 5) : 'en',
     price: STARTER_MO,
     films,
-    go: `${REGIAO_PAGA_STRIP_API}?go=1&surface=${surface}`,
+    go: `${REGIAO_PAGA_STRIP_API}?go=1&surface=${surface}${previewId ? '&preview=' + previewId : ''}`,
   }, { headers: NO_STORE })
 }

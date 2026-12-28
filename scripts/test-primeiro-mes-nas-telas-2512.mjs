@@ -32,17 +32,18 @@ function check(overrides = {}) {
   for (const q of ['tier=basic&billing=monthly', 'tier=basic&billing=monthly&intro=1']) for (const line of [`Creator ${first('basic')} for your first month, then ${full('basic')} a month`, 'Continue with Creator', 'Starter instead']) assert.ok(screen(q, true).includes(line), q + ' ' + line)
   assert.ok(screen('tier=basic&billing=monthly&intro=1', false).includes(`Creator ${full('basic')} a month`)); assert.doesNotMatch(screen('tier=basic&billing=monthly', false) + screen('tier=pro&billing=annual', true), /for your first month/)
   assert.ok(screen('tier=pro&billing=annual', true).includes(`Studio ${P.formatCheckoutMoney('usd', P.getAnnualPrice('pro', 'usd'))} a year`))
-  // The other returns keep the old screen (here, another payment rail): the smaller plan and the saved one say the same two prices.
-  const creator = screen('tier=basic&billing=monthly&rail=dodo', true)
+  // Watermark removal keeps the other Stripe screen: the smaller plan and the saved one say the same two prices.
+  assert.doesNotMatch(screen('tier=basic&billing=monthly&rail=dodo&currency=usd', true), /first month|Keep Creator|Start Starter/)
+  const creator = screen('tier=basic&billing=monthly&return=wm', true)
   for (const line of [`Starter — ${first('starter')} for your first month`, `Then ${full('starter')}/month.`, `Start Starter — ${first('starter')} first month →`, `Keep Creator — ${first('basic')} for your first month`]) assert.ok(creator.includes(line), line)
-  const list = screen('tier=basic&billing=monthly&rail=dodo', false)
+  const list = screen('tier=basic&billing=monthly&return=wm', false)
   for (const line of [`Starter — ${full('starter')}/month`, `Start Starter — ${full('starter')}/month →`, `Keep Creator — ${full('basic')}/month`]) assert.ok(list.includes(line), line)
   assert.doesNotMatch(list, /first month/, 'without the yes of the server the list price stays')
   const reais = minor => S.formatSettlementMoney('brl', minor), creatorReais = S.planSettlementAmountMinor('basic', 'monthly', 'brl', 0)
   assert.match(src(BACK), /settleBrlFirst = settleBrl && primeiroMes\n/)
   assert.notEqual(reais(O.monthlyFirstMonthMinor(creatorReais)), reais(creatorReais))
   // Another offer that came back in the link, the annual and the paid trial never mix with this one.
-  for (const [q, name] of [['tier=pro&billing=annual&rail=dodo', 'Studio'], ['tier=basic&billing=monthly&promo=OTHER20', 'Creator'], ['tier=basic&billing=monthly&promo=KINEO5-AB', 'Creator'], ['tier=basic&billing=monthly&trial=1', 'Creator'], ['tier=business', 'Business']]) {
+  for (const [q, name] of [['tier=pro&billing=annual&return=wm', 'Studio'], ['tier=basic&billing=monthly&promo=OTHER20', 'Creator'], ['tier=basic&billing=monthly&promo=KINEO5-AB', 'Creator'], ['tier=basic&billing=monthly&trial=1', 'Creator'], ['tier=business', 'Business']]) {
     const saved = screen(q, true).match(new RegExp(name + ' — (?:US)?\\$[\\d.,]+[^·]{0,24}'))?.[0]
     assert.ok(saved && !saved.includes('for your first month'), `${q}: ${saved}`)
   }

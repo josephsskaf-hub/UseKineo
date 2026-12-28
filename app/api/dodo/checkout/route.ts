@@ -134,6 +134,10 @@ async function readPostSelection(req: NextRequest): Promise<{ tier: string | nul
   }
 }
 
+function backToPlans(origin: string, message = 'Could not start the payment. Please try again.') {
+  return NextResponse.redirect(`${origin}/pricing?checkout_error=${encodeURIComponent(message)}`)
+}
+
 async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
   const selection = isGet
     ? { tier: req.nextUrl.searchParams.get('tier'), pack: req.nextUrl.searchParams.get('pack') }
@@ -192,7 +196,7 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
     // Espelho do checkout da Stripe: manda para o cadastro carregando a URL
     // inteira da compra, com trava anti-loop `resumed=1`.
     if (req.nextUrl.searchParams.get('resumed') === '1') {
-      return NextResponse.redirect(`${appUrl}/pricing?error=auth`)
+      return backToPlans(appUrl, 'Sign in to continue')
     }
     const resume = `${req.nextUrl.pathname}${req.nextUrl.search}${req.nextUrl.search ? '&' : '?'}resumed=1`
     return NextResponse.redirect(`${appUrl}/signup?reason=checkout&redirect=${encodeURIComponent(resume)}`)
@@ -288,7 +292,7 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
       browserSessionId,
     )
     if (isGet) {
-      return NextResponse.redirect(`${appUrl}/pricing?error=dodo_unavailable`)
+      return backToPlans(appUrl)
     }
     return NextResponse.json(
       { error: 'Could not start the payment. Please try again.', rail: 'dodo' },
@@ -302,7 +306,7 @@ export async function GET(req: NextRequest) {
     return await handle(req, true)
   } catch (error) {
     console.error('[dodo/checkout GET] unexpected error', error instanceof Error ? error.message : '')
-    return NextResponse.redirect(`${req.nextUrl.origin}/pricing?error=dodo_unavailable`)
+    return backToPlans(req.nextUrl.origin)
   }
 }
 
@@ -348,7 +352,7 @@ async function handleIndia0912(req: NextRequest): Promise<NextResponse> {
   const supabase = createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) {
-    if (req.nextUrl.searchParams.get('resumed') === '1') return NextResponse.redirect(`${appUrl}/pricing?error=auth`)
+    if (req.nextUrl.searchParams.get('resumed') === '1') return backToPlans(appUrl, 'Sign in to continue')
     const resume = `${req.nextUrl.pathname}${req.nextUrl.search}&resumed=1`
     return NextResponse.redirect(`${appUrl}/signup?reason=checkout&redirect=${encodeURIComponent(resume)}`)
   }
@@ -404,6 +408,6 @@ async function handleIndia0912(req: NextRequest): Promise<NextResponse> {
     const typed = error instanceof DodoCheckoutError ? error : null
     console.error('[dodo/checkout india] session creation failed:', typed?.code ?? 'unknown', typed?.status ?? 0)
     await recordDodoEvent('india_price_checkout_failed', user.id, { sku, tier, plan: tier, mode, ip_country: ipCountry, signup_country: signupCountry, price_campaign: INDIA_PRICE_TEST_CAMPAIGN, reason: typed?.code ?? 'unexpected', provider_status: typed?.status ?? null }, browserSessionId)
-    return NextResponse.redirect(`${appUrl}/pricing?error=dodo_unavailable`)
+    return backToPlans(appUrl)
   }
 }

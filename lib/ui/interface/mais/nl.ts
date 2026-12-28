@@ -1,5 +1,6 @@
 // O que falta em interface/nl.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'Could not start the payment. Please try again.': 'De betaling kon niet worden gestart. Probeer het opnieuw.',
   'The next film is yours.': 'De volgende film is van jou.',
   'Guides and comparisons': 'Gidsen en vergelijkingen',
   'Affiliates': 'Affiliates',
@@ -403,6 +404,8 @@ export const DICT: Record<string, string> = {
   'A puddle in the sky': 'Een plas in de lucht',
   'Character portrait': 'Portret van personage',
   'Change the character': 'Personage wijzigen',
+  'We could not read your account just now. Nothing was charged. Please try again.': 'We konden je accountgegevens niet ophalen. Er is niets afgeschreven. Probeer het opnieuw.',
+  'That did not work. Please try again.': 'Dat is niet gelukt. Probeer het opnieuw.',
   'Sign in to continue': 'Log in om verder te gaan',
   'Edit your story': 'Je verhaal bewerken',
   'Narration & guidelines': 'Vertelling en richtlijnen',

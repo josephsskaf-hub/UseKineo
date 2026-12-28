@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
-import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
 import { PREVIA_COPY, PREVIA_IDEA_MAX, PREVIA_IDEA_MIN, previaIdentityFields } from '@/lib/scenePreview'
 import { REGION_PAID_ONLY_PLANS_HREF } from '@/lib/freeFilmPolicy'
@@ -40,16 +40,20 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [left, setLeft] = useState<number | null>(null)
-  const [preview, setPreview] = useState<Preview | null>(null)
+  const [received, setPreview] = useState<Preview | null>(null)
+  const preview = received?.idea === idea ? received : null
   const [pedido, setPedido] = useState<'pronto' | 'indo' | 'falhou'>('pronto') // KINEO-FLUXO2-G-0411
   const [limite, setLimite] = useState(false) // KINEO-PREVIA-LIMITE-FILME-0611
+  const [edited, setEdited] = useState(false)
   const copyPedido = pickInterfaceCopy(TRIAL_PEDIDO_COPY, language) // KINEO-FLUXO2-G-0411
 
   useEffect(() => {
+    if (edited) return
+    let active = true
     fetch('/api/scene-preview', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!d) return
+        if (!active || !d) return
         if (typeof d.left === 'number') setLeft(d.left)
         // Volta à tela sem ideia nova: mostra a última prévia (ela não some ao recarregar nem em outro aparelho).
         if (!initialIdea && d.last && typeof d.last.script === 'string') {
@@ -58,20 +62,23 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
         }
       })
       .catch(() => undefined)
-  }, [initialIdea])
+    return () => { active = false }
+  }, [initialIdea, edited])
 
   const run = useCallback(async () => {
-    setBusy(true); setError(null)
+    setEdited(true); setBusy(true); setError(null)
     try {
       const r = await fetch('/api/scene-preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idea, language: scriptLanguage }) })
       const j = await r.json().catch(() => null)
       if (!r.ok || !j?.script) { setError(typeof j?.error === 'string' ? j.error : copy.refused.busy); if (j?.reason === 'daily_limit' || j?.reason === 'total_limit' || j?.reason === 'global_limit') setLimite(true); return }
       setPreview({ ...previaIdentityFields(j.previewId), script: j.script, scenes: j.scenes ?? [], idea, language: typeof j.language === 'string' ? j.language : scriptLanguage })
       if (typeof j.left === 'number') setLeft(j.left)
+    } catch {
+      setError(copyPedido.failed)
     } finally {
       setBusy(false)
     }
-  }, [idea, scriptLanguage, copy])
+  }, [idea, scriptLanguage, copy, copyPedido.failed])
 
   function filmDraft(preview: Preview): PreviaResume {
     const draft: PreviaResume = {
@@ -130,13 +137,13 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
 
       <section style={{ display: 'grid', gap: 10, maxWidth: 720 }}>
         <label htmlFor="previa-idea" style={{ fontSize: 13, fontWeight: 700, color: C.text2 }}>{copy.ideaLabel}</label>
-        <textarea id="previa-idea" value={idea} maxLength={PREVIA_IDEA_MAX} onChange={(e) => setIdea(e.target.value)} rows={3}
+        <textarea id="previa-idea" value={idea} maxLength={PREVIA_IDEA_MAX} onChange={(e) => { setEdited(true); setIdea(e.target.value) }} rows={3}
           style={{ width: '100%', background: C.card, border: C.border, color: C.text, borderRadius: 12, padding: '12px 14px', fontSize: 15, fontFamily: 'inherit' }} />
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" onClick={run} disabled={busy || tooShort || left === 0} style={btn(!preview, busy || tooShort || left === 0)}>{busy ? copy.working : copy.cta}</button>
           {left !== null ? <span style={{ fontSize: 13, color: C.muted }}>{copy.left.replace('{n}', String(left))}</span> : null}
         </div>
-        {error ? <p role="alert" style={{ margin: 0, color: C.danger, fontSize: 14 }}>{error}</p> : null}
+        {error ? <p role="alert" style={{ margin: 0, color: C.danger, fontSize: 14 }}>{error === copyPedido.failed ? <UiLabel>{error}</UiLabel> : error}</p> : null}
         {/* KINEO-PREVIA-LIMITE-FILME-0611 [fundador 06/11: "sim"; caso glauciaag78] — acabou a prévia do dia e o filme grátis ainda está por pedir: o botão fica aqui, em vez de só recusar. */}
         {aPedido && !preview && (limite || left === 0) ? (
           <div style={{ display: 'grid', gap: 8, justifyItems: 'start' }} data-testid="scene-preview-limit">
@@ -145,7 +152,7 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
           </div>
         ) : null}
         {/* KINEO-REGIAO-PAGA-1011 (3) — recusada pelo limite: além da recusa, a última prévia da pessoa + o Starter (a faixa do /pricing; o servidor decide quem vê). */}
-        {!aPedido && !preview && (limite || left === 0) && REGIAO_PAGA_1011_RELEASE !== 'off' ? <PreviewPricingStrip surface="preview_limit" /> : null}
+        {(!edited || (limite && !received)) && !aPedido && !preview && (limite || left === 0) && REGIAO_PAGA_1011_RELEASE !== 'off' ? <PreviewPricingStrip surface="preview_limit" /> : null}
       </section>
 
       {preview ? (

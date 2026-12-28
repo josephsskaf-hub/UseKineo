@@ -1,5 +1,6 @@
 // O que falta em interface/pl.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'Could not start the payment. Please try again.': 'Nie udało się rozpocząć płatności. Spróbuj ponownie.',
   'The next film is yours.': 'Następny film należy do ciebie.',
   'Guides and comparisons': 'Poradniki i porównania',
   'Affiliates': 'Program partnerski',
@@ -403,6 +404,8 @@ export const DICT: Record<string, string> = {
   'A puddle in the sky': 'Kałuża na niebie',
   'Character portrait': 'Portret postaci',
   'Change the character': 'Zmień postać',
+  'We could not read your account just now. Nothing was charged. Please try again.': 'Nie udało się odczytać danych konta. Nic nie pobrano. Spróbuj ponownie.',
+  'That did not work. Please try again.': 'Nie udało się. Spróbuj ponownie.',
   'Sign in to continue': 'Zaloguj się, żeby kontynuować',
   'Edit your story': 'Edytuj historię',
   'Narration & guidelines': 'Narracja i wskazówki',

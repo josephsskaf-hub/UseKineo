@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import type { TamanhoDoFilme } from '@/lib/contaDeFilmes'
-import { CARD_ENTRY_DRAFT_KEY } from '@/lib/growth/cardEntryResumeDraft'
+import { jaParou } from '@/lib/create/saidaDaParede2712'
+import { CARD_ENTRY_DRAFT_KEY, readCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 import { lerProximoFilme2512, proximoFilmeCopy, type ProximoFilme } from '@/lib/growth/segundoFilme2512'
 import { perguntarDoFilme, voltaDoFilmeGratis } from '@/lib/growth/segundaIdeia2812'
 import { MARCA_DO_PROXIMO_FILME, marcaDoProximoFilme2512 } from '@/lib/growth/voltaDosPlanos2512'
@@ -14,11 +15,21 @@ export default function ProximoFilmeNosPlanos({ aoLer }: { aoLer: (tamanho: Tama
   const dono = useAccountActor()
   const t = proximoFilmeCopy(useInterfaceLanguage('avisos'))
   const [filme, setFilme] = useState<ProximoFilme | null>(null)
+  const [editor, setEditor] = useState('/create/film')
   const avisa = useRef(aoLer)
   const [andamento, setAndamento] = useState<'making' | 'ready' | 'nada' | null>(null) // null = o servidor ainda não disse
   useEffect(() => {
     let lido: ProximoFilme | null = null
-    try { lido = lerProximoFilme2512(window.location.search, sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), dono ?? null); if (lido && dono) sessionStorage.setItem(MARCA_DO_PROXIMO_FILME, marcaDoProximoFilme2512(Date.now(), dono)); else sessionStorage.removeItem(MARCA_DO_PROXIMO_FILME) } catch { /* sem armazenamento: a página de sempre */ }
+    try {
+      const raw = sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY)
+      lido = lerProximoFilme2512(window.location.search, raw, Date.now(), dono ?? null)
+      if (lido && dono) {
+        // A compra pode ter vindo do gerador sem passar pela caixa de Film.
+        const draft = readCardEntryDraft(raw, Date.now(), dono, true)
+        setEditor(draft?.fresh && !jaParou(dono, draft.prompt) ? '/studio/create?resume=card_entry' : '/create/film')
+        sessionStorage.setItem(MARCA_DO_PROXIMO_FILME, marcaDoProximoFilme2512(Date.now(), dono))
+      } else sessionStorage.removeItem(MARCA_DO_PROXIMO_FILME)
+    } catch { /* sem armazenamento: a página de sempre */ }
     setFilme(lido)
     if (lido?.tamanho) avisa.current(lido.tamanho)
   }, [dono])
@@ -45,6 +56,6 @@ export default function ProximoFilmeNosPlanos({ aoLer }: { aoLer: (tamanho: Tama
     {(doFilme === 'making' || doFilme === 'ready') && <p className="pc-proximo-andando" data-kineo="filme-sendo-feito" data-estado={doFilme} role="status"><i aria-hidden="true" />{doFilme === 'ready' ? t.ready : t.making} <a href="/library">{t.watch}</a></p>}
     <p className="pc-proximo-rotulo">{t.label}</p>
     <p className="pc-proximo-ideia" dir="auto">{filme.ideia}</p>
-    <p className="pc-proximo-nota">{t.saved} <a href="/create/film" onClick={(e) => { if (window.history.length > 1) { e.preventDefault(); window.history.back() } }}>{t.edit}</a></p>
+    <p className="pc-proximo-nota">{t.saved} <a href={editor}>{t.edit}</a></p>
   </aside>
 }
