@@ -53,7 +53,7 @@ function borders(src) {
     ts.forEachChild(n,visit)
   }
   visit(tree)
-  assert.equal(outputs.filter(x=>x.key==='generateCinematicSceneStill').length,7) // 7ª = a foto nova da cena reescrita (CENA-REESCRITA-2712), pela mesma limpeza de marca
+  assert.equal(outputs.filter(x=>x.key==='generateCinematicSceneStill').length,8) // 7ª = a foto nova da cena reescrita (CENA-REESCRITA-2712), pela mesma limpeza de marca; 8ª = a segunda foto da abertura (DUAS-FOTOS-2812), idem
   assert.equal(outputs.filter(x=>x.key==='gerarStillComFolha').length,3)
   for(const k of ['gerarStillsDaEstrela','reserva-imediata','fallback_scenes','fallback_scenes-final','retry-still']) assert.equal(outputs.filter(x=>x.key===k).length,1,k)
   assert.equal(outputs.filter(x=>x.key==='scene_prompts').length,2)

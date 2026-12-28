@@ -37,8 +37,8 @@ export function ehPedidoDeStills(dryRun: unknown): dryRun is 'stills' {
   return dryRun === 'stills'
 }
 
-/** simples = só as fotos simples, sem a folha do personagem; reescrever = o número da cena que o escritor refaz para comparar; filme = o número de um filme já feito, de onde vem o pedido (CENA-REESCRITA-2712). */
-export type PedidoDoBanco = { caso: string; espera: string[]; seed: number | null; simples?: true; reescrever?: number; filme?: string }
+/** simples = só as fotos simples, sem a folha do personagem; reescrever = o número da cena que o escritor refaz para comparar; filme = o número de um filme já feito, de onde vem o pedido (CENA-REESCRITA-2712); so_abertura = só as fotos da primeira cena, sem o conferente, para comparar as duas (DUAS-FOTOS-2812). */
+export type PedidoDoBanco = { caso: string; espera: string[]; seed: number | null; simples?: true; so_abertura?: true; reescrever?: number; filme?: string }
 /** Lê `body.banco_prova` ({ caso, espera[], seed? }). Nunca lança: lixo vira o pedido vazio. */
 export function lerPedidoDoBanco(raw: unknown): PedidoDoBanco {
   const vazio: PedidoDoBanco = { caso: 'sem_id', espera: [], seed: null }
@@ -49,7 +49,7 @@ export function lerPedidoDoBanco(raw: unknown): PedidoDoBanco {
   const espera = lista.map((x) => limpa(x).slice(0, 200)).filter((x) => x.length >= 3).slice(0, BANCO_PROVA_MAX_ESPERA)
   const s = Number(r.seed)
   const seed = Number.isFinite(s) && Number.isInteger(s) && s >= 0 && s <= 2_147_483_646 ? s : null
-  return { caso, espera, seed, ...(r.simples === true ? { simples: true as const } : {}), ...(typeof r.reescrever === 'number' && Number.isInteger(r.reescrever) && r.reescrever >= 1 && r.reescrever <= 6 ? { reescrever: r.reescrever } : {}), ...(typeof r.filme === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r.filme) ? { filme: r.filme.toLowerCase() } : {}) }
+  return { caso, espera, seed, ...(r.simples === true ? { simples: true as const } : {}), ...(r.so_abertura === true ? { so_abertura: true as const } : {}), ...(typeof r.reescrever === 'number' && Number.isInteger(r.reescrever) && r.reescrever >= 1 && r.reescrever <= 6 ? { reescrever: r.reescrever } : {}), ...(typeof r.filme === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r.filme) ? { filme: r.filme.toLowerCase() } : {}) }
 }
 
 // ── 1. O PEDIDO DE EXPECTATIVAS ──
