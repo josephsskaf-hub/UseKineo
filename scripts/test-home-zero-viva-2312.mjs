@@ -76,8 +76,10 @@ function screen({ calm = false, width = 1600 } = {}) {
     }
     throw Error('the page never settles')
   }
+  const storage = new Map()
   const globals = {
-    window: { innerHeight: 1000, innerWidth: width, matchMedia: () => query, addEventListener: on, removeEventListener: off },
+    sessionStorage: { setItem: (k, v) => storage.set(k, v), getItem: k => storage.get(k) ?? null },
+    window: { location: { search: '', assign() {} }, innerHeight: 1000, innerWidth: width, matchMedia: () => query, addEventListener: on, removeEventListener: off },
     document: { hidden: false, readyState: 'complete', addEventListener() {}, removeEventListener() {} },
     navigator: {}, IntersectionObserver: class { constructor(f) { this.f = f } observe() { this.f([{ isIntersecting: true }]) } disconnect() {} },
     requestAnimationFrame: f => { frames.push([++turn, f]); return turn }, cancelAnimationFrame: id => { frames = frames.filter(([i]) => i !== id) },
@@ -100,6 +102,7 @@ function screen({ calm = false, width = 1600 } = {}) {
       await new Promise(r => setImmediate(r)); if (dirty) flush()
     },
     asleep: () => frames.length === 0,
+    touch() { for (const f of listeners.get('touchstart') ?? []) f() },
     async scroll(top) { box.top = top; for (const f of listeners.get('scroll') ?? []) f() },
     async calm(v) { calm = v; for (const f of [...media]) f(); flush() },
     async fire(node, name, e = {}) { node.props[name]?.({ currentTarget: node, target: node, ...e }); flush(); await new Promise(r => setImmediate(r)); if (dirty) flush() },
@@ -119,8 +122,9 @@ async function live(file, props, overrides, options, run) {
       '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, launch: () => true }) },
       '@/components/LandingPlanPrice': { __esModule: true, default: () => 'PRICE' },
       '@/components/HomePricingCheckoutLink': { __esModule: true, default: ({ children }) => children, HomePricingCheckoutGroup: ({ children }) => children },
-      '@/components/home/HomeIdeaBox': { __esModule: true, default: ({ opening }) => opening({ idea: '', changeIdea() {}, submit() {}, error: '', box: null, controls: null }) },
+      '@/lib/siteNovoContext': { useSiteNovoActive: () => true },
     }, overrides)
+    if (options.draft) load('lib/create/ideiaDaAba2512').guardarIdeiaDaAba(null, { tela: 'film', texto: options.draft })
     page.show(React.createElement(load(file).default, props))
     return await run(page, load)
   } finally {
@@ -257,10 +261,54 @@ const opening = o => live(OPENING, { signedIn: false, play() {} }, o, {}, async 
   await arrive(second); assert.equal(name(front()), second); assert.equal(covers().length, 1)
 })
 
-const cases = { wall, steps, plans, plansPhone: o => plans(o, 390), chatgpt, opening }
+// The browser fires animationend at seven seconds. Deliver even a late event after a pause.
+const rotation = async o => {
+  const cards = loader()('lib/home/homeZeroCenas').cenasDaHome()
+  for (const mode of ['hover', 'touch', 'scroll', 'draft', 'own', 'cartoon']) {
+    const saved = mode === 'draft' ? cards[1] : mode === 'cartoon' ? cards[5] : null
+    const draft = saved?.frase ?? (mode === 'own' ? 'A paper kite' : '')
+    await live(OPENING, { signedIn: false, play() {} }, o, { draft }, async page => {
+      const box = page.find(e => e.props.className === 'hz-ideia')[0]
+      const scene = () => page.find(e => e.props.className === 'hz-abre')[0].props['data-id']
+      const rail = () => page.find(e => e.props.className === 'hz-fitas')[0]
+      const end = () => page.fire(rail().all.find(e => e.type === 'i'), 'onAnimationEnd')
+      assert.equal(page.find(e => e.type === 'textarea')[0].props.value, draft)
+      if (saved) {
+        const img = page.find(e => e.type === 'img' && e.props.src.endsWith('/' + saved.nome + '-d.webp'))[0]
+        assert.ok(img, 'saved cover'); img.complete = true; img.naturalWidth = 1200; await page.fire(img, 'onLoad')
+        assert.ok(page.find(e => e.props.className === 'hz-capa atual')[0].all.includes(img), 'saved image in front')
+      }
+      await page.pass(6900)
+      if (mode === 'hover') await page.fire(box, 'onPointerEnter')
+      if (mode === 'touch') page.touch()
+      if (mode === 'scroll') await page.scroll(-30)
+      await page.pass(200)
+      if (mode === 'own') { assert.equal(scene(), cards[0].nome); assert.equal(rail().props['data-anda'], ''); return }
+      assert.equal(rail().props['data-anda'], undefined, 'paused ' + mode)
+      await end(); await page.fire(box, 'onPointerLeave')
+      assert.equal(scene(), (saved ?? cards[0]).nome, 'late event ' + mode)
+      if (mode === 'touch') {
+        await page.fire(box.all.find(e => e.type === 'form'), 'onSubmit', { preventDefault() {} })
+        assert.equal(JSON.parse(sessionStorage.getItem('kineo:home-film-idea')).text, cards[0].frase)
+      }
+      if (mode !== 'hover') { assert.equal(rail().props['data-anda'], undefined); return }
+      for (const c of [cards[1], cards[2], cards[3], cards[0]]) {
+        assert.equal(rail().props['data-anda'], ''); await page.pass(7000); await end(); assert.equal(scene(), c.nome)
+      }
+      assert.equal(rail().props['data-anda'], undefined, 'one lap'); await end(); assert.equal(scene(), cards[0].nome)
+    })
+  }
+}
+
+const cases = { rotation, wall, steps, plans, plansPhone: o => plans(o, 390), chatgpt, opening }
 for (const run of Object.values(cases)) await run({})
 
 const broken = [
+  ['rotation', STAGE, "pausaHome('caixa')", "pausaHome(null)", /paused hover/],
+  ['rotation', STAGE, "addEventListener('touchstart'", "addEventListener('touchend'", /paused touch/],
+  ['rotation', STAGE, "addEventListener('scroll'", "addEventListener('wheel'", /paused scroll/],
+  ['rotation', STAGE, "vez === cenas.length - 1", "vez === cenas.length", /one lap/],
+  ['rotation', STAGE, "setVez(doTipo(lista, salva.tipo).indexOf(salva))", "setVez(0)", /saved cover/],
   ['wall', WALL, 'if (!segue || (e.conta', 'if ((e.conta', /centre on arrival/],
   ['wall', WALL, "(f === 1 ? -1 : .72); acorda.current() }", "(f === 1 ? -1 : .72) }", /centre after the keyboard|pompeia/],
   ['wall', WALL, 'useEffect(() => { acorda.current() }, [acorda, movimento])', '', /motion back wakes the wall/],

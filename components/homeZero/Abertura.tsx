@@ -13,6 +13,6 @@ export default function Abertura({ signedIn, openingOwner, play }: {
   openingOwner?: string | null
   play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
 }) {
-  const { ativo, frase, desenha } = usePalco({ signedIn, play, lista: CENAS })
+  const { ativo, frase, desenha } = usePalco({ signedIn, play, donoDaHome: openingOwner ?? null, lista: CENAS })
   return <HomeIdeaBox signedIn={signedIn} openingOwner={openingOwner ?? null} stage={{ head: null, story: null, rail: null, active: ativo }} exampleIdea={frase} opening={desenha} />
 }

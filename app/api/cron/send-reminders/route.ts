@@ -1,4 +1,5 @@
 import { readAll } from '@/lib/supabase/readAll'
+import { rateLimitWaitMs, sleep } from '@/lib/rateLimit'
 import { NextRequest, NextResponse } from 'next/server'
 // KINEO-BUGHUNT-FILA-2026-08-08 — `@/lib/supabase/server` (cliente de cookie)
 // NÃO é importado aqui de propósito: um cron não tem sessão, e sob RLS o
@@ -108,12 +109,12 @@ export async function GET(req: NextRequest) {
         { headers: { authorization: `Bearer ${cronSecret}` }, cache: 'no-store' },
       )
       const body = await res.json().catch(() => null)
-      console.log('[send-reminders] abandon-recovery daily batch:', res.status, JSON.stringify(body))
+      console.log('[send-reminders] abandon-recovery daily batch:', res.status, { sent: body?.sent, failed: body?.failed })
     } else {
       console.warn('[send-reminders] CRON_SECRET not set — abandon-recovery batch skipped')
     }
-  } catch (e) {
-    console.error('[send-reminders] abandon-recovery call failed:', e instanceof Error ? e.message : String(e))
+  } catch {
+    console.error('[send-reminders] abandon-recovery call failed')
   }
 
   // KINEO-FREE-UPSELL-2026-07-23 — same daily server-to-server hop for the
@@ -128,12 +129,12 @@ export async function GET(req: NextRequest) {
         { headers: { authorization: `Bearer ${cronSecret}` }, cache: 'no-store' },
       )
       const body = await res.json().catch(() => null)
-      console.log('[send-reminders] free-upsell daily batch:', res.status, JSON.stringify(body))
+      console.log('[send-reminders] free-upsell daily batch:', res.status, { sent: body?.sent, failed: body?.failed })
     } else {
       console.warn('[send-reminders] CRON_SECRET not set — free-upsell batch skipped')
     }
-  } catch (e) {
-    console.error('[send-reminders] free-upsell call failed:', e instanceof Error ? e.message : String(e))
+  } catch {
+    console.error('[send-reminders] free-upsell call failed')
   }
 
   if (!RESEND_API_KEY) {
@@ -264,6 +265,14 @@ export async function GET(req: NextRequest) {
   let failed = 0
   const lerRegra = await regrasParaTexto(supabase, targets.map((u) => u.id as string)) // KINEO-CREDITO-VITRINE-2612
 
+  // Um único ritmo por lote, inclusive depois de uma recusa ou de um erro de rede.
+  let proximoEnvio = 0
+  async function enviar(pedido: RequestInit) {
+    await sleep(proximoEnvio - Date.now())
+    proximoEnvio = Date.now() + 125 // no máximo oito inícios por segundo
+    return fetch('https://api.resend.com/emails', pedido)
+  }
+
   for (const user of targets) {
     if (!user.email) continue
     const OFFER = ofertaNaRegra(getFreeTierOffer(), lerRegra(user.id as string, 'filme')) // KINEO-CREDITO-VITRINE-2612 — o crédito que esta conta recebeu; sem ler, o menor
@@ -335,7 +344,7 @@ export async function GET(req: NextRequest) {
 </html>`
 
     try {
-      const res = await fetch('https://api.resend.com/emails', {
+      const pedido: RequestInit = {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${RESEND_API_KEY}`,
@@ -349,7 +358,13 @@ export async function GET(req: NextRequest) {
           text: `${greeting}\n\nYou signed up for Kineo but haven't made your first film yet.\n\n${ft(OFFER, 'Create, watch, download and share up to 3 watermarked Fast videos every 24 hours — no card.', OFFER.copy.headline)}\n\nStart here: ${activationUrl}\n\n— The Kineo Team${emailFooterText(user.id)}`,
           headers: unsubscribeHeaders(user.id),
         }),
-      })
+      }
+      let res = await enviar(pedido)
+      if (res.status === 429) {
+        const espera = rateLimitWaitMs({ retries: 1, maxWaitMs: 5000, backoffMs: [1000] }, 1, res.headers?.get('retry-after') ?? null)
+        await sleep(Math.max(1000, espera))
+        res = await enviar(pedido)
+      }
 
       if (res.ok) {
         // Mark the user so we don't send a second reminder.
@@ -358,14 +373,14 @@ export async function GET(req: NextRequest) {
           .update({ reminder_sent_at: new Date().toISOString() })
           .eq('id', user.id)
         sent++
-        console.log(`[send-reminders] sent to ${user.email}`)
+        console.log(`[send-reminders] sent to ${user.id}`)
       } else {
         failed++
-        console.error(`[send-reminders] resend failed for ${user.email}:`, await res.text())
+        console.error(`[send-reminders] resend failed for ${user.id}:`, res.status)
       }
-    } catch (err) {
+    } catch {
       failed++
-      console.error(`[send-reminders] error for ${user.email}:`, err)
+      console.error(`[send-reminders] error for ${user.id}`)
     }
   }
 

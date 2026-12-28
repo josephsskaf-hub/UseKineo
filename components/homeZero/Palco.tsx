@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { CENAS_ZERO, capaZero, exemploDaCena, miniZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
+import { ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import { celular, useEmCena, useMovimento } from './emCena'
 
@@ -105,8 +106,9 @@ export type CampoDoPalco = {
 
 /** A primeira tela: as cenas que trocam sozinhas, as miniaturas, as abas e a caixa de vidro. Quem chama traz o texto e o envio.
  *  A home usa em Abertura.tsx; as páginas de busca, em components/seo/AberturaDaPagina.tsx. */
-export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios, lista = CENAS_ZERO }: {
+export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios, donoDaHome, lista = CENAS_ZERO }: {
   signedIn: boolean
+  donoDaHome?: string | null
   play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
   tipoInicial?: ShowcaseKind
   /** A cena que abre a tela, pelo nome; as outras da aba seguem na mesma ordem. Sem ela, a ordem é a da home. */
@@ -122,7 +124,37 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
   const movimento = useMovimento()
   const [tipo, setTipo] = useState<ShowcaseKind>(tipoInicial)
   const [vez, setVez] = useState(0)
-  const [parado, setParado] = useState(false)
+  const [manual, setParado] = useState(false)
+  const [pausado, setPausado] = useState(false)
+  const parado = manual || pausado
+  const home = donoDaHome !== undefined
+  // O fim da animação pode chegar antes do redesenho. Só a pausa do ponteiro é reversível.
+  const pausa = useRef<'caixa' | 'fim' | null>(null)
+  function pausaHome(motivo: typeof pausa.current) {
+    if (pausa.current === 'fim') return
+    pausa.current = motivo
+    setPausado(motivo !== null)
+  }
+  const [guardada, setGuardada] = useState('')
+  useEffect(() => {
+    if (donoDaHome === undefined) return
+    setGuardada(ideiaDaAba(donoDaHome)?.texto ?? '')
+    const parar = () => pausaHome('fim')
+    window.addEventListener('touchstart', parar, { passive: true, capture: true })
+    window.addEventListener('scroll', parar, { passive: true, capture: true })
+    return () => {
+      window.removeEventListener('touchstart', parar, true)
+      window.removeEventListener('scroll', parar, true)
+    }
+  }, [donoDaHome])
+  const salva = guardada && lista.find(c => c.frase === guardada || t(c.frase) === guardada)
+  useEffect(() => {
+    if (!salva) return
+    setTipo(salva.tipo)
+    setVez(doTipo(lista, salva.tipo).indexOf(salva))
+    setParado(true)
+    setGuardada('')
+  }, [salva, lista])
   const [foco, setFoco] = useState(false)
   const [saindo, setSaindo] = useState<CenaZero | null>(null)
   // A cena que está na tela. A escolhida só toma o lugar dela com a imagem pronta: até lá, a última fica.
@@ -166,6 +198,11 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
   }, [])
   // A capa seguinte chega antes da troca, para o filme nunca cair sobre o vazio.
   const proxima = cenas[(vez + 1) % cenas.length], seguinte = proxima.nome
+  function avanca() {
+    if (home && (pausa.current || parado || !movimento || !naTela)) return
+    if (home && vez === cenas.length - 1) pausaHome('fim')
+    mostra(tipo, (vez + 1) % cenas.length)
+  }
   useEffect(() => {
     if (!movimento || parado || !naTela) return
     const espera = setTimeout(() => { new Image().src = capaZero(seguinte, celular()) }, 3200)
@@ -181,7 +218,8 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
       {pilha.map(([c, papel]) => <Capa key={c.nome} cena={c} papel={papel} primeira={c === inicial} escolhida={c === cena} aoChegar={chegou} toca={movimento && naTela && pagina} aoTocar={setTocou} />)}
       <div className="hz-sombra" aria-hidden="true" />
       {!daPagina && <h1 className="hz-leitor" id="hz-titulo">{t('Kineo AI Video Generator: turn an idea or script into a narrated AI film')}</h1>}
-      <div className="hz-ideia" id={daPagina?.ancora} data-home-idea-box={daPagina ? undefined : ''} ref={box}>
+      <div className="hz-ideia" id={daPagina?.ancora} data-home-idea-box={daPagina ? undefined : ''} ref={box}
+        onPointerEnter={home ? () => pausaHome('caixa') : undefined} onPointerLeave={home ? () => pausaHome(null) : undefined}>
         {daPagina?.topo}
         <form action={daPagina?.acao} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
           <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>
@@ -218,7 +256,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
           {!serie && cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => { setParado(true); mostra(tipo, i) }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
             <img src={miniZero(c.nome)} alt="" decoding="async" fetchPriority="low" />
-            {i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
+            {i === vez && <i aria-hidden="true" onAnimationEnd={avanca} />}
           </button>)}
         </div>
         {serie && daPagina?.custo && <p className="hz-custo">{daPagina.custo}</p>}
