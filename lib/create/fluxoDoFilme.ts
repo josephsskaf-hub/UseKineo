@@ -84,7 +84,10 @@ export function rotaDeMudarIdeia(searchParams: { get(k: string): string | null; 
   const q = new URLSearchParams()
   const t = (ideia ?? '').trim()
   if (t) {
-    q.set('prompt', t)
+    // O servidor recusa endereço acima de uns 14 mil letras: texto maior que isso vai cortado, em vez de abrir uma página de erro.
+    let cabe = t
+    while (new URLSearchParams({ prompt: cabe }).toString().length > 11_000) cabe = cabe.slice(0, Math.floor(cabe.length * 0.9))
+    q.set('prompt', cabe)
     for (const k of ['look', 'aspect', 'language', 'script_mode']) { const v = searchParams?.get(k); if (v) q.set(k, v) }
     if (searchParams?.get('engine') === 'hollywood') q.set('engine', 'hollywood')
     if (searchParams?.get('continuation_source') === 'next_episode_button' && searchParams.get('series_parent')) {

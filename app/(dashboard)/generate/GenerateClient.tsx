@@ -15845,7 +15845,7 @@ export default function GenerateClient({
           watchFilmRef.current?.()
           // O diálogo ainda retém o foco até o próximo desenho.
           requestAnimationFrame(() => videoRef.current?.focus({ preventScroll: true }))
-        }
+        }}
         onDownload={event => { void handleDownload(event) }}
       />}
       {showFilmEdition && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
