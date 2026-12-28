@@ -15712,14 +15712,6 @@ export default function GenerateClient({
           fallback={sameFilmRequested ? undefined : ordinaryOffer} />
       : ordinaryOffer
 
-  if (phase === 'idle' && hdPendente) return naLingua(
-    <div role="status" className="gv-card rounded-xl px-4 py-3">
-      {creditsLoading ? CHECKING_CREDITS_COPY : <>{CREDITS_READ_FAILED_COPY}{' '}
-        <button type="button" onClick={() => { setCreditsLoading(true); window.dispatchEvent(new Event('creditsChanged')) }}>Try again</button>
-      </>}
-    </div>
-  )
-
   // Bare/attribution-only legacy entries must not paint the retired form
   // while the existing recovery check and client navigation settle.
   if (entryView !== 'render') {
@@ -15731,6 +15723,14 @@ export default function GenerateClient({
       </div>
     )
   }
+
+  if (phase === 'idle' && hdPendente) return naLingua(
+    <div role="status" className="gv-card rounded-xl px-4 py-3">
+      {creditsLoading ? CHECKING_CREDITS_COPY : <>{CREDITS_READ_FAILED_COPY}{' '}
+        <button type="button" onClick={() => { setCreditsLoading(true); window.dispatchEvent(new Event('creditsChanged')) }}>Try again</button>
+      </>}
+    </div>
+  )
 
   // KINEO-STUDIO-CORTINA-2026-08-17 (fundador: 'ainda esta passando pela
   // pagina generation') — chegada do Studio NUNCA ve o painel antigo: nas
