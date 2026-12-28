@@ -117,8 +117,8 @@ function provaB({ L }) {
     r.push([o + ': o ritmo escrito vale para as duas partes', SP.parseSpeed(lim.parte2) === SP.parseSpeed(t)])
     r.push([o + ': o número de palavras é positivo', lim.palavrasQueCabem >= 1])
   }
-  // uma frase só, numa linha com rótulo entre indicações de cena: o corte cai no meio da linha, e a parte 2 leva o rótulo
-  const umaLinha = 'Visual: an old bakery at dawn.\nNarration: ' + HISTORIAS.en.map(f => f.replace(/\.$/, '')).join(', and ') + '.\nVisual: the bread goes into the oven.'
+  // uma frase só, numa linha com rótulo, e outras linhas com rótulo depois: o corte cai no meio da linha, e sem o rótulo a parte 2 não falaria o resto dela
+  const umaLinha = 'Visual: an old bakery at dawn.\nNarration: ' + HISTORIAS.en.map(f => f.replace(/\.$/, '')).join(', and ') + '.\nVisual: the oven.\nNarration: The oven is warm again.\nVisual: the street.\nNarration: And the village smiles again.\nVisual: the clock.\nNarration: The end.'
   const meio = L.limiteDoRoteiro({ script: umaLinha, engine: 'seedance', language: 'en', duration: 15, opcoes: [15], saldo: 9999, custo })
   r.push(['B corte no meio da linha com rótulo: a parte 2 repete o rótulo e nada se perde', meio?.tipo === 'divide' && /^Narration: /.test(meio.parte2) && letras(meio.parte1) + letras(meio.parte2) === letras(umaLinha)])
   return r
