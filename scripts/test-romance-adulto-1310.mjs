@@ -190,7 +190,7 @@ function avalia(M, MB, log) {
   if (log) console.log('== (4) a rota: cada fio no lugar ==')
   const r = M.rota
   const pos = (s) => r.indexOf(s)
-  checa('decisão do romance sobre o texto do CLIENTE, logo depois do formato', pos('const romanceAdulto = decidirRomanceAdulto(prompt)') > pos('const formatoVisual = formatoComEstrela(decidirFormato(prompt, tagFacelessPresente)') && pos('const formatoVisual = formatoComEstrela(') > 0)
+  checa('decisão do romance sobre o texto do CLIENTE, logo depois do formato', pos('const romanceAdulto = romanceDoPedido2812(prompt, ') > pos('const formatoVisual = formatoComEstrela(decidirFormato(prompt, tagFacelessPresente)') && pos('const formatoVisual = formatoComEstrela(') > 0)
   checa('romance → character_story (respeita [faceless] e apresentador)', /if \(romanceAdulto\.ativo && !tagFacelessPresente && formatoVisual\.modo === 'documentary_faceless'\) Object\.assign\(formatoVisual, \{ modo: 'character_story'/.test(r))
   checa('look só do texto do cliente', /const styleAnchor = deriveStyleAnchor\(\n\s+prompt, \/\/ KINEO-ROMANCE-ADULTO-2026-10-13/.test(r) && !r.includes("planScenes.map((s) => s.brollPrompt || '').join(' ')}`,"))
   checa('romance força fotorreal ANTES do storyMode', pos('if (romanceAdulto.ativo) Object.assign(styleAnchor, forcePhotorealAnchor(styleAnchor, styleSuffix))') > pos('const styleAnchor = deriveStyleAnchor(') && pos('if (romanceAdulto.ativo) Object.assign(styleAnchor, forcePhotorealAnchor(') < pos('const storyMode = isStylizedLook(styleAnchor)'))
