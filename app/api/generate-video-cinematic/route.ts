@@ -127,6 +127,8 @@ import { comPeloFacialDoTexto } from '@/lib/cinematic/peloFacialDoTexto' // KINE
 import { KLING4_PLANO_DA_FALA_1911, planoDaFalaLigado, REGRA_DO_PLANO_DA_FALA, secoesParaODescritor, descricoesPorSecao, topicoComoDado, descricoesCompletas } from '@/lib/kling4PlanoDaFala1911' // KINEO-PLANO-DA-FALA-1911 (A1)
 import { soSemFicha, cenaTemFicha, prazoDoA1A2, A1A2_ESPERA_DO_DESCRITOR_MS, A1A2_REESCRITA_MS, PLANO_DA_FALA_EVENTO, KLING4_PLANO_DA_FALA_VERSAO, comFichaPeloCaminhoNovo, PLANO_DA_FALA_COM_FICHA_0312, PLANO_DA_FALA_COM_FICHA_0312_VERSAO, acaoDaMetadeVale, acoesDasMetades2312, ACAO_DA_METADE_ESPERA_MS, ACAO_DA_METADE_NOMES_MS, ACAO_DA_METADE_2312_VERSAO, type PrazoDoA1A2 } from '@/lib/kling4PlanoDaFala1911' // [revisor 19/11, "pode com condição"] modo só sem ficha, prazo e rastro do A1/A2
 import { KLING4_DESCRITOR_FORTE_1911, MODELO_DO_DESCRITOR_FORTE, A2_TETO_DO_JUIZ_MS, A2_EVENTO, promptsDeCenaInteira, topicoDoDescritorA2, planosComNomeProprio, revisarPlanosA2, custoDoUso } from '@/lib/kling4PlanoDaFala1911' // KINEO-DESCRITOR-FORTE-1911 (A2)
+import { topicoDoDescritorA2 as topicoDeSempre2812, A2_TETO_DO_JUIZ_MS as TETO_DO_JUIZ_DE_SEMPRE_2812 } from '@/lib/kling4PlanoDaFala1911' // ROTEIRO-COLADO-2812
+import { COLADO_ESPERA_MS, COLADO_JUIZ_MS, coladoDasCenas2812, falaDaCena2812, relogioDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812
 import { descricoesSemRosto, descricaoSemRosto, rostoNaDescricao, SEM_ROSTO_MOTIVO } from '@/lib/kling4PlanoDaFala1911' // KINEO-SEM-ROSTO-2011 — a descrição do A1/A2 no modo sem rosto passa pela troca da cena
 import { CAMERA_NO_DESLOCAMENTO_2511, cameraNoDeslocamentoLigado, REGRA_DA_CAMERA_2511 } from '@/lib/kling4PlanoDaFala1911' // KINEO-CAMERA-NO-DESLOCAMENTO-2511
 import { REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511, CAMERA_POR_SECAO_2511_VERSAO, CAMERA_NO_DESLOCAMENTO_2511_VERSAO } from '@/lib/kling4PlanoDaFala1911' // KINEO-CAMERA-POR-SECAO-2511
@@ -5329,6 +5331,18 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const decisaoPlanoDeBroll = decidirPlanoDeBroll({ blocosDoPlano: planScenes.length, falasDasCenas: scenes.map((s) => s.voiceover), falasDosBlocos: parsedScript.segments.map((s) => s.voiceover), verbatim }) // KINEO-TRILHA-15S — o plano só vale se as cenas do filme SÃO os blocos dele, um por um (lib/cinematic/planoDeBroll.ts)
     const planoDeBrollAplicado = hollywoodPath ? planScenes.length > 0 : decisaoPlanoDeBroll.aplicar // KINEO-TRILHA-15S — hollywood: como sempre (o planejador dele reescreve as cenas)
     if (!hollywoodPath && planScenes.length > 0 && !planoDeBrollAplicado) { console.log(`[cinematic] KINEO-TRILHA-15S: plano de b-roll ignorado (${decisaoPlanoDeBroll.motivo}: ${planScenes.length} blocos no plano, ${scenes.length} cenas no filme) — cada imagem nasce da fala do próprio clipe`); void writeServerEvent({ name: 'broll_plan_descartado', userId: user.id, path: '/api/generate-video-cinematic', metadata: { generation_id: generationId, ...decisaoPlanoDeBroll, engine: typeof body.engine === 'string' ? body.engine : 'seedance', duration, verbatim, dry_run: body.dry_run === true } }) } // KINEO-TRILHA-15S
+    // ═══ ROTEIRO-COLADO-2812 (lib/cinematic/roteiroColado2812.ts) — o roteiro colado sem etiquetas de imagem ganha partes, cortadas só no fim de frase ou de ação, e o escritor forte dos roteiros com etiqueta escreve a imagem de cada uma, lendo o pedido inteiro.
+    // A voz lê parsedScript.narration, como antes: nada aqui a toca. Fora: a continuação de outro filme, a estrela, o desenho da casa, a fala dos personagens e o plano de cenas da tela, quando ele vale.
+    const colado2812 = kling4TrialCandidate && seedanceShortFilm && verbatim && !parsedScript.hasMarkers && parsedScript.segments.length === 0 && scenes.length === 3 && !planoDeBrollAplicado && !hollywoodPath && !qualidadeHerdada && !estrelaAtiva && !desenhoInfantil.ativo && !faladoPedido2511
+      && roteiroColadoLigado2812({ casa: !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), comoCliente: !!contaDaCasaNoEnsaio2412, pedido: (body as { roteiro_colado_2812?: unknown }).roteiro_colado_2812 }) ? coladoDasCenas2812(scenes.map((s) => s.voiceover ?? ''), prompt) : null
+    const relogioColado2812 = colado2812 ? relogioDoColado2812() : null
+    let fracas2812: string[] | null = null // o texto que o escritor de sempre daria a cada cena: é com ele que o portão de nome próprio compara
+    if (colado2812) {
+      scenes = colado2812.cenas.map((_, i) => { const fala = falaDaCena2812(colado2812, i), pista = resolveVerbatimSegments({ segments: [], narration: fala }, 1)[0]?.pexelsQuery ?? fala; return { ...scenes[i], description: pista, voiceover: fala, caption: shortCaptionFromVoiceover(fala || pista), stockSearchQuery: pista } })
+      parsedScript.segments.push(...colado2812.planos.map((voiceover) => ({ voiceover, pexelsQuery: '' })))
+    }
+    // o mesmo nome de sempre, para todos os pedidos ao escritor forte abaixo: com roteiro colado, o tópico leva o pedido inteiro e a regra do que a pessoa escreveu; e o juiz dele tem menos tempo
+    const topicoDoDescritorA2 = (ideia: unknown, roteiro: string): string => (colado2812 ? topicoDoColado2812({ pedido: pedidoTodo2512 ?? ideia, roteiro, colado: colado2812 }) : topicoDeSempre2812(ideia, roteiro)), A2_TETO_DO_JUIZ_MS = colado2812 ? COLADO_JUIZ_MS : TETO_DO_JUIZ_DE_SEMPRE_2812
     if (planoDeBrollAplicado) { // KINEO-TRILHA-15S — era: if (planScenes.length > 0) {
       scenes = scenes.map((s, i) => { const bp = planScenes[i]?.brollPrompt; return bp && bp.trim().length > 20 ? { ...s, aiPrompt: bp.trim() } : s })
     }
@@ -5383,6 +5397,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         }, { status: refunded ? 422 : 503 })
       }
       scenes = scenes.map((s, i) => ({ ...s, aiPrompt: completas.descriptions[i] }))
+      if (typeof colado2812 !== 'undefined' && colado2812) fracas2812 = scenes.map((s) => s.aiPrompt ?? '') // ROTEIRO-COLADO-2812 (typeof: há guardiões que rodam estes blocos isolados)
       // KINEO-PLANO-POR-PARTE-2412 — roteiro marcado com mais partes que cenas: a descrição copiada da marca de OUTRA cena volta para a imagem da parte desta
       const partes2412 = parsedScript.hasMarkers && planoPorParteLigado2412(contaDaCasaExata2511(user.email)) ? partesPorCena2412(parsedScript.segments, scenes.map((s) => s.voiceover))
         ?? (parteDoAutorLigada2612(contaDaCasaExata2511(user.email)) && parsedScript.segments.length > scenes.length ? partesNasCenas2612(parsedScript.segments.map((s) => s.voiceover), scenes.map((s) => s.voiceover))?.map((c) => c.map((t) => t.parte)) ?? null : null) /* PARTE-DO-AUTOR-2612 */ : null
@@ -5396,7 +5411,9 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       for (const f of completas.fallbacks) cenasSemDescricaoDoModelo.add(f.index)
       // KINEO-CENA-COM-FICHA-2512 — filme grátis com personagem: a cena de uma parte só nasce da descrição forte, já pedida e paga, em vez de ela ser descartada
       if (kling4DescritorForte1911 && cenaComFichaVale2512({ fichas: personagem.ativo ? personagemElenco.elenco.length : 0, historia: classicVisualMode === 'character_story', herdada: !!qualidadeHerdada || !!herancaPersonagem0612, estrela: !!estrelaFicha, desenhoDaCasa: desenhoInfantil.ativo })) {
-        const fortes2512 = await cenasComDescricaoForte2512({ fortes: descricoesDasSecoesK4, secoes: parsedScript.segments, falas: scenes.map((s) => s.voiceover ?? ''), atuais: scenes.map((s) => s.aiPrompt), recusa: looksLikeModelRefusal })
+        const espera2812 = Date.now() // ROTEIRO-COLADO-2812
+        const fortes2512 = await cenasComDescricaoForte2512({ fortes: descricoesDasSecoesK4, secoes: parsedScript.segments, falas: scenes.map((s) => s.voiceover ?? ''), atuais: scenes.map((s) => s.aiPrompt), recusa: looksLikeModelRefusal, ...(typeof colado2812 !== 'undefined' && colado2812 ? { esperaMs: COLADO_ESPERA_MS } : {}) })
+        if (typeof relogioColado2812 !== 'undefined') relogioColado2812?.soma(Date.now() - espera2812) // ROTEIRO-COLADO-2812 — o que o escritor forte somou até aqui
         if (fortes2512.trocadas.length) {
           scenes = scenes.map((s, i) => (fortes2512.trocadas.includes(i) ? { ...s, aiPrompt: fortes2512.descricoes[i] as string } : s))
           for (const i of fortes2512.trocadas) { cenasSemDescricaoDoModelo.delete(i); cenasFortes2512.push(i + 1) }
@@ -9029,7 +9046,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           // daqui ao fim, síncrono: o sujeito e as seções DESTE lado e o kling4PorSecao do envio (os dois lados rodam um depois do outro)
           kling4Sujeito.r = rs
           parsedScript.segments.forEach((x, j) => { const d = secoes[j]?.descricao; if (typeof d === 'string') Object.assign(x, { descricao: d }); else delete (x as { descricao?: unknown }).descricao })
+          const partes2812 = typeof colado2812 !== 'undefined' && colado2812 && !secoes.some((x) => typeof x.descricao === 'string') ? parsedScript.segments.splice(0) : [] // ROTEIRO-COLADO-2812 — o lado de hoje de um roteiro colado são as três cenas
           const e = kling4PorSecao({ prompts: ps, approvedStills: stills, timing: timingDoEco })
+          parsedScript.segments.push(...partes2812)
           return { planos: (entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)).multi_prompt as Array<{ prompt: string }>) /* KINEO-REFERENCIA-UNICA-2411 */.map((m) => m.prompt), falas: e.timing.voiceovers, sujeito: rs ? { corrigido: rs.relato.corrigido, cena: rs.relato.cena ?? null } : null, obrigatorio: rs?.obrigatorio ?? null }
         }
         const hoje = await montar(parsedScript.segments.map((x) => ({ voiceover: x.voiceover, pexelsQuery: x.pexelsQuery })))
@@ -9211,6 +9230,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         ...(relato3011.cenas ? { ficha_so_onde_cita_3011: relato3011.cenas } : {}), // KINEO-FICHA-SO-ONDE-CITA-3011 — quais cenas perderam a ficha e por quê (só a casa)
         ...(fala2611 ? { fala_2511: fala2611 } : {}), // KINEO-FALA-NO-ENSAIO-2611 — veredito PRÓPRIO do falado (o `verdict` abaixo continua sendo a régua do narrado)
         ...(medidor2612 ? { medida_2612: medidor2612.relato() } : {}), // LEITURAS-DE-JANEIRO-2612 — quem respondeu ao elenco e às cenas; comparacao_vale false = este ensaio não entra na conta
+        ...(colado2812 ? { roteiro_colado_2812: { versao: ROTEIRO_COLADO_2812_VERSAO, planos: colado2812.planos, cenas: colado2812.cenas, juntos: colado2812.juntos, espera_ms: relogioColado2812?.gasto() ?? 0, antes: fracas2812 } } : {}), // ROTEIRO-COLADO-2812
         ...(a2Ensaio1911 ? { a2_ensaio: a2Ensaio1911 } : {}),
         // KINEO-CAMERA-POR-SECAO-2511 [CEO 25/11] o carimbo do ensaio: a chave da câmera, se a política do pedido foi marcada e quantas chamadas por seção ao descritor
         // levaram a regra (0 com a chave ligada = a regra NÃO foi lida). Só no ensaio do filme grátis (k4_gratis_ensaio), só a conta do dry_run.
@@ -9862,7 +9882,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     let reescrita2712: { relato: RelatoDoAcerto2712; tentadas: CenaTentada2712[]; antes: (string | null)[]; fotos: (string | null)[] } | null = null
     const criticosDasFotos2712 = bancoProvaCriticoFlux // KINEO-BANCO-PROVA-2710 — o que o juiz de sempre disse de cada foto simples; a lista é a mesma que o envio lê
     if (juizDoPedido2712 && (fotosDoPedido2712.primeira || criticosDasFotos2712.length > 0) && fotosDoPedido2712.nova) { try {
-      const falas = scenes.map((s) => s.voiceover ?? ''), grupos = parsedScript.hasMarkers ? secoesDasCenas(parsedScript.segments, falas) : null, cruas = scenes.map((s, i) => directed1412[i] || s.aiPrompt || ''), fotoNova = fotosDoPedido2712.nova
+      const falas = scenes.map((s) => s.voiceover ?? ''), grupos = parsedScript.hasMarkers || (typeof colado2812 !== 'undefined' && colado2812) ? secoesDasCenas(parsedScript.segments, falas) : null, cruas = scenes.map((s, i) => directed1412[i] || s.aiPrompt || ''), fotoNova = fotosDoPedido2712.nova
       const daFolha = (i: number): boolean => !!sceneStills[i] && comFicha2712.includes(sceneStills[i] as string), aberturaComFolha = daFolha(0) // a abertura já feita com a folha custa caro e demora: só conta
       // a cena que a pessoa escreveu fica como está: a dela na tela, ou a do marcador do roteiro dela (com a ideia na tela, o roteiro é o do nosso escritor, sem edição). Comparar palavras não diz se a nova conta a mesma coisa
       const daPessoa = (i: number): boolean => (planoDeBrollAplicado && (planScenes[i]?.brollPrompt ?? '').trim().length > 20 /* a mesma conta de quando ela foi aplicada */) || (!ideiaDaTela1311 && parsedScript.hasMarkers && (grupos?.[i].some((j) => !!parsedScript.segments[j]?.pexelsQuery?.trim()) ?? true))
@@ -10133,13 +10153,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // [revisor independente 19/11, "pode com condição"] (1) PRAZO: a espera do descritor e a reescrita têm o seu prazo, e todo o A1/A2 daqui ao envio cabe em 90 s
     // somados (148 s do resto + 90 < 300 do maxDuration); estourou = o caminho de hoje. (2) SÓ SEM FICHA: no modo 'sem_ficha', o cliente cujas cenas têm ficha fica no
     // caminho de hoje (a casa não). (3) RASTRO: cair no caminho de hoje grava o motivo num evento só do servidor, e a versão e o caminho vão ao claim.
-    const prazo1911 = prazoDoA1A2()
+    const prazo1911 = prazoDoA1A2(typeof relogioColado2812 !== 'undefined' ? relogioColado2812?.resta() : undefined), inicio2812 = Date.now() // ROTEIRO-COLADO-2812 — com roteiro colado, o que resta dos 10 s; sem ele, o prazo de sempre
     const rastro1911: { versao: string; caminho: 'a1' | 'a2' | 'hoje'; motivo: string | null } | null = descricoesDasSecoesK4 ? { versao: kling4DescritorForte1911 ? `${KLING4_PLANO_DA_FALA_VERSAO}+a2` : KLING4_PLANO_DA_FALA_VERSAO, caminho: kling4DescritorForte1911 ? 'a2' : 'a1', motivo: null } : null
     if (rastro1911 && typeof cenasFortes2512 !== 'undefined' && cenasFortes2512.length) rastro1911.versao = `${rastro1911.versao}+${CENA_COM_FICHA_2512_VERSAO}` // KINEO-CENA-COM-FICHA-2512
     const voltaAoHoje1911 = (motivo: string): void => {
       if (!rastro1911 || rastro1911.caminho === 'hoje') return
       rastro1911.caminho = 'hoje'; rastro1911.motivo = motivo
       parsedScript.segments.forEach((x) => { delete (x as { descricao?: unknown }).descricao }); kling4PromptsDasCenas1911.forEach((p, i) => { kling4Prompts[i] = p }); ultimoComSujeito1911.ligado = false
+      if (typeof colado2812 !== 'undefined' && colado2812 && motivo !== 'com_ficha' && motivo !== SEM_ROSTO_MOTIVO) parsedScript.segments.length = 0 // ROTEIRO-COLADO-2812 — sem o texto do escritor, uma parte sem etiqueta não tem o que mostrar: ficam as três cenas
       void writeServerEvent({ name: PLANO_DA_FALA_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: rastro1911.versao, motivo, a2: !!kling4DescritorForte1911 } }).catch(() => false) // só o motivo, nunca texto
     }
     if (descricoesDasSecoesK4) {
@@ -10167,6 +10188,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (acoes2312.some(Boolean)) { parsedScript.segments.forEach((s, j) => { Object.assign(s, { acaoPronta: acoes2312[j] }) }); rastro1911.versao = `${rastro1911.versao}+${ACAO_DA_METADE_2312_VERSAO}` } // a versão vai ao claim: dá para medir
       } catch { /* prazo ou erro: as metades de hoje */ }
     }
+    if (typeof colado2812 !== 'undefined' && colado2812 && rastro1911?.caminho === 'hoje' && !parsedScript.segments.every((s) => !!(s as { acaoPronta?: string | null }).acaoPronta)) parsedScript.segments.length = 0 // ROTEIRO-COLADO-2812 — idem: com a ficha no caminho de hoje, as partes só ficam se todas têm a ação pronta
     if (kling4DescritorForte1911 && descricoesDasSecoesK4) promptsDeCenaInteira(kling4PromptsDasCenas1911, parsedScript.segments, scenes.map((s) => s.voiceover ?? '')).forEach((p, i) => { kling4Prompts[i] = p }) // KINEO-DESCRITOR-FORTE-1911 (A2): a cena de uma seção só nasce da descrição da sua seção
     // KINEO-DESCRITOR-FORTE-1911 (A2) — a revisão antes do envio, num lugar só (o envio real e o ensaio do dry_run): juiz do plano + nome próprio, reescrita só das
     // seções apontadas, pelo modelo forte, com a nota junto do Topic; a cena de uma seção só volta a nascer da sua descrição. `rejulgar` = só o ensaio.
@@ -10180,7 +10202,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     }
     // [revisor 19/11, 6ª passada] o "texto de hoje" do portão de nome = os planos que HOJE iriam ao motor (as cenas e, nas cenas fundidas, as metades do molde de
     // sempre, com a pista); a pista [Pexels: …] de uma seção que hoje não vira plano nunca vai ao motor e não conta como "já estava hoje"
-    const hojeDoNome1911 = (): string[] => { const q = kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length ? planosPorSecao({ prompts: kling4PromptsDasCenas1911, stills: kling4ApprovedStills, falas: scenes.map((s) => s.voiceover ?? ''), secoes: parsedScript.segments.map((x) => ({ voiceover: x.voiceover, pexelsQuery: x.pexelsQuery })), objetoConcreto: kling4PlanoVariado }) : null; return q ? q.prompts : [...kling4PromptsDasCenas1911] }
+    const hojeDoNome1911 = (): string[] => { if (typeof fracas2812 !== 'undefined' && fracas2812) return [...fracas2812]; /* ROTEIRO-COLADO-2812 */ const q = kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length ? planosPorSecao({ prompts: kling4PromptsDasCenas1911, stills: kling4ApprovedStills, falas: scenes.map((s) => s.voiceover ?? ''), secoes: parsedScript.segments.map((x) => ({ voiceover: x.voiceover, pexelsQuery: x.pexelsQuery })), objetoConcreto: kling4PlanoVariado }) : null; return q ? q.prompts : [...kling4PromptsDasCenas1911] }
     const revisarA2DoFilme = (rejulgar: boolean, sujeitoA2: { frase: string; chaves: RegExp[]; tokens: string[] } | null = null) => revisarPlanosA2({ planos: () => { const e = kling4EnvioDoFilme(); return (entradaDoJuiz2411(e.timing, buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)).multi_prompt as Array<{ prompt: string }>) /* KINEO-REFERENCIA-UNICA-2411 */.map((m) => m.prompt) }, falas: () => kling4EnvioDoFilme().timing.voiceovers, nSecoes: parsedScript.segments.length, rejulgar, julgar: (p, f) => julgarA2(p, f, true), nomes: (planos) => planosComNomeProprio(planos, { hoje: hojeDoNome1911(), pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }), reescrever: reescreverA2, sujeito: (pl) => (sujeitoA2 && sujeitoExigidoNoUltimo(parsedScript.segments.map((x) => x.voiceover), sujeitoA2 as Parameters<typeof sujeitoExigidoNoUltimo>[1], pl[pl.length - 1] ?? '') ? { frase: sujeitoA2.frase, noUltimo: promptMostraOSujeito(pl[pl.length - 1] ?? '', sujeitoA2 as Parameters<typeof promptMostraOSujeito>[1]) } : null), nomesDeNovo: true })
     // KINEO-DESCRITOR-FORTE-1911 (A2) — o juiz do plano lê os planos que IRIAM à fal, antes da reserva e do POST pago; plano reprovado por sujeito ausente,
     // criatura no lugar do protagonista ou final que não entrega tem SÓ a sua seção reescrita, uma vez, pelo modelo forte com a nota do juiz. Juiz em prazo,
@@ -10209,6 +10231,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
         void writeServerEvent({ name: A2_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, juiz: (rA2.veredito as JuizPlanoVeredito | null)?.status ?? null, reprovado: (rA2.veredito as JuizPlanoVeredito | null)?.reprovado ?? null, falhas: (rA2.veredito as JuizPlanoVeredito | null)?.falhas ?? [], nomes: rA2.nomes.map((p) => p + 1), reescritas: rastro1911?.caminho === 'hoje' ? [] : rA2.reescritas, reescritas_descartadas: rastro1911?.caminho === 'hoje' ? rA2.reescritas : [], caminho: rastro1911?.caminho ?? null, ms: rA2.ms, /* [revisor 19/11, D4] no caminho de hoje, as reescritas não foram ao motor */ ultimo_sem_sujeito: rA2.ultimo_sem_sujeito ?? false, nomes_depois: rA2.nomes_depois ?? [] } }).catch(() => false)
       } catch (err) { voltaAoHoje1911(prazo1911.estourou ? 'prazo_da_revisao' : 'erro_da_revisao'); console.warn('[cinematic] KINEO-DESCRITOR-FORTE-1911 juiz/reescrita falhou, o filme volta ao caminho de hoje:', err instanceof Error ? err.message : String(err)) } // [revisor 19/11] antes: os planos seguiam meio revistos
+    }
+    if (typeof colado2812 !== 'undefined' && colado2812 && relogioColado2812) { // ROTEIRO-COLADO-2812 — para medir: só números e códigos
+      relogioColado2812.soma(Date.now() - inicio2812)
+      void writeServerEvent({ name: ROTEIRO_COLADO_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: ROTEIRO_COLADO_2812_VERSAO, planos: colado2812.planos.length, juntos: colado2812.juntos.length, caminho: rastro1911?.caminho ?? 'hoje', motivo: rastro1911?.motivo ?? null, soma_ms: relogioColado2812.gasto() } }).catch(() => false)
     }
     // KINEO-FICHA-REPROVADA-NO-HOJE-2011 [CEO 20/11, prova C filme 3] — fora da revisão do A2 (o caminho de hoje, o A1, ou o A2 que caiu): a ficha que o juiz de
     // ANTES das imagens reprovou (juiz_plano_ficha_antes, a_ficha) passa pelo mesmo passo: sem as âncoras da folha e a origem (o juiz lê de novo, prazo do A2);
