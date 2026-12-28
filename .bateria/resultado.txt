@@ -1,0 +1,23 @@
+execucao 52312220501 · tipos success · montagem success
+
+## RESUMO
+total 6 · verdes 5 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-texto-longo-2512.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-texto-longo-2512.mjs
+test-texto-longo-2512: 5552 ok, 1 falhas
+  ✗ B corte no meio da linha com rótulo: a parte 2 repete o rótulo e nada se perde
