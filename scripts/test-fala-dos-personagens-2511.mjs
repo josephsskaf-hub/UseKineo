@@ -361,7 +361,7 @@ const mutantes = [
   ['lib/cinematic/reguaDaPessoaNaFala2511.ts', "  return !!c && figuraNaReferencia2511(c, '')", "  return false"],
   [MOD, "  if (!falas.some((l) => l.length)) return { motivo: 'roteiro_sem_falas' }\n", ''],
   [MOD, "with synchronized spoken dialogue in English. ", ''],
-  [MOD, "Only the lines written below are spoken, exactly as written, with the lips in sync; no narrator, no other speech, no singing.", ''],
+  [MOD, "Only the lines written below are spoken, exactly as written${opcoes.dupla ? '' : ', with the lips in sync'}; no narrator, no other speech, no singing.", ''],
   [MOD, "    if (!p.endsWith(CAUDA_DA_BOCA_2511) || p.slice(0, -CAUDA_DA_BOCA_2511.length).includes('Mouth closed')) return { motivo: 'plano_sem_cauda' }\n", ''],
   [MOD, "    if (doPlano.some((l) => l.ref >= fotos.length || !refs.has(l.ref))) return { motivo: 'falante_fora_do_plano' }\n", ''],
   [MOD, "    const corpo = p.slice(0, -CAUDA_DA_BOCA_2511.length)", "    const corpo = p"],
