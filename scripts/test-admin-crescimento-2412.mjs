@@ -42,7 +42,7 @@ for (const [a, b] of [
   ['< nasceu + DIA_MS', '< nasceu + 9 * DIA_MS'], ['contas.filter(c => paisQueCompra(c.signup_country)), criada', 'contas, criada'],
   ['const hoje = inicioDoDia(agora)', 'const hoje = agora'], ['&& ehPagamentoAberto(e)) abriu.set', ') abriu.set'],
   ['>= (primeiroFilme.get(e.user_id) ?? Infinity)', '>= 0'], ['visitaTemPais(de) ? visitas[i] ?? null : null', 'visitaTemPais(de) ? visitas[i] ?? 0 : null'], ['visitaTemPais(de) ? visitas[i] ?? null : null', 'visitas[i] ?? null'], ['2026-12-04T03:00:00Z', '2026-12-03T03:00:00Z'], ['return s ? numero(le(s)) : null }) })\n  const geral', 'return s ? numero(le(s)) : 0 }) })\n  const geral'],
-  [' + DEPOIS_DO_PRIMEIRO_MS) segundo.set', ') segundo.set'], ['ehPedidoDeFilme(e.name) && ms(e.created_at) >', 'ms(e.created_at) >'], ['Math.min(segundo.get(e.user_id) ?? Infinity, ms(e.created_at))', 'ms(e.created_at)'],
+  ['pronto + DEPOIS_DO_PRIMEIRO_MS', 'pronto'], ['ehPedidoDeFilme(e.name) && ms(e.created_at) >', 'ms(e.created_at) >'], ['Math.min(segundo.get(e.user_id) ?? Infinity, ms(e.created_at))', 'ms(e.created_at)'],
   ['const semanas = [...base].reverse()', 'const semanas = [...base]'], ['Math.round(v * 10) / 10 : Math.round(v)', 'v : v'],
 ]) { assert.ok(src.split(a).length === 2, a); assert.throws(() => run({ [FILE]: src.replace(a, () => b) }), a) }
 const screen = fs.readFileSync('components/admin/painel/Painel.tsx', 'utf8')

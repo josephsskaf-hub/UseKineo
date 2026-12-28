@@ -26,6 +26,6 @@ export default function Sinais({ sinais, veredito, lendo }: { sinais: Sinal[]; v
         </div>
       </div>
     })}</div>
-    <p className="pn-nota pn-legenda"><span className="pn-forte" aria-hidden="true">★</span>Os dois que mais anunciam venda. Quiseram continuar: depois do primeiro filme, pediram outro, abriram os planos ou abriram o pagamento. Média é por dia.</p>
+    <p className="pn-nota pn-legenda"><span className="pn-forte" aria-hidden="true">★</span>Os dois que mais anunciam venda. Quiseram continuar: com o primeiro filme sendo feito ou pronto, pediram outro, abriram os planos ou abriram o pagamento. Média é por dia.</p>
   </>
 }

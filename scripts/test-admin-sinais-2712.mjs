@@ -18,6 +18,10 @@ const run = (over = {}) => {
   assert.deepEqual([weeks.at(-1).quis, weeks.at(-1).segundo, weeks.at(-1).pagamento, weeks.at(-2).quis], [3, 1, 1, 0])
   const today = C.caminhoDeHoje(NOW, accounts, films, events, [])
   assert.deepEqual([today.de, today.contas, today.filme, today.quis, today.pagamento], ['2026-12-24', 1, 1, 1, 0])
+  // since the first film started: asking for another one during the wait counts; the click of the first film itself does not
+  { const m = min => 2 + min / 60, wait = [acc('waiting', 3), acc('own', 3), acc('later', 3)], made = [film('waiting', 3, m(4)), film('own', 3, m(4)), film('later', 3, m(4))], started = ['waiting', 'own'].map(u => ev('cinematic_submission_claim', u, 3, 2))
+    const w = C.semanasDeCrescimento(NOW, wait, made, [...started, ev('wall_before_script', 'waiting', 3, m(1)), ev('studio_simple_generate_clicked', 'own', 3, m(-1)), ev('studio_simple_generate_clicked', 'own', 3, m(.3)), ev('wall_before_script', 'later', 3, m(1))], []).at(-1)
+    assert.deepEqual([w.quis, w.segundo], [1, 1]) }
   // how strong a signal is: the sale has to come after it, and the ones who did not give it are counted apart
   const strength = C.forcaDosSinais(accounts, films, events, [paid('pay', 4, 7), paid('quiet', 4, 1.2), paid('next', 3, 5), paid('india', 2, 9)])
   assert.deepEqual(plain(strength), { contas: { pessoas: 7, assinaram: 3 }, pagamento: { pessoas: 1, assinaram: 1 }, quis: { pessoas: 3, assinaram: 1 }, naoQuis: { pessoas: 3, assinaram: 1 } })
@@ -53,7 +57,7 @@ const run = (over = {}) => {
 }
 run()
 const lf = f => fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
-const mutants = [[CONTAS, "|| e.name === 'pricing_view' ||", '||'], [CONTAS, "  'next_episode_button_clicked', 'next_episode_generate_clicked', 'library_ep2_hero_clicked'] as const", '  ] as const'], [CONTAS, ' + DEPOIS_DO_PRIMEIRO_MS) quis.set', ') quis.set(e.user_id, 0), quis.set'],
+const mutants = [[CONTAS, "|| e.name === 'pricing_view' ||", '||'], [CONTAS, "  'next_episode_button_clicked', 'next_episode_generate_clicked', 'library_ep2_hero_clicked'] as const", '  ] as const'], [CONTAS, ' ms(e.created_at) > desde(e.user_id)) quis.set', ' true) quis.set'], [CONTAS, 'comeco < pronto ? comeco + DEPOIS_DE_COMECAR_MS', 'false ? 0'], [CONTAS, 'DEPOIS_DE_COMECAR_MS = 25_000', 'DEPOIS_DE_COMECAR_MS = 0'],
   [CONTAS, 'caminhoEm([{ de: inicioDoDia(agora), ate: agora + 1 }]', 'caminhoEm([{ de: inicioDoDia(agora) - 7 * DIA_MS, ate: agora + 1 }]'], [CONTAS, 'sinal(id) <= (pagou.m.get(id) ?? Infinity))', 'true)'], [CONTAS, 'filter(id => !quisAntes(id))', 'filter(() => true)'],
   [SINAIS, 's.valor > s.antes * 1.1', 's.valor > s.antes'], [SINAIS, 's.valor < s.antes * 0.9', 's.valor < 0'], [SINAIS, 'f.pessoas < minimo', 'false'], [SINAIS, "s && s.notas > 0 ? s.soma / s.notas : null", '7.5'], [SINAIS, "if (q === null || p === null) return null", ''],
   [SINAIS, 'visitas(agora) ?? 0) : null', 'contas(agora) ?? 0) : null']]

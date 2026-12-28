@@ -42,8 +42,20 @@ export const PEDIU_FILME = ['studio_simple_generate_clicked', 'analyze_idea_clic
 export const ehPedidoDeFilme = (nome: string) => (PEDIU_FILME as readonly string[]).includes(nome)
 /** O clique do primeiro filme ainda chega segundos depois de ele ficar pronto: só conta o pedido feito depois disso. */
 const DEPOIS_DO_PRIMEIRO_MS = 20_000
+/** DESDE-A-ESPERA-2712 — o servidor aceitou o filme. Daqui em diante, pedir outro já é querer continuar, mesmo com o primeiro ainda sendo feito. */
+export const COMECOU_FILME = 'cinematic_submission_claim'
+const DEPOIS_DE_COMECAR_MS = 25_000
+/** Desde quando um pedido desta conta conta como o próximo: do começo do primeiro filme; sem esse registro, de quando ele ficou pronto. */
+function desdeOPrimeiro(eventos: Evento[], primeiroFilme: Map<string, number>): (id: string) => number {
+  const comecou = new Map<string, number>()
+  for (const e of eventos) if (e.user_id && e.name === COMECOU_FILME) comecou.set(e.user_id, Math.min(comecou.get(e.user_id) ?? Infinity, ms(e.created_at)))
+  return id => {
+    const pronto = primeiroFilme.get(id), comeco = comecou.get(id)
+    return pronto === undefined ? Infinity : comeco !== undefined && comeco < pronto ? comeco + DEPOIS_DE_COMECAR_MS : pronto + DEPOIS_DO_PRIMEIRO_MS
+  }
+}
 export const ehPagamentoAberto = (e: Evento) => e.name === 'checkout_started' && e.ua_class !== 'bot' && e.prefetch !== 'true'
-/** QUIS-MAIS-2712 — depois do primeiro filme a pessoa pediu outro, abriu os planos ou abriu o pagamento. */
+/** QUIS-MAIS-2712 — com o primeiro filme sendo feito ou pronto, a pessoa pediu outro, abriu os planos ou abriu o pagamento. */
 export const quisMais = (e: Evento) => ehPedidoDeFilme(e.name) || e.name === 'pricing_view' || ehPagamentoAberto(e)
 
 // ── Caminho da compra ─────────────────────────────────────────────────────────
@@ -118,8 +130,9 @@ function caminhoEm(limites: { de: number; ate: number }[], contas: Conta[], film
   }
   for (const e of eventos) if (e.user_id && ehOferta(e.name) && ms(e.created_at) >= (primeiroFilme.get(e.user_id) ?? Infinity)) viu.set(e.user_id, Math.min(viu.get(e.user_id) ?? Infinity, ms(e.created_at)))
   for (const e of eventos) if (e.user_id && criada.has(e.user_id) && ehPagamentoAberto(e)) abriu.set(e.user_id, Math.min(abriu.get(e.user_id) ?? Infinity, ms(e.created_at)))
-  for (const e of eventos) if (e.user_id && ehPedidoDeFilme(e.name) && ms(e.created_at) > (primeiroFilme.get(e.user_id) ?? Infinity) + DEPOIS_DO_PRIMEIRO_MS) segundo.set(e.user_id, Math.min(segundo.get(e.user_id) ?? Infinity, ms(e.created_at)))
-  for (const e of eventos) if (e.user_id && quisMais(e) && ms(e.created_at) > (primeiroFilme.get(e.user_id) ?? Infinity) + DEPOIS_DO_PRIMEIRO_MS) quis.set(e.user_id, Math.min(quis.get(e.user_id) ?? Infinity, ms(e.created_at)))
+  const desde = desdeOPrimeiro(eventos, primeiroFilme)
+  for (const e of eventos) if (e.user_id && ehPedidoDeFilme(e.name) && ms(e.created_at) > desde(e.user_id)) segundo.set(e.user_id, Math.min(segundo.get(e.user_id) ?? Infinity, ms(e.created_at)))
+  for (const e of eventos) if (e.user_id && quisMais(e) && ms(e.created_at) > desde(e.user_id)) quis.set(e.user_id, Math.min(quis.get(e.user_id) ?? Infinity, ms(e.created_at)))
   return limites.map(({ de, ate }) => {
     const dentro = (quando: number) => quando >= de && quando < ate
     const novas = quemCompra.filter(c => dentro(ms(c.created_at)))
@@ -139,9 +152,10 @@ export function forcaDosSinais(contas: Conta[], filmes: Filme[], eventos: Evento
   const filme = primeiro(), pagou = primeiro(), quis = primeiro(), abriu = primeiro()
   for (const f of filmes) filme.ve(f.user_id, f.created_at)
   for (const p of pagos) pagou.ve(p.user_id, p.created_at)
+  const desde = desdeOPrimeiro(eventos, filme.m)
   for (const e of eventos) {
     if (ehPagamentoAberto(e)) abriu.ve(e.user_id, e.created_at)
-    if (e.user_id && quisMais(e) && ms(e.created_at) > (filme.m.get(e.user_id) ?? Infinity) + DEPOIS_DO_PRIMEIRO_MS) quis.ve(e.user_id, e.created_at)
+    if (e.user_id && quisMais(e) && ms(e.created_at) > desde(e.user_id)) quis.ve(e.user_id, e.created_at)
   }
   // Só conta quem ainda não tinha pago quando deu o sinal: o sinal tem de vir antes da venda.
   const forca = (ids: string[], sinal: (id: string) => number): Forca => {
