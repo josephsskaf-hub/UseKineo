@@ -116,7 +116,7 @@ async function suite(change) {
   // ── 9. o nascimento grava a marca; a tela manda a ideia, espera o estorno e limpa o aviso
   { const n = muda(NASCE); assert.ok(n.includes("falaExigida2412 && kling4Trial.job) response.fala_exigida_2412 = registroDaFala2412(body)"), '9a a marca vai no registro do filme')
     const { L } = mundo(change); igual([L.registroDaFala2412({ prompt: ' meu texto ', script_mode: 'verbatim' }), L.falaExigidaNoFilme2412({ response: {} })].map((x) => (x ? [x.ideia, x.modo] : x)), [['meu texto', 'verbatim'], null], '9b sem ideia, o texto do pedido')
-    const t = muda(TELA), i = t.indexOf("          if (data?.reason === 'dialogue_not_possible') {"), j = t.indexOf('          if (res.status === 502) {', i); assert.ok(i > 0 && j > i, '9c a consulta da tela trata antes do 502')
+    const t = muda(TELA), i = t.indexOf("          if (data?.reason === 'dialogue_not_possible') {"), j = t.indexOf('          if (res.status === 404 || res.status === 502) {', i); assert.ok(i > 0 && j > i, '9c a consulta da tela trata antes do 502')
     const js = t.slice(i, j).replace(/ as Duration/g, '').replace('generationId!', 'generationId'), ref = { current: 0 }, chamadas = [], esperas = []
     const roda = (data) => Function('data', 'estornoDaFalaRef', 'scheduleNextPoll', 'window', 'Event', 'avisarSemDialogo', 'SEEDANCE_SHORT_SECONDS', 'prompt', 'generationId', js)(data, ref, (ms) => esperas.push(ms), { dispatchEvent() {} }, class {}, (...a) => chamadas.push(a), 15, 'roteiro', GEN)
     const nao = { reason: 'dialogue_not_possible', refunded: false, dialogueUnavailable: 'engine', idea: IDEIA, ideaMode: 'ai' }

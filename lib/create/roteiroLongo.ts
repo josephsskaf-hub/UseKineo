@@ -33,6 +33,15 @@ export type LimiteDoRoteiro =
 const ABREVIACAO = /(?:^|[\s(«“"'])(?:\p{Lu}|(?:\p{L}\.)+\p{L}|mrs?|ms|dr|drs|sra?|dra|st|jr|sr|prof|vs|no|nr|bzw|z\.\s?b|mt|gen|col|lt)\.$/iu
 const FIM_DE_FRASE = /(?:\.(?=[\s"'”’»)\]」』】\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])|[!?…؟۔。！？।॥])+["'”’»)\]」』】]*/gu
 const PAUSA = /(?:[,:](?![\p{N}/])|[;،؛—–、，；：])+["'”’»)\]」』】]*/gu
+// Uma conjunção abre a parte 2. "de", por exemplo, só é uma boa fronteira em húngaro.
+const CONJUNCOES: Record<NarrationLanguage, string> = {
+  en: 'and|but|or|so', pt: 'e|mas|ou', es: 'y|pero|o', hi: 'और|लेकिन|या', fr: 'et|mais|ou', de: 'und|aber|oder', it: 'e|ma|oppure',
+  nl: 'en|maar|of', pl: 'i|ale|lub', tr: 've|ama|veya', ru: 'и|но|или', uk: 'і|але|або', ar: 'لكن|أو', ur: 'اور|لیکن|یا',
+  id: 'dan|tapi|atau', vi: 'và|nhưng|hoặc', bn: 'এবং|কিন্তু|বা', zh: '但是|可是|然后', yue: '但係|然後', ja: 'しかし|そして|それから',
+  ko: '그리고|하지만|또는', th: 'และ|แต่|หรือ', ro: 'și|dar|sau', el: 'και|αλλά|ή', cs: 'a|ale|nebo', fi: 'ja|mutta|tai', bg: 'и|но|или',
+  da: 'og|men|eller', he: 'אבל|או', ms: 'dan|tetapi|atau', sk: 'a|ale|alebo', sv: 'och|men|eller', hr: 'i|ali|ili', hu: 'és|de|vagy',
+  no: 'og|men|eller', sl: 'in|ampak|ali', ca: 'i|però|o', nn: 'og|men|eller', af: 'en|maar|of',
+}
 const SEM_ESPACO = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u
 /** Entre palavras, nas escritas que não usam espaço. */
 function entrePalavras(texto: string): number[] {
@@ -41,12 +50,14 @@ function entrePalavras(texto: string): number[] {
 }
 
 /** Os lugares onde o texto pode ser cortado, do melhor (fim de frase) ao último recurso (entre palavras). */
-function niveisDeCorte(texto: string): number[][] {
+function niveisDeCorte(texto: string, language: NarrationLanguage): number[][] {
   const dentro = new Uint8Array(texto.length + 1)
   for (const m of texto.matchAll(/\[[^\]]*\]/g)) dentro.fill(1, m.index! + 1, m.index! + m[0].length)
   const pontos = (re: RegExp) => [...texto.matchAll(re)].map(m => m.index! + m[0].length).filter(i => !dentro[i] && i < texto.length)
   const frases = pontos(FIM_DE_FRASE).filter(i => !ABREVIACAO.test(texto.slice(Math.max(0, i - 14), i)))
-  return [frases, pontos(PAUSA), pontos(/\n+/g), [...new Set([...pontos(/\s+/g), ...entrePalavras(texto).filter(i => !dentro[i])])].sort((a, b) => a - b)]
+  const palavras = [...new Set([...pontos(/\s+/g), ...entrePalavras(texto).filter(i => !dentro[i])])].sort((a, b) => a - b)
+  const conjuncao = new RegExp('^(?:' + CONJUNCOES[language] + ')' + (SEM_ESPACO.test(CONJUNCOES[language]) ? '' : '(?=\\s)'), 'iu')
+  return [frases, pontos(PAUSA), pontos(/\n+/g), palavras.filter(i => conjuncao.test(texto.slice(i))), palavras]
 }
 
 export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
@@ -84,20 +95,20 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
   const pagas = opcoes.filter(paga)
   const alvos = pagas.length ? [...pagas].reverse() : [opcoes.includes(p.duration) ? p.duration : opcoes[0]]
   const menorFilme = Math.min(...opcoes.map(d => d * minCoverageFor(d)))
-  const [frases, pausas, ...semPontuacao] = niveisDeCorte(texto), ritmo = parseSpeed(texto)
-  // A última tentativa de passoForteDoGratis2712 mede a fala no passo 1, antes de acelerar.
+  const niveis = niveisDeCorte(texto, p.language), ritmo = parseSpeed(texto)
+  // Só usar a folga de 1,15x no passo normal. A estimativa da voz já inclui a velocidade escrita.
   const forte = DURATION_FOLLOWS_SCRIPT_CEILING_TOLERANCE
   const fraseCabe = (s: number, d: number, t: string) => cabe(s, d, forte, t) ||
-    (d === 15 && p.engine === 'seedance' && s <= d * forte && (ritmo ?? 1) < forte &&
-      (segundosDaVoz2512(t, p.language, 'devagar', persona(t, d)) ?? Infinity) * (ritmo ?? 1) <= Math.floor(CABE_NO_15_S * forte * 10) / 10)
+    (d === 15 && p.engine === 'seedance' && s <= d * forte && (ritmo ?? 1) === 1 &&
+      (segundosDaVoz2512(t, p.language, 'devagar', persona(t, d)) ?? Infinity) <= Math.floor(CABE_NO_15_S * forte * 10) / 10)
   // Letra por letra, sem espaço: a mesma conta serve ao japonês, que não separa as palavras.
   const soLetras = (t: string) => falaLimpa2512(t).replace(/\s/g, '').length, falado = soLetras(texto)
   for (const d of alvos) {
     const proporcao = d / falaEm(texto, d)
-    // Uma frase cheia (natural antes de 1,15x), uma pausa, uma frase curta. Só então linhas e palavras.
-    for (const [ordem, nivel] of [frases, pausas, frases, ...semPontuacao].entries()) {
+    // Frase inteira, pausa, linha, conjunção ou palavra. Todo corte tem de atingir o mínimo da rota.
+    for (const [ordem, nivel] of niveis.entries()) {
       // Uma indicação de cena extensa antes da fala pode deslocar até o primeiro sinal para fora da estimativa.
-      const cortes = nivel.filter((i, j) => (ordem <= 2 && j === 0) || i / texto.length < proporcao * 2).reverse().flatMap(i => {
+      const cortes = nivel.filter((i, j) => (ordem < 2 && j === 0) || i / texto.length < proporcao * 2).reverse().flatMap(i => {
         const parte1 = texto.slice(0, i).trimEnd(), resto = texto.slice(i).trimStart()
         // Corte no meio de uma linha com rótulo ("Narration: …"): sem repetir o rótulo, a parte 2 deixaria de falar o resto da linha.
         const daFala = soLetras(parte1) + soLetras(resto) === falado ? resto : (/(?:^|\n)[ \t]*(\p{L}[\p{L} ]{1,24}:)[^\n]*$/u.exec(parte1)?.[1] ?? '') + ' ' + resto
@@ -105,9 +116,8 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
         const parte2 = ritmo !== null && parseSpeed(daFala) === null ? `Speed: ${ritmo}\n${daFala}` : daFala
         if (!parte1 || !parte2) return []
         const s = falaEm(parte1, d)
-        if (!s || (ordem <= 2 && (!soLetras(parte1) || !soLetras(parte2)))) return []
-        if ((ordem === 0 || ordem > 2) && !enche(s, d, parte1)) return []
-        if (nivel === frases ? !fraseCabe(s, d, parte1) : !cabe(s, d, RECUSA_FALA_MAIOR_FATOR_1112, parte1)) return []
+        if (!s || !enche(s, d, parte1) || (ordem < 2 && (!soLetras(parte1) || !soLetras(parte2)))) return []
+        if (ordem === 0 ? !fraseCabe(s, d, parte1) : !cabe(s, d, RECUSA_FALA_MAIOR_FATOR_1112, parte1)) return []
         // Um corte no meio de uma indicação de cena mudaria o que a voz lê. As duas partes têm de falar as mesmas palavras do todo.
         if (soLetras(parte1) + soLetras(parte2) !== falado) return []
         return [{ parte1, parte2, natural: cabe(s, d, CAPACIDADE_NATURAL_DA_VOZ_1112, parte1), inteira: falaEm(parte2, opcoes[0]) >= menorFilme }]

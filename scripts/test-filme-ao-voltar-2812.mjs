@@ -46,7 +46,8 @@ async function acordar(fase, retorno, leitura) {
   window.esperar(fase)
   await t.assenta()
   assert.ok(consulta, fase)
-  Date.now = () => relogio() + 3600000
+  // O 404 precisa consultar o pedido mesmo antes de vencer o prazo da aba.
+  if (leitura?.[1] !== 404) Date.now = () => relogio() + 3600000
   await consulta()
   await t.assenta()
   Date.now = relogio
@@ -70,9 +71,11 @@ try {
     assert.equal(estado(), 'ready')
     assert.ok(video())
   }
-  await acordar('fal_polling', { state: 'failed', refunded: true, error: 'Your credits were refunded.' }, [{}, 404])
+  const antes404 = chamadas, devolucao = 'This cinematic generation was closed and its credits were refunded.'
+  await acordar('fal_polling', { state: 'failed', refunded: true, error: devolucao }, [{}, 404])
+  assert.equal(chamadas, antes404 + 1)
   assert.equal(estado(), 'failed')
-  assert.match(t.texto(pagina()), /were refunded/)
+  assert.ok(t.texto(pagina()).includes(devolucao))
   await acordar('composing', { state: 'none' }, [{ phase: 'failed', error: 'Film unavailable.' }])
   assert.equal(estado(), 'failed')
   assert.doesNotMatch(t.texto(pagina()), /been returned|being returned|No credits were charged/i)

@@ -40,7 +40,15 @@ checa('liberação que falha vira desfecho terminal e não grava estorno de 0 (l
 checa('rastro credits_refunded com why too_few e done/total/dead', cb.includes("name: 'credits_refunded'") && cb.includes("why: 'too_few', done: collected.done, total: collected.total, dead: collected.dead"))
 checa('encerra a rodada (continue) — nunca mais gira no mesmo claim', /continue\s*\}\s*$/.test(cb))
 checa('import de releaseCinematicClaim', cron.includes("loadVerifiedCinematicClaim, releaseCinematicClaim } from '@/lib/cinematic/claim'"))
-checa('o poller trata 404 como "créditos devolvidos" (contrato do outro lado)', rd('app/(dashboard)/generate/GenerateClient.tsx').includes("'This generation was closed and your credits were already returned"))
+const tela = rd('app/(dashboard)/generate/GenerateClient.tsx'), ativa = rd('app/api/compose/active/route.ts')
+checa('404 das cenas consulta a geração exata antes de encerrar', /if \(res\.status === 404 \|\| res\.status === 502\) \{\s*consultar\(/.test(tela) &&
+  tela.includes("const chave = cenas ? 'generationId' : 'renderId'") && tela.includes('/api/compose/active?${chave}=${encodeURIComponent(id!)}') &&
+  tela.includes('(cenas ? d?.generation_id : d?.render_id) !== id'))
+checa('pedido fechado por provider_failed_refunded confirma a devolução e a tela mostra a notícia',
+  /CINEMATIC_DELIVERABLE_REFUND_REASONS[^\]]*'provider_failed_refunded'/.test(rd('lib/cinematic/claim.ts')) &&
+  ativa.includes("birth.claim.status !== 'released'") && ativa.includes('birth.claim.creditCost > 0 && CINEMATIC_DELIVERABLE_REFUND_REASONS.has(birth.claim.resolutionReason)') &&
+  ativa.includes("refunded, error: refunded ? 'This cinematic generation was closed and its credits were refunded.'") &&
+  tela.includes('setError((d.refunded === true && d.error)') && tela.includes('{fraseDaFalha(error)}'))
 
 console.log(`\n═══ ${ok} passaram, ${falhas.length} falharam ═══`)
 process.exit(falhas.length ? 1 : 0)

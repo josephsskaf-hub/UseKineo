@@ -39,5 +39,9 @@ assert.equal((await ler()).state, 'rendering')
 claim = { status: 'released', creditCost: 1, resolutionReason: 'unknown' }
 assert.equal((await ler()).refunded, false)
 claim.resolutionReason = 'provider_failed_refunded'
-assert.equal((await ler()).refunded, true)
+const fechado = await ler()
+assert.equal(fechado.generation_id, generationId)
+assert.equal(fechado.state, 'failed')
+assert.equal(fechado.refunded, true)
+assert.equal(fechado.error, 'This cinematic generation was closed and its credits were refunded.')
 console.log('OK · dono, geração, assinatura, filme antigo e confirmação de estorno')
