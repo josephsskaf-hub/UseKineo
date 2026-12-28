@@ -1,0 +1,44 @@
+execucao 52247262363 · tipos success · montagem success
+
+## RESUMO
+total 50 · verdes 36 · novos 1 · vermelhos nos dois 13 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-episodio2-previa-2811.mjs
+
+## NOS_DOIS
+test-compra-sem-login-2026-10-06.mjs
+test-personagens-falam-tela-2511.mjs
+test-regiao-filme-199-1011.mjs
+test-pessoa-falando-tela-1211.mjs
+test-regiao-paga-1011.mjs
+test-planos-botao-no-topo-0712.mjs
+test-afiliados-40-2026-10-06.mjs
+test-llms-commercial-truth.mjs
+test-credit-minutes-ui.mjs
+test-caminho-da-compra-0312.mjs
+test-cartoon-tela-0411.mjs
+test-recarga-desenho-1211.mjs
+test-recarga-pagante-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-episodio2-previa-2811.mjs
+Episode 2: preview entry, approved script, Studio return, negative contexts and manual generation passed.
+
+/home/runner/work/UseKineo/UseKineo/components/PreviewPricingStrip.tsx:77
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+              ^
+
+TypeError: Cannot read properties of undefined (reading 'button')
+    at Array.<anonymous> (/home/runner/work/UseKineo/UseKineo/components/PreviewPricingStrip.tsx:77:15)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-episodio2-previa-2811.mjs:95:62)
+
+Node.js v24.24.0
