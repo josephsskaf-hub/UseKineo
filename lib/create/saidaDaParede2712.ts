@@ -39,6 +39,12 @@ export function pedidoParou(dono: string, pedido: string, daqui: GuestFilmDraft,
   } catch { return null }
 }
 
+/** Volta para editar, sem marcar falta de crédito nem anexar a direção de câmera ao texto. */
+export function rascunhoDoPedido(dono: string, pedido: string): GuestFilmDraft | null {
+  const g = ler(dono)
+  return g?.pedido === pedido.trim() ? g.rascunho : null
+}
+
 /** Este mesmo pedido já parou nesta aba? */
 export const jaParou = (dono: string, pedido: string): boolean => { const g = ler(dono); return Boolean(g?.parou) && g!.pedido === pedido.trim() }
 

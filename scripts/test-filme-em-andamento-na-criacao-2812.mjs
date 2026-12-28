@@ -167,6 +167,21 @@ const cenas = {
     for (const [onde, quem] of [['film', null], ['cartoon', null], ['film', 'u1']]) { const t = await criar(cenasNoMotor(), { onde, quem, visita: true, troca }); assert.deepEqual([t.linha(), t.perguntas(ATIVO), t.relogios.filter((r) => r.ms === 15000).length], [undefined, 0, 0], onde + ': visita não pergunta nada') }
   },
   lugar: async (troca) => {
+    const recusa = { state: 'failed', qualityCheckFailed: true, generationId: 'teste-recusa', reason: 'quality_check_failed' }
+    { const t = await criar(recusa, { troca }); assert.equal(t.sala(), undefined, 'uma recusa antiga não abre sozinha') }
+    { const t = await criar(cenasNoMotor(), { troca }); await t.toca()
+      const janela = t.janela()
+      t.srv.ativo = recusa
+      await t.sonda()
+      assert.ok(t.sala() && janela.open && t.janela() === janela, 'a mesma janela explica o que aconteceu')
+      assert.match(t.texto(t.sala()), /This video needs a review/)
+      assert.match(t.texto(t.sala()), /Contact support/)
+      assert.doesNotMatch(t.texto(t.sala()), /credits were returned|Your film is being made/)
+      assert.equal(t.vivos(15000), 0)
+      await t.voltar()
+      assert.equal(t.sala(), undefined)
+      parada(t, 'recusa durante a espera')
+    }
     { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); for (const soluço of [500, 'rede', { state: 'none', degraded: true }]) { t.srv.ativo = soluço; await t.sonda(); assert.ok(t.linha() && t.sala(), 'o servidor falhou uma vez: a linha e a espera ficam'); assert.equal(t.vivos(15000), 1) }
       t.srv.ativo = { state: 'none' }; await t.sonda(); assert.deepEqual([t.linha(), t.sala()], [undefined, undefined], 'o filme deixou de andar'); assert.equal(t.vaga().props.className, 'fa-andando', 'o lugar fica'); assert.equal(t.texto(t.vaga()), ''); parada(t, 'sumiu'); assert.equal(t.vivos(15000), 0)
       // outro filme começou noutra aba: na volta a esta, a linha aparece no mesmo lugar, e a espera não se abre sozinha

@@ -12,6 +12,8 @@ import { useSemVoltaSobrando, useVoltarFecha } from '@/lib/ui/voltarFecha'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { EsperaNoFluxo } from './Espera'
+import VideoQualityFailurePanel from '@/components/VideoQualityFailurePanel'
+import type { VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
 import { useLuzDoFilme } from './luz'
 import { comNumeros, useFluxoCopy } from './useFluxoCopy'
 import './filmeEmAndamento.css'
@@ -21,19 +23,23 @@ import './filmeEmAndamento.css'
 export default function FilmeEmAndamento() {
   const conta = useAccountActor()
   useSemVoltaSobrando()
-  return FILME_NA_CRIACAO_2812 === 'public' && conta ? <ActiveRenderPill key={conta} naCriacao={f => <Linha f={f} />} /> : null
+  return FILME_NA_CRIACAO_2812 === 'public' && conta ? <ActiveRenderPill key={conta} naCriacao={(f, recusa) => <Linha f={f} recusa={recusa} />} /> : null
 }
 
-function Linha({ f }: { f: FilmeNaCriacao | null }) {
+function Linha({ f, recusa }: { f: FilmeNaCriacao | null; recusa?: VideoQualityFailure | null }) {
   const t = useFluxoCopy()
-  const fazendo = f?.filme.state === 'rendering' ? f.filme : null, andando = fazendo !== null, montando = Boolean(fazendo?.renderId), sumiu = f === null
+  const fazendo = f?.filme.state === 'rendering' ? f.filme : null, andando = fazendo !== null, montando = Boolean(fazendo?.renderId)
   const geracao = useGeracao2812(andando, montando)
   const [aberta, setAberta] = useState<false | 'espera' | 'filme'>(false)
+  const sumiu = f === null && !(recusa && aberta === 'espera')
   useEffect(() => { if (sumiu) setAberta(false) }, [sumiu])
   // O filme deixou de andar com a pessoa na caixa: o lugar da linha fica, e o texto dela não pula.
   const apareceu = useRef(false)
   if (f) apareceu.current = true
-  if (!f) return apareceu.current ? <div className="fa-andando" data-vaga="" aria-hidden="true" /> : null
+  if (!f) return apareceu.current ? <>
+    <div className="fa-andando" data-vaga="" aria-hidden="true" />
+    {aberta === 'espera' && recusa && <Sala key="sala" filme={{ state: 'failed', recusa }} toca={false} fechar={() => setAberta(false)} />}
+  </> : null
 
   const [titulo, falta] = fazendo ? comNumeros(t, linhaDoFilme2812({ comecouEm: Math.min(fazendo.startedAtMs, geracao ? Date.parse(geracao.started_at) : Infinity), agora: f.agora, segundos: fazendo.segundos, motor: fazendo.motor })).split(' · ') : [t('Your film is ready')]
   const tempo = montando && geracao === undefined ? undefined : falta
@@ -42,7 +48,7 @@ function Linha({ f }: { f: FilmeNaCriacao | null }) {
     <button type="button" className="fa-andando" data-filme={fazendo ? 'andando' : 'pronto'} onClick={() => { f.tocar(); setAberta(fazendo ? 'espera' : 'filme') }}>
       <i aria-hidden="true" /><b>{titulo}</b>{tempo && <span>{tempo}</span>}<em>{t(fazendo ? 'See it' : 'Watch it')}</em>
     </button>
-    {aberta && <Sala filme={f.filme} geracao={geracao?.id} tempo={tempo} toca={aberta === 'filme'} fechar={viu => { setAberta(false); if (viu) f.visto() }} />}
+    {aberta && <Sala key="sala" filme={f.filme} geracao={geracao?.id} tempo={tempo} toca={aberta === 'filme'} fechar={viu => { setAberta(false); if (viu) f.visto() }} />}
   </>
 }
 
@@ -51,7 +57,7 @@ const DE_NOVO_MS = [2000, 4000, 8000, 16000]
 
 /** A espera do gerador, a mesma tela, por cima da caixa; ficou pronto, o filme passa ali. A pessoa não sai da página: o que ela escreveu continua atrás.
     Toca sozinho só quando ela pediu para ver; quem esperava encontra a capa e aperta o play. Baixar é na Library, onde o arquivo sai com o nome certo. */
-function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['filme']; geracao?: string; tempo?: string; toca: boolean; fechar: (viu: boolean) => void }) {
+function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['filme'] | { state: 'failed'; recusa: VideoQualityFailure }; geracao?: string; tempo?: string; toca: boolean; fechar: (viu: boolean) => void }) {
   const t = useFluxoCopy(), lingua = useInterfaceLanguage('avisos'), luz = useLuzDoFilme()
   const caixa = useRef<HTMLDialogElement>(null), viu = useRef(false), tentou = useRef(0)
   useEffect(() => {
@@ -63,14 +69,16 @@ function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['
   useVoltarFecha(() => caixa.current?.close())
   const fotos = useFotosDaHistoria2812(filme.state === 'rendering' ? geracao : undefined, filme)
   const frase = filme.state === 'completed' ? 'Your film is ready' : 'Your film is being made', fundo = fotos[0]?.url ?? (filme.state === 'completed' ? filme.capa : undefined)
-  return createPortal(<dialog ref={caixa} className="fa-espera-aberta" aria-label={t(frase)} style={{ '--luz': luz } as CSSProperties} onClose={() => fechar(viu.current)}>
+  return createPortal(<dialog ref={caixa} className="fa-espera-aberta" aria-label={filme.state === 'failed' ? undefined : t(frase)} aria-labelledby={filme.state === 'failed' ? 'video-quality-failure-title' : undefined} style={{ '--luz': luz } as CSSProperties} onClose={() => fechar(viu.current)}>
     <div className="fa fa-palco" data-fa-tela="filming">
       <div className="fa-fundo" data-apagado="" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {fundo && <img src={fundo} alt="" />}
       </div>
       <button type="button" className="fa-volta" onClick={() => caixa.current?.close()}><span aria-hidden="true">‹</span> {t('Back')}</button>
-      {filme.state === 'completed'
+      {filme.state === 'failed'
+        ? <div className="fa-coluna"><VideoQualityFailurePanel failure={filme.recusa} onEdit={() => caixa.current?.close()} /></div>
+        : filme.state === 'completed'
         ? <section className="fa-espera" aria-label={t(frase)}>
           <div className="fa-coluna"><h1 className="fa-titulo">{t(frase)}</h1>{filme.title && <p className="fa-dele"><bdi>{filme.title}</bdi></p>}</div>
           <video className="fa-filme" src={comPrimeiroQuadro(filme.url)} poster={filme.capa} controls controlsList="nodownload" autoPlay={toca} playsInline onPlay={() => { viu.current = true }}
