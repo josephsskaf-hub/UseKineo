@@ -32,7 +32,7 @@
 
 export type EstadoDaPilula = 'rendering' | 'failed' | 'completed'
 
-export type AcaoDaPilula = 'resume' | 'track' | 'retry' | 'watch'
+export type AcaoDaPilula = 'resume' | 'track' | 'retry' | 'watch' | 'wait'
 
 export type AlvoDaPilula = {
   /** Para onde o clique leva. Nunca uma tela que nao sabe mostrar este render. */
@@ -57,7 +57,11 @@ export function alvoDaPilula(entrada: {
   renderId: string | null
   resumable?: boolean | null
   videoId?: string | null
+  /** FILME-EM-ANDAMENTO-2812 — a tela de criar onde a pessoa está. Ali a espera abre por cima da caixa, com ou sem id: /studio/create só retoma o
+   *  filme no navegador que guardou o render, e nos outros devolve a pessoa para a caixa, como se o toque não valesse. */
+  telaDeCriar?: string | null
 }): AlvoDaPilula {
+  if (entrada.telaDeCriar && entrada.state === 'rendering') return { href: entrada.telaDeCriar, badge: 'See it', acao: 'wait', religavel: false }
   if (entrada.state === 'completed') {
     const film = entrada.videoId
     return { href: film ? '/history?v=' + encodeURIComponent(film) : '/history', badge: 'Watch', acao: 'watch', religavel: false }

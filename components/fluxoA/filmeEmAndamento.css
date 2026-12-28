@@ -1,0 +1,44 @@
+/* FILME-EM-ANDAMENTO-2812 — uma linha fina acima da caixa. Ela não empurra nada: o que está em cima cede os 40 px dela, e a caixa com o texto da pessoa fica onde estava.
+   Na tela estreita, o que não cabe desce para uma segunda fila, que o corte esconde: primeiro o convite, depois o tempo. A seta fica sempre. */
+.fa .fa-andando { position:relative; display:flex; flex-wrap:wrap; align-items:center; align-content:flex-start; column-gap:10px; box-sizing:border-box; width:100%; min-width:0; height:40px; margin:-8px 0; padding-block:0; padding-inline:16px 34px; overflow:hidden; border:0; border-radius:20px; background:rgba(10,10,12,.74); box-shadow:inset 0 0 0 1px var(--fio); color:var(--ink); font-size:15px; font-weight:600; line-height:40px; letter-spacing:-.01em; white-space:nowrap; text-align:start; cursor:pointer; transition:box-shadow .2s; animation:fa-desce .45s var(--e); }
+.fa .fa-andando:hover { box-shadow:inset 0 0 0 1px var(--luz); }
+.fa .fa-andando::after { content:'›'; position:absolute; top:0; inset-inline-end:16px; color:var(--luz); font-size:17px; }
+.fa .fa-andando i { flex:none; width:8px; height:8px; border-radius:50%; background:var(--luz); }
+.fa .fa-andando[data-filme=andando] i { animation:fa-pulsa 1.8s ease-in-out infinite; }
+.fa .fa-andando b { max-width:calc(100% - 18px); overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+.fa .fa-andando span { color:var(--soft); font-weight:500; }
+.fa .fa-andando em { margin-inline-start:auto; color:var(--luz); font-style:normal; font-weight:650; }
+.fa .fa-andando[data-vaga] { visibility:hidden; animation:none; }
+/* Metade do vão da coluna em cada lado: com a linha, o vão entre o título e a caixa continua um só. */
+.fa[data-uma-tela][data-fa-tela=idea] .fa-andando { margin-block:calc(clamp(12px,2vh,22px)/-2); }
+@keyframes fa-desce { from { opacity:0; transform:translateY(-12px); } }
+@keyframes fa-pulsa { 50% { opacity:.3; } }
+
+@media (min-width:861px) {
+  /* Film: 10 da folga do alto, 22 das duas cartas e 8 do vão embaixo delas. Em Cartoon a coluna já nasce do pé da tela. */
+  .fa[data-fa-tela=studio] .fa-coluna:has(.fa-andando) { padding-top:calc(clamp(10px,2.6vh,34px) - 10px); }
+  .fa .fa-coluna:has(.fa-andando) .sv-tipos { margin-bottom:-8px; }
+  .fa .fa-coluna:has(.fa-andando) .sv-tipos button { height:56px; }
+}
+@media (max-width:860px) {
+  .fa .fa-andando { column-gap:8px; margin:-6px 0; padding-inline:14px 30px; font-size:14px; }
+  .fa .fa-andando::after { inset-inline-end:14px; }
+  /* Film: o baralho de exemplo encolhe. Cartoon: a fileira de cenas. */
+  main.fa.fa[data-fa-tela=studio]:has(.fa-andando) { --ch:calc(clamp(120px,23svh,210px) - 40px); }
+  .fa:has(.fa-andando) .fa-baralho[data-formato='16:9'] { --cw:calc(min(60vw,19svh*1.7778) - 71px); }
+  .fa:has(.fa-andando) .fa-baralho[data-formato='1:1'] { --cw:calc(min(19svh,180px) - 40px); }
+  .fa:has(.fa-andando) .fa-baralho[data-formato='4:5'] { --cw:calc(min(17svh,160px) - 32px); }
+  .fa:has(.fa-andando) .fa-cenas { padding-top:10px; }
+  .fa:has(.fa-andando) .fa-cenas :is(button:has(img),.fa-lead) { width:40px; }
+}
+@media (max-width:860px) and (max-height:720px) { main.fa.fa[data-fa-tela=studio]:has(.fa-andando) { --ch:calc(clamp(96px,18svh,130px) - 40px); } }
+
+/* A espera, por cima da página */
+.fa-espera-aberta { width:100vw; height:100vh; height:100svh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#050607; overflow:auto; overscroll-behavior:contain; }
+.fa-espera-aberta[open] { animation:fa-chega .5s cubic-bezier(.2,.85,.2,1); }
+.fa-espera-aberta::backdrop { background:#050607; }
+.fa-espera-aberta .fa-titulo { text-wrap:balance; }
+.fa .fa-volta { position:absolute; z-index:2; top:14px; inset-inline-start:var(--g); display:inline-flex; align-items:center; gap:8px; min-height:48px; padding-block:0; padding-inline:16px 22px; border:0; border-radius:24px; background:rgba(255,255,255,.12); color:var(--ink); font-size:17px; font-weight:600; cursor:pointer; transition:background .25s; }
+.fa .fa-volta:hover { background:rgba(255,255,255,.22); }
+@media (min-width:861px) { .fa-espera-aberta .fa-palco { padding-bottom:5svh; } }
+@media (prefers-reduced-motion:reduce) { .fa-espera-aberta[open] { animation:none; } }
