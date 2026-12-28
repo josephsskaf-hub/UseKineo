@@ -335,10 +335,48 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
   })
   return { raw: JSON.stringify({ speakers: rotulos, shots }), papeis, apostos }
 }
+/** O pedido só muda se a ideia apresenta mais de um personagem. Nomes e acessórios do mesmo papel não somam. */
+export function ideiaComDupla2812(ideia: string): boolean {
+  const nomes = new Set<string>()
+  const texto = ideia.replace(/\b(?:to|at|into) (?:a |the )?(?:camera|mirror|screen|audience)\b/giu, '')
+    .replace(/\b(?:named|called)\s+([\p{L}'’-]+)/giu, (_, nome) => { nomes.add(nome.toLowerCase()); return '' }).replace(/\s+/g, ' ')
+  const papel = (w: string) => {
+    const e = naoHumano2412(w)
+    if (e) return e.grupo === 'animal' || e.grupo === 'criatura' || /^(?:robot|android|droid|cyborg)$/.test(e.palavra)
+    const singular = w.replace(/(?<!s)s$/, '')
+    return /^(?:child|children|girl|boy|visitor|friend|character|people|men|women|sibling|neighbor)$/.test(singular) ||
+      (!/^(?:old|older|young|adult|elderly|retired|grown-up)$/.test(singular) && (ADULTO_DE_OFICIO.test(singular) || adultoNoTrechoDaIdeia2511(singular)))
+  }
+  const fala = /\b(?:(?:talk|speak|argue|chat|debate|disagree|quarrel|converse)s?|talking|speaking|arguing|chatting)\b/i
+  const partes = texto.split(/\b(and|with|to|between|versus|while|meets?|greets?|asks?|tells?|helps?|debates?|shows?|visits?|finds?|sees?|joins?|answers?|challenges?|teaches?|calls?)\b|[,;.!?]/i)
+  const vistos = new Set<string>()
+  for (let p = 0; p < partes.length; p += 2) {
+    const parte = partes[p].trim(), ligacao = partes[p - 1]?.toLowerCase() ?? ''
+    const termos: string[] = parte.toLowerCase().match(/[\p{L}'’-]+|\d+/gu) ?? []
+    let i = termos.findIndex(papel)
+    // Um objeto vira candidato quando fala ou participa da conversa, não por estar no cenário.
+    if (i < 0) {
+      const anterior = partes[p - 2]?.trim() ?? ''
+      const chamado = /^(?:to|with)$/.test(ligacao) && fala.test(anterior.split(' ').pop() ?? '')
+      const par = /^and$/i.test(partes[p + 1]) && fala.test(partes[p + 2])
+      if (!chamado && (ligacao === 'with' || (!par && !fala.test(parte)))) continue
+      const candidato = /^(?:an? |the |two )?(?:talking |speaking )?([\p{L}'’-]+)(?:\s+(?:talk|speak|argue|chat|debate|converse)s?\b|$)/iu.exec(parte.split(/\s+(?:by|beside|in|about|on|at|near)\b/i)[0])
+      if (!candidato || !(naoHumano2412(candidato[1]) || /^\p{Lu}\p{L}+$/u.test(candidato[1])) || nomes.has(candidato[1].toLowerCase())) continue
+      i = termos.indexOf(candidato[1].toLowerCase())
+    }
+    const w = termos[i]
+    const plural = /^(?:children|people|men|women)$/.test(w) || w.endsWith('s') || (naoHumano2412(w)?.palavra ?? w) !== w
+    if (plural && /\b(?:two|three|four|both|pair of|[2-9])\b/.test(termos.slice(0, i).join(' '))) return true
+    if (vistos.has(w) && (/^(?:an?|another|a second)\s/i.test(parte) || /^(?:and|to|with|meets?)$/.test(ligacao))) return true
+    vistos.add(w)
+  }
+  return vistos.size > 1
+}
 /** KINEO-BICHO-FALA-2412 — o pedido do filme de UM personagem (desenho, ou bicho e objeto na foto): o do cliente, com um falante só, crescido, e a aparência que a folha
  *  repete. O do cliente fica byte a byte. */
-export function pedidoDeUmPersonagem2412(ideia: string, segundos: number, plano: PlanoDoEscritor2412 | null = null, dupla = false): { messages: Array<{ role: 'system' | 'user'; content: string }> } {
+export function pedidoDeUmPersonagem2412(ideia: string, segundos: number, plano: PlanoDoEscritor2412 | null = null, permiteDupla = false): { messages: Array<{ role: 'system' | 'user'; content: string }> } {
   const secoes: readonly string[] = plano?.secoes ?? SECOES_DO_FILME_CURTO, [a0, a1] = (plano?.limites ?? LIMITES_DO_CLIENTE_2511).alvo, n = secoes.length // KINEO-FALA-LONGA-30-2412
+  const dupla = permiteDupla && segundos === 15 && !plano && ideiaComDupla2812(ideia)
   const sistema = (dupla ?
     `You write a ${segundos}-second vertical cartoon in English. Keep the story and all intended speakers, even if ineligible. Never replace or drop one. No narration. ` +
     `Use one or two on-camera speakers. List each separately, including any extra speakers so the film can be refused. Only original adult characters may speak. ` +
@@ -562,7 +600,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   const prazo = args.prazoMs === undefined ? PRAZO_DO_DIALOGO_2511_MS : args.prazoMs
   const bicho = args.umPersonagem === true // KINEO-BICHO-FALA-2412: sempre com a régua do cliente, a positiva
   const plano = args.plano ?? null // KINEO-FALA-LONGA-30-2412
-  const dupla = bicho && args.dupla === true && !plano
+  const dupla = bicho && args.dupla === true && !plano && args.segundos === 15 && ideiaComDupla2812(args.ideia)
   let manterDois = false
   const regua: ReguaDoDialogo2511 = !bicho && !plano && (args.regua === undefined || args.regua === 'casa') ? 'casa' : 'cliente' // volta 5: null = a régua mais dura
   let tentativas = 0, motivo1: string | null = null, marcas = 0
