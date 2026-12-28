@@ -54,14 +54,14 @@ export function Menu({ produto, visitante = false }: { produto?: LugarNoMenu; vi
 
 /** `semConta`: a casca do painel já traz o saldo e a conta; aqui fica só o lugar deles.
     `compra`: a ideia volta com a pessoa depois do pagamento. O botão só entra na etapa da ideia, e o servidor decide quem vê. */
-export function Topo({ produto, passo, voltar, visitante = false, semConta = false, compra }: { produto?: LugarNoMenu; passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean; compra?: { ideia: string; antes?: () => void } }) {
+export function Topo({ produto, passo, voltar, visitante = false, semConta = false, compra, aoEntrar }: { aoEntrar?: React.MouseEventHandler<HTMLAnchorElement>; produto?: LugarNoMenu; passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean; compra?: { ideia: string; antes?: () => void } }) {
   const t = useFluxoCopy()
   return <>
     <header className="fa-topo" data-conta={visitante ? undefined : ''}>
       <Link href="/" className="fa-marca" aria-label="Kineo"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
       <Menu produto={produto} visitante={visitante} />
       <div className="fa-direita">
-        {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><Link href={`/login?redirect=/create/${produto === 'cartoon' ? 'cartoon' : 'film'}`} className="fa-planos" data-fa-login="">{t('Log in')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <>{compra && passo === 'Idea' && compra.ideia.length <= 1200 && <BuyCreditsLink surface={`create_${produto}_top`} variant="header" idea={compra.ideia.trim() || null} onOpen={compra.antes} />}<CreateNavConta /></>}
+        {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><Link href={`/login?redirect=/create/${produto === 'cartoon' ? 'cartoon' : 'film'}`} className="fa-planos" data-fa-login="" onClick={aoEntrar}>{t('Log in')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <>{compra && passo === 'Idea' && (produto === 'film' || compra.ideia.length <= 1200) && <BuyCreditsLink surface={`create_${produto}_top`} variant="header" idea={compra.ideia.length <= 1200 ? compra.ideia.trim() || null : null} onOpen={compra.antes} />}<CreateNavConta /></>}
       </div>
     </header>
     {passo && passo !== 'Idea' && <Regua passo={passo} voltar={voltar} />}

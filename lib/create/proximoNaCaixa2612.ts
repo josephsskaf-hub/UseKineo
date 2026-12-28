@@ -59,16 +59,16 @@ export function aindaEhOProximo(naCaixa: string, nosso: string): boolean {
 // `naCaixa` = o texto que está ligado a ele agora. O vínculo só volta para esse texto exato, passe ele por Cartoons, pelos planos ou pela Library.
 // Uma gaveta por conta: a sugestão de quem entrou não apaga o vínculo de quem saiu.
 const gaveta = (dono: string) => 'kineo:proximo-na-caixa:' + dono, PRAZO = 24 * 3600_000
-type DaAba = { proximo: ProximoNaCaixa; encerrado: boolean; naCaixa: string }
+type DaAba = { proximo: ProximoNaCaixa; encerrado: boolean; naCaixa: string; hd1080: boolean }
 export function proximoDaAba(dono: string | null | undefined): DaAba | null {
   if (!dono) return null
   try {
     const v = JSON.parse(sessionStorage.getItem(gaveta(dono)) ?? 'null'), proximo = conferirProximo(v?.proximo)
-    return v?.dono === dono && proximo && Number.isFinite(v.em) && v.em <= Date.now() && Date.now() - v.em <= PRAZO ? { proximo, encerrado: v.encerrado === true, naCaixa: typeof v.naCaixa === 'string' ? v.naCaixa : '' } : null
+    return v?.dono === dono && proximo && Number.isFinite(v.em) && v.em <= Date.now() && Date.now() - v.em <= PRAZO ? { proximo, hd1080: v.hd1080 === true, encerrado: v.encerrado === true, naCaixa: typeof v.naCaixa === 'string' ? v.naCaixa : '' } : null
   } catch { return null }
 }
-export function guardarProximoDaAba(dono: string, proximo: ProximoNaCaixa, naCaixa: string, encerrado = false): void {
-  try { sessionStorage.setItem(gaveta(dono), JSON.stringify({ dono, em: Date.now(), proximo, encerrado, naCaixa })) } catch { /* sem armazenamento, só esta tela sabe */ }
+export function guardarProximoDaAba(dono: string, proximo: ProximoNaCaixa, naCaixa: string, encerrado = false, hd1080 = false): void {
+  try { sessionStorage.setItem(gaveta(dono), JSON.stringify({ dono, em: Date.now(), proximo, encerrado, naCaixa, hd1080 })) } catch { /* sem armazenamento, só esta tela sabe */ }
 }
 
 // O episódio pedido agora há pouco não é oferecido em outra aba enquanto o filme é feito. Depois da entrega, o último filme já é outro.

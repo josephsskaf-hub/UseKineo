@@ -19,7 +19,12 @@ export const BUY_CREDITS_OPENED_EVENT = 'buy_credits_entry_opened'
 
 /** A oferta do servidor para esta superfície (null = não pinta). `enabled` false = nenhuma leitura. */
 export function useRecargaEntrada(surface: string, enabled = true, refreshOn?: string): RecargaAssinanteOffer | null {
-  const [offer, setOffer] = useState<RecargaAssinanteOffer | null>(null)
+  return useOfertaDaEntrada(surface, false, enabled, refreshOn) ?? null
+}
+
+// undefined durante a leitura, para não sugerir planos antes da resposta.
+function useOfertaDaEntrada(surface: string, aguardar: boolean, enabled = true, refreshOn?: string) {
+  const [offer, setOffer] = useState<RecargaAssinanteOffer | null | undefined>(aguardar ? undefined : null)
   useEffect(() => {
     if (!enabled || RECARGA_ASSINANTE_1111_RELEASE === 'off') { setOffer(null); return }
     let alive = true
@@ -75,10 +80,10 @@ export function TopupOuRecargaModal({ surface, onClose, idea = null, shortfall }
 }
 
 /** O link discreto "Buy credits" (≥ 12 px) para pôr junto da linha de custo das telas de criação. */
-export default function BuyCreditsLink({ surface, idea = null, style, onOpen, variant = 'inline' }: { surface: string; idea?: string | null; style?: CSSProperties; onOpen?: () => void; variant?: 'inline' | 'header' }) {
-  const offer = useRecargaEntrada(surface)
+export default function BuyCreditsLink({ surface, idea = null, style, onOpen, variant = 'inline', fallback }: { fallback?: React.ReactNode; surface: string; idea?: string | null; style?: CSSProperties; onOpen?: () => void; variant?: 'inline' | 'header' }) {
+  const offer = useOfertaDaEntrada(surface, fallback != null)
   const [open, setOpen] = useState(false)
-  if (!offer) return null
+  if (!offer) return offer === null ? fallback ?? null : null
   return (
     <>
       <button
