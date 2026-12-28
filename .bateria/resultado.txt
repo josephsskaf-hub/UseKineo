@@ -1,0 +1,23 @@
+execucao 52222851481 · tipos success · montagem success
+
+## RESUMO
+total 65 · verdes 60 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-scene-repair-media-2012.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-escrita-em-objeto-1112.mjs
+test-fim-filmavel-1112.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
