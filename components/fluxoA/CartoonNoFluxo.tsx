@@ -31,6 +31,7 @@ import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import Ideias from './Ideias'
+import FilmeEmAndamento from './FilmeEmAndamento'
 import { HISTORIAS_PRONTAS, capaDaIdeia, retratoGrande, rostoPequeno, trechoDaIdeia } from './ideiasProntas'
 import { useCelular } from './useCelular'
 import './desenhoNumaTela.css'
@@ -298,6 +299,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
           ? <><h1 id="fa-titulo" className="fa-titulo" aria-live="polite">{k.char.name}</h1><p className="fa-ideia"><bdi>{ideia ? (world?.paths.some(p => ideia.startsWith(p.idea)) ? `${k.char.name} ${ideia}` : ideia) : k.char.kind[k.ideaLang]}</bdi> <button type="button" onClick={aIdeia} disabled={k.busy}>{t('Edit idea')}</button></p></>
           : <h1 id="fa-titulo" className={caixa ? 'fa-pergunta' : 'fa-leitor'}>{revisando ? t('Your script') : k.sequel ? t('Next episode') : t('What do you want to make?')}</h1>}
         {anterior !== undefined || (tela === 'idea' && k.sequel) ? <p className="fa-suave" data-cartoon-continuation={k.character}>{k.episodeNumber ? `${t('Chapter')} ${k.episodeNumber} · ` : ''}{k.char.name} · {t(`${k.duration} s`)}{k.nextTitle ? ` · ${k.nextTitle}` : ''}</p> : null}
+        {signedIn && <FilmeEmAndamento />}
         {tela !== 'cast' && (caixa ? <CaixaDaIdeia campo={campo} falta={falta} pe={<>
           {fala ? <span /> : <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>}
           <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(campo.current?.value ?? ideia)} aria-busy={k.busy || undefined} custo={UMA_TELA && signedIn && !k.semPlano && !k.busy ? precoDaFala ?? k.cost : precoDaFala}>{UMA_TELA && k.busy ? k.t.writing : t((fala ? podeGratis : gratis) ? 'First film free' : 'Generate video')}</Vai>

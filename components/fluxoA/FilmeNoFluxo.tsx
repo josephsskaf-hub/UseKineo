@@ -28,6 +28,7 @@ import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import Ideias from './Ideias'
 import PedidoParado from './PedidoParado'
+import FilmeEmAndamento from './FilmeEmAndamento'
 import { EtiquetaDoProximo, HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'
 import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
 
@@ -288,6 +289,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {trocarEstilo && <TiposDeFilme look={estilo} escolher={trocarEstilo} />}
         <h1 id="fa-titulo" className="fa-pergunta">{t(titulo)}</h1>
+        {!c.visitor && <FilmeEmAndamento />}
         {c.proximo && <EtiquetaDoProximo {...c.proximo} />}
         {episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
         <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
@@ -316,6 +318,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [...(daCena && !pronta ? [] : [cena]), ...CENAS.filter(x => x !== cena)], primeira)} legenda={t('Example images. Your film gets its own.')} />}
     <section className="fa-coluna" aria-labelledby="fa-titulo">
       <h1 id="fa-titulo" className={roteiro ? 'fa-leitor' : 'fa-pergunta'}>{t(roteiro ? 'Your script' : titulo)}</h1>
+      {!c.visitor && <FilmeEmAndamento />}
       {roteiro && c.proximo && <EtiquetaDoProximo {...c.proximo} />}
       {roteiro && episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
       {roteiro ? campo : <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>

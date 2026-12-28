@@ -32,7 +32,7 @@
 // two copies of the same sentence on one screen is noise, not reassurance.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
 import { buildStudioSeriesReviewHref } from '@/lib/navigation/studioSeriesReview'
@@ -61,6 +61,8 @@ import { readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
 
 import { announceLibraryReady } from '@/lib/library/libraryReady1312'
 import { listenForFilmReady } from '@/lib/filmReadySignal1312'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { jaViu2812 } from '@/lib/create/filmeEmAndamento2812' // FILME-EM-ANDAMENTO-2812
 
 const POLL_MS = 15000
 const MIN_PROBE_GAP_MS = 10000
@@ -69,7 +71,7 @@ const MIN_PROBE_GAP_MS = 10000
 const DISMISS_KEY = 'kineo_render_pill_dismissed'
 
 type Probe =
-  | { state: 'rendering'; renderId: string | null; resumable: boolean; startedAtMs: number }
+  | { state: 'rendering'; renderId: string | null; resumable: boolean; startedAtMs: number; segundos?: number; motor?: string }
   | { state: 'completed'; videoId: string | null; title: string | null; seriesSeed: string | null }
   // KINEO-RENDER-MORTO-2026-09-01: estado terminal e honesto — o render morreu antes de virar video.
   | { state: 'failed'; message: string; startedAtMs: number }
@@ -91,12 +93,17 @@ function probeIdentity(probe: Probe): string {
       : `v:${probe.videoId ?? 'unknown'}`
 }
 
-export default function ActiveRenderPill() {
+/** FILME-EM-ANDAMENTO-2812 — o que a sonda leu, para a tela de criar desenhar a linha dela. `filme` só troca quando chega outra leitura; `tocar` mede o toque e, com o filme pronto, leva a ele. */
+export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'completed' }>; agora: number; tocar: () => void }
+
+/** `naCriacao`: em /create/film e /create/cartoon a mesma sonda desenha uma linha dentro da tela, no lugar da pílula flutuante. null = nada a dizer. */
+export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeNaCriacao | null) => ReactNode }) {
   // sprint-retencao #15 — a pilula somou 7 cliques de `render_pill` em 30d e
   // zero impressao. So telemetria: a pilula continua identica.
   const { registrarPorta } = useSeriesDoorSeen()
   const pathname = usePathname()
   const router = useRouter()
+  const actor = useAccountActor(), naTelaDeCriar = naCriacao !== undefined // FILME-EM-ANDAMENTO-2812
   // /generate owns this information already (server-truth resume cards).
   // KINEO-STUDIO-PORTA-UNICA-2026-08-25: o GenerateClient mora agora em
   // /studio/create (o /generate virou porteiro) — a supressão acompanha a
@@ -135,6 +142,7 @@ export default function ActiveRenderPill() {
   }, [])
 
   useEffect(() => {
+    if (naTelaDeCriar) return // a ideia guardada é a que está na caixa
     if (suppressed) {
       // Em /studio/create o cartao da propria tela e o dono da fila; duas
       // vozes falando da mesma ideia na mesma tela e ruido.
@@ -147,7 +155,7 @@ export default function ActiveRenderPill() {
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [suppressed, pathname])
+  }, [suppressed, naTelaDeCriar, pathname])
 
   const runProbe = useCallback(
     async (force: boolean) => {
@@ -161,12 +169,14 @@ export default function ActiveRenderPill() {
       try {
         const res = await fetch('/api/compose/active', { cache: 'no-store' })
         if (!res.ok) {
+          if (naTelaDeCriar && res.status >= 500) return // um soluço do servidor não apaga a linha nem fecha a espera: a próxima leitura diz
           // 401 (signed out) or a degraded probe: show nothing, never a wrong
           // claim about someone's video.
           setProbe(null)
           return
         }
         const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
+        if (naTelaDeCriar && data?.degraded === true) return
         let next: Probe = null
         if (data && data.state === 'rendering') {
           const startedAtMs = Date.parse(typeof data.started_at === 'string' ? data.started_at : '')
@@ -181,6 +191,8 @@ export default function ActiveRenderPill() {
             // entao um resumable:true com id nulo tambem cai no caminho novo.
             resumable: data.resumable !== false && Boolean(renderIdLido),
             startedAtMs: Number.isFinite(startedAtMs) ? startedAtMs : Date.now(),
+            ...(typeof data.duration === 'number' ? { segundos: data.duration } : {}),
+            ...(typeof data.quality === 'string' ? { motor: data.quality } : {}),
           }
         } else if (data && data.state === 'failed') {
           const failedStartedAtMs = Date.parse(typeof data.started_at === 'string' ? data.started_at : '')
@@ -214,13 +226,14 @@ export default function ActiveRenderPill() {
         inFlightRef.current = false
       }
     },
-    [suppressed],
+    [suppressed, naTelaDeCriar],
   )
 
+  const nadaAnda = naTelaDeCriar && probe?.state !== 'rendering' // na tela de criar, sem filme em andamento não há o que escutar
   useEffect(() => {
-    if (suppressed) return
+    if (suppressed || nadaAnda) return
     return listenForFilmReady(() => { void runProbe(true) })
-  }, [suppressed, runProbe])
+  }, [suppressed, nadaAnda, runProbe])
 
   // Mount + every route change. A render started on /generate is picked up the
   // moment the user navigates away — which is exactly when they need the pill.
@@ -272,7 +285,9 @@ export default function ActiveRenderPill() {
     suppressed ||
     !probe ||
     renderNaPropriaTela ||
-    (probe.state !== 'rendering' && dismissedId != null && dismissedId === identity)
+    (probe.state !== 'rendering' && dismissedId != null && dismissedId === identity) ||
+    // FILME-EM-ANDAMENTO-2812 — a linha só fala do filme que anda e do que ficou pronto sem a pessoa ver.
+    (naTelaDeCriar && (probe.state === 'failed' || (probe.state === 'completed' && (actor === undefined || jaViu2812(actor, probe.videoId)))))
 
   useEffect(() => {
     if (hidden || !probe) return
@@ -336,6 +351,7 @@ export default function ActiveRenderPill() {
   }
 
   if (hidden || !probe) {
+    if (naCriacao) return <>{naCriacao(null)}</>
     // Sem render e sem aviso de pronto — mas com uma ideia guardada. Este e o
     // caminho de volta que os 31 medidos (presentes no site depois do 1o video,
     // zero cliques em gerar) nao tinham em pagina nenhuma.
@@ -354,6 +370,7 @@ export default function ActiveRenderPill() {
     renderId: probe.state === 'rendering' ? probe.renderId : null,
     resumable: probe.state === 'rendering' ? probe.resumable : false,
     videoId: probe.state === 'completed' ? readyFilmId(probe.videoId) : null,
+    telaDeCriar: naTelaDeCriar ? pathname : null,
   })
   const renderNoMotor = isRendering && !alvo.religavel
   // #10 — o clique mudaria de tela? Se nao, a pilula NAO se oferece: em
@@ -362,6 +379,7 @@ export default function ActiveRenderPill() {
   // vozes dizendo a mesma coisa na mesma tela, uma delas com um botao que
   // nao faz nada, e pior do que uma.
   const cliqueMudaDeTela = !mesmaTela(alvo.href, pathname)
+  if (naCriacao && probe.state !== 'failed') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction })}</>
   if (isRendering && !cliqueMudaDeTela) return null
 
   function handleAction() {
@@ -386,6 +404,7 @@ export default function ActiveRenderPill() {
     // render na propria tela de destino, mas um push para a rota atual nunca
     // pode sair daqui em nenhum estado.
     if (!cliqueMudaDeTela) return
+    if (naTelaDeCriar) try { localStorage.setItem(DISMISS_KEY, probeIdentity(probe)) } catch { /* sem armazenamento, a linha volta */ } // foi ver o filme: na volta ela não repete
     router.push(alvo.href)
   }
 
