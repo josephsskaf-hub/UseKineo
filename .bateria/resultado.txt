@@ -1,0 +1,26 @@
+execucao 52252297125 · tipos success · montagem success
+
+## RESUMO
+total 9 · verdes 4 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-consentimento-1610.mjs
+test-checkout-clareza-1610.mjs
+test-abandono-rapido-1610.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-privacidade-plugin-2610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-consentimento-1610.mjs
+   FAIL H app/privacy/page.tsx: semPrivacidadePlugin#: app/privacy/page.tsx mudou fora da camada (#x)
+test-privacidade-plugin-2610.mjs
+   Error: semPrivacidadePlugin#: app/privacy/page.tsx mudou fora da camada (#x)
+
+## AUSENTES
+nenhum
