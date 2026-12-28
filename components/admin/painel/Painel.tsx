@@ -81,13 +81,15 @@ function Topo({ lidoEm, atrasado }: { lidoEm: number | null; atrasado: boolean }
 
 function Funil({ caminho }: { caminho: Caminho }) {
   const p = caminho.agora, perda = maiorPerda(p)
+  // VENDA-DA-APPLE-2812 — a taxa usa as mesmas contas que abriram o pagamento.
+  const conversoes = p.conversoes ?? p.pagou
   const etapas: [string, number][] = [['Criaram conta', p.contas], ['Filme pronto', p.filme], ['Viram uma oferta', p.oferta], ['Abriram o pagamento', p.pagamento], ['Pagaram', p.pagou]]
   const parte = (v: number, de: number) => (de ? Math.round(100 * v / de) : 0)
   return <>
     <div className="pn-funil">
       {etapas.map(([nome, v], i) => <div className="pn-et" key={nome} style={{ '--p': `${Math.min(100, parte(v, p.contas))}%` } as React.CSSProperties}>
         <b>{n(v)}</b><span>{nome}</span>
-        <small>{i === 0 ? `30 dias antes: ${n(caminho.antes.contas)}` : i === 3 ? `${n(p.depoisDaOferta)} depois da oferta` : `${parte(v, etapas[i - 1][1])}% da etapa anterior`}</small>
+        <small>{i === 0 ? `30 dias antes: ${n(caminho.antes.contas)}` : i === 3 ? `${n(p.depoisDaOferta)} depois da oferta` : `${parte(i === 4 ? conversoes : v, etapas[i - 1][1])}% da etapa anterior`}</small>
       </div>)}
     </div>
     <Rio valores={etapas.map(e => e[1])} />

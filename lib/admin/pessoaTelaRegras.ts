@@ -132,6 +132,15 @@ const ROTULO_PRESENTE: Record<string, string> = {
   credit_rule_changed: 'Saldo antigo convertido', credit_rule_refund_converted: 'Estorno antigo convertido', // KINEO-CREDITO-POR-SEGUNDO-2612
 }
 
+// VENDA-DA-APPLE-2812 — o mesmo recibo aparece nas compras, nos créditos e na linha do tempo.
+function compraDaApple(m: Record<string, unknown>) {
+  if (m.source !== 'apple_webhook') return null
+  const renovou = m.renewal === true
+  const tipo: TipoCompra = renovou ? 'renovacao' : m.billing === 'annual' ? 'anual' : 'assinatura'
+  const rotulo = `${renovou ? 'Renovou' : 'Assinou'} ${nomeDoPlano(m.tier)} ${m.billing === 'annual' ? 'anual' : 'mensal'} pelo app do iPhone`
+  return { tipo, rotulo }
+}
+
 /** Uma concessão (ou retirada) por evento — só entra o valor que o PRÓPRIO evento prova (nunca a tabela de preço de hoje). */
 export function concessoesDosEventos(eventos: readonly EventoPessoa[]): Concessao[] {
   const out: Concessao[] = []
@@ -154,6 +163,12 @@ export function concessoesDosEventos(eventos: readonly EventoPessoa[]): Concessa
         const plano = str(m.pack) ? `Pacote ${str(m.pack)}` : nomeDoPlano(m.tier)
         if (m.card_trial === true) { out.push({ em: e.created_at, tipo: 'plano', creditos: 0, rotulo: `${plano}: teste de $1 (o mês entra pela fatura)`, motivo: dinheiro(m.amount_total, m.currency), quem: 'Stripe' }); break }
         const reg = typeof m.credits_granted === 'number' && Number.isFinite(m.credits_granted) ? (m.credits_granted as number) : null
+        const apple = compraDaApple(m)
+        if (apple) {
+          if (reg === null || reg > 0) out.push({ em: e.created_at, tipo: apple.tipo === 'renovacao' ? 'renovacao' : 'plano', creditos: reg ?? 0,
+            rotulo: apple.rotulo, motivo: dinheiro(m.amount_total, m.currency), quem: 'Apple', semRegistro: reg === null })
+          break
+        }
         if (reg === null) { out.push({ em: e.created_at, tipo: 'plano', creditos: 0, rotulo: `${plano} assinou — compra antiga sem registro de crédito`, motivo: dinheiro(m.amount_total, m.currency), quem: 'Stripe', semRegistro: true }); break }
         if (reg > 0) out.push({ em: e.created_at, tipo: str(m.pack) ? 'pacote' : 'plano', creditos: reg, rotulo: `${plano}${str(m.pack) ? '' : ' assinou'}${m.billing === 'annual' ? ' (anual)' : ''}`, motivo: dinheiro(m.amount_total, m.currency), quem: 'Stripe' })
         break
@@ -306,6 +321,11 @@ export function montarCompras(eventos: readonly EventoPessoa[], abandonos: reado
     switch (e.name) {
       case 'payment_success': {
         pagamentos += 1
+        const apple = compraDaApple(m)
+        if (apple) {
+          itens.push({ em: e.created_at, ...apple, valor: dinheiro(m.amount_total, m.currency), detalhe: null })
+          break
+        }
         const dfy = str(m.dfy_tier) || str(m.kind) === 'dfy' || str(m.kind) === 'done_for_you'
         const tipo: TipoCompra = m.card_trial === true ? 'teste_1' : dfy ? 'tres_filmes' : str(m.pack) || str(m.checkout_mode) === 'payment' ? 'pacote' : m.billing === 'annual' ? 'anual' : 'assinatura'
         const rot = tipo === 'teste_1' ? `Teste de $1 · ${nomeDoPlano(m.tier)}` : tipo === 'tres_filmes' ? 'Pacote 3 filmes (feito pela equipe)' : tipo === 'pacote' ? `Pacote ${str(m.pack) ?? 'avulso'}` : `Assinou ${nomeDoPlano(m.tier)} ${m.billing === 'annual' ? 'anual' : 'mensal'}`
@@ -392,7 +412,7 @@ export function rotuloDoEvento(e: EventoPessoa): { rotulo: string; tom: TomItem;
     case 'checkout_started': case 'checkout_attempted': return { rotulo: `Abriu o checkout · ${nomeDoPlano(m.tier)}`, tom: 'dinheiro', detalhe: m.billing === 'annual' ? 'anual' : null }
     case 'checkout_cancelled': return { rotulo: 'Voltou do checkout sem pagar', tom: 'normal', detalhe: null }
     case 'checkout_payment_failed': return { rotulo: m.is_renewal === true ? 'Renovação recusada' : 'Cartão recusado', tom: 'erro', detalhe: str(m.reason_category) ? MOTIVO_RECUSA[str(m.reason_category) as string] ?? str(m.reason_category) : null }
-    case 'payment_success': return { rotulo: `PAGOU · ${str(m.pack) ? `pacote ${str(m.pack)}` : nomeDoPlano(m.tier)}`, tom: 'dinheiro', detalhe: dinheiro(m.amount_total, m.currency) }
+    case 'payment_success': return { rotulo: compraDaApple(m)?.rotulo ?? `PAGOU · ${str(m.pack) ? `pacote ${str(m.pack)}` : nomeDoPlano(m.tier)}`, tom: 'dinheiro', detalhe: dinheiro(m.amount_total, m.currency) }
     case 'subscription_invoice_paid': return { rotulo: `Renovou · ${nomeDoPlano(m.tier)}`, tom: 'dinheiro', detalhe: dinheiro(m.amount_paid, m.currency) }
     case 'plan_switched_to_annual': return { rotulo: 'Virou ANUAL', tom: 'dinheiro', detalhe: dinheiro(m.amount_charged_minor ?? m.annual_minor, m.currency) }
     case 'subscription_ended': return { rotulo: 'Assinatura terminou', tom: 'erro', detalhe: str(m.reason) }

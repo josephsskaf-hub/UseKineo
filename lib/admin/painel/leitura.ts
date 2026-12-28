@@ -12,6 +12,7 @@ import { acquisitionSource } from '@/lib/acquisitionSource'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS, isInternalEmail } from '@/lib/internalAccounts'
 import { readAll } from '@/lib/supabase/readAll'
+import { contaDeTeste } from '@/lib/payments/apple/contaDeTeste'
 import { emLotes } from '../emLotes'
 import { firstHumanLandings, firstPaidSubscriptions, type Landing } from '../fluxoPaisComprador'
 import { janelasPorDia } from '../fluxoPaisLeitura'
@@ -72,7 +73,7 @@ async function vendasNovas(db: SupabaseClient): Promise<Pagamento[]> {
   const [pagos, casa] = await Promise.all([lerPagos(db), lerCasa(db)])
   return firstPaidSubscriptions(pagos.flatMap(e => e.user_id && e.created_at && !casa.has(e.user_id)
     ? [{ user_id: e.user_id, name: e.name, created_at: e.created_at, metadata: (e.metadata ?? null) as Record<string, unknown> | null }] : []))
-    .map(e => ({ user_id: e.user_id, created_at: e.created_at }))
+    .map(e => ({ user_id: e.user_id, created_at: e.created_at, peloApp: e.metadata?.source === 'apple_webhook' }))
 }
 
 async function filmesProntos(db: SupabaseClient, ids: string[]): Promise<Filme[]> {
@@ -145,8 +146,13 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
   ])
   const pagoPor = paidMonthlyUsdByUser(pagos)
   // Mesma regra de assinante do painel completo (computeCeoData): paga agora, não é piloto e não venceu.
-  const assinantes = maskCourtesyPlans(perfis ?? [], cortesias).filter(p => !isInternalEmail(p.email) && isPayingPlan(p.plan) &&
+  const ativos = maskCourtesyPlans(perfis ?? [], cortesias).filter(p => !isInternalEmail(p.email) && isPayingPlan(p.plan) &&
     !normalizePlan(p.plan).endsWith('_pilot') && (!p.plan_expires_at || Date.parse(p.plan_expires_at) > agora))
+  // VENDA-DA-APPLE-2812 — só a função do banco pode ler apple_sandbox_accounts. Sem leitura completa, mantemos a lista.
+  const semPagamento = ativos.filter(p => !pagoPor.has(p.id))
+  const testes = await emLotes(semPagamento, 3, p => contaDeTeste(db, p.id, { redeDaApple: false, ocupa: false }))
+  const deTeste = new Set(testes.flatMap((t, i) => t?.listed ? [semPagamento[i].id] : []))
+  const assinantes = testes.includes(null) ? ativos : ativos.filter(p => !deTeste.has(p.id))
   // CARTAO-RECUSADO-2512 [25/12: a tela dizia 14 assinantes e 4 estavam com a renovação recusada havia semanas] — quem não pagou sai da conta e aparece à parte.
   const recusados = comCartaoRecusado(recusas ?? [], pagos)
   const soma = (lista: typeof assinantes) => Math.round(lista.reduce((total, p) => total + subscriberMrr(p.plan, pagoPor.get(p.id)).usd, 0) * 100) / 100

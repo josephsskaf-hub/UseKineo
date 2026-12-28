@@ -97,7 +97,7 @@ export function countryFunnel(cutoff: number, accounts: Account[], landings: Lan
     let metric: 'downloads' | 'checkouts' | 'subscriptions'
     if (e.name === 'video_downloaded' && delivered.get(String(m?.video_id)) === e.user_id) metric = 'downloads'
     else if (e.name === 'checkout_started' && m?.stripe_session_id && m.ua_class !== 'bot' && !m.prefetch) metric = 'checkouts'
-    else if (confirmedSubscription(e,liveTrialStarts)) metric = 'subscriptions'
+    else if (confirmedSubscription(e,liveTrialStarts) || vendaDaApple(e)) metric = 'subscriptions'
     else continue
     const key = e.user_id + '/' + metric
     if (!seen.has(key)) { c.row[metric]++; seen.add(key) }

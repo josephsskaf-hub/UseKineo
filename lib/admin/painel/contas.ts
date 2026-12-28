@@ -15,7 +15,7 @@ export type Conta = {
 }
 export type Filme = { id?: string; user_id: string | null; created_at: string; url?: string | null }
 export type Evento = { name: string; user_id: string | null; created_at: string; ua_class?: string | null; prefetch?: string | null }
-export type Pagamento = { user_id: string; created_at: string }
+export type Pagamento = { user_id: string; created_at: string; peloApp?: boolean }
 export type Nota = { link: string; quando: string; nota: number | string }
 export type Pouso = {
   created_at: string; path: string | null; country: string | null
@@ -73,6 +73,8 @@ export function passosPorConta(ids: Iterable<string>, filmes: Filme[], eventos: 
       primeiraOferta.set(e.user_id, Math.min(primeiraOferta.get(e.user_id) ?? Infinity, quando))
     if (ehPagamentoAberto(e)) ultimoPagamento.set(e.user_id, Math.max(ultimoPagamento.get(e.user_id) ?? 0, quando))
   }
+  // VENDA-DA-APPLE-2812 — a compra prova a abertura da janela do iPhone, mesmo sem checkout_started.
+  for (const p of pagos) if (p.peloApp) ultimoPagamento.set(p.user_id, Math.max(ultimoPagamento.get(p.user_id) ?? 0, ms(p.created_at)))
   const pagou = new Set(pagos.map(p => p.user_id))
   return new Map([...new Set(ids)].map(id => {
     const oferta = primeiraOferta.get(id), pagamento = ultimoPagamento.get(id)
@@ -83,7 +85,7 @@ export function passosPorConta(ids: Iterable<string>, filmes: Filme[], eventos: 
   }))
 }
 
-export type Periodo = { contas: number; filme: number; oferta: number; pagamento: number; depoisDaOferta: number; pagou: number }
+export type Periodo = { contas: number; filme: number; oferta: number; pagamento: number; depoisDaOferta: number; pagou: number; conversoes?: number }
 export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[]; ultimas24h?: Semana; forcas?: Forcas; origens?: OrigemDasContas[] }
 
 /** Contas novas de país que compra, nos últimos 30 dias e nos 30 anteriores. */
@@ -91,11 +93,15 @@ export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[],
   const corte = inicioDaJanela(agora, 30), comeco = inicioDaJanela(agora, 30, 1)
   const periodo = (de: number, ate: number): Periodo => {
     const ids = contas.filter(c => paisQueCompra(c.signup_country) && ms(c.created_at) >= de && ms(c.created_at) < ate).map(c => c.id)
-    const passos = [...passosPorConta(ids, filmes, eventos, pagos).values()]
+    const porConta = passosPorConta(ids, filmes, eventos, pagos)
+    const passos = [...porConta.values()]
     const quantos = (quais: (p: Passos) => boolean) => passos.filter(quais).length
+    // VENDA-DA-APPLE-2812 — no período misto, uma venda do site sem abertura não cobre a desistência de outra conta.
+    const temApp = pagos.some(p => p.peloApp && porConta.has(p.user_id))
     return {
       contas: passos.length, filme: quantos(p => p.filme), oferta: quantos(p => p.oferta), pagamento: quantos(p => p.pagamento),
       depoisDaOferta: quantos(p => p.pagamentoDepoisDaOferta), pagou: quantos(p => p.pagou),
+      ...(temApp ? { conversoes: quantos(p => p.pagamento && p.pagou) } : {}),
     }
   }
   return { agora: periodo(corte, agora + 1), antes: periodo(comeco, corte) }
@@ -221,11 +227,12 @@ const pessoas = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'pessoa
 /** A maior perda entre uma etapa e a seguinte. Sem perda, sem frase. */
 export function maiorPerda(p: Periodo): string | null {
   const plural = (n: number, um: string, varios: string) => `${pessoas(n)} ${n === 1 ? um : varios}`
+  const desistiram = p.pagamento - (p.conversoes ?? p.pagou)
   const perdas: [number, string][] = [
     [p.contas - p.filme, plural(p.contas - p.filme, 'criou a conta e não teve filme pronto.', 'criaram a conta e não tiveram filme pronto.')],
     [p.filme - p.oferta, plural(p.filme - p.oferta, 'teve o filme pronto e não viu oferta.', 'tiveram o filme pronto e não viram oferta.')],
     [p.oferta - p.depoisDaOferta, plural(p.oferta - p.depoisDaOferta, 'viu uma oferta e não abriu o pagamento.', 'viram uma oferta e não abriram o pagamento.')],
-    [p.pagamento - p.pagou, plural(p.pagamento - p.pagou, 'abriu o pagamento e não pagou.', 'abriram o pagamento e não pagaram.')],
+    [desistiram, plural(desistiram, 'abriu o pagamento e não pagou.', 'abriram o pagamento e não pagaram.')],
   ]
   const [quantos, frase] = perdas.reduce((a, b) => (b[0] > a[0] ? b : a))
   return quantos > 0 ? frase : null
