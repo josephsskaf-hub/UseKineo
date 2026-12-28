@@ -128,7 +128,7 @@ const mutantes = [
     (X) => !X.montarBlocosOmni0612({ ...ROTEIRO_35S_2D88AF31, modo: 'internal', casaExata: true }).blocos[2].planosCurtos[0].prompt.includes('Both Clara Mercer')],
   ['M4 remove vínculo de personagem único', (t) => t.replace('clausula = `${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) clearly visible in the foreground.`', "clausula = ''"),
     (X) => !X.montarBlocosOmni0612({ ...ROTEIRO_35S_2D88AF31, modo: 'internal', casaExata: true }).blocos[2].planosCurtos[1].prompt.includes('<IMAGE_REF_0>')],
-  ['M5 vaza Thomas em cena que só cita Clara', (t) => t.replace('if (info && textoCitaRef0612(alvoTexto, refs[i]))', 'if (info)'),
+  ['M5 vaza Thomas em cena que só cita Clara', (t) => t.replace('if (info && citaPresente2812(alvoTexto, refs[i]))', 'if (info)'),
     (X) => X.montarBlocosOmni0612({ ...ROTEIRO_35S_2D88AF31, modo: 'internal', casaExata: true }).blocos[2].planosCurtos[1].prompt.includes('<IMAGE_REF_1>')],
   ['M6 ignora abreviação Mr. e quebra no ponto', (t) => t.replace('if (ABREV_FIM_FRASE_RE.test(pedaco) && fim < limpo.length) continue', ''),
     (X) => X.frasesDeAcaoDaCena0612('Inside the dim 1954 workshop stood Mr. Thomas Vance holding a brass pocket watch at midnight.').length > 1],

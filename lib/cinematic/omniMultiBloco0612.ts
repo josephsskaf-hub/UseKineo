@@ -1,3 +1,4 @@
+import { nomeSoDeAssunto2812, outroAgeSemOPersonagem0312 } from '@/lib/cinematic/fichaSoOndeCita3011'
 import { isMultiBlockDuration } from '@/lib/standardDurations'
 import { directAfterOpening, directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, repeatedMiddleBeat, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
@@ -321,6 +322,20 @@ function textoCitaRef0612(texto: string, ref: ReferenciaOmni0612): boolean {
   return info.tokens.some((tok) => new RegExp(`\\b${escapaRe(tok)}\\b`, 'i').test(texto))
 }
 
+/** NOME-NAO-E-PRESENCA-2812 — citado como quem está na cena: "the evidence in Crane's truck" traz o nome e não traz Crane. */
+const citaPresente2812 = (texto: string, ref: ReferenciaOmni0612): boolean => textoCitaRef0612(texto, ref) && !nomeSoDeAssunto2812(texto, { nome: nomePrincipalDaRef0612(ref)?.completo ?? '' })
+const SEM_ELENCO_2812_RE = /No people, no human figures and no faces anywhere in this shot|One rider (?:in riding gear|is on it)|One person paddles it/i
+/** FOTO-SO-ONDE-APARECE-2812 — a foto do elenco ia a todos os blocos do filme longo, e o motor punha a pessoa da foto até no plano "No people": um suspeito apareceu no
+ *  fim, olhando a árvore. No bloco em que cada plano é sem gente ou é de outras pessoas, sem ninguém do elenco na frase nem na cena, a foto não vai: o bloco nasce da foto da
+ *  cena ou do texto. Foto da própria pessoa, elenco sem nome, qualquer plano em dúvida, ou cortes e desenho dirigidos à mão: como antes. */
+export function fotosDoBloco2812<T extends ReferenciaOmni0612>(refs: readonly T[], planos: ReadonlyArray<{ texto: string; cena: string }>, dirigido: boolean): readonly T[] {
+  if (dirigido || !refs.length || !planos.length || refs.some((r) => r.identityOnly || !nomePrincipalDaRef0612(r))) return refs
+  const deOutros = (texto: string) => refs.every((r) => outroAgeSemOPersonagem0312(texto, { nome: nomePrincipalDaRef0612(r)!.completo }))
+  const foraDaqui = planos.every(({ texto, cena }) => !/<IMAGE_REF_\d|reference image/i.test(texto) && !refs.some((r) => citaPresente2812(texto, r) || citaPresente2812(cena, r))
+    && (SEM_ELENCO_2812_RE.test(texto) || SEM_ELENCO_2812_RE.test(cena) || deOutros(texto) || deOutros(cena)))
+  return foraDaqui ? [] : refs
+}
+
 /**
  * Garante que quando a frase/cena cita 1 ou 2 personagens com folha em `refs`,
  * os rótulos `<IMAGE_REF_i>` e nomes aparecem explicitamente em primeiro plano no plano
@@ -338,7 +353,8 @@ export function vincularReferenciasNoPlano0612(
   const citadas: Array<{ idx: number; nome: string }> = []
   for (let i = 0; i < Math.min(2, refs.length); i++) {
     const info = nomePrincipalDaRef0612(refs[i])
-    if (info && textoCitaRef0612(alvoTexto, refs[i])) {
+    // NOME-NAO-E-PRESENCA-2812 — "the evidence in Crane's truck" cita o nome e não põe Crane na frente do plano dos cientistas
+    if (info && citaPresente2812(alvoTexto, refs[i])) {
       citadas.push({ idx: i, nome: info.completo })
     }
   }
@@ -1146,16 +1162,17 @@ export function montarBlocosOmni0612(args: {
       const ultimaAcao0912 = continuidade0912 ? resumoUltimaAcao0912(acaoPrimeiro0912 ? semEpocaNaFrente0912(ultimoPromptAnterior) : ultimoPromptAnterior) : null // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — a última AÇÃO, não o estilo do planejador
       cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) : resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
     }
+    const refsDoBloco = fotosDoBloco2812(refs, planosCurtos.map((p) => ({ texto: p.prompt, cena: cenasValidas[p.cenaIndice]?.prompt ?? '' })), !!args.manualShots || !!cartoon?.editor || !!cartoon?.lead) // FOTO-SO-ONDE-APARECE-2812
     const cast = cartoon ? {
       identity: cartoonIdentity(cartoon, planosCurtos),
       references: '',
-      names: refs.map(r => nomePrincipalDaRef0612(r)?.completo ?? ''),
+      names: refsDoBloco.map(r => nomePrincipalDaRef0612(r)?.completo ?? ''),
     } : undefined
     if (cast) cabecalhoPartes.push(cast.identity)
-    if (refs.length > 0) {
+    if (refsDoBloco.length > 0) {
       const listaRefs = refNatural0812
-        ? refs.map((r, idx) => rotuloRefNaturalOmni0812(r, idx)).join('; ')
-        : refs.map((r, idx) => rotuloRef(r, idx)).join('; ')
+        ? refsDoBloco.map((r, idx) => rotuloRefNaturalOmni0812(r, idx)).join('; ')
+        : refsDoBloco.map((r, idx) => rotuloRef(r, idx)).join('; ')
       if (cast) {
         cast.references = 'REFERENCES: ' + listaRefs + '.'
         cabecalhoPartes.push(cast.references)
@@ -1171,7 +1188,7 @@ export function montarBlocosOmni0612(args: {
     if (habilitarGuias0812) {
       const continuo0812 = clausulaContinuoBlocoOmni0812(planosCurtos.length, { casaExata: casa0812, modo: modos0812.g3 })
       if (continuo0812) cabecalhoPartes.push(continuo0812)
-      const heranca0812 = clausulaHerancaPersonagensOmni0812(refs, { casaExata: casa0812, modo: modos0812.g7 })
+      const heranca0812 = clausulaHerancaPersonagensOmni0812(refsDoBloco, { casaExata: casa0812, modo: modos0812.g7 })
       if (!cast && heranca0812) cabecalhoPartes.push(heranca0812)
     }
 
@@ -1184,7 +1201,7 @@ export function montarBlocosOmni0612(args: {
     // Optional hints must never replace a reference, truncate a shot or trigger fallback.
     const cenaDoStill = planosCurtos[0]?.foraDaFoto ? null /* PARTE-DO-AUTOR-2612 — o bloco começa noutra parte da cena, que a foto não mostra: parte do texto */ : falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     const stillInicial = cenaDoStill?.stillUrl && /^https?:\/\//i.test(cenaDoStill.stillUrl) ? cenaDoStill.stillUrl : null
-    const photoDirected = aligned && !args.manualShots && !!(refs.length || stillInicial)
+    const photoDirected = aligned && !args.manualShots && !!(refsDoBloco.length || stillInicial)
     const visibleMemory = photoDirected ? propMemory(memory) : memory
     const design = !aligned || !planosCurtos.length || (DETAIL_MEMORY_1312 === 'internal' && !casa0812)
       ? memoryForShots(visibleMemory, planosCurtos.map(p => p.prompt))
@@ -1209,8 +1226,8 @@ export function montarBlocosOmni0612(args: {
         promptBloco = promptBloco.replace('\n', ' ' + note + '\n')
     }
     if (photoDirected) {
-      const note = photoContinuity(planosCurtos.map(p => p.prompt), refs.length, narracaoCompleta,
-        !refs.length && args.manualShots === false && !cartoon?.editor && !cartoon?.lead
+      const note = photoContinuity(planosCurtos.map(p => p.prompt), refsDoBloco.length, narracaoCompleta,
+        !refsDoBloco.length && args.manualShots === false && !cartoon?.editor && !cartoon?.lead
           ? planosCurtos.map(p => lines[p.cenaIndice]) : undefined)
       if (note && promptBloco.length + 1 + note.length <= OMNI_PROMPT_MAX_CHARS) {
         // Keep this inside the removable reference clause. A retry without
@@ -1220,7 +1237,7 @@ export function montarBlocosOmni0612(args: {
             promptBloco = promptBloco.replace(cast.references, match => match + ' ' + note)
             cast.references += ' ' + note
           }
-        } else if (!refs.length || promptBloco.split('\n')[0].includes('REFERENCES:')) {
+        } else if (!refsDoBloco.length || promptBloco.split('\n')[0].includes('REFERENCES:')) {
           promptBloco = promptBloco.replace('\n', ' ' + note + '\n')
         }
       }
@@ -1230,12 +1247,12 @@ export function montarBlocosOmni0612(args: {
     const trocas2612 = linhasProntas2612.length !== planosCurtos.length ? [] : planosExpandidos.flatMap((g, i): TrocaDaCamera2612[] => {
       const camera = (g as { camera?: { nasceu: string; inteiro: string } }).camera
       if (!camera || planosCurtos[i].prompt !== camera.nasceu) return []
-      const para = linhaMaior2612(camera.inteiro, linhasProntas2612[i], refs, refNatural0812, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true })
+      const para = linhaMaior2612(camera.inteiro, linhasProntas2612[i], refsDoBloco, refNatural0812, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true })
       return para ? [{ plano: i, de: linhasProntas2612[i], para }] : []
     })
-    const model = refs.length > 0 ? GEMINI_OMNI_REF_MODEL_0212 : stillInicial ? GEMINI_OMNI_I2V_MODEL : GEMINI_OMNI_T2V_MODEL
-    const input: Record<string, unknown> = refs.length > 0
-      ? { prompt: promptBloco, image_urls: refs.map((r) => r.url.trim()), aspect_ratio: aspect, resolution: '720p', duration: duracao }
+    const model = refsDoBloco.length > 0 ? GEMINI_OMNI_REF_MODEL_0212 : stillInicial ? GEMINI_OMNI_I2V_MODEL : GEMINI_OMNI_T2V_MODEL
+    const input: Record<string, unknown> = refsDoBloco.length > 0
+      ? { prompt: promptBloco, image_urls: refsDoBloco.map((r) => r.url.trim()), aspect_ratio: aspect, resolution: '720p', duration: duracao }
       : stillInicial
         ? { prompt: promptBloco, image_url: stillInicial, aspect_ratio: aspect, resolution: '720p', duration: duracao }
         : { prompt: promptBloco, aspect_ratio: aspect, resolution: '720p', duration: duracao }
