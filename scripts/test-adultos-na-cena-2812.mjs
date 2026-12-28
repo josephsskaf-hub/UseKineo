@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
-if (!process.env.EM_PARTES && !process.env.SO && !process.env.SO_MUT) { const { emPartes } = await import('./test-support/em-partes-2812.mjs'); emPartes(fileURLToPath(import.meta.url), [{ SO: 'L' }, { SO: 'A' }, { SO: 'M', DE: '0', ATE: '7' }, { SO: 'M', DE: '7', ATE: '14' }, { SO: 'M', DE: '14', ATE: '20' }, { SO: 'F,P' }, { SO_MUT: '0-99' }]); console.log('ok: todas as levas'); process.exit(0) }
+if (!process.env.EM_PARTES && !process.env.SO && !process.env.SO_MUT) { const { emPartes } = await import('./test-support/em-partes-2812.mjs'); emPartes(fileURLToPath(import.meta.url), [{ SO: 'L' }, { SO: 'A' }, { SO: 'M', DE: '0', ATE: '7' }, { SO: 'M', DE: '7', ATE: '14' }, { SO: 'M', DE: '14', ATE: '20' }, { SO: 'F,P,Q' }, { SO_MUT: '0-99' }]); console.log('ok: todas as levas'); process.exit(0) }
 const { ROTA, lf, carrega, filme } = await import('./test-support/filme-de-prova-2812.mjs'), { COM_MENOR, COM_PARENTE, ENTRE_ADULTOS, escreve } = await import('./test-support/quarenta-pedidos-2812.mjs'), GUARDA = 'lib/cinematic/romanceGuard.ts', CLIENTE = 'a@example.org'
 const troca = (arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).length, 2, 'sem alvo: ' + de.slice(0, 80)); return { [arq]: t.replace(de, () => para) } }, LIGA = "ADULTOS_NA_CENA_2812: 'off' | 'public' = 'public'", AVO = ".replace(BEIJO_NA_AVO_RE, ' greets grandma ')"
 /** A guarda do romance como era antes da peça: desligada, e com o beijo na avó contando como beijo. */
@@ -39,11 +39,14 @@ async function F(f) { const x = { id: 'avó', texto: '[Pexels: family on a farm]
 /** Três com parente: o filme é o de antes, letra por letra. */
 async function P(f) { for (const x of COM_PARENTE) { const [a, b] = [await pede(antiga(f), x), await pede(f, x)]; assert.deepEqual([saiu(b), b.narracao, b.saldo], [saiu(a), a.narracao, a.saldo], x.id) } }
 
-const SUITE = { L, A, M, F, P }, so = process.env.SO?.split(','), MUT = process.env.SO_MUT
+/** Quatro partes em três cenas: a imagem de uma parte vai direto ao plano, e o par inventado ali também é trocado. */
+async function Q(f) { const x = '[Pexels: rain on the street] A romantic first date starts in the rain.\n\n[Pexels: roses on a balcony] She laughs and points at the roses.\n\n[Pexels: two people walking] They walk home the long way.\n\n[Pexels: street lamps] Neither of them wants the rain to stop.', w = (n) => (n > 2 ? `Two kids kiss under the street lamp, moment ${n}.` : `Two people share one small umbrella, moment ${n}.`), r = await filme(f, { email: CLIENTE, texto: x, fraco: w, forte: w }); assert.deepEqual([r.status, r.planos.length], [200, 4]); r.planos.forEach((p) => assert.ok(!/\bkids\b/i.test(p), p.slice(0, 400))) }
+
+const SUITE = { L, A, M, F, P, Q }, so = process.env.SO?.split(','), MUT = process.env.SO_MUT
 if (!MUT) { for (const [n, g] of Object.entries(SUITE)) if (!so || so.includes(n)) await g({}); console.log('suíte ok'); process.exit(0) }
 const NA = (...ids) => (f) => A(f, ids), MUTANTES = [
   [L, troca(GUARDA, 'MENOR_ESCRITO_RE.test(dela) || ', ''), 'as palavras de menor'], [L, troca(GUARDA, 'MENOR_ESCRITO_SEM_ESPACO_RE.test(dela) || ', ''), 'as línguas sem espaço'], [L, troca(GUARDA, ' || temNumeroDeMenor(dela)', ''), 'o número'], [L, troca(GUARDA, '[...NAO_E_IDADE, ...CONTAGEM]', '[...CONTAGEM]'), 'o tempo do vídeo'], [L, troca(GUARDA, '[...NAO_E_IDADE, ...CONTAGEM]', '[...NAO_E_IDADE]'), 'a contagem'], [L, troca(GUARDA, AVO, ''), 'o beijo na avó'], [L, troca(GUARDA, '(?!${OUTRA_COISA}\\\\b)', ''), 'quem só olha'],
-  [NA('invented boy and girl'), troca(ROTA, 'if (romanceAdulto.semCrianca) scenes = scenes.map(', 'if (false) scenes = scenes.map('), 'o par na foto'], [NA('invented kids kiss'), troca(ROTA, 'pronto.prompts = pronto.prompts.map((p) => parDeAdultos2812(p, romanceAdulto))', 'void 0'), 'o par no plano'], [L, troca(GUARDA, 'if (menorEscrito(dela) || temParente(dela)) return antes', 'if (menorEscrito(dela)) return antes'), 'o parente no pedido'], [L, troca(GUARDA, ' || temParente(texto)) return texto', ') return texto'), 'o parente na frase'],
+  [NA('invented boy and girl'), troca(ROTA, 'if (romanceAdulto.semCrianca) scenes = scenes.map(', 'if (false) scenes = scenes.map('), 'o par na foto'], [Q, troca(ROTA, 'pronto.prompts = pronto.prompts.map((p) => parDeAdultos2812(p, romanceAdulto))', 'void 0'), 'o par no plano'], [L, troca(GUARDA, 'if (menorEscrito(dela) || temParente(dela)) return antes', 'if (menorEscrito(dela)) return antes'), 'o parente no pedido'], [L, troca(GUARDA, ' || temParente(texto)) return texto', ') return texto'), 'o parente na frase'],
 ]
 const [de, ate] = MUT.split('-').map(Number), vivos = []
 for (const [g, f, nome] of MUTANTES.slice(de, ate + 1)) { let caiu = false; try { await g(f) } catch { caiu = true } if (!caiu) vivos.push(nome) }
