@@ -32,12 +32,17 @@ const miolo = (nome: string): string => { const n = limpo(nome).replace(/(?:\s+\
 const raiz = (p: string): string => p.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/['’]s?$/u, ''), /** a palavra, e ela sem o plural */ raizes = (p: string): string[] => { const r = raiz(p); return [r, r.replace(/s$/u, ''), r.replace(/es$/u, '')] }, junto = (t: string): string => t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '')
 const emPalavras = (t: string): string[] => limpo(t).split(/[^\p{L}\p{N}'’]+/u).filter((p) => raiz(p).length > 1)
 const SO_DIZ_O_QUE_E = new RegExp(`^(?:${GEOGRAFIA}|${COMIDA}|the|of|and|an|in|on|at|to|for|with|by|de|la|le|el|da|do|und|von)$`, 'iu')
-/** A PESSOA escreveu este nome, na ideia ou no roteiro? Sem diferenciar maiúscula, plural nem possessivo: o nome inteiro, ou, na marca, a palavra dela ("Nike" em "Nike Air Max"). Na obra, no personagem e na gente famosa, um pedaço só vale se ela o escreveu como nome. A fruta que ela escreveu não libera o logotipo. */
+const FRUTA = new Set('apple apples orange oranges blackberry blackberries raspberry raspberries mango mangoes mangos peach peaches kiwi kiwis cherry cherries olive olives'.split(' '))
+/** Em todas as vezes a pessoa a escreveu como fruta: no plural, com a comida ao lado ("apple pie"), ou com artigo e sem outra coisa depois ("an apple as he rows"). */
+const soComoFruta = (fruta: string, dela: string): boolean => { const s = raiz(fruta).replace(/(?:es|s)$/u, ''), usos = [...dela.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${escapa(s)}(es|s)?(?![\\p{L}\\p{N}])`, 'giu'))]
+  return usos.length > 0 && usos.every((m) => { const antes = dela.slice(0, m.index), depois = dela.slice((m.index ?? 0) + m[0].length); return !!m[1] || new RegExp(`^\\s+${COMIDA}(?![\\p{L}])`, 'iu').test(depois) || (/(?<!\p{L})(?:an?|the|one|his|her|their|my|our|every|each|another|red|green|ripe|golden|big|small|fresh|rotten|last|first)\s+$/iu.test(antes) && /^\s*(?:$|[.,;:!?)"”'’]|(?:and|or|as|in|on|at|to|from|with|while|for|of|by|near|under|over|behind|beside|into|that|then|but|when|before|after|is|was)(?!\p{L}))/iu.test(depois)) }) }
+/** A PESSOA escreveu este nome, na ideia ou no roteiro? Sem diferenciar maiúscula, plural nem possessivo: o nome inteiro, ou, na marca, a palavra dela ("Nike" em "Nike Air Max"). Na obra, no personagem e na gente famosa, um pedaço só vale se ela o escreveu como nome. Isso vem antes de qualquer outra conta. A fruta que ela comeu não libera o logotipo. */
 export function escritoPelaPessoa2812(nome: string, tipo: string, texto: string, dela: string): boolean {
   const proprias = emPalavras(miolo(nome)).filter((p) => !SO_DIZ_O_QUE_E.test(p) && !COISA_DA_MARCA.test(' ' + p)); if (!proprias.length || !dela) return false
   const escritas = new Set(emPalavras(dela).flatMap(raizes)), comoNome = new Set([...dela.matchAll(/(?<=[\p{L}\p{N},;'’)] )\p{Lu}[\p{L}\p{N}'’]*/gu)].flatMap((m) => raizes(m[0]))), nela = proprias.filter((p) => raizes(p).some((r) => escritas.has(r)))
   const inteiro = nela.length === proprias.length || (junto(proprias.join('')).length > 4 && junto(dela).includes(junto(proprias.join('')))); if (!inteiro && !nela.length) return false
-  if (proprias.every((p) => TAMBEM_COISA.has(p.toLowerCase()) && nomeComum2812(p, dela) && !nomeComum2812(p, texto))) return false
+  // só a fruta comida, colhida ou contada ("eats an apple", "apple pie") não libera o logotipo. "puma running shoes", "an apple phone", "a dove": a pessoa escreveu, fica
+  if (proprias.length === 1 && FRUTA.has(raiz(proprias[0])) && soComoFruta(proprias[0], dela) && !nomeComum2812(proprias[0], texto)) return false
   return inteiro || tipo === 'third_party_brand' || nela.some((p) => raizes(p).some((r) => comoNome.has(r)) && !LUGARES.has(p.toLowerCase()))
 }
 /** "Casablanca, Morocco": o que vem depois da vírgula é um lugar da lista? */
