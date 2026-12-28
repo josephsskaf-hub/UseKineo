@@ -1,0 +1,79 @@
+execucao 52270185056 · tipos failure · montagem success
+
+## RESUMO
+total 116 · verdes 77 · novos 1 · vermelhos nos dois 38 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-saida-da-parede-2712.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-entradas-tela-nova-1011.mjs
+test-tela-nova-1011.mjs
+test-desenho-som-2110.mjs
+test-studio-na-moldura-1011.mjs
+test-desenho-nota9-2110.mjs
+test-s25-clipes-2026-10-06.mjs
+test-home-mosaico-2910.mjs
+test-clips-tela-0511.mjs
+test-fluxo-10x-0912-3-library-ep2.mjs
+test-interface-language.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-frente-0411.mjs
+test-locale-readiness.mjs
+test-personagens-falam-tela-2511.mjs
+test-recarga-desenho-1211.mjs
+test-recreate-trava-1011.mjs
+test-bebe-que-fala-2010.mjs
+test-cartoon-tela-0411.mjs
+test-clip-na-moldura-1011.mjs
+test-clips-visitante-2026-10-06.mjs
+test-espera-retorno-1312.mjs
+test-library-aba-b-0612.mjs
+test-s25-foto-clipes-1610.mjs
+test-temas-iguais-1811.mjs
+test-filme-rapido-1710.mjs
+test-em-alta-2610.mjs
+test-estreia-3110.mjs
+test-idiomas-2410.mjs
+test-clipes-2026-09-29.mjs
+test-clipe360-amostra-1410.mjs
+test-efeitos-novos-1310.mjs
+test-estreia-download-1911.mjs
+test-fluxo-leva1-3010.mts
+test-sem-porteiro-2026-09-02.mjs
+test-trending-1310.mjs
+test-clipes-tres-2026-10-06.mjs
+test-galeria-home-2710.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-saida-da-parede-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova "fechar os planos do desenho não diz nada" sem âncora única
+
+3 !== 2
+
+    at le (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:9:153)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/pessoa-na-tela-2712.mjs:21:40)
+    at Object.desenho (file:///home/runner/work/UseKineo/UseKineo/scripts/test-saida-da-parede-2712.mjs:110:75)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-saida-da-parede-2712.mjs:213:153 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
