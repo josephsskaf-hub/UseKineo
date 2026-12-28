@@ -341,6 +341,16 @@ export const CLAUSULA_PERFORMANCE = ', characters act naturally within the scene
 export const CLAUSULA_SEM_GENTE = ' No people, no human figures and no faces anywhere in this shot.'
 export const CLAUSULA_FICHA = (canonica: string) => ` The same main character appears in this scene, consistent design: ${canonica}.`
 
+// MONTADO-TEM-PILOTO-2812 — "A dirt bike speeds along the trail" ganhava "No people" e a moto andava sozinha. O que só anda com alguém em cima leva esse alguém.
+const MONTADO_2812_RE = /\b(dirt bikes?|motorbikes?|motorcycles?|mopeds?|bicycles?|bikes?|jet skis?|snowmobiles?|skateboards?|surfboards?|(kayaks?|canoes?|rowboats?|rowing boats?))\b(?:\s+(?!and\b|as\b|while\b)[\w'’-]+){0,3}?\s+(?:speeds?|speeding|rides?|riding|races?|racing|roars?|roaring|zooms?|zooming|jumps?|jumping|cruis(?:es|ing)|weav(?:es|ing)|carv(?:es|ing)|cuts?|cutting|cross(?:es|ing)|climbs?|climbing|rush(?:es|ing)|tears?|tearing|glid(?:es|ing)|moves?|moving|heads?|heading|travels?|traveling|kicks? up|kicking up)\b/i
+const PARADO_2812_RE = /\b(?:parked|abandoned|leaning|leans|lying|lies|rusting|rusty|riderless|driverless|ghost\w*|by itself|on its own|autonomous|remote[- ]controlled|(?:empty|toy|miniature|broken) (?:[\w-]+ )?(?:dirt bikes?|motorbikes?|motorcycles?|mopeds?|bicycles?|bikes?|skateboards?|surfboards?|kayaks?|canoes?|rowboats?))\b/i
+export function quemMonta2812(visual: string): string | null {
+  const m = MONTADO_2812_RE.exec(String(visual ?? ''))
+  if (!m || PARADO_2812_RE.test(visual)) return null
+  if (m[2]) return ' One person paddles it the whole time, seen from a distance.'
+  return /dirt|motor|moped|snowmobile/i.test(m[1]) ? ' One rider in riding gear and a closed helmet rides it the whole time.' : ' One rider is on it the whole time, seen from a distance.'
+}
+
 /**
  * O ajuste dos prompts finais das cenas (o vetor classicScenePrompts, que alimenta o still FLUX e o clipe):
  *   · cena com personagem que o prompt ainda não descreve (veio pela fala) → ganha a ficha (a mesma cláusula do construtor);
@@ -367,6 +377,7 @@ export function ajustarPromptsDoElenco(args: { prompts: ReadonlyArray<string>; v
     }
     const vDaCena = comentarioNaoECenaLigado() ? planoDoQuadro(args.visuals[i] ?? '', args.elenco) : args.visuals[i] ?? '' // KINEO-COMENTARIO-NAO-E-CENA-1411 — "…hints at the mystery of her disappearance" não põe ninguém no quadro
     if (visualMostraAlguem(vDaCena)) return out
+    const monta = quemMonta2812(vDaCena); if (monta) return out.includes(monta.trim()) ? out : `${out.replace(/[\s]+$/, '')}${monta}` // MONTADO-TEM-PILOTO-2812
     if (cenaSemGenteLigada() && visualTemGenteDePapel(vDaCena)) return out // KINEO-CENA-SEM-GENTE-1411 (C) — "airmen", "scientists": o plano tem gente, fica intocado
     out = out.split(CLAUSULA_PERFORMANCE).join('')
     if (!out.includes(CLAUSULA_SEM_GENTE.trim())) out = `${out.replace(/[\s]+$/, '')}${CLAUSULA_SEM_GENTE}`
