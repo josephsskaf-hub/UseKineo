@@ -51,7 +51,7 @@ ok(!formatoDaIdeiaLigado('internal', false) && formatoDaIdeiaLigado('internal', 
 const rota = readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8').replace(/\r\n/g, '\n')
 const iDec = rota.indexOf('const formatoVisual = formatoComEstrela(formatoComPessoaDoPedido(decidirFormato(prompt, tagFacelessPresente), pessoaPedida)')
 const iNova = rota.indexOf('if (formatoDaIdeiaLigado(FORMATO_DA_IDEIA, isInternalEmail(user.email))) Object.assign(formatoVisual, formatoComFalaDaIdeia({ ...formatoVisual }, pedidoDoCliente, tagFacelessPresente))')
-const iRomance = rota.indexOf('const romanceAdulto = decidirRomanceAdulto(prompt)')
+const iRomance = rota.search(/const romanceAdulto = (?:decidirRomanceAdulto\(prompt\)|romanceDoPedido2812\(prompt, )/) // ADULTOS-NA-CENA-2812 — a decisão do romance lê também a ideia, no mesmo lugar de sempre
 ok(iDec > 0 && iNova > iDec && iNova < iRomance, 'a rota aplica logo depois da decisão de formato, pela conta da casa, com o pedido do cliente (pedidoDoCliente) e a tag')
 ok(rota.split('formatoComFalaDaIdeia(').length === 2, 'um único ponto de aplicação na rota')
 
