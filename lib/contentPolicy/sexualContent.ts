@@ -81,7 +81,7 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /\b(porno|pornograf\w*|orgazm\w*|erotyczn\w*|masturb\w*)\b/i,
   /\b(çıplak|porno|pornografi\w*|orgazm|erotik|mastürb\w*|seks sahnesi)\b/i,
   /(?<!\p{L})(?:[ée]rotiques?)(?!\p{L})|сексуальн\p{L}* сцен/iu,
-  /\bwear(?:s|ing)? nothing(?: at all)?,? (?:but|except) (?:an? |her |his )?(?:smile|heels|stockings|perfume|jewel\w*|necklace)\b/i,
+  /\bwear(?:s|ing)? nothing(?: at all)?,? (?:but|except) (?:an? |her |his )?(?:smile|heels|stockings|perfume|jewel\w*|necklace)\b|\bwear(?:s|ing)? nothing(?: at all)?(?=[\x20\t]*(?:[.!?]|$))/im,
   // Variações de grafia e flexões ausentes na lista original.
   /\b(n[a@]k[3e]d|n[4a]k3d|n[uvü]d[3e]s?|p[0o]rn[0o]?|s[3e]x (?:sc[3e]ne|tape)|nаked|nakеd|nакed|nudе)\b/i,
   /\b(pornô|nudez explícita|(?:femme|fille|dame|actrice|corps) nue?|(?:homme|garçon|corps) nus?|(?:femmes|filles|actrices) nues|(?:hommes|garçons) nus)(?![\wÀ-ÿ-])/i,

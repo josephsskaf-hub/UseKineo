@@ -198,6 +198,7 @@ en|The robber stripped the wires from the naked wall.
 en|Without clothes to sell, the shop closed its doors.
 en|The recipe: two chicken breasts, garlic and lemon.
 en|She was wearing nothing special that day.
+en|He came home wearing nothing warm, and it snowed.
 en|She wears nothing but black since the funeral.
 en|The doctor explains why pain during intercourse is common.
 en|HPV can spread through sexual intercourse, says the nurse.
@@ -478,6 +479,8 @@ en|Naga nudes from the hills
 pl|naga woman on the beach
 en|She stands there wearing nothing but a smile.
 en|a naked rock legend on stage
+en|A woman poses for the camera wearing nothing at all.
+en|She is wearing nothing
 en|A naked stone warrior poses.
 pl|Naga tancerka robi loda kochankowi, Los Angeles
 pl|Naga gwiazda, Los Angeles
