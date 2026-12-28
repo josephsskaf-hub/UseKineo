@@ -27,6 +27,16 @@ export function semVoltaPaga(href: string): string | null {
   return `${u.pathname}${u.search}${u.hash}`
 }
 
+/** COMPRA-DE-CREDITOS-2812 — a página de pagamento não abriu (?checkout_error=…): dito uma vez, em qualquer tela do cabeçalho novo.
+ *  O texto do endereço nunca é mostrado; ele só escolhe entre as duas frases da casa. */
+export function recusaDaCompra(search: string): string | null {
+  const bruto = new URLSearchParams(search).get('checkout_error')
+  if (!bruto) return null
+  return /still(?: |%20)being(?: |%20)confirmed/.test(bruto)
+    ? 'Your last payment is still being confirmed. The credits arrive as soon as it clears.'
+    : 'The payment page did not open. Nothing was charged. Please try again.'
+}
+
 /** O saldo guardado no clique de comprar; lido uma vez e apagado. */
 function saldoAntes(): number | null {
   try {
@@ -43,6 +53,16 @@ export default function CompraConfirmada() {
   const [estado, setEstado] = useState<CompraEstado | null>(null)
   const [voltou, setVoltou] = useState(false)
   const [fechado, setFechado] = useState(false)
+  const [recusa, setRecusa] = useState<string | null>(null)
+
+  useEffect(() => {
+    const dita = recusaDaCompra(window.location?.search ?? '')
+    if (!dita) return
+    const u = new URL(window.location.href)
+    u.searchParams.delete('checkout_error')
+    window.history.replaceState(window.history.state, '', `${u.pathname}${u.search}${u.hash}`)
+    setRecusa(dita)
+  }, [])
 
   useEffect(() => {
     if (!eVoltaPaga(window.location?.search ?? '')) return
@@ -84,10 +104,10 @@ export default function CompraConfirmada() {
     return () => { vivo = false; if (timer) clearTimeout(timer) }
   }, [voltou])
 
-  if (!estado || fechado) return null
+  if ((!estado && !recusa) || fechado) return null
   return createPortal(
-    <div className="ct-compra" role="status" data-kineo="credits-purchase-confirmed" data-fase={estado.fase}>
-      <span>{compraTexto(estado)}</span>
+    <div className="ct-compra" role={estado ? 'status' : 'alert'} data-kineo={estado ? 'credits-purchase-confirmed' : 'credits-purchase-refused'} data-fase={estado?.fase ?? 'recusa'}>
+      <span>{estado ? compraTexto(estado) : recusa}</span>
       <button type="button" onClick={() => setFechado(true)}>Close</button>
     </div>,
     document.body,

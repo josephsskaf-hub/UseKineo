@@ -146,7 +146,7 @@ export function recargaAssinanteDesiste(raw: unknown): string | null {
   for (const k of DESISTE_KEEP) { const v = u.searchParams.get(k); if (v && /^[\w-]{1,24}$/.test(v)) fica.set(k, v) }
   return `${u.pathname}${fica.toString() ? `?${fica.toString()}` : ''}`
 }
-const BACK_DROP = ['autoanalyze', 'studio', 'create_intent', 'resume', 'session_id', 'success', 'checkout_error', 'recarga', 'pack', 'topup']
+const BACK_DROP = ['autoanalyze', 'studio', 'create_intent', 'resume', 'session_id', 'success', 'checkout_error', 'recarga', 'pack', 'topup', 'code', 'email', 'token', 'invite', 'state'] // o endereço da volta vai para a página de pagamento: convite, código e e-mail ficam no site
 export function recargaAssinanteBack(raw: unknown, idea?: unknown): string {
   const fallback = '/studio'
   if (typeof raw !== 'string' || raw.length > 2000 || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return withIdea(fallback, idea)

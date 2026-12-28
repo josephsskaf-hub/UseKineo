@@ -44,6 +44,14 @@ ok(r('components/billing/SubscriberUpgradeNudge.tsx').includes("querySelector?.(
 const css = r('components/create/studio-panel.css')
 ok(/\.ct-buy-credits \{[^}]*color: var\(--rc-on-primary, var\(--on-accent, #0a0d0f\)\) !important/.test(css) && css.includes('.ct-buy-credits .kineo-bolt.kineo-bolt { color: currentColor !important; }'), 'letra e raio com o par de cor oficial, nos dois temas')
 ok(cc.includes('= saldoAntes()') && m.indexOf("setItem('kineo:saldo-antes-da-compra'") > 0 && m.indexOf("setItem('kineo:saldo-antes-da-compra'") < m.indexOf('window.location.href = `${recarga.go}'), 'crédito que entra antes da volta também é contado')
+{ // COMPRA-DE-CREDITOS-2812 — a recusa aparece, com frase da casa.
+  const pend = encodeURIComponent(encodeURIComponent('Your last payment is still being confirmed. The credits arrive as soon as it clears.'))
+  ok(C.recusaDaCompra('?checkout_error=' + pend)?.startsWith('Your last payment is still'), 'pagamento anterior pendente: a frase certa')
+  ok(C.recusaDaCompra('?checkout_error=Call+555-1234+now') === 'The payment page did not open. Nothing was charged. Please try again.', 'o texto do endereço nunca é mostrado')
+  ok(C.recusaDaCompra('?prompt=x') === null && C.recusaDaCompra('?checkout_error=') === null, 'sem recusa: nenhum aviso')
+  ok(cc.includes("u.searchParams.delete('checkout_error')") && cc.includes("role={estado ? 'status' : 'alert'}"), 'a recusa é dita uma vez e lida em voz alta')
+}
+for (const p of ['code', 'email', 'token', 'invite', 'state']) ok(!volta('/library?tab=clips&' + p + '=abc').includes(p + '='), `${p} não vai para a página de pagamento`)
 ok(!cc.includes('RECARGA_ASSINANTE_1111'), 'nenhuma quantidade fixa no aviso')
 ok(r('components/create/CreateNavConta.tsx').includes('<CompraConfirmada />'), 'o cabeçalho de todas as telas novas confirma a compra')
 const topo = r('components/fluxoA/Palco.tsx')

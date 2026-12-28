@@ -293,6 +293,10 @@ async function suite(S) {
     let ultima = a4
     for (let n = 3; n <= 9; n++) { L1.sessoes.set('cs_' + n, { ...L1.sessoes.get('cs_' + n), status: 'complete', payment_status: 'paid', url: null }); const nova = await compra(L1, 'credits=60&back=%2Fstudio'); if (nova === ultima || !nova.includes('checkout.stripe.test')) { ultima = 'repetiu'; break } ultima = nova }
     t(ultima !== 'repetiu', 'D31 nove compras iguais seguidas: nenhuma volta a uma sessão já paga')
+    t(L1.sessoes.size === 10, 'D31b nenhuma sessão aberta à toa no caminho')
+    L1.sessoes.set('cs_10', { ...L1.sessoes.get('cs_10'), status: 'complete', payment_status: 'unpaid', url: null })
+    const pend10 = await compra(L1, 'credits=60&back=%2Fstudio')
+    t(!pend10.includes('checkout.stripe.test') && L1.sessoes.size === 10, 'D31c depois de nove compras, a pendente ainda é vista')
     const L3 = loja(); await compra(L3, 'credits=60&back=%2Fstudio')
     L3.sessoes.set('cs_1', { ...L3.sessoes.get('cs_1'), status: 'complete', payment_status: 'unpaid', url: null })
     const pend = await compra(L3, 'credits=60&back=%2Fstudio')
@@ -470,7 +474,7 @@ const MUTANTS = [
   ['desistência perde a ideia', 'lib', "return pagina && pagina.split('?')[0] !== back.split('?')[0] ? pagina : back", 'return pagina ?? back'],
   ['botão e barra com a mesma chave', 'checkout', 'sku: RECARGA_ASSINANTE_SKU, kind, user_id: user.id,', 'sku: RECARGA_ASSINANTE_SKU, user_id: user.id,'],
   ['recompra cai na sessão paga', 'checkout', "if (agora.status === 'open' && agora.url) return agora", 'return atual'],
-  ['compra seguida cai na sessão paga', 'checkout', 'return stripe.checkout.sessions.create(sessionParams, { idempotencyKey: `${chave}:${Date.now()}` })', 'return atual'],
+  ['a corrente para na quinta', 'checkout', 'for (let i = 0; i < 40; i++) {', 'for (let i = 0; i < 5; i++) {'],
   ['cobra de novo com o anterior pendente', 'checkout', "if (agora.status === 'complete' && agora.payment_status === 'unpaid') throw new PagamentoPendente()", ''],
   ['desistência aceita fora', 'lib', "if (u.origin !== 'https://kineo.invalid' || u.pathname.startsWith('//') || /^", "if (/^"],
   ['rota perde a página', 'route', "if (desiste) checkout.searchParams.set('from', desiste)", ''],

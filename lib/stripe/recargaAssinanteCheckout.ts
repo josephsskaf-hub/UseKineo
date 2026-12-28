@@ -142,7 +142,8 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
   // de pagar recebe uma sessão nova; quem só voltou e clicou outra vez recebe a que ainda está aberta.
   async function abreSessao(chave: string): Promise<Stripe.Checkout.Session> {
     let atual = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey: chave })
-    for (let i = 0; i < 5; i++) {
+    // A corrente é sempre a mesma na janela: cada compra igual segue da anterior, e a pendente é vista em qualquer ponto.
+    for (let i = 0; i < 40; i++) {
       const guardada = (atual as { lastResponse?: { headers?: Record<string, string> } }).lastResponse?.headers?.['idempotent-replayed'] === 'true'
       if (!guardada) return atual
       const agora = await stripe.checkout.sessions.retrieve(atual.id)
@@ -150,7 +151,7 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
       if (agora.status === 'complete' && agora.payment_status === 'unpaid') throw new PagamentoPendente()
       atual = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey: `${chave}:${atual.id}` })
     }
-    return stripe.checkout.sessions.create(sessionParams, { idempotencyKey: `${chave}:${Date.now()}` })
+    throw new Error('Too many payments in a row')
   }
   let session: Stripe.Checkout.Session
   try {
