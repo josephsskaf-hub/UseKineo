@@ -14,21 +14,32 @@ export const MARCA_FORA_DA_CENA_TETO_MS = 4_000
 const DE_TERCEIRO = new Set(['work_or_title', 'third_party_character', 'third_party_brand', 'real_person'])
 /** O que vem logo depois do nome e diz que ali ele é a marca: o logotipo, a loja, o produto. */
 const COISA_DA_MARCA = /^['’]?s?\s+(?:logos?|stores?|shops?|signs?|billboards?|ads?|apps?|brand(?:ed)?|headquarters|phones?|smartphones?|laptops?|computers?|tablets?|watch(?:es)?|headphones|consoles?|kiosks?|cans?|bottles?|trucks?|vans?|box(?:es)?|bags?|packages?|cups?|t-?shirts?|shirts?|jerseys?|caps?|hoodies?|sneakers|shoes|cars?|badges?|labels?|posters?|gadgets?|devices?|products?|drivers?|couriers?|deliver(?:y|ies)|parcels?|lockers?|warehouses?|uniforms?|vests?|screens?|chargers?|earbuds|keyboards?|tv)\b/iu
-/** "the Amazon River", "Paris lights": o que vem depois diz que é lugar. */
-const LUGAR_DEPOIS = /^['’]?s?\s+(?:rivers?|rainforest|forests?|jungle|basin|valley|delta|sea|lake|bay|gulf|falls|mountains?|hills?|desert|islands?|coast|beach|city|skyline|lights|streets?|avenue|square|bridge|cathedral|rooftops?|airport|station)\b/iu
-const LUGARES = new Set('paris london rome florence venice milan vienna berlin munich madrid barcelona lisbon athens istanbul cairo alexandria jordan israel egypt morocco chad mali kenya china india japan tokyo kyoto seoul turkey greece hungary brazil rio santiago lima havana jamaica cuba georgia phoenix austin houston dallas denver memphis nashville orlando miami charlotte madison jackson lincoln washington brooklyn manhattan chicago boston seattle portland savannah sydney melbourne victoria wellington sofia dakota carolina virginia texas amazon danube nile ganges thames seine mississippi'.split(' '))
-/** Marcas que também são coisa comum. No começo da frase a maiúscula não diz nada: "Apple slices float" é fruta. */
-const TAMBEM_COISA = new Set('apple apples orange oranges blackberry blackberries shell shells dove doves puma pumas jaguar jaguars mustang mustangs beetle beetles caterpillar lotus tide corona galaxy nest ring target gap diesel polo domino delta mars sprite monster steam epic'.split(' '))
+/** O que vem junto do nome e só diz que ele é lugar: "Amazon River", "the Jordan Valley", "Lake Victoria". */
+const GEOGRAFIA = '(?:rivers?|rainforests?|rain forests?|forests?|jungles?|basins?|valleys?|deltas?|seas?|lakes?|bays?|gulfs?|falls|waterfalls?|mountains?|mount|hills?|peaks?|deserts?|islands?|coasts?|coastline|beach(?:es)?|shores?|banks?|plains?|canyons?|cit(?:y|ies)|town|village|county|state|province|region|countryside|skyline|streets?|avenue|boulevard|squares?|bridges?|cathedral|airport|station|harbou?r|port|peninsula|park|national|state|gorges?|cliffs?|creeks?|streams?|trails?|pass|range|highlands|wetlands|swamps?|reefs?|lagoons?|fjords?|glaciers?|volcanoe?s?)'
+/** E o que só diz que ele é fruta ou planta: "Apple Pie", "Orange Trees". */
+const COMIDA = '(?:slices?|pies?|trees?|orchards?|juices?|ciders?|jams?|tarts?|cakes?|crumbles?|blossoms?|seeds?|peels?|cores?|sauces?|groves?|leaves|bush(?:es)?)'
+/** Lista fechada: lugares que também são nome de marca, de carro ou de gente. Fora dela, só o lugar que a pessoa escreveu. */
+const LUGARES = new Set(`paris|london|rome|roma|florence|venice|milan|naples|turin|sicily|tuscany|vienna|berlin|munich|hamburg|dresden|geneva|zurich|madrid|barcelona|seville|toledo|cordoba|granada|valencia|malaga|ibiza|marbella|lisbon|porto|athens|sparta|olympia|delphi|istanbul|troy|cairo|alexandria|giza|sinai|petra|jericho|jerusalem|bethlehem|galilee|babylon|jordan|israel|egypt|morocco|sahara|chad|mali|kenya|kilimanjaro|china|india|japan|tokyo|kyoto|osaka|seoul|shanghai|beijing|hong kong|singapore|bali|java|fiji|everest|himalaya|himalayas|nepal|tibet|turkey|greece|hungary|poland|ireland|iceland|norway|sweden|denmark|finland|oslo|stockholm|copenhagen|amsterdam|brussels|prague|budapest|warsaw|dublin|edinburgh|oxford|cambridge|bristol|york|windsor|lancaster|brazil|rio|rio de janeiro|bahia|ipanema|amazon|amazonia|amazonas|santiago|lima|cusco|quito|bogota|cartagena|patagonia|andes|havana|cuba|jamaica|barbados|bermuda|bahamas|georgia|phoenix|tucson|sedona|austin|houston|dallas|denver|aspen|telluride|durango|memphis|nashville|orlando|miami|malibu|monterey|sonoma|sierra|sierra nevada|yukon|tahoe|tacoma|charlotte|madison|jackson|lincoln|washington|hudson|brooklyn|manhattan|harlem|broadway|new york|los angeles|san francisco|san diego|las vegas|vegas|santa fe|santa monica|santa barbara|hollywood|chicago|boston|cleveland|detroit|philadelphia|seattle|portland|savannah|sydney|melbourne|victoria|wellington|sofia|dakota|carolina|virginia|texas|montana|nevada|colorado|columbia|delaware|missouri|mississippi|ohio|oregon|alaska|hawaii|maui|kona|niagara|danube|nile|ganges|rhine|thames|seine|volga|avon|alps|atlas|pyrenees|vesuvius|etna|capri|como|monaco|cognac|bordeaux|burgundy|champagne|normandy|provence|nice|lourdes|cannes`.split('|'))
+/** Marcas que também são fruta ou outra coisa comum. No começo da frase a maiúscula não diz nada: "Apple slices float" é fruta. */
+const TAMBEM_COISA = new Set('apple apples orange oranges blackberry blackberries raspberry raspberries mango mangoes mangos peach peaches kiwi kiwis cherry cherries olive olives shell shells dove doves puma pumas jaguar jaguars mustang mustangs beetle beetles caterpillar lotus tide corona galaxy nest ring target gap diesel polo domino delta mars sprite monster steam epic'.split(' '))
 const escapa = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), limpo = (t: unknown): string => String(t ?? '').replace(/\s+/g, ' ').trim()
 const onde = (nome: string, flags: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])${escapa(nome)}(?![\\p{L}\\p{N}])`, flags)
-/** O nome, em todas as vezes em que aparece no texto, é fruta, rio, cidade ou outra coisa comum? Uma vez como marca basta para não ser. */
-export function nomeComum2812(nome: string, texto: string): boolean {
-  const chave = limpo(nome).toLowerCase(); let vezes = 0
-  for (const m of texto.matchAll(onde(nome, 'giu'))) {
+const JUNTO = new RegExp(`(?:\\s+(?:${GEOGRAFIA}|${COMIDA}))+$`, 'iu'), ANTES = new RegExp(`^(?:(?:the|upper|lower|old|downtown|north(?:ern)?|south(?:ern)?|east(?:ern)?|west(?:ern)?|${GEOGRAFIA})\\s+)+`, 'iu')
+/** O nome sem o que só diz que é lugar ou comida, e sem as palavras comuns do fim: "the Amazon River" → "Amazon", "Apple slices" → "Apple". */
+const miolo = (nome: string): string => { const n = limpo(nome).replace(/(?:\s+\p{Ll}[\p{L}'’-]*)+$/u, ''), m = n.replace(JUNTO, '').replace(ANTES, ''); return m || n }
+/** É lugar que a PESSOA escreveu? Está na lista, vem com palavra de lugar ("Willow River") ou ela o usou como lugar ("walks through Hershey"), escrito do mesmo jeito. */
+function lugarDaPessoa(nome: string, daPessoa: string): boolean {
+  const n = limpo(nome), m = miolo(n), t = limpo(daPessoa); if (!t || !m || m === m.toLowerCase() || !onde(m, 'u').test(t)) return false
+  return LUGARES.has(m.toLowerCase()) || new RegExp(`(?<![\\p{L}\\p{N}])(?:${escapa(m)}\\s+${GEOGRAFIA}|${GEOGRAFIA}\\s+(?:of\\s+)?${escapa(m)})(?![\\p{L}\\p{N}])`, 'iu').test(t) || new RegExp(`(?<![\\p{L}])(?:in|into|through|across|around|near|from|toward|towards|outside|along|over|above|leaves|leaving|reaches|reaching|visits?|visiting)\\s+(?:the\\s+)?${escapa(m)}(?![\\p{L}\\p{N}])`, 'u').test(t)
+}
+/** O nome, em todas as vezes em que aparece no texto, é fruta, rio, cidade ou outra coisa comum? Uma vez como marca (o logotipo, a loja, o produto) basta para não ser. `daPessoa` = o que ela escreveu, ideia e roteiro. */
+export function nomeComum2812(nome: string, texto: string, daPessoa = ''): boolean {
+  const cerne = miolo(nome), chave = cerne.toLowerCase(), lugar = LUGARES.has(chave) || lugarDaPessoa(nome, daPessoa); let vezes = 0
+  for (const m of texto.matchAll(onde(cerne, 'giu'))) {
     vezes++; const antes = texto.slice(0, m.index), depois = texto.slice((m.index ?? 0) + m[0].length)
     if (COISA_DA_MARCA.test(depois)) return false
-    if (LUGARES.has(chave) || LUGAR_DEPOIS.test(depois) || m[0] === m[0].toLowerCase()) continue
-    if (!(TAMBEM_COISA.has(chave) && /(?:^|[.!?:;]\s*)["“'«(]?$/u.test(antes))) return false
+    if (lugar || m[0] === m[0].toLowerCase()) continue
+    if (!(TAMBEM_COISA.has(chave) && (/(?:^|[.!?:;]\s*)["“'«(]?$/u.test(antes) || new RegExp(`^\\s+${COMIDA}(?![\\p{L}])`, 'iu').test(depois)))) return false
   }
   return vezes > 0
 }
@@ -50,7 +61,7 @@ const perguntar = async (textos: readonly string[], pedido: string | null | unde
   return r.ok ? r.valor : null
 }
 /** Os nomes de terceiros de cada texto, na ordem. `deSempre` = o texto do escritor de sempre da mesma cena: o nome que ele já trazia, escrito igual, não conta. null = não deu para conferir. Nunca lança. */
-export async function nomesDeTerceiro2812(itens: ReadonlyArray<{ texto: string; deSempre?: string }>, o: { pedido?: string | null; tetoMs?: number; perguntar?: typeof perguntar } = {}): Promise<string[][] | null> {
+export async function nomesDeTerceiro2812(itens: ReadonlyArray<{ texto: string; deSempre?: string }>, o: { pedido?: string | null; /** tudo o que a pessoa escreveu, ideia e roteiro: o lugar citado ali nunca derruba uma cena */ daPessoa?: string; tetoMs?: number; perguntar?: typeof perguntar } = {}): Promise<string[][] | null> {
   if (!itens.length) return []
   let relogio: ReturnType<typeof setTimeout> | null = null
   try {
@@ -60,7 +71,7 @@ export async function nomesDeTerceiro2812(itens: ReadonlyArray<{ texto: string; 
     const saida = textos.map(() => new Set<string>())
     for (const x of achados) {
       const i = Number(x?.plano) - 1, dito = limpo(x?.nome); if (!saida[i] || dito.length < 2 || !DE_TERCEIRO.has(String(x?.tipo))) continue
-      const nome = onde(dito, 'iu').exec(textos[i])?.[0]; if (!nome || onde(nome, 'u').test(limpo(itens[i].deSempre)) || nomeComum2812(nome, textos[i])) continue
+      const nome = onde(dito, 'iu').exec(textos[i])?.[0]; if (!nome || onde(nome, 'u').test(limpo(itens[i].deSempre)) || nomeComum2812(nome, textos[i], o.daPessoa)) continue
       saida[i].add(nome)
     }
     return saida.map((s) => [...s])
