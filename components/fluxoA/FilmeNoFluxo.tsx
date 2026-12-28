@@ -7,7 +7,8 @@ import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFl
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
 import { useFilmAdvanced } from '@/components/create/FilmAdvancedSettings'
-import GoogleNoTopo from '@/components/create/GoogleNoTopo'
+import GoogleNoTopo, { destinoDoGoogleNoTopo } from '@/components/create/GoogleNoTopo'
+import { pendingHomeFilm, tagGuestEditor } from '@/lib/create/publicEditor'
 import { ATIVACAO_EVENTO_AVANCADO, ATIVACAO_EVENTO_CHIP, ATIVACAO_EVENTO_ORIGEM, chipsDoFilme, type OrigemDoTexto } from '@/components/create/CaixaNovaDoFilme'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { CREATE_EVENTS, FILM_IDEA_MAX_CHARS } from '@/lib/create/tabs'
@@ -57,6 +58,21 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const cena = cenaPorId(cenaId) ?? CENAS[0]
   const temTexto = c.texto.trim().length > 0
   const [falta, setFalta] = useState(false)
+  const [erroLogin, setErroLogin] = useState(false)
+  function entrar(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (!temTexto || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    try {
+      // O mesmo vínculo da home exige que a conta tenha concluído este login.
+      const salvo = c.signupFilmDraft?.()
+      if (!salvo) throw new Error()
+      const redirect = destinoDoGoogleNoTopo({ ...c, signupFilmDraft: () => ({ ...salvo, fromHome: true }) }, localStorage)
+      const id = new URLSearchParams(redirect.split('?')[1]).get('draft')
+      if (!id || !pendingHomeFilm(id)) throw new Error()
+      tagGuestEditor('film', id)
+      window.location.assign('/login?' + new URLSearchParams({ redirect }))
+    } catch { setErroLogin(true) }
+  }
   /** A ideia pronta que a pessoa escolheu: o filme dela abre o roteiro, até outra cena ou um texto novo. */
   const [pronta, setPronta] = useState<string | null>(() => prontaDoTexto(c.texto))
   /** O texto nasceu da ideia desta cena: ela abre o roteiro. Texto da pessoa segue com o exemplo. */
@@ -95,6 +111,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   useEffect(() => {
     const deFora = c.texto !== textoVisto.current && c.texto !== ultimoTexto.current
     textoVisto.current = c.texto
+    setErroLogin(false)
     if (deFora && c.texto.trim()) setEtapa('script')
     // A carta da frente é a cena da ideia escolhida, venha ela daqui ou de fora. Editar a ideia mantém a cena.
     const nossa = cenaDoTexto(c.texto), outra = prontaDoTexto(c.texto)
@@ -224,7 +241,10 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
             : <button key={o.key} type="button" className="cx-opcao cx-opcao-larga" disabled data-studio-engine-paused={o.key}>{o.nome}<small>{t(o.aviso)}</small></button>)}
       </div>
       {c.motoresEstado === 'lendo' && <p className="cx-nota-menu" role="status">{t('Checking available engines…')}</p>}
-      {c.motoresEstado === 'falhou' && !c.motores?.length && <p className="cx-nota-menu" role="status">{t('Only Standard is available right now.')}</p>}
+      {c.motoresEstado === 'falhou' && !c.motores?.length && <>
+        <p className="cx-nota-menu" role="status">{t('Only Standard is available right now.')}</p>
+        {!c.visitor && <button type="button" className="cx-opcao" onClick={c.abrirMotores}>{t('Retry')}</button>}
+      </>}
       {c.motor === 'hollywood' && kling4AoVivo(c.kling4) && <p className="cx-nota-menu" data-kling4-film-limits="">{t(KLING4_PAID_COPY.limits)}</p>}
     </div> }]
   const ajustes: Ajuste[] = modoGratis ? [...seletorDeVoz, ...seletorDeEstilo] : [
@@ -255,6 +275,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 
   const avisos = <>
+    {erroLogin && <p className="fa-aviso" role="alert">{t(c.texto.length > c.limiteMax ? 'Shorten the outline to fit the editor.' : 'Your browser could not save this draft. Allow session storage and try again.')}</p>}
     {longe && <p className="fa-suave" aria-live="polite">{c.texto.trim().length} / {c.limiteMax}</p>}
     {c.aviso && <p className={'fa-aviso' + (c.aviso === t(MESMA_IDEIA_AVISO) ? ' fa-aviso-calmo' : '')} role="alert">{c.aviso}</p>}
     {c.dica && <p className="fa-suave" role="status" data-roteiro-dica="">{c.dica}</p>}
@@ -270,6 +291,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{confianca.map(f => <li key={f}>{t(f)}</li>)}</ul>
   </>
   const rotulo = t(gratis ? 'First film free' : c.checkingAccount ? 'Checking credits…' : 'Generate video')
+  const protegerTexto = temTexto && !c.proximo?.intacto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)
   const ideiasProntas = IDEIAS_DE_FILME.map((i, n) => ({ id: i.id, texto: t(i.frase), filme: i.id, dados: { 'data-cx-ideia': i.id }, usar: () => usarIdeia(i.id, i.frase, n + 1) }))
 
   // A linha só diz um número quando o botão diz o dele. Sem preço no botão (outra duração escrita no texto, palavra por palavra) ou com a foto de uma pessoa, ela fica no que é certo: o texto está salvo.
@@ -285,7 +307,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     const cartas = cartasDoStudio({ frases, cenas, primeira: abre, deitada, vazio: t('Your story starts here.'), quem: t(voz === 'Narrator' ? 'Narrator' : 'Character speaking') })
     return <Palco tela="studio" luz={LUZ_DO_STUDIO} fundo={<Fundo filme={filmeDaCena(cenas[0], celular)} apagado />}
       dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
-      <Topo produto="film" passo="Idea" visitante={c.visitor} compra={{ ideia: c.texto }} />
+      <Topo produto="film" passo="Idea" visitante={c.visitor} aoEntrar={entrar} compra={{ ideia: c.texto }} />
       <Cartas key={(desenho ? 'desenho' : 'filme') + (abre?.imagem ?? abre?.video ?? cenas[0].nome)} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t('Example images. Your film gets its own.')} aoTocar={abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined : i => { if (cenas[i]) abrirCena(cenas[i].nome) }} />
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {trocarEstilo && <TiposDeFilme look={estilo} escolher={trocarEstilo} />}
@@ -306,16 +328,16 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         {linhaDaOferta}
         <div className="fa-acoes"><GoogleNoTopo c={c} /></div>
         {antesDeGerar}
-        {!c.visitor && <HistoriasDaPessoa guarda={temTexto && !c.proximo?.intacto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)} />}
+        {!c.visitor && <HistoriasDaPessoa guarda={protegerTexto} />}
         {!c.visitor && <LugarDoAviso />}
       </section>
-      {ideias && <Ideias fechar={() => setIdeias(false)} cartas={[...ideiasProntas, ...CENAS.map(x => ({ id: 'cena-' + x.nome, texto: t(x.frase), imagem: capaZero(x.nome, true), dados: { 'data-cx-exemplo': x.nome }, usar: () => usarCena(x.nome, x.frase) }))]} />}
+      {ideias && <Ideias protegerTexto={protegerTexto} fechar={() => setIdeias(false)} cartas={[...ideiasProntas, ...CENAS.map(x => ({ id: 'cena-' + x.nome, texto: t(x.frase), imagem: capaZero(x.nome, true), dados: { 'data-cx-exemplo': x.nome }, usar: () => usarCena(x.nome, x.frase) }))]} />}
     </Palco>
   }
 
   return <Palco tela={etapa} luz={luzDaCena(cena.nome)} fundo={<Fundo filme={filmeDaCena(cena, celular)} apagado={roteiro} />}
     dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
-    <Topo produto="film" passo={roteiro ? 'Script' : 'Idea'} voltar={{ Idea: voltarAIdeia }} visitante={c.visitor} compra={{ ideia: c.texto }} />
+    <Topo produto="film" passo={roteiro ? 'Script' : 'Idea'} voltar={{ Idea: voltarAIdeia }} visitante={c.visitor} aoEntrar={entrar} compra={{ ideia: c.texto }} />
     {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [...(daCena && !pronta ? [] : [cena]), ...CENAS.filter(x => x !== cena)], primeira)} legenda={t('Example images. Your film gets its own.')} />}
     <section className="fa-coluna" aria-labelledby="fa-titulo">
       <h1 id="fa-titulo" className={roteiro ? 'fa-leitor' : 'fa-pergunta'}>{t(roteiro ? 'Your script' : titulo)}</h1>
@@ -346,6 +368,6 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         <img src={miniZero(x.nome)} alt="" />
       </button>)}
     </nav>}
-    {ideias && <Ideias fechar={() => setIdeias(false)} cartas={ideiasProntas} />}
+    {ideias && <Ideias protegerTexto={protegerTexto} fechar={() => setIdeias(false)} cartas={ideiasProntas} />}
   </Palco>
 }

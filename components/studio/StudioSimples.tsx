@@ -384,6 +384,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (trocou) {
       // Trocou a conta: nada do que estava na caixa passa para a nova. O rascunho de quem saiu fica guardado no nome dela.
       homeIdeaActor.current = undefined
+      restoredDraft.current = undefined
+      setHd1080Escolhido(false)
       homeIdea.current = false
       teveTexto.current = false; typedInEditor.current = false
       setTexto('')
@@ -401,7 +403,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const draftId = entry.visitor && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
       ? homeFilmDraftFromPath('/create/film' + window.location.search) ?? entry.draftId
       : entry.draftId
-    if (draftId && actor === undefined) return
+    if (draftId && (actor === undefined || (!entry.visitor && !actor))) return
     if (draftId && entry.visitor && (actor !== null || typedInEditor.current)) return
     // Back may reopen the same signup URL. The owner's newer edits win for that exact return.
     const checkoutParam = CHECKOUT_EDITOR_RETURN_1112 && typeof window !== 'undefined' ? new URLSearchParams(window.location?.search).get('checkout_return') : null
@@ -413,10 +415,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && draftId && draftId === restoredDraft.current) return
     // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa tinha na caixa, com os ajustes dela. Texto vindo da home ou de Cartoons entra sozinho.
-    const daAba = !libraryReturn && !draftId && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
-      ? ideiaDaAba(actor, ideiaInicial) : null
+    const daAba = !libraryReturn && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
+      ? ideiaDaAba(actor, ideiaInicial, draftId) : null
     const comAjustes = daAba?.tela === 'film' && validEditorFilmDraft(daAba.ajustes as GuestFilmDraft) && (daAba.ajustes as GuestFilmDraft).text === daAba.texto ? daAba.ajustes as GuestFilmDraft : null
-    if (daAba) homeIdeaActor.current = actor
+    if (daAba) { homeIdeaActor.current = actor; restoredDraft.current = daAba.retomada }
     const guardado = actor ? proximoDaAba(actor) : null
     if (guardado && actor) proximoVisto.current = { dono: actor, id: guardado.proximo.filme.id }
     // O texto que volta é exatamente o que estava ligado ao episódio: a etiqueta e o filme de origem voltam com ele.
@@ -448,7 +450,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (caixaVazia && actor && !checkoutId) setCaixaLivre(actor)
       return
     }
-    restoredDraft.current = draftId
+    restoredDraft.current = draftId ?? daAba?.retomada
     if (saved.homeHandoff || libraryReturn) homeIdeaActor.current = actor
     setAviso(saved.duration > MAX_NEW_FILM_SECONDS ? 'New films are available up to 60 s. Review the duration before generating.' : entry.adjustment || null)
     // Quem não mexeu na duração volta do cadastro com a do link, para o saldo da conta decidir como na chegada.
@@ -479,6 +481,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
   }, [entry?.draftId, actor])
 
+  // Enquanto a conta carrega, o rascunho mantém a escolha. O pedido continua exigindo HD disponível.
+  const hdNoRascunho = hd1080Ligado || (checkingAccount && hd1080Escolhido)
   const agora = useRef({ texto, voiceMode, ajustes: { duracao, formato, lingua, motor: escolhido, estilo: styleChoice, origem } })
   agora.current = { texto, voiceMode, ajustes: { duracao, formato, lingua, motor: escolhido, estilo: styleChoice, origem } }
   /** Os ajustes do filme anterior, como o botão Next episode. O que o endereço pediu e o que a pessoa já mudou ficam. */
@@ -513,7 +517,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       homeIdeaActor.current = caixaLivre
       proximoVisto.current = { dono: caixaLivre, id: p.filme.id }
       proximoPedido.current = false
-      ajustarAoFilme(p)
+      const anterior = mostrado?.proximo
+      const mesmo = anterior && anterior.filme.id === p.filme.id && anterior.numero === p.numero && anterior.texto === p.texto
+      if (mesmo && mostrado?.hd1080 && !touched.current) setHd1080Escolhido(true)
+      ajustarAoFilme(mesmo ? { ...p, ajustes: { ...p.ajustes, seconds: anterior.ajustes.seconds, look: anterior.ajustes.look } } : p)
       setOrigem({ episodioDe: p.filme.id })
       setSugestao({ dono: caixaLivre, p })
       setTexto(p.texto)
@@ -524,12 +531,17 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   // O texto deixou de ser o nosso (limpou, apagou, colou ou escolheu outra ideia): a etiqueta sai e os ajustes voltam ao que eram.
   useEffect(() => {
     if (!sugestao || !proximo) return
-    if (aindaEhOProximo(texto, proximo.texto)) { guardarProximoDaAba(sugestao.dono, proximo, texto, proximoPedido.current); return }
+    if (aindaEhOProximo(texto, proximo.texto)) {
+      // A sugestão intacta fica só no episódio desta conta, nunca na caixa compartilhada com a home.
+      const ajustes = { ...proximo.ajustes, seconds: duracao, look: selectedLook ?? proximo.ajustes.look }
+      guardarProximoDaAba(sugestao.dono, { ...proximo, ajustes }, texto, proximoPedido.current, hdNoRascunho)
+      return
+    }
     voltarAjustes()
     guardarProximoDaAba(sugestao.dono, proximo, '', true)
     void trackEvent(PROXIMO_EVENTOS.limpou, { video_id: proximo.filme.id, how: limpou.current ? 'button' : texto.trim() ? 'replaced' : 'erased' })
     limpou.current = false
-  }, [texto, sugestao, deOutraConta])
+  }, [texto, sugestao, deOutraConta, duracao, selectedLook, hdNoRascunho])
 
   const teveTexto = useRef(false)
   useEffect(() => {
@@ -537,10 +549,12 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (actor && texto.trim() && texto !== ideiaInicial && homeIdeaActor.current === undefined) homeIdeaActor.current = actor // o texto é de quem o escreveu
     if (texto.trim()) teveTexto.current = true
     if (!entry || actor === undefined || !teveTexto.current) return
-    const { origem: _origem, sugerida: _sugerida, ...ajustes } = signupFilmDraft().draft
+    const retomada = !entry.visitor && actor && !ideiaInicial && (!entry.draftId || restoredDraft.current === entry.draftId) ? restoredDraft.current : undefined
+    const { draft } = signupFilmDraft()
+    const { origem: _origem, sugerida: _sugerida, ...ajustes } = draft
     // O nosso texto sem mudança não vira ideia dela: não aparece em Cartoons nem na home. Depois de pedido, sim, para voltar dos planos com ele.
-    guardarIdeiaDaAba(actor, { tela: 'film', texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base: ideiaInicial, ajustes })
-  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, beforeDialogue])
+    guardarIdeiaDaAba(actor, { tela: 'film', texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base: ideiaInicial, ajustes: retomada ? draft : ajustes, retomada })
+  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, beforeDialogue, hdNoRascunho])
 
   useEffect(() => {
     if (!entry || entry.visitor || !actor) return
@@ -553,7 +567,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (toPricing && !texto.trim()) return
       const checkoutId = toPricing ? crypto.randomUUID() : undefined
       const saved = leaveFilmForLibrary(actor, {
-        text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato,
+        text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
         language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
         dialogue: dialoguePreset && beforeDialogue ? {
           look: beforeDialogue.style?.chosen, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
@@ -572,7 +586,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     document.addEventListener('click', save, true)
     return () => document.removeEventListener('click', save, true)
-  }, [entry, actor, texto, camera, selectedLook, motor, duracao, formato, lingua, palavraPorPalavra, dialoguePreset, beforeDialogue])
+  }, [entry, actor, texto, camera, selectedLook, motor, duracao, formato, lingua, palavraPorPalavra, dialoguePreset, beforeDialogue, hdNoRascunho])
 
   const maisOpcoes = useMemo(() => {
     const q = new URLSearchParams({ avancado: '1', engine: motor, intent_campaign: campanha })
@@ -601,7 +615,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const draft: GuestFilmDraft = {
       text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, engine: motor,
       duration: duracao, aspect: formato, language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
-      ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}), ...(hd1080Ligado ? { hd1080: true as const } : {}),
+      ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}), ...(hdNoRascunho ? { hd1080: true as const } : {}),
       dialogue: dialoguePreset && beforeDialogue ? {
         look: beforeDialogue.style?.chosen ?? entry?.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
         aspect: beforeDialogue.aspect, language: beforeDialogue.language,
@@ -806,11 +820,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
   if (moldura) {
     const escrever = (v: string) => { if (!v.trim()) esquecerParte2(actor, texto); if (dica !== 'medir') setDica(null); typedInEditor.current = true; setTexto(v); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
-    // KINEO-MOTOR-OPCIONAL-1011 — abrir a linha lê as flags uma vez; falhou = só o padrão (falha fechada, como o picker do Studio).
+    // KINEO-MOTOR-OPCIONAL-1011 — depois de uma falha, reabrir tenta de novo. Até a resposta, só o padrão.
     const abrirMotores = () => {
       if (entry?.visitor) { setMotoresEstado('falhou'); return }
       if (!kling4AoVivo(kling4)) void checkKling()
-      if (motoresEstado !== 'fechado') return
+      if (motoresEstado !== 'fechado' && motoresEstado !== 'falhou') return
       setMotoresEstado('lendo')
       void fetch('/api/me/credits', { cache: 'no-store', credentials: 'same-origin' })
         .then((r) => (r.ok ? r.json() : null))
