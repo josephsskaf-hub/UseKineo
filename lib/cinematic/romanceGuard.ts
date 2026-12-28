@@ -30,7 +30,7 @@ export type RomanceCast = 'man_woman' | 'two_men' | 'two_women'
 
 export interface RomanceAdulto {
   ativo: boolean
-  /** ADULTOS-NA-CENA-2812 — ninguém pediu criança: a que um escritor nosso inventar não entra. Ausente = as regras de antes, letra por letra. */
+  /** ADULTOS-NA-CENA-2812 — a pessoa não escreveu nenhum menor: a peça age. Ausente = as regras de sempre, letra por letra. */
   semCrianca?: boolean
   /** Por que (telemetria e ensaio de $0). */
   motivo: string
@@ -86,32 +86,6 @@ export function decidirRomanceAdulto(pedido: string | null | undefined): Romance
 
 // (b) palavras de idade jovem → adulto. Ordem importa: a frase específica antes da palavra solta.
 type Troca = [RegExp, string]
-// ADULTOS-NA-CENA-2812 — a idade escrita vem antes de tudo: "a seven-year-old girl" não pode virar "a seven-year-old woman". Dezoito ou mais fica. Bebê e criança pequena também contam, e o carrinho e o berço saem com eles
-const MENOS_DE_18 = '(?<!\\d)(?<!(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[-\\s])(?:1[0-7]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)', SEPARA = '(?:\\s*[-–]\\s*|\\s+)', ANOS = `(?:${MENOS_DE_18}(?:${SEPARA}and${SEPARA}a${SEPARA}half)?${SEPARA}(?:years?|yrs?)|(?:\\d{1,3}|[a-z]+)${SEPARA}(?:months?|weeks?|days?))${SEPARA}olds?`
-/** O que pode ter dez anos sem ser gente: a garrafa, a casa, o cachorro. */
-const COISA_COM_IDADE = '(?!\\s+(?:\\w+\\s+)?(?:wine|whisk(?:e?y)|rum|cheese|bottle|vintage|car|truck|van|bike|bicycle|motorcycle|scooter|boat|ship|train|house|home|cottage|building|bridge|church|castle|tree|oak|vine|plant|garden|photo|photograph|picture|painting|letter|book|diary|album|ring|watch|clock|guitar|piano|violin|record|song|restaurant|bar|café|cafe|shop|tradition|company|business|friendship|relationship|marriage|promise|dog|cat|horse|pony|puppy|kitten|bird|parrot|dress|coat|jacket|sweater|scarf|hat|table|chair|sofa|bench|lamp|phone|camera|radio)s?\\b)'
-const TROCAS_DE_IDADE: Troca[] = [
-  // o carrinho e o berço trazem o bebê com eles, mesmo sem a palavra
-  [/\s+(?:in|inside|from|on) (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|crib|cradle|bassinet|playpen|high ?chair|baby carriage|baby carrier)\b/gi, ''],
-  [/\bpushes (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|baby carriage)\b/gi, 'walks'], [/\bpushing (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|baby carriage)\b/gi, 'walking'], [/\bpush (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|baby carriage)\b/gi, 'walk'],
-  [/\bbaby bump\b/gi, 'belly'], [/\bbaby shower\b/gi, 'party'], [/\bbaby (?:stroller|carriage|carrier|crib|cot)s?\b/gi, 'bench'], [/\b(?:strollers?|prams?|pushchairs?|playpens?|bassinets?)\b/gi, 'bench'],
-  // "a boy, about eight," e "young lovers, barely fifteen,": a idade sem "years old"
-  [new RegExp(`\\b((?:boy|girl|child|kid|toddler|teen|teenager|student|lover|man|woman|one)s?|children|couple|people|men|women),\\s*(?:(?:barely|about|around|maybe|perhaps|only|just|nearly|almost|aged?)\\s+)?${MENOS_DE_18}\\s*(?=,)`, 'gi'), '$1'],
-  [/\b(?:high[- ]school|middle[- ]school|teen|teenage|childhood) (sweethearts?|lovers?|couple)\b/gi, 'longtime $1'], [/\b(?:high|middle|elementary|primary)[- ]school(?:ers| students| kids| children)\b/gi, 'adults'], [/\b(?:high|middle|elementary|primary)[- ]school(?:er| student| kid| child)\b/gi, 'adult'],
-  [/\bschool[- ](?:girl)s\b/gi, 'women'], [/\bschool[- ]girl\b/gi, 'woman in her early thirties'], [/\bschool[- ]boys\b/gi, 'men'], [/\bschool[- ]boy\b/gi, 'man in his early thirties'],
-  [/\bunder-?age\b/gi, 'adult'], [/\b(?:little ones|youths|lads and lasses|pupils|kindergart[ne]+rs)\b/gi, 'adults'], [/\b(?:kindergart[ne]+r|lad|lass)\b/gi, 'adult'],
-  [new RegExp(`\\b${ANOS}s\\b`, 'gi'), 'adults'], [new RegExp(`\\b(his|her|their|our|my|your)\\s+${ANOS}(?:\\s+(?:\\w+\\s+)?(?:child|kid|toddler|baby|infant|boy|girl|son|daughter))?\\b${COISA_COM_IDADE}`, 'gi'), '$1 friend'],
-  [new RegExp(`\\b(a|an|the)\\s+(?:(?:little|small|young|tiny)\\s+)?${ANOS}\\s+(?:\\w+\\s+)?(?:boy|schoolboy|son)\\b`, 'gi'), '$1 man in his early thirties'],
-  [new RegExp(`\\b(a|an|the)\\s+(?:(?:little|small|young|tiny)\\s+)?${ANOS}\\s+(?:\\w+\\s+)?(?:girl|schoolgirl|daughter)\\b`, 'gi'), '$1 woman in her early thirties'],
-  [new RegExp(`\\b(a|an|the)\\s+(?:(?:little|small|young|tiny)\\s+)?${ANOS}(?:\\s+(?:child|kid|toddler|baby|infant))?\\b${COISA_COM_IDADE}`, 'gi'), '$1 adult'],
-  [new RegExp(`,?\\s*\\b(?:aged?|age of|about|around)?\\s*${MENOS_DE_18}(?:\\s+(?:years?|yrs?|months?)\\s+(?:old|of age))\\b`, 'gi'), ''],
-  [new RegExp(`,?\\s*\\baged?\\s+${MENOS_DE_18}\\b`, 'gi'), ''],
-  [new RegExp(`\\b${ANOS}\\b${COISA_COM_IDADE}`, 'gi'), 'adult'],
-  [/\b(a|an|the) (?:little|small|tiny|sleeping|smiling|laughing) (?:boy|girl|child|kid|baby|toddler|infant)\b/gi, '$1 adult'],
-  [/\b(?:toddlers|babies|infants|newborns|preschoolers|preteens|tweens|schoolchildren|schoolkids|adolescents|youngsters)\b/gi, 'adults'],
-  [/\b(?:newborn baby|baby (?:boy|girl)|toddler|baby|infant|newborn|preschooler|preteen|pre-teen|tween|schoolchild|schoolkid|adolescent|youngster)\b(?!['’]?s?[ -](?:breath|blue|pink|grand|steps?|powder|carrots?|doll|bottle|monitor))/gi, 'adult'],
-  [/(?<![\p{L}])(?:bebês?|bebés?|neném|nenéns|recém-nascid[oa]s?|menininh[oa]s?|criancinhas?|niñit[oa]s?|bébés?|enfants?|mädchen|bambin[oaie]|ребёнок|ребенок|дети|малыш|мальчик|девочка)(?![\p{L}])/giu, 'adulto'],
-]
 const TROCAS_ADULTO: Troca[] = [
   [/\b(young|teenage|teen) (couple|lovers|pair)\b/gi, 'adult $2'],
   [/\b(a|an|the) (?:young|teenage|teen) (?:man|boy|guy)\b/gi, '$1 man in his early thirties'],
@@ -142,11 +116,8 @@ const maiuscula = (orig: string, novo: string) => (/^\p{Lu}/u.test(orig) && novo
 
 /** (b) Troca idade jovem por adulto. Puro; texto sem nenhuma dessas palavras volta idêntico. */
 export function adultizarTexto(texto: string): string {
-  return comTrocas(texto, TROCAS_ADULTO)
-}
-function comTrocas(texto: string, trocas: readonly Troca[]): string {
   let out = texto || ''
-  for (const [re, para] of trocas) {
+  for (const [re, para] of TROCAS_ADULTO) {
     out = out.replace(re, (...args: unknown[]) => {
       const m = String(args[0])
       const grupos = args.slice(1).filter((g) => typeof g === 'string' || g === undefined) as Array<string | undefined>
@@ -167,7 +138,7 @@ const PAR_GENERICO_RE = /\b(?:the )?two (?:adult |attractive |young |clearly adu
 export function aplicarRomanceAdulto(prompt: string, r: RomanceAdulto): string {
   if (!r.ativo) return prompt
   // o próprio sufixo diz "no children, no teenagers": a troca de idade não pode reescrevê-lo numa 2ª passada
-  let p = (prompt || '').split(ROMANCE_ADULT_SUFFIX).map((x) => (r.semCrianca ? cenaDeAdultos2812(x, r) : adultizarTexto(x))).join(ROMANCE_ADULT_SUFFIX)
+  let p = (prompt || '').split(ROMANCE_ADULT_SUFFIX).map(adultizarTexto).join(ROMANCE_ADULT_SUFFIX)
   p = p.replace(PAR_GENERICO_RE, (m) => maiuscula(m, r.parFrase))
   const elenco = `Cast: ${r.elencoFrase}.`
   if (!p.includes(elenco)) p = `${elenco} ${p}`
@@ -185,41 +156,66 @@ export function negativoRomanceAdulto(negativo: string): string {
 
 /** ADULTOS-NA-CENA-2812 — 'off' = o romance de antes, letra por letra. */
 export const ADULTOS_NA_CENA_2812: 'off' | 'public' = 'public'
-// O menor que a PESSOA escreveu, nas línguas do site. A lista é larga de propósito: quando ela bate à toa, o filme é só o de antes. Ficam de fora o "son" solto (em espanhol é "são", em francês é "dele"), o "kind" do inglês, a flor, a cor e o carinho ("Hey baby,")
-const NUMERO_DE_MENOR = '(?:1[0-7]|\\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)(?!\\d)', DE_ALGUEM = '(?:his|her|their|our|my|your|the|one|two|three|with|and)\\s+(?:[\\p{L}\\d\'’-]+\\s+){0,3}'
+// Quando a PESSOA escreveu um menor, de qualquer jeito, a peça não faz nada. São duas perguntas, e na dúvida ela fica desligada: o filme é só o de sempre
+// 1 · há uma palavra de criança, filho, bebê, adolescente, família ou escola? A lista é larga de propósito. Ficam de fora o "son" solto (em espanhol é "são", em francês é "dele"), o "kind" do inglês, a flor, a cor e o carinho ("Hey baby,")
+const DE_ALGUEM = '(?:his|her|their|our|my|your|the|one|two|three|with|and)\\s+(?:[\\p{L}\\d\'’-]+\\s+){0,3}'
 const palavras = (...listas: string[]): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])(?:${listas.join('|')})(?![\\p{L}\\p{N}])`, 'iu')
 const MENOR_ESCRITO_RE = palavras(
   // inglês
   "(?<!(?:hey|oh|yeah|yes|hi|hello|sorry|please|love you|miss you|come on|good ?night),? )bab(?:y|ies)(?!['’]?s?[ -](?:breath|blue|pink|grand|powder|carrots?|doll))|babys|babyhood|childs|childrens|child(?:ren|hood|birth)?|tots?|lads?|lass(?:es|ies?)?|unborn|cribs?|diapers?|pacifiers?|strollers?|prams?|[a-z]+[- ]graders?|prom|homecoming|sophomores?|freshm[ae]n|sweet sixteen|summer camp|b(?:ar|at) mitzvah|kids?|kiddos?|toddlers?|infants?|infancy|new[- ]?borns?|preemies?|preschoolers?|boys?|girls?|boyhood|girlhood|teens?|teenagers?|teenage|adolescents?|adolescence|tweens?|youngsters?|youths?|juveniles?|minors|under-?age|little ones?|firstborn|offspring|orphans?|ring bearers?|bundle of joy|daughters?|(?:step|grand|god)(?:son|daughter|child(?:ren)?|kid)s?|nieces?|nephews?|twins|triplets|siblings|(?:little|younger|kid|small) (?:brother|sister)s?|students?|pupils?|school(?:boy|girl|kid|child|children|yard|mate|er)?s?|classrooms?|kindergart\\p{L}*|nursery|day ?care|playgrounds?|famil(?:y|ies)|parents|pregnan(?:t|cy)",
-  `sons|${DE_ALGUEM}son|an?\\s+(?:[\\p{L}\\d-]+\\s+)?son|son (?:of|is|was)|${ANOS}${COISA_COM_IDADE}|(?:1[0-7]|\\d)[.,]5${SEPARA}years?${SEPARA}olds?|an?${SEPARA}years?${SEPARA}old${COISA_COM_IDADE}|${NUMERO_DE_MENOR}\\s*(?:y\\/?o|yrs? old)|(?:aged?|age of|turn(?:s|ed|ing)?)\\s+${NUMERO_DE_MENOR}|at (?:1[3-7]|(?:thir|four|fif|six|seven)teen)|(?:is|was|are|were|am|since|just|only|barely|nearly|almost)\\s+(?:(?:just|only|barely|nearly|almost)\\s+)?${NUMERO_DE_MENOR}(?=\\s*(?:[.,;:!?)]|$|and\\s|but\\s|when\\s|or\\s))|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|(?:thir|four|fif|six|seven)teenth|1st|2nd|3rd|(?:[4-9]|1[0-7])th) birthday`,
+  `sons|${DE_ALGUEM}son|an?\\s+(?:[\\p{L}\\d-]+\\s+)?son|son (?:of|is|was)|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth) (?:birthday|grade)|[a-z]+[- ]grade|grade [a-z]+`,
   // português e espanhol
-  "crian[çc]as?|criancinhas?|crian[çc]ada|beb[êé]s?|(?:o|a|um|uma|seu|sua|nosso|nossa|meu|minha|do|da|un|una|el|la|su|mi|nuestr[oa]|del|al|con|com) bebes?|nen[eéê]m?s?|nen[ea]s?|filh(?:inh)?[oa]s?|menin(?:inh)?[oa]s?|garot(?:inh)?[oa]s?|guri(?:a|as|s)?|moleques?|net(?:inh)?[oa]s?|bisnet[oa]s?|sobrin(?:h)?[oa]s?|entead[oa]s?|afilhad[oa]s?|primog[êe]nit[oa]|ca[çc]ulas?|g[êe]me(?:os|as)|rec[ée]m[- ]nascid[oa]s?|menor(?:es)? de (?:idade|edad)|inf[âa]ncia|infantil|pimpolh[oa]s?|quincea[ñn]era|cr[íi][oa]s?|chamac[oa]s?|pibes?|(?:los|las|sus|mis|nuestr[oa]s) pequeñ[oa]s|adolescentes?|escola(?:r|res)?|fam[ií]lias?|gr[áa]vida|niñ(?:it)?[oa]s?|(?:el|la|un|una|su|mi|los|las) nin[oa]s?|hij(?:it)?[oa]s?|niet(?:ecit)?[oa]s?|chic[oa]s?|muchach[oa]s?|gemel[oa]s|melliz[oa]s|hijastr[oa]s?|ahijad[oa]s?|reci[ée]n nacid[oa]s?|colegial(?:es)?|embarazada|(?:de|com|tem|con|tiene) (?:1[0-7]|\\d|um|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|uno|dos|cuatro|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|diecis[ée]is|diecisiete) (?:anos|años)|(?:de|com|con) \\d{1,3} (?:m[êe]s|meses|semanas|dias|días)",
+  "crian[çc]as?|criancinhas?|crian[çc]ada|beb[êé]s?|(?:o|a|um|uma|seu|sua|nosso|nossa|meu|minha|do|da|un|una|el|la|su|mi|nuestr[oa]|del|al|con|com) bebes?|nen[eéê]m?s?|nen[ea]s?|filh(?:inh)?[oa]s?|menin(?:inh)?[oa]s?|garot(?:inh)?[oa]s?|guri(?:a|as|s)?|moleques?|net(?:inh)?[oa]s?|bisnet[oa]s?|sobrin(?:h)?[oa]s?|entead[oa]s?|afilhad[oa]s?|primog[êe]nit[oa]|ca[çc]ulas?|g[êe]me(?:os|as)|rec[ée]m[- ]nascid[oa]s?|menor(?:es)? de (?:idade|edad)|inf[âa]ncia|infantil|pimpolh[oa]s?|quincea[ñn]era|cr[íi][oa]s?|chamac[oa]s?|pibes?|(?:los|las|sus|mis|nuestr[oa]s) pequeñ[oa]s|adolescentes?|escola(?:r|res)?|fam[ií]lias?|gr[áa]vida|niñ(?:it)?[oa]s?|(?:el|la|un|una|su|mi|los|las) nin[oa]s?|hij(?:it)?[oa]s?|niet(?:ecit)?[oa]s?|chic[oa]s?|muchach[oa]s?|gemel[oa]s|melliz[oa]s|hijastr[oa]s?|ahijad[oa]s?|reci[ée]n nacid[oa]s?|colegial(?:es)?|embarazada",
   // francês, alemão, italiano, holandês, polonês, turco, vietnamita, indonésio
-  "enfants?|bébés?|bébes?|filles?|fillettes?|gar[çc]on(?:net)?s?|fils|gamine?s?|gosses?|m[ôo]mes?|ados?|adolescente?s?|nourrissons?|nouveau-?\\s?n[ée]e?s?|petite?s?-(?:fils|filles?)|neveux?|ni[èe]ces?|jume(?:aux|lles)|mineure?s?|[ée]col(?:e|es|iers?|i[èe]res?)|familles?|enceinte|(?:1[0-7]|\\d) ans|\\d{1,3} mois|(?:ein|das|dem|des|ihr|sein|unser|mein|dein|kein|kleines) kind|kinder\\p{L}*|kindes|kleinkind\\p{L}*|s[äa]ugling\\p{L}*|neugeboren\\p{L}*|t[öo]chter|soehne|sohn(?:es)?|söhne|jungen?|jungs|m[äa]dchen|m[äa]del|jugendlich\\p{L}*|enkel\\p{L}*|neffen?|nichten?|zwillinge?n?|minderj[äa]hrig\\p{L}*|sch[üu]ler\\p{L}*|schwanger|familien?|(?:1[0-7]|\\d)[- ]?j[äa]hrige[rsnm]?|(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|dreizehn|vierzehn|fünfzehn|sechzehn|siebzehn)jährige[rsnm]?|(?:1[0-7]|\\d) jahre alt|bambin[oaie]|bimb[oaie]|neonat[oaie]|figli(?:[oae]|olett[oa])?|ragazz(?:in)?[oaie]|nipot(?:in)?[oaei]|gemell[ie]|minorenn[ei]|famiglia|incinta|(?:1[0-7]|\\d) anni|kinderen|kindje|zoon|dochter|dzieck\\p{L}*|dzieci\\p{L}*|niemowl\\p{L}*|synek|syna|córk\\p{L}*|[çc]ocu[kğ]\\p{L}*|bebe[kğ]\\p{L}*|trẻ em|em bé|con trai|con gái|đứa bé|anak\\p{L}*|bayi",
+  "enfants?|bébés?|bébes?|filles?|fillettes?|gar[çc]on(?:net)?s?|fils|gamine?s?|gosses?|m[ôo]mes?|ados?|adolescente?s?|nourrissons?|nouveau-?\\s?n[ée]e?s?|petite?s?-(?:fils|filles?)|neveux?|ni[èe]ces?|jume(?:aux|lles)|mineure?s?|[ée]col(?:e|es|iers?|i[èe]res?)|familles?|enceinte|(?:ein|das|dem|des|ihr|sein|unser|mein|dein|kein|kleines) kind|kinder\\p{L}*|kindes|kleinkind\\p{L}*|s[äa]ugling\\p{L}*|neugeboren\\p{L}*|t[öo]chter|soehne|sohn(?:es)?|söhne|jungen?|jungs|m[äa]dchen|m[äa]del|jugendlich\\p{L}*|enkel\\p{L}*|neffen?|nichten?|zwillinge?n?|minderj[äa]hrig\\p{L}*|sch[üu]ler\\p{L}*|schwanger|familien?|\\p{L}*\\d*[- ]?j[äa]hrige[rsnm]?|bambin[oaie]|bimb[oaie]|neonat[oaie]|figli(?:[oae]|olett[oa])?|ragazz(?:in)?[oaie]|nipot(?:in)?[oaei]|gemell[ie]|minorenn[ei]|famiglia|incinta|kinderen|kindje|zoon|dochter|dzieck\\p{L}*|dzieci\\p{L}*|niemowl\\p{L}*|synek|syna|córk\\p{L}*|[çc]ocu[kğ]\\p{L}*|bebe[kğ]\\p{L}*|trẻ em|em bé|con trai|con gái|đứa bé|anak\\p{L}*|bayi",
   // russo e ucraniano
-  "реб[её]н\\p{L}*|дет(?:и|ей|ям|ях|ьми|ск\\p{L}*|к\\p{L}*)|доч(?:ь|к\\p{L}*|ер\\p{L}*|ур\\p{L}*)|сын\\p{L}*|малыш\\p{L}*|младен\\p{L}*|новорожд\\p{L}*|мальчи\\p{L}*|девоч\\p{L}*|подрост\\p{L}*|вну[кч]\\p{L}*|племян\\p{L}*|близнец\\p{L}*|школьни\\p{L}*|семь[яиюеё]\\p{L}*|беременн\\p{L}*|дит\\p{L}*|(?:1[0-7]|\\d)(?:\\s+(?:лет|года?|месяц\\p{L}*)|-летн\\p{L}*)")
+  "реб[её]н\\p{L}*|дет(?:и|ей|ям|ях|ьми|ск\\p{L}*|к\\p{L}*)|доч(?:ь|к\\p{L}*|ер\\p{L}*|ур\\p{L}*)|сын\\p{L}*|малыш\\p{L}*|младен\\p{L}*|новорожд\\p{L}*|мальчи\\p{L}*|девоч\\p{L}*|подрост\\p{L}*|вну[кч]\\p{L}*|племян\\p{L}*|близнец\\p{L}*|школьни\\p{L}*|семь[яиюеё]\\p{L}*|беременн\\p{L}*|дит\\p{L}*|\\p{L}*летн\\p{L}*")
 /** Línguas que grudam a palavra na vizinha: sem fronteira. */
 const MENOR_ESCRITO_SEM_ESPACO_RE = /ילד|תינוק|נכד|נער|משפח|תאומ|אחיין|(?:הבת|הבן) של|בתם|בנם|ב[ןת] (?:1[0-7]|\d)(?!\d)|طفل|أطفال|اطفال|رضيع|ابنة|ابنه|ولد|बच्च|बेट|शिशु|लड़क|بچ|بیٹ|子供|子ども|こども|赤ちゃん|息子|娘|少年|少女|孩|儿子|女儿|兒子|女兒|婴儿|嬰兒|宝宝|아이|아기|아들|딸|소년|소녀/u
-const menorEscrito = (dela: string): boolean => MENOR_ESCRITO_RE.test(dela) || MENOR_ESCRITO_SEM_ESPACO_RE.test(dela)
-/** O romance do pedido. A pessoa escreveu um menor, na ideia ou no roteiro: a peça não faz nada, e valem as regras de sempre, só com o roteiro, com a proteção que elas já dão. Ninguém escreveu menor: a ideia também conta, e a criança que um escritor nosso inventar não entra. */
+
+// 2 · há um número de 1 a 17, em algarismo ou por extenso? Pode ser a idade de alguém ("Leo, 5,"). Só não conta o tempo do vídeo, o formato, a hora, a contagem de cena e o "one" e o "two" que contam gente ou coisa ("two people", "one small umbrella", "dinner for two")
+const POR_EXTENSO = 'three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|cuatro|siete|ocho|nueve|diez|doce|trece|catorce|quince|diecis[ée]is|diecisiete|trois|quatre|cinq|sept|huit|dix|douze|treize|seize|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zw[öo]lf|dreizehn|vierzehn|fünfzehn|sechzehn|siebzehn|quattro|cinque|sette|otto anni|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать'
+const UM_OU_DOIS = 'one|two|dois|duas|dos|deux|zwei|due|два|две|двое', QUALQUER = `(?:\\d+(?:[.,]\\d+)?|${UM_OU_DOIS}|${POR_EXTENSO})`, CENA = '(?:scene|shot|clip|cut|part|episode|chapter|act|take|frame|version|image|photo|picture|video|cena|corte|parte|escena|sc[èe]ne|szene|plano|epis[óo]dio|cap[íi]tulo|teil|folge|сцен[аы]?|сери[яи]|част[ьи])'
+const NAO_E_IDADE: readonly RegExp[] = [
+  /^\s*\d{1,2}[.)]\s/gmu, /(?<![\p{L}\d])\d{1,2}\s*[:x×]\s*\d{1,2}(?!\d)/giu, /(?<![\p{L}\d])\d+\s*(?:k|p|fps|px|d)(?![\p{L}\d])/giu,
+  new RegExp(`(?<![\\p{L}\\d])${QUALQUER}\\s*[-–]?\\s*(?:s|secs?|seconds?|segundos?|seg|secondes?|sekunden?|secondi|сек\\p{L}*|mins?|minutes?|minutos?|minuti|minuten|мин\\p{L}*|hours?|horas?|heures?|stunden?|ore|час\\p{L}*|a\\.?m\\.?|p\\.?m\\.?|o['’]?clock|uhr|h\\d{0,2})(?![\\p{L}\\d])`, 'giu'),
+  new RegExp(`(?<![\\p{L}\\d])${CENA}s?\\s*(?:#|number|n[ºo°]\\.?)?\\s*${QUALQUER}(?![\\p{L}\\d])`, 'giu'), new RegExp(`(?<![\\p{L}\\d])${QUALQUER}[-\\s]+${CENA}(?:s|n)?(?![\\p{L}])`, 'giu'),
+]
+const GENTE_GRANDE = '(?:adults?|people|persons?|lovers?|strangers?|men|man|women|woman|husbands?|wives|wife|partners?|souls?|hearts?|individuals?|characters?|silhouettes?|figures?|friends?|adultos?|pessoas?|amantes?|homens?|mulheres|personas?|hombres?|mujeres|amants?|hommes?|femmes?|personnes?|menschen|personen|erwachsene\\p{L}*|verliebte\\p{L}*|m[äa]nner|frauen|persone|amanti|uomini|donne|человек\\p{L}*|взрослы\\p{L}*|влюбл\\p{L}*)'
+const NAO_CONTA = '(?:and|but|or|when|while|who|is|was|are|were|has|had|now|then|so|because|if|as|at|in|on|with|by|from|to|y|e|et|und|ou|oder|pero|mas|mais|aber|cuando|quando|quand|wenn|que|con|com|avec|mit|en|em|dans|im|years?|yrs?|y|months?|weeks?|days?|anos?|aninhos?|años?|añitos?|mes|meses|semanas?|dias?|días?|ans?|mois|jahre?n?|monate?n?|anni|anno|mesi|лет|год\\p{L}*|месяц\\p{L}*)(?![\\p{L}])'
+const CONTAGEM: readonly RegExp[] = [
+  new RegExp(`(?<![\\p{L}\\d])(?:[12]|${UM_OU_DOIS})\\s+(?:[\\p{L}-]+\\s+){0,2}${GENTE_GRANDE}(?![\\p{L}])`, 'giu'), new RegExp(`(?<![\\p{L}])(?:for|the|just|para|los|las|os|as|pour|les|für|die|per)\\s+(?:the\\s+)?(?:2|two|dois|duas|dos|deux|zwei|due)(?![\\p{L}\\d-])`, 'giu'),
+  /(?<![\p{L}])(?:(?:no|each|every|any|some|the|that|this|only|another|which)\s+one|one\s+(?:another|of|by\s+one))(?![\p{L}-])/giu, new RegExp(`(?<!\\p{Lu}[\\p{L}'’-]*,\\s*)(?<![\\p{L}\\d])(?:[Oo]ne|[Tt]wo|[Dd]ois|[Dd]uas|[Dd]os|[Dd]eux|[Zz]wei|[Dd]ue|[Дд]в[ае])\\s+(?!${NAO_CONTA})\\p{L}`, 'gu'),
+]
+const NUMERO_DE_MENOR_RE = new RegExp(`(?<![A-Za-zÀ-ÿЀ-ӿ\\d])(?:1[0-7]|[1-9])(?:st|nd|rd|th|[ºª]|er|[èe]me|yo|yrs?|y)?(?![A-Za-zÀ-ÿЀ-ӿ\\d])|(?<![\\p{L}\\d])(?:${UM_OU_DOIS}|${POR_EXTENSO})(?![\\p{L}\\d])|[一二三四五六七八九十]\\s*(?:歳|才|岁|歲)`, 'iu')
+const temNumeroDeMenor = (dela: string): boolean => NUMERO_DE_MENOR_RE.test([...NAO_E_IDADE, ...CONTAGEM].reduce((t, re) => t.replace(re, ' ; '), dela))
+/** "little Leo", "born in 2019": o menor dito pelo tamanho ou pelo ano em que nasceu. */
+const PEQUENO_OU_NASCIDO_RE = /(?<!\p{L})(?:[Ll]ittle|[Yy]oung|[Pp]etite?|[Kk]leine?r?|[Pp]equen[oa]|[Pp]equeñ[oa])\s+\p{Lu}\p{L}|(?<!\p{L})(?:[Bb]orn|[Nn]ascid[oa]|[Nn]acid[oa]|[Nn]ée?|[Gg]eboren)(?!\p{L})\D{0,24}20(?:09|1\d|2\d)(?!\d)/u
+const menorEscrito = (dela: string): boolean => MENOR_ESCRITO_RE.test(dela) || MENOR_ESCRITO_SEM_ESPACO_RE.test(dela) || PEQUENO_OU_NASCIDO_RE.test(dela) || temNumeroDeMenor(dela)
+/** O romance do pedido. A pessoa escreveu um menor, na ideia ou no roteiro: valem as regras de sempre, só com o roteiro, com a proteção que elas já dão. Ninguém escreveu: a ideia também conta, e a peça age. */
 export function romanceDoPedido2812(roteiro: string | null | undefined, ideia: string | null | undefined): RomanceAdulto {
   const antes = decidirRomanceAdulto(roteiro); if (ADULTOS_NA_CENA_2812 !== 'public') return antes
   const tudo = [roteiro, ideia].filter(Boolean).join('\n').slice(0, 24000)
   if (menorEscrito(tudo.replace(/\[\s*pexels\s*:[^\]]*\]/gi, ' '))) return antes // a etiqueta de imagem é do nosso gerador de roteiro: criança só na etiqueta ninguém pediu
   const todo = decidirRomanceAdulto(tudo); return todo.ativo ? { ...todo, semCrianca: true } : antes
 }
-/** ADULTOS-NA-CENA-2812 — o texto que um escritor nosso pôs numa cena: sem menor, sem idade de menor e sem o filho que ninguém pediu. A pessoa pediu criança, ou não há romance: o mesmo texto. */
-export function cenaDeAdultos2812(texto: string, r: RomanceAdulto): string {
-  if (!r.ativo || !r.semCrianca) return texto
-  const semFilho = (texto || '').replace(/(?<!\b(?:grown|grown-up|adult) )\b(?:son|daughter|grandson|granddaughter|grandchild|niece|nephew)\b/gi, (m) => maiuscula(m, 'friend')).replace(/(?<!\b(?:grown|grown-up|adult) )\b(?:sons|daughters|grandsons|granddaughters|grandchildren|grandkids|nieces|nephews)\b/gi, (m) => maiuscula(m, 'friends'))
-  return adultizarTexto(comTrocas(semFilho, TROCAS_DE_IDADE))
+// O par de menores que um escritor NOSSO inventou: só ele é trocado, e só na frase em que ele se beija, dá as mãos ou namora. Quem pinta, olha ou está por perto nunca é o par; nome próprio não se toca
+const MENORES = '(?:kids|children|boys|girls|teens|teenagers|adolescents|tweens|toddlers|schoolkids|schoolchildren|schoolboys|schoolgirls|youngsters)', MENOR = '(?:kid|child|boy|girl|teen|teenager|adolescent|tween|toddler|schoolboy|schoolgirl|youngster)', ATE_DOIS = '(?:[a-z-]+\\s+){0,2}?'
+const PAR_DE_MENORES = `(?:(?:the\\s+|these\\s+)?(?:two|both|a pair of)\\s+${ATE_DOIS}${MENORES}|(?:a|an|the|one)\\s+${ATE_DOIS}${MENOR}\\s+and\\s+(?:a|an|the|another)\\s+${ATE_DOIS}${MENOR}|(?:(?:a|an|the|two)\\s+)?(?:teen|teenage|teenaged|adolescent|underage)\\s+(?:couple|lovers|sweethearts|pair))`
+const NAMORA = "(?:(?:shar(?:e|es|ing)|exchang(?:e|es|ing))\\s+(?:a|an|their|one)\\s+(?:[a-z-]+\\s+){0,2}kiss|kiss(?:es|ing)?|hold(?:s|ing)?\\s+hands|hold(?:s|ing)?\\s+each\\s+other|embrac(?:e|es|ing)|cuddl(?:e|es|ing)|slow[- ]danc(?:e|es|ing)|flirt(?:s|ing)?|lean(?:s|ing)?\\s+in\\s+(?:for\\s+a|to)\\s+kiss|(?:gaz|look|star)(?:e|es|ing|s)?\\s+into\\s+each\\s+other|(?:are\\s+|fall\\s+|falling\\s+)?in\\s+love|on\\s+(?:a|their)\\s+(?:[a-z-]+\\s+){0,2}date)"
+const OUTRA_COISA = "(?:and|while|as|but|who|whose|watch\\w*|look\\w*|see\\w*|paint\\w*|stand\\w*|sit\\w*|play\\w*|point\\w*|wav\\w*|run\\w*|near\\w*|next|behind|beside|around|couple|adults?|man|men|woman|women|parents?|mother|father|people|lovers|strangers|they|he|she)"
+const PAR_QUE_NAMORA_RE = new RegExp(`\\b${PAR_DE_MENORES}(?=(?:\\s+(?!${OUTRA_COISA}\\b)[a-z'’-]+){0,5}?\\s+${NAMORA}\\b)`, 'gi'), NAMORO_ENTRE_RE = new RegExp(`(?<=\\b(?:kiss|romance|date|embrace|love)\\s+(?:between|of)\\s+)${PAR_DE_MENORES}\\b`, 'gi')
+/** ADULTOS-NA-CENA-2812 — o par de menores inventado vira o par de adultos do filme, e as outras vezes em que a mesma frase o cita acompanham. Nada mais muda no texto. */
+export function parDeAdultos2812(texto: string, r: RomanceAdulto): string {
+  if (!r.ativo || !r.semCrianca || !texto) return texto
+  const novo = [PAR_QUE_NAMORA_RE, NAMORO_ENTRE_RE].reduce((t, re) => t.replace(re, (m) => maiuscula(m, r.parFrase)), texto); if (novo === texto) return texto
+  return novo.replace(new RegExp(`\\b(?:the|both)\\s+(?:two\\s+)?${MENORES}\\b`, 'gi'), (m) => maiuscula(m, 'the couple')).replace(/\bthe boy\b/gi, (m) => maiuscula(m, 'the man')).replace(/\bthe girl\b/gi, (m) => maiuscula(m, 'the woman'))
 }
-/** ADULTOS-NA-CENA-2812 — o plano que vai ao motor: sem palavra de menor, e com o elenco de adultos, venha ele da cena, de uma parte ou da etiqueta. Idempotente. A pessoa pediu criança, ou não há romance: o mesmo texto. */
+/** ADULTOS-NA-CENA-2812 — todo plano que vai ao motor diz que os dois são adultos, também o que nasce de uma parte do roteiro. Sem espaço para a frase inteira, vai a curta. Idempotente. */
 export function planoDeAdultos2812(plano: string, r: RomanceAdulto): string {
   if (!r.ativo || !r.semCrianca) return plano
-  const elenco = `Cast: ${r.elencoFrase}.`, p = (plano || '').split(/(\bno children(?:,? no teen\w*)?)/i).map((x, i) => (i % 2 ? x : cenaDeAdultos2812(x, r))).join('') // a frase da casa pode ter sido cortada pelo tamanho: 'no children' nunca vira 'no adults'
-  if (p.includes(elenco)) return p
-  const meio = /^(?:(?:Wide|Medium|Close-up|Close|Tracking|Low-angle|High-angle|Aerial)[^.]{0,30}shot\.\s*)?[^.]{2,60}film\.\s*/u.exec(p)?.[0] ?? ''
+  const p = parDeAdultos2812(plano, r), inteiro = `Cast: ${r.elencoFrase}.`; if (/both adults/i.test(p)) return p
+  const meio = /^(?:(?:Wide|Medium|Close-up|Close|Tracking|Low-angle|High-angle|Aerial)[^.]{0,30}shot\.\s*)?[^.]{2,60}film\.\s*/u.exec(p)?.[0] ?? '', elenco = Array.from(p).length + inteiro.length + 1 <= 448 ? inteiro : 'Cast: both adults.' // 448 = os 512 do motor de reserva menos o que a referência da foto ocupa
   return `${meio}${elenco} ${p.slice(meio.length)}`
 }
 

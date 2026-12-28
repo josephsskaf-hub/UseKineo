@@ -42,7 +42,7 @@ import { conferirADois2712, olharFotos2712, type FilmeVisto2712 } from '@/lib/ci
 import { describeScenesCovered as descreverDeSempre2812 } from '@/lib/cinematic/sceneDescriptions' // ROTEIRO-COLADO-2812
 import type { SecaoDoRoteiro } from '@/lib/kling4QuatroPlanos' // ROTEIRO-COLADO-2812
 import { coladoDasCenas2812, espacoDaImagem2812, falaDaCena2812, portaDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812
-import { cenaDeAdultos2812, planoDeAdultos2812, romanceDoPedido2812 } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
+import { parDeAdultos2812, planoDeAdultos2812, romanceDoPedido2812 } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
 import { MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO, nomesDeTerceiro2812, semAFraseDoNome2812, textoSemONome2812 } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
 import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
 import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712
@@ -1970,7 +1970,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const planosComNomeProprio: typeof planosComNomeProprioDeSempre = (planos, o) => planosComNomeProprioDeSempre(planos, { ...o, daPessoa: textoDaPessoa2812 })
     // KINEO-ROMANCE-ADULTO-2026-10-13 — pedido romântico (lib/cinematic/romanceGuard; só o texto do CLIENTE): mostra as duas pessoas
     // KINEO-ROMANCE-ADULTO-2026-10-13 — (character_story, nunca o faceless que apagava "man/woman"); a tag [faceless] e o apresentador pedido vencem.
-    const romanceAdulto = romanceDoPedido2812(prompt, pedidoTodo2512 ?? (typeof body.original_idea === 'string' ? body.original_idea : null)) /* ADULTOS-NA-CENA-2812 — a ideia da pessoa também conta. Com `semCrianca`, ninguém pediu criança e a que um escritor inventar não entra; a pessoa pediu: as regras de antes, só com o roteiro */ // KINEO-ROMANCE-ADULTO-2026-10-13
+    const romanceAdulto = romanceDoPedido2812(prompt, pedidoTodo2512 ?? (typeof body.original_idea === 'string' ? body.original_idea : null)) /* ADULTOS-NA-CENA-2812 — a pessoa escreveu um menor, na ideia ou no roteiro: as regras de sempre, só com o roteiro. Ninguém escreveu (`semCrianca`): a ideia também conta, e o par é de adultos em todo plano */ // KINEO-ROMANCE-ADULTO-2026-10-13
     if (romanceAdulto.ativo && !tagFacelessPresente && formatoVisual.modo === 'documentary_faceless') Object.assign(formatoVisual, { modo: 'character_story', motivo: `${romanceAdulto.motivo}: as duas pessoas aparecem, mudas, adultas` }) // KINEO-ROMANCE-ADULTO-2026-10-13
     // KINEO-META95-PERSONAGEM-2010 — a folha de personagem pedida (conta interna + formatFlags "personagem"; PERSONAGEM_PUBLIC=false) e um roteiro COM personagem: o filme mostra o personagem
     // KINEO-META95-PERSONAGEM-2010 — (character_story, como a Estrela e o romance fazem) — o faceless apagava o protagonista (C5 do diagnóstico). Cliente que manda o campo: nada muda.
@@ -5355,8 +5355,6 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const decisaoPlanoDeBroll = decidirPlanoDeBroll({ blocosDoPlano: planScenes.length, falasDasCenas: scenes.map((s) => s.voiceover), falasDosBlocos: parsedScript.segments.map((s) => s.voiceover), verbatim }) // KINEO-TRILHA-15S — o plano só vale se as cenas do filme SÃO os blocos dele, um por um (lib/cinematic/planoDeBroll.ts)
     const planoDeBrollAplicado = hollywoodPath ? planScenes.length > 0 : decisaoPlanoDeBroll.aplicar // KINEO-TRILHA-15S — hollywood: como sempre (o planejador dele reescreve as cenas)
     if (!hollywoodPath && planScenes.length > 0 && !planoDeBrollAplicado) { console.log(`[cinematic] KINEO-TRILHA-15S: plano de b-roll ignorado (${decisaoPlanoDeBroll.motivo}: ${planScenes.length} blocos no plano, ${scenes.length} cenas no filme) — cada imagem nasce da fala do próprio clipe`); void writeServerEvent({ name: 'broll_plan_descartado', userId: user.id, path: '/api/generate-video-cinematic', metadata: { generation_id: generationId, ...decisaoPlanoDeBroll, engine: typeof body.engine === 'string' ? body.engine : 'seedance', duration, verbatim, dry_run: body.dry_run === true } }) } // KINEO-TRILHA-15S
-    // ADULTOS-NA-CENA-2812 — pedido romântico: a etiqueta de imagem também vira plano ("child with yellow umbrella"). A narração não muda
-    if (romanceAdulto.semCrianca) { parsedScript.segments.forEach((s) => { s.pexelsQuery = cenaDeAdultos2812(s.pexelsQuery, romanceAdulto) }); scenes = scenes.map((s) => ({ ...s, description: cenaDeAdultos2812(s.description, romanceAdulto), stockSearchQuery: typeof s.stockSearchQuery === 'string' ? cenaDeAdultos2812(s.stockSearchQuery, romanceAdulto) : s.stockSearchQuery })) }
     // ═══ ROTEIRO-COLADO-2812 (lib/cinematic/roteiroColado2812.ts) — o roteiro colado sem etiquetas de imagem ganha partes, cortadas só no fim de frase ou de ação, e o escritor forte dos roteiros com etiqueta escreve a imagem de cada uma, lendo o pedido inteiro.
     // Uma porta só, antes de qualquer cena mudar: ou as imagens de todas as partes servem, ou o filme é o de antes, letra por letra. A voz lê parsedScript.narration, como sempre: nada aqui a toca.
     // Fora: o pedido romântico, a continuação de outro filme, a estrela, o desenho da casa, a fala dos personagens e o plano de cenas da tela, quando ele vale.
@@ -5403,8 +5401,8 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const cenasSemDescricaoDoModelo = new Set<number>() // índices 0-based cujo plano veio do fallback: o supervisor fala×imagem não pode devolvê-los à criatura/CTA literal
     // KINEO-PLANO-DA-FALA-1911 (A1) [CEO 19/11] — o Kling 4 grátis com cena fundida: cada SEÇÃO ganha a sua descrição, do pedido e da fala dela, numa
     // chamada do mesmo descritor que corre EM PARALELO com a das cenas (lida só na montagem dos planos). As cenas e a reserva não mudam. 'off' = nada.
-    const kling4DescritorForte1911 = kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_DESCRITOR_FORTE_1911, isDryRunAccount(user.email)) && parsedScript.segments.length >= scenes.length && parsedScript.segments.length <= 5 && !(typeof romanceAdulto !== 'undefined' && romanceAdulto.semCrianca) /* ADULTOS-NA-CENA-2812 — o plano feito com o texto forte perdia o elenco de adultos e a frase de adultos: o pedido romântico segue pelo caminho que os tem */ // KINEO-DESCRITOR-FORTE-1911 (A2): todo plano do grátis nasce da sua seção
-    const kling4PlanoDaFala1911 = kling4DescritorForte1911 || (kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_PLANO_DA_FALA_1911, isDryRunAccount(user.email)) && parsedScript.segments.length > scenes.length) && !(typeof romanceAdulto !== 'undefined' && romanceAdulto.semCrianca) // ADULTOS-NA-CENA-2812
+    const kling4DescritorForte1911 = kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_DESCRITOR_FORTE_1911, isDryRunAccount(user.email)) && parsedScript.segments.length >= scenes.length && parsedScript.segments.length <= 5 // KINEO-DESCRITOR-FORTE-1911 (A2): todo plano do grátis nasce da sua seção
+    const kling4PlanoDaFala1911 = kling4DescritorForte1911 || (kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_PLANO_DA_FALA_1911, isDryRunAccount(user.email)) && parsedScript.segments.length > scenes.length)
     const usosDoDescritorA2: Array<{ model: string; usage: unknown; ms: number }> = [] // KINEO-DESCRITOR-FORTE-1911 (A2) — tokens e tempo de cada chamada do descritor por seção (o ensaio do dry_run devolve)
     const descricoesDasSecoesK4: Promise<(string | null)[]> | null = kling4PlanoDaFala1911
       ? generateCinematicDescriptions(secoesParaODescritor(parsedScript.segments), kling4DescritorForte1911 ? topicoDoDescritorA2(body.original_idea, prompt) : topicoComoDado(prompt), classicVisualPolicy, undefined, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, kling4DescritorForte1911 ? MODELO_DO_DESCRITOR_FORTE : undefined, (u) => { usosDoDescritorA2.push(u) })
@@ -8417,8 +8415,8 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       }
       void writeServerEvent({ name: MARCA_FORA_DA_CENA_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: MARCA_FORA_DA_CENA_2812_VERSAO, conferidas: itens.length, cenas: nomes ? voltaram : null, espera_ms: esperaMs, dry_run: body.dry_run === true } }).catch(() => false) // só números; cenas null = não deu para conferir
     }
-    // ADULTOS-NA-CENA-2812 — pedido romântico: o elenco e a ficha são lidos do texto das cenas, antes de a proteção dos planos agir. A criança que um escritor inventasse ganhava ficha, foto e plano. O texto já chega lá só com adultos
-    if (romanceAdulto.semCrianca) scenes = scenes.map((s) => (s.aiPrompt ? { ...s, aiPrompt: cenaDeAdultos2812(s.aiPrompt, romanceAdulto) } : s))
+    // ADULTOS-NA-CENA-2812 — pedido romântico de adultos: o par de menores que um escritor nosso inventou ("two kids kiss") vira o par do filme antes de o elenco e a ficha serem lidos. Quem não está no par não muda
+    if (romanceAdulto.semCrianca) scenes = scenes.map((s) => (s.aiPrompt ? { ...s, aiPrompt: parDeAdultos2812(s.aiPrompt, romanceAdulto) } : s))
     // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412 — rede determinística pós-supervisor: cena 1 com fala vaga + entorno ainda sem o sujeito da cena 2 ganha o sujeito na 1ª frase
     if (typeof garantirSujeitoNaAbertura0412 === 'function') {
       const abGuar0412 = garantirSujeitoNaAbertura0412(scenes)
@@ -8988,7 +8986,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             secao === undefined ? undefined : parsedScript.segments[secao]?.pexelsQuery, 512 - reserva)
         })
       }
-      if (typeof romanceAdulto !== 'undefined' && romanceAdulto.semCrianca) pronto.prompts = pronto.prompts.map((p) => planoDeAdultos2812(p, romanceAdulto)) // ADULTOS-NA-CENA-2812 — o último passo: todo plano, também o de uma metade, diz que são dois adultos e não traz menor
+      if (typeof romanceAdulto !== 'undefined' && romanceAdulto.semCrianca) pronto.prompts = pronto.prompts.map((p) => planoDeAdultos2812(p, romanceAdulto)) // ADULTOS-NA-CENA-2812 — o último passo: todo plano, também o que nasce de uma parte do roteiro, diz que são dois adultos
       return pronto
     } // KINEO-K4-PLANO-POR-SECAO-1111
     const kling4EnvioDoFilme = () => kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing }) // KINEO-K4-PLANO-POR-SECAO-1111 — a MESMA entrada para o juiz do plano e o claim
