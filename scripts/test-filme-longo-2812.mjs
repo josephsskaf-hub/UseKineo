@@ -82,6 +82,14 @@ async function problemas(mudar = {}, curta = false) {
     if (!igual(fotos(B.montarBlocosOmni0612(f)), abrem)) p.push(`(a) ${marcado ? 'marcado' : 'prosa'}: o bloco abre com a foto da ação que já passou: ${fotos(B.montarBlocosOmni0612(f))} em vez de ${abrem}`)
     if (!igual(B.montarBlocosOmni0612({ ...f, vozMedida: null }), deAntes({ ...f, vozMedida: null }))) p.push('(a) sem a voz medida, a foto que abre o bloco mudou')
   }
+  // o pedido de 15 s cuja fala passou também vai em blocos, e ali a foto que abre cada bloco fica como sempre: a regra é só do filme pedido com mais de 16 s
+  { const f = filme(20, [['The keeper opens the gate.'], ['A small goat waits beside the old wall.', 'She carries the goat over the frozen bridge while the wind keeps blowing hard.'], ['They sleep.']], [0, 3, 8, 17], 19.6), curto = { ...f, cenas: f.cenas.map((c, i) => ({ ...c, stillUrl: `https://cdn.example/foto-${i + 1}.jpg` })) }, abre = b => Number(/foto-(\d)/.exec(String((b.input ?? b).image_url ?? ''))?.[1] ?? 0), foram = []
+    const longo = B.montarBlocosOmni0612(curto), de15 = B.montarBlocosOmni0612({ ...curto, pedidoDe15: true })
+    if (!igual(tamanhos(de15), [8, 12]) || !igual(longo.blocos.map(abre), [1, 0]) || !igual(de15.blocos.map(abre), [1, 2])) p.push(`(a) pedido de 15 s com fala longa: ${tamanhos(de15).join('+')}, fotos ${de15.blocos.map(abre)}; no filme longo ${longo.blocos.map(abre)}`)
+    await mod(DESP).despacharOmniMultiBloco0612({ ...curto, pedidoDe15: true, ehStandard: true, estrelaAtiva: false, submit: async (entrada, model) => { foram.push(entrada); return { requestId: 'r' + foram.length, model, submittedAt: 'x' } } })
+    if (!igual(foram.map(abre), [1, 2])) p.push(`(a) o envio do pedido de 15 s: fotos ${foram.map(abre)}`)
+    const rota = le('app/api/generate-video-cinematic/route.ts'), chamadas = rota.split('await despacharOmniMultiBloco0612({').slice(1).map(x => x.slice(0, x.indexOf('\n        })')))
+    if (chamadas.length !== 2 || !/segundosAlvo: planoFalaLonga0712[^\n]*\n\s*pedidoDe15: true,/.test(chamadas[0]) || /pedidoDe15/.test(chamadas[1])) p.push('(a) a rota diz que o pedido é de 15 s só na chamada dele') }
   if (basta()) return p
 
   // o bloco a mais: quatro de 15 não têm folga nenhuma, e a virada cai no meio de três cenas. Com cinco, em nenhuma
@@ -182,6 +190,8 @@ const MUTANTES = [
   ['o registro não diz o que mudou', { [BLOCO]: troca('...(medido2612.naTroca ? { naTroca2812: medido2612.naTroca } : {})', '') }],
   ['a divisão recusada gasta a vez da que serve', { [VIRADA]: troca('servem < CONFERE', 'i < CONFERE') }],
   ['na prosa, o bloco abre com a foto da frase que já passou', { [BLOCO]: troca('(falado0912?.planos[0]?.ordem ?? 0) > 0', 'false') }],
+  ['o pedido de 15 s perde a foto do bloco', { [BLOCO]: troca('!args.pedidoDe15 && ', '') }],
+  ['o envio esquece que o pedido é de 15 s', { [DESP]: troca('    pedidoDe15: args.pedidoDe15,\n', '') }],
   ['o bloco abre com a foto da parte anterior', { [BLOCO]: troca('fora = (daParte2612 || !!medido2612?.naTroca ', 'fora = (daParte2612 ') }],
   ['bloco menor que o motor aceita', { [BLOCO]: troca('{ minimo: OMNI_BLOCO_MIN_SEGUNDOS, maximo', '{ minimo: 14, maximo') }],
   ['nunca um bloco a mais', { [VIRADA]: troca('for (const quantos of [pedido.duracoes.length, pedido.duracoes.length + 1])', 'for (const quantos of [pedido.duracoes.length])') }],

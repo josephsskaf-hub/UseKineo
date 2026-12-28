@@ -8348,14 +8348,13 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     } catch (e) {
       console.warn('[fala-x-imagem] falhou, planos originais seguem:', e instanceof Error ? e.message : String(e))
     }
-    // MARCA-NA-CENA-DE-UMA-PARTE-2812 — roteiro marcado, filme em blocos: a cena de uma parte só cuja imagem não conta o que a marca diz fica com a da marca, limpa como nas cenas de duas partes. É aqui, depois do último
+    // MARCA-NA-CENA-DE-UMA-PARTE-2812 — roteiro marcado, filme em blocos, em inglês: a cena de uma parte só cuja fala diz a ação da marca, e cuja imagem não a mostra, fica com a imagem da marca. É aqui, depois do último
     // escritor de imagens e antes do plano e da foto: as duas nascem desta descrição, com o estilo, o elenco e as regras de toda cena, e mostram a mesma coisa. A cena que a pessoa editou na tela não se toca.
     let marcas2812: MarcaNaCena2812[] = []
-    if (typeof marcaNaCena2812 === 'function' && manualShots && parsedScript.hasMarkers && !planoDeBrollAplicado && vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate })) try {
+    if (typeof marcaNaCena2812 === 'function' && narrationLanguage.language === 'en' && manualShots && parsedScript.hasMarkers && !planoDeBrollAplicado && vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate })) try {
       const falas = scenes.map((s) => s.voiceover), partes = parsedScript.segments
       const grupos = partesPorCena2412(partes, falas, true) ?? (parteDoAutorLigada2612(contaDaCasaExata2511(user.email)) ? partesNasCenas2612(partes.map((s) => s.voiceover), falas)?.map((c) => c.map((t) => t.parte)) ?? null : null)
-      const marcas = partes.map((s) => { const comLook = visualLookOverride ? visualTextForFilmLook(s.pexelsQuery, visualLookOverride) : s.pexelsQuery; return semFamosoNoTextoDoMotor2511(comLook, { contexto: comLook }) })
-      const lidas = grupos && marcaNaCena2812(scenes.map((s) => s.aiPrompt || s.stockSearchQuery || s.description || ''), marcas, grupos, narrationLanguage.language === 'en')
+      const lidas = grupos && marcaNaCena2812(scenes.map((s) => s.aiPrompt || s.stockSearchQuery || s.description || ''), partes.map((s) => s.pexelsQuery), falas, grupos)
       if (lidas) { marcas2812 = lidas.vistas; for (const [cena, , entrou] of lidas.vistas) if (entrou) scenes[cena - 1].aiPrompt = lidas.imagens[cena - 1] }
       if (marcas2812.length) console.log(`[cinematic] gen=${generationId} marca_na_cena_2812: ${marcas2812.map(([cena, tem, entrou]) => `cena ${cena}=${tem}${entrou ? ' entrou' : ''}`).join(' · ')}`)
     } catch (erro) { console.warn('[cinematic] marca_na_cena_2812 falhou, imagens de antes:', erro instanceof Error ? erro.message : String(erro)) }
@@ -10606,6 +10605,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           ehStandard: ehStandardAssinante0712,
           estrelaAtiva,
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
+          pedidoDe15: true, // FILME-LONGO-2812
           ...(typeof vozMedida0712 !== 'undefined' && { vozMedida: vozMedida0712 }), // CORTE-NA-FALA-LONGO-2612
           aspecto: aspectRequested,
           cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: typeof semMarca2712 === 'function' ? semMarca2712(kling4ApprovedStills[i]) : kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}), ...(typeof horas2712 !== 'undefined' && horas2712?.horas?.[i]?.length ? { horaDasFrases: horas2712.horas[i], quadrosLidos: horas2712.quadros } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),

@@ -369,6 +369,8 @@ export async function despacharOmniMultiBloco0612(args: {
   ehStandard: boolean
   estrelaAtiva: boolean
   segundosAlvo: number
+  /** FILME-LONGO-2812 — o pedido era de 15 s, e a fala é que passou: a foto que abre cada bloco fica como sempre. */
+  pedidoDe15?: boolean
   aspecto?: string | null
   cenas: readonly CenaParaBlocoOmni0612[]
   narracaoCompleta: string
@@ -408,6 +410,7 @@ export async function despacharOmniMultiBloco0612(args: {
     modo,
     casaExata: args.casaExata,
     segundosAlvo: args.segundosAlvo,
+    pedidoDe15: args.pedidoDe15,
     aspecto: args.aspecto,
     cenas: args.cenas,
     narracaoCompleta: args.narracaoCompleta,
