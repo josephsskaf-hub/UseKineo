@@ -1,5 +1,12 @@
 // O que falta em lib/ui/interfaceLabels.ts: planos, rodapé e home, em espanhol. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'Get started': 'Empezar',
+  'Annual': 'Anual',
+  'We could not read your account just now. Nothing was charged. Please try again.': 'No pudimos consultar tu cuenta. No se hizo ningún cargo. Inténtalo de nuevo.',
+  'That did not work. Please try again.': 'No funcionó. Inténtalo de nuevo.',
+  'Sign in to continue': 'Inicia sesión para continuar',
+  'Monthly': 'Mensual',
+  'Could not start the payment. Please try again.': 'No se pudo iniciar el pago. Inténtalo de nuevo.',
   'What’s included': 'Qué incluye',
   'Watermark-free MP4 · 100 projects · files stay while your account is active': 'MP4 sin marca de agua · 100 proyectos · los archivos se conservan mientras tu cuenta esté activa',
   '{1}st {2} s film free in supported countries · No credit card': '{1}.ª película de {2} s gratis en los países disponibles · Sin tarjeta',

@@ -11,7 +11,10 @@ import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
 import { draftForPreview, savePreviewDraft } from '@/lib/retomadaDaPrevia'
 import type { PreviaResume } from '@/lib/previaDoEpisodio'
-import { previaResumeScript, previaVoiceFields } from '@/lib/scenePreview'
+import { editorParam } from '@/lib/create/editorAttempt'
+import { filmCheckoutAttempt } from '@/lib/create/editorAttemptClient'
+import { leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
+import { PREVIA_ENGINE_STUDIO_KEY, PREVIA_TARGET_SECONDS, previaIdentityFields, previaResumeScript, previaVoiceFields } from '@/lib/scenePreview'
 import { REGIAO_PAGA_COPY, REGIAO_PAGA_STRIP_API, regiaoPagaFill, type RegiaoPagaScene, type RegiaoPagaSurface } from '@/lib/growth/regiaoPaga1011'
 // KINEO-REGIAO-FILME-199-1011 [fundador 10/11: "1.99 1 filme!"] — com `film199` na resposta (o servidor decidiu: conta
 // elegível com o interruptor 'public', ou a conferência da casa), o botão principal vira o filme avulso de 15 s (preço da fonte única) e o
@@ -66,11 +69,27 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
     } catch { /* sem armazenamento: o aviso da prévia no painel leva ao mesmo roteiro */ }
   }
   // SEM-TELA-NO-MEIO-2812 — um toque abre o pagamento; em outra aba, ou sem JavaScript, o link segue como sempre.
-  const abre = (guarda: () => unknown) => (e?: MouseEvent<HTMLAnchorElement>) => {
-    guarda()
+  const abre = (guarda: () => PreviaResume | void) => (e?: MouseEvent<HTMLAnchorElement>) => {
+    const saved = guarda()
     if (!e || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
-    void abrePagamento(e.currentTarget.getAttribute('href') ?? data.go)
+    let href = e.currentTarget.getAttribute('href') ?? data.go
+    // Só o Starter retorna o roteiro aqui. A compra avulsa tem a própria volta.
+    if (saved && saved.ownerId) {
+      try {
+        const id = previaIdentityFields(saved.previewId).previewId ?? crypto.randomUUID()
+        const settings = { engine: PREVIA_ENGINE_STUDIO_KEY, duration: PREVIA_TARGET_SECONDS, aspect: '9:16', language: saved.language, look: saved.look }
+        if (leaveFilmForLibrary(saved.ownerId, {
+          ...settings, text: previaResumeScript(saved), verbatim: true,
+          dialogue: previaVoiceFields(saved).voice_mode === 'characters' ? settings : null,
+          ...(saved.parentVideoId ? { origem: { episodioDe: saved.parentVideoId } } : {}),
+        }, id)) {
+          const attempt = filmCheckoutAttempt(saved.ownerId, id)
+          if (attempt) href += '&' + editorParam + '=' + attempt
+        }
+      } catch { /* sem armazenamento, continua valendo a retomada pelo aviso */ }
+    }
+    void abrePagamento(href)
   }
   if (film) {
     const fc = pickInterfaceCopy(REGIAO_FILME_199_COPY, language)

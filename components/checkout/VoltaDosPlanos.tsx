@@ -64,8 +64,8 @@ export default function VoltaDosPlanos(p: VoltaDosPlanosProps) {
         <p className="vp-filmes"><b>{filmes}</b> {t(filmes === 1 ? 'film a month' : 'films a month')} <CadaFilme filmes={filmes} segundos={segundos} /></p>
         {comprar}
         {p.erro ? <p className="vp-erro" role="alert">{p.erro}</p> : null}
-        <p className="vp-outros">{p.menor && !gratis ? <button type="button" className="vp-link" data-kineo="volta-menor" disabled={p.ocupado} onClick={p.menor.ir}>{c.menor.replace('{p}', p.menor.nome)}</button> : null}
-          <a className="vp-link" data-kineo="volta-planos" href={filme ? SEGUNDO_FILME_HREF : p.planos}>{c.todos}</a></p>
+        <p className="vp-outros">{p.menor && !gratis ? <button type="button" className="vp-link" data-kineo="volta-menor" disabled={p.ocupado} onClick={p.menor.ir}>{c.menor.replace('{p}', p.menor.nome)}{p.anual ? ` · ${t('Monthly')}` : ''}</button> : null}
+          <a className="vp-link" data-kineo="volta-planos" href={filme ? SEGUNDO_FILME_HREF + (p.anual ? '&billing=annual' : '') : p.planos}>{c.todos}</a></p>
         {p.anual || gratis ? null : <p className="vp-so">{c.so}</p>}
       </section>
     </div>

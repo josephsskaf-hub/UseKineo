@@ -2,6 +2,13 @@
 // título, resultado, nome de motor ou erro de API. Frase fora daqui cai em inglês (components/InterfaceLanguage.tsx).
 // Gerado de scratchpad/tr-nl.js sobre o corpus vivo de frases (415); números e "Kineo" preservados por construção.
 export const DICT: Record<string, string> = {
+  'Get started': 'Beginnen',
+  'Annual': 'Jaarlijks',
+  'We could not read your account just now. Nothing was charged. Please try again.': 'We konden je accountgegevens niet ophalen. Er is niets afgeschreven. Probeer het opnieuw.',
+  'That did not work. Please try again.': 'Dat is niet gelukt. Probeer het opnieuw.',
+  'Sign in to continue': 'Log in om verder te gaan',
+  'Monthly': 'Maandelijks',
+  'Could not start the payment. Please try again.': 'De betaling kon niet worden gestart. Probeer het opnieuw.',
   'Videos for businesses': 'Video’s voor bedrijven',
   // KINEO-NAV-4-ITENS-2026-09-25 — rótulos do menu de 4 itens (decisão do fundador 24/09).
   'Create video': 'Video maken',

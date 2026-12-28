@@ -24,7 +24,7 @@ console.log('Episode 2: preview entry, approved script, Studio return, negative 
 const ts = (await import('typescript')).default
 const storage = new Map()
 let tab = new Map()
-let state = [], effects = [], updates = []
+let state = [], effects = [], updates = [], opened
 const webStorage = get => ({
   get length() { return get().size },
   key: index => [...get().keys()][index] ?? null,
@@ -33,7 +33,7 @@ const webStorage = get => ({
   removeItem: key => get().delete(key),
 })
 const jsx = (type, props) => ({ type, props })
-const browser = { location: { href: '' } }
+const browser = { location: { href: '', origin: 'https://example.invalid', search: '' }, sessionStorage: webStorage(() => tab) }
 const mockedLoad = createOfflineLoader({
   mocks: {
     react: { useState: initial => [state.length ? state.shift() : initial, value => updates.push(value)], useEffect: effect => effects.push(effect), useCallback: fn => fn },
@@ -41,10 +41,11 @@ const mockedLoad = createOfflineLoader({
     'next/link': 'a',
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' },
     '@/lib/analytics': { trackEvent: () => {} },
+    '@/lib/growth/openFilmCheckout2312': { openFilmCheckout: href => { opened = href } },
     '@/components/PreviewPricingStrip': () => null
   },
   globals: {
-    window: browser,
+    window: browser, crypto: globalThis.crypto,
     localStorage: webStorage(() => storage), sessionStorage: webStorage(() => tab),
     fetch: async url => { assert.equal(url, '/api/scene-preview/cta'); return { ok: true } }
   },
@@ -123,14 +124,14 @@ console.log('Two preview orders × two checkout orders, both Studio links, accou
 const host = 'https://storage.example.invalid'
 const scene = { image: host + '/storage/v1/object/public/sample/fixture.jpg', text: 'fixture', label: 'fixture' }
 const rows = [B,A].map(item => ({user_id:owner,name:'scene_preview_shown',metadata:{...item,reservation:item.previewId,scenes:[scene]}}))
-let authenticated = owner
+let authenticated = owner, profileFailure = false
 const db = {from(table) {
   const filters = []
   const query = {
     select() { return query },
     eq(k,v) { filters.push([k,v]); return query },
     order() { return query },
-    async maybeSingle() { assert.equal(table,'profiles'); return {data:{trial_status:'region_paid_only',plan:'free'}} },
+    async maybeSingle() { assert.equal(table,'profiles'); return profileFailure ? { data: null, error: {} } : {data:{trial_status:'region_paid_only',plan:'free'}} },
     async limit(n) {
       assert.equal(table,'events')
       return {data:rows.filter(r => filters.every(([k,v]) => (k === 'metadata->>reservation' ? r.metadata.reservation : r[k]) === v)).slice(0,n)}
@@ -139,9 +140,9 @@ const db = {from(table) {
   return query
 }}
 const get = createOfflineLoader({env:{NEXT_PUBLIC_SUPABASE_URL:host,SUPABASE_SERVICE_ROLE_KEY:'offline-fixture'},mocks:{
-  'next/server': {NextResponse:{json:x=>x}},
+  'next/server': {NextResponse:{json:x=>x,redirect:url=>url}},
   '@supabase/supabase-js':{createClient:()=>db},
-  '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:authenticated}}})}})},
+  '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:authenticated ? {id:authenticated} : null}})}})},
   '@/lib/serverEvents':{writeServerEvent:async()=>{}},
   '@/lib/recreate/access':{releaseVisible:()=>false},
   '@/lib/stripe/regiaoFilme199Checkout':{},
@@ -155,7 +156,56 @@ for (const item of [A,B]) {
   const view = await lookup(item.previewId)
   assert.deepEqual([view.ownerId,view.previewId,view.script],[owner,item.previewId,item.script])
 }
+// O botão Starter, a rota intermediária e a referência de retorno usada pela tela de sucesso.
+const editor = mockedLoad('@/lib/create/editorAttemptClient')
+const receipts = mockedLoad('@/lib/create/libraryFilmDraft')
+const { linkEditorAttempt } = load('@/lib/create/editorAttempt')
+const origin = browser.location.origin
+const route = href => get({ nextUrl: new URL(href, origin), url: new URL(href, origin).href })
+tab = new Map()
+const returns = []
+for (const item of [A, B]) {
+  openPricing(item)
+  state = [await lookup(item.previewId)]
+  const button = find(strip({ surface: 'pricing' }), 'region-preview-pricing-cta').props
+  opened = null
+  button.onClick({ preventDefault() {}, currentTarget: { getAttribute: key => key === 'href' ? button.href : null } })
+  const checkout = new URL((await route(opened + '&respond=json')).url, origin)
+  assert.equal((await route(opened)).href, checkout.href)
+  assert.equal(checkout.pathname, '/api/stripe/checkout')
+  assert.equal(checkout.searchParams.get('tier'), 'starter')
+  assert.ok(!checkout.href.includes(item.previewId) && !checkout.searchParams.has('prompt'))
+  const urls = { success_url: origin + '/checkout/success?success=true', cancel_url: origin + '/checkout/cancelled?tier=starter&billing=monthly' }
+  linkEditorAttempt(checkout.searchParams, 'starter', 'monthly', origin, urls)
+  returns.push([item, toParams(urls.success_url)])
+}
+for (const [item, query] of returns) {
+  assert.equal(editor.purchasedEditorHref(query, 'another'), null)
+  const href = editor.purchasedEditorHref(query, owner)
+  assert.equal(href, '/create/film?checkout_return=' + item.previewId)
+  const restored = receipts.takeLibraryFilmDraft(owner, toParams(href).get('checkout_return'))
+  assert.deepEqual([restored.text, restored.verbatim, restored.origem.episodioDe], [item.script, true, item.parent])
+  assert.equal(editor.purchasedEditorHref(query, owner), null)
+}
 assert.equal((await lookup('bad')).show,false)
+const go = (await lookup(A.previewId)).go
+authenticated = null
+const login = await route(go)
+assert.equal(login.pathname, '/login')
+assert.equal((await route(go + '&respond=json')).url, login.pathname + login.search)
+assert.equal(login.searchParams.get('reason'), 'checkout')
+assert.equal(login.searchParams.get('redirect'), '/pricing?from=scene_preview&preview=' + A.previewId)
+assert.equal((await lookup(A.previewId)).show, false)
+authenticated = owner
+profileFailure = true
+const retry = await route(go)
+assert.equal(retry.pathname, '/pricing')
+assert.equal((await route(go + '&respond=json')).url, retry.pathname + retry.search)
+assert.equal(retry.searchParams.get('from'), 'scene_preview')
+assert.equal(retry.searchParams.get('preview'), A.previewId)
+assert.match(retry.searchParams.get('checkout_error'), /read your account/)
+profileFailure = false
+assert.equal((await lookup(retry.searchParams.get('preview'))).script, A.script)
 authenticated = 'account-b'
 assert.equal((await lookup(A.previewId)).show,false)
 console.log('Authenticated GET returned each selected reservation, refused a foreign account and an invalid selector; database and events simulated.')

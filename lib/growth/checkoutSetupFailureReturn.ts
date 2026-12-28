@@ -15,6 +15,35 @@ export type CheckoutSetupFailureReturnContext = {
   intent_campaign: string | null
 }
 
+// A falha tratada na abertura devolve só o erro e a campanha. Reaproveite o clique
+// desta aba e desta conta, sem misturar a tentativa com uma visita posterior.
+const pricingKey = 'kineo:pricing-selection:v1'
+export function rememberPricingClick(destination: string, actor: string | null | undefined) {
+  try {
+    sessionStorage.removeItem(pricingKey)
+    if (actor !== undefined) sessionStorage.setItem(pricingKey, JSON.stringify({ destination, actor, at: Date.now() }))
+  } catch { /* sem armazenamento, o pagamento continua */ }
+}
+
+export function recoverPricingClick(search: string, actor: string | null | undefined) {
+  try {
+    const q = new URLSearchParams(search)
+    if (!q.get('checkout_error')?.startsWith('Payment session failed:')) {
+      sessionStorage.removeItem(pricingKey)
+      return null
+    }
+    const saved = JSON.parse(sessionStorage.getItem(pricingKey) ?? 'null')
+    if (actor === undefined || saved?.actor !== actor || typeof saved.destination !== 'string' ||
+        !Number.isFinite(saved.at) || saved.at > Date.now() || Date.now() - saved.at >= 15 * 60_000) return null
+    const context = readCheckoutSetupFailureContext(saved.destination)
+    if (context?.product_kind !== 'subscription' || context.intent_campaign !== q.get('intent_campaign')) return null
+    const params = new URL(context.destination, 'https://kineo.local').searchParams
+    const tier = params.get('tier')
+    if (tier !== 'starter' && tier !== 'basic' && tier !== 'pro') return null
+    return { context, tier, promo: params.get('promo') } as const
+  } catch { return null }
+}
+
 function normalizePack(rawPack: string): string {
   if (TOPUP_IDS.has(rawPack) || BULK_IDS.has(rawPack)) return rawPack
   if (rawPack === 'autopilot_pilot' || rawPack === 'starter290') return rawPack

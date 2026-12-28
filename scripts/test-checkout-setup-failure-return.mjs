@@ -60,6 +60,30 @@ equal(tierContext, {
   intent_campaign: 'chatgpt_checkout',
 }, 'exact subscription checkout survives with bounded classification')
 
+const tab = new Map()
+globalThis.sessionStorage = { getItem: k => tab.get(k), setItem: (k, v) => tab.set(k, v), removeItem: k => tab.delete(k) }
+const handled = '?checkout_error=Payment+session+failed%3A+offline&intent_campaign=chatgpt_checkout'
+setupFailure.rememberPricingClick(exactTier, 'a')
+equal(setupFailure.recoverPricingClick(handled, 'a'), { context: tierContext, tier: 'pro', promo: 'PRIVATE50' }, 'same plan, cycle and promo')
+equal(setupFailure.recoverPricingClick(handled, 'b'), null, 'other account')
+equal(setupFailure.recoverPricingClick(handled + '_other', 'a'), null, 'other campaign')
+equal(setupFailure.recoverPricingClick('?checkout_error=auth', 'a'), null, 'other error')
+equal(setupFailure.recoverPricingClick(handled, 'a'), null, 'old visit')
+setupFailure.rememberPricingClick('https://example.test' + exactTier, 'a')
+equal(setupFailure.recoverPricingClick(handled, 'a'), null, 'external destination')
+const client = source('app/pricing/PricingClient.tsx')
+const start = client.indexOf('    const search = window.location.search', client.indexOf('function handleCheckoutSetupRetry'))
+const restore = client.slice(start, client.indexOf('  }, [episodeOwner])', start))
+const state = {}
+const bindings = { ...setupFailure, episodeOwner: 'a', window: { location: { search: handled } },
+  setRestored: value => { state.promo = value?.promo }, setCheckoutSetupFailure: value => { state.retry = value?.destination },
+  setRequestedTier: value => { state.plan = value }, setBilling: value => { state.billing = value } }
+ok(/if \(!started\) return\s+rememberPricingClick\(destination, episodeOwner\)/.test(client), 'save only a started checkout')
+setupFailure.rememberPricingClick(exactTier, 'a')
+new Function(...Object.keys(bindings), restore)(...Object.values(bindings))
+equal(state, { plan: 'pro', billing: 'annual', promo: 'PRIVATE50', retry: exactTier }, 'pricing restores the card and exact retry')
+delete globalThis.sessionStorage
+
 const returnHref = setupFailure.buildCheckoutSetupFailureReturnHref(exactTier)
 const returnUrl = new URL(returnHref, 'https://www.usekineo.com')
 equal(returnUrl.pathname, '/pricing', 'failure returns to pricing')

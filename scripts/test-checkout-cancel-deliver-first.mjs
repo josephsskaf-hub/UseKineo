@@ -108,14 +108,14 @@ const compiled = ts.transpileModule(page, {
 }).outputText
 const flush = () => new Promise(resolve => setImmediate(resolve))
 const trial = { reason: 'trial_first_delivery_pending' }
-// VOLTA-DOS-PLANOS-2512 — the ordinary return has its own screen; every other return keeps the old one (here, another payment rail). Both obey the same recovery policy.
+// VOLTA-DOS-PLANOS-2512 — the ordinary return has its own screen; watermark removal keeps the other Stripe screen. Both obey the same recovery policy.
 const VOLTA = 'volta-dos-planos'
 function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'starter', billing = 'annual', antiga = false } = {}) {
   let index = 0, signal
   const hooks = [], events = [], timers = new Set(), launches = [], refreshed = []
   const params = new URLSearchParams({ tier, billing, intent_campaign: 'fixture' })
   if (attempt) params.set('editor_attempt', attempt)
-  if (antiga) params.set('rail', 'dodo')
+  if (antiga) params.set('return', 'wm')
   const jsx = (type, props) => ({ type, props })
   const imports = {
     'react/jsx-runtime': { jsx, jsxs: jsx },
@@ -170,7 +170,8 @@ function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'start
       if (Array.isArray(node)) node.forEach(walk)
       else if (node?.props) { nodes.push(node); walk(node.props.children) }
     }
-    walk(exports.default().props.children.type())
+    const rail = exports.default().props.children.type()
+    walk(rail.type(rail.props))
     return nodes
   }
   if (antiga || attempt) ok(render().some(n => n.props.role === 'status'), 'exposes the pending state')
@@ -219,7 +220,7 @@ for (const antiga of [false, true]) for (const stage of ['fetch', 'body', 'unmou
   const retry = volta ? { props: { onClick: volta.props.continuar } } : nodes.find(n => n.props.children === 'Try secure checkout again →')
   equal(Boolean(volta), !antiga, 'only the ordinary return changes screen'); ok(retry, 'manual retry appears after a stalled ' + stage)
   retry.props.onClick({ preventDefault() {} })
-  assert.deepEqual(t.launches, [['starter', '/api/stripe/checkout?tier=starter&billing=annual&intent_campaign=fixture']])
+  assert.deepEqual(t.launches, [['starter', `/api/stripe/checkout?tier=starter&billing=annual${antiga ? '&return=wm' : ''}&intent_campaign=fixture`]])
   equal(t.refreshed.length, 0, 'ordinary retries do not refresh a draft')
   t.unmount()
 }

@@ -156,6 +156,7 @@ import {
   coercePriceRegion,
   formatCheckoutMoney,
   getAnnualPrice,
+  INDIVIDUAL_PLAN_NAMES,
   getIntroPrice,
   getTierPrice,
   hasIntroOffer,
@@ -195,6 +196,8 @@ import {
   checkoutSetupFailureStorageKey,
   checkoutSetupFailureTelemetry,
   readCheckoutSetupFailureFromSearch,
+  rememberPricingClick,
+  recoverPricingClick,
   type CheckoutSetupFailureReturnContext,
 } from '@/lib/growth/checkoutSetupFailureReturn'
 import {
@@ -773,7 +776,10 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // Lido em `useEffect` (e não no render) de propósito: `window.location` no
   // corpo do componente é hydration mismatch, e `useSearchParams()` exigiria
   // Suspense em volta desta página.
-  const [arrivedWithPromo, setArrivedWithPromo] = useState(false)
+  const [urlPromo, setUrlPromo] = useState(false)
+  const [restored, setRestored] = useState<ReturnType<typeof recoverPricingClick>>(null)
+  const restoredPromo = restored?.context.billing === billing ? restored.promo : null
+  const arrivedWithPromo = urlPromo || Boolean(restoredPromo && restored?.tier === selectedTier)
   // KINEO-WELCOME20-NO-CARTAO-2026-10-09 — o cartão (e o botão) leva os 20% do 1º mês só onde o servidor aceita: Creator ou
   // Studio, MENSAL, sem outro cupom na URL (o da URL vence, como sempre), e para quem não assina hoje (assinante troca de plano).
   // KINEO-CHECKOUT-CLAREZA-1610 — o prazo de 48 h por conta (servidor). Sem conta: a oferta de sempre, sem contagem. Com
@@ -842,7 +848,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     setHasEditorDraft(params.has('draft') || params.get('from') === 'cartoon')
     setRequestedTier(sanitizePricingTierHandoff(params.get('tier')))
     if (intentCampaign) rememberSignupCampaign(intentCampaign)
-    setArrivedWithPromo((params.get('promo') ?? '').trim().length > 0)
+    setUrlPromo((params.get('promo') ?? '').trim().length > 0)
     if (params.get('preview') === 'valor') setValueCards(true) // KINEO-PRECOS-CARTAO-VALOR-2026-10-09
     const tema = params.get('tema') // KINEO-PRECOS-REFINO-2026-10-09
     if (isPlanValuePalette(tema)) setValuePalette(tema)
@@ -883,7 +889,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
 
     const revealRequestedCard = () => {
       const explicitHash = window.location.hash
-      if (explicitHash && explicitHash !== '#plans') return
+      if (params.has('checkout_error') || (explicitHash && explicitHash !== '#plans')) return
       if (visibleRatio() >= 0.35) return
       card.scrollIntoView({ block: 'center', behavior: 'auto' })
     }
@@ -996,6 +1002,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     const pricingParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
     // KINEO-WELCOME20-NO-CARTAO-2026-10-09 — sem cupom na URL, o Creator/Studio mensal leva o WELCOME20 que o cartão mostra.
     const cardPromo = welcomeOnCard(tier) ? WELCOME20_PROMOTION_CODE : null
+    if (restoredPromo && restored?.tier === tier && !pricingParams?.has('promo')) pricingParams?.set('promo', restoredPromo)
     const promo = pricingParams?.get('promo') ?? cardPromo
     const promoParam = promo && !isBusiness ? `&promo=${encodeURIComponent(promo)}` : '' // KINEO-BUSINESS-84-2026-10-09: Business sem cupom
     // Display language only; the server still decides the discount from protected attribution.
@@ -1008,17 +1015,19 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     // cliente) e ignora o param em annual/pro — aqui só pedimos.
     const introParam = billing === 'monthly' && (tier === 'starter' || tier === 'basic') ? '&intro=1' : ''
     const effectiveBilling = isMonthlyOnly ? 'monthly' : billing // KINEO-BUSINESS-84-2026-10-09
+    const destination = editorCheckoutLink(
+      episodeCheckoutHref(conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}`, 'pricing', `${tier}_${effectiveBilling}`), episodeOwner, pricingParams),
+      episodeOwner, pricingParams,
+    )
     const started = checkout.launch(
       tier,
-      editorCheckoutLink(
-        episodeCheckoutHref(conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}`, 'pricing', `${tier}_${effectiveBilling}`), episodeOwner, pricingParams),
-        episodeOwner, pricingParams,
-      ),
+      destination,
       { tier, billing: effectiveBilling, intro: introParam !== '', pricing_surface: 'pricing_page', ...(MRR_CONVERSION_ENABLED && !isAutopilotFamily ? conversionMetadata('pricing', `${tier}_${effectiveBilling}`) : {}), previous_intent_campaign: intentCampaign, ...(cardPromo && !isBusiness && !pricingParams?.get('promo') ? { card_promo: cardPromo } : {}) },
     )
     // A suppressed duplicate click must not double-count the funnel or fire a
     // second TikTok InitiateCheckout.
     if (!started) return
+    rememberPricingClick(destination, episodeOwner)
     const eventName = tier === 'pro'
       ? 'pro_checkout_clicked'
       : tier === 'starter'
@@ -1078,6 +1087,21 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     void trackEvent('checkout_setup_failure_retry_clicked', telemetry)
   }
 
+  useEffect(() => {
+    const search = window.location.search
+    if (readCheckoutSetupFailureFromSearch(search)) return
+    const last = recoverPricingClick(search, episodeOwner)
+    setRestored(last)
+    setCheckoutSetupFailure(last?.context ?? null)
+    if (!last) return
+    setRequestedTier(last.tier)
+    if (last.context.billing) setBilling(last.context.billing)
+  }, [episodeOwner])
+
+  useEffect(() => {
+    if (checkoutError) document.getElementById('pricing-checkout-error')?.scrollIntoView?.({ block: 'center' })
+  }, [checkoutError, checkoutSetupFailure])
+
   // Push #173 — read checkout_error / already_subscribed from URL params
   // set by the GET checkout handler when it can't create a Stripe session.
   useEffect(() => {
@@ -1123,7 +1147,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     }
 
     const setupFailure = readCheckoutSetupFailureFromSearch(window.location.search)
-    setCheckoutSetupFailure(setupFailure)
+    if (setupFailure) setCheckoutSetupFailure(setupFailure)
     const resumeUnavailable = isCheckoutResumeUnavailable(window.location.search)
     setCheckoutResumeUnavailable(resumeUnavailable)
 
@@ -2015,7 +2039,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
             olhando (logo abaixo dos planos), nao 250 linhas depois. */}
         {checkoutError && checkoutSetupFailure ? (
           <div
-            role="alert"
+            role="alert" id="pricing-checkout-error"
             className="mx-auto mt-4 max-w-2xl rounded-2xl border border-[var(--border2)] bg-[var(--accent-soft)] px-5 py-4 text-center"
           >
             <p className="text-[13px] font-bold text-[var(--text)]">{checkoutError}</p>
@@ -2031,6 +2055,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
               {purchasing === `setup_retry:${checkoutSetupFailure.selection}`
                 ? 'Opening secure checkout…'
                 : 'Try secure checkout again'}
+              {restored && <> · {INDIVIDUAL_PLAN_NAMES[restored.tier]} · {pricingText(restored.context.billing === 'annual' ? 'Annual' : 'Monthly')}</>}
             </button>
           </div>
         ) : checkoutError ? (
@@ -2042,7 +2067,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
              informacao verdadeira sobre o que houve — mas agora vem com o que
              a pessoa precisa saber para nao desistir. */
           <div
-            role="alert"
+            role="alert" id="pricing-checkout-error"
             className="mx-auto mt-4 max-w-2xl rounded-2xl border border-[var(--pricing-error)] bg-[var(--pricing-error-soft)] px-5 py-4 text-center"
           >
             <p className="text-[13px] font-bold text-[var(--pricing-error)]">{checkoutError}</p>
@@ -2253,7 +2278,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     <p className="pc-numeros">Featured on There&apos;s An AI For That</p>
     {watchPricing && contagem}
   </>
-  const naoEscolheu = <p className="pc-perguntas">Not ready to choose?{' '}<Link href="/signup">{OFFER.copy.ctaPrimary}</Link></p>
+  const naoEscolheu = <p className="pc-perguntas">Not ready to choose?{' '}<Link href="/signup">{paisComGratis === true ? OFFER.copy.ctaPrimary : 'Get started'}</Link></p>
   const pageBody = naLingua(watchPricing ? (
     <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}pricing-watch min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`} data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}

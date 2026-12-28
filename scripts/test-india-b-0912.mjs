@@ -163,6 +163,17 @@ async function avalia(trocas = {}) {
   await tenta('geo: depois do fim → sem oferta', async () => (await geo({ now: Date.parse('2026-12-25T00:00:00Z') })).india_offer === null)
   await tenta('geo: Dodo em modo de teste → sem oferta (como o UPI de hoje)', async () => (await geo({ env: { ...ENV_ON, DODO_MODE: 'test', DODO_API_KEY_TEST: 'kt', DODO_PRODUCT_IN_STARTER_TEST: 'a', DODO_PRODUCT_IN_CREATOR_TEST: 'b', DODO_PRODUCT_IN_STUDIO_TEST: 'c' } })).india_offer === null)
 
+  for (const price of ['', '&price=india']) {
+    for (const auth of [false, true]) await tenta('UPI: aviso na volta ' + price + (auth ? ' login' : ' indisponível'), async () => {
+      const w = mundo({ trocas, env: { ...ENV_ON, DODO_PRODUCT_STARTER: 'pdt_test' },
+        user: auth ? null : { id: 'u1' }, profiles: { u1: { signup_country: 'IN' } },
+        fetchImpl: async () => { throw new Error('offline') } })
+      const r = await w.carrega(F.checkout).GET(fakeReq({ url: 'https://example.test/api/dodo/checkout?tier=starter&resumed=1' + price, headers: { 'x-vercel-ip-country': 'IN' } }))
+      const back = new URL(r.url)
+      return back.pathname === '/pricing' && back.searchParams.get('checkout_error') === (auth ? 'Sign in to continue' : 'Could not start the payment. Please try again.')
+    })
+  }
+
   // (1)(3)(5) /api/dodo/checkout?price=india executado
   const compra = async (opts, ip = 'IN', tier = 'basic') => {
     const w = mundo({ trocas, user: { id: 'u1', email: 'cliente@exemplo.in', user_metadata: {} }, profiles: { u1: { signup_country: 'IN' } }, ...opts })

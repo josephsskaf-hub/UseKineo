@@ -1,5 +1,11 @@
 // O que falta em interface/fr.ts: planos, rodapé e home, em francês. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'Annual': 'Annuel',
+  'We could not read your account just now. Nothing was charged. Please try again.': 'Impossible de consulter votre compte pour le moment. Aucun montant n’a été débité. Veuillez réessayer.',
+  'That did not work. Please try again.': 'Cela n’a pas fonctionné. Veuillez réessayer.',
+  'Sign in to continue': 'Connectez-vous pour continuer',
+  'Monthly': 'Mensuel',
+  'Could not start the payment. Please try again.': 'Impossible de lancer le paiement. Réessayez.',
   'Product': 'Produit',
   'What’s included': 'Ce qui est inclus',
   '/mo': '/mois',

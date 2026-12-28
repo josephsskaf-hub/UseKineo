@@ -1,6 +1,7 @@
 // Interface em hebraico: menus, home, criação, planos e séries. Frase fora daqui cai em inglês.
 // Nunca traduz roteiro, título, resultado ou erro de fornecedor.
 export const DICT: Record<string, string> = {
+  'Could not start the payment. Please try again.': 'לא ניתן היה להתחיל בתשלום. נסו שוב.',
   'The next film is yours.': 'הסרט הבא הוא שלכם.',
   'Guides and comparisons': 'מדריכים והשוואות',
   'Affiliates': 'שותפים',
@@ -1180,6 +1181,8 @@ export const DICT: Record<string, string> = {
   'A puddle in the sky': 'שלולית בשמיים',
   'Character portrait': 'דיוקן הדמות',
   'Change the character': 'החלפת הדמות',
+  'We could not read your account just now. Nothing was charged. Please try again.': 'לא הצלחנו לטעון את פרטי החשבון כרגע. לא בוצע חיוב. אפשר לנסות שוב.',
+  'That did not work. Please try again.': 'זה לא עבד. אפשר לנסות שוב.',
   'Sign in to continue': 'היכנסו כדי להמשיך',
   'Edit your story': 'עריכת הסיפור',
   'Narration & guidelines': 'קריינות והנחיות',
