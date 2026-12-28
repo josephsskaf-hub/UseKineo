@@ -182,6 +182,15 @@ export function vozDaFicha2511(f: { nome?: unknown; genero?: unknown; tipo?: unk
   return `speaks in a clear, natural ${partes.length ? partes.join(' ') + ' ' : ''}voice`.replace(/\s+/g, ' ')
 }
 
+/** O nome fixa o registro mesmo quando a ordem das falas muda. */
+export function vozesDaDupla2812(fichas: readonly FichaNoQuadro2512[]): string[] {
+  const vozes = fichas.map((f) => vozDaFicha2511(f, true, true))
+  const timbre = (voz: string) => voz.split(/ (?:older |adult |young )?cartoon/)[0]
+  if (vozes.length !== 2 || timbre(vozes[0]) !== timbre(vozes[1])) return vozes
+  const aguda = String(fichas[0]?.nome).toLowerCase() < String(fichas[1]?.nome).toLowerCase() ? 0 : 1
+  return vozes.map((v, i) => v.replace(/^.*?(?= (?:older |adult |young )?cartoon)/, i === aguda ? 'speaks in a high, light' : 'speaks in a deep')
+    .replace(/ voice.*$/, i === aguda ? ' voice, quick and lively' : ' voice, slow and measured'))
+}
 const REF_RE = /@Image([12])\b/g
 /** FIM-COM-FOLGA-2512 — no último plano com fala, o motor sabe que a voz acaba antes do corte final. */
 export const FIM_COM_FOLGA_2512 = 'This last line is fully spoken half a second before the film ends.'
@@ -200,7 +209,7 @@ export const FALA_SEM_ASPAS_3011: ModoFalaSemAspas3011 = 'all' // KINEO-FILTROS-
 export const falaSemAspasLigada = (modo: ModoFalaSemAspas3011, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export const GEMINI_FALADO_REF_BICHO_0412: boolean = true // KINEO-GEMINI-REF-BICHO-0412 — desligar = false (origin/main byte a byte)
 export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray<string | null | undefined>, falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>,
-  vozes: ReadonlyArray<string>, opcoes: { semAspas?: boolean; tipos?: ReadonlyArray<'humano' | 'animal' | 'criatura' | null | undefined>; fichas?: ReadonlyArray<FichaNoQuadro2512> /* KINEO-QUADRO-FALADO-2512: sem as fichas, o texto de antes */; tempos?: ReadonlyArray<number> /* KINEO-FALA-LONGA-30-2412: os segundos já repartidos por quem chama (soma 15) */ } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
+  vozes: ReadonlyArray<string>, opcoes: { dupla?: boolean; semAspas?: boolean; tipos?: ReadonlyArray<'humano' | 'animal' | 'criatura' | null | undefined>; fichas?: ReadonlyArray<FichaNoQuadro2512> /* KINEO-QUADRO-FALADO-2512: sem as fichas, o texto de antes */; tempos?: ReadonlyArray<number> /* KINEO-FALA-LONGA-30-2412: os segundos já repartidos por quem chama (soma 15) */ } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
   const tipos = opcoes.tipos ?? [] // KINEO-GEMINI-REF-BICHO-0412
   const subRef = (idx: number) => (!GEMINI_FALADO_REF_BICHO_0412 ? 'person' : tipos[idx] === 'animal' ? 'animal' : tipos[idx] === 'criatura' ? 'character' : 'person')
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
@@ -215,6 +224,8 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
   const comecaFrase = (s: string) => (famoso2512.some(Boolean) ? s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : s)
   if (quem.some((n) => !n || n.length > 80 || /[<>"]/.test(n))) return { motivo: 'sem_referencia' }
   if (vozes.length < quem.length || vozes.slice(0, quem.length).some((v) => typeof v !== 'string' || !v.trim() || /[<>"]/.test(v))) return { motivo: 'sem_referencia' }
+  if (opcoes.dupla && (fotos.length !== 2 || new Set(falas.flat().map((l) => l.ref)).size !== 2
+    || falas.some((l) => new Set(l.map((f) => f.ref)).size !== 1))) return { motivo: 'fala_fora_do_formato' }
   // [T4] o tempo de cada plano no pedido falado vem das palavras (o do Kling 4 era o da narração medida); o pedido do Kling 4 da queda fica com o de hoje
   if (tiros.reduce((s: number, x) => s + (x && typeof x === 'object' && Number.isInteger((x as { duration?: unknown }).duration) ? Number((x as { duration: number }).duration) : NaN), 0) !== 15) return { motivo: 'sem_gemini' }
   const tempos = opcoes.tempos && opcoes.tempos.length === falas.length ? opcoes.tempos : duracoesDaFala2511(falas) // KINEO-FALA-LONGA-30-2412
@@ -236,6 +247,10 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     void opcoes
     const ditas = doPlano.map((l) => `${quem[l.ref]} says: ${l.texto.replace(/["“”«»]/gu, '').trim()}`) // KINEO-FALA-SEM-ASPAS-3011 → KINEO-FILTROS-2-3-0112 (a)
     const caladas = [...refs].sort().filter((r) => !doPlano.some((l) => l.ref === r)).map((r) => `${quem[r]} listens with the mouth closed.`)
+    if (opcoes.dupla) {
+      const r = doPlano[0].ref
+      ditas.unshift(`${quem[r]} ${vozes[r]}. Only ${quem[r]} moves their mouth.`)
+    }
     // KINEO-FILTROS-2-3-0112 (a) — a referência em LINGUAGEM NATURAL, como o pedido narrado (geminiNaEsteira2511 KINEO-GEMINI-REF-NATURAL-3011, 'all' desde 30/11):
     // a doc oficial do Omni descontinuou <IMAGE_REF_0>/<IMAGE_REF_1>; @Image1/@Image2 viram "the person in the first/second reference image".
     const quadro2512 = opcoes.fichas ? [famoso2512.reduce((x, f, r) => (f ? trocarNome2512(x, nomes2512[r], quem[r]) : x), quadroDoPlano2512([...refs].sort().map((r) => ({ nome: quem[r], roupa: roupaDaFicha2512(opcoes.fichas?.[r]?.canonica, opcoes.fichas?.[r]?.tipo) }))))].filter(Boolean) : [] // KINEO-QUADRO-FALADO-2512
@@ -297,12 +312,14 @@ export type MotivoDoEnsaioDaFala2611 = MotivoNarrado2511 | 'nao_pedido' | 'chave
 export type EnsaioDaFala2611 = {
   versao: string; veredito: 'PASS' | 'FAIL'; modo: 'falado' | 'narrado'; motivo: MotivoDoEnsaioDaFala2611 | null
   falantes: string[]; falas: LinhaDeFala2511[][] | null; segundos_dos_planos: number[] | null; palavras: number; faixa: [number, number]; aviso: string
+  fichas?: FichaDoEnsaio2611[]; vozes?: string[]; planos?: string[]
 }
 type FichaDoEnsaio2611 = { nome?: unknown; nucleo?: unknown; canonica?: unknown; tipo?: unknown; protagonista?: unknown }
 export function ensaioDaFala2611(a: {
   pedida: boolean; ligada: boolean; ingles: boolean; gemini: boolean; estilizado: boolean
   falasDosPlanos: ReadonlyArray<string>; elenco: ReadonlyArray<FichaDoEnsaio2611>; mencionaPessoaReal: (texto: string) => boolean
   bicho?: boolean /* KINEO-BICHO-FALA-2412: a conta tem a chave de quem não é gente falar */
+  dupla?: readonly string[]
   descritos?: ReadonlyArray<string> /* (2) os falantes cuja ficha saiu da descrição do autor na marca (descricoesDasMarcas2611) */
 }): EnsaioDaFala2611 {
   const faixa: [number, number] = [PALAVRAS_MIN_NO_FILME_FALADO_2511, PALAVRAS_NO_FILME_2511]
@@ -330,6 +347,18 @@ export function ensaioDaFala2611(a: {
   if (n < faixa[0] || n > faixa[1]) return nao('palavras_fora', { falas, palavras: n })
   const segundos = duracoesDaFala2511(falas, 15)
   if (!segundos) return nao('duracao', { falas, palavras: n, segundos_dos_planos: segundos })
+  if (a.dupla) {
+    const vozes = vozesDaDupla2812(humanos)
+    const multi_prompt = falas.map((l, i) => {
+      const refs = falantes.map((n, r) => l.some((x) => x.ref === r) || a.dupla?.[i]?.includes(n) ? '@Image' + (r + 1) : '').filter(Boolean)
+      return { duration: segundos[i], prompt: refs.join(' and ') + ' ' + (a.dupla?.[i] ?? '') + CAUDA_DA_BOCA_2511 }
+    })
+    const image_urls = falantes.map((_, i) => `https://folha.invalid/prevista-${i}.png`)
+    const g = geminiFaladoDoKling4({ multi_prompt, image_urls, duration: 15, resolution: '720p', aspect_ratio: '9:16' },
+      falantes, falas, vozes, { dupla: true, fichas: humanos, tipos: humanos.map((f) => f.tipo as 'humano' | 'animal' | 'criatura') })
+    if ('motivo' in g) return nao(g.motivo)
+    Object.assign(base, { fichas: humanos, vozes, planos: g.entrada.prompt.split('\n').slice(1) })
+  }
   return { ...base, falas, palavras: n, segundos_dos_planos: segundos, veredito: 'PASS', modo: 'falado', motivo: null }
 }
 

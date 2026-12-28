@@ -104,7 +104,7 @@ async function suite(change) {
   assert.ok(pergunta > 0 && solta > pergunta && solta < rota.indexOf('const STILL_POOL = 3'), 'a rota do filme pergunta antes da 1ª imagem, soltando a reserva')
   assert.ok(solta < rota.indexOf("releaseBirthClaim('upfront_debit_rejected')") && rota.split('await debitVideoCredits(').length === 2, 'e antes do débito do filme')
   assert.ok(rota.includes('personagemElenco.elenco = falantes2412.map(') && rota.includes('if (typeof falantes2412 !== \'undefined\' && falantes2412 && elencoFilme15) elencoFilme15.elenco = personagemElenco.elenco'), 'o elenco do filme é quem fala, até o fim')
-  const antes = rot.indexOf('if (body.dialogue_or_ask === true) return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo) })')
+  const antes = rot.indexOf('if (dupla || body.dialogue_or_ask === true) return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo) })')
   assert.ok(antes > 0 && antes < rot.indexOf('} else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === \'characters\' && !hasViralMarkers(topic)) {'), 'a rota do escritor responde o motivo no lugar do narrado, só para quem pediu')
 
   const motor = rota.indexOf("releaseBirthClaim('dialogue_no_engine_no_charge')"); assert.ok(motor > solta && motor < rota.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)'), 'sem o motor que fala, pergunta antes do débito')
@@ -235,7 +235,7 @@ const mutantes = [
   [VIRA, 'if (elenco.some((f) => figuraNaReferencia2511(f, textoDoFilme)))', 'if (false)'],
   [TELA, "const direto = etapa === 'film' && modo === 'verbatim'", 'const direto = true'],
   [ROTA, "await releaseBirthClaim('dialogue_no_engine_no_charge')", 'void 0'],
-  [VIRA, "(modo: string = DOIS_COM_BICHO_2412): boolean => modo === 'public'", '(): boolean => true'],
+  [VIRA, 'const naoHumanoFala2412 = doisComBicho2412', 'const naoHumanoFala2412 = (): boolean => true'],
   [VIRA, '.some((p) => !EMPRESTADAS.has(p))) return null', '.length > 99) return null'],
   [VIRA, 'if (rotulos.length > 2)', 'if (rotulos.length > 3)'],
   [VIRA, "?.[0] ?? inteira", "?.[9] ?? inteira"],
@@ -245,7 +245,7 @@ const mutantes = [
   [ESC, "if (quem === 'nao_humano' && !naoHumano && !bicho) return { motivo: quem }", ''],
   [ESC, 'IDADE_DE_MENOR_SOLTA.test(semNumerosDeProducao2412(ideia))', 'false'],
   [ROTA, "releaseBirthClaim('dialogue_not_possible_no_charge')", 'void 0'],
-  [ROT, 'if (body.dialogue_or_ask === true) return', 'if (false) return'],
+  [ROT, 'if (dupla || body.dialogue_or_ask === true) return', 'if (false) return'],
   [TELA, '!semDialogo && !roteiroLongo', '!roteiroLongo'],
   [TELA, "if (!p || voiceMode !== 'narrator') return", 'if (!p) return'],
 ]
