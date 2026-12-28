@@ -319,6 +319,13 @@ html[dir=rtl] .klp.edition-home .hz :is(.hz-nome strong,.hz-plano p.hz-depois) {
   .hz .hz-quadros { height:104vw; max-height:560px; }
   html .klp.edition-home .hz .hz-plano p.hz-depois:empty { display:none; }
 }
+/* No computador, os cartões têm a altura da caixa: topo com topo, base com base. As abas ficam logo acima deles. Só na home. */
+@media (min-width:861px) {
+  html .klp.edition-home .hz .hz-abre:has(>[data-home-idea-box]) { align-content:end; }
+  .hz .hz-abre:has(>[data-home-idea-box]) .hz-escolhe { position:relative; display:block; height:100%; min-height:150px; max-height:42vh; }
+  .hz .hz-abre:has(>[data-home-idea-box]) .hz-abas { position:absolute; inset-inline:0; bottom:calc(100% + 8px); }
+  .hz .hz-abre:has(>[data-home-idea-box]) .hz-fitas { height:100%; }
+}
 @media (max-height:640px) and (min-width:861px) {
   .hz .hz-campo { font-size:calc(clamp(32px,3.8vw,60px) * var(--f,1)); }
   .hz .hz-fitas { height:130px; }
