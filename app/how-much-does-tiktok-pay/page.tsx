@@ -922,6 +922,12 @@ export default function HowMuchDoesTikTokPayPage() {
             What the platforms say about AI-made content and originality.
           </li>
           <li>
+            <a href="/faceless-video-generator" style={LINK}>
+              Faceless video generator
+            </a>{' '}
+            Turn one idea into a narrated vertical video without a camera.
+          </li>
+          <li>
             <a href="/pricing" style={LINK}>
               Kineo pricing
             </a>{' '}

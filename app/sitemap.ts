@@ -219,9 +219,12 @@ function applyShortFilmSealLastmod(entries: MetadataRoute.Sitemap): MetadataRout
     '/ai-video-generator/for/story-videos',
     '/alternatives/runwayml',
   ])
+  // BING-FACELESS-2812 — a página do gerador e as seis que passaram a apontar para ela.
+  const facelessPaths = new Set(['/faceless-video-generator', '/how-much-do-youtube-shorts-pay', '/best-ai-shorts-generators', '/can-you-monetize-ai-videos',
+    '/how-much-does-tiktok-pay', '/youtube-shorts-rpm-by-niche', '/tiktok-vs-youtube-shorts-monetization'])
   return entries.map(entry => {
     const path = new URL(entry.url).pathname
-    const reviewed = [
+    const reviewed = facelessPaths.has(path) ? new Date('2026-12-28T04:45:00Z') : [
       '/ai-video-generator', '/ai-video-generator/for/text-to-video',
       '/ai-video-generator/for/story-videos', '/faceless-video-generator',
       '/text-to-video-shorts', '/free-ai-shorts/cartoon', '/free-ai-shorts/horror',

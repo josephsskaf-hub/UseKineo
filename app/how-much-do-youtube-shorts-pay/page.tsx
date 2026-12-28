@@ -754,6 +754,12 @@ copy: {
         — tools to produce the volume monetization needs.
       </li>
       <li>
+        <a href="/faceless-video-generator" style={{ color: ACCENT, textDecoration: 'none' }}>
+          Faceless video generator
+        </a>{' '}
+        — turn one idea into a narrated, captioned Short without filming.
+      </li>
+      <li>
         <a href="/free-ai-shorts" style={{ color: ACCENT, textDecoration: 'none' }}>
           Free AI Shorts by niche
         </a>{' '}

@@ -64,9 +64,10 @@ const FAQ = [
 ] as const
 
 export const metadata: Metadata = {
-  title: 'Faceless Video Generator From a Prompt | Kineo',
+  // BING-FACELESS-2812 — volta o que a página tinha quando aparecia na busca: "AI Shorts Maker" no título, o exemplo antes do aviso do YouTube e "faceless video" nos subtítulos.
+  title: 'Faceless Video Generator From a Prompt - AI Shorts Maker | Kineo',
   description:
-    'Generate a complete faceless Short from one prompt: script, AI voiceover, generated AI scenes, captions, and vertical MP4 ready to post.',
+    'Generate a complete faceless Short from one prompt: script, AI voiceover, scene-matched visuals, captions, and vertical MP4. No camera or footage needed.',
   alternates: { canonical: `${BASE}/faceless-video-generator` },
   openGraph: {
     title: 'Faceless Video Generator From One Prompt | Kineo',
@@ -147,10 +148,10 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '64px 20px 88px' }}>
         <AffiliateLandingContext context={partnerContext} targetId={FORM_ID} />
         <span className="pinta-selo" style={{ display: 'inline-block', fontSize: 12, fontWeight: 850, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
-          Faceless video generator
+          AI Shorts maker
         </span>
         <h1 style={{ maxWidth: 760, fontSize: 'clamp(2rem, 5.2vw, 3rem)', fontWeight: 900, lineHeight: 1.08, margin: '18px 0 0' }}>
-          Turn One Prompt Into a Finished Faceless Video
+          Faceless Video Generator: Turn One Prompt Into a Finished Video
         </h1>
         <p style={{ maxWidth: 750, fontSize: '1.08rem', color: '#86868b', lineHeight: 1.65, margin: '16px 0 0' }}>
           Make a faceless video without a camera or a recording. Kineo turns your idea into a script, generates scenes, adds voiceover and captions, and exports a vertical MP4.
@@ -168,13 +169,13 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
             'Three places on Earth humans are forbidden to visit',
           ]}
           copy={heroV2 ? {
-            label: 'Make your Short from one sentence',
+            label: 'Make your faceless video from one sentence',
             placeholder: 'Type one topic, hook, or complete script',
             submit: 'Create my faceless Short →',
             examplesLabel: 'Faceless video ideas',
             note: `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts; ` : ''}Your topic stays attached through signup and paid plans unlock watermark-free MP4 exports.`,
           } : {
-            label: 'Make your Short from one sentence',
+            label: 'Make your faceless video from one sentence',
             placeholder: 'Type one topic, hook, or complete script',
             submit: 'Create my faceless video',
             examplesLabel: 'Faceless video ideas',
@@ -206,8 +207,6 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
           </p>
         )}
 
-        <YouTubeShortsPolicies />
-
         <section id="real-output" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 26, alignItems: 'center', marginTop: 38, padding: 22, background: '#101012', border: '1px solid #2a2a2d', borderRadius: 18 }}>
           <div style={{ width: '100%', maxWidth: 280, margin: '0 auto', aspectRatio: '9 / 16', overflow: 'hidden', borderRadius: 18, background: '#000' }}>
             <ExampleVideoPlayer slug={FEATURED_EXAMPLE.slug} title={FEATURED_EXAMPLE.title} src={FEATURED_EXAMPLE.videoPath} poster={FEATURED_EXAMPLE.posterPath} placement="faceless_video_generator" version="push66" />
@@ -217,14 +216,14 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
               Real Kineo output
             </p>
             <h2 style={{ fontSize: 'clamp(1.35rem, 4vw, 1.9rem)', fontWeight: 900, lineHeight: 1.2, margin: 0 }}>
-              This started with one topic, not a source video.
+              A faceless video made from one topic, not a source video
             </h2>
             <p style={{ ...p, marginTop: 12 }}>{FEATURED_EXAMPLE.description}</p>
             <p style={{ ...p, fontSize: 14 }}>This preview demonstrates the output format, not views, virality, or revenue performance.</p>
           </div>
         </section>
 
-        <h2 style={h2}>How the faceless video workflow works</h2>
+        <h2 style={h2}>How to make a faceless video from a prompt</h2>
         <div style={{ display: 'grid', gap: 12 }}>
           {STEPS.map(([number, title, description]) => (
             <div id={`step-${number}`} key={number} style={card}>
@@ -271,6 +270,8 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
         <p style={p}>
           Compare related workflows: <Link href="/free-ai-shorts-generator" style={{ color: '#2997ff' }}>free AI Shorts generator</Link>, <Link href="/ai-video-generator/for/text-to-video" style={{ color: '#2997ff' }}>text to video</Link>, and <Link href="/alternatives" style={{ color: '#2997ff' }}>Kineo alternatives and comparisons</Link>.
         </p>
+
+        <YouTubeShortsPolicies />
 
         <h2 style={h2}>Frequently asked questions</h2>
         <div style={{ display: 'grid', gap: 10 }}>

@@ -441,6 +441,12 @@ export default function CanYouMonetizeAiVideosPage() {
             — which niches pay the most per 1,000 views.
           </li>
           <li>
+            <a href="/faceless-video-generator" style={{ color: ACCENT, textDecoration: 'none' }}>
+              Faceless video generator
+            </a>{' '}
+            — make an original narrated Short from your own idea.
+          </li>
+          <li>
             <a href="/faceless-channel-ideas" style={{ color: ACCENT, textDecoration: 'none' }}>
               Faceless channel ideas
             </a>{' '}

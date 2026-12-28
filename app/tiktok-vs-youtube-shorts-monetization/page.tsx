@@ -387,6 +387,12 @@ export default function TikTokVsYouTubeShortsPage() {
             — which content categories pay the most per view.
           </li>
           <li>
+            <a href="/faceless-video-generator" style={{ color: ACCENT, textDecoration: 'none' }}>
+              Faceless video generator
+            </a>{' '}
+            — one prompt, one vertical video ready for both platforms.
+          </li>
+          <li>
             <a href="/shorts-money-calculator" style={{ color: ACCENT, textDecoration: 'none' }}>
               Shorts money calculator
             </a>{' '}

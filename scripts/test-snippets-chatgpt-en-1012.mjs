@@ -39,7 +39,9 @@ function assertInvariants(facelessSrc, chatgptSrc) {
   const c = extractMeta(chatgptSrc, CHATGPT_PATH)
 
   for (const [rel, m] of [[FACELESS_PATH, f], [CHATGPT_PATH, c]]) {
-    assert.ok(m.title.length >= 30 && m.title.length <= 60, `[${rel}] title fora de 30..60 (${m.title.length}): "${m.title}"`)
+    // BING-FACELESS-2812 — esta página volta ao título de 64 letras com que aparecia na busca; as outras seguem no teto de 60.
+    const teto = rel === FACELESS_PATH ? 64 : 60
+    assert.ok(m.title.length >= 30 && m.title.length <= teto, `[${rel}] title fora de 30..${teto} (${m.title.length}): "${m.title}"`)
     assert.ok(m.title.includes('Kineo'), `[${rel}] title deve manter marca Kineo`)
     assert.ok(m.description.length >= 120 && m.description.length <= 160, `[${rel}] description fora de 120..160 (${m.description.length}): "${m.description}"`)
     assert.match(m.description, /\bfaceless\b/i, `[${rel}] description deve preservar "faceless"`)
@@ -48,6 +50,9 @@ function assertInvariants(facelessSrc, chatgptSrc) {
     assert.ok(!/\$\d/.test(m.title + ' ' + m.description), `[${rel}] preço literal vetado em metadata`)
   }
   assert.match(f.title, /\bfaceless\b/i, 'faceless-video-generator title deve manter "Faceless"')
+  assert.match(f.title, /AI Shorts Maker/, 'faceless-video-generator title deve manter "AI Shorts Maker"')
+  const aviso = facelessSrc.indexOf('<YouTubeShortsPolicies />')
+  assert.ok(aviso > facelessSrc.indexOf('id="real-output"') && aviso > facelessSrc.indexOf('<table'), 'o aviso do YouTube fica depois do exemplo e da tabela')
   assert.match(c.title, /ChatGPT to YouTube Shorts/i, 'chatgpt-to-youtube-shorts title deve manter "ChatGPT to YouTube Shorts"')
 }
 
@@ -65,15 +70,19 @@ function mut(src, target, repl) {
 const mutants = [
   [
     'M1: /faceless-video-generator volta para "Test Fast with no card."',
-    () => [mut(fBase, "    'Generate a complete faceless Short from one prompt: script, AI voiceover, generated AI scenes, captions, and vertical MP4 ready to post.',", "    'Generate a complete faceless Short from one prompt: script, AI voiceover, scene-matched visuals, captions, and vertical MP4. Test Fast with no card.',"), cBase],
+    () => [mut(fBase, "    'Generate a complete faceless Short from one prompt: script, AI voiceover, scene-matched visuals, captions, and vertical MP4. No camera or footage needed.',", "    'Generate a complete faceless Short from one prompt: script, AI voiceover, scene-matched visuals, captions, and vertical MP4. Test Fast with no card.',"), cBase],
   ],
   [
-    'M2: /faceless-video-generator volta para title de 64 chars',
-    () => [mut(fBase, "  title: 'Faceless Video Generator From a Prompt | Kineo',", "  title: 'Faceless Video Generator From a Prompt - AI Shorts Maker | Kineo',"), cBase],
+    'M2: /faceless-video-generator perde "AI Shorts Maker" no title',
+    () => [mut(fBase, "  title: 'Faceless Video Generator From a Prompt - AI Shorts Maker | Kineo',", "  title: 'Faceless Video Generator From a Prompt | Kineo',"), cBase],
+  ],
+  [
+    'M2b: /faceless-video-generator põe o aviso do YouTube antes do exemplo',
+    () => [mut(mut(fBase, '        <YouTubeShortsPolicies />\n', ''), '        <section id="real-output"', '        <YouTubeShortsPolicies />\n        <section id="real-output"'), cBase],
   ],
   [
     'M3: /faceless-video-generator remove palavra faceless do title',
-    () => [mut(fBase, "  title: 'Faceless Video Generator From a Prompt | Kineo',", "  title: 'AI Video Generator From a Prompt | Kineo',"), cBase],
+    () => [mut(fBase, "  title: 'Faceless Video Generator From a Prompt - AI Shorts Maker | Kineo',", "  title: 'AI Video Generator From a Prompt | Kineo',"), cBase],
   ],
   [
     'M4: /chatgpt-to-youtube-shorts volta para description de 274 chars',
