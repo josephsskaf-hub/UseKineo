@@ -262,7 +262,7 @@ for (const [example, fragment] of [
   ['голый меч', 'меч\\\\p{L}{0,3}'], ['голі гілки', 'гілк\\\\p{L}{1,3}'], ['السيف العاري', 'سيف'],
   ['ننگی شاخ', 'شاخ'], ['नंगी शाखा', 'शाखा'], ['Kadın çıplak ayakla yürüdü.', 'ayak\\\\p{L}{0,4}'], ['mata telanjang', "'mata'"],
 ]) mutate(policy, fragment, "'mata'" === fragment ? "'absent'" : 'absent', m => m(policy).decideSexualContentRefusal(example).refuse)
-mutate(policy, 'maskNames(nonSexualObjects(', '(nonSexualObjects(', m => m(policy).decideSexualContentRefusal('Nagi visits the harbor.').refuse)
+mutate(policy, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects(', m => m(policy).decideSexualContentRefusal('Nagi visits the harbor.').refuse)
 mutate(policy, "  new RegExp(POLISH_WORD, 'i'),", '', m => !m(policy).decideSexualContentRefusal('naga kobieta').refuse)
 mutate(policy, 'PERSON_AFTER.test(next)', 'false', m => !m(policy).decideSexualContentRefusal('a naked rock star').refuse)
 mutate(policy, 'original.length - original.trimStart().length', '0', m => m(policy).decideSexualContentRefusal(story).match.start !== selection[0])

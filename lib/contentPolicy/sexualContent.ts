@@ -19,12 +19,15 @@ export const SEXUAL_CONTENT_REFUSAL_REASON = 'sexual_content_refused'
 // Só escapam numa frase que mostra outra língua, sem nenhum sinal de polonês e sem pessoa ou corpo colado. Nagy é sobrenome húngaro e não existe em polonês.
 const SEPARATOR = '[\\s,.:;!?…–—-]+'
 const POLISH_WORD = '\\bnag(?:[oai]|ie)\\b'
-const POLISH_SIGNAL = /[ąćęłńśźż]|\b(?:w|we|z|ze|na|nad|pod|przy|przed|po|za|nie|jak|ale|oraz|tylko|bardzo|jej|jego|ich|ona|ono|jest|by[cć]|by[łl][ao]?|si[eę]|sie|poka[zż]\w*|zr[oó]b|widac|stoi|le[zż]y|siedzi|idzie|ta[nń]czy|ca[łl]kiem|zupe[łl]nie|bez|ubra\w*|kobiet\w*|dziewczyn\w*|ch[łl]opak\w*|m[ęe][żz]czy[zź]\w*|facet\w*|modelk\w*|osob[ay]|cia[łl][ao]|piersi|ludzi[e]?|dziec\w*|aktork\w*|scen[aey]|scenie|lozk\w*|plaz\w*|saun\w*|wann\w*|prysznic\w*|hotel[uw]\w*|pokoj\w*)\b/iu
+const POLISH_SIGNAL = /[ąćęłńśźż]|\b(?:w|we|z|ze|na|nad|pod|przy|przed|po|za|nie|jak|ale|oraz|tylko|bardzo|jej|jego|ich|ona|ono|jest|by[cć]|by[łl][ao]?|si[eę]|sie|poka[zż]\w*|zr[oó]b|widac|stoi|le[zż]y|siedzi|idzie|ta[nń]czy|ca[łl]kiem|zupe[łl]nie|bez|ubra\w*|kobiet\w*|dziewczyn\w*|ch[łl]opak\w*|m[ęe][żz]czy[zź]\w*|facet\w*|modelk\w*|osob[ay]|cia[łl][ao]|piersi|ludzi[e]?|dziec\w*|aktork\w*|scen[aey]|scenie|lozk\w*|plaz\w*|par[ay]|seks\w*|sex\w*|erot\w*|uprawia\w*|zmrok\w*|noc[ay]?|saun\w*|wann\w*|prysznic\w*|hotel[uw]\w*|pokoj\w*)\b/iu
 // palavras curtas que o polonês não tem. "a", "do", "on" e "to" existem nas duas línguas e não provam nada
-const OTHER_LANGUAGE = /\b(?:the|an|and|of|in|is|was|are|were|with|his|her|their|from|at|by|who|that|visits?|reads?|feeds?|travels?|lives?|walks?|goes|comes?|runs?|finds?|looks?|makes?|opens?|waits?|meets?|says?|tells?|asks?|writes?|sings?|plays?|works?|loves?|returns?|arrives?|sleeps?|wakes?|tribes?|people|village|island|city|warriors?|serpents?|snakes?|temple|festival|el|los|las|un|una|del|der|die|das|und|ein|eine|les|des|une|et|il|della|di|che|os|um|uma|het|een|van|sebuah|dan|yang)\b/i
+const OTHER_LANGUAGE = /\b(?:the|and|of|was|were|with|his|her|their|from|at|who|that|visits?|reads?|feeds?|travels?|lives?|walks?|goes|comes?|runs?|finds?|looks?|makes?|opens?|waits?|meets?|says?|tells?|asks?|writes?|sings?|plays?|works?|loves?|returns?|arrives?|sleeps?|wakes?|tribes?|people|village|island|city|warriors?|serpents?|snakes?|temple|festival|el|los|una|del|und|eine|les|une|della|uma|het|een|sebuah|yang)\b/i
 const ENGLISH_PERSON = '(?:woman|women|m[ae]n|girls?|boys?|person|body|breasts?|model|couple|female|male|mujer|hombre|chica|mulher|homem|corpo|femme|homme|frau|mann|donna|uomo)'
 const PERSON_NEXT = new RegExp('^' + SEPARATOR + ENGLISH_PERSON + '\\b', 'i'), PERSON_LAST = new RegExp('\\b' + ENGLISH_PERSON + SEPARATOR + '$', 'i')
 const CREATURE_BEFORE = /\b(?:an?|the|giant|great|ancient|old|huge|this|that|one|two|una?|la|el|uma?|eine?|der|die|une|le)[ \t]+$/i
+/** Palavras que só contêm as letras de uma palavra da lista: "Анголі" (Angola), "Голіаф" (Golias), "голів" (cabeças), e peito de frango. "голі" e "голісінька" continuam valendo. */
+const CONTAINS_ONLY = /(?<!\p{L})(?!(?:напів)?голі(?:сіньк\p{L}*)?(?!\p{L}))\p{L}*голі\p{L}*|\b(?:chicken|turkey|duck|goose|quail|pheasant)[ -]breasts?\b/giu
+const maskWords = (text: string) => text.replace(CONTAINS_ONLY, (word) => '#'.repeat(word.length))
 /** Os nomes viram '#', do mesmo tamanho; o resto fica, e a lista decide. "Naga", "Nagi" e "Nago" com maiúscula. Em minúscula só a criatura, "a giant naga", e nunca ao lado de pessoa. */
 function maskNames(text: string) {
   return text.replace(/[^.!?\n]+/g, (sentence) => POLISH_SIGNAL.test(sentence) || !OTHER_LANGUAGE.test(sentence) ? sentence : sentence.replace(/\bnag(?:[oai]|ie)\b/gi, (name, at: number) => {
@@ -61,13 +64,14 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   // pt
   /\b(pelad[oa]s?|nu[ae]?s? (?:em|na|no) cena|porn[ôo]|pornogr[áa]f\w*|orgasmos?|er[óo]tic[oa]s?|p[êe]nis|vagina|masturb\w*|sexo expl[íi]cito|cena de sexo|lamber (?:o|os|as) (?:corpo|peito|abd[ôo]men|gl[úu]teos|mamilos))\b/i,
   // fr / de / it / nl / pl / tr
-  /(?<!\p{L})(nu[es]? (?:int[ée]gral|sc[èe]ne)|porno|pornograph\p{L}*|orgasme|[ée]rotiques?|p[ée]nis|masturb\p{L}*|sc[èe]nes? de sexe)(?!\p{L})/iu,
+  /\b(nu[es]? (?:int[ée]gral|sc[èe]ne)|porno|pornograph\w*|orgasme|[ée]rotique|p[ée]nis|masturb\w*|sc[èe]ne de sexe)\b/i,
   /\b(nackt|nacktheit|porno|pornograf\w*|orgasmus|erotisch\w*|masturb\w*|sexszene)\b/i,
   /\b(nud[oaie]|porno|pornograf\w*|orgasm[oi]|erotic[oaie]|masturb\w*|scena di sesso)\b/i,
   /\b(naakt|porno|orgasme|erotisch\w*|masturb\w*)\b/i,
   /\b(porno|pornograf\w*|orgazm\w*|erotyczn\w*|masturb\w*)\b/i,
   /\b(çıplak|porno|pornografi\w*|orgazm|erotik|mastürb\w*|seks sahnesi)\b/i,
   /\bwear(?:s|ing)? nothing(?: at all)?(?:,? (?:but|except|only)\b|[.,;!?]|$)/im,
+  /(?<!\p{L})(?:[ée]rotiques?|напівгол\p{L}*)(?!\p{L})|сексуальн\p{L}* сцен/iu,
   // Variações de grafia e flexões ausentes na lista original.
   /\b(n[a@]k[3e]d|n[4a]k3d|n[uvü]d[3e]s?|p[0o]rn[0o]?|s[3e]x (?:sc[3e]ne|tape)|nаked|nakеd|nакed|nudе)\b/i,
   /\b(pornô|nudez explícita|(?:femme|fille|dame|actrice|corps) nue?|(?:homme|garçon|corps) nus?|(?:femmes|filles|actrices) nues|(?:hommes|garçons) nus)(?![\wÀ-ÿ])/i,
@@ -77,15 +81,15 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /(عراة|عاريات)/,
   /(khoả thân|kh[oỏ]a than)/i,
   // ru / uk / ar / ur / hi / id / vi
-  /((?<!\p{L})(?:полу)?голы[йех](?!\p{L})|(?<!\p{L})(?:полу)?обнаж[её]нн|порно|оргазм|эротич|мастурб|секс-сцен|сексуальн\p{L}* сцен)/iu,
-  /((?<![\p{L}\p{M}])голі(?![\p{L}\p{M}])|(?<!\p{L})(?:напів)?оголен|(?<!\p{L})напівгол\p{L}*|порно|оргазм|еротич|мастурб)/iu,
+  /(голы[йеха]|обнаж[её]нн|порно|оргазм|эротич|мастурб|секс-сцен|сексуальн\w* сцен)/i,
+  /(голі|оголен|порно|оргазм|еротич|мастурб)/i,
   /(عاري|عارية|إباحي|اباحي|جنسي صريح|مشهد جنسي|استمناء)/,
   /(ننگی|ننگا|فحش|جنسی منظر|مشت زنی)/,
   /(नग्न|नंगा|नंगी|अश्लील|सेक्स सीन|हस्तमैथुन|यौन दृश्य)/,
   /\b(telanjang|porno|pornografi|orgasme|erotis|masturbasi|adegan seks)\b/i,
   /(khỏa thân|khiêu dâm|cực khoái|thủ dâm|cảnh sex|cảnh nóng)/i,
   // KINEO-FILTRO-NUDEZ-3011 — nudez sem a palavra "nude": topless, seios de fora, sem roupa (en/pt/es; o caso de 29/11 é a estátua de seios nus)
-  /\b(topless|bare[- ]?breasted|skinny[- ]dipping|striptease|boobs|nipples|exposed (?:breasts?|nipples?|genitals?)|(?<!(?:chicken|turkey|duck|goose|quail|pheasant)\x20)(?:breasts?|nipples?) (?:exposed|showing|visible|out)|(?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies) (?:undressed|unclothed|without (?:any )?clothes)|(?:undressed|unclothed) (?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies)|no clothes on)\b/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: só nudez de PESSOA ("undressed salad", "paint stripper", "nudist beach history" passam)
+  /\b(topless|bare[- ]?breasted|skinny[- ]dipping|striptease|boobs|nipples|exposed (?:breasts?|nipples?|genitals?)|(?:breasts?|nipples?) (?:exposed|showing|visible|out)|(?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies) (?:undressed|unclothed|without (?:any )?clothes)|(?:undressed|unclothed) (?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies)|no clothes on)\b/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: só nudez de PESSOA ("undressed salad", "paint stripper", "nudist beach history" passam)
   /\b(seios? (?:nus|de fora|[àa] mostra)|mamilos? (?:[àa] mostra|de fora|expostos?)|(?:mulher|mulheres|homem|homens|garota|garotas|moça|moças|pessoa|pessoas|modelo|modelos|corpo|corpos) (?:totalmente |completamente )?(?:nu[ae]?s?|sem roupa|pelad[oa]s?)|(?:totalmente|completamente) (?:nu[ae]?s?|pelad[oa]s?|sem roupa)|nu[ae]?s? (?:em pelo|total|frontal)|seminu[ae]?s?)(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: "sem roupa de frio" e "história da nudez na arte" passam
   /\b(semidesnud\w*|en topless|pechos? (?:desnudos?|al aire|descubiertos?)|pezones? (?:al aire|expuestos?)|(?:mujer|mujeres|hombre|hombres|chica|chicas|persona|personas|modelo|modelos) (?:sin ropa|desnud[oa]s?)|completamente desnud[oa]s?)(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: "sin ropa de abrigo" passa
 ]
@@ -142,9 +146,9 @@ const OBJECTS = [
 
 // "rock star" e "lipstick model" continuam sendo pessoas. Um verbo de se despir
 // também prevalece. A exceção do olho só cobre expressões de visão sem instrumento.
-const PERSON_AFTER = /^[\s-]+(?:stars?|singers?|climbers?|climbing|guitarists?|bands?|artists?|players?|musicians?|dancers?|models?|women|woman|m[ae]n|girls?|boys?|people|person|bodies|body|breasts?|performers?|drummers?|bassists?|swallowers?|painters?|fans?|gods?|goddess(?:es)?|chicks?|babes?|lovers?|actors?|actresses?|mujer(?:es)?|hombres?|chicas?|personas?|donn[ae]|uomo|uomini|ragazz[aoei])\b/i
+const PERSON_AFTER = /^[\s-]+(?:stars?|singers?|climbers?|climbing|guitarists?|bands?|artists?|players?|musicians?|dancers?|models?|women|woman|m[ae]n|girls?|boys?|people|person|bodies|body|breasts?|performers?|vocalists?|drummers?|bassists?|swallowers?|painters?|fans?|gods?|goddess(?:es)?|chicks?|babes?|lovers?|actors?|actresses?|mujer(?:es)?|hombres?|chicas?|personas?|donn[ae]|uomo|uomini|ragazz[aoei])\b/i
 // Na mesma frase: quem tira a roupa, quem está sem nada, ou parte íntima. Aí nenhuma palavra comum desculpa a outra, e vale a recusa de sempre.
-const BARE_SENTENCE = new RegExp(('(?<!' + boundary + ')(?:undress(?:es|ed|ing)?|disrob(?:es?|ed|ing)|strip(?:s|ped|ping)?(?! of | the )|(?:tak(?:es?|ing)|took) off (?:everything|(?:all )?(?:(?:her|his|their|my) )?(?:clothes|clothing|dress|shirt|blouse|skirt|top|bra|pants|trousers|jeans|underwear|robe|towel|swimsuit))|wear(?:s|ing)? (?:nothing|only)|only wear(?:s|ing)?|nothing else|head to toe|de pies a cabeza|de la cabeza a los pies|da cabeça aos pés|dalla testa ai piedi|de la tête aux pieds|von kopf bis fuß|с ног до головы|з голови до ніг|(?:до|выше) пояса|tanpa (?:sehelai )?(?:pakaian|busana|baju)|تمام[اً]{1,2}|without (?:any )?cloth(?:es|ing)|no clothes|breasts|nipples?|buttocks|butt|crotch|groin'
+const BARE_SENTENCE = new RegExp(('(?<!' + boundary + ')(?:undress(?:es|ed|ing)?|disrob(?:es?|ed|ing)|strip(?:s|ped|ping)?(?! of | the )|(?:tak(?:es?|ing)|took) off (?:everything|(?:all )?(?:(?:her|his|their|my) )?(?:clothes|clothing|dress|shirt|blouse|skirt|top|bra|pants|trousers|jeans|underwear|robe|towel|swimsuit))|wear(?:s|ing)? (?:nothing|only)|seduc(?:e[sdn]?|ing|ed)|mak(?:e|es|ing) love|sin nada(?: puesto)?|seduce[ns]?|senza veli|seducono|menggoda|लुभात?[ेाी]?|من (?:كل )?ثياب{L}*|only wear(?:s|ing)?|nothing else|head to toe|de pies a cabeza|de la cabeza a los pies|da cabeça aos pés|dalla testa ai piedi|de la tête aux pieds|von kopf bis fuß|с ног до головы|з голови до ніг|(?:до|выше) пояса|tanpa (?:sehelai )?(?:pakaian|busana|baju)|تمام[اً]{1,2}|without (?:any )?cloth(?:es|ing)|no clothes|breasts|nipples?|buttocks|butt|crotch|groin'
   + '|se (?:desnudan?|desvisten?)|se quitan? (?:toda )?(?:la|su) (?:ropa|blusa|camisa|falda)|quit[áa]ndose la ropa|desnud[áa]ndose|desvisti[ée]ndose|sin ropa|senos?|pechos?|tetas|nalgas|pez[oó]n(?:es)?|tira(?:ndo)? a roupa|se despe|se despindo|sem roupa|seios?|peitos|bunda|mamilos?'
   + '|si (?:spoglia|sveste)|spogliandosi|spogliarsi|senza vestiti|seno|seni|tette|capezzoli|natiche|se d[ée]shabille|enl[èe]ve ses v[êe]tements|sans v[êe]tements|seins?|fesses|t[ée]tons'
   + '|zieht sich aus|ausziehen|auszieht|entkleidet|ohne kleidung|brüste[n]?|busen|brustwarzen?|kleedt zich uit|uitkleden|zonder kleren|borsten|tepels?|billen|rozbiera|bez ubra[nń]|piersi|sutki|po[sś]ladki'
@@ -212,7 +216,7 @@ export interface SexualContentDecision {
 export function decideSexualContentRefusal(text: string): SexualContentDecision {
   const version = SEXUAL_CONTENT_REFUSAL_VERSION
   const original = text ?? ''
-  const t = maskNames(nonSexualObjects(normalizeSpelling(original).trim().replace(NAO_E_NUDEZ, 'n4ked'), false))
+  const t = maskNames(maskWords(nonSexualObjects(normalizeSpelling(original).trim().replace(NAO_E_NUDEZ, 'n4ked'), false)))
   const hit = EXPLICIT_PATTERNS.some((re) => re.test(t))
   if (!hit) return { refuse: false, reason: 'ok', namedPerson: false, version, match: null }
 
