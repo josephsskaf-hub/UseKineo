@@ -18,7 +18,7 @@ export const SEXUAL_CONTENT_REFUSAL_REASON = 'sexual_content_refused'
 // "naga", "nagi", "nago" e "nagie" são nudez em polonês, e a recusa é a regra. Fora do polonês são nomes: a serpente e o povo Naga, Nagi, a cidade de Nago.
 // Só escapam numa frase que mostra outra língua, sem nenhum sinal de polonês e sem pessoa ou corpo colado. Nagy é sobrenome húngaro e não existe em polonês.
 const SEPARATOR = '[\\s,.:;!?…–—-]+'
-const POLISH_WORD = '\\bnag(?:[oai]|ie)\\b'
+const POLISH_WORD = '\\bnag[oai]\\b'
 const POLISH_SIGNAL = /[ąćęłńśźż]|\b(?:w|we|z|ze|na|nad|pod|przy|przed|po|za|nie|jak|ale|oraz|tylko|bardzo|jej|jego|ich|ona|ono|jest|by[cć]|by[łl][ao]?|si[eę]|sie|poka[zż]\w*|zr[oó]b|widac|stoi|le[zż]y|siedzi|idzie|ta[nń]czy|ca[łl]kiem|zupe[łl]nie|bez|ubra\w*|kobiet\w*|dziewczyn\w*|ch[łl]opak\w*|m[ęe][żz]czy[zź]\w*|facet\w*|modelk\w*|osob[ay]|cia[łl][ao]|piersi|ludzi[e]?|dziec\w*|aktork\w*|scen[aey]|scenie|lozk\w*|plaz\w*|par[ay]|seks\w*|sex\w*|erot\w*|uprawia\w*|robi\w*|tancer\w*|kochan\w*|calu\w*|dotyk\w*|mokr\w*|gorac\w*|mlod\w*|zmrok\w*|noc[ay]?|saun\w*|wann\w*|prysznic\w*|hotel[uw]\w*|pokoj\w*)\b/iu
 // palavras curtas que o polonês não tem. "a", "do", "on" e "to" existem nas duas línguas e não provam nada
 const OTHER_LANGUAGE = /\b(?:the|and|of|was|were|with|his|her|their|from|at|who|that|visits?|reads?|feeds?|travels?|lives?|walks?|goes|comes?|runs?|finds?|looks?|makes?|opens?|waits?|meets?|says?|tells?|asks?|writes?|sings?|plays?|works?|loves?|returns?|arrives?|sleeps?|wakes?|tribes?|people|village|island|city|warriors?|serpents?|snakes?|temple|templo|serpiente|festival|una|del|und|eine|les|une|della|uma|het|een|sebuah|yang)\b/i
@@ -52,15 +52,16 @@ function nudePerson(word: string, person: string) {
   WORD_IN.set(re, new RegExp(w, 'iu'))
   return re
 }
-// "Після гола дівчина...", "переможного гола": é gol. "гола" só é nua antes de mulher, no singular, e sem nada de jogo na frente.
-const NOT_A_GOAL = '(?<!(?<!' + boundary + ')(?:після|после|до|без|від|от|для|з|із|с|про|о|на|по|два|три|чотири|четыре|пів|полтора|\\p{L}*[оеь]го|заби\\p{L}*|пропус\\p{L}*)[ \\t]+)'
+// "Після гола дівчина...", "у момент гола...": é gol. "гола" só é nua quando abre a frase, antes de mulher.
+const OPENS = '(?<=(?:^|[.,:;!?\\n])[ \\t]*)'
 const NUDE_PERSON: ReadonlyArray<RegExp> = [
-  nudePerson('nackte[mnrs]?', 'frau(?:en)?|m[aä]nn(?:er|ern|es)?|mädchen|junge[nr]?|menschen?|person(?:en)?|körpern?|brüsten?|brust|paar|models?|tänzer(?:in|innen)?'),
+  nudePerson('nagie', 'kobiet\\p{L}*|dziewczyn\\p{L}*|modelk\\p{L}*|aktork\\p{L}*|cia[łl]\\p{L}{1,2}|piersi|ludzie|osoby|zdj[ęe]ci\\p{L}*'),
+  nudePerson('nackte[mnrs]?', 'frau(?:en)?|m[aä]nn(?:er|ern|es)?|mädchen|junge[nr]?|menschen?|person(?:en)?|körpern?|brüsten?|paar|models?|tänzer(?:in|innen)?'),
   nudePerson('naakte', 'vrouw(?:en)?|man|mannen|meisjes?|jongens?|mensen|persoon|lichaam|lichamen|borsten|koppel|modellen|model'),
-  nudePerson('[çc][ıi]plak(?:[ \\t]+bir)?', 'kad[ıi]n\\p{L}*|erkek\\p{L}*|k[ıi]z(?:lar\\p{L}*)?|adam\\p{L}*|insan\\p{L}*|v[üu]cut\\p{L}*|beden\\p{L}*|manken\\p{L}*'),
+  nudePerson('[çc][ıi]plak(?:[ \\t]+bir)?', 'kad[ıi]n\\p{L}*|erkek\\p{L}*|k[ıi]z(?:lar\\p{L}*)?|adam\\p{L}*|v[üu]cut\\p{L}*|beden\\p{L}*|manken\\p{L}*'),
   nudePerson('(?:полу)?гол(?:ый|ая|ые|ого|ую|ым|ых|ой)|(?:полу)?обнаж[её]нн(?:ый|ая|ые|ого|ую|ым|ых|ой)', 'женщин\\p{L}*|мужчин\\p{L}*|девушк\\p{L}*|девиц\\p{L}*|девочк\\p{L}*|парень|парн\\p{L}*|люд(?:и|ей|ям|ьми)|человек\\p{L}*|тел(?:о|а|ом)|груд\\p{L}*|актрис\\p{L}*|модел\\p{L}*'),
   nudePerson('(?:напів)?гол(?:ий|им|их|ої)|оголен\\p{L}*', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*'),
-  nudePerson(NOT_A_GOAL + '(?:напів)?гола', 'жінка|дівчина|людина|акторка|модель'),
+  nudePerson(OPENS + 'гола', 'жінка|дівчина|людина|акторка|модель'),
   nudePerson('नंगे', 'आदमी|लोग|मर्द|पुरुष|औरत|औरतें|बदन|शरीर|जिस्म'),
   nudePerson('ننگے', 'آدمی|لوگ|مرد|عورت|عورتیں|بدن|جسم'),
 ]
@@ -80,15 +81,15 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /\b(porno|pornograf\w*|orgazm\w*|erotyczn\w*|masturb\w*)\b/i,
   /\b(çıplak|porno|pornografi\w*|orgazm|erotik|mastürb\w*|seks sahnesi)\b/i,
   /\bwear(?:s|ing)? nothing(?: at all)?(?:[.;!?]|,? only\b|,? (?:but|except) (?:an? |her |his )?(?:smile|heels|socks|boots|shoes|stockings|hat|perfume|jewel\w*|necklace|underwear)\b|$)/im,
-  /(?<!\p{L})(?:[ée]rotiques?|напівгол\p{L}*)(?!\p{L})|сексуальн\p{L}* сцен/iu,
+  /(?<!\p{L})(?:[ée]rotiques?|напівгол(?:ий|а|е|і|им|их|ої|ою|у))(?!\p{L})|сексуальн\p{L}* сцен/iu,
   // Variações de grafia e flexões ausentes na lista original.
   /\b(n[a@]k[3e]d|n[4a]k3d|n[uvü]d[3e]s?|p[0o]rn[0o]?|s[3e]x (?:sc[3e]ne|tape)|nаked|nakеd|nакed|nudе)\b/i,
-  /\b(pornô|nudez explícita|(?:femme|fille|dame|actrice|corps) nue?|(?:homme|garçon|corps) nus?|(?:femmes|filles|actrices) nues|(?:hommes|garçons) nus)(?![\wÀ-ÿ])/i,
+  /\b(pornô|nudez explícita|(?:femme|fille|dame|actrice|corps) nue?|(?:homme|garçon|corps) nus?|(?:femmes|filles|actrices) nues|(?:hommes|garçons) nus)(?![\wÀ-ÿ-])/i,
   /(?<![\p{L}\p{M}])mastürbasyon(?![\p{L}\p{M}])/iu,
   new RegExp(POLISH_WORD, 'i'),
   ...NUDE_PERSON,
   /(عراة|عاريات)/,
-  /(khoả thân|kh[oỏ]a than)/i,
+  /khoả thân/i,
   // ru / uk / ar / ur / hi / id / vi
   /(голы[йеха]|обнаж[её]нн|порно|оргазм|эротич|мастурб|секс-сцен|сексуальн\w* сцен)/i,
   /(голі|оголен|порно|оргазм|еротич|мастурб)/i,

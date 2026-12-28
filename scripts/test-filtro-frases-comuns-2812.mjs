@@ -39,6 +39,16 @@ ru|До первого гола девушка нервничала.
 ru|Без гола женщина не уйдёт с поля.
 uk|Після гола дівчина обійняла тренера.
 uk|Люди чекали довго, гола не було.
+pl|Aktorka w sukni odsłania nagie ramiona.
+pl|Mężczyzna ma nagie plecy na słońcu.
+uk|У момент гола дівчина закричала.
+uk|Напівголодні солдати йшли крізь сніг.
+uk|Вона заспівала напівголосом.
+vi|Gioi thieu khoa Than kinh cua benh vien.
+fr|Un homme nu-pieds marche sur la plage.
+fr|Une femme nu-tête attend sous la pluie.
+tr|Bu yıldız çıplak insan gözüyle görülebilir.
+de|Der Boxer steht mit nackter Brust im Ring.
 ru|После победного гола люди выбежали на поле.
 ru|После решающего гола люди вскочили с мест.
 ru|Женщина смотрит на голую ветку.
@@ -477,7 +487,7 @@ function suite(f = {}) {
   // a palavra apontada é a que está no texto original, com espaço e emoji antes
   for (const [antes, palavra] of [['   \n🎬 Old story. A ', 'naked'], ['😀😀 A naked light bulb. Then a ', 'Naked'], ['Nude lipstick. A ', 'nude']]) { const t = antes + palavra + ' woman stands there.', m = decide(t).match; assert.deepEqual([m.start, t.slice(m.start, m.start + palavra.length)], [antes.length, palavra]) }
   // a palavra apontada e registrada é só ela, sem nome nem o resto da frase
-  for (const [texto, palavra] of [['На пляже голая женщина Анна.', 'голая'], ['Eine Frau, Anna Schmidt, nackt am Strand.', 'nackt'], ['Eine nackte Frau, Anna Schmidt.', 'nackte'], ['çıplak kadın Ayşe Yılmaz', 'çıplak'], ['Vrouw Anna de Vries naakt.', 'naakt'], ['гола дівчина Оксана', 'гола']]) { const m = decide(texto).match; assert.equal(m?.text, palavra, texto); assert.equal(refusalWord(m), palavra); assert.equal(texto.slice(m.start, m.end), palavra) }
+  for (const [texto, palavra] of [['На пляже голая женщина Анна.', 'голая'], ['Eine Frau, Anna Schmidt, nackt am Strand.', 'nackt'], ['Eine nackte Frau, Anna Schmidt.', 'nackte'], ['çıplak kadın Ayşe Yılmaz', 'çıplak'], ['Vrouw Anna de Vries naakt.', 'naakt'], ['гола дівчина Оксана', 'гола'], ['zdjęcie: nagie kobiety, Anna i Ewa.', 'nagie']]) { const m = decide(texto).match; assert.equal(m?.text, palavra, texto); assert.equal(refusalWord(m), palavra); assert.equal(texto.slice(m.start, m.end), palavra) }
   // o motor de vídeo não recebe a palavra dúbia, e a cena comum continua inteira
   for (const [de, sem] of [['A naked light bulb swings over the table.', /\bnaked\b/i], ['She wears nude lipstick.', /\bnude\b/i], ['He holds the naked blade up.', /\bnaked\b/i]]) { assert.equal(pedeNudez(de), false); const p = vestirPrompt(de).prompt; assert.ok(!sem.test(p), p); assert.ok(/bulb|lipstick|blade/.test(p), p) }
   assert.match(vestirPrompt('The Naga serpent rises from the river.').prompt, /fully clothed/, 'nome que em polonês é nudez leva a frase da roupa'); assert.match(vestirPrompt('The Naga serpent rises from the river.').prompt, /The Naga serpent rises/)
@@ -488,7 +498,7 @@ suite()
 // ═══ contraprovas ═══
 const muda = (arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return [de, { [arq]: t.replace(de, () => para) }] }
 const MUTANTES = [
-  muda(PORTA, 'nudePerson(NOT_A_GOAL + ', 'nudePerson('),
+  muda(PORTA, 'nudePerson(OPENS + ', 'nudePerson('),
   muda(PORTA, "const word = by ? WORD_IN.get(by)?.exec(first![0]) : null", 'const word = null as RegExpExecArray | null'),
   muda(PORTA, '  ...NUDE_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !otherLanguage(sentence)', ''), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 0'), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 1'), muda(PORTA, '/^N/.test(name) || creature', 'true'), muda(PORTA, '/^N/.test(name) || creature', 'creature'), muda(PORTA, ' && !PERSON_NEXT.test(sentence.slice(at + name.length))', ''), muda(PORTA, 'WHOLLY_BEFORE.test(before) || ', ''), muda(PORTA, String.raw`const gap = '(?:[ \\t\\u00a0]+|-)'`, String.raw`const gap = '[ \\t\\u00a0-]+'`),
  
