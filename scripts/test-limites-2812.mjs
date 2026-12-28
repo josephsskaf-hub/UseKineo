@@ -15,7 +15,7 @@ const espera = (fn, ms = 0) => { let n = Math.ceil(ms / 10); const passo = () =>
 
 // ── Banco em memória: filtros, chave primária e as duas funções de crédito como no Postgres (o débito para em zero; o estorno vale uma vez) ──
 function banco(semente) {
-  const t = { profiles: [], videos: [], credit_debits: [], events: [], ...structuredClone(semente) }, fora = new Set()
+  const t = { profiles: [], videos: [], credit_debits: [], events: [], ...structuredClone(semente) }, fora = new Set(), depois = {} /* o que outra aba faz logo depois desta leitura */
   const chave = { events: 'id', credit_debits: 'render_id' }
   const ler = (r, k) => (k.includes('->>') ? r[k.split('->>')[0]]?.[k.split('->>')[1]] : r[k])
   const parece = (p) => new RegExp('^' + p.split('%').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$')
@@ -44,7 +44,7 @@ function banco(semente) {
       in: (k, v) => põe((r) => v.includes(ler(r, k))), like: (k, p) => { const re = parece(p); return põe((r) => re.test(String(ler(r, k) ?? ''))) },
       gte: (k, v) => põe((r) => ler(r, k) >= v), gt: (k, v) => põe((r) => ler(r, k) > v), lt: (k, v) => põe((r) => ler(r, k) < v),
       order: () => api, limit: () => api, maybeSingle: () => { q.um = true; return api }, single: () => { q.um = true; return api },
-      then: (ok, erro) => tique().then(() => roda(q)).then(ok, erro),
+      then: (ok, erro) => tique().then(() => { const r = roda(q), g = depois[`${q.op}:${tabela}`]; if (g) { delete depois[`${q.op}:${tabela}`]; g() } return r }).then(ok, erro),
     }
     return api
   }
@@ -65,7 +65,7 @@ function banco(semente) {
       return d.amount
     },
   }
-  return { t, fora, from, rpc: async (nome, a) => { await tique(); return fora.has(`rpc:${nome}`) ? { data: null, error: { message: 'offline' } } : { data: funcoes[nome](a), error: null } } }
+  return { t, fora, depois, from, rpc: async (nome, a) => { await tique(); return fora.has(`rpc:${nome}`) ? { data: null, error: { message: 'offline' } } : { data: funcoes[nome](a), error: null } } }
 }
 
 class NextResponse { constructor(body, init) { this.body = body; this.status = init?.status ?? 200 } static json(body, init) { return new NextResponse(body, init) } }
@@ -197,7 +197,7 @@ const provas = {
     const pronto = caso('req-9'); pronto.estado['req-9'] = 'COMPLETED'; pronto.arquivo = [{ bytes: 9e6 }]
     assert.deepEqual({ ...(await pronto.entrega()) }, { asked: 1, delivered: 1, released: 0 }); assert.equal(pronto.video().enhanced_url, 'https://x.test/hd.mp4', 'a cópia é do nosso bucket')
     assert.ok(pronto.video().enhanced_at); assert.equal(pronto.video().enhance_request_id, null); assert.equal((await pronto.varre()).delivered, 1); assert.equal(pronto.saldo(), 0, 'entregue, segue cobrado')
-    const grande = caso('req-9'); grande.estado['req-9'] = 'COMPLETED'; grande.arquivo = [{ bytes: 2e8 }]; await grande.entrega(); assert.equal(grande.video().enhanced_url, 'https://fal.media/hd.mp4', 'grande demais para a memória fica no fornecedor')
+    const grande = caso('req-9'); grande.estado['req-9'] = 'COMPLETED'; grande.arquivo = [{ bytes: 2e8 }]; assert.equal((await grande.entrega()).delivered, 0); assert.equal(grande.video().enhanced_url, null, 'sem cópia nossa a rotina não entrega: o endereço do fornecedor vence'); grande.arquivo = [{ bytes: 2e8 }]; assert.equal((await grande.get('enhance', { videoId: V1 })).body.url, 'https://fal.media/hd.mp4', 'a aba aberta recebe, como sempre')
     const lento = caso('req-9'); lento.estado['req-9'] = 'COMPLETED'; assert.equal((await lento.entrega()).delivered, 0); assert.equal(lento.video().enhance_request_id, 'req-9'); assert.equal((await lento.varre()).pending, 1, 'o arquivo não veio agora: a próxima rodada tenta')
     const volta = caso('req-9'); volta.estado['req-9'] = 'COMPLETED'; volta.arquivo = [404, { bytes: 9e6 }]; assert.equal((await volta.entrega()).delivered, 1, 'uma falta só não encerra o pedido')
     const sumiu = caso('req-9'); sumiu.estado['req-9'] = 'COMPLETED'; sumiu.arquivo = [404, 404]; assert.equal((await sumiu.entrega()).released, 1); assert.equal((await sumiu.varre()).creditsReturned, 10); assert.equal(sumiu.saldo(), 10, 'sem arquivo, o crédito volta')
@@ -205,6 +205,17 @@ const provas = {
     const falhou = caso('req-9'); falhou.estado['req-9'] = SEM_VIDEO(); await falhou.entrega(); assert.equal(falhou.video().enhance_request_id, 'req-9', 'com cobrança aberta, quem solta é a varredura'); assert.equal((await falhou.varre()).refunded, 1); assert.equal(falhou.video().enhance_request_id, null)
     const incluido = caso('req-9', { credit_debits: [] }); incluido.estado['req-9'] = SEM_VIDEO(); assert.equal((await incluido.entrega()).released, 1); assert.equal(incluido.saldo(), 0)
     const juntos = caso('req-9'); juntos.estado['req-9'] = 'COMPLETED'; juntos.arquivo = [{ bytes: 9e6 }, { bytes: 9e6 }]; await Promise.all([juntos.entrega(), juntos.get('enhance', { videoId: V1 })]); assert.equal(juntos.video().enhanced_url, 'https://x.test/hd.mp4'); assert.equal(juntos.saldo(), 0)
+  },
+  async rotinaEPessoaJuntas(estrago) {
+    const velho = () => { const w = mundo({ saldo: 0, videos: [filme(V1, { enhance_request_id: 'req-9' })], credit_debits: [cobranca(`enhance-${V1}`, 10, { created_at: atras(21 * HORA) })], estrago }); w.estado['req-9'] = 'COMPLETED'; return w }
+    // a aba entrega logo depois que a rotina leu a linha: a pessoa fica com o vídeo, e só com o vídeo
+    const a = velho(); a.bd.depois['select:videos'] = () => Object.assign(a.video(), { enhanced_url: 'https://x.test/hd.mp4', enhance_request_id: null })
+    assert.equal((await a.varre()).refunded, 0); assert.equal(a.saldo(), 0); assert.ok(a.video().enhanced_url)
+    // a pessoa encerrou o pedido velho e pagou outro enquanto a rotina andava: o novo continua de pé
+    const b = velho(); b.bd.depois['select:credit_debits'] = () => { b.bd.t.credit_debits[0].refunded_at = atras(0); b.bd.t.credit_debits.push(cobranca(`enhance-${V1}-r2`, 10, { created_at: atras(0) })); b.video().enhance_request_id = 'req-10' }
+    assert.equal((await b.varre()).refunded, 0); assert.equal(b.video().enhance_request_id, 'req-10', 'o pedido novo não é apagado'); assert.equal(b.saldo(), 0)
+    // sem ninguém no meio, devolve uma vez e solta o vídeo
+    const c = velho(); assert.equal((await c.varre()).refunded, 1); assert.equal(c.saldo(), 10); assert.equal(c.video().enhance_request_id, null)
   },
   async duasAbasUmaEntrega(estrago) {
     const novo = () => mundo({ saldo: 0, videos: [filme(V1, { enhance_request_id: 'req-9' })], credit_debits: [cobranca(`enhance-${V1}`, 10)], estrago })
@@ -288,6 +299,8 @@ const estragos = [
   ['sem o arquivo não há entrega', 'varreduraSoDevolveSemVideo', HD, "if (gone) throw new Error('not found: the supplier no longer keeps the finished file')", ''],
   ['o arquivo é conferido duas vezes', 'varreduraSoDevolveSemVideo', HD, 'gone = missing()', 'gone = true'],
   ['devolvido, o pedido sai do vídeo', 'varreduraSoDevolveSemVideo', REF, "if (mark && video) await db.from('videos').update({ enhance_request_id: null })", "if (mark && video) await db.from('videos').update({})"],
+  ['a rotina toma a vez antes de devolver', 'rotinaEPessoaJuntas', REF, "if (!mine?.length) { result.pending += 1; continue }", ''],
+  ['cobrança já devolvida não mexe no pedido novo', 'rotinaEPessoaJuntas', REF, "if (!open || (open as { refunded_at: string | null }).refunded_at) continue", ''],
   ['a chave numerada é do mesmo vídeo', 'varreduraSoDevolveSemVideo', 'lib/credits/sweepScope.ts', '(.+?)(?:-r\\d+)?$/', '(.+)$/'],
   ['pedido em andamento não é devolvido', 'varreduraSoDevolveSemVideo', REF, ".enhanceJobState(mark)) !== 'over'", ".enhanceJobState(mark)) === 'ready'"],
   ['depois de 20 h o crédito volta', 'varreduraSoDevolveSemVideo', REF, ': !late && (await', ': (await'],
@@ -295,7 +308,7 @@ const estragos = [
   ['só o dono da marca entrega', 'duasAbasUmaEntrega', HD, ".eq('id', videoId).eq('enhance_request_id', video.enhance_request_id).is('enhanced_url', null).select('id')", ".eq('id', videoId).select('id')"],
   ['a rotina só entrega o próprio pedido', 'duasAbasUmaEntrega', ENT, ".eq('enhance_request_id', mark)", ''],
   ['o id é o do banco', 'duasAbasUmaEntrega', HD, "String(body.videoId ?? '').toLowerCase()", "String(body.videoId ?? '')"],
-  ['o HD pronto chega com a aba fechada', 'entregaComAbaFechada', ENT, 'if (await put({ enhanced_url: finalUrl, enhanced_at: new Date().toISOString() })) result.delivered += 1', ''],
+  ['o HD pronto chega com a aba fechada', 'entregaComAbaFechada', ENT, 'if (copy && await put({ enhanced_url: copy, enhanced_at: new Date().toISOString() })) result.delivered += 1', ''],
   ['o arquivo que sumiu solta o vídeo', 'entregaComAbaFechada', ENT, 'if (gone) { if (await put({})) result.released += 1; continue }', 'if (gone) continue'],
   ['a entrega confere o arquivo duas vezes', 'entregaComAbaFechada', ENT, 'gone = missing()', 'gone = true'],
   ['o pedido em preparo é da rota', 'entregaComAbaFechada', ENT, 'if (enhanceHoldAge(mark) !== null) continue', ''],

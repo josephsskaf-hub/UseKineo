@@ -10,6 +10,7 @@
 //   <creatomate-id>        — main pipeline (compose/status, debit on SUCCESS)
 //   animate-<falRequestId> — Animate feature (upfront debit)
 //   legacy-<creatomate-id> — legacy /api/render path (upfront debit)
+import { randomUUID } from 'node:crypto'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import { COMPOSE_CLAIM_EVENT } from '@/lib/composeClaim'
 import { CINEMATIC_CLAIM_EVENT, releaseCinematicClaim } from '@/lib/cinematic/claim'
@@ -22,6 +23,7 @@ import {
   GENERIC_SWEEP_EXCLUDED_PATTERNS,
   SYNC_MEDIA_DELIVERY_WINDOW_MS,
   SYNC_MEDIA_PRODUCTS,
+  enhanceHold,
   enhanceHoldAge,
   enhanceRefundDecision,
   enhanceVideoIdFromRenderId,
@@ -924,13 +926,23 @@ export async function sweepAbandonedEnhanceDebits(): Promise<{
         : !late && (await (await import('@/lib/enhance/jobState')).enhanceJobState(mark)) !== 'over'
       if (waiting) { result.pending += 1; continue }
     }
+    // Duas conferências antes de devolver, porque a aba da pessoa pode agir enquanto esta rodada anda. (1) A cobrança segue aberta? Um pedido novo só
+    // começa depois que a anterior foi devolvida, então, se ela segue aberta, a marca lida acima é a dela. (2) A marca ainda é essa? Quem a troca fica
+    // com o pedido: a aba que entregar depois disso não grava, e a que entregou antes já a tirou.
+    const { data: open } = await db.from('credit_debits').select('render_id, refunded_at').eq('render_id', d.render_id).maybeSingle()
+    if (!open || (open as { refunded_at: string | null }).refunded_at) continue
+    const hold = enhanceHold(randomUUID())
+    if (mark && video) {
+      const { data: mine } = await db.from('videos').update({ enhance_request_id: hold }).eq('id', video.id).eq('enhance_request_id', mark).is('enhanced_url', null).select('id')
+      if (!mine?.length) { result.pending += 1; continue }
+    }
     const amount = await refundRenderCredits(d.render_id)
     if (amount > 0) {
       result.refunded += 1
       result.creditsReturned += amount
       await logProductRefund(db, d, amount, 'abandoned_enhance')
     }
-    if (mark && video) await db.from('videos').update({ enhance_request_id: null }).eq('id', video.id).eq('enhance_request_id', mark)
+    if (mark && video) await db.from('videos').update({ enhance_request_id: null }).eq('id', video.id).eq('enhance_request_id', hold)
   }
   if (result.refunded > 0) {
     console.log(`[refund/enhance-sweep] refunded ${result.refunded} undelivered enhance(s), ${result.creditsReturned} credits`)
