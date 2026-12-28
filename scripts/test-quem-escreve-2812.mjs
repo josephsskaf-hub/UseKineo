@@ -65,6 +65,13 @@ await caso(6, async () => {
   await semDisco.clicar(login)
   assert.match(semDisco.texto(semDisco.um(p => p.role === 'alert')), /Shorten/)
   assert.equal(valor(semDisco), texto.repeat(500))
+  // O segundo toque não prende: o link comum segue para o login, com o texto ainda na caixa.
+  let preso = false
+  semDisco.um(login).props.onClick({ preventDefault() { preso = true } })
+  assert.equal(preso, false, 'o Log in ficou preso depois do aviso')
+  await semDisco.escrever(caixa, texto)
+  semDisco.um(login).props.onClick({ preventDefault() { preso = true } })
+  assert.equal(preso, true, 'texto novo tenta guardar outra vez')
   console.log('6 · Log in, dono do rascunho, falha de armazenamento e limite')
 })
 

@@ -60,7 +60,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const [falta, setFalta] = useState(false)
   const [erroLogin, setErroLogin] = useState(false)
   function entrar(e: React.MouseEvent<HTMLAnchorElement>) {
-    if (!temTexto || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    // Já avisou que não consegue guardar o texto: o segundo toque entra assim mesmo, em vez de prender a pessoa.
+    if (!temTexto || erroLogin || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     try {
       // O mesmo vínculo da home exige que a conta tenha concluído este login.
