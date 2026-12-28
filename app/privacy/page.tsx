@@ -57,7 +57,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p style={{ color: '#86868b', fontSize: 13, margin: 0, marginBottom: 28 }}>
-            Last updated: October 2026
+            Last updated: December 2026
           </p>
 
           {/* KINEO-PRIVACIDADE-PLUGIN-2610 — a revisão da OpenAI recusou o plugin em 21/10 porque a política não dizia
@@ -71,10 +71,10 @@ export default function PrivacyPage() {
             title="What we collect"
             intro="We collect only what we need to run the Service:"
             items={[
-              <><strong>Account data</strong>: your email address, your sign-in method (email link, password or Google) and an internal account ID.</>,
+              <><strong>Account data</strong>: your email address, your sign-in method (email link, password, Google, Apple or Microsoft) and an internal account ID.</>,
               <><strong>What you create with</strong>: the ideas, scripts and prompts you type, the settings you choose (length, engine, language, voice, format), and any file you upload, such as product photos, a reference face, a logo or brand details.</>,
               <><strong>What we create for you</strong>: the videos, images, narration audio, captions and thumbnails generated from your input.</>,
-              <><strong>Billing data</strong>: your plan, credit balance and payment history. Card details are entered on Stripe and never reach our servers; we keep only the Stripe customer ID and payment status.</>,
+              <><strong>Billing data</strong>: your plan, credit balance and payment history. Card details are entered on Stripe and never reach our servers; we keep only the Stripe customer ID and payment status. Purchases in the iPhone app are processed by Apple, which sends us the plan and its status, never your card.</>,
               <><strong>Usage and device data</strong>: product events (pages visited, generations started, finished or failed), a one-way hash of your IP address, your browser user agent and approximate country, used for security, abuse prevention and fixing errors.</>,
               <><strong>Connected accounts</strong>: only if you choose to connect YouTube, we store the access tokens Google issues so we can upload the videos you pick and show their view counts.</>,
               <><strong>Messages to us</strong>: emails you send to support and our replies.</>,
@@ -134,6 +134,7 @@ export default function PrivacyPage() {
             items={[
               <><strong>Supabase</strong> (database, sign-in, file storage) and <strong>Vercel</strong> (hosting): all account data and media.</>,
               <><strong>Stripe</strong>: billing and payment data.</>,
+              <><strong>Apple</strong>: purchases made in the iPhone app, and sign-in with Apple if you choose it.</>,
               <><strong>Resend</strong>: your email address and the content of service emails.</>,
               <><strong>OpenAI</strong>: your idea or script, to write and check scripts, plan scenes, create narration and transcribe captions.</>,
               <><strong>fal.ai</strong> and the AI models it hosts (such as Seedance, Kling, Veo, MiniMax and FLUX): scene descriptions, narration text and any photos you upload for that video, to generate images, video clips, voice and music.</>,

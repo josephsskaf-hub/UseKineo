@@ -55,7 +55,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p style={{ color: '#86868b', fontSize: 13, margin: 0, marginBottom: 28 }}>
-            Last updated: May 2026
+            Last updated: December 2026
           </p>
 
           <Section title="1. Acceptance">
@@ -103,7 +103,9 @@ export default function TermsPage() {
             within 7 days of the first charge and we&apos;ll refund 100%.
             An annual plan is billed once a year and still releases its
             credits month by month. {ANNUAL_REFUND_POLICY}{' '}
-            Failed generations never consume credits.
+            Failed generations never consume credits. Purchases made in the
+            iPhone app are charged by Apple, and cancellations and refunds
+            are handled by Apple.
           </Section>
 
           <Section title="5. Intellectual property">
