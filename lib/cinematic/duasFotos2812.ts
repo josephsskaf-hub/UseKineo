@@ -7,8 +7,8 @@ import { LEITORES_2712, olharPelaFal2712, type Leitor2712 } from '@/lib/cinemati
 export const DUAS_FOTOS_2812_VERSAO = 'duas_fotos_2812_v1'
 export const DUAS_FOTOS_2812_EVENTO = 'duas_fotos_2812'
 export type ModoDuasFotos2812 = 'off' | 'casa' | 'public'
-/** 'casa' = só a conta da casa. Desligar = 'off': uma foto por cena, com a semente de sempre, como antes. */
-export const DUAS_FOTOS_2812: ModoDuasFotos2812 = 'casa'
+/** 'public' = todas as contas, desde 28/12: em 27 aberturas nossas, 6 trocaram de foto; às cegas, a escolhida foi melhor em 5, igual em 1 e pior em nenhuma. 'casa' = só a conta da casa. Desligar = 'off': uma foto por cena, com a semente de sempre, como antes. */
+export const DUAS_FOTOS_2812: ModoDuasFotos2812 = 'public'
 export type Quais2812 = 'nenhuma' | 'abertura' | 'todas'
 /** Em que cenas nascem duas. No filme de verdade, só na abertura. A casa desliga num pedido com `duas_fotos_2812: false`; no ensaio que só faz as fotos, 'todas' pede todas as cenas. No pedido "como cliente", que não leva chave da casa, só pedindo. */
 export function duasFotosQuais2812(o: { casa: boolean; comoCliente?: boolean; ensaio?: boolean; pedido?: unknown }, modo: ModoDuasFotos2812 = DUAS_FOTOS_2812): Quais2812 {
