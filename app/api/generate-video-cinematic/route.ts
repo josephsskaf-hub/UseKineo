@@ -40,7 +40,8 @@ import { julgarStillDoFilme, stillFoiAprovado } from '@/lib/cinematic/filmQualit
 import { comOlho2712 } from '@/lib/cinematic/olhoDoConferente2712' // OLHO-QUE-ENXERGA-2712
 import { conferirADois2712, olharFotos2712, type FilmeVisto2712 } from '@/lib/cinematic/fotoContraPedido2712' // CENA-REESCRITA-2712
 import { describeScenesCovered as descreverDeSempre2812 } from '@/lib/cinematic/sceneDescriptions' // ROTEIRO-COLADO-2812
-import { coladoDasCenas2812, falaDaCena2812, portaDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812
+import type { SecaoDoRoteiro } from '@/lib/kling4QuatroPlanos' // ROTEIRO-COLADO-2812
+import { coladoDasCenas2812, espacoDaImagem2812, falaDaCena2812, portaDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812
 import { adultizarTexto, planoDeAdultos2812 } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
 import { MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO, nomesDeTerceiro2812, semAFraseDoNome2812 } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
 import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
@@ -5344,12 +5345,13 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const colado2812 = kling4TrialCandidate && seedanceShortFilm && verbatim && !parsedScript.hasMarkers && parsedScript.segments.length === 0 && scenes.length === 3 && !planoDeBrollAplicado && !hollywoodPath && !qualidadeHerdada && !estrelaAtiva && !desenhoInfantil.ativo && !faladoPedido2511 && !romanceAdulto.ativo
       && roteiroColadoLigado2812({ casa: !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), comoCliente: !!contaDaCasaNoEnsaio2412, pedido: (body as { roteiro_colado_2812?: unknown }).roteiro_colado_2812 }) ? coladoDasCenas2812(scenes.map((s) => s.voiceover ?? ''), prompt, umPlanoPorCena2812() ? 3 : undefined) : null
     let historiaDoColado2812: Promise<string | null> | null = null
+    const escritorDasPartes2812 = generateCinematicDescriptions // o mesmo escritor e a mesma política das chamadas de sempre
     const porta2812 = colado2812 ? await portaDoColado2812({
-      partes: colado2812.planos.length,
-      escrever: () => generateCinematicDescriptions(secoesParaODescritor(colado2812.planos.map((voiceover) => ({ voiceover, pexelsQuery: '' }))), topicoDoColado2812({ pedido: pedidoTodo2512 ?? body.original_idea, roteiro: prompt, colado: colado2812 }), classicVisualPolicy, undefined, null, true, true, MODELO_DO_DESCRITOR_FORTE).then((d) => descricoesPorSecao(d, colado2812.planos.length)),
+      partes: colado2812.planos.length, espaco: espacoDaImagem2812(personagemElenco.elenco.map((x) => x.canonica)),
+      escrever: () => escritorDasPartes2812(secoesParaODescritor(colado2812.planos.map((voiceover) => ({ voiceover, pexelsQuery: '' }))), topicoDoColado2812({ pedido: pedidoTodo2512 ?? body.original_idea, roteiro: prompt, colado: colado2812 }), classicVisualPolicy, undefined, null, true, true, MODELO_DO_DESCRITOR_FORTE).then((d) => descricoesPorSecao(d, colado2812.planos.length)),
       // recusa do modelo não serve; nome e data que não estão na história saem; e, no filme sem rosto, a imagem que ainda mostraria um rosto depois da troca de sempre não serve (a troca é feita adiante, uma vez só)
       protege: async (t) => { if (looksLikeModelRefusal(t)) return null; const h = await (historiaDoColado2812 ??= contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${colado2812.planos.join(' ')}`))), r = h === null ? t : scrubInventedSetting(t, h).text, trocado = descricaoSemRosto(r, semRosto1911()); return trocado && !(semRosto1911() && rostoNaDescricao(trocado)) ? r : null },
-      nomes: (textos) => planosComNomeProprio(textos.map((t) => `Photoreal film. ${t}`), { hoje: [], pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }),
+      nomes: async (textos) => (await nomesDeTerceiro2812(textos.map((texto) => ({ texto })), { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }))?.flatMap((n, i) => (n.length ? [i] : [])) ?? null, // o texto inteiro, com o "Setting:"
     }) : null
     if (colado2812 && porta2812) {
       const { textos } = porta2812
@@ -8380,9 +8382,10 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       console.warn('[fala-x-imagem] falhou, planos originais seguem:', e instanceof Error ? e.message : String(e))
     }
     // MARCA-FORA-DA-CENA-2812 (lib/cinematic/marcaForaDaCena2812.ts) — uma porta só, no fim: depois do supervisor e antes da foto, o texto inteiro de cada cena que não é o do escritor de sempre é conferido. A cena com nome de terceiro volta, só ela, ao texto de sempre
-    if (MARCA_FORA_DA_CENA_2812 === 'public' && kling4DescritorForte1911 && descricoesDasSecoesK4 && deSempre2812 && deSempre2812.length === scenes.length) {
+    // No roteiro colado, o texto de antes do supervisor é o que a porta dele já aprovou
+    if (MARCA_FORA_DA_CENA_2812 === 'public' && ((kling4DescritorForte1911 && descricoesDasSecoesK4) || porta2812?.textos) && deSempre2812 && deSempre2812.length === scenes.length) {
       const deSempre = deSempre2812, inicio = Date.now(), grupos = secoesDasCenas(parsedScript.segments, scenes.map((s) => s.voiceover ?? ''))
-      const partes = await comPrazo2812(descricoesDasSecoesK4, 3_000) // o texto que vai direto ao plano de cada parte
+      const partes = descricoesDasSecoesK4 ? await comPrazo2812(descricoesDasSecoesK4, 3_000) : null // o texto que vai direto ao plano de cada parte
       const itens = [...scenes.flatMap((s, i) => (s.aiPrompt && s.aiPrompt !== deSempre[i] ? [{ cena: i, texto: s.aiPrompt, deSempre: deSempre[i] }] : [])), ...(partes ?? []).flatMap((texto, parte) => (texto ? [{ parte, texto, deSempre: deSempre[grupos?.findIndex((g) => g.includes(parte)) ?? -1] ?? '' }] : []))]
       const nomes = await nomesDeTerceiro2812(itens, { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }), esperaMs = Date.now() - inicio, voltaram: number[] = []
       if (nomes?.some((n) => n.length)) {
@@ -8890,7 +8893,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // juiz do plano e o claim leem a MESMA entrada. Sem seções provadas pelo texto → null → os 3 planos de sempre, byte a byte.
     const kling4PlanoPorSecao = planoPorSecaoLigado(KLING4_PLANO_POR_SECAO, isInternalEmail(user.email)) // KINEO-K4-PLANO-POR-SECAO-1111
     // ROTEIRO-COLADO-2812 — a cena que junta duas partes leva um plano por parte, como no roteiro com etiquetas. A imagem de cada uma já está pronta e conferida
-    if (colado2812 && porta2812?.textos && colado2812.planos.length > scenes.length && !semGente0112 && !soBichos0112) { const { textos } = porta2812; parsedScript.segments.push(...colado2812.planos.map((voiceover, k) => { const imagem = descricaoSemRosto(textos[k], semRosto1911()) ?? textos[k]; return Object.assign({ voiceover, pexelsQuery: '' }, { descricao: imagem, acaoPronta: imagem }) })) }
+    if (colado2812 && porta2812?.textos && colado2812.planos.length > scenes.length && !semGente0112 && !soBichos0112) { const { textos } = porta2812; parsedScript.segments.push(...colado2812.planos.map((voiceover, k) => { const imagem = descricaoSemRosto(textos[k], semRosto1911()) ?? textos[k], parte: SecaoDoRoteiro = { voiceover, pexelsQuery: '', descricao: imagem, acaoPronta: imagem }; return parte })) }
     const kling4PlanoFinal = planoFinalLigado(KLING4_PLANO_FINAL, isInternalEmail(user.email)) // KINEO-K4-PLANO-FINAL-1111 — 'internal' até a nota da prova paga
     const kling4PlanoVariado = planoVariadoLigado(KLING4_PLANO_VARIADO, isInternalEmail(user.email)) // KINEO-K4-PLANO-VARIADO-1111 [CEO 11/11, alavanca 2] — 'internal' até a nota da prova paga
     // [ensaio A2 19/11] o sujeito do pedido é OBRIGATÓRIO no último plano do A2 (8 filmes perdiam o sujeito no fim). Liga DEPOIS da revisão (que vê os planos
