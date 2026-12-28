@@ -39,6 +39,7 @@ import { ancoraHerdadaDaCena } from '@/lib/cinematic/filmQualityReference' // KI
 import { julgarStillDoFilme, stillFoiAprovado } from '@/lib/cinematic/filmQualityJudge'
 import { comOlho2712 } from '@/lib/cinematic/olhoDoConferente2712' // OLHO-QUE-ENXERGA-2712
 import { conferirADois2712, olharFotos2712, type FilmeVisto2712 } from '@/lib/cinematic/fotoContraPedido2712' // CENA-REESCRITA-2712
+import { cenasComMarca2812, MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
 import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
 import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712
 import { acertarCenas2712, CENA_REESCRITA_2712_EVENTO, cenaReescritaLigada2712, ESPERA_DOS_DOIS_2712_MS, mesmaGente2712, PRAZO_DO_LEITOR_2712_MS, reescreverCenas2712, reprovadasDoCritico2712, semOrdemDeUm2712, type CenaTentada2712, type CenaTrocada2712, type RelatoDoAcerto2712 } from '@/lib/cinematic/cenaReescrita2712' // CENA-REESCRITA-2712
@@ -5348,6 +5349,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // AINDA ficar sem descrição nasce do SUJEITO da vizinha válida com outro enquadramento (completeSceneDescriptions);
     // fala que é só CTA repete o assunto do filme. Caminho clássico (Seedance/Kling/Veo/Sora); hollywood intocado.
     const cenasFortes2512: number[] = [] // KINEO-CENA-COM-FICHA-2512 — para medir (vai ao claim com o caminho do plano)
+    let deSempre2812: string[] | null = null // MARCA-FORA-DA-CENA-2812 — o texto do escritor de sempre em cada cena, de antes de o forte entrar
     const cenasSemDescricaoDoModelo = new Set<number>() // índices 0-based cujo plano veio do fallback: o supervisor fala×imagem não pode devolvê-los à criatura/CTA literal
     // KINEO-PLANO-DA-FALA-1911 (A1) [CEO 19/11] — o Kling 4 grátis com cena fundida: cada SEÇÃO ganha a sua descrição, do pedido e da fala dela, numa
     // chamada do mesmo descritor que corre EM PARALELO com a das cenas (lida só na montagem dos planos). As cenas e a reserva não mudam. 'off' = nada.
@@ -5399,6 +5401,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       if (kling4DescritorForte1911 && cenaComFichaVale2512({ fichas: personagem.ativo ? personagemElenco.elenco.length : 0, historia: classicVisualMode === 'character_story', herdada: !!qualidadeHerdada || !!herancaPersonagem0612, estrela: !!estrelaFicha, desenhoDaCasa: desenhoInfantil.ativo })) {
         const fortes2512 = await cenasComDescricaoForte2512({ fortes: descricoesDasSecoesK4, secoes: parsedScript.segments, falas: scenes.map((s) => s.voiceover ?? ''), atuais: scenes.map((s) => s.aiPrompt), recusa: looksLikeModelRefusal })
         if (fortes2512.trocadas.length) {
+          deSempre2812 = scenes.map((s) => s.aiPrompt ?? '') // MARCA-FORA-DA-CENA-2812
           scenes = scenes.map((s, i) => (fortes2512.trocadas.includes(i) ? { ...s, aiPrompt: fortes2512.descricoes[i] as string } : s))
           for (const i of fortes2512.trocadas) { cenasSemDescricaoDoModelo.delete(i); cenasFortes2512.push(i + 1) }
           console.log(`[cinematic] ${CENA_COM_FICHA_2512_VERSAO}: cena(s) ${cenasFortes2512.join(',')} com a descrição forte da sua parte`)
@@ -8320,6 +8323,8 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // O relato vai ao evento (medição) e ao dry-run (validação a $0). Ver lib/cinematic/speechImageAlign.ts.
     let alinhamentoFalaImagem: AlignReport | null = null
     const aberturaVagaClassica0412 = typeof detectarAberturaVaga0412 === 'function' ? detectarAberturaVaga0412(scenes) : null // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
+    // MARCA-FORA-DA-CENA-2812 (lib/cinematic/marcaForaDaCena2812.ts) — antes da foto: o texto forte de cada cena é conferido contra o de sempre, enquanto o supervisor trabalha
+    const marcaNaCena2812 = MARCA_FORA_DA_CENA_2812 === 'public' && deSempre2812 && deSempre2812.length === scenes.length && cenasFortes2512.length > 0 ? cenasComMarca2812({ cenas: cenasFortes2512, textos: scenes.map((s) => s.aiPrompt ?? ''), deSempre: deSempre2812, pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }) : null
     try {
       const alinhado = alinhamentoSemRecusa2011(await alignShotsToSpeech({
         topic: prompt,
@@ -8347,6 +8352,14 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       }
     } catch (e) {
       console.warn('[fala-x-imagem] falhou, planos originais seguem:', e instanceof Error ? e.message : String(e))
+    }
+    if (marcaNaCena2812 && deSempre2812) { // MARCA-FORA-DA-CENA-2812 — a cena que ganhou nome de terceiro volta ao texto de sempre, com o mesmo filtro das outras
+      const conferidas = cenasFortes2512.length, espera = Date.now(), comMarca = await marcaNaCena2812, esperaMs = Date.now() - espera
+      if (comMarca?.length) {
+        const historia2812 = await contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${scenes.map((sc) => sc.voiceover ?? '').join(' ')}`))
+        for (const n of comMarca) { const texto = deSempre2812[n - 1]; scenes[n - 1].aiPrompt = historia2812 === null ? texto : scrubInventedSetting(texto, historia2812).text; cenasFortes2512.splice(cenasFortes2512.indexOf(n), 1) }
+      }
+      void writeServerEvent({ name: MARCA_FORA_DA_CENA_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: MARCA_FORA_DA_CENA_2812_VERSAO, conferidas, cenas: comMarca, espera_ms: esperaMs, dry_run: body.dry_run === true } }).catch(() => false) // só números; cenas null = não deu para conferir
     }
     // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412 — rede determinística pós-supervisor: cena 1 com fala vaga + entorno ainda sem o sujeito da cena 2 ganha o sujeito na 1ª frase
     if (typeof garantirSujeitoNaAbertura0412 === 'function') {
