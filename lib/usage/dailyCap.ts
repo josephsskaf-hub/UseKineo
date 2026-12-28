@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 // Sem gravar ou sem contar, deixa passar e registra no log: o teto protege o gasto, não decide quem pode usar.
 export const DAILY_CAPS = {
   voice_preview_requested: 20,
-  spaces_montage_requested: 20,
+  spaces_montage_requested: 40, // os clipes da montagem já foram pagos: o teto só segura uso em série
   voiceover_requested: 40,
   voiceover_prewarm_requested: 40,
 } as const

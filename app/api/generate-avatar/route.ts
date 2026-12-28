@@ -897,8 +897,8 @@ export async function POST(req: NextRequest) {
     // (the same limit omnihuman already enforces) BEFORE the paid submit — the
     // charge has not happened yet, so the user spends nothing. LIMITES-2812 — Presenter
     // (Kling Standard) also bills per second against a flat charge: the page offers up to
-    // 90 s, and the measured voice may run a little past the target, so its cap is 100 s.
-    const engineMaxSeconds = engine === 'presenter' ? 100 : engine === 'fabric' || engine === 'presenter_pro' || engine === 'lipsync' ? 60 : null
+    // 90 s, and the final film with a presenter ends at 90 s, so a longer voice would lose its ending.
+    const engineMaxSeconds = engine === 'presenter' ? 90 : engine === 'fabric' || engine === 'presenter_pro' || engine === 'lipsync' ? 60 : null
     if (!dryRun && engineMaxSeconds !== null && realAudioDuration > engineMaxSeconds) {
       await releaseAvatarSubmission()
       return NextResponse.json(

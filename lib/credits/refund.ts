@@ -782,6 +782,7 @@ async function varrerPedidosAdsV2(): Promise<Omit<AdsV2SweepResult, 'semPedido'>
 // ═══════════════════════════════════════════════════════════════════════════
 const PRODUCT_SWEEP_MIN_AGE_MS = 2 * 60 * 60 * 1000
 const PRODUCT_SWEEP_MAX_AGE_MS = 24 * 60 * 60 * 1000
+const ENHANCE_GIVE_UP_MS = 20 * 60 * 60 * 1000 // LIMITES-2812
 
 type ProductDebit = { render_id: string; user_id: string; amount: number; created_at: string }
 
@@ -913,13 +914,14 @@ export async function sweepAbandonedEnhanceDebits(): Promise<{
     if (decision === 'delivered') { result.delivered += 1; continue }
     if (decision === 'no_video_row') { result.noVideoRow += 1; continue }
     // LIMITES-2812 — o pedido na linha do vídeo decide. Sendo preparado agora, ou pronto no fornecedor (deliverFinishedEnhances o entrega), segue
-    // cobrado. Sem resposta do fornecedor, a próxima rodada pergunta de novo. O que é devolvido sai da linha: o próximo clique começa e cobra do zero.
+    // cobrado. Em andamento ou sem resposta do fornecedor, a próxima rodada pergunta de novo, até 20 h. O que é devolvido sai da linha: o próximo clique começa e cobra do zero.
     const mark = video?.enhance_request_id ?? null
     if (mark) {
       const held = enhanceHoldAge(mark)
+      const late = Date.now() - Date.parse(d.created_at) > ENHANCE_GIVE_UP_MS // esta varredura olha 24 h para trás: antes de sair da vista, o que não foi entregue volta
       const waiting = held !== null
         ? held < ENHANCE_HOLD_MS
-        : ['ready', 'unknown'].includes(await (await import('@/lib/enhance/jobState')).enhanceJobState(mark))
+        : !late && (await (await import('@/lib/enhance/jobState')).enhanceJobState(mark)) !== 'over'
       if (waiting) { result.pending += 1; continue }
     }
     const amount = await refundRenderCredits(d.render_id)

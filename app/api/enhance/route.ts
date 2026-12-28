@@ -25,7 +25,7 @@ import { refundRenderCredits } from '@/lib/credits/refund'
 // KINEO-ESTORNO-INDEVIDO-2026-09-29 — a chave do débito (enhance-/enhance4k-) sai de UM lugar: o estorno
 // usava sempre enhance-<id>, e a falha do 4K nunca era estornada aqui (só a varredura devolvia, 2 h depois).
 import { ENHANCE_HOLD_MS, enhanceBillingKey, enhanceHold, enhanceHoldAge, nextEnhanceAttempt } from '@/lib/credits/sweepScope'
-import { enhanceJobOver } from '@/lib/enhance/jobState'
+import { enhancedPath, enhanceJobOver } from '@/lib/enhance/jobState'
 
 export const maxDuration = 300
 
@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Invalid body.' }, { status: 400 })
   }
-  const videoId = String(body.videoId ?? '')
+  const videoId = String(body.videoId ?? '').toLowerCase() // a chave da cobrança usa o id como o banco o escreve
   const is4k = body.quality === '4k'
   if (!videoId) return NextResponse.json({ error: 'videoId required.' }, { status: 400 })
 
@@ -242,7 +242,7 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
   if (!configFal()) return NextResponse.json({ error: 'Provider not configured.' }, { status: 500 })
 
-  const videoId = String(req.nextUrl.searchParams.get('videoId') ?? '')
+  const videoId = String(req.nextUrl.searchParams.get('videoId') ?? '').toLowerCase()
   if (!videoId) return NextResponse.json({ error: 'videoId required.' }, { status: 400 })
 
   const { data: video } = await supabase
@@ -322,7 +322,7 @@ export async function GET(req: NextRequest) {
             console.warn(`[enhance] COPIA PULADA video=${videoId} bytes=${res.headers.get('content-length') ?? 'desconhecido'} — entregando URL do fornecedor para nao estourar a memoria`)
           } else if (res.ok) {
             const buf = await res.arrayBuffer()
-            const path = `enhanced/${user.id}/${videoId}.mp4`
+            const path = enhancedPath(user.id, videoId, video.enhance_request_id)
             const { error } = await admin.storage.from('renders').upload(path, buf, { contentType: 'video/mp4', upsert: true })
             if (!error) {
               const { data: pub } = admin.storage.from('renders').getPublicUrl(path)
@@ -333,7 +333,14 @@ export async function GET(req: NextRequest) {
           console.warn('[enhance] copy to bucket failed — using fal url:', copyErr instanceof Error ? copyErr.message : String(copyErr))
         }
         if (gone) throw new Error('not found: the supplier no longer keeps the finished file') // sem o arquivo não há entrega: devolve e solta o vídeo
-        await admin.from('videos').update({ enhanced_url: finalUrl, enhance_request_id: null, enhanced_at: new Date().toISOString() }).eq('id', videoId)
+        // LIMITES-2812 — grava só se a linha ainda é a deste pedido: outra aba ou a rotina podem ter entregue, ou devolvido, enquanto o arquivo era copiado
+        const { data: moved, error: unsaved } = await admin.from('videos').update({ enhanced_url: finalUrl, enhance_request_id: null, enhanced_at: new Date().toISOString() })
+          .eq('id', videoId).eq('enhance_request_id', video.enhance_request_id).is('enhanced_url', null).select('id')
+        if (unsaved) return NextResponse.json({ status: 'processing' })
+        if (!moved?.length) {
+          const { data: now } = await admin.from('videos').select('enhanced_url').eq('id', videoId).maybeSingle()
+          return NextResponse.json(now?.enhanced_url ? { status: 'done', url: now.enhanced_url } : { status: 'failed', error: TRY_AGAIN.error })
+        }
       }
       console.log(`[enhance] video=${videoId} DONE`)
       return NextResponse.json({ status: 'done', url: finalUrl })
@@ -345,8 +352,8 @@ export async function GET(req: NextRequest) {
     throw new Error(`unexpected status ${status?.status}`)
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
-    // 4xx/falha real do job → estorna e limpa; erro transitorio de rede segue "processing".
-    if (/unexpected status|not found|no video url|4\d\d/i.test(msg) || enhanceJobOver(e)) {
+    // falha real do job → estorna e limpa; rede, chave e fila cheia (429) seguem "processing".
+    if (/unexpected status|not found|no video url/i.test(msg) || enhanceJobOver(e)) {
       console.error('[enhance] job failed — refunding:', msg)
       return closeWithoutVideo(user.id, videoId, video.enhance_request_id)
     }

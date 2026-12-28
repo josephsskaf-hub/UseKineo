@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { enhanceHoldAge } from '@/lib/credits/sweepScope'
-import { enhanceJob } from '@/lib/enhance/jobState'
+import { enhancedPath, enhanceJob } from '@/lib/enhance/jobState'
 
 // LIMITES-2812 — "You can leave — the HD file will also be in your Library": quem fechou a aba recebe do mesmo jeito. A rotina de hora em hora pergunta
 // pelos HD que ninguém buscou, copia o arquivo para o nosso bucket e grava na linha do vídeo. Arquivo grande demais para a memória fica no endereço do
@@ -44,7 +44,7 @@ export async function deliverFinishedEnhances(): Promise<{ asked: number; delive
         }
         const bytes = Number(res.headers.get('content-length') ?? '0')
         if (res.ok && bytes > 0 && bytes <= COPY_MAX_BYTES) {
-          const path = `enhanced/${video.user_id}/${video.id}.mp4`
+          const path = enhancedPath(video.user_id, video.id, mark)
           const { error: failed } = await db.storage.from('renders').upload(path, await res.arrayBuffer(), { contentType: 'video/mp4', upsert: true })
           if (!failed) finalUrl = db.storage.from('renders').getPublicUrl(path).data.publicUrl
         } else if (!res.ok && !gone) continue // o fornecedor não entregou o arquivo agora: a próxima rodada tenta de novo

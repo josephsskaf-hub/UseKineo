@@ -8,6 +8,10 @@ export function enhanceJobOver(error: unknown): boolean {
   return status === 400 || status === 404 || status === 410 || status === 422
 }
 
+/** Cada pedido grava no seu próprio arquivo: a cópia atrasada de um pedido antigo não passa por cima do novo. */
+export const enhancedPath = (userId: string, videoId: string, requestId: string): string =>
+  `enhanced/${userId}/${videoId}-${requestId.replace(/[^a-z0-9]/gi, '').slice(0, 12)}.mp4`
+
 export type EnhanceJob = { state: 'running' | 'ready' | 'over' | 'unknown'; url: string | null }
 
 /** O que o fornecedor diz do pedido e, pronto, onde está o arquivo. Sem conseguir perguntar = 'unknown': ninguém decide por isso. */
