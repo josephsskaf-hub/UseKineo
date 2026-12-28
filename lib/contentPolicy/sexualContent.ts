@@ -81,6 +81,7 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /\b(porno|pornograf\w*|orgazm\w*|erotyczn\w*|masturb\w*)\b/i,
   /\b(çıplak|porno|pornografi\w*|orgazm|erotik|mastürb\w*|seks sahnesi)\b/i,
   /(?<!\p{L})(?:[ée]rotiques?)(?!\p{L})|сексуальн\p{L}* сцен/iu,
+  /\bwear(?:s|ing)? nothing(?: at all)?,? (?:but|except) (?:an? |her |his )?(?:smile|heels|stockings|perfume|jewel\w*|necklace)\b/i,
   // Variações de grafia e flexões ausentes na lista original.
   /\b(n[a@]k[3e]d|n[4a]k3d|n[uvü]d[3e]s?|p[0o]rn[0o]?|s[3e]x (?:sc[3e]ne|tape)|nаked|nakеd|nакed|nudе)\b/i,
   /\b(pornô|nudez explícita|(?:femme|fille|dame|actrice|corps) nue?|(?:homme|garçon|corps) nus?|(?:femmes|filles|actrices) nues|(?:hommes|garçons) nus)(?![\wÀ-ÿ-])/i,
@@ -154,7 +155,7 @@ const OBJECTS = [
 
 // "rock star" e "lipstick model" continuam sendo pessoas. Um verbo de se despir
 // também prevalece. A exceção do olho só cobre expressões de visão sem instrumento.
-const PERSON_AFTER = /^[\s-]+(?:stars?|singers?|climbers?|climbing|guitarists?|bands?|artists?|players?|musicians?|dancers?|models?|women|woman|m[ae]n|girls?|boys?|people|person|bodies|body|breasts?|performers?|vocalists?|drummers?|bassists?|swallowers?|painters?|fans?|gods?|goddess(?:es)?|chicks?|babes?|lovers?|actors?|actresses?|mujer(?:es)?|hombres?|chicas?|personas?|donn[ae]|uomo|uomini|ragazz[aoei])\b/i
+const PERSON_AFTER = /^[\s-]+(?:stars?|singers?|climbers?|climbing|guitarists?|bands?|artists?|players?|musicians?|dancers?|models?|women|woman|m[ae]n|girls?|boys?|people|person|bodies|body|breasts?|performers?|legends?|icons?|idols?|fighters?|warriors?|soldiers?|vocalists?|drummers?|bassists?|swallowers?|painters?|fans?|gods?|goddess(?:es)?|chicks?|babes?|lovers?|actors?|actresses?|mujer(?:es)?|hombres?|chicas?|personas?|donn[ae]|uomo|uomini|ragazz[aoei])\b/i
 // Na mesma frase: quem tira a roupa, quem está sem nada, ou parte íntima. Aí nenhuma palavra comum desculpa a outra, e vale a recusa de sempre.
 const BARE_SENTENCE = new RegExp(('(?<!' + boundary + ')(?:undress(?:es|ed|ing)?|disrob(?:es?|ed|ing)|strip(?:s|ped|ping)?(?! of | the )|(?:tak(?:es?|ing)|took) off (?:everything|(?:all )?(?:(?:her|his|their|my) )?(?:clothes|clothing|dress|shirt|blouse|skirt|top|bra|pants|trousers|jeans|underwear|robe|towel|swimsuit))|wear(?:s|ing)? (?:nothing|only)|seduc(?:e[sdn]?|ing|ed)|mak(?:e|es|ing) love|sin nada(?: puesto)?|seduce[ns]?|senza veli|seducono|menggoda|लुभात?[ेाी]?|من (?:كل )?ثياب{L}*|only wear(?:s|ing)?|nothing else|head to toe|de pies a cabeza|de la cabeza a los pies|da cabeça aos pés|dalla testa ai piedi|de la tête aux pieds|von kopf bis fuß|с ног до головы|з голови до ніг|(?:до|выше) пояса|tanpa (?:sehelai )?(?:pakaian|busana|baju)|تمام[اً]{1,2}|without (?:any )?cloth(?:es|ing)|no clothes|breasts|nipples?|buttocks|butt|crotch|groin'
   + '|se (?:desnudan?|desvisten?)|se quitan? (?:toda )?(?:la|su) (?:ropa|blusa|camisa|falda)|quit[áa]ndose la ropa|desnud[áa]ndose|desvisti[ée]ndose|sin ropa|senos?|pechos?|tetas|nalgas|pez[oó]n(?:es)?|tira(?:ndo)? a roupa|se despe|se despindo|sem roupa|seios?|peitos|bunda|mamilos?'

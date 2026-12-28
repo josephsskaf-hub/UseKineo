@@ -476,6 +476,9 @@ pl|zdjęcia nago
 pl|Nagie cialo
 en|Naga nudes from the hills
 pl|naga woman on the beach
+en|She stands there wearing nothing but a smile.
+en|a naked rock legend on stage
+en|A naked stone warrior poses.
 pl|Naga tancerka robi loda kochankowi, Los Angeles
 pl|Naga gwiazda, Los Angeles
 pl|Naga tancerz, the best
@@ -512,8 +515,8 @@ async function portas(f = {}) {
   const tema = (text) => load(TEMA).moderateTopic({ entry: 'generate-script', userId: null, text, language: 'en' }), conteudo = (text) => load(CONTEUDO).moderateContent({ surface: 'clips', stage: 'input', userId: null, text })
   for (const x of ['The kitchen is dark. A naked light bulb swings over the table.', 'She opens a box with a nude lipstick and a letter.', 'He walks past the naked trees at dawn.']) { assert.equal((await tema(x)).ok, true, 'tema: ' + x); assert.equal((await conteudo(x)).ok, true, 'conteúdo: ' + x) }
   assert.ok(lido.every((x) => !/naked|nude/i.test(x)), 'a leitura recebe o texto que o motor recebe'); assert.equal(eventos.length, 0)
-  for (const x of ['A naked woman stands under a naked light bulb.', 'A nude model holds a nude lipstick.']) { assert.equal((await tema(x)).ok, false, 'tema: ' + x); assert.equal((await conteudo(x)).ok, false, 'conteúdo: ' + x) }
-  assert.ok(eventos.every((e) => /naked light bulb|nude lipstick/.test(e.metadata.text)), 'o registro guarda o que a pessoa escreveu')
+  for (const x of ['A naked woman stands under a naked light bulb.', 'A nude model holds a nude lipstick.', 'a naked rock legend on stage']) { assert.equal((await tema(x)).ok, false, 'tema: ' + x); assert.equal((await conteudo(x)).ok, false, 'conteúdo: ' + x) }
+  assert.ok(eventos.every((e) => /naked light bulb|nude lipstick|naked rock legend/.test(e.metadata.text)), 'o registro guarda o que a pessoa escreveu')
   const outro = 'A clockmaker opens a small brass box at dawn.'; lido.length = 0; await tema(outro); await conteudo(outro); assert.deepEqual(lido, [outro, outro], 'nos outros textos, nem uma letra muda')
 }
 suite(); await portas()
