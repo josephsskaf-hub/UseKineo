@@ -1259,6 +1259,7 @@ async function generateCinematicDescriptions(
   porSecao?: boolean, // KINEO-PLANO-DA-FALA-1911 (A1) — cada item é uma SEÇÃO do roteiro (um plano curto do Kling 4 grátis): a regra do plano da fala
   modelo?: string, // KINEO-DESCRITOR-FORTE-1911 (A2) — o modelo forte (AI_TEXT_MODELS.planner) só no filme grátis com o interruptor; ausente = gpt-4o-mini, como sempre
   aoUsar?: (u: { model: string; usage: unknown; ms: number }) => void, // KINEO-DESCRITOR-FORTE-1911 (A2) — o ensaio do dry_run mede os tokens de cada chamada
+  sinal?: AbortSignal, // ROTEIRO-COLADO-2812 — o prazo de quem espera: vencido, a chamada em curso é cortada e nenhuma outra começa. Ausente = como sempre
 ): Promise<string[]> {
   const pistaDeClima2511 = typeof PISTA_DE_CLIMA_2511 !== 'undefined' && PISTA_DE_CLIMA_2511.has(visualPolicy) // KINEO-PLANO-SEM-LUGAR-2511 (A) — só com a chave (só a casa): a pista que é só entorno nunca vira o plano inteiro
   const cameraNoDeslocamento2511 = typeof CAMERA_NO_DESLOCAMENTO_POLITICAS_2511 !== 'undefined' && CAMERA_NO_DESLOCAMENTO_POLITICAS_2511.has(visualPolicy) // KINEO-CAMERA-NO-DESLOCAMENTO-2511 — só com a chave (só a casa)
@@ -1306,6 +1307,7 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
   const userDescritor0412 = ab0412.userMsg
   let best: string[] = []
   for (let tentativa = 0; tentativa < 2; tentativa++) {
+    if (sinal?.aborted) break // ROTEIRO-COLADO-2812
     const t0Descritor1911 = Date.now() // KINEO-DESCRITOR-FORTE-1911 (A2)
     // KINEO-CAMERA-POR-SECAO-2511 — a chamada por seção com a chave da câmera leva a regra do plano da fala COM a câmera, e o pedido conta a chamada (carimbo)
     const camPorSecao2511 = porSecao === true && typeof cameraNoDeslocamento2511 !== 'undefined' && cameraNoDeslocamento2511 === true && typeof REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511 === 'string'
@@ -1327,7 +1329,7 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
       // KINEO-DESC-RETRY-2026-07-24 — one retry so a single transient failure
       // (429/5xx/timeout) doesn't collapse the verbatim path to raw keyword-soup
       // queries. The caller's try/catch keeps the keyword fallback as last resort.
-      { timeout: 15000, maxRetries: 1 },
+      { timeout: 15000, maxRetries: 1, ...(sinal ? { signal: sinal } : {}) },
     )
     try { aoUsar?.({ model: typeof modeloDaLeitura2612 === 'function' ? modeloDaLeitura2612('cena', modelo ?? 'gpt-4o-mini', medirCena2612) : modelo ?? 'gpt-4o-mini', usage: (completion as { usage?: unknown }).usage ?? null, ms: Date.now() - t0Descritor1911 }) } catch { /* medir nunca derruba */ } // KINEO-DESCRITOR-FORTE-1911 (A2)
 
@@ -5363,7 +5365,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const escritorDasPartes2812 = generateCinematicDescriptions // o mesmo escritor e a mesma política das chamadas de sempre
     const porta2812 = colado2812 ? await portaDoColado2812({
       partes: colado2812.planos.length, espaco: espacoDaImagem2812(personagemElenco.elenco.map((x) => x.canonica)),
-      escrever: () => escritorDasPartes2812(secoesParaODescritor(colado2812.planos.map((voiceover) => ({ voiceover, pexelsQuery: '' }))), topicoDoColado2812({ pedido: pedidoTodo2512 ?? body.original_idea, roteiro: prompt, colado: colado2812 }), classicVisualPolicy, undefined, null, true, true, MODELO_DO_DESCRITOR_FORTE).then((d) => descricoesPorSecao(d, colado2812.planos.length)),
+      escrever: (sinal) => escritorDasPartes2812(secoesParaODescritor(colado2812.planos.map((voiceover) => ({ voiceover, pexelsQuery: '' }))), topicoDoColado2812({ pedido: pedidoTodo2512 ?? body.original_idea, roteiro: prompt, colado: colado2812 }), classicVisualPolicy, undefined, null, true, true, MODELO_DO_DESCRITOR_FORTE, undefined, sinal).then((d) => descricoesPorSecao(d, colado2812.planos.length)),
       // recusa do modelo não serve; nome e data que não estão na história saem; e, no filme sem rosto, a imagem que ainda mostraria um rosto depois da troca de sempre não serve (a troca é feita adiante, uma vez só)
       protege: async (t) => { if (looksLikeModelRefusal(t)) return null; const h = await (historiaDoColado2812 ??= contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${colado2812.planos.join(' ')}`))), r = h === null ? t : scrubInventedSetting(t, h).text, trocado = descricaoSemRosto(r, semRosto1911()); return trocado && !(semRosto1911() && rostoNaDescricao(trocado)) ? r : null },
       nomes: async (textos) => (await nomesDeTerceiro2812(textos.map((texto) => ({ texto })), { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt, daPessoa: `${prompt}\n${pedidoTodo2512 ?? body.original_idea ?? ''}` }))?.flatMap((n, i) => (n.length ? [i] : [])) ?? null, // o texto inteiro, com o "Setting:"
