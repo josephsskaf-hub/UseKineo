@@ -258,9 +258,9 @@ function mutate(file, from, to, fails) {
 }
 for (const [example, fragment] of [
   ['naked blade', 'blades?'], ['nude lipstick', 'lipsticks?'], ['la verdad desnuda', 'verdad(?:es)?'],
-  ['a occhio nudo', 'occhio'], ['Der Mann berührt den nackten Draht.', 'draht'], ['naga gałąź', 'gałą[źz]'],
+  ['a occhio nudo', 'occhio'], ['naga gałąź', 'gałą[źz]'],
   ['голый меч', 'меч\\\\p{L}{0,3}'], ['голі гілки', 'гілк\\\\p{L}{1,3}'], ['السيف العاري', 'سيف'],
-  ['ننگی شاخ', 'شاخ'], ['नंगी शाखा', 'शाखा'], ['Kadın çıplak ayakla yürüdü.', 'ayak\\\\p{L}{0,4}'], ['mata telanjang', "'mata'"],
+  ['ننگی شاخ', 'شاخ'], ['नंगी शाखा', 'शाखा'], ['mata telanjang', "'mata'"],
 ]) mutate(policy, fragment, "'mata'" === fragment ? "'absent'" : 'absent', m => m(policy).decideSexualContentRefusal(example).refuse)
 mutate(policy, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects(', m => m(policy).decideSexualContentRefusal('Nagi visits the harbor.').refuse)
 mutate(policy, "  new RegExp(POLISH_WORD, 'i'),", '', m => !m(policy).decideSexualContentRefusal('naga kobieta').refuse)

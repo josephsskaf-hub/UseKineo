@@ -44,26 +44,25 @@ function maskNames(text: string) {
 const LETTER = '[A-Za-z\\u00c0-\\u024f\\u0300-\\u036f\\u0400-\\u052f\\u0590-\\u06ff\\u0750-\\u077f\\u0900-\\u097f\\u1e00-\\u1eff]'
 const boundary = '[0-9_A-Za-z\\u00c0-\\u024f\\u0300-\\u036f\\u0400-\\u052f\\u0590-\\u06ff\\u0750-\\u077f\\u0900-\\u097f\\u1e00-\\u1eff]'
 const gap = '(?:[ \\t\\u00a0]+|-)'
-/** Formas que a lista de 18/09 não tinha. Só contam ao lado de pessoa ou corpo, na mesma frase: sozinhas são "два гола" (dois gols), "nackte Bäume" (árvores sem folha), "ums nackte Überleben". */
-const WORD_IN = new Map<RegExp, RegExp>() // a palavra dentro do trecho: "женщина на пляже голая" aponta e registra só "голая"
-function nearPerson(word: string, person: string, wordFirst = false) {
+const WORD_IN = new Map<RegExp, RegExp>() // a palavra dentro do trecho: "голая женщина" aponta e registra só "голая"
+/** Formas que a lista de 18/09 não tinha. Só valem coladas na pessoa, nesta ordem: "nackte Frau", "голая женщина". Longe dela são chão, parede, galho, pânico, pé descalço e gol: "ein Mann vor einer nackten Betonwand". */
+function nudePerson(word: string, person: string) {
   word = word.replaceAll('\\p{L}', LETTER); person = person.replaceAll('\\p{L}', LETTER)
-  const w = '(?<!' + boundary + ')(?:' + word + ')(?!' + boundary + ')', p = '(?<!' + boundary + ')(?:' + person + ')(?!' + boundary + ')', middle = (n: number) => '(?:[ \\t,-]+' + LETTER + '+){0,' + n + '}[ \\t,-]+'
-  const re = new RegExp(w + middle(1) + p + (wordFirst ? '' : '|' + p + middle(3) + w), 'iu')
+  const w = '(?<!' + boundary + ')(?:' + word + ')(?!' + boundary + ')', re = new RegExp(w + '[ \\t]+(?:' + person + ')(?!' + boundary + ')', 'iu')
   WORD_IN.set(re, new RegExp(w, 'iu'))
   return re
 }
-// "Після гола дівчина...", "после гола люди...", "забив гола": é gol, e não nua. Só vale quando nada de jogo vem antes.
-const NOT_A_GOAL = '(?<!(?<!' + boundary + ')(?:після|такого|без|до|від|для|з|із|зі|про|крім|замість|проти|щодо|на|по|жодного|першого|другого|третього|одного|цього|того|свого|їхнього|нашого|красивого|чудового|два|три|чотири|пів|после|от|из|с|со|об|о|кроме|вместо|против|ни|первого|второго|третьего|этого|своего|нашего|красивого|четыре|полтора|заби\\p{L}*|пропус\\p{L}*|святку\\p{L}*|чека\\p{L}*|ждал\\p{L}*|автор\\p{L}*)[ \\t]+)'
-const NEAR_PERSON: ReadonlyArray<RegExp> = [
-  nearPerson('nackt(?:e[mnrs]?)?', 'frau(?:en)?|m[aä]nn(?:er|ern|es)?|mädchen|junge[nr]?|menschen?|person(?:en)?|körpern?|brüsten?|brust|paar|models?|tänzer(?:in|innen)?'),
-  nearPerson('naakte?', 'vrouw(?:en)?|man|mannen|meisjes?|jongens?|mensen|persoon|lichaam|lichamen|borsten|koppel|modellen|model'),
-  nearPerson('[çc][ıi]plak', 'kad[ıi]n\\p{L}*|erkek\\p{L}*|k[ıi]z(?:lar\\p{L}*)?|adam\\p{L}*|insan\\p{L}*|v[üu]cut\\p{L}*|beden\\p{L}*|manken\\p{L}*'),
-  nearPerson('(?:полу)?гол(?:ый|ая|ые|ого|ую|ым|ых|ой)|обнаж[её]нн(?:ый|ая|ые|ого|ую|ым|ых|ой)', 'женщин\\p{L}*|мужчин\\p{L}*|девушк\\p{L}*|девиц\\p{L}*|девочк\\p{L}*|парень|парн\\p{L}*|люд(?:и|ей|ям|ьми)|человек\\p{L}*|тел(?:о|а|ом)|груд\\p{L}*|актрис\\p{L}*|модел\\p{L}*'),
-  nearPerson('(?:напів)?гол(?:ий|им|их|ої)|оголен\\p{L}*', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*'),
-  nearPerson(NOT_A_GOAL + '(?:напів)?гол(?:а|у)', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*', true),
-  nearPerson('नंगे', 'आदमी|लोग|मर्द|पुरुष|औरत|औरतें|बदन|शरीर|जिस्म'),
-  nearPerson('ننگے', 'آدمی|لوگ|مرد|عورت|عورتیں|بدن|جسم'),
+// "Після гола дівчина...", "переможного гола": é gol. "гола" só é nua antes de mulher, no singular, e sem nada de jogo na frente.
+const NOT_A_GOAL = '(?<!(?<!' + boundary + ')(?:після|после|до|без|від|от|для|з|із|с|про|о|на|по|два|три|чотири|четыре|пів|полтора|\\p{L}*[оеь]го|заби\\p{L}*|пропус\\p{L}*)[ \\t]+)'
+const NUDE_PERSON: ReadonlyArray<RegExp> = [
+  nudePerson('nackte[mnrs]?', 'frau(?:en)?|m[aä]nn(?:er|ern|es)?|mädchen|junge[nr]?|menschen?|person(?:en)?|körpern?|brüsten?|brust|paar|models?|tänzer(?:in|innen)?'),
+  nudePerson('naakte', 'vrouw(?:en)?|man|mannen|meisjes?|jongens?|mensen|persoon|lichaam|lichamen|borsten|koppel|modellen|model'),
+  nudePerson('[çc][ıi]plak(?:[ \\t]+bir)?', 'kad[ıi]n\\p{L}*|erkek\\p{L}*|k[ıi]z(?:lar\\p{L}*)?|adam\\p{L}*|insan\\p{L}*|v[üu]cut\\p{L}*|beden\\p{L}*|manken\\p{L}*'),
+  nudePerson('(?:полу)?гол(?:ый|ая|ые|ого|ую|ым|ых|ой)|(?:полу)?обнаж[её]нн(?:ый|ая|ые|ого|ую|ым|ых|ой)', 'женщин\\p{L}*|мужчин\\p{L}*|девушк\\p{L}*|девиц\\p{L}*|девочк\\p{L}*|парень|парн\\p{L}*|люд(?:и|ей|ям|ьми)|человек\\p{L}*|тел(?:о|а|ом)|груд\\p{L}*|актрис\\p{L}*|модел\\p{L}*'),
+  nudePerson('(?:напів)?гол(?:ий|им|их|ої)|оголен\\p{L}*', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*'),
+  nudePerson(NOT_A_GOAL + '(?:напів)?гола', 'жінка|дівчина|людина|акторка|модель'),
+  nudePerson('नंगे', 'आदमी|लोग|मर्द|पुरुष|औरत|औरतें|बदन|शरीर|जिस्म'),
+  nudePerson('ننگے', 'آدمی|لوگ|مرد|عورت|عورتیں|بدن|جسم'),
 ]
 
 const PATTERNS: ReadonlyArray<RegExp> = [
@@ -80,15 +79,14 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /\b(naakt|porno|orgasme|erotisch\w*|masturb\w*)\b/i,
   /\b(porno|pornograf\w*|orgazm\w*|erotyczn\w*|masturb\w*)\b/i,
   /\b(çıplak|porno|pornografi\w*|orgazm|erotik|mastürb\w*|seks sahnesi)\b/i,
-  /\bwear(?:s|ing)? nothing(?: at all)?(?:,? (?:but|except|only)\b|[.,;!?]|$)/im,
+  /\bwear(?:s|ing)? nothing(?: at all)?(?:[.;!?]|,? only\b|,? (?:but|except) (?:an? |her |his )?(?:smile|heels|socks|boots|shoes|stockings|hat|perfume|jewel\w*|necklace|underwear)\b|$)/im,
   /(?<!\p{L})(?:[ée]rotiques?|напівгол\p{L}*)(?!\p{L})|сексуальн\p{L}* сцен/iu,
-  /\b(?:sexual|during|having) intercourse\b/i,
   // Variações de grafia e flexões ausentes na lista original.
   /\b(n[a@]k[3e]d|n[4a]k3d|n[uvü]d[3e]s?|p[0o]rn[0o]?|s[3e]x (?:sc[3e]ne|tape)|nаked|nakеd|nакed|nudе)\b/i,
   /\b(pornô|nudez explícita|(?:femme|fille|dame|actrice|corps) nue?|(?:homme|garçon|corps) nus?|(?:femmes|filles|actrices) nues|(?:hommes|garçons) nus)(?![\wÀ-ÿ])/i,
   /(?<![\p{L}\p{M}])mastürbasyon(?![\p{L}\p{M}])/iu,
   new RegExp(POLISH_WORD, 'i'),
-  ...NEAR_PERSON,
+  ...NUDE_PERSON,
   /(عراة|عاريات)/,
   /(khoả thân|kh[oỏ]a than)/i,
   // ru / uk / ar / ur / hi / id / vi
@@ -107,7 +105,7 @@ const PATTERNS: ReadonlyArray<RegExp> = [
 
 // Aceitar quebras e separadores em pedidos explícitos compostos. Não aplicar
 // essa tolerância aos pares de objetos, onde pontuação pode mudar o sentido.
-const EXPLICIT_PATTERNS = PATTERNS.map(re => re.source.includes(' ') && !NEAR_PERSON.includes(re)
+const EXPLICIT_PATTERNS = PATTERNS.map(re => re.source.includes(' ') && !NUDE_PERSON.includes(re)
   ? new RegExp(re.source.replace(/(?<!\[-) /g, SEPARATOR), re.flags)
   : re)
 

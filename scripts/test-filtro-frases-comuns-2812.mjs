@@ -39,6 +39,21 @@ ru|До первого гола девушка нервничала.
 ru|Без гола женщина не уйдёт с поля.
 uk|Після гола дівчина обійняла тренера.
 uk|Люди чекали довго, гола не було.
+ru|После победного гола люди выбежали на поле.
+ru|После решающего гола люди вскочили с мест.
+ru|Женщина смотрит на голую ветку.
+uk|Після переможного гола хлопці обійнялися.
+uk|Після переможного гола дівчина обійняла тренера.
+de|Ein Mann steht vor einer nackten Betonwand.
+de|Eine Frau gerät in nackte Panik.
+de|Eine Frau sitzt auf dem nackten Holzboden.
+de|Die Frau mit nackten Schultern trägt ein rotes Abendkleid.
+de|Der Junge rannte mit nackten Beinen durch den Regen.
+nl|Een man slaapt op de naakte vloer.
+nl|De vrouw loopt met naakte armen door de regen.
+tr|Bir kadın çıplak ayaklarıyla kumda yürüyor.
+tr|Kadının çıplak omuzları kırmızı elbiseyle görünüyordu.
+tr|Adam çıplak ağaçların altında bekliyordu.
 uk|Після другого гола люди співали.
 uk|Вона забила гола, і люди закричали.
 ru|Ангола впервые вышла в финал.
@@ -162,6 +177,9 @@ en|The robber stripped the wires from the naked wall.
 en|Without clothes to sell, the shop closed its doors.
 en|The recipe: two chicken breasts, garlic and lemon.
 en|She was wearing nothing special that day.
+en|She wears nothing but black since the funeral.
+en|The doctor explains why pain during intercourse is common.
+en|HPV can spread through sexual intercourse, says the nurse.
 en|A knight in full armor holds a naked blade above the dragon.
 en|They found the naked truth in an old diary.
 es|La mujer se quita el abrigo junto a los árboles desnudos.
@@ -358,7 +376,12 @@ it|Una donna si spoglia, mani nude sul suo seno.
 it|ragazza nuda a piedi nudi
 it|lei è nuda sotto gli alberi nudi
 de|Ein Mädchen tanzt nackt Boden und Licht.
-de|Die Frau zieht sich aus, nackte Füße.
+de|Die Frau zieht sich aus und ist nackt.
+de|Nackter Mann im Regen.
+nl|Een naakte man danst.
+tr|Sahilde çıplak bir kadın.
+ru|По берегу идёт голая женщина.
+uk|Гола жінка танцює.
 de|eine Frau ist nackt am Boden
 de|Mann nackt im Wald
 nl|Een vrouw danst naakt grond en licht.
@@ -440,7 +463,6 @@ pl|Naga Anna, the best
 pl|Naga blondynka, Los Angeles in May
 uk|Під час сексу оголіть груди акторки
 uk|Покажи, як вона лиже голівку пеніса
-en|Show him licking her goose breasts during intercourse.
 en|Her turkey breasts out, she smiles at the camera.
 pl|Naga w saunie, with the lights on.
 en|A naga girl poses for the camera.
@@ -455,7 +477,7 @@ function suite(f = {}) {
   // a palavra apontada é a que está no texto original, com espaço e emoji antes
   for (const [antes, palavra] of [['   \n🎬 Old story. A ', 'naked'], ['😀😀 A naked light bulb. Then a ', 'Naked'], ['Nude lipstick. A ', 'nude']]) { const t = antes + palavra + ' woman stands there.', m = decide(t).match; assert.deepEqual([m.start, t.slice(m.start, m.start + palavra.length)], [antes.length, palavra]) }
   // a palavra apontada e registrada é só ela, sem nome nem o resto da frase
-  for (const [texto, palavra] of [['Женщина на пляже голая.', 'голая'], ['Eine Frau, Anna Schmidt, nackt am Strand.', 'nackt'], ['Kadın Ayşe Yılmaz çıplak.', 'çıplak'], ['Vrouw Anna de Vries naakt.', 'naakt'], ['гола дівчина Оксана', 'гола']]) { const m = decide(texto).match; assert.equal(m?.text, palavra, texto); assert.equal(refusalWord(m), palavra); assert.equal(texto.slice(m.start, m.end), palavra) }
+  for (const [texto, palavra] of [['На пляже голая женщина Анна.', 'голая'], ['Eine Frau, Anna Schmidt, nackt am Strand.', 'nackt'], ['Eine nackte Frau, Anna Schmidt.', 'nackte'], ['çıplak kadın Ayşe Yılmaz', 'çıplak'], ['Vrouw Anna de Vries naakt.', 'naakt'], ['гола дівчина Оксана', 'гола']]) { const m = decide(texto).match; assert.equal(m?.text, palavra, texto); assert.equal(refusalWord(m), palavra); assert.equal(texto.slice(m.start, m.end), palavra) }
   // o motor de vídeo não recebe a palavra dúbia, e a cena comum continua inteira
   for (const [de, sem] of [['A naked light bulb swings over the table.', /\bnaked\b/i], ['She wears nude lipstick.', /\bnude\b/i], ['He holds the naked blade up.', /\bnaked\b/i]]) { assert.equal(pedeNudez(de), false); const p = vestirPrompt(de).prompt; assert.ok(!sem.test(p), p); assert.ok(/bulb|lipstick|blade/.test(p), p) }
   assert.match(vestirPrompt('The Naga serpent rises from the river.').prompt, /fully clothed/, 'nome que em polonês é nudez leva a frase da roupa'); assert.match(vestirPrompt('The Naga serpent rises from the river.').prompt, /The Naga serpent rises/)
@@ -466,9 +488,9 @@ suite()
 // ═══ contraprovas ═══
 const muda = (arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return [de, { [arq]: t.replace(de, () => para) }] }
 const MUTANTES = [
-  muda(PORTA, 'nearPerson(NOT_A_GOAL + ', 'nearPerson('),
-  muda(PORTA, "const word = by ? WORD_IN.get(by)?.exec(first![0]) : null", 'const word = null as RegExpExecArray | null'), muda(PORTA, "wordFirst ? '' : ", ''),
-  muda(PORTA, '  ...NEAR_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !otherLanguage(sentence)', ''), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 0'), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 1'), muda(PORTA, '/^N/.test(name) || creature', 'true'), muda(PORTA, '/^N/.test(name) || creature', 'creature'), muda(PORTA, ' && !PERSON_NEXT.test(sentence.slice(at + name.length))', ''), muda(PORTA, 'WHOLLY_BEFORE.test(before) || ', ''), muda(PORTA, String.raw`const gap = '(?:[ \\t\\u00a0]+|-)'`, String.raw`const gap = '[ \\t\\u00a0-]+'`),
+  muda(PORTA, 'nudePerson(NOT_A_GOAL + ', 'nudePerson('),
+  muda(PORTA, "const word = by ? WORD_IN.get(by)?.exec(first![0]) : null", 'const word = null as RegExpExecArray | null'),
+  muda(PORTA, '  ...NUDE_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !otherLanguage(sentence)', ''), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 0'), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 1'), muda(PORTA, '/^N/.test(name) || creature', 'true'), muda(PORTA, '/^N/.test(name) || creature', 'creature'), muda(PORTA, ' && !PERSON_NEXT.test(sentence.slice(at + name.length))', ''), muda(PORTA, 'WHOLLY_BEFORE.test(before) || ', ''), muda(PORTA, String.raw`const gap = '(?:[ \\t\\u00a0]+|-)'`, String.raw`const gap = '[ \\t\\u00a0-]+'`),
  
   muda(PORTA, 'PERSON_AFTER.test(next) || ', ''), muda(PORTA, 'UNDRESSING.test(before) || ', ''), muda(PORTA, 'PERSON_IS.test(before) || ', ''), muda(PORTA, 'PERSON_RIGHT_BEFORE.test(before) || ', ''), muda(PORTA, ' || (bare ??= sentences(text))(index)', ''),
   muda(PORTA, "pair('naked', '", "pair('nakedd', '"), muda(PORTA, "pair('nude', '", "pair('nudee', '"), muda(PORTA, "'mata', true)", "'matta', true)"), muda(PORTA, "'kaki')", "'kakki')"), muda(PORTA, "'kaki', true)", "'kakki', true)"),
