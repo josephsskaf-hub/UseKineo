@@ -115,7 +115,7 @@ assert.equal(S.refusalWord(decide('  🤍 NAKED woman').match), 'naked')
 assert.ok(decide('Jordan Bardella, topless').namedPerson)
 assert.match(S.sexualContentRefusalMessage(true), /real people.*Nothing was charged/)
 for (const [text, visual] of [['A naked blade.', 'A blade.'], ['Nude heels', 'beige heels'], ['n4ked blade', 'blade'], ['el cable desnudo', 'el cable'],
-  ['naga prawda', 'prawda'], ['naked wire', 'wire'], ['mata telanjang', 'mata'], ['Nagi travels to Nago.', 'Nagi travels to Nago.'],
+  ['naga prawda', 'prawda'], ['naked wire', 'wire'], ['mata telanjang', 'mata'], ['Nagi travels to Nago.', 'Nagi travels to Nago. Every person, statue and figure shown is fully clothed.'],
   ['Голый провод', 'провод'], ['الحقيقة العارية', 'الحقيقة'], ['Das nackte Schwert', 'Das Schwert'],
   ['A naked blade ' + 'A'.repeat(2500), 'A blade ' + 'A'.repeat(2500)]]) {
   const input = { prompt: text, negative_prompt: 'unaltered', duration: 15 }

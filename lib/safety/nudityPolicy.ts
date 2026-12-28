@@ -65,7 +65,8 @@ export function vestirPrompt(prompt: string): PedidoVestido {
     texto = texto.replace(/\u0000(\d+)\u0000/g, (_, i) => guardadas[Number(i)] ?? '')
     texto = texto.replace(/[ \t]{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').replace(/([,;:])\1+/g, '$1').replace(/\(\s*\)/g, '').trim()
   }
-  const precisa = tirou.length > 0 || cenaDeRisco(texto)
+  // "Naga", "Nagi" e "Nago" passam como nome; em polonês seriam "nua" e "nu". O motor recebe também a frase da roupa.
+  const precisa = tirou.length > 0 || cenaDeRisco(texto) || /\bnag(?:[oai]|ie)\b/i.test(texto)
   if (!precisa || texto.includes(ROUPA_CLAUSULA)) return { prompt: texto, tirou, vestiu: false }
   const junto = `${texto.replace(/\s+$/, '')}${/[.!?]$/.test(texto.trim()) ? ' ' : '. '}${ROUPA_CLAUSULA}`
   if (junto.length > ROUPA_TETO_PROMPT) return { prompt: texto, tirou, vestiu: false }
