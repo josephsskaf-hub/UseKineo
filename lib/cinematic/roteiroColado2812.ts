@@ -169,9 +169,9 @@ export function textoServe2812(t: string): boolean {
   const letras = (t.match(/\p{L}/gu) ?? []).length, sinais = t.replace(/\s/gu, '').length
   return letras >= 12 && letras / Math.max(1, sinais) >= 0.6 && t.split(/\s+/u).filter(ehPalavra).length >= 3 && new Set(t.toLowerCase().match(/\p{L}/gu) ?? []).size >= 5
 }
-/** Quantas letras a imagem de uma parte tem no plano dela, ao lado da ficha mais longa do filme, da época e da proteção do fim. A que não cabe viraria a fala crua, e só naquele plano. */
+/** Quantas letras a imagem de uma parte tem no plano dela, ao lado da ficha mais longa do filme, da época e da proteção do fim. A roupa de época da ficha entra no plano depois e não disputa este espaço. A imagem que não cabe viraria a fala crua, e só naquele plano. */
 export function espacoDaImagem2812(fichas: readonly string[]): number {
-  const letras = (t: string): number => Array.from(t).length, quem = Math.max(110, ...fichas.map((f) => letras(quemSemEstilo(`Identity: ${f}.`))))
+  const letras = (t: string): number => Array.from(t).length, quem = Math.max(110, ...fichas.map((f) => letras(quemSemEstilo(`Identity: ${f.replace(/;\s*period look:[\s\S]*$/u, '')}.`))))
   return PLANO_DA_FALA_TETO - letras('Photoreal film. Period setting: 1971 (1970s). no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking.') - quem - 6
 }
 export type MotivoDaPorta2812 = 'prazo' | 'erro' | 'incompleto' | 'protecao' | 'nao_cabe' | 'nome' | 'nome_sem_resposta'
