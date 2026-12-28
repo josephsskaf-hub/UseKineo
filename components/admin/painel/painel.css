@@ -58,6 +58,18 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-rumo.pn-desce { color:var(--ruim) }
 .pn-sinais { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:30px 24px; margin-top:24px }
 .pn-sinais>div { min-width:0 }
+/* SINAIS-2712: os seis números que abrem a tela, um caminho só */
+.pn-frente { margin-top:10px }
+.pn-seis { grid-template-columns:repeat(6,minmax(0,1fr)); gap:26px 22px }
+.pn-rumo.pn-misto { color:var(--alerta) }
+.pn-frente .pn-rumo { font-size:clamp(22px,2vw,31px) }
+.pn-forte { margin-right:6px; font-style:normal; color:var(--luz) }
+.pn-seis>div { display:flex; flex-direction:column }
+.pn-seis small { min-height:1.45em; line-height:1.45 }
+.pn-seis .pn-porque { color:var(--ink) }
+.pn-seis .pn-mini { margin-top:auto; padding-top:14px; height:66px }
+.pn .pn-legenda { margin-top:18px!important; font-size:13px }
+@media(max-width:1320px) { .pn-seis { grid-template-columns:repeat(3,minmax(0,1fr)) } }
 .pn-sinais span { font-size:14.5px; font-weight:600 }
 .pn-sinais p { display:flex; align-items:baseline; gap:10px; margin-top:4px }
 .pn-sinais p b { font-size:clamp(30px,3vw,44px); line-height:1.05; letter-spacing:-.04em; font-weight:700 }
@@ -240,7 +252,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   /* no celular o mais importante vem primeiro: vendas, hoje, atenção, onde perde, quem chegou; os gráficos depois */
   .pn-w { display:flex; flex-direction:column }
   .pn-w>* { order:5 }
-  .pn-w>:is(.pn-topo,.pn-hero) { order:0 }
+  .pn-w>:is(.pn-topo,.pn-frente,.pn-hero) { order:0 }
   .pn-cel { order:1; display:grid; grid-template-columns:1fr 1fr; gap:10px }
   .pn-cel a { display:block; padding:14px 16px; border-radius:20px; background:var(--folha); text-decoration:none }
   .pn-cel span, .pn-cel small { display:block; color:var(--soft); font-size:13px }
@@ -257,7 +269,6 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-ultimas li>:is(i,time) { align-self:start }
   .pn-ultimas li>i { margin-top:7px }
   .pn-quatro { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
-  .pn-cresce { order:1; margin-top:14px }
   .pn-quadro { order:2; margin-top:14px }
   .pn-rola { margin:12px -18px 0; padding:0 18px }
   .pn .pn-semanas { min-width:820px }
@@ -268,6 +279,10 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-geral { order:3; margin-top:14px }
   .pn-sinais { grid-template-columns:1fr 1fr; gap:22px 18px; margin-top:18px }
   .pn-mini { height:36px; margin-top:10px }
+  .pn-frente { margin-top:6px }
+  .pn-frente .pn-rumo { font-size:21px }
+  .pn-seis .pn-mini { height:44px; padding-top:8px }
+  .pn-seis .pn-antes { display:none }
   .pn-venda, .pn-fim { display:contents }
   .pn-w .pn-venda>*, .pn-w .pn-fim>* { margin-top:14px }
   .pn-w .pn-atencao { order:2 }

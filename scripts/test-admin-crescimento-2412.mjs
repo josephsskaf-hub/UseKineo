@@ -17,11 +17,8 @@ const run = (over = {}) => {
   const w = C.semanasDeCrescimento(NOW, accounts, films, events, [{ user_id: 'old', created_at: at(4) }, { user_id: 'x', created_at: at(0) }])
   assert.equal(w.length, 8)
   assert.deepEqual(JSON.parse(JSON.stringify(w.slice(-2))), [
-    { de: '2026-12-10', ate: '2026-12-16', contas: 3, filme: 3, segundo: 1, oferta: 0, pagamento: 1, vendas: 0 },
-    { de: '2026-12-17', ate: '2026-12-23', contas: 3, filme: 2, segundo: 1, oferta: 1, pagamento: 1, vendas: 1 }])
-  const way = (x, y) => C.estamosCrescendo([{ filme: x }, { filme: y }]).rumo
-  assert.deepEqual([way(51, 35), way(35, 51), way(20, 21), way(0, 0), way(0, 3)], ['desce', 'sobe', 'igual', 'igual', 'sobe'])
-  assert.equal(C.estamosCrescendo([{ filme: 1 }]), null)
+    { de: '2026-12-10', ate: '2026-12-16', contas: 3, filme: 3, segundo: 1, quis: 1, oferta: 0, pagamento: 1, vendas: 0 },
+    { de: '2026-12-17', ate: '2026-12-23', contas: 3, filme: 2, segundo: 1, quis: 1, oferta: 1, pagamento: 1, vendas: 1 }])
   // every other number of the same weeks, for all customers
   const visits = [1, 2, 3, 4, 5, 6, 70, null]
   const g = C.semanasGerais(NOW, accounts, films, [{ quando: at(1), nota: '9' }, { quando: at(2), nota: 6 }, { quando: at(9), nota: 7 }, { quando: at(0), nota: 1 }], [{ at: at(1), usd: 19 }, { at: at(3), usd: 9.5 }, { at: at(0), usd: 99 }], visits)
@@ -44,14 +41,13 @@ const src = fs.readFileSync(FILE, 'utf8').replaceAll('\r\n', '\n')
 for (const [a, b] of [
   ['< nasceu + DIA_MS', '< nasceu + 9 * DIA_MS'], ['contas.filter(c => paisQueCompra(c.signup_country)), criada', 'contas, criada'],
   ['const hoje = inicioDoDia(agora)', 'const hoje = agora'], ['&& ehPagamentoAberto(e)) abriu.set', ') abriu.set'],
-  ['agora.filme < antes.filme * 0.9', 'agora.filme < 0'],
   ['>= (primeiroFilme.get(e.user_id) ?? Infinity)', '>= 0'], ['visitaTemPais(de) ? visitas[i] ?? null : null', 'visitaTemPais(de) ? visitas[i] ?? 0 : null'], ['visitaTemPais(de) ? visitas[i] ?? null : null', 'visitas[i] ?? null'], ['2026-12-04T03:00:00Z', '2026-12-03T03:00:00Z'], ['return s ? numero(le(s)) : null }) })\n  const geral', 'return s ? numero(le(s)) : 0 }) })\n  const geral'],
   [' + DEPOIS_DO_PRIMEIRO_MS) segundo.set', ') segundo.set'], ['ehPedidoDeFilme(e.name) && ms(e.created_at) >', 'ms(e.created_at) >'], ['Math.min(segundo.get(e.user_id) ?? Infinity, ms(e.created_at))', 'ms(e.created_at)'],
   ['const semanas = [...base].reverse()', 'const semanas = [...base]'], ['Math.round(v * 10) / 10 : Math.round(v)', 'v : v'],
 ]) { assert.ok(src.split(a).length === 2, a); assert.throws(() => run({ [FILE]: src.replace(a, () => b) }), a) }
 const screen = fs.readFileSync('components/admin/painel/Painel.tsx', 'utf8')
-assert.ok(screen.indexOf('titulo="Estamos crescendo?"') < screen.indexOf('<h2>Semana a semana</h2>') && screen.indexOf('<h2>Semana a semana</h2>') < screen.indexOf('titulo="Onde a gente perde a venda"'))
+assert.ok(screen.indexOf('id="frente"') > 0 && screen.indexOf('id="frente"') < screen.indexOf('<h2>Semana a semana</h2>') && screen.indexOf('<h2>Semana a semana</h2>') < screen.indexOf('titulo="Onde a gente perde a venda"'))
 const css = fs.readFileSync('components/admin/painel/painel.css', 'utf8')
 assert.ok(/\.pn-sobe \.pn-dif \{ color:var\(--bom\)/.test(css) && /\.pn-desce \.pn-dif \{ color:var\(--ruim\)/.test(css) && screen.includes("dif > 0 ? 'pn-sobe' : dif < 0 ? 'pn-desce'"))
-assert.ok(screen.indexOf('titulo="Estamos crescendo?"') < screen.indexOf('titulo="Onde a gente perde a venda"'))
-console.log('ok · full weeks, buyer countries, first-day film, second film · 15 mutants caught')
+assert.ok(!screen.includes('Estamos crescendo?'), 'one set of signals on the page, not two')
+console.log('ok · full weeks, buyer countries, first-day film, second film · 14 mutants caught')

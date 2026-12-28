@@ -36,11 +36,15 @@ const OFERTA = /offer.*(viewed|shown)$/
 /** Viu uma oferta: qualquer aviso de oferta que apareceu na tela, ou a página de planos. */
 export const ehOferta = (nome: string) => nome === 'pricing_view' || OFERTA.test(nome)
 /** SEGUNDO-FILME-2512 — a pessoa pediu mais um filme ou desenho: apertou gerar, ou bateu no limite tentando. É o passo que anda junto com as vendas. */
-export const PEDIU_FILME = ['studio_simple_generate_clicked', 'analyze_idea_clicked', 'kids_cartoon_generate_clicked', 'kids_cartoon_plans_clicked', 'wall_before_script', 'upgrade_modal_opened', 'second_film_plans_opened'] as const
+export const PEDIU_FILME = ['studio_simple_generate_clicked', 'analyze_idea_clicked', 'kids_cartoon_generate_clicked', 'kids_cartoon_plans_clicked', 'wall_before_script', 'upgrade_modal_opened', 'second_film_plans_opened',
+  // PEDIDOS-NOVOS-2712: o botão do próximo episódio e o convite da Library também são pedido de outro filme.
+  'next_episode_button_clicked', 'next_episode_generate_clicked', 'library_ep2_hero_clicked'] as const
 export const ehPedidoDeFilme = (nome: string) => (PEDIU_FILME as readonly string[]).includes(nome)
 /** O clique do primeiro filme ainda chega segundos depois de ele ficar pronto: só conta o pedido feito depois disso. */
 const DEPOIS_DO_PRIMEIRO_MS = 20_000
 export const ehPagamentoAberto = (e: Evento) => e.name === 'checkout_started' && e.ua_class !== 'bot' && e.prefetch !== 'true'
+/** QUIS-MAIS-2712 — depois do primeiro filme a pessoa pediu outro, abriu os planos ou abriu o pagamento. */
+export const quisMais = (e: Evento) => ehPedidoDeFilme(e.name) || e.name === 'pricing_view' || ehPagamentoAberto(e)
 
 // ── Caminho da compra ─────────────────────────────────────────────────────────
 export type Passos = { filme: boolean; oferta: boolean; pagamento: boolean; pagamentoDepoisDaOferta: boolean; pagou: boolean }
@@ -68,7 +72,7 @@ export function passosPorConta(ids: Iterable<string>, filmes: Filme[], eventos: 
 }
 
 export type Periodo = { contas: number; filme: number; oferta: number; pagamento: number; depoisDaOferta: number; pagou: number }
-export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[] }
+export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[]; hoje?: Semana; forcas?: Forcas }
 
 /** Contas novas de país que compra, nos últimos 30 dias e nos 30 anteriores. */
 export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Caminho {
@@ -87,7 +91,7 @@ export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[],
 
 // ── Estamos crescendo? ────────────────────────────────────────────────────────
 /** Uma semana inteira. Contas, filme e pagamento são de país que compra; venda é a primeira assinatura de qualquer cliente. */
-export type Semana = { de: string; ate: string; contas: number; filme: number; segundo: number; oferta: number; pagamento: number; vendas: number }
+export type Semana = { de: string; ate: string; contas: number; filme: number; segundo: number; quis: number; oferta: number; pagamento: number; vendas: number }
 export const SEMANAS = 8
 
 /** Começo e fim de cada semana completa, da mais antiga para a mais nova. A última termina ontem: hoje ainda está pela metade. */
@@ -97,9 +101,16 @@ export function limitesDasSemanas(agora: number, quantas = SEMANAS): { de: numbe
 }
 
 /** O caminho de quem compra, semana a semana. A oferta e o 2º filme contam na semana da primeira vez, já com um filme pronto. */
-export function semanasDeCrescimento(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[], quantas = SEMANAS): Semana[] {
+export const semanasDeCrescimento = (agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[], quantas = SEMANAS): Semana[] =>
+  caminhoEm(limitesDasSemanas(agora, quantas), contas, filmes, eventos, pagos)
+
+/** HOJE-2712 — o mesmo caminho, de meia-noite até agora. */
+export const caminhoDeHoje = (agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Semana =>
+  caminhoEm([{ de: inicioDoDia(agora), ate: agora + 1 }], contas, filmes, eventos, pagos)[0]
+
+function caminhoEm(limites: { de: number; ate: number }[], contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Semana[] {
   const quemCompra = contas.filter(c => paisQueCompra(c.signup_country)), criada = new Map(quemCompra.map(c => [c.id, ms(c.created_at)]))
-  const noPrimeiroDia = new Set<string>(), abriu = new Map<string, number>(), viu = new Map<string, number>(), primeiroFilme = new Map<string, number>(), segundo = new Map<string, number>()
+  const noPrimeiroDia = new Set<string>(), abriu = new Map<string, number>(), viu = new Map<string, number>(), primeiroFilme = new Map<string, number>(), segundo = new Map<string, number>(), quis = new Map<string, number>()
   for (const f of filmes) {
     const nasceu = f.user_id ? criada.get(f.user_id) : undefined
     if (nasceu !== undefined && ms(f.created_at) < nasceu + DIA_MS) noPrimeiroDia.add(f.user_id!)
@@ -108,14 +119,40 @@ export function semanasDeCrescimento(agora: number, contas: Conta[], filmes: Fil
   for (const e of eventos) if (e.user_id && ehOferta(e.name) && ms(e.created_at) >= (primeiroFilme.get(e.user_id) ?? Infinity)) viu.set(e.user_id, Math.min(viu.get(e.user_id) ?? Infinity, ms(e.created_at)))
   for (const e of eventos) if (e.user_id && criada.has(e.user_id) && ehPagamentoAberto(e)) abriu.set(e.user_id, Math.min(abriu.get(e.user_id) ?? Infinity, ms(e.created_at)))
   for (const e of eventos) if (e.user_id && ehPedidoDeFilme(e.name) && ms(e.created_at) > (primeiroFilme.get(e.user_id) ?? Infinity) + DEPOIS_DO_PRIMEIRO_MS) segundo.set(e.user_id, Math.min(segundo.get(e.user_id) ?? Infinity, ms(e.created_at)))
-  return limitesDasSemanas(agora, quantas).map(({ de, ate }) => {
+  for (const e of eventos) if (e.user_id && quisMais(e) && ms(e.created_at) > (primeiroFilme.get(e.user_id) ?? Infinity) + DEPOIS_DO_PRIMEIRO_MS) quis.set(e.user_id, Math.min(quis.get(e.user_id) ?? Infinity, ms(e.created_at)))
+  return limites.map(({ de, ate }) => {
     const dentro = (quando: number) => quando >= de && quando < ate
     const novas = quemCompra.filter(c => dentro(ms(c.created_at)))
     return {
       de: diaDe(de), ate: diaDe(ate - 1), contas: novas.length, filme: novas.filter(c => noPrimeiroDia.has(c.id)).length,
-      segundo: [...segundo.values()].filter(dentro).length, oferta: [...viu.values()].filter(dentro).length, pagamento: [...abriu.values()].filter(dentro).length, vendas: pagos.filter(p => dentro(ms(p.created_at))).length,
+      segundo: [...segundo.values()].filter(dentro).length, quis: [...quis.values()].filter(dentro).length, oferta: [...viu.values()].filter(dentro).length, pagamento: [...abriu.values()].filter(dentro).length, vendas: pagos.filter(p => dentro(ms(p.created_at))).length,
     }
   })
+}
+
+/** FORCA-DO-SINAL-2712 — quantas pessoas deram o sinal e quantas delas assinaram depois dele. País que compra, contas dos últimos 90 dias. */
+export type Forca = { pessoas: number; assinaram: number }
+export type Forcas = { contas: Forca; quis: Forca; naoQuis: Forca; pagamento: Forca }
+export function forcaDosSinais(contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Forcas {
+  const quem = new Set(contas.filter(c => paisQueCompra(c.signup_country)).map(c => c.id))
+  const primeiro = () => { const m = new Map<string, number>(); return { m, ve: (id: string | null, em: string) => { if (id && quem.has(id)) m.set(id, Math.min(m.get(id) ?? Infinity, ms(em))) } } }
+  const filme = primeiro(), pagou = primeiro(), quis = primeiro(), abriu = primeiro()
+  for (const f of filmes) filme.ve(f.user_id, f.created_at)
+  for (const p of pagos) pagou.ve(p.user_id, p.created_at)
+  for (const e of eventos) {
+    if (ehPagamentoAberto(e)) abriu.ve(e.user_id, e.created_at)
+    if (e.user_id && quisMais(e) && ms(e.created_at) > (filme.m.get(e.user_id) ?? Infinity) + DEPOIS_DO_PRIMEIRO_MS) quis.ve(e.user_id, e.created_at)
+  }
+  // Só conta quem ainda não tinha pago quando deu o sinal: o sinal tem de vir antes da venda.
+  const forca = (ids: string[], sinal: (id: string) => number): Forca => {
+    const antes = ids.filter(id => sinal(id) <= (pagou.m.get(id) ?? Infinity))
+    return { pessoas: antes.length, assinaram: antes.filter(id => pagou.m.has(id)).length }
+  }
+  const quisAntes = (id: string) => (quis.m.get(id) ?? Infinity) <= (pagou.m.get(id) ?? Infinity) && quis.m.has(id)
+  return {
+    contas: forca([...quem], () => 0), pagamento: forca([...abriu.m.keys()], id => abriu.m.get(id)!),
+    quis: forca([...quis.m.keys()], id => quis.m.get(id)!), naoQuis: forca([...filme.m.keys()].filter(id => !quisAntes(id)), id => filme.m.get(id)!),
+  }
 }
 
 /** O resto dos números da mesma semana, de todos os clientes. `visitas` é de país que compra; null é semana sem leitura. */
@@ -154,7 +191,7 @@ export function quadroDasSemanas(caminho: Semana[] | undefined, gerais: SemanaGe
     geral('Visitas de país que compra', s => s.visitas), geral('Contas novas', s => s.contas), doCaminho('Podem comprar', s => s.contas),
     doCaminho('Filme no 1º dia', s => s.filme), doCaminho('Parte que faz filme no 1º dia', s => parte(s.filme, s.contas), 'parte'),
     geral('Filmes prontos', s => s.filmes), geral('Nota dos filmes', s => (s.notas ? s.soma / s.notas : null), 'nota'), geral(`Filmes com nota ${META_NOTA} ou mais`, s => parte(s.boas, s.notas), 'parte'),
-    doCaminho('Tentaram o 2º filme', s => s.segundo), doCaminho('Viram uma oferta', s => s.oferta), doCaminho('Abriram o pagamento', s => s.pagamento), doCaminho('Vendas novas', s => s.vendas), geral('Dinheiro que entrou', s => s.entrou, 'dinheiro'),
+    doCaminho('Tentaram o 2º filme', s => s.segundo), doCaminho('Quiseram continuar', s => s.quis), doCaminho('Viram uma oferta', s => s.oferta), doCaminho('Abriram o pagamento', s => s.pagamento), doCaminho('Vendas novas', s => s.vendas), geral('Dinheiro que entrou', s => s.entrou, 'dinheiro'),
   ] }
 }
 
@@ -163,14 +200,6 @@ export function mudou(agora: number | null, antes: number | null | undefined, ti
   if (agora === null || antes === null || antes === undefined) return null
   const r = (v: number) => (tipo === 'nota' ? Math.round(v * 10) / 10 : Math.round(v))
   return Math.round((r(agora) - r(antes)) * 10) / 10
-}
-
-/** O primeiro sinal é quem fez filme no primeiro dia. Até 10% de diferença é a mesma coisa. */
-export function estamosCrescendo(semanas: Semana[]): { rumo: 'sobe' | 'igual' | 'desce'; frase: string } | null {
-  const [antes, agora] = semanas.slice(-2)
-  if (!agora) return null
-  const rumo = agora.filme > antes.filme * 1.1 ? 'sobe' : agora.filme < antes.filme * 0.9 ? 'desce' : 'igual'
-  return { rumo, frase: { sobe: 'Sim, na última semana.', igual: 'Ainda não, está igual.', desce: 'Não, a última semana caiu.' }[rumo] }
 }
 
 const pessoas = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'pessoa' : 'pessoas'}`

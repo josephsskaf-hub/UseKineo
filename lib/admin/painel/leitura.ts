@@ -18,7 +18,7 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, DIA_MS, PEDIU_FILME, diaADia, diaDe, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
+  caminhoDaCompra, caminhoDeHoje, DIA_MS, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
@@ -159,7 +159,11 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
 export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promise<Caminho> {
   const contas = ultimasContas(await lerContas(db, agora), Infinity), ids = contas.map(c => c.id)
   const [filmes, eventos, pagos, pedidos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, desdeQuando(agora)), vendasNovas(db), pedidosDeFilme(db, ids, desdeQuando(agora))])
-  return { ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, [...eventos, ...pedidos], pagos) }
+  const passos = [...eventos, ...pedidos]
+  return {
+    ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, passos, pagos),
+    hoje: caminhoDeHoje(agora, contas, filmes, passos, pagos), forcas: forcaDosSinais(contas, filmes, passos, pagos),
+  }
 }
 
 /** Todas as contas de clientes desde o começo. Só a contagem: nenhuma linha é lida. Sem leitura, a tela mostra um traço. */

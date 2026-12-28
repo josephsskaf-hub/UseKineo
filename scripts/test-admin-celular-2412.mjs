@@ -9,7 +9,7 @@ const checks = (c, t) => {
   return [
     /\.pn-so, \.pn-cel \{ display:none \}/.test(pc),
     !/order:\d/.test(pc.replace(/border:/g, '')) && !/display:contents/.test(pc),
-    ordem('.pn-w>:is(.pn-topo,.pn-hero)') < ordem('.pn-cel') && ordem('.pn-cel') < ordem('.pn-w .pn-atencao') && ordem('.pn-w .pn-atencao') < ordem('.pn-venda>:not(.pn-atencao)'),
+    ordem('.pn-w>:is(.pn-topo,.pn-frente,.pn-hero)') < ordem('.pn-cel') && ordem('.pn-cel') < ordem('.pn-w .pn-atencao') && ordem('.pn-w .pn-atencao') < ordem('.pn-venda>:not(.pn-atencao)'),
     ordem('.pn-venda>:not(.pn-atencao)') < ordem('#pessoas') && ordem('#pessoas') < ordem('.pn-w>*') && ordem('.pn-w>*') < ordem('#mudancas'),
     ['Nota dos filmes', 'Contas hoje', 'Filmes hoje', 'Abriram o pagamento'].every(x => t.slice(t.indexOf('function HojeNoCelular'), t.indexOf('function Cartao(')).includes(`'${x}'`)),
     /mediaDasNotas\(dias\.slice\(-7\)\)/.test(t) && /<HojeNoCelular bloco=\{dias\} \/>/.test(t),

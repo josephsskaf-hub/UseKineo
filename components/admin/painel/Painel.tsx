@@ -5,12 +5,14 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ADMIN_GROUPS } from '@/components/admin/AdminShell'
 import {
-  ateOndeFoi, diaDe, DIA_MS, estamosCrescendo, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, mudou, precisaDeAtencao, quadroDasSemanas, tituloDasVendas,
+  ateOndeFoi, diaDe, DIA_MS, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, mudou, precisaDeAtencao, quadroDasSemanas, tituloDasVendas,
   type Barra, type Caminho, type Chegada, type Dia, type LinhaDaSemana, type Semana, type SemanaGeral,
 } from '@/lib/admin/painel/contas'
 import Agora, { AGORA_CADA_MS } from './Agora'
 import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
 import PrimeiroPago from './PrimeiroPago'
+import Sinais from './Sinais'
+import { montarSinais, oQueVem } from '@/lib/admin/painel/sinais2712'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
 import { QUALITY_REFUNDS_2712 } from '@/lib/qualityRefunds2712'
 import { Devolucoes2712 } from './Devolucoes2712'
@@ -93,31 +95,6 @@ function Funil({ caminho }: { caminho: Caminho }) {
 
 const rumoDe = (dif: number) => (dif > 0 ? 'pn-sobe' : dif < 0 ? 'pn-desce' : 'pn-igual')
 const seta = (dif: number) => (dif > 0 ? '▲' : '▼')
-
-/** O que olhar para saber se a Kineo cresce, na ordem em que os números se mexem. */
-const SINAIS: [keyof Omit<Semana, 'de' | 'ate'>, string][] = [
-  ['contas', 'Podem comprar'], ['filme', 'Filme no 1º dia'], ['segundo', 'Tentaram o 2º filme'], ['pagamento', 'Abriram o pagamento'], ['vendas', 'Vendas novas'],
-]
-function Crescendo({ semanas }: { semanas: Semana[] }) {
-  const veredito = estamosCrescendo(semanas), [antes, agora] = semanas.slice(-2)
-  if (!veredito) return <p className="pn-nota">Ainda não há duas semanas para comparar.</p>
-  const dia = (d: string) => d.slice(8) + '/' + d.slice(5, 7)
-  return <>
-    <p className={'pn-rumo pn-' + veredito.rumo}>{veredito.frase}</p>
-    <p className="pn-nota">{dia(agora.de)} a {dia(agora.ate)}, contra os 7 dias anteriores. O primeiro sinal é o filme no 1º dia. O segundo é quem tenta outro filme: é daí que vêm as vendas.</p>
-    <div className="pn-sinais">{SINAIS.map(([qual, nome]) => {
-      const maior = Math.max(1, ...semanas.map(s => s[qual])), dif = agora[qual] - antes[qual]
-      return <div key={qual} className={rumoDe(dif)}>
-        <span>{nome}</span>
-        <p><b>{n(agora[qual])}</b><em className="pn-dif">{dif === 0 ? 'igual' : `${seta(dif)} ${n(Math.abs(dif))}`}</em></p>
-        <small>{qual === 'filme' && agora.contas > 0 ? `${Math.round(100 * agora.filme / agora.contas)}%, antes ${antes.contas ? Math.round(100 * antes.filme / antes.contas) : 0}%` : `semana anterior: ${n(antes[qual])}`}</small>
-        <div className="pn-mini" role="img" aria-label={`${semanas.length} semanas: ${semanas.map(s => n(s[qual])).join(', ')}`}>
-          {semanas.map(s => <i key={s.de} title={`${dia(s.de)} a ${dia(s.ate)}: ${n(s[qual])}`}><u style={{ height: `${100 * s[qual] / maior}%` }} /></i>)}
-        </div>
-      </div>
-    })}</div>
-  </>
-}
 
 const escreve = (v: number | null, tipo: LinhaDaSemana['tipo']) => v === null ? '—' : tipo === 'dinheiro' ? `US$ ${n(v)}` : tipo === 'nota' ? n(v, 1) : tipo === 'parte' ? `${n(v)}%` : n(v)
 const CONTRA = { conta: '', nota: '', parte: ' pontos', dinheiro: '' }
@@ -225,10 +202,18 @@ export default function Painel() {
   const fontes: EstadoDoBloco<unknown>[] = [caminho, dias, visitas, temporadas]
   const leuTudo = fontes.every(b => b.dados), lendoAvisos = !avisos.length && fontes.some(b => !b.dados && !b.falhou)
   const d = dinheiro.dados
+  const sinais = montarSinais({ caminho: caminho.dados, gerais: semanas.dados?.gerais, dias: dias.dados?.dias })
 
   return (
     <main className="pn"><div className="pn-w" id="hoje">
       <Topo lidoEm={lidos.length ? Math.min(...lidos) : null} atrasado={todos.some(b => b.falhou)} />
+
+      <section className="pn-bl pn-frente" id="frente" aria-busy={!caminho.dados && !caminho.falhou}>
+        <h2>O que vem pela frente</h2>
+        {caminho.dados || semanas.dados ? <Sinais sinais={sinais} veredito={oQueVem(sinais)} lendo={(!caminho.dados && !caminho.falhou) || (!semanas.dados && !semanas.falhou)} />
+          : !caminho.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={230} /></div>}
+        <Atraso bloco={caminho} />
+      </section>
 
       {QUALITY_REFUNDS_2712 && <Devolucoes2712 />}
       <section className="pn-hero" aria-label="Vendas">
@@ -282,8 +267,6 @@ export default function Painel() {
         {primeiros.dados ? <PrimeiroPago lista={primeiros.dados.primeiros} em={primeiros.lidoEm ?? Date.now()} /> : !primeiros.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={180} /></div>}
         <Atraso bloco={primeiros} />
       </section>
-
-      <div className="pn-cresce"><Cartao titulo="Estamos crescendo?" bloco={caminho} esqueleto={210}>{caminho.dados?.semanas && <Crescendo semanas={caminho.dados.semanas} />}</Cartao></div>
 
       <section className="pn-bl pn-quadro" id="semanas" aria-busy={!caminho.dados && !semanas.dados}>
         <h2>Semana a semana</h2><p className="pn-nota">Cada semana contra a anterior. Hoje fica de fora porque ainda não acabou. O país da visita só é gravado desde 04/12.</p>
