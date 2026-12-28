@@ -5366,7 +5366,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       escrever: () => escritorDasPartes2812(secoesParaODescritor(colado2812.planos.map((voiceover) => ({ voiceover, pexelsQuery: '' }))), topicoDoColado2812({ pedido: pedidoTodo2512 ?? body.original_idea, roteiro: prompt, colado: colado2812 }), classicVisualPolicy, undefined, null, true, true, MODELO_DO_DESCRITOR_FORTE).then((d) => descricoesPorSecao(d, colado2812.planos.length)),
       // recusa do modelo não serve; nome e data que não estão na história saem; e, no filme sem rosto, a imagem que ainda mostraria um rosto depois da troca de sempre não serve (a troca é feita adiante, uma vez só)
       protege: async (t) => { if (looksLikeModelRefusal(t)) return null; const h = await (historiaDoColado2812 ??= contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${colado2812.planos.join(' ')}`))), r = h === null ? t : scrubInventedSetting(t, h).text, trocado = descricaoSemRosto(r, semRosto1911()); return trocado && !(semRosto1911() && rostoNaDescricao(trocado)) ? r : null },
-      nomes: async (textos) => (await nomesDeTerceiro2812(textos.map((texto) => ({ texto })), { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }))?.flatMap((n, i) => (n.length ? [i] : [])) ?? null, // o texto inteiro, com o "Setting:"
+      nomes: async (textos) => (await nomesDeTerceiro2812(textos.map((texto) => ({ texto })), { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt, daPessoa: `${prompt}\n${pedidoTodo2512 ?? body.original_idea ?? ''}` }))?.flatMap((n, i) => (n.length ? [i] : [])) ?? null, // o texto inteiro, com o "Setting:"
     }) : null
     if (colado2812 && porta2812) {
       const { textos } = porta2812
@@ -8402,7 +8402,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       const deSempre = deSempre2812, inicio = Date.now(), grupos = secoesDasCenas(parsedScript.segments, scenes.map((s) => s.voiceover ?? ''))
       const partes = descricoesDasSecoesK4 ? await comPrazo2812(descricoesDasSecoesK4, 3_000) : null // o texto que vai direto ao plano de cada parte
       const itens = [...scenes.flatMap((s, i) => (s.aiPrompt && s.aiPrompt !== deSempre[i] ? [{ cena: i, texto: s.aiPrompt, deSempre: deSempre[i] }] : [])), ...(partes ?? []).flatMap((texto, parte) => (texto ? [{ parte, texto, deSempre: deSempre[grupos?.findIndex((g) => g.includes(parte)) ?? -1] ?? '' }] : []))]
-      const nomes = await nomesDeTerceiro2812(itens, { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }), esperaMs = Date.now() - inicio, voltaram: number[] = []
+      const nomes = await nomesDeTerceiro2812(itens, { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt, daPessoa: `${prompt}\n${pedidoTodo2512 ?? body.original_idea ?? ''}` }), esperaMs = Date.now() - inicio, voltaram: number[] = []
       if (nomes?.some((n) => n.length)) {
         const historia2812 = await contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${scenes.map((sc) => sc.voiceover ?? '').join(' ')}`))
         for (const [k, item] of itens.entries()) if (nomes[k].length) {
