@@ -191,12 +191,12 @@ const mutants = [
   [feature, "  if (snapshot.characterReferences.some((r) => !doElenco.has(r.nome)) || snapshot.approvedStills.some((s) => s.characterNames.some((n) => !doElenco.has(n)))) return { motivo: 'duas_tres_ou_mais' } // N2\n", ''],
   [feature, "snapshot.characterReferences.some((r) => !doElenco.has(r.nome)) || snapshot.approvedStills.some(", "snapshot.approvedStills.some("],
   // (equivalente: sem a linha dos protagonistas, referenciaUnicaDoFilme dá null com dois protagonistas e a régua devolve o mesmo duas_sem_folha)
-  [feature, "  if (!snapshot.characters.every((c) => c.tipo === 'humano')) return { motivo: 'duas_nao_humano' }\n", ''],
+  [feature, "  if (!desenho && !snapshot.characters.every((c) => c.tipo === 'humano')) return { motivo: 'duas_nao_humano' }\n", ''],
   [feature, "  if (!snapshot.characters.every((c) => snapshot.characterReferences.some((r) => r.nome === c.nome && https(r.url)))) return { motivo: 'duas_sem_folha' }\n", ''],
-  [feature, "  if (filme.estilizado !== false) return { motivo: 'duas_estilizado' }", "  if (filme.estilizado === true) return { motivo: 'duas_estilizado' }"],
+  [feature, "  if (filme.estilizado !== desenho) return { motivo: 'duas_estilizado' }", "  if (filme.estilizado === true) return { motivo: 'duas_estilizado' }"],
   // N3 [revisora] o FECHAMENTO: sem o adulto provado, a palavra desconhecida passa
-  [feature, "  if (!snapshot.characters.every((c) => adultoProvado2511(c))) return { motivo: 'duas_menor' } // 5: sem o sinal de adulto = barra\n", ''],
-  [feature, "if (!snapshot.characters.every((c) => adultoProvado2511(c)))", "if (!snapshot.characters.some((c) => adultoProvado2511(c)))"],
+  [feature, "  if (!snapshot.characters.every((c) => (desenho && (c.tipo === 'animal' || c.tipo === 'criatura')) || adultoProvado2511(c))) return { motivo: 'duas_menor' } // 5: sem o sinal de adulto = barra\n", ''],
+  [feature, "if (!snapshot.characters.every((c) => (desenho && (c.tipo === 'animal' || c.tipo === 'criatura')) || adultoProvado2511(c)))", "if (!snapshot.characters.some((c) => (desenho && (c.tipo === 'animal' || c.tipo === 'criatura')) || adultoProvado2511(c)))"],
   [feature, "  return ADULTO_IDADE_PROPRIA_2511.test(primeiraOracao2511(c))\n", "  return true\n"],
   // VOLTA 3 (V5)
   // V7: meses/semanas/dias
@@ -229,8 +229,8 @@ const mutants = [
   [feature, "(?:anni|anno|lat|lata|yaşında|yasinda|saal|jaar)", "(?:jaar)"],
   [feature, "(?:ladki|ladka|ladkiyan|ladke|çocuk\\\\p{L}*|", "(?:"],
   // (equivalente: idade de 10 a 17 escrita como sinal de adulto também é sinal de MENOR, e a segunda trava barra; a faixa fica como 1ª trava)
-  [feature, "  if (snapshot.characters.some((c) => pareceMenor2511(c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }", "  if (snapshot.characters.some((c) => pareceMenor2511(c))) return { motivo: 'duas_menor' }"],
-  [feature, "  if (snapshot.characters.some((c) => pareceMenor2511(c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }", "  if (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }"],
+  [feature, "  if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }", "  if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c))) return { motivo: 'duas_menor' }"],
+  [feature, "  if (snapshot.characters.some((c) => pareceMenor2511(desenho ? semMedidaDeEstilo2412(c) : c)) || textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }", "  if (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme)) return { motivo: 'duas_menor' }"],
   [feature, "  [c.nome, c.nucleo, c.canonica].filter(", "  [c.canonica].filter("],
   [feature, "|teen\\\\p{L}*|", "|teen|"],
   [feature, "'crian\\\\p{L}*|menin\\\\p{L}*|garot\\\\p{L}*|", "'criança|menino|garota|"],

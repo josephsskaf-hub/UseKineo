@@ -36,8 +36,13 @@ const BOM = () => ({ speakers: ['Elias', 'Mara'], shots: [
 const ROTEIRO_BOM = 'HOOK: [Pexels: Elias climbing the lighthouse stairs]\nElias: The lamp went dark again tonight.\n\nMICRO REWARD 1: [Pexels: Mara at the harbor radio desk]\nMara: Elias, a ship is near the rocks!\n\nMICRO REWARD 2: [Pexels: Elias lighting the great lamp]\nElias: Hold on. I am lighting it now.\n\nPAYOFF: [Pexels: Mara and Elias watching the ship turn]\nMara: They turned away!\nElias: They saw our light.'
 
 async function suite(change) {
-  // KINEO-DIALOGO-VIRA-FALA-2412: aqui a chave de quem não é gente está ABERTA (o escritor inteiro, com bicho e objeto); fechada, como está no ar, em test-dialogo-vira-fala-2412
-  const abre = (file, src) => file.replaceAll('\\', '/') === 'lib/cinematic/bichoFala2412.ts' ? src.replace(": ModoDoisComBicho2412 = 'off'", ": ModoDoisComBicho2412 = 'public'") : src
+  // Simula a permissão histórica do escritor. A chamada sem contexto de desenho fica fechada no produto.
+  const abre = (file, src) => {
+    if (file !== 'lib/cinematic/dialogoVira2412.ts') return src
+    const alvo = 'const naoHumanoFala2412 = doisComBicho2412'
+    assert.equal(src.split(alvo).length, 2, 'uma única decisão de quem pode falar')
+    return src.replace(alvo, "const naoHumanoFala2412 = () => doisComBicho2412(undefined, true, 15, 'public')")
+  }
   const muda = (file, src) => (change && file.replaceAll('\\', '/') === change[0] ? src.split(change[1]).join(change[2]) : abre(file, src))
   const load = createOfflineLoader({ source: (file, src) => muda(file, src) })
   const E = load('@/' + MOD), P = load('@/lib/scriptParser.ts'), PI = load('@/lib/pessoaInventadaNoRoteiro.ts')

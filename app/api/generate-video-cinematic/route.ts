@@ -4096,7 +4096,7 @@ ${prompt}`) } catch { return null } })()
     // inteiro outra vez. Colado ou editado pela pessoa = sem prova = o roteiro e o pedido, como antes.
     const classificado2512 = typeof dialogoClassificado2512 === 'function' && desenhado2412 && bichoDoFilme2412 && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 === true
       && await dialogoClassificado2512(cinematicAdmin, user.id, ideiaNoEscritor.usar ? ideiaNoEscritor.prompt : body.prompt)
-    const permiteDupla2812 = bichoDoFilme2412 && typeof doisComBicho2412 === 'function' && faladoPedido2511 && doisComBicho2412(user.email, desenhado2412, duration)
+    const permiteDupla2812 = bichoDoFilme2412 && typeof doisComBicho2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 && doisComBicho2412(user.email, desenhado2412, duration)
     const textoDaFala2512 = !permiteDupla2812 && classificado2512 ? prompt : [prompt, pedidoDoCliente ?? ''].join('\n')
     let elencoFalado2412 = typeof falaLonga2412 !== 'undefined' && falaLonga2412 ? { elenco: falaLonga2412.elenco } /* KINEO-FALA-LONGA-30-2412 */ : typeof elencoDoDialogo2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 === true && !qualidadeHerdada && !estrelaAtiva
       ? elencoDoDialogo2412(parsedScript.segments, textoDaFala2512, bichoDoFilme2412 ? { estilizado: desenhado2412 } : null /* KINEO-BICHO-FALA-2412 */, permiteDupla2812) : null
@@ -4457,13 +4457,13 @@ ${prompt}`) } catch { return null } })()
     }
 
     // KINEO-DIALOGO-VIRA-FALA-2412 — só o caminho do Gemini fala: sem ele o filme sairia narrado. A última pergunta possível, ainda antes do débito.
-    if ((dupla2812 || ((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true && (body as { voice_mode?: unknown }).voice_mode === 'characters' && !contaDaCasaExata2511(user.email))) && !kling4TrialCandidate) {
+    if (((typeof dupla2812 !== 'undefined' && dupla2812) || ((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true && (body as { voice_mode?: unknown }).voice_mode === 'characters' && !contaDaCasaExata2511(user.email))) && !kling4TrialCandidate) {
       await releaseBirthClaim('dialogue_no_engine_no_charge')
       void writeServerEvent({ name: 'dialogue_not_possible', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: DIALOGO_VIRA_2412_VERSAO, razao: 'style', motivo: 'motor' } }).catch(() => false)
       return NextResponse.json({ error: 'The characters cannot speak in this film. Nothing was charged.', reason: 'dialogue_not_possible', dialogueUnavailable: 'style' }, { status: 422 })
     }
     // A previsão usa os planos falados antes da reserva de créditos e da geração das imagens.
-    if (dupla2812 && body.dry_run === true && elencoFalado2412 && 'elenco' in elencoFalado2412) {
+    if (typeof dupla2812 !== 'undefined' && dupla2812 && body.dry_run === true && elencoFalado2412 && 'elenco' in elencoFalado2412) {
       const motor = await motorDoFilmeGratis2511(cinematicAdmin)
       const gemini = motor !== 'kling4' && motor !== 'reserva' && (motor === 'gemini' || geminiNaEsteiraLigado(GEMINI_NA_ESTEIRA_2511, user.email))
       const elenco = elencoFalado2412.elenco
@@ -10128,8 +10128,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         let filme2411: { estilizado: boolean; textoDoFilme?: string } | null = null // KINEO-DESENHO-FICHA-ROTA-0312 — o MESMO objeto que a chamada da main recebe, para a régua do desenho
         let ru2411 = admitirReferenciaUnica2411(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(retratoDaReferencia2411(qualitySnapshot, folhasDaReferencia2411, folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411) /* KINEO-JUIZ-DA-FOLHA-2411 — nada reprovado = o mesmo retrato */ /* KINEO-FOLHA-DA-REFERENCIA-2411 — desligado = o mesmo retrato */, (filme2411 = { estilizado: isStylizedLook(styleAnchor) || desenhoInfantil.ativo, textoDoFilme: [typeof prompt === 'string' ? prompt : '', typeof pedidoDoCliente === 'string' ? pedidoDoCliente : ''].join('\n') /* KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta) — o roteiro e o pedido, lidos para menor e pessoa real na régua das duas pessoas */ }))
         const desenho0312 = typeof desenhoFicha0312 !== 'undefined' ? desenhoFicha0312 : null // KINEO-DESENHO-FICHA-ROTA-0312 — as fatias que os guardiões executam não têm a decisão no escopo (= a main); o inicializador de ru2411 fica o da main, sozinho (captura.mjs da época o executa isolado)
+        const duplaNaReferencia2812 = typeof dupla2812 !== 'undefined' && dupla2812
         if (desenho0312?.admissao && filme2411) ru2411 = // KINEO-DESENHO-FICHA-ROTA-0312 — o desenho de 1 protagonista com a chave: a régua do desenho e a folha do desenho de volta à admissão (a reprovada pelo juiz, não)
-          admitirReferenciaComDesenho0312(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(retratoDaReferencia2411(qualitySnapshot, folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), typeof textoDaFala2512 !== 'undefined' && bichoDoFilme2412 && elencoFalado2412 && 'elenco' in elencoFalado2412 ? { ...filme2411, dupla: dupla2812, textoDoFilme: !dupla2812 && elencoFalado2412.elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(textoDaFala2512) : textoDaFala2512 } /* KINEO-QUEM-FALA-2512: o mesmo texto da régua de antes da cobrança */ : filme2411)
+          admitirReferenciaComDesenho0312(REFERENCIA_UNICA_2411, user.email, retratoSemFolhaReprovada2411(retratoDaReferencia2411(qualitySnapshot, folhasDaReferencia2411, desenho0312.folha || folhaDaReferenciaLigada(FOLHA_DA_REFERENCIA_2411, user.email)), folhasReprovadas2411), typeof textoDaFala2512 !== 'undefined' && bichoDoFilme2412 && elencoFalado2412 && 'elenco' in elencoFalado2412 ? { ...filme2411, dupla: duplaNaReferencia2812, textoDoFilme: !duplaNaReferencia2812 && elencoFalado2412.elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(textoDaFala2512) : textoDaFala2512 } /* KINEO-QUEM-FALA-2512: o mesmo texto da régua de antes da cobrança */ : filme2411)
         if (ru2411 && 'referencia' in ru2411) { kling4Timing.referenciaUnica = ru2411.referencia; if (ru2411.cliente) kling4Timing.referenciaUnicaDoCliente = true }
         else if (ru2411) kling4Timing.referenciaUnicaRecusa = ru2411.motivo
         if (desenho0312?.admissao) console.log(`[cinematic] ${DESENHO_FICHA_ROTA_0312_VERSAO} gen=${generationId} ${ru2411 && 'referencia' in ru2411 ? `referencia=${ru2411.referencia.tipo}` : `motivo=${ru2411 && 'motivo' in ru2411 ? ru2411.motivo : 'nenhum'}`}`) // KINEO-DESENHO-FICHA-ROTA-0312 — só código, nunca texto do cliente
