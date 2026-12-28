@@ -42,7 +42,7 @@ import { conferirADois2712, olharFotos2712, type FilmeVisto2712 } from '@/lib/ci
 import { describeScenesCovered as descreverDeSempre2812 } from '@/lib/cinematic/sceneDescriptions' // ROTEIRO-COLADO-2812
 import type { SecaoDoRoteiro } from '@/lib/kling4QuatroPlanos' // ROTEIRO-COLADO-2812
 import { coladoDasCenas2812, espacoDaImagem2812, falaDaCena2812, portaDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812
-import { adultizarTexto, planoDeAdultos2812 } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
+import { adultizarTexto, cenaDeAdultos2812, planoDeAdultos2812 } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
 import { MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO, nomesDeTerceiro2812, semAFraseDoNome2812 } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
 import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
 import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712
@@ -8413,7 +8413,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       void writeServerEvent({ name: MARCA_FORA_DA_CENA_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: MARCA_FORA_DA_CENA_2812_VERSAO, conferidas: itens.length, cenas: nomes ? voltaram : null, espera_ms: esperaMs, dry_run: body.dry_run === true } }).catch(() => false) // só números; cenas null = não deu para conferir
     }
     // ADULTOS-NA-CENA-2812 — pedido romântico: o elenco e a ficha são lidos do texto das cenas, antes de a proteção dos planos agir. A criança que um escritor inventasse ganhava ficha, foto e plano. O texto já chega lá só com adultos
-    if (romanceAdulto.ativo) scenes = scenes.map((s) => (s.aiPrompt ? { ...s, aiPrompt: adultizarTexto(s.aiPrompt) } : s))
+    if (romanceAdulto.ativo) scenes = scenes.map((s) => (s.aiPrompt ? { ...s, aiPrompt: cenaDeAdultos2812(s.aiPrompt, romanceAdulto) } : s))
     // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412 — rede determinística pós-supervisor: cena 1 com fala vaga + entorno ainda sem o sujeito da cena 2 ganha o sujeito na 1ª frase
     if (typeof garantirSujeitoNaAbertura0412 === 'function') {
       const abGuar0412 = garantirSujeitoNaAbertura0412(scenes)
