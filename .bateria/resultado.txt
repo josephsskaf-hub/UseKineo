@@ -1,0 +1,20 @@
+execucao 52280866028 · tipos success · montagem success
+
+## RESUMO
+total 10 · verdes 8 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-conversao-a-0112.mts
+test-copy-filme-gratis-15s-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
