@@ -62,6 +62,7 @@ import { readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
 import { announceLibraryReady } from '@/lib/library/libraryReady1312'
 import { listenForFilmReady } from '@/lib/filmReadySignal1312'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { parseVideoQualityFailure, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
 import { jaViu2812 } from '@/lib/create/filmeEmAndamento2812' // FILME-EM-ANDAMENTO-2812
 
 const POLL_MS = 15000
@@ -74,7 +75,7 @@ type Probe =
   | { state: 'rendering'; renderId: string | null; resumable: boolean; startedAtMs: number; segundos?: number; motor?: string }
   | { state: 'completed'; videoId: string | null; title: string | null; seriesSeed: string | null } & { url?: string; capa?: string }
   // KINEO-RENDER-MORTO-2026-09-01: estado terminal e honesto — o render morreu antes de virar video.
-  | { state: 'failed'; message: string; startedAtMs: number }
+  | { state: 'failed'; message: string; startedAtMs: number } & { failure: VideoQualityFailure | null }
   | null
 
 function formatElapsedShort(ms: number): string {
@@ -97,7 +98,7 @@ function probeIdentity(probe: Probe): string {
 export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'completed' }>; agora: number; tocar: () => void; visto: () => void }
 
 /** `naCriacao`: em /create/film e /create/cartoon a mesma sonda desenha uma linha dentro da tela, no lugar da pílula flutuante. null = nada a dizer. */
-export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeNaCriacao | null) => ReactNode }) {
+export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeNaCriacao | null, failure?: VideoQualityFailure | null) => ReactNode }) {
   // sprint-retencao #15 — a pilula somou 7 cliques de `render_pill` em 30d e
   // zero impressao. So telemetria: a pilula continua identica.
   const { registrarPorta } = useSeriesDoorSeen()
@@ -200,6 +201,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
           next = {
             state: 'failed',
             message: rawMessage.slice(0, 240),
+            failure: data.qualityCheckFailed === true ? parseVideoQualityFailure(data) : null,
             startedAtMs: Number.isFinite(failedStartedAtMs) ? failedStartedAtMs : Date.now(),
           }
         } else if (data && data.state === 'completed') {
@@ -353,7 +355,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   }
 
   if (hidden || !probe) {
-    if (naCriacao) return <>{naCriacao(null)}</>
+    if (naCriacao) return <>{naCriacao(null, probe?.state === 'failed' ? probe.failure : null)}</>
     // Sem render e sem aviso de pronto — mas com uma ideia guardada. Este e o
     // caminho de volta que os 31 medidos (presentes no site depois do 1o video,
     // zero cliques em gerar) nao tinham em pagina nenhuma.
