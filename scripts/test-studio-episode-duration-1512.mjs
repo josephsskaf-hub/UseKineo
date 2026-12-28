@@ -47,7 +47,7 @@ function openAndClick(engine, duration, paid, parentVideoId) {
     setOriginalIdea:noop, setPreset:noop, setChatGptQuickstart:noop, trackEvent:noop,
     isChatGptQuickstartChoice:() => false, isOnboardingGoalId:() => false, window:{requestAnimationFrame:noop},
     router:{push:url => moves.push(url)}, voiceMode:'narrator', voiceAvailable:false, restoredStyle:null, filmLook:null,
-    limit:{over:false}, bareStarter:false, sexualRefusal:{refuse:false}, estrelaLigada:false,
+    limit:{over:false}, bareStarter:false, refusalStreak: { current: 0 }, sexualRefusal:{refuse:false}, estrelaLigada:false,
     custoSeedance:s => cost('cinematic_ai', true, s), contaPaga:paid, balance:paid ? 200 : 10, trialOn:!paid, seedance15Ok:true,
   }
   invoke(onOpen, ctx)

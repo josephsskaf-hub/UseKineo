@@ -621,7 +621,7 @@ async function recusarAnalise(
   const evento = buildRefusalEvent({
     route: 'analyze-idea',
     httpStatus,
-    detail: body.error,
+    detail: body.reason === 'sexual_content_refused' ? body.reason : body.error,
     extra,
   })
   await writeServerEvent({
@@ -645,10 +645,6 @@ export async function POST(req: NextRequest) {
     if (!user) {
       return await recusarAnalise(401, { error: 'You must be signed in.' }, null)
     }
-    const ultimoPlanoLigado = ultimoPlanoAconteceLigado(ULTIMO_PLANO_ACONTECE, isInternalEmail(user.email)) // KINEO-ULTIMO-PLANO-ACONTECE-1111 — só a casa até a prova paga
-    // KINEO-ULTIMO-PLANO-ACONTECE-1111 — se o último plano voltar sem acontecimento, o planejador refaz SÓ ele, uma vez (o código decide; falha = o de antes)
-    const pedirUltimoPlano = async (mensagem: string): Promise<string> => { const c = await openai.chat.completions.create({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: 'You are a cinematic video director. Return valid JSON only — no markdown, no code blocks.' }, { role: 'user', content: mensagem }], temperature: 0.4, max_tokens: 400, response_format: { type: 'json_object' } }, { timeout: 12000, maxRetries: 0 }); return c.choices[0]?.message?.content?.trim() ?? '' }
-
     let body: { prompt?: string; duration?: number; language?: string; scriptMode?: string; estrela?: unknown } // KINEO-ESTRELA-DO-FILME-2026-09-29: + estrela (marca booleana)
     let bodyCru: unknown = null
     try {
@@ -727,7 +723,7 @@ export async function POST(req: NextRequest) {
     if (sexual.refuse) {
       return await recusarAnalise(
         400,
-        { error: sexualContentRefusalMessage(sexual.namedPerson), reason: sexual.reason },
+        { error: sexualContentRefusalMessage(sexual.namedPerson, sexual.match), reason: sexual.reason },
         user.id,
         { reason: sexual.reason, named_person: sexual.namedPerson, version: sexual.version, prompt_length: prompt.length },
       )
@@ -774,6 +770,10 @@ export async function POST(req: NextRequest) {
 
     const temaModerado = await moderateTopic({ entry: 'analyze-idea', userId: user.id, text: prompt, language, meta: { script_mode: body.scriptMode ?? null } }) // KINEO-MODERACAO-1410 — antes do GPT e de qualquer débito; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusarAnalise(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories, prompt_length: prompt.length }) // KINEO-MODERACAO-1410
+    const ultimoPlanoLigado = ultimoPlanoAconteceLigado(ULTIMO_PLANO_ACONTECE, isInternalEmail(user.email)) // KINEO-ULTIMO-PLANO-ACONTECE-1111 — só a casa até a prova paga
+    // KINEO-ULTIMO-PLANO-ACONTECE-1111 — se o último plano voltar sem acontecimento, o planejador refaz SÓ ele, uma vez (o código decide; falha = o de antes)
+    const pedirUltimoPlano = async (mensagem: string): Promise<string> => { const c = await openai.chat.completions.create({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: 'You are a cinematic video director. Return valid JSON only — no markdown, no code blocks.' }, { role: 'user', content: mensagem }], temperature: 0.4, max_tokens: 400, response_format: { type: 'json_object' } }, { timeout: 12000, maxRetries: 0 }); return c.choices[0]?.message?.content?.trim() ?? '' }
+
     // Push #064 — duration shapes word count + scene count. Defaults to 45s
     // when missing or invalid so existing clients keep working.
     // Push #208 — added 90s; removed 30s (replaced by 45s minimum).

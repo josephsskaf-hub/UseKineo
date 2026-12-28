@@ -2,6 +2,7 @@
  * Unknown copy explicitly falls back to English; country never selects this locale.
  */
 export const INTERFACE_HI: Record<string, string> = {
+  'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo यौन सामग्री वाले वीडियो नहीं बनाता। “{word}” बदलें और फिर से जनरेट करें दबाएँ। कोई शुल्क नहीं लिया गया।',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Kineo से संपर्क नहीं हो सका। आपकी फ़िल्म शायद आपकी लाइब्रेरी में तैयार है।',
   'Annual': 'वार्षिक',
   'We could not read your account just now. Nothing was charged. Please try again.': 'अभी आपके खाते की जानकारी नहीं मिल सकी। कोई शुल्क नहीं लिया गया। फिर से कोशिश करें।',

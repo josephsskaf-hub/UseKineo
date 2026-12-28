@@ -1,4 +1,4 @@
-import { semIdiomasFormatos2410 } from './test-support/desfaz-idiomas-formatos-2410.mjs' // KINEO-IDIOMAS-FORMATOS-2410 — restore this newer layer before historical contracts; current code has raw guardians.
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 // KINEO-RECUSA-ANTES-DE-COBRAR + KINEO-ROTEIRO-COLADO-NAO-ENGORDA (18/09, fundador: "Vai no 4 e no não engordar
 // roteiro colado"). Sem rede, sem banco: decisões puras com mutante + as três portas (Studio, generate-script, analyze-idea).
 import { readFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const ts = require(join(root, 'node_modules', 'typescript'))
-const rd = (p) => semIdiomasFormatos2410(readFileSync(join(root, p), 'utf8'), p).replace(/\r\n/g, '\n')
+const rd = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n')
 let ok = 0; const falhas = []
 const checa = (nome, cond) => { if (cond) { ok += 1; return } falhas.push(nome); console.error('  ✗ ' + nome) }
 function roda(src) {
@@ -44,7 +44,10 @@ checa('mutante é pego', roda(mutSex).decideSexualContentRefusal(bardella).refus
 
 console.log('3) roteiro colado: decisão pura')
 const pastSrc = rd('lib/pastedScript.ts')
-const P = roda(pastSrc)
+// O módulo atual usa textLanguage e scriptParser. Exercitar as dependências locais
+// também no mutante, sem tentar reconstruir o arquivo anterior a outubro.
+const pasted = src => createOfflineLoader({ source: (p, raw) => p === 'lib/pastedScript.ts' ? src : raw })('lib/pastedScript.ts')
+const P = pasted(pastSrc)
 const hindiDialogo = 'रंग-बिरंगे कार्टून स्टाइल में एक भारतीय मोहल्ले का दृश्य।\nमोटू: "चुटकी, भीम घर पर है क्या?"\nचुटकी: "नहीं है।"\nपतलू: "चल चुटकी की दुग्गी बजा देते हैं।"'
 const dh = P.detectPastedScript(hindiDialogo)
 checa('diálogo em hindi de 18/09 (3 linhas "Nome: fala") é roteiro colado', dh.pasted === true && dh.reason === 'dialogue' && dh.dialogueLines === 3)
@@ -58,7 +61,7 @@ checa('a regra ao escritor proíbe fatos, enrolação e frases novas', /Do NOT a
 console.log('4) mutante do colado: sem o teto de palavras a prosa volta a ser "ideia"')
 const mutP = pastSrc.replace('if (words >= PASTED_SCRIPT_MIN_WORDS)', 'if (false)')
 checa('mutante aplicou', mutP !== pastSrc)
-checa('mutante é pego', roda(mutP).detectPastedScript(prosa).pasted === false)
+checa('mutante é pego', pasted(mutP).detectPastedScript(prosa).pasted === false)
 
 console.log('5) as três portas')
 const gs = rd('app/api/generate-script/route.ts')

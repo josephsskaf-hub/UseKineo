@@ -2119,7 +2119,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const pedidoSexual = decideSexualContentRefusal([prompt, typeof body.original_idea === 'string' ? body.original_idea : '', ...(Array.isArray(body.brollScenes) ? body.brollScenes.map((s) => (typeof s?.brollPrompt === 'string' ? s.brollPrompt : '')) : [])].join('\n')) // KINEO-FILTRO-NUDEZ-3011
     if (pedidoSexual.refuse) { // KINEO-FILTRO-NUDEZ-3011
       await logCinematicRefusal(pedidoSexual.reason, user.id, { named_person: pedidoSexual.namedPerson, version: pedidoSexual.version, charged: false }) // KINEO-FILTRO-NUDEZ-3011
-      return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson), reason: pedidoSexual.reason, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
+      return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson, pedidoSexual.match), reason: pedidoSexual.reason, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
     } // KINEO-FILTRO-NUDEZ-3011
     if (typeof contaDaCasaNoEnsaio2412 === 'undefined' || !contaDaCasaNoEnsaio2412) // KINEO-DESENHO-FALA-PUBLICO-2412 — já conferida lá em cima, com o e-mail de verdade
     if (body.dry_run === true && !isDryRunAccount(user.email)) {

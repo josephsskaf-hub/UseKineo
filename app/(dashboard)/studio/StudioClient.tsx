@@ -87,6 +87,7 @@ import { isOnboardingGoalId, type OnboardingGoalId } from '@/lib/growth/onboardi
 import { decideKineo1FitNotice, kineo1FitNoticeCopy } from '@/lib/growth/kineo1FitNotice'
 // KINEO-RECUSA-ANTES-DE-COBRAR-2026-09-18 — sexo explícito é recusado aqui, sem navegar; o servidor repete a porta.
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent'
+import { refusalEvent, selectRefusedWord } from '@/lib/contentPolicy/refusalEditor'
 import {
   CHATGPT_QUICKSTART_VARIANT,
   isChatGptQuickstartChoice,
@@ -717,7 +718,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   // KINEO1-AVISO-DESENHO-2026-09-18 — ver lib/growth/kineo1FitNotice.ts. A decisão é pura; a tela só a executa.
   const kineo1Fit = useMemo(() => decideKineo1FitNotice({ engine, text: prompt }), [engine, prompt])
   // KINEO-RECUSA-ANTES-DE-COBRAR-2026-09-18 — decisão pura (lib/contentPolicy/sexualContent.ts); a tela só a executa.
-  const sexualRefusal = useMemo(() => decideSexualContentRefusal(prompt), [prompt])
+  const refusalStreak = useRef(0)
+  const sexualRefusal = useMemo(() => decideSexualContentRefusal(prompt.replace(/\r\n?/g, '\n')), [prompt])
   const [sexualRefusalShown, setSexualRefusalShown] = useState(false)
   const [kineo1FitKept, setKineo1FitKept] = useState(false)
   const kineo1FitShownRef = useRef(false)
@@ -1131,12 +1133,17 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const generate = () => {
     if (reviewParent && !reviewConfirmed) return
     if (isStandaloneHttpUrl(prompt)) { promptRef.current?.focus(); return } // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — before camera suffix, navigation and the consent token.
-    // VARREDURA-LIMITES-2026-09-23 — o clipe também respeita o teto (6.000, o da rota do clipe) antes de gastar.
+    // Antes do clipe e do filme. Uma edição não encerra uma sequência de recusas.
+    if (sexualRefusal.refuse) {
+      setSexualRefusalShown(true)
+      selectRefusedWord(promptRef.current, sexualRefusal.match)
+      void trackEvent('sexual_content_refused_client', refusalEvent(sexualRefusal, 'studio', ++refusalStreak.current))
+      return
+    }
+    refusalStreak.current = 0
     if (scriptMode === 'clip') {
       if (limit.over) return
-      // KINEO-CLIPE-NO-STUDIO-0311 [TRAVA 8.2 — fundador 03/11: "quero consertar tudo agora"] — antes de gastar: pedido de venda
-      // sem foto vai para o Anúncio (deruh14: "Vender este produto" virou cilindro inventado); texto de filme vira Filme narrado
-      // (morongclarence9: master prompt de 4.262 caracteres virou 1 clipe mudo de 12 s). Nada é cobrado nos dois desvios.
+      // KINEO-CLIPE-NO-STUDIO-0311 — desviar uma venda sem foto ou um roteiro longo antes de gastar.
       const desvio = decidirClipeNoStudio(prompt)
       if (desvio !== 'clipe') {
         setClipDesvio(desvio)
@@ -1153,13 +1160,6 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     // KINEO-1-COERENCIA-2026-09-16 — a pílula sozinha não navega: o servidor recusaria (400) e, antes, o roteirista
     // inventaria a história. A dica já está sob a caixa; aqui só devolvemos o foco para a pessoa completar.
     if (bareStarter) { promptRef.current?.focus(); return }
-    // KINEO-RECUSA-ANTES-DE-COBRAR-2026-09-18 — nada de navegar com um pedido que o servidor vai recusar.
-    if (sexualRefusal.refuse) {
-      setSexualRefusalShown(true)
-      void trackEvent('sexual_content_refused_client', { version: sexualRefusal.version, named_person: sexualRefusal.namedPerson, surface: 'studio' })
-      promptRef.current?.focus()
-      return
-    }
     const limiteDoTexto = medirRoteiro()
     if (limiteDoTexto) { setParte2SemGuarda(false); setRoteiroLongo(limiteDoTexto); return }
     try {
@@ -1406,6 +1406,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             {/* END COMPRA-CLAREZA-2610 OWN-IDEA START */}
             {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — a pasted URL is never classified as a finished script. */}
             <textarea className="studio-prompt" ref={promptRef} value={reviewParent && !review ? '' : prompt} readOnly={reviewParent !== null && !review} onChange={(e) => {
+              setSexualRefusalShown(false)
               setPrompt(e.target.value)
               editReview({}, e.target.value)
               if (isStandaloneHttpUrl(e.target.value)) setChatGptQuickstart(null)
@@ -1473,7 +1474,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
             {parte2SemGuarda && <p role="alert" style={{ margin: '8px 0 0', fontSize: 14, lineHeight: 1.45, color: 'var(--text)' }}>{roteiroCopy(motivoSemParte2(episodeActor))}</p>}
             {sexualRefusalShown && sexualRefusal.refuse && (
               <div data-kineo="recusa-sexual" role="alert" style={{ marginTop: 8, padding: '10px 12px', borderRadius: 10, background: 'rgba(255,107,107,.08)', border: '1px solid rgba(255,107,107,.45)', color: '#ffb4b4', fontSize: '0.82rem', lineHeight: 1.45 }}>
-                {sexualContentRefusalMessage(sexualRefusal.namedPerson)}
+                {sexualContentRefusalMessage(sexualRefusal.namedPerson, sexualRefusal.match, t)}
               </div>
             )}
             {kineo1Fit.show && !kineo1FitKept && (() => {

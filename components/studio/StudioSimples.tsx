@@ -14,6 +14,7 @@ import { useMrrStudioFunnel } from '@/lib/growth/useMrrStudioFunnel'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { promptLimitState } from '@/lib/studioPromptLimit'
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent'
+import { refusalEvent, selectRefusedWord } from '@/lib/contentPolicy/refusalEditor'
 import { CHATGPT_LINK_MESSAGE, isStandaloneHttpUrl } from '@/lib/scriptInput'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { MIN_DURATION_ALL_ENGINES } from '@/lib/durationByEngine'
@@ -174,6 +175,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const regra = useRegraDaConta(), creditCostForDuration = useCustoDoFilme() // KINEO-CREDITO-POR-SEGUNDO-2612
   const registrar = useMrrStudioFunnel()
   const caixa = useRef<HTMLTextAreaElement>(null)
+  const refusalStreak = useRef(0)
   const [texto, setTexto] = useState(ideiaInicial) // KINEO-CAIXA-COM-IDEIA-0611 — só preenche; o filme nunca começa sozinho
   const [styleChoice, setStyleChoice] = useState<{ initial: FilmLook; chosen: FilmLook; changed: boolean } | null>(() =>
     initialFilmLook ? { initial: initialFilmLook, chosen: initialFilmLook, changed: false } : null,
@@ -701,11 +703,15 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (isStandaloneHttpUrl(idea)) return recusar(CHATGPT_LINK_MESSAGE)
     if (limite.over) return recusar('This text is too long. Shorten it a little and try again.')
     if (direction && promptLimitState(t, limite.max).over) return recusar('Shorten your idea or set camera movement to Automatic.')
-    const sexual = decideSexualContentRefusal(t)
+    // Usar o texto da caixa, sem aparar nem acrescentar a instrução de câmera.
+    const sexual = decideSexualContentRefusal(texto.replace(/\r\n?/g, '\n'))
     if (sexual.refuse) {
-      void trackEvent('sexual_content_refused_client', { version: sexual.version, named_person: sexual.namedPerson, surface: 'studio_simple' })
-      return recusar(sexualContentRefusalMessage(sexual.namedPerson))
+      setAviso(sexualContentRefusalMessage(sexual.namedPerson, sexual.match, translateEngine))
+      selectRefusedWord(caixa.current, sexual.match)
+      void trackEvent('sexual_content_refused_client', refusalEvent(sexual, 'studio_simple', ++refusalStreak.current))
+      return
     }
+    refusalStreak.current = 0
     if (checkingAccount) return
     if (enviado.current.texto === t && Date.now() - enviado.current.em < 6_000) return
     if (entry?.visitor) {

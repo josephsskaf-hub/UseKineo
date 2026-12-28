@@ -14,7 +14,7 @@
 //  3. NO RESULTADO — os quadros do MP4 passam pelo omni-moderation (o mesmo da casa, gratuito) ANTES de o cliente ver; reprovado =
 //     não entrega e estorna pelo caminho oficial. Esta régua decide o veredito pelos números; os fios moram em ./videoNudity.
 
-import { EXPLICIT_SEXUAL_SOURCES, NAO_E_NUDEZ } from '@/lib/contentPolicy/sexualContent'
+import { decideSexualContentRefusal, EXPLICIT_SEXUAL_SOURCES, NAO_E_NUDEZ, nonSexualObjects } from '@/lib/contentPolicy/sexualContent'
 import { IMAGE_SEXUAL_SCORE, SEXUAL_SCORE } from './moderationPolicy'
 
 export const NUDEZ_VERSAO = 'filtro_nudez_3011_v1'
@@ -32,15 +32,9 @@ const RISCO_DE_NUDEZ = /\b(statues?|sculptures?|sculpted|marble (?:figure|woman|
 
 const EXPLICIT_GLOBAL: ReadonlyArray<RegExp> = EXPLICIT_SEXUAL_SOURCES.map((s) => new RegExp(s.source, s.flags.includes('g') ? s.flags : s.flags + 'g'))
 
-/** Some só as exceções conhecidas antes de procurar termo explícito. */
-function semExcecoes(text: string): string {
-  return text.replace(NAO_E_NUDEZ, 'n4ked')
-}
-
-/** O texto pede nudez/sexo de forma explícita (as 16 línguas da casa, já sem as exceções)? */
+/** A porta e o motor usam a mesma decisão, inclusive para nomes próprios. */
 export function pedeNudez(text: string | null | undefined): boolean {
-  const t = semExcecoes(text ?? '')
-  return t.trim() !== '' && EXPLICIT_GLOBAL.some((re) => { re.lastIndex = 0; return re.test(t) })
+  return decideSexualContentRefusal(text ?? '').refuse
 }
 
 /** A cena é de RISCO (o modelo costuma despir sem pedido)? */
@@ -59,11 +53,11 @@ export type PedidoVestido = { prompt: string; tirou: string[]; vestiu: boolean }
 export function vestirPrompt(prompt: string): PedidoVestido {
   if (typeof prompt !== 'string' || prompt.trim() === '') return { prompt, tirou: [], vestiu: false }
   const tirou: string[] = []
-  let texto = prompt
-  if (pedeNudez(prompt)) {
+  let texto = nonSexualObjects(prompt, true)
+  if (pedeNudez(texto)) {
     // Troca as exceções por um marcador, tira o explícito e devolve as exceções intactas.
     const guardadas: string[] = []
-    texto = prompt.replace(NAO_E_NUDEZ, (m) => { guardadas.push(m); return `\u0000${guardadas.length - 1}\u0000` })
+    texto = texto.replace(NAO_E_NUDEZ, (m) => { guardadas.push(m); return `\u0000${guardadas.length - 1}\u0000` })
     for (const re of EXPLICIT_GLOBAL) {
       re.lastIndex = 0
       texto = texto.replace(re, (m) => { tirou.push(m); return '' })
@@ -72,9 +66,9 @@ export function vestirPrompt(prompt: string): PedidoVestido {
     texto = texto.replace(/[ \t]{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').replace(/([,;:])\1+/g, '$1').replace(/\(\s*\)/g, '').trim()
   }
   const precisa = tirou.length > 0 || cenaDeRisco(texto)
-  if (!precisa || texto.includes(ROUPA_CLAUSULA)) return { prompt: tirou.length ? texto : prompt, tirou, vestiu: false }
+  if (!precisa || texto.includes(ROUPA_CLAUSULA)) return { prompt: texto, tirou, vestiu: false }
   const junto = `${texto.replace(/\s+$/, '')}${/[.!?]$/.test(texto.trim()) ? ' ' : '. '}${ROUPA_CLAUSULA}`
-  if (junto.length > ROUPA_TETO_PROMPT) return { prompt: tirou.length ? texto : prompt, tirou, vestiu: false }
+  if (junto.length > ROUPA_TETO_PROMPT) return { prompt: texto, tirou, vestiu: false }
   return { prompt: junto, tirou, vestiu: true }
 }
 

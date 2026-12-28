@@ -2,6 +2,7 @@
 // título, resultado, nome de motor ou erro de API. Frase fora daqui cai em inglês (components/InterfaceLanguage.tsx).
 // Gerado de scratchpad/tr-it.js sobre o corpus vivo de frases (415); números e "Kineo" preservados por construção.
 export const DICT: Record<string, string> = {
+  'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo non crea video a contenuto sessuale. Sostituisci «{word}» e premi di nuovo Genera. Nessun addebito.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Non riusciamo a contattare Kineo. Il film potrebbe essere già pronto nella tua Libreria.',
   'Get started': 'Inizia',
   'Annual': 'Annuale',
