@@ -58,6 +58,13 @@ export function estadoDoFilmeGratis(corpo: unknown, agora: number): 'making' | '
   return Number.isFinite(em) && agora - em < VALE_MS ? 'ready' : null
 }
 
+/** Uma volta da página de planos: o que dizer agora (null = o que já estava) e se ainda vale perguntar. Sem resposta, a frase dura no máximo dez minutos. */
+export function voltaDoFilmeGratis(corpo: unknown, abertaHaMs: number, agora: number): { estado: 'making' | 'ready' | 'nada' | null; para: boolean } {
+  if (!corpo) { const velha = abertaHaMs >= 10 * 60_000; return { estado: velha ? 'nada' : null, para: velha } }
+  const estado = estadoDoFilmeGratis(corpo, agora) ?? 'nada'
+  return { estado, para: estado !== 'making' || abertaHaMs >= VALE_MS }
+}
+
 /** Pergunta ao servidor, com prazo: a tela nunca fica presa esperando a resposta. */
 export async function perguntarDoFilme(prazoMs = 4_000): Promise<unknown> {
   let relogio: ReturnType<typeof setTimeout> | undefined

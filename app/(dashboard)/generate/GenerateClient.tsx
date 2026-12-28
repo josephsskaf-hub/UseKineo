@@ -4317,7 +4317,7 @@ export default function GenerateClient({
           // #384 — refresh free-AI-trial availability from the same source.
           if (typeof data.freeAiUsed === 'boolean') setFreeAiUsed(data.freeAiUsed)
           // KINEO-WM-CHECKOUT-2026-07-07 — paid flag hides the "remove watermark" CTA.
-          if (typeof data.hasPaid === 'boolean') { setHasPaid(data.hasPaid); setNotPaidProven(data.hasPaid === false) }
+          if (typeof data.hasPaid === 'boolean') { setHasPaid(data.hasPaid); setNotPaidProven(data.hasPaid === false && data.entitlementsResolved !== false) } // SEGUNDA-IDEIA-2812: sem a leitura do pagamento, não há prova de que nunca pagou
           // KINEO-PRIMEIRO-FILME-GRATIS-2026-09-04 — quantos filmes esta conta
           // ja recebeu. Campo ausente (deploy antigo) ou null deixa o estado em
           // null e a oferta simplesmente nao aparece.
@@ -10829,6 +10829,7 @@ export default function GenerateClient({
     // Client intent only. Confirm dispatch separately after scene planning.
     geracaoInicioRef.current = Date.now() // KINEO-STUDIO-FANTASMA-1510
     trackEvent('generate_started', dispatchMetadata)
+    if (SEGUNDA_IDEIA_2812 === 'public' && mode === 'cinematic_ai' && autoAnalyzeKeyRef.current) guardarIdeiaDoFilme(currentUserIdRef.current ?? initialUserId, autoAnalyzeKeyRef.current, Date.now()) // SEGUNDA-IDEIA-2812: a marca é a do filme que saiu, e não a da última prévia aberta
     trackEvent('video_generation_started', dispatchMetadata)
     // KINEO-RENDER-CONDUZIDO-PELO-SERVIDOR-2026-09-18 — caso Axel (18/09 23:04): saiu da aba 2 s depois do
     // Generate e a cadeia do Kineo 1 morreu no navegador antes de chegar aos clipes. Agora o pedido inteiro vai

@@ -7,7 +7,7 @@ import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import type { TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { CARD_ENTRY_DRAFT_KEY } from '@/lib/growth/cardEntryResumeDraft'
 import { lerProximoFilme2512, proximoFilmeCopy, type ProximoFilme } from '@/lib/growth/segundoFilme2512'
-import { estadoDoFilmeGratis, perguntarDoFilme } from '@/lib/growth/segundaIdeia2812'
+import { perguntarDoFilme, voltaDoFilmeGratis } from '@/lib/growth/segundaIdeia2812'
 import { MARCA_DO_PROXIMO_FILME, marcaDoProximoFilme2512 } from '@/lib/growth/voltaDosPlanos2512'
 
 export default function ProximoFilmeNosPlanos({ aoLer }: { aoLer: (tamanho: TamanhoDoFilme) => void }) {
@@ -26,15 +26,15 @@ export default function ProximoFilmeNosPlanos({ aoLer }: { aoLer: (tamanho: Tama
   const acompanha = filme?.sendoFeito === true
   useEffect(() => {
     if (!acompanha) return
-    let vivo = true, vezes = 0
+    let vivo = true
+    const aberta = Date.now()
     const id = window.setInterval(() => { if (document.visibilityState !== 'hidden') void le() }, 20_000)
     const le = async () => {
       const corpo = await perguntarDoFilme(8_000)
-      if (!vivo || !corpo) return
-      const estado = estadoDoFilmeGratis(corpo, Date.now()) ?? 'nada'
-      setAndamento(estado)
-      vezes += 1
-      if (estado !== 'making' || vezes >= 45) window.clearInterval(id)
+      if (!vivo) return
+      const { estado, para } = voltaDoFilmeGratis(corpo, Date.now() - aberta, Date.now())
+      if (estado) setAndamento(estado)
+      if (para) window.clearInterval(id)
     }
     void le()
     return () => { vivo = false; window.clearInterval(id) }
