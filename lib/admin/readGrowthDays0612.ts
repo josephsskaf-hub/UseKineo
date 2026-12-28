@@ -11,7 +11,7 @@ import { landingSessionSourceClass } from '@/lib/acquisitionSource'
 import { BOT_REASON_SEM_ORIGEM } from '@/lib/requestIdentity'
 import { BOT_REASON_POUSO_FRIO, ehPousoFrioCadastro } from '@/lib/pousoFrioCadastro' // KINEO-VISITA-REAL-1012
 import { classificarCheckouts, lerPeriodoCheckout } from './checkoutHonesto'
-import { firstPaidSubscriptions, COUNTRY_START, firstHumanLandings, pousoEhRobo, type Account, type Landing, type CountryFunnelRow } from './fluxoPaisComprador'
+import { firstPaidSubscriptions, vendaDaApple, COUNTRY_START, firstHumanLandings, pousoEhRobo, type Account, type Landing, type CountryFunnelRow } from './fluxoPaisComprador'
 import { brasilDay, growthDays } from './growthDays0612'
 import { countsForOnline } from './livePresence'
 import type { VisitEvent } from './visitJourney'
@@ -180,7 +180,7 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     day.sources[source] = (day.sources[source] ?? 0)+1
   }
   const checkoutsByDay = eventsByDay(period.eventos)
-  const subscriptionsByDay = eventsByDay((subscriptions.data ?? []).filter(e => e.user_id && !house.has(e.user_id) && e.metadata?.source==='stripe_webhook'))
+  const subscriptionsByDay = eventsByDay((subscriptions.data ?? []).filter(e => e.user_id && !house.has(e.user_id) && (e.metadata?.source==='stripe_webhook' || vendaDaApple(e))))
   // Look up earlier receipts only for accounts with a possible conversion in view.
   const charges = [...subscriptionsByDay.values()].flat().filter(e=>e.name!=='subscription_ended')
   const subscriberIds = [...new Set(charges.map(e=>e.user_id))]
