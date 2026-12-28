@@ -846,6 +846,12 @@ export default function BestAiShortsGeneratorsPage() {
             </a>
           </li>
           <li>
+            <a href="/faceless-video-generator" style={{ color: ACCENT, textDecoration: 'none' }}>
+              Faceless video generator from a prompt
+            </a>{' '}
+            — how Kineo makes a whole Short from one topic, with an example.
+          </li>
+          <li>
             <a href="/alternatives" style={{ color: ACCENT, textDecoration: 'none' }}>
               All AI tool comparisons
             </a>{' '}

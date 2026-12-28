@@ -387,6 +387,12 @@ export default function ShortsRpmByNichePage() {
             — tools compared for making faceless Shorts at scale.
           </li>
           <li>
+            <a href="/faceless-video-generator" style={{ color: ACCENT, textDecoration: 'none' }}>
+              Faceless video generator
+            </a>{' '}
+            — make a narrated Short in the niche you picked, from one prompt.
+          </li>
+          <li>
             <a href="/free-ai-shorts" style={{ color: ACCENT, textDecoration: 'none' }}>
               All Kineo niches
             </a>{' '}
