@@ -15,6 +15,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { fal } from '@fal-ai/client'
 import { randomUUID } from 'crypto'
+import { mediaBalanceRefusal } from '@/lib/credits/mediaBalance'
+import { mediaRefusal } from '@/lib/credits/mediaRefusal'
 import { debitVideoCredits } from '@/lib/credits/debit'
 import { refundRenderCredits } from '@/lib/credits/refund'
 import { persistAudio } from '@/lib/audioStore'
@@ -93,10 +95,14 @@ export async function POST(req: NextRequest) {
   const voice = typeof body.voice === 'string' && model.validVoice(body.voice) ? body.voice : null
   const cost = Math.max(1, Math.ceil(text.length / 1000)) * model.perK
 
+  const semSaldo = await mediaBalanceRefusal(user.id, cost) // SALDO-DA-MIDIA-2812
+  if (semSaldo) return NextResponse.json(semSaldo.body, { status: semSaldo.status })
+
   const renderId = `audio-${randomUUID()}`
   const debit = await debitVideoCredits(supabase, { userId: user.id, renderId, cost })
   if (debit.error || debit.data === null) {
-    return NextResponse.json({ error: 'Not enough credits.', code: 'credits' }, { status: 402 })
+    const refusal = mediaRefusal(debit.error)
+    return NextResponse.json(refusal.body, { status: refusal.status })
   }
 
   try {
@@ -113,9 +119,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: stored.url, id: stored.id, model: modelKey, cost })
   } catch (e) {
     console.error('[audio] provider failed — refunding:', e instanceof Error ? e.message : String(e))
-    await refundRenderCredits(renderId).catch(() => {})
+    const refunded = await refundRenderCredits(renderId).catch(() => 0)
     return NextResponse.json(
-      { error: 'Audio generation failed. Your credits were refunded — try again.' },
+      { error: refunded > 0 ? 'Audio generation failed. Your credits were refunded — try again.' : 'That did not work. Please try again.' },
       { status: 502 },
     )
   }

@@ -68,8 +68,8 @@ const loader = (over = {}) => createOfflineLoader({ source: (rel, text) => (over
 // ═══ 1. contador de créditos (#8) ═══════════════════════════════════════════════════════════════════════════════════
 console.log('\n1. contador de créditos da barra do topo')
 const creditosOk = (client) => {
-  const b = bloco(client, 'const refreshBalance = useCallback(async () => {')
-  return /setBalance\(r\.data\.credits\)/.test(b) && /window\.dispatchEvent\(new Event\('creditsChanged'\)\)/.test(b)
+  const b = bloco(client, 'const refreshBalance = useCallback(async (announce = true) => {')
+  return /setBalance\(r\.data\.credits\)/.test(b) && /window\.dispatchEvent\(new CustomEvent\('creditsChanged', \{ detail: 'ads' \}\)\)/.test(b)
 }
 ok(creditosOk(read(F.client)), '1a refreshBalance (Ads v2) dispara creditsChanged depois de reler o saldo')
 ok(/window\.addEventListener\('creditsChanged', fetchCredits\)/.test(read(F.topbar)), '1b a TopBar escuta creditsChanged (quem relê o contador)')
@@ -223,7 +223,7 @@ ok(read('components/ProductStage.tsx') === base('components/ProductStage.tsx') &
 console.log('\nM. mutantes (precisam ficar vermelhos)')
 const SRC = { client: read(F.client), simple: read(F.simple), styles: read(F.styles), short: read(F.short), card: read(F.card) }
 const vermelho = (orig, mut, fn) => { if (mut === orig) throw new Error('mutante não aplicou'); try { return !fn(mut) } catch { return true } }
-const m1 = trocar(SRC.client, "try { window.dispatchEvent(new Event('creditsChanged')) } catch {}", '')
+const m1 = trocar(SRC.client, "if (announce) window.dispatchEvent(new CustomEvent('creditsChanged', { detail: 'ads' }))", '')
 ok(vermelho(SRC.client, m1, (t) => creditosOk(t)), 'M1 sem o creditsChanged → 1a vermelho')
 const m2 = trocar(SRC.simple, 'className="adsw-btn ghost small" data-kineo="ads-scene-move" onClick=', 'className="adsw-btn ghost small" data-kineo="ads-scene-move" disabled={locked} onClick=')
 ok(vermelho(SRC.simple, m2, (t) => moverOk(t)), 'M2 disabled={locked} de volta no botão de mover → 2a vermelho')

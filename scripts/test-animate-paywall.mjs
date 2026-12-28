@@ -24,7 +24,7 @@ const TIER_CREDITS = { starter: num(tierCreditsBlock, 'starter'), basic: num(tie
 const TIER_PRICES = { starter: { usd: usd(tierPricesBlock, 'starter') }, basic: { usd: usd(tierPricesBlock, 'basic') }, pro: { usd: usd(tierPricesBlock, 'pro') } }
 ok(Object.values(TIER_CREDITS).every(Number.isFinite) && Object.values(TIER_PRICES).every((p) => Number.isFinite(p.usd)), `tabelas lidas: credits ${JSON.stringify(TIER_CREDITS)} prices ${JSON.stringify(TIER_PRICES)}`)
 
-const tmpDir = path.join(root, 'scripts', '.animate-paywall-test')
+const tmpDir = path.join(root, 'scripts', '.obra-local', '.animate-paywall-test')
 fs.mkdirSync(tmpDir, { recursive: true })
 const w = (name, code) => { const p = path.join(tmpDir, name); fs.writeFileSync(p, code); return p }
 w('cost.mjs', tsjs(read('lib/animate/cost.ts')))
@@ -106,7 +106,7 @@ ok(m.ANIMATE_PAYWALL_PRICING_HREF.startsWith('/pricing?') && m.ANIMATE_PAYWALL_P
 
 console.log('AnimateClient: liga os fios')
 const client = read('app/(dashboard)/animate/AnimateClient.tsx')
-ok(client.includes("import { TopupOuRecargaModal } from '@/components/billing/BuyCreditsEntry'") && client.includes('surface="animate_402"'), 'popup de recarga com surface animate_402 (mesmo padrao de images/audio; KINEO-RECARGA-TELAS-1211: passa pela recarga do assinante)')
+ok(client.includes('<BuyCreditsLink surface="animate_402"') && client.includes('fallback={<>'), 'o servidor escolhe o botão, sem mostrar planos durante a consulta')
 ok(client.includes("import { ANIMATE_COST } from '@/lib/animate/cost'") && !client.includes("from '@/lib/animate/service'"), 'cliente importa o custo de cost.ts, nunca de service.ts (node:crypto)')
 // KINEO-REANCORA-ANIMATE-2026-09-07 — a regra casava com a FORMA exata
 // `{ANIMATE_COST} credits · {duration}s`. A linha ganhou `<UiLabel>` por dentro
@@ -125,8 +125,8 @@ ok(client.includes("(credits ?? 0) >= ANIMATE_COST ? '#5cb3ff'"), 'cor do saldo 
 ok(client.includes("if (typeof data?.plan === 'string') setPlan(data.plan)"), 'plano vem de /api/credits')
 const r402 = client.slice(client.indexOf('if (res.status === 402) {'), client.indexOf('if (!res.ok || typeof data?.request_id'))
 ok(r402.includes("if (typeof data?.balance === 'number') setCredits(data.balance)") && r402.includes('setLastInsufficient(true)'), '402: saldo do servidor + motivo insufficient_402')
-ok(r402.includes("if (animatePaywallDestination(plan) === 'topup') setShowTopup(true)"), '402 em Creator/Studio abre a recarga direto')
-ok(!r402.includes('setShowTopup(true)\n') || r402.includes("=== 'topup') setShowTopup(true)"), '402 em trial/free NAO abre a recarga (checkout recusaria)')
+ok(!client.includes('animatePaywallDestination(') && client.includes("onOpen={() => onCta('topup')}"), 'compra direta só com oferta')
+ok(client.includes("if (destination === 'pricing') window.location.assign") && !r402.includes('setShowTopup(true)'), 'o clique de planos continua independente da recarga')
 ok(client.includes('setClipsThisSession((n) => n + 1)') && client.indexOf('setClipsThisSession((n) => n + 1)') > client.indexOf("reportAnimateOutcome('delivered'"), 'conta o clipe so quando ENTREGUE')
 ok(client.includes("void trackEvent('animate_paywall_shown'") && client.includes("void trackEvent('animate_paywall_cta'"), 'eventos shown/cta')
 ok(client.includes('paywallTrackedRef.current === paywallReason') , 'um evento por motivo por visita')

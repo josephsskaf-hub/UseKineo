@@ -5,15 +5,12 @@
 // Recraft V3 pra texto perfeito), aspecto, geracao em grade com Download e
 // Upscale 2x por imagem. Aprovado pra stage; sobe pra prod no ok do fundador.
 import { UiLabel, useUiCopy } from '@/components/InterfaceLanguage'
+import { useCreditReturn } from '@/lib/create/useCreditReturn'
 import { useEffect, useRef, useState } from 'react'
 import { STUDIO_KIT_CSS } from '@/components/studioKit'
 import { PremiereResult, PremiereStage, usePremiereBeacon } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
-import { TopupOuRecargaModal } from '@/components/billing/BuyCreditsEntry' // KINEO-RECARGA-TELAS-1211 — assinante sem saldo: a barra da recarga
-// sprint-assinaturas #13 — o 402 so abre o popup de recarga para quem PODE
-// comprar recarga (Creator/Studio, regra do checkout); trial/free/starter
-// veem os 3 planos com "N images/mo" em vez de um pack que o checkout recusa.
+import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
 import OutOfCreditsPlansModal from '@/components/OutOfCreditsPlansModal'
-import { outOfCreditsDestination } from '@/lib/credits/outOfCreditsPlans'
 // KINEO-FLUXO-NOVO-2026-09-25 — mede o clique em "Turn into video" (imagem → Animate).
 import { trackEvent, trackClosedEvent } from '@/lib/analytics'
 import { visitPage } from '@/lib/visitPage'
@@ -101,11 +98,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   const [prompt, setPrompt] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // KINEO-TOPUP-POPUP-2026-08-18 — 402 'Not enough credits' abre o popup de
-  // recarga (packs one-time) em vez de morrer num texto de erro.
-  const [showTopup, setShowTopup] = useState(false)
-  // sprint-assinaturas #13 — plano/saldo de /api/credits decidem a parede do
-  // 402 (recarga vs planos); madeThisSession da o numero real ao titulo.
+  const [needsCredits, setNeedsCredits] = useState(false)
   const [showPlans, setShowPlans] = useState(false)
   const [plan, setPlan] = useState<string>('free')
   const [balance, setBalance] = useState<number | null>(null)
@@ -198,22 +191,27 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   }
   useEffect(() => { if (!visitor) loadGallery(); else setGalleryLoading(false) }, [visitor]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // sprint-assinaturas #13 — best effort; sem resposta a parede assume 'free'
-  // (= planos), que e o destino seguro: nunca manda ninguem a um pack recusado.
+  const lastRead = useRef(0)
   async function refreshPlan() {
+    const request = ++lastRead.current
     try {
       const r = await fetch('/api/credits', { cache: 'no-store' })
-      if (!r.ok) return
-      const d = await r.json()
+      const d = r.ok ? await r.json() : null
+      if (request !== lastRead.current) return
+      if (d?.readFailed || d?.migrationNeeded || !Number.isFinite(d?.credits)) { setBalance(null); return }
       if (typeof d?.plan === 'string') setPlan(d.plan)
       if (typeof d?.credits === 'number') setBalance(d.credits)
-    } catch {}
+    } catch { if (request === lastRead.current) setBalance(null) }
   }
-  useEffect(() => { if (!visitor) void refreshPlan() }, [visitor]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (visitor) return
+    void refreshPlan()
+    window.addEventListener('creditsChanged', refreshPlan)
+    return () => window.removeEventListener('creditsChanged', refreshPlan)
+  }, [visitor]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function openCreditsWall() {
-    if (outOfCreditsDestination(plan) === 'topup') setShowTopup(true)
-    else setShowPlans(true)
+    setShowPlans(true)
     void refreshPlan()
   }
 
@@ -234,6 +232,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   async function addRefPhotos(list: FileList | null) {
     const files = Array.from(list ?? []).slice(0, Math.max(0, REF_MAX - refs.length))
     if (!refConsent || files.length === 0) return
+    setNeedsCredits(false)
     setError(null)
     for (const file of files) {
       if (!REF_TYPES.includes(file.type)) { setError(ui('Only JPG, PNG or WEBP photos.')); continue }
@@ -299,6 +298,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
       return
     }
     setBusy(true)
+    setNeedsCredits(false)
     setError(null)
     setPremiere({ prompt: prompt.trim(), size, engine: eng.name, url: null }) // KINEO-ESTREIA-3110
     try {
@@ -320,7 +320,8 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
         }),
       })
       const data = await res.json()
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? 'Generation failed.')
+      setNeedsCredits(res.status === 402 && data?.code === 'credits')
+      if (!res.ok || !data?.url) throw new Error(ui(data?.error ?? 'Generation failed.'))
       const seenOn = visitPage(window.location.pathname)
       if (seenOn && requestPage === window.location.pathname && document.visibilityState === 'visible') {
         void trackClosedEvent('image_result_seen', { model }, seenOn)
@@ -330,13 +331,13 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
       setItems((xs) => [{ id: (data.id as string | null) ?? null, url: data.url as string, model: realModel }, ...xs])
       setPremiere((p) => (p ? { ...p, url: data.url as string, ...(realLabel ? { engine: realLabel } : {}) } : p)) // KINEO-ESTREIA-3110 · KINEO-NANO-BANANA-3-0912
       setMadeThisSession((n) => n + 1)
-      void refreshPlan()
     } catch (e) {
       setPremiere(null) // KINEO-ESTREIA-3110 — falhou: a sala sai e o erro de sempre aparece
-      { const m = e instanceof Error ? e.message : 'Generation failed.'; setError(m); if (/not enough credits/i.test(m)) openCreditsWall() }
+      setError(e instanceof Error ? e.message : 'Generation failed.')
     } finally {
       requestPending.current = false
       setBusy(false)
+      window.dispatchEvent(new Event('creditsChanged'))
     }
   }
 
@@ -375,10 +376,28 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   const [editIdx, setEditIdx] = useState<number | null>(null)
   const [editTxt, setEditTxt] = useState('')
   const [editBusy, setEditBusy] = useState(false)
+  const editReturn = useRef<string | null>(null)
+  useCreditReturn(() => ({ prompt, model, size, editTxt, id: editIdx === null ? null : items[editIdx]?.id }), draft => {
+    if (typeof draft.prompt !== 'string' || !IMG_ENGINES.some(e => e.key === draft.model) || !SIZES.some(s => s.key === draft.size)) return
+    setPrompt(draft.prompt)
+    setModel(draft.model)
+    setSize(draft.size)
+    if (draft.id && typeof draft.editTxt === 'string') {
+      editReturn.current = draft.id
+      setEditTxt(draft.editTxt)
+    }
+  }, !visitor && !restoring)
+  useEffect(() => {
+    if (!editReturn.current || !items.length) return
+    const idx = items.findIndex(item => item.id === editReturn.current)
+    if (idx >= 0) setEditIdx(idx)
+    editReturn.current = null
+  }, [items, editTxt])
   async function applyEdit(idx: number) {
     const item = items[idx]
     if (!item || !editTxt.trim() || editBusy) return
     setEditBusy(true)
+    setNeedsCredits(false)
     setError(null)
     try {
       const res = await fetch('/api/images/edit', {
@@ -387,20 +406,24 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
         body: JSON.stringify({ url: item.upscaled ?? item.url, instruction: editTxt.trim() }),
       })
       const data = await res.json()
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? 'Edit failed.')
+      setNeedsCredits(res.status === 402 && data?.code === 'credits')
+      if (!res.ok || !data?.url) throw new Error(ui(data?.error ?? 'Edit failed.'))
       setItems((xs) => [{ id: (data.id as string | null) ?? null, url: data.url as string, model: 'kontext' }, ...xs])
       setEditIdx(null)
       setEditTxt('')
     } catch (e) {
-      { const m = e instanceof Error ? e.message : 'Edit failed.'; setError(m); if (/not enough credits/i.test(m)) openCreditsWall() }
+      setError(e instanceof Error ? e.message : 'Edit failed.')
     } finally {
       setEditBusy(false)
+      window.dispatchEvent(new Event('creditsChanged'))
     }
   }
 
   async function upscale(idx: number) {
     const item = items[idx]
     if (!item || item.upscaling || item.upscaled) return
+    setNeedsCredits(false)
+    setError(null)
     setItems((xs) => xs.map((x, i) => (i === idx ? { ...x, upscaling: true } : x)))
     try {
       const res = await fetch('/api/images/upscale', {
@@ -409,11 +432,14 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
         body: JSON.stringify({ url: item.url, id: item.id ?? undefined }),
       })
       const data = await res.json()
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? 'Upscale failed.')
+      setNeedsCredits(res.status === 402 && data?.code === 'credits')
+      if (!res.ok || !data?.url) throw new Error(ui(data?.error ?? 'Upscale failed.'))
       setItems((xs) => xs.map((x, i) => (i === idx ? { ...x, upscaled: data.url as string, upscaling: false } : x)))
     } catch (e) {
-      { const m = e instanceof Error ? e.message : 'Upscale failed.'; setError(m); if (/not enough credits/i.test(m)) openCreditsWall() }
+      setError(e instanceof Error ? e.message : 'Upscale failed.')
       setItems((xs) => xs.map((x, i) => (i === idx ? { ...x, upscaling: false } : x)))
+    } finally {
+      window.dispatchEvent(new Event('creditsChanged'))
     }
   }
 
@@ -597,9 +623,6 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
               <p role="alert" style={{ marginTop: 10, padding: '9px 12px', borderRadius: 10, background: 'rgba(255,107,107,.08)', border: '1px solid rgba(255,107,107,.35)', color: 'var(--text)', fontSize: 12.5 }}>
                 ⚠️ {error}
                 {/* KINEO-AUDIT-401-2026-08-18: 401 vira porta, nao beco */}
-                {error.toLowerCase().includes('credits') && (
-                  <> <button type="button" onClick={openCreditsWall} style={{ color: 'var(--indigo)', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}><UiLabel>Add credits →</UiLabel></button></>
-                )}
                 {error.toLowerCase().includes('signed in') && (
                   <> <a href="/login?redirect=/images" style={{ color: 'var(--indigo)', fontWeight: 700 }}><UiLabel>Sign in →</UiLabel></a></>
                 )}
@@ -658,6 +681,7 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
           </div>
 </div>
 )}
+{error && needsCredits && <BuyCreditsLink surface="images_402" fallback={<button type="button" onClick={openCreditsWall} style={{ color: 'var(--accent, #2997ff)', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}><UiLabel>Add credits →</UiLabel></button>} />}
 </div>
 <div className={publicEditor ? 'cx-palco image-stage' : undefined} data-result={!!premiere || undefined}>
       {publicEditor && !premiere && <><header className="cx-palco-caption"><span className="cx-palco-tag">Image example</span><h2 className="cx-palco-nome">{examples[example].title}</h2></header>
@@ -774,7 +798,6 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
 </div>
       {!publicEditor && mostraVitrine && <ProductRow title="Images made by Kineo" items={HOUSE_ROW} />}
       {/* KINEO-IMAGES-TELA-0511 — fora do painel: o painel tem backdrop-filter, que prenderia o popup. */}
-      {showTopup && <TopupOuRecargaModal surface="images_402" onClose={() => setShowTopup(false)} />}
       {showPlans && (
         <OutOfCreditsPlansModal
           product="images"

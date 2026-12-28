@@ -60,6 +60,7 @@ function mundo(opts = {}) {
       return { data: { images: [{ url: 'https://v3.fal.media/files/out.png' }], description: '' } }
     } } },
     crypto: nodeCrypto,
+    '@/lib/credits/mediaRefusal': roda(rd('lib/credits/mediaRefusal.ts')),
     '@/lib/credits/debit': { debitVideoCredits: async (_s, a) => { log.push('debit'); w.debits.push(a); return { data: 100, error: null } } },
     '@/lib/credits/refund': { refundRenderCredits: async (id) => { log.push('refund'); w.refunds.push(id) } },
     '@/lib/imageStore': {

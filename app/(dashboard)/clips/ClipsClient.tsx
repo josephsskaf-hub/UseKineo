@@ -9,13 +9,13 @@
 // quem o interruptor deixa): escolher efeito → subir a foto (o MESMO upload/termo de direitos de sempre) → 1 clique. O
 // navegador manda só { effect, image_url }; o servidor resolve prompt/motor/duração/formato. Clipe de efeito pronto
 // ganha "Turn into a narrated film (60 s)", que passa por POST /api/clips/effect-upsell antes de abrir o Studio.
+import { useCreditReturn } from '@/lib/create/useCreditReturn'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react' // KINEO-CLIP-NA-MOLDURA-1011: + ReactNode
 import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { STUDIO_KIT_CSS } from '@/components/studioKit'
 import { ProductStageStyles, useProductStage } from '@/components/ProductStage' // KINEO-CLIPS-CORES-2026-10-01
-import { TopupOuRecargaModal } from '@/components/billing/BuyCreditsEntry' // KINEO-RECARGA-TELAS-1211 — assinante sem saldo: a barra da recarga
+import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
 import ControlIcon from '@/components/ControlIcon'
-import { outOfCreditsDestination } from '@/lib/credits/outOfCreditsPlans'
 import { clipCopy, type ClipCopyKey } from '@/lib/clips/clipCopy'
 import { clipPhotoProblem, type ClipPhotoProblem } from '@/lib/clips/clipPhotoInput'
 import { pareceRoteiroDeFilme, hrefDoFilmeComTexto, promptDoClipeComEstilo, CLIPE_ROTEIRO_EVENTOS, citaMarcaNoClipe, CLIPE_LOGO_EVENTOS } from '@/lib/clips/clipTextoLongo' // KINEO-CENA-PEDIDO-3010 · KINEO-CLIPE-OU-FILME-3010 · KINEO-CLIPE-LOGO-3010
@@ -285,7 +285,6 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const [balance, setBalance] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [plan, setPlan] = useState('free')
 
   const [engineKey, setEngineKey] = useState<string>('')
   const [seconds, setSeconds] = useState<number>(5)
@@ -293,6 +292,9 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const [prompt, setPrompt] = useState('')
   // URL suggestions belong to the initial field. A later edit or deliberate template choice wins.
   const promptRevision = useRef(0)
+  useCreditReturn(() => prompt, value => {
+    if (!promptRevision.current && typeof value === 'string') { promptRevision.current++; setPrompt(value) }
+  }, !publicEditorGuest)
   const localImage = useRef<File | null>(null)
   const localPreview = useRef<string | null>(null)
   function keepPhoto(file: File) {
@@ -330,7 +332,6 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const [busy, setBusy] = useState(false)
   // upgrade (KINEO-S25-CLIPES-2026-10-06): recusa 402 engine_paid → o link é "ver planos", não "adicionar créditos".
   const [error, setError] = useState<{ text: string; credits: boolean; upgrade?: string | null } | null>(null)
-  const [showTopup, setShowTopup] = useState(false)
   const checkoutNavigation = useRef(false)
   useEffect(() => {
     if (!CHECKOUT_EDITOR_RETURN_1112 || !measurementActor) return
@@ -390,12 +391,17 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       })
       .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false))
-    if (publicEditorGuest || !shouldFetchCreditsForBrowser()) return
-    fetch('/api/credits', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (typeof d?.plan === 'string') setPlan(d.plan) })
-      .catch(() => {})
   }, [])
+  useEffect(() => {
+    if (publicEditorGuest || !shouldFetchCreditsForBrowser()) return
+    const refresh = () => void fetch('/api/credits', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (typeof d?.credits === 'number') setBalance(d.credits) })
+      .catch(() => {})
+    refresh()
+    window.addEventListener('creditsChanged', refresh)
+    return () => window.removeEventListener('creditsChanged', refresh)
+  }, [publicEditorGuest])
   useEffect(() => { load() }, [load])
 
   // Primeiro motor da lista (ou ?engine= vindo do menu) e a primeira duração dele.
@@ -773,10 +779,11 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       } // KINEO-CRIAR-SEM-PAREDE-1511
       if (!res.ok) {
         // KINEO-S25-CLIPES-2026-10-06 — 402 engine_paid (motor só de planos pagos) leva aos planos, não à recarga de créditos.
+        if (data?.code === 'debit_failed') window.dispatchEvent(new Event('creditsChanged'))
         const paidOnly = data?.code === 'engine_paid'
         setError({
-          text: typeof data?.error === 'string' ? data.error : 'Could not start the clip.',
-          credits: !paidOnly && (data?.code === 'credits' || res.status === 402),
+          text: data?.code === 'debit_failed' ? ui('That did not work. Please try again.') : typeof data?.error === 'string' ? data.error : 'Could not start the clip.',
+          credits: !paidOnly && data?.code === 'credits' && res.status === 402,
           upgrade: paidOnly ? (typeof payload.engine === 'string' ? clipPaidUpgradeHref(payload.engine) : '/pricing#plans') : null,
         })
         return
@@ -983,9 +990,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const errorBlock = error && (
     <p role="alert" style={{ marginTop: 10, padding: '9px 12px', borderRadius: 10, background: 'rgba(255,107,107,.08)', border: '1px solid rgba(255,107,107,.35)', color: 'var(--text)', fontSize: 12.5 }}>
       ⚠️ {error.text}{' '}
-      {error.credits && (outOfCreditsDestination(plan) === 'topup'
-        ? <button type="button" onClick={() => setShowTopup(true)} style={{ color: 'var(--indigo)', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{t('addCredits')}</button>
-        : <a href="/pricing" style={{ color: 'var(--indigo)', fontWeight: 700 }}>{t('addCredits')}</a>)}
+      {error.credits && <BuyCreditsLink surface="clips_402" fallback={<a href="/pricing" style={{ color: 'var(--indigo)', fontWeight: 700 }}>{t('seePlans')}</a>} />}
       {/signed in/i.test(error.text) && <a href={cadastroComVolta("/clips")} style={{ color: 'var(--indigo)', fontWeight: 700 }}>{t('signIn')}</a>}
       {error.upgrade && <a href={error.upgrade} style={{ color: 'var(--indigo)', fontWeight: 700 }}>{t('seePlans')}</a>}
     </p>
@@ -1288,7 +1293,6 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
           </div>
         </div>
         </>)}
-        {showTopup && <TopupOuRecargaModal surface="clips_402" onClose={() => setShowTopup(false)} />}
 
         <div className="creation-results" style={{ gridColumn: '1 / -1' }}>
           {loadFailed && (

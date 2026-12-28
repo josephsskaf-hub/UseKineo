@@ -7,18 +7,18 @@ import { KineoBoltText } from '@/components/KineoBolt'
 // motion, get a living 5-10s clip. Kling 2.5 Turbo Pro via the fal queue;
 // costs ANIMATE_COST video_credits (debited upfront, atomic RPC).
 import { UiLabel } from '@/components/InterfaceLanguage'
+import { useCreditReturn } from '@/lib/create/useCreditReturn'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { trackEvent } from '@/lib/analytics'
 // KINEO-STUDIO-KIT-2026-08-17 — Animate veste o design system aprovado do /studio.
 import { STUDIO_KIT_CSS } from '@/components/studioKit'
 // sprint-assinaturas #12 — a parede do "zerou o saldo". Ver lib/animate/paywall.ts.
-import { TopupOuRecargaModal } from '@/components/billing/BuyCreditsEntry' // KINEO-RECARGA-TELAS-1211 — assinante sem saldo: a barra da recarga
+import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
 import { ANIMATE_COST } from '@/lib/animate/cost'
 import {
   ANIMATE_PAYWALL_PRICING_HREF,
   animatePaywallBody,
-  animatePaywallDestination,
   animatePaywallHeadline,
   animatePaywallReason,
   animatePlanRows,
@@ -217,12 +217,9 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
   const [selectedEffect, setSelectedEffect] = useState<PhotoToVideoEffectKey | null>(null)
   const [duration, setDuration] = useState<'5' | '10'>('5')
   const [credits, setCredits] = useState<number | null>(null)
-  // sprint-assinaturas #12 — plano comercial (de /api/credits) decide se a
-  // parede vende recarga (Creator/Studio) ou plano (trial/free/starter);
-  // lastInsufficient marca o 402 para o motivo do evento; clipsThisSession
-  // faz o titulo dizer "the 5 clips you just made are yours" com numero real.
+  const [balanceFailed, setBalanceFailed] = useState(false)
+  const balanceRead = useRef(0)
   const [plan, setPlan] = useState<string>('free')
-  const [showTopup, setShowTopup] = useState(false)
   const [lastInsufficient, setLastInsufficient] = useState(false)
   const [clipsThisSession, setClipsThisSession] = useState(0)
   const paywallTrackedRef = useRef<string | null>(null)
@@ -255,7 +252,9 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
   useEffect(() => {
     cancelledRef.current = false
     if (!isLoggedIn || !userId) return
-    void refreshCredits(false)
+    const sync = () => void refreshCredits(false)
+    window.addEventListener('creditsChanged', sync)
+    sync()
 
     // Survive reload/navigation while the provider is working. This also
     // preserves the same idempotency key after a lost POST response.
@@ -302,11 +301,18 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
       track: (eventName, metadata) => { void trackEvent(eventName, metadata) },
     })
     return () => {
+      window.removeEventListener('creditsChanged', sync)
       cancelledRef.current = true
       if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current)
       if (pollTimerRef.current !== null) window.clearTimeout(pollTimerRef.current)
     }
   }, [isLoggedIn, userId])
+
+  useCreditReturn(() => ({ prompt, remoteImageUrl }), draft => {
+    if (!userId || readStoredSubmission(userId) || typeof draft.prompt !== 'string') return
+    setPrompt(draft.prompt)
+    if (typeof draft.remoteImageUrl === 'string') setRemoteImageUrl(draft.remoteImageUrl)
+  }, isLoggedIn)
 
   const busy = phase === 'uploading' || phase === 'submitting' || phase === 'animating'
   const hasImageSource = !!photoUrl || remoteImageUrl.trim().length > 0
@@ -324,7 +330,6 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
   // pessoa nao consegue seguir: ao entrar ja sem saldo, quando o clipe que
   // acabou de chegar zerou o saldo, e no 402. Um evento por motivo por visita.
   const outOfCredits = isOutOfAnimateCredits(credits, isLoggedIn, busy)
-  const paywallDestination = animatePaywallDestination(plan)
   const paywallReason = animatePaywallReason({ phase, lastInsufficient })
   useEffect(() => {
     if (!outOfCredits) return
@@ -332,32 +337,36 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
     paywallTrackedRef.current = paywallReason
     void trackEvent('animate_paywall_shown', {
       reason: paywallReason,
-      destination: paywallDestination,
       plan,
       credits,
       clips_this_session: clipsThisSession,
     })
-  }, [outOfCredits, paywallReason, paywallDestination, plan, credits, clipsThisSession])
+  }, [outOfCredits, paywallReason, plan, credits, clipsThisSession])
 
-  function handlePaywallCta() {
+  function handlePaywallCta(destination: 'topup' | 'pricing') {
     void trackEvent('animate_paywall_cta', {
       reason: paywallReason,
-      destination: paywallDestination,
+      destination,
       plan,
       credits,
     })
-    if (paywallDestination === 'topup') setShowTopup(true)
-    else window.location.assign(ANIMATE_PAYWALL_PRICING_HREF)
+    if (destination === 'pricing') window.location.assign(ANIMATE_PAYWALL_PRICING_HREF)
   }
 
   async function refreshCredits(announce = true) {
+    if (announce) { window.dispatchEvent(new Event('creditsChanged')); return }
+    const request = ++balanceRead.current
     try {
       const res = await fetch('/api/credits', { cache: 'no-store' })
       const data = await res.json()
-      if (typeof data?.credits === 'number') setCredits(data.credits)
+      if (request !== balanceRead.current) return
+      if (!res.ok || data?.readFailed || data?.migrationNeeded || !Number.isFinite(data?.credits)) throw new Error()
+      setBalanceFailed(false)
+      setCredits(data.credits)
       if (typeof data?.plan === 'string') setPlan(data.plan)
-      if (announce) window.dispatchEvent(new Event('creditsChanged'))
-    } catch {}
+    } catch {
+      if (request === balanceRead.current) { setCredits(null); setBalanceFailed(true) }
+    }
   }
 
   // KINEO-FLUXO-NOVO-2026-09-25 — `force` regrava mesmo abaixo de 2MB: a imagem que vem
@@ -474,13 +483,16 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
       if (res.status === 402) {
         submissionRef.current = null
         clearStoredSubmission(stored.userId)
+        if (!Number.isFinite(data?.balance) || data.balance >= ANIMATE_COST || data.retrySafe === true) {
+          setError(ui('That did not work. Please try again.'))
+          setCredits(null)
+          void refreshCredits(false)
+          setPhase('failed')
+          return
+        }
         setError(typeof data?.error === 'string' ? data.error : 'Not enough credits.')
-        // sprint-assinaturas #12 — o 402 traz o saldo real; a parede abre por
-        // ele (e para Creator/Studio o popup de recarga abre direto, como no
-        // /images e /audio).
         if (typeof data?.balance === 'number') setCredits(data.balance)
         setLastInsufficient(true)
-        if (animatePaywallDestination(plan) === 'topup') setShowTopup(true)
         setPhase('failed')
         return
       }
@@ -603,7 +615,7 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
     // para o usuário; o dinheiro continua sendo decidido pelo provedor, no cron.
     if (Date.now() - pollStartedAtRef.current >= ANIMATE_POLL_DEADLINE_MS) {
       reportAnimateOutcome('client_deadline_exceeded', { request_id: requestId })
-      setError('This animation is taking far longer than usual. If it was charged and never arrived, your credits are returned automatically within the hour — you can safely start another one.')
+      setError(ui('That did not work. Please try again.'))
       setPhase('failed')
       void refreshCredits()
       return
@@ -640,9 +652,9 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
         clearStoredSubmission(userId)
         reportAnimateOutcome('provider_failed', {
           request_id: requestId,
-          credits_refunded: typeof data?.creditsRefunded === 'number' ? data.creditsRefunded : null,
+          credits_refunded: typeof data?.credits_refunded === 'number' ? data.credits_refunded : null,
         })
-        setError(typeof data?.error === 'string' ? data.error : 'Animation failed. Your credits were automatically restored.')
+        setError(data?.credits_refunded > 0 && typeof data?.error === 'string' ? data.error : ui('That did not work. Please try again.'))
         setPhase('failed')
         void refreshCredits()
         return
@@ -760,6 +772,7 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
               <span style={{ color: (credits ?? 0) >= ANIMATE_COST ? '#5cb3ff' : '#f87171', fontWeight: 700 }}>
                 {credits === null ? '—' : credits}<UiLabel> credits
               </UiLabel></span>
+              {balanceFailed && <button type="button" onClick={() => void refreshCredits(false)}>{ui('That did not work. Please try again.')}</button>}
               {!isLoggedIn && (
                 <>
                   {' '}· <Link href={`/login?redirect=${encodeURIComponent(selectedEffect ? `/animate?effect=${selectedEffect}` : '/animate')}`} style={{ color: '#5cb3ff', fontWeight: 700 }}><UiLabel>sign in</UiLabel></Link>
@@ -769,7 +782,6 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
           </section>
           {outOfCredits && phase !== 'done' && (
             <AnimateOutOfCredits
-              destination={paywallDestination}
               credits={credits ?? 0}
               clipsThisSession={clipsThisSession}
               onCta={handlePaywallCta}
@@ -800,7 +812,6 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
               >
                 {outOfCredits ? (
                   <AnimateOutOfCredits
-                    destination={paywallDestination}
                     credits={credits ?? 0}
                     clipsThisSession={clipsThisSession}
                     onCta={handlePaywallCta}
@@ -849,7 +860,6 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
           )}
         </div>
       </div>
-      {showTopup && <TopupOuRecargaModal surface="animate_402" onClose={() => setShowTopup(false)} />}
     </div>
   )
 }
@@ -859,23 +869,21 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
 // embaixo do video (compact) — onde os olhos estao. Copy e numeros vem de
 // lib/animate/paywall.ts (derivados; nunca digitados aqui).
 function AnimateOutOfCredits({
-  destination,
   credits,
   clipsThisSession,
   onCta,
   compact = false,
 }: {
-  destination: 'topup' | 'pricing'
   credits: number
   clipsThisSession: number
-  onCta: () => void
+  onCta: (destination: 'topup' | 'pricing') => void
   compact?: boolean
 }) {
   const rows = animatePlanRows(useRegraDaCompra()) // KINEO-CREDITO-VITRINE-2612
   return (
     <section
       className="card"
-      data-animate-paywall={destination}
+      data-animate-paywall=""
       style={{
         maxWidth: compact ? 280 : undefined,
         width: compact ? '100%' : undefined,
@@ -886,10 +894,10 @@ function AnimateOutOfCredits({
       <p style={{ fontSize: compact ? 13 : 15, fontWeight: 900, color: 'var(--text2, #f5f5f7)', margin: 0 }}>
         {animatePaywallHeadline(clipsThisSession)}
       </p>
-      <p style={{ fontSize: 12, color: 'var(--muted2, #86868b)', margin: '6px 0 12px', lineHeight: 1.5 }}>
-        {animatePaywallBody(destination, credits)}
-      </p>
-      {destination === 'pricing' && (
+      <BuyCreditsLink surface="animate_402" onOpen={() => onCta('topup')} fallback={<>
+        <p style={{ fontSize: 12, color: 'var(--muted2, #86868b)', margin: '6px 0 12px', lineHeight: 1.5 }}>
+          {animatePaywallBody('pricing', credits)}
+        </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
           {rows.map((r) => (
             <div
@@ -910,10 +918,10 @@ function AnimateOutOfCredits({
             </div>
           ))}
         </div>
-      )}
-      <button type="button" onClick={onCta} className="go ok" style={{ width: '100%' }}>
-        <KineoBoltText inheritColor>{destination === 'topup' ? '⚡ Add credits' : '⚡ See plans'}</KineoBoltText>
-      </button>
+        <button type="button" data-credit-plans="" onClick={() => onCta('pricing')} className="go ok" style={{ width: '100%' }}>
+          <KineoBoltText inheritColor>⚡ See plans</KineoBoltText>
+        </button>
+      </>} />
     </section>
   )
 }

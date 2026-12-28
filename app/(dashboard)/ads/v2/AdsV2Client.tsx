@@ -600,13 +600,17 @@ export default function AdsV2Client({ showRecreate = true, showClip = false, mol
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 })
   }
 
-  const refreshBalance = useCallback(async () => {
+  const balanceRead = useRef(0)
+  const refreshBalance = useCallback(async (announce = true) => {
+    const request = ++balanceRead.current
     if (guest) return // KINEO-CARDS-ANTES-DO-LOGIN-0411
     // KINEO-EQUIPE-BUSINESS-2026-10-10 — membro: o saldo que vale é o do DONO (o /api/credits é o da própria conta).
     const r = await api<{ credits?: unknown }>(workspace?.role === 'member' ? '/api/ads/team' : '/api/credits')
+    if (request !== balanceRead.current) return
     if (r.ok && typeof r.data.credits === 'number' && Number.isFinite(r.data.credits)) setBalance(r.data.credits)
+    else setBalance(null)
     // KINEO-ADS-CONSERTOS-TELA-1410 — o contador da barra de cima (TopBar) só relê o saldo com este evento; sem ele ficava parado depois do débito.
-    try { window.dispatchEvent(new Event('creditsChanged')) } catch {}
+    if (announce) window.dispatchEvent(new CustomEvent('creditsChanged', { detail: 'ads' }))
   }, [workspace?.role, guest])
 
   useEffect(() => {
@@ -619,8 +623,13 @@ export default function AdsV2Client({ showRecreate = true, showClip = false, mol
     const onVisible = () => {
       if (document.visibilityState === 'visible') void refreshBalance()
     }
+    const sync = (event: Event) => { if ((event as CustomEvent).detail !== 'ads') void refreshBalance(false) }
+    window.addEventListener('creditsChanged', sync)
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('creditsChanged', sync)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [refreshBalance, guest])
 
   // Start over: a sessão velha é desmontada inteira (key muda) e a nova nasce vazia, sem retomar pedido nenhum — no modo simples.

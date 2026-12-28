@@ -1,8 +1,6 @@
 // KINEO-RECARGA-TELAS-1211 — guardião: nas telas de criação que abriam o pop-up "You're out of credits… Pick a bigger plan" (/images,
 // /audio, /animate, /clips e o fim do filme), o assinante pago vê a barra da recarga; quem não assina vê exatamente o pop-up de antes.
-// Prova: (1) as 5 telas usam TopupOuRecargaModal com a superfície de sempre (e não o pop-up cru); (2) o servidor decide (GET da recarga,
-// "show"); enquanto lê, nada pinta; sem oferta ou leitura que falhou → o CreditsTopupModal de antes; com oferta → a MESMA barra
-// (BuyCreditsModal); (3) depois de pagar, cada tela volta para ela mesma. Rodar: node scripts/test-recarga-telas-1211.mjs
+// Os editores usam a entrada de Film com planos como alternativa. FilmReadyExits conserva a janela automática.
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,10 +10,10 @@ const rd = (p) => readFileSync(resolve(root, p), 'utf8').replace(/\r\n/g, '\n')
 const ENTRY = 'components/billing/BuyCreditsEntry.tsx'
 const LIB = 'lib/billing/recargaAssinante.ts'
 const TELAS = [
-  ['app/(dashboard)/images/ImagesClient.tsx', '<TopupOuRecargaModal surface="images_402" onClose={() => setShowTopup(false)} />'],
-  ['app/(dashboard)/audio/AudioClient.tsx', '<TopupOuRecargaModal surface="audio_402" onClose={() => setShowTopup(false)} />'],
-  ['app/(dashboard)/animate/AnimateClient.tsx', '<TopupOuRecargaModal surface="animate_402" onClose={() => setShowTopup(false)} />'],
-  ['app/(dashboard)/clips/ClipsClient.tsx', '<TopupOuRecargaModal surface="clips_402" onClose={() => setShowTopup(false)} />'],
+  ['app/(dashboard)/images/ImagesClient.tsx', '<BuyCreditsLink surface="images_402" fallback='],
+  ['app/(dashboard)/audio/AudioClient.tsx', '<BuyCreditsLink surface="audio_402" fallback='],
+  ['app/(dashboard)/animate/AnimateClient.tsx', '<BuyCreditsLink surface="animate_402" onOpen='],
+  ['app/(dashboard)/clips/ClipsClient.tsx', '<BuyCreditsLink surface="clips_402" fallback='],
   ['components/FilmReadyExits.tsx', 'createPortal(<TopupOuRecargaModal surface={FILM_READY_TOPUP_SURFACE} onClose={() => setTopupOpen(false)} />, document.body)'],
 ]
 const SRC = Object.fromEntries([ENTRY, LIB, ...TELAS.map(([f]) => f)].map((p) => [p, rd(p)]))
@@ -27,6 +25,7 @@ function battery(src) {
     if (/<CreditsTopupModal\b/u.test(src[f])) p.push(`${f}: ainda abre o pop-up cru (assinante não veria a barra)`)
   }
   const e = src[ENTRY]
+  if (!e.includes('offer === null ? fallback ?? null : null') || !e.includes('<BuyCreditsModal offer={offer} surface={surface}')) p.push('entrada sem alternativa ou sem a janela do Film')
   const i = e.indexOf('export function TopupOuRecargaModal(')
   const f = i < 0 ? '' : e.slice(i, e.indexOf('\n}\n', i))
   if (!f) return [...p, 'a peça TopupOuRecargaModal sumiu']
@@ -50,7 +49,7 @@ const muta = (rel, from, to) => {
   return { ...SRC, [rel]: SRC[rel].replace(from, to) }
 }
 const MUTANTES = [
-  ['images volta ao pop-up cru', muta('app/(dashboard)/images/ImagesClient.tsx', '<TopupOuRecargaModal surface="images_402"', '<CreditsTopupModal surface="images_402"')],
+  ['images volta ao pop-up cru', muta('app/(dashboard)/images/ImagesClient.tsx', '<BuyCreditsLink surface="images_402"', '<CreditsTopupModal surface="images_402"')],
   ['fim do filme volta ao pop-up cru', muta('components/FilmReadyExits.tsx', 'createPortal(<TopupOuRecargaModal surface={FILM_READY_TOPUP_SURFACE}', 'createPortal(<CreditsTopupModal surface={FILM_READY_TOPUP_SURFACE}')],
   ['barra para todos', muta(ENTRY, "setEstado(o && o.show === true && typeof o.go === 'string'", "setEstado(o && typeof o.go === 'string'")],
   ['falha vira barra', muta(ENTRY, ".catch(() => { if (alive) setEstado('nada') })", '.catch(() => {})')],
