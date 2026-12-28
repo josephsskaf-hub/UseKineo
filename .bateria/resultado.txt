@@ -1,0 +1,272 @@
+execucao 52376005337 · tipos success · montagem success
+
+## RESUMO
+total 551 · verdes 351 · novos 4 · vermelhos nos dois 196 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-camera-no-deslocamento-2511.mjs
+test-roteiro-colado-narracao-2812.mjs
+test-sem-rosto-2011.mjs
+test-marca-fora-da-cena-iguais-2812.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-juiz-ficha-2710.mjs
+test-k4-gratis-20s-1711.mjs
+test-kit-bf-contract-2810.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-leva-rebase-2610.mjs
+test-meta95-personagem-2010.mjs
+test-oferta-3h-0411.mjs
+test-recreate-trava-1011.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-2026-09-29.mjs
+test-serie-auto-etapa1-0111.mts
+test-verbatim-scene-plan.mjs
+test-anual-2mes-2026-10-08.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-contador-voz-2026-09-28.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-decisoes-preco-3110.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-emails-regiao-1310.mjs
+test-home-clips-first-2026-10-05.mjs
+test-juiz-plano-0111.mts
+test-k4-pago-silencio-0211.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-precos-clipes-kling25-1610.mjs
+test-remix-paginas-3110.mjs
+test-voz-conferida-2212.mts
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-clique-perdido.mjs
+test-cena-com-acao-1112.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-juiz-still-1410.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-moderacao-1410.mjs
+test-pais-sem-gratis-1310.mjs
+test-personagens-falam-tela-2511.mjs
+test-regiao-filme-199-1011.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-na-moldura-1011.mjs
+test-cena-negacao-1510.mjs
+test-fala-para-cliente-2611.mjs
+test-fala-no-ensaio-2611.mjs
+test-filme15-rosto-2610.mjs
+test-h3-palavras-2026-09-15.mjs
+test-h3-turbo-0511.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-events-identity-stamp.mjs
+test-k4-narracao-cabe-0111.mts
+test-kit-bf-venda-2010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-recusa-botao-3110.mjs
+test-romance-adulto-1310.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-varredura-limites-2026-09-23.mjs
+test-versao-60s-1310.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-caixa-nova-1511.mjs
+test-escritor-monumento-1310.mjs
+test-enche-silencio-2026-09-13.mjs
+test-filme15-elenco-2610.mjs
+test-black-friday-2026.mts
+test-alvo-fantasma-2026-08-31.mjs
+test-idiomas-15-2026-09-17.mjs
+test-h3-letreiro-0611.mjs
+test-ads-fiel-1510.mjs
+test-afiliado-por-post-1610.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leitor-seguro-1411.mjs
+test-llm-fallback-2026-09-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-parceiro-eyebible-1410.mjs
+test-planos-botao-no-topo-0712.mjs
+test-revisor-d-1411.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-desligado-1711.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-bebe-que-fala-2010.mjs
+test-clipes-2026-09-29.mjs
+test-gemini-ref-natural-3011.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-ads-escolha-publico-2410.mjs
+test-afiliado-destino-1610.mjs
+test-close-real-1910.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-regiao-paga-1011.mjs
+test-reserva-com-imagem-2011.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-sai-1111.mjs
+test-trilha-15s-1610.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-ficha-sem-nome-2511.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-ano-inventado-0211.mts
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-ads-lote-1310.mjs
+test-k4-despacho-0211.mts
+test-k4-sujeito-final-0111.mts
+test-monumento-real-1310.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-qualidade-camadas-2910.mjs
+test-recreate-fila-revisao-1411.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-desenho-som-2110.mjs
+test-gemini-15s-publico-0212.mjs
+test-ancora-legenda-1410.mjs
+test-botao-35s-0411.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-atores-ia-1310.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-brasil-volta-2026-10-03.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-meta95-assunto-1910.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-reserva-h3-0611.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-tomada-do-motor-2511.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-contrato-classicos-1410.mjs
+test-filme15-fiel-2610.mjs
+test-desenho-leo-0111.mts
+test-abrir-35s-gemini-pagante-0612.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-parede-2026-10-06.mjs
+test-ataque-checkout-3011.mts
+test-juiz-estados-3010.mjs
+test-kids-venda-2010.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-ideia-1910.mjs
+test-motores-d1-2026-09-01.mjs
+test-narracao-degrau.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-script-preflight.mjs
+test-tela-nova-1011.mjs
+test-veo-planos-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-filme-rapido-1710.mjs
+test-fim-inteiro-1112.mjs
+test-checkout-clareza-1610.mjs
+test-clipes-tres-2026-10-06.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-folha-pagante-0311.mjs
+test-em-alta-2610.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-escrita-em-objeto-1112.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-servidor-2026-09-25.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-saem-0511.mjs
+test-pais-na-visita-0312.mjs
+test-plano-sem-lugar-2511.mjs
+test-protagonista-seedance-0111.mts
+test-repeticao-free15-1011.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-velocidade-3011.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-banco-prova-2710.mjs
+test-h3max-motor-2026-10-13.mjs
+test-despacho-vazio-2026-09-04.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-plano-sem-lugar-2511.mjs
+   AssertionError [ERR_ASSERTION]: as chamadas ao descritor = a main (a chave não passa por elas)
+
+## AUSENTES
+nenhum
+
+## test-camera-no-deslocamento-2511.mjs
+1911 ? topicoDoDescritorA2(body.original_idea, prompt) : topicoComoDado(prompt), classicVisualPolicy, undefined, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, kling4DescritorForte1911 ? MODELO_DO_DESCRITOR_FORTE : undefined, (u) => { usosDoDescritorA2.push(u) })","        cobertura = await describeScenesCovered(scenes.length, async (numeros) => await generateCinematicDescriptions(numeros.map((n) => scenes[n]), prompt, classicVisualPolicy, numeros.length === scenes.length ? undefined : { numeros: numeros.map((n) => n + 1), total: scenes.length }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, kling4TrialCandidate && scenes.length === 3)) // ≤ 12 cenas: sem `lote` — mensagens byte-idênticas às de hoje // KINEO-DESENHO-LEO-0111 — desenho: a regra do protagonista no descritor // KINEO-K4-SUJEITO-0111 v7 — a regra do sujeito só com as 3 cenas que o Kling 4 grátis aceita (com outra contagem o filme já cai no Seedance: fallback_plan_unavailable)","        const pedir = async (alvo: number[], nota: string) => { const novas = descricoesPorSecao(await prazo(generateCinematicDescriptions(secoesParaODescritor(alvo.map((j) => secoes[j])), `${kling4DescritorForte1911 ? topicoDoDescritorA2(body.original_idea, prompt) : topicoComoDado(prompt)}${nota ? `\\\\n\\\\n${nota}` : \'\'}`, classicVisualPolicy, { numeros: alvo.map((j) => j + 1), total: n }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, kling4DescritorForte1911 ? MODELO_DO_DESCRITOR_FORTE : undefined, (u) => { usosDoDescritorA2.push(u) })), alvo.length); alvo.forEach((j, k) => { if (novas[k]) d[j] = novas[k] }) }","          const novas = descricoesPorSecao(await generateCinematicDescriptions(secoesParaODescritor(alvo.map((j) => secoes[j])), `${topicoDoDescritorA2(body.original_idea, prompt)}\\\\n\\\\n${nota}`, classicVisualPolicy, { numeros: alvo.map((j) => j + 1), total: secoes.length }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, MODELO_DO_DESCRITOR_FORTE, (u) => { usosDoDescritorA2.push(u) }), alvo.length)","      const novas = descricoesPorSecao(await prazo1911.corrida(generateCinematicDescriptions(secoesParaODescritor(alvo.map((j) => parsedScript.segments[j])), `${topicoDoDescritorA2(body.original_idea, prompt)}\\\\n\\\\n${nota}`, classicVisualPolicy, { numeros: alvo.map((j) => j + 1), total: parsedScript.segments.length }, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, MODELO_DO_DESCRITOR_FORTE, (u) => { usosDoDescritorA2.push(u) }), A1A2_REESCRITA_MS), alvo.length) // [revisor 19/11, condição 1] a reescrita tem prazo (40 s, dentro do teto somado)"]',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-roteiro-colado-narracao-2812.mjs
+<--- Last few GCs --->
+
+[28862:0xe47f000]    32486 ms: Mark-Compact (reduce) 3599.5 (3829.9) -> 3598.2 (3761.7) MB, pooled: 0 MB, 1708.58 / 0.00 ms  (average mu = 0.073, current mu = 0.000) last resort; GC in old space requested
+[28862:0xe47f000]    34219 ms: Mark-Compact (reduce) 3598.2 (3761.7) -> 3597.6 (3756.2) MB, pooled: 0 MB, 1732.48 / 0.00 ms  (average mu = 0.037, current mu = 0.000) last resort; GC in old space requested
+
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x93a9b0  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 2: 0x75e586 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 3: 0xc9b860  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 4: 0xc9b94f  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 5: 0xf3fb65  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 6: 0xf3fb92  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 7: 0xf3fe82  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 8: 0xf5037a  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 9: 0xf54720  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+10: 0x19f3411  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+
+## test-sem-rosto-2011.mjs
+FAIL test-sem-rosto-2011:
+  W5 só 3 pontos gravam a descrição na seção: os 2 acima e o eco do ensaio, que lê as de completarDescricoes1911 (já trocadas)
+
+## test-marca-fora-da-cena-iguais-2812.mjs
+<--- Last few GCs --->
+
+[54657:0x1a92b000]    37315 ms: Mark-Compact (reduce) 3594.7 (3822.4) -> 3593.4 (3753.9) MB, pooled: 0 MB, 2117.93 / 0.00 ms  (average mu = 0.067, current mu = 0.000) last resort; GC in old space requested
+[54657:0x1a92b000]    39469 ms: Mark-Compact (reduce) 3593.4 (3753.9) -> 3592.8 (3749.1) MB, pooled: 0 MB, 2153.93 / 0.00 ms  (average mu = 0.034, current mu = 0.000) last resort; GC in old space requested
+
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x93a9b0  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 2: 0x75e586 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 3: 0xc9b860  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 4: 0xc9b94f  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 5: 0xf3fb65  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 6: 0xf3fb92  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 7: 0xf3fe82  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 8: 0xf5037a  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 9: 0xf54720  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+10: 0x19f3411  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
