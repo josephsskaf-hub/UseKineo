@@ -34,6 +34,13 @@ ru|Он забил два гола в последнюю минуту.
 ru|Девушка забила два гола.
 ru|Женщина спасла команду от гола.
 uk|Дівчина не забила жодного гола.
+ru|После гола люди на трибунах вскочили.
+ru|До первого гола девушка нервничала.
+ru|Без гола женщина не уйдёт с поля.
+uk|Після гола дівчина обійняла тренера.
+uk|Люди чекали довго, гола не було.
+uk|Після другого гола люди співали.
+uk|Вона забила гола, і люди закричали.
 ru|Ангола впервые вышла в финал.
 ru|Учитель объяснил форму глагола.
 ru|Голые деревья стояли вдоль дороги.
@@ -459,6 +466,7 @@ suite()
 // ═══ contraprovas ═══
 const muda = (arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return [de, { [arq]: t.replace(de, () => para) }] }
 const MUTANTES = [
+  muda(PORTA, 'nearPerson(NOT_A_GOAL + ', 'nearPerson('),
   muda(PORTA, "const word = by ? WORD_IN.get(by)?.exec(first![0]) : null", 'const word = null as RegExpExecArray | null'), muda(PORTA, "wordFirst ? '' : ", ''),
   muda(PORTA, '  ...NEAR_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !otherLanguage(sentence)', ''), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 0'), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 1'), muda(PORTA, '/^N/.test(name) || creature', 'true'), muda(PORTA, '/^N/.test(name) || creature', 'creature'), muda(PORTA, ' && !PERSON_NEXT.test(sentence.slice(at + name.length))', ''), muda(PORTA, 'WHOLLY_BEFORE.test(before) || ', ''), muda(PORTA, String.raw`const gap = '(?:[ \\t\\u00a0]+|-)'`, String.raw`const gap = '[ \\t\\u00a0-]+'`),
  
