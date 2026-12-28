@@ -16,6 +16,7 @@ import { productForSeries, type EpisodeSettings } from '@/lib/growth/episodeGuid
 import { EPISODIO_ESCRITO_EVENT, lerGravado, memoriaAindaVale } from '@/lib/nextEpisodeMemoria'
 import { temporadaGravada } from '@/lib/temporadaServer'
 import { creditCostForDuration, normalizeQuality } from '@/lib/credits/engineCost'
+import { duracaoDoStudio, motorDoStudio } from '@/lib/proximoEpisodioLink'
 import { regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { ofertaDaRevelacao } from '@/lib/growth/ofertaDaRevelacao0912'
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
@@ -211,8 +212,9 @@ export async function loadLibraryCinemaData(
   let estimatedCost: number | null = null
   try {
     const quality = normalizeQuality(latest.quality_mode)
-    const secs = duration && duration > 0 ? duration : 15
-    estimatedCost = creditCostForDuration(quality, treatAsPaid, secs, await regraParaMostrar(supabase, userId)) // KINEO-CREDITO-POR-SEGUNDO-2612
+    // O cartão abre a duração do botão do Studio, que pode diferir da duração medida.
+    const secs = duracaoDoStudio(previousMode ?? motorDoStudio(latest.quality_mode), duration)
+    if (secs !== null) estimatedCost = creditCostForDuration(quality, treatAsPaid, Number(secs), await regraParaMostrar(supabase, userId)) // KINEO-CREDITO-POR-SEGUNDO-2612
   } catch {
     estimatedCost = null
   }

@@ -71,7 +71,8 @@ check('(2d) nenhum selo recommended/MOST POPULAR dentro do bloco', !/MOST POPULA
 check('(2e) o preço do Starter vem de formatCheckoutMoney/getTierPrice, nunca literal',
   /formatCheckoutMoney\(currency, getTierPrice\('starter', currency, region\)\)/.test(bloco) && !/\$\d/.test(bloco))
 check('(2f) a frase "+ N more like it" usa filmsCoveredByTier(\'starter\', …)',
-  /filmsCoveredByTier\('starter', purchaseFit\.requiredCredits\)/.test(GC) && /wallV1FilmsLine\(wallV1StarterFilms\)/.test(bloco))
+  GC_CODIGO.includes('const custoNoPlano = purchaseFit?.naCompra?.requiredCredits ?? purchaseFit?.requiredCredits') &&
+  /filmsCoveredByTier\('starter', custoNoPlano, regraDaCompra\)/.test(GC_CODIGO) && /wallV1StarterFilms > 0 && wallV1FilmsLine\(wallV1StarterFilms\)/.test(bloco))
 check('(2g) o título são as palavras do prompt (wallV1Title) e o gap nomeia o motor (wallV1GapLine)',
   /wallV1Title\(wallV1\.prompt\)/.test(bloco) && /wallV1GapLine\(\{ engineLabel: wallV1\.engineLabel/.test(bloco))
 check('(2h) a linha do roteiro guardado está no bloco', GC.includes('{WALL_V1_SAVED_LINE}') && /Your script is saved for 45 minutes; after paying, 1 click\./.test(WALL))
