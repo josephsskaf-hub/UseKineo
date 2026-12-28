@@ -78,7 +78,7 @@ export function planoSoDeCoisa2512(visual: string, fala = '', marcas: readonly s
 /** As marcações de cada cena. Sem casar parte com cena, todas valem para todas: na dúvida, ninguém é apagado. */
 export function marcasPorCena2512(partes: ReadonlyArray<{ voiceover: string; pexelsQuery: string }>, falas: readonly string[]): string[][] {
   const grupos = secoesDasCenas(partes, falas), todas = partes.map((p) => p.pexelsQuery ?? '')
-  return falas.map((_, i) => grupos?.[i]?.map((k) => todas[k]) ?? todas)
+  return falas.map((_, i) => (grupos?.[i]?.map((k) => todas[k]) ?? todas).filter((m) => m.trim())) // ROTEIRO-COLADO-2812 — a parte sem etiqueta não diz nada sobre quem aparece
 }
 
 /** Os planos do filme sem elenco lido. `semConvite` e `semGente` = nº das cenas, para medir. Nunca mexe no array recebido. */

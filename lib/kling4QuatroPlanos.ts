@@ -205,6 +205,12 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
   }
   const acao = opcoes.objetoConcreto && norm(secao.pexelsQuery) ? `Main subject of this shot: ${pista(secao)}, shown in motion.` : `Shot focus: ${pista(secao)}. This shot shows only this moment: ${fala}.`
   const molde = opcoes.objetoConcreto === true && !!norm(secao.pexelsQuery)
+  // ROTEIRO-COLADO-2812 — a parte de um roteiro colado não tem etiqueta: a ação que o escritor já escreveu para ela é a ação do plano, com a mesma ficha, luz, época, lugar e proteção
+  const daParte = norm(secao.pexelsQuery) ? '' : norm(secao.acaoPronta)
+  if (daParte.length >= 12) for (const q of [quem, quemSemEstilo(quem)]) {
+    const montar = (a: string) => norm(`${meio} ${luz} ${periodo} ${origem} ${q} ${lugar} ${a}${epoca ? ` The scene is a ${epoca}.` : ''}${cauda}`), c = cortaInteiro(daParte, PLANO_DA_FALA_TETO - cp1911(montar('')) - 2, true)
+    if (c) return montar(fecha(c))
+  }
   if (molde && METADE_COM_ACAO_DA_CENA_0412) { // KINEO-METADE-COM-ACAO-DA-CENA-0412 (N4-a) — ver o cabeçalho de acaoDaMetade0412
     const lugarN4 = lugar || (/Place: [^.]+\./u.exec(p)?.[0] ?? '')
     // com a ação da cena, só o lugar da própria metade: a ação já diz onde (no 007f5539 "Place: a gym." brigava com "A dimly lit bedroom")
