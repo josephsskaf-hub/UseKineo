@@ -43,6 +43,7 @@ function mundo(src, roteiro, o = {}) {
       if (id === '@/lib/openai') return { openai: { moderations: { create: async (body) => { if (o.atrasoMs) await new Promise((r) => setTimeout(r, o.atrasoMs)); s.chamadas.push(body.input); const passo = roteiro[Math.min(s.chamadas.length - 1, roteiro.length - 1)]; if (passo instanceof Error) throw passo; return { results: [passo] } } } } }
       if (id === '@/lib/serverEvents') return { writeServerEvent: async (e) => { s.eventos.push(e); return true } }
       if (id.startsWith('.')) return load(path.posix.join(path.posix.dirname(rel), id) + '.ts')
+      if (id === '@/lib/contentPolicy/sexualContent') return { nonSexualObjects: (t) => t }
       throw new Error('import inesperado: ' + id)
     }, mod, mod.exports, { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://cqqukkvjjrguayiyjvhh.supabase.co' } }, fetchFalso, Buffer, AbortSignal, { error() {}, warn() {}, log() {} })
     return mod.exports

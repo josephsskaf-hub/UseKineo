@@ -55,7 +55,7 @@ const SALDO = read('lib/growth/duracaoPeloSaldo.ts')
 function loadPuro(src, extra = {}) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const mod = { exports: {} }
-  const req = (p) => { if (p in extra) return extra[p]; throw new Error('import inesperado: ' + p) }
+  const req = (p) => { if (p in extra) return extra[p]; if (p === '@/lib/contentPolicy/sexualContent') return { nonSexualObjects: (t) => t }; throw new Error('import inesperado: ' + p) }
   new Function('module', 'exports', 'require', js)(mod, mod.exports, req)
   return mod.exports
 }

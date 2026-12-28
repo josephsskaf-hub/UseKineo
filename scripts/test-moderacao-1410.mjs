@@ -33,7 +33,7 @@ function roda(p, mocks = {}, env = {}) {
   vm.runInNewContext(transpila(p), {
     module: mod, exports: mod.exports, console: { log() {}, warn() {}, error() {} }, Number, String, RegExp, Object, Array, Math, JSON, Error, Promise, Map, Set,
     process: { env },
-    require: (s) => { if (s in mocks) return mocks[s]; throw new Error('import inesperado em ' + p + ': ' + s) },
+    require: (s) => { if (s in mocks) return mocks[s]; if (s === '@/lib/contentPolicy/sexualContent') return { nonSexualObjects: (t) => t }; throw new Error('import inesperado em ' + p + ': ' + s) },
   })
   return mod.exports
 }
