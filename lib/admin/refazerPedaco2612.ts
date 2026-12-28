@@ -4,6 +4,10 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { trocarClipe } from '@/lib/freeRedo/core'
 import { fonteSemMarca } from '@/lib/copiaLimpa0712'
+import { semGancho1Q } from '@/lib/hookFirstFrame'
+
+/** A montagem que vai para a pessoa: sem a plaqueta e sem o título do começo, que só os filmes da casa têm. */
+const comoODoCliente = (source: Record<string, unknown>): Record<string, unknown> => { const s = { ...(fonteSemMarca(source)?.source ?? source) }; semGancho1Q(s); return s }
 
 export const MODELOS_DO_PEDACO_2612: ReadonlySet<string> = new Set(['google/gemini-omni-flash/v1.2/text-to-video', 'google/gemini-omni-flash/v1.2/image-to-video', 'google/gemini-omni-flash/v1.2/reference-to-video'])
 export const AJUSTE_MAX_2612 = 700, PROMPT_MAX_2612 = 6000
@@ -22,7 +26,7 @@ export function pedidoDoPedaco2612(entrada: unknown, ajuste: unknown): { input: 
 export function montagemDoPedaco2612(source: Record<string, unknown>, antigo: string, novo: string): { source: Record<string, unknown> } | { recusa: string } {
   const r = trocarClipe(source, antigo, novo)
   if (!r.trocados) return { recusa: 'clipe_nao_esta_na_montagem' }
-  return { source: fonteSemMarca(r.source)?.source ?? r.source }
+  return { source: comoODoCliente(r.source) }
 }
 
 /** Só clipe que o próprio motor devolveu. */
@@ -38,7 +42,7 @@ export function emendarPedaco2612(source: Record<string, unknown>, antigo: strin
   if (!(v > 0 && desde >= 0 && antes > 1 && antes < dura - 1 && Math.abs(desde - ate) < 1 && v2 >= 0.5 && v2 <= 2 && Math.abs(v2 / v - 1) < 0.2)) return { recusa: 'corte_invalido' }
   const zoom = (a: number, b: number) => (Array.isArray(e.animations) ? (e.animations as Record<string, unknown>[]).map((z) => { const de = parseFloat(String(z.start_scale)), para = parseFloat(String(z.end_scale)); return Number.isFinite(de) && Number.isFinite(para) ? { ...z, start_scale: `${mil(de + (para - de) * a)}%`, end_scale: `${mil(de + (para - de) * b)}%` } : z }) : e.animations)
   els.splice(onde[0], 1, { ...e, source: comeco, duration: mil(antes), animations: zoom(0, antes / dura) }, { ...e, source: resto, time: mil(Number(e.time) + antes), duration: mil(dura - antes), trim_start: desde, speed: pct(v2), animations: zoom(antes / dura, 1) })
-  return { source: fonteSemMarca(copia)?.source ?? copia }
+  return { source: comoODoCliente(copia) }
 }
 
 /** A anotação da remontagem tem o mesmo id para o mesmo pedaço comprado: duas perguntas ao mesmo tempo, ou uma resposta que se perdeu, nunca mandam montar duas vezes. */
