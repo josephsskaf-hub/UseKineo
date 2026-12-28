@@ -9,7 +9,7 @@ export const MESMA_IDEIA_AVISO = 'This film is already being made. It will be in
 const PREFIXO = 'kineo:idea-in-progress:1:'
 /** O mesmo prazo de FILME_EM_CURSO_PRAZO_MS: um pedido mais velho que isso não está mais sendo feito. */
 const VALE_MS = 30 * 60_000
-/** A marca nasce quando a ideia segue para o roteiro, e a pessoa ainda pode demorar lendo o plano. */
+/** A marca vale mais que o filme demora: quem diz que ele ainda está sendo feito é o servidor. */
 const MARCA_VALE_MS = 60 * 60_000
 
 type Gaveta = Pick<Storage, 'getItem' | 'setItem'>
@@ -25,7 +25,7 @@ export function marcaDaIdeia(texto: string): string {
   return `${t.length}:${(4294967296 * (2097151 & b) + (a >>> 0)).toString(36)}`
 }
 
-/** Chamado quando a ideia segue para virar filme. */
+/** Chamado quando o filme desta ideia é pedido ao servidor. */
 export function guardarIdeiaDoFilme(dono: string | null | undefined, texto: string, agora: number, gaveta: Gaveta | null = daqui()): void {
   if (!dono || !texto.trim() || !gaveta) return
   try { gaveta.setItem(PREFIXO + dono, JSON.stringify({ m: marcaDaIdeia(texto), em: agora })) } catch { /* sem onde guardar: vale a pergunta ao servidor */ }

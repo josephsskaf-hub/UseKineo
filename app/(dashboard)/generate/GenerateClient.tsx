@@ -10259,8 +10259,7 @@ export default function GenerateClient({
           void trackEvent(SEGUNDA_IDEIA_EVENTO, { same_idea: false, to: 'plans', credits, mode, engine: aiEngine, duration })
           void trackEvent('wall_before_script', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration, film_in_progress: true })
           ideiaNovaNaEsperaRef.current = true
-          consumirAutoanalyze(key)
-          openOutOfCreditsModal()
+          openOutOfCreditsModal() // gasta o gatilho deste texto antes de abrir
           ideiaNovaNaEsperaRef.current = false
           return
         }
@@ -10277,7 +10276,6 @@ export default function GenerateClient({
       return
     }
     consumirAutoanalyze(key) // KINEO-STUDIO-FANTASMA-1510 (era: autoAnalyzeKeyRef.current = key) — consumido UMA vez: chave, marca da aba e URL
-    if (SEGUNDA_IDEIA_2812 === 'public') guardarIdeiaDoFilme(currentUserIdRef.current ?? initialUserId, key, Date.now()) // SEGUNDA-IDEIA-2812
     if (process.env.NODE_ENV === 'development') console.log(`[ux1] autoanalyze-effect -> handleAnalyze() key="${key.slice(0,40)}" phase=${phase} @${Date.now()}`)
     // Revisão da E2b (achado 5): a 15 s no Seedance, roteiro pronto longo demais (Viral Now, ~110 palavras) iria sem
     // estruturar e a guarda do cinematic recusaria (422) — vira o teaser de 15 s em modo IA, a régua do filme curto.
