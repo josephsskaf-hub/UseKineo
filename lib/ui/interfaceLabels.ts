@@ -1,5 +1,6 @@
 /** Reviewed UI labels. Product names and user-created content are not translated. */
 export const INTERFACE_ES: Record<string, string> = {
+  'We could not reach Kineo. Your film may be ready in your Library.': 'No pudimos conectar con Kineo. Tu película podría estar lista en tu Biblioteca.',
   'Videos for businesses': 'Vídeos para empresas',
   // KINEO-NAV-4-ITENS-2026-09-25 — rótulos do menu de 4 itens (decisão do fundador 24/09).
   'Create video': 'Crear vídeo',

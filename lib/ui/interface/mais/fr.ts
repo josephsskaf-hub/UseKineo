@@ -1,5 +1,6 @@
 // O que falta em interface/fr.ts: planos, rodapé e home, em francês. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'We could not reach Kineo. Your film may be ready in your Library.': 'Impossible de joindre Kineo. Votre film est peut-être prêt dans votre bibliothèque.',
   'Annual': 'Annuel',
   'We could not read your account just now. Nothing was charged. Please try again.': 'Impossible de consulter votre compte pour le moment. Aucun montant n’a été débité. Veuillez réessayer.',
   'That did not work. Please try again.': 'Cela n’a pas fonctionné. Veuillez réessayer.',

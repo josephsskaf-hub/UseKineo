@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
-import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH } from '@/lib/composeClaim'
-import { CINEMATIC_CLAIM_EVENT, CINEMATIC_CLAIM_PATH } from '@/lib/cinematic/claim'
+import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH, composeClaimId, validComposeGenerationId, verifyComposeClaim } from '@/lib/composeClaim'
+import { CINEMATIC_CLAIM_EVENT, CINEMATIC_CLAIM_PATH, loadVerifiedCinematicClaim, CINEMATIC_DELIVERABLE_REFUND_REASONS } from '@/lib/cinematic/claim'
 import { readVerifiedQualityRejection } from '@/lib/cinematic/qualityRejection'
 import { readVerifiedSceneRetryHold } from '@/lib/cinematic/sceneRetry'
 import { activeRenderDuration } from '@/lib/standardDurations'
@@ -88,7 +88,7 @@ function seriesSeedFrom(title: unknown, topic: unknown): string | null {
   return fromTopic
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const supabase = createServerSupabase()
     const {
@@ -107,6 +107,35 @@ export async function GET() {
     const admin = createAdminClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
+
+    // A aba pode voltar horas depois. Nunca substituir o pedido dela pelo último filme da conta.
+    const busca = req?.url ? new URL(req.url).searchParams : null
+    if (busca?.has('generationId') || busca?.has('renderId')) {
+      const generationId = busca.get('generationId'), userId = user.id
+      let renderId = busca.get('renderId')
+      const incerto = () => NextResponse.json({ state: 'none', degraded: true })
+      if (generationId !== null) {
+        if (!validComposeGenerationId(generationId) || renderId !== null) return incerto()
+        const claimId = composeClaimId(userId, generationId)
+        const { data, error } = await admin.from('events').select('metadata').eq('id', claimId).eq('user_id', userId)
+          .eq('name', COMPOSE_CLAIM_EVENT).eq('path', COMPOSE_CLAIM_PATH).eq('session_id', generationId).maybeSingle()
+        const m = data?.metadata
+        if (error || (m && (m.generation_id !== generationId || !verifyComposeClaim(serviceKey, { claimId, userId, generationId,
+          status: m.status, renderId: m.render_id, quality: m.quality, cost: m.cost }, m.authority)))) return incerto()
+        if (m?.status !== 'done') {
+          const birth = await loadVerifiedCinematicClaim({ db: admin, secret: serviceKey, userId, generationId })
+          if (!birth.ok || !birth.claim) return incerto()
+          if (birth.claim.status !== 'released') return NextResponse.json({ generation_id: generationId, state: 'rendering' })
+          const refunded = birth.claim.creditCost > 0 && CINEMATIC_DELIVERABLE_REFUND_REASONS.has(birth.claim.resolutionReason)
+          return NextResponse.json({ generation_id: generationId, refunded, error: refunded ? 'This cinematic generation was closed and its credits were refunded.' : undefined, state: 'failed' })
+        }
+        renderId = m.render_id
+      }
+      if (!renderId || renderId.length > 200) return incerto()
+      const { data, error } = await admin.from('videos').select('id, video_url').eq('user_id', userId).eq('render_id', renderId).eq('status', 'completed').maybeSingle()
+      return error ? incerto() : NextResponse.json({ generation_id: generationId, render_id: renderId,
+        state: data?.video_url ? 'completed' : 'none', video_id: data?.id != null ? String(data.id) : null, video_url: data?.video_url })
+    }
 
     const since = new Date(Date.now() - ACTIVE_WINDOW_MS).toISOString()
 

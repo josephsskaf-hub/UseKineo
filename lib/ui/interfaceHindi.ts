@@ -2,6 +2,7 @@
  * Unknown copy explicitly falls back to English; country never selects this locale.
  */
 export const INTERFACE_HI: Record<string, string> = {
+  'We could not reach Kineo. Your film may be ready in your Library.': 'Kineo से संपर्क नहीं हो सका। आपकी फ़िल्म शायद आपकी लाइब्रेरी में तैयार है।',
   'Annual': 'वार्षिक',
   'We could not read your account just now. Nothing was charged. Please try again.': 'अभी आपके खाते की जानकारी नहीं मिल सकी। कोई शुल्क नहीं लिया गया। फिर से कोशिश करें।',
   'That did not work. Please try again.': 'ऐसा नहीं हो सका। फिर से कोशिश करें।',
