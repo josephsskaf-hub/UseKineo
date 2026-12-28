@@ -2,7 +2,7 @@
 // o nome no "Setting:" passava, e o que o supervisor copiava de uma cena para outra também. O nome seguia para a foto, para o motor e para o filme reserva.
 // Agora há uma porta só, no fim, depois do supervisor e antes da foto: ela lê o texto inteiro de cada cena e de cada parte que não é o do escritor de sempre. A cena com nome de terceiro volta ao texto de sempre, e só ela; a
 // parte que vai direto a um plano perde a frase do nome. O nome conta na cena em que está: "Apple" numa não libera nem condena outra. Fruta, rio e cidade não são marca. Falhou ou demorou: o texto fica como estava.
-import { perguntaSemantica } from '@/lib/cinematic/sujeitoObrigatorio'
+import { MODELO_SEMANTICO_0111, perguntaSemantica } from '@/lib/cinematic/sujeitoObrigatorio'
 
 export type ModoMarcaForaDaCena2812 = 'off' | 'public'
 /** 'off' = as cenas de antes, byte a byte. */
@@ -46,7 +46,7 @@ const perguntar = async (textos: readonly string[], pedido: string | null | unde
     system: PERGUNTA, user: `${pedido ? `REQUEST: <<<${String(pedido).slice(0, 1500)}>>>\n\n` : ''}${textos.map((t, i) => `SHOT ${i + 1}: ${t}`).join('\n')}`, nome: 'marca_fora_da_cena', maxTokens: 300,
     ler: (o) => { const a = (o as { achados?: unknown } | null)?.achados; return Array.isArray(a) ? (a as Achado[]) : null },
     schema: { type: 'object', additionalProperties: false, required: ['achados'], properties: { achados: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['plano', 'nome', 'tipo'], properties: { plano: { type: 'integer' }, nome: { type: 'string' }, tipo: { type: 'string', enum: [...DE_TERCEIRO, 'other'] } } } } } },
-  }, { model: 'gpt-4o-mini', timeoutMs: MARCA_FORA_DA_CENA_TETO_MS, tentativasExtras: 0 })
+  }, { model: MODELO_SEMANTICO_0111 /* o registro único: a troca de modelo de janeiro vale aqui também */, timeoutMs: MARCA_FORA_DA_CENA_TETO_MS, tentativasExtras: 0 })
   return r.ok ? r.valor : null
 }
 /** Os nomes de terceiros de cada texto, na ordem. `deSempre` = o texto do escritor de sempre da mesma cena: o nome que ele já trazia, escrito igual, não conta. null = não deu para conferir. Nunca lança. */
