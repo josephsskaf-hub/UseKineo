@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
+if (!process.env.EM_PARTES && !process.env.SO && !process.env.CASOS && !process.env.SO_MUT && !process.env.SO_A_SUITE) { const { emPartes } = await import('./test-support/em-partes-2812.mjs'); emPartes(fileURLToPath(import.meta.url), [{ SO: 'L' }, { SO: 'R', CASOS: 'basico,frase,meio,setting,texto,logo,logo2,hilton' }, { SO: 'R', CASOS: 'apple,apple2,amazon,amazon2,jordan,jordan2,paris,paris2' }, { SO: 'R', CASOS: 'supervisor,quatro,metade,pessoa,buraco,cai' }, { SO_MUT: '0-99' }]); console.log('ok: todas as levas'); process.exit(0) }
 const { ROTA, CASA, lf, puro, carrega, filme } = await import('./test-support/filme-de-prova-2812.mjs')
 const MARCA = 'lib/cinematic/marcaForaDaCena2812.ts', NASCE = "MARCA_FORA_DA_CENA_2812: ModoMarcaForaDaCena2812 = 'public'", DESLIGADA = { [MARCA]: lf(MARCA).replace(NASCE, NASCE.replace("'public'", "'off'")) }
 assert.notEqual(DESLIGADA[MARCA], lf(MARCA))
