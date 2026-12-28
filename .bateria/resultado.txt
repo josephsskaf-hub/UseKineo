@@ -1,0 +1,19 @@
+execucao 52233722731 · tipos success · montagem success
+
+## RESUMO
+total 34 · verdes 33 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-entradas-tela-nova-1011.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
