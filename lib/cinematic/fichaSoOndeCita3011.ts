@@ -142,6 +142,27 @@ function formasDoNucleo0312(p: PersonagemDaFicha): string[] {
   return f
 }
 
+// ═══ NOME-NAO-E-PRESENCA-2812 — a fala pode citar o NOME sem pôr a pessoa na cena: "the evidence in Crane's truck", "linked to a man named Victor Crane" ═══
+// Num filme de crime, o suspeito ganhou a ficha no plano dos cientistas e no dos detetives, e apareceu sorrindo no laboratório. Quando TODA menção do nome na
+// fala é posse ou assunto, e a AÇÃO do plano é de outras pessoas sem citar a personagem, a ficha dela sai do plano. "Police arrested Crane", "Crane walks in",
+// um "he" ou qualquer dúvida mantém a ficha. Só o inglês, que é a língua destas construções; nas outras nada muda.
+export const NOME_NAO_E_PRESENCA_2812: boolean = true // false = letra por letra o de antes
+const POSSE_2812_RE = /^(?:['’]s(?![\p{L}])|['’](?=\s))/u
+const ASSUNTO_2812_RE = /(?<![\p{L}])(?:named|called|nicknamed|(?:link|connect|trac|point|belong|tie|tied|lead|led)\p{L}*(?:\s+(?!to\b)[\p{L}'’-]+){0,4}\s+to|(?:evidence|case|charges?|proof|clues?|warrants?)\s+(?:against|on|about)|about|registered to|owned by)\s+(?:(?:an?|the)\s+[\p{L}-]+\s+(?:named|called)\s+)?(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?$/iu
+/** Os pedaços do nome próprio, como a pessoa escreveu. Sem nome próprio a regra não vale. */
+const nomeProprio2812 = (p: PersonagemDaFicha): string[] => norm(p.nome).trim().replace(ARTIGO_RE, '').split(/[\s,]+/u).filter((w) => /^\p{Lu}/u.test(w) && w.length >= 2)
+export function nomeSoDeAssunto2812(texto: string, p: PersonagemDaFicha): boolean {
+  const nome = nomeProprio2812(p).map(escapa)
+  if (!nome.length) return false
+  const mencoes = [...norm(texto).matchAll(new RegExp('(?<![\\p{L}\\p{N}])(?:' + nome.join('|') + ')(?:\\s+(?:' + nome.join('|') + '))*(?![\\p{L}\\p{N}])', 'gu'))]
+  return mencoes.length > 0 && mencoes.every((m) => {
+    const antes = norm(texto).slice(Math.max(0, m.index! - 70), m.index!), depois = norm(texto).slice(m.index! + m[0].length)
+    return POSSE_2812_RE.test(depois) || ASSUNTO_2812_RE.test(antes)
+  })
+}
+/** "where Alma Reyes's body was found": o corpo é de outra pessoa, e não a personagem sofrendo a ação. */
+const semCorpoDeOutro2812 = (plano: string, p: PersonagemDaFicha): string => plano.replace(/((?:\p{Lu}[\p{L}-]+\s+){0,2}\p{Lu}[\p{L}-]+)['’]s?\s+(?:body|remains)(?![\p{L}])/gu, (m, dono: string) => (nomeProprio2812(p).some((w) => dono.split(/\s+/u).includes(w)) ? m : 'the ground'))
+
 // ═══ KINEO-UM-ROSTO-POR-PAPEL-1012 [CEO 09/12 ~23:40, conserto nº 1 da nota: "um rosto para dois papéis"; docs/semana-3/FILMES-ABAIXO-DE-8-0912.md] ═══════
 // Dois filmes reais com DUAS pessoas na história e UMA ficha no elenco, a ficha em todo plano:
 //   b9c26fdd (pescador, conta pagante, Kling 4 com referência): "[man fishing at sea sunrise] A year of fishing... no fish caught." e "[young man fishing
@@ -418,6 +439,14 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   // KINEO-FICHA-FORA-DO-OUTRO-0312 — depois dos cegos e do sem protagonista (que leem a citação de antes): o plano citado só por pronome em que outro humano age
   const porOutro0312 = planos.map(() => new Set<string>())
   if (FICHA_FORA_DO_OUTRO_0312) for (const p of a.elenco) { if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue; const c = citados.get(p.nome)!, f = forte0312.get(p.nome)!; planos.forEach((plano, k) => { if (c[k] && !f[k] && !SUJEITO_3_0312_RE.test(textos[k]) && possessivoSemObjeto0312(textos[k]) && outroAgeSemOPersonagem0312(plano, p)) { c[k] = false; porOutro0312[k].add(p.nome) } }) }
+  // NOME-NAO-E-PRESENCA-2812 — se com isso a personagem não ficasse em plano nenhum, nada muda.
+  if (NOME_NAO_E_PRESENCA_2812) for (const p of a.elenco) {
+    if (naoHumano.has(p.nome) || relato.cegos.includes(p.nome)) continue
+    const c = citados.get(p.nome)!
+    const soCitado = planos.map((plano, k) => c[k] && peloNome.get(p.nome)![k] && !SUJEITO_3_0312_RE.test(textos[k]) && !primeiraPessoa(textos[k]) && !SEGUNDA_RE.test(textos[k]) && !OBJETO_3_0312_RE.test(textos[k])
+      && nomeSoDeAssunto2812(textos[k], p) && outroAgeSemOPersonagem0312(semCorpoDeOutro2812(plano, p), p))
+    if (soCitado.some(Boolean) && c.some((x, k) => x && !soCitado[k])) soCitado.forEach((t, k) => { if (t) { c[k] = false; porOutro0312[k].add(p.nome) } })
+  }
   // KINEO-UM-ROSTO-POR-PAPEL-1012 (a) — o marcador nomeia OUTRA pessoa e a fala não tem o personagem como sujeito: ele não está no plano. Se com isso ele não
   // ficasse em plano nenhum, nada muda (a ficha dele não some do filme por esta regra).
   if (um) for (const p of a.elenco) {
