@@ -4,7 +4,7 @@
 //                                                                   MP4 para o NOSSO storage — URL do fornecedor expira)
 // Só aceita mídia da própria conta no nosso storage (isOwnedSpaceAssetUrl). O GET só responde a quem enviou: o envio
 // grava `spaces_montage_submitted` com o render_id e a conta; sem esse evento, 404. Sem crédito nesta etapa (v1 da
-// casa; fotos e clipes já cobram nos endpoints de sempre).
+// casa; fotos e clipes já cobram nos endpoints de sempre); o envio tem teto por conta em 24 h (lib/usage/dailyCap.ts).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
@@ -12,6 +12,7 @@ import { pollCreatomateRender, submitCreatomateRender } from '@/lib/compose'
 import { persistRenderAssets } from '@/lib/renderAssets'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { isAdsInternalEmail } from '@/lib/ads/access'
+import { overDailyCap } from '@/lib/usage/dailyCap'
 import { spacesVideoLabels } from '@/lib/spaces/spacesCopy'
 import {
   SPACES_PUBLIC,
@@ -65,6 +66,7 @@ export async function POST(req: NextRequest) {
     } catch (e) {
       return fail(e instanceof Error ? e.message : 'bad_montage', 400)
     }
+    if (await overDailyCap(user.id, 'spaces_montage_requested', '/api/spaces/montage')) return fail('daily_limit', 429) // LIMITES-2812
     const renderId = await submitCreatomateRender(source)
     await writeServerEvent({
       name: 'spaces_montage_submitted',

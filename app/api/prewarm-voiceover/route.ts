@@ -27,7 +27,8 @@
 //   · Sem débito, sem claim, sem escrita fora do bucket de cache (que é
 //     idempotente por chave: rodar duas vezes grava o mesmo arquivo).
 //   · Custo: o MESMO TTS+Whisper que aconteceria de qualquer jeito, só que
-//     mais cedo. Anti-abuso: exige login e script ≤ 4.000 chars.
+//     mais cedo. Exige login e script ≤ 4.000 chars, e tem teto por conta em
+//     24 h (lib/usage/dailyCap.ts): acima dele a voz sai no compose, como sempre.
 //
 // A salt VOICEOVER_ENGINE_VERSION vem de lib/compose (fonte única com o
 // compose) — ver o comentário na exportação.
@@ -51,6 +52,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { lerAquecimento } from '@/lib/audioNoClique' // KINEO-FILME-RAPIDO-1710
 import { loadVerifiedCinematicClaim } from '@/lib/cinematic/claim' // KINEO-FILTROS-2-3-0112 (c)
 import { generoDoNarradorNoClaim, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
+import { overDailyCap } from '@/lib/usage/dailyCap' // LIMITES-2812
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -121,6 +123,7 @@ export async function POST(req: NextRequest) {
 
     const hit = await lookupCachedVoiceover(cacheKey)
     if (hit) return NextResponse.json({ warmed: true, cached: true })
+    if (await overDailyCap(user.id, 'voiceover_prewarm_requested', '/api/prewarm-voiceover')) return NextResponse.json({ warmed: false, reason: 'daily_limit' }, { status: 429 }) // LIMITES-2812
 
     const audio = await generateTTS(script, speed, vertical, narrationTier, language, genero, { prazoMs: 30_000 /* VOZ-GEMINI-2212 */ }) // KINEO-FILTROS-2-3-0112 (c)
     if (!audio || audio.length === 0) return NextResponse.json({ warmed: false, reason: 'tts_empty' })

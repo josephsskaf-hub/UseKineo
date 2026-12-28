@@ -210,13 +210,17 @@ await check('E1 enhance HD/4K ENTREGUE (enhanced_url) não é estornado; sem ent
   const r = await R.sweepAbandonedEnhanceDebits()
   return refunds.join(',') === 'enhance4k-v3' && r.delivered === 2 && r.noVideoRow === 2 && r.creditsReturned === 40
 })
+// reancorado LIMITES-2812 — cada tentativa cobrada tem a própria chave (enhance4k-<id>, enhance4k-<id>-r2…). A rota devolve a chave que cobrou, e quem fecha um
+// pedido sem vídeo lê as chaves nos débitos do vídeo. O comportamento, com o banco em memória, é provado em scripts/test-limites-2812.mjs.
 await check('E2 /api/enhance debita e estorna pela MESMA chave (4K era estornado como enhance-<id> e nunca devolvia)', () => {
   const s = rd('app/api/enhance/route.ts')
-  return /renderId: enhanceBillingKey\(videoId, is4k\)/.test(s) &&
-    /await refundRenderCredits\(enhanceBillingKey\(videoId, is4k\)\)/.test(s) &&
-    /for \(const key of enhanceBillingKeys\(videoId\)\) await refundRenderCredits\(key\)/.test(s) &&
+  return /billingKey = enhanceBillingKey\(videoId, is4k, nextEnhanceAttempt\(videoId, is4k, open\.keys\)\)/.test(s) &&
+    /renderId: billingKey, cost \}/.test(s) && /await refundRenderCredits\(billingKey\)/.test(s) &&
+    /\.like\('render_id', `enhance%-\$\{videoId\}%`\)/.test(s) && /await refundRenderCredits\(debit\.render_id\)/.test(s) &&
     !/refundRenderCredits\(`enhance-\$\{videoId\}`\)/.test(s) &&
-    S.enhanceBillingKeys('v9').join(',') === 'enhance-v9,enhance4k-v9' && S.enhanceBillingKey('v9', true) === 'enhance4k-v9'
+    S.enhanceBillingKey('v9', false) === 'enhance-v9' && S.enhanceBillingKey('v9', true) === 'enhance4k-v9' && S.enhanceBillingKey('v9', true, 2) === 'enhance4k-v9-r2' &&
+    ['enhance-v9', 'enhance4k-v9', 'enhance4k-v9-r2'].every((k) => S.enhanceVideoIdFromRenderId(k) === 'v9' && !S.isGenericSweepCandidate(k)) &&
+    S.nextEnhanceAttempt('v9', true, ['enhance-v9', 'enhance4k-v9']) === 2 && S.nextEnhanceAttempt('v9', false, ['enhance4k-v9']) === 1
 })
 
 // ═══ 4. LIGAÇÃO — o cron roda as redes novas ════════════════════════════════════════════════════════════════════════

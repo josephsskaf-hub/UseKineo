@@ -3,6 +3,7 @@ import { AI_SPEECH_MODELS } from '@/lib/aiModels' // KINEO-MIGRACAO-OPENAI-F1-14
 import { createClient } from '@/lib/supabase/server'
 import { openai, OPENAI_TTS_TIMEOUT_MS } from '@/lib/openai'
 import { stripScriptMarkers } from '@/lib/scriptParser'
+import { DAILY_CAP_MESSAGE, overDailyCap } from '@/lib/usage/dailyCap'
 
 export const maxDuration = 60
 
@@ -39,6 +40,10 @@ export async function POST(req: NextRequest) {
 
     // Trim very long inputs (TTS limit ~4096 chars)
     const input = script.length > 3800 ? script.slice(0, 3800) : script
+
+    if (await overDailyCap(user.id, 'voiceover_requested', '/api/voiceover')) { // LIMITES-2812
+      return NextResponse.json({ error: DAILY_CAP_MESSAGE }, { status: 429 })
+    }
 
     let speech
     try {

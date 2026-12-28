@@ -18,9 +18,11 @@ import { recordReverseTrialRefundForRender } from '@/lib/reverseTrial'
 import { descontarDiferencaDevolvida } from '@/lib/credits/diferencaDevolvida2412'
 import { loadVerifiedAvatarClaimForBillingReference } from '@/lib/avatar/reservation' // KINEO-AVATAR-ESTORNO-2010
 import {
+  ENHANCE_HOLD_MS,
   GENERIC_SWEEP_EXCLUDED_PATTERNS,
   SYNC_MEDIA_DELIVERY_WINDOW_MS,
   SYNC_MEDIA_PRODUCTS,
+  enhanceHoldAge,
   enhanceRefundDecision,
   enhanceVideoIdFromRenderId,
   hasDeliveryInWindow,
@@ -770,7 +772,8 @@ async function varrerPedidosAdsV2(): Promise<Omit<AdsV2SweepResult, 'semPedido'>
 //   image-/imgedit-/audio- → linha em `images`/`audios` do mesmo dono até 3 min
 //     depois do débito (rota síncrona de 60 s: a falha comum já estorna na hora;
 //     aqui só sobra a requisição que morreu no meio);
-//   enhance-/enhance4k-    → videos.enhanced_url do vídeo da chave.
+//   enhance-/enhance4k-    → videos.enhanced_url do vídeo da chave, ou o vídeo
+//     pronto no fornecedor à espera de a pessoa abrir a Library (LIMITES-2812).
 // upscale-/voice-clone-/scene-gen- não gravam prova por débito: ficam só com o
 // estorno da própria rota (que existe em todos os caminhos de falha).
 // Todo estorno daqui grava `credits_refunded` com o motivo — rastro por pessoa.
@@ -868,10 +871,11 @@ export async function sweepAbandonedEnhanceDebits(): Promise<{
   scanned: number
   delivered: number
   noVideoRow: number
+  pending: number
   refunded: number
   creditsReturned: number
 }> {
-  const result = { scanned: 0, delivered: 0, noVideoRow: 0, refunded: 0, creditsReturned: 0 }
+  const result = { scanned: 0, delivered: 0, noVideoRow: 0, pending: 0, refunded: 0, creditsReturned: 0 }
   const db = adminClient()
   if (!db) return result
   const newest = new Date(Date.now() - PRODUCT_SWEEP_MIN_AGE_MS).toISOString()
@@ -894,25 +898,37 @@ export async function sweepAbandonedEnhanceDebits(): Promise<{
   result.scanned = candidates.length
   if (candidates.length === 0) return result
   const ids = Array.from(new Set(candidates.map((d) => enhanceVideoIdFromRenderId(d.render_id) as string)))
-  const { data: vids, error: vidErr } = await db.from('videos').select('id, user_id, enhanced_url').in('id', ids)
+  type EnhanceVideo = { id: string; user_id: string; enhanced_url: string | null; enhance_request_id?: string | null }
+  const { data: vids, error: vidErr } = await db.from('videos').select('id, user_id, enhanced_url, enhance_request_id').in('id', ids)
   if (vidErr) {
     console.error('[refund/enhance-sweep] videos lookup failed — skipping:', vidErr.message)
     return result
   }
-  const byId = new Map<string, { id: string; user_id: string; enhanced_url: string | null }>()
-  for (const v of (vids ?? []) as { id: string; user_id: string; enhanced_url: string | null }[]) byId.set(String(v.id), v)
+  const byId = new Map<string, EnhanceVideo>()
+  for (const v of (vids ?? []) as EnhanceVideo[]) byId.set(String(v.id), v)
 
   for (const d of candidates) {
     const video = byId.get(enhanceVideoIdFromRenderId(d.render_id) as string)
     const decision = enhanceRefundDecision(video && video.user_id === d.user_id ? video : null)
     if (decision === 'delivered') { result.delivered += 1; continue }
     if (decision === 'no_video_row') { result.noVideoRow += 1; continue }
+    // LIMITES-2812 — o pedido na linha do vídeo decide. Sendo preparado agora, ou pronto no fornecedor (a pessoa o recebe ao abrir a Library), segue
+    // cobrado. Sem resposta do fornecedor, a próxima rodada pergunta de novo. O que é devolvido sai da linha: o próximo clique começa e cobra do zero.
+    const mark = video?.enhance_request_id ?? null
+    if (mark) {
+      const held = enhanceHoldAge(mark)
+      const waiting = held !== null
+        ? held < ENHANCE_HOLD_MS
+        : ['ready', 'unknown'].includes(await (await import('@/lib/enhance/jobState')).enhanceJobState(mark))
+      if (waiting) { result.pending += 1; continue }
+    }
     const amount = await refundRenderCredits(d.render_id)
     if (amount > 0) {
       result.refunded += 1
       result.creditsReturned += amount
       await logProductRefund(db, d, amount, 'abandoned_enhance')
     }
+    if (mark && video) await db.from('videos').update({ enhance_request_id: null }).eq('id', video.id).eq('enhance_request_id', mark)
   }
   if (result.refunded > 0) {
     console.log(`[refund/enhance-sweep] refunded ${result.refunded} undelivered enhance(s), ${result.creditsReturned} credits`)

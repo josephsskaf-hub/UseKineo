@@ -105,24 +105,36 @@ export function hasDeliveryInWindow(
   })
 }
 
-/** enhance-<videoId> | enhance4k-<videoId> → videoId (null se a chave não é de enhance). */
+/** enhance-<videoId> | enhance4k-<videoId>, com -r2, -r3… nas tentativas seguintes → videoId (null se a chave não é de enhance). */
 export function enhanceVideoIdFromRenderId(renderId: string): string | null {
-  const m = /^enhance(?:4k)?-(.+)$/.exec(renderId)
+  const m = /^enhance(?:4k)?-(.+?)(?:-r\d+)?$/.exec(renderId)
   return m ? m[1] : null
 }
 
-/** A chave de débito do enhance, a MESMA no débito e no estorno. */
-export function enhanceBillingKey(videoId: string, is4k: boolean): string {
-  return is4k ? `enhance4k-${videoId}` : `enhance-${videoId}`
+/** A chave de débito do enhance, a MESMA no débito e no estorno. LIMITES-2812 — cada tentativa cobrada tem a sua: a 1ª sem número, depois -r2, -r3… */
+export function enhanceBillingKey(videoId: string, is4k: boolean, attempt = 1): string {
+  return `${is4k ? 'enhance4k' : 'enhance'}-${videoId}${attempt > 1 ? `-r${attempt}` : ''}`
+}
+
+/** O número da próxima tentativa deste vídeo nesta qualidade, pelos débitos que ele já tem. */
+export function nextEnhanceAttempt(videoId: string, is4k: boolean, renderIds: readonly string[]): number {
+  let used = 0
+  while (renderIds.includes(enhanceBillingKey(videoId, is4k, used + 1))) used += 1
+  return used + 1
 }
 
 /**
- * As duas chaves possíveis de um vídeo — o GET de /api/enhance não sabe se o
- * job é HD ou 4K. Estornar as duas é seguro: o RPC é idempotente e um vídeo
- * só tem um enhance vivo por vez (enhanced_url gravado encerra o ciclo).
+ * LIMITES-2812 — enquanto a rota prepara o pedido, videos.enhance_request_id guarda esta marca no lugar do id do
+ * fornecedor. De dois cliques no mesmo vídeo, um a coloca e o outro lê "em andamento". Vence sozinha: a rota dura até 300 s.
  */
-export function enhanceBillingKeys(videoId: string): string[] {
-  return [enhanceBillingKey(videoId, false), enhanceBillingKey(videoId, true)]
+export const ENHANCE_HOLD_MS = 6 * 60 * 1000
+export function enhanceHold(nonce: string, now: number = Date.now()): string {
+  return `hold:${now}:${nonce}`
+}
+/** Idade da marca em ms; null = o valor é um pedido de verdade no fornecedor. */
+export function enhanceHoldAge(pointer: string, now: number = Date.now()): number | null {
+  const m = /^hold:(\d+):/.exec(pointer)
+  return m ? now - Number(m[1]) : null
 }
 
 /** Enhance entregue = a linha do vídeo tem enhanced_url. Sem a linha = sem prova: não estorna. */

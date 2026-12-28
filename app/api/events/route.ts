@@ -476,6 +476,8 @@ const SERVER_ONLY_EVENTS = new Set([
   'scene_preview_refused',
   'scene_preview_cta_clicked',
   'scene_preview_routed',
+  'voice_preview_requested', 'spaces_montage_requested', 'voiceover_requested', 'voiceover_prewarm_requested', // LIMITES-2812: os tetos por dia contam estas linhas (lib/usage/dailyCap.ts)
+  'gesture_matte', // LIMITES-2812: o recorte de cada clipe de gesto (lib/avatar/gestureMatte.ts)
   // KINEO-BRASIL-VOLTA-2026-10-03 — escrito SÓ por /api/admin/br-recredit (com ?confirm=APPLY): é o rastro do crédito.
   'admin_br_trial_recredited',
   // KINEO-CLIP-EFEITOS-2026-10-05 — efeitos de 1 clique do /clips (lib/clips/clipEffects.ts CLIP_EFFECT_EVENTS): pedido

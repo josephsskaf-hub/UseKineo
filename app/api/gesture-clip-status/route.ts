@@ -6,9 +6,14 @@
 //   stage=matte    → polls the matte job; done → transparent WebM URL.
 // Failure at ANY stage auto-refunds `gesture-<request_id>` (idempotent RPC —
 // repeated polls can never double-refund; same pattern as animate-image).
+// LIMITES-2812 — quem consulta é quem pagou o clipe (o débito `gesture-<request_id>`
+// é da conta), e cada clipe tem um recorte só: o id fica guardado e as consultas
+// seguintes devolvem o mesmo (lib/avatar/gestureMatte.ts).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { checkAvatarJob, checkMatteJob, submitMatteJob } from '@/lib/avatar/veed'
+import { matteOnce, savedMatte } from '@/lib/avatar/gestureMatte'
 import { refundRenderCredits } from '@/lib/credits/refund'
 
 export const maxDuration = 60
@@ -38,8 +43,15 @@ export async function GET(req: NextRequest) {
     if (!requestId) {
       return NextResponse.json({ error: 'request_id is required.' }, { status: 400 })
     }
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !key) return NextResponse.json({ error: 'Status check failed.' }, { status: 500 })
+    const admin = createServiceClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+    const { data: debit, error: debitError } = await admin.from('credit_debits').select('refunded_at').eq('render_id', `gesture-${requestId}`).eq('user_id', user.id).maybeSingle()
+    if (debitError) return NextResponse.json({ error: 'Status check failed.' }, { status: 500 })
+    if (!debit) return NextResponse.json({ error: 'Clip not found.' }, { status: 404 })
+    const saved = await savedMatte(admin, requestId)
     const stage = (req.nextUrl.searchParams.get('stage') ?? 'animate').trim()
-    const matteId = (req.nextUrl.searchParams.get('matte_id') ?? '').trim()
+    const matteId = saved?.id ?? (req.nextUrl.searchParams.get('matte_id') ?? '').trim()
 
     async function failWithRefund(msg: string) {
       const creditsRefunded = await refundRenderCredits(`gesture-${requestId}`)
@@ -81,13 +93,17 @@ export async function GET(req: NextRequest) {
     }
 
     // stage 'animate'
+    if (saved) return NextResponse.json({ status: 'processing', stage: 'matte', matte_request_id: saved.id, raw_video_url: saved.rawUrl })
+    if (debit.refunded_at) return failWithRefund('Clip generation failed.')
     const anim = await checkAvatarJob(requestId, 'animate')
     // The whole clip failed → nothing was delivered → full refund (preserved).
     if (anim.status === 'failed') return failWithRefund('Clip generation failed.')
     if (anim.status === 'done' && anim.videoUrl) {
       // Auto-advance: submit the matte job so the client just keeps polling.
-      const newMatteId = await submitMatteJob(anim.videoUrl)
-      if (!newMatteId) {
+      const rawUrl = anim.videoUrl
+      const matte = await matteOnce(admin, { userId: user.id, requestId, rawUrl, submit: () => submitMatteJob(rawUrl) })
+      if (matte === 'busy') return NextResponse.json({ status: 'processing', stage: 'animate' })
+      if (matte === 'not_sent') {
         // Raw paid clip is ready; only transparency could not START. Deliver the
         // raw clip WITHOUT refunding (no separate matte cost).
         console.warn(`[gesture-clip-status] matte submit failed — delivering raw clip request=${requestId}`)
@@ -95,19 +111,19 @@ export async function GET(req: NextRequest) {
           status: 'done',
           stage: 'matte',
           video_url: null,
-          raw_video_url: anim.videoUrl,
+          raw_video_url: rawUrl,
           matte_failed: true,
           creditsRefunded: 0,
           error: 'Transparency processing could not start, but your clip is ready to download without the transparent background.',
         })
       }
-      console.log(`[gesture-clip-status] animate done → matte submitted request=${requestId} matte=${newMatteId}`)
+      console.log(`[gesture-clip-status] animate done → matte submitted request=${requestId} matte=${matte.id}`)
       return NextResponse.json({
         status: 'processing',
         stage: 'matte',
-        matte_request_id: newMatteId,
+        matte_request_id: matte.id,
         // The raw (non-transparent) MP4, in case the user wants both.
-        raw_video_url: anim.videoUrl,
+        raw_video_url: rawUrl,
       })
     }
     return NextResponse.json({ status: anim.status, stage: 'animate' })

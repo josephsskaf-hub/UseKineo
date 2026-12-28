@@ -7,20 +7,25 @@
 //   fator 2 saltaria pro tier >1080p a $0.08/s — 4x mais caro, sem ganho
 //   visivel num Short). 60s ≈ $1.20 de custo → 10 creditos (~$1.50) retail.
 // Fluxo em 2 tempos (Topaz demora minutos num video de 60s):
-//   POST {videoId} → debita 10cr (renderId enhance-<videoId>, IDEMPOTENTE:
-//     clique repetido nao cobra duas vezes) → fal.queue.submit → guarda
-//     enhance_request_id na linha do video.
+//   POST {videoId} → reserva o video (um clique prepara, o outro le "processing")
+//     → confere o saldo → debita 10cr (uma chave por tentativa: enhance-<videoId>,
+//     -r2, -r3…) → fal.queue.submit → guarda enhance_request_id na linha do video.
 //   GET ?videoId= → consulta a fila; COMPLETED → copia pro nosso bucket,
 //     grava enhanced_url; FAILED → refund + limpa request_id pra retry.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { fal } from '@fal-ai/client'
+import { randomUUID } from 'node:crypto'
+import { tomarVezDoCron } from '@/lib/cronLease'
+import { mediaBalanceRefusal } from '@/lib/credits/mediaBalance'
+import { mediaRefusal } from '@/lib/credits/mediaRefusal'
 import { debitVideoCredits } from '@/lib/credits/debit'
 import { refundRenderCredits } from '@/lib/credits/refund'
 // KINEO-ESTORNO-INDEVIDO-2026-09-29 — a chave do débito (enhance-/enhance4k-) sai de UM lugar: o estorno
 // usava sempre enhance-<id>, e a falha do 4K nunca era estornada aqui (só a varredura devolvia, 2 h depois).
-import { enhanceBillingKey, enhanceBillingKeys } from '@/lib/credits/sweepScope'
+import { ENHANCE_HOLD_MS, enhanceBillingKey, enhanceHold, enhanceHoldAge, nextEnhanceAttempt } from '@/lib/credits/sweepScope'
+import { enhanceJobOver } from '@/lib/enhance/jobState'
 
 export const maxDuration = 300
 
@@ -68,6 +73,55 @@ function svc() {
   return createServiceClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
+// LIMITES-2812 — as peças do pedido: a marca do vídeo, a vez da conta e o que ficou cobrado.
+type Admin = NonNullable<ReturnType<typeof svc>>
+const TRY_AGAIN = { error: 'That did not work. Please try again.' }
+
+/** Troca a marca do vídeo só se ela ainda é a que foi lida e o vídeo não ficou pronto: de dois cliques juntos, um passa. null = não deu para gravar. */
+async function moveMark(admin: Admin, videoId: string, from: string | null, to: string | null): Promise<boolean | null> {
+  const row = admin.from('videos').update({ enhance_request_id: to }).eq('id', videoId).is('enhanced_url', null)
+  const { data, error } = await (from === null ? row.is('enhance_request_id', null) : row.eq('enhance_request_id', from)).select('id')
+  if (error) console.error(`[enhance] mark not moved video=${videoId}:`, error.message)
+  return error ? null : (data?.length ?? 0) > 0
+}
+
+/** Um clique da conta por vez entre ler o saldo e cobrar: cliques juntos em vídeos diferentes leem o saldo já descontado. */
+async function accountTurn(admin: Admin, userId: string) {
+  for (let i = 0; i < 20; i += 1) {
+    const turn = await tomarVezDoCron(admin, `enhance:${userId}`, 60_000)
+    if (turn.ok) return turn
+    if (turn.motivo !== 'ocupada') return null
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  return null
+}
+
+/** Devolve o que este vídeo ainda tem cobrado (quem chama está com a marca dele, então nada disso foi entregue). null = não deu para confirmar. */
+async function returnOpenDebits(admin: Admin, userId: string, videoId: string): Promise<{ keys: string[]; refunded: number } | null> {
+  const { data, error } = await admin.from('credit_debits').select('render_id, refunded_at').eq('user_id', userId).like('render_id', `enhance%-${videoId}%`)
+  if (error || !data) return null
+  let refunded = 0
+  for (const debit of data as { render_id: string; refunded_at: string | null }[]) {
+    if (debit.refunded_at) continue
+    const amount = await refundRenderCredits(debit.render_id).catch(() => 0)
+    if (!amount) return null
+    refunded += amount
+  }
+  return { keys: data.map((d) => String(d.render_id)), refunded }
+}
+
+/** O pedido acabou sem vídeo: quem fica com a marca devolve, uma vez só, e solta o vídeo. O próximo clique cobra de novo. */
+async function closeWithoutVideo(userId: string, videoId: string, mark: string) {
+  const admin = svc()
+  const hold = enhanceHold(randomUUID())
+  let refunded = 0
+  if (admin && await moveMark(admin, videoId, mark, hold)) {
+    refunded = (await returnOpenDebits(admin, userId, videoId))?.refunded ?? 0
+    await moveMark(admin, videoId, hold, null)
+  }
+  return NextResponse.json({ status: 'failed', error: refunded > 0 ? 'Enhance failed. Credits refunded — try again.' : TRY_AGAIN.error })
+}
+
 function configFal(): boolean {
   const falKey = process.env.FAL_KEY || process.env.FAL_API_KEY
   if (!falKey) return false
@@ -101,7 +155,9 @@ export async function POST(req: NextRequest) {
     .maybeSingle()
   if (!video?.video_url) return NextResponse.json({ error: 'Video not found.' }, { status: 404 })
   if (video.enhanced_url) return NextResponse.json({ status: 'done', url: video.enhanced_url })
-  if (video.enhance_request_id) return NextResponse.json({ status: 'processing' })
+  const mark: string | null = video.enhance_request_id ?? null
+  const held = mark === null ? null : enhanceHoldAge(mark)
+  if (mark !== null && (held === null || held < ENHANCE_HOLD_MS)) return NextResponse.json({ status: 'processing' })
 
   // KINEO-PRICING-V5-2026-08-17 — Studio (plan 'pro') inclui 2 enhances HD
   // gratis por mes (contados por videos.enhanced_at no mes corrente). Do 3º em
@@ -125,14 +181,34 @@ export async function POST(req: NextRequest) {
     // fail-closed pro debito normal — nunca bloqueia o enhance
   }
 
-  // Débito idempotente por VÍDEO: enhance-<videoId>. Re-clique = mesmo renderId
-  // = sem cobrança dupla. Com o grant gratis do Studio, o debito e pulado.
-  if (!freeGrant || is4k) {
+  // LIMITES-2812 — reserva o vídeo, devolve o que uma tentativa anterior deixou cobrado, confere o saldo e só então cobra.
+  // Cada tentativa tem a própria chave: refazer depois de um estorno cobra de novo, e o estorno devolve o que ela cobrou.
+  const admin = svc()
+  const turn = admin ? await accountTurn(admin, user.id) : null
+  if (!admin || !turn) return NextResponse.json(TRY_AGAIN, { status: 503 })
+  const hold = enhanceHold(randomUUID())
+  let billingKey: string | null = null
+  try {
+    const mine = await moveMark(admin, videoId, mark, hold)
+    if (!mine) return mine === null ? NextResponse.json(TRY_AGAIN, { status: 503 }) : NextResponse.json({ status: 'processing' })
+    const open = await returnOpenDebits(admin, user.id, videoId)
+    let refusal: { status: number; body: Record<string, unknown> } | null = open ? null : { status: 503, body: TRY_AGAIN }
     // grant grátis do Studio vale só pro HD; 4K é sempre pago.
-    const debit = await debitVideoCredits(supabase, { userId: user.id, renderId: enhanceBillingKey(videoId, is4k), cost: is4k ? ENHANCE_4K_COST : ENHANCE_COST })
-    if (debit.error || debit.data === null) {
-      return NextResponse.json({ error: 'Not enough credits.', code: 'credits' }, { status: 402 })
+    if (open && (!freeGrant || is4k)) {
+      const cost = is4k ? ENHANCE_4K_COST : ENHANCE_COST
+      refusal = await mediaBalanceRefusal(user.id, cost)
+      if (!refusal) {
+        billingKey = enhanceBillingKey(videoId, is4k, nextEnhanceAttempt(videoId, is4k, open.keys))
+        const debit = await debitVideoCredits(supabase, { userId: user.id, renderId: billingKey, cost })
+        if (debit.error || debit.data === null) refusal = mediaRefusal(debit.error)
+      }
     }
+    if (refusal) {
+      await moveMark(admin, videoId, hold, null)
+      return NextResponse.json(refusal.body, { status: refusal.status })
+    }
+  } finally {
+    await turn.liberar()
   }
 
   try {
@@ -147,14 +223,14 @@ export async function POST(req: NextRequest) {
         H264_output: true,
       },
     })
-    const admin = svc()
-    if (admin) await admin.from('videos').update({ enhance_request_id: request_id }).eq('id', videoId)
-    console.log(`[enhance] user=${user.id.slice(0, 8)} video=${videoId} submitted req=${request_id}`)
+    const stored = await moveMark(admin, videoId, hold, request_id) || await moveMark(admin, videoId, hold, request_id)
+    console.log(`[enhance] user=${user.id.slice(0, 8)} video=${videoId} submitted req=${request_id} stored=${stored}`)
     return NextResponse.json({ status: 'processing' })
   } catch (e) {
     console.error('[enhance] submit failed — refunding:', e instanceof Error ? e.message : String(e))
-    await refundRenderCredits(enhanceBillingKey(videoId, is4k)).catch(() => {})
-    return NextResponse.json({ error: 'Enhance failed to start. Credits refunded.' }, { status: 502 })
+    const refunded = billingKey ? await refundRenderCredits(billingKey).catch(() => 0) : 0
+    await moveMark(admin, videoId, hold, null)
+    return NextResponse.json({ error: refunded > 0 ? 'Enhance failed to start. Credits refunded.' : TRY_AGAIN.error }, { status: 502 })
   }
 }
 
@@ -213,6 +289,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ status: 'done', url: video.enhanced_url })
   }
   if (!video.enhance_request_id) return NextResponse.json({ status: 'idle' })
+  const held = enhanceHoldAge(video.enhance_request_id)
+  if (held !== null) return held < ENHANCE_HOLD_MS ? NextResponse.json({ status: 'processing' }) : closeWithoutVideo(user.id, videoId, video.enhance_request_id) // LIMITES-2812
 
   try {
     const status = (await fal.queue.status(SLUG, { requestId: video.enhance_request_id, logs: false })) as { status?: string }
@@ -225,10 +303,17 @@ export async function GET(req: NextRequest) {
       if (!falUrl) throw new Error('completed but no video url')
       // Persistencia no NOSSO bucket (lei do storage): URL do fal expira.
       let finalUrl = falUrl
+      let gone = false
       const admin = svc()
       if (admin) {
         try {
-          const res = await fetch(falUrl, { signal: AbortSignal.timeout(120000) })
+          let res = await fetch(falUrl, { signal: AbortSignal.timeout(120000) })
+          const missing = () => res.status === 404 || res.status === 410
+          if (missing()) { // LIMITES-2812 — confere duas vezes antes de dizer que o arquivo não existe mais
+            await new Promise((r) => setTimeout(r, 4000))
+            res = await fetch(falUrl, { signal: AbortSignal.timeout(120000) })
+            gone = missing()
+          }
           if (res.ok && !cabeNaMemoria(res)) {
             // KINEO-ENHANCE-SEM-ESTOURO-2026-09-03 — grande demais para o
             // arrayBuffer. Antes daqui a função MORRIA e o cliente ficava sem o
@@ -247,6 +332,7 @@ export async function GET(req: NextRequest) {
         } catch (copyErr) {
           console.warn('[enhance] copy to bucket failed — using fal url:', copyErr instanceof Error ? copyErr.message : String(copyErr))
         }
+        if (gone) throw new Error('not found: the supplier no longer keeps the finished file') // sem o arquivo não há entrega: devolve e solta o vídeo
         await admin.from('videos').update({ enhanced_url: finalUrl, enhance_request_id: null, enhanced_at: new Date().toISOString() }).eq('id', videoId)
       }
       console.log(`[enhance] video=${videoId} DONE`)
@@ -260,13 +346,9 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     // 4xx/falha real do job → estorna e limpa; erro transitorio de rede segue "processing".
-    if (/unexpected status|not found|4\d\d/i.test(msg)) {
+    if (/unexpected status|not found|no video url|4\d\d/i.test(msg) || enhanceJobOver(e)) {
       console.error('[enhance] job failed — refunding:', msg)
-      // O GET não sabe se o job é HD ou 4K: estorna as duas chaves (RPC idempotente; chave sem débito devolve 0).
-      for (const key of enhanceBillingKeys(videoId)) await refundRenderCredits(key).catch(() => 0)
-      const admin = svc()
-      if (admin) await admin.from('videos').update({ enhance_request_id: null }).eq('id', videoId)
-      return NextResponse.json({ status: 'failed', error: 'Enhance failed. Credits refunded — try again.' })
+      return closeWithoutVideo(user.id, videoId, video.enhance_request_id)
     }
     console.warn('[enhance] poll transient error:', msg)
     return NextResponse.json({ status: 'processing' })

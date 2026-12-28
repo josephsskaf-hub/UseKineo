@@ -80,6 +80,7 @@ import { moderateContent } from '@/lib/safety/contentModeration'
 import { moderationRefusalMessage, moderationRefusalStatus } from '@/lib/safety/moderationPolicy'
 import { KIDS_REFUSAL_MESSAGE, kidsContentRefusal } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — a regra infantil sobre os retratos do bebê-podcast
 import { isBabyPodcastAvatarUrl } from '@/lib/kidsCartoon/babyPodcast' // KINEO-BEBE-QUE-FALA-2010
+import { VOICE_PREVIEW_SPOKEN_MAX, voicePreviewRefusal, voicePreviewTooLong } from '@/lib/avatar/voicePreview' // LIMITES-2812
 
 // A origem tem de estar na pasta do PRÓPRIO usuário (avatars/<uid>/). URL normalizada: `..`/`%2e` não escapam da pasta.
 function isOwnAvatarUrl(url: string, userId: string, supabaseUrl: string): boolean {
@@ -744,6 +745,9 @@ export async function POST(req: NextRequest) {
       ownsAvatarReservation = true
     }
 
+    const previaLonga = dryRun ? voicePreviewTooLong(prompt, forceVerbatim) : null // LIMITES-2812 — "ouvir a voz" tem tamanho máximo
+    if (previaLonga) return NextResponse.json({ error: previaLonga }, { status: 400 })
+
     // Porta de moderação: nada foi cobrado nem enviado a fornecedor ainda (GPT/TTS vêm logo abaixo, o débito bem depois).
     // Barrado = solta a reivindicação e a reserva pelo caminho de sempre. Dry run confere só o texto (não valida foto);
     // vídeo de origem idem (o servidor não extrai quadro).
@@ -766,6 +770,8 @@ export async function POST(req: NextRequest) {
     // KINEO-BEBE-QUE-FALA-2010 — retrato do bebê-podcast (avatars/<uid>/baby-podcast-*, copiado pelo /api/baby-podcast/prepare): o roteiro passa também pela regra
     // KINEO-BEBE-QUE-FALA-2010 — infantil (sem romance, violência, zombaria, produto adulto) — vale fora da tela também. Antes do TTS e do débito; barrado = solta tudo.
     if (!dryRun && !videoMode && isBabyPodcastAvatarUrl(avatarImageUrl, userId) && kidsContentRefusal(prompt)) { await releaseAvatarSubmission(); return NextResponse.json({ error: KIDS_REFUSAL_MESSAGE.en, code: 'kids_rule' }, { status: 422 }) } // KINEO-BEBE-QUE-FALA-2010
+    const recusaDaPrevia = dryRun ? await voicePreviewRefusal(supabase, userId, body.voiceId) : null // LIMITES-2812 — voz da casa ou a da própria conta, e teto por dia
+    if (recusaDaPrevia) return NextResponse.json({ error: recusaDaPrevia.error }, { status: recusaDaPrevia.status })
     const parsed = parseUserScript(prompt)
     const verbatim = parsed.hasMarkers && parsed.segments.length > 0
     let narration: string
@@ -783,6 +789,7 @@ export async function POST(req: NextRequest) {
         narration = clean
       }
     }
+    if (dryRun) narration = narration.slice(0, VOICE_PREVIEW_SPOKEN_MAX) // LIMITES-2812 — vale também quando o texto não foi encurtado
     const speed = verbatim ? parsed.speed : 1.0
 
     // ── 2. TTS (the exact audio VEED will lip-sync) ──────────────────────
