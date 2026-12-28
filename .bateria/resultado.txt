@@ -1,0 +1,30 @@
+execucao 52247773326 · tipos success · montagem success
+
+## RESUMO
+total 164 · verdes 152 · novos 0 · vermelhos nos dois 12 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+node scripts/test-gpt-5h-c-2026-09-24.mjs --mutant
+test-recarga-pagante-0111.mts
+test-entrada-seedance15-2026-09-29.mjs
+test-avatar-fora-2026-09-28.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-h3max-motor-2026-10-13.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+node scripts/test-gpt-5h-a-2026-09-24.mjs --mutant
+test-kineo1-fora-vitrine-2026-09-29.mjs
+node scripts/test-gpt-5h-b-2026-09-24.mjs --mutant
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
