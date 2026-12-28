@@ -28,6 +28,13 @@ const trecho = cheia.slice(0, -1)
 for (const pausa of [',', ';', ':', '—', '–']) dividir(trecho + pausa, fim, 'en', pausa === '—' ? '' : ' ')
 dividir(cheia.replace('a little boat at sea.', 'a boat. “Wait!”').replace('silver', '3.5 silver'))
 dividir(trecho, 'and ' + fim)
+// Uma letra minúscula pode fechar a frase. Iniciais e títulos antes do nome não fecham.
+for (const [lingua, frase] of [
+  ['ru', 'Старый смотритель с маяка увидел маленький мерцающий свет на другом берегу реки и тихо спросил у друзей на старой деревянной лодке кто оставил там этот фонарь. Это был я.'],
+  ['pl', 'W starej bibliotece na końcu naszej ulicy mała dziewczynka znalazła mapę i pożółkły list od ukochanego dziadka a na samym dole kartki ktoś kiedyś napisał tylko jedną literę w.'],
+  ['cs', 'Ve staré knihovně na konci naší ulice malá dívka našla velkou mapu města a zažloutlý dopis od dědy a na druhé straně papíru nakonec zahlédla poslední malé písmeno k.'],
+]) dividir(frase, (frase + ' ').repeat(4).trim(), lingua)
+for (const nome of ['J. R. Smith', 'Mr. Ito', 'St. Pancras', 'mR. Ito']) dividir(trecho + ' ' + nome + ',')
 dividir('गाँव सो गया। खामोश पहाड़ियों के बीच नदी के उस पार दूर जंगल में एक रोशनी चमक रही थी और दो बच्चे जंगल की तरफ बढ़ते हुए रास्ते पर छोटे पत्थर छोड़ते जा रहे थे।', 'नदी के उस पार दूर जंगल में एक रोशनी चमक रही थी '.repeat(8).trim(), 'hi')
 dividir('عاد الطائر؟ بحث الصياد عن الطائر في كل ركن من أركان الغابة حتى وجد ريشة بيضاء على ضفة النهر الهادئ وسمع صوتا خفيفا يشبه أغنية قديمة كانت أمه ترددها في ليالي الشتاء الطويلة والباردة؟', 'بحث الصياد عن الطائر في كل ركن من أركان الغابة '.repeat(8).trim(), 'ar')
 dividir('پھر بارش ہوئی۔ وہ پرانی ندی کے کنارے اپنے چھوٹے گھر کی طرف گیا اور راستے میں اسے ایک ننھا پرندہ ملا جس کے پروں پر بارش کے قطرے درختوں کی شاخوں سے چھن کر آتی چاند کی روشنی میں چمک رہے تھے۔', 'وہ پرانی ندی کے کنارے اپنے چھوٹے گھر کی طرف گیا '.repeat(8).trim(), 'ur')

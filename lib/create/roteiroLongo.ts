@@ -30,7 +30,8 @@ export type LimiteDoRoteiro =
   | ({ tipo: 'sobe' } & Comum)
   | ({ tipo: 'divide'; parte1: string; parte2: string; falaDaParte2: number; segundosDaParte2: number; /** Por que a parte 1 tem este tamanho. null = nenhuma das duas frases seria verdade (ex.: o saldo não paga duração nenhuma). */ motivo: 'saldo' | 'maximo' | null } & Comum)
 
-const ABREVIACAO = /(?:^|[\s(«“"'])(?:\p{Lu}|(?:\p{L}\.)+\p{L}|mrs?|ms|dr|drs|sra?|dra|st|jr|sr|prof|vs|no|nr|bzw|z\.\s?b|mt|gen|col|lt)\.$/iu
+const INICIAL = /(?:^|[\s(«“"'])\p{Lu}\.$/u
+const ABREVIACAO = /(?:^|[\s(«“"'])(?:(?:\p{L}\.)+\p{L}|mrs?|ms|dr|drs|sra?|dra|st|jr|sr|prof|vs|no|nr|bzw|z\.\s?b|mt|gen|col|lt)\.$/iu
 const FIM_DE_FRASE = /(?:\.(?=[\s"'”’»)\]」』】\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])|[!?…؟۔。！？।॥])+["'”’»)\]」』】]*/gu
 const PAUSA = /(?:[,:](?![\p{N}/])|[;،؛—–、，；：])+["'”’»)\]」』】]*/gu
 // Uma conjunção abre a parte 2. "de", por exemplo, só é uma boa fronteira em húngaro.
@@ -54,7 +55,10 @@ function niveisDeCorte(texto: string, language: NarrationLanguage): number[][] {
   const dentro = new Uint8Array(texto.length + 1)
   for (const m of texto.matchAll(/\[[^\]]*\]/g)) dentro.fill(1, m.index! + 1, m.index! + m[0].length)
   const pontos = (re: RegExp) => [...texto.matchAll(re)].map(m => m.index! + m[0].length).filter(i => !dentro[i] && i < texto.length)
-  const frases = pontos(FIM_DE_FRASE).filter(i => !ABREVIACAO.test(texto.slice(Math.max(0, i - 14), i)))
+  const frases = pontos(FIM_DE_FRASE).filter(i => {
+    const antes = texto.slice(Math.max(0, i - 14), i)
+    return !ABREVIACAO.test(antes) && !INICIAL.test(antes)
+  })
   const palavras = [...new Set([...pontos(/\s+/g), ...entrePalavras(texto).filter(i => !dentro[i])])].sort((a, b) => a - b)
   const conjuncao = new RegExp('^(?:' + CONJUNCOES[language] + ')' + (SEM_ESPACO.test(CONJUNCOES[language]) ? '' : '(?=\\s)'), 'iu')
   return [frases, pontos(PAUSA), pontos(/\n+/g), palavras.filter(i => conjuncao.test(texto.slice(i))), palavras]

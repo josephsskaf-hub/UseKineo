@@ -5464,8 +5464,18 @@ export default function GenerateClient({
   // Uma aba antiga não prova falha nem estorno. A consulta exata pausa o poll e não despacha outro filme.
   const [falhaDoPoll, setFalhaDoPoll] = useState(false)
   const [consulta, consultar] = useState<{ erro?: string; motivo?: string; offline?: boolean; ausente?: boolean } | null>(null)
+  // A consulta exata suspende os dois polls, mas não reinicia a espera do mesmo filme.
+  const iniciarEspera = () => ({ phase, generationId, renderId, inicio: Date.now(), proxima: 0, consultas: 0 })
+  const esperaDoFilme = useRef(iniciarEspera())
   useEffect(() => {
     if (phase !== 'failed') setFalhaDoPoll(false)
+    const espera = esperaDoFilme.current
+    if (espera.phase !== phase || espera.generationId !== generationId || espera.renderId !== renderId) {
+      esperaDoFilme.current = iniciarEspera()
+      falPollErrorsRef.current = composingPollErrorsRef.current = 0
+      if (consulta) consultar(null)
+      return
+    }
     if (!consulta) return
     if (phase !== 'fal_polling' && phase !== 'composing') { consultar(null); return }
     if (consulta.offline) {
@@ -5477,27 +5487,36 @@ export default function GenerateClient({
     let saiu = false
     const cenas = phase === 'fal_polling', id = cenas ? generationId : renderId
     async function ler() {
-      try {
-        const chave = cenas ? 'generationId' : 'renderId'
-        const res = await fetch(`/api/compose/active?${chave}=${encodeURIComponent(id!)}`, { cache: 'no-store', signal: dispatchTimeoutSignal(15000) })
-        const d = await res.json()
-        if (saiu) return
-        if (!res.ok || d?.degraded || !id || (cenas ? d?.generation_id : d?.render_id) !== id) throw new Error()
-        setError(null)
-        if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
-          setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
-          setRenderId(d.render_id); setPublicVideoId(d.video_id); setFinalVideoUrl(d.video_url); setRenderProgress(100); setPhase('done')
-        } else if (cenas && d.state === 'none' && d.render_id) {
-          setRenderId(d.render_id); setPhase('composing')
-        } else if (d.state === 'failed' || (d.state === 'none' && consulta?.erro)) {
-          setFalhaDoPoll(true)
-          setError((d.refunded === true && d.error) || consulta?.erro || GENERIC_ERROR)
-          trackGenerationFailure(cenas ? 'fal_polling' : 'composing', consulta?.motivo || 'fal_poll_claim_released')
-          setPhase('failed')
-        } else if (d.state !== 'rendering' && (d.state !== 'none' || consulta?.ausente)) throw new Error()
+      const chave = cenas ? 'generationId' : 'renderId'
+      const res = await fetch(`/api/compose/active?${chave}=${encodeURIComponent(id!)}`, { cache: 'no-store', signal: dispatchTimeoutSignal(15000) }).catch(() => null)
+      let d = await res?.json().catch(() => null)
+      if (saiu) return
+      if (!res || res.status >= 500 || d?.degraded) { consultar({ ...consulta, offline: true }); return }
+      if (!res.ok || !id || (cenas ? d?.generation_id : d?.render_id) !== id) d = { state: 'none' }
+      setError(null)
+      if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
+        setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+        setRenderId(d.render_id); setPublicVideoId(d.video_id); setFinalVideoUrl(d.video_url); setRenderProgress(100); setPhase('done')
+      } else if (cenas && d.state === 'none' && d.render_id) {
+        setRenderId(d.render_id); setPhase('composing')
+      } else if (d.state === 'failed' || (d.state === 'none' && consulta?.erro && !consulta.ausente)) {
+        setFalhaDoPoll(true)
+        setError((d.refunded === true && d.error) || consulta?.erro || d.error || GENERIC_ERROR)
+        trackGenerationFailure(cenas ? 'fal_polling' : 'composing', consulta?.motivo || 'fal_poll_claim_released')
+        setPhase('failed')
+      } else if (++espera.consultas < 3) {
+        // O filme segue: as leituras voltam a contar do zero, e a próxima consulta não vem antes do prazo dele.
         falPollErrorsRef.current = composingPollErrorsRef.current = 0
-        consultar(null)
-      } catch { if (!saiu) consultar({ ...consulta, offline: true }) }
+        espera.proxima = Math.max(Date.now() + 60_000, espera.inicio + (cenas ? FAL_POLL_DEADLINE_MS : COMPOSE_POLL_DEADLINE_MS))
+      } else {
+        // O cartão traduz o prazo pelo motivo. A saída de failed limpa a montagem salva.
+        setFalhaDoPoll(true)
+        if (consulta?.ausente) setError(consulta.erro || GENERIC_ERROR)
+        const prazo = cenas ? 'fal_poll_deadline_exceeded' : 'compose_poll_deadline_exceeded'
+        trackGenerationFailure(cenas ? 'fal_polling' : 'composing', consulta?.ausente ? consulta.motivo! : prazo)
+        setPhase('failed')
+      }
+      consultar(null)
     }
     void ler()
     return () => { saiu = true }
@@ -5512,11 +5531,11 @@ export default function GenerateClient({
     if (!generationId) return
     let cancelled = false
     let stopWake: (() => void) | undefined
-    const pollStartedAt = Date.now()
+    const { inicio: pollStartedAt, proxima } = esperaDoFilme.current
 
     function scheduleNextPoll(delayMs: number) {
       if (cancelled) return
-      if (Date.now() - pollStartedAt >= FAL_POLL_DEADLINE_MS) { consultar({}); return }
+      if (Date.now() >= (proxima || pollStartedAt + FAL_POLL_DEADLINE_MS)) { consultar({}); return }
       const pending = scheduleProgressCheck(() => {
         if (!cancelled && pollTimerRef.current === pending.timer) void pollFal()
       }, delayMs, falPollErrorsRef.current === 0)
@@ -5556,6 +5575,7 @@ export default function GenerateClient({
           return
         }
         falPollErrorsRef.current = 0
+        if (Date.now() < pollStartedAt + FAL_POLL_DEADLINE_MS) esperaDoFilme.current.consultas = 0
 
         // The server retargets only failed slots. Adopt its signed current ids without restarting the film or its debit.
         if (Array.isArray(data.sceneRetryIds) && data.sceneRetryIds.length === falRequestIds.length &&
@@ -5716,7 +5736,7 @@ export default function GenerateClient({
       stopWake?.()
       if (pollTimerRef.current) { clearTimeout(pollTimerRef.current); pollTimerRef.current = null }
     }
-  }, [phase, falRequestIds, generationId, consulta])
+  }, [phase, falRequestIds, generationId, renderId, consulta])
 
   // ────────────────────────────────────────────────────────────────────────
   // PHASE: avatar_polling  →  poll /api/avatar-status until the VEED talking
@@ -7399,11 +7419,11 @@ export default function GenerateClient({
     const reviewDelay = nextReviewRead()
     let cancelled = false
     let stopWake: (() => void) | undefined
-    const pollStartedAt = Date.now()
+    const { inicio: pollStartedAt, proxima } = esperaDoFilme.current
 
     function scheduleNextComposePoll(delayMs: number) {
       if (cancelled) return
-      if (Date.now() - pollStartedAt >= COMPOSE_POLL_DEADLINE_MS) { consultar({}); return }
+      if (Date.now() >= (proxima || pollStartedAt + COMPOSE_POLL_DEADLINE_MS)) { consultar({}); return }
       const pending = scheduleProgressCheck(() => {
         if (!cancelled && pollTimerRef.current === pending.timer) void poll()
       }, delayMs, composingPollErrorsRef.current === 0)
@@ -7452,7 +7472,7 @@ export default function GenerateClient({
             throw new Error(`Transient compose status (${res.status})`)
           }
           if (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 410 || res.status === 422) {
-            consultar({ ausente: true })
+            consultar({ ausente: true, motivo: 'compose_status_unresumable', erro: typeof data?.error === 'string' ? data.error : 'This render can no longer be resumed. Please generate again.' })
             return
           }
           throw new Error('Compose status lookup failed')
@@ -7463,7 +7483,7 @@ export default function GenerateClient({
         if (data.phase === 'done') {
           const url = typeof data.final_video_url === 'string' ? data.final_video_url : null
           if (!url) {
-            consultar({ ausente: true })
+            consultar({ ausente: true, motivo: 'compose_done_without_video_url' })
             return
           }
           setTextoEncurtadoK4(data.engine_note === 'narration_shortened') // KINEO-K4-SEMPRE-0511
@@ -7519,6 +7539,7 @@ export default function GenerateClient({
           return
         }
 
+        if (Date.now() < pollStartedAt + COMPOSE_POLL_DEADLINE_MS) esperaDoFilme.current.consultas = 0
         setRenderProgress(typeof data.progress === 'number' ? data.progress : 0)
         scheduleNextComposePoll(reviewDelay(data, intervaloDePoll(pollStartedAt, Date.now(), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS))) // KINEO-FILME-RAPIDO-1710 · polling — era: scheduleNextComposePoll(POLL_COMPOSING_MS)
       } catch (err) {
@@ -7560,7 +7581,7 @@ export default function GenerateClient({
     // restart if the user happens to mutate the textarea on a separate
     // mount (which can't actually happen mid-render but eslint can't tell).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, renderId, quality, consulta])
+  }, [phase, renderId, generationId, quality, consulta])
 
   // #383c — the old silent marker auto-detection (promptHasViralMarkers) was
   // removed. Whether the AI structures the text is now an EXPLICIT user choice
