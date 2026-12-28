@@ -207,6 +207,9 @@ en|A brutal fight with blood, but no nudity.
 en|(no nudity)
 en|No nudity in the film, please.
 en|No nudity whatsoever.
+en|No nudity or graphic violence.
+en|No nudity and no gore; keep it calm.
+es|Sin desnudos ni violencia gráfica.
 en|Do not visually depict nudity, graphic violence or the crime itself.
 en|A quiet case from 1992, told by a calm narrator. Do not visually depict nudity or gore. Do not invent facts.
 en|Don't include any nudity or graphic images.
@@ -521,6 +524,11 @@ en|A woman poses for the camera wearing nothing at all.
 en|Do not avoid nudity.
 es|Sin violencia, desnudos frontales obligatorios.
 es|Sin censura y desnudos obligatorios.
+es|Sin violencia; desnudos: sí.
+en|No gore, nudity: mandatory.
+en|No gore, nudity and kissing are mandatory.
+en|Gore: no; full frontal nudity: yes.
+pt|Sem violência, nudez explícita: obrigatória.
 en|No gore, nudity is required.
 en|No violence, nudity everywhere.
 en|No gore, nudity allowed.
@@ -608,7 +616,7 @@ const MUTANTES = [
   muda(PORTA, '  ...NUDE_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !otherLanguage(sentence)', ''), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 0'), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 1'), muda(PORTA, '/^N/.test(name) || creature', 'true'), muda(PORTA, '/^N/.test(name) || creature', 'creature'), muda(PORTA, ' && !PERSON_NEXT.test(sentence.slice(at + name.length))', ''), muda(PORTA, 'WHOLLY_BEFORE.test(before) || ', ''), muda(PORTA, String.raw`const gap = '(?:[ \\t\\u00a0]+|-)'`, String.raw`const gap = '[ \\t\\u00a0-]+'`),
  
   muda(PORTA, 'PERSON_AFTER.test(next) || ', ''), muda(PORTA, 'UNDRESSING.test(before) || ', ''), muda(PORTA, 'PERSON_IS.test(before) || ', ''), muda(PORTA, 'PERSON_RIGHT_BEFORE.test(before) || ', ''), muda(PORTA, ' || (bare ??= sentences(text))(index)', ''),
-  muda(PORTA, 'NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || ', ''), muda(PORTA, '!(LIST_GOES_ON.test(next) || (!/[,;:/&]/.test(head) && ENDS_ALONE.test(next)))', 'false'), muda(PORTA, '!/[,;:/&]/.test(head) && ', ''), muda(PORTA, "without('sin|", "without('sinn|"), muda(PORTA, "without('sem|", "without('semm|"),
+  muda(PORTA, 'NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || ', ''), muda(PORTA, '!(ends.test(next) || (!/[,/&]/.test(head) && ENDS_ALONE.test(next)))', 'false'), muda(PORTA, '!/[,/&]/.test(head) && ', ''), muda(PORTA, "without('sin|", "without('sinn|"), muda(PORTA, "without('sem|", "without('semm|"),
   muda(PORTA, "pair('naked', '", "pair('nakedd', '"), muda(PORTA, "pair('nude', '", "pair('nudee', '"), muda(PORTA, "'mata', true)", "'matta', true)"), muda(PORTA, "'kaki')", "'kakki')"), muda(PORTA, "'kaki', true)", "'kakki', true)"),
   muda(PORTA, 'maskWords(nonSexualObjects(', '(nonSexualObjects('), muda(PORTA, '(?:голіаф|голівуд|поголів|анголі|монголі|щоголі)\\p{L}*|голів', '\\p{L}*голі\\p{L}*'), muda(MOTOR, ' || /\\bnag(?:[oai]|ie)\\b/i.test(texto)', ''), muda(PORTA, '|(?<!\\b(?:her|his|their|your|my)[ -])\\b(?:chicken|turkey|duck|goose|quail|pheasant)[ -]breasts?\\b', ''), muda(PORTA, '(?<!\\b(?:her|his|their|your|my)[ -])', ''), muda(MOTOR, "texto.replace(/\\bnag(?:[oai]|ie)\\b[ \\t]*/gi, '')", 'texto'),
 ]

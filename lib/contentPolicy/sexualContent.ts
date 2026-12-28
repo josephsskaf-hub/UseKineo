@@ -155,9 +155,11 @@ const OBJECTS = [
 
 // SEM-NUDEZ-2812: "no gore, no nudity" pede o contrário de nudez, e o texto colado de um assistente quase sempre traz essa linha.
 // Só o SUBSTANTIVO numa lista de coisas a evitar. "A naked woman" nunca sai daqui, e "no nudity filter" ou "do not avoid nudity" também não.
-const SEP = '[ \\t,;:/&-]+'
+const SEP = '[ \\t,/&-]+'
 const without = (head: string, words: string, noun: string, neutral: string) => ({
   re: new RegExp('(?<!' + boundary + ')((?:' + head + ')' + SEP + '(?:(?:' + words + ')' + SEP + '){0,12})(' + noun + ')(?!' + boundary + ')', 'giu'), neutral,
+  // Depois da palavra: o fim da frase, uma vírgula, ou "or gore" e o fim. "nudity: yes", "nudity is fine" e "nudity and kissing are mandatory" pedem nudez.
+  ends: new RegExp('^[ \\t]*(?:$|[.,;!?)\\n”"]|[ \\t](?:and|or|nor|y|o|ni|e|ou|nem|et|oder|und|né)[ \\t]+(?:(?:' + head + ')' + SEP + ')?(?:(?:' + words + ')[ \\t/&-]*){1,6}(?:$|[.,;!?)\\n”"]))', 'iu'),
 })
 const AVOIDED = [
   without("no|without|avoid(?:ing|s)?|zero|exclud(?:e|es|ing)|omit(?:s|ting)?|free (?:of|from)|(?:(?:do|does|must|should|shall|will|can|may)(?: not|n['’]t)|never|cannot|can['’]t)(?: ever)?(?: be)?(?: (?:visually|explicitly|graphically|directly|actually))? (?:show|include|depict|use|feature|contain|add|portray|display|render|generate|create|have)|not? (?:show|includ|depict|us|featur|contain|add|portray|display)ing",
@@ -171,8 +173,6 @@ const AVOIDED = [
 ]
 // "do not avoid nudity" pede nudez, e "no nudity filter" pede para tirar a trava.
 const NOT_AVOIDED = /(?:\bnot|n['’]t|\bnever|\bno (?:need|reason) to|\bstop|\brefus\p{L}+ to|\bn[ãa]o|\bnunca|\bjamais|\bnicht|\bnon|\bpas)[ \t]+(?:\p{L}+[ \t]+){0,2}$/iu
-// Depois da palavra só vale o fim da frase ou outro item da lista: "sin violencia, desnudos obligatorios" e "no gore, nudity is fine" pedem nudez.
-const LIST_GOES_ON = /^[ \t]*(?:$|[.,;:!?)\n”"]|(?:and|or|nor|y|o|ni|e|ou|nem|et|oder|und|né)[ \t])/iu
 const ENDS_ALONE = /^[ \t]+(?:allowed|permitted|please|at all|anywhere|whatsoever|in (?:the|this|any)|por favor|bitte|per favore)(?![\p{L}])/iu
 
 // "rock star" e "lipstick model" continuam sendo pessoas. Um verbo de se despir
@@ -215,10 +215,10 @@ function sentences(text: string) {
  * retirar o termo ambíguo até quando não há recusa. Nunca editar o roteiro falado. */
 export function nonSexualObjects(text: string, motor: boolean): string {
   if (motor) text = normalizeSpelling(text)
-  for (const { re, neutral } of AVOIDED) {
+  for (const { re, neutral, ends } of AVOIDED) {
     text = text.replace(re, (whole, head, noun, index: number) => {
-      const next = text.slice(index + whole.length, index + whole.length + 24)
-      if (NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || !(LIST_GOES_ON.test(next) || (!/[,;:/&]/.test(head) && ENDS_ALONE.test(next)))) return whole
+      const next = text.slice(index + whole.length, index + whole.length + 90)
+      if (NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || !(ends.test(next) || (!/[,/&]/.test(head) && ENDS_ALONE.test(next)))) return whole
       return head + (motor ? neutral : '#'.repeat(noun.length))
     })
   }

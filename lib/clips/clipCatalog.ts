@@ -30,6 +30,7 @@
 
 // Cadastro preparado, fora da seleção pública e do dispatcher até existir API/custo/schema verificados.
 export { PREPARED_CLIP_ENGINES } from './clipKling4'
+import { nonSexualObjects } from '@/lib/contentPolicy/sexualContent'
 import { FRASE_SEM_LETRAS, promptFicaComoVeio } from './clipSemLetras' // KINEO-CLIPE-SEM-LETRAS-0111
 
 export type ClipEngineKey = 'hollywood' | 'kling' | 'seedance' | 'veo' | 'h3' | 'omni' | 's25'
@@ -344,7 +345,7 @@ export function buildClipFalInput(req: ClipRequest): Record<string, unknown> {
   const s = req.seconds
   const image = req.mode === 'i2v' ? { image_url: req.imageUrl } : {}
   const aspect = req.aspect === 'image' ? null : req.aspect
-  const prompt = promptDoClipeSemLetras(req.prompt) // KINEO-CLIPE-LETRAS-3010 — espelho/tela/placa: texto ilegível (o pedido do cliente não muda)
+  const prompt = promptDoClipeSemLetras(nonSexualObjects(req.prompt, true)) // KINEO-CLIPE-LETRAS-3010 — espelho/tela/placa: texto ilegível (o pedido do cliente não muda)
   switch (req.engine) {
     case 'hollywood':
       return { prompt, ...image, duration: String(s), generate_audio: false, ...(req.mode === 't2v' && aspect ? { aspect_ratio: aspect } : {}) }
