@@ -21,6 +21,9 @@ const OWN_HOSTS = new Set([
 
 const NON_ACQUISITION_HOSTS = new Set([
   'accounts.google.com',
+  'appleid.apple.com',
+  'login.microsoftonline.com',
+  'login.live.com',
   'checkout.stripe.com',
 ])
 
