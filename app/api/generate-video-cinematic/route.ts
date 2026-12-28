@@ -41,7 +41,7 @@ import { comOlho2712 } from '@/lib/cinematic/olhoDoConferente2712' // OLHO-QUE-E
 import { conferirADois2712, olharFotos2712, type FilmeVisto2712 } from '@/lib/cinematic/fotoContraPedido2712' // CENA-REESCRITA-2712
 import { describeScenesCovered as descreverDeSempre2812 } from '@/lib/cinematic/sceneDescriptions' // ROTEIRO-COLADO-2812
 import { coladoDasCenas2812, falaDaCena2812, portaDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812
-import { adultizarTexto } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
+import { adultizarTexto, planoDeAdultos2812 } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
 import { MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO, nomesDeTerceiro2812, semAFraseDoNome2812 } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
 import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
 import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712
@@ -1964,7 +1964,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     if (formatoDaIdeiaLigado(FORMATO_DA_IDEIA, isInternalEmail(user.email))) Object.assign(formatoVisual, formatoComFalaDaIdeia({ ...formatoVisual }, pedidoDoCliente, tagFacelessPresente)) // KINEO-FORMATO-DA-IDEIA-1211 — o pedido explícito de pessoa falando para a câmera ("UGC", "speaks to the camera") escrito na ideia original vale para o formato; 'internal' até os 2 filmes pagos de prova (lib/cinematic/formatoDaIdeia)
     // KINEO-ROMANCE-ADULTO-2026-10-13 — pedido romântico (lib/cinematic/romanceGuard; só o texto do CLIENTE): mostra as duas pessoas
     // KINEO-ROMANCE-ADULTO-2026-10-13 — (character_story, nunca o faceless que apagava "man/woman"); a tag [faceless] e o apresentador pedido vencem.
-    const romanceAdulto = decidirRomanceAdulto(prompt) // KINEO-ROMANCE-ADULTO-2026-10-13
+    const romanceAdulto = decidirRomanceAdulto([prompt, pedidoTodo2512 ?? (typeof body.original_idea === 'string' ? body.original_idea : '')].filter(Boolean).join('\n')) /* ADULTOS-NA-CENA-2812 — a ideia da pessoa também conta: o roteiro pode não repetir "romantic" */ // KINEO-ROMANCE-ADULTO-2026-10-13
     if (romanceAdulto.ativo && !tagFacelessPresente && formatoVisual.modo === 'documentary_faceless') Object.assign(formatoVisual, { modo: 'character_story', motivo: `${romanceAdulto.motivo}: as duas pessoas aparecem, mudas, adultas` }) // KINEO-ROMANCE-ADULTO-2026-10-13
     // KINEO-META95-PERSONAGEM-2010 — a folha de personagem pedida (conta interna + formatFlags "personagem"; PERSONAGEM_PUBLIC=false) e um roteiro COM personagem: o filme mostra o personagem
     // KINEO-META95-PERSONAGEM-2010 — (character_story, como a Estrela e o romance fazem) — o faceless apagava o protagonista (C5 do diagnóstico). Cliente que manda o campo: nada muda.
@@ -5349,6 +5349,8 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const decisaoPlanoDeBroll = decidirPlanoDeBroll({ blocosDoPlano: planScenes.length, falasDasCenas: scenes.map((s) => s.voiceover), falasDosBlocos: parsedScript.segments.map((s) => s.voiceover), verbatim }) // KINEO-TRILHA-15S — o plano só vale se as cenas do filme SÃO os blocos dele, um por um (lib/cinematic/planoDeBroll.ts)
     const planoDeBrollAplicado = hollywoodPath ? planScenes.length > 0 : decisaoPlanoDeBroll.aplicar // KINEO-TRILHA-15S — hollywood: como sempre (o planejador dele reescreve as cenas)
     if (!hollywoodPath && planScenes.length > 0 && !planoDeBrollAplicado) { console.log(`[cinematic] KINEO-TRILHA-15S: plano de b-roll ignorado (${decisaoPlanoDeBroll.motivo}: ${planScenes.length} blocos no plano, ${scenes.length} cenas no filme) — cada imagem nasce da fala do próprio clipe`); void writeServerEvent({ name: 'broll_plan_descartado', userId: user.id, path: '/api/generate-video-cinematic', metadata: { generation_id: generationId, ...decisaoPlanoDeBroll, engine: typeof body.engine === 'string' ? body.engine : 'seedance', duration, verbatim, dry_run: body.dry_run === true } }) } // KINEO-TRILHA-15S
+    // ADULTOS-NA-CENA-2812 — pedido romântico: a etiqueta de imagem também vira plano ("child with yellow umbrella"). A narração não muda
+    if (romanceAdulto.ativo) { parsedScript.segments.forEach((s) => { s.pexelsQuery = adultizarTexto(s.pexelsQuery) }); scenes = scenes.map((s) => ({ ...s, description: adultizarTexto(s.description), stockSearchQuery: typeof s.stockSearchQuery === 'string' ? adultizarTexto(s.stockSearchQuery) : s.stockSearchQuery })) }
     // ═══ ROTEIRO-COLADO-2812 (lib/cinematic/roteiroColado2812.ts) — o roteiro colado sem etiquetas de imagem ganha partes, cortadas só no fim de frase ou de ação, e o escritor forte dos roteiros com etiqueta escreve a imagem de cada uma, lendo o pedido inteiro.
     // Uma porta só, antes de qualquer cena mudar: ou as imagens de todas as partes servem, ou o filme é o de antes, letra por letra. A voz lê parsedScript.narration, como sempre: nada aqui a toca.
     // Fora: o pedido romântico, a continuação de outro filme, a estrela, o desenho da casa, a fala dos personagens e o plano de cenas da tela, quando ele vale.
@@ -8978,6 +8980,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             secao === undefined ? undefined : parsedScript.segments[secao]?.pexelsQuery, 512 - reserva)
         })
       }
+      if (typeof romanceAdulto !== 'undefined' && romanceAdulto.ativo) pronto.prompts = pronto.prompts.map((p) => planoDeAdultos2812(p, romanceAdulto)) // ADULTOS-NA-CENA-2812 — o último passo: todo plano, também o de uma metade, diz que são dois adultos e não traz menor
       return pronto
     } // KINEO-K4-PLANO-POR-SECAO-1111
     const kling4EnvioDoFilme = () => kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing }) // KINEO-K4-PLANO-POR-SECAO-1111 — a MESMA entrada para o juiz do plano e o claim
