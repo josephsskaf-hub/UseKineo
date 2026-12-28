@@ -13,9 +13,8 @@ import { iniciosDasFalas2612 } from '@/lib/cinematic/corteNaFala2612'
 export const BLOCO_NA_TROCA_DE_CENA_2812: 'public' | 'off' = 'public'
 /** A cena que entra até meio segundo longe da fala está no segundo inteiro mais perto dela: é o melhor que se pede ao motor. */
 const NO_SEGUNDO_S = 0.5
-/** Quantas divisões que servem o planejador de verdade compara, das que a conta rápida pôs na frente; e quantas ele olha no máximo para achá-las. A que ele recusa (planos demais num bloco, imagem longe da voz) não gasta a vez
- *  de uma que serve. */
-const CONFERE = 8, OLHA_ATE = 120
+// BLOCO-NA-TROCA-DE-CENA-2812 — o limite é do filme inteiro, incluindo a divisão inicial.
+const CONFERE = 8, OLHA_ATE = 26
 
 type Pedido = Parameters<typeof planejarFalaPorBloco0912>[0]
 /** Do que mais pesa para o que menos pesa: cenas cortadas, frases que dividem um plano, cenas repartidas entre dois blocos, cenas longe do segundo da fala, desigualdade dos blocos. */
@@ -52,7 +51,23 @@ export function planejarNaTrocaDeCena2812(pedido: Pedido, limites: { minimo: num
   if (!naVoz) return hoje
   const tolera = Math.max(FALA_X_IMAGEM_ENCOSTA_S_2612, deHoje.pior)
 
-  let melhor: { plano: PlanoDaFala0912; conta: Conta } = { plano: hoje, conta: deHoje.conta }
+  // BLOCO-NA-TROCA-DE-CENA-2812 — só mudam as durações. Guardamos também as recusas.
+  let melhor = { plano: hoje, ...deHoje }
+  const vistos = new Map<string, typeof melhor | null>([[pedido.duracoes.join(','), melhor]])
+  const avaliar = (blocos: number[], teto: number) => {
+    const chave = blocos.join(','), visto = vistos.get(chave)
+    let dele = visto
+    if (dele === undefined) {
+      if (vistos.size >= OLHA_ATE) return null
+      const plano = planejarFalaPorBloco0912({ ...pedido, duracoes: blocos })
+      dele = plano && { plano, ...contaDoPlano(plano, trim) }
+      vistos.set(chave, dele)
+    }
+    return !dele || dele.cortadas >= teto || dele.pior > tolera ? null : dele
+  }
+
+  // BLOCO-NA-TROCA-DE-CENA-2812 — primeiro reproduz a escolha das oito primeiras, inclusive as recusadas.
+  const rodadas: { quantos: number; teto: number; naFrente: number[][] }[] = []
   for (const quantos of [pedido.duracoes.length, pedido.duracoes.length + 1]) {
     const divisoes = divisoes2812(soma(pedido.duracoes), quantos, limites.minimo, limites.maximo)
     // com um bloco a mais a voz cobre um pouco menos de imagem: para a conta rápida serve a escala de uma divisão deste tamanho, e o planejador usa a de cada uma
@@ -68,20 +83,41 @@ export function planejarNaTrocaDeCena2812(pedido: Pedido, limites: { minimo: num
       const entra = passou < falta ? k : k + 1 // a frase fica inteira do lado em que soa mais
       return [0, entra > 0 && frases[entra].cena === frases[entra - 1].cena ? 1 : 0, Math.min(passou, falta)]
     }
+    // BLOCO-NA-TROCA-DE-CENA-2812 — várias divisões viram no mesmo instante.
+    const instantes = new Map<number, ReturnType<typeof virada>>()
     const conta = (blocos: readonly number[]): Conta => {
-      let t = 0
-      const viradas = blocos.slice(0, -1).map((d) => virada(t += d - perda))
-      return [soma(viradas.map((v) => v[0])), 0, soma(viradas.map((v) => v[1])), longe(viradas.map((v) => v[2])), desigual(blocos)]
+      let t = 0, cortes = 0, repartidas = 0, distantes = 0
+      for (let i = 0; i < blocos.length - 1; i++) {
+        t += blocos[i] - perda
+        let v = instantes.get(t)
+        if (!v) { v = virada(t); instantes.set(t, v) }
+        cortes += v[0]
+        repartidas += v[1]
+        if (v[2] > NO_SEGUNDO_S + 1e-6) distantes++
+      }
+      return [cortes, 0, repartidas, distantes, desigual(blocos)]
     }
     const teto = melhor.conta[0]
-    const naFrente = divisoes.map((blocos) => ({ blocos, conta: conta(blocos) })).filter((x) => x.conta[0] < teto).sort((a, b) => compara(a.conta, b.conta)).slice(0, OLHA_ATE)
-    for (let i = 0, servem = 0; i < naFrente.length && servem < CONFERE; i++) {
-      const plano = planejarFalaPorBloco0912({ ...pedido, duracoes: naFrente[i].blocos }), dele = plano && contaDoPlano(plano, trim)
-      if (!plano || !dele || dele.cortadas >= teto || dele.pior > tolera) continue
-      servem++
-      if (compara(dele.conta, melhor.conta) < 0) melhor = { plano, conta: dele.conta }
+    const naFrente = divisoes.map((blocos) => ({ blocos, conta: conta(blocos) })).filter((x) => x.conta[0] < teto).sort((a, b) => compara(a.conta, b.conta)).slice(0, OLHA_ATE).map(x => x.blocos)
+    rodadas.push({ quantos, teto, naFrente })
+    for (const blocos of naFrente.slice(0, CONFERE)) {
+      const dele = avaliar(blocos, teto)
+      if (dele && compara(dele.conta, melhor.conta) < 0) melhor = dele
     }
     if (!melhor.conta[0]) break
+  }
+
+  // BLOCO-NA-TROCA-DE-CENA-2812 — repõe as recusas só se puder poupar cortes ou blocos. Empate mantém a divisão anterior.
+  for (const { quantos, teto, naFrente } of rodadas) {
+    if (quantos > melhor.plano.blocos.length || (quantos === melhor.plano.blocos.length && !melhor.cortadas)) break
+    for (let i = 0, servem = 0; i < naFrente.length && servem < CONFERE; i++) {
+      const dele = avaliar(naFrente[i], teto)
+      if (!dele) continue
+      servem++
+      if (dele.plano.imagemSegundos < melhor.plano.imagemSegundos) continue
+      if (dele.cortadas < melhor.cortadas || (dele.cortadas === melhor.cortadas && quantos < melhor.plano.blocos.length)) melhor = dele
+      if (!melhor.cortadas && quantos === melhor.plano.blocos.length) break
+    }
   }
   return melhor.plano === hoje ? hoje : { ...melhor.plano, naTroca: { blocosDeAntes: [...pedido.duracoes], cortadasAntes: deHoje.cortadas, cortadas: melhor.conta[0] } }
 }

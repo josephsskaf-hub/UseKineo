@@ -4,6 +4,7 @@
 // 3 a 15 s por bloco, 2 s por plano, no máximo um bloco a mais e só quando a quantidade de hoje não basta; (c) a divisão escolhida é a melhor de todas, conferida uma a uma pelo planejador; (d) sem voz medida, sem cena
 // cortada ou com a chave desligada: os blocos de antes, letra por letra; (e) quem lê o tamanho dos blocos lê o de verdade: o envio, o custo, o 1080p, o bloco refeito, o registro assinado, a montagem e a nota do filme.
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
@@ -65,6 +66,7 @@ async function problemas(mudar = {}, curta = false) {
   const p = [], mod = carrega(mudar), B = mod(BLOCO), T = mod(VIRADA), P = mod(PLANO), antes = carrega({ ...mudar, ...(mudar[VIRADA] ? {} : DESLIGA) })(BLOCO), basta = () => curta && p.length > 0
   const deAntes = f => (mudar[VIRADA] ? ORIGINAL : antes).montarBlocosOmni0612(f), custoSem = c => ({ ...c, blocos: null })
 
+  if (sorteios) return sortear(p, B, P, T, curta)
   // (a) o caso
   for (const [nome, juntas, o] of [['marcado, seis cenas', SEIS, { marcado: true }], ['marcado, quatro cenas', QUATRO, { marcado: true }], ['prosa', SEIS, {}], ['prosa, quatro cenas', QUATRO, {}], ['casa', SEIS, { casa: true }]]) {
     const f = caso(juntas, o), de = deAntes({ ...f }), para = B.montarBlocosOmni0612(f), { m, desvios } = longeNaTela(para, f, GATO_COMECA)
@@ -90,11 +92,13 @@ async function problemas(mudar = {}, curta = false) {
     // com folga na quantidade de hoje, nenhum bloco a mais
     if (B.montarBlocosOmni0612(caso(SEIS)).blocos.length !== 3) p.push('(b) um bloco a mais sem precisar')
     // dez partes curtas: quase toda divisão põe num bloco mais planos do que ele comporta. A que o planejador recusa não gasta a vez da que serve: três blocos bastam
-    const curtas = ['The keeper opens the gate.', 'A goat runs in.', 'Two girls laugh.', 'The bell rings twice.', 'One rope snaps.', 'The goat jumps over it.', 'A baker shouts.', 'Bread falls down.', 'The girls hide.', 'The gate closes again.']
     const c = B.montarBlocosOmni0612(filme(35, [[0], [1], [2], [3], [4, 5, 6], [7], [8], [9]].map(l => l.map(i => curtas[i])), [0, 8, 10, 20, 22, 24, 26, 28, 30, 32], 33.8, { marcado: true }))
     if (!igual(tamanhos(c), [10, 14, 11]) || cortadas(c)) p.push(`(b) dez partes curtas: ${tamanhos(c).join('+')} com ${cortadas(c)} cortadas`)
     // uma frase maior que um bloco é cortada de qualquer jeito: vale a divisão que corta menos, e o plano dela diz que continua
-    const g = filme(35, [['A gray cat waits under the bridge.'], [Array(12).fill('The girl keeps walking up the hill with the lamp').join(' and ') + '.'], ['The door opens.', 'She smiles at the cat for a while.']], [0, 3.2, 24.9, 27.4], 33.5), h = B.montarBlocosOmni0612(g)
+    const g = travessia(), h = B.montarBlocosOmni0612(g)
+    // FILME-LONGO-2812 — com uma fala só toda divisão em três blocos empata.
+    const unica = pedidoDoFilme(filme(35, [[g.cenas[1].voiceover]], [0], 33.5, { marcado: true }), B)
+    if (!igual(T.planejarNaTrocaDeCena2812(unica, limites), P.planejarFalaPorBloco0912(unica))) p.push('(b) trocou os blocos sem poupar cortes')
     if (!h.corteNaFala2612 || cortadas(h) !== 1 || !(cortadas(deAntes(g)) >= 1)) p.push(`(b) frase maior que o bloco: ${tamanhos(h).join('+')} com ${cortadas(h)} cortadas`) }
   if (basta()) return p
 
@@ -108,33 +112,8 @@ async function problemas(mudar = {}, curta = false) {
     for (const [nome, d, cenas, ini, fim, esperada] of casos) { const saiu = escolhe(d, cenas, ini, fim); if (saiu !== esperada) p.push(`(b) empate, ${nome}: ${saiu} em vez de ${esperada}`) } }
   if (basta()) return p
 
-  // (b) os filmes sorteados
-  const r = sorte(28122026), QUANTOS = curta ? 12 : 125, conferir = curta ? 2 : 6
-  for (const seg of [30, 35, 45, 60]) {
-    const conta = { filmes: 0, antes: 0, depois: 0, aMais: 0, viradasAntes: 0, viradasDepois: 0 }
-    let conferidos = 0
-    for (let i = 0; i < QUANTOS; i++) {
-      const f = sorteado(r, seg, i % 2 === 1), partes = (v, c) => f.cenas[c].partes?.map(x => x.voiceover) ?? [v], pedido = { cenas: f.cenas, narracaoCompleta: f.narracaoCompleta, duracoes: B.duracoesDosBlocosOmni0612(seg), palavrasPorSegundo: null, frasesDaCena: f.manualShots ? partes : B.frasesDeAcaoDaCena0612, voz: f.vozMedida, juntar: (_c, a, z) => (f.manualShots ? null : `${a} ${z}`) }
-      const de = P.planejarFalaPorBloco0912(pedido), para = T.planejarNaTrocaDeCena2812(pedido, { minimo: B.OMNI_BLOCO_MIN_SEGUNDOS, maximo: B.OMNI_BLOCO_MAX_SEGUNDOS }), nome = `(b) ${seg} s, filme ${i}`
-      if (!de) { if (para) p.push(`${nome}: a voz não servia, e serviu`); continue }
-      const a = medida(de), z = medida(para), d = para.blocos.map(b => b.duracao)
-      conta.filmes++; conta.antes += a.cortadas > 0; conta.depois += z.cortadas > 0; conta.viradasAntes += a.cortadas; conta.viradasDepois += z.cortadas; conta.aMais += d.length > de.blocos.length
-      if (z.cortadas > a.cortadas || z.pior > Math.max(1, a.pior) + 1e-9) p.push(`${nome}: ${a.cortadas} cortadas e ${a.pior.toFixed(2)} s antes, ${z.cortadas} e ${z.pior.toFixed(2)} s depois`)
-      if (a.cortadas === 0 ? !igual(de, para) : z.cortadas === a.cortadas && !igual(de, para)) p.push(`${nome}: mudou sem ganhar nada`)
-      if (d.reduce((x, y) => x + y, 0) !== seg || d.some(x => !Number.isInteger(x) || x < 3 || x > 15) || d.length > de.blocos.length + 1 || para.blocos.some(b => b.planos.length > 5 || b.planos.some(x => x.end - x.start < 2))) p.push(`${nome}: blocos ${d.join('+')}`)
-      if (limpa(para.blocos.map(b => b.narracao).join(' ')) !== limpa(f.narracaoCompleta) || para.blocos.length !== de.blocos.length && z.cortadas === a.cortadas) p.push(`${nome}: a narração mudou, ou veio um bloco a mais à toa`)
-      // (c) uma a uma: não há divisão melhor, e o bloco a mais só vem quando nenhuma de hoje evita o corte
-      if (a.cortadas && conferidos < conferir && seg < 45) {
-        conferidos++
-        const todas = n => T.divisoes2812(seg, n, 3, 15).map(b => P.planejarFalaPorBloco0912({ ...pedido, duracoes: b })).filter(Boolean).map(medida).filter(x => x.pior <= Math.max(1, a.pior)), menos = l => Math.min(9, ...l.map(x => x.cortadas)), hoje = menos(todas(de.blocos.length)), mais = hoje ? menos(todas(de.blocos.length + 1)) : 9
-        if (z.cortadas !== Math.min(hoje, mais, a.cortadas) || (d.length > de.blocos.length) !== (hoje > mais)) p.push(`(c) ${seg} s, filme ${i}: ${d.join('+')} com ${z.cortadas} cortadas; a melhor com os blocos de hoje tem ${hoje}, com um a mais ${mais}`)
-      }
-      // e no filme montado, um em cada tanto
-      if (z.cortadas < a.cortadas && i % (curta ? 6 : 12) < 2) { const q = B.montarBlocosOmni0612(f), { m, desvios } = longeNaTela(q, f, f.inicios); if (cortadas(q) !== z.cortadas || !igual(tamanhos(q), d) || Math.max(...desvios) > 1.15 || m.ordem !== m.esperada) p.push(`${nome}: montado, ${desvios.map(x => x.toFixed(2)).join(' ')}, blocos ${m.ordem}`) }
-      if (basta()) return p
-    }
-    if (!curta) { RESUMO[seg] = conta; if (conta.antes < conta.filmes * 0.3 || conta.depois > conta.antes * 0.15) p.push(`(b) ${seg} s: ${conta.antes} de ${conta.filmes} filmes com cena cortada antes, ${conta.depois} depois`) }
-  }
+  if (!parte || curta) sortear(p, B, P, T, curta)
+  if (basta()) return p
 
   // (d) os blocos de antes, letra por letra
   { const semCorte = filme(35, SEIS.map(g => g.map(i => GATO[i])), [0, 5.9, 11.9, 17.8, 23.7, 28.6], 33.4), sem = f => ({ ...f, vozMedida: null })
@@ -146,6 +125,11 @@ async function problemas(mudar = {}, curta = false) {
 
   // (e) quem lê o tamanho dos blocos
   { const D = mod(DESP), N = mod(ENSAIO), R = mod(NOTA), f = caso(QUATRO, { marcado: true }), q = B.montarBlocosOmni0612(f), foram = []
+    // FILME-LONGO-2812 — Estrela e 15 s continuam fora do despacho em blocos.
+    for (const opcoes of [{ estrelaAtiva: true }, { estrelaAtiva: false, segundosAlvo: 15 }]) {
+      const fora = await D.despacharOmniMultiBloco0612({ ...f, ...opcoes, ehStandard: true, submit: async () => { throw Error('envio indevido') } })
+      if (fora !== null) p.push('(e) despacho em caminho protegido')
+    }
     const vai = hd1080 => D.despacharOmniMultiBloco0612({ ...f, ehStandard: true, estrelaAtiva: false, hd1080, submit: async (entrada, model) => { foram.push(entrada); return { requestId: 'r' + foram.length, model, submittedAt: 'x' } } }), e = await vai(false), hd = await vai(true)
     if (!e?.ok || !igual(e.clipSeconds, [9, 13, 13]) || !igual(foram.slice(0, 3).map(x => x.duration), e.clipSeconds) || !igual(e.narracoes, q.blocos.map(b => b.narracaoDoBloco)) || e.blocosQtd !== 3 || e.custoEstUsd !== q.custo.totalUsd) p.push(`(e) o envio: ${JSON.stringify(e?.clipSeconds)}`)
     if (!hd?.ok || !igual(foram.slice(3).map(x => [x.duration, x.resolution]), [[9, '1080p'], [13, '1080p'], [13, '1080p']]) || hd.custoEstUsd !== P1080.custoEm1080_2412(q.custo.totalUsd, 35, true)) p.push('(e) em 1080p')
@@ -165,6 +149,59 @@ async function problemas(mudar = {}, curta = false) {
     } }
   return p
 }
+function sortear(p, B, P, T, curta) {
+  const basta = () => curta && p.length > 0
+  // (b) os filmes sorteados
+  const r = sorte(28122026), QUANTOS = curta ? 12 : 125, conferir = curta ? 2 : 6
+  for (const seg of [30, 35, 45, 60]) {
+    const conta = { filmes: 0, antes: 0, depois: 0, aMais: 0, viradasAntes: 0, viradasDepois: 0 }
+    let conferidos = 0
+    for (let i = 0; i < QUANTOS; i++) {
+      const f = sorteado(r, seg, i % 2 === 1)
+      if (sorteios && (seg !== Number(parte) || i < Number(deIndice) || i >= Number(ateIndice))) continue
+      const pedido = pedidoDoFilme(f, B), nome = `(b) ${seg} s, filme ${i}`
+      const de = P.planejarFalaPorBloco0912(pedido)
+      const inicio = performance.now(), para = T.planejarNaTrocaDeCena2812(pedido, limites), ms = performance.now() - inicio
+      if (!curta) {
+        const base = BASE.planejarNaTrocaDeCena2812(pedido, limites)
+        const duracoes = plano => plano?.blocos.map(b => b.duracao) ?? pedido.duracoes
+        const antes = duracoes(base), agora = duracoes(para)
+        dados.filmes++
+        dados.somaMs += ms
+        dados.maxMs = Math.max(dados.maxMs, ms)
+        dados.mais += agora.length > antes.length
+        dados.menos += agora.length < antes.length
+        dados.perderam += UTIL(agora) < UTIL(antes)
+        if (!igual(de, T.planejarNaTrocaDeCena2812(pedido, limites, 'off'))) p.push(nome + ': desligada mudou')
+        if (agora.length > antes.length || UTIL(agora) < UTIL(antes)) p.push(nome + ': bloco a mais ou imagem útil a menos')
+        if (base && para && medida(para).cortadas >= medida(base).cortadas && agora.length === antes.length && !igual(para, base)) p.push(nome + ': trocou sem ganhar')
+      }
+      if (!de) { if (para) p.push(`${nome}: a voz não servia, e serviu`); continue }
+      const a = medida(de), z = medida(para), d = para.blocos.map(b => b.duracao)
+      conta.filmes++; conta.antes += a.cortadas > 0; conta.depois += z.cortadas > 0; conta.viradasAntes += a.cortadas; conta.viradasDepois += z.cortadas; conta.aMais += d.length > de.blocos.length
+      if (z.cortadas > a.cortadas || z.pior > Math.max(1, a.pior) + 1e-9) p.push(`${nome}: ${a.cortadas} cortadas e ${a.pior.toFixed(2)} s antes, ${z.cortadas} e ${z.pior.toFixed(2)} s depois`)
+      if (a.cortadas === 0 ? !igual(de, para) : z.cortadas === a.cortadas && !igual(de, para)) p.push(`${nome}: mudou sem ganhar nada`)
+      if (d.reduce((x, y) => x + y, 0) !== seg || d.some(x => !Number.isInteger(x) || x < 3 || x > 15) || d.length > de.blocos.length + 1 || para.blocos.some(b => b.planos.length > 5 || b.planos.some(x => x.end - x.start < 2))) p.push(`${nome}: blocos ${d.join('+')}`)
+      if (limpa(para.blocos.map(b => b.narracao).join(' ')) !== limpa(f.narracaoCompleta) || para.blocos.length !== de.blocos.length && z.cortadas === a.cortadas) p.push(`${nome}: a narração mudou, ou veio um bloco a mais à toa`)
+      // (c) uma a uma: não há divisão melhor, e o bloco a mais só vem quando nenhuma de hoje evita o corte
+      if (a.cortadas && conferidos < conferir && seg < 45) {
+        conferidos++
+        const todas = n => T.divisoes2812(seg, n, 3, 15).map(b => P.planejarFalaPorBloco0912({ ...pedido, duracoes: b })).filter(Boolean).map(medida).filter(x => x.pior <= Math.max(1, a.pior)), menos = l => Math.min(9, ...l.map(x => x.cortadas)), hoje = menos(todas(de.blocos.length)), mais = hoje ? menos(todas(de.blocos.length + 1)) : 9
+        if (z.cortadas !== Math.min(hoje, mais, a.cortadas) || (d.length > de.blocos.length) !== (hoje > mais)) p.push(`(c) ${seg} s, filme ${i}: ${d.join('+')} com ${z.cortadas} cortadas; a melhor com os blocos de hoje tem ${hoje}, com um a mais ${mais}`)
+      }
+      // e no filme montado, um em cada tanto
+      if (z.cortadas < a.cortadas && i % (curta ? 6 : 12) < 2) { const q = B.montarBlocosOmni0612(f), { m, desvios } = longeNaTela(q, f, f.inicios); if (cortadas(q) !== z.cortadas || !igual(tamanhos(q), d) || Math.max(...desvios) > 1.15 || m.ordem !== m.esperada) p.push(`${nome}: montado, ${desvios.map(x => x.toFixed(2)).join(' ')}, blocos ${m.ordem}`) }
+      if (basta()) return p
+    }
+    if (!curta && conta.filmes) {
+      RESUMO[seg] = conta
+      // FILME-LONGO-2812 — a proporção é do grupo completo, nunca de uma fatia.
+      const completo = !sorteios || (Number(deIndice) === 0 && Number(ateIndice) >= QUANTOS)
+      if (completo && (conta.antes < conta.filmes * 0.3 || conta.depois > conta.antes * 0.15)) p.push(`(b) ${seg} s: ${conta.antes} de ${conta.filmes} filmes com cena cortada antes, ${conta.depois} depois`)
+    }
+  }
+  return p
+}
 /** A conta do plano, feita aqui: a mesma frase nos dois blocos, e a distância entre a imagem e a fala. */
 function medida(plano) {
   const longe = plano.blocos.flatMap(b => b.planos.filter(x => !x.continuacao).map(x => Math.abs(b.janelaInicio + (x.start > 0 ? x.start - 0.1 : 0) - x.falaInicio)))
@@ -172,16 +209,118 @@ function medida(plano) {
 }
 const ORIGINAL = carrega(DESLIGA)(BLOCO)
 
-const erros = await problemas()
+const curtas = ['The keeper opens the gate.', 'A goat runs in.', 'Two girls laugh.', 'The bell rings twice.', 'One rope snaps.', 'The goat jumps over it.', 'A baker shouts.', 'Bread falls down.', 'The girls hide.', 'The gate closes again.']
+const travessia = () => filme(35, [['A gray cat waits under the bridge.'], [Array(12).fill('The girl keeps walking up the hill with the lamp').join(' and ') + '.'], ['The door opens.', 'She smiles at the cat for a while.']], [0, 3.2, 24.9, 27.4], 33.5)
+const limites = { minimo: 3, maximo: 15 }
+function pedidoDoFilme(f, B) {
+  const partes = (v, c) => f.cenas[c].partes?.map(x => x.voiceover) ?? [v]
+  return { cenas: f.cenas, narracaoCompleta: f.narracaoCompleta, duracoes: B.duracoesDosBlocosOmni0612(f.segundosAlvo), palavrasPorSegundo: null, frasesDaCena: f.manualShots ? partes : B.frasesDeAcaoDaCena0612, voz: f.vozMedida, juntar: (_c, a, z) => (f.manualShots ? null : `${a} ${z}`) }
+}
+// FILME-LONGO-2812 — a referência usa as oito primeiras tentativas de cada rodada.
+const somenteOito = { [VIRADA]: troca('of rodadas) {', 'of []) {') }
+const doPai = arq => lf(execFileSync('git', ['show', '24a6c8666:' + arq], { encoding: 'utf8' }))
+const anterior = process.env.PAI_2812 ? { [VIRADA]: () => doPai(VIRADA) } : somenteOito
+const desligadoNoPai = () => carrega({ [VIRADA]: () => DESLIGA[VIRADA](doPai(VIRADA)), [BLOCO]: () => doPai(BLOCO) })(BLOCO)
+const BASE = carrega(anterior)(VIRADA)
+const UTIL = real('lib/cinematic/omniMultiBlocoFim0612.ts').duracaoUtilFilmagemOmni0612
+const dados = { filmes: 0, mais: 0, menos: 0, perderam: 0, somaMs: 0, maxMs: 0 }
+const [parte, deIndice = 0, ateIndice = 125] = (process.env.PARTE_2812 ?? '').split(':')
+// FILME-LONGO-2812 — PARTE_2812 aceita casos, mutantes ou duração. Os índices delimitam a fatia sem mudar a semente.
+const sorteios = ['30', '35', '45', '60'].includes(parte)
+if (parte === 'off') {
+  // FILME-LONGO-2812 — compara o pedido inteiro com o pai, inclusive as fotos de cena.
+  const pai = desligadoNoPai(), r = sorte(28122026)
+  let n = 0
+  for (const seg of [30, 35, 45, 60]) for (let i = 0; i < 125; i++) {
+    const f = sorteado(r, seg, i % 2 === 1)
+    if (deIndice && seg !== Number(deIndice)) continue
+    f.cenas.forEach((c, j) => { c.stillUrl = `https://cdn.example/foto-${j}.jpg` })
+    const antes = pai.montarBlocosOmni0612(f), agora = ORIGINAL.montarBlocosOmni0612(f)
+    if (!antes || !igual(antes, agora)) throw Error(`off divergiu em ${seg} s, filme ${i}`)
+    n++
+  }
+  if (!n) throw Error('Nenhum filme no recorte')
+  console.log(`OK · off · ${n} montagens iguais ao pai`)
+  process.exit(0)
+}
+if (parte && !sorteios && !['casos', 'mutantes'].includes(parte)) throw Error('Parte desconhecida ' + parte)
+
+// FILME-LONGO-2812 — a frase do túnel cruza os três cortes. As duas pontas têm ações demais.
+function tetoDoFilme(mod, medir) {
+  const ini = [0, 1.4, 2.5, 4.2, 6.4, 39.2, 41.2, 42.8, 44.1]
+  const tunel = Array(10).fill('The keeper walks slowly through the long dark tunnel').join(' ') + '.'
+  const f = filme(46, ini.map((_, i) => [i === 4 ? tunel : `The old keeper number ${i} walks along the river and opens the door.`]), ini, 45.3)
+  const pedido = pedidoDoFilme(f, mod(BLOCO)), T = mod(VIRADA), P = mod(PLANO), planejar = P.planejarFalaPorBloco0912, chamadas = []
+  P.planejarFalaPorBloco0912 = p => { chamadas.push(p.duracoes.join('+')); return planejar(p) }
+  try {
+    const inicio = performance.now(), q = T.planejarNaTrocaDeCena2812(pedido, limites), ms = performance.now() - inicio
+    if (medir) console.log(`46 s · ${chamadas.length} planejamentos · ${ms.toFixed(2)} ms`)
+    if (!q || medida(q).cortadas !== 3 || q.naTroca) return 'o túnel mudou'
+    if (new Set(chamadas).size !== chamadas.length) return 'repetiu o mesmo pedido'
+    if (chamadas.length > 26) return `${chamadas.length} planejamentos no mesmo filme`
+  } finally { P.planejarFalaPorBloco0912 = planejar }
+}
+
+// FILME-LONGO-2812 — 4+13+13 pouparia um corte, mas perderia 0,16 s de imagem.
+function conservaImagem(mod) {
+  const f = filme(30, curtas.slice(0, 9).map(x => [x]), [0, 2.7, 3.4, 4.6, 6.34, 16.18, 18.18, 20.18, 22.18], 29, { marcado: true })
+  f.vozMedida.naImagem = () => 29
+  const pedido = pedidoDoFilme(f, mod(BLOCO)), q = mod(VIRADA).planejarNaTrocaDeCena2812(pedido, limites)
+  if (!q || q.imagemSegundos !== 29.68 || !igual(q.blocos.map(b => b.duracao), [15, 15]) || !igual(q, BASE.planejarNaTrocaDeCena2812(pedido, limites))) return 'perdeu imagem útil ou mudou a divisão'
+}
+
+// FILME-LONGO-2812 — sem troca, a foto já abriu a primeira frase.
+function aberturaOriginal(mod) {
+  const f = filme(30, [[GATO[1], GATO[2]]], [0, 14.85], 29.6), url = 'https://cdn.example/foto-1.jpg'
+  f.cenas[0].stillUrl = url
+  const monta = mod(BLOCO).montarBlocosOmni0612, q = monta(f), fotos = plano => plano.blocos.map(b => b.input.image_url ?? null)
+  if (!q?.corteNaFala2612 || q.corteNaFala2612.naTroca2812 || !igual(tamanhos(q), [15, 15]) || !igual(fotos(q), [url, null]) || !q.blocos[1].planosCurtos[0].foraDaFoto) return 'repetiu a foto na divisão original'
+  if (!igual(fotos(ORIGINAL.montarBlocosOmni0612(f)), [url, url])) return 'off mudou a foto'
+  const marcado = filme(30, [[GATO[1], GATO[2]]], [0, 14.85], 29.6, { marcado: true })
+  marcado.cenas[0].stillUrl = url
+  const protegidos = [{ referencias: [{ url: 'https://cdn.example/ficha.jpg' }] }, { privatePair: true }, marcado, { segundosAlvo: 15 }, { vozMedida: null }]
+  for (const opcoes of protegidos) {
+    const caso = { ...f, ...opcoes }
+    if (!igual(monta(caso), ORIGINAL.montarBlocosOmni0612(caso))) return 'mudou um caminho protegido ' + Object.keys(opcoes)[0]
+  }
+  if (process.env.PAI_2812) {
+    const pai = desligadoNoPai()
+    for (const x of [f, ...protegidos.map(o => ({ ...f, ...o })), caso(SEIS), caso(QUATRO, { marcado: true })]) {
+      if (!igual(ORIGINAL.montarBlocosOmni0612(x), pai.montarBlocosOmni0612(x))) return 'off diverge do pai'
+    }
+  }
+}
+// FILME-LONGO-2812 — a frase longa exige um corte. Outra divisão com um corte só empata.
+function preservaEmpate(mod) {
+  const pedido = pedidoDoFilme(travessia(), mod(BLOCO)), base = BASE.planejarNaTrocaDeCena2812(pedido, limites)
+  const q = mod(VIRADA).planejarNaTrocaDeCena2812(pedido, limites)
+  if (medida(base).cortadas !== 1 || !igual(q, base)) return 'mudou a divisão no empate'
+}
+const regressoes = [
+  ['limite por rodada', { [VIRADA]: troca('if (vistos.size >= OLHA_ATE) return null', '') }, tetoDoFilme],
+  ['esquece as recusas', { [VIRADA]: troca('if (dele === undefined)', 'if (dele == null)') }, tetoDoFilme],
+  ['aceita um bloco a mais', { [VIRADA]: t => troca('quantos > melhor.plano.blocos.length || ', '')(troca('if (dele.plano.imagemSegundos < melhor.plano.imagemSegundos) continue', '')(t)) }, conservaImagem],
+  ['exige naTroca para proteger a foto', { [BLOCO]: troca("BLOCO_NA_TROCA_DE_CENA_2812 === 'public' && abertura", '!!medido2612?.naTroca && abertura') }, aberturaOriginal],
+  ['muda a divisão no empate', { [VIRADA]: troca('quantos < melhor.plano.blocos.length', 'quantos <= melhor.plano.blocos.length') }, preservaEmpate],
+]
+const erros = parte === 'mutantes' ? [] : await problemas()
+if (!sorteios && parte !== 'mutantes') {
+  const mod = carrega()
+  for (const prova of new Set(regressoes.map(x => x[2]))) {
+    const erro = prova(mod, true)
+    if (erro) erros.push(erro)
+  }
+}
 if (erros.length) { console.error('FALHOU\n' + erros.slice(0, 30).join('\n')); process.exit(1) }
 const MUTANTES = [
+  ...regressoes,
   ['chave desligada', DESLIGA],
   ['ninguém escolhe os blocos', { [BLOCO]: troca('planejarNaTrocaDeCena2812({ cenas', '((x: any, _l: unknown) => planejarFalaPorBloco0912(x))({ cenas') }],
   ['o tamanho escolhido não chega ao motor', { [BLOCO]: troca('if (medido2612?.naTroca) duracoes.splice(0, duracoes.length, ...medido2612.blocos.map((b) => b.duracao))', '') }],
   ['o custo mostra os blocos fixos', { [BLOCO]: troca('...(medido2612?.naTroca ? { blocos: duracoes } : {})', '') }],
   ['o registro não diz o que mudou', { [BLOCO]: troca('...(medido2612.naTroca ? { naTroca2812: medido2612.naTroca } : {})', '') }],
   ['a divisão recusada gasta a vez da que serve', { [VIRADA]: troca('servem < CONFERE', 'i < CONFERE') }],
-  ['na prosa, o bloco abre com a foto da frase que já passou', { [BLOCO]: troca('(falado0912?.planos[0]?.ordem ?? 0) > 0', 'false') }],
+  ['na prosa, o bloco abre com a foto da frase que já passou', { [BLOCO]: troca('(abertura.ordem ?? 0) > 0', 'false') }],
   ['o bloco abre com a foto da parte anterior', { [BLOCO]: troca('fora = (daParte2612 || !!medido2612?.naTroca ', 'fora = (daParte2612 ') }],
   ['bloco menor que o motor aceita', { [BLOCO]: troca('{ minimo: OMNI_BLOCO_MIN_SEGUNDOS, maximo', '{ minimo: 14, maximo') }],
   ['nunca um bloco a mais', { [VIRADA]: troca('for (const quantos of [pedido.duracoes.length, pedido.duracoes.length + 1])', 'for (const quantos of [pedido.duracoes.length])') }],
@@ -189,8 +328,8 @@ const MUTANTES = [
   ['mexe no filme em que nada era cortado', { [VIRADA]: troca('  if (!deHoje.cortadas) return hoje\n', '  deHoje.conta = [9]\n') }],
   ['troca de divisão sem cortar menos', { [VIRADA]: t => troca('x.conta[0] < teto)', 'x.conta[0] <= teto)')(troca('dele.cortadas >= teto || ', '')(troca('compara(dele.conta, melhor.conta) < 0', 'compara(dele.conta, melhor.conta) !== 0')(t))) }],
   ['cena longe da voz', { [VIRADA]: t => troca(' || dele.pior > tolera', '')(troca('Math.min(passou, falta) >= FALA_X_IMAGEM_ENCOSTA_S_2612 || ', '')(t)) }],
-  ['reparte a cena à toa', { [VIRADA]: t => troca('repartidas, longe(desvios)', '0, longe(desvios)')(troca('soma(viradas.map((v) => v[1])), longe', '0, longe')(t)) }],
-  ['não olha o segundo da fala', { [VIRADA]: troca('desvios.filter((d) => d > NO_SEGUNDO_S + 1e-6).length', '0 * desvios.length') }],
+  ['reparte a cena à toa', { [VIRADA]: t => troca('repartidas, longe(desvios)', '0, longe(desvios)')(troca('repartidas += v[1]', 'repartidas += 0')(t)) }],
+  ['não olha o segundo da fala', { [VIRADA]: t => troca('distantes++', 'distantes += 0')(troca('desvios.filter((d) => d > NO_SEGUNDO_S + 1e-6).length', '0 * desvios.length')(t)) }],
   ['não olha o tamanho dos blocos', { [VIRADA]: troca('blocos.reduce((s, d) => s + d * d, 0)', '-blocos.reduce((s, d) => s + d * d, 0)') }],
   ['a fala que passa da virada não conta como corte', { [VIRADA]: troca('p.continuacao).length\n', 'p.continuacao && false).length\n') }],
   ['bloco de 3 s fora do registro assinado', { [DESP]: troca('readonly number[] = [3, 4, 5', 'readonly number[] = [4, 5') }],
@@ -198,7 +337,18 @@ const MUTANTES = [
   ['a nota não lê cinco blocos', { [NOTA]: troca('count > 5', 'count > 4') }],
 ]
 let vivos = 0
-for (const [nome, mudar] of MUTANTES) { let r; try { r = await problemas(mudar, true) } catch (e) { if (/sem alvo/.test(e.message)) { console.error(nome + ' · ' + e.message); process.exit(1) } r = ['lançou: ' + e.message] } if (!r.length) { vivos++; console.error('contraprova viva:', nome) } else if (process.env.VERBOSO) console.log('morta:', nome, '·', r[0].slice(0, 160)) }
+const mutantes = !parte ? MUTANTES : parte === 'mutantes' ? MUTANTES.slice(Number(deIndice), Number(ateIndice)) : []
+for (const [nome, mudar, prova] of mutantes) {
+  let r
+  try { r = prova ? [prova(carrega(mudar))].filter(Boolean) : await problemas(mudar, true) }
+  catch (e) {
+    if (prova || /sem alvo/.test(e.message)) throw e
+    r = ['lançou: ' + e.message]
+  }
+  if (!r.length) { vivos++; console.error('contraprova viva:', nome) }
+  else if (process.env.VERBOSO) console.log('morta:', nome, '·', r[0].slice(0, 160))
+}
 if (vivos) process.exit(1)
-for (const [seg, c] of Object.entries(RESUMO)) console.log(`${seg} s: cena cortada em ${c.antes} de ${c.filmes} filmes antes, em ${c.depois} agora (viradas no meio de uma cena: ${c.viradasAntes} → ${c.viradasDepois}; com um bloco a mais: ${c.aMais})`)
-console.log(`OK · filme longo: 500 filmes sorteados e ${MUTANTES.length} contraprovas`)
+for (const [seg, c] of Object.entries(RESUMO)) console.log(`${seg} s: cena cortada em ${c.antes} de ${c.filmes} filmes com blocos fixos, em ${c.depois} agora (viradas no meio de uma cena: ${c.viradasAntes} → ${c.viradasDepois}; com um bloco a mais: ${c.aMais})`)
+if (dados.filmes) console.log(JSON.stringify({ ...dados, mediaMs: dados.somaMs / dados.filmes }))
+console.log(`OK · filme longo · ${parte || 'completo'} · ${dados.filmes} sorteados · ${mutantes.length} contraprovas`)
