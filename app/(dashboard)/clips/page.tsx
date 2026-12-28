@@ -25,5 +25,5 @@ export default async function ClipsPage({ searchParams }: { searchParams?: Recor
   const query = queryDaChegada(searchParams ?? {})
   const destino = clipEntryHref('/clips' + (query ? '?' + query : ''), user?.email)
   if (destino.startsWith('/create/clip')) redirect(destino)
-  return <ClipsClient measurementActor={user?.id ?? null} />
+  return <ClipsClient publicEditorGuest={!user} measurementActor={user?.id ?? null} />
 }

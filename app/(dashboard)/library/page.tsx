@@ -16,12 +16,12 @@ import { portaAberta2612 } from '@/lib/temporada2612/portasAbertas'
 
 export const metadata = { title: 'Library — Kineo' }
 
-export default async function LibraryPage() {
+export default async function LibraryPage({ searchParams }: { searchParams?: { v?: string | string[] } }) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (user && libraryCinema0912Ativo(user.email)) {
-      const cinema = await loadLibraryCinemaData(supabase, user.id, isConfirmedFounder(user))
+      const cinema = await loadLibraryCinemaData(supabase, user.id, isConfirmedFounder(user), searchParams?.v)
       return (
         <>
           <MrrReactivationReturn />

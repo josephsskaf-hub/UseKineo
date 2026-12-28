@@ -85,7 +85,7 @@ export default function Vitrine({ signedIn }: { signedIn: boolean }) {
   useEffect(() => {
     const v = projetor.current
     if (!v || !aberto || (!movimento && !aberto.inteiro)) return
-    void v.play().catch(() => {})
+    void v.play().catch(() => { if (projetor.current === v) v.controls = true })
   }, [aberto, movimento])
 
   function acao(item: ShowcaseExample, classe: string) {
@@ -151,7 +151,7 @@ export default function Vitrine({ signedIn }: { signedIn: boolean }) {
       onTouchStart={e => { arrasta.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
       onTouchEnd={e => {
         const de = arrasta.current; arrasta.current = null
-        if (!de || (aberto?.inteiro && (e.target as Element).tagName === 'VIDEO')) return
+        if (!de || (projetor.current?.controls && e.target === projetor.current)) return
         const x = e.changedTouches[0].clientX - de.x, y = e.changedTouches[0].clientY - de.y
         if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 1.6) vizinho(x < 0 ? 1 : -1)
       }}>

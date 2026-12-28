@@ -6,6 +6,8 @@
 // voz selecionavel onde o motor suporta, custo vivo por tamanho do texto,
 // player + download + galeria My Audio persistente (tabela audios + bucket).
 import { UiLabel } from '@/components/InterfaceLanguage'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { openFilmWithText } from '@/lib/create/libraryFilmDraft'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { STUDIO_KIT_CSS } from '@/components/studioKit'
 import { PremiereResult, PremiereStage, usePremiereBeacon } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
@@ -51,6 +53,14 @@ const PLACEHOLDERS: Record<AudioModelKey, string> = {
 type Item = { id?: string | null; url: string; model: string; voice?: string | null; text?: string | null }
 
 export default function AudioClient() {
+  const actor = useAccountActor()
+  const galleryOwner = useRef(actor)
+  useEffect(() => { if (galleryOwner.current === undefined) galleryOwner.current = actor }, [actor])
+  const [failedTransfer, setFailedTransfer] = useState<string | null>(null)
+  function openInStudio(script: string, source: string) {
+    if (!actor || actor !== galleryOwner.current || !openFilmWithText(actor, script)) setFailedTransfer(source)
+  }
+  const transferError = <p role="alert"><UiLabel>Could not open or save this draft.</UiLabel></p>
   const [model, setModel] = useState<AudioModelKey>('minimax')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [voice, setVoice] = useState<string | null>(null)
@@ -130,6 +140,7 @@ export default function AudioClient() {
   async function generate() {
     if (!text.trim() || busy) return
     setBusy(true)
+    setFailedTransfer(null)
     setError(null)
     setPremiere({ text: text.trim(), engine: eng.name, voice: eng.voices.find((v) => v.id === voice)?.label ?? null, url: null }) // KINEO-ESTREIA-3110
     try {
@@ -310,10 +321,11 @@ export default function AudioClient() {
                     label: 'Make it a film',
                     title: 'The Studio builds the whole film around this script — visuals, captions and score.',
                     cta: 'Make a film from this script',
-                    href: `/studio?prompt=${encodeURIComponent(premiere.text.slice(0, 500))}`,
+                    onClick: () => openInStudio(premiere.text, 'premiere'),
                     hint: 'Opens the Studio filled in — credits only when you press Generate.',
                   }}
                 >
+                  {failedTransfer === 'premiere' && transferError}
                   <div className="row">
                     <button type="button" className="pill" onClick={voiceAnother}><UiLabel>Voice another line</UiLabel></button>
                   </div>
@@ -356,7 +368,8 @@ export default function AudioClient() {
                         {it.voice ?? ''}{/* KINEO-AUDIO-DETAILS-1111 — sem nome de motor no cartão */}
                       </span>
                       <button type="button" className="pill" onClick={() => download(it.url, i)}><UiLabel>⬇ Download</UiLabel></button>
-                      {it.text && <a className="pill" style={{ textDecoration: 'none' }} href={`/studio?prompt=${encodeURIComponent(it.text.slice(0, 500))}`}><UiLabel>🎬 Use in Studio</UiLabel></a>}
+                      {it.text && <button type="button" className="pill" onClick={() => openInStudio(it.text!, it.url)}><UiLabel>🎬 Use in Studio</UiLabel></button>}
+                      {failedTransfer === it.url && transferError}
                     </div>
                     {it.text && <div style={{ flexBasis: '100%', fontSize: 12, color: 'var(--txt2,#9aa0a6)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.text}</div>}
                   </div>

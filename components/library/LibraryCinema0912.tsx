@@ -24,6 +24,7 @@ import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { downloadVideoFile } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
+import { openFilmWithText } from '@/lib/create/libraryFilmDraft'
 import { useAccountActor } from '@/components/AccountActorContext'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { useLibraryFavorites } from './useLibraryFavorites'
@@ -32,7 +33,6 @@ import { EPISODE_REVIEW_1212, episodeReviewHref, readEpisodeReview, saveEpisodeR
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import {
   buildEpisode2CardModel,
-  buildRemakeHref,
   LIBRARY_CINEMA_ACTION_EVENT,
   LIBRARY_EP2_HERO_CLICKED_EVENT,
   LIBRARY_EP2_HERO_SHOWN_EVENT,
@@ -145,15 +145,27 @@ export default function LibraryCinema0912({
     player.current?.()
     void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'select', video_id: id })
   }
+  const [unavailable, setUnavailable] = useState(false)
+  function updateFilmLink(id?: string) {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('v') && !url.hash.startsWith('#v-')) return
+    if (id) url.searchParams.set('v', id)
+    else url.searchParams.delete('v')
+    if (url.hash.startsWith('#v-')) url.hash = ''
+    window.history.replaceState(window.history.state, '', url)
+    setUnavailable(false)
+  }
   function openFilm(id: string) {
     if (!aberta) volta.current = { id: selectedId, foco: document.activeElement }
     flushSync(() => { setSelectedId(id); setAberta(true); setMenuId(null) })
+    updateFilmLink(id)
     topoDaSala.current?.()
   }
   function fecharSala() {
     setAberta(false)
     setTocando(false)
     setSelectedId(volta.current.id)
+    updateFilmLink()
     const { foco } = volta.current
     if (foco instanceof HTMLElement) requestAnimationFrame(() => foco.focus({ preventScroll: true }))
   }
@@ -167,13 +179,11 @@ export default function LibraryCinema0912({
     if (!id) return
     const film = films.find((f) => f.id === id)
     if (film) { setSelectedId(id); setAberta(true) }
+    else setUnavailable(true)
     // The same record the old list kept of who arrived from the ready email.
     if (url.searchParams.get('utm_source') === EMAIL_FILME_UTM_SOURCE) {
       void trackEvent(EMAIL_FILME_LANDED_EVENT, { video_id: id, found: Boolean(film), opened: Boolean(film && filmPlayableUrl(film)), status: film?.status ?? null, version: EMAIL_FILME_VERSION })
     }
-    url.searchParams.delete('v')
-    if (url.hash.startsWith('#v-')) url.hash = ''
-    window.history.replaceState(window.history.state, '', url)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterKind>('all')
@@ -194,7 +204,7 @@ export default function LibraryCinema0912({
   const [draftError, setDraftError] = useState<string | null>(null)
   const own = !!ownerId && actor === ownerId
   const atualiza = useCallback(() => router.refresh(), [router])
-  const emAndamento = useFilmesEmAndamento(own, atualiza)
+  const { filmes: emAndamento, falhou: falhaAndamento } = useFilmesEmAndamento(own, atualiza)
   const episode2 = proposedEpisode && films.some(f => f.id === proposedEpisode.parentVideoId && f.cartoon)
     ? null : proposedEpisode
   const ep2Model = useMemo(() => (episode2 ? buildEpisode2CardModel(episode2) : null), [episode2])
@@ -502,14 +512,14 @@ export default function LibraryCinema0912({
     <span aria-hidden="true">+</span> {t('Create')}
   </Link>
 
-  const refazer = (f: CinemaFilm, classe?: string) => <Link className={classe}
-    href={buildRemakeHref(f)}
-    onClick={() =>
+  const refazer = (f: CinemaFilm, classe?: string) => <>
+    <button type="button" className={classe} disabled={!own} onClick={() => {
+      if (!own) return
       void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'remake', video_id: f.id })
-    }
-  >
-    {t(f.status === 'failed' ? 'Try again' : 'Remake')}
-  </Link>
+      if (!openFilmWithText(ownerId, f.topic?.trim() ? f.topic : f.title, '?intent_campaign=library_remake')) setDraftError(f.id)
+    }}>{t(f.status === 'failed' ? 'Try again' : 'Remake')}</button>
+    {draftError === f.id && <small role="alert">{t('Could not open or save this draft.')}</small>}
+  </>
 
   /** O próximo episódio, já escrito ou só começado. */
   function proximo(onde: 'convite' | 'sala') {
@@ -666,6 +676,12 @@ export default function LibraryCinema0912({
         </div>
       )}
 
+      {!loadError && unavailable && <div role="alert" className="la-erro">
+        {t('Video unavailable')} <button type="button" className="la-texto" onClick={() => window.location.reload()}>{t('Reload')}</button>
+      </div>}
+      {!loadError && falhaAndamento && <p role="status" className="la-erro">
+        {tf('Film in progress')} · {t('We couldn’t load part of your library right now.')}
+      </p>}
       <FilmeSemFala owner={own ? actor : null} sinal={emAndamento.length} />
 
       {!loadError && films.length === 0 && <LibraryVazia andando={emAndamento} />}
