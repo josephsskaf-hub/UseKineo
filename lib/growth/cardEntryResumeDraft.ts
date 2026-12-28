@@ -65,6 +65,7 @@ export interface CardEntryDraft {
   look_source?: 'create_film'
   aspect?: Aspect
   language?: NarrationLanguage
+  hd1080?: boolean
   /** `at` dentro da janela de TTL. Fora dela o rascunho é lido, mas não arma o disparo. */
   fresh: boolean
 }
@@ -83,6 +84,7 @@ export function serializeCardEntryDraft(input: {
   publicLookEntry?: boolean
   aspect?: Aspect
   language?: NarrationLanguage
+  hd1080?: boolean
   at: number
 }): string {
   const voice = voiceModeFields(input.voiceMode)
@@ -99,6 +101,7 @@ export function serializeCardEntryDraft(input: {
     ...(CHECKOUT_EDITOR_RETURN_1112 ? {
       look: input.look, look_source: input.look && input.publicLookEntry ? 'create_film' : undefined,
       aspect: input.aspect, language: input.language,
+      ...(input.ownerId && input.hd1080 === true ? { hd1080: true } : {}),
     } : {}),
     at: input.at,
   })
@@ -153,6 +156,7 @@ export function readCardEntryDraft(raw: string | null, now: number, ownerId?: st
     ...(CHECKOUT_EDITOR_RETURN_1112 && lookSource ? { look_source: lookSource } : {}),
     ...(CHECKOUT_EDITOR_RETURN_1112 && aspect ? { aspect } : {}),
     ...(CHECKOUT_EDITOR_RETURN_1112 && language ? { language } : {}),
+    ...(CHECKOUT_EDITOR_RETURN_1112 && fresh && draft.ownerId && mode === 'cinematic_ai' && engine === 'seedance' && duration && draft.hd1080 === true ? { hd1080: true } : {}),
   }
 }
 

@@ -1687,7 +1687,8 @@ export default function GenerateClient({
   // KINEO-MULTIFORMATO-2026-09-02 — enquadramento vindo do /studio pela URL.
   // Lido uma vez, sem estado editável aqui: quem escolhe é o Studio (a tela
   // com o seletor). Valor inválido ou ausente resolve para '9:16'.
-  const [restoredFilmDraft, setRestoredFilmDraft] = useState<Pick<CardEntryDraft, 'look' | 'look_source' | 'aspect'> | null>(null)
+  const [restoredFilmDraft, setRestoredFilmDraft] = useState<Pick<CardEntryDraft, 'look' | 'look_source' | 'aspect' | 'hd1080'> | null>(null)
+  const [hd1080Permitido, setHd1080Permitido] = useState<boolean | null>(null)
   const filmLook = restoredFilmDraft?.look ?? initialFilmLook
   const publicLookEntry = restoredFilmDraft?.look ? restoredFilmDraft.look_source === 'create_film' : initialPublicLookEntry
   const aspectRequested = restoredFilmDraft?.aspect ?? normalizeAspect(searchParams.get('aspect'))
@@ -3187,9 +3188,10 @@ export default function GenerateClient({
   }
 
   // KINEO-HD1080-2412 — a imagem em 1080p escolhida em /create/film. O número da tela e o pedido saem da mesma conta.
-  function hd1080NoFilme(seconds: number, text: string): boolean {
-    return searchParams.get('hd') === '1080' && !restoredFilmDraft && mode === 'cinematic_ai' && !kidsCartoonId &&
-      hd1080Cabe2412({ standard: aiEngine === 'seedance', segundos: seconds, formato: aspectRequested, narrador: voiceForFilm(seconds, text) === 'narrator', estrela: estrelaRef.current !== null })
+  function hd1080NoFilme(seconds: number, text: string, standard = mode === 'cinematic_ai' && aiEngine === 'seedance'): boolean {
+    const escolhido = restoredFilmDraft ? restoredFilmDraft.hd1080 === true && hd1080Permitido === true : searchParams.get('hd') === '1080'
+    return escolhido && !kidsCartoonId &&
+      hd1080Cabe2412({ standard, segundos: seconds, formato: aspectRequested, narrador: voiceForFilm(seconds, text) === 'narrator', estrela: estrelaRef.current !== null })
   }
 
   function writerVoiceFields(seconds: number, text: string) {
@@ -3951,8 +3953,11 @@ export default function GenerateClient({
   const resumeSaiuDoIdleRef = useRef(false)
   const resumeConsumoPorCliqueRef = useRef<{ at: number; prompt: string; attemptId: string | null } | null>(null)
   const resumeAceitoRef = useRef(false)
+  // Não apagar a escolha restaurada enquanto /api/credits confirma a permissão desta conta.
+  const hdPendente = restoredFilmDraft?.hd1080 === true && hd1080Permitido === null
+  const hdNoRascunho = hdPendente || hd1080NoFilme(duration, prompt)
   function filmDraftFields() {
-    return CHECKOUT_EDITOR_RETURN_1112 ? { ownerId: initialUserId, look: filmLook, publicLookEntry, aspect: aspectRequested, language } : {}
+    return CHECKOUT_EDITOR_RETURN_1112 ? { ownerId: initialUserId, look: filmLook, publicLookEntry, aspect: aspectRequested, language, hd1080: hdNoRascunho } : {}
   }
   useEffect(() => {
     try {
@@ -3964,7 +3969,7 @@ export default function GenerateClient({
         serializeCardEntryDraft({ ...filmDraftFields(), prompt: clean, quality, duration, mode, engine: aiEngine, voiceMode, scriptMode, previewStyle: resumedStyle(clean), at: Date.now() }),
       )
     } catch { /* ignore */ }
-  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, restoredPreview, filmLook, publicLookEntry, aspectRequested, language])
+  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, restoredPreview, filmLook, publicLookEntry, aspectRequested, language, hdNoRascunho])
   const resumeArmedRef = useRef(false)
   const resumeBlockedReportedRef = useRef(false)
   // KINEO-SEM-INICIO-AUTOMATICO-0211 — a tela restaurou um pedido da pessoa (card_entry ou wall_v1): os defaults por
@@ -3990,7 +3995,7 @@ export default function GenerateClient({
       if (draft.voice_mode) setVoiceMode(draft.voice_mode)
       if (draft.script_mode) setScriptMode(draft.script_mode)
       if (CHECKOUT_EDITOR_RETURN_1112) {
-        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect })
+        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect, hd1080: draft.hd1080 })
         if (draft.language) setLanguage(draft.language)
       }
       resumeArmedRef.current = draft.fresh
@@ -4092,7 +4097,7 @@ export default function GenerateClient({
     }
     document.addEventListener('click', saveBeforePricing, true)
     return () => document.removeEventListener('click', saveBeforePricing, true)
-  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, filmLook, publicLookEntry, aspectRequested, language, restoredPreview])
+  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, filmLook, publicLookEntry, aspectRequested, language, restoredPreview, hdNoRascunho])
   // resume=wall_v1 — a volta da parede v1 e do "Back to your script" do
   // /checkout/success. Restaura prompt/quality/duration/mode/engine EXATAMENTE
   // como o card_entry faz, e NUNCA dispara sozinho: regra 18-19/09 (nada de
@@ -4133,7 +4138,7 @@ export default function GenerateClient({
       if (draft.voice_mode) setVoiceMode(draft.voice_mode)
       if (draft.script_mode) setScriptMode(draft.script_mode)
       if (CHECKOUT_EDITOR_RETURN_1112) {
-        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect })
+        setRestoredFilmDraft({ look: draft.look, look_source: draft.look_source, aspect: draft.aspect, hd1080: draft.hd1080 })
         if (draft.language) setLanguage(draft.language)
       }
       void trackEvent('wall_v1_resume_restored', {
@@ -4220,7 +4225,7 @@ export default function GenerateClient({
     if (searchParams?.get('prompt')) return
     try {
       const pending = sessionStorage.getItem('pendingVideoPrompt')
-      if (pending && pending.trim()) {
+      if (pending && pending.trim() && !escolhaRestauradaRef.current) {
         setPrompt(pending)
         setFromHome(true)
       }
@@ -4289,6 +4294,7 @@ export default function GenerateClient({
         }
         const data = await res.json()
         if (!cancelled) {
+          setHd1080Permitido(typeof data.credits === 'number' ? data.hd1080 === true : null)
           setCleanOfferAccount(readConfirmedFreeOfferAccount(data))
           const normalizedPlan = typeof data.plan === 'string' ? data.plan.toLowerCase() : null
           setCommercialPlan(normalizedPlan)
@@ -12667,6 +12673,7 @@ export default function GenerateClient({
     // so the next run feels like a fresh start. We do NOT clear credits
     // state — that's owned by the /api/credits effect.
     setPrompt('')
+    setRestoredFilmDraft(prev => prev?.hd1080 ? { ...prev, hd1080: false } : prev)
     structuredScriptRef.current = null
     setFromHome(false)
   }
@@ -15705,6 +15712,14 @@ export default function GenerateClient({
           fallback={sameFilmRequested ? undefined : ordinaryOffer} />
       : ordinaryOffer
 
+  if (phase === 'idle' && hdPendente) return naLingua(
+    <div role="status" className="gv-card rounded-xl px-4 py-3">
+      {creditsLoading ? CHECKING_CREDITS_COPY : <>{CREDITS_READ_FAILED_COPY}{' '}
+        <button type="button" onClick={() => { setCreditsLoading(true); window.dispatchEvent(new Event('creditsChanged')) }}>Try again</button>
+      </>}
+    </div>
+  )
+
   // Bare/attribution-only legacy entries must not paint the retired form
   // while the existing recovery check and client navigation settle.
   if (entryView !== 'render') {
@@ -17543,6 +17558,7 @@ export default function GenerateClient({
           )}
           {mode !== 'creator' && !primeiroFilmeAtivo && (
           <ModeSelector
+            hdNoStandard={s => hd1080NoFilme(s, prompt, true)}
             mode={mode}
             setMode={setMode}
             duration={duration}
@@ -23446,6 +23462,7 @@ function EngineCard({
 }
 
 function ModeSelector({
+  hdNoStandard,
   mode,
   setMode,
   duration,
@@ -23472,6 +23489,7 @@ function ModeSelector({
   setDuration,
   track,
 }: {
+  hdNoStandard: (seconds: number) => boolean
   mode: GenerationMode
   setMode: (m: GenerationMode) => void
   duration: Duration
@@ -23587,8 +23605,11 @@ function ModeSelector({
   }
   // A MESMA função que o servidor usa para cobrar — nunca uma tabela local.
   // (a lição do "Generate · 20 credits" que debitava 30).
-  const custoDoMotor = (m: string, d: number): number =>
-    m === 'hollywood' && kling4Availability?.paidLive ? (kling4PromoZeroCredits(kling4Availability, d) ? 0 : kling4PaidCredits([15, 30, 60].includes(d) ? d : 60)) : creditCostForDuration(CUSTO_POR_MOTOR[m] ?? 'cinematic_ai', true, d)
+  const custoDoMotor = (m: string, d: number): number => {
+    if (m === 'hollywood' && kling4Availability?.paidLive) return kling4PromoZeroCredits(kling4Availability, d) ? 0 : kling4PaidCredits([15, 30, 60].includes(d) ? d : 60)
+    const base = creditCostForDuration(CUSTO_POR_MOTOR[m] ?? 'cinematic_ai', true, d)
+    return base + sobretaxaHd1080_2412(base, d, m === 'seedance' && hdNoStandard(d))
+  }
   const kling4Availability = useKling4PaidAvailability()
   const NOME_DO_MOTOR: Record<string, string> = {
     seedance: 'AI Generated', kling: 'Kling', veo: 'Veo 3.1',
@@ -24497,7 +24518,9 @@ function UpgradeModal({
     !wallV1.isStarter && !wallV1.isCreator && !wallV1.isStudio &&
     purchaseFit !== null &&
     purchaseFit.requiredCredits > purchaseFit.balance
-  const wallV1StarterFilms = purchaseFit ? filmsCoveredByTier('starter', purchaseFit.requiredCredits) : 1
+  // A falta de hoje usa a conta atual. A capacidade e o saldo depois de assinar usam o preço do mesmo filme no plano.
+  const custoNoPlano = purchaseFit?.naCompra?.requiredCredits ?? purchaseFit?.requiredCredits ?? 0
+  const wallV1StarterFilms = purchaseFit?.fittingPlanIds.includes('starter') ? filmsCoveredByTier('starter', custoNoPlano, regraDaCompra) : 0
   // Impressão UMA vez por abertura do modal (ref), nunca a cada render.
   const wallV1ShownRef = useRef(false)
   useEffect(() => {
@@ -24811,7 +24834,7 @@ function UpgradeModal({
                 {loading ? 'Opening checkout…' : `Starter — ${currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : '—'}/mo →`}
               </span>
               <span style={{ fontSize: '0.74rem', fontWeight: 700, opacity: 0.92 }}>
-                {wallV1FilmsLine(wallV1StarterFilms)}
+                {wallV1StarterFilms > 0 && wallV1FilmsLine(wallV1StarterFilms)}
               </span>
             </button>
             <div style={{ display: 'flex', gap: 14, justifyContent: 'center', marginTop: 9 }}>
@@ -24822,7 +24845,7 @@ function UpgradeModal({
                 onClick={() => wallV1.onCheckout('basic')}
                 style={{ background: 'transparent', border: 'none', color: '#a1a1a8', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'underline', cursor: loading ? 'not-allowed' : 'pointer', padding: '2px 4px' }}
               >
-                {`Creator ${currency ? formatCheckoutMoney(currency, getTierPrice('basic', currency, region)) : '—'}/mo · ${filmsCoveredByTier('basic', purchaseFit.requiredCredits)} films`}
+                {`Creator ${currency ? formatCheckoutMoney(currency, getTierPrice('basic', currency, region)) : '—'}/mo · ${filmsCoveredByTier('basic', custoNoPlano, regraDaCompra)} films`}
               </button>
               <button
                 type="button"
@@ -24831,7 +24854,7 @@ function UpgradeModal({
                 onClick={() => wallV1.onCheckout('pro')}
                 style={{ background: 'transparent', border: 'none', color: '#a1a1a8', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'underline', cursor: loading ? 'not-allowed' : 'pointer', padding: '2px 4px' }}
               >
-                {`Studio ${currency ? formatCheckoutMoney(currency, getTierPrice('pro', currency, region)) : '—'}/mo · ${filmsCoveredByTier('pro', purchaseFit.requiredCredits)} films`}
+                {`Studio ${currency ? formatCheckoutMoney(currency, getTierPrice('pro', currency, region)) : '—'}/mo · ${filmsCoveredByTier('pro', custoNoPlano, regraDaCompra)} films`}
               </button>
             </div>
             <span style={{ display: 'block', color: '#86868b', fontSize: '0.72rem', fontWeight: 600, textAlign: 'center', marginTop: 9, lineHeight: 1.4 }}>
@@ -25083,7 +25106,7 @@ function UpgradeModal({
                     <span style={{ display: 'block', fontSize: '0.7rem', color: fitsRequest ? '#6ee7b7' : '#fbbf24', marginTop: 3, fontWeight: 800 }}>
                       {fitsRequest
                         ? `Covers this video · ${availableAfterPurchase} credits available`
-                        : `Still ${purchaseFit.requiredCredits - availableAfterPurchase} credits short`}
+                        : `Still ${custoNoPlano - availableAfterPurchase} credits short`}
                     </span>
                   )}
                 </span>
