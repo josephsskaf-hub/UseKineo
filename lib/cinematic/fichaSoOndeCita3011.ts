@@ -160,6 +160,8 @@ export function nomeSoDeAssunto2812(texto: string, p: PersonagemDaFicha): boolea
     return POSSE_2812_RE.test(depois) || ASSUNTO_2812_RE.test(antes)
   })
 }
+/** O plano fala de alguém já na cena ("he waits", "the guard follows her"). A posse ("his truck") não conta. */
+export const pronomeDePresenca2812 = (texto: string): boolean => SUJEITO_3_0312_RE.test(texto) || OBJETO_3_0312_RE.test(texto)
 /** "where Alma Reyes's body was found": o corpo é de outra pessoa, e não a personagem sofrendo a ação. */
 const semCorpoDeOutro2812 = (plano: string, p: PersonagemDaFicha): string => plano.replace(/((?:\p{Lu}[\p{L}-]+\s+){0,2}\p{Lu}[\p{L}-]+)['’]s?\s+(?:body|remains)(?![\p{L}])/gu, (m, dono: string) => (nomeProprio2812(p).some((w) => dono.split(/\s+/u).includes(w)) ? m : 'the ground'))
 
