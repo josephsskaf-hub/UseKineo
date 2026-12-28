@@ -66,9 +66,9 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
     } catch { /* sem armazenamento: o aviso da prévia no painel leva ao mesmo roteiro */ }
   }
   // SEM-TELA-NO-MEIO-2812 — um toque abre o pagamento; em outra aba, ou sem JavaScript, o link segue como sempre.
-  const abre = (guarda: () => unknown) => (e: MouseEvent<HTMLAnchorElement>) => {
+  const abre = (guarda: () => unknown) => (e?: MouseEvent<HTMLAnchorElement>) => {
     guarda()
-    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    if (!e || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     void abrePagamento(e.currentTarget.getAttribute('href') ?? data.go)
   }
