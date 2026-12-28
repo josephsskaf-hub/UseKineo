@@ -48,7 +48,7 @@ const SRC = {
 // ── mundo falso ─────────────────────────────────────────────────────────────────────────────────────────────
 function mundo(opts = {}) {
   const log = []
-  const w = { log, debits: [], refunds: [], fal: [], mods: [], events: [], persisted: [], stored: [], quarantined: [], signed: [] }
+  const w = { log, balances: [], debits: [], refunds: [], fal: [], mods: [], events: [], persisted: [], stored: [], quarantined: [], signed: [] }
   const NextResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) }
   const supa = { auth: { getUser: async () => ({ data: { user: opts.anon ? null : { id: U } } }) } }
   w.req = (src = SRC) => ({
@@ -61,6 +61,8 @@ function mundo(opts = {}) {
       return { data: { images: [{ url: 'https://v3.fal.media/files/out.png' }] } }
     } } },
     crypto: nodeCrypto,
+    // The balance read has its own guard (test-saldo-respostas-2812); here the account always has enough, and the amount asked is noted.
+    '@/lib/credits/mediaBalance': { mediaBalanceRefusal: async (userId, cost) => { w.balances.push({ userId, cost }); return null } },
     '@/lib/credits/mediaRefusal': roda(rd('lib/credits/mediaRefusal.ts')),
     '@/lib/credits/debit': { debitVideoCredits: async (_s, a) => { log.push('debit'); w.debits.push(a); return opts.noCredits ? { data: null, error: 'x' } : { data: 100, error: null } } },
     '@/lib/credits/refund': { refundRenderCredits: async (id) => { log.push('refund'); w.refunds.push(id) } },
@@ -113,7 +115,7 @@ const COM_REF = { prompt: 'meu amigo lutando na guerra de Troia como Aquiles', m
 const cenario = {
   async dono(src) { const w = await gerar({ ...COM_REF, reference_paths: [refPath(OUTRO, 1)] }, {}, src); return w.res.status === 400 && w.res.body.code === 'reference_owner' && w.debits.length === 0 && w.fal.length === 0 && w.signed.length === 0 },
   async consentimento(src) { const w = await gerar({ ...COM_REF, reference_consent: undefined }, {}, src); return w.res.status === 400 && w.res.body.code === 'reference_consent' && w.debits.length === 0 && w.fal.length === 0 && w.mods.length === 0 },
-  async custo(src) { const a = await gerar(COM_REF, {}, src); const b = await gerar({ ...COM_REF, reference_paths: undefined }, {}, src); return a.debits.length === 1 && b.debits.length === 1 && a.debits[0].cost === 5 && b.debits[0].cost === 5 },
+  async custo(src) { const a = await gerar(COM_REF, {}, src); const b = await gerar({ ...COM_REF, reference_paths: undefined }, {}, src); return a.debits.length === 1 && b.debits.length === 1 && a.debits[0].cost === 5 && b.debits[0].cost === 5 && [a, b].every((w) => w.balances.length === 1 && w.balances[0].userId === U && w.balances[0].cost === 5) },
   async uploadModerado(src) { const w = await subir({ rights: 'true', bytes: JPEG }, { mod: { upload: 'blocked' } }, src); return w.res.status === 422 && w.stored.length === 0 && w.quarantined.length === 1 && !('path' in w.res.body) },
   async estorno(src) { const w = await gerar(COM_REF, { falThrows: true }, src); return w.res.status === 502 && w.refunds.length === 1 && w.refunds[0] === w.debits[0]?.renderId },
   async endpoint(src) { const a = await gerar(COM_REF, {}, src); const b = await gerar({ ...COM_REF, reference_paths: [] }, {}, src); return a.fal[0]?.slug === 'fal-ai/nano-banana-pro/edit' && b.fal[0]?.slug === 'fal-ai/nano-banana-pro' && !('image_urls' in (b.fal[0]?.input ?? {})) },

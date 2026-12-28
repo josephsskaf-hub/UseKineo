@@ -47,7 +47,7 @@ const CLIENTE = 'cliente-qualquer@example.com'
 
 function mundo(opts = {}) {
   const log = []
-  const w = { log, debits: [], refunds: [], fal: [], mods: [], events: [], persisted: [], signed: [] }
+  const w = { log, balances: [], debits: [], refunds: [], fal: [], mods: [], events: [], persisted: [], signed: [] }
   const NextResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) }
   const supa = { auth: { getUser: async () => ({ data: { user: { id: U, email: opts.email ?? CLIENTE } } }) } }
   w.req = (src = SRC) => ({
@@ -60,6 +60,8 @@ function mundo(opts = {}) {
       return { data: { images: [{ url: 'https://v3.fal.media/files/out.png' }], description: '' } }
     } } },
     crypto: nodeCrypto,
+    // The balance read has its own guard (test-saldo-respostas-2812); here the account always has enough, and the amount asked is noted.
+    '@/lib/credits/mediaBalance': { mediaBalanceRefusal: async (userId, cost) => { w.balances.push({ userId, cost }); return null } },
     '@/lib/credits/mediaRefusal': roda(rd('lib/credits/mediaRefusal.ts')),
     '@/lib/credits/debit': { debitVideoCredits: async (_s, a) => { log.push('debit'); w.debits.push(a); return { data: 100, error: null } } },
     '@/lib/credits/refund': { refundRenderCredits: async (id) => { log.push('refund'); w.refunds.push(id) } },
@@ -111,7 +113,7 @@ const cenario = {
   async outroMotorNaCasa(src) { const w = await gerar({ ...TEXTO, model: 'dev' }, { email: CASA }, src); return w.fal[0]?.slug === 'fal-ai/flux/dev' && w.debits[0]?.cost === 2 && w.persisted[0]?.model === 'dev' },
   async debito(src) {
     const a = await gerar(TEXTO, { email: CASA }, src); const b = await gerar(FOTO, { email: CASA }, src)
-    return [a, b].every((w) => w.debits.length === 1 && w.debits[0].cost === custoPro && w.debits[0].userId === U && /^image-/.test(w.debits[0].renderId))
+    return [a, b].every((w) => w.balances.length === 1 && w.balances[0].userId === U && w.balances[0].cost === w.debits[0]?.cost && w.debits.length === 1 && w.debits[0].cost === custoPro && w.debits[0].userId === U && /^image-/.test(w.debits[0].renderId))
   },
   async selo(src) {
     const a = await gerar(TEXTO, { email: CASA }, src); const b = await gerar(FOTO, { email: CASA }, src)

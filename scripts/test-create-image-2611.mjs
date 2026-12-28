@@ -4,6 +4,8 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const { aba, React } = require('../docs/studio-na-moldura-1011/runtime.cjs')
 const requests = []
+// The screen tells the rest of the page to read the balance again. The shared fixture has no event bus: the notices are only noted here.
+const notices = []
 let draft
 const ref='165dc23c-b38f-4926-8027-e368d69c9961'
 const signupPath='/signup?redirect='+encodeURIComponent('/create/image?draft='+ref+'&volta=1')
@@ -23,6 +25,7 @@ async function mount(props,back='',storage=[]) {
   window.history = { state:{}, replaceState(_,__,path){ window.location.search=new URL(path,'https://local.invalid').search } }
   window.location = { pathname:'/create/image', search: back || '?engine=schnell', assign: href => requests.push(href) }
   document.documentElement = { dataset: {} }
+  window.dispatchEvent = event => { notices.push(event.type); return true }
   globalThis.fetch = async (url, init) => {
     if (init?.method === 'POST') requests.push([url, JSON.parse(init.body)])
     return { ok: true, json: async () => url === '/api/images/generate' ? { url: '/synthetic.webp', id: 'synthetic' } : { images: [], credits: 17 } }
@@ -50,6 +53,7 @@ assert.deepEqual(requests, [])
 tab.click(gen, 'visitor Generate')
 await tab.settle()
 assert.deepEqual(requests, [signupPath])
+assert.deepEqual(notices, [])
 const back = window.location.search
 assert.equal(new URLSearchParams(back).get('draft'),ref)
 assert.ok(!back.includes('lighthouse'))
@@ -67,4 +71,5 @@ assert.deepEqual(requests, [signupPath])
 tab.click(gen, 'signed-in Generate')
 await tab.settle()
 assert.deepEqual(requests[1], ['/api/images/generate', { prompt: 'A lighthouse & a bird.', model: 'nanobanana', size: 'square_hd' }])
+assert.deepEqual(notices, ['creditsChanged'])
 console.log('Image: six tariffs, guest signup, restored text/size/model, no generation until second click.')
