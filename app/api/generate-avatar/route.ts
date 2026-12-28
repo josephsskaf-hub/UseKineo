@@ -895,13 +895,15 @@ export async function POST(req: NextRequest) {
     // PER SECOND up to ~90s against a FLAT credit charge, so a long narration
     // can run the real provider cost past what we charged. Cap them at 60s
     // (the same limit omnihuman already enforces) BEFORE the paid submit — the
-    // charge has not happened yet, so the user spends nothing. Presenter (Kling
-    // Standard, the cheap default-priced engine) is intentionally not capped.
-    if (!dryRun && (engine === 'fabric' || engine === 'presenter_pro' || engine === 'lipsync') && realAudioDuration > 60) {
+    // charge has not happened yet, so the user spends nothing. LIMITES-2812 — Presenter
+    // (Kling Standard) also bills per second against a flat charge: the page offers up to
+    // 90 s, and the measured voice may run a little past the target, so its cap is 100 s.
+    const engineMaxSeconds = engine === 'presenter' ? 100 : engine === 'fabric' || engine === 'presenter_pro' || engine === 'lipsync' ? 60 : null
+    if (!dryRun && engineMaxSeconds !== null && realAudioDuration > engineMaxSeconds) {
       await releaseAvatarSubmission()
       return NextResponse.json(
         {
-          error: `Narration too long for this engine, max 60s. Your narration is ${realAudioDuration.toFixed(1)} seconds — shorten the script and try again.`,
+          error: `Narration too long for this engine, max ${engineMaxSeconds}s. Your narration is ${realAudioDuration.toFixed(1)} seconds — shorten the script and try again.`,
         },
         { status: 400 },
       )
