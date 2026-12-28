@@ -39,6 +39,7 @@ import { ancoraHerdadaDaCena } from '@/lib/cinematic/filmQualityReference' // KI
 import { julgarStillDoFilme, stillFoiAprovado } from '@/lib/cinematic/filmQualityJudge'
 import { comOlho2712 } from '@/lib/cinematic/olhoDoConferente2712' // OLHO-QUE-ENXERGA-2712
 import { conferirADois2712, olharFotos2712, type FilmeVisto2712 } from '@/lib/cinematic/fotoContraPedido2712' // CENA-REESCRITA-2712
+import { adultizarTexto } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
 import { cenasComMarca2812, MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
 import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
 import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712
@@ -5353,8 +5354,8 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const cenasSemDescricaoDoModelo = new Set<number>() // índices 0-based cujo plano veio do fallback: o supervisor fala×imagem não pode devolvê-los à criatura/CTA literal
     // KINEO-PLANO-DA-FALA-1911 (A1) [CEO 19/11] — o Kling 4 grátis com cena fundida: cada SEÇÃO ganha a sua descrição, do pedido e da fala dela, numa
     // chamada do mesmo descritor que corre EM PARALELO com a das cenas (lida só na montagem dos planos). As cenas e a reserva não mudam. 'off' = nada.
-    const kling4DescritorForte1911 = kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_DESCRITOR_FORTE_1911, isDryRunAccount(user.email)) && parsedScript.segments.length >= scenes.length && parsedScript.segments.length <= 5 // KINEO-DESCRITOR-FORTE-1911 (A2): todo plano do grátis nasce da sua seção
-    const kling4PlanoDaFala1911 = kling4DescritorForte1911 || (kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_PLANO_DA_FALA_1911, isDryRunAccount(user.email)) && parsedScript.segments.length > scenes.length)
+    const kling4DescritorForte1911 = kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_DESCRITOR_FORTE_1911, isDryRunAccount(user.email)) && parsedScript.segments.length >= scenes.length && parsedScript.segments.length <= 5 && !(typeof romanceAdulto !== 'undefined' && romanceAdulto.ativo) /* ADULTOS-NA-CENA-2812 — o plano feito com o texto forte perdia o elenco de adultos e a frase de adultos: o pedido romântico segue pelo caminho que os tem */ // KINEO-DESCRITOR-FORTE-1911 (A2): todo plano do grátis nasce da sua seção
+    const kling4PlanoDaFala1911 = kling4DescritorForte1911 || (kling4TrialCandidate && verbatim && planoDaFalaLigado(KLING4_PLANO_DA_FALA_1911, isDryRunAccount(user.email)) && parsedScript.segments.length > scenes.length) && !(typeof romanceAdulto !== 'undefined' && romanceAdulto.ativo) // ADULTOS-NA-CENA-2812
     const usosDoDescritorA2: Array<{ model: string; usage: unknown; ms: number }> = [] // KINEO-DESCRITOR-FORTE-1911 (A2) — tokens e tempo de cada chamada do descritor por seção (o ensaio do dry_run devolve)
     const descricoesDasSecoesK4: Promise<(string | null)[]> | null = kling4PlanoDaFala1911
       ? generateCinematicDescriptions(secoesParaODescritor(parsedScript.segments), kling4DescritorForte1911 ? topicoDoDescritorA2(body.original_idea, prompt) : topicoComoDado(prompt), classicVisualPolicy, undefined, desenhoInfantil.ativo ? { name: desenhoInfantil.personagem.name, sheet: desenhoInfantil.personagem.sheet } : null, true, true, kling4DescritorForte1911 ? MODELO_DO_DESCRITOR_FORTE : undefined, (u) => { usosDoDescritorA2.push(u) })
@@ -8361,6 +8362,8 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       }
       void writeServerEvent({ name: MARCA_FORA_DA_CENA_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: MARCA_FORA_DA_CENA_2812_VERSAO, conferidas, cenas: comMarca, espera_ms: esperaMs, dry_run: body.dry_run === true } }).catch(() => false) // só números; cenas null = não deu para conferir
     }
+    // ADULTOS-NA-CENA-2812 — pedido romântico: o elenco e a ficha são lidos do texto das cenas, antes de a proteção dos planos agir. A criança que um escritor inventasse ganhava ficha, foto e plano. O texto já chega lá só com adultos
+    if (romanceAdulto.ativo) scenes = scenes.map((s) => (s.aiPrompt ? { ...s, aiPrompt: adultizarTexto(s.aiPrompt) } : s))
     // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412 — rede determinística pós-supervisor: cena 1 com fala vaga + entorno ainda sem o sujeito da cena 2 ganha o sujeito na 1ª frase
     if (typeof garantirSujeitoNaAbertura0412 === 'function') {
       const abGuar0412 = garantirSujeitoNaAbertura0412(scenes)
