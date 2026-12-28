@@ -9446,6 +9446,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         nasce.catch(() => null)
         return async (primeira) => {
           const segunda = await comPrazo2812(nasce, ESPERA_DA_SEGUNDA_2812_MS)
+          if (!primeira && segunda) stillsMade-- // só a segunda veio: ela volta no lugar da primeira, e o laço já a conta
           if (!primeira || !segunda) return primeira ?? segunda
           const visto = vistoNoPedido2712((i) => classicScenePrompts[i], () => null), c = scenes[idx], e = await escolherFoto2812({ tipo: visto.tipo, pedido: visto.pedido, fala: c.voiceover ?? '', mostra: c.aiPrompt || c.stockSearchQuery || c.description }, primeira, segunda)
           duasFotos2812.push({ cena: idx + 1, primeira, segunda, ...e })
