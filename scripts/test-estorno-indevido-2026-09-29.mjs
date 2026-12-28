@@ -81,8 +81,9 @@ function fakeDb(tables, refunds) {
       gte(k, v) { ctx.filters.push((r) => r[k] >= v); return api },
       order() { return api },
       limit() { return api },
+      maybeSingle() { ctx.one = true; return api }, // LIMITES-2812 — a varredura relê a cobrança antes de devolver
       insert(r) { ctx.op = 'insert'; ctx.rows = Array.isArray(r) ? r : [r]; return api },
-      then(a, b) { return Promise.resolve(run(ctx)).then(a, b) },
+      then(a, b) { const r = run(ctx); return Promise.resolve(ctx.one ? { ...r, data: r.data?.[0] ?? null } : r).then(a, b) },
     }
     return api
   }
