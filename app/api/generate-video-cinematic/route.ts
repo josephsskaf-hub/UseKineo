@@ -42,7 +42,7 @@ import { conferirADois2712, olharFotos2712, type FilmeVisto2712 } from '@/lib/ci
 import { describeScenesCovered as descreverDeSempre2812 } from '@/lib/cinematic/sceneDescriptions' // ROTEIRO-COLADO-2812
 import { coladoDasCenas2812, falaDaCena2812, portaDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812
 import { adultizarTexto } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
-import { cenasComMarca2812, MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
+import { MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO, nomesDeTerceiro2812, semAFraseDoNome2812 } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
 import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
 import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712
 import { acertarCenas2712, CENA_REESCRITA_2712_EVENTO, cenaReescritaLigada2712, ESPERA_DOS_DOIS_2712_MS, mesmaGente2712, PRAZO_DO_LEITOR_2712_MS, reescreverCenas2712, reprovadasDoCritico2712, semOrdemDeUm2712, type CenaTentada2712, type CenaTrocada2712, type RelatoDoAcerto2712 } from '@/lib/cinematic/cenaReescrita2712' // CENA-REESCRITA-2712
@@ -5438,11 +5438,11 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         }
       }
       for (const f of completas.fallbacks) cenasSemDescricaoDoModelo.add(f.index)
+      deSempre2812 = scenes.map((s) => s.aiPrompt ?? '') // MARCA-FORA-DA-CENA-2812
       // KINEO-CENA-COM-FICHA-2512 — filme grátis com personagem: a cena de uma parte só nasce da descrição forte, já pedida e paga, em vez de ela ser descartada
       if (kling4DescritorForte1911 && cenaComFichaVale2512({ fichas: personagem.ativo ? personagemElenco.elenco.length : 0, historia: classicVisualMode === 'character_story', herdada: !!qualidadeHerdada || !!herancaPersonagem0612, estrela: !!estrelaFicha, desenhoDaCasa: desenhoInfantil.ativo })) {
         const fortes2512 = await cenasComDescricaoForte2512({ fortes: descricoesDasSecoesK4, secoes: parsedScript.segments, falas: scenes.map((s) => s.voiceover ?? ''), atuais: scenes.map((s) => s.aiPrompt), recusa: looksLikeModelRefusal })
         if (fortes2512.trocadas.length) {
-          deSempre2812 = scenes.map((s) => s.aiPrompt ?? '') // MARCA-FORA-DA-CENA-2812
           scenes = scenes.map((s, i) => (fortes2512.trocadas.includes(i) ? { ...s, aiPrompt: fortes2512.descricoes[i] as string } : s))
           for (const i of fortes2512.trocadas) { cenasSemDescricaoDoModelo.delete(i); cenasFortes2512.push(i + 1) }
           console.log(`[cinematic] ${CENA_COM_FICHA_2512_VERSAO}: cena(s) ${cenasFortes2512.join(',')} com a descrição forte da sua parte`)
@@ -8364,8 +8364,6 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // O relato vai ao evento (medição) e ao dry-run (validação a $0). Ver lib/cinematic/speechImageAlign.ts.
     let alinhamentoFalaImagem: AlignReport | null = null
     const aberturaVagaClassica0412 = typeof detectarAberturaVaga0412 === 'function' ? detectarAberturaVaga0412(scenes) : null // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
-    // MARCA-FORA-DA-CENA-2812 (lib/cinematic/marcaForaDaCena2812.ts) — antes da foto: o texto forte de cada cena é conferido contra o de sempre, enquanto o supervisor trabalha
-    const marcaNaCena2812 = MARCA_FORA_DA_CENA_2812 === 'public' && deSempre2812 && deSempre2812.length === scenes.length && cenasFortes2512.length > 0 ? cenasComMarca2812({ cenas: cenasFortes2512, textos: scenes.map((s) => s.aiPrompt ?? ''), deSempre: deSempre2812, pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }) : null
     try {
       const alinhado = alinhamentoSemRecusa2011(await alignShotsToSpeech({
         topic: prompt,
@@ -8394,13 +8392,20 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     } catch (e) {
       console.warn('[fala-x-imagem] falhou, planos originais seguem:', e instanceof Error ? e.message : String(e))
     }
-    if (marcaNaCena2812 && deSempre2812) { // MARCA-FORA-DA-CENA-2812 — a cena que ganhou nome de terceiro volta ao texto de sempre, com o mesmo filtro das outras
-      const conferidas = cenasFortes2512.length, espera = Date.now(), comMarca = await marcaNaCena2812, esperaMs = Date.now() - espera
-      if (comMarca?.length) {
+    // MARCA-FORA-DA-CENA-2812 (lib/cinematic/marcaForaDaCena2812.ts) — uma porta só, no fim: depois do supervisor e antes da foto, o texto inteiro de cada cena que não é o do escritor de sempre é conferido. A cena com nome de terceiro volta, só ela, ao texto de sempre
+    if (MARCA_FORA_DA_CENA_2812 === 'public' && kling4DescritorForte1911 && descricoesDasSecoesK4 && deSempre2812 && deSempre2812.length === scenes.length) {
+      const deSempre = deSempre2812, inicio = Date.now(), grupos = secoesDasCenas(parsedScript.segments, scenes.map((s) => s.voiceover ?? ''))
+      const partes = await comPrazo2812(descricoesDasSecoesK4, 3_000) // o texto que vai direto ao plano de cada parte
+      const itens = [...scenes.flatMap((s, i) => (s.aiPrompt && s.aiPrompt !== deSempre[i] ? [{ cena: i, texto: s.aiPrompt, deSempre: deSempre[i] }] : [])), ...(partes ?? []).flatMap((texto, parte) => (texto ? [{ parte, texto, deSempre: deSempre[grupos?.findIndex((g) => g.includes(parte)) ?? -1] ?? '' }] : []))]
+      const nomes = await nomesDeTerceiro2812(itens, { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }), esperaMs = Date.now() - inicio, voltaram: number[] = []
+      if (nomes?.some((n) => n.length)) {
         const historia2812 = await contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${scenes.map((sc) => sc.voiceover ?? '').join(' ')}`))
-        for (const n of comMarca) { const texto = deSempre2812[n - 1]; scenes[n - 1].aiPrompt = historia2812 === null ? texto : scrubInventedSetting(texto, historia2812).text; cenasFortes2512.splice(cenasFortes2512.indexOf(n), 1) }
+        for (const [k, item] of itens.entries()) if (nomes[k].length) {
+          if ('parte' in item) { if (partes) partes[item.parte] = semAFraseDoNome2812(item.texto, nomes[k]); continue }
+          const texto = deSempre[item.cena], forte = cenasFortes2512.indexOf(item.cena + 1); scenes[item.cena].aiPrompt = historia2812 === null ? texto : scrubInventedSetting(texto, historia2812).text; if (forte >= 0) cenasFortes2512.splice(forte, 1); voltaram.push(item.cena + 1)
+        }
       }
-      void writeServerEvent({ name: MARCA_FORA_DA_CENA_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: MARCA_FORA_DA_CENA_2812_VERSAO, conferidas, cenas: comMarca, espera_ms: esperaMs, dry_run: body.dry_run === true } }).catch(() => false) // só números; cenas null = não deu para conferir
+      void writeServerEvent({ name: MARCA_FORA_DA_CENA_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: MARCA_FORA_DA_CENA_2812_VERSAO, conferidas: itens.length, cenas: nomes ? voltaram : null, espera_ms: esperaMs, dry_run: body.dry_run === true } }).catch(() => false) // só números; cenas null = não deu para conferir
     }
     // ADULTOS-NA-CENA-2812 — pedido romântico: o elenco e a ficha são lidos do texto das cenas, antes de a proteção dos planos agir. A criança que um escritor inventasse ganhava ficha, foto e plano. O texto já chega lá só com adultos
     if (romanceAdulto.ativo) scenes = scenes.map((s) => (s.aiPrompt ? { ...s, aiPrompt: adultizarTexto(s.aiPrompt) } : s))
