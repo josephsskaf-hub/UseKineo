@@ -22,6 +22,8 @@ import { EVENTO_DA_LINHA, LINHA_DO_FILME_GRATIS, filmeGratisNaCaixa } from '@/li
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { falaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis' // FALA-GRATIS-ANTES-2312
 import { contaPagaDoSaldo } from '@/lib/create/filmNaMoldura' // KINEO-STUDIO-NA-MOLDURA-ABRE-1011
+import { useFluxoCopy } from '@/components/fluxoA/useFluxoCopy'
+import { MESMA_IDEIA_AVISO, SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, ehAMesmaIdeia, filmeSendoFeito } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
 import { custoDoMotor, durationOnSwitch, motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4AoVivo, motoresOpcionais, type FlagsDoSeletor, type OpcaoDeMotor } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
 import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
@@ -194,6 +196,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const drawnLook = cartoonTalk && showFilmStyle && styleChoice && styleChoice.chosen !== 'photoreal' ? styleChoice.chosen : undefined
   const selectedLook = dialoguePreset ? drawnLook ?? 'photoreal' : showFilmStyle ? styleChoice?.chosen : undefined
   const actor = useAccountActor()
+  const naLinguaDaTela = useFluxoCopy()
   const roteiroCopy = useRoteiroCopy(), dicaDoRoteiro = useDicaDoRoteiro() // ROTEIRO-LONGO-2312
   const homeIdea = useRef(false)
   const restoredDraft = useRef<string>()
@@ -701,6 +704,20 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         router.push(next)
       } catch { recusar('Your browser could not save this draft. Allow session storage and try again.') }
       return
+    }
+    // SEGUNDA-IDEIA-2812 — a mesma ideia, com o filme dela sendo feito: a tela diz isso e fica onde está. Só o servidor diz que está sendo feito; sem resposta, segue como sempre.
+    if (SEGUNDA_IDEIA_2812 === 'public' && actor && !contaPaga && saldo !== null && saldo < preco && ehAMesmaIdeia(actor, t, Date.now())) {
+      if (verifyingOffer.current) return
+      verifyingOffer.current = true
+      setCheckingAccount(true)
+      const fazendo = await fetch('/api/compose/active', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(d => filmeSendoFeito(d, Date.now()), () => false)
+      verifyingOffer.current = false
+      setCheckingAccount(false)
+      if (currentOrder.current !== order) return
+      if (fazendo) {
+        void trackEvent(SEGUNDA_IDEIA_EVENTO, { same_idea: true, to: 'stay', engine: motor, duration: duracao })
+        return recusar(naLinguaDaTela(MESMA_IDEIA_AVISO))
+      }
     }
     if (entry && !motorGeravel(motor, flags)) {
       if (motoresEstado === 'fechado') {

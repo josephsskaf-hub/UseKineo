@@ -20,15 +20,16 @@ assert.ok(tela.lastIndexOf('if (credits !== null && outOfCredits()) {', ini) > t
 const trecho = js('function passo(key) {\n' + tela.slice(ini, fim) + '      openOutOfCreditsModal()\n      return\n}')
 const encerra = tela.match(/ {4}if \(paredePerguntaRef\.current\) \{.*\n/)?.[0] ?? ''
 assert.ok(tela.indexOf(encerra) > tela.indexOf('  function openOutOfCreditsModal(') && tela.indexOf(encerra) < tela.indexOf('if (firstFilmRenderHoldsCreditsWall(phase)) return'), 'abrir os planos encerra a pergunta antes de tudo')
-const abrir = js('function abrir() {\n' + encerra + "  visto.push('PLANOS')\n}")
-function palco({ antes = null, conta: inicial = 'a', contaDepois = inicial } = {}) {
-  const visto = [], perguntas = [], gestos = {}, conta = { current: inicial }
-  const c = { visto, filmeEmCursoSeguraParede: regra.filmeEmCursoSeguraParede, paredePerguntaRef: { current: null }, serverActiveRenderRef: { current: antes }, currentUserIdRef: conta, searchParams: null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15,
+const abrir = js('function abrir() {\n' + encerra + "  visto.push('PLANOS' + (ideiaNovaNaEsperaRef.current ? ' com o filme em andamento' : ''))\n}")
+function palco({ antes = null, conta: inicial = 'a', contaDepois = inicial, mesma = true, modo = 'public', studio = null } = {}) {
+  const visto = [], perguntas = [], gestos = {}, conta = { current: inicial }, naEspera = { current: false }
+  // SEGUNDA-IDEIA-2812: tudo o que este guardião provava vale para a MESMA ideia; a ideia nova tem os casos dela no fim
+  const c = { visto, SEGUNDA_IDEIA_2812: modo, SEGUNDA_IDEIA_EVENTO: 'next_idea_during_wait', ideiaNovaNaEsperaRef: naEspera, ehAMesmaIdeia: (dono, texto) => { assert.equal(dono, inicial); assert.equal(typeof texto, 'string'); return mesma }, filmeEmCursoSeguraParede: regra.filmeEmCursoSeguraParede, paredePerguntaRef: { current: null }, serverActiveRenderRef: { current: antes }, currentUserIdRef: conta, searchParams: studio ? new URLSearchParams({ studio }) : null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15,
     Date: { now: () => AGORA }, setAutoanalyzeSaldo: (v) => visto.push('saldo:' + v), setAutoWaitTick: () => visto.push('tick'), consumirAutoanalyze: (k) => visto.push('consumido:' + k), trackEvent: (n) => visto.push(n),
     refreshServerActiveRender: () => new Promise((ok, erro) => perguntas.push({ ok, erro })), rotaDeMudarIdeia: (_, ideia) => '/create/film?prompt=' + ideia,
     window: { addEventListener: (n, f) => { gestos[n] = f }, removeEventListener: (n, f) => { if (gestos[n] === f) delete gestos[n] }, history: { replaceState: (_a, _b, u) => visto.push('guarda:' + u) }, location: { assign: (u) => visto.push('vai:' + u) } } }
   runInNewContext(abrir + trecho.replaceAll('openOutOfCreditsModal()', 'abrir()') + ';globalThis.passo = passo;globalThis.abrir = abrir', c)
-  return { visto, perguntas, gestos, passo: c.passo, abrir: c.abrir, trocaConta: () => { conta.current = contaDepois } }
+  return { visto, naEspera, perguntas, gestos, passo: c.passo, abrir: c.abrir, trocaConta: () => { conta.current = contaDepois } }
 }
 const pausa = () => new Promise((r) => setTimeout(r, 0))
 async function volta(resposta, { vezes = 1, ...opcoes } = {}) {
@@ -77,6 +78,17 @@ abrePlanos((await volta(vivo(2), { conta: null })).visto, 'conta ainda desconhec
   assert.equal(p.visto.filter((v) => v === 'tick').length, ticks, 'a resposta atrasada não mexe na tela')
   p.passo('dois'); abrePlanos(p.visto, 'respostas invertidas')
 }
+// SEGUNDA-IDEIA-2812 — ideia nova com o filme em andamento: os planos, uma vez, com o aviso de que o filme continua. Nunca a Library.
+for (const opcoes of [{}, { studio: '1' }]) {
+  const p = await volta(vivo(2), { ...opcoes, mesma: false }), v = p.visto
+  assert.ok(v.includes('PLANOS com o filme em andamento') && v.includes('next_idea_during_wait') && v.includes('wall_before_script') && v.includes('consumido:ideia'), 'ideia nova: planos')
+  assert.ok(!v.some((x) => x.startsWith('vai:') || x.startsWith('guarda:')) && !v.includes('wall_held_film_rendering'), 'ideia nova: nada de Library')
+  assert.equal(p.naEspera.current, false, 'a marca só vale para esta abertura')
+}
+{ const p = await volta(vivo(2), { mesma: false, modo: 'off' }); assert.ok(p.visto.includes('vai:/library') && !p.visto.some((x) => x.startsWith('PLANOS')), 'desligada: a tela de antes') }
+{ const p = palco({ mesma: false }); p.passo('ideia'); p.gestos.keydown(); p.perguntas[0].ok(vivo(2)); await pausa(); p.passo('ideia'); assert.ok(!p.visto.some((x) => x.startsWith('vai:') || x.startsWith('PLANOS')) && p.visto.includes('consumido:ideia'), 'escrevendo aqui, sem a cortina: fica na página') }
+{ const p = palco({ mesma: false, studio: '1' }); p.passo('ideia'); p.gestos.pointerdown(); p.perguntas[0].ok(vivo(2)); await pausa(); p.passo('ideia'); assert.ok(p.visto.includes('PLANOS com o filme em andamento'), 'tocou na cortina: não há onde escrever, os planos abrem') }
+abrePlanos((await volta(null, { mesma: false })).visto, 'ideia nova sem filme vivo')
 const modal = tela.slice(tela.indexOf('  function openOutOfCreditsModal('))
 assert.ok(!modal.slice(0, modal.indexOf('setUpgradeReason(resolvedReason)')).includes('filmeEmCursoSeguraParede'), 'o clique em comprar não passa por esta regra')
 console.log('test-parede-filme-em-curso-2212: ok')

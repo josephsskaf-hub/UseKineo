@@ -31,7 +31,8 @@ import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
-import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
+import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, SEGUNDO_FILME_NA_ESPERA_HREF, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
+import { SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, ehAMesmaIdeia, guardarIdeiaDoFilme } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
 import { PAREDE_EPISODIO_0712, studioEpisodeWall, EPISODE_CREDIT_ENABLED, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
@@ -2752,6 +2753,7 @@ export default function GenerateClient({
   const [autoWaitTick, setAutoWaitTick] = useState(0)
   // KINEO-STUDIO-FANTASMA-1510 (2) — o "espera 1,5 s e segue sem a guarda" morreu (Tab 15/10: 1 cr, filme a 9, roteiro escrito
   // KINEO-STUDIO-FANTASMA-1510 (2) — mesmo assim). Sem saldo lido, nada começa: a tela diz que está conferindo ou pede para tentar de novo.
+  const ideiaNovaNaEsperaRef = useRef(false) // SEGUNDA-IDEIA-2812 — os planos estão abrindo por uma ideia nova, com o filme anterior ainda sendo feito
   const paredePerguntaRef = useRef<{ chave: string; conta: string | null; respondida: boolean; filme: { state: string; startedAtMs?: number } | null; saiu: boolean; agiu: boolean } | null>(null) // PAREDE-2212
   const [autoanalyzeSaldo, setAutoanalyzeSaldo] = useState<'checando_saldo' | 'saldo_falhou' | null>(null) // KINEO-STUDIO-FANTASMA-1510
   const autoanalyzeSaldoFalhouLoggedRef = useRef(false) // KINEO-STUDIO-FANTASMA-1510
@@ -10251,6 +10253,17 @@ export default function GenerateClient({
       if (!pergunta.respondida) { setAutoanalyzeSaldo('checando_saldo'); return }
       if (pergunta.saiu) return
       if (pergunta.conta && pergunta.conta === currentUserIdRef.current && filmeEmCursoSeguraParede(pergunta.filme, Date.now())) {
+        // SEGUNDA-IDEIA-2812 — uma ideia nova enquanto o filme é feito: os planos abrem com ela no topo e a frase de que o filme grátis continua. A mesma ideia segue à Library, como antes.
+        // Quem está escrevendo nesta tela, sem a cortina, continua sem ser tirado daqui.
+        if (SEGUNDA_IDEIA_2812 === 'public' && !(pergunta.agiu && searchParams?.get('studio') !== '1') && !ehAMesmaIdeia(pergunta.conta, key, Date.now())) {
+          void trackEvent(SEGUNDA_IDEIA_EVENTO, { same_idea: false, to: 'plans', credits, mode, engine: aiEngine, duration })
+          void trackEvent('wall_before_script', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration, film_in_progress: true })
+          ideiaNovaNaEsperaRef.current = true
+          consumirAutoanalyze(key)
+          openOutOfCreditsModal()
+          ideiaNovaNaEsperaRef.current = false
+          return
+        }
         void trackEvent('wall_held_film_rendering', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration, stayed: pergunta.agiu })
         if (pergunta.agiu && searchParams?.get('studio') !== '1') { paredePerguntaRef.current = null; consumirAutoanalyze(pergunta.chave); return } // SAIDA-DA-PAREDE-2712 — com a cortina não há onde escrever: tocar nela não segura ninguém
         pergunta.saiu = true
@@ -10264,6 +10277,7 @@ export default function GenerateClient({
       return
     }
     consumirAutoanalyze(key) // KINEO-STUDIO-FANTASMA-1510 (era: autoAnalyzeKeyRef.current = key) — consumido UMA vez: chave, marca da aba e URL
+    if (SEGUNDA_IDEIA_2812 === 'public') guardarIdeiaDoFilme(currentUserIdRef.current ?? initialUserId, key, Date.now()) // SEGUNDA-IDEIA-2812
     if (process.env.NODE_ENV === 'development') console.log(`[ux1] autoanalyze-effect -> handleAnalyze() key="${key.slice(0,40)}" phase=${phase} @${Date.now()}`)
     // Revisão da E2b (achado 5): a 15 s no Seedance, roteiro pronto longo demais (Viral Now, ~110 palavras) iria sem
     // estruturar e a guarda do cinematic recusaria (422) — vira o teaser de 15 s em modo IA, a régua do filme curto.
@@ -12868,12 +12882,12 @@ export default function GenerateClient({
     }) : null
     // SEGUNDO-FILME-2512 — quem já tem um filme e tenta outro vai à página de planos com a ideia no topo, e não a uma janela por cima do estúdio.
     // O "voltar" cai na caixa do filme, com a ideia dentro. Sem a ideia guardada, e na continuação de um episódio (que tem a oferta dela), vale a janela de sempre.
-    if (!episodeOffer && vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt, voltouDoPagamento: Boolean(searchParams?.get('resume') || searchParams?.get('session_id')) }) && saveStudioDraftNow()) {
-      void trackEvent(SEGUNDO_FILME_EVENTO, { reason: resolvedReason, films_delivered: filmsDelivered, engine: aiEngine, mode, duration, required_credits: selectedCost, credits: credits ?? null })
+    if (!episodeOffer && vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt, voltouDoPagamento: Boolean(searchParams?.get('resume') || searchParams?.get('session_id')), filmeSendoFeito: ideiaNovaNaEsperaRef.current }) && saveStudioDraftNow()) {
+      void trackEvent(SEGUNDO_FILME_EVENTO, { ...(ideiaNovaNaEsperaRef.current ? { film_in_progress: true } : {}), reason: resolvedReason, films_delivered: filmsDelivered, engine: aiEngine, mode, duration, required_credits: selectedCost, credits: credits ?? null })
       // Direto no navegador, sem passar pelo Next: pelo caminho dele esta tela nasce de novo e regrava o rascunho com o tamanho de fábrica (60 s viravam 35).
       try { History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current ?? rotaDeMudarIdeia(searchParams, prompt)) } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
       deSaidaRef.current = true
-      window.location.assign(SEGUNDO_FILME_HREF)
+      window.location.assign(ideiaNovaNaEsperaRef.current ? SEGUNDO_FILME_NA_ESPERA_HREF : SEGUNDO_FILME_HREF)
       return
     }
 

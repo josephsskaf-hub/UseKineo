@@ -22,6 +22,7 @@ export default function ProximoFilmeNosPlanos({ aoLer }: { aoLer: (tamanho: Tama
   }, [dono])
   if (!filme) return null
   return <aside className="pc-proximo" data-kineo="proximo-filme">
+    {filme.sendoFeito && <p className="pc-proximo-andando" data-kineo="filme-sendo-feito"><i aria-hidden="true" />{t.making} <a href="/library">{t.watch}</a></p>}
     <p className="pc-proximo-rotulo">{t.label}</p>
     <p className="pc-proximo-ideia" dir="auto">{filme.ideia}</p>
     <p className="pc-proximo-nota">{t.saved} <a href="/create/film" onClick={(e) => { if (window.history.length > 1) { e.preventDefault(); window.history.back() } }}>{t.edit}</a></p>

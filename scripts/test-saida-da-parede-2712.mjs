@@ -50,6 +50,8 @@ const parede = (t) => t.acha((p) => p['data-conversion-upgrade'] !== undefined |
 const escreve = (t) => /Writing your script|Directing your film/.test(t.texto({ props: { children: t.acha((_, tipo) => tipo === 'main') } })), escritas = (t) => t.de(ESCRITOR).length + t.de(ANALISE).length + t.de(FILMES).length
 /** O preço de verdade, da função que cobra. */
 const precoDe = (t, url) => { const q = new URL(url, 'https://x').searchParams, s = Number(q.get('duration')); return t.aba.m('lib/credits/engineCost').creditCostForDuration('cinematic_ai', true, s) * (q.get('hd') === '1080' ? 2 : 1) }
+/** SEGUNDA-IDEIA-2812 — este navegador já pediu um filme com esta ideia. */
+const marca = (t, texto) => t.aba.m('lib/growth/segundaIdeia2812').guardarIdeiaDoFilme('u1', texto, Date.now())
 const frase = (n) => `Your text is saved. This film needs ${n} more ${n === 1 ? 'credit' : 'credits'}.`
 /** Da caixa até a parede. Devolve o pedido, a aba como ficou e a tela da parede. */
 async function ateAParede(conta, o, { url, entry, troca, sessao } = {}) {
@@ -129,16 +131,33 @@ const cenas = {
     { const link = 'https://example.com/story', t = await gerador(conta, pedido(link), [], { troca }); assert.equal(escreve(t), true); await new Promise((r) => setTimeout(r, 1300)); assert.deepEqual(t.idas, []); await t.ate(() => t.idas.length, 'em dois segundos, de volta'); assert.deepEqual([t.idas, escritas(t)], [['/create/film'], 0]); await t.assenta(2); assert.equal(escreve(t), false); const daAba = aba(t); t.fala(); const c = await caixa(conta, { sessao: daAba, troca }); assert.deepEqual([c.valor(), c.linha()], [link, null], 'o texto está lá, e com crédito não há linha'); c.fala() }
     // o roteiro anda: a cortina fica o tempo que for
     { const t = await gerador(conta, pedido(TEXTO), [], { troca, extra: (c) => (c === ESCRITOR ? new Promise(() => {}) : null) }); await t.ate(() => t.de(ESCRITOR).length, 'o roteiro anda'); await new Promise((r) => setTimeout(r, 2600)); await t.assenta(2); assert.deepEqual([t.idas, escreve(t)], [[], true]); t.fala() }
-    // um filme em curso segura a parede e leva à Library, mesmo de quem tocou na tela enquanto esperava
-    { let solta; const t = await gerador(livre(0), pedido(TEXTO), [], { troca, extra: (c) => (c === '/api/compose/active' ? new Promise((ok) => { solta = () => ok([{ state: 'rendering', started_at: new Date(Date.now() - 60_000).toISOString() }]) }) : null) }); globalThis.window.dispatchEvent(new Event('pointerdown')); solta(); await t.ate(() => t.idas.length, 'sai'); assert.deepEqual([t.idas, Boolean(parede(t))], [['/library'], false]); t.fala() }
+    // SEGUNDA-IDEIA-2812 — a MESMA ideia, com o filme dela em curso, leva à Library, mesmo de quem tocou na tela enquanto esperava (a ideia nova está na cena "espera")
+    { let solta; const t = await gerador(livre(0), pedido(TEXTO), [], { troca, extra: (c) => (c === '/api/compose/active' ? new Promise((ok) => { solta = () => ok([{ state: 'rendering', started_at: new Date(Date.now() - 60_000).toISOString() }]) }) : null) }); globalThis.window.dispatchEvent(new Event('pointerdown')); marca(t, TEXTO); solta(); await t.ate(() => t.idas.length, 'sai'); assert.deepEqual([t.idas, Boolean(parede(t))], [['/library'], false]); t.fala() }
     // a tela congelada que o navegador traz de volta não fica parada
     { const t = await gerador(livre(0, 1), pedido(TEXTO), [], { troca }); await t.ate(() => t.idas.length, 'os planos'); assert.deepEqual(t.idas, [PLANOS]); await new Promise((r) => setTimeout(r, 2400)); assert.equal(t.idas.length, 1, 'a ida aos planos não é cancelada'); globalThis.window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })); await t.assenta(2); assert.deepEqual(t.idas, [PLANOS, '/create/film']); t.fala() }
+  },
+  // SEGUNDA-IDEIA-2812 — outra ideia (ou a mesma) enquanto o filme ainda está sendo feito, sem crédito para o próximo
+  espera: async (troca) => {
+    const ESTADO = '/api/compose/active', fazendo = (c) => (c === ESTADO ? [{ state: 'rendering', started_at: new Date(Date.now() - 60_000).toISOString() }] : null), SENDO_FEITO = /This film is already being made\. It will be in your Library in a few minutes\./
+    const aperta = async (c) => { await c.clica(c.acha((p) => p['data-testid'] === 'studio-simple-generate')[0], 'gerar'); await c.assenta(8) }, diz = (c) => c.texto({ props: { children: c.acha((p) => p.role === 'alert') } })
+    // ideia nova: do botão aos planos, com o aviso de que o filme continua; nada é escrito, nada vai à Library, e o voltar abre a caixa com o texto
+    { const conta = livre(0), c = await caixa(conta, { troca, extra: fazendo }); marca(c, 'Another story, already on its way'); await c.pede({ texto: TEXTO }); const pedido = await c.gera(); c.fala()
+      const g = await gerador(conta, pedido, aba(c), { troca, extra: fazendo }); marca(g, 'Another story, already on its way'); await g.ate(() => g.idas.length, 'sai'); await g.assenta(4)
+      assert.deepEqual([g.idas, Boolean(parede(g)), escritas(g)], [[PLANOS + '&making=1'], false, 0], 'a ideia nova vai aos planos'); g.fala(); await voltou(conta, { endereco: '/create/film', sessao: aba(g), pedido, o: {}, troca }) }
+    // a mesma ideia: fica na caixa, com o texto, e lê que aquele filme já está sendo feito
+    { const c = await caixa(livre(0), { troca, extra: fazendo }); await c.pede({}); marca(c, '  ' + TEXTO.toUpperCase() + ' '); await aperta(c)
+      assert.deepEqual([c.aba.log.pushes.length, c.valor()], [0, TEXTO], 'a mesma ideia não sai da caixa'); assert.match(diz(c), SENDO_FEITO); assert.equal(c.de(ESTADO).length, 1, 'uma pergunta só')
+      await c.pede({ texto: TEXTO + ', and falls in love with the cold' }); await c.gera(); c.fala() } // mudou a ideia: segue
+    // sem prova de que está sendo feito, ou com crédito para outro, nada segura
+    for (const [nome, conta, extra] of [['o servidor não vê filme', livre(0), null], ['o servidor não responde', livre(0), (c) => (c === ESTADO ? [{}, 500] : null)], ['tem crédito para outro', livre(500), fazendo], ['assina', creator(0), fazendo]]) {
+      const c = await caixa(conta, { troca, ...(extra ? { extra } : {}) }); await c.pede({}); marca(c, TEXTO); await c.gera(); assert.doesNotMatch(diz(c), SENDO_FEITO, nome); c.fala()
+    }
   },
 }
 
 // as frases novas existem nas línguas do menu, com os mesmos números, e nenhuma traz preço escrito
 const textos = JSON.parse(fs.readFileSync('lib/ui/fluxoACopy.json', 'utf8')), marcas = (s) => s.split('{n}').length
-for (const chave of ['Your text is saved. This film needs {n} more credits.', 'Your text is saved. This film needs {n} more credit.', 'Your text is saved.']) for (const [l, d] of Object.entries(textos)) { assert.ok(d[chave], l + ': ' + chave); assert.equal(marcas(d[chave]), marcas(chave), l + ': ' + chave); assert.doesNotMatch(d[chave], /\d/) }
+for (const chave of ['This film is already being made. It will be in your Library in a few minutes. Write a new idea to make another one.', 'Your text is saved. This film needs {n} more credits.', 'Your text is saved. This film needs {n} more credit.', 'Your text is saved.']) for (const [l, d] of Object.entries(textos)) { assert.ok(d[chave], l + ': ' + chave); assert.equal(marcas(d[chave]), marcas(chave), l + ': ' + chave); assert.doesNotMatch(d[chave], /\d/) }
 
 const contraprovas = [
   ['fechar só fecha', GERADOR, '    if (caixa) irParaACaixa(caixa)\n', '', 'fecha'],
@@ -171,7 +190,13 @@ const contraprovas = [
   ['a etiqueta volta a ter letra da cor do fundo', CORES, 'background: var(--sp-action)!important; color: var(--sp-action-ink)!important; box-shadow: none!important;\n}\n.site-film-edition :is(p', 'background: var(--sp-action)!important; box-shadow: none!important;\n}\n.site-film-edition :is(p', 'alto'],
   ['a cortina fica para sempre', CORTINA, 'if (seguidas === 2) agora.current.sair()', '', 'parada'],
   ['a cortina não espera quem escreve', GERADOR, "{phase === 'idle' && <NadaAndando", '{<NadaAndando', 'parada'],
-  ['a ida aos planos é cancelada', GERADOR, '      deSaidaRef.current = true\n      window.location.assign(SEGUNDO_FILME_HREF)\n', '      window.location.assign(SEGUNDO_FILME_HREF)\n', 'parada'],
+  ['a ida aos planos é cancelada', GERADOR, '      deSaidaRef.current = true\n      window.location.assign(ideiaNovaNaEsperaRef', '      window.location.assign(ideiaNovaNaEsperaRef', 'parada'],
+  ['a ideia nova volta a cair na Library', GERADOR, " && !ehAMesmaIdeia(pergunta.conta, key, Date.now())) {", ' && false) {', 'espera'],
+  ['os planos não dizem que o filme continua', GERADOR, '          ideiaNovaNaEsperaRef.current = true\n', '', 'espera'],
+  ['a mesma ideia sai da caixa', EDITOR, 'ehAMesmaIdeia(actor, t, Date.now())) {', 'false) {', 'espera'],
+  ['quem tem crédito é segurado', EDITOR, 'saldo !== null && saldo < preco && ', '', 'espera'],
+  ['segura sem prova do servidor', EDITOR, '      if (fazendo) {', '      if (true) {', 'espera'],
+  ['a mesma ideia com outra caixa vira ideia nova', 'lib/growth/segundaIdeia2812.ts', ".toLowerCase().replace(", '.replace(', 'espera'],
   ['tocar na cortina prende', GERADOR, "if (pergunta.agiu && searchParams?.get('studio') !== '1')", 'if (pergunta.agiu)', 'parada'],
   ['a tela congelada fica', CORTINA, "const congelada = (e: PageTransitionEvent) => { if (e.persisted) agora.current.sair() }", 'const congelada = () => {}', 'parada'],
 ]
