@@ -1,0 +1,22 @@
+execucao 52244042623 · tipos success · montagem success
+
+## RESUMO
+total 25 · verdes 21 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-compra-sem-login-2026-10-06.mjs
+test-llms-commercial-truth.mjs
+test-recarga-desenho-1211.mjs
+test-credit-minutes-ui.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
