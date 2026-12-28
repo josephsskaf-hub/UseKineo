@@ -427,6 +427,9 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
     return { ok: false, error: `${message ?? 'Kineo could not finish this request.'} Do not send it again: call kineo_video_status with job_id ${generationId}, which reconnects this same film. Plans: ${plans}`, details: { reason: typeof data.reason === 'string' ? data.reason : `http_${res.status}`, job_id: generationId, http_status: res.status, plans_url: plans, balance: readNumber(data, ['balance']) } }
   }
   if (!res.ok) await releaseRequest(ctx, generationId)
+  if (res.status === 400 && data.reason === 'sexual_content_refused' && message && data.charged === false) {
+    return { ok: false, error: message, details: { reason: data.reason, http_status: res.status, charged: false } }
+  }
   if (res.status === 402) {
     return { ok: false, error: `${message ?? 'This engine or length needs a plan the account does not have.'} Nothing was charged. Plans: ${plans}`, details: { reason: typeof data.reason === 'string' ? data.reason : 'plan_required', plans_url: plans, balance: readNumber(data, ['balance']) } }
   }

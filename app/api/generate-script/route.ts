@@ -342,7 +342,7 @@ async function recusar(
   const evento = buildRefusalEvent({
     route: 'generate-script',
     httpStatus,
-    detail: body.error,
+    detail: body.reason === 'sexual_content_refused' ? body.reason : body.error,
     extra,
   })
   await writeServerEvent({
@@ -417,7 +417,7 @@ export async function POST(req: NextRequest) {
     // e antes de qualquer débito (esta rota não cobra). Ver lib/contentPolicy/sexualContent.ts.
     const sexual = decideSexualContentRefusal(topic)
     if (sexual.refuse) {
-      return await recusar(400, { error: sexualContentRefusalMessage(sexual.namedPerson), reason: sexual.reason }, user.id, { reason: sexual.reason, named_person: sexual.namedPerson, version: sexual.version })
+      return await recusar(400, { error: sexualContentRefusalMessage(sexual.namedPerson, sexual.match), reason: sexual.reason }, user.id, { reason: sexual.reason, named_person: sexual.namedPerson, version: sexual.version })
     }
     const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topic, language }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410

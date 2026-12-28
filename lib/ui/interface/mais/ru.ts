@@ -1,5 +1,6 @@
 // O que falta em interface/ru.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo не создаёт видео сексуального характера. Замените «{word}» и снова нажмите «Создать». Ничего не списано.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Не удалось связаться с Kineo. Возможно, ваш фильм уже готов и доступен в библиотеке.',
   'Could not start the payment. Please try again.': 'Не удалось начать оплату. Попробуйте ещё раз.',
   'The next film is yours.': 'Следующий фильм — ваш.',

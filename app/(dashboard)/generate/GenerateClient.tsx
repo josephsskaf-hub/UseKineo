@@ -8,6 +8,7 @@ import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECR
 import { characterVoiceAvailable, drawnFilm2412, previewStyle, previewStyleCue, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
+import { refusalLogDetail } from '@/lib/contentPolicy/sexualContent'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 
 import Kling4PaidNotice, { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
@@ -3261,7 +3262,7 @@ export default function GenerateClient({
           stage: 'failed',
           attemptId,
           reasonJaRelatado: causaRelatada,
-          mensagemNaTela: error,
+          mensagemNaTela: refusalLogDetail(error),
         })
         const failureMetadata = {
           ...metadata,
@@ -3287,7 +3288,7 @@ export default function GenerateClient({
           stage: 'idle',
           attemptId,
           reasonJaRelatado: causaRelatada,
-          mensagemNaTela: error,
+          mensagemNaTela: refusalLogDetail(error),
         })
         trackEvent('generation_stage_error', {
           ...metadata,
@@ -8048,7 +8049,7 @@ export default function GenerateClient({
         })
       } catch { /* estado nunca derruba a tentativa */ }
       const detalhe = typeof extra?.detail === 'string' && extra.detail.trim().length > 0
-        ? extra.detail.trim().slice(0, 180)
+        ? refusalLogDetail(extra.detail).trim().slice(0, 180)
         : null
       // KINEO-SOBRENOME-DO-ERRO-2026-09-08 — `detail` guarda o NOME da exceção
       // (`TypeError`) e `message` guarda o que ela DISSE. Os dois juntos, sempre:
@@ -8061,7 +8062,7 @@ export default function GenerateClient({
       // `message: err.message.slice(0, 200)`. Nunca só o nome.
       // (guardião: scripts/test-mensagem-da-excecao-2026-09-08.mjs)
       const mensagem = typeof extra?.message === 'string' && extra.message.trim().length > 0
-        ? extra.message.trim().slice(0, 200)
+        ? refusalLogDetail(extra.message).trim().slice(0, 200)
         : null
       const causa = detalhe ?? (mensagem ? mensagem.slice(0, 180) : sintetizarCausa(stage, reason, httpStatusValue))
       const causaOrigem: 'detail' | 'message' | 'synthesized' = detalhe
@@ -9718,7 +9719,7 @@ export default function GenerateClient({
       if (res.ok && (!data || typeof data !== 'object' || Array.isArray(data))) throw new Error('invalid_analysis_response')
       if (!res.ok) setRecusaResposta(data && typeof data === 'object' ? data : null) // KINEO-RECUSA-BOTAO-3110
       if (!res.ok) {
-        console.error('[generate] analyze failed:', data?.error)
+        console.error('[generate] analyze failed:', refusalLogDetail(data?.error))
         // KINEO-RECUSA-NAO-E-TENTE-DE-NOVO-2026-08-31 — o servidor manda copy
         // pronta para o cliente ('Prompt is too long (5000 chars max).'). Num
         // 4xx ela e A informacao que resolve, e ate hoje ia so para o console

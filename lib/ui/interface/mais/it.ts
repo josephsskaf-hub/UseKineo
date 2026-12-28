@@ -1,5 +1,6 @@
 // O que falta em interface/it.ts: planos, rodapé e home, em italiano. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo non crea video a contenuto sessuale. Sostituisci «{word}» e premi di nuovo Genera. Nessun addebito.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Non riusciamo a contattare Kineo. Il film potrebbe essere già pronto nella tua Libreria.',
   'Annual': 'Annuale',
   'We could not read your account just now. Nothing was charged. Please try again.': 'Al momento non riusciamo a leggere i dati del tuo account. Nessun addebito. Riprova.',

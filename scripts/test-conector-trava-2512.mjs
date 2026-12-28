@@ -243,6 +243,7 @@ async function bateria(mods) {
   })
   for (const [nome, status, corpo, texto] of [
     ['402', 402, { error: 'This engine needs a plan.', reason: 'plan_ai_engine', balance: 0 }, /^This engine needs a plan\. Nothing was charged\. Plans: https:\/\/www\.usekineo\.com\/pricing/],
+    ['termo', 400, { error: 'Kineo doesn’t make sexual or explicit videos. Replace “naked” and try again. Nothing was charged.', reason: 'sexual_content_refused', charged: false, retryable: false }, /^Kineo doesn’t make sexual or explicit videos\. Replace “naked” and try again\. Nothing was charged\.$/],
     ['422', 422, { error: 'Your script is too long.', charged: false }, /^Your script is too long\. Nothing was charged\.$/],
     ['422 com estorno confirmado', 422, { error: 'The narration went over 15 seconds. Your credits were returned.', refunded: true, refundConfirmed: true, claimReleased: true }, /Nothing was charged\.$/],
     ['410', 410, { error: 'Engine retired.', charged: false }, /Nothing was charged\.$/], ['429', 429, { error: 'Too many requests.' }, /Nothing was charged\.$/],

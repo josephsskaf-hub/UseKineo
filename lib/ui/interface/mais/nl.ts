@@ -1,5 +1,6 @@
 // O que falta em interface/nl.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo maakt geen seksueel getinte video’s. Vervang ‘{word}’ en druk opnieuw op Maken. Er is niets in rekening gebracht.',
   'We could not reach Kineo. Your film may be ready in your Library.': 'We konden Kineo niet bereiken. Je film staat misschien al klaar in je bibliotheek.',
   'Could not start the payment. Please try again.': 'De betaling kon niet worden gestart. Probeer het opnieuw.',
   'The next film is yours.': 'De volgende film is van jou.',
