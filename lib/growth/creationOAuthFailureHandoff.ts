@@ -21,9 +21,23 @@ export type CreationOAuthFailureHandoff = {
   telemetry: CreationOAuthFailureTelemetry
 }
 
+// Só volta à revisão do roteiro ou à tela de autorização. A própria rota
+// confere o cliente registrado e o endereço de retorno antes de pedir consentimento.
+function connectorReview(path: string): boolean {
+  if (/^\/go\/[A-Za-z0-9_-]{16,64}$/.test(path)) return true
+  const authorize = '/api/mcp/studio/oauth/authorize?'
+  if (!path.startsWith(authorize) || path.includes('#') || path.length > 16_384) return false
+  const q = new URLSearchParams(path.slice(authorize.length))
+  const fields = ['client_id', 'redirect_uri', 'response_type', 'state', 'scope', 'resource', 'code_challenge', 'code_challenge_method']
+  return Array.from(q.keys()).every(key => fields.includes(key) && q.getAll(key).length === 1) &&
+    Boolean(q.get('client_id')?.trim() && q.get('redirect_uri')?.trim()) &&
+    q.get('response_type') === 'code' && q.get('code_challenge_method') === 'S256' &&
+    /^[A-Za-z0-9_-]{43,128}$/.test(q.get('code_challenge') ?? '')
+}
+
 /**
- * Preserve only the two creation contracts already allowed to show proof on
- * the login wall. Generic, malformed and external destinations fail closed.
+ * Keep saved-work proof separate from the connector return path.
+ * Generic, malformed and external destinations fail closed.
  * The destination is used for navigation only and never enters telemetry.
  */
 export function buildCreationOAuthFailureHandoff(
@@ -46,7 +60,8 @@ export function buildCreationOAuthFailureHandoff(
     saved_creation_kind: savedCreationKind,
   }
 
-  if (!normalized || !savedCreationKind) {
+  const resumeConnector = normalized && normalized === rawNext && connectorReview(normalized)
+  if (!normalized || (!savedCreationKind && !resumeConnector)) {
     return { loginPath: null, telemetry }
   }
 

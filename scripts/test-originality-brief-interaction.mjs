@@ -20,6 +20,9 @@ const state = [], events = []
 let cursor = 0, focused = false, selected = false, copied = ''
 const ref = { current: { focus: () => { focused = true }, select: () => { selected = true } } }
 const jsx = (type, props) => ({ type, props })
+const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
+const real = loader({ '@/lib/analytics': {} })
+let publicEditor = true
 const Component = load('app/can-you-monetize-ai-videos/OriginalityRecipeBuilder.tsx', {
   react: {
     useState(initial) { const i = cursor++; if (!(i in state)) state[i] = initial; return [state[i], (v) => { state[i] = v }] },
@@ -28,9 +31,11 @@ const Component = load('app/can-you-monetize-ai-videos/OriginalityRecipeBuilder.
   'react/jsx-runtime': { jsx, jsxs: jsx },
   '@/lib/analytics': { trackEvent: (name, meta) => events.push({ name, meta }), rememberSignupCampaign() {} },
   '@/lib/growth/originalityRecipe': policy,
+  '@/lib/credits/vitrine2701': real('lib/credits/vitrine2701'),
+  '@/lib/create/entry': { publicCreateCtaHref: href => publicEditor ? real('lib/create/entry').publicCreateCtaHref(href) : href },
   // KINEO-E4-CONSERTO-2026-09-29 — reancorado com motivo: a frase "every new account starts free with 10 credits" ganhou a
-  // cláusula de país da saída B, lida do módulo real (puro, sem import) lib/freeFilmPolicy.ts.
-  '@/lib/freeFilmPolicy': load('lib/freeFilmPolicy.ts'),
+  // cláusula de país da saída B, lida do módulo real lib/freeFilmPolicy.ts.
+  '@/lib/freeFilmPolicy': real('lib/freeFilmPolicy'),
 }).default
 function render() { cursor = 0; return Component() }
 function all(node) {
@@ -72,6 +77,25 @@ assert.equal(focused && selected, true, 'clipboard denial enables native manual 
 assert.equal(events.length, eventCount, 'clipboard denial does not claim successful delivery')
 tree = render()
 assert.match(find(tree, n => n.props?.role === 'status').props.children, /Select and copy/)
+find(tree, n => n.type === 'form').props.onSubmit({ preventDefault() { throw Error('Valid submission blocked') } })
+assert.equal(events.at(-1).meta.destination, '/create/film')
+const submitted = tree => Object.fromEntries(all(tree).filter(n => n.type === 'input' && n.props.type === 'hidden').map(n => [n.props.name, n.props.value]))
+const brief = byId(tree, 'originality-brief-preview').props.value
+assert.equal(find(tree, n => n.type === 'form').props.action, '/create/film')
+assert.equal(submitted(tree).create_intent, undefined)
+assert.equal(real('lib/create/entry').filmParamsSupported(submitted(tree), { arrival: true }), true)
+for (const guest of [true, false]) {
+  const film = real('lib/create/publicEditor').filmEntry(submitted(tree), guest, false)
+  assert.equal(film.text, brief)
+  assert.equal(film.language, 'en')
+}
+publicEditor = false
+tree = render()
+assert.equal(find(tree, n => n.type === 'form').props.action, '/signup')
+assert.equal(submitted(tree).create_intent, 'fast')
+const back = new URL(submitted(tree).redirect, 'https://example.test')
+assert.equal(back.pathname, '/studio')
+assert.equal(back.searchParams.get('prompt'), brief)
 find(tree, n => n.type === 'form').props.onSubmit({ preventDefault() { throw Error('Valid submission blocked') } })
 assert.equal(events.at(-1).meta.destination, '/signup')
 assert.equal(events.at(-1).meta.brief_version, 'originality_brief_preview_v1')

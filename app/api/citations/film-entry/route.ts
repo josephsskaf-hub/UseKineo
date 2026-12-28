@@ -24,19 +24,8 @@ export async function GET(request: Request) {
      (createIntent !== 'fast' && createIntent !== 'trial_best') || (scriptMode !== 'ai' && scriptMode !== 'verbatim') ||
      params.has('duration') || params.has('language')) return fail(400)
  try {
-  const { data: { user }, error } = await createClient().auth.getUser()
-  if (error && error.name !== 'AuthSessionMissingError') return fail(503)
-  if (CITATION_FILM_RELEASE === 'internal' && !citationIdeaVisible(user, 'internal')) return fail(404)
   const canonical = buildAuthenticatedCreationRedirect({ prompt, campaign, createIntent, scriptMode })
   if (!canonical) return fail(400)
-  const target = new URL(user ? destinoDaIdeia(canonical) : '/signup', request.url)
-  if (!user) {
-   target.search = new URLSearchParams({ prompt, create_intent: createIntent, intent_campaign: campaign, script_mode: scriptMode, redirect: canonical }).toString()
-   for (const key of ['utm_source','utm_medium','utm_campaign']) {
-    const value = params.get(key)
-    if (value && /^[A-Za-z0-9._~-]{1,100}$/.test(value)) target.searchParams.set(key, value)
-   }
-  }
   const editorParams = new URLSearchParams({ prompt, intent_campaign: campaign, script_mode: scriptMode })
   for (const key of ['utm_source','utm_medium','utm_campaign']) {
     const value = params.get(key)
@@ -45,7 +34,25 @@ export async function GET(request: Request) {
   // Quem escolheu Cartoon na abertura da página cai no editor com o visual de desenho.
   if (params.get('look') === 'animated3d') editorParams.set('look', 'animated3d')
   const editor = publicCreateCtaHref('/studio?' + editorParams)
-  const response = NextResponse.redirect(editor.startsWith('/create/film?') ? new URL(editor, request.url) : target, 303)
+  const direct = editor.startsWith('/create/film?')
+  let target = new URL(editor, request.url)
+  // A entrada pública independe da sessão. A prévia interna continua restrita.
+  if (!direct || CITATION_FILM_RELEASE === 'internal') {
+   const { data: { user }, error } = await createClient().auth.getUser()
+   if (error && error.name !== 'AuthSessionMissingError') return fail(503)
+   if (CITATION_FILM_RELEASE === 'internal' && !citationIdeaVisible(user, 'internal')) return fail(404)
+   if (!direct) {
+    target = new URL(user ? destinoDaIdeia(canonical) : '/signup', request.url)
+    if (!user) {
+     target.search = new URLSearchParams({ prompt, create_intent: createIntent, intent_campaign: campaign, script_mode: scriptMode, redirect: canonical }).toString()
+     for (const key of ['utm_source','utm_medium','utm_campaign']) {
+      const value = params.get(key)
+      if (value && /^[A-Za-z0-9._~-]{1,100}$/.test(value)) target.searchParams.set(key, value)
+     }
+    }
+   }
+  }
+  const response = NextResponse.redirect(target, 303)
   for (const [key,value] of Object.entries(HEADERS)) response.headers.set(key,value)
   return response
  } catch { return fail(503) }

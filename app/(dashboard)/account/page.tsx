@@ -15,7 +15,7 @@ import { REVERSE_TRIAL_ENABLED, isTrialActive, TRIAL_ENTITLEMENT_COLUMNS } from 
 // abas abertas nao achava a certa. Padrao das telas irmas (Library/Studio).
 export const metadata = { title: 'Account — Kineo' }
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams?: { tab?: string | string[] } }) {
   const supabase = createClient()
 
   const {
@@ -25,6 +25,10 @@ export default async function AccountPage() {
   // KINEO-DUNNING-ACCOUNT-2026-09-25 — a carta de renovação recusada (send-renewal-declined) e os rascunhos 1 a 1 mandam
   // a pessoa para /account trocar o cartão no "Manage billing". Deslogada, ela caía em /login SEM destino e, depois de
   // entrar, pousava na home: o botão do portal ficava a um clique que ninguém sabe dar. O login honra ?redirect=.
+  const tab = searchParams?.tab
+  if (!user && typeof tab === 'string' && ['profile', 'billing', 'usage', 'earn', 'members', 'manage'].includes(tab)) {
+    redirect('/login?redirect=' + encodeURIComponent('/account?tab=' + tab))
+  }
   if (!user) redirect('/login?redirect=%2Faccount')
 
   const { data: profile } = await supabase

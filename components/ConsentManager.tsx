@@ -88,7 +88,10 @@ const noEditor = (pathname: string | null) => pathname === '/create/film' || pat
 
 export default function ConsentManager({ marketing, clarity }: { marketing: ReactNode; clarity: ReactNode }) {
   const language = useInterfaceLanguage('avisos')
-  const [state, setState] = useState<ManagerState>({ region: null, choice: null, gpc: false, ready: false })
+  const [initialState, setState] = useState<ManagerState>({ region: null, choice: null, gpc: false, ready: false })
+  // O painel pode abrir antes da resposta da região, até com cookies bloqueados.
+  const [localChoice, setLocalChoice] = useState<ConsentChoice | null>(null)
+  const state = { ...initialState, choice: localChoice ?? initialState.choice }
   const [panelOpen, setPanelOpen] = useState(false)
 
   useEffect(() => {
@@ -127,7 +130,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
   const choose = useCallback((choice: ConsentChoice) => {
     const wasAllowed = allowed
     writeChoiceCookie(choice)
-    setState((s) => ({ ...s, choice }))
+    setLocalChoice(choice)
     const source = panelOpen ? 'panel' : 'banner'
     setPanelOpen(false)
     try {

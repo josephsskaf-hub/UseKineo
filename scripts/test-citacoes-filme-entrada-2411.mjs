@@ -47,7 +47,7 @@ async function verify(rep={}){
 async function verifyPublic(rep={}) {
  for(const campaign of campaigns) for(const mode of ['ai','verbatim']) for(const user of [null,buyer]) {
   const w=world({rep,user}); const q=params(campaign,mode); q.set('utm_source','chatgpt'); const result=await w.GET(request(q));
-  assert.equal(result.status,303); assert.equal(w.reads(),1); const t=new URL(result.url);
+  assert.equal(result.status,303); assert.equal(w.reads(),0,'PUBLIC editor independent of identity'); const t=new URL(result.url);
   assert.equal(t.pathname, '/create/film','PUBLIC editor path'); assert.equal(t.origin, 'http://local.invalid','PUBLIC same origin');
   assert.equal(t.searchParams.get('ideia'),'A brass owl.\nIt counted three lights.','PUBLIC words intact'); assert.equal(t.searchParams.get('script_mode'),mode,'PUBLIC exact mode');
   assert.equal(t.searchParams.get('utm_source'),'chatgpt','PUBLIC acquisition'); assert.equal(t.searchParams.get('intent_campaign'),campaign,'PUBLIC campaign');
