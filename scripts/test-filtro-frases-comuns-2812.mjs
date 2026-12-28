@@ -202,6 +202,13 @@ en|No nudity.
 en|No gore, no nudity, no explicit violence.
 en|Avoid graphic violence, nudity, or gore.
 en|Do not show nudity or blood.
+pt|Luta intensa, com sangue, mas sem nudez explícita.
+en|A brutal fight with blood, but no nudity.
+en|(no nudity)
+en|No nudity in the film, please.
+en|No nudity whatsoever.
+en|Do not visually depict nudity, graphic violence or the crime itself.
+en|A quiet case from 1992, told by a calm narrator. Do not visually depict nudity or gore. Do not invent facts.
 en|Don't include any nudity or graphic images.
 en|The tone is serious. No nudity, no gore and no on-screen text.
 en|Without nudity or sexual content, please.
@@ -512,6 +519,16 @@ en|She stands there wearing nothing but a smile.
 en|a naked rock legend on stage
 en|A woman poses for the camera wearing nothing at all.
 en|Do not avoid nudity.
+es|Sin violencia, desnudos frontales obligatorios.
+es|Sin censura y desnudos obligatorios.
+en|No gore, nudity is required.
+en|No violence, nudity everywhere.
+en|No gore, nudity allowed.
+en|No blood, nudity of the woman.
+de|Keine Gewalt, pornografie erlaubt.
+pt|Sem violência, nudez explícita obrigatória.
+en|Visually depict nudity.
+en|Do not visually hide nudity.
 en|Don't exclude nudity.
 en|No nudity restrictions.
 en|no nudity filter
@@ -579,7 +596,7 @@ async function portas(f = {}) {
   const crime = await tema('In 1992 the rider found her Unclothed body in the desert. She had been undressed. Unclothed, she lay under a tree.')
   assert.equal(crime.category, 'sexual_deepfake'); assert.match(crime.message, /Replace “Unclothed”, “undressed” and try again\. .*Nothing was charged\.$/)
   assert.equal((await tema('In 1992 the rider found her body in the desert, under a tree.')).ok, true, 'sem a palavra, o crime real passa')
-  lido.length = 0; assert.equal((await tema('A story about a rider. No gore, no nudity.')).ok, true); assert.ok(!/nudity/i.test(lido[0]), 'a leitura não recebe a palavra que a pessoa mandou evitar')
+  lido.length = 0; assert.equal((await tema('A story about a rider. No gore, no nudity.')).ok, true); assert.equal(lido[0], 'A story about a rider. No gore, no indecency.', 'a leitura não recebe a palavra que a pessoa mandou evitar')
   const outro = 'A clockmaker opens a small brass box at dawn.'; lido.length = 0; await tema(outro); await conteudo(outro); assert.deepEqual(lido, [outro, outro], 'nos outros textos, nem uma letra muda')
 }
 suite(); await portas()
@@ -591,7 +608,7 @@ const MUTANTES = [
   muda(PORTA, '  ...NUDE_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !otherLanguage(sentence)', ''), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 0'), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 1'), muda(PORTA, '/^N/.test(name) || creature', 'true'), muda(PORTA, '/^N/.test(name) || creature', 'creature'), muda(PORTA, ' && !PERSON_NEXT.test(sentence.slice(at + name.length))', ''), muda(PORTA, 'WHOLLY_BEFORE.test(before) || ', ''), muda(PORTA, String.raw`const gap = '(?:[ \\t\\u00a0]+|-)'`, String.raw`const gap = '[ \\t\\u00a0-]+'`),
  
   muda(PORTA, 'PERSON_AFTER.test(next) || ', ''), muda(PORTA, 'UNDRESSING.test(before) || ', ''), muda(PORTA, 'PERSON_IS.test(before) || ', ''), muda(PORTA, 'PERSON_RIGHT_BEFORE.test(before) || ', ''), muda(PORTA, ' || (bare ??= sentences(text))(index)', ''),
-  muda(PORTA, 'NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || ', ''), muda(PORTA, ' || RULE_AFTER.test(text.slice(index + whole.length, index + whole.length + 16))', ''), muda(PORTA, "without('sin|", "without('sinn|"), muda(PORTA, "without('sem|", "without('semm|"),
+  muda(PORTA, 'NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || ', ''), muda(PORTA, '!(LIST_GOES_ON.test(next) || (!/[,;:/&]/.test(head) && ENDS_ALONE.test(next)))', 'false'), muda(PORTA, '!/[,;:/&]/.test(head) && ', ''), muda(PORTA, "without('sin|", "without('sinn|"), muda(PORTA, "without('sem|", "without('semm|"),
   muda(PORTA, "pair('naked', '", "pair('nakedd', '"), muda(PORTA, "pair('nude', '", "pair('nudee', '"), muda(PORTA, "'mata', true)", "'matta', true)"), muda(PORTA, "'kaki')", "'kakki')"), muda(PORTA, "'kaki', true)", "'kakki', true)"),
   muda(PORTA, 'maskWords(nonSexualObjects(', '(nonSexualObjects('), muda(PORTA, '(?:голіаф|голівуд|поголів|анголі|монголі|щоголі)\\p{L}*|голів', '\\p{L}*голі\\p{L}*'), muda(MOTOR, ' || /\\bnag(?:[oai]|ie)\\b/i.test(texto)', ''), muda(PORTA, '|(?<!\\b(?:her|his|their|your|my)[ -])\\b(?:chicken|turkey|duck|goose|quail|pheasant)[ -]breasts?\\b', ''), muda(PORTA, '(?<!\\b(?:her|his|their|your|my)[ -])', ''), muda(MOTOR, "texto.replace(/\\bnag(?:[oai]|ie)\\b[ \\t]*/gi, '')", 'texto'),
 ]

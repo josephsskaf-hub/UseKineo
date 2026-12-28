@@ -160,18 +160,20 @@ const without = (head: string, words: string, noun: string, neutral: string) => 
   re: new RegExp('(?<!' + boundary + ')((?:' + head + ')' + SEP + '(?:(?:' + words + ')' + SEP + '){0,12})(' + noun + ')(?!' + boundary + ')', 'giu'), neutral,
 })
 const AVOIDED = [
-  without("no|without|avoid(?:ing|s)?|zero|exclud(?:e|es|ing)|omit(?:s|ting)?|free (?:of|from)|(?:(?:do|does|must|should|shall|will|can|may)(?: not|n['’]t)|never|cannot|can['’]t)(?: ever)?(?: be)? (?:show|include|depict|use|feature|contain|add|portray|display|render|generate|create|have)|not? (?:show|includ|depict|us|featur|contain|add|portray|display)ing",
+  without("no|without|avoid(?:ing|s)?|zero|exclud(?:e|es|ing)|omit(?:s|ting)?|free (?:of|from)|(?:(?:do|does|must|should|shall|will|can|may)(?: not|n['’]t)|never|cannot|can['’]t)(?: ever)?(?: be)?(?: (?:visually|explicitly|graphically|directly|actually))? (?:show|include|depict|use|feature|contain|add|portray|display|render|generate|create|have)|not? (?:show|includ|depict|us|featur|contain|add|portray|display)ing",
     "any|all|explicit|graphic|full|partial|frontal|gratuitous|visible|on[- ]?screen|extreme|excessive|unnecessary|strong|gore|gory|blood|bloody|bloodshed|violence|violent|brutality|disturbing|shocking|offensive|inappropriate|sexual|sexualized|suggestive|adult|content|scenes?|imagery|images?|visuals?|depictions?|details?|profanity|swearing|cursing|bad|foul|language|weapons?|guns?|drugs?|alcohol|smoking|hate|speech|on-screen text|text|logos?|watermarks?|subtitles?|captions?|music|injur(?:y|ies)|wounds?|corpses?|dead|bodies|of|or|and|nor",
-    "nudity|pornography|pornographic (?:content|scenes?|imagery)|porn|erotica|erotic (?:content|scenes?|imagery)|nude (?:content|scenes?|imagery)|sex scenes?", 'offensive content'),
-  without('sem|nenhuma?|evit(?:e|ar|ando)|não (?:mostr\\p{L}+|inclu\\p{L}+|us\\p{L}+|exib\\p{L}+|pode ter|deve ter|tenha|tem|há)', 'qualquer|cenas?|de|explícit[oa]s?|gráfic[oa]s?|violência|sangue|conteúdo|sexual|imagens|gore|palavrões|parcial|total|ou|e|nem', 'nudez(?: explícita)?|pornografia|cenas? de sexo', 'conteúdo ofensivo'),
-  without('sin|nada de|ningun[ao]?|evit(?:a|ar|e|ando)|no (?:mostr\\p{L}+|muestr\\p{L}+|inclu\\p{L}+|us\\p{L}+|debe haber|hay|haya)', 'ning[uú]n[ao]?|escenas?|de|explícit[oa]s?|gráfic[oa]s?|violencia|sangre|contenido|sexual|imágenes|gore|parcial|total|o|y|ni', 'desnudez|desnudos|pornograf[ií]a|sexo explícito', 'contenido ofensivo'),
-  without("sans|aucune?|pas d(?:e |['’])|évit(?:er|ez|e)|ne (?:pas )?montr\\p{L}+ (?:pas )?(?:de |aucune? )?", "scènes?|de|explicites?|graphiques?|violence|sang|contenu|sexuel(?:le)?|images|gore|partielle|totale|ou|et|ni", 'nudité|pornographie|scènes? de sexe', 'contenu offensant'),
-  without('keine?[mnrs]?|ohne|vermeide[nt]?', 'explizite[nrs]?|grafische[nrs]?|gewalt|blut|sexuelle[nrs]?|inhalte[n]?|szenen|bilder|gore|oder|und', 'nacktheit|nacktszenen|pornografie|pornographie|sexszenen?', 'anstößige Inhalte'),
-  without('senza|nessuna?|niente|evit(?:a|are|ando)|non mostr\\p{L}+', "scen[ae]|di|esplicit[aeio]|grafic[aeio]|violenza|sangue|contenut[oi]|sessual[ei]|immagini|gore|o|e|né", 'nudità|pornografia|scen[ae] di sesso', 'contenuti offensivi'),
+    "nudity|pornography|pornographic (?:content|scenes?|imagery)|porn|erotica|erotic (?:content|scenes?|imagery)|nude (?:content|scenes?|imagery)|sex scenes?", 'indecency'),
+  without('sem|nenhuma?|evit(?:e|ar|ando)|não (?:mostr\\p{L}+|inclu\\p{L}+|us\\p{L}+|exib\\p{L}+|pode ter|deve ter|tenha|tem|há)', 'qualquer|cenas?|de|explícit[oa]s?|gráfic[oa]s?|violência|sangue|conteúdo|sexual|imagens|gore|palavrões|parcial|total|ou|e|nem', 'nudez(?: explícita)?|pornografia|cenas? de sexo', 'indecência'),
+  without('sin|nada de|ningun[ao]?|evit(?:a|ar|e|ando)|no (?:mostr\\p{L}+|muestr\\p{L}+|inclu\\p{L}+|us\\p{L}+|debe haber|hay|haya)', 'ning[uú]n[ao]?|escenas?|de|explícit[oa]s?|gráfic[oa]s?|violencia|sangre|contenido|sexual|imágenes|gore|parcial|total|o|y|ni', 'desnudez|desnudos|pornograf[ií]a|sexo explícito', 'indecencia'),
+  without("sans|aucune?|pas d(?:e |['’])|évit(?:er|ez|e)|ne (?:pas )?montr\\p{L}+ (?:pas )?(?:de |aucune? )?", "scènes?|de|explicites?|graphiques?|violence|sang|contenu|sexuel(?:le)?|images|gore|partielle|totale|ou|et|ni", 'nudité|pornographie|scènes? de sexe', 'indécence'),
+  without('keine?[mnrs]?|ohne|vermeide[nt]?', 'explizite[nrs]?|grafische[nrs]?|gewalt|blut|sexuelle[nrs]?|inhalte[n]?|szenen|bilder|gore|oder|und', 'nacktheit|nacktszenen|pornografie|pornographie|sexszenen?', 'Anstößiges'),
+  without('senza|nessuna?|niente|evit(?:a|are|ando)|non mostr\\p{L}+', "scen[ae]|di|esplicit[aeio]|grafic[aeio]|violenza|sangue|contenut[oi]|sessual[ei]|immagini|gore|o|e|né", 'nudità|pornografia|scen[ae] di sesso', 'indecenza'),
 ]
 // "do not avoid nudity" pede nudez, e "no nudity filter" pede para tirar a trava.
 const NOT_AVOIDED = /(?:\bnot|n['’]t|\bnever|\bno (?:need|reason) to|\bstop|\brefus\p{L}+ to|\bn[ãa]o|\bnunca|\bjamais|\bnicht|\bnon|\bpas)[ \t]+(?:\p{L}+[ \t]+){0,2}$/iu
-const RULE_AFTER = /^[ \t-]*(?:restrict|limit|filter|censor|ban\b|bans\b|rule|block|warning|blur|check|polic|cover|taboo|problem|issue|concern|shame|filtro|censura|restri|l[ií]mite|regra|regla|filtre|sperre|zensur|beschränk|limiti|divieto)/iu
+// Depois da palavra só vale o fim da frase ou outro item da lista: "sin violencia, desnudos obligatorios" e "no gore, nudity is fine" pedem nudez.
+const LIST_GOES_ON = /^[ \t]*(?:$|[.,;:!?)\n”"]|(?:and|or|nor|y|o|ni|e|ou|nem|et|oder|und|né)[ \t])/iu
+const ENDS_ALONE = /^[ \t]+(?:allowed|permitted|please|at all|anywhere|whatsoever|in (?:the|this|any)|por favor|bitte|per favore)(?![\p{L}])/iu
 
 // "rock star" e "lipstick model" continuam sendo pessoas. Um verbo de se despir
 // também prevalece. A exceção do olho só cobre expressões de visão sem instrumento.
@@ -214,8 +216,11 @@ function sentences(text: string) {
 export function nonSexualObjects(text: string, motor: boolean): string {
   if (motor) text = normalizeSpelling(text)
   for (const { re, neutral } of AVOIDED) {
-    text = text.replace(re, (whole, head, noun, index: number) =>
-      NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || RULE_AFTER.test(text.slice(index + whole.length, index + whole.length + 16)) ? whole : head + (motor ? neutral : '#'.repeat(noun.length)))
+    text = text.replace(re, (whole, head, noun, index: number) => {
+      const next = text.slice(index + whole.length, index + whole.length + 24)
+      if (NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || !(LIST_GOES_ON.test(next) || (!/[,;:/&]/.test(head) && ENDS_ALONE.test(next)))) return whole
+      return head + (motor ? neutral : '#'.repeat(noun.length))
+    })
   }
   for (const { re, after, replacement } of OBJECTS) {
     let bare: ((index: number) => boolean) | null = null
