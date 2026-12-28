@@ -211,10 +211,8 @@ function sentences(text: string) {
   }
 }
 
-/** No editor, mascarar só o adjetivo, conservando os índices UTF-16. Para imagem/vídeo,
- * retirar o termo ambíguo até quando não há recusa. Nunca editar o roteiro falado. */
-export function nonSexualObjects(text: string, motor: boolean): string {
-  if (motor) text = normalizeSpelling(text)
+/** "No nudity" e as listas do que evitar. Um texto sem elas sai daqui letra por letra igual. */
+export function avoidedNudity(text: string, motor: boolean): string {
   for (const { re, neutral, ends } of AVOIDED) {
     text = text.replace(re, (whole, head, noun, index: number) => {
       const next = text.slice(index + whole.length, index + whole.length + 90)
@@ -222,6 +220,14 @@ export function nonSexualObjects(text: string, motor: boolean): string {
       return head + (motor ? neutral : '#'.repeat(noun.length))
     })
   }
+  return text
+}
+
+/** No editor, mascarar só o adjetivo, conservando os índices UTF-16. Para imagem/vídeo,
+ * retirar o termo ambíguo até quando não há recusa. Nunca editar o roteiro falado. */
+export function nonSexualObjects(text: string, motor: boolean): string {
+  if (motor) text = normalizeSpelling(text)
+  text = avoidedNudity(text, motor)
   for (const { re, after, replacement } of OBJECTS) {
     let bare: ((index: number) => boolean) | null = null
     text = text.replace(re, (whole, left, space, right, index: number) => {

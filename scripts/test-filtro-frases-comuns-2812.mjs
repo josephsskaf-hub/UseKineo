@@ -588,6 +588,12 @@ function suite(f = {}) {
   for (const [de, sem] of [['A naked light bulb swings over the table.', /\bnaked\b/i], ['She wears nude lipstick.', /\bnude\b/i], ['He holds the naked blade up.', /\bnaked\b/i]]) { assert.equal(pedeNudez(de), false); const p = vestirPrompt(de).prompt; assert.ok(!sem.test(p), p); assert.ok(/bulb|lipstick|blade/.test(p), p) }
   assert.match(vestirPrompt('The Naga serpent rises from the river.').prompt, /fully clothed/, 'nome que em polonês é nudez leva a frase da roupa'); assert.match(vestirPrompt('The Naga serpent rises from the river.').prompt, /The Naga serpent rises/)
   { const longo = 'The Naga serpent rises. ' + 'Soft lighting. '.repeat(170), p = vestirPrompt(longo).prompt; assert.ok(longo.length > 2_446 && !/fully clothed/.test(p) && !/naga/i.test(p) && p.startsWith('The serpent rises.'), 'sem lugar para a frase da roupa, sai o nome') }
+  { // o Clipe manda ao motor o texto da pessoa, sem a palavra que ela mandou evitar; nos outros, nem uma letra muda
+    const { avoidedNudity } = load(PORTA), clipe = fs.readFileSync('lib/clips/clipCatalog.ts', 'utf8')
+    assert.ok(clipe.includes('promptDoClipeSemLetras(avoidedNudity(req.prompt, true))'))
+    assert.equal(avoidedNudity('Una bailarina con los pies desnudos. A naked light bulb.', true), 'Una bailarina con los pies desnudos. A naked light bulb.')
+    assert.equal(avoidedNudity('Sin desnudos ni sangre. Una bailarina con los pies desnudos.', true), 'Sin indecencia ni sangre. Una bailarina con los pies desnudos.')
+  }
   const inteiro = 'A clockmaker opens a small brass box at dawn.'; assert.equal(vestirPrompt(inteiro).prompt, inteiro, 'pedido sem a palavra não muda uma letra')
 }
 /** As duas leituras da OpenAI, no servidor. A leitura falsa daqui sobe a nota só pela palavra, como a de verdade fez com a lâmpada em 28/12 (0,18, com limite de 0,15). */
