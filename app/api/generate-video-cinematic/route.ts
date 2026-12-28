@@ -39,6 +39,7 @@ import { ancoraHerdadaDaCena } from '@/lib/cinematic/filmQualityReference' // KI
 import { julgarStillDoFilme, stillFoiAprovado } from '@/lib/cinematic/filmQualityJudge'
 import { comOlho2712 } from '@/lib/cinematic/olhoDoConferente2712' // OLHO-QUE-ENXERGA-2712
 import { conferirADois2712, olharFotos2712, type FilmeVisto2712 } from '@/lib/cinematic/fotoContraPedido2712' // CENA-REESCRITA-2712
+import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
 import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712
 import { acertarCenas2712, CENA_REESCRITA_2712_EVENTO, cenaReescritaLigada2712, ESPERA_DOS_DOIS_2712_MS, mesmaGente2712, PRAZO_DO_LEITOR_2712_MS, reescreverCenas2712, reprovadasDoCritico2712, semOrdemDeUm2712, type CenaTentada2712, type CenaTrocada2712, type RelatoDoAcerto2712 } from '@/lib/cinematic/cenaReescrita2712' // CENA-REESCRITA-2712
 import { PRAZO_DAS_FOTOS_NA_QUEDA_MS, contaDasFotos2712, fazFotosNaQueda2712, folhaVaiAoMotor2712, marcaDaFoto2712, semMarca2712, temMarca2712, type FotoNaQueda2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
@@ -8809,6 +8810,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const ideia = pedidoTodo2512 ?? ideiaNaTela2712 ?? (verbatimDoCliente2011 ? null : pedidoDoCliente)
       return { tipo: ideia ? 'ideia' : 'roteiro', pedido: ideia ?? body.prompt ?? prompt, abre: elencoDoAjuste.length === 0 /* com personagem, quem vai ao motor é a folha, ou a foto feita com ela */, cenas: scenes.map((s, i) => ({ fala: s.voiceover ?? '', textos: [promptDaCenaKling4(plano(i), styleAnchor, i, true)], foto: foto(i) ?? '' })) }
     }
+    // ═══ DUAS-FOTOS-2812 (lib/cinematic/duasFotos2812.ts) — a foto simples de abertura nasce em dobro, e dois leitores escolhem a que mostra melhor a cena. Fora: a foto feita com a folha do personagem, a foto e a dupla que a pessoa enviou, a estrela, o desenho da casa e a cena herdada de outro filme.
+    const quais2812 = kling4TrialCandidate && !qualidadeHerdada && !estrelaAtiva && !desenhoInfantil.ativo && !customLead && !privatePair && (elencoDoAjuste.length === 0 || !qualidadeFilme.gerarFolha) ? duasFotosQuais2812({ casa: casa2612, comoCliente: !!contaDaCasaNoEnsaio2412, ensaio: !!bancoProvaStills, pedido: (body as { duas_fotos_2812?: unknown }).duas_fotos_2812 }) : 'nenhuma' // KINEO-BANCO-PROVA-2710
+    const duasFotos2812: DuasFotos2812[] = []
     const combinam2612 = typeof fotosQueCombinamLigadas2612 === 'function' && !desenhoInfantil.ativo && !privatePair && vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate }) && fotosQueCombinamLigadas2612(casa2612, { fotos: fotosDasCenasLigadas2512(casa2612, (body as { fotos_2512?: unknown }).fotos_2512), objeto: !!leituraDoObjeto2512 })
     const olhar2612 = combinam2612 ? { olhar: { objeto: objeto2512?.nome ?? null } } : {} // o que o crítico da foto responde a mais: para que lado ela está em pé, e se o objeto aparece nela
     let folhaDoObjetoP2612: Promise<FolhaDoObjeto2612> | null = null, folhaDoObjeto2612: FolhaDoObjeto2612 | null = null
@@ -9435,13 +9439,32 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (!animar) console.log(`[still-critic] KINEO-REPROVADA-NAO-ANIMA-1111: cena ${rc.cena} reprovada por ${rc.problemas.join('+')} — segue sem foto (texto→vídeo)`) // KINEO-REPROVADA-NAO-ANIMA-1111
         return { idx, url: julgado.url, animar } // KINEO-JUIZ-STILL-1410 · KINEO-REPROVADA-NAO-ANIMA-1111
       } // KINEO-JUIZ-STILL-1410
+      // DUAS-FOTOS-2812 — a segunda foto da cena começa junto com a primeira, do mesmo pedido, com outra semente. null = esta cena tem uma só
+      const duasFotosDaCena2812 = (idx: number): ((primeira: string | null) => Promise<string | null>) | null => {
+        if (typeof quais2812 === 'undefined' || quais2812 === 'nenhuma' || (quais2812 === 'abertura' && idx !== 0)) return null
+        const nasce = generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(classicScenePrompts[idx], idx), styleSuffix: '', ...(romanceAdulto.ativo ? { adultSuffix: ROMANCE_ADULT_SUFFIX } : {}), seed: segundaSemente2812(generationSeed, idx), pollWindowMs: STILL_POLL_WINDOW_MS, aspect: aspectRequested }).then((u) => { if (u) stillsMade++; return u }) // paga mesmo quando chega tarde demais para a escolha
+        nasce.catch(() => null)
+        return async (primeira) => {
+          const segunda = await comPrazo2812(nasce, ESPERA_DA_SEGUNDA_2812_MS)
+          if (!primeira && segunda) stillsMade-- // só a segunda veio: ela volta no lugar da primeira, e o laço já a conta
+          if (!primeira || !segunda) return primeira ?? segunda
+          const visto = vistoNoPedido2712((i) => classicScenePrompts[i], () => null), c = scenes[idx], e = await escolherFoto2812({ tipo: visto.tipo, pedido: visto.pedido, fala: c.voiceover ?? '', mostra: c.aiPrompt || c.stockSearchQuery || c.description }, primeira, segunda)
+          duasFotos2812.push({ cena: idx + 1, primeira, segunda, ...e })
+          void writeServerEvent({ name: DUAS_FOTOS_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: DUAS_FOTOS_2812_VERSAO, ensaio: !!bancoProvaStills /* KINEO-BANCO-PROVA-2710 */, cena: idx + 1, primeira, segunda, ...e } }).catch(() => false) // só endereços das nossas fotos, códigos e números
+          return e.escolhida === 2 ? segunda : primeira
+        }
+      }
+      const soAAbertura2812 = typeof bancoProvaStills !== 'undefined' && !!bancoProvaStills && !!bancoProvaPedido.so_abertura // KINEO-BANCO-PROVA-2710 · DUAS-FOTOS-2812 — o ensaio que só compara as duas fotos da abertura não paga as outras cenas, nem o conferente
       for (let start = 0; start < anchorCount && Date.now() < stillDeadline; start += STILL_POOL) {
         const batch: number[] = []
         for (let i = start; i < Math.min(start + STILL_POOL, anchorCount); i++) batch.push(i)
         const results = await Promise.all(
           batch.map(async (idx) => {
+            const soEsta2812 = typeof soAAbertura2812 !== 'undefined' && soAAbertura2812 // DUAS-FOTOS-2812 · guarda por typeof: há guardiões que rodam este laço isolado
+            if (soEsta2812 && idx > 0) return { idx, url: null, generated: false }
             const scenePrompt = classicScenePrompts[idx]
             const inheritedUrl = ancoraHerdadaDaCena(qualidadeHerdada, scenes[idx].voiceover ?? '', scenePrompt, fichasDaQualidade(scenePrompt, scenes[idx].voiceover ?? '')) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+            const par2812 = !inheritedUrl && typeof duasFotosDaCena2812 === 'function' ? duasFotosDaCena2812(idx) : null // DUAS-FOTOS-2812
             const url = inheritedUrl ?? await generateCinematicSceneStill({ // KINEO-QUALIDADE-TODOS-MOTORES-2910
               scenePrompt: visualParaImagemOuReserva(scenePrompt, idx),
               styleSuffix: '', // Already applied once in classicScenePrompts.
@@ -9449,7 +9472,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
               seed: generationSeed,
               pollWindowMs: STILL_POLL_WINDOW_MS,
               aspect: aspectRequested,
-            })
+            }).then((primeira) => (par2812 ? par2812(primeira) : primeira)) // DUAS-FOTOS-2812
+            if (soEsta2812) return { idx, url, generated: !inheritedUrl } // DUAS-FOTOS-2812
             if (criticoFilme && url) criticoTarefas.push(criticarStillClassico(idx, url)) // KINEO-JUIZ-STILL-1410 — não espera: o crítico corre ao lado do lote seguinte
             return { idx, url, generated: !inheritedUrl } // KINEO-QUALIDADE-TODOS-MOTORES-2910
           }),
@@ -9951,10 +9975,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         nota: bancoNota.nota, nota_critico: bancoNota.nota_critico, taxa_expectativas: bancoNota.taxa_expectativas, expectativas_cumpridas: bancoNota.expectativas_cumpridas, expectativas_aplicaveis: bancoNota.expectativas_aplicaveis, falhas: bancoNota.falhas, cenas_com_still: bancoNota.cenas_com_still, cenas_julgadas: bancoNota.cenas_julgadas, // KINEO-BANCO-PROVA-2710
         detalhe: bancoNota.detalhe.map((c, i) => ({ ...c, fala: bancoFalas[i]?.slice(0, 300) ?? '', visual: bancoVisuais[i]?.slice(0, 300) ?? '', prompt: (classicScenePrompts[i] ?? '').slice(0, 600) })), // KINEO-BANCO-PROVA-2710
         ...(reescrita2712 ? { reescrita: { ...reescrita2712.relato, ...(terceiroDiria2712 === undefined ? {} : { terceiro_diria: terceiroDiria2712 }), votos: reescrita2712.tentadas.map((t) => ({ cena: t.indice + 1, antes: t.votos_antes, depois: t.votos_depois, aprovada: t.aprovada, ficou: t.ficou })) } } : {}), // CENA-REESCRITA-2712 — só números
-        expectativas: bancoExpectativas.itens, expectativas_erro: bancoExpectativas.erro, custo_usd: Math.round((bancoCustoUsd + (reescrita2712?.relato.usd ?? 0)) * 1e6) / 1e6, ms: Date.now() - bancoProvaT0, refunded: bancoRefunded, charged: false, // KINEO-BANCO-PROVA-2710
+        ...(duasFotos2812.length ? { duas_fotos: [...duasFotos2812].sort((a, b) => a.cena - b.cena).map(({ primeira: _a, segunda: _b, ...n }) => n) } : {}), // DUAS-FOTOS-2812 — a escolha de cada cena; os endereços das duas fotos ficam no evento
+        expectativas: bancoExpectativas.itens, expectativas_erro: bancoExpectativas.erro, custo_usd: Math.round((bancoCustoUsd + (reescrita2712?.relato.usd ?? 0) + duasFotos2812.reduce((s, x) => s + x.usd, 0)) * 1e6) / 1e6, ms: Date.now() - bancoProvaT0, refunded: bancoRefunded, charged: false, // KINEO-BANCO-PROVA-2710
       } // KINEO-BANCO-PROVA-2710
       console.log(`[banco-prova] caso=${bancoRelato.caso} gen=${generationId} engine=${bancoEngine} cenas=${scenes.length} stills=${bancoNota.cenas_com_still} nota=${bancoNota.nota ?? 'null'} critico=${bancoNota.nota_critico ?? 'null'} expectativas=${bancoNota.expectativas_cumpridas}/${bancoNota.expectativas_aplicaveis} falhas=${JSON.stringify(bancoNota.falhas)} US$ ${bancoCustoUsd.toFixed(3)} refunded=${bancoRefunded} ${bancoRelato.ms} ms`) // KINEO-BANCO-PROVA-2710
-      await esperarCriticos([writeServerEvent({ name: BANCO_PROVA_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { ...bancoRelato, detalhe: bancoNota.detalhe, ...(reescrita2712 ? { versoes: reescrita2712.tentadas.map((t) => ({ cena: t.indice + 1, fala: bancoFalas[t.indice], antes: reescrita2712?.antes[t.indice], depois: t.acao, foto_antes: reescrita2712?.fotos[t.indice] ?? null, foto_depois: t.foto })) } : {}) /* CENA-REESCRITA-2712 — o antes e o depois ficam só aqui, no banco */ } })], 2_500) // KINEO-BANCO-PROVA-2710 — o evento guarda o detalhe compacto (sem prompts); teto de 2,5 s
+      await esperarCriticos([writeServerEvent({ name: BANCO_PROVA_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { ...bancoRelato, detalhe: bancoNota.detalhe, ...(duasFotos2812.length ? { duas_fotos: duasFotos2812 } : {}) /* DUAS-FOTOS-2812 */, ...(reescrita2712 ? { versoes: reescrita2712.tentadas.map((t) => ({ cena: t.indice + 1, fala: bancoFalas[t.indice], antes: reescrita2712?.antes[t.indice], depois: t.acao, foto_antes: reescrita2712?.fotos[t.indice] ?? null, foto_depois: t.foto })) } : {}) /* CENA-REESCRITA-2712 — o antes e o depois ficam só aqui, no banco */ } })], 2_500) // KINEO-BANCO-PROVA-2710 — o evento guarda o detalhe compacto (sem prompts); teto de 2,5 s
       return NextResponse.json({ dry_run: 'stills', family: 'classic', refunded: bancoRefunded, charged: false, banco_prova: bancoRelato }) // KINEO-BANCO-PROVA-2710
     } // KINEO-BANCO-PROVA-2710
 
