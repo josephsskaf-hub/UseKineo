@@ -45,17 +45,21 @@ const LETTER = '[A-Za-z\\u00c0-\\u024f\\u0300-\\u036f\\u0400-\\u052f\\u0590-\\u0
 const boundary = '[0-9_A-Za-z\\u00c0-\\u024f\\u0300-\\u036f\\u0400-\\u052f\\u0590-\\u06ff\\u0750-\\u077f\\u0900-\\u097f\\u1e00-\\u1eff]'
 const gap = '(?:[ \\t\\u00a0]+|-)'
 /** Formas que a lista de 18/09 não tinha. Só contam ao lado de pessoa ou corpo, na mesma frase: sozinhas são "два гола" (dois gols), "nackte Bäume" (árvores sem folha), "ums nackte Überleben". */
-function nearPerson(word: string, person: string) {
+const WORD_IN = new Map<RegExp, RegExp>() // a palavra dentro do trecho: "женщина на пляже голая" aponta e registra só "голая"
+function nearPerson(word: string, person: string, wordFirst = false) {
   word = word.replaceAll('\\p{L}', LETTER); person = person.replaceAll('\\p{L}', LETTER)
   const w = '(?<!' + boundary + ')(?:' + word + ')(?!' + boundary + ')', p = '(?<!' + boundary + ')(?:' + person + ')(?!' + boundary + ')', middle = (n: number) => '(?:[ \\t,-]+' + LETTER + '+){0,' + n + '}[ \\t,-]+'
-  return new RegExp(w + middle(1) + p + '|' + p + middle(3) + w, 'iu')
+  const re = new RegExp(w + middle(1) + p + (wordFirst ? '' : '|' + p + middle(3) + w), 'iu')
+  WORD_IN.set(re, new RegExp(w, 'iu'))
+  return re
 }
 const NEAR_PERSON: ReadonlyArray<RegExp> = [
   nearPerson('nackt(?:e[mnrs]?)?', 'frau(?:en)?|m[aä]nn(?:er|ern|es)?|mädchen|junge[nr]?|menschen?|person(?:en)?|körpern?|brüsten?|brust|paar|models?|tänzer(?:in|innen)?'),
   nearPerson('naakte?', 'vrouw(?:en)?|man|mannen|meisjes?|jongens?|mensen|persoon|lichaam|lichamen|borsten|koppel|modellen|model'),
   nearPerson('[çc][ıi]plak', 'kad[ıi]n\\p{L}*|erkek\\p{L}*|k[ıi]z(?:lar\\p{L}*)?|adam\\p{L}*|insan\\p{L}*|v[üu]cut\\p{L}*|beden\\p{L}*|manken\\p{L}*'),
-  nearPerson('(?:полу)?гол(?:ый|ая|ые|ого|ую|ым|ых|ой|а)|обнаж[её]нн(?:ый|ая|ые|ого|ую|ым|ых|ой)', 'женщин\\p{L}*|мужчин\\p{L}*|девушк\\p{L}*|девиц\\p{L}*|девочк\\p{L}*|парень|парн\\p{L}*|люд(?:и|ей|ям|ьми)|человек\\p{L}*|тел(?:о|а|ом)|груд\\p{L}*|актрис\\p{L}*|модел\\p{L}*'),
-  nearPerson('(?:напів)?гол(?:ий|а|у|им|их|ої)|оголен\\p{L}*', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*'),
+  nearPerson('(?:полу)?гол(?:ый|ая|ые|ого|ую|ым|ых|ой)|обнаж[её]нн(?:ый|ая|ые|ого|ую|ым|ых|ой)', 'женщин\\p{L}*|мужчин\\p{L}*|девушк\\p{L}*|девиц\\p{L}*|девочк\\p{L}*|парень|парн\\p{L}*|люд(?:и|ей|ям|ьми)|человек\\p{L}*|тел(?:о|а|ом)|груд\\p{L}*|актрис\\p{L}*|модел\\p{L}*'),
+  nearPerson('(?:напів)?гол(?:ий|им|их|ої)|оголен\\p{L}*', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*'),
+  nearPerson('(?:напів)?гол(?:а|у)', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*', true),
   nearPerson('नंगे', 'आदमी|लोग|मर्द|पुरुष|औरत|औरतें|बदन|शरीर|जिस्म'),
   nearPerson('ننگے', 'آدمی|لوگ|مرد|عورت|عورتیں|بدن|جسم'),
 ]
@@ -226,13 +230,14 @@ export function decideSexualContentRefusal(text: string): SexualContentDecision 
   if (!hit) return { refuse: false, reason: 'ok', namedPerson: false, version, match: null }
 
   // A primeira ocorrência no texto, independentemente da ordem das línguas.
-  let first: RegExpExecArray | null = null
+  let first: RegExpExecArray | null = null, by: RegExp | null = null
   for (const re of EXPLICIT_PATTERNS) {
     const found = re.exec(t)
-    if (found && (!first || found.index < first.index)) first = found
+    if (found && (!first || found.index < first.index)) { first = found; by = re }
   }
-  const start = original.length - original.trimStart().length + first!.index
-  const end = start + Math.min(40, first![0].length)
+  const word = by ? WORD_IN.get(by)?.exec(first![0]) : null
+  const start = original.length - original.trimStart().length + first!.index + (word?.index ?? 0)
+  const end = start + Math.min(40, (word ?? first!)[0].length)
   return {
     refuse: true, reason: SEXUAL_CONTENT_REFUSAL_REASON, namedPerson: NAMED_PERSON.test(original), version,
     match: { text: original.slice(start, end), start, end },
