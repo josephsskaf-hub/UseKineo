@@ -1982,8 +1982,8 @@ export async function POST(req: NextRequest) {
             )
           }
 
-          const current = profile?.video_credits ?? 0
-          const next = current + creditsToAdd
+          let lido: number | null | undefined = profile?.video_credits
+          let next = (lido ?? 0) + creditsToAdd
 
           // KINEO-OFFER290-2026-07-07 — the first-purchase $2.90 offer is one per
           // account. When this session is the starter290 offer, also stamp
@@ -2023,12 +2023,28 @@ export async function POST(req: NextRequest) {
             }
           }
 
-          const { error: updateErr } = await supabase
-            .from('profiles')
-            // KINEO-PACK-NOWM-2026-07-06 — mark buyer as paid so their free-plan
-            // Fast renders come out watermark-free (the point of the $4.90 pack).
-            .update(profileUpdate)
-            .eq('id', userId)
+          // RECARGA-INTEIRA-2812 — a soma só vale sobre o saldo que foi lido, como na renovação: um filme cobrado ou devolvido no meio faz ler
+          // e somar de novo, e os dois ficam na conta.
+          let updateErr: { message: string; code?: string } | null = null
+          for (let volta = 1; ; volta++) {
+            const { data: gravado, error } = await sobreOLido(supabase
+              .from('profiles')
+              // KINEO-PACK-NOWM-2026-07-06 — mark buyer as paid so their free-plan
+              // Fast renders come out watermark-free (the point of the $4.90 pack).
+              .update(profileUpdate)
+              .eq('id', userId), { video_credits: lido })
+              .select('id')
+              .maybeSingle()
+            updateErr = error
+            if (error || gravado?.id) break
+            const { data: deNovo, error: deNovoErr } = volta >= 5 ? { data: null, error: null } : await supabase.from('profiles').select('video_credits').eq('id', userId).single()
+            if (deNovoErr || !deNovo) {
+              throw new RetryableEntitlementError(`Credit top-up did not settle (${userId}): ${deNovoErr?.message ?? 'the balance kept changing'}`)
+            }
+            lido = deNovo.video_credits
+            next = (lido ?? 0) + creditsToAdd
+            profileUpdate.video_credits = next
+          }
 
           if (updateErr) {
             // KINEO-PILOT-99-2026-07-26 — 42703 = coluna inexistente. Se for isto,
