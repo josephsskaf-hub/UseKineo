@@ -3,7 +3,7 @@ import { publicEditorSignup } from '@/lib/analytics'
 type Surface = 'clip' | 'ads' | 'cartoon' | 'image'
 const ttl = 2 * 60 * 60 * 1000
 const cartoonTransferKey = (ref: string) => 'kineo:cartoon:signup:' + ref
-type Stored = { surface: Surface; at: number; fields: Record<string, string>; photos: File[]; cartoonOwner?: string | null; checkoutOwner?: string }
+type Stored = { surface: Surface | 'credit'; at: number; fields: Record<string, string>; photos: File[]; cartoonOwner?: string | null; checkoutOwner?: string }
 async function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open('kineo-visitor-editor', 1)
@@ -12,8 +12,7 @@ async function database(): Promise<IDBDatabase> {
     open.onerror = () => reject(open.error)
   })
 }
-async function persistMediaDraft(surface: Surface, fields: Stored['fields'], photos: File[], checkoutOwner?: string) {
-  const ref = crypto.randomUUID()
+async function persistMediaDraft(surface: Stored['surface'], fields: Stored['fields'], photos: File[], checkoutOwner?: string, ref: string = crypto.randomUUID()) {
   const db = await database()
   try {
     await new Promise<void>((resolve, reject) => {
@@ -33,6 +32,32 @@ async function persistMediaDraft(surface: Surface, fields: Stored['fields'], pho
     return ref
   } finally { db.close() }
 }
+// The tab keeps the random handle. Credit returns are never signup transfers.
+export function saveCreditPhotos(owner: string, ref: string, photos: File[]) {
+  return persistMediaDraft('credit', {}, photos, owner, ref)
+}
+
+export async function takeCreditPhotos(owner: string, ref: string): Promise<File[]> {
+  const db = await database()
+  try {
+    return await new Promise<File[]>((resolve, reject) => {
+      const tx = db.transaction('drafts', 'readwrite')
+      const store = tx.objectStore('drafts')
+      const get = store.get(ref)
+      let photos: File[] = []
+      get.onsuccess = () => {
+        const d: Stored | undefined = get.result
+        if (d?.surface !== 'credit' || d.checkoutOwner !== owner) return
+        store.delete(ref)
+        const age = Date.now() - d.at
+        if (age >= 0 && age < ttl) photos = d.photos
+      }
+      tx.oncomplete = () => resolve(photos)
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally { db.close() }
+}
+
 export async function saveMediaDraft(surface: Surface, fields: Stored['fields'], photos: File[]) {
   const ref = await persistMediaDraft(surface, fields, photos)
   // The signup URL names the transfer. Only the initiating tab can claim it.

@@ -1,5 +1,6 @@
 'use client'
 
+import { UiLabel } from '@/components/InterfaceLanguage'
 import KineoBolt from '@/components/KineoBolt'
 
 // sprint-assinaturas #13 — a parede de "zerou o saldo" para quem NAO pode
@@ -129,7 +130,7 @@ export default function OutOfCreditsPlansModal({
           className="block w-full text-center rounded-xl py-3 font-black text-sm"
           style={{ background: 'var(--indigo)', color: 'var(--on-accent)', textDecoration: 'none' }}
         >
-          <KineoBolt /> See plans
+          <KineoBolt /> <UiLabel>See plans</UiLabel>
         </a>
         <p style={{ fontSize: '0.74rem', color: 'var(--muted)', textAlign: 'center', margin: '12px 0 0' }}>
           Every plan works across video, images and audio — one balance.

@@ -3,6 +3,7 @@ export const DICT: Record<string, string> = {
   'We could not reach Kineo. Your film may be ready in your Library.': 'Impossible de joindre Kineo. Votre film est peut-être prêt dans votre bibliothèque.',
   'Annual': 'Annuel',
   'We could not read your account just now. Nothing was charged. Please try again.': 'Impossible de consulter votre compte pour le moment. Aucun montant n’a été débité. Veuillez réessayer.',
+  'Add your photo again': 'Ajoutez à nouveau votre photo',
   'That did not work. Please try again.': 'Cela n’a pas fonctionné. Veuillez réessayer.',
   'Sign in to continue': 'Connectez-vous pour continuer',
   'Monthly': 'Mensuel',

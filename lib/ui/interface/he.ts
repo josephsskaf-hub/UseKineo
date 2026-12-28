@@ -1183,6 +1183,7 @@ export const DICT: Record<string, string> = {
   'Character portrait': 'דיוקן הדמות',
   'Change the character': 'החלפת הדמות',
   'We could not read your account just now. Nothing was charged. Please try again.': 'לא הצלחנו לטעון את פרטי החשבון כרגע. לא בוצע חיוב. אפשר לנסות שוב.',
+  'Add your photo again': 'הוסיפו שוב את התמונה שלכם',
   'That did not work. Please try again.': 'זה לא עבד. אפשר לנסות שוב.',
   'Sign in to continue': 'היכנסו כדי להמשיך',
   'Edit your story': 'עריכת הסיפור',

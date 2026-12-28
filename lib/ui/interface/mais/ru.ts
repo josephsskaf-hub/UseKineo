@@ -406,6 +406,7 @@ export const DICT: Record<string, string> = {
   'Character portrait': 'Портрет персонажа',
   'Change the character': 'Сменить персонажа',
   'We could not read your account just now. Nothing was charged. Please try again.': 'Не удалось загрузить данные аккаунта. Деньги не списаны. Попробуйте ещё раз.',
+  'Add your photo again': 'Добавьте фото ещё раз',
   'That did not work. Please try again.': 'Не получилось. Попробуйте ещё раз.',
   'Sign in to continue': 'Войдите, чтобы продолжить',
   'Edit your story': 'Изменить историю',

@@ -36,7 +36,7 @@ import { galeriaPromptFromUrl } from '@/lib/homeGaleria' // KINEO-GALERIA-HOME-2
 import { intervaloDePoll, POLL_RAPIDO_ADS_MS } from '@/lib/pollingRapido' // KINEO-FILME-RAPIDO-1710 · polling — clipe em andamento: pergunta já e a cada 3 s nos 2 primeiros minutos (linha própria)
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-DOWNLOAD-CLIPE-3010
 import { PremiereStage, PremiereResult, usePremiereBeacon } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110 — a espera vira a estreia
-import { saveMediaDraft, readMediaDraft, saveClipCheckoutDraft } from '@/lib/create/visitorMediaDraft'
+import { saveMediaDraft, readMediaDraft } from '@/lib/create/visitorMediaDraft'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
@@ -292,9 +292,6 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const [prompt, setPrompt] = useState('')
   // URL suggestions belong to the initial field. A later edit or deliberate template choice wins.
   const promptRevision = useRef(0)
-  useCreditReturn(() => prompt, value => {
-    if (!promptRevision.current && typeof value === 'string') { promptRevision.current++; setPrompt(value) }
-  }, !publicEditorGuest)
   const localImage = useRef<File | null>(null)
   const localPreview = useRef<string | null>(null)
   function keepPhoto(file: File) {
@@ -306,10 +303,9 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   useEffect(() => () => { if (localPreview.current) URL.revokeObjectURL(localPreview.current) }, [])
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const checkout = CHECKOUT_EDITOR_RETURN_1112 && params.get('checkout_return') === '1' && measurementActor
-    if ((publicEditorGuest === undefined && !checkout) || !params.has('draft')) return
+    if (params.get('checkout_return') === '1' || publicEditorGuest === undefined || !params.has('draft')) return
     let mounted = true
-    void readMediaDraft('clip', undefined, checkout || undefined).then(d => {
+    void readMediaDraft('clip').then(d => {
       if (!mounted) return
       if (!d) { setError({ text: 'Draft unavailable in this tab.', credits: false }); return }
       if (promptRevision.current === 0) {
@@ -320,9 +316,6 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       setAspect(d.fields.aspect); setEffectKey(d.fields.effect || null); setRemixId(d.fields.remix || null)
       setRemixConsent(d.fields.consent === 'true')
       if (d.photos[0]) keepPhoto(d.photos[0])
-      else if (checkout && d.fields.photo) setPhotoUrl(d.fields.photo)
-      if (checkout && d.fields.face) setFaceUrl(d.fields.face)
-      if (checkout && editorCheckoutHref() === '/create/clip?volta=1&draft=' + params.get('draft') + '&checkout_return=1') clearEditorCheckout()
     }).catch(() => { if (mounted) setError({ text: 'Could not restore the draft.', credits: false }) })
     return () => { mounted = false }
   }, [publicEditorGuest, measurementActor])
@@ -332,42 +325,69 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   const [busy, setBusy] = useState(false)
   // upgrade (KINEO-S25-CLIPES-2026-10-06): recusa 402 engine_paid → o link é "ver planos", não "adicionar créditos".
   const [error, setError] = useState<{ text: string; credits: boolean; upgrade?: string | null } | null>(null)
-  const checkoutNavigation = useRef(false)
-  useEffect(() => {
-    if (!CHECKOUT_EDITOR_RETURN_1112 || !measurementActor) return
+  const [pairFiles, setPairFiles] = useState<[File | null, File | null]>([null, null])
+  const pendingPhoto = useRef<File | null>(null)
+  const [checkoutRef] = useState(() => {
+    if (typeof window === 'undefined') return null
+    const params = new URLSearchParams(window.location.search)
+    return params.get('checkout_return') === '1' ? params.get('draft') : null
+  })
+  const clipFile = () => pendingPhoto.current ?? (photoUrl === localPreview.current ? localImage.current : null)
+  const localPair = () => !photoUrl && effects.some(fx => fx.key === effectKey && fx.pair) && pairFiles.some(Boolean)
+  const photoReturn = useCreditReturn(() => {
+    rememberClipEffect(null) // The unscoped gallery preference must not outlive this account's draft.
+    return {
+      prompt, engine: engineKey, seconds, aspect, effect: effectKey, remix: remixId,
+      photo: clipFile() ? null : photoUrl, face: faceUrl, pair: localPair() ? pairFiles.map(Boolean) : null,
+    }
+  }, (draft, photos) => {
+    if (promptRevision.current || typeof draft.prompt !== 'string') return
+    promptRevision.current++
+    effectFromUrlRef.current = true
+    setPrompt(draft.prompt)
+    setEngineKey(draft.engine)
+    setSeconds(draft.seconds)
+    setAspect(draft.aspect)
+    setEffectKey(draft.effect)
+    setRemixId(draft.remix)
+    setRemixConsent(false)
+    if (draft.pair) {
+      const first = draft.pair[0] ? photos.shift() ?? null : null
+      const second = draft.pair[1] ? photos.shift() ?? null : null
+      setPairFiles([first, second])
+      if (first && second) void composePairPhoto(first, second).then(keepPhoto, () => setError({ text: ui('Add your photo again'), credits: false }))
+    } else if (photos[0]) keepPhoto(photos[0])
+    else setPhotoUrl(draft.photo)
+    setFaceUrl(draft.face)
+    if (checkoutRef && editorCheckoutHref() === '/create/clip?volta=1&draft=' + checkoutRef + '&checkout_return=1') clearEditorCheckout()
+  }, !publicEditorGuest, {
+    slot: 'clip',
+    ticket: checkoutRef,
+    files: () => {
+      if (localPair()) return pairFiles.filter((file): file is File => !!file)
+      const file = clipFile()
+      return file ? [file] : []
+    },
+    plan: keepForPricing,
+  })
+  function keepForPricing(event: MouseEvent) {
     const owner = measurementActor
-    function keepForPricing(event: MouseEvent) {
-      const link = editorPricingLink(event)
-      if (!link) return
-      event.preventDefault()
-      if (checkoutNavigation.current) return
-      clearEditorCheckout()
-      if (!prompt.trim() && !photoUrl && !effectKey && !remixId) {
-        window.location.assign(link.href)
-        return
-      }
-      checkoutNavigation.current = true
-      const photos = photoUrl === localPreview.current && localImage.current ? [localImage.current] : []
-      const fields = {
-        prompt, engine: engineKey, seconds: String(seconds), aspect, effect: effectKey ?? '',
-        remix: remixId ?? '', consent: String(remixConsent), photo: photos.length ? '' : photoUrl ?? '', face: faceUrl ?? '',
-      }
-      let plans = link.href
-      void saveClipCheckoutDraft(owner, fields, photos).then(ref => {
+    if (!CHECKOUT_EDITOR_RETURN_1112 || !owner || typeof Element === 'undefined') return
+    const link = editorPricingLink(event)
+    if (!link) return
+    const ref = crypto.randomUUID()
+    return {
+      slot: ref,
+      leave() {
+        clearEditorCheckout()
         rememberEditorCheckout('clip', ref)
         tagEditorCheckoutHistory('clip', ref)
-        plans = editorPlansHref(plans, owner, 'clip', ref)
-      }).catch(() => { /* The plans remain available if draft storage fails. */ }).finally(() => {
-        checkoutNavigation.current = false
-        window.location.assign(plans)
-      })
+        window.location.assign(editorPlansHref(link.href, owner, 'clip', ref))
+      },
     }
-    document.addEventListener('click', keepForPricing, true)
-    return () => document.removeEventListener('click', keepForPricing, true)
-  }, [measurementActor, prompt, engineKey, seconds, aspect, effectKey, remixId, remixConsent, photoUrl, faceUrl])
+  }
   const fileRef = useRef<HTMLInputElement>(null)
   // KINEO-ABRACO-BEIJO-3110 — as 2 fotos do Abraço/Beijo (a foto que vai ao servidor é a junção das duas).
-  const [pairFiles, setPairFiles] = useState<[File | null, File | null]>([null, null])
   const pairRefs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)]
   // KINEO-ESTREIA-3110 — o clipe pedido NESTA visita ganha a sala ao vivo e a estreia (os antigos ficam só na grade).
   // poster = a foto enviada (vira o quadro da sala); pair = Abraço/Beijo (a foto carregada é a junção, não serve a outro efeito).
@@ -650,6 +670,8 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
     if (!file) return
     setError(null)
     setPhotoProblem(null)
+    pendingPhoto.current = file
+    photoReturn.clearMissing()
     setUploading(true)
     setFaceUrl(null) // KINEO-ROSTO-QUADRO-CHAVE-2810
     try {
@@ -673,6 +695,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
       setError({ text: e instanceof Error ? e.message : 'Upload failed. Please try again.', credits: false })
     } finally {
       setUploading(false)
+      pendingPhoto.current = null
       if (fileRef.current) fileRef.current.value = ''
     }
   }
@@ -706,6 +729,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   async function onPairPhoto(idx: 0 | 1, file: File | null) { // KINEO-ABRACO-BEIJO-3110
     if (!file) return
     setError(null)
+    photoReturn.clearMissing()
     const next: [File | null, File | null] = [...pairFiles] as [File | null, File | null]
     next[idx] = file
     setPairFiles(next)
@@ -987,14 +1011,17 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
     )}
   </>
 
-  const errorBlock = error && (
+  const errorBlock = <>
+    {photoReturn.missing && <p role="alert"><UiLabel>Add your photo again</UiLabel></p>}
+    {error && (
     <p role="alert" style={{ marginTop: 10, padding: '9px 12px', borderRadius: 10, background: 'rgba(255,107,107,.08)', border: '1px solid rgba(255,107,107,.35)', color: 'var(--text)', fontSize: 12.5 }}>
       ⚠️ {error.text}{' '}
       {error.credits && <BuyCreditsLink surface="clips_402" fallback={<a href="/pricing" style={{ color: 'var(--indigo)', fontWeight: 700 }}>{t('seePlans')}</a>} />}
       {/signed in/i.test(error.text) && <a href={cadastroComVolta("/clips")} style={{ color: 'var(--indigo)', fontWeight: 700 }}>{t('signIn')}</a>}
       {error.upgrade && <a href={error.upgrade} style={{ color: 'var(--indigo)', fontWeight: 700 }}>{t('seePlans')}</a>}
     </p>
-  )
+    )}
+  </>
 
   // KINEO-CLIP-NA-MOLDURA-1011 [fundador 10/11: "quero a tela nova"] — as MESMAS peças desta tela, sem cópia: a moldura nova (/create/clip,
   // components/create/ClipNaMoldura.tsx) só as reposiciona. Sem `moldura`, o HTML é byte a byte o de antes (scripts/test-clip-na-moldura-1011.mjs).
@@ -1113,6 +1140,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
               <div className="lab" style={{ marginTop: 14 }}><span className="n">2</span>{effect.pair ? <UiLabel>Add a photo of each person</UiLabel> : t('effectAddPhoto')}</div>
               {effect.pair ? ( /* KINEO-ABRACO-BEIJO-3110 — 2 espaços de foto; a junção lado a lado acontece no navegador */
                 <div data-clip-pair="">
+                  {photoUrl && !pairFiles.some(Boolean) && <img src={photoUrl} alt="" style={{ maxWidth: 192, borderRadius: 10 }} />}
                   <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                     {([0, 1] as const).map((i) => (
                       <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>

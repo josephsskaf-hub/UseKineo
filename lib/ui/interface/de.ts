@@ -6,6 +6,7 @@ export const DICT: Record<string, string> = {
   'Get started': 'Loslegen',
   'Annual': 'Jährlich',
   'We could not read your account just now. Nothing was charged. Please try again.': 'Dein Konto konnte gerade nicht geladen werden. Es wurde nichts abgebucht. Bitte versuche es erneut.',
+  'Add your photo again': 'Füge dein Foto erneut hinzu',
   'That did not work. Please try again.': 'Das hat nicht geklappt. Bitte versuche es erneut.',
   'Sign in to continue': 'Zum Fortfahren anmelden',
   'Monthly': 'Monatlich',

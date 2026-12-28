@@ -308,14 +308,23 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
     }
   }, [isLoggedIn, userId])
 
-  useCreditReturn(() => ({ prompt, remoteImageUrl }), draft => {
+  const pendingPhoto = useRef<File | null>(null)
+  const [localPhoto, setLocalPhoto] = useState<{ file: File; preview: string } | null>(null)
+  useEffect(() => () => { if (localPhoto) URL.revokeObjectURL(localPhoto.preview) }, [localPhoto])
+  const photoReturn = useCreditReturn(() => ({
+    prompt, remoteImageUrl, selectedEffect, duration, photoUrl: pendingPhoto.current ? null : photoUrl,
+  }), (draft, photos) => {
     if (!userId || readStoredSubmission(userId) || typeof draft.prompt !== 'string') return
     setPrompt(draft.prompt)
     if (typeof draft.remoteImageUrl === 'string') setRemoteImageUrl(draft.remoteImageUrl)
-  }, isLoggedIn)
+    if (draft.duration === '5' || draft.duration === '10') setDuration(draft.duration)
+    setSelectedEffect(isPhotoToVideoEffectKey(draft.selectedEffect) ? draft.selectedEffect : null)
+    if (typeof draft.photoUrl === 'string') setPhotoUrl(draft.photoUrl)
+    if (photos[0]) setLocalPhoto({ file: photos[0], preview: URL.createObjectURL(photos[0]) })
+  }, isLoggedIn, { files: () => pendingPhoto.current ? [pendingPhoto.current] : localPhoto ? [localPhoto.file] : [] })
 
   const busy = phase === 'uploading' || phase === 'submitting' || phase === 'animating'
-  const hasImageSource = !!photoUrl || remoteImageUrl.trim().length > 0
+  const hasImageSource = !!localPhoto || !!photoUrl || remoteImageUrl.trim().length > 0
   const canGenerate = isLoggedIn && hasImageSource && !busy
   // KINEO-ESTREIA-3110 — sala ao vivo do envio até o clipe chegar; estreia quando chega. Só tela: envio, poll e parede intocados.
   const ui = useUiCopy()
@@ -392,10 +401,12 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
 
   // KINEO-FLUXO-NOVO-2026-09-25 — devolve o desfecho para o evento animate_handoff_loaded
   // separar "moderação/upload recusou" de "pronto"; o botão de upload ignora o retorno.
-  async function handleFile(raw: File | null): Promise<{ ok: boolean; status: number | null }> {
+  async function handleFile(raw: File | null): Promise<{ ok: boolean; status: number | null; url?: string }> {
     if (!raw) return { ok: false, status: null }
     clearStoredSubmission(userId)
     submissionRef.current = null
+    pendingPhoto.current = raw
+    photoReturn.clearMissing()
     setRemoteImageUrl('')
     setError(null)
     setResultUrl(null)
@@ -413,21 +424,22 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
         setPhase('idle')
         return { ok: false, status: res.status }
       }
+      setLocalPhoto(null)
       setPhotoUrl(data.url)
       setPhase('idle')
-      return { ok: true, status: res.status }
+      return { ok: true, status: res.status, url: data.url }
     } catch {
       setError('Upload failed. Please try again.')
       setPhase('idle')
       return { ok: false, status: null }
-    }
+    } finally { pendingPhoto.current = null }
   }
 
   function handleRemoteImageUrl(value: string) {
     clearStoredSubmission(userId)
     submissionRef.current = null
     setRemoteImageUrl(value)
-    if (value.trim()) setPhotoUrl(null)
+    if (value.trim()) { setPhotoUrl(null); setLocalPhoto(null); photoReturn.clearMissing() }
     setResultUrl(null)
     setError(null)
     if (phase === 'done' || phase === 'failed') setPhase('idle')
@@ -545,12 +557,14 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
     }
   }
 
-  function handleGenerate() {
+  async function handleGenerate() {
     if (!canGenerate || submitGuardRef.current || !userId) return
     setError(null)
     setResultUrl(null)
     setLastInsufficient(false)
-    const source = photoUrl ?? remoteImageUrl.trim()
+    const uploaded = localPhoto ? (await handleFile(localPhoto.file)).url : photoUrl
+    if (localPhoto && (!uploaded || cancelledRef.current)) return
+    const source = uploaded ?? remoteImageUrl.trim()
     const fingerprint = JSON.stringify({ source, prompt: prompt.trim(), duration })
     if (!submissionRef.current || submissionRef.current.fingerprint !== fingerprint) {
       submissionRef.current = {
@@ -563,7 +577,7 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
       userId,
       fingerprint,
       key: submissionRef.current.key,
-      sourceType: photoUrl ? 'upload' : 'url',
+      sourceType: uploaded ? 'upload' : 'url',
       source,
       prompt: prompt.trim(),
       duration,
@@ -689,6 +703,7 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
         <div className="flex flex-col gap-5">
           <section className="card">
             <div className="lab"><span className="n">1</span><UiLabel>The photo</UiLabel></div>
+            {photoReturn.missing && <p role="alert"><UiLabel>Add your photo again</UiLabel></p>}
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
@@ -697,7 +712,7 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
                 className="pill sm:flex-none"
                 style={{ cursor: busy ? 'not-allowed' : 'pointer' }}
               >
-                <UiLabel>{photoUrl ? '🖼️ Choose a different photo' : '🖼️ Upload a photo'}</UiLabel>
+                <UiLabel>{photoUrl || localPhoto ? '🖼️ Choose a different photo' : '🖼️ Upload a photo'}</UiLabel>
               </button>
               <input
                 type="url"
@@ -724,7 +739,7 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
                   key={p.label}
                   type="button"
                   disabled={busy}
-                  onClick={() => setPrompt(p.prompt)}
+                  onClick={() => { setSelectedEffect(p.effectKey ?? null); setPrompt(p.prompt) }}
                   className={`pill${prompt === p.prompt ? ' on' : ''}`}
                   style={{ cursor: busy ? 'not-allowed' : 'pointer', fontSize: 12, padding: '7px 12px' }}
                 >
@@ -841,9 +856,9 @@ export default function AnimateClient({ isLoggedIn, userId }: { isLoggedIn: bool
               boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
             }}
           >
-            {photoUrl ? (
+            {photoUrl || localPhoto ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photoUrl} alt="Your photo" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: busy ? 0.45 : 1 }} />
+              <img src={localPhoto?.preview ?? photoUrl ?? undefined} alt="Your photo" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: busy ? 0.45 : 1 }} />
             ) : remoteImageUrl.trim() ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center" style={{ color: 'var(--muted2)' }}>
                 <span style={{ fontSize: 38 }}>🔗</span>
@@ -879,6 +894,7 @@ function AnimateOutOfCredits({
   onCta: (destination: 'topup' | 'pricing') => void
   compact?: boolean
 }) {
+  const ui = useUiCopy()
   const rows = animatePlanRows(useRegraDaCompra()) // KINEO-CREDITO-VITRINE-2612
   return (
     <section
@@ -919,7 +935,7 @@ function AnimateOutOfCredits({
           ))}
         </div>
         <button type="button" data-credit-plans="" onClick={() => onCta('pricing')} className="go ok" style={{ width: '100%' }}>
-          <KineoBoltText inheritColor>⚡ See plans</KineoBoltText>
+          <KineoBoltText inheritColor>{'⚡ ' + ui('See plans')}</KineoBoltText>
         </button>
       </>} />
     </section>
