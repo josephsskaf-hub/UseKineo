@@ -7,8 +7,8 @@ import { acaoDoPlano } from '@/lib/kling4Trial'
 import { lerOnde2512, lerTrechos2512, opcoesDoModelo2512, LEITOR_DO_ELENCO_2512_VERSAO, type Onde2512, type PerguntaOnde2512, type TrechoLido2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
 export type ModoSombra2512 = 'off' | 'public'
-/** 'off' = nenhuma leitura e nenhum registro. */
-export const SOMBRA_DO_ELENCO_2512: ModoSombra2512 = 'public'
+/** 'off' = nenhuma leitura e nenhum registro. Desligada em 27/12: em 48 horas a leitura não previu nenhuma cena fora do pedido (docs/semana-3/MEDIDA-DEPOIS-DOS-CONSERTOS-2612.md). Religar = 'public'. */
+export const SOMBRA_DO_ELENCO_2512: ModoSombra2512 = 'off'
 export const SOMBRA_DO_ELENCO_2512_VERSAO = 'sombra_do_elenco_2512_v2'
 export const SOMBRA_DO_ELENCO_EVENTO_2512 = 'elenco_sombra_2512'
 /** US$ por dia, no relógio de Brasília. Chegou perto: não lê mais até o dia virar. */
