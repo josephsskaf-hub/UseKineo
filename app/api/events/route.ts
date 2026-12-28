@@ -35,6 +35,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
   'duas_fotos_2812', // DUAS-FOTOS-2812: as duas fotos de abertura e a escolha
   'marca_fora_da_cena_2812', // MARCA-FORA-DA-CENA-2812: quantas cenas foram conferidas e quais voltaram
+  'roteiro_colado_2812', // ROTEIRO-COLADO-2812: quantas partes, se a porta abriu e em quanto tempo
   'sonda_conferente', 'conferente_do_pedido', 'foto_contra_pedido', // CONFERENTE-DO-PEDIDO-2712: a verba da sonda e a conta de cada filme
   'film_quality_refund_2712', 'film_quality_limit_2712', // Exclusivos da rotina transacional de qualidade.
   'cinematic_duration_price_adjusted', // KINEO-SOBRA-NO-ESTORNO-2412: o estorno lê este registro
