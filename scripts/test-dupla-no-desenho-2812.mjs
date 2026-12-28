@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
+import { mp4De, mundoDaRota, pedirFilme } from './test-support/rota-do-filme-2412.mjs'
 
 const mundo = (source) => {
   const load = createOfflineLoader({ source, evaluationTimeoutMs: 60000 })
@@ -60,9 +60,9 @@ const motor = (r) => r.pedidos.filter((x) => /gemini-omni/.test(x.url) && x.corp
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).trimEnd()
 function base(ref) {
   const sha = git('rev-parse', ref)
-  const arquivos = new Set(git('diff', '--name-only', sha, '--', 'lib').split('\n'))
-  const loader = mundo((p, t) => arquivos.has(p) ? git('show', sha + ':' + p) + '\n' : t)
-  return { sha, loader }
+  const arquivos = new Set(git('diff', '--name-only', sha, '--', 'lib', 'app/api').split('\n'))
+  const fonte = (p, t) => arquivos.has(p) ? git('show', sha + ':' + p) + '\n' : t
+  return { sha, loader: mundo(fonte), fonte }
 }
 function entrada(m, elenco, secoes, dupla, planos) {
   const nomes = elenco.map(f => f.nome)
@@ -385,6 +385,7 @@ async function recusas(m) {
   }
   await negar('menor', () => {}, ideia.replace('an owl', 'an owlet and an owl'))
   await negar('menor', () => {}, ideia + ' A child watches.')
+  await negar('menor', () => {}, ideia + ' A duckling watches.')
   await negar('menor', () => {}, ideia + ' A baby bird is watching.')
   await negar('figura', () => {}, ideia + ' Mickey waves.')
   await negar('figura', () => {}, ideia + ' Taylor Swift waves.')
@@ -430,8 +431,236 @@ function folhas(m) {
 }
 
 
+const casoA = '3D cartoon. Lila the white rabbit, in a red scarf, and Orim the brown owl, in round glasses, stand by a river where the bridge is gone. They are old friends. Lila wants to jump, Orim spots stones just below the water, and they cross together, laughing.'
+const casoB = '3D cartoon. Gus, a round green turtle with a yellow helmet, teaches Pip, a tiny blue bird with a striped tie, how to ride a skateboard. Pip falls, Gus catches the board with his shell, and they roll down the hill together.'
+const casoC = '3D cartoon. Mrs. Bramble, a grey hedgehog in a flowery apron, bakes a pie. Otto, a brown bear in a blue sweater, wants to eat it before it cools. She hides the pie under a hat, and Otto finds it with his nose.'
+
+// Aparências e marcas ruins reproduzidas a partir dos exemplos. O restante das respostas é sintético.
+const duplaA = [voz('rabbit', 'Lila', 'woman', 'a bright red scarf'), voz('owl', 'Orim', 'man', 'a bright red scarf')]
+const duplaB = [voz('turtle', 'Gus', 'man', 'a striped tie'), voz('bird', 'Pip', 'woman', 'tiny blue bird with a yellow helmet')]
+const duplaC = [voz('hedgehog', 'Mrs. Bramble', 'woman', 'small grey hedgehog with a blue sweater'), voz('bear', 'Otto', 'man', 'a flowery apron')]
+const fixos = [
+  [casoA, duplaA, ['white', 'red scarf', 'brown', 'round glasses'], ['bridge is gone', 'jump', 'spots stones', 'cross together'], 'by the river'],
+  [casoB, duplaB, ['round green', 'yellow helmet', 'tiny blue', 'striped tie'], ['ride a skateboard', 'falls', 'catches the board', 'roll down the hill'], 'hill'],
+  [casoC, duplaC, ['grey', 'flowery apron', 'brown', 'blue sweater'], ['bakes a pie', 'eat it', 'hides the pie', 'finds it'], 'kitchen'],
+]
+const historias = [
+  ['Milo', 'black', 'cat', 'green vest', 'Dori', 'white', 'duck', 'blue cap', 'pond', ['drops a key', 'dives after it', 'lowers a basket', 'returns the key']],
+  ['Nira', 'grey', 'cat', 'green collar', 'Paz', 'orange', 'cat', 'silver bell', 'garden', ['plants a seed', 'fetches water', 'covers the seed', 'waters the ground']],
+  ['Zilo', 'little silver', 'robot', 'yellow hat', 'Rumi', 'brown', 'rabbit', 'red boots', 'market', ['loads a cart', 'pulls the handle', 'stacks the pears', 'sells a pear']],
+  ['Kira', 'small red', 'fox', 'black jacket', 'Nilo', 'green', 'turtle', 'white scarf', 'forest', ['cuts a vine', 'ties a knot', 'pulls the rope', 'swings across']],
+  ['Pico', 'tiny yellow', 'bird', 'green bow', 'Otis', 'grey', 'owl', 'golden crown', 'lake', ['launches a boat', 'hoists a sail', 'drops the anchor', 'folds the sail']],
+  ['Vela', 'purple', 'dragon', 'silver helmet', 'Duna', 'blue', 'dragon', 'white gloves', 'castle', ['lights a torch', 'opens a gate', 'climbs the steps', 'rings a bell']],
+  ['Neri', 'brown', 'dog', 'red bandana', 'Faro', 'black', 'horse', 'blue saddle', 'farm', ['pushes a gate', 'jumps a fence', 'chases the cart', 'stops the cart']],
+  ['Rico', 'green', 'parrot', 'white shirt', 'Tilo', 'yellow', 'duck', 'black belt', 'beach', ['digs a hole', 'finds a shell', 'cleans the shell', 'returns it to the sea']],
+  ['Lumi', 'white', 'mouse', 'purple coat', 'Zita', 'brown', 'beaver', 'blue glasses', 'workshop', ['draws a line', 'saws a plank', 'paints the edge', 'mounts the shelf']],
+].map(([n, cor, especie, roupa, m, outra, bicho, traje, lugar, acoes], i) => {
+  const a = i % 2 ? n + ' the ' + cor + ' ' + especie : 'A ' + cor + ' ' + especie + ' named ' + n
+  const artigo = (item) => item.endsWith('s') ? item : 'a ' + item
+  const ideia = '3D cartoon. ' + a + ' wearing ' + artigo(roupa) + ' and ' + m + ' the ' + outra + ' ' + bicho + ' in ' + artigo(traje) + ' talk at the ' + lugar + '. ' +
+    acoes.map((acao, k) => (k % 2 ? m : n) + ' ' + acao + '.').join(' ')
+  return [ideia, [voz(especie, n, 'woman', traje), voz(bicho, m, 'man', roupa)], [cor, roupa, outra, traje], acoes, lugar]
+})
+function respostaFraca(ps) {
+  const nomes = ps.map(nome)
+  const frases = nomes[0] === 'Gus'
+    ? ['Gently put one foot on the board, then push.', 'Whoa, I lost my balance on that turn!', 'My shell caught the board. Climb back on!', 'We can roll together now!']
+    : nomes[0] === 'Mrs. Bramble'
+      ? ['This pie needs a moment to cool down.', 'But that crust smells too good to wait!', 'I will hide it where you cannot see.', 'My nose found the pie!'] : falas
+  const json = resposta(ps, frases)
+  const ruins = [nomes[0] + ' the ' + ps[0].role + ' smiling', nomes[1] + ' the ' + ps[1].role + ' nodding', nomes[0] + ' smiling', nomes[1] + ' looking thoughtful']
+  json.shots.forEach((s, i) => { s.cue = ruins[i] })
+  return json
+}
+
+function conferirAcao(cenas, acoes, local) {
+  assert.equal(cenas.length, 4)
+  for (const [i, cena] of cenas.entries()) {
+    assert.ok(cena.includes(acoes[i]), cena + ' / ' + acoes[i])
+    assert.ok(cena.includes('3D animated film') && cena.includes(local), cena)
+    assert.doesNotMatch(cena, /smiling|nodding|looking thoughtful/i)
+    for (const [k, outra] of acoes.entries()) if (k !== i) assert.ok(!cena.includes(outra), cena)
+  }
+}
+async function historiasDaDupla(m) {
+  for (const [texto, ps, atributos, acoes, local] of [...fixos, ...historias]) {
+    const raw = respostaFraca(ps)
+    const r = await escrever(m, texto, raw)
+    assert.ok(r.script, texto + ' / ' + JSON.stringify(r.relato))
+    assert.equal(r.pedidos.length, 1)
+    assert.match(r.pedidos[0].messages[0].content, /own species, body color and clothing/)
+    assert.match(r.pedidos[0].messages[0].content, /one visible story action per cue/)
+    const { elenco, motivo } = ler(m, r.script, texto)
+    assert.equal(elenco?.length, 2, texto + ' / ' + motivo)
+    assert.equal(m.S.recusaDaFolha2412(elenco, r.script + '\n' + texto, true, true), null)
+    for (const [k, valor] of atributos.entries()) {
+      const i = k < 2 ? 0 : 1
+      assert.ok(elenco[i].canonica.includes(valor), elenco[i].canonica + ' / ' + valor)
+      assert.ok(!elenco[1 - i].canonica.includes(valor), elenco[1 - i].canonica + ' / ' + valor)
+    }
+    const cues = m.P.parseUserScript(r.script).segments.map(s => s.pexelsQuery)
+    conferirAcao(cues, acoes, local)
+    if (texto === casoA) {
+      equals(elenco.map(f => f.canonica), ['Lila, a white adult female rabbit with a red scarf', 'Orim, a brown adult male owl with round glasses'])
+      const invertido = structuredClone(raw)
+      invertido.speakers.reverse()
+      const outro = await escrever(m, texto, invertido)
+      const fichas = ler(m, outro.script, texto).elenco
+      equals(fichas.map(f => f.canonica), elenco.map(f => f.canonica))
+    }
+    if (texto === casoC) {
+      assert.match(r.script, /Bramble: /)
+      assert.doesNotMatch(r.script, /Mrs\. Bramble:/)
+      assert.ok(cues[2].includes('Bramble hides the pie'))
+    }
+  }
+}
+
+async function detalhesDaIdeia(m) {
+  const casos = [
+    [casoA, [{ ...duplaA[0], role: 'owl' }, { ...duplaA[1], role: 'rabbit' }], ['white adult female rabbit with a red scarf', 'brown adult male owl with round glasses']],
+    [casoA.replace('the white rabbit, in a red scarf', 'the rabbit with white fur and a red scarf'), duplaA, ['rabbit with white fur and a red scarf', 'brown adult male owl with round glasses']],
+    [casoB, [duplaB[0], { ...duplaB[1], role: 'tiny blue bird', look: 'tiny blue feathers and a yellow helmet' }], ['turtle with a yellow helmet', 'bird with a striped tie']],
+    [casoC, [duplaC[0], { ...duplaC[1], role: 'bear in a blue sweater' }], ['hedgehog with a flowery apron', 'bear with a blue sweater']],
+  ]
+  for (const [texto, atores, esperadas] of casos) {
+    const r = await escrever(m, texto, respostaFraca(atores))
+    assert.ok(r.script, texto + ' ' + JSON.stringify(r.relato))
+    const { elenco } = ler(m, r.script, texto)
+    assert.equal(elenco?.length, 2)
+    for (const [i, parte] of esperadas.entries()) assert.ok(elenco[i].canonica.includes(parte), elenco[i].canonica + ' / ' + parte)
+  }
+  const poses = respostaFraca(duplaA)
+  poses.shots[0].cue = 'smiling'
+  poses.shots[1].cue = 'nodding'
+  const trocou = await escrever(m, casoA, poses)
+  assert.ok(trocou.script)
+  conferirAcao(trocou.dialogo.secoes.map(s => s.cue), fixos[0][3], 'by the river')
+  const r = await escrever(m, ideia, respostaFraca(duplaA))
+  assert.equal(r.script, null, 'sem ação na ideia nem nas marcas, não aprovar quatro poses')
+  assert.equal(r.relato.motivo, 'cue')
+}
+
+async function protegidos(m) {
+  const marcadores = ['baby', 'kid', 'child', 'puppy', 'kitten', 'cub', 'chick', 'duckling', 'young', '17-year-old', 'six-year-old', 'teenage']
+  for (const sinal of marcadores) {
+    const texto = casoB.replace('tiny blue bird', 'tiny ' + sinal + ' blue bird')
+    const r = await escrever(m, texto, respostaFraca(duplaB))
+    assert.equal(r.relato.motivo, 'menor', sinal)
+    assert.equal(r.script, null)
+    assert.equal(ler(m, script, texto).motivo, 'menor', 'filme / ' + sinal)
+  }
+  for (const humano of ['tiny baker', 'little dog trainer', 'small girl', 'tiny robot girl', 'little man', 'small visitor']) {
+    const texto = casoB + ' A ' + humano + ' waves.'
+    assert.equal((await escrever(m, texto, respostaFraca(duplaB))).relato.motivo, 'menor', humano)
+  }
+  for (const campo of [{ age: 17 }, { quem_fala: 'crianca' }, { look: 'a small grey cub with an apron' }]) {
+    const r = await escrever(m, casoC, respostaFraca([{ ...duplaC[0], ...campo }, duplaC[1]]))
+    assert.equal(r.relato.motivo, 'menor', JSON.stringify(campo))
+  }
+  const ruim = respostaFraca(duplaB)
+  ruim.shots[2].cue = 'Gus catches a duckling'
+  assert.equal((await escrever(m, casoB, ruim)).relato.motivo, 'menor')
+  ruim.shots[2].cue = 'Gus sees Mickey'
+  assert.equal((await escrever(m, casoB, ruim)).relato.motivo, 'figura')
+}
+
+function legendaConferida(m) {
+  const falas = [[{ ref: 0, nome: 'Lila', texto: 'Come here, I can see the river from the last bridge.' }],
+    [{ ref: 1, nome: 'Orim', texto: 'Stay on the path and we will reach that spot before the sun goes down.' }]]
+  const certas = falas.flat().flatMap(l => l.texto.split(' '))
+  const medir = (frase) => {
+    const palavras = frase.map((word, i) => ({ word, start: i / 3, end: (i + 1) / 3 }))
+    const c = m.F.conferirFala2511(frase, falas)
+    const filtradas = m.F.legendaDaDupla2812(palavras, falas, c)
+    return { palavras, filtradas, c }
+  }
+  for (const extras of [['LATER'], ['LATER', 'WAIT'], ['river']]) {
+    const { palavras, filtradas, c } = medir([...certas.slice(0, 3), ...extras, ...certas.slice(3)])
+    assert.ok(c.certa)
+    assert.equal(c.inventadas, extras.length)
+    equals(filtradas, palavras.filter((_, i) => i < 3 || i >= 3 + extras.length), 'só palavras alinhadas, com os tempos originais')
+  }
+  const junto = medir(['Come LATER', ...certas.slice(1)])
+  equals(junto.filtradas[0], { ...junto.palavras[0], word: 'Come' })
+  const ruim = medir(['LATER', ...certas.slice(8)])
+  assert.ok(!ruim.c.certa && ruim.c.inventadas === 1)
+  assert.equal(ruim.filtradas, ruim.palavras)
+  const tres = medir(['ONE', 'TWO', 'LATER', ...certas])
+  assert.ok(tres.c.certa && tres.c.inventadas === 3)
+  assert.equal(tres.filtradas, tres.palavras)
+}
+
+async function legendaNaMontagem(script, historia, extra = {}) {
+  const transcricao = ['LATER', ...falas.join(' ').split(' ')]
+  const fontes = [], J = o => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } })
+  const r = await filme(script, {}, {
+    ...extra,
+    escuta: async () => ({ text: '', words: transcricao.map((word, i) => ({ word, start: i * 0.42, end: i * 0.42 + 0.4 })) }),
+    redeAntes: async (url, init) => {
+      const m = /queue\.fal\.run\/google\/.*requests\/([0-9a-f-]+)(\/status)?$/.exec(url)
+      if (m) return m[2] ? J({ request_id: m[1], status: 'COMPLETED' }) : J({ video: { url: 'https://fal.media/clipe0.mp4' } })
+      if (/fal\.media\/clipe0/.test(url)) return new Response(mp4De(15, 0))
+      if (/creatomate/.test(url)) { fontes.push(init.corpo); return J([{ id: 'render-1', status: 'planned' }]) }
+      return null
+    },
+  }, historia)
+  assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 140))
+  const x = r.mundo, ids = encodeURIComponent(JSON.stringify(r.json.fal_request_ids))
+  const st = await x.load('@/app/api/cinematic-clip-status/route.ts').GET(new x.NextRequest('https://www.usekineo.com/api/cinematic-clip-status?generationId=' + r.json.generationId + '&ids=' + ids))
+  assert.equal(st.status, 200)
+  const sj = await st.json()
+  const cp = await x.load('@/app/api/compose/route.ts').POST(new x.NextRequest('https://www.usekineo.com/api/compose', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ generationId: r.json.generationId, clip_urls: sj.clips.map(c => c.url), voiceover_script: r.json.voiceover_script,
+      duration: 15, quality: 'cinematic_ai', aspect: '9:16', language: 'en', title: 'River', scene_captions: [''] }),
+  }))
+  assert.equal(cp.status, 200, JSON.stringify(await cp.json()).slice(0, 200))
+  const [c] = r.evento('fala_dos_personagens_2511_conferida')
+  assert.ok(c.certa && c.inventadas === 1, JSON.stringify(c))
+  const legendas = (fontes[0].source ?? fontes[0]).elements.filter(e => e.type === 'text' && e.track === 5).map(e => e.text).join(' ')
+  assert.match(legendas, /bridge/i)
+  return { legendas, entrada: motor(r)[0].prompt }
+}
+
+async function conferirMontagem() {
+  const dupla = await legendaNaMontagem(script, par)
+  assert.doesNotMatch(dupla.legendas, /later|Lila|Orim/i)
+  const solo = resposta([coelha]), tema = 'A rabbit named Lila finds a bridge by the river in a 3D cartoon.'
+  const opcoes = { idea: tema, email: cliente }
+  const antes = await escrever(origemDosPedidos.loader, tema, solo, { email: cliente })
+  const controle = await legendaNaMontagem(antes.script, solo, { ...opcoes, source: origemDosPedidos.fonte })
+  const hoje = await escrever(atual, tema, solo, { email: cliente })
+  equals(await legendaNaMontagem(hoje.script, solo, opcoes), controle, 'texto do motor e legenda montada com um falante')
+  for (const [texto, ps] of fixos) {
+    const raw = respostaFraca(ps)
+    equals(await escrever(atual, texto, raw, { email: cliente }), await escrever(origemDosPedidos.loader, texto, raw, { email: cliente }), texto)
+  }
+}
+
 // As alterações rodam em memória. Só uma asserção funcional pode matar um mutante.
 const mutantes = [
+  ['F', 'if (!c.certa || !c.inventadas || c.inventadas > 2)', 'if (false)', legendaConferida],
+  ['F', 'c.inventadas > 2', 'c.inventadas > 3', legendaConferida],
+  ['F', 'indices.has(k++)', 'true', legendaConferida],
+  ['E', 'if (titulo && naoHumano2412', 'if (false && naoHumano2412', historiasDaDupla],
+  ['E', 'own species, body color and clothing', 'any clothing', historiasDaDupla],
+  ['E', 'one visible story action per cue', 'any cue', historiasDaDupla],
+  ['E', 'dizFilhote2412(semTamanhoDeBicho2812(cru))', 'false', protegidos],
+  ['Q', 'if (formaDeGente2512(w) || nucleoDeGente2512(w)) break', 'if (true) break', historiasDaDupla],
+  ['Q', "return nucleoDeGente2512(ws[i + 1] ?? '') ? m : ''", "return ''", protegidos],
+  ['H', 'if (!descrita) continue', 'continue', historiasDaDupla],
+  ['H', 'adjetivos: f.adjetivos', 'adjetivos: []', historiasDaDupla],
+  ['H', 'traje: f.traje', 'traje: fichas[0].traje', historiasDaDupla],
+  ['H', 'acoes[posicao]', 'acoes[0]', historiasDaDupla],
+  ['H', 'if (trocadas.every', 'if (false && trocadas.every', detalhesDaIdeia],
+  ['H', 'const complemento = extra ?', 'const complemento = false ?', detalhesDaIdeia],
+  ['H', 'fraca ? acoes[i]', 'false ? acoes[i]', detalhesDaIdeia],
+  ['E', " ? 'Character ' + cue.trim()", ' ? cue', detalhesDaIdeia],
+  ['E', 'if (objeto && /', 'if (false && /', detalhesDaIdeia],
+  ['E', 'const look = objeto ?', 'const look = false ?', detalhesDaIdeia],
+  ['H', "local : '', estilo", "'' : '', estilo", historiasDaDupla],
+  ['H', "local : '', estilo", "local : ''", historiasDaDupla],
   ['B', 'desenho && segundos === 15', 'desenho', portao],
   ['B', 'desenho && segundos === 15', 'segundos === 15', portao],
   ['B', 'segundos === 15 && bichoFalaLigado2412(email, modo)', 'segundos === 15', portao],
@@ -454,11 +683,10 @@ const mutantes = [
   ['E', 'if (manterDois && apostos.length !== 2)', 'if (false)', recusas],
   ['E', 'c.dialogo.secoes.some((s) => new Set(s.falas.map((l) => l.nome)).size !== 1)', 'false', recusas],
   ['E', 'new Set(c.dialogo.secoes.map((s) => s.falas[0].nome)).size !== 2', 'false', recusas],
-  ['E', 'dizFilhote2412(script)', 'false', recusas],
   ['E', 'if (bicho && soaDeCrianca2412(', 'if (false && soaDeCrianca2412(', recusas],
   ['D', 'if (rotulos.length > 2)', 'if (rotulos.length > 3)', recusas],
   ['D', 'if (dupla && lidas.falas.some', 'if (false && lidas.falas.some', recusas],
-  ['D', 'formas.some(dizFilhote2412)', 'false', recusas],
+  ['D', 'formas.map(semTamanhoDeBicho2812).some(dizFilhote2412)', 'false', recusas],
   ['D', 'lidas.falas.flat().some((l) => soaDeCrianca2412(l.texto))', 'false', recusas],
   ['D', "descricao?.split(',', 2).join(',')", 'descricao', pares],
   ['R', 'if (filme.dupla && filme.estilizado)', 'if (false)', folhas],
@@ -514,7 +742,7 @@ const mutantes = [
   ['F', '${ambiente}${acao.trim()', '${acao.trim()', acaoRepetida],
   ['F', '|| !refs.has(l.ref)', '', enquadramento],
 ]
-const caminhos = { Q: 'quemFala2512', B: 'bichoFala2412', E: 'escritorDeDialogo2511', D: 'dialogoVira2412', F: 'falaDosPersonagens2511', S: 'desenhoFalado2412', R: 'referenciaUnica2411' }
+const caminhos = { H: 'duplaDesenho2812', Q: 'quemFala2512', B: 'bichoFala2412', E: 'escritorDeDialogo2511', D: 'dialogoVira2412', F: 'falaDosPersonagens2511', S: 'desenhoFalado2412', R: 'referenciaUnica2411' }
 async function contraprovas() {
   const vivos = []
   for (const [id, de, para, testar] of mutantes) {
@@ -618,10 +846,11 @@ async function roboPadeira() {
   console.log('Robô e padeira no transporte simulado\n' + prompt)
 }
 
-for (const f of [portao, ideias, pares, enquadramento, acaoRepetida, contraste, articulacao, recusas, folhas]) { await f(atual); console.log('PASS', f.name) }
+for (const f of [portao, ideias, pares, enquadramento, acaoRepetida, contraste, articulacao, recusas, folhas, historiasDaDupla, detalhesDaIdeia, protegidos, legendaConferida]) { await f(atual); console.log('PASS', f.name) }
 await comparar()
 await rota()
 await roboPadeira()
+await conferirMontagem()
 console.log('PASS rota')
 await contraprovas()
 
@@ -634,6 +863,18 @@ async function rotaDoEscritor() {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
     }))
     return r.json()
+  }
+  for (const [topic, ps, , acoes, local] of fixos) {
+    const json = respostaFraca(ps)
+    const resposta = await pedir(casa, { topic }, json)
+    assert.equal(resposta.speakers, 2, JSON.stringify(resposta).slice(0, 180))
+    const ensaio = await filme(resposta.script, { dry_run: true }, { idea: topic }, json)
+    assert.equal(ensaio.json.fala_2511?.veredito, 'PASS', JSON.stringify(ensaio.json).slice(0, 250))
+    conferirAcao(ensaio.json.fala_2511.planos, acoes, local)
+    const gravacao = await filme(resposta.script, {}, { idea: topic }, json)
+    assert.equal(gravacao.status, 200, JSON.stringify(gravacao.json).slice(0, 180))
+    const [chamada] = motor(gravacao)
+    conferirAcao(chamada.prompt.split('\n').slice(1), acoes, local)
   }
   const enviados = [], solo = 'A rabbit named Lila finds a bridge by the river in a 3D cartoon.'
   const antes = await escrever(origemDosPedidos.loader, solo, resposta([coelha]))

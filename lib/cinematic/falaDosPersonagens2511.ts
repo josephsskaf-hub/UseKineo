@@ -16,6 +16,7 @@ import { PALAVRAS_MIN_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado
 import { semFichaDoPlano } from '@/lib/cinematic/fichaReprovada1911'
 import { ANTES_DE_OUTRA_PESSOA_2511, semMedidaDeEstilo2412, FRASE_REFERENCIA_DESENHO, FRASE_SEGUNDA_DESENHO } from '@/lib/cinematic/referenciaUnica2411' // [revisora 52b12696, boca errada] o mesmo corte da régua
 import { falanteConhecido2511, falanteAdulto2511, falanteBicho2412 } from '@/lib/cinematic/reguaDaPessoaNaFala2511' // [revisora 392f0a52, T1 e T2] quem fala
+import { maiorSequenciaComum } from '@/lib/captionScriptSpelling'
 import { NO_READABLE_TEXT_SUFFIX } from '@/lib/cinematic/sceneStyle'
 import { especieDaFicha2412, vozDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 
@@ -221,7 +222,7 @@ export const CAUDA_DA_BOCA_2511 = ' Mouth closed, no speaking.'
 export type EntradaFaladaDoGemini = { prompt: string; image_urls: string[]; duration: number; resolution: '720p'; aspect_ratio: '9:16' }
 
 // As referências fixam os lados. O texto de cena pode trazer duas ações da mesma tomada em cortes consecutivos.
-function planoDaDupla2812(corpo: string, r: number, nomes: string[], fichas: readonly FichaNoQuadro2512[], cenas: string[], k: number): string {
+function planoDaDupla2812(corpo: string, r: number, nomes: string[], fichas: readonly FichaNoQuadro2512[], cenas: string[], k: number, originais?: readonly string[]): string {
   const semTexto = NO_READABLE_TEXT_SUFFIX.replace(/^, no /, 'No ')
   const curta = escapa(semTexto.replace(' anywhere in the frame', ''))
   const protecao = new RegExp(',?\\s*' + curta + '(?: anywhere in the frame)?((?:, (?:no subtitles|no watermarks?|phone screen off or blurred|writing out of focus and unreadable))*)\\.?', 'giu')
@@ -244,7 +245,7 @@ function planoDaDupla2812(corpo: string, r: number, nomes: string[], fichas: rea
   const nomesRe = '(?:' + nomes.map(escapa).join('|') + ')'
   const juntas = new RegExp('(?<![\\p{L}])(' + nomesRe + '\\s+[^.!?]+?)(?:[,.;]\\s*(?:(?:and|then|while)\\s+)?|\\s+(?:and|while|then)\\s+)(' + nomesRe + '\\s+[^.!?]+?)(?=, preserve the |[.!?]|$)', 'giu')
   acao = acao.replace(juntas, (t, primeira, segunda) => {
-    if (!cenas.some((s, i) => i !== k && s.includes(t))) return t
+    if (!cenas.some((s, i) => i !== k && (originais?.[i] ?? s).includes(t))) return t
     const doFalante = [primeira, segunda].filter((a) => a.startsWith(nomes[r] + ' '))
     return doFalante.length === 1 ? doFalante[0] : t
   })
@@ -269,7 +270,7 @@ export const FALA_SEM_ASPAS_3011: ModoFalaSemAspas3011 = 'all' // KINEO-FILTROS-
 export const falaSemAspasLigada = (modo: ModoFalaSemAspas3011, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export const GEMINI_FALADO_REF_BICHO_0412: boolean = true // KINEO-GEMINI-REF-BICHO-0412 — desligar = false (origin/main byte a byte)
 export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray<string | null | undefined>, falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>,
-  vozes: ReadonlyArray<string>, opcoes: { dupla?: boolean; semAspas?: boolean; tipos?: ReadonlyArray<'humano' | 'animal' | 'criatura' | null | undefined>; fichas?: ReadonlyArray<FichaNoQuadro2512> /* KINEO-QUADRO-FALADO-2512: sem as fichas, o texto de antes */; tempos?: ReadonlyArray<number> /* KINEO-FALA-LONGA-30-2412: os segundos já repartidos por quem chama (soma 15) */ } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
+  vozes: ReadonlyArray<string>, opcoes: { dupla?: boolean; cenasDaDupla?: readonly string[]; semAspas?: boolean; tipos?: ReadonlyArray<'humano' | 'animal' | 'criatura' | null | undefined>; fichas?: ReadonlyArray<FichaNoQuadro2512> /* KINEO-QUADRO-FALADO-2512: sem as fichas, o texto de antes */; tempos?: ReadonlyArray<number> /* KINEO-FALA-LONGA-30-2412: os segundos já repartidos por quem chama (soma 15) */ } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
   const tipos = opcoes.tipos ?? [] // KINEO-GEMINI-REF-BICHO-0412
   const subRef = (idx: number) => (!GEMINI_FALADO_REF_BICHO_0412 ? 'person' : tipos[idx] === 'animal' ? 'animal' : tipos[idx] === 'criatura' ? 'character' : 'person')
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
@@ -316,8 +317,12 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     // KINEO-FILTROS-2-3-0112 (a) — a referência em LINGUAGEM NATURAL, como o pedido narrado (geminiNaEsteira2511 KINEO-GEMINI-REF-NATURAL-3011, 'all' desde 30/11):
     // a doc oficial do Omni descontinuou <IMAGE_REF_0>/<IMAGE_REF_1>; @Image1/@Image2 viram "the person in the first/second reference image".
     const quadro2512 = opcoes.fichas && !opcoes.dupla ? [famoso2512.reduce((x, f, r) => (f ? trocarNome2512(x, nomes2512[r], quem[r]) : x), quadroDoPlano2512([...refs].sort().map((r) => ({ nome: quem[r], roupa: roupaDaFicha2512(opcoes.fichas?.[r]?.canonica, opcoes.fichas?.[r]?.tipo) }))))].filter(Boolean) : [] // KINEO-QUADRO-FALADO-2512
-    const corpo = p.slice(0, -CAUDA_DA_BOCA_2511.length).replace(REF_RE, (_m, n) => `the ${subRef(Number(n) - 1)} in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`)
-    const plano = opcoes.dupla ? planoDaDupla2812(corpo, doPlano[0].ref, nomes2512, opcoes.fichas ?? [], cenas, k) : corpo
+    // A montagem pode agrupar as duas últimas ações. Use a marca do próprio plano, como no ensaio.
+    const marca = opcoes.dupla && opcoes.cenasDaDupla?.[k]?.trim()
+    const visual = marca && /, (?:[23]D )?animated film$/i.test(marca)
+      ? [marca + '.', FRASE_REFERENCIA_DESENHO, FRASE_SEGUNDA_DESENHO].join(' ') : p.slice(0, -CAUDA_DA_BOCA_2511.length)
+    const corpo = visual.replace(REF_RE, (_m, n) => `the ${subRef(Number(n) - 1)} in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`)
+    const plano = opcoes.dupla ? planoDaDupla2812(corpo, doPlano[0].ref, nomes2512, opcoes.fichas ?? [], cenas, k, opcoes.cenasDaDupla) : corpo
     const visto2512 = famoso2512.reduce((x, f, r) => (f ? trocarNome2512(x, nomes2512[r], quem[r]) : x), opcoes.fichas ? semCameraQueAnda2512(plano) : plano) // KINEO-QUADRO-FALADO-2512
     linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${[visto2512, ...quadro2512, ...ditas.map(comecaFrase), ...caladas.map(comecaFrase)].join(' ')}`)
     t += d
@@ -358,6 +363,19 @@ export function conferirFala2511(ditas: ReadonlyArray<string>, falas: ReadonlyAr
   const nota = m ? Math.round((lcs / m) * 1000) / 1000 : 0
   const inventadas = n - lcs
   return { versao: CONFERENCIA_DA_FALA_2511_VERSAO, nota, escritas: m, ditas: n, faltando: m - lcs, inventadas, certa: m > 0 && nota >= 0.9 && inventadas <= Math.max(2, Math.ceil(m * 0.1)) }
+}
+
+/** Só a legenda usa o alinhamento. A conferência continua medindo a transcrição integral. */
+export function legendaDaDupla2812<T extends { word: string }>(ouvidas: T[], falas: LinhaDeFala2511[][], c: ReturnType<typeof conferirFala2511>): T[] {
+  if (!c.certa || !c.inventadas || c.inventadas > 2) return ouvidas
+  const escritas = falas.flat().flatMap((l) => tokens(l.texto))
+  const ditas = ouvidas.map((w) => palavras(w.word).filter(norm))
+  const indices = new Set(maiorSequenciaComum(escritas, ditas.flat().map(norm)).map(([, j]) => j))
+  let k = 0
+  return ouvidas.flatMap((w, i) => {
+    const ficam = ditas[i].filter(() => indices.has(k++))
+    return ficam.length === ditas[i].length ? [w] : ficam.length ? [{ ...w, word: ficam.join(' ') }] : []
+  })
 }
 
 /** O filme está FALADO de verdade na montagem: o claim pediu e montou falado E quem entregou foi o Gemini (sem queda). */

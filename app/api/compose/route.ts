@@ -121,7 +121,7 @@ import { recordKling4TrialFilm } from '@/lib/kling4TrialBudget'
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { seloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212
 import { gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
-import { montagemFalada2511, conferirFala2511, type LinhaDeFala2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-DOS-PERSONAGENS-2511
+import { montagemFalada2511, conferirFala2511, legendaDaDupla2812, type LinhaDeFala2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-DOS-PERSONAGENS-2511
 import { conferirTrecho2412, emendaDaFalaLonga2412, falaLongaCompleta2412, lerMarcaDaFalaLonga2412, palavrasDoFilme2412, type EmendaDaFalaLonga2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
 import { semRotulosDaFala2611, falaPedidaNoClaim2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-PARA-CLIENTE-2611 (1) e (4)
 import { gravarConferenciaDaFala2511 } from '@/lib/cinematic/claim' // KINEO-FALA-DOS-PERSONAGENS-2511
@@ -3817,6 +3817,7 @@ export async function POST(req: NextRequest) {
       const lido = await transcribeClipWithTimestampsAndDuration(composeClipUrls.find((u) => typeof u === 'string' && u.trim())!).catch(() => ({ words: [] as WhisperWord[], durationSeconds: null as number | null }))
       palavrasDoMotor2511 = lido.words.length ? lido.words : null
       const conferencia = { ...conferirFala2511(lido.words.map((w) => w.word), falasDoMotor2511), transcrita: lido.words.length > 0, em: new Date().toISOString() }
+      if ((marcadorDaFala2511?.fala_2511 as { dupla2812?: boolean } | undefined)?.dupla2812 === true && palavrasDoMotor2511) palavrasDoMotor2511 = legendaDaDupla2812(palavrasDoMotor2511, falasDoMotor2511, conferencia)
       try { await gravarConferenciaDaFala2511({ db: composeAdmin, secret: serviceRoleKey, userId: authenticatedUserId, generationId, conferencia }) } catch { /* gravar nunca derruba o filme */ }
       void writeServerEvent({ name: 'fala_dos_personagens_2511_conferida', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId, metadata: { generation_id: generationId, ...conferencia } }).catch(() => false)
     }
