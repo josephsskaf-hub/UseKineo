@@ -1,0 +1,34 @@
+[
+ [
+  "test-venda-da-apple-no-painel-2812.mjs",
+  "test-admin-painel-2312.mjs",
+  "test-admin-ultimas-2512.mjs",
+  "test-temporada-devolucao-2612.mjs"
+ ],
+ [
+  "test-admin-agora-2512.mjs",
+  "test-admin-pessoa-1910.mjs",
+  "test-duas-assinaturas-2612.mjs",
+  "test-visita-real-1012.mjs"
+ ],
+ [
+  "test-admin-celular-2412.mjs",
+  "test-admin-primeiro-corte-0612.mjs",
+  "test-fluxo-pais-admin-0412.mjs"
+ ],
+ [
+  "test-admin-crescimento-2412.mjs",
+  "test-admin-primeiro-pago-2612.mjs",
+  "test-placar-filme-gratis-1611.mjs"
+ ],
+ [
+  "test-admin-numeros-0612.mjs",
+  "test-admin-quem-e-2612.mjs",
+  "test-robos-0912.mjs"
+ ],
+ [
+  "test-admin-numeros-reais-1312.mjs",
+  "test-admin-sinais-2712.mjs",
+  "test-saida-marcada-2512.mjs"
+ ]
+]
