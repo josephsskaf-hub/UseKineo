@@ -5,6 +5,7 @@
 // de sempre, no começo da linha: a foto, a ficha e todas as proteções dos planos vêm depois dele, como sempre vieram.
 import { joinNarrationTokens, narrationTokens } from '@/lib/textLanguage'
 import { REGRA_SEM_NOME_PROPRIO, topicoComoDado } from '@/lib/kling4PlanoDaFala1911'
+import { cortaInteiro, PLANO_DA_FALA_TETO, quemSemEstilo } from '@/lib/kling4QuatroPlanos'
 
 export const ROTEIRO_COLADO_2812_VERSAO = 'roteiro_colado_2812_v1'
 export const ROTEIRO_COLADO_2812_EVENTO = 'roteiro_colado_2812'
@@ -168,24 +169,36 @@ export function textoServe2812(t: string): boolean {
   const letras = (t.match(/\p{L}/gu) ?? []).length, sinais = t.replace(/\s/gu, '').length
   return letras >= 12 && letras / Math.max(1, sinais) >= 0.6 && t.split(/\s+/u).filter(ehPalavra).length >= 3 && new Set(t.toLowerCase().match(/\p{L}/gu) ?? []).size >= 5
 }
-export type MotivoDaPorta2812 = 'prazo' | 'erro' | 'incompleto' | 'protecao' | 'nome' | 'nome_sem_resposta'
+/** Quantas letras a imagem de uma parte tem no plano dela, ao lado da ficha mais longa do filme, da época e da proteção do fim. A que não cabe viraria a fala crua, e só naquele plano. */
+export function espacoDaImagem2812(fichas: readonly string[]): number {
+  const letras = (t: string): number => Array.from(t).length, quem = Math.max(110, ...fichas.map((f) => letras(quemSemEstilo(`Identity: ${f}.`))))
+  return PLANO_DA_FALA_TETO - letras('Photoreal film. Period setting: 1971 (1970s). no readable text, letters, numbers, labels or signage anywhere in the frame Mouth closed, no speaking.') - quem - 6
+}
+export type MotivoDaPorta2812 = 'prazo' | 'erro' | 'incompleto' | 'protecao' | 'nao_cabe' | 'nome' | 'nome_sem_resposta'
 export interface PortaDoColado2812 { /** a imagem de cada parte, na ordem; null = nada muda no filme */ textos: string[] | null; motivo: MotivoDaPorta2812 | null; ms: number }
 /** Pede as imagens de todas as partes numa vez, passa cada uma pelas proteções de texto do filme e confere os nomes. Nunca lança, e nunca devolve só algumas. */
 export async function portaDoColado2812(a: {
   partes: number
   escrever: () => Promise<readonly (string | null | undefined)[] | null>
+  /** as letras que a imagem tem no plano (espacoDaImagem2812): cabe inteira, ou até o fim de uma frase dela, ou não serve */ espaco: number
   /** as proteções de texto; null = esta imagem não serve */ protege: (texto: string) => Promise<string | null> | string | null
   /** as posições que nomeiam um terceiro; null = não deu para conferir */ nomes: (textos: readonly string[]) => Promise<readonly number[] | null>
   tetoMs?: number
 }): Promise<PortaDoColado2812> {
   const t0 = Date.now(), teto = a.tetoMs ?? COLADO_TETO_MS, fora = (motivo: MotivoDaPorta2812): PortaDoColado2812 => ({ textos: null, motivo, ms: Date.now() - t0 })
-  let relogio: ReturnType<typeof setTimeout> | null = null
-  const acabou = new Promise<PortaDoColado2812>((ok) => { relogio = setTimeout(() => ok(fora('prazo')), teto) })
+  let relogio: ReturnType<typeof setTimeout> | null = null, passou = false // depois do prazo nada novo começa: quem ainda estava respondendo termina sozinho
+  const acabou = new Promise<PortaDoColado2812>((ok) => { relogio = setTimeout(() => { passou = true; ok(fora('prazo')) }, teto) })
   const confere = async (): Promise<PortaDoColado2812> => {
     const crus = await a.escrever(), limpos = (Array.isArray(crus) ? crus : []).map((x) => String(x ?? '').replace(/\s+/gu, ' ').trim())
     if (limpos.length !== a.partes || !limpos.every(textoServe2812) || new Set(limpos.map((x) => x.toLowerCase())).size !== limpos.length) return fora('incompleto')
     const prontos: string[] = []
-    for (const t of limpos) { const p = await a.protege(t); if (p === null || !textoServe2812(p)) return fora('protecao'); prontos.push(p) }
+    for (const t of limpos) {
+      if (passou) return fora('prazo')
+      const p = await a.protege(t); if (p === null || !textoServe2812(p)) return fora('protecao')
+      const inteira = cortaInteiro(p, a.espaco, true); if (inteira === null || !textoServe2812(inteira)) return fora('nao_cabe')
+      prontos.push(inteira)
+    }
+    if (passou) return fora('prazo')
     const comNome = await a.nomes(prontos)
     if (comNome === null) return fora('nome_sem_resposta')
     return comNome.length ? fora('nome') : { textos: prontos, motivo: null, ms: Date.now() - t0 }
