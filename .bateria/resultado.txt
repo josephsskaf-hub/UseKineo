@@ -1,0 +1,26 @@
+execucao 52404654904 · tipos success · montagem success
+
+## RESUMO
+total 26 · verdes 18 · novos 0 · vermelhos nos dois 8 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-ads-lista-1510.mjs
+test-k4-faixa-teto-0511.mjs
+test-moderacao-1410.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-motor-15s-1510.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
