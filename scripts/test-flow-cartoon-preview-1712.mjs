@@ -81,12 +81,16 @@ const cartoon=read('components/kidsCartoon/KidsCartoonTemplate.tsx')
 const start=cartoon.indexOf("      if (!res.ok && data.reason === 'narration_over_short_clip')")
 const stop=cartoon.indexOf('      if (!res.ok) { fail(msg',start)
 assert.ok(start>0 && stop>start)
-const handoff=readBlock('res,ctx','const {generationId,shortNarrationExit,parseVideoQualityFailure}=ctx, data=res.data,ui="en",setError=msg=>ctx.message=msg,setStage=stage=>ctx.stage=stage,readBalance=()=>ctx.checked++,translate=s=>s,fail=(msg,key)=>ctx.failure=key;\n'+cartoon.slice(start,stop))
+// The balance is read again through one shared notice: this exit sends it, by itself or inside the real fail(), and the editor listens to it.
+const failStart=cartoon.indexOf('  function fail(message: string, reason: string, plans = false) {'), failStop=cartoon.indexOf('\n  }\n',failStart)+5
+assert.ok(failStart>0 && failStop>failStart)
+assert.ok(cartoon.includes('const onCredits = () => readBalance()') && cartoon.includes("window.addEventListener('creditsChanged', onCredits)"))
+const handoff=readBlock('res,ctx','const {generationId,shortNarrationExit,parseVideoQualityFailure}=ctx, data=res.data,ui="en",alive={current:true},character="",language="en",duration=15,setNeedPlans=()=>{},setError=msg=>ctx.message=msg,setStage=stage=>ctx.stage=stage,trackEvent=(name,meta)=>ctx.failure=meta.reason,translate=s=>s,window={dispatchEvent:event=>{if(event.type==="creditsChanged")ctx.checked++}};\n'+cartoon.slice(failStart,failStop)+cartoon.slice(start,stop))
 for(const [r,id,confirmed] of [[response,generationId,true],[uncertain,generationId,false],[response,'different_attempt',false],[{...response,status:503},generationId,false]]) {
   const ctx={generationId:id,shortNarrationExit,parseVideoQualityFailure,checked:0}
   await handoff({...r,ok:false},ctx)
   assert.equal(ctx.checked,1)
-  assert.equal(ctx.stage,confirmed?'review':undefined)
+  assert.equal(ctx.stage,confirmed?'review':'failed')
   assert.equal(ctx.failure,confirmed?undefined:'narration_settlement_unconfirmed')
   assert.equal(!!ctx.message?.includes('credits were returned'),confirmed)
 }

@@ -24,6 +24,12 @@ function compile(text, file) {
   assert.equal(ast.parseDiagnostics.length, 0, `UI source must parse: ${file}`)
   return ts.transpileModule(text, { compilerOptions }).outputText
 }
+// The same purchase source always compiles to the same code: compile it once per run, not once per mounted client.
+const purchaseCode = new Map()
+function compilePurchase(text) {
+  if (!purchaseCode.has(text)) purchaseCode.set(text, ts.transpileModule(text, { compilerOptions }).outputText)
+  return purchaseCode.get(text)
+}
 function nodeText(node) {
   if (Array.isArray(node)) return node.map(nodeText).join('')
   if (node == null || typeof node === 'boolean') return ''
@@ -44,6 +50,14 @@ export async function runEscolhaUiProof({ source = text => text, current: rawCur
   const tiers = pure('lib/ads/v2Tiers.ts') // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — v2Tiers agora importa a política do Kling 4; com new Function este suporte morria antes de renderizar
   const checks = []
   const check = (value, message) => { assert.ok(value, message); checks.push(message) }
+  let creditReturnCode = null
+  /** The real credit-return hook on this fixture's hooks. Only the account is absent, so it keeps and restores nothing. */
+  const creditReturn = hooks => {
+    creditReturnCode ??= compile(read('lib/create/useCreditReturn.ts'), 'lib/create/useCreditReturn.ts')
+    const module = { exports: {} }
+    new Function('require', 'module', 'exports', creditReturnCode)(id => id === 'react' ? hooks : { useAccountActor: () => null }, module, module.exports)
+    return module.exports
+  }
 
   function client({ form = FORM, saved = null, owner = 'user-a:owner-a', query = '', lang = 'pt', internalControls = true, sampleAvailable = false, initialSample = false, onAskStartOver = undefined, availability = null } = {}) { // KINEO-FLUXO2-0411 — + onAskStartOver (A), + availability (B)
     const states = [], refs = [], effects = [], responses = [], requests = [], timers = new Map()
@@ -64,11 +78,13 @@ export async function runEscolhaUiProof({ source = text => text, current: rawCur
         if (!old || !dependencies || dependencies.some((value, n) => value !== old.dependencies?.[n])) pending.push(() => { old?.cleanup?.(); effects[index] = { dependencies, cleanup: callback() } })
       },
     }
-    const purchaseModules = createOfflineLoader({ mocks: { react: hooks, 'react/jsx-runtime': require('react/jsx-runtime'), '@/lib/analytics': { trackEvent: async () => true }, '@/lib/checkoutTelemetry': { useCheckoutLaunch() { throw new Error('checkout_launcher_not_exercised_offline') } } }, source: (file, text) => file.endsWith('.tsx') ? ts.transpileModule(source(text, file), { compilerOptions }).outputText : source(text, file) }) // KINEO-COMPRA-AVULSA-2410 — execute actual purchase module/component exports; transport boundaries stay offline.
+    const purchaseModules = createOfflineLoader({ mocks: { react: hooks, 'react/jsx-runtime': require('react/jsx-runtime'), '@/lib/analytics': { trackEvent: async () => true }, '@/lib/checkoutTelemetry': { useCheckoutLaunch() { throw new Error('checkout_launcher_not_exercised_offline') } } }, source: (file, text) => file.endsWith('.tsx') ? compilePurchase(source(text, file)) : source(text, file) }) // KINEO-COMPRA-AVULSA-2410 — execute actual purchase module/component exports; transport boundaries stay offline.
     const localRequire = id => id === 'react' ? hooks
       : id === 'react-dom' ? { createPortal: value => value }
       : id === '@/components/Kling4PaidNotice' ? { __esModule: true, default: () => null, useKling4PaidAvailability: () => availability } // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — offline = motor pago desligado, como o guardião do Black Friday
       : id === '@/lib/analytics' ? { trackEvent: async () => true }
+      : id === '@/components/billing/BuyCreditsEntry' ? { __esModule: true, default: ({ fallback = null }) => fallback } // the shared credits entry has its own guards (test-saldo-telas-2812); offline there is no answer from the account
+      : id === '@/lib/create/useCreditReturn' ? creditReturn(hooks)
       : id === '@/lib/credits/regraNaTela2701' ? { useCreditosDosPlanos: () => pure('@/lib/checkoutPricing').TIER_CREDITS } // KINEO-CREDITO-VITRINE-2612
         : id.includes('escolhaCatalog') ? catalog
           : id.includes('v2Tiers') ? tiers

@@ -38,7 +38,7 @@ function casosR(R) {
 const fonte = readFileSync(join(RAIZ, CLIPS), 'utf8').replace(/\r\n/g, '\n')
 const casosC = [
   ['C1 o 401 do Generate abre o cadastro com volta', /if \(res\.status === 401\) \{[^\n]*\n\s*window\.location\.assign\(cadastroComVolta\(voltaDoClipe\(payload, prompt\)\)\)/.test(fonte)],
-  ['C2 o desvio do 401 vem antes do erro vermelho', fonte.indexOf('res.status === 401') > 0 && fonte.indexOf('res.status === 401') < fonte.indexOf("text: typeof data?.error === 'string' ? data.error : 'Could not start the clip.'")],
+  ['C2 o desvio do 401 vem antes do erro vermelho', fonte.indexOf('res.status === 401') > 0 && fonte.indexOf('res.status === 401') < fonte.indexOf("typeof data?.error === 'string' ? data.error : 'Could not start the clip.'") && fonte.indexOf('res.status === 401') < fonte.indexOf("text: data?.code === 'debit_failed'")],
   ['C3 nenhum link do Clips leva a "/login?redirect=/clips"', !fonte.includes('/login?redirect=/clips')],
   ['C4 o link do erro aponta ao cadastro', fonte.includes('href={cadastroComVolta("/clips")}')],
 ]

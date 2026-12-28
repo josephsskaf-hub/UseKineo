@@ -37,6 +37,7 @@ function fixture({ moldura = false, source, busy = '' } = {}) {
   const stubs = {
     react: fakeReact,
     'react-dom': { createPortal: tree => tree },
+    '@/components/AccountActorContext': { useAccountActor: () => null }, // a visitor: the real credit-return hook keeps and restores nothing
     '@/components/Kling4PaidNotice': { useKling4PaidAvailability: () => null },
     '@/lib/credits/regraNaTela2701': { useCreditosDosPlanos: () => loader()('lib/checkoutPricing').TIER_CREDITS }, // KINEO-CREDITO-VITRINE-2612
     '@/lib/ads/uploadFootage': { AdsUploadError: FixtureUploadError, uploadFootage: forbidden('upload') },
