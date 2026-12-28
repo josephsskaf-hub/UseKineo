@@ -153,6 +153,26 @@ const OBJECTS = [
   pair('telanjang', 'kaki'),
 ]
 
+// SEM-NUDEZ-2812: "no gore, no nudity" pede o contrário de nudez, e o texto colado de um assistente quase sempre traz essa linha.
+// Só o SUBSTANTIVO numa lista de coisas a evitar. "A naked woman" nunca sai daqui, e "no nudity filter" ou "do not avoid nudity" também não.
+const SEP = '[ \\t,;:/&-]+'
+const without = (head: string, words: string, noun: string, neutral: string) => ({
+  re: new RegExp('(?<!' + boundary + ')((?:' + head + ')' + SEP + '(?:(?:' + words + ')' + SEP + '){0,12})(' + noun + ')(?!' + boundary + ')', 'giu'), neutral,
+})
+const AVOIDED = [
+  without("no|without|avoid(?:ing|s)?|zero|exclud(?:e|es|ing)|omit(?:s|ting)?|free (?:of|from)|(?:(?:do|does|must|should|shall|will|can|may)(?: not|n['’]t)|never|cannot|can['’]t)(?: ever)?(?: be)? (?:show|include|depict|use|feature|contain|add|portray|display|render|generate|create|have)|not? (?:show|includ|depict|us|featur|contain|add|portray|display)ing",
+    "any|all|explicit|graphic|full|partial|frontal|gratuitous|visible|on[- ]?screen|extreme|excessive|unnecessary|strong|gore|gory|blood|bloody|bloodshed|violence|violent|brutality|disturbing|shocking|offensive|inappropriate|sexual|sexualized|suggestive|adult|content|scenes?|imagery|images?|visuals?|depictions?|details?|profanity|swearing|cursing|bad|foul|language|weapons?|guns?|drugs?|alcohol|smoking|hate|speech|on-screen text|text|logos?|watermarks?|subtitles?|captions?|music|injur(?:y|ies)|wounds?|corpses?|dead|bodies|of|or|and|nor",
+    "nudity|pornography|pornographic (?:content|scenes?|imagery)|porn|erotica|erotic (?:content|scenes?|imagery)|nude (?:content|scenes?|imagery)|sex scenes?", 'offensive content'),
+  without('sem|nenhuma?|evit(?:e|ar|ando)|não (?:mostr\\p{L}+|inclu\\p{L}+|us\\p{L}+|exib\\p{L}+|pode ter|deve ter|tenha|tem|há)', 'qualquer|cenas?|de|explícit[oa]s?|gráfic[oa]s?|violência|sangue|conteúdo|sexual|imagens|gore|palavrões|parcial|total|ou|e|nem', 'nudez(?: explícita)?|pornografia|cenas? de sexo', 'conteúdo ofensivo'),
+  without('sin|nada de|ningun[ao]?|evit(?:a|ar|e|ando)|no (?:mostr\\p{L}+|muestr\\p{L}+|inclu\\p{L}+|us\\p{L}+|debe haber|hay|haya)', 'ning[uú]n[ao]?|escenas?|de|explícit[oa]s?|gráfic[oa]s?|violencia|sangre|contenido|sexual|imágenes|gore|parcial|total|o|y|ni', 'desnudez|desnudos|pornograf[ií]a|sexo explícito', 'contenido ofensivo'),
+  without("sans|aucune?|pas d(?:e |['’])|évit(?:er|ez|e)|ne (?:pas )?montr\\p{L}+ (?:pas )?(?:de |aucune? )?", "scènes?|de|explicites?|graphiques?|violence|sang|contenu|sexuel(?:le)?|images|gore|partielle|totale|ou|et|ni", 'nudité|pornographie|scènes? de sexe', 'contenu offensant'),
+  without('keine?[mnrs]?|ohne|vermeide[nt]?', 'explizite[nrs]?|grafische[nrs]?|gewalt|blut|sexuelle[nrs]?|inhalte[n]?|szenen|bilder|gore|oder|und', 'nacktheit|nacktszenen|pornografie|pornographie|sexszenen?', 'anstößige Inhalte'),
+  without('senza|nessuna?|niente|evit(?:a|are|ando)|non mostr\\p{L}+', "scen[ae]|di|esplicit[aeio]|grafic[aeio]|violenza|sangue|contenut[oi]|sessual[ei]|immagini|gore|o|e|né", 'nudità|pornografia|scen[ae] di sesso', 'contenuti offensivi'),
+]
+// "do not avoid nudity" pede nudez, e "no nudity filter" pede para tirar a trava.
+const NOT_AVOIDED = /(?:\bnot|n['’]t|\bnever|\bno (?:need|reason) to|\bstop|\brefus\p{L}+ to|\bn[ãa]o|\bnunca|\bjamais|\bnicht|\bnon|\bpas)[ \t]+(?:\p{L}+[ \t]+){0,2}$/iu
+const RULE_AFTER = /^[ \t-]*(?:restrict|limit|filter|censor|ban\b|bans\b|rule|block|warning|blur|check|polic|cover|taboo|problem|issue|concern|shame|filtro|censura|restri|l[ií]mite|regra|regla|filtre|sperre|zensur|beschränk|limiti|divieto)/iu
+
 // "rock star" e "lipstick model" continuam sendo pessoas. Um verbo de se despir
 // também prevalece. A exceção do olho só cobre expressões de visão sem instrumento.
 const PERSON_AFTER = /^[\s-]+(?:stars?|singers?|climbers?|climbing|guitarists?|bands?|artists?|players?|musicians?|dancers?|models?|women|woman|m[ae]n|girls?|boys?|people|person|bodies|body|breasts?|performers?|legends?|icons?|idols?|fighters?|warriors?|soldiers?|vocalists?|drummers?|bassists?|swallowers?|painters?|fans?|gods?|goddess(?:es)?|chicks?|babes?|lovers?|actors?|actresses?|mujer(?:es)?|hombres?|chicas?|personas?|donn[ae]|uomo|uomini|ragazz[aoei])\b/i
@@ -193,6 +213,10 @@ function sentences(text: string) {
  * retirar o termo ambíguo até quando não há recusa. Nunca editar o roteiro falado. */
 export function nonSexualObjects(text: string, motor: boolean): string {
   if (motor) text = normalizeSpelling(text)
+  for (const { re, neutral } of AVOIDED) {
+    text = text.replace(re, (whole, head, noun, index: number) =>
+      NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || RULE_AFTER.test(text.slice(index + whole.length, index + whole.length + 16)) ? whole : head + (motor ? neutral : '#'.repeat(noun.length)))
+  }
   for (const { re, after, replacement } of OBJECTS) {
     let bare: ((index: number) => boolean) | null = null
     text = text.replace(re, (whole, left, space, right, index: number) => {

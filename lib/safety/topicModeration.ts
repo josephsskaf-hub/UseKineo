@@ -17,6 +17,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { resolveNarrationLanguage } from '@/lib/textLanguage'
 import {
   decideTopicModeration,
+  deepfakeWords,
   topicBlockedMessage,
   topicModerationMode,
   MODERACAO_1410_VERSAO,
@@ -84,6 +85,6 @@ export async function moderateTopic(args: {
     category,
     categories: decision.categories,
     // A língua pedida vence; sem ela (ou en), a do próprio texto quando é clara — quem escreve em português lê em português.
-    message: topicBlockedMessage(category, resolveNarrationLanguage(args.language, text).language),
+    message: topicBlockedMessage(category, resolveNarrationLanguage(args.language, text).language, category === 'sexual_deepfake' ? deepfakeWords(text) : []),
   }
 }

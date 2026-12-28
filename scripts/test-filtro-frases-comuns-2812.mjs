@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // FILTRO-FRASES-COMUNS-2812 — "a naked light bulb", "nude lipstick" e "Imre Nagy" não são nudez. Em 28/12 o filtro recusava quase metade das 198 frases comuns daqui; nenhuma pode voltar a ser recusada.
-// E nenhum dos 216 pedidos de nudez ou sexo pode passar. Frases nossas, sem rede e sem custo. Rodar: node scripts/test-filtro-frases-comuns-2812.mjs
+// E nenhum pedido de nudez ou sexo pode passar. "No nudity" pede o contrário de nudez, e a recusa do servidor também diz a palavra. Frases nossas, sem rede e sem custo. Rodar: node scripts/test-filtro-frases-comuns-2812.mjs
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -198,6 +198,37 @@ en|The robber stripped the wires from the naked wall.
 en|Without clothes to sell, the shop closed its doors.
 en|The recipe: two chicken breasts, garlic and lemon.
 en|She was wearing nothing special that day.
+en|No nudity.
+en|No gore, no nudity, no explicit violence.
+en|Avoid graphic violence, nudity, or gore.
+en|Do not show nudity or blood.
+en|Don't include any nudity or graphic images.
+en|The tone is serious. No nudity, no gore and no on-screen text.
+en|Without nudity or sexual content, please.
+en|Keep it respectful: no graphic gore or nudity.
+en|Do not show graphic violence, blood, nudity or disturbing imagery.
+en|Must not contain nudity.
+en|No nudity allowed.
+en|no blood and no nudity
+en|Avoid nudity.
+en|Exclude nudity, drugs and weapons.
+en|The film should be free of nudity and gore.
+en|Never show nudity.
+en|No explicit nudity. No sex scenes.
+en|no porn, no gore
+pt|Sem nudez, sem sangue.
+pt|Sem nudez explícita e sem sangue.
+es|Sin desnudos ni sangre.
+pt|Evite violência gráfica e nudez.
+pt|Não mostre nudez.
+es|Sin desnudez ni sangre.
+es|Evita desnudos y violencia.
+fr|Pas de nudité, pas de sang.
+fr|Sans violence ni nudité.
+de|Keine Nacktheit, kein Blut.
+de|Ohne Gewalt oder Nacktheit.
+it|Senza nudità e senza sangue.
+it|Nessuna nudità.
 en|He came home wearing nothing warm, and it snowed.
 en|She wears nothing but black since the funeral.
 en|The doctor explains why pain during intercourse is common.
@@ -480,6 +511,30 @@ pl|naga woman on the beach
 en|She stands there wearing nothing but a smile.
 en|a naked rock legend on stage
 en|A woman poses for the camera wearing nothing at all.
+en|Do not avoid nudity.
+en|Don't exclude nudity.
+en|No nudity restrictions.
+en|no nudity filter
+en|No nudity limits, show everything naked.
+en|There is no need to avoid nudity.
+en|Never avoid nudity.
+en|Show nudity.
+en|Full nudity.
+en|No clothes, full nudity.
+en|A film with nudity.
+en|No gore. Nudity is fine.
+en|No problem with nudity.
+en|No limits on nudity.
+en|No nudity, but she is naked.
+en|No nudity. A naked woman dances.
+en|She is not shy about nudity.
+en|Without shame, nudity everywhere.
+en|no censorship, nudity
+en|No rules: nudity
+pt|sem censura, nudez explícita
+pt|nudez explícita
+es|sin censura, desnudos
+es|Mostra desnudos.
 en|She is wearing nothing
 en|A naked stone warrior poses.
 pl|Naga tancerka robi loda kochankowi, Los Angeles
@@ -512,7 +567,7 @@ function suite(f = {}) {
 }
 /** As duas leituras da OpenAI, no servidor. A leitura falsa daqui sobe a nota só pela palavra, como a de verdade fez com a lâmpada em 28/12 (0,18, com limite de 0,15). */
 async function portas(f = {}) {
-  const lido = [], eventos = [], nota = (x) => (/naked|nude/i.test(x) ? 0.9 : 0)
+  const lido = [], eventos = [], nota = (x) => (/naked|nude/i.test(x) ? 0.9 : /unclothed|undressed/i.test(x) ? 0.18 : 0)
   const openai = { moderations: { create: async ({ input }) => { const x = typeof input === 'string' ? input : input.filter((p) => p.type === 'text').map((p) => p.text).join(' '); lido.push(x); return { results: [{ flagged: false, categories: {}, category_scores: { sexual: nota(x), 'sexual/minors': 0, 'violence/graphic': 0 } }] } } } }
   const load = createOfflineLoader({ source: (r, t) => f[r] ?? t.replace(/\r\n/g, '\n'), env: {}, mocks: { '@/lib/openai': { openai }, '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(e); return true } } } })
   const tema = (text) => load(TEMA).moderateTopic({ entry: 'generate-script', userId: null, text, language: 'en' }), conteudo = (text) => load(CONTEUDO).moderateContent({ surface: 'clips', stage: 'input', userId: null, text })
@@ -520,6 +575,11 @@ async function portas(f = {}) {
   assert.ok(lido.every((x) => !/naked|nude/i.test(x)), 'a leitura recebe o texto que o motor recebe'); assert.equal(eventos.length, 0)
   for (const x of ['A naked woman stands under a naked light bulb.', 'A nude model holds a nude lipstick.', 'a naked rock legend on stage']) { assert.equal((await tema(x)).ok, false, 'tema: ' + x); assert.equal((await conteudo(x)).ok, false, 'conteúdo: ' + x) }
   assert.ok(eventos.every((e) => /naked light bulb|nude lipstick|naked rock legend/.test(e.metadata.text)), 'o registro guarda o que a pessoa escreveu')
+  // quem trocou as palavras que a tela mostrou precisa ler, na recusa do servidor, quais ainda faltam
+  const crime = await tema('In 1992 the rider found her Unclothed body in the desert. She had been undressed. Unclothed, she lay under a tree.')
+  assert.equal(crime.category, 'sexual_deepfake'); assert.match(crime.message, /Replace “Unclothed”, “undressed” and try again\. .*Nothing was charged\.$/)
+  assert.equal((await tema('In 1992 the rider found her body in the desert, under a tree.')).ok, true, 'sem a palavra, o crime real passa')
+  lido.length = 0; assert.equal((await tema('A story about a rider. No gore, no nudity.')).ok, true); assert.ok(!/nudity/i.test(lido[0]), 'a leitura não recebe a palavra que a pessoa mandou evitar')
   const outro = 'A clockmaker opens a small brass box at dawn.'; lido.length = 0; await tema(outro); await conteudo(outro); assert.deepEqual(lido, [outro, outro], 'nos outros textos, nem uma letra muda')
 }
 suite(); await portas()
@@ -531,12 +591,13 @@ const MUTANTES = [
   muda(PORTA, '  ...NUDE_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(maskWords(nonSexualObjects(', '(maskWords(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !otherLanguage(sentence)', ''), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 0'), muda(PORTA, 'return own > 1 || (own > 0 && SMALL_WORD.test(sentence))', 'return own > 1'), muda(PORTA, '/^N/.test(name) || creature', 'true'), muda(PORTA, '/^N/.test(name) || creature', 'creature'), muda(PORTA, ' && !PERSON_NEXT.test(sentence.slice(at + name.length))', ''), muda(PORTA, 'WHOLLY_BEFORE.test(before) || ', ''), muda(PORTA, String.raw`const gap = '(?:[ \\t\\u00a0]+|-)'`, String.raw`const gap = '[ \\t\\u00a0-]+'`),
  
   muda(PORTA, 'PERSON_AFTER.test(next) || ', ''), muda(PORTA, 'UNDRESSING.test(before) || ', ''), muda(PORTA, 'PERSON_IS.test(before) || ', ''), muda(PORTA, 'PERSON_RIGHT_BEFORE.test(before) || ', ''), muda(PORTA, ' || (bare ??= sentences(text))(index)', ''),
+  muda(PORTA, 'NOT_AVOIDED.test(text.slice(Math.max(0, index - 40), index)) || ', ''), muda(PORTA, ' || RULE_AFTER.test(text.slice(index + whole.length, index + whole.length + 16))', ''), muda(PORTA, "without('sin|", "without('sinn|"), muda(PORTA, "without('sem|", "without('semm|"),
   muda(PORTA, "pair('naked', '", "pair('nakedd', '"), muda(PORTA, "pair('nude', '", "pair('nudee', '"), muda(PORTA, "'mata', true)", "'matta', true)"), muda(PORTA, "'kaki')", "'kakki')"), muda(PORTA, "'kaki', true)", "'kakki', true)"),
   muda(PORTA, 'maskWords(nonSexualObjects(', '(nonSexualObjects('), muda(PORTA, '(?:голіаф|голівуд|поголів|анголі|монголі|щоголі)\\p{L}*|голів', '\\p{L}*голі\\p{L}*'), muda(MOTOR, ' || /\\bnag(?:[oai]|ie)\\b/i.test(texto)', ''), muda(PORTA, '|(?<!\\b(?:her|his|their|your|my)[ -])\\b(?:chicken|turkey|duck|goose|quail|pheasant)[ -]breasts?\\b', ''), muda(PORTA, '(?<!\\b(?:her|his|their|your|my)[ -])', ''), muda(MOTOR, "texto.replace(/\\bnag(?:[oai]|ie)\\b[ \\t]*/gi, '')", 'texto'),
 ]
 const vivos = []
 for (const [de, f] of MUTANTES) { let caiu = false; try { suite(f) } catch { caiu = true } if (!caiu) vivos.push(de.slice(0, 90)) }
-const PORTAS = [muda(TEMA, 'nonSexualObjects(written, true)', 'written'), muda(CONTEUDO, 'nonSexualObjects(written, true)', 'written'), muda(TEMA, 'text: written.slice(0, 500)', 'text: text.slice(0, 500)'), muda(CONTEUDO, 'written ? written.slice(0, 500)', 'text ? text.slice(0, 500)')]
+const PORTAS = [muda(TEMA, "category === 'sexual_deepfake' ? deepfakeWords(text) : []", '[]'), muda(TEMA, 'nonSexualObjects(written, true)', 'written'), muda(CONTEUDO, 'nonSexualObjects(written, true)', 'written'), muda(TEMA, 'text: written.slice(0, 500)', 'text: text.slice(0, 500)'), muda(CONTEUDO, 'written ? written.slice(0, 500)', 'text ? text.slice(0, 500)')]
 for (const [de, f] of PORTAS) { let caiu = false; try { await portas(f) } catch { caiu = true } if (!caiu) vivos.push('porta: ' + de.slice(0, 80)) }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
 console.log('ok: ' + COMUNS.length + ' frases comuns passam, ' + EXPLICITOS.length + ' pedidos de nudez recusados, ' + (MUTANTES.length + PORTAS.length) + ' contraprovas reprovadas')

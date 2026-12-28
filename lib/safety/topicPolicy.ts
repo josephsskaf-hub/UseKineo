@@ -73,6 +73,20 @@ function dobrar(t: string): string {
   return (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
+/** SERVIDOR-DIZ-A-PALAVRA-2812: até três palavras que dispararam a régua, como a pessoa escreveu. Quem trocou as duas que a tela mostrou parava aqui sem saber qual era a terceira. */
+export function deepfakeWords(text: string | null | undefined): string[] {
+  const written = text ?? ''
+  // Dobrar letra por letra conserva as posições do texto original.
+  const folded = written.split('').map((c) => { const d = dobrar(c); return d.length === 1 ? d : c }).join('')
+  const words: string[] = []
+  for (const m of folded.matchAll(new RegExp(DEEPFAKE_RE.source, 'g'))) {
+    const word = written.slice(m.index!, m.index! + m[0].length)
+    if (!words.some((w) => w.toLowerCase() === word.toLowerCase())) words.push(word)
+    if (words.length === 3) break
+  }
+  return words
+}
+
 export interface TopicScoresLike {
   category_scores?: Record<string, number | undefined> | null
 }
@@ -111,6 +125,7 @@ const HEAD: Record<Lang, string> = {
   es: 'Este tema no se puede convertir en video en Kineo.',
 }
 const REASON_LABEL: Record<Lang, string> = { en: 'Reason', pt: 'Motivo', es: 'Motivo' }
+const SWAP: Record<Lang, string> = { en: 'Replace {words} and try again.', pt: 'Troque {words} e tente de novo.', es: 'Cambia {words} e inténtalo de nuevo.' }
 const NADA: Record<Lang, string> = { en: 'Nothing was charged.', pt: 'Nada foi cobrado.', es: 'No se cobró nada.' }
 
 /** O motivo em palavras simples e como reescrever. Menor de idade: só o motivo — nenhuma dica de como contornar. */
@@ -163,10 +178,11 @@ function lang(raw: string | null | undefined): Lang {
 }
 
 /** A frase que a pessoa lê: cabeça honesta + o motivo em palavras simples + como reescrever + nada cobrado. */
-export function topicBlockedMessage(category: TopicCategory, language?: string | null): string {
+export function topicBlockedMessage(category: TopicCategory, language?: string | null, words: string[] = []): string {
   const l = lang(language)
   const p = PLAIN[category][l]
-  return [HEAD[l], `${REASON_LABEL[l]}: ${p.what}.`, p.how, NADA[l]].filter(Boolean).join(' ')
+  const swap = category === 'sexual_deepfake' && words.length ? SWAP[l].replace('{words}', () => words.map((w) => `“${w}”`).join(', ')) : null
+  return [HEAD[l], `${REASON_LABEL[l]}: ${p.what}.`, swap, p.how, NADA[l]].filter(Boolean).join(' ')
 }
 
 /** HTTP e código das recusas desta régua: 422 (reescrever resolve; tentar de novo igual não). */
