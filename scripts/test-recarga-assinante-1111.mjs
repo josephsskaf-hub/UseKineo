@@ -290,6 +290,13 @@ async function suite(S) {
     L1.sessoes.set('cs_2', { ...L1.sessoes.get('cs_2'), status: 'complete', url: null })
     const a4 = await compra(L1, 'credits=60&back=%2Fstudio')
     t(a4.includes('/cs_3'), 'D28 terceira compra igual na mesma janela: outra sessão nova')
+    let ultima = a4
+    for (let n = 3; n <= 9; n++) { L1.sessoes.set('cs_' + n, { ...L1.sessoes.get('cs_' + n), status: 'complete', payment_status: 'paid', url: null }); const nova = await compra(L1, 'credits=60&back=%2Fstudio'); if (nova === ultima || !nova.includes('checkout.stripe.test')) { ultima = 'repetiu'; break } ultima = nova }
+    t(ultima !== 'repetiu', 'D31 nove compras iguais seguidas: nenhuma volta a uma sessão já paga')
+    const L3 = loja(); await compra(L3, 'credits=60&back=%2Fstudio')
+    L3.sessoes.set('cs_1', { ...L3.sessoes.get('cs_1'), status: 'complete', payment_status: 'unpaid', url: null })
+    const pend = await compra(L3, 'credits=60&back=%2Fstudio')
+    t(!pend.includes('checkout.stripe.test') && /still(\+|%20|%2520)being/.test(pend) && L3.sessoes.size === 1, 'D32 pagamento anterior ainda sendo confirmado: avisa, sem abrir outra cobrança')
     const L2 = loja(), b1 = await compra(L2, 'back=%2Fstudio'), b2 = await compra(L2, 'credits=60&back=%2Fstudio')
     t(b1.includes('checkout.stripe.test') && b2.includes('checkout.stripe.test') && b1 !== b2, 'D29 do botão de 60 para a barra em 60: nenhuma recusa da Stripe')
     const ideia = await runCheckout(P, { profile: rich, url: 'https://www.usekineo.com/api/stripe/checkout?pack=recarga_assinante_1111&credits=60&back=%2Fstudio%3Favancado%3D1%26prompt%3Da%2Bboat&from=%2Fstudio%3Favancado%3D1' })
@@ -463,7 +470,8 @@ const MUTANTS = [
   ['desistência perde a ideia', 'lib', "return pagina && pagina.split('?')[0] !== back.split('?')[0] ? pagina : back", 'return pagina ?? back'],
   ['botão e barra com a mesma chave', 'checkout', 'sku: RECARGA_ASSINANTE_SKU, kind, user_id: user.id,', 'sku: RECARGA_ASSINANTE_SKU, user_id: user.id,'],
   ['recompra cai na sessão paga', 'checkout', "if (agora.status === 'open' && agora.url) return agora", 'return atual'],
-  ['terceira compra repete a segunda', 'checkout', 'for (let i = 0; i < 5; i++) {', 'for (let i = 0; i < 1; i++) {'],
+  ['compra seguida cai na sessão paga', 'checkout', 'return stripe.checkout.sessions.create(sessionParams, { idempotencyKey: `${chave}:${Date.now()}` })', 'return atual'],
+  ['cobra de novo com o anterior pendente', 'checkout', "if (agora.status === 'complete' && agora.payment_status === 'unpaid') throw new PagamentoPendente()", ''],
   ['desistência aceita fora', 'lib', "if (u.origin !== 'https://kineo.invalid' || u.pathname.startsWith('//') || /^", "if (/^"],
   ['rota perde a página', 'route', "if (desiste) checkout.searchParams.set('from', desiste)", ''],
   ['conta de fora em conferência', 'lib', "if (a.house === true) return 'qa'", "if (a.house === true || a.eligible) return 'qa'"],

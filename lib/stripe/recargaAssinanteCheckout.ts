@@ -40,6 +40,11 @@ import {
   type RecargaAssinanteProfile,
 } from '@/lib/billing/recargaAssinante'
 
+/** O pagamento anterior do mesmo pacote ainda está sendo confirmado: abrir outro cobraria duas vezes quem só quis conferir. */
+class PagamentoPendente extends Error {
+  constructor() { super('Your last payment is still being confirmed. The credits arrive as soon as it clears.') }
+}
+
 type CheckoutEventName = 'checkout_attempted' | 'checkout_auth_required' | 'checkout_started' | 'checkout_failed'
 
 export interface RecargaAssinanteCheckoutDeps {
@@ -142,14 +147,16 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
       if (!guardada) return atual
       const agora = await stripe.checkout.sessions.retrieve(atual.id)
       if (agora.status === 'open' && agora.url) return agora
+      if (agora.status === 'complete' && agora.payment_status === 'unpaid') throw new PagamentoPendente()
       atual = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey: `${chave}:${atual.id}` })
     }
-    return atual
+    return stripe.checkout.sessions.create(sessionParams, { idempotencyKey: `${chave}:${Date.now()}` })
   }
   let session: Stripe.Checkout.Session
   try {
     session = await abreSessao(key)
   } catch (err) {
+    if (err instanceof PagamentoPendente) return redirectError(err.message)
     const msg = err instanceof Error ? err.message : String(err)
     if (!msg.toLowerCase().includes('cannot combine currencies')) return redirectError(`Payment session failed: ${msg || 'Please try again'}`)
     delete sessionParams.customer
@@ -157,6 +164,7 @@ export async function buildRecargaAssinanteAndRedirect(req: NextRequest, deps: R
     try {
       session = await abreSessao(`${key}:email`)
     } catch (retryErr) {
+      if (retryErr instanceof PagamentoPendente) return redirectError(retryErr.message)
       const rmsg = retryErr instanceof Error ? retryErr.message : String(retryErr)
       return redirectError(`Payment session failed: ${rmsg || 'Please try again'}`)
     }

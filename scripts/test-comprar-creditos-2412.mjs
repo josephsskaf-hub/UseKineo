@@ -23,10 +23,13 @@ ok(m.includes('CREDIT_SLIDER_ATALHOS.map(') && !/\[100, 350/.test(m), 'os atalho
   const S = await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(fonte, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'))
   ok(S.CREDIT_SLIDER_DEFAULT === S.RECARGA_ASSINANTE_1111.credits && S.sliderPriceUsdMinor(S.CREDIT_SLIDER_DEFAULT) === 900, 'a janela abre no menor pacote, o do botão')
   ok(S.CREDIT_SLIDER_ATALHOS.length === 4 && S.CREDIT_SLIDER_ATALHOS[0] === S.CREDIT_SLIDER_DEFAULT && S.CREDIT_SLIDER_ATALHOS.every((n, i, a) => S.normalizeSliderCredits(n) === n && (i === 0 || n > a[i - 1])), 'os quatro atalhos são degraus válidos, do menor para o maior')
-  const D = await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(src.slice(src.indexOf('export function recargaAssinanteDesiste'), src.indexOf('export function recargaAssinanteBack')), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'))
+  const D = await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(src.slice(src.indexOf('export function recargaAssinanteCancelar'), src.indexOf('export function recargaAssinanteBack')), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'))
   const d = D.recargaAssinanteDesiste
-  for (const p of ['/', '/pricing', '/originals/x', '/library?tab=clips', '/create/film?prompt=a+boat']) ok(d(p) === p, `desistiu em ${p}: volta para ${p}`)
-  ok(d('/create/film?prompt=x&autoanalyze=1&session_id=cs_1&recarga=paid') === '/create/film?prompt=x', 'a volta de quem desiste não dispara filme nem mostra compra')
+  for (const p of ['/', '/pricing', '/originals/x', '/library?tab=clips']) ok(d(p) === p, `desistiu em ${p}: volta para ${p}`)
+  ok(d('/create/film?prompt=x&autoanalyze=1&session_id=cs_1&recarga=paid') === '/create/film', 'a volta de quem desiste não dispara filme nem mostra compra')
+  for (const p of ['/ads/team/join?token=abc123', '/pricing?ref=abc&code=9', '/?email=a%40b.c', '/library?tab=../../x', '/library?tab=' + 'a'.repeat(40)]) ok(!d(p).includes('?'), `${p.slice(0, 34)}: o parâmetro não sai do site`)
+  const c = (await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(src.slice(src.indexOf('export function recargaAssinanteCancelar'), src.indexOf('export function recargaAssinanteBack')), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'))).recargaAssinanteCancelar
+  ok(c('/create/film', '/create/film?prompt=a+boat') === '/create/film?prompt=a+boat' && c('/', '/studio?prompt=x') === '/' && c(null, '/studio') === '/studio', 'na tela de criar a ideia volta junto; em outra página, a própria página')
   for (const p of ['//evil.test', 'https://evil.test/', '/\\evil.test', '/api/x', '/admin', '/admin/people', '/auth/callback?x=1', '/checkout/success', '', null, '/' + 'a'.repeat(2001), '/.//evil.test']) ok(d(p) === null, `${String(p).slice(0, 30) || '(vazio)'} não passa`)
 }
 ok(m.includes('sliderPriceUsdMinor(n)'), 'preço dos atalhos vem da fonte única')

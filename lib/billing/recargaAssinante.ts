@@ -134,14 +134,17 @@ export function recargaAssinanteCancelar(from: unknown, back: string): string {
   const pagina = recargaAssinanteDesiste(from)
   return pagina && pagina.split('?')[0] !== back.split('?')[0] ? pagina : back
 }
-/** O endereço de onde a pessoa saiu, limpo: só página do próprio site, sem o que dispara filme ou mostra compra. */
+/** O endereço de onde a pessoa saiu, limpo: só página do próprio site e só os parâmetros desta lista. O resto (convite, código, busca)
+ *  não sai do site: o endereço vai para a página de pagamento. */
+const DESISTE_KEEP = ['tab', 'lang']
 export function recargaAssinanteDesiste(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > 2000 || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null
   let u: URL
   try { u = new URL(raw, 'https://kineo.invalid') } catch { return null }
   if (u.origin !== 'https://kineo.invalid' || u.pathname.startsWith('//') || /^\/(?:api|admin|auth|checkout)(?:\/|$)/.test(u.pathname)) return null
-  for (const k of BACK_DROP) u.searchParams.delete(k)
-  return `${u.pathname}${u.searchParams.toString() ? `?${u.searchParams.toString()}` : ''}`
+  const fica = new URLSearchParams()
+  for (const k of DESISTE_KEEP) { const v = u.searchParams.get(k); if (v && /^[\w-]{1,24}$/.test(v)) fica.set(k, v) }
+  return `${u.pathname}${fica.toString() ? `?${fica.toString()}` : ''}`
 }
 const BACK_DROP = ['autoanalyze', 'studio', 'create_intent', 'resume', 'session_id', 'success', 'checkout_error', 'recarga', 'pack', 'topup']
 export function recargaAssinanteBack(raw: unknown, idea?: unknown): string {
