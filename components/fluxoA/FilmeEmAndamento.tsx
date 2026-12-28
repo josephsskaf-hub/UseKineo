@@ -8,6 +8,7 @@ import ActiveRenderPill, { type FilmeNaCriacao } from '@/components/ActiveRender
 import { FILME_NA_CRIACAO_2812, linhaDoFilme2812 } from '@/lib/create/filmeEmAndamento2812'
 import { useFotosDaHistoria2812, useGeracao2812 } from '@/lib/create/useFilmeEmAndamento2812'
 import { filmSubmissionNotice } from '@/lib/renderWaitCopy'
+import { useSemVoltaSobrando, useVoltarFecha } from '@/lib/ui/voltarFecha'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { EsperaNoFluxo } from './Espera'
@@ -19,6 +20,7 @@ import './filmeEmAndamento.css'
     A linha, a espera e as fotos são de uma conta: trocou a conta nesta aba, a peça inteira sai, com o que ela ainda esperava ouvir, e outra começa do zero. */
 export default function FilmeEmAndamento() {
   const conta = useAccountActor()
+  useSemVoltaSobrando()
   return FILME_NA_CRIACAO_2812 === 'public' && conta ? <ActiveRenderPill key={conta} naCriacao={f => <Linha f={f} />} /> : null
 }
 
@@ -52,7 +54,13 @@ const DE_NOVO_MS = [2000, 4000, 8000, 16000]
 function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['filme']; geracao?: string; tempo?: string; toca: boolean; fechar: (viu: boolean) => void }) {
   const t = useFluxoCopy(), lingua = useInterfaceLanguage('avisos'), luz = useLuzDoFilme()
   const caixa = useRef<HTMLDialogElement>(null), viu = useRef(false), tentou = useRef(0)
-  useEffect(() => { const d = caixa.current; if (d && !d.open) d.showModal() }, [])
+  useEffect(() => {
+    const d = caixa.current
+    if (d && !d.open) d.showModal()
+    // O que a pessoa ouvia na página, como o capítulo anterior, para: nada fala por baixo do filme. Os fundos, mudos e em laço, seguem.
+    document.querySelectorAll<HTMLMediaElement>('video,audio').forEach(m => { if (!m.paused && !(m.muted && m.loop)) m.pause() })
+  }, [])
+  useVoltarFecha(() => caixa.current?.close())
   const fotos = useFotosDaHistoria2812(filme.state === 'rendering' ? geracao : undefined, filme)
   const frase = filme.state === 'completed' ? 'Your film is ready' : 'Your film is being made', fundo = fotos[0]?.url ?? (filme.state === 'completed' ? filme.capa : undefined)
   return createPortal(<dialog ref={caixa} className="fa-espera-aberta" aria-label={t(frase)} style={{ '--luz': luz } as CSSProperties} onClose={() => fechar(viu.current)}>

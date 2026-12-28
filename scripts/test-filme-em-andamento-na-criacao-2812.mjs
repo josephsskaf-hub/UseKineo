@@ -5,6 +5,8 @@
 //   fotos:   só entra na espera a foto que passou nas duas conferências; a pergunta segue a sonda, sem relógio próprio;
 //   pronto:  a linha muda, e o filme passa ali mesmo, com som só para quem pediu; quem já viu não lê de novo;
 //   texto:   ver o filme não custa o que a pessoa escreveu: a ideia, o personagem, o tamanho e a história em revisão;
+//   voltar:  o voltar do navegador fecha a camada e mais nada; fechou de outro jeito, o próximo voltar sai da página num aperto só;
+//   atras:   o que tocava na página para quando a camada abre, e os fundos mudos seguem;
 //   conta:   trocou a conta nesta aba: a espera fecha, nada da primeira aparece para a segunda, nem a resposta que ainda vinha;
 //   nada:    sem filme, visita, servidor fora, filme que falhou: nada na tela e nenhuma pergunta a mais;
 //   lugar:   o filme some com a pessoa escrevendo: o lugar da linha fica; e o que está em cima cede a altura exata dela;
@@ -16,15 +18,24 @@ import fs from 'node:fs'
 import { DESENHO, FILMES, GERADOR, le, pessoa, tela } from './test-support/pessoa-na-tela-2712.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 
-const DESTINO = 'lib/renderPillTarget.ts', PERGUNTAS = 'lib/create/useFilmeEmAndamento2812.ts', CAIXA = 'components/create/StudioNaMoldura.tsx', TELA = 'components/fluxoA/FilmeNoFluxo.tsx', CARTOON = 'components/fluxoA/CartoonNoFluxo.tsx', LINHA = 'components/fluxoA/FilmeEmAndamento.tsx', REGRA = 'lib/create/filmeEmAndamento2812.ts', PILULA = 'components/ActiveRenderPill.tsx', CSS = 'components/fluxoA/filmeEmAndamento.css', VIVO = 'components/fluxoA/studioVivo.css', TEXTOS = 'lib/ui/fluxoACopy.json'
+const DESTINO = 'lib/renderPillTarget.ts', PERGUNTAS = 'lib/create/useFilmeEmAndamento2812.ts', VOLTAR = 'lib/ui/voltarFecha.ts', CAIXA = 'components/create/StudioNaMoldura.tsx', TELA = 'components/fluxoA/FilmeNoFluxo.tsx', CARTOON = 'components/fluxoA/CartoonNoFluxo.tsx', LINHA = 'components/fluxoA/FilmeEmAndamento.tsx', REGRA = 'lib/create/filmeEmAndamento2812.ts', PILULA = 'components/ActiveRenderPill.tsx', CSS = 'components/fluxoA/filmeEmAndamento.css', VIVO = 'components/fluxoA/studioVivo.css', TEXTOS = 'lib/ui/fluxoACopy.json'
 const TEXTO = 'A paper boat crosses the city at night', GERACAO = '33333333-3333-4333-8333-333333333333', GERACAO_B = '55555555-5555-4555-8555-555555555555', FILME = '44444444-4444-4444-8444-444444444444', ATIVO = '/api/compose/active', LISTA = '/api/renders/in-flight', FOTOS = '/api/film-preview/first', CAPAS = '/api/film-preview/covers'
 const ha = (s) => new Date(Date.now() - s * 1000).toISOString(), foto = (n) => `https://fotos.exemplo.test/${n}.webp`
 const cenasNoMotor = (s = 70, mais = {}) => ({ state: 'rendering', render_id: null, resumable: false, stage: 'ai_scenes', started_at: ha(s), quality: 'cinematic_ai', duration: 15, ...mais }), montagem = (s = 10, mais = {}) => ({ state: 'rendering', render_id: 'r-1', resumable: true, started_at: ha(s), quality: 'cinematic_ai', duration: 15, ...mais })
 const pronto = { state: 'completed', video_id: FILME, video_url: 'https://fotos.exemplo.test/f.mp4', thumbnail_url: 'https://fotos.exemplo.test/capa.webp', title: 'The paper boat', series_seed: 'The paper boat', completed_at: ha(5), render_id: 'r-1' }
 const conta = { credits: 0, plan: 'free', hasPaid: false, isStarter: false, isCreator: false, isStudio: false, entitlementsResolved: true, entitlementTier: 'free', filmsDelivered: 0, trialActive: false, seedance15: true, kineo1: false }
 
+/** O histórico do navegador: a página de antes, esta, e o que ela puser. Voltar avisa a página um pouco depois, como o de verdade. Antes do começo dela, a pessoa saiu. `sobra` = recarregou com a camada aberta; 2 = e chega um aviso fora de hora no meio da saída. */
+function historico(h, url, sobra) {
+  const doNext = (u) => ({ url: u, state: { __NA: true, __PRIVATE_NEXTJS_INTERNALS_TREE: [u] } }), pilha = [doNext('/library'), doNext(url), ...(sobra ? [{ url, state: { ...doNext(url).state, camada: true } }] : [])], troca = h.replaceState
+  let i = pilha.length - 1
+  const anda = (n) => setImmediate(() => { if (pilha[i + n]) { i += n; globalThis.window.dispatchEvent({ type: 'popstate', state: pilha[i].state }) } })
+  Object.defineProperties(h, { state: { get: () => pilha[i].state }, length: { get: () => pilha.length } })
+  Object.assign(h, { pilha, onde: () => i, back: () => { if (sobra === 2) anda(0); anda(-1) }, forward: () => anda(1), pushState: (state, _t, u) => { pilha.splice(++i, 99, { url: u ?? pilha[i - 1].url, state }) }, replaceState: (state, t, u) => { pilha[i] = { url: u ? String(u) : pilha[i].url, state }; troca(state, t, u) } })
+}
+
 /** Uma tela de criar com o servidor neste estado. `srv` muda durante a cena; `sonda()` faz passar os 15 s da pílula. */
-async function criar(ativo, { onde = 'film', quem = 'u1', visita = quem === null, troca, local = {}, srv = {}, mais = {}, escreve = TEXTO } = {}) {
+async function criar(ativo, { onde = 'film', busca = '', sobra = false, quem = 'u1', visita = quem === null, troca, local = {}, srv = {}, mais = {}, escreve = TEXTO } = {}) {
   Object.assign(srv, { ativo, nasceu: 70, etapa: 'scenes', fotos: [1, 2, 3].map((cena) => ({ cena, url: foto(cena) })), fora: [], nitida: () => true, ...srv })
   const casa = async (c, corpo, endereco) => {
     // a resposta é a de quando perguntaram, mesmo que chegue depois
@@ -36,18 +47,21 @@ async function criar(ativo, { onde = 'film', quem = 'u1', visita = quem === null
     return c === '/api/credits' || c === '/api/me/credits' ? [srv.plano ? { ...conta, credits: 300 } : conta] : c === '/api/me/plan' ? [{ plan: 'free' }] : c === '/api/kids-venda/status' ? [{ cartoon_plan: srv.plano === true, free_film: false }] : null
   }
   const relogios = []; globalThis.setInterval = (f, ms) => { const r = { f, ms, vivo: true }; relogios.push(r); return r }; globalThis.clearInterval = (r) => { if (r) r.vivo = false } // nenhum relógio anda sozinho
-  const voltas = [], guardado = { *[Symbol.iterator]() { for (const [k, v] of Object.entries(local)) globalThis.localStorage.setItem(k, v); globalThis.document.addEventListener = (n, f) => { if (n === 'visibilitychange') voltas.push(f) } } } // o que o navegador já guardava, posto antes de a tela abrir
+  const voltas = [], guardado = { *[Symbol.iterator]() { historico(globalThis.history, '/create/' + onde + busca, sobra); for (const [k, v] of Object.entries(local)) globalThis.localStorage.setItem(k, v); globalThis.document.addEventListener = (n, f) => { if (n === 'visibilitychange') voltas.push(f) } } } // o que o navegador já guardava, posto antes de a tela abrir
   const chegada = { visitor: visita, confirmedCountry: false, draftId: undefined, duration: undefined, verbatim: false, look: undefined, adjustment: '', text: '', language: 'auto', aspect: '9:16', resumed: false }
   const t = onde === 'film'
-    ? await tela(pessoa(150), CAIXA, { entry: chegada, caixaNova: true, fluxoA: true, showFilmStyle: true, showRecreate: false, showClip: false, motor: 'seedance', campanha: 'create_film', ideiaInicial: '' }, '/create/film', casa, troca, guardado, { quem })
-    : await tela(pessoa(150), DESENHO, { fluxoA: true, showRecreate: false, showClip: false, visitante: visita, accountId: quem, ...mais }, '/create/cartoon', casa, troca, guardado, { quem })
-  t.fala(); await t.assenta(8)
+    ? await tela(pessoa(150), CAIXA, { entry: chegada, caixaNova: true, fluxoA: true, showFilmStyle: true, showRecreate: false, showClip: false, motor: 'seedance', campanha: 'create_film', ideiaInicial: '' }, '/create/film' + busca, casa, troca, guardado, { quem })
+    : await tela(pessoa(150), DESENHO, { fluxoA: true, showRecreate: false, showClip: false, visitante: visita, accountId: quem, ...mais }, '/create/cartoon' + busca, casa, troca, guardado, { quem })
+  t.fala(); await t.assenta(8); const react = t.aba.m('react'), usa = react.useRef, refs = new Set(), instante = async () => { await new Promise((r) => setTimeout(r, 5)); await t.assenta() }; react.useRef = (v) => { const r = usa(v); refs.add(r); return r }
   const um = (nome, valor) => t.acha((p) => (valor === undefined ? p[nome] !== undefined : p[nome] === valor))[0], limpo = (no) => (no ? t.texto(no) : null)
   Object.assign(t, {
     srv, campo: () => um('id', 'cx-ideia'), linha: () => um('data-filme'), sala: () => t.acha((p, tipo) => tipo === 'dialog' && p.className === 'fa-espera-aberta')[0], vaga: () => um('data-vaga'),
     /** As partes da linha: o que acontece, quanto falta, o convite. */
     diz: () => { const l = t.linha(); return l ? l.props.children.flat().filter((x) => x?.type && x.type !== 'i').map(limpo) : null },
-    toca: () => t.clica(t.linha(), 'a linha'), filme: () => t.acha((p, tipo) => tipo === 'video' && p.className === 'fa-filme')[0], fecha: async () => { await t.clica(t.acha((p) => p.className === 'fa-volta')[0], 'Back'); t.sala().props.onClose(); await t.assenta() },
+    toca: () => t.clica(t.linha(), 'a linha'), filme: () => t.acha((p, tipo) => tipo === 'video' && p.className === 'fa-filme')[0], fecha: async () => { await t.clica(t.acha((p) => p.className === 'fa-volta')[0], 'Back'); await t.avisa() }, esc: async () => { t.janela().open = false; await t.avisa() },
+    /** A janela da camada como o navegador a vê. Quando ela fecha, seja por quem for, o aviso chega à página. */
+    janela: () => [...refs].map((r) => r.current).find((e) => e?.tipo === 'dialog'), avisa: async () => { if (t.janela()?.open === false) t.sala().props.onClose(); await t.assenta(); await instante() },
+    instante, voltar: async () => { globalThis.history.back(); await instante(); await t.avisa() }, avancar: async () => { globalThis.history.forward(); await instante(); await instante() },
     /** Outra conta (ou ninguém) nesta aba. A tela fica sabendo pelo mesmo lugar de sempre. */
     entra: async (id) => { t.aba.m('@/components/AccountActorContext').useAccountActor = () => id; t.campo().props.onChange({ target: { value: TEXTO + '!' } }); await t.assenta(8) }, quadros: () => t.acha((p, tipo) => tipo === 'img' && String(p.src).startsWith('https://fotos.')).map((n) => n.props.src).filter((s, i, l) => l.indexOf(s) === i),
     vivos: (ms) => relogios.filter((r) => r.vivo && r.ms === ms).length, relogios, voltaAAba: async () => { for (const f of voltas) f(); await t.assenta(8) }, sonda: async () => { for (const r of relogios.filter((x) => x.vivo && x.ms === 15000)) r.f(); await t.assenta(8) },
@@ -110,6 +124,31 @@ const cenas = {
     { const t = await monta(); await t.clica(um(t, 'data-cx-chip', 'duracao'), 'o tamanho'); await t.clica(um(t, 'data-kids-duration', '60'), '60 s'); const antes = escolhas(t); assert.ok(antes[0] === TEXTO && antes.includes('60 s') && antes.includes('Fynn'), antes.join(' | ')); await t.toca(); parada(t, 'vendo'); t.filme().props.onPlay(); await t.fecha(); parada(t, 'viu'); assert.deepEqual(escolhas(t), antes, 'a ideia, o personagem e o tamanho') }
     { const t = await monta(), minha = 'Fynn finds a cold lamp. He breathes on it twice, because the first time he sneezed.'; await t.clica(um(t, 'data-testid', 'fluxo-ideia-segue'), 'escrever a história'); await t.ate(() => um(t, 'data-kids-story', '1'), 'a história para revisar'); t.campo().props.onChange({ target: { value: minha } }); await t.assenta(4); await t.toca(); t.filme().props.onPlay(); await t.fecha(); assert.deepEqual([t.campo().props.value, um(t, 'data-kids-story', '1') !== undefined, t.idas, t.aba.log.pushes, t.perguntas(FILMES)], [minha, true, [], [], 0], 'a história que ela mexeu') }
   },
+  voltar: async (troca) => {
+    const h = () => globalThis.history, onde = () => h().onde(), escolhas = (t) => t.acha((p) => p['data-cx-chip'] !== undefined).map(t.texto)
+    for (const [tela, busca, ativo] of [['film', '?utm_source=a', cenasNoMotor()], ['cartoon', '?character=fynn&utm_source=a', pronto]]) {
+      const t = await criar(ativo, { onde: tela, busca, troca, mais: tela === 'cartoon' ? { personagemInicial: 'fynn' } : {} }), nome = ativo.state + ': ', doNext = h().state; assert.equal(onde(), 1)
+      if (tela === 'cartoon') for (const [p, v] of [['data-cx-chip', 'duracao'], ['data-kids-duration', '60']]) await t.clica(t.acha((x) => x[p] === v)[0], v); const dela = escolhas(t); if (tela === 'cartoon') assert.ok(dela.includes('60 s') && dela.includes('Fynn'), dela.join(' | '))
+      await t.toca(); const { camada, ...resto } = h().state; assert.deepEqual([onde(), h().pilha[2]?.url, resto, camada], [2, '/create/' + tela + busca, doNext, true], nome + 'uma volta a mais, no mesmo endereço e com o estado do Next')
+      await t.voltar(); assert.deepEqual([t.sala(), onde(), escolhas(t)], [undefined, 1, dela], nome + 'voltar fecha a camada, e só ela: o personagem e o tamanho ficam'); parada(t, nome + 'voltou')
+      await t.toca(); await t.fecha(); assert.deepEqual([t.sala(), onde()], [undefined, 1], nome + 'o botão fecha e tira a volta'); await t.toca(); assert.deepEqual([onde(), h().length], [2, 3], nome + 'abrir de novo não soma'); await t.esc(); assert.deepEqual([t.sala(), onde()], [undefined, 1], nome + 'Escape também')
+      await t.toca(); await t.voltar(); await t.avancar(); assert.deepEqual([t.sala(), onde()], [undefined, 1], nome + 'avançar até uma camada fechada não deixa volta sobrando'); parada(t, nome + 'fechou'); await t.voltar(); assert.equal(onde(), 0, nome + 'e o próximo voltar sai, num aperto só')
+    }
+    // o roteiro que ela mexeu continua, e o filme visto conta como visto
+    { const t = await criar(pronto, { onde: 'cartoon', busca: '?character=fynn', troca, mais: { personagemInicial: 'fynn' }, srv: { plano: true } }), um = (nome, valor) => t.acha((p) => p[nome] === valor)[0], minha = 'Fynn finds a cold lamp. He breathes on it twice, because the first time he sneezed.'
+      await t.clica(um('data-testid', 'fluxo-ideia-segue'), 'escrever a história'); await t.ate(() => um('data-kids-story', '1'), 'a história para revisar'); t.campo().props.onChange({ target: { value: minha } }); await t.assenta(4); await t.toca(); t.filme().props.onPlay(); await t.voltar(); assert.deepEqual([t.sala(), t.campo().props.value, um('data-kids-story', '1') !== undefined, onde(), t.linha()], [undefined, minha, true, 1, undefined], 'voltou do filme para o roteiro dela') }
+    // a camada saiu sozinha: o filme sumiu, trocou a conta, saiu da conta
+    for (const [nome, sai] of [['o filme sumiu', async (t) => { t.srv.ativo = { state: 'none' }; await t.sonda() }], ['outra conta', (t) => t.entra('u2')], ['saiu da conta', (t) => t.entra(null)]]) { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); assert.equal(onde(), 2); await sai(t); await t.avisa(); assert.deepEqual([t.sala(), onde()], [undefined, 1], nome + ': a volta sai junto') }
+    // a página mudou de endereço com a camada aberta: ninguém desfaz a mudança. Recarregou com ela aberta: a volta não sobra
+    { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); h().pushState({ __NA: true }, '', '/studio/create'); await t.aba.desmontar(); await t.instante(); assert.deepEqual([onde(), h().pilha[3].url], [3, '/studio/create'], 'a página nova fica') }
+    for (const sobra of [1, 2]) { const t = await criar(cenasNoMotor(), { troca, sobra }); await t.avisa(); assert.deepEqual([t.sala(), onde()], [undefined, 1], 'recarregou: sai uma volta, e uma só') }
+  },
+  atras: async (troca) => {
+    for (const ativo of [cenasNoMotor(), pronto]) {
+      const t = await criar(ativo, { onde: 'cartoon', troca }), midia = (m) => ({ paused: false, muted: false, loop: false, pause() { this.paused = true }, ...m }), capitulo = midia(), semSom = midia({ muted: true }), fundo = midia({ muted: true, loop: true })
+      globalThis.document.querySelectorAll = (s) => (s === 'video,audio' ? [capitulo, semSom, fundo] : []); await t.toca(); assert.ok(t.sala()); assert.deepEqual([capitulo.paused, semSom.paused, fundo.paused], [true, true, false], ativo.state + ': o capítulo para, o fundo segue')
+    }
+  },
   conta: async (troca) => {
     const daB = { ativo: cenasNoMotor(20), lista: { films: [{ id: GERACAO_B, started_at: ha(20), stage: 'scenes' }] }, fotosDe: { [GERACAO_B]: [{ cena: 1, url: foto('b1') }] } }
     { const t = await criar(cenasNoMotor(), { troca }); await t.toca(); await t.assenta(6); assert.equal(t.quadros().length, 3); Object.assign(t.srv, daB); await t.entra('u2'); assert.deepEqual([t.sala(), t.quadros()], [undefined, []], 'a espera da primeira conta fechou'); assert.deepEqual(t.diz(), ['Your film is being made', '3–5 min left', 'See it'], 'a linha é a do filme da segunda')
@@ -163,6 +202,16 @@ const contraprovas = [
   ['a segunda conta vê as fotos da primeira', LINHA, '<ActiveRenderPill key={conta} ', '<ActiveRenderPill ', 'conta'],
   ['saiu da conta, e a pergunta continua', LINHA, "=== 'public' && conta ? ", "=== 'public' ? ", 'conta'],
   ['ver o filme tira a pessoa da página', DESTINO, "if (entrada.telaDeCriar && entrada.state === 'completed')", 'if (false)', 'texto'],
+  ['o voltar sai da página', VOLTAR, "window.history.pushState({ ...window.history.state, camada: true }, '')", 'void 0', 'voltar'],
+  ['o voltar não fecha a camada', VOLTAR, "    window.addEventListener('popstate', voltou)\n", '', 'voltar'],
+  ['fechou no botão, e o voltar seguinte não leva a lugar nenhum', VOLTAR, 'setTimeout(acerta)', 'void 0', 'voltar'],
+  ['a volta perde o estado do Next', VOLTAR, '{ ...window.history.state, camada: true }', '{ camada: true }', 'voltar'],
+  ['desfaz a página que abriu depois', VOLTAR, ' || volta?.camada !== true', '', 'voltar'],
+  ['recarregou com a camada aberta, e sobra uma volta', VOLTAR, '  useEffect(() => {\n    acerta()\n', '  useEffect(() => {\n', 'voltar'],
+  ['sai duas vezes, e a pessoa vai embora', VOLTAR, ' || volta === saindo', '', 'voltar'],
+  ['avançou até a camada fechada, e sobra uma volta', VOLTAR, "    window.addEventListener('popstate', acerta)\n", '', 'voltar'],
+  ['o capítulo anterior fala por baixo do filme', LINHA, 'm.pause()', 'void 0', 'atras'],
+  ['o fundo da tela congela', LINHA, ' && !(m.muted && m.loop)', '', 'atras'],
   ['promete terminar sozinho antes do aceite', LINHA, "rodape={filme.segundos ? ", 'rodape={true ? ', 'anda'],
   ['o Cartoon não tem a linha', CARTOON, '        {signedIn && <FilmeEmAndamento />}\n', '', 'anda'],
   ['o Film não tem a linha', TELA, '        {!c.visitor && <FilmeEmAndamento />}\n        {c.proximo &&', '        {c.proximo &&', 'anda'],
