@@ -3,8 +3,8 @@ import { enhanceHoldAge } from '@/lib/credits/sweepScope'
 import { enhancedPath, enhanceJob } from '@/lib/enhance/jobState'
 
 // LIMITES-2812 — "You can leave — the HD file will also be in your Library": quem fechou a aba recebe do mesmo jeito. A rotina de hora em hora pergunta
-// pelos HD que ninguém buscou, copia o arquivo para o nosso bucket e grava na linha do vídeo. Sem a cópia ela não entrega: o endereço do fornecedor vence
-// antes de a pessoa voltar. Esse fica para a aba dela, e a varredura o devolve em 20 h. Aqui ninguém mexe em crédito: quem devolve é a varredura de estorno, que roda logo depois.
+// pelos HD que ninguém buscou, copia o arquivo para o nosso bucket e grava na linha do vídeo. Arquivo grande demais para a memória fica no endereço do
+// fornecedor, como na rota: conferidos em 28/12/2026, os de agosto e de novembro ainda abriam. Aqui ninguém mexe em crédito: quem devolve é a varredura de estorno, que roda logo depois.
 const COPY_MAX_BYTES = 90 * 1024 * 1024
 const PER_RUN = 40
 const COPIES_PER_RUN = 4
@@ -33,7 +33,7 @@ export async function deliverFinishedEnhances(): Promise<{ asked: number; delive
       return (moved?.length ?? 0) > 0
     }
     if (job.state === 'ready' && job.url) {
-      let copy: string | null = null, gone = false
+      let finalUrl: string | null = null, gone = false
       try {
         let res = await fetch(job.url, { signal: AbortSignal.timeout(40_000) })
         const missing = () => res.status === 404 || res.status === 410
@@ -43,10 +43,11 @@ export async function deliverFinishedEnhances(): Promise<{ asked: number; delive
           gone = missing()
         }
         const bytes = Number(res.headers.get('content-length') ?? '0')
+        if (res.ok) finalUrl = job.url
         if (res.ok && bytes > 0 && bytes <= COPY_MAX_BYTES) {
           const path = enhancedPath(video.user_id, video.id, mark)
           const { error: failed } = await db.storage.from('renders').upload(path, await res.arrayBuffer(), { contentType: 'video/mp4', upsert: true })
-          if (!failed) copy = db.storage.from('renders').getPublicUrl(path).data.publicUrl
+          if (!failed) finalUrl = db.storage.from('renders').getPublicUrl(path).data.publicUrl
         }
       } catch (e) {
         console.warn(`[enhance/deliver] copy failed video=${video.id}:`, e instanceof Error ? e.message : String(e))
@@ -54,7 +55,7 @@ export async function deliverFinishedEnhances(): Promise<{ asked: number; delive
       }
       // o arquivo não existe mais: solta o vídeo, e a varredura devolve o que ele tem cobrado
       if (gone) { if (await put({})) result.released += 1; continue }
-      if (copy && await put({ enhanced_url: copy, enhanced_at: new Date().toISOString() })) result.delivered += 1 // sem a cópia, a próxima rodada tenta de novo
+      if (finalUrl && await put({ enhanced_url: finalUrl, enhanced_at: new Date().toISOString() })) result.delivered += 1 // o arquivo não respondeu agora: a próxima rodada tenta de novo
       continue
     }
     if (job.state !== 'over') continue

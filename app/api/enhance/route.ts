@@ -143,17 +143,18 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Invalid body.' }, { status: 400 })
   }
-  const videoId = String(body.videoId ?? '').toLowerCase() // a chave da cobrança usa o id como o banco o escreve
+  const askedId = String(body.videoId ?? '')
   const is4k = body.quality === '4k'
-  if (!videoId) return NextResponse.json({ error: 'videoId required.' }, { status: 400 })
+  if (!askedId) return NextResponse.json({ error: 'videoId required.' }, { status: 400 })
 
   const { data: video } = await supabase
     .from('videos')
     .select('id,video_url,enhanced_url,enhance_request_id')
-    .eq('id', videoId)
+    .eq('id', askedId)
     .eq('user_id', user.id)
     .maybeSingle()
   if (!video?.video_url) return NextResponse.json({ error: 'Video not found.' }, { status: 404 })
+  const videoId = String(video.id) // LIMITES-2812 — a chave da cobrança usa o id como o banco o escreve, venha como vier no pedido
   if (video.enhanced_url) return NextResponse.json({ status: 'done', url: video.enhanced_url })
   const mark: string | null = video.enhance_request_id ?? null
   const held = mark === null ? null : enhanceHoldAge(mark)
@@ -242,16 +243,17 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
   if (!configFal()) return NextResponse.json({ error: 'Provider not configured.' }, { status: 500 })
 
-  const videoId = String(req.nextUrl.searchParams.get('videoId') ?? '').toLowerCase()
-  if (!videoId) return NextResponse.json({ error: 'videoId required.' }, { status: 400 })
+  const askedId = String(req.nextUrl.searchParams.get('videoId') ?? '')
+  if (!askedId) return NextResponse.json({ error: 'videoId required.' }, { status: 400 })
 
   const { data: video } = await supabase
     .from('videos')
     .select('id,enhanced_url,enhance_request_id')
-    .eq('id', videoId)
+    .eq('id', askedId)
     .eq('user_id', user.id)
     .maybeSingle()
   if (!video) return NextResponse.json({ error: 'Video not found.' }, { status: 404 })
+  const videoId = String(video.id)
   if (video.enhanced_url) {
     // KINEO-ENHANCE-SELFHEAL-2026-08-17 — o Maracaibo de 88MB estourou o
     // file_size_limit do bucket (50MB default; elevado a 250MB via SQL hoje) e
