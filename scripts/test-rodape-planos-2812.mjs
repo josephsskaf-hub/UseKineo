@@ -27,5 +27,5 @@ for (const country of [true, false, undefined, null]) {
 const aba = abrir()
 await aba.montar(React.createElement(aba.m('components/pricing/PricingAudience').PricingTeamsBlock))
 const contact = aba.um(p => p['data-kineo'] === 'pricing-teams-contact', 'Talk to us')
-assert.equal(contact.props.href, 'mailto:joseph@usekineo.com')
-console.log('ok: grátis só com país confirmado e orçamento com a equipe comercial')
+assert.equal(contact.props.href, '/agencies') // a página tem formulário; mailto não abre nada em computador sem programa de e-mail
+console.log('ok: grátis só com país confirmado e contato pela página com formulário')

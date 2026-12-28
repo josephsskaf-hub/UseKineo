@@ -52,7 +52,7 @@ export function PricingTeamsBlock() {
         <h3>Need more seats or higher volume?</h3>
         <p>For agencies and larger teams: more teammates, more credits and a video pipeline built around your brand. Tell us what you need and we will reply with a plan.</p>
       </div>
-      <a href="mailto:joseph@usekineo.com" data-kineo="pricing-teams-contact">Talk to us →</a>
+      <a href="/agencies" data-kineo="pricing-teams-contact">Talk to us →</a>
     </div>
   )
 }
