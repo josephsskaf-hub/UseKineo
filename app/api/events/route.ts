@@ -33,6 +33,7 @@ const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
   'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
+  'duas_fotos_2812', // DUAS-FOTOS-2812: as duas fotos de abertura e a escolha
   'sonda_conferente', 'conferente_do_pedido', 'foto_contra_pedido', // CONFERENTE-DO-PEDIDO-2712: a verba da sonda e a conta de cada filme
   'film_quality_refund_2712', 'film_quality_limit_2712', // Exclusivos da rotina transacional de qualidade.
   'cinematic_duration_price_adjusted', // KINEO-SOBRA-NO-ESTORNO-2412: o estorno lê este registro
