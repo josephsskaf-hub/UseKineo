@@ -13,8 +13,9 @@ import { iniciosDasFalas2612 } from '@/lib/cinematic/corteNaFala2612'
 export const BLOCO_NA_TROCA_DE_CENA_2812: 'public' | 'off' = 'public'
 /** A cena que entra até meio segundo longe da fala está no segundo inteiro mais perto dela: é o melhor que se pede ao motor. */
 const NO_SEGUNDO_S = 0.5
-/** Quantas divisões o planejador de verdade confere, das que a conta rápida pôs na frente. */
-const CONFERE = 8
+/** Quantas divisões que servem o planejador de verdade compara, das que a conta rápida pôs na frente; e quantas ele olha no máximo para achá-las. A que ele recusa (planos demais num bloco, imagem longe da voz) não gasta a vez
+ *  de uma que serve. */
+const CONFERE = 8, OLHA_ATE = 120
 
 type Pedido = Parameters<typeof planejarFalaPorBloco0912>[0]
 /** Do que mais pesa para o que menos pesa: cenas cortadas, frases que dividem um plano, cenas repartidas entre dois blocos, cenas longe do segundo da fala, desigualdade dos blocos. */
@@ -73,10 +74,12 @@ export function planejarNaTrocaDeCena2812(pedido: Pedido, limites: { minimo: num
       return [soma(viradas.map((v) => v[0])), 0, soma(viradas.map((v) => v[1])), longe(viradas.map((v) => v[2])), desigual(blocos)]
     }
     const teto = melhor.conta[0]
-    const naFrente = divisoes.map((blocos) => ({ blocos, conta: conta(blocos) })).filter((x) => x.conta[0] < teto).sort((a, b) => compara(a.conta, b.conta)).slice(0, CONFERE)
-    for (const { blocos } of naFrente) {
-      const plano = planejarFalaPorBloco0912({ ...pedido, duracoes: blocos }), dele = plano && contaDoPlano(plano, trim)
-      if (plano && dele && dele.cortadas < teto && dele.pior <= tolera && compara(dele.conta, melhor.conta) < 0) melhor = { plano, conta: dele.conta }
+    const naFrente = divisoes.map((blocos) => ({ blocos, conta: conta(blocos) })).filter((x) => x.conta[0] < teto).sort((a, b) => compara(a.conta, b.conta)).slice(0, OLHA_ATE)
+    for (let i = 0, servem = 0; i < naFrente.length && servem < CONFERE; i++) {
+      const plano = planejarFalaPorBloco0912({ ...pedido, duracoes: naFrente[i].blocos }), dele = plano && contaDoPlano(plano, trim)
+      if (!plano || !dele || dele.cortadas >= teto || dele.pior > tolera) continue
+      servem++
+      if (compara(dele.conta, melhor.conta) < 0) melhor = { plano, conta: dele.conta }
     }
     if (!melhor.conta[0]) break
   }
