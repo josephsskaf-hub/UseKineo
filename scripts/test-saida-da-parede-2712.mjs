@@ -147,8 +147,8 @@ const cenas = {
     // sem marca neste navegador (outro aparelho), ou conta que já paga: a tela de antes
     for (const [nome, conta, outra] of [['outro aparelho', livre(0), false], ['assina', creator(0), true], ['a leitura do pagamento falhou', { ...livre(0), entitlementsResolved: false }, true]]) { let solta; const g = await gerador(conta, '/studio/create?engine=seedance&prompt=' + encodeURIComponent(TEXTO) + '&duration=15&script_mode=ai&autoanalyze=1&studio=1&intent_campaign=create_film', [], { troca, extra: (c) => (c === ESTADO ? new Promise((ok) => { solta = () => ok(fazendo(ESTADO)) }) : null) }); await g.ate(() => solta, 'pergunta'); if (outra) marca(g, 'Another story, already on its way'); solta(); await g.ate(() => g.idas.length, 'sai'); assert.deepEqual(g.idas, ['/library'], nome); g.fala() }
     // a mesma ideia: fica na caixa, com o texto, e lê que aquele filme já está sendo feito
-    { const c = await caixa(livre(0), { troca, extra: fazendo }); await c.pede({}); marca(c, '  ' + TEXTO.toUpperCase() + ' '); await aperta(c)
-      assert.deepEqual([c.aba.log.pushes.length, c.valor()], [0, TEXTO], 'a mesma ideia não sai da caixa'); assert.match(diz(c), SENDO_FEITO); assert.equal(c.de(ESTADO).length, 1, 'uma pergunta só')
+    { const c = await caixa(livre(0), { troca, extra: fazendo }); await c.pede({}); marca(c, '  ' + TEXTO.toUpperCase() + ' '); const antes = c.de(ESTADO).length; await aperta(c) // a linha do filme em andamento também pergunta, ao abrir
+      assert.deepEqual([c.aba.log.pushes.length, c.valor()], [0, TEXTO], 'a mesma ideia não sai da caixa'); assert.match(diz(c), SENDO_FEITO); assert.equal(c.de(ESTADO).length - antes, 1, 'uma pergunta só')
       await c.pede({ texto: TEXTO + ', and falls in love with the cold' }); await c.gera(); c.fala() } // mudou a ideia: segue
     // sem prova de que está sendo feito, ou com crédito para outro, nada segura
     for (const [nome, conta, extra] of [['o servidor não vê filme', livre(0), null], ['o servidor não responde', livre(0), (c) => (c === ESTADO ? [{}, 500] : null)], ['tem crédito para outro', livre(500), fazendo], ['assina', creator(0), fazendo]]) {
