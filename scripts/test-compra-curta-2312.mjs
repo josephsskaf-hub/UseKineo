@@ -20,6 +20,17 @@ async function tap({ answer, taps = 1, accepts = true, edit = s => s } = {}) {
   await Promise.all(Array.from({ length: taps }, () => exports.openFilmCheckout(href)))
   return { went, posted, asked }
 }
+// Two choices in a row, answered in the opposite order: only the last one opens payment.
+async function change(edit = s => s) {
+  const posted = [], went = [], waiting = [], exports = {}
+  const window = { setTimeout: () => 0, clearTimeout() {}, location: { assign: u => went.push(u) } }
+  const fetch = u => new Promise(ok => waiting.push(() => ok({ ok: true, json: async () => ({ url: '/api/stripe/checkout?credits=' + /credits=(\d+)/.exec(u)[1] }) })))
+  vm.runInNewContext(js(edit(read(LIB))), { exports, window, fetch, AbortController, require: () => ({ submitCheckout1012: u => { posted.push(u); return true } }) })
+  const both = [exports.openFilmCheckout('/api/billing/x?credits=60'), exports.openFilmCheckout('/api/billing/x?credits=350')]
+  waiting[1](); await new Promise(r => setImmediate(r)); waiting[0](); await Promise.all(both)
+  return posted.join() === '/api/stripe/checkout?credits=350' && !went.length
+}
+assert.equal(await change(), true); assert.equal(await change(s => s.replace('if (mine !== latest) return', 'if (false) return')), false)
 const good = { body: { url: '/api/stripe/checkout?tier=starter' } }
 const checks = async edit => {
   const a = await tap({ answer: good, edit }), twice = await tap({ answer: good, taps: 2, edit }), bad = []

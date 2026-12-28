@@ -85,7 +85,7 @@ export async function GET(req: NextRequest) {
     // Sem quantidade = o botão (só para quem zerou); quantidade inválida = de volta, nunca outro pacote.
     if (rawCredits !== null && credits === null) return goBack()
     if (rawCredits === null && !button) return goBack()
-    await writeServerEvent({ name: RECARGA_ASSINANTE_EVENTS.clicked, userId: user.id, path: RECARGA_ASSINANTE_API, metadata: { ...meta, kind: credits === null ? 'button' : 'slider', credits: credits ?? RECARGA_ASSINANTE_1111.credits } })
+    await writeServerEvent({ name: RECARGA_ASSINANTE_EVENTS.clicked, userId: user.id, path: RECARGA_ASSINANTE_API, metadata: { ...meta, kind: credits === null ? 'button' : 'slider', credits: credits ?? RECARGA_ASSINANTE_1111.credits }, sessionId: `recarga:${user.id}:${credits ?? RECARGA_ASSINANTE_1111.credits}`, dedupeMinutes: 1 })
     if (qa && RECARGA_ASSINANTE_1111_RELEASE !== 'public') return NextResponse.redirect(new URL(recargaAssinanteWithParam(back, 'recarga', 'qa'), req.url), 303)
     const checkout = new URL(`/api/stripe/checkout?pack=${RECARGA_ASSINANTE_SKU}&intent_campaign=${RECARGA_ASSINANTE_CAMPAIGN}${credits === null ? '' : `&credits=${credits}`}&back=${encodeURIComponent(back)}`, req.url)
     if (surface === CREDIT_BALANCE_NOTICE_SURFACE) checkout.searchParams.set('recarga_entry', surface)

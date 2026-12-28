@@ -80,12 +80,12 @@ export async function GET(req: NextRequest) {
   if (go && surface === 'pricing' && req.nextUrl.searchParams.get('offer') === 'film199') {
     const film199 = await film199ModeFor(db, user.id, house)
     if (film199 === 'hide') return back()
-    await writeServerEvent({ name: REGIAO_FILME_199_EVENTS.clicked, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_FILME_199_CAMPAIGN, surface, qa: film199 === 'qa' } })
+    await writeServerEvent({ name: REGIAO_FILME_199_EVENTS.clicked, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_FILME_199_CAMPAIGN, surface, qa: film199 === 'qa' }, sessionId: `regiao199:${user.id}`, dedupeMinutes: 1 })
     return segue(film199 === 'qa' ? REGIAO_FILME_199_CANCEL_PATH : REGIAO_FILME_199_CHECKOUT_HREF)
   }
 
   if (go) {
-    await writeServerEvent({ name: REGIAO_PAGA_EVENTS.clicked, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_PAGA_CAMPAIGN, tier: 'starter', surface, qa } })
+    await writeServerEvent({ name: REGIAO_PAGA_EVENTS.clicked, userId: user.id, path: REGIAO_PAGA_STRIP_API, metadata: { campaign: REGIAO_PAGA_CAMPAIGN, tier: 'starter', surface, qa }, sessionId: `regiao:${user.id}`, dedupeMinutes: 1 })
     return segue(REGIAO_PAGA_CHECKOUT_HREF)
   }
 
