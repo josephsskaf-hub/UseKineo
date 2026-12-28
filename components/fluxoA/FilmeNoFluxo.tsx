@@ -1,5 +1,6 @@
 'use client'
 
+import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
 import OfertaDaTemporada from '@/components/temporada/Oferta'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
@@ -255,7 +256,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const avisos = <>
     {longe && <p className="fa-suave" aria-live="polite">{c.texto.trim().length} / {c.limiteMax}</p>}
-    {c.aviso && <p className="fa-aviso" role="alert">{c.aviso}</p>}
+    {c.aviso && <p className={'fa-aviso' + (c.aviso === t(MESMA_IDEIA_AVISO) ? ' fa-aviso-calmo' : '')} role="alert">{c.aviso}</p>}
     {c.dica && <p className="fa-suave" role="status" data-roteiro-dica="">{c.dica}</p>}
   </>
   // Trocar Film e Cartoon pode mudar a voz, e o seletor dela está fechado: o aviso aparece junto da caixa.
