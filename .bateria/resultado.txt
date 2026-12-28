@@ -1,0 +1,20 @@
+execucao 52392002294 · tipos success · montagem success
+
+## RESUMO
+total 14 · verdes 12 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-studio-novo-3011.mts
+test-velocidade-3011.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
