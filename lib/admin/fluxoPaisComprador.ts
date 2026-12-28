@@ -32,6 +32,13 @@ function confirmedSubscription(event: Action, liveTrialStarts: Map<string,number
     m.card_trial !== true && !!m.stripe_session_id && Number(m.amount_total) > 0
 }
 
+/** VENDA-DA-APPLE-2812 — compra feita no app do iPhone. A Apple cobra por fora do Stripe, então o recibo é outro. Renovação não é venda nova e teste não é venda. */
+export function vendaDaApple(event: Action): boolean {
+  const m = event.metadata
+  return event.name === 'payment_success' && m?.source === 'apple_webhook' && m.environment === 'Production' && m.checkout_mode === 'subscription' &&
+    m.renewal !== true && !!m.apple_transaction_id && Number(m.amount_total) > 0
+}
+
 export function firstHumanLandings<T extends Landing>(cutoff: number, landings: T[], blockedSessions: Set<string>) {
   const first = new Map<string, T>()
   for (const landing of landings) {
@@ -127,7 +134,7 @@ export function firstPaidSubscriptions(events: Action[]) {
   }
   for (const e of events) {
     const m = e.metadata
-    if (!e.user_id || !Number.isFinite(Date.parse(e.created_at)) || !confirmedSubscription(e,trials) ||
+    if (!e.user_id || !Number.isFinite(Date.parse(e.created_at)) || !(vendaDaApple(e) || confirmedSubscription(e,trials)) ||
         m?.pack || m?.kind === 'dfy' || (e.name === 'payment_success' &&
         ['subscription_cycle','subscription_update'].includes(String(m?.billing_reason)))) continue
     const prior = paid.get(e.user_id)
