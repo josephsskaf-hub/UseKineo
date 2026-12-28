@@ -1,0 +1,22 @@
+execucao 52264315955 · tipos success · montagem success
+
+## RESUMO
+total 32 · verdes 28 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-checkout-clareza-1610.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-ataque-checkout-3011.mts
+test-planos-botao-no-topo-0712.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
