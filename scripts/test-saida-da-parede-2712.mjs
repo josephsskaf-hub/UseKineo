@@ -185,7 +185,7 @@ const contraprovas = [
   ['fechar cancela o pagamento', GERADOR, '    if (upgradeModalCheckout.pending !== null) return // o pagamento', '    // o pagamento', 'assina'],
   ['o episódio volta sem o endereço dele', VOLTA, 'CAIXA + base.busca : null', 'CAIXA : null', 'episodio'],
   ['o episódio aberto direto perde o filme de antes', GERADOR, '...(origem ? { origem } : {}) }, credits)', '...{} }, credits)', 'episodio'],
-  ['fechar os planos do desenho não diz nada', DESENHISTA, '    setFechouPlanos(true)\n', '', 'desenho'],
+  ['fechar os planos do desenho não diz nada', DESENHISTA, '  function dismissPlans() {\n    setPlanOwner(null)\n    setFechouPlanos(true)\n', '  function dismissPlans() {\n    setPlanOwner(null)\n', 'desenho'],
   ['a linha aparece para outra conta', VOLTA, 'dono && g?.dono === dono', 'dono && g', 'ninguem'],
   ['o pedido não vence', VOLTA, 'PRAZO = 2 * 3600_000', 'PRAZO = 99 * 3600_000', 'ninguem'],
   ['o filme aceito deixa o pedido para trás', GERADOR, '        esquecerPedidoDaCaixa(initialUserId)\n', '', 'ninguem'],
