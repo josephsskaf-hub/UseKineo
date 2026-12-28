@@ -1084,6 +1084,7 @@ export function montarBlocosOmni0612(args: {
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
       // PARTE-DO-AUTOR-2612 — de qual parte do autor é este plano
       const ordem = 'ordem' in g && typeof g.ordem === 'number' ? g.ordem : 0, partes = cenasValidas[g.indice]?.partes, qual = qualParte2612(partes, ordem), fora = (daParte2612 || !!medido2612?.naTroca /* BLOCO-NA-TROCA-DE-CENA-2812 — a virada foi posta no começo desta parte: aberto pela foto da cena, que mostra a parte anterior, o bloco repetia a ação que acabou de passar */) && qual > 0
+        || (idx === 0 && !args.manualShots && !!medido2612?.naTroca && (falado0912?.planos[0]?.ordem ?? 0) > 0) // na prosa também: o bloco que abre na 2ª frase da cena abria com a foto que já abriu o bloco da 1ª
       vistas2612.add(`${g.indice}:${qual}`); if (partes?.[ordem]?.olhar) aMais2612++
       const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}) }
       // Keep review from reintroducing a gesture on the corrected shot.

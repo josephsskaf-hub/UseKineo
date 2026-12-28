@@ -76,10 +76,10 @@ async function problemas(mudar = {}, curta = false) {
     if (basta()) return p
   }
 
-  // a foto que abre o bloco: a virada caiu na segunda parte de uma cena, e a foto da cena mostra a primeira, que acabou de passar. O bloco parte do texto. A cena de uma parte só abre com a foto dela
-  for (const [juntas, abrem] of [[QUATRO, [1, 0, 0]], [SEIS, [1, 3, 5]]]) {
-    const comFoto = f => ({ ...f, cenas: f.cenas.map((c, i) => ({ ...c, stillUrl: `https://cdn.example/foto-${i + 1}.jpg` })) }), f = comFoto(caso(juntas, { marcado: true })), fotos = q => q.blocos.map(b => Number(/foto-(\d)/.exec(String(b.input.image_url ?? ''))?.[1] ?? 0))
-    if (!igual(fotos(B.montarBlocosOmni0612(f)), abrem)) p.push(`(a) o bloco abre com a foto da ação que já passou: ${fotos(B.montarBlocosOmni0612(f))} em vez de ${abrem}`)
+  // a foto que abre o bloco: a virada caiu na segunda parte de uma cena (na prosa, na segunda frase), e a foto da cena mostra a primeira, que acabou de passar. O bloco parte do texto. A cena de uma parte só abre com a foto dela
+  for (const [juntas, abrem] of [[QUATRO, [1, 0, 0]], [SEIS, [1, 3, 5]]]) for (const marcado of [true, false]) {
+    const comFoto = f => ({ ...f, cenas: f.cenas.map((c, i) => ({ ...c, stillUrl: `https://cdn.example/foto-${i + 1}.jpg` })) }), f = comFoto(caso(juntas, { marcado })), fotos = q => q.blocos.map(b => Number(/foto-(\d)/.exec(String(b.input.image_url ?? ''))?.[1] ?? 0))
+    if (!igual(fotos(B.montarBlocosOmni0612(f)), abrem)) p.push(`(a) ${marcado ? 'marcado' : 'prosa'}: o bloco abre com a foto da ação que já passou: ${fotos(B.montarBlocosOmni0612(f))} em vez de ${abrem}`)
     if (!igual(B.montarBlocosOmni0612({ ...f, vozMedida: null }), deAntes({ ...f, vozMedida: null }))) p.push('(a) sem a voz medida, a foto que abre o bloco mudou')
   }
   if (basta()) return p
@@ -89,6 +89,10 @@ async function problemas(mudar = {}, curta = false) {
     if (!igual(tamanhos(de), [15, 15, 15, 15]) || cortadas(de) < 2 || para.blocos.length !== 5 || cortadas(para) || tamanhos(para).reduce((a, b) => a + b, 0) !== 60) p.push(`(b) 60 s: ${tamanhos(de).join('+')} com ${cortadas(de)} cortadas, agora ${tamanhos(para).join('+')} com ${cortadas(para)}`)
     // com folga na quantidade de hoje, nenhum bloco a mais
     if (B.montarBlocosOmni0612(caso(SEIS)).blocos.length !== 3) p.push('(b) um bloco a mais sem precisar')
+    // dez partes curtas: quase toda divisão põe num bloco mais planos do que ele comporta. A que o planejador recusa não gasta a vez da que serve: três blocos bastam
+    const curtas = ['The keeper opens the gate.', 'A goat runs in.', 'Two girls laugh.', 'The bell rings twice.', 'One rope snaps.', 'The goat jumps over it.', 'A baker shouts.', 'Bread falls down.', 'The girls hide.', 'The gate closes again.']
+    const c = B.montarBlocosOmni0612(filme(35, [[0], [1], [2], [3], [4, 5, 6], [7], [8], [9]].map(l => l.map(i => curtas[i])), [0, 8, 10, 20, 22, 24, 26, 28, 30, 32], 33.8, { marcado: true }))
+    if (!igual(tamanhos(c), [10, 14, 11]) || cortadas(c)) p.push(`(b) dez partes curtas: ${tamanhos(c).join('+')} com ${cortadas(c)} cortadas`)
     // uma frase maior que um bloco é cortada de qualquer jeito: vale a divisão que corta menos, e o plano dela diz que continua
     const g = filme(35, [['A gray cat waits under the bridge.'], [Array(12).fill('The girl keeps walking up the hill with the lamp').join(' and ') + '.'], ['The door opens.', 'She smiles at the cat for a while.']], [0, 3.2, 24.9, 27.4], 33.5), h = B.montarBlocosOmni0612(g)
     if (!h.corteNaFala2612 || cortadas(h) !== 1 || !(cortadas(deAntes(g)) >= 1)) p.push(`(b) frase maior que o bloco: ${tamanhos(h).join('+')} com ${cortadas(h)} cortadas`) }
@@ -176,13 +180,15 @@ const MUTANTES = [
   ['o tamanho escolhido não chega ao motor', { [BLOCO]: troca('if (medido2612?.naTroca) duracoes.splice(0, duracoes.length, ...medido2612.blocos.map((b) => b.duracao))', '') }],
   ['o custo mostra os blocos fixos', { [BLOCO]: troca('...(medido2612?.naTroca ? { blocos: duracoes } : {})', '') }],
   ['o registro não diz o que mudou', { [BLOCO]: troca('...(medido2612.naTroca ? { naTroca2812: medido2612.naTroca } : {})', '') }],
+  ['a divisão recusada gasta a vez da que serve', { [VIRADA]: troca('servem < CONFERE', 'i < CONFERE') }],
+  ['na prosa, o bloco abre com a foto da frase que já passou', { [BLOCO]: troca('(falado0912?.planos[0]?.ordem ?? 0) > 0', 'false') }],
   ['o bloco abre com a foto da parte anterior', { [BLOCO]: troca('fora = (daParte2612 || !!medido2612?.naTroca ', 'fora = (daParte2612 ') }],
   ['bloco menor que o motor aceita', { [BLOCO]: troca('{ minimo: OMNI_BLOCO_MIN_SEGUNDOS, maximo', '{ minimo: 14, maximo') }],
   ['nunca um bloco a mais', { [VIRADA]: troca('for (const quantos of [pedido.duracoes.length, pedido.duracoes.length + 1])', 'for (const quantos of [pedido.duracoes.length])') }],
   ['um bloco a mais antes da hora', { [VIRADA]: troca('for (const quantos of [pedido.duracoes.length, pedido.duracoes.length + 1])', 'for (const quantos of [pedido.duracoes.length + 1, pedido.duracoes.length])') }],
   ['mexe no filme em que nada era cortado', { [VIRADA]: troca('  if (!deHoje.cortadas) return hoje\n', '  deHoje.conta = [9]\n') }],
-  ['troca de divisão sem cortar menos', { [VIRADA]: t => troca('x.conta[0] < teto)', 'x.conta[0] <= teto)')(troca('dele.cortadas < teto && ', '')(troca('compara(dele.conta, melhor.conta) < 0', 'compara(dele.conta, melhor.conta) !== 0')(t))) }],
-  ['cena longe da voz', { [VIRADA]: t => troca('dele.pior <= tolera && ', '')(troca('Math.min(passou, falta) >= FALA_X_IMAGEM_ENCOSTA_S_2612 || ', '')(t)) }],
+  ['troca de divisão sem cortar menos', { [VIRADA]: t => troca('x.conta[0] < teto)', 'x.conta[0] <= teto)')(troca('dele.cortadas >= teto || ', '')(troca('compara(dele.conta, melhor.conta) < 0', 'compara(dele.conta, melhor.conta) !== 0')(t))) }],
+  ['cena longe da voz', { [VIRADA]: t => troca(' || dele.pior > tolera', '')(troca('Math.min(passou, falta) >= FALA_X_IMAGEM_ENCOSTA_S_2612 || ', '')(t)) }],
   ['reparte a cena à toa', { [VIRADA]: t => troca('repartidas, longe(desvios)', '0, longe(desvios)')(troca('soma(viradas.map((v) => v[1])), longe', '0, longe')(t)) }],
   ['não olha o segundo da fala', { [VIRADA]: troca('desvios.filter((d) => d > NO_SEGUNDO_S + 1e-6).length', '0 * desvios.length') }],
   ['não olha o tamanho dos blocos', { [VIRADA]: troca('blocos.reduce((s, d) => s + d * d, 0)', '-blocos.reduce((s, d) => s + d * d, 0)') }],
