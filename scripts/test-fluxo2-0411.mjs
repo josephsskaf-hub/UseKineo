@@ -200,7 +200,7 @@ async function telaPrevia({ aPedido, claim = [200, { ok: true }], mutar = {}, la
   }
   const windowG = { location: { href: 'https://offline.invalid/studio/previa', assign: (u) => navega.push(u), search: '' }, dispatchEvent: () => true }
   const load = createOfflineLoader({
-    mocks: { react: hooks, 'react/jsx-runtime': (await import('node:module')).createRequire(import.meta.url)('react/jsx-runtime'), '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lang }, '@/lib/analytics': { trackEvent: async (n, m) => { eventos.push([n, m]); return true } } },
+    mocks: { react: hooks, 'react/jsx-runtime': (await import('node:module')).createRequire(import.meta.url)('react/jsx-runtime'), '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lang, UiLabel: ({ children }) => children, useUiCopy: () => (s) => s }, '@/lib/analytics': { trackEvent: async (n, m) => { eventos.push([n, m]); return true } } },
     globals: { fetch: fetchG, localStorage: { setItem: (k, v) => guardado.set(k, v), getItem: (k) => guardado.get(k) ?? null, removeItem: (k) => guardado.delete(k) }, window: windowG, Event: class {} },
     source: (rel, t) => { const m = mutar[rel] ? mutar[rel](lf(t)) : t; return rel === PREVIA ? ts.transpileModule(m, { fileName: 'previa.tsx', compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText : m },
   })
