@@ -43,7 +43,7 @@ import { describeScenesCovered as descreverDeSempre2812 } from '@/lib/cinematic/
 import type { SecaoDoRoteiro } from '@/lib/kling4QuatroPlanos' // ROTEIRO-COLADO-2812
 import { coladoDasCenas2812, espacoDaImagem2812, falaDaCena2812, portaDoColado2812, roteiroColadoLigado2812, ROTEIRO_COLADO_2812_EVENTO, ROTEIRO_COLADO_2812_VERSAO, topicoDoColado2812 } from '@/lib/cinematic/roteiroColado2812' // ROTEIRO-COLADO-2812
 import { cenaDeAdultos2812, planoDeAdultos2812, romanceDoPedido2812 } from '@/lib/cinematic/romanceGuard' // ADULTOS-NA-CENA-2812
-import { MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO, nomesDeTerceiro2812, semAFraseDoNome2812 } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
+import { MARCA_FORA_DA_CENA_2812, MARCA_FORA_DA_CENA_2812_EVENTO, MARCA_FORA_DA_CENA_2812_VERSAO, nomesDeTerceiro2812, semAFraseDoNome2812, textoSemONome2812 } from '@/lib/cinematic/marcaForaDaCena2812' // MARCA-FORA-DA-CENA-2812
 import { comPrazo2812, DUAS_FOTOS_2812_EVENTO, DUAS_FOTOS_2812_VERSAO, duasFotosQuais2812, escolherFoto2812, ESPERA_DA_SEGUNDA_2812_MS, segundaSemente2812, type DuasFotos2812 } from '@/lib/cinematic/duasFotos2812' // DUAS-FOTOS-2812
 import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pedidoDoFilmeFeito2712' // CENA-REESCRITA-2712
 import { acertarCenas2712, CENA_REESCRITA_2712_EVENTO, cenaReescritaLigada2712, ESPERA_DOS_DOIS_2712_MS, mesmaGente2712, PRAZO_DO_LEITOR_2712_MS, reescreverCenas2712, reprovadasDoCritico2712, semOrdemDeUm2712, type CenaTentada2712, type CenaTrocada2712, type RelatoDoAcerto2712 } from '@/lib/cinematic/cenaReescrita2712' // CENA-REESCRITA-2712
@@ -132,7 +132,7 @@ import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { comPeloFacialDoTexto } from '@/lib/cinematic/peloFacialDoTexto' // KINEO-PELO-FACIAL-DO-TEXTO-1211
 import { KLING4_PLANO_DA_FALA_1911, planoDaFalaLigado, REGRA_DO_PLANO_DA_FALA, secoesParaODescritor, descricoesPorSecao, topicoComoDado, descricoesCompletas } from '@/lib/kling4PlanoDaFala1911' // KINEO-PLANO-DA-FALA-1911 (A1)
 import { soSemFicha, cenaTemFicha, prazoDoA1A2, A1A2_ESPERA_DO_DESCRITOR_MS, A1A2_REESCRITA_MS, PLANO_DA_FALA_EVENTO, KLING4_PLANO_DA_FALA_VERSAO, comFichaPeloCaminhoNovo, PLANO_DA_FALA_COM_FICHA_0312, PLANO_DA_FALA_COM_FICHA_0312_VERSAO, acaoDaMetadeVale, acoesDasMetades2312, ACAO_DA_METADE_ESPERA_MS, ACAO_DA_METADE_NOMES_MS, ACAO_DA_METADE_2312_VERSAO, type PrazoDoA1A2 } from '@/lib/kling4PlanoDaFala1911' // [revisor 19/11, "pode com condição"] modo só sem ficha, prazo e rastro do A1/A2
-import { KLING4_DESCRITOR_FORTE_1911, MODELO_DO_DESCRITOR_FORTE, A2_TETO_DO_JUIZ_MS, A2_EVENTO, promptsDeCenaInteira, topicoDoDescritorA2, planosComNomeProprio, revisarPlanosA2, custoDoUso } from '@/lib/kling4PlanoDaFala1911' // KINEO-DESCRITOR-FORTE-1911 (A2)
+import { KLING4_DESCRITOR_FORTE_1911, MODELO_DO_DESCRITOR_FORTE, A2_TETO_DO_JUIZ_MS, A2_EVENTO, promptsDeCenaInteira, topicoDoDescritorA2, planosComNomeProprio as planosComNomeProprioDeSempre, revisarPlanosA2, custoDoUso } from '@/lib/kling4PlanoDaFala1911' // KINEO-DESCRITOR-FORTE-1911 (A2)
 import { descricoesSemRosto, descricaoSemRosto, rostoNaDescricao, SEM_ROSTO_MOTIVO } from '@/lib/kling4PlanoDaFala1911' // KINEO-SEM-ROSTO-2011 — a descrição do A1/A2 no modo sem rosto passa pela troca da cena
 import { CAMERA_NO_DESLOCAMENTO_2511, cameraNoDeslocamentoLigado, REGRA_DA_CAMERA_2511 } from '@/lib/kling4PlanoDaFala1911' // KINEO-CAMERA-NO-DESLOCAMENTO-2511
 import { REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511, CAMERA_POR_SECAO_2511_VERSAO, CAMERA_NO_DESLOCAMENTO_2511_VERSAO } from '@/lib/kling4PlanoDaFala1911' // KINEO-CAMERA-POR-SECAO-2511
@@ -1965,6 +1965,9 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const pessoaPedida = pessoaDoPedido(pedidoDoCliente) ?? ideiaNaFicha?.pessoa ?? null // KINEO-PESSOA-DO-PEDIDO-1111 · KINEO-IDEIA-FICHA-ASSUNTO-1211 — ligado e a leitura de sempre vazia: a da ideia, com os complementos colados à pessoa ("A woman in her late twenties with …") — a pessoa sem nome do pedido original (24564d97: "a young blonde woman … pastel pink outfit" virou silhueta morena)
     const formatoVisual = formatoComEstrela(formatoComPessoaDoPedido(decidirFormato(prompt, tagFacelessPresente), pessoaPedida), estrelaPedida((body as { estrela?: unknown }).estrela)) // KINEO-ESTRELA-DO-FILME-2026-09-29
     if (formatoDaIdeiaLigado(FORMATO_DA_IDEIA, isInternalEmail(user.email))) Object.assign(formatoVisual, formatoComFalaDaIdeia({ ...formatoVisual }, pedidoDoCliente, tagFacelessPresente)) // KINEO-FORMATO-DA-IDEIA-1211 — o pedido explícito de pessoa falando para a câmera ("UGC", "speaks to the camera") escrito na ideia original vale para o formato; 'internal' até os 2 filmes pagos de prova (lib/cinematic/formatoDaIdeia)
+    /** MARCA-FORA-DA-CENA-2812 — tudo o que a pessoa escreveu, ideia e roteiro. O nome que está ali nunca sai de uma cena nem de um plano, venha de que escritor vier. */
+    const textoDaPessoa2812 = `${prompt}\n${pedidoTodo2512 ?? (typeof body.original_idea === 'string' ? body.original_idea : '')}`
+    const planosComNomeProprio: typeof planosComNomeProprioDeSempre = (planos, o) => planosComNomeProprioDeSempre(planos, { ...o, daPessoa: textoDaPessoa2812 })
     // KINEO-ROMANCE-ADULTO-2026-10-13 — pedido romântico (lib/cinematic/romanceGuard; só o texto do CLIENTE): mostra as duas pessoas
     // KINEO-ROMANCE-ADULTO-2026-10-13 — (character_story, nunca o faceless que apagava "man/woman"); a tag [faceless] e o apresentador pedido vencem.
     const romanceAdulto = romanceDoPedido2812(prompt, pedidoTodo2512 ?? (typeof body.original_idea === 'string' ? body.original_idea : null)) /* ADULTOS-NA-CENA-2812 — a ideia da pessoa também conta. Com `semCrianca`, ninguém pediu criança e a que um escritor inventar não entra; a pessoa pediu: as regras de antes, só com o roteiro */ // KINEO-ROMANCE-ADULTO-2026-10-13
@@ -5368,7 +5371,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       escrever: (sinal) => escritorDasPartes2812(secoesParaODescritor(colado2812.planos.map((voiceover) => ({ voiceover, pexelsQuery: '' }))), topicoDoColado2812({ pedido: pedidoTodo2512 ?? body.original_idea, roteiro: prompt, colado: colado2812 }), classicVisualPolicy, undefined, null, true, true, MODELO_DO_DESCRITOR_FORTE, undefined, sinal).then((d) => descricoesPorSecao(d, colado2812.planos.length)),
       // recusa do modelo não serve; nome e data que não estão na história saem; e, no filme sem rosto, a imagem que ainda mostraria um rosto depois da troca de sempre não serve (a troca é feita adiante, uma vez só)
       protege: async (t) => { if (looksLikeModelRefusal(t)) return null; const h = await (historiaDoColado2812 ??= contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${colado2812.planos.join(' ')}`))), r = h === null ? t : scrubInventedSetting(t, h).text, trocado = descricaoSemRosto(r, semRosto1911()); return trocado && !(semRosto1911() && rostoNaDescricao(trocado)) ? r : null },
-      nomes: async (textos) => (await nomesDeTerceiro2812(textos.map((texto) => ({ texto })), { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt, daPessoa: `${prompt}\n${pedidoTodo2512 ?? body.original_idea ?? ''}` }))?.flatMap((n, i) => (n.length ? [i] : [])) ?? null, // o texto inteiro, com o "Setting:"
+      nomes: async (textos) => (await nomesDeTerceiro2812(textos.map((texto) => ({ texto })), { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt, daPessoa: textoDaPessoa2812 }))?.flatMap((n, i) => (n.length ? [i] : [])) ?? null, // o texto inteiro, com o "Setting:"
     }) : null
     if (colado2812 && porta2812) {
       const { textos } = porta2812
@@ -8401,15 +8404,15 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // MARCA-FORA-DA-CENA-2812 (lib/cinematic/marcaForaDaCena2812.ts) — uma porta só, no fim: depois do supervisor e antes da foto, o texto inteiro de cada cena que não é o do escritor de sempre é conferido. A cena com nome de terceiro volta, só ela, ao texto de sempre
     // No roteiro colado, o texto de antes do supervisor é o que a porta dele já aprovou
     if (MARCA_FORA_DA_CENA_2812 === 'public' && ((kling4DescritorForte1911 && descricoesDasSecoesK4) || porta2812?.textos) && deSempre2812 && deSempre2812.length === scenes.length) {
-      const deSempre = deSempre2812, inicio = Date.now(), grupos = secoesDasCenas(parsedScript.segments, scenes.map((s) => s.voiceover ?? ''))
+      const deSempre = deSempre2812, inicio = Date.now()
       const partes = descricoesDasSecoesK4 ? await comPrazo2812(descricoesDasSecoesK4, 3_000) : null // o texto que vai direto ao plano de cada parte
-      const itens = [...scenes.flatMap((s, i) => (s.aiPrompt && s.aiPrompt !== deSempre[i] ? [{ cena: i, texto: s.aiPrompt, deSempre: deSempre[i] }] : [])), ...(partes ?? []).flatMap((texto, parte) => (texto ? [{ parte, texto, deSempre: deSempre[grupos?.findIndex((g) => g.includes(parte)) ?? -1] ?? '' }] : []))]
-      const nomes = await nomesDeTerceiro2812(itens, { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt, daPessoa: `${prompt}\n${pedidoTodo2512 ?? body.original_idea ?? ''}` }), esperaMs = Date.now() - inicio, voltaram: number[] = []
+      const itens = [...scenes.flatMap((s, i) => (s.aiPrompt && s.aiPrompt !== deSempre[i] ? [{ cena: i, texto: s.aiPrompt }] : [])), ...(partes ?? []).flatMap((texto, parte) => (texto ? [{ parte, texto }] : []))]
+      const nomes = await nomesDeTerceiro2812(itens, { pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt, daPessoa: textoDaPessoa2812 }), esperaMs = Date.now() - inicio, voltaram: number[] = []
       if (nomes?.some((n) => n.length)) {
         const historia2812 = await contextoDoFiltro(comVocabularioDoLugar(`${prompt} ${scenes.map((sc) => sc.voiceover ?? '').join(' ')}`))
         for (const [k, item] of itens.entries()) if (nomes[k].length) {
           if ('parte' in item) { if (partes) partes[item.parte] = semAFraseDoNome2812(item.texto, nomes[k]); continue }
-          const texto = deSempre[item.cena], forte = cenasFortes2512.indexOf(item.cena + 1); scenes[item.cena].aiPrompt = historia2812 === null ? texto : scrubInventedSetting(texto, historia2812).text; if (forte >= 0) cenasFortes2512.splice(forte, 1); voltaram.push(item.cena + 1)
+          const texto = textoSemONome2812(deSempre[item.cena], item.texto, nomes[k]), forte = cenasFortes2512.indexOf(item.cena + 1); scenes[item.cena].aiPrompt = historia2812 === null ? texto : scrubInventedSetting(texto, historia2812).text; if (forte >= 0) cenasFortes2512.splice(forte, 1); voltaram.push(item.cena + 1)
         }
       }
       void writeServerEvent({ name: MARCA_FORA_DA_CENA_2812_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: MARCA_FORA_DA_CENA_2812_VERSAO, conferidas: itens.length, cenas: nomes ? voltaram : null, espera_ms: esperaMs, dry_run: body.dry_run === true } }).catch(() => false) // só números; cenas null = não deu para conferir
