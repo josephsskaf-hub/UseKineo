@@ -1,0 +1,22 @@
+execucao 52217208429 · tipos success · montagem success
+
+## RESUMO
+total 44 · verdes 40 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-consertos-1410.mjs
+test-ready-notice-studio-review.mjs
+test-render-morto.mjs
+test-sem-porteiro-2026-09-02.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
