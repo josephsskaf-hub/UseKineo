@@ -1,0 +1,116 @@
+execucao 52224631670 · tipos success · montagem success
+
+## RESUMO
+total 139 · verdes 76 · novos 2 · vermelhos nos dois 61 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-schema-datas-1012.mjs
+test-citacoes-caixa-2311.mjs
+
+## NOS_DOIS
+test-indice-video-ia-2026-10-06.mjs
+test-citacoes-filme-2411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-paginas-que-vendem-1210.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-runway-alternative-1011.mjs
+test-tela-nova-1011.mjs
+test-citacoes-formatos-2411.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-paginas-ugc-2010.mjs
+test-topo-3-piores-0712.mjs
+test-avatar-fora-2026-09-28.mjs
+test-citacoes-lastmod-0911.mjs
+test-demo-sob-medida-1510.mjs
+test-motores-geo-2026-10-06.mjs
+test-paginas-citadas-0511.mjs
+test-vs-rivais-0311.mjs
+test-b2b-bulk-page.mjs
+test-citacoes-paginas-2311.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-llms-paginas-citadas.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-selo-citacoes-0212.mjs
+test-trafego-index-2310.mjs
+test-watch-home-1311.mjs
+test-bing-seo-1510.mjs
+test-paginas-citaveis-1011.mjs
+test-trafego-undo-2310.mjs
+test-watch-precos-1311.mjs
+test-business-84-2026-10-09.mjs
+test-citacoes-c4-0612.mjs
+test-five-improvements.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-trending-1310.mjs
+test-works-with-claude-2026-09-30.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citation-engine-source.mjs
+test-paginas-ia-0111.mts
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-frente-0411.mjs
+test-hero-conversao-6-paginas-0712.mjs
+test-paginas-ia-claras-2110.mjs
+test-preco-visivel-2026-09-02.mjs
+test-recreate-trava-1011.mjs
+test-showcase-2026-10-02.mjs
+test-trust-center.mjs
+test-bebe-que-fala-2010.mjs
+test-citacoes-client-boundary-2411.mjs
+test-google-landing-0111.mts
+test-origem-gemini-1012.mjs
+test-paginas-lote1-1210.mjs
+test-pricing-hero-faceless-0612.mjs
+test-remix-paginas-3110.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-google-porta-1711.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-bing-seo-1510.mjs
+   FAIL mutante "sitemap não carimba as páginas tocadas" passou VERDE
+
+## AUSENTES
+nenhum
+
+## test-schema-datas-1012.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: R5 /best-ai-shorts-generators sitemap lastmod matches the Brasília review instant
++ actual - expected
+
++ '2026-12-28T04:45:00.000Z'
+- '2026-12-11T02:50:00.000Z'
+           ^
+
+    at verify (file:///home/runner/work/UseKineo/UseKineo/scripts/test-schema-datas-1012.mjs:146:14)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-schema-datas-1012.mjs:164:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '2026-12-28T04:45:00.000Z',
+  expected: '2026-12-11T02:50:00.000Z',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-citacoes-caixa-2311.mjs
+e’s policy</a></span></div><div><strong style="color:#f5f5f7">Estimated:</strong> <span style="color:#d2d2d7;line-height:1.65">YouTube publishes no universal RPM. The $0.03–$0.10 per 1,000-view range on this page is planning guidance, not an official rate.</span></div><div><strong style="color:#f5f5f7">Already announced:</strong> <span style="color:#d2d2d7;line-height:1.65">New YPP entry thresholds change on February 1, 2027. The current and upcoming rules are separated below. <a href="https://support.google.com/youtube/answer/12843009?hl=en" rel="noopener noreferrer" style="color:#2997ff;text-decoration:none">Official 2027 update</a></span></div></div></section><h2 style="font-size:1.4rem;font-weight:700;margin:0 0 12px">How the Shorts payout model actually works</h2><p style="color:#d2d2d7;font-size:1rem;line-height:1.7;margin:0 0 14px">Long-form YouTube videos earn from ads placed inside the video itself — the more (and longer) the video, the more mid-roll ad slots it carries. Shorts work differently. Ads run in the Shorts feed between clips, and all of that ad money goes into a single shared pool. YouTube first sets aside a portion to cover music licensing, then divides the rest among Shorts creators based on their share of total Shorts views, and finally splits that with each creator (creators keep 45% of their allocated revenue). You are being paid a slice of a communal pool, not the ads on your specific clip.</p><p style="color:#d2d2d7;font-size:1rem;line-height:1.7;margin:0 0 32px">That structure is the entire reason Shorts pay less per view than long-form. There is no getting around it with a “trick” — the lever is volume and niche, not a hidden setting.</p><h2 style="font-size:1.4rem;font-weight:700;margin:0 0 12px">RPM vs CPM — the two numbers people confuse</h2><div style="display:grid;gap:10px;margin:0 0 20px"><section style="background:#161618;border:1px solid #2a2a2d;border-radius:14px;padding:16px 18px"><h3 style="font-size:1rem;font-weight:700;margin:0 0 8px">CPM (cost per mille)</h3><p style="color:#d2d2d7;line-height:1.55;font-size:0.95rem;margin:0">What an advertiser pays per 1,000 ad impressions, before YouTube takes its cut. It is an advertiser-side number and is always higher than what you actually receive.</p></section><section style="background:#161618;border:1px solid #2a2a2d;border-radius:14px;padding:16px 18px"><h3 style="font-size:1rem;font-weight:700;margin:0 0 8px">RPM (revenue per mille)</h3><p style="color:#d2d2d7;line-height:1.55;font-size:0.95rem;margin:0">What actually lands in your account per 1,000 video views, after the revenue split and after the many views that were never monetized. RPM is the honest number to plan with — and for Shorts it is low, typically a few cents per 1,000 views rather than the dollars long-form can earn.</p></section></div><p style="color:#86868b;font-size:0.9rem;line-height:1.6;margin:0 0 32p'... 25803 more characters,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
