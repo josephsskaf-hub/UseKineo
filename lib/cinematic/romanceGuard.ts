@@ -30,6 +30,8 @@ export type RomanceCast = 'man_woman' | 'two_men' | 'two_women'
 
 export interface RomanceAdulto {
   ativo: boolean
+  /** ADULTOS-NA-CENA-2812 — a pessoa citou filho, criança ou família no pedido. */
+  filhoPedido?: boolean
   /** Por que (telemetria e ensaio de $0). */
   motivo: string
   elenco: RomanceCast
@@ -80,24 +82,35 @@ export function decidirRomanceAdulto(pedido: string | null | undefined): Romance
   if (!HUMANO_RE.test(t) && NAO_HUMANO_RE.test(t)) return { ...INATIVO, motivo: 'romance entre bichos/objetos, sem pessoas' }
   const elenco: RomanceCast = DOIS_HOMENS_RE.test(t) ? 'two_men' : DUAS_MULHERES_RE.test(t) ? 'two_women' : 'man_woman'
   const sinal = forte ? `"${forte}"` : `"${fracos.join('", "')}"${par ? ` + "${par}"` : ''}`
-  return { ativo: true, motivo: `pedido romantico (${sinal})`, elenco, elencoFrase: ELENCO[elenco].frase, parFrase: ELENCO[elenco].par }
+  return { ativo: true, filhoPedido: FILHO_NO_PEDIDO_RE.test(dobrar(pedido ?? '')), motivo: `pedido romantico (${sinal})`, elenco, elencoFrase: ELENCO[elenco].frase, parFrase: ELENCO[elenco].par }
 }
 
 // (b) palavras de idade jovem → adulto. Ordem importa: a frase específica antes da palavra solta.
 type Troca = [RegExp, string]
 // ADULTOS-NA-CENA-2812 — a idade escrita vem antes de tudo: "a seven-year-old girl" não pode virar "a seven-year-old woman". Dezoito ou mais fica. Bebê e criança pequena também contam, e o carrinho e o berço saem com eles
 const MENOS_DE_18 = '(?<!\d)(?<!(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[-\s])(?:1[0-7]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)', ANOS = `${MENOS_DE_18}(?:\\s*[-–]\\s*|\\s+)(?:years?|yrs?|months?)(?:\\s*[-–]\\s*|\\s+)olds?`
+/** O que pode ter dez anos sem ser gente: a garrafa, a casa, o cachorro. */
+const COISA_COM_IDADE = '(?!\\s+(?:\\w+\\s+)?(?:wine|whisk(?:e?y)|rum|cheese|bottle|vintage|car|truck|van|bike|bicycle|motorcycle|scooter|boat|ship|train|house|home|cottage|building|bridge|church|castle|tree|oak|vine|plant|garden|photo|photograph|picture|painting|letter|book|diary|album|ring|watch|clock|guitar|piano|violin|record|song|restaurant|bar|café|cafe|shop|tradition|company|business|friendship|relationship|marriage|promise|dog|cat|horse|pony|puppy|kitten|bird|parrot|dress|coat|jacket|sweater|scarf|hat|table|chair|sofa|bench|lamp|phone|camera|radio)s?\\b)'
 const TROCAS_DE_IDADE: Troca[] = [
+  // o carrinho e o berço trazem o bebê com eles, mesmo sem a palavra
+  [/\s+(?:in|inside|from|on) (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|crib|cradle|bassinet|playpen|high ?chair|baby carriage|baby carrier)\b/gi, ''],
+  [/\bpushes (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|baby carriage)\b/gi, 'walks'], [/\bpushing (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|baby carriage)\b/gi, 'walking'], [/\bpush (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|baby carriage)\b/gi, 'walk'],
+  [/\bbaby bump\b/gi, 'belly'], [/\bbaby shower\b/gi, 'party'], [/\bbaby (?:stroller|carriage|carrier|crib|cot)s?\b/gi, 'bench'], [/\b(?:strollers?|prams?|pushchairs?|playpens?|bassinets?)\b/gi, 'bench'],
+  // "a boy, about eight," e "young lovers, barely fifteen,": a idade sem "years old"
+  [new RegExp(`\\b((?:boy|girl|child|kid|toddler|teen|teenager|student|lover|man|woman|one)s?|children|couple|people|men|women),\\s*(?:(?:barely|about|around|maybe|perhaps|only|just|nearly|almost|aged?)\\s+)?${MENOS_DE_18}\\s*(?=,)`, 'gi'), '$1'],
+  [/\b(?:high[- ]school|middle[- ]school|teen|teenage|childhood) (sweethearts?|lovers?|couple)\b/gi, 'longtime $1'], [/\b(?:high|middle|elementary|primary)[- ]school(?:ers| students| kids| children)\b/gi, 'adults'], [/\b(?:high|middle|elementary|primary)[- ]school(?:er| student| kid| child)\b/gi, 'adult'],
+  [/\bschool[- ](?:girl)s\b/gi, 'women'], [/\bschool[- ]girl\b/gi, 'woman in her early thirties'], [/\bschool[- ]boys\b/gi, 'men'], [/\bschool[- ]boy\b/gi, 'man in his early thirties'],
+  [/\bunder-?age\b/gi, 'adult'], [/\b(?:little ones|youths|lads and lasses|pupils|kindergart[ne]+rs)\b/gi, 'adults'], [/\b(?:kindergart[ne]+r|lad|lass)\b/gi, 'adult'],
+  [new RegExp(`\\b${ANOS}s\\b`, 'gi'), 'adults'],
   [new RegExp(`\\b(a|an|the)\\s+(?:(?:little|small|young|tiny)\\s+)?${ANOS}\\s+(?:\\w+\\s+)?(?:boy|schoolboy|son)\\b`, 'gi'), '$1 man in his early thirties'],
   [new RegExp(`\\b(a|an|the)\\s+(?:(?:little|small|young|tiny)\\s+)?${ANOS}\\s+(?:\\w+\\s+)?(?:girl|schoolgirl|daughter)\\b`, 'gi'), '$1 woman in her early thirties'],
-  [new RegExp(`\\b(a|an|the)\\s+(?:(?:little|small|young|tiny)\\s+)?${ANOS}(?:\\s+(?:child|kid|toddler|baby|infant))?\\b`, 'gi'), '$1 adult'],
+  [new RegExp(`\\b(a|an|the)\\s+(?:(?:little|small|young|tiny)\\s+)?${ANOS}(?:\\s+(?:child|kid|toddler|baby|infant))?\\b${COISA_COM_IDADE}`, 'gi'), '$1 adult'],
   [new RegExp(`,?\\s*\\b(?:aged?|age of|about|around)?\\s*${MENOS_DE_18}(?:\\s+(?:years?|yrs?|months?)\\s+(?:old|of age))\\b`, 'gi'), ''],
   [new RegExp(`,?\\s*\\baged?\\s+${MENOS_DE_18}\\b`, 'gi'), ''],
-  [new RegExp(`\\b${ANOS}\\b`, 'gi'), 'adult'],
-  [/\s+(?:in|inside|from|on) (?:a|an|the|his|her|their) (?:\w+ )?(?:stroller|pram|pushchair|crib|cradle|bassinet|playpen|high ?chair|baby carriage|baby carrier)\b/gi, ''],
+  [new RegExp(`\\b${ANOS}\\b${COISA_COM_IDADE}`, 'gi'), 'adult'],
   [/\b(a|an|the) (?:little|small|tiny|sleeping|smiling|laughing) (?:boy|girl|child|kid|baby|toddler|infant)\b/gi, '$1 adult'],
   [/\b(?:toddlers|babies|infants|newborns|preschoolers|preteens|tweens|schoolchildren|schoolkids|adolescents|youngsters)\b/gi, 'adults'],
-  [/\b(?:newborn baby|baby (?:boy|girl)|toddler|baby|infant|newborn|preschooler|preteen|pre-teen|tween|schoolchild|schoolkid|adolescent|youngster)\b(?! (?:blue|pink|grand|steps?|powder|carrots?|grand piano))/gi, 'adult'],
+  [/\b(?:newborn baby|baby (?:boy|girl)|toddler|baby|infant|newborn|preschooler|preteen|pre-teen|tween|schoolchild|schoolkid|adolescent|youngster)\b(?!['’]?s?[ -](?:breath|blue|pink|grand|steps?|powder|carrots?|doll|bottle|monitor))/gi, 'adult'],
   [/(?<![\p{L}])(?:bebês?|bebés?|neném|nenéns|recém-nascid[oa]s?|menininh[oa]s?|criancinhas?|niñit[oa]s?|bébés?|enfants?|mädchen|bambin[oaie]|ребёнок|ребенок|дети|малыш|мальчик|девочка)(?![\p{L}])/giu, 'adulto'],
 ]
 const TROCAS_ADULTO: Troca[] = [
@@ -169,10 +182,18 @@ export function negativoRomanceAdulto(negativo: string): string {
   return atual ? `${atual.replace(/[\s,]+$/, '')}, ${faltam.join(', ')}` : faltam.join(', ')
 }
 
+/** Filho, neto e sobrinho: a pessoa os citou? Então ficam. */
+const FILHO_NO_PEDIDO_RE = /(?<![a-z])(?:sons?|daughters?|grandsons?|granddaughters?|grandchild(?:ren)?|grandkids?|nieces?|nephews?|child(?:ren)?|kids?|baby|babies|family|parents?|mother|father|mom|dad|filh[oa]s?|net[oa]s?|sobrinh[oa]s?|crianca|criancas|bebe|familia|hij[oa]s?|niet[oa]s?|nin[oa]s?)(?![a-z])/
+/** ADULTOS-NA-CENA-2812 — o texto de uma cena: sem menor, e sem o filho que só o escritor pôs ali. A família que a pessoa pediu fica. Pedido sem romance: o mesmo texto. */
+export function cenaDeAdultos2812(texto: string, r: RomanceAdulto): string {
+  if (!r.ativo) return texto
+  const semFilho = r.filhoPedido ? texto : (texto || '').replace(/(?<!\b(?:grown|grown-up|adult) )\b(?:son|daughter|grandson|granddaughter|grandchild|niece|nephew)\b/gi, (m) => maiuscula(m, 'friend')).replace(/(?<!\b(?:grown|grown-up|adult) )\b(?:sons|daughters|grandsons|granddaughters|grandchildren|grandkids|nieces|nephews)\b/gi, (m) => maiuscula(m, 'friends'))
+  return adultizarTexto(semFilho)
+}
 /** ADULTOS-NA-CENA-2812 — o plano que vai ao motor: sem palavra de menor, e com o elenco de adultos, venha ele da cena, de uma parte ou da etiqueta. Idempotente. Pedido sem romance: o mesmo texto. */
 export function planoDeAdultos2812(plano: string, r: RomanceAdulto): string {
   if (!r.ativo) return plano
-  const elenco = `Cast: ${r.elencoFrase}.`, p = (plano || '').split(/(\bno children(?:,? no teen\w*)?)/i).map((x, i) => (i % 2 ? x : adultizarTexto(x))).join('') // a frase da casa pode ter sido cortada pelo tamanho: 'no children' nunca vira 'no adults'
+  const elenco = `Cast: ${r.elencoFrase}.`, p = (plano || '').split(/(\bno children(?:,? no teen\w*)?)/i).map((x, i) => (i % 2 ? x : cenaDeAdultos2812(x, r))).join('') // a frase da casa pode ter sido cortada pelo tamanho: 'no children' nunca vira 'no adults'
   if (p.includes(elenco)) return p
   const meio = /^(?:(?:Wide|Medium|Close-up|Close|Tracking|Low-angle|High-angle|Aerial)[^.]{0,30}shot\.\s*)?[^.]{2,60}film\.\s*/u.exec(p)?.[0] ?? ''
   return `${meio}${elenco} ${p.slice(meio.length)}`
