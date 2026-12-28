@@ -1,0 +1,19 @@
+execucao 52248297295 · tipos success · montagem success
+
+## RESUMO
+total 5 · verdes 4 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-regiao-paga-1011.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
