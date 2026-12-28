@@ -344,7 +344,7 @@ checa('E a escrita corre depois da resposta, com tempo de sobra', POST.includes(
 checa('E o GET é só da conta, não guarda cópia, e só manda o segredo com a temporada pronta', GET.includes('lerRascunho(db, user.id, id)') && GET.includes('private, no-store') && GET.includes("r.status === 'writing' ? { nascendo: lerNascendo(r.season) }") && GET.includes('contaDaCasaExata(user.email) ? { relato: r.report } : {}'))
 const evento = ROTA.slice(ROTA.indexOf("name: 'season_bible_written'"), ROTA.indexOf('ms: Date.now() - inicio } }),'))
 const MOD = ler('lib/safety/topicModeration.ts')
-checa('E o crivo não guarda o texto da temporada', ROTA.split('moderateTopic(').length === 2 && ROTA.includes("meta: { text: undefined, check: 'temporada_2612' }") && /text: text\.slice\(0, 500\), \.\.\.\(args\.meta/.test(MOD) && !('text' in JSON.parse(JSON.stringify({ text: 'x', ...{ text: undefined } }))))
+checa('E o crivo não guarda o texto da temporada', ROTA.split('moderateTopic(').length === 2 && ROTA.includes("meta: { text: undefined, check: 'temporada_2612' }") && /text: written\.slice\(0, 500\), \.\.\.\(args\.meta/.test(MOD) && !('text' in JSON.parse(JSON.stringify({ text: 'x', ...{ text: undefined } }))))
 checa('E para o visitante, a rota também não existe', ROTA.indexOf('status: 404') < ROTA.indexOf('status: 401'))
 checa('E o aviso de cookies tem lugar próprio aqui, e não cobre o botão', TELA.includes('<LugarDoAviso />') && ler('components/ConsentManager.tsx').includes("pathname === '/create/series'"))
 checa('E cada conta tem a sua tela', PAG.includes("key={conta?.id ?? 'visitante'}"))
