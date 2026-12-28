@@ -13,7 +13,7 @@ import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 // when initialUser is present (KineoLanding decides that), but it does its
 // own client-side fetch/realtime so the number stays live after signup,
 // purchases, or generations elsewhere in the app.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/analytics'
@@ -25,6 +25,7 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
   const menuScope = useAccountMenuScope()
   const creditsScope = useAccountCreditsScope()
   const [credits, setCredits] = useState<number | null>(null)
+  const lastBalance = useRef<number | null>(null)
   const signedInHint = actor === null ? false : undefined
 
   useEffect(() => {
@@ -59,7 +60,8 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
           // underlying Postgres column name) — this badge was always
           // falling through to 0 regardless of the real balance. TopBar's
           // CreditsBadge already reads `data.credits` correctly; matched here.
-          setCredits(typeof data.credits === 'number' ? data.credits : 0)
+          lastBalance.current = typeof data.credits === 'number' ? data.credits : null
+          setCredits(lastBalance.current)
         }
       } catch {
         if (!cancelled) setCredits(null)
@@ -88,7 +90,11 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
           { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
           (payload) => {
             const row = payload.new as { video_credits?: number }
-            if (typeof row.video_credits === 'number') setCredits(row.video_credits)
+            if (cancelled || typeof row.video_credits !== 'number' || row.video_credits === lastBalance.current) return
+            lastBalance.current = row.video_credits
+            setCredits(row.video_credits)
+            // A profile update can also come from a balance read. Only a new value invalidates the menu.
+            if (creditsScope) creditsScope.credits = undefined
           },
         )
         .subscribe()
@@ -97,7 +103,7 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
       cancelled = true
       if (channel) supabase.removeChannel(channel)
     }
-  }, [signedInHint])
+  }, [creditsScope, signedInHint])
 
   if (opensAccount && menuScope) return <AccountMenuTrigger label={t('Credits and account')} signedIn
     style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',

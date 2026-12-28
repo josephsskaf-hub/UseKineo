@@ -61,6 +61,7 @@ function mundo(opts = {}) {
       return { data: { images: [{ url: 'https://v3.fal.media/files/out.png' }] } }
     } } },
     crypto: nodeCrypto,
+    '@/lib/credits/mediaRefusal': roda(rd('lib/credits/mediaRefusal.ts')),
     '@/lib/credits/debit': { debitVideoCredits: async (_s, a) => { log.push('debit'); w.debits.push(a); return opts.noCredits ? { data: null, error: 'x' } : { data: 100, error: null } } },
     '@/lib/credits/refund': { refundRenderCredits: async (id) => { log.push('refund'); w.refunds.push(id) } },
     '@/lib/imageStore': {
@@ -222,7 +223,7 @@ const MUTANTES = [
   ['custo diferente com foto', 'custo', mut('gen', 'renderId, cost })', 'renderId, cost: withReference ? cost + 1 : cost })')],
   ['custo do Nano Banana Pro mudado', 'custo', mut('catalog', 'creditCost: 5 }', 'creditCost: 6 }')],
   ['upload sem moderação', 'uploadModerado', mut('up', 'if (!safety.ok) {', 'if (false) {')],
-  ['falha sem estorno', 'estorno', mut('gen', "    await refundRenderCredits(renderId).catch(() => {})\n    if (exhausted) await alertFalExhausted(", "    if (exhausted) await alertFalExhausted(")], // reancorado KINEO-ROSTO-QUADRO-CHAVE-2810 — a rota passou a logar o erro REAL da fal (status + detail) antes de estornar; o estorno é a linha seguinte
+  ['falha sem estorno', 'estorno', mut('gen', "    const refunded = await refundRenderCredits(renderId).catch(() => 0)\n    if (exhausted) await alertFalExhausted(", "    const refunded = 0\n    if (exhausted) await alertFalExhausted(")], // reancorado KINEO-ROSTO-QUADRO-CHAVE-2810 — a rota passou a logar o erro REAL da fal (status + detail) antes de estornar; o estorno é a linha seguinte
   ['/edit sempre', 'endpoint', mut('gen', 'withReference ? NANO_BANANA_EDIT_SLUG : model.slug', 'modelKey === \'nanobanana\' ? NANO_BANANA_EDIT_SLUG : model.slug')], // reancorado KINEO-NANO-BANANA-3-0912 — a linha ganhou o ramo do Nano Banana 3 na frente (só a casa); o ramo do Pro é este, igual
 ]
 for (const [nome, qual, src] of MUTANTES) {

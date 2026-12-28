@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { fal } from '@fal-ai/client'
 import { randomUUID } from 'crypto'
+import { mediaBalanceRefusal } from '@/lib/credits/mediaBalance'
+import { mediaRefusal } from '@/lib/credits/mediaRefusal'
 import { debitVideoCredits } from '@/lib/credits/debit'
 import { refundRenderCredits } from '@/lib/credits/refund'
 import { persistImage } from '@/lib/imageStore'
@@ -59,6 +61,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Describe the edit (3–500 characters).' }, { status: 400 })
   }
 
+  const semSaldo = await mediaBalanceRefusal(user.id, EDIT_COST) // SALDO-DA-MIDIA-2812
+  if (semSaldo) return NextResponse.json(semSaldo.body, { status: semSaldo.status })
+
   const safety = await moderateContent({ surface: 'images_edit', stage: 'input', userId: user.id, text: instruction, imageUrls: [imageUrl], meta: { model: 'kontext', source: fromFal ? 'fal' : 'own' } })
   if (!safety.ok) {
     return NextResponse.json({ error: moderationRefusalMessage(safety.reason), code: safety.reason === 'blocked' ? 'moderation' : `moderation_${safety.reason}` }, { status: moderationRefusalStatus(safety.reason) })
@@ -67,7 +72,8 @@ export async function POST(req: NextRequest) {
   const renderId = `imgedit-${randomUUID()}`
   const debit = await debitVideoCredits(supabase, { userId: user.id, renderId, cost: EDIT_COST })
   if (debit.error || debit.data === null) {
-    return NextResponse.json({ error: 'Not enough credits.', code: 'credits' }, { status: 402 })
+    const refusal = mediaRefusal(debit.error)
+    return NextResponse.json(refusal.body, { status: refusal.status })
   }
 
   try {
@@ -87,7 +93,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: stored.url, id: stored.id })
   } catch (e) {
     console.error('[images] edit failed — refunding:', e instanceof Error ? e.message : String(e))
-    await refundRenderCredits(renderId).catch(() => {})
-    return NextResponse.json({ error: 'Edit failed. Your credits were refunded — try again.' }, { status: 502 })
+    const refunded = await refundRenderCredits(renderId).catch(() => 0)
+    return NextResponse.json({ error: refunded > 0 ? 'Edit failed. Your credits were refunded — try again.' : 'That did not work. Please try again.' }, { status: 502 })
   }
 }

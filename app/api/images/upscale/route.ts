@@ -6,6 +6,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { fal } from '@fal-ai/client'
 import { randomUUID } from 'crypto'
+import { mediaBalanceRefusal } from '@/lib/credits/mediaBalance'
+import { mediaRefusal } from '@/lib/credits/mediaRefusal'
 import { debitVideoCredits } from '@/lib/credits/debit'
 import { refundRenderCredits } from '@/lib/credits/refund'
 import { persistUpscale } from '@/lib/imageStore'
@@ -53,6 +55,9 @@ export async function POST(req: NextRequest) {
   }
   const imageId = typeof body.id === 'string' ? body.id : null
 
+  const semSaldo = await mediaBalanceRefusal(user.id, 1) // SALDO-DA-MIDIA-2812
+  if (semSaldo) return NextResponse.json(semSaldo.body, { status: semSaldo.status })
+
   const safety = await moderateContent({ surface: 'images_upscale', stage: 'input', userId: user.id, text: null, imageUrls: [imageUrl], meta: { model: 'esrgan', source: fromFal ? 'fal' : 'own', image_id: imageId } })
   if (!safety.ok) {
     return NextResponse.json({ error: moderationRefusalMessage(safety.reason), code: safety.reason === 'blocked' ? 'moderation' : `moderation_${safety.reason}` }, { status: moderationRefusalStatus(safety.reason) })
@@ -61,7 +66,8 @@ export async function POST(req: NextRequest) {
   const renderId = `upscale-${randomUUID()}`
   const debit = await debitVideoCredits(supabase, { userId: user.id, renderId, cost: 1 })
   if (debit.error || debit.data === null) {
-    return NextResponse.json({ error: 'Not enough credits.', code: 'credits' }, { status: 402 })
+    const refusal = mediaRefusal(debit.error)
+    return NextResponse.json(refusal.body, { status: refusal.status })
   }
 
   try {
@@ -84,9 +90,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: finalUrl })
   } catch (e) {
     console.error('[images] upscale failed — refunding:', e instanceof Error ? e.message : String(e))
-    await refundRenderCredits(renderId).catch(() => {})
+    const refunded = await refundRenderCredits(renderId).catch(() => 0)
     return NextResponse.json(
-      { error: 'Upscale failed. Your credit was refunded — try again.' },
+      { error: refunded > 0 ? 'Upscale failed. Your credit was refunded — try again.' : 'That did not work. Please try again.' },
       { status: 502 },
     )
   }

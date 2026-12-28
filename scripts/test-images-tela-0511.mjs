@@ -139,15 +139,31 @@ function problemas() {
           '',
         ].join('\n'))
     }
+    // The guest marker and the credit response are independent of the form layout.
+    if (expected) expected = expected
+      .replace('        window.location.assign(signup)', [
+        "        const ref = editorBackRef(signup,'image')", '        if (ref) {', '          try {',
+        "            sessionStorage.setItem('kineo:image:guest-return:'+ref,String(Date.now()))",
+        "            tagGuestEditor('image',ref)", '          } catch { /* Signup can still restore from IndexedDB. */ }', '        }', '$&',
+      ].join('\n'))
+      .replace(/^    setError\(null\)$/gm, '    setNeedsCredits(false)\n$&')
+      .replace('    if (!item || item.upscaling || item.upscaled) return', '$&\n    setNeedsCredits(false)\n    setError(null)')
+      .replace('      if (!res.ok || !data?.url) throw', "      setNeedsCredits(res.status === 402 && data?.code === 'credits')\n$&")
+      .replace(/throw new Error\(data\?\.error \?\? ('(?:Generation|Edit|Upscale) failed\.')\)/g, 'throw new Error(ui(data?.error ?? $1))')
+      .replace(/      \{ const m = e instanceof Error \? e.message : ('[^']+'); setError\(m\); if \(\/not enough credits\/i.test\(m\)\) openCreditsWall\(\) \}/, '      setError(e instanceof Error ? e.message : $1)')
+      .replace('      void refreshPlan()\n', '')
+      .replace(/^      set(Edit)?Busy\(false\)$/gm, "$&\n      window.dispatchEvent(new Event('creditsChanged'))")
+      .replace('      setItems((xs) => xs.map((x, i) => (i === idx ? { ...x, upscaling: false } : x)))', "$&\n    } finally {\n      window.dispatchEvent(new Event('creditsChanged'))")
     return !expected || expected !== body(fonte, name)
   })) p.push('F1 a lógica de gerar, baixar, editar ou ampliar mudou')
   if (!fonte.includes("useState<ImgModelKey>('dev')")) p.push('F2 o motor padrão mudou')
   if (!fonte.includes("useState<ImgSize>('portrait_16_9')")) p.push('F3 o formato padrão mudou')
-  if (!fonte.includes('unitCost={unitCost}') || !fonte.includes('<TopupOuRecargaModal surface="images_402"') /* KINEO-RECARGA-TELAS-1211 */) p.push('F4 a parede de crédito sumiu')
+  if (!fonte.includes('unitCost={unitCost}') || !fonte.includes('<BuyCreditsLink surface="images_402"') /* KINEO-RECARGA-TELAS-1211 */) p.push('F4 a parede de crédito sumiu')
 
   // G) nada de efeito novo (04/11: um laço de render congelou outra tela sem nenhum teste pegar)
   const ef = efeitos(fonte)
-  const efBase = efeitos(visitorImage)
+  const efBase = efeitos(visitorImage).map(d => d === '[restoring]' ? '[restoring, visitor, publicEditor]' : d)
+  efBase.push('[items, editTxt]')
   if (ef.some((d) => d === null)) p.push('G1 efeito sem lista de dependências')
   if (JSON.stringify(ef) !== JSON.stringify(efBase)) p.push(`G2 os efeitos mudaram: ${ef.length} contra ${efBase.length} da base`)
   return p
