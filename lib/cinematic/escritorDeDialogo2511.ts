@@ -6,6 +6,7 @@
 // segue com o escritor de hoje (filme narrado). Sem exemplo no pedido (regra de 11/11). voice_mode ausente ou 'narrator' = nada disto roda.
 // O servidor do filme (o adaptador do Gemini e o compose, autor 3bbf48a0) lê estas linhas; o formato de cada seção mora numa função só
 // (secaoDoDialogo2511), para acompanhar o parser dele.
+import { aparenciaDaDupla2812, direcaoDaDupla2812 } from '@/lib/cinematic/duplaDesenho2812'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { PALAVRAS_MAX_DO_TRECHO_2412, SECOES_DO_FILME_30_2412, corteDaFalaLonga2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
@@ -16,7 +17,7 @@ import { PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, PALAVRAS_MAX_NO_FILME_FALADO
 import { aniversarioDeMenor2512, DISTANCIA_2512, idadePresaAPessoa2512, idadeDeOutraEscrita2512, escritaEstranha2512 } from '@/lib/cinematic/idadePresa2512'
 import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, idadePorOutroCaminho2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { dizFilhote2412, NAO_HUMANO_2511, naoHumano2412, bichoComOficio2412, citaNaoHumano2412, filhoteNaIdeia2412, desenhoFamoso2412, soaDeCrianca2412, adjetivosDaIdeia2412, apostoDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
-import { CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, desenhoEmIngles2512, ditoDeQuemFala2512, ehBicho2512, formaDeGente2512, nucleoDeGente2512, recusaDeQuemFala2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
+import { semTamanhoDeBicho2812, CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, desenhoEmIngles2512, ditoDeQuemFala2512, ehBicho2512, formaDeGente2512, nucleoDeGente2512, recusaDeQuemFala2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { semNomeFamosoInventado2512 } from '@/lib/cinematic/quadroFalado2512' // KINEO-QUADRO-FALADO-2512
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511' // v8c: a duração de cada plano pela fala e o teto do leitor (3 por segundo)
@@ -262,7 +263,7 @@ export function travaDeUmPersonagem2412(ideia: string): 'figura' | null {
 }
 /** Lê os falantes do cliente ({ role, name }) contra a ideia e devolve o JSON no formato do conferidor de sempre (o rótulo de cada falante é o nome da
  *  ideia ou o papel com maiúscula), mais os rótulos que vieram de papel (o conferidor não os trata como título). Qualquer falante fora = { motivo }. */
-export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = naoHumanoFala2412(), bicho = false, permiteDupla = false): { raw: string; papeis: string[]; apostos: Array<{ rotulo: string; aposto: string }> } | { motivo: MotivoDoCliente2511; falante?: string } {
+export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = naoHumanoFala2412(), bicho = false, permiteDupla = false): { raw: string; historia?: string; papeis: string[]; apostos: Array<{ rotulo: string; aposto: string }> } | { motivo: MotivoDoCliente2511; falante?: string } {
   let o: unknown
   try { o = JSON.parse(raw) } catch { return { motivo: 'json' } }
   const r = o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : null
@@ -271,7 +272,7 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
   if (bicho && r.speakers.length === 0) return { motivo: 'sem_adulto' } // KINEO-BICHO-FALA-2412: ninguém na ideia pode falar
   const dupla = bicho && permiteDupla && r.speakers.length === 2
   if (bicho && r.speakers.length > 1 && !dupla) return { motivo: 'muitos' }
-  if (dupla && (menorNaIdeiaDoCliente2412(ideia) || dizFilhote2412(ideia) || escritaNaoLatina2511(ideia))) return { motivo: 'menor' }
+  if (dupla && (menorNaIdeiaDoCliente2412(ideia) || dizFilhote2412(semTamanhoDeBicho2812(ideia)) || escritaNaoLatina2511(ideia))) return { motivo: 'menor' }
   const travado = bicho ? travaDeUmPersonagem2412(ideia) : null // KINEO-BICHO-FALA-2412: a trava vale também aqui, não só antes da chamada
   if (travado) return { motivo: travado }
   if (!naoHumano && !bicho && r.speakers.length === 0) return { motivo: 'nao_humano' } // KINEO-DIALOGO-VIRA-FALA-2412: ninguém na ideia pode falar neste filme
@@ -284,9 +285,22 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     if (recusado2512 && !filhote2512) return { motivo: recusado2512 }
     let papel = semArtigo(limpa(x.role, 41)).toLowerCase(), nome = limpa(x.name, NOME_MAX + 1)
     if (dupla) {
-      const ficha = [x.role, x.name, x.look].join(' ')
-      if (Number(x.age) < 18 || dizFilhote2412(ficha) || textoDizMenor2511(ficha) || escritaNaoLatina2511(ficha)) return { motivo: 'menor' }
-      if (figuraNoDialogo2511(ficha) || desenhoFamoso2412(ficha)) return { motivo: 'figura' }
+      const original = [x.role, x.name, x.look].join(' ')
+      const nucleo = nucleoDoPapel2511(papel)
+      const objeto = naoHumano2412(nucleo) && !formaDeGente2512(nucleo)
+      const look = objeto ? String(x.look ?? '').replace(/\b(?:tiny|little|small) (?=(?:[\p{L}-]+ ){0,3}(?:fur|body|feathers|wings|shell|paws|ears|tail|beak|eyes|frame|dial)\b)/giu, '') : x.look
+      const ficha = semTamanhoDeBicho2812([x.role, x.name, look].join(' '))
+      if (Number(x.age) < 18 || dizFilhote2412(ficha) || textoDizMenor2511(original) || escritaNaoLatina2511(original)) return { motivo: 'menor' }
+      if (figuraNoDialogo2511(original) || desenhoFamoso2412(original)) return { motivo: 'figura' }
+      if (objeto && /\s(?:in|with|wearing)\s/i.test(papel) && achaPapel(ideia, papel)) {
+        mapa.set(papel, nome || nucleo)
+        papel = nucleo.toLowerCase()
+      }
+      const titulo = /^(Mrs|Mr|Ms|Dr)\.?\s+(\p{Lu}[\p{L}'’-]*)$/u.exec(nome)
+      if (titulo && naoHumano2412(nucleoDoPapel2511(papel)) && temNomeExato(ideia, titulo[1] + '. ' + titulo[2])) {
+        mapa.set(nome.toLowerCase(), titulo[2])
+        nome = titulo[2]
+      }
     }
     // volta 6 (2º ensaio da CEO: o d3 veio com a categoria do pedido no role e "cactus" no name): papel fora da ideia e o nome sendo um substantivo comum
     // da ideia (escrito em caixa baixa nela) = o nome vira o papel. As mesmas réguas valem depois.
@@ -314,8 +328,9 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     rotulos.push(rotulo)
     if (bicho && quem === 'nao_humano') { // KINEO-BICHO-FALA-2412: a aparência de quem não é gente, com o que a ideia diz dele
       const trecho = trechoDoFalante2511(ideia, papelLido) ?? papel, visto = lerAparencia2412({ ...x, look: String(x.look ?? '').replace(/(?<![\p{L}])(?:little|small|tiny)\s+/giu, '') }, trecho)
-      if (dupla && filhoteNaIdeia2412(ideia, trecho, papelLido)) return { motivo: 'menor' }
-      apostos.push({ rotulo, aposto: apostoDoBicho2412(rotulo, papel, { ...visto, adjetivos: adjetivosDaIdeia2412(ideia, trecho, papel), filhote: filhoteNaIdeia2412(ideia, trecho, papelLido) /* KINEO-QUEM-FALA-2512 */ }) })
+      const filhote = dupla ? filhoteNaIdeia2412(semTamanhoDeBicho2812(ideia), semTamanhoDeBicho2812(trecho), semTamanhoDeBicho2812(papelLido)) : filhoteNaIdeia2412(ideia, trecho, papelLido)
+      if (dupla && filhote) return { motivo: 'menor' }
+      apostos.push({ rotulo, aposto: apostoDoBicho2412(rotulo, papel, { ...visto, adjetivos: adjetivosDaIdeia2412(ideia, trecho, papel), filhote }) })
     }
     if (quem === 'adulto') { // KINEO-DIALOGO-VIRA-FALA-2412: a ficha de quem fala precisa da idade escrita; o papel já provou o adulto na ideia
       const visto: Aparencia2412 = lerAparencia2412(x, trechoDoFalante2511(ideia, papel) ?? papel)
@@ -329,11 +344,12 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     const y = sh && typeof sh === 'object' && !Array.isArray(sh) ? (sh as Record<string, unknown>) : null
     if (!y || !Array.isArray(y.lines)) return sh
     const cue = semNome.reduce((c, [n, p]) => c.replace(new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu'), p), typeof y.cue === 'string' ? y.cue : '')
-    return { ...y, cue, lines: y.lines.map((l) => {
+    const marca = dupla && /^(?:smiling|nodding)[.!]?$/i.test(cue.trim()) ? 'Character ' + cue.trim() : cue
+    return { ...y, cue: marca, lines: y.lines.map((l) => {
       const z = l && typeof l === 'object' && !Array.isArray(l) ? (l as Record<string, unknown>) : null
       return z ? { ...z, speaker: mapa.get(semArtigo(limpa(z.speaker, 60)).toLowerCase()) ?? z.speaker } : l }) }
   })
-  return { raw: JSON.stringify({ speakers: rotulos, shots }), papeis, apostos }
+  return { raw: JSON.stringify({ speakers: rotulos, shots }), papeis, apostos, ...(dupla ? { historia: aparenciaDaDupla2812(ideia, apostos) } : {}) }
 }
 /** O pedido só muda se a ideia apresenta mais de um personagem. Nomes e acessórios do mesmo papel não somam. */
 export function ideiaComDupla2812(ideia: string): boolean {
@@ -379,8 +395,10 @@ export function pedidoDeUmPersonagem2412(ideia: string, segundos: number, plano:
   const dupla = permiteDupla && segundos === 15 && !plano && ideiaComDupla2812(ideia)
   const sistema = (dupla ?
     `You write a ${segundos}-second vertical cartoon in English. Keep the story and all intended speakers, even if ineligible. Never replace or drop one. No narration. ` +
-    `Use one or two on-camera speakers. List each separately, including any extra speakers so the film can be refused. Only original adult characters may speak. ` +
-    `Give each a distinct look and a distinct label from the idea. Every listed speaker speaks at least once. Exactly ONE speaker per shot, in view. The other may listen with mouth closed. `
+    `Use both on-camera speakers when the idea describes a pair. List each separately, including any extra speakers so the film can be refused. Only original adult characters may speak. ` +
+    `Give each a distinct look and a distinct label from the idea. Every listed speaker speaks at least once. Exactly ONE speaker per shot, in view. The other may listen with mouth closed. ` +
+    `Bind each name to its own species, body color and clothing. Never copy clothing or its color onto a body or another character. Use the species noun alone as role and omit honorifics from the name. Tiny, small and little describe physical size for animals and objects, never infer youth from size. ` +
+    `Follow the actions in the idea in order, one visible story action per cue, keeping its place and animation style. Smiling, nodding or looking thoughtful alone are not actions. `
     : `You write a ${segundos}-second vertical short film in which ONE character speaks on camera. No narrator speaks and no voice comes from off screen. ` +
     `Tell the story of the idea below: keep its characters, its place and what happens in it. ` +
     `Exactly one character speaks in the whole film: the one the idea is about. It is an animal, a creature, a machine, a plant or an object of the idea, or an adult human whose job or family role the idea states. ` +
@@ -618,11 +636,11 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   const limites = plano ? plano.limites : regua === 'cliente' ? LIMITES_DO_CLIENTE_2511 : LIMITES_DA_CASA_2511 // v8c
   /** Uma resposta do modelo pela régua inteira: o falante do cliente, o conferidor, e famoso e menor no roteiro que saiu. */
   const ler = (raw: string): { script: string; dialogo: Dialogo2511; marcas: number } | { motivo: RelatoDoDialogo2511['motivo']; falante?: string } => {
-    let bruto = raw, papeis: string[] = [], apostos: Array<{ rotulo: string; aposto: string }> = []
+    let bruto = raw, historia: string | undefined, papeis: string[] = [], apostos: Array<{ rotulo: string; aposto: string }> = []
     if (regua === 'cliente') { // volta 5: cada falante com papel da ideia, nome só da ideia, adulto provado ou não humano
       const f = falantesDoCliente2511(raw, args.ideia, undefined, bicho, dupla)
       if ('motivo' in f) return { motivo: f.motivo, falante: f.falante }
-      bruto = f.raw; papeis = f.papeis; apostos = f.apostos
+      bruto = f.raw; papeis = f.papeis; apostos = f.apostos; historia = f.historia
       if (dupla && apostos.length === 2) manterDois = true
       if (manterDois && apostos.length !== 2) return { motivo: 'falantes' }
       // KINEO-BICHO-FALA-2412: quem fala não pode soar criança; antes do tamanho, para a 2ª chamada nunca "consertar" isto
@@ -632,6 +650,14 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     if ('motivo' in c) return { motivo: c.motivo }
     if (manterDois && (c.dialogo.secoes.some((s) => new Set(s.falas.map((l) => l.nome)).size !== 1)
       || new Set(c.dialogo.secoes.map((s) => s.falas[0].nome)).size !== 2)) return { motivo: 'falas_na_secao' }
+    if (historia && manterDois) {
+      const cru = roteiroDoDialogo2511(c.dialogo)
+      if (dizFilhote2412(semTamanhoDeBicho2812(cru)) || menorNoDialogo2511('', cru) || escritaNaoLatina2511(cru) || emojiDeCrianca2412(cru) || idadePresaNaIdeia2512(cru)) return { motivo: 'menor' }
+      if (figuraNoDialogo2511(args.ideia, cru) || desenhoFamoso2412(cru) || conhecidoNoDesenho2412(semAsFalas2412(cru, c.dialogo.falantes)) || marcaNoFalante2412(cru, c.dialogo.falantes)) return { motivo: 'figura' }
+      const cenas = direcaoDaDupla2812(historia, apostos, c.dialogo.secoes)
+      if (!cenas) return { motivo: 'cue' }
+      c.dialogo.secoes.forEach((s, i) => { s.cue = cenas[i] })
+    }
     if (apostos.length) { const cues = cuesComAparencia2412(c.dialogo.secoes.map((s) => s.cue), apostos); c.dialogo.secoes.forEach((s, i) => { s.cue = cues[i] }) } // KINEO-DIALOGO-VIRA-FALA-2412: idade e aparência na 1ª marca de cada um
     if (regua === 'cliente' && c.dialogo.falantes.length > 1 && menorNoDialogo2511('', args.ideia)) return { motivo: 'menor' } // o filme de duas pessoas lê a ideia crua: melhor contar agora
     if (regua === 'casa') c.dialogo = semNomeFamosoInventado2512(c.dialogo, args.ideia) // KINEO-QUADRO-FALADO-2512: o do cliente só usa nome da ideia
@@ -639,7 +665,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     // volta 6: o rótulo que veio do PAPEL volta à caixa baixa da ideia antes da régua de figura ("Pirate Captain" com maiúscula a régua lê como nome)
     if (figuraNoDialogo2511(args.ideia, papeis.reduce((s, p) => s.split(p).join(p.toLowerCase()), script))) return { motivo: 'figura' } // T1: o nome que ele escolheu ou o que a fala cita
     if (bicho && (desenhoFamoso2412(`${args.ideia}\n${script}`) || conhecidoNoDesenho2412(`${args.ideia}\n${semAsFalas2412(script, c.dialogo.falantes)}`) || marcaNoFalante2412(script, c.dialogo.falantes))) return { motivo: 'figura' } // KINEO-BICHO-FALA-2412: o nome que o modelo deu
-    if (manterDois && (dizFilhote2412(script) || escritaNaoLatina2511(script) || emojiDeCrianca2412(script))) return { motivo: 'menor' }
+    if (manterDois && (dizFilhote2412(semTamanhoDeBicho2812(script)) || escritaNaoLatina2511(script) || emojiDeCrianca2412(script))) return { motivo: 'menor' }
     if (menorNoDialogo2511(regua === 'cliente' ? '' : args.ideia, bicho && !manterDois && !apostos.some((a) => /\d-year-old/.test(a.aposto)) ? semFilhote2512(script) : script)) return { motivo: 'menor' } // T2: o roteiro que saiu diz menor
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }

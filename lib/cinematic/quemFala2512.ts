@@ -42,6 +42,18 @@ export const semFilhote2512 = (texto: string, por = ''): string => texto.replace
   }
   return m
 })
+/** Só para a lista de filhotes da dupla. Idades, nomes e as demais travas continuam lendo o original. */
+export function semTamanhoDeBicho2812(texto: string): string {
+  return texto.replace(/(?<![\p{L}])(?:tiny|little|small)[\s-]+(?=((?:[\p{L}'’-]+\s+){0,5}[\p{L}'’-]+))/giu, (m, frente: string) => {
+    const ws = frente.split(/\s+/)
+    for (const [i, w] of ws.entries()) {
+      if (formaDeGente2512(w) || nucleoDeGente2512(w)) break
+      if (naoHumano2412(w)) return nucleoDeGente2512(ws[i + 1] ?? '') ? m : ''
+      if (PARA_AQUI.test(w)) break
+    }
+    return m
+  })
+}
 /** O que a ideia diz de quem fala, quando é GENTE: a frase do papel até ele ("A boy who works as a baker", "A 12-year-old working as a chef"), o que vem colado depois ("a dog trainer at age 15",
  *  "a baker in fifth grade", "a baker who is a teenager") e a frase com pronome ("He is only twelve"). Criança que só recebe a ação ("tells a story to a boy") fica fora. O público do
  *  vídeo ("for children aged 3 to 5", "a kids' cartoon") não é personagem. */

@@ -134,7 +134,7 @@ function r3(v: number): number {
 }
 
 /** LCS por programação dinâmica sobre os sufixos; devolve os pares (índice no roteiro, índice no Whisper). */
-function maiorSequenciaComum(a: string[], b: string[]): Array<[number, number]> {
+export function maiorSequenciaComum(a: string[], b: string[]): Array<[number, number]> {
   const n = a.length
   const m = b.length
   const largura = m + 1
