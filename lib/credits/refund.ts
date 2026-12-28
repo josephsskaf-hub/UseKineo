@@ -773,7 +773,7 @@ async function varrerPedidosAdsV2(): Promise<Omit<AdsV2SweepResult, 'semPedido'>
 //     depois do débito (rota síncrona de 60 s: a falha comum já estorna na hora;
 //     aqui só sobra a requisição que morreu no meio);
 //   enhance-/enhance4k-    → videos.enhanced_url do vídeo da chave, ou o vídeo
-//     pronto no fornecedor à espera de a pessoa abrir a Library (LIMITES-2812).
+//     pronto no fornecedor, que lib/enhance/deliver.ts entrega na Library (LIMITES-2812).
 // upscale-/voice-clone-/scene-gen- não gravam prova por débito: ficam só com o
 // estorno da própria rota (que existe em todos os caminhos de falha).
 // Todo estorno daqui grava `credits_refunded` com o motivo — rastro por pessoa.
@@ -912,7 +912,7 @@ export async function sweepAbandonedEnhanceDebits(): Promise<{
     const decision = enhanceRefundDecision(video && video.user_id === d.user_id ? video : null)
     if (decision === 'delivered') { result.delivered += 1; continue }
     if (decision === 'no_video_row') { result.noVideoRow += 1; continue }
-    // LIMITES-2812 — o pedido na linha do vídeo decide. Sendo preparado agora, ou pronto no fornecedor (a pessoa o recebe ao abrir a Library), segue
+    // LIMITES-2812 — o pedido na linha do vídeo decide. Sendo preparado agora, ou pronto no fornecedor (deliverFinishedEnhances o entrega), segue
     // cobrado. Sem resposta do fornecedor, a próxima rodada pergunta de novo. O que é devolvido sai da linha: o próximo clique começa e cobra do zero.
     const mark = video?.enhance_request_id ?? null
     if (mark) {

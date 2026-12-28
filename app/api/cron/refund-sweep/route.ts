@@ -61,6 +61,7 @@
 // :50 post-nudge, :55 trial-downgrade, :00 autopilot).
 import { NextRequest, NextResponse } from 'next/server'
 import { sweepAbandonedAdsV2Debits, sweepAbandonedAvatarDebits, sweepAbandonedCinematicDebits, sweepAbandonedEnhanceDebits, sweepAbandonedMediaDebits, sweepStuckRenderDebits } from '@/lib/credits/refund'
+import { deliverFinishedEnhances } from '@/lib/enhance/deliver'
 import { sweepPublishedAnimateJobs, sweepStaleAnimateClaims } from '@/lib/animate/service'
 import { sweepClipJobs } from '@/lib/clips/clipServer'
 import { conferirGuiasComPrazo, guiasAdmin } from '@/lib/recreate/guias' // KINEO-GUIA-PRIVADO-2-1411
@@ -198,6 +199,14 @@ export async function GET(req: NextRequest) {
     const msg = e instanceof Error ? e.message : String(e)
     errors.push(`abandoned_media: ${msg}`)
     console.error('[cron/refund-sweep] abandoned-media sweep failed:', msg)
+  }
+  // LIMITES-2812 — primeiro entrega o HD que ficou pronto com a aba fechada; depois devolve o que não tem vídeo.
+  try {
+    await deliverFinishedEnhances()
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    errors.push(`enhance_delivery: ${msg}`)
+    console.error('[cron/refund-sweep] enhance delivery failed:', msg)
   }
   const enhance = { scanned: 0, delivered: 0, noVideoRow: 0, refunded: 0, creditsReturned: 0 }
   try {

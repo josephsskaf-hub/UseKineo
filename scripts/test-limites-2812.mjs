@@ -40,7 +40,7 @@ function banco(semente) {
     const api = {
       select: (_c, o) => { if (o?.head) q.conta = true; return api },
       insert: (d) => { q.op = 'insert'; q.dado = d; return api }, update: (d) => { q.op = 'update'; q.dado = d; return api }, delete: () => { q.op = 'delete'; return api },
-      eq: (k, v) => põe((r) => ler(r, k) != null && String(ler(r, k)) === String(v)), is: (k, v) => põe((r) => (ler(r, k) ?? null) === v),
+      eq: (k, v) => põe((r) => ler(r, k) != null && String(ler(r, k)) === String(v)), is: (k, v) => põe((r) => (ler(r, k) ?? null) === v), not: (k, _op, v) => põe((r) => (ler(r, k) ?? null) !== v),
       in: (k, v) => põe((r) => v.includes(ler(r, k))), like: (k, p) => { const re = parece(p); return põe((r) => re.test(String(ler(r, k) ?? ''))) },
       gte: (k, v) => põe((r) => ler(r, k) >= v), gt: (k, v) => põe((r) => ler(r, k) > v), lt: (k, v) => põe((r) => ler(r, k) < v),
       order: () => api, limit: () => api, maybeSingle: () => { q.um = true; return api }, single: () => { q.um = true; return api },
@@ -83,7 +83,7 @@ function mundo({ saldo = 100, quem = EU, estrago = {}, ...semente } = {}) {
   }
   const load = createOfflineLoader({
     env: { NEXT_PUBLIC_SUPABASE_URL: 'https://x.test', SUPABASE_SERVICE_ROLE_KEY: 'offline', FAL_KEY: 'offline', OPENAI_API_KEY: 'offline' },
-    globals: { console: { log() {}, warn() {}, error: (...a) => w.avisos.push(a.join(' ')) }, setTimeout: espera, AbortSignal: { timeout: () => undefined }, fetch: async () => ({ ok: false, status: w.arquivo?.shift() ?? 503 }) },
+    globals: { console: { log() {}, warn() {}, error: (...a) => w.avisos.push(a.join(' ')) }, setTimeout: espera, AbortSignal: { timeout: () => undefined }, fetch: async () => { const a = w.arquivo?.shift() ?? 503, ok = typeof a === 'object'; return { ok, status: ok ? 200 : a, headers: { get: () => (ok ? String(a.bytes) : null) }, arrayBuffer: async () => new ArrayBuffer(8) } } },
     source: (arquivo, texto) => {
       if (!estrago[arquivo]) return texto
       const [de, para] = estrago[arquivo]
@@ -121,6 +121,7 @@ function mundo({ saldo = 100, quem = EU, estrago = {}, ...semente } = {}) {
   w.get = (caminho, busca) => rota(caminho).GET({ nextUrl: { searchParams: new URLSearchParams(busca) } })
   w.hd = (videoId, quality) => w.post('enhance', { videoId, quality })
   w.varre = () => load('lib/credits/refund.ts').sweepAbandonedEnhanceDebits()
+  w.entrega = () => load('lib/enhance/deliver.ts').deliverFinishedEnhances()
   w.saldo = () => w.bd.t.profiles[0].video_credits
   w.video = (id = V1) => w.bd.t.videos.find((v) => v.id === id)
   w.abertos = () => w.bd.t.credit_debits.filter((d) => !d.refunded_at).map((d) => `${d.render_id}:${d.amount}`)
@@ -189,6 +190,20 @@ const provas = {
       assert.equal((await w.varre()).refunded, 0)
     }
   },
+  async entregaComAbaFechada(estrago) {
+    const caso = (marca, mais = {}) => mundo({ saldo: 0, videos: [filme(V1, { enhance_request_id: marca })], credit_debits: [cobranca(`enhance-${V1}`, 10)], estrago, ...mais })
+    const pronto = caso('req-9'); pronto.estado['req-9'] = 'COMPLETED'; pronto.arquivo = [{ bytes: 9e6 }]
+    assert.deepEqual({ ...(await pronto.entrega()) }, { asked: 1, delivered: 1, released: 0 }); assert.equal(pronto.video().enhanced_url, 'https://x.test/hd.mp4', 'a cópia é do nosso bucket')
+    assert.ok(pronto.video().enhanced_at); assert.equal(pronto.video().enhance_request_id, null); assert.equal((await pronto.varre()).delivered, 1); assert.equal(pronto.saldo(), 0, 'entregue, segue cobrado')
+    const grande = caso('req-9'); grande.estado['req-9'] = 'COMPLETED'; grande.arquivo = [{ bytes: 2e8 }]; await grande.entrega(); assert.equal(grande.video().enhanced_url, 'https://fal.media/hd.mp4', 'grande demais para a memória fica no fornecedor')
+    const lento = caso('req-9'); lento.estado['req-9'] = 'COMPLETED'; assert.equal((await lento.entrega()).delivered, 0); assert.equal(lento.video().enhance_request_id, 'req-9'); assert.equal((await lento.varre()).pending, 1, 'o arquivo não veio agora: a próxima rodada tenta')
+    const volta = caso('req-9'); volta.estado['req-9'] = 'COMPLETED'; volta.arquivo = [404, { bytes: 9e6 }]; assert.equal((await volta.entrega()).delivered, 1, 'uma falta só não encerra o pedido')
+    const sumiu = caso('req-9'); sumiu.estado['req-9'] = 'COMPLETED'; sumiu.arquivo = [404, 404]; assert.equal((await sumiu.entrega()).released, 1); assert.equal((await sumiu.varre()).creditsReturned, 10); assert.equal(sumiu.saldo(), 10, 'sem arquivo, o crédito volta')
+    const preparo = caso(`hold:${Date.now()}:x`); assert.equal((await preparo.entrega()).asked, 0, 'o pedido em preparo é da rota')
+    const falhou = caso('req-9'); falhou.estado['req-9'] = SEM_VIDEO(); await falhou.entrega(); assert.equal(falhou.video().enhance_request_id, 'req-9', 'com cobrança aberta, quem solta é a varredura'); assert.equal((await falhou.varre()).refunded, 1); assert.equal(falhou.video().enhance_request_id, null)
+    const incluido = caso('req-9', { credit_debits: [] }); incluido.estado['req-9'] = SEM_VIDEO(); assert.equal((await incluido.entrega()).released, 1); assert.equal(incluido.saldo(), 0)
+    const juntos = caso('req-9'); juntos.estado['req-9'] = 'COMPLETED'; juntos.arquivo = [{ bytes: 9e6 }, { bytes: 9e6 }]; await Promise.all([juntos.entrega(), juntos.get('enhance', { videoId: V1 })]); assert.equal(juntos.video().enhanced_url, 'https://x.test/hd.mp4'); assert.equal(juntos.saldo(), 0)
+  },
   async previaTamanho(estrago) {
     const w = mundo({ estrago }), pede = (prompt, mais) => w.post('generate-avatar', { prompt, dryRun: true, ...mais })
     for (const [texto, mais] of [['a'.repeat(1501), { scriptMode: 'verbatim' }], ['a'.repeat(5001), {}]]) { const r = await pede(texto, mais); assert.equal(r.status, 400); assert.match(r.body.error, /under [\d,]+ characters/) }
@@ -239,7 +254,7 @@ async function teto(estrago, { evento, cabem, gasto, pede, certo = 200, diz }) {
 }
 
 // ── Um estrago por regra: [regra, prova que precisa reprovar, arquivo, trecho, troca] ──────────────────────────────────────────────────────
-const HD = 'app/api/enhance/route.ts', REF = 'lib/credits/refund.ts', AV = 'app/api/generate-avatar/route.ts', GES = 'app/api/gesture-clip-status/route.ts', CAP = 'lib/usage/dailyCap.ts'
+const HD = 'app/api/enhance/route.ts', REF = 'lib/credits/refund.ts', AV = 'app/api/generate-avatar/route.ts', GES = 'app/api/gesture-clip-status/route.ts', CAP = 'lib/usage/dailyCap.ts', ENT = 'lib/enhance/deliver.ts'
 const estragos = [
   ['o saldo é lido antes de cobrar', 'saldoAntesDoVideo', HD, 'refusal = await mediaBalanceRefusal(user.id, cost)', 'refusal = null'],
   ['o preço conferido é o real', 'saldoAntesDoVideo', HD, 'await mediaBalanceRefusal(user.id, cost)', 'await mediaBalanceRefusal(user.id, 1)'],
@@ -256,6 +271,12 @@ const estragos = [
   ['o arquivo é conferido duas vezes', 'varreduraSoDevolveSemVideo', HD, 'gone = missing()', 'gone = true'],
   ['devolvido, o pedido sai do vídeo', 'varreduraSoDevolveSemVideo', REF, "if (mark && video) await db.from('videos').update({ enhance_request_id: null })", "if (mark && video) await db.from('videos').update({})"],
   ['a chave numerada é do mesmo vídeo', 'varreduraSoDevolveSemVideo', 'lib/credits/sweepScope.ts', '(.+?)(?:-r\\d+)?$/', '(.+)$/'],
+  ['o HD pronto chega com a aba fechada', 'entregaComAbaFechada', ENT, 'if (await put({ enhanced_url: finalUrl, enhanced_at: new Date().toISOString() })) result.delivered += 1', ''],
+  ['o arquivo que sumiu solta o vídeo', 'entregaComAbaFechada', ENT, 'if (gone) { if (await put({})) result.released += 1; continue }', 'if (gone) continue'],
+  ['a entrega confere o arquivo duas vezes', 'entregaComAbaFechada', ENT, 'gone = missing()', 'gone = true'],
+  ['o pedido em preparo é da rota', 'entregaComAbaFechada', ENT, 'if (enhanceHoldAge(mark) !== null) continue', ''],
+  ['arquivo grande não entra na memória', 'entregaComAbaFechada', ENT, 'bytes > 0 && bytes <= COPY_MAX_BYTES', 'bytes > 0'],
+  ['com cobrança aberta quem solta é a varredura', 'entregaComAbaFechada', ENT, '(open?.length ?? 0) === 0 && ', ''],
   ['tamanho máximo do texto falado', 'previaTamanho', 'lib/avatar/voicePreview.ts', 'return spoken.length > VOICE_PREVIEW_SPOKEN_MAX ?', 'return false ?'],
   ['tamanho máximo do que a IA encurta', 'previaTamanho', AV, 'if (dryRun) narration = narration.slice(0, VOICE_PREVIEW_SPOKEN_MAX)', ''],
   ['voz da casa ou da própria conta', 'previaVoz', 'lib/avatar/voicePreview.ts', '?.voice_clone_id !== voiceId)', '?.voice_clone_id === null)'],

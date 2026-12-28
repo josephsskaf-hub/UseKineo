@@ -8,19 +8,24 @@ export function enhanceJobOver(error: unknown): boolean {
   return status === 400 || status === 404 || status === 410 || status === 422
 }
 
-/** O que o fornecedor diz do pedido, para a varredura de estorno. Sem conseguir perguntar = 'unknown': ninguém decide por isso. */
-export async function enhanceJobState(requestId: string): Promise<'running' | 'ready' | 'over' | 'unknown'> {
+export type EnhanceJob = { state: 'running' | 'ready' | 'over' | 'unknown'; url: string | null }
+
+/** O que o fornecedor diz do pedido e, pronto, onde está o arquivo. Sem conseguir perguntar = 'unknown': ninguém decide por isso. */
+export async function enhanceJob(requestId: string): Promise<EnhanceJob> {
+  const so = (state: EnhanceJob['state']): EnhanceJob => ({ state, url: null })
   const credentials = process.env.FAL_KEY || process.env.FAL_API_KEY
-  if (!credentials) return 'unknown'
+  if (!credentials) return so('unknown')
   fal.config({ credentials })
   const abortSignal = AbortSignal.timeout(20_000) // o fornecedor parado não segura a rodada
   try {
     const { status } = (await fal.queue.status(ENHANCE_SLUG, { requestId, logs: false, abortSignal })) as { status?: string }
-    if (status === 'IN_QUEUE' || status === 'IN_PROGRESS') return 'running'
-    if (status !== 'COMPLETED') return 'unknown'
+    if (status === 'IN_QUEUE' || status === 'IN_PROGRESS') return so('running')
+    if (status !== 'COMPLETED') return so('unknown')
     const result = (await fal.queue.result(ENHANCE_SLUG, { requestId, abortSignal })) as { data?: { video?: { url?: string } }; video?: { url?: string } }
-    return result?.data?.video?.url || result?.video?.url ? 'ready' : 'over'
+    const url = result?.data?.video?.url || result?.video?.url
+    return url ? { state: 'ready', url } : so('over')
   } catch (e) {
-    return enhanceJobOver(e) ? 'over' : 'unknown'
+    return so(enhanceJobOver(e) ? 'over' : 'unknown')
   }
 }
+export const enhanceJobState = async (requestId: string): Promise<EnhanceJob['state']> => (await enhanceJob(requestId)).state
