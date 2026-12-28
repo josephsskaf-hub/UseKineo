@@ -20,6 +20,7 @@ const PISO = 'lib/cinematic/roteiroFalado2511.ts', IDEIA = 'lib/meta95/ideiaNoEs
 const MOD = 'lib/cinematic/falaDosPersonagens2511.ts', ROUTE = 'app/api/generate-video-cinematic/route.ts', COMPOSE = 'app/api/compose/route.ts', BUILDER = 'lib/compose.ts'
 const BUDGET = 'lib/kling4TrialBudget.ts', CLAIM = 'lib/cinematic/claim.ts', GEM = 'lib/cinematic/geminiNaEsteira2511.ts'
 const lf = (t) => t.replace(/\r\n/g, '\n')
+const PEDIDO_FALADO = "...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})"
 const local = (f) => lf(readFileSync(f, 'utf8'))
 const daMain = (f) => { try { return lf(execSync(`git show origin/main:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 })) } catch { return null } }
 const FIX = JSON.parse(readFileSync('scripts/test-support/gemini-499143ac.json', 'utf8'))
@@ -103,7 +104,7 @@ async function suite(change) {
     assert.ok('entrada' in sem && sem.entrada.prompt === p && !/says: "/.test(sem.entrada.prompt), 'KINEO-FALA-SEM-ASPAS-3011: a fala sem aspas, o resto igual') // reancorado KINEO-FILTROS-2-3-0112: sem aspas sempre, com ou sem a opção
     assert.ok(JSON.stringify(f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { semAspas: false })) === JSON.stringify(fal), 'KINEO-FALA-SEM-ASPAS-3011: sem a opção, o mesmo pedido (já sem aspas)')
     const rota3011 = fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
-    assert.ok(/geminiFaladoDoKling4\(wire\.input, [^\n]*, \{ (?:fichas: fichas2511 [^\n]*?, )?semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 \}\)/u.test(rota3011) && /const falaSemAspas3011 = falaSemAspasLigada\(FALA_SEM_ASPAS_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota3011), 'KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito')
+    assert.ok(/geminiFaladoDoKling4\(wire\.input, [^\n]*, lidas\.falas, vozes, \{ dupla, fichas: fichas2511 [^\n]*?, semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 \}\)/u.test(rota3011) && /const falaSemAspas3011 = falaSemAspasLigada\(FALA_SEM_ASPAS_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota3011), 'KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito')
     assert.ok(f.FALA_SEM_ASPAS_3011 === 'all' && !f.falaSemAspasLigada('internal', false) && f.falaSemAspasLigada('all', false), 'KINEO-FALA-SEM-ASPAS-3011: interruptor') } // reancorado KINEO-FILTROS-2-3-0112: 'all' (ordem do dono 01/12 22:47)
   igual(linhas.slice(1).map((l) => l.match(/^(\d+-\d+) s/)[1]), ['0-4', '4-8', '8-12', '12-15'], 'T4 o tempo dos planos no pedido falado vem das palavras (5, 5, 5, 4)')
   { const longo = f.lerFalas2511(['Elias: ' + Array.from({ length: 30 }, (_, i) => 'w' + i).join(' ') + '.', '', '', ''], NOMES, 4)
@@ -214,7 +215,7 @@ async function suite(change) {
     assert.equal(x.fala2511.marcador.motivo, motivo, `B ${nome}: o motivo`)
     if (nome !== 'recusa no envio') igual(x.envios, [NOTA10_HOJE], `B ${nome}: o Gemini de hoje (narrado, + G2), byte a byte`)
   }
-  assert.ok(rota.includes("...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})") && /escritorMarcadoDoGenerateScript\(new NextRequest[^\n]*voice_mode: 'characters'/.test(rota), 'B o escritor do servidor recebe o voice_mode (a ideia solta sai em "Nome: fala")')
+  assert.ok(rota.includes(PEDIDO_FALADO) && /escritorMarcadoDoGenerateScript\(new NextRequest[^\n]*voice_mode: 'characters'/.test(rota), 'B o escritor do servidor recebe o voice_mode (a ideia solta sai em "Nome: fala")')
   assert.ok(rota.includes(";(response.kling4_trial as Record<string, unknown>).fala_2511 = f2511\n") && rota.includes("name: 'fala_dos_personagens_2511'"), 'B o marcador vai ao claim e a um evento')
   { const i = rota.indexOf(';(response.kling4_trial as Record<string, unknown>).fala_2511 = f2511'), j = rota.lastIndexOf('    if (kling4Trial) {\n', i)
     assert.ok(j > 0 && rota.slice(j, i).includes('response.kling4_trial = {'), 'B o marcador entra no kling4_trial já criado') }
@@ -342,7 +343,7 @@ const mutantes = [
   [MOD, "modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))", "modo !== 'off'"],
   [MOD, "return v === 'characters' ? 'personagens' : 'narrador'", "return v ? 'personagens' : 'narrador'"],
   [MOD, "(body as { voice_mode?: unknown }).voice_mode", "(body as { voz?: unknown }).voz"],
-  [ROUTE, "...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {})", ''],
+  [ROUTE, PEDIDO_FALADO, ''],
   [ROUTE, "motivo: narrationLanguage.language !== 'en' ? 'lingua' : 'sem_gemini' }", "motivo: narrationLanguage.language !== 'en' ? 'lingua' : !verbatim ? 'roteiro_sem_falas' : 'sem_gemini' }"], // voltar a depender do verbatim
   [MOD, "      if (texto.slice(0, inicio).trim()) return { motivo: 'fala_fora_do_formato' }\n", ''],
   [MOD, "        if (qualquerRotulo.test(' ' + fala)) return { motivo: 'falante_fora_do_elenco' }", "        if (false) return { motivo: 'falante_fora_do_elenco' }"],
