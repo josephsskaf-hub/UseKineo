@@ -12,6 +12,7 @@
 // modo log_only = content_moderation_would_block (o mesmo conteúdo, nada barrado).
 
 import { openai } from '@/lib/openai'
+import { nonSexualObjects } from '@/lib/contentPolicy/sexualContent'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { resolveNarrationLanguage } from '@/lib/textLanguage'
 import {
@@ -41,7 +42,9 @@ export async function moderateTopic(args: {
   meta?: Record<string, unknown>
 }): Promise<TopicVerdict> {
   const mode = topicModerationMode(process.env.KINEO_MODERACAO_COMPLETA)
-  const text = (args.text ?? '').trim()
+  const written = (args.text ?? '').trim()
+  // SEGUNDA-PORTA-2812: "a naked light bulb" tirava 0,18 em sexual, e a palavra bastava para virar nudez de pessoa real. Aqui se lê o texto que o motor recebe: sem o adjetivo da lâmpada, do galho e do batom. Nos outros textos nada muda.
+  const text = nonSexualObjects(written, true)
   if (mode === 'off' || !text) return { ok: true, mode, wouldBlock: [], unavailable: false }
   const base = { entry: args.entry, layer: 'topic', version: MODERACAO_1410_VERSAO, mode }
   let result: { category_scores?: Record<string, number> } | undefined
@@ -65,7 +68,7 @@ export async function moderateTopic(args: {
   }
   const decision = decideTopicModeration(result, text)
   if (decision.categories.length === 0) return { ok: true, mode, wouldBlock: [], unavailable: false }
-  const metadata = { ...base, surface: args.entry, stage: 'input', reasons: decision.categories, minors: decision.categories.includes('sexual_minors'), scores: decision.scores, text: text.slice(0, 500), ...(args.meta ?? {}) }
+  const metadata = { ...base, surface: args.entry, stage: 'input', reasons: decision.categories, minors: decision.categories.includes('sexual_minors'), scores: decision.scores, text: written.slice(0, 500), ...(args.meta ?? {}) }
   if (mode === 'log_only') {
     console.warn(`[moderation] topic WOULD BLOCK entry=${args.entry} user=${(args.userId ?? 'anon').slice(0, 8)} reasons=${decision.categories.join(',')}`)
     await writeServerEvent({ name: 'content_moderation_would_block', userId: args.userId, path: `/moderation/topic/${args.entry}`, metadata }).catch(() => false)

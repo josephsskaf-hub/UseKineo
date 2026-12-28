@@ -16,6 +16,7 @@
 // Nenhum arquivo bloqueado é apagado aqui (decisão de quarentena é do fundador).
 
 import { openai } from '@/lib/openai'
+import { nonSexualObjects } from '@/lib/contentPolicy/sexualContent'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { decideModeration, type ModerationDecision } from './moderationPolicy'
 
@@ -191,7 +192,8 @@ export async function moderateContent(args: {
   /** KINEO-MODERACAO-REVISAO-3-1411 — o orçamento da moderação deste pedido inteiro (padrão MODERATION_ORCAMENTO_MS). */
   orcamentoMs?: number
 }): Promise<ModerationVerdict> {
-  const text = (args.text ?? '').trim()
+  const written = (args.text ?? '').trim()
+  const text = nonSexualObjects(written, true) // SEGUNDA-PORTA-2812: o mesmo texto que o motor recebe
   const images = (args.imageUrls ?? []).filter((u) => typeof u === 'string' && u.length > 0)
   if (!text && images.length === 0) return { ok: true }
   const batches: ModerationInputPart[][] = []
@@ -244,7 +246,7 @@ export async function moderateContent(args: {
       minors: worst.minors,
       sexual_minors_score: Number(worst.sexualMinorsScore.toFixed(4)),
       sexual_score: Number(worst.sexualScore.toFixed(4)),
-      text: args.omitEvidenceText ? null : text ? text.slice(0, 500) : null,
+      text: args.omitEvidenceText ? null : written ? written.slice(0, 500) : null,
       image_count: images.length,
       // Referência do arquivo barrado (URL ou caminho), para o fundador achar a prova sem que a porta a apague.
       evidence: images.filter((u) => !u.startsWith('data:')).slice(0, 4),

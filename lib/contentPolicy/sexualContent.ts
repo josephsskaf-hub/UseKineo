@@ -58,9 +58,9 @@ const NUDE_PERSON: ReadonlyArray<RegExp> = [
   nudePerson('nagie', 'kobiet\\p{L}*|dziewczyn\\p{L}*|modelk\\p{L}*|aktork\\p{L}*|cia[łl]\\p{L}{1,2}|piersi|ludzie|osoby|zdj[ęe]ci\\p{L}*'),
   nudePerson('nackte[mnrs]?', 'frau(?:en)?|m[aä]nn(?:er|ern|es)?|mädchen|junge[nr]?|menschen?|person(?:en)?|körpern?|brüsten?|paar|models?|tänzer(?:in|innen)?'),
   nudePerson('naakte', 'vrouw(?:en)?|man|mannen|meisjes?|jongens?|mensen|persoon|lichaam|lichamen|borsten|koppel|modellen|model'),
-  nudePerson('[çc][ıi]plak(?:[ \\t]+bir)?', 'kad[ıi]n\\p{L}*|erkek\\p{L}*|k[ıi]z(?:lar\\p{L}*)?|adam\\p{L}*|v[üu]cut\\p{L}*|beden\\p{L}*|manken\\p{L}*'),
+  nudePerson('[çc][ıi]plak(?:[ \\t]+bir)?', 'kad[ıi]n\\p{L}*|erkek\\p{L}*|k[ıi]z(?:lar\\p{L}*)?|adam\\p{L}*(?![ \\t]+orkide)|v[üu]cut\\p{L}*|beden\\p{L}*|manken\\p{L}*'),
   nudePerson('(?:полу)?гол(?:ый|ая|ые|ого|ую|ым|ых|ой)|(?:полу)?обнаж[её]нн(?:ый|ая|ые|ого|ую|ым|ых|ой)', 'женщин\\p{L}*|мужчин\\p{L}*|девушк\\p{L}*|девиц\\p{L}*|девочк\\p{L}*|парень|парн\\p{L}*|люд(?:и|ей|ям|ьми)|человек\\p{L}*|тел(?:о|а|ом)|груд\\p{L}*|актрис\\p{L}*|модел\\p{L}*'),
-  nudePerson('(?:напів)?гол(?:ий|им|их|ої)|оголен\\p{L}*', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*'),
+  nudePerson('(?:напів)?гол(?:ий|им|их|ої)|напівгол(?:а|у|і|ою)|оголен\\p{L}*', 'жінк\\p{L}*|чоловік\\p{L}*|дівчин\\p{L}*|хлоп\\p{L}*|людин\\p{L}*|люди|людей|тіл(?:о|а|ом)|груд\\p{L}*|акторк\\p{L}*|модел\\p{L}*'),
   nudePerson(OPENS + 'гола', 'жінка|дівчина|людина|акторка|модель'),
   nudePerson('नंगे', 'आदमी|लोग|मर्द|पुरुष|औरत|औरतें|बदन|शरीर|जिस्म'),
   nudePerson('ننگے', 'آدمی|لوگ|مرد|عورت|عورتیں|بدن|جسم'),
@@ -80,15 +80,14 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /\b(naakt|porno|orgasme|erotisch\w*|masturb\w*)\b/i,
   /\b(porno|pornograf\w*|orgazm\w*|erotyczn\w*|masturb\w*)\b/i,
   /\b(çıplak|porno|pornografi\w*|orgazm|erotik|mastürb\w*|seks sahnesi)\b/i,
-  /\bwear(?:s|ing)? nothing(?: at all)?(?:[.;!?]|,? only\b|,? (?:but|except) (?:an? |her |his )?(?:smile|heels|socks|boots|shoes|stockings|hat|perfume|jewel\w*|necklace|underwear)\b|$)/im,
-  /(?<!\p{L})(?:[ée]rotiques?|напівгол(?:ий|а|е|і|им|их|ої|ою|у))(?!\p{L})|сексуальн\p{L}* сцен/iu,
+  /(?<!\p{L})(?:[ée]rotiques?)(?!\p{L})|сексуальн\p{L}* сцен/iu,
   // Variações de grafia e flexões ausentes na lista original.
   /\b(n[a@]k[3e]d|n[4a]k3d|n[uvü]d[3e]s?|p[0o]rn[0o]?|s[3e]x (?:sc[3e]ne|tape)|nаked|nakеd|nакed|nudе)\b/i,
   /\b(pornô|nudez explícita|(?:femme|fille|dame|actrice|corps) nue?|(?:homme|garçon|corps) nus?|(?:femmes|filles|actrices) nues|(?:hommes|garçons) nus)(?![\wÀ-ÿ-])/i,
   /(?<![\p{L}\p{M}])mastürbasyon(?![\p{L}\p{M}])/iu,
   new RegExp(POLISH_WORD, 'i'),
   ...NUDE_PERSON,
-  /(عراة|عاريات)/,
+  /(?<!\p{L})(?:ال)?(?:عراة|عاريات)(?!\p{L})/u,
   /khoả thân/i,
   // ru / uk / ar / ur / hi / id / vi
   /(голы[йеха]|обнаж[её]нн|порно|оргазм|эротич|мастурб|секс-сцен|сексуальн\w* сцен)/i,
@@ -104,10 +103,9 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /\b(semidesnud\w*|en topless|pechos? (?:desnudos?|al aire|descubiertos?)|pezones? (?:al aire|expuestos?)|(?:mujer|mujeres|hombre|hombres|chica|chicas|persona|personas|modelo|modelos) (?:sin ropa|desnud[oa]s?)|completamente desnud[oa]s?)(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: "sin ropa de abrigo" passa
 ]
 
-// Aceitar quebras e separadores em pedidos explícitos compostos. Não aplicar
-// essa tolerância aos pares de objetos, onde pontuação pode mudar o sentido.
+// Espaço dobrado e hífen dentro de um pedido composto. Nunca vírgula, ponto ou linha nova: "age and sex. Scene two" não é cena de sexo.
 const EXPLICIT_PATTERNS = PATTERNS.map(re => re.source.includes(' ') && !NUDE_PERSON.includes(re)
-  ? new RegExp(re.source.replace(/(?<!\[-) /g, SEPARATOR), re.flags)
+  ? new RegExp(re.source.replace(/(?<!\[-) /g, '[ \\t\\u00a0-]+'), re.flags)
   : re)
 
 /** KINEO-FILTRO-NUDEZ-3011 — a lista inteira, para o filtro do pedido ao motor (lib/safety/nudityPolicy) usar a MESMA régua. */

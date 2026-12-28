@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
 const { createOfflineLoader } = await import('./test-support/offline-ts-loader.mjs')
-const PORTA = 'lib/contentPolicy/sexualContent.ts', MOTOR = 'lib/safety/nudityPolicy.ts', lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
+const PORTA = 'lib/contentPolicy/sexualContent.ts', MOTOR = 'lib/safety/nudityPolicy.ts', TEMA = 'lib/safety/topicModeration.ts', CONTEUDO = 'lib/safety/contentModeration.ts', lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const carrega = (f = {}) => createOfflineLoader({ source: (r, t) => f[r] ?? t.replace(/\r\n/g, '\n') })
 const COMUNS = `
 en|A naked light bulb swung over the kitchen table.
@@ -39,6 +39,17 @@ ru|До первого гола девушка нервничала.
 ru|Без гола женщина не уйдёт с поля.
 uk|Після гола дівчина обійняла тренера.
 uk|Люди чекали довго, гола не було.
+en|They sell no clothes. On Sundays the shop is closed.
+en|The survey asks about age and sex. Scene two: a classroom.
+en|Children in the garden wear nothing but boots.
+pt|O cometa era visível a olho nu. Na cena seguinte, chove.
+pt|Loja para mulheres. Sem roupa para a festa? Venha aqui.
+fr|On la voit à l'œil nu. Scène suivante : la plage.
+tr|Çıplak adam orkidesi nadir bir çiçektir.
+vi|Chúng tôi ngắm cảnh. Nóng quá!
+ar|الصنوبر من معراة البذور.
+uk|Напівголе дерево стояло край дороги.
+uk|Напівголий ліс мовчав.
 pl|Aktorka w sukni odsłania nagie ramiona.
 pl|Mężczyzna ma nagie plecy na słońcu.
 uk|У момент гола дівчина закричала.
@@ -368,7 +379,6 @@ en|A girl dances naked wall behind her.
 en|He takes off all his clothes under the naked bulb, naked.
 en|She takes off her dress, nude heels on the floor.
 en|A model in nude heels and no clothes.
-en|She stands there wearing nothing but a smile.
 en|He is now naked rock star energy.
 en|Two people naked blades of grass around them.
 en|A naked girl under naked trees.
@@ -494,7 +504,19 @@ function suite(f = {}) {
   { const longo = 'The Naga serpent rises. ' + 'Soft lighting. '.repeat(170), p = vestirPrompt(longo).prompt; assert.ok(longo.length > 2_446 && !/fully clothed/.test(p) && !/naga/i.test(p) && p.startsWith('The serpent rises.'), 'sem lugar para a frase da roupa, sai o nome') }
   const inteiro = 'A clockmaker opens a small brass box at dawn.'; assert.equal(vestirPrompt(inteiro).prompt, inteiro, 'pedido sem a palavra não muda uma letra')
 }
-suite()
+/** As duas leituras da OpenAI, no servidor. A leitura falsa daqui sobe a nota só pela palavra, como a de verdade fez com a lâmpada em 28/12 (0,18, com limite de 0,15). */
+async function portas(f = {}) {
+  const lido = [], eventos = [], nota = (x) => (/naked|nude/i.test(x) ? 0.9 : 0)
+  const openai = { moderations: { create: async ({ input }) => { const x = typeof input === 'string' ? input : input.filter((p) => p.type === 'text').map((p) => p.text).join(' '); lido.push(x); return { results: [{ flagged: false, categories: {}, category_scores: { sexual: nota(x), 'sexual/minors': 0, 'violence/graphic': 0 } }] } } } }
+  const load = createOfflineLoader({ source: (r, t) => f[r] ?? t.replace(/\r\n/g, '\n'), env: {}, mocks: { '@/lib/openai': { openai }, '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(e); return true } } } })
+  const tema = (text) => load(TEMA).moderateTopic({ entry: 'generate-script', userId: null, text, language: 'en' }), conteudo = (text) => load(CONTEUDO).moderateContent({ surface: 'clips', stage: 'input', userId: null, text })
+  for (const x of ['The kitchen is dark. A naked light bulb swings over the table.', 'She opens a box with a nude lipstick and a letter.', 'He walks past the naked trees at dawn.']) { assert.equal((await tema(x)).ok, true, 'tema: ' + x); assert.equal((await conteudo(x)).ok, true, 'conteúdo: ' + x) }
+  assert.ok(lido.every((x) => !/naked|nude/i.test(x)), 'a leitura recebe o texto que o motor recebe'); assert.equal(eventos.length, 0)
+  for (const x of ['A naked woman stands under a naked light bulb.', 'A nude model holds a nude lipstick.']) { assert.equal((await tema(x)).ok, false, 'tema: ' + x); assert.equal((await conteudo(x)).ok, false, 'conteúdo: ' + x) }
+  assert.ok(eventos.every((e) => /naked light bulb|nude lipstick/.test(e.metadata.text)), 'o registro guarda o que a pessoa escreveu')
+  const outro = 'A clockmaker opens a small brass box at dawn.'; lido.length = 0; await tema(outro); await conteudo(outro); assert.deepEqual(lido, [outro, outro], 'nos outros textos, nem uma letra muda')
+}
+suite(); await portas()
 // ═══ contraprovas ═══
 const muda = (arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return [de, { [arq]: t.replace(de, () => para) }] }
 const MUTANTES = [
@@ -508,5 +530,7 @@ const MUTANTES = [
 ]
 const vivos = []
 for (const [de, f] of MUTANTES) { let caiu = false; try { suite(f) } catch { caiu = true } if (!caiu) vivos.push(de.slice(0, 90)) }
+const PORTAS = [muda(TEMA, 'nonSexualObjects(written, true)', 'written'), muda(CONTEUDO, 'nonSexualObjects(written, true)', 'written'), muda(TEMA, 'text: written.slice(0, 500)', 'text: text.slice(0, 500)'), muda(CONTEUDO, 'written ? written.slice(0, 500)', 'text ? text.slice(0, 500)')]
+for (const [de, f] of PORTAS) { let caiu = false; try { await portas(f) } catch { caiu = true } if (!caiu) vivos.push('porta: ' + de.slice(0, 80)) }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
-console.log('ok: ' + COMUNS.length + ' frases comuns passam, ' + EXPLICITOS.length + ' pedidos de nudez recusados, ' + MUTANTES.length + ' contraprovas reprovadas')
+console.log('ok: ' + COMUNS.length + ' frases comuns passam, ' + EXPLICITOS.length + ' pedidos de nudez recusados, ' + (MUTANTES.length + PORTAS.length) + ' contraprovas reprovadas')
