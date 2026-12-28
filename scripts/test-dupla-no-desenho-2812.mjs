@@ -64,12 +64,12 @@ function base(ref) {
   const loader = mundo((p, t) => arquivos.has(p) ? git('show', sha + ':' + p) + '\n' : t)
   return { sha, loader }
 }
-function entrada(m, elenco, secoes, dupla) {
+function entrada(m, elenco, secoes, dupla, planos) {
   const nomes = elenco.map(f => f.nome)
   const linhas = m.F.lerFalas2511(secoes.map(s => s.voiceover), nomes.map(n => [n]), secoes.length)
   assert.ok(linhas.falas)
   const tempos = m.F.duracoesDaFala2511(linhas.falas)
-  const multi_prompt = tempos.map((duration, i) => ({ duration, prompt: nomes.map((_, k) => '@Image' + (k + 1)).join(' and ') + ' by the river.' + m.F.CAUDA_DA_BOCA_2511 }))
+  const multi_prompt = tempos.map((duration, i) => ({ duration, prompt: (planos?.[i] ?? nomes.map((_, k) => '@Image' + (k + 1)).join(' and ') + ' by the river.') + m.F.CAUDA_DA_BOCA_2511 }))
   const wire = { duration: 15, resolution: '720p', aspect_ratio: '9:16', image_urls: nomes.map((_, k) => 'https://example.invalid/' + k), multi_prompt }
   const vozes = dupla ? m.F.vozesDaDupla2812(elenco) : elenco.map(f => m.F.vozDaFicha2511(f, f.tipo !== 'humano', f.tipo !== 'humano'))
   return m.F.geminiFaladoDoKling4(wire, nomes, linhas.falas, vozes, { fichas: elenco, dupla, tipos: elenco.map(f => f.tipo) })
@@ -89,8 +89,12 @@ async function clienteAtual(m, [ideia, ps, desenho], email) {
     const elenco = ler(m, escrito.script, ideia, desenho, email)
     resultado.elenco = elenco
     if (elenco.elenco) {
-      resultado.folha = m.S.recusaDaFolha2412(elenco.elenco, escrito.script + '\n' + ideia, desenho, dupla)
-      resultado.motor = entrada(m, elenco.elenco, secoes, dupla)
+      const dois = dupla && elenco.elenco.length === 2
+      resultado.folha = m.S.recusaDaFolha2412(elenco.elenco, escrito.script + '\n' + ideia, desenho, dois)
+      resultado.motor = entrada(m, elenco.elenco, secoes, dois)
+      const fotos = elenco.elenco.map((_, i) => '@Image' + (i + 1)).join(' and ')
+      const cenas = secoes.map(s => 'Identity: ' + elenco.elenco[0].canonica + '. Wide shot of ' + s.pexelsQuery + '. ' + fotos + '.')
+      resultado.comFicha = entrada(m, elenco.elenco, secoes, dois, cenas)
       resultado.legenda = secoes.map(s => m.F.semRotulosDaFala2611(s.voiceover))
     }
   }
@@ -98,7 +102,7 @@ async function clienteAtual(m, [ideia, ps, desenho], email) {
 }
 async function comparar() {
   const origem = base('origin/main'), anterior = base('HEAD')
-  let n = 0, motores = 0, muitos = 0, tentativasAnteriores = 0
+  let n = 0, casaSemDupla = 0, motores = 0, muitos = 0, tentativasAnteriores = 0
   for (const lugar of ['river', 'market', 'garden', 'hill', 'forest', 'dock']) {
     const casos = [
       ['A rabbit named Lila finds a bridge', [coelha], true],
@@ -112,19 +116,27 @@ async function comparar() {
     ]
     for (const [inicio, ps, desenho] of casos) {
       const caso = [inicio + ' by the ' + lugar + (desenho ? ' in a cartoon.' : '.'), ps, desenho]
-      const antes = await clienteAtual(origem.loader, caso, cliente), obra31 = await clienteAtual(anterior.loader, caso, cliente)
+      const antes = await clienteAtual(origem.loader, caso, cliente), gravado = await clienteAtual(anterior.loader, caso, cliente)
       const hoje = await clienteAtual(atual, caso, cliente)
       assert.equal(JSON.stringify(hoje.resultado), JSON.stringify(antes.resultado), 'origin/main ' + caso[0])
-      assert.equal(JSON.stringify(hoje), JSON.stringify(obra31), 'inclusive tentativas ' + caso[0])
+      assert.equal(JSON.stringify(hoje), JSON.stringify(gravado), 'inclusive tentativas ' + caso[0])
       assert.equal(JSON.stringify(await clienteAtual(atual, caso, atual.S.EMAIL_DO_ENSAIO_2412)), JSON.stringify(hoje))
       if (JSON.stringify(antes.pedidos) !== JSON.stringify(hoje.pedidos)) tentativasAnteriores++
-      if (hoje.resultado.motor?.entrada) motores++
+      if (hoje.resultado.motor?.entrada) {
+        motores++
+        assert.ok(hoje.resultado.comFicha.entrada.prompt.includes('Identity: ') && hoje.resultado.comFicha.entrada.prompt.includes('Wide shot of '))
+        assert.ok(!desenho || ps.length === 1)
+        const interno = await clienteAtual(atual, caso, casa)
+        assert.ok(interno.resultado.motor?.entrada)
+        assert.equal(JSON.stringify(interno), JSON.stringify(await clienteAtual(anterior.loader, caso, casa)), 'casa sem dupla ' + caso[0])
+        casaSemDupla++
+      }
       if (hoje.resultado.quem.motivo === 'muitos') muitos++
       n++
     }
   }
-  assert.ok(n >= 40 && motores >= 18 && muitos === 18, JSON.stringify({ n, motores, muitos }))
-  console.log('cliente', { n, motores, muitos, tentativasAnteriores, origem: origem.sha, anterior: anterior.sha })
+  assert.ok(n === 48 && casaSemDupla === 18 && motores === 18 && muitos === 18, JSON.stringify({ n, motores, muitos }))
+  console.log('cliente', { n, casaSemDupla, motores, muitos, tentativasAnteriores, origem: origem.sha, anterior: anterior.sha })
 }
 
 
@@ -155,6 +167,50 @@ async function portao(m) {
   const longo = [...secoes, ...secoes]
   assert.equal(m.L.planoDaFalaLonga2412(longo, script + '\n' + script, { estilizado: true }).motivo, 'muitos')
 }
+function conferirPlano(p, elenco, r) {
+  const fala = elenco[r], escuta = elenco[1 - r]
+  assert.equal(p.split('hard cut): ')[1]?.startsWith('On screen: ' + fala.canonica + ', who is speaking; and ' + escuta.canonica + ', who listens.'), true, p)
+  assert.ok(p.indexOf(fala.nome) < p.indexOf(escuta.nome), p)
+  assert.doesNotMatch(p, /Identity:|Recurring characters|the orim is|aerial|wide shot|low-angle tracking shot|close-up/i)
+  for (const f of elenco) assert.equal(p.split(f.canonica).length, 2, p)
+  assert.equal(p.split('Main subject of this shot:').length, 2, p)
+  assert.ok(p.includes('Main subject of this shot: ' + fala.nome + '.'), p)
+  assert.ok(p.includes('Medium shot with both characters in frame throughout') && p.includes(fala.nome + ' faces the camera while speaking.'), p)
+  assert.ok(p.includes('Only ' + fala.nome + ' moves their mouth.') && p.includes(escuta.nome + ' listens with the mouth closed.'), p)
+}
+
+// O ouvinte pode ser o único a agir. A mesma voz pode continuar depois de um corte.
+function enquadramento(m) {
+  const ordem = [0, 1, 1, 0]
+  const trechos = ordem.map((r, i) => ({ voiceover: fichas[r].nome + ': ' + falas[i] }))
+  const cenas = [
+    'Wide shot of ' + fichas.map(f => f.canonica).join(', ') + ', Lila and Orim face the river.',
+    'Slow aerial pull-back over Lila opens the blue gate. Recurring characters, identical face, hair and costume in every scene where they appear: the orim is an adult owl.',
+    'Close-up. Main subject of this shot: Lila lifts a lantern. Low-angle tracking shot of ' + fichas[1].canonica + ', waves.',
+    'Wide shot. Main subject of this shot: Orim walks away. Orim walks away, Lila waves.',
+  ]
+  const acoes = ['Lila and Orim face the river', 'Lila opens the blue gate', 'Lila lifts a lantern', 'Orim walks away']
+  const planos = cenas.map((c, i) => 'Setting: the arch at St. Ives. Identity: ' + fichas[0].canonica + '. ' + c + ' Keep the exact character design of @Image' + (ordem[i] + 1) + '.')
+  const { entrada: e } = entrada(m, fichas, trechos, true, planos)
+  assert.ok(e)
+  equals(e.image_urls, ['https://example.invalid/0', 'https://example.invalid/1'])
+  const linhas = e.prompt.split('\n').slice(1)
+  assert.equal(linhas.length, ordem.length)
+  for (const [i, linha] of linhas.entries()) {
+    conferirPlano(linha, fichas, ordem[i])
+    assert.ok(linha.includes('Setting: the arch at St. Ives.'), linha)
+    assert.equal(linha.split(acoes[i]).length, 2, linha)
+    assert.ok(linha.includes(fichas[ordem[i]].nome + ' says: ' + falas[i]), linha)
+  }
+  assert.ok(linhas[0].includes('St. Ives. Lila and Orim face the river.'), linhas[0])
+  assert.ok(linhas[2].includes('Orim waves.'), linhas[2])
+  assert.ok(linhas[3].includes('Lila waves.'))
+  const fora = entrada(m, fichas, trechos, false, planos).entrada.prompt
+  assert.ok(fora.includes('Identity: ') && fora.includes('Wide shot of ') && !fora.includes('On screen: '))
+  const semFalante = planos.map((p, i) => i ? p : p.replace('@Image1', '@Image2'))
+  assert.equal(entrada(m, fichas, trechos, true, semFalante).motivo, 'falante_fora_do_plano')
+}
+
 async function pares(m) {
   for (const [texto, ps] of duplas) {
     const r = await escrever(m, texto, resposta(ps))
@@ -187,6 +243,7 @@ async function pares(m) {
     const planos = envio.entrada.prompt.split('\n').slice(1)
     assert.equal(planos.length, 4)
     for (const [i, p] of planos.entries()) {
+      conferirPlano(p, elenco, i % 2)
       const quem = nome(ps[i % 2]), ouve = nome(ps[1 - i % 2])
       assert.ok(p.includes(quem + ' ' + v[i % 2]) && p.includes('Only ' + quem + ' moves their mouth.'))
       assert.ok(p.includes(ouve + ' listens with the mouth closed.'))
@@ -303,6 +360,23 @@ const mutantes = [
   ['F', 'i === aguda ?', 'i === 0 ?', pares],
   ['F', 'if (opcoes.dupla) {', 'if (false) {', pares],
   ['F', 'listens with the mouth closed.', 'speaks.', pares],
+  ['F', 'planoDaDupla2812(corpo, doPlano[0].ref,', 'planoDaDupla2812(corpo, k % 2,', enquadramento],
+  ['F', 'On screen: ${cartoes[r]}', 'On screen: ${cartoes[1 - r]}', enquadramento],
+  ['F', 'semFichaDoPlano(corpo)', 'corpo', enquadramento],
+  ['F', 'On screen: ', 'Identity: Lila. On screen: ', enquadramento],
+  ['F', 'who listens.', 'who listens. The orim is an owl.', enquadramento],
+  ['F', "acao.replace(antesDoSujeito, '')", 'acao', enquadramento],
+  ['F', "'giu'), () => nome)", "'giu'), () => '')", enquadramento],
+  ['F', 'opcoes.dupla ? planoDaDupla2812', 'true ? planoDaDupla2812', enquadramento],
+  ['F', 'Main subject of this shot: ${nomes[r]}', 'Main subject of this shot: ${nomes[1 - r]}', enquadramento],
+  ['F', "'' : `${foco}. `", "'' : ''", enquadramento],
+  ['F', 'Medium shot with both characters in frame throughout', 'Single shot', enquadramento],
+  ['F', '${nomes[r]} faces the camera', '${nomes[1 - r]} faces the camera', enquadramento],
+  ['F', 'wide|medium|aerial', 'medium|aerial', enquadramento],
+  ['F', 'aerial pull-back', 'unused pull-back', enquadramento],
+  ['F', 'low-angle tracking|tracking', 'unused', enquadramento],
+  ['F', 'opcoes.dupla ? [0, 1] : [...refs].sort()', '[...refs].sort()', enquadramento],
+  ['F', '|| !refs.has(l.ref)', '', enquadramento],
 ]
 const caminhos = { Q: 'quemFala2512', B: 'bichoFala2412', E: 'escritorDeDialogo2511', D: 'dialogoVira2412', F: 'falaDosPersonagens2511', S: 'desenhoFalado2412', R: 'referenciaUnica2411' }
 async function contraprovas() {
@@ -345,6 +419,11 @@ async function rota() {
   const linhas = prompt.split('\n').slice(1)
   assert.equal(linhas.length, 4)
   for (const [i, linha] of linhas.entries()) {
+    conferirPlano(ensaio.planos[i], fichas, i % 2)
+    conferirPlano(linha, fichas, i % 2)
+    const acao = par.shots[i].cue
+    assert.ok(linha.includes(acao) && ensaio.planos[i].includes(acao), linha)
+    for (const item of [coelha.look, coruja.look]) assert.equal(linha.split(item).length, 2, linha)
     const nome = ensaio.falantes[i % 2], voz = ensaio.vozes[i % 2]
     const dito = nome + ' ' + voz + '. Only ' + nome + ' moves their mouth. ' + nome + ' says: ' + falas[i]
     assert.ok(linha.includes(dito) && ensaio.planos[i].includes(dito))
@@ -369,7 +448,7 @@ async function rota() {
   equals(falha.credito, [-10, 10])
 }
 
-for (const f of [portao, pares, recusas, folhas]) { await f(atual); console.log('PASS', f.name) }
+for (const f of [portao, pares, enquadramento, recusas, folhas]) { await f(atual); console.log('PASS', f.name) }
 await comparar()
 await rota()
 console.log('PASS rota')
