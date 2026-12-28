@@ -6,7 +6,7 @@ const React = require('react')
 
 /** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. `elemento(tipo)` = o nó de mentira que o `ref` de uma tag recebe; como no React, é o mesmo enquanto ela está
  *  na tela e vira null quando ela sai. Sem ele os refs ficam vazios. `soQuandoMuda` = como no React, a tela só redesenha depois de uma mudança de estado: o que mudou só num ref não aparece sozinho.
- *  `aoDesenhar()` = chamado a cada desenho: vê também o que ficou na tela só por um instante. `comoNoNavegador` = a peça que sai da tela limpa os relógios dela e esquece o estado, o que é memorizado só muda com as dependências, e o campo de texto tem o valor que a tela mostra. */
+ *  `aoDesenhar()` = chamado a cada desenho: vê também o que ficou na tela só por um instante. `comoNoNavegador` = a peça que sai da tela limpa os relógios dela e esquece o estado, o que é memorizado só muda com as dependências, a peça que volta com outra `key` é outra peça, e o campo de texto tem o valor que a tela mostra. */
 export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null, sessao = new Map(), elemento = null, soQuandoMuda = false, aoDesenhar = () => {}, comoNoNavegador = false } = {}) {
   const log = { pushes: [], events: [], sessao, local }, estados = new Map(), deps = new Map(), saidas = new Map()
   let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null, vivos = new Set()
@@ -39,7 +39,7 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
     if (elemento && typeof no?.type === 'string' && no.ref && typeof no.ref === 'object') { const antes = presos.get(p), el = antes?.el ?? elemento(no.type); no.ref.current = el; if (comoNoNavegador && no.props.value !== undefined) el.value = no.props.value; neste.set(p, { el, ref: no.ref }) }
     if (no == null || typeof no !== 'object') return no
     if (Array.isArray(no)) return no.map((n, i) => expandir(n, p + '.' + (n?.key ?? i)))
-    if (typeof no.type === 'function') { const s = [cur, idx]; cur = p + '/' + no.type.name; idx = 0; const fora = no.type(no.props), aqui = cur; [cur, idx] = s; return expandir(fora, aqui) }
+    if (typeof no.type === 'function') { const s = [cur, idx]; cur = p + '/' + no.type.name + (comoNoNavegador && no.key != null ? '~' + no.key : ''); idx = 0; const fora = no.type(no.props), aqui = cur; [cur, idx] = s; return expandir(fora, aqui) }
     return { type: no.type, props: { ...no.props, children: expandir(no.props?.children, p + '>' + String(no.type?.toString?.() ?? 'f')) } }
   }
   const desenhar = () => { for (let i = 0; i < 40; i++) { mudou = false; fila = []; neste = new Map(); vivos = new Set(); arvore = expandir(raiz, 'raiz'); if (comoNoNavegador) { for (const k of [...saidas.keys()]) if (!vivos.has(k)) limpa(k); for (const m of [deps, estados]) for (const k of [...m.keys()]) if (!vivos.has(k)) m.delete(k) } for (const [k, v] of presos) if (!neste.has(k) && v.ref.current === v.el) v.ref.current = null; presos = neste; aoDesenhar(); for (const f of fila) f(); if (!mudou) return } throw new Error('a tela não para de redesenhar') }

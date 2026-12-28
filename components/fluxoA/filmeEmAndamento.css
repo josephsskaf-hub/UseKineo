@@ -38,6 +38,9 @@
 .fa-espera-aberta[open] { animation:fa-chega .5s cubic-bezier(.2,.85,.2,1); }
 .fa-espera-aberta::backdrop { background:#050607; }
 .fa-espera-aberta .fa-titulo { text-wrap:balance; }
+/* Pronto: o filme no lugar das fotos, na proporção dele. */
+.fa .fa-filme { grid-column:2; grid-row:1; align-self:center; justify-self:center; max-width:calc(100% - 2*var(--g)); max-height:min(76svh,820px); aspect-ratio:auto 9/16; border-radius:20px; background:#000; }
+@media (max-width:860px) { .fa .fa-filme { grid-column:1; max-height:min(62svh,560px); } }
 .fa .fa-volta { position:absolute; z-index:2; top:14px; inset-inline-start:var(--g); display:inline-flex; align-items:center; gap:8px; min-height:48px; padding-block:0; padding-inline:16px 22px; border:0; border-radius:24px; background:rgba(255,255,255,.12); color:var(--ink); font-size:17px; font-weight:600; cursor:pointer; transition:background .25s; }
 .fa .fa-volta:hover { background:rgba(255,255,255,.22); }
 @media (min-width:861px) { .fa-espera-aberta .fa-palco { padding-bottom:5svh; } }

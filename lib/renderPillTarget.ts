@@ -57,11 +57,12 @@ export function alvoDaPilula(entrada: {
   renderId: string | null
   resumable?: boolean | null
   videoId?: string | null
-  /** FILME-EM-ANDAMENTO-2812 — a tela de criar onde a pessoa está. Ali a espera abre por cima da caixa, com ou sem id: /studio/create só retoma o
-   *  filme no navegador que guardou o render, e nos outros devolve a pessoa para a caixa, como se o toque não valesse. */
+  /** FILME-EM-ANDAMENTO-2812 — a tela de criar onde a pessoa está. Ali a espera e o filme pronto abrem por cima da caixa, com ou sem id: sair da página
+   *  custaria o que ela escreveu, e /studio/create só retoma o filme no navegador que guardou o render; nos outros, devolve a pessoa para cá. */
   telaDeCriar?: string | null
 }): AlvoDaPilula {
   if (entrada.telaDeCriar && entrada.state === 'rendering') return { href: entrada.telaDeCriar, badge: 'See it', acao: 'wait', religavel: false }
+  if (entrada.telaDeCriar && entrada.state === 'completed') return { href: entrada.telaDeCriar, badge: 'Watch it', acao: 'watch', religavel: false }
   if (entrada.state === 'completed') {
     const film = entrada.videoId
     return { href: film ? '/history?v=' + encodeURIComponent(film) : '/history', badge: 'Watch', acao: 'watch', religavel: false }
