@@ -19,13 +19,15 @@ let numero = 0
 async function prova(troca) {
   const M = carrega(troca)(MOD)
   // um banco de mentira: guarda o que foi gravado e devolve ao somar, como a tabela de eventos
-  const roda = async (filme, { gasto = 0, banco = [], fetchImpl, modo, falhaAoGravar, naoGrava = () => false, soNome = false, duvidoso = false, semLista = false, id = 'f1' } = {}) => {
+  const roda = async (filme, { gasto = 0, banco = [], fetchImpl, modo = 'public', falhaAoGravar, naoGrava = () => false, soNome = false, duvidoso = false, semLista = false, id = 'f1' } = {}) => {
     const idas = [], gravados = [], desde = []
     if (gasto) banco.push({ filme: 'antes', estado: 'lido', usd: gasto })
     const f = fetchImpl ?? (async (u, i) => { idas.push(JSON.parse(i.body)); return resposta(i, ['in_person', 'only_mentioned']) })
     const saiu = await M.rodarSombra2512(filme, { linhasDesde: async (d) => { desde.push(d); return semLista ? null : [...banco] }, gravar: async (m) => { if (falhaAoGravar) throw new Error('banco'); if (naoGrava(m)) return false; if (m.estado === 'reserva') assert.equal(idas.length, 0, 'reserva antes de chamar'); if (!soNome) banco.push({ filme: id, estado: m.estado, usd: m.usd, reserva: m.reserva }); gravados.push(m); return !duvidoso }, novoId: () => 'r' + (++numero), fetchImpl: f, apiKey: 'teste', agora: Date.UTC(2026, 11, 26, 1) }, ...(modo ? [modo] : []))
     const tudo = JSON.parse(JSON.stringify(gravados)); return { saiu, idas, tudo, gravados: tudo.filter((m) => m.estado !== 'reserva'), desde, banco }
   }
+  // KINEO-SOMBRA-DESLIGADA-2712 — a chave da produção está em 'off': sem dizer o modo, não chama, não lê o banco e não grava. As provas abaixo ligam à mão.
+  assert.equal(M.SOMBRA_DO_ELENCO_2512, 'off'); { const r = await roda(FILME, { modo: null }); assert.equal(r.saiu, 'off'); assert.equal(r.idas.length + r.tudo.length + r.desde.length, 0) }
   const a = await roda(FILME)
   assert.equal(a.saiu, 'gravou'); assert.equal(a.idas.length, 2); assert.equal(a.gravados.length, 1)
   assert.ok(a.idas.every((x) => x.model === 'gpt-6-luna'), 'o modelo que fica depois de 14/01'); assert.deepEqual([...new Set(a.desde)], ['2026-12-25T03:00:00.000Z'], 'o dia de Brasília'); assert.deepEqual(a.tudo.map((m) => m.estado), ['reserva', 'lido'])
@@ -65,6 +67,7 @@ async function prova(troca) {
 }
 await prova()
 const contra = [
+  [MOD, "SOMBRA_DO_ELENCO_2512: ModoSombra2512 = 'off'", "SOMBRA_DO_ELENCO_2512: ModoSombra2512 = 'public'"], [MOD, 'modo: ModoSombra2512 = SOMBRA_DO_ELENCO_2512', "modo: ModoSombra2512 = 'public'"],
   [MOD, "if (modo !== 'public') return 'off'", ''], [MOD, "if (!cabe(await portas.linhasDesde(desde), SOMBRA_RESERVA_USD_2512)) return 'teto'", ''], [MOD, 'l !== null && somaDoDia2512(l)', 'somaDoDia2512(l ?? [])'], [MOD, 'if (!cabe(depois, 0))', 'if (false)'], [MOD, 'if (!depois?.some(', 'if (false && !depois?.some('], [MOD, 'entrada !== null && saida !== null', 'entrada !== null'], [MOD, '(saida ?? 0) * PRECO.saida', '(entrada === null ? 0 : saida ?? 0) * PRECO.saida'], [MOD, "!== true) return 'sem_reserva'", "=== 'nunca') return 'sem_reserva'"], [MOD, "gravou === true ? 'gravou' : 'sem_registro'", "'gravou'"], [MOD, 'Math.max(0, f.reservas - f.fechados) * SOMBRA_RESERVA_USD_2512', '0'],
   [MOD, "opcoesDoModelo2512('substituto', medido)", "opcoesDoModelo2512('atual'), fetchImpl: medido"], [MOD, 'tentativasExtras: 0', 'tentativasExtras: 1, prazoTotalMs: 60000'], [MOD, 'recusa: l.recusa,', 'recusa: l.trecho,'], [MOD, '!vistos.has(k) &&', ''],
   [MOD, "if (p.onde !== 'in_person' && p.ficha_no_plano)", 'if (false)'], [MOD, 'c !== null && c < 0.5', 'false'], [MOD, 'l.trecho && ingles', 'l.trecho'], [MOD, 'semUso ? Math.max(SOMBRA_RESERVA_USD_2512, usd) : usd', 'usd'], [MOD, 'Math.max(SOMBRA_RESERVA_USD_2512, usd)', 'SOMBRA_RESERVA_USD_2512'], [MOD, '(entrada ?? 0) * PRECO.entrada', '(saida === null ? 0 : entrada ?? 0) * PRECO.entrada'], [MOD, 'agora - 3 * 3600_000', 'agora'], [MOD, "} catch { return 'erro' }", "} catch (e) { throw e }"],
@@ -74,5 +77,5 @@ for (const c of contra) { let passou = true; try { await prova(c) } catch (e) { 
 const rota = fs.readFileSync(ROTA, 'utf8').replace(/\r\n/g, '\n'), i = rota.indexOf('// KINEO-SOMBRA-DO-ELENCO-2512 — as duas leituras'), j = rota.indexOf('return publishCinematicResponse(response, falRequestIds, usedModels)')
 assert.ok(i > 0 && j > i && j - i < 3400, 'a sombra fica logo antes da publicação'); const bloco = rota.slice(i, j)
 assert.ok(bloco.includes("depoisDaResposta('sombra do elenco', () => rodarSombra2512(") && !/await (?:depoisDaResposta|rodarSombra2512)/.test(bloco), 'nunca espera'); assert.ok(!/\b(?:response|classicScenePrompts|scenes|elencoDoAjuste)(?:\.\w+|\[[^\]]*\])?\s*=[^=>]/.test(bloco) && bloco.includes('finais: [...classicScenePrompts]'), 'não escreve em nada do filme')
-assert.ok(bloco.includes('reserva:metadata->>reserva')); assert.ok(bloco.includes("{ count: 'exact' }") && bloco.includes('r.count > r.data.length ? null'), 'lista cortada = não lê'); assert.ok(bloco.includes('body.dry_run !== true') && bloco.includes('try {') && bloco.includes('catch')); assert.equal(rota.split('rodarSombra2512(').length, 2, 'um lugar só')
+assert.ok(bloco.includes("if (SOMBRA_DO_ELENCO_2512 === 'public' &&"), 'desligada, a rota nem começa'); assert.ok(bloco.includes('reserva:metadata->>reserva')); assert.ok(bloco.includes("{ count: 'exact' }") && bloco.includes('r.count > r.data.length ? null'), 'lista cortada = não lê'); assert.ok(bloco.includes('body.dry_run !== true') && bloco.includes('try {') && bloco.includes('catch')); assert.equal(rota.split('rodarSombra2512(').length, 2, 'um lugar só')
 console.log(`ok: sombra do elenco (${contra.length}/${contra.length} contraprovas reprovadas)`)
