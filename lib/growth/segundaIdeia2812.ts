@@ -7,8 +7,10 @@ export const SEGUNDA_IDEIA_2812: ModoSegundaIdeia2812 = 'public'
 export const SEGUNDA_IDEIA_EVENTO = 'next_idea_during_wait'
 export const MESMA_IDEIA_AVISO = 'This film is already being made. It will be in your Library in a few minutes. Write a new idea to make another one.'
 const PREFIXO = 'kineo:idea-in-progress:1:'
-/** O mesmo prazo de FILME_EM_CURSO_PRAZO_MS: depois dele nenhuma marca segura ninguém. */
+/** O mesmo prazo de FILME_EM_CURSO_PRAZO_MS: um pedido mais velho que isso não está mais sendo feito. */
 const VALE_MS = 30 * 60_000
+/** A marca nasce quando a ideia segue para o roteiro, e a pessoa ainda pode demorar lendo o plano. */
+const MARCA_VALE_MS = 60 * 60_000
 
 type Gaveta = Pick<Storage, 'getItem' | 'setItem'>
 const daqui = (): Gaveta | null => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
@@ -29,13 +31,15 @@ export function guardarIdeiaDoFilme(dono: string | null | undefined, texto: stri
   try { gaveta.setItem(PREFIXO + dono, JSON.stringify({ m: marcaDaIdeia(texto), em: agora })) } catch { /* sem onde guardar: vale a pergunta ao servidor */ }
 }
 
-/** Esta é a ideia do último filme pedido por esta conta neste navegador? Sem marca, ou com marca velha, a resposta é não. */
-export function ehAMesmaIdeia(dono: string | null | undefined, texto: string, agora: number, gaveta: Gaveta | null = daqui()): boolean {
-  if (!dono || !gaveta) return false
+export type QualIdeia = 'mesma' | 'nova' | 'desconhecida'
+/** Esta é a ideia do último filme que esta conta pediu neste navegador? Sem marca (outro aparelho, janela anônima) não há como saber, e nada muda para a pessoa. */
+export function qualIdeia(dono: string | null | undefined, texto: string, agora: number, gaveta: Gaveta | null = daqui()): QualIdeia {
+  if (!dono || !gaveta) return 'desconhecida'
   try {
     const g = JSON.parse(gaveta.getItem(PREFIXO + dono) ?? 'null') as { m?: unknown; em?: unknown } | null
-    return Boolean(g) && typeof g!.em === 'number' && agora - g!.em >= 0 && agora - g!.em < VALE_MS && g!.m === marcaDaIdeia(texto)
-  } catch { return false }
+    if (!g || typeof g.m !== 'string' || typeof g.em !== 'number' || agora - g.em < 0 || agora - g.em >= MARCA_VALE_MS) return 'desconhecida'
+    return g.m === marcaDaIdeia(texto) ? 'mesma' : 'nova'
+  } catch { return 'desconhecida' }
 }
 
 /** A resposta de /api/compose/active diz que um filme desta conta está sendo feito agora? Conta também o pedido que acabou de entrar. */
@@ -44,4 +48,21 @@ export function filmeSendoFeito(corpo: unknown, agora: number): boolean {
   if (!c || typeof c !== 'object' || c.degraded === true) return false
   const recente = (v: unknown) => { const em = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(em) && agora - em < VALE_MS }
   return (c.state === 'rendering' && recente(c.started_at)) || (c.state !== 'failed' && recente(c.starting_at))
+}
+
+/** O que a página de planos pode dizer do filme grátis agora. null = nada a dizer. */
+export function estadoDoFilmeGratis(corpo: unknown, agora: number): 'making' | 'ready' | null {
+  if (filmeSendoFeito(corpo, agora)) return 'making'
+  const c = corpo as { state?: unknown; degraded?: unknown; completed_at?: unknown } | null
+  const em = c && typeof c === 'object' && c.degraded !== true && c.state === 'completed' && typeof c.completed_at === 'string' ? Date.parse(c.completed_at) : NaN
+  return Number.isFinite(em) && agora - em < VALE_MS ? 'ready' : null
+}
+
+/** Pergunta ao servidor, com prazo: a tela nunca fica presa esperando a resposta. */
+export async function perguntarDoFilme(prazoMs = 4_000): Promise<unknown> {
+  let relogio: ReturnType<typeof setTimeout> | undefined
+  const corte = typeof AbortController === 'function' ? new AbortController() : null
+  const leitura = fetch('/api/compose/active', { cache: 'no-store', credentials: 'same-origin', ...(corte ? { signal: corte.signal } : {}) }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+  const prazo = new Promise<null>(ok => { relogio = setTimeout(() => { corte?.abort(); ok(null) }, prazoMs) })
+  try { return await Promise.race([leitura, prazo]) } finally { clearTimeout(relogio) }
 }

@@ -142,8 +142,10 @@ const cenas = {
     const aperta = async (c) => { await c.clica(c.acha((p) => p['data-testid'] === 'studio-simple-generate')[0], 'gerar'); await c.assenta(8) }, diz = (c) => c.texto({ props: { children: c.acha((p) => p.role === 'alert') } })
     // ideia nova: do botão aos planos, com o aviso de que o filme continua; nada é escrito, nada vai à Library, e o voltar abre a caixa com o texto
     { const conta = livre(0), c = await caixa(conta, { troca, extra: fazendo }); marca(c, 'Another story, already on its way'); await c.pede({ texto: TEXTO }); const pedido = await c.gera(); c.fala()
-      const g = await gerador(conta, pedido, aba(c), { troca, extra: fazendo }); marca(g, 'Another story, already on its way'); await g.ate(() => g.idas.length, 'sai'); await g.assenta(4)
-      assert.deepEqual([g.idas, Boolean(parede(g)), escritas(g)], [[PLANOS + '&making=1'], false, 0], 'a ideia nova vai aos planos'); g.fala(); await voltou(conta, { endereco: '/create/film', sessao: aba(g), pedido, o: {}, troca }) }
+      let solta; const g = await gerador(conta, pedido, aba(c), { troca, extra: (x) => (x === ESTADO ? new Promise((ok) => { solta = () => ok(fazendo(ESTADO)) }) : null) }); await g.ate(() => solta, 'pergunta ao servidor'); marca(g, 'Another story, already on its way'); solta(); await g.ate(() => g.idas.length, 'sai'); await g.assenta(4)
+      assert.deepEqual([g.idas.map((u) => u.replace(/making=\d{10}$/, 'making=agora')), Boolean(parede(g)), escritas(g)], [[PLANOS + '&making=agora'], false, 0], 'a ideia nova vai aos planos'); g.fala(); await voltou(conta, { endereco: '/create/film', sessao: aba(g), pedido, o: {}, troca }) }
+    // sem marca neste navegador (outro aparelho), ou conta que já paga: a tela de antes
+    for (const [nome, conta, outra] of [['outro aparelho', livre(0), false], ['assina', creator(0), true]]) { let solta; const g = await gerador(conta, '/studio/create?engine=seedance&prompt=' + encodeURIComponent(TEXTO) + '&duration=15&script_mode=ai&autoanalyze=1&studio=1&intent_campaign=create_film', [], { troca, extra: (c) => (c === ESTADO ? new Promise((ok) => { solta = () => ok(fazendo(ESTADO)) }) : null) }); await g.ate(() => solta, 'pergunta'); if (outra) marca(g, 'Another story, already on its way'); solta(); await g.ate(() => g.idas.length, 'sai'); assert.deepEqual(g.idas, ['/library'], nome); g.fala() }
     // a mesma ideia: fica na caixa, com o texto, e lê que aquele filme já está sendo feito
     { const c = await caixa(livre(0), { troca, extra: fazendo }); await c.pede({}); marca(c, '  ' + TEXTO.toUpperCase() + ' '); await aperta(c)
       assert.deepEqual([c.aba.log.pushes.length, c.valor()], [0, TEXTO], 'a mesma ideia não sai da caixa'); assert.match(diz(c), SENDO_FEITO); assert.equal(c.de(ESTADO).length, 1, 'uma pergunta só')
@@ -152,6 +154,8 @@ const cenas = {
     for (const [nome, conta, extra] of [['o servidor não vê filme', livre(0), null], ['o servidor não responde', livre(0), (c) => (c === ESTADO ? [{}, 500] : null)], ['tem crédito para outro', livre(500), fazendo], ['assina', creator(0), fazendo]]) {
       const c = await caixa(conta, { troca, ...(extra ? { extra } : {}) }); await c.pede({}); marca(c, TEXTO); await c.gera(); assert.doesNotMatch(diz(c), SENDO_FEITO, nome); c.fala()
     }
+    // o servidor não volta: a consulta tem prazo, e o pedido segue sozinho
+    { const c = await caixa(livre(0), { troca, extra: (x) => (x === ESTADO ? new Promise(() => {}) : null) }); await c.pede({}); marca(c, TEXTO); await aperta(c); await new Promise((r) => setTimeout(r, 4_300)); await c.assenta(6); assert.equal(c.aba.log.pushes.length, 1, 'a consulta tem prazo'); assert.doesNotMatch(diz(c), SENDO_FEITO); c.fala() }
   },
 }
 
@@ -191,9 +195,11 @@ const contraprovas = [
   ['a cortina fica para sempre', CORTINA, 'if (seguidas === 2) agora.current.sair()', '', 'parada'],
   ['a cortina não espera quem escreve', GERADOR, "{phase === 'idle' && <NadaAndando", '{<NadaAndando', 'parada'],
   ['a ida aos planos é cancelada', GERADOR, '      deSaidaRef.current = true\n      window.location.assign(ideiaNovaNaEsperaRef', '      window.location.assign(ideiaNovaNaEsperaRef', 'parada'],
-  ['a ideia nova volta a cair na Library', GERADOR, " && !ehAMesmaIdeia(pergunta.conta, key, Date.now())) {", ' && false) {', 'espera'],
+  ['a ideia nova volta a cair na Library', GERADOR, " && qualIdeia(pergunta.conta, key, Date.now()) === 'nova') {", ' && false) {', 'espera'],
+  ['o que não se sabe vira ideia nova', GERADOR, "qualIdeia(pergunta.conta, key, Date.now()) === 'nova'", "qualIdeia(pergunta.conta, key, Date.now()) !== 'mesma'", 'espera'],
+  ['a consulta não tem prazo', 'lib/growth/segundaIdeia2812.ts', 'Promise.race([leitura, prazo])', 'leitura', 'espera'],
   ['os planos não dizem que o filme continua', GERADOR, '          ideiaNovaNaEsperaRef.current = true\n', '', 'espera'],
-  ['a mesma ideia sai da caixa', EDITOR, 'ehAMesmaIdeia(actor, t, Date.now())) {', 'false) {', 'espera'],
+  ['a mesma ideia sai da caixa', EDITOR, "qualIdeia(actor, t, Date.now()) === 'mesma') {", 'false) {', 'espera'],
   ['quem tem crédito é segurado', EDITOR, 'saldo !== null && saldo < preco && ', '', 'espera'],
   ['segura sem prova do servidor', EDITOR, '      if (fazendo) {', '      if (true) {', 'espera'],
   ['a mesma ideia com outra caixa vira ideia nova', 'lib/growth/segundaIdeia2812.ts', ".toLowerCase().replace(", '.replace(', 'espera'],

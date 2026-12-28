@@ -31,8 +31,8 @@ import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
-import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, SEGUNDO_FILME_NA_ESPERA_HREF, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
-import { SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, ehAMesmaIdeia, guardarIdeiaDoFilme } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
+import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, segundoFilmeNaEsperaHref, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
+import { SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, guardarIdeiaDoFilme, qualIdeia } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
 import { PAREDE_EPISODIO_0712, studioEpisodeWall, EPISODE_CREDIT_ENABLED, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
@@ -10253,9 +10253,9 @@ export default function GenerateClient({
       if (!pergunta.respondida) { setAutoanalyzeSaldo('checando_saldo'); return }
       if (pergunta.saiu) return
       if (pergunta.conta && pergunta.conta === currentUserIdRef.current && filmeEmCursoSeguraParede(pergunta.filme, Date.now())) {
-        // SEGUNDA-IDEIA-2812 — uma ideia nova enquanto o filme é feito: os planos abrem com ela no topo e a frase de que o filme grátis continua. A mesma ideia segue à Library, como antes.
-        // Quem está escrevendo nesta tela, sem a cortina, continua sem ser tirado daqui.
-        if (SEGUNDA_IDEIA_2812 === 'public' && !(pergunta.agiu && searchParams?.get('studio') !== '1') && !ehAMesmaIdeia(pergunta.conta, key, Date.now())) {
+        // SEGUNDA-IDEIA-2812 — uma ideia nova enquanto o filme é feito: os planos abrem com ela no topo e a frase de que o filme grátis continua. A mesma ideia,
+        // a que não dá para saber e a de quem já pagou seguem à Library, como antes. Quem está escrevendo nesta tela, sem a cortina, continua sem ser tirado daqui.
+        if (SEGUNDA_IDEIA_2812 === 'public' && notPaidProven && !(hasPaid || isStarter || isCreator || isStudio) && !(pergunta.agiu && searchParams?.get('studio') !== '1') && qualIdeia(pergunta.conta, key, Date.now()) === 'nova') {
           void trackEvent(SEGUNDA_IDEIA_EVENTO, { same_idea: false, to: 'plans', credits, mode, engine: aiEngine, duration })
           void trackEvent('wall_before_script', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration, film_in_progress: true })
           ideiaNovaNaEsperaRef.current = true
@@ -12887,7 +12887,7 @@ export default function GenerateClient({
       // Direto no navegador, sem passar pelo Next: pelo caminho dele esta tela nasce de novo e regrava o rascunho com o tamanho de fábrica (60 s viravam 35).
       try { History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current ?? rotaDeMudarIdeia(searchParams, prompt)) } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
       deSaidaRef.current = true
-      window.location.assign(ideiaNovaNaEsperaRef.current ? SEGUNDO_FILME_NA_ESPERA_HREF : SEGUNDO_FILME_HREF)
+      window.location.assign(ideiaNovaNaEsperaRef.current ? segundoFilmeNaEsperaHref(Date.now()) : SEGUNDO_FILME_HREF)
       return
     }
 
