@@ -16,8 +16,7 @@ import { getFreeTierOffer, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' //
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
-import { TIER_PRICES } from '@/lib/checkoutPricing'
-import { STARTER_MONTH } from '@/lib/marketingPrice'
+import { STARTER_MONTH, STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
 import AffiliateLandingContext from '@/components/AffiliateLandingContext'
 import {
   affiliateLandingContext,
@@ -112,7 +111,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
     description: 'AI faceless video generator that turns one topic into a narrated vertical Short.',
     offers: {
       '@type': 'Offer',
-      price: String(TIER_PRICES.starter.usd),
+      price: STARTER_USD_AMOUNT, // em dólares: TIER_PRICES guarda centavos
       priceCurrency: 'USD',
       description: 'Monthly Starter plan with clean MP4 exports.',
     },

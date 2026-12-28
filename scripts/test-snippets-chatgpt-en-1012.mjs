@@ -52,6 +52,7 @@ function assertInvariants(facelessSrc, chatgptSrc) {
   assert.match(f.title, /\bfaceless\b/i, 'faceless-video-generator title deve manter "Faceless"')
   assert.match(f.title, /AI Shorts Maker/, 'faceless-video-generator title deve manter "AI Shorts Maker"')
   const aviso = facelessSrc.indexOf('<YouTubeShortsPolicies />')
+  assert.ok(facelessSrc.includes('price: STARTER_USD_AMOUNT,') && !/String\(TIER_PRICES/.test(facelessSrc), 'o preço dos dados estruturados sai em dólares, nunca em centavos')
   assert.ok(aviso > facelessSrc.indexOf('id="real-output"') && aviso > facelessSrc.indexOf('<table'), 'o aviso do YouTube fica depois do exemplo e da tabela')
   assert.match(c.title, /ChatGPT to YouTube Shorts/i, 'chatgpt-to-youtube-shorts title deve manter "ChatGPT to YouTube Shorts"')
 }
@@ -75,6 +76,10 @@ const mutants = [
   [
     'M2: /faceless-video-generator perde "AI Shorts Maker" no title',
     () => [mut(fBase, "  title: 'Faceless Video Generator From a Prompt - AI Shorts Maker | Kineo',", "  title: 'Faceless Video Generator From a Prompt | Kineo',"), cBase],
+  ],
+  [
+    'M2c: /faceless-video-generator publica o preço em centavos',
+    () => [mut(fBase, 'price: STARTER_USD_AMOUNT,', 'price: String(TIER_PRICES.starter.usd),'), cBase],
   ],
   [
     'M2b: /faceless-video-generator põe o aviso do YouTube antes do exemplo',
