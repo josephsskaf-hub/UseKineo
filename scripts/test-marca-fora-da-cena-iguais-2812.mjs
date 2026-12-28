@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
+if (!process.env.EM_PARTES && process.env.DE === undefined) { const { emPartes } = await import('./test-support/em-partes-2812.mjs'); emPartes(fileURLToPath(import.meta.url), [{ DE: '0', ATE: '6' }, { DE: '6', ATE: '12' }, { DE: '12', ATE: '18' }, { DE: '18', ATE: '24' }, { DE: '24', ATE: '30' }]); console.log('ok: todas as levas'); process.exit(0) }
 const { filme, lf } = await import('./test-support/filme-de-prova-2812.mjs'), { MARCADOS } = await import('./test-support/roteiros-com-etiqueta-2812.mjs')
 const MARCA = 'lib/cinematic/marcaForaDaCena2812.ts', NASCE = "MARCA_FORA_DA_CENA_2812: ModoMarcaForaDaCena2812 = 'public'", DESLIGADA = { [MARCA]: lf(MARCA).replace(NASCE, NASCE.replace("'public'", "'off'")) }
 assert.notEqual(DESLIGADA[MARCA], lf(MARCA)); assert.equal(MARCADOS.length, 30)
@@ -17,5 +18,5 @@ for (const x of MARCADOS.slice(de, ate)) {
   assert.equal(antes.status, 200, `${x.id}: ${JSON.stringify(antes.json).slice(0, 200)}`); assert.ok(antes.motor && antes.envios.length > 3, x.id); assert.deepEqual(tudo(depois), tudo(antes), x.id)
   assert.equal(antes.evento('marca_fora_da_cena_2812'), null); const e = depois.evento('marca_fora_da_cena_2812'); if (e) { assert.deepEqual(e.cenas, [], x.id); conferidas++ }
 }
-if (ate - de === 30) assert.ok(conferidas >= 10, `a peça precisa ter trabalhado em dez ou mais: ${conferidas}`)
+assert.ok(conferidas === ate - de, `a porta precisa ter lido todos: ${conferidas} de ${ate - de}`)
 console.log(`ok: ${ate - de} roteiros com etiquetas iguais, letra por letra (${conferidas} com o texto forte conferido)`); process.exit(0)

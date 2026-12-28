@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
+if (!process.env.EM_PARTES && !process.env.SO && !process.env.CASOS && !process.env.SO_MUT && !process.env.SO_A_SUITE) { const { emPartes } = await import('./test-support/em-partes-2812.mjs'); emPartes(fileURLToPath(import.meta.url), [{ SO: 'L' }, { SO: 'R', CASOS: 'casal,crianca,solto,quatro,pequena,idade' }, { SO: 'R', CASOS: 'bebe,menino,ideia,etiqueta,duas,familia' }, { SO_MUT: '0-99' }]); console.log('ok: todas as levas'); process.exit(0) }
 const { ROTA, lf, carrega, filme } = await import('./test-support/filme-de-prova-2812.mjs'), GUARDA = 'lib/cinematic/romanceGuard.ts', CLIENTE = 'a@example.org'
 const { ROMANCE_ADULT_SUFFIX: SUFIXO } = carrega()(GUARDA)
 
@@ -50,4 +51,4 @@ const NA = (c) => (f) => CASOS[c](f), MUTANTES = [
 ]
 const [de, ate] = MUT ? MUT.split('-').map(Number) : [0, MUTANTES.length - 1], vivos = []
 for (const [g, f, nome] of MUTANTES.slice(de, ate + 1)) { let caiu = false; try { await g(f) } catch { caiu = true } if (!caiu) vivos.push(nome) }
-assert.deepEqual(vivos, [], 'contraprova sobreviveu'); console.log(`ok: adultos na cena (${ate - de + 1} de ${MUTANTES.length} contraprovas reprovadas)`); process.exit(0)
+assert.deepEqual(vivos, [], 'contraprova sobreviveu'); console.log(`ok: adultos na cena (${MUTANTES.slice(de, ate + 1).length} de ${MUTANTES.length} contraprovas reprovadas)`); process.exit(0)
