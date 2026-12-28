@@ -179,17 +179,17 @@ export interface PortaDoColado2812 { /** a imagem de cada parte, na ordem; null 
 /** Pede as imagens de todas as partes numa vez, passa cada uma pelas proteções de texto do filme e confere os nomes. Nunca lança, e nunca devolve só algumas. */
 export async function portaDoColado2812(a: {
   partes: number
-  escrever: () => Promise<readonly (string | null | undefined)[] | null>
+  /** `sinal` dispara quando o prazo vence: a chamada em curso é cortada e nenhuma outra começa */ escrever: (sinal: AbortSignal) => Promise<readonly (string | null | undefined)[] | null>
   /** as letras que a imagem tem no plano (espacoDaImagem2812): cabe inteira, ou até o fim de uma frase dela, ou não serve */ espaco: number
   /** as proteções de texto; null = esta imagem não serve */ protege: (texto: string) => Promise<string | null> | string | null
   /** as posições que nomeiam um terceiro; null = não deu para conferir */ nomes: (textos: readonly string[]) => Promise<readonly number[] | null>
   tetoMs?: number
 }): Promise<PortaDoColado2812> {
   const t0 = Date.now(), teto = a.tetoMs ?? COLADO_TETO_MS, fora = (motivo: MotivoDaPorta2812): PortaDoColado2812 => ({ textos: null, motivo, ms: Date.now() - t0 })
-  let relogio: ReturnType<typeof setTimeout> | null = null, passou = false // depois do prazo nada novo começa: quem ainda estava respondendo termina sozinho
-  const acabou = new Promise<PortaDoColado2812>((ok) => { relogio = setTimeout(() => { passou = true; ok(fora('prazo')) }, teto) })
+  const corte = new AbortController(); let relogio: ReturnType<typeof setTimeout> | null = null, passou = false // depois do prazo nada novo começa: quem ainda estava respondendo termina sozinho
+  const acabou = new Promise<PortaDoColado2812>((ok) => { relogio = setTimeout(() => { passou = true; corte.abort(); ok(fora('prazo')) }, teto) })
   const confere = async (): Promise<PortaDoColado2812> => {
-    const crus = await a.escrever(), limpos = (Array.isArray(crus) ? crus : []).map((x) => String(x ?? '').replace(/\s+/gu, ' ').trim())
+    const crus = await a.escrever(corte.signal), limpos = (Array.isArray(crus) ? crus : []).map((x) => String(x ?? '').replace(/\s+/gu, ' ').trim())
     if (limpos.length !== a.partes || !limpos.every(textoServe2812) || new Set(limpos.map((x) => x.toLowerCase())).size !== limpos.length) return fora('incompleto')
     const prontos: string[] = []
     for (const t of limpos) {
