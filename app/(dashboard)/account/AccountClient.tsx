@@ -8,7 +8,7 @@ import GanheNaConta from '@/components/conta/GanheNaConta'
 import { useContaCopy } from '@/components/conta/useContaCopy'
 import { ACCOUNT_PAGE_LINKS, accountInitial, accountPlanName } from '@/lib/ui/accountMenu'
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { sairDaConta } from '@/lib/auth/sairDaContaCliente' // KINEO-SAIR-DA-CONTA-1510
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -106,7 +106,7 @@ function planCapacityLine(tier: 'starter' | 'basic' | 'pro', regra: RegraDoCredi
 export default function AccountClient(props: AccountClientProps) {
   return (
     <Suspense fallback={null}>
-      <AccountInner {...props} />
+      <AccountInner key={props.ownerId} {...props} />
     </Suspense>
   )
 }
@@ -147,25 +147,28 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
   const [portalError, setPortalError] = useState<string | null>(null)
   const [cancelSaveOpen, setCancelSaveOpen] = useState(false) // KINEO-SALVA-CANCELAMENTO-3110
   // Settings v3 — editable display name (saved to supabase user_metadata).
+  const nameRevision = useRef(0)
   const [savingName, setSavingName] = useState(false)
   const [nameSaved, setNameSaved] = useState(false)
   const [nameError, setNameError] = useState<string | null>(null)
 
   async function handleSaveName() {
     if (savingName) return
+    const revision = ++nameRevision.current
     setSavingName(true)
     setNameSaved(false)
     setNameError(null)
     try {
       const { error } = await supabase.auth.updateUser({ data: { full_name: fullName.trim() } })
+      if (nameRevision.current !== revision) return
       if (error) {
         setNameError('Could not save. Please try again.')
       } else {
         setNameSaved(true)
-        setTimeout(() => setNameSaved(false), 2500)
+        setTimeout(() => { if (nameRevision.current === revision) setNameSaved(false) }, 2500)
       }
     } catch {
-      setNameError('Could not save. Please try again.')
+      if (nameRevision.current === revision) setNameError('Could not save. Please try again.')
     } finally {
       setSavingName(false)
     }
@@ -174,7 +177,7 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
   useEffect(() => {
     let cancelled = false
     supabase.auth.getUser().then(({ data }) => {
-      if (cancelled || !data.user) return
+      if (cancelled || !data.user || nameRevision.current !== 0) return
       const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>
       const name =
         (typeof meta.full_name === 'string' && meta.full_name) ||
@@ -286,7 +289,12 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
                     id="account-name"
                     type="text"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      nameRevision.current++
+                      setFullName(e.target.value)
+                      setNameSaved(false)
+                      setNameError(null)
+                    }}
                     placeholder={c('Your name')}
                     maxLength={80}
                     autoComplete="name"

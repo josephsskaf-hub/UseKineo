@@ -29,7 +29,8 @@ export default function ScenePreviewResumeBanner({ ownerId }: { ownerId: string 
         <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.5, color: 'var(--text2)' }}>{copy.resumeBody}</div>
       </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <Link href={previaResumeStudioHref(saved)} prefetch={false} onClick={clear} style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 999, padding: '11px 18px', fontSize: 14, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }}>{copy.resumeCta}</Link>
+        {/* Abrir o link pode falhar ou usar outra aba. Só o descarte explícito apaga o roteiro. */}
+        <Link href={previaResumeStudioHref(saved)} prefetch={false} style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 999, padding: '11px 18px', fontSize: 14, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }}>{copy.resumeCta}</Link>
         <button type="button" aria-label="Dismiss" onClick={clear} style={{ background: 'none', border: 0, color: 'var(--muted)', fontSize: 20, cursor: 'pointer', minWidth: 36, minHeight: 36 }}>×</button>
       </div>
     </div>

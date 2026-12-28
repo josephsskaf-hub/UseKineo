@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { publicCreateCtaHref } from '@/lib/create/entry'
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy' // KINEO-E4-CONSERTO-2026-09-29: o grant de 10 cr só vale na lista (saída B)
 import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
@@ -20,6 +21,8 @@ export default function OriginalityRecipeBuilder() {
   const briefRef = useRef<HTMLTextAreaElement | null>(null)
   const prompt = useMemo(() => buildOriginalityPrompt(topic, recipeId), [topic, recipeId])
   const hasTopic = topic.trim().length >= 3
+  const publicEditor = publicCreateCtaHref('/studio').startsWith('/create/film')
+  const destination = publicEditor ? '/create/film' : '/signup'
 
   async function copyBrief() {
     if (!hasTopic) return
@@ -62,7 +65,7 @@ export default function OriginalityRecipeBuilder() {
       </p>
 
       <form
-        action="/signup"
+        action={destination}
         method="get"
         onSubmit={(event) => {
           if (!hasTopic) {
@@ -78,7 +81,7 @@ export default function OriginalityRecipeBuilder() {
             recipe_id: recipeId,
             topic_length: topic.trim().length,
             duration_seconds: 45,
-            destination: '/signup',
+            destination,
           }
           void trackEvent('monetization_originality_recipe_submitted', metadata)
           void trackEvent('organic_topic_submitted', metadata)
@@ -181,7 +184,10 @@ export default function OriginalityRecipeBuilder() {
         ) : null}
 
         <input type="hidden" name="prompt" value={prompt} />
-        <input type="hidden" name="create_intent" value="fast" />
+        {!publicEditor && <>
+          <input type="hidden" name="create_intent" value="fast" />
+          <input type="hidden" name="redirect" value={'/studio?' + new URLSearchParams({ prompt, intent_campaign: CAMPAIGN, duration: '45', language: 'en' })} />
+        </>}
         <input type="hidden" name="intent_campaign" value={CAMPAIGN} />
         <input type="hidden" name="utm_source" value="seo" />
         <input type="hidden" name="utm_medium" value="organic" />

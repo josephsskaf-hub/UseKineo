@@ -50,7 +50,7 @@ ok(page.includes('href="#monetization-originality-builder"'), 'lower CTA returns
 ok(page.includes('analyticsEvent="organic_handoff_opened"'), 'in-page handoff is measured separately from conversion intent')
 ok(!page.includes('href="/free-ai-shorts-generator?utm_source=monetize-policy'), 'legacy circuit to another SEO page is removed')
 
-ok(client.includes('action="/signup"'), 'tool hands directly to signup')
+ok(client.includes('action={destination}') && client.includes("publicEditor ? '/create/film' : '/signup'"), 'tool uses the public editor with signup fallback')
 ok(client.includes('name="create_intent" value="fast"'), 'tool carries a first-video creation intent')
 ok(client.includes('name="duration" value="45"'), 'tool carries the promised 45-second contract')
 ok(client.includes("rememberSignupCampaign(CAMPAIGN)"), 'campaign survives OAuth handoff')

@@ -30,6 +30,7 @@ import {
   AUTH_MODAL_LINK_ATTR,
   AUTH_MODAL_OPENED_EVENT,
   AUTH_MODAL_PARAM,
+  authModalEntryParams,
   authModalSearch,
   authModeFromParam,
   authModeFromPath,
@@ -104,7 +105,7 @@ export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean
   // Abertura pela URL (/?auth=login|signup), inclusive quando o middleware manda a rota protegida para cá.
   useEffect(() => {
     setMounted(true)
-    const params = new URLSearchParams(window.location.search)
+    const params = authModalEntryParams(window.location.search)
     const fromUrl = authModeFromParam(params.get(AUTH_MODAL_PARAM))
     if (!fromUrl) return
     if (signedIn) {

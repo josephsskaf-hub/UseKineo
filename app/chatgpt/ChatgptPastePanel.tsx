@@ -74,6 +74,14 @@ export default function ChatgptPastePanel({
     void trackEvent(PAGE_VIEWED_EVENT, {})
   }, [])
 
+  useEffect(() => {
+    function onReturn(event: PageTransitionEvent) {
+      if (event.persisted) setSending(false)
+    }
+    window.addEventListener('pageshow', onReturn)
+    return () => window.removeEventListener('pageshow', onReturn)
+  }, [])
+
   async function copyPrompt() {
     let ok = false
     try {
@@ -205,6 +213,7 @@ export default function ChatgptPastePanel({
           id="chatgpt-paste-script"
           name="script"
           value={script}
+          disabled={sending}
           onChange={(e) => setScript(e.target.value)}
           maxLength={scriptMaxChars}
           rows={6}
@@ -225,6 +234,7 @@ export default function ChatgptPastePanel({
               id="chatgpt-paste-duration"
               name="durationSec"
               value={duration}
+              disabled={sending}
               onChange={(e) => setDuration(Number(e.target.value))}
               style={field}
             >
@@ -243,6 +253,7 @@ export default function ChatgptPastePanel({
               id="chatgpt-paste-assistant"
               name="assistant"
               value={assistant}
+              disabled={sending}
               onChange={(e) => setAssistant(e.target.value)}
               style={field}
             >

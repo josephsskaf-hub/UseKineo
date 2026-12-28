@@ -17,16 +17,23 @@ export async function GET(request: Request) {
  const scriptMode=params.get('script_mode')
  if(!tool || prompt.length<3 || prompt.length>CREATION_HANDOFF_PROMPT_MAX_CHARS || (scriptMode!=='ai' && scriptMode!=='verbatim'))return fail(400)
  try{
-  const {data:{user},error}=await createClient().auth.getUser()
-  if(error && error.name!=='AuthSessionMissingError')return fail(503)
-  if(CITATION_TOOLS_RELEASE==='internal' && !citationPageVisible(user,'internal'))return fail(404)
   const campaign='intent_'+tool.slug
   const canonical=buildAuthenticatedCreationRedirect({prompt,campaign,createIntent:'trial_best',scriptMode,language:tool.language})
   if(!canonical)return fail(400)
-  const target=new URL(user?destinoDaIdeia(canonical):'/signup',request.url)
-  if(!user)target.search=new URLSearchParams({prompt,create_intent:'trial_best',intent_campaign:campaign,script_mode:scriptMode,language:tool.language,redirect:canonical}).toString()
   const editor=publicCreateCtaHref('/studio?'+new URLSearchParams({prompt,intent_campaign:campaign,script_mode:scriptMode,language:tool.language}))
-  const response=NextResponse.redirect(editor.startsWith('/create/film?')?new URL(editor,request.url):target,303)
+  const direct = editor.startsWith('/create/film?')
+  let target = new URL(editor, request.url)
+  // A entrada pública independe da sessão. A prévia interna continua restrita.
+  if (!direct || CITATION_TOOLS_RELEASE === 'internal') {
+   const {data:{user},error}=await createClient().auth.getUser()
+   if(error && error.name!=='AuthSessionMissingError')return fail(503)
+   if(CITATION_TOOLS_RELEASE==='internal' && !citationPageVisible(user,'internal'))return fail(404)
+   if (!direct) {
+    target=new URL(user?destinoDaIdeia(canonical):'/signup',request.url)
+    if(!user)target.search=new URLSearchParams({prompt,create_intent:'trial_best',intent_campaign:campaign,script_mode:scriptMode,language:tool.language,redirect:canonical}).toString()
+   }
+  }
+  const response=NextResponse.redirect(target,303)
   for(const [key,value] of Object.entries(HEADERS))response.headers.set(key,value)
   return response
  }catch{return fail(503)}

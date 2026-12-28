@@ -33,11 +33,9 @@ export function buildFreeScriptSignupHref(
     return label
   }
   const script = lines
-    .slice(0, 5)
     .map(({ label, text }) => {
       const marker = markerFor(label)
-      const safeText = text.slice(0, 220)
-      return marker ? `${marker}: ${safeText}` : safeText
+      return marker ? `${marker}: ${text}` : text
     })
     .join('\n')
   const destination = `/studio/create?${new URLSearchParams({

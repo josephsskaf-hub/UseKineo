@@ -34,12 +34,25 @@ export function authModeFromPath(pathname: string): AuthModalMode | null {
   return null
 }
 
+// Ao pedir login, a rota protegida deixa o filme na query da home, fora de redirect.
+export function authModalEntryParams(search: string): URLSearchParams {
+  const params = new URLSearchParams(search)
+  const path = params.get('redirect')
+  const film = params.get('v')
+  if (params.get(AUTH_MODAL_PARAM) === 'login' && (path === '/library' || path === '/history') &&
+      film && /^[a-zA-Z0-9_-]{1,128}$/.test(film)) {
+    params.set('redirect', path + '?v=' + film)
+    params.delete('v')
+  }
+  return params
+}
+
 /**
  * A query do modal a partir da query de um link /login?… ou /signup?…: `auth=<modo>` primeiro e TODOS os outros
  * parâmetros do link na mesma ordem e com o mesmo valor (o `redirect` atravessa byte a byte).
  */
 export function authModalSearch(mode: AuthModalMode, linkSearch: string): string {
-  const from = new URLSearchParams(linkSearch)
+  const from = authModalEntryParams(linkSearch)
   const next = new URLSearchParams()
   next.set(AUTH_MODAL_PARAM, mode)
   from.forEach((value, key) => {
