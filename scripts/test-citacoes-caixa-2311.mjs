@@ -38,6 +38,17 @@ originals[PAY]=originals[PAY]
  .replace("const UPDATED = 'August 29, 2026'","const UPDATED = 'December 10, 2026'")
  .replace("const DATE_MODIFIED = '2026-08-29'","const DATE_MODIFIED = '2026-12-10'")
 assert.ok(originals[PAY].includes("const UPDATED = 'December 10, 2026'") && originals[PAY].includes("const DATE_MODIFIED = '2026-12-10'"),'SCHEMA-DATAS PAY baseline anchor')
+// BING-FACELESS-2812: a lista de leituras do Shorts Pay ganhou, de propósito, um link para o gerador.
+const LINK_2812=`      <li>
+        <a href="/faceless-video-generator" style={{ color: ACCENT, textDecoration: 'none' }}>
+          Faceless video generator
+        </a>{' '}
+        — turn one idea into a narrated, captioned Short without filming.
+      </li>
+`
+const ANTES_2812=/( *<li>\r?\n *<a href="\/free-ai-shorts" )/
+assert.equal(originals[PAY].match(new RegExp(ANTES_2812,'g'))?.length,1,'FACELESS-2812 baseline anchor')
+originals[PAY]=originals[PAY].replace(ANTES_2812,(x)=>LINK_2812+x)
 // GEMINI-CITA-4-PADROES-1012: fixe o conteúdo editorial revisado em um blob
 // imutável. Subtraia somente a caixa para que OFF/INTERNAL continuem a
 // comparar o HTML integral com uma referência que não monta a caixa.
