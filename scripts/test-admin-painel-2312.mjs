@@ -2,6 +2,10 @@
 // Roda o código real contra um banco de mentira em memória. Sem rede, sem chave, sem dado de cliente.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import ts from 'typescript'
+import React from 'react'
+import * as jsx from 'react/jsx-runtime'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const ler = p => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
@@ -68,7 +72,8 @@ function mundo() {
   return { t, conta, filme, evento, pagar, id }
 }
 
-const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
+const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoader({
+  source,
   mocks: { stripe: { __esModule: true, default: class {} }, '@/lib/stripe': { stripe: {} }, '../serverEvents': { writeServerEvent: async () => {} }, ...mocks },
   globals: { performance, ...globals },
 })
@@ -94,10 +99,15 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   igual(caminho.antes, { contas: 1, filme: 1, oferta: 1, pagamento: 0, depoisDaOferta: 0, pagou: 0 }, 'os 30 anteriores não se misturam e a Índia fica fora')
   igual([C.maiorPerda({ contas: 100, filme: 80, oferta: 70, pagamento: 12, depoisDaOferta: 10, pagou: 4 }), C.maiorPerda({ contas: 9, filme: 8, oferta: 8, pagamento: 8, depoisDaOferta: 8, pagou: 8 }), C.maiorPerda({ contas: 0, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 0 })],
     ['60 pessoas viram uma oferta e não abriram o pagamento.', '1 pessoa criou a conta e não teve filme pronto.', null], 'a maior perda vem da conta e some quando não há')
-  igual([C.tituloDasVendas(AGORA, em(6, '23:50')), C.tituloDasVendas(AGORA, em(1, '23:59')), C.tituloDasVendas(AGORA, em(0, '00:05')), C.tituloDasVendas(AGORA, null)],
-    ['6 dias sem venda nova', '1 dia sem venda nova', 'Teve venda nova hoje', 'Nenhuma venda ainda'], 'dias sem venda contam pelo calendário de Brasília')
-  igual(C.vendasRecentes(AGORA, [{ user_id: 'a', created_at: em(6, '00:01') }, { user_id: 'b', created_at: em(7, '23:59') }]).vendas7, 1, 'sete dias são hoje e os seis anteriores')
-  certo(C.fraseDasVendas(em(6), caminho).includes('foi 1 venda de contas novas de país que compra, mais que nos 30 anteriores, que tiveram 0.'), 'frase comparada com o período anterior')
+  // ULTIMA-VENDA-2812 — o tempo é do relógio: a meia-noite não transforma uma venda de agora há pouco em "1 dia"
+  const venda = (minutos, x = {}) => C.fraseDaUltimaVenda(AGORA, { ultimaVenda: new Date(AGORA - minutos * 60_000).toISOString(), ...x })
+  igual([0.5, 1, 59, 60, 95, 1439, 1440, 2879, 2880].map(min => venda(min)), ['menos de 1 min', '1 min', '59 min', '1 h', '1 h 35 min', '23 h 59 min', '1 dia', '1 dia', '2 dias'].map(t => `Última venda há ${t}.`), 'há quanto tempo foi a última venda')
+  igual(C.fraseDaUltimaVenda(Date.parse('2026-12-31T00:10:00-03:00'), { ultimaVenda: '2026-12-30T23:20:00-03:00' }), 'Última venda há 50 min.', 'passar da meia-noite não muda a conta')
+  igual([[9, 3], [1, 0], [0, 2]].map(([vendas30, vendas30Antes]) => venda(95, { vendas30, vendas30Antes }).split('min. ')[1]),
+    ['Em 30 dias foram 9, nos 30 anteriores 3.', 'Em 30 dias foi 1, nos 30 anteriores nenhuma.', 'Em 30 dias não houve nenhuma, nos 30 anteriores 2.'], 'trinta dias ao lado dos trinta anteriores')
+  igual(C.fraseDaUltimaVenda(AGORA, { ultimaVenda: null, vendas30: 0, vendas30Antes: 0 }), 'Nenhuma venda ainda.', 'sem venda nenhuma')
+  const vendidas = C.vendasRecentes(AGORA, [em(6, '00:01'), em(7, '23:59'), em(29, '00:01'), em(30, '23:59'), em(59, '00:01'), em(60, '23:59')].map((created_at, i) => ({ user_id: 'u' + i, created_at })))
+  igual([vendidas.vendas7, vendidas.vendas30, vendidas.vendas30Antes], [1, 3, 2], 'sete e trinta dias incluem hoje; os trinta anteriores não se misturam')
   // avisos: valem com o número ruim e somem com o número bom
   const ruim = { agora: { contas: 40, filme: 28, oferta: 25, pagamento: 6, depoisDaOferta: 3, pagou: 1 }, antes: {} }, bom = { agora: { contas: 40, filme: 39, oferta: 30, pagamento: 15, depoisDaOferta: 14, pagou: 9 }, antes: {} }
   const semana = nota => Array.from({ length: 7 }, () => ({ filmes: 3, soma: nota * 3, notas: 3 }))
@@ -161,7 +171,7 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
     '../../_shared/db': { isAdminEmail: e => e === 'josephskaf@hotmail.com', serviceClient: () => (servico ? db : null) },
   }, { Date: Relogio })('app/api/admin/painel/[bloco]/route.ts')
   const pedir = bloco => GET(new Request('https://exemplo.test/'), { params: { bloco } })
-  const BLOCOS = ['dinheiro', 'caminho', 'dias', 'visitas', 'pessoas', 'mudancas', 'semanas']
+  const BLOCOS = ['dinheiro', 'caminho', 'dias', 'motores', 'visitas', 'pessoas', 'mudancas', 'semanas']
 
   for (const user of [null, { email: 'outra@exemplo.test' }]) {
     sessao.user = user
@@ -178,16 +188,17 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
 
   const lido = {}
   for (const b of BLOCOS) { const r = await pedir(b); igual([r.status, r.body.atrasado, r.headers['Cache-Control']], [200, false, 'private, no-store'], b); lido[b] = puro(r.body.dados) }
-  igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, duas: [], ultimaVenda: em(3), vendas7: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
-  const { semanas, hoje, forcas, ...caminhoLido } = lido.caminho
-  // KINEO-SINAIS-2712: o dia de hoje e a força de cada sinal saem da mesma leitura
-  igual([hoje.contas, hoje.filme, hoje.quis, hoje.pagamento], [0, 0, 0, 0], 'hoje sai da mesma leitura do caminho')
+  igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, duas: [], ultimaVenda: em(3), vendas7: 1, vendas30: 1, vendas30Antes: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
+  const { semanas, ultimas24h, forcas, ...caminhoLido } = lido.caminho
+  // KINEO-SINAIS-2712: as últimas 24 horas e a força de cada sinal saem da mesma leitura
+  igual([ultimas24h.contas, ultimas24h.filme, ultimas24h.quis, ultimas24h.pagamento], [0, 0, 0, 0], 'as últimas 24 horas saem da mesma leitura do caminho')
+  igual(lido.dias.notas24h, { soma: 6, notas: 1 }, 'a nota das últimas 24 horas sai da mesma leitura dos dias')
   igual(forcas, { contas: { pessoas: 3, assinaram: 2 }, pagamento: { pessoas: 1, assinaram: 1 }, quis: { pessoas: 1, assinaram: 1 }, naoQuis: { pessoas: 1, assinaram: 0 } }, 'força de cada sinal sai da mesma leitura')
   igual([semanas.length, semanas.reduce((t, s) => t + s.vendas, 0) > 0], [8, true], 'oito semanas completas saem da mesma leitura do caminho')
   igual(caminhoLido, { agora: { contas: 2, filme: 2, oferta: 1, pagamento: 1, depoisDaOferta: 1, pagou: 1 }, antes: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 } }, 'caminho lido do banco')
   const soma = k => lido.dias.dias.reduce((t, d) => t + d[k], 0)
   igual([lido.dias.dias.length, soma('contas'), soma('compra'), soma('filmes'), soma('notas'), soma('boas'), soma('pagamento'), soma('vendas')], [30, 2302, 2, 2, 3, 1, 1, 1], 'dias: nenhuma conta cortada em mil, casa fora, nota automática fora')
-  igual(lido.visitas, { total: 2, origens: [{ nome: 'ChatGPT', n: 1 }, { nome: 'Direto', n: 1 }], paises: [{ nome: 'Estados Unidos', n: 2 }], robos: { nome: 'Singapura', n: 60 } }, 'visitas: uma por sessão, sem robô, sem casa')
+  igual(lido.visitas, { total: 2, ultimas24h: 0, origens: [{ nome: 'ChatGPT', n: 1 }, { nome: 'Direto', n: 1 }], paises: [{ nome: 'Estados Unidos', n: 2 }], robos: { nome: 'Singapura', n: 60 } }, 'visitas: uma por sessão, sem robô, sem casa')
   const geral = lido.semanas.gerais.at(-1), somaS = k => lido.semanas.gerais.reduce((t, s) => t + s[k], 0)
   igual([lido.semanas.gerais.length, geral.visitas, geral.filmes, geral.notas, geral.entrou, somaS('filmes'), somaS('notas')], [8, 2, 0, 1, 15, 1, 2], 'semanas: visita sem robô e sem casa, dinheiro sem a casa, hoje e nota automática fora')
   certo(somaS('contas') > 2000, 'semanas: nenhuma conta cortada em mil')
@@ -202,6 +213,66 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   igual((await pedir('dinheiro')).status, 503, 'sem serviço não há leitura')
   sessao.user = null; servico = true
   igual((await pedir('dinheiro')).status, 403, 'número guardado não passa pela porta')
+}
+
+// ── 3b. MOTORES-2812 — por tamanho do filme e pelo motor que ENTREGOU ─────────────
+const CONTAS = 'lib/admin/painel/contas.ts', LEITURA = 'lib/admin/painel/leitura.ts', TELA = 'components/admin/painel/Motores.tsx'
+async function provarMotores(source = (_rel, texto) => texto) {
+  const abrir = carregar({}, {}, source), C = abrir(CONTAS), e = (a, b, nome) => assert.deepEqual(puro(a), b, nome)
+  const f = (motor, segundos, dias, nota = null, minutos = null) => ({ em: new Date(AGORA - dias * DIA).toISOString(), segundos, motor, nota, minutos })
+  const quadro = filmes => C.resumoDosMotores(AGORA, filmes).map(t => [t.nome, t.motores.map(m => `${m.motor} ${m.filmes}`).join()]), linha = filmes => C.resumoDosMotores(AGORA, filmes)[0].motores[0]
+  e(quadro([15, 20, 21, 38, 39, 52, 53, 75].map(s => f('A', s, 1))), [['15 s', 'A 2'], ['30 a 35 s', 'A 2'], ['45 s', 'A 2'], ['60 s', 'A 2']], 'o tamanho sai da duração, e 90 s só aparece quando há filme')
+  e(quadro([f('A', 76, 1)]), [['15 s', ''], ['30 a 35 s', ''], ['45 s', ''], ['60 s', ''], ['90 s', 'A 1']], 'tamanho sem filme continua na lista')
+  e(quadro([f('A', 15, 1), f('B', 15, 1), f('B', 15, 13.9), f('B', 15, 14.1), f('B', 15, -.1), f('B', NaN, 1), f('B', 0, 1)])[0], ['15 s', 'B 2,A 1'], 'catorze dias, quem entregou mais primeiro, sem duração fica fora')
+  const semana = (dias, notas) => notas.map(nota => f('A', 15, dias, nota)), novas = [8.5, 8.1, 7.9, 8.3, 8.2], velhas = [7.5, 7.7, 8, 7.6, 7.2]
+  const a = linha([...semana(2, novas), ...semana(9, velhas), f('A', 15, 1, null, 30), f('A', 15, 1, null, 4), f('A', 15, 1, null, 2)])
+  e([a.filmes, a.comNota, a.nota.toFixed(2), a.boas, a.minutos, a.semana], [13, 10, '7.90', 50, 4, .6], 'nota, parte com 8 ou mais, tempo do meio e mudança da semana')
+  e([linha([...semana(2, novas), ...semana(9, velhas.slice(1))]).semana, linha([...semana(2, novas.slice(1)), ...semana(9, velhas)]).semana], [null, null], 'menos de cinco notas de um lado não vira mudança')
+  e([linha([2, 9, 4, 6].map(min => f('A', 15, 1, null, min))).minutos, linha([f('A', 15, 1)]).minutos, linha([f('A', 15, 1)]).nota], [5, null, null], 'tempo que não se liga e nota que não veio ficam de fora, nunca zero')
+  e([[7.96, 5], [7.94, 5], [6.96, 5], [6.94, 5], [9, 4], [null, 0]].map(([nota, comNota]) => C.tomDaNota({ nota, comNota })), ['bom', 'meio', 'meio', 'ruim', 'pouco', 'pouco'], 'a cor segue o número da tela')
+  e([C.detalhesDoMotor(a), C.detalhesDoMotor({ filmes: 1, boas: null, minutos: null }), C.detalhesDoMotor({ filmes: 2, boas: 0, minutos: .2 })], [['13 filmes', '50% com 8 ou mais', 'pronto em 4 min'], ['1 filme', 'sem nota ainda'], ['2 filmes', '0% com 8 ou mais', 'pronto em 1 min']], 'o que vai escrito')
+
+  // a leitura: o nome é o de quem entregou, a nota é a do endereço final e o tempo liga montagem, geração e pedido
+  const m = mundo(), ana = m.conta(4, 'US'), casa = m.conta(4, 'US', { email: CASA }), nota = (link, valor) => m.t.film_review_notes.push({ link, quando: em(2), nota: valor, produto: 'filme', fonte: 'gemini' })
+  const entregue = (c, extra) => m.filme(c, 2, null, { duration: 15, engine_used: 'omni', quality_mode: 'cinematic_kling', render_id: null, ...extra })
+  const passo = (nome, hora, sessao, metadata = {}) => m.evento(ana, nome, 2, hora, metadata, { session_id: sessao })
+  entregue(ana, { render_id: 'r1', final_video_url: 'https://exemplo.test/final.mp4' }); nota('https://exemplo.test/final.mp4', 9); nota(m.t.videos.at(-1).video_url, 2)
+  passo('cinematic_submission_claim', '09:48', 'g1'); passo('compose_submission_claim', '09:58', 'g1', { render_id: 'r1' })
+  nota(entregue(ana).video_url, 7)                                                     // sem montagem ligada: a nota vale, o tempo não
+  passo('cinematic_submission_claim', '03:00', 'g2'); passo('compose_submission_claim', '03:10', 'g2') // montagem que não terminou não serve de ligação
+  entregue(ana, { engine_used: null, duration: 60 }); entregue(ana, { status: 'failed' }); entregue(casa, { duration: 45 })
+  const { tamanhos } = await abrir(LEITURA).lerMotores(banco(m.t).db, AGORA), OMNI = abrir('lib/engineLabel.ts').engineLabelFor(null, 'omni')
+  const base = { boas: null, minutos: null, semana: null }
+  e(tamanhos, [{ nome: '15 s', motores: [{ ...base, motor: OMNI, filmes: 2, comNota: 2, nota: 8, boas: 50, minutos: 12 }] }, { nome: '30 a 35 s', motores: [] }, { nome: '45 s', motores: [] }, { nome: '60 s', motores: [{ ...base, motor: 'Motor não registrado', filmes: 1, comNota: 0, nota: null }] }], 'motores lidos do banco')
+
+  // a tela
+  const tela = {}
+  new Function('exports', 'require', ts.transpileModule(source(TELA, ler(TELA)), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(tela, nome => (nome === 'react/jsx-runtime' ? jsx : C))
+  const html = renderToStaticMarkup(React.createElement(tela.default, { tamanhos: [{ nome: '15 s', motores: [a, { ...base, motor: 'B', filmes: 3, comNota: 3, nota: 5.2, boas: 0 }] }, { nome: '45 s', motores: [] }, { nome: '60 s', motores: [{ ...base, motor: 'C', filmes: 1, comNota: 0, nota: null }] }] }))
+  const linhas = html.split('class="pn-motor"').slice(1)
+  e([linhas.length, html.includes('data-vazio="true"><h3>45 s</h3><div><p>nenhum filme</p>'), linhas[0].includes('class="pn-sobe"') && linhas[0].includes('▲ 0,6') && linhas[0].includes('<strong>7,9</strong>') && /width:47\.\d+%/.test(linhas[0]) && !linhas[0].includes('poucos filmes')],
+    [3, true, true], 'motor com nota, mudança da semana e barra de 6 a 10')
+  e([linhas[1].includes('data-tom="pouco"') && linhas[1].includes('<small>poucos filmes</small><strong>5,2</strong>') && linhas[1].includes('width:4%') && !linhas[1].includes('pn-dif'), linhas[2].includes('<strong>—</strong>') && linhas[2].includes('sem nota ainda') && !linhas[2].includes('poucos filmes') && !linhas[2].includes('<i')], [true, true], 'poucos filmes na cor apagada, sem nota é traço')
+}
+await provarMotores(); provas += 12
+const DEFEITOS = [
+  [CONTAS, "[20, '15 s']", "[30, '15 s']"], [CONTAS, "[75, '60 s']", "[80, '60 s']"], [CONTAS, "nome === '90 s'", 'false'], [CONTAS, 'agora - DIAS_DOS_MOTORES * DIA_MS && ms(f.em) <= agora', 'agora - DIAS_DOS_MOTORES * DIA_MS'], [CONTAS, 'DIAS_DOS_MOTORES = 14', 'DIAS_DOS_MOTORES = 30'],
+  [CONTAS, 'POUCOS_FILMES = 5', 'POUCOS_FILMES = 4'], [CONTAS, 'b.filmes - a.filmes || ', ''], [CONTAS, 'o.length % 2 ? o[m] :', 'false ? o[m] :'], [CONTAS, '[...v].sort((a, b) => a - b), m', 'v, m'], [CONTAS, '(f.nota === null ? [] : [f.nota])', '[f.nota ?? 0]'], [CONTAS, 'mudou(media(novas), media(velhas)', 'mudou(media(velhas), media(novas)'],
+  [CONTAS, 'const naTela = Math.round(nota * 10) / 10', 'const naTela = nota'], [CONTAS, "l.boas === null ? 'sem nota ainda' : ", ''],
+  [LEITURA, "engineLabelFor(null, f.engine_used) ?? 'Motor não registrado'", "engineLabelFor('cinematic_kling', f.engine_used) ?? 'x'"], [LEITURA, "f.final_video_url || f.video_url || ''", "f.video_url || ''"], [LEITURA, '(m.render_id && m.session_id ? [[m.render_id, m.session_id] as const] : [])', "[[m.render_id ?? '', m.session_id ?? ''] as const]"],
+  [LEITURA, 'f.user_id && !casa.has(f.user_id)).map(f => {\n    const espera', 'f.user_id).map(f => {\n    const espera'], [LEITURA, "duration,engine_used,render_id,video_url,final_video_url').eq('status', 'completed')", "duration,engine_used,render_id,video_url,final_video_url')"], [LEITURA, 'espera > 0 ? espera : null', 'espera > 0 ? espera : 0'],
+  [TELA, "{tom === 'pouco' && m.nota !== null && ", "{tom === 'pouco' && "], [TELA, 'nenhum filme', ''], [TELA, 'Math.max(4, 100 * (m.nota - 6) / 4)', '10 * m.nota'],
+]
+for (const [arquivo, de, para] of DEFEITOS) {
+  assert.equal(ler(arquivo).split(de).length, 2, 'âncora: ' + de)
+  await assert.rejects(provarMotores((rel, texto) => (rel === arquivo ? texto.replace(de, () => para) : texto)), assert.AssertionError, 'contraprova: ' + de); provas++
+}
+{
+  // MOTORES-2812 no lugar do título por dia; a última venda embaixo da barra; um h1 só, escondido
+  const tela = ler('components/admin/painel/Painel.tsx'), bloco = tela.slice(tela.indexOf('className="pn-hero"'), tela.indexOf('<HojeNoCelular bloco'))
+  const lugar = ['<h2>Motores</h2>', 'pelo motor que entregou. Meta: nota {META_NOTA}.', '<Motores tamanhos={motores.dados.tamanhos} />', '<Atraso bloco={motores} />', 'className="pn-nums"', 'Vendas nos últimos 7 dias', '<p>{fraseDaUltimaVenda(Date.now(), d)}</p>', '<Atraso bloco={dinheiro} />'].map(x => bloco.indexOf(x))
+  certo(lugar.every((x, i) => x > (lugar[i - 1] ?? 0)), 'motores à esquerda, vendas à direita: ' + lugar)
+  igual([tela.match(/<h1[^>]*>[^<]+/g), /sem venda nova|tituloDasVendas|fraseDasVendas/.test(tela + ler(CONTAS))], [['<h1>Sua entrada venceu', '<h1 className="pn-oculto">Painel da Kineo'], false], 'o título por dia saiu e a página tem o h1 dela')
 }
 
 // ── 4. montagem: nada do admin antigo se perde ────────────────────────────────

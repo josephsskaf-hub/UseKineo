@@ -9,7 +9,7 @@ export default function Sinais({ sinais, veredito, lendo }: { sinais: Sinal[]; v
   const semana = sinais[0]?.dias.at(-1)
   return <>
     {veredito && <p className={'pn-rumo pn-' + veredito.rumo}>{veredito.frase}</p>}
-    <p className="pn-nota">{veredito && `${n(veredito.subiram)} dos ${n(veredito.lidos)} números subiram. `}{semana && `${semana}, contra os 7 dias anteriores. `}Só gente de país que compra, menos a nota, que é de todos os filmes.</p>
+    <p className="pn-nota">{veredito && `${n(veredito.subiram)} dos ${n(veredito.lidos)} números subiram. `}{semana && `${semana}, contra os 7 dias anteriores. `}Só gente de país que compra, menos a nota, que é de todos os filmes. Atualiza sozinho a cada minuto; a nota chega cerca de 1 hora depois do filme.</p>
     <div className="pn-sinais pn-seis">{sinais.map(s => {
       const casas = s.tipo === 'nota' ? 1 : 0, cheios = s.serie.flatMap(v => (v === null ? [] : [v])), maior = Math.max(1, ...cheios)
       // A nota mora entre 6 e 10: com a barra começando no zero, a mudança sumiria.
@@ -20,12 +20,12 @@ export default function Sinais({ sinais, veredito, lendo }: { sinais: Sinal[]; v
           {s.dif !== null && <em className="pn-dif">{s.dif === 0 ? 'igual' : `${s.dif > 0 ? '▲' : '▼'} ${n(Math.abs(s.dif), casas)}`}</em>}</p>
         <small className="pn-antes">{s.antes === null ? ' ' : `semana anterior: ${n(s.antes, casas)}`}</small>
         {s.frase && <small className="pn-porque">{s.frase}</small>}
-        {s.hoje && <small>{s.hoje}</small>}
+        {s.ultimas24h && <small className={s.melhor ? 'pn-melhor' : undefined}>{s.ultimas24h}</small>}
         <div className="pn-mini" role="img" aria-label={`Semanas: ${s.serie.map(v => (v === null ? 'sem leitura' : n(v, casas))).join(', ')}`}>
           {s.serie.map((v, i) => <i key={s.dias[i]} title={`${s.dias[i]}: ${v === null ? 'sem leitura' : n(v, casas)}`}>{v !== null && <u style={{ height: `${altura(v)}%` }} />}</i>)}
         </div>
       </div>
     })}</div>
-    <p className="pn-nota pn-legenda"><span className="pn-forte" aria-hidden="true">★</span>Os dois que mais anunciam venda. Quiseram continuar: com o primeiro filme sendo feito ou pronto, pediram outro, abriram os planos ou abriram o pagamento. Média é por dia.</p>
+    <p className="pn-nota pn-legenda"><span className="pn-forte" aria-hidden="true">★</span>Os dois que mais anunciam venda. Quiseram continuar: com o primeiro filme sendo feito ou pronto, pediram outro, abriram os planos ou abriram o pagamento.</p>
   </>
 }

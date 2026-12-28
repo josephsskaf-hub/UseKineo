@@ -5,13 +5,14 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ADMIN_GROUPS } from '@/components/admin/AdminShell'
 import {
-  ateOndeFoi, diaDe, DIA_MS, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, mudou, precisaDeAtencao, quadroDasSemanas, tituloDasVendas,
+  ateOndeFoi, diaDe, DIA_MS, DIAS_DOS_MOTORES, fraseDaUltimaVenda, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, mudou, precisaDeAtencao, quadroDasSemanas,
   type Barra, type Caminho, type Chegada, type Dia, type LinhaDaSemana, type Semana, type SemanaGeral,
 } from '@/lib/admin/painel/contas'
 import Agora, { AGORA_CADA_MS } from './Agora'
 import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
 import PrimeiroPago from './PrimeiroPago'
 import Sinais from './Sinais'
+import Motores from './Motores'
 import { montarSinais, oQueVem } from '@/lib/admin/painel/sinais2712'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
 import { QUALITY_REFUNDS_2712 } from '@/lib/qualityRefunds2712'
@@ -177,9 +178,9 @@ function Cartao({ id, titulo, nota, bloco, esqueleto, children }: {
 const PLANO_DE_QUEM_SAI: Record<string, string> = { starter: 'Starter', basic: 'Creator', pro: 'Studio', business: 'Business' } // SAIDA-MARCADA-2512
 
 export default function Painel() {
-  const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
+  const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias'), motores = useBloco('motores')
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas'), temporadas = useBloco('temporadas')
-  const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas, semanas]
+  const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, motores, visitas, pessoas, mudancas, semanas]
   const agora = useBloco('agora', AGORA_CADA_MS), ultimas = useBloco('ultimas', ULTIMAS_CADA_MS), publico = useBloco('publico'), primeiros = useBloco('primeiros')
   const [periodo, setPeriodo] = useState(14)
   const [sairam, setSairam] = useState(false)
@@ -202,10 +203,11 @@ export default function Painel() {
   const fontes: EstadoDoBloco<unknown>[] = [caminho, dias, visitas, temporadas]
   const leuTudo = fontes.every(b => b.dados), lendoAvisos = !avisos.length && fontes.some(b => !b.dados && !b.falhou)
   const d = dinheiro.dados
-  const sinais = montarSinais({ caminho: caminho.dados, gerais: semanas.dados?.gerais, dias: dias.dados?.dias })
+  const sinais = montarSinais({ caminho: caminho.dados, gerais: semanas.dados?.gerais, visitas24h: visitas.dados?.ultimas24h, notas24h: dias.dados?.notas24h })
 
   return (
     <main className="pn"><div className="pn-w" id="hoje">
+      <h1 className="pn-oculto">Painel da Kineo</h1>
       <Topo lidoEm={lidos.length ? Math.min(...lidos) : null} atrasado={todos.some(b => b.falhou)} />
 
       <section className="pn-bl pn-frente" id="frente" aria-busy={!caminho.dados && !caminho.falhou}>
@@ -216,12 +218,12 @@ export default function Painel() {
       </section>
 
       {QUALITY_REFUNDS_2712 && <Devolucoes2712 />}
-      <section className="pn-hero" aria-label="Vendas">
-        <div>
-          {d ? <><h1>{tituloDasVendas(Date.now(), d.ultimaVenda)}</h1><p className="pn-sub">{fraseDasVendas(d.ultimaVenda, caminho.dados)}</p></>
-            : dinheiro.falhou ? <h1>Vendas sem leitura agora</h1>
-              : <><h1 className="pn-oculto">Lendo as vendas</h1><Esqueleto alto={70} largo="90%" /><div style={{ height: 18 }} /><Esqueleto alto={44} largo="70%" /></>}
-          <Atraso bloco={dinheiro} />
+      <section className="pn-hero" aria-label="Motores e vendas">
+        <div aria-busy={!motores.dados && !motores.falhou}>
+          <h2>Motores</h2>
+          <p className="pn-nota">Filmes de clientes nos últimos {DIAS_DOS_MOTORES} dias, pelo motor que entregou. Meta: nota {META_NOTA}.</p>
+          {motores.dados ? <Motores tamanhos={motores.dados.tamanhos} /> : !motores.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={320} /></div>}
+          <Atraso bloco={motores} />
         </div>
         <div>
           <div className="pn-nums">
@@ -241,7 +243,9 @@ export default function Painel() {
           <div className="pn-meta">
             <p><span>Vendas nos últimos 7 dias</span><b>{d ? `${n(d.vendas7)} de ${META_VENDAS_SEMANA}` : ''}</b></p>
             <div className="pn-trilho">{d && <i style={{ width: `${Math.min(100, 100 * d.vendas7 / META_VENDAS_SEMANA)}%` }} />}</div>
+            {d && <p>{fraseDaUltimaVenda(Date.now(), d)}</p>}
           </div>
+          <Atraso bloco={dinheiro} />
         </div>
       </section>
 

@@ -84,7 +84,7 @@ export function passosPorConta(ids: Iterable<string>, filmes: Filme[], eventos: 
 }
 
 export type Periodo = { contas: number; filme: number; oferta: number; pagamento: number; depoisDaOferta: number; pagou: number }
-export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[]; hoje?: Semana; forcas?: Forcas }
+export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[]; ultimas24h?: Semana; forcas?: Forcas }
 
 /** Contas novas de país que compra, nos últimos 30 dias e nos 30 anteriores. */
 export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Caminho {
@@ -116,9 +116,9 @@ export function limitesDasSemanas(agora: number, quantas = SEMANAS): { de: numbe
 export const semanasDeCrescimento = (agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[], quantas = SEMANAS): Semana[] =>
   caminhoEm(limitesDasSemanas(agora, quantas), contas, filmes, eventos, pagos)
 
-/** HOJE-2712 — o mesmo caminho, de meia-noite até agora. */
-export const caminhoDeHoje = (agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Semana =>
-  caminhoEm([{ de: inicioDoDia(agora), ate: agora + 1 }], contas, filmes, eventos, pagos)[0]
+/** ULTIMAS-24H-2812 — o mesmo caminho nas últimas 24 horas. A meia-noite não zera nada. */
+export const caminhoDas24h = (agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Semana =>
+  caminhoEm([{ de: agora - DIA_MS, ate: agora + 1 }], contas, filmes, eventos, pagos)[0]
 
 function caminhoEm(limites: { de: number; ate: number }[], contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Semana[] {
   const quemCompra = contas.filter(c => paisQueCompra(c.signup_country)), criada = new Map(quemCompra.map(c => [c.id, ms(c.created_at)]))
@@ -236,7 +236,7 @@ export function maiorPerda(p: Periodo): string | null {
 export type DeSaida = { quem: string; plano: string; mensal: number; fim: string | null; motivo: string | null; texto: string | null }
 /** `assinantes` e `mensal` são de quem está em dia. `recusados`: tem plano, mas a última renovação foi recusada pelo cartão. `saindo` está dentro dos em dia.
  *  DUAS-ASSINATURAS-2612 — `duas`: contas com duas assinaturas cobrando ao mesmo tempo, desde quando. Só uma vale na conta. */
-export type Dinheiro = { mensal: number; assinantes: number; recusados?: number; mensalRecusado?: number; saindo?: DeSaida[]; mensalSaindo?: number; duas?: { quem: string; desde: string; vale: string | null }[]; ultimaVenda: string | null; vendas7: number }
+export type Dinheiro = { mensal: number; assinantes: number; recusados?: number; mensalRecusado?: number; saindo?: DeSaida[]; mensalSaindo?: number; duas?: { quem: string; desde: string; vale: string | null }[]; ultimaVenda: string | null; vendas7: number; vendas30?: number; vendas30Antes?: number }
 
 /** CARTAO-RECUSADO-2512 — a recusa vale enquanto não vier um pagamento depois dela. */
 export function comCartaoRecusado(recusas: readonly { user_id: string | null; created_at?: string | null }[], pagos: readonly { user_id: string | null; created_at?: string | null }[]): Set<string> {
@@ -249,29 +249,29 @@ export function comCartaoRecusado(recusas: readonly { user_id: string | null; cr
   return new Set([...ultimo(recusas)].filter(([id, quando]) => quando > (pagou.get(id) ?? 0)).map(([id]) => id))
 }
 
-export function vendasRecentes(agora: number, pagos: Pagamento[]): Pick<Dinheiro, 'ultimaVenda' | 'vendas7'> {
+export function vendasRecentes(agora: number, pagos: Pagamento[]): Pick<Dinheiro, 'ultimaVenda' | 'vendas7' | 'vendas30' | 'vendas30Antes'> {
   const datas = pagos.map(p => ms(p.created_at)).filter(q => q <= agora)
   const ultima = datas.length ? Math.max(...datas) : null
-  const semana = inicioDaJanela(agora, 7)
-  return { ultimaVenda: ultima === null ? null : new Date(ultima).toISOString(), vendas7: datas.filter(q => q >= semana).length }
-}
-
-export function tituloDasVendas(agora: number, ultimaVenda: string | null): string {
-  if (!ultimaVenda) return 'Nenhuma venda ainda'
-  const dias = Math.round((inicioDoDia(agora) - inicioDoDia(ms(ultimaVenda))) / DIA_MS)
-  if (dias <= 0) return 'Teve venda nova hoje'
-  return `${dias} ${dias === 1 ? 'dia' : 'dias'} sem venda nova`
-}
-
-const ddmm = (quando: string) => { const [, m, d] = diaDe(quando).split('-'); return `${d}/${m}` }
-export function fraseDasVendas(ultimaVenda: string | null, caminho: Caminho | null): string {
-  const partes = ultimaVenda ? [`A última foi em ${ddmm(ultimaVenda)}.`] : []
-  if (caminho) {
-    const n = caminho.agora.pagou, antes = caminho.antes.pagou
-    const comparado = n === antes ? 'igual aos 30 anteriores' : `${n > antes ? 'mais' : 'menos'} que nos 30 anteriores, que tiveram ${antes}`
-    partes.push(`Nos últimos 30 dias ${n === 0 ? 'não houve venda' : n === 1 ? 'foi 1 venda' : `foram ${n} vendas`} de contas novas de país que compra, ${comparado}.`)
+  const mes = inicioDaJanela(agora, 30), entre = (de: number, ate = Infinity) => datas.filter(q => q >= de && q < ate).length
+  return {
+    ultimaVenda: ultima === null ? null : new Date(ultima).toISOString(),
+    vendas7: entre(inicioDaJanela(agora, 7)), vendas30: entre(mes), vendas30Antes: entre(inicioDaJanela(agora, 30, 1), mes),
   }
-  return partes.join(' ')
+}
+
+/** ULTIMA-VENDA-2812 — menos de 1 h em minutos, menos de 24 h em horas e minutos, depois dias inteiros de 24 h. Conta do relógio, não do calendário. */
+function tempoDesde(agora: number, quando: string): string {
+  const min = Math.floor(Math.max(0, agora - ms(quando)) / 60_000), h = Math.floor(min / 60), d = Math.floor(h / 24)
+  if (d) return `${d} ${d === 1 ? 'dia' : 'dias'}`
+  return h ? `${h} h${min % 60 ? ` ${min % 60} min` : ''}` : min ? `${min} min` : 'menos de 1 min'
+}
+
+/** As vendas de 30 dias saem da mesma lista da barra de 7 dias: toda venda nova. */
+export function fraseDaUltimaVenda(agora: number, { ultimaVenda, vendas30, vendas30Antes }: Pick<Dinheiro, 'ultimaVenda' | 'vendas30' | 'vendas30Antes'>): string {
+  if (!ultimaVenda) return 'Nenhuma venda ainda.'
+  const ultima = `Última venda há ${tempoDesde(agora, ultimaVenda)}.`
+  if (vendas30 === undefined || vendas30Antes === undefined) return ultima // cópia guardada de antes desta conta existir
+  return `${ultima} Em 30 dias ${vendas30 === 0 ? 'não houve nenhuma' : vendas30 === 1 ? 'foi 1' : `foram ${vendas30}`}, nos 30 anteriores ${vendas30Antes || 'nenhuma'}.`
 }
 
 // ── Dia a dia ─────────────────────────────────────────────────────────────────
@@ -308,6 +308,58 @@ export function mediaDasNotas(dias: Pick<Dia, 'soma' | 'notas'>[]): number | nul
   return n ? dias.reduce((t, d) => t + d.soma, 0) / n : null
 }
 
+/** ULTIMAS-24H-2812 — as notas das últimas 24 horas, para ficar ao lado da semana. */
+export function notasDas24h(agora: number, notas: Nota[]): Pick<Dia, 'soma' | 'notas'> {
+  const valores = notas.filter(n => ms(n.quando) >= agora - DIA_MS && ms(n.quando) <= agora).map(n => Number(n.nota)).filter(Number.isFinite)
+  return { soma: valores.reduce((t, v) => t + v, 0), notas: valores.length }
+}
+
+// ── Motores ───────────────────────────────────────────────────────────────────
+/** MOTORES-2812 — um filme entregue. `motor`: o nome público de quem o entregou. `minutos`: do pedido até ficar pronto; null quando não dá para ligar os dois. */
+export type FilmeDoMotor = { em: string; segundos: number; motor: string; nota: number | null; minutos: number | null }
+/** `boas`: de cada 100 filmes com nota, quantos chegaram à meta. `semana`: a nota dos últimos 7 dias contra a dos 7 anteriores. */
+export type LinhaDoMotor = { motor: string; filmes: number; comNota: number; nota: number | null; boas: number | null; minutos: number | null; semana: number | null }
+export type TamanhoDoFilme = { nome: string; motores: LinhaDoMotor[] }
+export const DIAS_DOS_MOTORES = 14
+/** Com menos filmes com nota do que isto, a média ainda não diz nada. */
+const POUCOS_FILMES = 5
+const TAMANHOS: [number, string][] = [[20, '15 s'], [38, '30 a 35 s'], [52, '45 s'], [75, '60 s'], [Infinity, '90 s']]
+
+/** Uma linha por tamanho e, dentro dele, uma por motor, do que entregou mais filmes para o que entregou menos. Filme sem duração gravada fica fora. */
+export function resumoDosMotores(agora: number, filmes: FilmeDoMotor[]): TamanhoDoFilme[] {
+  const notasDe = (lista: FilmeDoMotor[]) => lista.flatMap(f => (f.nota === null ? [] : [f.nota]))
+  const media = (v: number[]) => (v.length ? v.reduce((t, x) => t + x, 0) / v.length : null)
+  const mediana = (v: number[]) => { const o = [...v].sort((a, b) => a - b), m = Math.floor(o.length / 2); return !o.length ? null : o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2 }
+  const linha = (motor: string, lista: FilmeDoMotor[]): LinhaDoMotor => {
+    const corte = agora - 7 * DIA_MS, notas = notasDe(lista), novas = notasDe(lista.filter(f => ms(f.em) >= corte)), velhas = notasDe(lista.filter(f => ms(f.em) < corte))
+    return {
+      motor, filmes: lista.length, comNota: notas.length, nota: media(notas),
+      boas: notas.length ? Math.round(100 * notas.filter(v => v >= META_NOTA).length / notas.length) : null,
+      minutos: mediana(lista.flatMap(f => (f.minutos === null ? [] : [f.minutos]))),
+      semana: Math.min(novas.length, velhas.length) < POUCOS_FILMES ? null : mudou(media(novas), media(velhas), 'nota'),
+    }
+  }
+  const daJanela = filmes.filter(f => f.segundos > 0 && ms(f.em) >= agora - DIAS_DOS_MOTORES * DIA_MS && ms(f.em) <= agora)
+  return TAMANHOS.flatMap(([, nome], i) => {
+    const dele = daJanela.filter(f => TAMANHOS.findIndex(([ate]) => f.segundos <= ate) === i)
+    if (!dele.length && nome === '90 s') return []
+    return [{ nome, motores: [...new Set(dele.map(f => f.motor))].map(m => linha(m, dele.filter(f => f.motor === m))).sort((a, b) => b.filmes - a.filmes || a.motor.localeCompare(b.motor)) }]
+  })
+}
+
+/** "12 filmes", "50% com 8 ou mais", "pronto em 4 min". */
+export const detalhesDoMotor = (l: LinhaDoMotor): string[] => [
+  `${l.filmes.toLocaleString('pt-BR')} ${l.filmes === 1 ? 'filme' : 'filmes'}`, l.boas === null ? 'sem nota ainda' : `${l.boas}% com ${META_NOTA} ou mais`,
+  ...(l.minutos === null ? [] : [`pronto em ${Math.max(1, Math.round(l.minutos))} min`]),
+]
+
+/** A cor segue o número que a tela mostra, já arredondado: verde na meta, vermelho abaixo de 7, apagada com poucos filmes com nota. */
+export function tomDaNota({ nota, comNota }: Pick<LinhaDoMotor, 'nota' | 'comNota'>): 'pouco' | 'bom' | 'meio' | 'ruim' {
+  if (nota === null || comNota < POUCOS_FILMES) return 'pouco'
+  const naTela = Math.round(nota * 10) / 10
+  return naTela >= META_NOTA ? 'bom' : naTela < 7 ? 'ruim' : 'meio'
+}
+
 // ── Visitas ───────────────────────────────────────────────────────────────────
 const ORIGENS: [RegExp, string][] = [
   [/^direct$/, 'Direto'], [/^(chatgpt|openai)(\.|$)/, 'ChatGPT'], [new RegExp(`^${AI_ASSISTANT_LIKELY_SOURCE}$`), 'Outra IA, provável'],
@@ -322,13 +374,13 @@ export function nomeDaOrigem(origem: string): string {
 }
 
 export type Barra = { nome: string; n: number }
-export type Visitas = { total: number; origens: Barra[]; paises: Barra[]; robos: Barra | null }
+export type Visitas = { total: number; ultimas24h?: number; origens: Barra[]; paises: Barra[]; robos: Barra | null }
 
-/** Recebe só o primeiro pouso humano de cada visita (firstHumanLandings). */
-export function visitasDeQuemCompra(pousos: Pouso[], quantos = 6): Visitas {
+/** Recebe só o primeiro pouso humano de cada visita (firstHumanLandings). `fim` é o fim da janela lida: as últimas 24 horas se contam dele para trás. */
+export function visitasDeQuemCompra(pousos: Pouso[], fim: number, quantos = 6): Visitas {
   const origens = new Map<string, number>(), paises = new Map<string, number>(), suspeitas = new Map<string, { n: number; semOrigem: number }>()
   const soma = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1)
-  let total = 0
+  let total = 0, ultimas24h = 0
   for (const p of pousos) {
     const origem = nomeDaOrigem(landingSessionSourceClass(p, p.path))
     if (visitaSuspeita(p.country)) {
@@ -339,10 +391,11 @@ export function visitasDeQuemCompra(pousos: Pouso[], quantos = 6): Visitas {
     }
     if (!paisQueCompra(p.country)) continue
     total++; soma(origens, origem); soma(paises, nomeDoPais(p.country))
+    if (ms(p.created_at) >= fim - DIA_MS) ultimas24h++
   }
   const maiores = (m: Map<string, number>) => [...m].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome)).slice(0, quantos)
   const robo = [...suspeitas].filter(([, s]) => s.n >= 50 && s.semOrigem >= s.n * 0.8).sort((a, b) => b[1].n - a[1].n)[0]
-  return { total, origens: maiores(origens), paises: maiores(paises), robos: robo ? { nome: robo[0], n: robo[1].n } : null }
+  return { total, ultimas24h, origens: maiores(origens), paises: maiores(paises), robos: robo ? { nome: robo[0], n: robo[1].n } : null }
 }
 
 // ── Quem chegou por último ────────────────────────────────────────────────────

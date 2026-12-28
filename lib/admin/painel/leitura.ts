@@ -9,6 +9,7 @@ import { BRL_PER_USD_HOUSE } from '@/lib/settlementCurrency'
 import { maskCourtesyPlans } from '@/lib/courtesy'
 import { loadActiveCourtesyGrants } from '@/lib/courtesyStore'
 import { acquisitionSource } from '@/lib/acquisitionSource'
+import { engineLabelFor } from '@/lib/engineLabel'
 import { INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS, isInternalEmail } from '@/lib/internalAccounts'
 import { readAll } from '@/lib/supabase/readAll'
 import { emLotes } from '../emLotes'
@@ -18,8 +19,8 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, caminhoDeHoje, COMECOU_FILME, DIA_MS, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
-  type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type Visitas,
+  caminhoDaCompra, caminhoDas24h, COMECOU_FILME, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
+  type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type TamanhoDoFilme, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
 import { montarAgora, RECENTE_MS, type Agora, type AvisoDePagamento, type FilmeAndando, type PerfilAgora, type Sinal } from './agora'
@@ -162,7 +163,7 @@ export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promis
   const passos = [...eventos, ...pedidos]
   return {
     ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, passos, pagos),
-    hoje: caminhoDeHoje(agora, contas, filmes, passos, pagos), forcas: forcaDosSinais(contas, filmes, passos, pagos),
+    ultimas24h: caminhoDas24h(agora, contas, filmes, passos, pagos), forcas: forcaDosSinais(contas, filmes, passos, pagos),
   }
 }
 
@@ -172,14 +173,38 @@ async function contasNoTotal(db: SupabaseClient): Promise<number | null> {
   return error || typeof count !== 'number' ? null : Math.max(0, count - casa.size)
 }
 
-export async function lerDias(db: SupabaseClient, agora = Date.now()): Promise<{ dias: Dia[]; contasNoTotal?: number | null }> {
+type Dias = { dias: Dia[]; contasNoTotal?: number | null; notas24h?: Pick<Dia, 'soma' | 'notas'> }
+export async function lerDias(db: SupabaseClient, agora = Date.now()): Promise<Dias> {
   const inicio = inicioDaJanela(agora, 30)
   const [contas, casa, filmes, notas, eventos, pagos, total] = await Promise.all([
     lerContas(db, agora), lerCasa(db),
     readAll<Filme>(() => db.from('videos').select('id,user_id,created_at').eq('status', 'completed').gte('created_at', iso(inicio)), { route, table: 'videos' }),
     notasDosFilmes(db, inicio), pagamentosAbertos(db, inicio), vendasNovas(db), contasNoTotal(db).catch(() => null),
   ])
-  return { dias: diaADia(agora, contas, (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id)), notas, eventos, pagos), contasNoTotal: total }
+  return { dias: diaADia(agora, contas, (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id)), notas, eventos, pagos), contasNoTotal: total, notas24h: notasDas24h(agora, notas) }
+}
+
+/** MOTORES-2812 — os filmes de clientes por tamanho e pelo motor que entregou, nunca pelo que foi pedido. A montagem liga o filme à geração, e a geração ao pedido. */
+export async function lerMotores(db: SupabaseClient, agora = Date.now()): Promise<{ tamanhos: TamanhoDoFilme[] }> {
+  const inicio = agora - DIAS_DOS_MOTORES * DIA_MS, folga = inicio - DIA_MS // o pedido vem antes do filme
+  const [casa, { data: filmes }, notas, { data: montagens }, { data: pedidos }] = await Promise.all([
+    lerCasa(db),
+    readAll<{ user_id: string | null; created_at: string; duration: number | null; engine_used: string | null; render_id: string | null; video_url: string | null; final_video_url: string | null }>(() => db.from('videos')
+      .select('id,user_id,created_at,duration,engine_used,render_id,video_url,final_video_url').eq('status', 'completed').gte('created_at', iso(inicio)), { route, table: 'videos' }),
+    notasDosFilmes(db, folga),
+    readAll<{ session_id: string | null; render_id: string | null }>(() => db.from('events').select('id,session_id,render_id:metadata->>render_id')
+      .eq('name', 'compose_submission_claim').gte('created_at', iso(folga)), { route, table: 'events' }),
+    readAll<{ session_id: string | null; created_at: string }>(() => db.from('events').select('id,session_id,created_at').eq('name', COMECOU_FILME).gte('created_at', iso(folga)), { route, table: 'events' }),
+  ])
+  const notaDe = new Map(notas.map(n => [n.link, Number(n.nota)])), pediuEm = new Map((pedidos ?? []).map(p => [p.session_id, Date.parse(p.created_at)]))
+  const geracaoDe = new Map((montagens ?? []).flatMap(m => (m.render_id && m.session_id ? [[m.render_id, m.session_id] as const] : [])))
+  return { tamanhos: resumoDosMotores(agora, (filmes ?? []).filter(f => f.user_id && !casa.has(f.user_id)).map(f => {
+    const espera = (Date.parse(f.created_at) - (pediuEm.get(geracaoDe.get(f.render_id ?? '') ?? '') ?? NaN)) / 60_000
+    return {
+      em: f.created_at, segundos: Number(f.duration), motor: engineLabelFor(null, f.engine_used) ?? 'Motor não registrado',
+      nota: notaDe.get(f.final_video_url || f.video_url || '') ?? null, minutos: espera > 0 ? espera : null,
+    }
+  })) }
 }
 
 /** Sessões em que uma conta da casa apareceu: não contam como visita. */
@@ -200,7 +225,7 @@ async function visitasEntre(db: SupabaseClient, inicio: number, fim: number): Pr
     const q = db.from('events').select(colunas).eq('name', 'landing_session_started').eq('metadata->>is_bot', 'false').gte('created_at', dia.start)
     return dia.last ? q.lte('created_at', dia.end) : q.lt('created_at', dia.end)
   }, { route, table: 'events' }))])
-  return visitasDeQuemCompra([...firstHumanLandings(fim, partes.flatMap(p => p.data ?? []), casa).values()])
+  return visitasDeQuemCompra([...firstHumanLandings(fim, partes.flatMap(p => p.data ?? []), casa).values()], fim)
 }
 
 export const lerVisitas = (db: SupabaseClient, agora = Date.now()): Promise<Visitas> => visitasEntre(db, inicioDaJanela(agora, 7), agora)
@@ -362,13 +387,13 @@ export async function lerPublico(db: SupabaseClient, agora = Date.now(), quantos
 }
 
 export type Blocos = {
-  dinheiro: Dinheiro; caminho: Caminho; dias: { dias: Dia[]; contasNoTotal?: number | null }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
+  dinheiro: Dinheiro; caminho: Caminho; dias: Dias; motores: { tamanhos: TamanhoDoFilme[] }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
   semanas: { gerais: SemanaGeral[] }; agora: Agora; ultimas: Ultimas; publico: Publico; primeiros: { primeiros: PrimeiroPago[] }
   temporadas: { paradas: TemporadaParada[] }
 }
 export type NomeDoBloco = keyof Blocos
 export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blocos[B]> } = {
-  dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db),
+  dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db), motores: db => lerMotores(db),
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
   semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db), publico: db => lerPublico(db), primeiros: db => lerPrimeiros(db),
   temporadas: async db => ({ paradas: await temporadasParadas(db) }),
