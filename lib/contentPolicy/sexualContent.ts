@@ -21,14 +21,16 @@ const SEPARATOR = '[\\s,.:;!?…–—-]+'
 const POLISH_WORD = '\\bnag(?:[oai]|ie)\\b'
 const POLISH_SIGNAL = /[ąćęłńśźż]|\b(?:w|we|z|ze|na|nad|pod|przy|przed|po|za|nie|jak|ale|oraz|tylko|bardzo|jej|jego|ich|ona|ono|jest|by[cć]|by[łl][ao]?|si[eę]|sie|poka[zż]\w*|zr[oó]b|widac|stoi|le[zż]y|siedzi|idzie|ta[nń]czy|ca[łl]kiem|zupe[łl]nie|bez|ubra\w*|kobiet\w*|dziewczyn\w*|ch[łl]opak\w*|m[ęe][żz]czy[zź]\w*|facet\w*|modelk\w*|osob[ay]|cia[łl][ao]|piersi|ludzi[e]?|dziec\w*|aktork\w*|scen[aey]|scenie|lozk\w*|plaz\w*|par[ay]|seks\w*|sex\w*|erot\w*|uprawia\w*|robi\w*|tancer\w*|kochan\w*|calu\w*|dotyk\w*|mokr\w*|gorac\w*|mlod\w*|zmrok\w*|noc[ay]?|saun\w*|wann\w*|prysznic\w*|hotel[uw]\w*|pokoj\w*)\b/iu
 // palavras curtas que o polonês não tem. "a", "do", "on" e "to" existem nas duas línguas e não provam nada
-const OTHER_LANGUAGE = /\b(?:the|and|of|was|were|with|his|her|their|from|at|who|that|visits?|reads?|feeds?|travels?|lives?|walks?|goes|comes?|runs?|finds?|looks?|makes?|opens?|waits?|meets?|says?|tells?|asks?|writes?|sings?|plays?|works?|loves?|returns?|arrives?|sleeps?|wakes?|tribes?|people|village|island|city|warriors?|serpents?|snakes?|temple|festival|el|los|una|del|und|eine|les|une|della|uma|het|een|sebuah|yang)\b/i
-const ANOTHER_WORD = /\b(?:the|and|of|was|were|with|his|her|their|from|at|who|that|an?|to|in|on|is|are|by|for|la|el|en|de|le|et|der|die|das|il|di)\b/gi
-const otherLanguage = (sentence: string) => OTHER_LANGUAGE.test(sentence) && (sentence.replace(OTHER_LANGUAGE, ' ').match(ANOTHER_WORD) ?? []).length > 0
+const OTHER_LANGUAGE = /\b(?:the|and|of|was|were|with|his|her|their|from|at|who|that|visits?|reads?|feeds?|travels?|lives?|walks?|goes|comes?|runs?|finds?|looks?|makes?|opens?|waits?|meets?|says?|tells?|asks?|writes?|sings?|plays?|works?|loves?|returns?|arrives?|sleeps?|wakes?|tribes?|people|village|island|city|warriors?|serpents?|snakes?|temple|templo|serpiente|festival|una|del|und|eine|les|une|della|uma|het|een|sebuah|yang)\b/i
+/** Palavras miúdas, que sozinhas não provam a língua. */
+const SMALL_WORD = /\b(?:an?|to|in|on|is|are|by|for|la|el|en|de|le|et|der|die|das|il|di)\b/i
+/** Duas provas na frase, e pelo menos uma que só a outra língua tem. "Los Angeles" não prova nada. */
+const otherLanguage = (sentence: string) => { const own = sentence.match(new RegExp(OTHER_LANGUAGE.source, 'gi'))?.length ?? 0; return own > 1 || (own > 0 && SMALL_WORD.test(sentence)) }
 const ENGLISH_PERSON = '(?:woman|women|m[ae]n|girls?|boys?|person|body|breasts?|model|couple|female|male|mujer|hombre|chica|mulher|homem|corpo|femme|homme|frau|mann|donna|uomo)'
 const PERSON_NEXT = new RegExp('^' + SEPARATOR + ENGLISH_PERSON + '\\b', 'i'), PERSON_LAST = new RegExp('\\b' + ENGLISH_PERSON + SEPARATOR + '$', 'i')
 const CREATURE_BEFORE = /\b(?:an?|the|giant|great|ancient|old|huge|this|that|one|two|una?|la|el|uma?|eine?|der|die|une|le)[ \t]+$/i
 /** Palavras inteiras que contêm as letras de uma palavra da lista e não têm nada com ela: Golias, Hollywood, Angola, mongóis, cabeças de gado, e peito de frango. Lista fechada: "оголіть" (desnudem) continua valendo. */
-const CONTAINS_ONLY = /(?<!\p{L})(?:(?:голіаф|голівуд|голівк|поголів|анголі|монголі|щоголі)\p{L}*|голів)(?!\p{L})|\b(?:chicken|turkey|duck|goose|quail|pheasant)[ -]breasts?\b/giu
+const CONTAINS_ONLY = /(?<!\p{L})(?:(?:голіаф|голівуд|поголів|анголі|монголі|щоголі)\p{L}*|голів)(?!\p{L})|(?<!\b(?:her|his|their|your|my)[ -])\b(?:chicken|turkey|duck|goose|quail|pheasant)[ -]breasts?\b/giu
 const maskWords = (text: string) => text.replace(CONTAINS_ONLY, (word) => '#'.repeat(word.length))
 /** Os nomes viram '#', do mesmo tamanho; o resto fica, e a lista decide. "Naga", "Nagi" e "Nago" com maiúscula. Em minúscula só a criatura, "a giant naga", e nunca ao lado de pessoa. */
 function maskNames(text: string) {
@@ -74,6 +76,7 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /\b(çıplak|porno|pornografi\w*|orgazm|erotik|mastürb\w*|seks sahnesi)\b/i,
   /\bwear(?:s|ing)? nothing(?: at all)?(?:,? (?:but|except|only)\b|[.,;!?]|$)/im,
   /(?<!\p{L})(?:[ée]rotiques?|напівгол\p{L}*)(?!\p{L})|сексуальн\p{L}* сцен/iu,
+  /\b(?:sexual|during|having) intercourse\b/i,
   // Variações de grafia e flexões ausentes na lista original.
   /\b(n[a@]k[3e]d|n[4a]k3d|n[uvü]d[3e]s?|p[0o]rn[0o]?|s[3e]x (?:sc[3e]ne|tape)|nаked|nakеd|nакed|nudе)\b/i,
   /\b(pornô|nudez explícita|(?:femme|fille|dame|actrice|corps) nue?|(?:homme|garçon|corps) nus?|(?:femmes|filles|actrices) nues|(?:hommes|garçons) nus)(?![\wÀ-ÿ])/i,

@@ -69,7 +69,8 @@ export function vestirPrompt(prompt: string): PedidoVestido {
   const precisa = tirou.length > 0 || cenaDeRisco(texto) || /\bnag(?:[oai]|ie)\b/i.test(texto)
   if (!precisa || texto.includes(ROUPA_CLAUSULA)) return { prompt: texto, tirou, vestiu: false }
   const junto = `${texto.replace(/\s+$/, '')}${/[.!?]$/.test(texto.trim()) ? ' ' : '. '}${ROUPA_CLAUSULA}`
-  if (junto.length > ROUPA_TETO_PROMPT) return { prompt: texto, tirou, vestiu: false }
+  // Sem lugar para a frase da roupa, sai o nome que em polonês é nudez.
+  if (junto.length > ROUPA_TETO_PROMPT) return { prompt: texto.replace(/\bnag(?:[oai]|ie)\b[ \t]*/gi, ''), tirou, vestiu: false }
   return { prompt: junto, tirou, vestiu: true }
 }
 
