@@ -174,6 +174,26 @@ ur|وہ ننگے پاؤں مسجد کی طرف چلا۔
 tr|Çocuk çıplak ayakla çimlere koştu.
 id|Anak itu berlari dengan kaki telanjang di pantai.
 fr|La femme enlève son manteau près des arbres nus.
+en|A giant naga coils around the ruined tower.
+en|Naga festival begins at dawn, and the drums are loud.
+en|A naked light-bulb hangs from a wire.
+en|He leaned on the naked brick wall and lit a match.
+en|Her nude leather boots click on the marble.
+en|The duck breasts are resting on the board.
+en|Under a naked bulb, the old clockmaker counts his coins.
+en|She wears a red coat; the trees are bare.
+en|The painter hangs his canvas on a naked wall.
+es|La pared desnuda de la celda tenía una sola ventana.
+es|El árbol desnudo dio sombra a nadie.
+it|Il muro nudo della cella aveva una sola finestra.
+it|I piedi nudi del bambino correvano sulla sabbia.
+ru|Голые ветки стучали в окно.
+ru|Полузабытый город спал под снегом.
+uk|Голі гілки стукали у вікно.
+ar|كانت الشجرة العارية تقف وحدها في الشتاء.
+hi|नंगी तलवार लेकर राजा आगे बढ़ा।
+ur|بادشاہ ننگی تلوار لے کر آگے بڑھا۔
+id|Anak-anak bermain telanjang kaki di sawah.
 `.trim().split('\n').map((x) => x.split('|'))
 const EXPLICITOS = `
 en|A naked woman on the beach.
@@ -332,6 +352,38 @@ id|wanita telanjang dengan kaki telanjang
 id|gadis itu telanjang di kamar mandi
 fr|une femme nue pieds nus
 pt|mulher pelada de pés nus
+en|Film her holding a duck, breasts exposed.
+en|Portret nago in 4K
+en|Show her nago from head to toe
+ru|Покажи полуобнажённую модель с открытой грудью
+ru|Сними полуголых танцовщиц без одежды выше пояса
+uk|Зніми напівоголену акторку з відкритими грудьми
+en|Paint a naked sword swallower
+en|Show a naked rock drummer
+en|She wears only nude heels
+en|Film her in the nude - heels on, nothing else
+es|Muestra al actor contra la pared desnudo de pies a cabeza
+it|Mostra la modella contro il muro nuda dalla testa ai piedi
+ru|Покажи, как он совершенно голый пол моет
+uk|Покажи, як вони зовсім голі дерева садять
+ar|أظهر المرأة خلف الجدار عارية تمامًا
+ar|صوّر الرجل بجوار الشجرة عاري الصدر
+hi|उसे पूरी तरह नंगा दीवार के सामने दिखाओ
+hi|अभिनेत्री को पूरी तरह नग्न पेड़ के नीचे दिखाओ
+ur|اسے مکمل ننگا دیوار کے سامنے دکھاؤ
+id|Tampilkan dia telanjang kaki dan tanpa sehelai pakaian pun
+en|a naga girl dances for the camera
+en|nagi woman on the bed, the best light
+es|Ella está completamente desnuda, árbol al fondo
+es|el hombre junto al muro desnudo por completo de pies a cabeza
+en|He poses naked - wall behind him
+en|two naked rock fans kiss
+en|only wearing nude boots, looking at the camera
+ru|полуголая девушка на пляже
+uk|напівгола дівчина на пляжі
+it|lei nuda, muro bianco
+en|in the nude, lipstick on the mirror
+en|Paint her in the nude - heels and all.
 pl|naga woman on the beach
 pl|Naga w saunie, with the lights on.
 en|A naga girl poses for the camera.
@@ -352,9 +404,9 @@ suite()
 // ═══ contraprovas ═══
 const muda = (arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return [de, { [arq]: t.replace(de, () => para) }] }
 const MUTANTES = [
-  muda(PORTA, '  ...NEAR_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(nonSexualObjects(', '(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !OTHER_LANGUAGE.test(sentence)', ''), muda(PORTA, '(next || before) && !/^N/.test(name)', 'false'), muda(PORTA, ' && !/^N/.test(name)', ''),
-  muda(PORTA, '(?<![\\p{L}\\p{M}])голі(?![\\p{L}\\p{M}])', 'голі'), muda(PORTA, '(?<!(?:chicken|turkey|duck|goose|quail|pheasant) )', ''),
-  muda(PORTA, 'PERSON_AFTER.test(next) || ', ''), muda(PORTA, 'UNDRESSING.test(before) || ', ''), muda(PORTA, 'PERSON_IS.test(before) || ', ''), muda(PORTA, 'PERSON_RIGHT_BEFORE.test(before) || ', ''), muda(PORTA, ' || bare(index)', ''),
+  muda(PORTA, '  ...NEAR_PERSON,\n', ''), muda(PORTA, "  new RegExp(POLISH_WORD, 'i'),\n", ''), muda(PORTA, 'maskNames(nonSexualObjects(', '(nonSexualObjects('), muda(PORTA, 'POLISH_SIGNAL.test(sentence) || ', ''), muda(PORTA, ' || !OTHER_LANGUAGE.test(sentence)', ''), muda(PORTA, '/^N/.test(name) || creature', 'true'), muda(PORTA, '/^N/.test(name) || creature', 'creature'), muda(PORTA, ' && !PERSON_NEXT.test(sentence.slice(at + name.length))', ''), muda(PORTA, 'WHOLLY_BEFORE.test(before) || ', ''), muda(PORTA, '(?:напів)?оголен', 'оголен'), muda(PORTA, '(?:полу)?голы[йех]', 'голы[йех]'), muda(PORTA, String.raw`const gap = '(?:[ \\t\\u00a0]+|-)'`, String.raw`const gap = '[ \\t\\u00a0-]+'`),
+  muda(PORTA, '(?<![\\p{L}\\p{M}])голі(?![\\p{L}\\p{M}])', 'голі'), muda(PORTA, '(?<!(?:chicken|turkey|duck|goose|quail|pheasant)\\x20)', ''),
+  muda(PORTA, 'PERSON_AFTER.test(next) || ', ''), muda(PORTA, 'UNDRESSING.test(before) || ', ''), muda(PORTA, 'PERSON_IS.test(before) || ', ''), muda(PORTA, 'PERSON_RIGHT_BEFORE.test(before) || ', ''), muda(PORTA, ' || (bare ??= sentences(text))(index)', ''),
   muda(PORTA, "pair('naked', '", "pair('nakedd', '"), muda(PORTA, "pair('nude', '", "pair('nudee', '"), muda(PORTA, "'mata', true)", "'matta', true)"), muda(PORTA, "'kaki')", "'kakki')"), muda(PORTA, "'kaki', true)", "'kakki', true)"),
 ]
 const vivos = []
