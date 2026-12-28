@@ -2,7 +2,7 @@
 // Puro: mede com a régua que a tela já usa (lib/contadorVoz) e recusa com a regra do servidor (recusaPorFalaMaior1112).
 // Nunca reescreve: só escolhe uma duração maior que a tela oferece ou corta o texto da pessoa em duas partes.
 import { falaNaReguaDaTela, narracaoDoContador, reguaDoServidorNaTela } from '@/lib/contadorVoz'
-import { CAPACIDADE_NATURAL_DA_VOZ_1112, RECUSA_FALA_MAIOR_FATOR_1112, recusaPorFalaMaior1112 } from '@/lib/durationFollowsScript'
+import { CAPACIDADE_NATURAL_DA_VOZ_1112, DURATION_FOLLOWS_SCRIPT_CEILING_TOLERANCE, RECUSA_FALA_MAIOR_FATOR_1112, recusaPorFalaMaior1112 } from '@/lib/durationFollowsScript'
 import { minCoverageFor } from '@/lib/narrationFit'
 import { parseSpeed } from '@/lib/scriptParser'
 import { letrasEnchem } from '@/lib/create/falaDoFilmeGratis'
@@ -31,8 +31,8 @@ export type LimiteDoRoteiro =
   | ({ tipo: 'divide'; parte1: string; parte2: string; falaDaParte2: number; segundosDaParte2: number; /** Por que a parte 1 tem este tamanho. null = nenhuma das duas frases seria verdade (ex.: o saldo não paga duração nenhuma). */ motivo: 'saldo' | 'maximo' | null } & Comum)
 
 const ABREVIACAO = /(?:^|[\s(«“"'])(?:\p{Lu}|(?:\p{L}\.)+\p{L}|mrs?|ms|dr|drs|sra?|dra|st|jr|sr|prof|vs|no|nr|bzw|z\.\s?b|mt|gen|col|lt)\.$/iu
-const FIM_DE_FRASE = /[.!?…؟۔]+["'”’»)\]]*(?=\s)|[。！？।]+["'”’»)\]]*/gu
-const PAUSA = /[,;:،؛—–]+(?=\s)|[、，；：]+/gu
+const FIM_DE_FRASE = /(?:\.(?=[\s"'”’»)\]」』】\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])|[!?…؟۔。！？।॥])+["'”’»)\]」』】]*/gu
+const PAUSA = /(?:[,:](?![\p{N}/])|[;،؛—–、，；：])+["'”’»)\]」』】]*/gu
 const SEM_ESPACO = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u
 /** Entre palavras, nas escritas que não usam espaço. */
 function entrePalavras(texto: string): number[] {
@@ -46,7 +46,7 @@ function niveisDeCorte(texto: string): number[][] {
   for (const m of texto.matchAll(/\[[^\]]*\]/g)) dentro.fill(1, m.index! + 1, m.index! + m[0].length)
   const pontos = (re: RegExp) => [...texto.matchAll(re)].map(m => m.index! + m[0].length).filter(i => !dentro[i] && i < texto.length)
   const frases = pontos(FIM_DE_FRASE).filter(i => !ABREVIACAO.test(texto.slice(Math.max(0, i - 14), i)))
-  return [frases, pontos(/\n+/g), pontos(PAUSA), [...new Set([...pontos(/\s+/g), ...entrePalavras(texto).filter(i => !dentro[i])])].sort((a, b) => a - b)]
+  return [frases, pontos(PAUSA), pontos(/\n+/g), [...new Set([...pontos(/\s+/g), ...entrePalavras(texto).filter(i => !dentro[i])])].sort((a, b) => a - b)]
 }
 
 export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
@@ -84,13 +84,20 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
   const pagas = opcoes.filter(paga)
   const alvos = pagas.length ? [...pagas].reverse() : [opcoes.includes(p.duration) ? p.duration : opcoes[0]]
   const menorFilme = Math.min(...opcoes.map(d => d * minCoverageFor(d)))
-  const niveis = niveisDeCorte(texto), ritmo = parseSpeed(texto)
+  const [frases, pausas, ...semPontuacao] = niveisDeCorte(texto), ritmo = parseSpeed(texto)
+  // A última tentativa de passoForteDoGratis2712 mede a fala no passo 1, antes de acelerar.
+  const forte = DURATION_FOLLOWS_SCRIPT_CEILING_TOLERANCE
+  const fraseCabe = (s: number, d: number, t: string) => cabe(s, d, forte, t) ||
+    (d === 15 && p.engine === 'seedance' && s <= d * forte && (ritmo ?? 1) < forte &&
+      (segundosDaVoz2512(t, p.language, 'devagar', persona(t, d)) ?? Infinity) * (ritmo ?? 1) <= Math.floor(CABE_NO_15_S * forte * 10) / 10)
   // Letra por letra, sem espaço: a mesma conta serve ao japonês, que não separa as palavras.
   const soLetras = (t: string) => falaLimpa2512(t).replace(/\s/g, '').length, falado = soLetras(texto)
   for (const d of alvos) {
     const proporcao = d / falaEm(texto, d)
-    for (const nivel of niveis) {
-      const cortes = nivel.filter(i => i / texto.length < proporcao * 2).reverse().flatMap(i => {
+    // Uma frase cheia (natural antes de 1,15x), uma pausa, uma frase curta. Só então linhas e palavras.
+    for (const [ordem, nivel] of [frases, pausas, frases, ...semPontuacao].entries()) {
+      // Uma indicação de cena extensa antes da fala pode deslocar até o primeiro sinal para fora da estimativa.
+      const cortes = nivel.filter((i, j) => (ordem <= 2 && j === 0) || i / texto.length < proporcao * 2).reverse().flatMap(i => {
         const parte1 = texto.slice(0, i).trimEnd(), resto = texto.slice(i).trimStart()
         // Corte no meio de uma linha com rótulo ("Narration: …"): sem repetir o rótulo, a parte 2 deixaria de falar o resto da linha.
         const daFala = soLetras(parte1) + soLetras(resto) === falado ? resto : (/(?:^|\n)[ \t]*(\p{L}[\p{L} ]{1,24}:)[^\n]*$/u.exec(parte1)?.[1] ?? '') + ' ' + resto
@@ -98,12 +105,15 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
         const parte2 = ritmo !== null && parseSpeed(daFala) === null ? `Speed: ${ritmo}\n${daFala}` : daFala
         if (!parte1 || !parte2) return []
         const s = falaEm(parte1, d)
-        if (!enche(s, d, parte1) || !cabe(s, d, RECUSA_FALA_MAIOR_FATOR_1112, parte1)) return []
+        if (!s || (ordem <= 2 && (!soLetras(parte1) || !soLetras(parte2)))) return []
+        if ((ordem === 0 || ordem > 2) && !enche(s, d, parte1)) return []
+        if (nivel === frases ? !fraseCabe(s, d, parte1) : !cabe(s, d, RECUSA_FALA_MAIOR_FATOR_1112, parte1)) return []
         // Um corte no meio de uma indicação de cena mudaria o que a voz lê. As duas partes têm de falar as mesmas palavras do todo.
         if (soLetras(parte1) + soLetras(parte2) !== falado) return []
         return [{ parte1, parte2, natural: cabe(s, d, CAPACIDADE_NATURAL_DA_VOZ_1112, parte1), inteira: falaEm(parte2, opcoes[0]) >= menorFilme }]
       })
-      const corte = cortes.find(c => c.natural && c.inteira) ?? cortes.find(c => c.inteira) ?? cortes.find(c => c.natural) ?? cortes[0]
+      const corte = cortes.find(c => c.natural && c.inteira) ?? (ordem === 0 ? cortes.find(c => c.natural) : null) ??
+        cortes.find(c => c.inteira) ?? cortes.find(c => c.natural) ?? cortes[0]
       if (!corte) continue
       const fala2 = (x: number) => falaEm(corte.parte2, x)
       const segundosDaParte2 = opcoes.find(x => enche(fala2(x), x, corte.parte2) && cabe(fala2(x), x, CAPACIDADE_NATURAL_DA_VOZ_1112, corte.parte2)) ??

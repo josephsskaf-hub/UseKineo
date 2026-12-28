@@ -1,5 +1,6 @@
 // O que falta em lib/ui/interfaceLabels.ts: planos, rodapé e home, em espanhol. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'We could not reach Kineo. Your film may be ready in your Library.': 'No pudimos conectar con Kineo. Tu película podría estar lista en tu Biblioteca.',
   'Get started': 'Empezar',
   'Annual': 'Anual',
   'We could not read your account just now. Nothing was charged. Please try again.': 'No pudimos consultar tu cuenta. No se hizo ningún cargo. Inténtalo de nuevo.',

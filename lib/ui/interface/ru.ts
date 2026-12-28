@@ -2,6 +2,7 @@
 // título, resultado, nome de motor ou erro de API. Frase fora daqui cai em inglês (components/InterfaceLanguage.tsx).
 // Gerado de scratchpad/tr-ru.js sobre o corpus vivo de frases (415); números e "Kineo" preservados por construção.
 export const DICT: Record<string, string> = {
+  'We could not reach Kineo. Your film may be ready in your Library.': 'Не удалось связаться с Kineo. Возможно, ваш фильм уже готов и доступен в библиотеке.',
   'Get started': 'Начать',
   'Annual': 'За год',
   'We could not read your account just now. Nothing was charged. Please try again.': 'Не удалось загрузить данные аккаунта. Деньги не списаны. Попробуйте ещё раз.',

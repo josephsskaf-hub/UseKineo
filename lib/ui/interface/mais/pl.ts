@@ -1,5 +1,6 @@
 // O que falta em interface/pl.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'We could not reach Kineo. Your film may be ready in your Library.': 'Nie udało się połączyć z Kineo. Twój film może już być gotowy w bibliotece.',
   'Could not start the payment. Please try again.': 'Nie udało się rozpocząć płatności. Spróbuj ponownie.',
   'The next film is yours.': 'Następny film należy do ciebie.',
   'Guides and comparisons': 'Poradniki i porównania',

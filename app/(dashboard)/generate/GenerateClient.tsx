@@ -5461,36 +5461,62 @@ export default function GenerateClient({
   // KINEO-ESTREIA-3110 — filme novo começa com a sala vazia (sem isto, as cenas do filme anterior apareceriam até o 1º poll).
   useEffect(() => { if (phase === 'generating') setPremiereClips([]) }, [phase])
   // ────────────────────────────────────────────────────────────────────────
+  // Uma aba antiga não prova falha nem estorno. A consulta exata pausa o poll e não despacha outro filme.
+  const [falhaDoPoll, setFalhaDoPoll] = useState(false)
+  const [consulta, consultar] = useState<{ erro?: string; motivo?: string; offline?: boolean; ausente?: boolean } | null>(null)
+  useEffect(() => {
+    if (phase !== 'failed') setFalhaDoPoll(false)
+    if (!consulta) return
+    if (phase !== 'fal_polling' && phase !== 'composing') { consultar(null); return }
+    if (consulta.offline) {
+      const repetir = () => consultar({ ...consulta, offline: false })
+      const timer = setTimeout(repetir, 15000)
+      window.addEventListener('online', repetir)
+      return () => { clearTimeout(timer); window.removeEventListener('online', repetir) }
+    }
+    let saiu = false
+    const cenas = phase === 'fal_polling', id = cenas ? generationId : renderId
+    async function ler() {
+      try {
+        const chave = cenas ? 'generationId' : 'renderId'
+        const res = await fetch(`/api/compose/active?${chave}=${encodeURIComponent(id!)}`, { cache: 'no-store', signal: dispatchTimeoutSignal(15000) })
+        const d = await res.json()
+        if (saiu) return
+        if (!res.ok || d?.degraded || !id || (cenas ? d?.generation_id : d?.render_id) !== id) throw new Error()
+        setError(null)
+        if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
+          setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+          setRenderId(d.render_id); setPublicVideoId(d.video_id); setFinalVideoUrl(d.video_url); setRenderProgress(100); setPhase('done')
+        } else if (cenas && d.state === 'none' && d.render_id) {
+          setRenderId(d.render_id); setPhase('composing')
+        } else if (d.state === 'failed' || (d.state === 'none' && consulta?.erro)) {
+          setFalhaDoPoll(true)
+          setError((d.refunded === true && d.error) || consulta?.erro || GENERIC_ERROR)
+          trackGenerationFailure(cenas ? 'fal_polling' : 'composing', consulta?.motivo || 'fal_poll_claim_released')
+          setPhase('failed')
+        } else if (d.state !== 'rendering' && (d.state !== 'none' || consulta?.ausente)) throw new Error()
+        falPollErrorsRef.current = composingPollErrorsRef.current = 0
+        consultar(null)
+      } catch { if (!saiu) consultar({ ...consulta, offline: true }) }
+    }
+    void ler()
+    return () => { saiu = true }
+  }, [consulta, phase, generationId, renderId])
+
   // PHASE: fal_polling  →  Push #315 — poll fal.ai clip status every 6s.
   // When all clips are done (or failed), collect URLs and move to clips_ready.
   // ────────────────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (phase !== 'fal_polling') return
+    if (phase !== 'fal_polling' || consulta) return
     if (falRequestIds.length === 0) return
     if (!generationId) return
     let cancelled = false
     let stopWake: (() => void) | undefined
     const pollStartedAt = Date.now()
 
-    // KINEO-RENDER-FANTASMA-2026-08-14 — todo reagendamento passa por aqui, e é
-    // aqui que o loop finalmente tem fim. Os três `setTimeout(pollFal, …)` que
-    // existiam (não-ok, ainda-não-terminou, e o catch) reagendavam sem NENHUM
-    // limite de idade: um render morto girava até a aba fechar.
     function scheduleNextPoll(delayMs: number) {
       if (cancelled) return
-      if (Date.now() - pollStartedAt >= FAL_POLL_DEADLINE_MS) {
-        // Passou do prazo em que qualquer geração desta casa já teria terminado.
-        // A pessoa recebe a verdade em vez de um spinner: os créditos voltam
-        // sozinhos, ela não precisa pedir nada nem gastar de novo para descobrir.
-        setError(
-          'This generation stopped responding and we ended it here instead of leaving you waiting. Your credits are being returned automatically — nothing was lost. You can start a new video whenever you want.',
-        )
-        trackGenerationFailure('fal_polling', 'fal_poll_deadline_exceeded', {
-          detail: `${Math.round((Date.now() - pollStartedAt) / 1000)}s`,
-        })
-        setPhase('failed')
-        return
-      }
+      if (Date.now() - pollStartedAt >= FAL_POLL_DEADLINE_MS) { consultar({}); return }
       const pending = scheduleProgressCheck(() => {
         if (!cancelled && pollTimerRef.current === pending.timer) void pollFal()
       }, delayMs, falPollErrorsRef.current === 0)
@@ -5506,7 +5532,7 @@ export default function GenerateClient({
         // PER SCENE; the status route polls each clip on its own endpoint.
         const modelsQ = falModelsRef.current.length > 0 ? `&models=${encodeURIComponent(JSON.stringify(falModelsRef.current))}` : ''
         const generationQ = `&generationId=${encodeURIComponent(generationId!)}`
-        const res = await fetch(`/api/cinematic-clip-status?ids=${idsEncoded}${modelQ}${modelsQ}${generationQ}`, { cache: 'no-store' })
+        const res = await fetch(`/api/cinematic-clip-status?ids=${idsEncoded}${modelQ}${modelsQ}${generationQ}`, { cache: 'no-store', signal: dispatchTimeoutSignal(60000) })
         const data = await res.json()
         if (cancelled) return
 
@@ -5521,38 +5547,11 @@ export default function GenerateClient({
             avisarSemDialogo(data.dialogueUnavailable, 'film', typeof data.idea === 'string' && data.idea ? data.idea : prompt, SEEDANCE_SHORT_SECONDS as Duration, data.ideaMode === 'verbatim' ? 'verbatim' : 'ai', voltou || 'confirmando', generationId!)
             return
           }
-          if (res.status === 502) {
-            setError(data?.error ?? 'AI clip generation failed. Please try again.')
-            setPhase('failed')
+          if (res.status === 404 || res.status === 502) {
+            consultar(res.status === 502 && Array.isArray(data?.clips) ? { erro: data.error || GENERIC_ERROR, motivo: 'fal_all_clips_failed' } : {})
             return
           }
-          // KINEO-RENDER-FANTASMA-2026-08-14 — 404 é TERMINAL, não transitório.
-          // A rota devolve 404 em exatamente um caso além do inexistente: o
-          // claim está `released`, que é o estado que o cron de estorno grava
-          // DEPOIS de devolver os créditos. Quer dizer que o 404 era a única
-          // notícia boa do fluxo — "seu dinheiro voltou" — e o cliente a tratava
-          // como erro transitório e voltava a girar a cada 6s, para sempre. Um
-          // claim ainda em formação devolve 409 (pending), tratado no retry
-          // abaixo, e uma falha de leitura devolve 503: nenhum dos dois cai aqui.
-          if (res.status === 404) {
-            setError(
-              'This generation was closed and your credits were already returned — you were not charged for it. You can start a new video whenever you want.',
-            )
-            trackGenerationFailure('fal_polling', 'fal_poll_claim_released', {
-              httpStatus: 404,
-            })
-            setPhase('failed')
-            return
-          }
-          // Retry on other errors
-          // PUSH #96 — this retry is unbounded. Report once when the transient
-          // budget is spent so a permanently stuck clip queue is visible.
-          // 14/08: deixou de ser sem limite — scheduleNextPoll aplica o prazo.
-          if (++falPollErrorsRef.current === MAX_TRANSIENT_POLL_ERRORS + 1) {
-            trackGenerationFailure('fal_polling', 'fal_poll_retries_exhausted', {
-              httpStatus: res.status,
-            })
-          }
+          if (++falPollErrorsRef.current > MAX_TRANSIENT_POLL_ERRORS) { consultar({}); return }
           scheduleNextPoll(6000)
           return
         }
@@ -5674,12 +5673,7 @@ export default function GenerateClient({
             .map((c: { url: string }) => c.url)
 
           if (urls.length === 0) {
-            setError('All AI clips failed to generate. Please try again.')
-            // PUSH #96 — name the cause. The phase effect only records
-            // "failed from fal_polling", which does not distinguish a dead
-            // clip queue from a user-visible clip rejection.
-            trackGenerationFailure('fal_polling', 'fal_all_clips_failed', { httpStatus: res.status })
-            setPhase('failed')
+            consultar({ erro: 'All AI clips failed to generate. Please try again.', motivo: 'fal_all_clips_failed' })
             return
           }
 
@@ -5711,14 +5705,7 @@ export default function GenerateClient({
       } catch (err) {
         if (cancelled) return
         console.error('[generate] fal poll error:', err)
-        // PUSH #96 — same unbounded retry as the non-OK branch above.
-        // 14/08: deixou de ser sem limite — scheduleNextPoll aplica o prazo.
-        if (++falPollErrorsRef.current === MAX_TRANSIENT_POLL_ERRORS + 1) {
-          trackGenerationFailure('fal_polling', 'fal_poll_threw_retries_exhausted', {
-            detail: err instanceof Error ? err.name : 'unknown',
-            message: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
-          })
-        }
+        if (++falPollErrorsRef.current > MAX_TRANSIENT_POLL_ERRORS) { consultar({}); return }
         scheduleNextPoll(8000)
       }
     }
@@ -5729,7 +5716,7 @@ export default function GenerateClient({
       stopWake?.()
       if (pollTimerRef.current) { clearTimeout(pollTimerRef.current); pollTimerRef.current = null }
     }
-  }, [phase, falRequestIds, generationId])
+  }, [phase, falRequestIds, generationId, consulta])
 
   // ────────────────────────────────────────────────────────────────────────
   // PHASE: avatar_polling  →  poll /api/avatar-status until the VEED talking
@@ -7408,40 +7395,15 @@ export default function GenerateClient({
   // PHASE: composing  →  poll /api/compose/status/[renderId]
   // ────────────────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (phase !== 'composing' || !renderId) return
+    if (phase !== 'composing' || !renderId || consulta) return
     const reviewDelay = nextReviewRead()
     let cancelled = false
     let stopWake: (() => void) | undefined
     const pollStartedAt = Date.now()
 
-    // KINEO-COMPOSE-SEM-PRAZO-2026-08-15 — TODO reagendamento deste loop passa
-    // por aqui, e é aqui que ele acaba. Eram três `setTimeout(poll, …)` soltos
-    // (o normal, o retry transitório e o degradado de 15s) e NENHUM tinha
-    // limite de idade. O degradado é o pior: ele roda depois de a instrumentação
-    // já ter desistido, então o loop girava eternamente sem gravar mais nada.
     function scheduleNextComposePoll(delayMs: number) {
       if (cancelled) return
-      const waited = Date.now() - pollStartedAt
-      if (waited >= COMPOSE_POLL_DEADLINE_MS) {
-        // A pessoa recebe a verdade em vez de um spinner. Limpar o snapshot é
-        // parte da SAÍDA: sem isso, um F5 devolve a mesma tela de composing e o
-        // loop recomeça. A janela de resume do servidor (15 min) já venceu há
-        // muito neste ponto, então não se perde handle de nada vivo.
-        resumedRenderRef.current = false
-        try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
-        // Afirmação sobre a REGRA (sempre verdadeira), não sobre o que o banco
-        // registrou desta pessoa: no Fast o débito só acontece na ENTREGA, e no
-        // cinematic o sweep de 45 min estorna o claim. Em nenhum dos dois a
-        // pessoa fica pagando por um vídeo que não recebeu.
-        setError(
-          'We stopped waiting on this render — it has been running far longer than any video that has ever finished here. You are not left paying for a video you did not receive: any credits taken for it are returned automatically. You can start a new one whenever you want.',
-        )
-        trackGenerationFailure('composing', 'compose_poll_deadline_exceeded', {
-          detail: `${Math.round(waited / 1000)}s`,
-        })
-        setPhase('failed')
-        return
-      }
+      if (Date.now() - pollStartedAt >= COMPOSE_POLL_DEADLINE_MS) { consultar({}); return }
       const pending = scheduleProgressCheck(() => {
         if (!cancelled && pollTimerRef.current === pending.timer) void poll()
       }, delayMs, composingPollErrorsRef.current === 0)
@@ -7472,7 +7434,7 @@ export default function GenerateClient({
         if (ytDesc) params.set('ytdesc', ytDesc.slice(0, 600))
         const res = await fetch(
           `/api/compose/status/${encodeURIComponent(renderId as string)}?${params.toString()}`,
-          { cache: 'no-store' }
+          { cache: 'no-store', signal: dispatchTimeoutSignal(60000) }
         )
         const data = await res.json()
         if (cancelled) return
@@ -7490,11 +7452,7 @@ export default function GenerateClient({
             throw new Error(`Transient compose status (${res.status})`)
           }
           if (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 410 || res.status === 422) {
-            resumedRenderRef.current = false
-            try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
-            setError(typeof data?.error === 'string' ? data.error : 'This render can no longer be resumed. Please generate again.')
-            trackGenerationFailure('composing', 'compose_status_unresumable', { httpStatus: res.status })
-            setPhase('failed')
+            consultar({ ausente: true })
             return
           }
           throw new Error('Compose status lookup failed')
@@ -7505,12 +7463,7 @@ export default function GenerateClient({
         if (data.phase === 'done') {
           const url = typeof data.final_video_url === 'string' ? data.final_video_url : null
           if (!url) {
-            setError(GENERIC_ERROR)
-            // PUSH #96 — a "done" render with no playable URL is the worst
-            // case for the download funnel (103 downloads / 279 completions)
-            // and was indistinguishable from any other failure.
-            trackGenerationFailure('done', 'compose_done_without_video_url', { httpStatus: res.status })
-            setPhase('failed')
+            consultar({ ausente: true })
             return
           }
           setTextoEncurtadoK4(data.engine_note === 'narration_shortened') // KINEO-K4-SEMPRE-0511
@@ -7562,30 +7515,7 @@ export default function GenerateClient({
         }
 
         if (data.phase === 'failed') {
-          resumedRenderRef.current = false
-          try { localStorage.removeItem(activeRenderStorageKey(currentUserIdRef.current)) } catch { /* ignore */ }
-          setError(typeof data.error === 'string' ? data.error : GENERIC_ERROR)
-          // PUSH #96 — the render provider itself reported failure. Name it so
-          // it is separable from client-side and network causes.
-          //
-          // KINEO-FAILURE-REASON-2026-07-30 — that comment was only ever true
-          // for one of the three server branches that return `phase:'failed'`.
-          // The other two are ours (a failed billing check, a released cinematic
-          // claim), and both filed themselves under the provider's name. That is
-          // exactly why the paying customer's seven refusals of 29–30/07 could
-          // not be attributed to a branch after the fact: the only distinguishing
-          // signal was the human-readable copy, which we then reworded.
-          // The server now sends a machine-readable `failure_reason`; the old
-          // literal stays as the fallback so a client running against an older
-          // deployment still reports something rather than nothing.
-          trackGenerationFailure(
-            'composing',
-            typeof data.failure_reason === 'string' && data.failure_reason
-              ? data.failure_reason
-              : 'compose_render_reported_failed',
-            { httpStatus: res.status },
-          )
-          setPhase('failed')
+          consultar({ erro: data.error || GENERIC_ERROR, motivo: data.failure_reason || 'compose_render_reported_failed' })
           return
         }
 
@@ -7611,17 +7541,8 @@ export default function GenerateClient({
             stage: 'composing',
             render_id: renderId,
           })
-          // PUSH #96 — like the generating poll, this then retries every 15s
-          // forever without ever reaching `failed`. `composing` records 21
-          // all-time against `done` 19, and neither of the two missing ones
-          // produced a generate_failed.
-          trackGenerationFailure('composing', 'poll_retries_exhausted', {
-            detail: err instanceof Error ? err.name : 'unknown',
-            message: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
-          })
         }
-        setError("Your video is still rendering. We are reconnecting automatically — you can close this tab, we'll email you when it's ready.")
-        scheduleNextComposePoll(15000)
+        consultar({})
       }
     }
 
@@ -7639,7 +7560,7 @@ export default function GenerateClient({
     // restart if the user happens to mutate the textarea on a separate
     // mount (which can't actually happen mid-render but eslint can't tell).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, renderId, quality])
+  }, [phase, renderId, quality, consulta])
 
   // #383c — the old silent marker auto-detection (promptHasViralMarkers) was
   // removed. Whether the AI structures the text is now an EXPLICIT user choice
@@ -18858,7 +18779,10 @@ export default function GenerateClient({
               {/* PUSH #71 — show the real API phase instead of rotating
                   cosmetic steps after that work has already finished. */}
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
-              {embrulharEspera(<PremiereStage
+              {consulta?.offline ? <div role="status" className="p-5 text-center">
+                <UiLabel>We could not reach Kineo. Your film may be ready in your Library.</UiLabel>{' '}
+                <a className="inline-flex px-4 py-3 font-bold underline" href="/library"><UiLabel>Library</UiLabel></a>
+              </div> : embrulharEspera(<PremiereStage
                 surface="film"
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
@@ -19015,7 +18939,7 @@ export default function GenerateClient({
                 </div>
               )}
               {recusaBotaoNaTela /* KINEO-RECUSA-BOTAO-3110 — a saída da recusa, em 1 clique, logo embaixo da frase */}
-              <div className="falha-nota text-sm mb-2" style={{ color: '#fca5a5' }}>
+              {!falhaDoPoll && <div className="falha-nota text-sm mb-2" style={{ color: '#fca5a5' }}>
                 {selectedCost > 0 && !sinalDaFalha?.semCobranca
                   ? `Your ${selectedCost} credit${selectedCost === 1 ? '' : 's'} ${selectedCost === 1 ? 'has' : 'have'} been returned to your balance.`
                   : 'No credits were charged for this attempt.'}
@@ -19028,7 +18952,7 @@ export default function GenerateClient({
                   ? <UiLabel>{waitNotice.detail}</UiLabel>
                   : <UiLabel>You can retry safely.</UiLabel>}</>}
                 {textoDaPessoa && <>{' '}<UiLabel>Your text is still here.</UiLabel></>}
-              </div>
+              </div>}
               {/* ═══ KINEO-FIX-IT-FOR-ME-2026-08-24 (pacote noturno 2, UI#1) ══
                   A trava anti-deepfake dizia "descreva uma pessoa fictícia" e
                   largava o cliente com o problema. O fundador bateu nela hoje
