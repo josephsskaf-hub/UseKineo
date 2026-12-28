@@ -790,32 +790,56 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
   }
 
   // Poll só dos clipes em andamento (no máximo 3 por conta), a cada 6 s.
-  const inFlight = clips.filter((c) => c.status === 'pending' || c.status === 'processing').map((c) => c.id).join(',')
+  const [paused, setPaused] = useState<string[]>([])
+  const inFlight = clips.filter((c) => !paused.includes(c.id) && (c.status === 'pending' || c.status === 'processing')).map((c) => c.id).join(',')
   useEffect(() => {
     if (!inFlight) return
     const ids = inFlight.split(',')
+    const checking = new Map<string, AbortController>()
+    const failures = new Map<string, number>()
+    let active = true
     const desde = Date.now() // KINEO-FILME-RAPIDO-1710 · polling — pergunta JÁ (antes esperava 6 s) e a cada 3 s nos 2 primeiros minutos; depois, 6 s
     let timer = 0 // KINEO-FILME-RAPIDO-1710 · polling
     const perguntar = () => { // KINEO-FILME-RAPIDO-1710 · polling — era: const timer = window.setInterval(() => {
       for (const id of ids) {
-        fetch(`/api/clips/status?id=${encodeURIComponent(id)}`, { cache: 'no-store' })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((d) => {
-            if (!d?.clip) return
+        if (checking.has(id)) continue
+        const controller = new AbortController()
+        checking.set(id, controller)
+        const timeout = window.setTimeout(() => controller.abort(), 65_000)
+        fetch(`/api/clips/status?id=${encodeURIComponent(id)}`, { cache: 'no-store', signal: controller.signal })
+          .then(async (r) => {
+            if (!r.ok) throw r.status
+            const d = await r.json()
+            if (!active) return
+            if (d?.clip?.id !== id) throw new Error('Missing clip')
+            failures.delete(id)
             setClips((xs) => xs.map((c) => (c.id === id ? d.clip : c)))
             if (d.clip.status === 'failed' && d.clip.credits_refunded > 0) window.dispatchEvent(new Event('creditsChanged'))
           })
-          .catch(() => {})
+          .catch(status => {
+            if (!active) return
+            const count = (failures.get(id) ?? 0) + 1
+            failures.set(id, count)
+            if (status === 401 || status === 404 || count >= 3) setPaused(list => [...list, id])
+          })
+          .finally(() => { checking.delete(id); window.clearTimeout(timeout) })
       }
       timer = window.setTimeout(perguntar, intervaloDePoll(desde, Date.now(), POLL_RAPIDO_ADS_MS, 6000)) // KINEO-FILME-RAPIDO-1710 · polling — era: }, 6000)
     } // KINEO-FILME-RAPIDO-1710 · polling
     perguntar() // KINEO-FILME-RAPIDO-1710 · polling
-    return () => window.clearTimeout(timer) // KINEO-FILME-RAPIDO-1710 · polling — era: window.clearInterval(timer)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      checking.forEach(controller => controller.abort())
+    }
   }, [inFlight])
 
   // KINEO-ESTREIA-3110 — a estreia lê o MESMO estado que o poll acima já atualiza (nada de rota nova). Falhou = sem estreia:
   // o cartão da grade já diz o estorno. O próximo: outro efeito da estação/mais novo (com prévia), nunca o mesmo nem um de 2 fotos.
   const premiereClip = premiere ? clips.find((c) => c.id === premiere.id) ?? null : null
+  const retryStatus = (id: string) => <div role="alert">
+    {t('loadFailed')} <button type="button" className="pill" onClick={() => setPaused(list => list.filter(x => x !== id))}>{t('tryAgain')}</button>
+  </div>
   const premiereReady = premiereClip?.status === 'done' && !!premiereClip.video_url
   usePremiereBeacon(premiereReady, 'clip')
   const premiereTitle = premiere?.title ? ui(premiere.title) : premiereClip?.prompt ? premiereClip.prompt.slice(0, 90) : ui('Your clip')
@@ -1278,7 +1302,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
               sugerido (o clique só escolhe o efeito; o crédito sai no botão de sempre). A grade "Meus clipes" segue igual. */}
           {premiereClip && premiereClip.status !== 'failed' && (
             <div ref={premiereRef} data-clip-premiere={premiereClip.id} style={{ marginTop: 18, maxWidth: premiereClip.aspect === '16:9' ? 640 : 420 }}>
-              {premiereReady ? (
+              {paused.includes(premiereClip.id) ? retryStatus(premiereClip.id) : premiereReady ? (
                 <PremiereResult
                   surface="clip"
                   kind="video"
@@ -1406,7 +1430,7 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
             {clips.map((c) => (
               <SavedClipCard key={c.id} className="card clip-card" style={{ padding: 10 }} aspect={c.aspect}
                 src={c.status === 'done' ? c.video_url : null} lazy>
-                {!(c.status === 'done' && c.video_url) && <div className="clip-wait">{c.status === 'failed' ? (c.credits_refunded > 0 ? t('failedRefunded', { n: c.credits_refunded }) : t('failed')) : c.stage === 'keyframe' ? <UiLabel>Placing you in the scene…</UiLabel> : c.stage === 'video' ? <UiLabel>Filming your scene…</UiLabel> : t('inProgress')}</div>}{/* KINEO-ROSTO-QUADRO-CHAVE-2810 — as duas etapas do remix com nome */}
+                {paused.includes(c.id) ? retryStatus(c.id) : !(c.status === 'done' && c.video_url) && <div className="clip-wait">{c.status === 'failed' ? (c.credits_refunded > 0 ? t('failedRefunded', { n: c.credits_refunded }) : t('failed')) : c.stage === 'keyframe' ? <UiLabel>Placing you in the scene…</UiLabel> : c.stage === 'video' ? <UiLabel>Filming your scene…</UiLabel> : t('inProgress')}</div>}{/* KINEO-ROSTO-QUADRO-CHAVE-2810 — as duas etapas do remix com nome */}
                 <div className="clip-meta">{/* KINEO-CLIPS-SEM-SELO-1111 — sem motor no cartão de My clips */}{c.seconds} s · {c.aspect === 'image' ? t('samePhoto') : c.aspect}{semMotor ? null : <> · {c.credits} cr</>}</div>
                 {c.effect
                   ? <div className="clip-meta" style={{ marginTop: 4 }}>{t('effectLabel')} · {effects.find((fx) => fx.key === c.effect)?.title ?? c.effect}</div>

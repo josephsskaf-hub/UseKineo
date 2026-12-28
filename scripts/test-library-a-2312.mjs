@@ -85,7 +85,7 @@ function confere(f) {
   // Falha, erro e primeiro dia
   const falhou = monta(f, { films: [filme(1, { status: 'failed', video_url: null })] }).html
   assert.match(falhou, /<p class="la-suave" role="status">Failed<\/p>/)
-  assert.match(falhou, />Try again<\/a>/, 'filme que falhou oferece tentar de novo')
+  assert.match(falhou, />Try again<\/button>/, 'filme que falhou oferece tentar de novo')
   assert.doesNotMatch(falhou, />Download<|aria-label="Download"/, 'sem arquivo, sem download')
   const erro = monta(f, { films: [], loadError: true }).html
   assert.match(erro, /role="alert"[^>]*><p>Could not load your library/)
@@ -107,7 +107,7 @@ function confere(f) {
   assert.equal(vezes(faz('final_cut'), 'data-foi'), 2)
   assert.doesNotMatch(faz('scenes'), /%/)
   assert.equal(renderToStaticMarkup(React.createElement(anda.default, { filmes: [] })), '')
-  assert.match(f[ANDA], /if \(antes\.length && !document\.hidden\) timer = setTimeout\(ler, DE_NOVO_MS\)/, 'só repete enquanto houver filme em andamento')
+  assert.match(f[ANDA], /if \(\(!lidos \|\| antes\.length\) && !document\.hidden\) timer = setTimeout\(ler, DE_NOVO_MS\)/, 'repete após falha ou com filme em andamento')
   assert.match(tela, /<FilmesEmAndamento filmes=\{emAndamento\} \/>/)
 
   // O que só acontece no clique continua ligado

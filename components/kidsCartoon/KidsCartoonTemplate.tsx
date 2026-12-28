@@ -621,8 +621,15 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     // A new tab cannot read this tab's draft: it opens Film without the idea.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
+    const destino = visitante ? cartoonFreeFilmSignupHref(freeFilmIdea, freeFilmLanguage) : cartoonFreeFilmDraftHref(freeFilmIdea, () => window.sessionStorage, freeFilmLanguage)
+    if (freeFilmIdea && destino === CARTOON_FREE_FILM_HREF) {
+      setPlanOwner(null)
+      setFechouPlanos(true)
+      setError(translate('Could not keep your draft. Allow browser storage and try again.'))
+      return
+    }
     dismissPlans()
-    window.location.assign(visitante ? cartoonFreeFilmSignupHref(freeFilmIdea, freeFilmLanguage) : cartoonFreeFilmDraftHref(freeFilmIdea, () => window.sessionStorage, freeFilmLanguage))
+    window.location.assign(destino)
   }
 
   const planDialog = actor && planOwner === actor && semPlano && !visitante ? (

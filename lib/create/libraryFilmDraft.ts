@@ -8,9 +8,19 @@ export function leaveFilmForLibrary(owner: string, draft: GuestFilmDraft, checko
   try {
     const storage = window.sessionStorage
     const destination = validFilmDraftId(checkoutId) ? key + ':checkout:' + checkoutId : key
-    storage.setItem(destination, JSON.stringify({ owner, draft, at: Date.now(), search }))
-    return true
+    const value = JSON.stringify({ owner, draft, at: Date.now(), search })
+    storage.setItem(destination, value)
+    return destination !== key || storage.getItem(destination) === value
   } catch { return false }
+}
+
+/** Leva o texto inteiro ao editor desta conta, sem expô-lo no endereço. */
+export function openFilmWithText(owner: string, text: string, search = '') {
+  // Ainda não houve escolha de duração. O editor pode ajustá-la para esta conta.
+  const draft = { text, engine: 'seedance', duration: 60, sugerida: 60, aspect: '9:16', language: 'auto', verbatim: false, dialogue: null }
+  if (!validEditorFilmDraft(draft) || !leaveFilmForLibrary(owner, draft, undefined, search)) return false
+  window.location.assign('/create/film' + search)
+  return true
 }
 
 export function takeLibraryFilmDraft(owner: string, checkoutId?: string): GuestFilmDraft | null {

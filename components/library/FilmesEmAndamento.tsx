@@ -17,13 +17,14 @@ export function lerEmAndamento(resposta: unknown): FilmeEmAndamento[] | null {
     ? [{ id: f.id, started_at: f.started_at, stage: f.stage === 'final_cut' ? 'final_cut' as const : 'scenes' as const }] : [])
 }
 
-/** Uma leitura ao abrir e a cada volta à aba. Só repete enquanto houver filme em andamento. `aoSair`: um deles saiu da lista. */
-export function useFilmesEmAndamento(ativo: boolean, aoSair: () => void): FilmeEmAndamento[] {
+/** Uma leitura ao abrir e a cada volta à aba. Repete se a leitura falhar ou houver filme em andamento. `aoSair`: um deles saiu da lista. */
+export function useFilmesEmAndamento(ativo: boolean, aoSair: () => void) {
+  const [falhou, setFalhou] = useState(false)
   const [filmes, setFilmes] = useState<FilmeEmAndamento[]>([])
   const saiu = useRef(aoSair)
   saiu.current = aoSair
   useEffect(() => {
-    if (!ativo) { setFilmes([]); return }
+    if (!ativo) { setFilmes([]); setFalhou(false); return }
     let vivo = true, lendo = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let antes: FilmeEmAndamento[] = []
@@ -34,19 +35,20 @@ export function useFilmesEmAndamento(ativo: boolean, aoSair: () => void): FilmeE
       const lidos = await fetch('/api/renders/in-flight', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(lerEmAndamento).catch(() => null)
       lendo = false
       if (!vivo) return
+      setFalhou(lidos === null)
       if (lidos) {
         const foiEmbora = antes.some(a => !lidos.some(l => l.id === a.id))
         antes = lidos
         setFilmes(lidos)
         if (foiEmbora) saiu.current()
       }
-      if (antes.length && !document.hidden) timer = setTimeout(ler, DE_NOVO_MS)
+      if ((!lidos || antes.length) && !document.hidden) timer = setTimeout(ler, DE_NOVO_MS)
     }
     void ler()
     document.addEventListener('visibilitychange', ler)
     return () => { vivo = false; clearTimeout(timer); document.removeEventListener('visibilitychange', ler) }
   }, [ativo])
-  return filmes
+  return { filmes, falhou }
 }
 
 export default function FilmesEmAndamento({ filmes }: { filmes: readonly FilmeEmAndamento[] }) {

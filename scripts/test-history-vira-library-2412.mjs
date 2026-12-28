@@ -20,18 +20,38 @@ async function confere(a) {
 
   const efeito = a.library.match(/\n  useEffect\(\(\) => \{\n(    const url = new URL\(window\.location\.href\)\n[\s\S]*?)\n  \}, \[\]\)/)?.[1]
   assert.ok(efeito, 'the Library reads the address on arrival')
-  const roda = new Function('window', 'films', 'setSelectedId', 'setAberta', 'filmPlayableUrl', 'trackEvent', 'EMAIL_FILME_UTM_SOURCE', 'EMAIL_FILME_LANDED_EVENT', 'EMAIL_FILME_VERSION', ts.transpile(efeito, { target: ts.ScriptTarget.ES2022 }))
-  const chega = endereco => {
+  const roda = new Function('window', 'films', 'setSelectedId', 'setAberta', 'filmPlayableUrl', 'trackEvent', 'EMAIL_FILME_UTM_SOURCE', 'EMAIL_FILME_LANDED_EVENT', 'EMAIL_FILME_VERSION', 'setUnavailable', ts.transpile(efeito, { target: ts.ScriptTarget.ES2022 }))
+  const funcoes = a.library.match(/function updateFilmLink[\s\S]*?function fecharSala\(\)[\s\S]*?\n  \}/)[0]
+  const sala = new Function('window', 'nada', ts.transpile(`
+    const aberta = true, flushSync = f => f(), volta = { current: {} }, topoDaSala = {}, HTMLElement = class {}
+    const setAberta = nada, setTocando = nada, setSelectedId = nada, setMenuId = nada, setUnavailable = nada
+    ${funcoes}
+    return { openFilm, fecharSala }
+  `, { target: ts.ScriptTarget.ES2022 }))
+  const chega = (endereco, troca = false) => {
     const r = { id: null, aberta: false, barra: null, mexeu: 0 }, medidos = [], estado = { do: 'Next' }
-    roda({ location: { href: 'https://site.test' + endereco }, history: { state: estado, replaceState: (s, _, u) => { assert.equal(s, estado); r.mexeu++; r.barra = String(u).replace('https://site.test', '') } } },
-      [{ id: 'filme-1', video_url: 'a', status: 'completed' }, { id: 'filme-2', video_url: 'b', status: 'completed' }], v => { r.id = v }, v => { r.aberta = v }, f => f.video_url, (nome, m) => medidos.push([nome, m.video_id, m.found, m.opened]), 'email', 'chegou', 1)
+    const w = { location: { href: 'https://site.test' + endereco }, history: { state: estado, replaceState: (s, _, u) => { assert.equal(s, estado); r.mexeu++; r.barra = String(u).replace('https://site.test', '') } } }
+    let indisponivel = false
+    roda(w, [{ id: 'filme-1', video_url: 'a', status: 'completed' }, { id: 'filme-2', video_url: 'b', status: 'completed' }], v => { r.id = v }, v => { r.aberta = v }, f => f.video_url, (nome, m) => medidos.push([nome, m.video_id, m.found, m.opened]), 'email', 'chegou', 1, v => { indisponivel = v })
+    assert.equal(r.mexeu, 0, 'recarregar mantém o destino até fechar')
+    assert.equal(indisponivel, /de-outra-conta|sumiu/.test(endereco))
+    if (r.aberta) {
+      const player = sala(w, () => {})
+      if (troca) {
+        player.openFilm('filme-1')
+        assert.equal(r.barra, '/library?v=filme-1&utm_source=email')
+        w.location.href = 'https://site.test' + r.barra
+      }
+      player.fecharSala()
+    }
     chega.medidos = medidos
     return r
   }
   assert.deepEqual(chega('/library?v=filme-2&utm_source=stranded_ready'), { id: 'filme-2', aberta: true, barra: '/library?utm_source=stranded_ready', mexeu: 1 })
   assert.deepEqual(chega('/library#v-filme-1'), { id: 'filme-1', aberta: true, barra: '/library', mexeu: 1 })
-  assert.deepEqual(chega('/library?v=de-outra-conta&utm_medium=email'), { id: null, aberta: false, barra: '/library?utm_medium=email', mexeu: 1 })
+  assert.deepEqual(chega('/library?v=de-outra-conta&utm_medium=email'), { id: null, aberta: false, barra: null, mexeu: 0 })
   for (const quieto of ['/library', '/library?utm_source=lifecycle&share=x', '/library#planos']) assert.deepEqual(chega(quieto), { id: null, aberta: false, barra: null, mexeu: 0 }, quieto)
+  assert.equal(chega('/library?v=filme-2&utm_source=email', true).barra, '/library?utm_source=email')
   // Who arrives from the ready email is still counted, and nobody else.
   chega('/library?v=filme-1&utm_source=email')
   assert.deepEqual(chega.medidos, [['chegou', 'filme-1', true, true]])
@@ -57,8 +77,8 @@ const estraga = [
   ['the browser keeps it forever', troca('config', "'/library', permanent: false }", "'/library', permanent: true }")],
   ['the email parameter is ignored', troca('library', "url.searchParams.get('v') ??", '')],
   ['the old anchor is ignored', troca('library', "?? /^#v-(.+)$/.exec(url.hash)?.[1]", '')],
-  ['opens with a film that is not there', troca('library', 'if (film) { setSelectedId', '{ setSelectedId')],
-  ['reload opens it again', troca('library', "url.searchParams.delete('v')", '')],
+  ['opens with a film that is not there', troca('library', 'if (film) { setSelectedId', 'if (true) { setSelectedId')],
+  ['closing leaves the film in the address', troca('library', "url.searchParams.delete('v')", 'void 0')],
   ['drops the campaign', troca('library', "url.searchParams.delete('v')", "url.search = ''")],
   ['HD and 4K become unreachable', troca('config', "missing: [{ type: 'query', key: 'tools' }], ", '')],
   ['no way to HD and 4K', troca('library', '/history?tools=1#v-', '/history#v-')],

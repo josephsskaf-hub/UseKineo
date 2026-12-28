@@ -226,9 +226,3 @@ export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpis
     helperNote,
   }
 }
-
-export function buildRemakeHref(film: Pick<CinemaFilm, 'title' | 'topic'>): string {
-  const idea = cleanText(film.topic || film.title, 900)
-  const q = new URLSearchParams({ ideia: idea, intent_campaign: 'library_remake' })
-  return `/create/film?${q.toString()}`
-}

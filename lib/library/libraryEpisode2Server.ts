@@ -4,6 +4,7 @@
 //   2. events.season_written (lib/temporadaServer.ts)
 //   3. fallback honesto: tema do filme anterior ("your theme is already prefilled")
 
+import { videoIdValido } from '@/lib/growth/emailFilmePronto'
 import { attachCartoonSeries } from './cartoonSeriesServer'
 import { attachShelfStyles } from './libraryShelfServer'
 import { readCartoonMemory } from './cartoonSequelServer'
@@ -47,14 +48,15 @@ export async function loadLibraryCinemaData(
   supabase: SupabaseClient,
   userId: string,
   coraAllowed = false,
+  requestedId?: string | string[],
 ): Promise<LibraryCinemaData> {
   // 1. Ler filmes do usuário (mesma query autenticada de VideoCollection.tsx, com fallback sem engine_used)
   let rawRows: Array<Record<string, unknown>> = []
+  const legacyFields = 'id, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at'
+  const fields = 'id, title, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at, engine_used, render_id'
   const collection = await supabase
     .from('videos')
-    .select(
-      'id, title, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at, engine_used, render_id',
-    )
+    .select(fields)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(1000)
@@ -62,9 +64,7 @@ export async function loadLibraryCinemaData(
   if (collection.error && /column .* does not exist|42703/.test(collection.error.message ?? '')) {
     const legacy = await supabase
       .from('videos')
-      .select(
-        'id, topic, video_url, thumbnail_url, status, quality_mode, credits_used, created_at, enhanced_url, duration, platform, published_at',
-      )
+      .select(legacyFields)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(1000)
@@ -76,6 +76,15 @@ export async function loadLibraryCinemaData(
     return { films: [], episode2: null, balance: null, loadError: true }
   } else {
     rawRows = (collection.data ?? []) as Array<Record<string, unknown>>
+  }
+
+  // O link pode apontar para um filme que ficou fora da primeira página.
+  if (videoIdValido(requestedId) && !rawRows.some(row => row.id === requestedId)) {
+    try {
+      const { data, error } = await supabase.from('videos').select(collection.error ? legacyFields : fields)
+        .eq('user_id', userId).eq('id', requestedId).maybeSingle()
+      if (!error && data) rawRows = [...rawRows, data]
+    } catch { /* A coleção continua disponível e o endereço permite repetir. */ }
   }
 
   const films: CinemaFilm[] = rawRows.map((row) => ({
