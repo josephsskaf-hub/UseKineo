@@ -40,7 +40,9 @@ import {
   type PasteAssistant,
 } from '@/lib/gptHandoff'
 import ChatgptPastePanel from './ChatgptPastePanel'
+import { HOME_CARD_TRAILERS_0411 } from '@/lib/ui/homeCardsTrailer0411'
 import ChatgptPluginGuide from './ChatgptPluginGuide'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
 import { CHATGPT_INSTALL_GUIDE_ENABLED } from '@/lib/mcp/chatgptInstallGuide0612'
 import { ChatgptConnectSteps } from '@/app/claude-connector/ConnectPanel' // KINEO-PAGINAS-IA-CLARAS-2110 — os MESMOS passos e a MESMA URL da aba ChatGPT da /claude-connector
 import { PaginaClaraCards, PaginaClaraTopo } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo e os 4 cards da home
@@ -125,6 +127,7 @@ export default function ChatgptPastePage() {
       }}
     >
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
+      {HOME_CARD_TRAILERS_0411.films?.[0] && <link rel="preload" as="image" href={HOME_CARD_TRAILERS_0411.films[0].poster} fetchPriority="high" />}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '40px 20px 88px' }}>
         <nav aria-label="Breadcrumb" style={{ margin: '0 0 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>
@@ -150,6 +153,7 @@ export default function ChatgptPastePage() {
           already filled in. Nothing is generated until you press Generate there.
         </p>
         <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
+        <HouseVideoSchema src={HOME_CARD_TRAILERS_0411.films?.[0]?.src} />
         <p style={{ fontSize: 13, color: ACCENT, fontWeight: 700, margin: '12px 0 0' }}>
           {ft(OFFER, 'Up to 3 watermarked Fast videos / 24h', OFFER.copy.chip)} · Free to start ·{' '}
           <Link href={PRICING_HREF} style={link}>See plans</Link>

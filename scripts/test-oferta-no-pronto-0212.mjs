@@ -388,7 +388,8 @@ async function checkReceiver(code) {
   assert.equal(first.metadata.video_id, film)
   assert.equal(first.metadata.trigger, 'zero_click_ready')
   assert.equal((await submit({video_id:secondFilm}, {cookie:'kineo_consent=v1.denied'})).stored,false)
-  assert.equal((await submit({video_id:secondFilm}, {'sec-gpc':'1'})).stored,false)
+  assert.equal((await submit({video_id:secondFilm}, {'sec-gpc':'1'})).stored,false, 'GPC bloqueia delivery_offer_viewed')
+  assert.equal(rows.size, 1, 'a recusa não deixa uma impressão gravada')
   assert.equal((await submit({video_id:'not-a-uuid'})).stored,false)
   assert.equal((await submit({trigger:'bad'})).stored,false)
   assert.equal((await submit({card:'unknown'})).stored,false)
@@ -425,12 +426,19 @@ await assert.rejects(() => checkReceiver(overwritesFirstOffer), {
   code: 'ERR_ASSERTION', actual: 'library', expected: 'zero_click_ready',
 })
 console.log('delivery_offer_viewed: o mutante trocou zero_click_ready por library no reenvio.')
+// Break only GPC in the offer guard. Rejection by another check is not evidence.
+const gpcGuard = "req.headers?.get('sec-gpc') === '1' || parseConsentCookie(consentCookie) === 'denied'"
+assert.equal(receiver.split(gpcGuard).length, 2, 'uma única guarda de privacidade das ofertas')
+await assert.rejects(() => checkReceiver(receiver.replace(gpcGuard, "parseConsentCookie(consentCookie) === 'denied'")), {
+  code: 'ERR_ASSERTION', message: /^GPC bloqueia delivery_offer_viewed(?:\n|$)/,
+  operator: 'strictEqual', actual: true, expected: false,
+})
+console.log('delivery_offer_viewed: sem a guarda GPC, a impressão indevida foi detectada.')
 for (const [before, after] of [
   [deliveryWrite, deliveryWrite.replace("upsert(row, { onConflict: 'id', ignoreDuplicates: true })", 'insert(row)')],
   ["(card === 'clean' || (card === 'full_version' && trigger === 'zero_click_ready'))","true"],
   ["deliveryImpressionId(name, userId, normalizedVideoId)", "deliveryImpressionId('fixture', userId, normalizedVideoId)"],
   ["name === 'download_upsell_viewed' && passiveTrigger","false"],
-  ["req.headers?.get('sec-gpc') === '1' || ",""],
   ["parseConsentCookie(consentCookie) === 'denied'","false"],
 ]) {
   const mutant=receiver.replace(before,after)

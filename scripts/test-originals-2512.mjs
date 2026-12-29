@@ -10,6 +10,7 @@ const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const h = React.createElement
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const F = {
+  homeEs: 'lib/ui/homeZero/es.ts',
   story: 'lib/originals/story.ts', stage: 'components/originals/PublicStage.tsx', screen: 'components/originals/Screening.tsx', draft: 'components/originals/guestDraft.ts',
   css: 'components/originals/originals.css', film: 'components/seo/FilmeDaCena.tsx', motion: 'components/homeZero/emCena.ts', es: 'lib/ui/interface/mais/es.ts', he: 'lib/ui/interface/he.ts',
 }
@@ -180,6 +181,8 @@ async function check(overrides = {}) {
   for (const code of LANGUAGES) {
     const dict = await loadInterfaceDictionary(code)
     const L = loader(stubs({ ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict, reserva: loader({}, overrides)('lib/ui/interfaceReserva').RESERVA } : v } }), overrides)
+    // O render estático não dispara useEffect. Carregue a mesma tabela da tela após a escolha.
+    await L('lib/home/homeZeroTexto').carregaTextoZero(code)
     for (const [kind] of TABS) for (const path of ['1', '2', '3']) {
       const said = text(page({ story: kind, path }, L))
       for (const en of phrases(page({ story: kind, path }))) assert.ok(!said.includes(en), `still in English in ${code}: ${en}`)
@@ -211,6 +214,7 @@ const broken = [
   ['film', 'muted loop playsInline', 'muted playsInline', /silent loop/],
   ['screen', '{p.art ? <img', '{story.hero ? <img', /chapter art of cartoon/],
   ['screen', 'data-kind={story.kind} data-hero={story.hero}', "data-kind={story.kind} data-hero={story.hero ?? 'guest'}", /invitation without the scenes/],
+  ['homeEs', 'A little fox crosses the night sky on a paper bird.', 'A little fox  crosses the night sky on a paper bird.', /still in English in es: A little fox/],
   ['es', "'Who comes next?': ", "'Who comes  next?': ", /still in English in es: Who comes/],
   ['he', "'Tilly & the Giant': ", "'Tilly and the Giant': ", /still in English in he: Tilly & the/],
 ]

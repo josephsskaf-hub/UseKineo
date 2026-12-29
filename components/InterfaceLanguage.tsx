@@ -22,7 +22,8 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   const [language, setLanguage] = useState<MenuLanguage>('en')
   const [loaded, setLoaded] = useState<{ language: MenuLanguage; dict: InterfaceDictionary } | null>(null)
   const dict = loaded?.language === language ? loaded.dict : null
-  const [reserva, setReserva] = useState<InterfaceReserva | null>(null)
+  const [complemento, setComplemento] = useState<{ language: MenuLanguage; valor: InterfaceReserva } | null>(null)
+  const reserva = complemento?.language === language ? complemento.valor : null
   useEffect(() => {
     const sync = (event?: StorageEvent) => {
       if (event && (event.key !== INTERFACE_LANGUAGE_KEY && event.key !== null)) return
@@ -45,13 +46,15 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
     p.then((d) => { if (alive) setLoaded(d ? { language, dict: d } : null) }).catch(() => { if (alive) setLoaded(null) })
     return () => { alive = false }
   }, [language])
-  // KINEO-IDIOMA-SO-O-SEU-2512 — quem usa inglês (quase todos) nunca pede este pedaço. Falhou: fica em inglês, nunca em branco.
+  // Os JSONs não têm frases extras em hebraico. O dicionário dele já veio pelo carregador acima.
   useEffect(() => {
-    if (language === 'en' || reserva) return
-    let alive = true
-    import('@/lib/ui/interfaceReserva').then((m) => { if (alive) setReserva(m.RESERVA) }).catch(() => {})
-    return () => { alive = false }
-  }, [language, reserva])
+    if (language === 'en' || language === 'he') return
+    const pedido = new AbortController()
+    import('@/lib/ui/interfaceReservaIdioma')
+      .then(m => m.carregarReserva(language, pedido.signal, valor => setComplemento({ language, valor })))
+      .catch(() => { /* O carregador pode estar indisponível. A tela mantém as frases originais. */ })
+    return () => pedido.abort()
+  }, [language])
   const choose = useCallback((value: MenuLanguage) => {
     const next = preferredInterface(value)
     setLanguage(next)

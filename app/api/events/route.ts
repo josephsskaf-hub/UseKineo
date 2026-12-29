@@ -82,6 +82,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'free15_scene_repair_slot', // KINEO-CONSERTO-GRATIS-2212 — the day's repair places
   'free15_gate_failed',
   'film15_continuation_written', // the next scenes of a free film, written by the server
+  'film15_door_photo_set', 'film15_door_photo_slot', // only the photo route reserves a film or a daily place
   'cinematic_sheet_contradiction', // which character sheets the server corrected
   'multiblock_image_slowed', // written when the montage slows the picture
   'film15_full_intent', // private saved story + paid launch ledger; never browser-writable
@@ -582,6 +583,18 @@ export async function POST(req: NextRequest) {
         ? body.session_id.slice(0, 64)
         : null
 
+    // The same privacy choice covers delivery impressions and the full film offer.
+    // A click without the door tag must not fall through to the generic writer.
+    const offerMeasurementBlocked = () => {
+      const consentCookie = req.headers?.get('cookie')
+      return req.headers?.get('sec-gpc') === '1' || parseConsentCookie(consentCookie) === 'denied'
+    }
+    const fullOfferClick = name === 'film15_full_offer_clicked'
+    const doorEvent = name === 'film15_door_viewed' || name === 'film15_door_pay_clicked' || name === 'film15_door_closed'
+    if ((fullOfferClick || doorEvent) && offerMeasurementBlocked()) {
+      return NextResponse.json({ ok: true, stored: false })
+    }
+
     const buyerClick = name === BUYER_RELATED_CLICK_EVENT
     const buyerDestination = buyerClick ? buyerRelatedDestination(path, metadata.destination) : null
     if (buyerClick && (!buyerDestination || !isBuyerClickSessionId(sessionId) ||
@@ -688,6 +701,36 @@ export async function POST(req: NextRequest) {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
+    // PORTA-2912. Preserve the legacy click when the door is off. Only the panel
+    // may add the door stamp, never the server's second click at checkout.
+    if ((fullOfferClick && metadata.door === true) || doorEvent) {
+      const ignore = () => NextResponse.json({ ok: true, stored: false })
+      const { source_video_id: id, video_id, photo_count, seconds } = metadata
+      if (!userId || typeof id !== 'string' || !FILM_ID_PATTERN.test(id) || id !== video_id ||
+          !Number.isInteger(photo_count) || photo_count < 0 || photo_count > 3 ||
+          (name === 'film15_door_closed' && (!Number.isFinite(seconds) || seconds < 0)) ||
+          stampedMetadata.is_bot) return ignore()
+      const { portaDoFilmeAtiva } = await import('@/lib/growth/portaDoFilme2912')
+      if (!portaDoFilmeAtiva(contaDaCasaExata(userEmail))) return ignore()
+      const film = id.toLowerCase()
+      const owner = await admin.from('videos').select('id').eq('id', film).eq('user_id', userId).maybeSingle()
+      if (owner.error || owner.data?.id !== film) return ignore()
+      const { FILM_COMPLETE_VERSION, FILM_COMPLETE_TARGET_SECONDS, filmReadyOfferMetadata } = await import('@/lib/growth/filmComplete')
+      // Closed fields only. Never keep a story, title, photo URL or query string.
+      row.metadata = {
+        source_video_id: film, video_id: film, surface: 'film_ready', door: true, is_bot: false,
+        version: FILM_COMPLETE_VERSION, target_seconds: FILM_COMPLETE_TARGET_SECONDS, ...filmReadyOfferMetadata(),
+        after_checkout: metadata.after_checkout === true, first_month: metadata.first_month === true,
+        photos_ready: photo_count === 3, photo_count,
+        ...(Number.isFinite(seconds) && seconds >= 0 ? { seconds } : {}),
+        ...(name === 'film15_full_offer_clicked' ? { direct: false } : {}),
+        ...(['none', 'writing', 'ready'].includes(metadata.continuation) ? { continuation: metadata.continuation } : {}),
+      }
+      row.path = path?.split(/[?#]/)[0] ?? null
+      const saved = await admin.from('events').insert(row)
+      return NextResponse.json({ ok: true, stored: !saved.error })
+    }
+
     if (name === 'checkout_exit_option_selected' || (name === 'checkout_exit_reason' && 'receipt_id' in metadata)) {
       const { checkoutExitReceipt } = await import('@/lib/growth/checkoutExitReceipt')
       const receipt = checkoutExitReceipt(name, metadata)
@@ -715,9 +758,8 @@ export async function POST(req: NextRequest) {
         : passiveOffer
         ? passiveTrigger && (card === 'clean' || (card === 'full_version' && trigger === 'zero_click_ready'))
         : trigger === 'download_click'
-      const consentCookie = req.headers?.get('cookie')
       if (!userId || typeof videoId !== 'string' || !FILM_ID_PATTERN.test(videoId) || !validContext ||
-          req.headers?.get('sec-gpc') === '1' || parseConsentCookie(consentCookie) === 'denied') {
+          offerMeasurementBlocked()) {
         return NextResponse.json({ ok: true, stored: false })
       }
       const normalizedVideoId = videoId.toLowerCase()

@@ -13,6 +13,7 @@ import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
 import PrimeiroPago, { UltimasVendas } from './PrimeiroPago'
 import Sinais from './Sinais'
 import Motores from './Motores'
+import Porta2912 from './Porta2912'
 import Origens from './Origens'
 import { montarSinais, oQueVem } from '@/lib/admin/painel/sinais2712'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
@@ -312,6 +313,7 @@ export default function Painel() {
         </section>
       </div>
 
+      <Porta2912 />
       <div className="pn-per" id="filmes"><h2>Dia a dia</h2>
         <div className="pn-sw" role="group" aria-label="Período">{[7, 14, 30].map(p => <button key={p} type="button" aria-pressed={periodo === p} onClick={() => setPeriodo(p)}>{p} dias</button>)}</div>
       </div>

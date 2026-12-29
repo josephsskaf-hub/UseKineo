@@ -15,6 +15,7 @@ import { buildStudioTools, engineCatalog } from '@/lib/mcp/studioMcp'
 import { REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { ASK_CARDS, GENERATE_IN_CLAUDE_PATH } from '@/lib/generateInClaude'
 import GenerateInClaude, { type CreditRow } from './GenerateInClaude'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
 
 export const dynamic = 'force-static'
 
@@ -56,6 +57,7 @@ export default function GenerateInClaudePage() {
         scriptsOnlyHref={CLAUDE_CONNECTOR_PAGE}
       />
       <Footer />
+      <HouseVideoSchema src={cards[0]?.clip.src} />
     </>
   )
 }

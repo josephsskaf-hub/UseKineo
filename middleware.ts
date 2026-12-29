@@ -258,6 +258,6 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|fonts/manrope-v23/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|api/interface-reserva/[a-z]{2}$|estilos/(?:home|entrada|rodape)\\.css$|fonts/manrope-v23/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

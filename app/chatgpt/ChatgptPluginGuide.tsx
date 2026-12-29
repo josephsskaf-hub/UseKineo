@@ -49,7 +49,7 @@ export default function ChatgptPluginGuide() {
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <div className="kcg-intro">
         <h1 id="chatgpt-plugin-title">Kineo AI in ChatGPT</h1>
-        <p>Draft a video narration, check its length, and save the script you approve. Open the link in Kineo Studio when you’re ready to make the film.</p>
+        <p><a className="kn-context-link" href="/free-script-generator">Draft a video narration</a>, check its length, and save the script you approve. Open the link in Kineo Studio when you’re ready to make the film.</p>
         <div className="kcg-actions">
           <a className="kcg-paste" href="#chatgpt-paste-script"
             onClick={() => void trackEvent('organic_cta_clicked', { source: 'chatgpt_plugin_guide', placement: 'paste_script', destination: '/chatgpt#chatgpt-paste-script' })}>
@@ -82,7 +82,7 @@ export default function ChatgptPluginGuide() {
           <h2>How it works</h2>
           <ol>
             <li>Open the official listing and choose Install plugin.</li>
-            <li>Select Kineo AI in a chat and paste a prompt. Review the narration and its word count.</li>
+            <li>Select Kineo AI in a chat and paste a prompt. <a className="kn-context-link" href="/ai-video-generator/chatgpt-script-to-finished-short">Review the narration and its word count</a>.</li>
             <li>Approve the script before saving it. Use the returned link to open it in Kineo Studio.</li>
           </ol>
           <iframe className="kcg-video" title="Kineo AI narration and saving demonstration" loading="lazy"

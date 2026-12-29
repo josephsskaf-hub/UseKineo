@@ -2,7 +2,7 @@
 // E, às 22:11: "a gente tem que ficar extremamente atento com o vídeo que a pessoa faz antes de assinar e o vídeo depois".
 // Para cada cliente novo: o último filme de antes de pagar, o primeiro que saiu depois do pagamento, quanto a pessoa esperou, a nota e o que ela fez com ele.
 // Módulo puro: quem lê o banco é leitura.ts.
-import { nomeDoPais } from './contas'
+import { nomeDoPais, type Filme } from './contas'
 import { paisQueCompra } from './paisQueCompra'
 import type { UltimoFilme } from './ultimas'
 
@@ -17,7 +17,7 @@ const ESPERA_MAXIMA_MS = 90 * 60_000
 const FOLGA_MS = 60_000
 
 export type ClienteNovo = { id: string; email: string; nome?: string | null; valor?: string | null; pais: string | null; plano: string | null; pagou: number }
-export type SinalDoCliente = { user_id: string | null; name: string; created_at: string }
+export type SinalDoCliente = { user_id: string | null; name: string; created_at: string; video_id?: string | null }
 export type PrimeiroPago = {
   id: string; email: string; nome: string | null; valor: string | null; pais: string; compra: boolean; plano: string | null; pagou: number
   /** O último filme que a pessoa viu pronto antes de pagar. null = pagou sem ter feito filme. */
@@ -29,13 +29,15 @@ export type PrimeiroPago = {
   depois: 'fez outro' | 'faltou crédito' | 'pediu outro' | null
 }
 
-export function montarPrimeiros(agora: number, dados: { clientes: ClienteNovo[]; filmes: { user_id: string | null; created_at: string }[]; primeiro: Map<string, UltimoFilme>; anterior?: Map<string, UltimoFilme>; sinais: SinalDoCliente[] }): PrimeiroPago[] {
+export function montarPrimeiros(agora: number, dados: { clientes: ClienteNovo[]; filmes: Filme[]; primeiro: Map<string, UltimoFilme>; anterior?: Map<string, UltimoFilme>; sinais: SinalDoCliente[] }): PrimeiroPago[] {
   return [...dados.clientes].sort((a, b) => b.pagou - a.pagou).map((c): PrimeiroPago => {
-    const seus = dados.sinais.flatMap(s => { const em = Date.parse(s.created_at); return s.user_id === c.id && em >= c.pagou && em <= agora ? [{ nome: s.name, em }] : [] }).sort((a, b) => a.em - b.em)
-    const [primeiro, segundo] = dados.filmes.flatMap(f => { const em = Date.parse(f.created_at); return f.user_id === c.id && em >= c.pagou && em <= agora ? [em] : [] }).sort((a, b) => a - b)
-    const pronto = primeiro ?? null, antes = seus.filter(s => pronto === null || s.em < pronto)
-    // O que aconteceu com ESTE filme: do pronto até o próximo ficar pronto.
-    const com = pronto === null ? [] : seus.filter(s => s.em >= pronto - FOLGA_MS && s.em < (segundo ?? Infinity)), depois = pronto === null ? [] : seus.filter(s => s.em > pronto)
+    const seus = dados.sinais.flatMap(s => { const em = Date.parse(s.created_at); return s.user_id === c.id && em >= c.pagou && em <= agora ? [{ nome: s.name, em, videoId: s.video_id }] : [] }).sort((a, b) => a.em - b.em)
+    const [primeiro, segundo] = dados.filmes.flatMap(f => { const em = Date.parse(f.created_at); return f.user_id === c.id && em >= c.pagou && em <= agora ? [{ id: f.id, em }] : [] }).sort((a, b) => a.em - b.em)
+    const pronto = primeiro?.em ?? null, antes = seus.filter(s => pronto === null || s.em < pronto)
+    // Com ID a pessoa pode rever o primeiro mesmo depois do segundo. Sem ID vale a janela de sempre.
+    const com = pronto === null ? [] : seus.filter(s => s.em >= pronto - FOLGA_MS &&
+      (s.videoId == null ? s.em < (segundo?.em ?? Infinity) : s.videoId === primeiro.id))
+    const depois = pronto === null ? [] : seus.filter(s => s.em > pronto)
     const pedido = pronto === null ? undefined : antes.find(s => PEDIU.has(s.nome) && s.em >= pronto - ESPERA_MAXIMA_MS)
     return {
       id: c.id, email: c.email, nome: c.nome ?? null, valor: c.valor ?? null, pais: nomeDoPais(c.pais), compra: paisQueCompra(c.pais), plano: c.plano, pagou: c.pagou, antes: dados.anterior?.get(c.id) ?? null,

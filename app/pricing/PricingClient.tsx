@@ -94,6 +94,7 @@ import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
 import { comAContaDaPagina } from '@/lib/growth/checkoutSubmit1012' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { editorCheckoutLink } from '@/lib/create/editorAttemptClient'
+import { portaPlanCheckout, portaPlanNotice } from '@/lib/growth/portaCheckout2912'
 import EpisodeReviewReturn from '@/components/studio/EpisodeReviewReturn'
 import { AUTOPILOT_PUBLIC } from '@/lib/autopilotPublic' // KINEO-AUTOPILOT-FORA-2026-10-09
 // KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — o cartão que mostra o que o plano compra (imagens, clipes por motor, filmes).
@@ -440,8 +441,9 @@ function notifyPricingCookieSlot() {
   queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
 }
 
-export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara }: {
+export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara, pedidoDoFilme }: {
   purchaseEntry?: 'starter' | 'basic'
+  pedidoDoFilme?: string
   initialBilling?: PricingPlanChoiceBilling
   watchPreview?: boolean
   // KINEO-PRECOS-LIMPEZA-1510 — a tabela "Compare plans" saiu da página (fundador 15/10); a prop segue aceita para não mexer no servidor.
@@ -1013,9 +1015,11 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     // KINEO-INTRO-MONTH-2026-07-13 — Starter/Creator monthly levam o 1º mês
     // com desconto ($4.90/$9.90). O servidor valida elegibilidade (1 por
     // cliente) e ignora o param em annual/pro — aqui só pedimos.
-    const introParam = billing === 'monthly' && (tier === 'starter' || tier === 'basic') ? '&intro=1' : ''
+    const filmCheckout = pedidoDoFilme ? portaPlanCheckout(pedidoDoFilme, tier, billing, menuLanguage) : null
+    const introParam = !filmCheckout && billing === 'monthly' && (tier === 'starter' || tier === 'basic') ? '&intro=1' : ''
     const effectiveBilling = isMonthlyOnly ? 'monthly' : billing // KINEO-BUSINESS-84-2026-10-09
-    const destination = editorCheckoutLink(
+    // An order already has its own campaign. Do not replace it with an editor draft or the pricing campaign.
+    const destination = filmCheckout ? filmCheckout + promoParam : editorCheckoutLink(
       episodeCheckoutHref(conversionCheckoutHref(`/api/stripe/checkout?tier=${tier}${billingParam}${promoParam}${introParam}${intentParam}${affiliateLanguageParam}`, 'pricing', `${tier}_${effectiveBilling}`), episodeOwner, pricingParams),
       episodeOwner, pricingParams,
     )
@@ -2148,7 +2152,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   </>
   const ultimoFilme = <>
         {/* KINEO-MRR-3-FILME-PROPRIO-2026-09-16 — o filme da própria pessoa perto dos planos. */}
-        {signedIn && latestFilm && (
+        {signedIn && latestFilm && !pedidoDoFilme && (
           <div
             data-kineo="latest-film"
             className="mx-auto mb-7 flex max-w-2xl items-center gap-4 rounded-2xl px-4 py-3"
@@ -2239,7 +2243,9 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         bfOpen: bf2026Open(),
       }) && ofertaUnica0112.welcomeModal ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}{/* KINEO-FILTROS-2-3-0112 */}
   </>
-  const compraGuardada = !changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed
+  const compraGuardada = pedidoDoFilme
+    ? <p data-kineo="film15-plans" dir="auto" style={{ color: 'var(--text)', textAlign: 'center', margin: '8px auto 14px', fontSize: 14, lineHeight: 1.5 }}>{portaPlanNotice(menuLanguage)}</p>
+    : !changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed
     ? <PricingSavedCheckout film={deliveredFilm} /> : null
   const provaDaJornada = watchPricing || audience === 'individual'
     ? <PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} preserveDraft={hasEditorDraft} /> : null

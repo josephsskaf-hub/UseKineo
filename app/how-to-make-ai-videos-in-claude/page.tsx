@@ -5,6 +5,9 @@ import ComAssistente from '@/components/conector/Assistente'
 import Abertura from '@/components/conector/Abertura'
 import Custo from '@/components/conector/Custo'
 import Dobra from '@/components/conector/Dobra'
+import { ABERTURA } from '@/components/conector/pedidos'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
+import { videoZero } from '@/lib/home/homeZeroCenas'
 import { Duas, Escolha, Frase1, NaoServe, Passos4 } from '@/components/conector/Guia'
 import { engineCatalog } from '@/lib/mcp/studioMcp'
 import { REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
@@ -52,6 +55,7 @@ export default function GuiaClaude() {
     <main className="cnx cnx-guia">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(dados) }} />
       <Topo pagina={CAMINHO} />
+      <HouseVideoSchema src={videoZero(ABERTURA[0].filme)} />
       <div lang="en" dir="ltr">
         <ComAssistente>
           <Abertura texto={{ titulo: ['How to make', 'AI videos in Claude'], linha: 'Claude does not make realistic video by itself. You connect a video tool, say what the film is about and approve the cost. Kineo sends back the finished film.' }} />

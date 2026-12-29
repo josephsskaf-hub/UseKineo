@@ -1,3 +1,5 @@
+'use client'
+
 import Link from 'next/link'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { KineoBrandIcon } from '@/components/KineoBolt'

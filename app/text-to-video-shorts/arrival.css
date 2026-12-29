@@ -1,0 +1,16 @@
+.text-shorts-arrival{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,246px);grid-template-areas:"title film" "form film" "plans film";gap:10px 26px;align-items:start}
+.text-shorts-arrival>h1{grid-area:title;color:var(--kpl-text);margin-top:0!important}
+.text-shorts-arrival [data-arrival-film]{grid-area:film;width:100%;height:auto;aspect-ratio:9/16;max-height:430px;object-fit:contain;display:block;border-radius:16px;background:#111827}
+.text-shorts-arrival>[aria-labelledby$="-mode-heading"]{grid-area:form;margin-top:0!important}
+.text-shorts-arrival>.text-shorts-budget{grid-area:plans;justify-self:start}
+.text-shorts-budget{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;width:100%;font-size:14px;line-height:1.5;color:var(--kpl-text)}
+.text-shorts-budget>span{flex:1 1 310px}
+.text-shorts-budget>a{display:inline-flex;align-items:center;box-sizing:border-box;min-block-size:44px}
+@media(max-width:640px){
+  .text-shorts-arrival{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "film" "form" "plans";gap:10px}
+  .text-shorts-arrival [data-arrival-film]{height:clamp(156px,23svh,200px);aspect-ratio:auto}
+  .text-shorts-arrival>[aria-labelledby$="-mode-heading"] button[aria-pressed]{min-height:48px!important}
+  .text-shorts-arrival>[aria-labelledby$="-mode-heading"] button[aria-pressed] span+span{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .text-shorts-arrival #try-text-to-video form~[aria-label="Text to video examples"],
+  .text-shorts-arrival #try-text-to-video form~p{display:none!important}
+}

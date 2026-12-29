@@ -147,7 +147,8 @@ async function verifyPricingPage(overrides = {}) {
   const { planSettlementAmountMinor, settlementNote } = load('lib/settlementCurrency')
   const { pricingTierCardId } = load('lib/growth/pricingTierHandoff')
   const naRegra = load('app/pricing/page.tsx').default({ searchParams: { billing: 'monthly' } })
-  const route = (await naRegra.type(naRegra.props)).props.children // KINEO-CREDITO-POR-SEGUNDO-2612 — por fora, só a regra do crédito de quem está olhando
+  const [route, preview] = React.Children.toArray((await naRegra.type(naRegra.props)).props.children)
+  assert.equal(preview.props.src, '/home-zero/ideias/leao.mp4', 'pricing metadata describes the first public plan card')
   const Client = load(pricingClient).default
   const page = route.type === Client ? route : await route.type(route.props)
   assert.equal(page.type, Client, 'the resolved route mounts the real pricing client')

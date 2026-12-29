@@ -31,7 +31,8 @@ const BASE = 'https://www.usekineo.com'
 const CAMPAIGN = 'push66_faceless_video_generator'
 const FORM_ID = 'faceless-video-generator-form'
 const FEATURED_EXAMPLE = PUBLIC_EXAMPLES[0]
-const PUBLICATION_DATE = '2026-07-23T00:00:00.000Z'
+// Mesma publicação do exemplo em app/examples/[slug]/page.tsx e app/video-sitemap.xml/route.ts.
+const PUBLICATION_DATE = '2026-07-16T00:00:00.000Z'
 
 const STEPS = [
   ['1', 'Describe one video idea', 'Enter a topic, hook, or complete script. No source video or recorded footage is required.'],
@@ -132,7 +133,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
     uploadDate: PUBLICATION_DATE,
     duration: `PT${FEATURED_EXAMPLE.previewDurationSeconds}S`,
     contentUrl: `${BASE}${FEATURED_EXAMPLE.videoPath}`,
-    embedUrl: `${BASE}/faceless-video-generator#real-output`,
+    publisher: { '@id': `${BASE}/#org` },
   }
 
   return (
@@ -153,7 +154,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
           Faceless Video Generator: Turn One Prompt Into a Finished Video
         </h1>
         <p style={{ maxWidth: 750, fontSize: '1.08rem', color: '#86868b', lineHeight: 1.65, margin: '16px 0 0' }}>
-          Make a faceless video without a camera or a recording. Kineo turns your idea into a script, generates scenes, adds voiceover and captions, and exports a vertical MP4.
+          Make a faceless video <a className="kn-context-link" href="/ai-shorts-without-filming">without a camera or a recording</a>. Kineo turns your idea into a script, generates scenes, adds voiceover and captions, and exports a vertical MP4.
         </p>
 
         <TopicGeneratorForm
@@ -284,7 +285,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
 
         <div style={{ marginTop: 44, textAlign: 'center', background: 'radial-gradient(circle at 50% 0%, rgba(41,151,255,0.14), #0c0c0e 70%)', border: '1px solid rgba(41,151,255,0.25)', borderRadius: 18, padding: '34px 22px' }}>
           <div style={{ fontSize: 'clamp(1.3rem, 4vw, 1.85rem)', fontWeight: 900 }}>Create the first faceless video now.</div>
-          <p style={{ color: '#86868b', margin: '8px 0 18px' }}>Start with a topic or paste a script. Review your film settings and credit cost before generating.</p>
+          <p style={{ color: '#86868b', margin: '8px 0 18px' }}>Start with a topic or <a className="kn-context-link" href="/ai-video-generator/free-script-to-faceless-video">paste a script</a>. Review your film settings and credit cost before generating.</p>
           <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="final" style={{ background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 30px', borderRadius: 980, textDecoration: 'none' }}>
             Generate my video
           </OrganicCtaLink>

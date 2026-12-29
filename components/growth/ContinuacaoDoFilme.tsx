@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import type { ContinuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
+import { usePortaDaConta } from './PortaDaConta2912'
+export { default as PortaDoFilme } from './PortaDoFilme2912'
 
 export type EstadoDaContinuacao = { state: 'none' | 'writing' | 'ready'; scenes: string[] }
 const NADA: EstadoDaContinuacao = { state: 'none', scenes: [] }
@@ -9,28 +11,30 @@ const NADA: EstadoDaContinuacao = { state: 'none', scenes: [] }
 export const FILME_CURTO_MAX_S = 20
 
 /** The next scenes of this film, already saved for the paid version. 'none' keeps the card exactly as it was. */
-export function useContinuacao(videoId: string | null, freeSeconds: number | null, enabled: boolean): EstadoDaContinuacao {
+export function useContinuacao(videoId: string | null, freeSeconds: number | null, enabled: boolean, actor: string) {
+  const porta = usePortaDaConta(actor)
   const curto = enabled && typeof freeSeconds === 'number' && freeSeconds > 0 && Math.round(freeSeconds) <= FILME_CURTO_MAX_S
-  const [lido, setLido] = useState<EstadoDaContinuacao & { videoId: string | null }>({ ...NADA, videoId: null })
+  const [lido, setLido] = useState<EstadoDaContinuacao & { videoId: string | null; actor?: string }>({ ...NADA, videoId: null })
   useEffect(() => {
     if (!videoId || !curto) return
     let vivo = true, pedidos = 0, espera: ReturnType<typeof setTimeout> | undefined
-    setLido({ state: 'writing', scenes: [], videoId })
+    setLido({ state: 'writing', scenes: [], videoId, actor })
     const pedir = async () => {
       pedidos++
       const r = await fetch('/api/film-complete/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ videoId }) })
         .then(x => x.ok ? x.json() : null).catch(() => null) as { state?: string; scenes?: unknown } | null
       if (!vivo) return
       const scenes = Array.isArray(r?.scenes) ? r.scenes.filter((s): s is string => typeof s === 'string' && !!s.trim()) : []
-      if (r?.state === 'ready' && scenes.length === 3) return setLido({ state: 'ready', scenes, videoId })
+      if (r?.state === 'ready' && scenes.length === 3) return setLido({ state: 'ready', scenes, videoId, actor })
       // Another tab is writing this same film: ask again instead of writing twice.
       if (r?.state === 'writing' && pedidos < 6) { espera = setTimeout(() => { void pedir() }, 5_000); return }
-      setLido({ ...NADA, videoId })
+      setLido({ ...NADA, videoId, actor })
     }
     void pedir()
     return () => { vivo = false; if (espera) clearTimeout(espera) }
-  }, [videoId, curto])
-  return lido.videoId === videoId && curto ? lido : NADA
+  }, [videoId, curto, actor])
+  const texto = lido.videoId === videoId && lido.actor === actor && curto ? lido : NADA
+  return { ...texto, porta }
 }
 
 /** What they have, what is missing, and the three scenes that fill it. */

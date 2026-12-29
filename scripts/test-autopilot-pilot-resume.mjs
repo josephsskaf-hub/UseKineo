@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { siteClient } from './test-support/site-client.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -121,7 +122,7 @@ ok(banner.includes('width: 100%;\n          text-align: center;'), 'mobile CTA s
 ok(!/\$\d/.test(banner), 'component contains no literal commercial price')
 ok(!banner.includes('checkout_resume_banner_viewed'), 'subscription experiment events remain separate')
 
-const layout = read('app/layout.tsx')
+const layout = siteClient()
 ok(layout.includes("import AutopilotPilotResumeBanner from '@/components/AutopilotPilotResumeBanner'"), 'root layout imports the one-time surface')
 ok(layout.includes('<CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta />'), 'one-time surface is mounted beside, not inside, subscription recovery')
 

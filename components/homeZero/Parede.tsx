@@ -20,8 +20,8 @@ export function Trecho({ id, toca, parado = false, grande = false, capa = capaDa
   }, [toca, parado])
   return <>
     {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
-    <img src={capa} srcSet={capas} sizes={capas && tamanhos} alt="" loading={logo ? 'eager' : 'lazy'} decoding="async" draggable={false} />
-    {toca && <video ref={video} className={visto ? 'visto' : ''} src={filme} muted loop playsInline preload="auto" tabIndex={-1} aria-hidden="true" onPlaying={() => setVisto(true)} />}
+    <img src={capa} srcSet={capas} sizes={capas && tamanhos} width={grande ? 1280 : 720} height={grande ? 720 : 1280} alt="" loading={logo ? 'eager' : 'lazy'} fetchPriority={logo ? 'high' : undefined} decoding="async" draggable={false} />
+    {toca && <video ref={video} className={visto ? 'visto' : ''} src={filme} width={grande ? 1280 : 720} height={grande ? 720 : 1280} muted loop playsInline preload="auto" tabIndex={-1} aria-hidden="true" onPlaying={() => setVisto(true)} />}
   </>
 }
 
@@ -116,7 +116,7 @@ export default function Parede({ play, action, filmes = PAREDE_ZERO, fileiras = 
             aria-label={t('Watch') + ' · ' + (texto?.(filmes[id].title) ?? filmes[id].title)}
             onFocus={e => { if (e.currentTarget.matches(':focus-visible')) { const a = i * PASSO + angulo(f); g.current.giro -= (a - Math.round(a / VOLTA) * VOLTA) / (f === 1 ? -1 : .72); acorda.current() } }}
             onClick={e => { if (g.current.andou < 8) play(filmes[id], 20 + f * 10 + i, e.currentTarget) }}>
-            <Trecho id={id} toca={naTela && tocando.includes(id)} {...midia(id)} logo={abertura && Math.abs(inicio(i)) < 30} />
+            <Trecho id={id} toca={naTela && tocando.includes(id)} {...midia(id)} logo={abertura && f === 1 && i === 0} />
           </button>)}
         </div>)}
       </div></div>

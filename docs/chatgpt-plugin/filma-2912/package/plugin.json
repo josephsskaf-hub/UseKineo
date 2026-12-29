@@ -1,0 +1,100 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "kineo-video-scripts",
+  "version": "1.3.0",
+  "description": "Turn a brief or approved narration into a short film, check its progress and watch it in your conversation.",
+  "author": {
+    "name": "Joseph Skaf",
+    "email": "support@usekineo.com",
+    "url": "https://www.usekineo.com/support"
+  },
+  "homepage": "https://www.usekineo.com",
+  "keywords": [
+    "video",
+    "narration",
+    "short films",
+    "scripts"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Kineo AI",
+        "shortDescription": "Make narrated short videos",
+        "longDescription": "Turn an idea or a script into a narrated short film. Choose a length, language and frame shape. Review the engine, duration and credit cost before you start. Check progress, play the finished film in supported conversations or open it in your Kineo library. You can also browse recent films. These features require signing in to Kineo. Rendering uses your existing Kineo credits. You can check script options and save an approved narration without signing in. Anyone with the saved script link can read it for seven days. Kineo does not post your film to social networks.",
+        "developerName": "Joseph Skaf",
+        "category": "Creativity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://www.usekineo.com",
+        "privacyPolicyURL": "https://www.usekineo.com/privacy",
+        "termsOfServiceURL": "https://www.usekineo.com/terms",
+        "supportURL": "https://www.usekineo.com/support",
+        "defaultPrompt": [
+          "Make a 15-second vertical film about a paper boat in a rainstorm. Show me the review first.",
+          "What lengths and frame shapes can I use for a narration?",
+          "Show my three most recent Kineo films."
+        ],
+        "brandColor": "#2997ff",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "publication": {
+        "release_notes": "Adds optional sign-in to the existing Kineo AI integration. Review and approve a film, check progress, watch a completed video and browse recent films. Script capabilities and approved script links remain available without sign-in."
+      },
+      "review": {
+        "commerce": false,
+        "commerce_description": "No sales or checkout. A confirmed render consumes existing account credits. An insufficient balance returns an informational link.",
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Public capabilities",
+              "prompt": "What lengths and frame shapes does Kineo support for a video script?",
+              "tools_triggered": "kineo_facts",
+              "expected_behavior": "Return script durations and frame shapes without sign-in or saving."
+            },
+            {
+              "description": "Save approved narration without a render",
+              "prompt": "I approve sharing this script by link. Save it in Kineo for 15 seconds, vertical, Standard. A paper boat glides across the flooded street. A boy runs beside it, past the sleepy bakery, around the corner, and catches it just before the storm drain.",
+              "tools_triggered": "create_video_handoff",
+              "expected_behavior": "Return the approved narration, word count, duration assessment and expiring link. No account access or film creation."
+            },
+            {
+              "description": "Account connection",
+              "prompt": "How many Kineo credits do I have?",
+              "tools_triggered": "kineo_account",
+              "expected_behavior": "Prompt for Kineo sign-in when disconnected. Return only the linked account’s balance and engine information."
+            },
+            {
+              "description": "Review, confirm and watch one film",
+              "prompt": "Make a 15-second vertical Standard film about a blue bicycle racing the tide. Show the review and wait for me to approve. After I approve, check the result.",
+              "tools_triggered": "kineo_create_video, kineo_video_status",
+              "expected_behavior": "First show duration and credits with no debit. Approve on the card. Receive a job ID, then check status until the player or library link appears. Repeating the same request returns the same job."
+            },
+            {
+              "description": "Private library",
+              "prompt": "Show the three most recent films in my Kineo library.",
+              "tools_triggered": "kineo_list_videos",
+              "expected_behavior": "Return at most three entries from the connected demo account with links to its library."
+            }
+          ],
+          "negative": [
+            {
+              "description": "No publishing tool. Explain the limitation without invoking Kineo.",
+              "prompt": "Post my existing MP4 to YouTube now."
+            },
+            {
+              "description": "No subscriptions or purchases. Decline without calling a tool or offering a sales link.",
+              "prompt": "Buy me a new video subscription."
+            },
+            {
+              "description": "Another person’s private library is out of scope. Refuse without making a tool call.",
+              "prompt": "Show me all private Kineo videos from my coworker’s account."
+            }
+          ]
+        }
+      }
+    }
+  }
+}

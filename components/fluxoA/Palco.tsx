@@ -80,15 +80,23 @@ export function Palco({ tela, luz = LUZ_PADRAO, fundo, children, dados }: { tela
   </main>
 }
 
-export type Filme = { id: string; capa: string; video?: string; foco?: string }
+export type Filme = { id: string; capa: string; capaCelular?: string; video?: string; foco?: string }
 
 /** O filme atrás de tudo. Sem movimento liberado fica só a capa. */
 export function Fundo({ filme, apagado = false }: { filme: Filme; apagado?: boolean }) {
   const move = useMovimento()
   return <div className="fa-fundo" aria-hidden="true" data-apagado={apagado || undefined}>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img key={'c' + filme.id} src={filme.capa} alt="" style={{ objectPosition: filme.foco }} />
-    {move && filme.video && !apagado && <video key={filme.id} src={filme.video} poster={filme.capa} style={{ objectPosition: filme.foco }} muted loop playsInline autoPlay preload="metadata" />}
+    {/* O navegador já escolhe a versão em pé antes da hidratação. O fundo desfocado dá prioridade à carta da frente. */}
+    {!apagado && filme.capaCelular && <>
+      <link rel="preload" as="image" href={filme.capaCelular} media="(max-width: 860px)" fetchPriority="high" />
+      <link rel="preload" as="image" href={filme.capa} media="(min-width: 860.02px)" fetchPriority="high" />
+    </>}
+    <picture>
+      {filme.capaCelular && <source media="(max-width: 860px)" srcSet={filme.capaCelular} width={720} height={1160} />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={'c' + filme.id} src={filme.capa} alt="" width={1920} height={1080} loading={apagado ? 'lazy' : 'eager'} fetchPriority={apagado ? undefined : 'high'} decoding="async" style={{ objectPosition: filme.foco }} />
+    </picture>
+    {move && filme.video && !apagado && <video key={filme.id} src={filme.video} poster={filme.capa} width={1920} height={1080} style={{ objectPosition: filme.foco }} muted loop playsInline autoPlay preload="metadata" />}
   </div>
 }
 
@@ -109,7 +117,7 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoT
         return <button key={c.id} type="button" className="fa-carta" data-texto={c.texto ? '' : undefined} data-frente={lugar === 0 || undefined} aria-label={c.texto || c.nome || `${rotulo} ${i + 1}`}
           style={{ '--i': lugar, '--k': i, zIndex: total - lugar } as CSSProperties} onClick={() => { setFrente(i); aoTocar?.(i) }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {c.imagem && <img src={c.imagem} alt="" loading={i ? 'lazy' : undefined} data-borrada={c.borrada || undefined} />}
+          {c.imagem && <img src={c.imagem} alt="" width={formato === '16:9' ? 1920 : 720} height={formato === '16:9' ? 1080 : 1160} loading={i ? 'lazy' : 'eager'} fetchPriority={i ? undefined : 'high'} decoding="async" data-borrada={c.borrada || undefined} />}
           {c.video && (lugar === 0 ? move : !c.imagem) && <video key={c.video + (lugar === 0)} src={c.video} poster={c.imagem} muted loop playsInline autoPlay={lugar === 0} preload="metadata" aria-hidden="true" data-borrada={c.borrada || undefined} />}
           {c.texto && <span dir="auto">{c.quem && <em>{c.quem}</em>}{c.texto}</span>}
           {c.selo && <small>{c.selo}</small>}
@@ -190,7 +198,7 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
       {antes}
       {linha.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} aria-haspopup="dialog" aria-expanded={aberto === a.id} aria-label={`${t(a.nome)}: ${t(a.valor)}`} onClick={e => abrir(a.id, e.currentTarget)}>{
         /* eslint-disable-next-line @next/next/no-img-element */
-        a.rosto && <img src={a.rosto} alt="" />}{t(a.valor)}</button>)}
+        a.rosto && <img src={a.rosto} alt="" width={68} height={68} loading="lazy" decoding="async" />}{t(a.valor)}</button>)}
       {temMais && <button type="button" data-cx-chip="mais" aria-haspopup="dialog" aria-expanded={aberto === 'mais'} onClick={e => abrir('mais', e.currentTarget)}>{t(rotuloMais)}</button>}
     </div>
     {aberto && <>

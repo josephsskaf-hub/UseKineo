@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react'
 import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 import type { CeoData, FunnelWindow } from '@/app/api/admin/ceo/compute'
 import LiveNowProvider, { useLiveNow } from '@/components/admin/LiveNowData'
+import Porta2912 from '@/components/admin/painel/Porta2912'
 import LiveNowPanel from '@/components/LiveNowPanel' // KINEO-ADMIN-LIVE-2026-08-19
 import { PessoaLink } from '@/components/admin/PessoaLink' // KINEO-ADMIN-PESSOA-1910 — o e-mail abre a tela da pessoa
 
@@ -236,6 +237,7 @@ export default function CeoClient({ data: initialData, viewerEmail, denied, home
         <Card label="Videos today / 7d" value={`${fmt(data.videosToday)} / ${fmt(data.videosThisWeek)}`} accent="#FFBF58" hint="renders started" />
       </Section>
 
+      <Porta2912 />
       {/* ── Row 4: THE FUNNEL ────────────────────────────────────────────── */}
       {funnel && (
       <section className="mb-6">

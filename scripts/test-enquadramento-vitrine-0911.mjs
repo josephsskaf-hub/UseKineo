@@ -32,7 +32,7 @@ const CSS_PINOS = [
   ['app/appearance.css', ':root{--k2f:max(300px,calc((100vh - 244px)/2))!important}'],
   ['app/appearance.css', '.klp #samples .kmz-grid{grid-auto-rows:calc((var(--k2f) - 24px)/3)!important}'],
   ['app/appearance.css', 'KINEO-HOME-TOPO-CLIPES-1311 — a fileira de seis cartões estreitos (mosaic_motion) saiu'], // KINEO-HOME-TOPO-CLIPES-1311 — o topo usa o cartão grande (.kmz-big), já medido em JANELAS
-  ['app/KineoLanding.tsx', '.klp .wrap{max-width:none;margin:0 auto;padding:0 32px}'],
+  ['app/landingBase.ts', '.klp .wrap{max-width:none;margin:0 auto;padding:0 32px}'],
 ]
 
 /** Devolve a lista de erros. `trocas` muda a fonte antes de carregar; `ler` muda os bytes lidos de public/; `css` muda o texto lido. */
@@ -87,6 +87,7 @@ ok(/scripts\/enquadra\.mjs/.test(rd('components/home/HomeMosaic.tsx')), 'compone
 console.log('\n(M) mutantes — cada um tem de ficar vermelho')
 const D = 30
 const mutantes = [
+  ['a grade perde a margem de 32 px', { css: (rel, t) => rel === 'app/landingBase.ts' ? t.replace('.klp .wrap{max-width:none;margin:0 auto;padding:0 32px}', '.klp .wrap{max-width:none;margin:0 auto;padding:0 12px}') : t }, /F .*landingBase.*CSS da grade mudou/],
   ['muda o focus do leão no código', { trocas: { 'components/home/HomeMosaic.tsx': (s) => s.replace("lion: '50% 22%'", "lion: '50% 50%'") } }, /B .*lion/],
   ['volta a foto da poça para o centro', { trocas: { 'components/home/HomeMosaic.tsx': (s) => s.replace("'puddle.webp': '50% 32%', ", '') } }, /B .*puddle/],
   ['clipe novo entra sem conferência', { trocas: { 'lib/clipesNos2Lugares.ts': (s) => s.replace("export const CLIPES_NOVOS: readonly ClipeNovo[] = [", "export const CLIPES_NOVOS: readonly ClipeNovo[] = [\n  { id: 'clipe-sem-conferir', title: 'X', engine: 'h3', clipId: 'fal:x', focus: '50% 50%', pessoa: false, prompt: null },") } }, /A .*clipe-sem-conferir/],

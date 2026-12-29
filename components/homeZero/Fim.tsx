@@ -32,9 +32,9 @@ export default function Fim({ criar }: { criar: ReactNode }) {
   return <section ref={secao} className="hz-final" aria-labelledby="hz-final-titulo" style={{ '--foco': CENA.foco, '--foco-p': CENA.focoCelular } as CSSProperties}>
     <div className="hz-final-cena" aria-hidden="true">
       <picture>
-        <source media="(max-width: 860px)" srcSet={capaZero(CENA.nome, true)} />
+        <source media="(max-width: 860px)" srcSet={capaZero(CENA.nome, true)} width={720} height={1160} />
         {/* eslint-disable-next-line @next/next/no-img-element -- a mesma capa da abertura, já em cache */}
-        <img src={capaZero(CENA.nome)} alt="" loading="lazy" decoding="async" />
+        <img src={capaZero(CENA.nome)} width={1920} height={1080} alt="" loading="lazy" decoding="async" />
       </picture>
       {/* A capa é o primeiro quadro: o filme some no fim, a capa aparece e ele recomeça sem salto. */}
       {fonte && movimento && <video ref={video} src={fonte} muted playsInline preload="auto" data-vira={virando ? '' : undefined}

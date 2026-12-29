@@ -2,6 +2,7 @@
 // Dinheiro e assinante saem da régua única (_shared/mrr). Toda lista passa por readAll, que não corta em mil linhas.
 import { ehTelaAntiga, type TelaAntiga } from '@/lib/telasAntigas2912'
 import { detalhesDasTelas } from './telasAntigas2912'
+import { lerPorta } from './porta2912'
 import { paisQueCompra } from './paisQueCompra'
 import { temporadasParadas, type TemporadaParada } from '@/lib/temporada2612/atencao'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -371,7 +372,7 @@ export async function lerPrimeiros(db: SupabaseClient, agora = Date.now(), quant
     readAll<{ id: string; email: string | null; name?: string | null; plan: string | null; signup_country: string | null; last_country: string | null }>(() => db.from('profiles')
       .select('id,email,name,plan,signup_country,last_country').in('id', ids), { route, table: 'profiles' }),
     filmesProntos(db, ids),
-    readAll<SinalDoCliente>(() => db.from('events').select('id,user_id,name,created_at').in('user_id', ids).in('name', [...SINAIS_DO_PRIMEIRO])
+    readAll<SinalDoCliente>(() => db.from('events').select('id,user_id,name,created_at,video_id:metadata->>video_id').in('user_id', ids).in('name', [...SINAIS_DO_PRIMEIRO])
       .gte('created_at', iso(Math.min(...novos.map(v => v.pagou)))), { route, table: 'events' }),
   ])
   const pagouEm = new Map(novos.map(v => [v.id, v.pagou])), primeiro = new Map<string, Filme>(), antes = filmes.filter(f => f.user_id && Date.parse(f.created_at) < pagouEm.get(f.user_id)!)
@@ -467,6 +468,7 @@ export async function lerAntigas(db: SupabaseClient, agora = Date.now()) {
 }
 
 export type Blocos = {
+  porta: Awaited<ReturnType<typeof lerPorta>>
   antigas: Awaited<ReturnType<typeof lerAntigas>>
   dinheiro: Dinheiro; caminho: Caminho; dias: Dias; motores: { tamanhos: TamanhoDoFilme[] }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
   semanas: { gerais: SemanaGeral[] }; agora: Agora; ultimas: Ultimas; publico: Publico; primeiros: { primeiros: PrimeiroPago[] }
@@ -478,5 +480,6 @@ export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blo
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
   semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db), publico: db => lerPublico(db), primeiros: db => lerPrimeiros(db),
   antigas: db => lerAntigas(db),
+  porta: db => lerPorta(db),
   temporadas: async db => ({ paradas: await temporadasParadas(db) }),
 }

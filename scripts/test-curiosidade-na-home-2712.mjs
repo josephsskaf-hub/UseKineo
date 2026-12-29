@@ -4,11 +4,12 @@
 //   3. quem aperta o botão sem escrever leva a pergunta que está na tela, e o criar abre com o filme dela.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { arquivoDaHome, frasesDaHome } from './test-support/frases-da-home.mjs'
 import { createRequire } from 'node:module'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 const require = createRequire(import.meta.url), React = require('react'), { loader } = require('../docs/recreate-0911/test-recreate.cjs'), { renderToStaticMarkup } = require('react-dom/server')
 
-const CENAS = 'lib/home/homeZeroCenas.ts', PALCO = 'components/homeZero/Palco.tsx', ABERTURA = 'components/homeZero/Abertura.tsx', DO_CRIAR = 'components/fluxoA/cenas.ts', FILME = 'components/fluxoA/FilmeNoFluxo.tsx', CURSOR = 'components/homeZero/homeZero.css', TEXTO = 'lib/home/homeZeroTexto.ts'
+const CENAS = 'lib/home/homeZeroCenas.ts', PALCO = 'components/homeZero/Palco.tsx', ABERTURA = 'components/homeZero/Abertura.tsx', DO_CRIAR = 'components/fluxoA/cenas.ts', FILME = 'components/fluxoA/FilmeNoFluxo.tsx', CURSOR = 'components/homeZero/homeZero.css', TEXTO = arquivoDaHome('de')
 const le = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), CHAVE = /= '(off|meio|abre)' as Curiosidade2712/, LINGUAS = ['es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl']
 const A = 'How does a whale jump out of the water?', B = 'Does it rain on Saturn’s biggest moon?', DE_SEMPRE = ['rancho', 'capitao', 'carro', 'cao', 'raposinha', 'robo', 'menina', 'fynn'], DESENHOS = DE_SEMPRE.slice(4)
 const ORDEM = { off: DE_SEMPRE, abre: ['baleia', 'rancho', 'astronauta', 'capitao', ...DESENHOS], meio: ['rancho', 'baleia', 'capitao', 'astronauta', ...DESENHOS] }
@@ -43,7 +44,7 @@ const cenas = {
     const series = loader({}, fontes('abre', troca))('lib/seo/serieDaAbertura').SERIES_DA_ABERTURA; for (const [nome, s] of Object.entries(series)) for (const e of s) assert.ok(e.cena?.nome, nome)
   },
   linguas: (troca) => {
-    const f = fontes('abre', troca), zero = loader({}, f)('lib/home/homeZeroTexto').TEXTO_ZERO, criar = JSON.parse(le('lib/ui/fluxoACopy.json')), menu = (l) => { const o = {}; new Function('exports', le(l === 'he' ? 'lib/ui/interface/he.ts' : `lib/ui/interface/mais/${l}.ts`).replace(/^import .*$/gm, '').replace(/^export const (\w+)[^=]*=/gm, 'exports.$1 ='))(o); return Object.values(o)[0] }
+    const f = fontes('abre', troca), zero = frasesDaHome(loader({}, f)), criar = JSON.parse(le('lib/ui/fluxoACopy.json')), menu = (l) => { const o = {}; new Function('exports', le(l === 'he' ? 'lib/ui/interface/he.ts' : `lib/ui/interface/mais/${l}.ts`).replace(/^import .*$/gm, '').replace(/^export const (\w+)[^=]*=/gm, 'exports.$1 ='))(o); return Object.values(o)[0] }
     for (const frase of [A, B]) for (const [i, l] of LINGUAS.entries()) { const naHome = i < 4 ? zero[frase]?.[i] : menu(l)[frase]; assert.ok(naHome && naHome !== frase, l + ': ' + frase); assert.match(naHome, /^[¿]?[^.!?¿]+\s?\?$/, l + ': só pergunta'); assert.ok(naHome.length <= 56, l + ': cabe na letra grande'); assert.equal(criar[l][frase], naHome, l + ': a home e o criar dizem o mesmo') }
   },
   caminho: async (troca) => {

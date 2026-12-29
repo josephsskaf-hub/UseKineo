@@ -9,8 +9,8 @@ export function HomePluginOpening() {
   return <aside className="edition-plugin-card" aria-label="Kineo inside ChatGPT">
     <h2>
       {/* eslint-disable-next-line @next/next/no-img-element -- small, locally served OpenAI symbol */}
-      <img src="/home-images/openai-blossom.svg" width={22} height={22} alt="" />
-      <UiLabel>Kineo inside ChatGPT</UiLabel>
+      <img src="/home-images/openai-blossom.svg" width={22} height={22} alt="" loading="lazy" decoding="async" />
+      <a className="kn-context-link" href="/chatgpt"><UiLabel>Kineo inside ChatGPT</UiLabel></a>
     </h2>
     <div className="edition-plugin-scene">
       <p><UiLabel>Example in ChatGPT</UiLabel></p>

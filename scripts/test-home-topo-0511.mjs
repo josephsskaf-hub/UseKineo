@@ -7,6 +7,8 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const raiz = process.cwd()
 const F = {
   home: 'app/KineoLanding.tsx',
+  folha: 'app/landingBase.ts',
+  rota: 'app/estilos/home.css/route.ts',
   pagina: 'app/page.tsx',
   settings: 'components/SiteSettingsMenu.tsx',
   tema: 'app/appearance.css',
@@ -25,11 +27,15 @@ const SRC = Object.fromEntries(Object.values(F).map((rel) => [rel, lf(rel)]))
 const ID_ARTEMIS = '99ad7d12-270c-488d-a6d3-ce7d79095968'
 const QUATRO_CARDS = { film: 'home-card-trailer-film', cartoon: 'home-card-trailer-cartoon' }
 
-function problemas(mut = {}) {
+async function problemas(mut = {}) {
   const p = []
   const checa = (nome, c) => { if (!c) p.push(nome) }
   const fonte = (rel) => mut[rel] ?? SRC[rel]
-  const load = createOfflineLoader({ source: (rel, t) => mut[rel] ?? t })
+  const load = createOfflineLoader({
+    source: (rel, t) => mut[rel] ?? t,
+    globals: { Response },
+    mocks: { './examples/ExamplesGallery.module.css': { __esModule: true, default: new Proxy({}, { get: (_, key) => String(key) }) } },
+  })
 
   // ─── 1. O topo: o seletor no menu, só Log in e Get started à direita ─────────────────────────────────────────────────────────
   const home = fonte(F.home)
@@ -50,11 +56,20 @@ function problemas(mut = {}) {
   checa('Pricing no topo depois do conector, no compacto e fora da direita', menu.split(pricing).length === 2 && menu.indexOf('MENU_CONNECTOR_HREF') < menu.indexOf(pricing) && compacto.split(pricing).length === 2 && !direita.includes('data-nav-item="pricing"'))
   checa('à direita não sobra seletor', !direita.includes('InterfaceLanguageSelect'))
   checa('idioma sai da navegação e do menu compacto', !menu.includes('<InterfaceLanguageSelect') && !compacto.includes('<InterfaceLanguageSelect'))
-  const css = (seletor) => { const i = home.indexOf(seletor + '{'); return i < 0 ? '' : home.slice(i + seletor.length + 1, home.indexOf('}', i)) }
+  // A home pública usa a folha estática. A prévia ainda recebe a base embutida.
+  const resposta = await load(F.rota).GET()
+  const folha = await resposta.text()
+  checa('a home pede a folha da rota verificada', home.includes('<link rel="stylesheet" href={folhaPublica("home")} precedence="kineo" />')
+    && load('lib/ui/folhaPublica.ts').folhaPublica('home').split('?')[0] === '/estilos/home.css'
+    && resposta.ok && resposta.headers.get('content-type')?.startsWith('text/css'))
+  const { landingBase } = load('app/landingStyle.ts')
+  checa('a base da prévia está na folha pública', home.includes('__html: landingBase') && landingBase.length > 0 && folha.includes(landingBase))
+  const css = (seletor) => { const i = folha.indexOf(seletor + '{'); return i < 0 ? '' : folha.slice(i + seletor.length + 1, folha.indexOf('}', i)) }
   const login = css('.klp .nav-login')
   checa('Log in e Get started: mesma altura', /height:40px/.test(login) && /height:40px/.test(css('.klp .nav-right>.btn-w,.klp .nav-right .nav-dashboard')))
   checa('Log in e Get started: mesma letra', /font-size:14px/.test(login) && /font-weight:650/.test(login) && criar.split("fontSize: '14px'").length === 3)
-  checa('o Log in segue escondido no compacto', home.indexOf('.klp .nav-login{display:inline-flex') < home.indexOf('.klp .nav-login{display:none}'))
+  const loginVisivel = folha.indexOf('.klp .nav-login{display:inline-flex')
+  checa('o Log in segue escondido no compacto', loginVisivel >= 0 && loginVisivel < folha.indexOf('.klp .nav-login{display:none}'))
   checa('foco visível no seletor', fonte(F.tema).includes('.site-settings-dialog select:focus-visible'))
   const lingua = fonte(F.lingua)
   checa('é o mesmo seletor: mesma troca de idioma nos dois jeitos', (lingua.match(/onChange=\{event => choose\(preferredInterface\(event\.target\.value\)\)\}/g) || []).length === 1)
@@ -125,7 +140,9 @@ const MUTANTES = {
   'o Create volta para a ponta e empurra a fila': troca(F.home, '          {homeZero && criar}\n', ''),
   'o presente some para quem entrou': troca(F.conta, "{activeTab === 'earn' && <GanheNaConta />}", ''),
   'Pricing volta para a direita': { [F.home]: troca(F.home, '            {showPlans ? <HomePlansButton /> : <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>}{/* KINEO-PRICING-NO-MENU-1911 */}\n', '')[F.home].replace('<div className="nav-right">', '<div className="nav-right"><Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>') },
-  'Log in menor que Get started': troca(F.home, '.klp .nav-login{display:inline-flex;align-items:center;height:40px;font-size:14px;font-weight:650', '.klp .nav-login{display:inline-flex;align-items:center;height:32px;font-size:12px;font-weight:550'),
+  'Log in menor que Get started': troca(F.folha, '.klp .nav-login{display:inline-flex;align-items:center;height:40px;font-size:14px;font-weight:650', '.klp .nav-login{display:inline-flex;align-items:center;height:32px;font-size:12px;font-weight:550'),
+  'a home pede a folha errada': troca(F.home, 'href={folhaPublica("home")}', 'href={folhaPublica("rodape")}'),
+  'a rota entrega a folha vazia': troca(F.rota, 'responderCss(landingStyle)', "responderCss('')"),
   'o seletor perde o foco do teclado': troca(F.tema, '.site-settings-dialog select:focus-visible', '.missing'),
   'o presente some da home': troca(F.home, '<CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />', ''),
   'o presente entra no .nav-cta e some no celular': troca(F.home, '<NavCreditsBadge opensAccount />', '<CaixaDePresente0511 /><NavCreditsBadge opensAccount />'),
@@ -143,11 +160,11 @@ const MUTANTES = {
 }
 
 let falhou = false
-const base = problemas()
+const base = await problemas()
 if (base.length) { falhou = true; console.log('FALHA na fonte real:'); for (const n of base) console.log('  ' + n) } else console.log('ok  a fonte real passa em tudo')
 for (const [nome, mut] of Object.entries(MUTANTES)) {
   let vermelhas
-  try { vermelhas = problemas(mut) } catch (err) { vermelhas = ['estourou: ' + String(err?.message ?? err).slice(0, 120)] }
+  try { vermelhas = await problemas(mut) } catch (err) { vermelhas = ['estourou: ' + String(err?.message ?? err).slice(0, 120)] }
   if (vermelhas.length === 0) { falhou = true; console.log(`FALHA mutante passou: ${nome}`) } else console.log(`ok  mutante vermelho (${vermelhas.length}): ${nome} → ${vermelhas[0]}`)
 }
 if (falhou) process.exit(1)

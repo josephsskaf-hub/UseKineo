@@ -11,6 +11,7 @@ export const luzDaCena = (id?: string | null) => cenaPorId(id)?.cor ?? LUZ_PADRA
 export const filmeDaCena = (cena: CenaZero, celular = false): Filme => ({
   id: cena.nome + (celular ? '-p' : ''),
   capa: capaZero(cena.nome, celular),
+  capaCelular: capaZero(cena.nome, true),
   video: cena.pronto ? videoZero(cena.nome, celular) : undefined,
   foco: celular ? cena.focoCelular : cena.foco,
 })

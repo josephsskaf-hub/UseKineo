@@ -205,25 +205,38 @@ export function resourceMatches(resource: string, mcpUrl: string): boolean {
   }
 }
 
-export function validateAuthorizeParams(raw: URLSearchParams, client: StoredClient | null, mcpUrl: string): AuthorizeValidation {
+type FixedClientPolicy = { redirect: string; scopes: readonly [string, ...string[]] }
+
+export function validateAuthorizeParams(raw: URLSearchParams, client: StoredClient | null, mcpUrl: string, fixed?: FixedClientPolicy): AuthorizeValidation {
   const clientId = (raw.get('client_id') ?? '').trim()
   if (!clientId || !client || client.client_id !== clientId) {
-    return { ok: false, redirect: false, error: 'invalid_client', description: 'Unknown client_id. Add the connector again in Claude so it registers.' }
+    return { ok: false, redirect: false, error: 'invalid_client', description: fixed ? 'Unknown client_id. Reconnect Kineo AI.' : 'Unknown client_id. Add the connector again in Claude so it registers.' }
   }
   const redirectUri = (raw.get('redirect_uri') ?? '').trim()
-  if (!redirectUri || !redirectUriAllowed(client.redirect_uris, redirectUri)) {
+  if (!redirectUri || !redirectUriAllowed(client.redirect_uris, redirectUri) ||
+      (fixed && (raw.getAll('redirect_uri').length !== 1 || raw.get('redirect_uri') !== fixed.redirect))) {
     return { ok: false, redirect: false, error: 'invalid_request', description: 'redirect_uri is not registered for this client.' }
   }
   const state = raw.get('state')
   const fail = (error: string, description: string): AuthorizeValidation => ({ ok: false, redirect: true, redirectUri, state, error, description })
+  if (fixed) {
+    for (const key of ['client_id', 'response_type', 'state', 'scope', 'code_challenge', 'code_challenge_method', 'resource']) {
+      if (raw.getAll(key).length > 1) return fail('invalid_request', `Duplicate ${key}.`)
+    }
+    if (!state) return fail('invalid_request', 'state is required.')
+    if (raw.get('resource') !== mcpUrl) return fail('invalid_target', `resource must be ${mcpUrl}.`)
+  }
   if (raw.get('response_type') !== 'code') return fail('unsupported_response_type', 'response_type must be code.')
   const challenge = (raw.get('code_challenge') ?? '').trim()
   if (!/^[A-Za-z0-9_-]{43,128}$/.test(challenge)) return fail('invalid_request', 'code_challenge (PKCE S256) is required.')
   const method = raw.get('code_challenge_method') ?? 'plain'
   if (method !== 'S256') return fail('invalid_request', 'code_challenge_method must be S256.')
   const scopeRaw = (raw.get('scope') ?? '').trim()
-  const scopes = scopeRaw ? scopeRaw.split(/\s+/) : [STUDIO_SCOPE]
-  const unknown = scopes.filter((s) => !(STUDIO_SCOPES_SUPPORTED as readonly string[]).includes(s))
+  const supported: readonly string[] = fixed?.scopes ?? STUDIO_SCOPES_SUPPORTED
+  const required = fixed?.scopes[0] ?? STUDIO_SCOPE
+  const scopes = scopeRaw ? scopeRaw.split(/\s+/) : [required]
+  if (fixed && !scopes.includes(required)) return fail('invalid_scope', `scope must include ${required}.`)
+  const unknown = scopes.filter((s) => !supported.includes(s))
   if (unknown.length) return fail('invalid_scope', `Unknown scope: ${unknown.join(' ')}.`)
   const resource = raw.get('resource')
   if (resource !== null && !resourceMatches(resource, mcpUrl)) return fail('invalid_target', `resource must be ${mcpUrl}.`)
@@ -234,7 +247,7 @@ export function validateAuthorizeParams(raw: URLSearchParams, client: StoredClie
       redirect_uri: redirectUri,
       state,
       code_challenge: challenge,
-      scope: Array.from(new Set([STUDIO_SCOPE, ...scopes])).join(' '),
+      scope: Array.from(new Set([required, ...scopes])).join(' '),
       resource,
     },
   }
@@ -287,8 +300,21 @@ export function bearerFrom(authorization: string | null | undefined): string | n
   return m ? m[1] : null
 }
 
-export function newClientId(): string {
-  return 'kineo_' + base64url(randomBytes(18))
+// Namespaces disjuntos mesmo depois de desligar o plugin. Um cliente DCR de
+// um emissor não pode iniciar nem resgatar um grant do outro.
+const PLUGIN_CLIENT_PREFIX = 'kineo-video_'
+export function newClientId(plugin = false): string {
+  return (plugin ? PLUGIN_CLIENT_PREFIX : 'kineo_') + base64url(randomBytes(18))
+}
+
+export function isPluginClientId(id: string): boolean {
+  return id.startsWith(PLUGIN_CLIENT_PREFIX)
+}
+
+export function studioTokenScope(scope: string): boolean {
+  if (typeof scope !== 'string') return false
+  const scopes = scope.split(' ')
+  return scopes.includes(STUDIO_SCOPE) && scopes.every(s => (STUDIO_SCOPES_SUPPORTED as readonly string[]).includes(s))
 }
 
 /** Resposta do token endpoint (RFC 6749 §5.1). */

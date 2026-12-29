@@ -1,0 +1,137 @@
+// Only the three visual directions frozen by preview. No client prompt, paid dispatch or edits to the purchase intent.
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { utcDay, uuidFrom } from '@/lib/freeRedo/core'
+import { FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
+import { isNonPayingAccount } from '@/lib/growth/filmReady60s'
+import { scriptVisualMarkers } from '@/lib/scriptParser'
+import { CENAS_NOVAS, CONTINUACAO_VERSION } from './continuacao2412'
+import { FILME_CURTO_MAX_S } from './continuacaoServer2412'
+import { filmCompleteId, loadFilmCompleteIntent, type FilmCompleteIntent } from './server'
+import { readFilmQualitySnapshot } from './qualityInheritance'
+import { deriveStyleAnchor } from '@/lib/cinematic/sceneStyle'
+import { normalizeAspect } from '@/lib/aspect'
+import { QUARANTINE_BUCKET } from '@/lib/safety/quarantine'
+import { depoisDaResposta } from '@/lib/posResposta'
+import { fotoDeCena } from './fotoDeCena2912'
+
+type Fotos = { photos: (string | null)[]; pending: boolean }
+export const FOTOS_DA_PORTA_2912 = 'on' as 'on' | 'off' // 'off' keeps the script and checkout available.
+export const SEM_FOTOS: Fotos = { photos: Array(CENAS_NOVAS).fill(null), pending: false }
+const SET = 'film15_door_photo_set', SLOT = 'film15_door_photo_slot'
+const PATH = '/api/film-complete/photos'
+const FILMES_POR_DIA = 40
+const ASSINATURA_S = 3600
+
+// The saved script has 2–3 opening shots, then exactly the three lines shown. Never illustrate the opening again.
+function planos(intent: FilmCompleteIntent) {
+  const m = intent.metadata
+  const scenes = m.preview_scenes
+  if (m.paid_session_id || m.preview_version !== CONTINUACAO_VERSION || typeof m.dispatch_prompt !== 'string' ||
+      !Array.isArray(scenes) || scenes.length !== CENAS_NOVAS) return null
+  const script = m.dispatch_prompt
+  const shots = scriptVisualMarkers(script).slice(-CENAS_NOVAS)
+  if (shots.length !== CENAS_NOVAS || shots.some((shot, i) =>
+    !shot.query || !scenes[i] || script.slice(shot.end, shots[i + 1]?.start).trim() !== scenes[i])) return null
+  const snapshot = readFilmQualitySnapshot(m.source_quality)
+  const quality = snapshot?.sourceGenerationId === m.source_generation_id ? snapshot : null
+  const look = quality?.style ?? deriveStyleAnchor(intent.prompt, quality?.styleSheet ?? undefined)
+  const aspect = normalizeAspect(m.source_aspect)
+  const seed = parseInt(intent.id.slice(0, 7), 16)
+  return shots.map(({ query }, i) => {
+    const line = `${query} ${scenes[i]}`.toLowerCase()
+    const cast = quality?.characters.filter(f => line.includes(f.nome.toLowerCase())).map(f => f.canonica).join('. ') ?? ''
+    const scenePrompt = [look.lookPhrase, query, cast.slice(0, 450), quality?.environmentSheet?.slice(0, 180)].filter(Boolean).join('. ')
+    return { scenePrompt, styleSuffix: look.suffix, aspect, seed }
+  })
+}
+
+// One bulk INSERT, two primary keys. A simultaneous request for this film or for that UTC slot
+// rolls both rows back together. A timeout or ambiguous result never authorizes a provider call.
+async function reservar(db: SupabaseClient, userId: string, videoId: string, id: string) {
+  const start = Date.now(), day = utcDay(start)
+  const slots = Array.from({ length: FILMES_POR_DIA }, (_, k) => uuidFrom(`kineo:film-door:slot:${day}:${k}`))
+  const metadata = { source_video_id: videoId, day, start }
+  const shift = parseInt(id.slice(0, 7), 16) % slots.length
+  for (let attempt = 0; attempt < slots.length; attempt++) {
+    const { data, error } = await db.from('events').select('id').in('id', [id, ...slots])
+    if (error || !data) return null
+    const taken = new Set(data.map(row => row.id))
+    if (taken.has(id)) return 'busy' as const
+    const slot = slots.slice(shift).concat(slots.slice(0, shift)).find(key => !taken.has(key))
+    if (!slot || utcDay(Date.now()) !== day) return null
+    const rows = [
+      { id, name: SET, path: PATH, user_id: userId, metadata },
+      { id: slot, name: SLOT, path: PATH, user_id: userId, metadata },
+    ]
+    const result = await db.from('events').insert(rows).select('id')
+    if (!result.error) return rows.every(r => result.data?.some(saved => saved.id === r.id)) ? metadata : null
+    if (result.error.code !== '23505') return null
+  }
+  return null
+}
+
+// Separate folder in the existing private bucket also used by Recreate. The server chooses every path.
+// List uploaded files so a slow third shot or a lost final update cannot hide the first two.
+async function lerFotos(db: SupabaseClient, folder: string, pending: boolean): Promise<Fotos> {
+  const bucket = db.storage.from(QUARANTINE_BUCKET)
+  const { data } = await bucket.list(folder, { limit: CENAS_NOVAS })
+  const photos = SEM_FOTOS.photos.slice()
+  const paths = (data ?? []).filter(f => /^[012]\.(jpg|png|webp)$/.test(f.name)).map(f => `${folder}/${f.name}`)
+  if (paths.length) {
+    const result = await bucket.createSignedUrls(paths, ASSINATURA_S)
+    for (const file of result.data ?? []) {
+      if (file.path && paths.includes(file.path) && !file.error && file.signedUrl) photos[Number(file.path[folder.length + 1])] = file.signedUrl
+    }
+  }
+  return { photos, pending: pending && photos.some(url => !url) }
+}
+
+export async function fotosDaPorta(db: SupabaseClient, userId: string, videoId: string, readOnly: boolean): Promise<Fotos> {
+  if (FOTOS_DA_PORTA_2912 !== 'on' || !FILM_COMPLETE_UUID.test(videoId)) return SEM_FOTOS
+  const { data: film, error } = await db.from('videos').select('user_id,status,quality_mode,duration,video_url')
+    .eq('id', videoId).eq('user_id', userId).maybeSingle()
+  const seconds = Math.round(Number(film?.duration))
+  if (error || !film || film.user_id !== userId || film.status !== 'completed' || !film.video_url ||
+      film.quality_mode !== 'cinematic_ai' || !(seconds > 0 && seconds <= FILME_CURTO_MAX_S)) return SEM_FOTOS
+  const id = uuidFrom(`kineo:film-door:photos:${videoId}`)
+  const folder = `film-door/v1/${filmCompleteId(userId, videoId)}`
+  const [bucket, saved] = await Promise.all([
+    db.storage.getBucket(QUARANTINE_BUCKET),
+    db.from('events').select('metadata').eq('id', id).eq('name', SET).eq('user_id', userId).maybeSingle(),
+  ])
+  if (bucket.error || bucket.data?.public !== false || saved.error) return SEM_FOTOS
+  if (saved.data) {
+    const m = saved.data.metadata
+    if (m?.source_video_id !== videoId) return SEM_FOTOS
+    return lerFotos(db, folder, !m.finished && Date.now() - m.start < 65_000)
+  }
+  if (readOnly) return SEM_FOTOS
+  const [intent, profile] = await Promise.all([
+    loadFilmCompleteIntent(db, userId, filmCompleteId(userId, videoId)),
+    db.from('profiles').select('has_paid,plan').eq('id', userId).maybeSingle(),
+  ])
+  if (!intent || intent.sourceVideoId !== videoId || profile.error ||
+      !isNonPayingAccount({ hasPaid: profile.data?.has_paid, plan: profile.data?.plan })) return SEM_FOTOS
+  const shots = planos(intent)
+  if (!shots) return SEM_FOTOS
+  const metadata = await reservar(db, userId, videoId, id)
+  if (!metadata) return SEM_FOTOS
+  if (metadata === 'busy') return { ...SEM_FOTOS, pending: true } // A racing tab won.
+
+  const generate = async () => {
+    const stored = await Promise.all(shots.map(async (shot, i) => {
+      try {
+        const image = await fotoDeCena(userId, shot)
+        if (!image) return false
+        const { error } = await db.storage.from(QUARANTINE_BUCKET).upload(`${folder}/${i}.${image.ext}`, image.bytes,
+          { contentType: image.contentType, cacheControl: '3600', upsert: false })
+        return !error
+      } catch { return false } // One unavailable picture leaves only its own frame empty.
+    }))
+    await db.from('events').update({ metadata: { ...metadata, finished: true, photos_ready: stored.filter(Boolean).length } })
+      .eq('id', id).eq('name', SET).eq('user_id', userId)
+  }
+  if (depoisDaResposta('film-door-photos', generate)) return { ...SEM_FOTOS, pending: true }
+  await generate()
+  return lerFotos(db, folder, false)
+}

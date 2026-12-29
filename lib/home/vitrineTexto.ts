@@ -1,7 +1,3 @@
-import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
-import { useFluxoCopy } from '@/components/fluxoA/useFluxoCopy'
-import { useTextoZero } from './homeZeroTexto'
-
 // Só o texto novo da página Made with Kineo. As frases de "More ideas" e da abertura saem dos dicionários delas.
 type Linha = readonly [es: string, de: string, fr: string, it: string, ru: string, he: string, nl: string, pl: string]
 export const TEXTO_DA_VITRINE: Readonly<Record<string, Linha>> = {
@@ -62,16 +58,4 @@ export const TEXTO_DA_VITRINE: Readonly<Record<string, Linha>> = {
   'A girl in the wheat fields hears an engine and runs to meet it.': ['Una niña en los trigales oye un motor y corre a su encuentro.', 'Ein Mädchen im Weizenfeld hört einen Motor und rennt ihm entgegen.', 'Une fillette dans les blés entend un moteur et court à sa rencontre.', 'Una bambina tra i campi di grano sente un motore e gli corre incontro.', 'Девочка в пшеничном поле слышит мотор и бежит ему навстречу.', 'ילדה בשדות החיטה שומעת מנוע ורצה לקראתו.', 'Een meisje in de korenvelden hoort een motor en rent ernaartoe.', 'Dziewczynka na polu pszenicy słyszy silnik i biegnie mu na spotkanie.'],
   'A paraglider jumps from the highest ridge to chase the last light.': ['Un parapentista salta desde la cresta más alta para perseguir la última luz.', 'Ein Gleitschirmflieger springt vom höchsten Grat und jagt dem letzten Licht nach.', 'Un parapentiste s’élance de la plus haute crête pour poursuivre la dernière lumière.', 'Un parapendista si lancia dalla cresta più alta per inseguire l’ultima luce.', 'Парапланерист прыгает с самого высокого гребня в погоне за последним светом.', 'מצנח רחיפה מזנק מהרכס הגבוה ביותר אחרי האור האחרון.', 'Een paraglider springt van de hoogste kam om het laatste licht achterna te gaan.', 'Paralotniarz skacze z najwyższej grani w pogoni za ostatnim światłem.'],
   'A soldier jumps into a burning sky with a letter in his pocket.': ['Un soldado salta a un cielo en llamas con una carta en el bolsillo.', 'Ein Soldat springt mit einem Brief in der Tasche in den brennenden Himmel.', 'Un soldat saute dans un ciel en feu, une lettre dans la poche.', 'Un soldato si lancia in un cielo in fiamme con una lettera in tasca.', 'Солдат прыгает в горящее небо с письмом в кармане.', 'חייל קופץ אל שמיים בוערים ובכיסו מכתב.', 'Een soldaat springt een brandende hemel in met een brief op zak.', 'Żołnierz skacze w płonące niebo z listem w kieszeni.'],
-}
-const COLUNA: Readonly<Record<string, number>> = { es: 0, de: 1, fr: 2, it: 3, ru: 4, he: 5, nl: 6, pl: 7 }
-
-/** Texto desta página: o dela, depois o da home, depois o do fluxo de criação e, por fim, o do site. */
-export function useTextoDaVitrine() {
-  const coluna = COLUNA[useInterfaceLanguage('avisos')], zero = useTextoZero(), fluxo = useFluxoCopy()
-  return (en: string): string => {
-    const daqui = coluna === undefined ? undefined : TEXTO_DA_VITRINE[en]?.[coluna]
-    if (daqui) return daqui
-    const daHome = zero(en)
-    return daHome === en ? fluxo(en) : daHome
-  }
 }

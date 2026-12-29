@@ -23,6 +23,7 @@
 //
 // CRLF: todo arquivo é normalizado na LEITURA (o checkout do Windows devolve CRLF; a worktree editada pode ter LF).
 
+import { siteClient } from './test-support/site-client.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -169,7 +170,7 @@ const effect = capture.slice(capture.indexOf('useEffect(() => {'), capture.index
 check(/^\s*const paidClickWrite = paidClickCookieWrite\(window\.location\.search, Date\.now\(\), window\.location\.protocol === 'https:'\)$/m.test(effect), 'B2. todo pouso calcula a linha a partir da URL real, da hora e do https')
 check(/^\s*if \(paidClickWrite\) document\.cookie = paidClickWrite$/m.test(effect), 'B3. só escreve quando há clique pago (organic = nada)')
 check(!capture.includes("'kineo_paid_click'"), 'B4. nenhum nome de cookie digitado no pouso (só a constante)')
-check(read('app/layout.tsx').includes('<SourceCapture />'), 'B5. o SourceCapture continua montado no layout raiz (todo pouso)')
+check(siteClient().includes('<SourceCapture />'), 'B5. o SourceCapture continua montado no layout raiz (todo pouso)')
 
 // ═══ C. A rota de checkout carimba o clique em todo evento ═════════════════════════════════════════════════════════════
 const route = read('app/api/stripe/checkout/route.ts')

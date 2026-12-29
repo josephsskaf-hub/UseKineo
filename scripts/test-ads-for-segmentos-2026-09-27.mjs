@@ -1,3 +1,4 @@
+import { siteClient } from './test-support/site-client.mjs'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { root, source, offlineModules, React, renderToStaticMarkup, checks } from './gpt24h-offline-support.mjs'
@@ -56,7 +57,7 @@ const inMap = entries => entries.filter(x => x.url.includes('/ads/for/')).map(x 
 check('no trade page with a placeholder instead of an ad in the sitemap', JSON.stringify(inMap(sitemap)) === JSON.stringify(data.ADS_SEGMENTS.filter(s => data.approvedSegmentExample(s.exampleVideoUrl)).map(s => s.slug)) && inMap(sitemap).length === 0)
 const withExample = offlineModules({ mocks: { ...sitemapMocks, 'lib/growth/adsSegments.ts': { ...data, ADS_SEGMENTS: data.ADS_SEGMENTS.map(s => s.slug === 'restaurants' ? { ...s, exampleVideoUrl: '/v/approved-demo' } : s) } } })('app/sitemap.ts').default()
 check('the page comes back by itself with its example, weekly priority 0.8', JSON.stringify(inMap(withExample)) === '["restaurants"]' && withExample.filter(x => x.url.includes('/ads/for/')).every(x => x.priority === 0.8 && x.changeFrequency === 'weekly'))
-check('existing landing measurement inherited from root layout', source('app/layout.tsx').includes('<SourceCapture />') && source('components/SourceCapture.tsx').includes('landing_session_started'))
+check('existing landing measurement inherited from root layout', siteClient().includes('<SourceCapture />') && source('components/SourceCapture.tsx').includes('landing_session_started'))
 check('mobile stacks, keyboard focus visible, media fluid', /@media \(max-width: 760px\)/.test(source('app/ads/for/[segment]/segment.module.css')) && source('app/ads/for/[segment]/segment.module.css').includes('grid-template-columns: 1fr') && source('app/ads/for/[segment]/segment.module.css').includes(':focus-visible'))
 check('watch link is not treated as MP4 and rejects foreign URLs', data.approvedSegmentExample('/v/approved-demo') === '/v/approved-demo' && data.approvedSegmentExample('https://evil.example/v/id') === null && data.approvedSegmentExample('javascript:alert(1)') === null && data.approvedSegmentExample('/v/id?private=1') === null)
 const changed = offlineModules({ mocks: { 'lib/checkoutPricing.ts': { ...prices, getTierPrice: () => 2345 }, 'lib/ads/v2Tiers.ts': { ...v2tiers, adsV2Credits: () => 7 } } })

@@ -45,9 +45,10 @@ const expectedQuestions = [
   'How long will my story take to generate?',
   'Which model creates the story scenes?',
   'How much does it cost?',
+  'How do I keep the same character across AI video scenes?',
 ]
-assert.equal(faq.mainEntity.length, 8)
-assert.deepEqual(new Set(faq.mainEntity.map(item => item.name)), new Set(expectedQuestions), 'original questions, buyer question and one-line story example')
+assert.equal(faq.mainEntity.length, 9)
+assert.deepEqual(new Set(faq.mainEntity.map(item => item.name)), new Set(expectedQuestions), 'original questions, buyer question, one-line story and continuity example')
 const textOf = s => s.replace(/<[^>]+>/g,' ').replace(/&#(?:x([a-f\d]+)|(\d+));/ig,(_,h,d)=>String.fromCodePoint(parseInt(h||d,h?16:10))).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim()
 const visible = textOf(html.replace(/<script[\s\S]*?<\/script>/g,''))
 for (const item of faq.mainEntity) assert.ok(visible.includes(textOf(item.acceptedAnswer.text)), 'every structured answer is visible')

@@ -1,9 +1,10 @@
+import { siteClient } from './test-support/site-client.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const modal = readFileSync(new URL('../components/WelcomeOfferModal.tsx', import.meta.url), 'utf8')
 const telemetry = readFileSync(new URL('../lib/checkoutTelemetry.ts', import.meta.url), 'utf8')
-const rootLayout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8')
+const rootLayout = siteClient()
 
 let passed = 0
 function ok(value, message) {

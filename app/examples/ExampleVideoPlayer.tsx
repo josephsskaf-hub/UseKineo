@@ -93,8 +93,10 @@ export default function ExampleVideoPlayer({
 
   return (
     <div className="relative h-full w-full">
+      {placement === 'faceless_video_generator' && <link rel="preload" as="image" href={poster} fetchPriority="high" />}
       <video
         ref={videoRef}
+        width={360} height={640}
         aria-label={title}
         className="h-full w-full bg-black object-cover"
         src={src}

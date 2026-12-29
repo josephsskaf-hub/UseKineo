@@ -6,26 +6,19 @@
 // estas páginas lê events.path (trackEvent grava o pathname de cada clique).
 import HomeThreeCards from '@/components/home/HomeThreeCards'
 import { HOME_4TH_CARD_LIVE } from '@/lib/ui/homeKidsCard'
-import { KINEO_LANDING_THEME_CSS } from '@/app/kineoLandingTheme'
 import ShowcaseGrid from '@/app/claude-connector/ShowcaseGrid'
-import { PAGINA_CLARA_CSS, VITRINE_LINHA, VITRINE_TITULO } from '@/lib/seo/paginasIaClaras2110'
-import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
-import { SEO_LUZ_STYLE_CSS } from '@/components/siteNovo/seoLuzStyle'
-import { CENA_STYLE_CSS } from '@/components/seo/cenaStyle'
+import { folhaPublica } from '@/lib/ui/folhaPublica'
+import { VITRINE_LINHA, VITRINE_TITULO } from '@/lib/seo/paginasIaClaras2110'
 import MenuDaCena from '@/components/seo/MenuDaCena'
 import TopoDaConta from '@/components/seo/TopoDaConta'
 import TopoZero from '@/components/homeZero/TopoZero'
 
-/** O tema claro da home (para a faixa dos cards) + a camada desta entrega, sem os comentários (como a home faz). */
-const CSS = KINEO_LANDING_THEME_CSS.replace(/\/\*[\s\S]*?\*\//g, '') + '\n' + PAGINA_CLARA_CSS
-
 /** A barra da home (components/homeZero/TopoZero), versão visitante, e o desenho da home para a página inteira.
  *  Vai como PRIMEIRO filho do <main className="kpl"> de cada página. `conta`: a tela também se abre de dentro da conta, e a barra diz quem entrou. */
 export function PaginaClaraTopo({ primaryAction, conta = false }: { primaryAction?: { href: string; label: string }; conta?: boolean } = {}) {
-  const css = isSiteNovoPublicSeoActive() ? CSS + '\n' + SEO_LUZ_STYLE_CSS + CENA_STYLE_CSS : CSS
   return (
     <div className="kpl-topo klp edition-home vit" data-pagina-clara="topo">
-      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <link rel="stylesheet" href={folhaPublica("entrada")} precedence="kineo" />
       <MenuDaCena />
       {conta
         ? <TopoDaConta cadastro="/signup?utm_source=nav" cadastroCelular="/signup?utm_source=nav-mobile" />

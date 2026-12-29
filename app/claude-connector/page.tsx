@@ -34,7 +34,7 @@
 // custo, no desenho escuro da home. A documentação que o diretório pede e os textos citados continuam no HTML, recolhidos em
 // "Questions" e "For developers". Nenhum motor fora de oferta aparece aqui.
 import type { Metadata } from 'next'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch' // KINEO-MOTORES-SAEM-0511
@@ -59,7 +59,9 @@ import Passos from '@/components/conector/Passos'
 import Rotina from '@/components/conector/Rotina'
 import Custo from '@/components/conector/Custo'
 import Dobra from '@/components/conector/Dobra'
-import { ROTINAS } from '@/components/conector/pedidos'
+import { ABERTURA, ROTINAS } from '@/components/conector/pedidos'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
+import { videoZero } from '@/lib/home/homeZeroCenas'
 import '@/components/conector/conector.css'
 
 export const dynamic = 'force-static'
@@ -161,10 +163,10 @@ const PRESETS: readonly {
 const semMotorAposentado = (texto: string) => texto.split(/(?<=\.)\s+(?=[A-Z])/).filter((f) => !/Seedance|MiniMax|H3/.test(f)).join(' ')
 
 /** Perguntas de quem ainda não ligou. Só o que o conector faz hoje. */
-function perguntas(menor: number, maior: number): readonly (readonly [string, string])[] {
+function perguntas(menor: number, maior: number): readonly (readonly [string, ReactNode])[] {
   return [
     ['Where do I watch the film?', 'In Kineo. The chat gives you a link when the film is ready, and the film stays in your Kineo Library. It does not play inside the chat.'],
-    ['What can I ask for?', `Narrated films from ${menor} to ${maior} seconds, vertical or widescreen, from one idea or from your own script read word for word. Ads and cartoon episodes are not made from the chat yet: you get a link to Kineo and nothing is charged.`],
+    ['What can I ask for?', <>Narrated films from {menor} to {maior} seconds, vertical or widescreen, from one idea or from <a className="kn-context-link" href="/text-to-video-shorts">your own script read word for word</a>. Ads and <a className="kn-context-link" href="/ai-kids-cartoon-videos">cartoon episodes</a> are not made from the chat yet: you get a link to Kineo and nothing is charged.</>],
     ['Do I need a Kineo account?', 'Yes, to make a film. You sign in once when you connect. To prepare a script with Kineo AI in ChatGPT you do not need one until you open the link.'],
     ['Does Kineo post the film for me?', 'No. You download it and post it where you want.'],
     ['Can ChatGPT start the film by itself?', CHATGPT_STUDIO_ACCESS_EN],
@@ -189,6 +191,7 @@ export default function ClaudeConnectorPage() {
   return (
     <main className="cnx">
       <Topo pagina="/claude-connector" />
+      <HouseVideoSchema src={videoZero(ABERTURA[0].filme)} />
       <div lang="en" dir="ltr">
         <ComAssistente>
           <Abertura />

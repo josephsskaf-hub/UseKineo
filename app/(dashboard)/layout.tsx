@@ -1,4 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
+import { PortaDaConta } from '@/components/growth/PortaDaConta2912'
+import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { Suspense } from 'react'
 import DashboardShell from './DashboardShell'
 import { readAnnualWelcomeBar } from '@/lib/billing/annualWelcomeBarServer' // KINEO-OFERTA-3H-0411
@@ -224,7 +227,7 @@ export default async function DashboardLayout({
       <Suspense fallback={null}>
         <ChatGptWelcomeBanner />
       </Suspense>
-      {children}
+      <PortaDaConta actor={user && portaDoFilmeAtiva(contaDaCasaExata(user.email)) ? user.id : null}>{children}</PortaDaConta>
       <WorkspaceSecondaryNotice>
         {user && <ReferralPromoBanner />}
       </WorkspaceSecondaryNotice>

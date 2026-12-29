@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch' // KINEO-MOTORES-SAEM-0511: pausados + fora da oferta
 import { isAnthropicEgressIp, MCP_PROTOCOL_VERSIONS, JSONRPC_INVALID_REQUEST, JSONRPC_PARSE_ERROR, jsonRpcError } from '@/lib/mcp/kineoMcp'
 import { studioAllowsEmail, studioLiveMode, studioPublicOrigin } from '@/lib/mcp/studioLaunch'
-import { bearerFrom, wwwAuthenticateHeader } from '@/lib/mcp/studioOauth'
+import { bearerFrom, studioTokenScope, wwwAuthenticateHeader } from '@/lib/mcp/studioOauth'
 import { findByAccess, revokeToken, studioAdmin, touchToken } from '@/lib/mcp/studioOauthStore'
 import { handleStudioMessage, type StudioDeps } from '@/lib/mcp/studioMcp'
 import { regraParaMostrar } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -90,7 +90,7 @@ async function authenticate(req: NextRequest): Promise<AuthOk | AuthFail> {
   const db = studioAdmin()
   if (!db) return { ok: false, response: reply({ error: 'Kineo Studio is not configured on this server.' }, 503) }
   const row = await findByAccess(db, bearer)
-  if (!row || row.revoked_at || Date.parse(row.access_expires_at) <= Date.now()) return { ok: false, response: unauthorized(publicOrigin, 'invalid_token') }
+  if (!row || row.revoked_at || Date.parse(row.access_expires_at) <= Date.now() || !studioTokenScope(row.scope)) return { ok: false, response: unauthorized(publicOrigin, 'invalid_token') }
   const { data: profile } = await db.from('profiles').select('email').eq('id', row.user_id).maybeSingle()
   const email = typeof profile?.email === 'string' ? profile.email : null
   if (!studioAllowsEmail(mode, email)) {

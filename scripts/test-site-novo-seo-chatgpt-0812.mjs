@@ -21,7 +21,7 @@ const SALVIA_MOD = 'lib/siteNovoSalvia0712.ts'
 const SPLIT_MOD = 'lib/siteNovoSplit0812.ts'
 const SEO_MOD = 'lib/siteNovoSeo.ts'
 const STYLE_MOD = 'components/siteNovo/seoLuzStyle.ts'
-const PAGINA_CLARA_MOD = 'components/seo/PaginaClara.tsx'
+const PAGINA_CLARA_MOD = 'components/seo/paginaClaraStyle.ts'
 
 const plain = ({ children }) => React.createElement('div', null, children)
 const passLink = ({ children, ...rest }) => React.createElement('a', rest, children)
@@ -67,6 +67,15 @@ const baseDeps = {
 
 const make = (replacements = {}) =>
   offlineModules({ mocks, replacements: { ...baseDeps, ...replacements } })
+
+// As folhas da moldura e do rodapé agora são recursos estáticos. Leia só
+// a folha referenciada pelo HTML, mantendo a prova de presença e de reversão.
+function withSheets(html, load) {
+  return html.replace(/<link rel="stylesheet" href="\/estilos\/(entrada|rodape)\.css\?v=[^"]+" precedence="kineo"\s*\/?>/g, (_, nome) => {
+    const css = nome === 'entrada' ? load(PAGINA_CLARA_MOD).paginaClaraStyle : load('lib/ui/footerStyle.ts').footerStyle
+    return '<style>' + css + '</style>'
+  })
+}
 
 const stripStyles = (html) => html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '')
 
@@ -125,8 +134,8 @@ function verify(replacements = {}) {
 
   // R1 + R2 + R3: All ChatGPT-cited pages + Footer
   for (const target of TARGET_PAGES) {
-    const htmlOff = renderToStaticMarkup(target.render(offLoader))
-    const htmlOn = renderToStaticMarkup(target.render(onLoader))
+    const htmlOff = withSheets(renderToStaticMarkup(target.render(offLoader)), offLoader)
+    const htmlOn = withSheets(renderToStaticMarkup(target.render(onLoader)), onLoader)
 
     for (const marker of luzTokens) {
       assert.equal(htmlOff.includes(marker), false, `R1 OFF omits Luz token (${marker}) on ${target.name}`)

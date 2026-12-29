@@ -81,7 +81,7 @@ export default function Passos() {
       <div className="hz-mesa" aria-hidden="true">
         <div ref={mesa} className="hz-navio">
           {/* eslint-disable-next-line @next/next/no-img-element -- a mesma imagem forma o filme e os seis andares */}
-          <img src={NAVIO} alt="" loading="lazy" decoding="async" />
+          <img src={NAVIO} width={720} height={1280} alt="" loading="lazy" decoding="async" />
           <b data-peca="luz" />
           {filme > 0 && <video ref={video} className={visto ? 'visto' : ''} src={NAVIO_VIVO} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => setVisto(true)} />}
           {perto && movimento && ANDARES_DO_NAVIO.map(([sobe, corte]) => <div key={sobe} className="hz-andar" data-sobe={sobe}><i style={{ clipPath: corte }} /></div>)}

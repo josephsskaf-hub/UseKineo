@@ -24,7 +24,7 @@ function loadTs(rel) {
 }
 
 const policy = loadTs('lib/growth/footerBusinessDiscovery.ts')
-const footer = read('components/Footer.tsx')
+const footer = read('components/Footer.tsx') + read('components/FooterLinks.tsx')
 const link = read('components/FooterBusinessLink.tsx')
 
 let checks = 0

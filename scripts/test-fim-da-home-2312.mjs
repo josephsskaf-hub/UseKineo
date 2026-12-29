@@ -2,11 +2,12 @@
 // linha legal inteira à vista, e todo link do rodapé das outras páginas ainda no HTML. Cada regra tem a contraprova que a deixa vermelha.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { arquivoDaHome, frasesDaHome } from './test-support/frases-da-home.mjs'
 import { createRequire } from 'node:module'
 import { offlineModules, React, renderToStaticMarkup } from './gpt24h-offline-support.mjs'
 const { loader } = createRequire(import.meta.url)('../docs/recreate-0911/test-recreate.cjs')
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
-const F = { rodape: 'components/Footer.tsx', cor: 'lib/ui/footerPresentation.ts', fim: 'components/homeZero/Fim.tsx', folha: 'components/homeZero/homeZero.css', home: 'app/KineoLanding.tsx', texto: 'lib/home/homeZeroTexto.ts' }
+const F = { rodape: 'components/Footer.tsx', cor: 'lib/ui/footerPresentation.ts', fim: 'components/homeZero/Fim.tsx', folha: 'components/homeZero/homeZero.css', home: 'app/KineoLanding.tsx', texto: arquivoDaHome('es') }
 
 const ancora = ({ children, href, style }) => React.createElement('a', { href, style }, children)
 const mocks = {
@@ -63,7 +64,7 @@ function confere(troca = {}) {
   const pontos = b.indexOf('avc1', b.indexOf('stsd')) // largura gravada no filme, em pontos
   assert.ok(b.readUInt16BE(pontos + 28) >= 1920, 'cena com menos de 1920')
   // 6. Oito idiomas. A tela é a mesma para todo mundo: nada olha navegador, robô ou anúncio.
-  const { TEXTO_ZERO } = loader({}, { [F.texto]: src.texto })(F.texto)
+  const TEXTO_ZERO = frasesDaHome(loader({}, { [F.texto]: src.texto }))
   for (const en of ['The next film is yours.', 'Guides and comparisons', 'Affiliates']) {
     assert.ok(TEXTO_ZERO[en]?.length === 4 && TEXTO_ZERO[en].every(t => t.trim()), 'es, de, fr, it: ' + en)
     for (const f of ['he', 'mais/ru', 'mais/nl', 'mais/pl']) assert.ok(read(`lib/ui/interface/${f}.ts`).includes(`'${en}': '`), f + ': ' + en)
@@ -85,7 +86,7 @@ const contra = [
   ['home', '<Fim criar={criarNoFim} />', ''],
   ['fim', 'fonte && movimento && <video', 'fonte && <video'],
   ['fim', "cenaZero('estacao')", "cenaZero('navio')"],
-  ['texto', "'Guides and comparisons': ['Guías y comparaciones', ", "'Guides and comparisons': ["],
+  ['texto', "'Guides and comparisons': 'Guías y comparaciones'", "'Guides and comparisons': ''"],
 ]
 for (const [qual, de, para] of contra) {
   const fonte = read(F[qual])

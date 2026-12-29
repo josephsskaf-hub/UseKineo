@@ -31,6 +31,7 @@ function Maco({ tier, quantos }: { tier: PlanValueTier; quantos: number }) {
   // O plano de um filme mostra uma carta só; as outras esperam escondidas para a troca não piscar vazia.
   const pilha = total === 1 ? filmes.length : total
   const [frente, setFrente] = useState(0)
+  const [tocou, setTocou] = useState(false)
   // null: segue a preferência de movimento da pessoa. true ou false: ela apertou o botão.
   const [manual, setManual] = useState<boolean | null>(null)
   useEffect(() => { if (!movimento) setManual(null) }, [movimento])
@@ -43,15 +44,18 @@ function Maco({ tier, quantos }: { tier: PlanValueTier; quantos: number }) {
   }, [anda, ritmo])
   const monta = naTela && (movimento || manual !== null)
   return <div ref={palco} className="pc-maco" data-cartas={total}>
-    <div className="pc-leque" aria-hidden="true">
+    <div className="pc-leque" aria-hidden="true" onPlayingCapture={() => setTocou(true)}>
       {Array.from({ length: pilha }, (_, i) => {
           const posto = ((i - frente) % pilha + pilha) % pilha
           const { giro, x } = total === 1 ? { giro: 0, x: 0 } : lugar(posto, total)
-          // Só a da frente toca. A próxima já fica carregada, e a que saiu segura o último quadro até chegar ao fundo.
+          // Só a da frente toca. A próxima espera o primeiro quadro da abertura, e a que saiu segura o último quadro até chegar ao fundo.
           return <div className="pc-carta" key={i} data-plan-card={filmes[i]} data-posto={posto} data-saiu={total > 1 && frente > 0 && posto === pilha - 1 || undefined}
             data-vira={total === 1 && frente > 0 && posto === 0 || undefined}
             style={{ zIndex: pilha - posto, '--giro': `${giro}deg`, '--x': `${x}%`, '--luz-da-carta': posto === 0 || total === 1 ? 1 : Math.max(.5, .86 - posto * .045) } as CSSProperties}>
-            <Trecho id={filmes[i]} capa={`${PASTA}${filmes[i]}.webp`} filme={`${PASTA}${filmes[i]}.mp4`} toca={monta && (posto < 2 || (frente > 0 && posto === pilha - 1))} parado={!anda || posto !== 0} />
+            <Trecho id={filmes[i]} logo={tier === 'starter' && i === 0} capa={`${PASTA}${filmes[i]}.webp`} filme={`${PASTA}${filmes[i]}.mp4`}
+              capas={tier === 'starter' ? `/home-zero/vitrine/${filmes[i]}-m.webp 480w, ${PASTA}${filmes[i]}.webp 720w` : undefined}
+              tamanhos="(max-width: 860px) 50vw, 240px"
+              toca={monta && (posto === 0 || (tocou && posto === 1) || (frente > 0 && posto === pilha - 1))} parado={!anda || posto !== 0} />
           </div>
         })}
     </div>

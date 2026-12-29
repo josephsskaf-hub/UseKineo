@@ -22,7 +22,7 @@ import { PEDIDO_DA_FOLHA_2612, PERGUNTA_DE_QUEM_2612, difere2612, lerQuem2612, m
 import { modeloDaLeitura2612, pedidoDaLeitura2612, PRECO_DE_JANEIRO_2612 } from '@/lib/leiturasDeJaneiro2612'
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { descricaoDoAutor } from '@/lib/cinematic/referenciaUnica2411'
-import { ESPECIES_DA_FOLHA, PERSONAGEM_FOLHA_USD, PESSOAS_DA_FOLHA } from '@/lib/cinematic/folhaDePersonagem'
+import { ESPECIES_DA_FOLHA, PERSONAGEM_FOLHA_USD, PESSOAS_DA_FOLHA, lookDaFolha2912 } from '@/lib/cinematic/folhaDePersonagem'
 // KINEO-FOTOS-QUE-COMBINAM-2612 — nos filmes em blocos o juiz também MEDE o cabelo e a idade (o traço "short natural curls" passava com o cabelo nos ombros), e devolve a folha que ficou quando as duas
 // reprovam: o filme segue com ela, e a ficha em texto passa a descrevê-la. Só com `aparencia: true`; sem ele, o pedido, a leitura e o veredito são os de antes, byte a byte.
 import { PERGUNTA_DA_APARENCIA_2612, aparenciaDaResposta2612, cabeloDoTexto2612, faltaNaAparencia2612, type AparenciaVista2612, type FaltaNaAparencia2612 } from '@/lib/cinematic/aparenciaDaFolha2612'
@@ -285,6 +285,8 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
   const tipo: RelatoDaFolha['tipo'] = args.ficha.tipo === 'humano' || args.ficha.tipo === 'animal' || args.ficha.tipo === 'criatura' ? args.ficha.tipo : null
   const modoForma: ModoFormaDaFolha2511 = args.forma ?? 'off' // KINEO-FORMA-NOS-FILMES-2511
   const medida = args.aparencia === true && tipo === 'humano' // KINEO-FOTOS-QUE-COMBINAM-2612
+  // FOLHA-ADULTA-2912 — no 3D de gente grande a folha de gente sai gente, não boneco: o realismo é o certo, e o boneco volta para refazer, com o mesmo pedido da primeira folha
+  const lookDela = lookDaFolha2912(args.lookPhrase, args.ficha), real = args.filmeFotorreal || lookDela !== args.lookPhrase
   let custo = 0, descartados = 0, v1: VereditoDaFolha | null = null, primeira: FolhaQueFicou2612 | null = null, segunda: FolhaQueFicou2612 | null = null
   const fim = (url: string | null, v: VereditoDaFolha | null, meio: RelatoDaFolha['meio'] | null, tentativa: 1 | 2 | null, regerou: boolean, l: LeituraDaFolha | null = null /* a leitura do veredito v */) =>
     ({ url, nome: args.ficha.nome, relato: { tipo, tracos: v ? v.tracos : 'sem_leitura' as const, meio: meio ?? (v ? v.meio : 'sem_leitura' as const), serve: url !== null, tentativa, regerou, custo_usd: Math.round(custo * 1e6) / 1e6,
@@ -297,20 +299,20 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
   const r1 = await deps.ler(descricao, args.url)
   custo += r1.custoUsd
   if (!r1.leitura) return fim(null, null, null, null, false) // não julgada = não serve (é o furo que o juiz fecha)
-  v1 = decidirDaFolha(r1.leitura, args.filmeFotorreal, descricao, modoForma, tipo)
-  v1 = comQuem2612(v1, r1.leitura, esperado, args.filmeFotorreal) // KINEO-FOTO-COM-FICHA-2612
+  v1 = decidirDaFolha(r1.leitura, real, descricao, modoForma, tipo)
+  v1 = comQuem2612(v1, r1.leitura, esperado, real) // KINEO-FOTO-COM-FICHA-2612
   primeira = { url: args.url, leitura: r1.leitura, veredito: v1 } // KINEO-FOTOS-QUE-COMBINAM-2612
   descartados += v1.descartados
   if (folhaPassa(v1)) return fim(args.url, v1, null, 1, false, r1.leitura)
   if (deps.podeRefazer?.() === false) return fim(null, v1, v1.meio, null, false, r1.leitura) // KINEO-FOTOS-QUE-COMBINAM-2612 — sem imagem a mais: a folha fica como está
   custo += PERSONAGEM_FOLHA_USD // a folha nova (FLUX) é paga quando pedida, saia ou não
-  const nova = await deps.gerar(instrucaoDaFolhaNova(v1, args.lookPhrase)).catch(() => null)
+  const nova = await deps.gerar(instrucaoDaFolhaNova(v1, lookDela)).catch(() => null)
   if (!nova || !/^https:\/\/[^\s]+$/i.test(nova)) return fim(null, v1, null, null, false, r1.leitura)
   const r2 = await deps.ler(descricao, nova)
   custo += r2.custoUsd
   if (!r2.leitura) return fim(null, null, null, null, true)
-  const v2 = decidirDaFolha(r2.leitura, args.filmeFotorreal, descricao, modoForma, tipo)
-  Object.assign(v2, comQuem2612(v2, r2.leitura, esperado, args.filmeFotorreal)) // KINEO-FOTO-COM-FICHA-2612
+  const v2 = decidirDaFolha(r2.leitura, real, descricao, modoForma, tipo)
+  Object.assign(v2, comQuem2612(v2, r2.leitura, esperado, real)) // KINEO-FOTO-COM-FICHA-2612
   segunda = { url: nova, leitura: r2.leitura, veredito: v2 } // KINEO-FOTOS-QUE-COMBINAM-2612
   descartados += v2.descartados
   if (folhaPassa(v2)) return fim(nova, v2, null, 2, true, r2.leitura)

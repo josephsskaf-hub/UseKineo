@@ -3,27 +3,11 @@ import Script from 'next/script'
 import { Noto_Sans_Devanagari } from 'next/font/google'
 import StructuredData from '@/components/StructuredData'
 import { fonteCinema } from '@/components/siteNovo/fonteCinema' // KINEO-TOPO-CINEMA-0812 — a letra do título do topo da home (fica no layout: next/font só roda no build do Next)
-import { AccountMenuScopeProvider } from '@/components/AccountMenuScope'
-import { ACCOUNT_MENU_MAY_RENDER } from '@/lib/ui/unifiedAccountMenu'
-import SourceCapture from '@/components/SourceCapture'
-import VisitPageSignal from '@/components/VisitPageSignal'
-import VisitStaySignal from '@/components/VisitStaySignal' // KINEO-FICOU-NA-PAGINA-2512
-// KINEO-FLUXO-NOVO-2026-09-25 — ouvinte único do nav_item_clicked (lê só data-nav-*; ver lib/navTelemetry.ts).
-import NavClickTelemetry from '@/components/NavClickTelemetry'
-import CheckoutResumeBanner from '@/components/CheckoutResumeBanner'
-import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011 — a pergunta a quem volta da Stripe sem pagar (só com checkout aberto e não pago)
-import AutopilotPilotResumeBanner from '@/components/AutopilotPilotResumeBanner'
-// KINEO-CHECKOUT-REDIRECT-2026-08-08 — montado UMA vez, aqui, de propósito:
-// existem 15 superfícies de checkout no repo e o fallback tem que valer para
-// todas. Uma superfície esquecida seria exatamente a que perderia a venda.
-import CheckoutStalledCta from '@/components/CheckoutStalledCta'
+import SiteClient from '@/components/SiteClient'
 import { Analytics } from '@vercel/analytics/next'
 import { InterfaceLanguageProvider } from '@/components/InterfaceLanguage'
-import InstallAppBanner from '@/components/InstallAppBanner'
 import { installColors, iphoneStartupImages } from '@/lib/ui/installAppearance'
-import CreditBalanceNotice from '@/components/billing/CreditBalanceNotice'
 import { APPEARANCE_BOOT, DEFAULT_APPEARANCE } from '@/lib/ui/appearance'
-import { FreeTierOfferProvider } from '@/components/FreeTierOfferProvider'
 import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { MARCA_DA_VITRINE } from '@/lib/credits/regraDaVitrine2612' // KINEO-CREDITO-VITRINE-2612
@@ -282,7 +266,7 @@ export default function RootLayout({
       {/* [KINEO-TRIAL-SWAP-2026-08-07] — FreeTierOfferProvider envolve TODO o
           conteúdo: é o único caminho pelo qual client components leem a oferta
           do free tier (a env da flag não existe no browser). */}
-      <body><StructuredData /><InterfaceLanguageProvider><FreeTierOfferProvider offer={OFFER}><VisitPageSignal /><VisitStaySignal /><SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><PerguntaSaidaCheckout origem="retorno" /><InstallAppBanner />{ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}</AccountMenuScopeProvider> : children}<CreditBalanceNotice /></FreeTierOfferProvider><ConsentManager marketing={withMicrosoftUet(marketingTags, MS_UET_TAG_ID)} clarity={CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null} /></InterfaceLanguageProvider><Analytics /></body>
+      <body><StructuredData /><InterfaceLanguageProvider><SiteClient offer={OFFER}>{children}</SiteClient><ConsentManager marketing={withMicrosoftUet(marketingTags, MS_UET_TAG_ID)} clarity={CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null} /></InterfaceLanguageProvider><Analytics /></body>
     </html>
   )
 }

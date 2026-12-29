@@ -21,7 +21,15 @@ for(const [key,file,params]of pages){
  const before=renderToStaticMarkup(await oldLoad(file).default({params})),after=renderToStaticMarkup(await load(file).default({params})),p=d.buyerBatch2(key)
  const first=after.slice(after.indexOf('</h1>')).match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1]
  assert.equal(text(first),p.answer,key+' first paragraph answers the buyer')
- for(const paragraph of before.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g))assert.ok((after.includes(paragraph[0]) || after.includes(normalize(paragraph[0],key))),key+' previous paragraph retained: '+text(paragraph[1]).slice(0,100))
+ for(const paragraph of before.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)) {
+  // O parágrafo de fluxos agora exige também os dois links, com o texto que já estava na captura.
+  const expected = key === 'script' && paragraph[0].includes('This is the workflow for faceless channels,')
+   ? paragraph[0]
+    .replace('faceless channels', '<a className="kn-context-link" href="/faceless-youtube-shorts-generator">faceless channels</a>')
+    .replace('history clips', '<a className="kn-context-link" href="/ai-history-shorts-generator">history clips</a>')
+   : paragraph[0]
+  assert.ok(after.includes(expected) || after.includes(normalize(expected,key)),key+' previous paragraph retained: '+text(paragraph[1]).slice(0,100))
+ }
  for(const table of before.matchAll(/<table\b[\s\S]*?<\/table>/g))assert.ok(after.includes(table[0]),key+' every previous table retained')
  const schemas=[...after.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])),faqs=schemas.filter(s=>s['@type']==='FAQPage')
  assert.equal(faqs.length,1,key+' one FAQPage')

@@ -1,3 +1,4 @@
+import './arrival.css'
 import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
 import { BuyerBatch2Lead, BuyerBatch2Details } from '@/components/seo/BuyerQuestions2111'
 import { buyerBatch2 } from '@/lib/seo/buyerQuestions2111'
@@ -11,6 +12,7 @@ import Footer from '@/components/Footer'
 import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficCitation2310'
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import ArrivalFilmPreview from '@/components/seo/ArrivalFilmPreview'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
 import { chatgptCita0712Enabled } from '@/lib/seo/chatgptCita0712Paths'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import AgencyVolumeBridge from '@/components/AgencyVolumeBridge'
@@ -49,25 +51,6 @@ const FORM_ID = 'try-text-to-video'
 const CAMPAIGN = TEXT_TO_VIDEO_CAMPAIGN
 const FEATURED_EXAMPLE = PUBLIC_EXAMPLES[0]
 const ARRIVAL_FILM = VITRINE_ACERVO.lobisomem
-const PUBLICATION_DATE = '2026-07-23T00:00:00.000Z'
-
-const ARRIVAL_CSS = `
-  .text-shorts-arrival{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,246px);grid-template-areas:"title film" "form film" "plans film";gap:10px 26px;align-items:start}
-  .text-shorts-arrival>h1{grid-area:title;color:var(--kpl-text);margin-top:0!important}
-  .text-shorts-arrival [data-arrival-film]{grid-area:film;width:100%;height:auto;aspect-ratio:9/16;max-height:430px;object-fit:contain;display:block;border-radius:16px;background:#111827}
-  .text-shorts-arrival>[aria-labelledby$="-mode-heading"]{grid-area:form;margin-top:0!important}
-  .text-shorts-arrival>.text-shorts-budget{grid-area:plans;justify-self:start}
-  .text-shorts-budget{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;width:100%;font-size:14px;line-height:1.5;color:var(--kpl-text)}
-  .text-shorts-budget>span{flex:1 1 310px}
-  .text-shorts-budget>a{display:inline-flex;align-items:center;box-sizing:border-box;min-block-size:44px}
-  @media(max-width:640px){
-    .text-shorts-arrival{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "film" "form" "plans";gap:10px}
-    .text-shorts-arrival [data-arrival-film]{height:clamp(156px,23svh,200px);aspect-ratio:auto}
-    .text-shorts-arrival>[aria-labelledby$="-mode-heading"] button[aria-pressed]{min-height:48px!important}
-    .text-shorts-arrival>[aria-labelledby$="-mode-heading"] button[aria-pressed] span+span{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-    .text-shorts-arrival #try-text-to-video form~[aria-label="Text to video examples"],
-    .text-shorts-arrival #try-text-to-video form~p{display:none!important}
-  }`
 
 const STEPS = [
   {
@@ -156,24 +139,13 @@ export default function TextToVideoShortsPage() {
     '@type': 'FAQPage',
     mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   }
-  const videoJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'VideoObject',
-    name: FEATURED_EXAMPLE.title,
-    description: FEATURED_EXAMPLE.description,
-    thumbnailUrl: [`${BASE}${FEATURED_EXAMPLE.posterPath}`],
-    uploadDate: PUBLICATION_DATE,
-    duration: `PT${FEATURED_EXAMPLE.previewDurationSeconds}S`,
-    contentUrl: `${BASE}${FEATURED_EXAMPLE.videoPath}`,
-    embedUrl: `${BASE}/text-to-video-shorts#real-output`,
-  }
 
   return (
     <main data-idea-first={heroV2 ? "text-video" : undefined} className={PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: PAGINA_CLARA_FUNDO, color: '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <FilmBreadcrumb name="Text to YouTube Shorts" path="/text-to-video-shorts" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
-      <style dangerouslySetInnerHTML={{ __html: (heroV2 ? IDEA_FIRST_CSS : '') + ARRIVAL_CSS }} />
+      <HouseVideoSchema src={ARRIVAL_FILM.src} />
+      {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS }} />}
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
         <Opening {...(heroV2 ? { className: 'text-shorts-arrival' } : {})}>
@@ -317,7 +289,7 @@ export default function TextToVideoShortsPage() {
 
         <h2 style={h2}>Built for creators who start from text</h2>
         <p style={p}>
-          This is the workflow for faceless channels, explainers, mystery videos, money facts, history clips, and educational Shorts. If you already have a long video, a clipper may be enough. If you only have an idea, Kineo creates the Short from scratch.
+          This is the workflow for <a className="kn-context-link" href="/faceless-youtube-shorts-generator">faceless channels</a>, explainers, mystery videos, money facts, <a className="kn-context-link" href="/ai-history-shorts-generator">history clips</a>, and educational Shorts. If you already have a long video, a clipper may be enough. If you only have an idea, Kineo creates the Short from scratch.
         </p>
         <p style={p}>
           For adjacent workflows, compare <Link href="/youtube-shorts-from-topic" style={{ color: '#0A5CFF' }}>YouTube Shorts from a topic</Link>, <Link href="/ai-shorts-without-filming" style={{ color: '#0A5CFF' }}>Shorts without filming</Link>, {heroV2 && <><OrganicCtaLink href="/free-ai-shorts/cartoon" source={CAMPAIGN} placement="adjacent_cartoon_link" style={{ color: '#0A5CFF' }}>text to cartoon</OrganicCtaLink>, </>}and the <Link href="/cheapest-ai-shorts-maker" style={{ color: '#0A5CFF' }}>affordable AI Shorts maker</Link> breakdown.
