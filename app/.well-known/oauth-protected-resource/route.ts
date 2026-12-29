@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { studioLiveMode, studioPublicOrigin } from '@/lib/mcp/studioLaunch'
 import { protectedResourceMetadata } from '@/lib/mcp/studioOauth'
+import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma' // KINEO-MCP-RAIZ-2610 — exceção explícita para o plugin misto
+import { isPluginHost, pluginResourceMetadata } from '@/lib/mcp/pluginOauth' // KINEO-MCP-RAIZ-2610
 
 // ═══ KINEO-MCP-STUDIO-2010 — RFC 9728 na RAIZ (o 2º caminho que o cliente do Claude tenta) ═══════════════════
 // Descreve o /api/mcp/studio. O /api/mcp (diretório) não tem autenticação e nunca devolve 401, logo nunca chega aqui.
@@ -16,6 +18,7 @@ export function OPTIONS(): NextResponse {
 }
 
 export function GET(req: NextRequest): NextResponse {
+  if (pluginFilmaEnabled() && isPluginHost(req.headers)) return NextResponse.json(pluginResourceMetadata(), { headers: { ...HEADERS, 'Cache-Control': 'no-store' } }) // KINEO-MCP-RAIZ-2610 — só ChatGPT, nunca o resource do Studio
   if (studioLiveMode() === 'off') return NextResponse.json({ error: 'not_found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } })
   // KINEO-MCP-RAIZ-2610 — a RAIZ não anuncia mais OAuth. Ela fazia o portal de plugins da OpenAI achar que o
   // KINEO-MCP-RAIZ-2610 — /api/mcp/chatgpt (sem login) exige login ("Authorization required"). O Claude acha o login

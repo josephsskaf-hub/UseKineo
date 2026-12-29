@@ -15,7 +15,7 @@ const lf = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/
 // ─── carregador: '@/', os três arquivos em teste (com o mutante da vez) e os dublês de fora ───
 const DUBLES = {
   '@/lib/mcp/studioOauthStore': `export const studioAdmin = () => globalThis.__mundo.ctx.db
-    export const findByAccess = async () => ({ id: 'tok', user_id: globalThis.__mundo.ctx.userId, revoked_at: null, access_expires_at: '2100-01-01T00:00:00Z' })
+    export const findByAccess = async () => ({ id: 'tok', user_id: globalThis.__mundo.ctx.userId, scope: 'kineo:studio', revoked_at: null, access_expires_at: '2100-01-01T00:00:00Z' })
     export const revokeToken = async () => {}, touchToken = async () => {}`,
   '@/lib/mcp/studioSession': `export const mintUserSession = async (...a) => globalThis.__mundo.io.mint(...a)`,
   '@/lib/serverEvents': `export const writeServerEvent = async (e) => { globalThis.__mundo.grava(e); return true }`,
