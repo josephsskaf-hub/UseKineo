@@ -31,6 +31,24 @@ export function recusasDaRodada() {
   }
 }
 
+/** O leitor do Kling 4 fica como está. Aqui só se olha, de passagem, o corpo da última resposta: se o leitor disse "falhou" e o corpo é recusa de conteúdo, o motivo vai junto.
+ *  Corpo que não se lê, sucesso, fila e queda do motor nunca viram recusa. */
+export async function comMotivoDaRecusa2812<T extends { status: string }>(ler: (fetchImpl: typeof fetch) => Promise<T>, base: typeof fetch = (u, o) => fetch(u, o)): Promise<T & { motivo?: 'conteudo' }> {
+  let recusou = false
+  const espia = (async (u: RequestInfo | URL, o?: RequestInit) => {
+    const r = await base(u, o)
+    recusou = false
+    let lido: Promise<unknown> | null = null
+    const json = () => (lido ??= r.json())
+    if (r.ok || r.status === 400 || r.status === 422) {
+      try { recusou = recusaDeConteudo(await json(), r.ok ? null : r.status) } catch { /* sem corpo, sem motivo */ }
+    }
+    return { ok: r.ok, status: r.status, headers: r.headers, json } as unknown as Response
+  }) as typeof fetch
+  const lida = await ler(espia)
+  return lida.status === 'failed' && recusou ? { ...lida, motivo: 'conteudo' } : lida
+}
+
 /** O motivo assinado, o erro e o token da troca de motor ficam no servidor. */
 export function semDetalheDaQueda(response: Record<string, unknown> | null) {
   const trial = response?.kling4_trial as Record<string, unknown> | undefined

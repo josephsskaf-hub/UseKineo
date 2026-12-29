@@ -2,6 +2,7 @@ import { retiredVideoModel } from './cinematic/newFilmPolicy'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { replaceKling4PaidBinding, type CinematicClaim } from '@/lib/cinematic/claim'
 import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, pollKling4TrialVideo } from '@/lib/kling4Trial'
+import { comMotivoDaRecusa2812 } from '@/lib/cinematic/recusaDoMotor2812'
 import { KLING4_TRIAL_FALLBACK_MODEL, Kling4FallbackSubmitError, submitKling4TrialSeedanceFallback,
   type Kling4FallbackInput } from '@/lib/kling4TrialFallback'
 import { claimKling4PaidSlot, finishKling4PaidSlot, readKling4PaidSlots } from '@/lib/kling4PaidQueue'
@@ -154,7 +155,7 @@ export async function advanceKling4PaidStatus(args: Identity & { now?: number },
   let reason: 'provider_failed' | 'timeout' | null = marker.fallback_started ? marker.fallback_reason ?? 'timeout' : null
   if (!reason) {
     const expired = (args.now ?? Date.now()) - Date.parse(marker.submitted_at) >= KLING4_PAID_TIMEOUT_MS
-    const poll = deps.poll ?? (id => pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '' }))
+    const poll = deps.poll ?? (id => comMotivoDaRecusa2812(f => pollKling4TrialVideo(id, { apiKey: process.env.FAL_KEY ?? '', fetchImpl: f })))
     let clips: Clip[]
     try { clips = await Promise.all(args.claim.falRequestIds.map(async id => id
       ? { id, ...await poll(id) } : { id: null,

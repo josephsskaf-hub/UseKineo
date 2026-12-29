@@ -53,7 +53,7 @@ const code = [
   span('let plan: BrollPlan | null = brollPlan','const planUsable ='),
   'crossBoundary(plan) }',
   'async function checkPrior() { const dispatchRevision = editorRevisionRef.current;',
-  span('const freshProbe = await refreshServerActiveRender()', '\n    }\n\n    let trimmed ='),
+  span('const freshProbe = await refreshServerActiveRender()', '\n    }\n\n    const textoInicial ='),
   'return true }',
   'async function analyze() { const revision=editorRevisionRef.current, analyzeStartedAt=Date.now(), analyzeBody="{}"; let analyzeResponded=false, analyzeHttpStatus=null; try {',
   span('const analyzeOnce = (signal: AbortSignal)', '      if (revision !== editorRevisionRef.current) return'),
