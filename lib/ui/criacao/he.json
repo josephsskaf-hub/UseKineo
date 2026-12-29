@@ -1,5 +1,11 @@
 {
   "fluxo": {
+    "Hear your story": "להאזנה לסיפור שלכם",
+    "Pause narration": "השהיית הקריינות",
+    "Resume narration": "המשך הקריינות",
+    "That's your story. Now the camera is filming it.": "זה הסיפור שלכם. עכשיו המצלמה מצלמת אותו.",
+    "Hear it again": "להאזנה נוספת",
+    "Your film is ready": "הסרט שלכם מוכן",
     "Idea": "רעיון",
     "Script": "תסריט",
     "Filming": "צילום",
@@ -125,7 +131,11 @@
     "Your last film needed about {n} more words for {n} s.": "בסרט האחרון חסרו כ־{n} מילים כדי להגיע ל־{n} שניות.",
     "No credits were charged.": "לא חויבו קרדיטים.",
     "Use {n} seconds": "בחירת {n} שניות",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "המנוע לא זמין כאן. לפני היצירה יש לבדוק את Standard ואת עלותו בקרדיטים."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "המנוע לא זמין כאן. לפני היצירה יש לבדוק את Standard ואת עלותו בקרדיטים.",
+    "Episode {n} is ready": "פרק {n} מוכן",
+    "Read or change the text": "לקרוא או לערוך את הטקסט",
+    "In the box above": "בתיבה למעלה",
+    "From your previous film.": "מהסרט הקודם שלכם."
   },
   "temporada": {
     "One idea. A whole season.": "רעיון אחד. עונה שלמה.",

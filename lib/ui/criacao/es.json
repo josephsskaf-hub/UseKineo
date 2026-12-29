@@ -1,5 +1,11 @@
 {
   "fluxo": {
+    "Hear your story": "Escucha tu historia",
+    "Pause narration": "Pausar narración",
+    "Resume narration": "Reanudar narración",
+    "That's your story. Now the camera is filming it.": "Esa es tu historia. Ahora la cámara la está filmando.",
+    "Hear it again": "Escuchar de nuevo",
+    "Your film is ready": "Tu película está lista",
     "Idea": "Idea",
     "Script": "Guion",
     "Filming": "Rodaje",
@@ -125,7 +131,11 @@
     "Your last film needed about {n} more words for {n} s.": "A tu última película le faltaban unas {n} palabras para durar {n} s.",
     "No credits were charged.": "No se cobraron créditos.",
     "Use {n} seconds": "Usar {n} segundos",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Este motor no está disponible aquí. Revisa Standard y su coste antes de generar."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Este motor no está disponible aquí. Revisa Standard y su coste antes de generar.",
+    "Episode {n} is ready": "El episodio {n} está listo",
+    "Read or change the text": "Leer o cambiar el texto",
+    "In the box above": "En el recuadro de arriba",
+    "From your previous film.": "De tu video anterior."
   },
   "temporada": {
     "One idea. A whole season.": "Una idea. Una temporada entera.",

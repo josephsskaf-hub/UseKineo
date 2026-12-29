@@ -68,6 +68,7 @@ async function exerciseEffect(rel, { cookie, fetchResponse, overrides = {} }) {
     '@/lib/analytics': { trackEvent: async () => true, trackClosedEvent: async () => true },
     '@/lib/growth/visitorCreditsGuard': guardMod,
   }
+  const loadWidget = createOfflineLoader({ mocks: stubs })
   vm.runInNewContext(
     js,
     {
@@ -80,6 +81,7 @@ async function exerciseEffect(rel, { cookie, fetchResponse, overrides = {} }) {
       },
       require: (id) => {
         if (Object.hasOwn(stubs, id)) return stubs[id]
+        if (id === '@/components/billing/RecargaSobDemanda') return loadWidget(id)
         return loader(id)
       },
     },

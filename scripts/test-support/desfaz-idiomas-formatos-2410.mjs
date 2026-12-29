@@ -48,6 +48,9 @@ const semCreditoPorSegundo2612 = (text, file) => (typeof text !== 'string' || St
 function duracaoEm2410(text, file) {
   if (typeof text !== 'string' || String(file ?? '').replaceAll('\\', '/') !== 'lib/durationByEngine.ts') return text
   let lf = text.replaceAll('\r\n', '\n')
+  // A extração do catálogo só trocou o import. Exija o recibo integral antes e depois.
+  if (sourceHash(lf) === '65f461b7e5db2ede8efdcb0011f74496138d6af3e4b29cb871d178ae7127e519')
+    lf = lf.replace("from '@/lib/narrationCatalog'", "from '@/lib/textLanguage'")
   if (sourceHash(lf) !== '8160cf62ea4dc800988eabbffc51318be57d44ecae33daa8b239f97583a84c99') return text // 36273d3c1
   for (const [current, previous] of [
     ["import { STANDARD_FILM_NAME } from './seo/citacoesRotina1711'\nimport { STANDARD_DURATIONS } from '@/lib/standardDurations'\nimport { standardFilm15Offer } from './cinematic/standardFilmOffer0212'\n\n",""],

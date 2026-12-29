@@ -1,5 +1,11 @@
 {
   "fluxo": {
+    "Hear your story": "Послушать свою историю",
+    "Pause narration": "Приостановить рассказ",
+    "Resume narration": "Продолжить рассказ",
+    "That's your story. Now the camera is filming it.": "Вот ваша история. Теперь мы её снимаем.",
+    "Hear it again": "Послушать ещё раз",
+    "Your film is ready": "Ваш фильм готов",
     "Idea": "Идея",
     "Script": "Сценарий",
     "Filming": "Съёмка",
@@ -125,7 +131,11 @@
     "Your last film needed about {n} more words for {n} s.": "В прошлом фильме не хватило около {n} слов для {n} с.",
     "No credits were charged.": "Кредиты не списаны.",
     "Use {n} seconds": "Выбрать {n} с",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Эта модель недоступна. Перед созданием проверьте Standard и стоимость в кредитах."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Эта модель недоступна. Перед созданием проверьте Standard и стоимость в кредитах.",
+    "Episode {n} is ready": "Эпизод {n} готов",
+    "Read or change the text": "Прочитать или изменить текст",
+    "In the box above": "В поле выше",
+    "From your previous film.": "Из вашего предыдущего фильма."
   },
   "temporada": {
     "One idea. A whole season.": "Одна идея. Целый сезон.",

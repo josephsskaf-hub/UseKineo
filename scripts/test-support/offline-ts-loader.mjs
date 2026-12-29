@@ -1,3 +1,4 @@
+import { resolveDynamic } from './dynamic-offline.mjs'
 // Read/transpile real modules. All network, SDK and storage calls fail closed.
 import { AsyncLocalStorage } from 'node:async_hooks'
 import fs from 'node:fs'
@@ -38,7 +39,7 @@ export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source
       : specifier.startsWith('.') ? path.resolve(parent, specifier) : path.resolve(root, specifier)
     if (!filename.startsWith(root + path.sep)) throw new Error(`Module outside test workspace: ${specifier}`)
     if (/\.json$/.test(filename) && fs.existsSync(filename)) return JSON.parse(fs.readFileSync(filename, 'utf8')) // KINEO-APRESENTADORES-2410
-    if (!fs.existsSync(filename)) filename += '.ts'
+    if (!fs.existsSync(filename)) filename += fs.existsSync(filename + '.ts') ? '.ts' : '.tsx'
     if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
     if (cache.has(filename)) return cache.get(filename)
     const exports = {}
@@ -48,8 +49,9 @@ export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source
     const compileKey = filename + '\0' + source
     let code = compiledSources.get(compileKey)
     if (code === undefined) {
-      code = ts.transpileModule(source, {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+      code = ts.transpileModule(filename.endsWith('.tsx') ? resolveDynamic(source) : source, {
+        fileName: filename,
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
       }).outputText
       compiledSources.set(compileKey, code)
     }

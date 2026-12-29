@@ -1,3 +1,4 @@
+import { resolveDynamic } from './test-support/dynamic-offline.mjs'
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
@@ -35,7 +36,7 @@ for (const ext of ['.ts','.tsx']) require.extensions[ext] = (mod, filename) => {
     source=source.replace("key === RENDER_KEY ? r?.character === 'cora' :", "key === RENDER_KEY ? false :");
     assert.notEqual(before,source);
   }
-  const output = ts.transpileModule(source, { fileName: filename, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule:true } });
+  const output = ts.transpileModule(resolveDynamic(source), { fileName: filename, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule:true } });
   mod._compile(output.outputText,filename);
 };
 let actor = null;

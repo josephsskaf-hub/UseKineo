@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { importsPricingExtra } from './test-support/dynamic-offline.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -93,7 +94,7 @@ const component = source('app/pricing/AutopilotBreakEvenCalculator.tsx')
 const decisionFunnel = source('lib/growth/autopilotDecisionFunnel.ts')
 const checkout = source('lib/checkoutPricing.ts')
 
-ok(pricing.includes("import AutopilotBreakEvenCalculator from './AutopilotBreakEvenCalculator'"), 'pricing imports the real calculator')
+ok(importsPricingExtra(pricing, 'AutopilotBreakEvenCalculator', '@/app/pricing/AutopilotBreakEvenCalculator'), 'pricing imports the real calculator')
 ok(pricing.includes('<AutopilotBreakEvenCalculator'), 'Autopilot card calls the calculator')
 ok(pricing.includes("onStartMonthly={() => handleBuy('autopilot')}"), 'monthly result reuses canonical checkout launcher')
 ok(pricing.includes('onStartPilot={handleBuyAutopilotPilot}'), 'pilot result reuses canonical one-time launcher')

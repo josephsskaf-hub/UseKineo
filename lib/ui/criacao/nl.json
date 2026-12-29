@@ -1,5 +1,11 @@
 {
   "fluxo": {
+    "Hear your story": "Beluister je verhaal",
+    "Pause narration": "Vertelling pauzeren",
+    "Resume narration": "Vertelling hervatten",
+    "That's your story. Now the camera is filming it.": "Dat is jouw verhaal. Nu filmen we het.",
+    "Hear it again": "Nog eens luisteren",
+    "Your film is ready": "Je film is klaar",
     "Idea": "Idee",
     "Script": "Script",
     "Filming": "Opnemen",
@@ -125,7 +131,11 @@
     "Your last film needed about {n} more words for {n} s.": "Je vorige film had ongeveer {n} woorden meer nodig voor {n} s.",
     "No credits were charged.": "Er zijn geen credits afgeschreven.",
     "Use {n} seconds": "Gebruik {n} seconden",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Deze engine is niet beschikbaar. Controleer Standard en de kosten in credits voordat je begint."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Deze engine is niet beschikbaar. Controleer Standard en de kosten in credits voordat je begint.",
+    "Episode {n} is ready": "Aflevering {n} is klaar",
+    "Read or change the text": "Tekst lezen of wijzigen",
+    "In the box above": "In het vak hierboven",
+    "From your previous film.": "Uit je vorige film."
   },
   "temporada": {
     "One idea. A whole season.": "Eén idee. Een heel seizoen.",

@@ -83,7 +83,7 @@ function findElement(node, predicate) {
   return [...(predicate(node) ? [node] : []), ...findElement(node.props.children, predicate)]
 }
 
-async function verifyPricingPage(overrides = {}) {
+async function verifyPricingPage(overrides = {}, india = false) {
   // Render the actual page inside its layout, with the live card components.
   // Only the unrelated widgets and I/O use offline doubles.
   const effects = [], state = []
@@ -216,7 +216,8 @@ async function verifyPricingPage(overrides = {}) {
     assert.doesNotMatch(initial.section, /Charged in BRL|R\$/, 'the pending card has no settlement amounts')
 
     const region = 'standard'
-    resolveGeo(Response.json({ country: 'BR', currency: 'usd', region, settlement_currency: 'brl' }))
+    const offer = india ? load('lib/indiaPrice0912').indiaOfferForDisplay() : null
+    resolveGeo(Response.json(india ? { country: 'IN', region, local_method: 'upi', india_offer: offer } : { country: 'BR', currency: 'usd', region, settlement_currency: 'brl' }))
     await new Promise(resolve => setImmediate(resolve))
     const monthly = await render()
     assert.deepEqual(amounts(monthly.section), amounts(initial.section), 'the price does not change when the country arrives')
@@ -230,6 +231,25 @@ async function verifyPricingPage(overrides = {}) {
     assert.deepEqual(amounts(annual.section), tiers.map(tier => formatCheckoutMoney('usd', getAnnualPrice(tier, 'usd', region) / 12)), 'the actual selector updates the cards to the annual price per month')
     assert.deepEqual(periods(annual.section), tiers.map(tier => '/month, ' + formatCheckoutMoney('usd', getAnnualPrice(tier, 'usd', region)) + ' billed yearly'), 'the whole annual charge is written under the price')
 
+    if (offer) {
+      const { parse } = require('next/dist/compiled/node-html-parser')
+      const html = parse(monthly.section)
+      assert.doesNotMatch(initial.section + annual.section, /india-price-|india-upi-|₹/, 'India is conditional on geography and monthly billing')
+      for (const tier of tiers) {
+        const plan = offer.plans.find(item => item.tier === tier)
+        const card = html.querySelector('article[data-tier="' + tier + '"]')
+        const note = card.querySelector('.pc-nota [data-testid="india-price-' + tier + '"]')
+        assert.ok(note, 'India price on ' + tier)
+        assert.ok(note.text.includes('India price: ' + plan.priceLabel + '/month ' + plan.taxLabel + ' · ' + plan.credits + ' credits'))
+        const link = note.querySelector('a[data-testid="india-upi-' + tier + '"]')
+        const url = new URL(link.getAttribute('href'), 'https://www.usekineo.com')
+        assert.equal(url.pathname, '/api/dodo/checkout')
+        assert.equal(url.searchParams.get('price'), 'india')
+        assert.equal(url.searchParams.get('tier'), tier)
+        assert.equal(card.querySelectorAll('button.pc-botao[type="submit"]').length, 1)
+      }
+      return
+    }
     for (const [view, billing, price, period] of [
       [monthly, 'monthly', getTierPrice, 'mo'],
       [annual, 'annual', getAnnualPrice, 'yr'],
@@ -246,6 +266,8 @@ async function verifyPricingPage(overrides = {}) {
 }
 
 await verifyPricingPage()
+await verifyPricingPage({}, true)
+await assert.rejects(verifyPricingPage({ [pricingClient]: read(pricingClient).replace('indiaPlanNote0912(tier)', 'undefined') }, true), /India price on starter/)
 await verify()
 for (const [file, before, after, reason] of [
   [release, "'off' as InternalRelease", "'public' as InternalRelease", /off stays hidden/],
@@ -279,4 +301,4 @@ for (const [file, before, after, reason] of [
   assert.equal(src.split(before).length, 2, 'mutation must target a single statement')
   await assert.rejects(verifyPricingPage({ [file]: src.replace(before, after) }), { name: 'AssertionError', message: reason })
 }
-console.log('PASS · página /pricing, três cartões, POST nativo, capacidade mensal de filmes, seletor real, geo pendente e BRL · 19 mutantes mortos')
+console.log('PASS · página /pricing, três cartões, POST nativo, capacidade mensal de filmes, seletor real, geo pendente, BRL e Índia · 20 mutantes mortos')
