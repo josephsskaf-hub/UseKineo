@@ -86,39 +86,28 @@ function pistas(direcao: string): string[] {
 const COMUNS = new Set('the and for with from into over his her their its are was were been being that this these those than then there here who which whose show shows one two scene scenes reveal dramatic moving old new que com uma uno una por para los las del des les une dans pour avec der die das und ein eine mit von'.split(' '))
 /** "scientists working" e "Scientists linked" têm a mesma raiz. Só para casar, nunca para mostrar. */
 const raizes = (t: string): Set<string> => new Set((t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(p => !COMUNS.has(p)).map(p => p.replace(/(?:ing|ed|es|s)$/u, '')).filter(p => p.length > 2))
-/** Cada imagem pedida vai para a parte da fala que trata dela, sem trocar a ordem da pessoa. A conta olha a lista INTEIRA: a bicicleta não pula para o fim só porque lá ela é "vermelha",
- *  empurrando o policial e o ladrão. Vale mais casar mais imagens; depois, cobrir mais partes; depois, repartir por igual. A que não divide palavra com a fala fica entre as vizinhas. */
+/** Cada imagem pedida vai para uma parte da fala, na ordem da pessoa. Toda parte recebe ao menos uma: a lista conta a história inteira, e com uma imagem por frase a ordem dela é a melhor
+ *  pista ("o forno, a massa, o bolo pronto"). O que sobra se decide pelo assunto: a imagem fica com a frase com que divide palavras. Com menos imagens que partes, cada uma tem a sua parte. */
 export function casarPistas2812(visuais: readonly string[], falas: readonly string[]): string[][] {
-  const partes: string[][] = falas.map(() => [])
-  if (!visuais.length || !falas.length) return partes
-  const R = falas.map(raizes), ultima = falas.length - 1
-  let melhor = falas.map(() => 0)
-  const veio: number[][] = []
-  visuais.forEach((v, i) => {
-    const rv = raizes(v), meio = (i + 0.5) * falas.length / visuais.length - 0.5
-    const agora: number[] = [], de: number[] = []
-    let anterior = -1
-    for (let k = 0; k <= ultima; k++) {
-      // a melhor chegada até aqui: na mesma parte, ou vindo de uma parte de trás (abrir parte nova vale um pouco)
-      if (i && (anterior < 0 || melhor[k - 1] >= melhor[anterior])) anterior = k ? k - 1 : -1
-      const nova = i ? (anterior >= 0 ? melhor[anterior] + 0.3 : -Infinity) : 0.3, mesma = i ? melhor[k] : -Infinity
-      const comuns = [...rv].filter(r => R[k].has(r)).length
-      de[k] = i && mesma >= nova ? k : anterior
-      agora[k] = Math.max(mesma, nova) + (comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0) - 0.01 * Math.abs(k - meio)
+  const partes: string[][] = falas.map(() => []), n = visuais.length, k = falas.length
+  if (!n || !k) return partes
+  const R = falas.map(raizes), cobre = n >= k
+  const valor = visuais.map((v, i) => {
+    const rv = raizes(v), meio = (i + 0.5) * k / n - 0.5
+    return R.map((r, j) => { const comuns = [...rv].filter(x => r.has(x)).length; return (comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0) - 0.01 * Math.abs(j - meio) })
+  })
+  // total[i][j]: a melhor soma com a imagem i na parte j. de[i][j]: onde ficou a imagem anterior.
+  const total: number[][] = [valor[0].map((x, j) => (!cobre || j === 0 ? x : -Infinity))], de: number[][] = [[]]
+  for (let i = 1; i < n; i++) {
+    total[i] = []; de[i] = []
+    for (let j = 0; j < k; j++) {
+      const podem = cobre ? [j, j - 1] : Array.from({ length: j }, (_, x) => x)
+      de[i][j] = podem.reduce((a, x) => ((total[i - 1][x] ?? -Infinity) > (total[i - 1][a] ?? -Infinity) ? x : a), -1)
+      total[i][j] = (total[i - 1][de[i][j]] ?? -Infinity) + valor[i][j]
     }
-    melhor = agora
-    veio.push(de)
-  })
-  let k = melhor.indexOf(Math.max(...melhor))
-  const lugar: number[] = []
-  for (let i = visuais.length - 1; i >= 0; i--) { lugar[i] = k; k = veio[i][k] }
-  visuais.forEach((v, i) => partes[lugar[i]].push(v))
-  // Parte sem imagem recebe uma da vizinha do lado que tem mais de uma. Só do lado: a imagem que já achou a fala dela não atravessa o filme para tapar buraco.
-  for (let passo = 0; passo < falas.length; passo++) partes.forEach((p, k) => {
-    if (p.length) return
-    if ((partes[k - 1]?.length ?? 0) > 1) p.push(partes[k - 1].pop()!)
-    else if ((partes[k + 1]?.length ?? 0) > 1) p.push(partes[k + 1].shift()!)
-  })
+  }
+  let j = cobre ? k - 1 : total[n - 1].indexOf(Math.max(...total[n - 1]))
+  for (let i = n - 1; i >= 0; i--) { partes[j].unshift(visuais[i]); j = de[i][j] }
   return partes
 }
 
