@@ -84,6 +84,9 @@ html .klp.edition-home .hz .hz-abre {
 .hz .hz-campo { display:grid; font-weight:600; font-size:calc(clamp(36px,4.7vw,92px) * var(--f,1)); line-height:1.04; letter-spacing:min(0em,calc((.46 - var(--f,1)) * .0926em)); max-height:58vh; overflow:auto; scrollbar-width:none; padding-bottom:.1em; margin-bottom:-.1em; }
 /* Sem o cursor dentro, a roda e o dedo sobre o título rolam a página. */
 .hz .hz-campo:not(:focus-within) { overflow:hidden; }
+/* Texto comprido colado: a caixa mostra o começo e rola, sem tomar a cena. Fora do cursor o fim se apaga, em vez de cortar a linha no meio. */
+.hz .hz-campo[data-longo] { max-height:34vh; line-height:1.22; }
+.hz .hz-campo[data-longo]:not(:focus-within) { -webkit-mask-image:linear-gradient(#000 calc(100% - 3.4em),transparent); mask-image:linear-gradient(#000 calc(100% - 3.4em),transparent); }
 .hz .hz-campo :is(textarea,.hz-exemplo) { font-size:max(16px,1em); grid-area:1/1; width:100%; margin:0; padding:0 0 .1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 .hz .hz-exemplo { pointer-events:none; transition:opacity .25s; }
 .hz .hz-exemplo i { visibility:hidden; font-style:normal; }
@@ -285,6 +288,7 @@ html[dir=rtl] .klp.edition-home .hz :is(.hz-nome strong,.hz-plano p.hz-depois) {
     .hz .hz-sombra { background:linear-gradient(0deg,rgba(5,6,7,.9) 0,rgba(5,6,7,.44) 46%,transparent 66%); }
   }
   .hz .hz-campo { font-size:calc(clamp(34px,10.4vw,54px) * var(--f,1)); max-height:46vh; }
+  .hz .hz-campo[data-longo] { max-height:30vh; }
   .hz .hz-linha { margin-top:18px; gap:4px; }
   html .klp.edition-home .hz .hz-abre .hz-ideia { margin-inline:-6px; padding:20px 16px 16px; border-radius:26px; }
   .hz .hz-abre .hz-ideia::before { -webkit-backdrop-filter:blur(10px) saturate(1.6) brightness(.86); backdrop-filter:blur(10px) saturate(1.6) brightness(.86); }

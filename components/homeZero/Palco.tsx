@@ -223,7 +223,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
         {daPagina?.topo}
         <form action={daPagina?.acao} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
           <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>
-          <div className="hz-campo" style={{ '--f': tamanho(idea.length) } as CSSProperties}>
+          <div className="hz-campo" data-longo={idea.length > 420 ? '' : undefined} style={{ '--f': tamanho(idea.length) } as CSSProperties}>
             <Exemplo frase={daPagina?.dica ?? frase} escreve={movimento} texto={idea} apagada={foco} />
             <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina?.nome} required={daPagina?.exige} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
               aria-describedby={error ? 'hz-erro' : undefined}
