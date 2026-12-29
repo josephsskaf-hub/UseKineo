@@ -44,6 +44,7 @@ function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
     '@/lib/supabase/server':{createClient:()=>({auth:{getUser:async()=>({data:{user:user?{id:user,email}:null}})},from:()=>q})},
     '@/lib/cinematic/filmVoice2511':{voiceModeFields:()=>({})},'@/lib/cinematic/filmLook2511Server':{selectedFilmLook:noop},
     '@/lib/reverseTrial':{maybeActivateReverseTrial:noop,isTrialActive:()=>false},'@/lib/freeFilmPolicy':{paisDaListaConfirmado:()=>null,paisDoRequest:()=>null},
+    '@/lib/telaDoFim2812':{telaLigada2812:()=>false},
     '@/lib/internalAccounts':accounts,'@/lib/growth/ofertaMesmoFilme0712':{sameFilmReleased:h=>policy.sameFilmReleased(h,mode)},
     '@/lib/kineo1Access':{},'@/lib/engineLaunchAccess':{resolveKineo1Flag:async()=>null,seedance15sVisible:()=>false},
     '@/lib/trialFingerprint':{trialFingerprintFromHeaders:noop},'@/lib/serverEvents':{writeServerEvent:noop},'@/lib/viralTopics':{getViralTopicById:()=>null},

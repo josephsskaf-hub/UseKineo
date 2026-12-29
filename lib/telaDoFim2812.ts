@@ -24,7 +24,7 @@ const comando = [
   'à la fin,?|am ende,?|(?:ende|beende(?: den film)?) mit|(?:termina|chiudi|concludi) con|alla fine,?|в конце,?|في النهاية،?',
   'sluit af met|eindig met|zakończ (?:film )?na|na końcu,?|(?:tutup|akhiri) dengan|en son,?|最後に|最后用',
 ].join('|')
-const tela = 'black (?:title )?screen|black with the title|title (?:screen|card)|title|words|t[ií]tulo|frase|titre|titel|tela (?:preta|de t[ií]tulo)|pantalla (?:negra|de t[ií]tulo)|[ée]cran noir|schwarze[rnms]? (?:bildschirm|tafel)|schermata nera|ч[её]рный экран|شاشة سوداء'
+const tela = 'black (?:title )?screen|black with the title|title (?:screen|card)|title|t[ií]tulo|titre|titel|tela (?:preta|de t[ií]tulo)|pantalla (?:negra|de t[ií]tulo)|[ée]cran noir|schwarze[rnms]? (?:bildschirm|tafel)|schermata nera|ч[её]рный экран|شاشة سوداء'
 const mostra = '(?:displaying|showing)(?: the (?:following )?text)?|reading|saying|(?:that )?(?:says|reads)|text|(?:with|and)(?: (?:the )?(?:following )?(?:text|words|title))?|com(?: o texto| os dizeres| a frase| o título)?|escrit[oa]|dizendo|mostrando|con(?: el texto| la frase)?|que diga|avec(?: le texte)?|affichant|mit(?: dem text)?|con la scritta|с текстом|يظهر|に'
 const artigo = '(?:(?:a|an|the|o|uma?|una?|un[eo]?|el|le|dem|ein(?:em|en|er)?) )?'
 const cabecalho = new RegExp([

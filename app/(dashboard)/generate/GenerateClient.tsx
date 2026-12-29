@@ -10024,7 +10024,8 @@ export default function GenerateClient({
       const revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
       if (!revised || revised.length > filmPlanLimit) { setFilmPlanSaveError(true); return }
       const origemTela = ideiaDoRoteiroRef.current
-      if (telaFinal2812 && origemTela && origemTela.roteiro.trim() === filmPlanSource.trim()) {
+      // na segunda edição seguida, a origem é o roteiro que a primeira deixou
+      if (telaFinal2812 && origemTela && [origemTela.roteiro.trim(), telaEditadaRef.current?.roteiro].includes(filmPlanSource.trim())) {
         telaEditadaRef.current = { origem: origemTela, roteiro: revised.trim() }
       }
       setFilmPlanEdit(null)

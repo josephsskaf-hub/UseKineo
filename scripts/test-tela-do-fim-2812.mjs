@@ -45,6 +45,7 @@ const positivos = [
   ['Zakończ film na ekran końcowy: Woda', 'Woda'],
 ]
 const negativos = [
+  'Termine com a frase "Nunca desista".', 'End with the words "never give up".', // é fala do narrador, não cartão
   'A boy stares at the black screen: his own reflection moves.', 'The detective finds a black screen with "SOS" on her phone.',
   'Black screen. Then footsteps in a dark hallway.', 'No text on screen.',
   'Finish with a black screen.', 'End with a black screen with no text', 'Fade to black: distant trains',
@@ -70,7 +71,7 @@ const pedidos = [
   'Final title card reads: TIDAL ATLAS', 'End title: TIDAL ATLAS', 'Ending: black screen with text "TIDAL ATLAS"',
   '\n- End card: TIDAL ATLAS', '\n**End card:** TIDAL ATLAS', '\nEND CARD - TIDAL ATLAS', '\n[END CARD: TIDAL ATLAS]',
   '\nScene 7: End card: TIDAL ATLAS', '\nEnd card text: TIDAL ATLAS',
-  'End with the words TIDAL ATLAS', 'End with the words "TIDAL ATLAS"', '"TIDAL ATLAS" in white letters at the end',
+  '"TIDAL ATLAS" in white letters at the end',
 ]
 positivos.push(...pedidos.map(p => [mar + ' ' + p, 'TIDAL ATLAS']),
   ['Termine com tela preta escrito MARÉ ALTA', 'MARÉ ALTA'], ['Termine com tela preta escrito "MARÉ ALTA"', 'MARÉ ALTA'],
