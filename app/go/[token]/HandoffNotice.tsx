@@ -19,9 +19,9 @@ export const MUTED = '#5A5F67'
 export const TEXT = '#0E1116'
 export const SOFT = '#2E333B'
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children, ...marca }: { children: React.ReactNode; "data-legacy-block": "abrir" | "expirou" }) {
   return (
-    <main
+    <main {...marca}
       style={{
         minHeight: '100vh',
         background: '#F7F7F5',
@@ -63,7 +63,7 @@ export function Expired({ reason }: { reason: 'expired' | 'missing' | 'unavailab
         ? 'This link does not match any script. Links from the Kineo GPT look like /go/… and are valid for ' + HANDOFF_TTL_DAYS + ' days.'
         : `This link has expired. Scripts handed off by the Kineo GPT stay open for ${HANDOFF_TTL_DAYS} days.`
   return (
-    <Shell>
+    <Shell data-legacy-block="expirou">
       <header style={{ marginBottom: 26 }}>
         <Wordmark />
       </header>

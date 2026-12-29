@@ -170,7 +170,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
   const siteNovoActive = useSiteNovoActive()
   const clipesNaFrente = clps.slice(0, 6)
   return (
-    <div className={siteNovoActive ? 'stu library-page edition-palette edition-library' : 'stu library-page'}>
+    <div className={siteNovoActive ? 'stu library-page edition-palette edition-library' : 'stu library-page'} data-legacy-block="acervo">
       <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
 

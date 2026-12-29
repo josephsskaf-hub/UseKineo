@@ -181,6 +181,7 @@ function Cartao({ id, titulo, nota, bloco, esqueleto, children }: {
 const PLANO_DE_QUEM_SAI: Record<string, string> = { starter: 'Starter', basic: 'Creator', pro: 'Studio', business: 'Business' } // SAIDA-MARCADA-2512
 
 export default function Painel() {
+  const antigas = useBloco('antigas')
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias'), motores = useBloco('motores')
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas'), temporadas = useBloco('temporadas')
   const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, motores, visitas, pessoas, mudancas, semanas]
@@ -281,6 +282,16 @@ export default function Painel() {
         {primeiros.dados ? <PrimeiroPago lista={primeiros.dados.primeiros} em={primeiros.lidoEm ?? Date.now()} /> : !primeiros.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={180} /></div>}
         <Atraso bloco={primeiros} />
       </section>
+
+      <div className="pn-geral"><Cartao id="antigas" titulo="Telas antigas que clientes viram" bloco={antigas} esqueleto={120}
+        nota={antigas.dados?.length ? 'Últimos 7 dias · Uma pessoa por tela, com o último aparelho que usou.' : undefined}>
+        {antigas.dados?.length ? <div className="pn-antigas">{antigas.dados.map(t => <div key={t.codigo}>
+          <strong>{t.nome}</strong><span><b>{t.pessoas}</b> {t.pessoas === 1 ? 'pessoa' : 'pessoas'}</span>
+          <span><b>{t.pagam}</b> {t.pagam === 1 ? 'paga' : 'pagam'}</span><span><b>{t.pais}</b> de país que compra</span>
+          <span>{t.aparelhos.join(' · ')}</span><time dateTime={new Date(t.ultima).toISOString()}>{quando(t.ultima, true)}</time>
+        </div>)}</div> : <p className="pn-nota">Nenhum cliente viu tela antiga nos últimos 7 dias.</p>}
+      </Cartao></div>
+
 
       <section className="pn-bl pn-quadro" id="semanas" aria-busy={!caminho.dados && !semanas.dados}>
         <h2>Semana a semana</h2><p className="pn-nota">Cada semana contra a anterior. Hoje fica de fora porque ainda não acabou. O país da visita só é gravado desde 04/12.</p>

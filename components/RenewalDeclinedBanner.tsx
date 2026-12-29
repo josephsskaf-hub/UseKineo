@@ -93,7 +93,7 @@ export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
-      }}
+      }} data-legacy-block="renovar"
     >
       <div style={{ flex: '1 1 320px', minWidth: 240 }}>
         <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--text)' }}>{copy.title}</div>

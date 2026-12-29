@@ -564,6 +564,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
+    if (name === 'legacy_block_seen') {
+      const { ehTelaAntiga, rotaAntiga } = await import('@/lib/telasAntigas2912')
+      const { codigo, aparelho, novo } = body.metadata ?? {}
+      if (!ehTelaAntiga(codigo) || !['celular', 'computador', 'app'].includes(aparelho) || typeof novo !== 'boolean')
+        return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { codigo, aparelho, novo }
+      body.path = rotaAntiga(typeof body.path === 'string' ? body.path : '')
+    }
     const metadata =
       body?.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)
         ? body.metadata
@@ -653,6 +661,7 @@ export async function POST(req: NextRequest) {
 
     // KINEO-PAIS-NA-VISITA-0312 — país da visita SÓ no pouso, pelo cabeçalho da Vercel; o do cliente é apagado.
     if (name === EVENTO_POUSO || name === "home_plans_button_shown" || name === "home_plans_button_clicked") carimbarPaisDaVisita(stampedMetadata, req.headers)
+    if (name === 'legacy_block_seen') carimbarPaisDaVisita(stampedMetadata, req.headers)
     // KINEO-ROBOS-0912 — robô com User-Agent de navegador no pouso (país do servidor CN/SG/HK + origem ai_assistant_likely):
     // is_bot=true + bot_reason. Depois do país (lê o carimbo do servidor) e do spread (o navegador não escolhe o rótulo).
     if (typeof marcarRoboSemOrigem === 'function') marcarRoboSemOrigem(name, stampedMetadata)

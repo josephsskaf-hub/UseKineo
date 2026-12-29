@@ -407,7 +407,7 @@ export default function CheckoutSuccessPage() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '32px 20px',
-      }}
+      }} data-legacy-block="sucesso"
     >
       <div
         style={{

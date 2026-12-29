@@ -22,7 +22,7 @@ function bar(width: number | string, height: number, radius = 6) {
 
 export default function MyVideosLoading() {
   return (
-    <div className="px-4 sm:px-6 py-7 pb-20">
+    <div className="px-4 sm:px-6 py-7 pb-20" data-legacy-block="carregar">
       <style>{`
         @keyframes mvsk{0%{background-position:200% 0}100%{background-position:-200% 0}}
         .mvsk-grid {

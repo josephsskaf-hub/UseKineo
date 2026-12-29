@@ -346,7 +346,7 @@ export function CancelSaveView({ phase, info, reason, error, savedNote, leaving,
       <div
         className="rounded-2xl p-6"
         style={{ ...(CANCEL_SAVE_PALETTE as unknown as CSSProperties), background: CARD_BG, color: CANCEL_SAVE_PALETTE['--text'], border: '1px solid rgba(255,255,255,.1)', width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto' }}
-        data-kineo-palette="cancel-save-dark"
+        data-kineo-palette="cancel-save-dark" data-legacy-block="cancelar"
       >
         <div className="flex items-start justify-between gap-3 mb-1">
           <h2 id="cancel-save-title" className="font-black text-lg" style={{ color: 'var(--text)' }}>

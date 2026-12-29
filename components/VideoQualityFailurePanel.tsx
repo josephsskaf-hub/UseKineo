@@ -217,7 +217,7 @@ export default function VideoQualityFailurePanel({ failure, exit = null, onEdit,
   const setAside = exit?.acceptedScenes ?? 0
   return (
     <section role="alert" aria-labelledby="video-quality-failure-title" lang={language}
-      style={{ background: '#181a20', border: '1px solid #756044', borderRadius: 16, padding: 24, marginBottom: 24, color: '#f5f5f7' }}>
+      style={{ background: '#181a20', border: '1px solid #756044', borderRadius: 16, padding: 24, marginBottom: 24, color: '#f5f5f7' }} data-legacy-block="falha">
       <p style={{ margin: '0 0 10px', color: '#e9bf79', fontSize: 12, fontWeight: 800, letterSpacing: '0.08em' }}>KINEO · QUALITY</p>
       <h2 id="video-quality-failure-title" style={{ margin: '0 0 12px', fontSize: 21, lineHeight: 1.3 }}>{overrun ? overrun.title : engineExit ? copy.engineTitle : wordsToAdd !== null ? copy.wordsTitle : copy.title}</h2>
       <p style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{overrun ? overrun.detail : engineExit ? copy.engineDetail : wordsToAdd !== null ? copy.wordsDetail(wordsToAdd) : copy.detail}</p>

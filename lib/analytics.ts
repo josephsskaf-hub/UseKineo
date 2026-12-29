@@ -631,6 +631,7 @@ async function persistBrowserEvent(
       session_id: eventSessionId(),
     })
     const response = await fetch('/api/events', {
+      ...(event_name === 'legacy_block_seen' && { referrerPolicy: 'no-referrer' as const }),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
@@ -653,6 +654,7 @@ export async function trackEvent(
   path?: string,
 ): Promise<boolean> {
   try {
+    if (event_name === 'legacy_block_seen') return (await trackClosedEvent(event_name, metadata ?? {}, path ?? '/…')) === 'stored'
     captureUtmsOnce()
     captureSourceOnce() // KINEO-SOURCE-TRACK-2026-07-06 — first-touch acquisition source
     return (await persistBrowserEvent(event_name, { ...storedUtms(), ...(metadata ?? {}) }, path)) === 'stored'
