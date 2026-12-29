@@ -61,6 +61,11 @@ async function provar(trocas = {}) {
   igual(primeiros.map(p => [p.nome, p.email, p.valor]), [['Ana Prado', 'cliente@exemplo.test', 'US$ 6,30']], 'a venda traz nome, e-mail e o valor pago')
   linhas.profiles[0].name = 'cliente@exemplo.test'
   igual((await L.lerPrimeiros(db, AGORA)).primeiros.map(p => p.nome), [null], 'e-mail no lugar do nome não vira nome')
+  // o nome de quem entrou pelo Google vem do cadastro de acesso; se ele falha, a venda aparece do mesmo jeito
+  db.auth = { admin: { getUserById: async () => { throw Error('fora') } } }
+  igual((await L.lerPrimeiros(db, AGORA)).primeiros.map(p => [p.nome, p.email]), [[null, 'cliente@exemplo.test']], 'cadastro fora do ar: fica o e-mail')
+  let lidos = 0; db.auth = { admin: { getUserById: async id => { lidos++; return { data: { user: { user_metadata: { full_name: id === 'u1' ? 'Bia  Souza' : null } } }, error: null } } } }
+  igual([(await L.lerPrimeiros(db, AGORA)).primeiros.map(p => p.nome), (await L.lerPrimeiros(db, AGORA)).primeiros.map(p => p.nome), lidos], [['Bia Souza'], ['Bia Souza'], 1], 'nome do cadastro do Google, lido uma vez só')
   linhas.profiles[0].name = '  Ana   Prado '
 
   const tela = trocas[TEL] ?? ler(TEL), linha = trocas[LIN] ?? ler(LIN)
@@ -84,7 +89,7 @@ const DEFEITOS = [
   ['falha de outro filme', troca(PRI, 'falhou: antes.some', 'falhou: seus.some')], ['ordem trocada', troca(PRI, 'b.pagou - a.pagou).map', 'a.pagou - b.pagou).map')],
   ['leitura pega o filme mais novo', troca(LEI, "?.created_at ?? '') <= Date.parse(f.created_at))) primeiro.set", "?.created_at ?? '') >= Date.parse(f.created_at))) primeiro.set")],
   ['filme de antes trocado pelo de depois', troca(LEI, 'Date.parse(f.created_at) < pagouEm.get(f.user_id)!)', 'Date.parse(f.created_at) >= pagouEm.get(f.user_id)!)')], ['filme de antes esquecido', troca(PRI, 'dados.anterior?.get(c.id) ?? null', 'null')],
-  ['leitura pega o filme grátis', troca(LEI, 'Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && ', '')], ['venda sem o nome', troca(LEI, 'nome: nomeDaPessoa(p.name), pais:', 'pais:')], ['venda sem o valor', troca(LEI, 'valor: v.valor ?? null }', '}')], ['venda nova fora do bloco do dinheiro', troca(TEL, '<UltimasVendas lista={primeiros.dados.primeiros} saindo={d?.saindo}', '<Nada lista={[]}')],
+  ['leitura pega o filme grátis', troca(LEI, 'Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && ', '')], ['venda sem o nome', troca(LEI, 'nome: nomeDaPessoa(p.name) ?? nomes.get(v.id) ?? null, pais:', 'pais:')], ['nome do cadastro esquecido', troca(LEI, 'nomeDaPessoa(p.name) ?? nomes.get(v.id) ?? null, pais:', 'nomeDaPessoa(p.name), pais:')], ['nome lido toda vez', troca(LEI, 'ids.filter(id => !nomesLidos.has(id)).slice(0, 12)', 'ids.slice(0, 12)')], ['venda sem o valor', troca(LEI, 'valor: v.valor ?? null }', '}')], ['venda nova fora do bloco do dinheiro', troca(TEL, '<UltimasVendas lista={primeiros.dados.primeiros} saindo={d?.saindo}', '<Nada lista={[]}')],
   ['quadro fora da tela', troca(TEL, '<PrimeiroPago lista={primeiros.dados.primeiros}', '<Nada lista={[]}')],
 ]
 let pegos = 0
