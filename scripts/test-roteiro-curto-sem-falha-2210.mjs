@@ -93,7 +93,7 @@ async function checks() {
   const { isPublicFilmEngine, MAX_NEW_FILM_SECONDS } = load('lib/create/publicFilmControls1112.ts')
   const withInput = (extra = {}, sf = G) => setup({
     ...INPUT, readEditorJson, EditorTimeout, isPublicFilmEngine, MAX_NEW_FILM_SECONDS,
-    reviewParent: null, editorRevisionRef: { current: 0 }, writerVoiceFields: () => ({}), ...extra,
+    reviewParent: null, editorRevisionRef: { current: 0 }, writerVoiceFields: () => ({}), duracoesDaNarracao2812: (s) => [s], revisarNarracao2812: () => false, ...extra,
   }, sf)
 
   await group('URLs reais', async () => {
