@@ -111,25 +111,46 @@ export function elencoDoRoteiro(script: string, provaDeGente: Parameters<typeof 
 
 const REGRA_MITICA = ' If a character is a known figure of mythology, religion, folklore or history (for example Ravana, Hanuman, Zeus, Anubis), describe their TRADITIONAL, recognizable iconography from that culture (number of heads or arms, animal head, crown, weapons, period costume); never turn them into an ordinary modern person and never give them modern clothes. If you do not know who a named character is, return the draft unchanged.'
 
-/** O pedido do casting: o de sempre + a regra da identidade cultural; ficha 'mitica' não vai ao modelo (fica fixa). */
-export function mensagensDoCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>): Array<{ role: 'system' | 'user'; content: string }> {
-  const [sistema, usuario] = mensagensDoCasting(script, elenco.filter((e) => (e.origem as OrigemDaFicha) !== 'mitica'))
-  return [{ role: 'system', content: sistema.content + REGRA_MITICA }, usuario]
+// ═══ FICHA-LE-O-PEDIDO-2812 — quem escreve a ficha lê o que a pessoa pediu ═══
+// O caso (28/12, primeiro filme): o pedido dizia "a mysterious young adult woman wearing a silver mask" num baile de Natal. O nosso roteirista escreveu "the girl they once ignored", o rascunho virou "a girl about nine
+// years old", e quem escreve a ficha só lia o roteiro e o rascunho: saiu uma menina de jeans. Em 21 filmes com ocasião descrita (baile, casamento, palácio), 9 saíram com roupa comum.
+// Nenhuma lista de palavras resolve isso nas línguas do site; a chamada que já existe, com o pedido na frente, resolve. Sem o pedido: a mesma mensagem de antes, letra por letra.
+export type ModoFichaLeOPedido2812 = 'off' | 'internal' | 'public'
+export const FICHA_LE_O_PEDIDO_2812: ModoFichaLeOPedido2812 = 'internal'
+/** A casa desliga num pedido com `ficha_le_o_pedido_2812: false`; no ensaio "como cliente", que não leva chave da casa, liga com true. O cliente não liga nem desliga. */
+export function fichaLeOPedidoLigada2812(o: { casa: boolean; comoCliente?: boolean; pedido?: unknown }, modo: ModoFichaLeOPedido2812 = FICHA_LE_O_PEDIDO_2812): boolean {
+  if (modo === 'off' || (o.casa && o.pedido === false)) return false
+  return modo === 'public' || (o.casa && (!o.comoCliente || o.pedido === true))
 }
+const REGRA_DO_PEDIDO_2812 = ' THE REQUEST is what the person asked for, in their own words and language; it outranks the script and the draft. AGE: if the request shows this character as a grown-up (a woman, a man, a lady, a bride, a worker, someone aged 18 or more), describe an adult and say "a woman" or "a man" with an apparent age, even when the script or the draft says girl, boy or child: writers call a grown woman "the girl they once ignored". If the request shows a child, a pupil, a teenager, or someone\'s young son or daughter, keep that age. If the request does not say, keep the age of the draft. CLOTHES: first, exactly what the request says this character wears, with its colours and accessories (mask, hat, veil, staff). If it does not say, dress this character for the occasion, place and time of the request, when this character takes part in it (a ball: evening gown or tuxedo; a wedding: formal wear; a knight: armor; a beach: beachwear); never everyday jeans, t-shirt or jacket at a formal occasion. An outfit belongs to one character only. If two listed names are the same person in the request, give both the same age, face, hair and outfit.'
+/** O pedido do casting: o de sempre + a regra da identidade cultural; ficha 'mitica' não vai ao modelo (fica fixa). */
+export function mensagensDoCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, pedido?: string | null): Array<{ role: 'system' | 'user'; content: string }> {
+  const [sistema, usuario] = mensagensDoCasting(script, elenco.filter((e) => (e.origem as OrigemDaFicha) !== 'mitica'))
+  const dela = limpa(String(pedido ?? '')).slice(0, 2400)
+  if (!dela) return [{ role: 'system', content: sistema.content + REGRA_MITICA }, usuario]
+  return [{ role: 'system', content: sistema.content + REGRA_MITICA + REGRA_DO_PEDIDO_2812 }, { role: 'user', content: `THE REQUEST:\n${dela}\n\n${usuario.content}` }]
+}
+/** Uma ficha de criança só vira de adulto se o pedido fala de gente grande. Língua fora da lista: fica como hoje. */
+const GENTE_GRANDE_2812_RE = /(?<![\p{L}])(?:wom[ae]n|m[ae]n|lad(?:y|ies)|gentlem[ae]n|adults?|brides?|grooms?|mulher(?:es)?|homem|homens|adult[ao]s?|noiv[ao]s?|mujer(?:es)?|hombres?|novi[ao]s?|femmes?|hommes?|adultes?|mariée?s?|frau(?:en)?|mann|männer|erwachsen\p{L}*|donn[ae]|uom(?:o|ini)|vrouw(?:en)?|kobiet[ay]|mężczyzn[ay]|kadın|женщин[аы]|мужчин[аы]|жінк[аи]|чоловік[аи]?|امرأة|رجل|אישה|גבר)(?![\p{L}])/iu
+const MENOR_NA_FICHA_2812_RE = /\b(?:child|kid|toddler|baby|girl|boy|teen(?:ager|age)?|(?:[1-9]|1[0-7])[- ]year[- ]old|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[- ]years?[- ]old)\b/i
+const cabecaDaFicha2812 = (f: FichaDePersonagem) => (f.canonica.startsWith(f.nome) ? f.canonica.slice(f.nome.length) : f.canonica).split(/,\s*(?:with|wearing)|;|\s(?:with|wearing|wears|dressed)\s/i)[0]
+const eraMenor2812 = (f: FichaDePersonagem) => f.tipo === 'humano' && MENOR_NA_FICHA_2812_RE.test(cabecaDaFicha2812(f))
+export const trocaDeIdadeSemProva2812 = (antes: FichaDePersonagem, depois: FichaDePersonagem, pedido: string): boolean => eraMenor2812(antes) && !eraMenor2812(depois) && !GENTE_GRANDE_2812_RE.test(pedido)
 
 /** A leitura do casting: a de sempre; ficha 'mitica' fica; nome em contexto mítico com roupa moderna na resposta fica a de antes. */
-export function lerCastingAjuste(raw: string, elenco: ReadonlyArray<FichaDePersonagem>, script: string = ''): FichaDePersonagem[] {
+export function lerCastingAjuste(raw: string, elenco: ReadonlyArray<FichaDePersonagem>, script: string = '', pedido?: string | null): FichaDePersonagem[] {
   const lido = lerCasting(raw, elenco)
   return lido.map((f, i) => {
     const antes = elenco[i]
     if ((antes.origem as OrigemDaFicha) === 'mitica') return { ...antes }
     if (f.origem === 'modelo' && ROUPA_MODERNA_RE.test(f.canonica) && CONTEXTO_MITICO_RE.test(frasesDoNome(script, antes.nome))) return { ...antes }
+    if (pedido && f.origem === 'modelo' && trocaDeIdadeSemProva2812(antes, f, pedido)) return { ...antes } // FICHA-LE-O-PEDIDO-2812
     return f
   })
 }
 
 /** O casting do ajuste (uma chamada, 6 s; falhou = o elenco do roteiro). Mesmo contrato de elencoComCasting. */
-export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, opts?: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string }): Promise<{ elenco: FichaDePersonagem[]; casting: 'modelo' | 'falhou' | 'sem_chave' | 'sem_elenco' | 'fixo'; ms: number }> {
+export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, opts?: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; /** FICHA-LE-O-PEDIDO-2812 */ pedido?: string | null }): Promise<{ elenco: FichaDePersonagem[]; casting: 'modelo' | 'falhou' | 'sem_chave' | 'sem_elenco' | 'fixo'; ms: number }> {
   const t0 = Date.now()
   if (elenco.length === 0) return { elenco: [], casting: 'sem_elenco', ms: 0 }
   if (elenco.every((e) => (e.origem as OrigemDaFicha) === 'mitica' || e.origem === 'autor')) return { elenco: elenco.map((e) => ({ ...e })), casting: 'fixo', ms: 0 }
@@ -143,11 +164,11 @@ export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArr
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: PERSONAGEM_CASTING_MODELO, temperature: 0, max_tokens: 400, response_format: { type: 'json_object' }, messages: mensagensDoCastingAjuste(script, elenco) }),
+      body: JSON.stringify({ model: PERSONAGEM_CASTING_MODELO, temperature: 0, max_tokens: 400, response_format: { type: 'json_object' }, messages: mensagensDoCastingAjuste(script, elenco, opts?.pedido) }),
     })
     if (!res.ok) return { elenco: elenco.map((e) => ({ ...e })), casting: 'falhou', ms: Date.now() - t0 }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-    const lido = lerCastingAjuste(data.choices?.[0]?.message?.content ?? '', elenco, script)
+    const lido = lerCastingAjuste(data.choices?.[0]?.message?.content ?? '', elenco, script, opts?.pedido)
     return { elenco: lido, casting: lido.some((e) => e.origem === 'modelo') ? 'modelo' : 'falhou', ms: Date.now() - t0 }
   } catch {
     return { elenco: elenco.map((e) => ({ ...e })), casting: 'falhou', ms: Date.now() - t0 }
