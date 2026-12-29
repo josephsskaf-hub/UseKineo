@@ -151,6 +151,8 @@ export const NOME_NAO_E_PRESENCA_2812: boolean = true // false = letra por letra
 const COISA_2812 = 'trucks?|pickups?|cars?|vans?|motorcycles?|bikes?|boats?|ships?|planes?|vehicles?|garages?|houses?|homes?|apartments?|cabins?|farms?|barns?|yards?|gardens?|graves?|tombs?|offices?|shops?|stores?|compan(?:y|ies)|factor(?:y|ies)|labs?|laborator(?:y|ies)|desks?|phones?|computers?|laptops?|letters?|diar(?:y|ies)|journals?|notebooks?|notes?|books?|maps?|accounts?|records?|files?|stor(?:y|ies)|cases?|trials?|alibis?|lawyers?|evidence|theor(?:y|ies)|ideas?|inventions?|discover(?:y|ies)|deaths?|murders?|disappearance|money|weapons?|guns?|kniv(?:es)|knife'
 const POSSE_2812_RE = new RegExp("^(?:['’]s|['’])\\s+(?:(?!(?:in|on|at|of|and|with|near|by|from|to|the|a|an)\\s)[\\p{L}-]+\\s+){0,2}(?:" + COISA_2812 + ')(?![\\p{L}])', 'iu')
 const ASSUNTO_2812_RE = /(?<![\p{L}])(?:(?:link|connect|trac|point|belong|tie|tied|lead|led)\p{L}*(?:\s+(?!to\b)[\p{L}'’-]+){0,4}\s+to|(?:evidence|case|charges?|proof|clues?|warrants?)\s+(?:against|on|about)|about|registered to|owned by)\s+(?:(?:an?|the)\s+[\p{L}-]+\s+(?:named|called)\s+)?(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?$/iu
+/** "Alma Reyes had been missing for three days": a fala diz que ela não está ali. Num plano de detetives, a desaparecida não aparece ao lado deles. */
+const AUSENTE_2812_RE = /^\s+(?:(?:had|has|was|is|were|had just|has just)\s+(?:already\s+|long\s+)?(?:been\s+)?(?:missing|gone|dead|murdered|killed|strangled|buried|last seen|never seen again|never found|found (?:dead|murdered|strangled|bound|lifeless|days later|at dawn))|(?:had\s+)?(?:vanished|disappeared|died|went missing|gone missing)|never (?:came|made it) (?:home|back))(?![\p{L}])/iu
 /** Os pedaços do nome próprio, como a pessoa escreveu. Sem nome próprio a regra não vale. */
 const nomeProprio2812 = (p: PersonagemDaFicha): string[] => norm(p.nome).trim().replace(ARTIGO_RE, '').split(/[\s,]+/u).filter((w) => /^\p{Lu}/u.test(w) && w.length >= 2)
 export function nomeSoDeAssunto2812(texto: string, p: PersonagemDaFicha): boolean {
@@ -159,7 +161,7 @@ export function nomeSoDeAssunto2812(texto: string, p: PersonagemDaFicha): boolea
   const mencoes = [...norm(texto).matchAll(new RegExp('(?<![\\p{L}\\p{N}])(?:' + nome.join('|') + ')(?:\\s+(?:' + nome.join('|') + '))*(?![\\p{L}\\p{N}])', 'gu'))]
   return mencoes.length > 0 && mencoes.every((m) => {
     const antes = norm(texto).slice(Math.max(0, m.index! - 70), m.index!), depois = norm(texto).slice(m.index! + m[0].length)
-    return POSSE_2812_RE.test(depois) || ASSUNTO_2812_RE.test(antes)
+    return POSSE_2812_RE.test(depois) || AUSENTE_2812_RE.test(depois) || ASSUNTO_2812_RE.test(antes)
   })
 }
 /** O plano fala de alguém já na cena ("he waits", "the guard follows her"). A posse ("his truck") não conta. */
