@@ -10,7 +10,7 @@ const labels = { remove: 'Tirar do ar', suspend: 'Suspender conta', reactivate: 
 const reasons = { sexual: 'Conteúdo sexual', minor: 'Proteção de menores', violence: 'Violência', hate: 'Ódio',
   person: 'Uso de imagem', copyright: 'Direitos autorais', other: 'Outro motivo' }
 
-export default function Denuncias({ reports, accounts }: Queue) {
+export default function Denuncias({ reports, accounts, prova }: Queue & { prova: string | null }) {
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const [choice, setChoice] = useState<{ action: Action; target: string; title: string }>()
@@ -28,6 +28,7 @@ export default function Denuncias({ reports, accounts }: Queue) {
   return <main className="pn kd"><div className="pn-w">
     <header className="pn-topo"><a className="pn-logo" href="/admin">‹ Kineo</a><span>Administração</span></header>
     <h1>Denúncias <small>{open} em aberto</small></h1>
+    <p className="kd-line"><b>Última prova da trava</b> · {prova}</p>
     <p role="status">{notice}</p>
     <div className="kd-grid"><section>
       {!reports.length && <p>Nenhuma denúncia recebida.</p>}

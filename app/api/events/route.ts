@@ -503,6 +503,8 @@ const SERVER_ONLY_EVENTS = new Set([
   'content_moderation_download_retry', // a 2ª chamada da moderação quando o moderador não baixa a imagem
   'content_moderation_unavailable', // moderação fora do ar ou imagem que não pôde ser conferida
   'content_moderation_blocked', // o rastro do bloqueio da moderação
+  'content_moderation_would_block',
+  'prova_da_trava',
   'script_condense_retry', // a 3ª tentativa do escritor
   'media_download_served', // /api/download entregou o arquivo
   'recreate_seu_video_mudo', // KINEO-RECREATE-SOM-VERDADE-1411 — o "seu vídeo" saiu sem o som original (sem montagem ou sem trilha no original): o status lê isto

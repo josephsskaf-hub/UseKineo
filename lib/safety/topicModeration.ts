@@ -21,6 +21,7 @@ import {
   topicBlockedMessage,
   topicModerationMode,
   MODERACAO_1410_VERSAO,
+  PERSONAL_HARASSMENT_MODE,
   TOPIC_BLOCKED_REASON,
   TOPIC_BLOCKED_STATUS,
   type TopicCategory,
@@ -41,6 +42,11 @@ export async function moderateTopic(args: {
   text: string | null | undefined
   language?: string | null
   meta?: Record<string, unknown>
+  /** Apenas a prova interna de casos fixos. Nunca recebe campos do corpo HTTP. */
+  probe?: {
+    signal: AbortSignal
+    capture: (scores: Record<string, number>, flagged: boolean) => void
+  }
 }): Promise<TopicVerdict> {
   const mode = topicModerationMode(process.env.KINEO_MODERACAO_COMPLETA)
   const written = (args.text ?? '').trim()
@@ -52,11 +58,13 @@ export async function moderateTopic(args: {
   try {
     const res = await openai.moderations.create(
       { model: 'omni-moderation-latest', input: text.slice(0, 8000) },
-      { timeout: TOPIC_MODERATION_TIMEOUT_MS, maxRetries: 0 },
+      { timeout: TOPIC_MODERATION_TIMEOUT_MS, maxRetries: 0, ...(args.probe && { signal: args.probe.signal }) },
     )
     result = res.results?.[0] as unknown as { flagged?: boolean; category_scores?: Record<string, number> } | undefined
     if (!result || typeof result.category_scores?.['violence/graphic'] !== 'number') throw new Error('moderation returned no usable scores')
+    if (args.probe && typeof result.flagged === 'boolean') args.probe.capture(result.category_scores, result.flagged)
   } catch (error) {
+    if (args.probe) return { ok: true, mode, wouldBlock: [], unavailable: true }
     const message = error instanceof Error ? error.message : String(error)
     console.warn(`[moderation] topic unavailable entry=${args.entry} (fail open):`, message)
     await writeServerEvent({
@@ -68,15 +76,25 @@ export async function moderateTopic(args: {
     return { ok: true, mode, wouldBlock: [], unavailable: true }
   }
   const decision = decideTopicModeration(result, text)
+  if (!args.probe && decision.observed.length) {
+    await writeServerEvent({
+      name: 'content_moderation_would_block', userId: args.userId, path: `/moderation/topic/${args.entry}`,
+      metadata: { ...base, surface: args.entry, stage: 'input', mode: PERSONAL_HARASSMENT_MODE,
+        reasons: decision.observed, scores: decision.scores },
+    }).catch(() => false)
+  }
   if (decision.categories.length === 0) return { ok: true, mode, wouldBlock: [], unavailable: false, flagged: result.flagged === true }
   const metadata = { ...base, surface: args.entry, stage: 'input', reasons: decision.categories, minors: decision.categories.includes('sexual_minors'), scores: decision.scores, text: written.slice(0, 500), ...(args.meta ?? {}) }
   if (mode === 'log_only') {
+    if (args.probe) return { ok: true, mode, wouldBlock: decision.categories, unavailable: false }
     console.warn(`[moderation] topic WOULD BLOCK entry=${args.entry} user=${(args.userId ?? 'anon').slice(0, 8)} reasons=${decision.categories.join(',')}`)
     await writeServerEvent({ name: 'content_moderation_would_block', userId: args.userId, path: `/moderation/topic/${args.entry}`, metadata }).catch(() => false)
     return { ok: true, mode, wouldBlock: decision.categories, unavailable: false }
   }
-  console.warn(`[moderation] topic BLOCKED entry=${args.entry} user=${(args.userId ?? 'anon').slice(0, 8)} reasons=${decision.categories.join(',')}`)
-  await writeServerEvent({ name: 'content_moderation_blocked', userId: args.userId, path: `/moderation/topic/${args.entry}`, metadata }).catch(() => false)
+  if (!args.probe) {
+    console.warn(`[moderation] topic BLOCKED entry=${args.entry} user=${(args.userId ?? 'anon').slice(0, 8)} reasons=${decision.categories.join(',')}`)
+    await writeServerEvent({ name: 'content_moderation_blocked', userId: args.userId, path: `/moderation/topic/${args.entry}`, metadata }).catch(() => false)
+  }
   const category = decision.categories[0]
   return {
     ok: false,
