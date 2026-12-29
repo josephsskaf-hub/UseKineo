@@ -222,6 +222,8 @@ export function PremiereStage(props: {
   /** KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — prévia desfocada: a cena solta ainda não passou pelo filtro de nudez (ele confere o filme montado). */
   desfocarPrevia?: boolean
   /** FOTO-NA-ESPERA-2712 — as fotos do próprio filme já conferidas, antes de o pedido voltar (só no layout 'fluxo'). */
+  historia?: ReactNode
+  pronto?: boolean
   fotos?: readonly FotoDaEspera[]
 }) {
   const { surface, items, kind = 'video' } = props
@@ -238,7 +240,7 @@ export function PremiereStage(props: {
   const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme
   if (props.layout === 'fluxo') return <EsperaNoFluxo rotulo={`Your ${NOUN[surface]} is being made`} frase={props.status ?? props.now?.text ?? props.title} titulo={props.title} agora={props.status ? props.now?.text : null}
     itens={items} prontas={ready} limpa={i => Boolean(i.posterLimpo && i.posterUrl)} proteger={Boolean(props.desfocarPrevia)} aviso={props.notify !== false ? <PremiereNotify surface={surface} /> : null}
-    depoisDoTitulo={props.afterTitle} perguntas={perguntas} rodape={props.footnote} tempo={props.wait} podeSair={props.canLeave} fotos={fotos}>{props.children}</EsperaNoFluxo>
+    depoisDoTitulo={props.afterTitle} perguntas={perguntas} rodape={props.footnote} tempo={props.wait} pronto={props.pronto} historia={props.historia} podeSair={props.canLeave} fotos={fotos}>{props.children}</EsperaNoFluxo>
   if (props.layout === 'palco') {
     // a cena grande: a que a pessoa tocou na fileira; senão a mais recente pronta; senão a que está sendo filmada agora
     const ultimaPronta = [...items].reverse().find((i) => i.status === 'ready')

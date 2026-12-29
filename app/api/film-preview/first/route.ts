@@ -3,13 +3,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import { FOTOS_DA_ESPERA_2712, fotosAprovadas2712 } from '@/lib/growth/fotosDaEspera2712'
+import { FOTOS_DA_ESPERA_2712, fotosAprovadas2712, OUVE_A_HISTORIA_2912, type Historia2912 } from '@/lib/growth/fotosDaEspera2712'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 export const maxDuration = 10
 
-const diz = (fotos: unknown[], status = 200, fora: string[] = []) => NextResponse.json({ fotos, fora }, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
+const diz = (fotos: unknown[], status = 200, fora: string[] = [], historia?: Historia2912 | null) => NextResponse.json({ fotos, fora, ...(historia ? { historia } : {}) }, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,12 +19,22 @@ export async function GET(req: NextRequest) {
     if (!user) return diz([], 401)
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, chave = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!url || !chave) return diz([], 503)
-    const { data, error } = await createServiceClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
+    const db = createServiceClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
+    // Em paralelo com as fotos, fora do caminho do despacho e da montagem.
+    const ouvir = OUVE_A_HISTORIA_2912 !== 'off' && req.headers?.get('X-Story-Preview') === '1'
+    const voz = ouvir ? import('@/lib/ouveHistoriaServer2912')
+      .then(m => m.historiaDoDono2912(db, chave, user, g)).catch(() => null) : null
+    const { data, error } = await db
       .from('events').select('metadata').eq('session_id', g).eq('user_id', user.id).eq('name', 'cinematic_still_critic')
       .order('created_at', { ascending: true }).limit(60)
     if (error) return diz([], 503)
     const lidas = fotosAprovadas2712(data ?? [])
-    return diz(lidas.fotos, 200, lidas.fora)
+    if (!voz) return diz(lidas.fotos, 200, lidas.fora)
+    let limite: ReturnType<typeof setTimeout> | undefined
+    try {
+      const historia = await Promise.race([voz, new Promise<null>(resolve => { limite = setTimeout(() => resolve(null), 1200) })])
+      return diz(lidas.fotos, 200, lidas.fora, historia)
+    } finally { clearTimeout(limite) }
   } catch {
     return diz([], 503)
   }
