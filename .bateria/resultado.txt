@@ -1,0 +1,38 @@
+execucao 52545281166 · tipos success · montagem success
+
+## RESUMO
+total 57 · verdes 37 · novos 0 · vermelhos nos dois 20 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-consertos-1410.mjs
+test-agency-appearance.mjs
+test-five-improvements.mjs
+test-pais-sem-gratis-1310.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-regiao-filme-199-1011.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-studio-cls-painel-1310.mjs
+test-clipes-tres-2026-10-06.mjs
+test-decisoes-preco-3110.mjs
+test-avatar-appearance.mjs
+test-regiao-paga-1011.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-temas-iguais-1811.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-oferta-3h-0411.mjs
+test-ready-notice-studio-review.mjs
+test-saida-regiao-2026-10-07.mjs
+test-site-novo-salvia-0712.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
