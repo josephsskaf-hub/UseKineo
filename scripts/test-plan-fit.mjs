@@ -58,7 +58,10 @@ for (const [source, destination] of files) {
   writeFileSync(join(sourceDir, destination), content)
 }
 
-execFileSync(process.execPath, [
+if (process.argv.includes('--transpile-only')) {
+  const { transpileFixtures } = await import('./test-support/transpile-fixtures-45b.mjs')
+  transpileFixtures(sourceDir, outDir)
+} else execFileSync(process.execPath, [
   findTsc(root),
   ...files.map(([, file]) => join(sourceDir, file)),
   '--outDir', outDir,
@@ -606,18 +609,17 @@ check('already-funded trial bridge precedes Plan Fit', /planFitSellableCohort\s*
 // no visible subscription ask. Deliver first, then sell, then retain/share.
 const planFitRenderIndex = generate.indexOf('<PlanFitCard')
 const deliveredFirstMarkerIndex = generate.indexOf('⚠ POSIÇÃO: DEPOIS DO DOWNLOAD, NUNCA ANTES.')
-const referralRewardRenderIndex = generate.indexOf("{PREMIO_POR_POST_ANTIGO_0712 && phase === 'done' && planTier === 'free' && !hasPaid && !showTrialPostVideoOffer && (")
 // The previous indexOf('<NextShortsSection') matched a prose comment around
 // line 9k, not the JSX render around line 15k. Anchor to a tag that begins a
 // rendered line so this test verifies product order instead of comment order.
 const nextShortsRenderIndex = generate.search(/\n\s*<NextShortsSection\b/)
 check('Plan Fit follows the delivered download', deliveredFirstMarkerIndex >= 0 && deliveredFirstMarkerIndex < planFitRenderIndex)
-check('Plan Fit precedes the referral reward', referralRewardRenderIndex >= 0 && planFitRenderIndex < referralRewardRenderIndex)
+check('Plan Fit without post reward', planFitRenderIndex > 0 && !/PREMIO_POR_POST_ANTIGO_0712|Post it, get|Published it[?]/.test(generate))
 check('Plan Fit precedes NextShorts retention', nextShortsRenderIndex >= 0 && planFitRenderIndex < nextShortsRenderIndex)
-check('Plan Fit precedes the generic recurring upsell', generate.indexOf('<PlanFitCard') < generate.indexOf('<UpsellSection'))
+check('generic recurring upsell is gone', !generate.includes('<UpsellSection'))
 check('non-bridge trial recurring render is replaced by Plan Fit', generate.includes('const showTrialPostVideoOffer = !useUnifiedDeliveryOffer && trialPostVideoPhase !== null && !planFitOwnsRecurringSlot'))
 check('trial recurring impression is replaced too', generate.includes('const eligible = trialOfferPhaseForImpression !== null && !planFitOwnsRecurringSlot'))
-check('generic recurring upsell is replaced by Plan Fit', generate.includes("!planFitOwnsRecurringSlot && planTier === 'free' && (hasPaid || !lastFastRenderRef.current)"))
+check('no second offer under Plan Fit', !/<NextActionSection|Loved your Short[?]/.test(generate))
 check('Plan Fit prevents a false no-offer event', generate.includes('if (planFitOwnsRecurringSlot) return'))
 check('clean-export job remains available independently', generate.includes('{showPostVideoExportChoice && ('))
 

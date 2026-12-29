@@ -61,7 +61,7 @@ async function abrir(url, {conta=paga, dados=[], extra, troca, executar, props, 
   const antes = { *[Symbol.iterator]() {
     const ouvir = document.addEventListener
     document.addEventListener = (n,f,...args) => { if(n==='mouseleave') listeners.set(n,f); ouvir(n,f,...args) }
-    executar?.()
+    globalThis.requestAnimationFrame=window.requestAnimationFrame;executar?.()
     yield* dados
   }}
   const m = pessoa(conta.credits)
@@ -89,7 +89,7 @@ function legado(query) {
 const teste = async (nome, f) => { try{await f(); log('OK · '+nome)}catch(e){falha(nome+' · '+e.stack); erros.push(nome)} }
 const erros = []
 const vazio = cria({welcome:1})
-const email = {create_intent:'trial_best',prompt:ideia,autoanalyze:'1',utm_medium:'email', engine:'seedance',duration:'30',intent_campaign:'trial_email'}
+const email = {prompt:ideia,autoanalyze:'1',utm_medium:'email', engine:'seedance',duration:'30',intent_campaign:'trial_email'}
 const herdado = [[CLIQUE,JSON.stringify({t:Date.now(),prompt:ideia,engine:'seedance',language:'pt'})]]
 const pendente = [['pendingVideoPrompt',ideia]]
 const longo = 'The sea reflects the stars. '.repeat(91) + 'Fim.'
@@ -118,7 +118,7 @@ async function entrada([nome,url,texto,esperado={},op={}],troca) {
   try{
     quieto(t); limpo(t)
     assert.equal(campo(t).props.value,texto, nome+' · texto')
-    assert.deepEqual(t.idas,[])
+    assert.deepEqual(t.idas,[]);assert.doesNotMatch(tudo(t),/This engine is unavailable here/)
     if(nome==='cadastro com ideia') capturar(t,'cadastro')
     if(nome==='Templates') capturar(t,'templates')
     if(!texto) return
@@ -175,8 +175,8 @@ async function recusa(conta,ativo=false) {
     assert.equal(t.de(FILMES).length,0)
     assert.deepEqual(t.idas,[])
     limpo(t)
-    if(ativo) { assert.ok(t.botao(/Check progress/)); assert.match(tudo(t),/camera setting/); return }
-    assert.equal(campo(t).props.value,roteiro)
+    if(ativo) { assert.match(tudo(t),/camera setting/);assert.ok(t.botao(/See it/)) }
+    assert.equal(campo(t).props.value,ativo ? ideia : roteiro)
     assert.ok(t.acha(p=>p.role==='alert' && p.className==='fa-aviso').length)
   }finally{liberar([filme]);await sair(t)}
 }
@@ -196,7 +196,7 @@ async function saldo() {
 async function entrega(conta,local=false) {
   let liberar,consulta
   const sonda = new Promise(r=>liberar=r)
-  const t=await abrir(cria({signup:1,autoanalyze:1,prompt:ideia}),{conta,
+  const t=await abrir(local?cria({signup:1,autoanalyze:1,prompt:ideia}):envio(),{conta:local?conta:{...conta,credits:0},
     executar:()=>{globalThis.requestAnimationFrame=window.requestAnimationFrame
       if(local)localStorage.setItem('kineo_active_render_v1:u1',JSON.stringify({userId:'u1',startedAt:Date.now(),renderId:'render45',quality:'cinematic_ai',duration:35,prompt:'Original film'}))},
     extra:(c,b,u)=>c===ativa ? sonda : c==='/api/compose/status/render45' ? (consulta=new URL(u,dominio),[{phase:'done',final_video_url:pronta,video_id:'00000000-0000-4000-8000-000000000045'}]) : null})
@@ -233,20 +233,138 @@ async function planosSemMemoria(){
     quieto(t);limpo(t)
   }finally{await sair(t)}
 }
-async function acompanhar(){
-  let passou,pronto=false
-  const timer=globalThis.setInterval
-  const t=await abrir(cria({welcome:1,prompt:ideia}),{
-    executar:()=>{globalThis.setInterval=(f,ms,...args)=>{ if(ms===10000) passou=f; return timer(f,ms,...args) }},
-    extra:c=>c===ativa?[pronto?{state:'completed',video_url:pronta,completed_at:new Date().toISOString()}:filme]:null})
+const B = 'A lighthouse keeper finds a letter written tomorrow'
+const nova = { ...gratis, trialActive:true, trial:{phase:'active',creditsGranted:10,creditsUsedForDisplay:0,creditsUsed:0,msLeft:432000000} }
+const clique = () => [[CLIQUE,JSON.stringify({ t:Date.now(),prompt:B,engine:'seedance',language:'en' })]]
+const filmando = {...filme, render_id:null}
+const script = '[Pexels: A lighthouse keeper opens an old letter]\nThe letter was dated tomorrow. Elias read it twice.\n\n[Pexels: Wet ink on yellow paper]\nThe ink was still wet.\n\n[Pexels: The dark lamp room at dusk]\nIt told him not to light the lamp tonight.'
+const resp = k => k===ESCRITOR ? [{script,language:'en'}] : k===ANALISE ? [{title:'The letter',summary:'A keeper and a letter',niche:'mystery',scenePlan:['a','b'],hook:'The letter was dated tomorrow.',voiceover_script:roteiro,scenes:[{voiceover:roteiro}],hashtags:['#x']}] : k===FILMES ? new Promise(()=>{}) : null
+const revisar = t => t.acha(p=>p['data-fluxo-filme-criar']==='')[0]
+const montagemLocal=()=>localStorage.setItem('kineo_active_render_v1:u1',JSON.stringify({userId:'u1',startedAt:Date.now()-30000,renderId:'render45',quality:'cinematic_ai',duration:35,prompt:'Original film'}))
+async function segundo(anterior=filmando,executar,dados=clique()){
+  const t=await abrir(envio(B),{dados,executar,extra:k=>k===ativa?[anterior]:resp(k)})
   try{
-    assert.ok(t.botao(/Check progress/)); assert.ok(passou)
-    pronto=true; passou(); await t.assenta()
-    assert.ok(t.acha((p,tag)=>tag==='video'&&p.src===pronta).length,'entrega sem pedir atualização')
-    quieto(t); limpo(t)
-    await t.clica(t.botao(/^Back to Studio$/))
-    assert.equal(campo(t).props.value,ideia)
+    await t.ate(()=>revisar(t)||t.de(FILMES).length,'segundo filme chega à revisão')
+    if(revisar(t)) { assert.equal(t.de(FILMES).length,0);await t.clica(revisar(t)) }
+    await t.ate(()=>t.de(FILMES).length,'pediu o segundo')
+    assert.equal(t.de(FILMES).length,1); assert.equal(t.de(ESCRITOR).length,1)
+    assert.deepEqual(t.idas,[]); limpo(t)
+  }finally{await sair(t)}
+}
+async function pagou(){
+  let dados
+  const a=await abrir(envio(B),{conta:{...nova,credits:0},dados:clique(),executar:()=>localStorage.setItem('kineo:idea-in-progress:1:u1',JSON.stringify({m:'1:zzz',em:Date.now()-60000})),extra:k=>k===ativa?[filmando]:null})
+  try{
+    await a.ate(()=>a.idas.length,'nova ideia vai aos planos')
+    assert.match(a.idas[0],/^\/pricing/); assert.equal(a.de(FILMES).length,0)
+    dados=sessao(a)
+  }finally{await sair(a)}
+  let url
+  const t=await abrir('/studio/create?resume=card_entry&utm_source=checkout_success',{dados,executar:montagemLocal,extra:k=>k===ativa?[{...filme,resumable:true}]:null})
+  try{
+    await t.ate(()=>t.idas.length,'devolução ao editor')
+    assert.match(t.idas[0],/^\/create\/film\?checkout_return=/)
+    url=t.idas[0];dados=sessao(t);assert.equal(t.de(FILMES).length,0);limpo(t)
+  }finally{await sair(t)}
+  const entry=load('lib/create/publicEditor').filmEntry(Object.fromEntries(new URL(url,dominio).searchParams),false,false)
+  const e=await abrir(url,{arquivo:'components/create/StudioNaMoldura.tsx',dados,extra:k=>k===ativa?[filmando]:null,
+    props:{entry,caixaNova:true,fluxoA:true,showFilmStyle:true,showRecreate:false,motor:'seedance',campanha:'create_film',ideiaInicial:entry.text}})
+  try{
+    assert.equal(campo(e).props.value,B);assert.ok(e.botao(/See it/));quieto(e);limpo(e)
+    await e.clica(gerar(e));assert.equal(e.aba.log.pushes.length,1)
+    assert.equal(new URL(e.aba.log.pushes[0],dominio).searchParams.get('prompt'),B)
+  }finally{await sair(e)}
+}
+async function revisao(){
+  let conta={...paga,credits:21}
+  const t=await abrir(envio(B),{conta,dados:clique(),extra:k=>['/api/credits','/api/me/credits'].includes(k)?[conta]:resp(k)})
+  try{
+    await t.ate(()=>revisar(t),'chegou à revisão')
+    const frase = 'My own words: the letter smelled of rain.'
+    await t.clica(t.acha(p=>p['data-film-scene-open']===1)[0])
+    t.acha(p=>p['data-film-scene-speech']===1)[0].props.onChange({target:{value:frase}})
+    const saldo=async credits=>{ conta={...paga,credits};window.dispatchEvent(new Event('creditsChanged'));await t.assenta(16) }
+    await t.assenta(6);await saldo(3);await t.clica(revisar(t));await t.assenta()
+    assert.deepEqual(t.idas,[]);assert.equal(t.de(FILMES).length,0)
+    assert.match(tudo(t),/need more credits/);assert.ok(t.acha(p=>p.value===frase).length||tudo(t).includes(frase))
+    const planos=t.acha(p=>p.target==='_blank'&&p.href?.startsWith('/pricing'))[0]
+    const eventos=()=>t.aba.log.events.filter(([k])=>k==='film_credit_plans_opened')
+    assert.equal(eventos().length,0);planos.props.onClick();assert.equal(eventos().length,1)
+    const {credits,required_credits,reason}=eventos()[0][1];assert.equal(credits,3);assert.ok(required_credits>credits);assert.equal(reason,'credits')
+    await saldo(21);assert.doesNotMatch(tudo(t),/need more credits/);await t.clica(revisar(t))
+    await t.ate(()=>t.de(FILMES).length,'segundo clique despacha')
+    assert.equal(t.de(FILMES).length,1);assert.ok(JSON.stringify(t.pedidos).includes(frase))
+  }finally{await sair(t)}
+}
+async function cartas(){
+  const rota='app/api/cron/trial-lifecycle-emails/route.ts'
+  const carta=createOfflineLoader({source:(p,s)=>p!==rota?s:"const APP_URL='https://www.usekineo.com'\n"+s.match(/^function utm\([\s\S]*?^\}/m)[0]+'\nexport '+s.match(/^function oneClickTopicUrl\([\s\S]*?^\}/m)[0]})(rota).oneClickTopicUrl
+  assert.match(fs.readFileSync('components/MrrFirstFilm.tsx','utf8'),/router\.push\(firstFilmGenerateHref\(\)\)/)
+  const u=new URL(carta('Why the ocean glows at night','trial_d0'))
+  assert.equal(u.pathname,'/generate')
+  const pago=await abrir(legado({...Object.fromEntries(u.searchParams),utm_source:'checkout_success'}),{conta:nova,extra:resp})
+  try{quieto(pago);limpo(pago)}finally{await sair(pago)}
+  for(const url of [legado(Object.fromEntries(u.searchParams)),load('lib/growth/mrrFirstFilm').firstFilmGenerateHref()]){
+    const t=await abrir(url,{conta:nova,extra:resp})
+    try{
+      await t.ate(()=>t.de(FILMES).length,'ativação '+url)
+      assert.equal(t.de(FILMES).length,1)
+      assert.equal(t.aba.log.events.filter(([k])=>k==='activation_autostart_dispatched').length,1);limpo(t)
+    }finally{await sair(t)}
+  }
+}
+async function acompanhar(){
+  let pronto=false
+  const timer=globalThis.setInterval, relogios=[]
+  const t=await abrir(cria({welcome:1,prompt:ideia}),{
+    executar:()=>{globalThis.setInterval=(f,ms,...args)=>{if(ms===10000||ms===15000)relogios.push(f);return timer(f,ms,...args)}},
+    extra:c=>c===ativa?[pronto?{state:'completed',video_url:pronta,title:'Original film',video_id:'abc',completed_at:new Date().toISOString()}:filme]:null})
+  try{
+    assert.equal(campo(t).props.value,ideia);assert.ok(t.botao(/See it/))
+    pronto=true; for(const f of relogios)f(); await t.assenta(10)
+    assert.equal(campo(t).props.value,ideia);assert.ok(t.botao(/Build episode 2/));assert.ok(t.botao(/Watch it/));quieto(t);limpo(t)
   }finally{globalThis.setInterval=timer;await sair(t)}
+}
+async function limite(){
+  const antes=globalThis.setTimeout
+  let abre
+  const t=await abrir(modeloUrl,{executar:()=>{globalThis.setTimeout=(f,n,...args)=>{if(n===4000)abre=f;return antes(f,n,...args)}},extra:k=>k===ativa?new Promise(()=>{}):null})
+  try{
+    assert.match(tudo(t),/Opening Studio/);abre();await t.assenta()
+    assert.equal(campo(t).props.value,modelo);quieto(t)
+  }finally{globalThis.setTimeout=antes;await sair(t)}
+}
+
+async function voltar(){
+  const url=cria({prompt:ideia,duration:35,language:'en',aspect:'16:9'})
+  const t=await abrir(url)
+  let dados
+  try{
+    campo(t).props.onChange({target:{value:B},currentTarget:{value:B}});await t.assenta(8)
+    await t.clica(gerar(t));await t.assenta(6)
+    assert.equal(new URL(t.idas[0],dominio).searchParams.get('prompt'),B)
+    dados=sessao(t)
+  }finally{await sair(t)}
+  const v=await abrir(url,{dados})
+  try{assert.equal(campo(v).props.value,B);quieto(v)}finally{await sair(v)}
+}
+function visitante(){
+  const page='app/(dashboard)/studio/create/page.tsx'
+  const {createPath}=createOfflineLoader({source:(p,s)=>p!==page?s:'export '+s.match(/^function createPath\([\s\S]*?^\}/m)[0]})(page)
+  const {normalizeInternalRedirect}=load('lib/authRedirect')
+  for(const nome of ['prompt','topic','ideia']){
+    const path=createPath({[nome]:longo,language:'pt'})
+    const destino=normalizeInternalRedirect(new URL('/signup?redirect='+encodeURIComponent(path),dominio).searchParams.get('redirect'))
+    assert.equal(new URL(destino,dominio).searchParams.get(nome),longo)
+  }
+}
+async function tentativa(falha=false){
+  const t=await abrir(falha ? modeloUrl : vazio,{extra:k=>k===ativa&&falha?[{state:'failed'}]:!falha&&k==='/api/next-action'?[{ok:true,state:'attempt_lost',primary:{kind:'retry_first_film',href:'/studio/create?src=next_action_lost'}}]:null})
+  try{
+    assert.match(tudo(t),/Your film didn't finish/)
+    await t.clica(t.botao(/Try again/));quieto(t);limpo(t)
+    assert.equal(campo(t).props.value,falha?modelo:'');assert.doesNotMatch(tudo(t),/Your film didn't finish/)
+  }finally{await sair(t)}
 }
 async function contraprovas(){
   assert.doesNotMatch(fs.readFileSync('app/api/compose/status/[renderId]/route.ts','utf8'),/\+25 credits/i)
@@ -267,7 +385,20 @@ try{
   await rodar('recusa sem armazenamento',()=>recusa(paga))
   await rodar('recusa durante filme',()=>recusa(paga,true))
   await rodar('parede sem memória',planosSemMemoria)
+  await rodar('segundo na montagem',()=>segundo({...filme,resumable:true},montagemLocal))
+  await rodar('revisão demorada',()=>segundo({...filme,resumable:true},undefined,[[CLIQUE,JSON.stringify({t:Date.now()-125000,prompt:B,engine:'seedance'})]]))
+  await rodar('revisão sem armazenamento',()=>segundo({...filme,resumable:true},bloquear,[]))
+  await rodar('voltar e editar',voltar)
+  await rodar('visitante no cadastro',visitante)
+  await rodar('tentativa perdida',tentativa)
+  await rodar('filme anterior falhou',()=>tentativa(true))
   await rodar('acompanhar sem clique',acompanhar)
+  await rodar('segundo filme durante o primeiro',segundo)
+  await rodar('pagou durante o grátis',pagou)
+  await rodar('cena na revisão',revisao)
+  await rodar('cartas do primeiro filme',cartas)
+  await rodar('sonda de 4 segundos',limite)
+  for(const engine of ['fast','kling','veo']) await rodar('motor antigo '+engine,()=>entrada(['motor antigo',cria({prompt:B,engine}),B]))
   await rodar('contraprovas',contraprovas)
   for(const [nome,conta] of Object.entries({gratis,paga,recusada})) {
     await rodar('saldo baixo e boas-vindas '+nome,()=>entrada([nome,cria({welcome:1,signup:1}),'',{}, {conta:{...conta,credits:1}}]))

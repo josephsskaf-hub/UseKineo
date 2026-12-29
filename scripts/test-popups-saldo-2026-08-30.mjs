@@ -44,13 +44,11 @@ chk('selectedCost vem de creditCostForDuration (nunca tabela local)',
 chk('o botão mostra o MESMO selectedCost que a guarda usa',
   g.includes('`Generate${selectedCost === 0'))
 
-console.log('\nC) A caixa que abre já vende crédito para assinante')
-chk('o bloqueio abre o modal de crédito',
-  gc.includes("onClick={outOfCredits() ? () => openOutOfCreditsModal('credits')"))
-chk('o modal sabe se a pessoa é assinante',
-  gc.includes('isSubscriber={isStarter || isCreator || isStudio}'))
-chk('e nesse caso oferece pacote, não troca de plano',
-  g.includes('Out of credits mid-month? Top up instantly'))
+console.log('\nC) O aviso mantém a revisão e a compra usa os planos')
+chk('o bloqueio considera o plano do assinante', gc.includes('isSubscriber: isStarter || isCreator || isStudio,'))
+chk('o botão de saldo segue ligado ao fluxo de compra', gc.includes("onClick={outOfCredits() ? () => openOutOfCreditsModal('credits')"))
+chk('planos no lugar do modal antigo', gc.includes("withIntentCampaign('/pricing')") && !/<UpgradeModal|Out of credits mid-month[?] Top up instantly/.test(gc))
+chk('a revisão avisa sem sair', /if \(phase === 'script_preview'\) \{\s*aoAbrirPlanos.current = registrarPlanos\s*setShowUpgradeModal\(true\)\s*return/.test(gc))
 
 console.log('\nD) As outras superfícies de crédito seguem de pé')
 chk('CreditsTopupModal montado no /images (402)',

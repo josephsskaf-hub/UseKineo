@@ -32,7 +32,7 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
     resumed: Boolean(draftId || duration),
   }
 }
-export type FilmEntry = ReturnType<typeof filmEntry> & { naCriacao?: { aviso: string; camera?: string; hd: boolean; lingua: boolean }; homeDraftCallbackOwner?: string; origem?: OrigemDoFilme; cartoonTalk?: boolean /* KINEO-DESENHO-FALA-PUBLICO-2412 — a chave vem do servidor: quem ainda não entrou também escolhe o desenho falado */ }
+export type FilmEntry = ReturnType<typeof filmEntry> & { naCriacao?: { aviso: string; recuperar?: import('react').ReactNode; falhou?: boolean; sugerida?: number; camera?: string; hd: boolean; lingua: boolean }; homeDraftCallbackOwner?: string; origem?: OrigemDoFilme; cartoonTalk?: boolean /* KINEO-DESENHO-FALA-PUBLICO-2412 — a chave vem do servidor: quem ainda não entrou também escolhe o desenho falado */ }
 export type GuestFilmDraft = {
   retomadaPaga?: true
   /** TELA-ANTIGA-SAI-2412 — de onde a pessoa veio, e a duração que o link sugeriu e ela não mudou. */

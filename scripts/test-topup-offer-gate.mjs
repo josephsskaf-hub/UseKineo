@@ -50,28 +50,18 @@ check('o resultado publica topupPurchasable', /\n\s+topupPurchasable,/.test(FIT)
 check('a telemetria publica topup_purchasable',
   /topup_purchasable:\s*fit\.topupPurchasable/.test(FIT))
 
-// ── 2. A tela pergunta ao cobrador e passa o plano adiante ──────────────────
-check('GenerateClient importa a regra do cobrador',
-  /import\s*\{\s*canPurchaseCreditTopup\s*\}\s*from\s*'@\/lib\/growth\/topupEligibility'/.test(GC))
-check('GenerateClient importa a caixa substituta',
-  /import\s+TopupUnavailableNote\s+from\s+'@\/components\/TopupUnavailableNote'/.test(GC))
-check('o modal decide por canPurchaseCreditTopup(plan)',
-  /const\s+topupPurchasable\s*=\s*canPurchaseCreditTopup\(plan\)/.test(GC))
-check('a escadinha e GOVERNADA por topupPurchasable (nao mais `{(`)',
-  /\{topupPurchasable \? \(\n\s+<div style=\{\{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 \}\}>/.test(GC))
-check('SO-A-RECARGA-2612: quem assina não vê a nota que manda ter um plano',
-  /\) : isSubscriber && SUBSCRIBER_UPGRADE_ENABLED \? \(\n\s+null [^\n]*\n\s+\) : \(\n\s+<TopupUnavailableNote/.test(GC))
-check('SO-A-RECARGA-2612: e a recarga e a troca de plano ficam acima',
-  /\{isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal"/.test(GC))
-check('o ramo negativo pinta a caixa substituta',
-  // KINEO-PASSE-AVULSO-2026-10-05 — a caixa ganhou a prop `filmPass` (passe de um filme para quem não assina).
-  /\) : \(\n\s+<TopupUnavailableNote\n\s+fit=\{purchaseFit\}\n\s+filmPass=\{onFilmPass && !isSubscriber \? [^\n]+\n\s+\/>\n\s+\)\}/.test(GC))
+const blocks = norm('lib/growth/pricingOfferBlocks.ts')
+const credits = norm('components/pricing/PricingCreditsBlock.tsx')
+check('o editor encaminha a compra aos planos', GC.includes("withIntentCampaign('/pricing')"))
+check('sem modal, escada de recargas nem nota antiga no editor', !/<UpgradeModal|<TopupUnavailableNote|TOPUP_CREDITS[.]topup300/.test(GC))
+check('somente /pricing com recarga liberada mostra o bloco', norm('app/pricing/PricingClient.tsx').includes('TOPUPS_LIVE ? <PricingCreditsBlock /> : null'))
+check('a compra segue o cobrador', blocks.includes("return canPurchaseCreditTopup(plan) ? 'eligible' : 'ineligible'"))
+check('só elegíveis podem comprar', blocks.includes("return state === 'eligible'") && blocks.includes('canBuy: pricingCreditsCanBuy(state)'))
+check('só compradores veem o modal', credits.includes('const canBuy = model.canBuy') && credits.includes('open && canBuy &&') && credits.includes('<CreditsTopupModal'))
+check('na negativa, encaminha aos planos', credits.includes('{canBuy ? (') && credits.includes('href={PRICING_PLANS_HREF}'))
 check('o plano do servidor e derivado dos booleanos da tela',
   /const\s+serverPlanName\s*=\s*isStudio \? 'pro' : isCreator \? 'basic' : isStarter \? 'starter' : 'free'/.test(GC))
 check('o calculo do pai recebe o plano', /isSubscriber: isStarter \|\| isCreator \|\| isStudio,\n\s+plan: serverPlanName,/.test(GC))
-check('o modal recebe o plano no call site', /plan=\{serverPlanName\}/.test(GC))
-check('o modal repassa o plano ao calculo',
-  /calculateLimitPurchaseFit\(\{ balance, requiredCredits, isSubscriber, plan, regra: regraDaCompra, requiredNaCompra \}\)/.test(GC))
 check('a escadinha nao voltou a ser incondicional', !/\{\(\n\s+<div style=\{\{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 \}\}>/.test(GC))
 
 // ── 3. Starter continua fora da recarga (a regra do servidor nao afrouxou) ──

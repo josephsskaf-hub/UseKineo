@@ -36,12 +36,9 @@ const check = (nome, cond) => { if (cond) ok += 1; else falhas.push(nome) }
 // ── (a) SO APARECE QUANDO O SALDO NAO COBRE — e quem decide e o SERVIDOR ────
 check('o cartao so pinta no estado seco', /const seco = estado === 'dry'/.test(cardCodigo))
 check('fora dos estados do servidor nao renderiza nada', /if \(!visivel \|\| !dados\) return null/.test(cardCodigo))
-// #7 (06/09): o `visivel` tem de ser a UNIAO de estados do SERVIDOR e nada
-// mais. Se algum dia ele virar `seco || balance < algo`, voltou o terceiro
-// predicado que a #1 arrancou da rota.
-check('o predicado de visibilidade e so uniao de estados do servidor',
-  /const visivel = seco \|\| perdida/.test(cardCodigo)
-  && /const perdida = estado === 'attempt_lost'/.test(cardCodigo))
+check('retomada só para falha ou tentativa perdida do servidor, sem vender nada na caixa',
+  cardCodigo.includes("naCaixa ? !tentou && (falhou || (perdida && dados?.primary?.kind === 'retry_first_film')) : seco || perdida") &&
+  cardCodigo.includes("const perdida = estado === 'attempt_lost'") && telaCodigo.includes("setFilmeFalhou(data.state === 'failed' && !Number.isFinite(comecouEmMs))"))
 check('o estado vem da resposta do servidor', /const estado = dados\?\.state \?\? null/.test(cardCodigo))
 // O predicado de "esta sem saldo" NAO pode ser reconstruido na tela.
 check('a tela nao compara saldo com custo', !/balance\s*[<>]=?\s*|credits\s*[<>]=?\s*cost/.test(cardCodigo))
@@ -78,11 +75,7 @@ check('o limite da janela vem do servidor', /dados\.freeTier\?\.limit/.test(card
 
 // ── O MONTE: UMA linha, no ponto certo, sem redesenho ──────────────────────
 const montagens = telaCodigo.match(/<NextActionCard[^>]*\/>/g) || []
-// #7 (06/09): virou TRES. A terceira e o composer em `phase === 'idle'`, a
-// unica superficie que a coorte de `attempt_lost` (zero filmes entregues)
-// realmente alcanca — ela nao passa nem pela tela de filme pronto nem pelo
-// modal de saldo.
-check('montado nas TRES superficies, e so nelas', montagens.length === 3)
+check('montado só no editor e após entregar', montagens.length === 2)
 // ⚠ ESTA LINHA JA ESTAVA CEGA, e o guardiao ficava VERDE por isso (achado
 // 06/09 02:35). A classe de caractere era `[a-z_]+` — SEM DIGITO. A terceira
 // montagem chama-se `generate_step_1`, com um `1` no fim, entao ela NAO casava:
@@ -96,15 +89,11 @@ check('montado nas TRES superficies, e so nelas', montagens.length === 3)
 const superficies = (telaCodigo.match(/<NextActionCard surface="([a-z0-9_]+)"/g) || []).sort()
 check('toda montagem foi CAPTURADA pela regex de superficie', superficies.length === montagens.length)
 check('cada montagem tem superficie PROPRIA', new Set(superficies).size === montagens.length)
-check('montado atras da razao de falta de credito (modal)', /\{reasonHasCreditFit && <NextActionCard surface="generate_upgrade_modal" \/>\}/.test(telaCodigo))
+check('não há cartão de saldo no modal antigo', !telaCodigo.includes('surface="generate_upgrade_modal"'))
+check('a tentativa perdida continua no editor', telaCodigo.includes('<NextActionCard surface="generate_step_1"'))
 check('montado no fim da geracao sem duplicar o slot de oferta', /\{!useUnifiedDeliveryOffer && phase === 'done' && <NextActionCard surface="generate_done_screen" \/>\}/.test(telaCodigo))
 check('importado por caminho de alias', /import NextActionCard from '@\/components\/NextActionCard'/.test(tela))
-// KINEO-PAREDE-V1-2026-09-23 — a caixa "FINISH THIS EXACT VIDEO" passou a ser
-// `{purchaseFit && !wallV1Eligible && (` (some quando a parede v1 pinta o mesmo
-// gap). A âncora aceita as duas grafias; `search` devolve -1 se nenhuma existir,
-// e -1 nunca é maior que o índice do cartão, então a checagem continua com dentes.
-const iPurchaseFitBox = telaCodigo.search(/\{purchaseFit && (?:!wallV1Eligible && )?\(\r?$/m)
-check('montagem do modal vem ANTES do bloco purchaseFit', iPurchaseFitBox > 0 && telaCodigo.indexOf('<NextActionCard surface="generate_upgrade_modal"') < iPurchaseFitBox)
+check('o modal antigo não é montado', !/<UpgradeModal|<ConversionUpgrade/.test(telaCodigo))
 
 // ── DELIVER-FIRST: a regra que mediu 107 pessoas indo embora SEM O ARQUIVO ──
 // O cartao da tela de filme pronto NAO pode empurrar o download para baixo.
@@ -114,9 +103,9 @@ const iDone = telaCodigo.indexOf('<NextActionCard surface="generate_done_screen"
 check('o cartao vem DEPOIS do botao de baixar', iDownload > 0 && iDone > iDownload)
 check('o cartao vem DEPOIS do Plan Fit (dono da 1a entrega)', iPlanFit > 0 && iDone > iPlanFit)
 check('o botao do episodio 2 nao foi tocado', /handleContinueSeries\(episode2Seed, 'done_screen_top', publicVideoId, episode2Engine\)/.test(tela))
-check('nao mexeu no bloco purchaseFit', /This video needs \{purchaseFit\.requiredCredits\} credits\. You have \{purchaseFit\.balance\}\./.test(tela))
-check('nao mexeu na oferta de primeiro filme gratis', /firstFilmFree && onFirstFilmFree && \(/.test(tela))
-check('as linhas de plano seguem intactas', /\{PLAN_LIST\.map\(\(plan\) => \{/.test(tela))
+check('sem segunda oferta local de saldo', !telaCodigo.includes('This video needs {purchaseFit.requiredCredits} credits'))
+check('sem ação da parede antiga', !telaCodigo.includes('firstFilmFree && onFirstFilmFree'))
+check('planos na compra, fora do formulário', !telaCodigo.includes('PLAN_LIST.map(') && telaCodigo.includes("withIntentCampaign('/pricing')"))
 
 // ── TELEMETRIA: o degrau precisa de denominador ────────────────────────────
 check('impressao vira evento', /next_action_card_shown/.test(cardCodigo))

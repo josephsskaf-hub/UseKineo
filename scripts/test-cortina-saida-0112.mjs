@@ -8,7 +8,7 @@ const comp = readFileSync(COMP, 'utf8')
 const gen = readFileSync(GEN, 'utf8')
 
 function cortinaDe(src) {
-  const i = src.indexOf('<div className="ff-cortina"')
+  const i = src.indexOf('<div className="ff-cortina" role="status" aria-live=')
   if (i < 0) return ''
   const f = src.indexOf('</main>', i)
   return f < 0 ? '' : src.slice(i, f)

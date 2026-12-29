@@ -73,7 +73,7 @@ function createPath(searchParams: StudioCreatePageProps['searchParams']): string
     const key = rawKey.slice(0, 64)
     const values = Array.isArray(rawValue) ? rawValue : [rawValue]
     for (const value of values) {
-      if (typeof value === 'string') params.append(key, value.slice(0, 2000))
+      if (typeof value === 'string') params.append(key, ['prompt', 'topic', 'ideia'].includes(key) ? value : value.slice(0, 2000))
     }
   }
   const query = params.toString()
@@ -341,7 +341,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
     <Suspense fallback={null}>
       <GenerateClient
         key={user.id + ':' + porta}
-        paisConfirmado={paisDaListaConfirmado(paisDoRequest(headers()))}
+        paisConfirmado={Boolean(paisDaListaConfirmado(paisDoRequest(headers())))}
         initialViralPrompt={seedPrompt}
         initialUserId={user.id}
         {...(telaLigada2812(contaDaCasaExata(user.email)) ? { telaFinal2812: true } : {})}

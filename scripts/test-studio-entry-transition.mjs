@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { renderPage } from './preview-ux-complete.mjs'
-const { hasStudioCreateIntent, studioEntryView } = createOfflineLoader()('@/lib/navigation/studioEntry')
+const { hasStudioCreateIntent, studioEntryView, portaDoFilme } = createOfflineLoader()('@/lib/navigation/studioEntry')
 let checks = 0
 const eq = (got, want) => { assert.equal(got, want); checks++ }
 const base = { hasIntent: false, pendingPrompt: null, restoreResolved: false, resumed: false, phase: 'idle', hasBlockingUi: false }
@@ -30,6 +30,11 @@ const source = fs.readFileSync(new URL('../app/(dashboard)/generate/GenerateClie
 // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o <main> do fluxo ganhou a classe fluxo-filme (tokens do /create/film) na frente;
 // a guarda continua tendo de vir ANTES dele (e o <main> tem de existir).
 eq(source.indexOf('className={`fluxo-filme px-4 sm:px-6 lg:px-10') > 0 && source.indexOf("if (entryView !== 'render')") < source.indexOf('className={`fluxo-filme px-4 sm:px-6 lg:px-10'), true)
-eq(source.includes("if (entryView !== 'redirect') return"), true)
-eq(source.indexOf('setEntryHasPendingPrompt(Boolean') < source.indexOf("sessionStorage.removeItem('pendingVideoPrompt')"), true)
+for (const q of ['', 'prompt=idea', 'welcome=1', 'signup=1', 'utm_source=email', 'studio=1']) eq(portaDoFilme(new URLSearchParams(q)), 'editar')
+eq(portaDoFilme(new URLSearchParams('advanced=1')), 'avancado')
+eq(portaDoFilme(new URLSearchParams('studio=1&prompt=idea')), 'pedido')
+const espera = source.indexOf("if (entryView !== 'render')"), caixa = source.indexOf('<StudioNaMoldura entry=')
+eq(espera > 0 && caixa > espera && caixa < source.indexOf('className={`fluxo-filme px-4 sm:px-6 lg:px-10'), true)
+const le = source.indexOf("sessionStorage.getItem('pendingVideoPrompt')"), usa = source.indexOf('setPrompt(pending)', le)
+eq(le > 0 && usa > le && usa < source.indexOf("sessionStorage.removeItem('pendingVideoPrompt')", le), true)
 console.log(`Studio entry: ${checks} regression checks passed; no network or generation.`)

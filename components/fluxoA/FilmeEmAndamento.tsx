@@ -41,13 +41,14 @@ function Linha({ f, recusa }: { f: FilmeNaCriacao | null; recusa?: VideoQualityF
     {aberta === 'espera' && recusa && <Sala key="sala" filme={{ state: 'failed', recusa }} toca={false} fechar={() => setAberta(false)} />}
   </> : null
 
-  const [titulo, falta] = fazendo ? comNumeros(t, linhaDoFilme2812({ comecouEm: Math.min(fazendo.startedAtMs, geracao ? Date.parse(geracao.started_at) : Infinity), agora: f.agora, segundos: fazendo.segundos, motor: fazendo.motor })).split(' · ') : [t('Your film is ready')]
+  const [titulo, falta] = fazendo ? comNumeros(t, linhaDoFilme2812({ comecouEm: Math.min(fazendo.startedAtMs, geracao ? Date.parse(geracao.started_at) : Infinity), agora: f.agora, segundos: fazendo.segundos, motor: fazendo.motor })).split(' · ') : [t('Your video is ready')]
   const tempo = montando && geracao === undefined ? undefined : falta
   return <>
     <span className="fa-leitor" role="status">{titulo}</span>
     <button type="button" className="fa-andando" data-filme={fazendo ? 'andando' : 'pronto'} onClick={() => { f.tocar(); setAberta(fazendo ? 'espera' : 'filme') }}>
       <i aria-hidden="true" /><b>{titulo}</b>{tempo && <span>{tempo}</span>}<em>{t(fazendo ? 'See it' : 'Watch it')}</em>
     </button>
+    {f.episodio && <button type="button" className="fa-mais-ideias" onClick={f.episodio}>{t('Build episode 2')}</button>}
     {aberta && <Sala key="sala" filme={f.filme} geracao={geracao?.id} tempo={tempo} toca={aberta === 'filme'} fechar={viu => { setAberta(false); if (viu) f.visto() }} />}
   </>
 }

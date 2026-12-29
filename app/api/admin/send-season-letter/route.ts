@@ -313,7 +313,7 @@ export async function GET(req: NextRequest) {
       readAll(() => admin.from('profiles').select(colunas).in('id', ids), { route: '/api/admin/send-season-letter', table: 'profiles' }),
       readAll(() => admin.from('events').select('user_id, name')
         .in('user_id', ids)
-        .in('name', [SENT_EVENT, ...OTHER_CAMPAIGNS, 'checkout_started', 'checkout_attempted', 'upgrade_modal_opened']), { route: '/api/admin/send-season-letter', table: 'events' }),
+        .in('name', [SENT_EVENT, ...OTHER_CAMPAIGNS, 'checkout_started', 'checkout_attempted', 'upgrade_modal_opened', 'film_credit_plans_opened', 'second_film_plans_opened']), { route: '/api/admin/send-season-letter', table: 'events' }),
     ])
     if (profRes.error || evtRes.error) {
       await registrarCorrida(admin, corridaAbortada(CAMPANHA, modo, 'query', { coorte_bruta: ids.length }))
@@ -327,7 +327,7 @@ export async function GET(req: NextRequest) {
       const uid = e.user_id as string
       const n = e.name as string
       if (n === 'checkout_started' || n === 'checkout_attempted') tocouCheckout.add(uid)
-      else if (n === 'upgrade_modal_opened') bateuNaParede.add(uid)
+      else if (n === 'upgrade_modal_opened' || n === 'film_credit_plans_opened' || n === 'second_film_plans_opened') bateuNaParede.add(uid)
       else jaEmailado.add(uid)
     }
 

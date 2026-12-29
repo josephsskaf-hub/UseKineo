@@ -15,27 +15,13 @@ check('fonte documentada com o numero das 160 pessoas', /160\s*\n?\s*\/\/\s*pess
 check('helper de prompt de serie intacto', sc.includes('buildSeriesContinuationPrompt'))
 check('helper de href de serie intacto', sc.includes('buildSeriesContinuationHref'))
 
-// ── o bloco do cartaz de volta ───────────────────────────────────────────
-const i = gc.indexOf("serverActiveRender?.state === 'completed'")
-check('cartaz de volta existe', i > 0)
-// O bloco vai do inicio do cartaz ate o fim da sua barra de acoes — delimitado
-// pelo texto do ultimo botao, nao por um numero de caracteres (que vazava para
-// codigo vizinho e dava falso positivo na checagem da pista do Codex).
-const fim = gc.indexOf('Open Library', i)
-const bloco = gc.slice(i, fim + 120)
-
-check('botao de episodio 2 no cartaz', bloco.includes('Build episode 2'))
-check('botao usa handleContinueSeries', /handleContinueSeries\(\s*\n?\s*serverActiveRender\.title/.test(bloco))
-check('botao usa a fonte nova', bloco.includes("'returning_ready_banner'"))
-check('botao leva o video_id junto', bloco.includes('serverActiveRender.videoId'))
-check('botao so aparece com tema', /serverActiveRender\.title\s*&&/.test(bloco))
-check('e um <button>, nao um link que sai da tela', /type="button"/.test(bloco))
-
-// ── nada foi removido: as duas acoes antigas continuam ───────────────────
-check('Watch now preservado', bloco.includes('Watch now'))
-check('Open Library abre o acervo', bloco.includes('Open Library') && bloco.includes('href="/library"'))
-check('link do MP4 preservado', bloco.includes('serverActiveRender.videoUrl'))
-check('target=_blank do Watch preservado', bloco.includes('target="_blank"'))
+const bloco = readFileSync(new URL('../components/fluxoA/FilmeEmAndamento.tsx', import.meta.url), 'utf8')
+const pill = readFileSync(new URL('../components/ActiveRenderPill.tsx', import.meta.url), 'utf8')
+check('cartaz na linha do filme', bloco.includes('Your video is ready'))
+check('episódio dois com o tema do vídeo', bloco.includes('Build episode 2') && bloco.includes('onClick={f.episodio}') && pill.includes("probe.state === 'completed' && probe.title ? () => handleNextEpisode(probe.title!, 'returning_ready_banner')"))
+check('leva o id e a origem', pill.includes("video_id: probe && probe.state === 'completed' ? probe.videoId") && pill.includes('buildStudioSeriesReviewHref(seed, source)'))
+check('reprodução sem sair da edição', bloco.includes('Watch it') && bloco.includes('src={comPrimeiroQuadro(filme.url)}') && pill.includes('if (naTelaDeCriar || !cliqueMudaDeTela) return'))
+check('biblioteca na espera', gc.includes('href="/library"'))
 
 // ── PISTA DO CODEX: o bloco novo nao encosta em dinheiro ─────────────────
 // A checagem roda sobre o CODIGO do bloco, com os comentarios removidos: a
@@ -51,8 +37,7 @@ check('bloco sem cifrao de preco no codigo', !/\$\d/.test(blocoCodigo))
 // ── o compositor logo abaixo continua sendo o destino ────────────────────
 check('handleContinueSeries ainda existe', /function handleContinueSeries\(/.test(gc))
 check('handleContinueSeries emite series_continue_clicked', /trackEvent\('series_continue_clicked'/.test(gc))
-check('o cartaz so aparece em idle (nao atropela render)', gc.slice(i - 40, i).includes("phase === 'idle'"))
-check('copy avisa que o compositor esta pronto', bloco.includes('ready for episode 2'))
+check('compositor abre só em idle', gc.includes("if (editorNovo && phase === 'idle')"))
 
 // ── as fontes antigas nao foram perdidas ─────────────────────────────────
 for (const f of ['done_screen', 'history_milestone', 'history_video_card', 'library_video_card', 'studio_milestone', 'render_pill', 'done_footer', 'generate_recent_video']) {

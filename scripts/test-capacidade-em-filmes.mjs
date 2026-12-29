@@ -83,51 +83,8 @@ for (const t of ['starter', 'basic', 'pro']) {
 // ---------------------------------------------------------------------------
 // 3. A CAIXA DO STUDIO (planUnlockLine) — FILME PRIMEIRO
 // ---------------------------------------------------------------------------
-const iUnlock = gen.indexOf("function planUnlockLine(tier: 'starter' | 'basic' | 'pro'): string {")
-check('gen.1 planUnlockLine existe', iUnlock > 0)
-const unlock = iUnlock > 0 ? gen.slice(iUnlock, iUnlock + 2600) : ''
-
-check('gen.2 usa videosPerMonth', /const aiVideos = videosPerMonth\(tier, 'cinematic_ai', regraDaCompra\)/.test(unlock))
-check('gen.3 monta a linha pelo helper compartilhado',
-  /formatPlanFilmCapacity\(aiVideos, 'AI film', credits\)/.test(unlock))
-check('gen.4 o template CREDIT-FIRST morreu',
-  !/up to \$\{aiVideos\} AI-generated video/.test(gen),
-  'a redacao antiga ("N credits / month · up to M AI-generated videos") voltou')
-check('gen.5 nenhum ramo devolve credito-primeiro',
-  !/return `\$\{credits\} credits \/ month\$\{videosPart\}`/.test(gen))
-check('gen.6 sobra uma saida honesta quando o plano nao paga 1 filme',
-  /:\s*`\$\{credits\} credits \/ month`/.test(unlock),
-  'com 0 filmes a linha nao pode dizer "0 AI films"')
-
-check('gen.7 ramo intro deriva do proprio grant do 1o mes',
-  /const introVideos = videosForCredits\(INTRO_CREDITS\[tier\], 'cinematic_ai'\)/.test(unlock),
-  'usar TIER_CREDITS aqui promete no 1o mes filmes que o 1o mes nao paga')
-check('gen.8 ramo intro ainda nomeia os creditos do 1o mes',
-  /\$\{INTRO_CREDITS\[tier\]\} credits/.test(unlock))
-const iIntroVideos = unlock.indexOf('const introVideos')
-const iCapacity = unlock.indexOf('const capacity')
-check('gen.9 a capacidade da renovacao e calculada antes do ramo intro',
-  iCapacity > 0 && iIntroVideos > iCapacity)
-
-// ---------------------------------------------------------------------------
-// 4. OS EVENTOS DA CAIXA CARREGAM A VERSAO — senao nada disto e mensuravel
-// ---------------------------------------------------------------------------
-check('gen.10 importa o contrato de medicao',
-  /import \{\s*formatPlanFilmCapacity,\s*planFilmLanguageMetadata,\s*\} from '@\/lib\/growth\/planFilmLanguage'/s.test(gen))
-const eventos = [
-  ['upgrade_modal_opened', "trackEvent('upgrade_modal_opened'"],
-  ['limit_purchase_fit_viewed', "trackEvent('limit_purchase_fit_viewed'"],
-  ['limit_purchase_fit_clicked', "trackEvent('limit_purchase_fit_clicked'"],
-]
-for (const [nome, evento] of eventos) {
-  const i = gen.indexOf(evento)
-  check('gen.11.' + nome + ' existe', i > 0)
-  const bloco = i > 0 ? gen.slice(i, i + 1200) : ''
-  const fim = bloco.indexOf('})')
-  check('gen.12.' + nome + ' carrega planFilmLanguageMetadata()',
-    fim > 0 && bloco.slice(0, fim).includes('...planFilmLanguageMetadata()'),
-    'sem a versao no evento, "viu em linguagem de filme" e indistinguivel de "viu a antiga"')
-}
+check('o editor não anuncia mais planos', !/planUnlockLine|<UpgradeModal|trackEvent\('limit_purchase_fit_(viewed|clicked)/.test(gen))
+check('encaminha aos planos com o custo medido', gen.includes("withIntentCampaign('/pricing')") && gen.includes('required_credits: selectedCost'))
 
 // ---------------------------------------------------------------------------
 // 5. A LISTA DA ABA DE USO (/account) — FILME PRIMEIRO
@@ -168,9 +125,7 @@ check('acc.12 evento nao leva saldo nem identidade',
 check('trava.1 lib/compose.ts intacto no repo', fs.existsSync(path.join(ROOT, 'lib/compose.ts')))
 check('trava.2 o helper de copy nao importa nada de geracao',
   !/from '@\/lib\/(compose|hollywood|cinematic|broll)/.test(lang))
-check('trava.3 planUnlockLine nao escreve preco novo',
-  /formatCheckoutMoney\(currency, getTierPrice\(tier, currency, region\)\)/.test(unlock),
-  'o preco continua vindo da mesma tabela que a Stripe bilha')
+check('sem preço de renovação fixo no formulário', !/planUnlockLine|PLAN_LIST\.map/.test(gen))
 check('trava.4 planCapacityLine e puro (sem fetch, sem estado)',
   !/planCapacityLine[\s\S]{0,400}(fetch\(|useState\(|useEffect\()/.test(acc))
 

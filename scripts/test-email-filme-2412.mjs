@@ -19,7 +19,7 @@ const carrega = (src, deps = {}) => {
 }
 const APP = 'https://site.test', ID = '33333332-3333-4333-8333-333333333332', QUADRO = 'https://bucket.test/q.jpg', MP4 = 'https://bucket.test/f.mp4'
 /** O e-mail de hoje da rota de entrega, como estava antes desta peça. */
-const HOJE = '8540fc410d16e0444868715faba1479eb062cd81ec308e1664a35e8e3d9dd795'
+const HOJE = 'f98ece92077bf8a3fed93899caf6fd17e659f12d11dab48342144ceeb38d460f' // 45 · sem a recompensa por avaliação
 function modelo(rota) {
   const ini = '            const html = `', i = rota.indexOf(ini)
   assert.ok(i > 0)
@@ -92,6 +92,7 @@ async function confere(a) {
   }
 
   // A rota de entrega: o e-mail de hoje intacto, os mesmos blocos no novo, e o id do envio guardado.
+  assert.doesNotMatch(modelo(a.rota), /\+25 credits|theresanaiforthat/i)
   assert.equal(createHash('sha256').update(modelo(semCreditoVitrine2612(a.rota, 'app/api/compose/status/[renderId]/route.ts'))).digest('hex'), HOJE) // KINEO-CREDITO-VITRINE-2612 — o presente por opinião pela regra da conta; a carta que sai é provada em test-credito-vitrine-2612
   assert.match(a.rota, /const novo2412 = emailFilme2412Ligado\(user\.email\) \? emailFilme2412\(\{[\s\S]{0,420}frameUrl: finalThumbUrl[\s\S]{0,120}depois: depoisDoBotaoDeHoje\(html, filmeBotao\.secondaryHtml\)/)
   assert.match(a.rota, /from: FROM_EMAIL,\n\s+to: \[user\.email\],\n\s+\.\.\.\(novo2412 \?\? \{ subject: '⚡ Your Short is ready to download!', html \}\),\n/)

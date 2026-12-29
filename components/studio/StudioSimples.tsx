@@ -139,6 +139,7 @@ const PRODUTOS: ReadonlyArray<{ rotulo: string; href: string | null; img: string
 // o estado e os handlers DESTE componente, sem cópia. Gerar, recusas, eventos e o pedido continuam só aqui (gerar()).
 export interface CaixaNaMoldura {
   avisoDeVolta?: string
+  recuperar?: ReactNode
   motor: string; texto: string; escrever: (v: string) => void; caixa: RefObject<HTMLTextAreaElement>; aviso: string | null; limiteMax: number
   duracao: number; opcoesDuracao: readonly number[]; setDuracao: (d: number) => void; formato: string; formatos: readonly string[]; setFormato: (f: string) => void
   lingua: string; setLingua: (l: string) => void; palavraPorPalavra: boolean; setPalavraPorPalavra: (v: boolean) => void; maisOpcoes: string; temFilmeGratis: boolean; gerar: () => void
@@ -441,7 +442,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && draftId && draftId === restoredDraft.current) return
     // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa tinha na caixa, com os ajustes dela. Texto vindo da home ou de Cartoons entra sozinho.
-    const daAba = !(entry.naCriacao && ideiaInicial) && !libraryReturn && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
+    const daAba = !(entry.naCriacao?.aviso && ideiaInicial) && !libraryReturn && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
       ? ideiaDaAba(actor, ideiaInicial, draftId) : null
     const comAjustes = daAba?.tela === 'film' && validEditorFilmDraft(daAba.ajustes as GuestFilmDraft) && (daAba.ajustes as GuestFilmDraft).text === daAba.texto ? daAba.ajustes as GuestFilmDraft : null
     if (daAba) { homeIdeaActor.current = actor; restoredDraft.current = daAba.retomada }
@@ -897,7 +898,15 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent('create_engine_chosen', { engine: k, from: motor })
     }
 
-    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, avisoDeVolta: deOutraConta ? '' : avisoDeVolta, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
+    const alvo = entry?.naCriacao?.sugerida
+    const ajuste = avisoDeVolta && alvo && alvo > 0 && opcoesDuracao.includes(alvo) && alvo !== duracao ? (
+      <button type="button" className="fa-mais-ideias" onClick={() => {
+        touched.current = true; setDuracao(alvo); setAvisoDeVolta('')
+        void trackEvent('refusal_notice_action_clicked', { suggested_duration: alvo })
+      }}>{naLinguaDaTela('Use {n} seconds').replace('{n}', String(alvo))}</button>
+    ) : null
+    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, avisoDeVolta: deOutraConta ? '' : avisoDeVolta,
+      recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       ...(origem && !deOutraConta ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : proximo ? proximo.filme : null } : {}),

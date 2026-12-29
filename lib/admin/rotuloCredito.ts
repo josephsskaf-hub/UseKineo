@@ -22,7 +22,7 @@ export const ROTULO_VIU_OFERTA_CREDITO = '👀 viu oferta de créditos'
 /** Modal de compra/recarga de fato ABERTO. */
 export const EVENTOS_MODAL_CREDITO_ABERTO: readonly string[] = Object.freeze(['upgrade_modal_opened'])
 /** Chip/botão de créditos TOCADO sem abrir modal (vai para /pricing). */
-export const EVENTOS_OFERTA_CREDITO_TOCADA: readonly string[] = Object.freeze(['topup_eligibility_handoff_clicked'])
+export const EVENTOS_OFERTA_CREDITO_TOCADA: readonly string[] = Object.freeze(['topup_eligibility_handoff_clicked', 'film_credit_plans_opened', 'second_film_plans_opened'])
 /** Só impressão: o chip ou a nota apareceram na tela. */
 export const EVENTOS_OFERTA_CREDITO_VISTA: readonly string[] = Object.freeze(['topup_eligibility_handoff_viewed', 'topup_unavailable_note_shown'])
 

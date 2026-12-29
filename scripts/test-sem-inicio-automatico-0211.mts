@@ -6,23 +6,22 @@
 //
 // Prova, lendo e EXECUTANDO os trechos reais do GenerateClient (nunca uma cópia da regra):
 //   A. restauração sem autostart — o efeito que disparava agora só mede; nenhum caminho do resume chama o render;
-//      card_entry_resume_autostart deixou de ser emitido; card_entry e wall_v1 abrem o cartão "Start my film";
+//      card_entry_resume_autostart deixou de ser emitido; card_entry e wall_v1 devolvem o pedido à caixa do Studio;
 //   B. duração preservada — o rascunho devolve 15/30/35/45/60/90 exatos; o ramo de defaults do fetchCredits
 //      (a causa do 35 → 60) não toca motor/duração quando houve restauração, e sem restauração ainda daria 60;
 //   C. o clique dispara o render — guardas do Generate primeiro, depois a ref; assim que a fase sai de 'idle' (inclusive
 //      'generating') o pedido é consumido: cartão fecha e não reabre, ?resume= sai, rascunho sai e não volta; throw →
 //      idle "Still rendering…" não reabre; F5 depois do filme não reabre; só a recusa explícita (4xx antes de aceitar)
 //      devolve o cartão; saldo não lido não trava o botão; selo do motor honesto (Kling 4.0, Cinematic);
-//   D. os outros caminhos — activation_autostart (trial) IDÊNTICO à origin/main (fora do escopo, decisão de 02/11);
+//   D. os outros caminhos — activation_autostart (trial) idêntico a 176f205b6;
 //      /create?autostart só preenche; Studio só grava o token do 1 clique no clique; /checkout/success sem cards de
 //      tema nem OAuth automático; o painel conta a confirmação.
 // Rodar: npx tsx scripts/test-sem-inicio-automatico-0211.mts   (sem rede, sem custo)
 import fs from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import ts from 'typescript'
 import {
   CARD_ENTRY_RESUME_CONFIRMED_EVENT,
-  START_MY_FILM_CTA,
   defaultsDoPlanoPodemMexer,
   despachoAceito,
   estadoDoPedidoRestaurado,
@@ -100,7 +99,8 @@ console.log('== A. restauração sem autostart ==')
     estadoDoPedidoRestaurado({ restaurado: true, confirmado: false, temTexto: true, processando: false, credits: null, outOfCredits: false }) === 'aguardando_saldo' &&
     estadoDoPedidoRestaurado({ restaurado: true, confirmado: false, temTexto: true, processando: false, credits: 5, outOfCredits: true }) === 'sem_saldo' &&
     estadoDoPedidoRestaurado({ restaurado: true, confirmado: true, temTexto: true, processando: false, credits: 165, outOfCredits: false }) === 'nenhum')
-  checa('A11 o cartão mostra motor · duração · custo e o botão "Start my film"', GC.includes('data-testid="start-my-film-card"') && GC.includes('{pedidoResumo}') && GC.includes('START_MY_FILM_CTA') && START_MY_FILM_CTA === 'Start my film')
+  checa('A11 o pedido pago volta à caixa e não ao cartão antigo',
+    !GC.includes('data-testid="start-my-film-card"') && GC.includes('retomadaPaga: true') && GC.includes("irParaACaixa('/create/film?checkout_return=' + id)"))
   checa('A12 resumo do pedido = "Seedance 1.5 · 35 s · 15 credits"', resumoDoPedido({ mode: 'cinematic_ai', engine: 'seedance', duration: 35, cost: custoSeedance(35) }) === `Seedance 1.5 · 35 s · ${custoSeedance(35)} credits`)
   checa('A13 Kineo 1 grátis = "Kineo 1 · 35 s · Free"; Kling 3 nomeado', resumoDoPedido({ mode: 'fast', engine: 'seedance', duration: 35, cost: 0 }) === 'Kineo 1 · 35 s · Free' && motorDoPedido('cinematic_ai', 'hollywood', false) === 'Kling 3')
 }
@@ -279,28 +279,40 @@ console.log('== C. o clique dispara o render ==')
     !recusaExplicitaAntesDeAceitar({ phase: 'idle', sinal: { reason: 'x_not_ok', httpStatus: 402, at: 10 }, cliqueAt: 5, aceito: false }))
 
   // ── C19-C26: rascunho, cartão, selo.
-  const salva = trecho(GC, '  useEffect(() => {\n    try {\n      const clean = prompt.trim()\n      if (!clean || voltaDoPagamento) return\n      if (resumeConsumidoRef', '  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, restoredPreview, filmLook, publicLookEntry, aspectRequested, language, hdNoRascunho])')
+  const salva = trecho(GC, '  useEffect(() => {\n    try {\n      const clean = prompt.trim()\n      if (!clean || voltaDoPagamento || porta === \'editar\') return\n      if (resumeConsumidoRef', '  }, [prompt, quality, duration, mode, aiEngine, voiceMode, scriptMode, restoredPreview, filmLook, publicLookEntry, aspectRequested, language, hdNoRascunho])')
   const corpoSalva = salva.slice(salva.indexOf('{') + 1)
-  const regravou = (consumido: string | null, texto: string, voltaDoPagamento = false) => {
+  const regravou = (consumido: string | null, texto: string, voltaDoPagamento = false, porta = 'pedido') => {
     const set: string[] = []
     roda(corpoSalva.replace(/\}\s*$/, ''), {
-      voltaDoPagamento, filmDraftFields: () => ({}), voiceMode: undefined, scriptMode: undefined, resumedStyle: () => undefined,
+      porta, voltaDoPagamento, filmDraftFields: () => ({}), voiceMode: undefined, scriptMode: undefined, resumedStyle: () => undefined,
       prompt: texto, resumeConsumidoRef: { current: consumido }, sessionStorage: { setItem: (k: string) => set.push(k) }, CARD_ENTRY_DRAFT_KEY: 'kineo_studio_draft_v1',
       serializeCardEntryDraft, quality: 'cinematic_ai', duration: 35, mode: 'cinematic_ai', aiEngine: 'seedance',
     })
     return set.length > 0
   }
-  checa('C19 o texto que já virou filme não volta para o rascunho; texto novo volta', !regravou(PROMPT, PROMPT) && regravou(PROMPT, 'Outra ideia') && regravou(null, PROMPT) && !regravou(null, PROMPT, true))
-  const cartao = trecho(GC, '      {pedidoParaConfirmar && (', '      )}\n')
-  checa('C20 o botão "Start my film" nunca fica desabilitado (saldo não lido: a guarda e o servidor decidem)', !/disabled=/.test(cartao) && cartao.includes('onClick={() => confirmarPedidoRestaurado()}') && START_MY_FILM_CTA === 'Start my film')
-  checa('C21 a cópia não promete edição e mostra motor · duração · custo', !/change the|text below|\bedit\b/i.test(cartao) && cartao.includes('{pedidoResumo}'))
-  const copia = cartao.slice(cartao.indexOf("{wallV1PackSyncing\n"))
-  checa('C22 pacote caindo: a cópia mostra só "Adding your credits…" (vence o "Your balance does not cover…")', copia.length > 0 && copia.indexOf("'Adding your credits…'") < copia.indexOf('Your balance does not cover'))
-  checa('C23 confirmarPedidoRestaurado só é chamado pelo onClick do cartão', (semComentarios(GC).match(/confirmarPedidoRestaurado\(\)/g) ?? []).length === 2)
+  checa('C19 o texto que já virou filme não volta para o rascunho; texto novo volta', !regravou(PROMPT, PROMPT) && regravou(PROMPT, 'Outra ideia') && regravou(null, PROMPT) && !regravou(null, PROMPT, true) && !regravou(null, PROMPT, false, 'editar'))
+  const editor = rd('components/studio/StudioSimples.tsx')
+  const confirmar = trecho(editor, '    if (actor && retornoPago.current === actor) {', '    const destino = pedidoComOrigem(')
+  checa('C20 só a conta que recebeu o pedido confirma', editor.includes('if (libraryReturn?.retomadaPaga && checkoutId && actor) retornoPago.current = actor'))
+  const retornoPago = { current: 'cliente' as string | null }
+  const envios: Array<[string, Record<string, unknown>]> = []
+  const enviar = (actor: string) => roda(confirmar, {
+    retornoPago, actor, CARD_ENTRY_RESUME_CONFIRMED_EVENT, SEM_INICIO_AUTOMATICO_VERSION: 'x',
+    motor: 'seedance', duracao: 35, saldoAgora: 165, preco: custoSeedance(35),
+    trackEvent: (name: string, props: Record<string, unknown>) => envios.push([name, props]),
+  })
+  enviar('outra')
+  checa('C21 outra conta não confirma nem consome o pedido', !envios.length && retornoPago.current === 'cliente')
+  enviar('cliente')
+  enviar('cliente')
+  const [nome, dados] = envios[0] ?? []
+  checa('C22 uma confirmação com o motor, duração e custo do envio', envios.length === 1 && nome === CARD_ENTRY_RESUME_CONFIRMED_EVENT &&
+    dados.engine === 'seedance' && dados.duration === 35 && dados.cost === custoSeedance(35) && dados.stage === 'studio_submit')
+  checa('C23 o cartão antigo não é acionável', !GC.includes('onClick={() => confirmarPedidoRestaurado()}'))
   checa('C24 selo honesto: Kling 4.0 com o Kling 4 pago no ar, Kling 3 sem; mesma condição do despacho',
     motorDoPedido('cinematic_ai', 'hollywood', true) === 'Kling 4.0' && motorDoPedido('cinematic_ai', 'hollywood', false) === 'Kling 3' &&
     resumoDoPedido({ mode: 'cinematic_ai', engine: 'hollywood', duration: 60, cost: 0, kling4PaidLive: true }) === 'Kling 4.0 · 60 s · Free' &&
-    GC.includes('kling4PaidLive: kling4DispatchAvailability?.paidLive === true'))
+    GC.includes('kling4PaidLive: kling4DispatchAvailability == null ? null : kling4DispatchAvailability.paidLive === true'))
   checa("C25 modo legado 'cinematic' tem nome (\"Cinematic\", como o seletor), nunca some do resumo", motorDoPedido('cinematic', 'seedance') === 'Cinematic' && resumoDoPedido({ mode: 'cinematic', engine: null, duration: 35, cost: 8 }) === 'Cinematic · 35 s · 8 credits')
   checa('C26 despachoAceito: generating/idle/options/failed = não; fal_polling/avatar_polling/clips_ready/composing/done = sim',
     ['generating', 'idle', 'options', 'failed', 'scripting', 'analyzing'].every((p) => !despachoAceito(p)) && ['fal_polling', 'avatar_polling', 'clips_ready', 'composing', 'done'].every((p) => despachoAceito(p)) && CARD_ENTRY_RESUME_CONFIRMED_EVENT === 'card_entry_resume_confirmed')
@@ -310,15 +322,14 @@ console.log('== C. o clique dispara o render ==')
 console.log('== D. os outros caminhos ==')
 {
   // O único desvio permitido no activation_autostart é bloquear o disparo no retorno do checkout.
-  let base = ''
-  try { base = lf(execFileSync('git', ['show', 'origin/main:app/(dashboard)/generate/GenerateClient.tsx'], { encoding: 'utf8', maxBuffer: 64 << 20 })) } catch { base = '' }
+  // SHA256 dos dois trechos de 176f205b6 em UTF-8 LF, inclusive a guarda do pagamento. Independe do histórico no CI.
+  const hash = (s: string) => createHash('sha256').update(s).digest('hex')
   const ini = '  // A prompt in the URL is normally just a prefill. Auto-start is reserved for'
   const fim = '  // Push #087 — Force Fast Mode for non-Pro users.'
-  const antes = trecho(base, ini, fim), guarda = 'if (activationAutostartDecisionRef.current) return'
-  checa('D1 o retorno de pagamento bloqueia o autostart e os demais casos ficam como na origem',
-    antes.includes(guarda) && trecho(GC, ini, fim) === antes.replace(guarda, 'if (activationAutostartDecisionRef.current || voltaDoPagamento) return'))
+  checa('D1 decisão de ativação idêntica a 176f205b6', hash(trecho(GC, ini, fim)) === 'a1f28796a2497aeeae5264f8f9dc0d37636c83c2e6d940b8119723ed7fa78778')
   const disparo = '  // Explicit public create intent and the onboarding CTA both promise a'
-  checa('D2 o despacho pós-análise do activation_autostart idêntico à origin/main', base.length > 0 && trecho(GC, disparo, '\n  }, [\n') === trecho(base, disparo, '\n  }, [\n'))
+  checa('D2 despacho pós-análise idêntico a 176f205b6', hash(trecho(GC, disparo, '\n  }, [\n')) === '0a477bf1b1db3dc770bb1fbdafca8747d5cb0aa9adb0b68a23b9ecc6066a2c7a')
+  checa('D2b primeiro filme e temporizador idênticos a 176f205b6', hash(trecho(GC, '  const estadoDoComeco = {', '  const localization = filmPlanTranslation')) === 'f1bd488ecd677b80a4637df0ec5d9b28df3c2241c8e8caa55da9cf05dd266be7')
   checa('D3 nenhum resto do portão do trial (held_for_click / confirmarPrimeiroFilme)', !/activation_autostart_held_for_click|confirmarPrimeiroFilme|activationAguardandoClique/.test(GC))
 
   // D4 /create?autostart=true não gera mais.
@@ -330,7 +341,7 @@ console.log('== D. os outros caminhos ==')
   const SC = rd('app/(dashboard)/studio/StudioClient.tsx')
   const gerar = trecho(SC, '  const generate = () => {', "sessionStorage.setItem('kineo:studio:go:v1'")
   checa('D5 Studio grava kineo:studio:go:v1 só no clique (dentro de generate) e em nenhum outro ponto', (SC.match(/setItem\('kineo:studio:go:v1'/g) ?? []).length === 1 && gerar.length > 0)
-  const umClique = trecho(GC, "    if (searchParams?.get('studio') !== '1' && !confirmouNaRevisao) return", '  }, [phase, mode, aiEngine, duration])')
+  const umClique = trecho(GC, "    if (porta !== 'pedido' && !confirmouNaRevisao) return", '  }, [phase, mode, aiEngine, duration])')
   checa('D6 o 1 clique do Studio exige o token do clique com até 120 s', umClique.includes("sessionStorage.getItem('kineo:studio:go:v1')") && umClique.includes('Date.now() - (tok.t as number) <= 120_000') && umClique.includes('if (!tokenValido && !confirmouNaRevisao)'))
 
   // D7-D9 /checkout/success: sem cards de tema e sem OAuth automático; os links create_intent moram atrás do interruptor.

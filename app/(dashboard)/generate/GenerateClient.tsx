@@ -66,6 +66,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 // KINEO-STUDIO-CORTINA-2026-08-17 — tela de espera vestida com o kit.
 import { createClient } from '@/lib/supabase/client'
 import StickyGenerateBar from '@/components/StickyGenerateBar'
+import { comNumeros, useFluxoCopy } from '@/components/fluxoA/useFluxoCopy'
 import NextActionCard from '@/components/NextActionCard'
 import RegionalFirstPack from '@/components/RegionalFirstPack'
 import RegionPassOffer from '@/components/RegionPassOffer' // KINEO-SAIDA-REGIAO-2026-10-07 (b)
@@ -244,6 +245,11 @@ import {
 import {
   decideTrialRepeatBeforeCheckout,
 } from '@/lib/growth/trialRepeatBeforeCheckout'
+import {
+  activationRenderEngineIsReady,
+  resolveActivationRender,
+  type ActivationRenderEngine,
+} from '@/lib/growth/trialActivationIntent'
 // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b) — a régua única da entrada: Kineo 1 na tela, motor da URL, duração que o
 // saldo paga, e o "roteiro cabe no filme curto". Tudo só age com a entrada nova ligada para a conta (flag seedance15).
 import { kineo1NaTela, motorDaUrl, duracaoDeEntrada, roteiroCabeNoFilmeCurto, pedidoDeKineo1, duracaoDaUrlNaEntrada } from '@/lib/growth/entradaSeedance15'
@@ -266,6 +272,8 @@ import { diretorCharLimit, CINEMATIC_DISPATCH_MAX_CHARS } from '@/lib/diretor/su
 import { peekFirstWinHandshake, clearFirstWinHandshake } from '@/lib/firstWinHandshake'
 import {
   readCreationHandoff,
+  resolveActivationCreationContract,
+  type ActivationCreationContract,
 } from '@/lib/creationHandoff'
 import {
   CURRENCY_DISPLAY,
@@ -432,6 +440,7 @@ import {
   type OnboardingGoalId,
 } from '@/lib/growth/onboardingGoals'
 import { FreeTierCopy, useFreeTierOffer } from '@/components/FreeTierOfferProvider'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — AvatarPaywallModal import removed.
 // That modal only sold the retired avatar_credits packs (?pack=avatar*). Avatar
 // videos now cost 120 universal credits; the avatar 402 already routes to the
@@ -1328,6 +1337,7 @@ export default function GenerateClient({
   // previously submitted `topic` while this screen read only `prompt`, so the
   // visitor's exact idea disappeared at the highest-intent first step.
   const porta = portaDoFilme(searchParams)
+  const frase45 = useFluxoCopy()
   const avancado = porta === 'avancado'
   const editorNovo = !avancado && Boolean(initialUserId)
   const initialPrompt = searchParams.get('prompt') || searchParams.get('topic') || searchParams.get('ideia') || initialViralPrompt
@@ -1382,6 +1392,54 @@ export default function GenerateClient({
   const nextDoorShownRef = useRef<string | null>(null)
   const onboardingGenerationDispatchedRef = useRef(false)
   const onboardingGoalRef = useRef<OnboardingGoalId | null>(null)
+  const [, setShowNicheOnboarding] = useState(false)
+  const onboardingAutoGenerateRef = useRef(false)
+  const activationAutostartDecisionRef = useRef(Boolean(searchParams?.get('utm_source') === 'checkout_success' || searchParams?.get('session_id') || searchParams?.get('resume') || searchParams?.get('advanced') === '1'))
+  const activationAutoGenerateRef = useRef(false)
+  const activationAutostartSawProcessingRef = useRef(false)
+  const activationAutostartPromptRef = useRef<string | null>(null)
+  const activationCreationContractRef = useRef<ActivationCreationContract | null>(null)
+  const activationAutostartContextRef = useRef<Record<string, unknown> | null>(null)
+  const activationAutostartEngineRef = useRef<ActivationRenderEngine | null>(null)
+  // KINEO-FIRST-PAID-MINUTE-2026-08-11 — o autostart nasceu para ATIVAÇÃO DE
+  // FREE, e por isso as três guardas abaixo pulam qualquer conta paga. Depois
+  // disso a página /checkout/success passou a mandar o comprador para
+  // `/generate?create_intent=fast&...&utm_source=checkout_success&utm_medium=first_win`
+  // com o selo literal "starts automatically" — para uma conta que, por
+  // definição, acabou de virar paga. Resultado: a promessa era falsa para 100%
+  // dos pagantes e o "primeiro minuto pago" nunca existiu.
+  //
+  // Este ref marca APENAS a chegada vinda do checkout. Ele é lido pelas guardas
+  // 2 e 3, que rodam depois e cujos arrays de dependência não incluem
+  // `searchParams` (ler a URL lá seria valor obsoleto, não segurança).
+  //
+  // O que este ref NÃO relaxa — de propósito:
+  //  · `already_consumed` / `active_render_restored` / `generation_in_progress`
+  //  · `watermark_unlock_active`
+  //  · entitlement ainda desconhecido ('loading' | 'unavailable')
+  //  · o motor continua forçado em Fast (`setMode`/`setQuality` mais abaixo),
+  //    que é exatamente a trava que o Push #447 pediu ao remover o
+  //    auto-generate do Viral Now por queimar 30 créditos de AI Gen.
+  //
+  // Forjar as UTMs na URL não dá privilégio nenhum: a única guarda afrouxada é
+  // a de conta paga, e quem é free já passa por ela. Um pagante que forje
+  // dispara uma geração Fast nos próprios créditos, com o mesmo débito de
+  // ledger de um clique manual.
+  const activationAutostartFirstWinRef = useRef(false)
+  const activationAutostartWaitLoggedRef = useRef(false)
+  const activationAutostartWaitStartedRef = useRef<number | null>(null)
+  // sprint-assinaturas #2 (02/09) — veredito do servidor antes de RE-despachar
+  // um `dispatched:*` de conta gratis. 'pending' = sonda ainda nao respondeu.
+  const activationRecoveryServerVerdictRef = useRef<'pending' | 'idle' | 'busy' | 'unknown'>('pending')
+  const activationRecoveryProbeStartedRef = useRef(false)
+  // sprint-assinaturas #8 (02/09) — quantas vezes a sonda disse 'none' CEDO
+  // DEMAIS (antes do claim do 1o despacho assentar) e foi refeita.
+  const activationRecoverySettleProbesRef = useRef(0)
+  const activationRecoverySettleLoggedRef = useRef(false)
+  // Existe só para forçar a reentrada do effect enquanto ele espera o webhook
+  // (defeito D13). Nenhuma outra parte da tela lê este valor.
+  const [activationAutostartWaitTick, setActivationAutostartWaitTick] = useState(0)
+  const [activationAutostartArmed, setActivationAutostartArmed] = useState(false)
   useEffect(() => {
     try {
       onboardingGenerationDispatchedRef.current =
@@ -1888,7 +1946,6 @@ export default function GenerateClient({
   // Drives the resume card on Step 1 and the cross-session duplicate-render
   // guard in handleGenerate. The tick re-renders the "elapsed" label.
   const [serverActiveRender, setServerActiveRender] = useState<ServerActiveRenderProbe | null>(null)
-  const inicioAcompanhado = useRef<number | null>(null)
   const serverActiveRenderRef = useRef<ServerActiveRenderProbe | null>(null)
   // KINEO-GATE-SERVER-IDLE-2026-08-16 — `refreshServerActiveRender()` devolve
   // `null` para DUAS coisas OPOSTAS: "o servidor respondeu e nao ha render
@@ -2025,7 +2082,6 @@ export default function GenerateClient({
         const raw = localStorage.getItem(key)
         if (raw && qualityFailureOwnsSnapshot(failure, JSON.parse(raw))) localStorage.removeItem(key)
       } catch { /* preserve uncertain or unreadable snapshots */ }
-      inicioAcompanhado.current = null
       serverActiveRenderRef.current = null
       try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* read-only balance refresh is best effort */ }
     }
@@ -2595,6 +2651,7 @@ export default function GenerateClient({
   // any Generate/Analyze/Generate-Similar CTA while credits <= 0. Routes
   // through /api/stripe/checkout?tier=basic (GET redirect to Stripe).
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const aoAbrirPlanos = useRef<() => void>(() => {})
   const siteNovoActive = useSiteNovoActive()
   const episodeActor = useAccountActor()
   const sameFilmImpression = useRef<SameFilmImpression | null>(null)
@@ -2986,7 +3043,6 @@ export default function GenerateClient({
     // KINEO-RESUME-RENDER-2026-08-04 — this render just settled in THIS tab;
     // a stale 'rendering' probe must not block the next generation or show a
     // resume card for a job whose result is already on screen.
-    inicioAcompanhado.current = null
     serverActiveRenderRef.current = null
     setServerActiveRender(null)
   }, [phase])
@@ -2995,9 +3051,13 @@ export default function GenerateClient({
   // user's latest render on arrival. Fire-and-forget: the localStorage restore
   // effect below stays the fast-path; this probe only feeds the resume card
   // (and the duplicate guard) when that path has nothing to restore.
+  const [filmeFalhou, setFilmeFalhou] = useState(false)
+  const outroPedidoRef = useRef(false)
   const [consultouFilme, setConsultouFilme] = useState(false)
   useEffect(() => {
-    void refreshServerActiveRender().finally(() => setConsultouFilme(true))
+    const limite = setTimeout(() => setConsultouFilme(true), 4000)
+    void refreshServerActiveRender().finally(() => { clearTimeout(limite); setConsultouFilme(true) })
+    return () => clearTimeout(limite)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -3169,6 +3229,17 @@ export default function GenerateClient({
           return
         }
 
+        // Uma montagem já aceita continua no servidor. O retorno pago ou um novo clique não são uma recarga dela.
+        if (storedStage === 'rendering') {
+          if (voltaDoPagamento) return
+          const novo = searchParams?.get('prompt')?.trim()
+          if (porta === 'pedido' && novo && novo !== stored.prompt?.trim()) {
+            try {
+              const clique = JSON.parse(sessionStorage.getItem('kineo:studio:go:v1') ?? 'null')
+              if (clique?.prompt?.trim() === novo && clique.t >= startedAt && Date.now() - clique.t <= 120_000) return
+            } catch { /* sem prova de outro pedido, retoma a montagem */ }
+          }
+        }
         const restoredDuration: Duration = stored.duration === 15 || stored.duration === 60 || stored.duration === 90 ||
           (stored.quality === 'cinematic_ai' && (stored.duration === 30 || stored.duration === 45)) ||
           (stored.quality === 'cinematic_hollywood' && stored.duration === 30) ? stored.duration : 35 // KINEO-PRIMEIRO-VIDEO-2026-09-02 — era 45 · KINEO-SEEDANCE-15S-2026-09-29: o render de 15 s volta como 15
@@ -4260,6 +4331,540 @@ export default function GenerateClient({
     }
   }, [])
 
+  // A prompt in the URL is normally just a prefill. Auto-start is reserved for
+  // the public forms that explicitly submit create_intent=fast. Wait for both
+  // entitlement checks and active-render restoration before consuming it.
+  useEffect(() => {
+    if (activationAutostartDecisionRef.current || voltaDoPagamento) return
+    const contratoPedido = resolveActivationCreationContract(searchParams)
+    if (!contratoPedido.createIntent) return
+    // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (E2b, B1/B5/M8) — motor E duração decididos juntos pela régua
+    // (lib/growth/trialActivationIntent.ts resolveActivationRender). Com a entrada nova: trial OU conta paga cai no
+    // Seedance na duração que o saldo paga (15 s no trial de 10), o roteiro colado longo demais vira teaser em modo IA,
+    // e 'none' (nada cabe, sem Kineo 1) sai por consumeAndSkip. Sem ela, o resolvedor antigo.
+    const pagouAgora =
+      activationAccountStatus === 'paid' || hasPaid || (planTier !== null && planTier !== 'free') || isStarter || isCreator || isStudio
+    const activationDecision = resolveActivationRender({
+      createIntent: contratoPedido.createIntent,
+      trialActive,
+      hasPaid: pagouAgora,
+      credits,
+      requestedDuration: contratoPedido.duration,
+      scriptMode: contratoPedido.scriptMode,
+      seedanceCostAt: custoSeedance,
+      entrada15,
+      shortSeconds: SEEDANCE_SHORT_SECONDS,
+      promptFitsShort: roteiroCabeNoFilmeCurto(contratoPedido.prompt, SEEDANCE_SHORT_SECONDS, language), // KINEO-PONTAS-15S-IDIOMA-2026-09-29: o teto na língua da fala
+      kineo1: kineo1Visible,
+    })
+    const activationContract = activationDecision.engine === 'none'
+      ? contratoPedido
+      : {
+          ...contratoPedido,
+          duration: activationDecision.duration as typeof contratoPedido.duration,
+          scriptMode: activationDecision.scriptMode,
+          structureFirst: activationDecision.scriptMode !== 'verbatim',
+        }
+
+    const explicitPrompt = activationContract.prompt
+    // KINEO-FIRST-PAID-MINUTE-2026-08-11 — o par exato que /checkout/success
+    // escreve no href dos 3 cards (app/checkout/success/page.tsx). Exigir os
+    // DOIS campos evita que um utm_source=checkout_success solto numa campanha
+    // qualquer vire chave de autostart.
+    const looksLikeFirstWinArrival =
+      searchParams.get('utm_source') === 'checkout_success' &&
+      searchParams.get('utm_medium') === 'first_win'
+    // Defeito D8 da 2ª revisão adversarial: este effect pode ESPERAR o webhook
+    // da Stripe (ver o bloco de entitlement mais abaixo) e o TTL do handshake
+    // pode vencer no meio da espera. Reavaliar a autorização a cada run faria o
+    // comprador atravessar sozinho a fronteira pago→grátis e ser gerado como
+    // conta free — exatamente o que a espera existe para impedir. Por isso a
+    // observação é STICKY: vale a primeira vez que a autorização foi vista
+    // válida nesta montagem do componente.
+    if (
+      !activationAutostartFirstWinRef.current &&
+      looksLikeFirstWinArrival &&
+      peekFirstWinHandshake()
+    ) {
+      activationAutostartFirstWinRef.current = true
+    }
+    const isFirstWinFromCheckout = activationAutostartFirstWinRef.current
+    const activationEngine: ActivationRenderEngine | null = activationDecision.engine === 'none' ? null : activationDecision.engine
+    const metadata: Record<string, unknown> = {
+      // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — por que este motor/duração (legacy | seedance_requested | seedance_short |
+      // kineo1_legacy | no_affordable_engine | balance_unknown | not_entitled) e se o roteiro virou teaser.
+      entry_reason: activationDecision.reason,
+      entry_teaser: activationDecision.teaser,
+      requested_duration: contratoPedido.duration,
+      // Entra no payload de TODO evento deste rail (eligible/skipped/dispatched),
+      // que é como o "% de payment_success com vídeo" passa a ser medível sem
+      // criar evento novo.
+      first_win: isFirstWinFromCheckout,
+      variant:
+        activationContract.createIntent === 'trial_best'
+          ? TRIAL_BEST_AUTOSTART_VARIANT
+          : ACTIVATION_AUTOSTART_VARIANT,
+      engine: activationDecision.engine,
+      requested_intent: activationContract.createIntent,
+      trial_best_eligible: activationEngine === 'seedance',
+      prompt_length: explicitPrompt.length,
+      activation_entry:
+        searchParams.get('signup') === '1'
+          ? 'oauth_signup'
+          : searchParams.get('welcome') === '1'
+            ? 'email_signup'
+            : 'direct',
+      source: (searchParams.get('utm_source') ?? 'unknown').slice(0, 64),
+      campaign: (
+        searchParams.get('intent_campaign') ??
+        searchParams.get('utm_campaign') ??
+        'unknown'
+      ).slice(0, 64),
+      script_mode: activationContract.scriptMode,
+      target_duration: activationContract.duration,
+    }
+
+    const consumeAndSkip = (reason: string) => {
+      activationAutostartDecisionRef.current = true
+      // KINEO-FIRST-PAID-MINUTE-2026-08-11 — decisão tomada é decisão tomada:
+      // o handshake e o ref morrem em TODO caminho de saída, nunca só no de
+      // sucesso. Um `true` órfão aqui furaria a guarda de conta paga em
+      // silêncio no próximo rail que armasse este effect.
+      clearFirstWinHandshake()
+      activationAutostartFirstWinRef.current = false
+      activationAutostartEngineRef.current = null
+      try {
+        sessionStorage.setItem(activationAutostartSessionKey(explicitPrompt), `skipped:${reason}`)
+      } catch {}
+      removeCreateIntentFromCurrentUrl()
+      void trackEvent('activation_autostart_skipped', { ...metadata, reason })
+    }
+
+    if (!explicitPrompt) {
+      consumeAndSkip('empty_prompt')
+      return
+    }
+
+    // Resolve restoration first. If this arrival resumed (or raced) a render,
+    // consume the intent immediately instead of letting it fire after that job
+    // happens to finish while entitlement requests are still loading.
+    if (!activeRenderRestoreResolved) return
+    if (resumedRenderRef.current) {
+      consumeAndSkip('active_render_restored')
+      return
+    }
+    if (generationInFlightRef.current || isProcessingPhase(phase)) {
+      consumeAndSkip('generation_in_progress')
+      return
+    }
+
+    // Safety wins over speculative generation while ownership/entitlements are
+    // unresolved.
+    if (creditsLoading || planTier === null) return
+    if (activationAccountStatus === 'loading') return
+
+    // Defeito D8 (2ª revisão) — chegada com a cara do checkout mas SEM
+    // autorização válida: handshake vencido, aba nova aberta pelo menu de
+    // contexto (que não dispara onClick), storage bloqueado, ou link colado por
+    // terceiro. Nunca cair no rail de conta GRÁTIS por omissão — é o caminho
+    // que trataria um comprador como free. Sair aqui deixa rastro no evento.
+    if (looksLikeFirstWinArrival && !isFirstWinFromCheckout) {
+      consumeAndSkip('first_win_handshake_missing')
+      return
+    }
+
+    const paidAccount =
+      activationAccountStatus === 'paid' ||
+      hasPaid ||
+      planTier !== 'free' ||
+      isStarter ||
+      isCreator ||
+      isStudio
+
+    // KINEO-FIRST-PAID-MINUTE-2026-08-11 — corrida com o webhook da Stripe
+    // (defeito D3 da revisão adversarial). A /checkout/success só habilita os
+    // cards depois que o saldo confirma o pagamento, mas o entitlement desta
+    // página é buscado de novo e pode chegar 'free' por alguns instantes.
+    //
+    // ESPERAR, e não pular: um comprador tratado como free cairia no ramo
+    // `isFirstVideo && isFreeTier` de /api/generate-video-fast, que dispara um
+    // hook extra de infraestrutura desenhado para conta grátis. A dependência
+    // do effect inclui activationAccountStatus/hasPaid/planTier, então a
+    // decisão se refaz sozinha quando o entitlement chega. Se nunca chegar,
+    // ninguém gera nada e sobra o fluxo manual — a falha segura.
+    if (isFirstWinFromCheckout && !paidAccount) {
+      // Defeito D13 da 3ª revisão — a espera precisa de TETO. `/checkout/success`
+      // não valida o `session_id`, então uma conta grátis que abra aquela URL
+      // (link, histórico, curiosidade) arma o handshake e chegaria aqui para
+      // esperar um pagamento que não existe: sem `eligible`, sem `skipped`, sem
+      // geração. O rail free, que funciona, morria em silêncio para ela. Mesmo
+      // destino do comprador cujo webhook falhou de vez.
+      //
+      // 15 segundos é folga larga para um webhook que normalmente já rodou
+      // antes do redirect. Passou disso, desiste com rastro e devolve a pessoa
+      // ao botão Generate manual.
+      if (activationAutostartWaitStartedRef.current === null) {
+        activationAutostartWaitStartedRef.current = Date.now()
+      }
+      if (Date.now() - activationAutostartWaitStartedRef.current > 15_000) {
+        consumeAndSkip('entitlement_not_paid_timeout')
+        return
+      }
+      // Sem este evento o comprador travado num webhook lento fica INVISÍVEL:
+      // não emite `eligible` nem `skipped`, e o denominador do "primeiro minuto
+      // pago" perde justamente os casos que interessam. Uma vez por montagem.
+      if (!activationAutostartWaitLoggedRef.current) {
+        activationAutostartWaitLoggedRef.current = true
+        void trackEvent('activation_autostart_waiting', {
+          ...metadata,
+          reason: 'entitlement_not_paid_yet',
+        })
+      }
+      // O effect só reavalia quando uma dependência muda. Se o entitlement
+      // nunca chegar, nada mudaria e o teto acima jamais seria lido — por isso
+      // este tick agenda a própria reentrada.
+      const waitTick = setTimeout(() => {
+        setActivationAutostartWaitTick((v) => v + 1)
+      }, 3_000)
+      return () => clearTimeout(waitTick)
+    }
+
+    const storageKey = activationAutostartSessionKey(explicitPrompt)
+    let consumedState: string | null = null
+    try { consumedState = sessionStorage.getItem(storageKey) } catch {}
+
+    // PUSH #64 — the Fast endpoint does real work before the durable Compose
+    // checkpoint exists. If somebody refreshes, closes the tab or navigates
+    // away during that window, the old flow permanently consumed create_intent
+    // and their next visit showed only a prefilled prompt. Recover that exact
+    // first-video intent once, but only after confirming the account still has
+    // zero videos. A second interrupted recovery falls back to the manual flow.
+    if (consumedState !== null && recentVideos === null) return
+    //
+    // KINEO-FIRST-PAID-MINUTE-2026-08-11 (defeito D1 da revisão adversarial) —
+    // `!paidAccount` no ramo `dispatched:*`. A linha em `videos` só nasce no
+    // checkpoint do Compose, ou seja ~1 minuto DEPOIS do dispatch; nessa janela
+    // `recentVideos` ainda é `[]`. Um F5 aí — o momento de maior ansiedade de
+    // quem acabou de pagar — reentrava com `dispatched:*` + zero vídeos e,
+    // agora que conta paga não é mais pulada, re-armaria: dois generate-fast,
+    // dois compose, dois créditos do cliente. Antes desta sprint a guarda
+    // `paid_account` matava esse caminho por acidente; aqui ele é fechado de
+    // propósito. Recuperar uma geração já despachada de conta paga é decisão do
+    // botão manual, nunca do código — o custo do falso positivo é dinheiro
+    // alheio. O estado 'eligible' (armou e o browser saiu ANTES do dispatch)
+    // continua recuperável: lá nada foi gasto.
+    const recoveryEligible =
+      recentVideos?.length === 0 &&
+      (consumedState === 'eligible' ||
+        (consumedState?.startsWith('dispatched:') === true && !paidAccount))
+
+    if (consumedState !== null && !recoveryEligible) {
+      consumeAndSkip('already_consumed')
+      return
+    }
+
+    // sprint-assinaturas #2 (02/09) — o ramo `dispatched:*` de conta GRATIS
+    // re-despachava SEM perguntar ao servidor se o 1o despacho ainda vivia.
+    // Medido (externos, 14d): 12 recovery_dispatched, 9 deles entre 15s e 50s
+    // depois do 1o dispatch — e um cinematic (Seedance) ja esta DEBITADO e
+    // aceito na fal nesse instante (claim settled). Caso 489a2c31 (01/09
+    // 16:10): F5 aos 4s, recovery aos 22s, servidor recusou com held=19 (o
+    // trial inteiro preso no 1o render), tela 'failed' + UpgradeModal
+    // 'trial_spent' aos 4 min de vida — e o 1o filme, com todas as cenas
+    // prontas, nunca foi composto (ver #1). A guarda de conta paga (D1) ja
+    // fechava isto para quem pagou; para o trial o "custo do falso positivo"
+    // era o proprio trial, ou seja, a moeda de ativacao.
+    // Regra: recovery de `dispatched:*` so com a sonda /api/compose/active
+    // dizendo 'none'. 'rendering' (resumavel ou nao — o cinematic em
+    // fal_polling e o caso real e NAO tem render id) e 'completed' pulam; o
+    // card azul existente ja mostra "Running at the engine" / "Your video is
+    // ready" sozinho. Sonda sem resposta (401/500/rede) = fail-closed: pular
+    // custa um clique manual, re-despachar custa o trial. `eligible` (nada
+    // gasto) continua recuperando sem sonda, como antes.
+    const dispatchedRecovery = recoveryEligible && consumedState !== 'eligible'
+    if (dispatchedRecovery) {
+      const verdict = activationRecoveryServerVerdictRef.current
+      if (verdict === 'pending') {
+        if (!activationRecoveryProbeStartedRef.current) {
+          activationRecoveryProbeStartedRef.current = true
+          void refreshServerActiveRender().then((probe) => {
+            // A sonda devolve null tanto para 'none' quanto para 401/500/rede:
+            // quem distingue e `serverProbeProvesIdleRef` (true so num 200 lido
+            // ate o fim com state != 'rendering') e `serverProbeDegradedRef`
+            // (200 com degraded:true = o servidor NAO conseguiu olhar).
+            activationRecoveryServerVerdictRef.current =
+              probe !== null
+                ? 'busy'
+                : serverProbeProvesIdleRef.current && !serverProbeDegradedRef.current
+                  ? 'idle'
+                  : 'unknown'
+            setActivationAutostartWaitTick((v) => v + 1)
+          })
+        }
+        return
+      }
+      if (verdict !== 'idle') {
+        metadata.recovery = true
+        metadata.recovery_reason = 'abandoned_before_checkpoint'
+        metadata.server_state = serverActiveRenderRef.current?.state ?? null
+        metadata.settle_probes = activationRecoverySettleProbesRef.current
+        consumeAndSkip(verdict === 'busy' ? 'server_render_in_flight' : 'server_probe_unavailable')
+        return
+      }
+      // sprint-assinaturas #8 (02/09) — 'none' CEDO DEMAIS nao e prova de nada.
+      // A sonda le o claim cinematic e a linha em `videos`; o claim do 1o POST
+      // so assenta ~12s DEPOIS do despacho (e7f9f000: F5 as 02:53:21, claim as
+      // 02:53:29 — o servidor ainda estava no meio do generate-video-cinematic).
+      // Nessa janela a sonda responde 'none' com toda a honestidade e o #2
+      // deixava passar: re-despacho, servidor recusa com held=19, trial 'failed'
+      // + paywall aos 4 min de vida (489a2c31 de 01/09 e e7f9f000 de 02/09 —
+      // os dois COM o #2 no ar). Regra: 'none' com menos de 60s desde o
+      // `dispatched:<ts>` = esperar e re-sondar a cada 5s; so um 'none' com
+      // 60s+ de despacho libera o recovery. 'rendering'/'completed' em qualquer
+      // sondagem pulam na hora (ramo acima). Teto de re-sondagens garante que
+      // relogio torto (ts no futuro) termina em skip, nunca em laco.
+      const dispatchedAtMs = Number(consumedState?.slice('dispatched:'.length))
+      const sinceDispatchMs = Number.isFinite(dispatchedAtMs)
+        ? Math.max(0, Date.now() - dispatchedAtMs)
+        : ACTIVATION_RECOVERY_CLAIM_SETTLE_MS
+      if (sinceDispatchMs < ACTIVATION_RECOVERY_CLAIM_SETTLE_MS) {
+        if (activationRecoverySettleProbesRef.current >= ACTIVATION_RECOVERY_SETTLE_MAX_PROBES) {
+          metadata.recovery = true
+          metadata.recovery_reason = 'abandoned_before_checkpoint'
+          metadata.server_state = null
+          metadata.settle_probes = activationRecoverySettleProbesRef.current
+          consumeAndSkip('server_probe_unavailable')
+          return
+        }
+        if (!activationRecoverySettleLoggedRef.current) {
+          activationRecoverySettleLoggedRef.current = true
+          void trackEvent('activation_autostart_waiting', {
+            ...metadata,
+            recovery: true,
+            reason: 'server_claim_settling',
+            secs_after_first: Math.round(sinceDispatchMs / 1000),
+          })
+        }
+        activationRecoverySettleProbesRef.current += 1
+        activationRecoveryServerVerdictRef.current = 'pending'
+        activationRecoveryProbeStartedRef.current = false
+        const settleTick = setTimeout(() => {
+          setActivationAutostartWaitTick((v) => v + 1)
+        }, ACTIVATION_RECOVERY_SETTLE_REPROBE_MS)
+        return () => clearTimeout(settleTick)
+      }
+      metadata.settle_probes = activationRecoverySettleProbesRef.current
+      metadata.secs_after_first = Math.round(sinceDispatchMs / 1000)
+    }
+
+    activationAutostartDecisionRef.current = true
+    if (recoveryEligible) {
+      metadata.recovery = true
+      metadata.recovery_reason = 'abandoned_before_checkpoint'
+      void trackEvent('activation_autostart_recovery_eligible', metadata)
+    }
+    // Keep create_intent in the URL until the durable Fast→Compose checkpoint
+    // exists. That URL is the recovery handle if the browser leaves early.
+    try {
+      sessionStorage.setItem(storageKey, recoveryEligible ? 'recovery_eligible' : 'eligible')
+    } catch {}
+
+    if (searchParams.get('wm_unlock') === '1') {
+      consumeAndSkip('watermark_unlock_active')
+      return
+    }
+    if (activationAccountStatus === 'unavailable') {
+      // Entitlement lookup can fail transiently. Keep the URL recovery handle
+      // and eligible storage state so a refresh can retry once the API recovers.
+      void trackEvent('activation_autostart_skipped', {
+        ...metadata,
+        reason: 'account_status_unavailable',
+        retryable: true,
+      })
+      return
+    }
+    // KINEO-FIRST-PAID-MINUTE-2026-08-11 — a única exceção: quem chega do
+    // checkout com o handshake válido. Fora dela, conta paga continua sendo
+    // pulada exatamente como sempre.
+    if (paidAccount && !isFirstWinFromCheckout) {
+      consumeAndSkip('paid_account')
+      return
+    }
+    // KINEO-PRIMEIRO-VIDEO-2026-09-02 — texto que e INSTRUCAO a um chatbot
+    // ("Absolutely. Below is a **complete content package", "Create a
+    // 40-second Shorts video titled...") nao vira render automatico: o
+    // primeiro video e a prova do produto, e 2 dos ultimos 20 auto-starts
+    // renderizaram esse lixo ao pe da letra. O texto fica na caixa (initialPrompt)
+    // e a pessoa aperta o botao depois de ler o que colou.
+    if (looksLikeInstruction(explicitPrompt)) {
+      if (shouldShowInstructionPasteNotice('prompt_looks_like_instruction')) {
+        setShowInstructionPasteNotice(true)
+        void trackEvent('activation_instruction_notice_viewed', {
+          ...instructionPasteNoticeMetadata(classifyInstructionPaste(explicitPrompt)),
+          source: (metadata.source as string | undefined) ?? 'unknown',
+          prompt_length_band: instructionPromptLengthBand(explicitPrompt.length),
+        })
+      }
+      consumeAndSkip('prompt_looks_like_instruction')
+      return
+    }
+    // KINEO-ENTRADA-SEEDANCE15-2026-09-29 (M8) — 'none' nunca fica armado: nenhum motor que a conta tem cabe no saldo.
+    if (activationEngine === null) {
+      consumeAndSkip(activationDecision.reason === 'balance_unknown' ? 'balance_unknown' : 'no_affordable_engine')
+      return
+    }
+    if (paidAccount) {
+      metadata.paid_autostart = true
+    }
+    // Defeito D7 da 2ª revisão: o handshake NÃO é consumido aqui, de propósito.
+    // Consumi-lo ao armar matava a recuperação do estado 'eligible' — quem dá
+    // F5 entre "armou" e "despachou" não gastou crédito nenhum, mas o refresh
+    // zera os refs do componente e a pessoa voltaria sem autorização, caindo em
+    // `paid_account`. Quem o encerra é a DECISÃO FINAL (consumeAndSkip /
+    // clearActivation) ou o TTL de 10 minutos. Quem já despachou não volta por
+    // aqui: o `already_consumed` acima não recupera dispatch de conta paga.
+    void trackEvent('activation_autostart_eligible', metadata)
+    activationAutostartContextRef.current = metadata
+    activationAutostartPromptRef.current = explicitPrompt
+    activationCreationContractRef.current = activationContract
+    activationAutostartEngineRef.current = activationEngine
+    activationAutoGenerateRef.current = true
+    activationAutostartSawProcessingRef.current = false
+    onboardingAutoGenerateRef.current = false
+    structuredScriptRef.current = null
+    setPrompt(explicitPrompt)
+    if (activationEngine === 'seedance') {
+      setMode('cinematic_ai')
+      setAiEngine('seedance')
+    } else {
+      setMode('fast')
+      setQuality('fast')
+    }
+    setScriptMode(activationContract.scriptMode)
+    setDuration(activationContract.duration)
+    setShowNicheOnboarding(false)
+    setActivationAutostartArmed(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    searchParams,
+    activeRenderRestoreResolved,
+    creditsLoading,
+    credits,
+    trialActive,
+    activationAccountStatus,
+    planTier,
+    hasPaid,
+    isStarter,
+    isCreator,
+    isStudio,
+    phase,
+    recentVideos,
+    // Só serve para reentrar no teto da espera do "primeiro minuto pago" (D13).
+    activationAutostartWaitTick,
+  ])
+
+  // Commit the resolved activation engine before analysis so a prior dashboard
+  // selection can never leak into this public creation path.
+  useEffect(() => {
+    const activationContract = activationCreationContractRef.current
+    const activationEngine = activationAutostartEngineRef.current
+    const activationEngineReady = activationRenderEngineIsReady({
+      engine: activationEngine,
+      mode,
+      aiEngine,
+    })
+    if (
+      !activationAutostartArmed ||
+      !activationEngineReady ||
+      !activationContract ||
+      scriptMode !== activationContract.scriptMode ||
+      duration !== activationContract.duration
+    ) return
+    setActivationAutostartArmed(false)
+
+    const metadata = activationAutostartContextRef.current ?? {
+      variant: ACTIVATION_AUTOSTART_VARIANT,
+      engine: 'fast',
+    }
+    const topic = activationAutostartPromptRef.current?.trim() ?? ''
+    const skipBeforeAnalysis = (reason: string) => {
+      activationAutoGenerateRef.current = false
+      activationAutostartSawProcessingRef.current = false
+      activationAutostartPromptRef.current = null
+      activationCreationContractRef.current = null
+      activationAutostartContextRef.current = null
+      activationAutostartEngineRef.current = null
+      // KINEO-FIRST-PAID-MINUTE-2026-08-11 — ver o comentário em consumeAndSkip.
+      activationAutostartFirstWinRef.current = false
+      void trackEvent('activation_autostart_skipped', { ...metadata, reason })
+    }
+
+    if (!topic) {
+      skipBeforeAnalysis('prompt_missing_before_analysis')
+      return
+    }
+    // KINEO-FIRST-PAID-MINUTE-2026-08-11 — na chegada do checkout, 'paid' é um
+    // entitlement RESOLVIDO e legítimo. O que continua barrando nos dois casos
+    // é o entitlement DESCONHECIDO ('loading' | 'unavailable') e o plano ainda
+    // não carregado — a guarda existe contra geração especulativa, não contra
+    // quem pagou.
+    const firstWinDispatch = activationAutostartFirstWinRef.current
+    // O ref só fica `true` para conta paga com handshake válido (guarda 1). O
+    // invariante que precisa continuar valendo aqui é "ainda é conta paga e o
+    // entitlement continua resolvido" — se ele regredir para 'free' no meio do
+    // caminho, o dispatch é abortado em vez de virar geração de conta grátis.
+    const stillPaidAndResolved =
+      planTier !== null &&
+      (activationAccountStatus === 'paid' ||
+        hasPaid ||
+        planTier !== 'free' ||
+        isStarter ||
+        isCreator ||
+        isStudio)
+    const blockedBeforeAnalysis = firstWinDispatch
+      ? !stillPaidAndResolved
+      : activationAccountStatus !== 'free' ||
+        hasPaid ||
+        planTier !== 'free' ||
+        isStarter ||
+        isCreator ||
+        isStudio
+    if (blockedBeforeAnalysis) {
+      skipBeforeAnalysis('paid_or_unknown_before_analysis')
+      return
+    }
+    if (
+      !activeRenderRestoreResolvedRef.current ||
+      resumedRenderRef.current ||
+      generationInFlightRef.current ||
+      isProcessingPhase(phase)
+    ) {
+      skipBeforeAnalysis('render_state_changed_before_analysis')
+      return
+    }
+
+    activationCreationContractRef.current = null
+    void handleAnalyze(topic, {
+      fromTopic: true,
+      skipPreview: true,
+      structureFirst: activationContract.structureFirst,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    activationAutostartArmed,
+    mode,
+    aiEngine,
+    scriptMode,
+    duration,
+    activationAccountStatus,
+    hasPaid,
+    planTier,
+    isStarter,
+    isCreator,
+    isStudio,
+    phase,
+  ])
+
   // Push #087 — Force Fast Mode for non-Pro users. If the user had already
   // selected Cinematic before the plan loaded (or downgraded mid-session),
   // snap them back to Fast.
@@ -4413,6 +5018,25 @@ export default function GenerateClient({
   // kills activation (only ~25% of signups ever generate). Pre-fill a proven
   // example so they can hit Generate immediately, and log a first-run event so
   // we can measure the signup -> first-generate drop-off.
+  const firstRunPrefilledRef = useRef(false)
+  useEffect(() => {
+    if (!avancado) return
+    if (firstRunPrefilledRef.current) return
+    if (recentVideos === null) return          // still loading
+    // KINEO-PEDIDO-CERTO-2710 — decide UMA vez, na primeira leitura do histórico. Antes a trava só fechava quando o exemplo era
+    // KINEO-PEDIDO-CERTO-2710 — escrito: cada foco/volta à aba recarrega o histórico (array novo) e reabria a decisão — com a caixa
+    // KINEO-PEDIDO-CERTO-2710 — vazia no meio de um render, "5 morning habits Jeff Bezos…" entrava e virava o título do filme.
+    firstRunPrefilledRef.current = true // KINEO-PEDIDO-CERTO-2710
+    if (recentVideos.length > 0) return         // returning user
+    if (fromHome) return                        // arrived with a topic already
+    if (prompt.trim().length > 0) return        // user already typing
+    if (initialPrompt.trim() || structuredScriptRef.current || dispatchedPromptRef.current !== null) return // KINEO-PEDIDO-CERTO-2710 — chegou com pedido (URL) ou já há roteiro/despacho nesta tela
+    if (phase !== 'idle') return // KINEO-PEDIDO-CERTO-2710 — exemplo só na caixa ociosa, nunca no meio de análise/render
+    const ex = (NICHE_EXAMPLES[pickedNiche] ?? NICHE_EXAMPLES.billionaire)[0]
+    if (ex) setPrompt(ex)
+    trackEvent('activation_generate_firstrun', {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recentVideos, fromHome])
 
   // ────────────────────────────────────────────────────────────────────────
   // PHASE: generating  →  poll /api/generate-video/status
@@ -7263,9 +7887,8 @@ export default function GenerateClient({
           video_id: probe.state === 'completed' ? probe.videoId : null,
         })
       }
-      if (probe?.state === 'rendering') inicioAcompanhado.current = probe.startedAtMs
-      else if (!probe) inicioAcompanhado.current = null
       serverActiveRenderRef.current = probe
+      setFilmeFalhou(data.state === 'failed' && !Number.isFinite(comecouEmMs))
       setServerActiveRender(probe)
       setServerActiveRenderTick(Date.now())
       return probe
@@ -7686,6 +8309,8 @@ export default function GenerateClient({
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
     completionClickRef.current = false // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — one approval per review
+    activationAutoGenerateRef.current = false
+    onboardingAutoGenerateRef.current = false
     setError(null)
     setExpandState(null)
     setExpandedScript(null)
@@ -8041,6 +8666,8 @@ export default function GenerateClient({
     duracaoConfirmadaRef.current = null
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
+    activationAutoGenerateRef.current = false
+    onboardingAutoGenerateRef.current = false
     studioAutoFirePendingRef.current = false
     structuredScriptRef.current = null
     setPrompt(texto)
@@ -8263,7 +8890,7 @@ export default function GenerateClient({
     const aviso = avisoDaParada(dialogueEditHint || error || '', capacityLocale)
     const destino = rotaDeMudarIdeia(searchParams, '')
     studioAutoFirePendingRef.current = false
-    approvedCompletionRef.current = false
+    activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false
     confirmouNaRevisaoRef.current = 0
     if (!tecnica && guardarParada({ dono: initialUserId, aviso, motivo, idioma: capacityLocale, assinante: isStarter || isCreator || isStudio, rascunho }, destino)) {
       irParaACaixa(destino)
@@ -8564,7 +9191,7 @@ export default function GenerateClient({
             server_speech_seconds: Math.round(degrau.speechSeconds),
             // Ninguém "insistiu" quando quem vai apertar Generate é o
             // auto-start da ativação.
-            autostart_pending: false,
+            autostart_pending: activationAutostartEngineRef.current !== null,
             from_topic: opts?.fromTopic === true,
           })
         }
@@ -9235,6 +9862,8 @@ export default function GenerateClient({
     setBrollPlanLoading(false)
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
+    activationAutoGenerateRef.current = false
+    onboardingAutoGenerateRef.current = false
     studioAutoFirePendingRef.current = false
     filmeGratisDespachoRef.current = null
     recusaDespachoRef.current = null
@@ -9386,7 +10015,6 @@ export default function GenerateClient({
     // roteiro. A análise não cobra (contrato C1) e o filme só começa no "Looks right" da revisão; a marca da aba segura a repetição.
     const auto = searchParams?.get('autoanalyze') === '1' || (searchParams?.get('studio') === '1' && Boolean(sp.trim()) && !searchParams?.get('resume') && !searchParams?.get('create_intent') && phase === 'idle' && !finalVideoUrl) /* KINEO-LINK-STUDIO-0112 [revisor] — só com nada andando: o endereço studio=1 fica na barra durante o render e no pronto */ // retomada e criação automática têm o fluxo delas
     if (porta !== 'pedido' || voltaDoPagamento || !auto || !sp.trim()) return
-    if (serverActiveRenderRef.current?.state === 'rendering' && credits !== null && !outOfCredits()) return
     const key = sp.trim()
     if (autoAnalyzeKeyRef.current === key) return
     // KINEO-PAREDE-NO-CLIQUE-2026-09-27 — medido 14 d: 48 de 48 paredes do trial passaram por analyze_idea_clicked
@@ -9553,7 +10181,7 @@ export default function GenerateClient({
   // e devolve o painel classico — nunca mais spinner eterno.
   const studioAutoFirePendingRef = useRef(true)
   useEffect(() => {
-    if (phase !== 'options' || serverActiveRenderRef.current?.state === 'rendering' || activeRenderGateBlockedRef.current) return
+    if (phase !== 'options') return
     // KINEO-LOOKS-RIGHT-CRIA-0112 — o "Looks right" da revisão cria o filme em TODO caminho (link direto, sem token, sem studio=1,
     // revisão longa): a tela velha de opções não aparece no quadro único. Uma vez por clique; o modal de sem-créditos segue como guarda.
     const confirmouNaRevisao = confirmouNaRevisaoRef.current > 0 && Date.now() - confirmouNaRevisaoRef.current < 120_000
@@ -9590,13 +10218,19 @@ export default function GenerateClient({
     if ((uDur === 35 || uDur === 45 || uDur === 60 || ((uDur === SEEDANCE_SHORT_SECONDS || uDur === 30) && uEng === 'seedance')) && duration !== uDur) { setDuration(uDur); return }
     if (uDur > 0 && uDur < 35 && uEng !== '' && uEng !== 'seedance' && supportedDurationsFor(uEng).includes(uDur) && duration !== uDur) { setDuration(uDur as Duration); return } // KINEO-DURACOES-CURTAS-2026-09-29: a curta do Studio nos outros motores (tabela do servidor)
     try {
-      const raw = sessionStorage.getItem('kineo:studio:go:v1')
-      if (raw) sessionStorage.removeItem('kineo:studio:go:v1')
-      const tok = raw ? (JSON.parse(raw) as { t?: number }) : null
+      // Só o primeiro filme gratuito pode confirmar sem um clique na revisão.
+      const revisaoManual = confirmouNaRevisao && (hasPaid || isStarter || isCreator || isStudio || (filmsDelivered ?? 0) > 0)
+      let tok: { t?: number; prompt?: string } | null = null
+      try {
+        const raw = sessionStorage.getItem('kineo:studio:go:v1')
+        if (raw) sessionStorage.removeItem('kineo:studio:go:v1')
+        tok = raw ? JSON.parse(raw) : null
+      } catch { if (!revisaoManual) { studioAutoFirePendingRef.current = false; return } }
       const tokenValido = Boolean(tok?.t && Date.now() - (tok.t as number) <= 120_000)
       if (!tokenValido && !confirmouNaRevisao) { studioAutoFirePendingRef.current = false; return }
       confirmouNaRevisaoRef.current = 0 // KINEO-LOOKS-RIGHT-CRIA-0112 — um clique, um filme
       studioOneClickFiredRef.current = true
+      outroPedidoRef.current = revisaoManual || (tokenValido && tok?.prompt === searchParams?.get('prompt'))
       duracaoConfirmadaRef.current = null
       handleGenerateGuarded()
       // paywall/erro sincronos ja aconteceram — a cortina libera a tela
@@ -9885,7 +10519,10 @@ export default function GenerateClient({
     // reconnect to, so blocking on it would lock the user out for 15 minutes
     // behind a "Check progress" button that cannot exist — the exact dead-end
     // shape this probe was built to remove.
-    if (
+    // Só o clique recente do Studio para este texto permite um segundo filme durante a montagem.
+    const outroPedido = outroPedidoRef.current && credits !== null && !outOfCredits()
+    outroPedidoRef.current = false
+    if (!outroPedido &&
       serverActiveRenderRef.current?.state === 'rendering' &&
       serverActiveRenderRef.current.resumable &&
       Date.now() - serverActiveRenderRef.current.startedAtMs < SERVER_ACTIVE_RENDER_WINDOW_MS
@@ -10517,6 +11154,8 @@ export default function GenerateClient({
         }
         if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente') {
           generationInFlightRef.current = false
+          activationAutoGenerateRef.current = false
+          onboardingAutoGenerateRef.current = false
           setPrompt(trimmed)
           setScriptMode('verbatim')
           const count = data.missingWords
@@ -11113,6 +11752,163 @@ export default function GenerateClient({
     void handleGenerate()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, analysis])
+
+  // Explicit public create intent and the onboarding CTA both promise a
+  // generated Short, so complete their resolved path after analysis is ready.
+  // Every unmarked prompt still stops at options for an explicit Generate click.
+  useEffect(() => {
+    const activationPending = activationAutoGenerateRef.current
+    const onboardingPending = onboardingAutoGenerateRef.current
+    if (!activationPending && !onboardingPending) return
+
+    if (activationPending && (phase === 'scripting' || phase === 'analyzing')) {
+      activationAutostartSawProcessingRef.current = true
+    }
+
+    const clearActivation = (reason?: string) => {
+      const metadata = activationAutostartContextRef.current ?? {
+        variant: ACTIVATION_AUTOSTART_VARIANT,
+        engine: 'fast',
+      }
+      activationAutoGenerateRef.current = false
+      activationAutostartSawProcessingRef.current = false
+      activationAutostartPromptRef.current = null
+      activationAutostartContextRef.current = null
+      activationAutostartEngineRef.current = null
+      // KINEO-FIRST-PAID-MINUTE-2026-08-11 — o ref E a chave morrem junto com o
+      // resto do estado do rail, inclusive no caminho de SUCESSO (este
+      // clearActivation() sem `reason` roda logo antes do dispatch, depois de a
+      // guarda já ter lido o ref). Assim nenhum autostart posterior herda a
+      // autorização. Defeito D14 da 3ª revisão: sem o clear da chave aqui, o
+      // comentário do ponto de armar afirmava um encerramento que só acontecia
+      // por acidente, quando o run seguinte calhava de cair em consumeAndSkip.
+      activationAutostartFirstWinRef.current = false
+      clearFirstWinHandshake()
+      if (reason) {
+        void trackEvent('activation_autostart_skipped', { ...metadata, reason })
+      }
+      return metadata
+    }
+
+    if (
+      activationPending &&
+      (phase === 'failed' || (phase === 'idle' && activationAutostartSawProcessingRef.current))
+    ) {
+      clearActivation('analysis_failed_before_dispatch')
+    }
+    if (phase === 'failed') {
+      onboardingAutoGenerateRef.current = false
+      clearOnboardingGoal()
+      return
+    }
+    if (phase !== 'options' || !analysis) return
+
+    if (activationPending) {
+      // KINEO-FIRST-PAID-MINUTE-2026-08-11 — mesma exceção da guarda anterior,
+      // e só ela. `mode !== 'fast'`, render retomado e geração em voo seguem
+      // abortando o dispatch inclusive para quem veio do checkout: o pagante
+      // ganha o primeiro vídeo automático, nunca um segundo por cima.
+      const firstWinReady = activationAutostartFirstWinRef.current
+      // Mesmo invariante da guarda anterior: continua paga e resolvida.
+      const stillPaidForDispatch =
+        planTier !== null &&
+        (activationAccountStatus === 'paid' ||
+          hasPaid ||
+          planTier !== 'free' ||
+          isStarter ||
+          isCreator ||
+          isStudio)
+      const planBlocksDispatch = firstWinReady
+        ? !stillPaidForDispatch
+        : activationAccountStatus !== 'free' ||
+          hasPaid ||
+          planTier !== 'free' ||
+          isStarter ||
+          isCreator ||
+          isStudio
+      const activationEngine = activationAutostartEngineRef.current
+      const activationEngineReady = activationRenderEngineIsReady({
+        engine: activationEngine,
+        mode,
+        aiEngine,
+      })
+      if (
+        !activationEngineReady ||
+        planBlocksDispatch ||
+        resumedRenderRef.current ||
+        generationInFlightRef.current
+      ) {
+        clearActivation('render_state_changed_before_dispatch')
+        return
+      }
+      const activationTopic = activationAutostartPromptRef.current?.trim() || prompt.trim()
+      const metadata = clearActivation()
+      const recoveryDispatch = metadata.recovery === true
+      try {
+        sessionStorage.setItem(
+          activationAutostartSessionKey(activationTopic),
+          `${recoveryDispatch ? 'recovery_dispatched' : 'dispatched'}:${Date.now()}`,
+        )
+      } catch {}
+      void trackEvent('activation_autostart_dispatched', {
+        ...metadata,
+        attempt_id: generationAttemptRef.current,
+      })
+      if (recoveryDispatch) {
+        void trackEvent('activation_autostart_recovery_dispatched', {
+          ...metadata,
+          attempt_id: generationAttemptRef.current,
+        })
+      }
+      autostartFitOverrideRef.current = activationEngine === 'fast' // KINEO-APERTOU-E-NAO-SAIU-2026-09-24
+      void handleGenerate()
+      return
+    }
+
+    // ⚠ KINEO-PRIMEIRA-IMPRESSAO-2026-08-21 — ESTA LINHA ERA `mode !== 'fast'`
+    // e por isso o motor do onboarding e ESTE guard sao um PAR: trocar um sem o
+    // outro faz o primeiro video NAO SER DESPACHADO. A auditoria pegou: com o
+    // onboarding escolhendo Seedance, o return acontecia aqui, o
+    // `onboardingAutoGenerateRef` NUNCA era limpo (o reset mora na linha de
+    // baixo, depois do return) e o botao de escape `handleInlineFirstVideo`
+    // tambem morria, porque ele checa esse mesmo ref. Resultado: a pessoa
+    // ficava parada na tela de opcoes, para sempre. Zero video — o oposto
+    // exato do que a mudanca queria.
+    if (!onboardingPending || (mode !== 'fast' && mode !== 'cinematic_ai')) {
+      // Sai do modo onboarding mesmo quando nao despacha, senao o ref preso
+      // desliga o CTA inline e a pessoa fica sem nenhum caminho.
+      if (!onboardingPending) return
+      onboardingAutoGenerateRef.current = false
+      clearOnboardingGoal()
+      return
+    }
+    onboardingAutoGenerateRef.current = false
+    onboardingGenerationDispatchedRef.current = true
+    try { sessionStorage.setItem(PUSH27_ONBOARDING_RENDER_SESSION_KEY, '1') } catch {}
+    trackEvent('first_video_generation_dispatched_from_viral_onboarding', {
+      source: 'viral_onboarding',
+      // era literal 'fast'. Com o onboarding podendo escolher Seedance, o
+      // literal viraria mentira no funil — e funil que mente custa a proxima
+      // decisao, nao esta.
+      engine: mode === 'cinematic_ai' ? aiEngine : 'fast',
+      version: 'push27_single_choice',
+      variant: ONBOARDING_GOAL_VARIANT,
+      selected_goal: onboardingGoalId(),
+    })
+    void handleGenerate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    phase,
+    analysis,
+    mode,
+    aiEngine,
+    activationAccountStatus,
+    hasPaid,
+    planTier,
+    isStarter,
+    isCreator,
+    isStudio,
+  ])
 
   useEffect(() => {
     if (phase !== 'failed' || !onboardingGenerationDispatchedRef.current) return
@@ -11859,6 +12655,15 @@ export default function GenerateClient({
     }) : null
     // SEGUNDO-FILME-2512 — quem já tem um filme e tenta outro vai à página de planos com a ideia no topo, e não a uma janela por cima do estúdio.
     // O "voltar" cai na caixa do filme, com a ideia dentro. Sem a ideia guardada, e na continuação de um episódio (que tem a oferta dela), vale a janela de sempre.
+    if (deSaidaRef.current) return
+    const registrarPlanos = () => { void trackEvent('film_credit_plans_opened', {
+      reason: resolvedReason, requested_reason: reason, credits: credits ?? null, required_credits: selectedCost, engine: aiEngine, mode, duration,
+    }) }
+    if (phase === 'script_preview') {
+      aoAbrirPlanos.current = registrarPlanos
+      setShowUpgradeModal(true)
+      return
+    }
     if (!episodeOffer && vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt, voltouDoPagamento: Boolean(searchParams?.get('resume') || searchParams?.get('session_id')), filmeSendoFeito: ideiaNovaNaEsperaRef.current }) && saveStudioDraftNow()) {
       void trackEvent(SEGUNDO_FILME_EVENTO, { ...(ideiaNovaNaEsperaRef.current ? { film_in_progress: true } : {}), reason: resolvedReason, films_delivered: filmsDelivered, engine: aiEngine, mode, duration, required_credits: selectedCost, credits: credits ?? null })
       // Direto no navegador, sem passar pelo Next: pelo caminho dele esta tela nasce de novo e regrava o rascunho com o tamanho de fábrica (60 s viravam 35).
@@ -11869,7 +12674,6 @@ export default function GenerateClient({
     }
 
     // /pricing decide a moeda e o plano. O recibo é desta conta e deste pedido.
-    if (serverActiveRenderRef.current?.state === 'rendering' || deSaidaRef.current) return
     const salvo = saveStudioDraftNow(episodeOffer)
     const destino = withIntentCampaign('/pricing')
     const rascunho = pedidoParaEditar(prompt)
@@ -11877,6 +12681,7 @@ export default function GenerateClient({
     const vinculado = salvo && validEditorFilmDraft(rascunho) && leaveFilmForLibrary(initialUserId, rascunho, id)
     if (!vinculado && prompt.trim()) {
       setCaixaDoRoteiro(true)
+      aoAbrirPlanos.current = registrarPlanos
       setShowUpgradeModal(true)
       return
     }
@@ -11884,6 +12689,7 @@ export default function GenerateClient({
       try { History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current) } catch {}
     }
     deSaidaRef.current = true
+    registrarPlanos()
     window.location.assign(vinculado ? editorPlansHref(destino, initialUserId, 'film', id) : destino)
   }
 
@@ -13681,6 +14487,81 @@ export default function GenerateClient({
     ? hasPaid && !firstFilmFreeAvailable && referenceState === 'none' ? standard15Offer : 'Standard'
     : aiEngine === 'hollywood' ? 'Kling 4.0' : 'Standard'
   const showStep1 = avancado && (phase === 'idle' || phase === 'analyzing' || phase === 'scripting')
+
+  // ═══ sprint-retencao #3 (2026-09-04) — A CAIXA VAZIA DE QUEM JA FEZ UM FILME ═══
+  //
+  // O numero: 319 pessoas externas fizeram EXATAMENTE 1 filme em 30 dias.
+  // 103 delas VOLTARAM a esta tela e so 21 apertaram gerar de novo — as
+  // outras 82 encontraram um campo em branco pedindo uma ideia NOVA, como
+  // se nunca tivessem feito nada aqui.
+  //
+  // A saida ja existia e estava escondida: a porta da serie e a peca mais
+  // eficiente da casa. Dos 58 primeiros cliques de 30 dias, 48 vieram de
+  // gente com exatamente 1 filme, e 29 desses 48 (60%) entregaram outro
+  // filme em 24h — contra 6,6% da base de 1 filme. Nao e vies de selecao:
+  // a faixa foi medida NO MOMENTO do clique, nao depois.
+  //
+  // Ela morava DEPOIS do compositor inteiro, dentro de Recent Videos, e sem
+  // nenhum evento de exposicao — 24 cliques em 30d e zero denominador.
+  // Aqui ela nasce ANTES da primeira pergunta da tela, e so quando a caixa
+  // esta vazia: quem chegou com tema na mao (home, ChatGPT, continuacao)
+  // nao ve nada novo e nao perde um pixel do caminho que ja funciona.
+  const composerEpisodeVideo = useMemo(() => {
+    if (!showStep1) return null
+    if (prompt.trim()) return null
+    if (!Array.isArray(recentVideos)) return null
+    const done = recentVideos.find((v) => v.status === 'completed' && !!v.title && !!v.title.trim())
+    return done ?? null
+  }, [showStep1, prompt, recentVideos])
+
+  // Exposicao honesta: o evento so sai quando o bloco ENTRA no viewport.
+  // Sem IntersectionObserver (ambiente antigo/teste) sai uma vez com
+  // `observed:false`, para nao inflar o denominador com o que ninguem viu.
+  const composerEpisodeRef = useRef<HTMLDivElement | null>(null)
+  const composerEpisodeSeenRef = useRef<string | null>(null)
+  useEffect(() => {
+    const alvo = composerEpisodeVideo
+    if (!alvo) return
+    if (composerEpisodeSeenRef.current === alvo.id) return
+    const marcar = (observed: boolean) => {
+      if (composerEpisodeSeenRef.current === alvo.id) return
+      composerEpisodeSeenRef.current = alvo.id
+      try {
+        void trackEvent('series_continue_seen', {
+          source: 'composer_empty',
+          video_id: alvo.id,
+          observed,
+        })
+      } catch { /* ignore */ }
+    }
+    if (typeof IntersectionObserver === 'undefined') { marcar(false); return }
+    let observer: IntersectionObserver | null = null
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let tentativas = 0
+    const ligar = () => {
+      const el = composerEpisodeRef.current
+      if (!el) {
+        tentativas += 1
+        if (tentativas > 25) return
+        timer = setTimeout(ligar, 400)
+        return
+      }
+      try {
+        observer = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) { marcar(true); observer?.disconnect(); break }
+          }
+        }, { threshold: 0.5 })
+        observer.observe(el)
+      } catch { marcar(false) }
+    }
+    ligar()
+    return () => {
+      try { observer?.disconnect() } catch { /* ignore */ }
+      if (timer) clearTimeout(timer)
+    }
+  }, [composerEpisodeVideo])
+
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
@@ -13705,7 +14586,7 @@ export default function GenerateClient({
   const planCopy = planoCopy(capacityLocale)
   // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
   const estadoDoComeco = {
-    naRevisao: serverActiveRender?.state !== 'rendering' && !activeRenderGateBlocked && showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
+    naRevisao: showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
     motorPadrao: mode === 'cinematic_ai' && aiEngine === 'seedance',
     segundos: duration,
     filmesEntregues: filmsDelivered,
@@ -13814,7 +14695,7 @@ export default function GenerateClient({
   // `superficie-medida-por-copia-da-regra` registra — a tela mostrava uma
   // caixa e o evento nomeava outra.
   const avisoRecusaMostradoRef = useRef(false)
-  const mostrarAvisoDeRecusa = Boolean(refusalNotice) && phase === 'idle' && porta === 'editar' && consultouFilme && serverActiveRender?.state !== 'rendering' && !abrirCaixa
+  const mostrarAvisoDeRecusa = Boolean(refusalNotice) && !dialogueEditHint && !error && !scriptLinkRejected && !isStandaloneHttpUrl(prompt) && phase === 'idle' && porta === 'editar' && consultouFilme && serverActiveRender?.state !== 'rendering' && !abrirCaixa
   useEffect(() => {
     if (!mostrarAvisoDeRecusa || !refusalNotice) return
     if (avisoRecusaMostradoRef.current) return
@@ -14328,7 +15209,7 @@ export default function GenerateClient({
 
   // Aguarde a recuperação do filme em curso e o saldo do pacote. A caixa recebe só um recibo desta conta.
   useEffect(() => {
-    if (!abrirCaixa || !activeRenderRestoreResolved || !consultouFilme || serverActiveRender?.state === 'rendering' || wallV1PackSyncing || deSaidaRef.current) return
+    if (!abrirCaixa || !activeRenderRestoreResolved || !consultouFilme || wallV1PackSyncing || deSaidaRef.current) return
     const d = pedidoPago.current, vazio = '/create/film?intent_campaign=checkout_empty'
     if (!d || !initialUserId) return irParaACaixa(vazio)
     const parent = episodePaymentParent(searchParams.get('episode_return'))
@@ -14364,29 +15245,29 @@ export default function GenerateClient({
       {falaGratis && <FalaLongaGratis recusada={falaGratis.recusada} fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
         aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
       {showUpgradeModal && <div role="alert" className="fixed bottom-5 inset-x-4 mx-auto max-w-lg rounded-2xl p-5 bg-zinc-900 text-white shadow-xl" style={{ zIndex: 1000 }}>
-        This tab could not save your film. Keep it open while you review plans.
-        <div className="flex gap-6 mt-3"><a className="underline" href={withIntentCampaign('/pricing')} target="_blank" rel="noopener noreferrer">See plans</a>
-          <button onClick={() => setShowUpgradeModal(false)}>Keep editing</button></div>
+        {frase45(phase === 'script_preview' ? 'You need more credits. Your edits are here.' : 'This tab could not save your film. Keep it open while you review plans.')}
+        <div className="flex gap-6 mt-3"><a className="underline" onClick={() => { aoAbrirPlanos.current(); setShowUpgradeModal(false) }} href={withIntentCampaign('/pricing')} target="_blank" rel="noopener noreferrer">{frase45('See plans')}</a>
+          <button onClick={() => setShowUpgradeModal(false)}>{frase45('Keep editing')}</button></div>
       </div>}
   </>
   const espera = (texto: string, repetir?: () => void) => naLingua(
     <main className="fluxo-filme" data-fluxo-a-filme="script"><TopoDoFilme passo="Script" />
       <div role="status" className="ff-cortina" data-testid={repetir ? 'autoanalyze-credits-hold' : undefined}>
         <p className="ff-linha">{!repetir && <span className="ff-giro" aria-hidden="true" />}{texto}</p>
-        {repetir && <button type="button" className="mt-4 rounded-full bg-white text-black font-bold px-5 py-3" onClick={repetir}>Try again</button>}
+        {repetir && <button type="button" className="mt-4 rounded-full bg-white text-black font-bold px-5 py-3" onClick={repetir}>{frase45('Try again')}</button>}
       </div>
     </main>)
-  const inicio = aindaNoForno?.desde ?? inicioAcompanhado.current
+  const inicio = aindaNoForno?.desde
   if (phase === 'idle' && inicio != null && serverActiveRender?.state === 'completed' && filmeDoAvisoChegou(serverActiveRender, inicio)) {
     return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="ready"><TopoDoFilme passo="Ready" />
       <div className="ff-cortina"><h1 className="ff-titulo">{serverActiveRender.title || 'Your film is ready'}</h1>
         {serverActiveRender.videoUrl && <video controls playsInline className="w-full max-h-[60vh] my-4" src={serverActiveRender.videoUrl} />}
         <a className="underline" href="/library">Open Library</a>
-        <button className="ms-6" onClick={() => { inicioAcompanhado.current = null; setAindaNoForno(null); setServerActiveRender(null); setCaixaDoRoteiro(true) }}>Back to Studio</button>
+        <button className="ms-6" onClick={() => { setAindaNoForno(null); setServerActiveRender(null); setCaixaDoRoteiro(true) }}>Back to Studio</button>
       </div></main>)
   }
   if ((phase === 'idle' && (aindaNoForno || activeRenderGateBlocked)) ||
-      ((phase === 'idle' || phase === 'options' || phase === 'script_preview') && serverActiveRender?.state === 'rendering')) {
+      (phase === 'idle' && serverActiveRender?.state === 'rendering' && porta === 'pedido' && paredePerguntaRef.current?.saiu)) {
     const filme = serverActiveRender?.state === 'rendering' ? serverActiveRender : null
     return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="filming"><TopoDoFilme passo="Filming" />
       <SalaDoFilme><div className="ff-cortina relative z-10 col-span-full self-center" role="status">
@@ -14399,7 +15280,7 @@ export default function GenerateClient({
   }
   const entryView = phase === 'idle' && (abrirCaixa || (!activeRenderRestoreResolved || !consultouFilme) && porta !== 'pedido') ? 'loading' : 'render'
   if (entryView !== 'render') {
-    return espera('Opening Studio…')
+    return espera(frase45('Opening Studio…'))
   }
   if (phase === 'idle' && (hdPendente || autoanalyzeSaldo === 'saldo_falhou')) return creditsLoading ? espera(CHECKING_CREDITS_COPY)
     : espera(CREDITS_READ_FAILED_COPY, () => { setCreditsLoading(true); tentarLerSaldoDeNovo() })
@@ -14458,11 +15339,13 @@ export default function GenerateClient({
     const { origem } = chegadaNaTelaNova({ ...q, studio_continuation: q.studio_continuation ?? 'topic-v1' })
     const motor = motorDaCaixa(salvo?.engine ?? q.engine)
     const aviso = dialogueEditHint || error || (scriptLinkRejected || isStandaloneHttpUrl(texto) ? CHATGPT_LINK_MESSAGE
-      : mostrarAvisoDeRecusa && refusalNotice ? `Your last film needed about ${refusalNotice.missingWords} more words for ${refusalNotice.targetSeconds} s.`
-      : q.engine && q.engine !== motor ? 'This engine is unavailable here. Review Standard and its credit cost before generating.' : '')
+      : mostrarAvisoDeRecusa && refusalNotice ? comNumeros(frase45, `Your last film needed about ${refusalNotice.missingWords} more words for ${refusalNotice.targetSeconds} s.`) + (refusalNotice.nothingCharged ? ' ' + frase45('No credits were charged.') : '')
+      : q.engine && !['fast', 'kling', 'veo'].includes(q.engine) && q.engine !== motor ? frase45('This engine is unavailable here. Review Standard and its credit cost before generating.') : '')
     const entry = { ...entrada, ...(salvo ?? {}), text: texto, origem: salvo?.origem ?? origem ?? undefined,
       look: salvo?.look ?? filmLook ?? entrada.look, cartoonTalk, resumed: !!salvo || entrada.resumed,
-      naCriacao: { aviso, camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
+      naCriacao: { aviso, sugerida: mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined,
+        recuperar: !serverActiveRender && !aviso && <NextActionCard surface="generate_step_1" falhou={filmeFalhou} />, falhou: filmeFalhou,
+        camera: salvo?.camera, hd: !!salvo?.hd1080 || q.hd === '1080', lingua: !!salvo?.linguaEscolhida || q.language_chosen === '1' } }
     return <>
       <StudioNaMoldura entry={entry} caixaNova fluxoA showFilmStyle showRecreate={false} proximoNaCaixa={!texto}
         motor={motor} campanha={campanhaDaCaixa(intentCampaign ?? undefined)} ideiaInicial={texto} initialVoiceMode={voiceMode} />
@@ -14848,6 +15731,7 @@ export default function GenerateClient({
                 void trackEvent('next_door_bar_clicked', { ideas: nextIdeasCount })
               } catch { /* ignore */ }
               setNextDoorShelfInView(true)
+              if (!anotherRoutedRef.current && nextIdeasCount > 0) return handleAnotherShort()
               try {
                 nextShortsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
               } catch { /* ignore */ }
@@ -14886,6 +15770,41 @@ export default function GenerateClient({
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
           style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
         >
+          {composerEpisodeVideo && (
+            <div
+              ref={composerEpisodeRef}
+              className="rounded-xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              style={{
+                background: 'linear-gradient(135deg, rgba(41,151,255,.14), rgba(41,151,255,.04))',
+                border: '1px solid rgba(41,151,255,.38)',
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color: '#5cb3ff' }}>
+                  Pick up where you left off
+                </div>
+                <p className="text-xs font-bold" style={{ color: 'var(--text)', margin: 0, lineHeight: 1.45 }}>
+                  Make episode 2 of &ldquo;{composerEpisodeVideo.title}&rdquo; — we keep the story going.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={phase === 'analyzing'}
+                onClick={() => handleContinueSeries(composerEpisodeVideo.title, 'composer_empty', composerEpisodeVideo.id)}
+                className="rounded-xl px-4 py-2.5 text-xs font-black text-center flex-shrink-0"
+                style={{
+                  background: '#2997ff',
+                  color: '#fff',
+                  border: 'none',
+                  cursor: phase === 'analyzing' ? 'not-allowed' : 'pointer',
+                  opacity: phase === 'analyzing' ? 0.6 : 1,
+                  boxShadow: '0 5px 18px rgba(41,151,255,.28)',
+                }}
+              >
+                Build next episode →
+              </button>
+            </div>
+          )}
           {/* Push #300 — Niche template buttons. One click pre-fills a proven
               prompt for the selected vertical and auto-triggers analysis. */}
           <div className="mb-3">
@@ -15343,7 +16262,7 @@ export default function GenerateClient({
               see a non-interactive locked card with an upgrade CTA. The
               server enforces the same gate (/api/generate-video returns 403
               for non-Pro callers). */}
-          {mode !== 'creator' && (
+          {mode !== 'creator' && !primeiroFilmeAtivo && (
           <ModeSelector
             hdNoStandard={s => hd1080NoFilme(s, prompt, true)}
             mode={mode}
@@ -19342,7 +20261,8 @@ export default function GenerateClient({
                     type="button"
                     onClick={() => {
                       void trackEvent('done_footer_start_new_clicked', { video_id: publicVideoId ?? null })
-                      handleReset()
+                      if (anotherRoutedRef.current) handleAnotherShort()
+                      else handleReset()
                     }}
                     className="rounded-xl px-5 py-2.5 text-sm font-bold"
                     style={{

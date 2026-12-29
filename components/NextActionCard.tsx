@@ -35,6 +35,7 @@
 
 import { useEffect, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { useFluxoCopy } from '@/components/fluxoA/useFluxoCopy'
 
 type Porta = {
   kind: string
@@ -56,7 +57,9 @@ type Resposta = {
   secondary?: Porta | null
 }
 
-export default function NextActionCard({ surface }: { surface: string }) {
+export default function NextActionCard({ surface, falhou = false }: { surface: string; falhou?: boolean }) {
+  const t = useFluxoCopy()
+  const [tentou, setTentou] = useState(false)
   const [dados, setDados] = useState<Resposta | null>(null)
 
   useEffect(() => {
@@ -78,7 +81,8 @@ export default function NextActionCard({ surface }: { surface: string }) {
   // do chatgpt, 18 com os 25 créditos intactos). Continua valendo a regra 2 do
   // cabeçalho: quem decide quem vê é o `state` do SERVIDOR, nunca esta tela.
   const perdida = estado === 'attempt_lost'
-  const visivel = seco || perdida
+  const naCaixa = surface === 'generate_step_1'
+  const visivel = naCaixa ? !tentou && (falhou || (perdida && dados?.primary?.kind === 'retry_first_film')) : seco || perdida
 
   useEffect(() => {
     if (!visivel) return
@@ -87,7 +91,7 @@ export default function NextActionCard({ surface }: { surface: string }) {
         surface,
         // Sem o estado no evento, as duas coortes viram um número só e o
         // degrau que este commit abre fica impossível de medir separado.
-        state: estado,
+        state: falhou ? 'failed' : estado,
         balance: dados?.balance ?? null,
         short_by: dados?.shortBy ?? null,
         has_alternative: dados?.secondary?.kind === 'continue_cheaper',
@@ -102,6 +106,15 @@ export default function NextActionCard({ surface }: { surface: string }) {
   // Fora dos dois estados a caixa não existe. Nada de "carregando": um
   // esqueleto piscando dentro de um modal de compra só rouba atenção do que
   // vende.
+  if (naCaixa && visivel) return (
+    <button type="button" className="fa-andando" onClick={() => {
+      void trackEvent('next_action_clicked', { surface, choice: 'retry_first_film', balance: dados?.balance ?? null })
+      setTentou(true)
+      document.getElementById('cx-ideia')?.focus()
+    }}>
+      <b>{t("Your film didn't finish")}</b><em>{t('Try again')}</em>
+    </button>
+  )
   if (!visivel || !dados) return null
 
   const alternativa = dados.secondary?.kind === 'continue_cheaper' ? dados.secondary : null

@@ -16,14 +16,7 @@ const SRC = { [GEN]: rd(GEN), [VAL]: rd(VAL) }
 function battery(src) {
   const p = []
   const g = src[GEN]
-  const i = g.indexOf('const freeLabel = firstFilmFree ?')
-  if (i < 0) return ['o rótulo do filme grátis da parede sumiu']
-  const bloco = g.slice(i, g.indexOf('\n    return <ConversionUpgrade', i))
-  if (!bloco.includes("? `Make my included ${trialSeedance15.seconds}-second film`")) p.push('o ramo do 15 s não diz "N-second film"')
-  if (!bloco.includes(": trialKineo1 ? `Make my included ${trialKineo1.seconds}-second film` : null")) p.push('o ramo do trial curto não diz "N-second film"')
-  if (/Seedance|Kineo 1|MiniMax|Kling|Veo/u.test(bloco.replace(/\/\/[^\n]*/gu, '').replace(/trialSeedance15|trialKineo1/gu, ''))) p.push('o botão da parede ainda cita motor')
-  if (!bloco.includes("const freeLabel = firstFilmFree ? 'Make my first film free' : trialSeedance15")) p.push('a ordem dos ramos mudou')
-  if (!g.includes('freeAction={freeLabel && onFirstFilmFree ? { label: freeLabel, onClick: onFirstFilmFree } : null}')) p.push('o clique do filme grátis mudou')
+  if (/<ConversionUpgrade|<UpgradeModal|freeAction=|Make my included|Make my first film free/.test(g)) p.push('a oferta antiga voltou ao editor')
   const v = src[VAL]
   const j = v.indexOf('export function filmsLikeThisMath(')
   const math = v.slice(j, v.indexOf('\n}', j))
@@ -37,7 +30,7 @@ function battery(src) {
 
 let failed = 0
 const base = battery(SRC)
-console.log(base.length === 0 ? 'PASS parede: botão do filme grátis e "filmes iguais a este" sem motor; ramos, clique e conta intocados' : 'FAIL\n  ' + base.join('\n  '))
+console.log(base.length === 0 ? 'PASS sem botão antigo e conta de filmes sem motor' : 'FAIL\n  ' + base.join('\n  '))
 if (base.length) failed++
 
 const muta = (rel, from, to) => {
@@ -45,11 +38,11 @@ const muta = (rel, from, to) => {
   return { ...SRC, [rel]: SRC[rel].replace(from, to) }
 }
 const MUTANTES = [
-  ['Seedance volta no botão', muta(GEN, '? `Make my included ${trialSeedance15.seconds}-second film`', '? `Make my included ${trialSeedance15.seconds}-second Seedance film`')],
-  ['Kineo 1 volta no botão', muta(GEN, ': trialKineo1 ? `Make my included ${trialKineo1.seconds}-second film`', ': trialKineo1 ? `Make my included ${trialKineo1.seconds}-second Kineo 1 film`')],
+  ['Seedance volta no botão', { ...SRC, [GEN]: SRC[GEN] + 'Make my included 15-second Seedance film' }],
+  ['Kineo 1 volta no botão', { ...SRC, [GEN]: SRC[GEN] + 'Make my included 10-second Kineo 1 film' }],
   ['motor volta na conta', muta(VAL, 'return `${value.seconds}-second film · ${value.creditsEach} credits each`', 'return `${value.engineLabel} · ${value.seconds} s · ${value.creditsEach} credits each`')],
   ['conta sem base honesta', muta(VAL, '  if (!engineLabel) return null\n', '')],
-  ['clique mudou', muta(GEN, 'freeAction={freeLabel && onFirstFilmFree ? { label: freeLabel, onClick: onFirstFilmFree } : null}', 'freeAction={null}')],
+  ['a parede volta', { ...SRC, [GEN]: SRC[GEN] + '<ConversionUpgrade freeAction={freeLabel} />' }],
   ['custo mudou', muta(VAL, 'const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60) ? kling4PaidCredits(secs) : creditCostForDuration(q as Quality, true, secs, regra)', 'const creditsEach = 10')],
 ]
 let killed = 0

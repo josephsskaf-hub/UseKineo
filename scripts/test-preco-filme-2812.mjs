@@ -38,14 +38,14 @@ function rota(duration, hd_1080) {
 }
 function tela(g, duration, hd, extras = {}) {
   const seletor = g.slice(g.indexOf('function ModeSelector({'))
-  const fonte = [entre(g, 'function hd1080NoFilme(', '\n  }') + '\n}', entre(g, 'const selectedCost = mode', '  const pedidoRestauradoEstado ='),
-    entre(g, 'const pedidoResumo ='), entre(g, 'const costForDurationOption =', '\n  }') + '\n}',
+  const fonte = [entre(g, 'function hd1080NoFilme(', '\n  }') + '\n}', entre(g, 'const selectedCost = mode', '  const serverPlanName ='),
+    entre(g, 'const costForDurationOption =', '\n  }') + '\n}',
     'const hdNoStandard = ' + entre(g, 'hdNoStandard={', '}').slice('hdNoStandard={'.length),
     'const kling4Availability = null', entre(seletor, 'const CUSTO_POR_MOTOR:', '  const kling4Availability ='),
     entre(g, 'const hdPendente =', '\n  }') + '\n}',
     entre(g, 'const custoNaCompra =', '\n  const limitPurchaseFit'),
     'const envio = { ' + entre(g, '...(hd1080NoFilme(duration, trimmed)') + '\n}',
-    'return { hdPendente, custoNaCompra, campos: filmDraftFields(), motor: custoDoMotor("seedance", duration), custoDoMotor, opcao: costForDurationOption(duration), pedidoResumo, envio }'].join('\n')
+    'return { hdPendente, custoNaCompra, campos: filmDraftFields(), motor: custoDoMotor("seedance", duration), custoDoMotor, opcao: costForDurationOption(duration), selectedCost, envio }'].join('\n')
   return executar(fonte, { ...padrao, ...HD, duration, regraDaConta: conta, regraDaCompra: conta, custoPorDuracao: E.creditCostForDuration, creditCostForDuration: useCustoDoFilme(), resumoDoPedido, trimmed: padrao.prompt,
     searchParams: new URLSearchParams(hd ? 'hd=1080' : ''), restoredFilmDraft: null, ...extras })
 }
@@ -92,13 +92,13 @@ function salvar(g, duration, hd, extras) {
 function retomadas(g) {
   const raw = salvar(g, 35, true)
   assert.match(g, /serializeCardEntryDraft\(\{ \.\.\.filmDraftFields\(\), prompt: clean/)
-  assert.match(g, /phase === 'idle' && hdPendente\) return naLingua/)
+  assert.ok(g.includes("phase === 'idle' && (hdPendente || autoanalyzeSaldo === 'saldo_falhou')"))
   for (const via of ['card_entry', 'wall_v1']) {
     for (const [valor, ligado] of [[true, true], [false, false], [undefined, false], ['true', false]]) {
       const voltou = retomar(g, via, raw, valor)
       assert.equal(voltou.envio.hd_1080, ligado || undefined, 'HD na volta ' + via)
       assert.equal(voltou.motor, rota(35, ligado))
-      assert.ok(voltou.pedidoResumo.endsWith(voltou.motor + ' credits'))
+      assert.equal(voltou.selectedCost, voltou.motor)
     }
     assert.equal(retomar(g, via, salvar(g, 35, false), true, true).envio.hd_1080, undefined, 'a URL não liga HD no rascunho')
   }
@@ -145,10 +145,9 @@ const { calculateLimitPurchaseFit, firstPurchaseCredits } = modulo('lib/growth/l
 function planos(g, segundos, hd, regraDaCompra) {
   const t = tela(g, segundos, hd, { regraDaCompra })
   const purchaseFit = calculateLimitPurchaseFit({ balance: 0, requiredCredits: t.motor, requiredNaCompra: t.custoNaCompra, isSubscriber: false, regra: regraDaCompra })
-  const fonte = [entre(g, 'const custoNoPlano ='), entre(g, 'const wallV1StarterFilms ='),
-    'return [custoNoPlano, wallV1StarterFilms, ' + entre(g, "filmsCoveredByTier('basic',", '}') + ', ' + entre(g, "filmsCoveredByTier('pro',", '}') + ', ' +
-      entre(g, 'Still ${', '}').slice('Still ${'.length) + ']'].join('\n')
-  return executar(fonte, { purchaseFit, regraDaCompra, filmsCoveredByTier, availableAfterPurchase: firstPurchaseCredits('starter', regraDaCompra) })
+  const custo = purchaseFit.naCompra?.requiredCredits ?? t.selectedCost
+  const starter = firstPurchaseCredits('starter', regraDaCompra)
+  return [custo, Math.floor(starter / custo), ...['basic','pro'].map(tier => filmsCoveredByTier(tier, custo, regraDaCompra)), Math.max(0, custo - starter)]
 }
 function conferirPlanos(g) {
   conta = 'filme'
@@ -157,11 +156,11 @@ function conferirPlanos(g) {
   assert.equal(starter, 0)
   assert.equal(falta, 10)
   for (const [n, tier] of [[creator, 'basic'], [studio, 'pro']]) assert.equal(n, filmsCoveredByTier(tier, custo, 'segundo'))
-  assert.match(g, /wallV1StarterFilms > 0 && wallV1FilmsLine/)
+  assert.doesNotMatch(g, /<UpgradeModal|wallV1StarterFilms|wallV1FilmsLine/)
   assert.equal(planos(g, 30, false, 'segundo')[1], 2)
 }
 conferirPlanos(G)
-assert.throws(() => conferirPlanos(estrago(G, 'purchaseFit?.naCompra?.requiredCredits ?? ', '')), /preço depois da compra/)
+assert.throws(() => conferirPlanos(estrago(G, 'selectedCost / creditCostForDuration(', '0 * selectedCost / creditCostForDuration(')))
 
 // A caixa do Film entrega o preço simples e a opção HD ao botão da tela pública.
 const S = ler('components/studio/StudioSimples.tsx'), F = ler('components/fluxoA/FilmeNoFluxo.tsx')
@@ -186,7 +185,7 @@ for (conta of ['filme', 'segundo']) for (const s of duracoes) {
     assert.equal(t.envio.hd_1080, ligado || undefined)
     const volta = via => retomar(G, via, salvar(G, s, hd), true)
     const card = volta('card_entry'), wall = volta('wall_v1'), plano = planos(G, s, hd, conta)[0]
-    const resumo = v => Number(v.pedidoResumo.match(/(\d+) credits$/)[1])
+    const resumo = v => v.selectedCost
     const linha = { conta, s, opcao: ligado ? '1080p' : hd ? '1080→720' : '720p', Film: filme, motor: t.motor, duracao: t.opcao, confirmar: resumo(t),
       card: resumo(card), wall: resumo(wall), plano, rota: cobrado, Library: hd ? '—' : link.custo }
     for (const v of [filme, t.motor, t.opcao, resumo(t), resumo(card), resumo(wall), plano, ...(hd ? [] : [link.custo])]) assert.equal(v, cobrado, JSON.stringify(linha))
