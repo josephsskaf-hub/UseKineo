@@ -216,7 +216,7 @@ const contraprovas = [
   ['a espera sem fotos', LINHA, 'geracao={geracao?.id}', 'geracao={undefined}', 'anda'],
   ['a segunda conta vê as fotos da primeira', LINHA, '<ActiveRenderPill key={conta} ', '<ActiveRenderPill ', 'conta'],
   ['saiu da conta, e a pergunta continua', LINHA, "=== 'public' && conta ? ", "=== 'public' ? ", 'conta'],
-  ['ver o filme tira a pessoa da página', DESTINO, "if (entrada.telaDeCriar && entrada.state === 'completed')", 'if (false)', 'texto'],
+  ['ver o filme tira a pessoa da página', PILULA, 'if (naTelaDeCriar || !cliqueMudaDeTela) return', 'if (false) return', 'texto'],
   ['o voltar sai da página', VOLTAR, "window.history.pushState({ ...window.history.state, camada: true }, '')", 'void 0', 'voltar'],
   ['o voltar não fecha a camada', VOLTAR, "    window.addEventListener('popstate', voltou)\n", '', 'voltar'],
   ['fechou no botão, e o voltar seguinte não leva a lugar nenhum', VOLTAR, 'setTimeout(acerta)', 'void 0', 'voltar'],

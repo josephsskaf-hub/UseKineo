@@ -154,8 +154,8 @@ checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !falaGratis
   globalThis.window = janela
   checa('D copiar o convite e abrir a parte 2 não mandam id de vídeo', abriu === true && eventos.length === 4 && !JSON.stringify(eventos).includes(ID) && !JSON.stringify(eventos).includes('video_id'))
 
-  const inicio = G.indexOf("    porta === 'pedido' &&\n    (autoanalyzeSaldo === null ||"), condicao = G.slice(inicio, G.indexOf('\n  ) {\n', inicio))
-  const base = { porta: 'pedido', searchParams: { get: () => '1' }, phase: 'idle', editorParent: null, editorNovo: false, autoanalyzeSaldo: null, studioAutoFirePendingRef: { current: true }, error: null, showUpgradeModal: false, engineFit: null, aindaNoForno: null, dialogueEditHint: '', semDialogo: null, roteiroLongo: null, falaGratis: null, caixaDoRoteiro: false }
+  const inicio = G.indexOf("    (porta === 'pedido' || (editorNovo && !avancado && (phase === 'scripting' || phase === 'analyzing'))) &&\n    (autoanalyzeSaldo === null ||"), condicao = G.slice(inicio, G.indexOf('\n  ) {\n', inicio))
+  const base = { porta: 'pedido', avancado: false, searchParams: { get: () => '1' }, phase: 'idle', editorParent: null, editorNovo: false, autoanalyzeSaldo: null, studioAutoFirePendingRef: { current: true }, error: null, showUpgradeModal: false, engineFit: null, aindaNoForno: null, dialogueEditHint: '', semDialogo: null, roteiroLongo: null, falaGratis: null, caixaDoRoteiro: false }
   const cortina = mudou => { const e = { ...base, ...mudou }; return new Function(...Object.keys(e), ts.transpileModule('return Boolean(' + condicao + ')', { compilerOptions: { target: ts.ScriptTarget.ES2020, removeComments: true } }).outputText)(...Object.values(e)) }
   // A duração do clique vence a do endereço, mesmo com o endereço velho, e o filme sai uma vez.
   const iEfeito = G.indexOf("useEffect(() => {\n    if (phase !== 'options') return\n"), efeito = G.slice(iEfeito + 'useEffect('.length, G.indexOf('\n  }, [phase, mode, aiEngine, duration])', iEfeito) + 4)
@@ -178,6 +178,7 @@ checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !falaGratis
   checa('D pega: o endereço velho desfaz a escolha', semRef !== efeito && umClique(semRef, 60).feito.startsWith('35'))
   checa('D o clique grava a escolha; outra análise e outra parada a apagam', G.includes('setDuration(segundos)\n    duracaoConfirmadaRef.current = segundos\n') && G.includes('if (opts?.targetSeconds !== duracaoConfirmadaRef.current) duracaoConfirmadaRef.current = null'))
   checa('D a cortina aparece enquanto o filme é preparado', ['idle', 'analyzing', 'scripting', 'options'].every(phase => cortina({ phase })) && ['analyzing', 'scripting', 'options'].every(phase => cortina({ phase, caixaDoRoteiro: true })))
+  checa('D quem chega por um link de um clique vê a mesma cortina enquanto o roteiro é escrito, e só então', ['analyzing', 'scripting'].every(phase => cortina({ phase, porta: 'editar', editorNovo: true })) && !cortina({ phase: 'idle', porta: 'editar', editorNovo: true }) && !cortina({ phase: 'scripting', porta: 'avancado', editorNovo: true, avancado: true }))
   checa('D a cortina sai para cada aviso e para a caixa', [{ autoanalyzeSaldo: 'saldo_falhou' }, { semDialogo: {} }, { roteiroLongo: {} }, { falaGratis: {} }, { caixaDoRoteiro: true }, { engineFit: {} }, { aindaNoForno: {} }, { dialogueEditHint: 'Add about 5 more spoken words.' }, { error: 'x' }, { showUpgradeModal: true }].every(m => !cortina(m)))
 }
 const textos = JSON.parse(ler('lib/ui/roteiroLongoCopy.json'))
