@@ -580,7 +580,7 @@ export async function POST(req: NextRequest) {
         'Bf2026PricingBadge', 'AnnualEarlyOfferBadge', 'FilmsLikeThisNote', 'PlanFilmExample',
         'ConversionPlanCapacity', 'FolhasDaPrevia', 'FolhaDaEdicao', 'FolhaDosCartoes',
         'FolhaDosMotores', 'PricingPass', 'StudioNaMoldura', 'KidsCartoonNaCaixa',
-        'KidsVendaPanel', 'PessoaFalandoPainel', 'ClipNaMoldura', 'CreateShell',
+        'KidsVendaPanel', 'PessoaFalandoPainel', 'ClipNaMoldura', 'CreateShell', 'AdsV2Client',
         'RecreateClient', 'SeuVideoRecreateClient', 'ClipRecreateJuntos', 'ClipTemplateWorkspace',
       ].includes(piece)) return NextResponse.json({ ok: true, stored: false })
       body.metadata = { piece, reloaded }

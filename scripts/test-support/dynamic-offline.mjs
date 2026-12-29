@@ -6,10 +6,11 @@ import { readFileSync } from 'node:fs'
 export function resolveDynamic(src, includeLocal = false) {
   const declaration = /^import dynamic from '(?:next\/dynamic|@\/components\/CargaLocal)'/m
   if (!declaration.test(src)) return src
-  const calls = /^export (?:const (\w+) = |default )dynamic\(\(\) => import\('([^']+)'\)(?:\.then\(m => m\.(\w+)\))?(?:, '\w+')?\)$/gm
+  const calls = /^export (?:const (\w+) = |default )dynamic\(\(\) => import\('([^']+)'\)(?:\.then\(m => m\.(\w+)\))?(?:, '\w+')?(?:, typeof window === 'undefined' \? \(\) => require\('([^']+)'\)\.(\w+) : undefined)?\)$/gm
   const local = /^const (\w+) = dynamic\(\(\) => import\('([^']+)'\)\)$/gm
   const source = includeLocal ? src.replace(local, "import $1 from '$2'") : src
-  const result = source.replace(calls, (_, name, path, member) => {
+  const result = source.replace(calls, (_, name, path, member, serverPath, serverMember) => {
+    if (serverPath && (serverPath !== path || serverMember !== (member || 'default'))) throw Error('SSR divergente: ' + path)
     const value = member ? 'm.' + member : 'm.__esModule ? m.default : m'
     return "Object.defineProperty(exports, '" + (name ?? 'default') + "', { enumerable: true, get() { const m = require('" + path + "'); return " + value + " } })"
   })
@@ -32,5 +33,6 @@ export function importsPricingExtra(client, name, path, member) {
   if (!imports?.[1].split(',').some(s => s.trim() === name)) return false
   const bridge = readFileSync(new URL('../../components/pricing/ExtrasDosPlanos.tsx', import.meta.url), 'utf8')
   const select = member ? '.then(m => m.' + member + ')' : ''
-  return bridge.split(/\r?\n/).includes("export const " + name + " = dynamic(() => import('" + path + "')" + select + ", '" + name + "')")
+  const server = ", typeof window === 'undefined' ? () => require('" + path + "')." + (member || 'default') + " : undefined"
+  return bridge.split(/\r?\n/).includes("export const " + name + " = dynamic(() => import('" + path + "')" + select + ", '" + name + "'" + server + ")")
 }

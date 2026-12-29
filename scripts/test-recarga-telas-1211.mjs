@@ -25,7 +25,7 @@ function battery(src) {
     if (/<CreditsTopupModal\b/u.test(src[f])) p.push(`${f}: ainda abre o pop-up cru (assinante não veria a barra)`)
   }
   const e = src[ENTRY]
-  if (!e.includes('offer === null ? fallback ?? null : null') || !e.includes('<BuyCreditsModal offer={offer} surface={surface}')) p.push('entrada sem alternativa ou sem a janela do Film')
+  if (!e.includes('offer === null ? fallback ?? null : null') || !e.includes('<BuyCreditsModal key={tentativa} offer={offer} surface={surface}')) p.push('entrada sem alternativa ou sem a janela do Film')
   const i = e.indexOf('export function TopupOuRecargaModal(')
   const f = i < 0 ? '' : e.slice(i, e.indexOf('\n}\n', i))
   if (!f) return [...p, 'a peça TopupOuRecargaModal sumiu']
@@ -49,6 +49,7 @@ const muta = (rel, from, to) => {
   return { ...SRC, [rel]: SRC[rel].replace(from, to) }
 }
 const MUTANTES = [
+  ['falha prende a janela', muta(ENTRY, '<BuyCreditsModal key={tentativa}', '<BuyCreditsModal')],
   ['images volta ao pop-up cru', muta('app/(dashboard)/images/ImagesClient.tsx', '<BuyCreditsLink surface="images_402"', '<CreditsTopupModal surface="images_402"')],
   ['fim do filme volta ao pop-up cru', muta('components/FilmReadyExits.tsx', 'createPortal(<TopupOuRecargaModal surface={FILM_READY_TOPUP_SURFACE}', 'createPortal(<CreditsTopupModal surface={FILM_READY_TOPUP_SURFACE}')],
   ['barra para todos', muta(ENTRY, "setEstado(o && o.show === true && typeof o.go === 'string'", "setEstado(o && typeof o.go === 'string'")],

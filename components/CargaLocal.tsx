@@ -27,7 +27,8 @@ function Aviso({ tentar, idioma, compra, janela }: { tentar?: () => void; idioma
   if (!tentar) return <span role="status" aria-live="polite" style={mostrar ? { ...flutuante, pointerEvents: 'none' } : undefined}>{mostrar && espera + '…'}</span>
   return <span role="alert" style={janela ? flutuante : undefined}>
     <button type="button" style={{ textDecoration: 'underline', padding: 6 }} onClick={tentar}>{deNovo}</button>
-    {compra && <a style={{ textDecoration: 'underline', padding: 6 }} href="/pricing">{planos}</a>}
+    {compra && (typeof location === 'undefined' || !/^\/pricing\/?$/.test(location.pathname)) &&
+      <a style={{ textDecoration: 'underline', padding: 6 }} href="/pricing">{planos}</a>}
   </span>
 }
 
@@ -37,9 +38,9 @@ export function AvisoIdioma({ idioma }: { idioma: string }) {
   return estado ? <Aviso janela idioma={idioma} tentar={estado === 'erro' ? () => repetir(idioma) : undefined} /> : null
 }
 
-// O Suspense preserva a renderização do servidor. Uma nova identidade lazy no
-// botão de repetir evita que o React devolva o erro memorizado da vez anterior.
-export default function dynamic<C extends ComponentType<any>>(fonte: () => Promise<C | { default: C }>, codigo: string) {
+// O servidor resolve a peça no próprio render, sem mandar texto escondido à
+// espera de JS. O navegador hidrata o mesmo limite de Suspense com import().
+export default function dynamic<C extends ComponentType<any>>(fonte: () => Promise<C | { default: C }>, codigo: string, servidor?: () => ComponentType<any>) {
   const pedir = pedidoLocal(fonte)
   const criar = () => lazy<C>(async () => {
     const m = await pedir()
@@ -65,7 +66,7 @@ export default function dynamic<C extends ComponentType<any>>(fonte: () => Promi
     }
     render() {
       if (this.state.erro) return <Aviso janela={janela} compra={codigo !== 'Ideias'} tentar={() => this.setState({ erro: false, Conteudo: criar() })} />
-      const Conteudo: ComponentType<P> = this.state.Conteudo
+      const Conteudo: ComponentType<P> = servidor ? servidor() : this.state.Conteudo
       return <Suspense fallback={<Aviso janela={janela} />}><Conteudo {...this.props as P & Attributes} /></Suspense>
     }
   }
