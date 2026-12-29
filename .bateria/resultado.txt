@@ -1,0 +1,972 @@
+execucao 52436458371 · tipos failure · montagem failure
+
+## RESUMO
+total 882 · verdes 535 · novos 31 · vermelhos nos dois 316 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-cenario-do-falado-2612.mjs
+test-credito-por-segundo-2612.mjs
+test-film-style-notice-1712.mjs
+test-elenco-da-ideia-2612.mjs
+test-foto-na-espera-2712.mjs
+test-omni-longo-acao-primeiro-0912.mjs
+test-quality-route-integration-2026-09-11.mjs
+test-scene-planning-1812.mjs
+test-cena-reescrita-na-rota-2712.mjs
+test-ficha-cedo-2712.mjs
+test-fotos-que-combinam-2612.mjs
+test-leituras-de-janeiro-2612.mjs
+test-mesma-descricao-2612.mjs
+test-fala-limpa-2712.mjs
+test-recusa-e-roteiro-colado-2026-09-18.mjs
+test-fala-que-cabe-2712.mjs
+test-parte-do-autor-2612.mjs
+test-reserva-paginada-rotas-1411.mjs
+test-retorno-oferta-mesmo-filme-0712.mjs
+test-marcador-sem-acao-2712.mjs
+test-omni-multibloco-frase-0612.mjs
+test-saldo-guarda-filme-2512.mjs
+test-ficha-fiel-2612.mjs
+test-outros-nomes-2612.mjs
+test-cartoon-volta-pagamento-1112.mjs
+test-filme-na-volta-2512.mjs
+test-cartoon-editor-1512.mjs
+test-duas-fotos-2812.mjs
+test-estilo-trocado-2712.mjs
+test-olho-do-conferente-2712.mjs
+test-plano-do-gemini-2612.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-caption-chunker.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-legenda-rtl-2710.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parede-episodio-0712.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-recusa-botao-3110.mjs
+test-regua-35-60-90-1410.mjs
+test-repeticao-free15-1011.mjs
+test-restauracao-2026-09-09.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-sujeito-cadeia-2411.mjs
+test-trilha-15s-1610.mjs
+test-velocidade-3011.mjs
+test-verbatim-intocavel-2010.mjs
+test-visual-contract-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-data-cache-no-store.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-ads-ator-2026-10-09.mjs
+test-guardiao-2026-08-28.mjs
+test-k4-gratis-20s-1711.mjs
+test-kids-venda-2010.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-motor-15s-1510.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parceiro-eyebible-1410.mjs
+test-primeiro-filme-1310.mjs
+test-proximo-episodio-0111.mts
+test-s25-nota95-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-series-review.mjs
+test-temas-iguais-1811.mjs
+test-tomada-do-motor-2511.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-fim-inteiro-1112.mjs
+test-fala-no-ensaio-2611.mjs
+test-filme15-rosto-2610.mjs
+test-filmes-f1f4-1910.mjs
+test-filme15-fiel-2610.mjs
+test-ads-fiel-2-1510.mjs
+test-compra-avulsa-ui-2410.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-film-ready-reveal-notif-0912.mts
+test-filme-recibo-motor-1811.mjs
+test-fim-nao-volta-0611.mjs
+test-juiz-still-1410.mjs
+test-k4-narracao-cabe-0111.mts
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-leitor-seguro-1411.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-oferta-3h-0411.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-voz-conferida-2212.mts
+test-desenho-nota9-2110.mjs
+test-ancora-legenda-1410.mjs
+test-fala-para-cliente-2611.mjs
+test-clipes-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-apresentador-olhos-1910.mjs
+test-billing-drift.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-home-welcome-goal-router.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-pago-cabe-0211.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-modal-credito-continuacao-0612.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-plano-sem-lugar-2511.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-revisor-d-1411.mjs
+test-seedance-sai-1111.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-trial-watermark.mjs
+test-veo-planos-2026-09-29.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-desenho-som-2110.mjs
+test-estilo-filme-ui-2511.mjs
+test-ficha-sem-nome-2511.mjs
+test-contrato-classicos-1410.mjs
+test-bebe-que-fala-2010.mjs
+test-h3max-motor-2026-10-13.mjs
+test-h3-turbo-0511.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-fala-15s-gratis-0212.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-apresentador-v2-1710.mjs
+test-close-real-ajuste-1910.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-download-oferta-2810.mjs
+test-fluxo-leva1-3010.mts
+test-gpt-handoff.mjs
+test-juiz-estados-3010.mjs
+test-k4-despacho-0211.mts
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-ideia-1910.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-camadas-2910.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-saida-regiao-2026-10-07.mjs
+test-script-preflight.mjs
+test-serie-memoria-2026-09-04.mjs
+test-ultimo-plano-acontece-1111.mjs
+test-verbatim-scene-plan.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-voz-lenta-1112.mjs
+test-cena-negacao-1510.mjs
+test-filme-rapido-1710.mjs
+test-clipes-tres-2026-10-06.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-banco-prova-2710.mjs
+test-filme15-elenco-2610.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-desenho-leo-0111.mts
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-cena-voz-2110.mjs
+test-ads-fiel-6-1610.mjs
+test-ads-servidor-2026-09-25.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-demo-sob-medida-1510.mjs
+test-duracao-colada-saldo-0411.mjs
+test-escritor-de-dialogo-2511.mjs
+test-estreia-3110.mjs
+test-fim-filmavel-1112.mjs
+test-foto-com-ficha-2612.mjs
+test-juiz-plano-0111.mts
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-negacao-0911.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-monumento-real-1310.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-narracao-degrau.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-protagonista-seedance-0111.mts
+test-refazer-cena-2710.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-roteiro-curto-undo-2210.mjs
+test-studio-prompt-limit.mjs
+test-veo-desligado-1711.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-contador-voz-2026-09-28.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-h3-palavras-2026-09-15.mjs
+test-decisoes-preco-3110.mjs
+test-h3-turbo-abre-0511.mjs
+test-h3-letreiro-0611.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-desenho-ficha-rota-0312.mjs
+test-avulso-unico-3110.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-cartoon-tracao.mjs
+test-close-real-legenda-1910.mjs
+test-espera-retorno-1312.mjs
+test-fala-longa-30-2412.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-fluxo-leva2-3010.mts
+test-gpt-loja-2026-09-24.mjs
+test-juiz-ficha-2710.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-meta95-personagem-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-personagens-falam-tela-2511.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recarga-pagante-0111.mts
+test-romance-adulto-1310.mjs
+test-versao-60s-1310.mjs
+test-vitrine-filmes-2610.mjs
+test-filmes-f1-virgula-1910.mjs
+test-estorno-narracao-1310.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-clique-perdido.mjs
+test-ads-lista-1510.mjs
+test-escrita-em-objeto-1112.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-fiel-7-1610.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-avatar-fora-2026-09-28.mjs
+test-close-real-1910.mjs
+test-done-workspace.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-rebase-2610.mjs
+test-local-business-ad-brief.mjs
+test-meta95-escrita-2010.mjs
+test-moderacao-1410.mjs
+test-motores-dia-2026-09-22.mjs
+test-muro-primeiro-filme-0311.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-quadro-real-2026-09-02.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-serie-auto-etapa1-0111.mts
+test-sujeito-fala-seguinte-1711.mjs
+test-ugc-ajustes-2010.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-botao-35s-0411.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-ano-inventado-0211.mts
+test-h3-verbatim-corte-2026-09-23.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-gemini-ref-natural-3011.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-first-film-free-offer.mjs
+test-ads-mao-juiz-1610.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fiel-5-1510.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-apresentador-v2-libera-1910.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-dupla-no-desenho-2812.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-sujeito-final-0111.mts
+test-kling-duracao-2026-09-15.mjs
+test-laco-viral-2026-09-17.mjs
+test-legenda-milhar-0211.mts
+test-mcp-studio-2010.mjs
+test-meta95-refazer-1910.mjs
+test-motores-saem-0511.mjs
+test-parser-voice-1510.mjs
+test-retomada-sem-rajada-2511.mts
+test-s25-abre-2026-10-06.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-studio-novo-3011.mts
+test-trial-best-activation.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-enche-silencio-2026-09-13.mjs
+test-cena-com-acao-1112.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-apresentador-v2-ajuste-3-1710.mjs
+test-close-real-v3-1910.mjs
+test-gratis-refaz-cena-0311.mjs
+test-idiomas-2410.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-paid-upgrade-reason.mjs
+test-parede-v1-2026-09-23.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-reserva-h3-0611.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sem-inicio-automatico-0211.mts
+test-studio-na-moldura-1011.mjs
+test-trial-balance-bridge.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-gemini-15s-publico-0212.mjs
+test-escritor-monumento-1310.mjs
+test-avatar-preso-2010.mjs
+test-folha-pagante-0311.mjs
+test-gancho-1q-2026-10-03.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-so-a-foto-que-vai-2712.mjs
+   SyntaxError: Identifier 'inteiro#' has already been declared
+test-ads-fiel-2-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-foto-com-ficha-2612.mjs
+   SyntaxError: Identifier 'inteiro#' has already been declared
+test-ads-fiel-3-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-fala-longa-30-2412.mjs
+   SyntaxError: Identifier 'inteiro#' has already been declared
+test-personagens-falam-tela-2511.mjs
+   ReferenceError: telaFinal# is not defined
+test-recusa-com-nome-2026-08-31.mjs
+   ✗ analyze-idea: nenhuma saida de erro sem rastro, [#,#]
+test-apresentador-v2-libera-1910.mjs
+   FAIL L# o /plan decide pelo interruptor (as # chamadas usam o modo padrão = a constante; nenhuma trava interna à parte)
+   FAIL X# o padrão é o MESMO do Kling #/hollywood e do Kineo # (lib/compose.ts: enter_transition fade); o registro "o dissolve não sai em nenhum caminho medido — não inventar" está ao lado do close
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+   FAIL D# encadeamento: o desfaz do ajuste # (e, por ele, o ajuste, o v#, a grade do juiz e a cadeia toda) tira esta camada PRIMEIRO; texto sem a marca, arquivo fora da lista e null passam igual
+test-dupla-no-desenho-2812.mjs
+   SyntaxError: Identifier 'inteiro#' has already been declared
+
+## AUSENTES
+nenhum
+
+## test-cenario-do-falado-2612.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at pedir (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cenario-do-falado-2612.mjs:36:46)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cenario-do-falado-2612.mjs:39:22)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cenario-do-falado-2612.mjs:52:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-credito-por-segundo-2612.mjs
+ok regra (13 contraprovas)
+ok custo (5 contraprovas)
+ok caixa (0 contraprovas)
+ok leitura (14 contraprovas)
+ok trilhos (0 contraprovas)
+ok assinatura (13 contraprovas)
+ok banco (0 contraprovas)
+FALHOU pedido: /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770 |         const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea; |               ^ |  | SyntaxError: Identifier 'inteiro2812' has already been declared |     at new Script (node:vm:118:7)
+ok chamadores (9 contraprovas)
+ok gratis (10 contraprovas)
+ok telas (15 contraprovas)
+1 problema(s)
+
+## test-film-style-notice-1712.mjs
+evalmachine.<anonymous>:8
+    ...(telaFinal2812 ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current) : {}),
+        ^
+
+ReferenceError: telaFinal2812 is not defined
+    at evalmachine.<anonymous>:8:9
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-style-notice-1712.mjs:47:24
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-elenco-da-ideia-2612.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-elenco-da-ideia-2612.mjs:42:19)
+    at defeitos (file:///home/runner/work/UseKineo/UseKineo/scripts/test-elenco-da-ideia-2612.mjs:50:49)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-elenco-da-ideia-2612.mjs:97:51
+
+Node.js v24.24.0
+
+## test-foto-na-espera-2712.mjs
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   true,
+    false,
+    false,
+    false,
+    false,
+    false,
++   false
+  ]
+
+    at confere (file:///home/runner/work/UseKineo/UseKineo/scripts/test-foto-na-espera-2712.mjs:113:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-foto-na-espera-2712.mjs:155:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ false, false, false, false, false, false ],
+  expected: [ true, false, false, false, false, false ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-omni-longo-acao-primeiro-0912.mjs
+  ok  #3 frase de ação vira plano
+  ok  #4 a ação inteira sobrevive, com o macacão de voo
+  ok  #4 a ação vem antes das duas fichas
+  ok  #4 "origin: St. Louis." fica inteiro na ficha
+  ok  #4 "79 A.D." não deixa "D." solto
+  ok  #5 continuidade sem a época longa na frente
+  ok  #6 capacete tirado na Parte anterior não volta
+  ok  #6 "emotional armor" não dispara
+  ok  2ª #W Parte 1: o equipamento só entra depois do plano que o veste
+  ok  2ª #W "the plane took off … flight suit" não tira o macacão
+  ok  2ª #W "pulled off his helmet" tira o capacete de latão
+  ok  2ª #E "79 A.D." na frente sai inteiro
+  ok  2ª #1 35 s com época longa (guias true): todo plano ≤ 512
+  ok  2ª #1 35 s com época longa (guias false): todo plano ≤ 512
+  ok  2ª #1 plano final direto: ≤ 512 e o vínculo fica
+  ok  #5 off = base com instrução de fotos, byte a byte (6 combinações)
+  ok  mutante pego: ficha não sai da frente
+  ok  mutante pego: roupa comum não sai
+  ok  mutante pego: plano final não ganha a frase
+  ok  mutante pego: cabeçalho de figurino antigo
+  ok  mutante pego: sem cláusula de equipamento
+  FALHA mutante pego: preparaPlano não passa ao desdobramento
+  ok  mutante pego: época não deduplica
+
+58 ok, 1 falhas
+
+## test-quality-route-integration-2026-09-11.mjs
+evalmachine.<anonymous>:26
+    if (tela2812?.linhas) {
+    ^
+
+ReferenceError: tela2812 is not defined
+    at Object.publish (evalmachine.<anonymous>:26:5)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-route-integration-2026-09-11.mjs:209:31
+
+Node.js v24.24.0
+
+## test-scene-planning-1812.mjs
+PASS 12 previous-job checks with terminal, malformed, unresponsive and active results
+PASS 75 writer, suggestion and scene tests with reset, timeout, late response and success
+PASS 6 duration restore cases including old 90 s projects
+PASS 8 idea analysis waits with one shared deadline, one network retry and cancellation
+PASS 60 main script and optional shortening cases with real network retry logic
+PASS 254 isolated cases with no render transport
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: navigate
+
+0 !== 1
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:524:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-cena-reescrita-na-rota-2712.mjs
+parte P
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-reescrita-na-rota-2712.mjs:30:19)
+    at P (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-reescrita-na-rota-2712.mjs:52:90)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-reescrita-na-rota-2712.mjs:173:86
+
+Node.js v24.24.0
+
+## test-ficha-cedo-2712.mjs
+ok: as partes
+
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/filme-com-ficha-2712.mjs:30:19)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-cedo-2712.mjs:51:115)
+    at igual (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-cedo-2712.mjs:59:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-cedo-2712.mjs:93:181
+
+Node.js v24.24.0
+
+## test-fotos-que-combinam-2612.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:221:19)
+    at H (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:240:22)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fotos-que-combinam-2612.mjs:271:36
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-leituras-de-janeiro-2612.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-leituras-de-janeiro-2612.mjs:72:69)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-leituras-de-janeiro-2612.mjs:75:22)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-leituras-de-janeiro-2612.mjs:86:1
+
+Node.js v24.24.0
+
+## test-mesma-descricao-2612.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-mesma-descricao-2612.mjs:24:19)
+    at alemao (file:///home/runner/work/UseKineo/UseKineo/scripts/test-mesma-descricao-2612.mjs:38:50)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-mesma-descricao-2612.mjs:39:17
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-fala-limpa-2712.mjs
+FALA-LIMPA-2712: 64 frases de estilo em 39 línguas, 39 notas de som, 15 títulos, 301 textos que ficam iguais
+42/42 contraprovas reprovadas
+
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-limpa-2712.mjs:141:89)
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-limpa-2712.mjs:170:48)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-limpa-2712.mjs:204:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-recusa-e-roteiro-colado-2026-09-18.mjs
+1) recusa: decisão pura
+2) mutante: sem a lista, o pedido de 18/09 passaria
+3) roteiro colado: decisão pura
+4) mutante do colado: sem o teto de palavras a prosa volta a ser "ideia"
+5) as três portas
+
+═══ 28 passaram, 1 falharam ═══
+
+  ✗ generate-script recusa ANTES do OpenAI (a decisão vem antes de openai.chat.completions.create)
+
+## test-fala-que-cabe-2712.mjs
+frases inteiras: 417 cortes sorteados em 7 línguas, nenhuma palavra escrita
+voz: aperta só pausa, uma gravação só, inglês e fala que cabe iguais
+encurtador: a resposta boa vale; a ruim, a vazia e a terceira volta viram frases inteiras
+autoria: do roteiro misto só saem as frases que nós pusemos
+botão: devolve uma versão em 6 de 6 textos, com o modelo fora do ar
+
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at pede (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-que-cabe-2712.mjs:191:19)
+    at doze (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-que-cabe-2712.mjs:200:32)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-que-cabe-2712.mjs:249:26
+
+Node.js v24.24.0
+
+## test-parte-do-autor-2612.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parte-do-autor-2612.mjs:291:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-parte-do-autor-2612.mjs:312:20
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-reserva-paginada-rotas-1411.mjs
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Function (<anonymous>)
+    at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5)
+    at carregar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-paginada-rotas-1411.mjs:186:19)
+    at bateria (file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-paginada-rotas-1411.mjs:238:17)
+    at main (file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-paginada-rotas-1411.mjs:316:22)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-reserva-paginada-rotas-1411.mjs:339:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+## test-retorno-oferta-mesmo-filme-0712.mjs
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected import in app/(dashboard)/studio/create/page.tsx: @/lib/telaDoFim2812
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:33:25)
+    at app/(dashboard)/studio/create/page.tsx:70:25
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at module (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:32:6)
+    at studio (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:57:14)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:111:35)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:155:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-marcador-sem-acao-2712.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-marcador-sem-acao-2712.mjs:136:19)
+    at pelaRota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-marcador-sem-acao-2712.mjs:152:24)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-marcador-sem-acao-2712.mjs:160:18
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-omni-multibloco-frase-0612.mjs
+ok  A1 OFF: Bloco 3 fica com 1 plano só (reproduz defeito de 2d88af31) e sem HARD CUT TO THE NEW LOCATION
+  ok  B1 ON: 3 blocos [12,12,11], Bloco 3 desdobra cena 4 em 2 planos separados fechando 0..11 s
+  ok  B2 ON: Bloco 3 plano 1 tem píer/tábua/chave e plano 2 tem farol/baú de latão (<= 512 chars cada)
+  ok  C1 ON: plano da mesa (mapa) e Bloco 3 shot 1 (píer) vinculam Both Clara Mercer (<IMAGE_REF_0>) and Thomas Vance (<IMAGE_REF_1>)
+  ok  D1 ON: cena só Clara não injeta <IMAGE_REF_1>; cena só Thomas não injeta <IMAGE_REF_0>; Bloco 3 shot 2 (só Clara no farol) não injeta <IMAGE_REF_1>
+  ok  E1 ON: Bloco 3 recebe HARD CUT TO THE NEW LOCATION e preserva CONTINUING IMMEDIATELY AFTER + headwear/outfit lock
+  ok  F1 frasesDeAcaoDaCena0612 preserva Mr./3:17 e funde frase curta (<5 pal) sem criar plano morto
+  ok  mutante morto: M1 chave desligada (volta ao bug 2d88af31)
+  ok  mutante morto: M2 desabilita desdobramento multi-frase
+  ok  mutante morto: M3 remove vínculo de 2 personagens juntos
+  ok  mutante morto: M4 remove vínculo de personagem único
+  FALHA mutante morto: M5 vaza Thomas em cena que só cita Clara
+  ok  mutante morto: M6 ignora abreviação Mr. e quebra no ponto
+  ok  mutante morto: M7 cria plano morto para frase curta (< 5 palavras)
+  ok  mutante morto: M8 perde HARD CUT TO THE NEW LOCATION ao sair da oficina para o píer
+  ok  mutante morto: M9 perde Period setting 1954 ao desdobrar frase
+  ok  mutante morto: M10 remove trava headwear and outfit identical
+
+Resumo omni-multibloco-frase-0612: 16 ok · 1 falha(s) · 9/10 mutantes mortos
+
+Falhas: [ 'mutante morto: M5 vaza Thomas em cena que só cita Clara' ]
+
+## test-saldo-guarda-filme-2512.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-saldo-guarda-filme-2512.mjs:19:38)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-saldo-guarda-filme-2512.mjs:25:19
+    at caso (file:///home/runner/work/UseKineo/UseKineo/scripts/test-saldo-guarda-filme-2512.mjs:22:41)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-saldo-guarda-filme-2512.mjs:24:93
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+
+Node.js v24.24.0
+
+## test-ficha-fiel-2612.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-fiel-2612.mjs:52:19)
+    at historia (file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-fiel-2612.mjs:66:37)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-fiel-2612.mjs:173:53
+
+Node.js v24.24.0
+
+## test-outros-nomes-2612.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-outros-nomes-2612.mjs:51:19)
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-outros-nomes-2612.mjs:56:42)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-outros-nomes-2612.mjs:57:17
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-cartoon-volta-pagamento-1112.mjs
+evalmachine.<anonymous>:8
+          ...(telaFinal2812 ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current) : {}),
+              ^
+
+ReferenceError: telaFinal2812 is not defined
+    at evalmachine.<anonymous>:8:15
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at roundTrip (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-volta-pagamento-1112.mjs:72:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-volta-pagamento-1112.mjs:124:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-filme-na-volta-2512.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at mundo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-na-volta-2512.mjs:93:20)
+    at filmeFeito (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-na-volta-2512.mjs:102:13)
+    at Object.voltaDoCasoReal (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-na-volta-2512.mjs:128:49)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-na-volta-2512.mjs:132:25
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-cartoon-editor-1512.mjs
+evalmachine.<anonymous>:2
+for (const c of cenasDoElenco(ps, scenes.map((s) => s.voiceover ?? ''), elencoDoEnsaio1311).map(semVetados2812))
+                                                                                                ^
+
+ReferenceError: semVetados2812 is not defined
+    at evalmachine.<anonymous>:2:97
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at paidInput (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-editor-1512.mjs:92:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-editor-1512.mjs:298:17
+
+Node.js v24.24.0
+
+## test-duas-fotos-2812.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (/home/runner/work/UseKineo/UseKineo/scripts/test-duas-fotos-2812.mjs:55:19)
+    at R (/home/runner/work/UseKineo/UseKineo/scripts/test-duas-fotos-2812.mjs:78:27)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-duas-fotos-2812.mjs:104:98)
+
+Node.js v24.24.0
+
+## test-estilo-trocado-2712.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at pelaRota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-trocado-2712.mjs:67:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-trocado-2712.mjs:129:35
+
+Node.js v24.24.0
+
+## test-olho-do-conferente-2712.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:4770
+        const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea;
+              ^
+
+SyntaxError: Identifier 'inteiro2812' has already been declared
+    at new Script (node:vm:118:7)
+    at createScript (node:vm:270:10)
+    at Object.runInNewContext (node:vm:311:10)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:56:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filmar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-olho-do-conferente-2712.mjs:137:19)
+    at E (file:///home/runner/work/UseKineo/UseKineo/scripts/test-olho-do-conferente-2712.mjs:151:25)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-olho-do-conferente-2712.mjs:156:36
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-plano-do-gemini-2612.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-plano-do-gemini-2612.mjs:118:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## TIPOS
+app/api/generate-video-cinematic/route.ts(1897,11): error TS2451: Cannot redeclare block-scoped variable 'inteiro2812'.
+app/api/generate-video-cinematic/route.ts(4853,11): error TS2451: Cannot redeclare block-scoped variable 'inteiro2812'.
