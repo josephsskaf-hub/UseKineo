@@ -399,6 +399,9 @@ import { reguaDoServidorNaTela, contadorVoz, fraseDoContador, falaNaReguaDaTela,
 // `Voice:` como fala e infla o número: era metade da razão de ele prever uma
 // recusa que não vinha.
 import { parseUserScript } from '@/lib/scriptParser'
+import { planoDescartado2912 } from '@/lib/create/planoDescartado2912'
+import { velocidade2912 } from '@/lib/velocidade2912'
+import { analiseNaRevisao2912 } from '@/lib/create/analiseNaRevisao2912'
 import { planMatchesScript } from '@/lib/cinematic/shortScenePlan'
 // sprint-retencao #9 — quem cola a ORDEM que deu ao ChatGPT ("Create a 2–4
 // minute, 16:9 widescreen…") pedia coisas que a casa ignorava em silencio.
@@ -1976,6 +1979,7 @@ export default function GenerateClient({
   // #359 Camera B — share the bounded plan between review and dispatch.
   // Invalidating the handle also disarms any late callback from a prior plan.
   const scenePlanningRef = useRef<ScenePlanning | null>(null)
+  const analiseNaRevisaoRef = useRef<ReturnType<typeof analiseNaRevisao2912> | null>(null)
   const planSkippedRef = useRef(false) // KINEO-FILME-15S-SEM-PLANO-2512
   const editorRevisionRef = useRef(0)
   const editorDetachedRef = useRef(false)
@@ -9563,7 +9567,9 @@ export default function GenerateClient({
           body: estrelaRef.current ? JSON.stringify({ ...JSON.parse(analyzeBody), estrela: true }) : analyzeBody,
           signal,
         })
-      const { res, data } = await readEditorJson(async signal => {
+      const antecipada2912 = typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
+        ? analiseNaRevisaoRef.current?.tomar(currentUserIdRef.current, analyzeBody) : null
+      const { res, data } = (antecipada2912 && await antecipada2912) ?? await readEditorJson(async signal => {
         let response: Response
         try {
           response = await analyzeOnce(signal)
@@ -9699,6 +9705,13 @@ export default function GenerateClient({
 
       const review = mode === 'creator' && !opts?.completionApproved
       planSkippedRef.current = automaticFilmSkipsPlan({ review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length })
+      if (!planSkippedRef.current && typeof planoDescartado2912 === 'function') {
+        planSkippedRef.current = !!planoDescartado2912({
+          review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length,
+          script: source, scriptMode: opts?.scriptModeOverride ?? scriptMode, niche,
+          especial: !!(kidsCartoonId || estrelaRef.current || avatarImageUrl || voiceForFilm(alvoAnalise, source) === 'characters'),
+        })
+      }
       if (planSkippedRef.current) {
         scenePlanningRef.current?.cancel()
         scenePlanningRef.current = null
@@ -10826,7 +10839,15 @@ export default function GenerateClient({
         let leavingPage = false
         const dispatchOwner = currentUserIdRef.current
         // The engine, the length or the clips changed after the analysis: this film needs the plan after all, so ask for it now and wait as usual.
-        const latePlan = !cinePlan && !scenePlanningRef.current && planSkippedRef.current &&
+        // Refazer a decisão com o roteiro e o motor confirmados. Se passaram a
+        // aceitar o plano, o caminho tardio ainda o pede e espera normalmente.
+        const soEstilo2912 = !cinePlan && !scenePlanningRef.current && planSkippedRef.current &&
+          typeof planoDescartado2912 === 'function' ? planoDescartado2912({
+            review: false, mode, engine: aiEngine, seconds: duration, clips: selectedFootageIds.length,
+            script: trimmed, scriptMode, niche: analysis?.niche ?? '',
+            especial: !!(kidsCartoonId || estrelaRef.current || voiceForFilm(duration, trimmed) === 'characters'),
+          }) : null
+        const latePlan = !cinePlan && !scenePlanningRef.current && planSkippedRef.current && !soEstilo2912 &&
           !automaticFilmSkipsPlan({ review: false, mode, engine: aiEngine, seconds: duration, clips: selectedFootageIds.length })
         if (latePlan) {
           setBrollPlanLoading(true)
@@ -10889,6 +10910,8 @@ export default function GenerateClient({
           ...(aiEngine === 'hollywood' ? { kling4_expect_promo: kling4PromoZeroCredits(kling4DispatchAvailability, duration), kling4_expected_engine: kling4DispatchAvailability?.paidLive ? 'kling4' : 'kling3' } : {}),
           brollScenes: cineBrollScenes,
           globalStyle: cineUsable ? cinePlan!.globalStyle : undefined,
+          ...(typeof soEstilo2912 !== 'undefined' && soEstilo2912
+            ? { brollScenes: soEstilo2912.scenes, globalStyle: soEstilo2912.globalStyle } : {}),
           // KINEO-K4-SUJEITO-0111 — a ideia original só acompanha o roteiro que nasceu dela (par exato); qualquer outro texto vai sem ela.
           ...(ideiaDoRoteiroRef.current && ideiaDoRoteiroRef.current.roteiro === trimmed
             ? { original_idea: ideiaDoRoteiroRef.current.pronta ? ideiaDoRoteiroRef.current.ideia : castingIdea(ideiaDoRoteiroRef.current.ideia, trimmed),
@@ -14696,6 +14719,18 @@ export default function GenerateClient({
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
+  useEffect(() => {
+    const conta = currentUserIdRef.current
+    if (!velocidade2912.analise || !comecaSozinho || !conta || !filmPlanSource.trim() ||
+        filmPlanSource.trim().length > analyzePromptMaxChars(scriptMode) || showDialoguePlan) return
+    const corpo = JSON.stringify({ prompt: filmPlanSource.trim(), duration, language, scriptMode })
+    const tarefa = analiseNaRevisao2912(conta, corpo)
+    analiseNaRevisaoRef.current = tarefa
+    return () => {
+      tarefa.cancelar()
+      if (analiseNaRevisaoRef.current === tarefa) analiseNaRevisaoRef.current = null
+    }
+  }, [comecaSozinho, filmPlanSource, duration, language, scriptMode, showDialoguePlan, initialUserId])
   const vaiPoderComecar = podeComecarSozinho({ ...estadoDoComeco, naRevisao: true }) // enquanto o roteiro é escrito, o alto da tela já não promete o contrário
   const comecarSozinhoRef = useRef<(foraMs: number) => void>(() => {})
   comecarSozinhoRef.current = (foraMs) => {
