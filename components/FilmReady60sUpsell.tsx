@@ -7,16 +7,16 @@
 // · Clique (film_ready_60s_upsell_clicked) grava o bilhete da volta na sessionStorage ANTES de a navegação seguir para
 //   o checkout do Creator mensal. Sem o bilhete (storage bloqueado) a compra continua igual; só a volta não preenche.
 import { useEffect, useRef } from 'react'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { checkoutForLongFilm } from '@/lib/create/editorAttemptClient'
 import { trackEvent } from '@/lib/analytics'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import {
   FILM60_CLICKED_EVENT,
-  FILM60_HANDOFF_KEY,
   FILM60_SHOWN_EVENT,
   film60CheckoutHref,
   film60Copy,
   film60ShownMetadata,
-  serializeFilm60Handoff,
 } from '@/lib/growth/filmReady60s'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth' // KINEO-CHECKOUT-CLAREZA-1610
 import { useWelcome20OfferLive } from '@/lib/growth/useWelcome20Deadline' // KINEO-CHECKOUT-CLAREZA-1610
@@ -35,6 +35,7 @@ export default function FilmReady60sUpsell({
   /** O texto do filme que acabou de sair (o roteiro limpo da caixa). Vai para o bilhete, nunca para a URL. */
   prompt: string
 }) {
+  const actor = useAccountActor()
   const language = useInterfaceLanguage()
   // KINEO-CHECKOUT-CLAREZA-1610 — prazo de 48 h vencido nesta conta = a cópia sem os 20% (o checkout já cobra o cheio).
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
@@ -69,10 +70,8 @@ export default function FilmReady60sUpsell({
     return () => observer.disconnect()
   }, [videoId, plan, seconds, kling4Promo])
 
-  const onClick = () => {
-    try {
-      sessionStorage.setItem(FILM60_HANDOFF_KEY, serializeFilm60Handoff({ prompt, videoId, surface: 'film_ready', at: Date.now() }))
-    } catch { /* storage bloqueado: a compra segue; a volta abre o Studio em 60 s sem o texto */ }
+  const onClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.currentTarget.href = checkoutForLongFilm(href, actor, prompt)
     void trackEvent(FILM60_CLICKED_EVENT, {
       ...film60ShownMetadata({ videoId, plan, surface: 'film_ready', seconds, kling4Promo }),
       prompt_words: prompt.trim() ? prompt.trim().split(/\s+/).length : 0,

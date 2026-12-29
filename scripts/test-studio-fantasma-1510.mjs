@@ -119,7 +119,11 @@ function checksFonte(G, CINEMATIC) {
   c(/try \{ consumidoNaSessao = jaConsumidoNaAba\([\s\S]*?\} catch \{/.test(eff), '(1) leitura do sessionStorage com try/catch')
   c(iPasso > 0 && iJa > iPasso && iAnalisa > iJa, '(1) "já consumido" é decidido ANTES de qualquer análise')
   const ja = eff.slice(iJa,iChec)
-  c(/consumirAutoanalyze\(key, false\)[\s\S]*?return\n\s+\} \/\/ KINEO-STUDIO-FANTASMA-1510/.test(ja) && !ja.includes('handleAnalyze(') && /window\.location\.replace\(rotaDeMudarIdeia\(searchParams, key\)\)\s+return/.test(ja), '(1) recarga preserva a ideia sem nova geração nem análise')
+  const destino = corpoFuncao(G, '  function enderecoDoPedido(texto: string) {')
+  c(/consumirAutoanalyze\(key, false\)[\s\S]*?return\n\s+\} \/\/ KINEO-STUDIO-FANTASMA-1510/.test(ja) && !ja.includes('handleAnalyze(') &&
+    /const voltar = enderecoDoPedido\(key\)\s+if \(voltar\) window\.location\.replace\(voltar\)\s+else \{[^}]*consumirAutoanalyze\(key, false\); setCaixaDoRoteiro\(true\) \}\s+return/.test(ja) &&
+    destino.includes("return editorForDraft(initialUserId, salvo ?? pedidoParaEditar(texto), rotaDeMudarIdeia(searchParams, ''))"),
+    '(1) recarga preserva o pedido da conta por referência, ou abre a caixa local, sem nova geração nem análise')
   c((eff.match(/consumirAutoanalyze\(key\)/g) || []).length === 3 && eff.includes('pergunta.saiu = true\n        consumirAutoanalyze(key)'), '(1) consome o gatilho em cada saída (espera do filme, parede e análise)')
   c(!/autoAnalyzeKeyRef\.current = key\n/.test(eff), '(1) nenhum desfecho marca só a chave da montagem (sem marca de aba e sem limpar a URL)')
   const iConsAnalise = eff.lastIndexOf('consumirAutoanalyze(key)')
@@ -228,7 +232,9 @@ const mutFonte = [
   ['download volta só para baixo do player', (s) => mut(s, 'data-testid="done-download-top"', 'data-testid="done-download-top-x"')],
   ['download sem texto', (s) => mut(s, "{readyLabels?.download ?? 'Download'} MP4", '')],
   ['sem trava de clique', (s) => mut(s, 'if (!tokenValido && !confirmouNaRevisao)', 'if (false)')],
-  ['recarga perde a ideia', (s) => mut(s, 'window.location.replace(rotaDeMudarIdeia(searchParams, key))', 'window.location.replace("/")')],
+  ['recarga perde a ideia', (s) => mut(s, 'if (voltar) window.location.replace(voltar)', 'if (voltar) window.location.replace("/")')],
+  ['recarga entrega um pedido vazio', (s) => mut(s, 'const voltar = enderecoDoPedido(key)', "const voltar = enderecoDoPedido('')")],
+  ['sem memória a cortina continua fechada', (s) => mut(s, 'else { deSaidaRef.current = false; consumirAutoanalyze(key, false); setCaixaDoRoteiro(true) }', 'else { deSaidaRef.current = false; consumirAutoanalyze(key, false) }')],
 ]
 for (const [nome, fn] of mutFonte) ok(checksFonte(fn(GEN), CINE).length > 0, 'mutante da fiação reprovado: ' + nome)
 

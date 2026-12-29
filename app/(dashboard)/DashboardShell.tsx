@@ -100,19 +100,21 @@ export default function DashboardShell({
   // Admin has its own navigation in both route trees. Do not nest the customer sidebar.
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return <>{children}</>
 
-  // KINEO-LIBRARY-MOLDURA-NOVA-1211 [fundador 12/11: "a Library está voltando no fluxo antigo… o menu da esquerda não é um menu novo"] — o
-  // "My videos ↗" da tela nova leva à /library: ela passa a abrir na MOLDURA NOVA (o cabeçalho da tela nova, sem a lateral nem a barra de baixo
-  // antigas), como /create. As ofertas que a casca velha mostra seguem aqui (barra das 3 h, Black Friday, modais de boas-vindas). Opção B da
-  // foto div1-library-decisao-ABC.png; as outras telas logadas seguem na casca de sempre até a decisão do dono.
+  // The document scrolls so anchors, scrollIntoView and window.scrollTo agree.
   if (usaMolduraNova(pathname)) return (
     <div data-dashboard-moldura="nova" className={siteNovoActive ? 'edition-palette site-film-edition' : undefined} style={{ background: 'var(--bg)', minHeight: '100svh' }}>
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
-      <CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} />{/* KINEO-STUDIO-NOVO-3011 — no /studio a aba Film fica marcada */}
+      <CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} signedIn={isLoggedIn} path={pathname} />{/* KINEO-STUDIO-NOVO-3011 — no /studio a aba Film fica marcada */}
       <AnnualWelcomeBar initial={annualWelcomeBar} placement="app" />
       <BlackFridayBanner placement="app" />
       {isLoggedIn && <Creator30OfferModal />}
       {isLoggedIn && <WelcomeOfferModal surface="dashboard" />}
-      <main className="pb-10">{children}</main>
+      <CreditRebaseBanner />
+      {AVATAR_PUBLIC && <WorkspaceSecondaryNotice><AvatarLaunchBanner /></WorkspaceSecondaryNotice>}
+      <main className="pb-10" style={{ minWidth: 0, paddingBottom: 'max(40px, env(safe-area-inset-bottom))' }}>
+        <WorkspaceSecondaryNotice><AffiliateFirstClickNudge pathname={pathname} isLoggedIn={isLoggedIn} /></WorkspaceSecondaryNotice>
+        {children}
+      </main>
     </div>
   )
 

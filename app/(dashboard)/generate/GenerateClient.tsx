@@ -24,7 +24,9 @@ import FilmNextSteps from '@/components/library/FilmNextSteps'
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, guardarTextoInteiro, parte2DoFilme, segundaNarracao2912 } from '@/lib/create/parte2DoRoteiro'
-import { leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
+import { guardarIdeiaDoFilme as guardarPedidoDaGeracao, lerIdeiaDoFilme } from '@/lib/create/ideiaPorFilme2912'
+import { sendFilmRequest } from '@/lib/create/pedidoNaAba2912'
+import { editorForDraft, leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
 import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
@@ -1225,6 +1227,7 @@ function removeCreateIntentFromCurrentUrl(): void {
 /** O texto que a pessoa pode colar na caixa. O roteiro enviado ao motor tem outro teto, menor. */
 const CAIXA_INTEIRA_2812 = 20_000
 export default function GenerateClient({
+  localRequest,
   initialViralPrompt = '',
   initialUserId,
   paisConfirmado = false,
@@ -1240,6 +1243,7 @@ export default function GenerateClient({
   sameFilmOfferEnabled = false,
   fluxoA = false,
 }: {
+  localRequest?: string
   initialViralPrompt?: string
   initialUserId: string
   paisConfirmado?: boolean
@@ -1280,7 +1284,8 @@ export default function GenerateClient({
   const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai', regraDaCompra), BEST_COST_PER_FILM = bestCostPerFilm(regraDaCompra)
   const kling4DispatchAvailability = useKling4PaidAvailability()
   const router = useRouter()
-  const searchParams = useSearchParams()
+  const urlParams = useSearchParams()
+  const searchParams = useMemo(() => localRequest ? new URLSearchParams(localRequest) : urlParams, [urlParams, localRequest])
   const legacyDurationNeedsReview = Number(searchParams?.get('duration')) > MAX_NEW_FILM_SECONDS
   // ═══ KINEO-ESTRELA-DO-FILME-2026-09-29 — a "Estrela do filme" escolhida no /studio ═══
   // A URL não carrega nada da estrela: os CAMINHOS das fotos (pasta da conta) e a autorização vêm da sessionStorage da mesma
@@ -1472,16 +1477,20 @@ export default function GenerateClient({
 
   const [voiceMode, setVoiceMode] = useState<FilmVoiceMode>(initialVoiceMode ?? 'narrator')
 
+  const returningToLogin = useRef(false)
   function redirectToLoginPreservingPrompt() {
-    const cleanPrompt = prompt.trim()
-    try {
-      if (cleanPrompt) sessionStorage.setItem('pendingVideoPrompt', cleanPrompt)
-    } catch { /* ignore */ }
-    const { voice_mode } = voiceModeFields(voiceMode)
-    const returnPath = cleanPrompt
-      ? `/studio/create?prompt=${encodeURIComponent(cleanPrompt)}${voice_mode ? `&voice_mode=${voice_mode}` : ''}`
-      : '/studio'
-    router.push(`/login?redirect=${encodeURIComponent(returnPath)}`)
+    if (returningToLogin.current) return
+    const text = pedidoOriginal.current || ideiaDoPlanoRef.current || prompt || searchParams?.get('prompt') || ''
+    const draft = lerIdeiaDoFilme(initialUserId, generationId) ?? pedidoParaEditar(text)
+    const returnPath = draft.text.trim() ? editorForDraft(initialUserId, draft) : '/create/film'
+    if (!returnPath) {
+      setCaixaDoRoteiro(true)
+      setError(frase45('Your browser could not save this draft. Allow session storage and try again.'))
+      setPhase('idle')
+      return
+    }
+    returningToLogin.current = true
+    router.replace('/login?redirect=' + encodeURIComponent(returnPath))
   }
   // #383c — explicit script handling, visible to everyone (replaces the old
   // silent "skip the AI if the text has HOOK/PAYOFF markers" auto-detection).
@@ -2119,27 +2128,16 @@ export default function GenerateClient({
       setPhase('script_preview')
       return
     }
-    // KINEO-EDITAR-VOLTA-AO-STUDIO-2026-09-23 — quem chegou do /studio
-    // (?studio=1) caía na cortina "Directing your film…" com phase 'idle' e
-    // ficava preso: a cortina espera um auto-disparo que a edição não faz
-    // (fundador, 23/09, render H3 recusado). A caixa de texto dessa pessoa
-    // mora no /studio — volta para lá com texto, motor, duração, modo,
-    // língua e formato preenchidos. Editar continua sem despachar nada.
-    try {
-      const atual = new URLSearchParams(window.location.search)
-      if (atual.get('studio') === '1') {
-        const volta = new URLSearchParams()
-        for (const chave of ['engine', 'prompt', 'duration', 'script_mode', 'language', 'aspect']) {
-          const valor = atual.get(chave)
-          if (valor) volta.set(chave, valor)
-        }
-        router.push(`/studio?${volta.toString()}`)
-        return
-      }
-    } catch {}
+    const saved = lerIdeiaDoFilme(initialUserId, failed.generationId)
+    if (saved) {
+      const editor = editorForDraft(initialUserId, saved)
+      if (editor) { window.location.replace(editor); return }
+      setPrompt(saved.text)
+    }
+    setCaixaDoRoteiro(true)
     // Preserve prompt, selected duration and mode; editing does not dispatch.
     setPhase('idle')
-  }, [router, duration, mode, prompt])
+  }, [initialUserId, duration, mode, prompt])
   const [clipUrls, setClipUrls] = useState<string[]>([])
   // Push #235 — when the user pastes a script with explicit [Pexels:] markers,
   // generate-video-fast returns the verbatim narration, captions, and a parsed
@@ -3972,6 +3970,7 @@ export default function GenerateClient({
         const res = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
         if (res.status === 401) {
           if (!cancelled) {
+            if (localRequest && !resumedRenderRef.current && phase === 'idle') redirectToLoginPreservingPrompt()
             setCredits(null)
             setActivationAccountStatus('unavailable')
           }
@@ -5143,10 +5142,10 @@ export default function GenerateClient({
   // Uma aba antiga não prova falha nem estorno. A consulta exata pausa o poll e não despacha outro filme.
   const [falhaDoPoll, setFalhaDoPoll] = useState(false)
   // A prévia limpa e o roteiro gerado podem ser diferentes do texto que a pessoa trouxe.
-  const textoDoFilme = useRef<{ id: string; texto: string } | null>(null)
+  const textoDoFilme = useRef<{ id: string; texto: string; pedido: GuestFilmDraft } | null>(null)
   function mostrarRecusaDoMotor(etapa: Phase, id: string | null) {
     const original = textoDoFilme.current
-    const texto = original && original.id === id ? original.texto : (ideiaDoPlanoRef.current ?? structuredScriptRef.current ?? prompt)
+    const texto = original && original.id === id ? original.texto : lerIdeiaDoFilme(initialUserId, id)?.text ?? (ideiaDoPlanoRef.current ?? structuredScriptRef.current ?? prompt)
     ideiaDoPlanoRef.current = null
     setPrompt(texto)
     setFalhaDoPoll(true)
@@ -8766,14 +8765,16 @@ export default function GenerateClient({
     setDuration(segundos)
     duracaoConfirmadaRef.current = segundos
     if (searchParams?.get('studio') === '1') {
-      // O clique mostrou motor e preço: vale como o Generate do Studio. O endereço passa a dizer o texto e a duração escolhidos.
+      // A nova escolha também fica na aba. Nem o histórico recebe o roteiro.
       try {
-        const url = new URL(window.location.href)
-        url.searchParams.set('prompt', proximo)
-        url.searchParams.set('duration', String(segundos))
-        url.searchParams.set('script_mode', modo)
-        if (voiceMode === 'narrator') url.searchParams.delete('voice_mode') // KINEO-DIALOGO-VIRA-FALA-2412
-        window.history.replaceState(null, '', url.pathname + url.search)
+        const query = new URLSearchParams(searchParams.toString())
+        query.set('prompt', proximo)
+        query.set('duration', String(segundos))
+        query.set('script_mode', modo)
+        if (voiceMode === 'narrator') query.delete('voice_mode')
+        const draft = { ...pedidoParaEditar(proximo), text: proximo, duration: segundos, verbatim: modo === 'verbatim' }
+        const ref = sendFilmRequest(initialUserId, draft, '/studio/create?' + query)
+        if (ref) window.history.replaceState(window.history.state, '', ref)
         sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine: aiEngine, prompt: proximo, language }))
         studioOneClickFiredRef.current = false
         studioAutoFirePendingRef.current = true
@@ -8831,8 +8832,9 @@ export default function GenerateClient({
   function voltarParaEditar(texto: string, segundos: number, verbatim = true, falado = false) {
     setCaixaDoRoteiro(true)
     // Quem veio do Film volta para a caixa do Film, com o texto inteiro no rascunho que ela já sabe abrir.
-    if (searchParams?.get('studio') === '1' && leaveFilmForLibrary(initialUserId, rascunhoDaqui(texto, segundos, verbatim, falado))) {
-      window.location.assign('/create/film')
+    if (searchParams?.get('studio') === '1') {
+      const dest = editorForDraft(initialUserId, rascunhoDoPedido(initialUserId, texto) ?? rascunhoDaqui(texto, segundos, verbatim, falado))
+      if (dest) window.location.replace(dest)
     }
   }
   function rascunhoDaqui(texto: string, segundos: number, verbatim: boolean, falado: boolean): GuestFilmDraft {
@@ -8843,15 +8845,24 @@ export default function GenerateClient({
   }
   function voltarComRascunho(texto: string): boolean {
     if (searchParams?.get('studio') !== '1' || !initialUserId) return false
-    const pedido = pedidoParaEditar(texto)
-    const caixa = rotaDeMudarIdeia(searchParams, '')
-    if (!validEditorFilmDraft(pedido) || !leaveFilmForLibrary(initialUserId, pedido, undefined, caixa.slice('/create/film'.length))) return false
+    const caixa = enderecoDoPedido(texto)
+    if (!caixa) return false
     window.location.assign(caixa)
     return true
   }
+  function enderecoDoPedido(texto: string) {
+    const enviado = textoDoFilme.current
+    const salvo = phase === 'failed' ? (enviado && enviado.id === generationId ? enviado.pedido : lerIdeiaDoFilme(initialUserId, generationId)) : null
+    return editorForDraft(initialUserId, salvo ?? pedidoParaEditar(texto), rotaDeMudarIdeia(searchParams, ''))
+  }
+  function antesDaBiblioteca() {
+    if (phase !== 'idle' || !prompt.trim()) return
+    const destino = enderecoDoPedido(pedidoOriginal.current || prompt)
+    if (destino) History.prototype.replaceState.call(window.history, window.history.state, '', destino)
+  }
   function pedidoParaEditar(texto: string): GuestFilmDraft {
     const { origem } = chegadaNaTelaNova(Object.fromEntries(searchParams.entries()))
-    const salvo = phase === 'done' ? null : rascunhoDoPedido(initialUserId, texto)
+    const salvo = phase === 'done' ? null : rascunhoDoPedido(initialUserId, texto, true)
     return {
       ...(salvo ?? rascunhoDaqui(texto, duration, scriptMode === 'verbatim', voiceMode === 'characters')),
       ...(origem ? { origem } : {}),
@@ -8859,10 +8870,10 @@ export default function GenerateClient({
       ...(hd1080NoFilme(duration, texto) ? { hd1080: true } : {}),
     }
   }
-  /** SAIDA-DA-PAREDE-2712 — guarda o pedido parado e devolve o endereço da caixa que o abre como estava. Sem onde guardar, o texto vai no endereço, como em "mudar minha ideia". */
+  /** SAIDA-DA-PAREDE-2712 — guarda o pedido parado e devolve o endereço da caixa que o abre como estava. O texto nunca vai no endereço. */
   function guardarParaACaixa(texto: string): string {
     const { origem } = chegadaNaTelaNova(Object.fromEntries(searchParams?.entries() ?? [])) // o episódio aberto direto aqui continua ligado ao filme de onde veio
-    return pedidoParou(initialUserId, texto, { ...rascunhoDaqui(texto, duration, scriptMode === 'verbatim', voiceMode === 'characters'), ...(origem ? { origem } : {}) }, credits) ?? rotaDeMudarIdeia(searchParams, texto)
+    return pedidoParou(initialUserId, texto, { ...rascunhoDaqui(texto, duration, scriptMode === 'verbatim', voiceMode === 'characters'), ...(origem ? { origem } : {}) }, credits) ?? enderecoDoPedido(texto) ?? '/create/film'
   }
   function irParaACaixa(endereco: string) {
     if (deSaidaRef.current) return
@@ -9359,6 +9370,7 @@ export default function GenerateClient({
             setPrompt(cleanScriptPreview(source))
           }
         } else {
+          if (sgRes.status === 401) { redirectToLoginPreservingPrompt(); return }
           // PUSH #96 — a degraded auto-structure pass is invisible today, so a
           // spike in unstructured scripts (the #310 fast-path input) cannot be
           // told apart from healthy traffic.
@@ -10035,7 +10047,9 @@ export default function GenerateClient({
         void trackEvent('autoanalyze_replay_blocked', { reason: 'same_text_this_tab', prompt_length: key.length, back_to: 'create_film' })
         if (jaParou(initialUserId, key)) { irParaACaixa(guardarParaACaixa(key)); return } // recarregou depois da parede: a mesma caixa, com os ajustes e a linha do que falta
         deSaidaRef.current = true
-        window.location.replace(rotaDeMudarIdeia(searchParams, key))
+        const voltar = enderecoDoPedido(key)
+        if (voltar) window.location.replace(voltar)
+        else { deSaidaRef.current = false; consumirAutoanalyze(key, false); setCaixaDoRoteiro(true) }
         return
       }
       consumirAutoanalyze(key, false)
@@ -10366,6 +10380,7 @@ export default function GenerateClient({
       falUsedRef.current = true
       falQualityRef.current = 'avatar'
       setQuality('fast')
+      guardarPedidoDaGeracao(initialUserId, attemptId, pedidoParaEditar(prompt))
       setGenerationId(attemptId)
       setFastVoiceover(typeof data.voiceover_script === 'string' ? data.voiceover_script : null)
       setFastCaptions(null)
@@ -10874,7 +10889,9 @@ export default function GenerateClient({
           ...(hd1080NoFilme(duration, trimmed) ? { hd_1080: true } : {}), // KINEO-HD1080-2412
           ...(kidsCartoonId && aiEngine === 'seedance' ? { kids_cartoon: kidsCartoonId } : {}), // KINEO-BEBE-QUE-FALA-2010 — o desenho infantil só no Seedance 1.5 (trocou de motor = filme comum); sem o parâmetro, payload de sempre
         }
-        textoDoFilme.current = { id: cinematicGenerationId, texto: rascunhoDoPedido(initialUserId, original)?.text ?? original }
+        const dispatchedDraft = rascunhoDoPedido(initialUserId, original) ?? pedidoParaEditar(original)
+        guardarPedidoDaGeracao(initialUserId, cinematicGenerationId, dispatchedDraft)
+        textoDoFilme.current = { id: cinematicGenerationId, texto: dispatchedDraft.text, pedido: dispatchedDraft }
         let res: Response
         let data: Record<string, unknown>
         let reconnectAttempt = 0
@@ -11633,6 +11650,7 @@ export default function GenerateClient({
 
         // Quality is pinned to 'fast' so compose/status charges 1 credit.
         setQuality('fast')
+        guardarPedidoDaGeracao(initialUserId, fastGenerationId, pedidoParaEditar(original))
         setGenerationId(fastGenerationId)
         setScenes(fastScenes)
         setClipUrls(fastClipUrls)
@@ -11731,6 +11749,7 @@ export default function GenerateClient({
       // event after the render completes.
       setCinematicTokens((prev) => Math.max(0, prev - 1))
 
+      if (typeof data.generationId === 'string') guardarPedidoDaGeracao(initialUserId, data.generationId, pedidoParaEditar(original))
       setGenerationId(typeof data.generationId === 'string' ? data.generationId : null)
       setScenes(Array.isArray(data.scenes) ? data.scenes : [])
       setTasks(Array.isArray(data.tasks) ? data.tasks : [])
@@ -12516,7 +12535,7 @@ export default function GenerateClient({
   // BEGIN COMPRA-CLAREZA-2610 script-review
   function handleReviewResultScript(reviewed: string) {
     if (!reviewed.trim() || voltarComRascunho(reviewed)) return
-    if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, reviewed)); return } // KINEO-UM-QUADRO-3011 [revisor] — a cortina do studio=1 travava a tela
+    if (searchParams?.get('studio') === '1') { setPrompt(reviewed); setCaixaDoRoteiro(true); setPhase('idle'); return } // KINEO-UM-QUADRO-3011 [revisor] — a cortina do studio=1 travava a tela
     if (reviewed !== prompt) structuredScriptRef.current = null
     setPrompt(reviewed)
     handleBackToEdit()
@@ -12667,9 +12686,13 @@ export default function GenerateClient({
     if (!episodeOffer && vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt, voltouDoPagamento: Boolean(searchParams?.get('resume') || searchParams?.get('session_id')), filmeSendoFeito: ideiaNovaNaEsperaRef.current }) && saveStudioDraftNow()) {
       void trackEvent(SEGUNDO_FILME_EVENTO, { ...(ideiaNovaNaEsperaRef.current ? { film_in_progress: true } : {}), reason: resolvedReason, films_delivered: filmsDelivered, engine: aiEngine, mode, duration, required_credits: selectedCost, credits: credits ?? null })
       // Direto no navegador, sem passar pelo Next: pelo caminho dele esta tela nasce de novo e regrava o rascunho com o tamanho de fábrica (60 s viravam 35).
-      try { History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current ?? rotaDeMudarIdeia(searchParams, prompt)) } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
+      try { History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current ?? enderecoDoPedido(prompt) ?? '/create/film') } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
       deSaidaRef.current = true
-      window.location.assign(ideiaNovaNaEsperaRef.current ? segundoFilmeNaEsperaHref(Date.now()) : SEGUNDO_FILME_HREF)
+      const planos = ideiaNovaNaEsperaRef.current ? segundoFilmeNaEsperaHref(Date.now()) : SEGUNDO_FILME_HREF
+      const referencia = crypto.randomUUID()
+      const pedido = pedidoParaEditar(prompt)
+      const ligado = validEditorFilmDraft(pedido) && leaveFilmForLibrary(initialUserId, pedido, referencia)
+      window.location.assign(ligado ? editorPlansHref(planos, initialUserId, 'film', referencia) : planos)
       return
     }
 
@@ -14821,7 +14844,7 @@ export default function GenerateClient({
     void trackEvent('failed_edit_text_clicked', { cause: semMotorParaOPedido ? 'engine_unavailable' : failureCause, repeat_count: sameFailureCount })
     if (voltarComRascunho(textoDaPessoa)) return
     if (recusaDoMotor) return editarCenaRecusada()
-    if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, textoDaPessoa)); return }
+    setCaixaDoRoteiro(true)
     setError(null)
     setPhase('idle')
   }
@@ -15225,7 +15248,7 @@ export default function GenerateClient({
     // Escreveu outra ideia depois de guardar este rascunho (na home, por exemplo): vale a mais nova, que a caixa já sabe trazer.
     let guardadoEm: unknown
     try { guardadoEm = JSON.parse(d.raw ?? 'null')?.at } catch { /* sem hora, vale o rascunho */ }
-    if (ideiaMaisNova2912(initialUserId, [pedido.text, d.prompt], guardadoEm)) return irParaACaixa(vazio)
+    if (ideiaMaisNova2912(initialUserId, [pedido.text, d.prompt], guardadoEm)) return irParaACaixa('/create/film')
     // O limite de envio só vale ao gerar. Uma escolha antiga que já não vale sai sozinha: o texto e as outras escolhas ficam.
     const vale = (r: GuestFilmDraft) => validEditorFilmDraft({ ...r, text: '' })
     const comuns: Partial<GuestFilmDraft>[] = [{ dialogue: null }, { engine: 'seedance' }, { language: 'auto' }, { aspect: '9:16' }, { duration: 60 }]
@@ -15262,7 +15285,7 @@ export default function GenerateClient({
     return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="ready"><TopoDoFilme passo="Ready" />
       <div className="ff-cortina"><h1 className="ff-titulo">{serverActiveRender.title || 'Your film is ready'}</h1>
         {serverActiveRender.videoUrl && <video controls playsInline className="w-full max-h-[60vh] my-4" src={serverActiveRender.videoUrl} />}
-        <a className="underline" href="/library">Open Library</a>
+        <a className="underline" href="/library" onClick={antesDaBiblioteca}>Open Library</a>
         <button className="ms-6" onClick={() => { setAindaNoForno(null); setServerActiveRender(null); setCaixaDoRoteiro(true) }}>Back to Studio</button>
       </div></main>)
   }
@@ -15275,7 +15298,7 @@ export default function GenerateClient({
         <p className="ff-linha">{error || (filme ? formatElapsedShort(serverActiveRenderTick - filme.startedAtMs) : STILL_RENDERING_COPY)}</p>
         {filme?.resumable && filme.renderId && <button className="mt-4 rounded-full bg-white text-black font-bold px-5 py-3" onClick={resumeServerActiveRender}>Check progress</button>}
         {activeRenderGateBlocked && !filme && <button onClick={() => void discardActiveRenderSnapshot()}>Check again</button>}
-        <a className="block mt-4 underline" href="/library">Open Library</a>
+        <a className="block mt-4 underline" href="/library" onClick={antesDaBiblioteca}>Open Library</a>
       </div></SalaDoFilme></main>)
   }
   const entryView = phase === 'idle' && (abrirCaixa || (!activeRenderRestoreResolved || !consultouFilme) && porta !== 'pedido') ? 'loading' : 'render'
@@ -16679,7 +16702,6 @@ export default function GenerateClient({
                   return
                 }
                 if (voltarComRascunho(ideiaDoPlanoRef.current ?? prompt)) return
-                if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, ideiaDoPlanoRef.current ?? prompt)); return }
                 setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); setCenaAberta(null); planoVistoRef.current = false
               }}
               className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm"
@@ -17226,10 +17248,8 @@ export default function GenerateClient({
                       // nenhum caminho. Agora há botão, e o destino traz a
                       // pessoa de volta a esta mesma tela.
                       <a
-                        href={`/login?redirect=${encodeURIComponent(
-                          typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/studio',
-                        )}`}
-                        onClick={() => void trackEvent('script_expand_auth_relogin', {})}
+                        href="/login?redirect=%2Fcreate%2Ffilm"
+                        onClick={e => { e.preventDefault(); void trackEvent('script_expand_auth_relogin', {}); redirectToLoginPreservingPrompt() }}
                         className="rounded-xl px-5 py-2.5 text-sm font-bold text-white"
                         style={{ background: '#2997ff', border: 'none', textDecoration: 'none' }} data-legacy-block="sessao"
                       >

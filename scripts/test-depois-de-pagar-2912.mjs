@@ -17,52 +17,20 @@ const draft = (props = {}) => [D.CARD_ENTRY_DRAFT_KEY, D.serializeCardEntryDraft
   duration: 35, scriptMode: 'verbatim', aspect: '16:9', language: 'pt', look: 'animated3d', at: Date.now(), ...props,
 })]
 const native = { setTimeout, clearTimeout }
-async function checkout(page, query, replies, saved = [], offer = {}) {
-  const tab = abrir({ caminho: '/checkout/' + page, sessao: new Map(saved), conta: () => 'u1', comoNoNavegador: true })
-  const params = new URLSearchParams(query), requests = [], timers = new Map(), launches = []
-  let id = 0, time = 0
-  const main = () => tab.achar((_, type) => type === 'main')[0]
-  const text = () => tab.texto(main())
-  const links = () => tab.achar((p, type) => type === 'a' && p.href !== '/').map(a => a.props.href)
-  const advance = async duration => {
-    const until = time + duration
-    for (;;) {
-      const next = [...timers.values()].sort((a, b) => a.time - b.time)[0]
-      if (!next || next.time > until) break
-      timers.delete(next.id)
-      time = next.time
-      await next.fn()
-      await tab.assentar()
-    }
-    time = until
-  }
-  const stop = async () => { await tab.desmontar(); Object.assign(globalThis, native) }
-  globalThis.setTimeout = (fn, ms) => { timers.set(++id, { id, fn, time: time + ms }); return id }
-  globalThis.clearTimeout = k => timers.delete(k)
-  document.getElementById = () => null
-  window.location.origin = 'https://offline.invalid'
-  window.location.search = '?' + query
-  window.location.replace = href => tab.log.pushes.push(href)
-  window.setTimeout = setTimeout
-  window.clearTimeout = clearTimeout
-  window.fetch = globalThis.fetch = async url => {
-    requests.push(url)
-    const data = replies.length > 1 ? replies.shift() : replies[0]
-    return { ok: !!data, status: data ? 200 : 503, json: async () => data }
-  }
-  tab.m('next/link').default = ({ children, ...props }) => h('a', props, children)
-  const router = tab.m('next/navigation').useRouter()
-  tab.m('next/navigation').useRouter = () => router
-  tab.m('next/navigation').useSearchParams = () => params
-  tab.m('components/pricing/usePrimeiroMes').useOfertasDaVolta = () => ({ primeiroMes: false, anual: null, parceiro: false, estado: 'lido', ...offer })
-  tab.m('lib/checkoutTelemetry').useCheckoutLaunch = () => ({ pending: null, launch: (_, href) => { launches.push(href); return true } })
-  await tab.montar(h(tab.m('app/checkout/' + page + '/page').default))
-  await tab.assentar()
-  return { tab, main, text, links, advance, stop, requests, launches }
+import { checkout, sessionId } from './test-support/recibo-na-tela-2912.mjs'
+const queryOf = path => new URL(path, 'https://offline.invalid').searchParams
+function filmRequest(e, url) {
+  assert.match(url, /^\/studio\/create\?studio=1&autoanalyze=1&pedido=[\da-f-]+$/)
+  const id = queryOf(url).get('pedido')
+  const { readFilmRequest } = e.aba.m('lib/create/pedidoNaAba2912')
+  assert.equal(readFilmRequest('other', id), null)
+  const saved = readFilmRequest('u1', id)
+  assert.ok(saved)
+  return saved.query
 }
-
 async function generator(url, saved, balance = 150, storageFailure) {
-  const t = await tela(pessoa(balance), GERADOR, { initialViralPrompt: '', initialUserId: 'u1', initialChipSeed: .5,
+  const id = queryOf(url).get('pedido')
+  const t = await tela(pessoa(balance), id ? 'app/(dashboard)/studio/create/PedidoLocal.tsx' : GERADOR, { id, initialViralPrompt: '', initialUserId: 'u1', initialChipSeed: .5,
     refusalNotice: null, kineo1Visible: false, fluxoA: true, seedance15: true }, url,
     path => path === '/api/compose/active' ? [{ state: 'none' }] : null, storageFailure, saved)
   t.fala()
@@ -163,7 +131,9 @@ async function suite() {
   assert.match(waiting.text(), /Don’t pay again/)
   assert.ok(waiting.links().includes('/account') && waiting.links().includes('mailto:support@usekineo.com'))
   assert.deepEqual(waiting.tab.log.pushes, [])
+  assert.deepEqual(waiting.replaces, [])
   await waiting.advance(1000)
+  assert.deepEqual(waiting.requests, Array(5).fill('/api/stripe/checkout/verify?session_id=' + sessionId + '&receipt=1'))
   assert.match(waiting.text(), /Your plan is active.*Creator.*87/)
   assert.ok(waiting.links()[0].startsWith('/create/film'), 'o botão não espera a importação das cartas')
   await waiting.tab.assentar()
@@ -172,25 +142,36 @@ async function suite() {
   capture('sem-pedido', waiting)
   const empty = waiting.links()[0]
   assert.match(empty, /^\/create\/film\?intent_campaign=checkout_empty$/)
+  assert.equal(waiting.tab.um(p => p.href === empty, 'continuar').props['data-replace'], true)
   await waiting.advance(15000)
-  assert.deepEqual(waiting.tab.log.pushes, [empty])
+  assert.deepEqual(waiting.replaces, [empty])
+  assert.deepEqual(waiting.tab.log.pushes, [])
   await waiting.stop()
 
+  // Sem a referência na sessão paga, um rascunho avulso não identifica o pedido.
   const ok = await checkout('success', '', [{ ...account, credits: 0 }], [draft()])
   await ok.advance(0)
   assert.match(ok.text(), /Creator0 Available credits/)
-  const href = ok.links()[0]
-  assert.equal(href, load('lib/growth/wallV1').checkoutSuccessResumeHref())
-  assert.ok(!href.includes('prompt=') && !href.includes('create_intent'))
+  assert.equal(ok.links()[0], empty)
+  assert.doesNotMatch(ok.text(), /Continue editing/)
   await ok.advance(15000)
-  assert.deepEqual(ok.tab.log.pushes, [href])
+  assert.deepEqual(ok.replaces, [empty])
+  assert.deepEqual(ok.tab.log.pushes, [])
   await ok.stop()
+
+  const missing = await checkout('success', 'session_id=&plan=pro&pack=starter', [account], [draft()])
+  await missing.advance(45_000)
+  assert.deepEqual(missing.requests, [])
+  assert.deepEqual(missing.replaces, [])
+  assert.match(missing.text(), /Confirming your payment.*Don’t pay again/)
+  assert.doesNotMatch(missing.text(), /active|Your balance|87/)
+  await missing.stop()
 
   const other = await checkout('success', '', [account], [draft({ ownerId: 'other' })])
   await other.advance(0)
   assert.equal(other.links()[0], empty)
   await other.stop()
-  const pack = await checkout('success', 'pack=starter', [{ ...account, plan: 'free' }])
+  const pack = await checkout('success', 'pack=starter', [{ ...account, mode: 'payment', plan: 'free' }])
   await pack.advance(0)
   assert.match(pack.text(), /Your balance.*87/)
   assert.doesNotMatch(pack.text(), /plan is active/)
@@ -208,7 +189,9 @@ async function suite() {
   await guest.stop()
   const signed = await checkout('guest', 'session_id=cs_test_0123456789ABC', [{ state: 'signed_in' }])
   assert.match(signed.text(), /Checkout confirmed/)
-  assert.match(signed.tab.log.pushes[0], /^\/checkout\/success/)
+  assert.match(signed.replaces[0], /^\/checkout\/success/)
+  assert.equal(queryOf(signed.replaces[0]).get('session_id'), 'cs_test_0123456789ABC')
+  assert.deepEqual(signed.tab.log.pushes, [])
   await signed.stop()
   const bad = await checkout('guest', 'session_id=invalid', [{ state: 'signed_in' }])
   assert.doesNotMatch(bad.text(), /received|confirmed|active|a•••/i)
@@ -223,7 +206,7 @@ async function suite() {
   await slow.stop()
 
   // 8. O plano ativo preserva o destino de cada compra.
-  const autopilot = await checkout('success', 'tier=autopilot', [account, { ...account, plan: 'autopilot' }], [draft()])
+  const autopilot = await checkout('success', 'tier=autopilot', [{ ...account, entitlementsResolved: false }, { ...account, plan: 'autopilot' }], [draft()])
   await autopilot.advance(0)
   assert.match(autopilot.text(), /Next: connect the YouTube channel.*posting time and visibility/)
   assert.equal(autopilot.links().length, 0)
@@ -237,7 +220,7 @@ async function suite() {
     const cartoon = ['kineo:cartoon:return:' + JSON.stringify(['u1', ref]), JSON.stringify({ expires: Date.now() + 60_000,
       draft: { idea, script: '', caption: '', captions: false, stage: 'idle' } })]
     for (const actor of ['u1', 'other']) {
-      const page = await checkout('success', 'editor_attempt=' + id, [account], [ticket(actor), cartoon])
+      const page = await checkout('success', 'editor_attempt=' + id, [{ ...account, returnQuery: 'editor_attempt=' + id }], [ticket(actor), cartoon])
       await page.advance(0)
       if (actor === 'u1') {
         assert.ok(page.text().includes('Back to your ' + surface))
@@ -269,16 +252,22 @@ async function suite() {
   const brl = S.planSettlementAmountMinor('basic', 'monthly', 'brl', 0)
   for (const price of [brl, load('lib/billing/monthlyFirstMonthOffer').monthlyFirstMonthMinor(brl)]) assert.ok(sale.text().includes(S.formatSettlementMoney('brl', price)))
   await sale.stop()
-  const inr = await checkout('cancelled', 'tier=basic&rail=dodo&billing=monthly&currency=inr', [])
+  const inr = await checkout('cancelled', 'tier=basic&rail=dodo&billing=monthly&currency=inr', [{ plan: 'free' }])
   assert.ok(inr.text().includes(P.formatInrMinor(P.INDIA_PRICES_INR_MINOR.basic)))
   assert.equal(inr.links()[0], '/api/dodo/checkout?price=india&tier=basic')
   // 10. O preço e o botão continuam iguais. A marca não oferece outra compra.
-  assert.deepEqual(inr.requests, [])
+  assert.deepEqual(inr.requests, ['/api/me/plan'])
   assert.doesNotMatch(inr.text(), /Previous price/)
   assert.equal(inr.tab.achar(p => p.className === 'kineo-bolt').length, 1)
   capture('rupia', inr)
   await inr.stop()
-  const unsupported = await checkout('cancelled', 'tier=basic&rail=dodo&billing=monthly&currency=brl', [])
+  const subscribed = await checkout('cancelled', 'tier=basic&rail=dodo&billing=monthly&currency=inr', [account])
+  assert.deepEqual(subscribed.requests, ['/api/me/plan'])
+  assert.ok(subscribed.links().some(link => link.startsWith('/account')))
+  assert.ok(!subscribed.links().some(link => link.includes('/checkout')))
+  assert.deepEqual(subscribed.launches, [])
+  await subscribed.stop()
+  const unsupported = await checkout('cancelled', 'tier=basic&rail=dodo&billing=monthly&currency=brl', [{ plan: 'free' }])
   assert.deepEqual(unsupported.links(), ['/pricing?billing=monthly#plans'])
   assert.doesNotMatch(unsupported.text(), /UPI|Previous price/)
   await unsupported.stop()
@@ -337,6 +326,9 @@ async function suite() {
   assert.match(await history([], { ...item, status: 'processing', created_at: new Date(0).toISOString() }), /No final status yet.*confirm a refund here/s)
   console.log('ok · acesso, espera, atraso, visitante, moedas, volta com cupom, devolução e 17 idiomas')
 
+  // Os caminhos legados ainda precisam abrir o editor, mesmo sem ser o destino dos novos recibos.
+  const href = load('lib/growth/wallV1').checkoutSuccessResumeHref()
+  assert.ok(!href.includes('prompt=') && !href.includes('create_intent'))
   for (const [url, saved, restored] of [
     [href, [draft()], true], ['/studio/create?resume=card_entry', [draft()], true],
     [href, [], false], [href, [draft({ ownerId: 'other' })], false],
@@ -364,27 +356,31 @@ async function suite() {
       assert.equal(e.aba.log.pushes.length, 1)
       assert.equal(events(e, 'card_entry_resume_confirmed').length, 1)
       assert.equal(events(e, 'card_entry_resume_confirmed')[0].duration, 35)
-      const params = new URL(e.aba.log.pushes[0], 'https://example.test').searchParams
+      const params = filmRequest(e, e.aba.log.pushes[0])
       assert.deepEqual(['prompt', 'duration', 'engine', 'script_mode', 'language', 'aspect', 'look'].map(k => params.get(k)), [idea, '35', 'seedance', 'verbatim', 'pt', '16:9', 'animated3d'])
     }
     await e.aba.desmontar()
   }
   // 1. O texto da aba é da pessoa que escreveu. Uma caixa sem pedido continua vazia.
-  for (const [state, expected] of [
-    [[tabIdea(idea, { tela: 'home' })], idea], [[tabIdea(idea)], idea], [[], ''],
-    [[tabIdea(idea, { dono: 'other' })], ''], [[tabIdea(idea, { em: 1 })], ''],
+  const regular = '/create/film'
+  for (const [url, state, expected] of [
+    [regular, [tabIdea(idea, { tela: 'home' })], idea], [regular, [tabIdea(idea)], idea], [empty, [], ''],
+    [regular, [tabIdea(idea, { dono: 'other' })], ''], [regular, [tabIdea(idea, { em: 1 })], ''],
+    [empty, [tabIdea(idea)], ''], [empty, [tabIdea(idea, { tela: 'home' })], ''],
   ]) {
-    const e = await editor(empty, state)
+    const e = await editor(url, state)
     assert.equal(box(e).value, expected)
     quiet(e)
     await e.aba.desmontar()
   }
   const first = await editor(empty + '&duration=60', [], 5)
   await write(first, edited)
-  const reload = session(first)
+  const reload = session(first), afterTyping = location.pathname + location.search
   await go(first)
   const request = first.aba.log.pushes.at(-1), sent = session(first)
-  assert.ok(request && request.includes('duration=60'))
+  const submitted = filmRequest(first, request)
+  assert.equal(submitted.get('duration'), '60')
+  assert.equal(submitted.get('prompt'), edited)
   assert.equal(events(first, 'card_entry_resume_confirmed').length, 0)
   await first.aba.desmontar()
   const low = await generator(request, sent, 5)
@@ -393,12 +389,14 @@ async function suite() {
   assert.equal(low.idas.length, 1)
   assert.equal(new URL(low.idas[0], location.origin).pathname, '/pricing')
   assert.equal(low.acha(p => p['aria-labelledby'] === 'upgrade-modal-title' || p['data-conversion-upgrade'] !== undefined).length, 0)
-  assert.equal(location.pathname + location.search, empty + '&duration=60')
+  const browserBack = location.pathname + location.search
+  assert.equal(location.pathname, regular)
+  assert.doesNotMatch(browserBack, /prompt=|idea=/)
   assert.equal(low.de(FILMES).length, 0)
   const closed = session(low)
   await low.aba.desmontar()
-  for (const state of [reload, sent, closed]) {
-    const e = await editor(empty + '&duration=60', state, 5)
+  for (const [url, state] of [[afterTyping, reload], [afterTyping, sent], [browserBack, closed]]) {
+    const e = await editor(url, state, 5)
     assert.equal(box(e).value, edited)
     quiet(e)
     await e.aba.desmontar()
@@ -409,6 +407,8 @@ async function suite() {
   await revision.ate(change, 'Change my idea')
   await revision.clica(change())
   const back = revision.idas.at(-1), editing = session(revision)
+  assert.ok(queryOf(back).get('checkout_return'))
+  assert.doesNotMatch(back, /prompt=|idea=/)
   await revision.aba.desmontar()
   const changed = await editor(back, editing)
   assert.equal(box(changed).value, edited)
@@ -418,10 +418,9 @@ async function suite() {
   const expired = draft({ at: Date.now() - 50 * 60_000 })
   const old = await checkout('success', '', [account], [expired])
   await old.advance(0)
-  assert.equal(old.links()[0], href)
-  assert.match(old.text(), /Continue editing/)
-  capture('ativo', old)
-  assert.equal(old.tab.log.events.find(([n]) => n === 'checkout_success_resume_offered')[1].fresh, false)
+  assert.equal(old.links()[0], empty)
+  assert.doesNotMatch(old.text(), /Continue editing/)
+  assert.equal(old.tab.log.events.some(([n]) => n === 'checkout_success_resume_offered'), false)
   await old.stop()
   const reused = await generator(href + '&autoanalyze=1&create_intent=fast&prompt=x', [expired])
   quiet(reused)
@@ -431,15 +430,16 @@ async function suite() {
   const returnedEditor = await editor(reused.idas[0], session(reused))
   assert.equal(box(returnedEditor).value, idea)
   await write(returnedEditor, edited)
-  const later = session(returnedEditor)
+  const later = session(returnedEditor), editedPath = location.pathname + location.search
   await returnedEditor.aba.desmontar()
   const again = await checkout('success', '', [account], later)
   await again.advance(16000)
-  assert.deepEqual(again.tab.log.pushes, [empty])
+  assert.deepEqual(again.replaces, [empty])
+  assert.deepEqual(again.tab.log.pushes, [])
   await again.stop()
-  for (const url of [empty, reused.idas[0]]) {
+  for (const [url, expected] of [[empty, ''], [editedPath, edited]]) {
     const e = await editor(url, later)
-    assert.equal(box(e).value, edited)
+    assert.equal(box(e).value, expected)
     quiet(e)
     await e.aba.desmontar()
   }
@@ -480,7 +480,7 @@ async function suite() {
   // A ideia escrita depois do rascunho vence; o mesmo texto, uma ideia mais velha ou de outra conta não mudam nada.
   for (const [aba, texto] of [[tabIdea(edited, { tela: 'home' }), edited], [tabIdea(idea), idea], [tabIdea(edited, { em: Date.now() - 20 * 60_000 }), idea], [tabIdea(edited, { dono: 'other' }), idea]]) {
     const t = await generator(href, [draft({ at: Date.now() - 10 * 60_000 }), aba])
-    assert.match(t.idas[0], texto === edited ? /checkout_empty$/ : /checkout_return=/)
+    assert.match(t.idas[0], texto === edited ? /^\/create\/film$/ : /checkout_return=/)
     quiet(t)
     const e = await editor(t.idas[0], session(t))
     assert.equal(box(e).value, texto)
@@ -500,33 +500,63 @@ async function suite() {
     await t.aba.desmontar()
   }
   const film = load('lib/growth/filmReady60sHandoff')
-  const saved = [[film.FILM60_HANDOFF_KEY, film.serializeFilm60Handoff({ prompt: idea, at: Date.now() })]]
-  const page = await checkout('success', '', [account], saved)
+  // O título sem titular e o outro checkout da mesma aba não têm autoridade sobre esta compra.
+  const stale = [[film.FILM60_HANDOFF_KEY, film.serializeFilm60Handoff({ prompt: 'Old title', at: Date.now() })]]
+  const sending = abrir({ sessao: new Map(stale), conta: () => 'u1' })
+  const { checkoutForLongFilm } = sending.m('lib/create/editorAttemptClient')
+  const attempt = text => queryOf(checkoutForLongFilm('/api/stripe/checkout?tier=basic&billing=monthly', 'u1', text)).get('editor_attempt')
+  const paidId = attempt(idea), unrelated = attempt('Another film')
+  assert.ok(paidId && unrelated && paidId !== unrelated)
+  const saved = [...sending.log.sessao]
+  await sending.desmontar()
+  const tampered = 'editor_attempt=' + unrelated
+  const loose = await checkout('success', tampered, [account], saved)
+  await loose.advance(0)
+  assert.equal(loose.links()[0], empty)
+  assert.doesNotMatch(loose.text(), /Continue editing|Make the 60-second version/)
+  await loose.stop()
+  const purchased = { ...account, returnQuery: 'editor_attempt=' + paidId }
+  const page = await checkout('success', tampered, [purchased], saved)
   await page.advance(0)
   const target = page.links()[0]
-  assert.match(page.text(), /Make the 60-second version/)
-  assert.ok(target.startsWith('/create/film?') && target.includes('duration=60'))
+  assert.match(page.text(), /Continue editing/)
+  assert.match(target, /^\/create\/film\?checkout_return=[\da-f-]+$/)
+  assert.equal(page.tab.um(p => p.href === target, 'retomar compra').props['data-replace'], true)
+  const linked = page.tab.m('lib/create/libraryFilmDraft').peekFilmDraft('u1', queryOf(target).get('checkout_return'))
+  assert.deepEqual([linked.text, linked.duration], [idea, 60])
+  assert.equal(page.tab.log.events.filter(([n]) => n === 'checkout_success_resume_offered').length, 1)
+  capture('ativo', page)
+  await page.advance(15000)
+  assert.deepEqual(page.replaces, [target])
+  assert.deepEqual(page.tab.log.pushes, [])
   await page.stop()
+  const staleTickets = saved.map(([k, v]) => k === 'kineo:editor-attempts:1912'
+    ? [k, JSON.stringify(JSON.parse(v).map(ticket => ({ ...ticket, at: Date.now() - 46 * 60_000 })))] : [k, v])
+  const timedOut = await checkout('success', tampered, [purchased], staleTickets)
+  await timedOut.advance(0)
+  assert.equal(timedOut.links()[0], '/library')
+  assert.doesNotMatch(timedOut.text(), /Continue editing/)
+  await timedOut.stop()
   const revisited = await editor(target, saved)
   assert.equal(revisited.acha(p => p.id === 'cx-ideia')[0].props.value, idea)
   assert.equal(revisited.aba.log.pushes.length, 0)
-  // 2 e 9. Só há chegada com um bilhete usado. Sem ele, F5 recupera a edição.
-  assert.equal(events(revisited, film.FILM60_ARRIVED_EVENT).length, 1)
-  assert.equal(events(revisited, film.FILM60_ARRIVED_EVENT)[0].prompt_filled, true)
-  assert.equal(revisited.sessao.getItem(film.FILM60_HANDOFF_KEY), null)
+  quiet(revisited)
+  // 2 e 9. O recibo da conta já foi consumido. F5 recupera a edição sem reler o título global.
+  assert.equal(revisited.aba.m('lib/create/libraryFilmDraft').peekFilmDraft('u1', queryOf(target).get('checkout_return')), null)
+  assert.equal(events(revisited, film.FILM60_ARRIVED_EVENT).length, 0)
   await write(revisited, edited)
-  const updated = session(revisited)
+  const updated = session(revisited), editedFilmPath = location.pathname + location.search
   await revisited.aba.desmontar()
   for (const data of [updated, [...updated, [film.FILM60_HANDOFF_KEY, 'broken']], [...updated, [film.FILM60_HANDOFF_KEY, film.serializeFilm60Handoff({ prompt: idea, at: 1 })]]]) {
-    const e = await editor(target, data)
+    const e = await editor(editedFilmPath, data)
     assert.equal(box(e).value, edited)
     assert.equal(events(e, film.FILM60_ARRIVED_EVENT).length, 0)
     await e.aba.desmontar()
   }
   const note = { dono: 'u1', motivo: 'analyze_not_ok', idioma: 'en', assinante: true, aviso: 'Review the text.',
     rascunho: { text: edited, duration: 35, language: 'en', aspect: '9:16', engine: 'seedance', verbatim: false, dialogue: null } }
-  for (const url of [empty, target]) {
-    const e = await editor(url, [...saved, ['kineo:parada-editor:2812', JSON.stringify({ ...note, em: Date.now(), destino: url })]])
+  for (const url of [regular, regular + '?duration=60']) {
+    const e = await editor(url, [...stale, ['kineo:parada-editor:2812', JSON.stringify({ ...note, em: Date.now(), destino: url })]])
     assert.equal(box(e).value, edited)
     assert.equal(events(e, film.FILM60_ARRIVED_EVENT).length, 0)
     assert.equal(e.sessao.getItem('kineo:parada-editor:2812'), null)

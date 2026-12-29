@@ -8,8 +8,9 @@ import { trackClosedEvent, observeVisitDocument } from '@/lib/analytics'
 import { visitPage } from '@/lib/visitPage'
 
 export default function VisitPageSignal() {
-  useEffect(observarTelasAntigas, [])
   const pathname = usePathname()
+  // Shared layout elements can stay mounted across two distinct pages.
+  useEffect(observarTelasAntigas, [pathname])
   const [actor, setActor] = useState<string | null>(null)
   useEffect(() => {
     const { data } = createClient().auth.onAuthStateChange((_event, session) => setActor(session?.user.id ?? null))

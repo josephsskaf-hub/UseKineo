@@ -35,7 +35,12 @@ async function editor(url = '/create/film', dados = [], conta = assinante, quem 
 async function gerar(t) {
   await t.clica(botao(t))
   assert.equal(t.aba.log.pushes.length, 1, 'uma ação da pessoa, um pedido')
-  const url = t.aba.log.pushes[0], dados = sessao(t)
+  const dest = new URL(t.aba.log.pushes[0], 'https://exemplo.test'), dados = sessao(t)
+  assert.equal(dest.searchParams.has('prompt'), false)
+  const saved = t.aba.m('lib/create/pedidoNaAba2912').readFilmRequest('u1', dest.searchParams.get('pedido'))
+  assert.ok(saved)
+  // The generator works with the original parameters in memory.
+  const url = dest.pathname + '?' + saved.query
   await fechar(t)
   return { url, dados }
 }
@@ -527,7 +532,7 @@ async function unidades() {
   derruba("setPhase('script_preview'); return }", "structuredScriptRef.current = null; setPhase('script_preview'); return }",ramos)
   derruba('if (!tecnica && guardarParada(', 'if (guardarParada(',ramos)
   derruba('(sinalDaFalha?.httpStatus ?? 0) >= 500','false',ramos)
-  for(const [a,b] of [["showUpgradeModal || roteiroLongo || falaGratis || semDialogo || scriptTooShort || engineFit ||","false ||"],["currentUserIdRef.current !== initialUserId ||\n        showUpgradeModal","false ||\n        showUpgradeModal"],["studioAutoFirePendingRef.current = false\n    activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false",""],['pedidoOriginal.current ||',''],['rascunhoDoPedido(initialUserId, original, true) ??',''],['!editorNovo || phase','false || phase'],["aindaNoForno || resumedRenderRef.current || activeRenderGateBlockedRef.current ||","false ||"],["serverActiveRenderRef.current?.state === 'rendering') return","false) return"],["motivo = paradaDireta ??","motivo = "],["dialogueEditHint ? 'fala_curta_cliente'","false ? 'fala_curta_cliente'"],["destino = rotaDeMudarIdeia(searchParams, '')","destino = rotaDeMudarIdeia(searchParams, original)"]]) derruba(a,b,ramos)
+  for(const [a,b] of [["showUpgradeModal || roteiroLongo || falaGratis || semDialogo || scriptTooShort || engineFit ||","false ||"],["currentUserIdRef.current !== initialUserId ||\n        showUpgradeModal","false ||\n        showUpgradeModal"],["studioAutoFirePendingRef.current = false\n    activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false",""],['const original = pedidoOriginal.current ||','const original ='],['rascunhoDoPedido(initialUserId, original, true) ??',''],['!editorNovo || phase','false || phase'],["aindaNoForno || resumedRenderRef.current || activeRenderGateBlockedRef.current ||","false ||"],["serverActiveRenderRef.current?.state === 'rendering') return","false) return"],["motivo = paradaDireta ??","motivo = "],["dialogueEditHint ? 'fala_curta_cliente'","false ? 'fala_curta_cliente'"],["destino = rotaDeMudarIdeia(searchParams, '')","destino = '/create/film?prompt=' + encodeURIComponent(original)"]]) derruba(a,b,ramos)
   await fechar(t)
   console.log('OK · '+n+' saídas executadas, bloqueios e '+mortas+' contraprovas')
 }

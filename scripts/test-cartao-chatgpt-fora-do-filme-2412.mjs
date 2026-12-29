@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { pessoa, gerador, tela, FILMES, GERADOR } from './test-support/pessoa-na-tela-2712.mjs'
 const requireRepo = createRequire(new URL('../package.json', import.meta.url))
 const ts = requireRepo('typescript')
 const ler = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf8')
@@ -63,7 +64,54 @@ prova(abrir({ telas: ['/studio/create'], regra: semRegra }).telas[0].assentado, 
 const semPrevia = carregar('lib/growth/chatgptWelcomeArbitration.ts', { '@/lib/growth/trialBalanceBridge': { TRIAL_FIRST_DELIVERY_VERSION: 'primeira_entrega' } }, ler('lib/growth/chatgptWelcomeArbitration.ts').replace(" || pathname === '/studio/previa'", ''))
 prova(abrir({ telas: ['/studio/previa'], regra: semPrevia }).telas[0].assentado, 'contraprova: sem a prévia na regra o cartão volta a ela')
 
-// Quem quer trocar o texto tem a porta do próprio plano, que leva o texto junto.
-const criacao = ler('app/(dashboard)/generate/GenerateClient.tsx')
-prova(/rotaDeMudarIdeia\(searchParams, ideiaDoPlanoRef\.current \?\? prompt\)/.test(criacao), 'o plano mantém "Change my idea" com o texto da pessoa')
+// O CTA real leva a ideia ao editor por identificador, sem gerar outro filme.
+const ideia = 'A diver finds a letter addressed to her future self, hidden inside a seashell.'
+const plano = await gerador(pessoa(150), { texto: ideia, mais: { intent_campaign: 'checkout_empty' } })
+plano.fala()
+const mudar = () => plano.botao(/change my idea|edit my idea|change idea/i)
+await plano.ate(mudar, 'Change my idea')
+await plano.clica(mudar())
+const voltaAoEditor = plano.idas.at(-1)
+const url = new URL(voltaAoEditor, 'https://example.test')
+prova(url.pathname === '/create/film' && url.searchParams.has('checkout_return'), 'o plano abre o editor com o identificador')
+prova(!/prompt=|idea=|seashell/.test(voltaAoEditor) && plano.de(FILMES).length === 0, 'o texto não aparece no endereço e a mudança não faz outro filme')
+const q = Object.fromEntries(url.searchParams)
+const entry = plano.aba.m('lib/create/publicEditor').filmEntry(q, false, false)
+const sessao = [...plano.aba.log.sessao]
+await plano.aba.desmontar()
+const caixa = await tela(pessoa(150), 'components/create/StudioNaMoldura.tsx', {
+  entry, caixaNova: true, fluxoA: true, showFilmStyle: true, showRecreate: false, showClip: false,
+  motor: 'seedance', campanha: q.intent_campaign ?? 'create_film', ideiaInicial: entry.text,
+}, voltaAoEditor, () => null, undefined, sessao)
+caixa.fala()
+prova(caixa.aba.um(p => p.id === 'cx-ideia', 'texto da ideia').props.value === ideia, 'Change my idea recupera a ideia da pessoa na caixa do Film')
+await caixa.aba.desmontar()
+
+// Um erro de armazenamento não deve provocar um segundo envio do mesmo clique.
+async function semEspaco(troca) {
+  const t = await gerador(pessoa(150), { texto: ideia, mais: { intent_campaign: 'checkout_empty' }, troca })
+  t.fala()
+  try {
+    const editar = () => t.botao(/change my idea|edit my idea|change idea/i)
+    await t.ate(editar, 'Editar com a aba cheia')
+    let tentativas = 0
+    const gravar = t.sessao.setItem
+    t.sessao.setItem = (k, v) => {
+      if (k.startsWith('kineo:film-library-return:v1:checkout:')) {
+        tentativas++
+        throw Error('quota')
+      }
+      gravar(k, v)
+    }
+    await t.clica(editar())
+    assert.deepEqual(t.idas, [])
+    assert.equal(t.de(FILMES).length, 0)
+    return tentativas
+  } finally { await t.aba.desmontar() }
+}
+const tentativa = 'if (voltarComRascunho(ideiaDoPlanoRef.current ?? prompt)) return'
+prova(await semEspaco() === 1, 'sem espaço, o clique tenta guardar uma única vez e fica na tela')
+prova(await semEspaco(['gravação duplicada', GERADOR, tentativa, tentativa + '\n' + tentativa]) === 2, 'contraprova do segundo envio')
+
 console.log(`\n${provas} provas verdes`)
+process.exit(0)

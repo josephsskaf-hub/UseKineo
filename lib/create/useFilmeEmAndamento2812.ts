@@ -8,20 +8,36 @@ import { SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, listaDeFotos2712, typ
 
 const le = (url: string, init?: RequestInit) => fetch(url, { cache: 'no-store', ...init }).then(r => r.ok ? r.json() : null).catch(() => null)
 
-/** A sonda conta a montagem desde o começo dela. Quando o filme nasceu, e qual geração é, a lista da Library diz: uma leitura por filme. undefined = ainda não respondeu. */
-export function useGeracao2812(andando: boolean, montando: boolean): FilmeEmAndamento | null | undefined {
-  const [geracao, setGeracao] = useState<FilmeEmAndamento | null>()
+/** Duas respostas seguidas "rendering" podem ser de filmes diferentes. Uma troca
+ * de pedido, montagem ou aba invalida a leitura anterior antes da nova resposta. */
+export function useGeracao2812(andando: boolean, montando: boolean, inicio?: number, render?: string | null): FilmeEmAndamento | null | undefined {
+  const [volta, setVolta] = useState(0)
+  const [resposta, setResposta] = useState<{ chave: string; filme: FilmeEmAndamento | null }>()
+  const chave = JSON.stringify([andando, montando, inicio, render, volta])
   useEffect(() => {
     if (!andando) return
+    const revalidar = () => {
+      setResposta(undefined)
+      if (document.visibilityState !== 'hidden') setVolta(n => n + 1)
+    }
+    const voltou = (e: PageTransitionEvent) => { if (e.persisted) revalidar() }
+    document.addEventListener('visibilitychange', revalidar)
+    window.addEventListener('pageshow', voltou)
+    return () => {
+      document.removeEventListener('visibilitychange', revalidar)
+      window.removeEventListener('pageshow', voltou)
+    }
+  }, [andando])
+  useEffect(() => {
+    if (!andando || document.visibilityState === 'hidden') { setResposta(undefined); return }
     let vivo = true
-    setGeracao(undefined)
     void le('/api/renders/in-flight').then(r => {
       const lista = lerEmAndamento(r) ?? []
-      if (vivo) setGeracao(lista.filter(g => (g.stage === 'final_cut') === montando).pop() ?? lista.pop() ?? null)
+      if (vivo && document.visibilityState !== 'hidden') setResposta({ chave, filme: lista.filter(g => (g.stage === 'final_cut') === montando).pop() ?? lista.pop() ?? null })
     })
     return () => { vivo = false }
-  }, [andando]) // eslint-disable-line react-hooks/exhaustive-deps -- a etapa muda, o filme é o mesmo
-  return geracao
+  }, [andando, montando, chave])
+  return resposta?.chave === chave ? resposta.filme : undefined
 }
 
 /** As fotos do filme em andamento, só as que passaram nas duas conferências (a do filme e a de segurança), como na tela do gerador.
@@ -30,20 +46,29 @@ export function useFotosDaHistoria2812(geracao: string | undefined, leitura: unk
   const [fotos, setFotos] = useState<FotosDoPedido>(SEM_FOTOS_2712), [conferidas, setConferidas] = useState<Record<string, boolean>>({})
   const pedidas = useRef(new Set<string>())
   useEffect(() => {
+    pedidas.current = new Set()
+    setFotos(SEM_FOTOS_2712)
+    setConferidas({})
+  }, [geracao])
+  useEffect(() => {
     if (!geracao) return
     let vivo = true
     void le('/api/film-preview/first?g=' + encodeURIComponent(geracao)).then(j => { if (vivo && j) setFotos(a => juntaFotos2712(a, geracao, listaDeFotos2712(j.fotos), Array.isArray(j.fora) ? j.fora : [])) })
     return () => { vivo = false }
   }, [geracao, leitura])
   useEffect(() => {
+    if (!geracao || fotos.pedido !== geracao) return
+    const lote = pedidas.current
     const novas = fotos.vistas.map(v => v.url).filter(u => !pedidas.current.has(u))
     if (!novas.length) return
     novas.forEach(u => pedidas.current.add(u))
     void le('/api/film-preview/covers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ urls: novas }) }).then((j: { capas?: { url: string; nitida: boolean }[] } | null) => {
+      if (pedidas.current !== lote) return
       const capas = j?.capas
-      if (Array.isArray(capas)) setConferidas(a => ({ ...a, ...Object.fromEntries(capas.map(c => [c.url, c.nitida === true])) }))
+      if (Array.isArray(capas)) setConferidas(a => ({ ...a, ...Object.fromEntries(capas.filter(c => novas.includes(c.url)).map(c => [c.url, c.nitida === true])) }))
       else novas.forEach(u => pedidas.current.delete(u)) // sem resposta, a foto não aparece, e a próxima leitura pede de novo
     })
-  }, [fotos, leitura])
+  }, [geracao, fotos, leitura])
+  if (!geracao || fotos.pedido !== geracao) return []
   return fotosNitidas2712(fotos.vistas, conferidas)
 }

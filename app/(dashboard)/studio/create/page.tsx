@@ -38,7 +38,9 @@ import { getViralTopicById } from '@/lib/viralTopics'
 import { escolherSementeDeRetorno, SEMENTE_TETO_VIDEOS } from '@/lib/returningSeed'
 import { arrivouDeEmailNosso, escolherPortaDeAuth } from '@/lib/lifecycle/emailReturnDoor'
 import { lerAvisoDeRecusa } from '@/lib/entrega/refusalNoticeServer'
-import GenerateClient from '../../generate/GenerateClient'
+import GenerateClient from './PedidoLocal'
+import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
+import { routingKey, routingOptions } from '@/lib/create/pedidoNaAba2912'
 import { origemDoEpisodioNaPagina } from '@/lib/proximoEpisodioLink'
 import { previaPath } from '@/lib/previaDoEpisodio'
 import { shouldRouteGenerateToPreview, type PreviaProfile } from '@/lib/scenePreview' // KINEO-PREVIA-CENAS-2026-10-03
@@ -98,6 +100,14 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
     data: { user },
     error: authError,
   } = await supabase.auth.getUser()
+  const rawId = searchParams?.pedido
+  const id = validFilmDraftId(rawId) ? rawId : undefined
+  const hints = id ? routingOptions(cookies().get(routingKey(id))?.value) : null
+  const editor = '/create/film?checkout_return=' + id
+  if (id && !user) redirect('/login?redirect=' + encodeURIComponent(editor))
+  if (id && !hints) redirect(editor)
+  if (id && hints) searchParams = { ...hints, studio: '1', autoanalyze: '1', pedido: id }
+  let reducedFrom: string | undefined
   const filmLook = selectedFilmLook(searchParams?.look, authError ? null : user?.email, searchParams)
   const { voice_mode: initialVoiceMode } = voiceModeFields(searchParams?.voice_mode)
   const activationEntry = firstParam(searchParams, 'signup') === '1'
@@ -160,10 +170,15 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
         activation_entry: activationEntry,
       },
     })
+    if (['prompt','topic','ideia'].some(key => firstParam(searchParams, key)?.trim()) &&
+        !firstParam(searchParams, 'resume') && !firstParam(searchParams, 'create_intent')) {
+      const { default: LoginComPedido } = await import('./LoginComPedido')
+      return <LoginComPedido path={authPath} query={path.split('?')[1]} />
+    }
     redirect(`${authPath}?redirect=${encodeURIComponent(path)}`)
   }
 
-  const porta = portaDoFilme({ get: k => firstParam(searchParams, k) })
+  const porta = id ? 'pedido' : portaDoFilme({ get: k => firstParam(searchParams, k) })
 
   // This return belongs to a specific Stripe receipt, even when both browser tabs share storage.
   // Never mount the legacy unlocker for a tagged return, including an unavailable or disabled receipt.
@@ -204,12 +219,12 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
     // (que levava ao /pricing) e antes da parede de crédito do cliente. Regra pura em lib/growth/descidaFilmeGratis.ts; o
     // direito ao filme grátis é o MESMO do cinematic (isTrialActive | regionFreeFilmEligibility) e não muda. Criação
     // automática (create_intent) e retomada (resume) decidem a própria duração e não passam aqui. A URL ganha
-    // free_film_from=<pedido> (a nota honesta lê daqui); o prompt viaja inteiro (createPath corta em 2.000).
+    // free_film_from=<pedido> (a nota honesta lê daqui); o pedido local continua integral na aba.
     {
       const descidaDuracao = duracaoPedidaDaUrl(firstParam(searchParams, 'duration'), firstParam(searchParams, 'engine')) // KINEO-PRIMEIRO-FILME-2026-10-13
       const descidaPerfil = prev as (PreviaProfile & { trial_ends_at?: string | null; trial_credits_used?: number | null; trial_credits_granted?: number | null }) | null // KINEO-PRIMEIRO-FILME-2026-10-13
       const descidaPlano = typeof descidaPerfil?.plan === 'string' ? descidaPerfil.plan.trim().toLowerCase() : '' // KINEO-PRIMEIRO-FILME-2026-10-13
-      const descida = porta === 'pedido' && !origemDoEpisodioNaPagina(searchParams) && !firstParam(searchParams, 'create_intent') && !firstParam(searchParams, 'resume') && (firstParam(searchParams, 'prompt') ?? '').trim()
+      const descida = porta === 'pedido' && !origemDoEpisodioNaPagina(searchParams) && !firstParam(searchParams, 'create_intent') && !firstParam(searchParams, 'resume') && (id || (firstParam(searchParams, 'prompt') ?? '').trim())
         ? decidirDescidaFilmeGratis({ // KINEO-PRIMEIRO-FILME-2026-10-13
           engine: firstParam(searchParams, 'engine'),
           requestedSeconds: descidaDuracao,
@@ -223,11 +238,16 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
         : null // KINEO-PRIMEIRO-FILME-2026-10-13
       if (descida?.descer) { // KINEO-PRIMEIRO-FILME-2026-10-13
         await writeServerEvent({ name: DESCIDA_FILME_GRATIS_EVENT, userId: user.id, path: '/studio/create', sessionId, metadata: { surface: 'studio_create_server', requested_seconds: descida.de, to_seconds: descida.para, balance: descidaPerfil?.video_credits ?? null, requested_cost: descida.custoPedido, short_cost: descida.custoCurto, trial_status: descidaPerfil?.trial_status ?? null, autoanalyze: firstParam(searchParams, 'autoanalyze') === '1', studio: firstParam(searchParams, 'studio') === '1', version: DESCIDA_FILME_GRATIS_VERSION } }) // KINEO-PRIMEIRO-FILME-2026-10-13
-        const descidaQuery = new URLSearchParams() // KINEO-PRIMEIRO-FILME-2026-10-13
-        for (const [k, v] of Object.entries(searchParams ?? {})) for (const x of Array.isArray(v) ? v : [v]) if (typeof x === 'string' && k !== 'duration' && k !== DESCIDA_FILME_GRATIS_PARAM) descidaQuery.append(k, x) // KINEO-PRIMEIRO-FILME-2026-10-13
-        descidaQuery.set('duration', String(descida.para)) // KINEO-PRIMEIRO-FILME-2026-10-13
-        descidaQuery.set(DESCIDA_FILME_GRATIS_PARAM, String(descida.de)) // KINEO-PRIMEIRO-FILME-2026-10-13
-        redirect(`/studio/create?${descidaQuery.toString()}`) // KINEO-PRIMEIRO-FILME-2026-10-13
+        if (id) {
+          reducedFrom = String(descida.de)
+          searchParams = { ...searchParams, duration: String(descida.para) }
+        } else {
+          const descidaQuery = new URLSearchParams() // KINEO-PRIMEIRO-FILME-2026-10-13
+          for (const [k, v] of Object.entries(searchParams ?? {})) for (const x of Array.isArray(v) ? v : [v]) if (typeof x === 'string' && k !== 'duration' && k !== DESCIDA_FILME_GRATIS_PARAM) descidaQuery.append(k, x) // KINEO-PRIMEIRO-FILME-2026-10-13
+          descidaQuery.set('duration', String(descida.para)) // KINEO-PRIMEIRO-FILME-2026-10-13
+          descidaQuery.set(DESCIDA_FILME_GRATIS_PARAM, String(descida.de)) // KINEO-PRIMEIRO-FILME-2026-10-13
+          redirect(`/studio/create?${descidaQuery.toString()}`) // KINEO-PRIMEIRO-FILME-2026-10-13
+        }
       } // KINEO-PRIMEIRO-FILME-2026-10-13
     }
     const engineParam = firstParam(searchParams, 'engine')
@@ -238,11 +258,13 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
       studio: firstParam(searchParams, 'studio'),
       autoanalyze: firstParam(searchParams, 'autoanalyze'),
       prompt: firstParam(searchParams, 'prompt'),
+      ...(id && hints ? { localPromptLength: Number(hints.chars) } : {}),
       create_intent: firstParam(searchParams, 'create_intent'),
       resume: firstParam(searchParams, 'resume'),
     }
     if (porta === 'pedido' && shouldRouteGenerateToPreview({ profile: prev as PreviaProfile | null, params, filmCost, freeShortFilmCost: engineParam === 'seedance' && seedance15sVisible(user.email) ? creditCostForDuration('cinematic_ai', true, SEEDANCE_SHORT_SECONDS, regra) : null })) { // KINEO-PRIMEIRO-FILME-2026-10-13: + freeShortFilmCost
       await writeServerEvent({ name: 'scene_preview_routed', userId: user.id, path: '/studio/create', metadata: { engine: engineParam, seconds: Number.isFinite(seconds) ? seconds : null, film_cost: filmCost } })
+      if (id) redirect('/studio/previa?pedido=' + id)
       redirect(previaPath({ parentVideoId: origemDoEpisodioNaPagina(searchParams), prompt: params.prompt ?? '', engine: engineParam, duration: firstParam(searchParams, 'duration'), language: firstParam(searchParams, 'language'), look: filmLook, publicLookEntry: searchParams?.look_source === 'create_film', ...(initialVoiceMode ? { voiceMode: initialVoiceMode, scriptMode: firstParam(searchParams, 'script_mode') } : {}) }))
     }
   } catch (e) {
@@ -258,7 +280,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
     dedupeMinutes: 30,
     metadata: {
       activation_entry: activationEntry,
-      has_prompt: Boolean(firstParam(searchParams, 'prompt')?.trim() || viralTopic?.prompt),
+      has_prompt: Boolean(id || firstParam(searchParams, 'prompt')?.trim() || viralTopic?.prompt),
       autoanalyze: firstParam(searchParams, 'autoanalyze') === '1',
       viral_topic_id: viralTopic?.id ?? null,
     },
@@ -274,7 +296,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
   // melhor. Uma linha, editavel, nunca o roteiro inteiro. Sem ideia na URL =
   // sem risco de atropelar texto de ninguem.
   let seedPrompt = viralTopic?.prompt ?? ''
-  const jaTemIdeiaNaUrl = Boolean(
+  const jaTemIdeiaNaUrl = Boolean(id ||
     (firstParam(searchParams, 'prompt') ?? '').trim() ||
       (firstParam(searchParams, 'topic') ?? '').trim() ||
       viralTopic,
@@ -340,7 +362,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
   return (
     <Suspense fallback={null}>
       <GenerateClient
-        key={user.id + ':' + porta}
+        key={user.id + ':' + porta + (id ?? '')} id={id} reducedFrom={reducedFrom}
         paisConfirmado={Boolean(paisDaListaConfirmado(paisDoRequest(headers())))}
         initialViralPrompt={seedPrompt}
         initialUserId={user.id}

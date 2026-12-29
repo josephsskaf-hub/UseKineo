@@ -9,10 +9,11 @@ import {createOfflineLoader} from './test-support/offline-ts-loader.mjs'
 
 const root='app/(dashboard)/studio/create/page.tsx'
 const door='app/(dashboard)/generate/page.tsx'
+const local='app/(dashboard)/studio/create/PedidoLocal.tsx'
 const screen='components/growth/SameFilmReceiptReturn.tsx'
 const legacy='app/(dashboard)/generate/GenerateClient.tsx'
 const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r\n','\n')
-const source=Object.fromEntries([root,door,screen,legacy].map(file=>[file,read(file)]))
+const source=Object.fromEntries([root,door,screen,legacy,local].map(file=>[file,read(file)]))
 const product=createOfflineLoader()
 const policy=product('lib/growth/ofertaMesmoFilme0712.ts')
 const accounts=product('lib/internalAccounts.ts')
@@ -37,7 +38,14 @@ const redirect=url=>{throw Object.assign(new Error('redirect'),{url})}
 function clientModule(id){return {__esModule:true,default:id}}
 const link=({href,children,...rest})=>React.createElement('a',{href,...rest},children)
 function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
-  function Receipt(){} function Generate(){}
+  function Receipt(){}
+  function Generate({initialUserId}) {return React.createElement('span',{'data-generator':initialUserId})}
+  const routing=product('lib/create/pedidoNaAba2912.ts')
+  const PedidoLocal=module(s[local],local,{
+    'react':React,'react/jsx-runtime':jsx,'../../generate/GenerateClient':clientModule(Generate),
+    '@/lib/create/pedidoNaAba2912':routing,'@/lib/create/saidaDaParede2712':{},
+    '@/lib/durationByEngine':{},'@/lib/growth/descidaFilmeGratis':{},
+  }).default
   const q={data:null};for(const method of ['select','eq','order','limit','maybeSingle','single'])q[method]=()=>q
   const plan={
     'react':React,'react/jsx-runtime':jsx,'next/navigation':{redirect},'next/headers':{cookies:()=>({get:noop,getAll:()=>[]}),headers:()=>({get:()=>null})},
@@ -49,11 +57,13 @@ function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
     '@/lib/kineo1Access':{},'@/lib/engineLaunchAccess':{resolveKineo1Flag:async()=>null,seedance15sVisible:()=>false},
     '@/lib/trialFingerprint':{trialFingerprintFromHeaders:noop},'@/lib/serverEvents':{writeServerEvent:noop},'@/lib/viralTopics':{getViralTopicById:()=>null},
     '@/lib/returningSeed':{escolherSementeDeRetorno:()=>null},'@/lib/lifecycle/emailReturnDoor':{arrivouDeEmailNosso:()=>false,escolherPortaDeAuth:()=>'/login'},
-    '@/lib/entrega/refusalNoticeServer':{lerAvisoDeRecusa:noop},'../../generate/GenerateClient':clientModule(Generate),'@/components/growth/SameFilmReceiptReturn':clientModule(Receipt),
+    '@/lib/entrega/refusalNoticeServer':{lerAvisoDeRecusa:noop},'./PedidoLocal':clientModule(PedidoLocal),
+    '@/lib/create/homeFilmSignupReceipt':product('lib/create/homeFilmSignupReceipt.ts'),
+    '@/lib/create/pedidoNaAba2912':routing,'@/components/growth/SameFilmReceiptReturn':clientModule(Receipt),
     '@/lib/proximoEpisodioLink':{origemDoEpisodioNaPagina:noop},'@/lib/previaDoEpisodio':{},'@/lib/scenePreview':{shouldRouteGenerateToPreview:()=>false},
     '@/lib/navigation/studioEntry':product('lib/navigation/studioEntry.ts'),
     '@/lib/create/access':product('lib/create/access.ts'),
-    '@/lib/credits/regraDaConta2701':{regraDaConta:async()=>'filme'}, // KINEO-CREDITO-POR-SEGUNDO-2612
+    '@/lib/credits/regraDaConta2701':{regraParaMostrar:async()=>'filme'}, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/credits/engineCost':{},'@/lib/growth/descidaFilmeGratis':{duracaoPedidaDaUrl:noop},'@/lib/durationByEngine':{},'@/lib/cinematic/bichoFala2412':{bichoFalaLigado2412:()=>false}, // KINEO-BICHO-FALA-2412
   }
   const page=module(s[root],root,plan).default,oldPage=module(s[door],door,{'next/navigation':{redirect}}).default
@@ -62,7 +72,7 @@ function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
     assert.equal(new URL(url,'https://fixture.invalid').pathname,'/studio/create')
     return page({searchParams:Object.fromEntries(new URL(url,'https://fixture.invalid').searchParams)})
   }
-  return {arrive,Receipt,Generate}
+  return {arrive,Receipt,PedidoLocal}
 }
 function boundary(s,props,{holder=owner,post,bytes,wait,swapSilently}={}){
   let idx=0,now=0,authCallback=null,fetches=0
@@ -101,7 +111,13 @@ function boundary(s,props,{holder=owner,post,bytes,wait,swapSilently}={}){
   const Component=module(s[screen],screen,imports,globals).default
   const render=()=>{idx=0;const el=Component(props);for(const e of effects.splice(0))e();return {el,html:renderToStaticMarkup(el)}}
   function retryTimer(){const entry=[...timers.entries()].find(([,t])=>t.ms>0&&t.ms<=15000);assert(entry,'Pending must poll per receipt');timers.delete(entry[0]);entry[1].fn()}
-  return {render,async settle(){await flush();return render().html},retryTimer,downloads,calls,
+  return {render,click(label){
+    const button=React.Children.toArray(render().el.props.children.props.children)
+      .find(n=>n.type==='button'&&n.props.children===label)
+    assert.ok(button&&!button.props.disabled,'Available action: '+label)
+    button.props.onClick()
+    render()
+  },async settle(){await flush();return render().html},retryTimer,downloads,calls,
     account(value){holder=value;authCallback?.('SIGNED_IN',holder?{user:{id:holder}}:null)},dispose(){for(const x of state)x?.cleanup?.()}}
 }
 async function expectedDownload(el,id){
@@ -110,12 +126,13 @@ async function expectedDownload(el,id){
   assert.equal(await el.downloads[0].blob.text(),'bytes:'+id,'Bytes of the paid film')
 }
 async function check(s){
-  const {arrive,Receipt,Generate}=studio(s);const query=(id,session)=>({wm_unlock:'1',session_id:session,clean_copy_video:id})
+  const {arrive,Receipt,PedidoLocal}=studio(s);const query=(id,session)=>({wm_unlock:'1',session_id:session,clean_copy_video:id})
   const first=await arrive(query(a,sA)),second=await arrive(query(b,sB))
   for(const el of [first,second])assert.equal(el.type,Receipt,'Marked return must bypass the old shared draft')
   assert.equal(first.props.video,a);assert.equal(second.props.session,sB)
   const legacyEl=await arrive({wm_unlock:'1',session_id:sB})
-  assert.equal(legacyEl.props.children.type,Generate,'Untagged legacy route')
+  assert.equal(legacyEl.props.children.type,PedidoLocal,'Untagged legacy route')
+  assert.ok(renderToStaticMarkup(legacyEl).includes('data-generator="'+owner+'"'),'The untagged return still reaches the generator')
   assert.match(s[legacy],/localStorage\.getItem\('kineo_wm_unlock'\)[\s\S]{0,1500}fetch\('\/api\/compose\/unlock'/,'Legacy replay remains')
   for(const settings of [{mode:'off'},{mode:'off',email:externalEmail},{mode:'internal',email:externalEmail}]){
     const app=studio(s,settings),el=await app.arrive(query(a,sA))
@@ -129,7 +146,23 @@ async function check(s){
   externalReturn.render()
   await externalReturn.settle()
   await expectedDownload(externalReturn,a)
+  assert.match(await externalReturn.settle(),/Download started/)
+  externalReturn.click('Download MP4 again')
+  await externalReturn.settle()
+  assert.equal(externalReturn.downloads.length,2,'Click repeats delivery')
+  assert.equal(await externalReturn.downloads[1].blob.text(),'bytes:'+a)
   externalReturn.dispose()
+  const recovering=boundary(s,first.props,{post:async(session,_holder,n)=>{
+    assert.equal(session,sA)
+    return n===1?{status:503,body:{error:'offline'}}:{status:200,body:{video_id:a,url:urlFor(a)}}
+  }})
+  recovering.render()
+  assert.match(await recovering.settle(),/couldn’t retrieve the file/)
+  assert.equal(recovering.downloads.length,0)
+  recovering.click('Check again')
+  await recovering.settle()
+  await expectedDownload(recovering,a)
+  recovering.dispose()
   await assert.rejects(()=>studio(s,{user:null}).arrive(query(a,sA)),e=>e.url?.startsWith('/login?redirect='))
   const malformed=await arrive(query('invalid',sA));const dead=boundary(s,malformed.props);dead.render();await dead.settle();assert.equal(dead.calls.length,0,'Malformed return')
   let release;const delay=new Promise(r=>{release=r})
@@ -157,6 +190,8 @@ async function check(s){
 await check(source)
 const mutants=[
  [root,"&& searchParams?.clean_copy_video !== undefined","&& false",/Marked return must bypass/],
+ [local,'if (!id) return <GenerateClient {...props} />','if (!id) return null',/still reaches the generator/],
+ [screen,'onClick={() => setAttempt(n => n + 1)}','onClick={() => {}}',/Click repeats delivery/],
  [screen,"method: 'POST', credentials: 'same-origin'","method: 'GET', credentials: 'same-origin'",/One download from the receipt/],
  [screen,"receipt?.video_id !== video","false",/Mismatched film/],
  [screen,"parts.at(-2) === owner","true",/Foreign file path/],

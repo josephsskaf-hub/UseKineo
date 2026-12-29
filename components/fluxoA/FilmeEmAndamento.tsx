@@ -7,6 +7,7 @@ import { useAccountActor } from '@/components/AccountActorContext'
 import ActiveRenderPill, { type FilmeNaCriacao } from '@/components/ActiveRenderPill'
 import { FILME_NA_CRIACAO_2812, linhaDoFilme2812 } from '@/lib/create/filmeEmAndamento2812'
 import { useFotosDaHistoria2812, useGeracao2812 } from '@/lib/create/useFilmeEmAndamento2812'
+import { editarIdeiaDoFilme, temIdeiaDoFilme } from '@/lib/create/ideiaPorFilme2912'
 import { filmSubmissionNotice } from '@/lib/renderWaitCopy'
 import { useSemVoltaSobrando, useVoltarFecha } from '@/lib/ui/voltarFecha'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
@@ -29,7 +30,7 @@ export default function FilmeEmAndamento() {
 function Linha({ f, recusa }: { f: FilmeNaCriacao | null; recusa?: VideoQualityFailure | null }) {
   const t = useFluxoCopy()
   const fazendo = f?.filme.state === 'rendering' ? f.filme : null, andando = fazendo !== null, montando = Boolean(fazendo?.renderId)
-  const geracao = useGeracao2812(andando, montando)
+  const geracao = useGeracao2812(andando, montando, fazendo?.startedAtMs, fazendo?.renderId)
   const [aberta, setAberta] = useState<false | 'espera' | 'filme'>(false)
   const sumiu = f === null && !(recusa && aberta === 'espera')
   useEffect(() => { if (sumiu) setAberta(false) }, [sumiu])
@@ -60,6 +61,14 @@ const DE_NOVO_MS = [2000, 4000, 8000, 16000]
     Toca sozinho só quando ela pediu para ver; quem esperava encontra a capa e aperta o play. Baixar é na Library, onde o arquivo sai com o nome certo. */
 function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['filme'] | { state: 'failed'; recusa: VideoQualityFailure }; geracao?: string; tempo?: string; toca: boolean; fechar: (viu: boolean) => void }) {
   const t = useFluxoCopy(), lingua = useInterfaceLanguage('avisos'), luz = useLuzDoFilme()
+  const conta = useAccountActor()
+  const [indisponivel, setIndisponivel] = useState<string | null>(null)
+  const recusada = filme.state === 'failed' && filme.recusa.canEdit ? filme.recusa.generationId : null
+  const editar = recusada && recusada !== indisponivel && temIdeiaDoFilme(conta, recusada) ? () => {
+    const destino = editarIdeiaDoFilme(conta, recusada)
+    if (destino) window.location.replace(destino)
+    else setIndisponivel(recusada)
+  } : undefined
   const caixa = useRef<HTMLDialogElement>(null), viu = useRef(false), tentou = useRef(0)
   useEffect(() => {
     const d = caixa.current
@@ -78,7 +87,7 @@ function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['
       </div>
       <button type="button" className="fa-volta" onClick={() => caixa.current?.close()}><span aria-hidden="true">‹</span> {t('Back')}</button>
       {filme.state === 'failed'
-        ? <div className="fa-coluna"><VideoQualityFailurePanel failure={filme.recusa} onEdit={() => caixa.current?.close()} /></div>
+        ? <div className="fa-coluna"><VideoQualityFailurePanel failure={filme.recusa} onEdit={editar} /></div>
         : filme.state === 'completed'
         ? <section className="fa-espera" aria-label={t(frase)}>
           <div className="fa-coluna"><h1 className="fa-titulo">{t(frase)}</h1>{filme.title && <p className="fa-dele"><bdi>{filme.title}</bdi></p>}</div>

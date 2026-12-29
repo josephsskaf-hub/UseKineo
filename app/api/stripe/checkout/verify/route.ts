@@ -24,10 +24,18 @@ export async function GET(req: NextRequest) {
   try {
     const { data: { user }, error } = await createClient().auth.getUser()
     if (error || !user) return reply({ state: 'unavailable' }, 401)
-    if (isInternalEmail(user.email)) return reply({ state: 'ineligible' })
+    const withReceipt = req.nextUrl.searchParams.get('receipt') === '1'
+    const internal = isInternalEmail(user.email)
+    if (!withReceipt && internal) return reply({ state: 'ineligible' })
     if (!process.env.STRIPE_SECRET_KEY) return reply({ state: 'unavailable' }, 503)
-    const session = await stripe.checkout.sessions.retrieve(sessionId, {}, { timeout: 5_000, maxNetworkRetries: 0 })
-    const result = inspectCheckoutPurchase(session, sessionId, user.id)
+    const session = await stripe.checkout.sessions.retrieve(sessionId, withReceipt ? { expand: ['customer'] } : {}, { timeout: 5_000, maxNetworkRetries: 0 })
+    const result = internal ? { state: 'ineligible' } : inspectCheckoutPurchase(session, sessionId, user.id)
+    if (withReceipt) {
+      const { checkoutReceipt } = await import('@/lib/growth/checkoutReceipt2912')
+      const receipt = await checkoutReceipt(session, sessionId, user.id)
+      if (receipt === 'switch') return reply({ state: 'unavailable' }, 403)
+      return reply({ ...result, receipt })
+    }
     return reply(result, result.state === 'unavailable' ? 404 : 200)
   } catch (error) {
     // No Stripe body, session object, payment identifiers, or PII in logs/response.

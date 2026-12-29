@@ -76,19 +76,19 @@ for (const plan of [
 }
 
 const page = read('app/checkout/success/page.tsx')
-ok(page.includes('entitlementsResolved?: unknown'), 'poll reads authoritative entitlement resolution')
-ok(page.includes('hasPaid?: unknown'), 'poll reads authoritative payment state')
+ok(page.includes('current?.entitlementsResolved'), 'poll reads authoritative entitlement resolution')
+ok(page.includes('current?.hasPaid'), 'poll reads authoritative payment state')
 ok(page.includes('isSelfServeEntitlementReady({'), 'poll uses the executable self-serve policy')
 ok(!page.includes('create_intent=') && !page.includes('armFirstWinHandshake'), 'no topic dispatch after payment')
 ok(page.includes('checkoutReady ? packPurchase ? c.balance : c.active : c.confirming'), 'pending checkout cannot claim an active subscription')
 ok(!page.includes('Your checkout is complete'), 'pending copy never asserts payment')
-ok(page.includes('delayed && <p className="vp-ideia">{c.delay}'), 'delay offers guidance')
+ok(page.includes('delayed && <p className="vp-ideia">{access || actor === null ? c.buyer : c.delay}'), 'delay offers guidance')
 ok(page.includes("'checkout_success_entitlement_ready'"), 'ready state is measurable')
 ok(page.includes("'checkout_success_entitlement_delayed'"), 'delayed state is measurable')
 ok(/checkoutReady\s*\?\s*readyCheckoutSuccessDestination/.test(page), 'redirect is gated by paid entitlement')
 ok(page.includes('{destination ? <Link href={destination}'), 'only a verified destination is linked')
 ok(page.includes('href="/account">{c.account}'), 'delayed buyer has a manual status path')
-ok(page.includes('window.location.reload()}>{c.retry}') && page.includes('!checkoutReady && countdown <= 0'), 'bounded retry')
+ok(page.includes('window.location.reload()}>{c.retry}') && page.includes('!checkoutReady && (countdown <= 0'), 'bounded retry')
 equal((page.match(/trackEvent\('checkout_success_viewed'/g) ?? []).length, 1, 'canonical success view remains exactly once')
 // R1: pixels moved behind authenticated verification. Actual route/observer/page
 // execution and dedupe are covered by test-verified-checkout-purchase.mjs.

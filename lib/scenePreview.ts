@@ -78,7 +78,7 @@ export function previaEligible(row: PreviaProfile | null | undefined, publicFlag
  */
 export function shouldRouteGenerateToPreview(args: {
   profile: PreviaProfile | null | undefined
-  params: { studio?: string | null; autoanalyze?: string | null; prompt?: string | null; create_intent?: string | null; resume?: string | null }
+  params: { localPromptLength?: number; studio?: string | null; autoanalyze?: string | null; prompt?: string | null; create_intent?: string | null; resume?: string | null }
   filmCost: number | null
   publicFlag?: boolean
   /** KINEO-PRIMEIRO-FILME-2026-10-13 — custo do filme grátis de 15 s do Seedance 1.5, só quando o pedido é Seedance. */
@@ -88,7 +88,8 @@ export function shouldRouteGenerateToPreview(args: {
   const p = args.params
   if (p.studio !== '1' && p.autoanalyze !== '1') return false
   if (p.create_intent || p.resume) return false
-  if (typeof p.prompt !== 'string' || p.prompt.trim().length < PREVIA_IDEA_MIN) return false
+  if (!(typeof p.prompt === 'string' && p.prompt.trim().length >= PREVIA_IDEA_MIN) &&
+      !(typeof p.localPromptLength === 'number' && p.localPromptLength >= PREVIA_IDEA_MIN)) return false
   const balance = typeof args.profile?.video_credits === 'number' ? args.profile.video_credits : 0
   const cost = typeof args.filmCost === 'number' && args.filmCost > 0 ? args.filmCost : 1
   // [TRAVA 8.2 — vai do fundador 13/10 'tudo sim nos 3 consertos'] KINEO-PRIMEIRO-FILME-2026-10-13 (CONSERTO 1) — saldo que paga o

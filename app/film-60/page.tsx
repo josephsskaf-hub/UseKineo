@@ -7,14 +7,14 @@
 // O texto nunca viaja na URL do e-mail — só o id. Sem login / filme não achado / rede caída: o bilhete vai sem texto e
 // a volta abre o Studio em Seedance · 60 s · Let AI structure com a caixa vazia. Nada é gerado aqui nem na volta.
 import { useEffect } from 'react'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { checkoutForLongFilm } from '@/lib/create/editorAttemptClient'
 import { trackEvent } from '@/lib/analytics'
 import {
   FILM60_CLICKED_EVENT,
   FILM60_EMAIL_CAMPAIGN,
-  FILM60_HANDOFF_KEY,
   film60CheckoutHref,
   film60ShownMetadata,
-  serializeFilm60Handoff,
 } from '@/lib/growth/filmReady60s'
 
 const VIDEO_ID = /^[A-Za-z0-9-]{1,64}$/
@@ -33,24 +33,23 @@ async function titleOfOwnFilm(videoId: string): Promise<string> {
 }
 
 export default function Film60Bridge() {
+  const actor = useAccountActor()
   useEffect(() => {
+    if (actor === undefined) return
     let alive = true
     const raw = new URLSearchParams(window.location.search).get('v') ?? ''
     const videoId = VIDEO_ID.test(raw) ? raw : null
     void (async () => {
       const prompt = videoId ? await titleOfOwnFilm(videoId) : ''
       if (!alive) return
-      try {
-        sessionStorage.setItem(FILM60_HANDOFF_KEY, serializeFilm60Handoff({ prompt, videoId, surface: 'email', at: Date.now() }))
-      } catch { /* sem storage: a compra segue igual */ }
       void trackEvent(FILM60_CLICKED_EVENT, {
         ...film60ShownMetadata({ videoId, plan: null, surface: 'email', seconds: null }),
         prompt_found: Boolean(prompt),
       })
-      window.location.replace(film60CheckoutHref(FILM60_EMAIL_CAMPAIGN))
+      window.location.replace(checkoutForLongFilm(film60CheckoutHref(FILM60_EMAIL_CAMPAIGN), actor, prompt))
     })()
     return () => { alive = false }
-  }, [])
+  }, [actor])
 
   return (
     <main style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'var(--bg)', color: 'var(--text)' }}>

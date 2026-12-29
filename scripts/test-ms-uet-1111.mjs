@@ -16,6 +16,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { provaPixels } from './test-support/recibo-ads-2912.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const nodeRequire = createRequire(join(root, 'package.json'))
 const ts = nodeRequire('typescript')
@@ -195,6 +196,7 @@ async function provaConversao(ov = {}) {
 const PROVAS = [
   ['1/2 tag só com ID, dentro do portão, uma vez', provaTag],
   ['3 conversão só na assinatura confirmada, uma vez', provaConversao],
+  ['4 recibo montado, Google Ads e UET', provaPixels],
 ]
 for (const [label, prova] of PROVAS) {
   let p
@@ -224,13 +226,16 @@ const MUTANTES = [
   ['M10 sem valor', provaConversao, troca(PIX, ' revenue_value: purchase.value,', '')],
   ['M11 ação diferente da meta', provaConversao, troca(PIX, "export const MS_UET_SUBSCRIPTION_EVENT = 'kineo_subscribed'", "export const MS_UET_SUBSCRIPTION_EVENT = 'purchase'")],
   ['M12 conversão fora da trava por sessão', provaConversao, troca(PIX, "  send('microsoft', purchase.mode === 'subscription' && typeof targets.uetq?.push === 'function' ? () => targets.uetq!.push(", "  if (purchase.mode === 'subscription' && targets.uetq) (() => targets.uetq!.push(")],
-  ['M13 observador dispara sem verificar', provaConversao, troca('lib/growth/observeCheckoutPurchase.ts', "      if (result.state === 'verified' && result.purchase?.sessionId === input.sessionId) {", "      if (result.purchase) {")],
+  ['M13 observador dispara sem verificar', provaPixels, troca('lib/growth/observeCheckoutPurchase.ts', "      if (!purchase && result.state === 'verified' && result.purchase?.sessionId === input.sessionId) {", "      if (result.purchase) {")],
 ]
 for (const [label, prova, mutar] of MUTANTES) {
   let ov
   try { ov = mutar() } catch (e) { check(false, `${label}: ${e.message}`); continue }
   let p
-  try { p = await prova(ov) } catch (e) { p = [`quebrou: ${e.message}`] }
+  try { p = await prova(ov) } catch (e) {
+    if (prova === provaPixels && !(e.code === 'ERR_ASSERTION' && e.message.includes('received an unverified conversion'))) throw e
+    p = [`quebrou: ${e.message}`]
+  }
   check(p.length > 0, `${label}: a prova ficou VERDE com a regra quebrada`)
   if (process.argv.includes('--verbose')) console.log(`  ${label} → ${p[0] ?? '(verde)'}`)
 }

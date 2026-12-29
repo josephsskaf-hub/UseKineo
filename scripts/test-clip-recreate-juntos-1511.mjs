@@ -46,6 +46,7 @@ const src = (o, p) => lf(o[p] ?? read(p))
 const HOUSE = 'josephsskaf@gmail.com', CUSTOMER = 'customer@example.org'
 const RC = 'app/recreate/RecreateClient.tsx', CLIPS = 'app/(dashboard)/clips/ClipsClient.tsx', JUNTOS = 'components/create/ClipRecreateJuntos.tsx'
 const FLOW = 'app/recreate/RecreateFlowPage.tsx', CREATE = 'app/create/[tab]/page.tsx'
+const dashboardHeader = '<CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} signedIn={isLoggedIn} path={pathname} />'
 const link = { __esModule: true, default: ({ href, children, prefetch, ...rest }) => React.createElement('a', { ...rest, href }, children) }
 const stubs = { 'next/link': link, '@/lib/analytics': { trackClosedEvent: async () => 'stored', trackEvent: async () => true }, 'next/navigation': { useRouter: () => ({ push() {}, replace() {} }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/create/clip' } }
 // Um carregador por mundo (o mesmo `o`): os módulos são sem estado; cada mutante é outro objeto e ganha o seu. Só por tempo (a bateria corta em 420 s).
@@ -90,7 +91,7 @@ async function casosA(o) {
   }
   const libraryUsesSameRule =
     dashboard.includes('useCreateNavigationVisibility(userEmail)') &&
-    dashboard.includes("<CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} />") &&
+    dashboard.includes(dashboardHeader) &&
     dashboardHook.includes("readServerVisibility('/api/account/create-visibility')") &&
     visibilityRoute.includes('abaRecreateVisivel(user?.email)')
   const adsUsesSameRule = adsWorkspace.includes('showRecreate: abaRecreateVisivel(user?.email)') && adsWorkspace.includes('{...navigation}')
@@ -413,7 +414,8 @@ const MUTANTES = [
   ['M19 o efeito repetido volta (a grade e as fileiras do Clips mostram o mesmo)', mut(JUNTOS, 'semRepetir={semRepetir} moldura=', 'moldura=')],
   ['M20 o filtro some sem a lista (esconde efeito na /clips de sempre)', mut(CLIPS, '.filter((fx) => !semRepetir?.has(fx.title.trim().toLowerCase())).map((fx) => ( // KINEO-CLIP-RECREATE-JUNTOS-1511 sem repetir', '.filter((fx) => !semRepetir || !semRepetir.has(fx.title.trim().toLowerCase())).map((fx) => ( // KINEO-CLIP-RECREATE-JUNTOS-1511 sem repetir')],
   ['M17 preço escrito na casca', mut(JUNTOS, "recriar: 'Recreate this ↗'", "recriar: 'Recreate this · ✦ 40 ↗'")],
-  ['A7 cabeçalho legado perde a origem da Conta', mut('app/(dashboard)/DashboardShell.tsx', "<CreateMolduraTopo showRecreate={navigation.showRecreate} showClip={navigation.showClip} surface={superficieDaMoldura(pathname)} active={abaDaMoldura(pathname)} />", "<CreateMolduraTopo showRecreate={abaRecreateVisivel(userEmail)} showClip={clipNaMolduraVisivel(userEmail)} />"), 'A7'],
+  ['A7 cabeçalho perde a regra de visibilidade da Conta', mut('app/(dashboard)/DashboardShell.tsx', dashboardHeader, dashboardHeader.replace('navigation.showRecreate', 'abaRecreateVisivel(userEmail)').replace('navigation.showClip', 'clipNaMolduraVisivel(userEmail)')), 'A7'],
+  ['A7 visitante recebe a barra de uma conta aberta', mut('app/(dashboard)/DashboardShell.tsx', dashboardHeader, dashboardHeader.replace('signedIn={isLoggedIn}', 'signedIn')), 'A7'],
   ['M21 A7 Library usa showClip como showRecreate', mut('lib/create/useCreateNavigationVisibility.ts', 'showRecreate: result?.showRecreate === true', 'showRecreate: result?.showClip === true'), 'A7'],
 ]
 for (const [nome, o, expectedCase] of MUTANTES) {

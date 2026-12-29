@@ -3,6 +3,8 @@
 // Prova: (1) as três frases do filme incluído não citam motor; (2) link, custo e eventos seguem o mesmo filme;
 // (3) a linha do "plano que cabe" (engineLabel) fica: ela descreve o motor que a pessoa escolheu e é listada, não reescrita.
 // Rodar: node scripts/test-cancelado-sem-motor-1211.mjs
+import assert from 'node:assert/strict'
+import { naVolta } from './test-support/voltas-telas-2912.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,8 +30,8 @@ function battery(src) {
     .join('\n')
   const m = visivel.match(MOTORES)
   if (m) p.push(`nome de motor visível na página: ${m[0]}`)
-  // intocados
-  if (!src.includes('const firstDeliveryHref = `/studio/create?engine=seedance&duration=${firstDelivery.duration}&intent_campaign=${firstDelivery.version}`')) p.push('o link do filme incluído mudou')
+  // O endereço base recebe o identificador da ideia desta tentativa quando ela existe.
+  if (!src.includes('const freeEditor = `/create/film?engine=seedance&duration=${firstDelivery.duration}&intent_campaign=${firstDelivery.version}`')) p.push('o link do filme incluído mudou')
   if (src.split("target_engine: 'seedance',").length !== 3) p.push('o motor de destino nos eventos mudou')
   if (!src.includes("trackEvent('checkout_cancelled_trial_delivery_clicked'")) p.push('o evento do clique mudou')
   if (!src.includes('{planFitReturn.monthlyVideos} × {planFitReturn.seconds}s {planFitReturn.engineLabel} video')) p.push('a linha do "plano que cabe" foi reescrita (era para só listar)')
@@ -58,4 +60,49 @@ for (const [nome, src] of MUTANTES) {
 }
 console.log(`mutantes: ${killed}/${MUTANTES.length} mortos`)
 if (failed) { console.log('FAIL'); process.exit(1) }
-console.log('OK')
+
+const texto = 'A diver finds a letter addressed to her future self, hidden inside a seashell.'
+async function filme(ideia, fonte = SRC) {
+  await naVolta({ query: 'tier=basic&billing=monthly', ideia, fonte,
+    resposta: url => url === '/api/stripe/checkout/resume' ? { reason: 'trial_first_delivery_pending' } : null,
+  }, async ({ aba, pagina, pedidos, texto: visivel, links, clicar }) => {
+    const curto = aba.m('lib/engineLaunch').SEEDANCE_15S_PUBLIC
+    const trial = aba.m('lib/growth/trialBalanceBridge')
+    const duration = curto ? trial.TRIAL_SHORT_FILM_DURATION : trial.TRIAL_FIRST_DELIVERY_DURATION
+    const version = curto ? trial.TRIAL_FIRST_DELIVERY_SHORT_VERSION : trial.TRIAL_FIRST_DELIVERY_VERSION
+    const base = '/create/film?engine=seedance&duration=' + duration + '&intent_campaign=' + version
+    assert.equal(pagina().props['data-volta'], ideia ? 'especial' : 'gratis')
+    assert.doesNotMatch(visivel(), MOTORES)
+    const href = links().find(link => link?.startsWith(base))
+    assert.ok(href, 'Filme incluído abre o editor novo')
+    if (ideia) {
+      const regra = aba.m('lib/credits/regraDaVitrine2612').REGRA_DA_VITRINE
+      const custo = aba.m('lib/credits/engineCost').creditCostForDuration('cinematic_ai', true, duration, regra)
+      assert.ok(visivel().includes('Your included ' + duration + 's film is still available.'))
+      assert.ok(visivel().includes('Your trial covers this ' + duration + 's film (' + custo + ' credits).'))
+      assert.ok(visivel().includes('Build my ' + duration + 's film'))
+      const id = new URL(href, 'https://offline.invalid').searchParams.get('checkout_return')
+      assert.ok(id, 'Recuperar o filme da desistência')
+      assert.equal(href, base + '&checkout_return=' + id)
+      const { peekFilmDraft } = aba.m('lib/create/libraryFilmDraft')
+      assert.equal(peekFilmDraft('other', id), null)
+      const salvo = peekFilmDraft('u1', id)
+      assert.deepEqual([salvo.text, salvo.engine, salvo.duration], [ideia, 'seedance', duration])
+    } else {
+      assert.equal(href, base)
+      assert.ok(visivel().includes('Make my free film'))
+    }
+    const eventos = () => aba.log.events.filter(([nome]) => nome.startsWith('checkout_cancelled_trial_delivery_'))
+    const dados = { tier: 'basic', billing: 'monthly', version, target_engine: 'seedance', target_duration: duration }
+    const oferta = ['checkout_cancelled_trial_delivery_offered', dados]
+    assert.deepEqual(eventos(), [oferta])
+    assert.equal(await clicar(href), href)
+    assert.deepEqual(eventos(), [oferta, ['checkout_cancelled_trial_delivery_clicked', dados]])
+    assert.deepEqual(pedidos.filter(([url]) => url.startsWith('/api/stripe/')), [['/api/stripe/checkout/resume', 'GET']])
+  })
+}
+await filme()
+await filme(texto)
+await assert.rejects(filme(null, muta('/create/film?engine=seedance', '/studio/create?engine=seedance')), /abre o editor novo/)
+await assert.rejects(filme(texto, muta('? freeReturn.href : freeEditor', '? freeEditor : freeEditor')), /Recuperar o filme/)
+console.log('OK: volta simples e com pedido, eventos e cliques, duas contraprovas de tela')

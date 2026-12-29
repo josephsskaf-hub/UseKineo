@@ -15,6 +15,7 @@
 // Rodar uma parte só: node scripts/test-filme-em-andamento-na-criacao-2812.mjs <cena> [0 = sem contraprovas]
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { DESENHO, FILMES, GERADOR, le, pessoa, tela } from './test-support/pessoa-na-tela-2712.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 
@@ -35,7 +36,7 @@ function historico(h, url, sobra) {
 }
 
 /** Uma tela de criar com o servidor neste estado. `srv` muda durante a cena; `sonda()` faz passar os 15 s da pílula. */
-async function criar(ativo, { onde = 'film', busca = '', sobra = false, quem = 'u1', visita = quem === null, troca, local = {}, srv = {}, mais = {}, escreve = TEXTO } = {}) {
+async function criar(ativo, { onde = 'film', busca = '', sobra = false, quem = 'u1', visita = quem === null, troca, local = {}, sessao = [], srv = {}, mais = {}, escreve = TEXTO } = {}) {
   Object.assign(srv, { ativo, nasceu: 70, etapa: 'scenes', fotos: [1, 2, 3].map((cena) => ({ cena, url: foto(cena) })), fora: [], nitida: () => true, ...srv })
   const casa = async (c, corpo, endereco) => {
     // a resposta é a de quando perguntaram, mesmo que chegue depois
@@ -47,7 +48,13 @@ async function criar(ativo, { onde = 'film', busca = '', sobra = false, quem = '
     return c === '/api/credits' || c === '/api/me/credits' ? [srv.plano ? { ...conta, credits: 300 } : conta] : c === '/api/me/plan' ? [{ plan: 'free' }] : c === '/api/kids-venda/status' ? [{ cartoon_plan: srv.plano === true, free_film: false }] : null
   }
   const relogios = []; globalThis.setInterval = (f, ms) => { const r = { f, ms, vivo: true }; relogios.push(r); return r }; globalThis.clearInterval = (r) => { if (r) r.vivo = false } // nenhum relógio anda sozinho
-  const voltas = [], guardado = { *[Symbol.iterator]() { historico(globalThis.history, '/create/' + onde + busca, sobra); for (const [k, v] of Object.entries(local)) globalThis.localStorage.setItem(k, v); globalThis.document.addEventListener = (n, f) => { if (n === 'visibilitychange') voltas.push(f) } } } // o que o navegador já guardava, posto antes de a tela abrir
+  const voltas = new Set(), guardado = { *[Symbol.iterator]() {
+    historico(globalThis.history, '/create/' + onde + busca, sobra)
+    for (const [k, v] of Object.entries(local)) globalThis.localStorage.setItem(k, v)
+    globalThis.document.addEventListener = (n, f) => { if (n === 'visibilitychange') voltas.add(f) }
+    globalThis.document.removeEventListener = (n, f) => { if (n === 'visibilitychange') voltas.delete(f) }
+    yield* sessao
+  } }
   const chegada = { visitor: visita, confirmedCountry: false, draftId: undefined, duration: undefined, verbatim: false, look: undefined, adjustment: '', text: '', language: 'auto', aspect: '9:16', resumed: false }
   const t = onde === 'film'
     ? await tela(pessoa(150), CAIXA, { entry: chegada, caixaNova: true, fluxoA: true, showFilmStyle: true, showRecreate: false, showClip: false, motor: 'seedance', campanha: 'create_film', ideiaInicial: '' }, '/create/film' + busca, casa, troca, guardado, { quem })
@@ -216,6 +223,7 @@ const contraprovas = [
   ['a espera sem fotos', LINHA, 'geracao={geracao?.id}', 'geracao={undefined}', 'anda'],
   ['a segunda conta vê as fotos da primeira', LINHA, '<ActiveRenderPill key={conta} ', '<ActiveRenderPill ', 'conta'],
   ['saiu da conta, e a pergunta continua', LINHA, "=== 'public' && conta ? ", "=== 'public' ? ", 'conta'],
+  ['destino errado para assistir na própria tela', DESTINO, "if (entrada.telaDeCriar && entrada.state === 'completed')", 'if (false)', 'pronto'],
   ['ver o filme tira a pessoa da página', PILULA, 'if (naTelaDeCriar || !cliqueMudaDeTela) return', 'if (false) return', 'texto'],
   ['o voltar sai da página', VOLTAR, "window.history.pushState({ ...window.history.state, camada: true }, '')", 'void 0', 'voltar'],
   ['o voltar não fecha a camada', VOLTAR, "    window.addEventListener('popstate', voltou)\n", '', 'voltar'],
@@ -264,11 +272,15 @@ const contraprovas = [
   ['falta uma tradução', TEXTOS, '    "Your film is being made · taking longer": "Je film wordt gemaakt · duurt iets langer",', '', 'linguas'],
 ]
 
-const [soCena, semContra] = process.argv.slice(2), rodar = Object.keys(cenas).filter((c) => !soCena || c === soCena); assert.ok(rodar.length, 'cena que não existe')
-const fala = [console.error, console.warn], calada = () => { [console.error, console.warn] = fala }
-for (const nome of rodar) { try { await cenas[nome]() } catch (e) { calada(); e.message = `cena "${nome}": ${e.message}`; throw e } }
-let vivas = 0, acusadas = 0
-if (semContra !== '0') for (const c of contraprovas.filter((x) => rodar.includes(x[4]))) { try { await cenas[c[4]](c); calada(); vivas++; console.log('CONTRAPROVA VIVA: ' + c[0]) } catch (e) { calada(); if (/sem âncora única/.test(e.message)) throw e; acusadas++; if (process.env.MOSTRA) console.log('acusada: ' + c[0] + ' · ' + String(e.message).split('\n')[0].slice(0, 160)) } }
-assert.equal(vivas, 0, `${vivas} contraprova(s) sem acusar`)
-console.log(`filme em andamento na tela de criar: ${rodar.length} cenas certas, ${acusadas} contraprovas acusadas`)
-process.exit(0)
+export { criar, cenasNoMotor, GERACAO, GERACAO_B, foto }
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const [soCena, semContra] = process.argv.slice(2), rodar = Object.keys(cenas).filter((c) => !soCena || c === soCena); assert.ok(rodar.length, 'cena que não existe')
+  const fala = [console.error, console.warn], calada = () => { [console.error, console.warn] = fala }
+  for (const nome of rodar) { try { await cenas[nome]() } catch (e) { calada(); e.message = `cena "${nome}": ${e.message}`; throw e } }
+  let vivas = 0, acusadas = 0
+  if (semContra !== '0') for (const c of contraprovas.filter((x) => rodar.includes(x[4]))) { try { await cenas[c[4]](c); calada(); vivas++; console.log('CONTRAPROVA VIVA: ' + c[0]) } catch (e) { calada(); if (/sem âncora única/.test(e.message)) throw e; acusadas++; if (process.env.MOSTRA) console.log('acusada: ' + c[0] + ' · ' + String(e.message).split('\n')[0].slice(0, 160)) } }
+  assert.equal(vivas, 0, `${vivas} contraprova(s) sem acusar`)
+  console.log(`filme em andamento na tela de criar: ${rodar.length} cenas certas, ${acusadas} contraprovas acusadas`)
+  process.exit(0)
+}

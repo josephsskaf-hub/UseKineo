@@ -1,5 +1,6 @@
 // TELA-ANTIGA-SAI-2412 — o próximo episódio, a série, o texto do ChatGPT e o Next film abrem a tela nova, sem perder nada do que a antiga mandava.
 // Monta a tela REAL (StudioNaMoldura → StudioSimples → FilmeNoFluxo), sem navegador e sem rede, e quebra cada regra de propósito.
+import { pedidoLocal } from './test-support/pedido-local-2912.mjs'
 import React from 'react'
 import { readFileSync } from 'node:fs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
@@ -61,14 +62,14 @@ async function rodar(fontes = {}, so = null) {
     await t.montar(React.createElement(t.m('components/create/StudioNaMoldura').default, { showFilmStyle: true, caixaNova: true, fluxoA: true, entry, motor: t.m('lib/growth/studioSimples').motorDaCaixa(q.engine), campanha: q.intent_campaign ?? 'create_film', ideiaInicial: entry.text }))
     return t
   }
-  const sai = t => new URL(t.log.pushes[0] ?? '/nada', 'https://x.test')
+  const sai = t => pedidoLocal(t).query
   if (caso('episodio')) {
   const e = await montar(EPISODIO)
   checa('episódio: o texto já está na tela', e.um(ideia, 'ideia').props.value === EPISODIO.prompt)
   checa('episódio: a tela diz que é o próximo episódio', e.achar(p => p['data-episodio'] !== undefined).map(e.texto).join('').includes('Next episode'))
   await e.clicar(gerarBotao, 'Generate')
-  const pe = sai(e).searchParams
-  checa('episódio: um clique, um pedido, no mesmo lugar de sempre', e.log.pushes.length === 1 && sai(e).pathname === '/studio/create' && pe.get('autoanalyze') === '1' && pe.get('studio') === '1')
+  const pe = sai(e)
+  checa('episódio: um clique, um pedido, no mesmo lugar de sempre', e.log.pushes.length === 1 && pedidoLocal(e).url.pathname === '/studio/create' && pe.get('autoanalyze') === '1' && pe.get('studio') === '1')
   checa('episódio: a série e o filme de origem seguem', pe.get('series') === '1' && pe.get('continuation_source') === 'next_episode_button' && pe.get('series_parent') === PAI)
   checa('episódio: motor, duração, modo e estilo do filme anterior', pe.get('engine') === 'seedance' && pe.get('duration') === '35' && pe.get('script_mode') === 'ai' && pe.get('look') === 'anime' && pe.get('look_source') === 'create_film')
   const ev = e.log.events.filter(([n]) => n === 'next_episode_generate_clicked')
@@ -79,11 +80,11 @@ async function rodar(fontes = {}, so = null) {
   if (caso('lingua')) {
   const espanhol = 'El guardián del faro encuentra un cuaderno. Es su letra, pero él no lo escribió. La fecha es de mañana y el mar está muy tranquilo esta noche.'
   const es = await montar({ ...EPISODIO, prompt: espanhol }); await es.clicar(gerarBotao, 'Generate')
-  checa('episódio em espanhol com palpite inglês no link sai em espanhol', sai(es).searchParams.get('language') === 'es')
+  checa('episódio em espanhol com palpite inglês no link sai em espanhol', sai(es).get('language') === 'es')
   }
   if (caso('resto')) {
   const s = await montar(SERIE); await s.clicar(gerarBotao, 'Generate')
-  checa('série por assunto: a fonte segue, sem filme de origem inventado', sai(s).searchParams.get('continuation_source') === 'library_video_card' && !sai(s).searchParams.has('series_parent') && sai(s).searchParams.get('engine') === 'seedance')
+  checa('série por assunto: a fonte segue, sem filme de origem inventado', sai(s).get('continuation_source') === 'library_video_card' && !sai(s).has('series_parent') && sai(s).get('engine') === 'seedance')
 
   }
   if (caso('chatgpt')) {
@@ -91,11 +92,11 @@ async function rodar(fontes = {}, so = null) {
   const chegou = q.log.events.filter(([n]) => n === 'chatgpt_quickstart_studio_ready')
   checa('ChatGPT: a chegada é contada uma vez, com os mesmos dados', chegou.length === 1 && chegou[0][1].input_type === 'finished_script' && chegou[0][1].duration === 35 && chegou[0][1].variant === 'chatgpt_quickstart_v6')
   await q.clicar(gerarBotao, 'Generate')
-  checa('ChatGPT: roteiro pronto sai palavra por palavra e em 35 s para quem paga', sai(q).searchParams.get('script_mode') === 'verbatim' && sai(q).searchParams.get('duration') === '35' && sai(q).searchParams.get('prompt') === QUICK.prompt)
+  checa('ChatGPT: roteiro pronto sai palavra por palavra e em 35 s para quem paga', sai(q).get('script_mode') === 'verbatim' && sai(q).get('duration') === '35' && sai(q).get('prompt') === QUICK.prompt)
   }
   if (caso('gratis')) {
   const g = await montar(QUICK, { credito: GRATIS }); await g.clicar(gerarBotao, 'Generate')
-  checa('ChatGPT com filme grátis: abre em 15 s e o clique segue', g.log.pushes.length === 1 && sai(g).searchParams.get('duration') === '15' && sai(g).searchParams.get('script_mode') === 'verbatim')
+  checa('ChatGPT com filme grátis: abre em 15 s e o clique segue', g.log.pushes.length === 1 && sai(g).get('duration') === '15' && sai(g).get('script_mode') === 'verbatim')
   }
   if (caso('resto')) {
   const i = await montar(IDEIA_GPT, { credito: GRATIS })
@@ -103,7 +104,7 @@ async function rodar(fontes = {}, so = null) {
   const n = await montar({ focus: 'idea', engine: 'seedance', duration: '35' })
   checa('Next film: abre na ideia, sem o texto anterior, e conta a chegada', n.um(ideia, 'ideia').props.value === '' && n.log.events.filter(([x]) => x === 'film_ready_next_film_arrived').length === 1)
   const c = await montar({ ideia: 'A quiet harbor at night' }); await c.clicar(gerarBotao, 'Generate')
-  checa('filme comum: nada de série no pedido nem evento a mais', !['series', 'continuation_source', 'series_parent', 'onboarding_goal'].some(k => sai(c).searchParams.has(k)) && !c.log.events.some(([x]) => /episode|quickstart|next_film/.test(x)))
+  checa('filme comum: nada de série no pedido nem evento a mais', !['series', 'continuation_source', 'series_parent', 'onboarding_goal'].some(k => sai(c).has(k)) && !c.log.events.some(([x]) => /episode|quickstart|next_film/.test(x)))
 
   }
   // Quem chega sem conta: a porta de verdade do ChatGPT. O cadastro fica no meio e nada pode se perder.
@@ -115,7 +116,7 @@ async function rodar(fontes = {}, so = null) {
     const volta = new URL(new URL(v.log.pushes[0], 'https://x.test').searchParams.get('redirect'), 'https://x.test')
     return { v, botao, volta: Object.fromEntries(volta.searchParams), local: v.log.local }
   }
-  const depois = async (i, credito) => { const t = await montar(i.volta, { local: i.local, credito }); const botao = t.texto(t.um(gerarBotao, 'Generate')); await t.clicar(gerarBotao, 'Generate'); return { t, botao, q: sai(t).searchParams } }
+  const depois = async (i, credito) => { const t = await montar(i.volta, { local: i.local, credito }); const botao = t.texto(t.um(gerarBotao, 'Generate')); await t.clicar(gerarBotao, 'Generate'); return { t, botao, q: sai(t) } }
   const PAGO = { ...GRATIS, credits: 200, hasPaid: true, has_paid: true, plan: 'pro', trial: null, filmsDelivered: 3 }
   const a = await ida(IDEIA_GPT)
   checa('visitante com ideia do ChatGPT vê o filme grátis no botão', /first film free/i.test(a.botao))

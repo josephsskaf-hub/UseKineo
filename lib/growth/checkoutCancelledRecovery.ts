@@ -1,6 +1,6 @@
 export const TRIAL_FIRST_DELIVERY_PENDING_REASON = 'trial_first_delivery_pending' as const
 
-export type CheckoutCancelledPrimaryAction = 'checking' | 'first_delivery' | 'checkout'
+export type CheckoutCancelledPrimaryAction = 'checking' | 'first_delivery' | 'checkout' | 'account'
 
 export type CheckoutCancelledRecoveryInput = {
   resolved: boolean
@@ -20,5 +20,7 @@ export function decideCheckoutCancelledPrimary(
 ): CheckoutCancelledPrimaryAction {
   if (!input.resolved) return 'checking'
   if (input.resumeReason === TRIAL_FIRST_DELIVERY_PENDING_REASON) return 'first_delivery'
+  if (input.resumeReason === 'already_subscribed' || input.resumeReason === 'checkout_finished' ||
+      input.resumeReason === 'profile_unavailable' || input.resumeReason === 'billing_state_unavailable') return 'account'
   return 'checkout'
 }

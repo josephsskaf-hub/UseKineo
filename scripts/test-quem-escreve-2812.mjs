@@ -18,6 +18,12 @@ async function film(sessao, { conta = 'a', local, q = {}, credito, proximo, ofer
   t.m('@/lib/analytics').editorSignupAttribution = () => new URLSearchParams()
   window.location.origin = 'https://x.test'
   window.location.search = '?' + new URLSearchParams(q)
+  window.location.href = window.location.origin + '/create/film' + window.location.search
+  window.history.replaceState = (_, __, next) => {
+    const url = new URL(next, window.location.href)
+    window.location.href = url.href
+    window.location.search = url.search
+  }
   globalThis.Element = class { closest() { return this } }
   document.addEventListener = (tipo, fn, captura) => {
     if (tipo === 'click' && captura === true) t.sair = pathname => fn({ button: 0, preventDefault() {},
@@ -134,12 +140,16 @@ await caso(9, async () => {
   for (const pathname of ['/library', '/pricing']) {
     t.sair(pathname)
     const volta = t.m('lib/create/editorCheckoutReturn1112').editorCheckoutHref()
-    const id = pathname === '/pricing' ? new URL(volta, window.location.origin).searchParams.get('checkout_return') : undefined
+    const id = new URL(window.location.href).searchParams.get('checkout_return')
+    assert.match(id, /^[a-f0-9-]{36}$/)
+    assert.ok(!window.location.search.includes('prompt='))
+    if (pathname === '/pricing') assert.equal(new URL(volta, window.location.origin).searchParams.get('checkout_return'), id)
+    assert.equal(t.m('lib/create/libraryFilmDraft').peekFilmDraft('outra', id), null)
     assert.equal(t.m('lib/create/libraryFilmDraft').takeLibraryFilmDraft('a', id)?.hd1080, true, pathname)
   }
   const lendo = await film(sessao, { lendo: true })
   lendo.sair('/library')
-  assert.equal(lendo.m('lib/create/libraryFilmDraft').takeLibraryFilmDraft('a')?.hd1080, true)
+  assert.equal(lendo.m('lib/create/libraryFilmDraft').takeLibraryFilmDraft('a', new URL(window.location.href).searchParams.get('checkout_return'))?.hd1080, true)
   for (let i = 0; i < 2; i++) {
     const r = await film(sessao, { credito: hd })
     assert.equal(r.texto(r.um(qualidade)), '1080p picture')

@@ -22,6 +22,7 @@ import { episodeLinks, nextEpisodeLine, rememberEpisode, secondEpisodeLink, type
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
+import { guardarIdeiaDoDesenho } from '@/lib/create/ideiaPorFilme2912'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { editorBackRef, tagGuestEditor, validFilmDraftId } from '@/lib/create/publicEditor'
 import { nextSceneDraft, transferredScript } from '@/lib/kidsCartoon/nextScene'
@@ -679,6 +680,15 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       catch { setError(translate('Could not keep your draft. Allow browser storage and try again.')) }
       return
     }
+    // Ao editar uma recusa, a caixa abre na ideia. Sem alterações, conservar
+    // o roteiro que a pessoa já revisou em vez de escrever outro por cima.
+    const anterior = stage === 'idle' && actor ? readCartoonReturn(reference, actor) : null
+    if (anterior?.stage === 'idle' && anterior.script.trim() && anterior.idea === idea &&
+        anterior.ideaId === ideaId && anterior.character === character && anterior.language === language &&
+        anterior.duration === dur && !anterior.activeGeneration && anterior.deliveredVideo === undefined) {
+      setScript(anterior.script); setCaption(anterior.caption); setError(null); setStage('review')
+      return
+    }
     const canRestoreReview = Boolean(script) && (stage !== 'idle' || !filmVoiceEnabled())
     setStage('writing'); setError(null); setNeedPlans(false); setCopied(false)
     try {
@@ -736,6 +746,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     if (submitting.current) return
     submitting.current = true
     const generationId = newGenerationId()
+    guardarIdeiaDoDesenho(actor, generationId, editorDraft('review'))
     setStage('starting'); setError(null); setNeedPlans(false); setVideoUrl(null); setClips({ done: 0, total: 0 }); setComposePct(0)
     setSceneClips([]); setSceneLines([]) // KINEO-ESTREIA-3110 — filme novo começa com a sala vazia
     void trackEvent('kids_cartoon_make_clicked', { character, language, duration, credits: cost, balance, captions })

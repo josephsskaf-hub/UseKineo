@@ -41,11 +41,22 @@ async function caixa(conta, { url = '/create/film', sessao = [], entry = {}, tro
       if (o.camera) { await toca(um('data-cx-chip', 'mais'), 'More'); const s = um('data-film-camera', ''); await muda(s, t.acha((p, tipo) => tipo === 'option', null).map((n) => n.props.value).find((v) => v && s.props.children.flat(9).some((x) => x?.props?.value === v)), 'a câmera'); await fecha() }
       if (o.hd) { await abre('qualidade'); await toca(um('data-studio-hd', '1080'), '1080p') }
     },
-    gera: async () => { const n = t.aba.log.pushes.length; await toca(um('data-testid', 'studio-simple-generate'), 'gerar'); await t.ate(() => t.aba.log.pushes.length > n, 'o pedido saiu'); return t.aba.log.pushes.at(-1) },
+    gera: async () => { const n = t.aba.log.pushes.length; await toca(um('data-testid', 'studio-simple-generate'), 'gerar'); await t.ate(() => t.aba.log.pushes.length > n, 'o pedido saiu'); const url = new URL(t.aba.log.pushes.at(-1), 'https://x')
+      assert.equal(url.searchParams.has('prompt'), false)
+      if (url.pathname === '/signup') return url.pathname + url.search
+      const result = t.aba.m('lib/create/pedidoNaAba2912').readFilmRequest('u1', url.searchParams.get('pedido'))
+      assert.ok(result, 'o editor transmite a referência da aba')
+      return url.pathname + '?' + result.query },
   })
 }
 /** O gerador com o pedido da caixa. */
 const gerador = (conta, url, sessao, { troca, extra } = {}) => tela(pessoa(150), GERADOR, { initialViralPrompt: '', initialUserId: 'u1', initialChipSeed: .5, refusalNotice: null, kineo1Visible: null, fluxoA: true, seedance15: true, ...(new URL(url, 'https://x').searchParams.get('look') ? { filmLook: new URL(url, 'https://x').searchParams.get('look'), publicLookEntry: true } : {}), ...(new URL(url, 'https://x').searchParams.get('voice_mode') ? { initialVoiceMode: new URL(url, 'https://x').searchParams.get('voice_mode') } : {}) }, url, servidor(conta, extra), troca, sessao)
+function comTentativa(url) {
+  const q = new URL(url, 'https://www.usekineo.com')
+  assert.match(q.searchParams.get('editor_attempt') ?? '', /^[a-f0-9-]{36}$/)
+  q.searchParams.delete('editor_attempt')
+  return q.pathname + q.search
+}
 const parede = (t) => t.acha((p) => p['data-conversion-upgrade'] !== undefined || p['aria-labelledby'] === 'upgrade-modal-title')[0]
 function voltaDosPlanos(g, esperado = '/create/film') {
   assert.equal(g.idas.length, 1)
@@ -92,10 +103,10 @@ const cenas = {
     const o = { desenho: true, segundos: 35, formato: '16:9' }, conta = livre(0)
     { const { pedido, g } = await ateAParede(conta, o, { troca }), daAba = aba(g); g.fala(); await voltou(conta, { endereco: '/create/film', sessao: daAba, pedido, o, troca }) // apertou voltar com os planos abertos
       const r = await gerador(conta, semGatilho(pedido), daAba, { troca }); await r.ate(() => r.idas.length, 'recarregar não prende'); assert.deepEqual([r.idas, escritas(r), Boolean(parede(r))], [['/create/film'], 0, false]); r.fala(); await voltou(conta, { endereco: r.idas[0], sessao: aba(r), pedido, o, troca })
-      // recarregou um pedido que não parou na parede: a volta de sempre, com o texto no endereço, e uma só
-      const s = await gerador(livre(300), semGatilho(pedido), daAba.filter(([k]) => k.startsWith('kineo:autoanalyze')), { troca }); await s.ate(() => s.idas.length, 'sai'); await s.assenta(8); assert.equal(s.idas.length, 1); assert.match(s.idas[0], /^\/create\/film\?prompt=A\+shy\+fox.*duration=35/); s.fala() }
+      // recarregou um pedido que não parou na parede: a volta traz o texto por referência, e uma só
+      const s = await gerador(livre(300), semGatilho(pedido), daAba.filter(([k]) => k.startsWith('kineo:autoanalyze')), { troca }); await s.ate(() => s.idas.length, 'sai'); await s.assenta(8); assert.equal(s.idas.length, 1); const query = new URL(s.idas[0], 'https://x').searchParams; assert.equal(query.has('prompt'), false); assert.equal(s.aba.m('lib/create/libraryFilmDraft').peekFilmDraft('u1', query.get('checkout_return')).text, TEXTO); s.fala() }
     // já tem um filme: os planos são uma página. Voltar dela abre a mesma caixa
-    { const jaViu = livre(0, 1), { pedido, g } = await ateAParede(jaViu, o, { troca }), aqui = globalThis.window.location; assert.deepEqual([g.idas, Boolean(parede(g)), aqui.pathname + aqui.search], [[PLANOS], false, '/create/film']); g.fala(); await voltou(jaViu, { endereco: '/create/film', sessao: aba(g), pedido, o, troca }) }
+    { const jaViu = livre(0, 1), { pedido, g } = await ateAParede(jaViu, o, { troca }), aqui = globalThis.window.location; assert.deepEqual([g.idas.map(comTentativa), Boolean(parede(g)), aqui.pathname + aqui.search], [[PLANOS], false, '/create/film']); g.fala(); await voltou(jaViu, { endereco: '/create/film', sessao: aba(g), pedido, o, troca }) }
     // saiu da caixa com um texto no endereço e já o tinha mudado: volta o que ela mudou, no endereço de antes
     { const url = '/create/film?ideia=' + encodeURIComponent('A link wrote this'), entry = { text: 'A link wrote this' }, { pedido, g } = await ateAParede(conta, {}, { url, entry, troca }); voltaDosPlanos(g, url); g.fala(); await voltou(conta, { endereco: url, sessao: aba(g), pedido, o: {}, entry, troca }) }
   },
@@ -148,7 +159,7 @@ const cenas = {
     // SEGUNDA-IDEIA-2812 — a MESMA ideia, com o filme dela em curso, leva à Library, mesmo de quem tocou na tela enquanto esperava (a ideia nova está na cena "espera")
     { let solta; const t = await gerador(livre(0), pedido(TEXTO), [], { troca, extra: (c) => (c === '/api/compose/active' ? new Promise((ok) => { solta = () => ok([{ state: 'rendering', started_at: new Date(Date.now() - 60_000).toISOString() }]) }) : null) }); globalThis.window.dispatchEvent(new Event('pointerdown')); marca(t, TEXTO); solta(); await t.ate(() => emCurso(t), 'espera pelo filme'); assert.deepEqual([t.idas, Boolean(parede(t)), escritas(t)], [[], false, 0]); t.fala() }
     // a tela congelada que o navegador traz de volta não fica parada
-    { const t = await gerador(livre(0, 1), pedido(TEXTO), [], { troca }); await t.ate(() => t.idas.length, 'os planos'); assert.deepEqual(t.idas, [PLANOS]); await new Promise((r) => setTimeout(r, 2400)); assert.equal(t.idas.length, 1, 'a ida aos planos não é cancelada'); globalThis.window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })); await t.assenta(2); assert.deepEqual(t.idas, [PLANOS, '/create/film']); t.fala() }
+    { const t = await gerador(livre(0, 1), pedido(TEXTO), [], { troca }); await t.ate(() => t.idas.length, 'os planos'); assert.deepEqual(t.idas.map(comTentativa), [PLANOS]); await new Promise((r) => setTimeout(r, 2400)); assert.equal(t.idas.length, 1, 'a ida aos planos não é cancelada'); globalThis.window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })); await t.assenta(2); assert.deepEqual([comTentativa(t.idas[0]), ...t.idas.slice(1)], [PLANOS, '/create/film']); t.fala() }
   },
   // SEGUNDA-IDEIA-2812 — outra ideia (ou a mesma) enquanto o filme ainda está sendo feito, sem crédito para o próximo
   espera: async (troca) => {
@@ -157,7 +168,7 @@ const cenas = {
     // ideia nova: do botão aos planos, com o aviso de que o filme continua; nada é escrito, nada vai à Library, e o voltar abre a caixa com o texto
     { const conta = livre(0), c = await caixa(conta, { troca, extra: fazendo }); marca(c, 'Another story, already on its way'); await c.pede({ texto: TEXTO }); const pedido = await c.gera(); c.fala()
       let solta; const g = await gerador(conta, pedido, aba(c), { troca, extra: (x) => (x === ESTADO ? new Promise((ok) => { solta = () => ok(fazendo(ESTADO)) }) : null) }); await g.ate(() => solta, 'pergunta ao servidor'); marca(g, 'Another story, already on its way'); solta(); await g.ate(() => g.idas.length, 'sai'); await g.assenta(4)
-      assert.deepEqual([g.idas.map((u) => u.replace(/making=\d{10}$/, 'making=agora')), Boolean(parede(g)), escritas(g)], [[PLANOS + '&making=agora'], false, 0], 'a ideia nova vai aos planos'); g.fala(); await voltou(conta, { endereco: '/create/film', sessao: aba(g), pedido, o: {}, troca }) }
+      assert.deepEqual([g.idas.map((u) => comTentativa(u).replace(/making=\d{10}$/, 'making=agora')), Boolean(parede(g)), escritas(g)], [[PLANOS + '&making=agora'], false, 0], 'a ideia nova vai aos planos'); g.fala(); await voltou(conta, { endereco: '/create/film', sessao: aba(g), pedido, o: {}, troca }) }
     // sem marca neste navegador (outro aparelho), ou conta que já paga: a tela de antes
     for (const [nome, conta, outra] of [['outro aparelho', livre(0), false], ['assina', creator(0), true], ['a leitura do pagamento falhou', { ...livre(0), entitlementsResolved: false }, true]]) { let solta; const g = await gerador(conta, '/studio/create?engine=seedance&prompt=' + encodeURIComponent(TEXTO) + '&duration=15&script_mode=ai&autoanalyze=1&studio=1&intent_campaign=create_film', [], { troca, extra: (c) => (c === ESTADO ? new Promise((ok) => { solta = () => ok(fazendo(ESTADO)) }) : null) }); await g.ate(() => solta, 'pergunta'); if (outra) marca(g, 'Another story, already on its way'); solta(); await g.ate(() => emCurso(g), nome); assert.deepEqual([g.idas, Boolean(parede(g)), escritas(g)], [[], false, 0], nome); g.fala() }
     // a mesma ideia: fica na caixa, com o texto, e lê que aquele filme já está sendo feito
@@ -187,7 +198,7 @@ const contraprovas = [
   ['voltar no navegador não acha o pedido', GERADOR, 'pedidoParadoRef.current === prompt.trim() ? guardarParaACaixa(pedidoParadoRef.current) : null', 'false ? guardarParaACaixa(prompt) : null', 'volta'],
   ['recarregar perde os ajustes', GERADOR, '        if (jaParou(initialUserId, key)) { irParaACaixa(guardarParaACaixa(key)); return }', '        ', 'volta'],
   ['recarregar vai duas vezes', GERADOR, '        if (deSaidaRef.current) return // SAIDA-DA-PAREDE-2712 — este', '        // este', 'volta'],
-  ['dos planos volta só o texto', GERADOR, "caixaDoPedidoRef.current ?? rotaDeMudarIdeia(searchParams, prompt)) } catch", "rotaDeMudarIdeia(searchParams, prompt)) } catch", 'volta'],
+  ['dos planos volta só o texto', GERADOR, "caixaDoPedidoRef.current ?? enderecoDoPedido(prompt) ?? '/create/film') } catch", "enderecoDoPedido(prompt) ?? '/create/film') } catch", 'volta'],
   ['o endereço de antes se perde', VOLTA, "if (!/[?&]checkout_return=/.test(search)) return search", "return ''", 'volta'],
   ['a foto muda o preço e a linha não sabe', BOTAO, 'advanced.starActive || advanced.surcharge ?', 'false ?', 'linha'],
   ['a linha diz um número que o botão não confirma', BOTAO, 'const parado = c.parado && (custo === null || ', 'const parado = c.parado && (', 'fecha'],
@@ -208,7 +219,7 @@ const contraprovas = [
   ['a etiqueta volta a ter letra da cor do fundo', CORES, 'background: var(--sp-action)!important; color: var(--sp-action-ink)!important; box-shadow: none!important;\n}\n.site-film-edition :is(p', 'background: var(--sp-action)!important; box-shadow: none!important;\n}\n.site-film-edition :is(p', 'alto'],
   ['a cortina fica para sempre', CORTINA, 'if (seguidas === 2) agora.current.sair()', '', 'parada'],
   ['a cortina não espera quem escreve', GERADOR, "{phase === 'idle' && <NadaAndando", '{<NadaAndando', 'parada'],
-  ['a ida aos planos é cancelada', GERADOR, '      deSaidaRef.current = true\n      window.location.assign(ideiaNovaNaEsperaRef', '      window.location.assign(ideiaNovaNaEsperaRef', 'parada'],
+  ['a ida aos planos é cancelada', GERADOR, '      deSaidaRef.current = true\n      const planos = ideiaNovaNaEsperaRef', '      const planos = ideiaNovaNaEsperaRef', 'parada'],
   ['a ideia nova volta a cair na Library', GERADOR, " && qualIdeia(pergunta.conta, key, Date.now()) === 'nova') {", ' && false) {', 'espera'],
   ['o que não se sabe vira ideia nova', GERADOR, "qualIdeia(pergunta.conta, key, Date.now()) === 'nova'", "qualIdeia(pergunta.conta, key, Date.now()) !== 'mesma'", 'espera'],
   ['a consulta não tem prazo', 'lib/growth/segundaIdeia2812.ts', 'Promise.race([leitura, prazo])', 'leitura', 'espera'],

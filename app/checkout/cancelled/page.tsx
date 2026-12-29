@@ -12,7 +12,7 @@ import Studio50OfferBanner from '@/components/Studio50OfferBanner'
 import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
 import CartoonCheckoutBack from '@/components/kidsCartoon/CartoonCheckoutBack'
 import { editorAttemptId, editorParam } from '@/lib/create/editorAttempt'
-import { refreshCartoonRetry } from '@/lib/create/editorAttemptClient'
+import { freeFilmAfterCheckout, purchasedEditorHref, refreshCartoonRetry } from '@/lib/create/editorAttemptClient'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
 import { EPISODE_REVIEW_1212 } from '@/lib/growth/episodeReview1212'
@@ -57,6 +57,7 @@ import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry
 import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011
 import VoltaDosPlanos from '@/components/checkout/VoltaDosPlanos' // VOLTA-DOS-PLANOS-2512
 import { KineoBrandIcon } from '@/components/KineoBolt'
+import { depoisDePagar } from '@/lib/ui/interface/depoisDePagar'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { precoDaVolta2512, voltaDosPlanosCopy, voltaSimples2512 } from '@/lib/growth/voltaDosPlanos2512'
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
@@ -67,7 +68,7 @@ import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912' // KINEO
 const firstDelivery = SEEDANCE_15S_PUBLIC
   ? { duration: TRIAL_SHORT_FILM_DURATION, cost: TRIAL_SHORT_FILM_COST, version: TRIAL_FIRST_DELIVERY_SHORT_VERSION }
   : { duration: TRIAL_FIRST_DELIVERY_DURATION, cost: TRIAL_FIRST_DELIVERY_COST, version: TRIAL_FIRST_DELIVERY_VERSION }
-const firstDeliveryHref = `/studio/create?engine=seedance&duration=${firstDelivery.duration}&intent_campaign=${firstDelivery.version}`
+const freeEditor = `/create/film?engine=seedance&duration=${firstDelivery.duration}&intent_campaign=${firstDelivery.version}`
 const RESUME_TIMEOUT_MS = 5_000
 
 const PLAN_FIT_RETRY_PARAM_KEYS = [
@@ -101,13 +102,46 @@ function CheckoutCancelledContent() {
   return query.get('rail') === 'dodo' ? <DodoReturn /> : <StripeReturn />
 }
 
+// Dodo uses the current account plan, independently of Stripe recovery.
+async function subscriptionOnAccount(signal: AbortSignal) {
+  const response = await fetch('/api/me/plan', { cache: 'no-store', signal })
+  if (!response.ok) return 'unknown' as const
+  const { plan, isPro, planReadFailed } = await response.json()
+  if (planReadFailed || (!plan && isPro !== true)) return 'unknown' as const
+  if (isPro === true || ['starter', 'basic', 'creator', 'pro', 'studio', 'business', 'autopilot', 'autopilot_pilot'].includes(plan)) return true
+  return plan === 'free' ? false : 'unknown' as const
+}
+
+function useReturnVisit() {
+  const [visit, setVisit] = useState(0)
+  useEffect(() => {
+    const check = () => setVisit(n => n + 1)
+    window.addEventListener?.('focus', check)
+    return () => window.removeEventListener?.('focus', check)
+  }, [])
+  return visit
+}
+
 // A Dodo revalida a oferta. Nem a sondagem de retomada nem os descontos da Stripe se aplicam aqui.
 function DodoReturn() {
   const query = useSearchParams()
   const language = useInterfaceLanguage('avisos'), copy = voltaDosPlanosCopy(language)
   const tier = query.get('tier'), currency = query.get('currency')
   const plan = tier === 'starter' || tier === 'basic' || tier === 'pro' ? tier : null
-  const retry = plan && !query.has('pack') && query.get('billing') === 'monthly' && (currency === 'usd' || currency === 'inr')
+  const visit = useReturnVisit()
+  const [subscribed, setSubscribed] = useState<boolean | 'unknown' | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    setSubscribed(null)
+    const timer = window.setTimeout(() => { controller.abort(); setSubscribed('unknown') }, RESUME_TIMEOUT_MS)
+    void subscriptionOnAccount(controller.signal).catch(() => 'unknown' as const).then(value => {
+      window.clearTimeout(timer)
+      if (!controller.signal.aborted) setSubscribed(value)
+    })
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  }, [visit])
+  if (subscribed) return <AccountReturn verify={subscribed === 'unknown'} />
+  const retry = subscribed === false && plan && !query.has('pack') && query.get('billing') === 'monthly' && (currency === 'usd' || currency === 'inr')
     ? `/api/dodo/checkout?${currency === 'inr' ? 'price=india&' : ''}tier=${plan}`
     : null
   return <main className="pc vp">
@@ -119,6 +153,22 @@ function DodoReturn() {
           <p className="vp-preco"><strong>{currency === 'inr' ? formatInrMinor(INDIA_PRICES_INR_MINOR[plan]) : formatCheckoutMoney('usd', getTierPrice(plan, 'usd'))}</strong> <span>{copy.mes} · UPI</span></p></>}
         {retry && plan && <a className="vp-botao" href={retry}>{copy.ir.replace('{p}', INDIVIDUAL_PLAN_NAMES[plan])} · UPI</a>}
         <a className="vp-link" href="/pricing?billing=monthly#plans">{copy.todos}</a>
+      </section>
+    </div>
+  </main>
+}
+
+function AccountReturn({ editor, verify }: { editor?: string | null; verify: boolean }) {
+  const c = depoisDePagar(useInterfaceLanguage('avisos'))
+  return <main className="pc vp" data-kineo="checkout-account">
+    <header className="vp-topo"><Link href="/"><KineoBrandIcon size={28} />Kineo</Link></header>
+    <div className="vp-meio">
+      <section className="vp-historia"><h1>{verify ? c.confirming : c.existing}</h1>
+        {verify && <p className="vp-ideia">{c.delay}</p>}</section>
+      <section className="vp-plano">
+        {editor && <Link className="vp-botao" replace href={editor}>{c.resume}</Link>}
+        <Link className={editor ? 'vp-link' : 'vp-botao'} replace href={verify ? '/account?tab=billing&checkout=verify' : '/account?tab=billing'}>{c.account}</Link>
+        <Link className="vp-link" href="/library">{c.library}</Link>
       </section>
     </div>
   </main>
@@ -311,6 +361,14 @@ function StripeReturn() {
     resolved: trialResumeProbe.resolved,
     resumeReason: trialResumeProbe.reason,
   })
+  const [freeReturn, setFreeReturn] = useState<{ owner: string; attempt: string; href: string } | null>(null)
+  const firstDeliveryHref = freeReturn && freeReturn.owner === actor && freeReturn.attempt === editorAttempt
+    ? freeReturn.href : freeEditor
+  useEffect(() => {
+    if (cancelledPrimary !== 'first_delivery' || !actor || !editorAttempt) return
+    const href = freeFilmAfterCheckout(new URLSearchParams({ [editorParam]: editorAttempt }), actor, firstDelivery.duration, freeEditor)
+    setFreeReturn({ owner: actor, attempt: editorAttempt, href })
+  }, [actor, editorAttempt, cancelledPrimary])
   const downshiftAvailable =
     cancelledPrimary === 'checkout' && !cardTrial && !isAutopilotReturn && cheaperTier !== null
   const prioritizeSavedPlan = shouldPrioritizeSavedPlan(savedPlanRelease || fromPlanEntry, rawTier, downshiftAvailable)
@@ -381,11 +439,13 @@ function StripeReturn() {
   // KINEO-UMA-SUPERFICIE-0912 — esta aba acabou de voltar da Stripe (Cancel): nas próximas telas, só o banner de retomada.
   useEffect(() => { marcarStripeAberta0912() }, [])
 
+  const visit = useReturnVisit()
   // The passive recovery endpoint already owns the financial and trial truth.
   // Reusing its explicit reason keeps this page from inventing a second
   // eligibility rule. Failures fall back to the established checkout recovery.
   useEffect(() => {
     const controller = new AbortController()
+    if (visit) setTrialResumeProbe({ resolved: false, reason: null })
     // A stalled response or JSON body must not hide the manual retry forever.
     const timeout = window.setTimeout(() => {
       controller.abort()
@@ -399,7 +459,16 @@ function StripeReturn() {
     })
       .then(async (response) => {
         if (!response.ok) return null
-        return response.json() as Promise<{ reason?: unknown }>
+        const payload = await response.json() as { reason?: unknown }
+        if (payload?.reason === 'dismissed') {
+          // A dismissed reminder skips the subscription check. Read the same
+          // passive decision as Pricing, without requesting a checkout.
+          const status = await fetch('/api/stripe/checkout/resume?surface=pricing', {
+            cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
+          })
+          return status.ok ? await status.json() : { reason: 'profile_unavailable' }
+        }
+        return payload
       })
       .then((payload) => {
         if (controller.signal.aborted) return
@@ -418,7 +487,7 @@ function StripeReturn() {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [])
+  }, [actor, visit])
 
   useEffect(() => {
     if (cancelledPrimary !== 'first_delivery') return
@@ -470,6 +539,12 @@ function StripeReturn() {
     target_engine: 'seedance',
     target_duration: firstDelivery.duration,
   })
+
+  if (cancelledPrimary === 'account') {
+    const active = trialResumeProbe.reason === 'already_subscribed'
+    const editor = active ? episode.href ?? purchasedEditorHref(new URLSearchParams(searchParams.toString()), actor) : null
+    return <AccountReturn editor={editor} verify={!active} />
+  }
 
   if (voltaSimples2512(new URLSearchParams(searchParams.toString()), { autopilot: isAutopilotReturn, episodio: searchParams.has(attemptParam), planoSobMedida: planFitReturn !== null, primeiroMesAntigo: introPrice !== null })) {
     const moeda = searchParams.get('settle') === 'brl' ? 'brl' : 'usd'

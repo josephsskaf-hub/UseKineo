@@ -92,7 +92,8 @@ export async function updateSession(request: NextRequest) {
     url.pathname = '/'
     url.searchParams.set('auth', 'login')
     // KINEO-AUDIT-REDIRECT-2026-08-18: destino preservado (login le ?redirect=)
-    url.searchParams.set('redirect', request.nextUrl.pathname)
+    url.searchParams.set('redirect', pathname === '/history' && request.nextUrl.searchParams.has('tools')
+      ? pathname + request.nextUrl.search : request.nextUrl.pathname)
     return NextResponse.redirect(url)
   }
 

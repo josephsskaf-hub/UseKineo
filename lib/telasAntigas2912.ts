@@ -1,8 +1,13 @@
+import { CLIENT_PAGES_2912 } from './create/molduraNova'
 import { visitPage } from './visitPage'
 
-const caminhos = new Set(['/checkout/guest', '/checkout/cancelled', '/account/keep-going', '/v2', '/audio', '/animate', '/avatar', '/templates', '/viral-now', '/channel', '/studio/create'])
+const caminhos = new Set([
+  ...CLIENT_PAGES_2912, '/checkout/guest', '/checkout/cancelled', '/account/keep-going',
+  '/studio/create', '/studio/previa',
+])
 export function rotaAntiga(path: string) {
-  const limpa = path.split(/[?#]/, 1)[0]
+  if (!path.startsWith('/') || path.startsWith('//')) return '/…'
+  const limpa = path.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/'
   return caminhos.has(limpa) ? limpa : limpa.startsWith('/go/') ? '/go/…' : visitPage(limpa) ?? '/…'
 }
 

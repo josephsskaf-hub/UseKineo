@@ -43,8 +43,8 @@ equal(
 )
 equal(
   policy.decideCheckoutCancelledPrimary({ resolved: true, resumeReason: 'already_subscribed' }),
-  'checkout',
-  'unrelated endpoint reasons do not invent trial eligibility',
+  'account',
+  'an existing subscription never goes back to checkout',
 )
 equal(
   policy.decideCheckoutCancelledPrimary({ resolved: true, resumeReason: null }),
@@ -188,8 +188,8 @@ for (const antiga of [false, true]) for (const shortFilm of [true, false]) {
   const nodes = t.render()
   const volta = nodes.find(n => n.type === VOLTA)
   equal(Boolean(volta), !antiga, 'only the ordinary return changes screen')
-  const link = volta ? { props: { href: volta.props.gratis?.href, onClick: volta.props.gratis?.clicou } } : nodes.find(n => n.props.href?.startsWith('/studio/create?'))
-  equal(link?.props.href, `/studio/create?engine=seedance&duration=${expected.duration}&intent_campaign=${expected.version}`, 'exact editor destination')
+  const link = volta ? { props: { href: volta.props.gratis?.href, onClick: volta.props.gratis?.clicou } } : nodes.find(n => n.props.href?.startsWith('/create/film?'))
+  equal(link?.props.href, `/create/film?engine=seedance&duration=${expected.duration}&intent_campaign=${expected.version}`, 'exact editor destination')
   if (antiga) ok(nodes.some(n => n.type === 'p' && [n.props.children].flat().join('').includes(`${expected.duration}s film (${expected.cost} credits)`)), 'display matches the same budget')
   link.props.onClick()
   for (const step of ['offered', 'clicked']) {
@@ -215,7 +215,7 @@ for (const antiga of [false, true]) for (const stage of ['fetch', 'body', 'unmou
   equal(t.timers.size, 0, 'no timer left behind')
   if (stage === 'unmount') continue
   const nodes = t.render(), volta = nodes.find(n => n.type === VOLTA)
-  ok(volta ? volta.props.gratis === null && volta.props.esperando === false : !nodes.some(n => n.props.href?.startsWith('/studio/create?')), 'late trial cannot replace the saved checkout')
+  ok(volta ? volta.props.gratis === null && volta.props.esperando === false : !nodes.some(n => n.props.href?.startsWith('/create/film?')), 'late trial cannot replace the saved checkout')
   equal(t.launches.length, 0, 'timeout never launches checkout')
   const retry = volta ? { props: { onClick: volta.props.continuar } } : nodes.find(n => n.props.children === 'Try secure checkout again →')
   equal(Boolean(volta), !antiga, 'only the ordinary return changes screen'); ok(retry, 'manual retry appears after a stalled ' + stage)

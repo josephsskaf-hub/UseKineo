@@ -1,13 +1,16 @@
 import { CHECKOUT_SESSION_PATTERN, type VerifiedCheckoutPurchase } from './verifiedCheckoutPurchase'
 import { dispatchCheckoutPurchasePixels } from './checkoutPurchasePixels'
 
+import type { CheckoutReceipt } from './checkoutReceipt2912'
+
 type PixelTargets = Parameters<typeof dispatchCheckoutPurchasePixels>[1]
 type PixelStorage = Parameters<typeof dispatchCheckoutPurchasePixels>[2]
 
-/** Bounded, cancellable observer. It never gates navigation or entitlements. */
+/** Share the bounded read. Pixel eligibility and delivery are independent decisions. */
 export function observeCheckoutPurchase(input: {
   sessionId: string
   fetch: typeof fetch
+  onReceipt?: (receipt: CheckoutReceipt | 'login' | 'switch') => void
   targets: () => PixelTargets
   storage: () => PixelStorage
 }): () => void {
@@ -20,22 +23,27 @@ export function observeCheckoutPurchase(input: {
     if (cancelled || !purchase) return
     try { dispatchCheckoutPurchasePixels(purchase, input.targets(), input.storage()) } catch { /* no UI impact */ }
   }
-  const timers = [0, 2_000, 5_000, 10_000, 20_000].map(delay => setTimeout(async () => {
-    if (cancelled || terminal || purchase) return
+  const timers = [0, 2_000, 5_000, 10_000, 20_000, ...(input.onReceipt ? [30_000, 45_000] : [])].map(delay => setTimeout(async () => {
+    if (cancelled || terminal || (purchase && !input.onReceipt)) return
     const controller = new AbortController()
     controllers.add(controller)
     const timeout = setTimeout(() => controller.abort(), 6_000)
     try {
-      const response = await input.fetch(`/api/stripe/checkout/verify?session_id=${encodeURIComponent(input.sessionId)}`, {
+      const response = await input.fetch(`/api/stripe/checkout/verify?session_id=${encodeURIComponent(input.sessionId)}${input.onReceipt ? '&receipt=1' : ''}`, {
         cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
       })
-      if (cancelled) return
+      if (cancelled || terminal) return
+      if (response.status === 401 || response.status === 403) input.onReceipt?.(response.status === 401 ? 'login' : 'switch')
       if ([400, 401, 403, 404].includes(response.status)) { terminal = true; return }
       if (!response.ok) return
       const result = await response.json()
-      if (cancelled) return
-      if (result.state === 'ineligible') { terminal = true; return }
-      if (result.state === 'verified' && result.purchase?.sessionId === input.sessionId) {
+      if (cancelled || terminal) return
+      if (input.onReceipt && result.receipt?.sessionId === input.sessionId) {
+        terminal = true
+        input.onReceipt(result.receipt)
+      }
+      if (!input.onReceipt && result.state === 'ineligible') { terminal = true; return }
+      if (!purchase && result.state === 'verified' && result.purchase?.sessionId === input.sessionId) {
         purchase = result.purchase
         flush()
       }

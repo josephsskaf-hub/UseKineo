@@ -12,7 +12,8 @@ import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
 import { draftForPreview, savePreviewDraft } from '@/lib/retomadaDaPrevia'
 import type { PreviaResume } from '@/lib/previaDoEpisodio'
 import { editorParam } from '@/lib/create/editorAttempt'
-import { filmCheckoutAttempt } from '@/lib/create/editorAttemptClient'
+import { filmCheckoutAttempt, purchasedEditorHref } from '@/lib/create/editorAttemptClient'
+import { editorDraftPath } from '@/lib/create/editorCheckoutReturn1112'
 import { leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import { PREVIA_ENGINE_STUDIO_KEY, PREVIA_TARGET_SECONDS, previaIdentityFields, previaResumeScript, previaVoiceFields } from '@/lib/scenePreview'
 import { REGIAO_PAGA_COPY, REGIAO_PAGA_STRIP_API, regiaoPagaFill, type RegiaoPagaScene, type RegiaoPagaSurface } from '@/lib/growth/regiaoPaga1011'
@@ -78,8 +79,13 @@ export default function PreviewPricingStrip({ surface = 'pricing' }: { surface?:
     if (saved && saved.ownerId) {
       try {
         const id = previaIdentityFields(saved.previewId).previewId ?? crypto.randomUUID()
+        const plans = new URLSearchParams(window.location.search)
+        // The editor already saved the approved script and its full settings. Only reuse a ticket
+        // for this exact preview and owner, never one from another visit to the pricing page.
+        const linked = surface === 'pricing' && plans.getAll('preview').length === 1 && plans.get('preview') === id &&
+          purchasedEditorHref(plans, saved.ownerId) === editorDraftPath('film', id)
         const settings = { engine: PREVIA_ENGINE_STUDIO_KEY, duration: PREVIA_TARGET_SECONDS, aspect: '9:16', language: saved.language, look: saved.look }
-        if (leaveFilmForLibrary(saved.ownerId, {
+        if (linked || leaveFilmForLibrary(saved.ownerId, {
           ...settings, text: previaResumeScript(saved), verbatim: true,
           dialogue: previaVoiceFields(saved).voice_mode === 'characters' ? settings : null,
           ...(saved.parentVideoId ? { origem: { episodioDe: saved.parentVideoId } } : {}),

@@ -1,6 +1,7 @@
 // EPISODIO-NA-CAIXA-2612 — quem tem um filme e abre Film sem ideia encontra a caixa com o próximo episódio já escrito. Monta a tela REAL e roda a leitura REAL do servidor
 // com um banco de mentira, sem navegador e sem rede, e quebra cada regra de propósito.
 // Uso: node scripts/test-proximo-na-caixa-2612.mjs
+import { pedidoLocal } from './test-support/pedido-local-2912.mjs'
 import React from 'react'
 import { readFileSync } from 'node:fs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
@@ -12,7 +13,7 @@ const NOSSO = 'The lighthouse keeper returns to the empty shore at dawn. A secon
 const DELA = 'Two owls open a small bakery on the moon and the bread keeps floating away.'
 const P = { filme: { id: ID, titulo: 'The keeper of the lamp', video: 'https://x.test/a.mp4', poster: 'https://x.test/a.jpg' }, serie: 'The keeper of the lamp', numero: 2, texto: NOSSO, ajustes: { engine: 'seedance', seconds: 15, language: 'en', aspect: '16:9', look: 'photoreal' } }
 const caixa = p => p.id === 'cx-ideia', com = k => p => p[k] !== undefined, criar = p => p['data-testid'] === 'studio-simple-generate', chip = id => p => p['data-cx-chip'] === id
-const LINK_DELE = 'series_parent=' + ID
+const pedido = t => pedidoLocal(t, 0, t.quem.atual).query
 
 async function telas(fontes, so) {
   const erros = [], checa = (n, certo) => { if (!certo) erros.push(n) }, caso = n => !so || so === n
@@ -53,15 +54,15 @@ async function telas(fontes, so) {
   }
   if (caso('cria')) {
     const s = new Map(), t = await abrirFilm(s); await t.clicar(criar, 'criar')
-    const u = String(t.log.pushes[0])
-    checa('criar leva o texto e o filme de origem', t.log.pushes.length === 1 && u.includes(LINK_DELE) && new URLSearchParams(u.split('?')[1]).get('prompt') === NOSSO)
+    const u = pedido(t)
+    checa('criar leva o texto e o filme de origem', t.log.pushes.length === 1 && u.get('series_parent') === ID && u.get('prompt') === NOSSO)
     checa('conta que criou com o nosso', t.ev('next_episode_box_created')[0]?.text === 'ours')
     const volta = await abrirFilm(s)
     checa('quem volta dos planos acha o texto e a etiqueta', volta.escrito() === NOSSO && volta.etiqueta().startsWith('Episode 2') && !volta.perguntou())
     volta.m('lib/create/ideiaDaAba2512').esquecerIdeiaDaAba()
     checa('filme aceito: o mesmo episódio não volta para ser pedido de novo', (await abrirFilm(s)).escrito() === '')
     const e = await abrirFilm(); await e.escrever(caixa, NOSSO + ' He laughs.', 'ideia'); await e.clicar(criar, 'criar')
-    checa('mudou um pouco: segue sendo o episódio', e.etiqueta().startsWith('Episode 2') && String(e.log.pushes[0]).includes(LINK_DELE) && e.ev('next_episode_box_created')[0]?.text === 'ours_edited')
+    checa('mudou um pouco: segue sendo o episódio', e.etiqueta().startsWith('Episode 2') && (pedido(e).get('series_parent') === ID) && e.ev('next_episode_box_created')[0]?.text === 'ours_edited')
   }
   if (caso('limpa')) {
     const s = new Map(), t = await abrirFilm(s); let foco = 0
@@ -72,7 +73,7 @@ async function telas(fontes, so) {
     checa('conta que limpou no botão', t.ev('next_episode_box_cleared').length === 1 && t.ev('next_episode_box_cleared')[0].how === 'button')
     checa('recarregar não desfaz o limpar', (await abrirFilm(s)).escrito() === '')
     await t.escrever(caixa, DELA, 'ideia'); await t.clicar(criar, 'criar')
-    checa('o texto dela sai sem o nosso filme de origem', String(t.log.pushes[0]).includes('owls') && !String(t.log.pushes[0]).includes('series_parent') && t.ev('next_episode_box_created')[0]?.text === 'own' && !t.ev('next_episode_generate_clicked').length)
+    checa('o texto dela sai sem o nosso filme de origem', pedido(t).get('prompt') === DELA && !pedido(t).has('series_parent') && t.ev('next_episode_box_created')[0]?.text === 'own' && !t.ev('next_episode_generate_clicked').length)
     const v = await abrirFilm(s)
     checa('a ideia dela volta sem etiqueta', v.escrito() === DELA && v.etiqueta() === '')
     const b = await abrirFilm(); await b.escrever(caixa, DELA, 'ideia')
@@ -118,7 +119,7 @@ async function telas(fontes, so) {
     checa('nada da conta anterior é guardado para a nova', !guardou(s).includes('lighthouse') && !guardou(s).includes(ID) && !guardou(local).includes(ID))
     checa('nem contado', !t.log.events.slice(antes).some(e => String(e[0]).startsWith('next_episode_box')))
     await t.escrever(caixa, DELA, 'ideia'); await t.clicar(criar, 'criar')
-    checa('o que a conta nova cria não leva o filme da outra', !String(t.log.pushes[0]).includes('series_parent') && !t.ev('next_episode_box_created').length)
+    checa('o que a conta nova cria não leva o filme da outra', !pedido(t).has('series_parent') && !t.ev('next_episode_box_created').length)
     for (const [nome, texto, ligado, proximo] of [['uma frase a mais', NOSSO + ' He laughs.', true, P], ['o texto próprio', DELA, false, P], ['sem sugestão nenhuma', DELA, false, null]]) {
       const aba = new Map(), a1 = await abrirFilm(aba, { proximo }); await a1.escrever(caixa, texto, 'ideia'); a1.quem.atual = 'outra'; await a1.assentar()
       checa(nome + ': a conta nova não vê nem guarda', a1.escrito() === '' && !guardou(aba).includes(texto.slice(0, 20)))
@@ -127,7 +128,7 @@ async function telas(fontes, so) {
       checa(nome + ': voltou sem recarregar e acha a edição', a1.escrito() === texto && a1.etiqueta().startsWith('Episode 2') === ligado)
       checa(nome + ': quem entrou recarrega e não vê', (await abrirFilm(aba, { conta: 'outra', proximo: null })).escrito() === '')
       const de = await abrirFilm(aba); await de.clicar(criar, 'criar')
-      checa(nome + ': a primeira conta volta e acha a edição', de.escrito() === texto && de.etiqueta().startsWith('Episode 2') === ligado && String(de.log.pushes[0]).includes(LINK_DELE) === ligado)
+      checa(nome + ': a primeira conta volta e acha a edição', de.escrito() === texto && de.etiqueta().startsWith('Episode 2') === ligado && (pedido(de).get('series_parent') === ID) === ligado)
     }
     // As duas contas têm sugestão própria: a de quem entra não apaga o vínculo de quem saiu, com e sem recarregar.
     const ID2 = '99999999-2222-4333-8444-555555555555', P2 = { ...P, filme: { ...P.filme, id: ID2 }, serie: 'The night bakery', texto: 'The night bakery opens again at midnight and the oven is already warm. Nobody has touched the door. The baker counts the loaves and finds one with a name on it.' }
@@ -138,7 +139,7 @@ async function telas(fontes, so) {
       checa('a segunda conta recebe a própria sugestão (' + recarrega + ')', y.escrito() === P2.texto && y.etiqueta().startsWith('Episode 2 of The night bakery'))
       if (!recarrega) { x.quem.atual = CONTA; await x.assentar() }
       const z = recarrega ? await abrirFilm(aba) : x; const achou = z.escrito() === mudado && z.etiqueta().startsWith('Episode 2 of The keeper'); await z.clicar(criar, 'criar')
-      checa('a primeira volta com a edição, a etiqueta e o filme dela (' + recarrega + ')', achou && String(z.log.pushes[0]).includes(LINK_DELE) && !String(z.log.pushes[0]).includes(ID2))
+      checa('a primeira volta com a edição, a etiqueta e o filme dela (' + recarrega + ')', achou && (pedido(z).get('series_parent') === ID) && !pedido(z).toString().includes(ID2))
     }
     const vis = await abrirFilm(new Map(), { conta: null }); await vis.escrever(caixa, DELA, 'ideia'); vis.quem.atual = CONTA; await vis.assentar()
     checa('visitante que entra leva o texto dele', vis.escrito() === DELA)
@@ -167,7 +168,7 @@ async function telas(fontes, so) {
     }
     checa('o texto mudado chega a Cartoons', await passar() === mudado && JSON.parse(s.get('kineo:ideia-da-aba')).tela === 'cartoon')
     const v = await abrirFilm(s); await v.clicar(criar, 'criar')
-    checa('voltou de Cartoons: segue ligado ao filme de origem', v.escrito() === mudado && v.etiqueta().startsWith('Episode 2') && v.tam().startsWith('15 s') && String(v.log.pushes[0]).includes(LINK_DELE))
+    checa('voltou de Cartoons: segue ligado ao filme de origem', v.escrito() === mudado && v.etiqueta().startsWith('Episode 2') && v.tam().startsWith('15 s') && (pedido(v).get('series_parent') === ID))
     await passar(NOSSO + ' She writes another line in Cartoons.')
     const w = await abrirFilm(s)
     checa('mudou em Cartoons: é outro texto, sem o vínculo', w.escrito().includes('another line') && w.etiqueta() === '')

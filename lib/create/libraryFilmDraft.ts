@@ -27,6 +27,19 @@ export function takeLibraryFilmDraft(owner: string, checkoutId?: string): GuestF
   return readLibraryFilmDraft(owner, checkoutId, 'consume')
 }
 
+/** A reference is tab-local, never proof of payment. Reading does not extend its lifetime. */
+export function peekFilmDraft(owner: string, id: string): GuestFilmDraft | null {
+  return validFilmDraftId(id) ? readLibraryFilmDraft(owner, id, 'check') : null
+}
+
+export function editorForDraft(owner: string, draft: GuestFilmDraft, path = '/create/film') {
+  try {
+    const id = crypto.randomUUID()
+    if (!owner || !validEditorFilmDraft(draft) || !leaveFilmForLibrary(owner, draft, id)) return null
+    return path + (path.includes('?') ? '&' : '?') + 'checkout_return=' + id
+  } catch { return null }
+}
+
 export function hasFilmCheckoutDraft(owner: string, checkoutId: string, renew = false) {
   return validFilmDraftId(checkoutId) && Boolean(readLibraryFilmDraft(owner, checkoutId, renew ? 'renew' : 'check'))
 }

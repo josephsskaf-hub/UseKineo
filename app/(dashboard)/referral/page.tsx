@@ -1,16 +1,6 @@
-// O convite tem endereço próprio (faixas e e-mails apontam para cá). A mesma peça mora em Account, "Refer and earn".
-import ReferralCard from '@/components/ReferralCard'
-import TituloDoConvite from '@/components/conta/TituloDoConvite'
+import { redirect } from 'next/navigation'
 
-export const metadata = { title: 'Invite & Earn — Kineo' }
-
+// Account preserves this tab through authentication, even after a session expires.
 export default function ReferralPage() {
-  return (
-    <div className="account-workspace">
-      <TituloDoConvite />
-      <div className="account-section">
-        <section className="account-bloco"><ReferralCard /></section>
-      </div>
-    </div>
-  )
+  redirect('/account?tab=earn')
 }

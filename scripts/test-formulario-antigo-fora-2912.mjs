@@ -40,6 +40,24 @@ function capturar(t,nome,raiz) {
   capturas[nome] = renderToStaticMarkup(elemento(raiz ?? t.acha((_,tag)=>tag==='main')[0]))
 }
 const sessao = t => [...t.aba.log.sessao]
+function pedidoDaAba(t,url,texto) {
+  const destino=new URL(url,dominio)
+  assert.equal(destino.origin,dominio)
+  assert.equal(destino.pathname,'/studio/create')
+  assert.equal(destino.hash,'')
+  assert.deepEqual([...destino.searchParams.keys()].sort(),['autoanalyze','pedido','studio'],'o endereço só leva a referência e os sinais de geração')
+  assert.equal(destino.searchParams.get('studio'),'1')
+  assert.equal(destino.searchParams.get('autoanalyze'),'1')
+  const id=destino.searchParams.get('pedido')
+  assert.ok(t.aba.m('lib/create/publicEditor').validFilmDraftId(id))
+  const {readFilmRequest}=t.aba.m('lib/create/pedidoNaAba2912')
+  assert.equal(readFilmRequest('outra-conta',id),null)
+  const salvo=readFilmRequest('u1',id)
+  assert.ok(salvo,'o gerador consegue ler o pedido na mesma aba')
+  assert.equal(salvo.draft.text,texto)
+  assert.equal(salvo.query.get('prompt'),texto)
+  return salvo.query
+}
 const campo = t => t.aba.um(p=>p.id==='cx-ideia','editor do Film')
 const gerar = t => t.aba.um(p=>p['data-testid']==='studio-simple-generate','Generate')
 const sair = async t => { await t.aba.desmontar(); t.fala() }
@@ -108,6 +126,7 @@ const casos = [
   ['continuação do e-mail',serie.buildSeriesContinuationHref('The last moon','video_ready_email'),serie.buildSeriesContinuationPrompt('The last moon'),{series:'1',continuation_source:'video_ready_email'}],
   ['origem com recusa',modeloUrl,modelo,{}, {props:{...novas(new URL(modeloUrl,dominio).searchParams,paga),refusalNotice:{speechSeconds:12,targetSeconds:35,missingWords:17,suggestedDuration:15,nothingCharged:true,minutesSince:4}}}],
   ['ideia da home','/studio/create',ideia,{}, {dados:pendente}],
+  ['inglês escolhido',cria({prompt:ideia,engine:'seedance',duration:30,language:'en',language_chosen:1}),ideia,{duration:'30',language_chosen:'1'}],
   ['texto sem armazenamento',cria({prompt:ideia,engine:'seedance',duration:30,language:'en',language_chosen:1}),ideia,{duration:'30',language_chosen:'1'},{executar:bloquear}],
 ]
 function bloquear() {
@@ -125,10 +144,15 @@ async function entrada([nome,url,texto,esperado={},op={}],troca) {
     if(nome==='origem com recusa') assert.match(tudo(t),/17 more words for 35 s/)
     await t.clica(gerar(t))
     if(texto===longo){ assert.equal(t.idas.length,0); assert.ok(t.acha((p,tag)=>tag==='dialog'||p.role==='dialog').length,'texto extenso avisa');quieto(t);limpo(t);return }
+    if(op.executar===bloquear){
+      assert.deepEqual(t.idas,[])
+      assert.equal(campo(t).props.value,texto)
+      assert.ok(t.acha(p=>p.role==='alert').some(n=>/Allow session storage/.test(t.texto(n))),'sem armazenamento, o aviso aparece na caixa')
+      quieto(t);limpo(t);return
+    }
     assert.equal(t.idas.length,1,nome+' · só após o clique')
-    const destino = new URL(t.idas[0],dominio)
-    assert.equal(destino.pathname,'/studio/create')
-    for(const [k,v] of Object.entries({prompt:texto,engine:'seedance',studio:'1',...esperado})) assert.equal(destino.searchParams.get(k),v,nome+' · '+k)
+    const consulta = pedidoDaAba(t,t.idas[0],texto)
+    for(const [k,v] of Object.entries({engine:'seedance',studio:'1',autoanalyze:'1',...esperado})) assert.equal(consulta.get(k),v,nome+' · '+k)
   }finally{await sair(t)}
 }
 const plano = {arquivo:preco,props:{initialBilling:'monthly',siteNovoActive:true,characterLimits:{free:1,trial:1,starter:1,basic:3,pro:5}}}
@@ -252,19 +276,32 @@ async function segundo(anterior=filmando,executar,dados=clique()){
   }finally{await sair(t)}
 }
 async function pagou(){
-  let dados
+  let dados,url
   const a=await abrir(envio(B),{conta:{...nova,credits:0},dados:clique(),executar:()=>localStorage.setItem('kineo:idea-in-progress:1:u1',JSON.stringify({m:'1:zzz',em:Date.now()-60000})),extra:k=>k===ativa?[filmando]:null})
   try{
     await a.ate(()=>a.idas.length,'nova ideia vai aos planos')
-    assert.match(a.idas[0],/^\/pricing/); assert.equal(a.de(FILMES).length,0)
+    const planos=new URL(a.idas[0],dominio)
+    assert.equal(planos.origin,dominio);assert.equal(planos.pathname,'/pricing')
+    assert.equal(planos.searchParams.get('from'),'next_film')
+    assert.equal(planos.searchParams.has('prompt'),false)
+    assert.equal(a.de(FILMES).length,0)
+    const {editorCheckoutLink,purchasedEditorHref}=a.aba.m('lib/create/editorAttemptClient')
+    const pagar=editorCheckoutLink('/api/stripe/checkout?tier=basic&billing=monthly','u1',planos.searchParams)
+    const consulta=new URL(pagar,dominio).searchParams
+    assert.equal(consulta.get('editor_attempt'),planos.searchParams.get('editor_attempt'))
+    assert.equal(purchasedEditorHref(consulta,'outra-conta'),null)
+    url=purchasedEditorHref(consulta,'u1')
+    assert.match(url,/^\/create\/film\?checkout_return=[a-f0-9-]{36}$/)
     dados=sessao(a)
   }finally{await sair(a)}
-  let url
+  // A entrada antiga continua devolvendo o pedido. O clique atual usa a referência da compra acima.
   const t=await abrir('/studio/create?resume=card_entry&utm_source=checkout_success',{dados,executar:montagemLocal,extra:k=>k===ativa?[{...filme,resumable:true}]:null})
   try{
     await t.ate(()=>t.idas.length,'devolução ao editor')
     assert.match(t.idas[0],/^\/create\/film\?checkout_return=/)
-    url=t.idas[0];dados=sessao(t);assert.equal(t.de(FILMES).length,0);limpo(t)
+    const id=new URL(t.idas[0],dominio).searchParams.get('checkout_return')
+    assert.equal(t.aba.m('lib/create/libraryFilmDraft').peekFilmDraft('u1',id)?.text,B)
+    assert.equal(t.de(FILMES).length,0);limpo(t)
   }finally{await sair(t)}
   const entry=load('lib/create/publicEditor').filmEntry(Object.fromEntries(new URL(url,dominio).searchParams),false,false)
   const e=await abrir(url,{arquivo:'components/create/StudioNaMoldura.tsx',dados,extra:k=>k===ativa?[filmando]:null,
@@ -272,7 +309,7 @@ async function pagou(){
   try{
     assert.equal(campo(e).props.value,B);assert.ok(e.botao(/See it/));quieto(e);limpo(e)
     await e.clica(gerar(e));assert.equal(e.aba.log.pushes.length,1)
-    assert.equal(new URL(e.aba.log.pushes[0],dominio).searchParams.get('prompt'),B)
+    pedidoDaAba(e,e.aba.log.pushes[0],B)
   }finally{await sair(e)}
 }
 async function revisao(){
@@ -342,20 +379,33 @@ async function voltar(){
   try{
     campo(t).props.onChange({target:{value:B},currentTarget:{value:B}});await t.assenta(8)
     await t.clica(gerar(t));await t.assenta(6)
-    assert.equal(new URL(t.idas[0],dominio).searchParams.get('prompt'),B)
+    pedidoDaAba(t,t.idas[0],B)
     dados=sessao(t)
   }finally{await sair(t)}
   const v=await abrir(url,{dados})
   try{assert.equal(campo(v).props.value,B);quieto(v)}finally{await sair(v)}
 }
-function visitante(){
+async function visitante(){
   const page='app/(dashboard)/studio/create/page.tsx'
   const {createPath}=createOfflineLoader({source:(p,s)=>p!==page?s:'export '+s.match(/^function createPath\([\s\S]*?^\}/m)[0]})(page)
   const {normalizeInternalRedirect}=load('lib/authRedirect')
+  const arquivo='app/(dashboard)/studio/create/LoginComPedido.tsx'
   for(const nome of ['prompt','topic','ideia']){
     const path=createPath({[nome]:longo,language:'pt'})
-    const destino=normalizeInternalRedirect(new URL('/signup?redirect='+encodeURIComponent(path),dominio).searchParams.get('redirect'))
-    assert.equal(new URL(destino,dominio).searchParams.get(nome),longo)
+    const t=await abrir(path,{arquivo,props:{path:'/signup',query:path.split('?')[1]}})
+    try{
+      quieto(t);assert.equal(t.idas.length,1)
+      const login=new URL(t.idas[0],dominio)
+      assert.equal(login.pathname,'/signup')
+      assert.deepEqual([...login.searchParams.keys()],['redirect'])
+      const destino=new URL(normalizeInternalRedirect(login.searchParams.get('redirect')),dominio)
+      assert.equal(destino.pathname,'/create/film')
+      assert.deepEqual([...destino.searchParams.keys()].sort(),['draft','resume'])
+      assert.equal(destino.searchParams.get('resume'),'1')
+      const salvo=t.aba.m('lib/create/publicEditor').restoreFilm(destino.searchParams.get('draft'),true,'u1')
+      assert.equal(salvo?.text,longo,nome+' · o cadastro preserva o texto inteiro')
+      assert.equal(salvo.language,'pt')
+    }finally{await sair(t)}
   }
 }
 async function tentativa(falha=false){
@@ -382,6 +432,7 @@ async function contraprovas(){
   const caso = casos.find(([nome])=>nome==='Templates')
   await assert.rejects(entrada(caso,['remonta o formulário',GERADOR,"const avancado = porta === 'avancado'","const avancado = true"]),/editor do Film|AssertionError/)
   await assert.rejects(entrada(caso,['volta a faixa',GERADOR,'<StudioNaMoldura entry={entry}','<b>No card needed</b><StudioNaMoldura entry={entry}']),{name:'AssertionError',actual:'No card needed'})
+  await assert.rejects(entrada(caso,['texto na URL','components/studio/StudioSimples.tsx','window.location.assign(referencia)','window.location.assign(destino)']),/o endereço só leva a referência/)
   const viral = casos.find(([nome])=>nome==='topic')
   await assert.rejects(entrada(viral,['perde topic',GERADOR,"searchParams.get('topic') || searchParams.get('ideia')","searchParams.get('ideia')"]),/topic · texto/)
   await assert.rejects(entrada(casos.find(([nome])=>nome==='e-mail'),['aceita autoanalyze sem clique',GERADOR,"if (porta !== 'pedido' || voltaDoPagamento || !auto || !sp.trim()) return","if (voltaDoPagamento || !auto || !sp.trim()) return"]),{name:'AssertionError'})
