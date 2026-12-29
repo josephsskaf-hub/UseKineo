@@ -134,8 +134,9 @@ export async function GET(req: Request) {
         renderId = m.render_id
       }
       if (!renderId || renderId.length > 200) return incerto()
-      const { data, error } = await admin.from('videos').select('id, video_url').eq('user_id', userId).eq('render_id', renderId).eq('status', 'completed').maybeSingle()
+      const { data, error } = await admin.from('videos').select('id, video_url, quality_mode, duration').eq('user_id', userId).eq('render_id', renderId).eq('status', 'completed').maybeSingle()
       return error ? incerto() : NextResponse.json({ generation_id: generationId, render_id: renderId,
+        ...(data?.video_url ? { owner_id: userId, quality_mode: data.quality_mode, duration: data.duration } : {}),
         state: data?.video_url ? 'completed' : 'none', video_id: data?.id != null ? String(data.id) : null, video_url: data?.video_url })
     }
 
@@ -153,7 +154,7 @@ export async function GET(req: Request) {
         .limit(5),
       admin
         .from('videos')
-        .select('id, video_url, thumbnail_url, title, topic, render_id, created_at')
+        .select('id, video_url, thumbnail_url, title, topic, render_id, created_at, quality_mode, duration')
         .eq('user_id', user.id)
         .eq('status', 'completed')
         // KINEO-ADS-CONSERTOS-1410 — o anúncio do Studio Ads (videos.platform = 'Studio Ads') não é episódio: a pílula
@@ -389,6 +390,7 @@ export async function GET(req: Request) {
         state: 'completed',
         video_id: recentVideo.id != null ? String(recentVideo.id) : null,
         video_url: recentVideo.video_url,
+        owner_id: user.id, quality_mode: recentVideo.quality_mode, duration: recentVideo.duration,
         thumbnail_url: typeof recentVideo.thumbnail_url === 'string' ? recentVideo.thumbnail_url : null,
         title: typeof recentVideo.title === 'string' ? recentVideo.title : null,
         // KINEO-SPRINT-V1V4-2026-08-31 (#3) — semente do proximo episodio.

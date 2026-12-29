@@ -268,7 +268,7 @@ function offer() {
   const decide = new Function('RELEASE','FILM_COMPLETE_TARGET_SECONDS',ts.transpile(fn)+';return decideFilmDeliveryOffer')('on',35)
   const c = world()
   const args = { film60UpsellEligible: c.load('lib/growth/filmReady60s.ts').film60UpsellEligible, decideFilmDeliveryOffer: decide,
-    publicVideoId: VIDEO, commercialPlan: 'free', hasPaid: false, falUsedRef: {current:true}, falQualityRef: {current:'cinematic_ai'},
+    recovered: null, offerOwner: true, publicVideoId: VIDEO, commercialPlan: 'free', hasPaid: false, falUsedRef: {current:true}, falQualityRef: {current:'cinematic_ai'},
     finalVideoUrl: 'film', finalVideoSeconds: 15, duration: 15, phase: 'done', activationAccountStatus: 'free',
     notPaidProven: true, isStarter:false, isCreator:false, isStudio:false, planTier:'free',
     finalVideoTiming:{url:'film',seconds:15}, engine_used:'kling4' }

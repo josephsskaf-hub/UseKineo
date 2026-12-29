@@ -33,7 +33,7 @@ import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { recentTrialFilm, submittedFilm } from '@/lib/create/resumeSubmittedFilm2912'
+import { recentTrialFilm, submittedFilm, storedDelivery, readStoredDelivery } from '@/lib/create/resumeSubmittedFilm2912'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, segundoFilmeNaEsperaHref, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
 import { SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, guardarIdeiaDoFilme, qualIdeia } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
@@ -890,6 +890,7 @@ type ServerActiveRenderProbe =
       videoUrl: string | null
       title: string | null
       completedAtMs: number
+      delivery: ReturnType<typeof storedDelivery>
     }
 
 function formatElapsedShort(ms: number): string {
@@ -1938,6 +1939,7 @@ export default function GenerateClient({
   // client auth round-trip or React effect runs.
   const currentUserIdRef = useRef<string | null>(initialUserId)
   const resumedRenderRef = useRef(false)
+  const offerRenderRef = useRef<string | null>(null)
   const [activeRenderRestoreResolved, setActiveRenderRestoreResolved] = useState(false)
   const [activeRenderRestoreRetry, setActiveRenderRestoreRetry] = useState(0)
   // KINEO-GATE-STALE-SNAPSHOT-2026-08-07 — set when the gate blocks a click on
@@ -2280,8 +2282,9 @@ export default function GenerateClient({
     used: number | null
     limit: number | null
   } | null>(null)
-  const [finalVideoTiming, setFinalVideoTiming] = useState<{ url: string; seconds: number } | null>(null)
-  const finalVideoSeconds = finalVideoTiming?.seconds ?? null
+  const [checkingDelivery, setCheckingDelivery] = useState<string | null>(null)
+  const [recoveredDelivery, setRecoveredDelivery] = useState<ReturnType<typeof storedDelivery>>(null)
+  const [playerTiming, setFinalVideoTiming] = useState<{ url: string; seconds: number } | null>(null)
   // KINEO-COMPLETAR-ROTEIRO-2026-08-22 — a recusa por narração curta e a
   // oferta de completar. `null` = não há recusa pendente.
   const [scriptTooShort, setScriptTooShort] = useState<{
@@ -5199,8 +5202,10 @@ export default function GenerateClient({
       if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
         setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
         relogio2912.current?.pronto(d.render_id, d.video_id, d.engine_used)
+        setRecoveredDelivery(storedDelivery(d))
         setRenderId(d.render_id); setPublicVideoId(d.video_id); setFinalVideoUrl(d.video_url); setRenderProgress(100); setPhase('done')
       } else if (cenas && d.state === 'none' && d.render_id) {
+        offerRenderRef.current = d.render_id
         setRenderId(d.render_id); setPhase('composing')
       } else if (d.state === 'failed' || (d.state === 'none' && consulta?.erro && !consulta.ausente)) {
         if (d.motivo === 'conteudo' || (d.state === 'none' && consulta?.motivo === 'content_refused')) {
@@ -5999,13 +6004,19 @@ export default function GenerateClient({
       : planTier === 'free' && !hasPaid && quality === 'fast' &&
         !falUsedRef.current && Boolean(lastFastRenderRef.current)
   // KINEO-UPSELL-FILME15-2610 — one personalized primary offer replaces generic clean-export checkouts for this cohort.
+  const recovered = recoveredDelivery?.video === publicVideoId && recoveredDelivery.render === renderId ? recoveredDelivery : null
+  const offerOwner = !!initialUserId && episodeActor === initialUserId && (!recovered || recovered.owner === initialUserId)
+    && (!checkingDelivery || checkingDelivery !== renderId)
+  const finalVideoTiming = recovered && offerOwner && finalVideoUrl
+    ? { url: finalVideoUrl, seconds: recovered.seconds } : playerTiming
+  const finalVideoSeconds = finalVideoTiming?.seconds ?? null
   const legacyFullVersionOfferEligible = Boolean(publicVideoId) && film60UpsellEligible({
-    plan: commercialPlan, hasPaid, quality: falUsedRef.current ? falQualityRef.current : null,
+    plan: commercialPlan, hasPaid, quality: recovered?.quality ?? (falUsedRef.current ? falQualityRef.current : null),
     seconds: finalVideoSeconds ?? duration, delivered: phase === 'done' && Boolean(finalVideoUrl),
   })
   const deliveryOfferSlot = decideFilmDeliveryOffer({
     delivered: phase === 'done' && Boolean(finalVideoUrl),
-    confirmedFree: activationAccountStatus === 'free' && notPaidProven,
+    confirmedFree: offerOwner && activationAccountStatus === 'free' && notPaidProven,
     activePlan: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
     finishedSeconds: finalVideoTiming && finalVideoTiming.url === finalVideoUrl ? finalVideoTiming.seconds : null,
     fullVersionEligible: legacyFullVersionOfferEligible,
@@ -7218,6 +7229,15 @@ export default function GenerateClient({
           setCleanDeliveryEngineProven(cleanLibraryFilmQuality(data.engine_used, data.quality_mode) !== null)
           setActualEngineNote(data.engine_note === 'narration_over_15s' ? 'narration_over_15s' : null) // KINEO-K4-NARRACAO-CABE-0111
           relogio2912.current?.pronto(renderId as string, data.video_id, data.engine_used)
+          setRecoveredDelivery(null)
+          if (renderId && data.video_id && (resumedRenderRef.current || offerRenderRef.current === renderId)) {
+            // Let playback start immediately. The response may only describe this render and video.
+            setCheckingDelivery(renderId)
+            void readStoredDelivery(renderId).then(saved => {
+              setCheckingDelivery(current => current === renderId ? null : current)
+              if (saved && saved.render === renderId && saved.video === data.video_id) setRecoveredDelivery(saved)
+            })
+          }
           setFinalVideoUrl(url)
           setLinkParaTrocar(data.asset_pending === true ? (renderId as string) : null) // KINEO-FILME-RAPIDO-1710
           if (typeof data.video_id === 'string' && data.video_id) setPublicVideoId(data.video_id)
@@ -7902,6 +7922,7 @@ export default function GenerateClient({
           videoId: typeof data.video_id === 'string' && data.video_id ? data.video_id : null,
           videoUrl: typeof data.video_url === 'string' && data.video_url ? data.video_url : null,
           title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : null,
+          delivery: storedDelivery(data),
           completedAtMs: Number.isFinite(completedAtMs) ? completedAtMs : Date.now(),
         }
       }
@@ -11038,8 +11059,10 @@ export default function GenerateClient({
               }
               if (job.state === 'done') {
                 setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+                setRecoveredDelivery(job.delivery)
                 setPublicVideoId(job.video); setFinalVideoUrl(job.src); setRenderProgress(100)
               }
+              if (job.state === 'composing') offerRenderRef.current = job.render
               setPhase(job.state)
               return true
             }
@@ -15441,9 +15464,19 @@ export default function GenerateClient({
     </main>)
   const inicio = aindaNoForno?.desde
   if (phase === 'idle' && inicio != null && serverActiveRender?.state === 'completed' && filmeDoAvisoChegou(serverActiveRender, inicio)) {
+    const saved = serverActiveRender.delivery
+    const showFull = saved && saved.owner === initialUserId && episodeActor === initialUserId &&
+      decideFilmDeliveryOffer({
+        delivered: !!serverActiveRender.videoUrl,
+        confirmedFree: activationAccountStatus === 'free' && notPaidProven,
+        activePlan: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
+        finishedSeconds: saved.seconds,
+        fullVersionEligible: film60UpsellEligible({ plan: commercialPlan, hasPaid, quality: saved.quality, seconds: saved.seconds, delivered: true }),
+      }) === 'full_version'
     return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="ready"><TopoDoFilme passo="Ready" />
       <div className="ff-cortina"><h1 className="ff-titulo">{serverActiveRender.title || 'Your film is ready'}</h1>
         {serverActiveRender.videoUrl && <video controls playsInline className="w-full max-h-[60vh] my-4" src={serverActiveRender.videoUrl} />}
+        {showFull && <FilmReadyFullVersionUpsell videoId={saved.video} actor={saved.owner} umaOferta freeFilmSeconds={saved.seconds} />}
         <a className="underline" href="/library" onClick={antesDaBiblioteca}>Open Library</a>
         <button className="ms-6" onClick={() => { setAindaNoForno(null); setServerActiveRender(null); setCaixaDoRoteiro(true) }}>Back to Studio</button>
       </div></main>)
