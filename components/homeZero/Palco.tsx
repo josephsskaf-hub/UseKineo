@@ -41,11 +41,11 @@ function Capa({ cena, papel, toca, primeira, escolhida, aoChegar, aoTocar }: { c
     {/* KINEO-HOME-RAPIDA-2512 — a foto grande é pedida já na primeira linha da página, só no tamanho da tela da pessoa */}
     {primeira && <><link rel="preload" as="image" href={capaZero(cena.nome, true)} media="(max-width: 860px)" fetchPriority="high" /><link rel="preload" as="image" href={capaZero(cena.nome)} media="(min-width: 860.02px)" fetchPriority="high" /></>}
     <picture>
-      <source media="(max-width: 860px)" srcSet={capaZero(cena.nome, true)} />
+      <source media="(max-width: 860px)" srcSet={capaZero(cena.nome, true)} width={720} height={1160} />
       {/* eslint-disable-next-line @next/next/no-img-element -- capa já no tamanho certo para cada tela */}
-      <img ref={imagem} src={capaZero(cena.nome)} alt="" decoding="async" onLoad={chegou} {...(primeira ? { fetchPriority: 'high' as const } : {})} />
+      <img ref={imagem} src={capaZero(cena.nome)} width={1920} height={1080} alt="" decoding="async" onLoad={chegou} fetchPriority={primeira ? 'high' : escolhida ? 'auto' : 'low'} />
     </picture>
-    {arquivo && <video ref={video} className={visto ? 'visto' : ''} src={arquivo} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => { setVisto(true); aoTocar(cena.nome) }} />}
+    {arquivo && <video ref={video} className={visto ? 'visto' : ''} src={arquivo} width={1920} height={1080} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => { setVisto(true); aoTocar(cena.nome) }} />}
   </div>
 }
 
@@ -249,13 +249,13 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
         <div className={serie ? 'hz-fitas hz-serie' : 'hz-fitas'} data-anda={movimento && !parado && naTela ? '' : undefined}>
           {serie?.map((e, i) => <button type="button" key={e.frase} data-episode={i + 1} aria-pressed={i === vez} onClick={() => { setParado(true); mostra(tipo, i) }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- quadro leve e local do nosso filme */}
-            {e.imagem && <img src={e.imagem} alt="" decoding="async" />}
+            {e.imagem && <img src={e.imagem} alt="" loading="lazy" decoding="async" />}
             <span><small>Episode {i + 1}</small>{e.frase}</span>
             {i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
           </button>)}
           {!serie && cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => { setParado(true); mostra(tipo, i) }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
-            <img src={miniZero(c.nome)} alt="" decoding="async" fetchPriority="low" />
+            <img src={miniZero(c.nome)} width={640} height={360} alt="" loading="lazy" decoding="async" fetchPriority="low" />
             {i === vez && <i aria-hidden="true" onAnimationEnd={avanca} />}
           </button>)}
         </div>

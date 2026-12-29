@@ -271,7 +271,7 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner, planos, 
     <article data-showcase-demo="cartoon">
       <img className="hfc-demo-art" src={SHOWCASE_FEATURED[1].poster} alt="" loading="lazy" decoding="async" />
       <div>
-        <h2>{seriesTitle}</h2>
+        <h2><a className="kn-context-link" href="/ai-shorts-series">{seriesTitle}</a></h2>
         <p>{seriesIdea}</p>
         <div className="hfc-demo-actions">
           {editorLink('cartoon', 'hfc-text-link', exampleAction(SHOWCASE_FEATURED[1]), 12, SHOWCASE_FEATURED[1])}

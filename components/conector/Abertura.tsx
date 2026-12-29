@@ -57,12 +57,16 @@ export default function Abertura({ texto }: { texto?: { titulo: readonly [string
   return <section ref={raiz} className="cnx-abre" data-fase={fase} data-toca={montada && movimento && !parado ? '' : undefined} data-espera={montada ? undefined : ''} aria-labelledby="cnx-titulo"
     style={{ '--foco': atual.foco, '--foco-p': atual.focoCelular } as CSSProperties}>
     <div className="cnx-filme" key={atual.filme} aria-hidden="true">
+      {vez === 0 && <>
+        <link rel="preload" as="image" href={capaZero(atual.filme, true)} media="(max-width: 860px)" fetchPriority="high" />
+        <link rel="preload" as="image" href={capaZero(atual.filme)} media="(min-width: 860.02px)" fetchPriority="high" />
+      </>}
       {[0, 1, 2, 3].map(i => <picture key={i} className={!i ? 'cnx-longe' : acesas >= i ? 'acesa' : ''}>
-        <source media="(max-width: 860px)" srcSet={capaZero(atual.filme, true)} />
+        <source media="(max-width: 860px)" srcSet={capaZero(atual.filme, true)} width={720} height={1160} />
         {/* eslint-disable-next-line @next/next/no-img-element -- capa no tamanho certo para cada tela */}
-        <img src={capaZero(atual.filme)} alt="" decoding="async" />
+        <img src={capaZero(atual.filme)} width={1920} height={1080} alt="" decoding="async" fetchPriority={!vez && !i ? 'high' : 'auto'} />
       </picture>)}
-      {arquivo && movimento && <video ref={video} className={visto ? 'visto' : ''} src={arquivo} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => setVisto(true)} />}
+      {arquivo && movimento && <video ref={video} className={visto ? 'visto' : ''} src={arquivo} width={1920} height={1080} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => setVisto(true)} />}
     </div>
     <div className="cnx-sombra" aria-hidden="true" />
     <div className="cnx-conversa" aria-hidden="true">

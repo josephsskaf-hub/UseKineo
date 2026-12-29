@@ -1,3 +1,5 @@
+import { folhaPublica } from '@/lib/ui/folhaPublica'
+import FooterLinks, { type FooterItem } from '@/components/FooterLinks'
 
 import { ADS_VISIVEL, CLIP_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { KineoBrandIcon } from '@/components/KineoBolt'
@@ -18,31 +20,24 @@ import { PrivacyChoicesLink } from '@/components/ConsentManager'
 
 import Link from 'next/link'
 import { createEntryForContentHref, createEntryHref, publicCreateCtaHref } from '@/lib/create/entry'
-import ShowcaseLabel from '@/components/showcase/ShowcaseLabel'
 import { SHOWCASE_PUBLIC } from '@/lib/showcaseTelemetry'
 import { InterfaceLanguageSelect, UiLabel } from '@/components/InterfaceLanguage'
-import { FOOTER_PRESENTATION_CSS } from '@/lib/ui/footerPresentation'
 import RotuloZero from '@/components/homeZero/Rotulo'
 import { MADE_WITH_KINEO_HREF, MADE_WITH_KINEO_LABEL } from '@/lib/homeGaleria'
 import { MENU_CARTOON_HREF, MENU_CONNECTOR_HREF, MENU_CONNECTOR_LABEL } from '@/lib/ui/homeRemodela2010'
 import { NOMES_DE_PRODUTO } from '@/lib/ui/nomesDeProduto'
-import CostCalculatorLink from '@/components/CostCalculatorLink'
-import FooterBusinessLink from '@/components/FooterBusinessLink'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo (lib/legal/advertiser.ts)
 // PROVA-SOCIAL-REAL-2026-07-02 — client badge with real DB counts; self-hides
 // when the numbers are low or the stats API fails, so the footer stays honest.
 import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import { getFreeTierOffer, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
-import { footerBusinessDestinationForHref } from '@/lib/growth/footerBusinessDiscovery'
 import { AVATAR_PUBLIC } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-28
 // SPRINT16H-B-C-2026-09-27 — as 8 páginas /ads/for/<segmento> (G1, em produção) só tinham
 // entrada pelo sitemap e entre si. Este rodapé é a única superfície global que já carrega o
 // link de negócios, então a sublista nasce DERIVADA de ADS_SEGMENTS (adsSegmentPath +
 // shortName) — nunca uma lista digitada; segmento novo na fonte entra aqui sozinho.
 import { ADS_SEGMENTS, adsSegmentPath } from '@/lib/growth/adsSegments'
-import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
-import { SEO_LUZ_FOOTER_CSS } from '@/components/siteNovo/seoLuzStyle'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -69,7 +64,7 @@ const ENGINE_GUIDE_SUBLIST = {
   ],
 }
 
-const navGroups: { title: string; links: { href: string; label: string; costCalculator?: boolean; sublist?: typeof ADS_SEGMENT_SUBLIST }[] }[] = [
+const navGroups: { title: string; links: FooterItem[] }[] = [
   {
     title: 'Product',
     // ═══════════════════════════════════════════════════════════════════════
@@ -245,49 +240,6 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
 ]
 
 export default function Footer({ showStats = true, homeCompact = false }: { showStats?: boolean; homeCompact?: boolean }) {
-  const footerCss = isSiteNovoPublicSeoActive() ? FOOTER_PRESENTATION_CSS + '\n' + SEO_LUZ_FOOTER_CSS : FOOTER_PRESENTATION_CSS
-  const lista = (group: (typeof navGroups)[number]) => (
-    <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-      {group.links.map((link) => {
-        const businessDestination = footerBusinessDestinationForHref(link.href)
-        return (
-          <li key={link.href} style={{ marginBottom: 7 }}>
-            {link.costCalculator ? (
-              <CostCalculatorLink placement="global_footer" style={linkStyle}>
-                <UiLabel>{link.label}</UiLabel>
-              </CostCalculatorLink>
-            ) : businessDestination ? (
-              <FooterBusinessLink
-                destination={businessDestination}
-                href={link.href}
-                style={linkStyle}
-              >
-                <UiLabel>{link.label}</UiLabel>
-              </FooterBusinessLink>
-            ) : (
-              <Link href={link.href} style={linkStyle}>
-                {link.href === '/showcase' ? <ShowcaseLabel /> : <UiLabel>{link.label}</UiLabel>}
-              </Link>
-            )}
-            {link.sublist && (
-              <div className="footer-sublist" style={{ margin: '4px 0 0 12px' }}>
-                <span style={{ display: 'block', fontSize: 12 }}><UiLabel>{link.sublist.title}</UiLabel></span>
-                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                  {link.sublist.links.map((item) => (
-                    <li key={item.href} style={{ marginBottom: 7 }}>
-                      <Link href={item.href} style={linkStyle}>
-                        <UiLabel>{item.label}</UiLabel>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </li>
-        )
-      })}
-    </ul>
-  )
   const legal = (
     <>
         {/* Real live stats — renders nothing when unavailable/low */}
@@ -371,7 +323,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
       </div>
       <details className="kf-guias">
         <summary><RotuloZero>Guides and comparisons</RotuloZero></summary>
-        <div>{navGroups.map((group) => <section key={group.title}><h2><UiLabel>{group.title}</UiLabel></h2>{lista(group)}</section>)}</div>
+        <div>{navGroups.map((group) => <section key={group.title}><h2><UiLabel>{group.title}</UiLabel></h2><FooterLinks links={group.links} /></section>)}</div>
       </details>
       <div className="kf-legal">
         <div>
@@ -385,7 +337,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
           <a href="https://fazier.com" target="_blank" rel="noreferrer" style={linkStyle}><UiLabel>Launched on Fazier</UiLabel></a>
         </div>
       </div>
-      <style dangerouslySetInnerHTML={{ __html: footerCss }} />
+      <link rel="stylesheet" href={folhaPublica("rodape")} />
     </footer>
   )
   return (
@@ -450,7 +402,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
               <UiLabel>{group.title}</UiLabel>
             </h2>
             </summary>
-            {lista(group)}
+            <FooterLinks links={group.links} />
           </details>
         ))}
       </nav>
@@ -459,7 +411,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
       <div style={{ textAlign: 'center' }}>
         {legal}
       </div>
-      <style dangerouslySetInnerHTML={{ __html: footerCss }} />
+      <link rel="stylesheet" href={folhaPublica("rodape")} />
     </footer>
   )
 }

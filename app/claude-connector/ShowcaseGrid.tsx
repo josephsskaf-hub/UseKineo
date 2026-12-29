@@ -98,6 +98,8 @@ export default function ShowcaseGrid({ hideEngineBadges = false }: { hideEngineB
               <figure key={c.src} style={{ margin: 0, minWidth: 0 }}>
                 <div style={tile}>
                   <video
+                    width={540} height={960}
+                    {...{ loading: 'lazy' }}
                     src={near ? c.src : undefined}
                     poster={c.poster}
                     autoPlay
@@ -177,6 +179,7 @@ export function ShowcaseStrip({ titulo, linha, clipes, href, source, tone = 'lig
   const cols = clipes.length >= 6 ? 6 : clipes.length >= 4 ? clipes.length : 3
   return (
     <section ref={ref} id={id} aria-label={titulo} data-vitrine-paginas="1011" data-vitrine-source={source} style={{ margin: '28px auto 0', maxWidth: 980, textAlign: 'left' }}>
+      {source === 'seo_engine_hub' && clipes[0] && <link rel="preload" as="image" href={clipes[0].poster} fetchPriority="high" />}
       <h2 style={{ margin: '0 0 4px', fontSize: 'clamp(1.1rem, 3vw, 1.35rem)', fontWeight: 750, letterSpacing: '-0.01em', color: t.text }}>{titulo}</h2>
       <p style={{ margin: '0 0 14px', fontSize: '0.9rem', lineHeight: 1.55, color: t.muted }}>{linha}</p>
       <div className="kvp-strip" style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 'clamp(8px, 1.6vw, 14px)' }}>
@@ -190,6 +193,8 @@ export function ShowcaseStrip({ titulo, linha, clipes, href, source, tone = 'lig
               onClick={() => { void trackEvent('organic_cta_clicked', { source, placement: 'vitrine', destination: href.split('?')[0], clip: c.id, motor: c.motor }) }}
             >
               <video
+                width={540} height={960}
+                {...{ loading: source === 'seo_engine_hub' && c === clipes[0] ? 'eager' : 'lazy' }}
                 src={near ? c.src : undefined}
                 poster={c.poster}
                 muted

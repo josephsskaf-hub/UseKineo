@@ -11,6 +11,7 @@
 //   6. o layout monta o componente logo depois do <SourceCapture /> sem quebrar o trecho fixado por
 //      test-autopilot-pilot-resume; o nome NÃO está em SERVER_ONLY_EVENTS (o sink é lista de negação);
 //   7. contrato do Codex: todo data-nav-* literal em app/ e components/ está no enum (0 até o lote dele subir).
+import { siteClient } from './test-support/site-client.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, dirname } from 'node:path'
@@ -224,7 +225,7 @@ ok(/import \{ trackEvent \} from '@\/lib\/analytics'/.test(comp) && /import \{ N
 ok(/useEffect\(\s*\(\)\s*=>\s*attachNavClickTelemetry\(/.test(compCodigo) && /\[\s*\],?\s*\)/.test(compCodigo), '5e. o useEffect DEVOLVE a desmontagem da lib, com deps []')
 ok(/trackEvent\(NAV_EVENT,\s*metadata\)/.test(compCodigo) && !/nav_item_clicked/.test(compCodigo), '5f. o nome sai da constante, não de literal')
 ok(/return null/.test(compCodigo), '5g. componente não renderiza nada')
-const layout = rd('app/layout.tsx')
+const layout = siteClient()
 ok(layout.includes("import NavClickTelemetry from '@/components/NavClickTelemetry'"), '5h. layout raiz importa o ouvinte')
 ok(layout.includes('<SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner />'), '5i. montado logo depois do <SourceCapture />')
 ok(layout.includes('<CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta />'), '5j. trecho fixado por test-autopilot-pilot-resume intacto')
@@ -249,7 +250,7 @@ for (const f of arquivos) {
   if (/track(?:Closed)?Event\(\s*['"`]nav_item_clicked/.test(src)) emissores.push(f)
 }
 ok(arquivos.length > 300, `5k. denominador da varredura (${arquivos.length} arquivos)`)
-ok(js(montagens) === js(['app/layout.tsx×1']), `5l. UMA montagem na casa inteira (achadas: ${js(montagens)})`)
+ok(js(montagens) === js(['components/SiteClient.tsx×1']), `5l. UMA montagem na casa inteira (achadas: ${js(montagens)})`)
 ok(emissores.length === 0, `5m. ninguém emite nav_item_clicked por fora do ouvinte (achados: ${js(emissores)})`)
 
 console.log('6) o sink aceita o evento do navegador')

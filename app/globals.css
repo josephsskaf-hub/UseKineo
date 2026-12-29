@@ -702,3 +702,62 @@ html {
    vira uma ilha LTR isolada; o resto da página continua espelhado. */
 html[dir="rtl"] [lang="en"] { direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] .kineo-ltr-island { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* Links dentro de frases. Respeitam o corpo do texto inclusive nos blocos que
+   normalmente transformam links em botões, como o fim da vitrine. */
+html body a.kn-context-link[href] {
+  display: inline !important;
+  min-height: 0 !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  color: inherit !important;
+  text-decoration: none !important;
+}
+html body a.kn-context-link[href]:is(:hover, :focus-visible) {
+  text-decoration: underline !important;
+  text-underline-offset: .18em;
+}
+html body a.kn-context-link[href]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Só a fonte local usada durante a chegada da Manrope. Altura e descida da Manrope
+   (2132 e 600 em 2000 unidades), divididas pelo ajuste de largura de cada peso.
+   Larguras comparadas no formulário, título e planos. Não pede arquivos. */
+@font-face {
+  font-family: "Kineo Fallback";
+  src: local("Arial");
+  font-weight: 200 500;
+  size-adjust: 104.0%;
+  ascent-override: 102.500%;
+  descent-override: 28.846%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Kineo Fallback";
+  src: local("Arial Bold");
+  font-weight: 501 649;
+  size-adjust: 97.3%;
+  ascent-override: 109.558%;
+  descent-override: 30.832%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Kineo Fallback";
+  src: local("Arial Bold");
+  font-weight: 650 900;
+  size-adjust: 101.4%;
+  ascent-override: 105.128%;
+  descent-override: 29.586%;
+  line-gap-override: 0%;
+}
+@media (min-width: 861px) {
+  .pinta-faceless {
+    --font-sans: Manrope, "Kineo Fallback", Arial, sans-serif;
+  }
+  html .klp.edition-home .hz .hz-abre,
+  .pc .pc-cab, .pc .pc-conta {
+    font-family: Manrope, "Kineo Fallback", Arial, sans-serif;
+  }
+}

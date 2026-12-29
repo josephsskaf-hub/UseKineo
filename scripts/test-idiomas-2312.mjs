@@ -1,6 +1,7 @@
 // Languages of the site, 23/12: en, es, de, fr, it, ru, he, nl, pl in the menu, no Portuguese, Hebrew from right to left
 // and never as a language of films, voices or addresses.
 import assert from 'node:assert/strict'
+import { arquivoDaHome, frasesDaHome, idiomasDaHome } from './test-support/frases-da-home.mjs'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
@@ -64,7 +65,7 @@ async function check(overrides = {}) {
   const { loadInterfaceDictionary } = load(F.loaders)
   const { INTERFACE_BOTOES_0411 } = load('lib/ui/interfaceBotoes0411')
   const series = JSON.parse(read('lib/ui/seriesCopy.json')), refined = JSON.parse(read('lib/ui/refinementCopy.json'))
-  const { TEXTO_ZERO } = load(F.text)
+  const TEXTO_ZERO = frasesDaHome(load)
   const german = await loadInterfaceDictionary('de'), text = {}
   for (const code of ['ru', 'he', 'nl', 'pl']) {
     const dict = await loadInterfaceDictionary(code)
@@ -251,7 +252,8 @@ async function check(overrides = {}) {
 
   // No Portuguese on the new home and in the footer.
   for (const others of Object.values(TEXTO_ZERO)) assert.equal(others.length, 4, 'es, de, fr, it')
-  assert.doesNotMatch(src('text'), /\bpt\b|vídeo|você|ções/, 'Portuguese on the home')
+  const copies = idiomasDaHome.map(arquivoDaHome).map(file => overrides[file] ?? read(file))
+  assert.doesNotMatch([src('text'), ...copies].join('\n'), /\bpt\b|vídeo|você|ções/, 'Portuguese on the home')
   assert.doesNotMatch(src('footer'), /gerador-de-shorts|\(PT\)/, 'Portuguese in the footer')
   assert.ok(fs.existsSync('app/gerador-de-shorts-gratis/page.tsx'), 'the page stays')
 
@@ -260,6 +262,55 @@ async function check(overrides = {}) {
   assert.doesNotMatch(css, /text-align:(?:left|right)|margin-(?:left|right):auto|padding-(?:left|right):/, 'fixed side')
   for (const part of ['.hz-sombra', '.hz-vai svg', '.hz-fitas i', '.hz-navio', '.hz-fundos::after']) assert.ok(css.includes('[dir=rtl] .hz ' + part), 'mirror of ' + part)
 }
+// O complemento da home só é pedido depois de montar a tela. A pessoa pode
+// trocar de idioma de novo antes da resposta, inclusive voltar ao inglês.
+async function trocaNaHome() {
+  let language = 'en', state = null, effect, updates = 0
+  const pedidos = []
+  const doubles = {
+    react: { ...React, useEffect: run => { effect = run }, useState: () => [state, value => { state = value; updates++ }] },
+    '@/components/InterfaceLanguage': { useInterfaceLanguage: () => language, useUiCopy: () => en => en },
+  }
+  for (const code of idiomasDaHome) {
+    const tabela = loader()(arquivoDaHome(code))
+    Object.defineProperty(doubles, '@/lib/ui/homeZero/' + code, { get() { pedidos.push(code); return tabela } })
+  }
+  const { useTextoZero, carregaTextoZero } = loader(doubles)(F.text)
+  const label = () => useTextoZero()('Generate video')
+  assert.equal(label(), 'Generate video')
+  effect()
+  language = 'es'
+  assert.equal(label(), 'Generate video')
+  assert.deepEqual(pedidos, [], 'nenhum complemento no servidor ou na hidratação')
+  const saiu = effect()
+  const espanhol = carregaTextoZero('es')
+  assert.equal(espanhol, carregaTextoZero('es'), 'um pedido para vários componentes')
+  saiu()
+  language = 'de'
+  assert.equal(label(), 'Generate video')
+  effect()
+  await Promise.all([espanhol, carregaTextoZero('de')])
+  assert.deepEqual(pedidos, ['es', 'de'])
+  assert.equal(updates, 1, 'a resposta antiga não atualiza a tela')
+  assert.equal(label(), 'Video erstellen')
+  language = 'es'
+  assert.equal(label(), 'Generar video')
+  for (const code of ['fr', 'it']) {
+    language = code
+    assert.equal(label(), 'Generate video', 'a tradução anterior não vaza')
+    effect()
+    await carregaTextoZero(code)
+    assert.equal(label(), loader()(arquivoDaHome(code)).DICT['Generate video'])
+  }
+  for (const code of MENU.filter(code => !idiomasDaHome.includes(code))) {
+    language = code
+    assert.equal(label(), 'Generate video')
+    assert.equal(effect(), undefined)
+    assert.equal(carregaTextoZero(code), null)
+  }
+  assert.deepEqual(pedidos, idiomasDaHome)
+}
+await trocaNaHome()
 await check()
 
 const broken = [

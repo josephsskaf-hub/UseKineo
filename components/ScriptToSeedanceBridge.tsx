@@ -87,8 +87,9 @@ export default function ScriptToSeedanceBridge({ from, compact = false, proof }:
       {proof ? <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
         <figure style={{ margin: 0, width: 120, flexShrink: 0 }}>
           <video src={proof.src} poster={proof.poster} controls playsInline preload="none"
+            width={360} height={640} {...{ loading: 'lazy' }}
             aria-label={`Seedance 1.5 preview: ${proof.title}`}
-            style={{ display: 'block', width: '100%', aspectRatio: '9 / 16', objectFit: 'cover', borderRadius: 10, background: 'var(--kpl-media, #000)' }}
+            style={{ display: 'block', width: '100%', height: 'auto', aspectRatio: '9 / 16', objectFit: 'cover', borderRadius: 10, background: 'var(--kpl-media, #000)' }}
             onPlay={() => {
               if (playedRef.current) return
               playedRef.current = true

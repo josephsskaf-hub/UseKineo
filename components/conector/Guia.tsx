@@ -28,7 +28,7 @@ export function Duas() {
       </article>
       <article>
         <div className="cnx-quadro"><Trecho id="farol" toca={movimento && naTela} capa={capaDaIdeia('farol')} filme={trechoDaIdeia('farol')} /></div>
-        <h3>Claude with Kineo</h3>
+        <h3><a className="kn-context-link" href="/kineo-in-claude">Claude with Kineo</a></h3>
         <p>A finished film with a story: script, voice, scenes, captions and music, from 15 to 60 seconds. You ask in the chat and get one film back, ready to post.</p>
       </article>
     </div>
@@ -52,7 +52,7 @@ export function Passos4() {
       {i === 0 && <div className="cnx-botoes"><Adiciona a="claude" forte lugar="guide_steps" /></div>}
       {i === 0 && <p className="cnx-reserva">Window empty? <CopiaEndereco /></p>}
     </li>)}</ol>
-    <p className="cnx-nota">Works on every Claude plan. Free allows one custom connector. On Team and Enterprise, an owner adds it first.</p>
+    <p className="cnx-nota">Works on every Claude plan. Free allows <a className="kn-context-link" href="/claude-connector">one custom connector</a>. On Team and Enterprise, an owner adds it first.</p>
   </section>
 }
 

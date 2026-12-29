@@ -19,7 +19,7 @@ export function TiposDeFilme({ look, escolher }: { look: string; escolher: (look
   return <div className="sv-tipos" role="group" aria-label={t('Film style')}>
     {TIPOS.map(x => <button key={x.look} type="button" data-sv-tipo={x.look} aria-pressed={look === x.look} onClick={() => escolher(x.look)} /* ESTILO-MOSTRADO-2712: tocar no que já está aceso também é escolher, e vai no pedido */>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={miniZero(x.cena)} alt="" /><b>{t(x.nome)}</b>
+      <img src={miniZero(x.cena)} width={640} height={360} alt="" loading="lazy" decoding="async" /><b>{t(x.nome)}</b>
     </button>)}
   </div>
 }

@@ -356,11 +356,11 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
       {tela === 'idea' && !k.sequel && !fala && <nav className="fa-cenas" aria-label={t('Try one')}>
         {UMA_TELA && !cenaDele && <span className="fa-lead" data-lead={k.character}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={retratoGrande(k.character) ?? k.char.portrait} alt={k.char.name} />
+          <img src={retratoGrande(k.character) ?? k.char.portrait} width={160} height={160} alt={k.char.name} loading="lazy" decoding="async" />
         </span>}
         {CENAS.map(x => <button key={x.nome} type="button" aria-pressed={UMA_TELA ? x === cenaDele : x === cena} data-cx-exemplo={x.nome} aria-label={t(x.frase)} onClick={() => abrirCena(x.nome)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={miniZero(x.nome)} alt="" />
+          <img src={miniZero(x.nome)} width={640} height={360} alt="" loading="lazy" decoding="async" />
         </button>)}
       </nav>}
     </>}

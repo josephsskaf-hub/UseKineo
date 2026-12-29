@@ -1,5 +1,6 @@
 // KINEO-FICOU-NA-PAGINA-2512 — o medidor de permanência conta só segundo desenhado na tela, no máximo 4 registros por aba, só na página de chegada.
 // Página carregada escondida (o celular adianta a página do anúncio antes do toque) não vira visita que "ficou". Roda o componente real com janela de mentira.
+import { siteClient } from './test-support/site-client.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -80,6 +81,6 @@ for (const m of MUTANTES) {
   assert.equal(fonte.split(m[0]).length, 2, 'contraprova sem alvo único: ' + m[0].slice(0, 80))
   assert.throws(() => suite(m), 'contraprova sobreviveu: ' + m[0].slice(0, 80))
 }
-const layout = readFileSync('app/layout.tsx', 'utf8')
+const layout = siteClient()
 assert.equal(layout.split('<VisitStaySignal />').length, 2); assert.match(layout, /import VisitStaySignal from '@\/components\/VisitStaySignal'/)
 console.log(`ok: tempo na página (${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)

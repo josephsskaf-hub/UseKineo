@@ -7,6 +7,8 @@ import Sobre from '@/components/homeZero/Sobre'
 import TopoZero from '@/components/homeZero/TopoZero'
 import RotuloDaVitrine from '@/components/vitrine/Rotulo'
 import Vitrine from '@/components/vitrine/Vitrine'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
+import { FILEIRAS_DA_VITRINE, PAREDE_DA_VITRINE } from '@/lib/home/vitrineKineo'
 import { createEntryForContentHref } from '@/lib/create/entry'
 import { showcasePath } from '@/lib/madeWithKineo'
 import { SHOWCASE_COPY, showcaseCreateHref, showcaseProductionLine } from '@/lib/madeWithKineoCopy'
@@ -29,9 +31,10 @@ export default async function Page({ searchParams }: { searchParams: { page?: st
     <main className="klp edition-palette edition-home vit" data-made-with-kineo="">
       <TopoZero signedIn={signedIn} atual="/made-with-kineo" cadastro="/signup?utm_source=made_with_kineo" />
       <Vitrine signedIn={signedIn} />
+      <HouseVideoSchema src={PAREDE_DA_VITRINE[FILEIRAS_DA_VITRINE[1][0]]?.trecho} />
       <Sobre titulo={<RotuloDaVitrine>About these films</RotuloDaVitrine>} resumo={<RotuloDaVitrine>Real renders from the Kineo team</RotuloDaVitrine>}>
         <div className="vt-sobre">
-          <p><RotuloDaVitrine>Clips, effects, images and narrated films. Tap one to make yours in the same style.</RotuloDaVitrine></p>
+          <p><RotuloDaVitrine formatos>Clips, effects, images and narrated films. Tap one to make yours in the same style.</RotuloDaVitrine></p>
           <section id="shared" aria-labelledby="mwk-shared-title" className="vt-sobre" style={{ padding: 0 }}>
             <h2 id="mwk-shared-title"><RotuloDaVitrine>Films shared by their creators</RotuloDaVitrine></h2>
             <p><RotuloDaVitrine>{copy.intro}</RotuloDaVitrine></p>
@@ -40,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: { page?: st
               <div className="vt-divididos" lang="en">
                 {films.map(film => (
                   <article key={film.slug}>
-                    <video src={film.playbackUrl} poster={film.posterUrl ?? film.thumbnailUrl} controls playsInline preload="none" aria-label={film.title} />
+                    <video src={film.playbackUrl} poster={film.posterUrl ?? film.thumbnailUrl} width={360} height={640} style={{ height: 'auto' }} {...{ loading: 'lazy' }} controls playsInline preload="none" aria-label={film.title} />
                     <h3><Link href={showcasePath('en', film.slug)}>{film.title}</Link></h3>
                     <p>{copy.topic}: {film.theme}</p>
                     <p>{film.engine ?? copy.unknown}{film.isInternal ? ` · ${copy.internal}` : ''} · {showcaseProductionLine(film, 'en')}</p>

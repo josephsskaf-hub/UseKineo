@@ -2,6 +2,9 @@ import { CAMINHO_DA_COMPRA_0312, visitorPlanEntry } from '@/lib/growth/purchaseP
 import type { Metadata } from 'next'
 import { cloneElement } from 'react'
 import PricingClient from './PricingClient'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
+import { CARTAS, PASTA_DAS_CARTAS } from '@/lib/cartasDosPlanos'
+import { WATCH_PRICING_PUBLIC } from '@/lib/pricingWatch'
 import CartoonPricingReturn from '@/components/kidsCartoon/CartoonPricingReturn'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { pricingBillingHandoff } from '@/lib/growth/pricingPlanChoiceAttribution'
@@ -93,7 +96,10 @@ export default function PricingPage({ searchParams = {} }: {
 
 /** KINEO-CREDITO-POR-SEGUNDO-2612 — os números dos planos pela regra que vale na compra de quem está olhando. */
 async function PlanosNaRegra({ children }: { children: React.ReactNode }) {
-  return <RegrasDoCredito valor={await regrasNaTela()}>{children}</RegrasDoCredito>
+  return <RegrasDoCredito valor={await regrasNaTela()}>
+    {children}
+    {!WATCH_PRICING_PUBLIC && <HouseVideoSchema src={PASTA_DAS_CARTAS + CARTAS.starter.filmes[0] + '.mp4'} />}
+  </RegrasDoCredito>
 }
 
 async function ViewerPlanEntry({ entry, usual: pagina }: {

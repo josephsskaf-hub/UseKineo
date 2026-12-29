@@ -60,7 +60,7 @@ function CopyButton({ value, label, onCopied }: { value: string; label: string; 
 }
 
 /** Prévia muda e leve: o vídeo só ganha `src` perto da tela; antes disso (e sem JS) fica o pôster. */
-function Preview({ clip, aspect, title }: { clip: Card['clip']; aspect: Card['aspect']; title: string }) {
+function Preview({ clip, aspect, title, first }: { clip: Card['clip']; aspect: Card['aspect']; title: string; first: boolean }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const [near, setNear] = useState(false)
   useEffect(() => {
@@ -82,7 +82,10 @@ function Preview({ clip, aspect, title }: { clip: Card['clip']; aspect: Card['as
   const ratio = aspect.replace(':', ' / ')
   return (
     <div ref={ref} style={{ position: 'relative', aspectRatio: ratio, maxHeight: 340, width: '100%', background: C.placeholder, overflow: 'hidden' }}>
+      {first && <link rel="preload" as="image" href={clip.poster} fetchPriority="high" />}
       <video
+        width={aspect === '16:9' ? 1280 : 720} height={aspect === '16:9' ? 720 : 1280}
+        {...{ loading: first ? 'eager' : 'lazy' }}
         src={near ? clip.src : undefined}
         poster={clip.poster}
         autoPlay
@@ -111,6 +114,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
   }, [])
 
   const name = tab === 'chatgpt' ? 'ChatGPT' : 'Claude'
+  const askForFilm = <>Ask {name} for a narrated film</>
   const updatedChatgptGuide = tab === 'chatgpt' && CHATGPT_INSTALL_GUIDE_ENABLED
   const chooseTab = (t: AssistantTab) => {
     setTab(t)
@@ -209,7 +213,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               {heroTitle(tab)}
             </h1>
             <p style={{ fontSize: 'clamp(1rem, 2.4vw, 1.14rem)', color: C.body, lineHeight: 1.65, margin: '20px auto 0', maxWidth: 700 }}>
-              Ask {name} for a narrated film in plain words. Kineo makes it in your Kineo account, using your account&apos;s credits,
+              {tab === 'claude' ? <a className="kn-context-link" href="/how-to-make-ai-videos-in-claude">{askForFilm}</a> : askForFilm} in plain words. Kineo makes it in your Kineo account, using your account&apos;s credits,
               and {name} hands you the link when it is ready.
               {tab === 'chatgpt' && ' You can also open Film here without connecting ChatGPT.'}
             </p>
@@ -268,7 +272,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))', gap: 16 }}>
             {cards.map((c) => (
               <article key={c.id} data-ask={c.id} data-format={c.format} style={{ ...card, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <Preview clip={c.clip} aspect={c.aspect} title={c.title} />
+                <Preview clip={c.clip} aspect={c.aspect} title={c.title} first={c === cards[0]} />
                 <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
                   <p style={{ margin: 0, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <span style={chip}>{c.kind}</span>
@@ -329,7 +333,7 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
               <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
                 <li style={p}>It does not charge when the balance does not cover the film: nothing is spent and {name} gets a link to the plans.</li>
                 <li style={p}>It does not make product ads, UGC ads or cartoon episodes yet: those return a Kineo Studio link, with no charge.</li>
-                <li style={p}>It does not put a talking presenter on screen: films are narrated by a voiceover.</li>
+                <li style={p}>It does not put a talking presenter on screen: <a className="kn-context-link" href="/ai-voice-generator">films are narrated by a voiceover</a>.</li>
                 <li style={p}>It does not touch other accounts: every tool acts only on the Kineo account you signed in with.</li>
               </ul>
             </div>

@@ -8,7 +8,6 @@ import { readAnnualWelcomeBar } from '@/lib/billing/annualWelcomeBarServer' // K
 import { homeFilmReturn, type HomeFilmReturn } from '@/lib/home/watchReturn1312'
 import { extractShortTitle } from '@/lib/resumeStrip'
 import type { ResumeStripData } from '@/lib/resumeStrip'
-import { getEngineHero, getTrending } from '@/lib/engineWall'
 // KINEO-GOOGLE-FAXINA-1011 — a home não lê mais o país do IP (x-vercel-ip-country): a caixa de presente mostra a mesma
 // linha "free in supported countries" a todo visitante (lib/ui/caixaPresente0511.ts).
 import { BRAND_ALIASES, BRAND_URL } from '@/lib/brandIdentity'
@@ -17,6 +16,8 @@ import { homeSocial } from '@/lib/seo/socialCards'
 // servido aqui, a única página onde as 13 são texto visível (KineoLanding
 // #faq). Antes saía do layout em 187 páginas; ver components/StructuredData.tsx.
 import { FaqStructuredData } from '@/components/StructuredData'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
+import { cenasDaHome, videoZero } from '@/lib/home/homeZeroCenas'
 // KINEO-HOME-CLIPS-FIRST-2026-10-05 — A/B da home clips-first (lib/growth/homeClipsFirst.ts; nasce 'off').
 import HomeVariantExposure from '@/components/home/HomeVariantExposure'
 import { resolveHomeVariant } from '@/lib/growth/homeClipsFirstServer'
@@ -161,7 +162,6 @@ export default async function HomePage({
   // completo) com Clipes no topo e os filmes narrados logo embaixo; a página separada (ClipsFirstHome) saiu do ar.
   const clipsFirst = homeChoice.variant === 'clips_first'
 
-  const [engineWall, trending] = await Promise.all([getEngineHero(), getTrending()])
   // The founder-approved post-signup destination is the engine showroom. Keep
   // its four hero videos untouched, then expose the existing creator/business/
   // agency router only to authenticated signup handoffs. Email uses
@@ -184,11 +184,10 @@ export default async function HomePage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BRAND_JSON_LD) }}
       />
       <FaqStructuredData />
+      {siteNovoActive && !clipsFirst && <HouseVideoSchema src={videoZero(cenasDaHome()[0].nome)} />}
       {(!WATCH_HOME_ENABLED || Boolean(user)) && <AnnualWelcomeBar initial={annualWelcomeBar} placement="home" />}
       <KineoLanding
         initialUser={user ? { id: user.id } : null}
-        engineWall={engineWall}
-        trending={trending}
         initialEmail={email}
         initialIsPro={isPro}
         recentFilm={recentFilm}

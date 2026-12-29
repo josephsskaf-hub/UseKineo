@@ -1,6 +1,7 @@
 // Home of 23/12: the film that fills the screen, the film opened in layers, the wall, what you can create and the plans at the end.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { arquivoDaHome, frasesDaHome, idiomasDaHome } from './test-support/frases-da-home.mjs'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const React = require('react')
@@ -66,7 +67,8 @@ function render(overrides, language = 'en', signedIn = false) {
     '@/lib/siteNovoContext': { useSiteNovoActive: () => true },
     '@/lib/analytics': { trackEvent: () => { throw Error('tracked during render') } },
   }, overrides)
-  return { load, html: renderToStaticMarkup(React.createElement(load('components/home/HomeTwoFormatShowcase').default, { signedIn })) }
+  const draw = () => renderToStaticMarkup(React.createElement(load('components/home/HomeTwoFormatShowcase').default, { signedIn }))
+  return { load, html: draw(), draw }
 }
 
 /** The bar of the home with a screen that can be scrolled by hand. */
@@ -88,8 +90,9 @@ function barOf(overrides) {
   return bar
 }
 
-function check(overrides = {}) {
+async function check(overrides = {}) {
   const src = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, overrides[f] ?? read(f)]))
+  for (const file of idiomasDaHome.map(arquivoDaHome)) src.text += '\n' + (overrides[file] ?? read(file))
   const { load, html } = render(overrides)
 
   // The bar never repeats the big button: its Create stays out until that button leaves the screen, and goes away when it comes back.
@@ -250,14 +253,17 @@ function check(overrides = {}) {
   }
 
   // Every sentence in the languages of this file (the others live in lib/ui/interface: test-idiomas-2312), and the page follows the language.
-  const { TEXTO_ZERO } = load(F.text)
+  const TEXTO_ZERO = frasesDaHome(load)
   for (const [en, others] of Object.entries(TEXTO_ZERO)) {
     assert.equal(others.length, 4, en)
     assert.ok(others.every(x => x.trim()), 'translation of ' + en)
     for (const x of others) assert.deepEqual(x.match(/\{\w+\}/g), en.match(/\{\w+\}/g), 'fields of ' + en)
   }
   for (const c of CENAS_ZERO) assert.ok(TEXTO_ZERO[c.frase], 'translation of ' + c.nome)
-  assert.match(render(overrides, 'de').html, /Video erstellen<svg/)
+  const german = render(overrides, 'de')
+  assert.match(german.html, /Generate video<svg/, 'sem o complemento, o original continua na tela')
+  await german.load(F.text).carregaTextoZero('de')
+  assert.match(german.draw(), /Video erstellen<svg/)
   assert.match(render(overrides, 'ar').html, /Generate video<svg/)
   // The free film line speaks to visitors only.
   assert.match(html, /data-home-idea-free/)
@@ -265,7 +271,7 @@ function check(overrides = {}) {
   assert.equal(html.includes(`<p class="hz-gratis" data-home-free="">${SHOWCASE_FREE_FILM_LINE}</p>`), !!SHOWCASE_FREE_FILM_LINE, 'free film by the button')
   assert.doesNotMatch(render(overrides, 'en', true).html, /data-home-idea-free|data-home-free/, 'account sees no visitor line')
 }
-check()
+await check()
 
 // Each protection has to fail when what it protects is broken.
 const broken = [
@@ -299,7 +305,7 @@ const broken = [
   [F.plans, 'anual ? links[tier].anual : links[tier].mensal', 'links[tier].mensal', /annual starter/],
   [F.plans, "String(TIER_CREDITS[tier])", "'150'", /credits/],
   [F.landing, '&billing=annual`, isSignedIn)', '`, isSignedIn)', /annual checkout/],
-  [F.text, "'Generate video': ['Generar video'", "'Generate video': [''", /translation of Generate video/],
+  [arquivoDaHome('es'), "'Generate video': 'Generar video'", "'Generate video': ''", /translation of Generate video/],
   [F.films, "P + 'galeria/lion.mp4'", "'/home-zero/parede/leao.mp4'", /Watch opens the film/],
   [F.films, "['lamen', 'lobinho',", "['lamen', 'aviao',", /free mark in a paid plan: aviao/],
   [F.films, "['aguia', 'farol',", "['neve', 'farol',", /free mark in a paid plan: neve/],
@@ -313,6 +319,6 @@ const broken = [
 for (const [file, from, to, reason] of broken) {
   const source = read(file)
   assert.ok(source.includes(from), 'mutation lost its place: ' + from)
-  assert.throws(() => check({ [file]: source.replace(from, () => to) }), reason, from)
+  await assert.rejects(check({ [file]: source.replace(from, () => to) }), reason, from)
 }
 console.log(`Home zero · addresses, light, files, 60 fps, plans, languages · ${broken.length} mutations detected.`)

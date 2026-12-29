@@ -35,9 +35,9 @@ export default function Criar({ links }: { links: readonly [ReactNode, ReactNode
   return <section ref={secao} className="hz-criar" aria-labelledby="hz-criar-titulo" style={{ '--acesa': FUNDOS[aceso].cor } as CSSProperties}>
     <div className="hz-fundos" aria-hidden="true">
       {montada && FUNDOS.map((c, i) => <picture key={c.nome} className={i === aceso ? 'acesa' : ''} style={{ '--foco': c.foco, '--foco-p': c.focoCelular } as CSSProperties}>
-        <source media="(max-width: 860px)" srcSet={capaZero(c.nome, true)} />
+        <source media="(max-width: 860px)" srcSet={capaZero(c.nome, true)} width={720} height={1160} />
         {/* eslint-disable-next-line @next/next/no-img-element -- a mesma capa da abertura, já em cache */}
-        <img src={capaZero(c.nome)} alt="" loading="lazy" decoding="async" />
+        <img src={capaZero(c.nome)} width={1920} height={1080} alt="" loading="lazy" decoding="async" />
       </picture>)}
     </div>
     <h2 className="hz-leitor" id="hz-criar-titulo">{t('Create with Kineo')}</h2>

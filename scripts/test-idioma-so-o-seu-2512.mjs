@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url), React = require('react'), { renderToStaticMarkup } = require('react-dom/server'), { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const R = process.cwd().replace(/\\/g, '/'), lf = (f) => fs.readFileSync(R + '/' + f, 'utf8').replace(/\r\n/g, '\n'), rel = (f) => path.relative(R, f).replace(/\\/g, '/')
 const TELA = 'components/InterfaceLanguage.tsx', RESERVA = 'lib/ui/interfaceReserva.ts'
-const TABELAS = new Set(['lib/ui/refinementCopy.json', 'lib/ui/seriesCopy.json', 'lib/ui/interfaceHindi.ts', 'lib/ui/interfaceLabels.ts', 'lib/ui/interface/mais/es.ts', RESERVA])
+const TABELAS = new Set(['lib/ui/refinementCopy.json', 'lib/ui/seriesCopy.json', 'lib/ui/interfaceHindi.ts', 'lib/ui/interfaceLabels.ts', 'lib/ui/interface/mais/es.ts', 'lib/ui/canonicalCopySpanish.ts', 'lib/ui/interfaceReservaEs.ts', RESERVA])
 /** As páginas de efeito são escritas em 16 línguas e leem a tabela delas. Ficam para outra entrega; nada mais entra nesta lista. */
 const DEVEM = new Set(['lib/clips/clipEffectPages.ts'])
 
@@ -42,12 +42,20 @@ function caminhos(troca = {}) {
 /** Monta o provedor com a língua dada e conta quantas vezes ele pede as tabelas. */
 async function pedidos(lingua, muda) {
   let pediu = 0, recebeu = null; const estados = [], efeitos = []
-  const React2 = { ...React, useState: (v) => { const i = estados.push(v) - 1; return [i === 0 ? lingua : v, (n) => { if (i === 2) recebeu = n }] }, useEffect: (f) => efeitos.push(f), useCallback: (f) => f, useMemo: (f) => f() }
+  const React2 = { ...React, useState: (v) => { const i = estados.push(v) - 1; return [i === 0 ? lingua : i === 2 ? { language: 'anterior', valor: T } : v, (n) => { if (i === 2) recebeu = n }] }, useEffect: (f) => efeitos.push(f), useCallback: (f) => f, useMemo: (f) => f() }
   const mocks = { react: React2, 'next/navigation': { usePathname: () => '/' }, '@/components/KineoBolt': { KineoBoltText: ({ children }) => children } }
-  Object.defineProperty(mocks, '@/lib/ui/interfaceReserva', { enumerable: true, get() { pediu++; return { __esModule: true, RESERVA: { marca: 1 } } } })
+  Object.defineProperty(mocks, '@/lib/ui/interfaceReservaIdioma', { enumerable: true, get() {
+    pediu++
+    return { __esModule: true, carregarReserva: (codigo, signal, receber) => receber({ marca: codigo }) }
+  } })
   const C = loader(mocks, muda ? { [TELA]: muda } : {})(TELA.replace('.tsx', '')), antes = pediu
   globalThis.localStorage = { getItem: () => lingua, setItem() {} }; globalThis.document = { documentElement: {} }; globalThis.window = { addEventListener() {}, removeEventListener() {} }
-  try { C.InterfaceLanguageProvider({ children: null }); for (const f of efeitos) f(); await new Promise((r) => setTimeout(r, 25)) } finally { delete globalThis.localStorage; delete globalThis.document; delete globalThis.window }
+  try {
+    const provedor = C.InterfaceLanguageProvider({ children: null })
+    assert.equal(provedor.props.value.reserva, null, 'tradução anterior vazou na troca para ' + lingua)
+    for (const f of efeitos) f()
+    await new Promise(r => setImmediate(r))
+  } finally { delete globalThis.localStorage; delete globalThis.document; delete globalThis.window }
   return { aoCarregar: antes, depois: pediu - antes, recebeu }
 }
 
@@ -58,12 +66,84 @@ function traduz(ctx, frase, muda) {
 }
 
 const { RESERVA: T } = loader({}, {})(RESERVA.replace('.ts', '')), primeira = (o) => Object.keys(o).find((k) => /^[A-Z][a-z]+( [a-z]+)*$/.test(k) && o[k] !== k)
+
+/** Faz a viagem completa do carregador à rota real, sem sair do processo. */
+async function porIdioma() {
+  const real = loader(), rota = real('app/api/interface-reserva/[language]/route')
+  const idiomas = Object.keys(T.refino).filter(c => c !== 'en')
+  assert.deepEqual(rota.generateStaticParams().map(p => p.language).sort(), [...idiomas].sort())
+  assert.equal(rota.dynamic, 'force-static')
+  assert.equal(rota.dynamicParams, false)
+  const get = language => rota.GET(null, { params: { language } })
+  for (const code of ['en', 'he', 'zz', '__proto__', 'constructor']) assert.equal(get(code).status, 404)
+  const antes = globalThis.fetch
+  try {
+    for (const language of [...idiomas, 'en', 'he']) {
+      const chamou = [], pacotes = [], modulos = [], mocks = {}
+      for (const nome of ['interfaceReserva', 'seriesCopy.json', 'refinementCopy.json', 'interfaceReservaEs', 'interfaceHindi']) {
+        Object.defineProperty(mocks, '@/lib/ui/' + nome, { get() { modulos.push(nome); return real('lib/ui/' + nome) } })
+      }
+      const { carregarReserva } = loader(mocks)('lib/ui/interfaceReservaIdioma')
+      assert.deepEqual(modulos, [], 'o carregador não embute tabelas')
+      globalThis.fetch = async (url, opcoes) => {
+        chamou.push([url, opcoes.credentials])
+        const resposta = get(url.split('?')[0].split('/').pop())
+        pacotes.push(await resposta.json())
+        return Response.json(pacotes[0])
+      }
+      let valor
+      await carregarReserva(language, new AbortController().signal, v => { valor = v })
+      if (!idiomas.includes(language)) {
+        assert.deepEqual([chamou, modulos, valor], [[], [], undefined], language)
+        continue
+      }
+      assert.deepEqual(chamou, [[`/api/interface-reserva/${language}?v=${process.env.KINEO_MONTADA_EM_MS || 'dev'}`, 'omit']])
+      assert.deepEqual(modulos, language === 'es' ? ['interfaceReservaEs'] : language === 'hi' ? ['interfaceHindi'] : [], language)
+      const series = T.series[language] ?? {}, refino = T.refino[language]
+      assert.deepEqual(pacotes, [{ language, series, refino }], language + ' pacote exclusivo')
+      assert.deepEqual(valor.series, { [language]: series })
+      assert.deepEqual(valor.refino, { [language]: refino })
+      assert.deepEqual(valor.es, language === 'es' ? T.es : {})
+      assert.deepEqual(valor.maisEs, language === 'es' ? T.maisEs : {})
+      assert.deepEqual(valor.hi, language === 'hi' ? T.hi : {})
+      for (const texto of ['Need 12 more credits', primeira(series), primeira(refino)].filter(Boolean)) {
+        assert.deepEqual(traduz({ language, reserva: valor }, texto), traduz({ language, reserva: T }, texto), language + ': ' + texto)
+      }
+    }
+    const { carregarReserva } = real('lib/ui/interfaceReservaIdioma')
+    for (const resposta of [() => get('fr'), () => new Response(null, { status: 503 }), () => Promise.reject(Error('offline')), () => Response.json({ language: 'de', series: [], refino: { Bad: {} } })]) {
+      globalThis.fetch = async () => resposta()
+      const vistos = []
+      await carregarReserva('de', new AbortController().signal, v => vistos.push(v))
+      assert.deepEqual(vistos, [], 'falha ou idioma errado não altera a tela')
+    }
+    // A ligação ainda não respondeu. O espanhol continua disponível e, depois da
+    // troca de língua, a resposta anterior não pode mais alterar a tela.
+    let solta
+    const vistos = [], controle = new AbortController()
+    globalThis.fetch = () => new Promise(resolve => { solta = resolve })
+    const pendente = carregarReserva('es', controle.signal, v => vistos.push(v))
+    await new Promise(r => setImmediate(r))
+    assert.deepEqual(vistos[0].es, T.es)
+    assert.deepEqual(vistos[0].refino, {})
+    controle.abort()
+    solta(get('es'))
+    await pendente
+    assert.equal(vistos.length, 1, 'resposta depois de trocar a língua')
+  } finally { globalThis.fetch = antes }
+}
+await porIdioma()
+
 async function suite(muda = null) {
   // 1. nenhum caminho direto
   assert.deepEqual(caminhos(muda ? { [TELA]: muda } : {}), [])
-  // 2. em inglês, nada é pedido; fora dele, uma vez, e o que chega vai para o contexto
+  // 2. O inglês e o hebraico não têm complementos. Os demais recebem apenas o próprio idioma.
   for (const lingua of ['en', 'es', 'hi', 'de', 'he']) {
-    const p = await pedidos(lingua, muda); assert.equal(p.aoCarregar, 0, 'pediu ao abrir a página'); assert.equal(p.depois > 0, lingua !== 'en', lingua + ': pedidos ' + p.depois); assert.equal(!!p.recebeu?.marca, lingua !== 'en', lingua + ': não chegou ao contexto')
+    const p = await pedidos(lingua, muda), precisa = lingua !== 'en' && lingua !== 'he'
+    assert.equal(p.aoCarregar, 0, 'pediu ao abrir a página')
+    assert.equal(p.depois, precisa ? 1 : 0, lingua + ': pedidos ' + p.depois)
+    assert.equal(p.recebeu?.valor.marca, precisa ? lingua : undefined, lingua + ': não chegou ao contexto')
+    assert.equal(p.recebeu?.language, precisa ? lingua : undefined, lingua + ': contexto sem idioma')
   }
   // 3. sem as tabelas a tela fica em inglês, nunca em branco; com elas, traduz por todas as portas
   const casos = [['es', primeira(T.es), T.es], ['es', primeira(T.maisEs), T.maisEs], ['hi', primeira(T.hi), T.hi], ['fr', primeira(T.series.fr), T.series.fr], ['de', primeira(T.refino.de), T.refino.de], ['ru', primeira(T.refino.ru), T.refino.ru]]
@@ -78,9 +158,10 @@ await suite()
 const fonte = lf(TELA), MUTANTES = [
   ["import type { InterfaceReserva } from '@/lib/ui/interfaceReserva'", "import { RESERVA as _R, type InterfaceReserva } from '@/lib/ui/interfaceReserva'\nvoid _R\nimport type {} from 'react'"],
   ["import { loadInterfaceDictionary, type InterfaceDictionary }", "import refino from '@/lib/ui/refinementCopy.json'\nvoid refino\nimport { loadInterfaceDictionary, type InterfaceDictionary }"],
-  ["if (language === 'en' || reserva) return", 'if (reserva) return'],
-  ["if (language === 'en' || reserva) return", "if (language !== 'es' || reserva) return"],
-  ['if (alive) setReserva(m.RESERVA)', 'void m'],
+  ["if (language === 'en' || language === 'he') return", "if (language === 'he') return"],
+  ["if (language === 'en' || language === 'he') return", "if (language !== 'es') return"],
+  ['valor => setComplemento({ language, valor })', '() => {}'],
+  ['complemento?.language === language ? complemento.valor : null', 'complemento?.valor'],
   ["reserva?.series[language]?.[normalized] ?? (language", '(language'],
   ["reserva?.frasesEs(normalized))\n", 'undefined)\n'],
   ["?? refinedCopy(reserva, language, normalized)\n", '\n'],

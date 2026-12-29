@@ -1,10 +1,7 @@
-// KINEO-IDIOMA-SO-O-SEU-2512 — as tabelas que só servem a quem NÃO usa inglês: espanhol, hindi, e as frases de séries e de refino em até 16 línguas.
-// Iam para o navegador de todo visitante, em toda página (840 KB abertos), e em 14 dias quase ninguém trocou o idioma. Agora moram neste pedaço,
-// pedido só quando a pessoa escolhe outra língua (components/InterfaceLanguage.tsx). Enquanto não chega, a interface fica em inglês, como já era
-// nas outras 13 línguas. NÃO importar daqui direto numa tela: use o provedor.
-import { INTERFACE_ES } from '@/lib/ui/interfaceLabels'
-import { DICT as MAIS_ES } from '@/lib/ui/interface/mais/es'
-import { canonicalCopySpanish } from '@/lib/ui/canonicalCopySpanish'
+// Referência completa para os ensaios de idiomas e scripts/preview-ux-complete.mjs.
+// No navegador importe apenas o tipo. InterfaceLanguage usa interfaceReservaIdioma,
+// que carrega as mesmas frases de uma língua por vez.
+import { INTERFACE_ES, MAIS_ES, canonicalCopySpanish } from '@/lib/ui/interfaceReservaEs'
 import { INTERFACE_HI, canonicalCopyHindi } from '@/lib/ui/interfaceHindi'
 import seriesCopy from '@/lib/ui/seriesCopy.json'
 import refinementCopy from '@/lib/ui/refinementCopy.json'

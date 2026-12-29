@@ -1,5 +1,8 @@
 export const FOOTER_PRESENTATION_CSS = `
  .kineo-footer{max-width:1200px;margin-inline:auto}
+ .kineo-footer .kf-links,.kineo-footer .kf-links ul{list-style:none;margin:0;padding:0}
+ .kineo-footer .kf-links li{margin-bottom:7px}
+ .kineo-footer .kf-links a{color:var(--muted);text-decoration:none}
  .kineo-footer .footer-group{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--card);min-width:0}
  .kineo-footer .footer-group summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;min-height:28px;color:var(--text)}
  .kineo-footer .footer-group summary::-webkit-details-marker{display:none}

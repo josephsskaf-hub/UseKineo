@@ -1,3 +1,5 @@
+'use client'
+
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import NaoExiste from '@/components/support/NaoExiste'
 

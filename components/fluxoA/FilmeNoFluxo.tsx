@@ -368,7 +368,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     {!roteiro && <nav className="fa-cenas" aria-label={t('Try one')}>
       {CENAS.map(x => <button key={x.nome} type="button" aria-pressed={x === cena} data-cx-exemplo={x.nome} aria-label={t(x.frase)} onClick={() => abrirCena(x.nome)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={miniZero(x.nome)} alt="" />
+        <img src={miniZero(x.nome)} width={640} height={360} alt="" loading="lazy" decoding="async" />
       </button>)}
     </nav>}
     {ideias && <Ideias protegerTexto={protegerTexto} fechar={() => setIdeias(false)} cartas={ideiasProntas} />}

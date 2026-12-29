@@ -9,6 +9,7 @@ import Link from 'next/link'
 import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import WallMedia from '@/components/WallMedia'
+import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
 import CitationAnswerLinks from '@/components/CitationAnswerLinks'
 import { getEngineRenders, getHouseEngineExamples } from '@/lib/engineWall'
 import { enginePaused } from '@/lib/engineLaunch'
@@ -92,6 +93,7 @@ export default async function EngineHubPage() {
     <main style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd).replace(/</g, '\\u003c') }} />
+      <HouseVideoSchema src={vitrine?.clipes[0]?.src} />
 
       <div style={{ maxWidth: 980, margin: '0 auto', padding: '28px 18px 64px' }}>
         <nav aria-label="Breadcrumb" style={{ color: '#86868b', fontSize: 13 }}>
@@ -108,8 +110,8 @@ export default async function EngineHubPage() {
             Turn a script or story into a finished video
           </h1>
           <p style={{ fontSize: '1.02rem', color: '#86868b', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 700 }}>
-            Start with an idea or a script. Kineo combines generated scenes, narration, music and captions in one MP4.
-            Review your film settings and credits in the editor before generating.
+            <a className="kn-context-link" href="/youtube-shorts-from-topic">Start with an idea</a> or a script. Kineo combines generated scenes, narration, music and captions in one MP4.{' '}
+            <a className="kn-context-link" href="/models-pricing">Review your film settings and credits</a> in the editor before generating.
           </p>
           <p style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 22px', justifyContent: 'center', lineHeight: 1.6 }}>
             <Link href="/ai-video-generator/for/text-to-video">Text to video</Link>
@@ -143,7 +145,7 @@ export default async function EngineHubPage() {
               >
                 <div style={{ position: 'relative', flex: '0 0 84px', aspectRatio: '9 / 16', borderRadius: 10, overflow: 'hidden', background: '#000' }}>
                   {videos[0] ? <WallMedia src={videos[0].videoUrl} /> : house[0] ? (
-                    <video src={house[0].videoUrl} poster={house[0].posterUrl} muted playsInline preload="none" aria-label="Kineo film example" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <video src={house[0].videoUrl} poster={house[0].posterUrl} muted playsInline preload="none" width={360} height={640} {...{ loading: 'lazy' }} aria-label="Kineo film example" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : null}
                 </div>
                 <div style={{ minWidth: 0 }}>

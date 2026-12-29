@@ -21,5 +21,8 @@ export default function ArrivalFilmPreview({ src, poster, title }: { src: string
     return () => motion.removeEventListener('change', pauseForReducedMotion)
   }, [])
 
-  return <video ref={ref} data-arrival-film="" src={src} poster={poster} aria-label={title} muted loop playsInline controls preload="none" />
+  return <>
+    <link rel="preload" as="image" href={poster} fetchPriority="high" />
+    <video ref={ref} data-arrival-film="" width={720} height={1280} src={src} poster={poster} aria-label={title} muted loop playsInline controls preload="none" />
+  </>
 }
