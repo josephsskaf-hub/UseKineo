@@ -88,6 +88,37 @@ function provar(m) {
   assert.ok(off.buildCreatomateSource(filme([15, 15, 15], 64.08)).duration < 64, 'desligada, corta como antes')
   const s = C.buildCreatomateSource(filme([15, 15, 15], 57.666)); assert.ok(L.segundosEmCameraLenta2612(s) > 3); assert.equal(L.segundosEmCameraLenta2612(C.buildCreatomateSource(filme([15, 15], 27))), 0); assert.equal(L.segundosEmCameraLenta2612(null), 0)
 }
+// 41-B · a mesma tomada já ajustada guia os cortes e chega à montagem pelo cache.
+const vozLonga = createOfflineLoader({ globals: { setTimeout, clearTimeout } })('@/lib/vozDoFilmeLongo2612')
+const blocos = [15, 15, 15], texto = Array.from({ length: 140 }, (_, i) => 'word' + i).join(' ')
+for (const pronta2912 of [true, false]) {
+  const feitas = [], gravada = vozLonga.abrirVozDoLongo2612({
+    ligada: true, verbatim: true, velocidadeDoRoteiro: 1, vertical: 'mystery', lingua: 'en',
+    qualidade: 'cinematic_ai', alvoSegundos: 45, pronta2912, casa: false,
+  }, {
+    persona: () => 1,
+    aquecivel: a => ({ chave: String(a.speed), produzir: async () => { feitas.push(a.speed); return true } }),
+    lookup: async k => {
+      const audioDuration = 49.1 / Number(k)
+      return { audioDuration, words: texto.split(' ').map((word, i) => ({ word, start: i * audioDuration / 140, end: (i + .9) * audioDuration / 140 })) }
+    },
+  })
+  const medida = await gravada.esperar(texto)
+  assert.equal(gravada.relato().estado, 'medida')
+  const speed = gravada.assinada().speed
+  assert.deepEqual(feitas, pronta2912 ? [1, 1.092] : [1])
+  assert.equal(speed, pronta2912 ? 1.092 : undefined)
+  assert.equal(medida.palavras[70].start, medida.segundos / 2)
+  assert.ok(Number.isFinite(medida.naImagem(blocos)))
+  const fim = await rota(null, { voz: medida.segundos, escolhida: speed, blocos, duration: 45, rende: x => 49.1 / x, cache: true, pronta2912, verbatim: true })
+  assert.deepEqual(fim.pedidas, [])
+  assert.equal(fim.cache.audioDuration, medida.segundos)
+}
+const curta = { segundos: 19.9, alvoSegundos: 30, lingua: 'en', velocidade: .88, persona: 1 }
+assert.equal(vozLonga.ritmoNaMontagem2612({ ...curta, pronta2912: true }, [15, 15]), 1)
+assert.notEqual(vozLonga.ritmoNaMontagem2612(curta, [15, 15]), 1)
+assert.match(fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8'), /abrirVozDoLongo2612\(\{[^]*?verbatim, pronta2912, velocidadeDoRoteiro: parsedScript.speed/)
+console.log('41-B · cortes e montagem na mesma velocidade com a tomada ajustada em cache.')
 provar(); await provarRota()
 const r = lf(fs.readFileSync(ROTA, 'utf8'))
 assert.ok(r.includes("const emBlocos2612 = vale2612(ORDEM_DO_FIM_2612, casa2612) && composeRate.family === 'classic' && claimEhMultiBloco0912(cinematicBirthClaim?.response)"), 'quem diz que é em blocos é o registro assinado')
@@ -100,6 +131,9 @@ const MUTANTES = [
 ]
 const vivos = []
 MUTANTES.push(muda(ROTA, '!(emBlocos2612 && realAudioDuration > duration) &&', ''), muda(ROTA, 'if (ordem2612) fator2612 = maisAceleracao2612(', 'if (false) fator2612 = maisAceleracao2612('), muda(ROTA, 'await generateTTS(scaledScript, velocidadeDeAntes2612 * fator,', 'await generateTTS(scaledScript, velocidadeDoAudio0912 * fator,'), muda(ROTA, 'emBlocos2612 && realAudioDuration > duration)', 'emBlocos2612)'), muda(ROTA, '(multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode', 'multiBlocoNaMontagem0912 && !avatarMode'), muda(MOD, 'a.vozMedida <= limite + 0.05 ? null : ', ''), muda(ROTA, 'fatorUsado2612 = fator\n', '\n'), muda(ROTA, 'Math.min(velocidadeBase2612 * VOZ_MAX_2612, velocidadeDoAudio0912 * ritmo)', 'Math.min(VOZ_MAX_2612, velocidadeDoAudio0912 * ritmo)'))
-for (const [i, m] of MUTANTES.entries()) { try { provar(m); await provarRota(m); vivos.push(i) } catch (e) { if (/alvo único/.test(String(e?.message))) throw e } }
+const lote = process.argv[2] // No PC com jogo, execute os lotes pares e ímpares separadamente.
+for (const [i, m] of MUTANTES.entries()) {
+  if ((lote === 'pares' && i % 2) || (lote === 'impares' && !(i % 2))) continue
+  try { provar(m); await provarRota(m); vivos.push(i) } catch (e) { if (/alvo único/.test(String(e?.message))) throw e } }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
-console.log(`ok: ordem do fim (${REAIS.length} filmes medidos inteiros, ${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)
+console.log(`ok: ordem do fim (${REAIS.length} filmes medidos inteiros, ${lote ?? MUTANTES.length} contraprovas reprovadas)`)

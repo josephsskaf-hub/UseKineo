@@ -23,6 +23,8 @@ import { frasesInteiras2712, encurtadorNovo2612, encurtarParaCaber, encurtarSoAp
 import { letrasDaFala2512 } from '@/lib/create/vozDeVerdade2512'
 import { lerNarracao2812, planoNarracao2812 } from '@/lib/create/planoNarracao2812'
 import { imagens2912 } from '@/lib/create/imagensNarracao2912'
+import { semTempos2812 } from '@/lib/narracaoPronta2812'
+import { narracaoAtiva2912 } from '@/lib/create/ritmoNarracao2912'
 import { buildRefusalEvent } from '@/lib/stageRefusal'
 import {
   looksOpenAiQuotaDead,
@@ -370,7 +372,9 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json()
     const topicOriginal = typeof body.topic === 'string' ? body.topic.trim() : ''
-    const { pedido: topic, linhas } = separarTela2812(topicOriginal, body.como_cliente !== true && contaDaCasaExata0212(user.email))
+    const casa2912 = body.como_cliente !== true && contaDaCasaExata0212(user.email)
+    const topicOriginalSemTempos = narracaoAtiva2912(casa2912) ? semTempos2812(topicOriginal) : topicOriginal
+    const { pedido: topic, linhas } = separarTela2812(topicOriginalSemTempos, casa2912)
     const cartao2812 = (texto: string) => linhas ? { tela_do_fim_2812: linhas, roteiro_tela_2812: impressaoDoRoteiro2212(texto) } : {}
     if (!topic) {
       return await recusar(400, { error: 'topic is required' }, user.id)
@@ -413,7 +417,7 @@ export async function POST(req: NextRequest) {
       }
     }
     // OBRA 34 — só dispense o escritor e a detecção de idioma se a fala render um plano.
-    const pronta2812 = lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
+    const pronta2812 = topicOriginalSemTempos === topicOriginal && lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
     const plano2812 = pronta2812 && planoNarracao2812(pronta2812, alvoSegundos, body.engine,
       body.language_chosen ? narrationLanguage(body.language) ?? 'en' : resolveNarrationLanguage(body.language, pronta2812.fala).language,
       body.duration_options, limiteDaConta)
@@ -443,9 +447,9 @@ export async function POST(req: NextRequest) {
       const imagens = targetSeconds > 15 && narracaoPronta.plano && ['seedance', 'cinematic_ai'].includes(body.engine)
         ? await imagens2912(topic, script, targetSeconds, narracaoPronta) : null
       await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script',
-        metadata: { ...(targetSeconds === 15 ? { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200) } : { imagens }),
+        metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), ...(targetSeconds > 15 && { imagens }),
           engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: targetSeconds, words: plano2812.resposta.words, narracao_pronta: plano2812.evento } })
-      return NextResponse.json(plano2812.resposta)
+      return NextResponse.json({ ...plano2812.resposta, ...(targetSeconds > 15 && casa2912 && { casa2912 }) })
     }
     // FALA-GRATIS-ANTES-2312 — "Shorten it for me": a pessoa pediu a própria fala mais curta e vai ler antes de filmar. Não passa pelo escritor, não cobra.
     const caber2312 = palavrasPedidas(body.shorten_to_words)

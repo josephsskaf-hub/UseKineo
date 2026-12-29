@@ -1,8 +1,16 @@
 import { narrationWordCount } from '@/lib/textLanguage'
 import { CAPACIDADE_NATURAL_DA_VOZ_1112 } from '@/lib/durationFollowsScript'
 
+export type ModoNarracao = 'off' | 'internal' | 'public'
+export const NARRACAO_PRONTA_2812: ModoNarracao = 'internal'
+export function narracaoAtiva2912(casa: boolean, modo: ModoNarracao = NARRACAO_PRONTA_2812) {
+  return modo === 'public' || (modo === 'internal' && casa)
+}
+
 // Standard em inglês, sem pistas nem cartão. As amostras de 27/12 contam também os espaços.
 export function vozIngles2912(fala: string) {
+  // Os marcadores de imagem unem parágrafos com um espaço. Meça como a voz os recebe.
+  fala = fala.replace(/\s+/gu, ' ').trim()
   return Math.max(narrationWordCount(fala, 'en') / 2.85, fala.length / 17)
 }
 

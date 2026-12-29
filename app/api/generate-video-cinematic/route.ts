@@ -182,7 +182,7 @@ import { decideEstrelaRequest, estrelaPedida, estrelaSobretaxa, estrelaFingerpri
 import { assinarFotosDaEstrela, gerarStillsDaEstrela, ESTRELA_STILL_USD } from '@/lib/estrelaServer' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { mentionsContemporaryFigure } from '@/lib/hollywood/router' // KINEO-ESTRELA-DO-FILME-2026-09-29 — celebridade atual nomeada + estrela = recusa
 import { isMultiBlockDuration } from '@/lib/standardDurations'
-import { ritmo2912, vozIngles2912 } from '@/lib/create/ritmoNarracao2912'
+import { narracaoAtiva2912, ritmo2912, vozIngles2912 } from '@/lib/create/ritmoNarracao2912'
 import { checarDuracao, checarFalaDoFilmeCurto, supportedDurationsFor, mensagemDaRecusaDeDuracao, scriptTooLongForShortFilmMessage } from '@/lib/durationByEngine' // KINEO-SEEDANCE-15S-2026-09-29
 import { SEEDANCE_SHORT_SECONDS, SEEDANCE_SHORT_CLIPS, seedanceShortSpeechSeconds, seedanceShortClipSeconds, isSeedance15 } from '@/lib/durationByEngine' // [TRAVA 8.2 — "vai" do 3x6] KINEO-SEEDANCE-15S-3X6-2026-09-29
 import { rostoFixoNoFilme15 } from '@/lib/filmes/filme15RostoFixo' // KINEO-FILME15-ROSTO-2610
@@ -2452,7 +2452,7 @@ ${prompt}`) } catch { return null } })()
     const verbatim = (parsedScript.hasMarkers && parsedScript.segments.length > 0) || (userSaysVerbatim && !briefDetected)
     // Recalcular com a fala efetivamente recebida. O sinal da tela sozinho nunca autoriza a exceção.
     const pronta2912 = (body as { narracao_pronta_2912?: unknown }).narracao_pronta_2912 === true &&
-      userSaysVerbatim && verbatim && (parsedScript.hasMarkers || parsedScript.speed == null) && !faladoPedido2511 && contaDaCasaExata2511(user.email) &&
+      userSaysVerbatim && verbatim && (parsedScript.hasMarkers || parsedScript.speed == null) && !faladoPedido2511 && narracaoAtiva2912(contaDaCasaExata2511(user.email)) &&
       body.engine === 'seedance' && isMultiBlockDuration(duration) && !body.allow_shorter_duration &&
       (narrationLanguage.language === 'en'
         ? (ritmo2912(vozIngles2912(parsedScript.narration), duration)?.speed === (parsedScript.speed ?? 1) ||
@@ -9121,7 +9121,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const narracaoDoFilme2612 = () => (verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '))
     const vozDoLongo2612 = abrirVozDoLongo2612({
       ligada: corteNaFalaLongoVale2612(manualShots) && !autorMarcouTempo2612 && vozPedida2511(body) === 'narrador' && !faladoPedido2511 && !privatePair && (body as { own_voiceover?: unknown }).own_voiceover !== true,
-      verbatim, velocidadeDoRoteiro: parsedScript.speed, vertical: body.vertical, voz: vozCurta, lingua: narrationLanguage.language, qualidade: String(claimQuality), genero: generoPedido0112,
+      verbatim, pronta2912, velocidadeDoRoteiro: parsedScript.speed, vertical: body.vertical, voz: vozCurta, lingua: narrationLanguage.language, qualidade: String(claimQuality), genero: generoPedido0112,
       alvoSegundos: duration, casa: contaDaCasaExata2511(user.email), log: `gen=${generationId.slice(0, 8)} blocos`,
     })
     // KINEO-HORA-DO-DIA-2712 — a leitura da hora corre ao lado das fotos; quem espera por ela é o planejador dos blocos. Desligada, falhou ou filme de um bloco só = null, e o pedido sai como antes
