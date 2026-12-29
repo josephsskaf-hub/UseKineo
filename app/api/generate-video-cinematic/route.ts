@@ -317,6 +317,7 @@ import { REGRA_DA_PISTA_CLIMA_2511 } from '@/lib/cinematic/pistaNaoManda' // KIN
 import { detectarAberturaVaga0412, enriquecerDescritorAbertura0412, garantirSujeitoNaAbertura0412 } from '@/lib/cinematic/aberturaSujeito0412' // KINEO-ABERTURA-SUJEITO-SEGUINTE-0412
 import { PLANO_SEM_LUGAR_2511, planoSemLugarLigado, comLugarNasMetades2511 } from '@/lib/kling4QuatroPlanos' // KINEO-PLANO-SEM-LUGAR-2511
 import { PLANO_SEM_LUGAR_METADE_0412 } from '@/lib/kling4QuatroPlanos' // KINEO-PLANO-SEM-LUGAR-METADE-0412 — a parte B com chave própria
+import { OUVE_A_HISTORIA_2912 } from '@/lib/growth/fotosDaEspera2712'
 import { contaDaCasaExata as contaDaCasaExata2511 } from '@/lib/internalAccounts' // KINEO-PLANO-SEM-LUGAR-2511 — a casa EXATA
 import { anotarCena, planoParaOEvento, type CenaGravada } from '@/lib/cinematic/planoGravado' // KINEO-PISTA-COM-FALA-1211 — o plano que foi ao motor, no dispatch_result
 import { reviewRequestFidelity, briefRequiresReview, sceneDescriptionReviewMessage } from '@/lib/requestFidelity' // PEDIDO-FIEL-2610
@@ -11486,6 +11487,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // o resgate do cron nem manda). Todo outro filme: resposta intacta.
     if (contaDaCasaExata2511(user.email)) response.casa_2612 = true // KINEO-FIM-CASA-2612 — assinado: a consulta, o cron e o finalizador sabem que o filme é da casa. Filme de cliente: a mesma resposta de antes
     if (pronta2912) response.narracao_pronta_2912 = true
+    // Na retomada a aba já não conhece a escolha da gravação da pessoa.
+    if ((body as { own_voiceover?: unknown }).own_voiceover === true && (OUVE_A_HISTORIA_2912 === 'public' || (OUVE_A_HISTORIA_2912 === 'casa' && response.casa_2612))) response.own_voiceover = true
     if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada(vozCurta)
     // CORTE-NA-FALA-LONGO-2612 — os cortes foram feitos para ESTA voz, neste ritmo: ela vai assinada, como no filme de 15 s, e a montagem a acha pronta no cache. Sem isto o servidor, que não recebe o `vertical`, gravava outra
     else if (typeof vozDoLongo2612 !== 'undefined' && despachoMultiBloco0612?.ok && despachoMultiBloco0612.corteNaFala2612) Object.assign(response, vozDoLongo2612.assinada() ?? {})

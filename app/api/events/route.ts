@@ -567,6 +567,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
+    if (['story_preview_shown', 'story_preview_played', 'story_preview_finished'].includes(name)) {
+      const { seconds, duration, has_photo } = body.metadata ?? {}
+      if (!Number.isFinite(seconds) || seconds < 0 || !Number.isFinite(duration) || duration <= 0 || typeof has_photo !== 'boolean')
+        return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { seconds, duration, has_photo }
+      body.path = '/create/film'
+    }
     if (name === 'legacy_block_seen') {
       const { ehTelaAntiga, rotaAntiga } = await import('@/lib/telasAntigas2912')
       const { codigo, aparelho, novo } = body.metadata ?? {}

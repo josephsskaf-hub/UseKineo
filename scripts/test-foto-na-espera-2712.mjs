@@ -142,7 +142,7 @@ async function confere(a) {
 
   // ── A ligação na tela do filme.
   assert.match(a.tela, /const esperandoFoto = FOTOS_DA_ESPERA_2712 && fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && Boolean\(initialUserId\) && \(phase === 'generating' \|\| phase === 'fal_polling'\)/)
-  assert.match(a.tela, /if \(!esperandoFoto\) return\n[^\n]*\n\s+return vigiaDasFotos2712\(\{ geracao: \(\) => generationAttemptRef\.current, recebe: \(fotos, pedido, fora\) => setFotosDaEspera\(\(a\) => juntaFotos2712\(a, pedido, fotos, fora\)\), antes: phase === 'generating' \? undefined : 0 \}\)\n\s+\}, \[esperandoFoto\]\)/)
+  assert.match(a.tela, /if \(!esperandoFoto\) return\n[^\n]*\n\s+return vigiaDasFotos2712\(\{ historia: historia2912\.recebe, geracao: \(\) => generationAttemptRef\.current, recebe: \(fotos, pedido, fora\) => setFotosDaEspera\(\(a\) => juntaFotos2712\(a, pedido, fotos, fora\)\), antes: phase === 'generating' \? undefined : 0 \}\)\n\s+\}, \[esperandoFoto, historia2912\.recebe\]\)/)
   assert.match(a.tela, /const novas = \[\.\.\.\(sceneAnchorsRef\.current \?\? \[\]\), \.\.\.fotosDaEspera\.vistas\.map\(\(f\) => f\.url\)\]\.filter\(/, 'as fotos passam pela mesma conferência das capas')
   assert.match(a.tela, /\}, \[phase, falRequestIds, capasVersao, fotosDaEspera\]\)/)
   // Foto de outro pedido, ou de cena que caiu na montagem, não volta para a sala.
@@ -166,7 +166,7 @@ const estraga = [
   ['a foto descartada fica na tela', troca('regra', '!fora.has(f.url) && ', '')],
   ['a primeira não volta quando a refeita cai', troca('regra', '|| refeitaCaiu.has(cena)', '')],
   ['a tela não tira a que saiu', troca('regra', 'deste.filter((v) => !fora.includes(v.url))', '[...deste]')],
-  ['o aviso de saída não chega', troca('regra', '(lista.length || fora.length)', 'lista.length')],
+  ['o aviso de saída não chega', troca('regra', '(lista.length || fora.length)', '(lista.length)')],
   ['a rota esconde as que saíram', troca('rota', 'diz(lidas.fotos, 200, lidas.fora)', 'diz(lidas.fotos)')],
   ['a foto do rosto errado na tela', troca('regra', 'seraRefeita: m.refaz_com_ficha === true', 'seraRefeita: false')],
   ['o criador não marca a foto que será refeita', troca('criador', ', refaz_com_ficha: refazComFicha2712(idx) }', ' }')],

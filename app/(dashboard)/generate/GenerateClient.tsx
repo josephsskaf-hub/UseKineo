@@ -382,6 +382,7 @@ import useReadyBeacon from '@/components/video/useReadyBeacon'
 import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/components/video/FilmReadyNotice1112'
 import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
+import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
 import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import FirstFilmWaitOffer, { firstFilmWaitOfferVisible } from '@/components/premiere/FirstFilmWaitOffer'
@@ -5653,6 +5654,9 @@ export default function GenerateClient({
   // O hook pisca o título da aba SÓ quando a página está em segundo plano.
   // Ver o cabeçalho de useReadyBeacon para o porquê de não ter som e de não
   // pedir permissão de notificação.
+  const historia2912 = useHistoria2912(generationAttemptRef.current, phase === 'done',
+    fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && !myVoiceUrl && !useClonedVoice && !!initialUserId && initialUserId === currentUserIdRef.current, geracaoInicioRef.current)
+  const escutandoNoPronto = historia2912.aguarda
   const filmReadyPermission = useFilmReadyPermission()
   const filmReadyReveal = useFilmReadyReveal({
     actor: initialUserId,
@@ -5661,7 +5665,7 @@ export default function GenerateClient({
     attempt: generationAttemptRef.current,
     active: phase !== 'failed',
   })
-  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: true, surface: 'film', badgeFavicon: true })
+  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true })
 
   // sprint-v1v4 #6 — KINEO-SAIDA-DA-ESPERA-2026-08-31. O irmao do hook acima:
   // `useReadyBeacon` cuida de quem VOLTA; este registra quem SAI. Medido hoje:
@@ -13313,7 +13317,7 @@ export default function GenerateClient({
       el.removeEventListener('loadeddata', onLoaded)
       el.removeEventListener('playing', onLoaded)
     }
-  }, [phase, finalVideoUrl, playerFailed])
+  }, [phase, finalVideoUrl, playerFailed, escutandoNoPronto])
 
   // Push #097 — self-healing recovery. Once the initial retry budget is spent
   // and playerFailed flips true, DON'T strand the user behind a manual reload
@@ -15332,8 +15336,18 @@ export default function GenerateClient({
   useEffect(() => {
     if (!esperandoFoto) return
     // Quem volta a um filme já em andamento pergunta na hora: as fotos dele já existem.
-    return vigiaDasFotos2712({ geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
-  }, [esperandoFoto]) // eslint-disable-line react-hooks/exhaustive-deps
+    return vigiaDasFotos2712({ historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
+  }, [esperandoFoto, historia2912.recebe]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Na recarga durante a montagem, o vigia de cenas já encerrou. Recupera
+  // uma vez o mesmo pedido, sem persistir voz, texto ou posição de reprodução.
+  useEffect(() => {
+    if (!historia2912.recebe || !resumedRenderRef.current || phase !== 'composing') return
+    return vigiaDasFotos2712({
+      geracao: () => generationAttemptRef.current, antes: 0, umaVez: true,
+      historia: historia2912.recebe,
+      recebe: (fotos, pedido, fora) => setFotosDaEspera(a => juntaFotos2712(a, pedido, fotos, fora)),
+    })
+  }, [phase, historia2912.recebe])
   // Foto de outro pedido ou de cena que caiu na montagem não volta para a sala.
   const fotosNaSala = fotosDaEspera.pedido !== null && fotosDaEspera.pedido === generationAttemptRef.current && (esperandoFoto || clipUrls.length === falRequestIds.length) ? fotosNitidas2712(fotosDaEspera.vistas, capasConferidas) : []
 
@@ -15588,16 +15602,16 @@ export default function GenerateClient({
   // O fluxo em tela cheia: a mesma tela, com a régua e o palco novos.
   const capaDaEspera = premiereItems.find((i) => i.posterLimpo && i.posterUrl)?.posterUrl ?? fotosNaSala[0]?.url ?? null // FOTO-NA-ESPERA-2712
   const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
-  const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
+  const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl && !escutandoNoPronto ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
 
   return naLingua(
     // KINEO-CONTENT-REDESIGN-2026-07-10 (Joseph) — the "miolo": wider canvas
     // (max-w-5xl) + more vertical air, landing-neutral card surfaces (#131316)
     // and ONE accent color — every legacy green/navy token was swapped for the
     // brand blue so the page reads like the homepage.
-    <main data-um-quadro={umQuadro ? '' : undefined} data-fluxo-a-filme={telaDoFluxo} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
+    <main data-um-quadro={umQuadro ? '' : undefined} data-fluxo-a-filme={telaDoFluxo} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl && !escutandoNoPronto ? 'done-workspace' : showRender && (phase !== 'done' || escutandoNoPronto) && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
       {telaDoFluxo && <TopoDoFilme quadro={telaDoFluxo === 'ready' ? premiereItems.find((i) => i.posterUrl)?.posterUrl : null} passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
-      {filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
+      {!escutandoNoPronto && !historia2912.escolheu && filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} title={analysis?.title} onClose={filmReadyReveal.close}
         next={episode2Seed && !showFilmNextSteps ? <FilmDirections episodios={episodiosDoPronto} videoId={publicVideoId} title={episode2Seed}
           source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
@@ -17710,7 +17724,7 @@ export default function GenerateClient({
             </div>
           )}
 
-          {(phase === 'generating' || phase === 'fal_polling' || phase === 'avatar_polling' || phase === 'clips_ready' || phase === 'composing') && (
+          {(phase === 'generating' || phase === 'fal_polling' || phase === 'avatar_polling' || phase === 'clips_ready' || phase === 'composing' || escutandoNoPronto) && (
             <>
             <section
               className="gv-card render-workspace-primary rounded-2xl mb-6"
@@ -17724,16 +17738,21 @@ export default function GenerateClient({
                 <a className="inline-flex px-4 py-3 font-bold underline" href="/library"><UiLabel>Library</UiLabel></a>
               </div> : embrulharEspera(<PremiereStage
                 surface="film"
+                pronto={escutandoNoPronto}
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
                 wait={pendingFilm ? renderWaitTimeOnly(renderWaitStageFootnoteForDuration(filmagemLenta ? null : duration, 'Usually ready in 5–10 minutes.')) : null}
                 canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
-                status={fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
+                status={escutandoNoPronto ? 'Your film is ready' : fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
+                historia={historia2912.painel(fotosNaSala, premiereItems, () => {
+                  watchFilmRef.current?.()
+                  videoRef.current?.focus({ preventScroll: true })
+                })}
                 items={premiereItems}
                 fotos={fotosNaSala} /* FOTO-NA-ESPERA-2712 */
-                now={pendingFilm ?? premiereNow}
+                now={escutandoNoPronto ? null : pendingFilm ?? premiereNow}
                 progress={displayProgress}
                 afterTitle={!umQuadro && firstFilmWaitOfferVisible({ /* KINEO-UM-QUADRO-3011 [CEO 30/11] — na espera do 1º filme a prévia é o centro: a oferta vem no pronto (clímax), não aqui */
                   mode,
@@ -18015,7 +18034,7 @@ export default function GenerateClient({
             </section>
           )}
 
-          {phase === 'done' && finalVideoUrl && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && (
             <section
               className="gv-card done-result rounded-2xl px-5 sm:px-8 py-8 sm:py-10 mb-6 flex flex-col items-center"
               data-post-film-plans={postFilmPlans ? '' : undefined}
@@ -20250,7 +20269,7 @@ export default function GenerateClient({
               diz "faça outro", a faixa diz "o episódio 3 chama-se assim". Ver o
               cabeçalho de SeasonStrip para o número (season_written 11 /
               season_shown 0) e para as razões do POST. Falha calada. */}
-          {phase === 'done' && finalVideoUrl && telaDoFluxo !== 'ready' && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && telaDoFluxo !== 'ready' && (
             <SeasonStrip
               videoId={publicVideoId}
               onEvent={(name, meta) => { try { void trackEvent(name, { ...(meta ?? {}), placement: 'done_screen' }) } catch { /* ignore */ } }}
@@ -20264,7 +20283,7 @@ export default function GenerateClient({
             />
           )}
 
-          {phase === 'done' && finalVideoUrl && analysis && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && analysis && (
             <div ref={nextShortsAnchorRef}>
             <NextShortsSection
               onLoaded={(n) => setNextIdeasCount(n)}
@@ -20296,7 +20315,7 @@ export default function GenerateClient({
           {/* Push #311 — Performance tracking nudge. After the video is done,
               prompt the user to come back and track how it performed on YouTube.
               Simple clipboard copy of a reminder — no backend needed yet. */}
-          {phase === 'done' && finalVideoUrl && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && (
             <div
               className="gv-card rounded-2xl p-4 mb-6"
               style={{

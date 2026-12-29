@@ -8,9 +8,11 @@ import { renderWaitTimeOnly } from '@/lib/renderWaitCopy'
 import { mostraAsFotos2712, type FotoDaEspera } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 
 /** Filming: a etapa real em letras grandes e as cenas entrando no baralho. A capa conferida aparece nítida; o resto espera a conferência. */
-export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, proteger, aviso, depoisDoTitulo, perguntas, children, rodape, tempo, podeSair, rotulo, fotos = [] }: {
+export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, proteger, aviso, depoisDoTitulo, perguntas, children, rodape, tempo, podeSair, rotulo, historia, pronto, fotos = [] }: {
   /** As fotos do próprio filme que já passaram na conferência: aparecem antes de o pedido voltar. */
   fotos?: readonly FotoDaEspera[]
+  historia?: ReactNode
+  pronto?: boolean
   frase: string; titulo: string; agora?: string | null; itens: readonly PremiereItem[]; prontas: number; limpa: (i: PremiereItem) => boolean; proteger: boolean
   aviso: ReactNode; depoisDoTitulo?: ReactNode; perguntas?: ReactNode; children?: ReactNode; rodape?: string; rotulo: string
   /** Quanto o filme costuma demorar. Vale desde o primeiro segundo, antes mesmo de o pedido ser aceito. */
@@ -41,9 +43,10 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
     cartas.splice(0, cartas.length, ...fotos.map(f => { const nome = f.cena ? t(`Scene ${f.cena}`) : t('Your character'); return { id: `foto-${f.cena}`, imagem: f.url, video: undefined, borrada: false, texto: undefined, selo: nome, nome } }))
   // Retomado já na montagem, o filme não traz cenas soltas: fica uma carta com o nome dele.
   if (!cartas.length) cartas.push({ id: 'filme', imagem: undefined, video: undefined, borrada: false, texto: titulo, selo: undefined })
-  return <section className="fa-espera" aria-label={t(rotulo)} data-premiere-layout="fluxo" data-premiere-desfocado={proteger ? '' : undefined}>
+  return <section className="fa-espera" aria-label={t(pronto ? 'Your film is ready' : rotulo)} data-premiere-layout="fluxo" data-premiere-desfocado={proteger ? '' : undefined}>
     <div className="fa-coluna">
       <h1 className="fa-titulo" data-premiere-status="" data-tam={tamanhoDoTexto(frase)} aria-live="polite">{comNumeros(t, frase)}</h1>
+      {!pronto && <>
       {total > 1 && <ol className="fa-fio" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} data-premiere-pct={pct} aria-label={t('Scenes')}>{itens.map(i => <li key={i.key} data-estado={i.status} />)}</ol>}
       {(prazo || nota) && <div className="fa-prazo" data-prazo="">
         {prazo && <strong>{comNumeros(t, prazo)}</strong>}
@@ -59,8 +62,9 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
       {!podeSair && <div className="fa-acoes">{aviso}</div>}
       {children}
       {perguntas}
+      </>}
       <LugarDoAviso />
     </div>
-    <Cartas rotulo={t('Scene')} cartas={cartas} filmando={!total || prontas < total} />
+    {historia ?? <Cartas rotulo={t('Scene')} cartas={cartas} filmando={!total || prontas < total} />}
   </section>
 }

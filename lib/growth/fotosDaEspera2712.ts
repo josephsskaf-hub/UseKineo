@@ -7,6 +7,13 @@ export const ENTRE_PERGUNTAS_MS = 4_000
 export const LIMITE_DAS_PERGUNTAS_MS = 180_000
 const MAXIMO = 4
 
+export const OUVE_A_HISTORIA_2912 = 'casa' as 'off' | 'casa' | 'public'
+export type Historia2912 = {
+  geracao: string; inicio: number; url: string; duracao: number
+  palavras: { word: string; start: number; end: number }[]
+  cenas: number[] // segundo de entrada de cada cena, começando na 1
+}
+
 /** `cena` 0 é o retrato do personagem, pronto antes das cenas (SO-A-FOTO-QUE-VAI-2712): entra na frente, e sai como as outras se o filme não for mostrar aquele rosto. */
 export type FotoDaEspera = { cena: number; url: string }
 
@@ -63,19 +70,27 @@ export function mostraAsFotos2712(fotos: number, itens: readonly { capaNitida: b
 }
 
 /** Pergunta de tempos em tempos pelas fotos do pedido em andamento, até alguém parar ou o tempo acabar. Devolve como parar. Nunca lança. */
-export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
+export function vigiaDasFotos2712(o: { geracao: () => string | null; recebe: (fotos: FotoDaEspera[], pedido: string, fora: string[]) => void; historia?: (h: Historia2912) => void; umaVez?: boolean; antes?: number; busca?: typeof fetch; escondida?: () => boolean }): () => void {
   const parar = new AbortController(), comeco = Date.now()
+  let recebida: string | undefined
   let relogio: ReturnType<typeof setTimeout>
   const pergunta = async () => {
     // Aba escondida não tem quem veja: a pergunta espera a pessoa voltar.
     const g = (o.escondida ?? (() => typeof document !== 'undefined' && document.hidden))() ? null : o.geracao()
+    const ouvir = OUVE_A_HISTORIA_2912 !== 'off' && o.historia && recebida !== g
     try {
-      const r = g ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal }) : null
-      const j = r?.ok ? await r.json() as { fotos?: unknown; fora?: unknown } : {}
+      const r = g ? await (o.busca ?? fetch)(`/api/film-preview/first?g=${encodeURIComponent(g)}`, { cache: 'no-store', signal: parar.signal, ...(ouvir ? { headers: { 'X-Story-Preview': '1' } } : {}) }) : null
+      const j = r?.ok ? await r.json() as { fotos?: unknown; fora?: unknown; historia?: Historia2912 } : {}
       const lista = listaDeFotos2712(j.fotos), fora = Array.isArray(j.fora) ? j.fora.filter(endereco) : []
-      if (g && !parar.signal.aborted && (lista.length || fora.length) && g === o.geracao()) o.recebe(lista, g, fora)
+      if (g && !parar.signal.aborted && g === o.geracao()) {
+        if (lista.length || fora.length) o.recebe(lista, g, fora)
+        if (ouvir && j.historia?.geracao === g) {
+          recebida = g
+          o.historia?.(j.historia)
+        }
+      }
     } catch { /* sem foto, a sala segue como estava */ }
-    if (!parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
+    if (!o.umaVez && !parar.signal.aborted && Date.now() - comeco < LIMITE_DAS_PERGUNTAS_MS) relogio = setTimeout(pergunta, ENTRE_PERGUNTAS_MS)
   }
   relogio = setTimeout(pergunta, o.antes ?? ANTES_DE_PERGUNTAR_MS)
   return () => { parar.abort(); clearTimeout(relogio) }
