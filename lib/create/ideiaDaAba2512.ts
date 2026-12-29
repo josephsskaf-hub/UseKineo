@@ -40,6 +40,13 @@ export function ideiaDaAba(dono: string | null, base = '', retomada?: string): I
   } catch { return null }
 }
 
+/** A pessoa escreveu outra coisa nesta aba depois daquele instante? A ideia mais nova vence o rascunho guardado antes de pagar. */
+export function ideiaMaisNova2912(dono: string | null, textos: string[], desde: unknown): boolean {
+  const v = ideiaDaAba(dono)
+  if (!v || typeof desde !== 'number' || textos.some(t => t.trim() === v.texto.trim())) return false
+  try { return JSON.parse(sessionStorage.getItem(CHAVE) ?? 'null')?.em > desde } catch { return false }
+}
+
 /** O filme foi aceito: a próxima caixa abre limpa. */
 export function esquecerIdeiaDaAba(): void {
   try { sessionStorage.removeItem(CHAVE) } catch { /* sem armazenamento, nada foi guardado */ }

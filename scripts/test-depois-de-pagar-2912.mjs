@@ -463,6 +463,26 @@ async function suite() {
     quiet(e)
     await e.aba.desmontar()
   }
+  // Uma escolha que já não vale sai sozinha: duração, formato e língua da pessoa ficam, e o preço não sobe calado.
+  for (const [opts, fica] of [
+    [{ duration: 30, engine: 'seedance' }, [30, '16:9', 'pt']], [{ voiceMode: 'characters', duration: 15, language: 'pt' }, [15, '16:9', 'pt']],
+    [{ duration: 15 }, [15, '16:9', 'pt']], [{ duration: 77 }, [60, '16:9', 'pt']], [{ duration: 15, language: 'xx' }, [15, '16:9', 'auto']],
+  ]) {
+    const t = await generator(href, [draft(opts)]), r = load('lib/create/libraryFilmDraft').takeLibraryFilmDraft('u1', t.idas[0].split('=')[1])
+    assert.deepEqual([r.duration, r.aspect, r.language], fica, JSON.stringify(opts))
+    assert.equal(r.text, idea)
+    await t.aba.desmontar()
+  }
+  // A ideia escrita depois do rascunho vence; o mesmo texto, uma ideia mais velha ou de outra conta não mudam nada.
+  for (const [aba, texto] of [[tabIdea(edited, { tela: 'home' }), edited], [tabIdea(idea), idea], [tabIdea(edited, { em: Date.now() - 20 * 60_000 }), idea], [tabIdea(edited, { dono: 'other' }), idea]]) {
+    const t = await generator(href, [draft({ at: Date.now() - 10 * 60_000 }), aba])
+    assert.match(t.idas[0], texto === edited ? /checkout_empty$/ : /checkout_return=/)
+    quiet(t)
+    const e = await editor(t.idas[0], session(t))
+    assert.equal(box(e).value, texto)
+    quiet(e)
+    await e.aba.desmontar(); await t.aba.desmontar()
+  }
   const region = load('lib/growth/regiaoFilme199').REGIAO_FILME_199_SUCCESS_PATH
   for (const voiceMode of [undefined, 'characters']) {
     const t = await generator(region, [draft({ duration: 15, language: undefined, aspect: undefined, voiceMode, scriptMode: undefined })])

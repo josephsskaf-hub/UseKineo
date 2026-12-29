@@ -523,7 +523,7 @@ import { useTrocaDoLinkDoBucket } from '@/lib/useTrocaDoLink' // [TRAVA 8.2 — 
 import FirstFilmRedoHint from '@/components/video/FirstFilmRedoHint' // KINEO-REFAZER-GRATIS-2810 — "Something off? Redo any scene for free on your first film." acima do player (só no primeiro filme)
 import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — ?kids_cartoon=<personagem> do template /kids-cartoon viaja ao filme (o servidor decide)
 import { contaPagaNaTela } from '@/lib/growth/contaPagaNaTela' // KINEO-DURACAO-COLADA-SALDO-0411 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — "esta conta paga?" não depende de /api/me/plan ter chegado
-import { esquecerIdeiaDaAba } from '@/lib/create/ideiaDaAba2512' // IDEIA-DA-ABA-2512
+import { esquecerIdeiaDaAba, ideiaMaisNova2912 } from '@/lib/create/ideiaDaAba2512' // IDEIA-DA-ABA-2512
 import { jaParou, pedidoParou, esquecerPedidoDaCaixa, rascunhoDoPedido } from '@/lib/create/saidaDaParede2712'
 import { avisoDaParada, guardarParada, motivosDeEdicao } from '@/lib/create/paradaNoEditor2812'
 import { validEditorFilmDraft, type GuestFilmDraft } from '@/lib/create/publicEditor'
@@ -15880,10 +15880,15 @@ export default function GenerateClient({
       verbatim: modo ? modo === 'verbatim' : !!anterior?.verbatim, dialogue: dialogo ? anterior?.dialogue ?? base : null,
       ...(d.hd1080 ? { hd1080: true } : {}), ...(d.language || anterior?.linguaEscolhida ? { linguaEscolhida: true } : {}),
     }
-    // O limite de envio só vale ao gerar. Uma escolha antiga incompatível não pode apagar o texto.
-    const ajustes = validEditorFilmDraft({ ...pedido, text: '' }) ? pedido : {
-      text: pedido.text, engine: 'seedance', duration: 60, aspect: '9:16', language: 'auto', verbatim: pedido.verbatim, dialogue: null,
-    }
+    // Escreveu outra ideia depois de guardar este rascunho (na home, por exemplo): vale a mais nova, que a caixa já sabe trazer.
+    let guardadoEm: unknown
+    try { guardadoEm = JSON.parse(d.raw ?? 'null')?.at } catch { /* sem hora, vale o rascunho */ }
+    if (ideiaMaisNova2912(initialUserId, [pedido.text, d.prompt], guardadoEm)) return irParaACaixa(vazio)
+    // O limite de envio só vale ao gerar. Uma escolha antiga que já não vale sai sozinha: o texto e as outras escolhas ficam.
+    const vale = (r: GuestFilmDraft) => validEditorFilmDraft({ ...r, text: '' })
+    const comuns: Partial<GuestFilmDraft>[] = [{ dialogue: null }, { engine: 'seedance' }, { language: 'auto' }, { aspect: '9:16' }, { duration: 60 }]
+    let ajustes = pedido
+    for (const comum of comuns) if (!vale(ajustes)) ajustes = vale({ ...pedido, ...comum }) ? { ...pedido, ...comum } : { ...ajustes, ...comum }
     const id = crypto.randomUUID()
     if (!leaveFilmForLibrary(initialUserId, { ...ajustes, retomadaPaga: true, origem: parent ? { episodioDe: parent } : pedido.origem }, id)) return irParaACaixa(vazio)
     try {
