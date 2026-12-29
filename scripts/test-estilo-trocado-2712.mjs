@@ -1,4 +1,5 @@
 // ESTILO-TROCADO-2712 — (a) "animated subtitles" é da legenda, não do filme; (b) a tela acende o estilo que o servidor vai dar, pela mesma função dele, e só o toque vai no pedido. Textos escritos por nós.
+import { pedidoLocal, comSessaoDoEditor } from './test-support/pedido-local-2912.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
@@ -102,9 +103,9 @@ function iguais(source) {
 }
 function tela(fontes = {}) {
   for (const caixaNova of [true, false]) {
-    const abre = (ideia, entry) => { const t = aba(fontes); t.mount(React.createElement(t.m('components/create/StudioNaMoldura').default, { filmes: [], campanha: 'studio_simple', motor: 'seedance', ideiaInicial: ideia, showFilmStyle: true, caixaNova, ...(entry ? { entry } : {}) })); return t }
+    const abre = (ideia, entry) => { const t = comSessaoDoEditor(aba(fontes)); t.mount(React.createElement(t.m('components/create/StudioNaMoldura').default, { filmes: [], campanha: 'studio_simple', motor: 'seedance', ideiaInicial: ideia, showFilmStyle: true, caixaNova, ...(entry ? { entry } : {}) })); return t }
     const botao = (n) => (p, tag) => tag === 'button' && p.children === n, acesos = (t) => NOMES.filter((n) => t.all(botao(n)).some((b) => b.props['aria-pressed'] === true))
-    const envia = (t) => { const n = t.log.pushes.length; t.click((p, tag) => tag === 'button' && /^studio-(simple|moldura)-generate$/.test(p['data-testid'] ?? ''), 'Generate'); assert.equal(t.log.pushes.length, n + 1); return new URL(t.log.pushes[n], 'https://example.invalid').searchParams.get('look') }
+    const envia = (t) => { const n = t.log.pushes.length; t.click((p, tag) => tag === 'button' && /^studio-(simple|moldura)-generate$/.test(p['data-testid'] ?? ''), 'Generate'); assert.equal(t.log.pushes.length, n + 1); return pedidoLocal(t, n).query.get('look') }
     const evento = (t) => JSON.parse(JSON.stringify(t.log.events.filter(([n]) => n === 'studio_film_style_submitted').map(([, p]) => p)))[0]
     for (const [texto, aceso] of [['', 'Realistic'], ['A baker finds a note at dawn', 'Realistic'], ['A real chef cooks, with animated subtitles', 'Realistic'], ['Black and white story of a lonely sailor', 'Realistic'], ['A 3D cartoon about a fox', 'Cartoon'], ['Dibujos animados de un zorro con subtítulos animados', 'Cartoon'], [MISTURA[0], 'Cartoon'], ['An anime samurai in the rain', 'Anime']]) {
       const t = abre(texto); assert.deepEqual(NOMES.map((n) => t.all(botao(n)).length), [1, 1, 1], 'as três opções aparecem'); assert.deepEqual(acesos(t), [aceso], 'aceso sem toque: ' + texto)

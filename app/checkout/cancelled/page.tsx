@@ -105,9 +105,11 @@ function CheckoutCancelledContent() {
 // Dodo uses the current account plan, independently of Stripe recovery.
 async function subscriptionOnAccount(signal: AbortSignal) {
   const response = await fetch('/api/me/plan', { cache: 'no-store', signal })
-  if (!response.ok) return false
-  const { plan, isPro } = await response.json()
-  return isPro === true || ['starter', 'basic', 'creator', 'pro', 'studio', 'business', 'autopilot', 'autopilot_pilot'].includes(plan)
+  if (!response.ok) return 'unknown' as const
+  const { plan, isPro, planReadFailed } = await response.json()
+  if (planReadFailed || (!plan && isPro !== true)) return 'unknown' as const
+  if (isPro === true || ['starter', 'basic', 'creator', 'pro', 'studio', 'business', 'autopilot', 'autopilot_pilot'].includes(plan)) return true
+  return plan === 'free' ? false : 'unknown' as const
 }
 
 function useReturnVisit() {
@@ -127,18 +129,18 @@ function DodoReturn() {
   const tier = query.get('tier'), currency = query.get('currency')
   const plan = tier === 'starter' || tier === 'basic' || tier === 'pro' ? tier : null
   const visit = useReturnVisit()
-  const [subscribed, setSubscribed] = useState<boolean | null>(null)
+  const [subscribed, setSubscribed] = useState<boolean | 'unknown' | null>(null)
   useEffect(() => {
     const controller = new AbortController()
     setSubscribed(null)
-    const timer = window.setTimeout(() => { controller.abort(); setSubscribed(false) }, RESUME_TIMEOUT_MS)
-    void subscriptionOnAccount(controller.signal).catch(() => false).then(value => {
+    const timer = window.setTimeout(() => { controller.abort(); setSubscribed('unknown') }, RESUME_TIMEOUT_MS)
+    void subscriptionOnAccount(controller.signal).catch(() => 'unknown' as const).then(value => {
       window.clearTimeout(timer)
       if (!controller.signal.aborted) setSubscribed(value)
     })
     return () => { controller.abort(); window.clearTimeout(timer) }
   }, [visit])
-  if (subscribed) return <AccountReturn verify={false} />
+  if (subscribed) return <AccountReturn verify={subscribed === 'unknown'} />
   const retry = subscribed === false && plan && !query.has('pack') && query.get('billing') === 'monthly' && (currency === 'usd' || currency === 'inr')
     ? `/api/dodo/checkout?${currency === 'inr' ? 'price=india&' : ''}tier=${plan}`
     : null

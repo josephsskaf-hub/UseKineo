@@ -33,9 +33,12 @@ for (const alvo of [79, 84, 88]) {
   checa(`${alvo} s: o aviso nunca aconselha 90 s (só pode aparecer como tempo de leitura)`, !/\b90\b/.test(t.texto(t.um(p => p['data-roteiro-longo'] !== undefined, 'aviso')).replace(/about \d+ s to read aloud/, '')))
   checa(`${alvo} s: o botão mostra os créditos do código`, t.texto(t.um(seguir, 'seguir')).includes(`${custo} credits`))
   await t.clicar(seguir, 'seguir')
-  const u = new URL(t.log.pushes[0] ?? '/nada', 'https://x.test'), parte1 = u.searchParams.get('prompt') ?? ''
+  const u = new URL(t.log.pushes[0] ?? '/nada', 'https://x.test'), id = u.searchParams.get('pedido')
+  const { readFilmRequest } = t.m('lib/create/pedidoNaAba2912')
+  const pedido = readFilmRequest('conta-de-teste', id), parte1 = pedido?.query.get('prompt') ?? ''
+  checa(alvo + ' s: referência privada da conta, sem texto na URL', !!id && !u.searchParams.has('prompt') && !decodeURIComponent(u.search).includes('keeper') && !readFilmRequest('outra', id))
   checa(`${alvo} s: UM clique e o filme segue, uma vez`, t.log.pushes.length === 1 && u.pathname === '/studio/create' && u.searchParams.get('autoanalyze') === '1' && u.searchParams.get('studio') === '1')
-  checa(`${alvo} s: 60 s, palavra por palavra`, u.searchParams.get('duration') === '60' && u.searchParams.get('script_mode') === 'verbatim')
+  checa(`${alvo} s: 60 s, palavra por palavra`, pedido?.query.get('duration') === '60' && pedido.query.get('script_mode') === 'verbatim' && pedido.draft.duration === 60 && pedido.draft.verbatim && pedido.draft.text === parte1)
   checa(`${alvo} s: o começo do texto da pessoa, até um fim de frase`, parte1.length > 200 && texto.startsWith(parte1) && parte1.endsWith('.'))
   checa(`${alvo} s: a parte 1 passa na recusa do servidor; o texto inteiro não passaria`, DFS.recusaPorFalaMaior1112({ speechSeconds: fala(parte1), requestedSeconds: 60, duracoes: [15, 30, 35, 45, 60, 90] }) === null && DFS.recusaPorFalaMaior1112({ speechSeconds: fala(texto), requestedSeconds: 60, duracoes: [15, 30, 35, 45, 60, 90] }) !== null)
   checa(`${alvo} s: o disparo automático recebe o mesmo texto`, JSON.parse(t.log.sessao.get('kineo:studio:go:v1') ?? '{}').prompt === parte1)

@@ -16702,7 +16702,6 @@ export default function GenerateClient({
                   return
                 }
                 if (voltarComRascunho(ideiaDoPlanoRef.current ?? prompt)) return
-                if (voltarComRascunho(ideiaDoPlanoRef.current ?? prompt)) return
                 setPhase('idle'); setPrompt(ideiaDoPlanoRef.current ?? ''); structuredScriptRef.current = null; setFilmPlanEdit(null); setCenaAberta(null); planoVistoRef.current = false
               }}
               className="ff-secundario rounded-xl px-4 py-3 font-bold text-sm"

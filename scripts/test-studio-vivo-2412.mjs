@@ -1,5 +1,6 @@
 // STUDIO-VIVO-2412 — /create/film em uma tela só. Monta a tela REAL (StudioNaMoldura → StudioSimples → FilmeNoFluxo), sem navegador e sem rede,
 // compara com a tela de duas etapas (chave em 'off') e quebra cada regra de propósito.
+import { pedidoLocal } from './test-support/pedido-local-2912.mjs'
 import React from 'react'
 import { readFileSync } from 'node:fs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
@@ -29,7 +30,7 @@ async function rodar(fontes = {}, so = null) {
     await t.assentar()
     return t
   }
-  const sai = t => new URL(t.log.pushes[0] ?? '/nada', 'https://x.test'), botao = t => t.texto(t.um(gerarBotao, 'Generate'))
+  const sai = t => pedidoLocal(t).query, botao = t => t.texto(t.um(gerarBotao, 'Generate'))
   const cartas = t => t.achar(classe('fa-carta')), imagens = t => cartas(t).map(c => dentro(c, img)[0]?.props.src ?? '')
   const origens = t => t.log.events.filter(([n]) => n === t.m('components/create/CaixaNovaDoFilme').ATIVACAO_EVENTO_ORIGEM)
 
@@ -44,7 +45,7 @@ async function rodar(fontes = {}, so = null) {
     await t.escrever(ideia, TEXTO, 'ideia')
     checa('as frases da pessoa viram as legendas, com quem fala', FRASES.every((f, i) => t.texto(cartas(t)[i]) === 'Narrator' + f) && t.texto(cartas(t)[3]) === '')
     await t.clicar(gerarBotao, 'Generate')
-    checa('um clique gera, uma vez, com o texto inteiro', t.log.pushes.length === 1 && sai(t).pathname === '/studio/create' && sai(t).searchParams.get('prompt') === TEXTO)
+    checa('um clique gera, uma vez, com o texto inteiro', t.log.pushes.length === 1 && pedidoLocal(t).url.pathname === '/studio/create' && sai(t).get('prompt') === TEXTO)
     checa('a origem do texto sai uma vez por pedido', origens(t).length === 1 && origens(t)[0][1].origin === 'digitado')
   }
   if (caso('dois')) {
@@ -54,7 +55,7 @@ async function rodar(fontes = {}, so = null) {
     await t.assentar(); await t.clicar(gerarBotao, 'Generate')
     checa('cliques e teclas seguidos fazem um pedido só', t.log.pushes.length === 1 && t.log.events.filter(([n]) => n === 'studio_simple_generate_clicked').length === 1)
     await t.escrever(ideia, TEXTO + ' The end.', 'ideia'); await t.clicar(gerarBotao, 'Generate')
-    checa('texto novo é outro pedido', t.log.pushes.length === 2)
+    checa('texto novo é outro pedido', t.log.pushes.length === 2 && pedidoLocal(t, 1).id !== pedidoLocal(t).id && pedidoLocal(t, 1).query.get('prompt') === TEXTO + ' The end.' && sai(t).get('prompt') === TEXTO)
     const v = await montar({ ideia: TEXTO }, { visitante: true, conta: () => null })
     await v.clicar(gerarBotao, 'Generate'); await v.clicar(gerarBotao, 'Generate')
     checa('visitante: dois cliques, um cadastro', v.log.pushes.length === 1)
@@ -64,7 +65,7 @@ async function rodar(fontes = {}, so = null) {
     const t = await montar({}, { campo })
     checa('texto digitado antes de a página acordar fica na caixa', t.um(ideia, 'ideia').props.value === TEXTO && campo.value === TEXTO)
     t.um(ideia, 'ideia').props.onKeyDown({ key: 'Enter', ctrlKey: true, preventDefault() {} }); await t.assentar()
-    checa('e gera pelo teclado', t.log.pushes.length === 1 && sai(t).searchParams.get('prompt') === TEXTO)
+    checa('e gera pelo teclado', t.log.pushes.length === 1 && sai(t).get('prompt') === TEXTO)
     const vazio = await montar({}); vazio.um(ideia, 'ideia').props.onKeyDown({ key: 'Enter', ctrlKey: true, preventDefault() {} }); await vazio.assentar()
     checa('teclado com a caixa vazia diz o que falta', vazio.log.pushes.length === 0 && vazio.achar(classe('fa-falta')).length === 1)
   }
@@ -89,15 +90,15 @@ async function rodar(fontes = {}, so = null) {
     checa('Cartoon troca o estilo e mantém o texto', tipo('animated3d').props['aria-pressed'] === true && t.um(ideia, 'ideia').props.value === TEXTO && t.log.pushes.length === 0)
     checa('desenho mostra desenho', imagens(t).length === 4 && imagens(t).every(i => desenhos.some(n => i.includes('/' + n + '-'))) && antes.every(i => !desenhos.some(n => i.includes('/' + n + '-'))))
     await t.clicar(gerarBotao, 'Generate')
-    checa('o pedido leva o estilo escolhido', sai(t).searchParams.get('look') === 'animated3d' && sai(t).searchParams.get('prompt') === TEXTO)
+    checa('o pedido leva o estilo escolhido', t.log.pushes.length === 1 && sai(t).get('look') === 'animated3d' && sai(t).get('prompt') === TEXTO)
     // ESTILO-MOSTRADO-2712 — aceso é o estilo que o filme vai ter; só o toque vai no pedido, inclusive no cartão que já estava aceso
     const acesos = t => t.achar(com('data-sv-tipo')).filter(b => b.props['aria-pressed']).map(b => b.props['data-sv-tipo']).join()
     const f = await montar({ ideia: TEXTO }); await f.clicar(com('data-sv-tipo', 'photoreal'), 'Film'); await f.clicar(gerarBotao, 'Generate')
-    checa('tocar em Film aceso também é escolher', acesos(f) === 'photoreal' && sai(f).searchParams.get('look') === 'photoreal')
-    const s = await montar({ ideia: TEXTO }); await s.clicar(gerarBotao, 'Generate'); checa('sem toque, nada vai no pedido', acesos(s) === 'photoreal' && !sai(s).searchParams.has('look'))
+    checa('tocar em Film aceso também é escolher', acesos(f) === 'photoreal' && f.log.pushes.length === 1 && sai(f).get('look') === 'photoreal')
+    const s = await montar({ ideia: TEXTO }); await s.clicar(gerarBotao, 'Generate'); checa('sem toque, nada vai no pedido', acesos(s) === 'photoreal' && s.log.pushes.length === 1 && !sai(s).has('look'))
     const d = await montar({ ideia: TEXTO }); await d.escrever(ideia, 'A 3D cartoon about a brave fox.', 'ideia')
     checa('o texto que pede desenho passa a luz para Cartoon, com exemplos de desenho', acesos(d) === 'animated3d' && imagens(d).length === 4 && imagens(d).every(i => desenhos.some(n => i.includes('/' + n + '-'))))
-    await d.clicar(gerarBotao, 'Generate'); checa('e o pedido segue sem estilo: o servidor lê o mesmo texto', d.log.pushes.length === 1 && !sai(d).searchParams.has('look'))
+    await d.clicar(gerarBotao, 'Generate'); checa('e o pedido segue sem estilo: o servidor lê o mesmo texto', d.log.pushes.length === 1 && !sai(d).has('look'))
     const { LOTE1_NICHES } = d.m('lib/seo/paginasLote1'), c = await montar({ ideia: LOTE1_NICHES.cartoon.ideas[0], intent_campaign: 'push63_niche_cartoon' }, { visitante: true, conta: () => null })
     checa('quem chega da página de cartoon vê Cartoon aceso', acesos(c) === 'animated3d')
   }
@@ -117,10 +118,13 @@ async function rodar(fontes = {}, so = null) {
     }
   }
   if (caso('preco')) for (const q of [{}, { duration: '60' }, { duration: '15', look: 'animated3d' }, { duration: '60', aspect: '16:9' }]) {
-    const [nova, antiga] = [await montar({ ideia: TEXTO, ...q }), await montar({ ideia: TEXTO, ...q }, { fontes: DUAS_ETAPAS })]
-    checa('preço igual ao da tela de antes: ' + JSON.stringify(q), /\d+ credits$/.test(botao(nova)) && botao(nova) === botao(antiga))
-    await nova.clicar(gerarBotao, 'Generate'); await antiga.clicar(gerarBotao, 'Generate')
-    checa('pedido igual ao da tela de antes: ' + JSON.stringify(q), nova.log.pushes.length === 1 && nova.log.pushes[0].replace(/[0-9a-f-]{36}/g, 'ID') === antiga.log.pushes[0].replace(/[0-9a-f-]{36}/g, 'ID'))
+    const nova = await montar({ ideia: TEXTO, ...q }), preco = botao(nova)
+    await nova.clicar(gerarBotao, 'Generate')
+    const pedido = sai(nova)
+    const antiga = await montar({ ideia: TEXTO, ...q }, { fontes: DUAS_ETAPAS })
+    checa('preço igual ao da tela de antes: ' + JSON.stringify(q), /\d+ credits$/.test(preco) && preco === botao(antiga))
+    await antiga.clicar(gerarBotao, 'Generate')
+    checa('pedido igual ao da tela de antes: ' + JSON.stringify(q), nova.log.pushes.length === 1 && antiga.log.pushes.length === 1 && pedido.toString() === sai(antiga).toString())
   }
   if (caso('qualidade')) {
     // QUALIDADE-NUMA-FERRAMENTA-2512 — motor e imagem numa ferramenta só, na linha, com o preço que o botão mostra.
@@ -149,10 +153,10 @@ async function rodar(fontes = {}, so = null) {
     checa('com o Kling escolhido o 1080p continua na lista, desmarcado', t.achar(com('data-studio-hd', '1080')).map(b => b.props['aria-pressed']).join() === 'false')
     if (erros.length) return erros
     await t.clicar(gerarBotao, 'Generate')
-    checa('o pedido leva o motor escolhido, sem 1080p', sai(t).searchParams.get('engine') === 'hollywood' && !sai(t).searchParams.get('hd'))
+    checa('o pedido leva o motor escolhido, sem 1080p', sai(t).get('engine') === 'hollywood' && !sai(t).get('hd'))
     const v = await conta(true); await v.clicar(com('data-studio-engine', 'hollywood'), 'Kling'); await abre(v)
     await v.clicar(com('data-studio-hd', '1080'), '1080p'); await v.clicar(gerarBotao, 'Generate')
-    checa('do Kling para o 1080p: volta ao Standard com a imagem', sai(v).searchParams.get('engine') !== 'hollywood' && sai(v).searchParams.get('hd') === '1080')
+    checa('do Kling para o 1080p: volta ao Standard com a imagem', sai(v).get('engine') !== 'hollywood' && sai(v).get('hd') === '1080')
     const s = await conta(false)
     checa('conta sem a opção não vê o 1080p, e vê o motor', s.achar(com('data-studio-hd')).length === 0 && s.achar(com('data-studio-engine')).length >= 2)
   }
@@ -175,7 +179,7 @@ async function rodar(fontes = {}, so = null) {
     const t = await montar(q)
     checa('episódio: a tela diz e o texto já está lá', t.achar(com('data-episodio')).map(t.texto).join('').includes('Next episode') && t.um(ideia, 'ideia').props.value === q.prompt)
     await t.clicar(gerarBotao, 'Generate')
-    checa('episódio: um clique leva a série e o filme de origem', t.log.pushes.length === 1 && sai(t).searchParams.get('series_parent') === PAI && sai(t).searchParams.get('look') === 'anime' && sai(t).searchParams.get('duration') === '35')
+    checa('episódio: um clique leva a série e o filme de origem', t.log.pushes.length === 1 && sai(t).get('series_parent') === PAI && sai(t).get('look') === 'anime' && sai(t).get('duration') === '35')
   }
   if (caso('historias')) {
     const pedidos = [], banco = linhas => tabela => { const p = { tabela, passos: [] }; pedidos.push(p); const elo = new Proxy({}, { get: (_, k) => k === 'then' ? (ok => ok({ data: linhas, error: null })) : (...a) => { p.passos.push([k, ...a]); return elo } }); return elo }

@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
+import { randomUUID } from 'node:crypto'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const load = createOfflineLoader()
 const {parseVideoQualityFailure, shortNarrationExit} = load('lib/cinematic/qualityFailureUi.ts')
 const {cenasDoPlano} = load('lib/growth/planoDoFilme.ts')
 const source = readFileSync('app/(dashboard)/generate/GenerateClient.tsx','utf8').replace(/\r/g,'')
-const callback = source.match(/const editAfterQualityFailure = useCallback\((\(\) => \{[\s\S]*?\n  \}), \[router[^\]]*\]\)/)?.[1]
+const callback = source.match(/const editAfterQualityFailure = useCallback\((\(\) => \{[\s\S]*?\n  \}), \[initialUserId, duration, mode, prompt\]\)/)?.[1]
 assert(callback)
 const js = ts.transpileModule('const edit = '+callback,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
 const id = '00000000-0000-4000-8000-000000000123'
@@ -17,14 +18,23 @@ const response = {qualityCheckFailed:true, generationId:id, refunded:true, refun
   claimReleased:true, reason:'narration_over_short_clip', suggestedWords:21, narrationSeconds:19}
 const marked = '[Pexels: window in the rain] The pilot draws a map on the glass.\n[Pexels: blue ink] A little boat follows the new blue line.'
 assert.equal(cenasDoPlano(marked).length,2)
-function edit({change={},attempt=id,script=marked,mode='cinematic_ai',duration=15,studio=true,voices=false}={}) {
+function edit({change={},attempt=id,script=marked,mode='cinematic_ai',duration=15,studio=true,voices=false,saved=true}={}) {
   const fail = parseVideoQualityFailure({...response,...change},id)
   const state = {}, routes = [], calls = []
+  const map = new Map()
+  const store = {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}
+  const m = createOfflineLoader({globals:{crypto:{randomUUID},localStorage:store,window:{sessionStorage:store,location:{search:''}}}})
+  const records=m('lib/create/ideiaPorFilme2912.ts')
+  const {editorForDraft,peekFilmDraft}=m('lib/create/libraryFilmDraft.ts')
+  const draft={text:'Earlier',duration:15,language:'en',engine:'seedance',aspect:'9:16',verbatim:true,dialogue:null}
+  if(saved && studio)assert.ok(records.guardarIdeiaDoFilme('user',id,draft))
   const scope = {
+    initialUserId:'user', lerIdeiaDoFilme:records.lerIdeiaDoFilme,editorForDraft,
+    setCaixaDoRoteiro:v=>{state.edit=v},setPrompt:v=>{state.prompt=v},
     qualityFailureRef:{current:fail}, generationAttemptRef:{current:attempt}, structuredScriptRef:{current:script},
     generationInFlightRef:{current:false}, composeStartedRef:{current:false}, confirmouNaRevisaoRef:{current:7},
     mode,duration,prompt:'My edited version',cenasDoPlano,filmVoiceEnabled:()=>voices,voiceForFilm:()=>'characters',
-    window:{location:{search:studio?'?studio=1&prompt=Earlier&duration=15&language=en&extra=hidden':''}},
+    window:{location:{replace:p=>routes.push(p),search:studio?'?studio=1&prompt=Earlier&duration=15&language=en&extra=hidden':''}},
     router:{push:path=>routes.push(path)},fetch:()=>assert.fail('unexpected request')
   }
   for (const name of ['QualityFailure','QualityFailureExit','Error','GenerationId','RenderId','ClipUrls','FilmPlanEdit','CenaAberta','FilmPlanSaveError','Phase','ShortEditReview']) {
@@ -36,6 +46,13 @@ function edit({change={},attempt=id,script=marked,mode='cinematic_ai',duration=1
   run()
   assert.equal(calls.length,n,'double tap')
   assert.equal(scope.structuredScriptRef.current,script)
+  if(routes.length){
+    assert.equal(routes.length,1)
+    assert.match(routes[0],/^\/create\/film\?checkout_return=[0-9a-f-]{36}$/)
+    const ref = new URL(routes[0],'https://example.invalid').searchParams.get('checkout_return')
+    assert.deepEqual({...peekFilmDraft('user',ref)},draft)
+    assert.equal(peekFilmDraft('other',ref),null)
+  }
   return {scope,state,routes,calls}
 }
 let cases=0
@@ -69,16 +86,20 @@ for(const option of [{duration:30},{duration:35},{duration:45},{duration:60},{mo
   const {state,routes}=edit(option)
   assert.notEqual(state.Phase,'script_preview')
   assert.equal(state.ShortEditReview,undefined)
-  assert.deepEqual(routes,['/studio?prompt=Earlier&duration=15&language=en'])
+  assert.equal(routes.length,1)
   cases++
 }
 for (const studio of [true, false]) {
   const {state,routes}=edit({studio,change:{reason:'plan_silence_inside_scenes'}})
   assert.equal(state.ShortEditReview, undefined)
-  assert.deepEqual(routes,studio ? ['/studio?prompt=Earlier&duration=15&language=en'] : [])
+  assert.equal(routes.length,studio?1:0)
   assert.equal(state.Phase,studio ? undefined : 'idle')
   cases++
 }
+const fallback=edit({saved:false,script:null})
+assert.equal(fallback.routes.length,0)
+assert.equal(fallback.state.edit,true)
+assert.equal(fallback.state.Phase,'idle')
 assert.equal(edit({studio:false,script:null}).state.Phase,'idle')
 cases++
 console.log(cases,'offline Film editing cases passed.')

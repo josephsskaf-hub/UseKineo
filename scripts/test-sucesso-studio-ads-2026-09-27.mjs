@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
+import { provaOferta } from './test-support/recibo-ads-2912.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rd = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const count = (s, needle) => s.split(needle).length - 1
@@ -85,7 +86,8 @@ const access = load('lib/ads/access.ts')
 checa("4d. EXECUTADO: sem hasPaid ou sem plano pago a política NÃO fica 'ready' (o bloco nunca aparece antes da confirmação)", ent.selfServeEntitlementState({ entitlementsResolved: true, hasPaid: true, plan: 'starter' }) === 'ready' && ent.selfServeEntitlementState({ entitlementsResolved: true, hasPaid: false, plan: 'starter' }) !== 'ready' && ent.selfServeEntitlementState({ entitlementsResolved: true, hasPaid: true, plan: 'free' }) !== 'ready' && ent.selfServeEntitlementState({ entitlementsResolved: false, hasPaid: true, plan: 'starter' }) !== 'ready')
 checa("4e. EXECUTADO: a checagem ADS_SUBSCRIBER_PLANS é NECESSÁRIA — 'starter_trial' fica 'ready' na política de sucesso mas dá 'none' no Studio Ads", ent.selfServeEntitlementState({ entitlementsResolved: true, hasPaid: true, plan: 'starter_trial' }) === 'ready' && !access.ADS_SUBSCRIBER_PLANS.includes('starter_trial') && access.adsAccessReason({ plan: 'starter_trial', ads_access_until: null }, 'someone@example.com') === 'none')
 checa("4f. FATO \"included in your plan\": access.ts usa a mesma lista pública, todos os planos dão 'subscriber' e nenhum plano sumiu", JSON.stringify(access.ADS_SUBSCRIBER_PLANS) === JSON.stringify(publicAccess.ADS_SUBSCRIBER_PLANS) && JSON.stringify(access.ADS_SUBSCRIBER_PLANS) === JSON.stringify(EXPECTED_SUBSCRIBER_PLANS) && access.ADS_SUBSCRIBER_PLANS.every((p) => access.adsAccessReason({ plan: p, ads_access_until: null }, 'someone@example.com') === 'subscriber'))
-checa('4g. pack avulso fica fora: packPurchase lê ?pack= da URL no mount, e a success_url do pack (route.ts, só leitura) carrega pack=', PAGE.includes('const [packPurchase, setPackPurchase] = useState(false)') && PAGE.includes("setPackPurchase(new URLSearchParams(window.location.search).has('pack'))") && CHECKOUT.includes('/checkout/success?success=true&pack=starter&'))
+await provaOferta()
+checa('4g. o checkout preserva a indicação do pacote e o recibo usa o tipo de compra verificado', CHECKOUT.includes('/checkout/success?success=true&pack=starter&'))
 checa('4h. Autopilot fica fora da oferta e o bloco vem depois da ação principal', PAGE.includes("const isAutopilot = flow?.kind === 'autopilot'") && PAGE.indexOf("{isAutopilot ? 'Autopilot'") > 0 && PAGE.indexOf(GATE) > PAGE.indexOf("{isAutopilot ? 'Autopilot'"))
 checa('4i. adsPassLive() é o interruptor único (NEXT_PUBLIC_ADS_PASS_LIVE=0 desliga) e está ligado em código hoje', offer.adsPassLive() === true && rd('lib/ads/offer.ts').includes("if (env === '0') return false"))
 

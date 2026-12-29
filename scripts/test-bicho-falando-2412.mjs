@@ -2,6 +2,7 @@
 //   A. a ideia com bicho, criatura, objeto ou gente desenhada vira um roteiro de UM personagem;  B. de ponta a ponta até o pedido falado, com o ensaio contando a fala;
 //   C. criança humana, dois personagens e figura conhecida não falam, também no desenho; filhote de bicho fala, com voz adulta (KINEO-QUEM-FALA-2512);  D. chave própria: para todos desde 24/12 (dono: "Pode abrir"), com o cliente só no desenho; o 'internal' e o 'off' ficam como antes;
 //   E. a tela só muda para quem recebe o campo;  F. nada de lista de contas no navegador;  G. mutantes.
+import { pedidoLocal } from './test-support/pedido-local-2912.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -161,7 +162,7 @@ async function suite(change) {
     await t.clicar(botao(look), look); await t.clicar(botao('Characters talk'), 'fala')
     const fica = talk ? look : 'Realistic'; assert.equal(marcado(), fica + '+Characters talk', `${talk} ${look}`)
     const tudo = t.texto(t.um((p) => p.className === 'film-voice-picker' || /voice/i.test(p.className ?? '') && p.role === 'group', 'seletor')); assert.equal(/one character/.test(tudo), talk && look !== 'Realistic', 'o aviso: ' + tudo)
-    await t.clicar((p) => p['data-testid'] === 'studio-simple-generate', 'Generate'); const q = new URL(t.log.pushes.at(-1), 'https://x.example').searchParams
+    await t.clicar((p) => p['data-testid'] === 'studio-simple-generate', 'Generate'); assert.equal(t.log.pushes.length, 1); const q = pedidoLocal(t).query
     igual([q.get('voice_mode'), q.get('look'), q.get('duration'), q.get('language')], ['characters', { Realistic: 'photoreal', Cartoon: 'animated3d', Anime: 'anime' }[fica], '15', 'en'], 'o pedido')
     if (!talk) { await t.clicar(botao('Cartoon'), 'Cartoon'); assert.equal(marcado(), 'Cartoon+Narrator', 'sem o campo, escolher o desenho volta ao narrador') }
     else { await t.clicar(botao('Anime'), 'Anime'); assert.equal(marcado(), 'Anime+Characters talk', 'com o campo, trocar o estilo mantém a fala') } }

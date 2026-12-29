@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { provaRelogio } from './test-support/recibo-ads-2912.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rd = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const count = (s, needle) => s.split(needle).length - 1
@@ -33,13 +34,13 @@ const semComentarios = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/^\
 
 // ── 1. a base fica idêntica: relógio inicial, decremento, redirect, condição do bloco e JSX ──
 checa('1a. useState(15) inicial continua, uma vez', count(PAGE, INIT) === 1)
-checa('1b. redirect intacto: "if (countdown <= 0) {" e "router.push(destination)" uma vez cada', count(PAGE, 'if (countdown <= 0) {') === 1 && count(PAGE, 'router.push(destination)') === 1)
+checa('1b. o relógio usa replace e não empilha o recibo', /if \(countdown <= 0\) \{\s+if \(destination\) \{\s+router\.replace\(destination\)/.test(PAGE) && !PAGE.includes('router.push(destination)'))
 checa('1c. decremento de 1 s intacto, uma vez', count(PAGE, DECREMENT) === 1)
 checa('1d. as dependências do efeito de redirect não mudaram (adsBlockShown NÃO entrou nelas)', count(PAGE, REDIRECT_DEPS) === 1)
 checa('1e. a condição do bloco (item S) é a mesma que o relógio lê: adsBlockShown, uma vez', count(PAGE, ADS_COND) === 1)
 checa('1f. o JSX do bloco segue atrás de adsBlockShown, uma vez', count(PAGE, GATE) === 1)
 checa('1g. os ramos pendentes seguem: autopilot_checkout_handoff_pending e checkout_success_entitlement_delayed, uma vez cada', count(PAGE, "'autopilot_checkout_handoff_pending'") === 1 && count(PAGE, "'checkout_success_entitlement_delayed'") === 1)
-checa('1h. o retry só aparece quando a espera expira sem confirmação', PAGE.includes('const delayed = !checkoutReady && countdown <= 0') && /: delayed \? <>\s*<button[^>]+> window\.location\.reload/.test(PAGE))
+checa('1h. o recibo mostra a nova tentativa só após a espera, sem reiniciar a contagem em uma confirmação antecipada', await provaRelogio())
 
 // ── 2. a soma: única, condicionada a adsBlockShown, guardada por ref, derivada de uma constante ──
 const constM = PAGE.match(CONST_RE)
@@ -131,7 +132,7 @@ const mutEveryRender = mutNoGuard.replace('    setCountdown((c) => (c > 0 ? c + 
 checa('5c. MUTANTE soma sem guard E sem deps (a cada render) fica vermelho', mutEveryRender !== mutNoGuard && audit(mutEveryRender).includes('effect') && !behaves(mutEveryRender))
 const mutUncond = PAGE.replace('    if (!adsBlockShown || adsBlockTimeAdded.current) return\n', '    if (adsBlockTimeAdded.current) return\n')
 checa('5d. MUTANTE soma incondicional (sem adsBlockShown) fica vermelho no auditor E na simulação (soma antes da confirmação)', mutUncond !== PAGE && audit(mutUncond).includes('effect') && !behaves(mutUncond))
-const mutNoDeps = PAGE.replace('  }, [adsBlockShown])\n\n  // KINEO-PAREDE-V1', '  })\n\n  // KINEO-PAREDE-V1')
+const mutNoDeps = PAGE.replace('  }, [adsBlockShown])', '  })')
 checa('5e. MUTANTE efeito sem deps [adsBlockShown] fica vermelho', mutNoDeps !== PAGE && audit(mutNoDeps).includes('effect'))
 const mutRestart = PAGE.replace(SUM, 'setCountdown((c) => c + CHECKOUT_SUCCESS_ADS_EXTRA_SECONDS)')
 checa('5f. MUTANTE sem o "c > 0" (reinicia relógio zerado) fica vermelho no auditor E na simulação', mutRestart !== PAGE && audit(mutRestart).includes('sum') && !behaves(mutRestart))

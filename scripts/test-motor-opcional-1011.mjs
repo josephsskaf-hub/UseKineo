@@ -7,6 +7,7 @@
 //   D. o número do botão acompanha motor × duração pela função que cobra; sem preço na lista;
 //   E. o pedido = o do Studio (caixa do /studio?engine=X, mesma rota e mesmos campos) e os campos do generate() do Studio antigo.
 // Mutantes no fim provam que o teste morde.
+import { pedidoLocal, comSessaoDoEditor } from './test-support/pedido-local-2912.mjs'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 
@@ -77,7 +78,7 @@ function reguaChecks(o) {
 const NOW = 1_800_000_000_000 // o relógio fixo do runtime
 const K4_AO_VIVO = { paidLive: true, promoLive: false, promoAvailable: false, publicOfferLive: true, reason: 'ok', checkedAt: new Date(NOW).toISOString(), validUntil: new Date(NOW + 10_000).toISOString() }
 async function frame(o, me, credits = PAID, k4 = null) {
-  const t = aba(o, { cookie: SESSION, credits, me, k4 })
+  const t = comSessaoDoEditor(aba(o, { cookie: SESSION, credits, me, k4 }))
   t.mount(React.createElement(t.m('components/create/StudioNaMoldura').default, { showRecreate: true, motor: 'seedance', campanha: 'create_film' }))
   await t.settle()
   return t
@@ -92,7 +93,7 @@ async function telaChecks(o) {
   ok(/data-engine-chosen="seedance">Standard</.test(html) && !ENGINE_NAMES.test(visibleText(html.replace(/<header[\s\S]*?<\/header>/, ''))), 'C padrão = seedance, sem nome de motor na tela')
   ok(!t.log.fetches.some(f => f[0] === '/api/me/credits'), 'C nenhuma leitura de flags antes de abrir')
   t.type(p => p.id === 'sm-idea', IDEA, 'ideia'); t.click(p => p['data-testid'] === 'studio-simple-generate', 'Generate')
-  ok(new URL(t.log.pushes[0], 'https://x').searchParams.get('engine') === 'seedance', 'C sem abrir, o pedido sai em seedance')
+  ok(pedidoLocal(t).query.get('engine') === 'seedance', 'C sem abrir, o pedido sai em seedance')
   // Aberta (conta paga com 2.5): lista = régua; sem preço na lista; o padrão segue marcado.
   const t2 = await frame(o, ME_PAGO)
   const h2 = await abrir(t2)
@@ -110,7 +111,7 @@ async function telaChecks(o) {
   ok(caixa.length === 1, 'C uma linha de motor')
   // A moldura não expõe atalho: escolherMotor('s25') direto também é recusado (só o que a régua deixa livre).
   const grab = []
-  const t4 = aba(o, { cookie: SESSION, credits: PAID, me: ME_SEM_25 })
+  const t4 = comSessaoDoEditor(aba(o, { cookie: SESSION, credits: PAID, me: ME_SEM_25 }))
   t4.mount(React.createElement(t4.m('components/studio/StudioSimples').default, { filmes: [], motor: 'seedance', campanha: 'create_film', moldura: c => { grab.push(c); return React.createElement('i') } }))
   await t4.settle(); grab.at(-1).abrirMotores(); await t4.settle(); grab.at(-1).escolherMotor('s25'); t4.render()
   ok(grab.at(-1).motor === 'seedance', 'C escolher um motor trancado não troca o motor do pedido')
@@ -137,18 +138,20 @@ async function precoEPedidoChecks(o) {
     else ok(b.includes(`Generate<span>✦ ${n}</span>`) && n === m.custoDoMotor(k, d), `D ${k} ${d} s: botão "✦ ${n}" = creditCostForDuration`)
     ok(new RegExp(`data-engine-chosen="${k}">`).test(t.html()), `C ${k}: o resumo mostra a escolha`)
     t.click(p => p['data-testid'] === 'studio-simple-generate', 'Generate')
+    const { query: q, id: idT } = pedidoLocal(t)
     // Caixa do /studio?engine=k (o Studio simples), mesmas escolhas pela folha de ajustes dele.
-    const s = aba(o, { cookie: SESSION, credits: PAID })
+    const s = comSessaoDoEditor(aba(o, { cookie: SESSION, credits: PAID }), '/studio')
     s.mount(React.createElement(s.m('components/studio/StudioSimples').default, { filmes: [], motor: k, campanha: 'create_film', ideiaInicial: IDEA }))
     await s.settle()
     s.click(p => p['data-testid'] === 'studio-simple-settings', 'Settings')
     if (s.all(p => p.className === 'ksx-opt' && p.children?.[0] === d).length) s.click(p => p.className === 'ksx-opt' && p.children?.[0] === d, 'duração')
     if (formato !== '9:16') s.click(p => p.className === 'ksx-opt' && p.children === formato, 'formato')
     s.click(p => p['data-testid'] === 'studio-simple-generate', 'Generate')
-    const q = new URL(t.log.pushes[0], 'https://x').searchParams
-    const caixaTemDuracao = new URL(s.log.pushes[0], 'https://x').searchParams.get('duration') === String(d)
-    ok(q.get('engine') === k && q.get('duration') === String(d) && (formato === '9:16' ? !q.has('aspect') : q.get('aspect') === formato) && [...q.keys()].sort().join() === [...new URL(s.log.pushes[0], 'https://x').searchParams.keys()].sort().join(), `E ${k} ${d} s ${formato}: mesmos campos do Studio`)
-    if (caixaTemDuracao) ok(t.log.pushes[0] === s.log.pushes[0] && JSON.stringify([...t.log.storage].map(([a, v]) => [a, JSON.parse(v).engine])) === JSON.stringify([...s.log.storage].map(([a, v]) => [a, JSON.parse(v).engine])), `E ${k} ${d} s ${formato}: pedido idêntico ao /studio?engine=${k} (${t.log.pushes[0]})`)
+    const { query: espelho, id: idS } = pedidoLocal(s)
+    const caixaTemDuracao = espelho.get('duration') === String(d)
+    ok(q.get('engine') === k && q.get('duration') === String(d) && (formato === '9:16' ? !q.has('aspect') : q.get('aspect') === formato) && [...q.keys()].sort().join() === [...espelho.keys()].sort().join(), `E ${k} ${d} s ${formato}: mesmos campos do Studio`)
+    const motores = (aba, id) => [...aba.log.storage].map(([a, v]) => [a.replace(id, 'ID'), JSON.parse(v).engine])
+    if (caixaTemDuracao) ok(q.toString() === espelho.toString() && t.log.pushes[0].replace(idT, 'ID') === s.log.pushes[0].replace(idS, 'ID') && JSON.stringify(motores(t, idT)) === JSON.stringify(motores(s, idS)), `E ${k} ${d} s ${formato}: pedido idêntico ao /studio?engine=${k} (${t.log.pushes[0]})`)
   }
   // Kling 4.0 pago no ar (a MESMA leitura do Studio antigo): durações 15/30/60 da caixa e o número da tabela que o servidor cobra.
   if (livres.includes('hollywood')) {

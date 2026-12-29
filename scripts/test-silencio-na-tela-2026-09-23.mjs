@@ -4,6 +4,10 @@
 // needs a review"; e "Edit my idea" prendia quem veio do /studio na cortina
 // "Directing your film…". Guardião roda o parser de verdade (type stripping).
 import fs from 'node:fs'
+import vm from 'node:vm'
+import ts from 'typescript'
+import { isDeepStrictEqual } from 'node:util'
+import { qualityEditor } from './test-support/gerador-2912.mjs'
 import { parseQualityFailureExit, ADD_WORDS_REASONS } from '../lib/qualityFailureExit.ts'
 
 let ok = 0, falhas = 0
@@ -30,15 +34,39 @@ checa('as dez línguas do painel têm a mesma frase', (painel.match(/wordsDetail
 
 const cliente = norm('app/(dashboard)/generate/GenerateClient.tsx')
 const i = cliente.indexOf('const editAfterQualityFailure = useCallback(')
-const fim = '\n  }, [router, duration, mode, prompt])'
-const bloco = cliente.slice(i, cliente.indexOf(fim, i) + fim.length)
-checa('editar depende de router, duração, modo e prompt atuais', i > 0 && bloco.endsWith(fim))
+const fim = cliente.indexOf('\n  const [clipUrls,', i)
+const bloco = cliente.slice(i, fim)
+checa('editar depende de conta, duração, modo e prompt atuais', i > 0 && fim > i && /\[initialUserId, duration, mode, prompt\]\)/.test(bloco))
 checa('silêncio não entra na edição curta de narração longa', bloco.includes("const tooLong = failed.reason === 'narration_over_short_clip'") &&
   bloco.includes('const reviewSameScript = tooLong &&') && bloco.includes('if (reviewSameScript && structuredScriptRef.current)'))
-checa('chegada do studio (?studio=1) volta para /studio', /if \(atual\.get\('studio'\) === '1'\) \{[\s\S]*router\.push\(`\/studio\?\$\{volta\.toString\(\)\}`\)\s*\n\s*return/.test(bloco))
-checa('a volta leva texto, motor, duração, modo, língua e formato', ["'engine', 'prompt', 'duration', 'script_mode', 'language', 'aspect'"].every((x) => bloco.includes(x)))
-checa('a volta NÃO leva autoanalyze nem studio=1 (não redispara)', !/volta\.set\('(autoanalyze|studio)'/.test(bloco))
-checa('fora do studio continua voltando a idle', bloco.indexOf("setPhase('idle')") > bloco.indexOf('router.push'))
+
+const ref = current => ({ current })
+const pedido = { text: 'Un barco de papel', language: 'es', engine: 'seedance', duration: 35, aspect: '16:9', verbatim: true, dialogue: null, hd1080: true }
+function editar(guardar) {
+  const editor = qualityEditor(), falhou = falha(corpo.reason)
+  const estado = {}
+  const escopo = {
+    ...editor.scope, useCallback: fn => fn, duration: 15, mode: 'cinematic_ai', prompt: 'Old form text',
+    qualityFailureRef: ref(falhou), generationAttemptRef: ref(falhou.generationId),
+    generationInFlightRef: ref(true), composeStartedRef: ref(true),
+  }
+  for (const campo of ['QualityFailure','QualityFailureExit','Error','GenerationId','RenderId','ClipUrls','CaixaDoRoteiro','Phase','Prompt']) {
+    escopo['set' + campo] = valor => { estado[campo] = valor }
+  }
+  if (guardar) {
+    editor.scope.window.location.search = '?studio=1&autoanalyze=1'
+    editor.save('owner', falhou.generationId, pedido)
+  }
+  vm.runInNewContext(ts.transpileModule(bloco + '\neditAfterQualityFailure()', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, escopo, { timeout: 5000 })
+  return { editor, estado }
+}
+const { editor } = editar(true), destino = editor.destinations[0] ?? ''
+const id = new URL(destino, 'https://app.invalid').searchParams.get('checkout_return')
+checa('o pedido recusado abre no editor novo', editor.destinations.length === 1 && /^\/create\/film\?checkout_return=[a-f0-9-]{36}$/.test(destino))
+checa('a volta leva texto, motor, duração, modo, língua, formato e HD', isDeepStrictEqual({ ...editor.peek('owner', id) }, pedido))
+checa('a volta NÃO leva autoanalyze nem studio=1 (não redispara)', !/prompt=|autoanalyze|studio=1/.test(destino))
+const local = editar(false)
+checa('sem o pedido na memória volta à edição local sem perder o texto', local.editor.destinations.length === 0 && local.estado.Phase === 'idle' && local.estado.CaixaDoRoteiro === true && !('Prompt' in local.estado))
 
 console.log(`${ok} ok · ${falhas} falhas`)
 if (falhas) process.exit(1)

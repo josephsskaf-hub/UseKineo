@@ -1,6 +1,7 @@
 // Pure parser, SSR of the real panel, and actual GenerateClient callback nodes.
 // No browser account, network, database, render, automatic retry or paid call.
 import fs from 'node:fs'
+import { qualityEditor } from './test-support/gerador-2912.mjs'
 import vm from 'node:vm'
 import ts from 'typescript'
 import assert from 'node:assert/strict'
@@ -86,19 +87,19 @@ function visit(node) { nodes.push(node); ts.forEachChild(node, visit) }
 visit(ast)
 const callback = name => nodes.find(n => ts.isVariableDeclaration(n) && n.name.getText(ast) === name).initializer.arguments[0].getText(ast)
 function callbackHarness(snapshot, payload = response) {
-  const calls = [], refs = {}, state = {}
+  const calls = [], refs = {}, state = {}, editor = qualityEditor()
   for (const name of ['qualityFailureRef', 'generationInFlightRef', 'composeStartedRef', 'resumedRenderRef', 'serverActiveRenderRef', 'generationAttemptRef']) refs[name] = { current: name === 'qualityFailureRef' ? null : 'existing' }
   let raw = JSON.stringify(snapshot)
   const scope = {
-    ...helpers, ...exitHelpers, ...refs, currentUserIdRef: { current: 'owner' },
+    ...helpers, ...exitHelpers, ...refs, ...editor.scope, currentUserIdRef: { current: 'owner' },
     activeRenderStorageKey: user => `render:${user}`,
     localStorage: { getItem: () => raw, removeItem: key => { calls.push(['remove', key]); raw = null } },
   }
-  for (const name of ['QualityFailure', 'QualityFailureExit', 'Error', 'ScriptTooShort', 'CreditsHeld', 'RenderId', 'ServerActiveRender', 'Phase', 'GenerationId', 'ClipUrls']) scope[`set${name}`] = value => { state[name] = value; calls.push([`set${name}`, value]) }
+  for (const name of ['QualityFailure', 'QualityFailureExit', 'Error', 'ScriptTooShort', 'CreditsHeld', 'RenderId', 'ServerActiveRender', 'Phase', 'GenerationId', 'ClipUrls', 'CaixaDoRoteiro', 'Prompt', 'Duration', 'Mode', 'AiEngine', 'Quality']) scope[`set${name}`] = value => { state[name] = value; calls.push([`set${name}`, value]) }
   const accept = evaluate(`export const run = ${callback('acceptQualityFailure')}`, scope).run
   eq(accept(payload, id), true, 'Actual compose consumer recognizes quality response')
   const edit = evaluate(`export const run = ${callback('editAfterQualityFailure')}`, scope).run
-  return { calls, state, refs, edit, raw: () => raw }
+  return { calls, state, refs, edit, editor, raw: () => raw }
 }
 const active = { composePayload: { generationId: id }, prompt: 'Keep my prompt', duration: 60, mode: 'cinematic_ai' }
 const settledUi = callbackHarness(active)
@@ -107,9 +108,23 @@ eq(settledUi.state.Phase, 'failed', 'Quality response stops normal polling phase
 settledUi.edit()
 eq(settledUi.state.Phase, 'idle', 'Edit returns to editing, not generation')
 ok(!settledUi.calls.some(([name]) => ['setPrompt', 'setDuration', 'setMode'].includes(name)), 'Edit preserves requested creative inputs')
+eq(settledUi.state.CaixaDoRoteiro, true, 'Local editor remains available without a saved generation')
+const idea = { text: 'First lighthouse', duration: 35, engine: 'seedance', verbatim: true, dialogue: null, language: 'es', aspect: '16:9', camera: 'orbit', hd1080: true }
+const linked = callbackHarness(active)
+ok(linked.editor.save('owner', id, idea), 'Saved the rejected film')
+ok(linked.editor.save('owner', other, { ...idea, text: 'Different lighthouse' }), 'Saved a newer request')
+linked.edit()
+eq(linked.editor.destinations.length, 1, 'Only one edit navigation')
+const href = linked.editor.destinations[0]
+ok(/^\/create\/film\?checkout_return=[a-f0-9-]{36}$/.test(href), 'Only an opaque editor reference is sent')
+const ref = new URL(href, 'https://app.invalid').searchParams.get('checkout_return')
+eq(linked.editor.peek('owner', ref), idea, 'Editable draft is the exact failed film')
+eq(linked.editor.peek('different', ref), null, 'The same reference cannot open another account’s draft')
 const uncertainUi = callbackHarness(active, { ...response, refunded: false, refundConfirmed: false, claimReleased: false })
 eq(JSON.parse(uncertainUi.raw()), active, 'Actual callback preserves uncertain active snapshot')
+uncertainUi.editor.save('owner', id, idea)
 uncertainUi.edit()
+eq(uncertainUi.editor.destinations, [], 'Even a saved draft cannot bypass an unsettled release')
 eq(uncertainUi.state.Phase, 'failed', 'Programmatic edit cannot bypass pending settlement')
 const newerUi = callbackHarness({ composePayload: { generationId: other } })
 ok(newerUi.raw() !== null, 'Actual callback does not remove a newer generation')

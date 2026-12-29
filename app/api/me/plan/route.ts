@@ -33,7 +33,7 @@ export async function GET() {
     if (!user) {
       // KINEO-TAAFT-REVIEW-2026-07-14 — signup_utm_source added to every
       // response shape so client parsing never sees an undefined key.
-      return NextResponse.json({ plan: 'free', isPro: false, cinematic_tokens: 0, signup_utm_source: null })
+      return NextResponse.json({ plan: 'free', isPro: false, planReadFailed: true, cinematic_tokens: 0, signup_utm_source: null })
     }
 
     const info = await fetchUserPlan(supabase, user.id)
@@ -78,11 +78,12 @@ export async function GET() {
     return NextResponse.json({
       plan: info.tier,
       isPro: info.isPro,
+      planReadFailed: info.planReadFailed,
       cinematic_tokens: cinematicTokens,
       signup_utm_source: signupUtmSource,
     })
   } catch (err) {
     console.error('[me/plan] unexpected:', err)
-    return NextResponse.json({ plan: 'free', isPro: false, cinematic_tokens: 0, signup_utm_source: null })
+    return NextResponse.json({ plan: 'free', isPro: false, planReadFailed: true, cinematic_tokens: 0, signup_utm_source: null })
   }
 }

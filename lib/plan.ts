@@ -16,6 +16,8 @@ export type PlanTier = 'free' | 'basic' | 'pro'
 export interface PlanInfo {
   tier: PlanTier
   isPro: boolean
+  // Keep the legacy free fallback distinguishable from a verified free account.
+  planReadFailed?: true
 }
 
 // Fallback thresholds for legacy rows that have no `plan` and no `is_pro`
@@ -49,10 +51,11 @@ export async function fetchUserPlan(
     if (rescued) { data = rescued as typeof data; error = null }
   }
 
-  if (error) {
-    if (error.code === 'PGRST116') return { tier: 'free', isPro: false }
-    console.warn('[plan] profile fetch failed, defaulting to free:', error.message)
-    return { tier: 'free', isPro: false }
+  if (error || !data) {
+    if (error && error.code !== 'PGRST116') {
+      console.warn('[plan] profile fetch failed, defaulting to free:', error.message)
+    }
+    return { tier: 'free', isPro: false, planReadFailed: true }
   }
 
   const row = (data ?? {}) as { plan?: string | null; is_pro?: boolean | null; video_credits?: number | null }

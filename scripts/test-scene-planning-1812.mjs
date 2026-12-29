@@ -41,7 +41,7 @@ const code = [
   'crossBoundary(cinePlan) }',
   // Exercise the actual lock, plan, payload and transport against a fetch
   // double. No API, credit operation or renderer is ever reached.
-  'async function confirmFilm() { const trimmed = prompt, mode = "cinematic_ai", avatarImageUrl = null, original = prompt, textoDoFilme = { current: null }, initialUserId = null, rascunhoDoPedido = () => null;', // RECUSA-DO-MOTOR-2812: o texto da pessoa só é guardado, não muda o envio
+  'async function confirmFilm() { const trimmed = prompt, mode = "cinematic_ai", avatarImageUrl = null, original = prompt, textoDoFilme = { current: null }, initialUserId = currentUserIdRef.current, rascunhoDoPedido = () => null;', // RECUSA-DO-MOTOR-2812: o texto da pessoa só é guardado, não muda o envio
   lock,
   span('const filmSubmission = mode', 'const preserveExistingAttempt ='),
   'try {',
@@ -103,6 +103,11 @@ function world(duration=15) {
   let detach
   const state = {
     useEffect:fn=>{detach=fn()},currentUserIdRef:ref(null),editorDetachedRef:ref(false),
+    // A confirmed dispatch records the draft locally before sending. This transport
+    // fixture has no earlier editor draft or part two and never calls a real API.
+    segundaNarracao2912:()=>false,
+    pedidoParaEditar:text=>({text,duration:state.duration,engine:state.aiEngine}),
+    drafts:[], guardarPedidoDaGeracao:(owner,id,draft)=>state.drafts.push({owner,id,draft}),
     isProcessingPhase:()=>false,process:{env:{}},selectedFootageIds:[],footageItems:[],filmLook:null,
     myVoiceUrl:null,useClonedVoice:false,aspectRequested:'9:16',kidsCartoonId:null,searchParams:null,
     parseUserScript:()=>({hasMarkers:false}),voiceModeFields:()=>({}),voiceForFilm:()=>null,hd1080NoFilme:()=>false,resumedStyle:()=>null,
@@ -528,6 +533,7 @@ for (const seconds of [15,30,35,45,60]) {
     assert.equal(last.options.method,'POST')
     const payload=JSON.parse(last.options.body)
     assert.equal(payload.generationId,'attempt')
+    assert.deepEqual(s.drafts,[{owner:'a',id:payload.generationId,draft:{text:s.prompt,duration:seconds,engine:s.aiEngine}}],action+' saved the dispatched request once')
     assert.equal(last.options.headers['x-kineo-film-owner'],'a')
     assert.equal(payload.prompt,s.prompt)
     assert.equal(payload.duration,seconds)

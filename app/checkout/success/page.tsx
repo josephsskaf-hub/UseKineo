@@ -138,7 +138,8 @@ export default function CheckoutSuccessPage() {
           setEditorReceipt(href ? { actor, href } : null)
         }
         setReceipt(data)
-        setCountdown(15)
+        // Resume only when confirmation outlasted the original wait.
+        setCountdown(c => c <= 0 ? 15 : c)
       },
       fetch: window.fetch.bind(window),
       targets: () => window as unknown as CheckoutPixelTargets,
@@ -160,7 +161,7 @@ export default function CheckoutSuccessPage() {
   const episode = useEpisodeReturn(true, episodeAttempt && selfServeReady)
   const checkoutReady = autopilotReady || selfServeReady
   // KINEO-SUCESSO-STUDIO-ADS-2026-09-27 — só ASSINATURA CONFIRMADA: selfServeReady (fluxo self_serve + recibo
-  // devolveu hasPaid e plano pago), sem ?pack=, plano dentro de ADS_SUBSCRIBER_PLANS (trial fica fora) e passe ligado.
+  // devolveu hasPaid e plano pago), modo de assinatura confirmado, plano dentro de ADS_SUBSCRIBER_PLANS (trial fica fora) e passe ligado.
   // O fluxo Autopilot nunca chega aqui (selfServeReady exige flow.kind === 'self_serve').
   const adsBlockShown = selfServeReady && !packPurchase && accountPlan !== null && ADS_SUBSCRIBER_PLANS.includes(accountPlan) && adsPassLive() && ADS_VISIVEL // KINEO-ESCONDE-ADS-3011 — com o Ads escondido, o convite pós-compra sai
   // Both the immediate button and the timer continue the same confirmed purchase.
