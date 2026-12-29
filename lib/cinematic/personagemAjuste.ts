@@ -112,11 +112,11 @@ export function elencoDoRoteiro(script: string, provaDeGente: Parameters<typeof 
 const REGRA_MITICA = ' If a character is a known figure of mythology, religion, folklore or history (for example Ravana, Hanuman, Zeus, Anubis), describe their TRADITIONAL, recognizable iconography from that culture (number of heads or arms, animal head, crown, weapons, period costume); never turn them into an ordinary modern person and never give them modern clothes. If you do not know who a named character is, return the draft unchanged.'
 
 // ═══ FICHA-LE-O-PEDIDO-2812 — quem escreve a ficha lê o que a pessoa pediu ═══
-// O caso (28/12, primeiro filme): o pedido dizia "a mysterious young adult woman wearing a silver mask" num baile de Natal. O nosso roteirista escreveu "the girl they once ignored", o rascunho virou "a girl about nine
-// years old", e quem escreve a ficha só lia o roteiro e o rascunho: saiu uma menina de jeans. Em 21 filmes com ocasião descrita (baile, casamento, palácio), 9 saíram com roupa comum.
+// O defeito (28/12): o pedido falava de uma mulher adulta numa festa de gala. O nosso roteirista a chamou de "the girl", o rascunho virou uma menina de nove anos, e quem escreve a ficha só lia o roteiro e o rascunho:
+// saiu uma criança de roupa comum. Em 21 filmes com ocasião descrita (baile, casamento, palácio), 9 saíram com roupa comum.
 // Nenhuma lista de palavras resolve isso nas línguas do site; a chamada que já existe, com o pedido na frente, resolve. Sem o pedido: a mesma mensagem de antes, letra por letra.
 export type ModoFichaLeOPedido2812 = 'off' | 'internal' | 'public'
-export const FICHA_LE_O_PEDIDO_2812: ModoFichaLeOPedido2812 = 'internal'
+export const FICHA_LE_O_PEDIDO_2812: ModoFichaLeOPedido2812 = 'public'
 /** A casa desliga num pedido com `ficha_le_o_pedido_2812: false`; no ensaio "como cliente", que não leva chave da casa, liga com true. O cliente não liga nem desliga. */
 export function fichaLeOPedidoLigada2812(o: { casa: boolean; comoCliente?: boolean; pedido?: unknown }, modo: ModoFichaLeOPedido2812 = FICHA_LE_O_PEDIDO_2812): boolean {
   if (modo === 'off' || (o.casa && o.pedido === false)) return false

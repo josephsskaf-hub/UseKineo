@@ -54,8 +54,9 @@ async function suite(f = {}) {
   assert.equal(puro(await m.elencoComCastingAjuste(ROTEIRO, [MENINA], { apiKey: 'k', pedido: BAILE, fetchImpl: async () => { throw new Error('rede') } })).casting, 'falhou')
   // C — a chave
   const liga = m.fichaLeOPedidoLigada2812
-  assert.deepEqual([liga({ casa: true }), liga({ casa: true, pedido: false }), liga({ casa: true, comoCliente: true }), liga({ casa: true, comoCliente: true, pedido: true }), liga({ casa: false }), liga({ casa: false, pedido: true })], [true, false, false, true, false, false])
-  assert.deepEqual([liga({ casa: false }, 'public'), liga({ casa: true, pedido: false }, 'public'), liga({ casa: true }, 'off')], [true, false, false])
+  assert.deepEqual([liga({ casa: true }, 'internal'), liga({ casa: true, pedido: false }, 'internal'), liga({ casa: true, comoCliente: true }, 'internal'), liga({ casa: true, comoCliente: true, pedido: true }, 'internal'), liga({ casa: false }, 'internal'), liga({ casa: false, pedido: true }, 'internal')], [true, false, false, true, false, false])
+  // aberta a todos em 29/12: vale para quem é cliente; a casa ainda desliga para comparar, e o cliente não desliga
+  assert.deepEqual([liga({ casa: false }), liga({ casa: false, pedido: false }), liga({ casa: true }), liga({ casa: true, pedido: false }), liga({ casa: true, comoCliente: true }), liga({ casa: true }, 'off')], [true, true, true, false, true, false])
   // D — a rota: um lugar só chama, com o pedido inteiro
   const rota = f[ROTA] ?? le(ROTA); assert.equal(rota.split('await elencoComCastingAjuste(').length, 2); assert.ok(rota.includes('await elencoComCastingAjuste(prompt, elencoDoPedido, pedidoNaFicha2812 ? { pedido: pedidoNaFicha2812 } : undefined)')); assert.ok(rota.includes("const inteiro2812 = typeof pedidoTodo2512 === 'string' && pedidoTodo2512.trim() ? pedidoTodo2512 : body.original_idea"))
 }
