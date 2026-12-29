@@ -47,7 +47,7 @@ async function rodar(fontes = {}) {
   const g = fontes[GERADOR] ?? ler(GERADOR), j = JSON.parse(fontes[TEXTOS] ?? ler(TEXTOS))
   checa('fica logo abaixo da oferta, só na tela de pronto do fluxo novo', g.indexOf("{telaDoFluxo === 'ready' && <ProximosEpisodios") > g.indexOf('followUp={<>{readyOfferForFilm(') && g.indexOf("{telaDoFluxo === 'ready' && <ProximosEpisodios") < g.indexOf('<div className="done-result-preview">'))
   checa('a janela e a página recebem a série deste filme', g.split('<FilmDirections episodios={episodiosDoPronto}').length === 3 && g.includes('serieDoPronto && serieDoPronto.videoId === publicVideoId ? serieDoPronto.episodios : undefined') && g.includes('aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps}'))
-  checa('a faixa antiga sai quando a nova aparece', g.includes("finalVideoUrl && telaDoFluxo !== 'ready' && (\n            <SeasonStrip"))
+  checa('a faixa antiga sai quando a nova aparece', g.includes("finalVideoUrl && !escutandoNoPronto && telaDoFluxo !== 'ready' && (\n            <SeasonStrip"))
   checa('os três textos existem nas oito línguas', Object.values(j).every(d => ['What happens next?', 'Episode {n}', 'Start with another idea'].every(k => d[k] && d[k] !== k) && d['Episode {n}'].includes('{n}')))
   return erros
 }
@@ -61,7 +61,7 @@ const DEFEITOS = [
   ['rede fora derruba a tela', troca(PECA, '.catch(() => null).then(r => {', '.then(r => {')], ['sem saída para outra ideia', troca(PECA, 'data-outra-ideia=""', '')],
   ['a lista se repete embaixo das fotos', troca(PECA, 'if (soBusca || !episodios.length)', 'if (!episodios.length)')], ['a série não chega às fotos', troca(PECA, 'entrega.current?.({ videoId,', 'void ({ videoId,')],
   ['a série do filme anterior nas fotos', troca(GERADOR, 'serieDoPronto && serieDoPronto.videoId === publicVideoId ? serieDoPronto.episodios : undefined', 'serieDoPronto?.episodios')],
-  ['some da tela de pronto', troca(GERADOR, "{telaDoFluxo === 'ready' && <ProximosEpisodios", "{false && <ProximosEpisodios")], ['duas séries na mesma tela', troca(GERADOR, "finalVideoUrl && telaDoFluxo !== 'ready' && (", 'finalVideoUrl && (')],
+  ['some da tela de pronto', troca(GERADOR, "{telaDoFluxo === 'ready' && <ProximosEpisodios", "{false && <ProximosEpisodios")], ['duas séries na mesma tela', troca(GERADOR, "finalVideoUrl && !escutandoNoPronto && telaDoFluxo !== 'ready' && (", 'finalVideoUrl && !escutandoNoPronto && (')],
 ]
 let pegos = 0
 for (const [nome, f] of DEFEITOS) { const e = await Promise.race([rodar(f), new Promise(r => setTimeout(() => r(['não terminou']), 8000))]).catch(x => ['quebrou: ' + x.message]); if (e.length) pegos++; else console.error('NÃO PEGO: ' + nome) }

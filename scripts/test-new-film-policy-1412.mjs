@@ -21,6 +21,7 @@ async function check(duration,aspect,ok,extra={}) {
   let debits=0, released=0
   const db={from(){return {select(){return this},eq(){return this},like(){return this},is(){return this},neq(){return this},count:0}}}
   const ctx={
+    tempos2912:{fim(){}},
     ...gate,...omni,...short,...wide,...load('lib/durationByEngine.ts'),
     duration,aspectRequested:aspect,body:{engine:'seedance'},wantsKling:false,wantsVeo:false,wantsSora:false,
     user:{id:'test'},generationId:'mock',isServiceJob:false,costQuality:'cinematic_ai',cost:1,
@@ -74,7 +75,7 @@ assert.ok(dispatch.length)
 for(const job of [null,{requestId:'id',model:'kling'}]){
   let sent=0
   const v=await vm.runInNewContext('(async()=>{'+dispatch+'return submittedScenes})()',{
-    kling4Trial:{job},despachoMultiBloco0612:null,ehStandardMultiBloco0612:true,usedModel:'seedance',SEEDANCE_MODEL:'seedance',submitAllScenes(){sent++},
+    tempos2912:{aceito(){}},kling4Trial:{job},despachoMultiBloco0612:null,ehStandardMultiBloco0612:true,usedModel:'seedance',SEEDANCE_MODEL:'seedance',submitAllScenes(){sent++},
   })
   assert.equal(sent,0)
   assert.equal(v.ids.length,job?1:0)

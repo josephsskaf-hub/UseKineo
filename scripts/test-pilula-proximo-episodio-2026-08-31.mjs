@@ -22,7 +22,7 @@ check('fontes antigas preservadas', ["'done_screen'","'history_milestone'","'stu
 check('helper de href continua unico', (series.match(/export function buildSeriesContinuationHref/g) || []).length === 1)
 
 console.log('\n== app/api/compose/active/route.ts ==')
-check('select passou a ler topic', /select\('id, video_url, thumbnail_url, title, topic, render_id, created_at'\)/.test(active))
+check('select passou a ler topic', /select\('id, video_url, thumbnail_url, title, topic, render_id, created_at, quality_mode, duration'\)/.test(active))
 check('resposta completed devolve series_seed', /series_seed:\s*seriesSeedFrom\(recentVideo\.title, recentVideo\.topic\)/.test(active))
 check('helper seriesSeedFrom definido', /function seriesSeedFrom\(title: unknown, topic: unknown\)/.test(active))
 check('topic multilinha e recusado (roteiro inteiro nao vira tema)', /rawTopic\.includes\('\\n'\)\)\s*return null/.test(active))

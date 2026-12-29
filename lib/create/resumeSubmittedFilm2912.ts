@@ -8,6 +8,21 @@ async function read(url: string) {
   } catch { return null }
 }
 
+// Only a complete pair from the owned, delivered row can replace player evidence.
+// Never use the requested duration or the pending claim's quality for this pair.
+export function storedDelivery(d: Record<string, unknown> | null) {
+  if (d?.state !== 'completed' || typeof d.owner_id !== 'string' || !d.owner_id ||
+      typeof d.video_id !== 'string' || !d.video_id || typeof d.render_id !== 'string' || !d.render_id ||
+      typeof d.quality_mode !== 'string' || !d.quality_mode.trim() ||
+      typeof d.duration !== 'number' || !Number.isFinite(d.duration) || Math.round(d.duration) <= 0) return null
+  return { owner: d.owner_id, video: d.video_id, render: d.render_id, quality: d.quality_mode, seconds: Math.round(d.duration) }
+}
+
+// A restored render may finish via /status instead of the active probe.
+export async function readStoredDelivery(render: string) {
+  return storedDelivery(await read('/api/compose/active?renderId=' + encodeURIComponent(render)))
+}
+
 /** Only the authenticated, verified generation probe can identify a finished film. */
 export async function submittedFilm(id: string) {
   const d = await read('/api/compose/active?generationId=' + encodeURIComponent(id))
@@ -17,7 +32,7 @@ export async function submittedFilm(id: string) {
   if (typeof d.render_id !== 'string' || !d.render_id.trim()) return null
   if (d.state === 'none') return { state: 'composing', render: d.render_id } as const
   if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
-    return { state: 'done', render: d.render_id, src: d.video_url, video: typeof d.video_id === 'string' ? d.video_id : null } as const
+    return { state: 'done', delivery: storedDelivery(d), render: d.render_id, src: d.video_url, video: typeof d.video_id === 'string' ? d.video_id : null } as const
   }
   return null
 }

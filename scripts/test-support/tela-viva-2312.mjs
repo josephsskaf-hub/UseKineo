@@ -1,3 +1,4 @@
+import { dynamicSources } from './dynamic-offline.mjs'
 // ROTEIRO-LONGO-2312 — componentes reais, sem navegador e sem rede: hooks emulados com estado e efeitos vivos; roteador, eventos e armazenamento só anotam.
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
@@ -31,7 +32,7 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
     'next/link': { __esModule: true, default: ({ href, children }) => React.createElement('a', { href }, children) },
     'next/navigation': { useRouter: () => ({ push: u => log.pushes.push(u), replace: u => log.pushes.push(u), prefetch() {} }), usePathname: () => caminho, useSearchParams: () => new URLSearchParams() },
     '@/lib/supabase/client': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) }, channel: () => ({ on() { return this }, subscribe() { return this } }), removeChannel() {}, ...(banco ? { from: banco } : {}) }) },
-    '@/components/SiteSettingsMenu': { __esModule: true, default: () => null } }, fontes)
+    '@/components/SiteSettingsMenu': { __esModule: true, default: () => null } }, dynamicSources(fontes, ['components/fluxoA/DepoisDoToque.tsx', 'components/billing/RecargaSobDemanda.tsx', 'components/pricing/ExtrasDosPlanos.tsx']))
   // `campo`: a caixa de verdade, com o que a pessoa digitou antes de a página acordar. Como no React, o primeiro desenho não mexe nela e os seguintes impõem o valor do estado.
   let campoLigado = false, presos = new Map(), neste = new Map()
   const expandir = (no, p) => {

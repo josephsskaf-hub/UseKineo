@@ -24,6 +24,12 @@ async function trechoDaRota(rota, M, o = {}) {
   assert.ok(de > 0 && ate > de, 'trecho da rota')
   const js = ts.transpileModule('(async () => {\n' + rota.slice(de, ate) + '\nreturn scenes })()', { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
   const mundo = {
+    tempos2912: { fim() {} }, contaDaCasaNoEnsaio2412: false, seedanceShortFilm: true,
+    velocidade2912: createOfflineLoader()('lib/velocidade2912.ts').velocidade2912,
+    fotoComFichaLigada2612: createOfflineLoader()('lib/cinematic/figurasDaFoto2612.ts').fotoComFichaLigada2612,
+    assuntoTraduzidoPromessa: null, comVocabularioDoLugar: t => t, precisaTraducao: () => false,
+    narrationLanguage: { language: 'en' }, bancoProvaStills: false, faladoPedido2511: false,
+    falaExigida2412: false, dupla2812: false, k4GratisMaxSeconds: 15, verbatimDoCliente2011: true,
     scenes: FALAS.map((voiceover) => ({ voiceover, aiPrompt: 'cue' })), planoDeBrollAplicado: true, planScenes: PLANO.map((brollPrompt) => ({ brollPrompt })), verbatim: true, hollywoodPath: false,
     kling4TrialCandidate: true, KLING4_DESCRITOR_FORTE_1911: 'public', KLING4_PLANO_DA_FALA_1911: 'off', MODELO_DO_DESCRITOR_FORTE: 'forte', planoDaFalaLigado: (v) => v === 'public', isDryRunAccount: () => false,
     user: { email: 'cliente@exemplo.test' }, body: { original_idea: 'ideia' }, prompt: 'roteiro', parsedScript: { segments: SECOES, hasMarkers: true }, secoesParaODescritor: (s) => s, topicoDoDescritorA2: () => 't', topicoComoDado: () => 't',

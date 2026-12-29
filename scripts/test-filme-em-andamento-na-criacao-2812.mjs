@@ -235,7 +235,7 @@ const contraprovas = [
   ['avançou até a camada fechada, e sobra uma volta', VOLTAR, "    window.addEventListener('popstate', acerta)\n", '', 'voltar'],
   ['o capítulo anterior fala por baixo do filme', LINHA, 'm.pause()', 'void 0', 'atras'],
   ['o fundo da tela congela', LINHA, ' && !(m.muted && m.loop)', '', 'atras'],
-  ['promete terminar sozinho antes do aceite', LINHA, "rodape={filme.segundos ? ", 'rodape={true ? ', 'anda'],
+  ['promete terminar sozinho antes do aceite', LINHA, "rodape={terminou ? undefined : filme.segundos ? ", 'rodape={true ? ', 'anda'],
   ['o Cartoon não tem a linha', CARTOON, '        {signedIn && <FilmeEmAndamento />}\n', '', 'anda'],
   ['o Film não tem a linha', TELA, '        {!c.visitor && <FilmeEmAndamento />}\n        {!pronto && <>', '        {!pronto && <>', 'anda'],
   ['toda duração usa a medida de 15 s', REGRA, ' && f.segundos === medido.durationSec ?', ' ?', 'tempo'],

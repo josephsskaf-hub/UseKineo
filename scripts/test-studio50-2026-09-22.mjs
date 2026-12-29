@@ -17,7 +17,7 @@ const checa = (nome, cond) => { if (cond) { ok += 1; return } falhas.push(nome);
 function roda(src, req = {}) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const m = { exports: {} }
-  new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n in req) return req[n]; throw new Error('import inesperado ' + n) })
+  new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n === './studio50View') return roda(rd('lib/offers/studio50View.ts'), req); if (n in req) return req[n]; throw new Error('import inesperado ' + n) })
   return m.exports
 }
 // cliente supabase falso: cada tabela devolve o que o cenário manda
@@ -48,7 +48,7 @@ checa('código STUDIO50, plano pro (Studio), 50%, duração once (1ª fatura) �
 checa('href do checkout: tier=pro, billing=monthly, promo=STUDIO50 e campanha por superfície', S.studio50CheckoutHref('pricing') === '/api/stripe/checkout?tier=pro&billing=monthly&promo=STUDIO50&intent_campaign=studio50_pricing')
 checa('copy sem número de preço (quem diz o valor é a Stripe/pricing)', !/\$\s?\d|\d+[.,]\d\d/.test(Object.values(S.studio50Copy(S.studio50OfferFor(null))).join(' ') + Object.values(S.studio50Copy(S.studio50OfferFor('starter'))).join(' ')))
 checa('oferta segue o plano em que a pessoa parou: Starter → Creator a 50% (CREATOR50); demais → Studio (STUDIO50)', S.studio50OfferFor('starter').code === 'CREATOR50' && S.studio50OfferFor('starter').tier === 'basic' && S.studio50OfferFor('basic').code === 'STUDIO50' && S.studio50OfferFor(null).code === 'STUDIO50' && S.studio50OfferFor('pro').tier === 'pro')
-checa('créditos da copy vêm do catálogo (TIER_CREDITS), nunca digitados', S.studio50OfferFor(null).credits === 300 && S.studio50OfferFor('starter').credits === 150 && !/\b300\b|\b150\b/.test(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')))
+checa('créditos da copy vêm do catálogo (TIER_CREDITS), nunca digitados', S.studio50OfferFor(null).credits === 300 && S.studio50OfferFor('starter').credits === 150 && !/\b300\b|\b150\b/.test((src + rd('lib/offers/studio50View.ts')).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')))
 checa('href da oferta Creator: tier=basic&promo=CREATOR50', S.offerCheckoutHref(S.studio50OfferFor('starter'), 'email') === '/api/stripe/checkout?tier=basic&billing=monthly&promo=CREATOR50&intent_campaign=studio50_email')
 const run = (scn) => S.studio50Eligibility(fakeAdmin(scn), 'u1')
 checa('elegível: 2 tentativas, nunca pagou, opt-in; lastTier lido do metadata da tentativa mais recente', await run({ profile: { has_paid: false, plan: 'free', email_opted_out: false }, hits: ['2026-09-20', '2026-09-10'], tiers: ['starter', 'basic'] }).then((e) => e.eligible && e.attempts === 2 && e.lastAttemptAt === '2026-09-20' && e.lastTier === 'starter'))

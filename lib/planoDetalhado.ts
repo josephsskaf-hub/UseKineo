@@ -4,7 +4,7 @@
 import { adsV2Credits } from '@/lib/ads/v2Tiers'
 import { KLING4_AD_CREDITS } from '@/lib/ads/kling4Paid'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
-import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
+import { NARRATION_LANGUAGES } from '@/lib/narrationCatalog'
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 /** O que os créditos também podem virar. É alternativa aos filmes da mesma conta, nunca soma. */

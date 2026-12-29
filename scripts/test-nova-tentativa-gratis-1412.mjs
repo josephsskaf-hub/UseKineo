@@ -312,7 +312,7 @@ async function suite(S) {
       const k = { debits: 0, released: [], nova: [] }
       const tabela = { from() { return { select() { return this }, eq() { return this }, like() { return this }, is() { return this }, neq() { return this }, count: 0 } } }
       const ctx = {
-        ...mods, duration: 15, aspectRequested: '9:16', body: { engine: 'seedance' }, wantsKling: false, wantsVeo: false, wantsSora: false,
+        tempos2912: { fim() {} }, ...mods, duration: 15, aspectRequested: '9:16', body: { engine: 'seedance' }, wantsKling: false, wantsVeo: false, wantsSora: false,
         user: { id: 'test', email: 'p@x.test' }, generationId: 'gen-12345678', isServiceJob: false, costQuality: 'cinematic_ai', cost: 10,
         isPaidUser: false, currentProfile: { has_paid: false }, PAID_PLANS: new Set(['pro']), currentPlan: 'free', isPayingPlan: () => false, planVal: 'free',
         trialActive: true, regionFreeFilmAdmitted: false, freeWeeklyAdmitted: false, KLING4_TRIAL_LIVE: true, KLING4_TRIAL_MAX_SECONDS: 15,

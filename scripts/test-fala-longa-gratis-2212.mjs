@@ -63,7 +63,7 @@ const reais = { ...comum('lib/cinematic/fatia16sSemH30612.ts'), ...comum('lib/ci
 
 // ── a rota do filme: o trecho real, da medida da voz ao evento do desfecho ──────────────────────────────────────────────────────
 const INICIO = '    const kling4Encaixe: { r: EncaixeK4 | null } = { r: null }\n', FIM = '    // KINEO-K4-GRATIS-20S-1711 — o clipe nasce do tamanho da voz medida'
-const NOMES = ['kling4TrialCandidate', 'porta0212', 'faladoPedido2511', 'desenhoInfantil', 'verbatim', 'verbatimDoCliente2011', 'casaExata0212', 'cinematicAdmin', 'user', 'body', 'generationId', 'parsedScript', 'scenes', 'kling4Timing',
+const NOMES = ['ensaioDaFala2912', 'shortCaptionFromVoiceover', 'kling4TrialCandidate', 'porta0212', 'faladoPedido2511', 'desenhoInfantil', 'verbatim', 'verbatimDoCliente2011', 'casaExata0212', 'cinematicAdmin', 'user', 'body', 'generationId', 'parsedScript', 'scenes', 'kling4Timing',
   'narrationLanguage', 'vozCurta', 'claimQuality', 'duration', 'k4GratisMaxSeconds', 'seedanceShortFilm', 'ctxDespacho', 'console', 'medirFalaK4Crua', 'writeServerEvent', 'waitUntilDaRequisicao', 'isDryRunAccount', 'isInternalEmail',
   'approvedShortPace', 'velocidadeFixadaParaMedir', 'falaCurtaSemEscala', 'tentarRitmoFatia16s0612', 'decidirRitmoAssinante15s0712', 'insistirNoEncaixeAssinante0712', 'encaixarFalaNoKling4', 'ENCAIXE_FALHOU_EVENTO', 'reguaDoFechoLigada',
   'K4_REGUA_DO_FECHO_1911', 'palavrasNoRitmo', 'narrationWordCount', 'FALA_GRATIS_EVENTO_2212', 'acelerarNoGratis2212', 'desfechoDaFala2212', 'falaDoGratis2212', 'roteiroEscritoPorNos2212', 'frasesNossas2712', 'marcaDaFrase2712', 'cortarPorFrases2712', 'falasDasCenas2712', 'CABE_S_2712', 'falaQueCabeLigada2712']
@@ -78,7 +78,7 @@ function montarFilme(F) {
   if (i < 0 || j < 0) throw new Error('o trecho da fala não foi achado na rota do filme')
   const assinatura = /\n {6}speed: (\(kling4Trial\?\.job && ritmoFatia16s0612[^\n]*?\}\)), \/\/ KINEO-RESERVA-GRATIS-1911/.exec(F[FILME])?.[1]
   if (!assinatura) throw new Error('a velocidade assinada para a montagem não foi achada na rota do filme')
-  const fonte = `async function trecho(ctx: any) { const { ${NOMES.join(', ')} } = ctx;\n${F[FILME].slice(i, j)}\nreturn { fala: kling4Fala, ritmo: ritmoFatia16s0612.speed, assinar: (kling4Trial: any, velocidadeAssinadaNoClaim: any) => ${assinatura} } }`
+  const fonte = `async function trecho(ctx: any) { const { ${NOMES.join(', ')} } = ctx;\n${F[FILME].slice(i, F[FILME].indexOf('    void vozEmCurso2912.catch', i)) + F[FILME].slice(F[FILME].indexOf('    const alteradas2912 ='), j)}\nreturn { fala: kling4Fala, ritmo: ritmoFatia16s0612.speed, assinar: (kling4Trial: any, velocidadeAssinadaNoClaim: any) => ${assinatura} } }`
   const trecho = new Function(`${ts.transpileModule(fonte, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}\nreturn trecho`)()
 
   const filme = async (c = {}) => {
@@ -88,7 +88,7 @@ function montarFilme(F) {
     const parsedScript = { speed: c.velocidade ?? null, narration: verbatim ? T(LONGA) : null }
     const scenes = LONGA.map((voiceover) => ({ voiceover, clipSeconds: 7 })), kling4Timing = { voiceovers: [...LONGA] }
     const r = await semTravar(trecho({
-      ...reais, ...lib,
+      ...reais, ...lib, ensaioDaFala2912: false, shortCaptionFromVoiceover: t => t,
       kling4TrialCandidate: c.candidato ?? true, porta0212: c.porta ?? null, casaExata0212: c.porta === 'casa', faladoPedido2511: c.personagens ? { personagens: 2 } : null,
       desenhoInfantil: { ativo: c.cartoon === true }, verbatim, verbatimDoCliente2011: literal, parsedScript, scenes, kling4Timing,
       cinematicAdmin: db, user: { id: EU, email: 'pessoa@example.com' }, body: { prompt: c.prompt ?? ROTEIRO, script_mode: literal ? 'verbatim' : 'ai', ...c.corpo }, generationId: 'geracao-de-teste',
@@ -212,7 +212,7 @@ async function provarTrava(F, ok) {
   const lib = createOfflineLoader({ source: (rel, src) => (rel === LIB ? F[LIB] : desligada(rel, src)) })(LIB)
   const i = F[FILME].indexOf('    const cooldownCutoff = '), j = F[FILME].indexOf('    const billingReference = ', i)
   if (i < 0 || j < 0) throw new Error('a trava de 2 falhas não foi achada na rota do filme')
-  const fonte = `async function trava(ctx: any) { const { now, cinematicAdmin, user, estornoPorSaldo, falaLongaTrancada2212, NextResponse, console } = ctx;\n${F[FILME].slice(i, j)}\nreturn { status: 200, body: {} } }`
+  const fonte = `async function trava(ctx: any) { const { tempos2912, now, cinematicAdmin, user, estornoPorSaldo, falaLongaTrancada2212, NextResponse, console } = ctx;\n${F[FILME].slice(i, j)}\nreturn { status: 200, body: {} } }`
   const trava = new Function(`${ts.transpileModule(fonte, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}\nreturn trava`)()
   const LONGA_DEMAIS = 'narration_over_short_clip_refunded', MOTOR = 'provider_rejected_refunded', SALDO = 'provider_balance_rejected_refunded'
   const HORA = 3_600_000
@@ -220,7 +220,7 @@ async function provarTrava(F, ok) {
   const tentar = async (motivos, { extra = {}, conta = EU, modo, noDia = 0, antes = 0, diaDe = conta } = {}) => {
     const pedido = (resolution_reason, atras, dono = conta) => ({ user_id: dono, name: 'cinematic_submission_claim', created_at: new Date(Date.now() - atras).toISOString(), metadata: { status: 'released', authority: 'a'.repeat(64), resolution_reason, ...extra } })
     const db = banco([...motivos.map((m) => pedido(m, 60_000)), ...Array(noDia).fill(pedido(LONGA_DEMAIS, 3 * HORA, diaDe)), ...Array(antes).fill(pedido(LONGA_DEMAIS, 30 * HORA))], modo)
-    const r = await trava({ ...lib, ...comum('lib/cinematic/resfriamentoSaldo.ts'), now: Date.now(), user: { id: EU }, console: { warn() {} }, NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, cinematicAdmin: db })
+    const r = await trava({ tempos2912: { fim() {} }, ...lib, ...comum('lib/cinematic/resfriamentoSaldo.ts'), now: Date.now(), user: { id: EU }, console: { warn() {} }, NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, cinematicAdmin: db })
     return { ...r, leituras: db.leituras.length }
   }
   const vezes = (n, motivo) => Array(n).fill(motivo), passa = async (...a) => (await tentar(...a)).status === 200
@@ -430,7 +430,7 @@ const M = [
   ['diálogo em cima do texto colado ganha prova', ESCRITOR, 'provarRoteiro2212(falado2212, colado.pasted)', 'provarRoteiro2212(falado2212, false)', /^C2/],
   ['Cartoon aprovado entra na regra (rota)', FILME, 'cartoon: desenhoInfantil.ativo, literal', 'cartoon: false, literal', /^C3/],
   ['Cartoon aprovado entra na regra (lib)', LIB, ' && !(f.cartoon && f.literal)', '', /^C3/],
-  ['porta paga entra na regra (rota)', FILME, 'porta: porta0212, personagens', 'porta: null, personagens', /^C4/],
+  ['porta paga entra na regra (rota)', FILME, 'porta: porta0212, personagens: Boolean(faladoPedido2511)', 'porta: null, personagens: Boolean(faladoPedido2511)', /^C4/],
   ['porta paga entra na regra (lib)', LIB, "(!f.porta || (f.porta === 'gratis_repetido' && falaQueCabeLigada2712())) && ", '', /^C4/],
   ['o segundo filme grátis entra na regra de 22/12', LIB, " && falaQueCabeLigada2712())) && !f.personagens", ')) && !f.personagens', /^C4/],
   ['fala dos personagens entra na regra', LIB, '!f.personagens && ', '', /^C7/],

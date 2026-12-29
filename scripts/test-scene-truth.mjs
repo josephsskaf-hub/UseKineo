@@ -371,9 +371,9 @@ const PROIBIDOS = VM.proibidosPorModo('documentary_faceless')
   const rota = readFileSync(join(raiz, 'app/api/generate-video-cinematic/route.ts'), 'utf8')
   const codigo = rota.split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*')).join('\n')
 
-  // Os DOIS caminhos chamam o contrato.
+  // Os dois caminhos e a revisão da fala encurtada chamam o contrato.
   const chamadas = (codigo.match(/aplicarContrato\(contrato\)/g) ?? []).length
-  checa('D4 aplicarContrato e chamado em DOIS lugares', chamadas === 2, `achei ${chamadas}`)
+  checa('D4 contrato no clássico, em Hollywood e na revisão das cenas encurtadas', chamadas === 3 && /falaFinal: entradas\[j\].voiceover,[\s\S]{0,200}aplicarContrato\(contrato\)/.test(codigo), `achei ${chamadas}`)
 
   // O classico usa a fala da cena.
   checa('D4 classico usa scene.voiceover como fala',

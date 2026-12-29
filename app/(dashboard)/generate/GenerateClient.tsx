@@ -33,7 +33,7 @@ import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { recentTrialFilm, submittedFilm } from '@/lib/create/resumeSubmittedFilm2912'
+import { recentTrialFilm, submittedFilm, storedDelivery, readStoredDelivery } from '@/lib/create/resumeSubmittedFilm2912'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, segundoFilmeNaEsperaHref, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
 import { SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, guardarIdeiaDoFilme, qualIdeia } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
@@ -320,6 +320,7 @@ import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
 import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer, NextFilmBenefit, ShortPlanLink } from '@/components/premiere/FilmDeliveryPlanOffer'
 import { filmeEmCursoSeguraParede, firstFilmRenderHoldsCreditsWall, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
 import { showPostFilmPlans } from '@/lib/growth/postFilmPlans1012'
+import { CONTINUACAO_CEDO_2912 } from '@/lib/growth/continuacaoRelease2412'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { decidirDescidaFilmeGratis, lerDescidaDaUrl, notaDaDescida, DESCIDA_FILME_GRATIS_EVENT, DESCIDA_FILME_GRATIS_PARAM, DESCIDA_FILME_GRATIS_VERSION } from '@/lib/growth/descidaFilmeGratis' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { AUTOANALYZE_SESSION_PREFIX, autoanalyzeSessionKey, jaConsumidoNaAba, enderecoSemAutoanalyze, decidirAutoanalyze, decidirAindaNoForno, filmeDoAvisoChegou, CHECKING_CREDITS_COPY, CREDITS_READ_FAILED_COPY, STILL_RENDERING_COPY, STILL_RENDERING_POLL_MAX_MS, STILL_RENDERING_POLL_EVERY_MS } from '@/lib/growth/studioFantasma' // KINEO-STUDIO-FANTASMA-1510
@@ -382,6 +383,7 @@ import useReadyBeacon from '@/components/video/useReadyBeacon'
 import { FilmReadyNotice, useFilmReadyPermission, useFilmReadyReveal } from '@/components/video/FilmReadyNotice1112'
 import OutrosFilmesEmVoo, { useOutrosFilmesEmVoo } from '@/components/video/OutrosFilmesEmVoo' // KINEO-FILME-PRONTO-0912
 import { progressoDaEspera, tituloDaEspera } from '@/lib/growth/filmeProntoAviso0912' // KINEO-FILME-PRONTO-0912
+import { useHistoria2912 } from '@/components/fluxoA/OuveHistoria2912'
 import { FOTOS_DA_ESPERA_2712, SEM_FOTOS_2712, fotosNitidas2712, juntaFotos2712, vigiaDasFotos2712, type FotosDoPedido } from '@/lib/growth/fotosDaEspera2712' // FOTO-NA-ESPERA-2712
 import { PremiereStage, type PremiereItem } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110
 import FirstFilmWaitOffer, { firstFilmWaitOfferVisible } from '@/components/premiere/FirstFilmWaitOffer'
@@ -399,6 +401,10 @@ import { reguaDoServidorNaTela, contadorVoz, fraseDoContador, falaNaReguaDaTela,
 // `Voice:` como fala e infla o número: era metade da razão de ele prever uma
 // recusa que não vinha.
 import { parseUserScript } from '@/lib/scriptParser'
+import { planoDescartado2912 } from '@/lib/create/planoDescartado2912'
+import { espera2912, retomarEspera2912, inicioStudio2912, intervalo2912 } from '@/lib/esperaDoFilme2912'
+import { velocidade2912 } from '@/lib/velocidade2912'
+import { analiseNaRevisao2912 } from '@/lib/create/analiseNaRevisao2912'
 import { planMatchesScript } from '@/lib/cinematic/shortScenePlan'
 // sprint-retencao #9 — quem cola a ORDEM que deu ao ChatGPT ("Create a 2–4
 // minute, 16:9 widescreen…") pedia coisas que a casa ignorava em silencio.
@@ -884,6 +890,7 @@ type ServerActiveRenderProbe =
       videoUrl: string | null
       title: string | null
       completedAtMs: number
+      delivery: ReturnType<typeof storedDelivery>
     }
 
 function formatElapsedShort(ms: number): string {
@@ -1908,6 +1915,7 @@ export default function GenerateClient({
   // UX-1 instrumentation — log EVERY phase transition (catches regressions like
   // generating -> analyzing). String log so it is fully readable in console capture.
   const prevPhaseRef = useRef<Phase>('idle')
+  const relogio2912 = useRef<ReturnType<typeof espera2912>>(null)
   const generationAttemptRef = useRef<string | null>(null)
   const preserveGenerationAttemptRef = useRef(false)
   const lastFailedAttemptRef = useRef<string | null>(null)
@@ -1931,6 +1939,7 @@ export default function GenerateClient({
   // client auth round-trip or React effect runs.
   const currentUserIdRef = useRef<string | null>(initialUserId)
   const resumedRenderRef = useRef(false)
+  const offerRenderRef = useRef<string | null>(null)
   const [activeRenderRestoreResolved, setActiveRenderRestoreResolved] = useState(false)
   const [activeRenderRestoreRetry, setActiveRenderRestoreRetry] = useState(0)
   // KINEO-GATE-STALE-SNAPSHOT-2026-08-07 — set when the gate blocks a click on
@@ -1976,6 +1985,7 @@ export default function GenerateClient({
   // #359 Camera B — share the bounded plan between review and dispatch.
   // Invalidating the handle also disarms any late callback from a prior plan.
   const scenePlanningRef = useRef<ScenePlanning | null>(null)
+  const analiseNaRevisaoRef = useRef<ReturnType<typeof analiseNaRevisao2912> | null>(null)
   const planSkippedRef = useRef(false) // KINEO-FILME-15S-SEM-PLANO-2512
   const editorRevisionRef = useRef(0)
   const editorDetachedRef = useRef(false)
@@ -2272,8 +2282,9 @@ export default function GenerateClient({
     used: number | null
     limit: number | null
   } | null>(null)
-  const [finalVideoTiming, setFinalVideoTiming] = useState<{ url: string; seconds: number } | null>(null)
-  const finalVideoSeconds = finalVideoTiming?.seconds ?? null
+  const [checkingDelivery, setCheckingDelivery] = useState<string | null>(null)
+  const [recoveredDelivery, setRecoveredDelivery] = useState<ReturnType<typeof storedDelivery>>(null)
+  const [playerTiming, setFinalVideoTiming] = useState<{ url: string; seconds: number } | null>(null)
   // KINEO-COMPLETAR-ROTEIRO-2026-08-22 — a recusa por narração curta e a
   // oferta de completar. `null` = não há recusa pendente.
   const [scriptTooShort, setScriptTooShort] = useState<{
@@ -3410,6 +3421,7 @@ export default function GenerateClient({
           return
         }
 
+        relogio2912.current = retomarEspera2912(restoredAttemptId, renderId)
         setRenderId(renderId)
         setRenderProgress(5)
         trackEvent('generation_render_resumed', {
@@ -5189,8 +5201,11 @@ export default function GenerateClient({
       setError(null)
       if (d.state === 'completed' && typeof d.video_url === 'string' && d.video_url) {
         setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+        relogio2912.current?.pronto(d.render_id, d.video_id, d.engine_used)
+        setRecoveredDelivery(storedDelivery(d))
         setRenderId(d.render_id); setPublicVideoId(d.video_id); setFinalVideoUrl(d.video_url); setRenderProgress(100); setPhase('done')
       } else if (cenas && d.state === 'none' && d.render_id) {
+        offerRenderRef.current = d.render_id
         setRenderId(d.render_id); setPhase('composing')
       } else if (d.state === 'failed' || (d.state === 'none' && consulta?.erro && !consulta.ausente)) {
         if (d.motivo === 'conteudo' || (d.state === 'none' && consulta?.motivo === 'content_refused')) {
@@ -5415,6 +5430,7 @@ export default function GenerateClient({
             setFastCaptions((prev) => (prev ? doneIdx.map((i) => prev[i] ?? '') : prev))
           }
 
+          if (relogio2912.current?.id === generationId) relogio2912.current?.filmado()
           setClipUrls(urls)
           setGenerateProgress(100)
           setPhase('clips_ready')
@@ -5644,6 +5660,9 @@ export default function GenerateClient({
   // O hook pisca o título da aba SÓ quando a página está em segundo plano.
   // Ver o cabeçalho de useReadyBeacon para o porquê de não ter som e de não
   // pedir permissão de notificação.
+  const historia2912 = useHistoria2912(generationAttemptRef.current, phase === 'done',
+    fluxoA && mode === 'cinematic_ai' && !avatarImageUrl && !myVoiceUrl && !useClonedVoice && !!initialUserId && initialUserId === currentUserIdRef.current, geracaoInicioRef.current)
+  const escutandoNoPronto = historia2912.aguarda
   const filmReadyPermission = useFilmReadyPermission()
   const filmReadyReveal = useFilmReadyReveal({
     actor: initialUserId,
@@ -5652,7 +5671,7 @@ export default function GenerateClient({
     attempt: generationAttemptRef.current,
     active: phase !== 'failed',
   })
-  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: true, surface: 'film', badgeFavicon: true })
+  useReadyBeacon(filmReadyReveal.canSignal, '● Your film is ready', undefined, { som: !escutandoNoPronto, surface: 'film', badgeFavicon: true })
 
   // sprint-v1v4 #6 — KINEO-SAIDA-DA-ESPERA-2026-08-31. O irmao do hook acima:
   // `useReadyBeacon` cuida de quem VOLTA; este registra quem SAI. Medido hoje:
@@ -5985,13 +6004,19 @@ export default function GenerateClient({
       : planTier === 'free' && !hasPaid && quality === 'fast' &&
         !falUsedRef.current && Boolean(lastFastRenderRef.current)
   // KINEO-UPSELL-FILME15-2610 — one personalized primary offer replaces generic clean-export checkouts for this cohort.
+  const recovered = recoveredDelivery?.video === publicVideoId && recoveredDelivery.render === renderId ? recoveredDelivery : null
+  const offerOwner = !!initialUserId && episodeActor === initialUserId && (!recovered || recovered.owner === initialUserId)
+    && (!checkingDelivery || checkingDelivery !== renderId)
+  const finalVideoTiming = recovered && offerOwner && finalVideoUrl
+    ? { url: finalVideoUrl, seconds: recovered.seconds } : playerTiming
+  const finalVideoSeconds = finalVideoTiming?.seconds ?? null
   const legacyFullVersionOfferEligible = Boolean(publicVideoId) && film60UpsellEligible({
-    plan: commercialPlan, hasPaid, quality: falUsedRef.current ? falQualityRef.current : null,
+    plan: commercialPlan, hasPaid, quality: recovered?.quality ?? (falUsedRef.current ? falQualityRef.current : null),
     seconds: finalVideoSeconds ?? duration, delivered: phase === 'done' && Boolean(finalVideoUrl),
   })
   const deliveryOfferSlot = decideFilmDeliveryOffer({
     delivered: phase === 'done' && Boolean(finalVideoUrl),
-    confirmedFree: activationAccountStatus === 'free' && notPaidProven,
+    confirmedFree: offerOwner && activationAccountStatus === 'free' && notPaidProven,
     activePlan: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
     finishedSeconds: finalVideoTiming && finalVideoTiming.url === finalVideoUrl ? finalVideoTiming.seconds : null,
     fullVersionEligible: legacyFullVersionOfferEligible,
@@ -6949,6 +6974,8 @@ export default function GenerateClient({
         let res: Response | null = null
         let data: Record<string, unknown> | null = null
         let reconnectAttempt = 0
+        const montagem2912 = relogio2912.current?.id === composeGenerationId ? relogio2912.current : null
+        montagem2912?.montando()
         while (!cancelled) {
           try {
             res = await fetch('/api/compose', {
@@ -7067,6 +7094,7 @@ export default function GenerateClient({
           return
         }
 
+        montagem2912?.montado(id, data?.espera2912)
         const persistedQuality =
           typeof data?.quality === 'string'
             ? data.quality
@@ -7118,6 +7146,7 @@ export default function GenerateClient({
   useEffect(() => {
     if (phase !== 'composing' || !renderId || consulta) return
     const reviewDelay = nextReviewRead()
+    let ultimaResposta2912 = Date.now()
     let cancelled = false
     let stopWake: (() => void) | undefined
     const { inicio: pollStartedAt, proxima } = esperaDoFilme.current
@@ -7153,6 +7182,7 @@ export default function GenerateClient({
         // at fire-time, same convention as prompt/duration above.
         const ytDesc = (analysis?.youtubeDescription ?? '').trim()
         if (ytDesc) params.set('ytdesc', ytDesc.slice(0, 600))
+        const inicioGet2912 = Date.now()
         const res = await fetch(
           `/api/compose/status/${encodeURIComponent(renderId as string)}?${params.toString()}`,
           { cache: 'no-store', signal: dispatchTimeoutSignal(60000) }
@@ -7181,6 +7211,8 @@ export default function GenerateClient({
         if (composingPollErrorsRef.current > 0) setError(null)
         composingPollErrorsRef.current = 0
 
+        relogio2912.current?.consulta(renderId as string, data.espera2912, inicioGet2912 - ultimaResposta2912)
+        ultimaResposta2912 = Date.now()
         if (data.phase === 'done') {
           const url = typeof data.final_video_url === 'string' ? data.final_video_url : null
           if (!url) {
@@ -7196,6 +7228,16 @@ export default function GenerateClient({
           setActualEngineLabel(engineLabelFor(data.quality_mode, data.engine_used))
           setCleanDeliveryEngineProven(cleanLibraryFilmQuality(data.engine_used, data.quality_mode) !== null)
           setActualEngineNote(data.engine_note === 'narration_over_15s' ? 'narration_over_15s' : null) // KINEO-K4-NARRACAO-CABE-0111
+          relogio2912.current?.pronto(renderId as string, data.video_id, data.engine_used)
+          setRecoveredDelivery(null)
+          if (renderId && data.video_id && (resumedRenderRef.current || offerRenderRef.current === renderId)) {
+            // Let playback start immediately. The response may only describe this render and video.
+            setCheckingDelivery(renderId)
+            void readStoredDelivery(renderId).then(saved => {
+              setCheckingDelivery(current => current === renderId ? null : current)
+              if (saved && saved.render === renderId && saved.video === data.video_id) setRecoveredDelivery(saved)
+            })
+          }
           setFinalVideoUrl(url)
           setLinkParaTrocar(data.asset_pending === true ? (renderId as string) : null) // KINEO-FILME-RAPIDO-1710
           if (typeof data.video_id === 'string' && data.video_id) setPublicVideoId(data.video_id)
@@ -7242,7 +7284,8 @@ export default function GenerateClient({
 
         if (Date.now() < pollStartedAt + COMPOSE_POLL_DEADLINE_MS) esperaDoFilme.current.consultas = 0
         setRenderProgress(typeof data.progress === 'number' ? data.progress : 0)
-        scheduleNextComposePoll(reviewDelay(data, intervaloDePoll(pollStartedAt, Date.now(), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS))) // KINEO-FILME-RAPIDO-1710 · polling — era: scheduleNextComposePoll(POLL_COMPOSING_MS)
+        const normal2912 = intervaloDePoll(pollStartedAt, Date.now(), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS)
+        scheduleNextComposePoll(reviewDelay(data, intervalo2912(normal2912, data.phase, Date.now() - inicioGet2912))) // KINEO-FILME-RAPIDO-1710 · polling — era: scheduleNextComposePoll(POLL_COMPOSING_MS)
       } catch (err) {
         if (cancelled) return
         console.error('[generate] composing poll error:', err)
@@ -7879,6 +7922,7 @@ export default function GenerateClient({
           videoId: typeof data.video_id === 'string' && data.video_id ? data.video_id : null,
           videoUrl: typeof data.video_url === 'string' && data.video_url ? data.video_url : null,
           title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : null,
+          delivery: storedDelivery(data),
           completedAtMs: Number.isFinite(completedAtMs) ? completedAtMs : Date.now(),
         }
       }
@@ -7967,6 +8011,7 @@ export default function GenerateClient({
     )
     setDuration(probe.duration)
     setError(null)
+    relogio2912.current = retomarEspera2912(generationAttemptRef.current, probe.renderId)
     setRenderId(probe.renderId)
     setRenderProgress(5)
     setPhase('composing')
@@ -8948,6 +8993,7 @@ export default function GenerateClient({
     },
   ) {
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — validate before any writer/analyzer request.
+    const abriu2912 = Date.now()
     if (isStandaloneHttpUrl(overridePrompt ?? structuredScriptRef.current ?? prompt)) {
       approvedCompletionRef.current = false
       setScriptLinkRejected(true)
@@ -9260,8 +9306,12 @@ export default function GenerateClient({
     // fire only in handleGenerate, when a render is actually dispatched.
     if (!generationAttemptRef.current || phase === 'idle' || phase === 'done' || phase === 'failed' || phase === 'script_completion') { // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — a released claim cannot own the approved new script
       generationAttemptRef.current = newGenerationAttemptId()
+      const vindo2912 = velocidade2912.medida && opts?.fromTopic ? inicioStudio2912(rawSource, abriu2912) : null
+      relogio2912.current = espera2912(generationAttemptRef.current, vindo2912 ?? abriu2912, vindo2912 !== null ? 'studio' : 'editor')
+      relogio2912.current?.roteiro(abriu2912, 0)
       preserveGenerationAttemptRef.current = false // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
     }
+    const leitura2912 = relogio2912.current
     cancelScenePlanning()
     const revision = editorRevisionRef.current
     setBrollPlan(null)
@@ -9352,6 +9402,7 @@ export default function GenerateClient({
         }), 75_000)
         if (sgData?.narracaoPronta && telaFinal2812 && revision === editorRevisionRef.current) ideiaDoPlanoRef.current = rawSource
         if (revision !== editorRevisionRef.current) return
+        leitura2912?.roteiro(abriu2912, Date.now() - sgStartedAt)
         if (revisarNarracao2812(sgData, rawSource)) return
         if (sgRes.ok && sgData?.dialogueUnavailable) { avisarSemDialogo(sgData.dialogueUnavailable, 'script', rawSource, duracaoPedida as Duration, 'ai'); return } // KINEO-DIALOGO-VIRA-FALA-2412
         if (sgRes.ok) {
@@ -9563,7 +9614,14 @@ export default function GenerateClient({
           body: estrelaRef.current ? JSON.stringify({ ...JSON.parse(analyzeBody), estrela: true }) : analyzeBody,
           signal,
         })
-      const { res, data } = await readEditorJson(async signal => {
+      const revisao2912 = analiseNaRevisaoRef.current
+      const inicioAnalise2912 = Date.now()
+      const antecipada2912 = typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
+        ? analiseNaRevisaoRef.current?.tomar(currentUserIdRef.current, analyzeBody) : null
+      const previa2912 = antecipada2912 && await antecipada2912
+      const restante2912 = 50_000 - (Date.now() - analyzeStartedAt)
+      if (restante2912 <= 0) throw new EditorTimeout()
+      const { res, data } = previa2912 ?? await readEditorJson(async signal => {
         let response: Response
         try {
           response = await analyzeOnce(signal)
@@ -9576,8 +9634,10 @@ export default function GenerateClient({
         analyzeResponded = true
         analyzeHttpStatus = response.status
         return response
-      }, 50_000)
+      }, restante2912)
       if (revision !== editorRevisionRef.current) return
+      const esperou2912 = Date.now() - inicioAnalise2912
+      leitura2912?.analise(previa2912 && revisao2912 ? revisao2912.duracaoMs : esperou2912, esperou2912)
       if (res.status === 401) {
         // PUSH #96 — an expired session silently bounces the user to /login.
         // It never reached the funnel, so it looked like abandonment.
@@ -9699,6 +9759,13 @@ export default function GenerateClient({
 
       const review = mode === 'creator' && !opts?.completionApproved
       planSkippedRef.current = automaticFilmSkipsPlan({ review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length })
+      if (!planSkippedRef.current && typeof planoDescartado2912 === 'function') {
+        planSkippedRef.current = !!planoDescartado2912({
+          review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length,
+          script: source, scriptMode: opts?.scriptModeOverride ?? scriptMode, niche,
+          especial: !!(kidsCartoonId || estrelaRef.current || avatarImageUrl || voiceForFilm(alvoAnalise, source) === 'characters'),
+        })
+      }
       if (planSkippedRef.current) {
         scenePlanningRef.current?.cancel()
         scenePlanningRef.current = null
@@ -10822,11 +10889,21 @@ export default function GenerateClient({
         const cinematicGenerationId = generationAttemptRef.current ?? newGenerationAttemptId()
         generationAttemptRef.current = cinematicGenerationId
         // L2B - thread the smart BrollPlan into the AI engine (same plan Fast uses)
+        if (relogio2912.current?.id !== cinematicGenerationId) relogio2912.current = espera2912(cinematicGenerationId, geracaoInicioRef.current ?? Date.now(), 'gerar')
+        const pedido2912 = relogio2912.current
         let cinePlan: BrollPlan | null = brollPlan
         let leavingPage = false
         const dispatchOwner = currentUserIdRef.current
         // The engine, the length or the clips changed after the analysis: this film needs the plan after all, so ask for it now and wait as usual.
-        const latePlan = !cinePlan && !scenePlanningRef.current && planSkippedRef.current &&
+        // Refazer a decisão com o roteiro e o motor confirmados. Se passaram a
+        // aceitar o plano, o caminho tardio ainda o pede e espera normalmente.
+        const soEstilo2912 = !cinePlan && !scenePlanningRef.current && planSkippedRef.current &&
+          typeof planoDescartado2912 === 'function' ? planoDescartado2912({
+            review: false, mode, engine: aiEngine, seconds: duration, clips: selectedFootageIds.length,
+            script: trimmed, scriptMode, niche: analysis?.niche ?? '',
+            especial: !!(kidsCartoonId || estrelaRef.current || voiceForFilm(duration, trimmed) === 'characters'),
+          }) : null
+        const latePlan = !cinePlan && !scenePlanningRef.current && planSkippedRef.current && !soEstilo2912 &&
           !automaticFilmSkipsPlan({ review: false, mode, engine: aiEngine, seconds: duration, clips: selectedFootageIds.length })
         if (latePlan) {
           setBrollPlanLoading(true)
@@ -10858,6 +10935,9 @@ export default function GenerateClient({
         const cineFootage = footageItems.filter((f) => selectedFootageIds.includes(f.id) && f.kind !== 'audio')
         const cineBrollScenes = cineUsable ? cinePlan!.scenes.map((s, sceneIdx) => ({ sceneNumber: s.sceneNumber, brollPrompt: s.brollPrompt, shotType: s.shotType, negativePrompt: s.negativePrompt, ...(cineFootage[sceneIdx] ? { userFootageUrl: cineFootage[sceneIdx].url } : {}) })) : undefined
         const cinematicPayload = {
+          // Same topic as compose. Only a hint, verified against the delivered film before use.
+          ...(CONTINUACAO_CEDO_2912 !== 'off' && !hasPaid && duration <= 20
+            ? { continuation_topic: (dispatchedPromptRef.current ?? prompt).slice(0, 1000) } : {}),
           ...(!myVoiceUrl && useClonedVoice ? { use_cloned_voice: true } : {}),
           ...(myVoiceUrl ? { own_voiceover: true } : {}), // CORTE-NA-FALA-LONGO-2612 — the uploaded recording narrates this film, so its cuts are never timed to our narrator
           ...(filmLook ? { look: filmLook } : {}),
@@ -10889,6 +10969,8 @@ export default function GenerateClient({
           ...(aiEngine === 'hollywood' ? { kling4_expect_promo: kling4PromoZeroCredits(kling4DispatchAvailability, duration), kling4_expected_engine: kling4DispatchAvailability?.paidLive ? 'kling4' : 'kling3' } : {}),
           brollScenes: cineBrollScenes,
           globalStyle: cineUsable ? cinePlan!.globalStyle : undefined,
+          ...(typeof soEstilo2912 !== 'undefined' && soEstilo2912
+            ? { brollScenes: soEstilo2912.scenes, globalStyle: soEstilo2912.globalStyle } : {}),
           // KINEO-K4-SUJEITO-0111 — a ideia original só acompanha o roteiro que nasceu dela (par exato); qualquer outro texto vai sem ela.
           ...(ideiaDoRoteiroRef.current && ideiaDoRoteiroRef.current.roteiro === trimmed
             ? { original_idea: ideiaDoRoteiroRef.current.pronta ? ideiaDoRoteiroRef.current.ideia : castingIdea(ideiaDoRoteiroRef.current.ideia, trimmed),
@@ -10979,8 +11061,10 @@ export default function GenerateClient({
               }
               if (job.state === 'done') {
                 setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+                setRecoveredDelivery(job.delivery)
                 setPublicVideoId(job.video); setFinalVideoUrl(job.src); setRenderProgress(100)
               }
+              if (job.state === 'composing') offerRenderRef.current = job.render
               setPhase(job.state)
               return true
             }
@@ -11019,6 +11103,7 @@ export default function GenerateClient({
           }
           try {
             if (!leavingPage && !reconnectAttempt) void trackEvent('cinematic_request_started', { attempt_id: cinematicGenerationId, duration })
+            if (!reconnectAttempt) pedido2912?.pediu(language, duration)
             res = await fetch('/api/generate-video-cinematic', {
               method: 'POST',
               headers: {
@@ -11308,6 +11393,7 @@ export default function GenerateClient({
           trackGenerationFailure('generating', 'cinematic_generation_id_mismatch', { httpStatus: res.status })
           setPhase('failed'); return
         }
+        pedido2912?.recebido(data.espera2912, data.language)
         setQuality('cinematic_ai')
         falUsedRef.current = true
         esquecerParte2(initialUserId, dispatchedPromptRef.current ?? '') // o servidor aceitou o filme deste texto: só agora ele sai da gaveta
@@ -13260,7 +13346,7 @@ export default function GenerateClient({
       el.removeEventListener('loadeddata', onLoaded)
       el.removeEventListener('playing', onLoaded)
     }
-  }, [phase, finalVideoUrl, playerFailed])
+  }, [phase, finalVideoUrl, playerFailed, escutandoNoPronto])
 
   // Push #097 — self-healing recovery. Once the initial retry budget is spent
   // and playerFailed flips true, DON'T strand the user behind a manual reload
@@ -14696,6 +14782,18 @@ export default function GenerateClient({
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
+  useEffect(() => {
+    const conta = currentUserIdRef.current
+    if (!velocidade2912.analise || !comecaSozinho || !conta || !filmPlanSource.trim() ||
+        filmPlanSource.trim().length > analyzePromptMaxChars(scriptMode) || showDialoguePlan) return
+    const corpo = JSON.stringify({ prompt: filmPlanSource.trim(), duration, language, scriptMode })
+    const tarefa = analiseNaRevisao2912(conta, corpo)
+    analiseNaRevisaoRef.current = tarefa
+    return () => {
+      tarefa.cancelar()
+      if (analiseNaRevisaoRef.current === tarefa) analiseNaRevisaoRef.current = null
+    }
+  }, [comecaSozinho, filmPlanSource, duration, language, scriptMode, showDialoguePlan, initialUserId])
   const vaiPoderComecar = podeComecarSozinho({ ...estadoDoComeco, naRevisao: true }) // enquanto o roteiro é escrito, o alto da tela já não promete o contrário
   const comecarSozinhoRef = useRef<(foraMs: number) => void>(() => {})
   comecarSozinhoRef.current = (foraMs) => {
@@ -15267,8 +15365,18 @@ export default function GenerateClient({
   useEffect(() => {
     if (!esperandoFoto) return
     // Quem volta a um filme já em andamento pergunta na hora: as fotos dele já existem.
-    return vigiaDasFotos2712({ geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
-  }, [esperandoFoto]) // eslint-disable-line react-hooks/exhaustive-deps
+    return vigiaDasFotos2712({ historia: historia2912.recebe, geracao: () => generationAttemptRef.current, recebe: (fotos, pedido, fora) => setFotosDaEspera((a) => juntaFotos2712(a, pedido, fotos, fora)), antes: phase === 'generating' ? undefined : 0 })
+  }, [esperandoFoto, historia2912.recebe]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Na recarga durante a montagem, o vigia de cenas já encerrou. Recupera
+  // uma vez o mesmo pedido, sem persistir voz, texto ou posição de reprodução.
+  useEffect(() => {
+    if (!historia2912.recebe || !resumedRenderRef.current || phase !== 'composing') return
+    return vigiaDasFotos2712({
+      geracao: () => generationAttemptRef.current, antes: 0, umaVez: true,
+      historia: historia2912.recebe,
+      recebe: (fotos, pedido, fora) => setFotosDaEspera(a => juntaFotos2712(a, pedido, fotos, fora)),
+    })
+  }, [phase, historia2912.recebe])
   // Foto de outro pedido ou de cena que caiu na montagem não volta para a sala.
   const fotosNaSala = fotosDaEspera.pedido !== null && fotosDaEspera.pedido === generationAttemptRef.current && (esperandoFoto || clipUrls.length === falRequestIds.length) ? fotosNitidas2712(fotosDaEspera.vistas, capasConferidas) : []
 
@@ -15358,9 +15466,19 @@ export default function GenerateClient({
     </main>)
   const inicio = aindaNoForno?.desde
   if (phase === 'idle' && inicio != null && serverActiveRender?.state === 'completed' && filmeDoAvisoChegou(serverActiveRender, inicio)) {
+    const saved = serverActiveRender.delivery
+    const showFull = saved && saved.owner === initialUserId && episodeActor === initialUserId &&
+      decideFilmDeliveryOffer({
+        delivered: !!serverActiveRender.videoUrl,
+        confirmedFree: activationAccountStatus === 'free' && notPaidProven,
+        activePlan: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
+        finishedSeconds: saved.seconds,
+        fullVersionEligible: film60UpsellEligible({ plan: commercialPlan, hasPaid, quality: saved.quality, seconds: saved.seconds, delivered: true }),
+      }) === 'full_version'
     return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="ready"><TopoDoFilme passo="Ready" />
       <div className="ff-cortina"><h1 className="ff-titulo">{serverActiveRender.title || 'Your film is ready'}</h1>
         {serverActiveRender.videoUrl && <video controls playsInline className="w-full max-h-[60vh] my-4" src={serverActiveRender.videoUrl} />}
+        {showFull && <FilmReadyFullVersionUpsell videoId={saved.video} actor={saved.owner} umaOferta freeFilmSeconds={saved.seconds} />}
         <a className="underline" href="/library" onClick={antesDaBiblioteca}>Open Library</a>
         <button className="ms-6" onClick={() => { setAindaNoForno(null); setServerActiveRender(null); setCaixaDoRoteiro(true) }}>Back to Studio</button>
       </div></main>)
@@ -15523,16 +15641,16 @@ export default function GenerateClient({
   // O fluxo em tela cheia: a mesma tela, com a régua e o palco novos.
   const capaDaEspera = premiereItems.find((i) => i.posterLimpo && i.posterUrl)?.posterUrl ?? fotosNaSala[0]?.url ?? null // FOTO-NA-ESPERA-2712
   const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
-  const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
+  const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl && !escutandoNoPronto ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
 
   return naLingua(
     // KINEO-CONTENT-REDESIGN-2026-07-10 (Joseph) — the "miolo": wider canvas
     // (max-w-5xl) + more vertical air, landing-neutral card surfaces (#131316)
     // and ONE accent color — every legacy green/navy token was swapped for the
     // brand blue so the page reads like the homepage.
-    <main data-um-quadro={umQuadro ? '' : undefined} data-fluxo-a-filme={telaDoFluxo} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
+    <main data-um-quadro={umQuadro ? '' : undefined} data-fluxo-a-filme={telaDoFluxo} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl && !escutandoNoPronto ? 'done-workspace' : showRender && (phase !== 'done' || escutandoNoPronto) && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
       {telaDoFluxo && <TopoDoFilme quadro={telaDoFluxo === 'ready' ? premiereItems.find((i) => i.posterUrl)?.posterUrl : null} passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
-      {filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
+      {!escutandoNoPronto && !historia2912.escolheu && filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} title={analysis?.title} onClose={filmReadyReveal.close}
         next={episode2Seed && !showFilmNextSteps ? <FilmDirections episodios={episodiosDoPronto} videoId={publicVideoId} title={episode2Seed}
           source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
@@ -17645,7 +17763,7 @@ export default function GenerateClient({
             </div>
           )}
 
-          {(phase === 'generating' || phase === 'fal_polling' || phase === 'avatar_polling' || phase === 'clips_ready' || phase === 'composing') && (
+          {(phase === 'generating' || phase === 'fal_polling' || phase === 'avatar_polling' || phase === 'clips_ready' || phase === 'composing' || escutandoNoPronto) && (
             <>
             <section
               className="gv-card render-workspace-primary rounded-2xl mb-6"
@@ -17659,16 +17777,21 @@ export default function GenerateClient({
                 <a className="inline-flex px-4 py-3 font-bold underline" href="/library"><UiLabel>Library</UiLabel></a>
               </div> : embrulharEspera(<PremiereStage
                 surface="film"
+                pronto={escutandoNoPronto}
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
                 wait={pendingFilm ? renderWaitTimeOnly(renderWaitStageFootnoteForDuration(filmagemLenta ? null : duration, 'Usually ready in 5–10 minutes.')) : null}
                 canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
-                status={fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
+                status={escutandoNoPronto ? 'Your film is ready' : fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
+                historia={historia2912.painel(fotosNaSala, premiereItems, () => {
+                  watchFilmRef.current?.()
+                  videoRef.current?.focus({ preventScroll: true })
+                })}
                 items={premiereItems}
                 fotos={fotosNaSala} /* FOTO-NA-ESPERA-2712 */
-                now={pendingFilm ?? premiereNow}
+                now={escutandoNoPronto ? null : pendingFilm ?? premiereNow}
                 progress={displayProgress}
                 afterTitle={!umQuadro && firstFilmWaitOfferVisible({ /* KINEO-UM-QUADRO-3011 [CEO 30/11] — na espera do 1º filme a prévia é o centro: a oferta vem no pronto (clímax), não aqui */
                   mode,
@@ -17950,7 +18073,7 @@ export default function GenerateClient({
             </section>
           )}
 
-          {phase === 'done' && finalVideoUrl && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && (
             <section
               className="gv-card done-result rounded-2xl px-5 sm:px-8 py-8 sm:py-10 mb-6 flex flex-col items-center"
               data-post-film-plans={postFilmPlans ? '' : undefined}
@@ -18041,6 +18164,7 @@ export default function GenerateClient({
                     ref={videoRef}
                     key={finalVideoUrl}
                     src={finalVideoUrl}
+                    onPlaying={() => relogio2912.current?.tela(renderId, publicVideoId, trackClosedEvent)}
                     controls
                     controlsList="nodownload"
                     onContextMenu={(e) => e.preventDefault()}
@@ -20184,7 +20308,7 @@ export default function GenerateClient({
               diz "faça outro", a faixa diz "o episódio 3 chama-se assim". Ver o
               cabeçalho de SeasonStrip para o número (season_written 11 /
               season_shown 0) e para as razões do POST. Falha calada. */}
-          {phase === 'done' && finalVideoUrl && telaDoFluxo !== 'ready' && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && telaDoFluxo !== 'ready' && (
             <SeasonStrip
               videoId={publicVideoId}
               onEvent={(name, meta) => { try { void trackEvent(name, { ...(meta ?? {}), placement: 'done_screen' }) } catch { /* ignore */ } }}
@@ -20198,7 +20322,7 @@ export default function GenerateClient({
             />
           )}
 
-          {phase === 'done' && finalVideoUrl && analysis && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && analysis && (
             <div ref={nextShortsAnchorRef}>
             <NextShortsSection
               onLoaded={(n) => setNextIdeasCount(n)}
@@ -20230,7 +20354,7 @@ export default function GenerateClient({
           {/* Push #311 — Performance tracking nudge. After the video is done,
               prompt the user to come back and track how it performed on YouTube.
               Simple clipboard copy of a reminder — no backend needed yet. */}
-          {phase === 'done' && finalVideoUrl && (
+          {phase === 'done' && finalVideoUrl && !escutandoNoPronto && (
             <div
               className="gv-card rounded-2xl p-4 mb-6"
               style={{

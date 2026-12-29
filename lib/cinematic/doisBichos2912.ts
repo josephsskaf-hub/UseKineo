@@ -3,15 +3,9 @@
 import { ESPECIES_DA_FOLHA } from '@/lib/cinematic/folhaDePersonagem'
 import { especieCanonica } from '@/lib/cinematic/seresFieis'
 import { seresDaPalavra2612, type FichaLida2612 } from '@/lib/cinematic/figurasDaFoto2612'
-import { comPrazo2812, ehPreta2812, textoDaEscolha2812, type CenaDaEscolha2812 } from '@/lib/cinematic/duasFotos2812'
-import { DOIS_LEITORES_2712 } from '@/lib/cinematic/olhoDoConferente2712'
-import { LEITORES_2712, olharPelaFal2712, RESERVA_USD_2712 } from '@/lib/cinematic/olhoDaFal2712'
 
 type Modo = 'off' | 'casa' | 'public'
 export const DOIS_BICHOS_2912: Modo = 'casa'
-export const PRAZO_2912 = 6_000
-export const SEEDREAM_USD_2912 = 0.0675 // app/api/images/generate/route.ts, uma imagem
-const FLUX = 0.015, TETO = 0.15
 const REFORCO = /Main subject clearly visible in frame:\s*([^.\n]+)\.?\s*/gi
 const aliases: Record<string, string> = {
   kitten: 'cat', kitty: 'cat', duckling: 'duck', pony: 'horse', puppy: 'dog', doggy: 'dog', bunny: 'rabbit', foxes: 'fox', puppies: 'dog', bunnies: 'rabbit',
@@ -53,12 +47,60 @@ function lista(acao: string, elenco: readonly FichaLida2612[]) {
   return [...vistos].flatMap(([s, n]) => Array<string>(n).fill(s))
 }
 
+// Pistas em inglês. Só aceitamos dois grupos nominais completos, ligados por
+// uma ação concreta. A capitalização do substantivo é parte da evidência.
+const artigo = /^(?:[Aa]n?|[Tt]he|[Tt]wo|[Tt]hree|[Ff]our|[234])$/
+const atributo = /^(?:tiny|little|small|large|big|young|old|baby|adult|tall|short|fluffy|furry|striped|spotted|tabby|ginger|white|black|gr[ae]y|tan|brown|silver|golden|orange|red|yellow|blue|green|pink|purple|hungry|sleepy|happy|sad|lost|wet|friendly|curious|playful|brave|shy|injured|wounded|scared|tired)$/
+const plural: Record<string, string> = { mice: 'mouse', wolves: 'wolf', foxes: 'fox', puppies: 'puppy', bunnies: 'bunny', butterflies: 'butterfly', sheep: 'sheep', deer: 'deer', fish: 'fish' }
+function animal(palavra: string, n: number) {
+  if (!/^[a-z-]+$/.test(palavra)) return null
+  const p = n === 1 ? palavra : Object.hasOwn(plural, palavra) ? plural[palavra] : palavra.endsWith('s') ? palavra.slice(0, -1) : ''
+  if (!(conhecidas.has(p) || /^(?:bird|fish|kitty|doggy)$/.test(p))) return null
+  return especie(p)
+}
+const conjunta = /^(?:run|walk|play|share|open|carry|build|dance|race|pull|push|lift|chase|jump|cross|sing|swim|fight|hug|climb|roll|eat|fly|ride|hold|catch|hide|laugh|skip|work|help|rescue|sit|sleep|stand|look|watch|face|meet|travel|row|read|paint|cook|dig|sail|skate|march|bounce|slide|tug|explore)\b/
+const individual = /^(?:runs|walks|plays|opens|carries|builds|dances|races|pulls|pushes|lifts|chases|jumps|crosses|sings|swims|fights|hugs|climbs|rolls|eats|flies|rides|holds|catches|hides|laughs|skips|helps|sits|sleeps|stands|looks|watches|faces|barks|follows|meows|purrs|hops|splashes|waves|chirps|lands|drives|reads|paints|cooks|digs|sails|skates|marches|bounces|slides|tugs|waits|leaps|wags|smiles|turns|blinks|squeaks)\b/
+// O segundo bicho precisa ser o objeto, o destinatário ou um participante
+// localizado na cena. Não aceitar "of a ..." como ligação genérica de imagem.
+const direta = /^(?:chases?|follows?|helps?|guides?|hugs?|nudges?|faces?|rides?|pulls?|pushes?|shelters?|lifts?|taps?|watches|watch|carries|carry|races?|joins?|greets?|meets?|rescues?|feeds?|tickles?|touches?|holds?|catches|catch|kisses|protects?|leads?|visits?|comforts?|surprises?|wakes?|licks?|sniffs?|pets?|brushes?|approaches|saves?|cuddles?|teaches|invites?|passes?|gives?|offers?|hands?)$/
+const relacao = /^(?:(?:looks?|waves?|barks?|smiles?|points?) at|(?:listens?|talks?|speaks?|sings?) to|(?:plays?|runs?|walks?|sits?|dances?|swims?|jumps?|lands?|stands?|flies|hops?|hides?|sleeps?|skates?) (?:with|beside|near|behind|alongside|towards?|next to|over|around|in front of)|(?:offers?|gives?|hands?|brings?|passes?|tosses|throws?|rolls?|drops?|shares?|shows?|sends?|kicks?|blows?|holds?|carries|slides?|pushes?) (?:[a-z-]+ ){1,6}(?:to|for|towards?|beside|with|near|at)|(?:dries|washes|brushes|cleans|holds) (?:the )?(?:wings|paws|tail|ears|fur|beak) of)$/
+function emCena(acao: string, elenco: readonly FichaLida2612[]) {
+  const texto = acao.replace(/[.!?]$/, '').trim()
+  if (!/^[a-zA-Z0-9 -]+$/.test(texto) || texto.length > 400) return null
+  const palavras = texto.split(/\s+/)
+  const pares: { inicio: number; fim: number; nome: string; n: number }[] = []
+  for (let i = 0; i < palavras.length; i++) {
+    if (!artigo.test(palavras[i])) continue
+    let j = i + 1
+    while (atributo.test(palavras[j])) j++
+    const n = qtd[palavras[i].toLowerCase()] ?? 1
+    const nome = animal(palavras[j] ?? '', n)
+    if (nome) pares.push({ inicio: i, fim: j + 1, nome, n })
+  }
+  if (pares.length !== 2) return null
+  const [a, b] = pares
+  if (a.inicio !== 0 || a.nome === b.nome || a.n + b.n > 6) return null
+  const meio = palavras.slice(a.fim, b.inicio).join(' ').replace(/^on the (?:left|right) /, '').replace(/^[a-z]+ly /, '')
+  const fim = palavras.slice(b.fim).join(' ')
+  const verbo = (n: number, t: string) => (n > 1 ? conjunta : individual).test(t)
+  const juntos = meio === 'and' && conjunta.test(fim)
+  const separados = / (?:while|and|as)$/.test(meio) && verbo(a.n, meio) && verbo(b.n, fim)
+  const objeto = (direta.test(meio) || relacao.test(meio)) &&
+    (!fim || /^(?:in|at|on|beside|by|through|across|over|under|with|from|near|to|into|around|along|down|up|outside|inside|home|away|back|out|off|towards?|behind|past|forward|jump|cross|climb|fly|swim|run|escape)\b/.test(fim))
+  if (!juntos && !separados && !objeto) return null
+  // Uma espécie adicional, pessoa ou representação torna a pista ambígua.
+  if (/\b(?:screen|tv|poster|canvas|mural|painting|picture|photo|video|film|mirror|drawing|print|portrait|statue|reflection|image|toy|costume|mask|puppet|figurine|sticker|sign|logo|cartoon|book|game|shadow|without|not|no)\b/i.test(texto)) return null
+  const especies = pares.flatMap(p => Array<string>(p.n).fill(p.nome))
+  if (lista(texto, elenco).some(s => !especies.includes(s))) return null
+  return especies
+}
+
 export function abertura2912(o: { casa: boolean; comoCliente: boolean; pedido: unknown; protegido: boolean; visual: string; elenco: readonly FichaLida2612[] }, modo: Modo = DOIS_BICHOS_2912) {
   if (o.protegido || modo === 'off' || (modo === 'casa' && (!o.casa || (o.comoCliente && o.pedido !== true && o.pedido !== 'todas'))) || (o.casa && o.pedido === false)) return null
   const acao = o.visual.replace(REFORCO, '').trim()
   if (/\b(?:turns? into|transforms? into|hybrid|half[- ]\w+ half|dressed as|disguised as|in a (?:dog|cat) costume)\b/i.test(acao)) return null
-  const especies = lista(acao, o.elenco)
-  if (especies.includes('human') || new Set(especies).size < 2 || especies.length > 6) return null
+  const especies = emCena(acao, o.elenco)
+  if (!especies) return null
   return { especies, acao }
 }
 type Abertura = NonNullable<ReturnType<typeof abertura2912>>
@@ -67,6 +109,11 @@ const corpo: Record<string, string> = {
   fox: 'narrow muzzle, bushy tail, natural fox coat (russet if unspecified)', rabbit: 'long ears, small nose, natural rabbit coat (gray if unspecified)',
   robot: 'mechanical joints and metal casing', bird: 'beak, wings and natural plumage (brown if unspecified)',
 }
+function semTrocarParceiro(plano: string) {
+  return plano.replace(/The only person in this shot is the same main character \([^]*?\); any other person described below is replaced by this same character\.\s*/g, '')
+    .replace(/The same main character appears in this scene, consistent design:/g, 'Character design:')
+}
+
 export function pintar2912(a: Abertura, plano: string) {
   const posicoes = a.especies.length === 2 ? ['left', 'right'] : a.especies.length === 3 ? ['left', 'center', 'right'] : a.especies.map((_, i) => 'position ' + (i + 1) + ' from left')
   // Um lado ou uma cor especificados não disputam a atenção com um padrão nosso.
@@ -78,99 +125,25 @@ export function pintar2912(a: Abertura, plano: string) {
     return posicao + ' — one ' + s + ', ' + (cores ? partes.replace(/ \(\w+ if unspecified\)/, '') : partes)
   }).join('. ')
   // Só a instrução automática de substituir o coadjuvante e as cores inventadas da ficha infantil.
-  const original = plano.replace(/The only person in this shot is the same main character \([^]*?\); any other person described below is replaced by this same character\.\s*/g, '')
-    .replace(/The same main character appears in this scene, consistent design:/g, 'Character design:')
+  const original = semTrocarParceiro(plano)
     .replace(/\b(?:bright green|sky blue|warm orange|soft purple|sunny yellow|teal) (?=[\w-]+ (?:with true [\w-]+ anatomy|— ))/gi, (cor, offset: number, texto: string) =>
       a.acao.toLowerCase().includes(texto.slice(offset).split(/ with true | — /)[0].toLowerCase()) ? cor : '')
   return 'Exactly ' + a.especies.length + ' separate characters. Unless specified otherwise in the scene, arrange them as follows. ' + mapa + '. Keep the specified colors and positions. Keep background colors off their bodies. Distinct heads and silhouettes, no duplicated or blended species. ' + original
 }
 
-// A ação da pessoa fica intacta. Só sai a frase automática que traz o par de volta.
-export function semRepetir2912(a: Abertura, plano: string) {
-  return plano.replace(REFORCO, (t, frase: string) => assuntoDaDupla2912(a, frase) ? '' : t)
-}
-
-export function assuntoDaDupla2912(a: Abertura, frase: string) {
-  const pedidos = lista(frase, []).filter(s => a.especies.includes(s))
-  return new Set(pedidos).size >= 2
-}
-
-// Os leitores contam os indivíduos, inclusive repetidos. O código compara multiconjuntos.
-// Não se usa o "better" para decidir se a espécie está correta.
-const sistema = 'Count visible characters in each picture independently. Report the actual species of each, left to right, one lowercase English label per individual. Repeat labels for duplicates. Never infer missing characters from the text. Use cat for kitten, dog for puppy, rabbit for bunny. Use the supplied labels where applicable, "other" for a different species, "unknown" if uncertain. Then prefer the picture showing the requested action, objects and setting with fewer defects. Reply ONLY JSON with arrays of species "one" (picture 1), "two" (picture 2), and "better" ("1", "2" or "same").'
-export function erros2912(esperados: string[], vistos: unknown): number | null {
-  if (!Array.isArray(vistos) || vistos.some(x => typeof x !== 'string' || !/^[a-z_ -]+$/.test(x) || x === 'unknown')) return null
-  const faltam = [...esperados]
-  let sobram = 0
-  for (const s of vistos) {
-    const i = faltam.indexOf(especie(s) ?? s)
-    if (i < 0) sobram++
-    else faltam.splice(i, 1)
-  }
-  return faltam.length + sobram
-}
-export type Escolha2912 = {
-  escolhida: 1 | 2 | 3
-  como: 'especies' | 'terceira' | 'preta' | 'prazo' | 'sem_resposta'
-  usd: number
-  ms: number
-  erros: (number | null)[][]
-  tentou: boolean
-}
-
-export async function comparar2912(a: Abertura, cena: CenaDaEscolha2812, fotos: [string, string], inicio: number, tentar: (fim: number) => Promise<string | null>) {
-  // Inclui a espera da segunda. Reserva tempo para o agendamento do timer no Windows.
-  const fim = inicio + PRAZO_2912 - 250
-  const resta = () => Math.max(0, fim - Date.now())
-  const e: Escolha2912 = { escolhida: 1, como: 'prazo', usd: 0, ms: 0, erros: [], tentou: false }
-  const fechar = (url = fotos[e.escolhida - 1]) => ({ url, e: { ...e, ms: Date.now() - inicio } })
-  const texto = 'Expected in this shot: ' + a.especies.join(', ') + '.\n' + textoDaEscolha2812(cena)
-
-  // Uma ordem por leitor. A mesma dupla confere a terceira contra a melhor das duas.
-  const olhar = (par: [string, string]) => comPrazo2812(Promise.all(DOIS_LEITORES_2712.map(async (leitor, i) => {
-    const r = await olharPelaFal2712({
-      leitor, sistema, texto, imagem: par[i], referencias: [par[1 - i]],
-      detalhe: 'high', pensa: LEITORES_2712[leitor].pensa, maxTokens: 180,
-    }, { timeoutMs: Math.min(2400, resta()) })
-    try {
-      const j = JSON.parse(r.conteudo ?? '') as { one: unknown; two: unknown; better: unknown }
-      const erros = [erros2912(a.especies, j.one), erros2912(a.especies, j.two)]
-      const voto = j.better === '1' ? i : j.better === '2' ? 1 - i : null
-      return { erros: i ? erros.reverse() : erros, voto, usd: r.usd }
-    } catch { return { erros: [null, null], voto: null, usd: r.usd } }
-  })), resta())
-
-  const preta = await comPrazo2812(Promise.all(fotos.map(x => ehPreta2812(x))), Math.min(750, resta()))
-  if (preta?.some(Boolean)) {
-    e.como = 'preta'
-    e.escolhida = preta[0] && !preta[1] ? 2 : 1
-    return fechar()
-  }
-  if (!resta()) return fechar()
-  const votos = await olhar(fotos)
-  if (!votos) return fechar()
-  e.usd = votos.reduce((total, v) => total + v.usd, 0)
-  e.erros = votos.map(v => v.erros)
-  const validos = votos.filter(v => !v.erros.includes(null))
-  if (!validos.length) { e.como = 'sem_resposta'; return fechar() }
-  e.como = 'especies'
-  const soma = (i: number) => validos.reduce((n, v) => n + Number(v.erros[i]), 0)
-  if (soma(1) < soma(0) || (soma(1) === soma(0) && validos.every(v => v.voto === 1))) e.escolhida = 2
-
-  // Uma única nova imagem. Reservar as leituras antes de pedir, inclusive em timeout ambíguo.
-  const reserva = DOIS_LEITORES_2712.length * RESERVA_USD_2712
-  const custo = FLUX + Math.max(e.usd, reserva) + SEEDREAM_USD_2912 + reserva
-  const ambasErradas = validos.length === 2 && validos.every(v => v.erros.every(n => Number(n) > 0))
-  if (!ambasErradas || custo > TETO || resta() <= 800) return fechar()
-  e.tentou = true
-  e.usd += SEEDREAM_USD_2912
-  const outra = await comPrazo2812(tentar(fim), resta())
-  if (!outra || !resta()) return fechar()
-  const revisao = await olhar([fotos[e.escolhida - 1], outra])
-  if (!revisao) return fechar()
-  e.usd += revisao.reduce((total, v) => total + v.usd, 0)
-  if (!revisao.every(v => v.erros[1] === 0) || !resta()) return fechar()
-  e.escolhida = 3
-  e.como = 'terceira'
-  return fechar(outra)
+// A presença vem da descrição da cena, nunca da ficha automática que a envolve.
+// Quando a injeção cortou o plano, recuperar a versão inteira antes de corrigi-la.
+export function semRepetir2912(a: Abertura, plano: string, visual?: string | null, inteiro?: string) {
+  let repetiu = false
+  const limpo = plano.replace(REFORCO, (t, frase: string) => {
+    const pedidos = lista(frase, []).filter(s => a.especies.includes(s))
+    if (new Set(pedidos).size < 2) return t
+    repetiu = true
+    return ''
+  })
+  if (!repetiu) return plano
+  const original = inteiro ?? limpo
+  if (lista((visual || original).replace(REFORCO, ''), []).some(s => a.especies.includes(s))) return original
+  const par = a.especies.map((s, i) => (i ? 'the ' : 'The ') + s).join(' and ') + ' are in this shot.'
+  return (par + ' ' + semTrocarParceiro(original)).trim()
 }

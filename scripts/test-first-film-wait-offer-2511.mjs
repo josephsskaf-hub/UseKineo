@@ -42,7 +42,7 @@ assert(noCurrency.html().includes('See plans') && !noCurrency.html().includes('/
 assert(!tab.html().includes('Starts automatically'), 'checkout before delivery cannot promise an automatic extended cut')
 
 const generate = read('app/(dashboard)/generate/GenerateClient.tsx').replace(/\r\n/g, '\n')
-const wait = generate.indexOf("{(phase === 'generating' || phase === 'fal_polling' || phase === 'avatar_polling' || phase === 'clips_ready' || phase === 'composing') && (")
+const wait = generate.indexOf("{(phase === 'generating' || phase === 'fal_polling' || phase === 'avatar_polling' || phase === 'clips_ready' || phase === 'composing' || escutandoNoPronto) && (")
 const progress = generate.indexOf('<PremiereStage', wait)
 const offer = generate.indexOf('<FirstFilmWaitOffer ', progress)
 const end = generate.indexOf('</section>', progress)

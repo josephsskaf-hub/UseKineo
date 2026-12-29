@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 let ok = 0, f = 0
 const check = (n: string, c: boolean) => { if (c) { ok++; console.log('ok   ' + n) } else { f++; console.log('FAIL ' + n) } }
 const NOVAS: Array<[string, string]> = [['hebrew', 'he'], ['swedish', 'sv'], ['danish', 'da'], ['finnish', 'fi'], ['czech', 'cs'], ['greek', 'el'], ['romanian', 'ro'], ['malay', 'ms'], ['bulgarian', 'bg']]
-const catalogo = readFileSync(new URL('../lib/textLanguage.ts', import.meta.url), 'utf8')
+const catalogo = readFileSync(new URL('../lib/narrationCatalog.ts', import.meta.url), 'utf8')
 const llms = readFileSync(new URL('../lib/seo/trafego2310.ts', import.meta.url), 'utf8')
 for (const [slug, code] of NOVAS) {
   const p = getIntentPage(slug)

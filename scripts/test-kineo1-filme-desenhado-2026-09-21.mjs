@@ -43,7 +43,8 @@ checa('fonte única: o aviso do Studio importa daqui e não tem lista própria',
 
 console.log('== (1) a língua do texto — lib/textLanguage ==')
 const tlSrc = rd('lib/textLanguage.ts')
-const T = roda(tlSrc)
+const idiomas = { './narrationCatalog': roda(rd('lib/narrationCatalog.ts')), './linguaDoTexto2612': roda(rd('lib/linguaDoTexto2612.ts')) }
+const T = roda(tlSrc, idiomas)
 checa('o pedido REAL do Jonathan é francês (era es 0,77)', T.detectNarrationLanguage(JONATHAN).language === 'fr')
 checa('padrão "en" cede ao francês (switched) e o filme narra em fr', (() => { const r = T.resolveNarrationLanguage('en', JONATHAN); return r.language === 'fr' && r.switched === true })())
 checa('alemão → de', T.detectNarrationLanguage('Ein kleiner Junge findet im Wald eine alte Karte und macht sich mit seinem Hund auf die Suche nach dem Schatz, der seit hundert Jahren verschwunden ist.').language === 'de')
@@ -54,7 +55,7 @@ checa('marca partilhada nunca decide sozinha: "le", "un", "son", "la" não são 
 {
   const mut = tlSrc.replace("export const DETECTABLE_LANGUAGES: readonly DetectableLanguage[] = ['en', 'pt', 'es', 'fr', 'de', 'it']", "export const DETECTABLE_LANGUAGES: readonly DetectableLanguage[] = ['en', 'pt', 'es']")
   checa('mutante (sem fr/de/it) aplicou', mut !== tlSrc)
-  checa('mutante é pego: o Jonathan deixa de ser francês', mut !== tlSrc && roda(mut).detectNarrationLanguage(JONATHAN).language !== 'fr')
+  checa('mutante é pego: o Jonathan deixa de ser francês', mut !== tlSrc && roda(mut, idiomas).detectNarrationLanguage(JONATHAN).language !== 'fr')
 }
 
 console.log('== (4) still, clipe e gancho no look pedido ==')

@@ -64,8 +64,9 @@ function battery(overrides = {}) {
 }
 battery()
 const mutate = (before, after) => {
-  assert.ok(source.includes(before), 'mutant target missing: ' + before)
-  return { [file]: source.replace(before, after) }
+  const alvo = source.includes(before) ? file : 'lib/offers/mrrAttribution.ts'
+  assert.ok(rd(alvo).includes(before), 'mutant target missing: ' + before)
+  return { [alvo]: rd(alvo).replace(before, after) }
 }
 const mutants = [
   ['overpromise films', mutate('Math.floor(credits / creditCostForDuration', 'Math.ceil(credits / creditCostForDuration')],
@@ -88,7 +89,7 @@ for (const [name, over] of mutants) {
 }
 const disabled = load(mutate('MRR_CONVERSION_ENABLED = true', 'MRR_CONVERSION_ENABLED = false'))(file)
 assert.equal(disabled.conversionCheckoutHref('/api/stripe/checkout?pack=starter', 'upgrade', 'pass'), '/api/stripe/checkout?pack=starter')
-const modal = rd('components/offers/ConversionUpgrade.tsx')
+const modal = rd('components/offers/ConversionUpgrade.tsx') + rd('components/offers/ConversionPricingEntry.tsx')
 const generate = rd('app/(dashboard)/generate/GenerateClient.tsx')
 const pricing = rd('app/pricing/PricingClient.tsx')
 assert.ok(modal.indexOf('surface="upgrade" onBuy={onFilmPass}') < modal.indexOf('Making more? Choose a plan.'))

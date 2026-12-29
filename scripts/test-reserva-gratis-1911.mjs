@@ -166,9 +166,12 @@ async function prova(over = {}) {
   const iEmb = rota.indexOf('const medirFalaDoKling4Trial = async (a: Parameters<typeof medirFalaK4Crua>[0]): Promise<FalaK4> => {')
   const bloco = rota.slice(iEmb, rota.indexOf('const kling4Fala: FalaK4 | null = kling4TrialCandidate'))
   no(!(iFix > 0 && iEmb > iFix), 'D1 a velocidade é decidida antes do embrulho da medida')
-  const iVel = bloco.indexOf('if (velocidadeFixada1911) a = { ...a, scriptSpeed: 1 }'), iCrua = bloco.indexOf('let fala = await medirFalaK4Crua(a)')
+  const iVel = bloco.indexOf('if (velocidadeFixada1911) a = { ...a, scriptSpeed: 1 }'), iCrua = bloco.indexOf('let fala = adiantada ?? await medirFalaK4Crua(a)')
   const iCurta = bloco.indexOf('fala = falaCurtaSemEscala(fala, velocidadeFixada1911)'), iVolta = bloco.indexOf("if (fala.reason !== 'narration_over_kling4_15s') return fala")
-  no(!(iVel > 0 && iCrua > iVel), 'D2 a medida (e o encurtamento, que usa o mesmo a) vai a 1,0')
+  const antecipada = rota.slice(rota.indexOf('const medida2912 ='), rota.indexOf('// #370 — Submit strategy'))
+  no(!(iVel > 0 && iCrua > iVel && antecipada.includes('verbatim && !verbatimDoCliente2011 && parsedScript.narration') &&
+    antecipada.includes('scriptSpeed: velocidadeFixadaParaMedir({ candidato: kling4TrialCandidate, verbatim, speed: parsedScript.speed }) ? 1 : parsedScript.speed') &&
+    bloco.includes('medirFalaK4Crua({ ...a, voiceoverScript: texto })')), 'D2 a medida (e o encurtamento, que usa o mesmo a) vai a 1,0')
   no(!(iCurta > iCrua && iVolta > iCurta), 'D3 o piso de 10 s vale antes de decidir')
   // The short film may now have a measured override. Test the exact expression
   // that is signed, including the fallback when the engine or speed is absent.
@@ -203,6 +206,7 @@ const MUT = [
   ['C (revisor c5): aceita URL sem https', 'lib/kling4TrialAsyncStatus.ts', (s) => s.replace("typeof noPrazo.url === 'string' && noPrazo.url.startsWith('https://')", "typeof noPrazo.url === 'string'")],
   ['B (revisor): régua sem o 1/3 do fecho', 'lib/kling4TrialEncaixe.ts', (s) => s.replace('return !fortes.length || fortes.filter((w) => finalNovo.has(w)).length / fortes.length >= 1 / 3\n}', 'return !fortes.length || fortes.filter((w) => finalNovo.has(w)).length / fortes.length >= 0\n}')],
   ['C: falhou vira tempo', 'lib/kling4TrialAsyncStatus.ts', (s) => s.replace("if (decisao === 'provider_failed') { reason = 'provider_failed'; motivo = noPrazo?.motivo }", '')],
+  ['D: adiantada ignora o ritmo', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('? 1 : parsedScript.speed,', '? 2 : parsedScript.speed,')],
   ['D: rota mede sem fixar', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('if (velocidadeFixada1911) a = { ...a, scriptSpeed: 1 }', '')],
   ['D: rota sem piso', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('fala = falaCurtaSemEscala(fala, velocidadeFixada1911)', '')],
   ['D: claim com o speed de antes', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('speed: (kling4Trial?.job && ritmoFatia16s0612.speed !== null) ? ritmoFatia16s0612.speed : velocidadeAssinadaNoClaim({ fixada: velocidadeFixada1911, foiAoKling4: Boolean(kling4Trial?.job), speed: parsedScript.speed }),', 'speed: parsedScript.speed,')],

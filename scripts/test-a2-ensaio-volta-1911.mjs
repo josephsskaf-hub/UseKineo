@@ -141,7 +141,8 @@ async function prova(over = {}) {
   { let garantir
     const segs = [{ voiceover: 'A small plane took off and vanished.', pexelsQuery: 'a', descricao: 'Clouds.' }]
     const flag = { ligado: false }
-    try { garantir = daRota(rota, '    const garantirSujeitoNoUltimo1911 = ', '}\n', 'garantirSujeitoNoUltimo1911', { ultimoComSujeito1911: flag, kling4Sujeito: { r: { obrigatorio: aviao } }, parsedScript: { segments: segs }, promptMostraOSujeito: S.promptMostraOSujeito, comSujeitoNaCena: S.comSujeitoNaCena, sujeitoExigidoNoUltimo: S.sujeitoExigidoNoUltimo }) } catch (e) { p.push(`C3 garantirSujeitoNoUltimo1911 não executa: ${e.message}`) }
+    try { garantir = daRota(rota, '    const garantirSujeitoNoUltimo1911 = ', '\n    }\n', 'garantirSujeitoNoUltimo1911', { ultimoComSujeito1911: flag, kling4Sujeito: { r: { obrigatorio: aviao } }, parsedScript: { segments: segs }, promptMostraOSujeito: S.promptMostraOSujeito, comSujeitoNaCena: S.comSujeitoNaCena, sujeitoExigidoNoUltimo: S.sujeitoExigidoNoUltimo }) } catch (e) { p.push(`C3 garantirSujeitoNoUltimo1911 não executa: ${e.message}`) }
+    no(typeof garantir !== 'function', 'C3 trecho incompleto do injetor')
     if (garantir) {
       const um = { prompts: ['Photoreal film. Clouds roll.', 'Photoreal film. Ocean waves under a grey sky. no readable text, letters, numbers, labels or signage anywhere in the frame'] }
       garantir(um)

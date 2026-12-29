@@ -1,3 +1,4 @@
+import { dynamicSources, importsPricingExtra, resolveDynamic } from './test-support/dynamic-offline.mjs'
 // KINEO-FLUXO-NOVO-2026-09-25 — guardião da peça D (/pricing com 3 blocos: planos + Anúncios + Créditos avulsos).
 // Ordem do fundador (25/09): o /pricing mostra os três jeitos de pagar a Kineo, com números SÓ das fontes únicas e
 // NENHUM preço mudado (congelado até 09/10). O que este guardião prova, rodando o código de verdade (transpile + vm +
@@ -39,7 +40,7 @@ function carregador({ env = {}, stubs = {} } = {}) {
     if (cache.has(rel)) return cache.get(rel).exports
     const mod = { exports: {} }
     cache.set(rel, mod)
-    const js = ts.transpileModule(rd(rel), {
+    const js = ts.transpileModule(resolveDynamic(rd(rel)), {
       fileName: rel,
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
     }).outputText
@@ -84,7 +85,13 @@ const money = (minor) => checkout.formatCheckoutMoney('usd', minor)
 // ── 1. Montagem no /pricing ───────────────────────────────────────────────────────────────────────────────────────
 {
   const src = rd(CLIENT)
-  const { render } = require('./docs/revisoes/pricing-enxuta-1711/preview.cjs')
+  const { render: renderPage } = require('./docs/revisoes/pricing-enxuta-1711/preview.cjs')
+  const moduleSources = dynamicSources({}, ['components/pricing/ExtrasDosPlanos.tsx', 'components/billing/RecargaSobDemanda.tsx'])
+  // Reponha o provedor real da rota na prévia, que monta só o cliente.
+  const sourceOverride = src.replace('export default function PricingClient(', 'function PricingClient(')
+    + "\nimport ConteudoDosPlanos from './ConteudoDosPlanos'\n"
+    + 'export default function ComTabelas(props) { return <ConteudoDosPlanos regra={REGRA_DA_VITRINE}><PricingClient {...props} /></ConteudoDosPlanos> }'
+  const render = (before, signed, active, opts) => renderPage(before, signed, active, { ...opts, sourceOverride, moduleSources })
   const { findPricingMarkers } = require('./scripts/test-support/pricing-markup.cjs')
   const ids = ['plans', blocks.PRICING_ADS_BLOCK_ID, blocks.PRICING_CREDITS_BLOCK_ID, 'autopilot-lite', 'autopilot']
   const markers = html => ids.map(id => findPricingMarkers(html, 'id', id))
@@ -95,9 +102,12 @@ const money = (minor) => checkout.formatCheckoutMoney('usd', minor)
   const visible = html => markers(html).every(found => found.length === 1 && found[0].visible)
   for (const billing of ['monthly', 'annual']) {
     const html = render(false, false, false, { billing, orderFixture: true })
+    ok(html.includes('Narrated films a month, by engine') && html.includes('Single AI clips a month, by engine') && (html.match(/<table\b/g) ?? []).length === 6, 'tabelas no HTML ' + billing)
     ok(inOrder(html), `1a ${billing}: #plans < anúncios < créditos < #autopilot-lite < #autopilot`)
     ok(visible(html), `1b ${billing}: blocos e âncoras únicos e visíveis com a caixa fechada`)
   }
+  const semTabela = render(false, false, false, { orderFixture: true, mutate: code => code.replaceAll('<CreditosPorMotor />', '') })
+  ok(!semTabela.includes('Narrated films a month, by engine'), 'remover a saída do provedor retira a tabela')
   const extras = '{pricingOffers}'
   const plans = '{gradeDePlanos}'
   // KINEO-PRECOS-CARTAS-2312: o arquivo guarda também a prévia fechada; as contraprovas mexem na página pública.
@@ -123,7 +133,7 @@ const money = (minor) => checkout.formatCheckoutMoney('usd', minor)
     mutate: code => code.replace('id="autopilot"', 'id="autopilot-moved"'),
   })
   ok(anchorMutant.includes('id="autopilot-moved"') && !visible(anchorMutant), '1h mutante: remover a âncora usada pelo checkout falha')
-  ok(/^import PricingAdsBlock from '@\/components\/pricing\/PricingAdsBlock'/m.test(src) && /^import PricingCreditsBlock from '@\/components\/pricing\/PricingCreditsBlock'/m.test(src), '1c imports dos dois componentes novos')
+  ok(['PricingAdsBlock', 'PricingCreditsBlock'].every(name => importsPricingExtra(src, name, '@/components/pricing/' + name)), '1c imports dos dois componentes novos')
   // KINEO-ANUAL-40OFF-2026-10-05 — o selo do anual virou "SAVE {ANNUAL_DISCOUNT_PERCENT}%" (era "2 MONTHS FREE").
   ok(src.includes("setBilling('monthly')") && src.includes("setBilling('annual')") && src.includes('Up to {ANNUAL_WELCOME_DISCOUNT_PERCENT}%'), '1d seletor Mensal/Anual intacto')
   // Os blocos NÃO podem nascer dentro de um ramo do seletor (são compras únicas, valem para os dois lados).

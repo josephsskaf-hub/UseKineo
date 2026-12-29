@@ -1,3 +1,4 @@
+import { tabelaLocal } from '@/lib/ui/cargaLocal'
 import type { MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import type { InterfaceReserva } from '@/lib/ui/interfaceReserva'
 
@@ -23,17 +24,18 @@ export async function carregarReserva(language: MenuLanguage, signal: AbortSigna
   }
 
   const versao = process.env.KINEO_MONTADA_EM_MS || 'dev'
-  const textos = fetch(`/api/interface-reserva/${language}?v=${versao}`, { signal, credentials: 'omit' })
-    .then(async resposta => {
-      if (!resposta.ok) return
-      const dados = await resposta.json()
-      if (dados?.language !== language || !tabela(dados.series) || !tabela(dados.refino)) return
-      incluir({ series: { [language]: dados.series }, refino: { [language]: dados.refino } })
-    }).catch(() => { /* Sem rede ou troca de idioma. O texto original continua disponível. */ })
+  const textos = tabelaLocal('Series', language, async () => {
+    const resposta = await fetch(`/api/interface-reserva/${language}?v=${versao}`, { signal, credentials: 'omit' })
+    if (!resposta.ok) throw Error()
+    return resposta.json()
+  }, signal).then(dados => {
+    if (dados?.language !== language || !tabela(dados.series) || !tabela(dados.refino)) return
+    incluir({ series: { [language]: dados.series }, refino: { [language]: dados.refino } })
+  }).catch(() => { /* Sem rede ou troca de idioma. O texto original continua disponível. */ })
   const complemento = language === 'es'
-    ? import('@/lib/ui/interfaceReservaEs').then(m => incluir({ es: m.INTERFACE_ES, maisEs: m.MAIS_ES, frasesEs: m.canonicalCopySpanish }))
+    ? tabelaLocal('Frases', language, () => import('@/lib/ui/interfaceReservaEs'), signal).then(m => incluir({ es: m.INTERFACE_ES, maisEs: m.MAIS_ES, frasesEs: m.canonicalCopySpanish }))
     : language === 'hi'
-      ? import('@/lib/ui/interfaceHindi').then(m => incluir({ hi: m.INTERFACE_HI, frasesHi: m.canonicalCopyHindi }))
+      ? tabelaLocal('Frases', language, () => import('@/lib/ui/interfaceHindi'), signal).then(m => incluir({ hi: m.INTERFACE_HI, frasesHi: m.canonicalCopyHindi }))
       : null
   await Promise.all([textos, complemento?.catch(() => { /* As demais traduções seguem utilizáveis. */ })])
 }

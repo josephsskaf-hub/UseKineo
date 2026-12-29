@@ -2,7 +2,7 @@
 // (abria vão no "1") e o símbolo sai menor e no alto, nos cartões; o preço de empresa só fica menos pesado.
 import { readFileSync } from 'node:fs'
 const ler = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
-const cartao = ler('components/pricing/PlanValueStage.tsx')
+const cartao = ler('components/pricing/PlanValueStage.tsx') + ler('components/pricing/estilosDaPrevia.ts') + ler('components/pricing/rotulosDoCartao.ts')
 const empresa = ler('components/pricing/PricingBusinessBlock.tsx')
 let falhas = 0
 const ok = (nome, v) => { console.log(`  ${v ? 'ok ' : 'FALHA'}  ${nome}`); if (!v) falhas++ }
