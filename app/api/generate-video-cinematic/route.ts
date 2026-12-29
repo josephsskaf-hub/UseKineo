@@ -8918,7 +8918,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const falaSemAspas3011 = falaSemAspasLigada(FALA_SEM_ASPAS_3011, isDryRunAccount(user.email)) && direcaoPedida3011 // KINEO-FALA-SEM-ASPAS-3011 — a fala ao Gemini sem aspas (o guia do Google: aspas viram legenda)
     const acaoAteOFim3011 = acaoAteOFimLigada(ACAO_ATE_O_FIM_3011, isDryRunAccount(user.email)) && (!isDryRunAccount(user.email) || direcaoPedida3011) // KINEO-ACAO-ATE-O-FIM-3011 · KINEO-VIRAR-PACOTE2-3011: cliente entra com 'all'; a casa só com o pedido explícito
     if (fichaSoOndeCita3011) { try { const r3011 = fichaSoOndeCita({ planos: classicScenePrompts, textos: textosDoAutor3011(null), elenco: elencoDoAjuste, roteiro: prompt, umRosto: umRosto1012 }); if (r3011.relato.mudou) { for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = r3011.planos[i]; for (const x of r3011.relato.sem_ficha) fichaCortada1311.indices.add(x.plano - 1) /* a trava e a folha não devolvem a ficha tirada */; fichaCortada1311.trechos.push(...r3011.relato.trechos_sem_folha) /* sem protagonista e bicho tipado como gente: sem folha */; const e3011 = elencoDepoisDoPasse(elencoDoAjuste, r3011.relato); elencoDoAjuste.splice(0, elencoDoAjuste.length, ...e3011) /* a banana com rosto na ficha do elenco */ } relato3011.cenas = r3011.relato; if (isDryRunAccount(user.email)) void writeServerEvent({ name: FICHA_SO_ONDE_CITA_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { ...r3011.relato, dry_run: body.dry_run === true, roteiro_inicio: String(prompt ?? '').slice(0, 120), depois: [...classicScenePrompts] } }).catch(() => false) /* o "depois" que o SQL da prova lê */; if (r3011.relato.mudou) console.log(`[personagem] gen=${generationId} KINEO-FICHA-SO-ONDE-CITA-3011 cenas sem ficha=${r3011.relato.sem_ficha.map((x) => `${x.plano}:${x.motivo}`).join(',')}`) } catch (e) { console.warn('[cinematic] KINEO-FICHA-SO-ONDE-CITA-3011 falhou, prompts seguem como estavam:', e instanceof Error ? e.message : String(e)) } } // KINEO-FICHA-SO-ONDE-CITA-3011
-    const vetos2812 = new Map<number, string[]>(), comGente2912 = new Set<number>()
+    const vetos2812 = new Map<number, string[]>(), comGente2912 = new Set<number>(), foraDaCena2912 = new Map<number, readonly string[]>() // FOTO-SO-DE-QUEM-APARECE-2912 — a cena de um plano só: quem não está nela, com ficha a tirar ou não
     let l2812: Leitura2812 | null = null
     if (lendo2812) {
       const antes2912 = { planos: [...classicScenePrompts], elenco: [...elencoDoAjuste], relato: relato3011.cenas }
@@ -8941,7 +8941,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           if (modo2812 === 'vale') {
             lida.cenas?.forEach((c, i) => { if (temGenteNaCamera2912(c.camera)) comGente2912.add(i) })
             // a cena perdeu a ficha de quem não está na primeira parte; a parte que o mostra a recebe de volta
-            curtos2912.forEach((c, k) => { if (c.parte !== null) noPlanoCurto2912.set(chaveDoCurto2912(c.cena, c), { fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, volta: (perdeu2912.get(c.cena) ?? []).flatMap((x) => (fora[k]?.fora.includes(x.nome) ? [] : x.fichas)) }) })
+            curtos2912.forEach((c, k) => { if (c.parte !== null) noPlanoCurto2912.set(chaveDoCurto2912(c.cena, c), { fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, volta: (perdeu2912.get(c.cena) ?? []).flatMap((x) => (fora[k]?.fora.includes(x.nome) ? [] : x.fichas)) }); else if (fora[k]) foraDaCena2912.set(c.cena, fora[k]!.fora) })
+            // FOTO-SO-DE-QUEM-APARECE-2912 — quem não está em plano nenhum (a vítima que a história só cita) não ganha foto: ela ia a todos os blocos, e o gerador punha a pessoa na cena, até de outro papel
+            if (fora.length) fichaCortada1311.trechos.push(...elencoDoAjuste.filter((p) => fora.every((f) => f?.fora.includes(p.nome))).map((p) => p.canonica))
           }
         }
       } catch (e) { console.warn('[cinematic] QUEM-APARECE-2812 falhou, o filme segue como estava:', e instanceof Error ? e.name : typeof e) }
@@ -8951,7 +8953,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const veto = vetos2812.get(c.indice)
       return veto ? { ...c, nomes: c.nomes.filter((nome) => !veto.includes(nome)) } : c
     }
-    const foto2812 = (i: number) => vetos2812.has(i) ? { semFoto2812: vetos2812.get(i), gente2912: comGente2912.has(i) } : {}
+    const foto2812 = (i: number) => { const sem = [...new Set([...(vetos2812.get(i) ?? []), ...(foraDaCena2912.get(i) ?? [])])]; return sem.length ? { semFoto2812: sem, gente2912: comGente2912.has(i) } : {} }
     /** QUEM-NO-PLANO-CURTO-2912 — o pedido de um plano só por cena (15 s): quem a leitura tirou, um por linha. `cenas` = de que cena é cada linha */
     const leiturasDoEnvio2912 = (cenas: readonly number[]): (ForaDoPlano2912 | null)[] | undefined => (vetos2812.size ? cenas.map((c) => (vetos2812.has(c) ? { fora: vetos2812.get(c)!, gente: comGente2912.has(c) } : null)) : undefined)
     const fichasDaCena2812 = (i: number, plano: string, fala: string) =>
@@ -9307,7 +9309,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           })
         : undefined
       // KINEO-FOTOS-QUE-COMBINAM-2612 — o ensaio não faz imagem: um endereço de mentira mostra onde cada referência entraria, com o texto e a numeração do envio
-      const quemNoEnsaio2612 = typeof combinam2612 !== 'undefined' && combinam2612 && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada ? elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311) : []
+      const combinamNoEnsaio2912 = typeof combinam2612 !== 'undefined' && combinam2612, quemNoEnsaio2612 = (combinamNoEnsaio2912 || modo2812 === 'vale' /* FOTO-SO-DE-QUEM-APARECE-2912: o ensaio diz de quem é a foto de cada bloco */) && qualidadeFilme.gerarFolha && !estrelaAtiva && !qualidadeHerdada ? elencoSemFichaCortada(elencoDoAjuste, fichaCortada1311) : []
       const cenasNoEnsaio2612 = quemNoEnsaio2612.length ? cenasDoElenco(motor1411.prompts, scenes.map((s) => s.voiceover ?? ''), quemNoEnsaio2612, false, presenca2511).map(semVetados2812).filter((c) => c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice)) : []
       const refsDoEnsaio2612 = cenasNoEnsaio2612.length && !herancaPersonagem0612 /* o rosto do episódio anterior já vem com o endereço dele */ ? extrairReferenciasMultiBloco0612({ characterReferences: quemNoEnsaio2612.filter((f) => cenasNoEnsaio2612.some((c) => c.nomes.includes(f.nome))).map((f) => ({ nome: f.nome, url: imagemDoEnsaio2612(`folha de ${f.nome}`) })), limparNome: (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n }) }) : []
       const partesDoEnsaio2512 = typeof calcularPartes2412 === 'function' ? calcularPartes2412() : () => null // KINEO-PLANO-POR-PARTE-2412 — a cena que juntou partes aparece no ensaio como vai ao motor
@@ -9334,7 +9336,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       })
       for (const b of ensaioOmniMultiBloco0612?.blocos ?? []) if (b.prompt_completo) b.prompt_completo = planoNoMotor2612({ prompt: b.prompt_completo }, b.planos_curtos.map((x) => x.leitura2912 ?? null)).prompt // KINEO-FICHA-FIEL-2612 · QUEM-NO-PLANO-CURTO-2912
       if (objeto2512) for (const b of ensaioOmniMultiBloco0612?.blocos ?? []) if (b.prompt_completo) b.prompt_completo = comObjeto2512(b.prompt_completo, objeto2512) // KINEO-OBJETO-DA-HISTORIA-2512 — o ensaio mostra o pedido como ele vai
-      const pessoasNoEnsaio2612 = cenasNoEnsaio2612.length ? herancaPersonagem0612?.referencias ?? refsDoEnsaio2612 : []
+      const pessoasNoEnsaio2612 = combinamNoEnsaio2912 && cenasNoEnsaio2612.length ? herancaPersonagem0612?.referencias ?? refsDoEnsaio2612 : []
       const fotosNoEnsaio2612 = pessoasNoEnsaio2612.length && ensaioOmniMultiBloco0612 ? ensaioDasFotos2612({ // KINEO-FOTOS-QUE-COMBINAM-2612
         blocos: ensaioOmniMultiBloco0612.blocos.map((b) => ({ prompt: b.prompt_completo ?? '', planos: b.planos_curtos, indices: b.indices_folhas_2812 })), pessoas: pessoasNoEnsaio2612.map((r) => ({ nome: String(r.descricao ?? ''), url: r.url })), objeto: objeto2512, textos: motor1411.prompts, comPessoa: new Set(cenasNoEnsaio2612.map((c) => c.indice)),
         fotosDasCenas: fotosDasCenasLigadas2512(casa2612, (body as { fotos_2512?: unknown }).fotos_2512),
