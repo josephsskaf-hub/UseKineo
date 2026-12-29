@@ -371,7 +371,7 @@ export async function lerPrimeiros(db: SupabaseClient, agora = Date.now(), quant
     readAll<{ id: string; email: string | null; name?: string | null; plan: string | null; signup_country: string | null; last_country: string | null }>(() => db.from('profiles')
       .select('id,email,name,plan,signup_country,last_country').in('id', ids), { route, table: 'profiles' }),
     filmesProntos(db, ids),
-    readAll<SinalDoCliente>(() => db.from('events').select('id,user_id,name,created_at').in('user_id', ids).in('name', [...SINAIS_DO_PRIMEIRO])
+    readAll<SinalDoCliente>(() => db.from('events').select('id,user_id,name,created_at,video_id:metadata->>video_id').in('user_id', ids).in('name', [...SINAIS_DO_PRIMEIRO])
       .gte('created_at', iso(Math.min(...novos.map(v => v.pagou)))), { route, table: 'events' }),
   ])
   const pagouEm = new Map(novos.map(v => [v.id, v.pagou])), primeiro = new Map<string, Filme>(), antes = filmes.filter(f => f.user_id && Date.parse(f.created_at) < pagouEm.get(f.user_id)!)

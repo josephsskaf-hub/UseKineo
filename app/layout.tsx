@@ -4,6 +4,7 @@ import { Noto_Sans_Devanagari } from 'next/font/google'
 import StructuredData from '@/components/StructuredData'
 import { fonteCinema } from '@/components/siteNovo/fonteCinema' // KINEO-TOPO-CINEMA-0812 — a letra do título do topo da home (fica no layout: next/font só roda no build do Next)
 import { AccountMenuScopeProvider } from '@/components/AccountMenuScope'
+import ReturnFilm from '@/components/video/ReturnFilm2912'
 import { ACCOUNT_MENU_MAY_RENDER } from '@/lib/ui/unifiedAccountMenu'
 import SourceCapture from '@/components/SourceCapture'
 import VisitPageSignal from '@/components/VisitPageSignal'
@@ -282,7 +283,7 @@ export default function RootLayout({
       {/* [KINEO-TRIAL-SWAP-2026-08-07] — FreeTierOfferProvider envolve TODO o
           conteúdo: é o único caminho pelo qual client components leem a oferta
           do free tier (a env da flag não existe no browser). */}
-      <body><StructuredData /><InterfaceLanguageProvider><FreeTierOfferProvider offer={OFFER}><VisitPageSignal /><VisitStaySignal /><SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><PerguntaSaidaCheckout origem="retorno" /><InstallAppBanner />{ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}</AccountMenuScopeProvider> : children}<CreditBalanceNotice /></FreeTierOfferProvider><ConsentManager marketing={withMicrosoftUet(marketingTags, MS_UET_TAG_ID)} clarity={CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null} /></InterfaceLanguageProvider><Analytics /></body>
+      <body><StructuredData /><InterfaceLanguageProvider><FreeTierOfferProvider offer={OFFER}><VisitPageSignal /><VisitStaySignal /><SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><PerguntaSaidaCheckout origem="retorno" /><InstallAppBanner />{ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}<ReturnFilm /></AccountMenuScopeProvider> : children}<CreditBalanceNotice /></FreeTierOfferProvider><ConsentManager marketing={withMicrosoftUet(marketingTags, MS_UET_TAG_ID)} clarity={CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null} /></InterfaceLanguageProvider><Analytics /></body>
     </html>
   )
 }

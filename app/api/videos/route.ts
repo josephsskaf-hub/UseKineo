@@ -12,7 +12,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isJwtSkewError, skewFallbackClient } from '@/lib/jwtSkewFallback'
 import { videoListLimit, libraryVideoState } from '@/lib/ui/libraryListing'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
-import { findTrialReadyFilm } from '@/lib/growth/trialReadyFilmServer1012'
+import { findTrialReadyFilm, findUnseenFilm } from '@/lib/growth/trialReadyFilmServer1012'
 
 export const maxDuration = 10
 // Reads cookies via supabase auth — mark explicitly dynamic so Next.js
@@ -132,6 +132,15 @@ export async function GET(request?: Request) {
     } = await supabase.auth.getUser()
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
+    }
+
+    if (search?.get('view') === 'return-ready') {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+      const film = url && key
+        ? await findUnseenFilm(createServiceClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }), user.id).catch(() => null)
+        : null
+      return NextResponse.json({ owner: user.id, film }, { headers: { 'Cache-Control': 'private, no-store' } })
     }
 
     if (search?.get('view') === 'trial-ready-view') {
