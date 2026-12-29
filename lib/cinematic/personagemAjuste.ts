@@ -142,15 +142,16 @@ const MENOR_NA_FICHA_2812_RE = /\b(?:child|kid|toddler|baby|infant|newborn|girl|
 const cabecaDaFicha2812 = (f: FichaDePersonagem) => (f.canonica.startsWith(f.nome) ? f.canonica.slice(f.nome.length) : f.canonica).split(/,\s*(?:with|wearing)|;|\s(?:with|wearing|wears|dressed)\s/i)[0]
 const eraMenor2812 = (f: FichaDePersonagem) => f.tipo === 'humano' && MENOR_NA_FICHA_2812_RE.test(cabecaDaFicha2812(f))
 const plano2812 = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-/** O trecho copiado está mesmo no pedido, é mais que uma palavra solta (ou é uma palavra inteira de 4 letras ou mais) e não é só o nome do personagem. */
+/** O trecho copiado está mesmo no pedido, é mais que uma palavra solta (ou é uma palavra inteira de 4 letras ou mais) e não é só o nome do personagem.
+ *  Quem copia costuma juntar dois trechos ("young adult woman" … "the woman who left"): cada pedaço entre aspas, reticências ou barras tem de estar no pedido, palavra por palavra, e um deles tem de dizer mais que o nome. */
 export function provaDeAdulto2812(raw: string, nome: string, pedido: string): boolean {
   try {
     const lista = (JSON.parse(raw) as { characters?: unknown }).characters, item = Array.isArray(lista) ? lista.find((c) => c && typeof c === 'object' && String((c as { name?: unknown }).name ?? '').trim().toLowerCase() === nome.toLowerCase()) as { adult_proof?: unknown } | undefined : undefined
-    const trecho = typeof item?.adult_proof === 'string' ? plano2812(item.adult_proof) : ''
+    const inteiro = plano2812(pedido), pedacos = typeof item?.adult_proof === 'string' ? item.adult_proof.split(/["“”„«»「」『』|\/]+|\.{2,}|…/u).map(plano2812).filter(Boolean) : []
     // tailandês, japonês, chinês e coreano ("25歳", "25세"): curto já diz, e a palavra vem grudada na partícula; nas outras línguas, palavra inteira
-    const grudada = /[\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/u.test(trecho)
-    if (trecho.length < (grudada ? 2 : 4) || trecho === plano2812(nome)) return false
-    return grudada ? plano2812(pedido).includes(trecho) : ` ${plano2812(pedido)} `.includes(` ${trecho} `)
+    const grudada = (t: string) => /[\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/u.test(t)
+    const esta = (t: string) => (grudada(t) ? inteiro.includes(t) : ` ${inteiro} `.includes(` ${t} `))
+    return pedacos.every((t) => esta(t) || /^(?:and|e|y|et|und)$/.test(t)) && pedacos.some((t) => t.length >= (grudada(t) ? 2 : 4) && t !== plano2812(nome) && esta(t))
   } catch { return false }
 }
 
@@ -167,7 +168,7 @@ export function lerCastingAjuste(raw: string, elenco: ReadonlyArray<FichaDePerso
 }
 
 /** O casting do ajuste (uma chamada, 6 s; falhou = o elenco do roteiro). Mesmo contrato de elencoComCasting. */
-export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, opts?: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; /** FICHA-LE-O-PEDIDO-2812 */ pedido?: string | null }): Promise<{ elenco: FichaDePersonagem[]; casting: 'modelo' | 'falhou' | 'sem_chave' | 'sem_elenco' | 'fixo'; ms: number }> {
+export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArray<FichaDePersonagem>, opts?: { timeoutMs?: number; fetchImpl?: typeof fetch; apiKey?: string; /** FICHA-LE-O-PEDIDO-2812 */ pedido?: string | null }): Promise<{ elenco: FichaDePersonagem[]; casting: 'modelo' | 'falhou' | 'sem_chave' | 'sem_elenco' | 'fixo'; ms: number; /** só para o ensaio da casa: o que o modelo respondeu */ bruto2812?: string }> {
   const t0 = Date.now()
   if (elenco.length === 0) return { elenco: [], casting: 'sem_elenco', ms: 0 }
   if (elenco.every((e) => (e.origem as OrigemDaFicha) === 'mitica' || e.origem === 'autor')) return { elenco: elenco.map((e) => ({ ...e })), casting: 'fixo', ms: 0 }
@@ -188,7 +189,7 @@ export async function elencoComCastingAjuste(script: string, elenco: ReadonlyArr
     const bruto = data.choices?.[0]?.message?.content ?? '', lido = lerCastingAjuste(bruto, elenco, script, opts?.pedido)
     // só sim ou não, nunca o texto da pessoa: mostra se a ficha de criança voltou por falta de prova
     if (opts?.pedido) for (const p of elenco) if (eraMenor2812(p)) console.log(`[ficha_2812] prova=${provaDeAdulto2812(bruto, p.nome, opts.pedido)} adulta=${/"grown_up"\s*:\s*true/.test(bruto)} trocou=${lido.some((f) => f.nome === p.nome && !eraMenor2812(f))}`)
-    return { elenco: lido, casting: lido.some((e) => e.origem === 'modelo') ? 'modelo' : 'falhou', ms: Date.now() - t0 }
+    return { elenco: lido, casting: lido.some((e) => e.origem === 'modelo') ? 'modelo' : 'falhou', ms: Date.now() - t0, ...(opts?.pedido ? { bruto2812: bruto } : {}) }
   } catch {
     return { elenco: elenco.map((e) => ({ ...e })), casting: 'falhou', ms: Date.now() - t0 }
   } finally {
