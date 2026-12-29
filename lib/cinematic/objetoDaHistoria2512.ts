@@ -216,13 +216,18 @@ const fichaComFolha2612 = (o: ObjetoDaHistoria2512, ref: number): string => ` ${
 const IMAGENS_DO_MOTOR = 10
 /** O pedido de um bloco com a folha do objeto: a imagem entra depois das pessoas (e antes das fotos das cenas, que vêm depois daqui), e a ficha passa a apontar para ela. `naCena` = o objeto está numa cena deste
  *  bloco sem que o texto o cite (a leitura apontou, ou o crítico o viu na foto): a ficha entra mesmo assim, no lugar de sempre. Bloco sem pessoa de referência, sem o objeto, sem endereço https ou sem espaço = o
- *  mesmo pedido, letra por letra. */
-export function comFolhaDoObjeto2612(input: Record<string, unknown>, o: ObjetoDaHistoria2512 | null | undefined, folha: string | null | undefined, naCena = false, teto = 20_000): Record<string, unknown> {
+ *  mesmo pedido, letra por letra. Com o elenco vazio da casa, o objeto pode ser a primeira referência. */
+export function comFolhaDoObjeto2612(input: Record<string, unknown>, o: ObjetoDaHistoria2512 | null | undefined, folha: string | null | undefined, naCena = false, teto = 20_000, primeira = false): Record<string, unknown> {
   const ja = Array.isArray(input.image_urls) ? (input.image_urls as unknown[]) : [], prompt = input.prompt, url = String(folha ?? '').trim()
-  if (!o || !ja.length || ja.length >= IMAGENS_DO_MOTOR || ja.includes(url) || !/^https:\/\/\S+$/.test(url) || typeof prompt !== 'string') return input
+  if (!o || (!ja.length && !primeira) || ja.length >= IMAGENS_DO_MOTOR || ja.includes(url) || !/^https:\/\/\S+$/.test(url) || typeof prompt !== 'string') return input
   const ficha = fichaDoPedido(o), nova = fichaComFolha2612(o, ja.length), i = prompt.indexOf('\n')
   const com = prompt.includes(ficha) ? prompt.replace(ficha, () => nova) : naCena && i > 0 && !o.fora.some((p) => limpa(prompt.slice(i)).includes(p)) ? prompt.slice(0, i) + nova + prompt.slice(i) : prompt
-  return com === prompt || com.length > teto ? input : { ...input, prompt: com, image_urls: [...ja, url] }
+  if (com === prompt || com.length > teto) return input
+  if (!ja.length) {
+    const { image_url: _abertura, ...semAbertura } = input
+    return { ...semAbertura, prompt: com, image_urls: [url] }
+  }
+  return { ...input, prompt: com, image_urls: [...ja, url] }
 }
 /** A cena mostra o objeto, pela régua da ficha (a mesma de quem escreve a frase na foto e no pedido). */
 export const objetoNaCena2612 = (texto: string, o: ObjetoDaHistoria2512 | null | undefined): boolean => !!o && typeof texto === 'string' && estaNaCena(texto, o)

@@ -152,7 +152,7 @@ export function relatoDasFotos2612(a: { objeto: FolhaDoObjeto2612 | null; pessoa
 export const imagemDoEnsaio2612 = (nome: string): string => `https://ensaio.invalid/${nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`
 /** O pedido de cada bloco como ele iria ao gerador de vídeo, com as referências na ordem do envio, e as fotos que ficariam de fora. */
 export function ensaioDasFotos2612(a: {
-  blocos: ReadonlyArray<{ prompt: string; indices?: readonly number[]; planos: ReadonlyArray<{ cenaIndice: number }> }>; pessoas: ReadonlyArray<{ nome: string; url: string }>; objeto: ObjetoDaHistoria2512 | null; textos: readonly string[]; comPessoa: ReadonlySet<number>; fotosDasCenas: boolean
+  blocos: ReadonlyArray<{ prompt: string; indices?: readonly number[]; planos: ReadonlyArray<{ cenaIndice: number }> }>; pessoas: ReadonlyArray<{ nome: string; url: string }>; objeto: ObjetoDaHistoria2512 | null; textos: readonly string[]; comPessoa: ReadonlySet<number>; fotosDasCenas: boolean; objetoSemElenco2912?: boolean
 }): { fotos: Array<{ cena: number; com_a_folha_do_objeto: boolean; vai_ao_motor: boolean }>; blocos: Array<{ prompt: string; imagens: string[] }> } {
   const folha = a.objeto ? imagemDoEnsaio2612(`folha do objeto ${a.objeto.nome}`) : null
   const cenas = a.textos.map((t, i) => { const mostra = objetoNaFoto2612(t, a.objeto), daFolha = mostra && a.comPessoa.has(i); return { stillUrl: imagemDoEnsaio2612(`foto da cena ${i + 1}`), fotoDeFora: mostra && !daFolha, daFolha, mostra } })
@@ -160,7 +160,7 @@ export function ensaioDasFotos2612(a: {
   return {
     fotos: cenas.map((c, i) => ({ cena: i + 1, com_a_folha_do_objeto: c.daFolha, vai_ao_motor: a.fotosDasCenas && !c.fotoDeFora })),
     blocos: a.blocos.map((b) => {
-      const comTexto = comFolhaDoObjeto2612({ prompt: comObjeto2512(b.prompt, a.objeto), image_urls: a.pessoas.filter((_, i) => !b.indices || b.indices.includes(i)).map((p) => p.url) }, a.objeto, folha, b.planos.some((p) => cenas[p.cenaIndice]?.mostra)), r = a.fotosDasCenas ? comFotosDasCenas2512(comTexto, b.planos, cenas) : comTexto
+      const comTexto = comFolhaDoObjeto2612({ prompt: comObjeto2512(b.prompt, a.objeto), image_urls: a.pessoas.filter((_, i) => !b.indices || b.indices.includes(i)).map((p) => p.url) }, a.objeto, folha, b.planos.some((p) => cenas[p.cenaIndice]?.mostra), undefined, a.objetoSemElenco2912), r = a.fotosDasCenas ? comFotosDasCenas2512(comTexto, b.planos, cenas) : comTexto
       return { prompt: String(r.prompt), imagens: (r.image_urls as string[]).map((u) => rotulo.get(u) ?? u) }
     }),
   }
