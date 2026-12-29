@@ -365,7 +365,6 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
 
   const isRendering = probe.state === 'rendering'
   const isFailed = probe.state === 'failed'
-  const accent = isFailed ? 'var(--warning)' : 'var(--indigo)'
   // #9 — UMA decisao de destino para o clique, o rotulo e a medicao. Enquanto
   // eram tres decisoes soltas, o botao podia prometer uma porta que a tela de
   // destino nao sabia abrir.
@@ -461,31 +460,15 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // mas HA ideia guardada: a fila e um motivo de cartao por si so.
   if (probe.state === 'completed' && (nextSeed || (filaVisivel && fila))) {
     return (
-      <div data-legacy-block="aviso"
-        role="status"
-        aria-live="polite"
-        className="kineo-render-notice fixed z-40 right-3 md:right-6 bottom-20 md:bottom-6 flex flex-col gap-2"
-        style={{
-          width: 'min(300px, calc(100vw - 24px))',
-          padding: 14,
-          borderRadius: 18,
-          background: 'var(--card)',
-          border: '1px solid var(--border2)',
-          boxShadow: 'var(--sh-card-h)',
-          backdropFilter: 'blur(10px)',
-        }}
-      >
-        <div className="flex items-start gap-2">
-          <span aria-hidden="true" style={{ fontSize: 15, lineHeight: 1.2 }}>
-            🎉
-          </span>
+      <div role="status" aria-live="polite" className="kineo-render-notice render-film render-card">
+        <div className="flex items-center gap-2">
+          <FilmStatus />
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold" style={{ color: 'var(--text)' }}>
-              Your video is ready
+            <div className="render-heading">
+              Your film is ready
             </div>
             <div
-              className="text-xs truncate"
-              style={{ color: 'var(--muted)', marginTop: 2 }}
+              className="render-detail truncate"
               title={filaVisivel && fila ? fila.seed : (nextSeed ?? undefined)}
             >
               {filaVisivel && fila ? `Next: ${fila.seed}` : nextSeed}
@@ -495,37 +478,17 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
             type="button"
             onClick={handleDismiss}
             aria-label="Dismiss video ready notification"
-            className="flex items-center justify-center flex-shrink-0 rounded-full"
-            style={{
-              width: 32,
-              height: 32,
-              marginTop: -4,
-              marginRight: -4,
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--muted)',
-              fontSize: 18,
-              lineHeight: 1,
-              cursor: 'pointer',
-            }}
+            className="render-close"
           >
             ×
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="render-actions">
           <button
             type="button"
             onClick={handleAction}
-            className="text-xs font-bold rounded-full flex-shrink-0"
-            style={{
-              minHeight: 40,
-              padding: '0 14px',
-              background: 'var(--card2)',
-              border: '1px solid var(--border)',
-              color: 'var(--text)',
-              cursor: 'pointer',
-            }}
+            className="render-option"
           >
             Watch
           </button>
@@ -540,15 +503,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
                 video_id: probe && probe.state === 'completed' ? probe.videoId : null,
               })}
               onClick={() => handleNextEpisode(nextSeed)}
-              className="text-xs font-bold rounded-full flex-1 min-w-0"
-              style={{
-                minHeight: 40,
-                padding: '0 12px',
-                background: 'var(--indigo)',
-                border: 'none',
-                color: 'var(--on-accent)',
-                cursor: 'pointer',
-              }}
+              className="render-primary flex-1"
             >
               Next episode →
             </button>
@@ -561,15 +516,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
                 video_id: probe && probe.state === 'completed' ? probe.videoId : null,
               })}
               onClick={() => handleNextEpisode(nextSeed)}
-              className="text-xs font-bold rounded-full flex-shrink-0"
-              style={{
-                minHeight: 40,
-                padding: '0 12px',
-                background: 'var(--card2)',
-                border: '1px solid var(--border)',
-                color: 'var(--text)',
-                cursor: 'pointer',
-              }}
+              className="render-option"
             >
               Series
             </button>
@@ -578,15 +525,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
             <button
               type="button"
               onClick={() => handleFilaGo(fila)}
-              className="text-xs font-bold rounded-full flex-1 min-w-0"
-              style={{
-                minHeight: 40,
-                padding: '0 12px',
-                background: 'var(--indigo)',
-                border: 'none',
-                color: 'var(--on-accent)',
-                cursor: 'pointer',
-              }}
+              className="render-primary flex-1"
             >
               Make it now →
             </button>
@@ -597,40 +536,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   }
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      // Mobile: sits ABOVE the 64px MobileNav so it never covers a primary
-      // action. Desktop: bottom-right, clear of the content column.
-      className="kineo-render-notice fixed z-40 right-3 md:right-6 bottom-20 md:bottom-6 flex items-center gap-2"
-      style={{
-        maxWidth: 'calc(100vw - 24px)',
-        padding: '8px 8px 8px 14px',
-        borderRadius: 999,
-        background: 'var(--card)',
-        border: '1px solid var(--border2)',
-        boxShadow: 'var(--sh-card-h)',
-        backdropFilter: 'blur(10px)',
-      }} data-legacy-block={isRendering ? undefined : "aviso"}
-    >
-      {isRendering ? (
-        <span
-          aria-hidden="true"
-          className="animate-spin flex-shrink-0"
-          style={{
-            width: 16,
-            height: 16,
-            borderRadius: '50%',
-            border: '2px solid rgba(41,151,255,0.25)',
-            borderTopColor: accent,
-          }}
-        />
-      ) : (
-        <span aria-hidden="true" style={{ fontSize: 15, lineHeight: 1 }}>
-          {isFailed ? '⚠️' : '🎉'}
-        </span>
-      )}
-
+    <div role="status" aria-live="polite" className="kineo-render-notice render-film">
       <button
         type="button"
         onClick={handleAction}
@@ -641,52 +547,34 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
               ? FRASE_RENDER_NO_MOTOR
               : undefined
         }
-        className="flex items-center gap-2 min-w-0"
-        style={{ minHeight: 44, background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+        className="render-open"
       >
-        <span
-          className="text-sm font-bold truncate"
-          style={{ color: 'var(--text)', maxWidth: '46vw' }}
-        >
+        {isRendering ? <span aria-hidden="true" className="render-spinner" /> : <FilmStatus failed={isFailed} />}
+        <span className="render-heading">
           {probe.state === 'rendering'
             ? `Rendering… ${formatElapsedShort(tick - probe.startedAtMs)}`
             : probe.state === 'failed'
               ? "Render didn't finish"
-              : 'Your video is ready'}
+              : 'Your film is ready'}
         </span>
-        <span
-          className="text-xs font-bold px-3 rounded-full flex items-center flex-shrink-0"
-          style={{
-            minHeight: 32,
-            background: accent,
-            color: 'var(--on-accent)',
-          }}
-        >
-          {alvo.badge}
-        </span>
+        <span className="render-primary">{alvo.badge}</span>
       </button>
-
       {!isRendering && (
-        <button
-          type="button"
-          onClick={handleDismiss}
-          aria-label="Dismiss video ready notification"
-          className="flex items-center justify-center flex-shrink-0 rounded-full"
-          style={{
-            width: 44,
-            height: 44,
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--muted)',
-            fontSize: 18,
-            lineHeight: 1,
-            cursor: 'pointer',
-          }}
-        >
+        <button type="button" onClick={handleDismiss} aria-label="Dismiss video ready notification" className="render-close">
           ×
         </button>
       )}
     </div>
+  )
+}
+
+function FilmStatus({ failed = false }: { failed?: boolean }) {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={failed ? '#ffad99' : '#f2b98a'}
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <circle cx="12" cy="12" r="10" />
+      <path d={failed ? 'M12 7v6m0 4h.01' : 'm7.5 12 3 3 6-6'} />
+    </svg>
   )
 }
 
