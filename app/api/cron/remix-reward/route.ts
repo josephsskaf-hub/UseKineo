@@ -12,6 +12,7 @@ import { isAdminEmail, serviceClient } from '@/app/api/admin/_shared/db'
 import { runRemixRewards } from '@/lib/publicarGanhar3110Server'
 
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store' // rota só-GET no Next 14.2: sem isto, a leitura do banco fica guardada até a próxima publicação
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
