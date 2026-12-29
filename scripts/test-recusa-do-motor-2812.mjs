@@ -168,8 +168,8 @@ assert.equal((await semEstorno.ativa()).state, 'rendering')
 console.log('OK · Omni, reserva, duas abas, troca assinada, entrega, estorno, reconsulta, saldo, rede, motor e recibo incerto')
 
 const semFala = filme({ fala: true })
-assert.equal((await semFala.consultar()).body.motivo, 'conteudo')
-assert.equal((await semFala.ativa()).motivo, 'conteudo')
+{ const r = await semFala.consultar(); assert.equal(r.body.reason, 'dialogue_not_possible'); assert.equal(r.body.motivo, undefined) }
+assert.equal((await semFala.ativa()).motivo, undefined)
 assert.equal(semFala.posts.length, 0)
 for (const [blocos, ultimo, esperado] of [
   [false, { error: recusa }, 'conteudo'], [false, { http: bloqueio }, 'conteudo'],
@@ -200,7 +200,7 @@ console.log('OK · diálogo, cenas e blocos, só a última rodada decide')
 const load = createOfflineLoader()
 const { recusasDaRodada, semDetalheDaQueda } = load('@/lib/cinematic/recusaDoMotor2812')
 const ronda = recusasDaRodada()
-ronda.observar('a', recusaOmni, 422)
+ronda.observar('a', bloqueio, 422)
 ronda.observar('b', { error: 'Billing error' })
 assert.equal(ronda.motivo(['a', 'b'], []), undefined)
 assert.equal(ronda.motivo(['a', 'b'], [{ requestId: 'b' }]), 'conteudo')

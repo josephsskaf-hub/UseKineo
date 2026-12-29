@@ -12,7 +12,6 @@ export function recusaDeConteudo(erro: unknown, http: number | null = null): boo
     .filter((v): v is string => typeof v === 'string').join(' ').replace(/[_-]/g, ' ')
   const classe = classificarFalhaDeCena({ http, message: texto })
   if (classe === 'saldo' || /timed? ?out|unavailable|overload|capacity|internal server error|rate limit|network error|gateway|connection (?:failed|reset)/i.test(texto)) return false
-  if (http === 422 && /invalid request/i.test(texto) && /could not generate a video with the given inputs/i.test(texto)) return true
   if (classe !== 'conteudo') return false
   return /content (?:checker|policy|filter|moderation|violation|rejected|blocked|flagged)|(?:rejected|unsafe|inappropriate|prohibited|sensitive|explicit) content|nsfw|safety (?:filter|policy|checker|guidelines)|moderation (?:blocked|filter|rejection)|flagged by|policy violation/i.test(texto)
 }

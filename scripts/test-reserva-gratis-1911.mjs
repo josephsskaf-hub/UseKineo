@@ -202,7 +202,7 @@ const MUT = [
   ['C (revisor c6): consulta mesmo com a reserva já comprada', 'lib/kling4TrialAsyncStatus.ts', (s) => s.replace("if (reason === 'timeout' && storedMarker?.fallback_started !== true &&", "if (reason === 'timeout' &&")],
   ['C (revisor c5): aceita URL sem https', 'lib/kling4TrialAsyncStatus.ts', (s) => s.replace("typeof noPrazo.url === 'string' && noPrazo.url.startsWith('https://')", "typeof noPrazo.url === 'string'")],
   ['B (revisor): régua sem o 1/3 do fecho', 'lib/kling4TrialEncaixe.ts', (s) => s.replace('return !fortes.length || fortes.filter((w) => finalNovo.has(w)).length / fortes.length >= 1 / 3\n}', 'return !fortes.length || fortes.filter((w) => finalNovo.has(w)).length / fortes.length >= 0\n}')],
-  ['C: falhou vira tempo', 'lib/kling4TrialAsyncStatus.ts', (s) => s.replace("if (decisao === 'provider_failed') reason = 'provider_failed'", '')],
+  ['C: falhou vira tempo', 'lib/kling4TrialAsyncStatus.ts', (s) => s.replace("if (decisao === 'provider_failed') { reason = 'provider_failed'; motivo = noPrazo?.motivo }", '')],
   ['D: rota mede sem fixar', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('if (velocidadeFixada1911) a = { ...a, scriptSpeed: 1 }', '')],
   ['D: rota sem piso', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('fala = falaCurtaSemEscala(fala, velocidadeFixada1911)', '')],
   ['D: claim com o speed de antes', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('speed: (kling4Trial?.job && ritmoFatia16s0612.speed !== null) ? ritmoFatia16s0612.speed : velocidadeAssinadaNoClaim({ fixada: velocidadeFixada1911, foiAoKling4: Boolean(kling4Trial?.job), speed: parsedScript.speed }),', 'speed: parsedScript.speed,')],

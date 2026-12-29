@@ -1283,6 +1283,8 @@ function removeCreateIntentFromCurrentUrl(): void {
   }
 }
 
+/** O texto que a pessoa pode colar na caixa. O roteiro enviado ao motor tem outro teto, menor. */
+const CAIXA_INTEIRA_2812 = 20_000
 export default function GenerateClient({
   initialViralPrompt = '',
   initialUserId,
@@ -2223,6 +2225,7 @@ export default function GenerateClient({
   const filmPlanSaveLock = useRef(false)
   const filmPlanEditOrigin = useRef<{ language: string; visuals: string[] } | null>(null)
   const planoVistoRef = useRef(false) // KINEO-PLANO-ANTES-DE-GASTAR-3010
+  const planoConfirmadoRef = useRef<{ roteiro: string; ideia: string } | null>(null) // o texto dela que virou este plano, editado ou nao
   const ideiaDoPlanoRef = useRef<string | null>(null) // KINEO-PLANO-ANTES-DE-GASTAR-3010 — a ideia crua, para "Mudar minha ideia" não apagar nada
   const [generationId, setGenerationId] = useState<string | null>(null)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)
@@ -3554,7 +3557,7 @@ export default function GenerateClient({
         composeStartedRef.current = storedStage !== 'avatar_submitting'
         resumedRenderRef.current = true
         composingPollErrorsRef.current = 0
-        setPrompt(typeof stored.prompt === 'string' ? stored.prompt.slice(0, restoredMode === 'cinematic_ai' ? CINEMATIC_DISPATCH_MAX_CHARS : 1000) : '')
+        setPrompt(typeof stored.prompt === 'string' ? stored.prompt.slice(0, restoredMode === 'cinematic_ai' ? CAIXA_INTEIRA_2812 : 1000) : '')
         // The running render keeps its original snapshot and compose payload.
         setDuration(capNewFilmDuration(restoredDuration))
         setMode(restoredMode)
@@ -3681,7 +3684,7 @@ export default function GenerateClient({
               quality: restoredQuality,
               mode: restoredMode,
               duration: restoredDuration,
-              prompt: typeof stored.prompt === 'string' ? stored.prompt.slice(0, restoredMode === 'cinematic_ai' ? CINEMATIC_DISPATCH_MAX_CHARS : 1000) : '',
+              prompt: typeof stored.prompt === 'string' ? stored.prompt.slice(0, restoredMode === 'cinematic_ai' ? CAIXA_INTEIRA_2812 : 1000) : '',
               attemptId: restoredAttemptId,
               startedAt,
               ...(lastFastRenderRef.current ? { unlockInputs: lastFastRenderRef.current } : {}),
@@ -9989,6 +9992,7 @@ export default function GenerateClient({
     // KINEO-LOOKS-RIGHT-CRIA-0112 [CEO 01/12, no ar: o link direto sem token abria a tela velha "Pick length and quality"] — o
     // "Looks right — create my film" É a confirmação: duração e motor já vieram do /create/film. Vale 2 min, como o token do um clique.
     confirmouNaRevisaoRef.current = Date.now()
+    if (ideiaDoPlanoRef.current) planoConfirmadoRef.current = { roteiro: (structuredScriptRef.current ?? prompt).trim(), ideia: ideiaDoPlanoRef.current }
     if (!filmPlanEdit) {
       // COMECA-SOZINHO-2512 — o clique e o começo automático passam pela mesma trava: um roteiro, um filme.
       filmPlanSaveLock.current = true
@@ -10014,6 +10018,7 @@ export default function GenerateClient({
       const revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
       if (!revised || revised.length > filmPlanLimit) { setFilmPlanSaveError(true); return }
       setFilmPlanEdit(null)
+      if (planoConfirmadoRef.current) planoConfirmadoRef.current = { ...planoConfirmadoRef.current, roteiro: revised.trim() }
       await handleAnalyze(revised, { skipPreview: true })
     } finally {
       filmPlanSaveLock.current = false
@@ -10770,7 +10775,7 @@ export default function GenerateClient({
     const textoInicial = structuredScriptRef.current ?? prompt
     let trimmed = textoInicial.trim()
     const origem = ideiaDoRoteiroRef.current
-    const original = origem?.roteiro === trimmed ? origem.ideia : textoInicial
+    const original = planoConfirmadoRef.current?.roteiro === trimmed ? planoConfirmadoRef.current.ideia : origem?.roteiro === trimmed ? origem.ideia : textoInicial
     if (!trimmed) {
       setError('Please describe your video idea first.')
       generationInFlightRef.current = false

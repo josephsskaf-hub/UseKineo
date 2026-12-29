@@ -81,7 +81,7 @@ const GC = rd('app/(dashboard)/generate/GenerateClient.tsx')
 function provaB(gc, rotulo, esperado) {
   const r = (n, c) => checa(`${rotulo} · ${n}`, esperado ? c : !c)
   r('B1 cleanScriptPreview delega à régua (sem regra própria de 9:16)', /function cleanScriptPreview\(text: string\): string \{[^\n]*\n\s+return limparPreviaDoRoteiro\(text\)/.test(gc) && !/if \(\/\\b9\\s\*:\\s\*16\\b/.test(gc))
-  const iTrim = gc.indexOf('let trimmed = (structuredScriptRef.current ?? prompt).trim()')
+  const iTrim = gc.indexOf('let trimmed = textoInicial.trim()')
   const iFoto = gc.indexOf('dispatchedPromptRef.current = temaDoDespacho(prompt, trimmed)')
   const iFetch = gc.indexOf("fetch('/api/generate-video-cinematic'", iTrim)
   r('B2 a fotografia do despacho é o texto ENVIADO, depois da validação e antes do POST pago', iTrim > 0 && iFoto > iTrim && iFoto < iFetch && iFoto - iTrim < 800)
