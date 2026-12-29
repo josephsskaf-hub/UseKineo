@@ -28,18 +28,24 @@ function inteiro(C, clips, voz, nome) {
 }
 const ts = createRequire(import.meta.url)('typescript'), REGUA = 'lib/cinematic/reguaMultiBloco0912.ts'
 /** Roda as linhas da própria rota: do corretivo antigo até o fim da aceleração, com uma voz simulada. `rende(v)` = quanto a voz mede na velocidade v. */
-async function rota(m, { ingles = true, escolhida, voz, blocos, duration, rende, cache = null, verbatim = false }) {
+async function rota(m, { ingles = true, escolhida, voz, blocos, duration, rende, cache = null, verbatim = false, pronta2912 = false }) {
   let t = lf(fs.readFileSync(ROTA, 'utf8')); if (m && m.rel === ROTA) t = troca(t, m)
   const a = t.indexOf('    let velocidadeDoAudio0912 = explicitSpeed ?? 1.0'), i = t.indexOf('    let realAudioDuration = cachedVoiceover', a), c = t.indexOf('    const scaledWordCount = scaledScript', i), z = t.indexOf('      // ═══ KINEO-VOZ-LENTA-1112 [CEO 11/12 17:16]', c); assert.ok(a > 0 && i > a && c > i && z > c, 'a rota mudou de lugar')
   const corpo = t.slice(a, i) + '    let realAudioDuration = cachedVoiceover ? cachedVoiceover.audioDuration : estimateMp3DurationSeconds(audioBuffer)\n' + t.slice(c, z) + '    }\n    return { voz: realAudioDuration, velocidade: velocidadeDoAudio0912, cache: cachedVoiceover }'
   const O = carrega(MOD, m), G = carrega(REGUA, m), pedidas = [], eventos = []
   const escopo = { ...O, imagemUtilDoMultiBloco0912: G.imagemUtilDoMultiBloco0912, blocosDe0912: G.blocosDe0912, aceleracaoDaVozNoMultiBloco0912: G.aceleracaoDaVozNoMultiBloco0912, explicitSpeed: escolhida, estimateMp3DurationSeconds: (b) => b.s, scaledScript: 'one two three', composeRate: { family: 'classic', wordsPerSecond: 0 }, predictTtsSecondsFromWords: () => 0, duration, DURATION_TOLERANCE_SECONDS: 4, discardedVoiceCache: false, portuguesePilot: false, avatarMode: false, hasUserVoice: false, claimVerbatim: verbatim, VOZ_PISO_EFETIVO: 0.85, personaDaTts1112: 1, vertical: 'x', narrationTier: 'x', language: 'en', generoDoNarrador: null, multiBlocoNaMontagem0912: ingles, emBlocos2612: true, blocosDoClaim0912: blocos, authenticatedUserId: 'u', generateTTS: async (_s, v2) => { pedidas.push(+v2.toFixed(3)); return { length: 1, s: +rende(v2).toFixed(3) } }, writeServerEvent: async (e) => { eventos.push(e); return true }, console: { log() {}, warn() {} } }
   const js = ts.transpileModule('async function f(cachedVoiceover: any, audioBuffer: any) {\n' + corpo + '\n}\nreturn f', { compilerOptions: { target: 'es2022' } }).outputText
+  Object.assign(escopo, { pronta2912, acelerarPronta2912: carrega('lib/create/ritmoNarracao2912.ts', m).acelerarPronta2912 })
   const f = new Function(...Object.keys(escopo), js)(...Object.values(escopo))
   return { ...(await f(cache ? { audioDuration: voz } : null, { length: 1, s: voz })), pedidas, eventos }
 }
 async function provarRota(m) {
   const b35 = [12, 12, 11], C = carrega(COMPOSE, m)
+  for (const pronta2912 of [false, true]) {
+    const r = await rota(m, { voz: 49.12, blocos: [15,15,15], duration: 45, rende: x => 49.12 / x, verbatim: true, pronta2912, cache: true })
+    assert.deepEqual(r.pedidas, pronta2912 ? [1.092] : [])
+    assert.equal(r.voz <= 45, pronta2912)
+  }
   // 42 s em 35 s de blocos: a imagem a 80 % cobre; nem o corretivo antigo nem a regra nova mexem na voz
   for (const [verbatim, ingles] of [[false, true], [true, true], [false, false], [true, false]]) { const r = await rota(m, { ingles, voz: 42, blocos: b35, duration: 35, rende: (x) => 42 / x, verbatim }); assert.deepEqual(r.pedidas, [], 'a imagem cede antes da voz'); assert.equal(r.voz, 42); inteiro(C, b35, r.voz, 'rota, 42 s') }
   // 50 s: pede 1,15, mede 47 (encurtou menos que o pedido) e acelera mais uma vez, sempre sobre a velocidade original

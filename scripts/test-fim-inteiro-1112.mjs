@@ -39,6 +39,7 @@ function fatiaDaMontagem(src) {
 function montagem(src) {
   const corpo = fatiaDaMontagem(src)
   return roda(`export async function rodar(ctx: any) {
+  const pronta2912 = false // Estes filmes não têm o sinal de narração pronta no registro da geração.
   const { multiBlocoNaMontagem0912, emBlocos2612 = false, avatarMode, hasUserVoice, imagemUtilDoMultiBloco0912, duration, blocosDoClaim0912, aceleracaoDaVozNoMultiBloco0912,
     clonedVoiceUsed, ttsFallbackUsed, generateTTS, scaledScript, vertical, narrationTier, language, generoDoNarrador, estimateMp3DurationSeconds, writeServerEvent, authenticatedUserId, console,
     desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112, generationId, composeRate, personaDaTts1112 = 1, blocosDe0912 = () => null, aceleracaoNaOrdem2612 = () => null, maisAceleracao2612 = () => null, ORDEM_DO_FIM_VERSAO_2612 = '' /* KINEO-ORDEM-DO-FIM-2612 — aqui se prova a regra de antes, a da chave desligada */ } = ctx // reancorado KINEO-VOZ-PISO-EFETIVO-1112: + composeRate · KINEO-VOZ-PISO-PERSONA-1112: + a persona da TTS (a mesma 1 da régua aqui)
@@ -81,7 +82,7 @@ async function provas(src) {
   const iClaim = src.cine.indexOf('    activeBirthClaim = {')
   checa('E a rota recusa ANTES do custo e do claim (nada cobrado)', iRec > 0 && iRec < iCusto && iRec < iClaim)
   checa('E só verbatim, fora do Kling 4 pago e do falado, nas durações do motor', src.cine.includes("if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true && body.script_mode !== 'ai') {") && src.cine.includes('duracoes: supportedDurationsFor(motorRecusa1112) })'))
-  checa('E a resposta é 422 com charged:false e a duração que cabe', /if \(recusa1112\) \{[\s\S]{0,900}return NextResponse\.json\(\{ error: mensagemDaRecusaPorFalaMaior1112\(recusa1112\.precisa, temBotao2312 \? undefined : [^\n]*?\)[^\n]*suggestedDuration: recusa1112\.precisa[^\n]*charged: false \}, \{ status: 422 \}\)/.test(src.cine))
+  checa('E fora da narração pronta a resposta é 422 com charged:false e a duração que cabe', /if \(recusa1112 && !pronta2912\) \{[\s\S]{0,900}return NextResponse\.json\(\{ error: mensagemDaRecusaPorFalaMaior1112\(recusa1112\.precisa, temBotao2312 \? undefined : [^\n]*?\)[^\n]*suggestedDuration: recusa1112\.precisa[^\n]*charged: false \}, \{ status: 422 \}\)/.test(src.cine))
   checa('E o servidor não cresce o filme sozinho (nenhum "cresce" na rota)', !src.cine.includes('cresce1112') && !src.cine.includes('decideDurationFollowsScriptUp('))
   // B — a rota do cinematic
   const C = src.cine
@@ -152,7 +153,7 @@ const MUTS = [
   ['M8 o cache fica depois da troca', 'compose', (s) => s.replace('              cachedVoiceover = null // KINEO-FIM-INTEIRO-1112', '              // cachedVoiceover = null')],
   ['M9 a voz acelerada vai ao cache', 'compose', (s) => s.replace(' && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada', ' // a voz acelerada')],
   ['M11 recusa a ×1,10 (35 s com 40 s de fala seria recusado)', 'lib', (s) => s.replace('export const RECUSA_FALA_MAIOR_FATOR_1112 = 1.25', 'export const RECUSA_FALA_MAIOR_FATOR_1112 = 1.10')],
-  ['M12 a rota não recusa', 'cine', (s) => s.replace('      if (recusa1112) {\n', '      if (false && recusa1112) {\n')],
+  ['M12 a rota não recusa', 'cine', (s) => s.replace('      if (recusa1112 && !pronta2912) {\n', '      if (false && recusa1112) {\n')],
   ['M13 sugere a maior em vez da que cabe', 'lib', (s) => s.replace('const cabe = ofertas.find((d) => d > pedida && fala <= d * fator)', 'const cabe = ofertas[ofertas.length - 1]')],
   ['M15 o modo IA volta a ser recusado (KINEO-IA-ESTRUTURA-SEM-RECUSA-1112)', 'cine', (s) => s.replace(" && faladoPedido2511 !== true && body.script_mode !== 'ai') {", ' && faladoPedido2511 !== true) {')],
   ['M14 recusa cobra (charged true)', 'cine', (s) => s.replace('retryable: false, charged: false }, { status: 422 })\n      }\n    }\n    // #442', 'retryable: false, charged: true }, { status: 422 })\n      }\n    }\n    // #442')],

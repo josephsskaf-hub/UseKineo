@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { mundoDaRota } from './test-support/rota-do-filme-2412.mjs'
+import { amostra, ensaiar } from './test-support/ensaio-narracao-2912.mjs'
 import { gerador, pessoa, ESCRITOR, ANALISE, FILMES } from './test-support/pessoa-na-tela-2712.mjs'
 
 const trilha = [
@@ -108,7 +109,8 @@ function mundo(source, email = casa) {
       body: JSON.stringify({ topic, language, language_chosen: true, targetSeconds: alvo, engine: 'cinematic_ai', ...extra }),
     }))
     const texto = await res.text()
-    return { status: res.status, texto, json: JSON.parse(texto), eventos: tabelas.events.slice(ini), escritores: chamadas.length - n }
+    const imagens = chamadas.slice(n).filter(c => c.response_format?.json_schema?.name === 'imagens2912')
+    return { status: res.status, texto, json: JSON.parse(texto), eventos: tabelas.events.slice(ini), escritores: chamadas.length - n - imagens.length, imagens }
   }
 }
 
@@ -156,7 +158,7 @@ console.log('Extração OK, 20 com fala e 20 sem fala.')
 
 const pedir = mundo(), antes = mundo(base)
 for (const p of sim) {
-  const { status, json, escritores, eventos } = await pedir(p, { language_chosen: false })
+  const { status, json, escritores, eventos, imagens } = await pedir(p, { language_chosen: false })
   assert.equal(status, 200, p.topic.slice(0, 40) + ' ' + JSON.stringify(json))
   assert.equal(escritores, 0, 'nenhum escritor ou classificador')
   const { script, targetSeconds, narracaoPronta: n } = json
@@ -184,7 +186,14 @@ for (const p of sim) {
   assert.deepEqual({ ...meta.narracao_pronta }, { como: extrair(p.topic).como, palavras_dela: total, palavras_no_roteiro: mantidas, mantidas_pct: Math.round(10000 * mantidas / total) / 100 })
   // o mesmo rastro de todo roteiro, e nenhum outro texto da pessoa
   assert.deepEqual(Object.keys(meta).filter(k => typeof meta[k] === 'string').sort(), ['engine', 'original_idea', 'script_head'].filter(k => typeof meta[k] === 'string'))
-  assert.equal(meta.original_idea, p.topic.slice(0, 4000)); assert.equal(meta.script_head, script.slice(0, 200))
+  assert.equal(imagens.length, targetSeconds === 15 ? 0 : 1)
+  if (targetSeconds === 15) {
+    assert.equal(meta.original_idea, p.topic.slice(0, 4000)); assert.equal(meta.script_head, script.slice(0, 200))
+  } else {
+    assert.equal(meta.original_idea, undefined); assert.equal(meta.script_head, undefined)
+    assert.equal(meta.imagens.aplicadas, 0, 'JSON inválido volta ao plano original')
+    assert.ok(meta.imagens.ms >= 0 && meta.imagens.usd > 0)
+  }
 }
 console.log('20 POSTs com fala, fidelidade, corte, pistas, duração e telemetria OK.')
 for (const p of nao) {
@@ -233,7 +242,8 @@ const soImagens = plano => {
 const velocidade = plano => {
   const ritmo = parseSpeed(plano)
   assert.ok(ritmo >= 0.88 && ritmo <= 0.99)
-  assert.ok(segundos(plano) >= 45 * local('@/lib/narrationFit').minCoverageFor(45))
+  assert.equal(ritmo, 0.89)
+  assert.ok(108 / 2.85 / ritmo >= 45 * 0.945)
   const lido = parseUserScript(plano)
   assert.equal(lido.speed, ritmo)
   assert.equal(lido.narration.replace(/\s+/gu, ' '), historia)
@@ -248,15 +258,16 @@ assert.equal(parseSpeed(planeja(normal).narracaoPronta.plano), null)
 assert.equal(Math.round(segundos(fala43)), 43)
 assert.equal(Math.round(segundos(fala90)), 90)
 assert.equal(contar(nove), 9)
-assert.equal(planejar(extrair(curto.topic), 60, 'seedance', 'en', botoes), null)
+assert.equal(planeja(curto).narracaoPronta.escolha.corte, null)
 const semPlano = await pedir(curto, { language_chosen: false })
 assert.equal(semPlano.status, 200)
-assert.equal(semPlano.texto, (await antes(curto, { language_chosen: false })).texto)
+assert.equal(semPlano.escritores, 0)
+assert.equal(semPlano.json.script, nove)
 assert.equal(planeja(caso).targetSeconds, 45)
 assert.equal(planeja(caso).script, historia)
 velocidade(planeja(caso).narracaoPronta.plano)
 assert.equal(planeja(maior).targetSeconds, 45)
-assert.equal(parseSpeed(planeja(maior).narracaoPronta.plano), null)
+assert.equal(parseSpeed(planeja(maior).narracaoPronta.plano), 0.94)
 assert.equal(planeja({ ...caso, alvo: 15 }).targetSeconds, 45, 'pagante também pode pedir 15')
 assert.equal(planeja(caso, planejar, [15, 30, 35, 60]).targetSeconds, 35, 'sem botão de 45, preserva o texto pela tolerância do motor')
 assert.equal(planeja(caso, planejar, [15, 30, 35, 60]).script, historia)
@@ -265,6 +276,60 @@ const pistasPara = direcao => planejar({ ...extrair(caso.topic), direcao }, 60, 
 assert.deepEqual(visuais(pistasPara(vazia)), visuais(pistasPara('')))
 for (const e of ['and', 'e', 'y', 'et', 'und']) soImagens(pistasPara(direcao.replace('and police', e + ' police')))
 
+// Tempo previsto antes da aceleração da montagem. A coluna final nunca esconde o veredito original.
+const tamanhos = [20, 30, 38, 43, 44, 50, 57, 60, 61, 70, 81, 90, 96, 99, 108, 122, 130, 140, 141, 150, 165, 188, 189, 230]
+const { vozIngles2912, ritmo2912, acelerarPronta2912 } = local('@/lib/create/ritmoNarracao2912')
+assert.deepEqual([44, 45, 49.12, 49.5, 49.6].map(t => acelerarPronta2912(t, 45)?.fator), [undefined, undefined, 1.092, 1.10, undefined])
+assert.equal(acelerarPronta2912(16, 15), null)
+const { segundosDaVoz2512 } = local('@/lib/create/vozDeVerdade2512')
+const { limiteDoRoteiro } = local('@/lib/create/roteiroLongo')
+assert.deepEqual([96,108,165].map(n => amostra(n).length), [543,695,1050])
+assert.deepEqual([28.35, 28.34, 30, 33, 33.001, 21.12, 21.119].map(t => ritmo2912(t, 30)?.ordem), [1,2,1,3,undefined,4,undefined])
+assert.equal(planeja(pedido(amostra(90), 30)).targetSeconds, 35, 'acalmar antes de acelerar')
+assert.equal(planeja(pedido(amostra(140), 60)).targetSeconds, 45, 'acelerar antes de deixar seis segundos de música')
+const tabela = []
+function linha(n, s, fala, plano, opcao) {
+  const { lido, relatorio } = ensaiar(local, plano, s)
+  assert.equal(lido.narration, fala)
+  const speed = lido.speed ?? 1
+  const voz = s === 15 ? Math.max(falaNaReguaDaTela(plano, reguaDoServidorNaTela({ script: plano, engine: 'seedance', language: 'en', seconds: s })), segundosDaVoz2512(plano, 'en', 'meio')) : vozIngles2912(fala) / speed
+  if (s > 15) {
+    assert.ok(voz <= s * 1.1)
+    if (opcao !== 'escolha') assert.ok(voz >= s - 6)
+  }
+  const registro = { n, opcao, s, speed, voz: +voz.toFixed(2), fim: +Math.max(0, s - voz).toFixed(2), ensaio: relatorio.pass ? 'PASS' : 'FAIL' }
+  tabela.push(registro)
+  console.log('MEDIDA', JSON.stringify(registro), relatorio.verdict)
+}
+for (const n of tamanhos) {
+  const fala = amostra(n), r = planeja(pedido(fala, 60)), pronta = r.narracaoPronta
+  assert.equal(contar(fala), n)
+  assert.equal(r.script, fala)
+  if (pronta.falaSegundos) {
+    assert.ok(n > 188)
+    const l = limiteDoRoteiro({ script: fala, language: 'en', engine: 'seedance', duration: 60, opcoes: botoes, saldo: null, custo: () => 1, falaDoServidor: pronta.falaSegundos, narracaoPronta: true })
+    assert.equal(l.tipo, 'divide')
+    assert.equal(l.parte1 + ' ' + l.parte2, fala)
+    linha(n, l.segundos, l.parte1, l.parte1, 'parte1')
+    console.log('PARTE2', n, contar(l.parte2), l.segundosDaParte2, ensaiar(local, l.parte2, l.segundosDaParte2).relatorio.verdict)
+  } else {
+    if (pronta.escolha) {
+      assert.equal(r.targetSeconds, 30)
+      assert.equal(parseSpeed(pronta.plano), 0.88)
+      const corte = pronta.escolha.corte
+      if (corte) {
+        verificarCorte(fala, corte.script)
+        assert.equal(ensaiar(local, corte.plano, 15).lido.narration, corte.script)
+      }
+    }
+    linha(n, r.targetSeconds, fala, pronta.plano, pronta.escolha ? 'escolha' : 'plano')
+  }
+}
+assert.equal(tabela.length, 24)
+assert.deepEqual(tabela.map(r => r.s), [30,15,15,15,30,30,30,30,30,30,30,35,35,35,45,45,45,45,45,60,60,60,35,35])
+assert.deepEqual(tabela.filter(r => r.speed !== 1).map(r => [r.n, r.speed]), [[20,.88],[44,.88],[50,.88],[57,.88],[60,.88],[61,.88],[70,.88],[90,.95],[108,.96],[150,.92]])
+assert.deepEqual(tabela.filter(r => r.ensaio === 'PASS').map(r => r.n), [38,43,96,122,150,165])
+console.table(tabela)
 async function tela(p, esperado, look, troca) {
   let resposta
   const t = await gerador(pessoa(150), {
@@ -282,17 +347,51 @@ async function tela(p, esperado, look, troca) {
     },
   })
   try {
-    if (p === longo) {
-      await t.ate(() => t.acha(props => props['data-roteiro-longo'] === 'divide').length, 'oferece dividir')
-      assert.equal(resposta.script, fala90)
+    const voltou = () => {
+      assert.equal(t.idas.length, 1)
+      assert.match(t.idas[0], /^\/create\/film(?:\?|$)/)
+      assert.equal(JSON.parse(t.sessao.getItem('kineo:parada-editor:2812')).rascunho.text, p.topic)
       assert.equal(t.de(FILMES).length + t.de(ANALISE).length, 0)
+    }
+    if (p === longo || p.dividir) {
+      await t.ate(() => t.acha(props => props['data-roteiro-longo'] === 'divide').length, 'oferece dividir')
+      assert.equal(resposta.script, p.fala)
+      assert.equal(t.de(FILMES).length + t.de(ANALISE).length, 0)
+      if (esperado === 0) {
+        await t.clica(t.acha(props => props['data-roteiro-longo-encurtar'] === '')[0])
+        return voltou()
+      }
       const seguir = t.acha(props => props['data-roteiro-longo-seguir'] === '')[0]
       await t.clica(seguir)
       await t.ate(() => t.de(ANALISE).length, 'a primeira parte chega à análise')
       const resto = t.aba.m('lib/create/parte2DoRoteiro').parte2Guardada('u1')
-      assert.equal(t.de(ANALISE)[0].prompt + ' ' + resto.text, fala90)
-      console.log('Pago de 90 s, as duas partes recompõem o texto.')
+      assert.equal(t.de(ANALISE)[0].prompt + ' ' + resto.text, p.fala)
+      if (p.dividir) {
+        const { segundaNarracao2912 } = t.aba.m('lib/create/parte2DoRoteiro')
+        assert.equal(segundaNarracao2912('u1', resto.text, 30), true)
+        assert.equal(segundaNarracao2912('u2', resto.text, 30), false)
+        assert.equal(segundaNarracao2912('u1', resto.text + '!', 30), false)
+        assert.equal(segundaNarracao2912('u1', resto.text, 45), false)
+      }
+      console.log('As duas partes recompõem o texto de', contar(p.fala), 'palavras.')
       return
+    }
+    if (p.beco) {
+      await t.ate(() => t.botao(/Make it 30 seconds/i), 'escolha de 30 s')
+      const n = resposta.narracaoPronta
+      assert.match(t.texto(t.acha(props => props['data-escolha-narracao'] === '')[0]), new RegExp(n.escolha.fim + ' s of music'))
+      assert.equal(t.botao(/create my film/i), undefined)
+      assert.equal(t.de(ESCRITOR).length, 1)
+      assert.equal(t.de(FILMES).length + t.de(ANALISE).length, 0)
+      if (esperado === 0) {
+        await t.clica(t.botao(/Change my idea/i))
+        return voltou()
+      }
+      await t.clica(t.botao(new RegExp('Make it ' + esperado + ' seconds', 'i')))
+      if (esperado === 15) {
+        verificarCorte(p.fala, n.escolha.corte.script)
+        resposta = { ...resposta, targetSeconds: 15, script: n.escolha.corte.script }
+      }
     }
     await t.ate(() => t.botao(/create my film/i), 'aguarda a confirmação')
     const [aviso] = t.acha(props => props['data-fluxo-filme-sem-cobranca'] === '')
@@ -302,7 +401,7 @@ async function tela(p, esperado, look, troca) {
     if (p.corte) {
       assert.deepEqual([...t.de(ESCRITOR)[0].duration_options], [15])
       verificarCorte(p.fala, resposta.script)
-    } else assert.equal(resposta.script, p.fala)
+    } else if (!p.beco || s === 30) assert.equal(resposta.script, p.fala)
     const regra = t.aba.m('lib/credits/regraDaVitrine2612').REGRA_DA_VITRINE
     const custo = t.aba.m('lib/credits/engineCost').creditCostForDuration('cinematic_ai', true, s, regra)
     assert.ok(t.texto(aviso).includes(s + 's'), 'duração na revisão ' + t.texto(aviso))
@@ -313,7 +412,7 @@ async function tela(p, esperado, look, troca) {
     }
     assert.equal(t.de(FILMES).length + t.de(ANALISE).length, 0)
     const leitor = t.aba.m('lib/create/parte2DoRoteiro')
-    if (p.corte) {
+    if (p.corte || (p.beco && s === 15)) {
       assert.equal(leitor.textoInteiroGuardado('u1')?.text, p.fala)
       assert.equal(leitor.textoInteiroGuardado('outra'), null)
     }
@@ -322,6 +421,8 @@ async function tela(p, esperado, look, troca) {
     await t.clica(t.botao(/create my film/i))
     await t.ate(() => t.de(FILMES).length > 0, 'confirmação chegou ao filme')
     const [analise] = t.de(ANALISE), [filme] = t.de(FILMES)
+    assert.equal(filme.narracao_pronta_2912, s > 15 ? true : undefined)
+    if (p.beco && s === 30) assert.equal(parseSpeed(filme.prompt), 0.88)
     assert.deepEqual([t.de(ESCRITOR).length, t.de(FILMES).length, analise.duration, filme.duration, analise.scriptMode, filme.script_mode], [1, 1, s, s, 'verbatim', 'verbatim'])
     for (const f of [analise, filme]) {
       assert.equal(parseUserScript(f.prompt).narration.replace(/\s+/gu, ' '), resposta.script)
@@ -342,8 +443,10 @@ await tela(caso, 45, 'animated3d')
 await tela(maior, 45, 'photoreal')
 await tela(gratis, 15, 'anime')
 await tela(longo)
+for (const alvo of [35, 0]) await tela({ ...pedido(amostra(189), 60), dividir: true }, alvo)
 await tela(sim[0], 45)
 await tela(sim[1], 15)
+for (const alvo of [15, 30, 0]) await tela({ ...pedido(amostra(50), 60), beco: true }, alvo)
 
 const arq = 'lib/create/planoNarracao2812.ts'
 const alterado = (l, p) => planeja(p, l(arq).planoNarracao2812)
@@ -353,12 +456,14 @@ const contras = [
   ['inverteu direção', arq, 'const visuais = pistas(direcao)', 'const visuais = pistas(direcao).reverse()', l => ordem(l(arq).planoNarracao2812(extrair(moto), 60, 'seedance', 'en').resposta.narracaoPronta.plano, pistas)],
   ['perdeu a última frase', arq, 'script, targetSeconds, words, pastedScript', "script: script.split('. ')[0] + '.', targetSeconds, words, pastedScript", l => verificarCorte(trilha, l(arq).planoNarracao2812(extrair(moto), 15, 'seedance', 'en').resposta.script)],
   ['manteve 60 s', arq, 'script, targetSeconds, words, pastedScript', 'script, targetSeconds: alvo, words, pastedScript', l => assert.equal(l(arq).planoNarracao2812(extrair(moto), 60, 'seedance', 'en').resposta.targetSeconds, 45)],
-  ['trocou a voz normal pela calma', arq, 'if (normal)', 'if (false)', l => assert.equal(parseSpeed(alterado(l, normal).narracaoPronta.plano), null)],
-  ['pulou a voz calma', arq, 'centesimos >= 88', 'centesimos >= 100', l => assert.equal(alterado(l, caso).targetSeconds, 45)],
-  ['deixou a velocidade virar fala', arq, 'entregar(s, fala, calmo)', "entregar(s, fala, calmo.replace('] ', '] Read at speed 0.95. '))", l => velocidade(alterado(l, caso).narracaoPronta.plano)],
+  ['trocou a voz normal pela calma', 'lib/create/ritmoNarracao2912.ts', 'passo = 100', 'passo = 99', l => assert.equal(parseSpeed(alterado(l, normal).narracaoPronta.plano), null)],
+  ['pulou a voz calma', 'lib/create/ritmoNarracao2912.ts', 'passo >= 88', 'passo >= 100', l => velocidade(alterado(l, caso).narracaoPronta.plano)],
+  ['deixou a velocidade virar fala', arq, 'comRitmo(melhor.plano, melhor.speed)', "comRitmo(melhor.plano, melhor.speed).replace('] ', '] Read at speed 0.95. ')", l => velocidade(alterado(l, caso).narracaoPronta.plano)],
   ['impediu subir de 30 para 45', arq, 'opcoes.includes(s)', 's <= alvo && opcoes.includes(s)', l => assert.equal(alterado(l, maior).targetSeconds, 45)],
   ['perdeu a oferta de divisão', arq, 'maior.tempo : undefined', 'undefined : undefined', l => assert.ok(alterado(l, longo).narracaoPronta.falaSegundos > 60)],
-  ['reteve as nove palavras', arq, 'if (ofertas.every', 'if (false && ofertas.every', l => assert.equal(alterado(l, curto), undefined)],
+  ['perdeu a escolha de 30', arq, 'if (trinta?.plano)', 'if (false)', l => assert.ok(alterado(l, curto)?.narracaoPronta.escolha)],
+  ['ignorou caracteres', 'lib/create/ritmoNarracao2912.ts', 'fala.length / 17', '0', l => assert.equal(parseSpeed(alterado(l, pedido(amostra(108), 60)).narracaoPronta.plano), 0.96)],
+  ['voltou à régua de 13,5', 'lib/create/ritmoNarracao2912.ts', 'fala.length / 17', 'fala.length / 13.5', l => assert.equal(alterado(l, pedido(amostra(108), 60)).targetSeconds, 45)],
   ['fez cena de legendas e som', arq, 'TEXTO_OU_SOM.test(pista)', 'false', l => soImagens(alterado(l, caso).narracaoPronta.plano)],
   ['repetiu o deserto', arq, 'const chave = pista.toLowerCase()', 'const chave = pista', l => soImagens(alterado(l, caso).narracaoPronta.plano)],
   ['mostrou cena proibida', arq, '^(?:show|include|display', '^(?:do not show|show|include|display', l => soImagens(alterado(l, caso).narracaoPronta.plano)],

@@ -8,6 +8,7 @@ import { parseSpeed } from '@/lib/scriptParser'
 import { letrasEnchem } from '@/lib/create/falaDoFilmeGratis'
 import { falaLimpa2512, segundosDaVoz2512, vozCabeNo15, CABE_NO_15_S, RITMO_DO_15 } from '@/lib/create/vozDeVerdade2512'
 import type { NarrationLanguage } from '@/lib/textLanguage'
+import { ritmo2912, vozIngles2912 } from './ritmoNarracao2912'
 
 export type PedidoDoRoteiro = {
   script: string
@@ -24,8 +25,9 @@ export type PedidoDoRoteiro = {
   custo: (segundos: number) => number
   /** A fala que o servidor mediu na recusa. Corrige a estimativa da tela. */
   falaDoServidor?: number | null
+  narracaoPronta?: boolean
 }
-type Comum = { falaSegundos: number; pedida: number; segundos: number; creditos: number; /** Para encurtar à mão: quantas palavras cabem, e em qual duração. */ palavrasQueCabem: number; cabemEm: number }
+type Comum = { narracaoPronta?: boolean; falaSegundos: number; pedida: number; segundos: number; creditos: number; /** Para encurtar à mão: quantas palavras cabem, e em qual duração. */ palavrasQueCabem: number; cabemEm: number }
 export type LimiteDoRoteiro =
   | ({ tipo: 'sobe' } & Comum)
   | ({ tipo: 'divide'; parte1: string; parte2: string; falaDaParte2: number; segundosDaParte2: number; /** Por que a parte 1 tem este tamanho. null = nenhuma das duas frases seria verdade (ex.: o saldo não paga duração nenhuma). */ motivo: 'saldo' | 'maximo' | null } & Comum)
@@ -78,9 +80,11 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
   if (!(estimada > 0)) return null
   const doServidor = Number(p.falaDoServidor)
   const correcao = doServidor > 0 ? doServidor / estimada : 1
-  const falaEm = (t: string, segundos: number) => medir(t, segundos) * correcao
+  const pronta = p.narracaoPronta && p.engine === 'seedance' && p.language === 'en'
+  const fator = pronta ? CAPACIDADE_NATURAL_DA_VOZ_1112 : RECUSA_FALA_MAIOR_FATOR_1112
+  const falaEm = (t: string, segundos: number) => pronta && segundos > 15 ? vozIngles2912(t) : medir(t, segundos) * correcao
   const fala = estimada * correcao
-  if (!recusaPorFalaMaior1112({ speechSeconds: fala, requestedSeconds: p.duration, duracoes: opcoes })) return null
+  if (!recusaPorFalaMaior1112({ speechSeconds: fala, requestedSeconds: p.duration, duracoes: opcoes, fator })) return null
 
   const enche = (s: number, d: number, t: string) => s >= d * minCoverageFor(d) || (d === 15 && p.engine === 'seedance' && letrasEnchem(narracaoDoContador(t).narration, d * minCoverageFor(d) * Math.min(1, parseSpeed(t) ?? 1), p.language))
   const cabe = (s: number, d: number, fator: number, t: string) => s <= d * fator && vozCabe(t, d, fator)
@@ -100,8 +104,23 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
   const alvos = pagas.length ? [...pagas].reverse() : [opcoes.includes(p.duration) ? p.duration : opcoes[0]]
   const menorFilme = Math.min(...opcoes.map(d => d * minCoverageFor(d)))
   const niveis = niveisDeCorte(texto, p.language), ritmo = parseSpeed(texto)
+  // Antes de preencher o maior filme até a última palavra, tente duas partes inteiras no passo 1.
+  if (pronta) {
+    const pares = niveis[0].flatMap(i => {
+      const parte1 = texto.slice(0, i).trimEnd(), parte2 = texto.slice(i).trimStart()
+      const a = vozIngles2912(parte1), b = vozIngles2912(parte2)
+      const d = alvos.find(x => x > 15 && ritmo2912(a, x)?.speed === 1)
+      const outra = opcoes.find(x => x > 15 && ritmo2912(b, x)?.speed === 1)
+      return d && outra ? [{ parte1, parte2, d, outra, b, ajuste: Math.max(1, a / d, b / outra) }] : []
+    }).sort((x, y) => x.ajuste - y.ajuste || Math.abs(x.d - x.outra) - Math.abs(y.d - y.outra))
+    if (pares.length) {
+      const { parte1, parte2, d, outra, b } = pares[0]
+      return { tipo: 'divide', narracaoPronta: true, parte1, parte2, falaDaParte2: Math.round(b), segundosDaParte2: outra,
+        motivo: d === opcoes[opcoes.length - 1] ? 'maximo' : null, ...comum(d, d) }
+    }
+  }
   // Só usar a folga de 1,15x no passo normal. A estimativa da voz já inclui a velocidade escrita.
-  const forte = DURATION_FOLLOWS_SCRIPT_CEILING_TOLERANCE
+  const forte = pronta ? fator : DURATION_FOLLOWS_SCRIPT_CEILING_TOLERANCE
   const fraseCabe = (s: number, d: number, t: string) => cabe(s, d, forte, t) ||
     (d === 15 && p.engine === 'seedance' && s <= d * forte && (ritmo ?? 1) === 1 &&
       (segundosDaVoz2512(t, p.language, 'devagar', persona(t, d)) ?? Infinity) <= Math.floor(CABE_NO_15_S * forte * 10) / 10)
@@ -121,7 +140,7 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
         if (!parte1 || !parte2) return []
         const s = falaEm(parte1, d)
         if (!s || !enche(s, d, parte1) || (ordem < 2 && (!soLetras(parte1) || !soLetras(parte2)))) return []
-        if (ordem === 0 ? !fraseCabe(s, d, parte1) : !cabe(s, d, RECUSA_FALA_MAIOR_FATOR_1112, parte1)) return []
+        if (ordem === 0 ? !fraseCabe(s, d, parte1) : !cabe(s, d, fator, parte1)) return []
         // Um corte no meio de uma indicação de cena mudaria o que a voz lê. As duas partes têm de falar as mesmas palavras do todo.
         if (soLetras(parte1) + soLetras(parte2) !== falado) return []
         return [{ parte1, parte2, natural: cabe(s, d, CAPACIDADE_NATURAL_DA_VOZ_1112, parte1), inteira: falaEm(parte2, opcoes[0]) >= menorFilme }]

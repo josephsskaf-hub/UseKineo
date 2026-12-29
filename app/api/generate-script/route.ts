@@ -22,6 +22,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { frasesInteiras2712, encurtadorNovo2612, encurtarParaCaber, encurtarSoApagando, palavrasPedidas, type Parada, type VersaoCurta } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
 import { letrasDaFala2512 } from '@/lib/create/vozDeVerdade2512'
 import { lerNarracao2812, planoNarracao2812 } from '@/lib/create/planoNarracao2812'
+import { imagens2912 } from '@/lib/create/imagensNarracao2912'
 import { buildRefusalEvent } from '@/lib/stageRefusal'
 import {
   looksOpenAiQuotaDead,
@@ -438,9 +439,12 @@ export async function POST(req: NextRequest) {
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
     // OBRA 34 — depois das recusas e da cota, antes inclusive do encurtador e do diálogo.
     if (plano2812) {
-      const { script } = plano2812.resposta
+      const { script, targetSeconds, narracaoPronta } = plano2812.resposta
+      const imagens = targetSeconds > 15 && narracaoPronta.plano && ['seedance', 'cinematic_ai'].includes(body.engine)
+        ? await imagens2912(topic, script, targetSeconds, narracaoPronta) : null
       await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script',
-        metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: plano2812.resposta.targetSeconds, words: plano2812.resposta.words, narracao_pronta: plano2812.evento } })
+        metadata: { ...(targetSeconds === 15 ? { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200) } : { imagens }),
+          engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: targetSeconds, words: plano2812.resposta.words, narracao_pronta: plano2812.evento } })
       return NextResponse.json(plano2812.resposta)
     }
     // FALA-GRATIS-ANTES-2312 — "Shorten it for me": a pessoa pediu a própria fala mais curta e vai ler antes de filmar. Não passa pelo escritor, não cobra.

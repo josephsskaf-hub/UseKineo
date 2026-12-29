@@ -182,6 +182,7 @@ import { decideEstrelaRequest, estrelaPedida, estrelaSobretaxa, estrelaFingerpri
 import { assinarFotosDaEstrela, gerarStillsDaEstrela, ESTRELA_STILL_USD } from '@/lib/estrelaServer' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { mentionsContemporaryFigure } from '@/lib/hollywood/router' // KINEO-ESTRELA-DO-FILME-2026-09-29 — celebridade atual nomeada + estrela = recusa
 import { isMultiBlockDuration } from '@/lib/standardDurations'
+import { ritmo2912, vozIngles2912 } from '@/lib/create/ritmoNarracao2912'
 import { checarDuracao, checarFalaDoFilmeCurto, supportedDurationsFor, mensagemDaRecusaDeDuracao, scriptTooLongForShortFilmMessage } from '@/lib/durationByEngine' // KINEO-SEEDANCE-15S-2026-09-29
 import { SEEDANCE_SHORT_SECONDS, SEEDANCE_SHORT_CLIPS, seedanceShortSpeechSeconds, seedanceShortClipSeconds, isSeedance15 } from '@/lib/durationByEngine' // [TRAVA 8.2 — "vai" do 3x6] KINEO-SEEDANCE-15S-3X6-2026-09-29
 import { rostoFixoNoFilme15 } from '@/lib/filmes/filme15RostoFixo' // KINEO-FILME15-ROSTO-2610
@@ -2449,6 +2450,14 @@ ${prompt}`) } catch { return null } })()
     const briefDetected = userSaysVerbatim && !parsedScript.hasMarkers && looksLikeBrief(prompt)
     if (briefDetected) await writeServerEvent({ name: 'brief_detected_ai_mode', userId: user.id, path: '/api/generate-video-cinematic', metadata: { prompt_length: prompt.length, engine: body.engine ?? 'seedance' } })
     const verbatim = (parsedScript.hasMarkers && parsedScript.segments.length > 0) || (userSaysVerbatim && !briefDetected)
+    // Recalcular com a fala efetivamente recebida. O sinal da tela sozinho nunca autoriza a exceção.
+    const pronta2912 = (body as { narracao_pronta_2912?: unknown }).narracao_pronta_2912 === true &&
+      userSaysVerbatim && verbatim && (parsedScript.hasMarkers || parsedScript.speed == null) && !faladoPedido2511 && contaDaCasaExata2511(user.email) &&
+      body.engine === 'seedance' && isMultiBlockDuration(duration) && !body.allow_shorter_duration &&
+      (narrationLanguage.language === 'en'
+        ? (ritmo2912(vozIngles2912(parsedScript.narration), duration)?.speed === (parsedScript.speed ?? 1) ||
+          (duration === 30 && parsedScript.speed === 0.88 && vozIngles2912(parsedScript.narration) / 0.88 < 24))
+        : duration === 30 && parsedScript.speed === 0.88 && narrationFitAt(parsedScript.narration, duration, narrationRate).speech < 30)
     // Resolve once from the original request. A rewritten narration cannot
     // authorize an action the author ruled out, even at the last camera pass.
     const plannerShots = typeof cartoonShotPolicy === 'function' && typeof promptDoPedido === 'string' &&
@@ -2530,7 +2539,7 @@ ${prompt}`) } catch { return null } })()
     if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true && body.script_mode !== 'ai') {
       const motorRecusa1112 = typeof body.engine === 'string' ? body.engine : null
       const recusa1112 = recusaPorFalaMaior1112({ speechSeconds: narrationFitAt(parsedScript.narration, duration, narrationRate).speech, requestedSeconds: duration, duracoes: supportedDurationsFor(motorRecusa1112) })
-      if (recusa1112) {
+      if (recusa1112 && !pronta2912) {
         const temBotao2312 = !recusa1112.nenhumaCabe && recusa1112.precisa <= MAX_NEW_FILM_SECONDS // ROTEIRO-LONGO-2312 — 90 s existe para a API, mas nenhuma tela o oferece
         await writeServerEvent({ name: 'narration_guard_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { engine: motorRecusa1112, reason: 'script_too_long_for_duration', version: 'fim_inteiro_1112_recusa', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, fits_any_duration: !recusa1112.nenhumaCabe, dry_run: body.dry_run === true } })
         return NextResponse.json({ error: mensagemDaRecusaPorFalaMaior1112(recusa1112.precisa, temBotao2312 ? undefined : { falaSegundos: recusa1112.falaSegundos, pedida: duration }), reason: 'script_too_long_for_duration', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, ...(temBotao2312 ? { suggestedDuration: recusa1112.precisa } : { fits_any_duration: !recusa1112.nenhumaCabe }), retryable: false, charged: false }, { status: 422 })
@@ -4160,6 +4169,7 @@ ${prompt}`) } catch { return null } })()
     }
     if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {
       let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
+      if (!fit.ok && pronta2912) fit = { ...fit, ok: true, missingWords: 0 }
       // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
       if (!fit.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration) * Math.min(1, parsedScript.speed ?? 1), narrationLanguage.language)) fit = { ...fit, ok: true, missingWords: 0 }
       // KINEO-FALA-LIMPA-2712 — o texto enchia o filme antes de o recado sair da voz: segue como antes, com um respiro a mais no fim
@@ -4705,7 +4715,7 @@ ${prompt}`) } catch { return null } })()
         palavrasPorSegundo: narrationRate.wordsPerSecond,
         duracoesOferecidas: supportedDurationsFor(body.engine).filter((d) => imagemUtilDoMultiBloco0912({ segundos: d }) != null),
       })
-      if (cabe0912 && !cabe0912.cabe) {
+      if (cabe0912 && !cabe0912.cabe && !pronta2912) {
         const refunded = await confirmCinematicRefund()
         const released = refunded && await releaseBirthClaim('multibloco_verbatim_over_image')
         void writeServerEvent({ name: 'multibloco_verbatim_over_image', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'regua_multibloco_calibrada_0912', generation_id: generationId, seconds: duration, words: cabe0912.palavras, max_words: cabe0912.maxPalavras, speech_seconds: cabe0912.falaSegundos, image_seconds: cabe0912.imagemSegundos, words_per_second: narrationRate.wordsPerSecond, suggested_seconds: cabe0912.sugestao, refunded } }).catch(() => false)
@@ -11291,6 +11301,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // persona ficam de rastro); o /api/compose os põe no corpo antes de escolher a voz, em vez do `vertical` do navegador (que
     // o resgate do cron nem manda). Todo outro filme: resposta intacta.
     if (contaDaCasaExata2511(user.email)) response.casa_2612 = true // KINEO-FIM-CASA-2612 — assinado: a consulta, o cron e o finalizador sabem que o filme é da casa. Filme de cliente: a mesma resposta de antes
+    if (pronta2912) response.narracao_pronta_2912 = true
     if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada(vozCurta)
     // CORTE-NA-FALA-LONGO-2612 — os cortes foram feitos para ESTA voz, neste ritmo: ela vai assinada, como no filme de 15 s, e a montagem a acha pronta no cache. Sem isto o servidor, que não recebe o `vertical`, gravava outra
     else if (typeof vozDoLongo2612 !== 'undefined' && despachoMultiBloco0612?.ok && despachoMultiBloco0612.corteNaFala2612) Object.assign(response, vozDoLongo2612.assinada() ?? {})

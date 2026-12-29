@@ -361,6 +361,7 @@ export interface ComposeInputs {
   omniMultiBloco?: boolean
   /** KINEO-FIM-CASA-2612 — o filme é da conta da casa: valem as peças do fim que ainda estão em 'casa'. Só o servidor diz. */
   fimDaCasa2612?: boolean
+  narracaoPronta2912?: boolean
   /** Verified first-free-film trial only; never read from request body. */
   kling4TrialEngine?: Kling4TrialEngine | null
   /** KINEO-FALA-DOS-PERSONAGENS-2511 — o clipe do grátis traz a FALA dos personagens no áudio do motor (o Gemini entregou o pedido falado): o clipe com o som,
@@ -2548,6 +2549,7 @@ export function buildCreatomateSource({
   seedanceShortFilm,
   omniMultiBloco = false, // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
   fimDaCasa2612 = false, // KINEO-FIM-CASA-2612
+  narracaoPronta2912 = false,
   kling4TrialEngine,
   kling4TrialClipSeconds = null, // KINEO-K4-GRATIS-20S-1711
   falaDoMotor = false, // KINEO-FALA-DOS-PERSONAGENS-2511
@@ -2629,6 +2631,9 @@ export function buildCreatomateSource({
   // KINEO-FOLGA-NO-FIM-2612 — nos outros filmes de clipes assinados (Kling 2.5), a voz cabia e só a folga passa da imagem: sem isto, 0,3 s do primeiro clipe voltavam no fim
   const soAFolga2612 = assinados2612 && omniMultiBloco !== true && totalDuration > semFolga2612 && semFolga2612 <= (duracaoUtilFilmagemOmni0612(clipSeconds) ?? 0)
   const blocosInteiros2612 = assinados2612 && (omniMultiBloco === true || soAFolga2612)
+  // A duração aprovada inclui imagem com música. A linha do tempo abaixo mantém as entradas da fala e não recicla clipes.
+  if (narracaoPronta2912 && blocosInteiros2612 && omniMultiBloco && !falaDoMotorAtiva && typeof duration === 'number' && duration > 15)
+    totalDuration = Math.max(totalDuration, duration)
   let velocidadeMaxima2612 = 1
   if (blocosInteiros2612 && totalDuration > semFolga2612 && Array.isArray(clipSeconds) && clipSpeech?.wordStarts?.length === clipSeconds.length && clipSpeech.narrationWords?.length > 0) {
     // KINEO-FOLGA-NO-FIM-2612 — onde cada bloco entraria sem a folga: com ela, nenhum entra mais tarde
