@@ -938,7 +938,7 @@ export function montarBlocosOmni0612(args: {
   })
 
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
-    .map(r => cartoon ? { ...r, tipo: r.tipo ?? 'criatura' as const, identityOnly: true, ...(r.tipo ? {} : { doElenco2912: true }) } : r)
+    .map(r => cartoon ? { ...r, tipo: r.tipo ?? 'criatura' as const, identityOnly: true, ...(r.identityOnly || (r.tipo && (r.tipo !== 'humano' || cartoon.lead)) ? {} : { doElenco2912: true }) } : r)
   const orientacao = aspect === '16:9' ? 'widescreen 16:9' : 'vertical 9:16'
   const estilo = limpaEspaco(args.estiloVisual)
   const casa0812 = args.casaExata === true

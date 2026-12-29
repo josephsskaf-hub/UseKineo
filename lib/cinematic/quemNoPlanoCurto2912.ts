@@ -8,6 +8,37 @@ import { ehPecaDaCasa2912 } from '@/lib/cinematic/fichaInteira2912'
 import { trechosDaFichaDoPlano } from '@/lib/cinematic/fichaReprovada1911'
 import { donosDoTrecho, type PersonagemDaFicha } from '@/lib/cinematic/fichaSoOndeCita3011'
 import type { Leitura2812 } from '@/lib/cinematic/quemAparece2812'
+import { PALAVRAS_DE_PLANO_ESCRITO_2412, partesPorCena2412, type ParteDoRoteiro2412 } from './planoPorParte2412'
+import { lugarDaImagem2612 } from './parteDoAutor2612'
+
+/** A mesma marca longa que abre uma parte dividida também manda quando a fala ocupa a cena inteira. */
+export function imagensAvulsas2912(partes: readonly ParteDoRoteiro2412[], falas: readonly string[], limpar: (t: string) => string) {
+  const imagens = new Map<number, string>()
+  partesPorCena2412(partes, falas, true)?.forEach((grupo, i) => {
+    if (grupo.length !== 1) return
+    const marca = partes[grupo[0]].pexelsQuery.trim().replace(/\s+/gu, ' ')
+    if (marca && marca.split(' ').length >= PALAVRAS_DE_PLANO_ESCRITO_2412) {
+      const limpa = limpar(marca).trim()
+      if (limpa) imagens.set(i, limpa)
+    }
+  })
+  return imagens
+}
+
+export function planoDaImagem2912(plano: string, anterior: string, escrita: string, novo: (imagem: string) => string): string {
+  const imagem = escrita.replace(/[.\s]+$/u, '')
+  if (!imagem || (anterior.trim().replace(/[.\s]+$/u, '') === imagem && plano.includes(imagem))) return plano
+  const lugar = anterior && lugarDaImagem2612(plano, anterior)
+  if (!lugar) return novo(imagem + '.')
+  return plano.slice(0, lugar.de) + imagem + (plano.slice(lugar.de, lugar.ate).endsWith('.') ? '.' : '') + plano.slice(lugar.ate)
+}
+
+/** Só a referência do filme curto muda de titular. Não promover alguém por falta de dados ou por falha de foto. */
+export function unicoQueFicou2912(elenco: readonly PersonagemDaFicha[], restantes: readonly PersonagemDaFicha[], semFolha: ReadonlySet<string>): boolean {
+  const principais = elenco.filter((p) => p.protagonista)
+  return principais.length === 1 && semFolha.has(principais[0].nome) && restantes.length === 1 &&
+    restantes[0].tipo === 'humano' && !restantes[0].protagonista && !semFolha.has(restantes[0].nome)
+}
 
 /** Um plano curto do filme: de que cena é, qual parte dela mostra (null = a cena inteira), a frase e a imagem. */
 export interface PlanoCurto2912 { cena: number; parte: number | null; olhar?: number; fala: string; plano: string; marcador?: string | null; /** a imagem do plano como foi escrita, sem o que a casa põe em volta */ imagem?: string | null }

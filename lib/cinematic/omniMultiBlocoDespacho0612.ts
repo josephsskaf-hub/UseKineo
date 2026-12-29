@@ -38,7 +38,7 @@ import {
   type ReferenciaOmni0612,
   type CartoonCast,
 } from '@/lib/cinematic/omniMultiBloco0612'
-import { GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
+import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { blocosComStillDoProtagonista1112 } from '@/lib/cinematic/protagonistaPorStill1112' // KINEO-PROTAGONISTA-POR-STILL-1112
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import type { VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
@@ -395,6 +395,7 @@ export async function despacharOmniMultiBloco0612(args: {
   fotosDasCenas?: boolean
   /** KINEO-FOTOS-QUE-COMBINAM-2612 — a foto do objeto da história sozinho: vai nos blocos que o mostram, depois das pessoas e antes das fotos das cenas. Ausente = o pedido de antes. */
   folhaDoObjeto?: string | null
+  objetoSemElenco2912?: boolean
   /** KINEO-FOTOS-QUE-COMBINAM-2612 — em que cenas o objeto está (0 = a primeira). 'outro' = a foto da cena mostra outro, e não vai ao motor. */
   objetoNasCenas?: ReadonlyMap<number, 'ele' | 'outro'> | null
   submit: SubmitBlocoOmni0612
@@ -503,7 +504,7 @@ export async function despacharOmniMultiBloco0612(args: {
   const naHora2712 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => (typeof input.prompt === 'string' && bloco.etiquetasDaHora2712 ? { ...input, prompt: comHoraNosPlanos2712(input.prompt, bloco.etiquetasDaHora2712) } : input)
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
   const comFotos2512 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => (args.fotosDasCenas === true ? comFotosDasCenas2512(input, bloco.planosCurtos, cenasDoPlano1112) : input)
-  const comReferencias2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => comFotos2512(comFolhaDoObjeto2612(input, args.objetoDaHistoria, args.folhaDoObjeto, bloco.planosCurtos.some((p) => (cenasDoPlano1112[p.cenaIndice] as { temObjeto?: boolean } | undefined)?.temObjeto === true)), bloco) // KINEO-FOTOS-QUE-COMBINAM-2612 — a ordem: as pessoas, a folha do objeto, as fotos das cenas
+  const comReferencias2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]) => comFotos2512(comFolhaDoObjeto2612(input, args.objetoDaHistoria, args.folhaDoObjeto, bloco.planosCurtos.some((p) => (cenasDoPlano1112[p.cenaIndice] as { temObjeto?: boolean } | undefined)?.temObjeto === true), undefined, args.objetoSemElenco2912), bloco) // KINEO-FOTOS-QUE-COMBINAM-2612 — a ordem: as pessoas, a folha do objeto, as fotos das cenas
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
@@ -519,7 +520,9 @@ export async function despacharOmniMultiBloco0612(args: {
         }
         const audit = inspectFinalShots(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco).prompt /* KINEO-FICHA-FIEL-2612: a conferência lê o plano com a ação já restaurada, o mesmo que vai */, auditLines?.[index], bloco.duration)
         const enviado = comReferencias2612(deHoje2512(), bloco)
-        const job = await args.submit(enviado, bloco.model)
+        // O pedido sem pessoas pode ter nascido de texto ou da foto de abertura. Na recusa, deHoje2512 repõe o pedido e o modelo originais.
+        const soObjeto = args.objetoSemElenco2912 && !Array.isArray(bloco.input.image_urls) && Array.isArray(enviado.image_urls)
+        const job = await args.submit(enviado, soObjeto ? GEMINI_OMNI_REF_MODEL_0212 : bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
         let http4xx = erroHttp4xx(err)

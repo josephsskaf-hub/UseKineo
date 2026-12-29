@@ -53,7 +53,8 @@ async function filme(a, bruto = resposta(), modo = 'vale', antigo = true) {
   const bytes = JSON.stringify(antes)
   const resultado = l ? vetoDaFicha2812(l, antes.planos, a.textos, a.elenco, antes.relato) : { ...antes, vetos: [] }
   assert.equal(JSON.stringify(antes), bytes, 'não muta a entrada nem o relato anterior')
-  assert.equal(chamadas.length, l ? 1 : 0)
+  assert.equal(chamadas.length, !l ? 0 : modo === 'vale' && ['erro', 'http', 'prazo', 'invalido'].includes(l.status) ? 2 : 1)
+  if (l) assert.equal(l.tentativas, chamadas.length)
   return { ...resultado, antes, l, chamadas, evento: l && eventoQuemAparece2812(l, resultado.sem_ficha) }
 }
 
@@ -266,6 +267,7 @@ const avisos = []
 const fatia = createOfflineLoader({ globals: { vetoDaFicha2812, eventoQuemAparece2812, presencaSemUmRosto1012, foraDosCurtos2912, temGenteNaCamera2912, ...curto2912, setTimeout, console: { warn: (...x) => avisos.push(x.join(' ')) } },
   source: () => `export async function aplicar(lendo2812, a, antes, q, modo2812 = 'vale', body = {}) {
     const curtos2912 = curtosDoFilme2912(antes.planos.map((plano, i) => ({ fala: a.textos[i].fala, plano })), () => null), noPlanoCurto2912 = new Map()
+    const imagens2912 = new Map(), fichaCortada1311 = { trechos: [] }
     const classicScenePrompts = [...antes.planos], elencoDoAjuste = a.elenco, relato3011 = { cenas: antes.relato }
     const textosDoAutor3011 = () => a.textos, imagemDaCena2912 = () => null, fichasDaQualidade = () => a.elenco, user = {}, generationId = 'offline'
     let evento
@@ -291,12 +293,12 @@ same(observa.planos, seletivo.antes.planos)
 same(observa.critico, [lia.nome, ivo.nome])
 same(observa.foto, {})
 same(observa.evento.tiraria, [[1, 1]])
-// O cliente ('observa') não espera a leitura; quem muda o filme e o ensaio esperam. Leitura que quebra: o filme como estava, sem derrubar a rota.
+// O cliente ('observa') não espera a leitura; só quem muda o filme espera. Leitura que quebra: o filme como estava, sem derrubar a rota.
 {
   const nunca = new Promise(() => {}), parou = (p) => Promise.race([p.then(() => 'seguiu'), new Promise((r) => setTimeout(() => r('esperou'), 60))])
   assert.equal(await parou(fatia.aplicar(nunca, dois, seletivo.antes, null, 'observa')), 'seguiu')
   assert.equal(await parou(fatia.aplicar(nunca, dois, seletivo.antes, null, 'vale')), 'esperou')
-  assert.equal(await parou(fatia.aplicar(nunca, dois, seletivo.antes, null, 'observa', { dry_run: true })), 'esperou')
+  assert.equal(await parou(fatia.aplicar(nunca, dois, seletivo.antes, null, 'observa', { dry_run: true })), 'seguiu')
   const torta = await fatia.aplicar(Promise.resolve({ ...seletivo.l, elenco: null }), dois, seletivo.antes, null)
   same(torta.planos, seletivo.antes.planos)
   same(torta.foto, {})
