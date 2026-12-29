@@ -100,6 +100,7 @@ export type PedidoEstacionado = {
   season_order?: string
   /** TEMPORADA-2612 — só com season_order: o episódio pode esperar até um dia guardado, e a direção visual (noir, livro ilustrado) mora aqui. */
   original_idea?: string
+  pedido_com_tela_2812?: string
   allow_shorter_duration?: boolean
   /** KINEO-HD1080-2412 — a imagem em 1080p. O estacionamento estorna tudo; a retomada pede de novo e cobra o preço com ela. */
   hd_1080?: true

@@ -27,7 +27,7 @@ import {
   type TopicModerationMode,
 } from './topicPolicy'
 
-export type TopicEntry = 'generate-script' | 'analyze-idea' | 'ads-v2-orders' | 'clips' | 'generate-clip'
+export type TopicEntry = 'generate-script' | 'generate-video-cinematic' | 'analyze-idea' | 'ads-v2-orders' | 'clips' | 'generate-clip'
 
 export type TopicVerdict =
   | { ok: true; mode: TopicModerationMode; wouldBlock: TopicCategory[]; unavailable: boolean }

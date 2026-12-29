@@ -448,6 +448,8 @@ import { REGRAS_DO_ESCRITOR_DE_CENAS } from '@/lib/cinematic/cenarioDoFilme' // 
 import { aplicarElencoEEpoca, epocaDaHistoria, type RelatoElencoEpoca } from '@/lib/cinematic/elencoEpoca' // KINEO-ELENCO-EPOCA-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"] — elenco nomeado em cena, época nas roupas/carros, geleia ≠ jellyfish (estrada clássica)
 import { tomDoRoteiro } from '@/lib/musicDirection' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-ROMANCE-ADULTO-2026-10-13
+import { moderateTopic } from '@/lib/safety/topicModeration'
+import { prepararTela2812 } from '@/lib/telaDoFim2812'
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent' // KINEO-FILTRO-NUDEZ-3011
 import { moderationRefusalMessage, moderationRefusalStatus } from '@/lib/safety/moderationPolicy' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { cobrirFalaComImagem, SEEDANCE_COBRE_VARIACAO } from '@/lib/cinematic/seedanceCobreAFala' // KINEO-MONUMENTO-2026-10-13 (duração)
@@ -1891,7 +1893,10 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       const ideiaDoEscritor = await recuperarIdeiaDoEscritor(user.id, body.prompt) // KINEO-APARENCIA-DO-PEDIDO-1311 — nunca lança; sem par exato = null
       if (ideiaDoEscritor) { body.original_idea = ideiaDoEscritor; void writeServerEvent({ name: 'original_idea_recovered', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: APARENCIA_1311_VERSAO, chars: ideiaDoEscritor.length, generation_id: typeof body.generationId === 'string' ? body.generationId : null } }) } // KINEO-APARENCIA-DO-PEDIDO-1311
     } // KINEO-APARENCIA-DO-PEDIDO-1311
-    const pedidoTodo2512 = await pedidoInteiro2512(user.id, body.original_idea, body.prompt) // KINEO-LISTA-DE-PERSONAGENS-2512 — só para ler a lista de personagens; o resto da rota segue com o que a tela mandou
+    const inteiro2812 = await pedidoInteiro2512(user.id, body.original_idea, body.prompt)
+    const tela2812 = prepararTela2812(body, inteiro2812, contaDaCasaExata2511(user.email))
+    const pedidoTodo2512 = tela2812 ? tela2812.inteiro : inteiro2812
+    if (tela2812) body = tela2812.limpo
     void writeServerEvent({ name: FILM_IDEA_STATUS_EVENT, userId: user.id, path: '/api/generate-video-cinematic', metadata: statusDaIdeiaDoFilme({ daTela: ideiaDaTela1311, final: body.original_idea, roteiro: body.prompt, generationId: body.generationId, dryRun: body.dry_run === true, servico: isServiceJob }) }) // KINEO-IDEIA-VIAJA-1311
     // KINEO-RECUSA-IA-2011 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — d700489f (19/11, filme grátis DE): o escritor recusou e a tela
     // mandou "I'm sorry, I can't assist with that." como roteiro; virou título, fala em russo e filme. Antes de escritor, cobrança e motor: com a ideia do
@@ -1926,6 +1931,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const roteiroDoEscritor1911 = portaoDoSujeito1911 ? (Boolean(await Promise.race([recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))])) || (isDryRunAccount(user.email) && body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown }).k4_roteiro_do_escritor === true)) : false
     const explicitFilmLook = selectedFilmLook(body.look, user.email, body)
     const pedidoEstacionado = pedidoEstacionavel({ ...body, look: explicitFilmLook }) // KINEO-FILA-QUEDA-FAL-2810 — a cópia fechada do pedido, ANTES de a rota mexer no body (script_mode do monumento etc.); null = não estaciona
+    if (pedidoEstacionado && tela2812?.linhas) pedidoEstacionado.pedido_com_tela_2812 = 'End card:\n' + tela2812.linhas.join('\n')
 
     // KINEO-FACELESS-2026-08-25 — tag [faceless] no script = filme SEM avatar:
     // desliga a conversão HOOK/PAYOFF-on-camera no planner. A tag é REMOVIDA
@@ -2128,11 +2134,15 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // antes de qualquer reserva de crédito — nunca vira geração real em silêncio.
     // KINEO-FILTRO-NUDEZ-3011 — o texto do cliente que pede nudez/sexo é recusado AQUI também, antes de qualquer reserva ou débito: o roteirista
     // (/api/generate-script) e a análise já recusavam, mas "Use my script as is", o MCP e o autopilot chegam direto a esta rota. Nada é cobrado.
-    const pedidoSexual = decideSexualContentRefusal([prompt, typeof body.original_idea === 'string' ? body.original_idea : '', ...(Array.isArray(body.brollScenes) ? body.brollScenes.map((s) => (typeof s?.brollPrompt === 'string' ? s.brollPrompt : '')) : [])].join('\n')) // KINEO-FILTRO-NUDEZ-3011
+    const pedidoSexual = decideSexualContentRefusal([prompt, typeof body.original_idea === 'string' ? body.original_idea : '', ...(tela2812?.linhas ?? []), ...(Array.isArray(body.brollScenes) ? body.brollScenes.map((s) => (typeof s?.brollPrompt === 'string' ? s.brollPrompt : '')) : [])].join('\n')) // KINEO-FILTRO-NUDEZ-3011
     if (pedidoSexual.refuse) { // KINEO-FILTRO-NUDEZ-3011
       await logCinematicRefusal(pedidoSexual.reason, user.id, { named_person: pedidoSexual.namedPerson, version: pedidoSexual.version, charged: false }) // KINEO-FILTRO-NUDEZ-3011
       return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson, pedidoSexual.match), reason: pedidoSexual.reason, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
     } // KINEO-FILTRO-NUDEZ-3011
+    if (tela2812?.linhas) {
+      const crivo = await moderateTopic({ entry: 'generate-video-cinematic', userId: user.id, text: tela2812.linhas.join('\n'), language: body.language, meta: { text: undefined } })
+      if (!crivo.ok) return NextResponse.json({ error: crivo.message, reason: crivo.reason, retryable: false, charged: false }, { status: crivo.status })
+    }
     if (typeof contaDaCasaNoEnsaio2412 === 'undefined' || !contaDaCasaNoEnsaio2412) // KINEO-DESENHO-FALA-PUBLICO-2412 — já conferida lá em cima, com o e-mail de verdade
     if (body.dry_run === true && !isDryRunAccount(user.email)) {
       void writeServerEvent({ name: 'dry_run_not_authorized', userId: user.id, path: '/api/generate-video-cinematic', metadata: { engine: body.engine ?? 'seedance', charged: false } })
@@ -3346,6 +3356,7 @@ ${prompt}`) } catch { return null } })()
           ? 'veo'
           : 'seedance'
     const claimFingerprint = cinematicRequestFingerprint({
+      ...(tela2812?.linhas ? { tela_do_fim_2812: tela2812.linhas } : {}),
       prompt: promptDoPedido, // KINEO-RECONEXAO-MESMO-PEDIDO-1311 — o pedido da pessoa, não o roteiro reescrito (muda a cada chamada)
       duration,
       engine: claimEngine,
@@ -4011,6 +4022,10 @@ ${prompt}`) } catch { return null } })()
       if (estrelaAtiva) response = { ...response, estrela_sobretaxa_cr: estrelaSobretaxaDe(duracaoCobrada) } // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
       if (hd1080Decisao.ligado) response = { ...response, ...reciboDoHd1080_2412(cost, duracaoCobrada, duration, (s) => creditCostForDuration(costQuality, true, s)) } // KINEO-HD1080-2412 — a montagem confere o preço com estes números assinados; filme encurtado fecha a conta na duração que saiu
       response = { ...response, ...carimboDaRegra(regraDoCredito) } // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra vai ASSINADA na resposta: montagem, estado e repetição leem daqui. Em 'filme' nada entra (resposta e hash de sempre)
+      if (tela2812?.linhas) {
+        response.tela_do_fim_2812 = tela2812.linhas
+        response.casa_2612 = contaDaCasaExata2511(user.email)
+      }
       cinematicSubmissionCache.set(cacheKey, {
         fingerprint: claimFingerprint,
         creditCost: cost,

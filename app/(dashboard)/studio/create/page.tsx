@@ -26,6 +26,7 @@ import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { maybeActivateReverseTrial } from '@/lib/reverseTrial'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { telaLigada2812 } from '@/lib/telaDoFim2812'
 import { sameFilmReleased } from '@/lib/growth/ofertaMesmoFilme0712'
 import { readKineo1Access } from '@/lib/kineo1Access'
 import { bichoFalaLigado2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
@@ -338,6 +339,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
       <GenerateClient
         initialViralPrompt={seedPrompt}
         initialUserId={user.id}
+        {...(telaLigada2812(contaDaCasaExata(user.email)) ? { telaFinal2812: true } : {})}
         initialChipSeed={Math.random()}
         refusalNotice={refusalNotice}
         kineo1Visible={kineo1}

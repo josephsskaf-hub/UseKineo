@@ -2,6 +2,7 @@
 
 import { capNewFilmDuration, isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import { castingIdea } from '@/lib/cinematic/characterContinuity'
+import { originalComTela2812 } from '@/lib/telaDoFim2812'
 
 import { PREMIO_POR_POST_ANTIGO_0712 } from '@/lib/premioPorPostAntigo0712'
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
@@ -1288,6 +1289,7 @@ const CAIXA_INTEIRA_2812 = 20_000
 export default function GenerateClient({
   initialViralPrompt = '',
   initialUserId,
+  telaFinal2812 = false,
   initialChipSeed = 0,
   refusalNotice = null,
   kineo1Visible,
@@ -1301,6 +1303,7 @@ export default function GenerateClient({
 }: {
   initialViralPrompt?: string
   initialUserId: string
+  telaFinal2812?: boolean
   initialChipSeed?: number
   /**
    * KINEO-RECUSA-QUE-NINGUEM-LEU-2026-09-09 — a última recusa determinística
@@ -11058,6 +11061,7 @@ export default function GenerateClient({
           ...(filmLook && publicLookEntry ? { look_source: 'create_film' } : {}),
           ...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent: filmeDeOrigemDoLink(searchParams) } : {}),
           ...voiceModeFields(voiceForFilm(duration, trimmed)),
+          ...(telaFinal2812 ? originalComTela2812(ideiaDoRoteiroRef.current, trimmed, ideiaDoPlanoRef.current) : {}),
           ...(voiceForFilm(duration, trimmed) === 'characters' ? { dialogue_or_ask: true, ...(ideiaDoRoteiroRef.current?.roteiro.trim() === trimmed ? { dialogue_idea: ideiaDoRoteiroRef.current.ideia } : {}) } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           generationId: cinematicGenerationId,
           prompt: trimmed,

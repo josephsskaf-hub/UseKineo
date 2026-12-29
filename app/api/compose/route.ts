@@ -32,6 +32,7 @@ import { guardarFonteDoFilme } from '@/lib/freeRedo/fonteDoFilme' // KINEO-META9
 import { pedirCopiaLimpaNoCompose } from '@/lib/copiaLimpa0712Server' // KINEO-COPIA-LIMPA-0712 — cópia limpa do filme grátis guardada no render, atrás da chave COPIA_LIMPA_NO_RENDER_0712 ('off' = nada roda)
 import {
   buildCreatomateSource,
+  anexarTelaDoFim2812,
   CreatomateSubmitError,
   // KINEO-HOLLYWOOD-2026-07-09 — Hollywood Mode source builder + types.
   buildHollywoodCreatomateSource,
@@ -73,6 +74,7 @@ import { selectMusicForScript } from '@/lib/musicScore'
 import { montagemComAudioDoClique } from '@/lib/audioNoClique' // [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"] KINEO-FILME-RAPIDO-1710 — voz e música no clique (linha própria)
 import { esperarLyria, LYRIA_WAIT_BUDGET_MS } from '@/lib/lyriaMusic' // KINEO-FILME-RAPIDO-1710 (linha própria)
 import { entrarNaMusica2712, medirPonto2712, musicaNoPontoLigada2712 } from '@/lib/musicaNoPonto2712' // MUSICA-NO-PONTO-2712
+import { letras2812, linhasDaTela2812, telaLigada2812 } from '@/lib/telaDoFim2812'
 import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaMontagem' // KINEO-FILME-RAPIDO-1710 · tempo — tempo por etapa da montagem (linha própria)
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
@@ -2266,6 +2268,12 @@ export async function POST(req: NextRequest) {
       }, { status: 422 }))
     }
 
+    const linhas2812 = telaLigada2812(contaDaCasaExata(user.email) || cinematicBirthClaim?.response?.casa_2612 === true)
+      ? linhasDaTela2812(cinematicBirthClaim?.response?.tela_do_fim_2812) : null
+    const registrarTela2812 = () => {
+      if (linhas2812) void writeServerEvent({ name: 'tela_do_fim_2812', userId: authenticatedUserId, path: '/api/compose',
+        sessionId: generationId ?? null, metadata: { linhas: linhas2812.length, letras: letras2812(linhas2812) } }).catch(() => false)
+    }
     // ── KINEO-HOLLYWOOD-2026-07-09 — HOLLYWOOD MODE compose path ────────────
     // Dedicated pipeline: the clips carry NATIVE audio (Kling3 voice on
     // dialogue scenes, ambience on the rest), so we do NOT run the standard
@@ -2906,11 +2914,13 @@ export async function POST(req: NextRequest) {
         ? { kind: 'acquired' }
         : await claimGenerationSubmission(hollywoodCost)
       if (hollywoodClaim.kind !== 'acquired') return hollywoodClaim.response
+      if (linhas2812) hollywoodSource = anexarTelaDoFim2812(hollywoodSource, linhas2812, language)
       let hollywoodRenderId: string
       try {
         composeProviderAttempted = true
         tempo.inicio('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
         hollywoodRenderId = await submitCreatomateOnce(hollywoodSource, submissionKey)
+        registrarTela2812()
         tempo.fim('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
         void writeServerEvent({ name: COMPOSE_STAGE_TIMING_EVENT, userId: authenticatedUserId, path: '/api/compose', metadata: tempo.metadados({ generation_id: generationId, render_id: hollywoodRenderId, quality, family: 'hollywood', service: isServiceFinish, audio_do_clique: audioDoClique.relato }) }) // KINEO-FILME-RAPIDO-1710 · tempo
       } catch (err) {
@@ -4035,11 +4045,13 @@ export async function POST(req: NextRequest) {
       ? { kind: 'acquired' }
       : await claimGenerationSubmission(intendedCost)
     if (claim.kind !== 'acquired') return claim.response
+    if (linhas2812) source = anexarTelaDoFim2812(source, linhas2812, language)
     let renderId: string
     try {
       composeProviderAttempted = true
       tempo.inicio('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
       renderId = await submitCreatomateOnce(source, submissionKey)
+      registrarTela2812()
       tempo.fim('envio_creatomate') // KINEO-FILME-RAPIDO-1710 · tempo
       void writeServerEvent({ name: COMPOSE_STAGE_TIMING_EVENT, userId: authenticatedUserId, path: '/api/compose', metadata: tempo.metadados({ generation_id: generationId, render_id: renderId, quality, family: 'classic', service: isServiceFinish, audio_do_clique: audioDoClique.relato, caption_alignment: captionSelection.alignment }) }) // KINEO-FILME-RAPIDO-1710 · tempo
     } catch (err) {

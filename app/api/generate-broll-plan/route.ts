@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { AI_TEXT_MODELS } from '@/lib/aiModels' // KINEO-MIGRACAO-OPENAI-F1-1410
 import { createClient } from '@/lib/supabase/server'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { separarTela2812 } from '@/lib/telaDoFim2812'
 import { openai } from '@/lib/openai'
 import { automaticBrollRequest, brollEngine, BROLL_ACTION_DIRECTION, directBrollDraft } from '@/lib/broll/broll-engine'
 import { scoreAllScenes } from '@/lib/broll/relevance-score'
@@ -134,7 +136,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 })
     }
 
-    const script = (body.script ?? '').trim()
+    const script = separarTela2812((body.script ?? '').trim(), contaDaCasaExata(user.email)).pedido
     if (!script) {
       return NextResponse.json({ error: 'script is required.' }, { status: 400 })
     }

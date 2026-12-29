@@ -83,7 +83,7 @@ type FalImage = { url?: unknown; file_size?: unknown }
 export async function extractFramesFal(
   videoUrl: string,
   seconds: number | null | undefined,
-  opts?: { fetchImpl?: typeof fetch; falKey?: string; timeoutMs?: number; fps?: number; exactFrameTimes?: boolean },
+  opts?: { fetchImpl?: typeof fetch; falKey?: string; timeoutMs?: number; fps?: number; exactFrameTimes?: boolean; endCard?: boolean },
 ): Promise<{ frames: Frame[]; via: 'nth_frame' | 'extract_frame'; ms: number; usd: number } | null> {
   const key = opts?.falKey ?? process.env.FAL_KEY ?? process.env.FAL_API_KEY
   if (!key || !videoUrl) return null
@@ -112,7 +112,7 @@ export async function extractFramesFal(
   // legacy sampling/timestamps unchanged when these optional fields are absent.
   const fps = typeof opts?.fps === 'number' && Number.isFinite(opts.fps) && opts.fps > 0 ? opts.fps : PIXEL_FPS_ASSUMED
   const interval = frameIntervalFor(seconds, fps)
-  const nth = await call(FAL_NTH_FRAME_MODEL, { video_url: videoUrl, frame_interval: interval, max_frames: PIXEL_FRAMES + 2, output_format: 'jpg', quality: 80 })
+  const nth = await call(FAL_NTH_FRAME_MODEL, { video_url: videoUrl, frame_interval: interval, max_frames: opts?.endCard ? PIXEL_FRAMES : PIXEL_FRAMES + 2, output_format: 'jpg', quality: 80 })
   const asFrames = (imgs: FalImage[], tOf: (i: number) => number | null): Frame[] =>
     imgs
       .map((im, i) => ({ url: typeof im?.url === 'string' ? im.url : '', t: tOf(i), bytes: typeof im?.file_size === 'number' ? im.file_size : null }))
@@ -123,7 +123,7 @@ export async function extractFramesFal(
     return { frames: pickEvenly(all, PIXEL_FRAMES), via: 'nth_frame', ms, usd: (ms / 1000) * FAL_USD_PER_COMPUTE_SECOND }
   }
   // Reserva: 3 quadros (primeiro, meio, último).
-  const tipos = ['first', 'middle', 'last'] as const
+  const tipos = opts?.endCard ? ['first', 'middle'] as const : ['first', 'middle', 'last'] as const
   const res3 = await Promise.all(tipos.map((frame_type) => call(FAL_EXTRACT_FRAME_MODEL, { video_url: videoUrl, frame_type })))
   const s = typeof seconds === 'number' && seconds > 0 ? seconds : null
   const frames: Frame[] = []
@@ -133,7 +133,7 @@ export async function extractFramesFal(
   })
   if (frames.length === 0) return null
   const ms = Date.now() - started
-  return { frames, via: 'extract_frame', ms, usd: (ms / 1000) * FAL_USD_PER_COMPUTE_SECOND * 3 }
+  return { frames, via: 'extract_frame', ms, usd: (ms / 1000) * FAL_USD_PER_COMPUTE_SECOND * tipos.length }
 }
 
 /** O que o vídeo deveria mostrar — o "brief" do juiz de visão, por produto. */
@@ -499,10 +499,10 @@ export async function scorePixel(
   videoUrl: string,
   seconds: number | null | undefined,
   ctx: PixelContext,
-  opts?: { fetchImpl?: typeof fetch; falKey?: string; apiKey?: string; model?: string; timeoutMs?: number; fps?: number; exactFrameTimes?: boolean },
+  opts?: { fetchImpl?: typeof fetch; falKey?: string; apiKey?: string; model?: string; timeoutMs?: number; fps?: number; exactFrameTimes?: boolean; endCard?: boolean },
 ): Promise<PixelResult | null> {
   const started = Date.now()
-  const ex = await extractFramesFal(videoUrl, seconds, { fetchImpl: opts?.fetchImpl, falKey: opts?.falKey, timeoutMs: opts?.timeoutMs, fps: opts?.fps, exactFrameTimes: opts?.exactFrameTimes })
+  const ex = await extractFramesFal(videoUrl, seconds, { fetchImpl: opts?.fetchImpl, falKey: opts?.falKey, timeoutMs: opts?.timeoutMs, fps: opts?.fps, exactFrameTimes: opts?.exactFrameTimes, endCard: opts?.endCard })
   if (!ex) return null
   return judgeFrames(ctx, ex.frames, { fetchImpl: opts?.fetchImpl, apiKey: opts?.apiKey, model: opts?.model, via: ex.via, usdFrames: ex.usd, startedAt: started, timeoutMs: opts?.timeoutMs })
 }

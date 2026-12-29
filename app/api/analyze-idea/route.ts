@@ -7,6 +7,8 @@ import { openai, durationPlanFor, MICRO_KNOWLEDGE_SYSTEM_RULES, SAFE_COMPOSITION
 import { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano em todo escritor de fala/título/legenda
 import { ultimoPlanoAconteceLigado, ULTIMO_PLANO_ACONTECE, REGRA_ULTIMO_PLANO, ultimoPlanoComAcontecimento } from '@/lib/cinematic/ultimoPlanoAcontece' // KINEO-ULTIMO-PLANO-ACONTECE-1111 [CEO 11/11, alavanca 1, 'internal'] — o último visual_prompt é um acontecimento
 import { isInternalEmail } from '@/lib/internalAccounts' // KINEO-ULTIMO-PLANO-ACONTECE-1111
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { separarTela2812 } from '@/lib/telaDoFim2812'
 import { personagemContinuo, REGRA_UM_LUGAR } from '@/lib/cinematic/personagemContinuo' // KINEO-LUGAR-UNICO-PLANEJADOR-1111 [CEO 11/11] — um lugar só, e só quando o código acha UM personagem que atravessa as falas (o ensaio: a regra sempre ligada achatava documentário)
 import { writeServerEvent } from '@/lib/serverEvents'
 import { buildRefusalEvent } from '@/lib/stageRefusal'
@@ -691,7 +693,7 @@ export async function POST(req: NextRequest) {
     // visual_prompt antes do clamp, nos três caminhos (viral, verbatim, normal).
     const cameraTag = promptRaw.match(/\[camera:\s*([^\]]+)\]/i)
     const cameraMove = cameraTag ? cameraTag[1].trim().slice(0, 120) : null
-    const prompt = cameraMove
+    let prompt = cameraMove
       ? promptRaw.replace(/\[camera:[^\]]*\]/gi, ' ').replace(/[ \t]{2,}/g, ' ').trim()
       : promptRaw
     if (!prompt) {
@@ -770,6 +772,8 @@ export async function POST(req: NextRequest) {
 
     const temaModerado = await moderateTopic({ entry: 'analyze-idea', userId: user.id, text: prompt, language, meta: { script_mode: body.scriptMode ?? null } }) // KINEO-MODERACAO-1410 — antes do GPT e de qualquer débito; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusarAnalise(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories, prompt_length: prompt.length }) // KINEO-MODERACAO-1410
+    prompt = separarTela2812(prompt, contaDaCasaExata(user.email)).pedido
+    if (!prompt) return NextResponse.json({ error: 'A story is required.' }, { status: 400 })
     const ultimoPlanoLigado = ultimoPlanoAconteceLigado(ULTIMO_PLANO_ACONTECE, isInternalEmail(user.email)) // KINEO-ULTIMO-PLANO-ACONTECE-1111 — só a casa até a prova paga
     // KINEO-ULTIMO-PLANO-ACONTECE-1111 — se o último plano voltar sem acontecimento, o planejador refaz SÓ ele, uma vez (o código decide; falha = o de antes)
     const pedirUltimoPlano = async (mensagem: string): Promise<string> => { const c = await openai.chat.completions.create({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: 'You are a cinematic video director. Return valid JSON only — no markdown, no code blocks.' }, { role: 'user', content: mensagem }], temperature: 0.4, max_tokens: 400, response_format: { type: 'json_object' } }, { timeout: 12000, maxRetries: 0 }); return c.choices[0]?.message?.content?.trim() ?? '' }
