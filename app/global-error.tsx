@@ -1,4 +1,6 @@
 'use client'
+import { useEffect } from 'react'
+import { observarTelasAntigas } from '@/lib/alarmeTelasAntigas2912'
 
 // sprint-ui #2 (2026-08-29) — irmao do app/error.tsx para falhas do layout
 // raiz. So aparece quando o proprio layout quebra; precisa renderizar html/
@@ -11,6 +13,7 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  useEffect(observarTelasAntigas, [])
   return (
     <html lang="en">
       <body
@@ -27,7 +30,7 @@ export default function GlobalError({
           textAlign: 'center',
           fontFamily:
             "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-        }}
+        }} data-legacy-block="geral"
       >
         <p style={{ fontSize: 64, fontWeight: 900, letterSpacing: '-0.04em', margin: 0, lineHeight: 1, color: '#2997ff' }}>
           Cut!

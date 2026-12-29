@@ -208,7 +208,7 @@ export default async function GoPage({
   const showSignupChoice = !signedIn && !bot && chatgptSignupDoorEnabled(row.channel)
 
   return (
-    <Shell>
+    <Shell data-legacy-block="abrir">
       <header style={{ marginBottom: 26, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         {chatgptPlugin ? <strong style={{ fontSize: '1.25rem' }}>Kineo</strong> : <Wordmark />}
         {/* K1 — "See plans" contado no servidor (rota irmã). */}

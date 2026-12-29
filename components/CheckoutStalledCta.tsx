@@ -129,7 +129,7 @@ export default function CheckoutStalledCta() {
         boxShadow: '0 18px 55px rgba(0,0,0,.55)',
         backdropFilter: 'blur(14px)',
         fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif',
-      }}
+      }} data-legacy-block="demora"
     >
       <div className="checkout-stalled-copy" style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontSize: '1rem', lineHeight: 1.32, fontWeight: 730, letterSpacing: '-0.015em' }}>

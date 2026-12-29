@@ -335,3 +335,13 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-esq, .pn-grava, .pn-agora h2 i:not(.pn-parado) { animation:pn-pulsa 1.4s ease-in-out infinite alternate }
   @keyframes pn-pulsa { to { opacity:.45 } }
 }
+.pn-antigas { margin-top:18px; max-height:360px; overflow:auto }
+.pn-antigas>div { display:grid; grid-template-columns:2fr .85fr .7fr 1.4fr 1.65fr 1fr; align-items:center; gap:10px; padding:14px 0; border-top:1px solid var(--fio); color:var(--soft); font-size:14px }
+.pn-antigas strong,.pn-antigas b { color:var(--ink); font-size:15px }
+.pn-antigas span:nth-child(3) b { color:var(--luz) }
+.pn-antigas time { text-align:right }
+@media(max-width:1050px) {
+  .pn-antigas>div { display:flex; flex-wrap:wrap; gap:6px 12px }
+  .pn-antigas strong { width:100% }
+  .pn-antigas time { margin-left:auto }
+}

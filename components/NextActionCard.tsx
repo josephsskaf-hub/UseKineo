@@ -135,7 +135,7 @@ export default function NextActionCard({ surface }: { surface: string }) {
         borderRadius: 10,
         padding: '13px 14px',
         marginBottom: 12,
-      }}
+      }} data-legacy-block="proximo"
     >
       <span style={{ display: 'block', color: 'var(--accent)', fontSize: '0.64rem', fontWeight: 900, letterSpacing: '0.1em', marginBottom: 4 }}>
         {perdida ? 'YOUR FILM DIDN\u2019T FINISH' : 'YOUR NEXT FILM'}

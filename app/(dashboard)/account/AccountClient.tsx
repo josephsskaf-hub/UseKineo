@@ -360,7 +360,7 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
                         e prometer o contrario aqui seria o caso Kling — a tela
                         destravando o que o servidor recusa com 402. */}
                     <Linha nome={c('Trial includes')} valor={`${c(`Credits ${TRIAL_FIRST_FILM_PHRASE}`)} · ${c('watermarked exports')}`} /* KINEO-VERDADE-TRIAL-2026-10-05 */ />
-                    <Linha nome={c('After the trial')} valor={c(ft(OFFER, '3 watermarked Fast videos / 24h', OFFER.copy.residual))} />
+                    <Linha nome={c('After the trial')} valor={c(ft(OFFER, '3 watermarked Fast videos / 24h', OFFER.copy.residual))} data-legacy-block={OFFER.reverseTrial ? undefined : "conta"} />
                   </>
                 ) : tier === 'free' ? (
                   <>
@@ -369,7 +369,7 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
                     {hasPaid ? (
                       <Linha nome={c('Earlier purchase')} valor={c('Clean Fast videos · {n} credits each', { n: creditCostFor('fast', true) })} />
                     ) : (
-                      <Linha nome={c('Free access')} valor={c(ft(OFFER, '3 watermarked Fast videos / 24h', OFFER.copy.residual))} />
+                      <Linha nome={c('Free access')} valor={c(ft(OFFER, '3 watermarked Fast videos / 24h', OFFER.copy.residual))} data-legacy-block={OFFER.reverseTrial ? undefined : "conta"} />
                     )}
                   </>
                 ) : (
@@ -505,8 +505,8 @@ function AccountInner({ ownerId, email, isPro, hasPaid, hasStripeCustomer, creat
   )
 }
 
-function Linha({ nome, valor, privado = false }: { nome: string; valor: string; privado?: boolean }) {
-  return <div className="account-linha">
+function Linha({ nome, valor, privado = false, ...marca }: { nome: string; valor: string; privado?: boolean; "data-legacy-block"?: string }) {
+  return <div className="account-linha" {...marca}>
     <dt>{nome}</dt>
     <dd data-clarity-mask={privado ? 'true' : undefined}>{valor}</dd>
   </div>

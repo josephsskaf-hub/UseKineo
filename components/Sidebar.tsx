@@ -640,7 +640,7 @@ export default function Sidebar({
           background: 'var(--sidebar-bg)',
           borderRight: '1px solid rgba(41,151,255,0.12)',
           transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
-        }}
+        }} data-legacy-block="menu"
       >
         {/* Logo — push #040: send the user to the real homepage at "/".
             That route now hosts the hero + Generate Video card + pricing

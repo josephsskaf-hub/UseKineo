@@ -40,7 +40,7 @@ export default function ConversionDialog({ labelledBy, onClose, children, root, 
     return () => { document.removeEventListener('keydown', key); previous?.focus() }
   }, [dialog])
   return <div role="presentation" onClick={onClose} className={edition ? 'edition-palette edition-wall-backdrop' : undefined} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: edition ? 'color-mix(in srgb, var(--film-base) 76%, transparent)' : 'rgba(0,0,0,.7)', backdropFilter: edition ? 'blur(6px)' : undefined, display: 'grid', placeItems: 'center', padding: 12 }}>
-    <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={labelledBy} data-conversion-upgrade={version}
+    <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={labelledBy} data-conversion-upgrade={version} data-legacy-block={labelledBy !== 'conversion-upgrade-title' ? undefined : "oferta"}
       className={edition ? 'edition-payment' : undefined}
       onClick={event => event.stopPropagation()} onClickCapture={onClickCapture}
       style={edition ? undefined : { width: '100%', maxWidth: 570, maxHeight: '92dvh', overflowY: 'auto', borderRadius: 20, padding: 22, background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border)' }}>

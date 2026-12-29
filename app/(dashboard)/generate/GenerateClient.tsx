@@ -15831,7 +15831,7 @@ export default function GenerateClient({
   // while the existing recovery check and client navigation settle.
   if (entryView !== 'render') {
     return (
-      <div role="status" aria-live="polite" className="stu" style={{ minHeight: '72vh', display: 'grid', placeContent: 'center', textAlign: 'center' }}>
+      <div role="status" aria-live="polite" className="stu" style={{ minHeight: '72vh', display: 'grid', placeContent: 'center', textAlign: 'center' }} data-legacy-block="entrada">
         <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
         <h1><UiLabel>Studio</UiLabel></h1>
         <p className="sub"><UiLabel>Loading…</UiLabel></p>
@@ -15840,7 +15840,7 @@ export default function GenerateClient({
   }
 
   if (phase === 'idle' && hdPendente) return naLingua(
-    <div role="status" className="gv-card rounded-xl px-4 py-3">
+    <div role="status" className="gv-card rounded-xl px-4 py-3" data-legacy-block="entrada">
       {creditsLoading ? CHECKING_CREDITS_COPY : <>{CREDITS_READ_FAILED_COPY}{' '}
         <button type="button" onClick={() => { setCreditsLoading(true); window.dispatchEvent(new Event('creditsChanged')) }}>Try again</button>
       </>}
@@ -16138,7 +16138,7 @@ export default function GenerateClient({
 
       {/* KINEO-ENGINE-FIT-2026-09-09 — a escolha, não um portão. */}
       {engineFit && phase !== 'failed' && (
-        <div ref={engineFitBoxRef} role="dialog" aria-live="assertive" className="gv-card rounded-xl px-4 py-3 text-sm" data-testid="engine-fit-box" style={{ position: 'fixed', left: 16, right: 16, bottom: 16, margin: '0 auto', maxWidth: 560, zIndex: 80, background: '#0f1a2b', border: '1px solid rgba(41,151,255,.55)', boxShadow: '0 12px 40px rgba(0,0,0,.55)', color: '#e5efff' }}>
+        <div ref={engineFitBoxRef} role="dialog" aria-live="assertive" className="gv-card rounded-xl px-4 py-3 text-sm" data-testid="engine-fit-box" style={{ position: 'fixed', left: 16, right: 16, bottom: 16, margin: '0 auto', maxWidth: 560, zIndex: 80, background: '#0f1a2b', border: '1px solid rgba(41,151,255,.55)', boxShadow: '0 12px 40px rgba(0,0,0,.55)', color: '#e5efff' }} data-legacy-block="troca">
           <button type="button" aria-label="Close" data-testid="engine-fit-close" onClick={() => { void trackEvent('engine_fit_dismissed', {}); setEngineFit(null) }} style={{ position: 'absolute', top: 6, right: 10, background: 'transparent', border: 0, color: '#8fa3bf', fontSize: 18, cursor: 'pointer' }}>×</button>
           <div style={{ fontWeight: 800, marginBottom: 4, paddingRight: 24 }}>Kineo 1 uses real stock footage — it can’t act out this story.</div>
           <div style={{ color: '#b8c7dd', marginBottom: 10 }}>{engineFit.reason} {engineFit.suggestedLabel} draws every scene from your script instead.</div>
@@ -16183,7 +16183,7 @@ export default function GenerateClient({
         aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
       {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — links are input guidance, not a failed film. */}
       {(scriptLinkRejected || isStandaloneHttpUrl(prompt)) && (
-        <section role="status" className="gv-card rounded-2xl p-5 mb-6">
+        <section role="status" className="gv-card rounded-2xl p-5 mb-6" data-legacy-block="link">
           <p>{CHATGPT_LINK_MESSAGE}</p>
           {originalArrivalIdea && (
             <button type="button" className="rounded-xl px-5 py-2.5 text-sm font-bold" onClick={() => {
@@ -16210,7 +16210,7 @@ export default function GenerateClient({
             background: 'rgba(239,68,68,.07)',
             border: '1px solid rgba(239,68,68,.25)',
             color: '#f87171',
-          }}
+          }} data-legacy-block="erro"
         >
           {error}
           {recusaBotaoNaTela /* KINEO-RECUSA-BOTAO-3110 — recusa da análise (fase idle): o mesmo botão de 1 clique */}
@@ -16230,7 +16230,7 @@ export default function GenerateClient({
               clique ao servidor, que continua sendo a unica autoridade. Copy
               deliberadamente neutra: nada de preco, plano ou oferta. */}
           {freeLimitWall && (credits ?? 0) <= 0 && !isProcessingPhase(phase) && (
-            <div className="mt-3 flex items-center gap-3 flex-wrap">
+            <div className="mt-3 flex items-center gap-3 flex-wrap" data-legacy-block="insistir">
               <button
                 type="button"
                 onClick={() => {
@@ -16253,7 +16253,7 @@ export default function GenerateClient({
             </div>
           )}
           {activeRenderGateBlocked && !isProcessingPhase(phase) && (
-            <div className="mt-3 flex items-center gap-3 flex-wrap">
+            <div className="mt-3 flex items-center gap-3 flex-wrap" data-legacy-block="trava">
               <button
                 type="button"
                 onClick={() => { void discardActiveRenderSnapshot() }}
@@ -16286,7 +16286,7 @@ export default function GenerateClient({
           style={{
             background: 'rgba(245,158,11,.07)',
             border: '1px solid rgba(245,158,11,.35)',
-          }}
+          }} data-legacy-block="recusa"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -16359,7 +16359,7 @@ export default function GenerateClient({
           role="status"
           data-testid="still-rendering-notice"
           className="gv-card rounded-xl px-4 py-4 mb-6 flex items-center justify-between gap-3 flex-wrap"
-          style={{ background: 'rgba(41,151,255,.07)', border: '1px solid rgba(41,151,255,.35)' }}
+          style={{ background: 'rgba(41,151,255,.07)', border: '1px solid rgba(41,151,255,.35)' }} data-legacy-block="recon"
         >
           <div>
             <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
@@ -16391,7 +16391,7 @@ export default function GenerateClient({
           data-kineo="sem-inicio-automatico-0211"
           data-testid="start-my-film-card"
           className="gv-card rounded-xl px-4 py-4 mb-6 flex items-center justify-between gap-3 flex-wrap"
-          style={{ background: 'rgba(41,151,255,.07)', border: '1px solid rgba(41,151,255,.35)' }}
+          style={{ background: 'rgba(41,151,255,.07)', border: '1px solid rgba(41,151,255,.35)' }} data-legacy-block="retomar"
         >
           <div>
             <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
@@ -16426,7 +16426,7 @@ export default function GenerateClient({
           role="status"
           data-testid="autoanalyze-credits-hold"
           className="gv-card rounded-xl px-4 py-3 mb-6 flex items-center justify-between gap-3 flex-wrap"
-          style={{ background: 'rgba(255,255,255,.04)', border: '1px solid var(--border)' }}
+          style={{ background: 'rgba(255,255,255,.04)', border: '1px solid var(--border)' }} data-legacy-block="saldo"
         >
           <div className="text-sm" style={{ color: 'var(--text)' }}>
             {autoanalyzeSaldo === 'saldo_falhou' ? CREDITS_READ_FAILED_COPY : CHECKING_CREDITS_COPY}
@@ -16455,7 +16455,7 @@ export default function GenerateClient({
           style={{
             background: 'rgba(41,151,255,.07)',
             border: '1px solid rgba(41,151,255,.35)',
-          }}
+          }} data-legacy-block="andando"
         >
           <div>
             <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
@@ -16492,7 +16492,7 @@ export default function GenerateClient({
           style={{
             background: 'rgba(34,197,94,.07)',
             border: '1px solid rgba(34,197,94,.35)',
-          }}
+          }} data-legacy-block="pronto"
         >
           <div>
             <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>
@@ -16943,7 +16943,7 @@ export default function GenerateClient({
               border: '1px solid #2a2a2d',
               boxShadow: '0 24px 80px rgba(0,0,0,.55)',
               textAlign: 'left',
-            }}
+            }} data-legacy-block="saida"
           >
             <button
               type="button"
@@ -17076,7 +17076,7 @@ export default function GenerateClient({
       {showStep1 && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="form"
         >
           {/* KINEO-TENTATIVA-PERDIDA-2026-09-06 (#7) — a TERCEIRA montagem do
               mesmo cartão, e a única que a coorte de `attempt_lost` alcança:
@@ -17100,7 +17100,7 @@ export default function GenerateClient({
                 background: 'rgba(41,151,255,.08)',
                 border: '1px solid rgba(41,151,255,.28)',
                 color: '#5cb3ff',
-              }}
+              }} data-legacy-block="ideia"
             >
               <span aria-hidden="true">✓</span>
               <span>Your idea is already loaded. Click generate to create your short.</span>
@@ -17121,7 +17121,7 @@ export default function GenerateClient({
               style={{
                 background: 'linear-gradient(135deg, rgba(41,151,255,.14), rgba(41,151,255,.04))',
                 border: '1px solid rgba(41,151,255,.38)',
-              }}
+              }} data-legacy-block="serie"
             >
               <div style={{ minWidth: 0 }}>
                 <div className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color: '#5cb3ff' }}>
@@ -17207,7 +17207,7 @@ export default function GenerateClient({
                 background: 'rgba(41,151,255,0.10)',
                 border: '1px solid rgba(41,151,255,0.40)',
                 color: '#8ec8ff',
-              }}
+              }} data-legacy-block="previa"
             >
               <span className="text-base">🎉</span>
               {/* Marker: KINEO-FREE-TIER-FAST-2026-07-05 — free tier = Fast only, no free AI */}
@@ -17289,7 +17289,7 @@ export default function GenerateClient({
               )}
             </div>
           )}
-          {dialogueEditHint && <p id="dialogue-edit-hint" role="status" className="mb-2 text-sm font-semibold">{dialogueEditHint}</p>}
+          {dialogueEditHint && <p id="dialogue-edit-hint" role="status" className="mb-2 text-sm font-semibold" data-legacy-block="fala">{dialogueEditHint}</p>}
           <textarea
             aria-describedby={dialogueEditHint ? 'dialogue-edit-hint' : undefined}
             value={prompt}
@@ -17398,7 +17398,7 @@ export default function GenerateClient({
           })()}
 
           {showInlineFirstVideo && (
-            <div className="mt-4" style={{ maxWidth: 830 }}>
+            <div className="mt-4" style={{ maxWidth: 830 }} data-legacy-block="gratis">
               <button
                 type="button"
                 onClick={handleInlineFirstVideo}
@@ -17437,7 +17437,7 @@ export default function GenerateClient({
           {/* KINEO-USER-FOOTAGE-2026-07-10 (Prioridade 2) — "My footage": the
               user's own clips/photos become per-scene B-roll (stock fills the
               gaps). Paid feature — the server 402s free accounts on upload. */}
-          <div className="mt-4" style={{ maxWidth: 830 }}>
+          <div className="mt-4" style={{ maxWidth: 830 }} data-legacy-block="midia">
             <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
               🎬 My footage <span style={{ textTransform: 'none', fontWeight: 600 }}>— use your own clips &amp; photos</span>
               {footageLocked && (
@@ -17524,7 +17524,7 @@ export default function GenerateClient({
           {/* KINEO-OWN-VOICE-2026-07-10 (Prioridade 3) — narração própria:
               upload de voiceover (pula TTS, captions por Whisper) ou voz
               clonada do perfil (clonagem feita na página do AI Presenter). */}
-          <div className="mt-3" style={{ maxWidth: 830 }}>
+          <div className="mt-3" style={{ maxWidth: 830 }} data-legacy-block="midia">
             <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
               🎙️ My voice <span style={{ textTransform: 'none', fontWeight: 600 }}>— replace the AI narrator</span>
             </div>
@@ -17579,7 +17579,7 @@ export default function GenerateClient({
           {/* #383c — explicit script handling. Default = let the AI structure the
               text; advanced = use the pasted script verbatim. Replaces the old
               silent marker auto-detection. */}
-          <div className="mt-4">
+          <div className="mt-4" data-legacy-block="texto">
             <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
               Script
             </div>
@@ -17625,7 +17625,7 @@ export default function GenerateClient({
 
           {/* feat/ui-polish — clickable example prompts (per niche) to kill the
               blank-page freeze. Tapping one fills the textarea above. */}
-          {!editorNovo && <div className="mt-3">
+          {!editorNovo && <div className="mt-3" data-legacy-block="texto">
             <div className="text-xs font-semibold mb-2" style={{ color: 'var(--muted2)' }}>
               Need a spark? Tap one
             </div>
@@ -17717,7 +17717,7 @@ export default function GenerateClient({
               Only rendered when the hollywood engine is selected AND the user
               has saved characters (Avatar Studio → "Save as character"). */}
           {mode === 'cinematic_ai' && aiEngine === 'hollywood' && characters.length > 0 && (
-            <div className="mt-3 rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
+            <div className="mt-3 rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }} data-legacy-block="motor">
               <div className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
                 🎭 Lock a character <span style={{ textTransform: 'none', fontWeight: 600 }}>— same face in every video</span>
               </div>
@@ -17751,7 +17751,7 @@ export default function GenerateClient({
               post-analyze step so users can pick everything in one screen
               before they hit Analyze. The selected values persist into the
               Generate step and drive credit cost + clip count. */}
-          <div className="mt-5">
+          <div className="mt-5" data-legacy-block="custo">
             <div
               className="text-xs font-black uppercase tracking-widest mb-2"
               style={{ color: 'var(--muted)' }}
@@ -17851,7 +17851,7 @@ export default function GenerateClient({
           {/* Push #266 — Media & Quality selector removed from Cinematic mode.
               Quality is fixed at 'basic_ai' (the default) — no user choice needed. */}
 
-          <div className="flex items-center justify-between mt-5 gap-3 flex-wrap">
+          <div className="flex items-center justify-between mt-5 gap-3 flex-wrap" data-legacy-block="custo">
             <div>
               <p className="text-xs" style={{ color: 'var(--muted)' }}>
                 <KineoBoltText>{mode === 'creator'
@@ -17953,7 +17953,7 @@ export default function GenerateClient({
       {phase === 'scripting' && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6 flex items-center gap-4"
-          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="espera"
         >
           <div className="gv-sk" style={{ width: 54, aspectRatio: '9 / 16', borderRadius: 13, flexShrink: 0, border: '1px solid rgba(255,255,255,.06)' }} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -17975,7 +17975,7 @@ export default function GenerateClient({
       {phase === 'analyzing' && (
         <section
           className="gv-card rounded-2xl p-5 sm:p-6 mb-6 flex items-center gap-4"
-          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="espera"
         >
           <div className="gv-sk" style={{ width: 54, aspectRatio: '9 / 16', borderRadius: 13, flexShrink: 0, border: '1px solid rgba(255,255,255,.06)' }} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -18198,7 +18198,7 @@ export default function GenerateClient({
         <>
           <section
             className="gv-card rounded-2xl p-5 sm:p-6 mb-4"
-            style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="opcoes"
           >
             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
               <span
@@ -18264,7 +18264,7 @@ export default function GenerateClient({
                 style={{
                   background: 'rgba(41,151,255,.07)',
                   border: '1px solid rgba(41,151,255,.22)',
-                }}
+                }} data-legacy-block="nota"
               >
                 <span className="text-xs font-semibold" style={{ color: 'var(--muted2)', lineHeight: 1.5 }}>
                   {lastSetupApplied
@@ -18413,7 +18413,7 @@ export default function GenerateClient({
               and kicks off the actual generation. */}
           <section
             className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-            style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="opcoes"
           >
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="text-xs" style={{ color: 'var(--muted2)' }}>
@@ -18484,7 +18484,7 @@ export default function GenerateClient({
       {phase === 'script_completion' && scriptTooShort && (
             <section
               className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-              style={{ background: 'rgba(41,151,255,.06)', border: '1px solid rgba(41,151,255,.28)' }}
+              style={{ background: 'rgba(41,151,255,.06)', border: '1px solid rgba(41,151,255,.28)' }} data-legacy-block="completar"
             >
               <div className="font-black text-base mb-2" style={{ color: '#5cb3ff' }}>
                 {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 */}
@@ -18645,7 +18645,7 @@ export default function GenerateClient({
                         }}
                         disabled={expanding || authoring}
                         className="rounded-xl px-5 py-2.5 text-sm font-bold text-white"
-                        style={{ background: '#2997ff', border: 'none', opacity: expanding || authoring ? 0.6 : 1 }}
+                        style={{ background: '#2997ff', border: 'none', opacity: expanding || authoring ? 0.6 : 1 }} data-legacy-block="sessao"
                       >
                         {expanding || authoring ? 'Trying…' : 'Try again'}
                       </button>
@@ -18660,7 +18660,7 @@ export default function GenerateClient({
                         )}`}
                         onClick={() => void trackEvent('script_expand_auth_relogin', {})}
                         className="rounded-xl px-5 py-2.5 text-sm font-bold text-white"
-                        style={{ background: '#2997ff', border: 'none', textDecoration: 'none' }}
+                        style={{ background: '#2997ff', border: 'none', textDecoration: 'none' }} data-legacy-block="sessao"
                       >
                         Sign in again
                       </a>
@@ -19041,7 +19041,7 @@ export default function GenerateClient({
                 creditsHeld.released
                   ? { background: 'rgba(52,211,153,.07)', border: '1px solid rgba(52,211,153,.3)' }
                   : { background: 'rgba(245,158,11,.07)', border: '1px solid rgba(245,158,11,.3)' }
-              }
+              } data-legacy-block="reserva"
             >
               <div className="font-black text-base mb-2" style={{ color: creditsHeld.released ? '#6ee7b7' : '#fbbf24' }}>
                 {creditsHeld.released
@@ -19262,7 +19262,7 @@ export default function GenerateClient({
                   with no escape at all: the original bug, in the one phase where
                   users click hardest. */}
               {activeRenderGateBlocked && (
-                <div className="mt-3">
+                <div className="mt-3" data-legacy-block="trava">
                   <button
                     type="button"
                     onClick={() => { void discardActiveRenderSnapshot() }}
@@ -21455,7 +21455,7 @@ export default function GenerateClient({
                           ainda", e a frase certa é a que diz o que fazer com o
                           arquivo que acabou de chegar. Fora do handoff (ou com
                           a flag em 'off') o texto original permanece. */}
-                      <div className="text-sm font-black" style={{ color: 'var(--text)' }}>
+                      <div className="text-sm font-black" style={{ color: 'var(--text)' }} data-legacy-block={POST_HANDOFF_ENABLED && postHandoffArmed ? undefined : "postar"}>
                         {POST_HANDOFF_ENABLED && postHandoffArmed
                           ? POST_TO_EARN_HANDOFF_TITLE
                           : 'Published it? Paste the link and get paid 🔗'}
@@ -21571,7 +21571,7 @@ export default function GenerateClient({
                   maxWidth: 480,
                   background: 'var(--accent-soft)',
                   border: '1px solid var(--border)',
-                }}
+                }} data-legacy-block="acoes"
               >
                 <summary
                   className="cursor-pointer select-none px-5 py-3 text-sm font-black"
@@ -21682,7 +21682,7 @@ export default function GenerateClient({
                     border: '1px solid var(--border)',
                     boxShadow:
                       'var(--sh-card)',
-                  }}
+                  }} data-legacy-block="comprar"
                 >
                   <div className="text-center">
                     <div
@@ -21789,7 +21789,7 @@ export default function GenerateClient({
               {/* Push #087 — secondary actions: re-generate the same idea
                   (one click) or jump back to edit the script. Keeps the
                   primary download flow above prominent. */}
-              <div className="flex flex-wrap items-center justify-center gap-3 mt-3">
+              <div className="flex flex-wrap items-center justify-center gap-3 mt-3" data-legacy-block="acoes">
                 <button
                   type="button"
                   onClick={handleGenerateGuarded}
@@ -21972,7 +21972,7 @@ export default function GenerateClient({
               style={{
                 background: 'rgba(41,151,255,.06)',
                 border: '1px solid rgba(41,151,255,.25)',
-              }}
+              }} data-legacy-block="lembrete"
             >
               <div className="flex items-start gap-3">
                 <span style={{ fontSize: 20, lineHeight: 1 }}>📊</span>
@@ -22237,7 +22237,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
     return (
       <section
         className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="recentes"
       >
         <div className="text-[10px] font-black uppercase tracking-widest mb-2" style={{ color: 'var(--muted)' }}>
           Recent Videos
@@ -22261,7 +22261,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
     return (
       <section
         className="gv-card rounded-2xl p-5 sm:p-6 mb-6 text-center"
-        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+        style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="recentes"
       >
         <div className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color: 'var(--muted)' }}>
           Recent Videos
@@ -22307,7 +22307,7 @@ function RecentVideosSection({ videos }: { videos: RecentVideo[] | null }) {
   return (
     <section
       className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="recentes"
     >
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div>
@@ -22663,7 +22663,7 @@ function ViralIntelligencePanel({
         background: 'var(--rc-card, #131316)',
         border: `1px solid ${accent.border}`,
         boxShadow: `0 0 28px ${accent.bg}`,
-      }}
+      }} data-legacy-block="nota"
     >
       <div className="flex flex-col items-center text-center">
         <div className="text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
@@ -22805,7 +22805,7 @@ function CreditsChip({
   }
   if (freeFastPreview) {
     return (
-      <div style={{ textAlign: 'right' }}>
+      <div style={{ textAlign: 'right' }} data-legacy-block="cota">
         <div
           className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold"
           style={{
@@ -22878,7 +22878,7 @@ function CreditsChip({
         {credits} credit{credits === 1 ? '' : 's'} left
       </div>
       {low && (
-        <p className="text-[11px] mt-1.5" style={{ color: '#2997ff', fontWeight: 600 }}>
+        <p className="text-[11px] mt-1.5" style={{ color: '#2997ff', fontWeight: 600 }} data-legacy-block="cota">
           Running low. <a href={pricingHref} style={{ color: '#2997ff', textDecoration: 'underline' }}>Upgrade to keep creating.</a>
         </p>
       )}
@@ -22935,7 +22935,7 @@ function ShortPackageSection({
   return (
     <section
       className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
-      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }}
+      style={{ background: 'var(--rc-card, #131316)', border: '1px solid var(--border)' }} data-legacy-block="pacote"
     >
       {/* ═══ KINEO-REVIEW-NO-PICO-2026-08-24 (pacote noturno, AQ#1) ═══════════
           A lição do Rick, industrializada. Hoje o pedido de review é e-mail
@@ -23088,7 +23088,7 @@ function UpsellSection({
       style={{
         background: 'var(--rc-card, #131316)',
         border: '1px solid var(--border)',
-      }}
+      }} data-legacy-block="diario"
     >
       {/* Celebration line */}
       <div
@@ -23259,7 +23259,7 @@ function NextActionSection({
       style={{
         background: 'linear-gradient(135deg, rgba(41,151,255,.10), rgba(41,151,255,.06))',
         border: '1px solid rgba(41,151,255,.28)',
-      }}
+      }} data-legacy-block="diario"
     >
       <h3 className="font-black text-lg sm:text-xl mb-2" style={{ color: 'var(--text)' }}>
         Ready to create more shorts?
@@ -23775,7 +23775,7 @@ function ModeSelector({
       : ({ tipo: 'cabe' } as const)
 
   return (
-    <div className="mt-5">
+    <div className="mt-5" data-legacy-block="motor">
       {!primeiroFilme && <Kling4PaidNotice surface="generate" availability={kling4Availability} />}{/* KINEO-MURO-PRIMEIRO-FILME-0311 */}
       {aiEngine === 'hollywood' && kling4Availability?.paidLive ? <p data-kling4-film-limits style={{ fontSize: 12, color: 'var(--muted)' }}><UiLabel>{KLING4_PAID_COPY.limits}</UiLabel></p> : null}
       <div
@@ -24899,7 +24899,7 @@ function UpgradeModal({
           overflow: 'hidden',
           textAlign: 'start',
           boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
-        }}
+        }} data-legacy-block="limite"
       >
        <div className="grid md:grid-cols-[1fr_1.15fr]">
         <div className="hidden md:flex flex-col gap-3" style={{ background: '#0d0d10', borderRight: '1px solid #2a2a2d', padding: 22 }}>
@@ -25696,7 +25696,7 @@ function WelcomeBanner({ onDismiss, trialLive, grantedCredits }: { onDismiss: ()
         background: 'rgba(41,151,255,0.10)',
         border: '1px solid rgba(41,151,255,0.35)',
         color: 'var(--text)',
-      }}
+      }} data-legacy-block="boas"
     >
       <span style={{ flex: 1, fontSize: '0.9rem', fontWeight: 700, lineHeight: 1.4 }}>
         {/* KINEO-TRIAL-SURFACES-2026-08-07 — a versao ON AFIRMA "Your Creator

@@ -145,7 +145,7 @@ export default function GuestCheckoutPage() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '32px 20px',
-      }}
+      }} data-legacy-block="avulso"
     >
       <div
         data-kineo="guest-checkout"
