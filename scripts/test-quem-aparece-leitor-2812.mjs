@@ -267,7 +267,7 @@ const fatia = createOfflineLoader({ globals: { vetoDaFicha2812, eventoQuemAparec
   source: () => `export async function aplicar(lendo2812, a, antes, q, modo2812 = 'vale', body = {}) {
     const curtos2912 = curtosDoFilme2912(antes.planos.map((plano, i) => ({ fala: a.textos[i].fala, plano })), () => null), noPlanoCurto2912 = new Map()
     const classicScenePrompts = [...antes.planos], elencoDoAjuste = a.elenco, relato3011 = { cenas: antes.relato }
-    const textosDoAutor3011 = () => a.textos, fichasDaQualidade = () => a.elenco, user = {}, generationId = 'offline'
+    const textosDoAutor3011 = () => a.textos, imagemDaCena2912 = () => null, fichasDaQualidade = () => a.elenco, user = {}, generationId = 'offline'
     let evento
     const writeServerEvent = async (e) => { evento = e.metadata }
     ${trecho('const vetos2812 = new Map<number, string[]>(), comGente2912', 'const papelVisual2411 =')}
