@@ -284,14 +284,15 @@ export default function Painel() {
       </section>
 
       <div className="pn-geral"><Cartao id="antigas" titulo="Telas antigas que clientes viram" bloco={antigas} esqueleto={120}
-        nota={antigas.dados?.length ? 'Últimos 7 dias · Uma pessoa por tela, com o último aparelho que usou.' : undefined}>
-        {antigas.dados?.length ? <div className="pn-antigas">{antigas.dados.map(t => <div key={t.codigo}>
+        nota={antigas.dados?.telas?.length ? 'Últimos 7 dias · Uma vez por cliente ou sessão sem login, com o último aparelho usado.' : undefined}>
+        {antigas.dados?.telas?.length ? <div className="pn-antigas">{antigas.dados.telas.map(t => <div key={t.codigo}>
           <strong>{t.nome}</strong><span><b>{t.pessoas}</b> {t.pessoas === 1 ? 'pessoa' : 'pessoas'}</span>
           <span><b>{t.pagam}</b> {t.pagam === 1 ? 'paga' : 'pagam'}</span><span><b>{t.pais}</b> de país que compra</span>
+          <span><b>{t.semLogin ?? '—'}</b> sem login</span>
           <span>{t.aparelhos.join(' · ')}</span><time dateTime={new Date(t.ultima).toISOString()}>{quando(t.ultima, true)}</time>
-        </div>)}</div> : <p className="pn-nota">Nenhum cliente viu tela antiga nos últimos 7 dias.</p>}
+        </div>)}</div> : antigas.dados?.visitasDisponiveis && <p className="pn-nota">Nenhum cliente ou visitante sem login viu tela antiga nos últimos 7 dias.</p>}
+        {antigas.dados && !antigas.dados.visitasDisponiveis && <p className="pn-nota">Visitas sem login indisponíveis.</p>}
       </Cartao></div>
-
 
       <section className="pn-bl pn-quadro" id="semanas" aria-busy={!caminho.dados && !semanas.dados}>
         <h2>Semana a semana</h2><p className="pn-nota">Cada semana contra a anterior. Hoje fica de fora porque ainda não acabou. O país da visita só é gravado desde 04/12.</p>
