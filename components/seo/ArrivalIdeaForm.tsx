@@ -6,9 +6,24 @@ import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
 import { publicCreateCtaHref } from '@/lib/create/entry'
+import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import type { CaixaDaPagina, CenaNaTela } from './AberturaDaPagina'
 
 const IDEA_ID = 'arrival-film-idea'
+
+/** Keep the idea in this tab. Only the draft id, settings and attribution travel to Film. */
+export function arrivalFilmHref(prompt: string, campaign: string, verbatim: boolean, look?: FilmLook) {
+  const draft = saveGuestFilmDraft({
+    text: prompt, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
+    verbatim, engine: 'seedance', ...(look ? { look } : {}), dialogue: null,
+  }, sessionStorage)
+  const query = editorSignupAttribution()
+  for (const [key, value] of draft) query.set(key, value)
+  query.set('intent_campaign', campaign)
+  query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
+  if (look) query.set('look', look)
+  return '/create/film?' + query
+}
 
 export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptExample, scriptShortcut = false, desenha }: { signupHref: string; campaign: string; example?: string; scriptExample?: string; scriptShortcut?: boolean; /** Outro desenho para a mesma caixa: a abertura da home. */ desenha?: (caixa: (naTela: CenaNaTela) => CaixaDaPagina, modo: { roteiro: boolean; troca: () => void }) => ReactNode }) {
   const [idea, setIdea] = useState(desenha ? '' : example ?? '')
@@ -48,17 +63,9 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
 
     if (example) {
       try {
-        const draft = saveGuestFilmDraft({
-          text: prompt, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
-          verbatim, engine: 'seedance', ...(look ? { look } : {}), dialogue: null,
-        }, sessionStorage)
-        const query = editorSignupAttribution()
-        for (const [key, value] of draft) query.set(key, value)
-        query.set('intent_campaign', campaign)
-        query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
-        if (look) query.set('look', look)
+        const href = arrivalFilmHref(prompt, campaign, verbatim, look)
         void trackEvent('organic_cta_clicked', { source: campaign, placement: 'hero', destination: '/create/film', variant: verbatim ? 'exact_script_1412' : 'editable_example_1412' })
-        window.location.assign('/create/film?' + query)
+        window.location.assign(href)
       } catch {
         setError('Your idea is still here. Enable browser storage or copy the text before opening Film.')
       }
@@ -121,7 +128,7 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
           : verbatim && scriptShortcut ? 'Paste only the spoken words. Leave out scene directions and timestamps.'
           : verbatim ? 'Keep your wording. Review timing in Film before generating.' : 'Kineo writes the narration. Opening the editor costs no credits.'}
       </small>}
-      <button type="submit" disabled={!ready || overLimit} style={{ opacity: overLimit ? 0.6 : 1, minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
+      <button type="submit" disabled={!ready || overLimit} style={{ opacity: overLimit ? 0.6 : 1, minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: campaign === 'intent_story-videos' ? 'transparent' : '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
         Open in the Film editor
       </button>
       {error && <p role="alert">{error} {example && <a href="/create/film">Open Film</a>}</p>}

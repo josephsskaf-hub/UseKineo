@@ -35,7 +35,9 @@ import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { getDraftCitationIntentPage, getIntentPage, INTENT_FAMILY_LABEL, INTENT_HUB_PATH, INTENT_PAGES, INTENT_SLUGS, intentPagePath, type IntentEngine } from '@/lib/seo/intentPages'
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
-import { STORY_VIDEO_COPY } from '@/lib/growth/storyVideoPage'
+import { STORY_CONTINUITY, STORY_VIDEO_COPY } from '@/lib/growth/storyVideoPage'
+import StoryCharacterBuilder from '@/components/seo/StoryCharacterBuilder'
+import storyStyles from '@/components/seo/StoryCharacterBuilder.module.css'
 import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
 import ArrivalFilmPreview from '@/components/seo/ArrivalFilmPreview'
 import Dobra from '@/components/seo/Dobra'
@@ -168,7 +170,8 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const originalVisibleFaqs = story || textVideo ? originalFaqs : [...pageFaqs, { q: 'How much does it cost?', a: `The free trial gives ${TRIAL_CREDITS_SHOWN} credits with no card. ${OFFER_ENGINE_NAME[p.engine]} costs ${engineCost} credits per 60-second film${trialFilms > 0 ? `, so the trial covers ${trialFilms} film${trialFilms > 1 ? 's' : ''}` : `, which needs a plan${trialFreeFilm}`}. Plans start at ${STARTER_MONTH} for ${STARTER_CREDITS} credits.` }]
 
   const batchFaqs = batchPage ? buyerBatch2(batchPage).faqs : []
-  const faqs = [...batchFaqs, ...originalFaqs]
+  // The continuity answer is already visible above the cards, outside the accordion.
+  const faqs = [...batchFaqs, ...originalFaqs, ...(story ? [STORY_CONTINUITY] : [])]
   const visibleFaqs = [...batchFaqs, ...originalVisibleFaqs]
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -198,7 +201,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const heading = <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: '16px 0 0' }}>{pageHeading}</h1>
   const citaPath = intentPagePath(p.slug)
   const exampleLink = (
-    <OrganicCtaLink href={cta} source={campaign} placement="hero" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
+    <OrganicCtaLink href={cta} source={campaign} placement="hero" style={story ? { color: tint('#0A5CFF'), fontWeight: 700 } : { display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
       {story ? 'Prepare this story →' : textVideo ? 'Edit this example →' : 'Make this film free →'}
     </OrganicCtaLink>
   )
@@ -317,7 +320,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           <Link href={INTENT_HUB_PATH} style={{ color: tint('#0A5CFF'), textDecoration: 'none' }}>{INTENT_FAMILY_LABEL[p.family]}</Link>
         </nav>
 
-        <section style={{ marginTop: 30, textAlign: 'center' }}>
+        <section className={story ? storyStyles.opening : undefined} style={{ marginTop: 30, textAlign: 'center' }}>
           <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: tint('#0A5CFF'), background: tint('#E8EFFF'), border: '1px solid rgba(10,92,255,0.35)', borderRadius: 980, padding: '6px 12px' }}>
             {offerName} · {example ? <>{TRIAL_FREE_FILM_SECONDS} s · {creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)} credits · <Link href="/pricing" style={{color:'inherit'}}>See plans</Link></> : <>{engineCost} credits per 60-second film</>}
           </div>
@@ -331,7 +334,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
                 </p>}
                 <ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} />
               </>}
-              plans={<>{!example && <Link href="/pricing">See plans &amp; credits</Link>}{story && <Link href="/ai-shorts-series#cartoon">See how a series works →</Link>}</>}
+              plans={<>{!example && <Link href="/pricing">See plans &amp; credits</Link>}{story && <><a href="#story-builder">Keep a character across scenes ↓</a><Link href="/ai-shorts-series#cartoon">See how a series works →</Link></>}</>}
             />
           )}
           {!example && <PaginaClaraCards />}
@@ -349,7 +352,11 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
               {trialFilms > 0 ? ` · the trial covers ${trialFilms} ${OFFER_ENGINE_NAME[p.engine]} film${trialFilms > 1 ? 's' : ''}` : `${TRIAL_SEEDANCE15_FILMS >= 1 ? ` · the trial pays for one ${FREE_FILM_LABEL}` : ''} · 60-second films on a plan (from ${STARTER_MONTH})`}
             </>}
           </p>
-          {story && <><CitationFilmFacts0312 /><PaginaClaraCards /></>}
+          {story && <>
+            <StoryCharacterBuilder campaign={campaign} answer={STORY_CONTINUITY} />
+            <CitationFilmFacts0312 />
+            <PaginaClaraCards />
+          </>}
         </section>
 
 
@@ -433,7 +440,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
         <BuyerRelatedLinks origin={intentPagePath(p.slug)} />
 
         <section style={{ marginTop: 44, textAlign: 'center' }}>
-          <OrganicCtaLink href={cta} source={campaign} placement="footer" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
+          <OrganicCtaLink href={cta} source={campaign} placement="footer" style={story ? { color: tint('#0A5CFF'), fontWeight: 700 } : { display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
             {story ? 'Prepare this story →' : 'Make this film free →'}
           </OrganicCtaLink>
         </section>

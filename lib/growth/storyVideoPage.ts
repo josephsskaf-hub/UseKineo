@@ -1,7 +1,11 @@
 import { STARTER_MONTH } from '@/lib/marketingPrice'
 import { STARTER_CREDITS, creditsPerReferenceVideo, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
-export const STORY_VIDEO_UPDATED = '2026-12-23'
+export const STORY_VIDEO_UPDATED = '2026-12-29'
+export const STORY_CONTINUITY = {
+  q: 'How do I keep the same character across AI video scenes?',
+  a: 'In Kineo, repeat the character’s name, appearance and distinctive outfit or prop in every scene prompt. Change the action and setting, and reuse the same reference image if your model supports it. Compare the finished shots side by side because faces and small details can still vary.',
+}
 const cost = creditsPerReferenceVideo('cinematic_ai')
 const shortCost = creditCostForDuration('cinematic_ai', true, 15)
 
