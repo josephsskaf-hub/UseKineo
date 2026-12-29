@@ -1,0 +1,83 @@
+execucao 52599251202 · tipos success · montagem success
+
+## RESUMO
+total 129 · verdes 77 · novos 0 · vermelhos nos dois 52 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-home-remodela-2010.mjs
+test-pessoa-falando-tela-1211.mjs
+test-plugin-motor-honesto-0312.mjs
+test-tela-nova-1011.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-clipes-2026-09-29.mjs
+test-galeria-home-2710.mjs
+test-entradas-tela-nova-1011.mjs
+test-citacoes-filme-2411.mjs
+test-citacoes-paginas-2311.mjs
+test-clip-na-moldura-1011.mjs
+test-clipe360-amostra-1410.mjs
+test-gpt-loja-2026-09-24.mjs
+test-paginas-que-vendem-1210.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-trending-1310.mjs
+test-caixa-nova-1511.mjs
+test-h3-turbo-abre-0511.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citacoes-formatos-2411.mjs
+test-clipe-sem-letras-0111.mts
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-google-brand-1012.mjs
+test-home-clips-first-2026-10-05.mjs
+test-library-aba-b-0612.mjs
+test-mcp-studio-2010.mjs
+test-precos-clipes-kling25-1610.mjs
+test-rotulo-porta-15s-0212.mjs
+test-studio-novo-3011.mts
+test-topo-3-piores-0712.mjs
+test-verbatim-intocavel-2010.mjs
+test-watch-home-1311.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-ads-moldura-1311.cjs
+test-cartoes-antes-da-conta-1411.mjs
+test-cartoon-link-kids-stories-1012.mjs
+test-citacoes-c4-0612.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citacoes-compradores-2111.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-clips-tela-0511.mjs
+test-desenho-fala-publico-2412.mjs
+test-motores-saem-0511.mjs
+test-paginas-ia-claras-2110.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-rotulo-conector-h3-1411.mjs
+test-selo-editorial-residuos-0312.mjs
+test-studio-na-moldura-1011.mjs
+test-temas-iguais-1811.mjs
+test-home-mosaico-2910.mjs
+test-estilo-filme-ui-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-gpt-loja-2026-09-24.mjs
+   FAIL #b. o texto do botão diz "sem cartão" com o número do trial lido da fonte; a frase do cartão só existe no regime de cartão
+   FAIL #b. seção C e openapi (v#.#) dizem a MESMA faixa do Kineo # a # s (#-#)
+test-copy-filme-gratis-15s-2026-09-29.mjs
+   ✗ mutante (gptHandoff sem a recusa do # s fora do Seedance) → vermelho
+test-mcp-studio-2010.mjs
+   FAIL (E#) lib/mcp/chatgptContract.ts INTOCADO byte a byte (o conector do diretório segue em revisão como estava)
+test-verbatim-intocavel-2010.mjs
+   ✗ dino: ANTES (fonte sem a entrega) não cabia — o vermelho que trocava o verbatim por modo IA
+   ✗ ravan: ANTES (fonte sem a entrega) não cabia — o vermelho que trocava o verbatim por modo IA
+   ✗ moto: ANTES (fonte sem a entrega) não cabia — o vermelho que trocava o verbatim por modo IA
+   TypeError: EN_ANTES.roteiroCabeNoFilmeCurto is not a function
+test-selo-editorial-residuos-0312.mjs
+   TypeError: Cannot read properties of null (reading 'url')
+
+## AUSENTES
+nenhum
