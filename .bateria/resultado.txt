@@ -1,0 +1,70 @@
+execucao 52605194782 · tipos success · montagem success
+
+## RESUMO
+total 102 · verdes 74 · novos 1 · vermelhos nos dois 27 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-dupla-no-desenho-2812.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-ads-roteiros-1310.mjs
+test-clip-na-moldura-1011.mjs
+test-clips-visitante-2026-10-06.mjs
+test-caixa-nova-1511.mjs
+test-entradas-tela-nova-1011.mjs
+test-ads-consertos-1410.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-formatos-1410.mjs
+test-ads-moldura-1311.cjs
+test-ads-simples-acabamento-2026-09-29.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-s25-clipes-2026-10-06.mjs
+test-studio-na-moldura-1011.mjs
+test-tela-nova-1011.mjs
+test-estilo-filme-ui-2511.mjs
+test-ads-cena-1310.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-packshot-1410.mjs
+test-desenho-fala-publico-2412.mjs
+test-juiz-ficha-2710.mjs
+test-moderacao-1410.mjs
+test-pessoa-falando-tela-1211.mjs
+test-s25-foto-clipes-1610.mjs
+test-studio-novo-3011.mts
+test-temas-iguais-1811.mjs
+test-clipes-tres-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-entradas-tela-nova-1011.mjs
+   AssertionError [ERR_ASSERTION]: /create/film?intent_campaign=studio_simple: as duas páginas montam a caixa
+test-moderacao-1410.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+
+## AUSENTES
+nenhum
+
+## test-dupla-no-desenho-2812.mjs
+d a brass dial; on the right, Baker, a 42-year-old female baker with dark hair and a yellow apron. In this shot Robot speaks and Baker listens. Main subject of this shot: Robot. Medium shot with both characters in frame throughout. Robot faces the camera while speaking. Setting: a bakery. Robot lifts the warm loaf, in the bakery, 3D animated film. Keep the exact character design of the character in the first reference image. Keep the exact character design of the person in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Robot speaks in a light metallic adult cartoon voice, precise, with an even, marked rhythm. Only Robot speaks, with the mouth or face moving in sync with the words; Baker stays silent with the mouth closed. Robot says: I will lift it with my metal hands.
+12-15 s (shot 4, hard cut): On the left, Robot, a robot with blue metal and a brass dial; on the right, Baker, a 42-year-old female baker with dark hair and a yellow apron. In this shot Baker speaks and Robot listens. Main subject of this shot: Baker. Medium shot with both characters in frame throughout. Baker faces the camera while speaking. Setting: a bakery. Baker cuts a slice, in the bakery, 3D animated film. Keep the exact character design of the character in the first reference image. Keep the exact character design of the person in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Baker speaks in a clear, natural adult cartoon woman's voice. Only Baker speaks, with the mouth moving in sync with the words; Robot stays silent with the face still. Baker says: Here is your very first slice! This last line is fully spoken half a second before the film ends.
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/terceiraFoto2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:83:28
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:44:73)
+    at legendaNaMontagem (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:606:19)
+
+Node.js v24.24.0
