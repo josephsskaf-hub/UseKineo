@@ -5,7 +5,7 @@ import { resolveActivationCreationContract } from '@/lib/creationHandoff'
 // by Claude. Handles TOPIC links in Studio, home, archives and ready notice, not
 // the already-authored episode or any render/retry/credit contract.
 const VERSION = 'topic-v1'
-const SOURCES = ['studio_milestone', 'studio_video_tile', 'landing_resume_strip', 'history_milestone', 'history_video_card', 'library_video_card', 'render_pill'] as const
+const SOURCES = ['studio_milestone', 'studio_video_tile', 'landing_resume_strip', 'history_milestone', 'history_video_card', 'library_video_card', 'render_pill', 'composer_empty', 'generate_recent_video', 'done_screen', 'done_screen_top', 'done_footer', 'lifecycle_loss_email', 'lifecycle_ending_email', 'lifecycle_checkout_recovery_email', 'lifecycle_season_letter', 'lifecycle_episode_wall', 'lifecycle_episode2_email', 'momentum_email', 'video_ready_email', 'video_ready_unknown_balance', 'returning_ready_banner', 'next_action'] as const
 type StudioSeriesSource = typeof SOURCES[number]
 type QueryReader = Pick<URLSearchParams, 'get'>
 

@@ -243,8 +243,9 @@ async function travessia() {
     assert.deepEqual(g.idas, [])
     const tudo = g.acha((_,tipo)=>tipo==='main').map(g.texto).join('')
     assert.ok(tudo.includes(RECUSA))
-    assert.equal(tudo.includes('Choose a category'), !fluxoA)
-    assert.equal(tudo.includes('2 · Your idea'), !fluxoA)
+    assert.equal(tudo.includes('Choose a category'), false)
+    assert.equal(tudo.includes('2 · Your idea'), false)
+    assert.equal(campo(g).props.value, IDEIA)
     if (fluxoA) {
       const original = g.aba.um((p,t)=> t === 'textarea' && p.value === IDEIA, 'edição local')
       original.props.onChange({target:{value:'Another planet'}})
@@ -345,7 +346,7 @@ function provarRamos(t, src=fontes, lib=t.aba.m(LIB), so=null) {
       rascunhoDoPedido:salvo.rascunhoDoPedido, pedidoParaEditar:()=>({...opcoes,text:ROTEIRO}),
       irParaACaixa:x=>idas.push(x),useLayoutEffect:f=>f(),...op,
     }
-    for (const k of ['generationInFlight','duracaoConfirmada','activationAutoGenerate','onboardingAutoGenerate','studioAutoFirePending','approvedCompletion','filmeGratisDespacho','recusaDespacho']) ctx[k+'Ref']=ref(true)
+    for (const k of ['generationInFlight','duracaoConfirmada','studioAutoFirePending','approvedCompletion','filmeGratisDespacho','recusaDespacho']) ctx[k+'Ref']=ref(true)
     const parar = trecho(src,'function pararNaCaixa(', 'function abrirRoteiroLongo(')
     if (['semGuarda','analyze_empty_prompt','generate_empty_prompt'].includes(motivo)) estado.phase='idle'
     try { executar(parar+trechoReal,ctx) } catch (err) { err.message += " · "+motivo; throw err }
@@ -526,7 +527,7 @@ async function unidades() {
   derruba("setPhase('script_preview'); return }", "structuredScriptRef.current = null; setPhase('script_preview'); return }",ramos)
   derruba('if (!tecnica && guardarParada(', 'if (guardarParada(',ramos)
   derruba('(sinalDaFalha?.httpStatus ?? 0) >= 500','false',ramos)
-  for(const [a,b] of [["showUpgradeModal || roteiroLongo || falaGratis || semDialogo || scriptTooShort || engineFit ||","false ||"],["currentUserIdRef.current !== initialUserId ||\n        showUpgradeModal","false ||\n        showUpgradeModal"],["studioAutoFirePendingRef.current = false\n    activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false",""],['pedidoOriginal.current ||',''],['rascunhoDoPedido(initialUserId, original, true) ??',''],['!editorNovo || phase','false || phase'],["aindaNoForno || resumedRenderRef.current || activeRenderGateBlockedRef.current ||","false ||"],["serverActiveRenderRef.current?.state === 'rendering') return","false) return"],["motivo = paradaDireta ??","motivo = "],["dialogueEditHint ? 'fala_curta_cliente'","false ? 'fala_curta_cliente'"],["destino = rotaDeMudarIdeia(searchParams, '')","destino = rotaDeMudarIdeia(searchParams, original)"]]) derruba(a,b,ramos)
+  for(const [a,b] of [["showUpgradeModal || roteiroLongo || falaGratis || semDialogo || scriptTooShort || engineFit ||","false ||"],["currentUserIdRef.current !== initialUserId ||\n        showUpgradeModal","false ||\n        showUpgradeModal"],["studioAutoFirePendingRef.current = false\n    approvedCompletionRef.current = false",""],['pedidoOriginal.current ||',''],['rascunhoDoPedido(initialUserId, original, true) ??',''],['!editorNovo || phase','false || phase'],["aindaNoForno || resumedRenderRef.current || activeRenderGateBlockedRef.current ||","false ||"],["serverActiveRenderRef.current?.state === 'rendering') return","false) return"],["motivo = paradaDireta ??","motivo = "],["dialogueEditHint ? 'fala_curta_cliente'","false ? 'fala_curta_cliente'"],["destino = rotaDeMudarIdeia(searchParams, '')","destino = rotaDeMudarIdeia(searchParams, original)"]]) derruba(a,b,ramos)
   await fechar(t)
   console.log('OK · '+n+' saídas executadas, bloqueios e '+mortas+' contraprovas')
 }
