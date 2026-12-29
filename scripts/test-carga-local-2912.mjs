@@ -102,6 +102,42 @@ const ui = createOfflineLoader({ mocks: {
   'react/jsx-runtime': runtime, '@/lib/analytics': {},
 } })
 const { AvisoIdioma } = ui('@/components/CargaLocal')
+// Um leitor sem JS só enxerga a primeira renderização. Trocar apenas import()
+// evita que o adaptador da bancada resolva a peça antes do React.
+for (const arquivo of [
+  'app/create/[tab]/Editores.tsx', 'app/(dashboard)/ads/v2/AdsV2SobDemanda.tsx',
+  'app/recreate/EditoresDoClip.tsx', 'components/pricing/ExtrasDosPlanos.tsx',
+  'components/fluxoA/DepoisDoToque.tsx',
+]) {
+  const src = readFileSync(arquivo, 'utf8')
+  const entradas = [...src.matchAll(/export (?:const (\w+) = |default )dynamic\(\(\) => import\('([^']+)'\)(?:\.then\(m => m\.(\w+)\))?/g)]
+  assert.ok(entradas.length, arquivo)
+  for (const navegador of [false, true]) {
+    const pedidos = []
+    const mocks = { react: React, 'react/jsx-runtime': runtime, '@/lib/analytics': {} }
+    for (const [, nome, caminho, membro] of entradas) {
+      mocks[caminho] ??= {}
+      mocks[caminho][membro || 'default'] = () => React.createElement('p', null, nome || 'default')
+    }
+    const pecas = createOfflineLoader({
+      mocks,
+      globals: { window: navegador ? {} : undefined, baixar: async caminho => { pedidos.push(caminho); return mocks[caminho] } },
+      source: (file, s) => file === arquivo ? s.replace(/^import '[^']+\.css'/gm, '').replaceAll('import(', 'baixar(') : s,
+    })(arquivo)
+    await tick()
+    assert.deepEqual(pedidos, [])
+    for (const [, nome = 'default', caminho] of entradas) {
+      const html = renderToStaticMarkup(React.createElement(pecas[nome]))
+      await tick()
+      if (navegador) {
+        assert.deepEqual(pedidos.splice(0), [caminho], nome)
+      } else {
+        assert.equal(html, '<p>' + nome + '</p>', nome)
+        assert.deepEqual(pedidos, [])
+      }
+    }
+  }
+}
 const nomes = { en: 'Try again', es: 'Intentar de nuevo', de: 'Erneut versuchen', fr: 'Réessayer', it: 'Riprova',
   ru: 'Повторить', he: 'לנסות שוב', nl: 'Opnieuw proberen', pl: 'Spróbuj ponownie' }
 for (const { code } of ui('@/lib/ui/interfaceLanguage').menuLanguages()) {
@@ -129,6 +165,7 @@ assert.equal((await evento('Ideias', true)).stored, true)
 assert.equal((await evento('texto privado', true)).stored, false)
 assert.equal((await evento('Ideias', 'true')).stored, false)
 assert.deepEqual(JSON.parse(JSON.stringify(linhas)), [['events', { name: 'piece_load_failed', metadata: { piece: 'Ideias', reloaded: true } }]])
+assert.equal((await evento('AdsV2Client', false)).stored, true)
 await prova()
 const mutantes = [
   ['.catch(fonte)', ''],

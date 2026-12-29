@@ -83,9 +83,10 @@ export function TopupOuRecargaModal({ surface, onClose, idea = null, shortfall }
 /** O link discreto "Buy credits" (≥ 12 px) para pôr junto da linha de custo das telas de criação. */
 export default function BuyCreditsLink({ surface, idea = null, style, onOpen, variant = 'inline', fallback }: { fallback?: React.ReactNode; surface: string; idea?: string | null; style?: CSSProperties; onOpen?: () => void; variant?: 'inline' | 'header' }) {
   const offer = useOfertaDaEntrada(surface, fallback != null)
-  const [open, setOpen] = useState(false)
+  const [tentativa, mudar] = useState(0)
+  const abrir = () => mudar(n => n + 1)
   useEffect(() => {
-    if (offer) return CreditsTopupModal?.preparar?.(() => setOpen(true), 'buy_credits_' + surface)
+    if (offer) return CreditsTopupModal?.preparar?.(abrir, 'buy_credits_' + surface)
   }, [offer, surface])
   if (!offer) return offer === null ? fallback ?? null : null
   return (
@@ -94,13 +95,13 @@ export default function BuyCreditsLink({ surface, idea = null, style, onOpen, va
         type="button"
         className={variant === 'header' ? 'appearance-icon ct-buy-credits' : undefined}
         data-kineo="buy-credits-entry"
-        onClick={() => { onOpen?.(); void trackEvent(BUY_CREDITS_OPENED_EVENT, { surface }); setOpen(true) }}
+        onClick={() => { onOpen?.(); void trackEvent(BUY_CREDITS_OPENED_EVENT, { surface }); abrir() }}
         style={variant === 'header' ? style : { border: 0, background: 'transparent', padding: '6px 0', color: 'var(--accent, #2997ff)', fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', ...style }}
       >
         {variant === 'header' && <KineoBolt size={17} style={{ color: 'inherit' }} />}
         <span><UiLabel>{BUY_CREDITS_LABEL}</UiLabel></span>
       </button>
-      {open ? <BuyCreditsModal offer={offer} surface={surface} idea={idea} onClose={() => setOpen(false)} /> : null}
+      {tentativa ? <BuyCreditsModal key={tentativa} offer={offer} surface={surface} idea={idea} onClose={() => mudar(0)} /> : null}
     </>
   )
 }

@@ -92,7 +92,8 @@ export default function SubscriberUpgradeNudge({
   const [phase, setPhase] = useState<'idle' | 'switching' | 'done'>('idle')
   const [balance, setBalance] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [topupOpen, setTopupOpen] = useState(false)
+  const [tentativa, mudar] = useState(0)
+  const abrirRecarga = () => mudar(n => n + 1)
   const shownRef = useRef(false)
   const caixaDaTroca = useRef<PortaDaTroca | null>(null) // TROCA-BONITA-2712 — a pergunta da troca, desenhada. Sem ela, a do navegador
   // KINEO-RECARGA-ASSINANTE-1111 — a oferta da recarga (null = não há; o servidor decide) e a volta depois de pagar.
@@ -143,7 +144,7 @@ export default function SubscriberUpgradeNudge({
   const mostrar = visible || recarga !== null || recargaPaid !== null // KINEO-RECARGA-ASSINANTE-1111 — o Studio (topo da escada) passa a ver a recarga
   const topupHere = recarga === null && topup && (offer.kind === 'topup_only' || ((offer.kind === 'switch' || offer.kind === 'already_given') && offer.topup)) // KINEO-RECARGA-ASSINANTE-1111 — com a recarga nova, o botão da antiga some
   useEffect(() => {
-    if (topupHere || recarga) return CreditsTopupModal?.preparar?.(() => setTopupOpen(true), 'subscriber_upgrade_' + surface)
+    if (topupHere || recarga) return CreditsTopupModal?.preparar?.(abrirRecarga, 'subscriber_upgrade_' + surface)
   }, [topupHere, recarga, surface])
   const shownKind: 'switch' | 'topup_only' | 'recarga' | 'already_given' = recarga !== null ? 'recarga' : offer.kind === 'switch' || offer.kind === 'already_given' ? offer.kind : 'topup_only' // KINEO-RECARGA-ASSINANTE-1111
   const fromTier = offer.kind === 'none' ? null : offer.from
@@ -234,7 +235,7 @@ export default function SubscriberUpgradeNudge({
   }
   // KINEO-RECARGA-ASSINANTE-1111 — com a oferta da recarga, o MESMO pop-up abre como a barra do assinante (60 a 3.700).
   const recargaModal = recarga && recargaBack ? { go: recarga.go, qa: recarga.qa, back: recargaBack } : null
-  const topupModal = topupOpen ? <CreditsTopupModal surface={`subscriber_upgrade_${surface}`} onClose={() => setTopupOpen(false)} recarga={recargaModal} /> : null
+  const topupModal = tentativa ? <CreditsTopupModal key={tentativa} surface={`subscriber_upgrade_${surface}`} onClose={() => mudar(0)} recarga={recargaModal} /> : null
 
   return (
     <div
@@ -279,7 +280,7 @@ export default function SubscriberUpgradeNudge({
                 </>
               )}
               {/* KINEO-RECARGA-ASSINANTE-1111 — a barra de créditos do assinante (faixa e preço da fonte única), aberta só daqui nesta versão. */}
-              <button type="button" data-kineo="recarga-assinante-more" onClick={() => { track('recarga_more'); setTopupOpen(true) }} style={{ display: 'block', marginTop: 6, padding: 0, border: 'none', background: 'transparent', color: c.link, fontSize: '0.78rem', fontWeight: 800, textAlign: 'left', cursor: 'pointer' }}>
+              <button type="button" data-kineo="recarga-assinante-more" onClick={() => { track('recarga_more'); abrirRecarga() }} style={{ display: 'block', marginTop: 6, padding: 0, border: 'none', background: 'transparent', color: c.link, fontSize: '0.78rem', fontWeight: 800, textAlign: 'left', cursor: 'pointer' }}>
                 {RECARGA_ASSINANTE_COPY.more}
               </button>
             </>
@@ -303,7 +304,7 @@ export default function SubscriberUpgradeNudge({
             <button
               type="button"
               data-kineo="subscriber-upgrade-topup"
-              onClick={() => { track('topup'); setTopupOpen(true) }}
+              onClick={() => { track('topup'); abrirRecarga() }}
               style={offer.kind === 'switch' ? secondary : { ...primary, marginTop: offer.kind === 'already_given' ? 10 : 0, textAlign: 'center' }}
             >
               {ui(COPY.addCredits)}
