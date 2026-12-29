@@ -11,6 +11,7 @@ import { aplicarEixoVisual } from '@/lib/hollywood/varietyAxis'
 import { applyStyleAnchor, NO_READABLE_TEXT_SUFFIX, textSafetySuffix, type StyleAnchor, marcaDeEstilo, regrasDeLinguaLigadas } from '@/lib/cinematic/sceneStyle'
 import { fraseUnicaDeSuperficie } from '@/lib/cinematic/superficieSemTexto' // KINEO-PESSOA-DO-PEDIDO-1111 (degrau 4)
 import { FRASE_PRODUTO_MARCA, EMBALAGEM_COR_LISA, EMBALAGEM_DO_PRODUTO } from '@/lib/cinematic/ideiaNaFicha' // KINEO-IDEIA-FICHA-ASSUNTO-1211 (C)
+import { trechosDaFichaDoPlano } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-INTEIRA-2912
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conferirFichaLiteral, type LeituraDaFicha } from '@/lib/cinematic/elencoSemantico' // KINEO-PROTAGONISTA-SEEDANCE-0111
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
@@ -566,8 +567,20 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
   return `${nucleo}${textProtection} Mouth closed, no speaking.`
 }
 
+/** KINEO-FICHA-INTEIRA-2912 — o começo da ficha em que `de` cai, ou o próprio `de`. A cauda que começava no meio dela levava ao motor uma pessoa sem nome ("…, a warm smile, wearing a blue jacket; origin: …"),
+ *  e quem tira a ficha de quem não está no plano não a reconhecia. */
+function comecoDaFicha2912(texto: string, de: number, fichas?: readonly string[]): number {
+  let pos = 0
+  for (const t of trechosDaFichaDoPlano(texto, fichas)) {
+    const a = texto.indexOf(t, pos)
+    if (a < 0) continue
+    if (a < de && de < a + t.length) return a
+    pos = a + 1
+  }
+  return de
+}
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — retain complete tail sentences, including "Mouth closed, no speaking".
-export function compactarTextoDoFilme(prompt: string, max: number, tailChars: number): string {
+export function compactarTextoDoFilme(prompt: string, max: number, tailChars: number, fichas?: readonly string[] /* KINEO-FICHA-INTEIRA-2912 — as do elenco */): string {
   if (prompt.length <= max) return prompt
   const text = prompt.replace(/\s+/g, ' ').trim()
   if (text.length <= max) return text
@@ -578,9 +591,12 @@ export function compactarTextoDoFilme(prompt: string, max: number, tailChars: nu
     const fronteira = /, /.exec(text.slice(tailOffset)) ?? / /.exec(text.slice(tailOffset))
     if (fronteira) tailStart = tailOffset + fronteira.index + fronteira[0].length
   }
-  const tail = text.slice(tailStart)
-  const prefix = text.slice(0, Math.max(0, max - tail.length - 1))
-  const end = Math.max(prefix.lastIndexOf('. '), prefix.lastIndexOf('! '), prefix.lastIndexOf('? '))
+  const partir = (de: number) => {
+    const tail = text.slice(de), prefix = text.slice(0, Math.max(0, max - tail.length - 1))
+    return { tail, prefix, end: Math.max(prefix.lastIndexOf('. '), prefix.lastIndexOf('! '), prefix.lastIndexOf('? ')) }
+  }
+  const comoAntes = partir(tailStart), comAFicha = partir(comecoDaFicha2912(text, tailStart, fichas)) // KINEO-FICHA-INTEIRA-2912 — a ficha vai inteira quando o começo da cena não perde frase nenhuma por isso
+  const { tail, prefix, end } = comAFicha.end === comoAntes.end && comAFicha.tail.length < max ? comAFicha : comoAntes
   return `${end >= 0 ? prefix.slice(0, end + 1) + ' ' : ''}${tail}`
 }
 
@@ -646,7 +662,7 @@ export function prepararQualidadeDoFilme(args: {
   const varied = variedAdj.map((p, i) => i > 0 && i === variedAdj.length - 1 && args.falas[i] !== args.falas[0] && cenaQuaseIgual(p, variedAdj[0], molduraDoFilme)
     ? (ENQUADRAMENTO_CABE_2612 !== 'public' || mudouDeLugar2612(variedAdj[0], p) ? aplicarEixoVisual(p, '', FINAL_DIFERENTE_DA_ABERTURA) : aplicarEixoVisual(p, '', FECHO_MESMO_LUGAR_2612)) : p) // KINEO-ENQUADRAMENTO-CABE-2612 — outro lugar só quando o roteiro muda de lugar
   // KINEO-QUALIDADE-TODOS-MOTORES-2910 — reserve room before elencoEpoca's 2500-char insertion gate.
-  const withRoom = args.modo === 'presenter' || args.tagFaceless ? varied : varied.map(p => compactarTextoDoFilme(p, 1800, 650))
+  const withRoom = args.modo === 'presenter' || args.tagFaceless ? varied : varied.map(p => compactarTextoDoFilme(p, 1800, 650, elenco.map((f) => f.canonica)))
   const cast = aplicarElencoEEpoca({ ...args, prompts: withRoom, ...(FICHA_DO_AUTOR_MANDA_1411 === 'all' ? { fichasDoAutor: elenco.filter((f) => f.origem === 'autor' && f.tipo === 'humano' && String(f.canonica ?? '').trim()).map((f) => ({ nome: f.nome, canonica: f.canonica })) } : {}) }) // KINEO-FICHA-DO-AUTOR-MANDA-1411 — a aparência escrita pelo autor manda sobre a sorteada da camada de época
   const cenas = cenasDoElenco(cast.prompts, args.falas, elenco, false, args.presenca ?? null) // KINEO-QUEM-APARECE-2511
   const prompts = cast.prompts.map((prompt, i) => {
