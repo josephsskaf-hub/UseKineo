@@ -24,141 +24,103 @@ function getAdminClient() {
   )
 }
 
-// Called by the REFERRED user (fire-and-forget from the dashboard). Wrapped in
-// try/catch end-to-end — this never 500s the user flow; on any error it logs
-// and returns { ok: false }.
+type Admin = ReturnType<typeof getAdminClient>
+
+/** One referral, from the referred account's side. Every guard answers with its reason and writes nothing; the next visit of either person checks again. */
+async function rewardReferral(admin: Admin, referredId: string): Promise<string> {
+  const { data: me, error: meErr } = await admin
+    .from('profiles')
+    .select('id, referred_by, referral_reward_granted, has_paid')
+    .eq('id', referredId)
+    .single()
+  if (meErr || !me) {
+    console.error('[referral qualify] profile load error:', meErr?.code, meErr?.message)
+    return 'no_profile'
+  }
+  if (!me.referred_by) return 'not_referred'
+  if (me.referral_reward_granted === true) return 'already_granted'
+  if (me.referred_by === me.id) return 'self_referral'
+
+  const { data: referrer, error: rErr } = await admin
+    .from('profiles')
+    .select('id, referral_count, referred_by, created_at, has_paid')
+    .eq('id', me.referred_by)
+    .single()
+  if (rErr || !referrer) {
+    console.error('[referral qualify] referrer load error:', rErr?.code, rErr?.message)
+    return 'no_referrer'
+  }
+  if (referrer.referred_by === me.id) return 'mutual_referral'
+
+  // Finished videos only, on both sides.
+  const films = async (id: string) => {
+    const { count, error } = await admin.from('videos').select('id', { count: 'exact', head: true }).eq('user_id', id).eq('status', 'completed')
+    if (error) console.error('[referral qualify] video count error:', error.code, error.message)
+    return error ? null : count ?? 0
+  }
+  const mine = await films(me.id)
+  if (mine === null) return 'video_check_failed'
+  if (mine < 1) return 'no_video'
+  const theirs = await films(referrer.id)
+  if (theirs === null) return 'video_check_failed'
+  // While neither side has paid, the referrer needs a finished film and a 7-day-old account.
+  const prize = premioDaIndicacao({ convidou: referrer, convidado: me, filmesDeQuemConvidou: theirs })
+  if (prize !== 'ok') return prize
+
+  // Claim first: only the request that flips the flag pays, so a retry or a second tab never pays twice.
+  const { data: claimed, error: claimErr } = await admin
+    .from('profiles')
+    .update({ referral_reward_granted: true })
+    .eq('id', me.id)
+    .eq('referral_reward_granted', false)
+    .select('id')
+  if (claimErr) {
+    console.error('[referral qualify] claim error:', claimErr.code, claimErr.message)
+    return 'grant_failed'
+  }
+  if (!claimed || claimed.length === 0) return 'already_granted'
+
+  // The balance is added in the database, never written from a value read earlier: a debit at the same moment is kept.
+  const add = async (id: string) => {
+    const { error } = await admin.rpc('add_video_credits', { p_user: id, p_amount: REFERRAL_REWARD_CREDITS })
+    if (error) console.error('[referral qualify] credit error:', error.code, error.message)
+    return !error
+  }
+  if (!(await add(me.id))) {
+    await admin.from('profiles').update({ referral_reward_granted: false }).eq('id', me.id)
+    return 'grant_failed'
+  }
+  // Cap reached: the referred person keeps the bonus; the referrer is not rewarded again.
+  const count = referrer.referral_count ?? 0
+  if (count >= MAX_REFERRALS_PER_USER) return 'granted'
+  let paid = false
+  for (let i = 0; i < 3 && !paid; i++) paid = await add(referrer.id)
+  if (!paid) {
+    console.error(`[referral qualify] referrer ${referrer.id} not credited for ${me.id}`)
+    return 'granted_referred_only'
+  }
+  await admin.from('profiles').update({ referral_count: count + 1 }).eq('id', referrer.id)
+  return 'granted'
+}
+
+// Called on navigation (fire-and-forget) by both sides: it settles the caller's own referral and the pending friends of the caller, so nobody
+// depends on the other person coming back. Never 500s the user flow.
 export async function POST() {
   try {
-    // Auth + email-confirmation status both come from the SSR auth client.
     const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (!user) {
-      return NextResponse.json({ ok: false, reason: 'unauthorized' }, { status: 401 })
-    }
-
-    // Guard: the caller's email must be confirmed.
-    if (!user.email_confirmed_at) {
-      return NextResponse.json({ ok: false, reason: 'email_unconfirmed' })
-    }
-
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ ok: false, reason: 'unauthorized' }, { status: 401 })
     const admin = getAdminClient()
+    const reason = user.email_confirmed_at ? await rewardReferral(admin, user.id) : 'email_unconfirmed'
 
-    // Load the referred (calling) user's profile.
-    const { data: me, error: meErr } = await admin
-      .from('profiles')
-      .select('id, referred_by, referral_reward_granted, video_credits, has_paid')
-      .eq('id', user.id)
-      .single()
-    if (meErr || !me) {
-      console.error('[referral qualify] profile load error:', meErr?.code, meErr?.message)
-      return NextResponse.json({ ok: false, reason: 'no_profile' })
+    let friends = 0
+    const { data: waiting } = await admin.from('profiles').select('id').eq('referred_by', user.id).eq('referral_reward_granted', false).limit(5)
+    for (const friend of waiting ?? []) {
+      const { data } = await admin.auth.admin.getUserById(friend.id)
+      if (data?.user?.email_confirmed_at && (await rewardReferral(admin, friend.id)).startsWith('granted')) friends++
     }
-
-    // Guard: must have been referred.
-    if (!me.referred_by) {
-      return NextResponse.json({ ok: false, reason: 'not_referred' })
-    }
-    // Guard: idempotency — reward already paid for this user.
-    if (me.referral_reward_granted === true) {
-      return NextResponse.json({ ok: false, reason: 'already_granted' })
-    }
-    // Guard: no self-referral.
-    if (me.referred_by === me.id) {
-      return NextResponse.json({ ok: false, reason: 'self_referral' })
-    }
-
-    // Guard: the caller must have made at least one video.
-    const { count: videoCount, error: vErr } = await admin
-      .from('videos')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-    if (vErr) {
-      console.error('[referral qualify] video count error:', vErr.code, vErr.message)
-      return NextResponse.json({ ok: false, reason: 'video_check_failed' })
-    }
-    if (!videoCount || videoCount < 1) {
-      return NextResponse.json({ ok: false, reason: 'no_video' })
-    }
-
-    // Load the referrer.
-    const { data: referrer, error: rErr } = await admin
-      .from('profiles')
-      .select('id, video_credits, referral_count, created_at, has_paid')
-      .eq('id', me.referred_by)
-      .single()
-    if (rErr || !referrer) {
-      console.error('[referral qualify] referrer load error:', rErr?.code, rErr?.message)
-      return NextResponse.json({ ok: false, reason: 'no_referrer' })
-    }
-    if (referrer.id === me.id) {
-      return NextResponse.json({ ok: false, reason: 'self_referral' })
-    }
-
-    // Guard: while neither side has paid, the referrer needs a finished film and a 7-day-old account. The reward waits; the next visit checks again.
-    const { count: referrerFilms, error: rvErr } = await admin
-      .from('videos')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', referrer.id)
-      .eq('status', 'completed')
-    if (rvErr) {
-      console.error('[referral qualify] referrer video count error:', rvErr.code, rvErr.message)
-      return NextResponse.json({ ok: false, reason: 'video_check_failed' })
-    }
-    const prize = premioDaIndicacao({ convidou: referrer, convidado: me, filmesDeQuemConvidou: referrerFilms ?? 0 })
-    if (prize !== 'ok') return NextResponse.json({ ok: false, reason: prize })
-
-    // ── Grant the REFERRED user's bonus (idempotent) ──
-    // Flip the flag AND add credits in ONE update, conditioned on the flag
-    // still being false. The .select() tells us whether THIS request actually
-    // flipped it — so a concurrent retry that lost the race gets 0 rows back
-    // and bails WITHOUT re-crediting the referrer below.
-    const { data: grantedRows, error: grantErr } = await admin
-      .from('profiles')
-      .update({
-        referral_reward_granted: true,
-        video_credits: (me.video_credits ?? 0) + REFERRAL_REWARD_CREDITS,
-      })
-      .eq('id', me.id)
-      .eq('referral_reward_granted', false)
-      .select('id')
-    if (grantErr) {
-      console.error('[referral qualify] referred grant error:', grantErr.code, grantErr.message)
-      return NextResponse.json({ ok: false, reason: 'grant_failed' })
-    }
-    if (!grantedRows || grantedRows.length === 0) {
-      // A concurrent request already granted this user — do not double-pay.
-      return NextResponse.json({ ok: false, reason: 'already_granted' })
-    }
-
-    // ── Grant the REFERRER's bonus, respecting the cap ──
-    // Cap reached → the referred user keeps their bonus (granted above); we
-    // simply skip rewarding/incrementing the referrer.
-    const referrerCount = referrer.referral_count ?? 0
-    if (referrerCount < MAX_REFERRALS_PER_USER) {
-      const { error: refErr } = await admin
-        .from('profiles')
-        .update({
-          video_credits: (referrer.video_credits ?? 0) + REFERRAL_REWARD_CREDITS,
-          referral_count: referrerCount + 1,
-        })
-        .eq('id', referrer.id)
-      if (refErr) {
-        // The referred user is already credited; log but don't fail the flow.
-        console.error('[referral qualify] referrer grant error:', refErr.code, refErr.message)
-      } else {
-        console.log(
-          `[referral qualify] +${REFERRAL_REWARD_CREDITS} to both: referred ${me.id} & referrer ${referrer.id} (count ${referrerCount + 1})`
-        )
-      }
-    } else {
-      console.log(
-        `[referral qualify] referrer ${referrer.id} at cap (${MAX_REFERRALS_PER_USER}) — referred ${me.id} still rewarded, referrer skipped`
-      )
-    }
-
-    return NextResponse.json({ ok: true, granted: true })
+    const granted = reason.startsWith('granted')
+    return NextResponse.json({ ok: granted || friends > 0, ...(granted ? { granted: true } : { reason }), ...(friends ? { friends } : {}) })
   } catch (err) {
     console.error('[referral qualify] unexpected:', err)
     return NextResponse.json({ ok: false })

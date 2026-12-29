@@ -59,13 +59,15 @@ export async function POST(req: NextRequest) {
     // Codes are stored normalized in uppercase, so an exact lookup is enough.
     const { data: referrer } = await admin
       .from('profiles')
-      .select('id')
+      .select('id, referred_by')
       .eq('referral_code', ref)
       .maybeSingle()
     if (!referrer) return NextResponse.json({ ok: false, reason: 'unknown_ref' })
 
     // No self-referral.
     if (referrer.id === user.id) return NextResponse.json({ ok: false, reason: 'self_referral' })
+    // Two accounts never refer each other. ok:true so the browser drops the stored code.
+    if (referrer.referred_by === user.id) return NextResponse.json({ ok: true, ignored: 'mutual_referral' })
 
     // First-touch wins even under concurrent requests. Only an empty
     // referred_by can be updated; a racing request cannot overwrite it.

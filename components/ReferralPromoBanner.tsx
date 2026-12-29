@@ -5,6 +5,7 @@
 // so users actually grab their link and invite friends (free top-of-funnel
 // growth → more conversion candidates). Mirrors InstallAppBanner/EnablePush
 // pattern: localStorage dismiss so it never nags after the user acts/dismisses.
+import { REFERRAL_ACCOUNT_AGE_DAYS } from '@/lib/referralPrize2912'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
@@ -63,7 +64,7 @@ export default function ReferralPromoBanner() {
       <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>🎁</span>
       <span style={{ flex: 1, fontSize: '0.9rem', fontWeight: 700, color: '#f5f5f7', lineHeight: 1.4 }}>
         Invite a friend — you <span style={{ color: 'var(--blue, #2997ff)' }}>both get 30 free credits</span> when they
-        make their first video. Earn referral rewards for up to 20 friends.
+        make their first video. Earn referral rewards for up to 20 friends. If your account is new, the credits arrive when it is {REFERRAL_ACCOUNT_AGE_DAYS} days old.
       </span>
       <Link
         href="/referral"

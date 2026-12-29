@@ -358,6 +358,7 @@ import FilmReadyExits from '@/components/FilmReadyExits' // KINEO-FLUXO-NOVO-202
 import SceneRedoPanel from '@/components/video/SceneRedoPanel'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
+import { REFERRAL_ACCOUNT_AGE_DAYS } from '@/lib/referralPrize2912'
 import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer, NextFilmBenefit, ShortPlanLink } from '@/components/premiere/FilmDeliveryPlanOffer'
 import { filmeEmCursoSeguraParede, firstFilmRenderHoldsCreditsWall, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
 import { showPostFilmPlans } from '@/lib/growth/postFilmPlans1012'
@@ -21158,7 +21159,7 @@ export default function GenerateClient({
                       style={{ color: 'var(--muted2)', lineHeight: 1.5 }}
                     >
                       {shareReferralCode
-                        ? `They make their first video, you each get 30 credits — that's ${shareRewardMixLabel}, free.`
+                        ? `They make their first video, you each get 30 credits — that's ${shareRewardMixLabel}, free. New account? They arrive when it is ${REFERRAL_ACCOUNT_AGE_DAYS} days old.`
                         : 'Send your public watch page and ask what they think.'}
                     </p>
                   </div>
