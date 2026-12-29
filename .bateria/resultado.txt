@@ -1,0 +1,23 @@
+execucao 52639377087 · tipos success · montagem success
+
+## RESUMO
+total 18 · verdes 13 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-selo-editorial-residuos-0312.mjs
+test-gpt-loja-2026-09-24.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-verbatim-intocavel-2010.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
