@@ -1,0 +1,158 @@
+// KINEO-FICHA-INTEIRA-2912 e KINEO-ULTIMA-ACAO-2912 — a ficha de quem não está no plano sai inteira, ou não sai; e o começo de cada bloco diz a última ação do bloco anterior, ou não diz nada.
+// Offline, histórias inventadas, as peças de verdade. Cada contraprova troca uma linha e tem de reprovar. Sem o defeito (ficha de uma frase só), o texto sai igual ao de antes, letra por letra.
+import assert from 'node:assert/strict'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { blocosDoFilme, cenasDoFilme } from './test-support/filme-em-planos-2912.mjs'
+
+const FICHA = 'lib/cinematic/fichaInteira2912.ts', TIRA = 'lib/cinematic/fichaReprovada1911.ts', FIEL = 'lib/cinematic/planoFiel2612.ts', CABECALHO = 'lib/cinematic/ultimaAcao2912.ts', BLOCOS = 'lib/cinematic/omniMultiBloco0612.ts', CURTO = 'lib/cinematic/filmQuality.ts', ORDEM = 'lib/cinematic/omniLongoContinuidade0912.ts', PASSE = 'lib/cinematic/fichaSoOndeCita3011.ts'
+const carrega = (...trocas) => createOfflineLoader({ source: (rel, t) => trocas.filter(([f]) => f === rel).reduce((s, [, de, para]) => { assert.equal(s.split(de).length, 2, `contraprova sem alvo único em ${rel}: ${de.slice(0, 70)}`); return s.replace(de, () => para) }, t.replace(/\r\n/g, '\n')) })
+const igual = (tem, quer, o_que) => (tem === quer ? [] : [`${o_que}\n     deu:  ${tem}\n     quer: ${quer}`])
+
+// ─── 1 · onde a ficha acaba ───
+const PECAS = "; origin: an American woman, with the natural features of American people; drawn in the film's own look (3D look, dark), the same character design in every scene; period look: a person of 1987 with clothing true to their own place"
+const TRAVADA = 'The same main character appears in this scene, consistent design: ', LISTA = 'Recurring characters, identical face, hair and costume in every scene where they appear: ', FIM = '. 9:16 vertical framing, subject framed. no readable text, letters'
+const RITA = `Rita Valen, a woman in her thirties, wearing a coat. A distinctive detail is a silver necklace${PECAS}`, NORA = `Nora Quill, a woman in her twenties, wearing a hat. She has a thin scar${PECAS}`, BOLT = `Bolt, a dog. He has a red collar${PECAS}`
+const TOMAS = `Tomas Reis, a postman in his fifties. He walks with a cane. A distinctive detail is a brass whistle${PECAS}`, ROSE = `Dr. Rose Hale, a botanist in a coat. She has a silver necklace${PECAS}`, STONE = `J. R. Stone, a man in a coat. He has a cane${PECAS}`, LIA = `Lia, a six-year-old girl with two braids. She is missing a front tooth${PECAS}`
+const TODAS = [NORA, RITA, BOLT, TOMAS, ROSE, STONE, LIA]
+const SEM_A_FICHA = [
+  ['uma frase, rótulo longo', `A. ${TRAVADA}Rita Valen, a woman in a coat${PECAS}${FIM}`, [], `A${FIM}`],
+  ['duas frases, rótulo longo, sem a ficha à mão', `A. ${TRAVADA}${RITA}${FIM}`, [], `A${FIM}`],
+  ['três frases', `A. ${TRAVADA}${TOMAS}${FIM}`, [], `A${FIM}`],
+  ['três frases, rótulo curto', `Film. Identity: ${TOMAS}. He stops. no readable text`, TODAS, 'Film. He stops. no readable text'],
+  ['nome com ponto', `A. ${TRAVADA}${ROSE}${FIM}`, [], `A${FIM}`],
+  ['nome com ponto, rótulo curto', `Film. Identity: ${ROSE}. She walks. no readable text`, TODAS, 'Film. She walks. no readable text'],
+  ['iniciais no nome', `Film. Identity: ${STONE}. He walks. no readable text`, TODAS, 'Film. He walks. no readable text'],
+  ['iniciais na lista', `A. ${LISTA}the owen pike is a mechanic${PECAS}; the j. r. stone is a man in a coat. He has a cane${PECAS}${FIM}`, [], `A${FIM}`],
+  ['criança', `Film. Visible: ${LIA}. She laughs. no readable text`, TODAS, 'Film. She laughs. no readable text'],
+  ['animal', `Film. Identity: ${BOLT}. He barks. no readable text`, TODAS, 'Film. He barks. no readable text'],
+  ['duas pessoas na lista, as duas com duas frases', `A. ${LISTA}the bolt is a dog. He has a red collar${PECAS}; the nora quill is a woman in her twenties, wearing a hat. She has a thin scar${PECAS}. Period setting: 1987.`, TODAS, 'A. Period setting: 1987.'],
+  ['duas fichas seguidas', `Film. Identity: ${RITA}. Identity: ${NORA}. They talk. no readable text`, TODAS, 'Film. They talk. no readable text'],
+  ['duas pessoas que abrem igual', `Film. Identity: ${RITA}. She walks. no readable text`, [NORA, RITA], 'Film. She walks. no readable text'],
+  ['a segunda frase com uma peça a menos', `Film. Visible: Rita Valen, a woman in her thirties, wearing a coat. A distinctive detail is a silver necklace; origin: an American woman, with the natural features of American people; period look: a person of 1987 with clothing true to their own place. She walks. no readable text`, TODAS, 'Film. She walks. no readable text'],
+  ['a ficha cortada pelo teto', `A. ${LISTA}the nora quill is a woman in her twenties, wearing a hat. She has a thin, no readable text`, TODAS, 'A. no readable text'],
+  // o que NÃO é da ficha fica
+  ['a ação que começa como a ficha', `Film. Identity: Bolt, a dog. He has a bone in his mouth and runs. no readable text`, TODAS, 'Film. He has a bone in his mouth and runs. no readable text'],
+  ['a ação que tem outra ficha dentro', 'Film. Identity: Rita Valen, a woman in her thirties, wearing a coat. Rita and Bruno, a man with a beard; a real person filmed in photorealistic live action, lean over the pot. no readable text', TODAS, 'Film. Rita and Bruno, a man with a beard; a real person filmed in photorealistic live action, lean over the pot. no readable text'],
+  ['rótulo curto sem a ficha à mão: nada além do primeiro ponto', `Film. Identity: Rita Valen, a woman in a coat. The door opens; the light: cold. no readable text`, [], 'Film. The door opens; the light: cold. no readable text'],
+  ['a época depois da ficha', `A. ${TRAVADA}Owen Pike, a man in jeans. Period setting: 1987 (1980s). Every wall; origin: brick. no readable text`, [], 'A. Period setting: 1987 (1980s). Every wall; origin: brick. no readable text'],
+]
+const regra = (load) => {
+  const { semFichaDoPlano, trechosDaFichaDoPlano } = load(TIRA), dois = trechosDaFichaDoPlano(`A. ${TRAVADA}Owen Pike, a man in jeans. Visible: Rita Valen, a woman; origin: an American woman. She walks.`)
+  return [...SEM_A_FICHA.flatMap(([nome, plano, fichas, quer]) => igual(semFichaDoPlano(plano, fichas), quer, nome)), ...igual(dois.join(' | '), `${TRAVADA}Owen Pike, a man in jeans. | Visible: Rita Valen, a woman; origin: an American woman.`, 'cada rótulo com a sua ficha')]
+}
+
+// ─── 2 · a última ação ───
+const ESTILO = 'cinematic 3D animated film look, realistic environments, moody low-key lighting, deep shadows, muted desaturated colors, not photorealistic, lifelike proportions and faces', NADA = ' no readable text, letters, numbers, labels or signage anywhere in the frame. Mouth closed, no speaking.'
+const LONGA = 'On the sunlit wooden deck of a small salvage boat off the rocky coast, the captain stands at the rail in a heavy canvas diving suit, cradling a polished brass diving helmet under one arm while gulls circle above'
+const FRASES = [
+  ['a origem das pessoas não é ação', `3D animated film. Period setting: 1987 (1980s). Everyone shown has the natural features of American people. Owen Pike looks down at his hands.${NADA}`, {}, 'Owen Pike looks down at his hands.'],
+  ['o enquadramento não é ação', `3D animated film. Low-angle shot looking up at the subject, slow upward tilt. three small brown seed pods rest on a gloved palm.${NADA}`, {}, 'three small brown seed pods rest on a gloved palm.'],
+  ['o estilo cortado não é ação', `Film visual medium: ${ESTILO.slice(0, 113)}.`, {}, null],
+  ['o estilo repetido e cortado não é ação', `Film visual medium: ${ESTILO}. Opening shot: show the described subject and action immediately in the first frame, clearly readable; no unrelated establishing landscape or slow fade-in. ${ESTILO.slice(0, 120)}.`, {}, null],
+  ['sem ação no texto curto, vale o texto maior', `Film visual medium: ${ESTILO}. Opening shot: show the described subject.`, { inteiro: `3D animated film. Medium shot, subject centered and clearly readable. a foggy harbor town at dawn with empty boats.${NADA}` }, 'a foggy harbor town at dawn with empty boats.'],
+  ['a sobra da ficha não é ação', `3D animated film. Visible: Rita Valen, a woman in her thirties. A distinctive detail is a silver neckl. Rita opens the red door.${NADA}`, { inteiro: `3D animated film. Rita opens the red door. Visible: ${RITA}.${NADA}` }, 'Rita opens the red door.'],
+  ['plano só com a ficha', `3D animated film. Identity: ${RITA}.${NADA}`, {}, null],
+  ['o ponto de "Mr." não acaba a frase', `Photoreal film. She greets Mr. Hale at the gate. He smiles.${NADA}`, {}, 'She greets Mr. Hale at the gate.'],
+  ['o ponto da inicial não acaba a frase', `Photoreal film. The nurse hands the file to J. Stone at the gate.${NADA}`, {}, 'The nurse hands the file to J. Stone at the gate.'],
+  ['a letra que fecha a frase fecha', `Photoreal film. The train stops at Gate B. The light flickers.${NADA}`, {}, 'The train stops at Gate B.'],
+  ['a frase longa para numa pausa', `Photoreal film. ${LONGA}.${NADA}`, {}, LONGA.slice(0, LONGA.indexOf(', cradling'))],
+  ['"Same street" é da história', `Photoreal film. Same street, an hour later, the lamps are lit.${NADA}`, {}, 'Same street, an hour later, the lamps are lit.'],
+  ['um plano da câmera que mostra algo fica', `Photoreal film. Close-up of Marcus removing his helmet.${NADA}`, {}, 'Close-up of Marcus removing his helmet.'],
+]
+const acao = (load) => { const { ultimaAcao2912 } = load(CABECALHO); return FRASES.flatMap(([nome, plano, o, quer]) => igual(ultimaAcao2912(plano, { estilo: ESTILO, ...o }), quer, nome)) }
+
+// ─── 3 · uma história inteira: a vítima só é citada, o suspeito aparece em dois dos nove planos ───
+const VITIMA = 'a woman in her early thirties with wavy auburn hair, wearing a dark blue jacket over a grey t-shirt. A distinctive detail is a silver necklace with a small pendant'
+const origem = (q) => `; origin: an American ${q}, with the natural features of American people`
+const CASO = { ideia: 'Create a serious, mysterious 3D animated documentary about an old case from 1987, with realistic adult people. Dark, cinematic 3D animation.', look: 'animated3d', juntas: [[0], [1, 2], [3, 4], [5, 6], [7, 8]],
+  partes: [
+    ['In the winter of 1987, Rita Valen vanished from the harbor town of Lantern Bay.', 'a foggy harbor town at dawn with empty fishing boats rocking at the pier'],
+    ['Weeks later, a hiker found her blue jacket near the old stone quarry.', 'a blue jacket half buried in snow beside an abandoned quarry road'],
+    ['Police soon questioned Owen Pike, a mechanic who had fixed her car.', 'Owen Pike sits at a metal table in a dim police interview room'],
+    ['He swore he never saw Rita Valen again after that cold night.', 'Owen Pike looks down at his hands while an old tape recorder turns'],
+    ["An investigator searched Owen Pike's pickup truck for two whole days.", 'a female investigator in a long gray coat examines the bed of a rusty pickup truck with a flashlight'],
+    ['Under the seat she found three seeds from a very rare tree.', 'three small brown seed pods resting on a gloved palm under a bright lamp'],
+    ['Scientists compared the seeds with one tree beside the old quarry.', 'scientists in white lab coats study seed samples under a microscope in a laboratory'],
+    ['The match was perfect, and the case against Owen Pike was finally strong.', 'a laboratory screen glows with two identical rows of pale blue bands'],
+    ['That lonely tree still stands above Lantern Bay, the only witness.', 'a lone twisted tree stands on a snowy hill above the dark sea at sunset'],
+  ],
+  elenco: [{ nome: 'Rita Valen', nucleo: 'victim', tipo: 'humano', origem: 'modelo', protagonista: true, genero: 'woman', canonica: `Rita Valen, ${VITIMA}${origem('woman')}` }, { nome: 'Owen Pike', nucleo: 'mechanic', tipo: 'humano', origem: 'autor', protagonista: false, genero: 'man', canonica: `Owen Pike, a mechanic, exactly as the author wrote${origem('man')}` }] }
+const DELA = /silver necklace|auburn hair|an American woman/
+function historia(load) {
+  const c = cenasDoFilme(load, CASO), blocos = blocosDoFilme(load, CASO, c), erros = []
+  for (const [i, x] of [...c.planos.map((p, k) => [`cena ${k + 1}`, p]), ...blocos.flatMap((b, k) => b.linhas.map((l, n) => [`bloco ${k + 1}, plano ${n + 1}`, l]))]) {
+    const semADela = x.split(/(?=Identity:|Visible:|The same main character|Recurring characters|Named character)/).filter((t) => !/^(?:Identity|Visible|The same main character[^:]*|Named character[^:]*): Rita Valen/.test(t)).join('')
+    if (DELA.test(semADela)) erros.push(`${i}: a metade da ficha da Rita ficou fora da ficha dela: …${semADela.slice(Math.max(0, semADela.search(DELA) - 120), semADela.search(DELA) + 60)}`)
+  }
+  return [...erros, ...igual(blocos.map((b) => b.continua).join(' | '), ' | Owen Pike sits at a metal table in a dim police interview room. | a female investigator in a long gray coat examines the bed of a rusty pickup truck with a flashlight.', 'o começo de cada bloco')]
+}
+/** A abertura sozinha no primeiro bloco: no ensaio ela é cortada nas 512 letras antes da ação, e o bloco 2 recebia só o estilo, partido no meio. */
+const ABERTURA = { ...CASO, juntas: [[0], [1], [2]], partes: [
+  ['In the winter of 1987 a whole harbor town went silent, the boats stayed tied to the pier, the lamps burned all day long, and nobody on that cold and lonely coast could say out loud what everybody already feared.', 'a foggy harbor town at dawn with empty fishing boats rocking at the pier'],
+  ['Weeks later a hiker found her blue jacket near the old stone quarry, and the search began again from the start.', 'a blue jacket half buried in snow beside an abandoned quarry road'],
+  ['That lonely tree still stands above the bay, and to this day it is the only witness of what happened there.', 'a lone twisted tree stands on a snowy hill above the dark sea at sunset']] }
+const abertura = (load) => { const c = cenasDoFilme(load, ABERTURA), b = blocosDoFilme(load, ABERTURA, c, { segundos: 35, marcado: false, doEnsaio: true }); return igual(b.map((x) => x.continua).join(' | '), ' | a foggy harbor town at dawn with empty fishing boats rocking at the pier. | a blue jacket half buried in snow beside an abandoned quarry road.', 'a abertura sozinha no primeiro bloco') }
+
+// ─── 4 · nome com ponto no texto curto, e a ficha com origem que se partia no ponto e vírgula ───
+function curto(load) {
+  const h = { ...CASO, ideia: 'A documentary about an old garden.', look: 'photoreal', juntas: [[0], [1], [2]], partes: [['Dr. Rose Hale opened the door at noon.', 'Dr. Rose Hale opens a rusty door in a quiet laboratory'], ['The tree is still there.', 'a lone tree on a hill'], ['Dr. Rose Hale walked home.', 'Dr. Rose Hale walks along a pier']],
+    elenco: [{ ...CASO.elenco[0], nome: 'Dr. Rose Hale', nucleo: 'botanist', canonica: `Dr. Rose Hale, a botanist with short grey hair, wearing a green coat${origem('woman')}` }] }
+  const c = cenasDoFilme(load, h), p = load('lib/cinematic/cenaKling4.ts').promptDaCenaKling4(c.planos[0], c.style, 0), { acaoAntesDaIdentidade0912 } = load(ORDEM)
+  const partida = 'Photoreal film. Identity: the baker, a baker with a wool cap; origin: an American man, with the natural features of American people; a real person filmed in photorealistic live action. the baker opens a rusty door. Mouth closed, no speaking.'
+  return [...igual(/Identity: (.*?) Dr\. Rose Hale opens/.exec(p)?.[1]?.slice(0, 74), 'Dr. Rose Hale, a botanist with short grey hair, wearing a green coat; orig', 'a ficha da Dr. Rose no texto curto'),
+    ...igual(acaoAntesDaIdentidade0912(partida), 'Photoreal film. the baker opens a rusty door. Identity: the baker, a baker with a wool cap; origin: an American man, with the natural features of American people; a real person filmed in photorealistic live action. Mouth closed, no speaking.', 'a ficha com origem vai inteira para depois da ação')]
+}
+const tudo = (load) => [...regra(load), ...acao(load), ...historia(load), ...abertura(load), ...curto(load)]
+const erros = tudo(carrega())
+assert.deepEqual(erros, [], erros.join('\n'))
+
+// ─── 5 · sem o defeito, igual: a mesma peça sem a regra nova dá o mesmo texto quando a ficha tem uma frase só; com duas ou três, a sobra existia e some ───
+const SEM_A_REGRA = [FICHA, "export function fimDaFicha2912(texto: string, de: number, ate: number, o: { fichas?: readonly string[]; volta?: (s: string) => string } = {}): number {\n", "export function fimDaFicha2912(texto: string, de: number, ate: number, o: { fichas?: readonly string[]; volta?: (s: string) => string } = {}): number {\n  if (ate > de - 1) return ate\n"]
+let semente = 2912
+const rnd = () => { semente = (semente * 1664525 + 1013904223) >>> 0; return semente / 2 ** 32 }, um = (a) => a[Math.floor(rnd() * a.length)], entre = (a, b) => a + Math.floor(rnd() * (b - a + 1))
+const NOMES = [['Rita Valen', 'woman', 'photographer'], ['Owen Pike', 'man', 'mechanic'], ['Tomas Reis', 'man', 'postman'], ['the baker', 'man', 'baker'], ['Mina', 'woman', 'girl'], ['Bolt', null, 'dog']], APARENCIA = ['with short grey hair, wearing a green coat', 'in his fifties, with a red beard and a wool cap', 'with long black braids and a yellow raincoat'], MAIS = ['. A distinctive detail is a silver ring', '. She has a thin scar over one eyebrow. A distinctive detail is a brass whistle', '. His boots are always muddy']
+const LUGAR = ['a dim police room', 'a wooden pier at dawn', 'a quiet laboratory', 'an old kitchen'], CENA = [(p) => [`${p} opened the door and nobody was there that night.`, `${p} opens a rusty door in ${um(LUGAR)}`], (p) => [`He kept the lantern on for ${p} until the morning came.`, `an old lantern burns in ${um(LUGAR)}`], (p) => [`Scientists compared the samples from the truck of ${p}.`, `two scientists read a chart in ${um(LUGAR)}`], () => ['The tree is still there, and it never says a word.', `a lone tree stands near ${um(LUGAR)} at sunset`], (p) => [`Years later ${p} came back with a different story to tell.`, `${p} walks across ${um(LUGAR)} while the rain falls`]]
+const VISUAIS = [['photoreal', 'A documentary about an old case.'], ['animated3d', 'A serious, dark 3D animated documentary about an old case, with realistic adult people.'], ['photoreal', 'A documentary set in 1951 about an old case.']]
+function sorteado(frases) {
+  const [look, ideia] = um(VISUAIS), elenco = [...NOMES].sort(() => rnd() - 0.5).slice(0, entre(0, 2)).map(([nome, g, nucleo], i) => ({ nome, nucleo, tipo: nucleo === 'dog' ? 'animal' : 'humano', origem: um(['modelo', 'autor']), protagonista: i === 0, genero: g, canonica: `${nome}, a ${nucleo} ${um(APARENCIA)}${frases ? um(MAIS) : ''}${g && rnd() < 0.7 ? origem(g) : ''}` }))
+  const partes = Array.from({ length: entre(6, 9) }, () => um(CENA)(elenco.length ? um(elenco).nome : 'a man')), juntas = []
+  for (let i = 0; i < partes.length;) { const g = entre(1, 2); juntas.push(Array.from({ length: Math.min(g, partes.length - i) }, (_, j) => i + j)); i += g }
+  return { ideia, look, elenco, partes, juntas }
+}
+const SEGUNDA = /A distinctive detail is a|She has a thin scar|His boots are always/g
+/** Quantos textos têm a segunda ou a terceira frase de uma ficha sem a frase anterior dela logo antes. */
+const sobras = (textos, elenco) => textos.filter((x) => [...x.matchAll(SEGUNDA)].some((m) => !elenco.some((e) => { const f = e.canonica.split(/\.\s/), k = f.findIndex((y) => y.startsWith(m[0])), antes = x.slice(0, m.index).trimEnd(); return k > 0 && (antes.endsWith(`${f[k - 1]}.`) || antes.endsWith(`${f[k - 1].replace(/^[^,]*, /, '')}.`)) }))).length
+{
+  const agora = carrega(), antes = carrega(SEM_A_REGRA), textosDe = (load, h) => { const c = cenasDoFilme(load, h), op = { segundos: 45, marcado: h.juntas.length !== h.partes.length, fotos: true }, b = h.juntas.length > 2 ? blocosDoFilme(load, h, c, op) : []; return [...c.planos, ...c.planos.map((p) => load(FIEL).fotoFiel2612(p, c.elenco)), ...b.map((x) => x.texto)] }
+  for (let i = 0; i < 24; i++) { const h = sorteado(false); assert.deepEqual(textosDe(agora, h), textosDe(antes, h), `ficha de uma frase só: o texto mudou no filme sorteado ${i}`) }
+  let tinha = 0, tem = 0
+  for (let i = 0; i < 24; i++) { const h = sorteado(true); tinha += sobras(textosDe(antes, h), h.elenco); tem += sobras(textosDe(agora, h), h.elenco) }
+  assert.ok(tinha > 10, `o sorteio tinha de mostrar o defeito (${tinha})`); assert.equal(tem, 0, `${tem} textos ainda com metade de uma ficha`)
+}
+
+// ─── contraprovas ───
+const CONTRAPROVAS = [
+  ['a ficha acaba no primeiro ponto', regra, SEM_A_REGRA],
+  ['a ficha acaba no primeiro ponto (a história)', historia, SEM_A_REGRA],
+  ['sem a ficha do elenco', regra, [FICHA, 'o.fichas?.length ? faltam(', 'false ? faltam(']],
+  ['sem a peça da casa', regra, [FICHA, 'return fins.find(fechada) ?? ate', 'return ate']],
+  ['qualquer frase é da ficha', regra, [FICHA, 'if (noPlano === naFicha || noPlano.startsWith(naFicha)) return true', 'return true']],
+  ['o rótulo curto vai até a peça', regra, [FICHA, 'if (!SEM_ACAO_DEPOIS.test(trecho)) return ate\n', '']],
+  ['passa da época', regra, [FICHA, 'Period setting:|period piece set|', '']],
+  ['passa do rótulo seguinte', regra, [FICHA, '(?<![\\p{L}])(?:Identity|Visible(?:, seen from behind)?):|Period setting:', 'Period setting:']],
+  ['a peça que falta desmente a frase', regra, [FICHA, 'const la = pecasDe(noPlano), ca = pecasDe(naFicha)', 'return false\n  const la = pecasDe(noPlano), ca = pecasDe(naFicha)']],
+  ['quem abre igual engana', regra, [FICHA, 'resto = onde + n > ate ? outras : [...resto, ...outras]; ate = onde + n', 'if (!resto.length) resto = outras; ate = onde + n']],
+  ['a última conferência para no primeiro ponto', historia, [FIEL, 'const de = m.index ?? 0, ate = k < 2 ? fimDaFicha2912(', 'const de = m.index ?? 0, ate = k < 0 ? fimDaFicha2912(']],
+  ['a frase da casa é ação', acao, [CABECALHO, 'if (!daCasa(f, estilo) && ', 'if (']],
+  ['o estilo do filme não é reconhecido', acao, [CABECALHO, '` ${estilo}`.includes(` ${n}`) || ', '']],
+  ['o texto maior não conta', acao, [CABECALHO, 'primeira(o.inteiro, estilo) ?? curta', 'curta']],
+  ['a sobra da ficha conta como ação', acao, [CABECALHO, 'curta && !curta.depoisDaFicha ? curta', 'curta ? curta']],
+  ['a frase longa para no meio da palavra', acao, [CABECALHO, '  if (letras.length <= TETO) return f\n', '  return letras.slice(0, TETO).join(\'\')\n']],
+  ['"Mr." acaba a frase', acao, [CABECALHO, '(?:Dr|Mr|Mrs|', '(?:Dr|Mrs|']],
+  ['a linha volta com o estilo', abertura, [BLOCOS, 'ultimaAcao2912(ultimoPromptAnterior, { inteiro: ultimoInteiro2912, estilo }) :', '(ultimaAcao2912(ultimoPromptAnterior, { estilo }) ?? resumoContextoAnterior(ultimoPromptAnterior)) :']],
+  ['o bloco esquece o texto maior', abertura, [BLOCOS, 'camera2912.nasceu === ultimoPromptAnterior ? camera2912.inteiro : null', 'camera2912.nasceu === ultimoPromptAnterior ? null : null']],
+  ['"Dr." fecha a ficha no texto curto', curto, [CURTO, '(?<!\\b(?:Dr|Mr|', '(?<!\\b(?:Mr|']],
+  ['a ficha com origem se parte', curto, [ORDEM, '(?:${ABREV_FICHA}|[^.\\n])*\\.?`, \'i\')\nconst ROUPA', '(?:${ABREV_FICHA}|[^.;\\n])*\\.?`, \'i\')\nconst ROUPA']],
+]
+for (const [nome, prova, ...trocas] of CONTRAPROVAS) assert.ok(prova(carrega(...trocas)).length > 0, `contraprova viva: ${nome}`)
+console.log(`ok: ${SEM_A_FICHA.length} formas de ficha, ${FRASES.length} últimas ações, a história de nove planos, 48 filmes sorteados, ${CONTRAPROVAS.length} contraprovas reprovadas`)

@@ -12,6 +12,7 @@
 // Nunca derruba o filme: erro em qualquer passo = o passo seguinte (sem ficha) ou, se nem isso, os planos como estavam. 'off' = byte a byte.
 // LIMITE [9ª passada]: a ficha sai do TEXTO. A imagem-chave e a referência do personagem fixo foram desenhadas com ela e vão ao motor (63 de 77 envios
 // reais têm imagem inicial). O evento conta quantas (limiteDaImagem); a proposta para a imagem está em docs/plano-da-fala-1911/FICHA-REPROVADA-LIMITE-DA-IMAGEM.md.
+import { fimDaFicha2912 } from '@/lib/cinematic/fichaInteira2912' // KINEO-FICHA-INTEIRA-2912
 export type ModoFichaReprovada1911 = 'off' | 'internal' | 'public'
 export const FICHA_REPROVADA_1911: ModoFichaReprovada1911 = 'internal' // CEO 19/11: 'internal' = só a conta exata do ensaio; 'public' só com revisor independente + prova paga + sim do dono
 export const fichaReprovadaLigada = (modo: ModoFichaReprovada1911, contaDoEnsaio: boolean): boolean => modo === 'public' || (modo === 'internal' && contaDoEnsaio)
@@ -56,15 +57,18 @@ function mascarar(t: string): { m: string; volta: (s: string) => string } {
 }
 type Trecho = [number, number]
 const achados = (m: string, re: RegExp): Trecho[] => [...m.matchAll(re)].map((x) => [x.index ?? 0, (x.index ?? 0) + x[0].length] as Trecho)
+/** KINEO-FICHA-INTEIRA-2912 — as expressões acima param no primeiro ponto; o trecho vai até o fim da ficha, com quantas frases ela tiver. `fichas` = as do elenco, quando quem chama as tem. */
+type Inteira2912 = { fichas?: readonly string[]; volta?: (s: string) => string }
+const inteiros2912 = (m: string, re: RegExp, o: Inteira2912): Trecho[] => achados(m, re).map(([a, b]) => [a, fimDaFicha2912(m, a, b, o)] as Trecho)
 /** Os trechos da ficha no plano (mascarado): a ORDEM (fechada, ou cortada pelo teto até a proteção do fim), a cláusula da ficha travada e Identity:/Visible:. */
-function trechosDaFicha(m: string): Trecho[] {
+function trechosDaFicha(m: string, o: Inteira2912 = {}): Trecho[] {
   const t = achados(m, ORDEM_FECHADA_RE)
   for (let i = m.indexOf(ORDEM_ABRE); i >= 0; i = m.indexOf(ORDEM_ABRE, i + 1)) {
     if (t.some(([a, b]) => i >= a && i < b)) continue
     const resto = m.slice(i), fim = PROTECAO_RE.exec(resto)
     t.push([i, i + (fim ? fim.index : resto.length)])
   }
-  return [...t, ...achados(m, CLAUSULA_RE), ...achados(m, LINHA_RE)]
+  return [...t, ...inteiros2912(m, CLAUSULA_RE, o), ...inteiros2912(m, LINHA_RE, o)]
 }
 /** Onde termina o valor de "appearance anchors:"/"origin:" que começa em `i`, sem passar de `fim`. */
 function fimDoValor(m: string, i: number, fim: number): number {
@@ -120,20 +124,20 @@ const ELENCO_DA_CENA_RE = /(?:Named )?[Cc]haracters? in this shot: .+? — clear
 // [revisor 20/11, rv21] + o elenco recorrente da cena (comElencoNaCena, sceneStyle.ts): "Recurring characters, identical face, hair and costume in every scene
 // where they appear: the boy is …; appearance anchors: …" (224c4659 planos 1-3, c06af33d plano 2). No Kling 4 ela some, mas a imagem-chave lê a cena crua.
 const RECORRENTES_RE = new RegExp('Recurring characters, identical face, hair and costume in every scene where they appear: .+?(?:' + PONTO_FINAL + '|(?=' + PROTECAO_DO_FIM + ')|$)', 'gu')
-const trechosDoPlano = (m: string): Trecho[] => [...trechosDaFicha(m), ...achados(m, ELENCO_DA_CENA_RE), ...achados(m, RECORRENTES_RE)]
+const trechosDoPlano = (m: string, o: Inteira2912 = {}): Trecho[] => [...trechosDaFicha(m, o), ...achados(m, ELENCO_DA_CENA_RE), ...inteiros2912(m, RECORRENTES_RE, o)]
 /** O plano sem a SUA ficha (a ordem, a cláusula da ficha travada, Identity:/Visible:, o elenco nomeado e o elenco recorrente da cena). Diferente de semFicha,
  *  as feições da origem ("Everyone shown has the natural features of X people.") FICAM: podem vir do pedido e não são a ficha que o juiz apontou neste plano. */
-export function semFichaDoPlano(plano: string): string {
+export function semFichaDoPlano(plano: string, fichas?: readonly string[] /* KINEO-FICHA-INTEIRA-2912 — as do elenco */): string {
   const t = String(plano ?? '')
   const { m, volta } = mascarar(t)
-  const cortes = trechosDoPlano(m)
+  const cortes = trechosDoPlano(m, { fichas, volta })
   return cortes.length ? volta(cortar(m, cortes)) : t
 }
 /** [rv21] Os trechos de ficha que semFichaDoPlano tira do plano, como texto (para saber de QUEM era a ficha cortada). */
-export function trechosDaFichaDoPlano(plano: string): string[] {
+export function trechosDaFichaDoPlano(plano: string, fichas?: readonly string[] /* KINEO-FICHA-INTEIRA-2912 */): string[] {
   const t = String(plano ?? '')
   const { m, volta } = mascarar(t)
-  return trechosDoPlano(m).sort((x, y) => x[0] - y[0]).map(([a, b]) => volta(m.slice(a, b)))
+  return trechosDoPlano(m, { fichas, volta }).sort((x, y) => x[0] - y[0]).map(([a, b]) => volta(m.slice(a, b)))
 }
 /** Sem a ficha, a referência do personagem fixo (lib/kling4Trial.ts, a frase de continuidade de kling4PersonagemFixo) perde o que vem da ficha: "Keep the
  *  face and outfit of @Image1." e a roupa lida da canônica. Fica só a época e o cenário ("Use 1997 clothing…" ou "Match the clothing and setting of the

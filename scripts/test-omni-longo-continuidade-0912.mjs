@@ -13,6 +13,7 @@ const checa = (nome, cond) => {
 
 const MOD_CONT = 'lib/cinematic/omniLongoContinuidade0912.ts'
 const MOD_MULTI = 'lib/cinematic/omniMultiBloco0612.ts'
+const MOD_ULTIMA = 'lib/cinematic/ultimaAcao2912.ts' // KINEO-ULTIMA-ACAO-2912 — quem escolhe a frase da linha desde 29/12
 
 const carrega = (alvo, muts = {}) =>
   createOfflineLoader({
@@ -38,19 +39,22 @@ const linhasCont = (plano) => plano.blocos.map((b) => /CONTINUING IMMEDIATELY AF
 
 const C = carrega(MOD_CONT)
 const M = carrega(MOD_MULTI)
+const resumoDe = (U) => (t) => U.ultimaAcao2912(t, { estilo: 'photorealistic, ultra-detailed' })
+const resumo = resumoDe(carrega(MOD_ULTIMA))
 
 // 1. Função pura
 checa('chave em public (CEO 09/12: o conserto vale também para o cliente)', C.OMNI_LONGO_CONTINUIDADE_0912 === 'public')
 checa('internal liga só para a casa', C.omniLongoContinuidadeLigada0912(true, 'internal') === true && C.omniLongoContinuidadeLigada0912(false, 'internal') === false)
 checa('off desliga a casa; public liga o cliente', C.omniLongoContinuidadeLigada0912(true, 'off') === false && C.omniLongoContinuidadeLigada0912(false, 'public') === true)
-const acao1 = C.resumoUltimaAcao0912(CENAS_60S[1].prompt)
+const acao1 = resumo(CENAS_60S[1].prompt)
 checa('resumo tira "Film visual medium" e o estilo repetido e fica com a ação', acao1 !== null && acao1.startsWith('Nora opens a deep walnut drawer') && !/visual medium|photorealistic/i.test(acao1))
-const acao2 = C.resumoUltimaAcao0912(CENAS_60S[2].prompt)
+const acao2 = resumo(CENAS_60S[2].prompt)
 checa('resumo tira "Period setting" e "Depict this exact action" e o rabo "Mouth closed"', acao2 === 'Henry bends near the lamp, tracing a faint pencil arc toward an unmarked mill.')
-const acao0 = C.resumoUltimaAcao0912(CENAS_60S[0].prompt)
+const acao0 = resumo(CENAS_60S[0].prompt)
 checa('resumo tira "Opening shot: ..."', acao0 !== null && acao0.startsWith('Nora Bennett inserts a key'))
-checa('só estilo (sem ação) devolve null', C.resumoUltimaAcao0912('Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed.') === null)
-checa('resumo respeita o teto de 160', (C.resumoUltimaAcao0912('Period setting: 1951 (1950s). ' + 'Nora walks slowly '.repeat(30) + 'home.') ?? '').length <= 160)
+checa('só estilo (sem ação) devolve null', resumo('Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed.') === null)
+const longa = resumo('Period setting: 1951 (1950s). ' + 'Nora walks slowly '.repeat(30) + 'home.') ?? ''
+checa('resumo respeita o teto de 160 e não para no meio da palavra', longa.length > 100 && longa.length <= 160 && /(?:Nora|walks|slowly)$/.test(longa))
 
 // 2. Montagem do multi-bloco: casa
 const casa = M.montarBlocosOmni0612(base(true))
@@ -61,8 +65,8 @@ checa('casa: NENHUMA continuidade é o estilo do planejador', contCasa.slice(1).
 checa('casa: continuidade traz a última ação do bloco anterior, sem rótulo nem rabo fixo', contCasa.slice(1).every((l) => !/Depict this exact action|Mouth closed|Period setting/i.test(l ?? '')) && /^Inside sat a heavy brass compass/.test(contCasa[1] ?? '') && /^Carrying a storm lantern/.test(contCasa[2] ?? '') && /^Beyond the threshold sat an oak chest/.test(contCasa[3] ?? ''))
 const promptsCasa = casa ? casa.blocos.map((b) => String(b.input.prompt)) : []
 checa('casa: só a última Parte leva a cláusula de desfecho', promptsCasa.length === 4 && promptsCasa.slice(0, 3).every((p) => !p.includes('Final shot of the whole film')) && promptsCasa[3].includes('do not return to the opening scene'))
-checa('resumo tira o fragmento solto do planejador ("wreck, photorealistic, ultra-detailed.", 09/12)', (C.resumoUltimaAcao0912('Film visual medium: photorealistic, ultra-detailed. wreck, photorealistic, ultra-detailed. A close-up of Marcus Hale climbing down the rope ladder into the clear blue water. The same main character appears.') ?? '').startsWith('A close-up of Marcus Hale climbing down'))
-checa('ação real com vírgula não é cortada', C.resumoUltimaAcao0912('Nora walks in, smiling at Henry by the lamp.') === 'Nora walks in, smiling at Henry by the lamp.')
+checa('resumo tira o fragmento solto do planejador ("wreck, photorealistic, ultra-detailed.", 09/12)', (resumo('Film visual medium: photorealistic, ultra-detailed. wreck, photorealistic, ultra-detailed. A close-up of Marcus Hale climbing down the rope ladder into the clear blue water. The same main character appears.') ?? '').startsWith('A close-up of Marcus Hale climbing down'))
+checa('ação real com vírgula não é cortada', resumo('Nora walks in, smiling at Henry by the lamp.') === 'Nora walks in, smiling at Henry by the lamp.')
 checa('casa: linha de continuidade sem ponto duplo', promptsCasa.every(((p) => p.split('\n').filter((l) => l.includes('CONTINUING IMMEDIATELY AFTER:')).every((l) => !l.includes('..')))))
 checa('casa: texto cabe no teto do schema (20.000)', promptsCasa.every((p) => p.length < 20000))
 
@@ -83,48 +87,50 @@ const mutantes = [
   ['prefixo "Film visual medium" não é tirado', { [MOD_CONT]: (s) => s.replace('  /^Film visual medium:[^.]*\\.+\\s*/i,\n', '') }],
   ['prefixo "Period setting" não é tirado', { [MOD_CONT]: (s) => s.replace('  /^Period setting:[^.]*\\.+\\s*/i,\n', '') }],
   ['rabo "Mouth closed" fica', { [MOD_CONT]: (s) => s.replace('  /\\s*Mouth closed, no speaking\\.?/gi,\n', '') }],
-  ['rota usa a linha antiga', { [MOD_MULTI]: (s) => s.replace('${continuidade0912 ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) :', '${false ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) :') }],
+  ['rota usa a linha antiga', { [MOD_MULTI]: (s) => s.replace('const ultima2912 = continuidade0912 ? ultimaAcao2912(', 'const ultima2912 = false ? ultimaAcao2912(') }],
   ['desfecho vai em todo bloco', { [MOD_MULTI]: (s) => s.replace('duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO', 'duracoes.length > 1) cabecalhoPartes.push(OMNI_LONGO') }],
   ['desfecho some', { [MOD_MULTI]: (s) => s.replace('cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912)', 'void 0') }],
   ['chave vaza para o cliente', { [MOD_CONT]: (s) => s.replace("if (modo === 'internal') return casaExata === true", "if (modo === 'internal') return true") }],
   ['fragmento solto do planejador fica', { [MOD_CONT]: (s) => s.replace('  /^(?:[\\w', '  /^NUNCA(?:[\\w') }],
-  ['ponto duplo volta', { [MOD_MULTI]: (s) => s.replace('semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior))', '(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior))') }],
-  ['ponto duplo volta na linha antiga (só-estilo, versão de 82478da9e)', { [MOD_MULTI]: (s) => s.replace('semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior))', '(ultimaAcao0912 ? semPontoFinal0912(ultimaAcao0912) : resumoContextoAnterior(ultimoPromptAnterior))') }],
+  ['ponto duplo volta', { [MOD_MULTI]: (s) => s.replace('${continuidade0912 ? semPontoFinal0912(ultima2912) : ultima2912}', '${ultima2912}') }],
+  ['sem ação, a linha volta com o estilo', { [MOD_MULTI]: (s) => s.replace('ultimaAcao2912(ultimoPromptAnterior, { inteiro: ultimoInteiro2912, estilo }) :', '(ultimaAcao2912(ultimoPromptAnterior, { inteiro: ultimoInteiro2912, estilo }) ?? resumoContextoAnterior(ultimoPromptAnterior)) :') }],
   ['aspa de fechamento some', { [MOD_CONT]: (s) => s.replace("/[.!?…]+([\"'”’)]*)$/u, '$1'", "/[.!?…]+[\"'”’)]*$/u, ''") }],
   ['resumo só de ponto vira vazio', { [MOD_CONT]: (s) => s.replace('return t.trim() ? t : resumo', 'return t') }],
-  ['só-estilo devolve o estilo', { [MOD_CONT]: (s) => s.replace('if (acao.split(/\\s+/).filter(Boolean).length < 4) return null', '') }],
+  ['só-estilo devolve o estilo', { [MOD_ULTIMA]: (s) => s.replace('if (!daCasa(f, estilo) && ', 'if (') }],
 ]
-// Planos só de estilo (sem ação legível): a rota cai na linha antiga, que levava '..' antes do revisor de 09/12.
+// Planos só de estilo (sem ação legível): desde KINEO-ULTIMA-ACAO-2912 a linha não vai (antes ia o estilo no lugar da ação).
 const CENAS_SO_ESTILO = CENAS_60S.slice(0, 4).map((c) => ({ ...c, prompt: 'Film visual medium: photorealistic, ultra-detailed.', voiceover: c.voiceover.split('. ')[0] + '.' }))
 const baseSoEstilo = () => ({ ...base(false), segundosAlvo: 35, modo: 'public', cenas: CENAS_SO_ESTILO, narracaoCompleta: CENAS_SO_ESTILO.map((c) => c.voiceover).join(' ') })
-const SUITE = (MC, MM) => {
+const SUITE = (MC, MM, MU) => {
   try {
-    const a = MC.resumoUltimaAcao0912(CENAS_60S[1].prompt)
-    const b2 = MC.resumoUltimaAcao0912(CENAS_60S[2].prompt)
+    const resumo = resumoDe(MU)
+    const a = MC.acaoDoPlano0912(CENAS_60S[1].prompt)
+    const b2 = MC.acaoDoPlano0912(CENAS_60S[2].prompt)
+    if (!resumo(CENAS_60S[1].prompt)?.startsWith('Nora opens') || resumo(CENAS_60S[2].prompt) !== b2) return false
     if (!a || !a.startsWith('Nora opens') || b2 !== 'Henry bends near the lamp, tracing a faint pencil arc toward an unmarked mill.') return false
-    if (MC.resumoUltimaAcao0912('Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed.') !== null) return false
+    if (resumo('Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed.') !== null || resumo('Photoreal film. photorealistic, ultra-detailed, no readable text anywhere.') !== null) return false
     if (MC.omniLongoContinuidadeLigada0912(false, 'internal') !== false) return false
     const p = MM.montarBlocosOmni0612(base(true))
     const ls = linhasCont(p).slice(1)
     if (!ls.every((l) => l && !/Film visual medium|Period setting|Depict this exact action|Mouth closed/i.test(l))) return false
-    if ((MC.resumoUltimaAcao0912('Period setting: 1951 (1950s). Depict this exact action and setting: Nora closes the heavy oak door behind her Mouth closed, no speaking.') ?? '').includes('Mouth')) return false
+    if ((resumo('Period setting: 1951 (1950s). Depict this exact action and setting: Nora closes the heavy oak door behind her Mouth closed, no speaking.') ?? '').includes('Mouth')) return false
     const ps = p.blocos.map((x) => String(x.input.prompt))
-    if ((MC.resumoUltimaAcao0912('Film visual medium: photorealistic, ultra-detailed. wreck, photorealistic, ultra-detailed. A close-up of Marcus Hale climbing down the rope ladder into the clear blue water. The same main character appears.') ?? '').startsWith('A close-up') === false) return false
+    if (!MC.acaoDoPlano0912('Film visual medium: photorealistic, ultra-detailed. wreck, photorealistic, ultra-detailed. A close-up of Marcus Hale climbing down the rope ladder into the clear blue water. The same main character appears.').startsWith('A close-up')) return false
     if (!ps.every(((p) => p.split('\n').filter((l) => l.includes('CONTINUING IMMEDIATELY AFTER:')).every((l) => !l.includes('..'))))) return false
-    // revisor 09/12: a linha antiga (só-estilo) também sai sem ponto duplo; aspa de fechamento fica; nunca vazio
+    // KINEO-ULTIMA-ACAO-2912: só-estilo não leva linha nenhuma (revisor 09/12: aspa de fechamento fica; nunca vazio)
     const pSo = MM.montarBlocosOmni0612(baseSoEstilo())
-    if (!pSo || !pSo.blocos.slice(1).every((x) => /CONTINUING IMMEDIATELY AFTER: \S/.test(String(x.input.prompt)) && !String(x.input.prompt).split('\n')[0].includes('..'))) return false
+    if (!pSo || !pSo.blocos.slice(1).every((x) => !/CONTINUING IMMEDIATELY AFTER/.test(String(x.input.prompt)) && !String(x.input.prompt).split('\n')[0].includes('..'))) return false
     if (MC.semPontoFinal0912('He says, "Keep the map."') !== 'He says, "Keep the map"') return false
     if (MC.semPontoFinal0912('...') !== '...') return false
     if (!(ps.slice(0, 3).every((x) => !x.includes('Final shot of the whole film')) && ps[3].includes('Final shot of the whole film'))) return false
     return true
   } catch { return false }
 }
-checa('suíte passa no código real', SUITE(C, M))
+checa('suíte passa no código real', SUITE(C, M, carrega(MOD_ULTIMA)))
 for (const [nome, muts] of mutantes) {
   const MC = carrega(MOD_CONT, muts)
   const MM = carrega(MOD_MULTI, muts)
-  checa(`mutante pego: ${nome}`, SUITE(MC, MM) === false)
+  checa(`mutante pego: ${nome}`, SUITE(MC, MM, carrega(MOD_ULTIMA, muts)) === false)
 }
 
 console.log(`\n${ok} ok, ${falhas.length} falha(s)`)

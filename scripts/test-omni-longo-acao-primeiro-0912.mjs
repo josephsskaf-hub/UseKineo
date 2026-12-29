@@ -156,12 +156,14 @@ checa('2ª #1 plano final direto: ≤ 512 e o vínculo fica', Array.from(cap).le
 const antigo = (p) => execSync(`git show c47c31aff:${p}`, { encoding: 'utf8' }).replace(/\r\n/g, '\n')
 const MOff2 = carrega(MOD_MULTI, MUT_OFF)
 const MOld = carrega(MOD_MULTI, { [MOD_MULTI]: () => antigo(MOD_MULTI), [MOD_CONT]: () => antigo(MOD_CONT) })
+// KINEO-ULTIMA-ACAO-2912 — a linha de continuidade tem contrato próprio desde 29/12 (a última ação, ou nada; quem a prova é test-ficha-inteira-2912.mjs): sai dos dois lados desta comparação
+const semContinuidade = (plano) => { for (const b of plano.blocos) b.input.prompt = b.input.prompt.replace(/ CONTINUING IMMEDIATELY AFTER: .*?(?=\n| REFERENCES:| No dialogue| Final shot of the whole film)/, ''); return JSON.stringify(plano) }
 const combos = [base(), baseFim(), base({ referencias: [] }), base({ guias0812: false }), base({ segundosAlvo: 35 }), base({ segundosAlvo: 45, aspecto: '16:9' })]
 checa('#5 off = base com instrução de fotos, byte a byte (6 combinações)', combos.every((args) => {
   const cfg = { ...args, modosGuias0812: { ...(args.modosGuias0812 ?? {}), g2: 'off' } }
   const expected = MOld.montarBlocosOmni0612(cfg)
   for (const b of expected.blocos) b.input.prompt = withPhotoInstruction(b.input.prompt, cfg.referencias?.length)
-  return JSON.stringify(MOff2.montarBlocosOmni0612(cfg)) === JSON.stringify(expected)
+  return semContinuidade(MOff2.montarBlocosOmni0612(cfg)) === semContinuidade(expected)
 }))
 // 4. Mutantes: cada pedaço do conserto tem um guardião que o pega
 const mutantes = [

@@ -62,30 +62,14 @@ export function acaoDoPlano0912(texto: string): string {
   return limpaEspaco(t)
 }
 
-const cortaNoTeto = (s: string, teto: number): string => {
-  const arr = Array.from(s)
-  return arr.length <= teto ? s : `${arr.slice(0, teto - 1).join('').trimEnd()}…`
-}
-
-/**
- * Resumo da continuidade para a Parte seguinte: a última ação do plano anterior (1ª frase com conteúdo, até 160).
- * Sem ação legível (só estilo) devolve null — quem chama mantém a linha antiga.
- */
 /**
  * Tira a pontuação final do resumo, porque a linha de continuidade põe o próprio "." (ou o HARD CUT) depois.
  * Mantém a aspa de fechamento ('"Keep the map."' vira '"Keep the map"'). Nunca devolve vazio: sem sobra, fica o original.
- * Revisor 09/12: cobre também a linha antiga (só-estilo ou ação curta), que ainda saía com "..".
+ * Quem escolhe a frase é ultimaAcao2912 (KINEO-ULTIMA-ACAO-2912): a última ação, ou nada.
  */
 export function semPontoFinal0912(resumo: string): string {
   const t = resumo.replace(/[.!?…]+(["'”’)]*)$/u, '$1')
   return t.trim() ? t : resumo
-}
-
-export function resumoUltimaAcao0912(textoDoUltimoPlano: string): string | null {
-  const acao = acaoDoPlano0912(textoDoUltimoPlano)
-  if (acao.split(/\s+/).filter(Boolean).length < 4) return null
-  const primeira = /^(.{12,}?[.!?])(?:\s|$)/.exec(acao)?.[1] ?? acao
-  return cortaNoTeto(primeira, 160)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -119,8 +103,8 @@ export function omniLongoAcaoPrimeiroLigada0912(casaExata: boolean, modo: ModoOm
 
 // A ficha nunca atravessa um ponto final (só abreviações de nome/lugar), então não engole a ação seguinte (revisor 09/12, #4).
 const ABREV_FICHA = String.raw`\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|Jr|Sr)\.`
-const IDENTIDADE_COM_ORIGEM_RE = new RegExp(String.raw`\bIdentity:\s(?:${ABREV_FICHA}|[^.\n])*?\borigin:\s*(?:${ABREV_FICHA}|[^.;\n])*\.?`, 'i')
-const IDENTIDADE_SEM_ORIGEM_RE = new RegExp(String.raw`\bIdentity:\s(?:${ABREV_FICHA}|[^.\n])*\.?`, 'i')
+// KINEO-FICHA-INTEIRA-2912 — a ficha com origem parava no ponto e vírgula seguinte: ia para o fim do plano pela metade, e "; a real person filmed…" ficava na frente da ação. Agora vai até o ponto, e o das iniciais do nome ("J. R. Stone") não conta.
+const IDENTIDADE_RE = new RegExp(String.raw`\bIdentity:\s(?:[A-Z]\.\s){0,3}(?:${ABREV_FICHA}|[^.\n])*\.?`, 'i')
 const ROUPA_COMUM_RE = /,\s*wearing\s[^;,]*(?=[;,]|$)/gi
 const BOCA_FIM_RE = /\s*Mouth closed, no speaking\.?\s*$/i
 // "79 A.D." fica inteiro (revisor 09/12): o ano com A.D./B.C. vem antes da forma geral.
@@ -162,7 +146,7 @@ export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaCom
   // KINEO-PLANO-DO-GEMINI-2612 — o plano maior já nasce com a ação na frente da ficha: nada muda de lugar (a ficha inteira não se parte em "; as the request…")
   const jaNaOrdem2612 = opts?.fichaNoFim ? /\bIdentity:\s/.exec(t) : null
   if (jaNaOrdem2612) {
-    const fichaInteira = new RegExp(IDENTIDADE_SEM_ORIGEM_RE.source, 'i').exec(t.slice(jaNaOrdem2612.index))?.[0] ?? ''
+    const fichaInteira = new RegExp(IDENTIDADE_RE.source, 'i').exec(t.slice(jaNaOrdem2612.index))?.[0] ?? ''
     const semRoupa = opts?.tirarRoupaComum ? fichaInteira.replace(ROUPA_COMUM_RE, '') : fichaInteira
     t = epocaUmaVez0912(`${t.slice(0, jaNaOrdem2612.index)}${semRoupa}${t.slice(jaNaOrdem2612.index + fichaInteira.length)}`)
     return limpaEspaco(`${/[.!?]$/.test(t) ? t : `${t}.`}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`)
@@ -171,9 +155,7 @@ export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaCom
   const fichas: string[] = []
   let resto = t
   for (let i = 0; i < 3; i++) {
-    const a = IDENTIDADE_COM_ORIGEM_RE.exec(resto)
-    const b = IDENTIDADE_SEM_ORIGEM_RE.exec(resto)
-    const m = a && (!b || a.index <= b.index) ? a : b
+    const m = IDENTIDADE_RE.exec(resto)
     if (!m) break
     fichas.push(limpaEspaco(m[0]))
     resto = limpaEspaco(`${resto.slice(0, m.index)} ${resto.slice(m.index + m[0].length)}`)

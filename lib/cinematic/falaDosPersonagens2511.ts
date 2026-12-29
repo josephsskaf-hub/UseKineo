@@ -225,7 +225,7 @@ function planoDaDupla2812(corpo: string, r: number, nomes: string[], fichas: rea
   const semTexto = NO_READABLE_TEXT_SUFFIX.replace(/^, no /, 'No ')
   const curta = escapa(semTexto.replace(' anywhere in the frame', ''))
   const protecao = new RegExp(',?\\s*' + curta + '(?: anywhere in the frame)?((?:, (?:no subtitles|no watermarks?|phone screen off or blurred|writing out of focus and unreadable))*)\\.?', 'giu')
-  let acao = semFichaDoPlano(corpo)
+  let acao = semFichaDoPlano(corpo, fichas.map((f) => String(f?.canonica ?? ''))) // KINEO-FICHA-INTEIRA-2912 — com as fichas, sai cada uma inteira
     .replace(protecao, (_, extra) => extra ? ' ' + extra[2].toUpperCase() + extra.slice(3) + '.' : '')
     .replace(/Setting: where this shot names no place, the same place as the (?:previous|next) shot\.\s*/giu, '')
     .replace(/\b(?:an? )?(?:(?:wide|medium|aerial|low-angle tracking|tracking) shot|close-up|(?:slow )?aerial pull-back|aerial view|macro detail|slow push-in|high-angle overhead view)\b(?: (?:of|on|over)\b)?[.,:]?\s*/giu, '')
