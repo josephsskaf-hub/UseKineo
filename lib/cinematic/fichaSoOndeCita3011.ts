@@ -18,6 +18,8 @@
 // Descrever em positivo o que ocupa o quadro: nada de "no protagonist" — o plano fica com a ação e o sujeito que já tem.
 // Puro e determinístico; sem rede. Guardião com mutantes: scripts/test-ficha-so-onde-cita-3011.mjs. 'off' = byte a byte.
 import { semFichaDoPlano, trechosDaFichaDoPlano } from '@/lib/cinematic/fichaReprovada1911'
+import { ehCrianca2612 } from './fichaLimpa2612'
+import type { Leitura2812 } from './quemAparece2812'
 import { descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis'
 import { ESPECIES_DA_FOLHA } from '@/lib/cinematic/folhaDePersonagem'
 import { PESSOA_AMPLA_0112_RE } from '@/lib/cinematic/elencoCanonico0112' // KINEO-UM-ROSTO-POR-PAPEL-1012
@@ -36,7 +38,7 @@ export interface TextoDoPlano { fala?: string | null; marcador?: string | null }
 export interface RelatoFichaSoOndeCita {
   versao: string
   /** planos (1-based) que perderam a ficha, e de quem */
-  sem_ficha: Array<{ plano: number; nomes: string[]; motivo: 'nao_citado' | 'sem_protagonista' | 'nao_humano' | 'outro_age' /* KINEO-FICHA-FORA-DO-OUTRO-0312 */ }>
+  sem_ficha: Array<{ plano: number; nomes: string[]; motivo: 'nao_citado' | 'sem_protagonista' | 'nao_humano' | 'outro_age' | 'leitor' }>
   /** planos (1-based) em que a ficha de gente virou a ficha da coisa personificada */
   ser_personificado: Array<{ plano: number; nome: string; especie: string }>
   /** personagens que o roteiro diz não humanos, com a espécie */
@@ -266,7 +268,7 @@ export function donoDePapel1012(trecho: string): PersonagemDaFicha | null {
 }
 /** A presença do @Image por plano: o plano que perdeu a ficha do personagem da referência por esta regra não leva a frase dele (false); o resto, a leitura de
  *  antes (a presença já dada, ou null = a regra do montador). Sem plano desta regra = a MESMA referência. */
-export function presencaSemUmRosto1012<R extends { nomes: readonly string[]; presenca?: ReadonlyArray<boolean | null>; segundo?: { nomes: readonly string[]; presenca?: ReadonlyArray<boolean | null> } }>(ref: R, relato: RelatoUmRostoPorPapel1012 | null | undefined, nPlanos: number): R {
+export function presencaSemUmRosto1012<R extends { nomes: readonly string[]; presenca?: ReadonlyArray<boolean | null>; segundo?: { nomes: readonly string[]; presenca?: ReadonlyArray<boolean | null> } }>(ref: R, relato: { sem_ficha: readonly { plano: number; nome: string }[] } | null | undefined, nPlanos: number): R {
   if (!relato || !relato.sem_ficha.length || nPlanos < 1) return ref
   const fora = (nomes: readonly string[]) => new Set(relato.sem_ficha.filter((x) => nomes.some((n) => semArtigo(n) === semArtigo(x.nome))).map((x) => x.plano - 1))
   const nova = (nomes: readonly string[], antes: ReadonlyArray<boolean | null> | undefined): ReadonlyArray<boolean | null> | null => {
@@ -531,6 +533,45 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   if (!relato.mudou) relato.trechos_sem_folha = []
   if (um) relato.um_rosto_por_papel = r1012 // KINEO-UM-ROSTO-POR-PAPEL-1012
   return { planos: relato.mudou ? saida : planos, relato }
+}
+
+/** Etapa final de fichaSoOndeCita. Recebe os planos que SOBRARAM, inclusive quando a casa dispensou o passe antigo.
+ * Uma ficha compartilhada não prova que podemos cortar o trecho inteiro. A outra cena tem de conservar a ficha de fato. */
+export function vetoDaFicha2812(l: Leitura2812, planos: readonly string[], textos: readonly TextoDoPlano[],
+  elenco: readonly (PersonagemDaFicha & { canonica?: string | null })[], anterior: RelatoFichaSoOndeCita | null) {
+  const cortes: RelatoFichaSoOndeCita['sem_ficha'] = []
+  const cenas = l.cenas
+  const saida = [...planos]
+  if (l.status === 'ok' && cenas && cenas.length === planos.length && planos.length === textos.length) {
+    const trechos = planos.map((plano) => trechosDaFichaDoPlano(plano).map((t) => ({ t, donos: donosDoTrecho(t, elenco) })))
+    for (const { indice, nome, papel } of l.elenco) {
+      const p = elenco[indice - 1]
+      if (!p || p.nome !== nome || (p.tipo ?? 'humano') !== 'humano' || !temNomeProprio(p)
+        || ehCrianca2612({ nome, canonica: p.canonica || papel }) || ehCrianca2612({ nome, canonica: papel })) continue
+      if (!cenas.some((x, i) => x.nomes.includes(nome) && trechos[i].some((t) => t.donos.includes(p)))) continue
+      const chaves = chavesDoPersonagem(p)
+      const semAcentos = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '')
+      const sinais = [...chaves, ...formasDoNucleo0312(p), ...formasDoNucleo0312({ nome, nucleo: papel })].map(semAcentos)
+      cenas.forEach((x, i) => {
+        const meus = trechos[i].filter((t) => t.donos.includes(p))
+        if (x.nomes.includes(nome) || !meus.length || meus.some(({ donos }) => donos.length !== 1)) return
+        const acao = acaoDoPlano0312(planos[i]), visual = norm(acao + ' ' + (textos[i].marcador ?? ''))
+        if (!acao || !chaves.some((c) => palavra(c).test(norm(textos[i].fala))) || sinais.some((c) => palavra(c).test(semAcentos(visual)))
+          || [PRIMEIRA_RE, SEGUNDA_RE, TERCEIRA_RE].some((re) => citaPorPronome(visual.replace(/['’]/gu, ' '), re))
+          || /\b(?:they|them|their|theirs|themselves)\b/iu.test(visual)) return
+        for (const { t } of meus) saida[i] = saida[i].replace(t, ' ')
+        saida[i] = saida[i].replace(/\s{2,}/gu, ' ').trim()
+        cortes.push({ plano: i + 1, nomes: [nome], motivo: 'leitor' })
+      })
+    }
+  }
+  const sem_ficha = [...(anterior?.sem_ficha ?? []), ...cortes]
+  const aplica = l.modo === 'vale' && cortes.length > 0
+  const relato: RelatoFichaSoOndeCita | null = aplica ? {
+    versao: FICHA_SO_ONDE_CITA_VERSAO, ser_personificado: [], nao_humanos: [], sem_protagonista: false, trechos_sem_folha: [], cegos: [],
+    ...anterior, mudou: true, sem_ficha,
+  } : anterior
+  return { planos: aplica ? saida : planos, relato, sem_ficha, vetos: aplica ? cortes : [] }
 }
 
 /** O elenco depois do passe: a comida personificada (o Kevin banana) passa a ter a ficha da coisa e o tipo criatura — a folha dela sai banana, e a
