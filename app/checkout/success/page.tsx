@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
 import { CHECKOUT_SUCCESS_FIRST_FILM_VERSION } from '@/lib/growth/checkoutSuccessFirstFilm'
 import { observeCheckoutPurchase } from '@/lib/growth/observeCheckoutPurchase'
+import { confirmaPelaConta } from '@/lib/growth/confirmaPelaConta2912'
 import { VERIFIED_CHECKOUT_VERSION } from '@/lib/growth/verifiedCheckoutPurchase'
 import type { CheckoutPixelTargets } from '@/lib/growth/checkoutPurchasePixels'
 import {
@@ -148,6 +149,17 @@ export default function CheckoutSuccessPage() {
       },
     })
   }, [actor])
+
+  // Dodo e PayPal nunca mandam o número da Stripe: a própria conta confirma.
+  useEffect(() => actor ? confirmaPelaConta({
+    q: new URLSearchParams(window.location.search),
+    actor,
+    fetch: window.fetch.bind(window),
+    onReceipt(data) {
+      setReceipt(data)
+      setCountdown(c => c <= 0 ? 15 : c)
+    },
+  }) : undefined, [actor])
 
   const isAutopilot = flow?.kind === 'autopilot'
   const isSelfServe = flow?.kind === 'self_serve'

@@ -34,7 +34,7 @@ async function verify(url, profile) {
 export async function checkout(page, query, replies, saved = [], offer = {}, options = {}) {
   const tab = abrir({ caminho: '/checkout/' + page, fontes: options.sources, sessao: options.storage ?? new Map(saved), conta: () => 'u1', comoNoNavegador: true })
   const params = new URLSearchParams(query), requests = [], timers = new Map(), launches = [], replaces = []
-  if (page === 'success' && !params.has('session_id')) params.set('session_id', sessionId)
+  if (page === 'success' && !params.has('session_id') && !options.semNumero) params.set('session_id', sessionId)
   let id = 0, time = 0
   const main = () => tab.achar((_, type) => type === 'main')[0]
   const text = () => tab.texto(main())
@@ -65,7 +65,7 @@ export async function checkout(page, query, replies, saved = [], offer = {}, opt
   window.fetch = globalThis.fetch = async url => {
     requests.push(url)
     const data = replies.length > 1 ? replies.shift() : replies[0]
-    if (page === 'success') {
+    if (page === 'success' && url !== '/api/credits') {
       const response = await verify(url, data)
       if (!options.alter) return response
       const result = await response.json()

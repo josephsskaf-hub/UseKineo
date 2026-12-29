@@ -255,6 +255,11 @@ const page = load('app/checkout/success/page.tsx', {
   '@/lib/ads/models': load('lib/ads/models.ts'),
   '@/lib/ads/accessPublic': adsAccessPublic,
   '@/lib/ads/access': load('lib/ads/access.ts', { './accessPublic': adsAccessPublic, '@/lib/internalAccounts': internal, '@/lib/ads/offer': adsOffer }),
+  // Dodo e PayPal voltam sem o número da Stripe: a confirmação pela conta entra real, com os dois imports reais.
+  '@/lib/growth/confirmaPelaConta2912': load('lib/growth/confirmaPelaConta2912.ts', {
+    './checkoutSuccessFlow': load('lib/growth/checkoutSuccessFlow.ts'),
+    './checkoutSuccessEntitlement': load('lib/growth/checkoutSuccessEntitlement.ts'),
+  }),
   '@/lib/growth/verifiedCheckoutPurchase': policy,
   '@/lib/growth/observeCheckoutPurchase': { observeCheckoutPurchase: input => {
     observed.push(input); return () => { cleanupCalled = true }
