@@ -13,7 +13,7 @@ export function guardarParada(p: Parada, destino: string): boolean {
     if (!editavel(p.rascunho)) return false
     const s = window.sessionStorage
     s.removeItem('kineo:studio:go:v1')
-    const valor = JSON.stringify({ ...p, destino, em: Date.now(), pagina: performance.timeOrigin })
+    const valor = JSON.stringify({ ...p, destino, em: Date.now() })
     s.setItem(chave, valor)
     return s.getItem(chave) === valor
   } catch { return false }
@@ -25,8 +25,8 @@ export function consumirParada(dono: string | null): Parada | null {
     if (!raw) return null
     s.removeItem(chave)
     const p = JSON.parse(raw)
-    // O Next troca de tela no mesmo documento. Outra aba pode herdar uma cópia do storage, mas tem outro relógio.
-    return dono && p?.dono === dono && p.pagina === performance.timeOrigin &&
+    // Publicação nova no meio do caminho troca a página inteira: o relógio do documento muda e o pedido continua o mesmo. Valem o dono, o endereço e os 90 segundos.
+    return dono && p?.dono === dono &&
       p.destino === window.location.pathname + window.location.search && !window.location.hash &&
       Number.isFinite(p.em) && p.em <= Date.now() && Date.now() - p.em < 90_000 &&
       typeof p.aviso === 'string' && (motivosDeEdicao.has(p.motivo) || ['fala_curta_cliente','semInteiro','semGuarda','narracaoPronta','script_already_fits'].includes(p.motivo)) &&

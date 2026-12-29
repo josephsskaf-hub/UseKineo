@@ -9174,6 +9174,11 @@ export default function GenerateClient({
     const motivo = paradaDireta ?? (dialogueEditHint ? 'fala_curta_cliente'
       : error && sinalDaFalha && motivosDeEdicao.has(sinalDaFalha.reason) ? sinalDaFalha.reason : null)
     if (!motivo) return
+    // a recusa que já tem saída de um toque, ou o conserto automático do primeiro filme, continua nesta tela
+    if (recusaBotoes && !paradaDireta && !dialogueEditHint) return
+    // falha nossa ou da rede depois do plano: volta ao plano, com a edição da pessoa; sem plano, fica aqui, porque trocar de página pede rede
+    const tecnica = !paradaDireta && !dialogueEditHint && (['analyze_threw', 'analyze_timeout_50s'].includes(motivo) || (motivo === 'analyze_not_ok' && (sinalDaFalha?.httpStatus ?? 0) >= 500))
+    if (tecnica && ideiaDoPlanoRef.current && structuredScriptRef.current) { confirmouNaRevisaoRef.current = 0; setPhase('script_preview'); return }
     const original = pedidoOriginal.current || ideiaDoPlanoRef.current || ideiaDoRoteiroRef.current?.ideia || prompt
     const rascunho = rascunhoDoPedido(initialUserId, original, true) ?? pedidoParaEditar(original)
     const aviso = avisoDaParada(dialogueEditHint || error || '', capacityLocale)
@@ -9181,7 +9186,7 @@ export default function GenerateClient({
     studioAutoFirePendingRef.current = false
     activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false
     confirmouNaRevisaoRef.current = 0
-    if (guardarParada({ dono: initialUserId, aviso, motivo, idioma: capacityLocale, assinante: isStarter || isCreator || isStudio, rascunho }, destino)) {
+    if (!tecnica && guardarParada({ dono: initialUserId, aviso, motivo, idioma: capacityLocale, assinante: isStarter || isCreator || isStudio, rascunho }, destino)) {
       irParaACaixa(destino)
       return
     }
@@ -15219,7 +15224,7 @@ export default function GenerateClient({
     pagante: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
     temFilmeGratis: trialActive === true || freeFilmFrom !== null,
     semCredito: showScriptPreview && outOfCredits(),
-    mexendo: filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null || narracaoDoPlano !== null,
+    mexendo: filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null || narracaoDoPlano !== null || !!error, // com um aviso na tela, quem decide é a pessoa
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
@@ -15857,8 +15862,8 @@ export default function GenerateClient({
   // painel classico volta (mensagens/retry moram la).
   if (
     searchParams?.get('studio') === '1' &&
-    !(phase === 'idle' && editorParent) &&
-    autoanalyzeSaldo === null &&
+    !(phase === 'idle' && editorParent && autoanalyzeSaldo === null) &&
+    (autoanalyzeSaldo === null || (editorNovo && autoanalyzeSaldo === 'checando_saldo')) && // enquanto o saldo não chega, a espera nova; se a leitura falhar, o aviso aparece
     (phase === 'idle' || phase === 'analyzing' || phase === 'scripting' ||
       (phase === 'options' && studioAutoFirePendingRef.current)) &&
     !error &&
@@ -17295,9 +17300,9 @@ export default function GenerateClient({
             value={prompt}
             onChange={(e) => {
               setPrompt(e.target.value)
-              if (editorNovo && caixaDoRoteiro) {
+              if (editorNovo) {
                 pedidoOriginal.current = e.target.value
-                if (error) setError(null)
+                if (caixaDoRoteiro && error) setError(null)
               }
               if (dialogueEditHint) setDialogueEditHint('')
               // #362 — a manual edit becomes the new source of truth; drop the
