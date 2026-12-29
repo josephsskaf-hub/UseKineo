@@ -153,7 +153,7 @@ function executar(s, contexto) {
 function casos(src) {
   const analisar = src.indexOf('const sourceLen = source.length')
   const antes = trecho(src,'if (!rawSource) {','// Push #060 / #061')
-  const gerarVazio = trecho(src,'if (!trimmed) {','// KINEO-PEDIDO-CERTO-2710',src.indexOf('let trimmed = (structuredScriptRef.current ?? prompt).trim()'))
+  const gerarVazio = trecho(src,'if (!trimmed) {','// KINEO-PEDIDO-CERTO-2710',src.indexOf('let trimmed = textoInicial.trim()'))
   const vazio = trecho(src, 'const sourceLen = source.length', 'const analyzeBody', analisar)
   const falhou = trecho(src,'if (!res.ok) {','// Push #047',src.indexOf('invalid_analysis_response',analisar))
   const excecao = trecho(src,"setError(opts?.fromTopic ? 'Could not analyze topic.",'\n    }\n  }',analisar)
