@@ -1,0 +1,23 @@
+execucao 52414259184 · tipos success · montagem success
+
+## RESUMO
+total 20 · verdes 15 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-estreia-download-1911.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
