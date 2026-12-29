@@ -95,6 +95,6 @@ for(const flag of ['quality_review','safety_review']){
   assert.equal(next({phase:'processing',safety_review:true},5000),5000)
 }
 const editor=read('app/(dashboard)/generate/GenerateClient.tsx')
-assert.ok(editor.includes('scheduleNextComposePoll(reviewDelay(data, intervaloDePoll('))
+assert.match(editor, /const normal2912 = intervaloDePoll\(pollStartedAt, Date.now\(\), POLL_RAPIDO_FILME_MS, POLL_COMPOSING_MS\)\s*scheduleNextComposePoll\(reviewDelay\(data, intervalo2912\(normal2912, data.phase, Date.now\(\) - inicioGet2912\)\)\)/)
 assert.ok(editor.includes('scheduleNextComposePoll(POLL_COMPOSING_MS * Math.min(retry, 2))'))
 console.log('PASS one review re-read per effect, normal failures and settlement backoff')

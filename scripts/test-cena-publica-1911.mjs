@@ -86,7 +86,7 @@ async function prova(over = {}) {
     no(!rota.includes("        else if (rA2.nomes_falhou) voltaAoHoje1911('nome_sem_checagem')") || !rota.includes('const caiNoHoje1911 = (r.nomes_depois ?? []).length > 0 || !!r.nomes_falhou'), 'N3 o envio e o eco voltam ao texto de hoje quando a checagem falha') }
 
   // ── condição 6 · o portão do sujeito ──
-  no(!rota.includes('Boolean(await Promise.race([recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))]))') || !rota.includes('const PORTAO_LEITURA_TETO_MS_1911 = 2_000'), 'G1 a leitura de events do portão solta em 2 s')
+  no(!rota.includes('Boolean(await Promise.race([leituraInicial2912 && textoInicial2912 === body.prompt ? leituraInicial2912 : recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))]))') || !rota.includes('const PORTAO_LEITURA_TETO_MS_1911 = 2_000'), 'G1 a leitura de events do portão solta em 2 s')
   return p
 }
 
@@ -123,7 +123,7 @@ const MUT = [
   ['revisão: 2ª checagem que falha passa', LIB, (s) => s.replace('const n2 = await a.nomes(a.planos()); if (n2 === null) nomesFalhou = true;', 'const n2 = await a.nomes(a.planos());')],
   ['rota: nome sem checagem segue', ROTA, (s) => s.replace("        else if (rA2.nomes_falhou) voltaAoHoje1911('nome_sem_checagem') //", '        //')],
   ['eco: nome sem checagem segue', ROTA, (s) => s.replace('const caiNoHoje1911 = (r.nomes_depois ?? []).length > 0 || !!r.nomes_falhou', 'const caiNoHoje1911 = (r.nomes_depois ?? []).length > 0')],
-  ['portão: leitura sem prazo', ROTA, (s) => s.replace('Boolean(await Promise.race([recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))]))', 'Boolean(await recuperarIdeiaDoEscritor(user.id, body.prompt))')],
+  ['portão: leitura sem prazo', ROTA, (s) => s.replace('Boolean(await Promise.race([leituraInicial2912 && textoInicial2912 === body.prompt ? leituraInicial2912 : recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))]))', 'Boolean(await recuperarIdeiaDoEscritor(user.id, body.prompt))')],
 ]
 // um mutante sem prazo pendura a prova para sempre: o teto de 5 s conta como vermelho (e mantém o processo vivo)
 const comTeto = (pr) => { let tm; return Promise.race([pr, new Promise((ok) => { tm = setTimeout(() => ok(['pendurou: a espera não solta']), 5_000) })]).finally(() => clearTimeout(tm)) }

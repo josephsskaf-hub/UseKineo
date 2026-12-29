@@ -112,7 +112,7 @@ const pendingExpression = source.match(/const pendingFilm = ([\s\S]*?)\n  const 
 const waiting = new Function('mode','phase','avatarImageUrl','capacityLocale','brollPlanLoading','filmSubmissionNotice','return '+pendingExpression)
 const stage = source.match(/className="gv-card render-workspace-primary[\s\S]*?<PremiereStage([\s\S]*?)<\/PremiereStage>/)[1]
 const notify = new Function('pendingFilm','initialUserId','generationAttemptRef','return '+stage.match(/notify=\{([^}]+)\}/)[1])
-assert.match(stage, /now=\{pendingFilm \?\? premiereNow\}/)
+assert.match(stage, /now=\{escutandoNoPronto \? null : pendingFilm \?\? premiereNow\}/)
 assert.match(stage, /: pendingFilm \? pendingFilm.note/)
 const blocked = { reason:'film_engine_unavailable',freeAttemptUnavailable:true,charged:false,retryable:false,error:'original' }
 for (const ui of ['en','pt','es','fr','de','it']) {

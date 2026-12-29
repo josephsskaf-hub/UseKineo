@@ -45,6 +45,7 @@ for (const [look,idea] of [['anime',flat[0]],['animated3d','Photorealistic film 
     assert.equal(entry.text,idea)
     const url = new URL(pedidoDoStudioSimples({motor:'seedance',texto:entry.text,duracao:entry.duration,formato:'9:16',lingua:'en',palavraPorPalavra:false,campanha:'studio_simple',look:entry.look,publicFilm:true}), 'https://example.invalid')
     const body=payload.runInNewContext({
+      CONTINUACAO_CEDO_2912:load('lib/growth/continuacaoRelease2412.ts').CONTINUACAO_CEDO_2912,hasPaid:false,dispatchedPromptRef:{current:entry.text},
       trimmed:entry.text,filmLook:url.searchParams.get('look'),publicLookEntry:url.searchParams.get('look_source')==='create_film',
       duration,language:'en',aiEngine:'seedance',voiceForFilm:()=>'narrator',hd1080NoFilme:()=>false,voiceModeFields:()=>({}),myVoiceUrl:null,
       useClonedVoice:false,searchParams:null,resumedStyle:()=>undefined,cinematicGenerationId:'offline',aspectRequested:'9:16',scriptMode:'ai',

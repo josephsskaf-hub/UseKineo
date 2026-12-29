@@ -183,7 +183,7 @@ function checa(over = {}) {
   const iFin = rota.indexOf('async function finalizarDespacho(ctx: DispatchContext, res: Response): Promise<void> {')
   const corpoFin = rota.slice(iFin, rota.indexOf('\n}\n', iFin))
   if (corpoFin.includes('alertarFundadorFalSemSaldo')) e.push('alarme horário entrou dentro de finalizarDespacho (quebra a fatia real do guardião de 28/09)')
-  if (!/await finalizarDespacho\(ctx, res\)\n\s*if \(ctx\.balanceExhausted\) await alertarFundadorFalSemSaldo\(\{ engine: ctx\.engine \}\)/.test(rota)) e.push('alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted')
+  if (!/if \(!velocidade2912\.rota \|\| !res\.ok \|\| ctx\.balanceExhausted \|\|\s*!depoisDaResposta\('registro-despacho', \(\) => finalizarDespacho\(ctx, res\)\)\) \{\s*await finalizarDespacho\(ctx, res\)\s*\}\s*if \(ctx\.balanceExhausted\) await alertarFundadorFalSemSaldo\(\{ engine: ctx\.engine \}\)/.test(rota)) e.push('alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted')
   if (/to:\s*\['[^']*@/.test(rota) || rota.includes('api.resend.com')) e.push('e-mail cravado na rota')
 
   // (E2) o lado servidor do alarme

@@ -256,8 +256,12 @@ t('B11 ao trocar de camera, oferece a mais cara que cabe (Kling 2.5, nao Seedanc
   melhor.tipo === 'outra_camera' && melhor.alvo.motor === 'kling')
 
 // ───────────────────── BLOCO C — PISTA DO CODEX INTACTA ───────────────────
-t('C1 a rota nao importa nada de checkout/pricing/growth',
-  !/from '@\/lib\/(checkoutPricing|marketingPrice|growth)/.test(rota))
+// Os dois módulos de apresentação não trazem preços ou checkout. Não liberar o diretório.
+const semComercio = (src) => !/from\s+['"]@\/lib\/(?:checkoutPricing|marketingPrice|growth)/.test(src
+  .replace("import { continuacaoCedoAtiva } from '@/lib/growth/continuacaoRelease2412'", '')
+  .replace("import { OUVE_A_HISTORIA_2912 } from '@/lib/growth/fotosDaEspera2712'", ''))
+t('C1 nenhuma regra comercial na rota', semComercio(rota) &&
+  ['checkoutPricing', 'marketingPrice', 'growth/upsell'].every(m => !semComercio(rota + "\nimport { x } from '@/lib/" + m + "'")))
 t('C2 nenhum preco em dolar escrito na rota nova',
   !trechoFrase.includes('$9') && !trechoFrase.includes('$19') && !trechoFrase.includes('$39'))
 t('C3 a lib de resgate segue sem I/O e sem preco',

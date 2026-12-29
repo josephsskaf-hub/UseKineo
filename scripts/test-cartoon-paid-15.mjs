@@ -33,6 +33,7 @@ const load = createOfflineLoader({
         const wantsKling = false, wantsVeo = false, wantsSora = false, costQuality = 'cinematic_ai'
         const motorDoFilmeGratis2511 = async () => flags.reserve ? 'reserva' : 'gemini', cinematicAdmin = null
         const releaseBirthClaim = async () => {}, NextResponse = {json: value => value.reason}
+        const tempos2912 = { fim() {} }
         let kling4TrialCandidate = false
         ${source.slice(start, end)}
         return porta0212 || viaMultiBloco0612.modoDespacho

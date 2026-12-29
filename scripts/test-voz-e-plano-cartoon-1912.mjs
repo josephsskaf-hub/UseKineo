@@ -82,8 +82,12 @@ const src = source('app/api/generate-video-cinematic/route.ts')
 const start = src.indexOf('    const approvedPace = ')
 const end = src.indexOf('\n    }',src.indexOf('ctxDespacho().shortVoice =',start))+6
 assert.ok(start>0 && end>start)
-const code = ts.transpileModule(src.slice(start,end),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
-const run = new Function('ctx', 'return (async()=>{const {ensaioDaFala2912=false,kling4TrialCandidate,seedanceShortFilm,verbatim,verbatimDoCliente2011,approvedShortPace,palavrasNoRitmo,narrationWordCount,duration,k4GratisMaxSeconds,parsedScript,narrationLanguage,vozCurta,faladoPedido2511,scenes,medirFalaDoKling4Trial,claimQuality,generationId,ritmoFatia16s0612,ctxDespacho}=ctx;'+code+';return kling4Fala})()')
+// A voz começa antes das fotos e termina depois delas. Execute os dois trechos reais.
+const launched = src.indexOf('void vozEmCurso2912.catch(() => null)', start)
+const joined = src.indexOf('const alteradas2912 = new Set<number>()', launched)
+assert.ok(start < launched && launched < joined && joined < end)
+const code = ts.transpileModule(src.slice(start,launched) + src.slice(joined,end),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
+const run = new Function('ctx', 'return (async()=>{const kling4Encaixe={r:null};const {ensaioDaFala2912=false,kling4TrialCandidate,seedanceShortFilm,verbatim,verbatimDoCliente2011,approvedShortPace,palavrasNoRitmo,narrationWordCount,duration,k4GratisMaxSeconds,parsedScript,narrationLanguage,vozCurta,faladoPedido2511,scenes,medirFalaDoKling4Trial,claimQuality,generationId,ritmoFatia16s0612,ctxDespacho}=ctx;'+code+';return kling4Fala})()')
 for (const [seconds,eligible,manual,dialogue] of [[14.8,true,null,false],[15.5,true,null,false],[15.51,true,null,false],[null,true,null,false],[14.8,true,1,false],[14.8,true,null,true],[14.8,false,null,false]]) {
   const log={}, pace={speed:null}, parsedScript={narration:base.text,speed:manual}
   const calls=[]

@@ -77,6 +77,7 @@ const next = async () => { for(let i=0;i<16;i++) await Promise.resolve() }
 const fixture={globalStyle:'day',scenes:[{sceneNumber:1}]}
 const ok=(obj=fixture)=>({status:200,ok:true,json:async()=>obj})
 const ref=current=>({current})
+const { planoDescartado2912 } = createOfflineLoader()('lib/create/planoDescartado2912.ts')
 let tests=0
 function world(duration=15) {
   tests++
@@ -102,6 +103,10 @@ function world(duration=15) {
   const mod = createOfflineLoader({globals:vars})('lib/create/scenePlanning.ts')
   let detach
   const state = {
+    planoDescartado2912,avatarImageUrl:null,analiseNaRevisaoRef:ref(null),leitura2912:{roteiro(){}},abriu2912:0,phase:'idle',
+    storedDelivery: createOfflineLoader()('lib/create/resumeSubmittedFilm2912.ts').storedDelivery,
+    relogio2912:ref(null),geracaoInicioRef:ref(null),espera2912:id=>({id,pediu(){},recebido(){}}),
+    CONTINUACAO_CEDO_2912:createOfflineLoader()('lib/growth/continuacaoRelease2412.ts').CONTINUACAO_CEDO_2912,hasPaid:false,dispatchedPromptRef:ref(null),
     useEffect:fn=>{detach=fn()},currentUserIdRef:ref(null),editorDetachedRef:ref(false),
     // A confirmed dispatch records the draft locally before sending. This transport
     // fixture has no earlier editor draft or part two and never calls a real API.

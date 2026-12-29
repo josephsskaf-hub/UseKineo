@@ -55,6 +55,8 @@ function setup(extra = {}, sf = null) {
     handleAnalyze: (...args) => { log.analyzes.push(args); return Promise.resolve() },
     handleGenerate: () => { log.generates++; return Promise.resolve() },
     newGenerationAttemptId: () => 'new-approved-attempt',
+    velocidade2912: { medida: true }, opts: {}, abriu2912: 100, relogio2912: { current: null },
+    espera2912: id => ({ id, roteiro() {} }),
     promptRef: { current: { focus: () => { log.focus++ } } },
   }
   if (sf) for (const call of nodes(sf, (n) => ts.isCallExpression(n) && ts.isIdentifier(n.expression) && /^set[A-Z]/.test(n.expression.text))) {

@@ -70,6 +70,7 @@ function roundTrip(overrides = {}) {
   const payload = code.slice(payloadStart, code.indexOf('          vertical: analysis?.niche', payloadStart))
   assert(payload.includes('script_mode: scriptMode'), 'real POST payload')
   const result = vm.runInNewContext(payload + '}; cinematicPayload', {
+    CONTINUACAO_CEDO_2912: load('lib/growth/continuacaoRelease2412.ts').CONTINUACAO_CEDO_2912, hasPaid: true,
     telaFinal2812: false, originalComTela2812: load('lib/telaDoFim2812.ts').originalComTela2812,
     ideiaDoPlanoRef: { current: null }, ideiaDoRoteiroRef: { current: null },
     filmLook: view.film?.look, publicLookEntry: view.film?.look_source === 'create_film', trimmed: view.prompt,

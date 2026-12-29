@@ -290,10 +290,12 @@ export function elencoFiel2612<F extends Ficha>(elenco: readonly F[], a: { pedid
   if ((a.modo ?? FICHA_FIEL_2612) !== 'public') return { elenco: [...elenco], mudou: [] }
   const nomes = elenco.map((f) => f.nome), doPedido = retratosEscritos2612(a.pedido, nomes), doRoteiro = retratosEscritos2612(a.roteiro, nomes), de = (l: readonly Retrato2612[], n: string) => l.find((x) => x.nome === n) ?? null
   const novo = elenco.map((f0) => {
-    // Um aposto de outro sujeito não volta pela leitura livre do roteiro.
-    if (f0[SEM_RETRATO_2912]) return f0
+    // A ficha neutra aceita o retrato do pedido. A leitura livre do roteiro
+    // poderia atribuir a ela o aposto de outro sujeito.
+    const p = de(doPedido, f0.nome)
+    const s = f0[SEM_RETRATO_2912] ? null : de(doRoteiro, f0.nome)
     const literal = f0[APOSTO_DO_AUTOR_2912]
-    const p = de(doPedido, f0.nome), s = de(doRoteiro, f0.nome), f = (p || s) && a.estilo && f0.tipo === 'humano' ? travarEstiloDaFicha(f0 as unknown as FichaDePersonagem, a.estilo, a.pedido + '\n' + a.roteiro) as unknown as F : f0
+    const f = (p || s) && a.estilo && f0.tipo === 'humano' ? travarEstiloDaFicha(f0 as unknown as FichaDePersonagem, a.estilo, a.pedido + '\n' + a.roteiro) as unknown as F : f0
     if (literal) {
       // Só completar com o que o próprio pedido diz fora do aposto.
       const idade = IDADE.test(literal) ? null : p?.idade ?? null
