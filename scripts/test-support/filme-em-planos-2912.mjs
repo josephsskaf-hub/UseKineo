@@ -20,9 +20,11 @@ const partesDaCena = (load, h, c, i) => load('lib/cinematic/planoPorParte2412.ts
 /** A leitura do filme e a decisão de cada plano, como a rota as faz. `ler(plano curto)` = { camera, nomes }; null = a leitura não veio. Devolve o filme com as cenas decididas e o que cada plano curto perde. */
 export function decidirQuemAparece(load, h, c, ler, modo = 'vale') {
   const N = load('lib/cinematic/quemNoPlanoCurto2912.ts'), F = load('lib/cinematic/fichaSoOndeCita3011.ts')
-  const curtos = N.curtosDoFilme2912(c.falas.map((fala, i) => ({ fala, plano: c.planos[i] })), (i) => partesDaCena(load, h, c, i), (k) => c.segs[k].pexelsQuery)
+  // como na rota: o plano curto chega já com o texto da câmera, em que "No people…" vem antes do fecho; a imagem escrita vai ao lado (`semImagem` = o caso em que ela não chega)
+  const K = load('lib/cinematic/cenaKling4.ts'), pronto = (x, i) => ({ ...x, inteiro: K.promptDaCenaKling4(x.prompt, c.style, i, false, { gemini: true }), ...(h.semImagem ? { imagem: null } : {}) }), imagem = (i) => (h.semImagem ? null : c.visuais[i])
+  const curtos = N.curtosDoFilme2912(c.falas.map((fala, i) => ({ fala, plano: c.planos[i], imagem: imagem(i) })), (i) => partesDaCena(load, h, c, i)?.map((x) => pronto(x, i)) ?? null, (k) => c.segs[k].pexelsQuery)
   const l = { modo, status: ler ? 'ok' : 'prazo', total: curtos.length, ms: 1, usd: null, elenco: c.elenco.flatMap((p, i) => (p.tipo === 'humano' ? [{ indice: i + 1, nome: p.nome, papel: p.nucleo }] : [])), cenas: ler ? curtos.map((x, k) => ({ cena: k + 1, ...ler(x, k) })) : null }
-  const lida = N.leituraDasCenas2912(l, curtos), r = F.vetoDaFicha2812(lida, c.planos, c.textos, c.elenco, c.relato), fora = F.foraDosCurtos2912(l, curtos, c.elenco)
+  const lida = N.leituraDasCenas2912(l, curtos), r = F.vetoDaFicha2812(lida, c.planos, c.textos.map((t, i) => ({ ...t, imagem: imagem(i) })), c.elenco, c.relato), fora = F.foraDosCurtos2912(l, curtos, c.elenco)
   const vetos = new Map(), perdeu = new Map(), noCurto = new Map()
   for (const { plano, nomes } of r.vetos) { vetos.set(plano - 1, [...(vetos.get(plano - 1) ?? []), ...nomes]); perdeu.set(plano - 1, [...(perdeu.get(plano - 1) ?? []), ...nomes.map((nome) => ({ nome, fichas: N.fichasSoDele2912(c.planos[plano - 1], nome, c.elenco) }))]) }
   if (modo === 'vale') curtos.forEach((x, k) => { if (x.parte !== null) noCurto.set(N.chaveDoCurto2912(x.cena, x), { fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, volta: (perdeu.get(x.cena) ?? []).flatMap((y) => (fora[k]?.fora.includes(y.nome) ? [] : y.fichas)) }) })

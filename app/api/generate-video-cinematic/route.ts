@@ -8861,8 +8861,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const vaiEmBlocos2612 = vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate })
     // QUEM-NO-PLANO-CURTO-2912 — lida plano curto a plano curto: a cena que junta duas partes do roteiro vira dois planos, e cada um mostra outra gente. Fora: o filme falado, em que quem fala sempre leva a imagem
     const modo2812 = modoQuemAparece2812(casa2612, !!contaDaCasaNoEnsaio2412, (body as { quem_aparece_2812?: unknown }).quem_aparece_2812)
+    const imagemDaCena2912 = (i: number) => directed1412[i] || scenes[i]?.stockSearchQuery || scenes[i]?.description || null // a imagem como foi escrita: as frases que a casa põe em volta ("The main person, if one is shown…", "No people…") não dizem quem está no plano
     const curtos2912 = (() => {
-      const cenas2912 = scenes.map((s, i) => ({ fala: s.voiceover ?? '', plano: classicScenePrompts[i] }))
+      const cenas2912 = scenes.map((s, i) => ({ fala: s.voiceover ?? '', plano: classicScenePrompts[i], imagem: imagemDaCena2912(i) }))
       try { return curtosDoFilme2912(cenas2912, vaiEmBlocos2612 && !falantes2412 ? calcularPartes2412() : () => null, (k) => parsedScript.segments[k]?.pexelsQuery) } catch { return curtosDoFilme2912(cenas2912, () => null) }
     })()
     const lendo2812 = !falantes2412 && !qualidadeHerdada && (kling4TrialCandidate || duration === 15 || vaiEmBlocos2612) ? lerQuemAparece2812({
@@ -8922,7 +8923,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (lendo2812) {
       const antes2912 = { planos: [...classicScenePrompts], elenco: [...elencoDoAjuste], relato: relato3011.cenas }
       const decidir2812 = (l: Leitura2812, anota = true) => {
-        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null), antes2912.elenco, antes2912.relato), fora = foraDosCurtos2912(l, curtos2912, antes2912.elenco)
+        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i) })), antes2912.elenco, antes2912.relato), fora = foraDosCurtos2912(l, curtos2912, antes2912.elenco)
         if (anota) void writeServerEvent({ name: 'quem_aparece_2812', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: eventoQuemAparece2812(lida, r.sem_ficha, { curtos: curtos2912, fora }) }).catch(() => false)
         return { lida, r, fora }
       }

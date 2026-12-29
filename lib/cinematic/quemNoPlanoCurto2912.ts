@@ -10,7 +10,7 @@ import { donosDoTrecho, type PersonagemDaFicha } from '@/lib/cinematic/fichaSoOn
 import type { Leitura2812 } from '@/lib/cinematic/quemAparece2812'
 
 /** Um plano curto do filme: de que cena é, qual parte dela mostra (null = a cena inteira), a frase e a imagem. */
-export interface PlanoCurto2912 { cena: number; parte: number | null; olhar?: number; fala: string; plano: string; marcador?: string | null }
+export interface PlanoCurto2912 { cena: number; parte: number | null; olhar?: number; fala: string; plano: string; marcador?: string | null; /** a imagem do plano como foi escrita, sem o que a casa põe em volta */ imagem?: string | null }
 /** Quem do elenco não está no plano, e se há gente nele ("a female investigator"): a boca fechada e a roupa da época continuam valendo para ela. */
 export interface ForaDoPlano2912 { fora: readonly string[]; gente: boolean }
 export interface ForaDoCurto2912 extends ForaDoPlano2912 { quem: Array<{ nome: string; indice: number; por: 'leitor' | 'regra'; /** o plano herdou a ficha dele: é o que sai de fato */ comFicha: boolean }> }
@@ -18,12 +18,12 @@ export interface ForaDoCurto2912 extends ForaDoPlano2912 { quem: Array<{ nome: s
 export interface NoPlanoCurto2912 extends ForaDoPlano2912 { volta: readonly string[] }
 export const chaveDoCurto2912 = (cena: number, p: { parte: number | null; olhar?: number }): string => `${cena}:${p.parte ?? 'cena'}:${p.olhar ?? 0}`
 
-type Parte = { prompt: string; voiceover: string; parte: number; olhar?: number; inteiro?: string | null }
+type Parte = { prompt: string; voiceover: string; parte: number; olhar?: number; inteiro?: string | null; imagem?: string | null }
 /** Os planos curtos do filme, na ordem em que passam. */
-export function curtosDoFilme2912(cenas: ReadonlyArray<{ fala: string; plano: string }>, partes: (cena: number) => readonly Parte[] | null, marcador?: (parte: number) => string | null | undefined): PlanoCurto2912[] {
+export function curtosDoFilme2912(cenas: ReadonlyArray<{ fala: string; plano: string; imagem?: string | null }>, partes: (cena: number) => readonly Parte[] | null, marcador?: (parte: number) => string | null | undefined): PlanoCurto2912[] {
   return cenas.flatMap((c, i): PlanoCurto2912[] => {
     const ps = partes(i)
-    return ps && ps.length > 1 ? ps.map((p) => ({ cena: i, parte: p.parte, ...(p.olhar ? { olhar: p.olhar } : {}), fala: p.voiceover, plano: p.inteiro || p.prompt, marcador: marcador?.(p.parte) ?? null })) : [{ cena: i, parte: null, fala: c.fala, plano: c.plano }]
+    return ps && ps.length > 1 ? ps.map((p) => ({ cena: i, parte: p.parte, ...(p.olhar ? { olhar: p.olhar } : {}), fala: p.voiceover, plano: p.inteiro || p.prompt, marcador: marcador?.(p.parte) ?? null, imagem: p.imagem ?? null })) : [{ cena: i, parte: null, fala: c.fala, plano: c.plano, imagem: c.imagem ?? null }]
   })
 }
 /** A leitura por cena: a do primeiro plano dela, porque a foto e o texto da cena mostram a primeira parte. */

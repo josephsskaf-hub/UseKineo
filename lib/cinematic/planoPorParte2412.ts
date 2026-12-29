@@ -20,7 +20,7 @@ export function planoPorParteLigado2412(casaExata: boolean, modo: ModoPlanoPorPa
 
 export type ParteDoRoteiro2412 = { voiceover: string; pexelsQuery: string }
 /** PARTE-DO-AUTOR-2612 — `parte` = qual parte do roteiro; `olhar` = 1, 2… quando é mais um plano da mesma parte; `daCena` = o plano é o da cena, sem tirar nem pôr. */
-export type PlanoDaParte2412 = { prompt: string; voiceover: string; parte: number; olhar?: number; daCena?: true }
+export type PlanoDaParte2412 = { prompt: string; voiceover: string; parte: number; olhar?: number; daCena?: true; /** a imagem deste plano, sem nada do que a casa põe em volta (QUEM-NO-PLANO-CURTO-2912) */ imagem?: string }
 
 const limpa = (s: unknown) => String(s ?? '').replace(/\s+/gu, ' ').trim()
 const contaPalavras = (s: string) => limpa(s).split(' ').filter(Boolean).length
@@ -127,9 +127,10 @@ export function planosDasPartes2412(e: {
     const primeira = e.grupo.length < 2 ? daCena : escrita(k) ? limpo(marca) : /[?？]\s*["”’']?$/u.test(dita) ? daPergunta : mostra(dita)
     return pedacos[g].map((voiceover, olhar): PlanoDaParte2412 => {
       const ultimo = ++n === total
-      if (!olhar) return e.grupo.length < 2 ? { prompt: pronto, voiceover, parte: k, daCena: true } : { prompt: monta(primeira, ultimo), voiceover, parte: k }
+      if (!olhar) return e.grupo.length < 2 ? { prompt: pronto, voiceover, parte: k, daCena: true, imagem: daCena } : { prompt: monta(primeira, ultimo), voiceover, parte: k, imagem: primeira }
       const acao = escrita(k) ? null : oQueMostrar2612(voiceover, fechaFrase(pedacos[g][olhar - 1]))
-      return { prompt: monta(acao ? mostra(acao) : escrita(k) ? `${OUTRO_OLHAR_2612} ${primeira}` : `${DEPOIS_2612} ${marca ? limpo(marca) : daCena}`, ultimo), voiceover, parte: k, olhar }
+      const imagem = acao ? mostra(acao) : escrita(k) ? `${OUTRO_OLHAR_2612} ${primeira}` : `${DEPOIS_2612} ${marca ? limpo(marca) : daCena}`
+      return { prompt: monta(imagem, ultimo), voiceover, parte: k, olhar, imagem }
     })
   })
   return planos.some((p) => !p.prompt.trim()) || new Set(planos.map((p) => p.prompt)).size < 2 ? null : planos
