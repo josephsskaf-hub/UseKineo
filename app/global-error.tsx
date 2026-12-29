@@ -1,6 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import { observarTelasAntigas } from '@/lib/alarmeTelasAntigas2912'
+import { contarQuebra2912 } from '@/lib/quebra2912'
 
 // sprint-ui #2 (2026-08-29) — irmao do app/error.tsx para falhas do layout
 // raiz. So aparece quando o proprio layout quebra; precisa renderizar html/
@@ -14,6 +15,7 @@ export default function GlobalError({
   reset: () => void
 }) {
   useEffect(observarTelasAntigas, [])
+  useEffect(() => { contarQuebra2912('geral', error) }, [error])
   return (
     <html lang="en">
       <body

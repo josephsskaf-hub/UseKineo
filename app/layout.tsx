@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
+import { TRADUTOR_2912, TRADUTOR_2912_LIGADO } from '@/lib/tradutor2912'
 import { Noto_Sans_Devanagari } from 'next/font/google'
 import StructuredData from '@/components/StructuredData'
 import { fonteCinema } from '@/components/siteNovo/fonteCinema' // KINEO-TOPO-CINEMA-0812 — a letra do título do topo da home (fica no layout: next/font só roda no build do Next)
@@ -219,6 +220,8 @@ export default function RootLayout({
         {/* KINEO-HOME-RAPIDA-2512 — sem pedir a letra adiantada: no Chrome, o pedido adiantado segura a tela VAZIA até a letra chegar (0,7 s num celular
             comum, medido 4 vezes com 7 aberturas). Sem ele a página aparece logo, na letra reserva, e troca quando a Manrope chega; nada pula de lugar. */}
         <script id="kineo-appearance-boot" dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT }} />
+        {/* TRADUTOR-2912 — antes do React: a página traduzida pelo navegador não pode virar a tela de erro */}
+        {TRADUTOR_2912_LIGADO && <script id="kineo-tradutor" dangerouslySetInnerHTML={{ __html: TRADUTOR_2912 }} />}
         {/* KINEO-SITE-NOVO-SEM-AZUL-GLOBAL-0812 — só com o site novo para todos; 'off'/'internal' = 0 bytes */}
         {(SITE_NOVO_SALVIA_0712 || SITE_NOVO_SPLIT_MODE === 'all') && <style id="kineo-sem-azul" dangerouslySetInnerHTML={{ __html: SEM_AZUL_GLOBAL_CSS }} />}
         <link
