@@ -173,7 +173,9 @@ async function suite(change) {
   { const p = (resolution_reason, status = 'released') => ({ metadata: { status, authority: 'a'.repeat(64), resolution_reason } }), x = p('dialogue_not_possible_refunded')
     igual([PA.paradasDaFala2412([x, x, x, x]), PA.paradasDaFala2412([x, p('dialogue_not_possible_no_charge'), p('narration_over_short_clip_refunded'), p('dialogue_not_possible_refunded', 'done')]), PA.paradasDaFala2412(null)], [4, 1, 0], 'só a parada que devolveu crédito conta')
     assert.ok(rota.includes('if (falaExigida2412 && paradasDaFala2412(recentClaims) >= PARADAS_LIMITE_2412) {'), 'o limite só vale para quem pede fala') }
-  assert.ok(/const SERVER_ONLY_EVENTS = new Set\(\[\s*'dialogue_not_possible'/.test(muda('app/api/events/route.ts', ler('app/api/events/route.ts'))), 'o navegador não grava este evento')
+  const eventsRoute = muda('app/api/events/route.ts', ler('app/api/events/route.ts'))
+  const reserved = eventsRoute.match(/const SERVER_ONLY_EVENTS = new Set\(\[([^]*?)\]\)/)?.[1]
+  assert.ok(reserved && /^\s*'dialogue_not_possible',/m.test(reserved) && eventsRoute.includes('if (SERVER_ONLY_EVENTS.has(name))'), 'o navegador não grava este evento')
 
   // ── E. a tela ──
   assert.ok(tela.includes("const devolvido = data.refunded === true") && tela.includes('if (generationAttemptRef.current !== cinematicGenerationId) return\n          }\n          const nosso'), 'o saldo volta à tela, e a resposta atrasada não mexe na tentativa nova')

@@ -75,6 +75,7 @@ function mundo(opts = {}) {
     '@/lib/serverEvents': { writeServerEvent: async (e) => { w.events.push(e); return true } },
     '@/lib/falAlert': { alertFalExhausted: async () => 'sent', falErrorText: (e) => String(e?.message ?? ''), looksExhausted: () => false },
     '@/lib/safety/contentModeration': { moderateContent: async (a) => { log.push(`mod:${a.stage}`); w.mods.push(a); return { ok: true } } },
+    '@/lib/safety/accountSuspension': roda(rd('lib/safety/accountSuspension.ts')),
     '@/lib/safety/moderationPolicy': roda(src.policy),
   })
   return w
