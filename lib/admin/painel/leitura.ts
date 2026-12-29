@@ -131,6 +131,16 @@ async function ultimosFilmes(db: SupabaseClient, filmes: Filme[]): Promise<Map<s
   }))
 }
 
+// QUEM-COMPROU-2812 — o nome de quem entrou pelo Google mora no cadastro de acesso; profiles.name quase sempre vem vazio. Só para as poucas pessoas da tela, e uma vez por servidor.
+const nomesLidos = new Map<string, string | null>()
+async function nomesDoCadastro(db: SupabaseClient, ids: readonly string[]): Promise<Map<string, string | null>> {
+  const admin = (db as { auth?: { admin?: { getUserById?: (id: string) => Promise<{ data?: { user?: { user_metadata?: Record<string, unknown> } | null } | null; error?: unknown }> } } }).auth?.admin
+  if (typeof admin?.getUserById === 'function') await emLotes(ids.filter(id => !nomesLidos.has(id)).slice(0, 12), 6, async id => {
+    try { const { data, error } = await admin.getUserById!(id); if (!error && data?.user) nomesLidos.set(id, nomeDaPessoa(data.user.user_metadata?.full_name) ?? nomeDaPessoa(data.user.user_metadata?.name)) } catch { /* sem o nome, a tela mostra o e-mail ou o código */ }
+  })
+  return nomesLidos
+}
+
 export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promise<Dinheiro> {
   const [{ data: perfis }, cortesias, pagos, vendas, { data: recusas }, { data: avisos }, { data: pares }] = await Promise.all([
     readAll<{ id: string; email: string | null; name?: string | null; plan: string | null; plan_expires_at: string | null; stripe_subscription_id?: string | null }>(() => db.from('profiles')
@@ -158,8 +168,8 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
   const soma = (lista: typeof assinantes) => Math.round(lista.reduce((total, p) => total + subscriberMrr(p.plan, pagoPor.get(p.id)).usd, 0) * 100) / 100
   const emDia = assinantes.filter(p => !recusados.has(p.id)), atrasados = assinantes.filter(p => recusados.has(p.id))
   const marcaram = deSaida2512(avisos ?? [], agora, new Map(emDia.map(p => [p.id, p.stripe_subscription_id]))), deSaida = emDia.filter(p => marcaram.has(p.id)) // SAIDA-MARCADA-2512
-  const nomeDe = new Map((perfis ?? []).map(p => [p.id, nomeDaPessoa(p.name)])) // QUEM-COMPROU-2812
-  const saindo = deSaida.map(p => ({ quem: p.id, nome: nomeDe.get(p.id) ?? null, plano: normalizePlan(p.plan), mensal: soma([p]), ...marcaram.get(p.id)! })).sort((a, b) => (a.fim ?? '9').localeCompare(b.fim ?? '9'))
+  const nomeDe = new Map((perfis ?? []).map(p => [p.id, nomeDaPessoa(p.name)])), nomes = await nomesDoCadastro(db, deSaida.map(p => p.id)) // QUEM-COMPROU-2812
+  const saindo = deSaida.map(p => ({ quem: p.id, nome: nomeDe.get(p.id) ?? nomes.get(p.id) ?? null, plano: normalizePlan(p.plan), mensal: soma([p]), ...marcaram.get(p.id)! })).sort((a, b) => (a.fim ?? '9').localeCompare(b.fim ?? '9'))
   return { mensal: soma(emDia), assinantes: emDia.length, recusados: atrasados.length, mensalRecusado: soma(atrasados), saindo, mensalSaindo: soma(deSaida),
     duas: comDuasAssinaturas2612(pares ?? [], new Map((perfis ?? []).map(p => [p.id, p.stripe_subscription_id]))), ...vendasRecentes(agora, vendas) }
 }
@@ -363,9 +373,9 @@ export async function lerPrimeiros(db: SupabaseClient, agora = Date.now(), quant
   ])
   const pagouEm = new Map(novos.map(v => [v.id, v.pagou])), primeiro = new Map<string, Filme>(), antes = filmes.filter(f => f.user_id && Date.parse(f.created_at) < pagouEm.get(f.user_id)!)
   for (const f of filmes) if (f.user_id && Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && !(Date.parse(primeiro.get(f.user_id)?.created_at ?? '') <= Date.parse(f.created_at))) primeiro.set(f.user_id, f)
-  const perfilDe = new Map((perfis ?? []).map(p => [p.id, p])), [doPrimeiro, doAnterior] = await Promise.all([ultimosFilmes(db, [...primeiro.values()]), ultimosFilmes(db, antes)])
+  const perfilDe = new Map((perfis ?? []).map(p => [p.id, p])), [doPrimeiro, doAnterior, nomes] = await Promise.all([ultimosFilmes(db, [...primeiro.values()]), ultimosFilmes(db, antes), nomesDoCadastro(db, ids)])
   return { primeiros: montarPrimeiros(agora, {
-    clientes: novos.flatMap(v => { const p = perfilDe.get(v.id); return p?.email ? [{ ...v, email: p.email, nome: nomeDaPessoa(p.name), pais: p.last_country || p.signup_country, plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null }] : [] }),
+    clientes: novos.flatMap(v => { const p = perfilDe.get(v.id); return p?.email ? [{ ...v, email: p.email, nome: nomeDaPessoa(p.name) ?? nomes.get(v.id) ?? null, pais: p.last_country || p.signup_country, plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null }] : [] }),
     filmes, primeiro: doPrimeiro, anterior: doAnterior, sinais: sinais ?? [],
   }) }
 }

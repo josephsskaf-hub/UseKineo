@@ -231,7 +231,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn tbody tr:hover { background:rgba(255,255,255,.03) }
 .pn-pessoa { text-decoration:none; font-weight:600 }
 .pn-pessoa::after { content:''; position:absolute; inset:0 }
-.pn-compras { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:12px }
+.pn-compras { list-style:none; margin:16px 0 0!important; padding:0; display:grid; gap:12px }
 .pn-compras li { position:relative; border-left:2px solid var(--serie); padding-left:10px; min-width:0; overflow-wrap:anywhere }
 .pn-compras small { display:block; color:var(--soft); font-size:13.5px } .pn-compras time { color:var(--soft); font-size:13.5px } .pn-compras em { font-style:normal; color:#e0a34a }
 .pn-ps { display:flex; gap:5px; align-items:center }
