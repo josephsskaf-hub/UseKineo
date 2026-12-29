@@ -26,6 +26,7 @@ const CASOS = [
   ['o pronome é dele', "Scientists examined Crane's truck while he waited outside.", 'laboratory', 'Scientists in lab coats examine two seed samples.', true],
   ['a ação mostra ele', "The evidence in Crane's truck was enough.", 'courtroom', 'Crane lowers his head while officers stand behind him.', true],
   ['o rosto é dele', "Scientists read the result aloud. Crane's face turned pale.", 'laboratory', 'Scientists in lab coats read a paper aloud.', true],
+  ['a foto é dele na hora', "An officer takes Crane's booking photo.", 'police station', 'Police officers stand by a wall with a height chart.', true],
   ['a bochecha é dele', "A nurse wiped blood from Crane's cheek.", 'hospital', 'A nurse bends over a hospital bed.', true],
   ['uma menção é dele agindo', "The detectives opened Crane's truck. Crane said nothing.", 'garage', 'Detectives search a pickup truck in a garage.', true],
   ['ninguém mais na ação', "The evidence in Crane's truck was small.", 'truck bed', 'Two seedpods lie in the bed of a pickup truck.', true],
