@@ -1,0 +1,26 @@
+execucao 52503401862 · tipos success · montagem success
+
+## RESUMO
+total 51 · verdes 43 · novos 0 · vermelhos nos dois 8 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-protagonista-seedance-0111.mts
+test-fluxo-leva1-3010.mts
+test-k4-assunto-3010.mts
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-h3-palavras-2026-09-15.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-desenho-leo-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
