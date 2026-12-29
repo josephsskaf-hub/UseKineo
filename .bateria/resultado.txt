@@ -1,0 +1,22 @@
+execucao 52569597894 · tipos success · montagem success
+
+## RESUMO
+total 22 · verdes 18 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-kling4-plano-por-secao-1111.mjs
+test-ficha-sem-nome-2511.mjs
+test-k4-personagem-fixo-1811.mjs
+test-desenho-ficha-rota-0312.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
