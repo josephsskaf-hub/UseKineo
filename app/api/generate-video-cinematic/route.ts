@@ -456,7 +456,7 @@ import { aplicarElencoEEpoca, epocaDaHistoria, type RelatoElencoEpoca } from '@/
 import { tomDoRoteiro } from '@/lib/musicDirection' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { moderateTopic } from '@/lib/safety/topicModeration'
-import { conferirPorta2912, lerRecusaDoEscritor2912, recusaPorConteudo2912, type EscritaRecusada2912 } from '@/lib/safety/portaDoFilme2912'
+import { conferirPorta2912, IDEIA_MAXIMA_2912, lerRecusaDoEscritor2912, recusaPorConteudo2912, type EscritaRecusada2912 } from '@/lib/safety/portaDoFilme2912'
 import { CABECALHO_DA_CASA_2912, pedidoDaCasa2912 } from '@/lib/safety/pedidoDaCasa2912'
 import { prepararTela2812, telaLigada2812 } from '@/lib/telaDoFim2812'
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent' // KINEO-FILTRO-NUDEZ-3011
@@ -1897,6 +1897,8 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // KINEO-IDEIA-VIAJA-1311 [CEO 13/11: "de cada 10 filmes grátis novos, quantos nascem com a ideia do cliente"] — até aqui ninguém gravava se a
     // ideia CHEGOU: o fonte_do_pedido 'ideia_solta' do sujeito também sai quando a ideia chegou e é longa (Milo). A origem fica no evento
     // film_idea_status de todo filme (tela / recuperada / ausente), com o sinal de defeito da tela "a ideia é o próprio roteiro".
+    // PORTA-DO-FILME-2912 — a ideia original é contexto e não tinha teto. O que passa daqui não é lido por ninguém: nem pela régua, nem pelo filme.
+    if (typeof body.original_idea === 'string') body.original_idea = body.original_idea.slice(0, IDEIA_MAXIMA_2912)
     const ideiaDaTela1311 = typeof body.original_idea === 'string' && body.original_idea.trim() ? body.original_idea : null // KINEO-IDEIA-VIAJA-1311
     let gravada2812: unknown
     if (aparencia1311 && !(typeof body.original_idea === 'string' && body.original_idea.trim())) { // KINEO-APARENCIA-DO-PEDIDO-1311

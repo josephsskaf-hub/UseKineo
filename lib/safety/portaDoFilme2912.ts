@@ -18,6 +18,8 @@ export const FRASE_DA_PORTA_2912 = 'This idea can’t be filmed on Kineo. Change
 /** O moderador lê até 8.000 letras por vez. Os pedaços se sobrepõem, para uma frase cortada não escapar. */
 export const PEDACO_2912 = 7_600
 const SOBRA_2912 = 300
+/** O dobro do teto do pedido (12.000). Com ele, um pedido no limite de tudo faz no máximo oito leituras. */
+export const IDEIA_MAXIMA_2912 = 24_000
 export function pedacos2912(texto: string): string[] {
   const t = texto.trim(), r: string[] = []
   for (let i = 0; i < t.length; i += PEDACO_2912 - SOBRA_2912) {
