@@ -114,6 +114,12 @@ export async function recordKling4TrialFilm(admin: SupabaseClient, i: Identity &
 export function seloDoFilmeGratis2511(marker: unknown, atual: Record<string, unknown>): Record<string, unknown> | null {
   const base = seloBaseDoFilmeGratis2511(marker, atual)
   const m = marker && typeof marker === 'object' ? (marker as Record<string, unknown>) : null
+  if (base && m?.motor_2912) {
+    // A RPC registra o primeiro motor. O teto global também reservou os dois Omni.
+    const teto = ((m.motor_2912 as { teto?: number }).teto ?? 5772) / 1000
+    Object.assign(base, { cost_usd: teto, teto_reservado_usd: teto, cost_basis: 'reserved_upper_bound',
+      seconds: 15, omni_tentativas: (m.motor_2912 as { reenvio?: string }).reenvio ? 2 : 1 })
+  }
   const f = m?.fala_2511 as { modo?: unknown; motivo?: unknown } | undefined
   if (!base || !f || typeof f !== 'object') return base
   const caiu = m!.motor_do_clipe !== 'gemini_omni_flash' || !!m!.gemini_queda || m!.engine_used !== 'kling4'
@@ -190,14 +196,18 @@ export function seloComMotorReal3011(atual: Record<string, unknown>, i: { modelo
   if (!real) return null
   return { ...atual, motor_real: real, modelo_real: String(i.modelo), kling4_falhou: { motivo: typeof i.motivo === 'string' ? i.motivo : null, request_id: typeof i.klingId === 'string' ? i.klingId : null } }
 }
-export async function gravarMotorRealDaReserva3011(admin: Pick<SupabaseClient, 'from'>, i: { jobId: string; userId: string; modelo: unknown; motivo: unknown; klingId: unknown }): Promise<boolean> {
+export async function gravarMotorRealDaReserva3011(admin: Pick<SupabaseClient, 'from'>, i: { marker?: unknown; jobId: string; userId: string; modelo: unknown; motivo: unknown; klingId: unknown }): Promise<boolean> {
   try {
     if (!UUID.test(i.userId)) return false
     const id = await idDoEventoDoFilmeGratis(i.userId, i.jobId)
     const r = await admin.from('events').select('metadata').eq('id', id).eq('name', 'free_film_engine_used').eq('user_id', i.userId).maybeSingle()
     const atual = (r.data as { metadata?: Record<string, unknown> } | null)?.metadata
     if (r.error || !atual || typeof atual !== 'object') return false
-    const novo = seloComMotorReal3011(atual, i)
+    // A RPC antiga não troca engine_used quando o selo anterior é Omni.
+    // Aplicar teto e motor real juntos para não perder nenhum deles.
+    const disputa = (i.marker as { motor_2912?: unknown } | undefined)?.motor_2912
+    const base = disputa ? seloDoFilmeGratis2511(i.marker, atual) ?? atual : atual
+    const novo = seloComMotorReal3011(base, i)
     if (!novo || JSON.stringify(novo) === JSON.stringify(atual)) return !!novo
     const u = await admin.from('events').update({ metadata: novo }).eq('id', id).eq('name', 'free_film_engine_used').eq('user_id', i.userId)
     return !u.error

@@ -21,6 +21,8 @@ export type Kling4TrialAdvance = {
 export function kling4TrialPollIdsMatch(ids: readonly (string | null)[], claim: CinematicClaim): boolean {
   if (ids.length === claim.falRequestIds.length && ids.every((id, i) => id === claim.falRequestIds[i])) return true
   { const m = claim.response?.kling4_trial as Record<string, unknown> | undefined // KINEO-GEMINI-NA-ESTEIRA-2511: depois da queda, o id antigo do Gemini ainda acha o filme (o navegador recebe o claim novo em `replacement`)
+    const primeiro = (m?.motor_2912 as { primeiro?: string } | undefined)?.primeiro
+    if (primeiro && ids.length === 1 && ids[0] === primeiro && kling4TrialEngineFromClaim(claim.response)) return true
     if (m && m.reserva_de === 'gemini_omni_flash' && typeof m.gemini_request_id === 'string' && m.gemini_request_id.length > 0 && ids.length === 1 && ids[0] === m.gemini_request_id &&
         kling4TrialEngineFromClaim(claim.response) !== null) return true }
   if (kling4TrialEngineFromClaim(claim.response) !== 'seedance15_fallback') return false
