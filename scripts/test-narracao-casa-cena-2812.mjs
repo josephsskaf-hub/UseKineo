@@ -29,9 +29,15 @@ const CASOS = [
   [['a silver ring', 'an old jeweler', 'a drain'], ['She lost the ring at noon.', 'The jeweler shook his head.', 'The silver ring was in the drain all along.'], [[0], [1], [2]]],
   [['a small red racing bicycle', 'an officer', 'a thief'], ['My bicycle was gone.', 'An officer found a clue.', 'The thief fell off the small red racing bicycle.'], [[0], [1], [2]]],
   // plural e singular são a mesma coisa
-  [['two guards', 'a door'], ['The door opened.', 'Nobody came.', 'The guard slept by the door.'], [[], [0], [1]]],
-  // a imagem que achou a fala dela não atravessa o filme para tapar buraco
-  [['a red boat', 'the old pier', 'a gull'], ['The red boat left the old pier.', 'A gull followed it.', 'Nobody came back.'], [[0, 1], [2], []]],
+  [['two guards', 'a door'], ['The door opened.', 'Nobody came.', 'The guard slept by the door.'], [[0], [], [1]]],
+  [['two guards'], ['The door opened.', 'Nobody came.', 'The guard slept.'], [[], [], [0]]],
+  // uma imagem só: fica onde a fala mais trata dela
+  [['a small red bicycle'], ['A bicycle was gone.', 'Nobody saw it.', 'The small red bicycle was in the lake.'], [[], [], [0]]],
+  // uma imagem por frase: a ordem da pessoa, mesmo quando a palavra aparece na frase de outra
+  [['o forno', 'a massa sendo batida', 'o bolo pronto'], ['Aqueça o forno antes de preparar a massa.', 'Misture bem os ingredientes do bolo em uma tigela.', 'Depois de assar, sirva uma fatia com café.'], [[0], [1], [2]]],
+  [['the oven', 'dough in a bowl', 'the finished cake'], ['Heat the oven before you make the dough.', 'Mix the cake batter well.', 'Then serve a slice with coffee.'], [[0], [1], [2]]],
+  // a lista conta a história inteira: toda parte recebe a sua
+  [['a red boat', 'the old pier', 'a gull'], ['The red boat left the old pier.', 'A gull followed it.', 'Nobody came back.'], [[0], [1], [2]]],
   // nenhuma palavra em comum: reparte por igual, na ordem
   [['red kite', 'green hill', 'blue door', 'white dog'], ['He was seven.', 'She was eight.'], [[0, 1], [2, 3]]],
   [['um menino com uma pipa', 'a avó na janela', 'a pipa no telhado'], ['O menino correu com a pipa.', 'Da janela, a avó chamou.', 'A pipa ficou no telhado até a chuva.'], [[0], [1], [2]]],
@@ -51,7 +57,7 @@ function suite(f) {
 }
 suite()
 const muda = (de, para) => { assert.equal(lf.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 70)); return [de, { [ARQ]: lf.replace(de, () => para) }] }
-const MUTANTES = [muda('1 + 0.1 * Math.min(4, comuns - 1)', 'comuns'), muda('(comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0)', '0'), muda("p.replace(/(?:ing|ed|es|s)$/u, '')", 'p'), muda('de[k] = i && mesma >= nova ? k : anterior', 'de[k] = anterior'), muda('melhor[anterior] + 0.3', 'melhor[anterior]'), muda(' - 0.01 * Math.abs(k - meio)', ''), muda('if ((partes[k - 1]?.length ?? 0) > 1) p.push(partes[k - 1].pop()!)', 'if (false) p.push(partes[k - 1].pop()!)')]
+const MUTANTES = [muda('cobre = n >= k', 'cobre = false'), muda('(comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0)', '0'), muda('1 + 0.1 * Math.min(4, comuns - 1)', '1'), muda("p.replace(/(?:ing|ed|es|s)$/u, '')", 'p'), muda(' - 0.01 * Math.abs(j - meio)', ''), muda('cobre ? [j, j - 1]', 'cobre ? [j - 1]'), muda('partes[j].unshift(visuais[i])', 'partes[j].push(visuais[i])')]
 const vivos = []
 for (const [de, f] of MUTANTES) { let caiu = false; try { suite(f) } catch { caiu = true } if (!caiu) vivos.push(de.slice(0, 80)) }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
