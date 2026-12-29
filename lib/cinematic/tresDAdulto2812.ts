@@ -17,17 +17,15 @@ const re = (s: string) => new RegExp('(?<![\\p{L}\\p{N}])(?:' + s + ')(?![\\p{L}
 const FORTE = '(?:hyper|ultra|semi|photo)[- ]?realistic|hiper-?realista|semi-?realista|hyper-?réaliste|hyperrealistisch\\p{L}*|iperrealistic[ao]|mature|gritty|aaa(?:[- ](?:quality|level))?'
 const TRES_D = '3[- ]?d|cgi'
 /** O realismo colado ao 3D: "hyper-realistic 3D", "mature cinematic 3D animation", "animación 3D realista", "realistische 3D-Animation". */
-const FORTE_RE = re('(?:' + FORTE + ')(?:[ ,/-]+(?!(?:but|not|no|for|with|and a|pero|mas|mais|aber)(?![\\p{L}]))[\\p{L}\\p{N}-]+){0,3}[ ,/-]+(?:' + TRES_D + ')|(?:' + TRES_D + ')(?:[ ,/-]+(?!(?:but|for|with|and)(?![\\p{L}]))[\\p{L}-]+){0,2}[ ,/-]+(?:' + FORTE + ')')
+const FORTE_RE = re('(?:' + FORTE + ')(?:[ ,/-]+(?!(?:but|not|no|for|with|and a|pero|mas|mais|aber)(?![\\p{L}]))[\\p{L}\\p{N}-]+){0,3}[ ,/-]+(?:' + TRES_D + ')|(?:' + TRES_D + ')(?:[ -]+(?:animation|animated|animación|animação|animazione|render|cgi))?[ -]+(?:' + FORTE + ')')
 const SIMPLES_RE = re('(?:realistic|realistische[rnms]?)[ ,/-]+(?:cinematic[ ,/-]+|adult[ ,/-]+)?(?:' + TRES_D + ')|(?:' + TRES_D + ')(?:[ ,/-]+(?:animation|animated|render|animación|animação|animazione))?[ ,/-]+(?:realistic|realista|réaliste|realistic[ao])|(?:animación|animação|animation|animazione)[ ,/-]+(?:' + TRES_D + ')[ ,/-]+(?:realista|réaliste|realistica)')
 /** A gente do filme, nunca o jeito dela andar. */
 const GENTE_RE = re('realistic(?:[- ]looking)?(?: (?:adult|human|grown-up))* (?:characters|humans|people|adults|proportions)|adult characters|personajes adultos(?: realistas)?|personagens adultos(?: realistas)?|personnages adultes(?: réalistes)?|erwachsene (?:figuren|charaktere)|personaggi adulti')
 const NAO_E_ESTILO_RE = /^\s+(?:movements?|motions?|animations?|expressions?|voices?|sound|dialogue|physics)(?![\p{L}])/iu
 const INFANTIL_RE = re('kids?|children|child|toddlers?|nursery|lullaby|bedtime|preschool|infantil|crianças?|niñ[oa]s?|enfants?|kinder|bambin[io]|pixar|disney|dreamworks|chibi|kawaii|cute|cartoons?|roblox|minecraft|lego')
-const NEGA_RE = /(?:^|[\s,(])(?:no|not|never|without|non|avoid|avoiding|isn't|don't|sem|sin|não|nao|nada|nunca|pas|sans|ohne|kein\p{L}*|senza|zero)(?:\s+\S+){0,2}\s*$/iu
-/** Negação no meio da própria frase: "3D animation without photorealistic details". */
-const NEGA_DENTRO_RE = /(?<![\p{L}])(?:no|not|never|without|non|avoid(?:ing)?|instead|rather|sem|sin|não|nao|nada|nunca|pas|sans|jamais|ohne|nicht|kein\p{L}*|senza|zero)(?![\p{L}])/iu
+const NEGA_RE = /(?:^|[\s,(])(?:no|not|nothing|none|never|without|non|avoid|avoiding|isn't|don't|sem|sin|não|nao|nada|nunca|pas|sans|ohne|kein\p{L}*|senza|zero)(?:\s+\S+){0,2}\s*$/iu
 const antesDe = (t: string, i: number) => t.slice(Math.max(0, i - 44), i).split(/[.!?;:\n]/).pop() ?? ''
-const diz = (t: string, r: RegExp, serve: (m: RegExpMatchArray) => boolean = () => true): boolean => [...t.matchAll(r)].some((m) => !NEGA_RE.test(antesDe(t, m.index!)) && !NEGA_DENTRO_RE.test(m[0]) && serve(m))
+const diz = (t: string, r: RegExp, serve: (m: RegExpMatchArray) => boolean = () => true): boolean => [...t.matchAll(r)].some((m) => !NEGA_RE.test(antesDe(t, m.index!)) && serve(m))
 
 /** A pessoa pede um 3D de gente grande? Pedido infantil ou de estúdio só com a palavra forte ("hyper-realistic 3D", "mature 3D"). */
 export function pede3dAdulto2812(pedido: unknown): boolean {
