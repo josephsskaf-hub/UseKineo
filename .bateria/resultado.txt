@@ -1,0 +1,25 @@
+execucao 52509377078 · tipos success · montagem success
+
+## RESUMO
+total 27 · verdes 20 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-abrir-35s-gemini-pagante-0612.mjs
+test-voz-lenta-1112.mjs
+test-personagens-falam-tela-2511.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-kling-duracao-2026-09-15.mjs
+test-estilo-filme-ui-2511.mjs
+test-fim-inteiro-1112.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
