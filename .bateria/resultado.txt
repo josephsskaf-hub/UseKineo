@@ -1,0 +1,19 @@
+execucao 52444617133 · tipos success · montagem success
+
+## RESUMO
+total 5 · verdes 3 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-dryrun-classico-2026-09-12.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+test-personagem-ajuste-2710.mjs
