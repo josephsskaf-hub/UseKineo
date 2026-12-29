@@ -33,6 +33,7 @@ import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { recentTrialFilm, submittedFilm } from '@/lib/create/resumeSubmittedFilm2912'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, segundoFilmeNaEsperaHref, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
 import { SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, guardarIdeiaDoFilme, qualIdeia } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
@@ -398,6 +399,9 @@ import { reguaDoServidorNaTela, contadorVoz, fraseDoContador, falaNaReguaDaTela,
 // `Voice:` como fala e infla o número: era metade da razão de ele prever uma
 // recusa que não vinha.
 import { parseUserScript } from '@/lib/scriptParser'
+import { planoDescartado2912 } from '@/lib/create/planoDescartado2912'
+import { velocidade2912 } from '@/lib/velocidade2912'
+import { analiseNaRevisao2912 } from '@/lib/create/analiseNaRevisao2912'
 import { planMatchesScript } from '@/lib/cinematic/shortScenePlan'
 // sprint-retencao #9 — quem cola a ORDEM que deu ao ChatGPT ("Create a 2–4
 // minute, 16:9 widescreen…") pedia coisas que a casa ignorava em silencio.
@@ -1975,6 +1979,7 @@ export default function GenerateClient({
   // #359 Camera B — share the bounded plan between review and dispatch.
   // Invalidating the handle also disarms any late callback from a prior plan.
   const scenePlanningRef = useRef<ScenePlanning | null>(null)
+  const analiseNaRevisaoRef = useRef<ReturnType<typeof analiseNaRevisao2912> | null>(null)
   const planSkippedRef = useRef(false) // KINEO-FILME-15S-SEM-PLANO-2512
   const editorRevisionRef = useRef(0)
   const editorDetachedRef = useRef(false)
@@ -2652,6 +2657,8 @@ export default function GenerateClient({
   const aoAbrirPlanos = useRef<() => void>(() => {})
   const siteNovoActive = useSiteNovoActive()
   const episodeActor = useAccountActor()
+  const liveActor = useRef(episodeActor)
+  liveActor.current = episodeActor
   const sameFilmImpression = useRef<SameFilmImpression | null>(null)
   const selectedInThisEditor = useRef<string | null>(null)
   const originalEpisodeText = useRef<string | null>(null)
@@ -9560,7 +9567,9 @@ export default function GenerateClient({
           body: estrelaRef.current ? JSON.stringify({ ...JSON.parse(analyzeBody), estrela: true }) : analyzeBody,
           signal,
         })
-      const { res, data } = await readEditorJson(async signal => {
+      const antecipada2912 = typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
+        ? analiseNaRevisaoRef.current?.tomar(currentUserIdRef.current, analyzeBody) : null
+      const { res, data } = (antecipada2912 && await antecipada2912) ?? await readEditorJson(async signal => {
         let response: Response
         try {
           response = await analyzeOnce(signal)
@@ -9696,6 +9705,13 @@ export default function GenerateClient({
 
       const review = mode === 'creator' && !opts?.completionApproved
       planSkippedRef.current = automaticFilmSkipsPlan({ review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length })
+      if (!planSkippedRef.current && typeof planoDescartado2912 === 'function') {
+        planSkippedRef.current = !!planoDescartado2912({
+          review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length,
+          script: source, scriptMode: opts?.scriptModeOverride ?? scriptMode, niche,
+          especial: !!(kidsCartoonId || estrelaRef.current || avatarImageUrl || voiceForFilm(alvoAnalise, source) === 'characters'),
+        })
+      }
       if (planSkippedRef.current) {
         scenePlanningRef.current?.cancel()
         scenePlanningRef.current = null
@@ -10029,6 +10045,17 @@ export default function GenerateClient({
     if (porta !== 'pedido' || voltaDoPagamento || !auto || !sp.trim()) return
     const key = sp.trim()
     if (autoAnalyzeKeyRef.current === key) return
+    // A late credit response must not navigate away in the middle of Watch.
+    const returning = document.querySelector?.('dialog[data-return-film][open]')
+    if (returning?.parentNode) {
+      const observer = new MutationObserver(() => {
+        if (returning.isConnected) return
+        observer.disconnect()
+        setAutoWaitTick(t => t + 1)
+      })
+      observer.observe(returning.parentNode, { childList: true })
+      return () => observer.disconnect()
+    }
     // KINEO-PAREDE-NO-CLIQUE-2026-09-27 — medido 14 d: 48 de 48 paredes do trial passaram por analyze_idea_clicked
     // ANTES de abrir (2 chamadas OpenAI e mediana de 20 s de espera para depois ouvir "não"). A guarda de saldo
     // (outOfCredits, a mesma do botão) roda AQUI, antes do roteiro.
@@ -10812,7 +10839,15 @@ export default function GenerateClient({
         let leavingPage = false
         const dispatchOwner = currentUserIdRef.current
         // The engine, the length or the clips changed after the analysis: this film needs the plan after all, so ask for it now and wait as usual.
-        const latePlan = !cinePlan && !scenePlanningRef.current && planSkippedRef.current &&
+        // Refazer a decisão com o roteiro e o motor confirmados. Se passaram a
+        // aceitar o plano, o caminho tardio ainda o pede e espera normalmente.
+        const soEstilo2912 = !cinePlan && !scenePlanningRef.current && planSkippedRef.current &&
+          typeof planoDescartado2912 === 'function' ? planoDescartado2912({
+            review: false, mode, engine: aiEngine, seconds: duration, clips: selectedFootageIds.length,
+            script: trimmed, scriptMode, niche: analysis?.niche ?? '',
+            especial: !!(kidsCartoonId || estrelaRef.current || voiceForFilm(duration, trimmed) === 'characters'),
+          }) : null
+        const latePlan = !cinePlan && !scenePlanningRef.current && planSkippedRef.current && !soEstilo2912 &&
           !automaticFilmSkipsPlan({ review: false, mode, engine: aiEngine, seconds: duration, clips: selectedFootageIds.length })
         if (latePlan) {
           setBrollPlanLoading(true)
@@ -10875,6 +10910,8 @@ export default function GenerateClient({
           ...(aiEngine === 'hollywood' ? { kling4_expect_promo: kling4PromoZeroCredits(kling4DispatchAvailability, duration), kling4_expected_engine: kling4DispatchAvailability?.paidLive ? 'kling4' : 'kling3' } : {}),
           brollScenes: cineBrollScenes,
           globalStyle: cineUsable ? cinePlan!.globalStyle : undefined,
+          ...(typeof soEstilo2912 !== 'undefined' && soEstilo2912
+            ? { brollScenes: soEstilo2912.scenes, globalStyle: soEstilo2912.globalStyle } : {}),
           // KINEO-K4-SUJEITO-0111 — a ideia original só acompanha o roteiro que nasceu dela (par exato); qualquer outro texto vai sem ela.
           ...(ideiaDoRoteiroRef.current && ideiaDoRoteiroRef.current.roteiro === trimmed
             ? { original_idea: ideiaDoRoteiroRef.current.pronta ? ideiaDoRoteiroRef.current.ideia : castingIdea(ideiaDoRoteiroRef.current.ideia, trimmed),
@@ -10931,6 +10968,63 @@ export default function GenerateClient({
           await new Promise((resolve) => setTimeout(resolve, delayMs))
           return true
         }
+        // A lost POST response is not a rejected film. Once the server confirms
+        // ownership, follow this exact job by GET until the regular player or
+        // compose poll can take over. Never submit it again on a flaky read.
+        async function followSubmission(gate?: Record<string, unknown>): Promise<boolean> {
+          if (!dispatchOwner) return false
+          const stale = () => editorDetachedRef.current || currentUserIdRef.current !== dispatchOwner ||
+            (liveActor.current !== undefined && liveActor.current !== dispatchOwner) ||
+            generationAttemptRef.current !== cinematicGenerationId
+          if (stale()) return true
+          let id = cinematicGenerationId
+          let job = await submittedFilm(id)
+          if (stale()) return true
+          if ((!job || job.state === 'failed') && gate) {
+            const recent = await recentTrialFilm(gate)
+            if (stale()) return true
+            if (!recent) return false
+            id = recent
+            // The account list already confirmed the job, even if the next GET drops.
+            job = await submittedFilm(id) ?? { state: 'waiting' }
+          }
+          if (stale()) return true
+          if (!job || job.state === 'failed') return false
+          setGenerationId(id)
+          setError(null)
+          while (!stale()) {
+            if (job?.state === 'done' || job?.state === 'composing') {
+              generationAttemptRef.current = id
+              setRenderId(job.render)
+              if (id !== cinematicGenerationId) {
+                dispatchedPromptRef.current = ''
+                setAnalysis(null)
+              }
+              if (job.state === 'done') {
+                setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+                setPublicVideoId(job.video); setFinalVideoUrl(job.src); setRenderProgress(100)
+              }
+              setPhase(job.state)
+              return true
+            }
+            if (job?.state === 'failed') {
+              if (job.content) mostrarRecusaDoMotor('generating', id)
+              else {
+                setError(typeof job.error === 'string' ? job.error : GENERIC_ERROR)
+                setPhase('failed')
+              }
+              return true
+            }
+            if (Date.now() - cinematicDispatchStartedAt >= GENERATING_CINEMATIC_DEADLINE_MS) {
+              await reconnectOrGiveUp(0)
+              return true
+            }
+            await new Promise(resolve => setTimeout(resolve, 10000))
+            if (stale()) return true
+            job = await submittedFilm(id)
+          }
+          return true
+        }
         if (!leavingPage && primeiroFilmeAtivo && !primeiroFilmeStartedRef.current) {
           primeiroFilmeStartedRef.current = true
           void trackEvent('first_film_started', { version: PRIMEIRO_FILME_VERSION, engine: aiEngine, duration })
@@ -10972,6 +11066,7 @@ export default function GenerateClient({
             if (editorDetachedRef.current) return
             reconnectAttempt += 1
             if (!(await reconnectOrGiveUp(reconnectAttempt <= 4 ? 3000 : 10000))) return
+            if (await followSubmission()) return
             continue
           }
           if ((res.status === 409 || res.status === 503) && data.pending === true) {
@@ -10985,6 +11080,10 @@ export default function GenerateClient({
           break
         }
         if (reconnectAttempt > 0 && res.ok) setError(null)
+        // Preserve the explicit pending and unconfirmed-debit protocols above and below.
+        if (res.status === 402 && data?.resume_same_generation !== true && await followSubmission(data)) return
+        if ((res.ok && !data?.generationId || res.status >= 500 && !data?.queued && !data?.qualityCheckFailed) &&
+            await followSubmission()) return
         if (res.status === 422 && data?.motivo === 'conteudo' && data.generationId === cinematicGenerationId && data.refunded === true) {
           if (generationAttemptRef.current === cinematicGenerationId) mostrarRecusaDoMotor('generating', cinematicGenerationId)
           return
@@ -14620,6 +14719,18 @@ export default function GenerateClient({
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
+  useEffect(() => {
+    const conta = currentUserIdRef.current
+    if (!velocidade2912.analise || !comecaSozinho || !conta || !filmPlanSource.trim() ||
+        filmPlanSource.trim().length > analyzePromptMaxChars(scriptMode) || showDialoguePlan) return
+    const corpo = JSON.stringify({ prompt: filmPlanSource.trim(), duration, language, scriptMode })
+    const tarefa = analiseNaRevisao2912(conta, corpo)
+    analiseNaRevisaoRef.current = tarefa
+    return () => {
+      tarefa.cancelar()
+      if (analiseNaRevisaoRef.current === tarefa) analiseNaRevisaoRef.current = null
+    }
+  }, [comecaSozinho, filmPlanSource, duration, language, scriptMode, showDialoguePlan, initialUserId])
   const vaiPoderComecar = podeComecarSozinho({ ...estadoDoComeco, naRevisao: true }) // enquanto o roteiro é escrito, o alto da tela já não promete o contrário
   const comecarSozinhoRef = useRef<(foraMs: number) => void>(() => {})
   comecarSozinhoRef.current = (foraMs) => {

@@ -28,8 +28,9 @@ export function historiasDasLinhas(linhas: readonly Linha[]): Historia[] {
   })
 }
 
-export function useHistorias(): Historia[] {
-  const dono = useAccountActor()
+export function useHistorias(ativa = true): Historia[] {
+  const actor = useAccountActor()
+  const dono = ativa ? actor : null
   const [lidas, setLidas] = useState<{ dono: string; historias: Historia[] } | null>(null)
   useEffect(() => {
     if (!dono) return

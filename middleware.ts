@@ -5,6 +5,7 @@ import { BULK_PACKS_PUBLIC, BULK_PACK_REPLACEMENT_PATH } from '@/lib/bulkPacksPu
 import { citationFormatPreviewPath } from '@/lib/growth/citationPagesRelease'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import { registrarLeituraDeRoboIa } from '@/lib/seo/aiFetchLog' // KINEO-ROBO-IA-1011
+import { filmFormHeader, acceptFilmPost } from '@/lib/create/filmForm'
 import { updateSession } from '@/lib/supabase/middleware'
 import {
   HOME_VISITOR_COOKIE,
@@ -231,6 +232,16 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   })
     ? crypto.randomUUID()
     : null
+  // Native form without JS. No redirect, cookie or query carrying the script.
+  if (request.nextUrl.pathname === '/create/film') {
+    if (request.method === 'POST') {
+      const response = await acceptFilmPost(request)
+      if (response) return response
+    } else if (request.headers.has(filmFormHeader)) {
+      // A client cannot inject a draft via a GET.
+      request.headers.delete(filmFormHeader)
+    }
+  }
   if (!mintedVisitorId && !mintedSiteNovoId) return await updateSession(request)
   if (mintedVisitorId) request.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId)
   if (mintedSiteNovoId) request.cookies.set(SITE_NOVO_VISITOR_COOKIE, mintedSiteNovoId)

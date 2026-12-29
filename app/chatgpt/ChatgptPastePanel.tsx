@@ -1,5 +1,7 @@
 'use client'
 
+import { useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // ═══ KINEO-PASTE-PAGE-2026-09-07 — a parte da página /chatgpt que precisa de JS ═
 //
 // Duas ações e dois eventos, nada mais:
@@ -61,7 +63,7 @@ export default function ChatgptPastePanel({
   muted,
 }: ChatgptPastePanelProps) {
   const [copied, setCopied] = useState(false)
-  const [script, setScript] = useState('')
+  const [script, setScript] = useTextoPublico('paste')
   const [duration, setDuration] = useState<number>(defaultDuration)
   const [assistant, setAssistant] = useState('')
   const [sending, setSending] = useState(false)
@@ -205,13 +207,13 @@ export default function ChatgptPastePanel({
       </details>
 
       {/* ── Passo 2: a caixa ── */}
-      <form id="chatgpt-paste-form" onSubmit={submit} style={{ ...cardStyle, padding: '18px 20px', marginTop: 34 }}>
+      <form id="chatgpt-paste-form" method="post" encType="multipart/form-data" action="/create/film" onSubmit={submit} style={{ ...cardStyle, padding: '18px 20px', marginTop: 34 }}>
         <label htmlFor="chatgpt-paste-script" style={label}>
           Paste the script your AI wrote
         </label>
         <textarea
           id="chatgpt-paste-script"
-          name="script"
+          name="script" autoComplete="off"
           value={script}
           disabled={sending}
           onChange={(e) => setScript(e.target.value)}

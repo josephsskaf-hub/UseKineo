@@ -15,16 +15,23 @@ const trecho = (r, de, ate) => { const i = r.indexOf(de), f = r.indexOf(ate, i);
 
 // ═══ A ═══ o trecho da rota que pede a folha, com cada condição
 function A(rota = lf(ROTA)) {
-  const js = trecho(rota, "    if (fotoComFichaLigada2612('cedo', ", '    let scenes: { description: string'), F = (nome, protagonista = false) => ({ nome, protagonista })
+  const js = trecho(rota, '    const esperarElenco2912 =', '    let scenes: { description: string'), F = (nome, protagonista = false) => ({ nome, protagonista })
   const roda = (muda = {}, elenco = [F('Orin', true), F('the kite')]) => {
     const pedidos = [], guardadas = [], cedo2712 = { pedidas: 0, usadas: 0, nulas: 0 }, m = { casa: true, chaves: ['cedo', 'folha'], ...muda }
-    const escopo = { fotoComFichaLigada2612: (qual, casa) => m.chaves.includes(qual) && casa === true, contaDaCasaNoEnsaio2412: false, contaDaCasaExata2511: () => m.casa, user: { email: 'a@example.org' }, body: { dry_run: m.dry_run, original_idea: 'ideia' }, bancoProvaStills: false, hollywoodPath: false, wantsSora: false, CINEMATIC_ANCHOR_ENABLED: true, personagem: { ativo: true }, qualidadeFilme: { gerarFolha: true }, estrelaAtiva: false, qualidadeHerdada: null, privatePair: null, romanceAdulto: { ativo: false },
+    const escopo = { modo2812: 'observa', falantes2412: null, kling4TrialCandidate: false, duration: 15, viaMultiBloco0612: { ativa: true }, ehStandardMultiBloco0612: true, vaiEmBlocos0912: a => a.viaAtiva, fotoComFichaLigada2612: (qual, casa) => m.chaves.includes(qual) && casa === true, contaDaCasaNoEnsaio2412: false, contaDaCasaExata2511: () => m.casa, user: { email: 'a@example.org' }, body: { dry_run: m.dry_run, original_idea: 'ideia' }, bancoProvaStills: false, hollywoodPath: false, wantsSora: false, CINEMATIC_ANCHOR_ENABLED: true, personagem: { ativo: true }, qualidadeFilme: { gerarFolha: true }, estrelaAtiva: false, qualidadeHerdada: null, privatePair: null, romanceAdulto: { ativo: false },
       fichaSemNomeLigada: () => 'sem-nome', FICHA_SEM_NOME_2511: 'on', deterministicSeed: (ref) => { assert.equal(ref, 'cobranca-1'); return 1000 }, billingReference: 'cobranca-1', portaCartoon0612: null, herancaPersonagem0612: null, personagemElenco: { elenco }, promptDaFolha: (f, look, semNome) => `${f.nome} | ${look} | ${semNome}${f.estilo ?? ''}`, travarEstiloDoElenco: (e, look, texto) => ({ elenco: e.map((f) => ({ ...f, estilo: ` | ${look} · ${texto}` })) }), textoDoPedido: (...x) => x.join('+'), prompt: 'roteiro', styleAnchor: 'look', aspectRequested: '9:16', cedo2712, chaveDaFolha,
       folhasCedo2712: { guardar: (k, p) => guardadas.push([k, p]) }, generateCinematicSceneStill: (p) => { pedidos.push(p); return Promise.resolve(img(p.scenePrompt.split(' |')[0])) }, ...(muda.escopo ?? {}) }
     new Function(...Object.keys(escopo), js)(...Object.values(escopo)); assert.equal(cedo2712.pedidas, pedidos.length); assert.deepEqual(guardadas.map(([k]) => k), pedidos.map((p) => chaveDaFolha(p))); return pedidos
   }
   // o mesmo pedido do bloco da folha, campo a campo e na mesma ordem: é por ele que a folha é achada depois
   assert.equal(JSON.stringify(roda()), JSON.stringify([101, 102].map((k, i) => ({ scenePrompt: `${['Orin', 'the kite'][i]} | look | sem-nome | look · roteiro+ideia`, styleSuffix: '', seed: 1000 + 7919 * k, pollWindowMs: 15000, aspect: '9:16' }))))
+  const comPessoa = [{ ...F('Orin', true), tipo: 'humano' }, F('the kite')]
+  for (const duration of [15, 30]) {
+    assert.equal(roda({ escopo: { modo2812: 'vale', duration } }, comPessoa).length, 0, 'espera o elenco antes de pedir folhas')
+    assert.equal(roda({ escopo: { modo2812: 'observa', duration } }, comPessoa).length, 2)
+  }
+  assert.equal(roda({ escopo: { modo2812: 'vale', duration: 30, viaMultiBloco0612: { ativa: false } } }, comPessoa).length, 2)
+  assert.equal(roda({ escopo: { modo2812: 'vale', falantes2412: comPessoa } }, comPessoa).length, 2)
   assert.equal(roda({ casa: false, escopo: { contaDaCasaNoEnsaio2412: true } }).length, 2)
   // o que não gera folha, ou já tem uma: nada é pedido
   for (const [nome, m] of Object.entries({ 'outra conta': { casa: false }, 'só a chave da folha': { chaves: ['folha'] }, 'só esta chave': { chaves: ['cedo'] }, ensaio: { dry_run: true }, ...Object.fromEntries(Object.entries({ bancoProvaStills: true, hollywoodPath: true, wantsSora: true, CINEMATIC_ANCHOR_ENABLED: false, personagem: { ativo: false }, qualidadeFilme: { gerarFolha: false }, estrelaAtiva: true, qualidadeHerdada: {}, privatePair: {}, romanceAdulto: { ativo: true } }).map(([k, v]) => [k, { escopo: { [k]: v } }])) })) assert.equal(roda(m).length, 0, nome)
@@ -97,7 +104,7 @@ const muda = (parte, de, para) => { const t = lf(ROTA); assert.equal(t.split(de)
 const PRONTA = 'pronta = (f: FichaDePersonagem) => (portaCartoon0612?.usarFolhaPronta && portaCartoon0612.urlFolhaPronta && f.protagonista) || herancaPersonagem0612?.referencias.some((r) => r.nome.toLowerCase() === f.nome.toLowerCase())'
 const MUTANTES = process.env.SO_ROTA ? [] : [
   muda('A', "fotoComFichaLigada2612('cedo', !!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email)) && ", ''), ...CONDICAO.split(/ &&\s+/).map((c) => muda('A', CONDICAO, CONDICAO.replace(c, () => 'true'))), muda('A', "fotoComFichaLigada2612('cedo', !!contaDaCasaNoEnsaio2412 || ", "fotoComFichaLigada2612('cedo', "),
-  muda('A', 'if (pronta(f)) return\n', '\n'), ...[[' && f.protagonista) ||', ') ||'], ['portaCartoon0612.urlFolhaPronta && f.pro', 'f.pro'], ['r.nome.toLowerCase() === f.nome.toLowerCase()', 'r.nome === f.nome']].map(([de, para]) => muda('A', PRONTA, PRONTA.replace(de, para))), muda('A', 'seed: (semente + 7_919 * (101 + i))', 'seed: (semente + 7_919 * (102 + i))'),
+  muda('A', ' && !esperarElenco2912)', ')'), muda('A', 'if (pronta(f)) return\n', '\n'), ...[[' && f.protagonista) ||', ') ||'], ['portaCartoon0612.urlFolhaPronta && f.pro', 'f.pro'], ['r.nome.toLowerCase() === f.nome.toLowerCase()', 'r.nome === f.nome']].map(([de, para]) => muda('A', PRONTA, PRONTA.replace(de, para))), muda('A', 'seed: (semente + 7_919 * (101 + i))', 'seed: (semente + 7_919 * (102 + i))'),
   muda('A', 'travarEstiloDoElenco(personagemElenco.elenco, styleAnchor, textoDoPedido(prompt, body.original_idea)).elenco.forEach((f, i) => {', 'personagemElenco.elenco.forEach((f, i) => {'),
   muda('B', 'if (!cedo) return agora()\n', 'return agora()\n'), muda('B', 'if (url) { cedo2712.usadas++; return url } cedo2712.nulas++; return agora() })', 'cedo2712.usadas++; return url })'), muda('B', 'if (url) { cedo2712.usadas++; return url } cedo2712.nulas++;', 'cedo2712.usadas++; if (url) return url;'), muda('B', 'cedo.catch(() => null).then(', 'cedo.then('), muda('B', 'folhasCedo2712?.tomar(chaveDaFolha(pedido))', "folhasCedo2712?.tomar(chaveDaFolha({ ...pedido, seed: 7 }))"),
 ], vivos = []

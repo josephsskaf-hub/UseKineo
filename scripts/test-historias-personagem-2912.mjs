@@ -36,11 +36,11 @@ const norm = text => text.replace(/\s+/g, ' ').trim()
 function oldContent(html) {
   const doc = parse(html)
   const body = doc.querySelector('body') || doc
-  for (const el of body.querySelectorAll('style,script,template,#story-builder,a[href="#story-builder"]')) el.remove()
+  for (const el of body.querySelectorAll('style,script,template,noscript,#story-builder,a[href="#story-builder"]')) el.remove()
   return {
     text: norm(body.text),
     links: body.querySelectorAll('a[href]').map(a => [a.getAttribute('href'), norm(a.text)]),
-    inputs: body.querySelectorAll('input,textarea').map(el => [el.getAttribute('placeholder'), el.getAttribute('value'), el.text]),
+    inputs: body.querySelectorAll('input,textarea').filter(el => el.getAttribute('type') !== 'hidden').map(el => [el.getAttribute('placeholder'), el.getAttribute('value'), el.text]),
     headings: body.querySelectorAll('h1,h2,h3').map(el => norm(el.text)),
     title: doc.querySelector('title')?.text,
     canonical: doc.querySelector('link[rel=canonical]')?.getAttribute('href'),
@@ -79,9 +79,20 @@ function checkBytes(bytes) {
   return html
 }
 checkSection(after)
+const native = parse(after).querySelector('form[action="/create/film"]')
+assert.equal(native.getAttribute('method'), 'post')
+assert.deepEqual(native.querySelectorAll('input[type=hidden]').map(el => [el.getAttribute('name'), el.getAttribute('value')]),
+  [['intent_campaign', campaign], ['duration', String(load('lib/freeTierOffer.ts').TRIAL_FREE_FILM_SECONDS)]])
 assert.deepEqual(oldContent(after), oldContent(before))
 assert.ok(after.indexOf('id="story-builder"') > after.indexOf('id="arrival-film-idea"') && after.indexOf('id="story-builder"') < after.indexOf('id="cards"'))
-for (const other of ['text-to-video', 'animated-story-videos', 'instagram-reels']) assert.equal(render(load, other), render(previous, other), other)
+// Compare neighboring pages with the same shared transport on each side.
+// Keep both historical and current ArrivalIdeaForm under test.
+const oldPage = offlineModules({ mocks, replacements: { [page]: prior(page), [story]: prior(story) } })
+const oldForm = offlineModules({ mocks, replacements: { 'components/seo/ArrivalIdeaForm.tsx': prior('components/seo/ArrivalIdeaForm.tsx') } })
+for (const other of ['text-to-video', 'animated-story-videos', 'instagram-reels']) {
+  assert.equal(render(oldForm, other), render(previous, other), other)
+  assert.equal(render(load, other), render(oldPage, other), other)
+}
 const map = modules => Array.from(modules('app/sitemap.ts').default(), item => [item.url, new Date(item.lastModified).toISOString()])
 const oldMap = map(previous), newMap = map(load)
 const storyURL = 'https://www.usekineo.com' + path
@@ -128,7 +139,7 @@ const storage = {
 const globals = {
   sessionStorage: storage, localStorage: { getItem: () => null },
   history: { state: {}, replaceState(next) { this.state = next } },
-  window: { location: { origin: 'https://www.usekineo.com', assign: href => navigations.push(new URL(href, 'https://www.usekineo.com')) } },
+  window: { addEventListener() {}, removeEventListener() {}, location: { pathname: path, origin: 'https://www.usekineo.com', assign: href => navigations.push(new URL(href, 'https://www.usekineo.com')) } },
   navigator: { clipboard: { async writeText(text) { if (blocked === 'copy') throw Error('blocked'); clipboard.push(text) } } },
   IntersectionObserver: class { constructor(callback) { intersection = callback } observe() {} disconnect() {} },
 }
@@ -146,6 +157,7 @@ try {
   }
   const local = loader({
     react,
+    '@/components/AccountActorContext': { useAccountActor: () => null },
     '@/lib/analytics': {
       trackEvent: (event, data) => events.push({ event, data }),
       editorSignupAttribution: () => new URLSearchParams('utm_source=chatgpt'),
@@ -242,7 +254,7 @@ try {
   history.state = {}; mount()
   assert.equal(inputs()[0].value, 'Kenji', 'other page entry starts clean')
   history.state = back
-  for (const [key, value] of values) storage.setItem(key, JSON.stringify({ ...JSON.parse(value), at: Date.now() - 7200001 }))
+  for (const [key, value] of values) if (!key.startsWith('kineo:ideia-da-aba:ativo:')) storage.setItem(key, JSON.stringify({ ...JSON.parse(value), em: Date.now() - 7200001, at: Date.now() - 7200001 }))
   mount()
   assert.equal(inputs()[0].value, 'Kenji')
   assert.equal(editor.restoreFilm(secondId), null)

@@ -19,32 +19,8 @@ const ok = (cond, msg) => { n++; if (!cond) { fail++; console.log('FAIL', n, msg
 // vermelha aqui e verde na CI. Guardiao vermelho por sistema de arquivos e
 // guardiao que ninguem le. Ver o mesmo conserto em test-video-ready-footer.mjs.
 const read = (p) => readFileSync(path.join(root, p), 'utf8').split('\r\n').join('\n')
-function loadTs(p, mocks = {}) {
-  const out = ts.transpileModule(read(p), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }, fileName: p }).outputText
-  const m = { exports: {} }
-  new Function('require', 'module', 'exports', out)((id) => { if (id in mocks) return mocks[id]; throw new Error(`${p}: unexpected import ${id}`) }, m, m.exports)
-  return m.exports
-}
-const engine = loadTs('lib/credits/engineCost.ts')
-const autopilot = loadTs('lib/autopilot/config.ts', { '@/lib/credits/engineCost': engine })
-const checkout = loadTs('lib/checkoutPricing.ts', { '@/lib/credits/engineCost': engine, '@/lib/autopilot/config': autopilot })
-const filmPlans = loadTs('lib/lifecycle/trialFilmPlans.ts', { '@/lib/checkoutPricing': checkout })
-const series = loadTs('lib/seriesContinuation.ts')
-const marketing = loadTs('lib/marketingPrice.ts', { '@/lib/checkoutPricing': checkout, '@/lib/credits/engineCost': engine })
-// va-r5 — o rodape passou a importar o preco da porta de $1 (trialEntryFee).
-const trialFee = loadTs('lib/lifecycle/trialEntryFee.ts', { '@/lib/checkoutPricing': checkout })
-// sprint16h-e W (27/09) — o rodape passou a importar o Studio Ads (plano em
-// ADS_SUBSCRIBER_PLANS, interruptor adsPassLive, custo KINEO1_35S_CREDITS e o
-// menor modelo de ADS_MODELS). Carregados REAIS, nao mockados.
-const adsOffer = loadTs('lib/ads/offer.ts')
-const adsModels = loadTs('lib/ads/models.ts')
-const internalAccounts = loadTs('lib/internalAccounts.ts')
-const adsAccess = loadTs('lib/ads/access.ts', { '@/lib/internalAccounts': internalAccounts, '@/lib/ads/offer': adsOffer })
-const footerMod = loadTs('lib/lifecycle/videoReadyFooter.ts', {
-  '@/lib/checkoutPricing': checkout, '@/lib/lifecycle/trialFilmPlans': filmPlans, '@/lib/seriesContinuation': series, '@/lib/marketingPrice': marketing,
-  '@/lib/lifecycle/trialEntryFee': trialFee,
-  '@/lib/ads/access': adsAccess, '@/lib/ads/models': adsModels, '@/lib/ads/offer': adsOffer,
-})
+// Carregue as dependências reais pelo mesmo carregador isolado usado abaixo.
+const footerMod = createOfflineLoader()('lib/lifecycle/videoReadyFooter.ts')
 
 // ── A) helper novo da lib, rodado com os 3 perfis reais ─────────────────────
 const { videoReadyFooterFromRows, isSubscriberProfile } = footerMod
@@ -66,12 +42,12 @@ const route = read(ROUTE)
 const s = route.indexOf('interface ReadyVideo {')
 const e = route.indexOf('export async function GET(')
 ok(s > 0 && e > s, 'rota: trecho puro (ReadyVideo … buildEmail) existe')
-const pure = `const APP_URL = '${APP}'\nimport { emailFooterHtml, emailFooterText } from '@/lib/emailSuppression'\nimport type { VideoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'\nimport { packEmailHtml, packEmailText } from '@/lib/publishPackEmail'\nimport { publishHref, unpublishHref } from '@/lib/videoShareLink'\nimport { feedbackRowHtml, feedbackRowText } from '@/lib/filmFeedback'\nimport { film60Copy, film60EmailHref } from '@/lib/growth/filmReady60s'\n` + route.slice(s, e) + `\nexport { buildEmail }\n`
+const pure = `const APP_URL = '${APP}'\nimport { emailFooterHtml, emailFooterText } from '@/lib/emailSuppression'\nimport type { VideoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'\nimport { packEmailHtml, packEmailText } from '@/lib/publishPackEmail'\nimport { publishHref, unpublishHref } from '@/lib/videoShareLink'\nimport { feedbackRowHtml, feedbackRowText } from '@/lib/filmFeedback'\nimport { emailFilmeHref, videoIdValido } from '@/lib/growth/emailFilmePronto'\nimport { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'\n` + route.slice(s, e) + `\nexport { buildEmail }\n`
 const out = ts.transpileModule(pure, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }, fileName: 'pure.ts' }).outputText
 const m = { exports: {} }
 const realPure = createOfflineLoader()
 new Function('require', 'module', 'exports', out)((id) => {
-  if (['@/lib/publishPackEmail', '@/lib/videoShareLink', '@/lib/filmFeedback', '@/lib/growth/filmReady60s'].includes(id)) return realPure(id)
+  if (['@/lib/publishPackEmail', '@/lib/videoShareLink', '@/lib/filmFeedback', '@/lib/growth/emailFilmePronto', '@/lib/growth/filmCompleteCopy'].includes(id)) return realPure(id)
   if (id === '@/lib/emailSuppression') return { emailFooterHtml: () => '<!--foot-->', emailFooterText: () => '\n[foot]' }
   throw new Error('unexpected import ' + id)
 }, m, m.exports)

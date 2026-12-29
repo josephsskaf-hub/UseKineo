@@ -1,6 +1,7 @@
 import { StudioNaMoldura, KidsCartoonNaCaixa, KidsVendaPanel, PessoaFalandoPainel, ClipNaMoldura, CreateShell } from './Editores'
-import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon'
-import { isConfirmedFounder } from '@/lib/internalAccounts'
+import { postedFilm } from '@/lib/create/filmForm'
+import { isKidsCharacterId, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
+import { contaDaCasaExata, isConfirmedFounder } from '@/lib/internalAccounts'
 // KINEO-TELA-NOVA-1011 [fundador 10/11: "Eu quero no ar os fluxos novos que a gente desenhou para o Recreate, para todos os outros fluxos"]
 // /create/film · /create/cartoon · /create/ads — a moldura do Recreate como porta dos geradores que já existem.
 // Porta: lib/create/access.ts createShellDecision (interruptor CREATE_SHELL_RELEASE em lib/create/release.ts). Nunca indexada.
@@ -135,7 +136,9 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     const loggedIn = Boolean(user && !authError)
     if (params.tab === 'film') {
       const trusted = !authError || authError.name === 'AuthSessionMissingError'
-      const entry: FilmEntry = filmEntry(searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      const posted = !query ? postedFilm(headers()) : null
+      const entry: FilmEntry = filmEntry(posted ?? searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      if (loggedIn && user && contaDaCasaExata(user.email)) entry.episodioCasa = user.id
       if (bichoFalaLigado2412(user?.email)) entry.cartoonTalk = true // KINEO-DESENHO-FALA-PUBLICO-2412
       entry.text = watchExampleText(entry.text, searchParams.example, 'film')
       if (chegada?.origem) entry.origem = chegada.origem
@@ -147,12 +150,14 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       if (user && loggedIn && entry.draftId && cookies().get(HOME_FILM_CALLBACK_COOKIE)?.value === entry.draftId + '.' + user.id) {
         entry.homeDraftCallbackOwner = user.id
       }
-      const campaign = searchParams.intent_campaign === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(searchParams.intent_campaign)
+      const source = posted?.intent_campaign ?? searchParams.intent_campaign
+      const campaign = source === undefined ? CREATE_FILM_CAMPAIGN : campanhaDaCaixa(source)
       return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry} proximoNaCaixa={/* EPISODIO-NA-CAIXA-2612 — conta sem ideia, roteiro do ChatGPT ou diálogo no endereço */ loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'} showFilmStyle={trusted} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} motor={motorDaCaixa(searchParams.engine)} campanha={campaign} ideiaInicial={entry.text} {...voiceModeFields(searchParams.voice_mode).voice_mode ? { initialVoiceMode: voiceModeFields(searchParams.voice_mode).voice_mode } : {}} /></>)
     }
     // KINEO-CARTOON-IGUAL-FILM-0812 [dono 08/12 23:41: "eu quero o fluxo dos cartoons igual ao fluxo dos vídeos normais"] — o MESMO editor (mesmas props,
     // mesmo pedido, mesma regra da Cora, visitante → cadastro, painel de venda para logado) na caixa nova do Film; o cabeçalho com a aba Cartoon vem dentro dela.
-    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} falaNoDesenho={bichoFalaLigado2412(user?.email) /* VOZ-NO-DESENHO-2512 */} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character])} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} gratisNoPais={!loggedIn && (!authError || authError.name === 'AuthSessionMissingError') && paisDaListaConfirmado(paisDoRequest(headers())) !== null} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>)
+    const cartoonPrompt = typeof searchParams.prompt === 'string' && searchParams.prompt.trim() && searchParams.prompt.length <= KIDS_IDEA_MAX_CHARS ? searchParams.prompt : undefined
+    if (params.tab === 'cartoon') return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><KidsCartoonNaCaixa fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor('clip') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)} falaNoDesenho={bichoFalaLigado2412(user?.email) /* VOZ-NO-DESENHO-2512 */} personagemInicial={typeof searchParams.character === 'string' ? searchParams.character : undefined} key={JSON.stringify([user?.id, searchParams.draft, searchParams.example, searchParams.character, cartoonPrompt])} prompt={cartoonPrompt} accountId={loggedIn ? user?.id : null} visitante={!loggedIn} gratisNoPais={!loggedIn && (!authError || authError.name === 'AuthSessionMissingError') && paisDaListaConfirmado(paisDoRequest(headers())) !== null} ideiaInicial={watchExampleIdea(searchParams.example, 'cartoon')} episodios={loggedIn ? <KidsVendaPanel /> : null} /></>)
     if (params.tab === 'ads' && !user && !searchParams.formato) return wrapSiteNovo(null, <><StudioIdeaArrival /><AdsV2Workspace searchParams={searchParams} moldura /></>)
   }
   if (decision.kind === 'signup') redirect(decision.href)

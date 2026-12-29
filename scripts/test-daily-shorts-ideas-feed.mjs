@@ -116,7 +116,7 @@ equal((layout.match(/href="\/shorts-ideas\.xml"/g) ?? []).length, 1, 'feed disco
 ok(sourceCapture.includes("trackEvent('landing_session_started'"), 'landing arrivals enter the existing session diagnostic')
 ok(freeScriptPage.includes('sanitizePublicVideoRemixTopic(first(searchParams?.topic))'), 'destination page sanitizes the topic parameter')
 ok(freeScriptPage.includes('initialTopic={initialTopic}'), 'destination page passes the sanitized topic to the client')
-ok(freeScriptClient.includes('const [topic, setTopic] = useState(initialTopic)'), 'destination textarea initializes from the feed topic')
+ok(freeScriptClient.includes("useTextoPublico('script-generator', initialTopic, !!initialTopic || !!fromWebShareTarget)"), 'destination textarea initializes from the feed topic')
 ok(freeScriptClient.includes('value={topic}'), 'the initialized topic is the visible controlled textarea value')
 
 console.log(`daily shorts ideas feed: ${checks}/${checks}`)

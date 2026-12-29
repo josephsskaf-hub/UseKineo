@@ -1,5 +1,7 @@
 'use client'
 
+import { useCampoDaAba } from '@/lib/create/useTextoPublico'
+
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ClipboardEvent, type MouseEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
@@ -86,7 +88,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   // VOZ-NO-DESENHO-2512 — com a fala ligada a tela só MOSTRA 15 s, English e "From your idea": o tamanho, a língua, a legenda e o personagem que a pessoa escolheu ficam guardados no
   // editor, então voltar ao narrador (ou recarregar a página) devolve tudo. Só a ideia nossa que estava na caixa dá lugar ao exemplo com fala, e ela também volta.
   const podeFalar = UMA_TELA && falaNoDesenho && filmVoiceEnabled() && !revisando && !k.renderView && !k.sequel
-  const [falando, setFalando] = useState(false)
+  const [falando, setFalando] = useCampoDaAba('cartoon-voice', false)
   const fala = podeFalar && falando
   const antesDaFala = useRef<{ idea: string; ideaId: KidsIdeaId | null } | null>(null)
   const [avisoDaFala, setAvisoDaFala] = useState<string | null>(null)
@@ -108,7 +110,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   function gerarComFala(texto: string) {
     if (saindo.current.texto === texto && Date.now() - saindo.current.em < 6_000) return
     try {
-      const destino = pedidoComFala2512(texto, k.visitante)
+      const destino = pedidoComFala2512(texto, k.visitante, k.actor)
       saindo.current = { em: Date.now(), texto }
       void trackEvent('studio_simple_generate_clicked', { engine: 'seedance', duration: VOZ_DO_DESENHO_SEGUNDOS_2512, aspect: '9:16', language: 'en', verbatim: false, chars: texto.trim().length, surface: 'cartoon' })
       window.location.assign(destino)
@@ -201,7 +203,7 @@ export default function CartoonNoFluxo({ k, falaNoDesenho = false }: { k: Cartoo
   const gratis = podeGratis && k.duration === TRIAL_FREE_FILM_SECONDS && k.captions
   const precoDaFala = fala && signedIn && !podeGratis ? creditCostForDuration('cinematic_ai', true, VOZ_DO_DESENHO_SEGUNDOS_2512) : null
   // Até a pessoa escolher outro tamanho aqui, vale o do filme grátis. O rascunho da home e o de antes chegam com 35 s.
-  useEffect(() => { if (podeGratis && !tamanhoMexido && k.duration !== TRIAL_FREE_FILM_SECONDS) k.setDuration(TRIAL_FREE_FILM_SECONDS) }, [podeGratis, tamanhoMexido, k])
+  useEffect(() => { if (podeGratis && !tamanhoMexido && !k.duracaoRestaurada && k.duration !== TRIAL_FREE_FILM_SECONDS) k.setDuration(TRIAL_FREE_FILM_SECONDS) }, [podeGratis, tamanhoMexido, k])
   function irGratis() {
     void trackEvent('kids_cartoon_free_film_clicked', { surface: 'box', visitor: k.visitante, character: k.character })
     k.openFreeFilm({ button: 0, preventDefault() {} } as MouseEvent)

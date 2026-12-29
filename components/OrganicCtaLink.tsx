@@ -7,6 +7,7 @@ import { trackEvent } from '@/lib/analytics'
 
 type OrganicCtaLinkProps = {
   href: string
+  onClickCapture?: React.MouseEventHandler<HTMLAnchorElement>
   source: string
   placement: string
   children: ReactNode
@@ -29,6 +30,7 @@ type OrganicCtaLinkProps = {
 // interest from visitors who leave before creating an account.
 export default function OrganicCtaLink({
   href: originalHref,
+  onClickCapture,
   source,
   placement,
   children,
@@ -41,6 +43,7 @@ export default function OrganicCtaLink({
   return (
     <Link
       href={href}
+      onClickCapture={onClickCapture}
       className={className}
       style={style}
       aria-controls={focusTargetId}

@@ -32,6 +32,7 @@ function verifyFilmDurationControls() {
   const stubs = {
     react: { ...React, useState: initial => [initial, () => {}], useRef: current => ({ current }), useEffect() {} },
     '@/lib/analytics': {},
+    '@/components/AccountActorContext': { useAccountActor: () => null },
   }
 
   function renderedTopic(props, overrides) {
@@ -44,7 +45,7 @@ function verifyFilmDurationControls() {
     let seen
     const load = loader({
       ...stubs,
-      react: { ...stubs.react, useState: () => [mode, () => {}] },
+      react: { ...stubs.react, useState: () => [{ name: 'duration-check:mode', owner: null, value: mode }, () => {}] },
       ['@/' + topicPath]: { __esModule: true, default: input => { seen = input.deferUntimedIdeaToFilm; return null } },
     }, overrides)
     renderToStaticMarkup(React.createElement(load(wrapperFile).default, { formId: 'duration-check', ...props }))
@@ -139,7 +140,7 @@ try {
   ok(!page.includes('<TopicGeneratorForm'), 'production page no longer sends both input types through one implicit mode')
   includes(router, 'TEXT_TO_VIDEO_INPUT_MODES.map', 'both allow-listed choices render from one source')
   includes(router, 'aria-pressed={active}', 'mode buttons expose their selected state')
-  includes(router, "useState<TextToVideoInputMode>('idea')", 'legacy AI path remains the default')
+  includes(router, "useCampoDaAba<TextToVideoInputMode>(formId + ':mode', 'idea')", 'legacy AI path remains the default')
   includes(router, "examples={isFinishedScript ? [] : topicOptions?.examples ?? IDEA_EXAMPLES}", 'idea examples cannot masquerade as finished scripts')
   includes(router, 'scriptMode={selected.scriptMode}', 'selected mode reaches the real form')
   includes(router, 'duration={topicOptions ? topicOptions.duration : selected.duration}', 'selected duration reaches the real form')

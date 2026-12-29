@@ -1,16 +1,18 @@
 'use client'
 
+import { linkDoTexto, useTextoPublico, type ContaDoTexto } from '@/lib/create/useTextoPublico'
+
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import Link from 'next/link'
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { trackEvent } from '@/lib/analytics'
 
-const Story = createContext<{idea:string; change:(value:string)=>void} | null>(null)
+const Story = createContext<{idea:string; edited:boolean; owner:ContaDoTexto; change:(value:string)=>void} | null>(null)
 
 export function PublicStory({title,children}:{title:string;children:ReactNode}) {
-  const [idea,change] = useState(title)
-  return <Story.Provider value={{idea,change}}>{children}</Story.Provider>
+  const [idea,change,edited,owner] = useTextoPublico('remix', title)
+  return <Story.Provider value={{idea,change,edited,owner}}>{children}</Story.Provider>
 }
 
 export function StoryEditor() {
@@ -111,7 +113,7 @@ export default function PublicVideoCtaLink({
   return (
     <Link
       ref={ref}
-      href={target}
+      {...(story?.edited && remix ? linkDoTexto(target, story.owner) : { href: target })}
       prefetch={story && remix ? false : undefined}
       style={style}
       onClick={() => {

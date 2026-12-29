@@ -767,7 +767,29 @@ export interface ElencoAplicado {
  * sempre. Quem o determinístico já acertou (mesmo nome + mesmo tipo + mesma espécie) e figura mítica ficam com a ficha de antes —
  * exceto quando o protagonista tem aparência no texto e a ficha de antes não é do autor (o "red scarf" da Hope não some).
  */
-export function aplicarElencoSemantico(base: ReadonlyArray<FichaDePersonagem>, sem: ElencoSemantico | null, textoOriginal: string, op: { semMarcadores?: boolean } = {}): ElencoAplicado | null {
+export function aplicarElencoSemantico(base: ReadonlyArray<FichaDePersonagem>, sem: ElencoSemantico | null, textoOriginal: string, op: { semMarcadores?: boolean; autor?: readonly FichaDePersonagem[] } = {}): ElencoAplicado | null {
+  if (!op.autor?.length) return aplicarLeitura(base, sem, textoOriginal, op)
+  // KINEO-ELENCO-DO-AUTOR-2912. Antes de semFicha, para o protagonista sem
+  // papel não derrubar também os coadjuvantes que a leitura acertou.
+  const autor = op.autor.filter((f) => !base.some((b) => (b.origem as string) === 'mitica' && mesmoPersonagem(b.nome, f.nome)))
+  if (!autor.length) return aplicarLeitura(base, sem, textoOriginal, op)
+  const lido = aplicarLeitura([...autor, ...base], sem, textoOriginal, op)
+  const anterior = lido?.elenco ?? base
+  const principal = sem?.protagonist?.name
+  const primeiro = principal && [...autor, ...anterior].find((f) => mesmoPersonagem(f.nome, principal))
+  const ordem = [primeiro || autor[0], ...autor, ...anterior]
+  const elenco = ordem.filter((f, i) => ordem.findIndex((g) => mesmoPersonagem(f.nome, g.nome)) === i)
+    .slice(0, PERSONAGEM_MAX_PERSONAGENS).map((f, i) => ({ ...f, protagonista: i === 0 }))
+  const nomes = elenco.map((f) => f.nome)
+  const mantidas = elenco.filter((f) => base.some((b) => b.nome === f.nome && b.canonica === f.canonica)).map((f) => f.nome)
+  return {
+    elenco, protagonista: nomes[0], nomes: [...new Set([...nomes, ...(lido?.nomes ?? [])])],
+    naoPersonagens: [...(sem?.places_and_orgs ?? [])], mantidas, novas: nomes.filter((n) => !mantidas.includes(n)),
+    leitura: nomes.map((nome) => lido?.leitura.find((l) => l.nome === nome) ?? { nome, nomeProprio: true, aceita: [] }),
+  }
+}
+
+function aplicarLeitura(base: ReadonlyArray<FichaDePersonagem>, sem: ElencoSemantico | null, textoOriginal: string, op: { semMarcadores?: boolean }): ElencoAplicado | null {
   // C1 26/11: só a rota hoje/sem_marcadores admite a leitura conferida de gente pelo papel, sem nome próprio.
   const semNome = op.semMarcadores === true && sem?.protagonist?.kind === 'human' && !!sem.protagonist.role
   if (!sem || !sem.protagonist || (!sem.protagonist.name && !semNome)) return null

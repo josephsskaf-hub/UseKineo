@@ -1,12 +1,15 @@
 'use client'
 
+import { linkDoTexto, useTextoPublico, useContaDoTexto } from '@/lib/create/useTextoPublico'
+
 // KINEO-DURACAO-REWARDS-2026-10-06 — a ilha do cliente da página /tiktok-creator-rewards-length-checker.
 // Toda a conta vem de lib/growth/duracaoRewards.ts (a régua da casa, espelhada e provada pelo guardião
 // scripts/test-duracao-rewards-2026-10-06.mjs). Enquanto a pessoa confere, NADA sai do navegador: nenhum fetch,
 // nenhum evento por tecla. O único envio é o clique no CTA (ação dela), e leva só números — nunca o texto.
 
+import { useAccountActor } from '@/components/AccountActorContext'
 import { publicCreateCtaHref } from '@/lib/create/entry'
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import {
   DURACAO_REWARDS_CAMPAIGN,
@@ -39,10 +42,11 @@ export function RewardsStudioCta({
   style?: CSSProperties
   children: ReactNode
 }) {
+  const owner = useContaDoTexto(useAccountActor())
   const href = publicCreateCtaHref(rewardsStudioHref(script))
   return (
     <a
-      href={href}
+      {...linkDoTexto(href, owner)}
       className={className}
       style={style}
       onClick={() => {
@@ -114,7 +118,7 @@ function verdictOf(check: RewardsLengthCheck): { tone: 'ok' | 'info' | 'warn'; t
 }
 
 export default function RewardsLengthClient() {
-  const [script, setScript] = useState('')
+  const [script, setScript] = useTextoPublico('rewards')
   const check = useMemo(() => checkRewardsLength(script), [script])
   const verdict = check.status === 'empty' ? null : verdictOf(check)
 

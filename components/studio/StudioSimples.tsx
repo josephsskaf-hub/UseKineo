@@ -5,6 +5,8 @@
 // Olhando a Higgsfield: "a gente não deixa ele chegar na parte onde pode escrever a história dele"; "tem muito conteúdo a página"; "o motor está muito em
 // evidência". O Generate monta o MESMO pedido do Studio completo e cai no /studio/create, que confere saldo e motor e, sem conta, manda ao cadastro e devolve
 // ao mesmo pedido. A moldura Film oferece os ajustes de câmera e referências no próprio editor.
+import { EPISODIO_PRONTO_2912, lerEpisodioPronto } from '@/lib/create/episodioPronto2912'
+import { STUDIO_VIVO_2412 } from '@/lib/create/studioVivo2412'
 import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { CAMERA_PRESETS } from '@/lib/create/filmCameraPresets'
@@ -160,6 +162,7 @@ export interface CaixaNaMoldura {
   filmVoicePicker?: ReactNode
   /** TELA-ANTIGA-SAI-2412 — de onde este filme veio, para a tela dizer. `anterior` só com o filme lido deste navegador. */
   origem?: OrigemDoFilme
+  pronto?: NonNullable<ReturnType<typeof lerEpisodioPronto>> & { video_id: string; via: 'link' | 'box'; limpar: () => void }
   anterior?: { titulo: string; video: string; poster: string | null } | null
   /** EPISODIO-NA-CAIXA-2612 — a caixa abriu com o próximo episódio que já estava escrito. `intacto` = sem mudança da pessoa. */
   proximo?: { serie: string; numero: number | null; intacto: boolean; limpar: () => void; temporada?: { conta: string; oferta: Oferta } }
@@ -223,6 +226,13 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [sugestao, setSugestao] = useState<{ dono: string; p: ProximoNaCaixa } | null>(null)
   const deOutraConta = actor !== undefined && (Boolean(sugestao && sugestao.dono !== actor) || (homeIdeaActor.current !== undefined && homeIdeaActor.current !== actor))
   const proximo = sugestao && !deOutraConta ? sugestao.p : null
+  // A etiqueta antiga tolera edições. A prévia exige igualdade exata com a chegada.
+  const [originalDoLink, setOriginalDoLink] = useState(ideiaInicial)
+  const ativo = STUDIO_VIVO_2412 === 'public' && (EPISODIO_PRONTO_2912 === 'public' ||
+    (EPISODIO_PRONTO_2912 === 'casa' && entry?.episodioCasa && entry.episodioCasa === actor))
+  const pronto = ativo && !deOutraConta && origem?.episodioDe
+    ? lerEpisodioPronto(texto, proximo?.texto ?? originalDoLink) : null
+  const marcaPronto = pronto ? { episode_ready: true } : {}
   const [caixaLivre, setCaixaLivre] = useState<string | null>(null) // a conta cuja caixa abriu sem nada para voltar
   const antesDoProximo = useRef<{ duracao: number; formato: string; lingua: string; motor: string; estilo: typeof styleChoice; origem: typeof origem } | null>(null)
   const proximoVisto = useRef<{ dono: string; id: string } | null>(null), proximoPedido = useRef(false), limpou = useRef(false)
@@ -476,6 +486,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       window.requestAnimationFrame(() => {
         const campo = caixa.current
         if (!campo || typedInEditor.current || homeIdeaActor.current !== actor) return
+        // Com o episódio pronto na frente, o campo está guardado: o foco vai para o botão que o abre.
+        if (campo.hidden) { document.querySelector<HTMLElement>('[aria-controls="cx-ideia"]')?.focus({ preventScroll: true }); return }
         const celular = !window.matchMedia('(pointer: fine)').matches
         if (celular) campo.readOnly = true
         campo.focus({ preventScroll: true })
@@ -489,6 +501,12 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (aberta !== null) setSugerida(aberta)
     if (saved.origem) setOrigem(saved.origem)
     else religar(saved.text, false)
+    if (saved.origem?.episodioDe) {
+      setOriginalDoLink(saved.episodioEditado ? '' : saved.text)
+      // O recibo dos planos traz a origem inclusive para a caixa automática.
+      if (ativo && guardado && saved.origem.episodioDe === guardado.proximo.filme.id &&
+          lerEpisodioPronto(guardado.proximo.texto)) religar(saved.text, false)
+    }
     const allowedEngine = (key: string) => motoresCandidatos().includes(key) ? key : 'seedance'
     setEscolhido(allowedEngine(saved.engine))
     setCamera(CAMERA_PRESETS.find(item => item.key === saved.camera)?.key ?? '')
@@ -597,6 +615,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (toPricing && !texto.trim()) return
       const checkoutId = crypto.randomUUID()
       const saved = leaveFilmForLibrary(actor, {
+        ...(ativo && origem?.episodioDe && texto !== (proximo?.texto ?? originalDoLink) ? { episodioEditado: true as const } : {}),
         ...(origem ? { origem } : {}), text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
         language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
         dialogue: dialoguePreset && beforeDialogue ? {
@@ -617,7 +636,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     document.addEventListener('click', save, true)
     return () => document.removeEventListener('click', save, true)
-  }, [entry, actor, texto, camera, selectedLook, motor, duracao, formato, lingua, palavraPorPalavra, dialoguePreset, beforeDialogue, hdNoRascunho])
+  }, [entry, actor, texto, camera, selectedLook, motor, duracao, formato, lingua, palavraPorPalavra, dialoguePreset, beforeDialogue, hdNoRascunho, ativo, origem, proximo, originalDoLink])
 
   const maisOpcoes = useMemo(() => {
     const q = new URLSearchParams({ avancado: '1', engine: motor, intent_campaign: campanha })
@@ -643,7 +662,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   currentOrder.current = order
   useEffect(() => () => { currentOrder.current = '' }, [])
   function signupFilmDraft(): { draft: GuestFilmDraft; fromHome: boolean } {
+    // O visitante pode entrar numa conta da casa. Uma edição anterior ao login também é dele.
+    const guardarEdicao = ativo || (entry?.visitor && EPISODIO_PRONTO_2912 === 'casa')
     const draft: GuestFilmDraft = {
+      ...(guardarEdicao && origem?.episodioDe && texto !== (proximo?.texto ?? originalDoLink) ? { episodioEditado: true as const } : {}),
       text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, engine: motor,
       duration: duracao, aspect: formato, language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
       ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}), ...(hdNoRascunho ? { hd1080: true as const } : {}),
@@ -829,7 +851,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const linguaDoPedido = (origem && lingua !== 'auto' && !linguaTocada.current && !dialoguePreset) || inglesPadrao(lingua)
       ? linguaDoRoteiro({ hint: lingua, explicita: false, texto: t, motor }).language : lingua
     registrar('mrr_generate_clicked')
-    void trackEvent('studio_simple_generate_clicked', { engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra, chars: t.length, page_idea_kept: ideiaInicial !== '' && t === ideiaInicial.trim() })
+    void trackEvent('studio_simple_generate_clicked', { ...marcaPronto, engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra, chars: t.length, page_idea_kept: ideiaInicial !== '' && t === ideiaInicial.trim() })
     if (look) {
       void trackEvent('studio_film_style_submitted', { initial_look: styleChoice?.initial ?? look, chosen_look: selectedLook ?? null, changed: styleChoice?.changed ?? false })
     }
@@ -848,7 +870,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (origem?.episodioDe) {
       if (handoff && handoff.editorText !== t) rememberEpisodeChoice(handoff.film, { ...handoff.episode, script: t }, t)
-      void trackEvent(NEXT_EPISODE_GENERATE_EVENT, { series_parent_video_id: origem.episodioDe, engine: motor, duration: duracao, language: linguaDoPedido })
+      void trackEvent(NEXT_EPISODE_GENERATE_EVENT, { ...marcaPronto, series_parent_video_id: origem.episodioDe, engine: motor, duration: duracao, language: linguaDoPedido })
     }
     if (actor && retornoPago.current === actor) {
       retornoPago.current = null
@@ -915,6 +937,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       recuperar: !deOutraConta && (ajuste ?? ((!texto.trim() || entry?.naCriacao?.falhou) && entry?.naCriacao?.recuperar)), ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
+      ...(pronto && origem?.episodioDe ? { pronto: { ...pronto, video_id: origem.episodioDe, via: proximo ? 'box' : 'link',
+        limpar: () => { if (proximo) limpou.current = true; else setOrigem(undefined); escrever('') },
+      } } : {}),
       ...(origem && !deOutraConta ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : proximo ? proximo.filme : null } : {}),
       ...(proximo ? { proximo: { serie: proximo.serie, numero: proximo.numero, intacto: texto.trim() === proximo.texto.trim(), limpar: () => { limpou.current = true; escrever(''); caixa.current?.focus() }, ...(actor && lerOferta(proximo.temporada) ? { temporada: { conta: actor, oferta: proximo.temporada! } } : {}) } } : {}),
       lingua, setLingua: escolherLingua,

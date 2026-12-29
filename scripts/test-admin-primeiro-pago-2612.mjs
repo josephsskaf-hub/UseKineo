@@ -57,6 +57,20 @@ async function provar(trocas = {}) {
   const { primeiros } = await L.lerPrimeiros(db, AGORA)
   igual(primeiros.map(p => [p.id, p.pais, p.plano, p.filme?.titulo, p.filme?.segundos, p.filme?.nota, p.esperou, p.viu, p.depois, p.antes?.titulo, p.antes?.nota]), [['u1', 'Estados Unidos', 'Starter', 'Pago', 57, 6.5, 7, true, 'fez outro', 'Grátis', 8.5]], 'leitura: o filme certo, com a nota dele e a espera')
   igual(SINAIS_DO_PRIMEIRO.length, new Set(SINAIS_DO_PRIMEIRO).size, 'nenhum sinal lido duas vezes')
+  // A saiu antes do pagamento. Abrir ou baixar A na janela de B não diz nada sobre B.
+  const visto = linhas.events.find(e => e.name === 'video_ready_viewed')
+  const baixado = { ...visto, id: 'd1', name: 'video_downloaded', metadata: {} }
+  linhas.events.push(baixado)
+  for (const [id, esperado] of [['v0', false], ['v1', true], ['v2', false], [null, true]]) {
+    visto.metadata = baixado.metadata = { surface: 'library', video_id: id }
+    const [p] = (await L.lerPrimeiros(db, AGORA)).primeiros
+    igual([p.viu, p.baixou], [esperado, esperado], 'leitura da sala e download de ' + id)
+  }
+  linhas.events.pop()
+  visto.metadata = {}
+  const dois = [{ ...f(69), id: 'B' }, { ...f(40), id: 'C' }]
+  igual(um([{ ...s('video_ready_viewed', 25), video_id: 'B' }], dois).viu, true, 'voltou ao primeiro depois do segundo com ID')
+  igual(um([s('video_ready_viewed', 25)], dois).viu, false, 'sem ID respeita a janela antiga')
   // QUEM-COMPROU-2812 — o nome e o valor pago chegam com a venda; nome que é e-mail não conta como nome
   igual(primeiros.map(p => [p.nome, p.email, p.valor]), [['Ana Prado', 'cliente@exemplo.test', 'US$ 6,30']], 'a venda traz nome, e-mail e o valor pago')
   linhas.profiles[0].name = 'cliente@exemplo.test'
@@ -81,10 +95,12 @@ const certo = await provar()
 if (certo.length) { console.error('FALHOU', certo); process.exit(1) }
 const troca = (f, de, para) => { const t = ler(f); assert.equal(t.split(de).length, 2, 'alvo único: ' + de.slice(0, 70)); return { [f]: t.replace(de, () => para) } }
 const DEFEITOS = [
-  ['filme de antes de pagar', troca(PRI, 'return f.user_id === c.id && em >= c.pagou && em <= agora ? [em]', 'return f.user_id === c.id && em <= agora ? [em]')],
+  ['filme de antes de pagar', troca(PRI, 'return f.user_id === c.id && em >= c.pagou && em <= agora', 'return f.user_id === c.id && em <= agora')],
+  ['atribuir A a B', troca(PRI, 's.videoId === primeiro.id', 'true')],
+  ['consulta perdeu o identificador', troca(LEI, 'created_at,video_id:metadata->>video_id', 'created_at')],
   ['sinal de antes de pagar', troca(PRI, 'return s.user_id === c.id && em >= c.pagou && em <= agora', 'return s.user_id === c.id && em <= agora')],
   ['sinal de outra conta', troca(PRI, 'return s.user_id === c.id && em >= c.pagou', 'return em >= c.pagou')],
-  ['segundo filme no primeiro', troca(PRI, ' && s.em < (segundo ?? Infinity)', '')], ['aviso adiantado perdido', troca(PRI, 's.em >= pronto - FOLGA_MS', 's.em >= pronto')],
+  ['segundo filme no primeiro', troca(PRI, 's.em < (segundo?.em ?? Infinity)', 'true')], ['aviso adiantado perdido', troca(PRI, 's.em >= pronto - FOLGA_MS', 's.em >= pronto')],
   ['espera desde o último toque', troca(PRI, 'antes.find(s => PEDIU', '[...antes].reverse().find(s => PEDIU')], ['falta de crédito escondida', troca(PRI, "depois.some(s => s.nome === FALTOU) ? 'faltou crédito' : ", '')],
   ['falha de outro filme', troca(PRI, 'falhou: antes.some', 'falhou: seus.some')], ['ordem trocada', troca(PRI, 'b.pagou - a.pagou).map', 'a.pagou - b.pagou).map')],
   ['leitura pega o filme mais novo', troca(LEI, "?.created_at ?? '') <= Date.parse(f.created_at))) primeiro.set", "?.created_at ?? '') >= Date.parse(f.created_at))) primeiro.set")],

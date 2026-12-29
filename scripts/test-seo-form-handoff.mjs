@@ -97,13 +97,18 @@ ok(topicForm.includes('name="intent_campaign" value={campaign}'), 'shared form s
 ok(topicForm.includes('required') && topicForm.includes('minLength={3}'), 'empty or trivial topic cannot submit')
 const realTopicForm = offlineModules({ mocks: { 'lib/analytics.ts': { rememberSignupCampaign() {}, trackEvent() {} } } })('app/youtube-shorts-from-topic/TopicGeneratorForm.tsx').default
 const defaultHtml = renderToStaticMarkup(React.createElement(realTopicForm))
-ok(defaultHtml.includes('action="/create/film"') && defaultHtml.includes('method="get"'), 'public GET opens the editable film')
+ok(defaultHtml.includes('action="/create/film"') && defaultHtml.includes('method="post"') && defaultHtml.includes('encType="multipart/form-data"'), 'native public POST opens the editable film privately')
 ok(!defaultHtml.includes('name="create_intent"') && !defaultHtml.includes('name="redirect"'), 'editor arrival never requests generation or login')
 const priorForm = offlineModules({ replacements: { 'lib/create/publicEditorRelease.ts': 'export const PUBLIC_CREATE_EDITORS = false' }, mocks: { 'lib/analytics.ts': { rememberSignupCampaign() {}, trackEvent() {} } } })('app/youtube-shorts-from-topic/TopicGeneratorForm.tsx').default
 const priorHtml = renderToStaticMarkup(React.createElement(priorForm))
 ok(priorHtml.includes('action="/signup"') && priorHtml.includes('method="get"') && priorHtml.includes('name="create_intent"'), 'rollback restores the resilient signup handoff')
 const experimentHtml = renderToStaticMarkup(React.createElement(realTopicForm, { reviewInStudio: true }))
-ok(experimentHtml.includes('action="/api/citations/film-entry"') && experimentHtml.includes('method="get"'), 'only explicit review opt-in uses the server entry')
+ok(experimentHtml.includes('action="/api/citations/film-entry"') && experimentHtml.includes('method="post"') && experimentHtml.includes('formaction="/create/film"'), 'review opt-in keeps its campaign and native submit goes to Film')
+for (const guest of [true, false]) {
+  const prompt = 'Outside link & narration'
+  const entry = offlineModules()('lib/create/publicEditor.ts').filmEntry({ prompt, script_mode: 'verbatim' }, guest, false)
+  ok(entry.text === prompt && entry.verbatim, 'external GET preloads the literal script')
+}
 ok(/<form\b(?:(?!<\/form>)[\s\S])*name="prompt"(?:(?!<\/form>)[\s\S])*name="create_intent"/.test(priorHtml), 'visible work and creation intent share the same form')
 
 const cta = read('components/OrganicCtaLink.tsx')

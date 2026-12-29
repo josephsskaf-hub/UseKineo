@@ -8,6 +8,7 @@
 // tentar de novo (reset re-renderiza o segmento sem reload).
 import Link from 'next/link'
 import { useEffect } from 'react'
+import { contarQuebra2912 } from '@/lib/quebra2912'
 
 export default function Error({
   error,
@@ -19,6 +20,7 @@ export default function Error({
   useEffect(() => {
     // Rastro no console p/ suporte; digest e o id que a Vercel loga no server.
     console.error('[kineo-error-boundary]', error?.digest || '', error)
+    contarQuebra2912('pagina', error)
   }, [error])
 
   return (

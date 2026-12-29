@@ -1,8 +1,10 @@
 'use client'
+
+import { useCampoDaAba } from '@/lib/create/useTextoPublico'
 import { useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useUiCopy } from '@/components/InterfaceLanguage'
-import { ownCastLink, cleanCast, castLimits, type OwnCast } from '@/lib/create/ownCast'
+import { characterBrief, ownCastLink, cleanCast, castLimits, type OwnCast } from '@/lib/create/ownCast'
 import AccountDrafts from './AccountDrafts'
 import StoryFile from './StoryFile'
 
@@ -15,7 +17,7 @@ export default function OwnCharacter({ busy }: { busy:boolean }) {
 }
 
 function CharacterForm({owner,busy,t}:{owner:string|null|undefined;busy:boolean;t:(label:string)=>string}) {
-  const [data,set] = useState<OwnCast>({ name:'', look:'', anchor:'', story:'' })
+  const [data,set] = useCampoDaAba<OwnCast>('own-cast', { name:'', look:'', anchor:'', story:'' }, v => characterBrief(v) ?? v.story)
   const [error,showError] = useState(false)
   const [fileVersion,openedFile] = useState(0)
   const valid = cleanCast(data)

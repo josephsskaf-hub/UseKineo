@@ -30,8 +30,9 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
     resumed: Boolean(draftId || duration),
   }
 }
-export type FilmEntry = ReturnType<typeof filmEntry> & { naCriacao?: { aviso: string; recuperar?: import('react').ReactNode; falhou?: boolean; sugerida?: number; camera?: string; hd: boolean; lingua: boolean }; homeDraftCallbackOwner?: string; origem?: OrigemDoFilme; cartoonTalk?: boolean /* KINEO-DESENHO-FALA-PUBLICO-2412 — a chave vem do servidor: quem ainda não entrou também escolhe o desenho falado */ }
+export type FilmEntry = ReturnType<typeof filmEntry> & { episodioCasa?: string; naCriacao?: { aviso: string; recuperar?: import('react').ReactNode; falhou?: boolean; sugerida?: number; camera?: string; hd: boolean; lingua: boolean }; homeDraftCallbackOwner?: string; origem?: OrigemDoFilme; cartoonTalk?: boolean /* KINEO-DESENHO-FALA-PUBLICO-2412 — a chave vem do servidor: quem ainda não entrou também escolhe o desenho falado */ }
 export type GuestFilmDraft = {
+  episodioEditado?: true
   retomadaPaga?: true
   /** TELA-ANTIGA-SAI-2412 — de onde a pessoa veio, e a duração que o link sugeriu e ela não mudou. */
   origem?: OrigemDoFilme; sugerida?: number
@@ -49,10 +50,10 @@ export function filmSignup(draft: GuestFilmDraft, fromHome = false): string {
   return publicEditorSignup('/create/film', saveGuestFilmDraft(draft, localStorage, fromHome))
 }
 
-export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, fromHome = false): URLSearchParams {
+export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, fromHome = false, tabOwner?: string | null): URLSearchParams {
   const id = crypto.randomUUID()
   const at = Date.now()
-  const value = JSON.stringify({ draft, at, ...(fromHome ? { home: true } : {}) })
+  const value = JSON.stringify({ draft, at, tabOwner, ...(fromHome ? { home: true } : {}) })
   for (const key of Object.keys(storage)) {
     if (!key.startsWith(prefix)) continue
     try { if (Date.now() - JSON.parse(storage.getItem(key)!).at >= 2 * 3600_000) storage.removeItem(key) } catch { storage.removeItem(key) }
@@ -155,7 +156,8 @@ export function restoreFilm(id: string, authenticated = false, owner?: string | 
     try { persisted = localStorage.getItem(key) } catch { /* try this tab */ }
     const raw = persisted ?? sessionStorage.getItem(key)
     if (!raw) return null
-    const { draft, at, home, homeOwner } = JSON.parse(raw)
+    const { draft, at, home, homeOwner, tabOwner } = JSON.parse(raw)
+    if (tabOwner !== undefined && tabOwner !== (authenticated ? owner : null)) return null
     if (home && (!authenticated || !owner || (homeOwner ?? (persisted ? callbackOwner : undefined)) !== owner)) return null
     if (typeof at !== 'number' || at > Date.now() || Date.now() - at > 2 * 3600_000) return null
     if (!validEditorFilmDraft(draft)) return null

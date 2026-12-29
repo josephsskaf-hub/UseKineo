@@ -81,7 +81,10 @@ export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean
       openerRef.current = opener ?? (document.activeElement as HTMLElement | null)
     }
     // A query entra na barra ANTES de a tela montar: é dela que a tela tira o ?redirect, o utm e o resto.
-    window.history.replaceState(window.history.state, '', `${pathname}${authModalSearch(next, linkSearch)}${hash}`)
+    const url = `${pathname}${authModalSearch(next, linkSearch)}${hash}`
+    if (trigger === 'click' && !modeRef.current) {
+      window.history.pushState({ ...window.history.state, kineoAuthOverlay: true }, '', url)
+    } else window.history.replaceState(window.history.state, '', url)
     // O menu do celular é um checkbox; fecha para não ficar aberto atrás do modal.
     const navToggle = document.getElementById('nav-toggle') as HTMLInputElement | null
     if (navToggle) navToggle.checked = false
@@ -94,7 +97,8 @@ export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean
     if (modeRef.current === null) return
     const { pathname, search, hash } = window.location
     const back = restoreUrlRef.current ?? `${pathname}${searchWithoutAuthModal(search)}${hash}`
-    window.history.replaceState(window.history.state, '', back)
+    if (window.history.state?.kineoAuthOverlay) window.history.back()
+    else window.history.replaceState(window.history.state, '', back)
     restoreUrlRef.current = null
     setMode(null)
     const opener = openerRef.current
@@ -160,6 +164,8 @@ export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean
       if (!fromUrl && modeRef.current) {
         restoreUrlRef.current = null
         setMode(null)
+        openerRef.current?.focus?.()
+        openerRef.current = null
       } else if (fromUrl && fromUrl !== modeRef.current && !signedIn) {
         open(fromUrl, window.location.search, 'url')
       }
