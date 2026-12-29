@@ -586,6 +586,12 @@ function legendaConferida(m) {
   }
   const junto = medir(['Come LATER', ...certas.slice(1)])
   equals(junto.filtradas[0], { ...junto.palavras[0], word: 'Come' })
+  // Ouvida de outro jeito, a palavra aparece como no roteiro, no tempo em que foi dita.
+  for (const [ouvida, onde, quantas, mostrada] of [['breach', 10, 1, 'bridge.'], ['thatspot', 19, 2, 'that spot'], ['1st', 9, 1, 'last']]) {
+    const { palavras, filtradas, c } = medir([...certas.slice(0, onde), ouvida, ...certas.slice(onde + quantas)])
+    assert.ok(c.certa && c.inventadas === 1 && c.faltando === quantas, ouvida)
+    equals(filtradas, palavras.map((w, i) => i === onde ? { ...w, word: mostrada } : w), ouvida)
+  }
   const ruim = medir(['LATER', ...certas.slice(8)])
   assert.ok(!ruim.c.certa && ruim.c.inventadas === 1)
   assert.equal(ruim.filtradas, ruim.palavras)
@@ -645,7 +651,8 @@ async function conferirMontagem() {
 const mutantes = [
   ['F', 'if (!c.certa || !c.inventadas || c.inventadas > 2)', 'if (false)', legendaConferida],
   ['F', 'c.inventadas > 2', 'c.inventadas > 3', legendaConferida],
-  ['F', 'indices.has(k++)', 'true', legendaConferida],
+  ['F', 'mostra.get(k++)', 'soltas[k++]', legendaConferida],
+  ['F', 'Math.min(faltam.length, j - j0)', '0', legendaConferida],
   ['E', 'if (titulo && naoHumano2412', 'if (false && naoHumano2412', historiasDaDupla],
   ['E', 'own species, body color and clothing', 'any clothing', historiasDaDupla],
   ['E', 'one visible story action per cue', 'any cue', historiasDaDupla],

@@ -365,16 +365,24 @@ export function conferirFala2511(ditas: ReadonlyArray<string>, falas: ReadonlyAr
   return { versao: CONFERENCIA_DA_FALA_2511_VERSAO, nota, escritas: m, ditas: n, faltando: m - lcs, inventadas, certa: m > 0 && nota >= 0.9 && inventadas <= Math.max(2, Math.ceil(m * 0.1)) }
 }
 
-/** Só a legenda usa o alinhamento. A conferência continua medindo a transcrição integral. */
+/** Só a legenda usa o alinhamento. A conferência continua medindo a transcrição integral. Palavra a mais some; palavra ouvida de outro jeito no lugar de uma do
+ *  roteiro ("rocks" por "stones", "1" por "one") aparece como no roteiro: a legenda nunca fica com buraco. */
 export function legendaDaDupla2812<T extends { word: string }>(ouvidas: T[], falas: LinhaDeFala2511[][], c: ReturnType<typeof conferirFala2511>): T[] {
   if (!c.certa || !c.inventadas || c.inventadas > 2) return ouvidas
-  const escritas = falas.flat().flatMap((l) => tokens(l.texto))
-  const ditas = ouvidas.map((w) => palavras(w.word).filter(norm))
-  const indices = new Set(maiorSequenciaComum(escritas, ditas.flat().map(norm)).map(([, j]) => j))
+  const escritas = falas.flat().flatMap((l) => palavras(l.texto).filter(norm))
+  const ditas = ouvidas.map((w) => palavras(w.word).filter(norm)), soltas = ditas.flat()
+  const mostra = new Map<number, string>()
+  let i0 = 0, j0 = 0
+  for (const [i, j] of [...maiorSequenciaComum(escritas.map(norm), soltas.map(norm)), [escritas.length, soltas.length]]) {
+    const faltam = escritas.slice(i0, i), vagas = Math.min(faltam.length, j - j0)
+    for (let k = 0; k < vagas; k++) mostra.set(j0 + k, faltam.slice(k, k === vagas - 1 ? undefined : k + 1).join(' '))
+    if (j < soltas.length) mostra.set(j, soltas[j])
+    i0 = i + 1; j0 = j + 1
+  }
   let k = 0
   return ouvidas.flatMap((w, i) => {
-    const ficam = ditas[i].filter(() => indices.has(k++))
-    return ficam.length === ditas[i].length ? [w] : ficam.length ? [{ ...w, word: ficam.join(' ') }] : []
+    const texto = ditas[i].map(() => mostra.get(k++)).filter(Boolean).join(' ')
+    return !texto ? [] : texto === ditas[i].join(' ') ? [w] : [{ ...w, word: texto }]
   })
 }
 
