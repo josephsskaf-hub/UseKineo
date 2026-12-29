@@ -154,13 +154,16 @@ const erradas = src => { const m = { exports: {} }; new Function('module', 'expo
   return ADULTOS.filter(f => m.exports.mentionsMinor(f)).length + MENORES.filter(f => !m.exports.mentionsMinor(f)).length }
 assert.equal(erradas(fonte), 0)
 for (const [nome, de, para] of [
-  ['o tempo solto vira idade', 'if (!HAS_AGE[lang].test(left) || LASTS.test(left)) continue', ''],
-  ['a coisa que dura vira gente', ' || LASTS.test(left)) continue', ') continue'],
+  ['o tempo solto vira idade', "if (!HAS[lang].test(left) || AFTER_HAS.test(right)) continue", ''],
+  ['a coisa que dura vira gente', 'if (LASTS.test(left)) continue; return true', 'return true'],
+  ['quem faz anos é a coisa', 'if (THING_TURNS.test(left)) continue', ''],
   ['a idade entre vírgulas some', "if (/[,(-] ?$/.test(left) && /^(?: ?[,)]| -)/.test(right)) return true", ''],
   ['o depois não conta', 'if (ELAPSED.test(right)) continue', ''],
+  ['quem é descrito some', 'if (DESCRIBES[lang]?.test(left)) { if (LASTS.test(left)) continue; return true }', ''],
+  ['aos nove anos some', 'if (REACHES[lang]?.test(left)) return true', ''],
   ['trinta e cinco vira cinco', 'ADULT_TENS.test(left)) continue', 'false) continue'],
 ]) {
   assert.ok(fonte.includes(de), nome + ': trecho não achado')
   assert.ok(erradas(fonte.replace(de, () => para)) > 0, 'mutante passou: ' + nome)
 }
-console.log('5 mutantes reprovados')
+console.log('8 mutantes reprovados')

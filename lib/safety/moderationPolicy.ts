@@ -96,18 +96,33 @@ export function foldText(text: string): string {
 // O número final de "twenty-five", "trinta e cinco" ou "vingt-deux" não é uma idade por si só.
 const ADULT_TENS = /\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa) e|(?:treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa) y|vingt|trente|quarante|cinquante|soixante|quatre-vingts?)(?:[ -]et)?[ -]$/
 
-// O que vem logo antes de uma idade: verbo de ter ou completar, "aos", "com", "à", "mit"… A palavra do meio é "só", "quase".
-const HAS_AGE: Record<'en' | 'ib' | 'fr' | 'de' | 'it', RegExp> = {
+// Três jeitos de dar a idade de alguém. DESCREVE: "uma garota DE quinze anos", "ein Mädchen VON acht Jahren". CHEGA: "AOS nove anos",
+// "MIT acht Jahren", "AT 15 years". TEM: "ela TEM doze anos", "she IS twelve years". A palavra do meio é "só", "quase".
+type Lingua = 'en' | 'ib' | 'fr' | 'de' | 'it'
+const DESCRIBES: Partial<Record<Lingua, RegExp>> = { en: /\b(?:girl|boy|lad|lass|son|daughter|niece|nephew|brother|sister|cousin|student|pupil|youth|apprentice|orphan|prodigy|gymnast|singer|dancer|swimmer|player|runner|actor|actress)s? of (?:only |just |barely )?$/, ib: /\bde (?:apenas |so |solo |unos |uns )?$/, fr: /\bde (?:seulement |a peine )?$/, de: /\bvon (?:erst |nur |etwa )?$/, it: /\bdi (?:appena |soli |circa )?$/ }
+const REACHES: Partial<Record<Lingua, RegExp>> = {
+  en: /\bat (?:only |just |barely )?$/,
+  ib: /\b(?:aos|a los|a sus) (?:apenas |so |solo |seus |quase |casi )?$/,
+  de: /\b(?:mit|ab) (?:erst |gerade |nur |fast |knapp |etwa |schon )?$/,
+  it: /(?<!\b(?:fino|oltre|piu vicin[oi]) )\ba[d]? (?:appena |solo |quasi |circa |soli )?$/,
+}
+const HAS: Record<Lingua, RegExp> = {
   en: /(?:\b(?:is|was|are|were|am|turns|turned|turning|age)|'s|'m|'re) (?:only |just |barely |about |almost |nearly |now )?$/,
-  ib: /\b(?:tem|tinha|tinham|tenho|tera|teria|tendo|aos|com|completa|completou|completar|cumpre|cumpriu|fez|faz|fazer|fazendo|tiene|tienen|tenia|tenian|tengo|tener|teniendo|cumple|cumplio|cumplir|cumplia|con|a los|a sus|de) (?:apenas |so |somente |quase |ja |uns |solo |casi |unos |los |seus |sus )?$/,
-  fr: /(?:(?<!\bil y )\ba|\b(?:ont|avait|avaient|ai|as|aura|ayant|eu|fete|des|de)) (?:a peine |seulement |presque |tout juste |environ |deja |ses |que )?$/,
-  de: /\b(?:mit|ist|war|wird|wurde|bin|sind|waren|von|ab) (?:erst |gerade |nur |fast |knapp |etwa |schon )?$/,
-  it: /\b(?:ha|hanno|aveva|avevano|ho|avra|avendo|compie|compiva|compiuto|a|ad|di|con) (?:appena |solo |quasi |circa |gia |soli )?$/,
+  ib: /\b(?:tem|tinha|tinham|tenho|tera|teria|tendo|com|completa|completou|completar|cumpre|cumpriu|fez|faz|fazer|fazendo|tiene|tienen|tenia|tenian|tengo|tener|teniendo|cumple|cumplio|cumplir|cumplia|con) (?:apenas |so |somente |quase |ja |uns |solo |casi |unos |los |seus |sus )?$/,
+  fr: /(?:(?<!\bil y )\ba|\b(?:ont|avait|avaient|ai|as|aura|ayant|eu|fete|des)) (?:a peine |seulement |presque |tout juste |environ |deja |ses |que )?$/,
+  de: /\b(?:ist|war|wird|wurde|bin|sind|waren) (?:erst |gerade |nur |fast |knapp |etwa |schon )?$/,
+  it: /\b(?:ha|hanno|aveva|avevano|ho|avra|avendo|compie|compiva|compiuto|con) (?:appena |solo |quasi |circa |gia |soli )?$/,
 }
 // "Um casamento DE dez anos": coisa que dura. Qualquer outra palavra antes de "de" conta como gente.
 const LASTS = /\b(?:casa(?:mento|do|da|dos|das)|matrimonio|mariage|ehe|rela(?:cao|cionamento|cion|tion|zione)|beziehung|namoro|noivado|noviazgo|fiancailles|amizade|amistad|amitie|amicizia|freundschaft|uni(?:ao|on|one)|espera|attente|attesa|wartezeit|ausencia|absence|assenza|guerra|guerre|krieg|sil(?:encio|ence|enzio)|schweigen|carreira|carrera|carriere|carriera|karriere|sentenca|sentencia|condena|condanna|pena|peine|strafe|haft|contrato|contrat|contratto|vertrag|prisao|prision|prison|prigione|carcel|carcere|via(?:gem|je|ggio)|voyage|reise|projeto|proyecto|projet|progetto|projekt|plan[oe]?|piano|romance|liaison|affare|caso|hist(?:oria|oire)|storia|geschichte|exil(?:io)?|esilio|luto|lutto|deuil|trauer|divida|deuda|dette|debito|schuld|periodo|periode|zeitraum|diferenca|diferencia|difference|differenza|unterschied|abstand|promes(?:sa|se|a)|versprechen|segredo|secreto?|segreto|geheimnis|paix(?:ao)?|pasion|passion[e]?|leidenschaft|amor[e]?|amour|liebe|vi(?:da|e|ta)|leben|busca|busqueda|quete|ricerca|suche|lu(?:ta|cha|tte)|lotta|kampf|distancia|distance|distanza|separacao|separacion|separation|separazione|trennung|trabalho|trabajo|travail|lavoro|arbeit|empresa|entreprise|azienda|carro|coche|voiture|auto|wagen|vinho|vino|vin|wein|uisque|whisk[e]?y|casa|maison|haus|depois|despues|mais|mas|plus|piu|mehr|menos|moins|meno|cerca|perto|antes|avant|prima|dentro|al cabo|ao longo|au bout|a partir|lembrancas|recuerdos|souvenirs|ricordi)(?: [a-z]+)? (?:de|di|von|d') ?$/
-// O que vem logo depois e mostra que era tempo, e não idade.
-const ELAPSED = /^(?:[ -](?:after|before|later|earlier|ago|apart|together|older|younger|his|her|their|into|of (?!age\b)|since|that|without|and counting)| (?:que|sem|sin|sans|senza|ohne|atras|depois|despues|antes|mais tarde|mas tarde|plus tard|apres|avant|auparavant|piu tardi|dopo|prima|fa|spater|zuvor|danach|her|lang|juntos|juntas|ensemble|insieme|zusammen|separad[oa]s|separes|separati|getrennt|verheiratet|sposati|casad[oa]s|maries|se pass|pass|vergeh|verging|im |in |auf |bis |bevor|nach |d')|(?: de (?!idade|edad|l'age|age)| di (?!eta)))/
+// O que vem logo depois e é sempre tempo: "later", "atrás", "juntos", "de casados", "de distance".
+const ELAPSED = /^(?:[ -](?:after|before|later|earlier|ago|apart|together|older|younger|his|her|their|into|of (?!age\b)|since|and counting)| (?:atras|depois|despues|antes|mais tarde|mas tarde|plus tard|apres|avant|auparavant|piu tardi|dopo|prima|fa|dal(?:la|lo|l')?|spater|zuvor|danach|her|lang|ehe|juntos|juntas|ensemble|insieme|zusammen|separad[oa]s|separes|separati|getrennt|verheiratet|sposati|casad[oa]s|maries|se pass|si passano|pass|vergeh|verging)| (?:de |di |d')(?:casad|casament|matrimoni|mariage|rela[ctz]|namor|novi|fiancail|uni[ao]|conviv|vie |vida (?:em|en) |pris|carc|carr|estrada|trab|trav|lavoro|servi[czs]|esper|experien|esperien|attent|attes|silen|lontan|lejan|distan|difer|differ|interval|ecart|ami[sczt]|amo|amour|guerr|saudade|ausen|absen|assen|exil|esili|lut|deuil|separa|viagem|viaje|voyage|viaggi|histori|histoire|stori))/
+// E o que só mostra tempo quando ninguém está sendo descrito: "tem dez anos que…", "il a dix ans de scène".
+const AFTER_HAS = /^ (?:que |de |di |d'|che )/
+/** "A relação completou onze anos", "leur mariage remontait à quinze ans": quem faz anos é a coisa. */
+const THING_TURNS = /\b(?:casamento|matrimonio|mariage|ehe|relac(?:ao|ion)|relation|relazione|beziehung|namoro|noviazgo|amizade|amistad|amitie|amicizia|freundschaft|carreira|carrera|carriere|carriera|karriere|empresa|entreprise|azienda|firma|loja|tienda|boutique|parceria|union|uniao|unione|liaison|amour|amore|amor)(?: (?:dela|dele|deles|delas|nossa?|suyo|suya))? (?:completou|completa|completava|cumplio|cumple|cumplia|fez|faz|fazia|tem|tinha|tiene|tenia|a|avait|remontait a|remonte a|datait de|date de|durait depuis|ha|aveva|compie|compiva|ist|war|wird|wurde) $/
+/** "A five-year marriage": coisa que dura. "A 16-year gymnast": gente. */
+const YEAR_THING = /^[ -](?:marriage|relationship|affair|romance|courtship|engagement|friendship|partnership|separation|divorce|feud|rivalry|war|battle|fight|struggle|siege|itch|plan|project|mission|study|research|search|quest|hunt|chase|investigation|case|trial|sentence|term|prison|contract|deal|lease|loan|mortgage|debt|visa|career|job|gig|stint|tour|run|streak|reign|rule|residency|program|programme|degree|course|apprenticeship|internship|scholarship|wait|silence|absence|exile|gap|break|hiatus|pause|journey|trip|voyage|odyssey|stay|anniversary|reunion|tradition|habit|cycle|warranty|period|stretch|span|drought|winter|curse|spell|promise|vow|secret|lie|mystery|saga|dream|love|bond|legacy|history|record|difference|age|old|supply|wine|whisk)/
 const EXPLICIT = /^(?:[ -]*olds?\b| of age\b| alt\b| de (?:idade|edad)\b| d'age\b| di eta\b)/
 const NOT_A_PERSON = /^[ -]*old (?:whisk[e]?y|scotch|bourbon|rum|wine|cognac|car|truck|van|pickup|boat|ship|house|marriage|relationship|friendship|mystery|case|secret|grudge|feud|promise|debt|letter|photo(?:graph)?|picture|recording|tape|company|business)\b/
 const YOUNG_NOUN = /^[ -](?:girl|boy|child|children|kid|lad|lass|son|daughter|niece|nephew|brother|sister|student|pupil|teen|orphan|prodigy|cousin|granddaughter|grandson|stepson)s?\b/
@@ -129,12 +144,18 @@ function mentionsAge(text: string): boolean {
     if (ELAPSED.test(right)) continue
     // "Pedro, 11 anos, conserta o rádio" · "Emma (12 ans)": a idade entre vírgulas ou parênteses.
     if (/[,(-] ?$/.test(left) && /^(?: ?[,)]| -)/.test(right)) return true
-    // '12 years.' sozinho, em algarismo, é resposta de idade; 'Ten years.' por extenso é abertura de história.
+    // "12 years." sozinho, em algarismo, é resposta de idade; "Ten years." por extenso é abertura de história.
     if (!left.trim() && !right.trim()) return true
     if (/^\d/.test(match[0]) && /(?:^|[.:!?] ?)$/.test(left) && /^(?:$|[.!?])/.test(right)) return true
-    if (!HAS_AGE[lang].test(left) || LASTS.test(left)) continue
-    // "She is twelve years, and…" é idade; "It was two years before…" e "she was ten years on the road" são tempo.
-    if ((lang === 'en' || (lang === 'de' && !/\b(?:mit|von|ab)\b[ a-z]*$/.test(left))) && !/^(?:$|[.,;:!?)]| (?:and|but|when|now|today|und|aber)\b)/.test(right)) continue
+    // "A 16-year gymnast": o singular antes de um nome é adjetivo. De coisa que dura, é tempo; de qualquer outra, é gente.
+    if (g.en === 'year' && !/^(?:one|1)\b/.test(match[0])) { if (/^[ -][a-z]/.test(right) && !YEAR_THING.test(right)) return true; continue }
+    if (THING_TURNS.test(left)) continue
+    if (DESCRIBES[lang]?.test(left)) { if (LASTS.test(left)) continue; return true }
+    if (REACHES[lang]?.test(left)) return true
+    if (!HAS[lang].test(left) || AFTER_HAS.test(right)) continue
+    // "She is twelve years, and…" é idade; "it was two years before…" e "she was ten years on the road" são tempo.
+    const past = lang === 'en' ? !/(?<!\b(?:it|that|this|there|which) )(?:\b(?:is|am|are|turns)|'s|'m|'re) (?:[a-z]+ )?$/.test(left) : lang === 'de' && !/\b(?:ist|bin|sind|wird) (?:[a-z]+ )?$/.test(left)
+    if (past && !/^(?:$|[.,;:!?)]| (?:and|but|when|now|today|und|aber)\b)/.test(right)) continue
     return true
   }
   return false
@@ -147,7 +168,7 @@ function refersToPerson(word: string, before: string, after: string): boolean {
   if (word === 'kind' || word === 'kinder') {
     // Artigo, possessivo, adjetivo ou predicado alemão. Sem pista, pode ser "gentil".
     return /\b(?:das|die|dem|den|des|ein|kein|mein|dein|sein|ihr|unser|euer|dies|jed|welch|klein|jung|lieb|brav|viel|zwei|drei)(?:e|es|en|er|em)? (?:[a-zß]+(?:es|en|e) )?$/.test(before)
-      || /^ (?:ist|sind|war|waren|hat|haben|mit|im|am|auf|aus|und|beim|in der|in den|in einem|spielt?|spielen|liest|lesen|lacht|lachen|geht|gehen|schlaft|schlafen|lernt|lernen|malt|malen|von)\b/.test(after)
+      || /^ (?:ist|sind|war|waren|hat|haben|mit|im|am|auf|aus|und|beim|in der|in den|in einem|(?!men\b|women\b|even\b|often\b|then\b|when\b|seven\b|heaven\b|children\b)[a-z]{3,}en|spielt?|spielen|liest|lesen|lacht|lachen|geht|gehen|schlaft|schlafen|lernt|lernen|malt|malen|von)\b/.test(after)
   }
   if (word.startsWith('nin')) {
     // Sem til, procurar um determinante, adjetivo ou ação em espanhol.
