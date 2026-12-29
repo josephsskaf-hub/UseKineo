@@ -100,7 +100,7 @@ export function Fundo({ filme, apagado = false }: { filme: Filme; apagado?: bool
   </div>
 }
 
-export type Carta = { id: string; texto?: string; imagem?: string; video?: string; selo?: string; /** O que o leitor de tela diz da carta, quando não é "Scene" e o lugar dela no baralho. */ nome?: string; borrada?: boolean; /** Quem fala, acima da frase. */ quem?: string; /** O que dizer embaixo com esta carta à frente, no lugar da legenda do baralho. */ legenda?: string }
+export type Carta = { id: string; aoFalhar?: () => void; texto?: string; imagem?: string; video?: string; selo?: string; /** O que o leitor de tela diz da carta, quando não é "Scene" e o lugar dela no baralho. */ nome?: string; borrada?: boolean; /** Quem fala, acima da frase. */ quem?: string; /** O que dizer embaixo com esta carta à frente, no lugar da legenda do baralho. */ legenda?: string }
 
 /** O baralho em profundidade. Tocar numa carta a traz para a frente. */
 export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoTocar }: { /** O que o toque faz além de trazer a carta para a frente. */ aoTocar?: (i: number) => void; cartas: readonly Carta[]; legenda?: ReactNode; filmando?: boolean; rotulo: string; /** O formato do filme: a carta toma a mesma proporção. */ formato?: string }) {
@@ -117,7 +117,7 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoT
         return <button key={c.id} type="button" className="fa-carta" data-texto={c.texto ? '' : undefined} data-frente={lugar === 0 || undefined} aria-label={c.texto || c.nome || `${rotulo} ${i + 1}`}
           style={{ '--i': lugar, '--k': i, zIndex: total - lugar } as CSSProperties} onClick={() => { setFrente(i); aoTocar?.(i) }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {c.imagem && <img src={c.imagem} alt="" width={formato === '16:9' ? 1920 : 720} height={formato === '16:9' ? 1080 : 1160} loading={i ? 'lazy' : 'eager'} fetchPriority={i ? undefined : 'high'} decoding="async" data-borrada={c.borrada || undefined} />}
+          {c.imagem && <img src={c.imagem} onError={c.aoFalhar} alt="" width={formato === '16:9' ? 1920 : 720} height={formato === '16:9' ? 1080 : 1160} loading={i ? 'lazy' : 'eager'} fetchPriority={i ? undefined : 'high'} decoding="async" data-borrada={c.borrada || undefined} />}
           {c.video && (lugar === 0 ? move : !c.imagem) && <video key={c.video + (lugar === 0)} src={c.video} poster={c.imagem} muted loop playsInline autoPlay={lugar === 0} preload="metadata" aria-hidden="true" data-borrada={c.borrada || undefined} />}
           {c.texto && <span dir="auto">{c.quem && <em>{c.quem}</em>}{c.texto}</span>}
           {c.selo && <small>{c.selo}</small>}

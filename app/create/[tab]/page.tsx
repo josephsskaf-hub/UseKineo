@@ -1,5 +1,5 @@
 import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon'
-import { isConfirmedFounder } from '@/lib/internalAccounts'
+import { contaDaCasaExata, isConfirmedFounder } from '@/lib/internalAccounts'
 // KINEO-TELA-NOVA-1011 [fundador 10/11: "Eu quero no ar os fluxos novos que a gente desenhou para o Recreate, para todos os outros fluxos"]
 // /create/film · /create/cartoon · /create/ads — a moldura do Recreate como porta dos geradores que já existem.
 // Porta: lib/create/access.ts createShellDecision (interruptor CREATE_SHELL_RELEASE em lib/create/release.ts). Nunca indexada.
@@ -141,6 +141,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     if (params.tab === 'film') {
       const trusted = !authError || authError.name === 'AuthSessionMissingError'
       const entry: FilmEntry = filmEntry(searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      if (loggedIn && user && contaDaCasaExata(user.email)) entry.episodioCasa = user.id
       if (bichoFalaLigado2412(user?.email)) entry.cartoonTalk = true // KINEO-DESENHO-FALA-PUBLICO-2412
       entry.text = watchExampleText(entry.text, searchParams.example, 'film')
       if (chegada?.origem) entry.origem = chegada.origem

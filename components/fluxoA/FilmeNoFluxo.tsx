@@ -20,6 +20,7 @@ import { MOTOR_PADRAO, ROTULO_PADRAO, custoNoBotao, duracoesDoMotor, durationOnS
 import { engineDisplayName } from '@/lib/enginePlanGate'
 import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { KLING4_PAID_COPY } from '@/lib/kling4PaidPresentation'
+import { useHistorias } from '@/lib/create/historiasDoStudio2412'
 import { STUDIO_VIVO_2412 } from '@/lib/create/studioVivo2412'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import { colarPorCima2512 } from '@/lib/create/colarPorCima2512'
@@ -195,7 +196,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
       if (!c.visitor) aviso.requestOnGenerate()
       if (ultimoTexto.current !== c.texto) { origem.current = 'pre_preenchido'; editado.current = false; ultimoTexto.current = c.texto }
       const base = origem.current ?? 'digitado'
-      void trackEvent(ATIVACAO_EVENTO_ORIGEM, { origin: editado.current && base !== 'digitado' ? `${base}_editado` : base, free_mode: modoGratis, first_film_free: Boolean(c.firstFilmFree), visitor: Boolean(c.visitor), chars: c.texto.trim().length })
+      void trackEvent(ATIVACAO_EVENTO_ORIGEM, { ...(c.pronto && VIVO ? { episode_ready: true } : {}), origin: editado.current && base !== 'digitado' ? `${base}_editado` : base, free_mode: modoGratis, first_film_free: Boolean(c.firstFilmFree), visitor: Boolean(c.visitor), chars: c.texto.trim().length })
     }
     advanced.generate()
   }
@@ -209,8 +210,43 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   /** Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda, antes que outro desenho o apague. */
   useEffect(() => { const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
+  const historias = useHistorias(VIVO && !c.visitor)
+  const pronto = VIVO ? c.pronto : undefined
+  const [capaFalhou, setCapaFalhou] = useState<string | null>(null)
+  const [aberto, setAberto] = useState<string | null>(null)
+  const resumo = pronto && aberto !== pronto.video_id
+  const visto = useRef<string>()
+  const ultimoRetorno = useRef(0)
+  const focarTexto = useRef(false)
+  function contar(nome: string) {
+    if (!pronto) return
+    const { video_id, numero, via } = pronto
+    void trackClosedEvent(nome, { video_id, numero, via })
+  }
+  useEffect(() => {
+    if (!pronto) { setAberto(null); return }
+    const id = [pronto.video_id, pronto.numero, pronto.via].join('/')
+    if (visto.current === id) return
+    visto.current = id
+    contar(CREATE_EVENTS.episodeReadyShown)
+  }, [pronto])
+  function voltarNaCaixa() {
+    const botao = document.querySelector<HTMLButtonElement>('[data-testid="studio-simple-generate"]')
+    botao?.closest('.fa-caixa')?.scrollIntoView({ block: 'center' })
+    botao?.focus({ preventScroll: true })
+    const agora = Date.now()
+    if (agora - ultimoRetorno.current > 750) contar(CREATE_EVENTS.episodeCardReturned)
+    ultimoRetorno.current = agora
+  }
+
   const roteiro = !VIVO && etapa === 'script'
-  useAlturaDoCampo(c.caixa, c.texto, etapa)
+  useAlturaDoCampo(c.caixa, c.texto, etapa, resumo)
+  useEffect(() => {
+    if (!resumo && focarTexto.current) {
+      focarTexto.current = false
+      c.caixa.current?.focus()
+    }
+  }, [resumo, c.caixa])
 
   const chips = chipsDoFilme(c, advanced, t)
   const chip = (id: string) => chips.find(x => x.id === id)!
@@ -263,17 +299,35 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const confianca = c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA
   const titulo = isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
   const longe = c.texto.length > c.limiteMax * .8
-  const frases = VIVO ? frasesDoTexto(c.texto, 4) : roteiro ? frasesDoTexto(c.texto) : []
+  const frases = pronto ? [pronto.gancho] : VIVO ? frasesDoTexto(c.texto, 4) : roteiro ? frasesDoTexto(c.texto) : []
   // TELA-ANTIGA-SAI-2412 — o episódio abre com o filme anterior na carta da frente.
   const episodio = Boolean(c.origem?.episodioDe || c.origem?.serieDe) && !c.proximo
   const continua = episodio || Boolean(c.proximo)
   // Com a sugestão aberta, a primeira carta é o último filme da pessoa, e ela diz isso. As de trás seguem sendo exemplos.
   const primeira = continua && c.anterior ? { ...(c.proximo ? { legenda: t('From your last film.') } : {}), video: c.anterior.video, ...(c.anterior.poster ? { imagem: c.anterior.poster } : {}) } : pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
 
-  const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
+  const texto = <textarea id="cx-ideia" hidden={resumo || undefined} ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
     onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
+
+  const campo = <>{texto}{pronto && <>
+    {resumo && <div className="sv-resumo">
+      <strong dir="auto">{pronto.titulo}</strong>
+      <p dir="auto">{pronto.gancho}</p>
+    </div>}
+    <div className="sv-editar">
+      {resumo && <button type="button" aria-controls="cx-ideia" onClick={() => {
+        contar(CREATE_EVENTS.episodeTextOpened)
+        focarTexto.current = true
+        setAberto(pronto.video_id)
+      }}>{t('Read or change the text')}</button>}
+      <button type="button" data-proximo-limpar="" onClick={() => {
+        focarTexto.current = true
+        pronto.limpar()
+      }}>{t('Clear')}</button>
+    </div>
+  </>}</>
 
   const avisos = <>
     {erroLogin && <p className="fa-aviso" role="alert">{t(c.texto.length > c.limiteMax ? 'Shorten the outline to fit the editor.' : 'Your browser could not save this draft. Allow session storage and try again.')}</p>}
@@ -305,18 +359,27 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     const doEstilo = desenho ? cenasDe('cartoon') : CENAS, daVez = [...doEstilo, ...(desenho ? [] : PERGUNTAS)].find(x => x.nome === cenaId) ?? doEstilo[0]
     const cenas = [daVez, ...doEstilo.filter(x => x !== daVez)]
     // O filme anterior do episódio abre sempre; a ideia pronta e a referência, só quando o estilo é o delas.
-    const abre = (continua && c.anterior) || (!desenho && (pronta || !daCena)) ? primeira : undefined
+    const capa = pronto && (c.anterior?.poster || historias.find(h => h.id === pronto.video_id)?.capa)
+    const capaAnterior = capa && capa !== capaFalhou
+      ? { imagem: capa, legenda: t('From your previous film.'), aoFalhar: () => setCapaFalhou(capa) } : undefined
+    const abre = pronto ? capaAnterior
+      : (continua && c.anterior) || (!desenho && (pronta || !daCena)) ? primeira : undefined
     const cartas = cartasDoStudio({ frases, cenas, primeira: abre, deitada, vazio: t('Your story starts here.'), quem: t(voz === 'Narrator' ? 'Narrator' : 'Character speaking') })
+    if (pronto) cartas[0].quem = undefined // dir="auto" começa pelo gancho, inclusive em hebraico e árabe
+    // A chegada tardia da capa troca a imagem sem remontar o baralho.
+    const chaveDasCartas = pronto?.video_id ?? (abre ? primeira?.imagem ?? primeira?.video : null) ?? cenas[0].nome
     return <Palco tela="studio" luz={LUZ_DO_STUDIO} fundo={<Fundo filme={filmeDaCena(cenas[0], celular)} apagado />}
-      dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
+      dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '', 'data-episodio-pronto': pronto ? '' : undefined }}>
       <Topo produto="film" passo="Idea" visitante={c.visitor} aoEntrar={entrar} compra={{ ideia: c.texto }} />
-      <Cartas key={(desenho ? 'desenho' : 'filme') + (abre?.imagem ?? abre?.video ?? cenas[0].nome)} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t('Example images. Your film gets its own.')} aoTocar={abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined : i => { if (cenas[i]) abrirCena(cenas[i].nome) }} />
+      <Cartas key={(desenho ? 'desenho' : 'filme') + chaveDasCartas} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t('Example images. Your film gets its own.')} aoTocar={abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined : i => { if (cenas[i]) abrirCena(cenas[i].nome) }} />
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {trocarEstilo && <TiposDeFilme look={estilo} escolher={trocarEstilo} />}
-        <h1 id="fa-titulo" className="fa-pergunta">{t(titulo)}</h1>
+        <h1 id="fa-titulo" className="fa-pergunta">{pronto ? t('Episode {n} is ready').replace('{n}', String(pronto.numero)) : t(titulo)}</h1>
         {!c.visitor && <FilmeEmAndamento />}
+        {!pronto && <>
         {c.proximo && <EtiquetaDoProximo {...c.proximo} />}
         {episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
+        </>}
         {c.avisoDeVolta && <p className="fa-aviso" role="alert">{t(c.avisoDeVolta)}</p>}
         {c.recuperar}
         <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
@@ -332,7 +395,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         {linhaDaOferta}
         <div className="fa-acoes"><GoogleNoTopo c={c} /></div>
         {antesDeGerar}
-        {!c.visitor && <HistoriasDaPessoa guarda={protegerTexto} />}
+        {!c.visitor && <HistoriasDaPessoa guarda={protegerTexto} historias={historias} naCaixa={pronto?.video_id} voltar={voltarNaCaixa} />}
         {!c.visitor && <LugarDoAviso />}
       </section>
       {ideias && <Ideias protegerTexto={protegerTexto} fechar={() => setIdeias(false)} cartas={[...ideiasProntas, ...CENAS.map(x => ({ id: 'cena-' + x.nome, texto: t(x.frase), imagem: capaZero(x.nome, true), dados: { 'data-cx-exemplo': x.nome }, usar: () => usarCena(x.nome, x.frase) }))]} />}

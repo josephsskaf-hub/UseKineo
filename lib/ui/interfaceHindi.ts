@@ -2,6 +2,10 @@
  * Unknown copy explicitly falls back to English; country never selects this locale.
  */
 export const INTERFACE_HI: Record<string, string> = {
+  'Episode {n} is ready': 'एपिसोड {n} तैयार है',
+  'Read or change the text': 'टेक्स्ट पढ़ें या बदलें',
+  'In the box above': 'ऊपर वाले बॉक्स में',
+  'From your previous film.': 'आपकी पिछली फ़िल्म से।',
   'Kineo doesn’t make sexual videos. Replace “{word}” and press Generate again. Nothing was charged.': 'Kineo यौन सामग्री वाले वीडियो नहीं बनाता। “{word}” बदलें और फिर से जनरेट करें दबाएँ। कोई शुल्क नहीं लिया गया।',
   'We could not reach Kineo. Your film may be ready in your Library.': 'Kineo से संपर्क नहीं हो सका। आपकी फ़िल्म शायद आपकी लाइब्रेरी में तैयार है।',
   'Annual': 'वार्षिक',
