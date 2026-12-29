@@ -98,8 +98,10 @@ assert.match(custoDaSerie(false, 35), new RegExp(`^Each 35-second episode uses $
 // A home usa o mesmo palco e não recebe nada das páginas.
 {
   const casa = renderToStaticMarkup(React.createElement(load('components/homeZero/Abertura.tsx').default, { signedIn: false, play() {} }))
-  assert.ok(casa.includes('<h1 class="hz-leitor" id="hz-titulo">') && casa.includes('class="hz-ideia" data-home-idea-box=""') && casa.includes('<form><label class="hz-leitor" for="edition-idea">'))
-  assert.ok(casa.includes('<textarea id="edition-idea" rows="1" placeholder=') && !/cena-|name="|required/.test(casa), 'home sem nada das páginas')
+  assert.ok(casa.includes('<h1 class="hz-leitor" id="hz-titulo">') && casa.includes('class="hz-ideia" data-home-idea-box=""') && /<form(?=[^>]* action="\/create\/film")(?=[^>]* method="post")(?=[^>]* enctype="multipart\/form-data")[^>]*><label class="hz-leitor" for="edition-idea">/i.test(casa))
+  // Os dois campos com nome são da própria home: o texto e a origem, para quem aperta antes de a página carregar.
+  assert.deepEqual([...casa.matchAll(/ name="([^"]+)"/g)].map(m => m[1]), ['prompt', 'intent_campaign'])
+  assert.ok(/<textarea id="edition-idea"[^>]* placeholder=/.test(casa) && casa.includes('value="home_card"') && !/cena-/.test(casa), 'home sem nada das páginas')
   assert.ok(!/data-episode|hz-serie|hz-custo/.test(casa), 'home sem a série')
 }
 
