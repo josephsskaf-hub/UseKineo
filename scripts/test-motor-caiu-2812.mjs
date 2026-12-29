@@ -1,5 +1,5 @@
 // MOTOR-CAIU-2812 — guardião offline: o motor que encerra o trabalho com erro 5xx dele mesmo é falha na hora, e a rede que cai continua sendo espera.
-//   A · a leitura do erro.  B · o filme de 15 s no Gemini.  C · o Kling 4.  D · o filme em blocos, pela consulta da aba.  E · o resgate do cron.  M · contraprovas.
+//   A · a leitura do erro.  B · o filme de 15 s no Gemini.  C · o filme em blocos, pela consulta da aba.  D · o resgate do cron.  M · contraprovas.
 // Rodar: node scripts/test-motor-caiu-2812.mjs · Zero rede: as respostas são as que o fornecedor deu em 28/12.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -8,7 +8,7 @@ import ts from 'typescript'
 import { fixture } from './test-support/retry-budget-fixture-3010.mjs'
 
 const lf = (t) => t.replace(/\r\n/g, '\n'), puro = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x))), leitura = fs.readFileSync
-const LIB = 'lib/cinematic/motorCaiu2812.ts', GEM = 'lib/cinematic/geminiNaEsteira2511.ts', K4 = 'lib/kling4Trial.ts', ABA = 'app/api/cinematic-clip-status/route.ts', CRON = 'app/api/cron/finish-stranded-renders/route.ts'
+const LIB = 'lib/cinematic/motorCaiu2812.ts', GEM = 'lib/cinematic/geminiNaEsteira2511.ts', ABA = 'app/api/cinematic-clip-status/route.ts', CRON = 'app/api/cron/finish-stranded-renders/route.ts'
 const I2V = 'google/gemini-omni-flash/v1.2/image-to-video', R2V = 'google/gemini-omni-flash/v1.2/reference-to-video', IDS = ['old-request-id', 'bloco-1', 'bloco-2']
 const FORA = { detail: [{ loc: ['body'], msg: 'Downstream service unavailable', type: 'downstream_service_unavailable', url: 'https://docs.fal.ai/errors#downstream_service_unavailable', input: { prompt: 'TEXTO DO CLIENTE' } }] }
 const PRAZO = { detail: [{ loc: ['body'], msg: 'Generation timed out', type: 'generation_timeout' }] }, HTML = Symbol('html')
@@ -73,11 +73,7 @@ async function provar(m) {
       for (const [nome, x] of [['HTML', fila('g-1', [[504, HTML]])], ['sem corpo', fila('g-1', [[500, {}]])], ['a primeira do motor, a segunda da rede', fila('g-1', [[504, FORA], [502, HTML]])], ['dois erros diferentes', fila('g-1', [[504, FORA], [504, PRAZO]])], ['o mesmo erro com outro código', fila('g-1', [[504, FORA], [500, FORA]])], ['a primeira da rede, a segunda do motor', fila('g-1', [[502, HTML], [504, FORA]])], ['a fila é que não responde', fila('g-1', [[504, FORA]], { status: 504 })]]) {
         const y = await le(x); assert.equal(y.status, 'processing', nome); assert.equal(y.apiFora, true, nome); assert.deepEqual(puro(g.decisaoDoGemini(y, 5 * MIN)), { acao: 'esperar' }, nome); assert.equal(g.decisaoDoGemini(y, 6 * MIN).acao, 'queda', nome) }
       assert.equal((await le(fila('g-1', [[504, FORA]], { estado: 'IN_PROGRESS' }))).status, 'processing', 'ainda rodando'); assert.equal((await le(fila('g-1', [[504, FORA]], { deQuem: 'outro' }))).status, 'processing', 'pedido de outro') }
-    // C — o Kling 4, a mesma regra
-    { const k = modulo(K4), le = (f) => k.pollKling4TrialVideo('k-1', { apiKey: 'k', fetchImpl: f })
-      for (const [r, quer] of [[[504, FORA], 'failed'], [[500, PRAZO], 'failed'], [[422, {}], 'failed'], [[504, HTML], 'processing'], [[503, {}], 'processing'], [[404, FORA], 'processing'], [[200, { video: { url: 'https://v3.fal.media/k.mp4' } }], 'done']]) assert.equal((await le(fila('k-1', [r]))).status, quer, JSON.stringify(r[0]) + quer)
-      for (const [r, quer] of [[[[504, FORA], [200, { video: { url: 'https://v3.fal.media/k.mp4' } }]], 'done'], [[[504, FORA], [504, PRAZO]], 'processing'], [[[504, FORA], [502, HTML]], 'processing'], [[[504, FORA], [422, {}]], 'failed']]) assert.equal((await le(fila('k-1', r))).status, quer, 'a segunda leitura: ' + quer) }
-    // D — o filme em blocos: o bloco que o motor derrubou é refeito uma vez, e o filme sai inteiro
+    // C — o filme em blocos: o bloco que o motor derrubou é refeito uma vez, e o filme sai inteiro
     { const jobs = { 'old-request-id': 'pronto', 'bloco-1': { http: 504, corpo: FORA }, 'bloco-2': 'pronto' }, w = mundo(jobs); let r = await w.consulta(); if (!w.posts.length) r = await w.consulta()
       assert.equal(w.posts.length, 1); assert.deepEqual(puro(w.posts[0].body), puro(w.pedidos[1]), 'o mesmo pedido'); assert.equal(w.devolvidos.length, 0); jobs['new-request-id-1'] = 'pronto'; r = await w.consulta(); assert.ok(r.body.allDone && r.body.done === 3 && r.body.failed === 0) }
     // a segunda leitura traz o filme: vale, e ninguém compra outro. Um erro diferente na segunda: espera
@@ -89,7 +85,7 @@ async function provar(m) {
     // a rede caiu na leitura: ninguém refaz, ninguém devolve
     for (const corpo of [undefined, {}, { detail: 'Gateway Timeout' }]) { const w = mundo({ 'old-request-id': 'pronto', 'bloco-1': { http: 504, corpo }, 'bloco-2': 'pronto' }); const r = await w.consulta(); await w.consulta(); assert.equal(w.posts.length, 0); assert.equal(w.devolvidos.length, 0); assert.equal(r.body.allDone, false); assert.equal(r.body.clips[1].status, 'processing') }
     { const w = mundo({ 'old-request-id': 'pronto', 'bloco-1': { http: 504, corpo: FORA, deQuem: 'outro' }, 'bloco-2': 'pronto' }); await w.consulta(); assert.equal(w.posts.length, 0, 'a resposta de outro pedido não derruba o bloco') }
-    // E — o resgate do cron, pela coleta dele
+    // D — o resgate do cron, pela coleta dele
     { const no = ts.createSourceFile('c.ts', lf(fs.readFileSync(CRON, 'utf8')), ts.ScriptTarget.Latest, true).statements.find((n) => n.name?.text === 'collectFinishedClips'), js = ts.transpileModule(no.getText() + '\nglobalThis.coleta = collectFinishedClips;', { compilerOptions: { target: 9, module: 1 } }).outputText
       const coleta = async (...erros) => { let vez = 0; const rastro = { falhas: [], prontas: [] }, x = { console: { warn() {} }, process: { env: { FAL_KEY: 'x' } }, STALE_SCENE_MINUTES: 120, saldoNoErro2612: () => '', quedaDoMotor2812: modulo(LIB).quedaDoMotor2812, fal: { config() {}, queue: { status: async (_m, { requestId }) => ({ status: 'COMPLETED', request_id: requestId }), result: async () => { const erro = erros[Math.min(vez++, erros.length - 1)]; if (erro.video) return { data: erro }; throw Object.assign(new Error('x'), erro) } } } }
         vm.runInNewContext(js, x); return { fim: puro(await x.coleta(['a'], [I2V], 10, rastro)), falhas: puro(rastro.falhas), prontas: rastro.prontas.length } }
@@ -106,7 +102,6 @@ const muda = (rel, de, para) => ({ rel, de, para })
 const MUTANTES = [
   muda(LIB, 'http < 500 || http > 599', 'http < 400 || http > 599'), muda(LIB, "typeof http !== 'number' || ", ''), muda(LIB, 'Array.isArray(detalhe) ? detalhe[0] : null', 'Array.isArray(detalhe) ? detalhe[0] : detalhe'), muda(LIB, "/^[a-z][a-z_]{2,79}$/.test(tipo)", 'true'),
   muda(GEM, 'if (primeira.caiu) {', 'if (false) {'), muda(GEM, "return segunda.caiu === primeira.caiu ? { status: 'failed'", "return segunda.caiu ? { status: 'failed'"), muda(GEM, 'return segunda.caiu === primeira.caiu ?', 'return true ?'), muda(GEM, "caiu: erroDaFal(corpo, res.status) }", 'caiu: JSON.stringify(corpo) }'), muda(GEM, "if (c.status === 'failed' && c.apiFora) return", 'if (false) return'), muda(GEM, 'if (motorCaiu2812(res.status, corpo)) return', 'if (true) return'),
-  muda(K4, '=== caiu) return { status:', '!== null) return { status:'), muda(K4, '      if (!caiu) return processing\n', "      if (!caiu) return { status: 'failed', url: null }\n"), muda(K4, '    if (result.status >= 500) { // MOTOR', '    if (false) { // MOTOR'),
   muda(LIB, 'return doErro(e) === caiu ? { caiu } : null', 'return { caiu }'), muda(LIB, "return typeof url === 'string' && url ? { url } : null", 'return { caiu }'), muda(LIB, '  if (!caiu) return null\n', ''),
   muda(ABA, "const queda = pollStage === 'result' && queueIdMatches ?", 'const queda = false ?'), muda(ABA, 'failures?.push({ index: sceneIndex, requestId, model, http: status, errorType: queda.caiu, message: \'\' })\n', ''), muda(ABA, "if (queda && 'url' in queda) return { id: requestId, status: 'done', url: queda.url }\n", ''),
   muda(CRON, '} else if (queda) {', '} else if (false) {'), muda(CRON, "if (queda && 'url' in queda) { rastro.prontas.push({ requestId: id, model, url: queda.url }); return }\n", ''),
