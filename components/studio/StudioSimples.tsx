@@ -9,7 +9,7 @@ import { linkVisivel } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECRE
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { CAMERA_PRESETS } from '@/lib/create/filmCameraPresets'
 import { useRouter } from 'next/navigation'
-import { trackEvent } from '@/lib/analytics'
+import { trackEvent, trackClosedEvent } from '@/lib/analytics'
 import { useMrrStudioFunnel } from '@/lib/growth/useMrrStudioFunnel'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { promptLimitState } from '@/lib/studioPromptLimit'
@@ -30,6 +30,7 @@ import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
+import { consumirParada } from '@/lib/create/paradaNoEditor2812'
 import { guardarPedidoDaCaixa, oQueParou } from '@/lib/create/saidaDaParede2712'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
@@ -135,6 +136,7 @@ const PRODUTOS: ReadonlyArray<{ rotulo: string; href: string | null; img: string
 // KINEO-STUDIO-NA-MOLDURA-1011 [fundador 10/11: "Quero todas as telas com o design que fizemos no codex"] — o que a moldura nova recebe:
 // o estado e os handlers DESTE componente, sem cópia. Gerar, recusas, eventos e o pedido continuam só aqui (gerar()).
 export interface CaixaNaMoldura {
+  avisoDeVolta?: string
   motor: string; texto: string; escrever: (v: string) => void; caixa: RefObject<HTMLTextAreaElement>; aviso: string | null; limiteMax: number
   duracao: number; opcoesDuracao: readonly number[]; setDuracao: (d: number) => void; formato: string; formatos: readonly string[]; setFormato: (f: string) => void
   lingua: string; setLingua: (l: string) => void; palavraPorPalavra: boolean; setPalavraPorPalavra: (v: boolean) => void; maisOpcoes: string; temFilmeGratis: boolean; gerar: () => void
@@ -228,6 +230,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [palavraPorPalavra, setPalavraPorPalavra] = useState(entry?.verbatim ?? false)
   const [folha, setFolha] = useState(false)
   const [aviso, setAviso] = useState<string | null>(entry?.adjustment || null)
+  const [avisoDeVolta, setAvisoDeVolta] = useState('')
   const [temFilmeGratis, setTemFilmeGratis] = useState(false) // KINEO-CAIXA-GRATIS-VISIVEL-0411 — só com prova do servidor; desconhecido = não mostra
   const [saldo, setSaldo] = useState<number | null>(null) // ROTEIRO-LONGO-2312 — da mesma leitura de /api/credits
   const [parou, setParou] = useState<{ texto: string; saldo: number | null } | null>(null) // SAIDA-DA-PAREDE-2712 — o pedido que parou por falta de crédito nesta aba
@@ -387,6 +390,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       // Trocou a conta: nada do que estava na caixa passa para a nova. O rascunho de quem saiu fica guardado no nome dela.
       homeIdeaActor.current = undefined
       restoredDraft.current = undefined
+      setAvisoDeVolta('')
       setHd1080Escolhido(false)
       homeIdea.current = false
       teveTexto.current = false; typedInEditor.current = false
@@ -410,8 +414,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     // Back may reopen the same signup URL. The owner's newer edits win for that exact return.
     const checkoutParam = CHECKOUT_EDITOR_RETURN_1112 && typeof window !== 'undefined' ? new URLSearchParams(window.location?.search).get('checkout_return') : null
     const checkoutId = checkoutParam ?? undefined
-    const libraryReturn = !entry.visitor && actor && !typedInEditor.current && typeof window !== 'undefined' && window.location?.pathname === '/create/film'
-      ? takeLibraryFilmDraft(actor, checkoutId) : null
+    const noFilm = typeof window !== 'undefined' && window.location?.pathname === '/create/film'
+    const volta = noFilm && actor !== undefined ? consumirParada(entry.visitor || typedInEditor.current ? null : actor) : null
+    const libraryReturn = !entry.visitor && actor && !typedInEditor.current && noFilm
+      ? volta?.rascunho ?? takeLibraryFilmDraft(actor, checkoutId) : null
     // The Home handoff consumed its hash above. Discard the older Library return for this URL.
     if (libraryReturn && homeIdea.current && !checkoutId && !draftId) return
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
@@ -454,6 +460,19 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     restoredDraft.current = draftId ?? daAba?.retomada
     if (saved.homeHandoff || libraryReturn) homeIdeaActor.current = actor
+    if (volta) {
+      const { motivo, idioma, assinante } = volta
+      setAvisoDeVolta(volta.aviso)
+      void trackClosedEvent('parada_voltou_ao_editor_2812', { motivo, idioma, assinante })
+      window.requestAnimationFrame(() => {
+        const campo = caixa.current
+        if (!campo || typedInEditor.current || homeIdeaActor.current !== actor) return
+        const celular = !window.matchMedia('(pointer: fine)').matches
+        if (celular) campo.readOnly = true
+        campo.focus({ preventScroll: true })
+        if (celular) campo.readOnly = false
+      })
+    }
     setAviso(saved.duration > MAX_NEW_FILM_SECONDS ? 'New films are available up to 60 s. Review the duration before generating.' : entry.adjustment || null)
     // Quem não mexeu na duração volta do cadastro com a do link, para o saldo da conta decidir como na chegada.
     const aberta = saved.sugerida ?? null
@@ -694,6 +713,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const avisoDoRoteiro = longo ? <RoteiroLongo limite={longo.limite} superficie="film" conta={actor} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} /> : null
   function gerar() { return gerarComReferencias([], () => true) }
   async function gerarComReferencias(paths: string[], selectionIsCurrent: () => boolean) {
+    setAvisoDeVolta('')
     if (deOutraConta) return // a caixa da conta anterior está saindo
     const idea = entry && palavraPorPalavra ? texto : texto.trim()
     const direction = !palavraPorPalavra && CAMERA_PRESETS.find(p => p.key === camera)
@@ -825,7 +845,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
 
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
   if (moldura) {
-    const escrever = (v: string) => { if (!v.trim()) esquecerParte2(actor, texto); if (dica !== 'medir') setDica(null); typedInEditor.current = true; setTexto(v); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
+    const escrever = (v: string) => { if (!v.trim()) esquecerParte2(actor, texto); if (dica !== 'medir') setDica(null); typedInEditor.current = true; setTexto(v); setAvisoDeVolta(''); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
     // KINEO-MOTOR-OPCIONAL-1011 — depois de uma falha, reabrir tenta de novo. Até a resposta, só o padrão.
     const abrirMotores = () => {
       if (entry?.visitor) { setMotoresEstado('falhou'); return }
@@ -850,7 +870,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent('create_engine_chosen', { engine: k, from: motor })
     }
 
-    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
+    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, avisoDeVolta: deOutraConta ? '' : avisoDeVolta, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       ...(origem && !deOutraConta ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : proximo ? proximo.filme : null } : {}),

@@ -50,7 +50,7 @@ import ShowcaseConsent from '@/components/ShowcaseConsent'
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
 import { hasStudioCreateIntent, studioEntryView } from '@/lib/navigation/studioEntry'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { looksLikeInstruction } from '@/lib/momentumTopic'
 import { isStandaloneHttpUrl, CHATGPT_LINK_MESSAGE, originalIdeaFromArrival, usableOriginalIdea, ORIGINAL_IDEA_SESSION_KEY } from '@/lib/scriptInput' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { normalizeAspect } from '@/lib/aspect'
@@ -525,6 +525,7 @@ import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-
 import { contaPagaNaTela } from '@/lib/growth/contaPagaNaTela' // KINEO-DURACAO-COLADA-SALDO-0411 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — "esta conta paga?" não depende de /api/me/plan ter chegado
 import { esquecerIdeiaDaAba } from '@/lib/create/ideiaDaAba2512' // IDEIA-DA-ABA-2512
 import { jaParou, pedidoParou, esquecerPedidoDaCaixa, rascunhoDoPedido } from '@/lib/create/saidaDaParede2712'
+import { avisoDaParada, guardarParada, motivosDeEdicao } from '@/lib/create/paradaNoEditor2812'
 import { validEditorFilmDraft, type GuestFilmDraft } from '@/lib/create/publicEditor'
 import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import { NadaAndando } from '@/components/create/CortinaSaida'
@@ -1397,6 +1398,9 @@ export default function GenerateClient({
   // previously submitted `topic` while this screen read only `prompt`, so the
   // visitor's exact idea disappeared at the highest-intent first step.
   const initialPrompt = searchParams.get('prompt') ?? searchParams.get('topic') ?? initialViralPrompt
+  const editorNovo = fluxoA && searchParams.get('studio') === '1' && Boolean(initialUserId)
+  const pedidoOriginal = useRef(initialPrompt)
+  const [paradaDireta, setParadaDireta] = useState<string | null>(null)
   const requestedLanguage = searchParams.get('language')
   const initialLanguage: NarrationLanguage = narrationLanguage(requestedLanguage) ?? 'en' // KINEO-IDIOMAS-15
   const inglesEscolhido2612 = searchParams.get('language_chosen') === '1' ? { language_chosen: true } : {} // KINEO-LINGUA-DA-IDEIA-2612 — sem isto, o roteiro nasce na língua da ideia
@@ -8412,6 +8416,10 @@ export default function GenerateClient({
         setScriptTooShort(null)
         setError(null)
         setPhase('idle')
+        if (editorNovo) {
+          setCaixaDoRoteiro(true)
+          setParadaDireta('script_already_fits')
+        }
         void trackEvent('script_already_fits', {
           speech_seconds: data?.before?.seconds ?? null,
           target_seconds: scriptTooShort.targetSeconds,
@@ -8923,6 +8931,7 @@ export default function GenerateClient({
     }
     if (!segundos || !pronta.plano) {
       pararNaCaixa(pronta.inteira ?? data.script)
+      if (editorNovo) setParadaDireta('narracaoPronta')
       setCaixaDoRoteiro(true)
       return true
     }
@@ -8932,6 +8941,7 @@ export default function GenerateClient({
       language: lingua, verbatim: true, dialogue: null, ...visual,
     })) {
       pararNaCaixa(pronta.inteira)
+      if (editorNovo) setParadaDireta('semInteiro')
       setCaixaDoRoteiro(true)
       setError(roteiroCopy('semInteiro'))
       return true
@@ -9017,6 +9027,7 @@ export default function GenerateClient({
       const { texto: inteiro } = falaGratis
       semGuardaAvisadoRef.current = avisoDeste
       setFalaGratis(null)
+      if (editorNovo) setParadaDireta('semInteiro')
       pararNaCaixa(inteiro)
       setCaixaDoRoteiro(true)
       setError(roteiroCopy('semInteiro'))
@@ -9033,6 +9044,7 @@ export default function GenerateClient({
     if (limite.tipo === 'divide' && !guardarParte2(initialUserId, limite.parte1, {
       text: limite.parte2, engine: aiEngine, duration: limite.segundosDaParte2, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
       setCaixaDoRoteiro(true)
+      if (editorNovo) setParadaDireta('semGuarda')
       setError(roteiroCopy(motivoSemParte2(initialUserId)))
       return
     }
@@ -9117,18 +9129,21 @@ export default function GenerateClient({
   }
   function voltarComRascunho(texto: string): boolean {
     if (searchParams?.get('studio') !== '1' || !initialUserId) return false
+    const pedido = pedidoParaEditar(texto)
+    const caixa = rotaDeMudarIdeia(searchParams, '')
+    if (!validEditorFilmDraft(pedido) || !leaveFilmForLibrary(initialUserId, pedido, undefined, caixa.slice('/create/film'.length))) return false
+    window.location.assign(caixa)
+    return true
+  }
+  function pedidoParaEditar(texto: string): GuestFilmDraft {
     const { origem } = chegadaNaTelaNova(Object.fromEntries(searchParams.entries()))
     const salvo = phase === 'done' ? null : rascunhoDoPedido(initialUserId, texto)
-    const pedido: GuestFilmDraft = {
+    return {
       ...(salvo ?? rascunhoDaqui(texto, duration, scriptMode === 'verbatim', voiceMode === 'characters')),
       ...(origem ? { origem } : {}),
       ...(searchParams.get('language_chosen') === '1' ? { linguaEscolhida: true } : {}),
       ...(hd1080NoFilme(duration, texto) ? { hd1080: true } : {}),
     }
-    const caixa = rotaDeMudarIdeia(searchParams, '')
-    if (!validEditorFilmDraft(pedido) || !leaveFilmForLibrary(initialUserId, pedido, undefined, caixa.slice('/create/film'.length))) return false
-    window.location.assign(caixa)
-    return true
   }
   /** SAIDA-DA-PAREDE-2712 — guarda o pedido parado e devolve o endereço da caixa que o abre como estava. Sem onde guardar, o texto vai no endereço, como em "mudar minha ideia". */
   function guardarParaACaixa(texto: string): string {
@@ -9149,6 +9164,41 @@ export default function GenerateClient({
     setVoltandoACaixa(true)
     router.replace(endereco) // no lugar desta tela: voltar no navegador não cai de novo num pedido que já foi gasto. Pelo Next, sem recarregar: recarregada, a caixa voltaria só com o texto que o navegador guardou
   }
+
+  // Só uma nova recusa pode iniciar a volta. Uma mudança de fase ou de saldo não repete uma saída antiga.
+  useLayoutEffect(() => {
+    if (!editorNovo || phase !== 'idle' || deSaidaRef.current || currentUserIdRef.current !== initialUserId ||
+        showUpgradeModal || roteiroLongo || falaGratis || semDialogo || scriptTooShort || engineFit ||
+        aindaNoForno || resumedRenderRef.current || activeRenderGateBlockedRef.current ||
+        serverActiveRenderRef.current?.state === 'rendering') return
+    const motivo = paradaDireta ?? (dialogueEditHint ? 'fala_curta_cliente'
+      : error && sinalDaFalha && motivosDeEdicao.has(sinalDaFalha.reason) ? sinalDaFalha.reason : null)
+    if (!motivo) return
+    const original = pedidoOriginal.current || ideiaDoPlanoRef.current || ideiaDoRoteiroRef.current?.ideia || prompt
+    const rascunho = rascunhoDoPedido(initialUserId, original, true) ?? pedidoParaEditar(original)
+    const aviso = avisoDaParada(dialogueEditHint || error || '', capacityLocale)
+    const destino = rotaDeMudarIdeia(searchParams, '')
+    studioAutoFirePendingRef.current = false
+    activationAutoGenerateRef.current = onboardingAutoGenerateRef.current = approvedCompletionRef.current = false
+    confirmouNaRevisaoRef.current = 0
+    if (guardarParada({ dono: initialUserId, aviso, motivo, idioma: capacityLocale, assinante: isStarter || isCreator || isStudio, rascunho }, destino)) {
+      irParaACaixa(destino)
+      return
+    }
+    // Sem armazenamento o endereço não pode carregar o pedido. A caixa local fica aberta para edição.
+    try {
+      const url = new URL(window.location.href)
+      for (const k of ['prompt', 'topic', 'ideia', 'autoanalyze']) url.searchParams.delete(k)
+      window.history.replaceState(null, '', url.pathname + url.search)
+    } catch { /* a caixa continua nesta página */ }
+    structuredScriptRef.current = null
+    setPrompt(rascunho.text)
+    setScriptMode(rascunho.verbatim ? 'verbatim' : 'ai')
+    setCaixaDoRoteiro(true)
+    setParadaDireta(null)
+    if (dialogueEditHint) setDialogueEditHint(aviso)
+    else setError(aviso || null)
+  }, [sinalDaFalha, dialogueEditHint, paradaDireta]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleAnalyze(
     overridePrompt?: string,
@@ -15797,6 +15847,9 @@ export default function GenerateClient({
     </div>
   )
 
+  if (editorNovo && voltandoACaixa && phase === 'idle' && (error || dialogueEditHint || paradaDireta) && !aindaNoForno && serverActiveRender?.state !== 'rendering') {
+    return naLingua(<main className="fluxo-filme" data-fluxo-a-filme="script"><TopoDoFilme passo="Script" /><p className="ff-linha" role="status">Taking you back to it…</p></main>)
+  }
   // KINEO-STUDIO-CORTINA-2026-08-17 (fundador: 'ainda esta passando pela
   // pagina generation') — chegada do Studio NUNCA ve o painel antigo: nas
   // fases pre-render (analise rodando / options por milissegundos antes do
@@ -16516,7 +16569,7 @@ export default function GenerateClient({
           only when credits >= 2 AND the sf_welcomed localStorage flag is
           unset. Dismissing writes the flag so it never shows again. */}
       {/* #467 — onboarding niche picker overlay for brand-new signups */}
-      {showNicheOnboarding && (
+      {!editorNovo && showNicheOnboarding && (
         <NicheOnboarding
           onPick={(goal) => onboardingPick(goal)}
           onClose={finishOnboarding}
@@ -16526,7 +16579,7 @@ export default function GenerateClient({
       {/* ONDA3 #20 (14/08) — gate unico de boas-vindas: o WelcomeBanner nao
           concorre mais com o overlay NicheOnboarding na mesma tela; um novato
           ve UMA superficie de welcome por vez. */}
-      {showStep1 && showWelcome && !showNicheOnboarding && (
+      {!editorNovo && showStep1 && showWelcome && !showNicheOnboarding && (
         <WelcomeBanner onDismiss={dismissWelcome} trialLive={trialActive || trialPhase === 'active'} grantedCredits={trialUi?.creditsGranted ?? null} />
       )}
 
@@ -17034,6 +17087,7 @@ export default function GenerateClient({
               scripting a pessoa já está gerando, e a caixa não tem o que dizer.
               O componente devolve null fora de `dry`/`attempt_lost`, então
               esta linha é inerte para quem está com o fluxo normal. */}
+          {!editorNovo && <>
           {phase === 'idle' && <NextActionCard surface="generate_step_1" />}
           {/* Push #047 — only show the "already loaded" helper line when the
               prompt arrived from the homepage's sessionStorage bridge. The
@@ -17176,11 +17230,12 @@ export default function GenerateClient({
             </div>
           )}
 
+          </>}
           <label
             className="block text-xs font-black uppercase tracking-widest mb-2"
             style={{ color: 'var(--muted)' }}
           >
-            2 · Your idea
+            {editorNovo ? 'Your idea' : '2 · Your idea'}
           </label>
           {mode === 'cinematic_ai' && pedeVideoMudo(prompt) && ( /* KINEO-PEDIDO-MUDO-3010 — o Filme sempre narra; vídeo sem voz é o Clipe · KINEO-ESCONDE-CLIP-RECREATE-3011 — com o Clip escondido, o aviso fica sem a frase e o link do Clip */
             <div role="status" aria-live="polite" className="rounded-xl px-4 py-3 mb-3" data-film-silent-request=""
@@ -17240,6 +17295,10 @@ export default function GenerateClient({
             value={prompt}
             onChange={(e) => {
               setPrompt(e.target.value)
+              if (editorNovo && caixaDoRoteiro) {
+                pedidoOriginal.current = e.target.value
+                if (error) setError(null)
+              }
               if (dialogueEditHint) setDialogueEditHint('')
               // #362 — a manual edit becomes the new source of truth; drop the
               // stored structured script so we submit exactly what the user sees.
@@ -17566,7 +17625,7 @@ export default function GenerateClient({
 
           {/* feat/ui-polish — clickable example prompts (per niche) to kill the
               blank-page freeze. Tapping one fills the textarea above. */}
-          <div className="mt-3">
+          {!editorNovo && <div className="mt-3">
             <div className="text-xs font-semibold mb-2" style={{ color: 'var(--muted2)' }}>
               Need a spark? Tap one
             </div>
@@ -17606,7 +17665,7 @@ export default function GenerateClient({
                 🎲 Surprise me
               </button>
             </div>
-          </div>
+          </div>}
 
           {/* feat/ui-polish — Autopilot/Creator Mode workflow toggle removed:
               only one mode is used. `mode` stays 'fast' (Autopilot) by default. */}
@@ -17879,6 +17938,7 @@ export default function GenerateClient({
           read-only. Empty state when the list has 0 rows (which is the
           default on a fresh account or before the first successful
           generation persists to the videos table). */}
+      {!editorNovo && <>
       {showStep1 && <RecentVideosSection videos={recentVideos} />}
 
       {/* Push #036: 3 pricing cards below Step 1 so the upgrade path lives
@@ -17886,6 +17946,7 @@ export default function GenerateClient({
           they leave Step 1 (analyzing / options / render phases) to keep the
           subsequent screens focused on the active generation. */}
       {showStep1 && <PricingCards intentCampaign={intentCampaign} />}
+      </>}
 
       {/* Dias 6 (13/08) — analyzing/scripting mostram a FORMA do que vem
           (mini 9:16 + linhas de script em shimmer), nunca um spinner solto. */}
