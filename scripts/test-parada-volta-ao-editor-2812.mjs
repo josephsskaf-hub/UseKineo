@@ -288,7 +288,7 @@ function casos(src) {
   const fala = trecho(src, "if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente')",'if (res.status === 422 && data?.narrationTooShort === true) {')
   const direta = trecho(src,'if (!segundos || !pronta.plano)', 'ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: pronta.plano')
   const curta = trecho(src,'if (versao && !guardarTextoInteiro', 'falaConferidaRef.current = texto')
-  const segunda = trecho(src, "if (limite.tipo === 'divide' && !guardarParte2", 'filmarTextoEscolhido(limite')
+  const segunda = trecho(src, "if (limite.tipo === 'divide' && !guardarParte2", 'const aprovada = ideiaDoRoteiroRef.current')
   const cabe = trecho(src, "if (data?.outcome === 'already_fits')", "void trackEvent('script_already_fits'")+'}'
   return [
     ['analyze_empty_prompt',antes,{rawSource:''}],
