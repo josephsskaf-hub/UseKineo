@@ -65,13 +65,7 @@ export default function TermsPage() {
           </Section>
 
           <Section title="2. Acceptable use">
-            You may use the Service to generate AI short-form videos for
-            lawful, personal or commercial purposes. You may not use the
-            Service to generate content that is illegal, defamatory,
-            harassing, or that infringes third-party rights — including
-            deepfakes of identifiable people without consent, copyrighted
-            material you don&apos;t own, or content depicting minors in any
-            unsafe context.
+            You may create videos for lawful personal or commercial use. We have zero tolerance for abusive content. Do not create or share sexual content, exploit or endanger minors, make intimate edits of real people, impersonate others, promote hate or violence, threaten, harass or defame anyone, or infringe privacy, copyright or other rights. You can report a film on its page, in your Library or through Support. We review reports within 24 hours. When we confirm abuse, we remove the content from public access and suspend the responsible account.
           </Section>
 
           <Section title="3. AI-generated content">

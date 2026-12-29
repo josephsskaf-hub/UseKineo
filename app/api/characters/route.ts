@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-CHARACTER-LOCK-2026-07-10 — Character Lock API (Feature 2).
 // GET    → the user's saved characters (My Characters library)
 // POST   → save a character { name, imageUrl, source? } (image is persisted
@@ -75,6 +76,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const { supabase, user } = await requireUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
     let body: { name?: string; imageUrl?: string; source?: string }

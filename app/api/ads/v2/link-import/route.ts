@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-1FOTO-LINK-2026-10-10 — "Or paste your product link" do MODO SIMPLES do /ads/v2 (fundador, 10/10: "tudo sim").
 // A /business e os anúncios pagos prometem "Paste a link, get an ad"; só o modo completo tinha o campo, e só lia TEXTO.
 //
@@ -46,6 +48,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     const { admin, reason, ...ws } = await loadAdsAccess(user.id, user.email, { workspace: true })
     const uid: string = ws.ownerId ?? user.id // KINEO-EQUIPE-BUSINESS-2026-10-10 — workspace: membro do Business age na conta do DONO (stub/chamador antigo = pessoal)

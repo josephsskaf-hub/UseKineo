@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-GESTURE-2026-07-10 — Transparent gesture clips (Feature 3,
 // Upwork-validated: e-learning/corporate clients pay $100+ per PACK of these).
 // The user picks a character/face + a gesture → Kling 2.5 i2v animates it →
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
     }
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }

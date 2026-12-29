@@ -4,6 +4,6 @@ import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 export default function AdminMoldura({ tela, children }: { tela: ReactNode; children: ReactNode }) {
-  if (usePathname() !== '/admin') return <>{children}</>
+  if (!['/admin', '/admin/denuncias'].includes(usePathname())) return <>{children}</>
   return <div className="kineo-admin-theme admin-porcelain adm-solo">{tela}</div>
 }

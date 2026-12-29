@@ -122,6 +122,7 @@ export default function PrivacyPage() {
               <>To charge your plan, apply credits and send receipts.</>,
               <>To send service emails, such as account confirmation and &ldquo;your video is ready&rdquo;, and, if you have not opted out, occasional product news. Every marketing email has an unsubscribe link.</>,
               <>To prevent abuse and fraud, enforce limits and fix errors.</>,
+              <>We record content reports, including the reason, details, film ID if supplied, source, app version and your account ID if signed in. For guest reports we use a daily keyed hash of the network address to limit repeated submissions. We do not save the raw address in the report. We review reports within 24 hours, restrict access to abusive content, preserve evidence in private storage and suspend accounts responsible for abuse.</>,
               <>To measure and improve the product with aggregated usage numbers.</>,
             ]}
             outro="We don't sell your personal data, and we don't use your content to train our own AI models."
@@ -137,7 +138,7 @@ export default function PrivacyPage() {
               <><strong>Apple</strong>: purchases made in the iPhone app, and sign-in with Apple if you choose it.</>,
               <><strong>Resend</strong>: your email address and the content of service emails.</>,
               <><strong>OpenAI</strong>: your idea or script, to write and check scripts, plan scenes, create narration and transcribe captions.</>,
-              <><strong>fal.ai</strong> and the AI models it hosts (such as Seedance, Kling, Veo, MiniMax and FLUX): scene descriptions, narration text and any photos you upload for that video, to generate images, video clips, voice and music.</>,
+              <><strong>fal.ai</strong> runs models including Google’s Gemini models for images, video and voice, Kling and Black Forest Labs’ FLUX, as well as Seedance, Veo and MiniMax. Depending on the feature, it receives scene descriptions, narration text and uploaded photos to generate images, clips, voice or music.</>,
               <><strong>ElevenLabs</strong>: narration text, when that voice is used.</>,
               <><strong>Creatomate</strong>: the clips, audio and captions, to assemble the final video.</>,
               <><strong>Pixabay and Pexels</strong>: only short search terms, to find stock footage. No personal data.</>,

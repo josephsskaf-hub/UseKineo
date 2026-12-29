@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-IMAGENS-FOTO-REFERENCIA-2026-09-29 — upload da foto de referência do Nano Banana Pro (/images).
 // POST multipart/form-data: `file` (JPG/PNG/WEBP ≤ 10 MB; o navegador já reduz para ≤ 2048 px) + `rights` ("true").
 //
@@ -26,6 +27,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
     let form: FormData

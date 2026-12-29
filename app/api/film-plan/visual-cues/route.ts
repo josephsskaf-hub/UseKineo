@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
@@ -14,6 +15,7 @@ const DAILY_LIMIT = 32
 export async function POST(req: NextRequest) {
   try {
     const { data: { user } } = await createClient().auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'sign_in_required' }, { status: 401 })
 
     const body = await req.json().catch(() => null)

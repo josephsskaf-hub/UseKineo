@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // Avatar Studio (13/06) — direct-to-storage upload for SOURCE VIDEOS.
 // Vercel caps request bodies at ~4.5MB, which made real source videos
 // impossible through /api/avatar/upload. This route issues a SIGNED UPLOAD
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }

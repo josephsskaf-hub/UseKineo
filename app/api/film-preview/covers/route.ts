@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-CAPA-CONFERIDA-3011 — POST /api/film-preview/covers { urls: string[] } → { capas: [{ url, nitida }] }
 // Confere a CAPA de cada cena da prévia do filme (o quadro de referência que a tela já recebe) no omni-moderation, com a régua do filtro de
 // nudez (lib/safety/capaDaCena). Só para quem está logado (auth.getUser; nada vem do corpo além das URLs). Não grava, não cobra, não chama a
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
   let userId: string | null = null
   try {
     const { data: { user }, error } = await createClient().auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!error && user) userId = user.id
   } catch { /* sem sessão */ }
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers: SEM_CACHE })

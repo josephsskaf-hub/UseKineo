@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-KIDS-VENDA-2010 — POST /api/kids-venda/sample: o 1º EPISÓDIO GRÁTIS com marca-d'água (1 por conta). Não gera nada aqui:
 // confere o antifarm do Studio Ads (e-mail descartável, trial barrado por digital/região, 1 por conta, quem já comprou não precisa,
 // teto global do dia — lib/kidsVenda/server.ts kidsSampleEligibility) e grava um pedido 'sample' de 1 vídeo; o passe 3 do cron do
@@ -28,6 +29,7 @@ const REFUSAL: Record<string, string> = {
 export async function POST(req: NextRequest) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
   if (!KIDS_EPISODIO_GRATIS_LIVE) { await writeServerEvent({ name: KIDS_EVENTS.sampleRefused, userId: user.id, path: PATH, metadata: { reason: 'free_episode_off' } }).catch(() => false); return NextResponse.json({ error: 'Free cartoon episodes have ended. Cartoons are included in paid plans and use your plan credits. Nothing was charged.', reason: 'free_episode_off', charged: false }, { status: 410 }) } // KINEO-CARTOON-SO-PLANO-0411 — no servidor, para todo mundo
   const internal = contaDaCasaExata(user.email)

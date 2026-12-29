@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-UGC-AD-2026-07-10 — UGC Ad Mode (Feature 4, Upwork-validated:
 // "AI UGC ads" jobs pay $100-200 per PACK, recurring, e-commerce/dropshipping).
 // Takes a product (name/description/URL text) + target audience and returns a
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
     }
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }

@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // The next scenes of a finished free film, for the offer on its ready screen. Text only: it never charges and never starts a film.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -26,6 +27,7 @@ export async function POST(req: NextRequest) {
     const origin = req.headers.get('origin')
     if (origin && origin !== req.nextUrl.origin) return reply({ state: 'none' }, 403)
     const { data: { user }, error } = await createClient().auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (error || !user) return reply({ state: 'none' }, 401)
     const casa = isDryRunAccount(user.email)
     if (!continuacaoVisivel(CONTINUACAO_RELEASE_2412, casa)) return reply({ state: 'none' })

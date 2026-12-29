@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { studioAdmin } from '@/lib/mcp/studioOauthStore'
@@ -34,6 +35,7 @@ async function review(req: NextRequest, post: boolean) {
   const quote = post ? new URLSearchParams(await req.text()).get('quote') : req.nextUrl.searchParams.get('quote')
   if (!quote || quote.length > 180) return page(400, 'Request a new review in the conversation.')
   const { data: { user } } = await createClient().auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user && !post) {
     const login = new URL('/login', SITE)
     login.searchParams.set('utm_source', 'kineo_chatgpt_plugin')

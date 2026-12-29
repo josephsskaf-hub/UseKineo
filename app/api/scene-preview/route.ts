@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-PREVIA-CENAS-2026-10-03 — /api/scene-preview: a prévia grátis das cenas (o porquê mora em lib/scenePreview.ts).
 // GET  → { eligible, used, left, todayUsed, last }   (o que a tela precisa para abrir; last = a última prévia mostrada)
 // POST { idea, language } → { script, scenes: [{ label, text, image }], left }
@@ -116,6 +117,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const { data: { user } } = await createClient().auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'unauthenticated' }, { status: 401, headers: NO_STORE })
   if (!PREVIA_CENAS_PUBLIC) return NextResponse.json({ error: 'not_found' }, { status: 404, headers: NO_STORE })
   const body = (await req.json().catch(() => null)) as { idea?: unknown; language?: unknown } | null

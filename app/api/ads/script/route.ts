@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-STUDIO-ADS-2026-09-25 — roteiro do anúncio (passo 4 do /ads/new): 3 versões (pergunta / número / resultado)
 // escritas a partir das batidas do modelo escolhido e do brief do pedido. Nunca gera vídeo, nunca cobra crédito.
 // Garantias: login antes da chave de serviço; acesso ao Studio Ads antes do modelo; pedido do próprio dono, em rascunho,
@@ -28,6 +29,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'sign_in_required' }, { status: 401 })
     if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: 'unavailable' }, { status: 503 })
 

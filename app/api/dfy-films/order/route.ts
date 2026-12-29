@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-PACOTE-3-FILMES-1610 — POST { topic, language, style? } → salva o briefing do pacote "3 filmes" ANTES do pagamento
 // e devolve o endereço do checkout. O tema nunca viaja na URL: o checkout recebe só o id do pedido (dono conferido lá).
 //
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ error: 'Please sign in first.', signin: '/signup?redirect=%2Fdone-for-you' }, { status: 401 })
 
     const body = (await req.json().catch(() => ({}))) as { topic?: unknown; language?: unknown; style?: unknown }

@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch' // KINEO-MOTORES-SAEM-0511: pausados + fora da oferta
 import { isAnthropicEgressIp, MCP_PROTOCOL_VERSIONS, JSONRPC_INVALID_REQUEST, JSONRPC_PARSE_ERROR, jsonRpcError } from '@/lib/mcp/kineoMcp'
@@ -127,6 +128,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
   if (Array.isArray(body)) return reply(jsonRpcError(null, JSONRPC_INVALID_REQUEST, 'Send one JSON-RPC message per request.'), 400)
 
+  if ((body as { params?: { name?: string } })?.params?.name === 'kineo_create_video') {
+    const owner = await ctx.db.auth.admin.getUserById(ctx.userId)
+    if (owner.error || !owner.data.user) return NextResponse.json({ error: 'Account unavailable.' }, { status: 503 })
+    if (accountSuspended(owner.data.user)) return NextResponse.json(suspendedError, { status: 403 })
+  }
   const viaAnthropic = isAnthropicEgressIp(clientIp(req.headers))
   const deps: StudioDeps = {
     user: { id: ctx.userId, email: ctx.email },

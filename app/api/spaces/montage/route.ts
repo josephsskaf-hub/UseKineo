@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-ESPACOS-2026-09-30 — montagem do vídeo "Antes → Depois" do "Espaços" (lib/spaces/spaces.ts tem o porquê).
 // POST { pairs: [{ before_url, clip_url }], signature, contact } → { render_id }   (envia à Creatomate)
 // GET  ?id=<render_id>                                         → { status, progress, url }  (quando pronto, copia o
@@ -37,6 +38,7 @@ const RENDER_ID_RE = /^[0-9a-f-]{16,64}$/i
 async function gate() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return { error: NextResponse.json(suspendedError, { status: 403 }) }
   if (!user) return { error: fail('unauthenticated', 401) }
   if (!spacesVisibleFor(SPACES_PUBLIC, isAdsInternalEmail(user.email))) return { error: fail('not_found', 404) }
   return { user }

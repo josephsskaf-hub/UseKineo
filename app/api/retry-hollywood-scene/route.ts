@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // One failed scene, under the SAME unique compose mutex as the final render.
 // Provider ambiguity retains ownership: no blind re-POST or automatic refund.
 // KINEO-CENA-CLASSICA-2026-09-28 — EXCEÇÃO na família clássica (Seedance 1.5, Kling 2.5, Veo 3.1): a cena perdida é
@@ -209,6 +210,7 @@ function usuarioDeServico(req: NextRequest): string | null { // KINEO-RETENTAR-C
 export async function POST(req: NextRequest) {
   const servico = usuarioDeServico(req) // KINEO-RETENTAR-CENA-1410
   const { data: { user } } = servico ? { data: { user: { id: servico } } } : await createClient().auth.getUser() // KINEO-RETENTAR-CENA-1410
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   let body: Record<string, unknown>
   try { body = await req.json(); if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error() }
@@ -222,6 +224,11 @@ export async function POST(req: NextRequest) {
   if (!adminUrl || !secret || !process.env.FAL_KEY) return NextResponse.json({ error: 'Retry unavailable', retryable: false }, { status: 503 })
   const args = { db: createAdminClient(adminUrl, secret, { auth: { autoRefreshToken: false, persistSession: false } }),
     secret, userId: user.id, generationId: body.generationId }
+  if (servico) {
+    const owner = await args.db.auth.admin.getUserById(servico)
+    if (owner.error || !owner.data.user) return NextResponse.json({ error: 'Account unavailable.' }, { status: 503 })
+    if (accountSuspended(owner.data.user)) return NextResponse.json(suspendedError, { status: 403 })
+  }
   const slot: Slot = { index: body.sceneIndex as number, oldRequestId: body.oldRequestId as string | null, model: body.model }
   if (retiredVideoModel(slot.model)) return NextResponse.json({ error: 'Scene engine retired.', retryable: false }, { status: 410 })
   const support = () => NextResponse.json({ error: 'Scene retry requires confirmation. Do not start another attempt.',

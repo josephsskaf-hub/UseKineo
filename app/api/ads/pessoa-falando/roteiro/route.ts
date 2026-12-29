@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdsInternalEmail } from '@/lib/ads/access'
@@ -31,6 +32,7 @@ async function pedirAoEscritor(mensagem: string): Promise<string> {
 export async function POST(req: NextRequest) {
   let user: { id: string; email?: string | null } | null = null
   try { user = (await createClient().auth.getUser()).data.user ?? null } catch { user = null }
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return json({ error: 'Sign in to make an ad.', reason: 'sign_in_required', charged: false }, 401)
   if (!pessoaFalandoAcesso(isAdsInternalEmail(user.email))) return json({ error: 'Not found.' }, 404)
 

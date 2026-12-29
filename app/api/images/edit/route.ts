@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-EDIT-2026-08-18 — "✏️ Edit" (roubado do Higgsfield Relight/Change
 // Palette com critério, fundador aprovou): edição por instrução em qualquer
 // imagem gerada — "make it sunset", "change the palette to teal", "remove the
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 
   const falKey = process.env.FAL_KEY || process.env.FAL_API_KEY

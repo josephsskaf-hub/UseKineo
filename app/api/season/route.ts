@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // ═══ KINEO-TEMPORADA-2026-09-06 (sprint-assinaturas #18, #19) ══════════════
 //
 // A porta de servidor da TEMPORADA. Ver lib/temporada.ts para o número que
@@ -178,6 +179,7 @@ async function contexto(req: NextRequest): Promise<Contexto> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return { erro: NextResponse.json(suspendedError, { status: 403 }) }
   if (!user) return { erro: NextResponse.json({ error: 'You must be signed in.' }, { status: 401 }) }
 
   const admin = adminOuNulo()

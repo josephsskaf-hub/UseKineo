@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-PREAQUECER-VOZ-2026-08-28 — a narração sai do caminho crítico.
 //
 // O DESPERDÍCIO: no fluxo cinematográfico, as cenas levam 2-4 minutos no
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ warmed: false, reason: 'auth' }, { status: 401 })
 
     const body = await req.json().catch(() => ({})) as Record<string, unknown>

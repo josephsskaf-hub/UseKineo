@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-REFAZER-1O-FILME-3010 [vai do fundador 30/10 "D sim — limite de 1 por conta"] — regra em lib/growth/refazerPrimeiroFilme.ts.
 // GET  ?video_id=  → a tela pergunta se mostra o cartão (dono, 1º vídeo pronto, até 72 h, nunca refez).
 // POST {video_id, defect} → grava a refação (PK = conta: clique duplo nunca credita duas vezes), devolve EXATAMENTE os créditos do
@@ -56,6 +57,7 @@ export async function POST(req: NextRequest) {
     const r = await avaliar(videoId)
     if (r.status !== 200) return NextResponse.json({ ok: false }, { status: r.status })
     const { user, admin, video, motivo, regra } = r
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (motivo !== 'ok' || !video) {
       void writeServerEvent({ name: REFAZER_EVENTOS.refused, userId: user.id, path: '/api/first-film-redo', metadata: { video_id: videoId, reason: motivo, defect } })
       return NextResponse.json({ ok: false, reason: motivo, error: motivo === 'already_used' ? 'Your free redo was already used.' : 'This video can’t be redone for free.' }, { status: 409 })

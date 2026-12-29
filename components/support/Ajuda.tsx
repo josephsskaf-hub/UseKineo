@@ -1,6 +1,7 @@
 'use client'
 
 // As dúvidas que mais chegam, cada uma com a resposta e o caminho, e o e-mail. Garantia e créditos saem do código; as respostas são as da página de planos.
+import ReportFilm from '@/components/ReportFilm'
 import Link from 'next/link'
 import { useNaLingua } from '@/components/NaLingua'
 import FilmeDaCena from '@/components/seo/FilmeDaCena'
@@ -24,7 +25,7 @@ export default function Ajuda({ email }: { /** `mailto:` com o endereço do aten
       <FilmeDaCena nome="capitao" primeira />
       {naLingua(<h1>How can we help?</h1>)}
       {naLingua(<p className="cena-lead">The answers people look for most are right below. For anything else, write to us.</p>)}
-      <div className="cena-acoes"><a href={email} className="cena-vai">{endereco}</a></div>
+      <div className="cena-acoes"><a href={email} className="cena-vai">{endereco}</a><ReportFilm /></div>
     </section>
     {naLingua(<section className="cena-bloco">
       <div className="cena-lista">

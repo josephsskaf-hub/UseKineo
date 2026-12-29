@@ -1,3 +1,5 @@
+import { suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-POS-ENTREGA-1510 — o EDITOR RÁPIDO do anúncio entregue (lib/ads/v2PostDelivery.ts tem o porquê).
 // GET ?order_id=…  → o que a tela precisa para editar: frases, planos (miniatura, tipo, ordem), música, cartão, voz travada.
 // POST            → aplica: frases, cartão (PNG novo do /api/footage), música e ordem dos planos sobre os MESMOS clipes; uma
@@ -46,7 +48,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
 export async function GET(req: NextRequest) {
   try {
     const auth = await posEntregaAuth()
-    if (!auth.ok) return v2Fail(auth.error, auth.status)
+    if (!auth.ok) return auth.error === suspendedError.reason ? NextResponse.json(suspendedError, { status: 403 }) : v2Fail(auth.error, auth.status)
     const { admin, uid } = auth
     const orderId = (req.nextUrl.searchParams.get('order_id') ?? '').toLowerCase()
     if (!isUuid(orderId)) return v2Fail('bad_order_id', 400)
@@ -95,7 +97,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const auth = await posEntregaAuth()
-    if (!auth.ok) return v2Fail(auth.error, auth.status)
+    if (!auth.ok) return auth.error === suspendedError.reason ? NextResponse.json(suspendedError, { status: 403 }) : v2Fail(auth.error, auth.status)
     const { admin, uid, actorId } = auth
     const parsed = sanitizeAdsV2EditBody(await req.json().catch(() => null))
     if (!parsed.ok) return v2Fail(parsed.error, 400)

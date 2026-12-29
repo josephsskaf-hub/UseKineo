@@ -40,7 +40,7 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
   let collection = await supabase
     .from('videos')
     .select('id, video_url, thumbnail_url, topic, youtube_description, hashtags, status, quality_mode, credits_used, created_at, enhanced_url, enhance_request_id, duration, platform, published_at, engine_used, render_id') // KINEO-LACO-VIRAL-2026-09-17: publicar/despublicar pelo My Videos // KINEO-CARD-QUADRANTE-2026-09-16: duração e enquadramento no card
-    .eq('user_id', user.id)
+    .eq('user_id', user.id).or('published_via.is.null,published_via.neq.quarantine')
     .order('created_at', { ascending: false })
     // KINEO-LIBRARY-TUDO-3110 — 300 → 1000 (fundador 30/10: "a library só está indo até 300"; a conta dele tem mais).
     // KINEO-HISTORICO-300-2026-08-21 — 100 → 300 (pedido do fundador: "estou
@@ -60,7 +60,7 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
 
   // A pending engine-used migration must not hide the owner's older films.
   if (collection.error && /column .* does not exist|42703/.test(collection.error.message ?? '')) {
-    const legacy = await supabase.from('videos').select('id, video_url, thumbnail_url, topic, youtube_description, hashtags, status, quality_mode, credits_used, created_at, enhanced_url, enhance_request_id, duration, platform, published_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1000)
+    const legacy = await supabase.from('videos').select('id, video_url, thumbnail_url, topic, youtube_description, hashtags, status, quality_mode, credits_used, created_at, enhanced_url, enhance_request_id, duration, platform, published_at').eq('user_id', user.id).or('published_via.is.null,published_via.neq.quarantine').order('created_at', { ascending: false }).limit(1000)
     if (legacy.error) collection = legacy
     else collection = { ...legacy, data: legacy.data.map(video => ({ ...video, engine_used: null, render_id: null })) }
   }

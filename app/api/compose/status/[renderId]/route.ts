@@ -405,6 +405,10 @@ export async function GET(
     if (!intent) {
       return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
     }
+    const hidden = await supabase.from('videos').select('id').eq('render_id', renderId).eq('user_id', user.id)
+      .eq('published_via', 'quarantine').limit(1)
+    if (hidden.error) return NextResponse.json({ error: 'Render unavailable.' }, { status: 503 })
+    if (hidden.data?.length) return NextResponse.json({ error: 'Render not found.' }, { status: 404 })
     // KINEO-FILME-RAPIDO-1710 — a TROCA DO LINK. O "pronto" agora sai com o link do Creatomate e a cópia para o bucket
     // corre depois da resposta; a tela pergunta aqui, de leve, se a linha do vídeo já aponta para casa. Só LÊ a linha do
     // dono (posse já conferida pelo intent acima): nada de débito, e-mail, fornecedor ou escrita.

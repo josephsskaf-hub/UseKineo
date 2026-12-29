@@ -1,3 +1,5 @@
+import { suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-POS-ENTREGA-1510 — "Get 9:16 + 4:5 + 1:1" (POST { order_id, base_version_id? }): os formatos que faltam, montados de
 // uma vez com os MESMOS clipes (e as mesmas edições da versão de partida). Plano que só existe em 9:16 (efeito, ator) vai com fundo
 // suave; frases e cartão final no quadro (adsV2CardFrame). Idempotente por formato: formato já pedido (montando ou pronto) a
@@ -20,7 +22,7 @@ export const maxDuration = 60
 export async function POST(req: NextRequest) {
   try {
     const auth = await posEntregaAuth()
-    if (!auth.ok) return v2Fail(auth.error, auth.status)
+    if (!auth.ok) return auth.error === suspendedError.reason ? NextResponse.json(suspendedError, { status: 403 }) : v2Fail(auth.error, auth.status)
     const { admin, uid } = auth
     const parsed = sanitizeAdsV2FormatsBody(await req.json().catch(() => null))
     if (!parsed.ok) return v2Fail(parsed.error, 400)

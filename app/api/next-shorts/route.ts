@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-SPRINT-12H-2026-07-29 — "YOUR NEXT 3 SHORTS"
 //
 // THE NUMBER THIS EXISTS TO MOVE
@@ -75,6 +76,7 @@ export async function POST(req: NextRequest) {
     const {
       data: { user },
     } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return NextResponse.json({ ideas: [] })
 
     let body: { topic?: string; title?: string; niche?: string; hook?: string }

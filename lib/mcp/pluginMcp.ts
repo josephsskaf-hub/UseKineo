@@ -1,3 +1,4 @@
+import { accountSuspended } from '@/lib/safety/accountSuspension'
 import { createHash } from 'node:crypto'
 import { handleMcpMessage, jsonRpcError, type McpDeps, type McpTrace, type JsonRpcResponse } from '@/lib/mcp/kineoMcp'
 import {
@@ -22,7 +23,7 @@ import {
 } from '@/lib/mcp/pluginPlayer'
 
 type Fields = Record<string, unknown>
-type Reply = { response: JsonRpcResponse | null; trace: McpTrace; challenge?: string }
+type Reply = { response: JsonRpcResponse | null; trace: McpTrace; challenge?: string; suspended?: boolean }
 type Outcome = { result: Fields; charged?: boolean; approvedJob?: string }
 const SUPPORT = STUDIO_CANONICAL_ORIGIN + '/api/mcp/chatgpt/credits'
 const object = (v: unknown): v is Fields => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -222,6 +223,11 @@ export async function pluginMessage(body: unknown, deps: McpDeps, headers: Heade
       return { ...rpc({ ...result, _meta: { 'mcp/www_authenticate': [auth.challenge] } }, trace), challenge: auth.challenge }
     }
     ctx = auth.ctx
+    if (ctx && name === TOOL_CREATE) {
+      const owner = await ctx.db.auth.admin.getUserById(ctx.userId)
+      if (owner.error || !owner.data.user) throw new Error('Account unavailable')
+      if (accountSuspended(owner.data.user)) return { response: null, trace, suspended: true }
+    }
     if (!ctx) outcome = fail(auth.restricted ? 'This account does not have access yet.' : 'Account unavailable. Try again later.')
     else if (params.arguments !== undefined && !object(params.arguments)) outcome = fail('Expected an object of tool arguments.')
     else outcome = await runTool(ctx, name, object(params.arguments) ? params.arguments : {}, deps.pausedEngines, object(params._meta) ? params._meta : {})

@@ -674,7 +674,7 @@ export async function getPublicVideoResult(id: string): Promise<PublicVideoResul
       .eq('id', id)
       .single()
     if (error) return { status: error.code === PGRST_NO_ROWS ? 'missing' : 'unavailable' }
-    if (!data) return { status: 'missing' }
+    if (!data || data.status !== 'completed') return { status: 'missing' }
     return { status: 'ok', video: toPublicVideo(data as unknown as PublicVideoRow) }
   } catch {
     return { status: 'unavailable' }

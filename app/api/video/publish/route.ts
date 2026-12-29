@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     if (changing) {
       // Compare-and-set: concurrent clicks cannot both emit a new consent event.
       let query = admin.from('videos').update(undo ? {published_at:null,published_via:null} : {published_at:new Date().toISOString(),published_via:source}).eq('id',videoId)
-      query = undo ? query.eq('published_at',row.published_at) : query.is('published_at',null)
+      query = undo ? query.eq('published_at',row.published_at) : query.eq('status', 'completed').is('published_at',null)
       const {data: changed, error: updateError} = await query.select('id,published_at').maybeSingle()
       if (updateError || !changed || (undo ? changed.published_at !== null : !changed.published_at)) return unavailable()
       await writeServerEvent({name:undo ? 'video_unpublished_v1' : 'video_published_v1',userId:row.user_id,metadata:{video_id:videoId,source}})

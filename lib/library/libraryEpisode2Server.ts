@@ -58,7 +58,7 @@ export async function loadLibraryCinemaData(
   const collection = await supabase
     .from('videos')
     .select(fields)
-    .eq('user_id', userId)
+    .eq('user_id', userId).or('published_via.is.null,published_via.neq.quarantine')
     .order('created_at', { ascending: false })
     .limit(1000)
 
@@ -66,7 +66,7 @@ export async function loadLibraryCinemaData(
     const legacy = await supabase
       .from('videos')
       .select(legacyFields)
-      .eq('user_id', userId)
+      .eq('user_id', userId).or('published_via.is.null,published_via.neq.quarantine')
       .order('created_at', { ascending: false })
       .limit(1000)
     if (legacy.error) {
@@ -83,7 +83,7 @@ export async function loadLibraryCinemaData(
   if (videoIdValido(requestedId) && !rawRows.some(row => row.id === requestedId)) {
     try {
       const { data, error } = await supabase.from('videos').select<string, Record<string, unknown>>(collection.error ? legacyFields : fields)
-        .eq('user_id', userId).eq('id', requestedId).maybeSingle()
+        .eq('user_id', userId).or('published_via.is.null,published_via.neq.quarantine').eq('id', requestedId).maybeSingle()
       if (!error && data) rawRows = [...rawRows, data]
     } catch { /* A coleção continua disponível e o endereço permite repetir. */ }
   }

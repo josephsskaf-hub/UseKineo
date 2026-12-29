@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // Browser submit endpoint for photos already stored in this user's avatars
 // folder. It shares the durable claim + deterministic credit reservation used
 // by /api/animate, so retries cannot submit or charge a second paid job.
@@ -76,6 +77,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const auth = await authenticateAnimateRequest(req)
+    if (accountSuspended(auth?.user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!auth) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }

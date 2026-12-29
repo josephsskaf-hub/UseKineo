@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-V2-2026-09-28 — pedidos do anúncio v2 (tabela própria public.ads_v2_orders; o v1 e ads_orders ficam
 // intactos). GET lista os pedidos da conta (ou um, com os planos); POST cria o RASCUNHO: nível, duração, 1 frase OU o
 // link do negócio, idioma, narração (padrão ligada) e, opcionalmente, logo, cartão final e fotos com o tipo marcado.
@@ -83,6 +85,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     const { admin, reason, ...ws } = await loadAdsAccess(user.id, user.email, { workspace: true })
     const uid: string = ws.ownerId ?? user.id // KINEO-EQUIPE-BUSINESS-2026-10-10 — workspace: membro do Business age na conta do DONO (stub/chamador antigo = pessoal)

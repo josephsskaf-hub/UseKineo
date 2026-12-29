@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-STUDIO-ADS-SELF-SERVE-2026-09-24 — o render do anúncio que a empresa faz sozinha (fundador 24/09 à noite).
 //
 // POST: confere dono, acesso e interruptor; valida o pedido (modelo, consentimento, batidas, mídia por batida, cartão
@@ -56,6 +57,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return fail('unauthenticated', 401)
     const { admin, reason } = await loadAdsAccess(user.id, user.email)
     const gate = adsGate(reason)

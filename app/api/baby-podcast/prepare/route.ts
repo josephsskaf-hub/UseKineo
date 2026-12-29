@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-BEBE-QUE-FALA-2010 — POST /api/baby-podcast/prepare: prepara o "AI Baby Podcast" (o 2º modo) SEM cobrar nada.
 //
 // Valida o pedido no servidor (bebê com retrato aprovado, língua, tema/texto — lib/kidsCartoon/babyPodcast.ts), passa o tema pela
@@ -39,6 +40,7 @@ const MAX_PORTRAIT_BYTES = 10 * 1024 * 1024
 export async function POST(req: NextRequest) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
   if (!babyPodcastOn(BABY_PODCAST_LIVE, isInternalEmail(user.email))) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
 

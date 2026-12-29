@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 import { retiredVideoModel, standardFilmSupported, unavailableFilm } from '@/lib/cinematic/newFilmPolicy'
 import { checkedPair } from '@/lib/kidsCartoon/pair1312'
@@ -1823,6 +1824,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
       if (!svcUrl || !svcKey) return NextResponse.json({ error: 'Service mode unavailable.' }, { status: 503 }) // KINEO-FILA-QUEDA-FAL-2810
       supabase = createAdminClient(svcUrl, svcKey, { auth: { persistSession: false, autoRefreshToken: false } }) // KINEO-FILA-QUEDA-FAL-2810 — as leituras abaixo filtram por user.id
       const { data: svcUser } = await supabase.auth.admin.getUserById(serviceUserHeader) // KINEO-FILA-QUEDA-FAL-2810
+      if (accountSuspended(svcUser?.user)) return NextResponse.json(suspendedError, { status: 403 })
       user = svcUser?.user ? { id: svcUser.user.id, email: svcUser.user.email ?? null, email_confirmed_at: svcUser.user.email_confirmed_at } : null // KINEO-FILA-QUEDA-FAL-2810
       // O país do CLIQUE (gravado no render_parked) volta como x-vercel-ip-country: a Vercel reescreve esse cabeçalho pelo IP de quem
       // chama (a lambda do cron), e a cota grátis por país (lib/freeFilmPolicy paisDoRequest, 5 leituras nesta rota) decidiria errado.
@@ -1832,6 +1834,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     } else { // KINEO-FILA-QUEDA-FAL-2810
       supabase = createClient() // KINEO-FILA-QUEDA-FAL-2810 — era: const supabase = createClient()
       const { data: { user: cookieUser } } = await supabase.auth.getUser() // KINEO-FILA-QUEDA-FAL-2810
+      if (accountSuspended(cookieUser)) return NextResponse.json(suspendedError, { status: 403 })
       user = cookieUser // KINEO-FILA-QUEDA-FAL-2810
     } // KINEO-FILA-QUEDA-FAL-2810
     if (!user) {
@@ -2145,12 +2148,14 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // (/api/generate-script) e a análise já recusavam, mas "Use my script as is", o MCP e o autopilot chegam direto a esta rota. Nada é cobrado.
     const pedidoSexual = decideSexualContentRefusal([prompt, typeof body.original_idea === 'string' ? body.original_idea : '', ...(tela2812?.linhas ?? []), ...(Array.isArray(body.brollScenes) ? body.brollScenes.map((s) => (typeof s?.brollPrompt === 'string' ? s.brollPrompt : '')) : [])].join('\n')) // KINEO-FILTRO-NUDEZ-3011
     if (pedidoSexual.refuse) { // KINEO-FILTRO-NUDEZ-3011
+      await writeServerEvent({ name: 'content_moderation_blocked', userId: user.id, path: '/api/generate-video-cinematic',
+        metadata: { surface: 'script', stage: 'input', reasons: [pedidoSexual.namedPerson ? 'sexual_deepfake' : 'sexual'] } })
       await logCinematicRefusal(pedidoSexual.reason, user.id, { named_person: pedidoSexual.namedPerson, version: pedidoSexual.version, charged: false }) // KINEO-FILTRO-NUDEZ-3011
-      return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson, pedidoSexual.match), reason: pedidoSexual.reason, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
+      return NextResponse.json({ content_refused: true, error: sexualContentRefusalMessage(pedidoSexual.namedPerson, pedidoSexual.match), reason: pedidoSexual.reason, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
     } // KINEO-FILTRO-NUDEZ-3011
     if (tela2812?.linhas) {
       const crivo = await moderateTopic({ entry: 'generate-video-cinematic', userId: user.id, text: tela2812.linhas.join('\n'), language: body.language, meta: { text: undefined } })
-      if (!crivo.ok) return NextResponse.json({ error: crivo.message, reason: crivo.reason, retryable: false, charged: false }, { status: crivo.status })
+      if (!crivo.ok) return NextResponse.json({ content_refused: true, error: crivo.message, reason: crivo.reason, retryable: false, charged: false }, { status: crivo.status })
     }
     if (typeof contaDaCasaNoEnsaio2412 === 'undefined' || !contaDaCasaNoEnsaio2412) // KINEO-DESENHO-FALA-PUBLICO-2412 — já conferida lá em cima, com o e-mail de verdade
     if (body.dry_run === true && !isDryRunAccount(user.email)) {
@@ -2290,6 +2295,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // caminho de um deepfake: recusa aqui, em QUALQUER motor (o portão anti-deepfake de sempre só cobre a estrada hollywood). [KINEO-ESTRELA-DO-FILME-2026-09-29]
     if (estrelaAtiva && mentionsContemporaryFigure(prompt)) { // KINEO-ESTRELA-DO-FILME-2026-09-29
       void writeServerEvent({ name: 'estrela_requested', userId: user.id, path: '/api/generate-video-cinematic', metadata: { outcome: 'refused', code: 'estrela_real_person', engine: motorDaEstrela(body.engine), charged: false, version: ESTRELA_VERSION } }) // KINEO-ESTRELA-DO-FILME-2026-09-29
+      await writeServerEvent({ name: 'content_moderation_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { reasons: ['real_person'] } })
       return NextResponse.json({ error: 'Star of the film is for a private person with their permission — your text names a public figure. Remove the name or turn off Star of the film. Nothing was charged.', reason: 'estrela_real_person', sanitized_prompt: sanitizeRealPeople(prompt), retryable: false, charged: false, refunded: false }, { status: 400 }) // KINEO-ESTRELA-DO-FILME-2026-09-29
     } // KINEO-ESTRELA-DO-FILME-2026-09-29
     let estrelaFotos: string[] = [] // KINEO-ESTRELA-DO-FILME-2026-09-29
@@ -2617,6 +2623,7 @@ ${prompt}`) } catch { return null } })()
       // — cliente do trial não tem um eu e desiste. A lib JÁ TINHA o
       // sanitizador (sanitizeRealPeople); agora a resposta carrega a versão
       // corrigida e o client oferece "Fix it for me" de 1 clique.
+      await writeServerEvent({ name: 'content_moderation_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { reasons: ['real_person'] } })
       return NextResponse.json(
         {
           error: "Hollywood Mode can't depict real people. Describe a fictional person instead.",

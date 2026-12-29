@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     let query = admin.from('videos')
       .update(undo ? { published_at: null, published_via: null } : { published_at: new Date().toISOString(), published_via: source })
       .eq('id', videoId).eq('user_id', user.id)
-    query = undo ? query.eq('published_at', row.published_at) : query.is('published_at', null)
+    query = undo ? query.eq('published_at', row.published_at) : query.eq('status', 'completed').is('published_at', null)
     const { data: changed, error: updateError } = await query.select('id,published_at').maybeSingle()
     if (updateError || !changed || (undo ? changed.published_at !== null : !changed.published_at)) return json({ error: 'conflict' }, 409)
     // AWAIT: escrita no fim da rota é await, nunca void (a Vercel congela a função depois da resposta).

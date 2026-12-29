@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-RECREATE-SEU-VIDEO-1311 — 1º passo da tela: reserva o lugar do vídeo do cliente no bucket público (URL assinada de envio).
 // A tela envia o arquivo direto ao Supabase (uploadToSignedUrl ou PUT na upload_url); o servidor nunca recebe os bytes.
 import { randomUUID } from 'node:crypto'
@@ -14,6 +15,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 export async function POST(req: NextRequest) {
   const { user } = await seuVideoSession()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return json({ error: 'Not found.' }, 404)
   if (req.headers.get('origin') && req.headers.get('origin') !== req.nextUrl.origin) return json({ error: 'Invalid origin.' }, 403)
   let raw: Record<string, unknown>

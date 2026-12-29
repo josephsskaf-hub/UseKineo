@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { SHOT_DIRECTION } from '@/lib/cinematic/shotFidelity'
 import { ESTRELA_REAL_PEOPLE_EXCEPTION, regraDePessoasReais } from '@/lib/estrelaDoFilme' // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-ESTRELA-DO-FILME-2026-09-29
 import { NextRequest, NextResponse } from 'next/server'
@@ -644,6 +645,7 @@ export async function POST(req: NextRequest) {
 
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) {
       return await recusarAnalise(401, { error: 'You must be signed in.' }, null)
     }

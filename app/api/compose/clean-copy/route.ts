@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-COPIA-LIMPA-0712 · ajuste de encaixe (CEO 07/12 14:15) — o contrato da TELA (OFERTA_MESMO_FILME_0712,
 // SameFilmDownloadOffer), por video_id. Chave COPIA_LIMPA_NO_RENDER_0712 em 'off' = sempre "unavailable", sem ler nada.
 //
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const user = await usuario()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'login' }, { status: 401, headers: semCache })
   const body = (await req.json().catch(() => null)) as { session_id?: unknown } | null
   const sessionId = typeof body?.session_id === 'string' && SESSAO_STRIPE.test(body.session_id) ? body.session_id : null

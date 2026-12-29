@@ -1,3 +1,4 @@
+import { suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch' // KINEO-MOTORES-SAEM-0511: pausados + fora da oferta
 import { handoffPublicOrigin } from '@/lib/gptHandoffStore'
@@ -97,6 +98,7 @@ export async function POST(req: NextRequest) {
   if (pluginFilmaEnabled()) {
     const { pluginMessage } = await import('@/lib/mcp/pluginMcp')
     const mixed = await pluginMessage(body, deps, req.headers)
+    if (mixed.suspended) return NextResponse.json(suspendedError, { status: 403, headers: mixedHeaders })
     await record(mixed.trace, req.headers.get('user-agent'))
     if (!mixed.response) return new NextResponse(null, { status: 202, headers: mixedHeaders })
     return NextResponse.json(mixed.response, { headers: mixed.challenge ? { ...mixedHeaders, 'WWW-Authenticate': mixed.challenge } : mixedHeaders })

@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-COPIA-LIMPA-0712 — a rota por render_id (por baixo do contrato da tela, que é /api/compose/clean-copy por
 // video_id). Com COPIA_LIMPA_NO_RENDER_0712 em 'off' a rota responde "desligada" e não lê nada.
 //
@@ -67,6 +68,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const user = await usuario()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ erro: 'login' }, { status: 401, headers: semCache })
   const ativa = chaveValePara(user.email, COPIA_LIMPA_NO_RENDER_0712)
   if (!ativa) return NextResponse.json({ erro: 'desligada' }, { status: 404, headers: semCache })

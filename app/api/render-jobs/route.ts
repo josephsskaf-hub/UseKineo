@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-RENDER-CONDUZIDO-PELO-SERVIDOR-2026-09-18 — o navegador grava o pedido do Kineo 1 no clique em Generate.
 // Ver lib/renderJobs.ts (o desenho inteiro). Sem custo, sem GPT: uma linha em `events` que sobrevive à aba fechada.
 import { NextRequest, NextResponse } from 'next/server'
@@ -11,6 +12,7 @@ export const runtime = 'nodejs'
 export async function POST(req: NextRequest) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
 
   let body: unknown = null

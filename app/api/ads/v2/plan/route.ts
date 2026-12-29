@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-V2-2026-09-28 — plano do anúncio v2 (especificação, seção 5, passo 2). SEM COBRAR e sem chamar a fal.
 //
 // Recebe setor, logo, 1 a 7 fotos (KINEO-ADS-1FOTO-LINK-2026-10-10: eram 3 a 7) JÁ recortadas em 9:16 no navegador (cada uma com o tipo marcado) e, se quiser, o
@@ -26,6 +28,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     const access = await loadAdsAccess(user.id, user.email, { workspace: true })
     if (adsSampleProbeOn(access.reason, req.nextUrl?.searchParams?.get(ADS_SAMPLE_PROBE_PARAM))) access.reason = 'none' // KINEO-UGC-AJUSTES-2010 — conta INTERNA com ?sample_probe=1 vira 'none': cai nas travas da amostra de verdade (1 por conta, tetos, marca-d'água); ninguém de fora aciona

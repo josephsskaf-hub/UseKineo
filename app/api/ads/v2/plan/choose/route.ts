@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-ROTEIROS-2026-10-13 — POST { order_id, script_id } → troca o roteiro do plano por um dos 2 a 3 que o /plan
 // guardou. Sem cobrar, sem modelo. O corpo mora em lib/ads/v2ChooseCore.ts (adsV2ChooseFor); esta rota só lê o cookie
 // (login) e o acesso do workspace, como /api/ads/v2/plan.
@@ -15,6 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     const access = await loadAdsAccess(user.id, user.email, { workspace: true })
     return await adsV2ChooseFor(user, access, () => req.json().catch(() => null))

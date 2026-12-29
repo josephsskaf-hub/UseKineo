@@ -3,7 +3,8 @@
 // POST { order_id, version_id?, brand_name, lang? } → link privado NOVO (o token aparece UMA vez; o banco guarda só o hash).
 // POST { action: 'revoke', approval_id }     → desliga o link (a página passa a dizer "link inválido").
 // O lado do cliente (sem login) é a página /approve/<token> e POST /api/ads/v2/approval/decide.
-import { NextRequest } from 'next/server'
+import { suspendedError } from '@/lib/safety/accountSuspension'
+import { NextRequest, NextResponse } from 'next/server'
 import { isMissingAdsTable } from '@/lib/ads/serverAccess'
 import { isUuid } from '@/lib/ads/v2Contract'
 import { loadAdsV2Order } from '@/lib/ads/v2Advance'
@@ -25,7 +26,7 @@ interface ApprovalListRow { id: string; order_id: string; version_id: string | n
 export async function GET(req: NextRequest) {
   try {
     const auth = await posEntregaAuth()
-    if (!auth.ok) return v2Fail(auth.error, auth.status)
+    if (!auth.ok) return auth.error === suspendedError.reason ? NextResponse.json(suspendedError, { status: 403 }) : v2Fail(auth.error, auth.status)
     const { admin, uid } = auth
     const orderId = (req.nextUrl.searchParams.get('order_id') ?? '').toLowerCase()
     let q = admin.from('ads_v2_approvals').select(ADS_V2_APPROVAL_COLS).eq('user_id', uid).order('created_at', { ascending: false }).limit(50)
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const auth = await posEntregaAuth()
-    if (!auth.ok) return v2Fail(auth.error, auth.status)
+    if (!auth.ok) return auth.error === suspendedError.reason ? NextResponse.json(suspendedError, { status: 403 }) : v2Fail(auth.error, auth.status)
     const { admin, uid } = auth
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null
     if (!body || typeof body !== 'object') return v2Fail('bad_body', 400)

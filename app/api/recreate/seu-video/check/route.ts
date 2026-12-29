@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-RECREATE-SEU-VIDEO-1311 — 2º passo da tela: confere o vídeo enviado ANTES de cobrar (2 a 15 s, 24 a 60 fps, até 100 MB, MP4/MOV)
 // e devolve os segundos, o preço da tabela de hoje e o prompt pronto (editável). Nada é cobrado aqui.
 import { NextRequest, NextResponse } from 'next/server'
@@ -23,6 +24,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 export async function POST(req: NextRequest) {
   const { supabase, user } = await seuVideoSession()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   if (!user) return json({ error: 'Not found.' }, 404)
   if (req.headers.get('origin') && req.headers.get('origin') !== req.nextUrl.origin) return json({ error: 'Invalid origin.' }, 403)
   let raw: Record<string, unknown>

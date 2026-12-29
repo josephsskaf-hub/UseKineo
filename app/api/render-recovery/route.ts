@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-RECOVERY-2026-09-06 — O FILME QUE FICA PRONTO E NUNCA É MONTADO.
 //
 // O defeito, medido em 06/09 (7 dias, contas externas): 89 pessoas despacharam
@@ -153,6 +154,7 @@ export async function POST(req: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
   // O dono é SEMPRE o usuário do cookie. Nenhum id vindo do corpo é lido.
   if (!user) return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
 

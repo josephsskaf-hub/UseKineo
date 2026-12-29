@@ -1,3 +1,4 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { filmCompleteAdmin, loadFilmCompleteIntent, startFilmComplete } from '@/lib/filmComplete/server'
@@ -12,6 +13,7 @@ export async function POST(req: NextRequest) {
     const origin = req.headers.get('origin')
     if (origin && origin !== req.nextUrl.origin) return reply({ state: 'unavailable' }, 403)
     const { data: { user }, error } = await createClient().auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (error || !user) return reply({ state: 'unavailable', error: 'sign_in_required' }, 401)
     const body = await req.json().catch(() => null)
     if (!body || typeof body.intentId !== 'string') return reply({ state: 'unavailable' }, 400)

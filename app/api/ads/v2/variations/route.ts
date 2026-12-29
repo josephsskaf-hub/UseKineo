@@ -1,3 +1,5 @@
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
+import { NextResponse } from 'next/server'
 // KINEO-ADS-3-VARIACOES-2026-09-30 — "3 variações" do anúncio v2 (lib/ads/v2Variations.ts tem o porquê e as regras).
 //
 // POST { order_id, expected_credits, dry_run? }       → o pedido PLANEJADO vira a variação A; B e C nascem como clones
@@ -129,6 +131,7 @@ export async function POST(req: NextRequest) {
   try {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    if (accountSuspended(user)) return NextResponse.json(suspendedError, { status: 403 })
     if (!user) return v2Fail('unauthenticated', 401)
     const access = await loadAdsAccess(user.id, user.email, { workspace: true })
     const uid: string = access.ownerId ?? user.id // KINEO-EQUIPE-BUSINESS-2026-10-10 — workspace: membro do Business age na conta do DONO (stub/chamador antigo = pessoal)

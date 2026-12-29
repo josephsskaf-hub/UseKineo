@@ -1,3 +1,5 @@
+import { NextResponse } from 'next/server'
+import { accountSuspended, suspendedError } from '@/lib/safety/accountSuspension'
 // KINEO-SHOPIFY-2026-10-13 — o anúncio de 15 s do produto, feito DENTRO do admin da Shopify (etapa 2; a etapa 1 abria o site
 // numa aba nova e seria reprovada pelo requisito 2.2.2).
 //
@@ -44,6 +46,10 @@ export async function POST(req: NextRequest) {
   const gateIn = await shopRequestContext(req)
   if (!gateIn.ok) return gateIn.res
   const { ctx } = gateIn
+  const owner = await ctx.admin.auth.admin.getUserById(ctx.userId)
+  if (owner.error || !owner.data.user) return NextResponse.json({ error: 'Account unavailable.' }, { status: 503 })
+  if (accountSuspended(owner.data.user)) return NextResponse.json(suspendedError, { status: 403 })
+
   const body = sanitizeShopAdBody(await req.json().catch(() => null))
   if (!body.ok) return shopJson({ error: body.error }, 400)
   const user = { id: ctx.userId, email: ctx.email }
