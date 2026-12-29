@@ -7,7 +7,7 @@ const chave = 'kineo:script-part-2:v1'
 const chaveInteiro = 'kineo:own-full-text:v1'
 const PEDIDO_CORTADO = 1000 // normalizeFastRenderInputs, em GenerateClient
 const prazo = 7 * 24 * 3600_000
-type Guardado = { parte1: string; draft: GuestFilmDraft }
+type Guardado = { parte1: string; draft: GuestFilmDraft & { narracaoPronta?: boolean } }
 /** Uma gaveta por conta: duas contas no mesmo navegador não apagam o texto uma da outra. */
 const gaveta = (onde: string, owner: string) => onde + ':' + owner
 
@@ -23,7 +23,7 @@ function gravar(onde: string, owner: string, parte1: string, draft: GuestFilmDra
   try { sessionStorage.setItem(gaveta(onde, owner), valor); return true } catch { return false }
 }
 
-export function guardarParte2(owner: string | null | undefined, parte1: string, draft: GuestFilmDraft): boolean {
+export function guardarParte2(owner: string | null | undefined, parte1: string, draft: Guardado['draft']): boolean {
   if (!owner || !parte1.trim() || !validEditorFilmDraft(draft)) return false
   return gravar(chave, owner, parte1, draft)
 }
@@ -56,6 +56,10 @@ function registros(owner: string | null | undefined, onde: string): Registro[] {
 const ler = (owner: string | null | undefined, onde = chave): Guardado | null => registros(owner, onde).sort((a, b) => b.vez - a.vez || b.at - a.at)[0] ?? null
 
 export const parte2Guardada = (owner: string | null | undefined) => ler(owner)?.draft ?? null
+export function segundaNarracao2912(owner: string | null | undefined, texto: string, segundos: number) {
+  const segunda = parte2Guardada(owner)
+  return segunda?.narracaoPronta === true && segunda.text === texto && segunda.duration === segundos
+}
 export const textoInteiroGuardado = (owner: string | null | undefined) => ler(owner, chaveInteiro)?.draft ?? null
 
 /** O Studio acrescenta a câmera no fim do texto: é a única sobra que não faz dele outro texto. Só as da lista dele, letra por letra. Qualquer outro

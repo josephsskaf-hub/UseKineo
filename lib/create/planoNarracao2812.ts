@@ -14,6 +14,7 @@ import { pedidoDeDesenhoDaIdeia } from '@/lib/cinematic/textoDoLook2712'
 import { suggestedFilmLook } from '@/lib/cinematic/filmLook2511'
 import { parseSpeed, parseUserScript } from '@/lib/scriptParser'
 import { VISUAL_CUE_MAX } from '@/lib/growth/planoDoFilme'
+import { ritmo2912, vozIngles2912 } from './ritmoNarracao2912'
 
 type Modo = 'off' | 'internal' | 'public'
 export const NARRACAO_PRONTA_2812: Modo = 'internal'
@@ -66,7 +67,7 @@ const ORDEM_VISUAL = /^(?:show|include|display|cut to|mostre|inclua|muestra|incl
 const NEGATIVA = /^(?:do not|don['’]t|never|avoid|no|não|nao|ne pas|nicht|sem|without)\b/iu
 const TEXTO_OU_SOM = /\b(?:captions?|subtitles?|legendas?|subt[ií]tulos?|sous-titres?|untertitel|text[os]?|titles?|t[ií]tulos?|logos?|logotipo|watermarks?|marca d['’ ]?[aá]gua|labels?|r[oó]tulos?|typography|sfx|vfx|effects?|efeitos?|efectos?|sound\w*|audio|áudio|som|sonido|music\w*|música|voices?|voice[- ]?over|narrat\w*|locu[cç][aã]o|voz|dialogue)\b/iu
 const PRODUCAO = /\b(?:format[os]?|aspect|ratio|portrait mode|vertical|horizontal|duration|dura[cç][aã]o|duraci[oó]n|platforms?|plataforma|tiktok|youtube|instagram|reels?|shorts|styles?|estilo|cinematic|anima[çct]\w*|anime|photoreal\w*|palette|colou?rs?|camera\w*|c[âá]mera|cámara|lens|zoom|panning|transitions?|resolution|fps|ai-generated|reenactments?)\b|\d\s*[:x]\s*\d|\d+\s*[- ]?(?:s|sec\w*|segundos?|min\w*|fps|k)\b/iu
-function pistas(direcao: string): string[] {
+export function pistas(direcao: string): string[] {
   const visuais = new Map<string, string>()
   for (const linha of direcao.split(/[\r\n;!?。؟]+|\.(?:\s+|$)/u)) {
     const ordem = espacos(linha.replace(/^[\s•*–—-]+/u, ''))
@@ -85,7 +86,7 @@ function pistas(direcao: string): string[] {
 
 const COMUNS = new Set('the and for with from into over his her their its are was were been being that this these those than then there here who which whose show shows one two scene scenes reveal dramatic moving old new que com uma uno una por para los las del des les une dans pour avec der die das und ein eine mit von'.split(' '))
 /** "scientists working" e "Scientists linked" têm a mesma raiz. Só para casar, nunca para mostrar. */
-const raizes = (t: string): Set<string> => new Set((t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(p => !COMUNS.has(p)).map(p => p.replace(/(?:ing|ed|es|s)$/u, '')).filter(p => p.length > 2))
+export const raizes = (t: string): Set<string> => new Set((t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(p => !COMUNS.has(p)).map(p => p.replace(/(?:ing|ed|es|s)$/u, '')).filter(p => p.length > 2))
 /** Cada imagem pedida vai para uma parte da fala, na ordem da pessoa. As partes duram quase o mesmo, então a lista se reparte por igual: com seis imagens e três partes, duas em cada
  *  uma ("o forno, o termômetro, a massa, a tigela, o bolo pronto, a fatia"). O que não divide certo se decide pelo assunto: a imagem a mais fica com a parte com que divide palavras. Com menos
  *  imagens que partes, cada imagem tem a sua parte, onde a fala mais trata dela. */
@@ -108,8 +109,7 @@ export function casarPistas2812(visuais: readonly string[], falas: readonly stri
 
 function marcar(script: string, direcao: string, segundos: number) {
   const visuais = pistas(direcao)
-  // clipCountForDuration no cinematic usa ceil(d / 9). Acima dessa quantidade o
-  // leitor amostra os blocos por índice e descartaria também a fala do bloco pulado.
+  // Plano de reserva, uma pista por cena intermediária.
   const cenas = resolveVerbatimSegments({ segments: [], narration: script }, segundos === 15 ? SEEDANCE_SHORT_CLIPS : Math.ceil(segundos / 9))
   const casadas = casarPistas2812(visuais, cenas.map(c => c.voiceover))
   const marcado = cenas.map(({ voiceover, pexelsQuery }, i) => {
@@ -129,30 +129,40 @@ export function planoNarracao2812(pronta: NarracaoPronta2812, alvo: number, moto
   const botoes = tabela.filter(s => (limite == null || s <= limite) &&
     (Array.isArray(opcoes) ? opcoes.includes(s) : alvo !== 15 || s === 15)).sort((a, b) => a - b)
   if (!botoes.length) return null
-  function entregar(targetSeconds: number, script: string, plano: string | null, falaSegundos?: number) {
+  type Escolha = { fim: number; corte: { script: string; plano: string } | null }
+  function entregar(targetSeconds: number, script: string, plano: string | null, falaSegundos?: number, escolha?: Escolha) {
     const palavras = narrationWordCount(fala, language), words = narrationWordCount(script, language)
     // A direção já está separada da fala. Uma ordem de desenho pode vir depois da letra 600.
     const desenho = pedidoDeDesenhoDaIdeia(direcao, direcao.length)
     return {
       resposta: { script, targetSeconds, words, pastedScript: true, alreadyStructured: true,
-        narracaoPronta: { plano, direcao, language, ...(script === fala ? {} : { inteira: fala }),
+        narracaoPronta: { plano, direcao, language, ...(escolha && { escolha }), ...(script === fala ? {} : { inteira: fala }),
           ...(desenho ? { look: suggestedFilmLook(desenho) } : {}), ...(falaSegundos ? { falaSegundos } : {}) } },
       evento: { como, palavras_dela: palavras, palavras_no_roteiro: words, mantidas_pct: Math.round(10000 * words / palavras) / 100 },
     }
   }
 
-  // A régua da tela e a do filme leem o roteiro marcado, inclusive a persona e o Speed.
+  const ingles = engine === 'seedance' && language === 'en'
+  const tempo = vozIngles2912(fala)
+  const comRitmo = (plano: string, speed: number) => speed === 1 ? plano : 'Speed: ' + speed + '\n' + plano
   const ofertas = botoes.map(s => {
     const plano = marcar(fala, direcao, s)
+    if (ingles && s > 15) {
+      const ritmo = ritmo2912(tempo, s)
+      return { s, plano, ritmo, tempo, longa: tempo > s * CAPACIDADE_NATURAL_DA_VOZ_1112, curta: tempo < s * 0.945, cabe: !!ritmo, natural: ritmo?.ordem === 1 }
+    }
     return { s, plano, ...medir(plano ?? fala, s, engine, language) }
   })
   const proximas = ofertas.filter(o => o.cabe).sort((a, b) => Math.abs(a.s - alvo) - Math.abs(b.s - alvo))
   const normal = proximas.find(o => o.natural)
   if (normal) return entregar(normal.s, fala, normal.plano)
 
-  // Menor botão que enche, com a menor mudança de velocidade possível. A diretiva
-  // fica fora do texto da pessoa e passa pelo mesmo parser que alimenta as legendas.
+  const alternativas = proximas.flatMap(o => 'ritmo' in o && o.ritmo && o.plano ? [{ ...o.ritmo, s: o.s, plano: o.plano }] : [])
+    .sort((a, b) => a.ordem - b.ordem || a.ajuste - b.ajuste) // sort estável preserva a distância ao pedido
+  const melhor = alternativas[0]
+  if (melhor) return entregar(melhor.s, fala, comRitmo(melhor.plano, melhor.speed))
   for (const { s, plano, curta, longa } of ofertas) {
+    if (ingles && s > 15) continue
     if (!plano || longa || !curta) continue
     for (let centesimos = 99; centesimos >= 88; centesimos--) {
       const calmo = 'Speed: ' + centesimos / 100 + '\n' + plano
@@ -163,14 +173,18 @@ export function planoNarracao2812(pronta: NarracaoPronta2812, alvo: number, moto
   }
   // A tolerância do motor ainda pode salvar uma fala inteira entre dois botões.
   if (proximas.length) return entregar(proximas[0].s, fala, proximas[0].plano)
-  if (ofertas.every(o => o.curta && !o.longa)) return null
-
   const maior = ofertas[ofertas.length - 1]
-  if (maior.s === 15 && maior.longa) {
-    const trecho = cortar(fala, 15, maior.tempo, engine, language)
+  const quinze = ofertas.find(o => o.s === 15)
+  const trinta = ofertas.find(o => o.s === 30 && o.curta && !o.longa)
+  if (quinze && (maior.s === 15 && quinze.longa || (engine === 'seedance' && trinta?.plano))) {
+    const trecho = quinze.longa && cortar(fala, 15, quinze.tempo, engine, language)
     const plano = trecho && marcar(trecho, direcao, 15)
-    if (trecho && plano && medir(plano, 15, engine, language).cabe) return entregar(15, trecho, plano)
+    const corte = trecho && plano && medir(plano, 15, engine, language).cabe ? { script: trecho, plano } : null
+    if (trinta?.plano) return entregar(30, fala, comRitmo(trinta.plano, 0.88), undefined,
+      { corte, fim: Math.max(0, Math.round(30 - trinta.tempo / 0.88)) })
+    if (corte) return entregar(15, corte.script, corte.plano)
   }
+  if (ofertas.every(o => o.curta && !o.longa) && (maior.s === 15 || engine !== 'seedance')) return null
   // O texto indivisível volta à caixa. No pago a tela oferece as duas partes antes de filmar.
   return entregar(maior.s, fala, null, maior.longa && maior.s > 15 ? maior.tempo : undefined)
 }

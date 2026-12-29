@@ -269,6 +269,7 @@ import { velocidadeDaMontagem2412, segundosEmCameraLenta2612, EVENTO_FIM_INTEIRO
 import { desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112 } from '@/lib/cinematic/vozLentaMultiBloco1112' // KINEO-VOZ-LENTA-1112
 import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo' // KINEO-VOZ-PISO-EFETIVO-1112
 import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, garantirTetoNoEscalador0912, aceleracaoDaVozNoMultiBloco0912, imagemUtilDoMultiBloco0912, blocosDe0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+import { acelerarPronta2912 } from '@/lib/create/ritmoNarracao2912'
 
 // FREE_FAST_PREVIEW_LIMIT e FREE_FAST_WINDOW_MS moraram aqui até 06/08/2026.
 // Agora vêm de lib/freeFastQuota.ts, junto da contagem que os usa — o cron
@@ -3060,6 +3061,7 @@ export async function POST(req: NextRequest) {
     // KINEO-ORDEM-DO-FIM-2612 — o filme é em blocos? Quem diz é o registro assinado, em qualquer língua; multiBlocoNaMontagem0912 só diz que a régua de PALAVRAS (inglês) valeu.
     const casa2612 = contaDaCasaExata(user.email) || cinematicBirthClaim?.response?.casa_2612 === true // KINEO-FIM-CASA-2612 — a conta exata da casa, ou o filme assinado como dela (o servidor termina sem e-mail)
     const emBlocos2612 = vale2612(ORDEM_DO_FIM_2612, casa2612) && composeRate.family === 'classic' && claimEhMultiBloco0912(cinematicBirthClaim?.response)
+    const pronta2912 = casa2612 && cinematicBirthClaim?.response?.narracao_pronta_2912 === true
     // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12] — em blocos o alvo é (imagem útil − 1,2 s) × régua e o teto (imagem útil − 0,5 s) × régua, com os
     // blocos do claim assinado (a mesma conta da rota): segundos × régua passava da imagem e a montagem cortava o fim da narração.
     const blocosDoClaim0912 = (() => { const b = (cinematicBirthClaim?.response?.omni_multibloco_0612 as { blocos_segundos?: unknown } | undefined)?.blocos_segundos; return Array.isArray(b) && b.every((x) => typeof x === 'number') ? (b as number[]) : null })()
@@ -3413,7 +3415,8 @@ export async function POST(req: NextRequest) {
     if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const blocos2612 = blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 })
-      const ordem2612 = aceleracaoNaOrdem2612({ vozSegundos: realAudioDuration, blocos: blocos2612, modo: emBlocos2612 ? 'public' : 'off' }) // KINEO-ORDEM-DO-FIM-2612 — primeiro a imagem mais lenta, depois a voz
+      const ajuste2912 = pronta2912 && emBlocos2612 && language === 'en' ? acelerarPronta2912(realAudioDuration, duration) : null
+      const ordem2612 = ajuste2912 ?? aceleracaoNaOrdem2612({ vozSegundos: realAudioDuration, blocos: blocos2612, modo: emBlocos2612 ? 'public' : 'off' }) // KINEO-ORDEM-DO-FIM-2612 — primeiro a imagem mais lenta, depois a voz
       const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
       if (acel0912.precisa) {
         const vozAntes0912 = realAudioDuration
@@ -3459,7 +3462,7 @@ export async function POST(req: NextRequest) {
           console.log(`[compose] KINEO-VOZ-PISO-EFETIVO-1112: voz ${realAudioDuration.toFixed(1)}s < 95% de ${duration}s, mas a voz efetiva já está a ${lenta1112.velocidadeEfetivaAntes} — sem re-síntese`)
           void writeServerEvent({ name: VOZ_LENTA_EVENTO_1112, userId: authenticatedUserId, path: '/api/compose', metadata: { version: VOZ_LENTA_VERSAO_1112, generation_id: generationId ?? null, motivo: 'piso_efetivo', alvo: duration, imagem_util: util0912 ?? null, voz_antes: realAudioDuration, voz_depois: null, fator_pedido: null, velocidade_antes: velocidadeDoAudio0912, persona: personaDaTts1112, persona_da_regua: composeRate.personaSpeed, velocidade_efetiva_antes: lenta1112.velocidadeEfetivaAntes, velocidade_efetiva_depois: null, ficou: false, sem_resintese: 'piso_efetivo' } })
         }
-        if (lenta1112.precisa && typeof util0912 === 'number') {
+        if (!pronta2912 && lenta1112.precisa && typeof util0912 === 'number') {
           const vozAntes1112 = realAudioDuration
           const semResintese1112 = hasUserVoice || avatarMode ? 'voz_externa' : null
           const doCache1112 = !!cachedVoiceover
@@ -3864,6 +3867,7 @@ export async function POST(req: NextRequest) {
         realAudioDuration,
         seedanceShortFilm: quality === 'cinematic_ai' && isSeedanceShortClaim(cinematicBirthClaim?.response),
         fimDaCasa2612: casa2612, // KINEO-FIM-CASA-2612
+        narracaoPronta2912: pronta2912,
         omniMultiBloco: ehClaimOmniMultiBloco0612(cinematicBirthClaim?.response), // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — termina no fim da filmagem útil ou da voz sem reciclar o bloco 1
         kling4TrialEngine: kling4TrialEngineFromClaim(cinematicBirthClaim?.response),
         kling4TrialClipSeconds: kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response), // KINEO-K4-GRATIS-20S-1711 — 15 quando o claim não traz o campo (todo filme de hoje)
