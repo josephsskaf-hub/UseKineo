@@ -1,0 +1,154 @@
+execucao 52603515384 · tipos success · montagem failure
+
+## RESUMO
+total 181 · verdes 115 · novos 0 · vermelhos nos dois 66 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-clips-visitante-2026-10-06.mjs
+test-events-identity-stamp.mjs
+test-home-clips-first-2026-10-05.mjs
+test-juiz-ficha-2710.mjs
+test-k4-faixa-teto-0511.mjs
+test-oferta-3h-0411.mjs
+test-pais-na-visita-0312.mjs
+test-regiao-paga-1011.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-versao-60s-1310.mjs
+test-anual-2mes-2026-10-08.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-ads-lista-1510.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-formatos-1410.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-parede-2026-10-06.mjs
+test-ads-simples-acabamento-2026-09-29.mjs
+test-afiliado-destino-1610.mjs
+test-ataque-checkout-3011.mts
+test-close-real-1910.mjs
+test-kit-bf-contract-2810.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-pais-sem-gratis-1310.mjs
+test-planos-botao-no-topo-0712.mjs
+test-remix-paginas-3110.mjs
+test-s25-clipes-2026-10-06.mjs
+test-saida-regiao-2026-10-07.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-checkout-clareza-1610.mjs
+test-clipes-2026-09-29.mjs
+test-black-friday-2026.mts
+test-em-alta-2610.mjs
+test-atores-ia-1310.mjs
+test-ads-consertos-1410.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-cena-1310.mjs
+test-ads-fiel-1510.mjs
+test-ads-lote-1310.mjs
+test-ads-packshot-1410.mjs
+test-ads-roteiros-1310.mjs
+test-ads-servidor-2026-09-25.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-afiliado-por-post-1610.mjs
+test-brasil-volta-2026-10-03.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-emails-regiao-1310.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-kit-bf-venda-2010.mjs
+test-moderacao-1410.mjs
+test-regiao-filme-199-1011.mjs
+test-reserva-com-imagem-2011.mjs
+test-s25-foto-clipes-1610.mjs
+test-tela-nova-1011.mjs
+test-voz-conferida-2212.mts
+test-clipes-tres-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## MONTAGEM
+pack/bundle5.js:13:26012)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:130328
+    at symbolIterator (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/neo-async/async.js:1:14402)
+-- inner error --
+NextFontError: Failed to fetch `Noto Sans Devanagari` from Google Fonts.
+    at nextFontError (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/@next/font/dist/next-font-error.js:8:17)
+    at nextFontGoogleFontLoader (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/@next/font/dist/google/loader.js:87:49)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at runNextTicks (node:internal/process/task_queues:69:3)
+    at listOnTimeout (node:internal/timers:644:9)
+    at process.processTimers (node:internal/timers:618:7)
+    at async Span.traceAsyncFn (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/trace/trace.js:154:20)
+    at async /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js:76:87
+    at async Span.traceAsyncFn (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/trace/trace.js:154:20)
+    at Object.<anonymous> (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[13].oneOf[2].use[1]!/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js??ruleSet[1].rules[13].oneOf[2].use[2]!/home/runner/work/UseKineo/UseKineo/node_modules/next/font/google/target.css?{"path":"app/layout.tsx","import":"Noto_Sans_Devanagari","arguments":[{"subsets":["devanagari"],"display":"swap","preload":false,"variable":"--font-devanagari"}],"variableName":"devanagari"}:1:7)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:922493
+    at Hook.eval [as call] (eval at create (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:13:28636), <anonymous>:7:1)
+    at Hook.CALL_DELEGATE [as _call] (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:13:25906)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:131198
+    at tryRunOrWebpackError (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:312943)
+    at __webpack_require_module__ (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:131165)
+    at __nested_webpack_require_153728__ (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:130607)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:131454
+    at symbolIterator (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/neo-async/async.js:1:14444)
+Generated code for /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[13].oneOf[2].use[1]!/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js??ruleSet[1].rules[13].oneOf[2].use[2]!/home/runner/work/UseKineo/UseKineo/node_modules/next/font/google/target.css?{"path":"app/layout.tsx","import":"Noto_Sans_Devanagari","arguments":[{"subsets":["devanagari"],"display":"swap","preload":false,"variable":"--font-devanagari"}],"variableName":"devanagari"}
+components/siteNovo/fonteCinema.ts
+An error occurred in `next/font`.
+NextFontError: Failed to fetch `Instrument Serif` from Google Fonts.
+    at nextFontError (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/@next/font/dist/next-font-error.js:8:17)
+    at nextFontGoogleFontLoader (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/@next/font/dist/google/loader.js:87:49)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at runNextTicks (node:internal/process/task_queues:69:3)
+    at process.processTimers (node:internal/timers:615:9)
+    at async Span.traceAsyncFn (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/trace/trace.js:154:20)
+    at async /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js:76:87
+    at async Span.traceAsyncFn (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/trace/trace.js:154:20)
+    at tryRunOrWebpackError (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:312989)
+    at __webpack_require_module__ (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:131165)
+    at __nested_webpack_require_153728__ (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:130607)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:131454
+    at symbolIterator (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/neo-async/async.js:1:14444)
+    at done (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/neo-async/async.js:1:14824)
+    at Hook.eval [as callAsync] (eval at create (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:13:28858), <anonymous>:15:1)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:130328
+    at symbolIterator (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/neo-async/async.js:1:14402)
+    at timesSync (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/neo-async/async.js:1:5027)
+-- inner error --
+NextFontError: Failed to fetch `Instrument Serif` from Google Fonts.
+    at nextFontError (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/@next/font/dist/next-font-error.js:8:17)
+    at nextFontGoogleFontLoader (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/@next/font/dist/google/loader.js:87:49)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at runNextTicks (node:internal/process/task_queues:69:3)
+    at process.processTimers (node:internal/timers:615:9)
+    at async Span.traceAsyncFn (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/trace/trace.js:154:20)
+    at async /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js:76:87
+    at async Span.traceAsyncFn (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/trace/trace.js:154:20)
+    at Object.<anonymous> (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[13].oneOf[2].use[1]!/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js??ruleSet[1].rules[13].oneOf[2].use[2]!/home/runner/work/UseKineo/UseKineo/node_modules/next/font/google/target.css?{"path":"components/siteNovo/fonteCinema.ts","import":"Instrument_Serif","arguments":[{"subsets":["latin"],"weight":"400","style":["normal","italic"],"variable":"--font-cinema","display":"swap","preload":false}],"variableName":"fonteCinema"}:1:7)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:922493
+    at Hook.eval [as call] (eval at create (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:13:28636), <anonymous>:7:1)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:131198
+    at tryRunOrWebpackError (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:312943)
+    at __webpack_require_module__ (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:131165)
+    at __nested_webpack_require_153728__ (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:130607)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/webpack/bundle5.js:28:131454
+    at symbolIterator (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/neo-async/async.js:1:14444)
+    at done (/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/compiled/neo-async/async.js:1:14824)
+Generated code for /home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[13].oneOf[2].use[1]!/home/runner/work/UseKineo/UseKineo/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js??ruleSet[1].rules[13].oneOf[2].use[2]!/home/runner/work/UseKineo/UseKineo/node_modules/next/font/google/target.css?{"path":"components/siteNovo/fonteCinema.ts","import":"Instrument_Serif","arguments":[{"subsets":["latin"],"weight":"400","style":["normal","italic"],"variable":"--font-cinema","display":"swap","preload":false}],"variableName":"fonteCinema"}
+> Build failed because of webpack errors
