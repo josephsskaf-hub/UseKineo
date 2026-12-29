@@ -20,6 +20,10 @@ const CASOS = [
   ['assunto: a man named', 'Alma Reyes was found at dawn. Nearby, detectives discovered a pager linked to a man named Victor Crane.', 'desert police investigation', "Detectives gather around a scene in the desert, examining the ground where Alma Reyes's body was found, a pager glinting nearby.", false],
   ['assunto: evidence against', 'Slowly, detectives built the evidence against Crane.', 'office at night', 'Detectives pin maps to a wall in a smoky office.', false],
   ['assunto: linked to', 'The officers traced the number back to Victor Crane.', 'phone records', 'Police officers read long phone records at a desk.', false],
+  ['a fala diz que sumiu', 'Victor Crane had been missing for three days. Near a creek, detectives found a pager.', 'desert police investigation', 'Detectives crouch near a dry creek, examining a pager in the sand.', false],
+  ['a fala diz que desapareceu', 'That winter Crane vanished. Soldiers searched every barn in the valley.', 'soldiers searching barns', 'Soldiers walk in line across a frozen field with lamps.', false],
+  ['sumiu, mas está na cena', 'Crane had been missing for three days. Then he opened the door.', 'police station', 'Police officers look up from their desks.', true],
+  ['foi visto vivo', 'Crane was tired and hungry.', 'police station', 'Police officers look up from their desks.', true],
   ['ele age', 'Crane walked into the laboratory and asked for coffee.', 'laboratory', 'Scientists in lab coats look up from a microscope.', true],
   ['ele sofre a ação', 'At dawn, officers arrested Crane outside his house.', 'house at dawn', 'Police officers surround a small house at dawn.', true],
   ['apresentado na prisão', 'At dawn, police arrested a man named Victor Crane.', 'house at dawn', 'Police officers surround a small house at dawn.', true],
@@ -46,6 +50,12 @@ function suite(f = {}) {
     assert.equal(r.planos[1].includes(CORPO), fica, oque + ': ' + JSON.stringify(r.relato.sem_ficha)); assert.ok(r.planos[1].includes(acao), oque + ': a ação fica inteira')
     assert.ok(r.planos[0].includes(CORPO), oque + ': a entrevista continua com ele')
     if (!fica) assert.equal(r.relato.sem_ficha.map((x) => x.plano + ' ' + x.motivo).join(), '2 outro_age', oque)
+  }
+  { // duas pessoas no elenco, nenhuma na cena dos detetives: as duas fichas saem, e a da entrevista fica
+    const alma = { nome: 'Alma Reyes', nucleo: 'victim', origem: 'modelo', tipo: 'humano', protagonista: false, canonica: 'Alma Reyes, a woman with a red scarf' }, mulher = 'a woman with a red scarf'
+    const planos = [plano(INTERVISTA.acao), 'Film visual medium: 3D. Named character in this shot: Victor Crane, ' + CORPO + ' — clearly visible in frame. ' + plano('Detectives crouch near a dry creek, examining a pager in the sand.', 'Alma Reyes').replace(CORPO, mulher), plano('A woman with a red scarf waves from a gate.', 'Alma Reyes').replace(CORPO, mulher)]
+    const r = fichaSoOndeCita({ planos, textos: [INTERVISTA, { fala: 'Alma Reyes had been missing for three days. Detectives found a pager linked to a man named Victor Crane.', marcador: 'detectives in the desert' }, { fala: 'Alma waved goodbye that morning.', marcador: 'woman at a gate' }], elenco: [crane, alma], roteiro: 'x', umRosto: true })
+    assert.ok(!r.planos[1].includes(CORPO) && !r.planos[1].includes(mulher) && !/Named character/.test(r.planos[1]), r.planos[1]); assert.ok(r.planos[0].includes(CORPO) && r.planos[2].includes(mulher))
   }
   // só neste plano ele é citado: a ficha não some do filme
   const [, fala, marcador, acao] = CASOS[0]; assert.ok(passa([{ fala, marcador, acao }]).planos[0].includes(CORPO), 'único plano: nada muda')
@@ -78,7 +88,7 @@ function suite(f = {}) {
 suite()
 const muda = (arq, de, para) => { const t = lf(arq); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return [de, { [arq]: t.replace(de, () => para) }] }
 const MUTANTES = [
-  muda(FICHA, 'NOME_NAO_E_PRESENCA_2812: boolean = true', 'NOME_NAO_E_PRESENCA_2812: boolean = false'), muda(FICHA, 'POSSE_2812_RE.test(depois) || ', ''), muda(FICHA, ' || ASSUNTO_2812_RE.test(antes)', ''), muda(FICHA, 'mencoes.every(', 'mencoes.some('),
+  muda(FICHA, 'NOME_NAO_E_PRESENCA_2812: boolean = true', 'NOME_NAO_E_PRESENCA_2812: boolean = false'), muda(FICHA, 'POSSE_2812_RE.test(depois) || ', ''), muda(FICHA, ' || ASSUNTO_2812_RE.test(antes)', ''), muda(FICHA, 'mencoes.every(', 'mencoes.some('), muda(FICHA, 'AUSENTE_2812_RE.test(depois) || ', ''),
   muda(FICHA, 'nomeSoDeAssunto2812(textos[k], p) && ', ''), muda(FICHA, 'outroAgeSemOPersonagem0312(semCorpoDeOutro2812(plano, p), p))', 'true)'), muda(FICHA, 'semCorpoDeOutro2812(plano, p), p))', 'plano, p))'), muda(FICHA, "if (soCitado.some(Boolean) && c.some((x, k) => x && !soCitado[k])) soCitado.forEach((t, k) => { if (t) { c[k] = false; porOutro0312[k]", "if (soCitado.some(Boolean)) soCitado.forEach((t, k) => { if (t) { c[k] = false; porOutro0312[k]"),
   muda(BLOCOS, 'return foraDaqui ? [] : refs', 'return refs'), muda(BLOCOS, 'if (antes2812 >= 0) cabecalhoPartes.splice(antes2812, 1)', ''), muda(BLOCOS, '!podeSerEle(texto) && ', ''), muda(BLOCOS, '(?:an?|another)\\s+(?:(?!', 'NUNCA\\s+(?:(?!'), muda(BLOCOS, '(?!(?:the|this|that|his|her|their|our|my)\\s)', ''), muda(FICHA, 'trucks?|pickups?|', ''), muda(BLOCOS, 'FRASE_NARRADA_2812_RE.test(texto) && ', ''), muda(BLOCOS, ' || pronomeDePresenca2812(texto)', ''), muda(BLOCOS, "t.normalize('NFD').replace(/\\p{M}/gu, '')", 't'), muda(BLOCOS, '|Identity:|main character', ''), muda(BLOCOS, ' && !temAlguemDoElenco2812(cena, refs)', ''), muda(BLOCOS, 'refs.some((r) => r.identityOnly || !nomePrincipalDaRef0612(r))', 'false'), muda(BLOCOS, " && !nomeSoDeAssunto2812(texto, { nome: nomePrincipalDaRef0612(ref)?.completo ?? '' })", ''), muda(BLOCOS, ' || SEM_ELENCO_2812_RE.test(cena)', ''), muda(BLOCOS, ' || deOutros(cena)', ''),
   muda(AJUSTE, ' || PARADO_2812_RE.test(visual)', ''), muda(AJUSTE, 'if (monta) return out.includes(monta.trim())', 'if (false) return out.includes(monta!.trim())'), muda(AJUSTE, 'if (m[2]) return', 'if (false) return'),
