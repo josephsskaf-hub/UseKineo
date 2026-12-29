@@ -641,6 +641,7 @@ export async function GET(
           // failure tracking: `phase:'failed'` has three unrelated causes and
           // they used to be indistinguishable in the events table.
           failure_reason: 'cinematic_claim_released',
+          ...(prepaidCinematicClaim.response?.motivo === 'conteudo' ? { motivo: 'conteudo' } : {}),
           error: 'This cinematic generation was closed and its credits were refunded.',
           creditsRefunded: prepaidCinematicClaim.creditCost,
           progress: 0,

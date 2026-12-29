@@ -127,7 +127,9 @@ export async function GET(req: Request) {
           if (!birth.ok || !birth.claim) return incerto()
           if (birth.claim.status !== 'released') return NextResponse.json({ generation_id: generationId, state: 'rendering' })
           const refunded = birth.claim.creditCost > 0 && CINEMATIC_DELIVERABLE_REFUND_REASONS.has(birth.claim.resolutionReason)
-          return NextResponse.json({ generation_id: generationId, refunded, error: refunded ? 'This cinematic generation was closed and its credits were refunded.' : undefined, state: 'failed' })
+          return NextResponse.json({ generation_id: generationId,
+            ...(birth.claim.response?.motivo === 'conteudo' ? { motivo: 'conteudo' } : {}),
+            refunded, error: refunded ? 'This cinematic generation was closed and its credits were refunded.' : undefined, state: 'failed' })
         }
         renderId = m.render_id
       }

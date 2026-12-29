@@ -1,0 +1,41 @@
+import { classificarFalhaDeCena } from './sceneRetryPolicy'
+
+// A política de reenvio também bloqueia 400/422 sem explicação. Para atribuir a falha à
+// história é preciso um sinal positivo no erro terminal, sem ler input, prompt ou URLs.
+export function recusaDeConteudo(erro: unknown, http: number | null = null): boolean {
+  if (http !== null && http !== 400 && http !== 422) return false
+  const e = erro as { body?: unknown; message?: unknown } | null
+  const b = (e?.body ?? erro) as { detail?: unknown; error?: unknown; error_type?: unknown; message?: unknown } | null
+  const detalhe = Array.isArray(b?.detail) ? b.detail[0] : b?.detail
+  const d = (detalhe ?? b?.error) as { type?: unknown; code?: unknown; msg?: unknown; message?: unknown } | null
+  const texto = [b?.error_type, b?.error, b?.message, e?.message, detalhe, d?.type, d?.code, d?.msg, d?.message]
+    .filter((v): v is string => typeof v === 'string').join(' ').replace(/[_-]/g, ' ')
+  const classe = classificarFalhaDeCena({ http, message: texto })
+  if (classe === 'saldo' || /timed? ?out|unavailable|overload|capacity|internal server error|rate limit|network error|gateway|connection (?:failed|reset)/i.test(texto)) return false
+  if (http === 422 && /invalid request/i.test(texto) && /could not generate a video with the given inputs/i.test(texto)) return true
+  if (classe !== 'conteudo') return false
+  return /content (?:checker|policy|filter|moderation|violation|rejected|blocked|flagged)|(?:rejected|unsafe|inappropriate|prohibited|sensitive|explicit) content|nsfw|safety (?:filter|policy|checker|guidelines)|moderation (?:blocked|filter|rejection)|flagged by|policy violation/i.test(texto)
+}
+
+// A ordem de chegada de GETs paralelos não determina a causa. Só a última rodada,
+// com os IDs ainda assinados e sem falhas mistas, pode explicar o filme perdido.
+export function recusasDaRodada() {
+  const recusas = new Set<string>()
+  return {
+    observar(id: string, erro: unknown, http: number | null = null) {
+      if (recusaDeConteudo(erro, http)) recusas.add(id)
+    },
+    motivo(ids: Array<string | null>, prontas: ReadonlyArray<{ requestId: string }>) {
+      const faltam = ids.filter(id => !prontas.some(p => p.requestId === id))
+      return faltam.length && faltam.every(id => id && recusas.has(id)) ? 'conteudo' as const : undefined
+    },
+  }
+}
+
+/** O motivo assinado, o erro e o token da troca de motor ficam no servidor. */
+export function semDetalheDaQueda(response: Record<string, unknown> | null) {
+  const trial = response?.kling4_trial as Record<string, unknown> | undefined
+  if (!trial?.gemini_queda) return response
+  const { gemini_queda: _privado, ...publico } = trial
+  return { ...response, kling4_trial: publico }
+}

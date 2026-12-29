@@ -20,9 +20,9 @@ export type Kling4PaidMarker = {
   original_request_ids?: (string | null)[]
 }
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim }
-type Clip = { id: string | null; status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null }
+type Clip = { id: string | null; status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; motivo?: 'conteudo' }
 export type Kling4PaidAdvance = {
-  kind: 'ordinary' | 'pending' | 'ready' | 'fallback_empty'; claim: CinematicClaim; clips?: Clip[]
+  kind: 'ordinary' | 'pending' | 'ready' | 'fallback_empty'; claim: CinematicClaim; clips?: Clip[]; motivo?: 'conteudo'
 }
 type PollResult = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null }
 
@@ -150,6 +150,7 @@ export async function advanceKling4PaidStatus(args: Identity & { now?: number },
   // c13eb147) had Kling 4 ACCEPTED by fal (kling4_paid_queue_slots state=accepted), but the first status check came from the
   // minute cron after 8 min and went straight to the Seedance fallback without asking fal — the paid render (≈7.5 min on
   // 29/10) was thrown away and a 3×5 s Seedance 1.5 film shipped at the Kling 4 price. The free trial clock is untouched.
+  let conteudo = false
   let reason: 'provider_failed' | 'timeout' | null = marker.fallback_started ? marker.fallback_reason ?? 'timeout' : null
   if (!reason) {
     const expired = (args.now ?? Date.now()) - Date.parse(marker.submitted_at) >= KLING4_PAID_TIMEOUT_MS
@@ -160,11 +161,18 @@ export async function advanceKling4PaidStatus(args: Identity & { now?: number },
         status: args.claim.response?.submission_uncertain === true ? 'processing' as const : 'failed' as const, url: null })) }
     catch { if (!expired) return pending; clips = [] }
     if (clips.length && clips.every(c => c.status === 'done' && typeof c.url === 'string' && c.url.startsWith('https://'))) return { kind: 'ready', claim: args.claim, clips }
-    if (clips.some(c => c.status === 'failed')) reason = 'provider_failed'
+    if (clips.some(c => c.status === 'failed')) {
+      reason = 'provider_failed'
+      conteudo = clips.every(c => c.status !== 'failed' || c.motivo === 'conteudo')
+    }
     else if (expired) reason = 'timeout'
     else return pending
   }
   // Never replace clips that another authorized finisher has already accepted.
   if (args.claim.authorizedCompletedUrls.some(Boolean)) return pending
-  try { return await ensureFallback(args, marker, reason, deps) } catch { return pending }
+  try {
+    const backup = await ensureFallback(args, marker, reason, deps)
+    return conteudo && backup.kind === 'fallback_empty' && backup.claim === args.claim
+      ? { ...backup, motivo: 'conteudo' } : backup
+  } catch { return pending }
 }

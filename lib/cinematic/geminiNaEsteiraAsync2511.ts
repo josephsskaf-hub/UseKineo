@@ -18,7 +18,7 @@ import { reservarKling4DaPorta0212 } from '@/lib/cinematic/filme15sSemH30212Serv
 import { fazFotosNaQueda2712, lerReservaGuardada2712, reservaComFotos2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
 
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim; now?: number }
-type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' /* KINEO-DIALOGO-VIRA-FALA-2412 */; claim: CinematicClaim; url?: string }
+type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' /* KINEO-DIALOGO-VIRA-FALA-2412 */; claim: CinematicClaim; url?: string; motivo?: 'conteudo' }
 export type DepsDoGemini = {
   pollGemini?: (requestId: string) => Promise<ConsultaDoGemini>
   submitKling?: (model: string, input: Record<string, unknown>) => Promise<string>
@@ -48,7 +48,11 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
     let r: Awaited<ReturnType<typeof ensureKling4TrialFallback>>
     try { r = await (deps.fallback ?? ensureKling4TrialFallback)({ ...args, claim: c, reason: 'provider_failed' }) } catch { return { kind: 'pending', claim: c } }
     if (!r.ok || r.pending) return { kind: 'pending', claim: r.claim }
-    if (r.noAccepted && !r.claim.authorizedCompletedUrls.some(Boolean)) return { kind: 'fallback_empty', claim: r.claim }
+    if (r.noAccepted && !r.claim.authorizedCompletedUrls.some(Boolean)) {
+      const m = r.claim.response?.kling4_trial as { gemini_queda?: { sem_kling4?: string } } | undefined
+      const recusado = !r.ambiguous && r.claim.falRequestIds[0] === gid && m?.gemini_queda?.sem_kling4 === 'kling4_conteudo'
+      return { kind: 'fallback_empty', claim: r.claim, ...(recusado ? { motivo: 'conteudo' } : {}) }
+    }
     return { kind: 'ordinary', claim: r.claim }
   }
   const semKling4 = async (porque: string): Promise<Avanco> => {
@@ -104,7 +108,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   let kid: string
   try { kid = await (deps.submitKling ?? ((m: string, i: Record<string, unknown>) => submitKling4DaQueda(m, i, { apiKey: process.env.FAL_KEY ?? '' })))(guardada.model, entrada) }
   catch (e) {
-    const porque = e instanceof EnvioDoKling4Incerto ? (e.ambiguo ? 'kling4_incerto' : 'kling4_recusado') : 'kling4_incerto'
+    const porque = e instanceof EnvioDoKling4Incerto ? (e.ambiguo ? 'kling4_incerto' : e.conteudo ? 'kling4_conteudo' : 'kling4_recusado') : 'kling4_incerto'
     evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: porque, ...(fotosNaQueda ? { fotos_na_queda: fotosNaQueda } : {}) })
     const r = await semKling4NaQuedaDoGemini2511({ db: args.db, secret: args.secret, userId: args.userId, generationId: args.generationId, geminiRequestId: gid, porque }).catch(() => null)
     return r?.ok ? reserva(r.claim) : { kind: 'pending', claim: ini.claim }

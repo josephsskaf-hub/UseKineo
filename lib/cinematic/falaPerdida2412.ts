@@ -2,6 +2,7 @@
 // pedido original: a marca e a ideia da pessoa ficam no registro ASSINADO do filme (`fala_exigida_2412`). Com a marca, a queda não vai ao narrador: o filme
 // termina sem entrega, o crédito volta pelo finalizador que já existe (uma trava por filme, estorno conferido antes de soltar) e a tela pergunta. Sem a marca
 // (filme antigo, narrador, conta da casa), nada daqui se aplica.
+import { recusaDeConteudo } from '@/lib/cinematic/recusaDoMotor2812'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadVerifiedCinematicClaim, type CinematicClaim } from '@/lib/cinematic/claim'
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
@@ -26,14 +27,19 @@ export function falaExigidaNoFilme2412(claim: Pick<CinematicClaim, 'response'>):
   return r && typeof r === 'object' && typeof r.versao === 'string'
     ? { ideia: texto(r.ideia, IDEIA_MAX), modo: r.modo === 'verbatim' ? 'verbatim' : 'ai', motor: texto(r.motor, 40) || 'seedance', look: texto(r.look, 40) || null } : null
 }
-const queda = (claim: Pick<CinematicClaim, 'response'>) => ((claim.response?.kling4_trial as Record<string, unknown> | undefined)?.gemini_queda ?? null) as { estado?: unknown; motivo?: unknown } | null
+const queda = (claim: Pick<CinematicClaim, 'response'>) => ((claim.response?.kling4_trial as Record<string, unknown> | undefined)?.gemini_queda ?? null) as { estado?: unknown; motivo?: unknown; erro?: unknown } | null
 
+function recusouFala(claim: CinematicClaim) {
+  const q = queda(claim)
+  return q?.motivo === 'recusa' && typeof q.erro === 'string' && recusaDeConteudo({ error: q.erro }, q.erro.startsWith('http_422 ') ? 422 : null)
+}
 /** O filme que terminou assim, com o crédito já de volta: o registro só é solto depois do estorno conferido. */
 export const filmeParadoSemFala2412 = (claim: CinematicClaim): boolean =>
   claim.status === 'released' && /_refunded$/.test(claim.resolutionReason) && falaExigidaNoFilme2412(claim) !== null && queda(claim)?.estado === 'fala_parada'
 
 export function respostaDoFilmeSemFala2412(claim: CinematicClaim, voltou: boolean): { status: 422 | 503; corpo: Record<string, unknown> } {
   const r = falaExigidaNoFilme2412(claim)
+  if (voltou && recusouFala(claim)) return { status: 422, corpo: { motivo: 'conteudo', refunded: true, generationId: claim.generationId, idea: r?.ideia } }
   return { status: voltou ? 422 : 503, corpo: {
     error: voltou ? 'The characters could not talk in this film, so we stopped it. Your credits were returned.'
       : 'The characters could not talk in this film, so we stopped it. Your automatic credit refund is still being confirmed.',
@@ -46,6 +52,7 @@ type Deps = { finalizar?: typeof finalizeSceneFailure; ler?: typeof loadVerified
 export async function encerrarFilmeSemFala2412(a: { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim; path: string }, deps: Deps = {}) {
   const { db, secret, userId, generationId, claim } = a
   const fim = await (deps.finalizar ?? finalizeSceneFailure)({ db, secret, userId, generationId, ids: claim.falRequestIds, models: claim.falModels, allFailed: true,
+    motivo: recusouFala(claim) ? 'conteudo' : undefined,
     failed: claim.falRequestIds.flatMap((id, i) => (id ? [{ requestId: id, model: claim.falModels[i] }] : [])) }).catch(() => ({ closed: false, refunded: 0 }))
   let voltou = fim.closed
   if (!voltou) {

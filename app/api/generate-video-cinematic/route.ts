@@ -455,6 +455,7 @@ import { faixaDoEscritorNoLugar } from '@/lib/cinematic/escritorNoLugar' // KINE
 import { classifyEngineFit } from '@/lib/engineFit'
 import { FalQueueSubmitError, submitFalQueueOnce } from '@/lib/falQueue'
 import { fechadoPorSaldo, pedidoAindaVivo, respostaDoPedidoFechado } from '@/lib/cinematic/pedidoFechado2412' // PEDIDO-FECHADO-2412
+import { semDetalheDaQueda } from '@/lib/cinematic/recusaDoMotor2812'
 import { lerPedido2412, medidaDaRecusa2712 } from '@/lib/cinematic/pedidoFechado2412Server' // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
 import {
   acquireCinematicClaim,
@@ -2057,12 +2058,13 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
 
     // PEDIDO-FECHADO-2412 — a tela reconectou com um pedido que o servidor já fechou: a resposta é o motivo verdadeiro, antes de qualquer portão.
     const pedido2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
-    const responderFechado2412 = async (motivo: string) => { // PEDIDO-FECHADO-2412
+    const responderFechado2412 = async (motivo: string, resposta?: CinematicClaim['response']) => { // PEDIDO-FECHADO-2412
       const c = ctxDespacho(); c.userId = user.id; c.generationId = generationId; c.claimId = cinematicClaimId(user.id, generationId) // PEDIDO-FECHADO-2412
+      if (resposta?.motivo === 'conteudo') return NextResponse.json({ generationId, motivo: 'conteudo', refunded: true }, { status: 422 })
       const r = respostaDoPedidoFechado({ generationId, resolutionReason: motivo, fala: motivo === 'narration_over_short_clip_refunded' ? await medidaDaRecusa2712(user.id, generationId) : null }) // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
       return NextResponse.json(r.body, { status: r.status }) // PEDIDO-FECHADO-2412
     } // PEDIDO-FECHADO-2412
-    if (pedido2412?.status === 'released' && !fechadoPorSaldo(pedido2412.resolutionReason)) return responderFechado2412(pedido2412.resolutionReason) // PEDIDO-FECHADO-2412
+    if (pedido2412?.status === 'released' && !fechadoPorSaldo(pedido2412.resolutionReason)) return responderFechado2412(pedido2412.resolutionReason, pedido2412.response) // PEDIDO-FECHADO-2412
     // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito DESTE pedido, lida uma vez. Pedido repetido fica com a regra da resposta assinada; o filme que a fila retoma
     // traz a dele no cabeçalho do robô (só vale em modo serviço); a versão completa pega a do pedido pago, que é a da reserva; pedido novo pega a da conta. Todo preço
     // daqui para baixo sai dela: a função de custo entra com outro nome no import, então um preço sem regra não compila.
@@ -3039,7 +3041,7 @@ ${prompt}`) } catch { return null } })()
     const saldoDaPessoa2612 = balance; if (episodioPago2612) balance = Math.max(balance, cost) // TEMPORADA-2612 — o saldo dela não conta nem é tocado; volta ao número real logo depois do portão
     if (balance < cost && pedido2412?.status === 'pending' && pedidoAindaVivo(pedido2412.startedAt, Date.now()) && !(await geracaoJaDebitada(user.id, generationId))) { // PEDIDO-FECHADO-2412 · KINEO-RECONEXAO-MESMO-FILME-2026-10-13
       const agora2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
-      if (agora2412?.status === 'released' && !fechadoPorSaldo(agora2412.resolutionReason)) return responderFechado2412(agora2412.resolutionReason) // PEDIDO-FECHADO-2412
+      if (agora2412?.status === 'released' && !fechadoPorSaldo(agora2412.resolutionReason)) return responderFechado2412(agora2412.resolutionReason, agora2412.response) // PEDIDO-FECHADO-2412
       if (agora2412?.status === 'pending') return NextResponse.json({ error: 'This AI generation is still being settled.', pending: true, retry_after_ms: 2500 }, { status: 409 }) // PEDIDO-FECHADO-2412
     } // PEDIDO-FECHADO-2412
     const reconexaoDoMesmoFilme = balance < cost && await geracaoJaDebitada(user.id, generationId) // KINEO-RECONEXAO-MESMO-FILME-2026-10-13
@@ -3571,9 +3573,10 @@ ${prompt}`) } catch { return null } })()
         if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(cinematicAdmin, { jobId: generationId, userId: user.id, marker }) // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1] — o evento diz o motor e o custo de quem entregou; sem Gemini, nada
       }
       if (claim.status === 'released') {
-        return responderFechado2412(claim.resolutionReason) // PEDIDO-FECHADO-2412
+        return responderFechado2412(claim.resolutionReason, claim.response) // PEDIDO-FECHADO-2412
       }
       if (claim.status === 'settled') await audioNoClique(response) // KINEO-FILME-RAPIDO-1710 — replay de um despacho já liquidado: a reserva por geração não repete
+      response = semDetalheDaQueda(response)!
       if (claim.status === 'settled') return NextResponse.json(response)
       if (claim.status !== 'done') {
         return NextResponse.json(
@@ -3649,7 +3652,7 @@ ${prompt}`) } catch { return null } })()
       )
     }
     if (acquired.kind === 'released') {
-      return responderFechado2412(acquired.claim.resolutionReason) // PEDIDO-FECHADO-2412
+      return responderFechado2412(acquired.claim.resolutionReason, acquired.claim.response) // PEDIDO-FECHADO-2412
     }
     if (acquired.kind === 'replay') {
       return settleDebitAndRespond(acquired.claim, acquired.response)

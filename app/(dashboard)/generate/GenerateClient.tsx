@@ -56,7 +56,7 @@ import { normalizeAspect } from '@/lib/aspect'
 import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
 import { filmDispatchErrorMessage } from '@/lib/cinematic/standardFilmOffer0212'
 import { freeFilmNoticeCopy, freeFilmRefused } from '@/lib/entrega/freeFilmNotice2212'
-import { fraseDaFalha, pedidoSemMotor, respostaSemCobranca, saldoDeAgora } from '@/lib/entrega/saidaDaFalha2312'
+import { avisoDeConteudo, fraseDaFalha, pedidoSemMotor, respostaSemCobranca, saldoDeAgora } from '@/lib/entrega/saidaDaFalha2312'
 import FreeFilmNotice from '@/components/create/FreeFilmNotice'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
@@ -3554,7 +3554,7 @@ export default function GenerateClient({
         composeStartedRef.current = storedStage !== 'avatar_submitting'
         resumedRenderRef.current = true
         composingPollErrorsRef.current = 0
-        setPrompt(typeof stored.prompt === 'string' ? stored.prompt.slice(0, 1000) : '')
+        setPrompt(typeof stored.prompt === 'string' ? stored.prompt.slice(0, restoredMode === 'cinematic_ai' ? CINEMATIC_DISPATCH_MAX_CHARS : 1000) : '')
         // The running render keeps its original snapshot and compose payload.
         setDuration(capNewFilmDuration(restoredDuration))
         setMode(restoredMode)
@@ -3681,7 +3681,7 @@ export default function GenerateClient({
               quality: restoredQuality,
               mode: restoredMode,
               duration: restoredDuration,
-              prompt: typeof stored.prompt === 'string' ? stored.prompt.slice(0, 1000) : '',
+              prompt: typeof stored.prompt === 'string' ? stored.prompt.slice(0, restoredMode === 'cinematic_ai' ? CINEMATIC_DISPATCH_MAX_CHARS : 1000) : '',
               attemptId: restoredAttemptId,
               startedAt,
               ...(lastFastRenderRef.current ? { unlockInputs: lastFastRenderRef.current } : {}),
@@ -5464,6 +5464,18 @@ export default function GenerateClient({
   // ────────────────────────────────────────────────────────────────────────
   // Uma aba antiga não prova falha nem estorno. A consulta exata pausa o poll e não despacha outro filme.
   const [falhaDoPoll, setFalhaDoPoll] = useState(false)
+  // A prévia limpa e o roteiro gerado podem ser diferentes do texto que a pessoa trouxe.
+  const textoDoFilme = useRef<{ id: string; texto: string } | null>(null)
+  function mostrarRecusaDoMotor(etapa: Phase, id: string | null) {
+    const original = textoDoFilme.current
+    const texto = original && original.id === id ? original.texto : (ideiaDoPlanoRef.current ?? structuredScriptRef.current ?? prompt)
+    ideiaDoPlanoRef.current = null
+    setPrompt(texto)
+    setFalhaDoPoll(true)
+    setError(avisoDeConteudo(capacityLocale).detalhe)
+    trackGenerationFailure(etapa, 'content_refused', { semCobranca: true })
+    setPhase('failed')
+  }
   const [consulta, consultar] = useState<{ erro?: string; motivo?: string; offline?: boolean; ausente?: boolean } | null>(null)
   // A consulta exata suspende os dois polls, mas não reinicia a espera do mesmo filme.
   const iniciarEspera = () => ({ phase, generationId, renderId, inicio: Date.now(), proxima: 0, consultas: 0 })
@@ -5501,9 +5513,13 @@ export default function GenerateClient({
       } else if (cenas && d.state === 'none' && d.render_id) {
         setRenderId(d.render_id); setPhase('composing')
       } else if (d.state === 'failed' || (d.state === 'none' && consulta?.erro && !consulta.ausente)) {
+        if (d.motivo === 'conteudo' || (d.state === 'none' && consulta?.motivo === 'content_refused')) {
+          mostrarRecusaDoMotor(cenas ? 'fal_polling' : 'composing', generationId)
+          return
+        }
         setFalhaDoPoll(true)
         setError((d.refunded === true && d.error) || consulta?.erro || d.error || GENERIC_ERROR)
-        trackGenerationFailure(cenas ? 'fal_polling' : 'composing', consulta?.motivo || 'fal_poll_claim_released')
+        trackGenerationFailure(cenas ? 'fal_polling' : 'composing', (consulta?.motivo !== 'content_refused' && consulta?.motivo) || 'fal_poll_claim_released')
         setPhase('failed')
       } else if (++espera.consultas < 3) {
         // O filme segue: as leituras voltam a contar do zero, e a próxima consulta não vem antes do prazo dele.
@@ -5559,6 +5575,10 @@ export default function GenerateClient({
         if (!res.ok) {
           // KINEO-DIALOGO-VIRA-FALA-2412 — o motor aceitou a fala e falhou depois: o filme parou, e a pessoa escolhe. O estorno ainda não confirmado ganha
           // mais algumas consultas; se demorar, a escolha aparece sem dizer que o crédito voltou.
+          if ((res.status === 502 || res.status === 422) && data?.motivo === 'conteudo') {
+            consultar({ erro: GENERIC_ERROR, motivo: 'content_refused' })
+            return
+          }
           if (data?.reason === 'dialogue_not_possible') {
             const voltou = data.refunded === true
             if (!voltou && ++estornoDaFalaRef.current < 5) { scheduleNextPoll(4000); return }
@@ -7234,7 +7254,7 @@ export default function GenerateClient({
               quality: requestedComposeQuality,
               mode,
               duration,
-              prompt: prompt.slice(0, 1000),
+              prompt: mode === 'cinematic_ai' && textoDoFilme.current?.id === attemptId ? textoDoFilme.current.texto : prompt.slice(0, 1000),
               attemptId,
               startedAt: composeStartedAt,
               composePayload,
@@ -7380,7 +7400,7 @@ export default function GenerateClient({
               quality: persistedQuality,
               mode,
               duration,
-              prompt: prompt.slice(0, 1000),
+              prompt: mode === 'cinematic_ai' && textoDoFilme.current?.id === attemptId ? textoDoFilme.current.texto : prompt.slice(0, 1000),
               attemptId,
               startedAt: composeStartedAt,
               ...(lastFastRenderRef.current ? { unlockInputs: lastFastRenderRef.current } : {}),
@@ -7536,7 +7556,7 @@ export default function GenerateClient({
         }
 
         if (data.phase === 'failed') {
-          consultar({ erro: data.error || GENERIC_ERROR, motivo: data.failure_reason || 'compose_render_reported_failed' })
+          consultar({ erro: data.error || GENERIC_ERROR, motivo: data.motivo === 'conteudo' ? 'content_refused' : data.failure_reason || 'compose_render_reported_failed' })
           return
         }
 
@@ -10747,7 +10767,10 @@ export default function GenerateClient({
       }
     }
 
-    let trimmed = (structuredScriptRef.current ?? prompt).trim()
+    const textoInicial = structuredScriptRef.current ?? prompt
+    let trimmed = textoInicial.trim()
+    const origem = ideiaDoRoteiroRef.current
+    const original = origem?.roteiro === trimmed ? origem.ideia : textoInicial
     if (!trimmed) {
       setError('Please describe your video idea first.')
       generationInFlightRef.current = false
@@ -11065,6 +11088,7 @@ export default function GenerateClient({
           ...(hd1080NoFilme(duration, trimmed) ? { hd_1080: true } : {}), // KINEO-HD1080-2412
           ...(kidsCartoonId && aiEngine === 'seedance' ? { kids_cartoon: kidsCartoonId } : {}), // KINEO-BEBE-QUE-FALA-2010 — o desenho infantil só no Seedance 1.5 (trocou de motor = filme comum); sem o parâmetro, payload de sempre
         }
+        textoDoFilme.current = { id: cinematicGenerationId, texto: rascunhoDoPedido(initialUserId, original)?.text ?? original }
         let res: Response
         let data: Record<string, unknown>
         let reconnectAttempt = 0
@@ -11158,6 +11182,10 @@ export default function GenerateClient({
           break
         }
         if (reconnectAttempt > 0 && res.ok) setError(null)
+        if (res.status === 422 && data?.motivo === 'conteudo' && data.generationId === cinematicGenerationId && data.refunded === true) {
+          if (generationAttemptRef.current === cinematicGenerationId) mostrarRecusaDoMotor('generating', cinematicGenerationId)
+          return
+        }
         if (!res.ok && data?.reason === 'narration_over_short_clip') textoRecusadoRef.current = { texto: trimmed, geracao: cinematicGenerationId } // PEDIDO-FECHADO-2412
         setRecusaResposta(!res.ok ? data : null) // KINEO-RECUSA-BOTAO-3110 — o corpo da recusa (com `fix`) para o botão de 1 clique
         // PUSH #96 — the phase effect only records that an attempt reached
@@ -15266,6 +15294,7 @@ export default function GenerateClient({
   // "Edit my text" nao custa nada e e o unico caminho que muda o resultado.
   // Nada e escondido: o Retry continua ali, so deixa de ser o unico gesto.
   const failureCause = (() => {
+    if (falhaDoPoll && sinalDaFalha?.reason === 'content_refused') return 'content_refused'
     const raw = (error ?? '').toLowerCase()
     if (!raw) return 'unknown'
     // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — narration completion has its own neutral phase.
@@ -15328,12 +15357,23 @@ export default function GenerateClient({
       }, 0)
     })
   }
+  const recusaDoMotor = showGenericFailure && failureCause === 'content_refused' ? avisoDeConteudo(capacityLocale) : null
+  function editarCenaRecusada() {
+    generationAttemptRef.current = null
+    composeStartedRef.current = false
+    resumedRenderRef.current = false
+    setGenerationId(null)
+    setCaixaDoRoteiro(true)
+    pararNaCaixa(textoDaPessoa)
+    setScriptMode(scriptMode)
+  }
   const semMotorParaOPedido = showGenericFailure && pedidoSemMotor(error)
-  const textoDaPessoa = showGenericFailure ? (ideiaDoPlanoRef.current ?? prompt).trim() : ''
+  const textoDaPessoa = recusaDoMotor ? prompt : showGenericFailure ? (ideiaDoPlanoRef.current ?? prompt).trim() : ''
   // No Studio guiado, o endereço leva o texto apenas se a aba não puder guardá-lo.
   function voltarAoTexto() {
     void trackEvent('failed_edit_text_clicked', { cause: semMotorParaOPedido ? 'engine_unavailable' : failureCause, repeat_count: sameFailureCount })
     if (voltarComRascunho(textoDaPessoa)) return
+    if (recusaDoMotor) return editarCenaRecusada()
     if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, textoDaPessoa)); return }
     setError(null)
     setPhase('idle')
@@ -15452,7 +15492,7 @@ export default function GenerateClient({
       })
     : null
   // SAIDA-DA-FALHA-2312 — quando repetir igual não muda nada, o botão cheio é o do texto.
-  const textoPrimeiro = Boolean(textoDaPessoa) && (failureWillRepeat || waitNotice?.retryWorks === 'no' || semMotorParaOPedido)
+  const textoPrimeiro = Boolean(textoDaPessoa) && (!!recusaDoMotor || failureWillRepeat || waitNotice?.retryWorks === 'no' || semMotorParaOPedido)
   // Relógio só existe quando há segundos DO SERVIDOR para contar. Ele bate de
   // segundo em segundo e some sozinho: o `if` de baixo desliga o intervalo
   // assim que a espera acaba, então a tela não fica acordada à toa.
@@ -15995,7 +16035,9 @@ export default function GenerateClient({
           <div>
             {/* KINEO-STUDIO-NOVO-3011 [dono 30/11] — o cabeçalho de cada etapa no desenho do /create/film. Era "Studio — rendering your film" já na
                 revisão do roteiro (a pessoa achava que já tinha gastado): agora a revisão se chama revisão e diz que nada foi cobrado. */}
-            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2, tituloDoFilme: analysis?.title, podeComecarSozinho: comecaSozinho }); if (showGenericFailure && sinalDaFalha?.freeFilmRefused) { const c = freeFilmNoticeCopy(capacityLocale); e.titulo = c.title; e.sub = c.body /* KINEO-AVISO-GRATIS-2212 */ } return (
+            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2, tituloDoFilme: analysis?.title, podeComecarSozinho: comecaSozinho }); if (showGenericFailure && sinalDaFalha?.freeFilmRefused) { const c = freeFilmNoticeCopy(capacityLocale); e.titulo = c.title; e.sub = c.body /* KINEO-AVISO-GRATIS-2212 */ }
+              if (recusaDoMotor) { e.titulo = recusaDoMotor.titulo; e.sub = recusaDoMotor.cobranca }
+              return (
               <div className="ff-cabeca" data-fluxo-filme-etapa={e.id}>
                 <ReguaDoFilme passo={e.passo} />
                 <h1 className="ff-titulo">{e.titulo}</h1>
@@ -19016,7 +19058,7 @@ export default function GenerateClient({
                   pôr. Quando o servidor disse o suficiente para nomear o
                   estado, o título passa a nomeá-lo; quando não disse, o cartão
                   fica exatamente como sempre foi. */}
-              {(waitNotice || !fluxoA) && <div className="falha-titulo font-black text-base mb-2" style={{ color: '#fca5a5' }}>
+              {!recusaDoMotor && (waitNotice || !fluxoA) && <div className="falha-titulo font-black text-base mb-2" style={{ color: '#fca5a5' }}>
                 {waitNotice
                   ? <UiLabel>{waitNotice.headline}</UiLabel>
                   : <UiLabel>Generation failed</UiLabel>}
@@ -19093,7 +19135,7 @@ export default function GenerateClient({
                   portão ele deixa de ser o gesto azul primário. Em todo o
                   resto — inclusive quando não dá para classificar — ele é
                   byte a byte o de antes. */}
-              <button
+              {!recusaDoMotor && <button
                 onClick={() => {
                   void trackEvent('generation_retry_clicked', {
                     cause: failureCause,
@@ -19120,7 +19162,7 @@ export default function GenerateClient({
                 {fluxoA ? <><ControlIcon name={retryTravadoPelaEspera ? 'lock' : 'again'} /> {retryTravadoPelaEspera ? `Retry in ${relogioDaEspera}` : 'Retry'}</> : <>
                 {retryTravadoPelaEspera ? `🔒 Retry in ${relogioDaEspera}` : '🔄 Retry'}
                 </>}
-              </button>
+              </button>}
               {/* O formulario guarda o prompt: voltar nao apaga nada e e o
                   unico caminho que pode mudar o resultado. */}
               {textoDaPessoa && (
@@ -19133,7 +19175,7 @@ export default function GenerateClient({
                     ? { background: '#2997ff', border: 'none', cursor: 'pointer', color: '#fff' }
                     : { background: 'transparent', border: '1px solid rgba(255,255,255,.22)', color: 'var(--text)', cursor: 'pointer' }}
                 >
-                  {fluxoA ? 'Edit my text' : '✏️ Edit my text'}
+                  {recusaDoMotor ? recusaDoMotor.editar : fluxoA ? 'Edit my text' : '✏️ Edit my text'}
                 </button>
               )}
               {/* Adversarial review 2/2 — the main error card is rendered with

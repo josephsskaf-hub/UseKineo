@@ -15,6 +15,7 @@ export const FAILURE_FINALIZER_LEASE_MS = 360_000
 export async function finalizeSceneFailure(a: {
   db: SupabaseClient; secret: string; userId: string; generationId: string
   ids: Array<string | null>; models: string[]; allFailed: boolean
+  motivo?: 'conteudo'
   completed?: Array<{ requestId: string; model: string; url: string }>
   failed?: Array<{ requestId: string; model: string }>
 }): Promise<{ closed: boolean; refunded: number }> {

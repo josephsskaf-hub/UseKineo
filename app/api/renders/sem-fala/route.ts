@@ -24,7 +24,7 @@ export async function GET() {
     if (error) return NextResponse.json({ films: [], degraded: true })
     const films = (data ?? []).flatMap((row): FilmeSemFala2412[] => {
       const lido = verifyCinematicClaimRow({ row, secret, userId: user.id, generationId: String(row.session_id ?? '') })
-      const registro = lido.ok && lido.claim && filmeParadoSemFala2412(lido.claim) ? falaExigidaNoFilme2412(lido.claim) : null
+      const registro = lido.ok && lido.claim && lido.claim.response?.motivo !== 'conteudo' && filmeParadoSemFala2412(lido.claim) ? falaExigidaNoFilme2412(lido.claim) : null
       return registro ? [{ id: String(row.session_id), ...registro }] : []
     })
     return NextResponse.json({ films })

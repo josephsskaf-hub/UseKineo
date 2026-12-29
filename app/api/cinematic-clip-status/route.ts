@@ -2,6 +2,7 @@
 // models and completed URLs are bound to the owner claim before any URL leaves
 // the server; the birth route has already debited the deterministic job key.
 import { NextRequest, NextResponse } from 'next/server'
+import { recusasDaRodada, semDetalheDaQueda } from '@/lib/cinematic/recusaDoMotor2812'
 import { writeServerEvent } from '@/lib/serverEvents' // KINEO-RESGATE-RAPIDO-2026-09-19
 import { CINEMATIC_CLIENT_POLL_EVENT, CLIENT_POLL_DEDUPE_MINUTES } from '@/lib/strandedRescue'
 import { stuckSceneIndexes, stuckClockStart, lastSceneRetryAt, CINEMATIC_SCENE_STUCK_EVENT } from '@/lib/stuckScene' // KINEO-CENA-PRESA-2026-09-22
@@ -132,7 +133,7 @@ function pollMessageSignal(error: unknown): string {
   return 'unclassified'
 }
 
-async function checkFalClip(requestId: string, model: string, generationId: string, sceneIndex: number, failures?: FalhaDeCena[], semMotivoTambem = false /* KINEO-BLOCO-PERDIDO-2612 — a falha que o motor confirma sem dizer por quê também conta */): Promise<ClipStatus> {
+async function checkFalClip(requestId: string, model: string, generationId: string, sceneIndex: number, failures?: FalhaDeCena[], semMotivoTambem = false /* KINEO-BLOCO-PERDIDO-2612 — a falha que o motor confirma sem dizer por quê também conta */, observar?: ReturnType<typeof recusasDaRodada>['observar']): Promise<ClipStatus> {
   const falKey = process.env.FAL_KEY
   if (!falKey) return { id: requestId, status: 'processing', url: null }
 
@@ -154,6 +155,7 @@ async function checkFalClip(requestId: string, model: string, generationId: stri
       // https://fal.ai/docs/documentation/model-apis/inference/queue#check-status
       hasQueueError = typeof finished.error === 'string' && finished.error.trim().length > 0
       if (queueIdMatches && hasQueueError) {
+        observar?.(requestId, finished)
         failures?.push({ index: sceneIndex, requestId, model, http: null, message: String(finished.error).slice(0, 400) })
         const messageSignal = pollMessageSignal({ body: { error: finished.error } })
         console.warn('[cinematic-job-terminal]', {
@@ -182,6 +184,7 @@ async function checkFalClip(requestId: string, model: string, generationId: stri
         ? { id: requestId, status: 'done', url: videoUrl }
         : { id: requestId, status: 'processing', url: null }
     }
+    if (status === 'FAILED' && queueIdMatches) observar?.(requestId, finished)
     if (status === 'FAILED' && queueIdMatches && semMotivoTambem) failures?.push({ index: sceneIndex, requestId, model, http: null, message: typeof finished.error === 'string' ? finished.error.slice(0, 400) : '' })
     if (status === 'FAILED' && queueIdMatches) return { id: requestId, status: 'failed', url: null }
     return { id: requestId, status: 'processing', url: null }
@@ -213,6 +216,7 @@ async function checkFalClip(requestId: string, model: string, generationId: stri
       ? (error as { status: number }).status
       : null
     if (pollStage === 'result' && queueIdMatches && (status === 422 || status === 400)) {
+      observar?.(requestId, error, status)
       if (semMotivoTambem) failures?.push({ index: sceneIndex, requestId, model, http: status, message: saldoNoErro2612(error) }) // KINEO-BLOCO-PERDIDO-2612
       // Never log provider bodies: they can echo customer prompts, signed URLs
       // and paid-job identifiers. Closed fields are enough to operate.
@@ -288,6 +292,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Clip ownership check is temporarily unavailable.' }, { status: 503 })
     }
     let claim = loaded.claim
+    if (claim?.status === 'released' && claim.response?.motivo === 'conteudo' &&
+        (kling4PaidMarker(claim) ? kling4PaidPollIdsMatch(requestedIds, claim) :
+          kling4TrialPollIdsMatch(requestedIds, claim) || sceneRetryPollIdsMatch(requestedIds, claim))) {
+      return NextResponse.json({ motivo: 'conteudo', refunded: true, clips: [] }, { status: 502 })
+    }
     if (claim && filmeParadoSemFala2412(claim) && kling4TrialPollIdsMatch(requestedIds, claim)) { // KINEO-DIALOGO-VIRA-FALA-2412 — outra consulta ou o resgate já terminou e estornou: a mesma escolha, não um 404
       const parado = respostaDoFilmeSemFala2412(claim, true)
       return NextResponse.json(parado.corpo, { status: parado.status })
@@ -309,7 +318,7 @@ export async function GET(req: NextRequest) {
       claim = paidAdvance.claim
       if (paidAdvance.kind === 'pending') return NextResponse.json({ pending: true, clips: [], allDone: false,
         anyDone: false, done: 0, total: claim.falRequestIds.length, failed: 0, retry_after_ms: 3000,
-        ...(!sameArray(requestedIds, claim.falRequestIds) ? { replacement: claim.response } : {}) })
+        ...(!sameArray(requestedIds, claim.falRequestIds) ? { replacement: semDetalheDaQueda(claim.response) } : {}) })
     }
     if (!paidMarker && !kling4TrialPollIdsMatch(requestedIds, claim) && !sceneRetryPollIdsMatch(requestedIds, claim)) {
       return NextResponse.json({ error: 'Generation not found.' }, { status: 404 })
@@ -320,10 +329,15 @@ export async function GET(req: NextRequest) {
       const parado = await encerrarFilmeSemFala2412({ db: admin, secret, userId: user.id, generationId, claim, path: '/api/cinematic-clip-status' })
       return NextResponse.json(parado.corpo, { status: parado.status })
     }
+    // Na troca de um único clipe Omni por Kling o vetor de cenas é o mesmo. O cliente
+    // reconhece a troca de ID, enquanto replacement é exclusivo de uma nova divisão em cenas.
+    const reservaUnica = (claim.response?.kling4_trial as { reserva_de?: string; motor_do_clipe?: string } | undefined)
+    const trocouUmClipe = reservaUnica?.reserva_de === 'gemini_omni_flash' && reservaUnica.motor_do_clipe === 'kling4' && claim.falRequestIds.length === 1
     if (trial.kind === 'pending') {
       return NextResponse.json({ pending: true, clips: [], allDone: false, anyDone: false, done: 0,
         total: claim.falRequestIds.length, failed: 0, retry_after_ms: 3000,
-        ...(!sameArray(requestedIds, claim.falRequestIds) ? { replacement: claim.response } : {}),
+        ...(!sameArray(requestedIds, claim.falRequestIds) ? trocouUmClipe
+          ? { sceneRetryIds: claim.falRequestIds } : { replacement: semDetalheDaQueda(claim.response) } : {}),
       })
     }
     if (!claim.falModels.every((model) => ALLOWED_MODELS.has(model))) {
@@ -333,6 +347,7 @@ export async function GET(req: NextRequest) {
 
     const knownFailures = Array.isArray(claim.response?.terminal_failed_jobs) ? claim.response.terminal_failed_jobs : []
     const recoveryFailures: FalhaDeCena[] = []
+    const recusas = recusasDaRodada()
     const clips: ClipStatus[] = paidAdvance?.kind === 'fallback_empty' || trial.kind === 'fallback_empty'
       ? claim.falRequestIds.map(() => ({ id: null, status: 'failed' as const, url: null }))
       : paidAdvance?.kind === 'ready' && paidAdvance.clips
@@ -345,7 +360,7 @@ export async function GET(req: NextRequest) {
         const knownUrl = claim.authorizedCompletedUrls[index]
         if (knownUrl) return Promise.resolve({ id, status: 'done' as const, url: knownUrl })
         // Re-read failed jobs to classify a retry after backoff; never resurrect a previously signed terminal failure.
-        return checkFalClip(id, claim.falModels[index], generationId, index, recoveryFailures, filmeEmBlocos2612(claim.response)).then(clip => {
+        return checkFalClip(id, claim.falModels[index], generationId, index, recoveryFailures, filmeEmBlocos2612(claim.response), recusas.observar).then(clip => {
           if (!knownFailures.some(job => job.requestId === id && job.model === claim.falModels[index])) return clip
           if (!recoveryFailures.some(f => f.index === index) && !(filmeEmBlocos2612(claim.response) && clip.status !== 'failed') /* KINEO-BLOCO-PERDIDO-2612 — bloco que só demorou ainda está no motor: não é falha confirmada, e não ganha outro envio */) recoveryFailures.push({ index, requestId: id, model: claim.falModels[index], http: null })
           return { id, status: 'failed' as const, url: null }
@@ -421,20 +436,21 @@ export async function GET(req: NextRequest) {
     // KINEO-FALA-LONGA-30-2412 — o filme falado de dois trechos só existe inteiro: um que falhou devolve o crédito, pelo mesmo finalizador
     const trechoPerdido2412 = failedCount > 0 && Boolean(durableClaim.response?.fala_longa_2412)
     const blocoPerdido2612 = failedCount > 0 && filmeEmBlocos2612(durableClaim.response) // KINEO-BLOCO-PERDIDO-2612 — refeito uma vez e falhou de novo, ou sem falha confirmada para refazer: o filme não sai com um bloco a menos
+    const motivo = trial.motivo ?? paidAdvance?.motivo ?? recusas.motivo(durableClaim.falRequestIds, completed)
     if (allDone && !paidMarker && failedCount < clips.length && (trechoPerdido2412 || blocoPerdido2612 || portaComSlotNuloAbaixoDoPiso0212(durableClaim.response, durableClaim.falRequestIds, completed.length))) { // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — 1 de 3 com slots nulos: estorno do finalizador (mutex), como o cron
       const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId, // KINEO-FILME-15S-SEM-H3-0212 etapa 4
-        ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: false }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+        motivo, ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: false }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
       if (blocoPerdido2612 && finalized.closed) void writeServerEvent({ name: BLOCO_PERDIDO_EVENTO_2612, userId: user.id, path: '/api/cinematic-clip-status', sessionId: generationId, metadata: { generation_id: generationId, prontos: completed.length, total: clips.length, devolvido: finalized.refunded } }) // KINEO-BLOCO-PERDIDO-2612
       return finalized.closed // KINEO-FILME-15S-SEM-H3-0212 etapa 4
-        ? NextResponse.json({ error: 'Too few AI clips finished. Your credits were refunded automatically.', clips }, { status: 502 }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+        ? NextResponse.json({ error: 'Too few AI clips finished. Your credits were refunded automatically.', clips, motivo }, { status: 502 }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
         : NextResponse.json({ pending: true, clips, allDone: false, anyDone: false, done: 0, total: clips.length, failed: failedCount, retry_after_ms: 6000 }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
     } // KINEO-FILME-15S-SEM-H3-0212 etapa 4
     if (allDone && (failedCount === clips.length || paidFallbackIncomplete)) {
       if (!paidMarker && (!durableClaim.response?.kling4_trial || reservaTardiaDaPorta0212(durableClaim.response) /* KINEO-FILME-15S-SEM-H3-0212 etapa 4: a porta tardia colide no mutex como o H3 direto */)) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId,
-          ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: true })
+          motivo, ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: true })
         return finalized.closed
-          ? NextResponse.json({ error: 'All AI clips failed. Your credits were refunded automatically.', clips }, { status: 502 })
+          ? NextResponse.json({ error: 'All AI clips failed. Your credits were refunded automatically.', clips, motivo }, { status: 502 })
           : NextResponse.json({ pending: true, clips, allDone: false, anyDone: false, done: 0, total: clips.length, failed: failedCount, retry_after_ms: 6000 })
       }
       if (trial.kind === 'fallback_empty') console.warn('[kling4-trial]', { generation_id: generationId, reason: 'fallback_no_accepted_scenes' })
@@ -461,12 +477,13 @@ export async function GET(req: NextRequest) {
         secret,
         userId: user.id,
         generationId,
+        motivo,
         reason: 'provider_all_failed_refunded',
         reference: billingReference,
       })
       if (!released.ok) console.error('[cinematic-status] refunded claim release failed:', released.error)
       return NextResponse.json(
-        { error: paidPromo ? 'All AI clips failed. No credits were charged.' : 'All AI clips failed. Your credits were refunded automatically.', clips },
+        { error: paidPromo ? 'All AI clips failed. No credits were charged.' : 'All AI clips failed. Your credits were refunded automatically.', clips, motivo },
         { status: 502 },
       )
     }
@@ -478,8 +495,8 @@ export async function GET(req: NextRequest) {
       done: clips.filter((clip) => clip.status === 'done').length,
       total: clips.length,
       failed: failedCount,
-      ...(!sameArray(requestedIds, durableClaim.falRequestIds) ? durableClaim.response?.kling4_trial || paidMarker
-        ? { replacement: durableClaim.response } : { sceneRetryIds: durableClaim.falRequestIds } : {}),
+      ...(!sameArray(requestedIds, durableClaim.falRequestIds) ? (!trocouUmClipe && durableClaim.response?.kling4_trial) || paidMarker
+        ? { replacement: semDetalheDaQueda(durableClaim.response) } : { sceneRetryIds: durableClaim.falRequestIds } : {}),
     })
   } catch (error) {
     console.error('[cinematic-status] unexpected error:', error instanceof Error ? error.message : String(error))
