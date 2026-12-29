@@ -119,7 +119,7 @@ await test('payload final Kling4 de 512 caracteres conserva menina, ursinho, est
   assert(final.slice(0, 2).every(p => !/little girl/.test(p)))
   assert.equal(input.multi_prompt.reduce((n, s) => n + s.duration, 0), 15)
   assert.match(route, /classicScenePrompts\.map\(\(p, i\) => promptDaCenaKling4\(p, styleAnchor, i\)\)/) // reancorado KINEO-CENA-PEDIDO-3010 — o Kling 4 passa por promptDaCenaKling4 (sem a moldura que comia os 512 + eixo de câmera), que chama promptCurtoDoFilmeKling4 por dentro
-  assert.match(route, /scenes: paidScenes\.map\(\(s, i\) => \(\{ \.\.\.s, prompt: promptDaCenaKling4\(s\.prompt, styleAnchor, i\) \}\)\)/) // reancorado KINEO-CENA-PEDIDO-3010 — o Kling 4 passa por promptDaCenaKling4 (sem a moldura que comia os 512 + eixo de câmera), que chama promptCurtoDoFilmeKling4 por dentro
+  assert.match(route, /scenes: paidScenes\.map\(\(s, i\) => \(\{ \.\.\.s, prompt: semContradicao2912\(planoEscrito2912\(marcasPagas2912\[i\], promptDaCenaKling4\(s\.prompt, styleAnchor, i\)\)\) \}\)\)/) // reancorado KINEO-CENA-PEDIDO-3010 — o Kling 4 passa por promptDaCenaKling4 (sem a moldura que comia os 512 + eixo de câmera), que chama promptCurtoDoFilmeKling4 por dentro
 })
 await test('continuação conserva a canônica original, sem recasting', () => {
   const characters = prepared.elenco.map((f) => ({ ...f, canonica: f.nucleo === 'girl' ? 'the little girl, a small animated girl with a yellow raincoat and red boots' : 'the robot, a tiny weathered brass robot with a heart-shaped red LED', origem: 'autor' }))

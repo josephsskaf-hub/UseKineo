@@ -47,11 +47,11 @@ for (const erro of ['prazo', 'erro', 'http', 'invalido']) for (const modo of ['v
 const base = { modo: 'observa', segundos: 30, blocos: true, estilizado: true, fotos, elenco }
 assert.equal(porta(false).valeNoOmni2912(base), false)
 assert.equal(valeNoOmni2912(base), true)
-for (const troca of [{ modo: 'off' }, { blocos: false }, { segundos: 15 }, { estilizado: false },
-  { fotos: [] }, { fotos: fotos.slice(1) }, { fotos: [fotos[0], { ...fotos[1], url: fotos[0].url }] },
-  { fotos: [fotos[0], { ...fotos[1], descricao: lio.nome }] }, { fotos: [fotos[0], { ...fotos[1], identityOnly: true }] },
-  { fotos: [fotos[0], { ...fotos[1], tipo: 'criatura' }] }, { elenco: [lio, { ...eva, tipo: 'animal' }] }]) {
+for (const troca of [{ modo: 'off' }, { blocos: false }, { segundos: 15 }, { elenco: [{ ...eva, tipo: 'animal' }] }]) {
   assert.equal(valeNoOmni2912({ ...base, ...troca }), false, JSON.stringify(troca))
+}
+for (const troca of [{ estilizado: false }, { fotos: [] }, { fotos: fotos.slice(1) }, { elenco: [lio] }]) {
+  assert.equal(valeNoOmni2912({ ...base, ...troca }), true, JSON.stringify(troca))
 }
 
 const escrita = 'Eva places three red roses near the window'

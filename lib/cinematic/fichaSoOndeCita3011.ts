@@ -565,7 +565,12 @@ const ELES_2812_RE = /\b(?:they|them|their|theirs|themselves)\b/iu
 /** Alguém sem nome na imagem que pode ser ele: "a man", "a pale figure", "a hand", "two people". O do outro sexo não é. */
 const GRUPO_2912 = /(?<![\p{L}\p{N}])(?:people|couples?|pairs?|groups?|men|women|children)(?![\p{L}\p{N}])/iu
 const CORPO_2912 = /(?<![\p{L}\p{N}])(?:hands?|fingers?|arms?|feet|face|eyes?|people)(?![\p{L}\p{N}])/iu
+// Capacete isolado ou corpo parcialmente visível podem ser do protagonista.
+// Um capacete explicitamente pousado, por si só, é objeto.
+const corpoEmDuvida2912 = (imagem: string) => /\b(?:bod(?:y|ies)|torso|full[-‐‑ ]face|helmet|capacete|corpo)\b/iu.test(
+  imagem.replace(/\b(?:full[-‐‑ ]face\s+)?helmet\s+(?:rests?|sits?|lies?)\s+on\b/giu, ' '))
 const semNomeNaImagem2912 = (imagem: string, p: PersonagemDaFicha): boolean => {
+  if (corpoEmDuvida2912(imagem)) return true
   const sexo = sexoDele2912(p)
   const outroSexo = sexo === 'woman' ? /^(?:m[ae]n|boys?|guys?|homem|menino|rapaz|hombre|chico|niño|homme|garçon|mann|junge)$/iu
     : sexo === 'man' ? /^(?:wom[ae]n|girls?|lady|ladies|mulher|menina|moça|mujer|chica|niña|femme|fille|frau|mädchen)$/iu : /^$/u
@@ -602,6 +607,10 @@ function pronomeDoPapel2912(imagem: string, p: PersonagemDaFicha, papel: string)
   if (MASCULINO_RE.test(imagem) && FEMININO_RE.test(imagem)) return false
   return pronomes.every((m) => {
     const antes = imagem.slice(0, m.index)
+    // Outro participante indefinido entre o primeiro papel e o pronome deixa dois antecedentes.
+    const entre = antes.slice(papeis[0].pos + papeis[0].papel.length)
+    if (/\b(?:another|someone|somebody|a stranger)\b/iu.test(entre)
+      || [...entre.matchAll(/\ban?\s+([\p{L}-]+)/giu)].some(([, w]) => AGENTE_RE.test(w) && !NAO_AGENTE.has(w))) return false
     if (m.index! <= papeis[0].pos || /[.!?;:]/u.test(antes)) return false
     if (/^(?:he|she|his|himself|herself)$/iu.test(m[0])) return true
     return /^(?:him|her)$/iu.test(m[0]) && /(?:,|\bwith\b)\s+(?:[\p{L}-]+\s+){1,5}\p{L}+ing\s+(?:around|behind|beneath|above|under|over)\s+$/iu.test(antes)
@@ -613,6 +622,7 @@ const criancaOuPapel2912 = (p: PersonagemDaFicha, papel: string): boolean => ehC
 
 /** Mesmo se o leitor omitiu os dois, um participante sem nome pode ser a pessoa da ficha. */
 function segundoNaImagem2912(im: string, p: PersonagemDaFicha, elenco: readonly PersonagemDaFicha[], nomes?: readonly string[]): boolean {
+  if (corpoEmDuvida2912(im)) return true
   if (!semNomeNaImagem2912(im, p)) return false
   if (nomes?.length || elenco.some((q) => q !== p && falaDizONome2912(im, q))) return true
   const pessoas = new RegExp(`${PESSOA_SEM_NOME_RE.source}|${ALVO_PASSIVO_0312_RE.source}`, 'giu')
