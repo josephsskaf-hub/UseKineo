@@ -1,6 +1,6 @@
 import { IDEIA_MAX_CHARS } from '@/lib/proximoEpisodioLink'
 
-export const EPISODIO_PRONTO_2912 = 'casa' as 'off' | 'casa' | 'public'
+export const EPISODIO_PRONTO_2912 = 'public' as 'off' | 'casa' | 'public'
 
 // As três terminações de ideiaDoProximoEpisodio. Não importar o escritor no navegador.
 const PERSONAGENS = 'Keep the same characters (same names, same species, same look) in the same world and tone. A new hook, new events and a fresh payoff; do not repeat what already happened.'

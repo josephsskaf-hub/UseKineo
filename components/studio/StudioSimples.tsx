@@ -486,6 +486,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       window.requestAnimationFrame(() => {
         const campo = caixa.current
         if (!campo || typedInEditor.current || homeIdeaActor.current !== actor) return
+        // Com o episódio pronto na frente, o campo está guardado: o foco vai para o botão que o abre.
+        if (campo.hidden) { document.querySelector<HTMLElement>('[aria-controls="cx-ideia"]')?.focus({ preventScroll: true }); return }
         const celular = !window.matchMedia('(pointer: fine)').matches
         if (celular) campo.readOnly = true
         campo.focus({ preventScroll: true })
@@ -613,6 +615,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (toPricing && !texto.trim()) return
       const checkoutId = crypto.randomUUID()
       const saved = leaveFilmForLibrary(actor, {
+        ...(ativo && origem?.episodioDe && texto !== (proximo?.texto ?? originalDoLink) ? { episodioEditado: true as const } : {}),
         ...(origem ? { origem } : {}), text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
         language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
         dialogue: dialoguePreset && beforeDialogue ? {
@@ -633,7 +636,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     document.addEventListener('click', save, true)
     return () => document.removeEventListener('click', save, true)
-  }, [entry, actor, texto, camera, selectedLook, motor, duracao, formato, lingua, palavraPorPalavra, dialoguePreset, beforeDialogue, hdNoRascunho])
+  }, [entry, actor, texto, camera, selectedLook, motor, duracao, formato, lingua, palavraPorPalavra, dialoguePreset, beforeDialogue, hdNoRascunho, ativo, origem, proximo, originalDoLink])
 
   const maisOpcoes = useMemo(() => {
     const q = new URLSearchParams({ avancado: '1', engine: motor, intent_campaign: campanha })

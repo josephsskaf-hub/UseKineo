@@ -17,7 +17,12 @@ const alterar = (f, de, para) => {
   assert.equal(fonte.split(de).length, 2, de)
   return { [f]: fonte.replace(de, () => para) }
 }
-const chave = modo => alterar(flag, "= 'casa' as", "= '" + modo + "' as")
+// A chave pode estar em qualquer dos três valores: cada caso diz o seu.
+const chave = modo => {
+  const fonte = ler(flag), atual = /EPISODIO_PRONTO_2912 = '(off|casa|public)' as/
+  assert.match(fonte, atual)
+  return { [flag]: fonte.replace(atual, () => "EPISODIO_PRONTO_2912 = '" + modo + "' as") }
+}
 const id = 'd6190ff0-4a43-4fd7-9d63-6a27cd1ab457', outro = id.slice(0, -1) + '8'
 const dono = 'u1', capa = '/minha-capa.webp'
 const m = abrir().m
@@ -140,7 +145,7 @@ for (const via of ['link', 'box']) {
   const visual = tela(antes), preco = antes.rotulo(botao), original = await antes.gerar()
   assert.equal(original.query.get('prompt'), texto)
   const corpoBase = await corpoDoPedido(antes, original)
-  for (const op of [{ fontes: chave('off') }, { casa: false }]) {
+  for (const op of [{ fontes: chave('off') }, { fontes: chave('casa'), casa: false }]) {
     const t = await montar({ ...op, via })
     assert.equal(tela(t) === visual, true, 'off ou conta externa difere da base')
     assert.equal(t.eventos('episode_ready_shown').length, 0)
@@ -216,7 +221,7 @@ assert.equal(quebrada.achar(p => p.src === capa).length, 1)
 assert.equal(quebrada.um(p => p['data-frente'], 'exemplo').props['aria-label'], exemplos[0].gancho)
 const publico = chave('public')
 for (const casa of [true, false]) for (const editar of [false, true]) {
-  const fontes = casa ? {} : publico
+  const fontes = casa ? chave('casa') : publico
   const v = await montar({ fontes, visitante: true })
   if (casa) assert.equal(v.achar(resumo).length, 0)
   else conferir(v, 'link')
@@ -237,6 +242,11 @@ for (const casa of [true, false]) for (const editar of [false, true]) {
   assert.equal(pedido.query.get('prompt'), editar ? editado : texto)
   assert.equal(pedido.query.get('series_parent'), id)
 }
+// Parecer de 29/12: sair pelo topo (planos, Library) guarda a mesma marca de edição do login; e a volta de uma recusa não põe o foco num campo guardado.
+const fonteDoStudio = ler(studio)
+assert.equal(fonteDoStudio.split("origem?.episodioDe && texto !== (proximo?.texto ?? originalDoLink) ? { episodioEditado: true as const } : {}").length, 3)
+assert.match(fonteDoStudio, /hdNoRascunho, ativo, origem, proximo, originalDoLink\]\)/)
+assert.match(fonteDoStudio, /if \(campo\.hidden\) \{ document\.querySelector<HTMLElement>\('\[aria-controls="cx-ideia"\]'\)\?\.focus\(\{ preventScroll: true \}\); return \}\n\s+const celular/)
 console.log('4 línguas, 3 fechos, duas fichas, sem ficha, sem história, factual, falsos, sem capa, login com e sem edição')
 const mutantes = [
   [alterar(flag, 'texto !== original ||', ''), async t => {
