@@ -1,0 +1,30 @@
+execucao 52453554770 · tipos success · montagem success
+
+## RESUMO
+total 57 · verdes 45 · novos 0 · vermelhos nos dois 12 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-quem-esta-na-cena-1411.mjs
+test-velocidade-3011.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-juiz-ficha-2710.mjs
+test-protagonista-seedance-0111.mts
+test-revisor-d-1411.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-precedencia-carta-recusa.mjs
+test-desenho-leo-0111.mts
+test-filme15-elenco-2610.mjs
+test-fala-no-ensaio-2611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
