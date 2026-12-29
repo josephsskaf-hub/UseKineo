@@ -41,7 +41,7 @@ async function provar(trocas = {}) {
   const linhas = {
     events: [{ id: 'p1', user_id: 'u1', name: 'payment_success', created_at: ha(83), metadata: { source: 'stripe_webhook', stripe_livemode: true, checkout_mode: 'subscription', stripe_subscription_id: 'sub_1', stripe_session_id: 'cs_1', stripe_payment_status: 'paid', amount_total: 630, currency: 'usd', tier: 'starter', plan: 'starter' } },
       { id: 'e1', user_id: 'u1', name: 'studio_simple_generate_clicked', created_at: ha(76), metadata: {} }, { id: 'e2', user_id: 'u1', name: 'video_ready_viewed', created_at: ha(66), metadata: {} }, { id: 'e3', user_id: 'u1', name: 'homepage_view', created_at: ha(65), metadata: {} }],
-    profiles: [{ id: 'u1', email: 'cliente@exemplo.test', plan: 'starter', signup_country: null, last_country: 'US' }, { id: 'u2', email: 'pessoa+teste@shortsforgeai.com', plan: 'free', signup_country: 'US', last_country: 'US' }],
+    profiles: [{ id: 'u1', email: 'cliente@exemplo.test', name: '  Ana   Prado ', plan: 'starter', signup_country: null, last_country: 'US' }, { id: 'u2', email: 'pessoa+teste@shortsforgeai.com', plan: 'free', signup_country: 'US', last_country: 'US' }],
     videos: [{ id: 'v0', user_id: 'u1', status: 'completed', created_at: ha(200), video_url: 'https://x/gratis.mp4', title: 'Grátis', thumbnail_url: null, duration: 15 }, { id: 'v1', user_id: 'u1', status: 'completed', created_at: ha(69), video_url: 'https://x/pago.mp4', title: 'Pago', thumbnail_url: 'https://x/p.jpg', duration: 57 }, { id: 'v2', user_id: 'u1', status: 'completed', created_at: ha(20), video_url: 'https://x/outro.mp4', title: 'Outro', thumbnail_url: null, duration: 15 }],
     film_review_notes: [{ link: 'https://x/pago.mp4', nota: '6.5', produto: 'filme', fonte: 'gemini' }, { link: 'https://x/outro.mp4', nota: '9.0', produto: 'filme', fonte: 'gemini' }, { link: 'https://x/gratis.mp4', nota: '8.5', produto: 'filme', fonte: 'gemini' }],
   }
@@ -57,10 +57,17 @@ async function provar(trocas = {}) {
   const { primeiros } = await L.lerPrimeiros(db, AGORA)
   igual(primeiros.map(p => [p.id, p.pais, p.plano, p.filme?.titulo, p.filme?.segundos, p.filme?.nota, p.esperou, p.viu, p.depois, p.antes?.titulo, p.antes?.nota]), [['u1', 'Estados Unidos', 'Starter', 'Pago', 57, 6.5, 7, true, 'fez outro', 'Grátis', 8.5]], 'leitura: o filme certo, com a nota dele e a espera')
   igual(SINAIS_DO_PRIMEIRO.length, new Set(SINAIS_DO_PRIMEIRO).size, 'nenhum sinal lido duas vezes')
+  // QUEM-COMPROU-2812 — o nome e o valor pago chegam com a venda; nome que é e-mail não conta como nome
+  igual(primeiros.map(p => [p.nome, p.email, p.valor]), [['Ana Prado', 'cliente@exemplo.test', 'US$ 6,30']], 'a venda traz nome, e-mail e o valor pago')
+  linhas.profiles[0].name = 'cliente@exemplo.test'
+  igual((await L.lerPrimeiros(db, AGORA)).primeiros.map(p => p.nome), [null], 'e-mail no lugar do nome não vira nome')
+  linhas.profiles[0].name = '  Ana   Prado '
 
   const tela = trocas[TEL] ?? ler(TEL), linha = trocas[LIN] ?? ler(LIN)
   igual([tela.includes("useBloco('primeiros')"), tela.includes('<PrimeiroPago lista={primeiros.dados.primeiros}')], [true, true], 'o quadro está na tela')
   igual(ler('components/admin/painel/useBloco.ts').includes("'temporadas', 'primeiros']"), true, 'a lista com e-mail não fica guardada no navegador')
+  igual([tela.includes('<UltimasVendas lista={primeiros.dados.primeiros} saindo={d?.saindo}'), linha.includes('{c.nome ?? c.email}</Link> <time>'), linha.includes('já marcou a saída'), tela.includes('{p.nome ?? p.quem.slice(0, 8)}')], [true, true, true, true], 'a venda nova aparece com nome ao lado do total, e quem vai sair também')
+  igual(/\.pn-saidas li \{ position:relative;/.test(ler('components/admin/painel/painel.css')) && /\.pn-compras li \{ position:relative;/.test(ler('components/admin/painel/painel.css')), true, 'o toque no nome só vale na linha dele')
   igual([linha.includes('ainda sem nota'), linha.includes("'Ainda não viu'"), linha.includes("'Pagou sem ter feito filme'")], [true, true, true], 'sem nota, sem ver e sem filme antes, a tela diz')
   return erros
 }
@@ -77,7 +84,8 @@ const DEFEITOS = [
   ['falha de outro filme', troca(PRI, 'falhou: antes.some', 'falhou: seus.some')], ['ordem trocada', troca(PRI, 'b.pagou - a.pagou).map', 'a.pagou - b.pagou).map')],
   ['leitura pega o filme mais novo', troca(LEI, "?.created_at ?? '') <= Date.parse(f.created_at))) primeiro.set", "?.created_at ?? '') >= Date.parse(f.created_at))) primeiro.set")],
   ['filme de antes trocado pelo de depois', troca(LEI, 'Date.parse(f.created_at) < pagouEm.get(f.user_id)!)', 'Date.parse(f.created_at) >= pagouEm.get(f.user_id)!)')], ['filme de antes esquecido', troca(PRI, 'dados.anterior?.get(c.id) ?? null', 'null')],
-  ['leitura pega o filme grátis', troca(LEI, 'Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && ', '')], ['quadro fora da tela', troca(TEL, '<PrimeiroPago lista={primeiros.dados.primeiros}', '<Nada lista={[]}')],
+  ['leitura pega o filme grátis', troca(LEI, 'Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && ', '')], ['venda sem o nome', troca(LEI, 'nome: nomeDaPessoa(p.name), pais:', 'pais:')], ['venda sem o valor', troca(LEI, 'valor: v.valor ?? null }', '}')], ['venda nova fora do bloco do dinheiro', troca(TEL, '<UltimasVendas lista={primeiros.dados.primeiros} saindo={d?.saindo}', '<Nada lista={[]}')],
+  ['quadro fora da tela', troca(TEL, '<PrimeiroPago lista={primeiros.dados.primeiros}', '<Nada lista={[]}')],
 ]
 let pegos = 0
 for (const [nome, t] of DEFEITOS) { let e; try { e = await provar(t) } catch { e = ['quebrou'] } if (e.length) pegos++; else console.error('NÃO PEGO: ' + nome) }

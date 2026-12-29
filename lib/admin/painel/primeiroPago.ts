@@ -16,10 +16,10 @@ const ESPERA_MAXIMA_MS = 90 * 60_000
 /** O aviso de que a pessoa viu pode chegar um instante antes de o filme ser gravado na lista. */
 const FOLGA_MS = 60_000
 
-export type ClienteNovo = { id: string; email: string; pais: string | null; plano: string | null; pagou: number }
+export type ClienteNovo = { id: string; email: string; nome?: string | null; valor?: string | null; pais: string | null; plano: string | null; pagou: number }
 export type SinalDoCliente = { user_id: string | null; name: string; created_at: string }
 export type PrimeiroPago = {
-  id: string; email: string; pais: string; compra: boolean; plano: string | null; pagou: number
+  id: string; email: string; nome: string | null; valor: string | null; pais: string; compra: boolean; plano: string | null; pagou: number
   /** O último filme que a pessoa viu pronto antes de pagar. null = pagou sem ter feito filme. */
   antes: UltimoFilme | null
   filme: UltimoFilme | null
@@ -38,7 +38,7 @@ export function montarPrimeiros(agora: number, dados: { clientes: ClienteNovo[];
     const com = pronto === null ? [] : seus.filter(s => s.em >= pronto - FOLGA_MS && s.em < (segundo ?? Infinity)), depois = pronto === null ? [] : seus.filter(s => s.em > pronto)
     const pedido = pronto === null ? undefined : antes.find(s => PEDIU.has(s.nome) && s.em >= pronto - ESPERA_MAXIMA_MS)
     return {
-      id: c.id, email: c.email, pais: nomeDoPais(c.pais), compra: paisQueCompra(c.pais), plano: c.plano, pagou: c.pagou, antes: dados.anterior?.get(c.id) ?? null,
+      id: c.id, email: c.email, nome: c.nome ?? null, valor: c.valor ?? null, pais: nomeDoPais(c.pais), compra: paisQueCompra(c.pais), plano: c.plano, pagou: c.pagou, antes: dados.anterior?.get(c.id) ?? null,
       filme: pronto === null ? null : dados.primeiro.get(c.id) ?? { titulo: 'Sem título', em: pronto, segundos: null, nota: null, capa: null },
       esperou: pedido && pronto !== null ? Math.max(1, Math.round((pronto - pedido.em) / 60_000)) : null,
       viu: com.some(s => VIU.has(s.nome)), baixou: com.some(s => s.nome === BAIXOU), falhou: antes.some(s => FALHOU.has(s.nome)),

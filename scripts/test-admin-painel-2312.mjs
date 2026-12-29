@@ -189,7 +189,7 @@ const carregar = (mocks = {}, globals = {}, source = null) => createOfflineLoade
 
   const lido = {}
   for (const b of BLOCOS) { const r = await pedir(b); igual([r.status, r.body.atrasado, r.headers['Cache-Control']], [200, false, 'private, no-store'], b); lido[b] = puro(r.body.dados) }
-  igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, duas: [], ultimaVenda: em(3), vendas7: 1, vendas30: 1, vendas30Antes: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
+  igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, nome: null, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, duas: [], ultimaVenda: em(3), vendas7: 1, vendas30: 1, vendas30Antes: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
   const { semanas, ultimas24h, forcas, origens, ...caminhoLido } = lido.caminho
   // KINEO-SINAIS-2712: as últimas 24 horas e a força de cada sinal saem da mesma leitura
   igual([ultimas24h.contas, ultimas24h.filme, ultimas24h.quis, ultimas24h.pagamento], [0, 0, 0, 0], 'as últimas 24 horas saem da mesma leitura do caminho')

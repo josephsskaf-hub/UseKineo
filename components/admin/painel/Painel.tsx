@@ -10,7 +10,7 @@ import {
 } from '@/lib/admin/painel/contas'
 import Agora, { AGORA_CADA_MS } from './Agora'
 import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
-import PrimeiroPago from './PrimeiroPago'
+import PrimeiroPago, { UltimasVendas } from './PrimeiroPago'
 import Sinais from './Sinais'
 import Motores from './Motores'
 import Origens from './Origens'
@@ -241,12 +241,13 @@ export default function Painel() {
           </div>}
           {Boolean(d?.saindo?.length) && <div className="pn-nota pn-saidas" data-saindo={d!.saindo!.length}>
             <p>{d!.saindo!.length === 1 ? '1 já marcou a saída' : `${n(d!.saindo!.length)} já marcaram a saída`}: US$ {n(d!.mensalSaindo ?? 0)} por mês.</p>
-            <ul>{d!.saindo!.map(p => <li key={p.quem}><Link className="pn-pessoa" href={`/admin/people/${p.quem}`} prefetch={false}>{PLANO_DE_QUEM_SAI[p.plano] ?? p.plano} · {p.quem.slice(0, 8)}</Link> <span>{p.fim ? `sai em ${new Date(p.fim).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}` : 'sem data'}{p.motivo ? ` · ${p.motivo}` : ''}</span>{p.texto && <q>{p.texto}</q>}</li>)}</ul>
+            <ul>{d!.saindo!.map(p => <li key={p.quem}><Link className="pn-pessoa" href={`/admin/people/${p.quem}`} prefetch={false}>{p.nome ?? p.quem.slice(0, 8)} · {PLANO_DE_QUEM_SAI[p.plano] ?? p.plano}</Link> <span>{p.fim ? `sai em ${new Date(p.fim).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}` : 'sem data'}{p.motivo ? ` · ${p.motivo}` : ''}</span>{p.texto && <q>{p.texto}</q>}</li>)}</ul>
           </div>}
           <div className="pn-meta">
             <p><span>Vendas nos últimos 7 dias</span><b>{d ? `${n(d.vendas7)} de ${META_VENDAS_SEMANA}` : ''}</b></p>
             <div className="pn-trilho">{d && <i style={{ width: `${Math.min(100, 100 * d.vendas7 / META_VENDAS_SEMANA)}%` }} />}</div>
             {d && <p>{fraseDaUltimaVenda(Date.now(), d)}</p>}
+            {primeiros.dados && <UltimasVendas lista={primeiros.dados.primeiros} saindo={d?.saindo} em={primeiros.lidoEm ?? Date.now()} />}
           </div>
           <Atraso bloco={dinheiro} />
           <div className="pn-origens" aria-busy={!caminho.dados?.origens && !caminho.falhou}>

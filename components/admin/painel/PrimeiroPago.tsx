@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { haQuanto } from '@/lib/admin/painel/agora'
+import type { DeSaida } from '@/lib/admin/painel/contas'
 import type { PrimeiroPago as Cliente } from '@/lib/admin/painel/primeiroPago'
 
 const NOTA_BOA = 8
@@ -24,6 +25,19 @@ function historia(c: Cliente): [string, string | undefined][] {
   ]
 }
 
+/** QUEM-COMPROU-2812 [28/12, dono: "eu não enxerguei esse assinante novo"] — a venda aparecia como um número, e quem marcou a saída como um código. */
+export function UltimasVendas({ lista, saindo, em }: { lista: Cliente[]; saindo?: readonly DeSaida[]; em: number }) {
+  if (!lista.length) return null
+  return <ul className="pn-compras" aria-label="Quem comprou por último">{lista.slice(0, 3).map(c => {
+    const sai = saindo?.find(s => s.quem === c.id)
+    return <li key={c.id}>
+      <Link className="pn-pessoa" href={`/admin/people/${c.id}`} prefetch={false}>{c.nome ?? c.email}</Link> <time>{haQuanto(c.pagou, em)}</time>
+      {c.nome && <small>{c.email}</small>}
+      <small>{[c.plano, c.valor, c.pais].filter(Boolean).join(' · ')}{sai && <em> · já marcou a saída{sai.fim ? ` para ${new Date(sai.fim).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}` : ''}</em>}</small>
+    </li>
+  })}</ul>
+}
+
 export default function PrimeiroPago({ lista, em }: { lista: Cliente[]; em: number }) {
   if (!lista.length) return <p className="pn-nota" style={{ marginTop: 16 }}>Nenhum cliente novo ainda.</p>
   return <ul className="pn-gente pn-ultimas pn-primeiros">{lista.map(c => {
@@ -31,9 +45,10 @@ export default function PrimeiroPago({ lista, em }: { lista: Cliente[]; em: numb
     return <li key={c.id} className="pn-saiu">
       <i aria-hidden="true" />
       <div>
-        <Link className="pn-pessoa" href={`/admin/people/${c.id}`} prefetch={false}>{c.email}</Link>
+        <Link className="pn-pessoa" href={`/admin/people/${c.id}`} prefetch={false}>{c.nome ?? c.email}</Link>
+        {c.nome && <small>{c.email}</small>}
         <p className="pn-selos">{c.plano ? <span data-tom="assina">Assinante {c.plano}</span> : <span data-tom="pagou">Já pagou, hoje no grátis</span>}</p>
-        <small><span className={c.compra ? 'pn-compra' : undefined}>{c.pais}</span> · pagou em {quandoPagou(c.pagou)}</small>
+        <small><span className={c.compra ? 'pn-compra' : undefined}>{c.pais}</span> · pagou {c.valor ? `${c.valor} ` : ''}em {quandoPagou(c.pagou)}</small>
         <small className="pn-filme-antes" title={c.antes?.titulo}>{c.antes ? <>Filme de antes: {c.antes.segundos ? `${n(c.antes.segundos)} s, ` : ''}<Nota v={c.antes.nota} /></> : 'Pagou sem ter feito filme'}</small>
       </div>
       {c.filme ? <div className="pn-filme">

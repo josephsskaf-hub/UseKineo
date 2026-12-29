@@ -2,7 +2,7 @@
 // Dinheiro e assinante saem da régua única (_shared/mrr). Toda lista passa por readAll, que não corta em mil linhas.
 import { temporadasParadas, type TemporadaParada } from '@/lib/temporada2612/atencao'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { nomeDoPlano } from '../pessoaTelaRegras'
+import { dinheiro, nomeDoPlano } from '../pessoaTelaRegras'
 import { isPayingPlan, MRR_PAID_EVENT_NAMES, normalizePlan, paidMonthlyUsdByUser, subscriberMrr, type PaidAmountEvent } from '@/app/api/admin/_shared/mrr'
 import { SALE_EVENT_NAMES, salesFromEvents, type SaleEvent } from '@/app/api/admin/_shared/sales'
 import { BRL_PER_USD_HOUSE } from '@/lib/settlementCurrency'
@@ -20,7 +20,7 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, caminhoDas24h, COMECOU_FILME, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, origensDasContas, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
+  caminhoDaCompra, caminhoDas24h, COMECOU_FILME, nomeDaPessoa, DIA_MS, DIAS_DOS_MOTORES, PEDIU_FILME, diaADia, diaDe, forcaDosSinais, inicioDaJanela, inicioDoDia, lerMudancas, limitesDasSemanas, notasDas24h, origensDasContas, quemChegou, resumoDosMotores, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type TamanhoDoFilme, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
@@ -73,7 +73,7 @@ async function vendasNovas(db: SupabaseClient): Promise<Pagamento[]> {
   const [pagos, casa] = await Promise.all([lerPagos(db), lerCasa(db)])
   return firstPaidSubscriptions(pagos.flatMap(e => e.user_id && e.created_at && !casa.has(e.user_id)
     ? [{ user_id: e.user_id, name: e.name, created_at: e.created_at, metadata: (e.metadata ?? null) as Record<string, unknown> | null }] : []))
-    .map(e => ({ user_id: e.user_id, created_at: e.created_at, peloApp: e.metadata?.source === 'apple_webhook' }))
+    .map(e => ({ user_id: e.user_id, created_at: e.created_at, peloApp: e.metadata?.source === 'apple_webhook', valor: dinheiro(e.metadata?.amount_total, e.metadata?.currency) }))
 }
 
 async function filmesProntos(db: SupabaseClient, ids: string[]): Promise<Filme[]> {
@@ -133,8 +133,8 @@ async function ultimosFilmes(db: SupabaseClient, filmes: Filme[]): Promise<Map<s
 
 export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promise<Dinheiro> {
   const [{ data: perfis }, cortesias, pagos, vendas, { data: recusas }, { data: avisos }, { data: pares }] = await Promise.all([
-    readAll<{ id: string; email: string | null; plan: string | null; plan_expires_at: string | null; stripe_subscription_id?: string | null }>(() => db.from('profiles')
-      .select('id,email,plan,plan_expires_at,stripe_subscription_id').not('plan', 'is', null).neq('plan', 'free'), { route, table: 'profiles' }),
+    readAll<{ id: string; email: string | null; name?: string | null; plan: string | null; plan_expires_at: string | null; stripe_subscription_id?: string | null }>(() => db.from('profiles')
+      .select('id,email,name,plan,plan_expires_at,stripe_subscription_id').not('plan', 'is', null).neq('plan', 'free'), { route, table: 'profiles' }),
     loadActiveCourtesyGrants(db, route), lerPagos(db), vendasNovas(db),
     readAll<{ user_id: string | null; created_at: string | null }>(() => db.from('events').select('id,user_id,created_at').eq('name', 'subscription_access_held_during_dunning')
       .gte('created_at', iso(inicioDaJanela(agora, 60))), { route, table: 'events' }),
@@ -158,7 +158,8 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
   const soma = (lista: typeof assinantes) => Math.round(lista.reduce((total, p) => total + subscriberMrr(p.plan, pagoPor.get(p.id)).usd, 0) * 100) / 100
   const emDia = assinantes.filter(p => !recusados.has(p.id)), atrasados = assinantes.filter(p => recusados.has(p.id))
   const marcaram = deSaida2512(avisos ?? [], agora, new Map(emDia.map(p => [p.id, p.stripe_subscription_id]))), deSaida = emDia.filter(p => marcaram.has(p.id)) // SAIDA-MARCADA-2512
-  const saindo = deSaida.map(p => ({ quem: p.id, plano: normalizePlan(p.plan), mensal: soma([p]), ...marcaram.get(p.id)! })).sort((a, b) => (a.fim ?? '9').localeCompare(b.fim ?? '9'))
+  const nomeDe = new Map((perfis ?? []).map(p => [p.id, nomeDaPessoa(p.name)])) // QUEM-COMPROU-2812
+  const saindo = deSaida.map(p => ({ quem: p.id, nome: nomeDe.get(p.id) ?? null, plano: normalizePlan(p.plan), mensal: soma([p]), ...marcaram.get(p.id)! })).sort((a, b) => (a.fim ?? '9').localeCompare(b.fim ?? '9'))
   return { mensal: soma(emDia), assinantes: emDia.length, recusados: atrasados.length, mensalRecusado: soma(atrasados), saindo, mensalSaindo: soma(deSaida),
     duas: comDuasAssinaturas2612(pares ?? [], new Map((perfis ?? []).map(p => [p.id, p.stripe_subscription_id]))), ...vendasRecentes(agora, vendas) }
 }
@@ -350,12 +351,12 @@ export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promis
 
 /** PRIMEIRO-PAGO-2612 — os últimos clientes novos e o primeiro filme que cada um fez depois de pagar. Os e-mails ficam só na resposta. */
 export async function lerPrimeiros(db: SupabaseClient, agora = Date.now(), quantos = 6): Promise<{ primeiros: PrimeiroPago[] }> {
-  const novos = (await vendasNovas(db)).flatMap(v => (v.user_id && Date.parse(v.created_at) <= agora ? [{ id: v.user_id, pagou: Date.parse(v.created_at) }] : []))
+  const novos = (await vendasNovas(db)).flatMap(v => (v.user_id && Date.parse(v.created_at) <= agora ? [{ id: v.user_id, pagou: Date.parse(v.created_at), valor: v.valor ?? null }] : []))
     .sort((a, b) => b.pagou - a.pagou).slice(0, quantos), ids = novos.map(v => v.id)
   if (!ids.length) return { primeiros: [] }
   const [{ data: perfis }, filmes, { data: sinais }] = await Promise.all([
-    readAll<{ id: string; email: string | null; plan: string | null; signup_country: string | null; last_country: string | null }>(() => db.from('profiles')
-      .select('id,email,plan,signup_country,last_country').in('id', ids), { route, table: 'profiles' }),
+    readAll<{ id: string; email: string | null; name?: string | null; plan: string | null; signup_country: string | null; last_country: string | null }>(() => db.from('profiles')
+      .select('id,email,name,plan,signup_country,last_country').in('id', ids), { route, table: 'profiles' }),
     filmesProntos(db, ids),
     readAll<SinalDoCliente>(() => db.from('events').select('id,user_id,name,created_at').in('user_id', ids).in('name', [...SINAIS_DO_PRIMEIRO])
       .gte('created_at', iso(Math.min(...novos.map(v => v.pagou)))), { route, table: 'events' }),
@@ -364,7 +365,7 @@ export async function lerPrimeiros(db: SupabaseClient, agora = Date.now(), quant
   for (const f of filmes) if (f.user_id && Date.parse(f.created_at) >= pagouEm.get(f.user_id)! && !(Date.parse(primeiro.get(f.user_id)?.created_at ?? '') <= Date.parse(f.created_at))) primeiro.set(f.user_id, f)
   const perfilDe = new Map((perfis ?? []).map(p => [p.id, p])), [doPrimeiro, doAnterior] = await Promise.all([ultimosFilmes(db, [...primeiro.values()]), ultimosFilmes(db, antes)])
   return { primeiros: montarPrimeiros(agora, {
-    clientes: novos.flatMap(v => { const p = perfilDe.get(v.id); return p?.email ? [{ ...v, email: p.email, pais: p.last_country || p.signup_country, plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null }] : [] }),
+    clientes: novos.flatMap(v => { const p = perfilDe.get(v.id); return p?.email ? [{ ...v, email: p.email, nome: nomeDaPessoa(p.name), pais: p.last_country || p.signup_country, plano: isPayingPlan(p.plan) ? nomeDoPlano(p.plan) : null }] : [] }),
     filmes, primeiro: doPrimeiro, anterior: doAnterior, sinais: sinais ?? [],
   }) }
 }

@@ -15,7 +15,9 @@ export type Conta = {
 }
 export type Filme = { id?: string; user_id: string | null; created_at: string; url?: string | null }
 export type Evento = { name: string; user_id: string | null; created_at: string; ua_class?: string | null; prefetch?: string | null }
-export type Pagamento = { user_id: string; created_at: string; peloApp?: boolean }
+export type Pagamento = { user_id: string; created_at: string; peloApp?: boolean; /** "US$ 13,30": o que a pessoa pagou de fato, já com desconto. */ valor?: string | null }
+/** QUEM-COMPROU-2812 — o nome que a pessoa deu ao criar a conta. Sem nome, ou com um e-mail no lugar dele, a tela mostra o e-mail ou o código. */
+export const nomeDaPessoa = (nome: unknown): string | null => { const t = typeof nome === 'string' ? nome.replace(/\s+/g, ' ').trim() : ''; return t && !t.includes('@') ? t.slice(0, 40) : null }
 export type Nota = { link: string; quando: string; nota: number | string }
 export type Pouso = {
   created_at: string; path: string | null; country: string | null
@@ -240,7 +242,7 @@ export function maiorPerda(p: Periodo): string | null {
 
 // ── Dinheiro ──────────────────────────────────────────────────────────────────
 /** SAIDA-MARCADA-2512 — ainda paga, mas já marcou o fim. `texto`: as palavras da pessoa. */
-export type DeSaida = { quem: string; plano: string; mensal: number; fim: string | null; motivo: string | null; texto: string | null }
+export type DeSaida = { quem: string; nome?: string | null; plano: string; mensal: number; fim: string | null; motivo: string | null; texto: string | null }
 /** `assinantes` e `mensal` são de quem está em dia. `recusados`: tem plano, mas a última renovação foi recusada pelo cartão. `saindo` está dentro dos em dia.
  *  DUAS-ASSINATURAS-2612 — `duas`: contas com duas assinaturas cobrando ao mesmo tempo, desde quando. Só uma vale na conta. */
 export type Dinheiro = { mensal: number; assinantes: number; recusados?: number; mensalRecusado?: number; saindo?: DeSaida[]; mensalSaindo?: number; duas?: { quem: string; desde: string; vale: string | null }[]; ultimaVenda: string | null; vendas7: number; vendas30?: number; vendas30Antes?: number }
