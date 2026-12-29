@@ -288,6 +288,7 @@ import {
 import { POST_HANDOFF_ENABLED } from '@/lib/flags'
 import { PRIMEIRO_FILME_VERSION } from '@/lib/primeiroFilme'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
+import { narracaoAtiva2912, ritmo2912, vozIngles2912 } from '@/lib/create/ritmoNarracao2912'
 import { diretorCharLimit, CINEMATIC_DISPATCH_MAX_CHARS } from '@/lib/diretor/suggest' // KINEO-TEXTO-LONGO-CONDENSA-2026-09-23 · KINEO-PROMPT-LONGO-0312
 // KINEO-FIRST-PAID-MINUTE-2026-08-11 — a chave e o TTL do handshake vivem num
 // módulo único (lib/firstWinHandshake.ts). Enquanto eram literais duplicados
@@ -8924,15 +8925,35 @@ export default function GenerateClient({
   }
   function revisarNarracao2812(data: any, pedido: string): boolean {
     const pronta = data?.narracaoPronta
-    if (!pronta) return false
+    if (!pronta || (data.targetSeconds > 15 && !narracaoAtiva2912(data.casa2912 === true))) return false
     ideiaDoPlanoRef.current = pedido
     const segundos = opcoesDeDuracao.find(o => o.value === data.targetSeconds)?.value
     const lingua = narrationLanguage(pronta.language) ?? language
     setLanguage(lingua)
     setVoiceMode('narrator')
+    if (data.faltam > 0 && segundos === 15) {
+      pararNaCaixa(data.script)
+      setDuration(segundos)
+      expandBaseRef.current = data.script
+      expandCandidateRef.current = null
+      const curta = { speechSeconds: vozIngles2912(data.script), missingWords: data.faltam, targetSeconds: segundos, suggestedDuration: 0,
+        message: 'Add about ' + data.faltam + (data.faltam === 1 ? ' word' : ' words') + ' for 15 s, or let Kineo finish your script.' }
+      autoExpandFiredRef.current = curta
+      setScriptTooShort(curta)
+      setPhase('script_completion')
+      return true
+    }
     if (segundos && pronta.falaSegundos) {
       const limite = medirRoteiro(data.script, segundos, pronta.falaSegundos, lingua)
       if (limite) {
+        const max = analyzePromptMaxChars('verbatim')
+        if (limite.tipo === 'divide' && lingua === 'en' && aiEngine === 'seedance' && limite.parte2.length > max) {
+          pararNaCaixa(pedido)
+          setError('Part 2 has ' + limite.parte2.length + ' characters. The limit per saved script is ' + max + '. Split the text into shorter parts before starting your film.')
+          if (editorNovo) setParadaDireta('narracaoPronta')
+          setCaixaDoRoteiro(true)
+          return true
+        }
         if (limite.tipo === 'divide') ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: limite.parte1, segundos: limite.segundos, pronta: true, look: pronta.look }
         abrirRoteiroLongo(limite, data.script, 'studio_create')
         return true
@@ -8940,6 +8961,7 @@ export default function GenerateClient({
     }
     if (!segundos || !pronta.plano) {
       pararNaCaixa(pronta.inteira ?? data.script)
+      if (lingua === 'en' && data.targetSeconds > 15) setError('Paste only the spoken words. Remove headings, list markers, bold formatting, hashtags and bracketed notes such as [pause].')
       if (editorNovo) setParadaDireta('narracaoPronta')
       setCaixaDoRoteiro(true)
       return true
@@ -9429,8 +9451,11 @@ export default function GenerateClient({
         // desfeita depois, e o servidor recusaria. Fora dele, vale a duração já ajustada.
         if ((opts?.scriptModeOverride ?? modoDoTextoNoCurto ?? scriptMode) === 'verbatim') {
           const alvoReal = searchParams?.get('studio') === '1' || opts?.targetSeconds !== undefined ? alvoAnalise : sobePara ?? alvoAnalise
-          const limite = medirRoteiro(baseChecagem, alvoReal)
-          if (limite) { abrirRoteiroLongo(limite, baseChecagem, 'studio_create'); return }
+          const pronta = aprovada?.pronta && aprovada.roteiro === (overridePrompt ?? structuredScriptRef.current) &&
+            aprovada.segundos === alvoReal && alvoReal > 15 && aiEngine === 'seedance' && language === 'en'
+          const texto = pronta ? parseUserScript(aprovada.roteiro).narration : baseChecagem
+          const limite = pronta ? medirRoteiro(texto, alvoReal, vozIngles2912(texto), language) : medirRoteiro(baseChecagem, alvoReal)
+          if (limite) { abrirRoteiroLongo(limite, texto, 'studio_create'); return }
           const longaNoGratis = falaLongaNoGratis(baseChecagem, alvoReal, contaPagaNaSubida)
           if (longaNoGratis) { pararNaCaixa(baseChecagem); setFalaGratis({ fala: longaNoGratis, texto: baseChecagem, segundos: alvoReal as Duration }); return }
         }
@@ -10097,9 +10122,20 @@ export default function GenerateClient({
         edits.forEach((edit, i) => { if (changed[i]) edit.visual = cues[cursor++] })
       }
       if (structuredScriptRef.current !== filmPlanSource) return
-      const revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
+      let revised = montarRoteiroDoPlano(filmPlanSource, filmPlan, edits)
       if (!revised || revised.length > filmPlanLimit) { setFilmPlanSaveError(true); return }
       const origemTela = ideiaDoRoteiroRef.current
+      if (origemTela?.pronta && origemTela.roteiro === filmPlanSource && origemTela.segundos === duration && duration > 15 && aiEngine === 'seedance' && language === 'en') {
+        const fala = parseUserScript(revised).narration
+        const speed = ritmo2912(vozIngles2912(fala), duration)?.speed ?? (duration === 30 ? 0.88 : 1)
+        revised = (speed === 1 ? '' : 'Speed: ' + speed + '\n') + revised.replace(/^Speed: [\d.]+\r?\n/, '')
+        if (revised.length > filmPlanLimit || fala.replace(/\s+/g, ' ').trim() !== edits.map(e => e.texto).join(' ').replace(/\s+/g, ' ').trim()) {
+          setFilmPlanSaveError(true)
+          return
+        }
+        ideiaDoRoteiroRef.current = { ...origemTela, roteiro: revised }
+        structuredScriptRef.current = revised
+      }
       // na segunda edição seguida, a origem é o roteiro que a primeira deixou
       if (telaFinal2812 && origemTela && [origemTela.roteiro.trim(), telaEditadaRef.current?.roteiro].includes(filmPlanSource.trim())) {
         telaEditadaRef.current = { origem: origemTela, roteiro: revised.trim() }

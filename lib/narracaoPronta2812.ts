@@ -54,6 +54,18 @@ const exemplo = /(?:example|sample|style|like this|reference|ejemplo|estilo|exem
 const encomenda = /(?:write|generate|rewrite|create|escreva|escribe|crie|redacta|no|without|sem|sin|não leia|don't use|do not use)\s+(?:(?:a|the|an|short|new|um|un|uma|this|my|your|a new)\s+){0,3}$/iu
 const instrucao = /^(?:write|create|make|generate|tell a story|describe|talk about|start with|escreva|crie|escribe|wide shot|close[- ]up|camera|lyrics?|caption|title|on[- ]screen text|example|style|dialogue|scene\s*\d|cena\s*\d)\b/iu
 
+const palavras = (s: string) => s.split(/\s+/u).filter(w => /[\p{L}\p{N}]/u.test(w))
+const tempo = /(?<![\p{L}\p{N}])(?:\d{1,2}:)?\d{1,2}:[0-5]\d(?!\d)/gu
+export function semTempos2812(pedido: string) {
+  const marcaInicial = new RegExp(marca).exec(pedido)
+  if (!marcaInicial) return pedido
+  const i = marcaInicial.index + marcaInicial[0].length
+  const bloco = pedido.slice(i)
+  const fim = pares[bloco[0]] ? fechaAspas(bloco, 0) : bloco.search(titulo)
+  const ate = fim < 0 ? bloco.length : fim
+  return pedido.slice(0, i) + bloco.slice(0, ate).replace(tempo, '') + bloco.slice(ate)
+}
+
 export function narracaoPronta2812(pedido: string): NarracaoPronta2812 | null {
   const falas: string[] = [], resto: string[] = []
   let cursor = 0, aspas = false
@@ -76,14 +88,14 @@ export function narracaoPronta2812(pedido: string): NarracaoPronta2812 | null {
       }))
     }
     const fala = pedido.slice(inicio + Number(aspas), fim).trim()
-    if (!fala || personagem.test(fala) || instrucao.test(fala)) return null
+    if (!fala || fala.search(tempo) >= 0 || personagem.test(fala) || instrucao.test(fala)) return null
     falas.push(fala)
     resto.push(antes)
     cursor = busca.lastIndex = fim + Number(aspas)
   }
   if (!falas.length) return null
   const fala = falas.join(' ')
-  if (fala.split(/\s+/u).filter(w => /[\p{L}\p{N}]/u.test(w)).length < 8) return null
+  if (palavras(fala).length < 8 || (!aspas && palavras(pedido.slice(cursor)).length > palavras(fala).length)) return null
   resto.push(pedido.slice(cursor))
   return { fala, direcao: resto.map(t => t.trim()).filter(Boolean).join('\n'), como: falas.length > 1 ? 3 : aspas ? 1 : 2 }
 }

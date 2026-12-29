@@ -14,12 +14,11 @@ import { pedidoDeDesenhoDaIdeia } from '@/lib/cinematic/textoDoLook2712'
 import { suggestedFilmLook } from '@/lib/cinematic/filmLook2511'
 import { parseSpeed, parseUserScript } from '@/lib/scriptParser'
 import { VISUAL_CUE_MAX } from '@/lib/growth/planoDoFilme'
-import { ritmo2912, vozIngles2912 } from './ritmoNarracao2912'
+import { narracaoAtiva2912, ritmo2912, vozIngles2912, type ModoNarracao } from './ritmoNarracao2912'
+export { NARRACAO_PRONTA_2812 } from './ritmoNarracao2912'
 
-type Modo = 'off' | 'internal' | 'public'
-export const NARRACAO_PRONTA_2812: Modo = 'internal'
-export function lerNarracao2812(texto: string, email: string | null | undefined, modo: Modo = NARRACAO_PRONTA_2812) {
-  return modo === 'public' || (modo === 'internal' && contaDaCasaExata(email)) ? narracaoPronta2812(texto) : null
+export function lerNarracao2812(texto: string, email: string | null | undefined, modo?: ModoNarracao) {
+  return narracaoAtiva2912(contaDaCasaExata(email), modo) ? narracaoPronta2812(texto) : null
 }
 
 function motor(valor: unknown): ContadorMotor {
@@ -90,7 +89,7 @@ export const raizes = (t: string): Set<string> => new Set((t.toLowerCase().norma
 /** Cada imagem pedida vai para uma parte da fala, na ordem da pessoa. As partes duram quase o mesmo, então a lista se reparte por igual: com seis imagens e três partes, duas em cada
  *  uma ("o forno, o termômetro, a massa, a tigela, o bolo pronto, a fatia"). O que não divide certo se decide pelo assunto: a imagem a mais fica com a parte com que divide palavras. Com menos
  *  imagens que partes, cada imagem tem a sua parte, onde a fala mais trata dela. */
-export function casarPistas2812(visuais: readonly string[], falas: readonly string[]): string[][] {
+export function casarPistas2812(visuais: readonly string[], falas: readonly string[], porFrase = false): string[][] {
   const partes: string[][] = falas.map(() => []), n = visuais.length, k = falas.length
   if (!n || !k) return partes
   type Passo = { soma: number; onde: number[] } | null
@@ -102,18 +101,26 @@ export function casarPistas2812(visuais: readonly string[], falas: readonly stri
   const mais = (a: Passo, i: number, j: number): Passo => (a ? { soma: a.soma + valor(i, j), onde: [...a.onde, j] } : null)
   // passos[j][c]: a melhor soma com a imagem da vez na parte j, sendo ela a imagem c + 1 dali
   let passos: Passo[][] = falas.map((_, j) => [!cobre || j === 0 ? { soma: valor(0, j), onde: [j] } : null])
-  for (let i = 1; i < n; i++) passos = falas.map((_, j) => [mais(melhor((cobre ? passos.slice(Math.max(0, j - 1), j) : passos.slice(0, j)).flat()), i, j), ...passos[j].slice(0, teto - 1).map(a => mais(a, i, j))])
+  // Duas pistas da mesma frase podem ficar juntas ("a motorcycle rider", "the desert").
+  for (let i = 1; i < n; i++) passos = falas.map((_, j) => [mais(melhor((cobre ? passos.slice(Math.max(0, j - 1), j) : passos.slice(0, porFrase ? j + 1 : j)).flat()), i, j), ...passos[j].slice(0, teto - 1).map(a => mais(a, i, j))])
   melhor(cobre ? passos[k - 1] : passos.flat())?.onde.forEach((j, i) => partes[j].push(visuais[i]))
   return partes
 }
 
-function marcar(script: string, direcao: string, segundos: number) {
+export function vetoVisual2912(direcao: string) {
+  const negativas = [...direcao.matchAll(/\b(?:do not|don['’]t|never|avoid|no|without)\s+(?:(?:show|include|display|add|use|depict)\s+)?([^.!?;\n]+)/gi)]
+  const proibidas = [...raizes(negativas.map(m => m[1]).join(' '))]
+  const cartao = /\b(?:(?:title|end|closing|final)\s+(?:card|screen|slide)|the end\b(?!\s+of)|on.screen text|text overlay)\b/i
+  return (x: string) => cartao.test(x) || [...raizes(x)].some(r => proibidas.some(p => r === p || (p.length >= 4 && r.startsWith(p))))
+}
+
+function marcar(script: string, direcao: string, segundos: number, veto?: (x: string) => boolean) {
   const visuais = pistas(direcao)
   // Plano de reserva, uma pista por cena intermediária.
   const cenas = resolveVerbatimSegments({ segments: [], narration: script }, segundos === 15 ? SEEDANCE_SHORT_CLIPS : Math.ceil(segundos / 9))
-  const casadas = casarPistas2812(visuais, cenas.map(c => c.voiceover))
+  const casadas = casarPistas2812(visuais.filter(v => !veto?.(v)), cenas.map(c => c.voiceover))
   const marcado = cenas.map(({ voiceover, pexelsQuery }, i) => {
-    const pista = casadas[i].join(', ') || pexelsQuery
+    const pista = casadas[i].join(', ') || (veto?.(pexelsQuery) ? 'cinematic documentary scene' : pexelsQuery)
     return '[Pexels: ' + pista.slice(0, VISUAL_CUE_MAX) + '] ' + voiceover
   }).join('\n\n')
   const lido = parseUserScript(marcado)
@@ -143,10 +150,11 @@ export function planoNarracao2812(pronta: NarracaoPronta2812, alvo: number, moto
   }
 
   const ingles = engine === 'seedance' && language === 'en'
+  if (ingles && botoes.some(s => s > 15) && /\*\*|\[pause\]|(?:^|\s)#\S|^\s*-\s/imu.test(fala)) return null
   const tempo = vozIngles2912(fala)
   const comRitmo = (plano: string, speed: number) => speed === 1 ? plano : 'Speed: ' + speed + '\n' + plano
   const ofertas = botoes.map(s => {
-    const plano = marcar(fala, direcao, s)
+    const plano = marcar(fala, direcao, s, ingles && s > 15 ? vetoVisual2912(direcao) : undefined)
     if (ingles && s > 15) {
       const ritmo = ritmo2912(tempo, s)
       return { s, plano, ritmo, tempo, longa: tempo > s * CAPACIDADE_NATURAL_DA_VOZ_1112, curta: tempo < s * 0.945, cabe: !!ritmo, natural: ritmo?.ordem === 1 }
@@ -176,6 +184,10 @@ export function planoNarracao2812(pronta: NarracaoPronta2812, alvo: number, moto
   const maior = ofertas[ofertas.length - 1]
   const quinze = ofertas.find(o => o.s === 15)
   const trinta = ofertas.find(o => o.s === 30 && o.curta && !o.longa)
+  if (ingles && quinze && trinta && narrationWordCount(fala, language) < 30) {
+    const r = entregar(15, fala, null)
+    return { ...r, resposta: { ...r.resposta, faltam: 30 - r.resposta.words } }
+  }
   if (quinze && (maior.s === 15 && quinze.longa || (engine === 'seedance' && trinta?.plano))) {
     const trecho = quinze.longa && cortar(fala, 15, quinze.tempo, engine, language)
     const plano = trecho && marcar(trecho, direcao, 15)
