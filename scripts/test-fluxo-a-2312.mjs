@@ -69,12 +69,12 @@ function telaViva(a, arquivo, exporta, props) {
   }
   const dic = JSON.parse(a['lib/ui/fluxoACopy.json'])
   const zero = executar(a['lib/home/homeZeroCenas.ts'], {})
-  const copia = executar(a[PASTA + 'useFluxoCopy.ts'], { InterfaceLanguage: { useInterfaceLanguage: () => 'en', useUiCopy: () => en => en }, 'fluxoACopy.json': { default: dic, ...dic } })
+  const copia = executar(a[PASTA + 'useFluxoCopy.ts'], { InterfaceLanguage: { useInterfaceLanguage: () => 'en', useUiCopy: () => en => en }, 'useTextosCriacao': { useTextosCriacao: idioma => ({ fluxo: dic[idioma] }) }, 'ideias.json': { default: JSON.parse(readFileSync('lib/ui/criacao/ideias.json', 'utf8')) } })
   const palco = new Proxy({ frasesDoTexto: t => t.split(/(?<=[.!?])\s+/), tamanhoDoTexto: () => 'g', useAlturaDoCampo() {} }, { get: (o, k) => o[k] ?? k })
   const cenas = executar(a[PASTA + 'cenas.ts'], { homeZeroCenas: zero, './Palco': { LUZ_PADRAO: '#fff' } })
   const nada = new Proxy({}, { get: (_, k) => k === '__esModule' ? true : k === 'default' ? 'X' : k === 'worldFor' ? () => undefined : k === 'isKidsCharacterId' ? () => true : /^[A-Z_0-9]+$/.test(String(k)) ? [] : vazio })
   const especiais = {
-    react: hooks, useFluxoCopy: copia, homeZeroCenas: zero, './cenas': cenas, './Palco': palco, './Ideias': { default: 'Ideias', __esModule: true }, './ideiasProntas': ideiasDe(a), './useCelular': { useCelular: () => false },
+    react: hooks, useFluxoCopy: copia, homeZeroCenas: zero, './cenas': cenas, './Palco': palco, './DepoisDoToque': { Ideias: 'Ideias' }, './ideiasProntas': ideiasDe(a), './useCelular': { useCelular: () => false },
     'tabs': { CREATE_EVENTS: {}, FILM_IDEA_MAX_CHARS: 900, CARTOON_IDEA_MAX_CHARS: 900 }, FilmAdvancedSettings: { useFilmAdvanced: () => ({ blocked: false, surcharge: 0, open: vazio, generate: vazio }) },
     CaixaNovaDoFilme: { chipsDoFilme: () => ['duracao', 'narracao', 'formato', 'motor'].map(id => ({ id })) }, FilmReadyNotice1112: { useFilmReadyPermission: () => ({}) },
     reviewBeats: { cartoonBeats: s => s.split('|') },

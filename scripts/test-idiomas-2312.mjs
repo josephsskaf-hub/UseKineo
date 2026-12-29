@@ -161,7 +161,7 @@ async function check(overrides = {}) {
   const inside = async (code, make, stubs = {}, state) => {
     const dict = code === 'en' ? {} : await loadInterfaceDictionary(code)
     const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict, reserva } : v }, ...(state ? { useState: () => [state, () => {}] } : {}) }
-    const l = loader({ ...stubs, react: React2, 'next/navigation': { usePathname: () => '/' }, 'next/link': Object.assign(p => h('a', { href: p.href }, p.children), { default: p => h('a', { href: p.href }, p.children) }) }, overrides)
+    const l = loader({ '@/lib/ui/useTextosCriacao': { useTextosCriacao: idioma => ({ fluxo: flow[idioma] }) }, ...stubs, react: React2, 'next/navigation': { usePathname: () => '/' }, 'next/link': Object.assign(p => h('a', { href: p.href }, p.children), { default: p => h('a', { href: p.href }, p.children) }) }, overrides)
     return renderToStaticMarkup(h(make(l)))
   }
   const example = 'An old robot finds the last green leaf in the world.'

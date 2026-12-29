@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
-import FirstFilmSample from './FirstFilmSample'
+import dynamic from 'next/dynamic'
 import {
   decidePricingJourneyProof,
   pricingJourneyEmailFilmCampaign,
@@ -25,6 +25,8 @@ type VideosResponse = {
 
 type PlanResponse = { plan?: string; isPro?: boolean }
 type ResumeResponse = { available?: boolean }
+
+const FirstFilmSample = dynamic(() => import('./FirstFilmSample'))
 
 export default function PricingJourneyProof({
   signedIn,

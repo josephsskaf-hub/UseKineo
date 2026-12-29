@@ -1,7 +1,6 @@
 'use client'
 
 import { MESMA_IDEIA_AVISO } from '@/lib/growth/segundaIdeia2812'
-import OfertaDaTemporada from '@/components/temporada/Oferta'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
@@ -28,7 +27,7 @@ import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, f
 import { PERGUNTAS, cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
-import Ideias from './Ideias'
+import { Ideias, OfertaDaTemporada } from './DepoisDoToque'
 import PedidoParado from './PedidoParado'
 import FilmeEmAndamento from './FilmeEmAndamento'
 import { EtiquetaDoProximo, HistoriasDaPessoa, LUZ_DO_STUDIO, TiposDeFilme, cartasDoStudio } from './StudioVivo'

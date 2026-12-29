@@ -16,7 +16,7 @@
 // grava plan_changed com o desfecho.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import CreditsTopupModal from '@/components/CreditsTopupModal'
+import CreditsTopupModal from '@/components/billing/RecargaSobDemanda'
 import { openFilmCheckout as abrePagamento } from '@/lib/growth/openFilmCheckout2312'
 import TrocaDePlano2712, { type PortaDaTroca } from '@/components/pricing/TrocaDePlano2712' // TROCA-BONITA-2712
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'

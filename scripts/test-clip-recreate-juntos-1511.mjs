@@ -143,6 +143,7 @@ async function clipPage(o, user, searchParams) {
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
     'next/navigation': { redirect: path => { throw Object.assign(new Error('redirect'), { path }) } },
     '@/app/recreate/RecreateFlowPage': { __esModule: true, default: props => ({ joined: true, ...props }) },
+    './Editores': Object.fromEntries(['CreateShell', 'StudioNaMoldura', 'KidsCartoonNaCaixa', 'KidsVendaPanel', 'PessoaFalandoPainel', 'ClipNaMoldura'].map(k => [k, () => null])),
     ...Object.fromEntries(['@/components/create/CreateShell', '@/components/create/StudioNaMoldura', '@/components/kidsCartoon/KidsCartoonTemplate', '@/components/kidsCartoon/KidsVendaPanel', '@/app/(dashboard)/ads/v2/AdsV2Workspace', '@/components/ads/PessoaFalandoPainel', './AbaComChegada', '@/components/StudioIdeaArrival', '@/components/create/ClipNaMoldura'].map(p => [p, { __esModule: true, default: () => null }])),
   })
   try { return await load('app/create/[tab]/page').default({ params: { tab: 'clip' }, searchParams }) }
@@ -157,6 +158,7 @@ async function publicRoutes(o) {
   async function flowTarget(overrides, email, basePath = '/recreate') {
     const load = L(overrides, {
       '@/lib/recreate/server': { recreateSession: async () => ({ user: session(email) }) },
+      './EditoresDoClip': { ClipTemplateWorkspace: function Workspace() {}, ClipRecreateJuntos: function Together() {}, RecreateClient: function Catalog() {} },
       '@/components/create/ClipTemplateWorkspace': { __esModule: true, default: function Workspace() {} },
       '@/components/create/ClipRecreateJuntos': { __esModule: true, default: function Together() {} },
       './RecreateClient': { __esModule: true, default: function Catalog() {} },

@@ -101,16 +101,17 @@ console.log('1. interruptor')
 ok(/^export const PRECOS_DOIS_PRODUTOS_PUBLIC = true\b/m.test(MODEL_SRC), 'PRECOS_DOIS_PRODUTOS_PUBLIC = true (fundador ligou em 05/10)')
 // KINEO-PRECOS-CARTAS-2312: a página pública e a prévia fechada têm, cada uma, o seu acordeão "See credits by engine" com as tabelas.
 // Só uma das duas é desenhada por visita; em cada uma as tabelas aparecem uma vez, atrás do interruptor e recolhidas.
-const tabelasNoLugar = (fonte) => {
+const servidor = read('app/pricing/ConteudoDosPlanos.tsx')
+const tabelasNoLugar = (fonte, conteudo) => {
   const i = fonte.indexOf('<div className="pc"')
-  const atras = '{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing regra={regra} /> : null}'
-  const acordeao = /<details className="(?:pc-gaveta|pricing-engines)" data-pricing-engines [^\n]*>\s*<summary>See credits by engine<\/summary>\s*<CreditosPorMotor \/>\s*\{PRECOS_DOIS_PRODUTOS_PUBLIC \? <TwoProductsPricing regra=\{regra\} \/> : null\}\s*<\/details>/g
-  return i > 0 && [fonte.slice(0, i), fonte.slice(i)].every(p => p.split(atras).length === 2 && p.split('<TwoProductsPricing regra={regra} />').length === 2 && (p.match(acordeao) || []).length === 1) && !/pricing-compare/.test(fonte)
+  const acordeao = /<details className="(?:pc-gaveta|pricing-engines)" data-pricing-engines [^\n]*>\s*<summary>See credits by engine<\/summary>\s*<CreditosPorMotor \/>\s*<\/details>/g
+  return i > 0 && [fonte.slice(0, i), fonte.slice(i)].every(p => (p.match(acordeao) || []).length === 1) && !/pricing-compare|TwoProductsPricing/.test(fonte) &&
+    /<CreditosPorMotor regra=\{regra\} \/>\s*\{PRECOS_DOIS_PRODUTOS_PUBLIC \? <TwoProductsPricing regra=\{regra\} \/> : null\}/.test(conteudo) &&
+    conteudo.split('<TwoProductsPricing ').length === 2 && conteudo.includes('<TabelasDosPlanos motores={motores}')
 }
-ok(tabelasNoLugar(CLIENT_SRC), 'o /pricing só monta as tabelas atrás do interruptor, dentro do acordeão "See credits by engine"')
-ok(!tabelasNoLugar(CLIENT_SRC.replaceAll('{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing regra={regra} /> : null}', '<TwoProductsPricing regra={regra} />')), 'contraprova: tabelas sem o interruptor reprovam')
-ok(!tabelasNoLugar(CLIENT_SRC.replace(/(            <CreditosPorMotor \/>\n)            \{PRECOS_DOIS_PRODUTOS_PUBLIC[^\n]*\n/, '$1')), 'contraprova: página pública sem as tabelas reprova')
-ok((CLIENT_SRC.match(/TwoProductsPricing|PRECOS_DOIS_PRODUTOS_PUBLIC/g) || []).length === 7, 'PricingClient: só o import, o interruptor e a linha do bloco em cada página')
+ok(tabelasNoLugar(CLIENT_SRC, servidor), 'tabelas do servidor no acordeão de cada versão')
+ok(!tabelasNoLugar(CLIENT_SRC, servidor.replace('PRECOS_DOIS_PRODUTOS_PUBLIC ?', 'true ?')), 'sem interruptor reprova')
+ok(!tabelasNoLugar(CLIENT_SRC.replaceAll('<CreditosPorMotor />', ''), servidor), 'sem as tabelas reprova')
 
 // ─── 2-5. Modelo executado e marcação ───────────────────────────────────────
 console.log('2. células derivadas')

@@ -103,6 +103,7 @@ async function verifyPricingPage(overrides = {}) {
   const forbidden = () => assert.fail('no database read or checkout in the pricing-entry test')
   const widget = new Proxy({ __esModule: true }, { get: (_, key) => key === '__esModule' ? true : empty })
   const realWidgets = new Set([
+    '@/components/pricing/rotulosDoCartao', '@/components/pricing/estilosDaPrevia',
     '@/components/pricing/PricingPlanEntry', '@/components/pricing/PlanValueStage', '@/components/pricing/TwoProductsPricing',
     '@/components/pricing/PlanoEmCartas',
   ])
@@ -147,7 +148,9 @@ async function verifyPricingPage(overrides = {}) {
   const { planSettlementAmountMinor, settlementNote } = load('lib/settlementCurrency')
   const { pricingTierCardId } = load('lib/growth/pricingTierHandoff')
   const naRegra = load('app/pricing/page.tsx').default({ searchParams: { billing: 'monthly' } })
-  const [route, preview] = React.Children.toArray((await naRegra.type(naRegra.props)).props.children)
+  const [conteudo, preview] = React.Children.toArray((await naRegra.type(naRegra.props)).props.children)
+  assert.equal(conteudo.type, load('app/pricing/ConteudoDosPlanos.tsx').default)
+  const route = conteudo.props.children
   assert.equal(preview.props.src, '/home-zero/ideias/leao.mp4', 'pricing metadata describes the first public plan card')
   const Client = load(pricingClient).default
   const page = route.type === Client ? route : await route.type(route.props)
@@ -185,6 +188,24 @@ async function verifyPricingPage(overrides = {}) {
   let stopGeo
   try {
     const initial = await render()
+// The visitor can submit before hydration or the first geography result.
+    const cards = require('next/dist/compiled/node-html-parser').parse(initial.section)
+    for (const tier of tiers) {
+      const item = cards.querySelector('article[data-tier="' + tier + '"]')
+      const form = item.querySelector('form')
+      const button = item.querySelector('button.pc-botao')
+      assert.equal(form?.getAttribute('method'), 'post', 'native checkout uses POST')
+      assert.equal(button?.getAttribute('type'), 'submit')
+      assert.ok(!button.hasAttribute('disabled'))
+      assert.equal(button.getAttribute('form'), form.getAttribute('id'))
+      assert.equal(button.getAttribute('name'), 'checkout_confirm', 'native confirmation field')
+      assert.equal(button.getAttribute('value'), '1')
+      const url = new URL(form.getAttribute('action'), 'https://www.usekineo.com')
+      assert.equal(url.origin + url.pathname, 'https://www.usekineo.com/api/stripe/checkout')
+      assert.equal(url.searchParams.get('tier'), tier)
+      assert.equal(url.searchParams.get('billing'), 'monthly')
+      assert.ok(!['price', 'amount', 'text', 'draft'].some(key => url.searchParams.has(key)))
+    }
     const geoEffects = effects.filter(effect => effect.toString().includes("'/api/geo'"))
     assert.equal(geoEffects.length, 1, 'actual geography effect is mounted once')
     stopGeo = geoEffects[0]()
@@ -250,10 +271,12 @@ for (const [file, before, after, reason] of [
   [cardFile, '{props.note ? <div className="pc-nota">{props.note}</div> : null}', '', /resolved geography shows BRL/],
   [pricingClient, "settlement_currency === 'brl' ? 'brl' : 'usd'", "'usd'", /resolved geography shows BRL/],
   [pricingClient, 'cardId={pricingTierCardId(p.tier as PricingTierHandoffTier)}', 'cardId={"broken-plan-card"}', /pricing link reaches real card/],
+  [cardFile, 'hidden method="post"', 'hidden method="get"', /native checkout uses POST/],
+  [cardFile, 'name="checkout_confirm"', 'name="wrong"', /native confirmation field/],
   [pricingClient, "onClick={() => setBilling('annual')}", "onClick={() => setBilling('monthly')}", /actual selector updates the cards/],
 ]) {
   const src = read(file).replaceAll('\r\n', '\n')
   assert.equal(src.split(before).length, 2, 'mutation must target a single statement')
   await assert.rejects(verifyPricingPage({ [file]: src.replace(before, after) }), { name: 'AssertionError', message: reason })
 }
-console.log('PASS · página /pricing, três cartões, capacidade mensal de filmes, seletor real, geo pendente e BRL · 17 mutantes mortos')
+console.log('PASS · página /pricing, três cartões, POST nativo, capacidade mensal de filmes, seletor real, geo pendente e BRL · 19 mutantes mortos')

@@ -78,7 +78,7 @@ const secs = PACK_ADVERTISED_SECONDS.starter290
 ok(OFFER290_RESCUE_SKU === 'starter290' && OFFER290_RESCUE_CHECKOUT_HREF === '/api/stripe/checkout?pack=starter290', 'o botão leva ao SKU starter290')
 ok(offer290RescuePriceLabel() === `$${(PACK290_PRICE_MINOR.usd / 100).toFixed(2)}` && offer290RescuePriceLabel() === '$2.90', 'preço da linha que a Stripe cobra ($2.90)')
 ok(copy.headline === 'Just want one film?' && copy.body.includes(`${secs}-second`) && /no subscription/i.test(copy.body), `copy: "Just want one film?" + ${secs}-second + no subscription`)
-const lib = rd('lib/offers/offer290Rescue.ts')
+const lib = rd('lib/offers/offer290Rescue.ts') + rd('lib/offers/offer290RescueView.ts')
 ok(!/['"`][^'"`]*\b35-second/.test(lib), 'copy não traz "35-second" literal (lê PACK_ADVERTISED_SECONDS)')
 ok(OFFER290_RESCUE_SHOWN_EVENT === 'offer290_rescue_shown' && OFFER290_RESCUE_CLICKED_EVENT === 'offer290_rescue_clicked', 'eventos offer290_rescue_shown / offer290_rescue_clicked')
 
