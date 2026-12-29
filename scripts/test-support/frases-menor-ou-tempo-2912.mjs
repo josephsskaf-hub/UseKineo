@@ -272,6 +272,9 @@ export const ADULTOS = [
   'Lui ricordava ancora quel matrimonio di dieci anni prima.',
   'Dopo sette anni, tornarono a ballare insieme.',
   'La distanza li aveva separati per due anni.',
+  'Eine zehn Jahre alte Ehe endet bei einem stillen Abendessen.',
+  'Der Bäcker öffnet einen fünfzehn Jahre alten Brief seiner Frau.',
+  'Ein 12 Jahre alter Whisky steht auf dem Tisch der beiden Witwer.',
 ]
 export const MENORES = [
   'A 12 year old plays chess in the park.',
@@ -522,4 +525,9 @@ export const MENORES = [
   'A 14-year swimmer breaks the local record.',
   'She is 15 years in the opening scene of the documentary.',
   'Kinder rennen durch den Wald nach dem Regen.',
+  'Ein 14 Jahre alter Junge geht zur Schule.',
+  'Eine 15 Jahre alte Sportlerin gewinnt Gold.',
+  'Einem 16 Jahre alten Schüler hilft die Lehrerin.',
+  'She was 15 years at the start of the story.',
+  'A person of 15 years enters the museum.',
 ]
