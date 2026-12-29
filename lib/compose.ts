@@ -1508,9 +1508,12 @@ export function buildCaptionsFromWhisperWords(
     // tokens que o normalizador esvazia (pontuação solta, símbolo) não são a
     // mesma palavra repetida, e apagar um deles some com fala do narrador.
     const prevNorm = normalizeCaptionWord(prevLast)
+    // LEGENDA-REPETIDA-2912 — "a girl named Luna. | Luna loved the sea": o fim de frase entre as duas diz que a repetição é do texto,
+    // não um gaguejo. Sem isto a segunda frase ia à tela sem o sujeito. O uso como tokenizador (maxWords ≤ 2) fica como era.
+    const doTexto = maxWords > 2 && (prevGroup?.[prevGroup.length - 1]?.sentenceEnd === true || /[.!?…؟。！？][\s"'”’»)\]]*$/u.test(prevLast.trim()))
     if (
       chunkWords.length > 1 &&
-      prevNorm !== '' &&
+      prevNorm !== '' && !doTexto &&
       prevNorm === normalizeCaptionWord(chunkWords[0])
     ) {
       chunkWords = chunkWords.slice(1)
