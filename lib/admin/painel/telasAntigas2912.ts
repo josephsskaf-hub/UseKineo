@@ -16,7 +16,7 @@ export const detalhesDasTelas = {
   hist: ['Ferramentas do histórico', 'Alta', 1],
   primeiro: ['Oferta no histórico', 'Média', 1], videos: ['Meus vídeos', 'Média', 3],
   carregar: ['Carregamento dos vídeos', 'Baixa', 2],
-  baixar: ['Ajuda para baixar', 'Média', 1], abrir: ['Entrada por link', 'Alta', 1],
-  expirou: ['Link indisponível', 'Média', 1], studio: ['Estúdio avançado', 'Média', 1],
+  baixar: ['Ajuda para baixar', 'Média', 1], abrir: ['Entrada por link', 'Alta', 0],
+  expirou: ['Link indisponível', 'Média', 0], studio: ['Estúdio avançado', 'Média', 1],
   menu: ['Navegação do painel', 'Média', 2], beta: ['Protótipo de criação', 'Alta', 1],
 } as const satisfies Record<TelaAntiga, readonly [nome: string, gravidade: 'Alta' | 'Média' | 'Baixa', marcas: number]>

@@ -11,14 +11,14 @@ const intro = 'lib/seo/trafego2310.ts'
 const citations = 'lib/growth/citationAnswers.ts'
 const story = 'lib/growth/storyVideoPage.ts'
 const capacity = 'lib/growth/postVideoCapacity.ts'
-const previous = Object.fromEntries([go, llms, intro, citations, story].map(file => [
+const previous = Object.fromEntries([llms, intro, citations, story].map(file => [
   file, execFileSync('git', ['show', prior + ':' + file], { encoding: 'utf8' }),
 ]))
 const facts = await moduleAt('lib/kineoFacts.ts')
 const handoff = await moduleAt('lib/gptHandoff.ts')
 const token = 'a'.repeat(32)
 const script = 'A new world waits beyond the moving lights.'
-const link = '/api/gpt/handoff/go?token=' + token
+const link = 'action="/api/gpt/handoff/go?token=' + token
 const chain = 'Gemini Omni Flash 1.2 first, with Kling 4.0 as backup and MiniMax H3 Turbo as the last fallback'
 const modePattern = /(FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = )'(internal|off|public)'/
 const pathKeys = ['script', 'invideo', 'budget', 'horror']
@@ -80,24 +80,28 @@ function check(out) {
   assert.equal(out.monthly15.engineName, 'Standard')
   assert.equal(out.monthly60.engineName, 'MiniMax H3 Turbo')
   assert.match(out.description, /A 60-second film uses MiniMax H3 Turbo for 35 credits/)
-  assert.ok(out.vertical.includes(chain) && out.vertical.includes('Paid Standard without a star photo'))
-  assert.doesNotMatch(out.vertical, /MiniMax H3 Turbo engine/)
-  assert.match(out.landscape, /MiniMax H3 Turbo engine/)
-  assert.match(out.long, /MiniMax H3 Turbo engine/)
-  assert.doesNotMatch(out.other, /Standard film|Gemini Omni Flash/)
   for (const html of [out.vertical, out.landscape, out.long, out.other]) {
     assert.ok(html.includes(script) && html.includes(link))
+    assert.doesNotMatch(html, /Paid Standard|MiniMax H3 Turbo|Gemini Omni|Standard film|See plans|credits/i)
   }
 }
 
-for (const mode of ['off', 'internal']) assert.deepEqual(await read(mode), await read(mode, previous))
+// The /go offer was retired in every mode. Keep the historical comparison for every other surface.
+for (const mode of ['off', 'internal']) {
+  const current = await read(mode)
+  assert.deepEqual(current, await read(mode, previous))
+  for (const html of [current.vertical,current.landscape,current.long,current.other]) {
+    assert.ok(html.includes(script) && html.includes(link))
+    assert.doesNotMatch(html,/Paid Standard|MiniMax H3 Turbo|Gemini Omni|See plans|credits/i)
+  }
+}
 check(await read('public'))
-for (const file of [go, llms, intro, citations, story]) {
+for (const file of [llms, intro, citations, story]) {
   const mutated = await read('public', { [file]: previous[file] })
   assert.throws(() => check(mutated), assert.AssertionError, file)
 }
 for (const [file, old, replacement] of [
-  [go, "engine === 'seedance' ? standardFilm15Offer(row.duration_sec, frame.aspect) : null", 'standardFilm15Offer(row.duration_sec, frame.aspect)'],
+  [go, 'text: row.script', "text: 'Paid Standard without a star photo. ' + row.script"],
   [capacity, "? 'Standard'", '? nomePublicoDoMotor(engine)'],
 ]) {
   const text = source(file)
@@ -107,4 +111,4 @@ for (const [file, old, replacement] of [
   assert.throws(() => check(result), assert.AssertionError, file)
 }
 console.log('M2 e M4: os motores do handoff e da capacidade mensal permanecem separados.')
-console.log('Resíduos editoriais: OFF/internal idênticos, handoff 15/60 e 9:16/16:9, texto da narração/link intactos; cinco mutantes mortos.')
+console.log('Resíduos editoriais: OFF/internal idênticos, handoff 15/60 e 9:16/16:9, texto da narração/link intactos; mutantes mortos.')

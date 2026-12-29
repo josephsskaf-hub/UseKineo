@@ -74,6 +74,8 @@ function inventario(fontes, lista = contagens) {
     visitar(arvore, false)
   }
   for (const [codigo, quantidade] of Object.entries(lista)) {
+    // Historical codes remain readable after the last legacy screen is removed.
+    if (quantidade === 0) { assert.equal(marcas.has(codigo), false, codigo); continue }
     assert.ok(marcas.has(codigo), 'Código sem marca: ' + codigo)
     assert.equal(marcas.get(codigo), quantidade, 'Quantidade de marcas incorreta: ' + codigo)
   }
@@ -115,7 +117,8 @@ assert.equal(rotaAntiga('/library/123#x'), '/library/…')
 assert.equal(rotaAntiga('/checkout/guest?x=1'), '/checkout/guest')
 assert.equal(rotaAntiga('/abc/123'), '/…')
 console.log('Códigos marcados', inventario(fontes()))
-assert.match(ler('app/go/[token]/HandoffNotice.tsx'), /<main \{\.\.\.marca\}/)
+assert.deepEqual([contagens.abrir,contagens.expirou],[0,0])
+assert.doesNotMatch(ler('app/go/[token]/HandoffNotice.tsx'), /data-legacy-block/)
 assert.match(ler('app/(dashboard)/account/AccountClient.tsx'), /<div className="account-linha" \{\.\.\.marca\}/)
 
 function mundo() {

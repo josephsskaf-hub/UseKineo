@@ -280,11 +280,10 @@ const allImports = [postRoute, goRoute, pricingRoute, store, page].flatMap(impor
 // (lib/credits/engineCost — creditCostForDuration, função pura, sem banco nem fornecedor) para decidir se o trial abre no
 // filme de 15 s. É a única exceção, por nome exato; débito, grant, compose, fal, stripe e pipeline continuam proibidos.
 const TABELA_DE_PRECO = '@/lib/credits/engineCost'
-// A vitrine exibe o saldo do trial e o clique lê a regra. Autorizar somente
+// Só o GET legado lê a regra. A entrada pública não anuncia saldo. Autorizar somente
 // estas importações nas respectivas superfícies, sem liberar o módulo de escrita.
 const priceReads = [
   [goRoute, "import { regraParaMostrar } from '@/lib/credits/regraDaConta2701'"],
-  [page, "import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701'"],
 ]
 const guarded = [postRoute, goRoute, pricingRoute, store, page].flatMap(src => {
   const line = priceReads.find(([target]) => target === src)?.[1]
@@ -317,26 +316,24 @@ ok(/searchParams\.get\('token'\)/.test(goRoute) && !/searchParams\.get\('(prompt
 
 // ═══ (B) TEXTO REAL — página /go/[token] ════════════════════════════════════
 console.log('\n(B) app/go/[token]/page.tsx')
+const notice = read('app/go/[token]/HandoffNotice.tsx')
 ok(/export const dynamic = 'force-dynamic'/.test(page) && /export const runtime = 'nodejs'/.test(page), '(D1) force-dynamic + nodejs')
 ok(/robots: \{ index: false/.test(page), '(D1) noindex (URL com token)')
 ok(/name: 'gpt_landing_viewed'/.test(page) && /dedupeMinutes: 30/.test(page) && /sessionId: cookies\(\)\.get\('kineo_event_session_id'\)/.test(page), '(D2) gpt_landing_viewed com dedupeMinutes e session_id (force-dynamic re-renderiza)')
-ok(/if \(!bot\) await markHandoffViewed\(token\)/.test(page) && /\.is\('viewed_at', null\)/.test(store), '(D2) viewed_at só na 1ª visita humana')
-ok(/const goHref = `\/api\/gpt\/handoff\/go\?token=\$\{encodeURIComponent\(token\)\}`/.test(page) && /<a href=\{goHref\}[\s\S]*?Make this video/.test(page), '(D3) "Make this video" é LINK para /api/gpt/handoff/go?token= (o clique passa pelo servidor)')
+ok(/if \(!bot\) \{[^]*?await markHandoffViewed\(token\)/.test(page) && store.includes(".is('viewed_at', null)"), '(D2) primeira visita humana')
+ok(notice.includes("fetch('/api/gpt/handoff/go'") && notice.includes('JSON.stringify({ token, automatic })'), '(D3) o servidor mede a ida ao editor')
 ok(!/href=\{?["'`]\/studio\/create/.test(page), '(D3) a página NÃO linka o Studio direto (senão o clique não conta)')
-ok(/\{row\.script\}/.test(page) && /whiteSpace: 'pre-wrap'/.test(page), '(D4) roteiro COMPLETO como texto (React escapa; pre-wrap)')
-// KINEO-GPT-VERDADE-2026-09-07: a frase vem do COBRADOR (describeOutcome ∘
-// handoffOutcome), recalculada do roteiro — não mais de describeFit/row.fit.
-ok(/\{headline\}/.test(page) && /handoffHeadline\(row\)/.test(page) && /\{row\.duration_sec\}s video/.test(page) && /\{engineLabel\} engine/.test(page) && /\{fitLine\}/.test(page) && /describeOutcome\(handoffOutcome\(row\.script, duration, engine\)\)/.test(page), '(D4) mostra tópico/manchete, duração, motor e o veredito do cobrador em inglês')
+ok(page.includes('text: row.script') && notice.includes('>{draft.text}</pre>') && notice.includes('white-space:pre-wrap'), '(D4) roteiro completo escapado pelo React')
+ok(!/engineLabel|ENGINE_LABELS|Paid Standard|words|Shorts ·/.test(notice), '(D4) sem jargão de motor ou contagem')
 // `missing` virou notFound() de verdade (404 com o mesmo visual, via
 // not-found.tsx); `expired`/`unavailable` continuam 200 — ver page.tsx.
-const notice = read('app/go/[token]/HandoffNotice.tsx')
 ok(/if \(found\.expired\) return <Expired reason="expired" \/>/.test(page) && /if \(found\.status === 'missing'\) notFound\(\)/.test(page), '(D5) vencido → página honesta (200); inexistente → notFound() (404 de verdade)')
 ok(/if \(found\.status === 'unavailable'\) return <Expired reason="unavailable" \/>/.test(page), '(D5) banco fora → "temporarily unavailable", nunca 404 nem 500')
-ok(/<Link href="\/studio\?utm_source=chatgpt_gpt[^"]*" style=\{BUTTON\}>\s*\n\s*Open the Studio/.test(notice), '(D5) botão para /studio na página de expirado (HandoffNotice, compartilhado com not-found.tsx)')
+ok(notice.includes("'/create/film'") && notice.includes('Open the editor'), '(D5) link vencido ainda abre o editor')
 ok(/if \(!isHandoffToken\(token\)\) notFound\(\)/.test(page), '(D5) token fora do padrão não toca o banco (e é 404)')
-ok(/const pricingHref = `\/api\/gpt\/handoff\/pricing\?token=/.test(page) && /<a href=\{pricingHref\}[\s\S]*?See plans/.test(page), '(D6/K1) "See plans" visível, via rota contadora')
-ok(/overStudioLimit && \(/.test(page) && /row\.script\.length > STUDIO_PROMPT_MAX_CHARS/.test(page), '(D7) aviso quando o roteiro passa do teto do Studio (5.000)')
-ok(!/<style|className=/.test(page) && (page.match(/style=\{\{/g) || []).length >= 8, '(D8) sem CSS novo: só inline style no padrão de app/revive')
+ok(!/pricing|See plans|checkoutPricing|PostFilmCreatorOffer/.test(page + notice), '(D6/K1) sem venda antes de abrir')
+ok(notice.includes('split it into episodes') && !/draft.text.slice/.test(notice), '(D7) o texto longo fica inteiro para revisão')
+ok(notice.includes('STUDIO_PALETTE'), '(D8) usa a paleta do editor')
 
 // ═══ (B) TEXTO REAL — rota PRICING (K1) ═════════════════════════════════════
 console.log('\n(B) app/api/gpt/handoff/pricing/route.ts')
@@ -981,11 +978,9 @@ console.log('\n(L) enquadramento: lib/aspect.ts é a fonte; nenhum formato digit
   const aspectCol = (migration.match(/^\s*aspect text not null.*$/m) || [''])[0]
   ok(aspectCol.length > 0 && ASPECT_LIST.every((a) => aspectCol.includes(`'${a}'`)), `(L5) o comentário da coluna aspect cita os ${ASPECT_LIST.length} formatos reais: "${aspectCol.trim().slice(0, 100)}"`)
   ok(!/check\s*\(\s*aspect/i.test(migration), '(L5) sem CHECK na coluna — formato novo não exige migration; quem valida é a lib')
-  // ── (L6) a página /go mostra o enquadramento SEMPRE, com nome e destino.
-  ok(/import \{[^}]*\baspectSpec\b[^}]*\} from '@\/lib\/gptHandoff'/.test(page) && /const frame = aspectSpec\(row\.aspect\)/.test(page), '(L6) a página usa aspectSpec(row.aspect) — o mesmo normalizador que o destino do clique')
-  const frameLine = page.split('\n').find((l) => /\{frame\.label\}/.test(l)) || ''
-  ok(/<Meta>\{frame\.aspect\} · \{frame\.label\} · \{frame\.where\}<\/Meta>/.test(frameLine), '(L6) a linha do formato mostra ratio · rótulo humano · onde posta (aspectSpec().label e .where)')
-  ok(!/&&|\?/.test(frameLine), '(L6) a linha do formato é INCONDICIONAL — aparece também em 9:16 (quem pousa precisa saber o que vem)')
+  // (L6) A escolha chega ao editor mesmo que não apareça num aviso intermediário.
+  ok(page.includes('aspect: row.aspect') && page.includes('aspect: entry.aspect') && notice.includes('aspect: draft.aspect'), '(L6) link → rascunho → editor')
+  ok(!notice.includes('frame.where'), '(L6) sem legenda de redes sociais')
   ok(ASPECT_LIST.every((a) => new RegExp(`'${a}': \\{[\\s\\S]*?label: '[^']+',\\s*where: '[^']+'`).test(aspectLib)), '(L6) lib/aspect.ts tem label e where para cada formato — o que a página mostra existe')
   ok(/metadata: \{[\s\S]{0,900}?aspect: row\.aspect/.test(page), '(L6) gpt_landing_viewed carrega o aspect — adoção do não-padrão mede-se no pouso, não por data')
 }
