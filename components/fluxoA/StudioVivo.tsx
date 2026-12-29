@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { abreEmOutraAba, continuarHistoria, useHistorias, type Historia } from '@/lib/create/historiasDoStudio2412'
+import { abreEmOutraAba, continuarHistoria, type Historia } from '@/lib/create/historiasDoStudio2412'
 import { capaZero, miniZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import type { Carta } from './Palco'
@@ -34,7 +34,7 @@ export function EtiquetaDoProximo({ serie, numero, limpar }: { serie: string; nu
   </div>
 }
 
-type Midia = Pick<Carta, 'imagem' | 'video' | 'legenda'>
+type Midia = Pick<Carta, 'imagem' | 'video' | 'legenda' | 'aoFalhar'>
 const deitadaDe = (c: CenaZero): Midia => ({ imagem: capaZero(c.nome), video: c.pronto ? videoZero(c.nome) : undefined })
 
 /** Quatro cartas: as frases da pessoa sobre imagens de exemplo. Com a caixa vazia, só a da frente fala. */
@@ -44,14 +44,16 @@ export function cartasDoStudio({ frases, cenas, primeira, deitada, vazio, quem }
 }
 
 /** Os últimos filmes da pessoa. `guarda`: há um texto dela na caixa, então o primeiro toque pergunta antes de trocar. */
-export function HistoriasDaPessoa({ guarda }: { guarda: boolean }) {
+export function HistoriasDaPessoa({ guarda, historias, naCaixa, voltar }: {
+  guarda: boolean; historias: Historia[]; naCaixa?: string; voltar: () => void
+}) {
   const t = useFluxoCopy()
-  const historias = useHistorias()
   const [abrindo, setAbrindo] = useState<string | null>(null)
   const [confirma, setConfirma] = useState<string | null>(null)
   const [semCapa, setSemCapa] = useState<readonly string[]>([])
   if (!historias.length) return null
   async function continuar(h: Historia, ev: React.MouseEvent) {
+    if (h.id === naCaixa) { ev.preventDefault(); voltar(); return }
     if (abreEmOutraAba(ev)) return
     if (abrindo || (guarda && confirma !== h.id)) { ev.preventDefault(); if (!abrindo) setConfirma(h.id); return }
     setAbrindo(h.id)
@@ -61,10 +63,10 @@ export function HistoriasDaPessoa({ guarda }: { guarda: boolean }) {
   }
   return <section className="sv-historias" aria-labelledby="sv-historias">
     <h2 id="sv-historias">{t('Continue your stories')}</h2>
-    <div>{historias.map(h => <a key={h.id} href={h.link} data-sv-historia={h.id} aria-busy={abrindo === h.id || undefined} onClick={ev => void continuar(h, ev)}>
+    <div>{historias.map(h => <a key={h.id} href={h.id === naCaixa ? '#cx-ideia' : h.link} data-sv-historia={h.id} aria-busy={abrindo === h.id || undefined} onClick={ev => void continuar(h, ev)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {h.capa && !semCapa.includes(h.id) && <img src={h.capa} alt="" loading="lazy" decoding="async" onError={() => setSemCapa(s => [...s, h.id])} />}
-      <span><b dir="auto">{h.titulo}</b><em role="status">{t(abrindo === h.id ? 'Opening…' : guarda && confirma === h.id ? 'Replace your text?' : 'Next episode')}</em></span>
+      <span><b dir="auto">{h.titulo}</b><em role="status">{t(h.id === naCaixa ? 'In the box above' : abrindo === h.id ? 'Opening…' : guarda && confirma === h.id ? 'Replace your text?' : 'Next episode')}</em></span>
     </a>)}</div>
   </section>
 }

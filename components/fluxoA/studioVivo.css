@@ -95,3 +95,38 @@ main.fa.fa[data-fa-tela=studio] { --ch:min(64svh,680px); grid-template-columns:m
 }
 /* Celular baixo: o baralho cede a altura para o botão continuar na primeira tela. */
 @media (max-width:860px) and (max-height:720px) { main.fa.fa[data-fa-tela=studio] { --ch:clamp(96px,18svh,130px); } .fa[data-fa-tela=studio] .fa-carta>span { padding-inline:7px; font-size:11px; } }
+
+/* EPISODIO-PRONTO-2912. O campo continua montado com o valor integral. */
+.fa[data-fa-tela=studio][data-episodio-pronto] .fa-caixa { cursor:default; grid-template-columns:minmax(0,1fr); }
+.fa[data-fa-tela=studio][data-episodio-pronto] .fa-texto[hidden] { display:none; }
+.fa[data-fa-tela=studio][data-episodio-pronto] .fa-carta>span { overflow-wrap:anywhere; }
+.fa .sv-resumo { display:grid; gap:6px; text-align:start; overflow-wrap:anywhere; }
+.fa .sv-resumo strong { font-size:22px; font-weight:750; line-height:1.2; letter-spacing:-.02em; }
+.fa .sv-resumo p { color:var(--soft); font-size:18px; line-height:1.4; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+.fa .sv-editar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-block:-8px; }
+.fa .sv-editar button { background:none; padding:0; min-height:44px; min-width:44px; border:0; cursor:pointer; font-size:16px; font-weight:650; color:var(--luz); text-underline-offset:4px; text-decoration:underline; text-decoration-color:var(--fio); }
+.fa .sv-editar button:last-child { margin-inline-start:auto; color:var(--soft); }
+.fa .sv-editar button:hover { text-decoration-color:currentColor; }
+@media (max-width:860px) {
+  main.fa.fa[data-fa-tela=studio][data-episodio-pronto] { --ch:clamp(92px,calc(40svh - 174px),184px); --cw:min(50vw,calc(var(--ch)*1.65)); }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-baralho { gap:4px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-carta>span { font-size:13px; -webkit-line-clamp:2; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-carta[data-texto]::before { background:linear-gradient(transparent 26%,rgba(5,6,7,.92) 98%); }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-coluna { gap:9px; padding-top:9px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .sv-tipos button { height:clamp(44px,calc(10svh - 22px),60px); }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-caixa { gap:8px; }
+  .fa .sv-resumo strong { font-size:21px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .fa .sv-resumo p { font-size:16px; line-height:1.32; }
+  .fa .sv-editar button { font-size:15px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-linha button { padding-inline:10px; min-height:40px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-pe .fa-vai { padding-inline:12px; }
+}
+@media (max-width:860px) and (max-height:740px) {
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-baralho[data-formato='16:9'] { --cw:164px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-coluna { padding-top:7px; gap:6px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-caixa { padding-block:12px 6px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-baralho[data-formato='1:1'] { --cw:98px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-baralho[data-formato='4:5'] { --cw:78px; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-caixa .fa-texto { max-height:5.4em; }
+  .fa[data-fa-tela=studio][data-episodio-pronto] .fa-pergunta { font-size:26px!important; }
+}

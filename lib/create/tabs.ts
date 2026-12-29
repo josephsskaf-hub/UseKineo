@@ -35,7 +35,10 @@ export const CREATE_FILM_CAMPAIGN = 'create_film'
 export const CREATE_ADS_UTM = 'create_ads'
 
 /** Eventos de cliente (sem dado pessoal, sem o texto da ideia). O /api/events aceita todo nome que não é SERVER_ONLY. */
-export const CREATE_EVENTS = { tabViewed: 'create_tab_viewed', exampleClicked: 'create_example_clicked', continueClicked: 'create_continue_clicked' } as const
+export const CREATE_EVENTS = {
+  tabViewed: 'create_tab_viewed', exampleClicked: 'create_example_clicked', continueClicked: 'create_continue_clicked',
+  episodeReadyShown: 'episode_ready_shown', episodeTextOpened: 'episode_text_opened', episodeCardReturned: 'episode_card_returned',
+} as const
 
 export interface CreateExample { id: string; title: string; idea: string | null; video: string; poster: string }
 

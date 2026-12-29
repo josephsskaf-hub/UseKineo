@@ -125,7 +125,11 @@
     "Your last film needed about {n} more words for {n} s.": "A tu última película le faltaban unas {n} palabras para durar {n} s.",
     "No credits were charged.": "No se cobraron créditos.",
     "Use {n} seconds": "Usar {n} segundos",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Este motor no está disponible aquí. Revisa Standard y su coste antes de generar."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Este motor no está disponible aquí. Revisa Standard y su coste antes de generar.",
+    "Episode {n} is ready": "El episodio {n} está listo",
+    "Read or change the text": "Leer o cambiar el texto",
+    "In the box above": "En el recuadro de arriba",
+    "From your previous film.": "De tu video anterior."
   },
   "de": {
     "Idea": "Idee",
@@ -253,7 +257,11 @@
     "Your last film needed about {n} more words for {n} s.": "Deinem letzten Film fehlten etwa {n} Wörter für {n} s.",
     "No credits were charged.": "Es wurden keine Credits abgezogen.",
     "Use {n} seconds": "{n} Sekunden verwenden",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Diese Engine ist hier nicht verfügbar. Prüfe vor dem Erstellen Standard und die Kosten in Credits."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Diese Engine ist hier nicht verfügbar. Prüfe vor dem Erstellen Standard und die Kosten in Credits.",
+    "Episode {n} is ready": "Folge {n} ist bereit",
+    "Read or change the text": "Text lesen oder ändern",
+    "In the box above": "Im Feld oben",
+    "From your previous film.": "Aus deinem vorherigen Film."
   },
   "fr": {
     "Idea": "Idée",
@@ -381,7 +389,11 @@
     "Your last film needed about {n} more words for {n} s.": "Il manquait environ {n} mots à ton dernier film pour durer {n} s.",
     "No credits were charged.": "Aucun crédit n’a été débité.",
     "Use {n} seconds": "Utiliser {n} secondes",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Ce moteur est indisponible ici. Vérifie Standard et son coût en crédits avant de lancer la création."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Ce moteur est indisponible ici. Vérifie Standard et son coût en crédits avant de lancer la création.",
+    "Episode {n} is ready": "L’épisode {n} est prêt",
+    "Read or change the text": "Lire ou modifier le texte",
+    "In the box above": "Dans le cadre ci-dessus",
+    "From your previous film.": "De votre film précédent."
   },
   "it": {
     "Idea": "Idea",
@@ -509,7 +521,11 @@
     "Your last film needed about {n} more words for {n} s.": "Al tuo ultimo film mancavano circa {n} parole per durare {n} s.",
     "No credits were charged.": "Non sono stati addebitati crediti.",
     "Use {n} seconds": "Usa {n} secondi",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Questo motore non è disponibile qui. Controlla Standard e il costo in crediti prima di generare."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Questo motore non è disponibile qui. Controlla Standard e il costo in crediti prima di generare.",
+    "Episode {n} is ready": "L’episodio {n} è pronto",
+    "Read or change the text": "Leggi o modifica il testo",
+    "In the box above": "Nel riquadro in alto",
+    "From your previous film.": "Dal tuo film precedente."
   },
   "ru": {
     "Idea": "Идея",
@@ -637,7 +653,11 @@
     "Your last film needed about {n} more words for {n} s.": "В прошлом фильме не хватило около {n} слов для {n} с.",
     "No credits were charged.": "Кредиты не списаны.",
     "Use {n} seconds": "Выбрать {n} с",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Эта модель недоступна. Перед созданием проверьте Standard и стоимость в кредитах."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Эта модель недоступна. Перед созданием проверьте Standard и стоимость в кредитах.",
+    "Episode {n} is ready": "Эпизод {n} готов",
+    "Read or change the text": "Прочитать или изменить текст",
+    "In the box above": "В поле выше",
+    "From your previous film.": "Из вашего предыдущего фильма."
   },
   "he": {
     "Idea": "רעיון",
@@ -765,7 +785,11 @@
     "Your last film needed about {n} more words for {n} s.": "בסרט האחרון חסרו כ־{n} מילים כדי להגיע ל־{n} שניות.",
     "No credits were charged.": "לא חויבו קרדיטים.",
     "Use {n} seconds": "בחירת {n} שניות",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "המנוע לא זמין כאן. לפני היצירה יש לבדוק את Standard ואת עלותו בקרדיטים."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "המנוע לא זמין כאן. לפני היצירה יש לבדוק את Standard ואת עלותו בקרדיטים.",
+    "Episode {n} is ready": "פרק {n} מוכן",
+    "Read or change the text": "לקרוא או לערוך את הטקסט",
+    "In the box above": "בתיבה למעלה",
+    "From your previous film.": "מהסרט הקודם שלכם."
   },
   "nl": {
     "Idea": "Idee",
@@ -893,7 +917,11 @@
     "Your last film needed about {n} more words for {n} s.": "Je vorige film had ongeveer {n} woorden meer nodig voor {n} s.",
     "No credits were charged.": "Er zijn geen credits afgeschreven.",
     "Use {n} seconds": "Gebruik {n} seconden",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Deze engine is niet beschikbaar. Controleer Standard en de kosten in credits voordat je begint."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Deze engine is niet beschikbaar. Controleer Standard en de kosten in credits voordat je begint.",
+    "Episode {n} is ready": "Aflevering {n} is klaar",
+    "Read or change the text": "Tekst lezen of wijzigen",
+    "In the box above": "In het vak hierboven",
+    "From your previous film.": "Uit je vorige film."
   },
   "pl": {
     "Idea": "Pomysł",
@@ -1021,6 +1049,10 @@
     "Your last film needed about {n} more words for {n} s.": "W poprzednim filmie zabrakło około {n} słów do {n} s.",
     "No credits were charged.": "Nie pobrano kredytów.",
     "Use {n} seconds": "Ustaw {n} s",
-    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Ten silnik jest niedostępny. Przed utworzeniem sprawdź Standard i koszt w kredytach."
+    "This engine is unavailable here. Review Standard and its credit cost before generating.": "Ten silnik jest niedostępny. Przed utworzeniem sprawdź Standard i koszt w kredytach.",
+    "Episode {n} is ready": "Odcinek {n} jest gotowy",
+    "Read or change the text": "Przeczytaj lub zmień tekst",
+    "In the box above": "W polu powyżej",
+    "From your previous film.": "Z Twojego poprzedniego filmu."
   }
 }
