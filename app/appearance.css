@@ -190,8 +190,37 @@ html .pricing-blue .plan-credit-summary{font-size:15px;color:var(--text);margin-
 html .pricing-blue [data-kineo=credit-minutes]{background:var(--card2)!important;border:1px solid var(--border);padding:14px!important}
 .kineo-render-notice{max-width:calc(100vw - 24px);font-family:inherit}
 .kineo-render-notice button:focus-visible,.kineo-payment-notice button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.kineo-render-notice button{border-radius:10px!important}
-.kineo-render-notice button[aria-label*="Dismiss"]{width:36px!important;height:36px!important}
+.kineo-render-notice:not(.render-film) button{border-radius:10px!important}
+/* The film notice precedes the page content. On phones it has its own row. */
+.kineo-render-notice.render-film {
+  position:fixed; inset-inline-end:24px; bottom:24px; z-index:40; display:flex; align-items:center;
+  width:fit-content; padding:10px 12px; border:1px solid #ffffff29; border-radius:24px;
+  background:linear-gradient(110deg,#f2b98a12,transparent 75%),#08080a; color:#f6f4f2;
+  box-shadow:0 16px 48px #0007; font:500 15px/1.35 Manrope,system-ui,sans-serif;
+}
+.render-film.render-card { width:min(366px,calc(100vw - 24px)); padding:14px; flex-direction:column; align-items:stretch; gap:14px; }
+.render-film button,.render-film .render-primary {
+  display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 14px; border:0; border-radius:999px;
+  font:inherit; font-weight:700; letter-spacing:-.015em; cursor:pointer; background:#ffffff18; color:inherit;
+}
+.render-film .render-heading { font-size:16px; font-weight:700; letter-spacing:-.025em; }
+.render-film .render-detail { margin-top:2px; font-size:14px; color:#c4c1be; }
+.render-film .render-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.render-film .render-primary { background:#f2b98a; color:#100d0a; white-space:nowrap; }
+.render-film .render-open { flex:1; gap:10px; padding:0; background:none; text-align:start; }
+.render-film .render-open .render-primary { margin-inline-start:auto; }
+.render-film .render-close { flex:none; width:44px; padding:0; margin-inline-end:-6px; background:none; color:#c4c1be; font-size:23px; font-weight:400; }
+.render-film button:hover { filter:brightness(1.12); }
+.render-film :is(.render-option,.render-close):hover { background:#ffffff24; }
+.kineo-render-notice.render-film button:focus-visible { outline:2px solid #f2b98a; outline-offset:3px; }
+@keyframes render-spin { to { transform:rotate(360deg); } }
+.render-film .render-spinner { flex:none; width:22px; height:22px; border:2px solid #f2b98a40; border-top-color:#f2b98a; border-radius:50%; }
+@media(prefers-reduced-motion:no-preference) { .render-film .render-spinner { animation:render-spin 1s linear infinite; } }
+@media(max-width:767px) {
+  .kineo-render-notice.render-film { position:relative; inset:auto; z-index:1; width:min(366px,calc(100% - 24px)); margin:8px auto 12px; box-shadow:none; }
+  main:has(> .render-film) .klib0912.la.la { --alto:clamp(240px,34svh,380px); }
+  main:has(> .render-film) .la .la-ambiente { mask-image:linear-gradient(transparent,#000 120px,#000 62%,transparent); }
+}
 .kineo-payment-notice{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important;z-index:45!important}
 @media(min-width:768px){.kineo-payment-notice{bottom:24px!important}}
 @media(max-width:700px){.business-reference-grid{gap:12px}.business-references img{height:180px}.business-references figcaption{padding:10px 12px}.home-business-showcase{padding-top:12px}.image-engine-visual{height:76px}}

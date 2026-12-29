@@ -227,6 +227,7 @@ export default async function DashboardLayout({
       <Suspense fallback={null}>
         <ChatGptWelcomeBanner />
       </Suspense>
+      {user && <ActiveRenderPill />}
       <PortaDaConta actor={user && portaDoFilmeAtiva(contaDaCasaExata(user.email)) ? user.id : null}>{children}</PortaDaConta>
       <WorkspaceSecondaryNotice>
         {user && <ReferralPromoBanner />}
@@ -234,7 +235,6 @@ export default async function DashboardLayout({
       <EnablePushBanner />
       {user && <ReferralAutoTrigger />}
       {user && <AffiliateAutoTrigger />}
-      {user && <ActiveRenderPill />}
       {user && <PaymentConfirmedToast />}
       {/* `userKey` vem daqui, do SERVIDOR, e nao de /api/credits: a chave de
           dispensa precisa ser conhecida ANTES do fetch, senao quem ja dispensou

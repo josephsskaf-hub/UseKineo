@@ -12,10 +12,10 @@ const { detalhesDasTelas } = createOfflineLoader()('lib/admin/painel/telasAntiga
 const contagens = Object.fromEntries(Object.entries(detalhesDasTelas).map(([k, [, , n]]) => [k, n]))
 assert.deepEqual([...telasAntigas].sort(), Object.keys(contagens).sort())
 assert(telasAntigas.every(c => typeof c === 'string' && ehTelaAntiga(c)))
-for (const codigo of ['avaliar', 'publicar', 'form', 'saldo', 'cota', 'pacote', 'postar', 'constructor', '__proto__']) assert.equal(ehTelaAntiga(codigo), false)
+for (const codigo of ['aviso', 'pagina', 'geral', 'avaliar', 'publicar', 'form', 'saldo', 'cota', 'pacote', 'postar', 'constructor', '__proto__']) assert.equal(ehTelaAntiga(codigo), false)
 const semHasOwn = Object.assign(Object.create(Object), { hasOwn: undefined })
 const antigo = createOfflineLoader({ globals: { Object: semHasOwn } })('lib/telasAntigas2912.ts')
-assert.equal(antigo.ehTelaAntiga('aviso'), true)
+assert.equal(antigo.ehTelaAntiga('abrir'), true)
 assert.equal(antigo.ehTelaAntiga('constructor'), false)
 
 function conferirNavegador(acrescimo = '') {
@@ -93,13 +93,16 @@ assert.equal(tela(marcado), 1)
 assert.throws(() => tela('<div />'), /Código sem marca/)
 assert.throws(() => tela(marcado.replace('"form"', '"fora"')), /Marca sem código/)
 assert.throws(() => tela('<>' + marcado + marcado + '</>'), /Quantidade de marcas/)
-const pill = 'components/ActiveRenderPill.tsx'
-const avisos = s => inventario([[pill, s]], { aviso: contagens.aviso })
-const cartao = ler(pill)
-assert.equal(avisos(cartao), 1)
-assert.match(cartao, /if \(probe\.state === 'completed' && \(nextSeed \|\| \(filaVisivel && fila\)\)\) \{\s*return \(\s*<div data-legacy-block="aviso"/)
-assert.throws(() => avisos(cartao.replace(' data-legacy-block="aviso"', '')), /Quantidade de marcas incorreta: aviso/)
-assert.throws(() => avisos(cartao.replace(' data-legacy-block={isRendering ? undefined : "aviso"}', '')), /Quantidade de marcas incorreta: aviso/)
+const retirados = ['aviso', 'pagina', 'geral']
+for (const codigo of retirados) {
+  for (const valor of ['"' + codigo + '"', '{isRendering ? undefined : "' + codigo + '"}']) {
+    const source = '<div data-legacy-block=' + valor + ' />'
+    assert.throws(() => inventario([['components/ActiveRenderPill.tsx', source]]), /Marca sem código na lista/)
+  }
+}
+for (const f of ['components/ActiveRenderPill.tsx', 'app/error.tsx', 'app/global-error.tsx', 'components/PageRecovery2912.tsx']) {
+  assert.doesNotMatch(ler(f), /data-legacy-block|#2997ff|Cut!/)
+}
 for (const copia of ['Choose a category', 'No card needed', 'watermarked Fast videos', 'Up to 3 / 24h', 'Welcome to Kineo']) {
   const fora = '<>' + marcado + '<div>{' + JSON.stringify(copia) + '}</div></>'
   for (const f of ['app/(dashboard)/page.tsx', 'app/checkout/page.tsx', 'app/go/page.tsx', 'components/Editor.tsx', 'app/(dashboard)/ads/v2/AdsV2Escolha.tsx'])
@@ -181,6 +184,8 @@ function mundo() {
   const parar = m.montar()
   assert.equal(m.timers.size, 0)
   assert.equal(m.observados.size, 0)
+  inserir(...retirados.map(c => new Element(c)))
+  assert.equal(m.observados.size, 0)
   const mais = new Element(), no = new Element('falha', mais)
   mais.filhos.push(no); inserir(mais); no.fechado = true; entrar(no); passar(1500)
   no.fechado = false; passar(800); entrar(no, false); passar(1500); entrar(no)
@@ -232,7 +237,7 @@ function mundo() {
   assert.doesNotThrow(m.montar)
 }
 {
-  const m = mundo(), n = new m.Element('aviso')
+  const m = mundo(), n = new m.Element('abrir')
   n.rect.height = n.rect.bottom = 0
   m.montar(); m.inserir(n); m.entrar(n); m.passar(1400)
   assert.equal(m.disparos.length, 0)
@@ -264,7 +269,7 @@ const mocks = { stripe: { __esModule: true, default: class {} }, '@/lib/stripe':
   })('app/api/events/route.ts')
   const enviar = codigo => POST({ nextUrl: { hostname: 'example.invalid' }, headers: new Headers({ 'x-vercel-ip-country': 'US', 'user-agent': 'Mozilla/5.0 Chrome/130.0' }),
     json: async () => ({ name: 'legacy_block_seen', path: '/go/123?a=1', user_id: 'u9', metadata: { codigo, novo: true, aparelho: 'app', country: 'XX', extra: 1 } }) })
-  assert.equal((await enviar('fora')).stored, false)
+  for (const codigo of ['fora', ...retirados]) assert.equal((await enviar(codigo)).stored, false)
   assert.equal((await enviar('hist')).stored, true)
   assert.equal(salvos.length, 1)
   const [r] = salvos
@@ -351,13 +356,13 @@ function banco() {
   assert.doesNotMatch(exibir(soVisitas), /Nenhum cliente/)
   const [t] = soVisitas.telas
   assert.deepEqual([t.pessoas, t.semLogin, t.pagam, t.pais, t.ultima], [0, 2, 0, 0, Date.parse(iso(4))])
-  visita('s1', 'aviso', 3)
+  visita('s1', 'abrir', 3)
   visita('s1', null, 2, '0') // Entrou sem o alarme precisar tocar outra vez.
-  visita('s1', 'aviso', 1, '0')
+  visita('s1', 'abrir', 1, '0')
   visita('s5', 'falha', 3); visita('s5', null, 2, '4') // Conta interna.
   const completo = await lerPainel()
   assert.deepEqual(completo.telas.map(t => [t.codigo, t.pessoas, t.semLogin, t.pagam, t.pais]),
-    [['aviso', 1, 0, 1, 1], ['falha', 1, 1, 1, 1]])
+    [['abrir', 1, 0, 1, 1], ['falha', 1, 1, 1, 1]])
   assert.deepEqual(completo.telas[0].aparelhos, ['1 no app'])
   assert.doesNotMatch(JSON.stringify(completo), /email|@|user_id|session_id|s1/)
   for (const falha of ['visitas', 'sessoes']) {
@@ -365,7 +370,7 @@ function banco() {
     const parcial = await lerPainel()
     assert.equal(parcial.visitasDisponiveis, false)
     assert.match(exibir(parcial), /1 pessoa.*— sem login.*Visitas sem login indisponíveis/)
-    assert.deepEqual(parcial.telas.map(t => [t.codigo, t.pessoas, t.pagam, t.semLogin]), [['aviso', 1, 1, null]])
+    assert.deepEqual(parcial.telas.map(t => [t.codigo, t.pessoas, t.pagam, t.semLogin]), [['abrir', 1, 1, null]])
   }
   db.tabelas.falha = 'visitas'
   db.tabelas.events = []
@@ -377,4 +382,3 @@ function banco() {
 assert.match(ler('components/admin/painel/Painel.tsx'), /useBloco\('antigas'\)/)
 assert.match(ler('components/VisitPageSignal.tsx'), /useEffect\(observarTelasAntigas, \[pathname\]\)/)
 console.log('Painel real, pessoas, janela, ordenação e exclusões OK')
-

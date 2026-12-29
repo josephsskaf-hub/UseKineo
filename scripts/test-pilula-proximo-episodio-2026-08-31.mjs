@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 
 const pill = readFileSync(new URL('../components/ActiveRenderPill.tsx', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../app/appearance.css', import.meta.url), 'utf8')
 const series = readFileSync(new URL('../lib/seriesContinuation.ts', import.meta.url), 'utf8')
 const active = readFileSync(new URL('../app/api/compose/active/route.ts', import.meta.url), 'utf8')
 
@@ -51,8 +52,8 @@ check('cartao so aparece com video pronto',
 check('estado rendering nao ganhou botao de episodio', !/isRendering[\s\S]{0,200}Next episode/.test(pill))
 check('botao Watch preservado no cartao novo', /onClick=\{handleAction\}[\s\S]{0,600}Watch/.test(pill))
 check('dismiss preservado no cartao novo', /aria-label="Dismiss video ready notification"/.test(pill))
-check('alvo de toque >= 40px nos dois botoes', (pill.match(/minHeight: 40/g) || []).length >= 2)
-check('cartao cabe no telefone', /width: 'min\(300px, calc\(100vw - 24px\)\)'/.test(pill))
+check('alvo de toque >= 44px nos botões', /\.render-film button,[^{]+\{[^}]+min-height:44px/.test(css))
+check('cartao cabe no telefone', /\.kineo-render-notice\.render-film \{ position:relative;[^}]+width:min\(366px,calc\(100% - 24px\)\)/.test(css))
 check('pilula original continua existindo para os outros estados', /Rendering… \$\{formatElapsedShort/.test(pill))
 // Os checks abaixo olham o CODIGO, nao os comentarios: este arquivo e todo
 // comentado em portugues por decisao de casa, e um comentario citando
@@ -64,7 +65,7 @@ const pillCode = pill
   .join('\n')
 check('nada de preco, plano, credito ou checkout neste componente', !/(price|pricing|plan|credit|checkout|upgrade)/i.test(pillCode))
 check('continua sem poller proprio (nao chama compose/status)', !/compose\/status/.test(pillCode))
-check('texto do cartao esta em ingles', ['Your video is ready', 'Watch', 'Next episode'].every((t) => pillCode.includes(t)))
+check('texto do cartao esta em ingles', ['Your film is ready', 'Watch', 'Next episode'].every((t) => pillCode.includes(t)))
 check('nenhum texto em portugues visivel ao cliente', !/(Seu v[ií]deo|Pr[oó]ximo epis[oó]dio|Assistir)/.test(pillCode))
 
 console.log(`\n${ok} verificacoes ok, ${fails.length} falhas`)
