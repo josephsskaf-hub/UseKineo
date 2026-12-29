@@ -291,7 +291,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     {!c.visitor && <div className="fa-suave">{c.temFilmeGratis && <p data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{aviso.option}</div>}
     <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{confianca.map(f => <li key={f}>{t(f)}</li>)}</ul>
   </>
-  const rotulo = t(gratis ? 'First film free' : c.checkingAccount ? 'Checking credits…' : 'Generate video')
+  const rotulo = t(gratis ? (c.avisoDeVolta ? 'Generate' : 'First film free')
+    : c.avisoDeVolta ? 'Generate' : c.checkingAccount ? 'Checking credits…' : 'Generate video')
   const protegerTexto = temTexto && !c.proximo?.intacto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)
   const ideiasProntas = IDEIAS_DE_FILME.map((i, n) => ({ id: i.id, texto: t(i.frase), filme: i.id, dados: { 'data-cx-ideia': i.id }, usar: () => usarIdeia(i.id, i.frase, n + 1) }))
 
@@ -316,6 +317,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         {!c.visitor && <FilmeEmAndamento />}
         {c.proximo && <EtiquetaDoProximo {...c.proximo} />}
         {episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
+        {c.avisoDeVolta && <p className="fa-aviso" role="alert">{t(c.avisoDeVolta)}</p>}
         <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
           <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
           <Vai data-testid="studio-simple-generate" onClick={gerarOuDizer} disabled={advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>
