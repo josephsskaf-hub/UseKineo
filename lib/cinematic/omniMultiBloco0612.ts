@@ -152,6 +152,8 @@ export interface ReferenciaOmni0612 {
   tipo?: 'humano' | 'animal' | 'criatura'
   descricao?: string
   identityOnly?: boolean
+  /** FOTO-SO-DE-QUEM-APARECE-2912 — a foto é de alguém do elenco da história, e não do personagem fixo do desenho: a leitura de quem aparece vale para ela */
+  doElenco2912?: boolean
 }
 
 // A name alone cannot select a catalog guest. Mia may be a squirrel in this story.
@@ -346,7 +348,7 @@ const temAlguemDoElenco2812 = (texto: string, refs: readonly ReferenciaOmni0612[
   /<IMAGE_REF_\d|reference image|Identity:|main character|only person in this shot|protagonist/i.test(texto) || pronomeDePresenca2812(texto) || refs.some((r) => nomeNoTexto2812(texto, r) && !soAssunto2812(texto, r))
 const SEM_ELENCO_2812_RE = /No people, no human figures and no faces anywhere in this shot|One rider (?:in riding gear|is on it)|One person paddles it/i
 const vetoDaFoto2812 = (r: ReferenciaOmni0612, vetos?: readonly string[]) =>
-  !r.identityOnly && (!r.tipo || r.tipo === 'humano') && !!vetos?.includes(nomePrincipalDaRef0612(r)?.completo ?? '')
+  (r.doElenco2912 || (!r.identityOnly && (!r.tipo || r.tipo === 'humano'))) && !!vetos?.includes(nomePrincipalDaRef0612(r)?.completo ?? '')
 /** QUEM-NO-PLANO-CURTO-2912 — o que a leitura decidiu do plano: o da parte (`ordem` = a posição dela na cena), quando a cena virou mais de um; na cena mostrada inteira, só quem está fora de todas as partes. */
 const leituraDoPlano2912 = (cena: CenaParaBlocoOmni0612 | undefined, ordem: number | null): { semFoto2812?: readonly string[]; gente2912?: boolean } => {
   const partes = cena?.partes
@@ -936,7 +938,7 @@ export function montarBlocosOmni0612(args: {
   })
 
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
-    .map(r => cartoon ? { ...r, tipo: r.tipo ?? 'criatura' as const, identityOnly: true } : r)
+    .map(r => cartoon ? { ...r, tipo: r.tipo ?? 'criatura' as const, identityOnly: true, ...(r.tipo ? {} : { doElenco2912: true }) } : r)
   const orientacao = aspect === '16:9' ? 'widescreen 16:9' : 'vertical 9:16'
   const estilo = limpaEspaco(args.estiloVisual)
   const casa0812 = args.casaExata === true
