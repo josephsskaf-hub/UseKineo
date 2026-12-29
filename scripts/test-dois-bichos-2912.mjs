@@ -10,7 +10,7 @@ const CASA = createOfflineLoader()('lib/internalAccounts.ts').INTERNAL_EXACT_EMA
 const fonte = p => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
 const nome = s => 'the ' + s
 const cesta = ['fr', 'cat dog', 'Un chaton offre son dernier pain à un chien devant une porte verte.', 'A kitten offers its last loaf to a hungry dog beside a green door.']
-async function filme([language, dupla, fala, plano], { email = CASA, corpo = {}, f = {}, perfil = {}, respostas, terceira = 'ok', inversa = false, demais } = {}) {
+async function filme([language, dupla, fala, plano], { email = CASA, corpo = {}, f = {}, perfil = {}, respostas, inversa = false, demais } = {}) {
   const seres = dupla.split(' '), elenco = seres.map(s => ({ name: nome(s), role: nome(s), kind: s === 'robot' ? 'creature' : s === 'man' ? 'human' : 'animal', species: s === 'man' ? null : s, age_text: null }))
   const depois = seres[1] ?? seres[0]
   const partes = [[plano, fala], ...(demais ?? [['The sun rises over an empty street.', finais[language][0]], ['The ' + depois + ' drives a car full of food around the corner.', finais[language][1]]])]
@@ -19,32 +19,29 @@ async function filme([language, dupla, fala, plano], { email = CASA, corpo = {},
   const imagens = [], pedidos = [], J = x => new Response(JSON.stringify(x), { status: 200 })
   const porId = new Map()
   const redeAntes = async (url, init) => {
-    const x = url.split('?')[0].match(/^https:\/\/queue\.fal\.run\/(fal-ai\/flux\/dev|bytedance\/seedream\/v5\/pro\/text-to-image|fal-ai\/nano-banana-pro\/edit)(?:\/requests\/([^/]+)(\/status)?)?$/)
+    const x = url.split('?')[0].match(/^https:\/\/queue\.fal\.run\/(fal-ai\/flux\/dev|fal-ai\/nano-banana-pro\/edit)(?:\/requests\/([^/]+)(\/status)?)?$/)
     if (!x) return null
     if (!x[2]) {
       const { prompt, seed, image_urls } = init.corpo
-      const edit = !!image_urls, pro = x[1].includes('seedream'), abertura = prompt.includes('Opening shot:') || prompt.includes(plano)
-      const id = pro ? 'terceira' : edit ? 'edit' + imagens.length : abertura ? (imagens.some(i => i.id === 'segunda') ? 'primeira' : 'segunda') : 'foto' + imagens.length
+      const edit = !!image_urls, abertura = prompt.includes('Opening shot:') || prompt.includes(plano)
+      const id = edit ? 'edit' + imagens.length : abertura ? (imagens.some(i => i.id === 'segunda') ? 'primeira' : 'segunda') : 'foto' + imagens.length
       const info = { id, modelo: x[1], prompt, seed, image_urls, abertura }
       imagens.push(info); porId.set(id, info)
       return J({ request_id: id })
     }
     const info = porId.get(x[2])
-    if (info.id === 'terceira' && terceira === 'lenta') return new Promise(() => { })
     if (x[3]) return J({ status: 'COMPLETED' })
-    return J({ images: [{ url: 'https://fal.media/' + info.id + '.png' }], has_nsfw_concepts: [info.id === 'terceira' && terceira === 'bloqueada'] })
+    return J({ images: [{ url: 'https://fal.media/' + info.id + '.png' }], has_nsfw_concepts: [false] })
   }
   const r = await pedirFilme({
     email, perfil, redeAntes, idea: fala, script, source: (p, t) => f[p] ?? t, folha: { medium: '3d_animation', characters: 1, traits: [] }, corpo: { language, duration: 15, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined, script_mode: 'verbatim', look: 'animated3d', look_source: 'create_film', juiz_do_pedido_2712: false, ...corpo },
     iaAntes: (t, c) => {
-      if (t.includes('Count visible characters in each picture')) {
+      if (t.includes('Count visible characters in each picture')) throw Error('juiz de espécies inesperado')
+      if (t.includes('Two pictures of this same shot were made')) {
         const imgs = c.messages.at(-1).content.filter(x => x.image_url).map(x => x.image_url.url.split('/').pop().split('.')[0])
         pedidos.push({ imgs, t })
         if (respostas === 'falha') return '{}'
-        const certas = seres, erradas = [seres[0], seres[0]]
-        const porFoto = respostas ?? (inversa ? { primeira: certas, segunda: erradas } : { primeira: erradas, segunda: certas })
-        const [one, two] = imgs.map(x => porFoto[x])
-        return JSON.stringify({ one, two, better: imgs[0] === (inversa ? 'segunda' : 'primeira') ? '1' : '2' })
+        return JSON.stringify({ better: respostas === 'empate' ? 'same' : imgs[0] === (inversa ? 'primeira' : 'segunda') ? '1' : '2' })
       }
       if (t.includes('inspect ONE picture')) return '{"verdict":"PASS","issues":[],"score":90}'
       if (/return its CAST/.test(t)) return JSON.stringify({ protagonist: elenco[0], supporting: elenco.slice(1), places_and_orgs: [] })
@@ -59,11 +56,11 @@ async function filme([language, dupla, fala, plano], { email = CASA, corpo = {},
   const evento = r.evento('duas_fotos_2812')[0], motor = r.pedidos.find(x => x.url.includes('google/gemini-omni'))?.corpo
   assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300))
   assert.equal(r.body.prompt, script)
+  assert.ok(!r.pedidos.some(p => p.url.includes('seedream')), 'não pedir terceira foto')
   // Não manter vivo o contexto inteiro da rota entre casos.
   return JSON.parse(JSON.stringify({ imagens, pedidos, evento, motor, banco: r.json.banco_prova, critico: r.evento('cinematic_still_critic'), body: r.body }))
 }
 const off = { [LIB]: fonte(LIB).replace("DOIS_BICHOS_2912: Modo = 'casa'", "DOIS_BICHOS_2912: Modo = 'off'") }
-const ambos = { primeira: ['cat', 'cat'], segunda: ['dog'], terceira: ['cat', 'dog'] }
 const resto = [
   [['The spool rolls under a locked gate.', 'La bobine passe sous une grille fermée.'], ['A dog pulls the thread to ring a bell.', 'Le chien tire sur le fil et la cloche réveille tout le marché.']],
   [['A path of luminous pebbles grows through tiny trees.', 'Uma trilha de pedrinhas luminosas surge entre as árvores.'], ['A rabbit steps into the miniature forest.', 'O coelho dá um passo e desaparece na floresta da mala.']],
@@ -102,17 +99,26 @@ const grava = (arq, x) => { if (process.env.GRAVAR_Z) { fs.mkdirSync(raiz, { rec
 const antes = process.env.BASE_Z ? { [ROTA]: execFileSync('git', ['show', '1e80432c6:' + ROTA], { encoding: 'utf8', maxBuffer: 4e6 }) } : off
 const prova = [], imagens = r => r.imagens.map(({ seed, ...x }) => x)
 function confere(r, especies, esperada = 'segunda') {
-  const ab = r.imagens.filter(i => i.abertura)
-  assert.equal(ab.length, 2, JSON.stringify(ab.map(i => [i.id, i.prompt.slice(0, 180)])))
+  const ab = r.imagens.filter(i => i.abertura && !i.image_urls)
+  assert.equal(ab.length, r.evento ? 2 : 1, JSON.stringify(ab.map(i => [i.id, i.prompt.slice(0, 180)])))
+  assert.ok(ab[0].prompt.includes('left — one ' + especies[0]) && ab[0].prompt.includes('right — one ' + especies[1]))
+  assert.ok(ab[0].prompt.includes('Keep background colors off'))
+  if (r.banco) assert.ok(r.evento, 'ensaio simples exige as duas fotos')
+  if (!r.evento) {
+    assert.equal(r.pedidos.length, 0)
+    return
+  }
   assert.equal(ab[0].prompt, ab[1].prompt)
   assert.equal(ab.find(x => x.id === 'segunda').seed, (ab.find(x => x.id === 'primeira').seed + 7919 * 701) % 2147483647)
   assert.notEqual(ab[0].seed, ab[1].seed)
-  assert.ok(ab[0].prompt.includes('left — one ' + especies[0]) && ab[0].prompt.includes('right — one ' + especies[1]))
-  assert.ok(ab[0].prompt.includes('Keep background colors off'))
-  assert.equal(r.pedidos.length, 2)
-  assert.deepEqual([...r.pedidos[0].imgs], [...r.pedidos[1].imgs].reverse())
+  assert.equal(r.evento.versao, 'duas_fotos_2812_v1')
+  assert.equal(r.pedidos.length, 4)
+  assert.equal(r.pedidos.filter(p => p.imgs[0] === 'segunda').length, 2)
+  assert.ok(r.pedidos.every(p => p.imgs.slice().sort().join() === 'primeira,segunda'))
   assert.equal(r.evento?.escolhida, esperada === 'segunda' ? 2 : 1)
-  if (!r.banco) {
+  if (r.banco) {
+    assert.equal(r.banco.detalhe[0].url, 'https://fal.media/' + esperada + '.png')
+  } else {
     assert.equal(r.motor?.image_url, 'https://fal.media/' + esperada + '.png')
     assert.ok(r.critico.some(e => e.url_final === r.motor.image_url))
   }
@@ -131,13 +137,17 @@ async function matriz() {
     if (Math.floor(n / 2) !== Number(process.env.LOTE_Z)) continue
     const caso = [language, dupla, falas[i], plano], corpo = i === 0 ? {} : ensaio
     const a = await filme(caso, { corpo, f: antes }), b = await filme(caso, { corpo })
+    assert.deepEqual(b.pedidos, a.pedidos)
+    assert.equal(b.evento?.escolhida, a.evento?.escolhida)
+    assert.equal(b.evento?.como, a.evento?.como)
+    assert.equal(b.imagens.filter(x => !x.image_urls && x.abertura).length, a.imagens.filter(x => !x.image_urls && x.abertura).length)
     if (n < 3) {
       confere(b, dupla.split(' '))
       assert.ok(b.imagens.find(i => i.abertura).prompt.includes(plano.slice(0, -1)))
       if (i === 0) assert.equal(a.imagens.filter(i => i.abertura && i.modelo.includes('flux')).length, 1)
     } else {
       assert.deepEqual(imagens(b), imagens(a))
-      assert.equal(b.pedidos.length, 0)
+      assert.equal(b.evento?.versao, a.evento?.versao)
       assert.equal(b.motor?.image_url, a.motor?.image_url)
     }
     prova.push({ caso, antes: a.imagens, depois: b.imagens, escolha: b.evento, aberturaAntes: a.motor?.image_url, abertura: b.motor?.image_url })
@@ -165,7 +175,6 @@ const le = (visual, mais = {}, modo) => Z.abertura2912({ casa: true, comoCliente
 const par = 'A cat looks at a dog.'
 function regras() {
   assert.equal(Z.DOIS_BICHOS_2912, 'casa')
-  assert.equal(Z.PRAZO_2912, 6000)
   assert.ok(CASA)
   assert.equal(le(par, { casa: false, pedido: true }), null)
   assert.equal(le(par, { comoCliente: true }), null)
@@ -178,7 +187,7 @@ function regras() {
   for (const p of ['A dog and a puppy.', 'A cat eats dog food.', 'A man and a dog.', 'A bird lands.', 'A dog and a cat watch a woman.', 'A cat sits without a dog.']) assert.equal(le(p), null, p)
   assert.equal(le('A cat waits.', { elenco: [{ nome: 'dog', nucleo: 'dog' }] }), null)
   assert.equal(le('Two cats pull a dog.').especies.join(','), 'cat,cat,dog')
-  assert.equal(le('A dog, a cat and a rabbit.').especies.join(','), 'dog,cat,rabbit')
+  assert.equal(le('A dog, a cat and a rabbit.'), null)
   const C = load('lib/cinematic/criticoStill.ts')
   const visto = C.lerObservacaoDoCritico(JSON.stringify({ medium: '3d_animation', seen: 'two cats', figures: [{ kind: 'cat' }, { kind: 'cat' }], subject_kind_ok: true }), { estilo: 'desenho' })
   assert.deepEqual([visto.veredito, visto.nota], ['PASS', 90])
@@ -190,9 +199,6 @@ function regras() {
   const natural = Z.pintar2912(le(par), 'A green door. A blue cat and a dog. ' + descricao)
   assert.ok(natural.includes('green door') && natural.includes('blue cat') && !natural.includes('bright green dog'))
   assert.equal(Z.semRepetir2912(le(par), 'Main subject clearly visible in frame: a cat offering bread to a dog. A dog drives.'), 'A dog drives.')
-  assert.equal(Z.erros2912(['cat', 'dog'], ['dog', 'cat']), 0)
-  assert.ok(Z.erros2912(['cat', 'dog'], ['cat', 'dog', 'cat']) > 0)
-  assert.equal(Z.erros2912(['cat', 'dog'], ['unknown']), null)
 }
 // Reprodução controlada da saída da camada de ficha. A frase não foi escrita pelo autor.
 // Exercita a correção antiga com o juiz acusando a ficha, depois põe essa saída
@@ -217,58 +223,55 @@ async function cenaTres() {
   assert.ok(fotos(anterior).some(x => x.includes(marca)))
   assert.ok(fotos(agora).length > 0 && fotos(agora).every(x => !x.includes(sujeito)))
   assert.ok(!agora.motor.prompt.split('shot 3').at(-1).includes(sujeito))
+  const neutro = 'A door opens on a quiet street.'
+  const semNomes = await filme(cesta, { f: simula({}), demais: [['The sun rises.', finais.fr[0]], [neutro, finais.fr[1]]] })
+  const noFim = semNomes.imagens.filter(i => i.prompt.includes(neutro.slice(0,-1)))
+  assert.ok(noFim.length && noFim.every(x => x.prompt.includes('The cat and the dog are in this shot.') && !x.prompt.includes(sujeito)), JSON.stringify(noFim))
 }
-async function limites() {
-  // O preço medido dos leitores pode ultrapassar a reserva. O terceiro POST fica vedado.
-  for (const [usd, inicio] of [[0.04, Date.now()], [0.001, Date.now() - 6000]]) {
-    let chamadas = 0
-    const L = createOfflineLoader({
-      globals: { AbortController, setTimeout, clearTimeout, fetch: async () => new Response(null, { status: 200 }) },
-      mocks: {
-        '@/lib/cinematic/olhoDaFal2712': {
-          ...load('lib/cinematic/olhoDaFal2712.ts'),
-          olharPelaFal2712: async () => ({ usd, conteudo: JSON.stringify({ one: ['cat', 'cat'], two: ['cat', 'cat'], better: 'same' }) })
-        }
-      }
-    })
-    const r = await L(LIB).comparar2912(le(par), { tipo: 'ideia', pedido: 'test', fala: '', mostra: par }, ['a', 'b'], inicio, async () => { chamadas++; return 'c' })
-    assert.equal(chamadas, 0)
-    assert.equal(r.e.tentou, false)
-    if (usd === 0.04) assert.equal(r.e.usd, 0.08)
+function limites() {
+  // Compare a seleção integral, inclusive espera, chamadas, sementes e evento, com o pai da peça.
+  const git = p => execFileSync('git', ['show', '1e80432c6:' + p], { encoding: 'utf8', maxBuffer: 4e6 }).replaceAll('\r','')
+  const trecho = (s, de, ate) => {
+    const i = s.indexOf(de), j = s.indexOf(ate,i)
+    assert.ok(i >= 0 && j > i)
+    return s.slice(i,j)
   }
+  for (const [de,ate] of [['const quais2812 =', 'const combinam2612'],['const duasFotosDaCena2812 =','const soAAbertura2812']]) {
+    const original = trecho(git(ROTA), de, ate)
+    assert.equal(trecho(fonte(ROTA), de, ate), original)
+    assert.notEqual(trecho(fonte(ROTA).replace(de, de+' /*extra*/'), de, ate), original)
+  }
+  const duas = 'lib/cinematic/duasFotos2812.ts'
+  assert.equal(fonte(duas), git(duas))
+  assert.doesNotMatch(fonte(ROTA) + fonte(LIB), /terceiraFoto2912|comparar2912|Count visible characters/)
 }
 async function variacoes() {
-  const terceira = await filme(cesta, { respostas: ambos })
-  assert.equal(terceira.motor?.image_url, 'https://fal.media/terceira.png', JSON.stringify(terceira.evento))
-  assert.equal(terceira.evento.escolhida, 3)
-  assert.equal(terceira.imagens.filter(x => x.id === 'terceira').length, 1)
-  assert.ok(terceira.evento.usd + 0.015 <= 0.15)
-  assert.equal(terceira.pedidos.length, 4)
-  for (const [como, op] of [['errada', { respostas: { ...ambos, terceira: ['dog', 'dog'] } }], ['bloqueada', { respostas: ambos, terceira: 'bloqueada' }], ['lenta', { respostas: ambos, terceira: 'lenta' }]]) {
-    const b = await filme(cesta, op)
-    assert.equal(b.motor?.image_url, 'https://fal.media/segunda.png', como)
-    assert.ok(b.evento.tentou && b.evento.ms <= 6000)
-    console.log(como, b.evento.ms)
+  for (const op of [{}, { inversa:true }, { respostas:'falha' }, { respostas:'empate' }]) {
+    const a = await filme(cesta, { ...op, corpo:ensaio, f:antes })
+    const b = await filme(cesta, { ...op, corpo:ensaio })
+    assert.deepEqual(b.pedidos, a.pedidos)
+    assert.equal(b.imagens.length, 2)
+    assert.equal(b.evento.como, a.evento.como)
+    assert.equal(b.evento.escolhida, a.evento.escolhida)
+    assert.equal(b.evento.escolhida, op.inversa || op.respostas ? 1 : 2)
+    assert.equal(b.banco.detalhe[0].url, a.banco.detalhe[0].url)
+    assert.equal(b.banco.detalhe[0].url, b.evento.escolhida === 2 ? b.evento.segunda : b.evento.primeira)
   }
-  const indisponivel = await filme(cesta, { respostas: 'falha' })
-  assert.equal(indisponivel.evento.tentou, false)
-  assert.equal(indisponivel.motor.image_url, 'https://fal.media/primeira.png')
-  confere(await filme(cesta, { inversa: true }), ['cat', 'dog'], 'primeira')
   const cliente = { email: 'externo@example.org', perfil: { plan: 'creator', has_paid: true, trial_status: null, video_credits: 150 }, corpo: { duas_fotos_2812: true } }
   assert.deepEqual(imagens(await filme(cesta, cliente)), imagens(await filme(cesta, { ...cliente, f: antes })))
   confere(await filme(cesta, { ...cliente, f: { [LIB]: fonte(LIB).replace("DOIS_BICHOS_2912: Modo = 'casa'", "DOIS_BICHOS_2912: Modo = 'public'") } }), ['cat', 'dog'])
 }
 async function contraprovas() {
   const mutantes = [
-    [LIB, 'soma(1) < soma(0)', 'false'],
     [LIB, 'Keep background colors off', 'Use background colors on'],
-    [ROTA, 'if (typeof aberturaBichos', 'if (false && typeof aberturaBichos'],
-    [ROTA, "const quais2812 = aberturaBichos ?", 'const quais2812 = false ?'],
+    [ROTA, 'if (cena === 0 && typeof aberturaBichos', 'if (false && typeof aberturaBichos'],
+    [ROTA, 'const quais2812 = kling4TrialCandidate', 'const quais2812 = false && kling4TrialCandidate'],
+    [ROTA, 'return e.escolhida === 2 ? segunda : primeira', 'return primeira'],
   ]
   for (const [p, de, para] of mutantes) {
     const t = fonte(p)
     assert.equal(t.split(de).length, 2, de)
-    const r = await filme(cesta, { f: { [p]: t.replace(de, para) } })
+    const r = await filme(cesta, { corpo:ensaio, f: { [p]: t.replace(de, para) } })
     assert.throws(() => confere(r, ['cat', 'dog']), assert.AssertionError, de)
     console.log('contraprova reprovada', de)
   }

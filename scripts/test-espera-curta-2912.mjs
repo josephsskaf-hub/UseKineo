@@ -91,8 +91,22 @@ function igual(a,b) {
   }
 }
 let fotos=0
-const soFalhas=process.argv[2]==='falhas'
-for(let i=soFalhas?historias.length:0;i<historias.length;i++){
+// Cada simulação cria contextos VM para toda a rota. Libere o lote anterior
+// antes de montar o próximo, inclusive quando rodamos só as falhas.
+const lote = process.argv.find(a => a.startsWith('--lote='))
+const porLote = 4
+if (!lote) {
+  const grupos = process.argv.includes('falhas') ? [] :
+    Array.from({length: Math.ceil(historias.length / porLote)}, (_, i) => i * porLote)
+  for (const inicio of [...grupos, 'falhas']) {
+    execFileSync(process.execPath, [...process.execArgv, ...process.argv.slice(1), '--lote=' + inicio],
+      {stdio:'inherit', windowsHide:true})
+  }
+  process.exit(0)
+}
+const soFalhas = lote === '--lote=falhas'
+const inicio = soFalhas ? historias.length : Number(lote.slice(7))
+for(let i=inicio;i<Math.min(historias.length,inicio+porLote);i++){
   try {
     const a=await executar(i,'base')
     for (const modo of ['off','on']) igual(a,await executar(i,modo))
@@ -109,7 +123,7 @@ const leituras=[
   ['sujeito',/ONE central physical thing/],
   ['crítico da foto',/inspect ONE still|You check ONE still/],
 ]
-for (const [nome,alvo] of [['fotos'],['omni'],...leituras]) {
+if (soFalhas) for (const [nome,alvo] of [['fotos'],['omni'],...leituras]) {
   let atingiu=0
   const falha=alvo ? {diz:t=>{
     if(!alvo.test(t))return null

@@ -324,9 +324,24 @@ async function bateria(over = {}) {
     const locais = [disco, novos].join('\n').split('\n').map(x => x.trim()).filter(Boolean)
     const esperados = [...ARQUIVOS_FILME_15S_SEM_H3_0212, ...NOVOS].sort()
     const historico = [...new Set((etapa1 + '\n' + etapas).split('\n').map(x => x.trim()).filter(Boolean))].sort()
-    const mesmoEscopo = lote => !lote.some(f => esperados.includes(f)) || lote.every(f => esperados.includes(f))
-    return JSON.stringify(historico) === JSON.stringify(esperados) && mesmoEscopo(locais) &&
-      !mesmoEscopo([ROUTE, 'lib/checkoutPricing.ts']) && !mesmoEscopo([MOD, 'components/Extra.tsx'])
+    // A rota também monta as imagens. Uma mudança só de cinema não é
+    // parte do recibo de cobrança. Examine as linhas retiradas e as novas.
+    const delta = git(['diff', '-U2', 'HEAD', '--', ROUTE])
+    if (delta === null) return false
+    const politica = linha => DEBITO.test(linha) || FORA.test(linha) ||
+      /0212|semH3|[Cc]redit|[Rr]efund|[Dd]ebit|\b[Rr]eserv|submitAllScenes|usedModel|retiredVideoModel|[Pp]ricing/.test(linha)
+    const mesmoEscopo = (lote, diff) => {
+      if (!lote.some(f => esperados.includes(f)) || lote.every(f => esperados.includes(f))) return true
+      const trechos = diff.split(/^@@ .*@@.*$/m).slice(1)
+      const linhas = trechos.flatMap(t => t.split('\n').filter(l => /^[+-]/.test(l)))
+      const soImagem = trechos.every(t => /[Ff]oto|[Ss]till|[Ii]magem|[Cc]ena|[Pp]rompt|[Bb]ichos/.test(t))
+      return lote.includes(ROUTE) && lote.every(f => f === ROUTE || (f.startsWith('lib/cinematic/') && !esperados.includes(f))) &&
+        soImagem && linhas.length > 0 && !linhas.some(politica)
+    }
+    return JSON.stringify(historico) === JSON.stringify(esperados) && mesmoEscopo(locais, delta) &&
+      !mesmoEscopo([ROUTE, 'lib/checkoutPricing.ts'], '@@ -1 +1 @@\n+foto()') && !mesmoEscopo([MOD, 'components/Extra.tsx'], '@@ -1 +1 @@\n+foto()') &&
+      mesmoEscopo([ROUTE, 'lib/cinematic/extra.ts'], '@@ -1 +1 @@\n+foto()') &&
+      !mesmoEscopo([ROUTE, 'lib/cinematic/extra.ts'], '@@ -1 +1 @@\n-credito = await debitVideoCredits()\n+foto()')
   })
 
   // F. o ensaio
