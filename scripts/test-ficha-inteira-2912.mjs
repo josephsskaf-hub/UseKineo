@@ -116,7 +116,27 @@ function curto(load) {
     ...(metade.includes('Identity: Dr. Rose Hale, a botanist in a green coat') && metade.includes('She lifts one seed to the light') ? [] : [`a metade do plano com "Dr.": ${metade}`]),
     ...igual(acaoAntesDaIdentidade0912(partida), 'Photoreal film. the baker opens a rusty door. Identity: the baker, a baker with a wool cap; origin: an American man, with the natural features of American people; a real person filmed in photorealistic live action. Mouth closed, no speaking.', 'a ficha com origem vai inteira para depois da ação')]
 }
-const tudo = (load) => [...regra(load), ...acao(load), ...historia(load), ...abertura(load), ...curto(load)]
+// ─── 4b · a cena que passa do teto é cortada no meio do texto, e o corte não parte a ficha de ninguém: vale para a ficha de todo tamanho, de uma e de duas frases, e quem é só citado continua fora ───
+const COMPRIDA = { ...CASO, juntas: [[0], [1, 2], [3, 4], [5, 6], [7, 8]], partes: CASO.partes.map((p, i) => (i === 3 ? ["Pike admitted giving a ride to a woman matching Rita's description but denied visiting the quarry.", 'Owen Pike sits at a metal table in a dim police interview room, a detective across the table takes notes'] : i === 4 ? ['Then investigators found something unusual in his pickup truck.', 'the dusty bed of an old pickup truck, a flashlight beam stops on two seed pods'] : p)) }
+const TRANCADA = (q) => `${origem(q)}; drawn in the film's own look (${ESTILO}), the same character design in every scene; period look: a person of 1987 with period-accurate 1980s hairstyle and clothing true to their own place and role`
+function corte(load, passo = 9) {
+  const { compactarTextoDoFilme } = load(CURTO), { semFichaDoPlano } = load(TIRA), erros = []
+  for (let n = 0; n <= 260; n += passo) for (const meio of [', with a very calm and patient look about her that people in the town still remember today, year after year, and nobody can quite explain', '. A distinctive detail is a silver necklace with a small pendant that she never took off, not even in the coldest winter, as her sister said']) {
+    const rita = `Rita Valen, a woman in her early thirties with wavy auburn hair${meio.slice(0, n && Math.max(24, n))}${TRANCADA('woman')}`, owen = `Owen Pike, a mechanic, exactly as the author wrote${TRANCADA('man')}`
+    const texto = `${ESTILO}. Owen Pike sits at a metal table in a dim police interview room, a detective across the table takes notes. ${LISTA}the owen pike is ${owen.slice(11)}. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing ${TRAVADA}${rita}.`
+    const saiu = compactarTextoDoFilme(texto, 1800, 650, [rita, owen]), sobra = semFichaDoPlano(saiu, [rita, owen])
+    if (saiu.length > 1800) erros.push(`${n}: passou do teto (${saiu.length})`)
+    if (/origin:|auburn|consistent design|distinctive detail/.test(sobra)) erros.push(`${n}: ficou um pedaço de ficha sem dono: …${sobra.slice(-160)}`)
+    if (!saiu.includes('Owen Pike sits at a metal table')) erros.push(`${n}: a cena saiu`)
+  }
+  for (const detalhe of ['', ', with a silver necklace', '. A distinctive detail is a silver necklace with a small pendant', ', with a silver necklace. A distinctive detail is the calm and confident way she looks at people']) {
+    const h = { ...COMPRIDA, elenco: [{ ...CASO.elenco[0], canonica: `Rita Valen, a woman in her early thirties with wavy auburn hair, thick eyebrows, and a warm smile, wearing a dark blue jacket over a grey t-shirt${detalhe}${origem('woman')}` }, CASO.elenco[1]] }
+    const c = cenasDoFilme(load, h), d = decidirQuemAparece(load, h, c, (x) => { const im = String(x.marcador ?? x.imagem ?? ''); return { camera: im.slice(0, 40), nomes: /Owen Pike/.test(im) ? ['Owen Pike'] : [] } })
+    for (const [k, b] of blocosDoFilme(load, h, d).entries()) for (const [i, l] of b.linhas.entries()) if (/Rita Valen|auburn|consistent design: (?!Owen)/.test(l)) erros.push(`com "${detalhe}", bloco ${k + 1}, plano ${i + 1}: a Rita é só citada e a ficha dela voltou`)
+  }
+  return erros
+}
+const tudo = (load) => [...regra(load), ...acao(load), ...historia(load), ...abertura(load), ...curto(load), ...corte(load)]
 const erros = tudo(carrega())
 assert.deepEqual(erros, [], erros.join('\n'))
 
@@ -246,6 +266,7 @@ assert.deepEqual(soAImagem(carrega(SEM_LISTA)), [], 'a imagem escrita não basta
 
 // ─── contraprovas ───
 const CONTRAPROVAS = [
+  ['o corte pelo tamanho parte a ficha', corte, [CURTO, '  if (text.length - daFicha <= max * 0.6) tailStart = daFicha\n', '']],
   ['a ficha acaba no primeiro ponto', regra, SEM_A_REGRA],
   ['a ficha acaba no primeiro ponto (a história)', historia, SEM_A_REGRA],
   ['sem a ficha do elenco', regra, [FICHA, 'o.fichas?.length ? faltam(', 'false ? faltam(']],
