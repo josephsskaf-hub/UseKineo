@@ -456,6 +456,7 @@ import { aplicarElencoEEpoca, epocaDaHistoria, type RelatoElencoEpoca } from '@/
 import { tomDoRoteiro } from '@/lib/musicDirection' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { moderateTopic } from '@/lib/safety/topicModeration'
+import { lerRecusaDoEscritor2912, recusaPorConteudo2912, textoDaPorta2912, type EscritaRecusada2912 } from '@/lib/safety/portaDoFilme2912'
 import { prepararTela2812, telaLigada2812 } from '@/lib/telaDoFim2812'
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent' // KINEO-FILTRO-NUDEZ-3011
 import { moderationRefusalMessage, moderationRefusalStatus } from '@/lib/safety/moderationPolicy' // KINEO-ROMANCE-ADULTO-2026-10-13
@@ -2148,11 +2149,23 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const pedidoSexual = decideSexualContentRefusal([prompt, typeof body.original_idea === 'string' ? body.original_idea : '', ...(tela2812?.linhas ?? []), ...(Array.isArray(body.brollScenes) ? body.brollScenes.map((s) => (typeof s?.brollPrompt === 'string' ? s.brollPrompt : '')) : [])].join('\n')) // KINEO-FILTRO-NUDEZ-3011
     if (pedidoSexual.refuse) { // KINEO-FILTRO-NUDEZ-3011
       await logCinematicRefusal(pedidoSexual.reason, user.id, { named_person: pedidoSexual.namedPerson, version: pedidoSexual.version, charged: false }) // KINEO-FILTRO-NUDEZ-3011
-      return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson, pedidoSexual.match), reason: pedidoSexual.reason, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
+      return NextResponse.json({ error: sexualContentRefusalMessage(pedidoSexual.namedPerson, pedidoSexual.match), reason: pedidoSexual.reason, content_refused: true, retryable: false, charged: false }, { status: 400 }) // KINEO-FILTRO-NUDEZ-3011
     } // KINEO-FILTRO-NUDEZ-3011
     if (tela2812?.linhas) {
       const crivo = await moderateTopic({ entry: 'generate-video-cinematic', userId: user.id, text: tela2812.linhas.join('\n'), language: body.language, meta: { text: undefined } })
-      if (!crivo.ok) return NextResponse.json({ error: crivo.message, reason: crivo.reason, retryable: false, charged: false }, { status: crivo.status })
+      if (!crivo.ok) return NextResponse.json({ error: crivo.message, reason: crivo.reason, content_refused: true, retryable: false, charged: false }, { status: crivo.status })
+    }
+    // PORTA-DO-FILME-2912 — o app do iPhone, os conectores e quem manda o roteiro pronto chegam direto aqui: a régua completa do texto vale nesta porta, antes do
+    // roteirista, de reserva, débito e envio. O serviço que retoma um filme já aceito não é julgado de novo. Moderador fora do ar = segue, como nas outras portas.
+    let marcado2912 = false
+    let escritaRecusada2912: EscritaRecusada2912 | null = null
+    if (!isServiceJob) {
+      const porta2912 = await moderateTopic({ entry: 'generate-video-cinematic', userId: user.id, text: textoDaPorta2912(prompt, body.original_idea), language: body.language, meta: { door: 'film' } })
+      if (!porta2912.ok) {
+        await logCinematicRefusal(porta2912.reason, user.id, { category: porta2912.category, charged: false })
+        return NextResponse.json({ error: porta2912.message, reason: porta2912.reason, category: porta2912.category, content_refused: true, retryable: false, charged: false }, { status: porta2912.status })
+      }
+      marcado2912 = porta2912.flagged === true
     }
     if (typeof contaDaCasaNoEnsaio2412 === 'undefined' || !contaDaCasaNoEnsaio2412) // KINEO-DESENHO-FALA-PUBLICO-2412 — já conferida lá em cima, com o e-mail de verdade
     if (body.dry_run === true && !isDryRunAccount(user.email)) {
@@ -2355,8 +2368,15 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const faladoPedido2511 = (body as { voice_mode?: unknown }).voice_mode === 'characters' && typeof falaDosPersonagensLigada === 'function' && falaDosPersonagensLigada(FALA_DOS_PERSONAGENS_2511, user.email) && narrationLanguage.language === 'en'
       && characterVoiceAvailable(longaPedida2412 ? 15 : duration, narrationLanguage.language, textoDoLook(prompt, body.original_idea, typeof pedidoTodo2512 === 'undefined' ? null : pedidoTodo2512), explicitFilmLook, desenhoInfantil.ativo, styleSuffix, typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email) /* KINEO-BICHO-FALA-2412: o desenho, só com a chave da conta */)
     const perguntaDaFala2412: { razao: unknown } = { razao: null } // KINEO-DIALOGO-VIRA-FALA-2412 — o motivo do escritor, quando a tela pediu para ser avisada
-    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612 — a língua já foi decidida nesta rota (narrationLanguage): o roteiro e a voz ficam na mesma */, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
+    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, language_chosen: true /* KINEO-LINGUA-DA-IDEIA-2612 — a língua já foi decidida nesta rota (narrationLanguage): o roteiro e a voz ficam na mesma */, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 ? { como_cliente: true } : {}), ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; escritaRecusada2912 = lerRecusaDoEscritor2912(r.status, json); return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
+    else { // PORTA-DO-FILME-2912 — a recusa pelo conteúdo chega à pessoa; antes a rota seguia com o texto cru
+      const recusa2912 = recusaPorConteudo2912(escritaRecusada2912, marcado2912)
+      if (recusa2912) {
+        await logCinematicRefusal(recusa2912.corpo.reason, user.id, { from: 'writer', charged: false })
+        return NextResponse.json(recusa2912.corpo, { status: recusa2912.status })
+      }
+    }
     // The writer sees the full request. Do not speak or caption a standalone
     // style tag. Never edit literal scripts or structured section markers.
     if (lineArt15 && !verbatimDoCliente2011 && !parseUserScript(prompt).hasMarkers) {

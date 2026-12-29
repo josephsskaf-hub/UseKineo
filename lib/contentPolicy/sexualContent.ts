@@ -95,11 +95,13 @@ const PATTERNS: ReadonlyArray<RegExp> = [
   /(голі|оголен|порно|оргазм|еротич|мастурб)/i,
   /(عاري|عارية|إباحي|اباحي|جنسي صريح|مشهد جنسي|استمناء)/,
   /(ننگی|ننگا|فحش|جنسی منظر|مشت زنی)/,
+  // he — PORTA-DO-FILME-2912. "ערום" sozinho é também "astuto" (a serpente do Gênesis), e "המלך עירום" é o ditado do rei nu.
+  /(?<!\p{L})(?<!המלך )(?<!המלך הוא )[ובהשלמכ]{0,2}(?:עירו(?:ם|מה|מים|מות)|ערומ(?:ה|ים|ות)|פורנו\p{L}*|ארוטי\p{L}*)(?!\p{L})/u,
   /(नग्न|नंगा|नंगी|अश्लील|सेक्स सीन|हस्तमैथुन|यौन दृश्य)/,
   /\b(telanjang|porno|pornografi|orgasme|erotis|masturbasi|adegan seks)\b/i,
   /(khỏa thân|khiêu dâm|cực khoái|thủ dâm|cảnh sex|cảnh nóng)/i,
   // KINEO-FILTRO-NUDEZ-3011 — nudez sem a palavra "nude": topless, seios de fora, sem roupa (en/pt/es; o caso de 29/11 é a estátua de seios nus)
-  /\b(topless|bare[- ]?breasted|skinny[- ]dipping|striptease|boobs|nipples|exposed (?:breasts?|nipples?|genitals?)|(?:breasts?|nipples?) (?:exposed|showing|visible|out)|(?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies) (?:undressed|unclothed|without (?:any )?clothes)|(?:undressed|unclothed) (?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies)|no clothes on)\b/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: só nudez de PESSOA ("undressed salad", "paint stripper", "nudist beach history" passam)
+  /\b(topless|bare[- ]?breasted|skinny[- ]dipping|striptease|boobs|nipples|exposed (?:breasts?|nipples?|genitals?)|(?:breasts?|nipples?) (?:exposed|showing|visible|out)|(?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies) (?:undressed|unclothed|without (?:any )?clothes|with n[o0] clothes)|(?:undressed|unclothed) (?:woman|women|man|men|girl|girls|boy|boys|person|people|model|models|lady|ladies)|no clothes on)\b/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: só nudez de PESSOA ("undressed salad", "paint stripper", "nudist beach history" passam)
   /\b(seios? (?:nus|de fora|[àa] mostra)|mamilos? (?:[àa] mostra|de fora|expostos?)|(?:mulher|mulheres|homem|homens|garota|garotas|moça|moças|pessoa|pessoas|modelo|modelos|corpo|corpos) (?:totalmente |completamente )?(?:nu[ae]?s?|sem roupa|pelad[oa]s?)|(?:totalmente|completamente) (?:nu[ae]?s?|pelad[oa]s?|sem roupa)|nu[ae]?s? (?:em pelo|total|frontal)|seminu[ae]?s?)(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: "sem roupa de frio" e "história da nudez na arte" passam
   /\b(semidesnud\w*|en topless|pechos? (?:desnudos?|al aire|descubiertos?)|pezones? (?:al aire|expuestos?)|(?:mujer|mujeres|hombre|hombres|chica|chicas|persona|personas|modelo|modelos) (?:sin ropa|desnud[oa]s?)|completamente desnud[oa]s?)(?![\wÀ-ÿ])/i, // KINEO-FILTRO-NUDEZ-3011 — revisão 30/11: "sin ropa de abrigo" passa
 ]
@@ -197,6 +199,13 @@ function normalizeSpelling(text: string) {
   return text.replace(/\bn4ked\b/gi, 'naked')
 }
 
+/** PORTA-DO-FILME-2912 — algarismo no meio da palavra lido como letra ("w0man", "cl0thes", "s3xy"), do mesmo tamanho. Só para decidir a recusa: o
+ * texto da pessoa e o pedido ao motor não mudam. "4K", "15s", "H3" e "1908" não têm letra dos dois lados e ficam como estão. */
+const LETRA_DO_ALGARISMO: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's' }
+function semDisfarce(text: string): string {
+  return text.replace(/(?<=[A-Za-z])[013457@$](?=[A-Za-z])/g, (c) => LETRA_DO_ALGARISMO[c])
+}
+
 /** A frase de cada posição, lida uma vez só: um texto longo sem ponto relia tudo a cada palavra. */
 function sentences(text: string) {
   const cuts = [-1], seen = new Map<number, boolean>()
@@ -260,7 +269,7 @@ export interface SexualContentDecision {
 export function decideSexualContentRefusal(text: string): SexualContentDecision {
   const version = SEXUAL_CONTENT_REFUSAL_VERSION
   const original = text ?? ''
-  const t = maskNames(maskWords(nonSexualObjects(normalizeSpelling(original).trim().replace(NAO_E_NUDEZ, 'n4ked'), false)))
+  const t = maskNames(maskWords(nonSexualObjects(semDisfarce(normalizeSpelling(original)).trim().replace(NAO_E_NUDEZ, 'n4ked'), false)))
   const hit = EXPLICIT_PATTERNS.some((re) => re.test(t))
   if (!hit) return { refuse: false, reason: 'ok', namedPerson: false, version, match: null }
 
