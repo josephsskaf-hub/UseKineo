@@ -79,6 +79,7 @@ export interface EnsaioOmniMultiBloco0612 {
     planos_curtos: PlanoOmniMultiBloco0612['blocos'][number]['planosCurtos']
     prompt_chars: number
     prompt_completo?: string
+    indices_folhas_2812?: number[]
     tem_referencia: boolean
   }>
 }
@@ -182,6 +183,8 @@ export function montarEnsaioOmniMultiBloco0612(args: {
       prompt_chars: typeof b.input.prompt === 'string' ? comHoraNosPlanos2712(comTextoDaCamera2612(b.input.prompt, b.trocas2612), b.etiquetasDaHora2712).length : 0,
       ...(guias0812 && args.casaExata === true && typeof b.input.prompt === 'string' ? { prompt_completo: comHoraNosPlanos2712(comTextoDaCamera2612(b.input.prompt, b.trocas2612), b.etiquetasDaHora2712) } : {}),
       tem_referencia: Array.isArray(b.input.image_urls) && b.input.image_urls.length > 0,
+      ...(args.cenas.some((c) => c.semFoto2812?.length) ? { indices_folhas_2812: (args.referencias ?? []).flatMap((r, i) =>
+        Array.isArray(b.input.image_urls) && b.input.image_urls.includes(r.url) ? [i] : []) } : {}),
     })),
   }
 }
