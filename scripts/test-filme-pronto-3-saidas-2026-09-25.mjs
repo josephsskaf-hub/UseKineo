@@ -1,3 +1,4 @@
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 // KINEO-FLUXO-NOVO-2026-09-25 — guardião da Peça A (fundador, 25/09): "filme pronto com 3 saídas: próximo filme ·
 // mais créditos (barra 50-2.000) · assinar". Prova por COMPORTAMENTO, amarrado à variável que decide:
 //   (a) a barra de créditos abre SÓ para quem o checkout aceita (canPurchaseCreditTopup, a mesma regra da Stripe);
@@ -38,7 +39,11 @@ function roda(src, req = {}, jsx = false) {
     fileName: jsx ? 'x.tsx' : 'x.ts',
   }).outputText
   const m = { exports: {} }
-  new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n in req) return req[n]; throw new Error('import inesperado ' + n) })
+  new Function('module', 'exports', 'require', js)(m, m.exports, (n) => {
+    if (n in req) return req[n]
+    if (n === '@/components/billing/RecargaSobDemanda') return createOfflineLoader({ mocks: req })(n)
+    throw new Error('import inesperado ' + n)
+  })
   return m.exports
 }
 function semComentarios(src, tsx) {

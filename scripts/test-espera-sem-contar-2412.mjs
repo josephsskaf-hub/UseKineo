@@ -20,7 +20,7 @@ function confere(a) {
   assert.match(fraseDoEstado({ fase: 'fal_polling', prontas: 0, total: 1, reconectando: true }), /^Reconnecting/)
 
   for (const lingua of ['en', ...Object.keys(textos)]) for (const total of [1, 2, 4]) {
-    const copia = carrega(a.copia, { '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lingua, useUiCopy: () => (en) => en }, '@/lib/ui/fluxoACopy.json': { __esModule: true, default: textos } })
+    const copia = carrega(a.copia, { '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lingua, useUiCopy: () => (en) => en }, '@/lib/ui/useTextosCriacao': { useTextosCriacao: idioma => ({ fluxo: (textos)[idioma] }) }, '@/lib/ui/criacao/ideias.json': { default: {} } })
     const { EsperaNoFluxo } = carrega(a.espera, { 'react/jsx-runtime': React, './useFluxoCopy': copia, './Palco': { Cartas: 'Cartas', LugarDoAviso: 'Aviso', tamanhoDoTexto: () => 'g' }, '@/lib/renderWaitCopy': { renderWaitTimeOnly: () => null }, '@/lib/growth/fotosDaEspera2712': { mostraAsFotos2712: () => false } })
     const itens = Array.from({ length: total }, (_, i) => ({ key: 's' + i, label: 'Scene ' + (i + 1), status: i ? 'working' : 'ready', url: null }))
     const falas = [], barras = []

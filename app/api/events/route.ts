@@ -568,6 +568,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ignored: true, stored: false })
     }
 
+    if (name === 'piece_load_failed') {
+      const { piece, reloaded } = body.metadata ?? {}
+      if (typeof reloaded !== 'boolean' || ![
+        'Idioma', 'Complemento', 'Reserva', 'Criacao',
+        'Inicio', 'Frases', 'Series', 'Recarga', 'Ideias',
+        'OfertaDaTemporada', 'CreateMolduraTopo', 'ExitIntentOffer', 'WelcomeOfferModal',
+        'AutopilotBreakEvenCalculator', 'PricingAdsBlock', 'PricingCreditsBlock', 'Offer290RescueCard',
+        'RegionalFirstPack', 'PreviewPricingStrip', 'CartoonPricingReturn', 'OfertaBuscada',
+        'PlanValueCard', 'StudioFilmCounts', 'PricingJourneyProof', 'OneTimeItemOffer',
+        'Bf2026PricingBadge', 'AnnualEarlyOfferBadge', 'FilmsLikeThisNote', 'PlanFilmExample',
+        'ConversionPlanCapacity', 'FolhasDaPrevia', 'FolhaDaEdicao', 'FolhaDosCartoes',
+        'FolhaDosMotores', 'PricingPass', 'StudioNaMoldura', 'KidsCartoonNaCaixa',
+        'KidsVendaPanel', 'PessoaFalandoPainel', 'ClipNaMoldura', 'CreateShell',
+        'RecreateClient', 'SeuVideoRecreateClient', 'ClipRecreateJuntos', 'ClipTemplateWorkspace',
+      ].includes(piece)) return NextResponse.json({ ok: true, stored: false })
+      body.metadata = { piece, reloaded }
+      body.path = '/'
+    }
     if (['story_preview_shown', 'story_preview_played', 'story_preview_finished'].includes(name)) {
       const { seconds, duration, has_photo } = body.metadata ?? {}
       if (!Number.isFinite(seconds) || seconds < 0 || !Number.isFinite(duration) || duration <= 0 || typeof has_photo !== 'boolean')
@@ -710,6 +728,13 @@ export async function POST(req: NextRequest) {
     const admin = createServiceClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
+
+    // Falha técnica anônima. Não incluir conta, sessão, rota de origem ou
+    // carimbos de atribuição, nem repetir a escrita sem os dois códigos.
+    if (name === 'piece_load_failed') {
+      const saved = await admin.from('events').insert({ name, metadata })
+      return NextResponse.json({ ok: true, stored: !saved.error })
+    }
 
     // PORTA-2912. Preserve the legacy click when the door is off. Only the panel
     // may add the door stamp, never the server's second click at checkout.

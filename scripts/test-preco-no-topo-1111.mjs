@@ -12,6 +12,7 @@ const { renderToStaticMarkup } = require(join(ROOT, 'node_modules/react-dom/serv
 const { render } = require('../docs/revisoes/pricing-enxuta-1711/preview.cjs')
 const { findPricingMarkers } = require('./test-support/pricing-markup.cjs')
 
+const FOLHA = 'components/pricing/estilosDaPrevia.ts'
 const STAGE = 'components/pricing/PlanValueStage.tsx'
 const PRICING = 'app/pricing/PricingClient.tsx'
 const CARTAS = 'components/pricing/PlanoEmCartas.tsx'
@@ -38,7 +39,7 @@ function all(o = {}) {
     ok(html.indexOf('pv-toprice') < html.indexOf('pv-films'), `${nome}: o preço vem antes da lista`)
   }
   // 2) CSS: no computador nada muda; no celular o topo aparece, o de baixo some, e o Creator não sobe mais para o 1º lugar.
-  const css = src(STAGE)
+  const css = src(FOLHA)
   const base = css.slice(0, css.indexOf('@media (max-width:900px)'))
   const cel = css.slice(css.indexOf('@media (max-width:900px)'))
   ok(/\.pv-toprice\{display:none;/.test(base) && /\.pv-toper\{display:none;/.test(base), 'computador: o preço do topo fica escondido (o cartão segue igual)')
@@ -71,9 +72,9 @@ const mutants = [
   ['preço do topo some', { [STAGE]: s(STAGE).replace(/<span className="pv-toprice" data-kineo="preco-no-topo">[^\n]*\n/, '') }],
   ['topo mostra outro número', { [STAGE]: s(STAGE).replace('<span className="pv-toprice-n">{preco ? <><span className="pv-cur">{preco.simbolo}</span>{preco.valor}</> : props.amount}</span>', '<span className="pv-toprice-n">{props.was ?? props.amount}</span>') }],
   ['topo perde o riscado', { [STAGE]: s(STAGE).replace('<span className="pv-toprice" data-kineo="preco-no-topo">{props.was ? <span className="pv-was">{props.was}</span> : null}', '<span className="pv-toprice" data-kineo="preco-no-topo">') }],
-  ['Creator volta a pular para o 1º lugar', { [STAGE]: s(STAGE).replace('@media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}', '@media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}.pv-card[data-popular=true]{order:-1}') }],
-  ['computador também perde o preço', { [STAGE]: s(STAGE).replace('.pv-toprice{display:none;margin-left:auto', '.pv-head .pv-price{display:none}.pv-toprice{display:none;margin-left:auto') }],
-  ['celular repete o preço', { [STAGE]: s(STAGE).replace('.pv-head .pv-price{display:none}', '') }],
+  ['Creator volta a pular para o 1º lugar', { [FOLHA]: s(FOLHA).replace('@media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}', '@media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}.pv-card[data-popular=true]{order:-1}') }],
+  ['computador também perde o preço', { [FOLHA]: s(FOLHA).replace('.pv-toprice{display:none;margin-left:auto', '.pv-head .pv-price{display:none}.pv-toprice{display:none;margin-left:auto') }],
+  ['celular repete o preço', { [FOLHA]: s(FOLHA).replace('.pv-head .pv-price{display:none}', '') }],
   ['aviso de moeda volta para cima', { [PRICING]: s(PRICING).replace(currencyNotice, '').replace('<div id="plans" className="pc-tres"', match => {
     const note = s(PRICING).match(currencyNotice)?.[0]
     assert(note, 'encontrou o aviso usado de fato pela página')

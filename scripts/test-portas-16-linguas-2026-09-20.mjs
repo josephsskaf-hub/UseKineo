@@ -21,7 +21,7 @@ function roda(src) {
 console.log('1) catálogo das 13 línguas')
 const langsSrc = rd('lib/seo/freeShortsGeneratorLangs.ts')
 const L = roda(langsSrc)
-const catalogo = rd('lib/textLanguage.ts').match(/export type NarrationLanguage = ([^\n]+)/)[1].match(/'([a-z]+)'/g).map((s) => s.replace(/'/g, ''))
+const catalogo = rd('lib/narrationCatalog.ts').match(/export type NarrationLanguage = ([^\n]+)/)[1].match(/'([a-z]+)'/g).map((s) => s.replace(/'/g, ''))
 const esperadas = catalogo.filter((c) => !['en', 'pt', 'es'].includes(c))
 const codes = L.FREE_SHORTS_LANGS.map((l) => l.code)
 checa(`13 línguas = catálogo menos en/pt/es (${esperadas.join(',')})`, codes.length === 13 && esperadas.every((c) => codes.includes(c)) && new Set(codes).size === 13)

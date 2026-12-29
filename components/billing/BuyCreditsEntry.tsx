@@ -11,7 +11,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import KineoBolt from '@/components/KineoBolt'
-import CreditsTopupModal from '@/components/CreditsTopupModal'
+import CreditsTopupModal from '@/components/billing/RecargaSobDemanda'
 import { trackEvent } from '@/lib/analytics'
 import { RECARGA_ASSINANTE_1111_RELEASE, RECARGA_ASSINANTE_API, recargaAssinanteBack, type RecargaAssinanteOffer } from '@/lib/billing/recargaAssinante'
 
@@ -84,6 +84,9 @@ export function TopupOuRecargaModal({ surface, onClose, idea = null, shortfall }
 export default function BuyCreditsLink({ surface, idea = null, style, onOpen, variant = 'inline', fallback }: { fallback?: React.ReactNode; surface: string; idea?: string | null; style?: CSSProperties; onOpen?: () => void; variant?: 'inline' | 'header' }) {
   const offer = useOfertaDaEntrada(surface, fallback != null)
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (offer) return CreditsTopupModal?.preparar?.(() => setOpen(true), 'buy_credits_' + surface)
+  }, [offer, surface])
   if (!offer) return offer === null ? fallback ?? null : null
   return (
     <>

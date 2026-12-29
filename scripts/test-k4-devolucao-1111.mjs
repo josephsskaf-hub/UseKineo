@@ -28,7 +28,7 @@ let fail = 0
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m) } else { fail++; console.log('  FAIL ' + m) } }
 const HOUSE = 'casa@kineo.test'
 const internal = await mod(`export const isInternalEmail = (e) => String(e ?? '').toLowerCase() === '${HOUSE}'; export const contaDaCasaExata = (e) => String(e ?? '').toLowerCase() === '${HOUSE}'`) // KINEO-REGUA-CASA-1911 — a casa pela lista exata
-const lang = await mod(read('lib/textLanguage.ts'), { './linguaDoTexto2612': await mod(read('lib/linguaDoTexto2612.ts')) }) // KINEO-LINGUA-DA-IDEIA-2612
+const lang = await mod(read('lib/textLanguage.ts'), { './narrationCatalog': await mod(read('lib/narrationCatalog.ts')), './linguaDoTexto2612': await mod(read('lib/linguaDoTexto2612.ts')) }) // KINEO-LINGUA-DA-IDEIA-2612
 const SRC = { budget: read('lib/kling4TrialBudget.ts'), trial: read('lib/kling4Trial.ts'), sql: read('docs/migracoes-pendentes/20261111_kling4_trial_release.sql') }
 
 const U = '00000000-0000-4000-8000-0000000000a1'

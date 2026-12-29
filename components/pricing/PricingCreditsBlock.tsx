@@ -10,7 +10,7 @@
 // com a faixa e o "a partir de", e um link para os planos. O modal é o MESMO CreditsTopupModal (mesma barra, mesmo
 // checkout, preço recalculado no servidor) — nada é reestilizado aqui.
 import { useEffect, useRef, useState, type Ref } from 'react'
-import CreditsTopupModal from '@/components/CreditsTopupModal'
+import CreditsTopupModal from '@/components/billing/RecargaSobDemanda'
 import { createPortal } from 'react-dom'
 import { trackEvent } from '@/lib/analytics'
 import { formatCheckoutMoney, type CheckoutCurrency } from '@/lib/checkoutPricing'
@@ -112,6 +112,9 @@ export function PricingCreditsBlockView({
 export default function PricingCreditsBlock() {
   const [state, setState] = useState<PricingCreditsState>('loading')
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (state === 'eligible') return CreditsTopupModal?.preparar?.(() => setOpen(true), PRICING_TOPUP_SURFACE)
+  }, [state])
   const sectionRef = useRef<HTMLElement>(null)
   const shownMarker = pricingBlockMarker(PRICING_BLOCK_SHOWN_EVENT, 'credits')
 

@@ -27,7 +27,17 @@ function suite(troca = {}) {
   const f = (x) => troca[x] ?? lf(x), p = pacote(PAGINA, troca)
   // 1. o editor de anúncios e os textos dele não vêm com a página de criar; o filme, o desenho e a casa dos anúncios continuam nela
   assert.ok(!p.has(EDITOR), 'o editor de anúncios voltou ao pacote de criar'); assert.ok(!p.has(TEXTOS), 'os textos de anúncio voltaram ao pacote de criar')
-  for (const x of ['components/create/StudioNaMoldura.tsx', 'components/create/KidsCartoonNaCaixa.tsx', CASA, TARDE]) assert.ok(p.has(x), 'sumiu da página de criar: ' + x)
+  const editores = 'app/create/[tab]/Editores.tsx'
+  assert.match(f(editores), /^'use client'/)
+  assert.doesNotMatch(f(editores), /ssr:\s*false/)
+  for (const nome of ['StudioNaMoldura', 'KidsCartoonNaCaixa']) {
+    const modulo = 'components/create/' + nome
+    assert.ok(f(editores).includes("export const " + nome + " = dynamic(() => import('@/" + modulo + "'), '" + nome + "')"))
+    assert.ok(!p.has(modulo + '.tsx'))
+    const aba = pacote(modulo + '.tsx', troca)
+    assert.ok(!aba.has(EDITOR) && !aba.has(TEXTOS), nome)
+  }
+  for (const x of [editores, CASA, TARDE]) assert.ok(p.has(x), 'sumiu da página de criar: ' + x)
   // 2. a casa dos anúncios monta a peça tardia, e a peça tardia é o editor de verdade, desenhado também no servidor
   assert.match(f(CASA), /import AdsV2Client from '\.\/AdsV2SobDemanda'/); assert.equal((f(CASA).match(/<AdsV2Client\b/g) ?? []).length, (lf(CASA).match(/<AdsV2Client\b/g) ?? []).length); assert.ok((f(CASA).match(/<AdsV2Client\b/g) ?? []).length >= 1)
   assert.match(f(TARDE), /^'use client'\n/); assert.match(f(TARDE), /dynamic<ComponentProps<typeof AdsV2Client>>\(\(\) => import\('\.\/AdsV2Client'\)\)\n/); assert.doesNotMatch(f(TARDE).replace(/^\s*\/\/.*$/gm, ''), /ssr:\s*false/)

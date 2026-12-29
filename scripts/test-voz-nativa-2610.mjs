@@ -27,9 +27,14 @@ const roda = (src, mods = {}) => {
   return exp
 }
 const T_SRC = rd('lib/textLanguage.ts')
-const T_SRC_D = semRevisor100111(T_SRC, 'lib/textLanguage.ts') // KINEO-REVISOR-10-0111 — a camada mais nova (01/11) sai antes da conferência do desfaz exato
+const catalog = rd('lib/narrationCatalog.ts')
+// Para o recibo histórico, recompor os dois trechos extraídos a partir do catálogo atual.
+const [languages, tokens] = catalog.trimEnd().split('\n\n/** Espaços preservam')
+const joined = T_SRC.replace(/^import .* from '\.\/narrationCatalog'\nexport \* from '\.\/narrationCatalog'/m, () => languages)
+  .replace('// KINEO-LEGENDA-RTL-2710', () => '/** Espaços preservam' + tokens + '\n// KINEO-LEGENDA-RTL-2710')
+const T_SRC_D = semRevisor100111(joined, 'lib/textLanguage.ts') // KINEO-REVISOR-10-0111 — a camada mais nova (01/11) sai antes da conferência do desfaz exato
 const carregar = (tsrc) => {
-  const T = roda(tsrc)
+  const T = roda(tsrc, { './narrationCatalog': roda(catalog), './linguaDoTexto2612': roda(rd('lib/linguaDoTexto2612.ts')) })
   const F = roda(rd('lib/ttsFallback.ts'), { '@/lib/textLanguage': T })
   return { T, F }
 }

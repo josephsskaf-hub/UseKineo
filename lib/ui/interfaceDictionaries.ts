@@ -1,3 +1,4 @@
+import { tabelaLocal } from '@/lib/ui/cargaLocal'
 // KINEO-INTERFACE-16-LINGUAS-2026-09-21 — carregadores sob demanda dos dicionários das 13 línguas novas.
 // Um arquivo por língua em lib/ui/interface/<code>.ts, gerado de lib/ui/interface/_corpus (frases vivas do site).
 // en/es/hi não passam por aqui (es/hi já vêm no bundle em interfaceLabels/interfaceHindi).
@@ -39,8 +40,9 @@ export function loadInterfaceDictionary(language: MenuLanguage): Promise<Interfa
   if (!loader) return null
   let p = cache.get(language)
   if (!p) {
-    const mais = MAIS[language]?.().then((m) => m.DICT).catch(() => ({})) ?? {}
-    p = Promise.all([loader(), mais]).then(([m, novo]) => ({ ...novo, ...m.DICT, ...INTERFACE_BOTOES_0411[language] }))
+    const extra = MAIS[language]
+    const mais = extra ? tabelaLocal('Complemento', language, extra).then(m => m.DICT) : {}
+    p = Promise.all([tabelaLocal('Idioma', language, loader), mais]).then(([m, novo]) => ({ ...novo, ...m.DICT, ...INTERFACE_BOTOES_0411[language] }))
     cache.set(language, p)
   }
   return p

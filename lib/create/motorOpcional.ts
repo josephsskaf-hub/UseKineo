@@ -11,19 +11,14 @@
 import { engineOffered, enginePaused } from '@/lib/engineLaunch'
 import { ENGINE_GATE_ACTIVE, STUDIO_ONLY_ENGINE_KEYS, STUDIO_ONLY_QUALITIES, decideEngineGate, engineDisplayName } from '@/lib/enginePlanGate'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
-import { supportedDurationsFor } from '@/lib/durationByEngine'
 import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
 import { kling4PromoZeroCredits, validKling4PaidAvailability } from '@/lib/kling4PaidPresentation'
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
 import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112'
-import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
-/** O motor que a tela manda quando a pessoa não escolhe nada (sem nome na tela). */
-export const MOTOR_PADRAO = 'seedance'
-export const ROTULO_PADRAO = 'Standard'
-/** As durações que o Studio simples aceita (components/studio/StudioSimples.tsx DURACOES). */
-export const DURACOES_DA_CAIXA = STANDARD_DURATIONS
+import { MOTOR_PADRAO } from './duracoesDaCaixa'
+export * from './duracoesDaCaixa'
 
 /** A quality que o servidor cobra para a chave do motor (a convenção da rota: 'cinematic_' + chave; 'seedance' = 'cinematic_ai'). */
 export function qualidadeDoMotor(motor: string): Quality {
@@ -82,15 +77,6 @@ export function motorGeravel(motor: string, f: FlagsDoSeletor | null): boolean {
 /** O Kling 4.0 pago está no ar? A MESMA leitura do Studio antigo (GET /api/kling4-paid/availability, lease válido com paidLive). */
 export function kling4AoVivo(av: unknown): boolean {
   return validKling4PaidAvailability(av) && av.paidLive === true
-}
-
-/** As durações do passo Details para o motor: as da caixa que a tabela do servidor aceita (lib/durationByEngine); o Kling 4.0 pago só
- *  nas que ele cobra (15/30/60 — as mesmas que o Studio antigo força quando kling4Availability.paidLive). */
-export function duracoesDoMotor(motor: string, kling4Live = false): readonly number[] {
-  if (motor === MOTOR_PADRAO) return DURACOES_DA_CAIXA
-  const aceitas = supportedDurationsFor(motor)
-  if (motor === 'hollywood' && kling4Live) return [15, 30, 60].filter(d => aceitas.includes(d))
-  return DURACOES_DA_CAIXA.filter(d => d !== 30 && d !== 45 && aceitas.includes(d))
 }
 
 /** The preview and the click must agree, including a switch between 30 s and 35 s. */

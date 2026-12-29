@@ -1,4 +1,4 @@
-import { validFilmDraftId } from '@/lib/create/publicEditor'
+import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import type { KidsCartoonDuration, KidsCartoonLanguage, KidsCharacterId, KidsIdeaId } from './kidsCartoon'
 
 export type CartoonReturnDraft = {

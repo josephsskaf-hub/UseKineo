@@ -21,7 +21,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const nodeRequire = createRequire(join(ROOT, 'package.json'))
 const ts = nodeRequire('typescript')
 
-const MRR_REL = 'lib/offers/mrrConversion.ts'
+const MRR_REL = 'lib/offers/mrrAttribution.ts'
 const GUEST_REL = 'lib/stripe/guestCheckout.ts'
 const CHECKOUT_REL = 'app/api/stripe/checkout/route.ts'
 const WEBHOOK_REL = 'app/api/stripe/webhook/route.ts'

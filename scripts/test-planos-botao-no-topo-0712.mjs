@@ -31,6 +31,7 @@ function mountPage(code) {
   })('@/lib/serverEvents')
   const load = loader({
     './PricingClient': Client,
+    '@/components/pricing/ExtrasDosPlanos': { PreviewPricingStrip: Preview, CartoonPricingReturn: Cartoon },
     '@/components/PreviewPricingStrip': Preview,
     '@/components/kidsCartoon/CartoonPricingReturn': Cartoon,
     '@/lib/serverEvents': writer,
@@ -78,7 +79,10 @@ function mountPage(code) {
     if (node.type?.name === 'PlanosNaRegra') node = node.props.children // KINEO-CREDITO-POR-SEGUNDO-2612 — por fora, só a regra do crédito
     if (node.type !== Client) node = await node.type(node.props)
     assert.equal(node.type, Client)
-    return { props: node.props, key: node.key, strips, reads, events, unknownColumns }
+    const { envio, ...props } = node.props
+    if (code === baseline) assert.equal(envio, undefined)
+    else assert.deepEqual(envio, { campanha: null, promo: params.promo ?? null, tentativa: '' }, 'atribuição do POST sem dados do editor')
+    return { props, key: node.key, strips, reads, events, unknownColumns }
   }
 }
 

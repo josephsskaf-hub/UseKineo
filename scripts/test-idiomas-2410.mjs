@@ -75,7 +75,7 @@ await check('generateTTS e cache escolhem MiniMax apenas nas línguas novas', as
   assert.equal(calls.length, 24) /* reancorado KINEO-VOZ-NATIVA-2610 */; assert.equal(R.calls.openai.length, 0)
 })
 await check('mutantes aplicados em memória derrubam o contrato', () => {
-  const files={ T:'lib/textLanguage.ts', F:'lib/ttsFallback.ts' }
+  const files={ T:'lib/narrationCatalog.ts', F:'lib/ttsFallback.ts' }
   const cases=[['falta finlandês',files.T,s=>s.replace(/^.*code: 'fi'.*\n/m,'')],['tailandês com fonte latina',files.T,s=>s.replace("captionFont: 'Noto Sans Thai'","captionFont: DEFAULT_CAPTION_FONT")],['boost cantonês errado',files.T,s=>s.replace("minimaxBoost: 'Chinese,Yue'","minimaxBoost: 'Chinese'")],['nova língua sem MiniMax',files.T,s=>s.replace("minimaxBoost: 'Japanese', minimaxPrimary: true","minimaxBoost: 'Japanese'")],['TTS perde boost',files.F,s=>s.replace('language_boost: minimaxLanguageBoost(language)',"language_boost: 'auto'")]]
   for(const [name,file,change] of cases){ const old=rd(file),mutated=change(old);assert.notEqual(mutated,old,name);assert.throws(()=>contract(modules({[file]:mutated})),{ code: 'ERR_ASSERTION' },name) }
 })
