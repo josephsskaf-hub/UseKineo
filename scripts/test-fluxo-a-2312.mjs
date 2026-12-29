@@ -74,7 +74,7 @@ function telaViva(a, arquivo, exporta, props) {
   const cenas = executar(a[PASTA + 'cenas.ts'], { homeZeroCenas: zero, './Palco': { LUZ_PADRAO: '#fff' } })
   const nada = new Proxy({}, { get: (_, k) => k === '__esModule' ? true : k === 'default' ? 'X' : k === 'worldFor' ? () => undefined : k === 'isKidsCharacterId' ? () => true : /^[A-Z_0-9]+$/.test(String(k)) ? [] : vazio })
   const especiais = {
-    react: hooks, useFluxoCopy: copia, homeZeroCenas: zero, './cenas': cenas, './Palco': palco, './Ideias': { default: 'Ideias', __esModule: true }, './ideiasProntas': ideiasDe(a), './useCelular': { useCelular: () => false },
+    react: hooks, useTextoPublico: { useCampoDaAba: (_, initial) => hooks.useState(initial) }, useFluxoCopy: copia, homeZeroCenas: zero, './cenas': cenas, './Palco': palco, './Ideias': { default: 'Ideias', __esModule: true }, './ideiasProntas': ideiasDe(a), './useCelular': { useCelular: () => false },
     'tabs': { CREATE_EVENTS: {}, FILM_IDEA_MAX_CHARS: 900, CARTOON_IDEA_MAX_CHARS: 900 }, FilmAdvancedSettings: { useFilmAdvanced: () => ({ blocked: false, surcharge: 0, open: vazio, generate: vazio }) },
     CaixaNovaDoFilme: { chipsDoFilme: () => ['duracao', 'narracao', 'formato', 'motor'].map(id => ({ id })) }, FilmReadyNotice1112: { useFilmReadyPermission: () => ({}) },
     reviewBeats: { cartoonBeats: s => s.split('|') },

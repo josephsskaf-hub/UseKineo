@@ -34,9 +34,20 @@ function verify(rep={}){
   if(props.fromPublicVideo||props.fromWebShareTarget){assert.equal(h,renderToStaticMarkup(React.createElement(pub(PROVIDER).default,null,React.createElement(base(CLIENT).default,props))),'SHARE approved tool exact');continue}
   assert.ok(h.includes('Generate my script →'),'FREE writer remains available')
   for(const mode of ['idea','finished_script']){
-   const r=set(rep,'public');r[FORM]=(r[FORM]??source(FORM)).replace("useState<TextToVideoInputMode>('idea')","useState<TextToVideoInputMode>('"+mode+"')")
+   const r=set(rep,'public');r[FORM]=(r[FORM]??source(FORM)).replace("useCampoDaAba<TextToVideoInputMode>(formId + ':mode', 'idea')","useCampoDaAba<TextToVideoInputMode>(formId + ':mode', '"+mode+"')")
    const loader=make(r),html=view(loader,props)
-   const hrefs=[...html.matchAll(/href="([^"]+)"/g)].map(m=>decode(m[1]))
+   const safe = [...html.matchAll(/href="([^"]+)"/g)].map(m=>new URL(decode(m[1]),'https://www.usekineo.com')).find(u=>u.searchParams.get('intent_campaign')==='push22_script_generator')
+   assert.equal(safe?.pathname,'/create/film','FILM native link exists')
+   assert.equal(safe.searchParams.get('script_mode'),mode==='idea'?'ai':'verbatim','FILM mode')
+   assert.ok(!safe.searchParams.has('prompt') && !safe.searchParams.has('redirect'),'private link')
+   assert.match(html,/<textarea[^>]+name="prompt"[^>]+form="script-film-post"[^>]*>/)
+   assert.ok(html.includes('<form id="script-film-post" action="/create/film" method="post" encType="multipart/form-data"'))
+   assert.ok(html.includes('name="script_mode" value="'+safe.searchParams.get('script_mode')+'"'))
+   assert.equal(decode(html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)[1]),sample,'FILM exact input')
+   // Inspect the legacy handoff before private link conversion as well.
+   const hook='lib/create/useTextoPublico.ts'
+   const original=view(make({...r,[hook]:source(hook).replace('export function linkDoTexto(', 'export const linkDoTexto = href => ({href}); function originalLink(')}),props)
+   const hrefs=[...original.matchAll(/href="([^"]+)"/g)].map(m=>decode(m[1]))
    const target=hrefs.map(v=>new URL(v,'https://www.usekineo.com')).find(u=>u.searchParams.get('intent_campaign')==='push22_script_generator'&&u.searchParams.has('redirect'))
    assert.ok(target,'FILM native link exists')
    assert.equal(target.searchParams.get('prompt'),sample,'FILM exact input')

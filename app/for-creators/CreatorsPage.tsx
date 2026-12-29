@@ -1,8 +1,9 @@
 'use client'
 
+import { enviarTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
-import { useState } from 'react'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import { buildAuthenticatedCreationRedirect, CREATION_HANDOFF_PROMPT_MAX_CHARS, FOR_CREATORS_CAMPAIGN as campaign } from '@/lib/creationHandoff'
 
@@ -24,7 +25,7 @@ const Seta = () => <svg className="ico-seta" viewBox="0 0 24 24" width="18" heig
 const Faisca = () => <svg className="ico-faisca" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10Z" /></svg>
 
 export default function CreatorsPage({ freeFilm, initialIdea }: { freeFilm: boolean; initialIdea: string }) {
-  const [idea, setIdea] = useState(initialIdea)
+  const [idea, setIdea, , owner] = useTextoPublico('channel-idea', initialIdea, !!initialIdea)
   const tooShort = idea.length > 0 && idea.trim().length < 3
   const openEditor = publicCreateCtaHref('/studio').startsWith('/create/film')
   const redirect = openEditor ? null : buildAuthenticatedCreationRedirect({ prompt: idea, campaign, createIntent: 'trial_best' })
@@ -36,7 +37,7 @@ export default function CreatorsPage({ freeFilm, initialIdea }: { freeFilm: bool
         <div className="eyebrow"><span /> FOR FACELESS CHANNELS</div>
         <h1>Your channel has stories.<br /><em>Make them films.</em></h1>
         <p className="intro">Turn an idea into a narrated film with captions. For faceless creators posting three or more times a week.</p>
-        <form className="idea-form" action={destination} method="get" onSubmit={e => {
+        <form className="idea-form" action={destination} method="post" encType="multipart/form-data" onSubmit={e => {
           if (idea.trim().length < 3) {
             e.preventDefault()
             const field = e.currentTarget.elements.namedItem('prompt') as HTMLTextAreaElement
@@ -44,6 +45,7 @@ export default function CreatorsPage({ freeFilm, initialIdea }: { freeFilm: bool
             field.reportValidity()
             return
           }
+          enviarTexto(e, owner, idea)
           rememberSignupCampaign(campaign)
           const details = { source: campaign, placement: 'hero_form', topic_length: idea.trim().length, creation_intent: 'trial_best' }
           void trackEvent('organic_topic_submitted', details)

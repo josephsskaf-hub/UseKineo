@@ -1,3 +1,5 @@
+export const GUEST_FILM_DRAFT_KEY_PREFIX = 'kineo:guest-film:'
+
 export const validFilmDraftId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
 

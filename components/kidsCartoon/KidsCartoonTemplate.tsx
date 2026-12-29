@@ -36,7 +36,7 @@ import Link from 'next/link'
 import CartoonPlanDialog from './CartoonPlanDialog'
 import { CARTOON_FREE_FILM_HREF, cartoonFreeFilmDraftHref, cartoonFreeFilmSignupHref } from '@/lib/kidsCartoon/cartoonFreeFilm'
 import { worldFor } from '@/lib/create/cartoonWorld'
-import { esquecerIdeiaDaAba, guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
+import { campoDaAba, guardarCampoDaAba, esquecerIdeiaDaAba, guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import type { CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonOffer'
@@ -207,6 +207,8 @@ export interface CartoonNaCaixa {
   languageLabel: string
   duration: KidsCartoonDuration
   setDuration: (d: KidsCartoonDuration) => void
+  duracaoRestaurada: boolean
+  actor: string | null | undefined
   captions: boolean
   setCaptions: (v: boolean) => void
   script: string
@@ -331,10 +333,23 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     if (stage === 'failed' && needPlans) { setStage('review'); setNeedPlans(false); setError(null) }
   }
 
+  // Identify a link by its history entry, without keeping the erased prompt
+  // in the choice. A different arrival gets a fresh entry.
+  function entradaDaEscolha() {
+    if (!ideiaInicial) return ''
+    try {
+      const state = window.history.state
+      if (typeof state?.cartoonEntry === 'string') return state.cartoonEntry
+      const cartoonEntry = crypto.randomUUID()
+      window.history.replaceState({ ...state, cartoonEntry }, '')
+      return cartoonEntry
+    } catch { return undefined }
+  }
   const naCaixaAgora = useRef(idea), teveIdeia = useRef(false)
   naCaixaAgora.current = idea
   const [reference, setReference] = useState('')
   const [restored, setRestored] = useState(false)
+  const [duracaoRestaurada, setDuracaoRestaurada] = useState(false)
   const [planOwner, setPlanOwner] = useState<string | null>(null)
   const [fechouPlanos, setFechouPlanos] = useState(false) // SAIDA-DA-PAREDE-2712 — a pessoa viu os planos e fechou: a tela diz que o texto está salvo e o que falta
   const [planChoice, setPlanChoice] = useState<CartoonPlanChoice | null>(null)
@@ -364,13 +379,16 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     }
     const ref = validFilmDraftId(requested) ? requested : sceneArrival.current?.ref ?? crypto.randomUUID()
     setReference(ref)
-    function applyDraft(r: NonNullable<ReturnType<typeof lerRascunhoDoDesenho>>) {
+    function applyDraft(r: NonNullable<ReturnType<typeof lerRascunhoDoDesenho>>, escolhido = true) {
       if (isKidsCharacterId(r.character, coraAllowed)) setCharacter(r.character as KidsCharacterId)
       if (typeof r.captions === 'boolean') setCaptions(r.captions)
       if (typeof r.idea === 'string') setIdea(r.idea)
       if (isKidsCartoonLanguage(r.language)) setLanguage(r.language)
       if (KIDS_IDEAS.some((i) => i.id === r.ideaId)) setIdeaId(r.ideaId as KidsIdeaId) // KINEO-CARTOON-SO-PLANO-0411
-      if ((KIDS_CARTOON_DURATIONS as readonly unknown[]).includes(r.duration)) setDuration(r.duration as KidsCartoonDuration) // KINEO-CARTOON-SO-PLANO-0411
+      if ((KIDS_CARTOON_DURATIONS as readonly unknown[]).includes(r.duration)) {
+        setDuration(r.duration as KidsCartoonDuration)
+        setDuracaoRestaurada(escolhido)
+      }
     }
     async function restore() {
       if (sceneArrival.current && !validFilmDraftId(requested)) {
@@ -444,9 +462,9 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         // Explicit home stories leave the one-shot legacy draft intact for a
         // generic return. Authenticated draft links above still take priority.
         const fromHome = query.get('utm_source') === 'home_card' && !!personagemInicial && !!ideiaInicial.trim()
-        const previous = fromHome ? null : lerRascunhoDoDesenho(actor)
+        const previous = fromHome || ideiaInicial.trim() ? null : lerRascunhoDoDesenho(actor)
         if (previous) {
-          if (previous.character !== 'cora' || coraAllowed) applyDraft(previous)
+          if (previous.character !== 'cora' || coraAllowed) applyDraft(previous, false)
         }
         else if (coraAllowed && !personagemInicial && !personagemPadrao && !ideiaInicial.trim() && !savedSeries(actor, true).length) setCharacter('cora')
         if (!previous) voltaDaAba()
@@ -454,7 +472,15 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     }
     // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa escreveu nesta aba. O link que já escolhe o personagem abre como sempre.
     function voltaDaAba() {
-      const daAba = moldura && !personagemInicial && (!naCaixaAgora.current.trim() || naCaixaAgora.current === ideiaInicial) ? ideiaDaAba(actor ?? null, ideiaInicial) : null
+      if (actor === undefined || naCaixaAgora.current !== ideiaInicial) return
+      // Ready-made stories belong to Cartoon only. Never put a verb fragment in Film.
+      const escolha = moldura && campoDaAba(actor, 'cartoon-choice', { base: '', personagem: '', idea: '', ideaId: '', character: '', language: '', duration: 0, captions: true })
+      if (escolha && escolha.base === entradaDaEscolha() && escolha.personagem === (personagemInicial ?? '') &&
+          (!escolha.idea || worldFor(escolha.character)?.paths.some(p => p.idea === escolha.idea))) {
+        applyDraft(escolha)
+        return
+      }
+      const daAba = moldura && !personagemInicial && ideiaDaAba(actor, ideiaInicial)
       if (!daAba || daAba.texto.length > KIDS_IDEA_MAX_CHARS) return
       applyDraft({ ...(daAba.tela === 'cartoon' ? daAba.ajustes as object : {}), idea: daAba.texto } as Parameters<typeof applyDraft>[0])
     }
@@ -631,9 +657,20 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   // IDEIA-DA-ABA-2512 — só o texto da pessoa. A história pronta de um personagem começa pelo verbo e não serve na caixa de Films.
   useEffect(() => {
     if (idea.trim()) teveIdeia.current = true
+    if (moldura && restored && actor !== undefined && stage === 'idle') {
+      if (pronta || !idea.trim()) {
+        guardarCampoDaAba(actor, 'cartoon-choice', { base: entradaDaEscolha(), personagem: personagemInicial ?? '',
+          character, language, duration, captions, idea, ideaId: ideaId ?? '' })
+      }
+      // Refresh only an editable return from signup, never a review or a delivery.
+      const back = readCartoonReturn(reference, actor)
+      if (back?.stage === 'idle' && !back.script && !back.activeGeneration && back.deliveredVideo === undefined) {
+        saveCartoonReturn(reference, actor, { ...back, character, language, duration, captions, idea, ideaId })
+      }
+    }
     if (!moldura || !restored || actor === undefined || stage !== 'idle' || !teveIdeia.current || pronta) return
     guardarIdeiaDaAba(actor, { tela: 'cartoon', texto: idea, base: ideiaInicial, ajustes: { character, language, duration, captions } })
-  }, [moldura, restored, actor, stage, idea, pronta, ideiaInicial, character, language, duration, captions])
+  }, [moldura, restored, actor, stage, idea, ideaId, pronta, ideiaInicial, personagemInicial, character, language, duration, captions, reference])
   function openFreeFilm(event: ReactMouseEvent) {
     // A new tab cannot read this tab's draft: it opens Film without the idea.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -1109,7 +1146,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   )
   if (moldura) return <>{planDialog}{retryBalance}{moldura({
     pairInput, ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, renderTitle, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
-    idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration, setDuration, captions, setCaptions,
+    idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration, setDuration, duracaoRestaurada, actor, captions, setCaptions,
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
     error, cost, costLine, shorterFits, shorterLabel: `${t.shorter} · ${kidsDurationChip(ui, 15, shortCost).split(' · ').slice(1).join(' · ')}`,

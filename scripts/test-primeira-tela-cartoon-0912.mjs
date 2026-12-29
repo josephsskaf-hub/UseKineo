@@ -43,11 +43,12 @@ async function mount(geoResponse, overrides = {}) {
   const effects = []
   globalThis.sessionStorage = storage()
   globalThis.localStorage = storage()
-  globalThis.window = { location: { assign: href => actions.push(new URL(href, 'https://example.invalid')) } }
+  globalThis.window = { addEventListener() {}, removeEventListener() {}, location: { assign: href => actions.push(new URL(href, 'https://example.invalid')) } }
   globalThis.fetch = async () => ({ ok: geoResponse !== null, json: async () => geoResponse })
   const load = loader({
     react: {
       ...React,
+      useRef: init => states[idx++] ??= { current: init },
       useState: init => {
         const i = idx++
         if (!Object.hasOwn(states, i)) states[i] = init

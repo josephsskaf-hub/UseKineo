@@ -79,7 +79,9 @@ export async function runEscolhaUiProof({ source = text => text, current: rawCur
       },
     }
     const purchaseModules = createOfflineLoader({ mocks: { react: hooks, 'react/jsx-runtime': require('react/jsx-runtime'), '@/lib/analytics': { trackEvent: async () => true }, '@/lib/checkoutTelemetry': { useCheckoutLaunch() { throw new Error('checkout_launcher_not_exercised_offline') } } }, source: (file, text) => file.endsWith('.tsx') ? compilePurchase(source(text, file)) : source(text, file) }) // KINEO-COMPRA-AVULSA-2410 — execute actual purchase module/component exports; transport boundaries stay offline.
+    const textModules = createOfflineLoader({ mocks: { react: hooks, '@/components/AccountActorContext': { useAccountActor: () => null } } })
     const localRequire = id => id === 'react' ? hooks
+      : id === '@/lib/create/useTextoPublico' ? textModules(id)
       : id === 'react-dom' ? { createPortal: value => value }
       : id === '@/components/Kling4PaidNotice' ? { __esModule: true, default: () => null, useKling4PaidAvailability: () => availability } // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — offline = motor pago desligado, como o guardião do Black Friday
       : id === '@/lib/analytics' ? { trackEvent: async () => true }
@@ -121,7 +123,8 @@ export async function runEscolhaUiProof({ source = text => text, current: rawCur
       button.props.onClick(); await settle()
     }
     async function poll() { const callback = [...timers.values()].at(-1); assert.ok(callback, 'UI poll must be scheduled'); callback(); await settle() }
-    return { get states() { return states.slice(formIndex) }, responses, requests, storage, storageKey, timers, render, click, poll, settle, nodes: () => walk(tree) } // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — + settle: o plano e as fotos agora são um clique, a segunda chamada parte do efeito
+    return { get states() { return [states[formIndex], ...states.slice(formIndex + 2)] // public field state follows editorForm
+     }, responses, requests, storage, storageKey, timers, render, click, poll, settle, nodes: () => walk(tree) } // KINEO-ADS-PRODUTO-PRIMEIRO-0411 — + settle: o plano e as fotos agora são um clique, a segunda chamada parte do efeito
   }
 
   if (scenario) return scenario({ client, read, check, nodeText, walk, compile }) // KINEO-ADS-ESCOLHA-PUBLICO-2410 — new raw UI proof reuses only the offline hook boundary.

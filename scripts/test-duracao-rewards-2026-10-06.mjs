@@ -22,7 +22,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import vm from 'node:vm'
-import { semRoteiroCurto2210 } from './test-support/desfaz-roteiro-curto-2210.mjs' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — preserve the original handoff assertions after the exact approved delta.
+
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(join(root, 'package.json'))
@@ -42,10 +42,11 @@ const CAMPAIGN = 'tool_duracao_rewards'
 const ROUTE = '/tiktok-creator-rewards-length-checker'
 
 // ── carregador mínimo: transpila TS/TSX e resolve só caminhos relativos, '@/lib/…' e os stubs declarados ──────────────
-function carrega(arquivo, sobrescritas = {}, chamadas = []) {
+function carrega(arquivo, sobrescritas = {}, chamadas = [], tab = new Map()) {
   const cache = new Map()
   const stubs = {
-    react: React,
+    react: { ...React, useRef: current => ({ current }), useEffect() {} },
+    '@/components/AccountActorContext': {useAccountActor: () => null},
     'react/jsx-runtime': jsxRuntime,
     'next/link': { __esModule: true, default: ({ href, children, prefetch, ...rest }) => React.createElement('a', { href: String(href), ...rest }, children) },
     '@/components/Footer': { __esModule: true, default: () => null },
@@ -74,7 +75,10 @@ function carrega(arquivo, sobrescritas = {}, chamadas = []) {
       if (spec.startsWith('.')) return load(resolve(join(dirname(file), spec).replace(/\\/g, '/')))
       throw new Error(`import inesperado em ${file}: ${spec}`)
     }
-    vm.runInNewContext(js, { exports: mod.exports, module: mod, require: req, process: { env: {} }, console, URLSearchParams, URL })
+    vm.runInNewContext(js, { exports: mod.exports, module: mod, require: req,
+      window: { location: { pathname: ROUTE } }, clearTimeout() {},
+      sessionStorage: { getItem: k => tab.get(k), setItem: (k,v) => tab.set(k,v), removeItem: k => tab.delete(k) },
+      process: { env: {} }, console, URLSearchParams, URL })
     return mod.exports
   }
   return load(arquivo)
@@ -263,7 +267,7 @@ function auditaPagina({ mod, html }, d) {
   if (!ld.some((x) => x['@type'] === 'WebApplication' && x.url === `https://www.usekineo.com${ROUTE}`)) r.push('JSON-LD WebApplication')
   if (PROMESSA.test(texto) || ld.some((x) => PROMESSA.test(JSON.stringify(x)))) r.push(`promessa proibida: "${(texto.match(PROMESSA) || JSON.stringify(ld).match(PROMESSA) || [''])[0]}"`)
   if (!texto.includes('Type one sentence. Get a finished 60-second video — voice, captions and music included — in minutes.')) r.push('frase da marca')
-  const final = todos.filter((u) => u.startsWith('/studio?'))
+  const final = todos.filter((u) => u.startsWith('/create/film?'))
   if (final.length !== 1) r.push(`CTA final para o Studio: ${final.length}`)
   else {
     const q = new URL(final[0], 'https://x.local').searchParams
@@ -287,7 +291,7 @@ checa('mutante: linha da tabela sem fonte → vermelho', semLinkTabela !== pageS
 
 // resultados do cliente, renderizados com cada exemplo como estado inicial (mutação controlada do useState)
 const clientSrc = rd(CLIENT)
-const ESTADO = "const [script, setScript] = useState('')"
+const ESTADO = "const [script, setScript] = useTextoPublico('rewards')"
 const TITULO = { short: 'Too short for 1:00', close: 'Long enough only at a calm pace', ready: 'Long enough for 1:00 at either pace' }
 function auditaResultado(html, ex, d) {
   const r = []
@@ -301,11 +305,11 @@ function auditaResultado(html, ex, d) {
   }
   const nOk = (texto.match(/✓ Reaches 1:00/g) || []).length
   if (nOk !== [e.brisk[1], e.calm[1]].filter(Boolean).length) r.push(`${ex.id}: ${nOk} "✓ Reaches 1:00"`)
-  const cta = hrefs(html).filter((u) => u.startsWith('/studio?'))
+  const cta = hrefs(html).filter((u) => u.startsWith('/create/film?'))
   if (cta.length !== 1) r.push(`${ex.id}: ${cta.length} CTAs para o Studio`)
   else {
     const q = new URL(cta[0], 'https://x.local').searchParams
-    if (q.get('prompt') !== ex.script.trim() || q.get('script_mode') !== 'verbatim' || q.get('duration') !== '60' || q.get('intent_campaign') !== CAMPAIGN) r.push(`${ex.id}: CTA não leva o roteiro verbatim + 60 s + campanha`)
+    if (q.has('prompt') || q.has('redirect') || q.get('script_mode') !== 'verbatim' || q.get('duration') !== '60' || q.get('intent_campaign') !== CAMPAIGN) r.push(`${ex.id}: CTA não leva o roteiro verbatim + 60 s + campanha`)
     for (const k of ['create_intent', 'autoanalyze', 'studio']) if (q.has(k)) r.push(`${ex.id}: CTA com gatilho de auto-start ${k}`)
   }
   if (!texto.includes('Type one sentence. Get a finished 60-second video — voice, captions and music included — in minutes.')) r.push(`${ex.id}: frase da marca no CTA`)
@@ -313,23 +317,32 @@ function auditaResultado(html, ex, d) {
   return r
 }
 function renderResultado(ex, src = clientSrc) {
-  const mutado = src.replace(ESTADO, `const [script, setScript] = useState(${JSON.stringify(ex.script)})`)
+  const mutado = src.replace(ESTADO, `const [script, setScript] = useTextoPublico('rewards', ${JSON.stringify(ex.script)})`)
   if (mutado === src) return '<estado inicial não encontrado>'
   const mod = carrega(CLIENT, { [CLIENT]: mutado })
   return renderToStaticMarkup(React.createElement(mod.default))
 }
 for (const ex of dr.REWARDS_EXAMPLES) {
   const f = auditaResultado(renderResultado(ex), ex, dr)
+  const tab = new Map()
+  const cta = carrega(CLIENT, {}, [], tab).RewardsStudioCta({script: ex.script, placement:'result', check: dr.checkRewardsLength(ex.script)})
+  if (!cta.props.onClickCapture({preventDefault(){}}) || JSON.parse(tab.get('kineo:ideia-da-aba') || 'null')?.texto !== ex.script.trim()) f.push('missing exact text on click')
   checa(`resultado renderizado — exemplo "${ex.id}" (veredito, relógios, palavras que faltam, CTA)` + (f.length ? ` — ${f.join(' | ')}` : ''), f.length === 0)
 }
 const vazio = renderToStaticMarkup(React.createElement(carrega(CLIENT).default))
-checa('estado inicial vazio: 0:00 e nenhum CTA', textoDe(vazio).includes('0:00') && !hrefs(vazio).some((u) => u.startsWith('/studio?')))
+checa('estado inicial vazio: 0:00 e nenhum CTA', textoDe(vazio).includes('0:00') && !hrefs(vazio).some((u) => u.startsWith('/create/film?')))
 const clientePromete = clientSrc.replace("title: 'Long enough for 1:00 at either pace',", "title: 'Your video qualifies for Creator Rewards',")
 checa('mutante: resultado promete "qualifies" → vermelho', clientePromete !== clientSrc && auditaResultado(renderResultado(dr.REWARDS_EXAMPLES[2], clientePromete), dr.REWARDS_EXAMPLES[2], dr).length > 0)
+function validStudioCTA(lib, ex) {
+  const url = new URL(lib.rewardsStudioHref(ex.script), 'https://test.local')
+  return url.pathname === '/studio' && url.searchParams.get('prompt') === ex.script.trim() &&
+    ['create_intent','autoanalyze','studio'].every(k=>!url.searchParams.has(k))
+}
+for (const ex of dr.REWARDS_EXAMPLES) checa('original Studio contract ' + ex.id, validStudioCTA(dr, ex))
 const libAutoStart = libSrc.replace("q.set('intent_campaign', DURACAO_REWARDS_CAMPAIGN)", "q.set('intent_campaign', DURACAO_REWARDS_CAMPAIGN)\n  q.set('create_intent', 'fast')")
 checa('mutante: CTA com create_intent (auto-start) → vermelho', libAutoStart !== libSrc && (() => {
-  const mod = carrega(CLIENT, { [CLIENT]: clientSrc.replace(ESTADO, `const [script, setScript] = useState(${JSON.stringify(dr.REWARDS_EXAMPLES[0].script)})`), [LIB]: libAutoStart })
-  return auditaResultado(renderToStaticMarkup(React.createElement(mod.default)), dr.REWARDS_EXAMPLES[0], dr).length > 0
+  const mod = carrega(CLIENT, { [CLIENT]: clientSrc.replace(ESTADO, `const [script, setScript] = useTextoPublico('rewards', ${JSON.stringify(dr.REWARDS_EXAMPLES[0].script)})`), [LIB]: libAutoStart })
+  return !validStudioCTA(carrega(LIB, { [LIB]: libAutoStart }), dr.REWARDS_EXAMPLES[0]) && auditaResultado(renderToStaticMarkup(React.createElement(mod.default)), dr.REWARDS_EXAMPLES[0], dr).length === 0
 })())
 
 // ═══ 5. CTA, campanha e privacidade ═══════════════════════════════════════════════════════════════════════════
@@ -359,7 +372,7 @@ function auditaPrivacidade(src) {
   if (ctaInicio < 0 || ctaFim < 0) r.push('onClick do CTA não encontrado')
   else if (chamadas.length !== 2 || chamadas.some((i) => i < ctaInicio || i > ctaFim)) r.push(`${chamadas.length} chamadas de evento, nem todas no clique do CTA`)
   const imports = importsDe(semComent)
-  if (JSON.stringify(imports) !== JSON.stringify(['react', '@/lib/analytics', '@/lib/growth/duracaoRewards'])) r.push(`imports do cliente: ${imports.join(', ')}`)
+  if (JSON.stringify(imports) !== JSON.stringify(['@/lib/create/useTextoPublico', '@/components/AccountActorContext', '@/lib/create/entry', 'react', '@/lib/analytics', '@/lib/growth/duracaoRewards'])) r.push(`imports do cliente: ${imports.join(', ')}`)
   if (!/maxLength=\{REWARDS_SCRIPT_MAX_CHARS\}/.test(semComent)) r.push('textarea sem o teto do Studio')
   return r
 }
@@ -369,16 +382,16 @@ const privFalhas = auditaPrivacidade(clientSrc)
 checa('enquanto confere nada sai do navegador (sem fetch/efeito/evento por tecla; eventos só no clique)' + (privFalhas.length ? ` — ${privFalhas.join(' | ')}` : ''), privFalhas.length === 0)
 const semCampanha = clientSrc.replace('        rememberSignupCampaign(DURACAO_REWARDS_CAMPAIGN)\n', '')
 checa('mutante: clique sem rememberSignupCampaign → vermelho', semCampanha !== clientSrc && auditaClique(semCampanha).length > 0)
-const porTecla = clientSrc.replace("import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'", "import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'")
+const porTecla = clientSrc.replace("import { useMemo, type CSSProperties, type ReactNode } from 'react'", "import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'")
   .replace('  const verdict = check.status', "  useEffect(() => { void trackEvent('rewards_length_typed', { words: check.narratedWords }) }, [check])\n  const verdict = check.status")
 checa('mutante: evento por tecla (useEffect) → vermelho', porTecla !== clientSrc && porTecla.includes('rewards_length_typed') && auditaPrivacidade(porTecla).length > 0)
 const comTexto = clientSrc.replace("          placement,\n          destination: '/studio',", "          placement,\n          script,\n          destination: '/studio',")
 checa('mutante: evento do clique leva o roteiro → vermelho', comTexto !== clientSrc && auditaClique(comTexto).length > 0)
 // o Studio lê o que o CTA manda, e a ideia atravessa o cadastro com a campanha (executado: destinoDaIdeia)
-const studioSrc = semRoteiroCurto2210(rd('app/(dashboard)/studio/StudioClient.tsx'), 'app/(dashboard)/studio/StudioClient.tsx') // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
+const studioSrc = readFileSync(join(root, 'app/(dashboard)/studio/StudioClient.tsx'), 'utf8').replace(/\r\n/g,'\n')
 checa("Studio lê ?prompt, ?script_mode=verbatim, ?duration=60 e ?intent_campaign",
   /const p = sp\.get\('prompt'\)\n\s*if \(p\) setPrompt\(p\)/.test(studioSrc)
-  && /if \(requestedScriptMode === 'ai' \|\| requestedScriptMode === 'verbatim'\)/.test(studioSrc)
+  && studioSrc.includes("if ((requestedScriptMode === 'ai' || requestedScriptMode === 'verbatim') && !isStandaloneHttpUrl(p))") && studioSrc.includes('setScriptMode(requestedScriptMode)')
   && /if \(requestedDuration === 35 \|\| requestedDuration === 60 \|\| requestedDuration === 90\)/.test(studioSrc)
   && /const ic = sp\.get\('intent_campaign'\)\n\s*if \(ic\) campaignRef\.current = ic/.test(studioSrc))
 const ideia = carrega('lib/growth/ideiaPousaNoStudio.ts')
@@ -390,7 +403,7 @@ checa('deslogado: Gerar → cadastro → volta ao /studio com o roteiro inteiro,
   && pouso.searchParams.get('duration') === '60' && pouso.searchParams.get('intent_campaign') === CAMPAIGN && !pouso.searchParams.has('autoanalyze'))
 const analyticsSrc = rd('lib/analytics.ts')
 checa('signup_utm_campaign herda a campanha guardada (src.utm_campaign || storedSignupCampaign()) e o nome passa no filtro',
-  /signup_utm_campaign: src\.utm_campaign \|\| storedSignupCampaign\(\) \|\|/.test(analyticsSrc)
+  analyticsSrc.includes("utm_campaign: src.utm_campaign || storedSignupCampaign() || utms.utm_campaign") && analyticsSrc.includes("signup_utm_campaign: tagged.get('utm_campaign')")
   && analyticsSrc.includes('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/') && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(CAMPAIGN)
   && dr.DURACAO_REWARDS_CAMPAIGN === CAMPAIGN)
 checa('teto do CTA = teto do Studio para verbatim (analyzePromptMaxChars)', dr.REWARDS_SCRIPT_MAX_CHARS === carrega('lib/analyzeLimits.ts').analyzePromptMaxChars('verbatim'))
@@ -412,8 +425,8 @@ function auditaSuperficie(sitemap, llms, d) {
   if (PROMESSA.test(linha)) r.push('llms: promessa proibida')
   return r
 }
-const sitemapSrc = rd('app/sitemap.ts')
-const llmsSrc = rd('app/llms.txt/route.ts')
+const sitemapSrc = readFileSync(join(root,'app/sitemap.ts'),'utf8').replace(/\r/g,'')
+const llmsSrc = readFileSync(join(root,'app/llms.txt/route.ts'),'utf8').replace(/\r/g,'')
 const supFalhas = auditaSuperficie(sitemapSrc, llmsSrc, dr)
 checa('sitemap + llms.txt com a rota; números e datas do llms = lib' + (supFalhas.length ? ` — ${supFalhas.join(' | ')}` : ''), supFalhas.length === 0)
 checa('robots não bloqueia a rota', !/tiktok-creator-rewards-length-checker/.test(rd('app/robots.ts')))

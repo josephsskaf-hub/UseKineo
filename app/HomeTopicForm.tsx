@@ -1,5 +1,7 @@
 'use client'
 
+import { enviarTexto, linkDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // PUSH #101 — kill the pre-value auth wall on the home hero.
 //
 // Before: an anonymous submit was a native GET to /signup. A stranger was asked
@@ -14,16 +16,12 @@
 // script is on screen does the wall appear, in its honest form: rendering the
 // VIDEO needs a free account. That is the moment the requirement becomes true.
 //
-// Signed-in behaviour is untouched: the form still performs its native GET to
-// /generate with the same hidden fields, same button label, same proof line.
+// Signed-in submissions use the same tab as the other public forms. The native
+// POST carries the prompt in the body when JavaScript is disabled.
 //
-// The post-script CTA reuses the EXISTING signup hand-off — /signup?prompt=…&
-// create_intent=trial_best&intent_campaign=…&utm_source=homepage — which
-// activationRedirectFromSearch() in app/(auth)/signup/page.tsx already forwards
-// into /generate. `trial_best` means Seedance only for a server-confirmed active
-// trial with enough balance; every other state falls back to Fast. It does not
-// change the 25-credit grant or silently spend a paid account. The FACT
-// labels are translated into the engine's section markers (HOOK / MICRO REWARD
+// The handoff helper still builds the original attribution. Before any link
+// reaches the browser, linkDoTexto extracts the text for the tab.
+// The FACT labels are translated into the engine's section markers (HOOK / MICRO REWARD
 // n / ESCALATION / PAYOFF) exactly as app/free-script-generator/FreeScriptClient.tsx
 // does, so analyze-idea takes its verbatim pre-written-script path instead of
 // rewriting the script the visitor just approved.
@@ -121,7 +119,7 @@ export default function HomeTopicForm({
   const resultPlacement = acquisitionSource
     ? 'home_referral_bridge_script_result'
     : 'home_hero_script_result'
-  const [prompt, setPrompt] = useState('')
+  const [prompt, setPrompt, , owner] = useTextoPublico('home-topic')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [lines, setLines] = useState<ScriptLine[]>([])
@@ -255,8 +253,7 @@ export default function HomeTopicForm({
         signed_in: true,
         topic_length: trimmed.length,
       }, '/')
-      // Unchanged signed-in path: this is a real navigation (native form GET),
-      // so `pending` is intentionally never reset — the page is leaving.
+      enviarTexto(event, owner, prompt)
       return
     }
 
@@ -316,11 +313,8 @@ export default function HomeTopicForm({
       id="try-kineo"
       className="composer-shell"
       ref={formRef}
-      // KINEO-SEM-PORTEIRO-2026-09-02 b — o formulário da home mandava o tema
-      // para o porteiro. Era o caminho mais quente do site: pessoa logada que
-      // digitou uma ideia e apertou enter.
       action={editorOpen ? '/create/film' : isSignedIn ? '/studio/create' : '/signup'}
-      method="get"
+      method="post" encType="multipart/form-data"
       noValidate
       onSubmit={handleSubmit}
     >
@@ -365,7 +359,7 @@ export default function HomeTopicForm({
             {!isSignedIn && prompt.trim().length >= MIN_PROMPT_LENGTH && (
               <>
                 {' '}
-                <a href={fallbackHref} style={{ color: '#2997ff', fontWeight: 700 }}>
+                <a {...linkDoTexto(fallbackHref, owner)} style={{ color: '#2997ff', fontWeight: 700 }}>
                   Create my Short anyway →
                 </a>
               </>
@@ -456,7 +450,7 @@ export default function HomeTopicForm({
                   </p>
                   <a
                     className="btn btn-w"
-                    href={resultHref}
+                    {...linkDoTexto(resultHref, owner)}
                     onClick={handleCtaClick}
                     style={{ textDecoration: 'none' }}
                   >

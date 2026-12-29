@@ -9,12 +9,25 @@ const FRASE = 'Add a few more words so we know what to film.'
 const CENA = { cena: { nome: 'x', tipo: 'film', frase: 'A whale rises.' }, frase: 'A whale rises.', indice: 0, pronto: true }
 
 async function caixa(props = {}, naTela = CENA) {
-  const v = abrir(), focos = []
+  const v = abrir({ conta: () => null }), focos = []
   globalThis.document.getElementById = id => ({ focus: () => focos.push(id) })
   const { default: Form } = v.m('components/../app/youtube-shorts-from-topic/TopicGeneratorForm')
   let palco = null
   await v.montar(React.createElement(Form, { formId: 'f', ...(naTela ? { desenha: c => { palco = c(naTela, props.scriptMode === 'verbatim'); return null } } : {}), ...props }))
-  const envia = async aoEnviar => { let parou = false; aoEnviar({ preventDefault() { parou = true } }); await v.assentar(); return parou }
+  const navigations = []
+  window.location.assign = url => navigations.push(url)
+  const envia = async aoEnviar => {
+    let intercepted = false
+    aoEnviar({ preventDefault() { intercepted = true } })
+    await v.assentar()
+    checa('no default submission', intercepted)
+    if (!navigations.length) return true
+    const url = new URL(navigations[0], 'https://example.test')
+    checa('one private navigation', navigations.length === 1 && url.pathname === '/create/film' &&
+      !url.searchParams.has('prompt') && !url.searchParams.has('redirect') &&
+      v.m('lib/create/ideiaDaAba2512').ideiaDaAba(null)?.texto === (palco.texto || naTela.frase))
+    return false
+  }
   return { v, focos, envia, get palco() { return palco }, enviados: () => v.log.events.filter(([n]) => n === 'organic_topic_submitted').length }
 }
 

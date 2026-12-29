@@ -78,7 +78,7 @@ function screen({ calm = false, width = 1600 } = {}) {
   }
   const storage = new Map()
   const globals = {
-    sessionStorage: { setItem: (k, v) => storage.set(k, v), getItem: k => storage.get(k) ?? null },
+    sessionStorage: { removeItem: k => storage.delete(k), setItem: (k, v) => storage.set(k, v), getItem: k => storage.get(k) ?? null },
     window: { location: { search: '', assign() {} }, innerHeight: 1000, innerWidth: width, matchMedia: () => query, addEventListener: on, removeEventListener: off },
     document: { hidden: false, readyState: 'complete', addEventListener() {}, removeEventListener() {} },
     navigator: {}, IntersectionObserver: class { constructor(f) { this.f = f } observe() { this.f([{ isIntersecting: true }]) } disconnect() {} },

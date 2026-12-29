@@ -1,5 +1,7 @@
 'use client'
 
+import { useCampoDaAba } from '@/lib/create/useTextoPublico'
+
 import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
@@ -130,11 +132,11 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
   const [offer, setOffer] = useState<Offer | null>(null)
   const [tracking, setTracking] = useState('')
   const [ready, setReady] = useState(false)
-  const [draftIdea, setDraftIdea] = useState<{ text: string; owner: typeof actor; lumi: boolean; opening: boolean } | null>(null)
-  const idea = draftIdea && (draftIdea.owner === actor || (draftIdea.owner === undefined && actor === null)) ? draftIdea.text : ''
+  const [draftIdea, setDraftIdea] = useCampoDaAba('niche-cartoon', { text: '', lumi: false, opening: false }, v => v.text)
+  const idea = draftIdea.text
   const lumi = Boolean(idea.trim() && draftIdea?.lumi)
   const setIdea = (text: string, useLumi = false, opening = false) =>
-    setDraftIdea({ text, owner: actor, lumi: useLumi && Boolean(text.trim()), opening })
+    setDraftIdea({ text, lumi: useLumi && Boolean(text.trim()), opening })
   const [issue, setIssue] = useState('')
   const [river, setRiver] = useState(false)
   const nextStory = river ? LUMI_RIVER : LUMI_NEXT
@@ -218,7 +220,7 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
     }
     try {
       if (destination === 'film') {
-        const draft = saveGuestFilmDraft({ text, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto', verbatim: false, engine: 'seedance', ...(realista ? {} : { look: 'animated3d' as const }), dialogue: null }, sessionStorage)
+        const draft = saveGuestFilmDraft({ text, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto', verbatim: false, engine: 'seedance', ...(realista ? {} : { look: 'animated3d' as const }), dialogue: null }, sessionStorage, false, actor)
         window.location.assign(href(destination, draft, tier, realista))
       } else {
         if (actor === undefined) { setIssue('We’re checking your session. Try again in a moment.'); return }

@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -23,7 +25,7 @@ export default function ExampleRemixForm({
 }) {
   const router = useRouter()
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const [topic, setTopic] = useState('')
+  const [topic, setTopic, , owner] = useTextoPublico('remix')
   const [error, setError] = useState<string | null>(null)
   const exactHref = publicCreateCtaHref(exampleRemixHref({ slug, referencePrompt, topic: '', mode: 'exact' }))
 
@@ -63,7 +65,8 @@ export default function ExampleRemixForm({
       topic_length: safeTopic.length,
       destination: href.split('?')[0],
     })
-    router.push(href)
+    const link = linkDoTexto(href, owner)
+    if (link.onClickCapture?.(event) !== false) router.push(link.href)
   }
 
   return (
@@ -97,11 +100,12 @@ export default function ExampleRemixForm({
         Use this exact prompt →
       </Link>
       <p className="mt-4 text-center text-[10px] font-black uppercase tracking-[0.16em] text-white/35">or change the topic</p>
-      <form onSubmit={submit} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
+      <form action="/create/film" method="post" encType="multipart/form-data" onSubmit={submit} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1">
           <label htmlFor={`example-remix-topic-${slug}`} className="sr-only">Topic for your version</label>
           <input
             id={`example-remix-topic-${slug}`}
+            name="prompt" required
             value={topic}
             onChange={(event) => {
               setTopic(event.target.value)

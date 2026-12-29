@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // KINEO-GEO-RODADA3-2026-10-08 — o timer passa a medir por FAMÍLIA DE MOTOR (o passo que cada motor de fato aplica, de
 // lib/growth/scriptTimerEngines.ts) e mostra quantas palavras cabem em 35, 60 e 90 s. Tudo no navegador: nenhuma chamada de
 // API, nenhum crédito. "Make this film" abre o Studio com o roteiro já preenchido (modo "Use my script as is", Seedance 1.5,
@@ -39,7 +41,7 @@ function nextDuration(target: FilmSeconds): FilmSeconds | null {
 }
 
 export default function ScriptTimerClient() {
-  const [script, setScript] = useState('')
+  const [script, setScript, , owner] = useTextoPublico('script-timer')
   const [target, setTarget] = useState<FilmSeconds>(60)
   const result = useMemo(() => estimateByEngineFamily(script), [script])
   const classic = result.families[0]
@@ -166,7 +168,7 @@ export default function ScriptTimerClient() {
                       : `This script is longer than ${STUDIO_HANDOFF_MAX_CHARS} characters, the most a link can carry: the Studio opens on ${STANDARD_FILM_NAME} at ${target} seconds — paste it there.`}
                   </p>
                 </div>
-                <Link href={makeFilmHref} data-kineo="make-this-film">Make this film →</Link>
+                <Link {...linkDoTexto(makeFilmHref, owner)} data-kineo="make-this-film">Make this film →</Link>
               </div>
             )}
           </>

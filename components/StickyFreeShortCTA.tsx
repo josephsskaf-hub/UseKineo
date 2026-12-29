@@ -32,8 +32,10 @@ export default function StickyFreeShortCTA({
   label,
   cta = 'Get started', // KINEO-BOTOES-SEM-FREE-0411
   onCtaClick,
+  onClickCapture,
 }: {
   href?: string
+  onClickCapture?: React.MouseEventHandler<HTMLAnchorElement>
   label?: string
   cta?: string
   onCtaClick?: () => void
@@ -137,6 +139,7 @@ export default function StickyFreeShortCTA({
           </p>
           <Link
             href={href}
+            onClickCapture={onClickCapture}
             onClick={onCtaClick}
             style={{
               flexShrink: 0,
