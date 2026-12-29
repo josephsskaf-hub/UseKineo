@@ -19,12 +19,16 @@ import { isTrialActive } from '@/lib/reverseTrial'
 import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { writeServerEvent } from '@/lib/serverEvents'
 import { mintUserSession } from '@/lib/mcp/studioSession'
+import { PLUGIN_QUOTE_HEADER, pluginQuoteProof } from '@/lib/mcp/pluginDispatch'
+import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
 import { engineLabelFor } from '@/lib/engineLabel' // KINEO-ROTULO-PORTA-15S-0212
 import {
   ACTIVE_JOB_WINDOW_MS,
+  MAX_ACTIVE_JOBS,
   REPEAT_WINDOW_MINUTES,
   TOOL_CREATE,
   engineCatalog,
+  lengthsFor,
   estimateCredits,
   estimatedMinutes,
   studioEngineLabel,
@@ -52,7 +56,7 @@ export const STUDIO_DISPATCH_TIMEOUT_MS = 170_000
 /** Depois disto sem desfecho, o sweep do servidor já estornou (CINEMATIC_ABANDON_CUTOFF_MS = 45 min). */
 export const STUDIO_JOB_GIVE_UP_MS = 50 * 60 * 1000
 
-export type StudioCtx = { db: SupabaseClient; userId: string; email: string | null; origin: string; publicOrigin: string }
+export type StudioCtx = { db: SupabaseClient; userId: string; email: string | null; origin: string; publicOrigin: string; channel?: 'chatgpt_plugin' }
 
 // ═══ KINEO-MCP-STUDIO-AJUSTE-2010 — o que mudou depois do 1º filme real (Claude fa216362, ChatGPT 6ce0763f) ═══════
 // (1) O TÍTULO que a pessoa dá em kineo_create_video chega à biblioteca: o /api/compose/status deriva videos.title da
@@ -129,6 +133,13 @@ export async function studioAccount(ctx: StudioCtx, pausedEngines: readonly stri
   const info = await fetchUserPlan(ctx.db, ctx.userId)
   const credits = typeof p.video_credits === 'number' && Number.isFinite(p.video_credits) ? p.video_credits : 0
   const engines = engineCatalog(pausedEngines, undefined, regra)
+  if (ctx.channel === 'chatgpt_plugin') {
+    const paying = await import('@/app/api/admin/_shared/mrr').then(m => m.isPayingPlan(p.plan), () => false)
+    for (const engine of engines) {
+      const allowed = lengthsFor(engine.engine, '9:16', paying)
+      engine.durations = engine.durations.filter(option => allowed.includes(option.seconds))
+    }
+  }
   const cheapest = engines.flatMap((e) => e.durations.map((d) => d.credits)).reduce((a, b) => Math.min(a, b), Number.POSITIVE_INFINITY)
   const data = {
     plan: typeof p.plan === 'string' && p.plan ? p.plan.toLowerCase() : 'free',
@@ -146,18 +157,29 @@ export async function studioAccount(ctx: StudioCtx, pausedEngines: readonly stri
   return { ok: true, data, summary: `Plan ${data.plan} · ${credits} credits` }
 }
 
-export async function studioCounts(ctx: StudioCtx): Promise<StudioCounts | null> {
+export async function studioCounts(ctx: StudioCtx, checkSlots = true): Promise<StudioCounts | null> {
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
   const activeSince = new Date(Date.now() - ACTIVE_JOB_WINDOW_MS).toISOString()
+  const verifyFinished = checkSlots && ctx.channel === 'chatgpt_plugin'
   const [calls, creates, jobs] = await Promise.all([
     ctx.db.from('events').select('id', { count: 'exact', head: true }).eq('user_id', ctx.userId).eq('name', STUDIO_TOOL_EVENT).gte('created_at', hourAgo),
     ctx.db.from('events').select('id', { count: 'exact', head: true }).eq('user_id', ctx.userId).eq('name', STUDIO_TOOL_EVENT).eq('metadata->>tool', TOOL_CREATE).eq('metadata->>charged', 'true').gte('created_at', hourAgo),
-    ctx.db.from('mcp_studio_jobs').select('status, created_at').eq('user_id', ctx.userId).in('status', ['processing', RESERVED]).gte('created_at', activeSince),
+    ctx.db.from('mcp_studio_jobs').select(verifyFinished ? 'status, created_at, generation_id, idempotency_key' : 'status, created_at').eq('user_id', ctx.userId).in('status', ['processing', RESERVED]).gte('created_at', activeSince),
   ])
   if (calls.error || creates.error || jobs.error) return null
   // KINEO-CONECTOR-TRAVA-2512 — a reserva só ocupa vaga enquanto o envio dela pode estar vivo.
-  const active = ((jobs.data ?? []) as { status: string; created_at: string }[]).filter((j) => j.status !== RESERVED || Date.now() - Date.parse(j.created_at) < STUDIO_RESERVATION_DEAD_MS)
-  return { toolCallsLastHour: calls.count ?? 0, createsLastHour: creates.count ?? 0, activeJobs: active.length }
+  const active = ((jobs.data ?? []) as { status: string; created_at: string; generation_id?: string; idempotency_key?: string | null }[]).filter((j) => j.status !== RESERVED || Date.now() - Date.parse(j.created_at) < STUDIO_RESERVATION_DEAD_MS)
+  // O status do plugin é só leitura. Uma tentativa já concluída não deve
+  // consumir vaga até o fim da janela só porque ela não atualizou a linha.
+  let activeJobs = active.length
+  if (verifyFinished && activeJobs >= MAX_ACTIVE_JOBS) {
+    for (const job of active) {
+      if (!job.generation_id || !job.idempotency_key?.startsWith('chatgpt/') || job.status === RESERVED) continue
+      const state = await studioVideoStatus(ctx, job.generation_id)
+      if (state.ok && ['completed', 'refunded', 'failed'].includes(String(state.data.status))) activeJobs--
+    }
+  }
+  return { toolCallsLastHour: calls.count ?? 0, createsLastHour: creates.count ?? 0, activeJobs }
 }
 
 // ─── kineo_create_video ──────────────────────────────────────────────────────
@@ -207,6 +229,12 @@ async function findSameRequests(ctx: StudioCtx, input: CreateVideoInput, io: Stu
 /** A resposta de um pedido já gravado, com o estado de agora. null = ele não vale mais e um filme novo pode começar. */
 async function answerFromJob(ctx: StudioCtx, input: CreateVideoInput, job: JobRow, io: StudioIo): Promise<StudioToolResult | null> {
   const current = await studioVideoStatus(ctx, job.generation_id, io) // antes de qualquer prazo: só o estado diz se o pedido acabou
+  // PLUGIN_FILMA_2912 — confirmação usada nunca volta a valer, nem mesmo
+  // depois de uma falha, estorno, reserva interrompida ou 48 horas.
+  if (ctx.channel === 'chatgpt_plugin') {
+    if (!current.ok) return reservationUnavailable()
+    return { ok: true, data: { ...current.data, replayed: true, reused: true }, summary: 'Returning the existing request. Nothing was charged again.' }
+  }
   if (!current.ok) return current.details?.job_id ? null : reservationUnavailable() // a linha saiu entre as duas leituras, ou a leitura falhou
   const dispatch = asRecord(job.dispatch)
   const { status, stage } = current.data
@@ -240,6 +268,8 @@ async function answerFromJob(ctx: StudioCtx, input: CreateVideoInput, job: JobRo
 
 /** O pedido igual já gravado, para o despachante responder antes dos tetos e do saldo. null = pedido novo. */
 export async function studioRepeatedRequest(ctx: StudioCtx, input: CreateVideoInput, io: StudioIo = STUDIO_REAL_IO): Promise<StudioToolResult | null> {
+  // Uma chave fornecida pelo cliente do Studio nunca contém barra.
+  if (ctx.channel === 'chatgpt_plugin' && !input.idempotencyKey?.startsWith('chatgpt/')) return reservationUnavailable()
   const same = await findSameRequests(ctx, input, io)
   if (!same.ok) return reservationUnavailable()
   for (const job of same.jobs) { // o mais novo pode já ter acabado e um anterior ainda estar em aberto
@@ -336,7 +366,10 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
   if (!ctx.email) return { ok: false, error: 'This account has no e-mail on file, so the connector cannot sign in for it. Nothing was charged.', details: { reason: 'no_email' } }
 
   const startedAt = io.now()
-  const generationId = randomUUID()
+  const plugin = ctx.channel === 'chatgpt_plugin'
+  const generationId = plugin ? 'gptfilm-' + randomUUID() : randomUUID()
+  const proof = plugin ? pluginQuoteProof(ctx.userId, generationId, input.duration, estimate) : null
+  if (plugin && (!pluginFilmaEnabled() || !proof)) return reservationUnavailable()
   const body: Record<string, unknown> = {
     generationId,
     prompt: input.prompt,
@@ -347,7 +380,8 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
     engine: input.engine,
   }
   // O que o job guarda em qualquer desfecho: o título e se foi pedido como mais um filme do mesmo pedido.
-  const note = { title: input.title, ...(input.makeAnother ? { make_another: true } : {}) }
+  const note = { title: input.title, ...(plugin ? { channel: ctx.channel, quoted_credits: estimate } : {}),
+    ...(input.makeAnother ? { make_another: true } : {}) }
   const taken = await reserveRequest(ctx, input, generationId, { replay: body, ...portaDoPedidoNoJob0212(input), ...note }, io)
   if (taken) return taken
   const minted = await io.mint(ctx.userId, ctx.email).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) })) // KINEO-MCP-STUDIO-AJUSTE-2010: mintUserSession(ctx.userId, ctx.email) pelo I/O injetável
@@ -370,18 +404,22 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
       try {
         res = await io.fetch(`${ctx.origin}${STUDIO_GENERATE_PATH}`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', cookie: minted.session.cookie, 'user-agent': STUDIO_USER_AGENT, 'x-kineo-mcp-studio': '1' },
+          headers: { 'content-type': 'application/json', cookie: minted.session.cookie, 'user-agent': STUDIO_USER_AGENT, 'x-kineo-mcp-studio': '1',
+            ...(proof ? { 'x-kineo-film-owner': ctx.userId, [PLUGIN_QUOTE_HEADER]: proof } : {}) },
           body: JSON.stringify(body),
+          ...(plugin ? { redirect: 'error' as const } : {}),
           cache: 'no-store',
           signal: AbortSignal.timeout(Math.max(10_000, Math.min(STUDIO_DISPATCH_TIMEOUT_MS, left))),
         })
         data = (await res.json().catch(() => ({}))) as Record<string, unknown>
+        if (plugin) data = asRecord(data)
       } catch (e) {
         console.error('[mcp-studio] dispatch failed:', e instanceof Error ? e.message : String(e))
         res = null
         break
       }
-      if (readStudioReview(res.status, data, generationId) || !isPendingAnswer(res.status, data)) break // PEDIDO-MCP-2610: explicit review is never an outage replay.
+      if (readStudioReview(res.status, data, generationId)) break // PEDIDO-MCP-2610: explicit review is never an outage replay.
+      if (!isPendingAnswer(res.status, data)) break
       const wait = typeof data.retry_after_ms === 'number' && Number.isFinite(data.retry_after_ms) ? data.retry_after_ms : 2500
       await io.sleep(Math.min(Math.max(wait, 1000), 5000))
     }
@@ -391,12 +429,20 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
   const answeredAt = new Date(io.now()).toISOString()
   /** O job guarda o código, a hora e se quem respondeu foi a própria rota (e não a rede no caminho). */
   const complete = (status: string, credits: number | null, dispatch: Record<string, unknown>, freeKey = false) => completeRequest(ctx, generationId, {
-    status, credits, dispatch: { http_status: res?.status ?? null, answered_at: answeredAt, route_answer: res?.ok === true || typeof data.error === 'string', ...dispatch, ...note }, ...(freeKey ? { idempotency_key: null } : {}),
+    status, credits, dispatch: { http_status: res?.status ?? null, answered_at: answeredAt, route_answer: res?.ok === true || typeof data.error === 'string', ...dispatch, ...note }, ...(freeKey && !plugin ? { idempotency_key: null } : {}),
   }, answeredAt)
+  // Sem recibo confiável, não apresentar o valor estimado como crédito debitado.
+  const pendingPlugin = async (reason: string): Promise<StudioToolResult> => {
+    await complete('processing', null, { outcome: reason, replay: body, ...portaDoPedidoNoJob0212(input) })
+    return { ok: false, error: 'The submission is not confirmed. Check kineo_video_status before making another request.',
+      details: { reason, job_id: generationId, http_status: res?.status ?? null, poll_after_seconds: 60 } }
+  }
+  if (plugin && res && ((data.generationId !== undefined && data.generationId !== generationId) ||
+    (res.ok && data.parked !== true && data.credits_charged !== estimate))) return pendingPlugin('dispatch_unverified')
   const review = res ? readStudioReview(res.status, data, generationId) : null
   if (review) {
     const outcome = studioReviewOutcome(review)
-    // Crédito de volta e tentativa solta: o mesmo texto pode ser pedido de novo. A linha fica, sem a chave, para o status.
+    // Só no Studio a revisão resolvida libera a chave. No plugin permanece o recibo.
     await complete(outcome.status, null, { outcome: 'review_required', review }, review.refundConfirmed && review.claimReleased)
     return { ok: false, error: outcome.message, details: { ...outcome, job_id: generationId, http_status: res!.status } }
   }
@@ -406,11 +452,23 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
     const waiting = waitingInLine({ job_id: generationId, engine: input.engine, engine_label: studioEngineLabelDoPedido({ engine: input.engine, seconds: input.duration, aspect: input.aspect, format: input.format }), duration_seconds: input.duration, library_url: `${ctx.publicOrigin}/library` })
     return { ok: true, data: { ...waiting, aspect: input.aspect }, summary: waiting.message }
   }
+  // O site pode devolver 4xx depois de ter cobrado e estornado, ou confirmar
+  // o estorno já no 5xx. Uma repetição dessa confirmação não é um novo filme.
+  if (plugin && res && !res.ok && !isPendingAnswer(res.status, data) &&
+    (data.refundConfirmed === true || (res.status < 500 && data.resume_same_generation !== true && data.charged !== true && data.refundConfirmed !== false))) {
+    const refunded = data.refundConfirmed === true && data.refunded === true
+    const status = refunded ? 'refunded' : 'failed'
+    await complete(status, null, { outcome: 'plugin_refused', refunded })
+    const reason = res.status === 402 ? 'no_balance' : typeof data.reason === 'string' ? data.reason : `http_${res.status}`
+    return { ok: false, error: refunded ? 'The film could not be made. Kineo returned the credits.' : 'The film could not be made. Check the request before starting a new one.',
+      details: { reason, status, job_id: generationId, http_status: res.status, ...(refunded ? { refund_confirmed: true } : {}) } }
+  }
   const plans = `${ctx.publicOrigin}/pricing?utm_source=claude_studio_connector`
   // Sem resposta, `pending` até o fim do prazo, ou 5xx: o débito PODE ter acontecido. Grava o job (com o corpo, para o
   // kineo_video_status reenviar a mesma geração) — a mesma idempotency_key passa a devolver ESTE job, nunca cobra de novo.
   if (!res || isPendingAnswer(res.status, data) || res.status >= 500) {
     const reason = !res ? 'dispatch_timeout' : isPendingAnswer(res.status, data) ? 'pending' : `http_${res.status}`
+    if (plugin) return pendingPlugin(reason)
     await complete('processing', estimate, { outcome: reason, replay: body, ...portaDoPedidoNoJob0212(input) }) // KINEO-ROTULO-PORTA-15S-0212
     const where = `Call kineo_video_status with job_id ${generationId} in a minute`
     const msg = !res
@@ -424,6 +482,8 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
   // Recusa com a cobrança ainda em aberto (cenas já enviadas, ou estorno sem confirmação): a linha fica com o corpo, e o status reconecta a mesma geração.
   if (!res.ok && (data.resume_same_generation === true || data.charged === true || data.refundConfirmed === false)) {
     await complete('processing', null, { outcome: `http_${res.status}`, replay: body, ...portaDoPedidoNoJob0212(input) })
+    if (plugin) return { ok: false, error: 'This request is still being resolved. Check kineo_video_status before making another request.',
+      details: { reason: 'pending', job_id: generationId, http_status: res.status, poll_after_seconds: 60 } }
     return { ok: false, error: `${message ?? 'Kineo could not finish this request.'} Do not send it again: call kineo_video_status with job_id ${generationId}, which reconnects this same film. Plans: ${plans}`, details: { reason: typeof data.reason === 'string' ? data.reason : `http_${res.status}`, job_id: generationId, http_status: res.status, plans_url: plans, balance: readNumber(data, ['balance']) } }
   }
   if (!res.ok) await releaseRequest(ctx, generationId)
@@ -436,7 +496,7 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
   if (!res.ok) {
     return { ok: false, error: `${message ?? 'Kineo refused this request.'} Nothing was charged.`, details: { reason: typeof data.reason === 'string' ? data.reason : `http_${res.status}`, http_status: res.status, charged: data.charged === true } }
   }
-  const charged = readNumber(data, ['cost', 'creditCost', 'credits_charged', 'credits']) ?? estimate
+  const charged = plugin ? estimate : readNumber(data, ['cost', 'creditCost', 'credits_charged', 'credits']) ?? estimate
   await complete('processing', charged, { ...portaDoPedidoNoJob0212(input) /* KINEO-ROTULO-PORTA-15S-0212 */, scenes: Array.isArray(data.falRequestIds) ? data.falRequestIds.length : null, quality: typeof data.quality === 'string' ? data.quality : null })
   const minutes = estimatedMinutes(input.engine, input.duration)
   return {
@@ -488,6 +548,19 @@ async function nothingDebited(ctx: StudioCtx, generationId: string): Promise<boo
   const { data, error } = await ctx.db.from('credit_debits').select('refunded_at').eq('user_id', ctx.userId).eq('render_id', `cinematic-${cinematicClaimId(ctx.userId, generationId)}`).maybeSingle()
   return !error && (!data || typeof data.refunded_at === 'string')
 }
+
+// O site e o varredor são os únicos responsáveis pelo estorno. O plugin só
+// informa o que o razão da geração desta conta confirma, inclusive na retomada.
+async function pluginFailedFilm(ctx: StudioCtx, generationId: string, base: Record<string, unknown>): Promise<StudioToolResult> {
+  const { data, error } = await ctx.db.from('credit_debits').select('refunded_at')
+    .eq('user_id', ctx.userId).eq('render_id', `cinematic-${cinematicClaimId(ctx.userId, generationId)}`).maybeSingle()
+  const refunded = !error && typeof data?.refunded_at === 'string' && Number.isFinite(Date.parse(data.refunded_at))
+  const pending = !!error || (!!data && !refunded)
+  const message = refunded ? 'The film could not be made. Kineo returned the credits.'
+    : pending ? 'The film could not be made. The credit return is not confirmed yet. Check again later.'
+      : 'The film could not be made. There is no credit charge recorded for it.'
+  return { ok: true, data: { ...base, status: refunded ? 'refunded' : 'failed', refund_confirmed: refunded, refund_pending: pending, message }, summary: message }
+}
 /** Fechamentos em que o robô da fila confirmou que nada foi cobrado. */
 const QUEUE_ENDED: Readonly<Record<string, string>> = {
   superseded: 'This film was waiting in line and a newer film from this account took its place. Nothing was charged for it.',
@@ -526,15 +599,25 @@ export async function fillStudioVideoTitle(ctx: StudioCtx, videoId: string, titl
 }
 
 /** KINEO-MCP-STUDIO-AJUSTE-2010 — reenvia a MESMA geração presa (claim 'pending'/'done'), como a aba do site faz. */
-async function replayStuckGeneration(ctx: StudioCtx, replay: Record<string, unknown>, io: StudioIo): Promise<{ status: number; review: StudioReview | null } | null> {
+async function replayStuckGeneration(ctx: StudioCtx, replay: Record<string, unknown>, io: StudioIo, dispatch: Record<string, unknown>): Promise<{ status: number; review: StudioReview | null } | null> {
   if (!ctx.email || replay.generationId === undefined) return null
+  // Mesmo uma reconexão pelo Studio conserva o teto que a pessoa confirmou.
+  let proof: string | null = null
+  if (dispatch.channel === 'chatgpt_plugin') {
+    if (!pluginFilmaEnabled()) return null
+    if (typeof replay.generationId !== 'string' || typeof replay.duration !== 'number' || typeof dispatch.quoted_credits !== 'number') return null
+    proof = pluginQuoteProof(ctx.userId, replay.generationId, replay.duration, dispatch.quoted_credits)
+    if (!proof) return null
+  }
   const minted = await io.mint(ctx.userId, ctx.email)
   if (!minted.ok) return null
   try {
     const res = await io.fetch(`${ctx.origin}${STUDIO_GENERATE_PATH}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', cookie: minted.session.cookie, 'user-agent': STUDIO_USER_AGENT, 'x-kineo-mcp-studio': '1' },
+      headers: { 'content-type': 'application/json', cookie: minted.session.cookie, 'user-agent': STUDIO_USER_AGENT, 'x-kineo-mcp-studio': '1',
+        ...(proof ? { 'x-kineo-film-owner': ctx.userId, [PLUGIN_QUOTE_HEADER]: proof } : {}) },
       body: JSON.stringify(replay),
+      ...(proof ? { redirect: 'error' as const } : {}),
       cache: 'no-store',
       signal: AbortSignal.timeout(STUDIO_STATUS_REPLAY_TIMEOUT_MS),
     })
@@ -574,6 +657,7 @@ function comRotuloDoPronto0212<T extends { engine_label: string }>(base: T, job:
 }
 
 export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: StudioIo = STUDIO_REAL_IO): Promise<StudioToolResult> {
+  const readOnly = ctx.channel === 'chatgpt_plugin'
   const { data: jobData, error: jobErr } = await ctx.db.from('mcp_studio_jobs').select('id, generation_id, engine, duration, credits, status, created_at, format, dispatch').eq('user_id', ctx.userId).eq('generation_id', jobId).maybeSingle()
   if (jobErr) return { ok: false, error: 'Kineo could not read this job right now. Try again in a minute.' }
   const job = jobData as JobRow | null
@@ -588,7 +672,13 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
   let waitMs = elapsedMs !== null && Number.isFinite(answeredMs) ? Math.max(0, io.now() - answeredMs) : elapsedMs
   const jobTitle = studioJobTitle(job.dispatch)
   const portaDoJob = jobNaPorta15s0212(job.dispatch) // KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — em andamento, falha e estorno: o rótulo que o kineo_create_video anunciou
-  const base = { job_id: job.generation_id, engine: job.engine, engine_label: portaDoJob ? rotuloDaPorta15s0212() : studioEngineLabel(job.engine as never, job.created_at) /* KINEO-ROTULO-CONECTOR-H3-1411 — filme antigo mantém o motor que o fez */, duration_seconds: job.duration, credits_charged: job.credits, started_at: job.created_at, elapsed_minutes: elapsedMin, library_url: `${ctx.publicOrigin}/library` }
+  const base = { ...(readOnly && dispatch.channel === ctx.channel ? { channel: ctx.channel } : {}),
+    job_id: job.generation_id, engine: job.engine, engine_label: portaDoJob ? rotuloDaPorta15s0212() : studioEngineLabel(job.engine as never, job.created_at) /* KINEO-ROTULO-CONECTOR-H3-1411 — filme antigo mantém o motor que o fez */, duration_seconds: job.duration, credits_charged: job.credits, started_at: job.created_at, elapsed_minutes: elapsedMin, library_url: `${ctx.publicOrigin}/library` }
+  if (dispatch.outcome === 'plugin_refused') {
+    if (dispatch.refunded !== true) return pluginFailedFilm(ctx, job.generation_id, base)
+    const message = 'The film could not be made. Kineo returned the credits.'
+    return { ok: true, data: { ...base, status: 'refunded', refund_confirmed: true, refund_pending: false, message }, summary: message }
+  }
 
   const readFilm = async (generationId: string) => {
     const [claim, compose] = await Promise.all([
@@ -609,6 +699,7 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
   }
   let { claim, claimMeta, renderId, video } = await readFilm(job.generation_id)
   const finish = async (status: string) => {
+    if (readOnly) return
     if (job.status !== status) await ctx.db.from('mcp_studio_jobs').update({ status, updated_at: new Date().toISOString() }).eq('id', job.id).eq('user_id', ctx.userId)
   }
 
@@ -653,7 +744,7 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
   if (video && (video.status ?? '') === 'completed' && (video.final_video_url || video.video_url)) {
     await finish('completed')
     const links = videoLinks(ctx, video)
-    const title = video.title || ((await fillStudioVideoTitle(ctx, video.id, jobTitle)) ? jobTitle : null)
+    const title = video.title || (readOnly ? jobTitle : (await fillStudioVideoTitle(ctx, video.id, jobTitle)) ? jobTitle : null)
     return {
       ok: true,
       data: { ...comRotuloDoPronto0212(base, job, portaDoJob, video.engine_used) /* KINEO-ROTULO-PORTA-15S-0212 — o motor que fez o filme; pedido da porta sem motor legível: sem rótulo (nunca afirma H3) */, status: 'completed', completed_at: video.created_at, video_id: video.id, title, ...links, download_hint: 'The video_url is the MP4; the library_url shows it in the person\'s Kineo library (download, share and publish live there).' },
@@ -661,12 +752,14 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
     }
   }
   if (video && (video.status ?? '') === 'failed') {
+    if (readOnly) return pluginFailedFilm(ctx, filmGeneration, base)
     await finish('failed')
     const refundPending = !(await nothingDebited(ctx, filmGeneration)) // o pedido só acaba quando o crédito volta
     return { ok: true, data: { ...base, status: 'failed', refund_pending: refundPending, message: 'The render failed; Kineo returns the credits automatically.' }, summary: refundPending ? 'Failed (credits on their way back).' : 'Failed (credits returned).' }
   }
   const claimStatus = typeof claimMeta.status === 'string' ? claimMeta.status : null
   if (claimStatus === 'released') {
+    if (readOnly) return pluginFailedFilm(ctx, filmGeneration, base)
     await finish('refunded')
     // O registro termina em "_refunded" quando houve cobrança devolvida; com outro motivo, nada chegou a ser cobrado.
     const why = typeof claimMeta.resolution_reason === 'string' ? claimMeta.resolution_reason : ''
@@ -679,6 +772,7 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
   const nothingAlive = elapsedMs !== null && elapsedMs >= STUDIO_RESERVATION_DEAD_MS && waitMs !== null && Math.round(waitMs / 60000) >= 5
   const leftOpen = claimStatus === 'pending' && nothingAlive && !resumed
   if (!claim.error && ((!claimStatus && (routeFailed || nothingAlive)) || (leftOpen && (await nothingDebited(ctx, job.generation_id))))) {
+    if (readOnly) return pluginFailedFilm(ctx, filmGeneration, base)
     await finish('failed')
     return { ok: true, data: { ...base, status: 'failed', message: 'The submission did not settle on the server; nothing is being rendered and nothing stays charged.' }, summary: 'Failed before rendering.' }
   }
@@ -686,8 +780,8 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
   // MESMA geração. A rota liquida (o filme segue) ou, vencido o prazo, estorna e libera — a próxima consulta vê 'released'.
   const replay = resumed ? null : dispatch.replay // o corpo é da geração original
   let replayed: number | null = null
-  if ((claimStatus === 'pending' || claimStatus === 'done') && replay && typeof replay === 'object' && waitMs !== null && waitMs >= (unanswered ? STUDIO_RESERVATION_DEAD_MS : STUDIO_STATUS_REPLAY_AFTER_MS)) {
-    const replayResult = await replayStuckGeneration(ctx, replay as Record<string, unknown>, io)
+  if ((claimStatus === 'pending' || claimStatus === 'done') && replay && !readOnly && typeof replay === 'object' && waitMs !== null && waitMs >= (unanswered ? STUDIO_RESERVATION_DEAD_MS : STUDIO_STATUS_REPLAY_AFTER_MS)) {
+    const replayResult = await replayStuckGeneration(ctx, replay as Record<string, unknown>, io, dispatch)
     replayed = replayResult?.status ?? null
     if (replayResult?.review) {
       // A legitimate timeout recovery can itself reach a terminal review.
@@ -718,7 +812,7 @@ export async function studioListVideos(ctx: StudioCtx, limit: number): Promise<S
   const { data, error } = await lerVideos0212((colunas) => ctx.db.from('videos').select(colunas).eq('user_id', ctx.userId).order('created_at', { ascending: false }).limit(limit)) // KINEO-ROTULO-PORTA-15S-0212
   if (error) return { ok: false, error: 'Kineo could not list the videos right now. Try again in a minute.' }
   const rows = (data ?? []) as unknown as VideoRow[]
-  await fillTitlesFromJobs(ctx, rows)
+  if (ctx.channel !== 'chatgpt_plugin') await fillTitlesFromJobs(ctx, rows)
   const videos = rows.map((v) => ({ id: v.id, title: v.title, status: v.status, duration_seconds: v.duration, engine: v.quality_mode, ...(engineLabelFor(null, v.engine_used) ? { engine_label: studioEngineLabelDoFilme('seedance', v.created_at, v.engine_used) } : {}) /* KINEO-ROTULO-PORTA-15S-0212 — só com o motor real legível */, created_at: v.created_at, ...videoLinks(ctx, v) }))
   return { ok: true, data: { count: videos.length, videos, library_url: `${ctx.publicOrigin}/library` }, summary: `${videos.length} video(s).` }
 }

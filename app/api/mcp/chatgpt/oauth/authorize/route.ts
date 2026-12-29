@@ -1,0 +1,7 @@
+// Os dois conectores usam os mesmos handlers, com política por caminho.
+export { GET, POST } from '@/app/api/mcp/studio/oauth/authorize/route'
+
+export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
+export const runtime = 'nodejs'
+export const maxDuration = 10

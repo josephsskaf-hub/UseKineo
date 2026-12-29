@@ -6,11 +6,12 @@ import { chatgptRateIdentity } from '@/lib/mcp/chatgptIdentity'
 import { handleMcpMessage, jsonRpcError, MCP_PROTOCOL_VERSIONS, type McpDeps, type McpTrace } from '@/lib/mcp/kineoMcp'
 import { moderateContent } from '@/lib/safety/contentModeration'
 import { writeServerEvent } from '@/lib/serverEvents'
+import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 export const runtime = 'nodejs'
-export const maxDuration = 20
+export const maxDuration = 300 // Studio dispatch can outlive the old 20-second handoff budget.
 
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -20,7 +21,8 @@ const headers = {
 }
 const allowedOrigins = new Set(['https://chatgpt.com', 'https://chat.openai.com', 'https://www.usekineo.com'])
 const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers })
-export function OPTIONS() { return new NextResponse(null, { status: 204, headers }) }
+const mixedHeaders = { ...headers, 'Access-Control-Allow-Headers': headers['Access-Control-Allow-Headers'] + ', Authorization', 'Access-Control-Expose-Headers': 'WWW-Authenticate' }
+export function OPTIONS() { return new NextResponse(null, { status: 204, headers: pluginFilmaEnabled() ? mixedHeaders : headers }) }
 export function GET() { return NextResponse.json(jsonRpcError(null, -32000, 'Use POST for this stateless MCP endpoint.'), { status: 405, headers: { ...headers, Allow: 'POST, OPTIONS' } }) }
 export const DELETE = GET
 
@@ -91,6 +93,13 @@ export async function POST(req: NextRequest) {
         },
       })
     },
+  }
+  if (pluginFilmaEnabled()) {
+    const { pluginMessage } = await import('@/lib/mcp/pluginMcp')
+    const mixed = await pluginMessage(body, deps, req.headers)
+    await record(mixed.trace, req.headers.get('user-agent'))
+    if (!mixed.response) return new NextResponse(null, { status: 202, headers: mixedHeaders })
+    return NextResponse.json(mixed.response, { headers: mixed.challenge ? { ...mixedHeaders, 'WWW-Authenticate': mixed.challenge } : mixedHeaders })
   }
   const { response, trace } = await handleMcpMessage(body, deps)
   await record(trace, req.headers.get('user-agent'))

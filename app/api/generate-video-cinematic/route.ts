@@ -388,6 +388,7 @@ import { CINEMATIC_ANCHOR_ENABLED } from '@/lib/flags'
 // false e debitVideoCredits é byte-idêntico ao rpc direto.
 import { isTrialActive, trialUiState, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { debitVideoCredits } from '@/lib/credits/debit'
+import { matchesPluginQuote, PLUGIN_QUOTE_HEADER } from '@/lib/mcp/pluginDispatch'
 import { debitarDaTemporada2612 } from '@/lib/credits/debit' // TEMPORADA-2612
 // KINEO-HOLLYWOOD-HOST-2026-07-13 — HOLLYWOOD HOST MODE v3.5: anchored
 // dialogue scenes get ONE voice. The scene's line is synthesized with OUR TTS
@@ -3390,6 +3391,12 @@ ${prompt}`) } catch { return null } })()
         { status: 503 },
       )
     }
+    // PLUGIN_FILMA_2912 — o preço pode ter mudado entre a confirmação e o POST.
+    // A rota sempre calcula o custo. O conector só pode vetá-lo, nunca escolhê-lo.
+    const pluginQuote = req.headers.get(PLUGIN_QUOTE_HEADER)
+    if (pluginQuote !== null && !matchesPluginQuote(pluginQuote, user.id, generationId, duration, cost)) {
+      return NextResponse.json({ error: 'The video details changed. Confirm the new duration and credits first.', reason: 'plugin_quote_changed', charged: false }, { status: 409 })
+    }
     const cinematicAdmin: SupabaseClient = paidKling4Admin ?? createAdminClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
@@ -4403,6 +4410,11 @@ ${prompt}`) } catch { return null } })()
     // before OpenAI/Fal work begins; concurrent spenders cannot double-use the
     // same balance. The deterministic key makes retries safe.
     // Resolve eligibility once, after duration adjustments and claim replay, before the first debit.
+    // PLUGIN_FILMA_2912 — o ajuste de narração também pode encurtar um pedido.
+    if (pluginQuote !== null && duration !== requestedDuration) {
+      await releaseBirthClaim('plugin_quote_changed')
+      return NextResponse.json({ error: 'Review the narration and confirm the new duration first.', reason: 'plugin_quote_changed', charged: false }, { status: 409 })
+    }
     const requestedFilmAspect = aspectRequested
     const seedanceShortFilm = duration === SEEDANCE_SHORT_SECONDS && isSeedance15(typeof body.engine === 'string' ? body.engine : null) && !wantsKling && !wantsVeo && !wantsSora
     let kling4TrialCandidate = false

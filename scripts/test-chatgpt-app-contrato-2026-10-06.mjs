@@ -47,6 +47,11 @@ registerHooks({
       const file = fs.existsSync(abs) && fs.statSync(abs).isFile() ? abs : `${abs}.ts`
       return { url: pathToFileURL(file).href, shortCircuit: true }
     }
+    // Same local TS imports as the Claude contract (e.g. textLanguage → linguaDoTexto2612).
+    if (/^\.\.?\//.test(specifier) && context.parentURL?.startsWith('file:') && !path.extname(specifier)) {
+      const file = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier) + '.ts'
+      if (fs.existsSync(file)) return { url: pathToFileURL(file).href, shortCircuit: true }
+    }
     return nextResolve(specifier, context)
   },
 })

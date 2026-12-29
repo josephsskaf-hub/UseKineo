@@ -29,6 +29,7 @@ import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url' // KINEO-ADS-CENA-95-2110 — caminho real no Windows, sem percent-encoding no nome da pasta.
 import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
+import { beforePluginFilma } from './test-support/plugin-off-2912.mjs'
 import { registerHooks } from 'node:module'
 import { createRequire } from 'node:module'
 import {
@@ -62,6 +63,8 @@ const FATOS_2512 = {
   ],
 }
 const semFatos2512 = (rel, source) => {
+  // Undo the mixed transport first, before the historical 05/11 engine projection.
+  if (rel === 'app/api/mcp/chatgpt/route.ts') return beforePluginFilma(source)
   if (!FATOS_2512[rel]) return source
   const texto = FATOS_2512[rel].reduce((t, [novo, antigo]) => (t.split(novo).length === 2 ? t.replace(novo, () => antigo) : t + '\n// linha esperada não encontrada'), lf(source))
   return source.includes('\r\n') ? texto.replace(/\n/g, '\r\n') : texto

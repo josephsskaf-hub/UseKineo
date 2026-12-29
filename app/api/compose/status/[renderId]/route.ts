@@ -10,6 +10,7 @@ import { createClient as createAdminClient, type SupabaseClient } from '@supabas
 import { pollCreatomateRender } from '@/lib/compose'
 import { velocidadeLigada, NUDEZ_AO_LADO_3011 } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — o portão de nudez ao lado do juiz do grátis
 import { persistRenderAssets } from '@/lib/renderAssets'
+import { pluginFilmaEnabled } from '@/lib/mcp/pluginFilma'
 import { depoisDaResposta, ehUrlDoFornecedor, podeAdiarParaDepoisDaResposta } from '@/lib/posResposta' // KINEO-FILME-RAPIDO-1710
 import { COMPOSE_STATUS_TIMING_EVENT } from '@/lib/tempoDaMontagem' // KINEO-FILME-RAPIDO-1710 · tempo
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -1243,6 +1244,16 @@ export async function GET(
             nomear: (titulo, tema) => nomeDoFilmeFalado(titulo, { tema, plano: filmTitleFromClaim, falado: falaEnviadaNoClaim2611(prepaidCinematicClaim?.response), fala: claimNarration }),
           })
           if (result.id) persistedVideoId = result.id
+          // PLUGIN_FILMA_2912 · A finished film counts even if the person never polls again.
+          const pluginJob = prepaidCinematicClaim?.generationId
+          if (result.ok && !result.duplicate && result.id && pluginJob?.startsWith('gptfilm-') && cinematicAdmin && pluginFilmaEnabled()) {
+            const db = cinematicAdmin
+            const ownerId = user.id
+            depoisDaResposta('chatgpt-film', async () => {
+              const { pluginFilmDelivered } = await import('@/lib/mcp/pluginEvents')
+              await pluginFilmDelivered(db, ownerId, pluginJob)
+            })
+          }
           // KINEO-NOTA-AUTO-1MIN-1311 — nota automática do filme no minuto em que ele fica pronto: só no insert NOVO (não no
           // re-poll do mesmo render), depois da resposta ao cliente. Sem waitUntil não agenda — o cron de 1 minuto pega.
           if (result.ok && !result.duplicate && result.id && produtoDoVideo(quality) === 'filme' && lerModoNotaAuto() !== 'off') {
