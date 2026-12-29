@@ -290,5 +290,33 @@ for (const [name,file,a,b,index=0] of mutations) {
   await assert.rejects(visit(cases[index],{[file]:src.replace(a,b)}),assert.AssertionError,name)
   console.log('Morto',name)
 }
+// The box already holds the script, so its title must not ask the person to paste one. Every channel, every language.
+{
+  const editor = 'components/fluxoA/FilmeNoFluxo.tsx'
+  const titulo = (source, campaign, extra, text, firstFilmFree = false) => {
+    const rule = source.match(/if \((\/\^kineo_.+?)\) setRoteiroNoLink\(true\)/)?.[1], line = source.match(/const titulo = (.+)/)?.[1]
+    assert.ok(rule && line, 'title rule')
+    const p = new URLSearchParams({ intent_campaign: campaign, ...extra })
+    return Function('roteiroNoLink','c','isChatGpt','return ' + line)(Function('p','return ' + rule)(p), { texto: text, firstFilmFree }, campaign.includes('gpt'))
+  }
+  const confere = source => {
+    for (const [, campaign] of Object.values(tags)) for (const extra of [{ draft: 'd1' }, { prompt: script }]) {
+      assert.equal(titulo(source, campaign, extra, script, true), 'Your script is ready', campaign)
+      assert.notEqual(titulo(source, campaign, extra, '  '), 'Your script is ready', 'empty box ' + campaign)
+      assert.notEqual(titulo(source, campaign, {}, script), 'Your script is ready', 'no script in the link ' + campaign)
+    }
+    assert.equal(titulo(source, 'home_card', { draft: 'd1' }, script), 'What do you want to make?')
+  }
+  const source = recreateSource({}, editor)
+  confere(source)
+  for (const [a, b] of [['|chatgpt_plugin)$/', ')$/'], ["roteiroNoLink && c.texto.trim() ?", 'roteiroNoLink ?'], [" && (p.has('draft') || p.has('prompt'))", '']]) {
+    assert.ok(source.includes(a), a)
+    assert.throws(() => confere(source.replace(a, () => b)), assert.AssertionError, a)
+  }
+  const dictionaries = [...fs.readdirSync('lib/ui/interface').filter(f => /^[a-z]{2}\.ts$/.test(f)).map(f => 'lib/ui/interface/' + f), 'lib/ui/interfaceHindi.ts', 'lib/ui/interfaceLabels.ts']
+  assert.ok(dictionaries.length >= 16)
+  for (const f of dictionaries) assert.match(fs.readFileSync(f, 'utf8'), /'Your script is ready': '[^']+'/, f)
+  console.log('Título de quem chega com o roteiro:', Object.keys(tags).length, 'canais,', dictionaries.length, 'línguas, 3 mutantes')
+}
 if (photo) fs.writeFileSync('scripts/.obra-local/link-tabela.md', ['| Situação | Endereço final | Na caixa | Após Generate ou ação |','|---|---|---|---|',...log.map(parts=>'| '+parts.join(' | ')+' |')].join('\n')+'\n')
 console.log('PASS',cases.length,'situações,',mutations.length,'mutantes')

@@ -249,6 +249,7 @@ export const INTERFACE_HI: Record<string, string> = {
   '😊 Person comes alive': '😊 व्यक्ति जीवंत हो', '🌊 Scenery flows': '🌊 गतिमान दृश्य',
   'Type your idea first': 'पहले अपना विचार लिखें', '📊 Facts': '📊 तथ्य', '🕵️ Mystery': '🕵️ रहस्य',
   '📖 True Story': '📖 सच्ची कहानी', '📝 My Script': '📝 मेरी स्क्रिप्ट',
+  'Your script is ready': 'आपकी स्क्रिप्ट तैयार है',
   'Paste your ChatGPT script': 'ChatGPT की स्क्रिप्ट पेस्ट करें', 'Paste your ChatGPT idea': 'ChatGPT का विचार पेस्ट करें',
   'First Short complete': 'पहला Short पूरा हुआ', 'Turn it into episode 2': 'इसे एपिसोड 2 बनाएँ',
   'Keep your show moving': 'अपनी सीरीज़ जारी रखें', 'Start here': 'यहाँ से शुरू करें', 'Best value': 'बेहतर मूल्य',
