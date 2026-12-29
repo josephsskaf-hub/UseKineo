@@ -588,7 +588,7 @@ export default function KineoLanding({
     <>
     <main className={editionHome ? "klp edition-palette edition-home" : "klp"}>
       {editionHome
-        ? <link rel="stylesheet" href={folhaPublica("home")} />
+        ? <link rel="stylesheet" href={folhaPublica("home")} precedence="kineo" />
         : <style dangerouslySetInnerHTML={{ __html: landingBase }} />}
       {!watchPreview && <LandingViewTracker signedIn={Boolean(initialUser)} variant={watchVisitor && !isSignedIn ? 'watch' : undefined} />}
       <RevealOnScroll />

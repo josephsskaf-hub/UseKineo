@@ -59,7 +59,7 @@ async function problemas(mut = {}) {
   // A home pública usa a folha estática. A prévia ainda recebe a base embutida.
   const resposta = await load(F.rota).GET()
   const folha = await resposta.text()
-  checa('a home pede a folha da rota verificada', home.includes('<link rel="stylesheet" href={folhaPublica("home")} />')
+  checa('a home pede a folha da rota verificada', home.includes('<link rel="stylesheet" href={folhaPublica("home")} precedence="kineo" />')
     && load('lib/ui/folhaPublica.ts').folhaPublica('home').split('?')[0] === '/estilos/home.css'
     && resposta.ok && resposta.headers.get('content-type')?.startsWith('text/css'))
   const { landingBase } = load('app/landingStyle.ts')

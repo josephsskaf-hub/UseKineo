@@ -337,7 +337,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
           <a href="https://fazier.com" target="_blank" rel="noreferrer" style={linkStyle}><UiLabel>Launched on Fazier</UiLabel></a>
         </div>
       </div>
-      <link rel="stylesheet" href={folhaPublica("rodape")} />
+      <link rel="stylesheet" href={folhaPublica("rodape")} precedence="kineo" />
     </footer>
   )
   return (
@@ -411,7 +411,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
       <div style={{ textAlign: 'center' }}>
         {legal}
       </div>
-      <link rel="stylesheet" href={folhaPublica("rodape")} />
+      <link rel="stylesheet" href={folhaPublica("rodape")} precedence="kineo" />
     </footer>
   )
 }

@@ -71,7 +71,7 @@ const make = (replacements = {}) =>
 // As folhas da moldura e do rodapé agora são recursos estáticos. Leia só
 // a folha referenciada pelo HTML, mantendo a prova de presença e de reversão.
 function withSheets(html, load) {
-  return html.replace(/<link rel="stylesheet" href="\/estilos\/(entrada|rodape)\.css\?v=[^"]+"\s*\/?>/g, (_, nome) => {
+  return html.replace(/<link rel="stylesheet" href="\/estilos\/(entrada|rodape)\.css\?v=[^"]+" precedence="kineo"\s*\/?>/g, (_, nome) => {
     const css = nome === 'entrada' ? load(PAGINA_CLARA_MOD).paginaClaraStyle : load('lib/ui/footerStyle.ts').footerStyle
     return '<style>' + css + '</style>'
   })

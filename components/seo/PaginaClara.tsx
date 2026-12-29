@@ -18,7 +18,7 @@ import TopoZero from '@/components/homeZero/TopoZero'
 export function PaginaClaraTopo({ primaryAction, conta = false }: { primaryAction?: { href: string; label: string }; conta?: boolean } = {}) {
   return (
     <div className="kpl-topo klp edition-home vit" data-pagina-clara="topo">
-      <link rel="stylesheet" href={folhaPublica("entrada")} />
+      <link rel="stylesheet" href={folhaPublica("entrada")} precedence="kineo" />
       <MenuDaCena />
       {conta
         ? <TopoDaConta cadastro="/signup?utm_source=nav" cadastroCelular="/signup?utm_source=nav-mobile" />
