@@ -1,0 +1,1185 @@
+execucao 52563163432 · tipos success · montagem success
+
+## RESUMO
+total 1008 · verdes 627 · novos 47 · vermelhos nos dois 333 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-moderacao-2026-09-25.mjs
+test-pista-nao-manda-0411.mjs
+test-plano-sem-marca-2511.mjs
+test-recusa-ia-2011.mjs
+test-epoca-rota-2411.mjs
+test-imagens-reserva-sem-marca-2511.mjs
+test-fala-limpa-2712.mjs
+test-memoria-episodio-2026-09-04.mjs
+test-a2-ensaio-volta-1911.mjs
+test-cartoon-volta-pagamento-1112.mjs
+test-filme-pronto-celular-1911.mjs
+test-hora-do-dia-2712.mjs
+test-nova-tentativa-gratis-1412.mjs
+test-scene-planning-1812.mjs
+test-trial-omni-0212.mjs
+test-elenco-canonico-0112.mjs
+test-cartoon-paid-15.mjs
+test-cartoon-so-plano-0411.mjs
+test-cena-com-ficha-2512.mjs
+test-ficha-fiel-2612.mjs
+test-film-style-notice-1712.mjs
+test-parede-nascendo-2512.mjs
+test-quem-aparece-2511.mjs
+test-serie-no-pronto-2512.mjs
+test-a2-ensaio2-volta-1911.mjs
+test-pilula-proximo-episodio-2026-08-31.mjs
+test-resgate-velocidade-1312.mjs
+test-portao-do-sujeito-1911.mjs
+test-filme15-gate-integration-2610.mjs
+test-fila-queda-fal-2810.mjs
+test-descritor-forte-1911.mjs
+test-new-film-policy-1412.mjs
+test-resgate-402-2026-09-01.mjs
+test-sharing-safety.mjs
+test-voz-e-plano-cartoon-1912.mjs
+test-first-film-wait-offer-2511.mjs
+test-referencia-unica-2411.mjs
+test-roteiro-curto-sem-falha-2210.mjs
+test-season-strip.mjs
+test-film-voice-1412.mjs
+test-foto-na-espera-2712.mjs
+test-film-short-edit-2112.mjs
+test-scene-truth.mjs
+test-filme-15s-sem-h3-0212.mjs
+test-assinante-sem-h3-0712.mjs
+test-cena-publica-1911.mjs
+test-idiomas-2312.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-editores-visitante-2611.mjs
+test-filme-recibo-motor-1811.mjs
+test-fluxo-leva2-3010.mts
+test-k4-despacho-0211.mts
+test-kids-sem-oferta-0411.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-escrita-2010.mjs
+test-motores-geo-2026-10-06.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-precos-clipes-kling25-1610.mjs
+test-proximo-episodio-0111.mts
+test-reserva-com-imagem-2011.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-series-review.mjs
+test-trial-repeat-before-checkout.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-watch-home-1311.mjs
+test-gemini-15s-publico-0212.mjs
+test-ancora-legenda-1410.mjs
+test-contrato-classicos-1410.mjs
+test-enche-silencio-2026-09-13.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-folha-pagante-0311.mjs
+test-fala-15s-gratis-0212.mjs
+test-agency-appearance.mjs
+test-ataque-checkout-3011.mts
+test-citacoes-c4-0612.mjs
+test-close-real-1910.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-estreia-download-1911.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-gpt-handoff.mjs
+test-home-clips-first-2026-10-05.mjs
+test-juiz-still-1410.mjs
+test-kit-bf-contract-2810.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-pais-sem-gratis-1310.mjs
+test-quadro-real-2026-09-02.mjs
+test-recreate-trava-1011.mjs
+test-regiao-paga-1011.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-trial-balance-bridge.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-versao-60s-1310.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-fim-inteiro-1112.mjs
+test-ficha-sem-nome-2511.mjs
+test-fala-no-ensaio-2611.mjs
+test-h3-palavras-2026-09-15.mjs
+test-h3max-motor-2026-10-13.mjs
+test-idiomas-15-2026-09-17.mjs
+test-first-film-free-offer.mjs
+test-entradas-tela-nova-1011.mjs
+test-ads-parede-2026-10-06.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-compra-avulsa-ui-2410.mjs
+test-done-workspace.mjs
+test-events-identity-stamp.mjs
+test-fluxo-leva1-3010.mts
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-laco-viral-2026-09-17.mjs
+test-meta95-assunto-1910.mjs
+test-moderacao-1410.mjs
+test-motores-dia-2026-09-22.mjs
+test-narracao-degrau.mjs
+test-paginas-ia-claras-2110.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-primeiro-filme-1310.mjs
+test-protagonista-seedance-0111.mts
+test-qualidade-comprovada-2026-09-15.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-studio-prompt-limit.mjs
+test-tela-nova-1011.mjs
+test-veo-marcado-2026-09-29.mjs
+test-filme15-rosto-2610.mjs
+test-ano-inventado-0211.mts
+test-h3-verbatim-corte-2026-09-23.mjs
+test-h3-turbo-0511.mjs
+test-clique-perdido.mjs
+test-ads-fiel-1510.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-brasil-volta-2026-10-03.mjs
+test-citacoes-formatos-2411.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-google-porta-1711.mjs
+test-k4-gratis-20s-1711.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leitor-seguro-1411.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-romance-adulto-1310.mjs
+test-s25-abre-2026-10-06.mjs
+test-script-preflight.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-video-ready-footer.mjs
+test-vitrine-paginas-1011.mjs
+test-desenho-nota9-2110.mjs
+test-filmes-f1-virgula-1910.mjs
+test-estilo-filme-ui-2511.mjs
+test-estorno-narracao-1310.mjs
+test-checkout-clareza-1610.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-banco-prova-2710.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-avatar-fora-2026-09-28.mjs
+test-black-friday-page-2810.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citation-engine-source.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-duracao-colada-saldo-0411.mjs
+test-gpt-loja-2026-09-24.mjs
+test-juiz-still-2026-10-06.mjs
+test-kit-bf-venda-2010.mjs
+test-leva-rebase-2610.mjs
+test-modal-credito-continuacao-0612.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-qualidade-camadas-2910.mjs
+test-recusa-botao-3110.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-topo-3-piores-0712.mjs
+test-trial-best-activation.mjs
+test-veo-desligado-1711.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-bebe-que-fala-2010.mjs
+test-clipes-2026-09-29.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-gancho-1q-2026-10-03.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-mao-juiz-1610.mjs
+test-escrita-em-objeto-1112.mjs
+test-avulso-unico-3110.mjs
+test-ads-amostra-2026-10-09.mjs
+test-cartoon-tela-0411.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-k4-sujeito-final-0111.mts
+test-kling-duracao-2026-09-15.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-legenda-rtl-2710.mjs
+test-library-aba-b-0612.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-parceiro-eyebible-1410.mjs
+test-plano-sem-lugar-2511.mjs
+test-primeira-tela-home-0912.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recarga-pagante-0111.mts
+test-repeticao-free15-1011.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-studio-novo-3011.mts
+test-veo-hero-plans-2026-09-30.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-cena-negacao-1510.mjs
+test-ads-nota9-2110.mjs
+test-filmes-f1f4-1910.mjs
+test-decisoes-preco-3110.mjs
+test-h3-turbo-abre-0511.mjs
+test-em-alta-2610.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-ads-lote-1310.mjs
+test-afiliado-por-post-1610.mjs
+test-caixa-presente-0511.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-duas-portas-1310.mjs
+test-emails-regiao-1310.mjs
+test-estreia-3110.mjs
+test-home-welcome-goal-router.mjs
+test-k4-personagem-fixo-1811.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-motor-15s-1510.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-pais-na-visita-0312.mjs
+test-parede-v1-2026-09-23.mjs
+test-personagens-falam-tela-2511.mjs
+test-regiao-filme-199-1011.mjs
+test-revisor-d-1411.mjs
+test-roteiro-curto-undo-2210.mjs
+test-s25-nota95-2026-10-06.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-tomada-do-motor-2511.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-voz-lenta-1112.mjs
+test-caixa-nova-1511.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-escritor-monumento-1310.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-avatar-preso-2010.mjs
+test-desenho-leo-0111.mts
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-h3-letreiro-0611.mjs
+test-cena-com-acao-1112.mjs
+test-atores-ia-1310.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-equipe-business-2026-10-10.mjs
+test-k4-narracao-cabe-0111.mts
+test-afiliado-destino-1610.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-citacoes-paginas-2311.mjs
+test-clip-na-moldura-1011.mjs
+test-home-3-cards-1910.mjs
+test-home-resume-studio.mjs
+test-juiz-plano-0111.mts
+test-k4-pago-silencio-0211.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-legenda-e-retomada-1012.mjs
+test-mcp-studio-2010.mjs
+test-meta95-refazer-1910.mjs
+test-monumento-real-1310.mjs
+test-motores-saem-0511.mjs
+test-paid-upgrade-reason.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-pricing-monthly-campaign.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-remix-paginas-3110.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-selo-filme15-0212.mjs
+test-sujeito-cadeia-2411.mjs
+test-verbatim-scene-plan.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-anual-2mes-2026-10-08.mjs
+test-desenho-som-2110.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-gemini-ref-natural-3011.mjs
+test-ads-consertos-1410.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-servidor-2026-09-25.mjs
+test-compra-sem-seedance-1111.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-download-oferta-2810.mjs
+test-espera-retorno-1312.mjs
+test-google-landing-0111.mts
+test-juiz-ficha-2710.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-personagem-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-oferta-3h-0411.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-ugc-2010.mjs
+test-private-file-share.mjs
+test-recreate-fila-revisao-1411.mjs
+test-refazer-cena-2710.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-reserva-h3-0611.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-serie-memoria-2026-09-04.mjs
+test-trilha-15s-1610.mjs
+test-velocidade-3011.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-filmes-2610.mjs
+test-voz-conferida-2212.mts
+test-zero-cenas-fallback-2026-09-04.mjs
+test-filme-rapido-1710.mjs
+test-fala-para-cliente-2611.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-botao-35s-0411.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-black-friday-2026.mts
+test-filme15-fiel-2610.mjs
+test-ads-amostra-data-2410.mjs
+test-citacoes-filme-2411.mjs
+test-film-ready-reveal-notif-0912.mts
+test-home-lupa-1012.mjs
+test-juiz-estados-3010.mjs
+test-kids-venda-2010.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-local-business-ad-brief.mjs
+test-meta95-ideia-1910.mjs
+test-parede-episodio-0712.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-planos-botao-no-topo-0712.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-sai-1111.mjs
+test-serie-auto-etapa1-0111.mts
+test-site-novo-episodio-0712.mjs
+test-trial-watermark.mjs
+test-veo-planos-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-watch-media-1311.cjs
+test-contador-voz-2026-09-28.mjs
+test-clipes-tres-2026-10-06.mjs
+test-data-cache-no-store.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-espiral-recusa-2026-09-01.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-next-shorts-placement-2026-09-01.mjs
+   FALHOU: prateleira so aparece com video pronto
+test-plano-sem-lugar-2511.mjs
+   AssertionError [ERR_ASSERTION]: as # montagens = a main
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-legenda-e-retomada-1012.mjs
+   FAIL D# envio: retomada com o Gemini aceito usa o job dele (nenhum H#)
+   FAIL D# débito e preço intocados: nenhuma linha de custo/débito da rota mudou
+test-next-shorts-affordance-2026-08-31.mjs
+   ✗ E#: condicao de render mudou
+test-film-ready-reveal-notif-0912.mts
+   FALHA GenerateClient: filme pede som e mede; título com progresso só na espera; outros filmes no palco
+   FALHA mutante pego: filme sem som
+
+## AUSENTES
+test-estrutura-elenco-2912.mjs
+
+## test-moderacao-2026-09-25.mjs
+test-moderacao-2026-09-25: 59 ok · 1 falhas
+  FAIL 4c. a porta (chave da OpenAI) só é importada por código de servidor (41 importadores)
+
+## test-pista-nao-manda-0411.mjs
+  ok  bcd18c51: o supervisor leu a regra
+  ok  o FILM TOPIC dele continua com as marcas (Léo só é leãozinho ali)
+  ok  a cópia do módulo sem imports é literal
+controles: roteiro sem marca não muda
+  ok  descritor em prosa: sem a regra
+  ok  supervisor em prosa: sem a regra
+  ok  as variantes do parser contam como marca
+a ligação no código real: nada de descarte em código
+  ok  a rota não troca a pista da cena
+  ok  o planejador não apaga a marca
+  ok  o descritor lê o tópico inteiro
+  FALHA as 3 chamadas do supervisor leem o pedido
+  ok  a regra entra no descritor só em roteiro marcado
+  ok  o planejador hollywood lê a ideia com a regra
+  ok  Kineo 1 não importa a regra: lá a pista busca no banco de imagens
+mutantes têm de ficar vermelhos
+  ok  o código de hoje passa nas provas
+  ok  mutante "descritor nunca vê a regra" fica vermelho
+  ok  mutante "regra para todo roteiro" fica vermelho
+  ok  mutante "supervisor sem a regra" fica vermelho
+  ok  mutante "supervisor sempre com a regra" fica vermelho
+  ok  mutante "regra perde o lado da fala" fica vermelho
+  ok  mutante "regra perde o lado da pista" fica vermelho
+
+VERMELHO: 43 ok, 1 falha(s)
+
+## test-plano-sem-marca-2511.mjs
+evalmachine.<anonymous>:2
+    const q = !kling4Encaixe.r && kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length // KINEO-K4-PLANO-POR-SECAO-1111 — só quando o roteiro tem mais seções que cenas
+              ^
+
+ReferenceError: kling4Encaixe is not defined
+    at evalmachine.<anonymous>:2:15
+    at submit (file:///home/runner/work/UseKineo/UseKineo/scripts/test-plano-sem-marca-2511.mjs:62:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-plano-sem-marca-2511.mjs:77:23
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-recusa-ia-2011.mjs
+  ✓ mutante reprova: cinematic sem a guarda do 2º generateScenes
+  ✓ mutante reprova: cinematic sem estorno na recusa das cenas
+  ✓ mutante reprova: cinematic leva a descrição-recusa ao motor
+  ✓ mutante reprova: escritor aceita a recusa na 2ª tentativa
+  ✓ mutante reprova: expandir sem a guarda
+  ✓ mutante reprova: sugestão sem a guarda
+  ✓ mutante reprova: refazer cena sem a guarda
+  ✓ mutante reprova: anúncio (avatar) sem a guarda
+  ✓ mutante reprova: Studio Ads sem a guarda na correção
+  ✓ mutante reprova: desenho sem a guarda
+  ✓ mutante reprova: podcast do bebê sem a guarda
+  ✓ mutante reprova: demo sem a guarda
+  ✓ mutante reprova: cinematic sem a guarda do planejador hollywood
+  ✓ mutante reprova: V4(a)/V5 verbatim puro: a fala do cliente volta a ser julgada (estorno e 422)
+  ✓ mutante reprova: V6 a guarda volta a usar só a condição de FORA da C1 (a recusa vira narração quando a C1 não repõe)
+  ✓ mutante reprova: V5 o planejador volta a usar o modo LIDO do pedido (verbatim + plano de câmera: a recusa vira narração)
+  ✓ mutante reprova: V5 o evento grava refunded:true em filme de custo 0
+  ✓ mutante reprova: V4(b) o descritor não registra
+  ✓ mutante reprova: V4(b) o reescritor de fala não registra
+  ✓ mutante reprova: V4(b) a sugestão não registra
+  ✓ mutante reprova: V4(b) o retry de cena não registra
+  ✓ mutante reprova: V4(b) gravar com erro quebra o fluxo
+  ✓ mutante reprova: retentar cena sem a guarda
+
+60 ok · 1 falhas
+
+## test-epoca-rota-2411.mjs
+evalmachine.<anonymous>:2
+    const q = !kling4Encaixe.r && kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length // KINEO-K4-PLANO-POR-SECAO-1111 — só quando o roteiro tem mais seções que cenas
+              ^
+
+ReferenceError: kling4Encaixe is not defined
+    at evalmachine.<anonymous>:2:15
+    at capture (file:///home/runner/work/UseKineo/UseKineo/docs/filme-nota-9/epoca-2411/captura.mjs:120:18)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-epoca-rota-2411.mjs:18:36
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-epoca-rota-2411.mjs:126:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-imagens-reserva-sem-marca-2511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+9 !== 8
+
+    at borders (file:///home/runner/work/UseKineo/UseKineo/scripts/test-imagens-reserva-sem-marca-2511.mjs:56:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-imagens-reserva-sem-marca-2511.mjs:86:14
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 9,
+  expected: 8,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fala-limpa-2712.mjs
+42/42 contraprovas reprovadas
+ok: conto 1 igual ao da base
+ok: conto 2 igual ao da base
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: conto 3: não é o filme da base
++ actual - expected
+
++ '2774ca134768fc9a'
+- 'a2bccb44f274c303'
+
+    at rota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-limpa-2712.mjs:171:228)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-limpa-2712.mjs:204:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '2774ca134768fc9a',
+  expected: 'a2bccb44f274c303',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-memoria-episodio-2026-09-04.mjs
+verificacoes: 39 - falhas: 3
+
+  x 3.2 a UNICA chamada acontece DENTRO do bloco que persiste o video — nao a cada polling
+  x 3.3 uma chamada, uma leitura: o filme entregue custa no maximo uma ida a mais ao banco
+  x 3.4 a narracao chega mesmo ao persistidor
+
+## test-a2-ensaio-volta-1911.mjs
+<anonymous_script>:3
+const garantirSujeitoNoUltimo1911 = (r) => { const s1911 = ultimoComSujeito1911.ligado ? kling4Sujeito.r?.obrigatorio : null; const k = r.prompts.length - 1; if (s1911 && k >= 0 && !(aberturaBichos && k > 0 && assuntoDaDupla2912(aberturaBichos, s1911.frase)) && parsedScript.segments.some((x) => typeof x.descricao === 'string') && !promptMostraOSujeito(r.prompts[k], s1911) && sujeitoExigidoNoUltimo(parsedScript.segments.map((x) => x.voiceover), s1911, r.prompts[k]))
+                                                                                                                                                                                       ^
+
+ReferenceError: aberturaBichos is not defined
+    at garantirSujeitoNoUltimo1911 (eval at daRota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-a2-ensaio-volta-1911.mjs:30:10), <anonymous>:3:184)
+    at prova (file:///home/runner/work/UseKineo/UseKineo/scripts/test-a2-ensaio-volta-1911.mjs:149:27)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-a2-ensaio-volta-1911.mjs:203:12
+
+Node.js v24.24.0
+
+## test-cartoon-volta-pagamento-1112.mjs
+evalmachine.<anonymous>:1
+        const cinematicPayload = {
+                                 ^
+
+ReferenceError: CONTINUACAO_CEDO_2912 is not defined
+    at evalmachine.<anonymous>:1:34
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at roundTrip (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-volta-pagamento-1112.mjs:72:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-volta-pagamento-1112.mjs:126:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-filme-pronto-celular-1911.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Cada oferta tem uma só posição'
++ ]
+- []
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-celular-1911.mjs:25:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'Cada oferta tem uma só posição' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-hora-do-dia-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: return cena === undefined ? comObjeto : comHoraNaFoto2712(comObjeto, horas2712, cena, classicScenePrompts) }
+
+1 !== 2
+
+    at provar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-hora-do-dia-2712.mjs:125:557)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-hora-do-dia-2712.mjs:143:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-nova-tentativa-gratis-1412.mjs
+  morto  conta linha de reserva 0  ← B9  E1  E5  E6 
+  morto  aceita débito não estornado  ← B3  D2  E1  E5 
+  morto  aceita estorno de outra conta  ← B5  E1  E5  E6 
+  morto  não lê o aparelho  ← B2  B10 B12 E1 
+  morto  corrida não devolve a reserva  ← C5  C5b C6  C8 
+  morto  corrida passa  ← C5  C5b C6  C7 
+  morto  conta o próprio débito como outro em voo  ← C1  C3  C5  C17
+  morto  em voo conta débito de outra conta  ← C17 E1  E5  E6 
+  morto  em voo conta débito já estornado  ← C1  C3  C5  C17
+  morto  reserva sem conferir a referência  ← C14 E1  E5  E6 
+  morto  ignora a chave reserva  ← C9  E1  E5  E6 
+  morto  robô lê e passa no servidor  ← B13 B14 E1  E5 
+  morto  rota sem exigir a trava  ← E1  E4  E5  E6 
+  morto  rota não volta a ser candidata  ← E1  E5  E6  E8 
+  morto  rota chama para quem está dentro do teto  ← E1  E5  E6  E8 
+  morto  rota com a referência de débito errada  ← E1  E2  E5  E6 
+  morto  despacho sem a referência do débito  ← E1  E5  E6  E8 
+  morto  despacho sem a reserva nova  ← E1  E5  E6  E8 
+  morto  despacho: a porta paga usa a reserva nova  ← E1  E5  E6  E8 
+  morto  despacho: o robô usa a reserva nova  ← E1  E5  E6  E8 
+  morto  evento fora da lista de servidor  ← E1  E5  E6  E8 
+
+mutantes: 34 de 34 mortos
+
+FALHOU
+
+## test-scene-planning-1812.mjs
+evalmachine.<anonymous>:440
+    if (relogio2912.current?.id !== cinematicGenerationId)
+    ^
+
+ReferenceError: relogio2912 is not defined
+    at Object.cinematic (evalmachine.<anonymous>:440:5)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:167:11
+
+Node.js v24.24.0
+
+## test-trial-omni-0212.mjs
+PASS KINEO-TRIAL-OMNI-0212: grátis de 15 s sem foto → Omni t2v; com a imagem-chave → Omni i2v; com a referência → Omni reference (nota 10, byte a byte); erro de API (4xx no envio, FAILED/422, API fora depois do prazo + extra) → UMA queda para o Kling 4 com a entrada guardada e o evento; prazo → NÃO troca até os tetos (fila 15 min, rodando/ilegível 30 min: cancela o Gemini e cai); um soluço não paga dois motores (consulta repetida); o pago e o crédito intactos; selo honesto; US$ 1,2285 por filme; 50/51 mutantes mortos.
+
+MUTANTE VIVO · app/api/generate-video-cinematic/route.ts (trecho não encontrado): await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY
+
+## test-elenco-canonico-0112.mjs
+  ok  M5f nome próprio vira espécie ("Bear Grylls", "Dino") → vermelho em NE8
+  ok  M5g criaturas de corpo de gente voltam → vermelho em NE9
+  ok  M5h ficha no plano deixa de ser protegida → vermelho em NF1
+  ok  M5i sem gente aceita tilt-shift/miniature/product shot → vermelho em NS1
+  ok  M5j sem gente com Estrela → vermelho em NS4
+  ok  M5k cabeça de gente com bicho/coisa vira bicho → vermelho em NV1
+  ok  M5l idade que contradiz deixa de barrar a fusão → vermelho em NV5
+  ok  M5m metáfora com "with" volta a fechar a espécie → vermelho em NV3
+  ok  M5n bicho já tipado volta a ganhar descritor → vermelho em NV6
+  ok  M5o expressão de bicho em filme real vira bicho → vermelho em NV2
+  ok  M5p o gancho 2 esquece quem o gancho 1 converteu → vermelho em F4.12
+  ok  M6 "its neighbors" conta como gente → vermelho em F2.1
+  ok  M6b "its passengers" deixa de ser gente → vermelho em NS3
+  ok  M7 fruta vale sem personificação explícita → vermelho em N6, NE6
+  ok  M8 apelido come palavra de ligação → vermelho em N12
+  ok  M9 cláusula da ficha fundida fica no plano → vermelho em F5.4
+  ok  M10 o teto do Kling 4 é ignorado → vermelho em NF4, I3
+  ok  M11 rota sem o gancho 3 (planos da estrada clássica) → vermelho em R4
+  ok  M12 rota sem o teto no gancho 4 → vermelho em R5
+  ok  M13 rota: elencoDoAjuste sem a trava → vermelho em R2
+  ok  M14 rota: gancho 1 depois do snapshot → vermelho em R1
+
+79/80 checagens · 30/30 mutantes mordidos
+VERMELHO:
+  R5 gancho 4 depois do corte do Kling 4 e antes do timing, com o teto KLING4_PROMPT_MAX
+
+## test-cartoon-paid-15.mjs
+/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:87
+    tempos2912.fim('admissao');
+    ^
+
+ReferenceError: tempos2912 is not defined
+    at select (/home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:87:5)
+
+Node.js v24.24.0
+
+## test-cartoon-so-plano-0411.mjs
+  ok  mutante "erro da cortesia libera" fica vermelho
+  ok  mutante "pedido em andamento deixa de entregar" fica vermelho
+  ok  mutante "a história do cron deixa de passar" fica vermelho
+  ok  mutante "quem comprou perde o acesso" fica vermelho
+  ok  mutante "pedido cancelado abre" fica vermelho
+  ok  mutante "padrão test% abre como casa" fica vermelho
+  ok  mutante "conta da casa recusada" fica vermelho
+  ok  mutante "pedido comum passa a ler o banco" fica vermelho
+  ok  mutante "leitura que falha libera" fica vermelho
+  ok  mutante "história sem a guarda" fica vermelho
+  ok  mutante "amostra aceita de novo" fica vermelho
+  ok  mutante "interruptor do grátis ligado" fica vermelho
+  ok  mutante "botão do grátis de volta" fica vermelho
+  ok  mutante "sem plano começa a história" fica vermelho
+  ok  mutante "visitante vai direto aos planos" fica vermelho
+  ok  mutante "See plans sem guardar o rascunho" fica vermelho
+  ok  mutante "promessa de volta na página" fica vermelho
+  ok  mutante ""currently unavailable" de volta" fica vermelho
+  ok  mutante "seis personagens de volta" fica vermelho
+  ok  mutante "e-mail de lançamento promete de novo" fica vermelho
+  ok  mutante "o cron para o que está na fila" fica vermelho
+  ok  mutante "a rota do filme sem o bloco" fica vermelho
+  ok  mutante "o bloco depois do escritor" fica vermelho
+
+47 ok, 1 falha(s)
+
+## test-cena-com-ficha-2512.mjs
+<anonymous_script>:25
+    tempos2912.fim('cenas');
+    ^
+
+ReferenceError: tempos2912 is not defined
+    at eval (eval at trechoDaRota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-com-ficha-2512.mjs:36:17), <anonymous>:25:5)
+    at eval (eval at trechoDaRota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-com-ficha-2512.mjs:36:17), <anonymous>:118:3)
+    at trechoDaRota (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-com-ficha-2512.mjs:36:68)
+    at prova (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-com-ficha-2512.mjs:71:18)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-cena-com-ficha-2512.mjs:90:1
+
+Node.js v24.24.0
+
+## test-ficha-fiel-2612.mjs
+- []
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ficha-fiel-2612.mjs:173:37 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'ano e só a roupa · ensaio · "Harold bends down and picks up a key": falta "44 years old" em Harold, a person; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing; period look: a person of 1931 with period-a',
+    'ano e só a roupa · ensaio · "Harold bends down and picks up a key": falta "wearing a patched brown jacket and a green wool cap" em Harold, a person; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing; period look: a person of 1931 with period-a',
+    'ano e só a roupa · ensaio · "Harold bends down and picks up a key": diz "fedora"',
+    'ano e só a roupa · ensaio · "Harold tries the key in an old lock": falta "44 years old" em Harold, a person; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing; period look: a person of 1931 with period-a',
+    'ano e só a roupa · ensaio · "Harold tries the key in an old lock": falta "wearing a patched brown jacket and a green wool cap" em Harold, a person; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing; period look: a person of 1931 with period-a',
+    'ano e só a roupa · ensaio · "Harold tries the key in an old lock": diz "fedora"',
+    'ano e só a roupa · ensaio · "Harold listens at the wall": falta "44 years old" em Harold, a person; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing; period look: a person of 1931 with period-a',
+    'ano e só a roupa · ensaio · "Harold listens at the wall": falta "wearing a patched brown jacket and a green wool cap" em Harold, a person; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing; period look: a person of 1931 with period-a',
+    'ano e só a roupa · ensaio · "Harold listens at the wall": diz "fedora"',
+    'ano e só a roupa · ensaio · "Harold steps through a narrow door": falta "44 years old" em Harold, a person; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing; period look: a person of 1931 with period-a',
+    'ano e só a roupa · ensaio · "Harold steps through a narrow door": falta "wearing a patched brown jacket and a green wool cap" em Harold, a person; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing; period look: a person of 1931 with period-a',
+    'ano e só a roupa · ensaio · "Harold steps through a narrow door": diz "fedora"'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-film-style-notice-1712.mjs
+evalmachine.<anonymous>:1
+({
+^
+
+ReferenceError: CONTINUACAO_CEDO_2912 is not defined
+    at evalmachine.<anonymous>:1:1
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-style-notice-1712.mjs:47:24
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-parede-nascendo-2512.mjs
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'wall_held_film_rendering espera:rendering',
++   false
+-   'server_active_render_detected wall_held_film_rendering espera:rendering',
+-   true
+  ]
+
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:61:67)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-nascendo-2512.mjs:79:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'wall_held_film_rendering espera:rendering', false ],
+  expected: [
+    'server_active_render_detected wall_held_film_rendering espera:rendering',
+    true
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-quem-aparece-2511.mjs
+<anonymous_script>:40
+    tempos2912.fim('sujeito');
+    ^
+
+ReferenceError: tempos2912 is not defined
+    at eval (eval at rodarTrecho (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:58:19), <anonymous>:40:5)
+    at eval (eval at rodarTrecho (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:58:19), <anonymous>:83:3)
+    at rodarTrecho (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:58:58)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:176:24)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-aparece-2511.mjs:510:1
+
+Node.js v24.24.0
+
+## test-serie-no-pronto-2512.mjs
+FALHOU [ 'a faixa antiga sai quando a nova aparece' ]
+
+## test-a2-ensaio2-volta-1911.mjs
+FAIL test-a2-ensaio2-volta-1911:
+  N10 hojeDoNome1911 não executa: kling4Encaixe is not defined
+  N10 cena de uma seção só: a pista [Pexels: Amy Rose …] não vai ao motor hoje e não conta como "já estava hoje"
+  N10 hojeDoNome1911 não executa: kling4Encaixe is not defined
+  N11 cena fundida: a metade do molde de sempre leva a pista ao motor hoje, então ela conta ([])
+
+## test-pilula-proximo-episodio-2026-08-31.mjs
+  ok  title continua na resposta (nada foi removido)
+
+== components/ActiveRenderPill.tsx ==
+  ok  importa o adaptador de revisao
+  ok  probe completed carrega seriesSeed
+  ok  seriesSeed cai no title quando o servidor nao mandar semente
+  ok  handleNextEpisode existe
+  ok  mede com series_continue_clicked
+  ok  fonte declarada e render_pill
+  ok  navega pelo adaptador, nao por URL escrita a mao
+  ok  escolher o episodio 2 dispensa o aviso do anterior
+  ok  cartao so aparece com video pronto
+  ok  estado rendering nao ganhou botao de episodio
+  ok  botao Watch preservado no cartao novo
+  ok  dismiss preservado no cartao novo
+  ok  alvo de toque >= 44px nos botões
+  ok  cartao cabe no telefone
+  ok  pilula original continua existindo para os outros estados
+  ok  nada de preco, plano, credito ou checkout neste componente
+  ok  continua sem poller proprio (nao chama compose/status)
+  ok  texto do cartao esta em ingles
+  ok  nenhum texto em portugues visivel ao cliente
+
+28 verificacoes ok, 1 falhas
+  - select passou a ler topic
+
+## test-resgate-velocidade-1312.mjs
+{"equivalentCases":264,"serialMs":138,"parallelMs":60,"peak":3,"reads":18,"slow":{"checks":[["30000",65000],["0",65000]],"status":"feito"},"fast":{"checks":[["0",35000],["30000",65000]],"status":"feito"}}
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-resgate-velocidade-1312.mjs:98:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-portao-do-sujeito-1911.mjs
+FAIL test-portao-do-sujeito-1911:
+  A0c a leitura da ideia do escritor no banco solta em 2 s (passou = sem a ideia, o caminho de hoje)
+  C2 "roteiro do nosso escritor" = o script_written casado, lido só com o portão ligado
+
+## test-filme15-gate-integration-2610.mjs
+PASS adapter signs the full state and reads only the owner/render event
+PASS CAS precedes judging; exact context survives; terminal URL waits for next poll
+PASS failed gate withholds URL until real ledger confirms idempotent refund and event
+PASS actual provider poll preserves 13.96 seconds even while legacy display rounds to 14
+
+evalmachine.<anonymous>:18
+    const etapa2912 = () => velocidade2912.medida ? { espera2912: {
+                            ^
+
+ReferenceError: velocidade2912 is not defined
+    at etapa2912 (evalmachine.<anonymous>:18:29)
+    at evalmachine.<anonymous>:41:47
+    at async statusGate (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:125:18)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:129:19
+    at async check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:52:37)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-gate-integration-2610.mjs:128:1
+
+Node.js v24.24.0
+
+## test-fila-queda-fal-2810.mjs
+zarDespacho (quebra a fatia real do guardião de 28/09); alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted
+  ok   mutante vermelho: cron não para na recusa da fal — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; a passada não PARA na primeira recusa da fal
+  ok   mutante vermelho: cron sem aluguel determinístico — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; aluguel por tentativa sem id determinístico/23505
+  ok   mutante vermelho: cron fecha sem id determinístico (e-mail duplicado) — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; fechamento sem id determinístico (e-mail duplicado em rodadas simultâneas)
+  ok   mutante vermelho: cron mais novo primeiro — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; cron não lê mais velho primeiro
+  ok   mutante vermelho: cron conta a própria retomada como pedido novo — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; a própria retomada contaria como pedido novo da pessoa (superseded falso)
+  ok   mutante vermelho: cron esquece o país do clique — cron não manda o país do clique (x-kineo-service-country); alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted
+  ok   mutante vermelho: cron importa a rota em processo — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; cron importa a rota cinematic (proibido: webpack a manda para chunk compartilhado)
+  ok   mutante vermelho: rota ignora o país do clique em modo serviço — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; a rota não repõe o país do clique em modo serviço (a Vercel reescreve x-vercel-ip-country)
+  ok   mutante vermelho: cron sem teto por passada — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; sem teto por passada
+  ok   mutante vermelho: e-mails do cron sem ?confirm=SEND — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; e-mails saem sem ?confirm=SEND
+  ok   mutante vermelho: alarme servidor sem reserva por hora (23505) — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; reserva determinística por hora ausente (corrida entre lambdas)
+  ok   mutante vermelho: alarme servidor manda pelo webhook também (não só e-mail) — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; alarme do fundador não sai por notifyFounder só-e-mail (Resend, KINEO_ALERT_EMAIL)
+  ok   mutante vermelho: vercel.json sem o cron — alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted; vercel.json sem /api/cron/resume-parked-renders?confirm=SEND
+
+KINEO-FILA-QUEDA-FAL-2810: 38 ok, 1 falha(s)
+
+## test-descritor-forte-1911.mjs
+FAIL test-descritor-forte-1911:
+  F4 toda peça nova está atrás das portas (porta fechada = nenhuma chamada, nenhuma mudança)
+  D3 no A2 a cena de uma seção só nasce da sua descrição
+  E23 a descrição posta DEPOIS da definição chega aos planos (a montagem lê as seções na hora da chamada) (erro: kling4Encaixe is not defined)
+
+## test-new-film-policy-1412.mjs
+evalmachine.<anonymous>:142
+    tempos2912.fim('admissao');
+    ^
+
+ReferenceError: tempos2912 is not defined
+    at evalmachine.<anonymous>:142:5
+    at async check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-new-film-policy-1412.mjs:37:15)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-new-film-policy-1412.mjs:45:3
+
+Node.js v24.24.0
+
+## test-resgate-402-2026-09-01.mjs
+74 verificacoes ok, 1 falhas
+  ✗ C1 a rota nao importa nada de checkout/pricing/growth
+
+## test-sharing-safety.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-sharing-safety.mjs:14
+ vm.runInNewContext(code,{exports,require:id=>{if(id in imports)return imports[id];throw Error('Unapproved import '+id)},process:{env:environment},URL,URLSearchParams,Headers,Buffer,console:{log(){},error(){}},Date},{timeout:5000})
+                                                                                   ^
+
+Error: Unapproved import @/lib/esperaDoFilme2912
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-sharing-safety.mjs:14:90)
+    at evalmachine.<anonymous>:19:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-sharing-safety.mjs:14:5)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-sharing-safety.mjs:153:12
+
+Node.js v24.24.0
+
+## test-voz-e-plano-cartoon-1912.mjs
+<anonymous_script>:26
+    tempos2912.fim('descricoes');
+    ^
+
+ReferenceError: tempos2912 is not defined
+    at eval (eval at <anonymous> (file:///home/runner/work/UseKineo/UseKineo/scripts/test-voz-e-plano-cartoon-1912.mjs:86:13), <anonymous>:26:5)
+    at eval (eval at <anonymous> (file:///home/runner/work/UseKineo/UseKineo/scripts/test-voz-e-plano-cartoon-1912.mjs:86:13), <anonymous>:2554:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-voz-e-plano-cartoon-1912.mjs:90:22
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-first-film-wait-offer-2511.mjs
+Mutant killed: switching the shipped first-film wait offer off.
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: real wait branch only, in the premiere section
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-first-film-wait-offer-2511.mjs:49:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-referencia-unica-2411.mjs
+[cinematic] KINEO-REFERENCIA-UNICA-2411: referência não montada, caminho de hoje TypeError
+[cinematic] KINEO-REFERENCIA-UNICA-2411: referência não montada, caminho de hoje TypeError
+[cinematic] KINEO-REFERENCIA-UNICA-2411: referência não montada, caminho de hoje TypeError
+[cinematic] KINEO-REFERENCIA-UNICA-2411: referência não montada, caminho de hoje TypeError
+[cinematic] KINEO-REFERENCIA-UNICA-2411: referência não montada, caminho de hoje TypeError
+[cinematic] KINEO-REFERENCIA-UNICA-2411: referência não montada, caminho de hoje TypeError
+<anonymous_script>:4
+    const q = !kling4Encaixe.r && kling4PlanoPorSecao && verbatim && parsedScript.segments.length > scenes.length // KINEO-K4-PLANO-POR-SECAO-1111 — só quando o roteiro tem mais seções que cenas
+              ^
+
+ReferenceError: kling4Encaixe is not defined
+    at kling4PorSecao (eval at porSecao (file:///home/runner/work/UseKineo/UseKineo/scripts/test-referencia-unica-2411.mjs:92:10), <anonymous>:4:15)
+    at eval (eval at porSecao (file:///home/runner/work/UseKineo/UseKineo/scripts/test-referencia-unica-2411.mjs:92:10), <anonymous>:111:8)
+    at porSecao (file:///home/runner/work/UseKineo/UseKineo/scripts/test-referencia-unica-2411.mjs:92:45)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-referencia-unica-2411.mjs:337:15)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-referencia-unica-2411.mjs:505:1
+
+Node.js v24.24.0
+
+## test-roteiro-curto-sem-falha-2210.mjs
+FAIL C1: aceite, duração e nova tentativa: velocidade2912 is not defined
+KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22: 84 passed, 1 failed.
+
+## test-season-strip.mjs
+season-strip: 50 passaram, 1 falharam
+FALHAS:
+  - a faixa so renderiza com phase done E finalVideoUrl
+
+## test-film-voice-1412.mjs
+    '// nem chegou ou a resposta se perdeu), com 3 tentativas e espera crescente.\n' +
+    '// Resposta HTTP de verdade — 4xx/5xx — NÃO é repetida aqui: o servidor\n' +
+    '// respondeu, e cada rota já tem seu próprio tratamento.\n' +
+    '//\n' +
+    '// ⚠ USAR SÓ EM ROTA SEM DINHEIRO (generate-script, analyze): são puras e\n' +
+    '// idempotentes — repetir custa nada. O kick do /api/compose debita crédito\n' +
+    '// e tem seu próprio protocolo de claim; NÃO passa por aqui.\n' +
+    'async function translateFilmPlanVisuals(cues: string[], language: string, signal?: AbortSignal): Promise<string[] | null> {\n' +
+    '  try {\n' +
+    "    const res = await fetch('/api/film-plan/visual-cues', { method: 'POST', signal,\n" +
+    "      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues, language }) })\n" +
+    '    return res.ok ? visualCueValues((await res.json()).cues, cues.length) : null\n' +
+    '  } catch { return null }\n' +
+    '}\n' +
+    '\n' +
+    'async function fetchResilienteSemDinheiro(url: string, init: RequestInit): Promise<Response> {\n' +
+    '  const esperas = [0, 900, 2200]\n' +
+    '  let ultimoErro: unknown = null\n' +
+    '  for (let i = 0; i < esperas.lengt'... 1260167 more characters,
+  expected: /const cinematicPayload = \{\s*\.\.\.\(!myVoiceUrl && useClonedVoice/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-foto-na-espera-2712.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-foto-na-espera-2712.mjs:110
+  const expressao = a.criador.match(/const refazComFicha2712 = \(idx: number\): boolean => (\{ try \{ refeitas2712 \?\?= [^\n]+\} catch \{ return false \} \})\n/)[1]
+                                                                                                                                                                  ^
+
+TypeError: Cannot read properties of null (reading '1')
+    at confere (file:///home/runner/work/UseKineo/UseKineo/scripts/test-foto-na-espera-2712.mjs:110:163)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-foto-na-espera-2712.mjs:157:1
+
+Node.js v24.24.0
+
+## test-film-short-edit-2112.mjs
+    '                fotos={fotosNaSala} /* FOTO-NA-ESPERA-2712 */\n' +
+    '                now={escutandoNoPronto ? null : pendingFilm ?? premiereNow}\n' +
+    '                progress={displayProgress}\n' +
+    '                afterTitle={!umQuadro && firstFilmWaitOfferVisible({ /* KINEO-UM-QUADRO-3011 [CEO 30/11] — na espera do 1º filme a prévia é o centro: a oferta vem no pronto (clímax), não aqui */\n' +
+    '                  mode,\n' +
+    '                  filmsDelivered,\n' +
+    "                  confirmedFree: activationAccountStatus === 'free' && notPaidProven,\n" +
+    "                  activePlan: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),\n" +
+    '                }) && <FirstFilmWaitOffer currency={postVideoCurrency} region={postVideoRegion} />}\n' +
+    "                footnote={(mode === 'fast' || mode === 'creator')\n" +
+    '                  ? "Typically ready in ~3 min. Keeping this tab open is fastest — if you close it, we finish the film and email you the link."\n' +
+    '                  : pendingFilm ? pendingFilm.note\n' +
+    '                  : renderWaitStageFootnoteForDuration(\n' +
+    "                    mode === 'cinematic_ai' && !filmagemLenta ? duration : null,\n" +
+    `                    "Usually ready in 5–10 minutes. Stay on this page and your film plays right here the moment it's done — if you need to leave, we'll email you the link.",\n` +
+    '                  )}\n' +
+    '              >\n' +
+    '                {outrosEmVoo.length > 0 ? <OutrosFilmesEmVoo filmes={outrosEmVoo} /> /* KINEO-FILME-PRONTO-0912 — os outros filmes da pessoa ainda renderizando */ : null}\n' +
+    '              ',
+  expected: /now=\{pendingFilm \?\? premiereNow\}/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-scene-truth.mjs
+KINEO — Contrato Cena Verdadeira + Diretor de Formato
+
+
+1 FALHAS em 63 verificacoes.
+
+
+  x D4 aplicarContrato e chamado em DOIS lugares — achei 3
+
+## test-filme-15s-sem-h3-0212.mjs
+evalmachine.<anonymous>:142
+    tempos2912.fim('admissao');
+    ^
+
+ReferenceError: tempos2912 is not defined
+    at evalmachine.<anonymous>:142:5
+    at async check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-new-film-policy-1412.mjs:37:15)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-new-film-policy-1412.mjs:45:3
+
+Node.js v24.24.0
+
+## test-assinante-sem-h3-0712.mjs
+=== Guardião KINEO-ASSINANTE-SEM-H3-0712 (3º degrau SEM H3) ===
+  OK   1. Chave ASSINANTE_SEM_H3_0712 está em "public" (assinante da porta paga ligado; 1º filme grátis e grátis repetido fora; H3 proibido)
+  OK   2. Matriz assinanteSemH3Ligado0712 (internal=só casa; public=pago+casa; grátis e gratis_repetido nunca entram)
+  OK   3. decidirRitmoAssinante15s0712: 16,0 s→1,08x antes; 17,5 s→encurta antes e 1,15x depois; 19,0 s→false; speed>1→false
+  OK   4. insistirNoEncaixeAssinante0712: true para pago não-verbatim; false para verbatim e grátis
+  OK   5. planoFalaLongaAssinante0712: 9:16 = Gemini→Kling4→sem_filme_estorno; 16:9 = Gemini→sem_filme_estorno; ZERO h3_max_turbo
+  OK   6. Trava dura anti-H3 (decidirBloqueioH3Assinante0712): 9/9 cenários de falha 15..30 s bloqueiam H3 (caiu_no_h3=false); grátis/aceitos/35s/internal-cliente intactos
+  OK   7. Execução real de medirFalaDoKling4Trial (route.ts): Pago 1 (16s)→1,08x; Pago 2 (17,5s)→insiste:true+1,15x; Verbatim 19s→sem reescrita; OFF→legado
+
+<anonymous_script>:10
+tempos2912.aceito();
+^
+
+ReferenceError: tempos2912 is not defined
+    at eval (eval at rodarDespachoReal (file:///home/runner/work/UseKineo/UseKineo/scripts/test-assinante-sem-h3-0712.mjs:256:14), <anonymous>:10:1)
+    at eval (eval at rodarDespachoReal (file:///home/runner/work/UseKineo/UseKineo/scripts/test-assinante-sem-h3-0712.mjs:256:14), <anonymous>:12:27)
+    at rodarDespachoReal (file:///home/runner/work/UseKineo/UseKineo/scripts/test-assinante-sem-h3-0712.mjs:260:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-assinante-sem-h3-0712.mjs:264:23
+
+Node.js v24.24.0
+
+## test-cena-publica-1911.mjs
+FAIL test-cena-publica-1911:
+  G1 a leitura de events do portão solta em 2 s
+
+## test-idiomas-2312.mjs
+    '    "Character speaking": "Habla un personaje",\n' +
+    '    "Replace your text?": "¿Reemplazar tu texto?",\n' +
+    '    "Quality": "Calidad",\n' +
+    '    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Tu primer dibujo de {n} s es gratis. Con un plan, {name} se ve igual en cada episodio.",\n' +
+    '    "This one comes with a plan.": "Este viene con un plan.",\n' +
+    '    "Cartoon style": "Estilo dibujo",\n' +
+    '    "What happens next?": "¿Qué pasa después?",\n' +
+    '    "Episode {n}": "Episodio {n}",\n' +
+    '    "Start with another idea": "Empezar con otra idea",\n' +
+    '    "Voice": "Voz",\n' +
+    '    "Narrator": "Narrador",\n' +
+    '    "Narrator tells the story": "Un narrador cuenta la historia",\n' +
+    '    "The character talks": "El personaje habla",\n' +
+    '    "15 seconds · English · one character": "15 segundos · inglés · un personaje",\n' +
+    '    "From your idea": "De tu idea",\n' +
+    '    "When the character talks, it comes from your idea. Write the idea in English.": "Cuando el personaje habla, sale de tu idea. Escribe la idea en inglés.",\n' +
+    '    "Your first {n} s cartoon is free.": "Tu primer dibujo de {n} s es gratis.",\n' +
+    '    "Your browser could not save this draft. Allow session storage and try again.": "Tu navegador no pudo guardar este borrador. Permite el almacenamiento de sesión e inténtalo otra vez.",\n' +
+    '    "Episode {n} of {title}":'... 81401 more characters,
+  expected: /(?<![א-ת])ו?ש?מ?(?:שלך|לך)(?![א-ת])/,
+  operator: 'doesNotMatch',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
