@@ -170,6 +170,17 @@ const HISTORIAS = [
   ['a primeira parte é de outros, e a segunda o mostra sem o nome', filme2([OWEN], [['Owen Pike said nothing, and the divers kept going.', 'two divers in red suits step onto a frozen lake'], ['He waited in a small room until midnight.', 'a man sits at a metal table in a dim police room'], ['Owen Pike came home in the spring.', 'Owen Pike walks along a country road'], ...vazio], [[0, 1], [2], [3, 4]]), (x) => (/divers/.test(x) ? ['two divers'] : /a man|Owen/.test(x) ? ['a man', 'Owen Pike'] : ['nobody']), ['', 'Owen Pike', 'Owen Pike', '', '']],
 ]
 const DIVISA = HISTORIAS.at(-1) // a cena em que ele só aparece na segunda parte
+// A vítima só é citada: a leitura vê o suspeito, não vê ela em plano nenhum, e nenhuma imagem a mostra. A ficha dela não entra nem onde a voz diz o nome.
+const LAGO = (troca = {}) => ({ ...CASO, juntas: [[0, 1], [2], [3, 4], [5]], partes: [
+  ['A hiker crossing the old quarry made a terrible discovery.', 'a hiker in a red jacket follows a quarry road at dawn'],
+  ['Rita Valen had been found beside the frozen lake.', 'two police cars with lights on beside a frozen lake, officers stretch yellow tape between the trees'],
+  ['Detectives found a key that belonged to Owen Pike.', 'two detectives kneel on the snow and lift a small key into a clear bag'],
+  ['Owen Pike admitted meeting a woman who looked like Rita Valen.', 'Owen Pike sits at a metal table in a dim interview room, a detective across the table takes notes'],
+  ['Then investigators opened the back of his old pickup truck.', 'a flashlight beam sweeps over the dusty bed of a pickup truck'],
+  ['The tree above the lake was the only witness.', 'a lone twisted tree on a snowy hill at sunset']].map((p, i) => troca[i] ?? p) })
+const sóOwen = (x) => (/Owen Pike sits/.test(x) ? ['a man at a table', 'Owen Pike'] : ['nobody'])
+HISTORIAS.push(['a vítima só é citada, e a voz diz o nome dela', LAGO(), sóOwen, ['', '', '', 'Owen Pike', '', '']],
+  ['há uma mulher sem nome na imagem: pode ser ela, e a ficha fica', LAGO({ 1: ['Rita Valen left work at nine that night.', 'a woman waits alone at a bus stop in the snow'] }), sóOwen, ['', 'Rita Valen', '', 'Owen Pike', '', '']])
 const leitor = (diz) => diz && ((x) => { const [camera, ...nomes] = diz(x.marcador ?? x.plano); return { camera, nomes } })
 const donosDoPlano = (linha, elenco) => elenco.map((p) => p.nome).filter((n) => new RegExp(`(?:Identity|Visible|in this shot|consistent design): (?:[^\\n]*; )?${n},|the ${n.toLowerCase()} is `).test(linha)).join(' + ')
 /** Pedaço de ficha de alguém num plano em que ela não está: nem inteira, nem pela metade. */
@@ -257,6 +268,8 @@ const CONTRAPROVAS = [
   ['a decisão não chega ao plano', curtos, [CURTO_2912, '  if (saem.length) for (const trecho of', '  if (false) for (const trecho of']],
   ['da lista não sai ninguém', curtos, [CURTO_2912, '  const ficam = pedacos.filter((x) => {\n', '  const ficam = pedacos.filter((x) => {\n    if (x) return true\n']],
   ['a parte que o mostra não recebe a ficha de volta', curtos, [CURTO_2912, 'for (const x of lido.volta) if', 'for (const x of [] as string[]) if']],
+  ['quem é só citado ganha ficha', curtos, [PASSE, 'const citado = !!lido && soCitado2912(', 'const citado = false && soCitado2912(']],
+  ['uma mulher sem nome na imagem não segura', curtos, [PASSE, ' || semNomeNaImagem2912(im, p))))', ')))']],
   ['o nome na imagem não segura', curtos, [PASSE, 'if (!imagem || imagemOMostra2912(p, papel, imagem) || pronomeDele2912(imagem, p)', 'if (!imagem || pronomeDele2912(imagem, p)']],
   ['"he" na imagem não segura', curtos, [PASSE, 'imagemOMostra2912(p, papel, imagem) || pronomeDele2912(imagem, p) || primeiraPessoa(imagem)', 'imagemOMostra2912(p, papel, imagem) || primeiraPessoa(imagem)']],
   ['só a leitura decide', curtos, [PASSE, "if (vistoNoFilme) return semNomeNaImagem2912(imagem, p) && (ageNaFala2912(fala, p) || (falaDele && !falaDizONome2912(fala, p))) ? null : 'leitor'", "if (vistoNoFilme) return 'leitor'"]],
