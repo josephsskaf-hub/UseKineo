@@ -33,7 +33,8 @@ import {
   clausulaHerancaPersonagensOmni0812,
   type ModosGuias0812,
 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 — G1, G2, G3, G7 atrás de chaves próprias nascendo 'internal'
-import { omniLongoContinuidadeLigada0912, resumoUltimaAcao0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
+import { omniLongoContinuidadeLigada0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
+import { ultimaAcao2912 } from '@/lib/cinematic/ultimaAcao2912' // KINEO-ULTIMA-ACAO-2912
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { corteNaFalaLongoVale2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
 import { BLOCO_NA_TROCA_DE_CENA_2812, planejarNaTrocaDeCena2812 } from '@/lib/cinematic/blocoNaTroca2812' // BLOCO-NA-TROCA-DE-CENA-2812
@@ -41,7 +42,7 @@ import { parteDoAutorLigada2612, pesosDosOlhares2612, qualParte2612, semOlhares2
 import { cortesDeMenorErro2612 } from '@/lib/cinematic/corteNaFala2612' // PARTE-DO-AUTOR-2612
 import { semFecho2612 } from '@/lib/cinematic/enquadramento2612' // PARTE-DO-AUTOR-2612
 import { cenaComAcaoLigada1112, encaixaComVinculo1112, cabeNoPlano1112, vinculoCurto1112 } from '@/lib/cinematic/cenaComAcao1112' // KINEO-CENA-COM-ACAO-1112
-import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentoDaParte0912, clausulaEquipamento0912, semEpocaNaFrente0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
+import { omniLongoAcaoPrimeiroLigada0912, acaoAntesDaIdentidade0912, OMNI_LONGO_REGRA_FIGURINO_0912, equipamentoDaParte0912, clausulaEquipamento0912, ultimaFraseNarrada0912, planoFinalComUltimaFrase0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
 
 export type ModoOmniMultiBloco0612 = 'off' | 'internal' | 'public'
 /** 'off' = origin/main byte a byte · 'internal' = só conta da casa exata (padrão de nascimento) · 'public' = clientes (decisão CEO + dono). */
@@ -975,7 +976,7 @@ export function montarBlocosOmni0612(args: {
     ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: args.palavrasPorSegundo, frasesDaCena: frasesDeAcaoDaCena0612 })
     : null)
 
-  let ultimoPromptAnterior = ''
+  let ultimoPromptAnterior = '', ultimoInteiro2912: string | null = null // KINEO-ULTIMA-ACAO-2912 — o texto maior do mesmo plano
   const continuidade0912 = omniLongoContinuidadeLigada0912(args.casaExata === true) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — 'internal' = só a casa; cliente byte a byte
   const acaoPrimeiro0912 = omniLongoAcaoPrimeiroLigada0912(args.casaExata === true) // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
   const preparaPlano0912 = acaoPrimeiro0912
@@ -1189,8 +1190,8 @@ export function montarBlocosOmni0612(args: {
       const sufixoLugar = OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612 && mudaDeLugarNoBloco0612(planosCurtos[0]?.prompt ?? '', ultimoPromptAnterior)
         ? ' — HARD CUT TO THE NEW LOCATION IN SHOT 1 BELOW (do not stay in the previous room).'
         : '.'
-      const ultimaAcao0912 = continuidade0912 ? resumoUltimaAcao0912(acaoPrimeiro0912 ? semEpocaNaFrente0912(ultimoPromptAnterior) : ultimoPromptAnterior) : null // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — a última AÇÃO, não o estilo do planejador
-      cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) : resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
+      const ultima2912 = continuidade0912 ? ultimaAcao2912(ultimoPromptAnterior, { inteiro: ultimoInteiro2912, estilo }) : resumoContextoAnterior(ultimoPromptAnterior) // KINEO-ULTIMA-ACAO-2912 — a última AÇÃO, ou nada: nunca o estilo nem outra frase da casa
+      if (ultima2912) cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultima2912) : ultima2912}${sufixoLugar}`)
     }
     const refsDoBloco = fotosDoBloco2812(refs, planosCurtos.map((p) => ({ texto: p.prompt, semFoto2812: cenasValidas[p.cenaIndice]?.semFoto2812, cena: cenasValidas[p.cenaIndice]?.prompt ?? '' })), !!args.manualShots || !!cartoon?.editor || !!cartoon?.lead) // FOTO-SO-ONDE-APARECE-2812
     // Sem a foto, o resumo da parte anterior também não pode trazer a pessoa pelo nome.
@@ -1305,6 +1306,8 @@ export function montarBlocosOmni0612(args: {
       narracaoDoBloco,
     })
     ultimoPromptAnterior = planosCurtos[planosCurtos.length - 1]?.prompt ?? ultimoPromptAnterior
+    const camera2912 = (planosExpandidos[planosExpandidos.length - 1] as { camera?: { nasceu: string; inteiro: string } } | undefined)?.camera
+    ultimoInteiro2912 = camera2912 && camera2912.nasceu === ultimoPromptAnterior ? camera2912.inteiro : null // só do plano que saiu como nasceu
   }
 
   // Mark both the establishing gesture and its later result for review.

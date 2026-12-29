@@ -32,7 +32,9 @@ export const fichaSoOndeCitaLigada = (modo: ModoFichaSoOndeCita, contaDoEnsaio: 
 export const FICHA_SO_ONDE_CITA_EVENTO = 'ficha_so_onde_cita_3011'
 export const FICHA_SO_ONDE_CITA_VERSAO = 'ficha_so_onde_cita_3011_v4' // v4 [revisor 30/11, volta 3]: sobrenome de bicho ("Megan Fox") é gente; frase clivada não é predicado; "the banana guy" é gente // v3 [revisor 30/11]: espécie só no núcleo; pronome por quem já foi citado; 2ª pessoa // v2: a trava e a folha não devolvem a ficha tirada; comida personificada vira a ficha do elenco
 
-export interface PersonagemDaFicha { nome: string; nucleo?: string | null; origem?: string | null; tipo?: string | null; protagonista?: boolean | null; genero?: string | null }
+export interface PersonagemDaFicha { nome: string; nucleo?: string | null; origem?: string | null; tipo?: string | null; protagonista?: boolean | null; genero?: string | null; /** KINEO-FICHA-INTEIRA-2912 — a ficha escrita: diz onde a dele acaba no plano */ canonica?: string | null }
+/** KINEO-FICHA-INTEIRA-2912 — as fichas do elenco, para achar cada uma inteira no plano. */
+const fichasDe2912 = (elenco: readonly PersonagemDaFicha[]): string[] => elenco.flatMap((p) => (p.canonica ? [p.canonica] : []))
 /** O texto do AUTOR de um plano: a fala que toca nele e o marcador do roteiro ([Pexels: …]). Nada do texto que nós escrevemos. */
 export interface TextoDoPlano { fala?: string | null; marcador?: string | null }
 export interface RelatoFichaSoOndeCita {
@@ -110,14 +112,14 @@ const OUTRO_HUMANO_0312_RE = /(?<![\p{L}\p{N}])(scientists?|archaeologists?|arch
 const SUJEITO_3_0312_RE = /(?<![\p{L}\p{N}'’])(?:he|she|ele|ela|él|ella|il|elle|er|egli|lei)(?![\p{L}\p{N}'’])/iu
 const PRONOME_EM_INGLES_0312_RE = /(?<![\p{L}\p{N}'’])(?:he|she|him|her|his|hers|himself|herself)(?![\p{L}\p{N}'’])/iu
 /** A AÇÃO do plano para a regra: sem a ficha (semFichaDoPlano) e sem as nossas cláusulas de luz, época, origem, lugar e a cauda de proteção. */
-export function acaoDoPlano0312(plano: string): string {
-  let t = semFichaDoPlano(String(plano ?? ''))
+export function acaoDoPlano0312(plano: string, elenco: readonly PersonagemDaFicha[] = [] /* KINEO-FICHA-INTEIRA-2912 */): string {
+  let t = semFichaDoPlano(String(plano ?? ''), fichasDe2912(elenco))
   for (const re of [/Light: [^.]+\./gu, /Period setting: [^.]+\./gu, /Everyone shown has the natural features of [^.]+ people\./gu, /People: [^.]+\./gu, /People in the shot wear [^.]+\./gu, /Setting: [^.]*?(?:\([^)]*\))?\./gu, /,?\s*no readable text[\s\S]*$/u, /\s*Mouth closed, no speaking\.?/gu]) t = t.replace(re, ' ')
   return t.replace(/\s+/gu, ' ').trim()
 }
 /** A ação nomeia outro humano por papel (que não é o papel do próprio personagem) e não cita o personagem de jeito nenhum. */
 export function outroAgeSemOPersonagem0312(plano: string, p: PersonagemDaFicha): boolean {
-  const acao = acaoDoPlano0312(plano)
+  const acao = acaoDoPlano0312(plano, [p])
   if (!acao) return false
   const chaves = chavesDoPersonagem(p)
   if (chaves.some((c) => palavra(c).test(acao)) || PRONOME_EM_INGLES_0312_RE.test(acao) || PESSOA_SEM_NOME_RE.test(acao)) return false
@@ -476,7 +478,7 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
     return ch.some((c) => palavra(c).test(textos[k])) || (alvoOutro1012[k] !== null && ch.includes(alvoOutro1012[k]!))
   }
   const saida = planos.map((plano, k) => {
-    const trechos = trechosDaFichaDoPlano(plano)
+    const trechos = trechosDaFichaDoPlano(plano, fichasDe2912(a.elenco))
     if (!trechos.length) return plano
     const donos = trechos.map((t) => donosDoTrecho(t, a.elenco))
     let dePapel: Array<PersonagemDaFicha | null> = []
@@ -511,7 +513,7 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
     if (todos.some(fica)) return plano // alguém citado no plano: a ficha fica inteira (v1 não separa a ficha de duas pessoas)
     trechos.forEach((t, i) => { if (donos[i].every(semFolha)) relato.trechos_sem_folha.push(t) })
     if (dePapel.length) relato.trechos_sem_folha = relato.trechos_sem_folha.filter((t) => !trechos.some((x, i) => x === t && donos[i].length === 0)) // KINEO-UM-ROSTO-POR-PAPEL-1012 — a ficha sem dono não é de quem fica sem folha
-    let novo = semFichaDoPlano(plano).replace(/\s{2,}/gu, ' ').trim()
+    let novo = semFichaDoPlano(plano, fichasDe2912(a.elenco)).replace(/\s{2,}/gu, ' ').trim()
     const motivo = semProtagonista ? 'sem_protagonista' : todos.some((p) => naoHumano.has(p.nome)) ? 'nao_humano' : todos.some((p) => porOutro0312[k].has(p.nome)) ? 'outro_age' : 'nao_citado'
     const deP = dePapel.filter((d): d is PersonagemDaFicha => !!d)
     relato.sem_ficha.push({ plano: k + 1, nomes: [...todos, ...deP].map((p) => p.nome), motivo })

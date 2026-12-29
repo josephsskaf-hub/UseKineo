@@ -314,6 +314,9 @@ function enquadramento(m) {
   assert.ok(linhas[0].includes('St. Ives. Lila and Orim face the river.'), linhas[0])
   assert.ok(linhas[2].includes('Orim waves.'), linhas[2])
   assert.ok(linhas[3].includes('Lila waves.'))
+  // KINEO-FICHA-INTEIRA-2912 — a ficha de duas frases sai inteira da ação: a segunda aparece uma vez em cada cartão, e em nenhum outro lugar
+  const duas = fichas.map((f) => ({ ...f, canonica: f.canonica + '. A distinctive detail is a small bell' })), comDuas = entrada(m, duas, trechos, true, planos.map((p) => p.replace('Identity: ' + fichas[0].canonica, 'Identity: ' + duas[0].canonica))).entrada.prompt
+  for (const linha of comDuas.split('\n').slice(1)) assert.equal(linha.split('small bell').length, 3, linha)
   const fora = entrada(m, fichas, trechos, false, planos).entrada.prompt
   assert.ok(fora.includes('Identity: ') && fora.includes('Wide shot of ') && !fora.includes('On the left, '))
   const semFalante = planos.map((p, i) => i ? p : p.replace('@Image1', '@Image2'))
@@ -489,7 +492,8 @@ const mutantes = [
   ['F', 'on the right, ${cartoes[1]}', 'on the right, ${cartoes[0]}', enquadramento],
   ['F', 'shows ${quem[0]} on the left', 'shows ${quem[0]} on the right', acaoRepetida],
   ['F', "opcoes.dupla ? '' : ', with the lips in sync'", "', with the lips in sync'", acaoRepetida],
-  ['F', 'semFichaDoPlano(corpo)', 'corpo', enquadramento],
+  ['F', "semFichaDoPlano(corpo, fichas.map((f) => String(f?.canonica ?? '')))", 'corpo', enquadramento],
+  ['F', "semFichaDoPlano(corpo, fichas.map((f) => String(f?.canonica ?? '')))", 'semFichaDoPlano(corpo)', enquadramento],
   ['F', 'On the left, ', 'Identity: Lila. On the left, ', enquadramento],
   ['F', 'listens. Main subject', 'listens. The orim is an owl. Main subject', enquadramento],
   ['F', "acao.replace(antesDoSujeito, '')", 'acao', enquadramento],

@@ -332,7 +332,8 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
   const deCostas = !!cast?.[2] // KINEO-K4-ACAO-INTEIRA-1111
   // KINEO-PESSOA-DO-PEDIDO-1111 — a ficha termina no PONTO: "([^\n]+)" levava o sufixo inteiro do prompt clássico (moldura, "no readable
   // text…") para dentro da ficha, e o corte de 140 deixava "Identity: a young blonde woman … no readable text, letters, numbers, l."
-  const identity = /The same main character appears in this scene, consistent design: ([^\n]+?)(?:\.(?=\s|$)|$)/i.exec(prompt)
+  // KINEO-FICHA-INTEIRA-2912 — o ponto de "Dr. Rose" e o de "J. R. Stone" não fecham a ficha: ela saía só "Identity: Dr.", e a pessoa ia ao motor sem descrição
+  const identity = /The same main character appears in this scene, consistent design: ((?:[A-Z]\.\s){0,3}[^\n]+?)(?:(?<!\b(?:Dr|Mr|Mrs|Ms|Mx|St|Jr|Sr|Prof|Mt|Sgt|Capt|Gen|Lt|Col|Rev|Fr|Sra|Dra))\.(?=\s|$)|$)/i.exec(prompt)
   // KINEO-K4-PLANO-DA-SECAO-1111 — a época em positivo (KINEO-EPOCA-POSITIVA-1111, "period piece set strictly in the year 79 AD") também
   // entra curta na frente; antes só "Period setting:" contava e a época sumia do plano do Kling 4.
   const period = /Period setting: [^.]+|period piece set strictly in [^:.,]+/i.exec(prompt)?.[0]
