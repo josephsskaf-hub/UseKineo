@@ -84,10 +84,10 @@ const { loader, React, renderToStaticMarkup, link } = createRequire(import.meta.
 // Feed the authenticated response to the actual card components. Effects
 // stay off. No analytics, navigation, pending delivery or film requests.
 function card(name,offer,search='') {
-  const states=[offer,'clear',false]
+  const states=name==='PricingSavedCheckout'?[offer,true,0]:[offer,'clear',false,0,'/history']
   const react={...React,useState:()=>[states.shift(),()=>{}],useRef:current=>({current}),useEffect(){}}
   const read=loader({
-    react,'next/link':link,'next/navigation':{useSearchParams:()=>new URLSearchParams(search),usePathname:()=>'/history'},
+    react,'@/components/Maestro2912':{useMensagem:(_,s)=>s===true,useTelaCoordenada:()=>false},'next/link':link,'next/navigation':{useSearchParams:()=>new URLSearchParams(search),usePathname:()=>'/history'},
     '@/lib/analytics':{},'@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>({pending:null}),useStalledCheckout:()=>null},
     '@/components/InterfaceLanguage':{useUiCopy:()=>s=>s},
     '@/components/useCheckoutResumeFilm':{useCheckoutResumeFilm:()=>null},'@/lib/growth/checkoutResumeSession':{},
@@ -345,7 +345,7 @@ async function restoredCard(name, state, tab=false) {
       },
       useEffect(f,deps){
         const i=index++
-        if(!/onSavedCheckoutRestore|fetch\('\/api\/stripe\/checkout\/resume/.test(String(f)))return
+        if(!/pricing_saved_checkout_viewed|checkout_resume_banner_viewed|onSavedCheckoutRestore|fetch\('\/api\/stripe\/checkout\/resume/.test(String(f)))return
         const prev=effects.get(i)
         if(prev && deps.every((v,k)=>Object.is(v,prev.deps[k])))return
         prev?.stop?.()
@@ -353,7 +353,7 @@ async function restoredCard(name, state, tab=false) {
       },
     }
     const read=loader({
-      react,'next/link':link,'next/navigation':{useSearchParams:()=>new URLSearchParams(),usePathname:()=>'/history'},
+      react,'@/components/Maestro2912':{useMensagem:(_,s)=>s===true,useTelaCoordenada:()=>false},'next/link':link,'next/navigation':{useSearchParams:()=>new URLSearchParams(),usePathname:()=>'/history'},
       '@/lib/analytics':{trackEvent:async k=>events.push(k)},
       '@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>({pending:null}),useStalledCheckout:()=>null},
       '@/components/InterfaceLanguage':{useUiCopy:()=>s=>s},
@@ -377,6 +377,7 @@ async function restoredCard(name, state, tab=false) {
     }
     assert.equal(slots[0]?.destinationKind,'open_session')
     const original=slots[0].resumeUrl
+    if (name==='CheckoutResumeBanner') { slots[1]='clear'; render() }
     if (closeRace) {
       slots[1]='clear'
       const view=render()

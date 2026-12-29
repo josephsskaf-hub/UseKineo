@@ -14,26 +14,26 @@ const MOTORES = /\b(Seedance|MiniMax|Kling|KLING|Veo|VEO|Hailuo|Sora|Runway|Topa
 function battery(src) {
   const p = []
   if (src.includes('>VEO 3.1</span>')) p.push('o selo "VEO 3.1" voltou')
-  if (!src.includes(">AI engines</td>")) p.push('a linha da tabela não diz "AI engines"')
+  if (!src.includes('data-trial-line=""')) p.push('sumiu a linha')
   const visivel = src.split('\n').filter((l) => !/^\s*(\/\/|\/\*|\*|\{\/\*)/u.test(l)).map((l) => l.replace(/\/\*.*?\*\//gu, '')).join('\n')
   const m = visivel.match(MOTORES)
   if (m) p.push(`nome de motor visível no modal: ${m[0]}`)
-  if (!src.includes('<video src="/previews/9bbd5d98-33e5-423f-b9cb-82f7af6c67ba.mp4"')) p.push('o clipe do modal mudou')
-  if (!src.includes('>Made with the engines your trial unlocked</span>')) p.push('a legenda do clipe mudou')
-  if (!src.includes('{primaryName} brings the AI engines and clean downloads back')) p.push('a frase de benefício mudou')
+  if (src.includes('<video') || src.includes('role="dialog"') || src.includes("position: 'fixed'")) p.push('voltou uma janela ou um clipe')
+  if (!src.includes('Your trial ended')) p.push('sumiu o aviso')
   return p
 }
 
 let failed = 0
 const base = battery(SRC)
-console.log(base.length === 0 ? 'PASS fim do trial sem nome de motor; clipe, legenda e frase intocados' : 'FAIL\n  ' + base.join('\n  '))
+console.log(base.length === 0 ? 'PASS fim do trial sem nome de motor; linha sem janela nem clipe' : 'FAIL\n  ' + base.join('\n  '))
 if (base.length) failed++
 
 const muta = (from, to) => { if (!SRC.includes(from)) throw new Error('mutante sem âncora: ' + from.slice(0, 60)); return SRC.replace(from, to) }
 const MUTANTES = [
-  ['MiniMax volta na tabela', muta('>AI engines</td>', '>AI engines (MiniMax H3 Turbo, Kling…)</td>')],
-  ['selo VEO volta', muta('>Made with the engines your trial unlocked</span>', '>Made with the engines your trial unlocked</span><span>VEO 3.1</span>')],
-  ['legenda some', muta('>Made with the engines your trial unlocked</span>', '>Made with AI</span>')],
+  ['MiniMax volta na linha', muta('Your trial ended', 'Your trial ended · MiniMax')],
+  ['a janela volta', muta('data-trial-line=""', 'data-trial-line="" role="dialog"')],
+  ['volta o clipe', muta('Your trial ended', 'Your trial ended<video />')],
+  ['some o aviso', muta('Your trial ended', 'Plans')],
 ]
 let killed = 0
 for (const [nome, src] of MUTANTES) {

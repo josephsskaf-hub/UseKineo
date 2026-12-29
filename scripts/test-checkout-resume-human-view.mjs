@@ -360,7 +360,7 @@ check(clientSource.includes('humanViewStopRef.current?.()'), 'actions stop the d
 // R15 added deliveryState as a real visibility invalidator: while a film is in
 // flight the choice is not rendered and must not earn the human denominator.
 // This updates the exact dependency contract; it does not weaken the check.
-check(clientSource.includes('[checkout.pending, deliveryState, film, offer, pathname, stalled]'), 'every visibility invalidator including the film proof restarts the effect')
+check(clientSource.includes('[checkout.pending, deliveryState, film, offer, pathname, stalled, visible]'), 'every visibility invalidator including the film proof restarts the effect')
 check(clientSource.includes('const metadata = { ...view, ...checkoutResumeFilmTelemetry(film) }'), 'human exposure carries the same closed proof fields as the click')
 check(policySource.includes("'checkout_resume_choice_viewed'"), 'human event is declared in the policy')
 

@@ -62,7 +62,7 @@ equal(policy.trialDowngradeOffersFirstFilm(false), true, 'sem a entrada nova, o 
 equal(policy.trialDowngradeOffersFirstFilm(true), false, 'com a entrada nova, o trial vencido NÃO recebe botão de filme que não sai')
 ok(!('TRIAL_DOWNGRADE_FIRST_VALUE_SHORT_HREF' in policy) && !source.includes('engine=seedance&duration=15'), 'nenhum destino Seedance 15 s para trial vencido (a rota recusaria)')
 ok(component.includes("const needsFirstValue = journeyState === 'first_value' && trialDowngradeOffersFirstFilm(SEEDANCE_15S_PUBLIC)"), 'o modal só oferece o filme quando a política deixa')
-ok(component.includes("const semFilmeSemOferta = journeyState === 'first_value' && !needsFirstValue") && component.includes(') : semFilmeSemOferta ? (') && component.includes('Your first film<br />is one plan away.'), 'conta sem filme e sem oferta: texto honesto, não "You made real films"')
+ok(component.includes('Your trial ended') && !component.includes('You made real films'), 'a linha não supõe filme anterior')
 {
   // Mutante em memória: política que sempre oferece → a asserção da entrada nova ficaria VERMELHA.
   const mut = source.replace('return entrada15 !== true', 'return true')

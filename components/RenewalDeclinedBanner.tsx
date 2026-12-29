@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 // KINEO-AVISO-RENOVACAO-RECUSADA-2026-09-18 — ver o cabeçalho de
 // lib/billing/renewalNotice.ts (a decisão) e o layout do dashboard (o host).
 // Só consulta a Stripe (via /api/me/subscription) quando o perfil tem
@@ -15,6 +17,7 @@ import { CARD_UPDATE_BANNER_CLICKED_EVENT, CARD_UPDATE_BANNER_SHOWN_EVENT, RENEW
 import { STARTER_RESCUE_BANNER_CLICKED_EVENT, STARTER_RESCUE_BANNER_CTA, STARTER_RESCUE_PAGE_PATH, STARTER_RESCUE_VERSION } from '@/lib/billing/starterRescue'
 
 export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: { hasStripeSubscription: boolean; plan: string | null }) {
+  const [lido, concluir] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [cancelScheduled, setCancelScheduled] = useState<boolean | null>(null) // KINEO-CARTAO-RECUSADO-0111c
   // KINEO-CARTAO-RECUSADO-1510 — fatura aberta da Stripe (1 clique, paga na hora). Sem ela, o portal de sempre.
@@ -39,10 +42,12 @@ export default function RenewalDeclinedBanner({ hasStripeSubscription, plan }: {
         setStarterOffer(j.starterOffer === true)
       })
       .catch(() => { /* sem status, sem aviso — nunca derruba o painel */ })
+      .finally(() => concluir(true))
     return () => { cancelled = true }
   }, [hasStripeSubscription])
 
   const decision = decideRenewalNotice({ hasStripeSubscription, status, cancelScheduled })
+  useMensagem('dinheiro', hasStripeSubscription && !lido ? 'aguarde' : decision.visible)
   const planLabel = renewalNoticePlanLabel(plan)
 
   useEffect(() => {

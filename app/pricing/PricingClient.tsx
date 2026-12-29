@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
 import { FLUXO_A_RELEASE } from '@/lib/create/release' // a roupa do fluxo em tela cheia nos planos: só desenho
@@ -1988,6 +1990,13 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         </div>
         </PlanDetails>
         )
+  useMensagem('dinheiro', !!(monthlyOfferEndedNotice || welcomeEndedNotice || switchNotice || checkoutError || checkoutSetupFailure || checkoutResumeUnavailable || switching))
+  const coordenada = useTelaCoordenada()
+  useMensagem('completo', !!pedidoDoFilme)
+  const mostrarTopo = useMensagem('anual', !planSwitch.subscribed && !arrivedWithPromo &&
+    (!!affiliateOffer || (affiliateOfferChecked && PRICING_WELCOME20_ON_CARD && welcome20Allowed)))
+  const mostrarRelogio = useMensagem('anual', ofertaUnica0112.countdown && (
+    billing === 'annual' ? annualOfferLive || welcomeInBfLive : monthlyOfferShown))
   const avisoDeRetomada = <>
         {checkoutResumeUnavailable && (
           <div
@@ -2016,13 +2025,13 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         {/* KINEO-MENSAL-3H-0911 — no mensal, a mesma linha com o MESMO relógio do servidor; ao fechar a janela com a página aberta, o aviso de que acabou. */}
         {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF} what={`${holiday2026Open(Date.now()) ? 'Holiday offer: ' : 'Your '}${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month`} testId="monthly-first-month-countdown" /> : null}
         </>) : null}
+  </>
+  const fimDoBoasVindas = <>
         {monthlyOfferEndedNotice ? (
           <p role="status" data-testid="monthly-first-month-ended" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
             {MONTHLY_FIRST_MONTH_ENDED_NOTICE}
           </p>
         ) : null}
-  </>
-  const fimDoBoasVindas = <>
         {welcomeEndedNotice ? (
           <p role="status" data-testid="welcome20-ended-notice" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
             {WELCOME20_DEADLINE_ENDED_NOTICE}{/* KINEO-CHECKOUT-CLAREZA-1610 */}
@@ -2288,7 +2297,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const pageBody = naLingua(watchPricing ? (
     <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}pricing-watch min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`} data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}
-      {ofertaDoTopo}
+      {mostrarTopo && ofertaDoTopo}
       <style dangerouslySetInnerHTML={{__html: `
 .pricing-after-plans{margin:24px auto 0;max-width:672px}.pricing-guarantee{text-align:center;font-size:14px;line-height:1.6;color:var(--muted)}.pricing-after-plans [data-kineo=pricing-inclui]{margin-top:16px;padding:20px}.pricing-short-faq{margin-top:28px}.pricing-short-faq h2{font-size:22px}.pricing-reference{max-width:672px;margin:24px auto;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:0 4px}.pricing-reference>summary{padding:18px 0;cursor:pointer;font-size:14px;font-weight:650;color:var(--text)}.pricing-reference-faq details{margin:12px 0}.pricing-reference-faq summary{cursor:pointer}.pricing-reference-faq p{font-size:14px;line-height:1.6;color:var(--muted)}.pricing-reference .kc2310{color:var(--text)}.pricing-reference .kc2310 :is(table,td,th,.kc2310-faq div){background:var(--card);border-color:var(--border);color:var(--text)}.pricing-reference .kc2310 :is(p,caption){color:var(--muted)!important}.pricing-final{text-align:center;margin:24px 0 0}.pricing-final>a{display:inline-flex;align-items:center;min-height:44px;padding:12px 24px;border-radius:12px;background:var(--accent);color:var(--on-accent,#fff);font-weight:700;text-decoration:none}
 .pricing-proof3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:880px;margin:48px auto 8px}.pricing-proof{margin:0;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card);text-align:left}.pricing-proof blockquote{margin:0;font-size:15px;font-style:italic;line-height:1.5;color:var(--text2)}.pricing-proof-n{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--text)}.pricing-proof figcaption{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--muted)}.pricing-proof a{color:var(--accent);font-weight:650}
@@ -2313,7 +2322,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
       {siteNovoActive && signedIn
         ? <CreateMolduraTopo surface="library_top" active={null} signedIn={true} showRecreate={false} showClip={false} />
         : <PublicSiteHeader signedIn={signedIn ?? undefined} currentPath="/pricing" />}
-      {convite}
+      {!coordenada && convite}
       <section className="relative z-10 mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
         <div className="pricing-intro mb-10 text-center">
           <div className="mb-2 text-[12px] font-extrabold uppercase tracking-[.16em] text-[var(--accent)]">
@@ -2363,7 +2372,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <EpisodeReviewReturn />
           <ConversionPricingEntry />
           <div className="mb-7 flex items-center justify-center">{seletor}</div>
-          {relogiosDaOferta}
+          {mostrarRelogio && relogiosDaOferta}
           {fimDoBoasVindas}
           {ofertasPessoais}
           {!planSwitch.subscribed && <PricingPlanEntry billing={billing} currency={displayCurrency} region={resolvedRegion}
@@ -2448,9 +2457,9 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
     </div>
   ) : (
     <div className="pc" data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
-      {ofertaDoTopo}
+      {mostrarTopo && ofertaDoTopo}
       <PublicSiteHeader signedIn={signedIn ?? (contaAberta || undefined)} currentPath="/pricing" comoNaAbertura />
-      {convite}
+      {!coordenada && convite}
       <section className="pc-folha">
         <ProximoFilmeNosPlanos aoLer={setTamanho} />
         <div className="pc-cab">
@@ -2463,7 +2472,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           {avisoDeRetomada}
           <EpisodeReviewReturn />
           <ConversionPricingEntry />
-          {relogiosDaOferta}
+          {mostrarRelogio && relogiosDaOferta}
           {fimDoBoasVindas}
           {ofertasPessoais}
         </div>

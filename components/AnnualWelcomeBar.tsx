@@ -1,4 +1,6 @@
 'use client'
+
+import { useMensagem } from '@/components/Maestro2912'
 // KINEO-OFERTA-3H-0411 [fundador 04/11, via coordenação] — a barra fina das 3 h: "Your 50% annual offer ends in 2:41:07", link para o /pricing no anual.
 //
 // SEM PULO DE TELA: `initial` vem do servidor (lib/billing/annualWelcomeBarServer.ts), então a barra já está no HTML com a altura dela, ou não existe nunca.
@@ -69,7 +71,7 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
     return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', onVisible) }
   }, [pathname, gone])
 
-  const visible = !gone && msLeft > 0 && !annualWelcomeBarHidden(pathname)
+  const visible = useMensagem('anual', !gone && msLeft > 0 && !annualWelcomeBarHidden(pathname))
   useEffect(() => {
     if (!visible) return
     try {

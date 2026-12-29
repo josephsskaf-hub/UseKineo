@@ -1,3 +1,4 @@
+import { Mensagem } from '@/components/Maestro2912'
 import { createClient } from '@/lib/supabase/server'
 import { PortaDaConta } from '@/components/growth/PortaDaConta2912'
 import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
@@ -184,9 +185,10 @@ export default async function DashboardLayout({
       {/* KINEO-TRIAL-ENTRY-VISIBILITY-2026-08-08 — ANTES de `{children}` de
           propósito: em fluxo normal, no topo do `<main>`, é o único lugar do app
           que toda tela autenticada atravessa e que não cobre nada. `userKey`
-          vem do SERVIDOR pelo mesmo motivo do modal abaixo. */}
+          vem do servidor para respeitar dispensas anteriores. */}
       {/* KINEO-STUDIO-CLS-2026-10-13 — `reserve`: o servidor já sabe que a linha do filme grátis abre (teste ativo neste perfil e
           nenhum filme feito); o lugar fica guardado até o fetch voltar, e a tela não pula. */}
+      {user && <PaymentConfirmedToast />}
       {user && REVERSE_TRIAL_ENABLED && <TrialActiveBanner userKey={user.id.slice(0, 8)} reserve={videosCount === 0 && trialBannerReserveExpected(profile as Parameters<typeof trialBannerReserveExpected>[0])} />}
       {/* KINEO-AVISO-RENOVACAO-RECUSADA-2026-09-18 — só monta com assinatura Stripe no perfil; o status vem da Stripe viva. */}
       {user && (
@@ -215,19 +217,21 @@ export default async function DashboardLayout({
       {/* KINEO-SAIDA-REGIAO-2026-10-07 (a) — com o filme grátis de região disponível (interruptor REGION_FREE_FILM_LIVE, saldo
           de 1 filme e nenhum vídeo ainda), a faixa anuncia o FILME primeiro; o clipe vem depois. Desligado: a linha de baixo,
           a de sempre. */}
-      {user && regionFilmOpen3110 /* KINEO-DECISOES-PRECO-3110 */ && <RegionPaidOnlyBanner freeFilm freeClip={regionFreeClipAvailable(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null; video_credits?: number | null } | null)} />}
-      {user && regionPaidOnlyNoticeVisible(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null) && !regionFilmOpen3110 /* KINEO-DECISOES-PRECO-3110 */ && <RegionPaidOnlyBanner freeClip={regionFreeClipAvailable(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null; video_credits?: number | null } | null)} />}
+      {user && regionFilmOpen3110 /* KINEO-DECISOES-PRECO-3110 */ && <Mensagem tipo="regiao"><RegionPaidOnlyBanner freeFilm freeClip={regionFreeClipAvailable(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null; video_credits?: number | null } | null)} /></Mensagem>}
+      {user && regionPaidOnlyNoticeVisible(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null) && !regionFilmOpen3110 /* KINEO-DECISOES-PRECO-3110 */ && <Mensagem tipo="regiao"><RegionPaidOnlyBanner freeClip={regionFreeClipAvailable(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null; video_credits?: number | null } | null)} /></Mensagem>}
       {/* KINEO-PAIS-SEM-GRATIS-2026-10-13 — conta 'blocked' (anti-abuso) lê um aviso neutro, sem oferta de compra. Exclusiva
           com as duas de cima: 'blocked' nunca é 'region_paid_only'. */}
-      {user && blockedNeutralNoticeVisible(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null) && <BlockedNeutralNotice />}
+      {user && blockedNeutralNoticeVisible(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null) && <Mensagem tipo="dinheiro"><BlockedNeutralNotice /></Mensagem>}
       {/* KINEO-PREVIA-CENAS-2026-10-03 — depois de pagar, quem viu a prévia volta ao Studio com o roteiro a 1 clique. Só para
           conta que já pode fazer filme (pagou ou tem plano); o aviso só aparece com a prévia guardada no navegador. */}
       {user && ((profile as { has_paid?: boolean | null } | null)?.has_paid === true || !['free', ''].includes(String((profile as { plan?: string | null } | null)?.plan ?? 'free').toLowerCase())) && <ScenePreviewResumeBanner ownerId={user.id} />}
-      {user && trialPedidoVisivel(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null) && <TrialPedidoBanner />}{/* KINEO-TRIAL-A-PEDIDO-0411 */}
+      {user && trialPedidoVisivel(profile as { trial_status?: string | null; has_paid?: boolean | null; plan?: string | null } | null) && <Mensagem tipo="gratis"><TrialPedidoBanner /></Mensagem>}{/* KINEO-TRIAL-A-PEDIDO-0411 */}
       <Suspense fallback={null}>
         <ChatGptWelcomeBanner />
       </Suspense>
       {user && <ActiveRenderPill />}
+      {/* A linha de fim do teste fica no fluxo e usa a mesma chave por conta. */}
+      {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal key={user.id} userKey={user.id.slice(0, 8)} actor={user.id} />}
       <PortaDaConta actor={user && portaDoFilmeAtiva(contaDaCasaExata(user.email)) ? user.id : null}>{children}</PortaDaConta>
       <WorkspaceSecondaryNotice>
         {user && <ReferralPromoBanner />}
@@ -235,14 +239,6 @@ export default async function DashboardLayout({
       <EnablePushBanner />
       {user && <ReferralAutoTrigger />}
       {user && <AffiliateAutoTrigger />}
-      {user && <PaymentConfirmedToast />}
-      {/* `userKey` vem daqui, do SERVIDOR, e nao de /api/credits: a chave de
-          dispensa precisa ser conhecida ANTES do fetch, senao quem ja dispensou
-          o modal continua pagando uma chamada a /api/credits (3 queries) em toda
-          navegacao, para sempre. Com a prop, o componente le o localStorage e sai
-          em ~0ms. Prefixo curto do id serve so de namespace de chave, nunca de
-          autorizacao - o cliente ja tem o id inteiro pela sessao do Supabase. */}
-      {user && REVERSE_TRIAL_ENABLED && <TrialDowngradeModal key={user.id} userKey={user.id.slice(0, 8)} actor={user.id} />}
     </DashboardShell>
     </SiteNovoProvider>
     </RegrasDoCredito>

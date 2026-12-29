@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 import { capNewFilmDuration, isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import { castingIdea } from '@/lib/cinematic/characterContinuity'
 import { originalComTela2812 } from '@/lib/telaDoFim2812'
@@ -15292,13 +15294,14 @@ export default function GenerateClient({
 
   // KINEO-HOOK-ANTES-DO-RETURN-0312 — este hook mora ANTES do return antecipado abaixo: depois dele, a troca de entryView para render
   // muda a contagem de hooks e o React derruba a tela (erro 310) em todo filme. Nenhum hook pode vir depois daquele return.
+  const destaque = useMensagem('entrega', phase === 'done' || phase === 'generating' || phase === 'fal_polling' || phase === 'composing' || phase === 'clips_ready')
   const fullVersionOfferRef = useDeliveryOfferImpression(fullVersionOfferEligible ? publicVideoId : null, 'zero_click_ready',
     'full_version', 'done_screen_top')
   // Keep the player and free MP4 outside this slot. Only replace the longer-film
   // offer on a playable, marked, free delivery. The server verifies the copy.
   const readyLabels = phase === 'done' && sameFilmEligible ? sameFilmCopy(capacityLocale, 'standard', null, 0, regraDaCompra) : null
   const readyEpisode = readyEpisodeTitle(publicVideoId, nextEpisode)
-  const readyOfferForFilm = (ordinaryOffer: React.ReactNode) =>
+  const readyOfferForFilm = (ordinaryOffer: React.ReactNode) => !destaque ? null :
     READY_CARD_2312 === 'same_film' && sameFilmEligible && fullVersionOfferEligible && publicVideoId && !playerFailed
       ? <SameFilmDownloadOffer key={`ready:${initialUserId}:${publicVideoId}`} actor={initialUserId}
           film={publicVideoId} language={capacityLocale} campaign={intentCampaign} placement="ready"
@@ -15509,6 +15512,8 @@ export default function GenerateClient({
   const readyPlansBelowPlayer = postFilmPlans && showReadyOffer && !sameFilmRequested &&
     !cleanDownloadUpsell.visible && !downloadUpsell.visible && !fullVersionOfferEligible && deliveryOfferSlot === 'next_film'
   const shortPlansBelowPlayer = postFilmPlans && !showReadyOffer && !sameFilmRequested &&
+    !cleanDownloadUpsell.visible && !downloadUpsell.visible
+  const mostrarEpisodio = destaque && !showReadyOffer && !shortPlansBelowPlayer && !sameFilmRequested &&
     !cleanDownloadUpsell.visible && !downloadUpsell.visible
   const showNextFilmBenefit = postVideoOfferDecision.chatgptContext || intentCampaign === 'push63_niche_cartoon'
   const pronto = pecasDoPronto({
@@ -17990,7 +17995,7 @@ export default function GenerateClient({
                 )}
               </>)}
               {/* SERIE-NO-PRONTO-2512 — os episódios que já saíram do fim da página: sobem para baixo da oferta. */}
-              {telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps} />}</>}
+              {mostrarEpisodio && telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps} />}</>}
               share={<>
                 {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId}
                   publicPath={publicPagePublished ? publicSharePath() : null}
@@ -18126,7 +18131,7 @@ export default function GenerateClient({
               {publicVideoId && episodeActor === initialUserId && (
                 <QualityRefundNotice2712 ownerId={initialUserId} videoId={publicVideoId} />
               )}
-              {(readyPlansBelowPlayer || shortPlansBelowPlayer) && (
+              {destaque && (readyPlansBelowPlayer || shortPlansBelowPlayer) && (
                 <div className="done-episode-plans">
                   {showNextFilmBenefit
                     ? <NextFilmBenefit language={capacityLocale} canContinue={Boolean(episode2Seed)} />
@@ -18137,7 +18142,7 @@ export default function GenerateClient({
                   </div>
                 </div>
               )}
-                {publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
+                {mostrarEpisodio && publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
                   <FilmDirections episodios={episodiosDoPronto} key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
                     source={finalVideoUrl} surface="delivery" duration={duration} language={language} settings={{ aspect: normalizeAspect(aspectRequested), look: filmLook }}
                     engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
@@ -18171,7 +18176,7 @@ export default function GenerateClient({
                 <p className="text-xs mt-1.5" style={{ color: 'var(--muted)', letterSpacing: '0.04em' }}>
                   {finalVideoSeconds ?? duration}s · MP4
                 </p>
-                {editionNextStory && <section className="episode-story" aria-label="Your next episode">
+                {mostrarEpisodio && editionNextStory && <section className="episode-story" aria-label="Your next episode">
                   <p className="edition-kicker">Your next episode · Draft</p>
                   <h3>{editionNextStory.title}</h3><p>{editionNextStory.script}</p>
                   <button type="button" disabled={proximoEpisodioEsperando} aria-busy={proximoEpisodioEsperando}
@@ -18182,7 +18187,7 @@ export default function GenerateClient({
                 {LINK_DO_FILME_0412 && downloadDelivered && publicVideoId && downloadedShowcaseVideoId === publicVideoId && (
                   <FilmLinkAfterDownload key={publicVideoId} videoId={publicVideoId} referralCode={shareReferralCode} />
                 )}
-                {showFilmNextSteps && publicVideoId && <FilmNextSteps videoId={publicVideoId} title={(analysis?.title || prompt || 'Your film').trim().slice(0,160)}
+                {mostrarEpisodio && showFilmNextSteps && publicVideoId && <FilmNextSteps videoId={publicVideoId} title={(analysis?.title || prompt || 'Your film').trim().slice(0,160)}
                   surface="delivery" language={language} duration={duration} engine={falUsedRef.current ? falQualityRef.current : quality} useFast={episode2Engine === 'fast'} episode={nextEpisode} completedParent={completedEpisodeParent()}
                   showPlans={!isPaidAccount && !postFilmPlans && !showReadyOffer && !sameFilmRequested && !cleanDownloadUpsell.visible && !downloadUpsell.visible} />}
                 {/* KINEO-CLAMP-FALADO-2026-08-28 — a verdade sobre o corte do

@@ -139,16 +139,12 @@ check(modal.includes('const primaryName = TRIAL_CTA_TIER_NAME[TRIAL_CTA_PRIMARY_
 check(modal.includes('const primaryCredits = TIER_CREDITS[TRIAL_CTA_PRIMARY_TIER]'), 'os créditos vêm de TIER_CREDITS[constante]')
 check(modal.includes('hasIntroOffer(TRIAL_CTA_PRIMARY_TIER, currency, region)'), 'a elegibilidade de intro pergunta pelo tier da constante')
 check(modal.includes('getTierPrice(TRIAL_CTA_PRIMARY_TIER, currency, region)) : null'), 'o preço principal vem de getTierPrice(constante)')
-check(modal.includes('Math.floor(primaryCredits / SEEDANCE_COST)'), 'filmes/mês derivam dos créditos do tier principal')
-check(
-  (modal.match(/getTierPrice\(TRIAL_CTA_PRIMARY_TIER, currency, region\) \/ filmesPorMes/g) ?? []).length === 2,
-  'o preço por filme (grade + caixa) divide o preço do tier principal',
-)
-check(modal.includes('{primaryCredits} cr/mo'), 'o tile de créditos imprime os créditos do tier principal')
-check(modal.includes('Continue on {primaryName}</p>'), 'a manchete da caixa nomeia o tier principal')
-check(modal.includes('|| `Continue on ${primaryName}`'), 'a queda do botão nomeia o tier principal')
-check(modal.includes('`Choose ${primaryName} now`'), 'o botão de pagar antes do primeiro filme nomeia o tier principal')
-check(modal.includes('{primaryName} brings the AI engines and clean downloads back'), 'a frase de benefício nomeia o tier e só promete o que has_paid entrega')
+check(!modal.includes('films/month') && !modal.includes('per AI film'), 'a linha não promete quantidades de filmes')
+check(modal.includes('primaryPrice + \'/month') && modal.includes('CURRENCY_DISPLAY[currency].label'), 'a linha mantém preço, ciclo e moeda')
+check(modal.includes('{firstMonthCredits} credits') && modal.includes(': primaryCredits'), 'créditos do plano e da introdução')
+check(modal.includes('`${primaryName} · ${price}` : `Continue on ${primaryName}`'), 'a queda do botão nomeia o tier principal')
+check(modal.includes('onClick={confirmPrimaryPlan}>{`Choose ${primaryName} now`}'), 'o outro caminho também confirma o plano')
+check(!modal.includes('role="dialog"') && modal.includes('data-trial-line'), 'o fim do teste fica na página')
 check(modal.includes('primary_tier: TRIAL_CTA_PRIMARY_TIER'), 'o evento de comparar planos grava o tier principal real')
 check(!modalCode.includes("'Continue on Creator'"), "o literal antigo 'Continue on Creator' morreu no código (=0)")
 check(!modalCode.includes('Continue on Creator</p>'), 'a manchete antiga morreu no código (=0)')
@@ -164,18 +160,18 @@ check(/monthlyLabel:\s*fullPrice/.test(modal), 'a porta recebe fullPrice (Creato
 
 // ── [6] Modal: link secundário de Creator ───────────────────────────────────
 console.log('\n[6] Modal — o Creator continua na tela, como link secundário')
-check(modal.includes("{TRIAL_CTA_PRIMARY_TIER !== 'basic' && ("), 'o link só existe quando o principal é outro plano')
-check(modal.includes('onClick={goToCreatorMore}'), 'o link tem handler próprio')
+check(modal.includes("{!trialDoor.visible && primaryCtaTier !== 'basic' && <button"), 'o link só existe quando o principal é outro plano')
+check(modal.includes('downgradePlanStepPrice(\'basic\', currency, region), goToCreatorMore)'), 'o link tem handler próprio')
 const modalSecondary = slice(modal, 'function goToCreatorMore()', 'function comparePlans()')
 const ms = modalSecondary ?? ''
 check(modalSecondary !== null, 'o bloco goToCreatorMore foi recortado')
 check(ms.includes("checkout.launch('basic', '/api/stripe/checkout?tier=basic&intro=1'"), 'o link secundário lança Creator no destino histórico')
 check(ms.includes("cta_role: 'secondary'") && ms.includes("tier: 'basic'"), 'o clique secundário se declara secondary com tier basic')
 check(ms.includes('humanViewStopRef.current?.()'), 'o clique secundário cancela o dwell da impressão como os outros')
-check(modal.includes('need more? Creator · {TIER_CREDITS.basic} cr'), 'o grant do link é TIER_CREDITS.basic, nunca digitado')
+check(modal.includes('Creator · {TIER_CREDITS.basic} cr'), 'o grant do link é TIER_CREDITS.basic, nunca digitado')
 check(
-  modal.lastIndexOf('`Choose ${primaryName} now`') < modal.lastIndexOf('onClick={goToCreatorMore}') &&
-    modal.lastIndexOf('onClick={goToCreatorMore}') < modal.lastIndexOf('Compare all plans →'),
+  modal.lastIndexOf('`Choose ${primaryName} now`') < modal.lastIndexOf('downgradePlanStepPrice(\'basic\', currency, region), goToCreatorMore)') &&
+    modal.lastIndexOf('downgradePlanStepPrice(\'basic\', currency, region), goToCreatorMore)') < modal.lastIndexOf('Compare all plans →'),
   'ordem: pagar o principal → link de Creator → comparar planos',
 )
 
@@ -226,9 +222,9 @@ check(before.creatorLink === true && after.creatorLink === false, 'M1: o link se
 
 // M4 — alguém redigita os créditos do tile do modal.
 {
-  const mutated = modal.replace('{primaryCredits} cr/mo', '{60} cr/mo')
-  check(mutated !== modal, 'M4 aplicou: tile de créditos redigitado')
-  check(!mutated.includes('{primaryCredits} cr/mo'), 'M4: a trava do tile derivado detecta o número digitado')
+  const mutated = modal.replace('{firstMonthCredits} credits', '{60} credits')
+  check(mutated !== modal, 'M4 aplicou: detalhe de créditos redigitado')
+  check(!mutated.includes('{firstMonthCredits} credits'), 'M4: a trava do tile derivado detecta o número digitado')
 }
 
 console.log(`\n${ok} ok / ${bad} falhas`)

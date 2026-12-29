@@ -19,6 +19,7 @@ import AutopilotPilotResumeBanner from '@/components/AutopilotPilotResumeBanner'
 import CheckoutStalledCta from '@/components/CheckoutStalledCta'
 import InstallAppBanner from '@/components/InstallAppBanner'
 import CreditBalanceNotice from '@/components/billing/CreditBalanceNotice'
+import Maestro from './Maestro2912'
 import { FreeTierOfferProvider } from '@/components/FreeTierOfferProvider'
 
 // Uma única referência de cliente no RSC para estes componentes já interativos.
@@ -30,13 +31,16 @@ export default function SiteClient({ offer, children }: { offer: FreeTierOffer; 
       <VisitStaySignal />
       <SourceCapture />
       <NavClickTelemetry />
+      <AccountMenuScopeProvider><Maestro>
       <CheckoutResumeBanner />
       <AutopilotPilotResumeBanner />
       <CheckoutStalledCta />
       <PerguntaSaidaCheckout origem="retorno" />
       <InstallAppBanner />
-      {ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}<ReturnFilm /></AccountMenuScopeProvider> : children}
+      {ACCOUNT_MENU_MAY_RENDER && <ReturnFilm />}
       <CreditBalanceNotice />
+      {children}
+      </Maestro></AccountMenuScopeProvider>
     </FreeTierOfferProvider>
   )
 }

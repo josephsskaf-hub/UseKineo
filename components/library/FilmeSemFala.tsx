@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 // KINEO-DIALOGO-VIRA-FALA-2412 — quem pediu personagens falando fechou a aba, e o filme parou porque o motor não conseguiu. A Library diz isso, diz que o crédito
 // voltou e faz a mesma pergunta da tela do filme. Os botões só abrem a caixa do Film com o texto da pessoa: nada é gerado nem cobrado aqui.
 import { useEffect, useState } from 'react'
@@ -14,6 +16,7 @@ export default function FilmeSemFala({ owner, sinal }: { owner: string | null; s
   const t = useRoteiroCopy()
   const ui = useUiCopy()
   const [falha, setFalha] = useState<string | null>(null)
+  const [lido, concluir] = useState(false)
   const [filme, setFilme] = useState<FilmeSemFala2412 | null>(null)
   useEffect(() => {
     if (!owner) { setFilme(null); return }
@@ -21,6 +24,7 @@ export default function FilmeSemFala({ owner, sinal }: { owner: string | null; s
     const ler = async () => {
       if (document.visibilityState === 'hidden') return
       const lidos = await fetch('/api/renders/sem-fala', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then(lerFilmesSemFala).catch(() => null)
+      if (vivo) concluir(true)
       if (vivo && lidos) { const ja = semFalaEscolhidos(); setFilme(lidos.find((f) => !ja.includes(f.id)) ?? null) }
     }
     void ler()
@@ -29,6 +33,7 @@ export default function FilmeSemFala({ owner, sinal }: { owner: string | null; s
   }, [owner, sinal])
   const id = filme?.id
   useEffect(() => { if (id) void trackEvent('dialogue_unavailable_shown', { reason: 'engine', stage: 'library' }) }, [id])
+  useMensagem('dinheiro', owner && !lido ? 'aguarde' : !!filme && !!owner)
   if (!filme || !owner) return null
   const seguir = (narrador: boolean) => {
     void trackEvent('dialogue_unavailable_clicked', { reason: 'engine', stage: 'library', choice: narrador ? 'narrator' : 'edit' })

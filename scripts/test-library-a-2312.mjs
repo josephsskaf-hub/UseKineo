@@ -56,8 +56,10 @@ function confere(f) {
   assert.match(sala, /klib0912-stage-video"[^>]*preload="none"|preload="none"[^>]*klib0912-stage-video/, 'o filme grande só baixa ao tocar')
   assert.match(sala, /<details class="la-ficha"><summary>Details<\/summary><p>Seedance[^<]*· 15s[^<]*· Dec 20<\/p>/, 'motor real, duração e data, só em Details')
   assert.match(sala, /Original idea/)
-  assert.match(sala, /What happens next\?/, 'as três continuações')
-  assert.match(sala, /Write my own/)
+  assert.doesNotMatch(sala, /What happens next\?/, 'o próximo episódio já tem roteiro, sem segunda sugestão')
+  const semRoteiro = monta(f, { films: trinta.films, episode2: null }, true).html
+  assert.match(semRoteiro, /What happens next\?/, 'as três continuações sem roteiro pronto')
+  assert.match(semRoteiro, /Write my own/)
 
   // Próximo episódio
   for (const [onde, html] of [['parede', cheia], ['sala', sala]]) {

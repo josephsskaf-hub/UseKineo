@@ -33,6 +33,7 @@ function abrir({ telas, fonte, regra }) {
   const jsx = (type, props) => ({ type, props })
   const arbitragem = regra ?? carregar('lib/growth/chatgptWelcomeArbitration.ts', { '@/lib/growth/trialBalanceBridge': { TRIAL_FIRST_DELIVERY_VERSION: 'primeira_entrega' } })
   const mod = carregar('components/ChatGptWelcomeBanner.tsx', {
+    '@/components/Maestro2912': { useMensagem: (_tipo, ativa) => ativa === true },
     react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'f' },
     'next/navigation': { usePathname: () => tela, useRouter: () => ({ push() {} }), useSearchParams: () => new URLSearchParams() },
     './ChatGptWelcomeBanner.module.css': {}, '@/lib/analytics': { trackEvent: nome => eventos.push(nome) },

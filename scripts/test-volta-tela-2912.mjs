@@ -119,7 +119,7 @@ async function prova(fontes = {}) {
 }
 
 try {
-  assert.match(readFileSync('components/SiteClient.tsx','utf8'),/<AccountMenuScopeProvider>.*<ReturnFilm \/>.*<\/AccountMenuScopeProvider>/)
+  assert.match(readFileSync('components/SiteClient.tsx','utf8'),/<AccountMenuScopeProvider><Maestro>[\s\S]*<ReturnFilm \/>[\s\S]*<\/Maestro><\/AccountMenuScopeProvider>/)
   await prova()
   const a = await visita({pausa:true})
   await a.conta(outra)
