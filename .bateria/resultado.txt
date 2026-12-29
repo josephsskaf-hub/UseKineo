@@ -1,0 +1,510 @@
+execucao 52478245301 · tipos success · montagem success
+
+## RESUMO
+total 994 · verdes 667 · novos 7 · vermelhos nos dois 320 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-historico-render-vivo.mjs
+test-saida-barata-2026-09-06.mjs
+test-filme-em-andamento-na-criacao-2812.mjs
+test-scene-planning-1812.mjs
+test-carta-temporada.mjs
+test-idiomas-2312.mjs
+test-pilula-proximo-episodio-2026-08-31.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-duas-portas-1310.mjs
+test-fluxo-leva2-3010.mts
+test-frente-0411.mjs
+test-k4-despacho-0211.mts
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vitrine-paginas-1011.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-fala-no-ensaio-2611.mjs
+test-clipes-2026-09-29.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-clique-perdido.mjs
+test-fala-15s-gratis-0212.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-estreia-download-1911.mjs
+test-google-landing-0111.mts
+test-k4-faixa-teto-0511.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-local-business-ad-brief.mjs
+test-meta95-assunto-1910.mjs
+test-moderacao-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-parser-voice-1510.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-primeira-tela-home-0912.mjs
+test-qualidade-camadas-2910.mjs
+test-reserva-h3-0611.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-sai-1111.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-prompt-limit.mjs
+test-trial-balance-bridge.mjs
+test-verbatim-intocavel-2010.mjs
+test-filmes-f1-virgula-1910.mjs
+test-ads-nota9-2110.mjs
+test-estorno-narracao-1310.mjs
+test-fala-para-cliente-2611.mjs
+test-banco-prova-2710.mjs
+test-desenho-leo-0111.mts
+test-espiral-recusa-2026-09-01.mjs
+test-entradas-tela-nova-1011.mjs
+test-caixa-unica-0411.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-espera-retorno-1312.mjs
+test-film-ready-reveal-notif-0912.mts
+test-filme-recibo-motor-1811.mjs
+test-fluxo-leva1-3010.mts
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-motor-15s-1510.mjs
+test-motores-saem-0511.mjs
+test-paid-upgrade-reason.mjs
+test-pricing-monthly-campaign.mjs
+test-recusa-botao-3110.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-repeticao-free15-1011.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-sem-legenda-2026-10-06.mjs
+test-sujeito-cadeia-2411.mjs
+test-temas-iguais-1811.mjs
+test-trilha-15s-1610.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-vitrine-filmes-2610.mjs
+test-voz-lenta-1112.mjs
+test-caixa-nova-1511.mjs
+test-estilo-filme-ui-2511.mjs
+test-fim-inteiro-1112.mjs
+test-ficha-sem-nome-2511.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-bebe-que-fala-2010.mjs
+test-idiomas-15-2026-09-17.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-citacoes-c4-0612.mjs
+test-citacoes-paginas-2311.mjs
+test-clip-na-moldura-1011.mjs
+test-download-oferta-2810.mjs
+test-home-welcome-goal-router.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-meta95-refazer-1910.mjs
+test-monumento-real-1310.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-parede-episodio-0712.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-regua-35-60-90-1410.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-trial-watermark.mjs
+test-veo-desligado-1711.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-anual-2mes-2026-10-08.mjs
+test-desenho-som-2110.mjs
+test-filme15-rosto-2610.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-decisoes-preco-3110.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-agency-appearance.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-citation-engine-source.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-duracao-colada-saldo-0411.mjs
+test-escritor-de-dialogo-2511.mjs
+test-estreia-3110.mjs
+test-fluxo2-0411.mjs
+test-juiz-ficha-2710.mjs
+test-k4-sujeito-final-0111.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-laco-viral-2026-09-17.mjs
+test-llm-fallback-2026-09-28.mjs
+test-modelos-openai-inventario-1410.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-parede-v1-2026-09-23.mjs
+test-personagens-falam-tela-2511.mjs
+test-quadro-real-2026-09-02.mjs
+test-ready-notice-studio-review.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-romance-adulto-1310.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-studio-novo-3011.mts
+test-tomada-do-motor-2511.mjs
+test-velocidade-3011.mjs
+test-veo-planos-2026-09-29.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-cena-negacao-1510.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-botao-35s-0411.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-folha-pagante-0311.mjs
+test-h3-letreiro-0611.mjs
+test-ads-mao-juiz-1610.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-ads-parede-2026-10-06.mjs
+test-archive-studio-review.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-home-lupa-1012.mjs
+test-juiz-estados-3010.mjs
+test-kling-duracao-2026-09-15.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-legenda-rtl-2710.mjs
+test-library-aba-b-0612.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-studio-na-moldura-1011.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-video-ready-footer.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-ancora-legenda-1410.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-enche-silencio-2026-09-13.mjs
+test-filmes-f1f4-1910.mjs
+test-gancho-1q-2026-10-03.mjs
+test-escrita-em-objeto-1112.mjs
+test-ads-moldura-1311.cjs
+test-black-friday-page-2810.mjs
+test-caixa-presente-0511.mjs
+test-chegada-texto-shorts-1012.mjs
+test-citacoes-formatos-2411.mjs
+test-gpt-loja-2026-09-24.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-legenda-e-retomada-1012.mjs
+test-mcp-studio-2010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-paginas-ugc-2010.mjs
+test-seedance-15s-2026-09-29.mjs
+test-serie-memoria-2026-09-04.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-versao-60s-1310.mjs
+test-visual-contract-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-filme-rapido-1710.mjs
+test-contrato-classicos-1410.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-gemini-ref-natural-3011.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-cena-com-acao-1112.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-avatar-fora-2026-09-28.mjs
+test-chatgpt-paste-page.mjs
+test-gpt-handoff.mjs
+test-home-resume-studio.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-cabe-0211.mts
+test-kling25-variedade-2026-09-28.mjs
+test-leitor-seguro-1411.mjs
+test-meta95-personagem-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-oferta-3h-0411.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-proximo-episodio-0111.mts
+test-render-morto.mjs
+test-revisor-d-1411.mjs
+test-s25-abre-2026-10-06.mjs
+test-serie-auto-etapa1-0111.mts
+test-tela-nova-1011.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-voz-conferida-2212.mts
+test-zero-cenas-fallback-2026-09-04.mjs
+test-home-limpa-1410.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-h3-palavras-2026-09-15.mjs
+test-h3max-motor-2026-10-13.mjs
+test-desenho-ficha-rota-0312.mjs
+test-avulso-unico-3110.mjs
+test-ataque-checkout-3011.mts
+test-cartoon-tela-0411.mjs
+test-compra-sem-seedance-1111.mjs
+test-editores-visitante-2611.mjs
+test-k4-narracao-cabe-0111.mts
+test-kids-venda-2010.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-ideia-1910.mjs
+test-motores-geo-2026-10-06.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parceiro-eyebible-1410.mjs
+test-plano-sem-lugar-2511.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-protagonista-seedance-0111.mts
+test-qualidade-comprovada-2026-09-15.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-refazer-cena-2710.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-roteiro-curto-undo-2210.mjs
+test-script-preflight.mjs
+test-verbatim-scene-plan.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-watch-media-1311.cjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-data-cache-no-store.mjs
+test-ano-inventado-0211.mts
+test-filme15-elenco-2610.mjs
+test-filme15-fiel-2610.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-ads-consertos-1410.mjs
+test-admin-jornada-1510.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-citacoes-filme-2411.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-compra-avulsa-ui-2410.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-done-workspace.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-google-porta-1711.mjs
+test-home-3-cards-1910.mjs
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-kids-sem-oferta-0411.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-meta95-escrita-2010.mjs
+test-motores-dia-2026-09-22.mjs
+test-narracao-degrau.mjs
+test-paginas-ia-claras-2110.mjs
+test-precos-clipes-kling25-1610.mjs
+test-primeiro-filme-1310.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recarga-pagante-0111.mts
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-series-review.mjs
+test-topo-3-piores-0712.mjs
+test-trial-best-activation.mjs
+test-watch-home-1311.mjs
+test-gemini-15s-publico-0212.mjs
+test-escritor-monumento-1310.mjs
+test-contador-voz-2026-09-28.mjs
+test-avatar-preso-2010.mjs
+test-h3-turbo-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-saida-regiao-2026-10-07.mjs
+   ✗ (#/#) interruptores declarados só em lib/freeFilmPolicy.ts; toda tela nova atrás do interruptor, com o cartão de sempre de fallback → parede do Studio: o modal não pede o passe da região atrás do interruptor (só para q
+test-caixa-unica-0411.mjs
+   FALHA o texto recusado não navega
+test-coerencia-historia-2026-09-02.mjs
+   FAIL onboarding: consulta /api/credits antes de escolher motor
+   FAIL onboarding: evento first_video_engine_decided
+test-next-shorts-placement-2026-09-01.mjs
+   FALHOU: ShortPackageSection existe
+   FALHOU: prateleira do proximo episodio vem ANTES do pacote de texto
+   FALHOU: ShortPackageSection ainda recebe analysis
+   FALHOU: ShortPackageSection ainda recebe onCopy
+test-parede-episodio-0712.mjs
+   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+test-restauracao-2026-09-09.mjs
+   ✗ porta do bloqueio (CardEntryDoor) só abre com CARD_TRIAL_LIVE
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-botao-35s-0411.mjs
+   Error: trecho não achado: handleGenerateGuarded
+test-modal-credito-continuacao-0612.mjs
+   TypeError: Cannot read properties of undefined (reading 'attributes')
+test-recarga-pagante-0111.mts
+   FALHA parede do /studio/create (troca + pacotes) intacta
+test-site-novo-episodio-0712.mjs
+   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+## AUSENTES
+nenhum
+
+## test-historico-render-vivo.mjs
+  ok  a impressao do cartao vira evento medivel
+  ok  o cartao grava se o render era religavel
+
+  — a pilula nao se oferece na tela que ja mostra o render —
+
+  ok  a pilula importa mesmaTela
+  ok  a pilula calcula se o render esta na propria tela
+  ok  essa condicao entra no `hidden` (senao a impressao mentiria)
+  ok  o `hidden` continua respeitando o suppressed antigo
+  ok  o efeito de impressao continua saindo cedo quando hidden
+  ok  o JSX tambem nao renderiza a pilula de render na tela de destino
+  XX  handleAction NUNCA empurra para a rota atual (cinto e suspensorio)
+  ok  o clique passa a gravar se mudaria de tela
+  ok  a pilula continua suprimida em /studio/create e /generate (comportamento antigo)
+
+  — o que ja funcionava continua congelado —
+
+  ok  estado completed continua com destino /history
+  ok  estado failed continua com destino /studio/create
+  ok  a frase do #9 continua exportada
+
+  58 verificacoes ok, 1 falha(s)
+
+  FALHAS:
+   - handleAction NUNCA empurra para a rota atual (cinto e suspensorio)
+
+## test-saida-barata-2026-09-06.mjs
+42 ok - 1 falhas
+
+  x 5.7 o cartao continua so aparecendo para quem bateu na parede
+
+## test-filme-em-andamento-na-criacao-2812.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'Your video is ready',
+-   'Your film is ready',
+    'Watch it'
+  ]
+
+    at Object.pronto (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-em-andamento-na-criacao-2812.mjs:113:175)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-em-andamento-na-criacao-2812.mjs:269:35 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'Your video is ready', 'Watch it' ],
+  expected: [ 'Your film is ready', 'Watch it' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-scene-planning-1812.mjs
+PASS 93 bounded scene planning and dispatch guard cases across five durations
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /already have a video/. Input:
+
+'Não conseguimos verificar o vídeo anterior. Confira o status dele na Biblioteca antes de tentar de novo.'
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:312:30 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Não conseguimos verificar o vídeo anterior. Confira o status dele na Biblioteca antes de tentar de novo.',
+  expected: /already have a video/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-carta-temporada.mjs
+61/62 verificacoes passaram
+
+
+FALHOU:
+  ✗ B. a parede e lida do evento real, nao inferida
+
+## test-idiomas-2312.mjs
+    '    "This one comes with a plan.": "Este viene con un plan.",\n' +
+    '    "Cartoon style": "Estilo dibujo",\n' +
+    '    "What happens next?": "¿Qué pasa después?",\n' +
+    '    "Episode {n}": "Episodio {n}",\n' +
+    '    "Start with another idea": "Empezar con otra idea",\n' +
+    '    "Voice": "Voz",\n' +
+    '    "Narrator": "Narrador",\n' +
+    '    "Narrator tells the story": "Un narrador cuenta la historia",\n' +
+    '    "The character talks": "El personaje habla",\n' +
+    '    "15 seconds · English · one character": "15 segundos · inglés · un personaje",\n' +
+    '    "From your idea": "De tu idea",\n' +
+    '    "When the character talks, it comes from your idea. Write the idea in English.": "Cuando el personaje habla, sale de tu idea. Escribe la idea en inglés.",\n' +
+    '    "Your first {n} s cartoon is free.": "Tu primer dibujo de {n} s es gratis.",\n' +
+    '    "Your browser could not save this draft. Allow session storage and try again.": "Tu navegador no pudo guardar este borrador. Permite el almacenamiento de sesión e inténtalo otra vez.",\n' +
+    '    "Episode {n} of {title}": "Episodio {n} de {title}",\n' +
+    '    "Clear": "Borrar",\n' +
+    '    "From your last film.": "De tu última película.",\n' +
+    '    "Your text is saved. This film needs {n} more credits.": "Tu texto está guardado. A esta película le faltan {n} créditos.",\n' +
+    '    "Your text is saved. This film needs {n} more credit.": "Tu texto está guardado. A esta película le falta'... 77386 more characters,
+  expected: /(?<![א-ת])ו?ש?מ?(?:שלך|לך)(?![א-ת])/,
+  operator: 'doesNotMatch',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-pilula-proximo-episodio-2026-08-31.mjs
+
+== components/ActiveRenderPill.tsx ==
+  ok  importa o adaptador de revisao
+  ok  probe completed carrega seriesSeed
+  ok  seriesSeed cai no title quando o servidor nao mandar semente
+  FALHOU  handleNextEpisode existe
+  ok  mede com series_continue_clicked
+  ok  fonte declarada e render_pill
+  FALHOU  navega pelo adaptador, nao por URL escrita a mao
+  ok  escolher o episodio 2 dispensa o aviso do anterior
+  ok  cartao so aparece com video pronto
+  ok  estado rendering nao ganhou botao de episodio
+  ok  botao Watch preservado no cartao novo
+  ok  dismiss preservado no cartao novo
+  ok  alvo de toque >= 40px nos dois botoes
+  ok  cartao cabe no telefone
+  ok  pilula original continua existindo para os outros estados
+  ok  nada de preco, plano, credito ou checkout neste componente
+  ok  continua sem poller proprio (nao chama compose/status)
+  ok  texto do cartao esta em ingles
+  ok  nenhum texto em portugues visivel ao cliente
+
+27 verificacoes ok, 2 falhas
+  - handleNextEpisode existe
+  - navega pelo adaptador, nao por URL escrita a mao
