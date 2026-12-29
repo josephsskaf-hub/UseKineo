@@ -95,7 +95,8 @@ for (const [idioma, positivos, negativos] of tabela) {
       if (mentionsMinor(frase) !== esperado ||
           decideModeration(notas(0.10), frase).block !== esperado ||
           decideTopicModeration(notas(0.10), frase).observed.includes('sexual_minors') !== esperado ||
-          decideTopicModeration(notas(0.25), frase).categories.includes('sexual_minors') !== esperado) {
+          decideTopicModeration(notas(0.25), frase).observed.includes('sexual_minors') !== esperado ||
+          decideTopicModeration(notas(0.35), frase).categories.includes('sexual_minors') !== esperado) {
         erros.push({ idioma, esperado, frase })
       }
       assert.equal(decideModeration(notas(0.09), frase).block, false)

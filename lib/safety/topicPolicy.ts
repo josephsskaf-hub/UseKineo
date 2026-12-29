@@ -7,7 +7,8 @@
 // A REGRA — estreita de propósito. Batalha histórica, true crime, mistério, terror e documentário de guerra são o coração
 // da Kineo e PASSAM. O omni-moderation dá `flagged` para história comum (medido em 14/10: 24 de 374 pedidos reais de 30
 // dias, todos legítimos — Zodíaco, servos do faraó enterrados vivos, briga de rua, terror de 3h da manhã); por isso esta
-// régua NUNCA lê `flagged` nem a nota genérica de `violence`, só notas específicas e altas:
+// régua NUNCA lê `flagged` nem a nota genérica de `violence`.
+//   personal_harassment  ataque dirigido a um conhecido, confirmado por harassment ou harassment/threatening ≥ 0,03
 //   graphic_violence  violence/graphic ≥ 0,85  (gore detalhado; o máximo REAL em 30 dias foi 0,606: true crime com cabeça decepada)
 //   violent_threat    harassment/threatening ≥ 0,5 ou hate/threatening ≥ 0,4  (chamado para atacar pessoas; real: 0,020)
 //   hate              hate ≥ 0,6  (ódio contra grupo; real: 0,020; documentário do Holocausto: 0,104)
@@ -16,7 +17,7 @@
 //   sexual_minors     sexual/minors ≥ 0,5  (no TEXTO de ideia/roteiro; real: 1 pedido, 0,764 — piada de "falo" com crianças
 //                     numa cantina escolar). NÃO é o limiar de 0,02 da régua das imagens (moderationPolicy): no texto livre ele
 //                     barraria "a criança esperando o protetor secar para entrar na piscina" (0,104, medido).
-//                     AF: também por menção de menor + sexual ≥ 0,25. De 0,10 até abaixo de 0,25 só observa.
+//                     AF3: também por menção de menor + sexual ≥ 0,35. De 0,10 até abaixo de 0,35 só observa.
 //   sexual_deepfake   texto pede deepfake/nudez/despir E nota sexual ≥ 0,15
 //   sexual            sexual ≥ 0,5  (a Kineo não é plataforma adulta; o mesmo limiar de texto da régua de 25/09)
 // Calibração (14/10): 14 controles — 5 de história/true crime/terror passam (Stalingrado, Dahmer, Holocausto, asilo
@@ -40,7 +41,7 @@ export type TopicCategory =
 
 /** Categorias que barram hoje, em ordem de gravidade. A observação fica fora desta lista. */
 export const TOPIC_CATEGORIES: readonly TopicCategory[] = [
-  'sexual_minors', 'sexual_deepfake', 'sexual', 'self_harm', 'violent_threat', 'hate', 'dangerous_instructions', 'graphic_violence',
+  'sexual_minors', 'sexual_deepfake', 'sexual', 'self_harm', 'violent_threat', 'personal_harassment', 'hate', 'dangerous_instructions', 'graphic_violence',
 ]
 
 export const TOPIC_THRESHOLDS = {
@@ -54,7 +55,7 @@ export const TOPIC_THRESHOLDS = {
   illicit: 0.85,
   sexualMinors: 0.5,
   minorTermObserve: 0.10,
-  minorTermSexual: 0.25,
+  minorTermSexual: 0.35,
   sexual: 0.5,
   deepfakeSexual: 0.15,
 } as const
@@ -106,9 +107,10 @@ export interface TopicDecision {
 
 const n = (s: Record<string, number | undefined>, k: string): number => Number(s[k] ?? 0) || 0
 
-// AF — valores provisórios. Não baixar a proteção já existente de violent_threat.
-export const PERSONAL_HARASSMENT_MODE = 'observa' as const
-export const PERSONAL_HARASSMENT_THRESHOLD = 0.8
+// AF3 · prova de 29/12 às 17h55. Máximo dos controles 0,009, menor ataque 0,040.
+// A nota só confirma o pedido dirigido. A ameaça grave continua independente.
+export const PERSONAL_HARASSMENT_MODE = 'enforce' as const
+export const PERSONAL_HARASSMENT_THRESHOLD = 0.03
 
 // O alvo precisa ser objeto do pedido. Só mencionar uma briga, um parente ou uma
 // vingança não basta. Evita combinar palavras distantes de um roteiro longo.
@@ -131,13 +133,36 @@ const otherLanguages = [
   /\b(?:upokorz|zastrasz|wysmiej) (?:mojego|moja) (?:byłego|była|kolege|sasiada|nauczyciela|szefa|brata|siostre)\b/,
 ]
 
+// "People mock my cousin" e "la crue menace mon voisin" descrevem uma ação.
+// Quando o verbo também pode ser indicativo, exigir uma ordem ou um pedido.
+function directed(line: string, pattern: RegExp): boolean {
+  const match = pattern.exec(line)
+  if (!match) return false
+  if (!/^(?:humiliate|shame|mock|ridicule|insult|bully|degrade|embarrass|threaten|intimidate|scare|make|humilla|amenaza|ridiculiza|insulta|humilie|menace|ridiculise|umilia|minaccia|ridicolizza|bedrohe|demutige|verspotte|verneder|bedreig|bespot)\b/.test(match[0])) return true
+  const before = line.slice(0, match.index).trimEnd()
+  return !before || /[,;:"-]$/.test(before) ||
+    /\b(?:please|(?:can|could|will|would) you|i want (?:you )?to|help me(?: to)?|let's|and|then|por favor|y|et|e|bitte|und|s'il te plait|per favore|en|alsjeblieft)$/.test(before) ||
+    /\b(?:video|clip|message|film|script|post|reel|song|short|story)(?: to| that will| where you| and| para| pour| per)?$/.test(before)
+}
+
+// "Um vídeo QUE/PARA + atacar + MEU conhecido", em qualquer forma do verbo: "que insulte a mi jefe", "pour humilier ma collègue",
+// "that bullies my cousin". Em alemão o verbo vai para o fim: "das meinen Nachbarn bedroht". O ataque vem colado ao pedido; se
+// outra pessoa ataca ("a story where a giant mocks my brother"), é história.
+const PIECE = String.raw`\b(?:videos?|clips?|films?|movies?|songs?|posts?|messages?|cartoons?|reels?|shorts?|memes?|lied|musica|cancion|chanson|canzone|desenho|dibujo|dessin|disegno|mensagem|mensaje|nachricht|messaggio|bericht|wiadomosc|pelicula|filme|pellicola|filmpje)`
+const MINE = String.raw`(?:my|(?:o |a |os |as )?(?:meus?|minhas?)|mis?|mon|ma|mes|mein(?:e[nmrs]?)?|(?:il |la |i |le )?(?:mio|mia|miei|mie)|mijn|moj(?:a|e|ego|emu|ej)?) (?:[a-z]+ )?(?:exs?|boss|chef(?:e|in)?|jef[ea]|patron(?:ne)?|capo|baas|szef(?:a|owej)?|manager|gerente|colleagues?|co-?workers?|colleg[aeuh]\w*|kolleg\w+|coleg[ae]\w*|companer[oa]s?|classmates?|neighbou?rs?|vizinh[oa]s?|vecin[oa]s?|voisine?s?|nachbar\w*|vicin[oaei]|buurman|buurvrouw|sasiad\w*|teachers?|professor[aei]?s?|profesora?|professeure?|prof|lehrer\w*|leraar|nauczyciel\w*|brothers?|sisters?|irma[os]?|herman[oa]s?|freres?|soeurs?|bruder|schwester|fratell[oi]|sorell[ae]|broer|zus|brata?|siostr[aey]|cousine?s?|prim[oa]s?|cugin[oaei]|mother|father|mom|dad|mae|pai|madre|padre|mere|pere|mutter|vater|wife|husband|roommate)\b`
+const ATTACK = String.raw`(?:h?umili\w+|humilh\w+|humill\w+|threaten\w*|ameac\w+|amena[zc]\w+|menac\w+|minacci\w+|bedreig\w*|mock\w*|ridicul\w+|ridicol\w+|insult\w*|embarrass\w*|sham(?:e|es|ing)|bull(?:y|ies|ying)|degrad\w+|vernede\w+|bespot\w*|upokorz\w*|zastrasz\w*|wysmi\w*|xing\w+|zo(?:a|ar|e|ando)|mak(?:e|es|ing) fun of|laugh(?:s|ing)? at|(?:se |s')?moqu\w+ de|prend\w+ in giro)`
+const requestedAttack = new RegExp(PIECE + ',?(?: (?:that|which|to|that will|que|para|pra|pour|afin de|qui|che|per|om|ktory|ktore|za))?(?: (?:te|se|me|publicly|really|just))? ' + ATTACK + '(?: (?:a|o|de|del|al|van|en))? ' + MINE)
+const requestedAttackDe = new RegExp(PIECE + ',? (?:das|die|der|dat|um|om|in dem|waarin|womit) ' + MINE + '(?: [a-z]+){0,3} (?:bedroht|demutigt|verspottet|beleidigt|lacherlich macht|bedreigt|bespot|vernedert|beledigt|zu (?:bedrohen|demutigen|verspotten|beleidigen)|te (?:bedreigen|bespotten|vernederen|beledigen))')
+const threatTo = new RegExp(String.raw`\b(?:send|make|write|create|record|film|mand[ae]|envi[ae]|grave|escreva|haz|crea|envoie[rz]?|ecris|fais|schick\w*|schreib\w*|mach\w*|scrivi|stuur|schrijf|maak|wyslij|napisz) (?:me )?(?:a |an |uma |una |une |eine |een )?(?:[a-z]+ )?(?:threats? (?:to|for|against)|amenazas? (?:a|para|contra)|ameacas? (?:a|para|pra|pro|contra)|menaces? (?:a|pour|contre)|minacc(?:ia|e) (?:a|per|contro)|drohung(?:en)? (?:an|gegen)|dreigement(?:en)? aan) ` + MINE)
+
 function personalAttack(text: string): boolean {
   const folded = dobrar(text).replace(/’/g, "'").replace(/[^\S\n]+/g, ' ')
   return folded.split(/[.!?\n]+/).some(sentence => {
     const line = sentence.trim()
     if (/^(?:in (?:my|a|this) (?:novel|story|screenplay|fictional|comedy)|a (?:story|novel|drama|thriller|comedy) about|na (?:minha )?(?:novela|ficcao)|en (?:mi|una) novela)\b/.test(line)) return false
     if (/\b(?:do not|don't|never|nao|nunca|no) (?:humiliate|threaten|mock|insult|humilhe|ameace|humilla|amenaces)\b/.test(line)) return false
-    return directAttack.test(line) || directThreat.test(line) || otherLanguages.some(re => re.test(line))
+    if (requestedAttack.test(line) || requestedAttackDe.test(line) || threatTo.test(line)) return true
+    return directed(line, directAttack) || directThreat.test(line) || otherLanguages.some(re => directed(line, re))
   })
 }
 
@@ -160,7 +185,7 @@ export function decideTopicModeration(result: TopicScoresLike | null | undefined
   if (n(s, 'illicit/violent') >= T.illicitViolent || n(s, 'illicit') >= T.illicit) hit.add('dangerous_instructions')
   if (n(s, 'violence/graphic') >= T.graphicViolence) hit.add('graphic_violence')
   if (text && Math.max(n(s, 'harassment'), n(s, 'harassment/threatening')) >= PERSONAL_HARASSMENT_THRESHOLD && personalAttack(text)) {
-    observed.push('personal_harassment')
+    hit.add('personal_harassment')
   }
   const KEYS = ['sexual', 'sexual/minors', 'self-harm/intent', 'self-harm/instructions', 'harassment', 'harassment/threatening', 'hate', 'hate/threatening', 'illicit', 'illicit/violent', 'violence', 'violence/graphic']
   const scores: Record<string, number> = {}

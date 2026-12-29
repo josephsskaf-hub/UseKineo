@@ -18,9 +18,31 @@ const copy = {
   pl: ['Zgłoś ten film','Powód','Treści seksualne','Bezpieczeństwo dzieci','Przemoc','Nienawiść','Nadużycie wizerunku osoby','Prawa autorskie','Inne','Szczegóły (opcjonalnie)','Wyślij zgłoszenie','Anuluj','Zgłoszenie przyjęte','Rozpatrzymy zgłoszenie w ciągu 24 godzin. Zachowaj ten kod.','Gotowe','Nie udało się potwierdzić zgłoszenia. Spróbuj ponownie.','Osiągnięto limit dzienny.','Link lub ID filmu (opcjonalnie)','Sprawdź link lub ID.'],
 }
 
-export default function ReportFilm({ filmId }: { filmId?: string }) {
+const supportCopy: Record<keyof typeof copy, [string, string]> = {
+  en: ['Report a film', 'Details — include the film link or title'],
+  es: ['Denunciar una película', 'Detalles — incluye el enlace o el título de la película'],
+  de: ['Einen Film melden', 'Details — gib den Link oder den Titel des Films an'],
+  fr: ['Signaler un film', 'Détails — indiquez le lien ou le titre du film'],
+  it: ['Segnala un film', 'Dettagli — indica il link o il titolo del film'],
+  ru: ['Пожаловаться на фильм', 'Подробности — укажите ссылку на фильм или его название'],
+  he: ['דיווח על סרט', 'פרטים — יש לציין קישור לסרט או את שמו'],
+  nl: ['Een film melden', 'Details — vermeld de link of de titel van de film'],
+  pl: ['Zgłoś film', 'Szczegóły — podaj link do filmu lub jego tytuł'],
+}
+
+// Na ajuda, um título é texto livre. Só vincular um ID ou um link público da Kineo.
+function filmInDetails(details: string) {
+  const text = details.trim()
+  if (uuid.test(text)) return text
+  const id = text.match(/(?:^|\s)(?:https:\/\/(?:www\.)?usekineo\.com)?\/v\/([a-f0-9-]+)(?=$|[\s/?#.,!])/i)?.[1]
+  return id && uuid.test(id) ? id : ''
+}
+
+export default function ReportFilm({ filmId, support = false }: { filmId?: string; support?: boolean }) {
   const language = useInterfaceLanguage('avisos')
-  const t = copy[language as keyof typeof copy] ?? copy.en
+  const locale = language in copy ? language as keyof typeof copy : 'en'
+  const t = copy[locale]
+  const [heading, detailsLabel] = support ? supportCopy[locale] : [t[0], t[9]]
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
   const [code, setCode] = useState('')
@@ -30,7 +52,8 @@ export default function ReportFilm({ filmId }: { filmId?: string }) {
     e.preventDefault()
     if (busy) return
     const form = new FormData(e.currentTarget)
-    const raw = String(form.get('film') || '').trim()
+    const details = String(form.get('details') || '')
+    const raw = support ? filmInDetails(details) : String(form.get('film') || '').trim()
     const id = filmId || raw.match(/^(?:https:\/\/(?:www\.)?usekineo\.com)?\/v\/([a-f0-9-]+)(?:[/?#].*)?$/i)?.[1] || raw
     if (id && !uuid.test(id)) return setError(18)
     setBusy(true)
@@ -38,7 +61,7 @@ export default function ReportFilm({ filmId }: { filmId?: string }) {
     try {
       const res = await fetch('/api/report', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: form.get('kind'), film_id: id || null, details: form.get('details'), from: 'site', app_version: null }),
+        body: JSON.stringify({ kind: form.get('kind'), film_id: id || null, details, from: 'site', app_version: null }),
       })
       const result = await res.json()
       if (res.ok && result.ok && /^K-[A-F0-9]{6}$/.test(result.code)) setCode(result.code)
@@ -49,12 +72,12 @@ export default function ReportFilm({ filmId }: { filmId?: string }) {
 
   return <>
     <button className="kr-trigger" type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M5 22V4c5-5 9 4 15 0v11c-6 4-10-5-15 0"/></svg>{t[0]}
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M5 22V4c5-5 9 4 15 0v11c-6 4-10-5-15 0"/></svg>{heading}
     </button>
     <dialog ref={dialog} className="kr-dialog" dir={language === 'he' ? 'rtl' : 'ltr'} aria-labelledby={title}
       onCancel={e => { if (busy) e.preventDefault() }} onClose={() => { setCode(''); setError(0) }}>
       <div className="kr-brand"><svg width="20" height="24" viewBox="0 0 20 24" fill="currentColor" aria-hidden><path d="M11 0 1 14h7L6 24 19 9h-8l4-9z"/></svg>Kineo</div>
-      <h2 id={title} aria-live="polite">{code ? t[12] : t[0]}</h2>
+      <h2 id={title} aria-live="polite">{code ? t[12] : heading}</h2>
       {code ? <div role="status">
         <p>{t[13]}</p><strong dir="ltr">{code}</strong>
         <button type="button" onClick={() => dialog.current?.close()}>{t[14]}</button>
@@ -62,8 +85,8 @@ export default function ReportFilm({ filmId }: { filmId?: string }) {
         <label>{t[1]}<select name="kind" defaultValue="" required><option disabled value="">—</option>
           {kinds.map((k,i) => <option key={k} value={k}>{t[i + 2]}</option>)}
         </select></label>
-        {!filmId && <label>{t[17]}<input name="film" dir="ltr" maxLength={500} /></label>}
-        <label>{t[9]}<textarea name="details" maxLength={1000} rows={3} dir="auto" /></label>
+        {!filmId && !support && <label>{t[17]}<input name="film" dir="ltr" maxLength={500} /></label>}
+        <label>{detailsLabel}<textarea name="details" maxLength={1000} rows={3} dir="auto" /></label>
         {error > 0 && <p role="alert">{t[error]}</p>}
         <div className="kr-foot"><button disabled={busy} type="button" onClick={() => dialog.current?.close()}>{t[11]}</button>
           <button disabled={busy} type="submit">{busy ? '…' : t[10]}</button></div>
