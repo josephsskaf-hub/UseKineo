@@ -6,6 +6,7 @@
 // /api/recreate/assets segue só para quem está logado. KINEO-VITRINE-PAGINAS-1011: os vídeos-base dos formatos APROVADOS aparecem pela
 // prévia pública que a home e o /made-with-kineo já servem (public/previews/galeria) — nenhuma rota nova, nenhum formato em teste.
 import { publicCreateCtaHref } from '@/lib/create/entry'
+import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
@@ -33,6 +34,7 @@ export const metadata: Metadata = {
 }
 
 export default function FaceSwapVideoPage() {
+  if (!aberto) redirect('/recreate')
   const bloco = recreateBloco()
   const href = recreateSignupHref()
   const faqLd = {

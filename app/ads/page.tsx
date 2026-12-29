@@ -23,9 +23,7 @@ import { createClient } from '@/lib/supabase/server'
 import { footageAdminClient } from '@/lib/userFootage'
 import { isAdsInternalEmail } from '@/lib/ads/access'
 import { adsGate, loadAdsAccess } from '@/lib/ads/serverAccess'
-import { ADS_MODELS, type AdsModel } from '@/lib/ads/models'
 import { adsPassCopy, adsPassLive } from '@/lib/ads/offer'
-import { ADS_VOICES } from '@/lib/ads/renderContract'
 import { ADS_V2_PUBLIC, ADS_V2_TIER_IDS } from '@/lib/ads/v2Tiers' // KINEO-ADS-V2-VIRADA-2026-09-29
 import { ADS_V2_HOW_IT_WORKS, ADS_V2_SCREEN_SECONDS, ADS_V2_TIER_COPY } from '@/lib/ads/v2Screen' // KINEO-ADS-V2-VIRADA-2026-09-29
 import { ADS_V2_MAX_PHOTOS, ADS_V2_MIN_PHOTOS } from '@/lib/ads/v2ShotLists' // KINEO-ADS-V2-VIRADA-2026-09-29
@@ -64,9 +62,8 @@ export const metadata: Metadata = {
   ...(adsPassLive() ? {} : { robots: { index: false, follow: true } }),
 }
 
-// KINEO-ADS-V2-VIRADA-2026-09-29 — the main button opens the ad maker (/ads/v2); the old wizard is the classic option.
+// KINEO-ADS-V2-VIRADA-2026-09-29 — the main button opens the ad maker (/ads/v2).
 const MAKER_HREF = ADS_V2_PUBLIC ? '/ads/v2' : '/ads/new'
-const CLASSIC_HREF = '/ads/new?classic=1'
 const DFY_HREF = '/business-video-ads'
 /** A slow auth or database read must never hold the public door; past this, the page renders the safe default. */
 const READ_TIMEOUT_MS = 2500
@@ -110,13 +107,6 @@ async function readViewer(): Promise<DoorViewer> {
   } catch {
     return ANONYMOUS
   }
-}
-
-function mediaNeeds(model: AdsModel): string {
-  const photos = `your logo and at least ${model.inputs.minPhotos} photos`
-  if (model.inputs.video === 'required') return `${photos} plus one video clip`
-  if (model.inputs.video === 'optional') return `${photos}; video clips optional`
-  return `${photos}; photos only`
 }
 
 // KINEO-ADS-V2-VIRADA-2026-09-29 — the 3 levels of the v2 ad: name and pitch from ADS_V2_TIER_COPY. KINEO-ADS-SEM-PRECO-0411 — no credits on this page.
@@ -169,8 +159,6 @@ export default async function StudioAdsPage({ searchParams }: { searchParams?: S
   const elegibilidadePorta = live && ADS_SAMPLE_LIVE && ADS_V2_PUBLIC && viewer.signedIn && viewer.gate === 'no_access' && viewer.userId ? await withTimeout(loadAdsEligibility(footageAdminClient(), { id: viewer.userId }, 'none', { requestCountry: paisDoRequest(headers()) }), null) : null
   const sampleOpen = ADS_SAMPLE_LIVE && live && ADS_V2_PUBLIC && (viewer.signedIn ? elegibilidadePorta?.state === 'free_sample_available' : viewer.noSession)
   const copy = adsPassCopy()
-  const lengths = Array.from(new Set(ADS_MODELS.map((m) => m.seconds))).sort((a, b) => a - b)
-  const lengthsLabel = lengths.map((s) => `${s}`).join(' or ')
 
   return (
     <div className="stu ads-door">
@@ -280,21 +268,6 @@ export default async function StudioAdsPage({ searchParams }: { searchParams?: S
           </div>
         </section>
 
-        <section className="ads-sec" aria-labelledby="ads-models">
-          <h2 id="ads-models">Classic narrated ads</h2>
-          <p className="ads-lede">Prefer a longer ad with a script written from your brief? The classic maker still makes it from your photos and clips: {ADS_MODELS.length} ad models, {lengthsLabel} seconds. A person checks your first classic ad.</p>
-          <p className="ads-classic-link"><a href={CLASSIC_HREF}>Open the classic maker →</a></p>
-          <ul className="ads-models">
-            {ADS_MODELS.map((m) => (
-              <li className="card ads-model" key={m.id}>
-                <div className="ads-model-top"><b>{m.name}</b><span className="ads-secs">{m.seconds} s</span></div>
-                <p className="ads-seg">{m.segment}</p>
-                <p className="hint">Goal: {m.goal}. Needs {mediaNeeds(m)}.</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         {/* KINEO-PAGINAS-UGC-2010 — a página do UGC a 1 clique da porta do menu "Product ads". */}
         <p className="ads-fine" data-kineo="ads-ugc-pages"><a href={UGC_PILLAR_PATH}>AI UGC ads: an AI person holds your product</a></p>
 
@@ -302,19 +275,19 @@ export default async function StudioAdsPage({ searchParams }: { searchParams?: S
           <h2 id="ads-faq">Questions</h2>
           <details open>
             <summary>What format is the ad?</summary>
-            <p>Vertical 9:16, made for Reels, TikTok, Shorts and Stories, about {ADS_V2_SCREEN_SECONDS} seconds long. Classic narrated ads follow the model you pick: {lengthsLabel} seconds.</p>
+            <p>Vertical 9:16, made for Reels, TikTok, Shorts and Stories, about {ADS_V2_SCREEN_SECONDS} seconds long.</p>
           </details>
           <details>
             <summary>Which files can I upload?</summary>
-            <p>{ADS_V2_MIN_PHOTOS} to {ADS_V2_MAX_PHOTOS} photos in JPG, PNG or WebP, and your logo as PNG or JPG. You frame each photo for a vertical screen right on the page. On an iPhone, send photos as JPG (Settings → Camera → Formats → Most Compatible) — HEIC files are not accepted yet. The classic maker also takes MP4, MOV or WebM clips up to 50 MB. Only upload material you have the right to use.</p>
+            <p>{ADS_V2_MIN_PHOTOS} to {ADS_V2_MAX_PHOTOS} photos in JPG, PNG or WebP, and your logo as PNG or JPG. You frame each photo for a vertical screen right on the page. On an iPhone, send photos as JPG (Settings → Camera → Formats → Most Compatible) — HEIC files are not accepted yet. Only upload material you have the right to use.</p>
           </details>
           <details>
             <summary>What about the voice-over?</summary>
-            <p>A short voice-over is written from your sentence, with music under it. You see it in the plan before you generate, and you can turn it off. The classic maker writes a longer script you can edit line by line, with {ADS_VOICES.length} voices to choose from.</p>
+            <p>A short voice-over is written from your sentence, with music under it. You see it in the plan before you generate, and you can turn it off.</p>
           </details>
           <details>
             <summary>Can I use video clips?</summary>
-            <p>The new ad is made from photos: each one gets its own movement. To put your own clips in an ad, use the <a href={CLASSIC_HREF}>classic maker</a>; there the narration and the music replace the original sound of your clips.</p>
+            <p>No. Upload photos and a logo. You can choose how your photos move in the ad.</p>
           </details>
           <details>
             <summary>I would rather have someone make it for me.</summary>
@@ -391,16 +364,12 @@ html[data-theme=dark] .stu.ads-door{--ads-door-error:#ff9b9b;--ads-door-error-so
 .ads-models{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .ads-model-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .ads-model-top b{font-size:16px;letter-spacing:-.01em}
-.ads-secs{flex-shrink:0;font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-soft);border:1px solid var(--border2);border-radius:999px;padding:2px 9px}
 .ads-seg{margin:6px 0 0;font-size:13px;color:var(--text2);line-height:1.45}
 .ads-tiers-line{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 20px}
 .ads-tiers-line li{font-size:13px;color:var(--text2);background:var(--accent-soft);border:1px solid var(--border2);border-radius:999px;padding:5px 12px}
 .ads-tiers-line b{color:var(--text)}
 .ads-level-list{margin:10px 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.5;color:var(--muted)}
 .ads-level-list li{margin:0 0 4px}
-.ads-classic-link{margin:0 0 16px;font-size:14px}
-.ads-classic-link a{color:var(--accent);text-decoration:none;font-weight:600}
-.ads-classic-link a:hover{text-decoration:underline}
 .ads-get{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ads-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px}
 .ads-list li{position:relative;padding-left:22px;font-size:14px;line-height:1.5;color:var(--text2)}

@@ -62,7 +62,7 @@ check('2.1 25s → 35', menorBotaoQueCobre(25) === 35)
 check('2.2 35s → 35 (exato não sobe)', menorBotaoQueCobre(35) === 35)
 check('2.3 40s → 60 (nunca 35)', menorBotaoQueCobre(40) === 60)
 check('2.4 45s → 60', menorBotaoQueCobre(45) === 60)
-check('2.5 90s → 90', menorBotaoQueCobre(90) === 90)
+check('2.5 não oferece 90 s nem outro botão acima de 60 s', menorBotaoQueCobre(90) === null && Math.max(...botoesDoCliente) === 60)
 check('2.6 91s → null (não existe botão)', menorBotaoQueCobre(91) === null)
 check('2.7 240s → null', menorBotaoQueCobre(240) === null)
 
@@ -92,8 +92,21 @@ check('4.2 240s é unsupported', dLongo?.support === 'unsupported')
 check('4.3 nenhuma duração sugerida (não fingimos que cabe)', longo.suggestedDuration === null)
 check('4.4 "16:9 widescreen" entra como unsupported', longo.unsupported.some((d) => d.kind === 'aspect'))
 const frase = fraseDoQueNaoDamosConta(longo)
-check('4.5 a frase cita os dois e diz o limite real',
-  !!frase && frase.includes('4 minutes') && frase.includes('90 seconds') && frase.includes('9:16'), frase ?? 'null')
+const avisoPt = fraseDoQueNaoDamosConta(longo, 'pt')
+check('o aviso em português deve informar o maior botão selecionável',
+  avisoPt?.includes('a maior duração aqui é ' + Math.max(...botoesDoCliente) + ' segundos'), avisoPt)
+check('4.5 a frase cita o pedido, o teto real e o formato',
+  !!frase && frase.includes('4 minutes') && frase.includes('60 seconds') && frase.includes('9:16'), frase ?? 'null')
+for (const lang of ['en','pt','es']) {
+  for (const text of ['2 a 4 min', 'Create a 90-second video']) {
+    const r = readPastedDirectives(text)
+    const msg = fraseDoQueNaoDamosConta(r, lang) ?? ''
+    check(lang + ' · ' + text + ' → revisão, cópia ou episódios',
+      r.suggestedDuration === null && /60 (seconds|segundos)/.test(msg) && /cop[yia]|cópia/.test(msg) && /epis[oó]d/.test(msg))
+  }
+  const custom = fraseDoQueNaoDamosConta(readPastedDirectives('Create a 60-second short', [15,30]),lang)
+  check(lang + ' usa o teto do motor', /30 (seconds|segundos)/.test(custom))
+}
 
 bloco('5. vertical explícito NÃO vira aviso falso')
 // "vertical 9:16" é exatamente o que a casa entrega. Avisar aqui seria copy
@@ -179,7 +192,7 @@ check('11.7 a troca é guardada por suggestedDuration !== null',
 // O aviso é derivado do texto ao vivo e renderizado junto aos botões — se
 // virasse estado setado só na análise, ele piscaria e sumiria na troca de fase.
 check('11.8 o aviso é derivado de readPastedDirectives(prompt)',
-  /const avisoColado = fraseDoQueNaoDamosConta\(readPastedDirectives\(prompt\)\)/.test(client))
+  /const avisoColado = fraseDoQueNaoDamosConta\(readPastedDirectives\(prompt\), capacityLocale\)/.test(client))
 check('11.9 o aviso é renderizado', /\{avisoColado &&/.test(client))
 check('11.6 nenhum débito/render é chamado nesse trecho', !/handleGenerate|\/api\/compose|\/api\/generate-video/.test(trecho))
 

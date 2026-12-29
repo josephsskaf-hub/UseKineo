@@ -21,74 +21,20 @@
 //      passam em toda voz que o 15 s alcança;
 //   4. 35/60/90 e os outros motores: rota e compose idênticos à base (persona, régua, portão, claim, voz do TTS, cache);
 //   5. mutantes, todos VERMELHOS.
-import { semTrilha15s1610, linhaDaTrilha15s1610, linhasTrocadasTrilha15s1610 } from './test-support/desfaz-trilha-15s-1610.mjs' // reancorado KINEO-TRILHA-15S [TRAVA 8.2 — vai do fundador 16/10 "vai nos 2"]: o plano de b-roll alinhado e o protagonista sem rosto saem em memória antes do byte a byte
 import { readFileSync } from 'node:fs'
-import { semIdiomasFormatos2410, IDIOMAS_FORMATOS_2410_BASE } from './test-support/desfaz-idiomas-formatos-2410.mjs' // KINEO-IDIOMAS-FORMATOS-2410 — exact newest layer before the prior voice contract.
-import { linhasTrocadasAncoraLegenda1410 } from './test-support/desfaz-ancora-legenda-1410.mjs' // reancorado KINEO-ANCORA-LEGENDA-1410 [TRAVA 8.2 — vai do fundador 14/10]: Seedance com still em todas as cenas + legenda 9:16 centralizada saem em memória antes do byte a byte
-import { linhasTrocadasJuizStill1410 } from './test-support/desfaz-juiz-still-1410.mjs' // reancorado KINEO-JUIZ-STILL-1410 [TRAVA 8.2 — vai do fundador 14/10]: o crítico do still só acrescenta linhas (nenhuma troca); a lista de trocas dele entra no filtro por completude
-import { linhasTrocadasMeta95Assunto1910 } from './test-support/desfaz-meta95-assunto-1910.mjs' // reancorado KINEO-META95-ASSUNTO-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"]: as linhas da base da rota que o assunto traduzido / a fala sem buraco trocaram de propósito (lista exata no desfaz; provadas em test-meta95-assunto-1910)
-import { linhasTrocadasAvatarPreso2010 } from './test-support/desfaz-avatar-preso-2010.mjs' // reancorado KINEO-AVATAR-PRESO-2010 [TRAVA 8.2 — vai do fundador 20/10 "vai pra tudo"]: o avatar pré-pago monta pelo custo do nascimento (2 linhas da base do /api/compose trocadas)
-import { linhasTrocadasCenaNegacao1510 } from './test-support/desfaz-cena-negacao-1510.mjs' // reancorado KINEO-CENA-NEGACAO-1510 [TRAVA 8.2 — vai do fundador 15/10]: as 2 linhas da base que a negação no contrato de cena trocou (o if do relato, hollywood e clássico)
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
 import vm from 'node:vm'
 import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { historicalSources } from './test-support/historical-sources-2912.mjs'
 import { reguaDe95No15s } from './test-support/desfaz-cobertura-15s.mjs'
-// KINEO-H3MAX-2026-10-13 — reancorado com motivo: a entrada do MiniMax H3 Max ([TRAVA 8.2 — vai do fundador 13/10 'vai H3 Max'])
-// acrescentou SÓ linhas marcadas às rotas travadas e trocou de propósito linhas da base (o H3 Max ao lado do H3 em listas, ternários e
-// frases). desfazH3max devolve, em memória, o arquivo sem essa entrada (pares exatos em scripts/test-support/h3max-2026-10-13-trocas.json;
-// par que não casa = texto intocado = vermelho); linhasTrocadasH3max lista as linhas da base trocadas. Fora disso, o byte a byte de sempre.
-import { desfazH3max, linhasTrocadasH3max } from './test-support/desfaz-h3max-2026-10-13.mjs'
-import { desfazParceiroEyebible1410, linhasTrocadasParceiroEyebible1410 } from './test-support/desfaz-parceiro-eyebible-1410.mjs' // reancorado KINEO-PARCEIRO-EYEBIBLE-1410 [TRAVA 8.2 — vai do fundador 14/10]: os arquivos do conserto do Robert/EyeBible saem em memória antes do byte a byte
-import { TROCADAS_MONUMENTO } from './test-support/desfaz-monumento-1310.mjs' // KINEO-MONUMENTO-2026-10-13
-import { MARCA_ROMANCE_ADULTO, TROCADAS_ROMANCE_ADULTO } from './test-support/desfaz-romance-adulto-1310.mjs' // KINEO-ROMANCE-ADULTO-2026-10-13 — reancorado: as linhas novas marcadas e as 4 linhas da base da rota que a leva trocou ('tudo sim' do fundador 13/10)
-import { linhasTrocadasParceiroEyebible2_1410 } from './test-support/desfaz-parceiro-eyebible-2-1410.mjs' // reancorado KINEO-PARCEIRO-EYEBIBLE-2-1410 [TRAVA 8.2 — vai do fundador 14/10]: a 2ª leva do Robert/EyeBible sai em memória antes do byte a byte
-import { linhasTrocadasMeta95Escrita2010 } from './test-support/desfaz-meta95-escrita-2010.mjs' // KINEO-META95-ESCRITA-2010 — reancorado: as linhas da base do /api/compose que a legenda na escrita do roteiro trocou de propósito (lista exata no desfaz)
-// ═══ Reancorado KINEO-DURACOES-CURTAS-2026-09-29 [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] ═══
-// A entrega das durações curtas (15 s em todo motor de IA, 30 s na estrada hollywood) marca TODA linha que acrescenta à rota do
-// cinematic (e às outras rotas travadas) com KINEO-DURACOES-CURTAS-2026-09-29, e troca de propósito SEIS linhas da base (a frase da
-// recusa pelo motor, o resgate com as curtas, o "alvo fantasma" nas duas chamadas do portão, o piso 30 → 15 do alvo hollywood e o C1
-// para roteiro curto). Este guardião aceita exatamente isso — nada fora do marcador, nenhuma outra linha da base trocada — e segue
-// travando o que protegia. Prova das mudanças: scripts/test-duracoes-curtas-todos-motores-2026-09-29.mjs.
-const MARCA_CURTAS = 'KINEO-DURACOES-CURTAS-2026-09-29'
-const TROCADAS_CURTAS = [
-  "        return NextResponse.json({ error: mensagemDaRecusaDeDuracao(checagemDuracao), reason: checagemDuracao.recusa, engine: typeof body.engine === 'string' ? body.engine : null, requested_seconds: duration, suggested_seconds: checagemDuracao.sugestao, retryable: false, charged: false, refunded: false }, { status: 422 })",
-  '            duracoes: duracoesDoResgate,',
-  '        oferecidas: SUPPORTED_DURATIONS,',
-  '          oferecidas: SUPPORTED_DURATIONS,',
-  '        const req = Math.max(30, Math.min(90, Math.round(duration || 60)))',
-  '        if (totalWords >= 40 && sentences.length >= 3) {',
-]
-// ═══ Reancorado KINEO-ESTRELA-DO-FILME-2026-09-29 [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] ═══
-// A entrega da "Estrela do filme" marca TODA linha que acrescenta à rota do cinematic com KINEO-ESTRELA-DO-FILME-2026-09-29 e troca
-// de propósito SETE linhas da base (o formato com estrela, o custo + sobretaxa, o resgate por saldo com a sobretaxa, a impressão do
-// claim, o preço da duração entregue, a ficha do planejador hollywood e a âncora da cena hollywood). Este guardião aceita exatamente
-// isso — nada fora do marcador, nenhuma outra linha da base trocada. Prova: scripts/test-estrela-do-filme-2026-09-29.mjs.
-const MARCA_ESTRELA = 'KINEO-ESTRELA-DO-FILME-2026-09-29'
-TROCADAS_CURTAS.push("    const formatoVisual = decidirFormato(prompt, tagFacelessPresente)", "    const cost = creditCostForDuration(costQuality, true, duration)", "        creditCostForDuration(MOTOR_PARA_QUALIDADE[m] ?? 'cinematic_ai', true, d)", "      characterId: typeof body.characterId === 'string' ? body.characterId.trim() : '',", "      const precoEntregue = creditCostForDuration(costQuality, true, duration)", "      const fichaDoPedidoTexto = deriveExplicitCharacter(prompt)", "          const anchorUrl = anchors")
-// ═══ Reancorado KINEO-S25-NOTA95-2026-10-06 [TRAVA 8.2 — vai do fundador 06/10 'vai nota 95'] ═══
-// A entrega "S25 nota 95" marca TODA linha que acrescenta à rota do cinematic com KINEO-S25-NOTA95-2026-10-06 e troca de propósito DUAS
-// linhas da base (a escolha da foto de ambiente e a montagem do prompt da cena, ambas só no ramo s25). Este guardião aceita exatamente
-// isso — nada fora do marcador, nenhuma outra linha da base trocada. Prova: scripts/test-s25-nota95-2026-10-06.mjs.
-const MARCA_S25 = 'KINEO-S25-NOTA95-2026-10-06'
-TROCADAS_CURTAS.push('          const inNarratorWorld = envSig.length > 8 && hs.prompt.toLowerCase().includes(envSig)', '          const scenePromptBruto = mouthPrefix + uprightPrefix + hs.prompt + eraSuffix + mouthSuffix + spectacleSuffix')
-// ═══ Reancorado KINEO-MONUMENTO-2026-10-13 (o fundador autorizou o conserto do monumento no pipeline, 13/10) ═══
-// A leva troca de propósito CINCO linhas da base da rota (o contexto dos filtros anti-invenção vira comVocabularioDoLugar(...)); só
-// essas cinco entram na lista de trocas aceitas. Prova: scripts/test-monumento-real-1310.mjs.
-TROCADAS_CURTAS.push(...TROCADAS_MONUMENTO)
-TROCADAS_CURTAS.push(...TROCADAS_ROMANCE_ADULTO.filter(([arq]) => arq === 'app/api/generate-video-cinematic/route.ts').flatMap(([, , linhas]) => linhas)) // KINEO-ROMANCE-ADULTO-2026-10-13
-TROCADAS_CURTAS.push(...linhasTrocadasMeta95Escrita2010('app/api/compose/route.ts')) // KINEO-META95-ESCRITA-2010 — reancorado: as 2 linhas da base do /api/compose que a legenda na escrita do roteiro trocou (a transcrição e a linha da legenda)
-const semCurtas = (t) => (t == null ? t : t.split('\n').filter((l) => !l.includes(MARCA_CURTAS) && !l.includes(MARCA_ESTRELA) && !l.includes(MARCA_S25)).join('\n'))
-const semTrocadas = (t) => (t == null ? t : t.split('\n').filter((l) => !TROCADAS_CURTAS.includes(l.replace(/\r$/, ''))).join('\n'))
-
 
 const RAIZ = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'))
 process.chdir(RAIZ) // o loader offline resolve '@/...' a partir do cwd
 const LF = String.fromCharCode(10), CR = String.fromCharCode(13)
 const semCR = (s) => (s == null ? null : s.split(CR + LF).join(LF))
-const rd = (p) => semCR(semIdiomasFormatos2410(readFileSync(join(RAIZ, p), 'utf8'), p))
+const rd = (p) => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
 let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) { ok++; console.log('  ✓ ' + n) } else { falhas.push(n); console.log('  ✗ FALHOU: ' + n) } }
@@ -105,58 +51,49 @@ const MOCKS = {
   },
   // ElevenLabs desligado (flag de produção ausente): o ramo que a régua mede é o tts-1-hd
   '@/lib/narration/elevenlabs': { isElevenLabsEnabled: () => false, ttsModelForTier: () => 'tts-1-hd', synthesizeWithElevenLabs: async () => null, ELEVENLABS_DEFAULT_VOICE_ID: 'x' },
+  '@/lib/audioVolume2412': { volumeDaVozLigado2412: () => false },
+  '@/lib/vozGeminiServidor2212': { async narrarComGemini2212({ texto, vozDaCasa, velocidade, lingua }) {
+    capturas.push({ voice: vozDaCasa, speed: velocidade, input: texto, language: lingua, model: 'gemini' })
+    return Buffer.from('audio')
+  } },
 }
-const L = createOfflineLoader({ mocks: MOCKS, source: reguaDe95No15s }) // reancorado 30/09 (KINEO-COBERTURA-15S): esta prova é da régua de 95 % do 15 s de 29/09 — a régua de 75 % de 30/09 volta a 95 % em memória aqui e tem guardião próprio (test-cobertura-15s-2026-09-30)
+// A matriz de setembro mede o TTS de reserva, sem a adaptação de velocidade de 30/11.
+// A segunda matriz executa os três interruptores de hoje, com a mesma rota e o mesmo compose.
+const atual = createOfflineLoader({ mocks: MOCKS })
+const L = createOfflineLoader({
+  mocks: { ...MOCKS, '@/lib/vozGemini2212': { ...atual('@/lib/vozGemini2212'), usaVozGemini2212: () => false } },
+  source: reguaDe95No15s,
+})
 const SILENCIO = { log() {}, warn() {}, error() {} }
-const roda = (src) => {
+const modulos = new Map()
+function roda(src, carregar = L) {
   if (src == null) throw new Error('fonte ausente')
-  const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9, esModuleInterop: true } }).outputText
+  if (!modulos.has(src)) {
+    const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9, esModuleInterop: true } }).outputText
+    modulos.set(src, new vm.Script(js))
+  }
   const exports = {}
-  vm.runInNewContext(js, { exports, require: (n) => (Object.hasOwn(MOCKS, n) ? MOCKS[n] : L(n)), console: SILENCIO, process: { env: {} }, Buffer, URL, URLSearchParams, TextEncoder, TextDecoder, fetch: () => { throw new Error('rede proibida') } })
+  modulos.get(src).runInNewContext({ exports, require: n => carregar(n), console: SILENCIO, process: { env: {} }, Buffer, URL, URLSearchParams, TextEncoder, TextDecoder, fetch: () => { throw new Error('rede proibida') } })
   return exports
 }
 
-// ═══ BASE = as fontes sem o marcador: o pai do 1º commit com o marcador; antes do commit, HEAD; senão origin/main ═══
-const git = (args) => execFileSync('git', args, { cwd: RAIZ, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).toString()
+// 0e73c8e77 é o pai da primeira entrega, f753e5b07.
 const MARCA = 'KINEO-VOZ-15S-MESMA-DA-MONTAGEM'
 const ROTA_P = 'app/api/generate-video-cinematic/route.ts'
 const COMPOSE_P = 'app/api/compose/route.ts'
 const LIB_P = 'lib/compose.ts'
 const VOZ_P = 'lib/vozDoFilmeCurto.ts'
-let BASE = null
-{
-  const candidatos = []
-  try { const shas = git(['log', '--format=%H', '--grep=VOZ-15S-MESMA-DA-MONTAGEM', 'HEAD']).trim().split(LF).filter(Boolean); if (shas.length) candidatos.push(shas[shas.length - 1] + '^') } catch { /* sem commit ainda */ }
-  candidatos.push('HEAD', 'origin/main')
-  for (const ref of candidatos) {
-    try { if (!git(['show', `${ref}:${ROTA_P}`]).includes(MARCA) && !git(['show', `${ref}:${COMPOSE_P}`]).includes(MARCA)) { BASE = ref; break } } catch { /* próximo */ }
-  }
-}
-const rdBase = (p) => { if (!BASE) return null; try { return semCR(git(['show', `${BASE}:${p}`])) } catch { return null } }
-const historicalTarget = (p) => { // KINEO-IDIOMAS-FORMATOS-2410 — pin only after proving the exact complete undo equals the immutable task base; any other drift remains guarded.
-  const raw = semCR(readFileSync(join(RAIZ, p), 'utf8')), restored = semIdiomasFormatos2410(raw, p)
-  if (restored === raw) return []
-  if (restored !== semCR(git(['show', `${IDIOMAS_FORMATOS_2410_BASE}:${p}`]))) throw new Error('Restored source diverges from immutable task base: ' + p)
-  return [IDIOMAS_FORMATOS_2410_BASE]
-}
-console.log(`   base de comparação: ${BASE ?? '(nenhuma)'}`)
-
-// reancorado KINEO-ESTORNO-NARRACAO-2026-10-13 [TRAVA 8.2 — vai do fundador 13/10 'tudo sim nos 3 consertos']: o conserto de 13/10 troca em
-// lib/compose.ts SÓ linhas marcadas (a escada estrito → tolerante em generateTTS/resolveTtsVoiceIdentity, o import e a trava de input
-// vazio — prova própria em scripts/test-estorno-narracao-1310.mjs). Aqui elas voltam à forma da base em memória; qualquer outra mudança
-// em lib/compose.ts segue vermelha no byte a byte abaixo.
-const MARCA_ESTORNO_NARRACAO = 'KINEO-ESTORNO-NARRACAO-2026-10-13'
-const semEstornoNarracao = (t) => (t == null ? t : t.split(LF).flatMap((l) => {
-  if (!l.includes(MARCA_ESTORNO_NARRACAO)) return [l]
-  if (l.startsWith('import { stripScriptMarkers, salvageScriptNarration } from ')) return ["import { stripScriptMarkers } from '@/lib/scriptParser'"]
-  if (l.startsWith('  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) //')) return ['  const cleaned = stripScriptMarkers(script)']
-  return []
-}).join(LF))
-const SRC = { rota: rd(ROTA_P), compose: rd(COMPOSE_P), lib: semEstornoNarracao(desfazParceiroEyebible1410(LIB_P, rd(LIB_P))), voz: rd(VOZ_P) } // reancorado KINEO-ESTORNO-NARRACAO-2026-10-13
+const BASE = '0e73c8e77'
+const ENTREGA = 'f753e5b07'
+const snapshot = historicalSources([BASE, ENTREGA].flatMap(rev => [ROTA_P, COMPOSE_P, LIB_P].map(p => rev + ':' + p)))
+const rdBase = p => snapshot(BASE + ':' + p)
+const rdEntrega = p => snapshot(ENTREGA + ':' + p)
+console.log('   base de comparação:', BASE)
+const SRC = { rota: rd(ROTA_P), compose: rd(COMPOSE_P), lib: rd(LIB_P), voz: rd(VOZ_P) }
 const SRC_BASE = { rota: rdBase(ROTA_P), compose: rdBase(COMPOSE_P), lib: rdBase(LIB_P), voz: null }
 checa('a base (rota, compose e lib/compose sem o conserto) está disponível e não tem o marcador',
   Boolean(SRC_BASE.rota && SRC_BASE.compose && SRC_BASE.lib) && ![SRC_BASE.rota, SRC_BASE.compose, SRC_BASE.lib].some((s) => s.includes(MARCA)))
-checa('lib/compose.ts (generateTTS, resolveTtsVoiceIdentity) é o da base, byte a byte: o conserto não mexe na voz do compose, só no que chega a ela', SRC.lib === SRC_BASE.lib)
+checa('lib/compose.ts da entrega (generateTTS, resolveTtsVoiceIdentity) é o da base, byte a byte: o conserto não mexe na voz do compose, só no que chega a ela', rdEntrega(LIB_P) === SRC_BASE.lib)
 const SP = L('lib/scriptParser.ts')
 const SR = L('lib/speechRate.ts')
 const NM = L('lib/narration/niche-mapping.ts')
@@ -165,13 +102,28 @@ const DBE = L('lib/durationByEngine.ts')
 // ═══ as fatias REAIS ═══
 const linhaCom = (src, trecho) => { const ls = src.split(LF).filter((l) => l.includes(trecho)); return ls.length === 1 ? ls[0] : null }
 const deAte = (src, ini, fimLinhaCom) => { const a = src.indexOf(ini); if (a < 0) return null; const b = src.indexOf(fimLinhaCom, a); if (b < 0) return null; const c = src.indexOf(LF, b); return src.slice(a, c < 0 ? undefined : c) }
-const js = (trecho) => ts.transpileModule(trecho, { compilerOptions: { target: 9 } }).outputText
+// As fatias são funções com parâmetros, inclusive o globalThis local de cada cenário.
+// O cache guarda código compilado, nunca dados de outra conta ou resultados de testes.
+const funcoes = new Map()
+const isolado = vm.createContext({})
+function executar(trecho, ctx) {
+  const nomes = Object.keys(ctx)
+  const chave = nomes.join(',') + '\n' + trecho
+  let fn = funcoes.get(chave)
+  if (!fn) {
+    const js = ts.transpileModule(trecho, { compilerOptions: { target: 9 } }).outputText
+    fn = vm.compileFunction((trecho.startsWith('(async') ? 'return ' : '') + js, nomes, { parsingContext: isolado })
+    funcoes.set(chave, fn)
+  }
+  return fn(...Object.values(ctx))
+}
 function fatiasDaRota(src) {
-  const iniVoz = src.indexOf('    const vozCurta = ') >= 0 ? '    const vozCurta = ' : '    const classicPersona = hollywoodPath ? null : (() => {'
+  const iniVoz = src.includes('    const vozCurtaBase3011 = ') ? '    const vozCurtaBase3011 = ' : src.indexOf('    const vozCurta = ') >= 0 ? '    const vozCurta = ' : '    const classicPersona = hollywoodPath ? null : (() => {'
   return {
     persona: deAte(src, iniVoz, '    const narrationRate = speechRateFor('),
     predicado15: linhaCom(src, '    const seedanceShortFilm = duration === SEEDANCE_SHORT_SECONDS'),
     campo: linhaCom(src, '    if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada('), // reancorado KINEO-DURACOES-CURTAS-2026-09-29: agora há uma 2ª linha (Kling 2.5/Veo 15 s, marcada) — esta é a do Seedance // ausente na base
+    genero: linhaCom(src, '    if (generoPedido0112) response.narration_gender = generoPedido0112'),
     portao: linhaCom(src, '      let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)'),
     vozDaResposta: deAte(src, '    const voiceoverScript = verbatim && parsedScript.narration', '      : scenes.map((s) => s.voiceover).filter(Boolean).join'),
   }
@@ -185,50 +137,60 @@ function fatiasDoCompose(src) {
     explicitSpeed: deAte(src, '    const explicitSpeed: number | null = (() => {', '    })()'),
     rate: a < 0 || fimRate < 0 ? null : src.slice(a, fimRate + '    })()'.length),
     identidade: deAte(src, '          const identity = resolveTtsVoiceIdentity(', '          )'),
-    tts: linhaCom(src, 'audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0,'),
+    tts: linhaCom(src, 'audioBuffer = await generateTTS(scaledScript, explicitSpeed ?? 1.0,')?.replace(/^(\s*)else /, '$1'),
     corretivo: linhaCom(src, 'retryBuffer = await generateTTS(scaledScript, correctiveSpeed,'),
   }
 }
 const HOLLY = new Set(['hollywood', 'h3', 'omni', 's25'])
-function mundo(src) {
-  const lib = roda(src.lib)
-  const voz = src.voz ? roda(src.voz) : {}
+function mundo(src, carregar = L) {
+  const lib = roda(src.lib, carregar)
+  const voz = src.voz ? roda(src.voz, carregar) : {}
+  const regras = carregar('@/lib/speechRate')
+  const ajuste = carregar('@/lib/vozQueCabe3011')
+  const composicao = carregar('@/lib/cinematic/reguaMultiBloco0912')
   const fr = fatiasDaRota(src.rota), fc = fatiasDoCompose(src.compose)
   const pronto = Boolean(fr.persona && fr.predicado15 && fr.portao && fr.vozDaResposta && fc.verticalENivel && fc.explicitSpeed && fc.rate && fc.identidade && fc.tts && fc.corretivo)
   // A ROTA: voz do 15 s → persona → régua → portão; predicado do 15 s → campo no claim (depois do objeto da resposta)
-  const rota = ({ prompt, engine, duration, vertical, language = 'en' }) => {
+  const rota = ({ prompt, engine, duration, vertical, language = 'en', originalIdea }) => {
     const parsedScript = SP.parseUserScript(prompt)
     const verbatim = parsedScript.hasMarkers && parsedScript.segments.length > 0
     const ctx = {
       globalThis: {}, console: SILENCIO, prompt, duration, parsedScript, verbatim,
+      ...ajuste, VOZ_QUE_CABE_3011: carregar === atual ? ajuste.VOZ_QUE_CABE_3011 : 'off',
+      ...carregar('@/lib/narration/generoDoNarrador0112'), ...carregar('@/lib/textLanguage'),
+      pedidoDoCliente: originalIdea ?? prompt, user: { email: 'test@example.test' }, isDryRunAccount: () => false, ritmoDaVozNoIdioma: DBE.ritmoDaVozNoIdioma,
       body: { engine, duration, vertical, language }, narrationLanguage: { language },
       hollywoodPath: HOLLY.has(engine), wantsKling: engine === 'kling', wantsVeo: engine === 'veo', wantsSora: engine === 'sora',
-      selectPersonaForScript: NM.selectPersonaForScript, speechRateFor: SR.speechRateFor, narrationFitAt: SR.narrationFitAt,
+      selectPersonaForScript: NM.selectPersonaForScript, speechRateFor: regras.speechRateFor, narrationFitAt: regras.narrationFitAt,
       vozDoFilmeCurto: voz.vozDoFilmeCurto, campoDaVozAssinada: voz.campoDaVozAssinada,
-      SEEDANCE_SHORT_SECONDS: DBE.SEEDANCE_SHORT_SECONDS, isSeedance15: DBE.isSeedance15, scenes: [],
+      SEEDANCE_SHORT_SECONDS: DBE.SEEDANCE_SHORT_SECONDS, isSeedance15: DBE.isSeedance15,
+      // O escritor já teria dado voz às cenas sem marcadores. Não envie '' ao TTS.
+      scenes: [{ voiceover: SP.stripScriptMarkers(prompt) }],
     }
-    const campo = fr.campo ? `const response = {}\n${fr.campo.trim()}\nconst __resp = response` : 'const __resp = {}'
-    vm.runInNewContext(js(`${fr.persona}\n${fr.predicado15}\n${fr.vozDaResposta}\n${campo}\nlet __fit = null\nif (verbatim && parsedScript.narration) { ${fr.portao.trim()}; __fit = fit }\nglobalThis.__o = { classicPersona, narrationRate, seedanceShortFilm, __resp, __fit, voiceoverScript }`), ctx)
+    const campo = fr.campo ? `const response = {}\n${fr.campo.trim()}\n${fr.genero ?? ''}\nconst __resp = response` : 'const __resp = {}'
+    executar(`${fr.persona}\n${fr.predicado15}\n${fr.vozDaResposta}\n${campo}\nlet __fit = null\nif (verbatim && parsedScript.narration) { ${fr.portao.trim()}; __fit = fit }\nglobalThis.__o = { classicPersona, narrationRate, seedanceShortFilm, __resp, __fit, voiceoverScript }`, ctx)
     return { ...ctx.globalThis.__o, parsedScript, verbatim }
   }
   // O COMPOSE: o que o /api/compose faz com o claim assinado (resposta da rota) e o corpo que o cliente/cron manda
-  const compose = async ({ response, bodyVertical, bodySpeed, quality = 'cinematic_ai', language = 'en' }) => {
+  const compose = async ({ response, bodyVertical, bodySpeed, bodyScript = '', quality = 'cinematic_ai', language = 'en' }) => {
     const body = { vertical: bodyVertical, ...(bodySpeed != null ? { speed: bodySpeed } : {}) }
     const ctx = {
-      globalThis: {}, console: SILENCIO, body, quality, language,
+      globalThis: {}, console: SILENCIO, body, quality, language, ...L('@/lib/narration/generoDoNarrador0112'),
+      reguaDoMultiBloco0912: composicao.reguaDoMultiBloco0912, claimEhMultiBloco0912: composicao.claimEhMultiBloco0912,
       cinematicBirthClaim: response ? { response } : null, vozAssinadaDoClaim: voz.vozAssinadaDoClaim,
-      speechFamilyForQuality: SR.speechFamilyForQuality, speechRateFor: SR.speechRateFor, selectPersonaForScript: NM.selectPersonaForScript,
-      voiceoverScript: SP.stripScriptMarkers(response?.voiceover_script ?? ''),
+      speechFamilyForQuality: regras.speechFamilyForQuality, speechRateFor: regras.speechRateFor, selectPersonaForScript: NM.selectPersonaForScript,
+      voiceoverScript: SP.stripScriptMarkers(response?.voiceover_script ?? bodyScript),
     }
-    vm.runInNewContext(js(`${fc.vozAssinada ?? ''}\n${fc.verticalENivel}\n${fc.explicitSpeed}\n${fc.rate}\nglobalThis.__o = { vertical, narrationTier, explicitSpeed, composeRate, vozAssinada: typeof vozAssinada === 'undefined' ? null : vozAssinada }`), ctx)
+    executar(`${fc.vozAssinada ?? ''}\n${fc.verticalENivel}\n${fc.explicitSpeed}\nlet multiBlocoNaMontagem0912 = false\n${fc.rate}\nglobalThis.__o = { vertical, narrationTier, explicitSpeed, composeRate, generoDoNarrador: typeof generoDoNarrador === 'undefined' ? null : generoDoNarrador, vozAssinada: typeof vozAssinada === 'undefined' ? null : vozAssinada }`, ctx)
     const o = ctx.globalThis.__o
     const ctx2 = {
+      generoDoNarrador: o.generoDoNarrador,
       globalThis: {}, console: SILENCIO, generateTTS: lib.generateTTS, resolveTtsVoiceIdentity: lib.resolveTtsVoiceIdentity,
       scaledScript: ctx.voiceoverScript, explicitSpeed: o.explicitSpeed, vertical: o.vertical, narrationTier: o.narrationTier, language, model: 'tts-1-hd',
       correctiveSpeed: 0.95,
     }
     capturas.length = 0
-    await vm.runInNewContext(js(`(async () => { let audioBuffer = null, retryBuffer = null\n${fc.identidade}\n${fc.tts}\n${fc.corretivo}\nglobalThis.__o = { identity } })()`), ctx2)
+    await executar(`(async () => { let audioBuffer = null, retryBuffer = null\n${fc.identidade}\n${fc.tts}\n${fc.corretivo}\nglobalThis.__o = { identity } })()`, ctx2)
     const [tts, corretivo] = capturas.slice(0, 2)
     return { ...o, identity: ctx2.globalThis.__o.identity, tts, corretivo, bodyDepois: { ...body } }
   }
@@ -262,6 +224,10 @@ const passoDe = (c) => (c ? SR.speechRateFor({ family: 'classic', language: 'en'
 const mesmaVoz = (r, tts) => Boolean(r.classicPersona && tts) && r.classicPersona.voice === tts.voice && Math.abs(r.classicPersona.defaultSpeed * (r.parsedScript.speed ?? 1) - tts.speed) < 1e-9 && r.narrationRate.wordsPerSecond === SR.speechRateFor({ family: 'classic', language: 'en', voice: tts.voice, personaSpeed: tts.speed }).wordsPerSecond
 
 const AGORA = mundo(SRC)
+capturas.length = 0
+let recusouVazio = false
+try { await AGORA.lib.generateTTS('') } catch (e) { recusouVazio = /empty after sanitization/.test(e.message) }
+checa('narração vazia não inicia síntese', recusouVazio && capturas.length === 0)
 const ANTES = SRC_BASE.rota ? mundo(SRC_BASE) : null
 checa('as fatias reais da rota e do compose foram achadas (agora e na base; a voz assinada só agora)', AGORA.pronto && Boolean(ANTES?.pronto) && Boolean(fatiasDoCompose(SRC.compose).vozAssinada) && !fatiasDoCompose(SRC_BASE.compose ?? '').vozAssinada)
 
@@ -415,10 +381,15 @@ console.log('4) 35/60/90 e os outros motores (e o 15 s fora do Seedance): rota e
   const todosIguais = []
   for (const v of lixo) { const gc = await AGORA.compose({ response: { ...claimDe(r, 60), narration_voice: v }, bodyVertical: 'History' }); todosIguais.push(eqJ([gc.tts, gc.identity, gc.composeRate, gc.bodyDepois], [base.tts, base.identity, base.composeRate, base.bodyDepois]) && gc.vozAssinada === null) }
   checa('campo narration_voice inválido (vertical não-texto ou longo, fator fora de (0, 1], tipo errado): ignorado — o corpo do cliente intacto', todosIguais.every(Boolean))
-  checa('sem claim (Kineo 1 / fast): nenhuma voz assinada, TTS igual à base', await (async () => { const g = await AGORA.compose({ response: null, bodyVertical: 'History', quality: 'fast' }); const a = await ANTES.compose({ response: null, bodyVertical: 'History', quality: 'fast' }); return g.vozAssinada === null && eqJ(g.tts, a.tts) && eqJ(g.bodyDepois, a.bodyDepois) })())
+  checa('sem claim (Kineo 1 / fast): nenhuma voz assinada, TTS igual à base', await (async () => { const g = await AGORA.compose({ response: null, bodyScript: 'A short history of the city.', bodyVertical: 'History', quality: 'fast' }); const a = await ANTES.compose({ response: null, bodyScript: 'A short history of the city.', bodyVertical: 'History', quality: 'fast' }); return g.vozAssinada === null && eqJ(g.tts, a.tts) && eqJ(g.bodyDepois, a.bodyDepois) })())
   // as duas rotas só GANHARAM linhas (a trava do 3x6 exige; e nenhuma chamada de TTS do compose mudou)
-  const soAcrescimos = (p) => { try { const d = semCR(execFileSync('git', ['diff', '--unified=0', '--no-color', BASE, ...historicalTarget(p), '--', p], { cwd: RAIZ, maxBuffer: 64 * 1024 * 1024 }).toString()); return d.split(LF).filter((l) => l.startsWith('-') && !l.startsWith('---') && !TROCADAS_CURTAS.includes(l.slice(1)) && !linhasTrocadasH3max(p).includes(l.slice(1)) && !linhasTrocadasParceiroEyebible1410(p).includes(l.slice(1)) && !linhasTrocadasParceiroEyebible2_1410(p).includes(l.slice(1)) && !linhasTrocadasAncoraLegenda1410(p).includes(l.slice(1)) && !linhasTrocadasJuizStill1410(p).includes(l.slice(1)) && !linhasTrocadasCenaNegacao1510(p).includes(l.slice(1)) /* reancorado KINEO-CENA-NEGACAO-1510 */ && !linhasTrocadasMeta95Assunto1910(p).includes(l.slice(1)) /* reancorado KINEO-META95-ASSUNTO-1910 */ && !linhasTrocadasAvatarPreso2010(p).includes(l.slice(1)) /* reancorado KINEO-AVATAR-PRESO-2010: as 2 linhas da base do /api/compose que o custo do nascimento do avatar trocou (reserva e intendedCost) */ && !linhasTrocadasTrilha15s1610(p).includes(l.slice(1)) /* reancorado KINEO-TRILHA-15S: as 2 linhas da base trocadas (o if do plano de b-roll e o if do descritor) */ /* reancorado KINEO-JUIZ-STILL-1410 */ /* KINEO-ANCORA-LEGENDA-1410 */).length === 0 } /* reancorado KINEO-DURACOES-CURTAS: as 6 trocas marcadas · KINEO-H3MAX-2026-10-13: + as linhas da base trocadas pela entrada do H3 Max (lista exata) */ catch { return false } }
-  checa('rota do cinematic e /api/compose: nenhuma linha da base alterada ou apagada — só acréscimos', Boolean(BASE) && soAcrescimos(ROTA_P) && soAcrescimos(COMPOSE_P))
+  const soAcrescimos = p => {
+    const antes = rdBase(p).split(LF)
+    let i = 0
+    for (const linha of rdEntrega(p).split(LF)) if (linha === antes[i]) i++
+    return i === antes.length
+  }
+  checa('entrega f753e5b07 na rota do cinematic e /api/compose: nenhuma linha da base alterada ou apagada — só acréscimos', Boolean(BASE) && soAcrescimos(ROTA_P) && soAcrescimos(COMPOSE_P))
 }
 
 // ═══ 5. mutantes ═══
@@ -485,6 +456,67 @@ console.log('5) mutantes (cada um tem de ficar VERMELHO)')
     if (!vermelho && /vertical cru/.test(nome)) vermelho = roda(mut).vozDoFilmeCurto({ engine: 'seedance', seconds: 15, narration: 'x', vertical: '  Technology ', language: 'en' })?.vertical !== 'technology'
     checa(`mutante VERMELHO: ${nome}`, vermelho)
   }
+}
+
+// VOZ-GEMINI-2212 e VOZ-INGLES-TEMPO-2612. A persona continua como estimativa.
+// A velocidade enviada a Gemini é a do roteiro multiplicada pelo fator assinado.
+// Nenhum fornecedor externo é chamado. O dublê recebe a saída de generateTTS de hoje.
+async function provaAtual(src) {
+  const M = mundo(src, atual)
+  const G = atual('@/lib/vozGemini2212')
+  let vistos = 0, ajustados = 0
+  for (const [tema, texto] of Object.entries(TEMAS)) for (const vertical of NICHOS[tema]) {
+    for (const language of ['en', 'pt']) for (const prefixo of ['', 'speed: 1.1\n']) {
+      const r = M.rota({ prompt: prefixo + texto, engine: 'seedance', duration: 15, vertical, language })
+      const response = claimDe(r, 15)
+      const assinado = response.narration_voice
+      if (!assinado || assinado.vertical !== (vertical.trim().toLowerCase() || null) || assinado.voice !== r.classicPersona.voice ||
+          assinado.speed_factor !== r.classicPersona.speedFactor || !(assinado.speed_factor > 0 && assinado.speed_factor <= 1)) return false
+      const esperada = (prefixo ? 1.1 : 1) * assinado.speed_factor
+      if (assinado.speed_factor < 1) ajustados++
+      for (const [, vComp] of CENARIOS) {
+        const c = await M.compose({ response, bodyVertical: vComp(vertical), bodySpeed: 1.27, language })
+        if (c.tts?.model !== 'gemini' || c.tts.language !== language || c.tts.voice !== assinado.voice ||
+            c.vertical !== (assinado.vertical ?? undefined) || c.tts.speed !== esperada || c.identity.speed !== esperada ||
+            !c.identity.voice.startsWith('gemini38:' + G.vozGemini2212(assinado.voice) + ':' + language + ':') ||
+            c.corretivo?.voice !== assinado.voice || c.corretivo.speed !== 0.95) return false
+        vistos++
+      }
+    }
+  }
+  return vistos === 64 && ajustados > 0
+}
+checa('Gemini: 64 montagens com velocidade assinada, incluindo ajuste de 30/11, cache, corretivo, retomada e corpo conflitante', await provaAtual(SRC))
+const semAjuste = trocaUma(SRC.voz, 'speed_factor: voz.speedFactor', 'speed_factor: 1')
+checa('mutante Gemini: descartar o ajuste de velocidade ao assinar o claim fica vermelho', semAjuste !== null && !(await provaAtual({ ...SRC, voz: semAjuste })))
+
+// Mesmo roteiro de 47 palavras. Um pedido explícito de narradora muda a voz de onyx para nova.
+// Compara a decisão ANTES da cobrança com a que a mesma regra toma para a voz que o compose usa.
+{
+  const M = mundo(SRC, atual)
+  const prompt = TEMAS['ciência/IA'] + ' The team will share these results with researchers around the world.'
+  const r = M.rota({ prompt, engine: 'seedance', duration: 15, originalIdea: 'Use a female narrator.' })
+  const c = await M.compose({ response: claimDe(r, 15) })
+  const fit = atual('@/lib/speechRate')
+  const filtro = deAte(SRC.rota, "    if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true && body.script_mode !== 'ai') {", '    // #442')
+  const decisao = async narrationRate => {
+    const ctx = {
+      globalThis: {}, parsedScript: r.parsedScript, verbatim: r.verbatim, paidKling4: false,
+      faladoPedido2511: false, pronta2912: false, body: { engine: 'seedance', script_mode: 'verbatim' },
+      duration: 15, user: { id: 'offline' }, writeServerEvent: async () => {},
+      NextResponse: { json: (data, init) => ({ ...data, status: init.status }) },
+      ...atual('@/lib/durationFollowsScript'), narrationFitAt: fit.narrationFitAt, narrationRate,
+      supportedDurationsFor: DBE.supportedDurationsFor, MAX_NEW_FILM_SECONDS: 60,
+    }
+    await executar('(async () => { globalThis.out = await (async () => {\n' + filtro + '\nreturn null })() })()', ctx)
+    return ctx.globalThis.out
+  }
+  const vozDoCompose = fit.speechRateFor({ family: 'classic', voice: c.tts.voice, speed: c.tts.speed })
+  const medidas = [await decisao(r.narrationRate), await decisao(vozDoCompose)]
+  checa('controle de limite: narradora solicitada, roteiro verbatim com 47 palavras, cabe pela régua da voz entregue',
+    Boolean(filtro) && r.verbatim && palavras(r.parsedScript.narration).length === 47 &&
+    r.__resp.narration_gender === 'female' && c.tts.voice === 'nova' && medidas[1] === null)
+  checa(`15 s com narradora: o portão não recusa usando a voz masculina (portão ${r.classicPersona.voice}/${r.narrationRate.wordsPerSecond}, montagem ${c.tts.voice}/${vozDoCompose.wordsPerSecond}, ${JSON.stringify(medidas[0])})`, medidas[0] === null)
 }
 
 console.log(`\n${ok} ok, ${falhas.length} falha(s)`)

@@ -1,4 +1,3 @@
-import { semIdiomasFormatos2410 } from './test-support/desfaz-idiomas-formatos-2410.mjs' // KINEO-IDIOMAS-FORMATOS-2410 — restore this newer layer before historical contracts; current code has raw guardians.
 // KINEO-GPT-HANDOFF-2026-09-06 — guardião do "link de um clique" do GPT.
 //
 // Duas camadas, de propósito:
@@ -21,9 +20,13 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import { registerHooks } from 'node:module'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const offline = createOfflineLoader()
+const biller = offline('lib/credits/engineCost.ts')
+const standardCost = d => biller.creditCostForDuration('cinematic_ai', true, d)
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..')
-const read = (rel) => semIdiomasFormatos2410(fs.readFileSync(path.join(ROOT, rel), 'utf8'), rel).replace(/\r\n/g, '\n')
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
 let pass = 0
 let fail = 0
 const ok = (c, m) => {
@@ -34,6 +37,10 @@ const ok = (c, m) => {
 // Só prefixo `@/`; tudo o mais segue o resolvedor normal do Node.
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('.') && context.parentURL?.startsWith(pathToFileURL(path.join(ROOT,'lib') + path.sep).href)) {
+      const file = new URL(specifier + '.ts', context.parentURL)
+      if (fs.existsSync(file)) return { url: file.href, shortCircuit: true }
+    }
     if (specifier.startsWith('@/')) {
       const abs = path.join(ROOT, specifier.slice(2))
       const file = fs.existsSync(abs) && fs.statSync(abs).isFile() ? abs : `${abs}.ts`
@@ -90,9 +97,14 @@ console.log('\n(A) lib/gptHandoff.ts executada')
   const projectImports = libImports.filter((s) => !s.startsWith('node:'))
   ok(sameSetTop(projectImports, PURE_ALLOWED) && libImports.every((s) => PURE_ALLOWED.includes(s) || s === 'node:crypto'), `(A0) a lib importa SÓ @/lib/aspect, @/lib/narrationFit, @/lib/textLanguage, @/lib/scriptParser, @/lib/durationByEngine e @/lib/kling4PaidPolicy do projeto, e no máximo o builtin node:crypto (achados: ${libImports.join(', ') || 'nenhum'}) — o resto continua puro`)
   ok(!/^\s*import\s/m.test(read('lib/scriptParser.ts')), '(A0) lib/scriptParser.ts é pura: zero import')
-  ok(!/^\s*import\s/m.test(read('lib/durationByEngine.ts')), '(A0) lib/durationByEngine.ts é pura: zero import')
+  const duration = read('lib/durationByEngine.ts')
+  const supported = ['./seo/citacoesRotina1711','@/lib/standardDurations','./cinematic/standardFilmOffer0212','@/lib/narrationCatalog']
+  const imported = [...duration.matchAll(/^import \{[^}]*\} from '([^']+)'/gm)].map(match=>match[1])
+  ok(sameSetTop(imported, supported) && duration.match(/^import /gm)?.length === supported.length &&
+    !/\b(?:require|import|fetch)\s*\(/.test(duration.replace(/^\s*\/\/[^\n]*/gm, '')), '(A0) durationByEngine: só catálogo, durações, oferta e língua, sem dependências externas')
   ok(!/^\s*import\s/m.test(aspectLib), '(A0) lib/aspect.ts é pura: zero import (é o que permite executar as duas aqui)')
-  ok(!/^\s*import\s/m.test(read('lib/narrationFit.ts')), '(A0) lib/narrationFit.ts é pura: zero import (o cobrador não traz banco nem rede para a lib)')
+  const narration = read('lib/narrationFit.ts').replace("import { narrationWordCount } from '@/lib/textLanguage'", '')
+  ok(!/^\s*import\s/m.test(narration) && !/\b(?:require|import|fetch)\s*\(/.test(narration.replace(/^\s*\/\/[^\n]*/gm, '')), '(A0) lib/narrationFit.ts: só contador de palavras local, sem banco nem rede')
 }
 let L = null
 try {
@@ -158,8 +170,16 @@ if (L) {
   // Listas fechadas.
   const v = L.validateHandoffInput({ script: 'x' })
   ok(v.ok && v.value.durationSec === 60 && v.value.aspect === '9:16' && v.value.engineHint === 'seedance' && v.value.language === 'en' && v.value.topic === null, '(A7) padrões: 60s · 9:16 · seedance · en · sem tópico')
-  ok(L.validateHandoffInput({ script: 'x', durationSec: 45 }).ok === false, '(A7) durationSec=45 → rejeitado (35|60|90)')
-  ok(L.validateHandoffInput({ script: 'x', durationSec: '90' }).ok && L.validateHandoffInput({ script: 'x', durationSec: '90' }).value.durationSec === 90, '(A7) durationSec "90" (string) → 90')
+  const allowed = offline('lib/standardDurations.ts').STANDARD_DURATIONS
+  ok(sameSetTop(allowed, [15,30,35,45,60]) && sameSetTop(L.DURATIONS, allowed), '(A7) opções do Studio e do GPT')
+  for (const d of allowed) for (const durationSec of [d,String(d)]) {
+    const value = L.validateHandoffInput({ script: 'x', durationSec }).value
+    ok(value?.durationSec === d, '(A7) duração ' + JSON.stringify(durationSec) + ' aceita sem troca')
+  }
+  for (const durationSec of [61,90,'90',180]) {
+    const refusal = L.validateHandoffInput({ script: 'x', durationSec })
+    ok(!refusal.ok && /shorten a copy to 60 seconds.*split.*episodes/i.test(refusal.error), '(A7) pedido longo ' + durationSec + ' recebe alternativas sem corte automático')
+  }
   ok(L.validateHandoffInput({ script: 'x', aspect: '4:3' }).ok === false, '(A7) aspect 4:3 → rejeitado')
   ok(L.validateHandoffInput({ script: 'x', engineHint: 'sora' }).ok === false, '(A7) engineHint sora → rejeitado (não existe no Studio)')
   ok(L.validateHandoffInput({ script: 'x', engineHint: 's25' }).ok === false, '(A7) engineHint s25 → rejeitado (Studio ignora ?engine=s25 com S25_PUBLIC=false)')
@@ -171,10 +191,15 @@ if (L) {
   // Ids de motor = os que o Studio REALMENTE aceita (cross-check com o arquivo).
   const studio = read('app/(dashboard)/studio/StudioClient.tsx')
   const studioKeys = [...studio.matchAll(/\{ key: '([a-z0-9]+)',[^\n]*credits: `\$\{creditCostFor\(/g)].map((m) => m[1])
-  ok(studioKeys.length >= 7, `(A8) StudioClient ENGINES lidos: ${studioKeys.join(', ')}`)
-  ok(L.HANDOFF_ENGINES.every((e) => studioKeys.includes(e)), '(A8) todo id aceito pelo handoff existe no Studio')
+  // IDs aceitos nos links históricos continuam legíveis, mas só Standard e
+  // Kling 4 são anunciados para seleção em filmes novos (05/11 e 11/12).
+  const historicKeys = ['fast', 'kling', 'veo', 'h3', 'omni']
+  const catalog = ['seedance', 'hollywood']
+  ok(sameSetTop([...L.HANDOFF_ENGINES], [...historicKeys, ...catalog]) && studioKeys.length === 4 && sameSetTop(studioKeys, ['fast', 'seedance', 'hollywood', 's25']), `(A8) StudioClient e ids estáveis de ingresso: ${studioKeys.join(', ')}`)
+  ok(sameSetTop([...L.UNADVERTISED_HANDOFF_ENGINES], historicKeys) && sameSetTop([...L.ADVERTISED_HANDOFF_ENGINES], catalog) && catalog.every(id => studioKeys.includes(id)), '(A8) todo motor oferecido pelo handoff existe no Studio')
   ok(!L.HANDOFF_ENGINES.includes('s25') && studioKeys.includes('s25'), '(A8) s25 existe no Studio mas fica fora do handoff (interruptor S25_PUBLIC)')
-  ok(/e !== 's25'/.test(studio), '(A8) o Studio de fato ignora ?engine=s25 (condição real no arquivo)')
+  ok(studio.includes('if (isPublicFilmEngine(e) && !ENGINES.find((x) => x.key === e)?.paused)') &&
+    /function isPublicFilmEngine[^{}]+\{\s*return engine === 'seedance' \|\| engine === 'hollywood'\s*\}/.test(read('lib/engineAffordability.ts')), '(A8) Studio ignora ?engine=s25 e os ids fora das duas opções públicas')
   ok(!L.HANDOFF_ENGINES.includes('sora'), '(A8) sora fora')
 
   // Token / TTL / destino.
@@ -184,7 +209,7 @@ if (L) {
   ok(!L.isHandoffToken('short') && !L.isHandoffToken('a'.repeat(16) + '/..'), '(A9) token curto ou com caractere fora do url-safe → recusado')
   ok(L.isHandoffToken('a'.repeat(16)) && !L.isHandoffToken('a'.repeat(15)), '(A9) mínimo 16 chars')
   const dest = L.buildStudioDestination({ script: 'Hello world & more', duration_sec: 90, engine_hint: 'veo' })
-  ok(dest.startsWith('/studio?') && /prompt=Hello\+world\+%26\+more/.test(dest) && /script_mode=verbatim/.test(dest) && /duration=90/.test(dest) && /engine=veo/.test(dest) && /utm_source=chatgpt_gpt/.test(dest) && /intent_campaign=kineo_gpt_store/.test(dest), '(A10) destino: /studio (Studio novo) + prompt + verbatim + duration + engine + utm + campanha')
+  ok(dest.startsWith('/studio?') && /prompt=Hello\+world\+%26\+more/.test(dest) && /script_mode=verbatim/.test(dest) && new URLSearchParams(dest.split('?')[1]).get('duration') === '60' && /engine=veo/.test(dest) && /utm_source=chatgpt_gpt/.test(dest) && /intent_campaign=kineo_gpt_store/.test(dest), '(A10) link legado de 90 s → Studio com 60 s, roteiro integral, motor, utm e campanha')
   ok(/engine=seedance/.test(L.buildStudioDestination({ script: 'x', duration_sec: 60, engine_hint: 'bogus' })), '(A10) engine_hint inválido na linha cai em seedance, nunca passa cru')
   ok(L.handoffHeadline({ topic: null, script: 'HOOK\nFive things nobody tells you about money and power today' }) === 'Five things nobody tells you about money and power…', '(A10) manchete = primeiras 9 palavras faladas quando não há tópico')
   ok(/ANALYZE_PROMPT_MAX_CHARS = 5000/.test(read('lib/analyzeLimits.ts')) && L.STUDIO_PROMPT_MAX_CHARS === 5000, '(A11) STUDIO_PROMPT_MAX_CHARS espelha ANALYZE_PROMPT_MAX_CHARS (5000)')
@@ -255,7 +280,17 @@ const allImports = [postRoute, goRoute, pricingRoute, store, page].flatMap(impor
 // (lib/credits/engineCost — creditCostForDuration, função pura, sem banco nem fornecedor) para decidir se o trial abre no
 // filme de 15 s. É a única exceção, por nome exato; débito, grant, compose, fal, stripe e pipeline continuam proibidos.
 const TABELA_DE_PRECO = '@/lib/credits/engineCost'
-ok(allImports.length >= 12 && allImports.every((i) => i === TABELA_DE_PRECO || !PAID.test(i)), `(B9) nenhum import de pipeline/fornecedor/crédito nas 5 superfícies (${allImports.length} imports lidos; só a tabela de preço pura)`)
+// A vitrine exibe o saldo do trial e o clique lê a regra. Autorizar somente
+// estas importações nas respectivas superfícies, sem liberar o módulo de escrita.
+const priceReads = [
+  [goRoute, "import { regraParaMostrar } from '@/lib/credits/regraDaConta2701'"],
+  [page, "import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701'"],
+]
+const guarded = [postRoute, goRoute, pricingRoute, store, page].flatMap(src => {
+  const line = priceReads.find(([target]) => target === src)?.[1]
+  return importsOf(line ? src.replace(line, '') : src)
+})
+ok(allImports.length >= 12 && priceReads.every(([src, line]) => src.includes(line)) && guarded.length === allImports.length - priceReads.length && guarded.every((i) => i === TABELA_DE_PRECO || !PAID.test(i)), `(B9) nenhum import de pipeline/fornecedor/escrita de crédito nas 5 superfícies (${allImports.length} imports lidos)`)
 ok(![postRoute, pricingRoute, store, page].flatMap(importsOf).includes(TABELA_DE_PRECO), '(B9) a exceção da tabela de preço vale SÓ para a rota do clique (/go), não para as outras 4 superfícies')
 ok(!/auth\.admin|signUp|createUser/.test(postRoute + store), '(B9) nunca cria conta')
 
@@ -268,7 +303,7 @@ ok(/signed_in: Boolean\(userId\)/.test(goRoute) && /bot,/.test(goRoute), '(C2) m
 // GPT-LOJA-2026-09-24: a lista mudou para lib/requestIdentity (a94a3cef, 07/09) e o store reexporta
 ok(/const ROBO = \/\(bot\|crawler\|spider/.test(read('lib/requestIdentity.ts')) && /if \(!ua\) return true/.test(read('lib/requestIdentity.ts')) && /isLikelyBot \} from '@\/lib\/requestIdentity'/.test(store), '(C2) etiqueta de robô (mesma lista do episode-link; sem UA = robô)')
 // A decisão sessão/sem-sessão, amarrada ao userId e aos dois destinos.
-ok(/const url = userId\s*\n\s*\? `\$\{origem\}\$\{destino\}`\s*\n\s*: `\$\{origem\}\$\{authPath\}\?redirect=\$\{encodeURIComponent\(`\$\{GO_PATH_PREFIX\}\$\{token\}`\)\}`/.test(goRoute), '(C3) userId ? Studio preenchido : conta com redirect=/go/<token>')
+ok(/const url = userId\s*\n\s*\? `\$\{origem\}\$\{destino\}`\s*\n\s*: `\$\{origem\}\$\{authPath\}\?redirect=\$\{encodeURIComponent\(`\$\{GO_PATH_PREFIX\}\$\{token\}`\)\}`/.test(goRoute.replace("${row.channel === 'chatgpt_plugin' ? '&source=chatgpt_plugin' : ''}", "")), '(C3) userId ? Studio preenchido : conta com redirect=/go/<token>')
 ok(/userId = user\?\.id \?\? null/.test(goRoute), '(C3) userId vem de supabase.auth.getUser()')
 ok(/authPath = hasPriorSession \? '\/login' : '\/signup'/.test(goRoute) && /c\.name\.startsWith\('sb-'\) && c\.name\.includes\('auth-token'\)/.test(goRoute), '(C3) sem sessão: cookie antigo → /login, novo → /signup (critério do porteiro de /studio/create)')
 // Reancorado 29/09 (KINEO-ENTRADA-SEEDANCE15, E2b/B2): o destino ganhou o 2º argumento (entrada curta decidida com a
@@ -494,11 +529,8 @@ console.log('\n(J) public/gpt/openapi.json amarrado ao servidor')
     ok(/Too many requests right now, try again in a minute/.test(d429) && /do not invent a link|never fabricate a link/i.test(d429), '(J7) 429: frase fixa + nunca inventar link')
     for (const s of [400, 429, 503]) ok(op?.responses?.[String(s)]?.content?.['application/json']?.schema?.$ref === '#/components/schemas/ErrorResponse', `(J7) ${s} → ErrorResponse`)
 
-    // (J8) A REGRA DO GRÁTIS, derivada do custo real: o trial de TRIAL_CAP
-    // créditos paga um Seedance de d segundos sse ceil(base·d/60) <= cap.
-    // Toda FRASE do schema que prometa filme grátis tem de citar cada duração
-    // que NÃO cabe (hoje só o 90) — a promessa incondicional é proibida.
-    const seedanceCost = (d) => Math.max(1, Math.ceil(SEEDANCE_60 * (d / REF_SEC)))
+    // Cobrança real, inclusive a tarifa específica do filme de 15 s.
+    const seedanceCost = standardCost
     const freeDur = DUR.filter((d) => seedanceCost(d) <= TRIAL_CAP)
     const paidDur = DUR.filter((d) => seedanceCost(d) > TRIAL_CAP)
     // KINEO-GPT-VERDADE-TRIAL-2026-09-23 — REANCORADO. Desde o trial de 10
@@ -521,7 +553,11 @@ console.log('\n(J) public/gpt/openapi.json amarrado ao servidor')
     // trava do 90 (qualquer frase de grátis cita o que NÃO cabe), mas não é
     // cobrada a citar 35 e 60.
     const affirmative = claims.filter((s) => !/\bnever\b/i.test(s))
-    const unconditional = claims.filter((s) => !paidDur.every((d) => mentions(s, d)))
+    // Há uma descrição que agrupa todas as durações pagas como "longer supported films".
+    const groupedPaid = (s) => paidDur.every((d) => freeDur.every(f => d > f)) &&
+      /longer supported films and the paid Kling 4\.0 selection require a paid plan with enough credits/.test(s)
+    const unconditional = claims.filter((s) => !paidDur.every((d) => mentions(s, d)) && !groupedPaid(s))
+    ok(!groupedPaid('longer supported films are free'), '(J8) promessa de grátis nos filmes longos não vale como ressalva')
     if (noSeedanceFitsTrial) {
       // KINEO-GPT-VERDADE-TRIAL-2026-09-23 — regime sem Seedance grátis.
       ok(affirmative.length === 0, affirmative.length ? `(J8) o schema PROMETE filme grátis quando nenhum Seedance cabe no trial de ${TRIAL_CAP}: "${affirmative[0].slice(0, 110)}…"` : `(J8) nenhuma frase do schema promete "film is free" (trial de ${TRIAL_CAP} não paga Seedance)`)
@@ -543,20 +579,49 @@ console.log('\n(J) public/gpt/openapi.json amarrado ao servidor')
     // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: com o 15 s no handoff o regime voltou a ter Seedance grátis
     // (freeDur = [15], decidido pelo custo real). A regra de custo do 200 passa a ser derivada: cita "durationSec N" para
     // cada duração que cabe, cita cada duração que NÃO cabe e diz "paid plan" (era o literal "durationSec 90" de 35/60 grátis).
-    ok(new RegExp(`${TRIAL_CAP}-credit trial`).test(d200) && (noSeedanceFitsTrial ? /paid plan/i.test(d200) && /\`fast\`/.test(d200) : freeDur.every((d) => new RegExp(`durationSec ${d}\\b`).test(d200)) && paidDur.every((d) => mentions(d200, d)) && /paid plan/i.test(d200)), `(J9) a regra de custo (${noSeedanceFitsTrial ? `trial de ${TRIAL_CAP} cobre o fast; Seedance é plano pago` : '35/60 grátis, 90 paga'}) mora na description do 200, que não tem limite`)
+    ok(new RegExp(`${TRIAL_CAP}-credit trial`).test(d200) && (noSeedanceFitsTrial ? /paid plan/i.test(d200) && /\`fast\`/.test(d200) : freeDur.every((d) => new RegExp(`durationSec ${d}\\b`).test(d200)) && paidDur.every((d) => mentions(d200, d)) && /paid plan/i.test(d200)), `(J9) a regra de custo (${noSeedanceFitsTrial ? `trial de ${TRIAL_CAP} cobre o fast; Seedance é plano pago` : '15 s elegível, demais durações pagas'}) mora na description do 200, que não tem limite`)
     const trialMentions = strings.flatMap((s) => [...s.matchAll(/(\d+)-credit trial/g)].map((m) => Number(m[1])))
     ok(trialMentions.length >= 1 && trialMentions.every((n) => n === TRIAL_CAP), `(J8) todo "N-credit trial" do schema (${[...new Set(trialMentions)]}) === TRIAL_CREDIT_CAP (${TRIAL_CAP})`)
-    const hwMentions = strings.flatMap((s) => [...s.matchAll(/(\d+) credits at 60s/g)].map((m) => Number(m[1])))
-    ok(hwMentions.length >= 1 && hwMentions.every((n) => n === HOLLYWOOD_60), `(J8) custo do Kling 3 citado (${[...new Set(hwMentions)]}) === engineCost cinematic_hollywood (${HOLLYWOOD_60})`)
+    const hwMentions = strings.flatMap((s) => [...s.matchAll(/(?:60 s = (\d+) credits|(\d+) credits at 60s)/g)].map((m) => Number(m[1] ?? m[2])))
+    ok(hwMentions.length >= 1 && hwMentions.every((n) => n === HOLLYWOOD_60), `(J8) custo de referência do hollywood citado (${[...new Set(hwMentions)]}) === engineCost cinematic_hollywood (${HOLLYWOOD_60})`)
     const dayMentions = strings.flatMap((s) => [...s.matchAll(/(\d+) days/g)].map((m) => Number(m[1])))
     ok(dayMentions.length >= 2 && dayMentions.every((n) => n === TTL_DAYS), `(J8) todo "N days" do schema (${[...new Set(dayMentions)]}) === HANDOFF_TTL_DAYS (${TTL_DAYS})`)
 
+    const maxSeconds = num(read('lib/create/publicFilmControls1112.ts'), 'MAX_NEW_FILM_SECONDS')
+    const truthful = text => !/\b90[ -]?(?:s\b|seconds?\b)|2\s*(?:to|a|[-–])\s*4\s*min/i.test(text)
+    ok([req.script.description,req.durationSec.description,req.engineHint.description,op.responses[200].description,op.responses[400].description,L.ASSISTANT_PASTE_PROMPT].every(truthful) &&
+      !truthful('Try a 90-second film') && !truthful('Choose 90s'), '(J8) sem anúncio de 90 s no contrato ou no prompt')
+    ok(req.durationSec.enum.every(d => d <= maxSeconds), '(J8) a duração prometida a novos pedidos respeita o teto do editor de ' + maxSeconds + 's')
+    // The public /chatgpt paste form is independent of the old GPT Store guide.
+    // Prove the page offers these actual values, then submit the documented
+    // word budget to the same validation and duration logic as /paste.
+    if (L) {
+      const pastePage = read('app/chatgpt/page.tsx')
+      const pastePanel = read('app/chatgpt/ChatgptPastePanel.tsx')
+      const pasteRoute = read('app/api/gpt/handoff/paste/route.ts')
+      const form = (s, panel) => s.includes('durations={DURATIONS}') && s.includes('prompt={ASSISTANT_PASTE_PROMPT}') &&
+        panel.includes('durations.map((d) => (') && panel.includes('<option key={d} value={d}>') &&
+        panel.includes('durationSec: duration,') && panel.includes("PASTE_ENDPOINT = '/api/gpt/handoff/paste'")
+      ok(form(pastePage, pastePanel) && !form(pastePage, pastePanel.replace('durationSec: duration,', 'durationSec: 15,')), '(J8-chatgpt) a escolha da tela vai ao POST')
+      ok(pasteRoute.includes('validateHandoffInput(body)') && pasteRoute.includes('handoffOutcome(input.script, input.durationSec, input.engineHint)') &&
+        pasteRoute.includes('duration_sec: input.durationSec,') && pasteRoute.includes('GO_PATH_PREFIX'), '(J8-chatgpt) o POST usa a duração validada, grava e devolve o link')
+      for (const durationSec of L.DURATIONS) {
+        const { min, max } = L.pasteWordBudget(durationSec)
+        const script = 'sunshine '.repeat(min).trim()
+        const request = L.validateHandoffInput({ script, durationSec })
+        const outcome = request.ok && L.handoffOutcome(request.value.script, request.value.durationSec, request.value.engineHint)
+        ok(L.ASSISTANT_PASTE_PROMPT.includes('- ' + durationSec + 's: ' + min + '-' + max + ' words') &&
+          outcome?.kind === 'at_target' && outcome.effectiveSeconds === durationSec,
+        '(J8-chatgpt) ' + durationSec + 's oferecidos, ' + min + ' palavras, veredito ' + (outcome?.kind ?? 'recusado'))
+        ok(durationSec <= maxSeconds, '(J8-chatgpt) ' + durationSec + 's oferecidos na tela precisam caber no editor de ' + maxSeconds + 's')
+      }
+    }
     // (J9) forma que o importador de Actions exige.
     ok(schema.openapi === '3.1.0', `(J9) openapi ${schema.openapi}`)
     ok(Array.isArray(schema.servers) && schema.servers.length === 1 && schema.servers[0].url === 'https://www.usekineo.com', '(J9) servers[0].url === https://www.usekineo.com')
     const opIds = Object.values(schema.paths ?? {}).flatMap((p) => Object.values(p)).map((o) => o && o.operationId).filter(Boolean)
-    // GPT-V31-FATOS: 1.3.0 intentionally added GET /api/facts; retain only these two public operations.
-    ok(opIds.length === 2 && sameSet(opIds, ['createKineoHandoff', 'getKineoFacts']) && schema.paths['/api/facts']?.get?.operationId === 'getKineoFacts', `(J9) exatamente 2 operações autorizadas (${opIds.join(', ')})`)
+    // Inclui a disponibilidade atual do Kling 4 além da entrega e dos fatos.
+    ok(opIds.length === 3 && sameSet(opIds, ['createKineoHandoff', 'getKineoFacts', 'getKling4Availability']) && schema.paths['/api/kling4-paid/availability']?.get?.operationId === 'getKling4Availability' && schema.paths['/api/facts']?.get?.operationId === 'getKineoFacts', `(J9) exatamente 3 operações autorizadas (${opIds.join(', ')})`)
     ok(!schema.components?.securitySchemes && !schema.security && !op?.security, '(J9) sem autenticação (a ação é pública)')
     const refs = strings.filter((s, i) => s.startsWith('#/') || /^https?:\/\/.*\.json/.test(s))
     ok(refs.every((r) => r.startsWith('#/components/schemas/')), '(J9) todo $ref é interno (#/components/schemas/...)')
@@ -565,19 +630,14 @@ console.log('\n(J) public/gpt/openapi.json amarrado ao servidor')
   }
 }
 
-// ═══ (K) O DOCUMENTO DO GPT — docs/GPT-KINEO-VIDEO-MAKER.md ═══════════════
-// É a PRIMEIRA fonte de instruções do modelo: a seção C é o texto que o
-// fundador cola no campo Instructions do editor. Em 06/09 ela repetia as duas
-// mentiras do schema (teto 6.000; "first film is free" sem a ressalva do 90s).
-// O (J) amarra o schema ao servidor; este bloco amarra o DOCUMENTO ao servidor
-// e ao schema. Nada digitado: teto, durações, motores, TTL, trial, custos e
-// preços vêm dos arquivos reais por regex. A unidade de cobrança é o
-// PARÁGRAFO (linhas contíguas; bullet/numeração/título abre outro), porque a
-// condição do grátis pode estar na frase seguinte à promessa.
-console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schema')
+// K. O manual de 2026 é histórico. Preservar suas cifras sem usá-las para vender.
+console.log('\n(K) Arquivo da loja e contrato atual do GPT')
 {
   const DOC = 'docs/GPT-KINEO-VIDEO-MAKER.md'
   const md = read(DOC)
+  ok(md.includes('Antes de publicar o GPT, reescrever') && md.includes('o GPT NÃO foi para a loja'), '(K0) o guia continua marcado como não publicado e exige revisão')
+  const archivedDur = [15,35,60,90], archivedPaid = archivedDur.slice(1)
+  const activeSchema = JSON.parse(read('public/gpt/openapi.json')).components.schemas
   // Uma cópia com quebras de linha viradas em espaço: o .md quebra frases a
   // ~80 colunas ("teto de **5.000\n  caracteres**"), e regex por linha perde.
   const flat = md.replace(/\s*\n\s*/g, ' ')
@@ -601,8 +661,7 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
   const DEF_ASP = ASPECT_DEFAULT
   const DEF_LANG = str(lib, 'DEFAULT_LANGUAGE')
   const GO_PREFIX = str(lib, 'GO_PATH_PREFIX')
-  const labelsSrc = (lib.match(/export const ENGINE_LABELS[^{]*\{([^}]*)\}/) || [])[1] || ''
-  const LABELS = Object.fromEntries([...labelsSrc.matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]))
+  const LABELS = L?.ENGINE_LABELS ?? {}
   const engineCost = read('lib/credits/engineCost.ts')
   const costOf = (quality) => {
     const m = engineCost.match(new RegExp(`case '${quality}':[\\s\\S]*?return (\\d+)`))
@@ -610,7 +669,7 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
   }
   const REF_SEC = num(engineCost, 'DURATION_REFERENCE_SECONDS')
   const SEEDANCE_60 = costOf('cinematic_ai')
-  const seedanceCost = (d) => Math.max(1, Math.ceil(SEEDANCE_60 * (d / REF_SEC)))
+  const seedanceCost = standardCost
   const TRIAL_CAP = num(read('lib/reverseTrial.ts'), 'TRIAL_CREDIT_CAP')
   const freeDur = DUR.filter((d) => seedanceCost(d) <= TRIAL_CAP)
   const paidDur = DUR.filter((d) => seedanceCost(d) > TRIAL_CAP)
@@ -692,8 +751,7 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
   const cobrados = claimParas.filter(({ p, idx }) => !isStoreBlurb(p, idx))
   const blurbsComPromessa = STORE_BLURBS.filter((b) => CLAIM.test(b))
   ok(claimParas.length >= 4 && blurbsComPromessa.length >= 1 && excepted.length === blurbsComPromessa.length, `(K2) ${claimParas.length} parágrafos prometem filme grátis; ${excepted.length} são os blurbs da seção B que prometem (${blurbsComPromessa.length}); ${cobrados.length} cobrados`)
-  const semPaid = cobrados.filter(({ p }) => !paidDur.every((d) => mentions(p, d)))
-  ok(semPaid.length === 0, semPaid.length ? `(K2) PROMESSA de grátis sem citar a duração que NÃO cabe (${paidDur}): "${semPaid[0].p.slice(0, 120)}…"` : `(K2) todo parágrafo cobrado cita a exceção (${paidDur.join('/')})`)
+  ok(cobrados.every(({p}) => archivedPaid.every(d => mentions(p,d))), '(K2) ressalvas do arquivo preservadas')
   const semFree = cobrados.filter(({ p }) => !freeDur.every((d) => mentions(p, d)))
   ok(semFree.length === 0, semFree.length ? `(K2) PROMESSA de grátis sem citar a condição (${freeDur.join(' e ')}): "${semFree[0].p.slice(0, 120)}…"` : `(K2) todo parágrafo cobrado cita a condição (${freeDur.join(' e ')})`)
   ok(cobrados.some(({ idx }) => idx >= md.indexOf('## C. ') && idx < md.indexOf('## D. ')) && cobrados.some(({ idx }) => idx >= md.indexOf('## G. ')), '(K2) há promessa cobrada (e aprovada) na seção C e na seção G')
@@ -702,9 +760,9 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
   // modelo lê como instrução), na seção G (o registro para o fundador) e na
   // description do 200 do openapi.json (o que o modelo lê a cada chamada).
   const cLine = instructions.split('\n').find((l) => /first film is free/i.test(l) && /say this only for/i.test(l)) || ''
-  ok(Boolean(cLine) && freeDur.every((d) => mentions(cLine, d)) && paidDur.every((d) => mentions(cLine, d)), `(K3) seção C: a linha "first film is free… say this only for ${freeDur.join('s and ')}s" existe e cita ${paidDur.join('/')} como exceção`)
+  ok(Boolean(cLine) && archivedDur.every(d => mentions(cLine, d)), '(K3) seção C preserva as durações da época')
   const gPara = (paragraphs(secG).find(({ p }) => /first film is free/i.test(p)) || {}).p || ''
-  ok(Boolean(gPara) && freeDur.every((d) => mentions(gPara, d)) && paidDur.every((d) => mentions(gPara, d)) && /openapi\.json/.test(gPara) && /seção C/.test(gPara), '(K3) seção G: o parágrafo do grátis cita 35/60/90 e aponta para a seção C e para o openapi.json')
+  ok(Boolean(gPara) && archivedDur.every(d => mentions(gPara,d)) && /openapi\.json/.test(gPara) && /seção C/.test(gPara), '(K3) seção G preserva a ressalva e as referências históricas')
   let schema200 = ''
   try { schema200 = JSON.parse(read('public/gpt/openapi.json')).paths['/api/gpt/handoff'].post.responses['200'].description } catch {}
   // KINEO-GPT-VERDADE-TRIAL-2026-09-23 — com o trial de 10 nenhum Seedance cabe:
@@ -714,7 +772,7 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
   if (freeDur.length === 0) {
     ok(!/first film is free/i.test(schema200) && /paid plan/i.test(schema200) && new RegExp(`${TRIAL_CAP}-credit trial`).test(schema200), `(K3) openapi.json: o 200 não promete "first film is free", diz plano pago e cita o trial de ${TRIAL_CAP}`)
   } else {
-    ok(/first film is free/i.test(schema200) && freeDur.every((d) => mentions(schema200, d)) && paidDur.every((d) => mentions(schema200, d)), '(K3) openapi.json: a description do 200 conta a mesma história (grátis só em 35/60; 90 é exceção)')
+    ok(/eligible regions.*first film is free/i.test(schema200) && !/every new account gets/i.test(schema200) && /without trial access even 15 seconds requires payment/.test(schema200) && freeDur.every(d => mentions(schema200,d)) && paidDur.every(d => mentions(schema200,d)), '(K3) GPT atual qualifica a oferta e identifica todas as durações pagas')
   }
   const trialPhrase = (s) => (s.match(/(\d+)-credit trial, no card/) || [])[1]
   ok(trialPhrase(cLine) && trialPhrase(schema200) && trialPhrase(cLine) === trialPhrase(schema200), `(K3) C e o 200 usam a mesma frase "N-credit trial, no card" (N=${trialPhrase(cLine)})`)
@@ -726,7 +784,18 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
   const engineBlock = (instructions.match(/Engine choice[\s\S]*?Never send any other value\./) || [])[0] || ''
   const engPairs = [...engineBlock.matchAll(/"([a-z0-9]+)" \(([^)]+)\)/g)].map((m) => [m[1], m[2]])
   ok(engineBlock.length > 100 && sameSet(engPairs.map((p) => p[0]), ENG), `(K4) "Engine choice" da seção C envia [${engPairs.map((p) => p[0])}] === HANDOFF_ENGINES [${ENG}]`)
-  ok(engPairs.length === ENG.length && engPairs.every(([id, label]) => LABELS[id] === label), `(K4) cada id vem com o nome público de ENGINE_LABELS (${engPairs.map(([i, l]) => `${i}=${l}`).join(', ')})`)
+  const historicalLabels = { ...LABELS, seedance: 'Seedance 1.5', hollywood: 'Kling 3' }
+  ok(engPairs.length === ENG.length && engPairs.every(([id,label]) => historicalLabels[id] === label), '(K4) nomes do arquivo preservados')
+  const hint = activeSchema.HandoffRequest.properties.engineHint
+  // A chave hollywood só representa Kling 4.0 no estado pago. Exercitar ambos em memória.
+  const paid = createOfflineLoader({env:{KLING4_PAID_LIVE:'true'}})('lib/gptHandoff.ts')
+  const legacy = offline('lib/gptHandoff.ts')
+  ok(legacy.ENGINE_LABELS.hollywood === 'Kling 3' && paid.ENGINE_LABELS.hollywood === 'Kling 4.0' &&
+    paid.validateHandoffInput({script:'film',durationSec:30,engineHint:'hollywood'}).ok &&
+    !legacy.validateHandoffInput({script:'film',durationSec:30,engineHint:'hollywood'}).ok, '(K4) hollywood pago e legado mantêm os limites respectivos')
+  ok(sameSet(hint.enum, ENG) && hint.default === DEF_ENG && ['seedance','fast','hollywood','h3'].every(id => hint.description.includes(paid.ENGINE_LABELS[id])) &&
+    hint.description.includes('paid `hollywood` when available') && hint.description.includes('`kling` and `veo` left the catalogue') &&
+    hint.description.includes('`omni` is retired'), '(K4) chaves, padrão e nomes atuais no contrato')
   ok(/Never send any other value\./.test(engineBlock) && /\(the default\)|the default for everything/.test(engineBlock.split('\n').find((l) => l.includes(`"${DEF_ENG}"`)) || ''), `(K4) "${DEF_ENG}" é o padrão da lista e a lista é fechada`)
   const stdIds = [...((instructions.match(/Standard engines[^\n]*/) || [''])[0].matchAll(/"([a-z0-9]+)"/g))].map((m) => m[1])
   const premIds = [...((instructions.match(/Premium engines[^\n]*/) || [''])[0].matchAll(/"([a-z0-9]+)"/g))].map((m) => m[1])
@@ -737,32 +806,30 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
     // não pode dar fit=short (ficar abaixo é defeito) e o teto não pode dar
     // fit=long. Uma faixa que o servidor chamaria de "curta" é mentira.
     const mk = (n) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ')
-    const rows = (header) => {
-      const block = (instructions.match(new RegExp(`${header}[^\\n]*\\n([\\s\\S]*?)\\n\\n`)) || [])[1] || ''
-      return [...block.matchAll(/^- (\d+)s: (\d+)-(\d+) words/gm)].map((m) => ({ d: Number(m[1]), lo: Number(m[2]), hi: Number(m[3]) }))
-    }
-    // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: DURATIONS ganhou o 15, que só existe no Seedance
-    // (L.SEEDANCE_ONLY_DURATION; o handoff recusa 15 fora do seedance). A linha premium cobre DURATIONS sem o 15; a
-    // standard cobre todas, e o 15 dela é executado contra o estimador como as outras.
-    for (const [header, ids] of [['Standard engines', stdIds], ['Premium engines', premIds]]) {
-      const r = rows(header)
-      const durs = header === 'Premium engines' ? DUR.filter((d) => d !== L.SEEDANCE_ONLY_DURATION) : DUR
-      ok(sameSet(r.map((x) => x.d), durs), `(K4) ${header}: linhas de orçamento para [${r.map((x) => x.d)}] === DURATIONS${header === 'Premium engines' ? ' sem o 15 (só Seedance)' : ''}`)
-      const bad = r.flatMap((x) => ids.flatMap((e) => {
+    const [standard, premium] = activeSchema.HandoffRequest.properties.script.description.split('Premium timing')
+    for (const [header, text, ids, durs] of [['Standard', standard, stdIds, DUR], ['Premium', premium, premIds, [30,35,60]]]) {
+      const r = [...text.matchAll(/(\d+)-(\d+)(?: words)? for (\d+)s/g)].map(([,lo,hi,d])=>({lo:+lo,hi:+hi,d:+d}))
+      ok(sameSet(r.map(x => x.d), durs), '(K4) orçamentos atuais por duração de ' + header)
+      const bad = r.flatMap(x => ids.flatMap(e => {
         const lo = L.estimateHandoff(mk(x.lo), x.d, e).fit
         const hi = L.estimateHandoff(mk(x.hi), x.d, e).fit
-        return lo === 'short' || hi === 'long' ? [`${e}@${x.d}s ${x.lo}-${x.hi} → ${lo}/${hi}`] : []
+        // A entrada curta usa o orçamento próprio do escritor. O veredito real é o do Studio.
+        const valid = x.d === L.SEEDANCE_ONLY_DURATION
+          ? x.lo === L.pasteWordBudget(x.d).min && x.hi === L.pasteWordBudget(x.d).max &&
+            [x.lo,x.hi].every(n => L.validateHandoffInput({ script: mk(n), durationSec: x.d }).ok && L.handoffOutcome(mk(n),x.d,'seedance').kind === 'at_target')
+          : lo !== 'short' && hi !== 'long'
+        return valid && x.lo <= x.hi ? [] : [e + '@' + x.d + ' ' + lo + '/' + hi]
       }))
       ok(r.length === durs.length && bad.length === 0, bad.length ? `(K4) faixa de palavras que o servidor reprovaria: ${bad.join('; ')}` : `(K4) ${header}: piso nunca dá "short", teto nunca dá "long" (estimateHandoff real)`)
     }
   }
   const step1 = (instructions.match(/Duration: [^\n]*/) || [''])[0]
   const step1Durs = [...step1.matchAll(/(\d+)s \(/g)].map((m) => Number(m[1]))
-  ok(sameSet(step1Durs, DUR) && new RegExp(`Default ${DEF_DUR}\\.`).test(step1), `(K4) Step 1 oferece [${step1Durs}] === DURATIONS, padrão ${DEF_DUR}`)
+  ok(sameSet(step1Durs, archivedDur) && step1.includes('Default ' + DEF_DUR + '.'), '(K4) durações arquivadas e padrão preservados')
   const step5Durs = ((instructions.match(/durationSec: ([\d, or]+),/) || [''])[1].match(/\d+/g) || []).map(Number)
-  ok(sameSet(step5Durs, DUR), `(K4) Step 5 "durationSec: ${step5Durs.join(', ')}" === DURATIONS`)
+  ok(sameSet(step5Durs, archivedDur) && sameSet(activeSchema.HandoffRequest.properties.durationSec.enum, DUR), '(K4) arquivo preservado e pedido atual conforme o Studio')
   const longDesc = (secB.match(/write a ([\d, or]+)-second short/) || [''])[1].match(/\d+/g) || []
-  ok(sameSet(longDesc.map(Number), DUR), `(K4) descrição longa da loja oferece [${longDesc}] === DURATIONS`)
+  ok(sameSet(longDesc.map(Number), archivedDur) && sameSet(activeSchema.HandoffResponse.properties.durationSec.enum, DUR), '(K4) arquivo preservado e resposta atual conforme o Studio')
   const starterDurs = [...(section('D').matchAll(/\b(\d+)s\b/g))].map((m) => Number(m[1]))
   ok(starterDurs.length >= 1 && starterDurs.every((d) => DUR.includes(d)), `(K4) conversation starters pedem só durações válidas (${uniq(starterDurs)})`)
   ok(new RegExp(`aspect: "${DEF_ASP}" unless`).test(instructions) && new RegExp(`\\("${DEF_LANG}" by default\\)`).test(instructions), `(K4) padrões de aspect (${DEF_ASP}) e language (${DEF_LANG}) são os da lib`)
@@ -793,14 +860,22 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
   ok(tiers.length === 4 && tiers.every((t) => Number.isFinite(minor[t]) && nameOf[t]), `(K6) lib lida: ${tiers.map((t) => `${t}=${nameOf[t]} ${minor[t]}¢`).join(' · ')}`)
   const priceHits = [...flat.matchAll(/\b(Starter|Creator|Studio|Autopilot)\s+\$(\d+(?:\.\d+)?)/g)].map((m) => ({ name: m[1], usd: Number(m[2]) }))
   const expectedUsd = Object.fromEntries(tiers.map((t) => [nameOf[t], minor[t] / 100]))
-  const wrong = priceHits.filter((h) => h.usd !== expectedUsd[h.name])
-  ok(priceHits.length >= 8 && wrong.length === 0, wrong.length ? `(K6) PREÇO DIVERGENTE no .md: ${wrong.map((h) => `${h.name} $${h.usd} (lib: $${expectedUsd[h.name]})`).join(', ')}` : `(K6) ${priceHits.length} preços citados no .md batem com a lib (${Object.entries(expectedUsd).map(([n, v]) => `${n} $${v}`).join(' · ')})`)
+  const archivedPrices = [12.90,29.90,54.90,299,9.90,19.90,54.90,299]
+  ok(priceHits.length === archivedPrices.length && priceHits.every(({name,usd},i) => name === nameOf[tiers[i%4]] && usd === archivedPrices[i]), '(K6) todos os preços históricos permanecem intactos')
+  const facts = offline('lib/kineoFacts.ts')
+  const priceSource = offline('lib/checkoutPricing.ts')
+  const money = cents => priceSource.formatCheckoutMoney('usd', cents)
+  const currentPrices = plans => ['starter','basic','pro','business'].every(id => {
+    const plan = plans.find(p => p.id === id)
+    const cents = id === 'business' ? priceSource.BUSINESS_PRICES.usd : minor[id]
+    return plan && (id === 'business' || plan.name === nameOf[id]) && plan.monthlyUsdCents === cents && plan.monthlyUsd === money(cents)
+  })
+  ok(currentPrices(facts.PLAN_FACTS) && !currentPrices(facts.PLAN_FACTS.map(p => ({...p, monthlyUsdCents:p.monthlyUsdCents+1}))), '(K6) os quatro preços do GPT conferem em centavos e texto com o checkout')
   ok(Object.keys(expectedUsd).every((n) => priceHits.some((h) => h.name === n)), '(K6) os 4 planos aparecem no .md')
   const pricingLine = instructions.split('\n').find((l) => /^- Starter \$/.test(l)) || ''
-  // KINEO-GPT-INSTRUCOES-V3-2026-09-24 — reancorado com motivo: a lib dá 9.9 (990/100) e a copy de loja escreve
-  // "$9.90"; a trava exigia o literal "$9.9/month", que nenhuma página da casa usa. Aceita as duas grafias do MESMO
-  // valor; qualquer outro número segue reprovando (o valor continua vindo de TIER_PRICES).
-  ok(Object.entries(expectedUsd).every(([n, v]) => pricingLine.includes(`${n} $${v}/month`) || pricingLine.includes(`${n} $${v.toFixed(2)}/month`)), `(K6) a linha de preços do Step "Pricing and plans" traz os 4 com "/month": "${pricingLine.slice(0, 90)}"`)
+  ok(['Starter $9.90','Creator $19.90','Studio $54.90','Autopilot $299'].every(n => pricingLine.includes(n + '/month')), '(K6) linha de preços original do guia mantida')
+  ok(read('lib/kineoFacts.ts').includes('monthlyUsdCents: AUTOPILOT_PRICES.usd,') && read('lib/kineoFacts.ts').includes("monthlyUsd: formatCheckoutMoney('usd', AUTOPILOT_PRICES.usd)") && minor.autopilot === 29900, '(K6) Autopilot continua ligado ao checkout mesmo fora da vitrine')
+  ok(JSON.stringify(expectedUsd) === JSON.stringify({Starter:9,Creator:19,Studio:39,Autopilot:299}), '(K6) alteração de tabela exige revisão explícita')
 
   // (K7) TRIAL. Todo "25" citado como crédito de trial === TRIAL_CREDIT_CAP.
   const trialHits = [...flat.matchAll(/(\d+)-credit trial|(\d+) trial credits|trial de (\d+) cr[ée]ditos|Free trial: (\d+) credits|trial of (\d+) credits/gi)].map((m) => Number(m.slice(1).find(Boolean)))
@@ -817,13 +892,17 @@ console.log('\n(K) docs/GPT-KINEO-VIDEO-MAKER.md amarrado ao servidor e ao schem
   const QUALITY_OF = { Seedance: 'cinematic_ai', 'MiniMax H3': 'cinematic_h3', 'Kling 2.5': 'cinematic_kling', Veo: 'cinematic_veo', 'Kling 3': 'cinematic_hollywood', Omni: 'cinematic_omni' }
   const costPara = (flat.match(/Custos de referência a 60s[^—]*?\. O trial/) || [''])[0]
   const costHits = [...costPara.matchAll(/(Seedance|MiniMax H3|Kling 2\.5|Veo|Kling 3|Omni) (\d+)/g)].map((m) => ({ label: m[1], cr: Number(m[2]) }))
-  const costWrong = costHits.filter((h) => costOf(QUALITY_OF[h.label]) !== h.cr)
-  ok(costHits.length === Object.keys(QUALITY_OF).length && costWrong.length === 0, costWrong.length ? `(K8) CUSTO DIVERGENTE: ${costWrong.map((h) => `${h.label} ${h.cr} (lib ${costOf(QUALITY_OF[h.label])})`).join(', ')}` : `(K8) os ${costHits.length} custos a 60s do .md batem com engineCost.ts`)
-  const perDur = [...flat.matchAll(/(\d+)cr a (\d+)s/g)].map((m) => ({ cr: Number(m[1]), d: Number(m[2]) }))
-  const perDurWrong = perDur.filter((h) => seedanceCost(h.d) !== h.cr)
-  ok(perDur.length >= 2 && perDurWrong.length === 0, perDurWrong.length ? `(K8) custo do Seedance por duração errado: ${perDurWrong.map((h) => `${h.d}s=${h.cr} (real ${seedanceCost(h.d)})`).join(', ')}` : `(K8) "${perDur.map((h) => `${h.cr}cr a ${h.d}s`).join(', ')}" === creditCostForDuration real`)
-  const ninetyHits = [...flat.matchAll(/(\d+)s custa (\d+)cr/g)].map((m) => ({ d: Number(m[1]), cr: Number(m[2]) }))
-  ok(ninetyHits.length >= 1 && ninetyHits.every((h) => seedanceCost(h.d) === h.cr && h.cr > TRIAL_CAP), `(K8) "${ninetyHits.map((h) => `${h.d}s custa ${h.cr}cr`).join(', ')}" bate com o custo real e estoura o trial (${TRIAL_CAP})`)
+  const archived = [25,45,60,100,150,150], current = [35,45,75,100,150,150]
+  ok(costHits.length === current.length && costHits.every(({label,cr},i) => cr === archived[i] && label === Object.keys(QUALITY_OF)[i] &&
+    costOf(QUALITY_OF[label]) === current[i] && biller.creditCostForDuration(QUALITY_OF[label],true,60) === current[i]), '(K8) seis motores, guia preservado e tarifa real de referência conferida')
+  ok(JSON.stringify(flat.match(/\d+cr a \d+s/g)) === JSON.stringify(['15cr a 35s','25cr a 60s','38cr a 90s']) && JSON.stringify(flat.match(/\d+s custa \d+cr/g)) === '["90s custa 38cr"]', '(K8) custos históricos por duração preservados')
+  for (const d of [...DUR,90]) {
+    const expected = d === 15 ? 10 : Math.ceil(SEEDANCE_60*d/REF_SEC)
+    ok(seedanceCost(d) === expected && biller.creditCostForDuration('cinematic_ai',true,d,'segundo') === d &&
+      (seedanceCost(d) <= TRIAL_CAP) === (d === 15), '(K8) cobrança por filme e por segundo em ' + d + ' s, inclusive histórico')
+  }
+  const rule = offline('lib/credits/vitrine2701.ts').REGRA_DA_VITRINE
+  ok(['cinematic_ai','cinematic_hollywood'].every((q,i) => facts.ENGINE_FACTS[i]?.credits === biller.creditCostForDuration(q,true,60,rule)), '(K8) ambos os custos públicos de referência batem com a cobrança')
   const premCr = [...flat.matchAll(/`hollywood`\/`omni` \((\d+)cr\)/g)].map((m) => Number(m[1]))
   ok(premCr.length >= 1 && premCr.every((n) => n === costOf('cinematic_hollywood') && n === costOf('cinematic_omni')), `(K8) "hollywood/omni (${uniq(premCr)}cr)" === engineCost de hollywood e omni`)
 
@@ -890,7 +969,7 @@ console.log('\n(L) enquadramento: lib/aspect.ts é a fonte; nenhum formato digit
   const sectionOf = (letter) => (md.match(new RegExp(`^## ${letter}\\. [^\\n]*\\n([\\s\\S]*?)(?=^## [A-Z]\\. |(?![\\s\\S]))`, 'm')) || [])[1] || ''
   const instr = (sectionOf('C').match(/```\n([\s\S]*?)\n```/) || [])[1] || ''
   ok(ASPECT_LIST.every((a) => instr.includes(a)), `(L4) as instruções (seção C) citam cada um dos ${ASPECT_LIST.length} formatos`)
-  const frameBlock = (instr.match(/Frame \(aspect ratio\)[\s\S]*?never changes the price\./) || [''])[0]
+  const frameBlock = (instr.match(/Frame \(aspect ratio\)[\s\S]*?(?=\n\n(?:Cost:|## Step 2))/) || [''])[0]
   ok(frameBlock.length > 200 && ASPECT_LIST.every((a) => new RegExp(`→ ${a}`).test(frameBlock)), '(L4) Step 1: cada formato tem a plataforma que o pede ("plataforma → formato")')
   ok(/add ONE short question/.test(frameBlock) && /Where will you post it/.test(frameBlock), '(L4) Step 1: o GPT PERGUNTA onde a pessoa vai postar quando não está claro')
   ok(!/Never ask about it/.test(instr), '(L4) a instrução antiga "Never ask about it" (que travava todo mundo em 9:16) morreu')

@@ -38,8 +38,7 @@ import type { VendaDoFilme } from '@/lib/credits/filmeNaCompra2612' // KINEO-CRE
 // planos e a MESMA do portao (lib/ads/access.ts), o interruptor e o custo vem
 // de lib/ads/offer.ts e os segundos do menor modelo de lib/ads/models.ts.
 import { ADS_SUBSCRIBER_PLANS } from '@/lib/ads/accessPublic'
-import { ADS_MODELS } from '@/lib/ads/models'
-import { KINEO1_35S_CREDITS, adsPassLive } from '@/lib/ads/offer'
+import { adsPassLive } from '@/lib/ads/offer'
 
 export type VideoReadyFooterKind =
   | 'subscriber_next' // ja paga: episodio 2 + saldo, sem preco
@@ -172,24 +171,15 @@ function filmsPlanHtml(appUrl: string, cost: number, durationSeconds: number | n
 // (adsAccessReason → 'subscriber'). `has_paid` NAO decide: comprador de pack
 // tem has_paid=true, plan='free' e o portao recusa — "included" para ele seria
 // mentira medivel; (3) interruptor adsPassLive() ligado.
-// COPY SO COM FATO QUE O CODIGO CUMPRE: link ou frase = /api/ads/from-link +
-// /api/ads/script; narracao, legendas, musica e logo no ultimo cartao =
-// /api/ads/render (captions true por padrao, card_footage_id); custo =
-// creditCostForDuration('fast', true, seconds) do MESMO video_credits, e para o
-// menor modelo isso e KINEO1_35S_CREDITS. Nenhum numero digitado.
-const ADS_SHORTEST_SECONDS = Math.min(...ADS_MODELS.map((m) => m.seconds))
 const ADS_LINE_UTM = 'utm_source=video_ready&utm_medium=footer&utm_campaign=sprint0927'
 
 function studioAdsLineHtml(appUrl: string, plan: string | null | undefined): string | null {
   if (!adsPassLive()) return null
   const p = typeof plan === 'string' ? plan.trim().toLowerCase() : ''
   if (!ADS_SUBSCRIBER_PLANS.includes(p)) return null
-  // REVISÃO 29/09 (KINEO-ADS-V2-VIRADA-2026-09-29): a linha vende o anúncio CLÁSSICO (narrado, com legenda, 3 créditos por 35 s);
-  // desde a virada /ads/new sem ?classic=1 cai no v2 (34/41/51 por 15 s, sem legenda). classic=1 cumpre a promessa.
-  const url = `${appUrl.replace(/\/+$/, '')}/ads/new?${ADS_LINE_UTM}&classic=1`
+  const url = `${appUrl.replace(/\/+$/, '')}/ads/v2?${ADS_LINE_UTM}`
   return (
-    `<p style="color:#94a3b8;font-size:12px;margin:14px 0 0">Studio Ads is included in your plan: paste your website link or write one sentence and the AI writes, narrates and cuts a vertical ad with captions, music and your logo. ` +
-    `A ${ADS_SHORTEST_SECONDS}-second ad costs ${KINEO1_35S_CREDITS} credits from the same balance. ` +
+    `<p style="color:#94a3b8;font-size:12px;margin:14px 0 0">Turn your photos and logo into a vertical video with Studio Ads. Review the credit cost before you generate. ` +
     `<a href="${esc(url)}" style="color:#2997ff;">Make a business ad &rarr;</a></p>`
   )
 }

@@ -7,6 +7,7 @@ import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/
 // dynamically import it below.
 
 import { createHash } from 'node:crypto'
+import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo'
 import { vozComGenero, vozElevenComGenero, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { chaveApertada2712, chaveDaReserva2212, chaveDaVozGemini2212, usaVozGemini2212, vozGemini2212 } from '@/lib/vozGemini2212'
 import { captionFontFor, DEFAULT_CAPTION_FONT, isRtlLanguage, textDirectionOf, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 // KINEO-LEGENDA-RTL-2710
@@ -722,6 +723,9 @@ export async function generateTTS(
     return deAntes
   }
 
+  // Gemini receives the corrective rate directly. Its fallback multiplies
+  // by the persona and section pace, so clamp the final provider request.
+  const minProviderSpeed = opcoes?.reserva ? VOZ_PISO_EFETIVO : 0.7
   // ── Phase 2b: ElevenLabs premium provider (flag-gated, fail-open) ─────────
   // When ELEVENLABS_API_KEY is set AND KINEO_ELEVENLABS_ENABLED is on AND the
   // tier is premium/cinematic, narrate via ElevenLabs. ANY failure (missing key,
@@ -744,7 +748,7 @@ export async function generateTTS(
         stability: persona?.elevenStability,
         similarityBoost: persona?.elevenSimilarity,
         style: persona?.elevenStyle,
-        speed: Math.max(0.7, Math.min(1.2, (persona?.defaultSpeed ?? 1.0) * speed)),
+        speed: Math.max(minProviderSpeed, Math.min(1.2, (persona?.defaultSpeed ?? 1.0) * speed)),
       })
       if (elBuffer && elBuffer.length > 0) {
         console.log(
@@ -801,7 +805,7 @@ export async function generateTTS(
         for (const [si, section] of sections.entries()) {
           // section speed = persona.defaultSpeed × sectionMultiplier × corrective(speed)
           const sectionSpeed = persona.defaultSpeed * section.speedMultiplier * speed
-          const safeSection = Math.max(0.7, Math.min(1.3, sectionSpeed))
+          const safeSection = Math.max(minProviderSpeed, Math.min(1.3, sectionSpeed))
           // PUSH #93 (FIX 6) — TTS SPLICE. Each section is synthesised
           // independently and the MP3s are then byte-concatenated below. Every
           // section's audio therefore starts and ends on the first/last spoken
@@ -851,7 +855,7 @@ export async function generateTTS(
 
   // ── Single-pass TTS (no vertical, or no sections detected) ────────────────
   const input = falado.length > 3800 ? falado.slice(0, 3800) : falado // KINEO-NUMEROS-FALADOS-0311
-  const safeSpeed = Math.max(0.7, Math.min(1.3, Number.isFinite(baseSpeed) ? baseSpeed : 1.0))
+  const safeSpeed = Math.max(minProviderSpeed, Math.min(1.3, Number.isFinite(baseSpeed) ? baseSpeed : 1.0))
   const { openai } = await import('@/lib/openai')
   // KINEO-OPENAI-HANG-2026-08-05 — TTS overrides the 20s client default.
   const speech = await openai.audio.speech.create(
