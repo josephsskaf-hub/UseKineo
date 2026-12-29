@@ -36,8 +36,14 @@ const CASOS = [
   // uma imagem por frase: a ordem da pessoa, mesmo quando a palavra aparece na frase de outra
   [['o forno', 'a massa sendo batida', 'o bolo pronto'], ['Aqueça o forno antes de preparar a massa.', 'Misture bem os ingredientes do bolo em uma tigela.', 'Depois de assar, sirva uma fatia com café.'], [[0], [1], [2]]],
   [['the oven', 'dough in a bowl', 'the finished cake'], ['Heat the oven before you make the dough.', 'Mix the cake batter well.', 'Then serve a slice with coffee.'], [[0], [1], [2]]],
+  // duas imagens por frase: duas em cada uma, mesmo quando a palavra aparece na frase de outra
+  [['o forno', 'o termômetro', 'a massa sendo batida', 'a mistura na tigela', 'o bolo pronto', 'uma fatia com café'], ['Aqueça o forno antes de preparar a massa.', 'Misture bem os ingredientes do bolo em uma tigela.', 'Depois de assar, sirva uma fatia com café.'], [[0, 1], [2, 3], [4, 5]]],
+  // uma a mais: fica com a frase dela
+  [['a red boat', 'the old pier', 'a gull', 'an empty beach'], ['The red boat left the old pier.', 'A gull followed it.', 'Nobody came back.'], [[0, 1], [2], [3]]],
   // a lista conta a história inteira: toda parte recebe a sua
   [['a red boat', 'the old pier', 'a gull'], ['The red boat left the old pier.', 'A gull followed it.', 'Nobody came back.'], [[0], [1], [2]]],
+  // nenhuma palavra em comum: a imagem única fica no meio do filme
+  [['a quiet harbor'], ['He was seven.', 'She was eight.', 'They were late.'], [[], [0], []]],
   // nenhuma palavra em comum: reparte por igual, na ordem
   [['red kite', 'green hill', 'blue door', 'white dog'], ['He was seven.', 'She was eight.'], [[0, 1], [2, 3]]],
   [['um menino com uma pipa', 'a avó na janela', 'a pipa no telhado'], ['O menino correu com a pipa.', 'Da janela, a avó chamou.', 'A pipa ficou no telhado até a chuva.'], [[0], [1], [2]]],
@@ -57,7 +63,7 @@ function suite(f) {
 }
 suite()
 const muda = (de, para) => { assert.equal(lf.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 70)); return [de, { [ARQ]: lf.replace(de, () => para) }] }
-const MUTANTES = [muda('cobre = n >= k', 'cobre = false'), muda('(comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0)', '0'), muda('1 + 0.1 * Math.min(4, comuns - 1)', '1'), muda("p.replace(/(?:ing|ed|es|s)$/u, '')", 'p'), muda(' - 0.01 * Math.abs(j - meio)', ''), muda('cobre ? [j, j - 1]', 'cobre ? [j - 1]'), muda('partes[j].unshift(visuais[i])', 'partes[j].push(visuais[i])')]
+const MUTANTES = [muda('cobre = n >= k', 'cobre = false'), muda('teto = Math.ceil(n / k)', 'teto = n'), muda('(comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0)', '0'), muda('1 + 0.1 * Math.min(4, comuns - 1)', '1'), muda("p.replace(/(?:ing|ed|es|s)$/u, '')", 'p'), muda(' - 0.01 * Math.abs(j - ((i + 0.5) * k / n - 0.5))', ''), muda('.slice(0, teto - 1).map(a => mais(a, i, j))', '.slice(0, 0).map(a => mais(a, i, j))'), muda('passos.slice(Math.max(0, j - 1), j)', 'passos.slice(0, j)')]
 const vivos = []
 for (const [de, f] of MUTANTES) { let caiu = false; try { suite(f) } catch { caiu = true } if (!caiu) vivos.push(de.slice(0, 80)) }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')

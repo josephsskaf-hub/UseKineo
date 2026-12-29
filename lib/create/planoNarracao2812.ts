@@ -86,28 +86,23 @@ function pistas(direcao: string): string[] {
 const COMUNS = new Set('the and for with from into over his her their its are was were been being that this these those than then there here who which whose show shows one two scene scenes reveal dramatic moving old new que com uma uno una por para los las del des les une dans pour avec der die das und ein eine mit von'.split(' '))
 /** "scientists working" e "Scientists linked" têm a mesma raiz. Só para casar, nunca para mostrar. */
 const raizes = (t: string): Set<string> => new Set((t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(p => !COMUNS.has(p)).map(p => p.replace(/(?:ing|ed|es|s)$/u, '')).filter(p => p.length > 2))
-/** Cada imagem pedida vai para uma parte da fala, na ordem da pessoa. Toda parte recebe ao menos uma: a lista conta a história inteira, e com uma imagem por frase a ordem dela é a melhor
- *  pista ("o forno, a massa, o bolo pronto"). O que sobra se decide pelo assunto: a imagem fica com a frase com que divide palavras. Com menos imagens que partes, cada uma tem a sua parte. */
+/** Cada imagem pedida vai para uma parte da fala, na ordem da pessoa. As partes duram quase o mesmo, então a lista se reparte por igual: com seis imagens e três partes, duas em cada
+ *  uma ("o forno, o termômetro, a massa, a tigela, o bolo pronto, a fatia"). O que não divide certo se decide pelo assunto: a imagem a mais fica com a parte com que divide palavras. Com menos
+ *  imagens que partes, cada imagem tem a sua parte, onde a fala mais trata dela. */
 export function casarPistas2812(visuais: readonly string[], falas: readonly string[]): string[][] {
   const partes: string[][] = falas.map(() => []), n = visuais.length, k = falas.length
   if (!n || !k) return partes
-  const R = falas.map(raizes), cobre = n >= k
-  const valor = visuais.map((v, i) => {
-    const rv = raizes(v), meio = (i + 0.5) * k / n - 0.5
-    return R.map((r, j) => { const comuns = [...rv].filter(x => r.has(x)).length; return (comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0) - 0.01 * Math.abs(j - meio) })
-  })
-  // total[i][j]: a melhor soma com a imagem i na parte j. de[i][j]: onde ficou a imagem anterior.
-  const total: number[][] = [valor[0].map((x, j) => (!cobre || j === 0 ? x : -Infinity))], de: number[][] = [[]]
-  for (let i = 1; i < n; i++) {
-    total[i] = []; de[i] = []
-    for (let j = 0; j < k; j++) {
-      const podem = cobre ? [j, j - 1] : Array.from({ length: j }, (_, x) => x)
-      de[i][j] = podem.reduce((a, x) => ((total[i - 1][x] ?? -Infinity) > (total[i - 1][a] ?? -Infinity) ? x : a), -1)
-      total[i][j] = (total[i - 1][de[i][j]] ?? -Infinity) + valor[i][j]
-    }
+  type Passo = { soma: number; onde: number[] } | null
+  const R = falas.map(raizes), cobre = n >= k, teto = Math.ceil(n / k), melhor = (l: Passo[]): Passo => l.reduce<Passo>((a, b) => (b && (!a || b.soma > a.soma) ? b : a), null)
+  const valor = (i: number, j: number) => {
+    const comuns = [...raizes(visuais[i])].filter(x => R[j].has(x)).length
+    return (comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0) - 0.01 * Math.abs(j - ((i + 0.5) * k / n - 0.5))
   }
-  let j = cobre ? k - 1 : total[n - 1].indexOf(Math.max(...total[n - 1]))
-  for (let i = n - 1; i >= 0; i--) { partes[j].unshift(visuais[i]); j = de[i][j] }
+  const mais = (a: Passo, i: number, j: number): Passo => (a ? { soma: a.soma + valor(i, j), onde: [...a.onde, j] } : null)
+  // passos[j][c]: a melhor soma com a imagem da vez na parte j, sendo ela a imagem c + 1 dali
+  let passos: Passo[][] = falas.map((_, j) => [!cobre || j === 0 ? { soma: valor(0, j), onde: [j] } : null])
+  for (let i = 1; i < n; i++) passos = falas.map((_, j) => [mais(melhor((cobre ? passos.slice(Math.max(0, j - 1), j) : passos.slice(0, j)).flat()), i, j), ...passos[j].slice(0, teto - 1).map(a => mais(a, i, j))])
+  melhor(cobre ? passos[k - 1] : passos.flat())?.onde.forEach((j, i) => partes[j].push(visuais[i]))
   return partes
 }
 
