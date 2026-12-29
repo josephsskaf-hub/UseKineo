@@ -4203,6 +4203,39 @@ export function buildHollywoodCreatomateSource({
 }
 // ── end KINEO-HOLLYWOOD-2026-07-09 ───────────────────────────────────────────
 
+// Só após as correções de cauda, fala e legenda. Os dois montadores têm a base preta na faixa 1.
+export function anexarTelaDoFim2812(source: Record<string, unknown>, linhas: string[] | null, lingua: string) {
+  const fim = Number(source.duration)
+  if (!linhas?.length || !Array.isArray(source.elements) || !(fim > 0)) return source
+  const segundos = 2.6
+  const duration = round3(fim + segundos)
+  const elements = source.elements.filter(e => (e.time ?? 0) < fim).map(e => {
+    if ((e.type === 'shape' && e.track === 1) || (e.type === 'text' && e.track === 9)) return { ...e, duration }
+    if (e.type === 'audio' && e.track === 8) return { ...e, duration, loop: true }
+    // O limite antigo do render escondia pequenas sobreposições no último corte.
+    const restante = round3(fim - (e.time ?? 0))
+    return e.duration > restante ? { ...e, duration: restante } : e
+  })
+  const largura = Number(source.width), altura = Number(source.height)
+  const base = Math.min(largura, altura)
+  const cabe = (linha: string) => {
+    const em = Array.from(linha).reduce((n, c) => n + (/[a-z0-9 .,:]/.test(c) ? 0.71 : 1.12), 0)
+    return Math.floor(largura * 0.86 / em)
+  }
+  const titulo = Math.min(Math.round(base * 0.078), cabe(linhas[0]))
+  const passo = Math.min(0.122 * base, titulo * 1.9)
+  linhas.forEach((text, i) => elements.push({
+    type: 'text', track: 14 + i, time: fim, duration: segundos, text,
+    x: '50%', y: (50 + (i - (linhas.length - 1) / 2) * passo * 100 / altura) + '%',
+    width: '90%', x_alignment: '50%', y_alignment: '50%',
+    font_family: captionFontFor(lingua), font_weight: i ? '500' : '700',
+    font_size: i ? Math.min(cabe(text), Math.floor(titulo * 0.69)) : titulo,
+    ...(textDirectionOf(text) ? { text_direction: 'rtl' } : {}),
+    fill_color: '#ffffff', enter_transition: { type: 'fade', duration: 0.35 },
+  }))
+  return { ...source, duration, elements }
+}
+
 export class CreatomateSubmitError extends Error {
   constructor(message: string, public readonly ambiguous: boolean, public readonly status?: number) {
     super(message)

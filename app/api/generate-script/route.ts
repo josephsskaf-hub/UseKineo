@@ -65,6 +65,7 @@ import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-
 import { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212
 import { FILME_15S_SEM_H3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-GEMINI-15S-PUBLICO-0212
 import { contaDaCasaExata as contaDaCasaExata0212 } from '@/lib/internalAccounts' // KINEO-GEMINI-15S-PUBLICO-0212
+import { separarTela2812 } from '@/lib/telaDoFim2812'
 import { reguaDoMultiBloco0912, vaiEmBlocos0912, faixaDoRoteiroEmBlocos0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 import { condensarAoTetoNoEscritor0912, type RelatoDoTetoNoEscritor0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-ESCRITOR-TETO-BLOCOS-0912 — o teto conferido depois do GPT, com UMA condensação
 import { resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a mesma porta do despacho em blocos
@@ -367,7 +368,8 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json()
-    const topic = typeof body.topic === 'string' ? body.topic.trim() : ''
+    const topicOriginal = typeof body.topic === 'string' ? body.topic.trim() : ''
+    const topic = separarTela2812(topicOriginal, body.como_cliente !== true && contaDaCasaExata0212(user.email)).pedido
     if (!topic) {
       return await recusar(400, { error: 'topic is required' }, user.id)
     }
@@ -427,11 +429,11 @@ export async function POST(req: NextRequest) {
     // persona (~2,8 pal/s), clássicos = 3,1, hollywood = 2,3. Sem engine, régua histórica (2,3 × 0,95).
     // KINEO-RECUSA-ANTES-DE-COBRAR-2026-09-18 — sexo explícito não vira filme; recusa antes de qualquer OpenAI
     // e antes de qualquer débito (esta rota não cobra). Ver lib/contentPolicy/sexualContent.ts.
-    const sexual = decideSexualContentRefusal(topic)
+    const sexual = decideSexualContentRefusal(topicOriginal)
     if (sexual.refuse) {
       return await recusar(400, { error: sexualContentRefusalMessage(sexual.namedPerson, sexual.match), reason: sexual.reason }, user.id, { reason: sexual.reason, named_person: sexual.namedPerson, version: sexual.version })
     }
-    const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topic, language }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
+    const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topicOriginal, language }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
     // OBRA 34 — depois das recusas e da cota, antes inclusive do encurtador e do diálogo.
     if (plano2812) {

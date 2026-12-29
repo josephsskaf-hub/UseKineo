@@ -7,6 +7,7 @@ import { cenasDoPortao2212, uuidFrom, filmSourceMetadata, FILM_SOURCE_EVENT } fr
 import { submitFalQueueOnce } from '@/lib/falQueue'
 import { pollCreatomateRender, submitCreatomateRender } from '@/lib/compose'
 import { scorePixel } from '@/lib/regua95/pixelScore'
+import { fimDasCenas2812 } from '@/lib/free15Gate'
 import { refundRenderCredits } from '@/lib/credits/refund'
 import { sanitizarObjetos15 } from '@/lib/cinematic/objetosSemTexto15'
 import { FREE15_GATE_EVENT, FREE15_GATE_FAILED_EVENT, FREE15_GATE_VERSION, advanceFree15Gate, type GateState, type GateMedia, type GateOutcome } from '@/lib/free15Gate'
@@ -149,7 +150,8 @@ export async function runFree15Gate(a: Context & { claim: CinematicClaim; media:
     },
     judge: (media, state) => {
       checked = true
-      return scorePixel(media.url, media.durationSeconds, {
+      const fim = fimDasCenas2812(state.source)
+      return scorePixel(media.url, fim ?? media.durationSeconds, {
       product: 'filme', engine: a.claim.engine, asked: state.context?.asked ?? '',
       narration: state.context?.narration ?? '', language: state.context?.language ?? '',
       ...(Array.isArray(state.source.elements) && state.source.elements.some(raw => {
@@ -164,7 +166,7 @@ export async function runFree15Gate(a: Context & { claim: CinematicClaim; media:
       // (nth-frame) estourava em vídeo mais pesado (Kling 4.0/1080p, ~20 s); caía na reserva de 3 quadros e o juiz não fechava as
       // 2 leituras (evidência 'incomplete', judged_frames 3/8, valid_readings 0/2, 22-32 s). Os completos levam 12-19 s. 25 s por etapa
       // (extração + juiz = no máximo 50 s) cabe no maxDuration 60 da rota de entrega.
-      }, { timeoutMs: 25_000, fps: typeof state.source.frame_rate === 'number' ? state.source.frame_rate : undefined, exactFrameTimes: true })
+      }, { timeoutMs: 25_000, fps: typeof state.source.frame_rate === 'number' ? state.source.frame_rate : undefined, exactFrameTimes: true, ...(fim ? { endCard: true } : {}) })
     },
     scenes: source => cenasDoPortao2212(a.claim, a.userId, source), // KINEO-CONSERTO-GRATIS-2212 — era: cenasDoFilme
     reserveRepair: async scene => !scene.interval || reservarConserto2212(a), // KINEO-CONSERTO-GRATIS-2212 — the trial film's shots; the older films keep their own rule

@@ -78,11 +78,18 @@ function culpritAt(source: Record<string, unknown>, seconds: number | null, scen
     !visible || hit.start >= visible.start ? hit : visible, undefined)?.index
 }
 
+/** A tela intencional não é cena preta nem pode completar o piso de imagem do filme. Fonte assinada. */
+export function fimDasCenas2812(source: Record<string, unknown>): number | undefined {
+  const titulo = Array.isArray(source.elements) && source.elements.find(e => e?.type === 'text' && e.track === 14)
+  if (titulo?.duration === 2.6 && titulo.time > 0 && Math.abs(titulo.time + 2.6 - Number(source.duration)) < 0.001) return titulo.time
+}
+
 /** Only complete pixel evidence can pass. Scores alone never trigger a scene reshoot. */
 export function decideFree15Gate(state: GateState, media: GateMedia, pixel: PixelResult | null, scenes: CenaRefazivel[], opts?: { semReferencia?: readonly number[] } /* KINEO-ELENCO-TRAVA-0311 — as cenas que nasceram sem a referência do personagem */): GateDecision {
   if (media.durationSeconds === null || !Number.isFinite(media.durationSeconds)) return { kind: 'fail', reason: 'duration_unverified' }
   const minimumSeconds = state.minimumSeconds === 15 ? 15 : 14
-  if (media.durationSeconds < minimumSeconds) return { kind: 'fail', reason: `duration_below_${minimumSeconds}` }
+  const imagem = fimDasCenas2812(state.source)
+  if (media.durationSeconds < minimumSeconds || (imagem !== undefined && imagem < minimumSeconds)) return { kind: 'fail', reason: `duration_below_${minimumSeconds}` }
   // Replacing visual text does not create new evidence of the unchanged audio.
   // Preserve the disagreement without asserting whether TTS or ASR was wrong.
   if (state.captionEvidence?.status === 'mismatch' && state.captionsRepaired) return { kind: 'fail', reason: 'caption_evidence_unresolved_after_repair' }
