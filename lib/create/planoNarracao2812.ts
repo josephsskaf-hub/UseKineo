@@ -86,27 +86,33 @@ function pistas(direcao: string): string[] {
 const COMUNS = new Set('the and for with from into over his her their its are was were been being that this these those than then there here who which whose show shows one two scene scenes reveal dramatic moving old new que com uma uno una por para los las del des les une dans pour avec der die das und ein eine mit von'.split(' '))
 /** "scientists working" e "Scientists linked" têm a mesma raiz. Só para casar, nunca para mostrar. */
 const raizes = (t: string): Set<string> => new Set((t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(p => !COMUNS.has(p)).map(p => p.replace(/(?:ing|ed|es|s)$/u, '')).filter(p => p.length > 2))
-/** Cada imagem pedida vai para a parte da fala que trata dela, sem trocar a ordem da pessoa. A que não divide palavra com a fala ("a suspect being interviewed") fica entre as vizinhas.
- *  Parte sem imagem recebe uma da vizinha que tem mais de uma; se não houver, fica com a pista da própria fala. */
+/** Cada imagem pedida vai para a parte da fala que trata dela, sem trocar a ordem da pessoa. A conta olha a lista INTEIRA: a bicicleta não pula para o fim só porque lá ela é "vermelha",
+ *  empurrando o policial e o ladrão. Vale mais casar mais imagens; depois, cobrir mais partes; depois, repartir por igual. A que não divide palavra com a fala fica entre as vizinhas. */
 export function casarPistas2812(visuais: readonly string[], falas: readonly string[]): string[][] {
-  const R = falas.map(raizes), lugar: Array<number | null> = []
-  let minimo = 0
-  for (const v of visuais) {
-    const rv = raizes(v)
-    let melhor = -1, pontos = 0
-    for (let i = minimo; i < falas.length; i++) { const n = [...rv].filter(r => R[i].has(r)).length; if (n > pontos) { pontos = n; melhor = i } }
-    if (melhor >= 0) minimo = melhor
-    lugar.push(melhor >= 0 ? melhor : null)
-  }
-  for (let i = 0; i < lugar.length;) {
-    if (lugar[i] !== null) { i++; continue }
-    let fim = i; while (fim < lugar.length && lugar[fim] === null) fim++
-    const de = i ? lugar[i - 1]! : -1, ate = fim < lugar.length ? lugar[fim]! : falas.length, quantas = fim - i
-    for (let k = 0; k < quantas; k++) lugar[i + k] = Math.min(falas.length - 1, Math.max(0, i ? de : 0, Math.min(ate, Math.round(de + (ate - de) * (k + 1) / (quantas + 1)))))
-    i = fim
-  }
   const partes: string[][] = falas.map(() => [])
-  visuais.forEach((v, i) => partes[lugar[i]!].push(v))
+  if (!visuais.length || !falas.length) return partes
+  const R = falas.map(raizes), ultima = falas.length - 1
+  let melhor = falas.map(() => 0)
+  const veio: number[][] = []
+  visuais.forEach((v, i) => {
+    const rv = raizes(v), meio = (i + 0.5) * falas.length / visuais.length - 0.5
+    const agora: number[] = [], de: number[] = []
+    let anterior = -1
+    for (let k = 0; k <= ultima; k++) {
+      // a melhor chegada até aqui: na mesma parte, ou vindo de uma parte de trás (abrir parte nova vale um pouco)
+      if (i && (anterior < 0 || melhor[k - 1] >= melhor[anterior])) anterior = k ? k - 1 : -1
+      const nova = i ? (anterior >= 0 ? melhor[anterior] + 0.3 : -Infinity) : 0.3, mesma = i ? melhor[k] : -Infinity
+      const comuns = [...rv].filter(r => R[k].has(r)).length
+      de[k] = i && mesma >= nova ? k : anterior
+      agora[k] = Math.max(mesma, nova) + (comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0) - 0.01 * Math.abs(k - meio)
+    }
+    melhor = agora
+    veio.push(de)
+  })
+  let k = melhor.indexOf(Math.max(...melhor))
+  const lugar: number[] = []
+  for (let i = visuais.length - 1; i >= 0; i--) { lugar[i] = k; k = veio[i][k] }
+  visuais.forEach((v, i) => partes[lugar[i]].push(v))
   // Parte sem imagem recebe uma da vizinha do lado que tem mais de uma. Só do lado: a imagem que já achou a fala dela não atravessa o filme para tapar buraco.
   for (let passo = 0; passo < falas.length; passo++) partes.forEach((p, k) => {
     if (p.length) return
