@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process'
 // node scripts/test-relogio-espera-curta-2912.mjs
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -182,3 +183,81 @@ for(const longo of [false,true])for(const m of [false,true])for(const envio of [
   console.log({longo,m,envio,a,b})
 }
 console.log('Relógio, cancelamento, recusas, plano útil, atrasos e música OK')
+
+// Duas leituras travadas. Executa o trecho verdadeiro do clique com a revisão já em curso.
+async function travadas(fonte, atraso){
+  const c=relogio(), trava=()=>new Promise(()=>{})
+  const tarefa=revisao(c,trava)
+  await c.rodar(c.esperar(atraso))
+  const cena=createOfflineLoader({globals:c.globals})('lib/create/scenePlanning.ts')
+  const env={...c.globals,...cena,analyzeStartedAt:c.agora()*1000,antecipada2912:tarefa.tomar('A',corpo),analyzeOnce:trava}
+  const codigo=trecho(fonte,'const previa2912 = antecipada2912','if (revision !== editorRevisionRef.current) return')
+  await assert.rejects(c.rodar(executar(codigo,env)),/editor_request_timeout/)
+  return c.agora()-atraso
+}
+for(const atraso of [0,5,17,49])assert.equal(await travadas(editor,atraso),50)
+assert.equal(await travadas(editor.replace('}, restante2912)','}, 50_000)').replace('if (restante2912 <= 0)','if (false)'),5),95)
+console.log('Prazo desde o clique: 50 s. Contraprova: 95 s.')
+
+// Relógio do caminho crítico. Durações fictícias em segundos, mesmas em todas as ordens.
+// A posição das barreiras é a da rota de cada revisão. Conta até o envio, sem render.
+const caminho='app/api/generate-video-cinematic/route.ts'
+const lerGit=rev=>execFileSync('git',['show',rev+':'+caminho],{encoding:'utf8',maxBuffer:4e6})
+const versoes=[lerGit('6649a597a'),lerGit('c9fa74774'),rota]
+async function tempo(fonte,caso){
+  const c=relogio(), ordem=[]
+  const ponto=(s,fn,desde=0)=>{const i=fonte.indexOf(s,desde);assert.ok(i>=0,s);ordem.push([i,fn])}
+  let voz,final,refeitas=0
+  const medir=async()=>{
+    await c.esperar(caso==='lenta'?30:13)
+    return {seconds:caso==='erro'?null:caso==='ritmo'||caso==='encurtada'?18:14}
+  }
+  const iniciar=()=>{voz??=medir()}
+  const confirmar=async()=>{
+    iniciar()
+    const resposta=await voz
+    if(resposta.seconds===null){
+      // Mesma repetição da rota, aqui também termina sem medida.
+      const trechoRetry=trecho(fonte,'if (fala.seconds === null) fala = await medirFalaK4Crua','fala = falaCurtaSemEscala')
+      let repetiu=0
+      await executar(trechoRetry,{fala:resposta,a:{},medirFalaK4Crua:async a=>{
+        assert.equal(a.prazoMs,15000);repetiu++;await c.esperar(3);return {seconds:null}
+      }})
+      assert.equal(repetiu,1)
+    }
+    if(resposta.seconds>15)await c.esperar(3)
+    final=caso==='encurtada'?['curta','B','fim']:['A','B','C']
+  }
+  const traducao='const historia = await contextoDoFiltro(comVocabularioDoLugar('
+  ponto(traducao,()=>c.esperar(2))
+  ponto('await alignShotsToSpeech(',()=>c.esperar(3),fonte.indexOf(traducao))
+  ponto('const classicScenePrompts = scenes.map',()=>c.esperar(2))
+  ponto('const STILL_POOL = 3',()=>c.esperar(4))
+  if(fonte.includes('const medida2912 ='))ponto('const medida2912 =',iniciar)
+  if(fonte.includes('const vozEmCurso2912 =')){
+    ponto('const vozEmCurso2912 =',confirmarEmParalelo)
+    function confirmarEmParalelo(){ emCurso=confirmar() }
+    let emCurso
+    ponto('const kling4Fala = await vozEmCurso2912',()=>emCurso)
+    ponto('if (alteradas2912.size)',async()=>{
+      const scenes=['A','B','C'].map(voiceover=>({voiceover}))
+      const alteradas=await aplicarMudanca(final,scenes)
+      refeitas=alteradas.length
+      if(refeitas){await c.esperar(3);await c.esperar(2);await c.esperar(4)}
+    })
+    async function aplicarMudanca(falas,scenes){
+      const codigo=trecho(fonte,'const alteradas2912 =','if (approvedPace !== null')
+      return executar(codigo+'\nreturn [...alteradas2912]',{vozEmCurso2912:Promise.resolve(null),kling4Encaixe:{r:falas?{falas}:null},scenes,kling4Timing:{voiceovers:[]},shortCaptionFromVoiceover:x=>x,verbatim:false})
+    }
+  }else ponto('const kling4Fala: FalaK4 | null',confirmar)
+  ponto('kling4Trial = await orchestrateKling4Trial(',()=>assert.notEqual(final,undefined))
+  await c.rodar((async()=>{for(const [,fn] of ordem.sort((a,b)=>a[0]-b[0]))await fn()})())
+  assert.equal(refeitas,fonte===rota&&caso==='encurtada'?2:0)
+  return c.agora()
+}
+for(const [caso,esperado] of Object.entries({inteira:[24,22,13],ritmo:[27,25,16],encurtada:[27,25,25],lenta:[41,39,30],erro:[27,25,16]})){
+  const tempos=[]
+  for(const v of versoes)tempos.push(await tempo(v,caso))
+  console.log(caso,'produção / voz antes / otimista (s)',tempos)
+  assert.deepEqual(tempos,esperado)
+}

@@ -254,8 +254,9 @@ export function fraseDaEpoca2612(epoca: Epoca, tem: { roupa: boolean; cabelo: bo
 
 // O aposto inteiro já tem dono. Sobrevive às cópias da ficha, nunca ao JSON
 // do cliente ou da herança. Repartir "hair in a bun" inventava "wearing a bun".
+export const SEM_RETRATO_2912 = Symbol('semRetrato2912')
 export const APOSTO_DO_AUTOR_2912 = Symbol('apostoDoAutor2912')
-type Ficha = Pick<FichaDePersonagem, 'nome' | 'tipo' | 'canonica' | 'genero' | 'origem'> & { [APOSTO_DO_AUTOR_2912]?: string }
+type Ficha = Pick<FichaDePersonagem, 'nome' | 'tipo' | 'canonica' | 'genero' | 'origem'> & { [APOSTO_DO_AUTOR_2912]?: string; [SEM_RETRATO_2912]?: boolean }
 /** A ficha com o que o cliente escreveu no lugar do que nós inventamos. O que ele não escreveu fica como estava. */
 export function fichaFiel2612<F extends Ficha>(f: F, r: Retrato2612 | null, epoca: Epoca | null, sozinho = true): F {
   if (f.tipo !== 'humano' || (f.origem as string) === 'mitica' || !r) return f
@@ -289,6 +290,8 @@ export function elencoFiel2612<F extends Ficha>(elenco: readonly F[], a: { pedid
   if ((a.modo ?? FICHA_FIEL_2612) !== 'public') return { elenco: [...elenco], mudou: [] }
   const nomes = elenco.map((f) => f.nome), doPedido = retratosEscritos2612(a.pedido, nomes), doRoteiro = retratosEscritos2612(a.roteiro, nomes), de = (l: readonly Retrato2612[], n: string) => l.find((x) => x.nome === n) ?? null
   const novo = elenco.map((f0) => {
+    // Um aposto de outro sujeito não volta pela leitura livre do roteiro.
+    if (f0[SEM_RETRATO_2912]) return f0
     const literal = f0[APOSTO_DO_AUTOR_2912]
     const p = de(doPedido, f0.nome), s = de(doRoteiro, f0.nome), f = (p || s) && a.estilo && f0.tipo === 'humano' ? travarEstiloDaFicha(f0 as unknown as FichaDePersonagem, a.estilo, a.pedido + '\n' + a.roteiro) as unknown as F : f0
     if (literal) {

@@ -9597,6 +9597,8 @@ export default function GenerateClient({
       const antecipada2912 = typeof analiseNaRevisaoRef !== 'undefined' && phase === 'script_preview' && !estrelaRef.current && opts?.skipPreview
         ? analiseNaRevisaoRef.current?.tomar(currentUserIdRef.current, analyzeBody) : null
       const previa2912 = antecipada2912 && await antecipada2912
+      const restante2912 = 50_000 - (Date.now() - analyzeStartedAt)
+      if (restante2912 <= 0) throw new EditorTimeout()
       const { res, data } = previa2912 ?? await readEditorJson(async signal => {
         let response: Response
         try {
@@ -9610,7 +9612,7 @@ export default function GenerateClient({
         analyzeResponded = true
         analyzeHttpStatus = response.status
         return response
-      }, 50_000)
+      }, restante2912)
       if (revision !== editorRevisionRef.current) return
       const esperou2912 = Date.now() - inicioAnalise2912
       leitura2912?.analise(previa2912 && revisao2912 ? revisao2912.duracaoMs : esperou2912, esperou2912)

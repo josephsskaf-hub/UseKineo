@@ -777,6 +777,9 @@ export function aplicarElencoSemantico(base: ReadonlyArray<FichaDePersonagem>, s
   const anterior = lido?.elenco ?? base
   const principal = sem?.protagonist?.name
   const primeiro = principal && [...autor, ...anterior].find((f) => mesmoPersonagem(f.nome, principal))
+  // Sem ficha para o protagonista nomeado, preserve o caminho sem U.
+  // Um coadjuvante descrito não é prova de que ele conduz o filme.
+  if (principal && !primeiro) return aplicarLeitura(base, sem, textoOriginal, op)
   const ordem = [primeiro || autor[0], ...autor, ...anterior]
   const elenco = ordem.filter((f, i) => ordem.findIndex((g) => mesmoPersonagem(f.nome, g.nome)) === i)
     .slice(0, PERSONAGEM_MAX_PERSONAGENS).map((f, i) => ({ ...f, protagonista: i === 0 }))

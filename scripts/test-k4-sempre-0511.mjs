@@ -69,7 +69,7 @@ async function prova(fonte = ler(LIB), rota = ler(ROTA), status = ler(STATUS), c
   const iAdiantada = bloco.indexOf("const adiantada = typeof medida2912 !== 'undefined' && medida2912 ? await medida2912 : null")
   const iCrua = bloco.indexOf('let fala = adiantada ?? await medirFalaK4Crua(a)'), iRetentar = bloco.indexOf('if (fala.seconds === null) fala = await medirFalaK4Crua({ ...a, prazoMs: 15_000 })'), iEncaixe = bloco.indexOf('const encaixe = await encaixarFalaNoKling4(')
   if (!(iAdiantada > 0 && iCrua > iAdiantada && iRetentar > iCrua && iEncaixe > iRetentar)) e.push('D1 a ordem medir, nova medida, encurtar')
-  if (!/if \(!encaixe\) \{[\s\S]*?return fala\s*\}\s*kling4Encaixe\.r = encaixe[\s\S]*?s\.voiceover = encaixe\.falas\[i\]; kling4Timing\.voiceovers\[i\] = encaixe\.falas\[i\][\s\S]*parsedScript\.narration = encaixe\.falas\.join\(' '\)[\s\S]*return encaixe\.fala/.test(bloco)) e.push('D2 fala, tempo e voz trocam juntos, só com o encaixe confirmado')
+  if (!/if \(!encaixe\) \{[\s\S]*?return fala\s*\}\s*kling4Encaixe\.r = encaixe[\s\S]*?return encaixe\.fala[\s\S]*?await vozEmCurso2912[\s\S]*?s\.voiceover = encaixe\.falas\[i\]; kling4Timing\.voiceovers\[i\] = encaixe\.falas\[i\][\s\S]*parsedScript\.narration = encaixe\.falas\.join\(' '\)/.test(rota.slice(iEmbrulho,iPagar))) e.push('D2 fala, tempo e voz trocam juntos, só com o encaixe confirmado')
   if (!/\.narration_refit = kling4Encaixe\.r\.rastro/.test(rota)) e.push('D3 rastro no claim')
   if (!/kling4Trial = \{ engineUsed: 'seedance15_fallback', costUsd: 0, reason: kling4Fala && !kling4Fala\.cabe \? kling4Fala\.reason/.test(rota)) e.push('D4 a reserva continua')
   // E) a tela diz a verdade

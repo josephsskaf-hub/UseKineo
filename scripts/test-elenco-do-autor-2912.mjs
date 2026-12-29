@@ -97,7 +97,7 @@ function sala(transformar = igual) {
 
 // PROVAS
 const nomes = elenco => puro(elenco.map(f=>f.nome))
-const fichas = (pistas, ideia='', lugares=[], loader=load, interna=true) => loader(autor).lerElencoDoAutor2912({casa:interna,segmentos:pistas.map(pexelsQuery=>({pexelsQuery})),ideia,lugares})
+const fichas = (pistas, ideia='', lugares=[], loader=load, interna=true) => loader(autor).lerElencoDoAutor2912({casa:interna,segmentos:pistas.map(pexelsQuery=>({pexelsQuery,voiceover:'Nina Luis Luz Luc Anne Zoé Lina Giulia Piero Bia Иван רות Pip Mia Theo Paris Monday Kineo ABC Ada Tom Vera Lia Mickey Taylor Swift Zeus Amaya Iris Rosa Tomas'})),ideia,lugares})
 const junta = (pistas, ideia='', lido=null, anterior=[], loader=load) => loader(sem).aplicarElencoSemantico(anterior,lido,pistas.join('\n'),{autor:fichas(pistas,ideia,lido?.places_and_orgs,loader)})
 const historias=[
   [['Nina, the quiet florist in a red coat, opens a box.'], '', ['Nina']],
@@ -193,7 +193,10 @@ function rejeitaErroNaMontagem(j) {
 const atual=sala(), antes=sala(base), desligado=sala(off)
 function compara(a,b,id) {
   // Só os tempos medidos em milissegundos podem variar entre execuções.
-  const bytes=x=>JSON.stringify([x.j,x.chamadas],(k,v)=>/(?:^|_)ms$|Ms$/.test(k)&&typeof v==='number'?0:v)
+  const bytes=x=>JSON.stringify([x.j,x.chamadas],(k,v)=>{
+    if(k==='ms' && v && typeof v.espera_do_descritor==='number')return {...v,espera_do_descritor:0}
+    return /(?:^|_)ms$|Ms$/.test(k)&&typeof v==='number'?0:v
+  })
   const x=bytes(a),y=bytes(b)
   if(x!==y){
     let i=0
@@ -260,3 +263,37 @@ for(const [i,m] of alvos.entries()){
 }
 console.log(alvos.length+' contraprovas reprovadas')
 
+
+// Leitor real da rota, respostas de terceiros simuladas. Compare inclusive
+// o texto final montado para o motor, sem confundir menção com ficha de U.
+const antesDaVolta = new Map([autor, sem, retrato, rota].map(f=>[f,execFileSync('git',['show','c9fa74774:'+f],{encoding:'utf8',maxBuffer:4e6})]))
+const vulneravel=sala((f,t)=>antesDaVolta.get(f)??t)
+const planos = j=>j.omni_multibloco_0612.blocos.map(b=>b.prompt_completo).join('\n')
+for(const [nome,atributo] of [
+  ['Moana','a young girl with long curly hair'],['Elsa','a young queen with a blond braid'],
+  ['Barbie','a young woman in a pink dress'],['Mona Lisa','a woman with folded hands'],['Einstein','an old man with wild white hair'],
+]){
+  const f=falas.map(t=>t.replaceAll('Rosa',nome).replaceAll('Tomas','Bruno'))
+  const imagens=visuais.map(t=>t.replaceAll('Rosa',nome).replaceAll('Tomas','Bruno').replace(tomas.replace('Tomas','Bruno'),'Bruno'))
+  imagens[0]=nome+', '+atributo+(nome==='Elsa'?', walks on the ice':', walks down the pier')
+  const args=[f,imagens,'vazio']
+  const novo=(await atual(...args)).j, semU=(await desligado(...args)).j, antigo=(await vulneravel(...args)).j
+  const marca=x=>x.personagem.elenco.some(e=>e.nome===nome&&e.canonica.includes(atributo))
+  assert.equal(planos(novo),planos(semU),nome)
+  assert.equal(marca(novo),false,nome)
+  console.log('motor',nome,'ficha antes/agora',marca(antigo),marca(novo),'nome no plano',planos(novo).includes(nome),'descrição no plano',planos(novo).includes(atributo))
+}
+const papeldog={...pessoa('Pip'),kind:'animal',species:'dog',species_text:null}
+respostas.cachorro=leitura(pessoa('Rosa'),papeldog)
+for (const pista of ['Next to Rosa, a small brown dog sits by the door','Behind Rosa, an old bearded fisherman in a yellow raincoat waits by the door','Rosa, a small dog and a boy walk along the pier','Pip, a brown dog with a red collar, runs ahead']){
+  const f=falas.map(t=>t.replaceAll('Tomas','Pip'))
+  const cenas=['Rosa opens the wooden bakery door early in the morning',pista,'Rosa walks slowly to the empty wooden pier','The tide rises under the abandoned wooden bridge','The small green boat rocks in the waves','Rosa smiles and holds out a lantern on the pier']
+  const args=[f,cenas,'cachorro']
+  const a=(await atual(...args)).j
+  assert.equal(a.personagem.elenco[0]?.nome,'Rosa',pista)
+  assert.equal(a.personagem.elenco[0]?.tipo,'humano')
+  assert.ok(!/brown dog|bearded fisherman/.test(a.personagem.elenco[0].canonica))
+  for(const linha of planos(a).split('\n').filter(l=>/Rosa (opens|walks|smiles)/.test(l))) assert.doesNotMatch(linha,/No people, no human figures/)
+  assert.ok(!a.personagem.elenco.some(e=>e.nome==='Behind Rosa'||(e.nome==='Pip'&&e.protagonista)))
+  console.log('motor com Rosa em primeiro:',pista)
+}

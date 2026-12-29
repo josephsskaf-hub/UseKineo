@@ -7,7 +7,7 @@ import { identidadeDeObra2511 } from '@/lib/cinematic/elencoEFigurino2411'
 import { figuraConhecida } from '@/lib/cinematic/personagemAjuste'
 import { figuraConhecidaJuiz } from '@/lib/cinematic/juizFicha'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
-import { APOSTO_DO_AUTOR_2912 } from '@/lib/cinematic/retratoFiel2612'
+import { APOSTO_DO_AUTOR_2912, SEM_RETRATO_2912 } from '@/lib/cinematic/retratoFiel2612'
 
 export const ELENCO_DO_AUTOR_2912: 'off' | 'casa' | 'public' = 'casa'
 
@@ -16,6 +16,7 @@ type Entrada = {
   segmentos: readonly { pexelsQuery?: string | null; voiceover?: string }[]
   ideia?: unknown
   lugares?: readonly string[]
+  leitor?: { protagonist?: { name?: string | null; kind?: string; role?: string | null; age_text?: string | null } | null; supporting?: readonly { name?: string | null }[] } | null
 }
 const chave = (s: string) => s.normalize('NFC').toLowerCase()
 const nome = /(?<![\p{L}\p{N}'’-])(?:\p{Lu}[\p{Ll}\p{M}]+(?:['’-]\p{Lu}?[\p{Ll}\p{M}]+)?(?: +\p{Lu}[\p{Ll}\p{M}]+){0,2}|[\u05d0-\u05ea]{2,15})(?![\p{L}\p{N}'’-])/gu
@@ -53,6 +54,27 @@ function aposto(resto: string, semArtigo: boolean) {
   return { descricao, depois: t.slice(descricao.length) }
 }
 
+// Atribuir uma descrição exige um sujeito da frase, não o complemento
+// de uma preposição. Uma enumeração não identifica o dono de uma ficha.
+function sujeito(antes: string) {
+  return /(?:^|[.!?;:\n])\s*$/u.test(antes)
+}
+function lista(d: string) {
+  // "a dog and a boy" enumera atores. "a beard and a raincoat" não.
+  const partes = d.split(/\s+(?:(?:and|or|e|y|et|ou|und|oder|o|и|или)\s+|ו(?=[א-ת]))/iu)
+  return partes.slice(1).some(p => {
+    const outro = nucleo(p.replace(artigo, ''))
+    return animal.test(outro) || criatura.test(outro) || profissao.test(outro) || ehPalavraDeGente2612(outro)
+  })
+}
+
+// Identidades conhecidas ausentes do catálogo geral. Veto restrito à
+// promoção automática de U, sem alterar o texto nem o leitor de sempre.
+function identidadeReservada(nome: string, textos: string[]) {
+  return /^(?:moana|barbie|mona lisa|(?:albert )?einstein)$/iu.test(nome) ||
+    (chave(nome) === 'elsa' && textos.some(t => /\b(?:ice|snow|frozen|queen|arendelle)\b/iu.test(t)))
+}
+
 function ficha(n: string, descricao: string): FichaDePersonagem | null {
   const papel = nucleo(descricao.replace(artigo, ''))
   if (!papel || naoPessoa.test(descricao)) return null
@@ -72,21 +94,26 @@ export function lerElencoDoAutor2912(a: Entrada): FichaDePersonagem[] {
   const ideia = typeof a.ideia === 'string' ? a.ideia : ''
   const descritos = new Map<string, FichaDePersonagem>(), aparicoes = new Map<string, Set<number>>(), agem = new Map<string, Set<number>>()
   const nomesNaPista = pistas.map(() => new Set<string>())
+  const narracao = a.segmentos.map(s => chave(s.voiceover ?? ''))
+  const lidos = new Set([a.leitor?.protagonist, ...(a.leitor?.supporting ?? [])].flatMap(p => p?.name ? [chave(p.name)] : []))
   const vetados = new Set((a.lugares ?? []).map(chave))
   for (const [i, texto] of [...pistas, ideia].entries()) {
     for (const m of texto.matchAll(nome)) {
       const n = m[0], k = chave(n)
       if (n.length > 40 || vetados.has(k) || naoNome.test(n.split(' ')[0])) continue
+      // O nome tem de existir fora da pista visual. O padrão de nome
+      // só contém letras, espaços, apóstrofo e hífen.
+      const citado = new RegExp('(?<![\\p{L}\\p{N}])' + k + '(?![\\p{L}\\p{N}])', 'u')
+      if (!lidos.has(k) && !narracao.some(t => citado.test(t))) continue
+      if (!sujeito(texto.slice(0, m.index))) continue
       const resto = texto.slice(m.index! + n.length, m.index! + n.length + 300)
       const d = aposto(resto, /^[\p{Script=Cyrillic}\p{Script=Hebrew}]/u.test(n))
+      if (d && (lista(d.descricao) || (resto.startsWith(',') && !/^\s*(?:[,.;!?]|$)/u.test(d.depois)))) continue
       if (d) {
         const f = ficha(n, d.descricao)
         if (f && (!descritos.has(k) || f.canonica.length > descritos.get(k)!.canonica.length)) descritos.set(k, f)
       }
       if (i === pistas.length) continue
-      const antes = texto.slice(Math.max(0, m.index! - 50), m.index)
-      if (/(?:^|\s)(?:of|about|for|to|photo|portrait|poster|sign|mentions|remembers|named|without)\s+$/iu.test(antes)
-        && !/(?:close[- ]?up|shot|view)\s+of\s+$/iu.test(antes)) continue
       if (!aparicoes.has(k)) aparicoes.set(k, new Set())
       aparicoes.get(k)!.add(i)
       nomesNaPista[i].add(k)
@@ -96,12 +123,24 @@ export function lerElencoDoAutor2912(a: Entrada): FichaDePersonagem[] {
       }
     }
   }
-  const textos = [...pistas, ideia].map((texto) => ({ texto }))
+  // Quando o leitor confirmou uma pessoa mas não deu papel, não deixe
+  // o coadjuvante expulsá-la. Exija ainda narração e ações em duas pistas.
+  // A ficha neutra não atribui ao autor nenhum traço, idade ou figurino.
+  const p = a.leitor?.protagonist
+  if (p?.name && p.kind === 'human' && !p.role && !p.age_text) {
+    const k = chave(p.name)
+    if (!descritos.has(k) && (agem.get(k)?.size ?? 0) >= 2 &&
+        narracao.some(t => new RegExp('(?<![\\p{L}\\p{N}])' + k + '(?![\\p{L}\\p{N}])', 'u').test(t))) {
+      descritos.set(k, { ...{ [SEM_RETRATO_2912]: true }, nome: p.name, nucleo: p.name, tipo: 'humano', canonica: p.name + ', a person',
+        origem: 'deterministica', protagonista: true, genero: null })
+    }
+  }
+  const textos = [...pistas, ideia, ...narracao].map((texto) => ({ texto }))
   // Em empate, a primeira aparição na tela, mesmo que a ficha venha da ideia.
   return [...aparicoes].sort(([, a], [, b]) => b.size - a.size).flatMap(([k]) => {
     const f = descritos.get(k)
     if (!f || !agem.has(k) || figuraConhecida(f.nome) || figuraConhecidaJuiz(f.nome)
-      || mentionsRealPerson(f.nome) || identidadeDeObra2511(f.nome, textos)) return []
+      || identidadeReservada(f.nome, [...pistas, ideia, ...narracao]) || mentionsRealPerson(f.nome) || identidadeDeObra2511(f.nome, textos)) return []
     // Campo de continuação, nunca texto da ficha. Só o pronome sujeito da
     // ação que a pista atribui a este nome, sem outro nome e sem divergência.
     if (f.tipo === 'humano' && !f.genero) {

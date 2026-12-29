@@ -78,7 +78,7 @@ function montarFilme(F) {
   if (i < 0 || j < 0) throw new Error('o trecho da fala não foi achado na rota do filme')
   const assinatura = /\n {6}speed: (\(kling4Trial\?\.job && ritmoFatia16s0612[^\n]*?\}\)), \/\/ KINEO-RESERVA-GRATIS-1911/.exec(F[FILME])?.[1]
   if (!assinatura) throw new Error('a velocidade assinada para a montagem não foi achada na rota do filme')
-  const fonte = `async function trecho(ctx: any) { const { ${NOMES.join(', ')} } = ctx;\n${F[FILME].slice(i, j)}\nreturn { fala: kling4Fala, ritmo: ritmoFatia16s0612.speed, assinar: (kling4Trial: any, velocidadeAssinadaNoClaim: any) => ${assinatura} } }`
+  const fonte = `async function trecho(ctx: any) { const { ${NOMES.join(', ')} } = ctx;\n${F[FILME].slice(i, F[FILME].indexOf('    void vozEmCurso2912.catch', i)) + F[FILME].slice(F[FILME].indexOf('    const alteradas2912 ='), j)}\nreturn { fala: kling4Fala, ritmo: ritmoFatia16s0612.speed, assinar: (kling4Trial: any, velocidadeAssinadaNoClaim: any) => ${assinatura} } }`
   const trecho = new Function(`${ts.transpileModule(fonte, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}\nreturn trecho`)()
 
   const filme = async (c = {}) => {
