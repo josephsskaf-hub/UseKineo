@@ -1368,7 +1368,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
       {siteNovoActive && !embedded && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + LIBRARY_EDITION_CSS }} />}
       {shelf && shelf.length > 0 && <FilmShelf films={shelf} watch={setLightbox} download={film => handleDownloadWithUpsell(film,'library_card')} />}
       {/* Header */}
-      {!embedded && <div className="mb-6 flex items-end justify-between gap-4 flex-wrap">
+      {!embedded && <div className="mb-6 flex items-end justify-between gap-4 flex-wrap" data-legacy-block="hist">
         <div>
           <div
             className="font-black uppercase tracking-[.18em] mb-2 flex items-center gap-2"
@@ -1417,7 +1417,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
               ? '1px solid rgba(41,151,255,.45)'
               : '1px solid rgba(41,151,255,.42)',
             boxShadow: '0 10px 32px rgba(41,151,255,.10)',
-          }}
+          }} data-legacy-block="primeiro"
         >
           <div style={{ minWidth: 0 }}>
             <div
@@ -1674,7 +1674,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
                         fontWeight: 700,
                         color: isProcessing ? '#5cb3ff' : '#f87171',
                         lineHeight: 1.35,
-                      }}
+                      }} data-legacy-block={isProcessing ? undefined : "estorno"}
                     >
                       {isProcessing
                         ? "Still rendering — we'll email you when it's ready"

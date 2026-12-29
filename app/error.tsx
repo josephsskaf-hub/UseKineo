@@ -35,7 +35,7 @@ export default function Error({
         textAlign: 'center',
         position: 'relative',
         overflow: 'hidden',
-      }}
+      }} data-legacy-block="pagina"
     >
       <div
         aria-hidden="true"

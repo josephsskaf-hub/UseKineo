@@ -1251,7 +1251,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
         aoEncurtar={() => { setRoteiroLongo(null); setEncurtando(true); window.requestAnimationFrame(() => promptRef.current?.focus()) }} />}
       <div className="stu composer-proposal"
         data-stage={scriptMode === 'clip' ? 'seedance' : engine}
-        data-user-film-first={userFilmFirst ? '1' : undefined}
+        data-user-film-first={userFilmFirst ? '1' : undefined} data-legacy-block="studio"
       >
         <style dangerouslySetInnerHTML={{ __html: STUDIO_KIT_CSS }} />
         {/* KINEO-STUDIO-TELA-COR-2026-09-30 — cor de cada motor (gerada de STAGE_TINT); o CSS grande abaixo segue estático. */}

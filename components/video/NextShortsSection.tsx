@@ -190,7 +190,7 @@ export default function NextShortsSection({ topic, title, niche, hook, onPick, o
       style={{
         background: 'rgba(41,151,255,.06)',
         border: '1px solid rgba(41,151,255,.25)',
-      }}
+      }} data-legacy-block="sugestoes"
     >
       <div className="mb-1 flex items-center gap-2">
         <span style={{ fontSize: 18, lineHeight: 1 }}>🗓️</span>

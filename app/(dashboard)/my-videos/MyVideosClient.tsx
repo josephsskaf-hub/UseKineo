@@ -265,7 +265,7 @@ export default function MyVideosClient({ videos, loadError = false }: { videos: 
      "No videos yet" (licao do incidente JWT-skew de 28/08). */
   if (loadError && videos.length === 0) {
     return (
-      <div className="px-4 sm:px-6 py-7 pb-20">
+      <div className="px-4 sm:px-6 py-7 pb-20" data-legacy-block="videos">
         <Header count={0} />
         <div role="alert" className="rounded-2xl p-8 sm:p-12 text-center" style={{ background: 'rgba(251,191,36,.06)', border: '1px solid rgba(251,191,36,.35)' }}>
           <div className="text-4xl mb-3">⚠️</div>
@@ -288,7 +288,7 @@ export default function MyVideosClient({ videos, loadError = false }: { videos: 
 
   if (videos.length === 0) {
     return (
-      <div className="px-4 sm:px-6 py-7 pb-20">
+      <div className="px-4 sm:px-6 py-7 pb-20" data-legacy-block="videos">
         <Header count={0} />
         <div
           className="rounded-2xl p-8 sm:p-14 text-center"
@@ -323,7 +323,7 @@ export default function MyVideosClient({ videos, loadError = false }: { videos: 
   }
 
   return (
-    <div className="px-4 sm:px-6 py-7 pb-20">
+    <div className="px-4 sm:px-6 py-7 pb-20" data-legacy-block="videos">
       <Header count={videos.length} />
 
       {videos.length >= 6 && (

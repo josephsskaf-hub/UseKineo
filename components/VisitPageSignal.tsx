@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { observarTelasAntigas } from '@/lib/alarmeTelasAntigas2912'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { trackClosedEvent, observeVisitDocument } from '@/lib/analytics'
 import { visitPage } from '@/lib/visitPage'
 
 export default function VisitPageSignal() {
+  useEffect(observarTelasAntigas, [])
   const pathname = usePathname()
   const [actor, setActor] = useState<string | null>(null)
   useEffect(() => {

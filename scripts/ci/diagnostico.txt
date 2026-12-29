@@ -128,3 +128,4 @@ node scripts/test-fala-longa-gratis-2212.mjs
 node scripts/test-preco-igual-com-marca-2312.mjs
 node scripts/test-dominio-antigo-2611.mjs
 node scripts/test-create-entry-redirected-legacy-1012.mjs
+node scripts/test-alarme-tela-antiga-2912.mjs

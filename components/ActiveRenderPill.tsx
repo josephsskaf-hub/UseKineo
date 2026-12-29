@@ -611,7 +611,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
         border: '1px solid var(--border2)',
         boxShadow: 'var(--sh-card-h)',
         backdropFilter: 'blur(10px)',
-      }}
+      }} data-legacy-block={isRendering ? undefined : "aviso"}
     >
       {isRendering ? (
         <span

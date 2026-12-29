@@ -1,5 +1,7 @@
 // KINEO-ADMIN-NOVO-2312 — as leituras da tela /admin, uma por bloco. Só leitura; contas da casa fora de tudo.
 // Dinheiro e assinante saem da régua única (_shared/mrr). Toda lista passa por readAll, que não corta em mil linhas.
+import { ehTelaAntiga, telasAntigas, type TelaAntiga } from '@/lib/telasAntigas2912'
+import { paisQueCompra } from './paisQueCompra'
 import { temporadasParadas, type TemporadaParada } from '@/lib/temporada2612/atencao'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { dinheiro, nomeDoPlano } from '../pessoaTelaRegras'
@@ -404,7 +406,51 @@ export async function lerPublico(db: SupabaseClient, agora = Date.now(), quantos
   return { dias: lidos.reverse() }
 }
 
+type Vista = { user_id: string; codigo: string; created_at: string; aparelho: string; country: string | null }
+type PerfilDaTela = { id: string; email: string | null; plan: string | null; plan_expires_at: string | null; signup_country: string | null }
+export async function lerAntigas(db: SupabaseClient, agora = Date.now()) {
+  const { data } = await readAll<Vista>(() => db.from('events')
+    .select('id,user_id,created_at,codigo:metadata->>codigo,aparelho:metadata->>aparelho,country:metadata->>country')
+    .eq('name', 'legacy_block_seen').eq('metadata->>is_bot', 'false').not('user_id', 'is', null)
+    .gte('created_at', iso(inicioDaJanela(agora, 7))).lte('created_at', iso(agora)), { route, table: 'events' })
+  const vistas = (data ?? []).filter((v): v is Vista & { codigo: TelaAntiga } => ehTelaAntiga(v.codigo))
+  if (!vistas.length) return []
+  const ids = [...new Set(vistas.map(v => v.user_id))]
+  const [lotes, cortesias, pagos, recusas] = await Promise.all([
+    emLotes(emCem(ids), 2, lote => readAll<PerfilDaTela>(() => db.from('profiles')
+      .select('id,email,plan,plan_expires_at,signup_country').in('id', lote), { route, table: 'profiles' })),
+    loadActiveCourtesyGrants(db, route), lerPagos(db),
+    readAll<{ user_id: string; created_at: string }>(() => db.from('events').select('id,user_id,created_at')
+      .eq('name', 'subscription_access_held_during_dunning').gte('created_at', iso(inicioDaJanela(agora, 60))), { route, table: 'events' }),
+  ])
+  const perfis = maskCourtesyPlans(lotes.flatMap(l => l.data ?? []), cortesias)
+  const pagamentos = paidMonthlyUsdByUser(pagos)
+  const conferir = perfis.filter(p => isPayingPlan(p.plan) && !pagamentos.has(p.id))
+  const testes = await emLotes(conferir, 2, p => contaDeTeste(db, p.id, { redeDaApple: false, ocupa: false }))
+  const sandbox = new Set(conferir.filter((_, i) => testes[i]?.listed).map(p => p.id))
+  const porId = new Map(perfis.map(p => [p.id, p])), recusados = comCartaoRecusado(recusas.data ?? [], pagos)
+  type Pessoa = { paga: boolean; compra: boolean; em: number; aparelho: string }
+  const grupos = new Map<TelaAntiga, Map<string, Pessoa>>()
+  for (const v of vistas) {
+    const p = porId.get(v.user_id), email = p?.email?.trim().toLowerCase()
+    if (!p || sandbox.has(p.id) || !email || isInternalEmail(email) || email.endsWith('@usekineo.com')) continue
+    const grupo = grupos.get(v.codigo) ?? new Map<string, Pessoa>()
+    grupos.set(v.codigo, grupo)
+    const pessoa = grupo.get(email), em = Date.parse(v.created_at)
+    const paga = isPayingPlan(p.plan) && !normalizePlan(p.plan).endsWith('_pilot') && !recusados.has(p.id) &&
+      (!p.plan_expires_at || Date.parse(p.plan_expires_at) > agora)
+    grupo.set(email, { paga: paga || !!pessoa?.paga, compra: paisQueCompra(v.country || p.signup_country) || !!pessoa?.compra,
+      em: Math.max(em, pessoa?.em ?? 0), aparelho: pessoa && pessoa.em > em ? pessoa.aparelho : v.aparelho })
+  }
+  return [...grupos].map(([codigo, grupo]) => {
+    const lista = [...grupo.values()], [nome, gravidade] = telasAntigas[codigo]
+    return { codigo, nome, gravidade, pessoas: lista.length, pagam: lista.filter(p => p.paga).length, pais: lista.filter(p => p.compra).length,
+      ultima: lista.reduce((a, b) => a.em > b.em ? a : b).em, aparelhos: [...new Set(lista.map(p => p.aparelho))].sort().map(a => lista.filter(p => p.aparelho === a).length + ' no ' + a) }
+  }).sort((a, b) => b.pagam - a.pagam || b.pais - a.pais || b.ultima - a.ultima)
+}
+
 export type Blocos = {
+  antigas: Awaited<ReturnType<typeof lerAntigas>>
   dinheiro: Dinheiro; caminho: Caminho; dias: Dias; motores: { tamanhos: TamanhoDoFilme[] }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
   semanas: { gerais: SemanaGeral[] }; agora: Agora; ultimas: Ultimas; publico: Publico; primeiros: { primeiros: PrimeiroPago[] }
   temporadas: { paradas: TemporadaParada[] }
@@ -414,5 +460,6 @@ export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blo
   dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db), motores: db => lerMotores(db),
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
   semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db), publico: db => lerPublico(db), primeiros: db => lerPrimeiros(db),
+  antigas: db => lerAntigas(db),
   temporadas: async db => ({ paradas: await temporadasParadas(db) }),
 }

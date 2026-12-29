@@ -107,7 +107,7 @@ export default function KeepGoingClient({ eligible, reason, fromPlan, priceLabel
   }
 
   return (
-    <div style={card} data-starter-rescue="offer">
+    <div style={card} data-starter-rescue="offer" data-legacy-block="starter">
       <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Keep going on Starter</h1>
       <p style={muted}>
         Your {fromPlan ? `${fromPlan} ` : ''}renewal didn&apos;t go through. Instead of losing your plan, you can move to Starter

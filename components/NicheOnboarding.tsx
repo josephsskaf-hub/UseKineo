@@ -175,7 +175,7 @@ export default function NicheOnboarding({ onPick, onClose }: Props) {
           background: '#131316',
           boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
           fontFamily: 'var(--font-sans), Arial, sans-serif',
-        }}
+        }} data-legacy-block="inicio"
       >
         <div style={{ marginBottom: 10, color: '#2997ff', fontSize: '0.72rem', fontWeight: 900, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
           {/* KINEO-PRIMEIRA-IMPRESSAO-2026-08-21 — era "Your first Fast

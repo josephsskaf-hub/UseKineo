@@ -129,7 +129,7 @@ export default function V2PrototypePage() {
   const premiumLocked = engine === 'premium'
 
   return (
-    <main className="px-4 sm:px-6 py-6 max-w-4xl mx-auto">
+    <main className="px-4 sm:px-6 py-6 max-w-4xl mx-auto" data-legacy-block="beta">
       {/* ─── Staging-only banner ─── */}
       <div
         className="rounded-xl px-4 py-3 mb-5 flex items-center gap-3 flex-wrap"

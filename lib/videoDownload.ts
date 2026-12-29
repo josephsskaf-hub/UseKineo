@@ -589,6 +589,7 @@ export function avisoDireto(os: unknown): string {
 
 function criarPainel(token: number, trigger: string) {
   const box = document.createElement('div')
+  if (['slow', 'retry', 'ios_check'].includes(trigger)) box.setAttribute('data-legacy-block', 'baixar')
   box.id = MANUAL_LINK_ID
   box.dataset.token = String(token)
   box.dataset.trigger = trigger

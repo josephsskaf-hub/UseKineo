@@ -266,7 +266,7 @@ export default function MobileNav({ isLoggedIn = true }: { isLoggedIn?: boolean 
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
           closeDisclosures(navRef.current)
         }
-      }}>
+      }} data-legacy-block="menu">
       <div className="kineo-mobile-row">
         {primaryHrefs.map(primaryLink)}
         {disclosure(groups[0])}
