@@ -33,6 +33,8 @@ const pares = [
   'Use a deep, steady # narrator with a Scottish accent.',
 ]
 const casos = [
+  ['Narración: Voz masculina profunda, grave y dramática, en español latino.', 'male'], ['Style: calm female narrator', 'female'], ['narrated by a young woman', 'female'],
+  ['Narration: Female voiceover artists joined the protest.', null], ['Narration: Male voice actors went on strike.', null], ['VOICEOVER (female, warm):\n"The sea was calm."', 'female'],
   ...pares.flatMap((frase) => ['male', 'female'].map((g) => [frase.replace('#', g), g])),
   ...[
     'Add a deep, relaxed American narrator.', 'Use a deep, precise, engaging documentary voice.',
@@ -219,7 +221,10 @@ const mutacoes = [
   ['palavras.every(atributoDoRotulo)', 'palavras.some(atributoDoRotulo)'],
   ['const inicio = inicioDaDescricao(p, i)', 'const inicio = i'],
   ['const fim = fimDaDescricao(p, i, p.slice(inicio, i).some(sinal))', 'const fim = i + 1'],
-  ['VOZ_SIMPLES.test(p[termo])', 'false'],
+  ['return VOZ_SIMPLES.test(p[termo]) ? -1', 'return false ? -1'],
+  ['|| !VOZ_SIMPLES.test(p[termo]) /*', '|| false /*'],
+  ['return seguePedido(k + 1)', 'return true'],
+  ['m ||= generoColado(palavras, MASCULINO)', 'm ||= false'],
   ['if (m || f)', 'if (!grave && (m || f))'],
   ["return grave ? 'male' : null", 'return null'],
   ['return m === f ? null', "return m === f ? 'male'"],

@@ -43,6 +43,7 @@ function padroes(g: GeneroDoNarrador): RegExp[] {
     ...(g === 'female' ? [new RegExp(`${B}(?:${VERBO_PT}|por)\\s+(?:(?:uma|una|une)\\s+)?(?:narradora|locutora|narratrice)${E}`, 'iu')] : []),
     // (2) narrado por
     new RegExp(`${B}(?:narrated|voiced|told|read)\\s+by\\s+(?:a\\s+|an\\s+)?(?:${p.en})(?:\\s+(?:voice|narrator))?${E}`, 'iu'),
+    new RegExp(`${B}(?:narrated|voiced)\\s+by\\s+(?:a|an)\\s+${ADJ_DE_VOZ}(?:${p.en})${E}`, 'iu'), // "narrated by a young woman"
     new RegExp(`${B}(?:narrad[oa]|contad[oa]|locutad[oa])\\s+(?:por|par)\\s+(?:um|uma|un|una|une)\\s+(?:${p.pt})${E}`, 'iu'),
     // (3) termo de produção
     new RegExp(`${B}(?:${p.en})\\s+(?:voice-?over|voiceover|narrator\\s+voice|voice\\s+narration)${E}`, 'iu'),
@@ -100,12 +101,23 @@ function atributoDoRotulo(s: string): boolean {
     || LIGACAO.test(s) || COM.test(s) || /^(?:\d{1,3}s?|man|woman|homem|mulher|hombre|mujer|de|please)$/u.test(s)
 }
 
+/** "Voz masculina profunda, grave y dramática": o gênero colado no termo da voz vale, mesmo com uma palavra desconhecida mais adiante. "Female voiceover artists" é gente da história. */
+function generoColado(s: string[], g: RegExp): boolean {
+  const seguePedido = (k: number) => s[k] === undefined || atributoDoRotulo(s[k])
+  return s.some((x, i) => {
+    if (!g.test(x)) return false
+    if (NARRACAO.test(s[i - 1] ?? '')) return seguePedido(i + 1)
+    for (let k = i + 1; k < s.length && k <= i + 4; k++) { if (NARRACAO.test(s[k])) return seguePedido(k + 1); if (!atributoDoRotulo(s[k])) return false }
+    return false
+  })
+}
+
 function inicioDaDescricao(p: string[], termo: number): number {
   let item = -1
   for (let i = termo - 1; i >= 0 && termo - i <= JANELA; i--) {
     const palavra = p[i]
     if (PEDIDO.test(palavra) || /^[\n.!?;•|([–—]$/u.test(palavra)) return Math.max(item, i + 1)
-    if (/^[:=]$/u.test(palavra)) return NARRACAO.test(p[i - 1]) ? Math.max(item, i + 1) : item
+    if (/^[:=]$/u.test(palavra)) return NARRACAO.test(p[i - 1]) || !VOZ_SIMPLES.test(p[termo]) /* "Style: calm female narrator" */ ? Math.max(item, i + 1) : item
     if (COM.test(palavra)) return VOZ_SIMPLES.test(p[termo]) ? -1 : Math.max(item, i + 1)
     if (LIGACAO.test(palavra)) {
       // A vírgula pode separar itens ou adjetivos. Antes de aceitar o item, descarte "with a ... voice".
@@ -161,7 +173,7 @@ export function generoDoNarradorPedido(texto: unknown): GeneroDoNarrador | null 
       m ||= palavras.some((s) => MASCULINO.test(s) || /^(?:man|homem|hombre)$/u.test(s))
       f ||= palavras.some((s) => FEMININO.test(s) || NARRADORA.test(s) || /^(?:woman|mulher|mujer)$/u.test(s))
       grave ||= palavras.some((s) => GRAVE.test(s))
-    }
+    } else { m ||= generoColado(palavras, MASCULINO); f ||= generoColado(palavras, FEMININO) }
     return titulo
   })
   const frases = t.split(/(?<=[.!?])\s+|\n+/u).map((s) => s.trim()).filter(Boolean)
