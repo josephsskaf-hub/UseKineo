@@ -5,6 +5,7 @@ import { narrationWordCount } from '@/lib/textLanguage'
 import { corteNaFalaLigado2612, segundosPelaFala2612, type PalavraDaVoz2612 } from '@/lib/cinematic/corteNaFala2612' // CORTE-NA-FALA-2612
 import { visualMostraAlguem } from '@/lib/cinematic/personagemAjuste' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — o detector de alguém na cena que a rota já usa no visual do plano
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511
+import { motorCaiu2812 } from '@/lib/cinematic/motorCaiu2812'
 import { planoNegaGente } from '@/lib/cinematic/folhaDePersonagem' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — a ausência que a rota já marca ("No people, no human figures…", gente negada)
 import { aplicarGuiasKling4NoPlano0812, type ModosGuias0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 K1, K2, K3, K4, K7
 
@@ -474,7 +475,7 @@ export async function pollKling4TrialVideo(requestId: string, deps: NetworkDeps)
     if (state.status === 'IN_QUEUE') return { status: 'pending', url: null }
     if (state.status !== 'COMPLETED') return processing
     const result = await get(base)
-    if (!result.ok) return result.status === 422 || result.status === 400 ? { status: 'failed', url: null } : processing
+    if (!result.ok) return result.status === 422 || result.status === 400 || motorCaiu2812(result.status, await result.json().catch(() => null)) /* MOTOR-CAIU-2812 */ ? { status: 'failed', url: null } : processing
     const data = await result.json() as { video?: { url?: unknown }; error?: unknown }
     const url = typeof data.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
     return url && !data.error ? { status: 'done', url } : { status: 'failed', url: null }

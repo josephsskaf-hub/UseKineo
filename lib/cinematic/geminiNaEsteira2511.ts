@@ -25,6 +25,7 @@ export const geminiNaEsteiraLigado = (modo: ModoGeminiNaEsteira2511, email: stri
   modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))
 export const GEMINI_OMNI_REF_MODEL = 'google/gemini-omni-flash/v1.2/reference-to-video'
 // KINEO-TRIAL-OMNI-0212 [dono 02/12] — o filme grátis sem foto também vai ao Gemini (i2v e t2v); o interruptor e os nomes moram no módulo puro
+import { motorCaiu2812 } from '@/lib/cinematic/motorCaiu2812'
 import { TRIAL_OMNI_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL, rotaDoGratis0212, ehModeloGeminiDoGratis, type ModoTrialOmni0212 } from '@/lib/cinematic/trialOmni0212'
 export { TRIAL_OMNI_0212, TRIAL_OMNI_0212_VERSAO, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL, ehModeloGeminiDoGratis } from '@/lib/cinematic/trialOmni0212'
 const GEMINI_FILA = 'https://queue.fal.run/google/gemini-omni-flash'
@@ -184,7 +185,7 @@ export function erroDaFal(corpo: unknown, http: number | null): string {
   const msg = typeof d?.msg === 'string' ? d.msg : typeof det === 'string' ? det : typeof o?.error === 'string' ? o.error : null
   return [http ? `http_${http}` : null, tipo, msg].filter(Boolean).join(' · ').replace(/https?:\/\/\S+/g, '<url>').replace(/\s+/g, ' ').slice(0, 300) || 'sem_detalhe'
 }
-export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; erro: string | null; apiFora?: true; ilegivel?: true }
+export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; erro: string | null; apiFora?: true; ilegivel?: true; caiu?: string }
 /** Um ciclo de status e resultado. Erro de rede ou resposta estranha = 'processing' (espera); só a falha provada vira 'failed'.
  *  KINEO-TRIAL-OMNI-0212 — a API sem resposta (rede, prazo da chamada, HTTP 5xx ou 200 que não é JSON) vem marcada com apiFora: é a "queda de API" que
  *  autoriza a troca; [revisor 02/12, conserto 2] só depois de DUAS consultas seguidas sem resposta (um soluço não paga dois motores). O status que não se
@@ -192,6 +193,10 @@ export type ConsultaDoGemini = { status: 'pending' | 'processing' | 'done' | 'fa
 export async function pollGeminiTrialVideo(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch }): Promise<ConsultaDoGemini> {
   const primeira = await umaConsultaDoGemini(requestId, deps)
   if (primeira.apiFora !== true) return primeira
+  if (primeira.caiu) { // MOTOR-CAIU-2812 — o erro é do próprio motor, com o trabalho terminado: lido igual outra vez, acabou, e a troca de motor não espera o prazo
+    const segunda = await umaConsultaDoGemini(requestId, deps)
+    return segunda.caiu ? { status: 'failed', url: null, erro: segunda.caiu, apiFora: true } : segunda
+  }
   return umaConsultaDoGemini(requestId, deps) // KINEO-TRIAL-OMNI-0212 [revisor 02/12, conserto 2] — repete UMA vez; apiFora só se as duas falharem
 }
 async function umaConsultaDoGemini(requestId: string, deps: { apiKey: string; fetchImpl?: typeof fetch }): Promise<ConsultaDoGemini> {
@@ -212,6 +217,10 @@ async function umaConsultaDoGemini(requestId: string, deps: { apiKey: string; fe
     if (s.status === 'IN_PROGRESS') return rodando
     if (s.status !== 'COMPLETED') return ilegivel('status_desconhecido')
     const res = await get(base)
+    if (res.status >= 500) { // MOTOR-CAIU-2812 — o erro do motor vem no corpo; sem ele, é a rede (linha de baixo)
+      const corpo: unknown = await res.json().catch(() => null)
+      if (motorCaiu2812(res.status, corpo)) return { ...fora(`http_${res.status}`), caiu: erroDaFal(corpo, res.status) }
+    }
     if (!res.ok) return res.status === 422 || res.status === 400 ? { status: 'failed', url: null, erro: erroDaFal(await res.json().catch(() => null), res.status) } : res.status >= 500 ? fora(`http_${res.status}`) : ilegivel(`http_${res.status}`)
     const data = await res.json().catch(() => undefined) as { video?: { url?: unknown }; error?: unknown } | null | undefined
     if (data === undefined) return fora('sem_json')
@@ -233,6 +242,7 @@ export async function cancelarGeminiNaFal(requestId: string, deps: { apiKey: str
 export type DecisaoDoGemini = { acao: 'entregar'; url: string } | { acao: 'esperar' } | { acao: 'queda'; motivo: 'recusa' | 'prazo' | 'api_fora'; erro: string | null }
 export function decisaoDoGemini(c: ConsultaDoGemini, idadeMs: number, modo: ModoTrialOmni0212 = TRIAL_OMNI_0212): DecisaoDoGemini {
   if (c.status === 'done' && c.url) return { acao: 'entregar', url: c.url }
+  if (c.status === 'failed' && c.apiFora) return { acao: 'queda', motivo: 'api_fora', erro: c.erro } // MOTOR-CAIU-2812 — motor fora do ar não é recusa do pedido
   if (c.status === 'failed') return { acao: 'queda', motivo: 'recusa', erro: c.erro }
   if (idadeMs < GEMINI_PRAZO_MS) return { acao: 'esperar' }
   // KINEO-TRIAL-OMNI-0212 [dono 02/12: fallback SÓ em erro ou queda de API] — passou do prazo com a fal respondendo: espera, sem trocar de motor em

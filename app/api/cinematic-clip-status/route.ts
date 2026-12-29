@@ -28,6 +28,7 @@ import type { FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy'
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 import { portaComSlotNuloAbaixoDoPiso0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 4
+import { motorCaiu2812 } from '@/lib/cinematic/motorCaiu2812'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120 // Queue GETs and at most one durable Seedance fallback dispatch; never wait for a render.
@@ -218,6 +219,12 @@ async function checkFalClip(requestId: string, model: string, generationId: stri
       console.error(
         `[cinematic-status] clip TERMINAL provider error status=${status ?? 'unknown'} model=${model}`,
       )
+      return { id: requestId, status: 'failed', url: null }
+    }
+    // MOTOR-CAIU-2812 — o trabalho terminou (id conferido) e o resultado traz o erro do próprio motor: a cena falhou, e entra na retomada de sempre
+    const caiu = pollStage === 'result' && queueIdMatches ? motorCaiu2812(status, (error as { body?: unknown } | null)?.body) : null
+    if (caiu) {
+      failures?.push({ index: sceneIndex, requestId, model, http: status, errorType: caiu, message: '' })
       return { id: requestId, status: 'failed', url: null }
     }
     // Poll/network ambiguity is not a terminal provider failure and must never
