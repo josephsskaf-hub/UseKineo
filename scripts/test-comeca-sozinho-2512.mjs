@@ -39,16 +39,19 @@ function pagina({ escondida = false, congela = false } = {}) {
   return p
 }
 const S = 1000
+caso('os dois tempos', () => assert.deepEqual([m.COMECA_SOZINHO_ESPERA_MS, m.COMECA_SOZINHO_JA_FORA_MS], [25 * S, 8 * S]))
 caso('fica lendo na tela: nada começa', () => { const p = pagina(); p.passa(600 * S); assert.deepEqual(p.comecos, []) })
-caso('sai 89 s e volta: nada começa', () => { const p = pagina(); p.sai(); p.passa(89 * S); p.volta(); p.passa(600 * S); assert.deepEqual(p.comecos, []); assert.equal(p.timer(), null) })
-caso('no computador começa aos 90 s, com a aba ainda escondida', () => { const p = pagina(); p.sai(); p.passa(90 * S); assert.deepEqual(p.comecos, [90 * S]); assert.equal(p.ligado(), false) })
+caso('sai 24 s e volta: nada começa', () => { const p = pagina(); p.sai(); p.passa(24 * S); p.volta(); p.passa(600 * S); assert.deepEqual(p.comecos, []); assert.equal(p.timer(), null) })
+caso('no computador começa aos 25 s, com a aba ainda escondida', () => { const p = pagina(); p.sai(); p.passa(25 * S); assert.deepEqual(p.comecos, [25 * S]); assert.equal(p.ligado(), false) })
 caso('no celular começa na volta', () => { const p = pagina({ congela: true }); p.sai(); p.passa(328 * S); assert.deepEqual(p.comecos, []); p.volta(); assert.deepEqual(p.comecos, [328 * S]) })
-caso('duas saídas curtas não somam', () => { const p = pagina(); for (let i = 0; i < 4; i++) { p.sai(); p.passa(60 * S); p.volta(); p.passa(3 * S) } assert.deepEqual(p.comecos, []) })
-caso('o caso real 2b9d8829: 61 s fora, 2 s olhando, 357 s fora', () => { const p = pagina({ congela: true }); p.passa(9 * S); p.sai(); p.passa(61 * S); p.volta(); p.passa(2 * S); assert.deepEqual(p.comecos, []); p.sai(); p.passa(357 * S); p.volta(); assert.deepEqual(p.comecos, [357 * S]) })
-caso('o roteiro que nasce com a aba escondida conta desde aí', () => { const p = pagina({ escondida: true }); p.passa(90 * S); assert.deepEqual(p.comecos, [90 * S]) })
-caso('começa uma vez só', () => { const p = pagina(); p.sai(); p.passa(90 * S); p.volta(); p.sai(); p.passa(500 * S); p.volta(); assert.equal(p.comecos.length, 1) })
-caso('abriu a edição (o vigia é desligado): nunca começa', () => { const p = pagina(); p.sai(); p.passa(30 * S); p.para(); p.passa(500 * S); p.volta(); assert.deepEqual(p.comecos, []); assert.equal(p.timer(), null); assert.equal(p.ligado(), false) })
-caso('avisos repetidos de aba escondida não reiniciam a conta', () => { const p = pagina(); p.sai(); p.passa(50 * S); p.sai(); p.passa(40 * S); assert.deepEqual(p.comecos, [90 * S]) })
+caso('duas saídas curtas não somam', () => { const p = pagina(); for (let i = 0; i < 4; i++) { p.sai(); p.passa(20 * S); p.volta(); p.passa(3 * S) } assert.deepEqual(p.comecos, []) })
+caso('o caso real 2b9d8829: 61 s fora, no celular, começa na primeira volta', () => { const p = pagina({ congela: true }); p.passa(9 * S); p.sai(); p.passa(61 * S); p.volta(); assert.deepEqual(p.comecos, [61 * S]) })
+caso('o roteiro que nasce com a aba escondida espera só 8 s', () => { const p = pagina({ escondida: true }); p.passa(7 * S); assert.deepEqual(p.comecos, []); p.passa(1 * S); assert.deepEqual(p.comecos, [8 * S]) })
+caso('nasceu escondido, a pessoa voltou antes: a próxima saída vale 25 s', () => { const p = pagina({ escondida: true }); p.passa(5 * S); p.volta(); p.passa(60 * S); assert.deepEqual(p.comecos, []); p.sai(); p.passa(24 * S); assert.deepEqual(p.comecos, []); p.passa(1 * S); assert.deepEqual(p.comecos, [25 * S]) })
+caso('nasceu escondido no celular: começa na volta', () => { const p = pagina({ escondida: true, congela: true }); p.passa(53 * S); assert.deepEqual(p.comecos, []); p.volta(); assert.deepEqual(p.comecos, [53 * S]) })
+caso('começa uma vez só', () => { const p = pagina(); p.sai(); p.passa(25 * S); p.volta(); p.sai(); p.passa(500 * S); p.volta(); assert.equal(p.comecos.length, 1) })
+caso('abriu a edição (o vigia é desligado): nunca começa', () => { const p = pagina(); p.sai(); p.passa(20 * S); p.para(); p.passa(500 * S); p.volta(); assert.deepEqual(p.comecos, []); assert.equal(p.timer(), null); assert.equal(p.ligado(), false) })
+caso('avisos repetidos de aba escondida não reiniciam a conta', () => { const p = pagina(); p.sai(); p.passa(15 * S); p.sai(); p.passa(10 * S); assert.deepEqual(p.comecos, [25 * S]) })
 caso('o relógio de verdade ouve a aba e desliga', () => {
   const ouvintes = []
   const doc = { visibilityState: 'hidden', addEventListener: (n, f) => ouvintes.push([n, f]), removeEventListener: (n, f) => { const i = ouvintes.findIndex(([a, b]) => a === n && b === f); if (i >= 0) ouvintes.splice(i, 1) } }

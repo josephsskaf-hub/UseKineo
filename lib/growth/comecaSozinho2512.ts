@@ -4,14 +4,17 @@
 //
 // Só o PRIMEIRO filme de 15 s, de quem nunca pagou, e só quando a pessoa sai sem ter mexido no roteiro. Começar aqui é o mesmo clique de
 // "Looks right": mesmas travas, mesmo pedido, mesma cobrança. A tela avisa antes de acontecer.
-// 90 s: dos 105 que começaram sozinhos, só 2 ficaram tanto tempo fora antes de confirmar ou mudar o texto; dos 6 que nunca começaram, 4 ficaram.
+// 29/12: eram 90 s, e em 30 dias só um filme começou assim. De 151 pessoas que viram o roteiro, 11 ficaram mais de 20 s fora e nenhuma voltou para mudar o texto; quem fica na tela
+// confirma em 93% dos casos. Quem apertou Generate e já estava em outra aba quando o roteiro chegou espera menos: para ela o filme já está sendo feito.
 //
 // Puro: sem React, sem rede. Guardião: scripts/test-comeca-sozinho-2512.mjs.
 
 export type ComecaSozinhoModo = 'on' | 'off'
 /** Ligado em 25/12/2026 pelo Joseph ("Sim 14 dolares por mes liga"), por 30 dias, com teto perto de 10 filmes por mês. 'off' = a tela de antes, byte a byte. */
 export const COMECA_SOZINHO_2512 = 'on' as ComecaSozinhoModo
-export const COMECA_SOZINHO_ESPERA_MS = 90_000
+export const COMECA_SOZINHO_ESPERA_MS = 25_000
+/** O roteiro chegou com a pessoa já fora da aba. */
+export const COMECA_SOZINHO_JA_FORA_MS = 8_000
 /** Um por começo. Só números: quantos segundos fora, e se a pessoa já tinha voltado. Nunca o texto. */
 export const COMECA_SOZINHO_EVENTO = 'film_plan_autostarted' as const
 
@@ -51,9 +54,10 @@ export interface Relogio {
 
 /**
  * Conta o tempo fora da aba e chama `comecar` UMA vez. Voltou antes da espera = zera. No celular o relógio da aba para enquanto ela está
- * escondida: por isso a conta é refeita na volta. O roteiro que já nasce com a aba escondida conta desde aí. Devolve o desligar.
+ * escondida: por isso a conta é refeita na volta. O roteiro que já nasce com a aba escondida conta desde aí, com a espera menor; depois de uma volta, vale a de sempre. Devolve o desligar.
  */
-export function vigiarSaida(r: Relogio, comecar: (foraMs: number) => void, esperaMs: number = COMECA_SOZINHO_ESPERA_MS): () => void {
+export function vigiarSaida(r: Relogio, comecar: (foraMs: number) => void, esperaMs: number = COMECA_SOZINHO_ESPERA_MS, jaForaMs: number = COMECA_SOZINHO_JA_FORA_MS): () => void {
+  let espera = r.escondida() ? Math.min(esperaMs, jaForaMs) : esperaMs
   let saiuEm: number | null = null
   let cancelar: (() => void) | null = null
   let acabou = false
@@ -62,7 +66,7 @@ export function vigiarSaida(r: Relogio, comecar: (foraMs: number) => void, esper
   const conferir = () => {
     if (acabou || saiuEm === null) return
     const fora = r.agora() - saiuEm
-    if (!(fora >= esperaMs)) return
+    if (!(fora >= espera)) return
     parar()
     comecar(fora)
   }
@@ -71,12 +75,12 @@ export function vigiarSaida(r: Relogio, comecar: (foraMs: number) => void, esper
     if (r.escondida()) {
       if (saiuEm !== null) return
       saiuEm = r.agora()
-      cancelar = r.depois(conferir, esperaMs)
+      cancelar = r.depois(conferir, espera)
       return
     }
     conferir()
     if (acabou) return
-    cancelar?.(); cancelar = null; saiuEm = null
+    cancelar?.(); cancelar = null; saiuEm = null; espera = esperaMs
   }
   desligarOuvinte = r.ouvir(mudou)
   mudou()
