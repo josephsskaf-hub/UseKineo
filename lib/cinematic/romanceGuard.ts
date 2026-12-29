@@ -155,7 +155,8 @@ export function negativoRomanceAdulto(negativo: string): string {
 }
 
 /** ADULTOS-NA-CENA-2812 — 'off' = o romance de antes, letra por letra. */
-export const ADULTOS_NA_CENA_2812: 'off' | 'public' = 'public'
+// Desligada em 28/12: atende 2 pedidos em 40 dias, e cada rodada de revisão achou um par que ela trocava sem dever (duas daminhas de mãos dadas).
+export const ADULTOS_NA_CENA_2812: 'off' | 'public' = 'off'
 // Quando a PESSOA escreveu um menor, de qualquer jeito, a peça não faz nada. São duas perguntas, e na dúvida ela fica desligada: o filme é só o de sempre
 // 1 · há uma palavra de criança, filho, bebê, adolescente, família ou escola? A lista é larga de propósito. Ficam de fora o "son" solto (em espanhol é "são", em francês é "dele"), o "kind" do inglês, a flor, a cor e o carinho ("Hey baby,")
 const DE_ALGUEM = '(?:his|her|their|our|my|your|the|one|two|three|with|and)\\s+(?:[\\p{L}\\d\'’-]+\\s+){0,3}'
