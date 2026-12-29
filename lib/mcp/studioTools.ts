@@ -168,7 +168,7 @@ export async function studioCounts(ctx: StudioCtx, checkSlots = true): Promise<S
   ])
   if (calls.error || creates.error || jobs.error) return null
   // KINEO-CONECTOR-TRAVA-2512 — a reserva só ocupa vaga enquanto o envio dela pode estar vivo.
-  const active = ((jobs.data ?? []) as { status: string; created_at: string; generation_id?: string; idempotency_key?: string | null }[]).filter((j) => j.status !== RESERVED || Date.now() - Date.parse(j.created_at) < STUDIO_RESERVATION_DEAD_MS)
+  const active = ((jobs.data ?? []) as unknown as { status: string; created_at: string; generation_id?: string; idempotency_key?: string | null }[]).filter((j) => j.status !== RESERVED || Date.now() - Date.parse(j.created_at) < STUDIO_RESERVATION_DEAD_MS)
   // O status do plugin é só leitura. Uma tentativa já concluída não deve
   // consumir vaga até o fim da janela só porque ela não atualizou a linha.
   let activeJobs = active.length
