@@ -84,7 +84,12 @@ function verify(overrides = {}) {
   }
   check('browser-boundary',!w.loaded.has('lib/recreate/seuVideo.ts')&&!w.loaded.has('lib/recreate/seuVideoServer.ts'),'browser entry imports only the pure release value, never server/model code')
   for(const release of ['internal','off']){
-    const closed=world({...overrides,[ACTION_RELEASE]:rd(ACTION_RELEASE).replace("= 'internal'","= '"+release+"'")}).load(HELPER)
+    const isolated=world({...overrides,[ACTION_RELEASE]:rd(ACTION_RELEASE).replace("= 'internal'","= '"+release+"'")})
+    const closed=isolated.load(HELPER)
+    // Exercise the public path even when no current home card links to the catalogue.
+    const effect = { ...clip('dinheiro'), id: 'effect-product-360' }
+    isolated.load('lib/clipesNos2Lugares.ts').CLIPES_NOVOS.push(effect)
+    for (const signed of [false, true]) check('release-policy', closed.watchClipHref(effect,signed) === '/recreate/effect-product-360' && closed.watchClipLabel(effect) === 'Use effect', 'public effect opens directly')
     for(const item of data.CLIPES_NOVOS.filter(c=>c.produto==='clip'))for(const signed of [false,true])check('release-policy',closed.watchClipHref(item,signed)===(recreate.publicRecreatePath(item.id)??gallery.viaSignup(data.clipeNovoDestino(item),signed)),release+': public card never sends a customer to an internal editor; public catalogue path has no signup wrapper')
   }
   const off = world({[ACTION_RELEASE]:publicRelease, ...overrides, [PREVIEW]: w.read(PREVIEW).replace('SEU_VIDEO_PREVIEW_ENABLED = true', 'SEU_VIDEO_PREVIEW_ENABLED = false') })
@@ -94,11 +99,11 @@ function verify(overrides = {}) {
     const legacyLabel = recreate.publicRecreatePath(item.id) ? formats.recreateFormat(item.id)?.type === 'swap' ? 'Recreate' : 'Use effect' : item.prompt ? 'Use idea' : 'Make a video'
     check('release', offEntry.watchClipLabel(item) === legacyLabel, item.id + ': closing preview restores the exact legacy label')
   }
-  for (const id of ['unknown-reference', 'duelo-de-danca', 'friday-groove', 'https://private.invalid/video.mp4']) {
-    const invented = { ...clip('selfie-confete'), id }
+  for (const id of ['unknown-reference', 'selfie-confete', 'sueter-aconchegante', 'passarela', 'escolha-o-favorito', 'duelo-de-danca', 'friday-groove', 'https://private.invalid/video.mp4']) {
+    const invented = { ...clip('dinheiro'), id }
     check('preview-allowlist', entry.watchClipHref(invented, false) === '/recreate' && entry.watchClipHref(invented, true) === '/recreate' && entry.watchClipLabel(invented) !== 'Recreate', 'unknown/archived IDs never open the first reference as a fallback')
   }
-  const canonicalLabel = clip('selfie-confete')
+  const canonicalLabel = clip('dinheiro')
   check('preview-allowlist', entry.watchClipLabel({ ...canonicalLabel, produto: 'ads' }) === entry.watchClipLabel(canonicalLabel), 'card label uses canonical metadata as the URL does')
   check('mode', new URL(entry.watchClipHref(clip('anuncio-creme-selfie')), 'https://k').searchParams.get('entry') === 'ugc' && new URL(entry.watchClipHref(clip('anuncio-burger-camera-lenta')), 'https://k').searchParams.get('entry') === 'product', 'top product and UGC do not collapse into one entry')
   const allCurated = w.load('lib/ui/homeFeaturedFilms.ts').HOME_FEATURED_PLAYLISTS.flat(), curated = allCurated.slice(0, 6)

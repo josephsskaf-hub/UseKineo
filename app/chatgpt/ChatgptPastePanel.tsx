@@ -22,6 +22,8 @@ import { useTextoPublico } from '@/lib/create/useTextoPublico'
 // KINEO-PAGINAS-IA-CLARAS-2110 — cores em var(--kpl-*, <cor de antes>): claras só dentro de <main className="kpl"> (as páginas de entrada do ChatGPT); nas outras páginas, a cor de antes.
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { readPastedDirectives } from '@/lib/pastedDirectives'
+import { narrationWordCount } from '@/lib/textLanguage'
 import { trackEvent } from '@/lib/analytics'
 
 export const PASTE_ENDPOINT = '/api/gpt/handoff/paste'
@@ -35,6 +37,8 @@ type ChatgptPastePanelProps = {
   prompt: string
   /** DURATIONS e DEFAULT_DURATION da lib. */
   durations: readonly number[]
+  maxWords: number
+  longScriptGuidance: string
   defaultDuration: number
   trialDuration?: number
   /** SCRIPT_MAX_CHARS da lib — o MESMO teto do Studio. */
@@ -47,13 +51,11 @@ type ChatgptPastePanelProps = {
   muted: string
 }
 
-function countWords(text: string): number {
-  return text.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length
-}
-
 export default function ChatgptPastePanel({
   prompt,
   durations,
+  maxWords,
+  longScriptGuidance,
   defaultDuration,
   trialDuration,
   scriptMaxChars,
@@ -116,8 +118,11 @@ export default function ChatgptPastePanel({
     event.preventDefault()
     if (sending) return
     setError(null)
-    const text = script.trim()
-    if (!text) {
+    if (script.length > scriptMaxChars) {
+      setError(`The limit is ${scriptMaxChars} characters per script. ${longScriptGuidance}`)
+      return
+    }
+    if (!script.trim()) {
       setError('Paste the script first — the narration text your AI wrote.')
       return
     }
@@ -127,7 +132,7 @@ export default function ChatgptPastePanel({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          script: text,
+          script,
           durationSec: duration,
           ...(assistant ? { assistant } : {}),
         }),
@@ -149,7 +154,7 @@ export default function ChatgptPastePanel({
     }
   }
 
-  const words = countWords(script)
+  const words = narrationWordCount(script)
   const chars = script.length
   const trial = trialDuration && durations.includes(trialDuration) ? trialDuration : undefined
   const button: CSSProperties = {
@@ -217,7 +222,6 @@ export default function ChatgptPastePanel({
           value={script}
           disabled={sending}
           onChange={(e) => setScript(e.target.value)}
-          maxLength={scriptMaxChars}
           rows={6}
           required
           placeholder="Paste the narration your AI wrote here."
@@ -227,6 +231,11 @@ export default function ChatgptPastePanel({
           {words} {words === 1 ? 'word' : 'words'} · {chars.toLocaleString('en-US')} / {scriptMaxChars.toLocaleString('en-US')} characters
         </p>
 
+        {(words > maxWords || chars > scriptMaxChars || readPastedDirectives(script, durations).unsupported.some(d => d.kind === 'duration')) && (
+          <p role="status" style={{ lineHeight: 1.5 }}>
+            Your full text is still in the box. {longScriptGuidance}
+          </p>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, margin: '0 0 16px' }}>
           <div>
             <label htmlFor="chatgpt-paste-duration" style={label}>
@@ -273,7 +282,7 @@ export default function ChatgptPastePanel({
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '12px 14px', marginBottom: 16, background: 'var(--kpl-bg)', border: '1px solid var(--kpl-line)', borderRadius: 12 }}>
             <span role="status" style={{ flex: '1 1 220px', fontSize: '0.9rem', lineHeight: 1.5 }}>
               <strong>{duration} s · {duration === trial ? 'Short script' : 'Paid length'}</strong><br />
-              Eligible new accounts in supported countries can try a {trial} s film with a watermark.
+              Eligible new accounts can try a {trial} s film free with a watermark. Otherwise, making a film requires payment.
             </span>
             {duration !== trial && (
               <button type="button" disabled={sending} onClick={() => setDuration(trial)}

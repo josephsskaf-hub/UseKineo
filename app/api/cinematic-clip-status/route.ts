@@ -30,6 +30,7 @@ import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 import { portaComSlotNuloAbaixoDoPiso0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 4
 import { quedaDoMotor2812 } from '@/lib/cinematic/motorCaiu2812'
+import { MOTOR_RECUSOU_2912 } from '@/lib/safety/portaDoFilme2912'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120 // Queue GETs and at most one durable Seedance fallback dispatch; never wait for a render.
@@ -295,7 +296,7 @@ export async function GET(req: NextRequest) {
     if (claim?.status === 'released' && claim.response?.motivo === 'conteudo' &&
         (kling4PaidMarker(claim) ? kling4PaidPollIdsMatch(requestedIds, claim) :
           kling4TrialPollIdsMatch(requestedIds, claim) || sceneRetryPollIdsMatch(requestedIds, claim))) {
-      return NextResponse.json({ motivo: 'conteudo', refunded: true, clips: [] }, { status: 502 })
+      return NextResponse.json({ motivo: 'conteudo', refunded: true, clips: [], ...MOTOR_RECUSOU_2912 }, { status: 502 })
     }
     if (claim && filmeParadoSemFala2412(claim) && kling4TrialPollIdsMatch(requestedIds, claim)) { // KINEO-DIALOGO-VIRA-FALA-2412 — outra consulta ou o resgate já terminou e estornou: a mesma escolha, não um 404
       const parado = respostaDoFilmeSemFala2412(claim, true)

@@ -120,7 +120,7 @@ export interface ClipEffect {
 
 const NO_TEXT = 'No text, no captions, no logos, no watermark.'
 
-export const CLIP_EFFECTS: readonly ClipEffect[] = [
+const EFFECT_HISTORY: readonly ClipEffect[] = [
   {
     key: 'bring_to_life',
     title: 'Bring your photo to life',
@@ -585,8 +585,18 @@ export const CLIP_EFFECTS: readonly ClipEffect[] = [
   },
 ]
 
+// The old Seedance clip key dispatches to retired H3 Turbo. Keep its rows
+// readable for settlement and its prompts available to the separate Animate tool.
+export const CLIP_EFFECTS: readonly ClipEffect[] = EFFECT_HISTORY.filter(effect => effect.engine !== 'seedance')
+/** Old public addresses only. Historic prompts remain readable by Animate. */
+export function retiredClipEffectDestination(slug: string): '/ai-photo-to-video' | '/recreate' | null {
+  const effect = EFFECT_HISTORY.find(e => e.key.replaceAll('_', '-') === slug)
+  if (!effect || CLIP_EFFECTS.includes(effect)) return null
+  return effect.key === 'restore_old_photo' || effect.key === 'bring_to_life' ? '/ai-photo-to-video' : '/recreate'
+}
+
 export function clipEffectByKey(key: unknown): ClipEffect | null {
-  return CLIP_EFFECTS.find((e) => e.key === key) ?? null
+  return EFFECT_HISTORY.find((e) => e.key === key) ?? null
 }
 
 /** A galeria aparece para esta conta? Público depois do "vai"; antes, só a casa. */
@@ -683,7 +693,7 @@ export type ClipEffectResolution =
 export function resolveClipEffectRequest(raw: unknown, ctx: { visible: boolean; imageUrl: unknown }): ClipEffectResolution {
   if (ctx.visible !== true) return { ok: false, status: 404, code: 'not_found', error: 'Not found.' }
   const effect = clipEffectByKey(raw)
-  if (!effect) return { ok: false, status: 400, code: 'effect', error: 'Choose one of the listed effects.' }
+  if (!effect || !CLIP_EFFECTS.includes(effect)) return { ok: false, status: 400, code: 'effect', error: 'Choose one of the listed effects.' }
   const imageUrl = typeof ctx.imageUrl === 'string' ? ctx.imageUrl.trim() : ''
   if (!imageUrl) return { ok: false, status: 400, code: 'effect_photo', error: 'This effect starts from your photo. Add a photo first.' }
   const body: ClipRequestInput = { engine: effect.engine, seconds: effect.seconds, aspect: null, prompt: effect.prompt, imageUrl }
@@ -717,7 +727,7 @@ export function clipEffectForRow(row: { prompt: string; engine: string; seconds:
   if (row.mode !== 'image') return null
   // KINEO-EFEITOS-NOVOS-2026-10-13 — o efeito-modelo só é reconhecido com o modelo dele na linha (clips.model): um clipe livre
   // que copiasse o sentinela "[effect:…]" como texto foi para o motor de sempre e NÃO é o efeito.
-  return CLIP_EFFECTS.find((e) => e.prompt === row.prompt && e.engine === row.engine && e.seconds === row.seconds && (!e.template || e.template.model === row.model)) ?? null
+  return EFFECT_HISTORY.find((e) => e.prompt === row.prompt && e.engine === row.engine && e.seconds === row.seconds && (!e.template || e.template.model === row.model)) ?? null
 }
 
 /** Metadata dos eventos do efeito: só a forma do pedido (sem foto, texto ou e-mail). */

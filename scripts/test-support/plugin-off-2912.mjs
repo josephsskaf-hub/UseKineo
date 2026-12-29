@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto'
 // sides so later edits cannot be silently removed. Works in shallow CI checkouts.
 export function beforePluginFilma(source) {
   const code = source.replace(/\r\n/g, '\n')
+    .replace("import { suspendedError } from '@/lib/safety/accountSuspension'\n", '')
+    .replace("    if (mixed.suspended) return NextResponse.json(suspendedError, { status: 403, headers: mixedHeaders })\n", '')
   const blob = s => createHash('sha1').update('blob ' + Buffer.byteLength(s) + '\0' + s).digest('hex')
   const original = 'f76881e219f7fff0c685e5194bcf4a2e36bc91b3' // 44da6e581:app/api/mcp/chatgpt/route.ts
   if (blob(code) === original) return code

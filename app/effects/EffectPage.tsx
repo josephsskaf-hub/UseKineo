@@ -1,10 +1,13 @@
-import { notFound } from 'next/navigation'
+import { retiredClipEffectDestination } from '@/lib/clips/clipEffects'
+import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { effectLanguage, effectPage, effectPageCard, effectPageJsonLd, publicEffectPages } from '@/lib/clips/clipEffectPages'
 import EffectPageClient from './EffectPageClient'
 import { recreateVisible } from '@/lib/recreate/access'
 
 export default async function EffectPage({ slug, lang = 'en' }: { slug: string; lang?: string }) {
+  const destination = retiredClipEffectDestination(slug)
+  if (destination) redirect(destination)
   const effect = effectPage(slug)
   const language = effectLanguage(lang)
   if (!effect || !language) notFound()

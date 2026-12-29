@@ -40,7 +40,7 @@ function signupFor(w, window) {
 function client(over, options = {}) {
   const F = over.load('lib/recreate/formats'), E = over.load('lib/recreate/entry'), P = over.load('lib/recreate/catalogPublic'), pricing = over.load('lib/checkoutPricing')
   const quotes = F.RECREATE_FORMATS.map(f => { const credits = f.type === 'swap' ? pricing.recreateCreditCost(f.seconds) : F.recreateEffectCredits(f); return { id: f.id, credits, shortfall: 0, available: credits !== null } })
-  const h = { slots: [], cursor: 0, dirty: true, pending: [], tree: null, calls: [], saves: [], navigations: [], expires: 0, intervals: [], timers: new Map(), storage: new Map(), props: { initialId: 'passarela', currentFlow: true, signedIn: false, accountKey: null, guestQuotes: quotes, ...options.props } }
+  const h = { slots: [], cursor: 0, dirty: true, pending: [], tree: null, calls: [], saves: [], navigations: [], expires: 0, intervals: [], timers: new Map(), storage: new Map(), props: { initialId: 'effect-product-360', currentFlow: true, signedIn: false, accountKey: null, guestQuotes: quotes, ...options.props } }
   const useState = initial => { const i = h.cursor++; const slot = h.slots[i] ??= { value: typeof initial === 'function' ? initial() : initial }; return [slot.value, value => { slot.value = typeof value === 'function' ? value(slot.value) : value; h.dirty = true }] }
   const useRef = initial => h.slots[h.cursor++] ??= { current: initial }
   const same = (a, b) => a && b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]))
@@ -63,7 +63,7 @@ function client(over, options = {}) {
     },
   }
   let uuid = 0, timerId = 0
-  const window = { location: { pathname: '/recreate/passarela', hostname: 'fixture.invalid', protocol: 'https:', search: '?utm_source=chatgpt&utm_content=night&intent_campaign=footer_test', assign: url => h.navigations.push(url) }, history: { replaceState() {} }, confirm: () => true, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, requestAnimationFrame: fn => fn() }
+  const window = { location: { pathname: '/recreate/effect-product-360', hostname: 'fixture.invalid', protocol: 'https:', search: '?utm_source=chatgpt&utm_content=night&intent_campaign=footer_test', assign: url => h.navigations.push(url) }, history: { replaceState() {} }, confirm: () => true, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, requestAnimationFrame: fn => fn() }
   dependencies['@/lib/analytics'].publicEditorSignup = (...args) => signupFor(over, window)(...args)
   const fetch = async (url, init = {}) => {
     h.calls.push({ url, ...init })
@@ -117,7 +117,7 @@ const suites = {
     ok(h.navigations.length === 1 && h.saves.length === 1 && !h.uploads() && !h.posts(), 'guest Generate saves one local draft and navigates once')
     const signup = new URL(h.navigations[0], 'https://fixture.invalid')
     const back = new URL(signup.searchParams.get('redirect'), 'https://fixture.invalid')
-    ok(signup.pathname === '/signup' && back.pathname === '/recreate/passarela' && back.searchParams.get('draft') === REF && back.searchParams.get('volta') === '1', 'signup returns the same guest template and its local draft')
+    ok(signup.pathname === '/signup' && back.pathname === '/recreate/effect-product-360' && back.searchParams.get('draft') === REF && back.searchParams.get('volta') === '1', 'signup returns the same guest template and its local draft')
     const tracked = url => url.searchParams.get('utm_source') === 'chatgpt' && url.searchParams.get('utm_content') === 'night' && url.searchParams.get('intent_campaign') === 'footer_test'
     ok(tracked(signup), 'signup preserves the source and creation campaign')
     ok(tracked(back), 'draft redirect preserves the source and creation campaign')
@@ -136,10 +136,18 @@ const suites = {
     const w = world(over), E = w.load('lib/recreate/entry'), F = w.load('lib/recreate/formats')
     ok(w.load('lib/recreate/flowRelease').RECREATE_FLOW_ENABLED === true, 'public switch is on in production')
     const open = F.RECREATE_FORMATS.filter(f => E.publicRecreatePath(f.id)), closed = F.RECREATE_FORMATS.filter(f => !E.publicRecreatePath(f.id))
+    for (const id of ['passarela','escolha-o-favorito','sueter-aconchegante','selfie-confete']) {
+      ok(!E.publicRecreatePath(id), 'no retired model in public entry')
+      await assert.rejects(w.load('app/recreate/[id]/page').default({ params: { id } }), /^Error: redirect:\/recreate$/)
+    }
+    for (const id of ['effect-restore-old-photo','effect-bring-to-life']) {
+      const result = await w.load('app/recreate/[id]/page').default({ params: { id } }).catch(error => error.message)
+      ok(result === 'redirect:/ai-photo-to-video', 'retired photo reaches Animate landing')
+    }
     ok(open.length > 0 && closed.length > 0, 'fixture has public and unapproved templates')
     ok(open.every(f => E.recreateEntryHref(f.id, false) === '/recreate/' + f.id), 'guest reaches the approved template before the account')
     ok(w.load('lib/recreate/catalogPublic').publicRecreateCatalog().every(item => item.href === '/recreate/' + item.id), 'public catalog cards open the template directly')
-    ok(closed.every(f => E.recreateEntryHref(f.id, false).startsWith('/signup?')), 'unapproved template never gains a public editor entry')
+    ok(closed.every(f => f.retirado ? E.recreateEntryHref(f.id, false) === null && E.recreateEntryHref(f.id, true) === null : E.recreateEntryHref(f.id, false).startsWith('/signup?')), 'unapproved template never gains a public editor entry')
     ok(open.every(f => E.recreateEntryHref(f.id, true) === '/recreate/' + f.id), 'signed-in links stay direct')
     const off = world(switchOff(over)), offE = off.load('lib/recreate/entry')
     ok(open.every(f => offE.recreateEntryHref(f.id, false).startsWith('/signup?')) && off.load('lib/recreate/catalogPublic').publicRecreateCatalog().every(item => item.href.startsWith('/signup?')), 'guest home and catalog links go through signup while the switch is off')
@@ -191,8 +199,8 @@ const suites = {
       for (const user of [null, { id: ACCOUNT, email: HOUSE }, { id: ACCOUNT, email: 'customer@example.org' }]) {
         const w = world(files, { user })
         const index = await w.load('app/recreate/page').default()
-        const model = await w.load('app/recreate/[id]/page').default({ params: { id: 'passarela' } })
-        for (const [element, id] of [[index, undefined], [model, 'passarela']]) {
+        const model = await w.load('app/recreate/[id]/page').default({ params: { id: 'effect-product-360' } })
+        for (const [element, id] of [[index, undefined], [model, 'effect-product-360']]) {
           const wrapped = Boolean(user) || publicEditor
           ok(element.type.name === (wrapped ? 'Workspace' : 'LegacyOrFlowCatalog'), 'workspace for signed-in accounts and for guests only on public release')
           const props = wrapped ? element.props.recreate : element.props
@@ -207,7 +215,7 @@ const suites = {
     ok(guestIndex.type.name === 'CatalogList', 'guest /recreate keeps the public catalog list')
     for (const w of [house, customer]) {
       const index = await w.load('app/recreate/page').default()
-      const model = await w.load('app/recreate/[id]/page').default({ params: { id: 'passarela' } })
+      const model = await w.load('app/recreate/[id]/page').default({ params: { id: 'effect-product-360' } })
       ok(!index.props.currentFlow && !model.props.currentFlow && !index.props.flowBasePath && !model.props.flowBasePath, 'legacy pages keep the legacy client while the switch is off')
       await notFound(w.load('app/recreate/your-video/page').default({}), 'own-video route stays closed while the switch is off')
     }
@@ -255,7 +263,7 @@ const suites = {
     ok(!!button && /add your photo after/.test(text(h.tree)), 'storage failure offers to continue without saving photos')
     await h.click(button)
     const back = new URL(new URL(h.navigations[0] ?? '/', 'https://fixture.invalid').searchParams.get('redirect') ?? '/', 'https://fixture.invalid')
-    ok(h.navigations.length === 1 && back.pathname === '/recreate-flow-preview/passarela' && !back.searchParams.has('draft') && back.searchParams.get('volta') === '1', 'continue goes to signup and back to the same template, without a draft')
+    ok(h.navigations.length === 1 && back.pathname === '/recreate-flow-preview/effect-product-360' && !back.searchParams.has('draft') && back.searchParams.get('volta') === '1', 'continue goes to signup and back to the same template, without a draft')
     ok(h.posts() === 0 && h.uploads() === 0, 'continuing without saving uploads and generates nothing')
   },
   // Item 3: o POST /api/recreate tem até 60 s no servidor; o cliente espera 75 s antes de chamar de incerto.
@@ -276,11 +284,11 @@ const suites = {
   // Item 8: a prévia abre para qualquer um, mas só conta da casa gasta crédito nela.
   async previewLock(over) {
     const customer = world(over, { user: { id: ACCOUNT, email: 'customer@example.org' } }), house = world(over, { user: { id: ACCOUNT, email: HOUSE } }), guest = world(over)
-    const preview = w => w.load('app/recreate-flow-preview/[id]/page').default({ params: { id: 'passarela' } })
+    const preview = w => w.load('app/recreate-flow-preview/[id]/page').default({ params: { id: 'effect-product-360' } })
     ok((await preview(customer)).props.generationAllowed === false, 'customer preview opens with Generate locked')
     ok((await preview(house)).props.generationAllowed === true, 'house preview can generate')
     ok((await preview(guest)).props.generationAllowed === true, 'guest preview still goes to signup on Generate')
-    const regular = await world(over, { user: { id: ACCOUNT, email: 'customer@example.org' } }).load('app/recreate/[id]/page').default({ params: { id: 'passarela' } })
+    const regular = await world(over, { user: { id: ACCOUNT, email: 'customer@example.org' } }).load('app/recreate/[id]/page').default({ params: { id: 'effect-product-360' } })
     const juntosCliente = world(over).load('lib/create/clipRecreateJuntos').clipRecreateJuntosVisivel('customer@example.org') // KINEO-ABRE-TUDO-1511 — a MESMA régua da rota
     ok((juntosCliente ? regular.props.recreate : regular.props).generationAllowed === true, 'regular route after approval is not locked')
     const h = client(customer, { props: { signedIn: true, accountKey: ACCOUNT, generationAllowed: false } }); await h.flush(); await h.add()
@@ -294,6 +302,7 @@ const sources = {}
 const src = file => sources[file] ??= read(file)
 const mutate = (file, from, to) => { assert.equal(src(file).split(from).length, 2, 'unique mutant anchor: ' + from.slice(0, 60)); return { [file]: src(file).replace(from, to) } }
 const mutants = [
+  ['foto antiga perde a ferramenta', 'entry', () => mutate('app/recreate/[id]/page.tsx', 'if (destination) redirect(destination)', "if (destination) redirect('/recreate')"), 'retired photo reaches Animate landing'],
   ['perde a atribuição de saída', 'guestSignup', () => mutate('lib/analytics.ts', 'for (const [key, value] of attrs) query.set(key, value)', '/* missing outer tags */'), 'signup preserves the source and creation campaign'],
   ['perde a atribuição interna', 'guestSignup', () => mutate('lib/analytics.ts', 'for (const [key, value] of attrs) draft.set(key, value)', '/* missing inner tags */'), 'draft redirect preserves the source and creation campaign'],
   ['perde o rascunho', 'guestSignup', () => mutate(CLIENT, "new URLSearchParams({ draft: ref, volta: '1' })", "new URLSearchParams({ volta: '1' })"), 'signup returns the same guest template and its local draft'],

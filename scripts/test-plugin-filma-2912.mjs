@@ -40,6 +40,7 @@ const mocks = {
   '@/lib/avatar/reservation': 'export const loadVerifiedAvatarClaimForBillingReference = () => {throw Error("Unexpected avatar")}',
 }
 const oldSource = beforePluginFilma(read(routePath)) // exact Git blob, even with a shallow checkout
+assert.throws(() => beforePluginFilma(read(routePath).replace('export const maxDuration = 300', 'export const maxDuration = 301')), /Unexpected change/)
 registerHooks({
   resolve(spec, ctx, next) {
     if (Object.hasOwn(mocks, spec)) return {url:'mock2912:' + encodeURIComponent(spec),shortCircuit:true}

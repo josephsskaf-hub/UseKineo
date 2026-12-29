@@ -112,7 +112,7 @@ function load(p,src=read(p)){
   new Function('exports','require','process','fetch',js)(exports,use,{env},fakeFetch)
   return exports
 }
-for(const n of ['safety/report','safety/accountSuspension','safety/quarantine','safety/moderationPolicy','contentPolicy/sexualContent','supabase/readAll','safety/reportAlerts','admin/contentReports']){
+for(const n of ['library/readVisibleFilms','safety/report','safety/accountSuspension','safety/quarantine','safety/moderationPolicy','contentPolicy/sexualContent','supabase/readAll','safety/reportAlerts','admin/contentReports']){
   mocks['@/lib/'+n]=load('lib/'+n+'.ts')
 }
 const {accountSuspended,suspendedError}=mocks['@/lib/safety/accountSuspension']

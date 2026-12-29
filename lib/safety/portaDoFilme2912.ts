@@ -14,6 +14,8 @@ export type VeredictoDaPorta2912 = { ok: true; marcado: boolean } | { ok: false;
 
 const PELA_REGRA = new Set(['content_not_allowed', 'sexual_content_refused'])
 export const FRASE_DA_PORTA_2912 = 'This idea can’t be filmed on Kineo. Change it and try again. Nothing was charged.'
+/** O motor de vídeo recusou o conteúdo depois do débito, e o crédito já voltou. O app do iPhone mostra esta frase; o site tem a dele. */
+export const MOTOR_RECUSOU_2912 = { content_refused: true, error: 'The film engine did not accept this story because of its content. Change it and try again.' } as const
 
 /** O moderador lê até 8.000 letras por vez. Os pedaços se sobrepõem, para uma frase cortada não escapar. */
 export const PEDACO_2912 = 7_600

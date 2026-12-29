@@ -1,4 +1,5 @@
 import 'server-only'
+import { readVisibleFilms } from '@/lib/library/readVisibleFilms'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServerReader } from '@supabase/supabase-js'
 import { cinematicClaimId } from '@/lib/cinematic/claim'
@@ -37,32 +38,40 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
   // page IGNORAVA o `error` do select, entao falha de leitura virava lista
   // vazia e o cliente via "No videos yet" com o acervo intacto (o fundador
   // viu isso com 327 videos). O erro agora chega na tela como erro.
-  let collection = await supabase
-    .from('videos')
-    .select('id, video_url, thumbnail_url, topic, youtube_description, hashtags, status, quality_mode, credits_used, created_at, enhanced_url, enhance_request_id, duration, platform, published_at, engine_used, render_id') // KINEO-LACO-VIRAL-2026-09-17: publicar/despublicar pelo My Videos // KINEO-CARD-QUADRANTE-2026-09-16: duração e enquadramento no card
-    .eq('user_id', user.id).or('published_via.is.null,published_via.neq.quarantine')
-    .order('created_at', { ascending: false })
-    // KINEO-LIBRARY-TUDO-3110 — 300 → 1000 (fundador 30/10: "a library só está indo até 300"; a conta dele tem mais).
-    // KINEO-HISTORICO-300-2026-08-21 — 100 → 300 (pedido do fundador: "estou
-    // com limitação de cem vídeos, eu sei que na minha conta eu tenho mais").
-    // O teto de 100 cortava o acervo antigo justamente de quem mais produz, e
-    // acervo antigo é matéria-prima de vitrine e de curadoria.
-    //
-    // ⚠️ POR QUE 300 É SEGURO E 100 NÃO ERA UM CAPRICHO: o custo desta tela
-    // nunca foi a QUERY (300 linhas de metadados é trivial para o Postgres) —
-    // era o DOM. O comentário de 14/08 em HistoryClient mediu 100 elementos
-    // <video preload="metadata"> montados de uma vez, 91 deles abaixo da
-    // dobra, todos disputando conexão. Aquilo já foi corrigido lá (poster +
-    // montagem sob demanda), então subir o teto aqui não recria o problema.
-    // ⚠️ PAR: se alguém reverter a virtualização/poster do HistoryClient, este
-    // 300 volta a doer três vezes mais que o 100 doía. Mexeu num, olha o outro.
-    .limit(1000)
+  let collection = await readVisibleFilms((filter, signal) => {
+    const query = supabase
+      .from('videos')
+      .select('id, video_url, thumbnail_url, topic, youtube_description, hashtags, status, quality_mode, credits_used, created_at, enhanced_url, enhance_request_id, duration, platform, published_via, published_at, engine_used, render_id') // KINEO-LACO-VIRAL-2026-09-17: publicar/despublicar pelo My Videos // KINEO-CARD-QUADRANTE-2026-09-16: duração e enquadramento no card
+      .eq('user_id', user.id)
+    query.abortSignal?.(signal)
+    return (filter ? query.or('published_via.is.null,published_via.neq.quarantine') : query)
+      .order('created_at', { ascending: false })
+      // KINEO-LIBRARY-TUDO-3110 — 300 → 1000 (fundador 30/10: "a library só está indo até 300"; a conta dele tem mais).
+      // KINEO-HISTORICO-300-2026-08-21 — 100 → 300 (pedido do fundador: "estou
+      // com limitação de cem vídeos, eu sei que na minha conta eu tenho mais").
+      // O teto de 100 cortava o acervo antigo justamente de quem mais produz, e
+      // acervo antigo é matéria-prima de vitrine e de curadoria.
+      //
+      // ⚠️ POR QUE 300 É SEGURO E 100 NÃO ERA UM CAPRICHO: o custo desta tela
+      // nunca foi a QUERY (300 linhas de metadados é trivial para o Postgres) —
+      // era o DOM. O comentário de 14/08 em HistoryClient mediu 100 elementos
+      // <video preload="metadata"> montados de uma vez, 91 deles abaixo da
+      // dobra, todos disputando conexão. Aquilo já foi corrigido lá (poster +
+      // montagem sob demanda), então subir o teto aqui não recria o problema.
+      // ⚠️ PAR: se alguém reverter a virtualização/poster do HistoryClient, este
+      // 300 volta a doer três vezes mais que o 100 doía. Mexeu num, olha o outro.
+      .limit(1000)
+  })
 
   // A pending engine-used migration must not hide the owner's older films.
   if (collection.error && /column .* does not exist|42703/.test(collection.error.message ?? '')) {
-    const legacy = await supabase.from('videos').select('id, video_url, thumbnail_url, topic, youtube_description, hashtags, status, quality_mode, credits_used, created_at, enhanced_url, enhance_request_id, duration, platform, published_at').eq('user_id', user.id).or('published_via.is.null,published_via.neq.quarantine').order('created_at', { ascending: false }).limit(1000)
-    if (legacy.error) collection = legacy
-    else collection = { ...legacy, data: legacy.data.map(video => ({ ...video, engine_used: null, render_id: null })) }
+    const legacy = await readVisibleFilms((filter, signal) => {
+      const query = supabase.from('videos').select('id, video_url, thumbnail_url, topic, youtube_description, hashtags, status, quality_mode, credits_used, created_at, enhanced_url, enhance_request_id, duration, platform, published_via, published_at').eq('user_id', user.id)
+      query.abortSignal?.(signal)
+      return (filter ? query.or('published_via.is.null,published_via.neq.quarantine') : query).order('created_at', { ascending: false }).limit(1000)
+    })
+    if (legacy.error) collection = { data: null, error: legacy.error }
+    else collection = { ...legacy, data: (legacy.data ?? []).map(video => ({ ...video, engine_used: null, render_id: null })) }
   }
   const { data: rows, error: loadError } = collection
   // A falha e o tempo decorrido não comprovam estorno. Nunca consultar uma rota que liquide o render.
@@ -95,7 +104,7 @@ export default async function VideoCollection({ embedded = false }: { embedded?:
       }
     } catch { break }
   }
-  const videos = rows?.map(({ render_id, ...v }) => {
+  const videos = rows?.map(({ render_id, published_via: _visibility, ...v }) => {
     const amount = render_id && (returned.get(render_id) ?? returned.get('legacy-' + render_id) ?? returned.get(cinematic.get(render_id) ?? ''))
     return { ...v, refundConfirmed: Boolean(amount && (v.credits_used === 0 || v.credits_used === amount)) }
   })

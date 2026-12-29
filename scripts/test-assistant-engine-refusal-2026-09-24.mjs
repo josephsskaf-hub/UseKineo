@@ -55,12 +55,12 @@ function harness(routeSource = source) {
 const words = (n, topic = 'stock market investing money wealth finance') => Array.from({ length: n }, (_, i) => topic.split(' ')[i % topic.split(' ').length]).join(' ')
 const input = (script, engine = 'fast', language = 'en') => ({ script, engine, language, duration: 90 })
 async function rejection(routeSource = source) {
-  for (const [data, slug] of [
+  for (const duration of [60, 90]) for (const [data, slug] of [
     [input(words(265)), 'script_too_long_for_kineo1'],
     [input(words(160), 'hollywood', 'hi'), 'engine_language'],
     [input(words(160), 'h3', 'fr'), 'engine_language'],
   ]) {
-    const h = harness(routeSource); const r = await h.call(data)
+    const h = harness(routeSource); const r = await h.call({ ...data, duration })
     check(r.status === 302 && r.url === `https://offline.invalid/chatgpt-to-youtube-shorts?handoff_error=${slug}`, 'closed refusal redirect')
     check(h.state.lookups.length === 0 && h.state.inserts.length === 0, 'refusal before lookup/write')
     check(h.state.events.length === 1 && h.state.events[0].name === 'gpt_handoff_refused', 'refusal event only')
@@ -69,6 +69,17 @@ async function rejection(routeSource = source) {
   }
 }
 await rejection()
+for (const duration of [60, 90]) {
+  const h = harness()
+  const data = { ...input(words(210), 'seedance'), duration }
+  const response = await h.call(data)
+  const row = h.state.inserts[0]
+  check(response.url.includes('/go/') && row.script === data.script && row.duration_sec === duration, 'full script and requested length reach /go')
+  const G = h.load('lib/gptHandoff')
+  const current = G.parseAssistantLinkQuery(new URLSearchParams({ ...data, duration: 60 })).value
+  check((row.payload_hash === G.handoffPayloadHash(current, 'assistant_link')) === (duration === 60), 'legacy review cannot reuse a current link')
+  check(G.validateHandoffInput({ script: data.script, durationSec: duration }).ok === (duration === 60), 'new requests stop at 60s')
+}
 for (const data of [input(words(255)), input(words(265), 'seedance'), input(words(160), 'h3', 'pt'), input(words(160), 'hollywood', 'es')]) {
   const h = harness(); const started = Date.now(); const r = await h.call(data)
   check(r.status === 302 && r.url.includes('/go/'), 'eligible input reaches existing handoff')

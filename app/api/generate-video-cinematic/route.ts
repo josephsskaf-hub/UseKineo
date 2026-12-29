@@ -457,7 +457,7 @@ import { aplicarElencoEEpoca, epocaDaHistoria, type RelatoElencoEpoca } from '@/
 import { tomDoRoteiro } from '@/lib/musicDirection' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { moderateTopic } from '@/lib/safety/topicModeration'
-import { conferirPorta2912, IDEIA_MAXIMA_2912, lerRecusaDoEscritor2912, recusaPorConteudo2912, type EscritaRecusada2912 } from '@/lib/safety/portaDoFilme2912'
+import { conferirPorta2912, IDEIA_MAXIMA_2912, lerRecusaDoEscritor2912, MOTOR_RECUSOU_2912, recusaPorConteudo2912, type EscritaRecusada2912 } from '@/lib/safety/portaDoFilme2912'
 import { CABECALHO_DA_CASA_2912, pedidoDaCasa2912 } from '@/lib/safety/pedidoDaCasa2912'
 import { prepararTela2812, telaLigada2812 } from '@/lib/telaDoFim2812'
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent' // KINEO-FILTRO-NUDEZ-3011
@@ -2084,7 +2084,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     const pedido2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
     const responderFechado2412 = async (motivo: string, resposta?: CinematicClaim['response']) => { // PEDIDO-FECHADO-2412
       const c = ctxDespacho(); c.userId = user.id; c.generationId = generationId; c.claimId = cinematicClaimId(user.id, generationId) // PEDIDO-FECHADO-2412
-      if (resposta?.motivo === 'conteudo') return NextResponse.json({ generationId, motivo: 'conteudo', refunded: true }, { status: 422 })
+      if (resposta?.motivo === 'conteudo') return NextResponse.json({ generationId, motivo: 'conteudo', refunded: true, ...MOTOR_RECUSOU_2912 }, { status: 422 })
       const r = respostaDoPedidoFechado({ generationId, resolutionReason: motivo, fala: motivo === 'narration_over_short_clip_refunded' ? await medidaDaRecusa2712(user.id, generationId) : null }) // PEDIDO-FECHADO-2412 · FALA-QUE-CABE-2712
       return NextResponse.json(r.body, { status: r.status }) // PEDIDO-FECHADO-2412
     } // PEDIDO-FECHADO-2412
@@ -2355,7 +2355,7 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // KINEO-BEBE-QUE-FALA-2010 — (KIDS_CARTOON_LIVE ou conta da casa), personagem da lista, Seedance 1.5, 15/35 s e texto inocente; recusa ANTES do custo,
     // KINEO-BEBE-QUE-FALA-2010 — do claim e do débito. Sem o campo: inativo, nada muda (lib/kidsCartoon/kidsCartoon.ts desenhoInfantilDoPedido).
     const desenhoInfantil = desenhoInfantilDoPedido({ raw: (body as { kids_cartoon?: unknown }).kids_cartoon, engine: body.engine, duration, aberto: kidsCartoonOn(KIDS_CARTOON_LIVE, isInternalEmail(user.email)), texto: prompt, coraAllowed: isConfirmedFounder(user) }) // KINEO-BEBE-QUE-FALA-2010
-    if (desenhoInfantil.recusa) { await writeServerEvent({ name: 'kids_cartoon_refused', userId: user.id, path: '/api/generate-video-cinematic', metadata: { reason: desenhoInfantil.recusa.reason, engine: typeof body.engine === 'string' ? body.engine : null, requested_seconds: duration, charged: false } }); return NextResponse.json({ error: desenhoInfantil.recusa.error, reason: desenhoInfantil.recusa.reason, retryable: false, charged: false, refunded: false }, { status: desenhoInfantil.recusa.status }) } // KINEO-BEBE-QUE-FALA-2010
+    if (desenhoInfantil.recusa) { await writeServerEvent({ name: 'kids_cartoon_refused', userId: user.id, path: '/api/generate-video-cinematic', metadata: { reason: desenhoInfantil.recusa.reason, engine: typeof body.engine === 'string' ? body.engine : null, requested_seconds: duration, charged: false } }); return NextResponse.json({ error: desenhoInfantil.recusa.error, reason: desenhoInfantil.recusa.reason, ...(desenhoInfantil.recusa.reason === 'kids_cartoon_content' && { content_refused: true }), retryable: false, charged: false, refunded: false }, { status: desenhoInfantil.recusa.status }) } // KINEO-BEBE-QUE-FALA-2010
     if (desenhoInfantil.ativo) body.vertical = KIDS_NARRATION_VERTICAL // KINEO-DESENHO-SOM-2110 — ANTES da voz ser medida (vozCurta/classicPersona logo abaixo): a contadora calorosa e a trilha infantil; o pedido do cliente não escolhe isto
     const family: CinematicFamily = wantsH3 ? 'h3' : wantsH3Max ? 'h3max' : wantsOmni ? 'omni' : wantsS25 ? 's25' : 'hollywood' // KINEO-H3MAX-2026-10-13
 
@@ -2443,15 +2443,21 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
     // Antes: persona escolhida sobre o pedido inteiro (pistas [Pexels] inclusas) — 36 palavras de ciência/IA eram
     // recusadas medidas a 2,65 pal/s enquanto a montagem sem `vertical` falava a 2,5. Todo outro pedido: null, nada muda.
     // (null fora do 15 s do Seedance 1.5 — Kling/Veo/Sora/hollywood a 15 s já foram recusados acima por checarDuracao; fail-open como a persona)
-    const vozCurtaBase3011 = (() => { try { return vozDoFilmeCurto({ engine: body.engine, seconds: duration, narration: parsedScript.narration || prompt, vertical: typeof body.vertical === 'string' ? body.vertical : null, language: narrationLanguage.language }) } catch { return null } })()
-    // KINEO-VOZ-QUE-CABE-3011 [CEO 30/11, opção A] — a voz curta desacelera só quando ficaria abaixo de 95% do alvo, até 0,85 (só a casa exata, com o pedido explícito)
-    const vozCurta = vozCurtaBase3011 && vozQueCabeLigada(VOZ_QUE_CABE_3011, isDryRunAccount(user.email)) && (!isDryRunAccount(user.email) || body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true) // KINEO-VIRAR-PACOTE2-3011
-      ? vozQueCabe(vozCurtaBase3011, (v) => { const ps = ritmoDaVozNoIdioma(speechRateFor({ family: 'classic', speed: parsedScript.speed, language: narrationLanguage.language, voice: vozCurtaBase3011.voice, personaSpeed: v }).wordsPerSecond, narrationLanguage.language); return ps > 0 ? narrationWordCount(parsedScript.narration || prompt, narrationLanguage.language) / ps : 0 }, duration)
-      : vozCurtaBase3011 // KINEO-VOZ-QUE-CABE-3011
+    const vozCurtaBase3011 = (genero: ReturnType<typeof generoDoNarradorPedido>) => {
+      try {
+        return vozDoFilmeCurto({ engine: body.engine, seconds: duration, narration: parsedScript.narration || prompt,
+          vertical: typeof body.vertical === 'string' ? body.vertical : null, language: narrationLanguage.language, genero })
+      } catch { return null }
+    }
     // KINEO-FILTROS-2-3-0112 (c) [dono 01/12 22:47] — o gênero do narrador que o pedido escreve ("male narrator", "voz masculina", "narradora"): vai assinado no
     // claim (response.narration_gender) e o /api/compose fala a voz desse gênero (lib/narration/generoDoNarrador0112); a régua daqui mede a mesma voz.
     const generoPedido0112 = (() => { try { return generoDoNarradorPedido(`${pedidoDoCliente ?? ''}
 ${prompt}`) } catch { return null } })()
+    const vozBase = vozCurtaBase3011(generoPedido0112)
+    // KINEO-VOZ-QUE-CABE-3011 [CEO 30/11, opção A] — a voz curta desacelera só quando ficaria abaixo de 95% do alvo, até 0,85 (só a casa exata, com o pedido explícito)
+    const vozCurta = vozBase && vozQueCabeLigada(VOZ_QUE_CABE_3011, isDryRunAccount(user.email)) && (!isDryRunAccount(user.email) || body.dry_run === true || (body as { direcao_3011?: unknown }).direcao_3011 === true) // KINEO-VIRAR-PACOTE2-3011
+      ? vozQueCabe(vozBase, (v) => { const ps = ritmoDaVozNoIdioma(speechRateFor({ family: 'classic', speed: parsedScript.speed, language: narrationLanguage.language, voice: vozBase.voice, personaSpeed: v }).wordsPerSecond, narrationLanguage.language); return ps > 0 ? narrationWordCount(parsedScript.narration || prompt, narrationLanguage.language) / ps : 0 }, duration)
+      : vozBase // KINEO-VOZ-QUE-CABE-3011
     const classicPersona = hollywoodPath ? null : (() => {
       if (vozCurta) return vozCurta
       try { return selectPersonaForScript(prompt, typeof body.vertical === 'string' && body.vertical.trim() ? body.vertical.trim().toLowerCase() : undefined, 'cinematic', narrationLanguage.language, generoPedido0112) } catch { return null } // KINEO-FILTROS-2-3-0112 (c)

@@ -14,7 +14,7 @@ const link = p => h('a', { href: p.href }, p.children)
 const film = { __esModule: true, default: () => null }
 const stubs = { 'next/navigation': { usePathname: () => '/support' }, 'next/link': { __esModule: true, default: link }, '@/components/seo/FilmeDaCena': film }
 const words = html => html.replace(/<[^>]+>/g, '\n').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').split('\n').map(s => s.trim()).filter(Boolean)
-const NAMES = new Set(['support@usekineo.com', 'Made with Kineo'])
+const NAMES = new Set(['Kineo', '—', 'support@usekineo.com', 'Made with Kineo'])
 
 async function check(overrides = {}) {
   const load = loader(stubs, overrides), src = f => overrides[f] ?? read(f)
@@ -51,7 +51,16 @@ async function check(overrides = {}) {
   for (const { code } of menuLanguages()) {
     if (code === 'en') continue
     for (const [file, props, en] of [[HELP, { email: 'mailto:support@usekineo.com' }, help], [MISSING, {}, missing]]) {
-      const same = words(await page(file, props, code)).filter(w => words(en).includes(w) && !NAMES.has(w))
+      const translated = await page(file, props, code)
+      if (file === HELP) {
+        assert.ok(translated.includes('class="kr-trigger"'))
+        assert.doesNotMatch(translated, /Report this film|Send report|Report received/)
+      }
+      // These specific form labels are spelled identically in both languages.
+      let localized = translated
+      if (file === HELP && code === 'de') localized = localized.replace('<label>Details (optional)<textarea', '<label><textarea')
+      if (file === HELP && code === 'fr') localized = localized.replace('>Violence</option>', '></option>')
+      const same = words(localized).filter(w => words(en).includes(w) && !NAMES.has(w))
       assert.deepEqual(same, [], `still in English in ${code}`)
     }
   }
@@ -72,6 +81,7 @@ async function check(overrides = {}) {
 await check()
 
 const mutants = [
+  ['English report in Spanish help', 'components/ReportFilm.tsx', 'Denunciar esta película', 'Report this film'],
   ['shelf promised everywhere', NICHE, "|| slug === 'space'\n", '|| true\n'],
   ['shelf without destination', CONFIG, 'luxury|', ''],
   ['guide that does not exist', UGC, '/guides/ai-product-video-accuracy', '/guides/product-photos-to-video'],
