@@ -1,0 +1,37 @@
+[
+ [
+  "test-abrir-35s-gemini-pagante-0612.mjs",
+  "test-motores-guias-0812.mjs",
+  "test-ordem-do-fim-2612.mjs",
+  "test-retorno-oferta-mesmo-filme-0712.mjs",
+  "test-voz-lenta-1112.mjs"
+ ],
+ [
+  "test-cartoon-volta-pagamento-1112.mjs",
+  "test-filme-longo-2812.mjs",
+  "test-hora-do-dia-2712.mjs",
+  "test-multibloco-revisor-0912.mjs",
+  "test-personagens-falam-tela-2511.mjs",
+  "test-ritmo-por-voz-2026-09-15.mjs",
+  "test-voz-pedida-2912.mjs"
+ ],
+ [
+  "test-corte-na-fala-longo-2612.mjs",
+  "test-fim-da-voz-2612.mjs",
+  "test-kling-duracao-2026-09-15.mjs",
+  "test-music-direction-2026-09-11.mjs",
+  "test-plano-por-parte-2412.mjs",
+  "test-scene-planning-1812.mjs",
+  "test-filtros-2-3-0112.mjs"
+ ],
+ [
+  "test-film-style-notice-1712.mjs",
+  "test-foto-so-de-quem-aparece-2912.mjs",
+  "test-limites-2812.mjs",
+  "test-omni-multibloco-rota-0612.mjs",
+  "test-quem-aparece-leitor-2812.mjs",
+  "test-tela-do-fim-2812.mjs",
+  "test-estilo-filme-ui-2511.mjs",
+  "test-fim-inteiro-1112.mjs"
+ ]
+]
