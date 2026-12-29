@@ -1,0 +1,22 @@
+[
+ [
+  "test-cena-reescrita-na-rota-2712.mjs",
+  "test-reserva-paginada-rotas-1411.mjs"
+ ],
+ [
+  "test-moderacao-1410.mjs",
+  "test-support/desfaz-recusa-ia-2011-fontes.json"
+ ],
+ [
+  "test-porta-do-filme-2912.mjs",
+  "test-temporada-2612.mjs"
+ ],
+ [
+  "test-porta-do-texto-2912.mjs",
+  "test-filtro-nudez-3011.mjs"
+ ],
+ [
+  "test-recusa-diz-a-palavra-2812.mjs",
+  "test-ideia-viaja-1311.mjs"
+ ]
+]
