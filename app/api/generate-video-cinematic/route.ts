@@ -9332,7 +9332,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           : herancaPersonagem0612?.referencias.length
             ? { referencias: herancaPersonagem0612.referencias }
             : {}), // KINEO-CARTOON-DUAS-PORTAS-0612 · KINEO-HERANCA-DO-PERSONAGEM-0612
-        ...(refsDoEnsaio2612.length ? { referencias: refsDoEnsaio2612 } : {}), // KINEO-FOTOS-QUE-COMBINAM-2612
+        ...(refsDoEnsaio2612.length && (combinamNoEnsaio2912 || !refsCartoonEnsaio0612?.length) /* a foto fixa do desenho infantil é a do envio */ ? { referencias: refsDoEnsaio2612 } : {}), // KINEO-FOTOS-QUE-COMBINAM-2612
       })
       for (const b of ensaioOmniMultiBloco0612?.blocos ?? []) if (b.prompt_completo) b.prompt_completo = planoNoMotor2612({ prompt: b.prompt_completo }, b.planos_curtos.map((x) => x.leitura2912 ?? null)).prompt // KINEO-FICHA-FIEL-2612 · QUEM-NO-PLANO-CURTO-2912
       if (objeto2512) for (const b of ensaioOmniMultiBloco0612?.blocos ?? []) if (b.prompt_completo) b.prompt_completo = comObjeto2512(b.prompt_completo, objeto2512) // KINEO-OBJETO-DA-HISTORIA-2512 — o ensaio mostra o pedido como ele vai

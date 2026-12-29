@@ -52,7 +52,7 @@ function oResto(load) {
 /** A tela final com iniciais no nome: o ponto da inicial não fecha frase; duas frases continuam fora. */
 function telaFinal(load) {
   const { separarTela2812 } = load(TELA), le = (t) => (separarTela2812(`A road at night.\n\nFinish with a black title screen displaying:\n\n${t}`, true).linhas ?? []).join('|')
-  return [['N.O.R. SIGNALS\nLate Roads by Eli\n\nThe road keeps its own time.', 'N.O.R. SIGNALS|Late Roads by Eli|The road keeps its own time.'], ['Night Roads by J. Stone', 'Night Roads by J. Stone'], ['The road ends. The night begins', ''], ['Room 41. Open late', '']]
+  return [['N.O.R. SIGNALS\nLate Roads by Eli\n\nThe road keeps its own time.', 'N.O.R. SIGNALS|Late Roads by Eli|The road keeps its own time.'], ['Night Roads by J. Stone', 'Night Roads by J. Stone'], ['The road ends. The night begins', ''], ['Room 41. Open late', ''], ['Plan B? Run', ''], ['Plan B! Run', '']]
     .flatMap(([t, quer]) => (le(t) === quer ? [] : [`tela final "${t.split('\n')[0]}": leu "${le(t)}", e o certo é "${quer}"`]))
 }
 /** A rota junta as peças: a cena de um plano só, quem fica sem foto, e o ensaio que diz de quem é a foto de cada bloco. */
@@ -68,9 +68,10 @@ const CONTRAPROVAS = [
   ['no filme 3D a leitura não vale para a foto', fotos, [BLOCOS, VETO, "(!r.identityOnly && (!r.tipo || r.tipo === 'humano'))"]],
   ['a foto de quem só é citado vai junto', comAFolhaDela, [BLOCOS, VETO, "(!r.identityOnly && (!r.tipo || r.tipo === 'humano'))"]],
   ['o personagem fixo conta como elenco', oResto, [BLOCOS, VETO, 'true']],
-  ['o ponto da inicial fecha a frase', telaFinal, [TELA, '(?<!(?:^|[^\\p{L}\\d])\\p{Lu})[.!?]', '[.!?]']],
-  ['duas frases passam', telaFinal, [TELA, '(?<!(?:^|[^\\p{L}\\d])\\p{Lu})[.!?]\\s+\\S', '[!?]\\s+\\S']],
+  ['o ponto da inicial fecha a frase', telaFinal, [TELA, '(?:(?<!(?:^|[^\\p{L}\\d])\\p{Lu})\\.|[!?])', '[.!?]']],
+  ['duas frases passam', telaFinal, [TELA, '(?:(?<!(?:^|[^\\p{L}\\d])\\p{Lu})\\.|[!?])', '[!?]']],
+  ['a pergunta depois da inicial passa', telaFinal, [TELA, '(?:(?<!(?:^|[^\\p{L}\\d])\\p{Lu})\\.|[!?])', '(?<!(?:^|[^\\p{L}\\d])\\p{Lu})[.!?]']],
 ]
 for (const [nome, prova, ...trocas] of CONTRAPROVAS) assert.ok(prova(carrega(...trocas)).length > 0, `contraprova viva: ${nome}`)
 assert.ok(rota(null, readFileSync(ROTA, 'utf8').replace('foraDaCena2912.get(i)', 'null')).length > 0, 'contraprova viva: a rota')
-console.log(`ok: 9 planos em dois estilos, 4 telas finais, ${CONTRAPROVAS.length + 1} contraprovas reprovadas`)
+console.log(`ok: 9 planos em dois estilos, 6 telas finais, ${CONTRAPROVAS.length + 1} contraprovas reprovadas`)

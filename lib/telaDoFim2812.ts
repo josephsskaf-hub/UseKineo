@@ -79,7 +79,7 @@ export function separarTela2812(original: string, casa: boolean, modo: Modo = TE
       if ((i && mesma) || rotulo.test(l) || semTexto.test(l)) break
       if (!l && lidas.length === 2 && /\bby /iu.test(lidas[1]) && /^\p{Lu}/u.test(partes[i + 1])) continue
       if (!l) break
-      if (/[,(“"«「『]|(?<!(?:^|[^\p{L}\d])\p{Lu})[.!?]\s+\S/u.test(l) /* o ponto de "B.A.D. INTENTIONS" e o de "J. Stone" não fecham frase */ || /^(?:our |your |the |my )?(?:logo|brand name|call to action|watermark|subtitles?|we hear|ouvimos|on entend)\b/iu.test(l)) return sem
+      if (/[,(“"«「『]|(?:(?<!(?:^|[^\p{L}\d])\p{Lu})\.|[!?])\s+\S/u.test(l) /* o ponto de "B.A.D. INTENTIONS" e o de "J. Stone" não fecham frase */ || /^(?:our |your |the |my )?(?:logo|brand name|call to action|watermark|subtitles?|we hear|ouvimos|on entend)\b/iu.test(l)) return sem
       if (!/^(?:[\p{Lu}\p{Lt}\p{Lo}\d]|@[\p{L}\d_])/u.test(l) && !/^(?:https?:\/\/|[\w.-]+\.[a-z]{2,}(?:\/|$))/iu.test(l) && !(i && /^(?:by|por|par) \p{Lu}/u.test(l))) return sem
       lidas.push(l)
       sobra = partes.slice(i + 1).join('\n')
