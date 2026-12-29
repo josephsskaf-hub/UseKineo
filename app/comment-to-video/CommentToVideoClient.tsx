@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { agencyPacksHref } from '@/lib/agencyDistribution'
@@ -23,7 +25,7 @@ const CARD = {
 } as const
 
 export default function CommentToVideoClient({ initialComment = '' }: { initialComment?: string }) {
-  const [comment, setComment] = useState(initialComment)
+  const [comment, setComment, , owner] = useTextoPublico('comment', initialComment)
   const [lines, setLines] = useState<CommentScriptLine[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -144,7 +146,7 @@ export default function CommentToVideoClient({ initialComment = '' }: { initialC
               <p style={{ color: '#96969d', fontSize: '.86rem', lineHeight: 1.55, margin: '0 0 13px' }}>
                 After signup, Kineo carries these lines into the creation flow for voiceover, visuals and captions. You review before generating.
               </p>
-              <Link href={activationHref} style={{ display: 'inline-flex', minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 11, padding: '0 20px', color: '#fff', background: '#2997ff', fontWeight: 900, textDecoration: 'none' }}>
+              <Link {...linkDoTexto(activationHref, owner)} style={{ display: 'inline-flex', minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 11, padding: '0 20px', color: '#fff', background: '#2997ff', fontWeight: 900, textDecoration: 'none' }}>
                 Create this response video →
               </Link>
             </div>

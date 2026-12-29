@@ -148,7 +148,7 @@ function harness(options = {}, override) {
   const globals = {
     URL: LocalURL,
     crypto: { randomUUID: () => '11111111-2222-4333-8444-' + String(++uuid).padStart(12, '0') },
-    window: { location: { assign: destination => h.calls.navigate.push(destination) } },
+    window: { addEventListener(){}, removeEventListener(){}, location: { pathname:'/recreate-preview', assign: destination => h.calls.navigate.push(destination) } },
     sessionStorage: { getItem: key => {if(options.attemptReadError&&key.includes(':uncertain:'))throw new Error('Storage unavailable');return h.storage.get(key)||null}, setItem: (key, value) => {if(options.activeWriteError&&key.includes(':active:'))throw new Error('Quota');if(key.includes(':uncertain:')){if(options.attemptWriteError||h.failAttemptWrite)throw new Error('Quota');if(options.ignoreAttemptWrite)return}h.storage.set(key,value)}, removeItem: key => h.storage.delete(key) },
     fetch: async (url, init) => { h.calls.fetch.push({ url, init }); return { ok: true, blob: async () => new Blob(['public reference fixture'], { type: 'video/mp4' }) } },
     setTimeout: (callback, delay) => { const id = ++nextTimer; h.timers.set(id, { callback, delay }); return id },
@@ -156,6 +156,7 @@ function harness(options = {}, override) {
   }
   const stubs = {
     react: { ...React, useState: state, useRef, useMemo, useEffect },
+    '@/components/AccountActorContext': { useAccountActor: () => h.props.signedIn ? h.props.accountKey : null },
     '@/components/create/CreateTabs': {__esModule:true,default:props=>React.createElement('a',{href:props.recreateHref},'Recreate')},
     '@/components/create/CreateNavConta': {__esModule:true,default:()=>React.createElement('button',{},'Credits')},
     '@/components/create/LibraryTab': {__esModule:true,default:()=>React.createElement('a',{href:'/library'},'Library')},

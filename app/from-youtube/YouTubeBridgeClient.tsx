@@ -1,7 +1,9 @@
 'use client'
 
+import { enviarTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { publicCreateCtaHref } from '@/lib/create/entry'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import { FreeTierCopy } from '@/components/FreeTierOfferProvider'
 
@@ -21,7 +23,7 @@ export default function YouTubeBridgeClient({
   isSignedIn: boolean
   initialPrompt: string
 }) {
-  const [prompt, setPrompt] = useState(initialPrompt)
+  const [prompt, setPrompt, , owner] = useTextoPublico('bridge', initialPrompt)
 
   useEffect(() => {
     try {
@@ -61,9 +63,10 @@ export default function YouTubeBridgeClient({
 
       <form
         action={destination}
-        method="get"
+        method="post" encType="multipart/form-data"
         className="mt-5"
-        onSubmit={() => {
+        onSubmit={event => {
+          enviarTexto(event, owner, prompt)
           if (!isSignedIn) rememberSignupCampaign(YOUTUBE_RELATED_CAMPAIGN)
           void trackEvent('organic_topic_submitted', {
             source: YOUTUBE_RELATED_CAMPAIGN,

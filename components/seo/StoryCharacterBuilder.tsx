@@ -1,5 +1,7 @@
 'use client'
 
+import { useCampoDaAba } from '@/lib/create/useTextoPublico'
+
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
@@ -22,30 +24,6 @@ const sample = {
 }
 const traits = [['name', 'Character name'], ['appearance', 'Appearance'], ['outfit', 'Outfit or signature prop']] as const
 const actions = [['beginning', 'The beginning'], ['turn', 'What changes?'], ['ending', 'How does it end?']] as const
-const backKey = 'kineo:story-builder:back'
-
-// Preserve the six editable parts on Back. Keep only one return ticket in this tab,
-// bound to this history entry. The URL and browser history never contain the text.
-function rememberParts(href: string, fields: typeof sample) {
-  try {
-    const id = new URL(href, window.location.origin).searchParams.get('draft')
-    history.replaceState({ ...history.state, storyBuilderId: id }, '')
-    sessionStorage.setItem(backKey, JSON.stringify({ id, at: Date.now(), fields }))
-  } catch { /* Optional. The Film draft is already saved. */ }
-}
-
-function returningParts(): typeof sample | null {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(backKey) || 'null')
-    if (!saved) return null
-    const age = Date.now() - saved.at
-    if (!(age >= 0 && age < 2 * 3600_000)) { sessionStorage.removeItem(backKey); return null }
-    if (!saved.id || history.state?.storyBuilderId !== saved.id) return null
-    if (![...traits, ...actions].every(([key]) => typeof saved.fields?.[key] === 'string')) return null
-    return saved.fields
-  } catch { return null }
-}
-
 export function buildStory(fields: typeof sample) {
   if (Object.values(fields).some(value => !value.trim())) return null
   const name = fields.name.trim()
@@ -67,7 +45,7 @@ export default function StoryCharacterBuilder({ campaign, answer }: Props) {
   const viewed = useRef(false)
   const lastBuilt = useRef('')
   const [ready, setReady] = useState(false)
-  const [fields, setFields] = useState(sample)
+  const [fields, setFields, , owner] = useCampoDaAba('story-parts', sample, v => buildStory(v)?.idea ?? '')
   const [status, setStatus] = useState('')
   const [preview, setPreview] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -77,12 +55,6 @@ export default function StoryCharacterBuilder({ campaign, answer }: Props) {
   const metadata = { source: campaign, placement: 'story_builder', variant: 'story_builder' }
 
   useEffect(() => {
-    const restored = returningParts()
-    if (restored) {
-      setFields(restored)
-      lastBuilt.current = buildStory(restored)?.idea ?? ''
-      viewed.current = true
-    }
     setReady(true)
     if (!form.current || viewed.current || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(entries => {
@@ -108,10 +80,9 @@ export default function StoryCharacterBuilder({ campaign, answer }: Props) {
 
   function openFilm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!ready || !story || over > 0) return
+    if (!ready || owner === undefined || !story || over > 0) return
     try {
-      const href = arrivalFilmHref(story.idea, campaign, false)
-      rememberParts(href, fields)
+      const href = arrivalFilmHref(story.idea, campaign, false, undefined, owner)
       recordBuild()
       void trackEvent('organic_cta_clicked', { ...metadata, destination: '/create/film' })
       window.location.assign(href)

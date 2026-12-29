@@ -1,5 +1,7 @@
 'use client'
 
+import { enviarTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { useMemo, useRef, useState } from 'react'
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy' // KINEO-E4-CONSERTO-2026-09-29: o grant de 10 cr só vale na lista (saída B)
@@ -14,7 +16,7 @@ import {
 const CAMPAIGN = 'starter_monetization_originality_2026_08_28'
 
 export default function OriginalityRecipeBuilder() {
-  const [topic, setTopic] = useState('')
+  const [topic, setTopic, , owner] = useTextoPublico('recipe')
   const [recipeId, setRecipeId] = useState<OriginalityRecipeId>('surprising_explanation')
   const [copyStatus, setCopyStatus] = useState('')
   const [error, setError] = useState('')
@@ -66,13 +68,14 @@ export default function OriginalityRecipeBuilder() {
 
       <form
         action={destination}
-        method="get"
+        method="post" encType="multipart/form-data"
         onSubmit={(event) => {
           if (!hasTopic) {
             event.preventDefault()
             setError('Add a topic with at least 3 characters.')
             return
           }
+          enviarTexto(event, owner, prompt)
           rememberSignupCampaign(CAMPAIGN)
           const metadata = {
             source: CAMPAIGN,

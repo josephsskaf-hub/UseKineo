@@ -1,5 +1,7 @@
 'use client'
 
+import { useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // YouTube Shorts Money Calculator — calculations stay local. Only an explicit click saves
 // the edited idea in this tab for the Film editor. Inputs: views per Short, Shorts posted per week, and a niche
 // that maps to an ESTIMATED RPM. Output: estimated monthly views, estimated
@@ -58,21 +60,21 @@ const intFmt = (n: number) => Math.round(n).toLocaleString('en-US')
 export default function CalculatorClient() {
   const [viewsPerShort, setViewsPerShort] = useState<string>('10000')
   const [shortsPerWeek, setShortsPerWeek] = useState<string>('7')
-  const [nicheId, setNicheId] = useState<NicheId>('finance')
+  const [nicheId, setNicheId] = useCampoDaAba<NicheId>('niche', 'finance')
 
   const niche = NICHES.find((n) => n.id === nicheId) ?? NICHES[0]
-  const [drafts, setDrafts] = useState<Partial<Record<NicheId, string>>>({})
+  const [story, setStory, , owner] = useTextoPublico('niche:' + niche.id, niche.topicSeed)
   const [error, setError] = useState('')
-  const story = drafts[niche.id] ?? niche.topicSeed
   const exampleStyle = { color: '#9dcfff', fontSize: 14, padding: '12px 0', textUnderlineOffset: 4 }
   function startFilm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (owner === undefined) return
     if (!story.trim()) { setError('Write an idea first.'); return }
     try {
       const draft = saveGuestFilmDraft({
-        text: story.trim(), duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
+        text: story, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
         verbatim: false, engine: 'seedance', dialogue: null,
-      }, sessionStorage)
+      }, sessionStorage, false, owner)
       const query = editorSignupAttribution()
       for (const [key, value] of draft) query.set(key, value)
       query.set('intent_campaign', 'acq5_money_calculator')
@@ -255,13 +257,13 @@ export default function CalculatorClient() {
           earnings are usually lower than raw view counts suggest.
         </p>
 
-        <form onSubmit={startFilm} style={{ marginTop: 22, borderTop: '1px solid #343438', paddingTop: 20 }}>
+        <form action="/create/film" method="post" encType="multipart/form-data" onSubmit={startFilm} style={{ marginTop: 22, borderTop: '1px solid #343438', paddingTop: 20 }}>
           <label style={{ color: '#fff', fontWeight: 700, fontSize: '1.08rem' }}>
             Your first Short
-            <textarea data-calc-film-idea required rows={4} value={story}
+            <textarea name="prompt" data-calc-film-idea required rows={4} value={story}
               maxLength={analyzePromptMaxChars('ai')}
               onChange={event => {
-                setDrafts({ ...drafts, [niche.id]: event.currentTarget.value })
+                setStory(event.currentTarget.value)
                 setError('')
               }}
               style={{ ...inputStyle, display: 'block', fontFamily: 'inherit', fontWeight: 400, fontSize: 16,

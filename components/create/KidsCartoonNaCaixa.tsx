@@ -10,11 +10,11 @@ import CaixaNovaDoCartoon from './CaixaNovaDoCartoon'
 import CartoonNoFluxo from '@/components/fluxoA/CartoonNoFluxo'
 import { DESENHO_NUMA_TELA_2512 } from '@/lib/create/desenhoNumaTela2512'
 
-type Props = Omit<ComponentProps<typeof KidsCartoonTemplate>, 'moldura'> & { showRecreate: boolean; showClip: boolean; fluxoA?: boolean; /** VOZ-NO-DESENHO-2512: a chave da fala vem do servidor. */ falaNoDesenho?: boolean }
+type Props = Omit<ComponentProps<typeof KidsCartoonTemplate>, 'moldura'> & { prompt?: string; showRecreate: boolean; showClip: boolean; fluxoA?: boolean; /** VOZ-NO-DESENHO-2512: a chave da fala vem do servidor. */ falaNoDesenho?: boolean }
 
-export default function KidsCartoonNaCaixa({ showRecreate, showClip, fluxoA = false, falaNoDesenho = false, ...editor }: Props) {
+export default function KidsCartoonNaCaixa({ prompt, showRecreate, showClip, fluxoA = false, falaNoDesenho = false, ...editor }: Props) {
   const Casca = fluxoA ? CartoonNoFluxo : CaixaNovaDoCartoon
-  const start = cartoonArrival(editor.personagemInicial, editor.ideiaInicial)
+  const start = cartoonArrival(editor.personagemInicial, prompt ?? editor.ideiaInicial)
   // Na tela única o personagem aparece na caixa: sem escolha, ele é o da cena que está atrás.
   const padrao = fluxoA && DESENHO_NUMA_TELA_2512 === 'public' ? 'lumi' : undefined
   return <KidsCartoonTemplate {...editor} {...start} personagemPadrao={padrao} fluxoA={fluxoA} moldura={k => <Casca k={k} showRecreate={showRecreate} showClip={showClip} {...(fluxoA ? { falaNoDesenho } : {})} />} />

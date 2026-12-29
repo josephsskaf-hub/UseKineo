@@ -1,7 +1,9 @@
 'use client'
 
+import { enviarTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { publicCreateCtaHref } from '@/lib/create/entry'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import { FreeTierCopy } from '@/components/FreeTierOfferProvider'
 
@@ -20,7 +22,7 @@ export default function SaaSHubBridgeClient({ isSignedIn }: { isSignedIn: boolea
   // (setPrompt(event.target.value)) nem os chips de exemplo compilavam. O
   // formulário funciona no browser, mas o tsc estava vermelho por 2 erros que
   // escondem os de verdade.
-  const [prompt, setPrompt] = useState<string>(EXAMPLES[0])
+  const [prompt, setPrompt, , owner] = useTextoPublico('bridge', EXAMPLES[0])
 
   useEffect(() => {
     try {
@@ -59,9 +61,10 @@ export default function SaaSHubBridgeClient({ isSignedIn }: { isSignedIn: boolea
 
       <form
         action={destination}
-        method="get"
+        method="post" encType="multipart/form-data"
         className="mt-5"
-        onSubmit={() => {
+        onSubmit={event => {
+          enviarTexto(event, owner, prompt)
           if (!isSignedIn) rememberSignupCampaign(SAASHUB_CAMPAIGN)
           void trackEvent('organic_topic_submitted', {
             source: SAASHUB_CAMPAIGN,

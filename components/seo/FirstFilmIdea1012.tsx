@@ -1,5 +1,7 @@
 'use client'
 
+import { useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
@@ -16,7 +18,7 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   const actor = useAccountActor()
   const [eligible, setEligible] = useState(false)
   const [error, setError] = useState('')
-  const [idea, setIdea] = useState(example)
+  const [idea, setIdea] = useTextoPublico(reel ? '' : campaign, example)
   useEffect(() => {
     const controller = new AbortController()
     fetch('/api/geo', { signal: controller.signal, cache: 'no-store' })
@@ -29,12 +31,13 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   const trial = actor === null && eligible
   function open(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
+    if (actor === undefined) return
     if (!idea.trim()) { setError('Write a short idea first.'); return }
     try {
       const draft = saveGuestFilmDraft({
         text: idea, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
         verbatim: false, engine: 'seedance', dialogue: null, ...(cartoon ? { look: 'animated3d' } : {}),
-      }, sessionStorage)
+      }, sessionStorage, false, actor)
       const query = editorSignupAttribution()
       for (const [key, value] of draft) query.set(key, value)
       query.set('intent_campaign', campaign)
@@ -52,9 +55,9 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
     </button>
     {error && <p role="alert">{error}</p>}
   </div>
-  return <form data-first-film={campaign} onSubmit={open} style={{ maxWidth: 650, margin: '16px auto', textAlign: 'left' }}>
+  return <form action="/create/film" method="post" encType="multipart/form-data" data-first-film={campaign} onSubmit={open} style={{ maxWidth: 650, margin: '16px auto', textAlign: 'left' }}>
     <label style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Your film idea
-      <textarea id={cartoon ? 'kids-cartoon-landing-idea' : undefined} required rows={3} value={idea} maxLength={analyzePromptMaxChars('ai')} onChange={e => { setIdea(e.currentTarget.value); setError('') }}
+      <textarea name="prompt" id={cartoon ? 'kids-cartoon-landing-idea' : undefined} required rows={3} value={idea} maxLength={analyzePromptMaxChars('ai')} onChange={e => { setIdea(e.currentTarget.value); setError('') }}
         style={{ display: 'block', boxSizing: 'border-box', width: '100%', margin: '8px 0', borderRadius: 14, border: '1px solid currentColor', background: 'transparent', color: 'inherit', padding: '12px 14px', fontWeight: 400, fontSize: 16, fontFamily: 'inherit', lineHeight: 1.45, resize: 'vertical' }} />
     </label>
     <button type="submit" style={{ width: '100%', borderRadius: 12, border: 0, background: '#0956e5', padding: '14px 18px', color: '#fff', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>{trial ? 'First film free' : 'Continue to Film'} →</button>

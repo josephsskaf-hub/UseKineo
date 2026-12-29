@@ -5,6 +5,7 @@ import { BULK_PACKS_PUBLIC, BULK_PACK_REPLACEMENT_PATH } from '@/lib/bulkPacksPu
 import { citationFormatPreviewPath } from '@/lib/growth/citationPagesRelease'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import { registrarLeituraDeRoboIa } from '@/lib/seo/aiFetchLog' // KINEO-ROBO-IA-1011
+import { filmFormHeader, readFilmForm } from '@/lib/create/filmForm'
 import { updateSession } from '@/lib/supabase/middleware'
 import {
   HOME_VISITOR_COOKIE,
@@ -231,6 +232,17 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   })
     ? crypto.randomUUID()
     : null
+  // Native form without JS. No redirect, cookie or query carrying the script.
+  if (request.nextUrl.pathname === '/create/film') {
+    request.headers.delete(filmFormHeader)
+    if (request.method === 'POST' && !request.headers.has('next-action') &&
+        request.headers.get('content-type')?.startsWith('multipart/form-data')) {
+      const value = await readFilmForm(request)
+      if (!value) return new NextResponse(null, { status: 400 })
+      if (typeof value !== 'string') return value
+      request.headers.set(filmFormHeader, value)
+    }
+  }
   if (!mintedVisitorId && !mintedSiteNovoId) return await updateSession(request)
   if (mintedVisitorId) request.cookies.set(HOME_VISITOR_COOKIE, mintedVisitorId)
   if (mintedSiteNovoId) request.cookies.set(SITE_NOVO_VISITOR_COOKIE, mintedSiteNovoId)

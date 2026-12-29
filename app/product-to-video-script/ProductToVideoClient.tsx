@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { useState } from 'react'
 import Link from 'next/link'
 import { agencyPacksHref } from '@/lib/agencyDistribution'
@@ -41,8 +43,8 @@ const CARD = {
 } as const
 
 export default function ProductToVideoClient() {
-  const [facts, setFacts] = useState('')
-  const [audience, setAudience] = useState('')
+  const [facts, setFacts, , owner] = useTextoPublico('facts')
+  const [audience, setAudience] = useCampoDaAba('audience', '')
   const [lines, setLines] = useState<ProductScriptLine[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -174,7 +176,7 @@ export default function ProductToVideoClient() {
               <p style={{ color: '#96969d', fontSize: '.86rem', lineHeight: 1.55, margin: '0 0 13px' }}>
                 After signup, Kineo carries this 35-second script into the faceless workflow. You review it before spending a credit.
               </p>
-              <Link href={activationHref} style={{ display: 'inline-flex', minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 11, padding: '0 20px', color: '#fff', background: '#2997ff', fontWeight: 900, textDecoration: 'none' }}>
+              <Link {...linkDoTexto(activationHref, owner)} style={{ display: 'inline-flex', minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 11, padding: '0 20px', color: '#fff', background: '#2997ff', fontWeight: 900, textDecoration: 'none' }}>
                 Create this product Short →
               </Link>
             </div>

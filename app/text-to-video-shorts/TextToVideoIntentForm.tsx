@@ -1,7 +1,9 @@
 'use client'
 
+import { useCampoDaAba } from '@/lib/create/useTextoPublico'
+
 // KINEO-PAGINAS-IA-CLARAS-2110 — cores em var(--kpl-*, <cor de antes>): claras só dentro de <main className="kpl"> (as páginas de entrada do ChatGPT); nas outras páginas, a cor de antes.
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
 import { ORGANIC_FILM_BOX_EXPOSURE, ORGANIC_FILM_BOX_VARIANT, type OrganicFilmBoxPage } from '@/lib/growth/organicFilmBox0212'
 import TopicGeneratorForm, { type CaixaDeTema } from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
@@ -37,7 +39,7 @@ const FORM_COPY = {
 } as const
 
 export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, deferUntimedIdeaToFilm = false, topicOptions, renderInput, exposurePage, exposureVariant = ORGANIC_FILM_BOX_VARIANT, desenha }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; deferUntimedIdeaToFilm?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode; exposurePage?: OrganicFilmBoxPage; exposureVariant?: string; desenha?: (caixa: CaixaDeTema, modo: { roteiro: boolean; troca: () => void }) => ReactNode }) {
-  const [inputMode, setInputMode] = useState<TextToVideoInputMode>('idea')
+  const [inputMode, setInputMode] = useCampoDaAba<TextToVideoInputMode>(formId + ':mode', 'idea')
   const selected = getTextToVideoInputMode(inputMode)
   const isFinishedScript = selected.id === 'finished_script'
   const startingOptions = useRef<HTMLDivElement>(null)

@@ -1,9 +1,10 @@
 'use client'
 
+import { enviarTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // KINEO-PAGINAS-IA-CLARAS-2110 — cores em var(--kpl-*, <cor de antes>): claras só dentro de <main className="kpl"> (as páginas de entrada do ChatGPT); nas outras páginas, a cor de antes.
 import { publicCreateCtaHref } from '@/lib/create/entry'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
@@ -106,15 +107,7 @@ export default function TopicGeneratorForm({
     note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,
   },
 }: TopicGeneratorFormProps = {}) {
-  const [topic, setTopic] = useState(initialTopic)
-  // A sugestão muda com o modo (ideia ou roteiro pronto); o que a pessoa escreveu nunca é trocado.
-  const suggested = useRef(initialTopic)
-  useEffect(() => {
-    const before = suggested.current
-    if (before === initialTopic) return
-    suggested.current = initialTopic
-    setTopic(current => current === before ? initialTopic : current)
-  }, [initialTopic])
+  const [topic, setTopic, , owner] = useTextoPublico(onlyExamples ? '' : formId, initialTopic)
   const [trimNotice, setTrimNotice] = useState<string | null>(null)
   const [curto, setCurto] = useState(false)
   const publicEditor = !reviewInStudio && publicCreateCtaHref('/studio').startsWith('/create/film')
@@ -263,6 +256,7 @@ export default function TopicGeneratorForm({
       destination: formAction,
       mirrors: 'organic_topic_submitted',
     })
+    if (publicEditor || reviewInStudio) enviarTexto(event, owner, text)
   }
 
   const hiddenFields = (topic: string) => {
@@ -318,7 +312,7 @@ export default function TopicGeneratorForm({
     >
       <form
         action={formAction}
-        method="get"
+        method="post" encType="multipart/form-data"
         onSubmit={submitTopic}
       >
         <label htmlFor={inputId} style={{ display: 'block', fontSize: 13, fontWeight: 800, color: 'var(--kpl-text, #f5f5f7)', marginBottom: 9 }}>
@@ -326,7 +320,7 @@ export default function TopicGeneratorForm({
         </label>
         <textarea
           id={inputId}
-          name="prompt"
+          name="prompt" autoComplete="off"
           value={topic}
           onChange={(event) => {
             setTopic(event.target.value)
@@ -385,7 +379,7 @@ export default function TopicGeneratorForm({
         ) : null}
         {hiddenFields(topic)}
         <button
-          type="submit"
+          type="submit" formAction="/create/film"
           disabled={limit.over}
           style={{
             display: 'block',
