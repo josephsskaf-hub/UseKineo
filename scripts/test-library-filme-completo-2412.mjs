@@ -36,9 +36,16 @@ async function dados(f, perfil, linhas) {
     './cartoonSequelServer': { readCartoonMemory: async () => linhas[0]?.desenho ? { character: 'Fynn' } : null }, './episodeLookServer': { settingsFromDelivery: () => undefined } }, f)
   const pedidos = []
   const de = tabela => {
+    let videos = linhas
     const q = { select(c) { pedidos.push([tabela, c]); return q }, eq: () => q, order: () => q, limit: () => q, in: () => q, gte: () => q,
+      or(filtro) {
+        assert.equal(tabela, 'videos')
+        assert.equal(filtro, 'published_via.is.null,published_via.neq.quarantine')
+        videos = linhas.filter(v => v.published_via !== 'quarantine')
+        return q
+      },
       maybeSingle: async () => ({ data: tabela === 'profiles' ? perfil : null, error: null }),
-      then: (ok, erro) => Promise.resolve({ data: tabela === 'videos' ? linhas : [], error: null }).then(ok, erro) }
+      then: (ok, erro) => Promise.resolve({ data: tabela === 'videos' ? videos : [], error: null }).then(ok, erro) }
     return q
   }
   return { ...await l(DADOS.slice(0, -3)).loadLibraryCinemaData({ from: de }, 'dono'), pedidos }
@@ -64,6 +71,7 @@ async function confere(f) {
   // Quem pode ver: a mesma regra da tela de filme pronto, sempre sobre o filme mais recente que ficou pronto.
   const para = async (perfil, linhas) => (await dados(f, perfil, linhas)).fullVersionFor ?? null
   assert.equal(await para(gratis, [linha(1), linha(2)]), id(1), 'conta que não paga, filme curto: o mais recente')
+  assert.equal(await para(gratis, [linha(1, { published_via: 'quarantine' }), linha(2)]), id(2), 'filme em quarentena não recebe a oferta')
   assert.equal(await para(gratis, [linha(3, { status: 'processing', video_url: null }), linha(1)]), id(1), 'um filme em andamento não esconde o que já está pronto')
   assert.equal(await para({ ...gratis, plan: 'starter' }, [linha(1)]), null, 'assinante não vê')
   assert.equal(await para({ ...gratis, has_paid: true }, [linha(1)]), null, 'quem já pagou não vê')
@@ -109,17 +117,18 @@ await confere(base)
 
 const troca = (p, a, b) => { assert.ok(base[p].includes(a), 'contraprova sem alvo: ' + a.slice(0, 60)); return { ...base, [p]: base[p].replace(a, () => b) } }
 const quebras = {
+  'oferece filme em quarentena': troca(DADOS, ".or('published_via.is.null,published_via.neq.quarantine')", ''),
   'conta a mesma vista de novo': troca(OFERTA, '      ofertaVista.add(videoId)\n', ''),
-  'dois cartões com o filme aberto': troca(TELA, '{!loadError && !aberta && (temporada', '{!loadError && (temporada'),
+  'dois cartões com o filme aberto': troca(TELA, '{!aberta && filmeCompleto}', '{filmeCompleto}'),
   'mostra a assinante': troca(DADOS, 'hasPaid: account?.has_paid', 'hasPaid: false'),
   'ignora o plano': troca(DADOS, 'plan: account?.plan', "plan: 'free'"),
   'não lê o pagamento': troca(DADOS, 'plan, has_paid, ', 'plan, '),
   'ignora a duração': troca(DADOS, 'seconds: latest.duration', 'seconds: 15'),
   'sai da página': troca(PAGINA, 'fullVersionFor={cinema.fullVersionFor}', ''),
-  'qualquer conta': troca(TELA, 'const filmeCompleto = own && ownerId', 'const filmeCompleto = ownerId'),
+  'qualquer conta': troca(TELA, 'const disponivel = own && ownerId', 'const disponivel = ownerId'),
   'qualquer filme': troca(TELA, '&& activeFilm.id === fullVersionFor', '&& fullVersionFor'),
-  'some da Library fechada': troca(TELA, ' senao={filmeCompleto} /> : filmeCompleto)}', ' senao={filmeCompleto} /> : null)}'),
-  'aparece com erro': troca(TELA, '{!loadError && !aberta && (temporada', '{!aberta && (temporada'),
+  'some da Library fechada': troca(TELA, '{!aberta && filmeCompleto}', '{!aberta && null}'),
+  'aparece com erro': troca(TELA, '!!disponivel && !loadError', '!!disponivel'),
   'some da sala': troca(TELA, "            {filmeCompleto}\n", ''),
   'antes do vídeo': (() => { const f = troca(TELA, "            {filmeCompleto}\n", ''); const alvo = '            <CinemaHero playRef'; assert.ok(f[TELA].includes(alvo)); return { ...f, [TELA]: f[TELA].replace(alvo, () => '            {filmeCompleto}\n' + alvo) } })(),
   'brilho por cima': troca(CSS, 'position:relative; z-index:1; max-width:620px', 'max-width:620px'),

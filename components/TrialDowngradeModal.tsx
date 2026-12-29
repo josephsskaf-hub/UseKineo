@@ -1,51 +1,18 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
 import { downgradePlanStepPrice } from '@/lib/growth/studioCheckoutPlanStep1012'
 
-// KINEO-TRIAL-PAYWALL-2026-08-06 — REVERSE TRIAL, FASE 2, ITEM 2b:
-// O MODAL COMPARATIVO DE DOWNGRADE + CTA "Continue on Creator".
-//
-// Quem vê: exclusivamente quem o SERVIDOR marcou com
-// `trial.showDowngradeModal === true` em /api/credits — isto é,
-// `trial_status === 'downgraded'` E não-pagante (lib/reverseTrial.ts,
-// trialUiState). Este componente NÃO reimplementa essa regra e não olha datas:
-// duas cópias da mesma regra de dinheiro envelhecem em uma só, e o erro dessa
-// família é mostrar "veja o que você perdeu" para quem acabou de PAGAR
-// (`trial_downgraded_at` é carimbado também em quem CONVERTEU).
-//
-// ⚠️ A COPY SÓ AFIRMA O QUE O CÓDIGO FAZ HOJE. Três frases foram DERRUBADAS
-// pela revisão adversarial desta sprint antes de existirem em produção, e as
-// três eram verificáveis e falsas:
-//
-//   1. "export sem marca d'água" na coluna do trial. FALSO: só
-//      `app/api/generate-video-cinematic/route.ts` consulta `isTrialActive()`.
-//      `app/api/compose/route.ts` — que decide marca d'água, export limpo e a
-//      cota de 3 Fast/24h — NÃO conhece o trial. Quem está em trial nunca teve
-//      export limpo, então não pode "perdê-lo". Registrado como gate da sprint
-//      (mexer em compose/marca d'água é decisão do fundador).
-//   2. "0 credits" na coluna do free. FALSO para uma coorte real: o cron revoga
-//      `min(saldo, concedido − usado)` DE PROPÓSITO, então crédito de indicação
-//      e crédito anterior ao trial SOBREVIVEM ao downgrade. O saldo aqui vem do
-//      mesmo /api/credits que alimenta o badge do topo — dois números da mesma
-//      fonte nunca se contradizem na mesma tela.
-//   3. "Unlimited AI renders while credits lasted". FALSO: a quantidade
-//      depende do grant e do custo Seedance de 60s. O número agora é derivado
-//      das duas fontes canônicas, nunca redigitado.
-//
-// ⚠️ PREÇO: sempre de `lib/checkoutPricing`, por moeda resolvida em /api/geo,
-// NUNCA um literal e NUNCA `lib/pricing.priceLabel` (que é USD fixo). Nenhum
-// desconto novo aparece aqui: o COMEBACK50 existe SÓ nos e-mails D5/D10 e
-// jamais em superfície pública.
-
+// Nome e recibos históricos mantidos. A linha não captura foco nem bloqueia a página.
+// Só a confirmação de plano pedida pelo cliente pode abrir um diálogo.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
-import { creditsPerReferenceVideo } from '@/lib/marketingPrice'
 import { creditosDosPlanos } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { FREE_FAST_PREVIEW_LIMIT } from '@/lib/freeFastQuota'
 import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch' // KINEO-ENTRADA-SEEDANCE15-2026-09-29 — o primeiro valor segue o interruptor da entrada
 // Import de TIPO apenas (apagado no build — nenhum código de servidor viaja).
 // O tipo vem da MESMA definição que o servidor serializa: renomear um campo lá
@@ -73,7 +40,6 @@ import { decideTrialDoorOffer } from '@/lib/growth/cleanFilmTrialDoor'
 // KINEO-TRIAL-CTA-STARTER-PRIMEIRO-2026-09-27 — o plano do botão principal vem
 // de UMA constante; reverter o teste é uma linha em lib/growth/trialCtaTier.ts.
 import { TRIAL_CTA_PRIMARY_TIER, TRIAL_CTA_TIER_NAME } from '@/lib/growth/trialCtaTier'
-import { FreeTierCopy } from '@/components/FreeTierOfferProvider'
 import {
   comparisonDeferralValue,
   TRIAL_DOWNGRADE_PLAN_CHOICE_VERSION,
@@ -164,11 +130,13 @@ export default function TrialDowngradeModal(props: TrialModalProps) {
 
 function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
   const regraDaCompra = useRegraDaCompra() // KINEO-CREDITO-POR-SEGUNDO-2612
-  const [open, setOpen] = useState(false)
+  const [checked, check] = useState(false)
+  const [eligible, setOpen] = useState(false)
+  const [impression, setImpression] = useState<Record<string, unknown> | null>(null)
+  const open = useMensagem('teste', !checked ? 'aguarde' : eligible)
   const [readyViewed, setReadyViewed] = useState<string | null | undefined>(undefined)
   const [granted, setGranted] = useState(0)
   const [used, setUsed] = useState(0)
-  const [creditsNow, setCreditsNow] = useState<number | null>(null)
   const [journeyState, setJourneyState] = useState<TrialDowngradeJourneyState>('unknown')
   // Conhecidas ANTES do fetch (vêm do servidor como prop), que é o que permite
   // o short-circuit por localStorage e evita uma chamada a /api/credits por
@@ -181,12 +149,10 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
   const [currency, setCurrency] = useState<CheckoutCurrency | null>(null)
   const [region, setRegion] = useState<PriceRegion>('standard')
   const checkout = useCheckoutLaunch('trial_downgrade_modal')
+  useMensagem('dinheiro', checkout.pending !== null || !!checkout.error)
   const planStep = useStudioCheckoutPlanStep('trial_downgrade_modal')
   const primaryOfferCtaRef = useRef<HTMLButtonElement | null>(null)
   const humanViewStopRef = useRef<(() => void) | null>(null)
-  const cardRef = useRef<HTMLDivElement | null>(null)
-  const returnFocusTo = useRef<HTMLElement | null>(null)
-
   useEffect(() => {
     const key = firstFilmReadyKey(actor)
     try { setReadyViewed(readyFilmId(localStorage.getItem(key))) } catch { setReadyViewed(null) }
@@ -206,6 +172,15 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
     }
   }, [actor])
 
+  useEffect(() => {
+    if (!open || !impression) return
+    try {
+      if (window.localStorage.getItem(shownKey) === '1') return
+      window.localStorage.setItem(shownKey, '1')
+    } catch { /* telemetria opcional */ }
+    void trackEvent('trial_downgrade_modal_shown', impression)
+  }, [open, impression, shownKey])
+
   // ── Elegibilidade: só o servidor decide ────────────────────────────────────
   useEffect(() => {
     if (readyViewed === undefined || open) return
@@ -214,6 +189,7 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
     // KINEO-UMA-SUPERFICIE-0912 — quem acabou de voltar da Stripe nesta aba já tem o banner de retomada com o filme dela: este
     // modal não abre por cima (era a 3ª superfície empilhada na cliente de 09/12). Volta a valer depois de 30 min ou em outra aba.
     if (!podeMostrarAgora0912('trial_downgrade_modal')) {
+      check(true)
       try {
         void trackEvent('paywall_surface_held', { surface: 'trial_downgrade_modal', guard: 'uma_superficie_0912' })
       } catch {
@@ -232,14 +208,14 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
     // no caminho de dúvida, a escolha segura é calar, não insistir.
     try {
       const bruto = window.localStorage.getItem(dismissKey)
-      if (bruto === 'perm') return
+      if (bruto === 'perm') { check(true); return }
       if (bruto) {
         const [quandoStr, contaStr] = bruto.split(':')
         const quando = Number(quandoStr)
         const conta = Number(contaStr)
-        if (!Number.isFinite(quando) || !Number.isFinite(conta)) return
-        if (conta >= MAX_ADIAMENTOS) return
-        if (Date.now() - quando < ADIA_MS) return
+        if (!Number.isFinite(quando) || !Number.isFinite(conta)) { check(true); return }
+        if (conta >= MAX_ADIAMENTOS) { check(true); return }
+        if (Date.now() - quando < ADIA_MS) { check(true); return }
       }
     } catch {
       // localStorage bloqueado nunca esconde o modal nem derruba a tela.
@@ -289,32 +265,22 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
 
         setGranted(typeof trial.creditsGranted === 'number' ? trial.creditsGranted : 0)
         setUsed(typeof trial.creditsUsedForDisplay === 'number' ? trial.creditsUsedForDisplay : 0)
-        setCreditsNow(typeof data.credits === 'number' ? data.credits : null)
         setJourneyState(nextJourneyState)
         setOpen(true)
 
-        // Uma exibição contada por CONTA, a mesma unidade do desfecho.
-        let alreadyCounted = false
-        try {
-          alreadyCounted = window.localStorage.getItem(shownKey) === '1'
-          window.localStorage.setItem(shownKey, '1')
-        } catch {
-          // Sem localStorage o evento pode duplicar; melhor duplicar do que perder.
-        }
-        if (!alreadyCounted) {
-          void trackEvent('trial_downgrade_modal_shown', {
+        setImpression({
             credits_granted: trial.creditsGranted ?? null,
             credits_used: trial.creditsUsedForDisplay ?? null,
             credits_remaining: typeof data.credits === 'number' ? data.credits : null,
             trial_cap: trial.cap ?? null,
             journey_state: nextJourneyState,
             completed_count: history?.historyReliable === true ? history.completedCount ?? null : null,
-          })
-        }
+        })
       })
       .catch(() => {
         // Falha de rede não vira upsell: sem verdade do servidor, nada aparece.
       })
+      .finally(() => { if (!cancelled) check(true) })
 
     return () => {
       cancelled = true
@@ -375,35 +341,9 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
         deferral: intencional ? null : adiamento,
       })
       setOpen(false)
-      try {
-        returnFocusTo.current?.focus({ preventScroll: true })
-      } catch {
-        /* foco é cortesia, nunca pode derrubar a tela */
-      }
     },
     [dismissKey],
   )
-
-  // Captura do foco anterior em efeito com deps `[open]` APENAS: junto com
-  // `dismiss` nas deps, o StrictMode roda o efeito duas vezes e na segunda o
-  // `document.activeElement` já é o PRÓPRIO card — o dismiss devolveria o foco
-  // a um nó que acabou de desmontar.
-  useEffect(() => {
-    if (!open) return
-    returnFocusTo.current = (document.activeElement as HTMLElement) ?? null
-    // preventScroll: o backdrop é `overflowY:auto` e focar sem isto pode
-    // provocar um salto de rolagem no momento em que o modal abre.
-    cardRef.current?.focus({ preventScroll: true })
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') dismiss('escape')
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, dismiss])
 
   // `trial_downgrade_modal_shown` only proves a React mount. This event waits
   // until the USD price is resolved and the primary offer CTA itself occupies
@@ -507,7 +447,7 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
     return () => stop()
   }, [open, userKey, currency, journeyState])
 
-  if (!open) return null
+  if (!open && !checkout.error && checkout.pending === null) return null
 
   // KINEO-TRIAL-CTA-STARTER-PRIMEIRO-2026-09-27 — tudo que a caixa de decisão
   // imprime (nome, preço, créditos, filmes/mês, preço por filme) deriva de
@@ -515,9 +455,10 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
   // como link secundário logo abaixo do botão principal.
   const primaryName = TRIAL_CTA_TIER_NAME[TRIAL_CTA_PRIMARY_TIER]
   // KINEO-CREDITO-POR-SEGUNDO-2612 — os números do plano pela regra que vale na compra.
-  const TIER_CREDITS = creditosDosPlanos(regraDaCompra), SEEDANCE_COST = creditsPerReferenceVideo('cinematic_ai', regraDaCompra)
-  const primaryCredits = TIER_CREDITS[TRIAL_CTA_PRIMARY_TIER]
+  const TIER_CREDITS = creditosDosPlanos(regraDaCompra)
   const introEligible = currency !== null && hasIntroOffer(TRIAL_CTA_PRIMARY_TIER, currency, region)
+  const primaryCredits = TIER_CREDITS[TRIAL_CTA_PRIMARY_TIER]
+  const firstMonthCredits = introEligible ? INTRO_CREDITS[TRIAL_CTA_PRIMARY_TIER] : primaryCredits
   const primaryPrice = currency !== null ? formatCheckoutMoney(currency, getTierPrice(TRIAL_CTA_PRIMARY_TIER, currency, region)) : null
   // `fullPrice` continua sendo a mensalidade do CREATOR: é o que a porta de $1
   // (produto de Creator) promete no "then X/month" — nunca o preço do Starter.
@@ -526,7 +467,6 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
     currency !== null && introEligible
       ? formatCheckoutMoney(currency, getIntroPrice(TRIAL_CTA_PRIMARY_TIER, currency, region))
       : null
-  const firstMonthCredits = introEligible ? INTRO_CREDITS[TRIAL_CTA_PRIMARY_TIER] : primaryCredits
 
   // ═══ KINEO-PORTA-1DOLAR-NO-FIM-DO-TRIAL-2026-09-07 (fv-r9) ═══════════════
   // A porta de $1 no instante em que o trial morre. Duas observações que
@@ -552,22 +492,12 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
     // "este filme limpo", só o trial pelo que ele é.
     unlocksCurrentFilm: false,
   })
-  // Vídeos AI que a concessão do trial realmente comprava. Derivado, nunca
-  // redigitado: no dia em que o custo do motor mudar, esta frase acompanha.
-  const trialVideos = SEEDANCE_COST > 0 ? Math.floor(granted / SEEDANCE_COST) : 0
-  // Filmes de IA que a mensalidade do plano PRINCIPAL compra. Mesma derivação
-  // do `trialVideos` acima — uma só fonte para "quantos vídeos isto dá".
-  const filmesPorMes = SEEDANCE_COST > 0 ? Math.floor(primaryCredits / SEEDANCE_COST) : 0
   // Quando a porta de $1 está visível, ela manda no botão: o rótulo dela diz
   // "Creator" e o destino tem de bater. Fora dela, o tier é o da constante.
   const primaryCtaTier: 'starter' | 'basic' = trialDoor.visible ? 'basic' : TRIAL_CTA_PRIMARY_TIER
   const confirmPrimaryPlan = () => planStep.open(primaryCtaTier,
     trialDoor.visible ? trialDoor.priceNote : downgradePlanStepPrice(primaryCtaTier, currency, region), goToCreator)
   const needsFirstValue = journeyState === 'first_value' && trialDowngradeOffersFirstFilm(SEEDANCE_15S_PUBLIC)
-  // Revisão da E2b: conta vencida com 0 filmes e SEM filme para oferecer (entrada nova) — o caminho é o do plano, mas o
-  // texto não pode dizer "You made real films".
-  const semFilmeSemOferta = journeyState === 'first_value' && !needsFirstValue
-
   function goToFirstFilm() {
     humanViewStopRef.current?.()
     try {
@@ -678,330 +608,32 @@ function EligibleTrialDowngradeModal({ userKey, actor }: TrialModalProps) {
     window.location.assign(TRIAL_DOWNGRADE_PLAN_COMPARE_HREF)
   }
 
+  const price = trialDoor.visible ? trialDoor.priceNote : currency && primaryPrice
+    ? (introPrice ? introPrice + ' first month, then ' : '') + primaryPrice + '/month · ' + CURRENCY_DISPLAY[currency].label
+    : null
   return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) dismiss('backdrop')
-      }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        // ⚠️ KINEO-MODAL-NAO-SE-AUTODESTROI-2026-08-21 — 999 → 10060, cobrando
-        // a dívida que a versão anterior registrou e deixou de pé.
-        // Em 999 este modal perdia para o CheckoutResumeBanner (10050, montado
-        // no layout RAIZ) e para o SocialProofToast (9999). Quem isso atingia
-        // não era um usuário qualquer: é PRECISAMENTE a pessoa rebaixada QUE JÁ
-        // TENTOU PAGAR — a de maior intenção de compra do banco inteiro — vendo
-        // um banner pintar por cima da única tela que lhe oferece o plano.
-        // 10060 é o novo topo do app; se algo precisar subir acima disto no
-        // futuro, é decisão consciente, não empate por ordem no DOM.
-        zIndex: 10060,
-        background: 'var(--modal-overlay)',
-        backdropFilter: 'blur(6px)',
-        display: 'flex',
-        // flex-start + margin auto, NÃO alignItems:center: com `center` e
-        // `overflowY:auto`, um viewport baixo (celular deitado) empurra o topo
-        // do card para fora da área rolável e o título fica inalcançável.
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        padding: 16,
-        overflowY: 'auto',
-      }}
-    >
-      {/* ═══ KINEO-MODAL-VITRINE-2026-08-22 — casca nova aprovada em preview
-          pelo fundador (880px, cantos 10, duas colunas: comparativo à
-          esquerda, decisão à direita). Toda a lógica — gate do servidor,
-          dispensa v2 acidente-vs-intenção, telemetria, moeda — intacta. */}
-      <div
-        ref={cardRef}
-        data-kineo-modal="TrialDowngradeModal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="trial-downgrade-title"
-        tabIndex={-1}
-        className="grid md:grid-cols-[1fr_1.15fr]"
-        style={{
-          width: '100%',
-          maxWidth: 880,
-          margin: 'auto',
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-          borderRadius: 10,
-          overflow: 'hidden',
-          color: 'var(--text)',
-          outline: 'none',
-        }}
-      >
-        {/* ── Coluna de prova: o que mudou na conta ─────────────────────── */}
-        <div className="hidden md:flex flex-col gap-3" style={{ background: 'var(--card2)', borderRight: '1px solid var(--border)', padding: 22 }}>
-          <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', aspectRatio: '16 / 10', background: '#111', border: '1px solid var(--border)' }}>
-            {/* Clipe da curadoria (mesma da home) — não o vídeo da pessoa: o
-                modal não tem a URL dele sem mais uma chamada, e um clipe
-                premium aqui mostra exatamente o que ela perde. */}
-            <video src="/previews/9bbd5d98-33e5-423f-b9cb-82f7af6c67ba.mp4" autoPlay muted loop playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            {/* KINEO-FIM-TRIAL-SEM-MOTOR-1211 — saiu o selo "VEO 3.1" do clipe (sem nome de motor, regra do fundador 11/11). */}
-            <span style={{ position: 'absolute', bottom: 8, left: 8, right: 8, fontSize: 11, fontWeight: 600, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,.9)' }}>Made with the engines your trial unlocked</span>
-          </div>
-          <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text)' }}>What changed on your account:</div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
-            <tbody>
-              <tr><td style={{ padding: '8px 4px', borderBottom: '1px solid var(--border)', color: 'var(--muted2)' }}>AI engines</td><td style={{ padding: '8px 4px', borderBottom: '1px solid var(--border)', textAlign: 'right', fontWeight: 800, color: 'var(--danger)' }}>locked</td></tr>
-              <tr><td style={{ padding: '8px 4px', borderBottom: '1px solid var(--border)', color: 'var(--muted2)' }}>Clean download</td><td style={{ padding: '8px 4px', borderBottom: '1px solid var(--border)', textAlign: 'right', fontWeight: 800, color: 'var(--danger)' }}>watermarked</td></tr>
-              <tr><td style={{ padding: '8px 4px', borderBottom: '1px solid var(--border)', color: 'var(--text2)' }}>Your finished videos</td><td style={{ padding: '8px 4px', borderBottom: '1px solid var(--border)', textAlign: 'right', fontWeight: 800, color: 'var(--success)' }}>still yours</td></tr>
-              {/* Saldo REAL da mesma fonte do badge do topo — "0 credits" era
-                  falso para quem tinha crédito de indicação (lição da v1). */}
-              {creditsNow !== null && (
-                <tr><td style={{ padding: '8px 4px', color: 'var(--text2)' }}>Credits left (Fast only)</td><td style={{ padding: '8px 4px', textAlign: 'right', fontWeight: 800 }}>{creditsNow}</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {/* ── Coluna de decisão ──────────────────────────────────────────── */}
-        <div style={{ padding: '26px 26px 22px' }}>
-        <p style={{ margin: 0, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--accent)' }}>
-          Your trial ended
-        </p>
-        <h2 id="trial-downgrade-title" style={{ margin: '10px 0 8px', fontSize: 26, lineHeight: 1.12, fontWeight: 900, letterSpacing: '-0.02em' }}>
-          {needsFirstValue ? (
-            <>Make one film.<br />Then decide.</>
-          ) : semFilmeSemOferta ? (
-            <>Your first film<br />is one plan away.</>
-          ) : (
-            <>You made real films.<br />Don&apos;t stop now.</>
-          )}
-        </h2>
-        <p style={{ margin: '0 0 16px', fontSize: 13.5, lineHeight: 1.6, color: 'var(--muted)' }}>
-          {needsFirstValue ? (
-            <>Your trial ended before a finished film reached your library. Open the studio first; your plan options stay here when you&apos;re ready.</>
-          ) : semFilmeSemOferta ? (
-            <>Your trial ended before a finished film reached your library. {primaryName} brings the AI engines and clean downloads — every month, not just once.</>
-          ) : (
-            <>
-              {granted > 0 ? `You used ${used} of the ${granted} trial credits. ` : ''}
-              {primaryName} brings the AI engines and clean downloads back — every month, not just once.
-              {' '}<FreeTierCopy legacy={`Free plan: ${FREE_FAST_PREVIEW_LIMIT} Fast previews every 24h.`} on="The free plan keeps 1 Fast video per month." />
-            </>
-          )}
-        </p>
-
-        {/* Grid de números — todos DERIVADOS (TIER_CREDITS × creditCostFor),
-            nunca redigitados: a lição das três frases falsas da v1. */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginBottom: 16 }}>
-          <div style={{ background: 'var(--card2)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 13px' }}>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{primaryCredits} cr/mo</div>
-            <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 3, lineHeight: 1.45 }}>≈ {filmesPorMes} AI films every month</div>
-          </div>
-          <div style={{ background: 'var(--card2)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 13px' }}>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>
-              {currency !== null && filmesPorMes > 0
-                ? formatCheckoutMoney(currency, Math.round(getTierPrice(TRIAL_CTA_PRIMARY_TIER, currency, region) / filmesPorMes))
-                : '—'}
-            </div>
-            <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 3, lineHeight: 1.45 }}>per finished film (editors: $30+)</div>
-          </div>
-          <div style={{ background: 'var(--card2)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 13px' }}>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>No mark</div>
-            <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 3, lineHeight: 1.45 }}>clean downloads, truly yours</div>
-          </div>
-          <div style={{ background: 'var(--card2)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 13px' }}>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{trialVideos > 0 ? `${trialVideos}×` : 'AI'}</div>
-            <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 3, lineHeight: 1.45 }}>{trialVideos > 0 ? 'what your whole trial bought — now monthly' : 'engines back on, every month'}</div>
-          </div>
-        </div>
-
-        <div
-          style={{
-            background: 'var(--accent-soft)',
-            border: '1px solid var(--border2)',
-            borderRadius: 12,
-            padding: '14px 14px 16px',
-            marginBottom: 14,
-          }}
-        >
-          <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 800 }}>Continue on {primaryName}</p>
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: 'var(--muted)' }}>
-            {currency === null || primaryPrice === null ? (
-              // AFIRMAÇÃO SOBRE PREÇO NUNCA SAI INCONDICIONALMENTE: enquanto a
-              // moeda não resolveu, não há número na tela.
-              <span aria-hidden="true">&nbsp;</span>
-            ) : trialDoor.visible && trialDoor.priceNote ? (
-              // A PORTA DE $1. A frase vem PRONTA do núcleo compartilhado — o
-              // mesmo texto que a caixa do pós-vídeo imprime e que o e-mail do
-              // mesmo instante manda. Ela já diz a mensalidade ("then X/month
-              // from day 8"), então o plano continua VISÍVEL: ordem do fundador
-              // "nunca esconder o plano". Nenhum número é digitado aqui.
-              <strong style={{ color: 'var(--text)' }}>{trialDoor.priceNote}</strong>
-            ) : introEligible && introPrice ? (
-              <>
-                <strong style={{ color: 'var(--text)' }}>{introPrice}</strong> your first month, then {primaryPrice}/month
-                {' · '}
-                {firstMonthCredits} credits now, {primaryCredits}/month after
-                {' · '}
-                {CURRENCY_DISPLAY[currency].label}
-              </>
-            ) : (
-              <>
-                <strong style={{ color: 'var(--text)' }}>{primaryPrice}</strong>/month
-                {' · '}
-                {primaryCredits} credits every month
-                {' · '}
-                {CURRENCY_DISPLAY[currency].label}
-              </>
-            )}
-          </p>
-          {/* ⚠️ KINEO-ANCORA-POR-VIDEO-2026-08-21 — "$15/mês por 90 créditos"
-              exige que a pessoa faça DUAS divisões de cabeça para saber o que
-              está comprando, e ninguém faz conta na tela que pede cartão. Esta
-              linha faz a conta por ela, na unidade em que ela pensa: FILME.
-              O número é DERIVADO de TIER_CREDITS × creditCostFor — no dia em
-              que o custo do motor mudar, a frase acompanha sozinha, que é
-              exatamente o que não aconteceu com a copy do "first month" que
-              sobreviveu meses ao fim do desconto. */}
-          {currency !== null && filmesPorMes > 0 && (
-            <p style={{ margin: '8px 0 0', fontSize: 12, lineHeight: 1.5, color: 'var(--accent)' }}>
-              ≈ {formatCheckoutMoney(currency, Math.round(getTierPrice(TRIAL_CTA_PRIMARY_TIER, currency, region) / filmesPorMes))} per AI film
-              {' · '}
-              {filmesPorMes} AI films a month
-            </p>
-          )}
-        </div>
-
-        {checkout.error && (
-          <p role="alert" style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--danger)' }}>
-            {checkout.error}
-          </p>
-        )}
-
-        <button
-          ref={primaryOfferCtaRef}
-          type="button"
-          onClick={needsFirstValue ? goToFirstFilm : confirmPrimaryPlan}
-          disabled={!needsFirstValue && checkout.pending !== null}
-          style={{
-            width: '100%',
-            padding: '13px 16px',
-            borderRadius: 12,
-            border: 'none',
-            background: 'var(--indigo)',
-            color: 'var(--on-accent)',
-            fontSize: 15,
-            fontWeight: 800,
-            cursor: !needsFirstValue && checkout.pending !== null ? 'wait' : 'pointer',
-            opacity: !needsFirstValue && checkout.pending !== null ? 0.6 : 1,
-          }}
-        >
-          {needsFirstValue
-            ? 'Make your first film →'
-            : checkout.pending !== null
-              ? 'Opening checkout…'
-              : // O rótulo sai do núcleo ("Try Creator 7 days for $1 →"), com o
-                // valor derivado do cobrador. `Continue on Creator` continua
-                // sendo o texto para quem a porta não alcança — a tela nunca
-                // fica sem botão (memória `vitrine-oferece-o-que-o-cobrador-
-                // recusa`: a queda é para o caminho honesto, não para o vazio).
-                (trialDoor.visible && trialDoor.buttonLabel) || `Continue on ${primaryName}`}
-        </button>
-
-        {needsFirstValue && (
-          <button
-            type="button"
-            onClick={confirmPrimaryPlan}
-            disabled={checkout.pending !== null}
-            style={{
-              width: '100%',
-              marginTop: 8,
-              padding: '11px 16px',
-              borderRadius: 12,
-              border: '1px solid var(--accent)',
-              background: 'transparent',
-              color: 'var(--accent)',
-              fontSize: 13,
-              fontWeight: 800,
-              cursor: checkout.pending !== null ? 'wait' : 'pointer',
-              opacity: checkout.pending !== null ? 0.6 : 1,
-            }}
-          >
-            {checkout.pending !== null ? 'Opening checkout…' : `Choose ${primaryName} now`}
-          </button>
-        )}
-
-        {/* KINEO-TRIAL-CTA-STARTER-PRIMEIRO-2026-09-27 — o Creator continua na
-            tela, como link secundário. Só existe quando o principal é OUTRO
-            plano: com a constante em 'basic' seria o mesmo plano duas vezes. */}
-        {TRIAL_CTA_PRIMARY_TIER !== 'basic' && (
-          <button
-            type="button"
-            onClick={() => planStep.open('basic', downgradePlanStepPrice('basic', currency, region), goToCreatorMore)}
-            disabled={checkout.pending !== null}
-            style={{
-              width: '100%',
-              marginTop: 8,
-              padding: '8px 16px',
-              border: 'none',
-              background: 'transparent',
-              color: 'var(--accent)',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: checkout.pending !== null ? 'wait' : 'pointer',
-              textDecoration: 'underline',
-              textUnderlineOffset: 3,
-            }}
-          >
-            need more? Creator · {TIER_CREDITS.basic} cr
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={comparePlans}
-          disabled={checkout.pending !== null}
-          style={{
-            width: '100%',
-            marginTop: 8,
-            padding: '10px 16px',
-            border: 'none',
-            background: 'transparent',
-            color: 'var(--accent)',
-            fontSize: 13,
-            fontWeight: 800,
-            cursor: checkout.pending !== null ? 'wait' : 'pointer',
-            textDecoration: 'underline',
-            textUnderlineOffset: 3,
-          }}
-        >
-          Compare all plans →
-        </button>
-        <p style={{ margin: '-2px 0 0', fontSize: 11, lineHeight: 1.45, color: 'var(--muted2)', textAlign: 'center' }}>
-          See monthly credits and included engines before you decide.
-        </p>
-
-        {/* PEDIR SEM DEVOLVER É O DEFEITO: a tela que recusa algo devolve o
-            caminho para o que a pessoa AINDA TEM. Sem este botão as únicas
-            saídas seriam Escape e o clique no backdrop — que no celular, com o
-            card ocupando quase toda a tela, é uma faixa de poucos pixels. */}
-        <button
-          type="button"
-          onClick={() => dismiss('stay_free')}
-          style={{
-            width: '100%',
-            marginTop: 10,
-            padding: '11px 16px',
-            borderRadius: 12,
-            border: '1px solid var(--border)',
-            background: 'transparent',
-            color: 'var(--muted)',
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
-        >
-          Keep creating on the free plan
-        </button>
-        <p style={{ margin: '12px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--muted2)', textAlign: 'center' }}>
-          Cancel anytime. Your videos stay yours.
-        </p>
-        </div>{/* fim da coluna de decisão (KINEO-MODAL-VITRINE) */}
-      </div>
+    <div data-trial-line="" style={{ position: 'relative', zIndex: 2, background: 'var(--bg)', margin: '8px auto', padding: '2px 8px', maxWidth: 960, fontSize: 13,
+      display: 'flex', gap: '4px 8px', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', color: 'var(--text)' }}>
+      <span>Your trial ended{price && trialDoor.visible && !needsFirstValue ? ' · ' + price : ''}</span>
+      <button ref={primaryOfferCtaRef} type="button" style={{ color: 'var(--accent)', fontWeight: 700, minHeight: 36 }}
+        onClick={needsFirstValue ? goToFirstFilm : confirmPrimaryPlan}
+        disabled={!needsFirstValue && checkout.pending !== null}>
+        {needsFirstValue ? 'Make your first film →' : checkout.pending !== null ? 'Opening checkout…'
+          : (trialDoor.visible && trialDoor.buttonLabel) || (price ? `${primaryName} · ${price}` : `Continue on ${primaryName}`)}
+      </button>
+      <details>
+        <summary style={{ cursor: 'pointer' }}>Plans</summary>
+        <p>{primaryName} · {firstMonthCredits} credits{introEligible ? ' first month, then ' + primaryCredits + '/month' : '/month'}</p>
+        <p>See monthly credits and included engines before you decide.</p>
+        {needsFirstValue && <button type="button" onClick={confirmPrimaryPlan}>{`Choose ${primaryName} now`}</button>}
+        {!trialDoor.visible && primaryCtaTier !== 'basic' && <button type="button" style={{ marginInlineStart: 12 }}
+          onClick={() => planStep.open('basic', downgradePlanStepPrice('basic', currency, region), goToCreatorMore)}
+          disabled={checkout.pending !== null}>Creator · {TIER_CREDITS.basic} cr</button>}
+        <button type="button" onClick={comparePlans} disabled={checkout.pending !== null}>Compare all plans →</button>
+      </details>
+      <button type="button" aria-label="Keep creating on the free plan" style={{ minWidth: 36, minHeight: 36 }}
+        onClick={() => dismiss('stay_free')}>×</button>
+      {checkout.error && <span role="alert">{checkout.error}</span>}
       {planStep.panel}
     </div>
   )

@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+
 // KINEO-TRIAL-ABUSE-PMP-2026-08-07 — O PRIMEIRO MINUTO PAGO.
 //
 // O BURACO QUE ISTO FECHA (auditado em 07/08, com evidência):
@@ -137,6 +139,8 @@ export default function PaymentConfirmedToast() {
     }
   }, [])
 
+  const coordenada = useTelaCoordenada()
+  useMensagem('dinheiro', visible)
   if (!visible) return null
 
   const planLabel =
@@ -147,10 +151,11 @@ export default function PaymentConfirmedToast() {
       className="kineo-payment-notice" role="status"
       aria-live="polite"
       style={{
-        position: 'fixed',
+        position: coordenada ? 'static' : 'fixed',
+        margin: coordenada ? '8px auto' : undefined,
         left: '50%',
-        transform: 'translateX(-50%)',
-        bottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
+        transform: coordenada ? undefined : 'translateX(-50%)',
+        bottom: coordenada ? undefined : 'calc(18px + env(safe-area-inset-bottom, 0px))',
         zIndex: 9000,
         maxWidth: 'min(420px, calc(100vw - 24px))',
         width: 'max-content',

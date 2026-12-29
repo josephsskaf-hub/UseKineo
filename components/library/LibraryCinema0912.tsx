@@ -1,6 +1,8 @@
 'use client'
 
 import ReportFilm from '@/components/ReportFilm'
+import { useMensagem } from '@/components/Maestro2912'
+
 import { OfertaBuscada } from '@/components/temporada/Oferta'
 import { useUiCopy, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 
@@ -215,10 +217,12 @@ export default function LibraryCinema0912({
   const [draftError, setDraftError] = useState<string | null>(null)
   const own = !!ownerId && actor === ownerId
   const atualiza = useCallback(() => router.refresh(), [router])
-  const { filmes: emAndamento, falhou: falhaAndamento } = useFilmesEmAndamento(own, atualiza)
+  const { filmes: emAndamento, falhou: falhaAndamento, lido } = useFilmesEmAndamento(own, atualiza)
+  const andamento = useMensagem('andamento', own && !aberta && !loadError && (!lido ? 'aguarde' : emAndamento.length > 0))
   const episode2 = proposedEpisode && films.some(f => f.id === proposedEpisode.parentVideoId && f.cartoon)
     ? null : proposedEpisode
   const ep2Model = useMemo(() => (episode2 ? buildEpisode2CardModel(episode2) : null), [episode2])
+  const episodio = useMensagem('episodio', own && !loadError && (aberta || (filter === 'all' && !query.trim())) && films.some(estaPronto))
   const [episodeReviewError, setEpisodeReviewError] = useState(false)
   const reviewScript = EPISODE_REVIEW_1212 && actor && episode2?.source === 'next_episode_written'
     ? episode2.fullScript : null
@@ -283,7 +287,7 @@ export default function LibraryCinema0912({
     )
     cartoes.forEach((c) => obs.observe(c))
     return () => obs.disconnect()
-  }, [episode2, ep2Model, films, aberta, filter, query])
+  }, [episode2, ep2Model, films, aberta, filter, query, episodio])
 
   const grupos = useMemo(() => {
     const quantos: Record<ShelfStyle, number> = { Film: 0, Cartoon: 0, Anime: 0 }
@@ -615,17 +619,25 @@ export default function LibraryCinema0912({
   }
 
   /** The same card as the finished-film screen, always after the film and its download. */
-  const filmeCompleto = own && ownerId && activeFilm && concluido && activeFilm.id === fullVersionFor
+  const disponivel = own && ownerId && activeFilm && concluido && activeFilm.id === fullVersionFor
+  const completo = useMensagem('completo', !!disponivel && !loadError)
+  const filmeCompleto = completo && ownerId && activeFilm
     ? <div className="la-completo"><FilmReadyFullVersionUpsell videoId={activeFilm.id} actor={ownerId} umaOferta freeFilmSeconds={activeFilm.duration} /></div>
     : null
 
   const semFiltro = filter === 'all' && !query.trim()
   const recenteSabido = recente && (recenteCartoon || recente.cartoon === null || !recente.canCheckCartoon || knownFilm(recente.id))
-  const convite = recente && semFiltro ? <div className="la-convite" key="convite" data-la-convite="" data-poucos={poucos || undefined}>
+  const sugestao = episodio && !aberta && recente && semFiltro ? <div className="la-convite" key="convite" data-la-convite="" data-poucos={poucos || undefined}>
     {proximo('convite')}
-    {recenteSabido && eAgora(recente, recenteCartoon, recenteParte, films.some((f) => f.episodeLine?.root === recenteRaiz && f.episodeLine!.part > recenteParte),
+    {!ep2Model && recenteSabido && eAgora(recente, recenteCartoon, recenteParte, films.some((f) => f.episodeLine?.root === recenteRaiz && f.episodeLine!.part > recenteParte),
       episode2?.parentVideoId === recente.id ? episode2.parentSettings : recenteLido && recenteLido !== 'failed' ? recenteLido.settings : undefined)}
   </div> : null
+
+  // Sem episódio escrito ou continuação do desenho, a temporada pode ocupar
+  // o mesmo espaço das ideias. Se não houver oferta ou ela for fechada, as ideias voltam.
+  const convite = temporada && ownerId && own && sugestao && !completo && !ep2Model && !recenteCartoon
+    ? <OfertaBuscada conta={ownerId} lugar="library" senao={sugestao} />
+    : sugestao
 
   const carta = (film: CinemaFilm) => {
     const src = filmPlayableUrl(film)
@@ -709,7 +721,7 @@ export default function LibraryCinema0912({
       </p>}
       <FilmeSemFala owner={own ? actor : null} sinal={emAndamento.length} />
 
-      {!loadError && films.length === 0 && <LibraryVazia andando={emAndamento} />}
+      {!loadError && films.length === 0 && <LibraryVazia andando={andamento ? emAndamento : []} />}
 
       {/* O palco: o filme mais recente, em movimento. */}
       {!loadError && activeFilm && (
@@ -718,7 +730,7 @@ export default function LibraryCinema0912({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {activeFilm.thumbnail_url && <img key={activeFilm.id} src={activeFilm.thumbnail_url} alt="" />}
           </div>
-          <FilmesEmAndamento filmes={emAndamento} />
+          {andamento && <FilmesEmAndamento filmes={emAndamento} />}
           <div className="la-fala">
             {!concluido && <p className="la-suave" role="status">{t(filmStateLabel(activeFilm))}</p>}
             <h2 dir="auto" translate="no">{nome}</h2>
@@ -739,7 +751,7 @@ export default function LibraryCinema0912({
         </section>
       )}
 
-      {!loadError && !aberta && (temporada && own && ownerId && films.length > 0 ? <OfertaBuscada conta={ownerId} lugar="library" senao={filmeCompleto} /> : filmeCompleto)}
+      {!aberta && filmeCompleto}
 
       {!loadError && films.length === 1 && convite}
 
@@ -882,7 +894,7 @@ export default function LibraryCinema0912({
 
             {filmeCompleto}
 
-            {activeHasEpisodeHero && proximo('sala')}
+            {episodio && activeHasEpisodeHero && proximo('sala')}
 
             <div className="la-depois">
               {failed && (
@@ -895,7 +907,7 @@ export default function LibraryCinema0912({
                   })}>{t('Try again')}</button>
                 </div>
               )}
-              {!hideFilmActions && eAgora(activeFilm, cartoon, activePart ?? 1, chapters.some(ch => ch.part > (activePart ?? 1)), activeSettings)}
+              {episodio && !activeHasEpisodeHero && !hideFilmActions && eAgora(activeFilm, cartoon, activePart ?? 1, chapters.some(ch => ch.part > (activePart ?? 1)), activeSettings)}
             </div>
 
             {related.length > 0 && <section className="la-fila" aria-label={t('Similar stories')}>

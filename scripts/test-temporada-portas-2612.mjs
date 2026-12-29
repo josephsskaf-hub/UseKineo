@@ -18,6 +18,7 @@ const TEXTO = 'He hears the box again. ' + 'The tide brings a second one, and th
 const proximo = (m = {}) => ({ filme: { id: FILME, titulo: 'The singing box', video: 'v', poster: null }, serie: 'The singing box', numero: 2, texto: TEXTO, ajustes: { language: 'de', look: 'animated3d', seconds: 15 }, ...m })
 const OFERTA = (h = {}) => ({ episodios: 8, preco: { texto: '$49', centavos: 4900 }, historia: h && { ideia: 'He hears the box again.', lingua: 'de', visual: 'animated3d', filme: FILME, mesmo: true, ...h } })
 
+const CINEMA = 'components/library/LibraryCinema0912.tsx'
 async function provas(muda = {}) {
   const r = [], c = (n, v) => r.push([n, Boolean(v)]), P = { ...carrega(T + 'portas.ts', muda), ...carrega(T + 'portasAbertas.ts', muda) }, H = 3600_000, AGORA = 1_800_000_000_000
   // A — a vez de cada um
@@ -66,7 +67,25 @@ async function provas(muda = {}) {
   for (const [n, m] of [['a língua', { lingua: 'es' }], ['o tamanho', { episodios: 4 }], ['o filme', { filme: undefined }]]) { const x = await mostra('box', OFERTA(), { local: comeco({ ideia: VELHA.ideia, daPorta: VELHA, escolhas: { ...VELHA.escolhas, ...m } }) }); await x.clica('Make it a season'); const [k] = Object.keys(m); c('D ela só mudou ' + n + ': a escolha dela fica', x.gaveta().ideia === VELHA.ideia && x.gaveta().escolhas[k] === m[k]) }
   // E — as páginas: cliente recebe o mesmo de antes
   const LIB = (muda['app/(dashboard)/library/page.tsx'] ?? (s => s))(ler('app/(dashboard)/library/page.tsx')), PRE = (muda['app/pricing/page.tsx'] ?? (s => s))(ler('app/pricing/page.tsx')), EP = (muda['app/api/create/next-episode/route.ts'] ?? (s => s))(ler('app/api/create/next-episode/route.ts'))
-  c('E a Library pergunta à chave no servidor', LIB.includes("temporada={portaAberta2612('library', user.email)}") && ler('components/library/LibraryCinema0912.tsx').includes('temporada && own && ownerId && films.length > 0 ? <OfertaBuscada conta={ownerId} lugar="library" senao={filmeCompleto} /> : filmeCompleto')); c('E os planos também', PRE.includes("...(portaAberta2612('plans', data.user.email) ? { temporadaPara: data.user.id } : {})") && ler('app/pricing/PricingClient.tsx').includes('{temporadaPara && signedIn !== false && <OfertaBuscada conta={temporadaPara} lugar="plans" />}')); c('E a caixa também, e a oferta que falha não leva o episódio', EP.includes("proximo && portaAberta2612('box', user.email) ? await ofertaDaPessoa(servico, user.id, proximo).catch(() => null) : null"))
+  c('E a Library pergunta à chave no servidor', LIB.includes("temporada={portaAberta2612('library', user.email)}"))
+  const cinema = (muda[CINEMA] ?? (s => s))(ler(CINEMA))
+  const trecho = cinema.match(/const convite = [\s\S]*?(?=\n\s*const carta = )/)?.[0]
+  c('E sem vaga para continuar, a temporada não concorre com entrega ou dinheiro', cinema.includes('const sugestao = episodio && !aberta && recente && semFiltro ?'))
+  if (!trecho) c('E falta espaço de continuação na Library', false)
+  else {
+    const js = ts.transpileModule(trecho, { fileName: 'convite.tsx', compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 } }).outputText
+    const montar = new Function('React','OfertaBuscada','temporada','ownerId','own','sugestao','completo','ep2Model','recenteCartoon',js+'\nreturn convite')
+    const ideia = React.createElement('i')
+    const vaga = ({ aberta=true, dono=EU, propria=true, original=ideia, completo=false, episodio=null, desenho=null }={}) =>
+      montar(React, 'porta', aberta, dono, propria, original, completo, episodio, desenho)
+    const porta = vaga()
+    c('E a oferta entra no lugar da ideia genérica, com volta garantida', porta?.type === 'porta' && porta.props.conta === EU && porta.props.lugar === 'library' && porta.props.senao === ideia)
+    c('E nenhuma proposta sem vaga', vaga({original:null}) === null)
+    for (const caso of [{aberta:false},{dono:null},{propria:false},{completo:true},{episodio:{}},{desenho:{}}]) {
+      c('E preserva o conteúdo original ' + JSON.stringify(caso), vaga(caso) === ideia)
+    }
+  }
+  c('E os planos também', PRE.includes("...(portaAberta2612('plans', data.user.email) ? { temporadaPara: data.user.id } : {})") && ler('app/pricing/PricingClient.tsx').includes('{temporadaPara && signedIn !== false && <OfertaBuscada conta={temporadaPara} lugar="plans" />}')); c('E a caixa também, e a oferta que falha não leva o episódio', EP.includes("proximo && portaAberta2612('box', user.email) ? await ofertaDaPessoa(servico, user.id, proximo).catch(() => null) : null"))
   return r
 }
 const guarda = globalThis.localStorage
@@ -74,7 +93,12 @@ for (const [n, v] of await provas()) checa(n, v)
 { const J = JSON.parse(ler('lib/ui/temporadaCopy.json')), S = ler(TELA), frases = [...new Set([...S.matchAll(/'([A-Z{][^'\n]{3,})'/g)].map(m => m[1]).filter(f => / /.test(f)))]
   checa('E toda frase nas oito línguas, com número e preço no lugar (' + frases.filter(f => Object.values(J).some(d => !d[f])).join(' | ') + ')', frases.length >= 12 && Object.keys(J).length === 8 && frases.every(f => Object.values(J).every(d => d[f] && ['{n}', '{price}'].every(m => f.split(m).length === d[f].split(m).length))))
   checa('E nenhum preço digitado, nenhuma promessa que não se cumpre', !/[$€£]\s?\d|\b(29|49|69)\b/.test(S) && !/\b(hours?|days?|tomorrow|every day|automatic|posts?|views|earn|refund|unlimited)\b/i.test(frases.join(' '))) }
-const ALVOS = [['a chave volta para o navegador', T + 'portas.ts', "import type { Preco } from './precos'", "import type { Preco } from './precos'\nimport { temporadaVisivel2612 } from './release'"], ['todas ao mesmo tempo', T + 'portas.ts', "if (g.lugar && g.lugar !== lugar && typeof g.visto === 'number' && agora - g.visto < VISITA_MS) return false", ''], ['não descansa', T + 'portas.ts', "if (typeof g.descansa === 'number' && g.descansa > agora) return false", ''], ['uma vez para todas as contas', T + 'portas.ts', "'kineo:season-door:v1:' + conta", "'kineo:season-door:v1:'"], ['porta aberta com a venda fechada', T + 'portasAbertas.ts', 'temporadaVisivel2612(email) && temporadaVisivel2612(email, portas[lugar])', 'temporadaVisivel2612(email, portas[lugar])'], ['quem comprou vê', T + 'ofertaServidor.ts', '|| (ja.data ?? []).length', ''], ['promete sem a foto', T + 'ofertaServidor.ts', 'mesmo: f?.foto === true', 'mesmo: f !== null'], ['ideia cortada no meio', T + 'ofertaServidor.ts', 'return i > IDEIA_MAX / 2 ? c.slice(0, i + 1) : ', 'return '],
+const ALVOS = [
+  ['porta interna inacessível', CINEMA, 'const convite = temporada &&', 'const convite = false &&'],
+  ['invade o episódio pronto', CINEMA, '&& !completo && !ep2Model && !recenteCartoon', '&& !completo && !recenteCartoon'],
+  ['invade a versão completa', CINEMA, '&& !completo && !ep2Model && !recenteCartoon', '&& !ep2Model && !recenteCartoon'],
+  ['sem volta para a ideia', CINEMA, 'senao={sugestao}', 'senao={null}'],
+  ['a chave volta para o navegador', T + 'portas.ts', "import type { Preco } from './precos'", "import type { Preco } from './precos'\nimport { temporadaVisivel2612 } from './release'"], ['todas ao mesmo tempo', T + 'portas.ts', "if (g.lugar && g.lugar !== lugar && typeof g.visto === 'number' && agora - g.visto < VISITA_MS) return false", ''], ['não descansa', T + 'portas.ts', "if (typeof g.descansa === 'number' && g.descansa > agora) return false", ''], ['uma vez para todas as contas', T + 'portas.ts', "'kineo:season-door:v1:' + conta", "'kineo:season-door:v1:'"], ['porta aberta com a venda fechada', T + 'portasAbertas.ts', 'temporadaVisivel2612(email) && temporadaVisivel2612(email, portas[lugar])', 'temporadaVisivel2612(email, portas[lugar])'], ['quem comprou vê', T + 'ofertaServidor.ts', '|| (ja.data ?? []).length', ''], ['promete sem a foto', T + 'ofertaServidor.ts', 'mesmo: f?.foto === true', 'mesmo: f !== null'], ['ideia cortada no meio', T + 'ofertaServidor.ts', 'return i > IDEIA_MAX / 2 ? c.slice(0, i + 1) : ', 'return '],
   ['cliente recebe a oferta', 'app/api/temporada/oferta/route.ts', '|| !portaAberta2612(lugar, user.email)', ''], ['cartão sem história', 'app/api/temporada/oferta/route.ts', "(oferta.historia || lugar === 'plans')", 'true'], ['não conta o preço', TELA, 'contarPreco(conta,', 'void (conta,'], ['não leva o filme', TELA, '...(historia.filme ? { filme: historia.filme } : {})', ''], ['apaga a ideia dela', TELA, '&& (!ja?.ideia.trim() || intactoDaPorta(ja))', ''], ['apaga o que ela escreveu', T + 'rascunho.ts', 'r.ideia === r.daPorta.ideia && ', ''], ['apaga o que ela escolheu', T + 'rascunho.ts', ' && JSON.stringify(lerEscolhas(r.escolhas)) === JSON.stringify(lerEscolhas(r.daPorta.escolhas))', ''], ['diz o mesmo sempre', TELA, "com(historia?.mesmo ? '{n} new episodes, 30", "com(true ? '{n} new episodes, 30"], ['mostra a de outra conta', TELA, 'd?.dono === conta ? lerOferta(d.oferta) : null', 'lerOferta(d?.oferta)'], ['some com a oferta que já existia', TELA, ': <>{senao}</>\n}', ': null\n}'], ['fora da vez, some com a outra', TELA, 'vez === null ? null : <>{senao}</>', 'null'], ['a Library abre para todos', 'app/(dashboard)/library/page.tsx', "portaAberta2612('library', user.email)", 'true']]
 for (const [n, arq, de, para] of ALVOS) { if (!ler(arq).includes(de)) { falhas.push('Z sem alvo: ' + n); continue } let v; try { v = await provas({ [arq]: s => s.replace(de, () => para) }) } catch { v = [['', false]] } checa('Z pega: ' + n, v.some(([, x]) => !x)) }
 { // a ideia da porta não é trocada pela temporada antiga que o servidor guarda

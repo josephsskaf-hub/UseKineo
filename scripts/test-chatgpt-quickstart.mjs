@@ -253,7 +253,7 @@ ok(!banner.includes('prompt: input'), 'banner telemetry never stores a prompt or
 ok(banner.includes('useSearchParams()'), 'persistent dashboard layout reacts to query-only navigation')
 ok(banner.includes('trialFirstDeliveryOwnsRoute(intentCampaign)'), 'render guard synchronously protects the reserved route')
 ok(banner.includes('decideChatGptWelcome({'), 'the real caller uses the executable arbitration policy')
-ok(banner.includes('}, [intentCampaign, pathname])'), 'route arbitration reruns when the query campaign or the screen changes')
+ok(banner.includes('}, [intentCampaign, pathname, visivel])'), 'route arbitration reruns when the query campaign or the screen changes')
 ok(banner.includes('trialOwnsRoute || filmOwnsRoute || !show'), 'the render guard keeps the card out of the film being made, without a flash')
 ok(arbitrationSource.includes("import { TRIAL_FIRST_DELIVERY_VERSION }"), 'arbitration imports the canonical trial version')
 ok(!arbitrationSource.includes("'trial_first_seedance_35s_v2'"), 'arbitration never duplicates the campaign literal')

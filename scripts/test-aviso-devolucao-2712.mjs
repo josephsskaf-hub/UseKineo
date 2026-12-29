@@ -43,6 +43,7 @@ function load(file) {
 const actor = load('components/AccountActorContext.ts')
 let language = 'en'
 imports.set('@/components/AccountActorContext', actor)
+imports.set('@/components/Maestro2912', { useMensagem: (_tipo, ativa) => ativa === true })
 imports.set('@/components/InterfaceLanguage', { useInterfaceLanguage(mode) {
   assert.equal(mode, 'avisos')
   return language

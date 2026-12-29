@@ -63,6 +63,7 @@ export function renderPage(entry, before = false, fixture = {}, props = {}, comp
       if(id==='next/link')return {__esModule:true,default:({children,prefetch,...p})=>React.createElement('a',p,children)}
       if(id==='next/image')return {__esModule:true,default:({priority,fill,...p})=>React.createElement('img',p)}
       if(id==='./BusinessAdsOffers')return load('app/business-video-ads/BusinessAdsOffers.tsx')
+      if(id==='@/components/Maestro2912')return {useTelaCoordenada:()=>['/library','/account','/studio/create','/pricing'].includes(fixture.pathname)}
       if(id==='next/navigation')return {useSearchParams:()=>new URLSearchParams(),usePathname:()=>fixture.pathname??'/studio',useRouter:()=>({})}
       if(id==='@/lib/analytics')return {trackEvent:()=>{throw Error('Analytics forbidden')}}
       if(fixture.previewAffiliates && id==='@/lib/push')return {VAPID_PUBLIC_KEY:'preview-only-effects-disabled'}

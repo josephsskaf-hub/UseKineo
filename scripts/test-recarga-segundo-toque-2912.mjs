@@ -1,4 +1,4 @@
-// Sem rede nem checkout. Renderiza os três pais, a fronteira e a janela reais.
+// Sem rede nem checkout. Renderiza os quatro pais, a fronteira e a janela reais.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import React from 'react'
@@ -9,6 +9,7 @@ const { create, act } = createRequire(import.meta.url)(process.env.KINEO_CITATIO
 const tick = () => new Promise(resolve => setImmediate(resolve))
 const entradas = [
   ['pricing/PricingCreditsBlock', '/pricing', null],
+  ['pricing/PricingAccountCredits', '/pricing', null],
   ['billing/SubscriberUpgradeNudge', '/create/film', 'recarga-assinante-more'],
   ['billing/BuyCreditsEntry', '/create/film', 'buy-credits-entry'],
 ]
@@ -21,7 +22,7 @@ async function caso([nome, pathname, id], travado) {
     source(file, src) {
       if (file === 'components/billing/RecargaSobDemanda.tsx') return src.replace("() => import('@/components/CreditsTopupModal')", "() => pedirModal()")
       // O bloco antigo de preços só tem o botão quando a venda antiga está aberta. Apenas nesta simulação.
-      if (!id && ['lib/checkoutPricing.ts', 'lib/growth/topupEligibility.ts'].includes(file))
+      if (nome === 'pricing/PricingCreditsBlock' && ['lib/checkoutPricing.ts', 'lib/growth/topupEligibility.ts'].includes(file))
         return src.replace(/(TOPUPS_LIVE|TOPUP_SALES_OPEN) = false as boolean/, '$1 = true as boolean')
       if (travado && file === arquivo) return src.replace('mudar(n => n + 1)', 'mudar(1)')
       return src
@@ -45,6 +46,12 @@ async function caso([nome, pathname, id], travado) {
     },
     mocks: {
       react: React, 'react/jsx-runtime': runtime, 'react-dom': { createPortal: x => x },
+      'next/link': 'a',
+      '@/components/AccountMenuScope': { useAccountMenuScope: () => ({}) },
+      '@/components/billing/useVisibleAccountOffer': {
+        useVisibleAccountOffer: (_, signedIn) => signedIn ? { show: true, go: '/test?x=1', qa: false } : null,
+        useAccountOfferImpression() {},
+      },
       '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useUiCopy: () => s => s, useInterfaceLanguage: () => 'en' },
       '@/lib/analytics': { trackEvent() {}, trackClosedEvent() {} },
       '@/lib/growth/visitorCreditsGuard': { shouldFetchCreditsForBrowser: () => true },
@@ -60,7 +67,8 @@ async function caso([nome, pathname, id], travado) {
   })
   const Pai = load(arquivo).default
   let tela
-  await act(async () => { tela = create(React.createElement(Pai, { surface: 'studio_clip_402' })); await tick() })
+  const props = nome === 'pricing/PricingAccountCredits' ? { signedIn: true, soCompra: true } : { surface: 'studio_clip_402' }
+  await act(async () => { tela = create(React.createElement(Pai, props)); await tick() })
   const botao = id ? tela.root.findByProps({ 'data-kineo': id }) : tela.root.findByType('button')
   const toque = () => act(async () => { botao.props.onClick(); await tick() })
   const janelas = () => tela.root.findAllByProps({ role: 'dialog' }).length

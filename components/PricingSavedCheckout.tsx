@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
@@ -54,6 +56,8 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
   const viewedKey = useRef<string | null>(null)
   const checkout = useCheckoutLaunch('pricing_saved_checkout')
   const search = useSearchParams()?.toString() ?? ''
+  const [checked, check] = useState(false)
+  const visible = useMensagem('retomada', checked ? !!offer && matchesPricingSelection(search, offer) : 'aguarde')
   const [returns, setReturns] = useState(0)
 
   useEffect(() => {
@@ -66,7 +70,8 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
 
   useEffect(() => {
     setOffer(null)
-    if (new URLSearchParams(search).has('checkout_resume')) return
+    if (new URLSearchParams(search).has('checkout_resume')) { check(true); return }
+    check(false)
     const controller = new AbortController()
     const requestedAt = performance.now()
 
@@ -86,19 +91,24 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
         if (!current) return
         setOffer(current)
 
-        const key = offerKey(result)
-        if (viewedKey.current === key) return
-        viewedKey.current = key
-        void trackEvent('pricing_saved_checkout_viewed', eventMetadata(result))
       })
       .catch(() => {
         // Recovery is optional. Pricing and normal checkout remain usable.
       })
 
+      .finally(() => { if (!controller.signal.aborted) check(true) })
     return () => controller.abort()
   }, [search, returns])
 
-  if (!offer || !matchesPricingSelection(search, offer)) return null
+  useEffect(() => {
+    if (!visible || !offer) return
+    const key = offerKey(offer)
+    if (viewedKey.current === key) return
+    viewedKey.current = key
+    void trackEvent('pricing_saved_checkout_viewed', eventMetadata(offer))
+  }, [visible, offer])
+
+  if (!visible || !offer || !matchesPricingSelection(search, offer)) return null
 
   const review = offer.destinationKind === 'internal_retry'
   // The most recent delivery need not be the film attached to this checkout.

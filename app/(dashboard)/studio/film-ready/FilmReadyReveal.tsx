@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 // KINEO-FILME-PRONTO-0912 — a tela da revelação aberta pelo e-mail de filme pronto. Ver o cabeçalho de page.tsx.
 // O filme toca na estreia de sempre (PremiereResult: player, Download, Share) e a oferta da tela de pronto vem logo abaixo.
 
@@ -99,6 +101,10 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
     }))
   }, [film, requestedId, oferta, from])
 
+  // O servidor validou a volta do checkout deste filme. Uma produção em
+  // outra aba não deve tirar da pessoa a opção de concluir a compra.
+  const retomada = !!retryOwner && retryOwner === actor
+  const mostrar = useMensagem(retomada ? 'dinheiro' : 'completo', !!film && (!retryOwner || retomada))
   if (!film) {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-10" data-film-ready-reveal="missing">
@@ -126,9 +132,9 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
         downloadLabel={labels.download} shareLabel={labels.share}
         premiereLabel={labels.premiere} copiedLabel={labels.copied}
         downloadHref={film.url} quietDownload={!retryOwner && (oferta === 'full_version' || oferta === 'next_film')}
-        next={retryOwner ? null : { label: 'Next', title: 'Make another film', cta: 'Make another film', href: '/studio/create' }}
+        next={retryOwner || !mostrar || oferta !== 'none' ? null : { label: 'Next', title: 'Make another film', cta: 'Make another film', href: '/studio/create' }}
       >
-        {retryOwner ? (
+        {!mostrar ? null : retryOwner ? (
           <div className="film-retry">
             <p role="status">{labels.resumed}</p>
             <SameFilmDownloadOffer key={`${retryOwner}:${film.id}`} actor={retryOwner} film={film.id}

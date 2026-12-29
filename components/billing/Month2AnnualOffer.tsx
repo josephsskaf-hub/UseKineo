@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 // KINEO-ANUAL-2o-MES-2026-10-08 — a oferta do anual (30%) para quem está no 2º mês da assinatura: um cartão na aba de
 // cobrança da conta (variant 'card') e um aviso discreto e dispensável no /studio (variant 'notice'), com um modal que
 // mostra a PRÉVIA da troca (o ensaio do servidor) antes do botão de confirmar, e o estado de sucesso.
@@ -76,7 +78,7 @@ export default function Month2AnnualOffer({ variant, surface }: { variant: 'card
     return () => { alive = false }
   }, [variant])
 
-  const offerVisible = month2OfferVisible({ live: month2AnnualOfferOpen(), status, variant, dismissed })
+  const offerVisible = useMensagem(phase === 'idle' ? 'anual' : 'dinheiro', month2OfferVisible({ live: month2AnnualOfferOpen(), status, variant, dismissed }) || phase === 'done')
   const visible = offerVisible || phase === 'done'
   const meta = { version: MONTH2_ANNUAL_VERSION, surface, variant, tier: status?.tier ?? null, monthly_minor: status?.monthlyMinor ?? null, annual_minor: status?.annualMinor ?? null }
 

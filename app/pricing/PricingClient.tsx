@@ -1,6 +1,8 @@
 'use client'
 
 import { retomarEscolhas } from '@/lib/ui/cargaLocal'
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
 import { FLUXO_A_RELEASE } from '@/lib/create/release' // a roupa do fluxo em tela cheia nos planos: só desenho
@@ -2001,6 +2003,13 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
         </div>
         </PlanDetails>
         )
+  useMensagem('dinheiro', !!(monthlyOfferEndedNotice || welcomeEndedNotice || switchNotice || checkoutError || checkoutSetupFailure || checkoutResumeUnavailable || switching))
+  const coordenada = useTelaCoordenada()
+  useMensagem('completo', !!pedidoDoFilme)
+  const mostrarTopo = useMensagem('anual', !planSwitch.subscribed && !arrivedWithPromo &&
+    (!!affiliateOffer || (affiliateOfferChecked && PRICING_WELCOME20_ON_CARD && welcome20Allowed)))
+  const mostrarRelogio = useMensagem('anual', ofertaUnica0112.countdown && (
+    billing === 'annual' ? annualOfferLive || welcomeInBfLive : monthlyOfferShown))
   const avisoDeRetomada = <>
         {checkoutResumeUnavailable && (
           <div
@@ -2029,13 +2038,13 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
         {/* KINEO-MENSAL-3H-0911 — no mensal, a mesma linha com o MESMO relógio do servidor; ao fechar a janela com a página aberta, o aviso de que acabou. */}
         {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF} what={`${holiday2026Open(Date.now()) ? 'Holiday offer: ' : 'Your '}${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month`} testId="monthly-first-month-countdown" /> : null}
         </>) : null}
+  </>
+  const fimDoBoasVindas = <>
         {monthlyOfferEndedNotice ? (
           <p role="status" data-testid="monthly-first-month-ended" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
             {MONTHLY_FIRST_MONTH_ENDED_NOTICE}
           </p>
         ) : null}
-  </>
-  const fimDoBoasVindas = <>
         {welcomeEndedNotice ? (
           <p role="status" data-testid="welcome20-ended-notice" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
             {WELCOME20_DEADLINE_ENDED_NOTICE}{/* KINEO-CHECKOUT-CLAREZA-1610 */}
@@ -2300,7 +2309,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
   const pageBody = naLingua(watchPricing ? (
     <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}pricing-watch min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`} data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
       {siteNovoActive && <FolhaDaEdicao />}
-      {ofertaDoTopo}
+      {mostrarTopo && ofertaDoTopo}
       <FolhasDaPrevia />
       {/* Subtle cyber-blue glow */}
       <div
@@ -2316,7 +2325,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
       {siteNovoActive && signedIn
         ? <CreateMolduraTopo surface="library_top" active={null} signedIn={true} showRecreate={false} showClip={false} />
         : <PublicSiteHeader signedIn={signedIn ?? undefined} currentPath="/pricing" />}
-      {convite}
+      {!coordenada && convite}
       <section className="relative z-10 mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
         <div className="pricing-intro mb-10 text-center">
           <div className="mb-2 text-[12px] font-extrabold uppercase tracking-[.16em] text-[var(--accent)]">
@@ -2366,7 +2375,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           <EpisodeReviewReturn />
           <ConversionPricingEntry />
           <div className="mb-7 flex items-center justify-center">{seletor}</div>
-          {relogiosDaOferta}
+          {mostrarRelogio && relogiosDaOferta}
           {fimDoBoasVindas}
           {ofertasPessoais}
           {!planSwitch.subscribed && <PricingPlanEntry billing={billing} currency={displayCurrency} region={resolvedRegion}
@@ -2451,9 +2460,9 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
     </div>
   ) : (
     <div className="pc" data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
-      {ofertaDoTopo}
+      {mostrarTopo && ofertaDoTopo}
       <PublicSiteHeader signedIn={signedIn ?? (contaAberta || undefined)} currentPath="/pricing" comoNaAbertura />
-      {convite}
+      {!coordenada && convite}
       <section className="pc-folha">
         <ProximoFilmeNosPlanos aoLer={setTamanho} />
         <div className="pc-cab">
@@ -2466,7 +2475,7 @@ export default function PricingClient({ donoInicial, envio, initialBilling = 'an
           {avisoDeRetomada}
           <EpisodeReviewReturn />
           <ConversionPricingEntry />
-          {relogiosDaOferta}
+          {mostrarRelogio && relogiosDaOferta}
           {fimDoBoasVindas}
           {ofertasPessoais}
         </div>

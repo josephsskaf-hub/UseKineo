@@ -327,6 +327,13 @@ html body [data-dashboard-moldura][data-dashboard-moldura]:has(.la) { position:r
   .la .la-sessao .kc-hero .kc-actions { gap:6px; }
   .la .la-sessao .kc-hero .kc-actions > button.la-redondo { width:50px!important; }
 }
+@media (max-width:480px) and (max-height:700px) {
+  .klib0912.la.la { --alto:clamp(164px,30svh,210px); }
+  .la .la-vazia { --alto:clamp(164px,30svh,210px); }
+  .la .la-palco { gap:12px; padding-block:8px 18px; }
+  .la .la-fala h2,.la .la-fala h2:lang(ru) { font-size:clamp(30px,8vw,36px); }
+  .la .la-fala .la-acoes { margin-block-start:14px; }
+}
 @media (prefers-reduced-motion:reduce) {
   .la *,.la *::before,.la *::after { animation:none!important; transition-property:opacity!important; }
 }

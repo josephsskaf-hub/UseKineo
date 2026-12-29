@@ -60,7 +60,7 @@ ok(component.includes("dismiss('stay_free')"), 'existing permanent free choice i
 
 const eventBlock = component.slice(
   component.indexOf("trackEvent('trial_downgrade_compare_plans_clicked'"),
-  component.indexOf("trackEvent('trial_downgrade_compare_plans_clicked'") + 420,
+  component.indexOf('window.location.assign(TRIAL_DOWNGRADE_PLAN_COMPARE_HREF)'),
 )
 for (const forbidden of ['email', 'prompt', 'script', 'topic', 'user_id', 'session_id', 'price', 'url']) {
   ok(!eventBlock.includes(forbidden), `comparison telemetry excludes ${forbidden}`)
