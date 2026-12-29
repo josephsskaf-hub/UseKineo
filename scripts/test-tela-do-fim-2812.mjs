@@ -312,7 +312,7 @@ function avaliar(tsCode, ctx) {
 const alterado = '[Pexels: white sail] ' + roteiro
 const edicao = { ideiaDoRoteiroRef: { current: ref }, telaEditadaRef: { current: null }, telaFinal2812: true, revised: alterado, filmPlanSource: roteiro }
 const salvar = editor.slice(editor.indexOf('const origemTela = '), editor.indexOf('setFilmPlanEdit(null)', editor.indexOf('const origemTela = ')))
-avaliar(salvar, edicao)
+avaliar('(() => {' + salvar + '})()', edicao) // o trecho tem um return: a edição da narração pronta que não couber para ali
 const enviar = (r, t) => leitor.originalComTela2812(r, t, null, edicao.telaEditadaRef.current).pedido_com_tela_2812
 assert.equal(enviar(ref, alterado), bruto)
 assert.equal(enviar({ ...ref }, alterado), undefined)
