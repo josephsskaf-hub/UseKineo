@@ -21,15 +21,16 @@ function PricingCreditAction({ signedIn, soCompra }: { signedIn: boolean | null;
   const buy = useRef<HTMLButtonElement>(null)
   const offer = useVisibleAccountOffer(PRICING_CREDITS_SURFACE, signedIn === true, region)
   useAccountOfferImpression(PRICING_CREDITS_SURFACE, offer, buy)
-  const [open, setOpen] = useState(false)
+  const [tentativa, mudar] = useState(0)
+  const open = tentativa > 0
   const action = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-[var(--accent)]'
 
   return <div className="mx-auto mt-8 flex max-w-5xl justify-center" data-pricing-account-credits="" ref={region}>
     {offer ? <button ref={buy} type="button" className={action} onClick={() => {
       void trackEvent(BUY_CREDITS_OPENED_EVENT, { surface: PRICING_CREDITS_SURFACE })
-      setOpen(true)
+      mudar(n => n + 1)
     }}>{t(BUY_CREDITS_LABEL)}</button>
       : soCompra ? null : <Link href="#plans" className={action}>{t(signedIn ? 'Upgrade' : 'See plans')}</Link>}
-    {offer && open && <BuyCreditsModal offer={offer} surface={PRICING_CREDITS_SURFACE} onClose={() => setOpen(false)} />}
+    {offer && open && <BuyCreditsModal key={tentativa} offer={offer} surface={PRICING_CREDITS_SURFACE} onClose={() => mudar(0)} />}
   </div>
 }

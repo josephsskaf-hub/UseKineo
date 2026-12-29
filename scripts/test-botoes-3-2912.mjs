@@ -28,6 +28,7 @@ function exercise(change) {
   }
   const pure = createOfflineLoader({source})
   const mocks = {
+    '@/components/Maestro2912': { useTelaCoordenada: () => false },
     react:React, 'next/link':({children,...props})=>h('a',props,children),
     'next/navigation':{usePathname:()=>path, redirect:url=>{throw Error(url)}},
     '@/components/InterfaceLanguage':{UiLabel:({children})=>children, useUiCopy:()=>s=>s},

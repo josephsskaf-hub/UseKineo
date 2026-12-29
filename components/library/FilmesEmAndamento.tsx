@@ -19,12 +19,13 @@ export function lerEmAndamento(resposta: unknown): FilmeEmAndamento[] | null {
 
 /** Uma leitura ao abrir e a cada volta à aba. Repete se a leitura falhar ou houver filme em andamento. `aoSair`: um deles saiu da lista. */
 export function useFilmesEmAndamento(ativo: boolean, aoSair: () => void) {
+  const [lido, concluir] = useState(false)
   const [falhou, setFalhou] = useState(false)
   const [filmes, setFilmes] = useState<FilmeEmAndamento[]>([])
   const saiu = useRef(aoSair)
   saiu.current = aoSair
   useEffect(() => {
-    if (!ativo) { setFilmes([]); setFalhou(false); return }
+    if (!ativo) { concluir(false); setFilmes([]); setFalhou(false); return }
     let vivo = true, lendo = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let antes: FilmeEmAndamento[] = []
@@ -35,6 +36,7 @@ export function useFilmesEmAndamento(ativo: boolean, aoSair: () => void) {
       const lidos = await fetch('/api/renders/in-flight', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(lerEmAndamento).catch(() => null)
       lendo = false
       if (!vivo) return
+      concluir(true)
       setFalhou(lidos === null)
       if (lidos) {
         const foiEmbora = antes.some(a => !lidos.some(l => l.id === a.id))
@@ -48,7 +50,7 @@ export function useFilmesEmAndamento(ativo: boolean, aoSair: () => void) {
     document.addEventListener('visibilitychange', ler)
     return () => { vivo = false; clearTimeout(timer); document.removeEventListener('visibilitychange', ler) }
   }, [ativo])
-  return { filmes, falhou }
+  return { filmes, falhou, lido }
 }
 
 export default function FilmesEmAndamento({ filmes }: { filmes: readonly FilmeEmAndamento[] }) {

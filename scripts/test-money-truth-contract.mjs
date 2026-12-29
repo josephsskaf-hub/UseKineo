@@ -245,7 +245,9 @@ const requiredReferences = {
   'components/AvatarLandingClient.tsx': ["creditsPerReferenceVideo('avatar')"],
   'components/StructuredData.tsx': ["videosPerMonth('basic', 'cinematic_ai', REGRA)", "videosPerMonth('basic', 'fast')"],
   'components/TrialActiveBanner.tsx': ['TRIAL_FREE_FILM_SECONDS', 'filmeGratisNaCaixa(conta)'],
-  'components/TrialDowngradeModal.tsx': ["creditsPerReferenceVideo('cinematic_ai', regraDaCompra)"],
+  // A linha não mede capacidade em filmes. Proteja os valores que a pessoa de fato vê.
+  'components/TrialDowngradeModal.tsx': ['creditosDosPlanos(regraDaCompra)', '{firstMonthCredits} credits',
+    "primaryCredits + '/month'", 'Creator · {TIER_CREDITS.basic} cr', '`${primaryName} · ${price}`'],
   // K17 replaced the single Creator snapshot constant with per-card calls.
   // Guard the canonical calculator and grant source, not the old symbol name;
   // test-plan-film-language executes the resulting Starter/Creator values.
@@ -314,6 +316,33 @@ for (const [file, needles] of Object.entries(requiredReferences)) {
     })
   }
 }
+
+check('fim do teste: preço e créditos das duas regras, sem promessa de capacidade', () => {
+  const src = source('components/TrialDowngradeModal.tsx').replace(/\r/g, '')
+  function verify(text) {
+    const calc = text.slice(text.indexOf('const TIER_CREDITS ='), text.indexOf('// ═══ KINEO-PORTA-1DOLAR-NO-FIM-DO-TRIAL', text.indexOf('const TIER_CREDITS =')))
+    const label = text.match(/const price = trialDoor\.visible[\s\S]*?\n\s*: null/)[0]
+    const { formatCheckoutMoney, getTierPrice, getIntroPrice, hasIntroOffer, INTRO_CREDITS, CURRENCY_DISPLAY } = checkout
+    const scope = { formatCheckoutMoney, getTierPrice, getIntroPrice, hasIntroOffer, INTRO_CREDITS, CURRENCY_DISPLAY,
+      creditosDosPlanos: creditRule.creditosDosPlanos, currency: 'usd', region: 'standard', trialDoor: { visible: false } }
+    const compute = new Function(...Object.keys(scope), 'regraDaCompra', 'TRIAL_CTA_PRIMARY_TIER',
+      calc + '\n' + label + '\nreturn {price, primaryCredits, firstMonthCredits}')
+    for (const rule of ['filme', 'segundo']) for (const tier of ['starter', 'basic']) {
+      const intro = checkout.hasIntroOffer(tier, 'usd', 'standard')
+      const credits = creditRule.creditosDosPlanos(rule)[tier]
+      const money = n => checkout.formatCheckoutMoney('usd', n)
+      const price = (intro ? money(checkout.getIntroPrice(tier,'usd','standard')) + ' first month, then ' : '') +
+        money(checkout.getTierPrice(tier,'usd','standard')) + '/month · ' + checkout.CURRENCY_DISPLAY.usd.label
+      assert.deepEqual(compute(...Object.values(scope), rule, tier), { price, primaryCredits: credits,
+        firstMonthCredits: intro ? checkout.INTRO_CREDITS[tier] : credits })
+    }
+    assert.doesNotMatch(text.slice(text.indexOf('<div data-trial-line')), /films?\s*(?:\/|per)\s*month|per (?:AI )?film|videosPerMonth/i)
+  }
+  verify(src)
+  for (const bad of [src.replace('creditosDosPlanos(regraDaCompra)', "creditosDosPlanos('filme')"),
+    src.replace('getTierPrice(TRIAL_CTA_PRIMARY_TIER,', "getTierPrice('basic',"),
+    src.replace('Your trial ended', 'Your trial ended · 10 films/month')]) assert.throws(() => verify(bad), assert.AssertionError)
+})
 
 function literalText(file) {
   const sf = ts.createSourceFile(file, source(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)

@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { BuyCreditsModal, BUY_CREDITS_OPENED_EVENT, useRecargaEntrada } from '@/components/billing/BuyCreditsEntry'
@@ -30,6 +32,7 @@ function visible(element: Element): boolean {
 }
 
 export default function CreditBalanceNotice() {
+  const coordenada = useTelaCoordenada()
   const path = usePathname() ?? '/'
   const t = useUiCopy()
   const language = useInterfaceLanguage()
@@ -51,6 +54,7 @@ export default function CreditBalanceNotice() {
   useEffect(() => {
     const element = card.current
     if (!element) { setBottom(null); return }
+    if (coordenada) { setBottom(0); return }
     let frame = 0
     function place() {
       frame = 0
@@ -91,7 +95,7 @@ export default function CreditBalanceNotice() {
       window.visualViewport?.removeEventListener('scroll', schedule)
       document.removeEventListener('fullscreenchange', schedule)
     }
-  }, [notice, open, path])
+  }, [notice, open, path, coordenada])
 
   useEffect(() => {
     if (open || bottom === null || !restoreFocus.current) return
@@ -106,6 +110,7 @@ export default function CreditBalanceNotice() {
     void trackClosedEvent(CREDIT_BALANCE_NOTICE_SHOWN, { surface: SURFACE, reason: notice.reason, qa: offer?.qa === true }, path)
   }, [notice, offer?.qa, bottom, open, path])
 
+  useMensagem('dinheiro', !!notice && (coordenada || bottom !== null || open))
   if (!offer || !notice) return null
 
   const copy = (en: string, es: string, pt: string) => language === 'pt' ? pt : t(en, es)
@@ -127,7 +132,7 @@ export default function CreditBalanceNotice() {
   return (
     <>
       <aside ref={card} data-kineo="credit-balance-notice" className="credit-balance-notice" aria-labelledby="credit-notice-title"
-        style={{ bottom: bottom ?? 16, visibility: bottom === null || open ? 'hidden' : 'visible' }}>
+        style={{ ...(coordenada ? { position: 'static', margin: '8px auto', maxWidth: 'calc(100% - 24px)' } : {}), bottom: bottom ?? 16, visibility: bottom === null || open ? 'hidden' : 'visible' }}>
         <span className="credit-balance-icon" aria-hidden="true"><KineoBolt style={{ color: 'currentColor' }} /></span>
         <div>
           <strong id="credit-notice-title">{title}</strong>

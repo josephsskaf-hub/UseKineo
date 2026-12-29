@@ -227,7 +227,28 @@ ok(/trackEvent\(NAV_EVENT,\s*metadata\)/.test(compCodigo) && !/nav_item_clicked/
 ok(/return null/.test(compCodigo), '5g. componente não renderiza nada')
 const layout = siteClient()
 ok(layout.includes("import NavClickTelemetry from '@/components/NavClickTelemetry'"), '5h. layout raiz importa o ouvinte')
-ok(layout.includes('<SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner />'), '5i. montado logo depois do <SourceCapture />')
+// Os provedores envolvem o checkout. O ouvinte deve permanecer global e único.
+const ordemGlobal = src => src.includes('<SourceCapture /><NavClickTelemetry /><AccountMenuScopeProvider><Maestro><CheckoutResumeBanner />')
+ok(ordemGlobal(layout), '5i. depois da origem e fora da seleção de ofertas')
+ok(!ordemGlobal(layout.replace('<NavClickTelemetry />', '')), '5i. sem ouvinte reprova')
+ok(!ordemGlobal(layout.replace('<NavClickTelemetry />', '').replace('<Maestro>', '<Maestro><NavClickTelemetry />')), '5i. ouvinte dentro do maestro reprova')
+{
+  const N = carrega(), clicks = new Set(), enviados = [], limpezas = [], exports = {}
+  const doc = { addEventListener: (k,f) => clicks.add(f), removeEventListener: (k,f) => clicks.delete(f) }
+  const libs = {
+    react: { useEffect: f => limpezas.push(f()) },
+    '@/lib/growth/checkoutSubmit1012': { attachCheckoutLinks1012: () => () => {} },
+    '@/lib/analytics': { trackEvent: (event, meta) => enviados.push([event,meta]) },
+    '@/lib/navTelemetry': { ...N, attachNavClickTelemetry: cb => N.attachNavClickTelemetry(cb, { doc, now:()=>1000, currentPath:()=>'/library' }) }
+  }
+  vm.runInNewContext(ts.transpileModule(comp, { compilerOptions: { module:ts.ModuleKind.CommonJS } }).outputText,
+    { exports, require: id => libs[id] })
+  exports.default()
+  for (const click of clicks) { click({target:rotulo}); click({target:rotulo}) }
+  ok(clicks.size === 1 && enviados.length === 1 && enviados[0][0] === 'nav_item_clicked' && enviados[0][1].item === 'video', '5i. clique real do componente até trackEvent, sem duplicação')
+  limpezas.forEach(f=>f())
+  ok(!clicks.size, '5i. desmontou sem deixar ouvinte')
+}
 ok(layout.includes('<CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta />'), '5j. trecho fixado por test-autopilot-pilot-resume intacto')
 
 const varre = (dir, acc = []) => {

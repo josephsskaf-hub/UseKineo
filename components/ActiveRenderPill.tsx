@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+
 // ═══════════════════════════════════════════════════════════════════════════
 // KINEO-GLOBAL-RENDER-PILL-2026-08-05 — "take me back to my render", anywhere.
 //
@@ -57,7 +59,7 @@ import {
 // na tela, que e literalmente o loop de 16 cliques que o #9 mediu, mudado de
 // lugar. `mesmaTela` e a trava.
 import { alvoDaPilula, FRASE_RENDER_NO_MOTOR, mesmaTela } from '@/lib/renderPillTarget'
-import { readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
+import { FIRST_FILM_READY_VIEWED, firstFilmReadyKey, readyFilmId } from '@/lib/growth/firstFilmReadyGate1012'
 
 import { announceLibraryReady } from '@/lib/library/libraryReady1312'
 import { listenForFilmReady } from '@/lib/filmReadySignal1312'
@@ -115,7 +117,27 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     (pathname ?? '').startsWith('/generate') || (pathname ?? '').startsWith('/studio/create') ||
     (pathname ?? '').startsWith('/ads') || (pathname ?? '').startsWith('/account') // KINEO-ADS-CONSERTOS-1410 · KINEO-SITE-NOVO-0812: não cobre a zona de perigo em /account
 
+  const coordenada = useTelaCoordenada()
+  const [consultou, concluir] = useState(false)
+  const [visto, anotar] = useState<string | null>(null)
+  useEffect(() => {
+    anotar(null)
+    if (!actor || !coordenada) return
+    const chave = firstFilmReadyKey(actor)
+    const ler = (e: Event) => {
+      const d = (e as CustomEvent).detail
+      if (d?.actor === actor) anotar(d.film)
+      else if ((e as StorageEvent).key === chave) anotar((e as StorageEvent).newValue)
+    }
+    window.addEventListener(FIRST_FILM_READY_VIEWED, ler)
+    window.addEventListener('storage', ler)
+    return () => {
+      window.removeEventListener(FIRST_FILM_READY_VIEWED, ler)
+      window.removeEventListener('storage', ler)
+    }
+  }, [actor, coordenada])
   const [probe, setProbe] = useState<Probe>(null)
+  const acompanhando = useRef(false)
   const finishedId = probe?.state === 'completed' ? readyFilmId(probe.videoId) : null
   useEffect(() => {
     if (pathname === '/library' && finishedId) return announceLibraryReady(finishedId)
@@ -222,11 +244,13 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
         // PAREDE-NASCENDO-2512 — o pedido entrou e o servidor ainda prepara o filme: para quem olha, ele já está sendo feito. Sem id: leva à Library, como todo filme no motor.
         const comecouEmMs = data && data.state !== 'rendering' && data.state !== 'failed' && typeof data.starting_at === 'string' ? Date.parse(data.starting_at) : NaN
         if (Number.isFinite(comecouEmMs) && !(data?.state === 'completed' && Date.parse(String(data.completed_at)) > comecouEmMs)) next = { state: 'rendering', renderId: null, resumable: false, startedAtMs: comecouEmMs }
+        if (next?.state !== 'completed') acompanhando.current = next?.state === 'rendering'
         setProbe(next)
         setTick(Date.now())
       } catch {
         // silent — a floating hint must never break the page it floats over
       } finally {
+        concluir(true)
         inFlightRef.current = false
       }
     },
@@ -285,7 +309,11 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
       alvoDaPilula({ state: 'rendering', renderId: probe.renderId, resumable: probe.resumable }).href,
       pathname,
     )
-  const hidden =
+  const oculto =
+    // O retorno consulta também reproduções e downloads em outro aparelho.
+    // Na Library o aviso de pronto é dele. A sonda continua atualizando a coleção.
+    (coordenada && probe?.state === 'completed' && ((pathname === '/library' && !acompanhando.current) || pathname === '/studio/film-ready' ||
+      !!finishedId && visto === finishedId || jaViu2812(actor, probe.videoId))) ||
     suppressed ||
     !probe ||
     renderNaPropriaTela ||
@@ -293,6 +321,9 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     // FILME-EM-ANDAMENTO-2812 — a linha só fala do filme que anda e do que ficou pronto sem a pessoa ver.
     (naTelaDeCriar && (probe.state === 'failed' || (probe.state === 'completed' && (!probe.url || jaViu2812(actor, probe.videoId)))))
 
+  const mostrar = useMensagem(probe?.state === 'failed' && probe.failure ? 'dinheiro' : probe?.state === 'rendering' ? 'render' : 'pilula',
+    !suppressed && !consultou ? 'aguarde' : !oculto)
+  const hidden = !mostrar
   useEffect(() => {
     if (hidden || !probe) return
     if (shownRef.current === identity) return
@@ -310,7 +341,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
 
   // Impressao da pilula de fila. Chave = a propria semente, para uma troca de
   // rota nao recontar a mesma ideia.
-  const filaPillVisible = !suppressed && fila !== null && probe?.state !== 'rendering'
+  const filaPillVisible = useMensagem('ideia', !suppressed && fila !== null && probe?.state !== 'rendering')
   useEffect(() => {
     if (!filaPillVisible || !fila) return
     if (filaShownRef.current === fila.seed) return
@@ -326,7 +357,6 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // #15 — a fila so pode virar botao quando NAO ha render em voo. Com um render
   // rodando, o gate de render ativo recusaria o segundo, e o botao seria mentira
   // (a mesma trava que a #14 respeitou na tela de espera).
-  const filaVisivel = !suppressed && fila !== null && probe?.state !== 'rendering'
 
   function handleFilaGo(ideia: IdeiaNaFila) {
     void trackEvent('next_idea_started', {
@@ -359,7 +389,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     // Sem render e sem aviso de pronto — mas com uma ideia guardada. Este e o
     // caminho de volta que os 31 medidos (presentes no site depois do 1o video,
     // zero cliques em gerar) nao tinham em pagina nenhuma.
-    if (!filaVisivel || !fila) return null
+    if (!filaPillVisible || !fila) return null
     return <FilaLinedUpPill ideia={fila} onGo={handleFilaGo} onDismiss={handleFilaDismiss} />
   }
 
@@ -382,7 +412,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // vozes dizendo a mesma coisa na mesma tela, uma delas com um botao que
   // nao faz nada, e pior do que uma.
   const cliqueMudaDeTela = !mesmaTela(alvo.href, pathname)
-  if (naCriacao && probe.state !== 'failed') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction, visto: naoRepete, episodio: probe.state === 'completed' && probe.title ? () => handleNextEpisode(probe.title!, 'returning_ready_banner') : undefined })}</>
+  if (naCriacao && probe.state !== 'failed') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction, visto: naoRepete, episodio: !coordenada && probe.state === 'completed' && probe.title ? () => handleNextEpisode(probe.title!, 'returning_ready_banner') : undefined })}</>
   if (isRendering && !cliqueMudaDeTela) return null
 
   function handleAction() {
@@ -452,7 +482,8 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     router.push(buildStudioSeriesReviewHref(seed, source))
   }
 
-  const nextSeed = probe.state === 'completed' ? probe.seriesSeed : null
+  const filaVisivel = !coordenada && probe?.state !== 'rendering' && filaPillVisible
+  const nextSeed = !coordenada && probe.state === 'completed' ? probe.seriesSeed : null
 
   // Vertical quando ha duas acoes: a pilula horizontal nao cabe em telefone
   // com "Watch" + "Next episode" lado a lado sem truncar os dois.
@@ -536,7 +567,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   }
 
   return (
-    <div role="status" aria-live="polite" className="kineo-render-notice render-film">
+    <div role="status" aria-live="polite" className="kineo-render-notice render-film" style={coordenada ? { position: 'static', margin: '8px auto' } : undefined}>
       <button
         type="button"
         onClick={handleAction}
@@ -598,12 +629,14 @@ function FilaLinedUpPill({
   onGo: (ideia: IdeiaNaFila) => void
   onDismiss: () => void
 }) {
+  const coordenada = useTelaCoordenada()
   return (
     <div
       role="status"
       aria-live="polite"
       className="kineo-render-notice fixed z-40 right-3 md:right-6 bottom-20 md:bottom-6 flex flex-col gap-2"
       style={{
+        ...(coordenada ? { position: 'static' as const, margin: '8px auto' } : {}),
         width: 'min(300px, calc(100vw - 24px))',
         padding: 14,
         borderRadius: 18,

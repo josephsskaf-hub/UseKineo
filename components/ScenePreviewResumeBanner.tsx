@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 // KINEO-PREVIA-CENAS-2026-10-03 — a volta em 1 clique depois de pagar. A prévia guardou ideia + roteiro no navegador
 // (lib/scenePreview.ts PREVIA_RESUME_STORAGE_KEY) quando a pessoa clicou "Transformar em filme". O layout só monta isto
 // para conta que JÁ pode fazer filme (pagou ou tem plano); com o roteiro guardado há menos de 14 dias, o aviso leva ao
@@ -32,7 +34,8 @@ export default function ScenePreviewResumeBanner({ ownerId }: { ownerId: string 
     const editorHref = editorForDraft(ownerId, { ...draft.editor.settings, text: draft.script })
     setSaved({ ...draft, editorHref })
   }, [ownerId])
-  if (!saved || !ownerId || saved.ownerId !== ownerId) return null
+  const mostrar = useMensagem('previa', !!saved && !!ownerId && saved.ownerId === ownerId)
+  if (!mostrar || !saved || !ownerId || saved.ownerId !== ownerId) return null
   const href = saved.editor ? saved.editorHref : previaResumeStudioHref(saved)
   const clear = () => { dismissPreviewDraft(saved); setSaved(null) }
   return (

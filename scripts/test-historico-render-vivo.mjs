@@ -185,9 +185,9 @@ checa('a pilula importa mesmaTela',
   /import \{ alvoDaPilula, FRASE_RENDER_NO_MOTOR, mesmaTela \} from '@\/lib\/renderPillTarget'/.test(pillCode))
 checa('a pilula calcula se o render esta na propria tela', /const renderNaPropriaTela =/.test(pillCode))
 checa('essa condicao entra no `hidden` (senao a impressao mentiria)',
-  /const hidden =[\s\S]{0,220}renderNaPropriaTela \|\|/.test(pillCode))
+  /const oculto =[\s\S]{0,650}renderNaPropriaTela \|\|/.test(pillCode) && pillCode.includes("'aguarde' : !oculto") && pillCode.includes('const hidden = !mostrar'))
 checa('o `hidden` continua respeitando o suppressed antigo',
-  /const hidden =[\s\S]{0,80}suppressed \|\|/.test(pillCode))
+  /const oculto =[\s\S]{0,650}suppressed \|\|/.test(pillCode))
 checa('o efeito de impressao continua saindo cedo quando hidden',
   /if \(hidden \|\| !probe\) return/.test(pillCode))
 checa('o JSX tambem nao renderiza a pilula de render na tela de destino',

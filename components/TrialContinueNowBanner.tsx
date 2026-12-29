@@ -1,5 +1,7 @@
 'use client'
 
+import { useMensagem } from '@/components/Maestro2912'
+
 // KINEO-VERSAO-B-CONTINUE-NOW-2026-09-08 — quem está no trial de $1 e ficou sem
 // crédito (ou quase) pode virar cliente agora, sem esperar o dia 8: um clique
 // encerra o trial na Stripe, cobra o mês e o webhook concede os créditos do
@@ -16,6 +18,7 @@ export default function TrialContinueNowBanner({ plan, credits }: { plan: string
   const inTrial = typeof plan === 'string' && plan.toLowerCase().endsWith('_trial')
   const low = typeof credits === 'number' && credits < CONTINUE_NOW_LOW_CREDITS
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
+  useMensagem('dinheiro', inTrial && low && state !== 'done')
   if (!inTrial || !low || state === 'done') return null
   const price = formatCheckoutMoney('usd', TIER_PRICES.basic.usd)
   const grant = TIER_CREDITS.basic

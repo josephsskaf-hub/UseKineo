@@ -1,7 +1,10 @@
 'use client'
 
+import { useMensagem, useTelaCoordenada } from '@/components/Maestro2912'
+
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { UiLabel, useUiCopy } from '@/components/InterfaceLanguage'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { trackClosedEvent } from '@/lib/analytics'
 import { readyFilmId, rememberReadyView, FIRST_FILM_READY_VIEWED, firstFilmReadyKey } from '@/lib/growth/firstFilmReadyGate1012'
@@ -62,20 +65,29 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
   const [open, setOpen] = useState(false)
   const shown = useRef(false), watched = useRef(false)
   const eligible = pages.has(path)
+  const coordenada = useTelaCoordenada()
+  const t = useUiCopy()
+  const [consultou, concluir] = useState(false)
+  const [assistir, abrir] = useState(false)
+  const vez = useMensagem('retorno', eligible && !consultou ? 'aguarde' : eligible && open && !!offer)
   const key = 'kineo:film-return:' + actor
   function suppressed(id: string) {
     try { return localStorage.getItem(key) === id || localStorage.getItem(firstFilmReadyKey(actor)) === id }
     catch { return false }
   }
   useEffect(() => {
-    if (!eligible || shown.current || reserved(path)) return
+    abrir(false)
+    if (!eligible || shown.current || reserved(path)) { concluir(true); return }
+    concluir(false)
     let left = false
     function start() {
       if (document.hidden) return
       document.removeEventListener('visibilitychange', start)
       request.current ??= read(actor)
       void request.current.then(result => {
-        if (!left && result && !suppressed(result.film.id)) setOffer(result)
+        if (left) return
+        if (result && !suppressed(result.film.id)) setOffer(result)
+        else concluir(true)
       })
     }
     document.addEventListener('visibilitychange', start)
@@ -107,6 +119,8 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
       stop()
       request.current = Promise.resolve(null)
       setOffer(null)
+      setOpen(false)
+      concluir(true)
     }
     function cancelSeen(event: Event) {
       const d = (event as CustomEvent).detail
@@ -122,6 +136,7 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
       if (reserved(path) || document.querySelector(delivery) || suppressed(offer.film.id)) return invalidate()
       const delay = lastEdit.current + 10_000 - Date.now()
       if (delay > 0) { timer = setTimeout(check, delay); return }
+      concluir(true)
       if (!blocked()) setOpen(true)
     }
     function schedule() {
@@ -138,7 +153,9 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
     return stop
   }, [offer, eligible, path, actor])
 
-  if (!open || !offer || !eligible) return null
+  if (!vez || !open || !offer || !eligible) return coordenada
+    ? <div role="status" aria-live="polite" aria-atomic="true" style={{ display: 'contents' }} />
+    : null
   const { Notice, film } = offer
   function measure(event: 'film_return_shown' | 'film_return_watched' | 'film_return_closed' | 'video_ready_viewed') {
     try {
@@ -150,10 +167,24 @@ function Visit({ actor, path, lastEdit }: { actor: string; path: string; lastEdi
   }
   function close() {
     setOpen(false)
+    concluir(true)
     setOffer(null)
     measure('film_return_closed')
     if (watched.current) rememberReadyView(actor, film.id)
   }
+  if (coordenada && !assistir) return (
+    <div role="status" aria-live="polite" aria-atomic="true" className="kineo-render-notice render-film" style={{ position: 'static', margin: '8px auto' }}>
+      <button type="button" className="render-open" onClick={() => abrir(true)}>
+        <span className="render-heading"><UiLabel>Your film is ready</UiLabel></span><span className="render-primary"><UiLabel>Watch</UiLabel></span>
+      </button>
+      <button type="button" className="render-close" aria-label={t('Close')} onClick={() => {
+        try { localStorage.setItem(key, film.id) } catch { /* só nesta aba */ }
+        setOpen(false)
+        setOffer(null)
+        concluir(true)
+      }}>×</button>
+    </div>
+  )
   return <Notice src={film.src} poster={film.poster} title={film.title} videoId={film.id}
     onClose={close} inline={{
       canOpen() {
