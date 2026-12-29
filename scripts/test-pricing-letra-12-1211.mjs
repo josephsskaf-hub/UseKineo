@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n')
-const FILES = ['app/pricing/PricingClient.tsx', 'components/pricing/PlanValueStage.tsx', 'components/pricing/PricingAdsBlock.tsx',
+const FILES = ['components/pricing/estilosDaPrevia.ts', 'components/pricing/FolhasDaPrevia.tsx', 'app/pricing/PricingClient.tsx', 'components/pricing/PlanValueStage.tsx', 'components/pricing/PricingAdsBlock.tsx',
   'components/pricing/PricingBusinessBlock.tsx', 'components/pricing/PricingCreditsBlock.tsx', 'components/pricing/TwoProductsPricing.tsx',
   // KINEO-PRECOS-CARTAS-2312: a página de hoje é desenhada por estes dois.
   'components/pricing/PlanoEmCartas.tsx', 'components/pricing/planosEmCartas.css']
@@ -45,7 +45,7 @@ all()
 const real = passed
 const mutants = [
   ['selo "Save 30%" volta a 10 px', 'app/pricing/PricingClient.tsx', /text-\[12px\]/, 'text-[10px]'],
-  ['rótulo do cartão volta a 11 px', 'components/pricing/PlanValueStage.tsx', '.pv-label{font-size:12px', '.pv-label{font-size:11px'],
+  ['rótulo do cartão volta a 11 px', 'components/pricing/estilosDaPrevia.ts', '.pv-label{font-size:12px', '.pv-label{font-size:11px'],
   ['text-xs volta (10,5 px)', 'components/pricing/TwoProductsPricing.tsx', /className="([^"]*)text-\[12px\]/, 'className="$1text-xs'],
   ['a folha das cartas desce a 11 px', 'components/pricing/planosEmCartas.css', /font-size:\d+px/, 'font-size:11px'],
   ['a faixa das cartas começa em 11 px', 'components/pricing/planosEmCartas.css', /font-size:clamp\(\d+px/, 'font-size:clamp(11px'],

@@ -1,7 +1,7 @@
 import { episodeDurations } from '@/lib/standardDurations'
 import { escreverOrigemDoEpisodio } from '@/lib/proximoEpisodioLink'
 import { normalizeAspect, type Aspect } from '@/lib/aspect'
-import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
+import { narrationLanguage, type NarrationLanguage } from '@/lib/narrationCatalog'
 
 export const EPISODE_REVIEW_1212 = true
 export const EPISODE_REVIEW_PARAM = 'episode_review'

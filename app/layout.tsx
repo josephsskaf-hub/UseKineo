@@ -4,9 +4,8 @@ import { TRADUTOR_2912, TRADUTOR_2912_LIGADO } from '@/lib/tradutor2912'
 import { Noto_Sans_Devanagari } from 'next/font/google'
 import StructuredData from '@/components/StructuredData'
 import { fonteCinema } from '@/components/siteNovo/fonteCinema' // KINEO-TOPO-CINEMA-0812 — a letra do título do topo da home (fica no layout: next/font só roda no build do Next)
-import SiteClient from '@/components/SiteClient'
+import SiteClient, { InterfaceLanguageProvider, ConsentManager } from '@/components/SiteClient'
 import { Analytics } from '@vercel/analytics/next'
-import { InterfaceLanguageProvider } from '@/components/InterfaceLanguage'
 import { installColors, iphoneStartupImages } from '@/lib/ui/installAppearance'
 import { APPEARANCE_BOOT, DEFAULT_APPEARANCE } from '@/lib/ui/appearance'
 import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
@@ -16,7 +15,6 @@ import { LLMS_TXT_PATH } from '@/lib/gptHandoff'
 // KINEO-CLARITY-WELCOME20-2026-10-12 — gravação de sessão (Microsoft Clarity) só com NEXT_PUBLIC_CLARITY_ID; travas em lib/clarityTag.ts.
 import ClarityTag from '@/components/ClarityTag'
 // KINEO-CONSENTIMENTO-1610 — Google Ads, TikTok e Clarity só montam pelo portão de consentimento (lib/consent.ts).
-import ConsentManager from '@/components/ConsentManager'
 import { withMicrosoftUet } from '@/components/MicrosoftUetTag' // KINEO-MS-UET-1111 — tag UET da Microsoft Ads, pelo mesmo portão de consentimento
 import { KINEO_MS_UET_TAG_ID, msUetTagId } from '@/lib/growth/microsoftUet'
 import { clarityProjectId, KINEO_CLARITY_PROJECT_ID } from '@/lib/clarityTag'

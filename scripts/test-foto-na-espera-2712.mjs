@@ -120,7 +120,7 @@ async function confere(a) {
   assert.match(a.criador, /path_kind: 'classico', \.\.\.rc, refaz_com_ficha: refazComFicha2712\(idx\) \}/)
 
   // ── A sala: as fotos enquanto mostram mais do que ela mostraria.
-  const copia = carrega(a.copia, { '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', useUiCopy: () => en => en }, '@/lib/ui/fluxoACopy.json': { __esModule: true, default: JSON.parse(a.textos) } })
+  const copia = carrega(a.copia, { '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', useUiCopy: () => en => en }, '@/lib/ui/useTextosCriacao': { useTextosCriacao: idioma => ({ fluxo: (JSON.parse(a.textos))[idioma] }) }, '@/lib/ui/criacao/ideias.json': { default: {} } })
   const { EsperaNoFluxo } = carrega(a.sala, { './useFluxoCopy': copia, './Palco': { Cartas: 'C', LugarDoAviso: 'L', tamanhoDoTexto: () => 'g' }, '@/lib/renderWaitCopy': carrega(a.tempo), '@/lib/growth/fotosDaEspera2712': R })
   const cartas = (itens, fotos, proteger = true) => { let c; const anda = n => { if (n?.type === 'C') c = n.props.cartas; n?.filhos?.forEach(anda) }; anda(EsperaNoFluxo({ frase: 'Filming', titulo: 'The lighthouse', itens, prontas: itens.filter(i => i.status === 'ready').length, limpa: i => Boolean(i.posterLimpo && i.posterUrl), proteger, aviso: null, rotulo: 'R', ...(fotos ? { fotos } : {}) })); return c }
   const tres = [1, 2, 3].map(n => ({ cena: n, url: U(n) })), item = (o = {}) => ({ key: 's0', label: 'Scene 1', status: 'working', url: null, posterUrl: null, ...o })

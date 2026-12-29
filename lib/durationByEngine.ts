@@ -2,7 +2,7 @@ import { STANDARD_FILM_NAME } from './seo/citacoesRotina1711'
 import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { standardFilm15Offer } from './cinematic/standardFilmOffer0212'
 
-import { narrationWordCount, narrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
+import { narrationWordCount, narrationTokens } from '@/lib/narrationCatalog' // KINEO-IDIOMAS-FORMATOS-2410
 // ═══ KINEO-SEEDANCE-15S-2026-09-29 — a duração de 15 s existe SÓ no Seedance 1.5 ('cinematic_ai') ═══
 // "Vai" nominal do fundador para o 15 s (29/09). O Seedance a 15 s custa creditCostForDuration('cinematic_ai', true, 15)
 // = 7 créditos — o primeiro filme de IA que cabe no trial de 10. Os outros motores continuam em 35/60/90:

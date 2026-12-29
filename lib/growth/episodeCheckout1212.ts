@@ -4,7 +4,7 @@ import {
   EPISODE_REVIEW_1212, EPISODE_REVIEW_PARAM, episodeReviewHref, episodeReviewParent,
   readEpisodeReview, EPISODE_REVIEW_TTL,
 } from './episodeReview1212'
-import { MRR_CONVERSION_VERSION } from '@/lib/offers/mrrConversion'
+import { MRR_CONVERSION_VERSION } from '@/lib/offers/mrrAttribution'
 import { CHECKOUT_SESSION_PATTERN } from './verifiedCheckoutPurchase'
 
 type Ticket = { owner: string; parent: string; tier: string; billing: string; at: number; id: string; retry: string; offerKey: string }

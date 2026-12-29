@@ -11,7 +11,8 @@ import { CARTAS, PASTA_DAS_CARTAS as PASTA } from '@/lib/cartasDosPlanos'
 import { filmesPorTamanho, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
-import { partesDoPreco, PLAN_VALUE_TAGLINES, type PlanValueCardProps, type PlanValueTier } from './PlanValueStage'
+import type { PlanValueCardProps } from './PlanValueStage'
+import { partesDoPreco, PLAN_VALUE_TAGLINES, type PlanValueTier } from './rotulosDoCartao'
 
 /** Onde fica cada carta: a da frente de pé, as outras abrindo em leque para os dois lados. */
 function lugar(posto: number, total: number) {
@@ -65,13 +66,15 @@ function Maco({ tier, quantos }: { tier: PlanValueTier; quantos: number }) {
   </div>
 }
 
-export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanho escolhido no topo da página. */ segundos: TamanhoDoFilme; /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean }) {
+export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanho escolhido no topo da página. */ segundos: TamanhoDoFilme; /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean; envioNativo?: string }) {
   const naLingua = useNaLingua()
   const t = useTextoZero()
   const filmes = filmesPorTamanho(props.credits, props.segundos, useRegraDaCompra())
   const preco = partesDoPreco(props.amount)
   // Um botão por plano. Fora da entrada direta, a escolha continua registrada antes da compra.
-  const comprar = () => {
+  const formulario = props.envioNativo ? props.cardId + '-post' : undefined
+  const comprar = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event?.preventDefault()
     if (!props.directBuy && !props.selected) props.onSelect()
     props.onBuy()
   }
@@ -93,7 +96,8 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanh
       <p className="pc-per">{props.per}</p>
       <p className="pc-creditos">{t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
     </div>
-    <button type="button" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
+    {formulario && <form id={formulario} hidden method="post" action={props.envioNativo} />}
+    <button type={formulario ? "submit" : "button"} form={formulario} name="checkout_confirm" value="1" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
     {props.save ? <p className="pc-economia">{props.save}</p> : null}
     {props.note ? <div className="pc-nota">{props.note}</div> : null}
     {props.extra ? <div className="pc-extra">{props.extra}</div> : null}

@@ -11,7 +11,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import KineoBolt from '@/components/KineoBolt'
-import CreditsTopupModal from '@/components/CreditsTopupModal'
+import CreditsTopupModal from '@/components/billing/RecargaSobDemanda'
 import { trackEvent } from '@/lib/analytics'
 import { RECARGA_ASSINANTE_1111_RELEASE, RECARGA_ASSINANTE_API, recargaAssinanteBack, type RecargaAssinanteOffer } from '@/lib/billing/recargaAssinante'
 

@@ -2,7 +2,7 @@ import { formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { formatSettlementMoney, type SettlementCurrency } from '@/lib/settlementCurrency'
 import { preferredInterface } from '@/lib/ui/interfaceLanguage'
 import { FILM_COMPLETE_CAMPAIGN, FILM_COMPLETE_UUID, filmCompletePaidTier } from './filmComplete'
-import { filmCompleteCheckoutHref } from './filmCompleteCopy'
+import { filmCompleteCheckoutHref } from './filmCompleteHref'
 
 // The card, the plans page and Checkout speak the same language. The URL carries only
 // a reference. Never send the film name, a script, a thumbnail or a quoted price in it.
