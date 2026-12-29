@@ -626,12 +626,17 @@ export default function LibraryCinema0912({
 
   const semFiltro = filter === 'all' && !query.trim()
   const recenteSabido = recente && (recenteCartoon || recente.cartoon === null || !recente.canCheckCartoon || knownFilm(recente.id))
-  const serie = useMensagem('convite', !!temporada && own && !aberta && !loadError && films.length > 0 && !completo)
-  const convite = episodio && !aberta && recente && semFiltro ? <div className="la-convite" key="convite" data-la-convite="" data-poucos={poucos || undefined}>
+  const sugestao = episodio && !aberta && recente && semFiltro ? <div className="la-convite" key="convite" data-la-convite="" data-poucos={poucos || undefined}>
     {proximo('convite')}
     {!ep2Model && recenteSabido && eAgora(recente, recenteCartoon, recenteParte, films.some((f) => f.episodeLine?.root === recenteRaiz && f.episodeLine!.part > recenteParte),
       episode2?.parentVideoId === recente.id ? episode2.parentSettings : recenteLido && recenteLido !== 'failed' ? recenteLido.settings : undefined)}
   </div> : null
+
+  // Sem episódio escrito ou continuação do desenho, a temporada pode ocupar
+  // o mesmo espaço das ideias. Se não houver oferta ou ela for fechada, as ideias voltam.
+  const convite = temporada && ownerId && own && sugestao && !completo && !ep2Model && !recenteCartoon
+    ? <OfertaBuscada conta={ownerId} lugar="library" senao={sugestao} />
+    : sugestao
 
   const carta = (film: CinemaFilm) => {
     const src = filmPlayableUrl(film)
@@ -745,7 +750,7 @@ export default function LibraryCinema0912({
         </section>
       )}
 
-      {!aberta && (serie && ownerId ? <OfertaBuscada conta={ownerId} lugar="library" /> : filmeCompleto)}
+      {!aberta && filmeCompleto}
 
       {!loadError && films.length === 1 && convite}
 

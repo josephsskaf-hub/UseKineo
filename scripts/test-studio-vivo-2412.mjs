@@ -242,7 +242,7 @@ const MUTANTES = [
   ['preço some do botão', 'preco', TELA, 'aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>\n        </>}>{campo}', 'aria-describedby="fa-confianca">{rotulo}</Vai>\n        </>}>{campo}'],
   ['visitante perde o grátis', 'visitante', TELA, "const rotulo = t(gratis ?", 'const rotulo = t(false ?'],
   ['grátis mostra a duração solta', 'gratis', TELA, 'const ajustes: Ajuste[] = modoGratis ?', 'const ajustes: Ajuste[] = false ?'],
-  ['episódio calado', 'episodio', TELA, '{episodio && <p className="fa-suave" data-episodio="">', '{false && <p className="fa-suave" data-episodio="">'],
+  ['episódio calado', 'episodio', TELA, '{destacar && episodio && <p className="fa-suave" data-episodio="">', '{false && <p className="fa-suave" data-episodio="">'],
   ['filme de outra pessoa', 'historias', HISTORIAS, ".eq('user_id', dono)", ''],
   ['filme não terminado', 'historias', FILMES, ".eq('status','completed')", ''],
   ['capa ausente vira imagem quebrada', 'historias', PECAS, 'h.capa && !semCapa.includes(h.id) &&', 'true &&'],

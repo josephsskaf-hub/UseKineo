@@ -72,8 +72,14 @@ async function suite(f = {}) {
   for (const ordem of [[0, 1], [1, 0]]) { for (const r of ['rede', 401, { state: 'none', degraded: true }, nada]) assert.equal(await cruza(r, ordem), abre, JSON.stringify([r, ordem])); assert.equal(await cruza(comeca, ordem), segura) }
   // 5. a pílula mostra o filme que está começando e leva à Library
   const pil = f[PILULA] ?? lf(PILULA), p0 = pil.indexOf('        let next: Probe = null'), p1 = pil.indexOf('        setProbe(next)', p0); assert.ok(p0 > 0 && p1 > p0)
-  const pilula = (data) => runInNewContext(js('function le(data: any) {\n' + pil.slice(p0, p1).replace('let next: Probe', 'let next: any') + '\nreturn next }') + ';le(d)', { d: data, Date, Number, Boolean }), alvo = L('lib/renderPillTarget.ts').alvoDaPilula
+  const acompanhando = { current: false }
+  const pilula = (data) => runInNewContext(js('function le(data: any) {\n' + pil.slice(p0, p1).replace('let next: Probe', 'let next: any') + '\nreturn next }') + ';le(d)', { d: data, Date, Number, Boolean, acompanhando }), alvo = L('lib/renderPillTarget.ts').alvoDaPilula
   const p = pilula(comeca); assert.deepEqual({ ...p }, { state: 'rendering', renderId: null, resumable: false, startedAtMs: AGORA - 35_000 }); assert.equal(alvo(p).href, '/library')
+  assert.equal(acompanhando.current, true)
+  pilula({ state: 'completed', video_id: 'v' })
+  assert.equal(acompanhando.current, true, 'o término não apaga o acompanhamento')
+  pilula(nada)
+  assert.equal(acompanhando.current, false)
   assert.equal(pilula(nada), null); assert.equal(pilula({ state: 'rendering', render_id: 'r', started_at: ha(60), starting_at: ha(5) }).renderId, 'r'); assert.equal(pilula({ state: 'failed', message: 'x', starting_at: ha(5) }).state, 'failed'); assert.equal(pilula({ state: 'completed', video_id: 'v' }).state, 'completed'); assert.equal(pilula({ state: 'completed', video_id: 'v', completed_at: ha(20), starting_at: ha(100) }).state, 'completed', 'acabou de ficar pronto: é isso que a pílula diz'); assert.equal(pilula({ state: 'completed', video_id: 'v', completed_at: ha(300), starting_at: ha(35) }).state, 'rendering')
 }
 await suite()

@@ -101,7 +101,10 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
     }))
   }, [film, requestedId, oferta, from])
 
-  const mostrar = useMensagem('completo', !!film)
+  // O servidor validou a volta do checkout deste filme. Uma produção em
+  // outra aba não deve tirar da pessoa a opção de concluir a compra.
+  const retomada = !!retryOwner && retryOwner === actor
+  const mostrar = useMensagem(retomada ? 'dinheiro' : 'completo', !!film && (!retryOwner || retomada))
   if (!film) {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-10" data-film-ready-reveal="missing">

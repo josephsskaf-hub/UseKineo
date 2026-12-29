@@ -33,12 +33,13 @@ const slot = generator.slice(generator.indexOf('const readyOfferForFilm ='),gene
 assert.ok(slot.includes('ordinaryOffer') && generator.includes('followUp={<>{readyOfferForFilm('))
 const offer = opts => {
   const exports = {}
-  runInNewContext(compile(slot+'\nexport const render = readyOfferForFilm("old")'), {
-    exports, require:()=>({jsx,jsxs:jsx}), SameFilmDownloadOffer:'same',READY_CARD_2312:'same_film',sameFilmEligible:true,
+  runInNewContext(compile(generator.match(/const destaque = useMensagem\([^\n]+/)[0]+'\n'+slot+'\nexport const render = readyOfferForFilm("old")'), {
+    phase:'done', useMensagem:(tipo, ativa)=>tipo==='entrega' && ativa, exports, require:()=>({jsx,jsxs:jsx}), SameFilmDownloadOffer:'same',READY_CARD_2312:'same_film',sameFilmEligible:true,
     publicVideoId:filmId, initialUserId:actor, playerFailed:false, fullVersionOfferEligible:true, capacityLocale:'pt',
     intentCampaign:'demo', sameFilmImpression:{current:null}, postFilmPlans:true,sameFilmRequested:false,readyEpisode:null, ...opts })
   return exports.render
 }
+assert.equal(offer({useMensagem:()=>false}),null,'a prioridade financeira impede o cartão automático')
 assert.equal(offer().type,'same')
 assert.equal(offer({READY_CARD_2312:'full_version'}),'old')
 assert.equal(offer().props.fallback,'old')
@@ -84,5 +85,40 @@ for (const opts of [{paid:true},{paid:null},{country:null},{plan:'pro'},{release
   assert.equal((await render(opts)).retryOwner,null)
 const original=await render({query:{cancelled:undefined}})
 assert.equal(original.oferta,'full_version')
+
+// Checkout cancelado com outro render ativo. Só o retorno validado pelo servidor
+// mantém o caminho da cópia limpa. A oferta espontânea continua aguardando.
+const reveal = read('app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx')
+function delivery(source, props, busy) {
+  const exports = {}
+  const mocks = {
+    react: {useEffect(){}, useRef:current=>({current})},
+    'react/jsx-runtime':{jsx,jsxs:jsx},
+    '@/components/Maestro2912':{useMensagem:(kind, active)=>active && (!busy || kind==='dinheiro')},
+    '@/components/InterfaceLanguage':{useInterfaceLanguage:()=> 'en'},
+    '@/lib/credits/regraNaTela2701':{useRegraDaCompra:()=> 'filme'},
+    '@/lib/growth/ofertaMesmoFilme0712':{sameFilmCopy:()=>({})},
+    '@/components/growth/SameFilmDownloadOffer':{SameFilmDownloadOffer:'retry'},
+    '@/components/premiere/Premiere':{PremiereResult:'player'},
+    '@/components/FilmReadyFullVersionUpsell':{default:'full'},
+  }
+  runInNewContext(compile(source),{exports,require:id=>mocks[id] ?? {}})
+  const player=exports.default(props).props.children.find(n=>n?.type==='player')
+  assert.equal(player.props.downloadHref,fixture.video_url)
+  const card=player.props.children
+  return card?.type==='div' ? card.props.children.find(n=>n?.type==='retry') : card
+}
+for(const busy of [false,true]) {
+  const retry=delivery(reveal,owner,busy)
+  assert.equal(retry.props.film,filmId)
+  assert.equal(retry.props.actor,actor)
+  assert.equal(retry.props.placement,'checkout_return')
+  assert.equal(delivery(reveal,{...owner,retryOwner:'foreign'},busy),null)
+}
+assert.equal(delivery(reveal,original,true),null)
+assert.equal(delivery(reveal,original,false).type,'full')
+const lost=reveal.replace("retomada ? 'dinheiro' : 'completo'", "'completo'")
+assert.notEqual(lost,reveal)
+assert.equal(delivery(lost,owner,true),null,'contraprova: o render apagou a retomada')
 await assert.rejects(render({user:null}),/\/login\?redirect=.*%2Fstudio%2Ffilm-ready.*cancelled%3Dwm/)
 console.log('OK · delivery, cancel, normal fallback, campaign, login, verified owner, free plan, availability')
