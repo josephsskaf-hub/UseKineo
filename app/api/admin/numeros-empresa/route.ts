@@ -11,6 +11,7 @@ import { verifiedFilmEngine } from '@/lib/engineLabel'
 import type { NumerosEmpresa } from '@/lib/admin/numerosEmpresa'
 
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store' // rota só-GET no Next 14.2: sem isto, a leitura do banco fica guardada até a próxima publicação
 
 const cache = createLiveCache<NumerosEmpresa>(5 * 60_000)
 const noteCache = createLiveCache<NumerosEmpresa['cadastros']>(45_000)

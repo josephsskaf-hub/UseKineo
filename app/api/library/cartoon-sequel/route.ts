@@ -6,6 +6,8 @@ import type { EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { readCartoonMemory } from '@/lib/library/cartoonSequelServer'
 
 // Read older entries only when selected. The current episode travels with the page.
+export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store' // rota só-GET no Next 14.2: sem isto, a leitura do banco fica guardada até a próxima publicação
 export async function GET(request: Request) {
   const reply = (body: unknown, status = 200) => Response.json(body,
     { status, headers: { 'Cache-Control': 'private, no-store' } })
