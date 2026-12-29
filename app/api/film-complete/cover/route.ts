@@ -5,6 +5,7 @@ import { portaDoFilmeAtiva } from '@/lib/growth/portaDoFilme2912'
 import { FILM_COMPLETE_UUID } from '@/lib/growth/filmComplete'
 
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
 
 // Independent of writing the narration. The cover is useful on the very first
 // click, including on the return page where there is no player.

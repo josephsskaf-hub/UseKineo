@@ -119,6 +119,8 @@ assert.equal(off,doorUI({enabled:gate.portaDoFilmeAtiva(false,'casa')}))
 assert.ok(off.includes('/api/film-complete/checkout?v='+videoId))
 assert.match(off,/film15-continuation/)
 assert.doesNotMatch(off,/pf-door|door=2912|pf-open/)
+// O endereço com door=2912 digitado por um cliente não abre a porta: o servidor confere a conta antes de tudo.
+assert.match((await import('node:fs')).readFileSync(new URL('../app/api/stripe/checkout/route.ts', import.meta.url), 'utf8'), /const doorFilm = filmCompleteIntent && [^\n]*'2912' && portaDoFilmeAtiva\(contaDaCasaExata\(user\.email\)\)/)
 function dialog(markup) {
   assert.doesNotMatch(markup.split('<dialog')[0],/\/checkout\?/)
   const part = markup.match(/<dialog[\s\S]*?<\/dialog>/)?.[0]
