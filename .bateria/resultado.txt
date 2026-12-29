@@ -1,0 +1,45 @@
+execucao 52446173044 · tipos success · montagem success
+
+## RESUMO
+total 53 · verdes 44 · novos 1 · vermelhos nos dois 8 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-quality-route-integration-2026-09-11.mjs
+
+## NOS_DOIS
+test-ads-fiel-2-1510.mjs
+test-ads-fiel-3-1510.mjs
+test-so-a-foto-que-vai-2712.mjs
+test-apresentador-v2-libera-1910.mjs
+test-personagens-falam-tela-2511.mjs
+test-estilo-filme-ui-2511.mjs
+test-juiz-still-1410.mjs
+test-recusa-com-nome-2026-08-31.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-ads-fiel-2-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-apresentador-v2-libera-1910.mjs
+   FAIL L# o /plan decide pelo interruptor (as # chamadas usam o modo padrão = a constante; nenhuma trava interna à parte)
+   FAIL X# o padrão é o MESMO do Kling #/hollywood e do Kineo # (lib/compose.ts: enter_transition fade); o registro "o dissolve não sai em nenhum caminho medido — não inventar" está ao lado do close
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+test-recusa-com-nome-2026-08-31.mjs
+   ✗ analyze-idea: nenhuma saida de erro sem rastro, [#,#]
+
+## AUSENTES
+nenhum
+
+## test-quality-route-integration-2026-09-11.mjs
+evalmachine.<anonymous>:26
+    if (tela2812?.linhas) {
+    ^
+
+ReferenceError: tela2812 is not defined
+    at Object.publish (evalmachine.<anonymous>:26:5)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-route-integration-2026-09-11.mjs:209:31
+
+Node.js v24.24.0
