@@ -1,0 +1,33 @@
+execucao 52639788297 · tipos success · montagem success
+
+## RESUMO
+total 58 · verdes 43 · novos 0 · vermelhos nos dois 15 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-five-improvements.mjs
+test-library-aba-b-0612.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-selo-editorial-residuos-0312.mjs
+test-locale-readiness.mjs
+test-verbatim-intocavel-2010.mjs
+test-rodape-planos-2812.mjs
+test-gpt-loja-2026-09-24.mjs
+test-afiliados-40-2026-10-06.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-interface-language.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
