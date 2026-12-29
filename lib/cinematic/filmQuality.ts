@@ -591,11 +591,12 @@ export function compactarTextoDoFilme(prompt: string, max: number, tailChars: nu
     const fronteira = /, /.exec(text.slice(tailOffset)) ?? / /.exec(text.slice(tailOffset))
     if (fronteira) tailStart = tailOffset + fronteira.index + fronteira[0].length
   }
-  const daFicha = comecoDaFicha2912(text, tailStart, fichas) // KINEO-FICHA-INTEIRA-2912 — a ficha vai inteira, se deixa ao resto da cena 2 de cada 5 letras
-  if (text.length - daFicha <= max * 0.6) tailStart = daFicha
-  const tail = text.slice(tailStart)
-  const prefix = text.slice(0, Math.max(0, max - tail.length - 1))
-  const end = Math.max(prefix.lastIndexOf('. '), prefix.lastIndexOf('! '), prefix.lastIndexOf('? '))
+  const partir = (de: number) => {
+    const tail = text.slice(de), prefix = text.slice(0, Math.max(0, max - tail.length - 1))
+    return { tail, prefix, end: Math.max(prefix.lastIndexOf('. '), prefix.lastIndexOf('! '), prefix.lastIndexOf('? ')) }
+  }
+  const comoAntes = partir(tailStart), comAFicha = partir(comecoDaFicha2912(text, tailStart, fichas)) // KINEO-FICHA-INTEIRA-2912 — a ficha vai inteira quando o começo da cena não perde frase nenhuma por isso
+  const { tail, prefix, end } = comAFicha.end === comoAntes.end && comAFicha.tail.length < max ? comAFicha : comoAntes
   return `${end >= 0 ? prefix.slice(0, end + 1) + ' ' : ''}${tail}`
 }
 

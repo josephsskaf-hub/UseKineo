@@ -129,6 +129,12 @@ function corte(load, passo = 9) {
     if (/origin:|auburn|consistent design|distinctive detail/.test(sobra)) erros.push(`${n}: ficou um pedaço de ficha sem dono: …${sobra.slice(-160)}`)
     if (!saiu.includes('Owen Pike sits at a metal table')) erros.push(`${n}: a cena saiu`)
   }
+  // a ordem do protagonista vem antes da ação, no filme de 15 s: quando a ficha inteira na cauda custaria a ação, fica o corte de antes
+  const ACAO = 'a foggy harbor town at dawn with empty fishing boats rocking at the pier.', RITA = `Rita Valen, a woman in her early thirties with wavy auburn hair, thick eyebrows, and a warm smile, wearing a dark blue jacket over a grey t-shirt, with a silver necklace that she never took off${TRANCADA('woman')}`
+  for (let n = 0; n <= 180; n += passo) {
+    const ordem = `The only person in this shot is the same main character (${RITA}${', calm and patient'.repeat(12).slice(0, n)}); any other person described below is replaced by this same character. `, texto = `${ordem}${ESTILO}. ${ACAO} 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame, characters act naturally within the scene without addressing the viewer, 9:16 vertical framing ${TRAVADA}${RITA}.`
+    if (texto.length > 1800 && texto.indexOf(ACAO) + ACAO.length <= 1800 - 652 && !compactarTextoDoFilme(texto, 1800, 650, [RITA]).includes(ACAO)) erros.push(`ordem de ${ordem.length}: a ação da cena saiu para a ficha caber`)
+  }
   for (const detalhe of ['', ', with a silver necklace', '. A distinctive detail is a silver necklace with a small pendant', ', with a silver necklace. A distinctive detail is the calm and confident way she looks at people']) {
     const h = { ...COMPRIDA, elenco: [{ ...CASO.elenco[0], canonica: `Rita Valen, a woman in her early thirties with wavy auburn hair, thick eyebrows, and a warm smile, wearing a dark blue jacket over a grey t-shirt${detalhe}${origem('woman')}` }, CASO.elenco[1]] }
     const c = cenasDoFilme(load, h), d = decidirQuemAparece(load, h, c, (x) => { const im = String(x.marcador ?? x.imagem ?? ''); return { camera: im.slice(0, 40), nomes: /Owen Pike/.test(im) ? ['Owen Pike'] : [] } })
@@ -266,7 +272,8 @@ assert.deepEqual(soAImagem(carrega(SEM_LISTA)), [], 'a imagem escrita não basta
 
 // ─── contraprovas ───
 const CONTRAPROVAS = [
-  ['o corte pelo tamanho parte a ficha', corte, [CURTO, '  if (text.length - daFicha <= max * 0.6) tailStart = daFicha\n', '']],
+  ['o corte pelo tamanho parte a ficha', corte, [CURTO, 'comAFicha.end === comoAntes.end && comAFicha.tail.length < max ? comAFicha : comoAntes', 'comoAntes']],
+  ['a ficha inteira tira a ação da cena', corte, [CURTO, 'comAFicha.end === comoAntes.end && comAFicha.tail.length < max ? comAFicha : comoAntes', 'comAFicha']],
   ['a ficha acaba no primeiro ponto', regra, SEM_A_REGRA],
   ['a ficha acaba no primeiro ponto (a história)', historia, SEM_A_REGRA],
   ['sem a ficha do elenco', regra, [FICHA, 'o.fichas?.length ? faltam(', 'false ? faltam(']],
