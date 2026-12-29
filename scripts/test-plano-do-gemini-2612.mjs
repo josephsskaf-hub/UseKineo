@@ -63,6 +63,7 @@ function prova(g) {
   const t = blocos(g, curtoDe(g), (a, i) => plano(g, a, i)), junto = t.join('\n')
   for (const [a] of PARTES) assert.ok(tem(junto, a), 'no bloco: ' + a)
   assert.ok(!/\. ;|; as the request[^.]*\. [^\n]*Identity:/.test(junto), 'a ficha não se parte')
+  for (const l of junto.split('\n').filter((x) => x.includes('Identity: Ida') && x.includes('no readable text'))) assert.ok(l.indexOf('Identity: Ida') < l.indexOf('no readable text'), 'a ficha fica onde nasceu, logo depois da ação: ' + l) // KINEO-FICHA-INTEIRA-2912: ela já não se parte ao mudar de lugar; o que a chave guarda é o lugar
   assert.equal((junto.match(/Identity: Ida, exactly as the author wrote; origin: an American person, with the natural features of American people; as the request describes/g) ?? []).length, 8)
   assert.ok(t.every(x => x.length < 9_000))
   // câmera: a que a cena pede não ganha outra por cima; e nenhuma entra que hoje não entrasse
@@ -115,7 +116,7 @@ assert.ok(PARTES.filter(([a]) => tem(antes, a)).length <= 3, 'a contraprova do d
 // a rota: o texto de sempre continua sendo o que monta; o maior vai ao lado, nos dois envios, nas partes e no ensaio; desligado, nenhum vai
 const rota = lf(fs.readFileSync(ROTA, 'utf8'))
 assert.equal(rota.split("prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}),").length - 1, 2)
-assert.ok(rota.includes('const maior2612 = textoDaCamera2612(p.prompt, eixo2612, false)') && rota.includes('const comElenco = canonico0112 || semGente0112 ? planoComElencoCanonico(curto,') && rota.includes('return { ...p, ...camera2612, prompt: ') && rota.includes('return { prompt: classicScenePrompts[i], ...(inteiro ? { inteiro } : {}),'))
+assert.ok(rota.includes('const maior2612 = textoDaCamera2612(p.prompt, eixo2612, false)') && rota.includes('const comElenco = canonico0112 || semGente0112 ? planoComElencoCanonico(curto,') && rota.includes('return { ...p, ...camera2612, prompt: ') && rota.includes('return { ...foto2812(i), prompt: classicScenePrompts[i], ...(inteiro ? { inteiro } : {}),'))
 assert.ok(rota.includes('!planoDoGeminiLigado2612() || semGente0112 || soBichos0112 || !visual) return null') && rota.includes('kling4Prompts[i] === klingDeHoje2612[i] ? textoDaCamera2612('))
 assert.ok(rota.includes('const kling4Prompts = classicScenePrompts.map((p, i) => promptDaCenaKling4(p, styleAnchor, i)) //'))
 assert.equal(mundo([NUM, "PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'public'", "PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'off'"]).N.planoDoGeminiLigado2612(), false)

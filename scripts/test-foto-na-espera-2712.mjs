@@ -108,11 +108,13 @@ async function confere(a) {
 
   // O criador do filme marca a foto que será refeita, pela mesma condição do bloco que refaz, e nunca derruba o filme por causa disso.
   const expressao = a.criador.match(/const refazComFicha2712 = \(idx: number\): boolean => (\{ try \{ refeitas2712 \?\?= [^\n]+\} catch \{ return false \} \})\n/)[1]
-  const marca = (v = {}) => new Function('idx', 'v', 'const { qualidadeFilme, anchorActive, estrelaAtiva, cenasDoElenco, classicScenePrompts, scenes, elencoSemFichaCortada, elencoDoAjuste, fichaCortada1311, presenca2511, PERSONAGEM_MAX_STILLS } = v; let refeitas2712 = null; return (() => ' + expressao + ')()')
-  const mundo = { qualidadeFilme: { gerarFolha: true }, anchorActive: true, estrelaAtiva: false, classicScenePrompts: ['a', 'b'], scenes: [{ voiceover: 'x' }, {}], elencoDoAjuste: ['Rosie'], fichaCortada1311: { indices: new Set() }, PERSONAGEM_MAX_STILLS: 14, presenca2511: null, elencoSemFichaCortada: e => e, cenasDoElenco: (p, f, e) => (assert.deepEqual([p, f, e], [['a', 'b'], ['x', ''], ['Rosie']]), [{ indice: 0, nomes: ['Rosie'] }, { indice: 1, nomes: [] }]) }
+  const marca = (v = {}) => new Function('idx', 'v', 'const { qualidadeFilme, anchorActive, estrelaAtiva, cenasDoElenco, classicScenePrompts, scenes, elencoSemFichaCortada, elencoDoAjuste, fichaCortada1311, presenca2511, semVetados2812, PERSONAGEM_MAX_STILLS } = v; let refeitas2712 = null; return (() => ' + expressao + ')()')
+  const mundo = { qualidadeFilme: { gerarFolha: true }, anchorActive: true, estrelaAtiva: false, classicScenePrompts: ['a', 'b'], scenes: [{ voiceover: 'x' }, {}], elencoDoAjuste: ['Rosie'], fichaCortada1311: { indices: new Set() }, PERSONAGEM_MAX_STILLS: 14, presenca2511: null, semVetados2812: c => c, elencoSemFichaCortada: e => e, cenasDoElenco: (p, f, e) => (assert.deepEqual([p, f, e], [['a', 'b'], ['x', ''], ['Rosie']]), [{ indice: 0, nomes: ['Rosie'] }, { indice: 1, nomes: [] }]) }
   assert.deepEqual([marca()(0, mundo), marca()(1, mundo), marca()(0, { ...mundo, qualidadeFilme: { gerarFolha: false } }), marca()(0, { ...mundo, anchorActive: false }), marca()(0, { ...mundo, estrelaAtiva: true }), marca()(0, { ...mundo, cenasDoElenco: () => { throw Error('x') } })], [true, false, false, false, false, false])
   // Plano com a ficha cortada e cena além do teto não são refeitos: a foto deles vale na hora.
   assert.deepEqual([marca()(0, { ...mundo, fichaCortada1311: { indices: new Set([0]) } }), marca()(0, { ...mundo, PERSONAGEM_MAX_STILLS: 0 })], [false, false])
+  // Quem a leitura do filme tirou da cena (quemAparece2812) também não é refeito nela.
+  assert.equal(marca()(0, { ...mundo, semVetados2812: c => ({ ...c, nomes: [] }) }), false)
   assert.match(a.criador, /\.filter\(\(c\) => c\.nomes\.length > 0 && !fichaCortada1311\.indices\.has\(c\.indice\)[^\n]*\)\.slice\(0, PERSONAGEM_MAX_STILLS\) \/\/ KINEO-META95/, 'o filtro do bloco que refaz não mudou')
   assert.match(a.criador, /if \(qualidadeFilme\.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311\.length > 0\)/, 'a condição do bloco que refaz não mudou')
   assert.match(a.criador, /path_kind: 'classico', \.\.\.rc, refaz_com_ficha: refazComFicha2712\(idx\) \}/)
@@ -169,7 +171,7 @@ const estraga = [
   ['a foto do rosto errado na tela', troca('regra', 'seraRefeita: m.refaz_com_ficha === true', 'seraRefeita: false')],
   ['o criador não marca a foto que será refeita', troca('criador', ', refaz_com_ficha: refazComFicha2712(idx) }', ' }')],
   ['marca quando não haverá folha', troca('criador', 'refeitas2712 ??= new Set(qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva ? ', 'refeitas2712 ??= new Set(true ? ')],
-  ['marca o plano que não será refeito', troca('criador', 'presenca2511).filter((c) => c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice)).slice(0, PERSONAGEM_MAX_STILLS).map((c) => c.indice)', 'presenca2511).filter((c) => c.nomes.length > 0).map((c) => c.indice)')],
+  ['marca o plano que não será refeito', troca('criador', 'presenca2511).map(semVetados2812).filter((c) => c.nomes.length > 0 && !fichaCortada1311.indices.has(c.indice)).slice(0, PERSONAGEM_MAX_STILLS).map((c) => c.indice)', 'presenca2511).map(semVetados2812).filter((c) => c.nomes.length > 0).map((c) => c.indice)')],
   ['a cena velha no lugar da nova', troca('regra', 'refeitaCaiu.has(cena))).pop()', 'refeitaCaiu.has(cena))).shift()')],
   ['endereço qualquer', troca('regra', '/^https:\\/\\/[^\\s"\'<>\\\\]+$/.test(x)', 'true')],
   ['fora de ordem', troca('regra', '.sort(([a], [b]) => a - b)', '')],
