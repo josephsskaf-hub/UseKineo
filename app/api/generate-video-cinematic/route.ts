@@ -1897,9 +1897,9 @@ async function manipularPost(req: NextRequest): Promise<NextResponse> {
         } }) : await recuperarIdeiaDoEscritor(user.id, body.prompt) // KINEO-APARENCIA-DO-PEDIDO-1311 — nunca lança; sem par exato = null
       if (ideiaDoEscritor) { body.original_idea = ideiaDoEscritor; void writeServerEvent({ name: 'original_idea_recovered', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: APARENCIA_1311_VERSAO, chars: ideiaDoEscritor.length, generation_id: typeof body.generationId === 'string' ? body.generationId : null } }) } // KINEO-APARENCIA-DO-PEDIDO-1311
     } // KINEO-APARENCIA-DO-PEDIDO-1311
-    const inteiro2812 = await pedidoInteiro2512(user.id, body.original_idea, body.prompt)
-    const tela2812 = prepararTela2812(body, inteiro2812, contaDaCasaExata2511(user.email), gravada2812)
-    const pedidoTodo2512 = tela2812 ? tela2812.inteiro : inteiro2812
+    const pedidoComTela2812 = await pedidoInteiro2512(user.id, body.original_idea, body.prompt)
+    const tela2812 = prepararTela2812(body, pedidoComTela2812, contaDaCasaExata2511(user.email), gravada2812)
+    const pedidoTodo2512 = tela2812 ? tela2812.inteiro : pedidoComTela2812
     if (tela2812) body = tela2812.limpo
     void writeServerEvent({ name: FILM_IDEA_STATUS_EVENT, userId: user.id, path: '/api/generate-video-cinematic', metadata: statusDaIdeiaDoFilme({ daTela: ideiaDaTela1311, final: body.original_idea, roteiro: body.prompt, generationId: body.generationId, dryRun: body.dry_run === true, servico: isServiceJob }) }) // KINEO-IDEIA-VIAJA-1311
     // KINEO-RECUSA-IA-2011 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — d700489f (19/11, filme grátis DE): o escritor recusou e a tela

@@ -204,7 +204,8 @@ function comparar(input) {
   assert.deepEqual(puro(titulo.map(e => e.text)), texto)
   assert.ok(titulo.every(e => e.time === original.duration && e.duration === 2.6 && e.x === '50%' && e.x_alignment === '50%' && e.fill_color === '#ffffff' && e.enter_transition.type === 'fade'))
   assert.ok(titulo[0].font_size > titulo[1].font_size && titulo[0].font_size > titulo[2].font_size)
-  assert.ok(parseFloat(titulo[0].y) < 50 && titulo[1].y === '50%' && parseFloat(titulo[2].y) > 50)
+  const alturas = titulo.map(e => parseFloat(e.y)) // o grupo fica no centro pela altura de verdade de cada linha
+  assert.ok(alturas[0] < alturas[1] && alturas[1] < alturas[2] && alturas[0] < 50 && alturas[2] > 50 && Math.abs(alturas[1] - 50) < 6, 'linhas em ordem, no centro: ' + alturas)
   assert.ok(com.elements.some(e => e.type === 'shape' && e.track === 1 && e.path && e.fill_color === '#000000' && e.duration === com.duration))
   assert.equal(com.elements.some(e => e.track === 9 && e.duration === com.duration), input.watermark)
   const musica = com.elements.find(e => e.track === 8)
