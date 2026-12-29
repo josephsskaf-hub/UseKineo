@@ -40,7 +40,7 @@ const code = [
   'crossBoundary(cinePlan) }',
   // Exercise the actual lock, plan, payload and transport against a fetch
   // double. No API, credit operation or renderer is ever reached.
-  'async function confirmFilm() { const trimmed = prompt, mode = "cinematic_ai", avatarImageUrl = null;',
+  'async function confirmFilm() { const trimmed = prompt, mode = "cinematic_ai", avatarImageUrl = null, original = prompt, textoDoFilme = { current: null }, initialUserId = null, rascunhoDoPedido = () => null;', // RECUSA-DO-MOTOR-2812: o texto da pessoa só é guardado, não muda o envio
   lock,
   span('const filmSubmission = mode', 'const preserveExistingAttempt ='),
   'try {',
