@@ -29,7 +29,7 @@ for (const opts of [{tier:'basic'},{isAnnual:true},{wantsTrial:true},{checkoutRe
   {promisedPublicPromo:true},{privatePackPromo:true},{filmCompleteIntent:{}},{copiaLimpa0712:null},{copiaLimpa0712:{ok:false}}])
   assert.equal(back(opts),'/ordinary')
 const generator = read('app/(dashboard)/generate/GenerateClient.tsx')
-const slot = generator.slice(generator.indexOf('const readyOfferForFilm ='),generator.indexOf('// Bare/attribution-only legacy entries'))
+const slot = generator.slice(generator.indexOf('const readyOfferForFilm ='),generator.indexOf('// Aguarde a recuperação do filme em curso e o saldo do pacote.'))
 assert.ok(slot.includes('ordinaryOffer') && generator.includes('followUp={<>{readyOfferForFilm('))
 const offer = opts => {
   const exports = {}

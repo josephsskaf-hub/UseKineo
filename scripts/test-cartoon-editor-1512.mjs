@@ -90,7 +90,7 @@ function paidInput(input) {
   const framed=eixosDoFilmeGratis(shots.planos,styleAnchor)
   const ps=[...framed], stills=[]
   paidSheetPass.runInNewContext({editorCartoon15,scenes:textos.map(x=>({voiceover:x.fala})),cenasDoElenco,
-    ps,classicScenePrompts:framed,stills,garantirFichasNoPrompt,promptDoStillComFolhaAjuste,
+    ps,classicScenePrompts:framed,stills,semVetados2812:(cena)=>cena,garantirFichasNoPrompt,promptDoStillComFolhaAjuste,
     elencoP:elenco,elencoDoEnsaio1311:elenco,presenca2511:null,folhaDe:new Map([[lead.name,'https://example.invalid/sheet.jpg']]),
     fichaCortada1311:{indices:new Set(shots.relato.sem_ficha.map(x=>x.plano-1))}})
   assert.deepEqual(ps,framed,'dry run and paid branch disagree')

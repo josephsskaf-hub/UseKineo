@@ -70,11 +70,12 @@ caso('os três pedaços existem', () => assert(bloco && acao && efeito))
 const js = (t) => ts.transpileModule(t, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
 function naTela(muda = {}, modo = 'on') {
   const escopo = { podeComecarSozinho: (s) => m.podeComecarSozinho(s, modo), showScriptPreview: true, showFilmPlan: true, isStarter: false, isCreator: false, isStudio: false, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15, filmsDelivered: 0, hasPaid: false, planTier: 'free', trialActive: true,
-    freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, narracaoDoPlano: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, ...muda }
+    freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, narracaoDoPlano: null, error: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, ...muda }
   return new Function(...Object.keys(escopo), js(bloco) + '\nreturn comecaSozinho')(...Object.values(escopo))
 }
 caso('a conta de teste sem filme entra', () => assert.equal(naTela(), true))
 caso('a narração pronta sempre espera a confirmação', () => assert.equal(naTela({ narracaoDoPlano: { pronta: true } }), false))
+caso('com um aviso na tela, quem decide é a pessoa', () => assert.equal(naTela({ error: 'We could not start this film.' }), false))
 caso('o filme grátis depois do teste entra', () => assert.equal(naTela({ trialActive: false, freeFilmFrom: 35 }), true))
 for (const [nome, muda] of Object.entries({
   'plano pago': { planTier: 'pro' }, 'já comprou': { hasPaid: true }, 'segundo filme': { filmsDelivered: 1 }, 'contador não lido': { filmsDelivered: null }, 'outro motor': { aiEngine: 'hollywood' }, 'modo antigo': { mode: 'fast' }, '35 s': { duration: 35 },

@@ -154,8 +154,8 @@ checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !falaGratis
   globalThis.window = janela
   checa('D copiar o convite e abrir a parte 2 não mandam id de vídeo', abriu === true && eventos.length === 4 && !JSON.stringify(eventos).includes(ID) && !JSON.stringify(eventos).includes('video_id'))
 
-  const inicio = G.indexOf("    searchParams?.get('studio') === '1' &&\n    !(phase === 'idle' && editorParent)"), condicao = G.slice(inicio, G.indexOf('\n  ) {\n', inicio))
-  const base = { searchParams: { get: () => '1' }, phase: 'idle', editorParent: null, autoanalyzeSaldo: null, studioAutoFirePendingRef: { current: true }, error: null, showUpgradeModal: false, engineFit: null, aindaNoForno: null, dialogueEditHint: '', semDialogo: null, roteiroLongo: null, falaGratis: null, caixaDoRoteiro: false }
+  const inicio = G.indexOf("    searchParams?.get('studio') === '1' &&\n    !(phase === 'idle' && editorParent && autoanalyzeSaldo === null)"), condicao = G.slice(inicio, G.indexOf('\n  ) {\n', inicio))
+  const base = { searchParams: { get: () => '1' }, phase: 'idle', editorParent: null, editorNovo: false, autoanalyzeSaldo: null, studioAutoFirePendingRef: { current: true }, error: null, showUpgradeModal: false, engineFit: null, aindaNoForno: null, dialogueEditHint: '', semDialogo: null, roteiroLongo: null, falaGratis: null, caixaDoRoteiro: false }
   const cortina = mudou => { const e = { ...base, ...mudou }; return new Function(...Object.keys(e), ts.transpileModule('return Boolean(' + condicao + ')', { compilerOptions: { target: ts.ScriptTarget.ES2020, removeComments: true } }).outputText)(...Object.values(e)) }
   // A duração do clique vence a do endereço, mesmo com o endereço velho, e o filme sai uma vez.
   const iEfeito = G.indexOf("useEffect(() => {\n    if (phase !== 'options') return\n"), efeito = G.slice(iEfeito + 'useEffect('.length, G.indexOf('\n  }, [phase, mode, aiEngine, duration])', iEfeito) + 4)

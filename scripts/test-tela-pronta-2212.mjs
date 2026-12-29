@@ -59,7 +59,7 @@ ok('five languages, cost and credits from the code, no promise the plan cannot p
 
 // 3. The slot in the product: eligible, no episode, another film, paid account
 const generator = read('app/(dashboard)/generate/GenerateClient.tsx')
-const from = generator.indexOf('const readyEpisode ='), to = generator.indexOf('// Bare/attribution-only legacy entries')
+const from = generator.indexOf('const readyEpisode ='), to = generator.indexOf('// Aguarde a recuperação do filme em curso e o saldo do pacote.')
 assert.ok(from > 0 && to > from)
 const eligibleRule = generator.match(/const sameFilmEligible = ([\s\S]+?)\n  const /)[1]
 function slot({ nextEpisode = episode, card = 'same_film', ...account } = {}) {

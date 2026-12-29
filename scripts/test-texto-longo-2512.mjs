@@ -80,7 +80,8 @@ function carrega(arquivo, deps, muda = s => s) {
 }
 function monta(muda = {}) {
   const V = carrega('lib/create/vozDeVerdade2512.ts', { '@/lib/contadorVoz': CV, '@/lib/scriptParser': SP, '@/lib/vozGemini2212': VG }, muda.voz)
-  const base = { '@/lib/contadorVoz': CV, '@/lib/durationFollowsScript': DFS, '@/lib/narrationFit': NF, '@/lib/create/falaDoFilmeGratis': FG, '@/lib/create/vozDeVerdade2512': V, '@/lib/textLanguage': TL, '@/lib/modelRefusal': MR,
+  const ritmo = carrega('lib/create/ritmoNarracao2912.ts', { '@/lib/textLanguage': TL, '@/lib/durationFollowsScript': DFS })
+  const base = { './ritmoNarracao2912': ritmo, '@/lib/contadorVoz': CV, '@/lib/durationFollowsScript': DFS, '@/lib/narrationFit': NF, '@/lib/create/falaDoFilmeGratis': FG, '@/lib/create/vozDeVerdade2512': V, '@/lib/textLanguage': TL, '@/lib/modelRefusal': MR,
     '@/lib/cinematic/cortarPorFrases2712': mod('lib/cinematic/cortarPorFrases2712.ts'), '@/lib/cinematic/falaQueCabe2712': mod('lib/cinematic/falaQueCabe2712.ts'), '@/lib/kling4TrialEncaixe': ENC, '@/lib/scriptParser': SP, '@/lib/aiModels': { AI_TEXT_MODELS: { writer: 'modelo' } }, '@/lib/internalAccounts': mod('lib/internalAccounts.ts'), '@/lib/openaiDireto2512': { openaiDireto2512: () => ({ chat: { completions: {} } }) },
     '@/lib/escritorDeJaneiro2512': { pedirAoCandidato2512: muda.escritorNovo ?? (async () => { throw new Error('fora') }) }, '@/lib/cinematic/sujeitoObrigatorio': { perguntaSemantica: muda.pergunta ?? (async () => ({ ok: false })) } }
   return { V, L: carrega('lib/create/roteiroLongo.ts', base, muda.longo), E: carrega('lib/create/encurtarParaCaber.ts', base, muda.encurta) }

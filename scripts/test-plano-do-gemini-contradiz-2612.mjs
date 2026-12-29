@@ -24,7 +24,10 @@ async function roda(troca) {
         conta.envios++
         assert.equal(agora.length, hoje.length)
         agora.forEach((x, i) => {
-          assert.equal(x.split('\n')[0], hoje[i].split('\n')[0], 'o cabeçalho é o de hoje')
+          // KINEO-ULTIMA-ACAO-2912 — o texto maior pode dizer a última ação do bloco anterior que o curto não tinha; o resto do cabeçalho é o de hoje
+          const ACAO = / CONTINUING IMMEDIATELY AFTER: .*?(?= (?:Final shot of the whole film|No dialogue|STYLE|CARTOON CAST|REFERENCES?|CHARACTERS?|CAST|SETTING|Keep |Camera )\b|$)/, semAcao = (c) => c.replace(ACAO, '')
+          assert.equal(semAcao(x.split('\n')[0]), semAcao(hoje[i].split('\n')[0]), 'o cabeçalho é o de hoje')
+          if (ACAO.test(hoje[i].split('\n')[0])) assert.ok(ACAO.test(x.split('\n')[0]), 'a última ação que ia não vai mais')
           const a = linhas(x), h = linhas(hoje[i]); assert.equal(a.length, h.length)
           a.forEach((l, k) => {
             conta.planos++

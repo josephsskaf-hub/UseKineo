@@ -130,7 +130,7 @@ assert.ok(mixed.vestiu && !/naked|nude/i.test(mixed.prompt) && mixed.prompt.incl
 console.log(wasRefused.length + ' correções, ' + otherSafe.length + ' controles, ' + blocked.length + ' recusas em 16 línguas. Motor e índices OK.')
 
 const key = S.sexualContentRefusalMessage(false, decide('TOPLESS').match, en => en).replace('TOPLESS', '{word}')
-const dictionaries = readdirSync('lib/ui/interface', { recursive: true }).filter(f => f.endsWith('.ts')).map(f => 'lib/ui/interface/' + f)
+const dictionaries = readdirSync('lib/ui/interface', { recursive: true }).filter(f => f.endsWith('.ts') && f !== 'depoisDePagar.ts' /* só as telas de depois de pagar */).map(f => 'lib/ui/interface/' + f)
 dictionaries.push('lib/ui/interfaceHindi.ts', 'lib/ui/interfaceLabels.ts')
 assert.equal(dictionaries.length, 23)
 function translated(src) {
