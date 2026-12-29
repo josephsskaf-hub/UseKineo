@@ -49,6 +49,8 @@ import { corpoDoFilmeFeito2712, soNumerosDoEnsaio2712 } from '@/lib/cinematic/pe
 import { acertarCenas2712, CENA_REESCRITA_2712_EVENTO, cenaReescritaLigada2712, ESPERA_DOS_DOIS_2712_MS, mesmaGente2712, PRAZO_DO_LEITOR_2712_MS, reescreverCenas2712, reprovadasDoCritico2712, semOrdemDeUm2712, type CenaTentada2712, type CenaTrocada2712, type RelatoDoAcerto2712 } from '@/lib/cinematic/cenaReescrita2712' // CENA-REESCRITA-2712
 import { PRAZO_DAS_FOTOS_NA_QUEDA_MS, contaDasFotos2712, fazFotosNaQueda2712, folhaVaiAoMotor2712, marcaDaFoto2712, semMarca2712, temMarca2712, type FotoNaQueda2712, type FotosNaQuedaNoEvento2712 } from '@/lib/cinematic/soAFotoQueVai2712' // SO-A-FOTO-QUE-VAI-2712
 import { fotosNaQuedaDeVerdade2712 } from '@/lib/cinematic/soAFotoQueVaiServer2712' // SO-A-FOTO-QUE-VAI-2712
+import { continuacaoCedoAtiva } from '@/lib/growth/continuacaoRelease2412'
+import { isLikelyBot } from '@/lib/requestIdentity'
 import { loadFilmCompleteQuality } from '@/lib/filmComplete/server'
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance' // KINEO-QUALIDADE-TODOS-MOTORES-2910
@@ -3679,6 +3681,18 @@ ${prompt}`) } catch { return null } })()
       activeBirthClaim = null
       cinematicSubmissionCache.delete(cacheKey)
       await audioNoClique(response) // KINEO-FILME-RAPIDO-1710 — débito confirmado e claim liquidado: voz e música no clique
+      // The accepted film is already settled. No waitUntil means no speculative writer.
+      if (!isPaidUser && profile?.has_paid === false && !body.dry_run && claimQuality === 'cinematic_ai' &&
+          continuacaoCedoAtiva(contaDaCasaExata2511(user.email)) && !isLikelyBot(req.headers.get('user-agent')) &&
+          !kling4TetoEhRobo({ modoServico: isServiceJob, generationId })) {
+        const userId = user.id
+        depoisDaResposta('continuacao-cedo', async () => {
+          const { anteciparContinuacao } = await import('@/lib/filmComplete/continuacaoServer2412')
+          const { ioDaContinuacao } = await import('@/lib/filmComplete/continuacaoIo2912')
+          const tema = (body as { continuation_topic?: unknown }).continuation_topic
+          await anteciparContinuacao(cinematicAdmin, userId, generationId, response, tema, { ...ioDaContinuacao(userId, Date.now()), cedo: true })
+        })
+      }
       return NextResponse.json({ ...response, ...tempos2912.resposta(ctxDespacho().assuntoTraduzido?.ms), credits_charged: claim.creditCost, balance: debit.balance })
     }
 
