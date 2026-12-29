@@ -4,7 +4,7 @@
 //   3. em filme com estilo de FOTO, palavra de desenho: "freckles and a small nose" e "big expressive eyes" são sorteio NOSSO; dos filmes com criança olhados em 26/12, os dois que tinham "small nose" deram criança desenhada.
 // O que o cliente escreveu no pedido nunca sai pela regra 3. Dúvida = a ficha fica como está.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
-import { PESSOAS_DA_FOLHA } from '@/lib/cinematic/folhaDePersonagem'
+import { PESSOAS_DA_FOLHA, ehCrianca2612 } from '@/lib/cinematic/folhaDePersonagem'
 import { aparenciaNaFrase0312 } from '@/lib/cinematic/fichaDoPedido'
 
 export const FICHA_LIMPA_2612: 'off' | 'public' = 'public'
@@ -81,14 +81,7 @@ function semDesenho(c: string, pedido: string): string {
   return limpa(s).replace(/\s+and\s+eyes\b(?=\s*(?:[,;.]|$))/giu, '').replace(/\b(with|and|wearing)\s*(?=[,;.]|$)/giu, '').replace(/\bwith\s+(?=(?:wearing|with)\b)/giu, '').replace(/\s+([,;.])/gu, '$1').replace(/(?:,\s*){2,}/gu, ', ').replace(/,\s*(?=[;.]|$)/gu, '')
 }
 
-/** a PESSOA é criança? Lido só no que ela é (até a 1ª vírgula, "with", "wearing" ou "in"): "a woman wearing a baby blue coat" e "a baby-faced man" são adultos. A idade escrita manda na palavra. */
-export function ehCrianca2612(f: Pick<FichaDePersonagem, 'nome' | 'canonica'>): boolean {
-  const c = limpa(f.canonica), resto = c.startsWith(f.nome) ? c.slice(f.nome.length).replace(/^\s*,\s*/, '') : c, cabeca = (resto || c).split(/,|;|\s(?:with|wearing|in|holding|and|who|from)\s/i)[0]
-  const n = /\b(\d{1,3})[- ]?(?:years?[- ]?old|yo|yrs?)\b/i.exec(cabeca)?.[1], extenso = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]years?[- ]old\b/i.test(cabeca)
-  if (n) return Number(n) <= 12
-  if (/\b(?:man|woman|men|women|adult|lady|gentleman|elderly|teen|teenager|teenage)\b/i.test(cabeca)) return false
-  return extenso || /\b(?:boy|girl|child|kid|toddler|baby)\b(?!-)/i.test(cabeca)
-}
+export { ehCrianca2612 } // mora em folhaDePersonagem.ts desde a FOLHA-ADULTA-2912
 /** Entra na ficha de criança em filme de foto: vale para o retrato e para as cenas. */
 export const CRIANCA_DE_VERDADE_2612 = 'a real child in a real photograph: natural skin, real proportions, eyes of normal size'
 export function fichaLimpa2612<F extends Pick<FichaDePersonagem, 'nome' | 'tipo' | 'canonica' | 'genero' | 'origem'>>(f: F, a: { foto: boolean; pedido: string }): F {
