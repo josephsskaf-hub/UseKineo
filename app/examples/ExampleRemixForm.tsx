@@ -67,7 +67,6 @@ export default function ExampleRemixForm({
     })
     const link = linkDoTexto(href, owner)
     if (link.onClickCapture?.(event) !== false) router.push(link.href)
-    else setError('Your idea is still here. Enable browser storage or copy the text before opening Film.')
   }
 
   return (

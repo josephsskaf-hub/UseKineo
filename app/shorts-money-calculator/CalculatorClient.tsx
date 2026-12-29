@@ -1,6 +1,6 @@
 'use client'
 
-import { useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
+import { comContaDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
 
 // YouTube Shorts Money Calculator — calculations stay local. Only an explicit click saves
 // the edited idea in this tab for the Film editor. Inputs: views per Short, Shorts posted per week, and a niche
@@ -68,25 +68,26 @@ export default function CalculatorClient() {
   const exampleStyle = { color: '#9dcfff', fontSize: 14, padding: '12px 0', textUnderlineOffset: 4 }
   function startFilm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (owner === undefined) return
     if (!story.trim()) { setError('Write an idea first.'); return }
-    try {
-      const draft = saveGuestFilmDraft({
-        text: story, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
-        verbatim: false, engine: 'seedance', dialogue: null,
-      }, sessionStorage, false, owner)
-      const query = editorSignupAttribution()
-      for (const [key, value] of draft) query.set(key, value)
-      query.set('intent_campaign', 'acq5_money_calculator')
-      query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
-      void trackEvent('organic_cta_clicked', {
-        source: 'acq5_money_calculator', placement: 'result', destination: '/create/film',
-        variant: 'editable_niche_1412',
-      })
-      window.location.assign('/create/film?' + query)
-    } catch {
-      setError('Your idea is still here. Allow browser storage or copy it before opening Film.')
-    }
+    comContaDoTexto(event.currentTarget, owner, story, new URLSearchParams({ intent_campaign: "acq5_money_calculator", duration: String(TRIAL_FREE_FILM_SECONDS) }), confirmed => {
+      try {
+        const draft = saveGuestFilmDraft({
+          text: story, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
+          verbatim: false, engine: 'seedance', dialogue: null,
+        }, sessionStorage, false, confirmed)
+        const query = editorSignupAttribution()
+        for (const [key, value] of draft) query.set(key, value)
+        query.set('intent_campaign', 'acq5_money_calculator')
+        query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
+        void trackEvent('organic_cta_clicked', {
+          source: 'acq5_money_calculator', placement: 'result', destination: '/create/film',
+          variant: 'editable_niche_1412',
+        })
+        window.location.assign('/create/film?' + query)
+      } catch {
+        setError('Your idea is still here. Allow browser storage or copy it before opening Film.')
+      }
+    })
   }
   const result = useMemo(() => {
     const views = Math.max(0, Number(viewsPerShort) || 0)

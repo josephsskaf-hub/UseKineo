@@ -1,6 +1,6 @@
 'use client'
 
-import { useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
+import { comContaDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
@@ -58,16 +58,22 @@ export default function ArrivalIdeaForm({ campaign, example, scriptExample, scri
     event.preventDefault()
     const prompt = idea.trim() ? idea : (naTela && !verbatim ? naTela.frase : '')
     const look = naTela?.cena.tipo === 'cartoon' ? 'animated3d' : undefined
-    if (!ready || owner === undefined || overLimit) return
+    if (overLimit) return
     if (!prompt) { setError(verbatim && scriptShortcut ? 'Paste your narration first.' : 'Write a film idea first.'); return }
 
-    try {
-      const href = arrivalFilmHref(prompt, campaign, verbatim, look, owner)
+    const settings = new URLSearchParams({ intent_campaign: campaign, duration: String(TRIAL_FREE_FILM_SECONDS),
+      script_mode: verbatim ? 'verbatim' : 'ai', ...(look ? { look } : {}) })
+    comContaDoTexto(event.currentTarget, owner, prompt, settings, actor => {
+      let href: string
+      try {
+        href = arrivalFilmHref(prompt, campaign, verbatim, look, actor)
+      } catch {
+        setError('Your idea is still here. Enable browser storage or copy the text before opening Film.')
+        return
+      }
       void trackEvent('organic_cta_clicked', { source: campaign, placement: 'hero', destination: '/create/film', variant: verbatim ? 'exact_script_1412' : 'editable_example_1412' })
       window.location.assign(href)
-    } catch {
-      setError('Your idea is still here. Enable browser storage or copy the text before opening Film.')
-    }
+    })
   }
 
   const encurta = 'Your text is intact. Shorten it by ' + (idea.trim().length - limit) + (idea.trim().length === limit + 1 ? ' character' : ' characters') + ' to continue.'

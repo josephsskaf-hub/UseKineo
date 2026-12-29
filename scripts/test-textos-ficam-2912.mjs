@@ -117,3 +117,164 @@ for (const [path, file, props] of [
   assert.ok(!JSON.stringify([...storage]).includes('blue owl'))
   console.log('OK',path)
 }
+
+// Pending account, mounted controls and a deterministic clock. Never wait for wall time.
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
+const { NextRequest } = require('next/server')
+const { getServerActionRequestMetadata: metadata } = require('next/dist/server/lib/server-action-request-meta')
+const hook = 'lib/create/useTextoPublico.ts'
+const hookSource = fs.readFileSync(hook, 'utf8')
+async function pendingCase(kind, delay, source = hookSource) {
+  let account, now = 0
+  const arrival = kind.startsWith('arrival')
+  const sessao = new Map(), calls = [], timers = new Map(), attributes = new Map()
+  const path = arrival ? '/ai-video-generator/for/story-videos' : '/faceless-video-generator'
+  const t = abrir({ sessao, caminho:path, conta:()=>account, comoNoNavegador:true, fontes:{[hook]:source} })
+  Object.assign(window.location,{pathname:path,assign:href=>calls.push(['GET',href,now])})
+  t.m('@/lib/analytics').editorSignupAttribution = () => new URLSearchParams()
+  const text = T + ' ' + kind
+  const input = {style:{},setAttribute:(k,v)=>attributes.set(k,v), removeAttribute:k=>attributes.delete(k)}
+  const target = { ...input, querySelector:() => input }
+  const event = {currentTarget:target,preventDefault(){}}
+  const saved = { FormData, setTimeout, clearTimeout }
+  globalThis.FormData = class extends saved.FormData { constructor(){ super();this.set('prompt',text);this.set('duration','30') } }
+  document.body.appendChild = () => {}
+  document.createElement = tag => tag !== 'form' ? {} : {
+    fields:{},appendChild(field){this.fields[field.name]=field.value},remove(){},
+    submit(){calls.push([this.method.toUpperCase(),this.action,now,this.fields,this.enctype])},
+  }
+  const advance = end => {
+    for (const [fn,at] of [...timers].sort((a,b)=>a[1]-b[1])) {
+      if (at<=end && timers.delete(fn)) { now=at; fn() }
+    }
+    now=end
+  }
+  globalThis.setTimeout = (fn,ms) => {timers.set(fn,now+ms);return fn}
+  globalThis.clearTimeout = fn => timers.delete(fn)
+  try {
+    const h=t.m(hook)
+    function Link() {
+      const [, , , owner]=h.useTextoPublico('link')
+      return React.createElement('a',h.linkDoTexto('/create/film?'+new URLSearchParams({prompt:text,duration:'30'}),owner))
+    }
+    const component = kind==='link' ? Link : t.m(arrival?'components/seo/ArrivalIdeaForm':'app/youtube-shorts-from-topic/TopicGeneratorForm').default
+    await t.montar(React.createElement(component,{example:text,campaign:'intent_story-videos'}))
+    if(kind!=='link' && !arrival) await edit(t,text)
+    const props=t.um((p,tag)=>tag===(kind==='link'?'a':'form'),'start').props
+    const click=()=>kind==='link'?props.onClickCapture(event):props.onSubmit(event)
+    if(kind==='blocked'||kind==='arrival-blocked')sessionStorage.setItem=()=>{throw Error('blocked storage')}
+    click()
+    assert.equal(attributes.get('aria-busy'),'true','busy')
+    click()
+    advance(Math.min(1499,delay-1))
+    assert.equal(calls.length,0,'premature')
+    if(delay<1500){
+      now=delay;account=delay===200?null:'signed-a'
+      await t.assentar()
+    } else advance(1500)
+    if (kind==='arrival-blocked') {
+      assert.equal(calls.length,0)
+      assert.match(t.texto(t.um(p=>p.role==='alert','storage error')), /Enable browser storage/)
+      return
+    }
+    assert.equal(calls.length,1,'one request')
+    account='late'
+    await t.assentar()
+    advance(4000)
+    assert.equal(calls.length,1,'no duplicate')
+    const [method,href,at,fields,encoding]=calls[0]
+    assert.equal(at,Math.min(1500,delay),'deadline')
+    assert.doesNotMatch(href,/owl|prompt=|ideia=|script=|redirect=/,'private text')
+    assert.equal(method,delay>=1500||kind==='blocked'?'POST':'GET','transport')
+    if(method==='POST'){
+      assert.equal(href,'/create/film')
+      assert.equal(encoding,'multipart/form-data')
+      assert.equal(fields.prompt,text,'native prompt')
+    } else if(kind==='arrival'){
+      const id=new URL(href,'https://x.test').searchParams.get('draft')
+      assert.equal(t.m('lib/create/publicEditor').restoreFilm(id,true,'signed-a')?.text,text)
+    } else assert.equal(t.m('lib/create/ideiaDaAba2512').ideiaDaAba(delay===200?null:'signed-a')?.texto,text)
+  } finally {await t.desmontar(); Object.assign(globalThis,saved)}
+}
+for (const [kind,ms] of [['topic',200],['topic',1000],['topic',Infinity],['arrival',1000],['arrival',Infinity],['link',200],['link',Infinity],['blocked',200],['arrival-blocked',200]]) {
+  await pendingCase(kind,ms)
+  console.log('OK double tap',kind,ms)
+}
+for(const [before,after,kind,ms,error] of [
+  ["control?.setAttribute?.('aria-busy', 'true')",'void 0','topic',200,/busy/],
+  ['wait.resolve?.(actor)','void 0','arrival',1000,/one request/],
+  ['setTimeout(finish, 1500)','setTimeout(finish, 2000)','topic',Infinity,/one request/],
+  ['if (done) return false','if (false) return false','link',200,/no duplicate/],
+  ['if (wait?.resolve) return false','', 'topic',Infinity,/one request/],
+  ["add('prompt', text)","add('prompt', '')",'link',Infinity,/native prompt/],
+  ['else post(text, query)','else return false','blocked',200,/one request/],
+]){
+  const changed = before==='if (done) return false'
+    ? hookSource.replace('clearTimeout(timer)','void 0').replace(before,after)
+    : before.includes('wait?.resolve') ? hookSource.replace('sending.has(target)','false').replace(before,after)
+    : hookSource.replace(before,after)
+  assert.notEqual(changed,hookSource)
+  await assert.rejects(pendingCase(kind,ms,changed),error)
+  console.log('REJECTED',before)
+}
+
+const actionUrl='https://x.test/create/film'
+async function transport(source = fs.readFileSync('lib/create/filmForm.ts','utf8')) {
+  const load=loader({}, {'lib/create/filmForm.ts':source})
+  const transport=load('lib/create/filmForm')
+  const fields=new FormData()
+  fields.set('prompt',body)
+  const make=(origin='https://x.test')=>new Request(actionUrl,{method:'POST',body:fields,headers:{host:'x.test',...(origin?{origin}:{})}})
+  const request=make()
+  assert.equal(metadata(request).isServerAction,true,'baseline multipart')
+  assert.equal(await transport.acceptFilmPost(request),null)
+  assert.equal(metadata(request).isServerAction,false,'Next classification')
+  assert.equal(transport.postedFilm(request.headers)?.prompt,body)
+  for(const origin of ['', 'null']){
+    const result=await transport.acceptFilmPost(make(origin))
+    assert.equal(result?.status,200,'no Origin')
+    assert.equal(await result.text(),body,'copyable text')
+    assert.match(result.headers.get('content-type'),/^text\/plain/)
+  }
+  const odd=make()
+  odd.headers.set('content-length','999999')
+  assert.equal((await transport.acceptFilmPost(odd)).status,400)
+  assert.equal(odd.bodyUsed,false)
+  const huge=make()
+  fields.set('prompt','x'.repeat(66000))
+  assert.equal((await transport.acceptFilmPost(make())).status,400,'actual stream bound')
+  huge.headers.set('next-action','unknown')
+  assert.equal((await transport.acceptFilmPost(huge)).status,400)
+  assert.equal(huge.bodyUsed,false)
+}
+await transport()
+const serverSource=fs.readFileSync('lib/create/filmForm.ts','utf8')
+for(const [before,after,error] of [
+  ["request.headers.set('content-type', 'application/octet-stream')","void 0",/Next classification/],
+  ["return plain(known.prompt, 200)","return null",/no Origin/],
+  ["const maxBytes = 65536","const maxBytes = 131072",/actual stream bound/],
+]){
+  const changed=serverSource.replace(before,after)
+  assert.notEqual(changed,serverSource)
+  await assert.rejects(transport(changed),error)
+  console.log('REJECTED',before)
+}
+let sessions=0, parses=0
+const middleware=loader({
+  '@/lib/seo/aiFetchLog':{registrarLeituraDeRoboIa(){}},
+  '@/lib/supabase/middleware':{async updateSession(){sessions++;return new Response('ok')}},
+  '@/lib/create/filmForm':{filmFormHeader,async acceptFilmPost(){parses++;return null}},
+})('middleware.ts').middleware
+for(const route of ['/create/film','/chatgpt','/faceless-video-generator']){
+  const req=new NextRequest('https://www.usekineo.com'+route,{headers:{cookie:'kineo_sn_vid=existing-visitor-for-test'}})
+  const previous=sessions
+  const initial=[...req.headers]
+  await middleware(req,{waitUntil(){}})
+  assert.equal(sessions-previous,1)
+  assert.equal(parses,0)
+  assert.deepEqual([...req.headers],initial)
+}
+console.log('OK Next 14.2.5, missing Origin, bounded body, GET without POST parser or extra session')

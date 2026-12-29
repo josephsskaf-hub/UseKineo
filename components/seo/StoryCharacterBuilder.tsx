@@ -1,6 +1,6 @@
 'use client'
 
-import { useCampoDaAba } from '@/lib/create/useTextoPublico'
+import { comContaDoTexto, useCampoDaAba } from '@/lib/create/useTextoPublico'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { trackEvent } from '@/lib/analytics'
@@ -80,15 +80,17 @@ export default function StoryCharacterBuilder({ campaign, answer }: Props) {
 
   function openFilm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!ready || owner === undefined || !story || over > 0) return
-    try {
-      const href = arrivalFilmHref(story.idea, campaign, false, undefined, owner)
-      recordBuild()
-      void trackEvent('organic_cta_clicked', { ...metadata, destination: '/create/film' })
-      window.location.assign(href)
-    } catch {
-      setStatus('Your story is still here. Enable browser storage to open Film or copy the prompts below.')
-    }
+    if (!story || over > 0) return
+    comContaDoTexto(event.currentTarget, owner, story.idea, new URLSearchParams({ intent_campaign: campaign }), confirmed => {
+      try {
+        const href = arrivalFilmHref(story.idea, campaign, false, undefined, confirmed)
+        recordBuild()
+        void trackEvent('organic_cta_clicked', { ...metadata, destination: '/create/film' })
+        window.location.assign(href)
+      } catch {
+        setStatus('Your story is still here. Enable browser storage to open Film or copy the prompts below.')
+      }
+    })
   }
 
   async function copy() {

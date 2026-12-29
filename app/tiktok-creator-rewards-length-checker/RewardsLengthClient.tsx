@@ -1,6 +1,6 @@
 'use client'
 
-import { linkDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+import { linkDoTexto, useTextoPublico, useContaDoTexto } from '@/lib/create/useTextoPublico'
 
 // KINEO-DURACAO-REWARDS-2026-10-06 — a ilha do cliente da página /tiktok-creator-rewards-length-checker.
 // Toda a conta vem de lib/growth/duracaoRewards.ts (a régua da casa, espelhada e provada pelo guardião
@@ -42,7 +42,7 @@ export function RewardsStudioCta({
   style?: CSSProperties
   children: ReactNode
 }) {
-  const owner = useAccountActor()
+  const owner = useContaDoTexto(useAccountActor())
   const href = publicCreateCtaHref(rewardsStudioHref(script))
   return (
     <a

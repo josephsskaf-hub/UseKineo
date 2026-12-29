@@ -1,6 +1,6 @@
 'use client'
 
-import { useTextoPublico } from '@/lib/create/useTextoPublico'
+import { comContaDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
@@ -18,7 +18,7 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   const actor = useAccountActor()
   const [eligible, setEligible] = useState(false)
   const [error, setError] = useState('')
-  const [idea, setIdea] = useTextoPublico(reel ? '' : campaign, example)
+  const [idea, setIdea, , account] = useTextoPublico(reel ? '' : campaign, example)
   useEffect(() => {
     const controller = new AbortController()
     fetch('/api/geo', { signal: controller.signal, cache: 'no-store' })
@@ -29,28 +29,29 @@ export default function FirstFilmIdea1012({ example, campaign, cartoon, reel }: 
   }, [])
 
   const trial = actor === null && eligible
-  function open(event?: FormEvent<HTMLFormElement>) {
+  function open(event: FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement>) {
     event?.preventDefault()
-    if (actor === undefined) return
     if (!idea.trim()) { setError('Write a short idea first.'); return }
-    try {
-      const draft = saveGuestFilmDraft({
-        text: idea, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
-        verbatim: false, engine: 'seedance', dialogue: null, ...(cartoon ? { look: 'animated3d' } : {}),
-      }, sessionStorage, false, actor)
-      const query = editorSignupAttribution()
-      for (const [key, value] of draft) query.set(key, value)
-      query.set('intent_campaign', campaign)
-      query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
-      if (cartoon) query.set('look', 'animated3d')
-      void trackEvent('organic_cta_clicked', { source: campaign, placement: 'first_film_1012', destination: '/create/film' })
-      window.location.assign('/create/film?' + query)
-    } catch {
-      setError('Your idea is still here. Allow browser storage to continue.')
-    }
+    comContaDoTexto(event?.currentTarget, account, idea, new URLSearchParams({ intent_campaign: campaign, duration: String(TRIAL_FREE_FILM_SECONDS), ...(cartoon ? { look: "animated3d" } : {}) }), confirmed => {
+      try {
+        const draft = saveGuestFilmDraft({
+          text: idea, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto',
+          verbatim: false, engine: 'seedance', dialogue: null, ...(cartoon ? { look: 'animated3d' } : {}),
+        }, sessionStorage, false, confirmed)
+        const query = editorSignupAttribution()
+        for (const [key, value] of draft) query.set(key, value)
+        query.set('intent_campaign', campaign)
+        query.set('duration', String(TRIAL_FREE_FILM_SECONDS))
+        if (cartoon) query.set('look', 'animated3d')
+        void trackEvent('organic_cta_clicked', { source: campaign, placement: 'first_film_1012', destination: '/create/film' })
+        window.location.assign('/create/film?' + query)
+      } catch {
+        setError('Your idea is still here. Allow browser storage to continue.')
+      }
+    })
   }
   if (reel) return <div data-first-film={campaign}>
-    <button style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', minHeight: 44, padding: 0, font: 'inherit', fontWeight: 750, cursor: 'pointer' }} type="button" onClick={() => open()}>
+    <button style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', minHeight: 44, padding: 0, font: 'inherit', fontWeight: 750, cursor: 'pointer' }} type="button" onClick={open}>
       {trial ? 'Make your first Reel free' : 'Make a Reel in Film'} →
     </button>
     {error && <p role="alert">{error}</p>}
