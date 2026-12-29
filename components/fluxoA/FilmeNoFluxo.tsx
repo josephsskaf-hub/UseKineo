@@ -299,7 +299,9 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const confianca = c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA
   const titulo = isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
   const longe = c.texto.length > c.limiteMax * .8
-  const frases = pronto ? [pronto.gancho] : VIVO ? frasesDoTexto(c.texto, 4) : roteiro ? frasesDoTexto(c.texto) : []
+  // O cartão de continuação é texto nosso: aparece na língua da tela. O episódio escrito fica na língua do filme.
+  const nomeDoPronto = pronto && (pronto.daCasa ? t(pronto.titulo) : pronto.titulo), ganchoDoPronto = pronto && (pronto.daCasa ? t(pronto.gancho) : pronto.gancho)
+  const frases = pronto ? [ganchoDoPronto ?? ''] : VIVO ? frasesDoTexto(c.texto, 4) : roteiro ? frasesDoTexto(c.texto) : []
   // TELA-ANTIGA-SAI-2412 — o episódio abre com o filme anterior na carta da frente.
   const episodio = Boolean(c.origem?.episodioDe || c.origem?.serieDe) && !c.proximo
   const continua = episodio || Boolean(c.proximo)
@@ -313,8 +315,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const campo = <>{texto}{pronto && <>
     {resumo && <div className="sv-resumo">
-      <strong dir="auto">{pronto.titulo}</strong>
-      <p dir="auto">{pronto.gancho}</p>
+      <strong dir="auto">{nomeDoPronto}</strong>
+      <p dir="auto">{ganchoDoPronto}</p>
     </div>}
     <div className="sv-editar">
       {resumo && <button type="button" aria-controls="cx-ideia" onClick={() => {

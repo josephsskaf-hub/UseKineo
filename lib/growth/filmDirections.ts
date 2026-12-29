@@ -61,9 +61,17 @@ export function matchDirection(value: unknown, idea: unknown) {
   const index = ['after','detail','reverse'].indexOf(value)
   return [standard, ...themes.map(([, paths]) => paths)].find(paths => paths[index][1] === idea)?.[index][1] ?? null
 }
+const TAIL = ' Preserve the existing cast, appearance, locations and props. For factual topics use verified facts only, never invent events.'
 export function directedIdea(base: string, idea: string, ending?: string | null) {
-  const last = ending?.trim().split(/(?<=[.!?。！？])\s+|\n+/u).filter(Boolean).at(-1)?.trim().slice(-180)
-  const direction = 'This episode: ' + idea + ' Preserve the existing cast, appearance, locations and props. For factual topics use verified facts only, never invent events.'
+  const last = ending?.trim().split(/(?<=[.!?。！？])\s+|\n+/u).filter(Boolean).at(-1)?.trim().slice(-180).trim()
+  const direction = 'This episode: ' + idea + TAIL
   const context = last ? '\nPrevious ending: ' + last : ''
   return base.slice(0, 1500 - direction.length - context.length - 1).trimEnd() + context + '\n' + direction
+}
+/** The card a directed line came from: only our own label and idea, never a line someone edited. */
+export function directionFromLine(line: string | undefined): { label: string; idea: string } | null {
+  if (!line?.startsWith('This episode: ') || !line.endsWith(TAIL)) return null
+  const idea = line.slice('This episode: '.length, -TAIL.length)
+  const path = [standard, ...themes.map(([, paths]) => paths)].flat().find(([, text]) => text === idea)
+  return path ? { label: path[0], idea } : null
 }

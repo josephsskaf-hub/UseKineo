@@ -41,9 +41,30 @@ const casos = [
 ]
 const exemplos = casos.map(([entrada, titulo, gancho]) => {
   const { ideia, numero } = ideiaDoProximoEpisodio({ ...entrada, episodio: { title: titulo, script: 'HOOK\n' + gancho } })
-  assert.deepEqual(lerEpisodioPronto(ideia), { numero, serie: entrada.titulo ?? '', titulo, gancho })
+  assert.deepEqual(lerEpisodioPronto(ideia), { numero, serie: entrada.titulo ?? '', titulo, gancho, daCasa: false })
   return { texto: ideia, titulo, gancho, numero }
 })
+// Os três cartões de "What happens next?" (Library e filme pronto) mandam o texto dirigido: a tela mostra o cartão escolhido.
+const { directedIdea, filmDirections } = m('lib/growth/filmDirections')
+const dirigidos = []
+for (const [entrada] of casos) for (const nome of ['The Quiet Orbit', 'The Fox and the Lantern', 'The Last Train']) for (const { label, idea } of filmDirections(nome)) {
+  for (const fim of [entrada.narracao, null, 'The bell rings. ' + 'far away '.repeat(60) + 'home.', 'One.\nA door opens in the sea.']) {
+    const { ideia, numero } = ideiaDoProximoEpisodio({ ...entrada, episodio: null })
+    const texto = directedIdea(ideia, idea, fim)
+    assert.deepEqual(lerEpisodioPronto(texto), { numero, serie: entrada.titulo ?? '', titulo: label, gancho: idea, daCasa: true }, texto)
+    dirigidos.push({ texto, titulo: label, gancho: idea, numero })
+  }
+}
+assert.equal(new Set(dirigidos.map(d => d.titulo)).size, 9)
+{
+  const { texto: d, gancho } = dirigidos[0]
+  for (const s of [d.replace(gancho, 'Follow my own idea.'), d.replace('Preserve the existing', 'Preserve an existing'), d.replace('Previous ending:', 'The ending:'),
+    d.replace(/\nThis episode: .*$/, ''), d + ' And a dragon.', d.replace('Keep the same characters', 'Keep these characters'), d.replace('Previous ending: ', 'Previous ending: ' + 'x'.repeat(181))]) {
+    assert.notEqual(s, d)
+    assert.equal(lerEpisodioPronto(s), null, s)
+  }
+  assert.equal(lerEpisodioPronto(d.replace('Lina', 'Lena'), d), null)
+}
 // O menu usa o dicionário do fluxo. Os demais idiomas ficam nas tabelas da interface.
 const fluxo = JSON.parse(ler('lib/ui/fluxoACopy.json'))
 const extras = m('lib/ui/interfaceBotoes0411').INTERFACE_BOTOES_0411
@@ -140,6 +161,13 @@ async function corpoDoPedido(t, pedido) {
   return JSON.stringify(corpos[0])
 }
 for (const e of exemplos) conferir(await montar({ valor: e.texto }), 'link', e)
+for (const e of [dirigidos[0], dirigidos[4 * 3 + 5], dirigidos.at(-1)]) {
+  const t = await montar({ valor: e.texto })
+  conferir(t, 'link', e)
+  await t.clicar(abrirTexto, 'abrir')
+  assert.ok(!t.campo().hidden && t.campo().value === e.texto)
+  assert.equal((await t.gerar()).query.get('prompt'), e.texto)
+}
 for (const via of ['link', 'box']) {
   const antes = await montar({ fontes: base, via })
   const visual = tela(antes), preco = antes.rotulo(botao), original = await antes.gerar()
@@ -254,16 +282,20 @@ const mutantes = [
     await t.escrever(caixa, editado, 'editar')
     assert.equal(t.rotulo(titulo), 'What do you want to make?')
   }],
-  [alterar(filme, 'pronto ? [pronto.gancho]', 'pronto ? [c.texto]'), async t => conferir(t, 'link')],
+  [alterar(filme, "pronto ? [ganchoDoPronto ?? '']", 'pronto ? [c.texto]'), async t => conferir(t, 'link')],
   [alterar(studio, 'motor, texto: t, duracao, formato, lingua: linguaDoPedido', 'motor, texto: t.slice(1), duracao, formato, lingua: linguaDoPedido'), async t => assert.equal((await t.gerar()).query.get('prompt'), texto)],
   [alterar(vivo, 'if (h.id === naCaixa)', 'if (false)'), async t => {
     await t.clicar(cartao(id), 'voltar')
     assert.equal(t.foco(), 'gerar')
   }],
   [alterar(filme, 'nome, { video_id, numero, via }', 'nome, { video_id, numero, via, texto: c.texto }'), async t => conferir(t, 'link')],
+  // O cartão de continuação: sem reconhecer a direção, sem tirar o fim do filme anterior e com o nome trocado pelo gancho.
+  [alterar('lib/growth/filmDirections.ts', 'text === idea)', 'text === idea + "?")'), async t => conferir(t, 'link', dirigidos[0]), dirigidos[0].texto],
+  [alterar(flag, '/^Previous ending: .{1,180}$/', '/^Previous ending; .{1,180}$/'), async t => conferir(t, 'link', dirigidos[0]), dirigidos[0].texto],
+  [alterar(filme, 'pronto.daCasa ? t(pronto.titulo)', 'pronto.daCasa ? t(pronto.gancho)'), async t => conferir(t, 'link', dirigidos[0]), dirigidos[0].texto],
 ]
-for (const [fontes, prova] of mutantes) {
-  const t = await montar({ fontes })
+for (const [fontes, prova, valor] of mutantes) {
+  const t = await montar({ fontes, ...(valor ? { valor } : {}) })
   await assert.rejects(() => prova(t), e => e.code === 'ERR_ASSERTION')
 }
 console.log('EPISODIO-PRONTO-2912 · passou ·', mutantes.length, 'defeitos introduzidos e rejeitados')
