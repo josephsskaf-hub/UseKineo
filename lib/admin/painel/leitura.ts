@@ -411,13 +411,10 @@ type Vista = { user_id: string | null; session_id: string | null; codigo: string
 type PerfilDaTela = { id: string; email: string | null; plan: string | null; plan_expires_at: string | null; signup_country: string | null }
 export async function lerAntigas(db: SupabaseClient, agora = Date.now()) {
   const de = iso(inicioDaJanela(agora, 7)), ate = iso(agora)
-  const ler = (anonima: boolean) => readAll<Vista>(() => {
-    const q = db.from('events').select('id,user_id,session_id,created_at,codigo:metadata->>codigo,aparelho:metadata->>aparelho,country:metadata->>country')
-      .eq('name', 'legacy_block_seen').eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate)
-    return anonima ? q.is('user_id', null).not('session_id', 'is', null) : q.not('user_id', 'is', null)
-  }, { route, table: 'events' })
+  const avisos = () => db.from('events').select('id,user_id,session_id,created_at,codigo:metadata->>codigo,aparelho:metadata->>aparelho,country:metadata->>country')
+    .eq('name', 'legacy_block_seen').eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate)
   async function semLogin() {
-    const visitas = ((await ler(true)).data ?? []).filter(v => v.session_id?.trim() && ehTelaAntiga(v.codigo))
+    const visitas = ((await readAll<Vista>(() => avisos().is('user_id', null).not('session_id', 'is', null), { route, table: 'events' })).data ?? []).filter(v => v.session_id?.trim() && ehTelaAntiga(v.codigo))
     const sessoes = [...new Set(visitas.map(v => v.session_id!))]
     // O alarme toca só uma vez. Um evento autenticado posterior na mesma aba identifica a visita.
     type Entrada = { session_id: string; user_id: string; created_at: string }
@@ -430,7 +427,7 @@ export async function lerAntigas(db: SupabaseClient, agora = Date.now()) {
     }
     return visitas.map(v => ({ ...v, user_id: entradas.get(v.session_id!)?.find(e => Date.parse(e.created_at) >= Date.parse(v.created_at))?.user_id ?? null }))
   }
-  const [{ data }, visitas] = await Promise.all([ler(false), semLogin().catch(() => null)])
+  const [{ data }, visitas] = await Promise.all([readAll<Vista>(() => avisos().not('user_id', 'is', null), { route, table: 'events' }), semLogin().catch(() => null)])
   const visitasDisponiveis = visitas !== null
   const vistas = [...(data ?? []), ...(visitas ?? [])].filter((v): v is Vista & { codigo: TelaAntiga } => ehTelaAntiga(v.codigo))
   const ids = [...new Set(vistas.flatMap(v => v.user_id ? [v.user_id] : []))]
