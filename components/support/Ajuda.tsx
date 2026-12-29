@@ -25,7 +25,7 @@ export default function Ajuda({ email }: { /** `mailto:` com o endereço do aten
       <FilmeDaCena nome="capitao" primeira />
       {naLingua(<h1>How can we help?</h1>)}
       {naLingua(<p className="cena-lead">The answers people look for most are right below. For anything else, write to us.</p>)}
-      <div className="cena-acoes"><a href={email} className="cena-vai">{endereco}</a><ReportFilm /></div>
+      <div className="cena-acoes"><a href={email} className="cena-vai">{endereco}</a><ReportFilm support /></div>
     </section>
     {naLingua(<section className="cena-bloco">
       <div className="cena-lista">
