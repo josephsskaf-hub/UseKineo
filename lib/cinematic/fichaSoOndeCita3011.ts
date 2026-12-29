@@ -147,7 +147,8 @@ function formasDoNucleo0312(p: PersonagemDaFicha): string[] {
 // fala é posse ou assunto, e a AÇÃO do plano é de outras pessoas sem citar a personagem, a ficha dela sai do plano. "Police arrested Crane", "Crane walks in",
 // um "he" ou qualquer dúvida mantém a ficha. Só o inglês, que é a língua destas construções; nas outras nada muda.
 export const NOME_NAO_E_PRESENCA_2812: boolean = true // false = letra por letra o de antes
-const POSSE_2812_RE = /^(?:['’]s(?![\p{L}])|['’](?=\s))/u
+// "Crane's truck" é posse; "Crane's face turned pale" é ele na cena.
+const POSSE_2812_RE = /^(?:['’]s(?![\p{L}])|['’](?=\s))(?!\s+(?:[\p{L}-]+\s+){0,2}(?:face|eyes?|eyebrows?|hands?|fingers?|fists?|arms?|legs?|feet|foot|knees?|head|hair|mouth|lips|jaw|smile|grin|voice|shadow|silhouette|reflection|body|back|shoulders?|heart|breath|tears?|gaze|stare|expression|footsteps|skin|grip|figure)(?![\p{L}]))/iu
 const ASSUNTO_2812_RE = /(?<![\p{L}])(?:(?:link|connect|trac|point|belong|tie|tied|lead|led)\p{L}*(?:\s+(?!to\b)[\p{L}'’-]+){0,4}\s+to|(?:evidence|case|charges?|proof|clues?|warrants?)\s+(?:against|on|about)|about|registered to|owned by)\s+(?:(?:an?|the)\s+[\p{L}-]+\s+(?:named|called)\s+)?(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?$/iu
 /** Os pedaços do nome próprio, como a pessoa escreveu. Sem nome próprio a regra não vale. */
 const nomeProprio2812 = (p: PersonagemDaFicha): string[] => norm(p.nome).trim().replace(ARTIGO_RE, '').split(/[\s,]+/u).filter((w) => /^\p{Lu}/u.test(w) && w.length >= 2)
