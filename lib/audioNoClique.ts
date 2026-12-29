@@ -167,29 +167,32 @@ export async function musicaAquecida(a: {
   generationId: string
   prompt: string
   esperarLyria(job: LyriaJob, prazoAbsolutoMs: number): Promise<string | null>
+  motivo?: (valor: string) => void
   orcamentoMs: number
   agora(): number
   dormir(ms: number): Promise<void>
 }): Promise<string | null | undefined> {
+  const sem = (motivo: string) => { a.motivo?.(motivo); return undefined }
   const prazo = a.agora() + a.orcamentoMs
   let reg = await lerAquecimento(a.db, a.generationId)
   const daqui = (r: RegistroDoAquecimento | null) => (r?.musica && r.musica.prompt_sha === shaDoPrompt(a.prompt) ? r.musica : null)
   let m = daqui(reg)
-  if (!reg || !m) return undefined
-  if (m.status === 'pronta') return typeof m.url === 'string' && m.url.startsWith('https://') ? m.url : undefined
-  if (m.status === 'falhou') return undefined
+  if (!reg) return sem('registro_indisponivel')
+  if (!m) return sem(reg.musica ? 'outro_prompt' : 'sem_pedido')
+  if (m.status === 'pronta') return typeof m.url === 'string' && m.url.startsWith('https://') ? m.url : sem('url_invalida')
+  if (m.status === 'falhou') return sem('falhou')
   // Pendente sem job ainda (o POST está saindo): relê por alguns segundos.
   const limiteSemJob = Math.min(prazo, a.agora() + 10_000)
   while (!m.job && m.status === 'pendente' && vivo(reg!, a.agora()) && a.agora() < limiteSemJob) {
     await a.dormir(1000)
     reg = await lerAquecimento(a.db, a.generationId)
     m = daqui(reg)
-    if (!m) return undefined
-    if (m.status === 'pronta') return typeof m.url === 'string' && m.url.startsWith('https://') ? m.url : undefined
-    if (m.status === 'falhou') return undefined
+    if (!m) return sem('releitura_indisponivel')
+    if (m.status === 'pronta') return typeof m.url === 'string' && m.url.startsWith('https://') ? m.url : sem('url_invalida')
+    if (m.status === 'falhou') return sem('falhou')
   }
   const job = m.job
-  if (!job || !job.statusUrl?.startsWith('https://') || !job.responseUrl?.startsWith('https://')) return undefined
+  if (!job || !job.statusUrl?.startsWith('https://') || !job.responseUrl?.startsWith('https://')) return sem('sem_job')
   // O MESMO job da fal (nada pago de novo), no orçamento de sempre da montagem.
   const url = await a.esperarLyria(job, prazo).catch(() => null)
   return url ?? null
@@ -248,7 +251,7 @@ export function montagemComAudioDoClique<E extends { voiceoverUrl: string; audio
   const dormir = a.dormir ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
   let prazoDaVoz: number | null = null
   // O que a montagem achou do clique (vai no evento compose_stage_timing): sem = nada aquecido; pronta/esperada = reaproveitou.
-  const relato: { musica: 'sem' | 'pronta' | 'nao_veio'; voz: 'sem' | 'esperada'; cenas: number } = { musica: 'sem', voz: 'sem', cenas: 0 }
+  const relato: { motivo_musica?: string; musica: 'sem' | 'pronta' | 'nao_veio'; voz: 'sem' | 'esperada'; cenas: number } = { musica: 'sem', voz: 'sem', cenas: 0 }
   const esperar = (parte: 'voz' | 'cenas', chave: string): Promise<E | null> => {
     if (prazoDaVoz === null) prazoDaVoz = agora() + ESPERA_DA_VOZ_MS
     return esperarVozDoClique({ db: a.db, generationId: a.generationId, parte, chave, buscar: () => a.lookup(chave), prazoAbsolutoMs: prazoDaVoz, agora, dormir }).catch(() => null) as Promise<E | null>
@@ -256,7 +259,8 @@ export function montagemComAudioDoClique<E extends { voiceoverUrl: string; audio
   return {
     relato,
     musica: async (prompt: string) => {
-      const r = await musicaAquecida({ db: a.db, generationId: a.generationId, prompt, esperarLyria: a.esperarLyria, orcamentoMs: a.orcamentoLyriaMs, agora, dormir }).catch(() => undefined)
+      delete relato.motivo_musica
+      const r = await musicaAquecida({ db: a.db, generationId: a.generationId, prompt, esperarLyria: a.esperarLyria, orcamentoMs: a.orcamentoLyriaMs, agora, dormir, motivo: v => { relato.motivo_musica = v } }).catch(() => undefined)
       relato.musica = typeof r === 'string' ? 'pronta' : r === null ? 'nao_veio' : 'sem'
       return r
     },
