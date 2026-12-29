@@ -286,7 +286,7 @@ export async function julgarAFolha(args: { ficha: { nome: string; canonica: stri
   const modoForma: ModoFormaDaFolha2511 = args.forma ?? 'off' // KINEO-FORMA-NOS-FILMES-2511
   const medida = args.aparencia === true && tipo === 'humano' // KINEO-FOTOS-QUE-COMBINAM-2612
   // FOLHA-ADULTA-2912 — no 3D de gente grande a folha de gente sai gente, não boneco: o realismo é o certo, e o boneco volta para refazer, com o mesmo pedido da primeira folha
-  const lookDela = lookDaFolha2912(args.lookPhrase, tipo), real = args.filmeFotorreal || lookDela !== args.lookPhrase
+  const lookDela = lookDaFolha2912(args.lookPhrase, args.ficha), real = args.filmeFotorreal || lookDela !== args.lookPhrase
   let custo = 0, descartados = 0, v1: VereditoDaFolha | null = null, primeira: FolhaQueFicou2612 | null = null, segunda: FolhaQueFicou2612 | null = null
   const fim = (url: string | null, v: VereditoDaFolha | null, meio: RelatoDaFolha['meio'] | null, tentativa: 1 | 2 | null, regerou: boolean, l: LeituraDaFolha | null = null /* a leitura do veredito v */) =>
     ({ url, nome: args.ficha.nome, relato: { tipo, tracos: v ? v.tracos : 'sem_leitura' as const, meio: meio ?? (v ? v.meio : 'sem_leitura' as const), serve: url !== null, tentativa, regerou, custo_usd: Math.round(custo * 1e6) / 1e6,

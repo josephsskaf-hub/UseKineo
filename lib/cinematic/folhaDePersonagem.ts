@@ -566,10 +566,19 @@ export function coisaNaFolha2612(ficha: Pick<FichaDePersonagem, 'tipo' | 'nucleo
   return `The character is a ${n === 'star' ? 'star shape with five points' : `${n} shape`}${carinha ? ' with a small cute face on it' : ''}${corpo ? '' : `: the ${n} itself is the whole body, no human body, no person`}. `
 }
 
+/** a PESSOA é criança? Lido só no que ela é (até a 1ª vírgula, "with", "wearing" ou "in"): "a woman wearing a baby blue coat" e "a baby-faced man" são adultos. A idade escrita manda na palavra. */
+export function ehCrianca2612(f: Pick<FichaDePersonagem, 'nome' | 'canonica'>): boolean {
+  const c = limpa(f.canonica), resto = c.startsWith(f.nome) ? c.slice(f.nome.length).replace(/^\s*,\s*/, '') : c, cabeca = (resto || c).split(/,|;|\s(?:with|wearing|in|holding|and|who|from)\s/i)[0]
+  const n = /\b(\d{1,3})[- ]?(?:years?[- ]?old|yo|yrs?)\b/i.exec(cabeca)?.[1], extenso = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]years?[- ]old\b/i.test(cabeca)
+  if (n) return Number(n) <= 12
+  if (/\b(?:man|woman|men|women|adult|lady|gentleman|elderly|teen|teenager|teenage)\b/i.test(cabeca)) return false
+  return extenso || /\b(?:boy|girl|child|kid|toddler|baby)\b(?!-)/i.test(cabeca)
+}
 // FOLHA-ADULTA-2912 — "Character reference sheet" com "3D animated film look … not photorealistic" sai boneco: cabeça grande, topete, olho redondo. No filme em 3D de gente grande ("lifelike proportions and faces")
 // ele destoava dos outros, que não têm folha e saem gente. Só a folha de gente, só nesse estilo: o tom do filme (luz, cor) fica, e a pessoa passa a ser descrita como a de um filme com atores.
-export function lookDaFolha2912(lookPhrase: string, tipo: FichaDePersonagem['tipo'] | null | undefined): string {
-  if (!lookPhrase.includes(GENTE_ADULTA_2812) || tipo !== 'humano') return lookPhrase
+// Criança fica como era: a folha dela ainda sai desenho com este texto, e o conferente a recusaria.
+export function lookDaFolha2912(lookPhrase: string, ficha: { nome: string; canonica: string; tipo?: unknown }): string {
+  if (!lookPhrase.includes(GENTE_ADULTA_2812) || ficha.tipo !== 'humano' || ehCrianca2612(ficha)) return lookPhrase
   const tom = lookPhrase.split(/,\s*/).filter((p) => p && !/^(?:cinematic 3D animated film look|realistic environments|not photorealistic)$/i.test(p) && p !== GENTE_ADULTA_2812)
   return ['high-end realistic 3D film render of a real human being of exactly the described age, the same person an actor would play', 'true head size', 'natural eyes', 'natural skin texture', 'hair as described or an ordinary everyday hairstyle', GENTE_ADULTA_2812, ...tom].join(', ') +
     '. Not a caricature, not a doll, no oversized head, no big cartoon eyes'
@@ -581,7 +590,7 @@ export function promptDaFolha(ficha: FichaDePersonagem, look: Pick<StyleAnchor, 
     `Character reference sheet, exactly one character, nobody else: ${semNome ? canonicaSemNome(ficha) : ficha.canonica}. ` +
     coisaNaFolha2612(ficha, casa, lookPhrase) +
     poseDaFolha0412(ficha) +
-    `${lookDaFolha2912(lookPhrase, ficha.tipo)}, sharp focus, no text, no letters, no watermark, no logo, one single frame, no split screen, no collage`
+    `${lookDaFolha2912(lookPhrase, ficha)}, sharp focus, no text, no letters, no watermark, no logo, one single frame, no split screen, no collage`
   )
 }
 
