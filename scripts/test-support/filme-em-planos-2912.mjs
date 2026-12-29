@@ -25,22 +25,24 @@ export function decidirQuemAparece(load, h, c, ler, modo = 'vale') {
   const curtos = N.curtosDoFilme2912(c.falas.map((fala, i) => ({ fala, plano: c.planos[i], imagem: imagem(i) })), (i) => partesDaCena(load, h, c, i)?.map((x) => pronto(x, i)) ?? null, (k) => c.segs[k].pexelsQuery)
   const l = { modo, status: ler ? 'ok' : 'prazo', total: curtos.length, ms: 1, usd: null, elenco: c.elenco.flatMap((p, i) => (p.tipo === 'humano' ? [{ indice: i + 1, nome: p.nome, papel: p.nucleo }] : [])), cenas: ler ? curtos.map((x, k) => ({ cena: k + 1, ...ler(x, k) })) : null }
   const lida = N.leituraDasCenas2912(l, curtos), r = F.vetoDaFicha2812(lida, c.planos, c.textos.map((t, i) => ({ ...t, imagem: imagem(i) })), c.elenco, c.relato), fora = F.foraDosCurtos2912(l, curtos, c.elenco)
-  const vetos = new Map(), perdeu = new Map(), noCurto = new Map()
+  const vetos = new Map(), perdeu = new Map(), noCurto = new Map(), foraDaCena = new Map()
   for (const { plano, nomes } of r.vetos) { vetos.set(plano - 1, [...(vetos.get(plano - 1) ?? []), ...nomes]); perdeu.set(plano - 1, [...(perdeu.get(plano - 1) ?? []), ...nomes.map((nome) => ({ nome, fichas: N.fichasSoDele2912(c.planos[plano - 1], nome, c.elenco) }))]) }
-  if (modo === 'vale') curtos.forEach((x, k) => { if (x.parte !== null) noCurto.set(N.chaveDoCurto2912(x.cena, x), { fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, volta: (perdeu.get(x.cena) ?? []).flatMap((y) => (fora[k]?.fora.includes(y.nome) ? [] : y.fichas)) }) })
+  if (modo === 'vale') curtos.forEach((x, k) => { if (x.parte === null) { if (fora[k]) foraDaCena.set(x.cena, fora[k].fora) } else noCurto.set(N.chaveDoCurto2912(x.cena, x), { fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, volta: (perdeu.get(x.cena) ?? []).flatMap((y) => (fora[k]?.fora.includes(y.nome) ? [] : y.fichas)) }) })
   const gente = (i) => !!lida.cenas && F.temGenteNaCamera2912(lida.cenas[i].camera)
   return { ...c, planos: r.planos, curtos, fora, vetos, evento: load('lib/cinematic/quemAparece2812.ts').eventoQuemAparece2812(lida, r.sem_ficha, { curtos, fora }),
-    daCena: (i) => (vetos.has(i) ? { semFoto2812: vetos.get(i), gente2912: gente(i) } : {}),
+    daCena: (i) => { const sem = [...new Set([...(vetos.get(i) ?? []), ...(foraDaCena.get(i) ?? [])])]; return sem.length ? { semFoto2812: sem, gente2912: gente(i) } : {} },
+    semFolha: modo === 'vale' && fora.length ? c.elenco.filter((e) => fora.every((f) => f?.fora.includes(e.nome))).map((e) => e.nome) : [],
     daParte: (x, i) => { const q = noCurto.get(N.chaveDoCurto2912(i, x)); return q ? { ...x, prompt: N.planoDoCurto2912(x.prompt, q, c.elenco), semFoto2812: q.fora, gente2912: q.gente } : x } }
 }
 /** O pedido de cada bloco, como o motor recebe: `marcado` = o roteiro tem uma imagem por parte; `doEnsaio` = o ensaio monta com o texto longo da cena, o envio com o curto. */
-export function blocosDoFilme(load, h, c, { segundos = 45, marcado = true, doEnsaio = false, fotos = false } = {}) {
+export function blocosDoFilme(load, h, c, { segundos = 45, marcado = true, doEnsaio = false, fotos = false, /** como a rota: a foto chega só com o nome, e o filme 3D passa pelo caminho do desenho */ comoARota = false } = {}) {
   const K = load('lib/cinematic/cenaKling4.ts'), camera = (p, i) => ({ prompt: K.promptDaCenaKling4(p, c.style, i), inteiro: K.promptDaCenaKling4(p, c.style, i, false, { gemini: true }) })
   const cenas = c.planos.map((p, i) => {
     const partes = marcado ? partesDaCena(load, h, c, i) : null
     return { ...camera(p, i), ...(doEnsaio ? { prompt: p } : {}), voiceover: c.falas[i], seconds: 9, ...(c.daCena?.(i) ?? {}), ...(partes ? { partes: partes.map((x) => { const y = c.daParte?.(x, i) ?? x; return { ...y, ...camera(y.prompt, i) } }) } : {}) }
   })
   const plano = load('lib/cinematic/omniMultiBloco0612.ts').montarBlocosOmni0612({ modo: 'public', casaExata: false, palavrasPorSegundo: 2.4, segundosAlvo: segundos, aspecto: '9:16', manualShots: marcado, estiloVisual: c.style.lookPhrase + c.style.suffix, cenas, narracaoCompleta: c.falas.join(' '),
+    ...(comoARota ? { ...(c.style.look === 'animated3d' ? { cartoon: {} } : {}), referencias: c.elenco.filter((e) => !(c.semFolha ?? []).includes(e.nome)).slice(0, 2).map((e) => ({ url: `https://example.invalid/${e.nome.split(' ')[0]}.jpg`, descricao: e.nome })) } : {}),
     ...(fotos ? { referencias: c.elenco.slice(0, 2).map((e) => ({ url: `https://example.invalid/${e.nucleo}.jpg`, tipo: e.tipo, descricao: e.nome })) } : {}) })
   return (plano?.blocos ?? []).map((b) => {
     const texto = load('lib/cinematic/planoFiel2612.ts').blocoFiel2612(load('lib/cinematic/planoDoGemini2612.ts').comTextoDaCamera2612(b.input.prompt, b.trocas2612), c.elenco, undefined, false, false, b.planosCurtos.map((p) => p.leitura2912 ?? null)), [cabecalho, ...linhas] = texto.split('\n')
