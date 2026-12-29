@@ -193,7 +193,7 @@ checa('o efeito de impressao continua saindo cedo quando hidden',
 checa('o JSX tambem nao renderiza a pilula de render na tela de destino',
   /if \(isRendering && !cliqueMudaDeTela\) return null/.test(pillCode))
 checa('handleAction NUNCA empurra para a rota atual (cinto e suspensorio)',
-  /if \(!cliqueMudaDeTela\) return[\s\S]{0,260}router\.push\(alvo\.href\)/.test(pillCode))
+  /if \((?:naTelaDeCriar \|\| )?!cliqueMudaDeTela\) return[\s\S]{0,260}router\.push\(alvo\.href\)/.test(pillCode))
 checa('o clique passa a gravar se mudaria de tela', /same_screen: !cliqueMudaDeTela/.test(pillCode))
 checa('a pilula continua suprimida em /studio/create e /generate (comportamento antigo)',
   /startsWith\('\/generate'\)/.test(pillCode) && /startsWith\('\/studio\/create'\)/.test(pillCode))

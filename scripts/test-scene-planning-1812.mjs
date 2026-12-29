@@ -129,7 +129,7 @@ function world(duration=15) {
     serverProbeProvesIdleRef:ref(false),serverProbeDegradedRef:ref(false),SERVER_ACTIVE_RENDER_WINDOW_MS:900000,
     setBrollPlanLoading:v=>{state.loading=v},setBrollPlan:v=>{state.brollPlan=typeof v==='function'?v(state.brollPlan):v},setBrollPlanRevision(){},
     setSceneRegenError:v=>{state.sceneError=v},setPhase:v=>{state.phase=v},setError:v=>{state.error=v},
-    setServerActiveRender(){},setServerActiveRenderTick(){},
+    setServerActiveRender(){},setServerActiveRenderTick(){},setFilmeFalhou(){},
     trackGenerationFailure:(...args)=>failures.push(args),trackEvent:(...args)=>events.push(args),
     crossBoundary:p=>boundary.push(p),
   }

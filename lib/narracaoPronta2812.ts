@@ -58,7 +58,9 @@ const palavras = (s: string) => s.split(/\s+/u).filter(w => /[\p{L}\p{N}]/u.test
 // Uma referência dentro de uma frase pode ser uma hora, um resultado ou um versículo.
 const relogio = '(?:\\d{1,2}:)?\\d{1,2}:[0-5]\\d'
 const faixa = relogio + '(?:[ \\t]*[-–—][ \\t]*' + relogio + ')?'
-const tempo = new RegExp('^[ \\t]*' + faixa + '(?![ \\t]*[ap]\\.?m\\b)(?=[ \\t:|–—-]|$)[ \\t]*[:|–—-]?[ \\t]*' +
+// No começo da linha só conta como tempo do filme o que cabe num filme: "0:05 – 0:12" sai; "05:30 and the street is empty" é a história, e fica.
+const doFilme = '(?:\\d{1,2}:)?0?[0-3]:[0-5]\\d', faixaDoFilme = doFilme + '(?:[ \\t]*[-–—][ \\t]*' + doFilme + ')?(?!\\d)'
+const tempo = new RegExp('^[ \\t]*' + faixaDoFilme + '(?![ \\t]*[ap]\\.?m\\b)(?=[ \\t:|–—-]|$)[ \\t]*[:|–—-]?[ \\t]*' +
   '|(?:\\[[ \\t]*' + faixa + '[ \\t]*\\]|\\([ \\t]*' + faixa + '[ \\t]*\\)):?', 'gimu')
 export function semTempos2812(pedido: string) {
   const busca = new RegExp(marca)

@@ -254,6 +254,9 @@ if (roda('ataque')) {
     assert.equal(veto(ordem)(imagem), false)
     assert.equal(veto(ordem)(imagem + ' with bloody footprints'), true)
   }
+  // no começo da linha, só sai o tempo que cabe num filme; a hora de 24 h é a história
+  for (const hora of ['05:30', '14:27', '23:59']) { const pedido = 'Narration:\n' + hora + ' and the street is empty again.\nFormat: vertical 9:16'; assert.equal(limpar(pedido), pedido, hora) }
+  for (const tempo of ['0:05 – 0:12 ', '00:05 ', '1:20 | ', '01:02:03 | ']) assert.equal(junta(limpar('Narration:\n' + tempo + 'The cat wakes up again.')), 'Narration: The cat wakes up again.', tempo)
   assert.equal(veto("Do not show the rider's face.")('a close view of the rider’s face'), true)
   assert.equal(veto('No text on screen.')('white text on a phone screen'), true)
   assert.equal(veto('Never trust a stranger.')('a stranger waiting'), false)

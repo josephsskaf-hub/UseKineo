@@ -366,6 +366,17 @@ async function tentativa(falha=false){
     assert.equal(campo(t).props.value,falha?modelo:'');assert.doesNotMatch(tudo(t),/Your film didn't finish/)
   }finally{await sair(t)}
 }
+/** Quem chega por um link de um clique (carta, cadastro) espera o roteiro na mesma tela de quem veio do Studio: nada de "Making your film" com o roteiro já marcado como feito. */
+async function linkDeUmClique(troca){
+  let solta; const escrevendo = new Promise(ok=>{solta=ok}), nova = {...gratis,trialActive:true,trial:{creditsGranted:10,phase:'active',creditsUsed:0,creditsUsedForDisplay:0}}
+  const t=await abrir(cria({prompt:'Why the ocean glows at night',create_intent:'fast',signup:1}),{conta:nova,troca,extra:k=>k===ESCRITOR?escrevendo:null})
+  try{
+    await new Promise(ok=>setTimeout(ok,1500));await t.assenta(10)
+    assert.equal(t.pedidos.filter(([p])=>p===ESCRITOR).length,1,'o roteiro foi pedido uma vez')
+    assert.match(tudo(t),/Writing your script/,'a espera diz o que está acontecendo');assert.match(tudo(t),/Nothing is charged yet/);assert.doesNotMatch(tudo(t),/Making your film/)
+    limpo(t)
+  }finally{solta([{error:'fim'},500]);await t.assenta(4);await sair(t)}
+}
 async function contraprovas(){
   assert.doesNotMatch(fs.readFileSync('app/api/compose/status/[renderId]/route.ts','utf8'),/\+25 credits/i)
   const caso = casos.find(([nome])=>nome==='Templates')
@@ -374,12 +385,14 @@ async function contraprovas(){
   const viral = casos.find(([nome])=>nome==='topic')
   await assert.rejects(entrada(viral,['perde topic',GERADOR,"searchParams.get('topic') || searchParams.get('ideia')","searchParams.get('ideia')"]),/topic · texto/)
   await assert.rejects(entrada(casos.find(([nome])=>nome==='e-mail'),['aceita autoanalyze sem clique',GERADOR,"if (porta !== 'pedido' || voltaDoPagamento || !auto || !sp.trim()) return","if (voltaDoPagamento || !auto || !sp.trim()) return"]),{name:'AssertionError'})
+  await assert.rejects(linkDeUmClique(['só espera quem veio do Studio',GERADOR,"(porta === 'pedido' || (editorNovo && !avancado && (phase === 'scripting' || phase === 'analyzing'))) &&","porta === 'pedido' &&"]),/a espera diz o que está acontecendo/)
 }
 try{
   assert.equal(legado({}),'/studio')
   const grupo = process.argv.find(a=>a.startsWith('--só='))?.slice(5)
   const rodar = (nome,f)=>!grupo||new RegExp(grupo,'i').test(nome)?teste(nome,f):null
   for(const caso of casos) await rodar(caso[0],()=>entrada(caso))
+  await rodar('link de um clique',linkDeUmClique)
   await rodar('saldo pendente e falhou',saldo)
   await rodar('aviso longo',avisos)
   await rodar('recusa sem armazenamento',()=>recusa(paga))

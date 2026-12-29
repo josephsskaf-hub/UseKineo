@@ -15295,7 +15295,8 @@ export default function GenerateClient({
   // one-click disparar), uma tela minima do kit segura a cena. Com erro, o
   // painel classico volta (mensagens/retry moram la).
   if (
-    porta === 'pedido' &&
+    // quem chega por um link de um clique também espera aqui enquanto o roteiro é escrito: sem isto a tela dizia "Making your film", com o roteiro já marcado como feito e nada andando
+    (porta === 'pedido' || (editorNovo && !avancado && (phase === 'scripting' || phase === 'analyzing'))) &&
     (autoanalyzeSaldo === null || (editorNovo && autoanalyzeSaldo === 'checando_saldo')) && // enquanto o saldo não chega, a espera nova; se a leitura falhar, o aviso aparece
     (phase === 'idle' || phase === 'analyzing' || phase === 'scripting' ||
       (phase === 'options' && studioAutoFirePendingRef.current)) &&

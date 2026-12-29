@@ -77,7 +77,7 @@ check('B. a IRMA continua mirando quem NAO tem saldo', /saldo >= ultimo\.custo\)
 // e o erro mais caro possivel aqui, e ele passaria despercebido numa leitura.
 check('B. esta carta exclui quem NAO tem saldo (o inverso da irma)', /if \(saldo < custo\) continue/.test(carta))
 check('B. quem bateu na parede de credito e EXCLUIDO desta carta', /if \(bateuNaParede\.has\(id\)\) continue/.test(carta))
-check('B. a parede e lida do evento real, nao inferida', /'upgrade_modal_opened'/.test(carta) && /n === 'upgrade_modal_opened'\) bateuNaParede\.add\(uid\)/.test(carta))
+check('B. a parede e lida do evento real, nao inferida', /'upgrade_modal_opened'/.test(carta) && /n === 'upgrade_modal_opened'(?: \|\| n === '[a-z_]+')*\) bateuNaParede\.add\(uid\)/.test(carta))
 check('B. a coorte e EXATAMENTE 1 filme, contado por pessoa', /contagem\.get\(u\) === 1/.test(carta))
 check('B. o custo do episodio vem da fonte unica, nao de numero digitado', /creditCostForDuration\(q, ent\.treatAsPaid, seg, /.test(carta))
 check('B. free/pago vem de getEffectiveEntitlement, nao redigitado', /getEffectiveEntitlement\(raw\)/.test(carta))
