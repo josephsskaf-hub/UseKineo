@@ -8,7 +8,9 @@ const renderer=process.env.KINEO_CITATION_TEST_RENDERER||req.resolve('react-test
 const rr=createRequire(renderer),React=rr('react'),{create,act}=req(renderer)
 globalThis.IS_REACT_ACT_ENVIRONMENT=true
 const support=fs.readFileSync('scripts/gpt24h-offline-support.mjs','utf8').replace("resolve(dirname(fileURLToPath(import.meta.url)), '..')","process.cwd()").replace("const require = createRequire(resolve(root, 'package.json'))",`const local=createRequire(resolve(root,'package.json'));const reactRequire=createRequire(${JSON.stringify(renderer)});const require=n=>n==='react'||n.startsWith('react/')?reactRequire(n):local(n)`)
-const {offlineModules,source}=await import('data:text/javascript;base64,'+Buffer.from(support).toString('base64'))
+// A data URL has no directory for the harness's relative module imports.
+const embedded=support.replace(/from '(\.\/[^']+)'/g,(_,path)=>'from '+JSON.stringify(new URL(path,import.meta.url).href))
+const {offlineModules,source}=await import('data:text/javascript;base64,'+Buffer.from(embedded).toString('base64'))
 const RELEASE='lib/growth/citationIdeaRelease.ts',BOX='components/seo/CitationIdeaForm.tsx',GATE='lib/growth/citationIdeaAccess.ts',HANDOFF='lib/gptHandoff.ts'
 const dep={[HANDOFF]:source(HANDOFF).replace("import { createHash } from 'node:crypto'","const createHash=()=>{throw Error('Not used by this offline form proof')}")}
 const identity=offlineModules()('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS

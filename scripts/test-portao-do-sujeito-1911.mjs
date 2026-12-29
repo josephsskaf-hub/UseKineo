@@ -26,7 +26,8 @@ async function prova(over = {}) {
   const novo = (o, ctx) => S.pedidoOriginalDoSujeito1911({ ...base(o), portao: true, roteiroDoEscritor: true, ...ctx })
   { const rr = over[ROTA] ?? read(ROTA)
     // [revisor 19/11, condição 6] a leitura de `events` do portão tem prazo de 2 s; com ele, 'public' deixa de ser travado aqui (o sim continua do dono)
-    const prazoDaLeitura = rr.includes('Boolean(await Promise.race([recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))]))') && rr.includes('const PORTAO_LEITURA_TETO_MS_1911 = 2_000')
+    const antecipacaoProtegida = rr.includes('const leituraInicial2912 = velocidade2912.rota && portaoDoSujeitoLigado(PORTAO_DO_SUJEITO_1911, isDryRunAccount(user.email))\n      ? recuperarIdeiaDoEscritor(user.id, textoInicial2912)')
+    const prazoDaLeitura = antecipacaoProtegida && rr.includes('Boolean(await Promise.race([leituraInicial2912 && textoInicial2912 === body.prompt ? leituraInicial2912 : recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))]))') && rr.includes('const PORTAO_LEITURA_TETO_MS_1911 = 2_000')
     no(!prazoDaLeitura, 'A0c a leitura da ideia do escritor no banco solta em 2 s (passou = sem a ideia, o caminho de hoje)')
     no(!(S.PORTAO_DO_SUJEITO_1911 === 'internal' || (S.PORTAO_DO_SUJEITO_1911 === 'public' && prazoDaLeitura)), "A0 estado de publicação: 'internal' (só a conta exata do ensaio), ou 'public' só com o prazo da leitura (e revisor + prova paga + sim do dono)")
     no(!rr.includes("(isDryRunAccount(user.email) && body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown }).k4_roteiro_do_escritor === true)"), 'A0b só a conta exata do ensaio, no modo ensaio (dry_run ou a prova paga), declara "roteiro do nosso escritor" (cliente nunca)') }
@@ -58,14 +59,15 @@ async function prova(over = {}) {
   // ── C · a rota ──
   const rota = over[ROTA] ?? read(ROTA)
   no(!rota.includes('const portaoDoSujeito1911 = portaoDoSujeitoLigado(PORTAO_DO_SUJEITO_1911, isDryRunAccount(user.email))'), 'C1 o portão pelo interruptor e pela régua EXATA do ensaio (isDryRunAccount)')
-  no(!rota.includes('const roteiroDoEscritor1911 = portaoDoSujeito1911 ? (Boolean(await Promise.race([recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))])) ||'), /* [revisor 19/11, condição 6] reancorado: a mesma leitura, com prazo de 2 s */ 'C2 "roteiro do nosso escritor" = o script_written casado, lido só com o portão ligado')
+  no(!rota.includes('const roteiroDoEscritor1911 = portaoDoSujeito1911 ? (Boolean(await Promise.race([leituraInicial2912 && textoInicial2912 === body.prompt ? leituraInicial2912 : recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))])) ||'), /* [revisor 19/11, condição 6] reancorado: a mesma leitura, com prazo de 2 s */ 'C2 "roteiro do nosso escritor" = o script_written casado, lido só com o portão ligado')
   no(!rota.includes('? pedidoOriginalDoSujeito1911({ portao: portaoDoSujeito1911, roteiroDoEscritor: roteiroDoEscritor1911, prompt: intake.text,'), 'C3 o Kling 4 grátis usa o embrulho com os dois sinais')
   return p
 }
 
 const MUT = [
   ['portão desligado', LIB, (s) => s.replace("export const PORTAO_DO_SUJEITO_1911: 'off' | 'internal' | 'public' = 'internal'", "export const PORTAO_DO_SUJEITO_1911: 'off' | 'internal' | 'public' = 'off'")],
-  ['leitura do portão sem prazo', ROTA, (s) => s.replace('Boolean(await Promise.race([recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))]))', 'Boolean(await recuperarIdeiaDoEscritor(user.id, body.prompt))')],
+  ['antecipa a leitura sem o portão', ROTA, (s) => s.replace('const leituraInicial2912 = velocidade2912.rota && portaoDoSujeitoLigado', 'const leituraInicial2912 = velocidade2912.rota || portaoDoSujeitoLigado')],
+  ['leitura do portão sem prazo', ROTA, (s) => s.replace('Boolean(await Promise.race([leituraInicial2912 && textoInicial2912 === body.prompt ? leituraInicial2912 : recuperarIdeiaDoEscritor(user.id, body.prompt), new Promise<null>((ok) => setTimeout(() => ok(null), PORTAO_LEITURA_TETO_MS_1911))]))', 'Boolean(await recuperarIdeiaDoEscritor(user.id, body.prompt))')],
   ['rota: declaração do escritor fora do modo ensaio', ROTA, (s) => s.replace('(isDryRunAccount(user.email) && body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown })', '(isDryRunAccount(user.email) && (body as { k4_roteiro_do_escritor?: unknown })')],
   ['rota: declaração do escritor de qualquer conta', ROTA, (s) => s.replace('(isDryRunAccount(user.email) && body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown })', '(body.k4_gratis_ensaio === true && (body as { k4_roteiro_do_escritor?: unknown })')],
   ['internal para todos', LIB, (s) => s.replace("return modo === 'public' || (modo === 'internal' && contaDaCasa === true)\n}\n/** A ideia longa", "return modo !== 'off'\n}\n/** A ideia longa")],

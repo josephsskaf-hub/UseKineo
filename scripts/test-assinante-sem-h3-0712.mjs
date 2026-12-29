@@ -26,23 +26,26 @@ const req = createRequire(import.meta.url)
 
 const ler = (p) => readFileSync(resolve(ROOT, p), 'utf8').replace(/\r\n/g, '\n')
 
-function carregarTs(relPath, overrides = {}, sourcePatch = null) {
+// Como no CommonJS, uma instância por módulo. Cada contraprova começa com um mapa novo.
+function carregarTs(relPath, overrides = {}, sourcePatch = null, modules = new Map()) {
   const full = resolve(ROOT, relPath)
+  if (modules.has(full)) return modules.get(full).exports
   const baseRaw = readFileSync(full, 'utf8').replace(/\r\n/g, '\n')
   const raw = sourcePatch ? sourcePatch(baseRaw) : baseRaw
   const js = ts.transpileModule(raw, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText
   const mod = { exports: {} }
+  modules.set(full, mod)
   const customRequire = (spec) => {
     if (Object.prototype.hasOwnProperty.call(overrides, spec)) return overrides[spec]
     if (spec.startsWith('@/')) {
       const target = spec.slice(2) + (spec.endsWith('.ts') ? '' : '.ts')
-      return carregarTs(target, overrides)
+      return carregarTs(target, overrides, null, modules)
     }
     if (spec.startsWith('./') || spec.startsWith('../')) {
       const targetAbs = resolve(dirname(full), spec + (spec.endsWith('.ts') ? '' : '.ts'))
-      return carregarTs(targetAbs, overrides)
+      return carregarTs(targetAbs, overrides, null, modules)
     }
     return req(spec)
   }
@@ -255,7 +258,7 @@ async function rodarDespachoReal({ kling4Trial, despachoMultiBloco0612, desfecho
   const submitAllScenes = async () => { chamouH3++; return { ids: ['h3-1', 'h3-2', 'h3-3'], models: ['minimax/h3-max-turbo/image-to-video'] } }
   const fn = new Function(
     'kling4Trial', 'despachoMultiBloco0612', 'desfechoMultiBloco0612', 'bloqueioH3Assinante0712', 'submitAllScenes', 'usedModel', 'ehStandardMultiBloco0612',
-    `return (async () => { ${jsSub}\nreturn submittedScenes; })()`,
+    `return (async () => { const tempos2912 = { aceito() {} }; ${jsSub}\nreturn submittedScenes; })()`,
   )
   const res = await fn(kling4Trial, despachoMultiBloco0612, desfechoMultiBloco0612, bloqueioH3Assinante0712, submitAllScenes, 'minimax/h3-max-turbo/image-to-video', true)
   return { res, chamouH3 }
@@ -549,7 +552,7 @@ const mutantes = [
       const jsMut = ts.transpileModule(rotaMutada.slice(iS, jS), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
       let chamouH3 = 0
       const submitAllScenes = async () => { chamouH3++; return { ids: ['h3-1'], models: ['minimax/h3-max-turbo/image-to-video'] } }
-      const fn = new Function('kling4Trial', 'despachoMultiBloco0612', 'desfechoMultiBloco0612', 'bloqueioH3Assinante0712', 'submitAllScenes', 'usedModel', `return (async () => { ${jsMut}\nreturn submittedScenes; })()`)
+      const fn = new Function('kling4Trial', 'despachoMultiBloco0612', 'desfechoMultiBloco0612', 'bloqueioH3Assinante0712', 'submitAllScenes', 'usedModel', `return (async () => { const tempos2912 = { aceito() {} }; ${jsMut}\nreturn submittedScenes; })()`)
       await fn(null, null, { acao: 'seguir_hoje' }, { bloquearH3: true }, submitAllScenes, 'minimax/h3-max-turbo/image-to-video')
       return chamouH3 === 0
     },

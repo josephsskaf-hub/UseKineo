@@ -628,10 +628,10 @@ async function persistBrowserEvent(
       metadata: visitObserved && visitDocument && /^(visit_page_seen|visit_tab_hidden|visit_active_heartbeat|image_result_seen|image_downloaded|image_to_video_clicked|nav_item_clicked|pricing_view|inline_pricing_checkout_clicked|upgrade_modal_opened|film_credit_plans_opened|second_film_plans_opened|mrr_idea_entered|generate_started|video_generation_started|clip_generate_clicked|next_episode_requested|video_downloaded|film_feedback|visit_credit_offer_visible|film_return_shown|film_return_watched|film_return_closed)$/.test(event_name)
         ? { ...metadata, visit_document: visitDocument } : metadata,
       path: path ?? (typeof window !== 'undefined' ? window.location?.pathname : undefined),
-      session_id: eventSessionId(),
+      session_id: event_name === 'piece_load_failed' ? undefined : eventSessionId(),
     })
     const response = await fetch('/api/events', {
-      ...((event_name === 'legacy_block_seen' || event_name === 'page_crashed') && { referrerPolicy: 'no-referrer' as const }),
+      ...((event_name === 'piece_load_failed' || event_name === 'legacy_block_seen' || event_name === 'page_crashed' || event_name === 'espera_do_filme_2912') && { referrerPolicy: 'no-referrer' as const }),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,

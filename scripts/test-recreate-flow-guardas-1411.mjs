@@ -1,3 +1,4 @@
+import { dynamicSources } from './test-support/dynamic-offline.mjs'
 // M12 revisão independente (CEO 14/11 04:24) — guardião ÚNICO do fluxo novo do Recreate. KINEO-M12-LIGA-1411: desde a ligação, prova o interruptor LIGADO de verdade e a volta (desligado) simulada.
 // Os testes de docs/missao12-1411 não rodam no novos-vermelhos; este roda (nome casa com 'recreate|flow').
 // Offline: módulos reais transpilados, I/O injetado. Sem rede, sem banco, sem navegador, sem servidor, sem chamada paga.
@@ -101,7 +102,7 @@ function world(overrides = {}, session = { user: null }) {
     'app/recreate/RecreateCatalogPublic': { __esModule: true, default: function CatalogList() {} },
   }
   const files = Object.fromEntries(Object.entries(overrides).map(([file, source]) => [file, source]))
-  return { load: loader(stubs, files), source: file => files[file] ?? read(file), overrides: files }
+  return { load: loader(stubs, dynamicSources(files, ['app/recreate/EditoresDoClip.tsx'])), source: file => files[file] ?? read(file), overrides: files }
 }
 const notFound = async (promise, label) => { let error; try { await promise } catch (e) { error = e } ok(error?.message === 'not-found', label) }
 // KINEO-M12-LIGA-1411 — o interruptor está LIGADO no arquivo; os cenários "ligado" leem o arquivo real. switchOff simula só a VOLTA.

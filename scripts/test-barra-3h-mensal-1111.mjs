@@ -78,7 +78,7 @@ function battery(src) {
   if (!up.includes('useState<ConversionBilling>(paredeBillingInicial())') || !up.includes('Save {plan.annualSaving}/yr')) p.push('a parede no mensal / o Save $X/yr foram mexidos')
   // KINEO-PRECOS-PREVIA-1411 [CEO 14/11, reancoragem sem afrouxar] — a assinatura ganhou `watchPreview = false` (prévia escondida); o que este
   // guardião protege é o /pricing continuar nascendo no ANUAL, e é isso que a âncora segue conferindo
-  if (!src[PRICING].includes("export default function PricingClient({ initialBilling = 'annual'")) p.push('o /pricing foi mexido')
+  if (!/export default function PricingClient\(\{[^}]*\binitialBilling\s*=\s*'annual'\s*[,}]/.test(src[PRICING])) p.push('o /pricing foi mexido')
   if (mensal.MONTHLY_FIRST_MONTH_PERCENT_OFF !== 30 || anual.ANNUAL_WELCOME_BAR_HREF !== '/pricing?billing=annual&from=welcome_bar') p.push('a oferta ou o link de 04/11 mudaram')
   return p
 }
@@ -93,6 +93,7 @@ const muta = (rel, from, to) => {
   return { ...SRC, [rel]: SRC[rel].replace(from, to) }
 }
 const MUTANTES = [
+  ['padrão interno mensal', muta(PRICING, "initialBilling = 'annual'", "initialBilling = 'monthly'")],
   ['interruptor desligado', muta(LIB, "export const KINEO_BARRA_3H_MENSAL_1111 = 'on' as 'on' | 'off'", "export const KINEO_BARRA_3H_MENSAL_1111 = 'off' as 'on' | 'off'")],
   ['anuncia 30% com a mensal desligada', muta(LIB, "return chave === 'on' && monthlyLive ? 'monthly' : 'annual'", "return chave === 'on' ? 'monthly' : 'annual'")],
   ['link força o anual', muta(LIB, "export const BARRA_3H_MONTHLY_HREF = '/pricing?from=welcome_bar'", "export const BARRA_3H_MONTHLY_HREF = '/pricing?billing=annual&from=welcome_bar'")],

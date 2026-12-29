@@ -10,9 +10,8 @@ import { createShellVisible } from '@/lib/create/access'
 import { SEU_VIDEO_RELEASE } from '@/lib/recreate/seuVideoRelease'
 import { seuVideoPresentation } from '@/lib/recreate/seuVideoPresentation'
 import type { RecreateFlowBasePath } from '@/lib/recreate/flowRelease'
-import RecreateClient from './RecreateClient'
-import SeuVideoRecreateClient from '../recreate-preview/SeuVideoRecreateClient'
-import ClipRecreateJuntos, { type RecreateProps } from '@/components/create/ClipRecreateJuntos' // KINEO-CLIP-RECREATE-JUNTOS-1511
+import { RecreateClient, SeuVideoRecreateClient, ClipRecreateJuntos, ClipTemplateWorkspace } from './EditoresDoClip'
+import type { RecreateProps } from '@/components/create/ClipRecreateJuntos' // KINEO-CLIP-RECREATE-JUNTOS-1511
 import { clipRecreateJuntosVisivel, clipWorkspaceVisible } from '@/lib/create/clipRecreateJuntos' // KINEO-CLIP-RECREATE-JUNTOS-1511
 
 const RECREATE_SHOWCASE_2511 = true
@@ -61,7 +60,6 @@ export default async function RecreateFlowPage({ id, searchParams = {}, basePath
   if (basePath === '/recreate' && (guestWorkspace || (user && clipRecreateJuntosVisivel(user.email)))) {
     const recreate: RecreateProps = { currentFlow: true, polished, flowBasePath: basePath, initialId: id, guestQuotes, signedIn: !!user, accountKey: user?.id ?? null, draftRef, ownVideoVisible, generationAllowed, internalTools: !!user && releaseVisible(user.email, 'internal'), formatos, formatIds, createTabs: !!user && createShellVisible(user.email) }
     if (guestWorkspace || clipWorkspaceVisible(user?.email)) {
-      const { default: ClipTemplateWorkspace } = await import('@/components/create/ClipTemplateWorkspace')
       const { clipTemplateSpecs, clipOwnVideoModelLabel } = await import('@/lib/create/clipWorkspaceServer')
       const presentation = ownVideoVisible ? seuVideoPresentation() : null
       const ownVideo = presentation ? {

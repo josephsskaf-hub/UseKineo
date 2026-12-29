@@ -1,0 +1,36 @@
+/* Uma foto já conferida e o áudio do narrador. Sem foto, fica a mesma luz sobre o fundo. */
+.fa .fa-ouve {
+  grid-column:2; grid-row:1; align-self:center; justify-self:center; position:relative;
+  display:grid; isolation:isolate; overflow:hidden; border-radius:24px;
+  width:min(86%,max(300px,40svh),480px); height:min(72svh,790px);
+  color:white; background:radial-gradient(ellipse at 50% 15%,#37241d,transparent 75%),#08080a;
+  box-shadow:0 28px 90px -24px #000;
+}
+.fa-ouve img,.fa-ouve::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 24%; z-index:-2; }
+.fa-ouve::after { content:''; z-index:-1; background:linear-gradient(transparent 28%,rgba(8,8,10,.42) 56%,rgba(8,8,10,.96)); }
+.fa-ouve-acao { padding:clamp(18px,4vh,42px) 18px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:18px; text-align:center; font-size:clamp(17px,2.4vh,25px); font-weight:650; line-height:1.28; text-wrap:balance; text-shadow:0 2px 8px #08080a; }
+.fa .fa-ouve button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-width:48px; min-height:48px; border:0; background:none; color:white; font:inherit; text-shadow:inherit; cursor:pointer; }
+.fa .fa-ouve button:focus-visible { outline:3px solid white; outline-offset:4px; border-radius:12px; }
+.fa .fa-ouve svg { width:68px; height:68px; box-sizing:border-box; padding:19px; background:#f2b98a; fill:#08080a; border-radius:50%; box-shadow:0 3px 30px #08080a66; }
+.fa .fa-ouve button:hover svg { background:#ffd4af; }
+.fa .fa-ouve [role=status] { max-width:23em; }
+.fa .fa-ouve div[role=status] { margin-bottom:auto; background:#08080ae6; padding:10px 18px; border-radius:18px; }
+.fa .fa-ouve div[role=status] button { margin:auto; color:#f2b98a; }
+.fa .fa-ouve-texto { font-weight:800; font-size:clamp(22px,3.1vh,36px); text-shadow:0 2px 4px black,0 0 10px black; line-height:1.14; overflow-wrap:anywhere; }
+.fa-ouve-texto [data-agora] { color:#ffd700; }
+.fa-ouve-texto+button svg { width:50px!important; height:50px!important; padding:14px!important; }
+@media (prefers-reduced-motion:no-preference) {
+  .fa-ouve:is([data-estado=tocando],[data-estado=pausa]) img { animation:fa-aproxima 20s ease-in-out infinite alternate; }
+  .fa-ouve[data-estado=pausa] img { animation-play-state:paused; }
+  @keyframes fa-aproxima { to { transform:scale(1.13); } }
+}
+@media (min-width:861px) {
+  .fa .fa-espera:has(>.fa-ouve) { align-self:stretch; align-items:center; }
+}
+@media (max-width:860px) {
+  .fa .fa-ouve { grid-column:1; width:min(calc(100% - 40px),440px); height:clamp(280px,45svh,460px); margin-top:8px; border-radius:18px; }
+  .fa .fa-ouve-acao { padding:14px; gap:10px; }
+  .fa .fa-ouve svg { width:56px; height:56px; padding:15px; }
+  .fa .fa-ouve div[role=status] { padding:6px 14px 0; }
+  .fa .fa-ouve:has(div[role=status]) { height:auto; min-height:clamp(280px,45svh,460px); }
+}

@@ -44,7 +44,7 @@ async function submit(film, mode, account, shape, old=false, presenca=null) {
     body:{original_idea:film.pedido}, prompt:film.falas.join('\n'),
   })
   const assemble = borders.v('kling4PorSecao').run({
-    papelVisual2411:role, kling4PlanoPorSecao:false, verbatim:true, parsedScript:{segments:[]},
+    papelVisual2411:role, kling4Encaixe: { r: null }, kling4PlanoPorSecao:false, verbatim:true, parsedScript:{segments:[]},
     scenes:film.planos.map(description=>({description})), epocaVisual:null, kling4PlanoVariado:false,
     kling4PlanoFinal:false, garantirSujeitoNoUltimo1911(){}, comSuperficieNoPlano:api('@/lib/cinematic/superficieSemTexto').comSuperficieNoPlano,
   })

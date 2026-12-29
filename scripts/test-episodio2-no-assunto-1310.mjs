@@ -168,7 +168,7 @@ async function bateria(fonteRota, fonteLib, { silencioso = false } = {}) {
     '@/lib/seriesContinuation': transpilar('lib/seriesContinuation.ts', ler('lib/seriesContinuation.ts'), {}),
     '@/lib/nextEpisodeMarkers': transpilar('lib/nextEpisodeMarkers.ts', ler('lib/nextEpisodeMarkers.ts'), {}),
     '@/lib/nextEpisodeMemoria': transpilar('lib/nextEpisodeMemoria.ts', ler('lib/nextEpisodeMemoria.ts'), {}),
-    '@/lib/textLanguage': transpilar('lib/textLanguage.ts', ler('lib/textLanguage.ts'), { './linguaDoTexto2612': transpilar('lib/linguaDoTexto2612.ts', ler('lib/linguaDoTexto2612.ts'), {}) }), // KINEO-LINGUA-DA-IDEIA-2612
+    '@/lib/textLanguage': transpilar('lib/textLanguage.ts', ler('lib/textLanguage.ts'), { './narrationCatalog': transpilar('lib/narrationCatalog.ts', ler('lib/narrationCatalog.ts'), {}), './linguaDoTexto2612': transpilar('lib/linguaDoTexto2612.ts', ler('lib/linguaDoTexto2612.ts'), {}) }), // KINEO-LINGUA-DA-IDEIA-2612
     '@/lib/episodeContinuity': transpilar(LIB, fonteLib, {}),
   }
   // KINEO-PROXIMO-EPISODIO-0111-SEMANTICA — a rota passou a importar a leitura semântica da ficha. O módulo REAL entra aqui; a

@@ -12,6 +12,7 @@ import { filmSubmissionNotice } from '@/lib/renderWaitCopy'
 import { useSemVoltaSobrando, useVoltarFecha } from '@/lib/ui/voltarFecha'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { useHistoria2912 } from './OuveHistoria2912'
 import { EsperaNoFluxo } from './Espera'
 import VideoQualityFailurePanel from '@/components/VideoQualityFailurePanel'
 import type { VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
@@ -77,7 +78,12 @@ function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['
     document.querySelectorAll<HTMLMediaElement>('video,audio').forEach(m => { if (!m.paused && !(m.muted && m.loop)) m.pause() })
   }, [])
   useVoltarFecha(() => caixa.current?.close())
-  const fotos = useFotosDaHistoria2812(filme.state === 'rendering' ? geracao : undefined, filme)
+  const ultima = useRef<{ id: string; fotos: ReturnType<typeof useFotosDaHistoria2812> }>()
+  const terminou = filme.state === 'completed'
+  const historia = useHistoria2912(terminou ? ultima.current?.id : geracao, terminou, filme.state !== 'failed')
+  const lidas = useFotosDaHistoria2812(filme.state === 'rendering' ? geracao : undefined, filme, historia.recebe)
+  if (filme.state === 'rendering' && geracao) ultima.current = { id: geracao, fotos: lidas }
+  const fotos = historia.aguarda ? ultima.current?.fotos ?? [] : lidas
   const frase = filme.state === 'completed' ? 'Your film is ready' : 'Your film is being made', fundo = fotos[0]?.url ?? (filme.state === 'completed' ? filme.capa : undefined)
   return createPortal(<dialog ref={caixa} className="fa-espera-aberta" aria-label={filme.state === 'failed' ? undefined : t(frase)} aria-labelledby={filme.state === 'failed' ? 'video-quality-failure-title' : undefined} style={{ '--luz': luz } as CSSProperties} onClose={() => fechar(viu.current)}>
     <div className="fa fa-palco" data-fa-tela="filming">
@@ -88,15 +94,15 @@ function Sala({ filme, geracao, tempo, toca, fechar }: { filme: FilmeNaCriacao['
       <button type="button" className="fa-volta" onClick={() => caixa.current?.close()}><span aria-hidden="true">‹</span> {t('Back')}</button>
       {filme.state === 'failed'
         ? <div className="fa-coluna"><VideoQualityFailurePanel failure={filme.recusa} onEdit={editar} /></div>
-        : filme.state === 'completed'
+        : filme.state === 'completed' && !historia.aguarda
         ? <section className="fa-espera" aria-label={t(frase)}>
           <div className="fa-coluna"><h1 className="fa-titulo">{t(frase)}</h1>{filme.title && <p className="fa-dele"><bdi>{filme.title}</bdi></p>}</div>
           <video className="fa-filme" src={comPrimeiroQuadro(filme.url)} poster={filme.capa} controls controlsList="nodownload" autoPlay={toca} playsInline onPlay={() => { viu.current = true }}
             onError={e => { const v = e.currentTarget, ms = DE_NOVO_MS[tentou.current++]; if (ms) setTimeout(() => { if (v.isConnected) v.load() }, ms) }} />
         </section>
-        : <EsperaNoFluxo rotulo={frase} frase={frase} titulo="" agora={filme.renderId ? 'Putting your final film together' : filme.segundos ? 'Filming your scenes' : 'Getting your scenes ready to film'} itens={[]} prontas={0} limpa={() => false} proteger fotos={fotos}
+        : <EsperaNoFluxo pronto={terminou} historia={historia.painel(fotos, [], () => { const v = caixa.current?.querySelector('video'); v?.focus(); void v?.play().catch(() => {}) })} rotulo={frase} frase={frase} titulo="" agora={terminou ? null : filme.renderId ? 'Putting your final film together' : filme.segundos ? 'Filming your scenes' : 'Getting your scenes ready to film'} itens={[]} prontas={0} limpa={() => false} proteger fotos={fotos}
           tempo={tempo} aviso={null} /* enquanto o servidor não aceita o pedido, quem o segura é esta aba */
-          rodape={filme.segundos ? 'If you need to leave, we keep making it. It will be in your Library and in a link we email you.' : filmSubmissionNotice(lingua, false).note} />}
+          rodape={terminou ? undefined : filme.segundos ? 'If you need to leave, we keep making it. It will be in your Library and in a link we email you.' : filmSubmissionNotice(lingua, false).note} />}
     </div>
   </dialog>, document.body)
 }

@@ -1,3 +1,7 @@
+import ConteudoDosPlanos from './ConteudoDosPlanos'
+import { PreviewPricingStrip, CartoonPricingReturn } from '@/components/pricing/ExtrasDosPlanos'
+import { editorAttemptId } from '@/lib/create/editorAttempt'
+import { sanitizePricingIntentCampaign } from '@/lib/growth/pricingPlanChoiceAttribution'
 import { CAMINHO_DA_COMPRA_0312, visitorPlanEntry } from '@/lib/growth/purchasePath0312'
 import type { Metadata } from 'next'
 import { cloneElement } from 'react'
@@ -5,7 +9,6 @@ import PricingClient from './PricingClient'
 import HouseVideoSchema from '@/components/seo/HouseVideoSchema'
 import { CARTAS, PASTA_DAS_CARTAS } from '@/lib/cartasDosPlanos'
 import { WATCH_PRICING_PUBLIC } from '@/lib/pricingWatch'
-import CartoonPricingReturn from '@/components/kidsCartoon/CartoonPricingReturn'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
 import { pricingBillingHandoff } from '@/lib/growth/pricingPlanChoiceAttribution'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -19,7 +22,6 @@ import { STARTER_MONTH } from '@/lib/marketingPrice'
 // rota /api/characters aplica (characterLimitFor). Calculada aqui (servidor) porque lib/characters.ts puxa node:crypto
 // e o PricingClient é 'use client'.
 import { characterLimitFor } from '@/lib/characters'
-import PreviewPricingStrip from '@/components/PreviewPricingStrip' // KINEO-REGIAO-PAGA-1011
 import { regiaoPagaStripMount } from '@/lib/growth/regiaoPaga1011' // KINEO-REGIAO-PAGA-1011
 import type { PricingCharacterLimits } from './PricingClient'
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
@@ -86,7 +88,15 @@ export default function PricingPage({ searchParams = {} }: {
   }
   // KINEO-REGIAO-PAGA-1011 — vindo da prévia grátis (?from=scene_preview) e com o interruptor não-'off': a faixa com as cenas
   // dela e o Starter em destaque ANTES da tabela. Interruptor 'off' ou outro `from`: exatamente o retorno de sempre.
-  const usual = <PricingClient key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
+  // Só a atribuição pública e a referência opaca já existente, sem dados do editor.
+  const query = new URLSearchParams()
+  for (const [name, value] of Object.entries(searchParams)) {
+    if (typeof value === 'string') query.append(name, value)
+    else value?.forEach(item => query.append(name, item))
+  }
+  const envio = { campanha: sanitizePricingIntentCampaign(query.get('intent_campaign')),
+    promo: query.get('promo'), tentativa: query.has('draft') ? '' : editorAttemptId(query) }
+  const usual = <PricingClient envio={envio} key={handoff.key} initialBilling={handoff.initialBilling} characterLimits={characterLimits} />
   const pedido = searchParams.door === '2912' && typeof searchParams.film_complete === 'string' &&
     FILM_COMPLETE_UUID.test(searchParams.film_complete) ? searchParams.film_complete : undefined
   const entry = visitorPlanEntry(searchParams)
@@ -101,8 +111,9 @@ export default function PricingPage({ searchParams = {} }: {
 
 /** KINEO-CREDITO-POR-SEGUNDO-2612 — os números dos planos pela regra que vale na compra de quem está olhando. */
 async function PlanosNaRegra({ children }: { children: React.ReactNode }) {
-  return <RegrasDoCredito valor={await regrasNaTela()}>
-    {children}
+  const regras = await regrasNaTela()
+  return <RegrasDoCredito valor={regras}>
+    <ConteudoDosPlanos regra={regras.compra}>{children}</ConteudoDosPlanos>
     {!WATCH_PRICING_PUBLIC && <HouseVideoSchema src={PASTA_DAS_CARTAS + CARTAS.starter.filmes[0] + '.mp4'} />}
   </RegrasDoCredito>
 }
@@ -135,7 +146,7 @@ async function ViewerPlanEntry({ entry, usual: pagina, pedido }: {
   try {
     const db = createClient()
     const { data, error } = await db.auth.getUser()
-    if (!error && data.user?.id) usual = cloneElement(pagina, { contaAberta: true, ...(portaAberta2612('plans', data.user.email) ? { temporadaPara: data.user.id } : {}) })
+    if (!error && data.user?.id) usual = cloneElement(pagina, { contaAberta: true, ...(pagina.props?.envio?.tentativa ? { donoInicial: data.user.id } : {}), ...(portaAberta2612('plans', data.user.email) ? { temporadaPara: data.user.id } : {}) })
     siteNovoActive = !error && isSiteNovoExposedForEmail(data.user?.email)
     const usualWithSiteNovo = siteNovoActive ? <PricingClient {...usual.props} key={usual.key ?? undefined} siteNovoActive /> : usual
     if (pedido && !error && data.user?.id && portaDoFilmeAtiva(contaDaCasaExata(data.user.email))) {

@@ -54,6 +54,11 @@ const eventImports={
  '@/lib/seo/buyerRelatedLinks':buyerRelatedLinks,
  '@/lib/growth/deliveryOfferEvents':load('lib/growth/deliveryOfferEvents.ts'),
  '@/lib/growth/cleanDownloadImpressionId':load('lib/growth/cleanDownloadImpressionId.ts',{'node:crypto':crypto}),
+ '@/lib/velocidade2912':load('lib/velocidade2912.ts'),
+ '@/lib/esperaDoFilme2912':load('lib/esperaDoFilme2912.ts',{
+   './velocidade2912':load('lib/velocidade2912.ts'),
+   './engineLabel':load('lib/engineLabel.ts',{'./cinematic/geminiNaEsteiraChave2511':load('lib/cinematic/geminiNaEsteiraChave2511.ts')}),
+ }),
  '@/lib/consent':consent,
  '@/lib/growth/downloadUpsell':load('lib/growth/downloadUpsell.ts'),
  '@/lib/growth/landingUtmAllowlist':landingUtmAllowlist,

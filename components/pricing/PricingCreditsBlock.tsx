@@ -10,7 +10,7 @@
 // com a faixa e o "a partir de", e um link para os planos. O modal é o MESMO CreditsTopupModal (mesma barra, mesmo
 // checkout, preço recalculado no servidor) — nada é reestilizado aqui.
 import { useEffect, useRef, useState, type Ref } from 'react'
-import CreditsTopupModal from '@/components/CreditsTopupModal'
+import CreditsTopupModal from '@/components/billing/RecargaSobDemanda'
 import { createPortal } from 'react-dom'
 import { trackEvent } from '@/lib/analytics'
 import { formatCheckoutMoney, type CheckoutCurrency } from '@/lib/checkoutPricing'
@@ -52,6 +52,7 @@ function recordClick(state: PricingCreditsState, cta: PricingBlockCta) {
 export function PricingCreditsBlockView({
   state,
   open,
+  tentativa,
   onOpen,
   onClose,
   onChoosePlan,
@@ -59,6 +60,7 @@ export function PricingCreditsBlockView({
 }: {
   state: PricingCreditsState
   open: boolean
+  tentativa?: number
   onOpen?: () => void
   onClose?: () => void
   onChoosePlan?: () => void
@@ -103,15 +105,19 @@ export function PricingCreditsBlockView({
       {/* Portal no <body>: a seção da página de preços é relative z-10 e o modal (fixed z-90) ficaria atrás da barra
           fixa de planos e do menu (revisão adversarial de 25/09). */}
       {open && canBuy && (typeof document !== 'undefined'
-        ? createPortal(<CreditsTopupModal onClose={onClose ?? (() => {})} surface={PRICING_TOPUP_SURFACE} />, document.body)
-        : <CreditsTopupModal onClose={onClose ?? (() => {})} surface={PRICING_TOPUP_SURFACE} />)}
+        ? createPortal(<CreditsTopupModal key={tentativa} onClose={onClose ?? (() => {})} surface={PRICING_TOPUP_SURFACE} />, document.body)
+        : <CreditsTopupModal key={tentativa} onClose={onClose ?? (() => {})} surface={PRICING_TOPUP_SURFACE} />)}
     </section>
   )
 }
 
 export default function PricingCreditsBlock() {
   const [state, setState] = useState<PricingCreditsState>('loading')
-  const [open, setOpen] = useState(false)
+  const [tentativa, mudar] = useState(0)
+  const abrir = () => mudar(n => n + 1)
+  useEffect(() => {
+    if (state === 'eligible') return CreditsTopupModal?.preparar?.(abrir, PRICING_TOPUP_SURFACE)
+  }, [state])
   const sectionRef = useRef<HTMLElement>(null)
   const shownMarker = pricingBlockMarker(PRICING_BLOCK_SHOWN_EVENT, 'credits')
 
@@ -157,13 +163,14 @@ export default function PricingCreditsBlock() {
   return (
     <PricingCreditsBlockView
       state={state}
-      open={open}
+      open={tentativa > 0}
+      tentativa={tentativa}
       sectionRef={sectionRef}
       onOpen={() => {
         recordClick(state, 'credits_open')
-        setOpen(true)
+        abrir()
       }}
-      onClose={() => setOpen(false)}
+      onClose={() => mudar(0)}
       onChoosePlan={() => recordClick(state, 'credits_choose_plan')}
     />
   )

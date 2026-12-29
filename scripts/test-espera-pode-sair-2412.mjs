@@ -35,7 +35,7 @@ function confere(a) {
   assert.equal(renderWaitTimeOnly('Another note.'), 'Another note.')
   const monta = (lingua, podeSair, rodape, tempo) => {
     const InterfaceLanguage = { useInterfaceLanguage: () => lingua, useUiCopy: () => en => en }
-    const copia = roda(a.copia, { '@/components/InterfaceLanguage': InterfaceLanguage, '@/lib/ui/fluxoACopy.json': { __esModule: true, default: textos } })
+    const copia = roda(a.copia, { '@/components/InterfaceLanguage': InterfaceLanguage, '@/lib/ui/useTextosCriacao': { useTextosCriacao: idioma => ({ fluxo: (textos)[idioma] }) }, '@/lib/ui/criacao/ideias.json': { default: {} } })
     const { EsperaNoFluxo } = roda(a.espera, { './useFluxoCopy': copia, './Palco': { Cartas: 'C', LugarDoAviso: 'L', tamanhoDoTexto: () => 'g' }, '@/lib/renderWaitCopy': { renderWaitTimeOnly } })
     const falas = []
     let bloco = false

@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import React from 'react'
+import { abrir } from './test-support/tela-viva-2312.mjs'
+import { importsPricingExtra, dynamicSources } from './test-support/dynamic-offline.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -134,16 +137,49 @@ check(!component.includes('film_title:'), 'email proof telemetry never emits cus
 check(!component.includes('film_url:'), 'email proof telemetry never emits customer URL')
 
 const pricing = read('app/pricing/PricingClient.tsx')
-check(pricing.includes("import PricingJourneyProof from '@/components/growth/PricingJourneyProof'"), 'live pricing imports the bridge')
+check(importsPricingExtra(pricing, 'PricingJourneyProof', '@/components/growth/PricingJourneyProof'), 'live pricing imports the bridge')
 // Compare the rendered order instead of matching a literal LF. On Windows the
 // checkout may contain CRLF; line-ending style is not a product invariant.
 check(
+  pricing.includes('<PricingSavedCheckout film={deliveredFilm} />') &&
   pricing.indexOf('<PricingSavedCheckout film={deliveredFilm} />') < pricing.indexOf('<PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} preserveDraft={hasEditorDraft} />'),
   'saved checkout remains before the new bridge',
 )
 check(pricing.includes('setPricingIntentCampaign(intentCampaign)'), 'live pricing passes only its sanitized intent campaign')
 check(pricing.includes("setHasEditorDraft(params.has('draft') || params.get('from') === 'cartoon')") && component.includes('preserveDraft ? null : decision.creationHref'), 'avoid a competing Film link during a Cartoon return')
 check(sample.includes("trackClosedEvent('pricing_catalog_sample', { version, stage }, '/pricing')"), 'sample telemetry omits query strings and visitor content')
+
+// A ordem das declarações não garante a ordem da página. Confira também as
+// duas montagens e o que a ponte realmente oferece após as leituras.
+const order = text => text.match(/\{(?:compraGuardada|provaDaJornada)\}/g)
+const expectedOrder = ['{compraGuardada}', '{provaDaJornada}', '{compraGuardada}', '{provaDaJornada}']
+equal(order(pricing), expectedOrder, 'saved checkout precedes proof on both layouts')
+assert.notDeepEqual(order(pricing.replace('{provaDaJornada}', '')), expectedOrder)
+
+async function proof({ signedIn = true, subscribed = false, saved = false, delivered = false, preserveDraft = false } = {}) {
+  const fontes = dynamicSources({}, ['components/growth/PricingJourneyProof.tsx'])
+  const tab = abrir({ caminho: '/pricing', fontes })
+  const responses = {
+    '/api/videos': { completedCount: Number(delivered), historyReliable: true, videos: delivered ? [{ status: 'completed', duration: 35, quality_mode: 'cinematic_ai' }] : [] },
+    '/api/me/plan': { plan: subscribed ? 'basic' : 'free' },
+    '/api/stripe/checkout/resume?surface=pricing': { available: saved },
+  }
+  globalThis.fetch = async input => {
+    const url = String(input)
+    return Object.hasOwn(responses, url) ? Response.json(responses[url]) : new Response(null, { status: 404 })
+  }
+  const { PricingJourneyProof } = tab.m('components/pricing/ExtrasDosPlanos')
+  await tab.montar(React.createElement(PricingJourneyProof, { signedIn, preserveDraft, intentCampaign: null }))
+  const links = tab.achar((p, tag) => tag === 'a').map(a => a.props.href)
+  const views = tab.log.events.filter(event => event[0] === 'pricing_journey_proof_viewed')
+  assert.equal(views.length, links.length ? 1 : 0)
+  await tab.desmontar()
+  return links
+}
+equal(await proof(), ['#plans', trialBefore.creationHref], 'free account gets a sample and editor')
+equal(await proof({ preserveDraft: true }), ['#plans'], 'cartoon handoff keeps its draft')
+equal(await proof({ delivered: true }), ['#plans', '/library'], 'finished film links back to Library')
+for (const state of [{ signedIn: false }, { subscribed: true }, { saved: true }]) equal(await proof(state), [], 'no competing CTA')
 
 const previewPath = 'docs/previews/PRICING-JOURNEY-PROOF-2026-08-30.html'
 check(fs.existsSync(path.join(root, previewPath)), 'visual comparison exists')

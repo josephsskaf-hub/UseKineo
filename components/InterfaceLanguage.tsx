@@ -1,5 +1,7 @@
 'use client'
 
+import { tabelaLocal } from '@/lib/ui/cargaLocal'
+import { AvisoIdioma } from '@/components/CargaLocal'
 import { KineoBoltText } from '@/components/KineoBolt'
 import { usePathname } from 'next/navigation'
 
@@ -50,7 +52,7 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   useEffect(() => {
     if (language === 'en' || language === 'he') return
     const pedido = new AbortController()
-    import('@/lib/ui/interfaceReservaIdioma')
+    tabelaLocal('Reserva', language, () => import('@/lib/ui/interfaceReservaIdioma'), pedido.signal)
       .then(m => m.carregarReserva(language, pedido.signal, valor => setComplemento({ language, valor })))
       .catch(() => { /* O carregador pode estar indisponível. A tela mantém as frases originais. */ })
     return () => pedido.abort()
@@ -61,7 +63,7 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
     try { localStorage.setItem(INTERFACE_LANGUAGE_KEY, next) } catch { /* choice still works for this visit */ }
   }, [])
   const value = useMemo(() => ({ language, dict, reserva, choose }), [language, dict, reserva, choose])
-  return <InterfaceLanguageContext.Provider value={value}>{children}</InterfaceLanguageContext.Provider>
+  return <InterfaceLanguageContext.Provider value={value}>{children}<AvisoIdioma idioma={language} /></InterfaceLanguageContext.Provider>
 }
 
 /** A língua para tabelas, filmes e endereços. O hebraico só traduz a interface, então aqui ele vale inglês.

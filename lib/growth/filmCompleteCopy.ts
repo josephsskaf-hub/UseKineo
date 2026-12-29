@@ -81,10 +81,8 @@ export function filmCompleteCreatorHref(videoId: string, surface: 'film_ready' |
   return `/api/film-complete/checkout?${new URLSearchParams({ v: videoId, surface, plan: 'creator' }).toString()}`
 }
 
-/** The email has only the film id; its script is read from the owner's saved film on the server. */
-export function filmCompleteCheckoutHref(videoId: string, surface: 'film_ready' | 'email'): string {
-  return `/api/film-complete/checkout?${new URLSearchParams({ v: videoId, surface }).toString()}`
-}
+import { filmCompleteCheckoutHref } from './filmCompleteHref'
+export { filmCompleteCheckoutHref } from './filmCompleteHref'
 
 export function filmCompleteEmailHref(appUrl: string, videoId: string): string {
   return `${appUrl.replace(/\/$/, '')}${filmCompleteCheckoutHref(videoId, 'email')}`

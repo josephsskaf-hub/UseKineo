@@ -26,9 +26,9 @@
 // `engine: null`, e quem lê trata nulo como "não mexa no que já está na tela".
 
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
-import { previewStyle, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
+import { previewStyle, type PreviewStyle } from '@/lib/cinematic/previewStyle'
 import { normalizeAspect, type Aspect } from '@/lib/aspect'
-import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
+import { narrationLanguage, type NarrationLanguage } from '@/lib/narrationCatalog'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 
 export const CHECKOUT_EDITOR_RETURN_1112_MODE = 'public' as 'off' | 'public'

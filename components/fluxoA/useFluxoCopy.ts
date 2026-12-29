@@ -1,9 +1,8 @@
 'use client'
 
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
-import textos from '@/lib/ui/fluxoACopy.json'
-
-const DICIONARIO: Record<string, Record<string, string>> = textos
+import { useTextosCriacao } from '@/lib/ui/useTextosCriacao'
+import ideias from '@/lib/ui/criacao/ideias.json'
 
 /**
  * Os textos do fluxo de criação. A chave é a frase em inglês e todos os textos novos moram em lib/ui/fluxoACopy.json.
@@ -11,7 +10,8 @@ const DICIONARIO: Record<string, Record<string, string>> = textos
  */
 export function useFluxoCopy() {
   const lingua = useInterfaceLanguage('avisos'), t = useUiCopy()
-  return (en: string): string => DICIONARIO[lingua]?.[en] ?? t(en)
+  const textos = useTextosCriacao(lingua)?.fluxo
+  return (en: string): string => textos?.[en] ?? t(en)
 }
 
 /** A frase do exemplo que entra na caixa e vai ao servidor. O hebraico só traduz a tela: ali o pedido segue em inglês, como sempre. */
@@ -23,7 +23,7 @@ export function useIdeiaDoExemplo() {
 /** O texto é esta ideia nossa, em qualquer língua da tela? `comeco` aceita o que a pessoa acrescentou depois. */
 export function mesmaIdeia(frase: string, texto: string, comeco = false): boolean {
   const v = texto.trim()
-  return Boolean(v) && [frase, ...Object.values(DICIONARIO).map(d => d[frase])].some(f => f && (comeco ? v.startsWith(f) : v === f))
+  return Boolean(v) && [frase, ...((ideias as Record<string, string[]>)[frase] ?? [])].some(f => f && (comeco ? v.startsWith(f) : v === f))
 }
 
 /** Frase com números ("Usually ready in 3–5 minutes."): traduz o molde e devolve os números na mesma ordem. */

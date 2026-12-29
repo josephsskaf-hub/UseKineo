@@ -102,7 +102,9 @@ ok(filmsCell(starter, kling3, 'mo') === '—', `Starter × Kling 3 continua "—
 // Personagens: derivação no servidor (page.tsx) e uso por prop no client.
 ok(/import \{ characterLimitFor \} from '@\/lib\/characters'/.test(page), 'page.tsx importa characterLimitFor de lib/characters.ts')
 ok(/free: characterLimitFor\('free', false\),\n\s*trial: characterLimitFor\('basic_trial', false\),\n\s*starter: characterLimitFor\('starter', true\),\n\s*basic: characterLimitFor\('basic', true\),\n\s*pro: characterLimitFor\('pro', true\),/.test(page), 'page.tsx deriva free/trial/starter/basic/pro de characterLimitFor')
-ok(/<PricingClient key=\{handoff\.key\} initialBilling=\{handoff\.initialBilling\} characterLimits=\{characterLimits\} \/>/.test(page), 'page.tsx entrega characterLimits ao PricingClient')
+const encaminhaLimites = code => /<PricingClient envio=\{envio\} key=\{handoff\.key\} initialBilling=\{handoff\.initialBilling\} characterLimits=\{characterLimits\} \/>/.test(code)
+ok(encaminhaLimites(page), 'page.tsx entrega characterLimits ao PricingClient')
+ok(!encaminhaLimites(page.replace('characterLimits={characterLimits}', 'characterLimits={undefined}')), 'mutante rejeitado: limites ausentes no cliente')
 // reancorado KINEO-PRECOS-LIMPEZA-1510 — a linha de personagens morava na tabela; a prop segue aceita, mas nada a pinta.
 ok(!/\bcharCell\b/.test(client) && conta(client, 'Saved characters (same face every video)') === 0, 'reancorado KINEO-PRECOS-LIMPEZA-1510: a linha "Saved characters" e o charCell saíram com a tabela')
 const charCell = (n) => (typeof n === 'number' && n > 0 ? String(n) : '—')

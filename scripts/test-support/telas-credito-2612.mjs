@@ -7,7 +7,7 @@ const React = require('react'), { renderToStaticMarkup } = require('react-dom/se
 /** Módulo de enfeite: qualquer componente só mostra o que recebe para mostrar, qualquer gancho devolve nada. */
 const passa = ({ children, ...resto } = {}) => React.createElement(React.Fragment, null, children, ...Object.values(resto).filter(React.isValidElement))
 const enfeite = (proprios = {}) => new Proxy({ __esModule: true, default: passa, ...proprios }, { get: (o, k) => (k in o ? o[k] : /^use[A-Z]/.test(String(k)) ? () => undefined : passa), has: () => true })
-const DE_VERDADE = new Set(['pricing/PlanoEmCartas', 'pricing/CreditosPorMotor', 'pricing/PlanValueStage', 'pricing/TwoProductsPricing', 'pricing/PlanFilmExample', 'homeZero/TamanhoDoFilme', 'homeZero/Planos', 'studio/StudioSimples', 'create/StudioNaMoldura', 'kidsCartoon/KidsCartoonTemplate'].map((c) => '@/components/' + c))
+const DE_VERDADE = new Set(['pricing/TabelasDosPlanos', 'pricing/rotulosDoCartao', 'pricing/estilosDaPrevia', 'pricing/PlanoEmCartas', 'pricing/CreditosPorMotor', 'pricing/PlanValueStage', 'pricing/TwoProductsPricing', 'pricing/PlanFilmExample', 'homeZero/TamanhoDoFilme', 'homeZero/Planos', 'studio/StudioSimples', 'create/StudioNaMoldura', 'kidsCartoon/KidsCartoonTemplate'].map((c) => '@/components/' + c))
 const semOferta = { monthly: { deadlineMs: null }, annual: { deadlineMs: null } }
 
 export function telasDoCredito(trocas = {}, busca = '', proprios = {}) {
@@ -37,7 +37,11 @@ export function telasDoCredito(trocas = {}, busca = '', proprios = {}) {
   const texto = (html) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ').trim()
   /** `valor` = as regras que a página entrega; null = tela sem provedor em volta. */
   const tela = (arquivo, props, valor) => {
-    const { RegrasDoCredito } = carrega('lib/credits/regraNaTela2701'), corpo = React.createElement(carrega(arquivo).default, props)
+    const { RegrasDoCredito } = carrega('lib/credits/regraNaTela2701')
+    const tela = React.createElement(carrega(arquivo).default, props)
+    const corpo = arquivo === 'app/pricing/PricingClient'
+      ? React.createElement(carrega('app/pricing/ConteudoDosPlanos').default, { regra: valor?.compra ?? carrega('lib/credits/regraDaVitrine2612').REGRA_DA_VITRINE }, tela)
+      : tela
     return texto(renderToStaticMarkup(valor ? React.createElement(RegrasDoCredito, { valor }, corpo) : corpo))
   }
   const link = { mensal: '/a', anual: '/b' }

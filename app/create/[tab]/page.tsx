@@ -1,3 +1,4 @@
+import { StudioNaMoldura, KidsCartoonNaCaixa, KidsVendaPanel, PessoaFalandoPainel, ClipNaMoldura, CreateShell } from './Editores'
 import { postedFilm } from '@/lib/create/filmForm'
 import { isKidsCharacterId, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { contaDaCasaExata, isConfirmedFounder } from '@/lib/internalAccounts'
@@ -11,8 +12,6 @@ import { HOME_FILM_CALLBACK_COOKIE } from '@/lib/create/homeFilmSignupReceipt'
 import { filmEntry, validFilmDraftId, type FilmEntry } from '@/lib/create/publicEditor'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
-import KidsCartoonNaCaixa from '@/components/create/KidsCartoonNaCaixa' // KINEO-CARTOON-IGUAL-FILM-0812 — era CreateMolduraTopo + KidsCartoonTemplate
-import KidsVendaPanel from '@/components/kidsCartoon/KidsVendaPanel'
 import { watchExampleIdea, watchExampleText } from '@/lib/home/watchEntry'
 import type { Metadata } from 'next'
 import { retiredClipEffectDestination } from '@/lib/clips/clipEffects'
@@ -21,12 +20,9 @@ import { createClient } from '@/lib/supabase/server'
 import { filmLookAccount } from '@/lib/cinematic/filmLook2511Server'
 import { caixaNovaVisivel, fluxoAVisivel, createShellDecision, filmNaMoldura } from '@/lib/create/access' // KINEO-CAIXA-NOVA-1511: caixaNovaVisivel
 import { CREATE_FILM_CAMPAIGN, type CreateTab } from '@/lib/create/tabs'
-import CreateShell from '@/components/create/CreateShell'
 import AdsV2Workspace from '@/app/(dashboard)/ads/v2/AdsV2Workspace'
-import PessoaFalandoPainel from '@/components/ads/PessoaFalandoPainel' // KINEO-ADS-PESSOA-FALANDO-TELA-1211
 import { KINEO_ADS_PESSOA_FALANDO, pessoaFalandoLigado } from '@/lib/ads/pessoaFalando/formatos' // KINEO-ADS-PESSOA-FALANDO-TELA-1211
 import { isAdsInternalEmail } from '@/lib/ads/access' // KINEO-PF-COBRA-NAS-FOTOS-1211 [CEO 12/11 15:15] — a MESMA lista das rotas (isInternalEmail deixava ver a tela e levar 404)
-import StudioNaMoldura from '@/components/create/StudioNaMoldura' // KINEO-STUDIO-NA-MOLDURA-1011
 import { campanhaDaCaixa, motorDaCaixa } from '@/lib/growth/studioSimples' // KINEO-STUDIO-NA-MOLDURA-1011 · KINEO-ENTRADAS-TELA-NOVA-1011: campanhaDaCaixa
 import { ideiaDoLink } from '@/lib/growth/ideiaDaPagina' // KINEO-ENTRADAS-TELA-NOVA-1011
 import { effectTemplateHref, cartoonArrivalSupported, destinoDaChegada, filmParamsSupported, queryDaChegada } from '@/lib/create/entry' // KINEO-ENTRADAS-TELA-NOVA-1011 · KINEO-ENTRADAS-CARTOES-1011: ads/cartoon
@@ -35,7 +31,6 @@ import { recordCreateEntryLegacyRedirect } from '@/lib/create/legacyRedirectEven
 import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import AbaComChegada from './AbaComChegada' // KINEO-ENTRADAS-CARTOES-1011
 import StudioIdeaArrival from '@/components/StudioIdeaArrival' // KINEO-ENTRADAS-TELA-NOVA-1011
-import ClipNaMoldura from '@/components/create/ClipNaMoldura' // KINEO-CLIP-NA-MOLDURA-1011
 import { clipNaMolduraVisivel } from '@/lib/create/clipNaMoldura' // KINEO-CLIP-NA-MOLDURA-1011
 import { recreateVisible } from '@/lib/recreate/access' // KINEO-CLIP-NA-MOLDURA-1011
 import { recreateFormat } from '@/lib/recreate/formats' // KINEO-CLIP-NA-MOLDURA-1011

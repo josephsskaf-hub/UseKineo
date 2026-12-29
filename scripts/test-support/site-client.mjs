@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 export function siteClient() {
   const source = file => readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
   const layout = source('app/layout.tsx')
-  assert.ok(layout.includes("import SiteClient from '@/components/SiteClient'"))
+  assert.ok(layout.includes("import SiteClient, { InterfaceLanguageProvider, ConsentManager } from '@/components/SiteClient'"))
   assert.equal(layout.match(/<SiteClient\b/g)?.length, 1)
   assert.ok(layout.includes('<SiteClient offer={OFFER}>{children}</SiteClient>'))
   return source('components/SiteClient.tsx').replace(/>\s+</g, '><')

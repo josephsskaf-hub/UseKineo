@@ -46,7 +46,7 @@ const endDispatch = liveRoute.indexOf('if (desfechoMultiBloco0612.desfechoEvento
 if (endGuard <= guard || endGuard >= submit || endDispatch <= submit) throw Error('Live dispatch bounds missing')
 const dispatchBody = liveRoute.slice(guard,endGuard) + '\n' + liveRoute.slice(submit,endDispatch)
 const checkDispatch = async source => {
-  const execute = new Function('input', 'return (async () => { let { porta0212, kling4Trial, usedModel, SEEDANCE_MODEL, retiredVideoModel, despachoMultiBloco0612, ehStandardMultiBloco0612, submitAllScenes } = input;\n' + source + '\nreturn {kling4Trial,submittedScenes} })()')
+  const execute = new Function('input', 'return (async () => { const tempos2912 = { aceito() {} }; let { porta0212, kling4Trial, usedModel, SEEDANCE_MODEL, retiredVideoModel, despachoMultiBloco0612, ehStandardMultiBloco0612, submitAllScenes } = input;\n' + source + '\nreturn {kling4Trial,submittedScenes} })()')
   const calls = []
   const run = extra => execute({porta0212:true, kling4Trial:{job:null}, usedModel:'standard', SEEDANCE_MODEL:'standard',
     retiredVideoModel: m => m==='retired', despachoMultiBloco0612:null, ehStandardMultiBloco0612:false,
@@ -312,14 +312,36 @@ async function bateria(over = {}) {
     const antes = baseRoute.split('\n').filter((l) => FORA.test(l)).join('\n')
     return hoje.length > 0 && hoje === antes.split('\n').map((l) => l.includes('reserve: () => reserveKling4Trial(') ? null : l).filter((x) => x !== null).join('\n')
   })
-  await checa('E3 nenhum outro arquivo de produto mudou (clipe, refazer cena, preço, telas): os commits da entrega e o disco tocam só os 8 + os 2 novos', () => {
+  await checa('E3 a entrega de 03/12 e as edições do seu escopo só tocam os 9 arquivos e os 2 novos', () => {
     const AREAS = ['app', 'lib', 'components', 'supabase', 'public', 'middleware.ts']
     const etapa1 = git(['show', '--name-only', '--format=', 'a7090a24a', '--', ...AREAS]) // etapa 1 (já na main; a mensagem não traz a marca)
     const etapas = git(['log', '--name-only', '--format=', '--grep=^KINEO-FILME-15S-SEM-H3-0212', RECIBO.base + '..HEAD', '--', ...AREAS])
     const disco = git(['diff', '--name-only', 'HEAD', '--', ...AREAS]), novos = git(['ls-files', '--others', '--exclude-standard', '--', 'app', 'lib', 'components', 'supabase'])
     if ([etapa1, etapas, disco, novos].some((x) => x === null)) return false
-    const todos = [...new Set([etapa1, etapas, disco, novos].join('\n').split('\n').map((x) => x.trim()).filter(Boolean))].sort()
-    return JSON.stringify(todos) === JSON.stringify([...ARQUIVOS_FILME_15S_SEM_H3_0212, ...NOVOS].sort())
+    // O recibo é histórico. Um diff independente, por exemplo da ficha do
+    // personagem, não pertence à entrega. Ao editar qualquer arquivo dela,
+    // confira todo o lote local, inclusive os arquivos ainda não rastreados.
+    const locais = [disco, novos].join('\n').split('\n').map(x => x.trim()).filter(Boolean)
+    const esperados = [...ARQUIVOS_FILME_15S_SEM_H3_0212, ...NOVOS].sort()
+    const historico = [...new Set((etapa1 + '\n' + etapas).split('\n').map(x => x.trim()).filter(Boolean))].sort()
+    // A rota também monta as imagens. Uma mudança só de cinema não é
+    // parte do recibo de cobrança. Examine as linhas retiradas e as novas.
+    const delta = git(['diff', '-U2', 'HEAD', '--', ROUTE])
+    if (delta === null) return false
+    const politica = linha => DEBITO.test(linha) || FORA.test(linha) ||
+      /0212|semH3|[Cc]redit|[Rr]efund|[Dd]ebit|\b[Rr]eserv|submitAllScenes|usedModel|retiredVideoModel|[Pp]ricing/.test(linha)
+    const mesmoEscopo = (lote, diff) => {
+      if (!lote.some(f => esperados.includes(f)) || lote.every(f => esperados.includes(f))) return true
+      const trechos = diff.split(/^@@ .*@@.*$/m).slice(1)
+      const linhas = trechos.flatMap(t => t.split('\n').filter(l => /^[+-]/.test(l)))
+      const soImagem = trechos.every(t => /[Ff]oto|[Ss]till|[Ii]magem|[Cc]ena|[Pp]rompt|[Bb]ichos/.test(t))
+      return lote.includes(ROUTE) && lote.every(f => f === ROUTE || (f.startsWith('lib/cinematic/') && !esperados.includes(f))) &&
+        soImagem && linhas.length > 0 && !linhas.some(politica)
+    }
+    return JSON.stringify(historico) === JSON.stringify(esperados) && mesmoEscopo(locais, delta) &&
+      !mesmoEscopo([ROUTE, 'lib/checkoutPricing.ts'], '@@ -1 +1 @@\n+foto()') && !mesmoEscopo([MOD, 'components/Extra.tsx'], '@@ -1 +1 @@\n+foto()') &&
+      mesmoEscopo([ROUTE, 'lib/cinematic/extra.ts'], '@@ -1 +1 @@\n+foto()') &&
+      !mesmoEscopo([ROUTE, 'lib/cinematic/extra.ts'], '@@ -1 +1 @@\n-credito = await debitVideoCredits()\n+foto()')
   })
 
   // F. o ensaio

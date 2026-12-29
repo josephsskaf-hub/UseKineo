@@ -21,6 +21,10 @@ import InstallAppBanner from '@/components/InstallAppBanner'
 import CreditBalanceNotice from '@/components/billing/CreditBalanceNotice'
 import { FreeTierOfferProvider } from '@/components/FreeTierOfferProvider'
 
+// A referência pelo módulo do layout evita que o Next associe o provedor ao pacote da home.
+export { InterfaceLanguageProvider } from './InterfaceLanguage'
+export { default as ConsentManager } from './ConsentManager'
+
 // Uma única referência de cliente no RSC para estes componentes já interativos.
 // A oferta e a árvore da página continuam vindo do servidor. A ordem dos efeitos é a mesma.
 export default function SiteClient({ offer, children }: { offer: FreeTierOffer; children: ReactNode }) {
