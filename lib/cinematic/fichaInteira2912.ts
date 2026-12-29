@@ -9,6 +9,8 @@
 
 /** As peças que a casa põe depois da descrição, sempre no fim: um rótulo com dois-pontos ("; origin:", "; appearance anchors:") ou a linha de estilo da ficha. */
 const PECA_DA_CASA = /;\s*(?:[a-z][a-z' -]{2,28}:|an? (?:real|living) |drawn in the film's own look|the same character design)/iu
+/** O pedaço entre "; " é uma peça da casa: pertence à pessoa que abriu antes dele. */
+export const ehPecaDaCasa2912 = (pedaco: string): boolean => PECA_DA_CASA.test(`; ${pedaco.trimStart()}`)
 /** Onde começa a ficha de outra pessoa, ou onde o plano volta às frases da casa: dali a ficha não passa. */
 const NAO_PASSA_DE = /The same main character appears in this scene|The only person in this shot is the same main character|Recurring characters, identical|(?:Named )?[Cc]haracters? in this shot:|Character in this scene:|(?<![\p{L}])(?:Identity|Visible(?:, seen from behind)?):|Period setting:|period piece set|People in the shot|Everyone shown|No people,|\d+:\d+ (?:vertical|horizontal|square)|,?\s*(?:no readable text|no legible words|Mouth closed, no speaking)|\n/u
 const ROTULO = /^\s*(?:The same main character appears in this scene, consistent design:|Recurring characters, identical face, hair and costume in every scene where they appear:|(?:Identity|Visible(?:, seen from behind)?):|(?:Named )?[Cc]haracters? in this shot:)\s*/u

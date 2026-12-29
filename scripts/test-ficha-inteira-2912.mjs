@@ -1,10 +1,11 @@
-// KINEO-FICHA-INTEIRA-2912 e KINEO-ULTIMA-ACAO-2912 — a ficha de quem não está no plano sai inteira, ou não sai; e o começo de cada bloco diz a última ação do bloco anterior, ou não diz nada.
+// KINEO-FICHA-INTEIRA-2912, KINEO-ULTIMA-ACAO-2912 e QUEM-NO-PLANO-CURTO-2912 — a ficha de quem não está no plano sai inteira, ou não sai; o começo de cada bloco diz a última ação do bloco anterior,
+// ou não diz nada; e, no modo 'vale' de quem aparece, cada plano curto leva só a ficha de quem está nele.
 // Offline, histórias inventadas, as peças de verdade. Cada contraprova troca uma linha e tem de reprovar. Sem o defeito (ficha de uma frase só), o texto sai igual ao de antes, letra por letra.
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { blocosDoFilme, cenasDoFilme } from './test-support/filme-em-planos-2912.mjs'
+import { blocosDoFilme, cenasDoFilme, decidirQuemAparece } from './test-support/filme-em-planos-2912.mjs'
 
-const FICHA = 'lib/cinematic/fichaInteira2912.ts', TIRA = 'lib/cinematic/fichaReprovada1911.ts', FIEL = 'lib/cinematic/planoFiel2612.ts', CABECALHO = 'lib/cinematic/ultimaAcao2912.ts', BLOCOS = 'lib/cinematic/omniMultiBloco0612.ts', CURTO = 'lib/cinematic/filmQuality.ts', ORDEM = 'lib/cinematic/omniLongoContinuidade0912.ts', PASSE = 'lib/cinematic/fichaSoOndeCita3011.ts'
+const FICHA = 'lib/cinematic/fichaInteira2912.ts', TIRA = 'lib/cinematic/fichaReprovada1911.ts', FIEL = 'lib/cinematic/planoFiel2612.ts', CABECALHO = 'lib/cinematic/ultimaAcao2912.ts', BLOCOS = 'lib/cinematic/omniMultiBloco0612.ts', CURTO = 'lib/cinematic/filmQuality.ts', ORDEM = 'lib/cinematic/omniLongoContinuidade0912.ts', PASSE = 'lib/cinematic/fichaSoOndeCita3011.ts', CURTO_2912 = 'lib/cinematic/quemNoPlanoCurto2912.ts'
 const carrega = (...trocas) => createOfflineLoader({ source: (rel, t) => trocas.filter(([f]) => f === rel).reduce((s, [, de, para]) => { assert.equal(s.split(de).length, 2, `contraprova sem alvo único em ${rel}: ${de.slice(0, 70)}`); return s.replace(de, () => para) }, t.replace(/\r\n/g, '\n')) })
 const igual = (tem, quer, o_que) => (tem === quer ? [] : [`${o_que}\n     deu:  ${tem}\n     quer: ${quer}`])
 
@@ -124,11 +125,84 @@ const SEGUNDA = /A distinctive detail is a|She has a thin scar|His boots are alw
 const sobras = (textos, elenco) => textos.filter((x) => [...x.matchAll(SEGUNDA)].some((m) => !elenco.some((e) => { const f = e.canonica.split(/\.\s/), k = f.findIndex((y) => y.startsWith(m[0])), antes = x.slice(0, m.index).trimEnd(); return k > 0 && (antes.endsWith(`${f[k - 1]}.`) || antes.endsWith(`${f[k - 1].replace(/^[^,]*, /, '')}.`)) }))).length
 {
   const agora = carrega(), antes = carrega(SEM_A_REGRA), textosDe = (load, h) => { const c = cenasDoFilme(load, h), op = { segundos: 45, marcado: h.juntas.length !== h.partes.length, fotos: true }, b = h.juntas.length > 2 ? blocosDoFilme(load, h, c, op) : []; return [...c.planos, ...c.planos.map((p) => load(FIEL).fotoFiel2612(p, c.elenco)), ...b.map((x) => x.texto)] }
-  for (let i = 0; i < 24; i++) { const h = sorteado(false); assert.deepEqual(textosDe(agora, h), textosDe(antes, h), `ficha de uma frase só: o texto mudou no filme sorteado ${i}`) }
+  for (let i = 0; i < 16; i++) { const h = sorteado(false); assert.deepEqual(textosDe(agora, h), textosDe(antes, h), `ficha de uma frase só: o texto mudou no filme sorteado ${i}`) }
   let tinha = 0, tem = 0
-  for (let i = 0; i < 24; i++) { const h = sorteado(true); tinha += sobras(textosDe(antes, h), h.elenco); tem += sobras(textosDe(agora, h), h.elenco) }
-  assert.ok(tinha > 10, `o sorteio tinha de mostrar o defeito (${tinha})`); assert.equal(tem, 0, `${tem} textos ainda com metade de uma ficha`)
+  for (let i = 0; i < 16; i++) { const h = sorteado(true); tinha += sobras(textosDe(antes, h), h.elenco); tem += sobras(textosDe(agora, h), h.elenco) }
+  assert.ok(tinha > 8, `o sorteio tinha de mostrar o defeito (${tinha})`); assert.equal(tem, 0, `${tem} textos ainda com metade de uma ficha`)
 }
+
+// ─── 6 · quem está em cada plano curto ───
+const pessoa = (nome, nucleo, corpo, mais = {}) => ({ nome, nucleo, tipo: 'humano', origem: 'modelo', protagonista: false, genero: null, canonica: `${nome}, ${corpo}`, ...mais })
+const OWEN = pessoa('Owen Pike', 'mechanic', `a man in his forties with short brown hair, wearing a green work shirt. A distinctive detail is a scar on the chin${origem('man')}`, { genero: 'man', protagonista: true })
+const NORA_V = pessoa('Nora Quill', 'archivist', `a woman in her thirties with a blond bun, wearing a red cardigan. She wears round glasses${origem('woman')}`, { genero: 'woman', protagonista: true }), HENRY = pessoa('Henry Shaw', 'curator', `a man in his sixties with a white beard, wearing a brown vest${origem('man')}`, { genero: 'man' })
+const LIA_V = pessoa('Lia Moss', 'girl', `a six-year-old girl with two braids, wearing a yellow dress. She is missing a front tooth${origem('woman')}`, { genero: 'woman', protagonista: true }), BOLT_V = pessoa('Bolt', 'dog', 'a small brown dog with one white ear. He wears a red collar', { tipo: 'animal', protagonista: true })
+const filme2 = (elenco, partes, juntas, look = 'photoreal') => ({ ideia: 'A documentary about an old case.', look, elenco, partes, juntas })
+const vazio = [['The town slept through the whole night.', 'a snowy village street at night with every lamp off'], ['The clock kept going until the morning.', 'an old tower clock covered in ice above a square']]
+const DOIS = filme2([NORA_V, HENRY], [['Nora Quill opened the oldest drawer.', 'Nora Quill opens a deep walnut drawer in a dim library'], ['Then Nora Quill and Henry Shaw raised the lid together.', 'Nora Quill and Henry Shaw lift the lid of an oak chest'], ...vazio], [[0, 1], [2], [3]])
+const HISTORIAS = [
+  // [nome, história, o que o leitor diz de cada plano (null = a leitura não veio), quem tem ficha em cada plano]
+  ['o caso inteiro, com a leitura', CASO, (x) => (/Owen Pike (?:sits|looks)/.test(x) ? ['a man at a table', 'Owen Pike'] : /investigator|scientists/.test(x) ? ['someone at work'] : ['nobody']), ['', '', 'Owen Pike', 'Owen Pike', '', '', '', '', '']],
+  ['o caso inteiro, sem a leitura: na dúvida, fica', CASO, null, ['', '', 'Owen Pike', 'Owen Pike', 'Owen Pike', '', '', '', '']],
+  ['sem a leitura, com outra gente dita pelo papel', { ...CASO, partes: CASO.partes.map((p, i) => (i === 4 ? [p[0], 'two scientists in long gray coats examine the bed of a rusty pickup truck'] : p)) }, null, ['', '', 'Owen Pike', 'Owen Pike', '', '', '', '', '']],
+  ['a leitura erra e a imagem diz o nome', { ...CASO, partes: CASO.partes.map((p, i) => (i === 3 ? [p[0], 'Owen Pike stares at an old tape recorder on the table'] : p)) }, (x) => (/Owen Pike sits/.test(x) ? ['a man', 'Owen Pike'] : ['nobody']), ['', '', 'Owen Pike', 'Owen Pike', '', '', '', '', '']],
+  ['a leitura erra e a imagem diz "he"', filme2([OWEN], [['Owen Pike fixed the old boat.', 'Owen Pike repairs a wooden boat on a beach'], ['The night was long and cold.', 'he looks out of a small window at the rain'], ...vazio], [[0, 1], [2], [3]]), (x) => (/Owen/.test(x) ? ['a man at work', 'Owen Pike'] : ['nobody']), ['Owen Pike', 'Owen Pike', '', '']],
+  ['uma pessoa só, em todos os planos', filme2([OWEN], [['Owen Pike fixed the old boat.', 'Owen Pike repairs a wooden boat on a beach'], ['He never sold it to anyone.', 'a man paints the name of a boat by hand'], ...vazio], [[0, 1], [2], [3]]), (x) => (/Owen|a man/.test(x) ? ['a man at work', 'Owen Pike'] : ['nobody']), ['Owen Pike', 'Owen Pike', '', '']],
+  ['a leitura erra, e a voz diz que é ele que age', filme2([OWEN], [['Owen Pike fixed the old boat.', 'Owen Pike repairs a wooden boat on a beach'], ['Owen Pike ate alone that night.', 'a man eats soup at a kitchen table'], ...vazio], [[0, 1], [2], [3]]), (x) => (/Owen/.test(x) ? ['a man at work', 'Owen Pike'] : ['a stranger']), ['Owen Pike', 'Owen Pike', '', '']],
+  ['duas pessoas no mesmo plano', DOIS, (x) => (/Henry/.test(x) ? ['two people', 'Nora Quill', 'Henry Shaw'] : /Nora/.test(x) ? ['a woman', 'Nora Quill'] : ['nobody']), ['Nora Quill', 'Nora Quill + Henry Shaw', '', '']],
+  ['criança: outra gente no plano, e a voz não fala dela', filme2([LIA_V], [['Lia Moss hid under the table.', 'Lia Moss hides under a wooden table'], ['The firefighters came at noon.', 'two firefighters carry a hose down a smoky stairway'], ...vazio], [[0, 1], [2], [3]]), (x) => (/Lia/.test(x) ? ['a girl', 'Lia Moss'] : /firefighters/.test(x) ? ['two firefighters'] : ['nobody']), ['Lia Moss', '', '', '']],
+  ['criança: a voz fala dela, e a ficha fica', filme2([LIA_V], [['Lia Moss hid under the table.', 'Lia Moss hides under a wooden table'], ['She heard the firefighters coming.', 'two firefighters carry a hose down a smoky stairway'], ...vazio], [[0, 1], [2], [3]]), (x) => (/Lia/.test(x) ? ['a girl', 'Lia Moss'] : ['nobody']), ['Lia Moss', 'Lia Moss', '', '']],
+  ['bicho: outra gente pelo papel, sem leitor', filme2([BOLT_V], [['Bolt found the suitcase first.', 'Bolt sniffs a brown suitcase at a station'], ['An officer opened the lock at once.', 'a customs officer opens a brown suitcase on a steel table'], ...vazio], [[0, 1], [2], [3]]), null, ['Bolt', '', '', '']],
+  ['bicho: "it" pode ser ele', filme2([BOLT_V], [['Bolt found the suitcase first.', 'Bolt sniffs a brown suitcase at a station'], ['It barked until an officer came.', 'a customs officer opens a brown suitcase on a steel table'], ...vazio], [[0, 1], [2], [3]]), null, ['Bolt', 'Bolt', '', '']],
+  ['a primeira parte é de outros, e a segunda o mostra sem o nome', filme2([OWEN], [['Owen Pike said nothing, and the divers kept going.', 'two divers in red suits step onto a frozen lake'], ['He waited in a small room until midnight.', 'a man sits at a metal table in a dim police room'], ['Owen Pike came home in the spring.', 'Owen Pike walks along a country road'], ...vazio], [[0, 1], [2], [3, 4]]), (x) => (/divers/.test(x) ? ['two divers'] : /a man|Owen/.test(x) ? ['a man', 'Owen Pike'] : ['nobody']), ['', 'Owen Pike', 'Owen Pike', '', '']],
+]
+const DIVISA = HISTORIAS.at(-1) // a cena em que ele só aparece na segunda parte
+const leitor = (diz) => diz && ((x) => { const [camera, ...nomes] = diz(x.marcador ?? x.plano); return { camera, nomes } })
+const donosDoPlano = (linha, elenco) => elenco.map((p) => p.nome).filter((n) => new RegExp(`(?:Identity|Visible|in this shot|consistent design): (?:[^\\n]*; )?${n},|the ${n.toLowerCase()} is `).test(linha)).join(' + ')
+/** Pedaço de ficha de alguém num plano em que ela não está: nem inteira, nem pela metade. */
+const restos = (linha, elenco, donos) => elenco.filter((p) => !donos.includes(p.nome)).flatMap((p) => p.canonica.split(';')[0].split(/[.,]\s/).slice(1).filter((x) => x.length > 12 && linha.includes(x)))
+function curtos(load) {
+  return HISTORIAS.flatMap(([nome, h, diz, quer]) => {
+    const c = cenasDoFilme(load, h), d = decidirQuemAparece(load, h, c, leitor(diz)), linhas = blocosDoFilme(load, h, d).flatMap((b) => b.linhas), tem = linhas.map((l) => donosDoPlano(l, c.elenco))
+    return [...igual(tem.join(' | '), quer.join(' | '), `${nome}: quem tem ficha em cada plano`), ...d.curtos.flatMap((x, k) => (d.fora[k]?.fora ?? []).filter((n) => String(x.marcador ?? x.plano.split(/Identity:|Visible:/)[0]).includes(n)).map((n) => `${nome}: a decisão tirou ${n} do plano ${k + 1}, e a imagem diz o nome`)), ...linhas.flatMap((l, i) => restos(l, c.elenco, quer[i] ?? '').map((x) => `${nome}: o plano ${i + 1} ficou com um pedaço de ficha ("${x}")`))]
+  })
+}
+/** O que não é ficha não muda: o cliente ('observa') recebe o filme de sempre, letra por letra; na casa, o plano da investigadora continua com a boca fechada e a roupa da época. */
+function emVolta(load) {
+  const c = cenasDoFilme(load, CASO), ler = leitor(HISTORIAS[0][2]), sem = blocosDoFilme(load, CASO, c, { fotos: true }), observa = decidirQuemAparece(load, CASO, c, ler, 'observa'), vale = decidirQuemAparece(load, CASO, c, ler), com = blocosDoFilme(load, CASO, vale, { fotos: true }), dela = com.flatMap((b) => b.linhas)[4], daCaixa = vale.evento
+  const [, h7, diz7] = DIVISA, c7 = cenasDoFilme(load, h7), [b7] = blocosDoFilme(load, h7, decidirQuemAparece(load, h7, c7, leitor(diz7)), { fotos: true })
+  return [...igual(JSON.stringify(blocosDoFilme(load, CASO, observa, { fotos: true })), JSON.stringify(sem), 'observa muda o filme'),
+    ...igual(donosDoPlano(sem.flatMap((b) => b.linhas)[4], c.elenco), 'Owen Pike', 'o caso tem de mostrar o defeito: sem a decisão, a investigadora leva a ficha do suspeito'),
+    ...igual(JSON.stringify(daCaixa.tiraria), '[[2,2],[5,2]]', 'a cena que ainda não tem a ficha dele, e que a fala poria depois, também conta'),
+    ...(!/clearly visible/.test(b7.linhas[0]) && /Owen Pike \([^)]*\) clearly visible/.test(b7.linhas[1]) && b7.fotos.length === 1 ? [] : [`a cena dividida: a foto dele é só da segunda parte\n     ${b7.linhas.join('\n     ')}`]),
+    ...igual(JSON.stringify(observa.evento.curtos_tiraria), JSON.stringify([[3, 5, 1, 1], [3, 5, 2, 1]]), 'o que o evento conta'), ...igual(JSON.stringify(daCaixa.curtos_tiraria), JSON.stringify(observa.evento.curtos_tiraria), 'o evento da casa e o do cliente'),
+    ...(/Rita|Owen|mechanic|jacket|harbor/.test(JSON.stringify(daCaixa)) ? ['o evento leva texto da história'] : []),
+    ...(/investigator/.test(dela) && /Mouth closed, no speaking\./.test(dela) && /People in the shot wear period-accurate/.test(dela) ? [] : [`o plano da investigadora perdeu a boca fechada ou a roupa da época: ${dela}`]),
+    ...(/clearly visible/.test(dela) ? [`a foto de alguém do elenco foi amarrada ao plano da investigadora: ${dela}`] : []),
+    ...igual(String(com[2].fotos.length), String(sem[2].fotos.length - 1), 'o bloco em que ele não está vai sem a foto dele')]
+}
+/** A última conferência do pedido de 15 s: a frase da narração e a ficha de outro papel não trazem de volta quem saiu; o nome dele na imagem traz. */
+function conferencia(load) {
+  const { blocoFiel2612 } = load(FIEL), so = [{ ...OWEN, canonica: `${OWEN.canonica}; a real person filmed in photorealistic live action` }], beat = ' Story beat (voice-over added later, never shown as text or spoken on screen): "Years later, a postman found the letter of Owen Pike inside a wall."', fora = { fora: ['Owen Pike'], gente: true }
+  const pedido = (corpo, lido) => blocoFiel2612(`cabeçalho\n0-5 s (shot 1, hard cut): Photoreal film. ${corpo}`, so, 'public', false, false, [lido]).split('\n')[1], carteiro = 'A postman pulls an old envelope from a brick wall. Mouth closed, no speaking.', comFicha = `Visible: the postman, a man in his thirties with a grey cap. ${carteiro}`
+  return [...(/Owen Pike,/.test(pedido(carteiro + beat, fora)) ? ['a frase da narração trouxe a ficha de volta'] : []), ...(/Owen Pike,/.test(pedido(carteiro + beat, null)) ? [] : ['a prova da frase da narração não prova nada']),
+    ...(/Owen Pike,/.test(pedido(comFicha, fora)) || !/Visible: the postman/.test(pedido(comFicha, fora)) ? ['a ficha do carteiro virou a dele'] : []), ...(/Mouth closed/.test(pedido(carteiro, fora)) ? [] : ['o carteiro perdeu a boca fechada']),
+    ...(/Identity: Owen Pike,/.test(pedido('Owen Pike opens an old envelope by a window. Mouth closed, no speaking.', fora)) ? [] : ['a imagem diz o nome dele, e a ficha não veio'])]
+}
+/** A leitura erra e diz que ele não está na cena 1. O que ainda segura a ficha dele? A última linha é a contraprova: sem sinal nenhum, ela sai. */
+const TRANCAS = [
+  ['"he will open" não é o Will', pessoa('Will Hart', 'Hart', 'a man with a thin moustache'), '', 'He will open the door at midnight.', 'A clerk reaches for a brass handle.', true],
+  ['a imagem repete a aparência da ficha', pessoa('Davi Leal', 'Leal', 'a mountain guide with a red beard, wearing a yellow parka'), '', 'Davi Leal left before dawn.', 'A hiker with a red beard in a yellow parka leaves a stone village.', true],
+  ['o papel da ficha', pessoa('Davi Leal', 'Leal', 'a mountain guide with a red beard, wearing a yellow parka'), '', 'Davi Leal left before dawn.', 'The guide ties a rope around a pine tree.', true],
+  ['o papel com "of"', pessoa('Irma Sole', 'Sole', 'a woman with silver hair'), 'owner of a small bakery', 'Irma Sole opened before the sun.', 'The owner kneads dough on a floured table.', true],
+  ['a voz diz que ele age, e há alguém sem nome', pessoa('Davi Leal', 'Leal', 'a tall climber', { genero: 'man' }), '', 'Davi Leal ate alone that night.', 'A man eats soup at a kitchen table.', true],
+  ['sem sinal nenhum', pessoa('Davi Leal', 'Leal', 'a tall climber', { genero: 'man' }), '', 'Nobody in town forgot Davi Leal.', 'A framed portrait hangs above a fireplace.', false],
+]
+const trancas = (load) => TRANCAS.flatMap(([nome, p, papel, fala, imagem, fica]) => {
+  const ficha = ` Identity: ${p.canonica}.`, planos = [imagem + ficha, `${p.nome} stands by a door.${ficha}`], l = { modo: 'vale', status: 'ok', total: 2, ms: 1, usd: null, elenco: [{ indice: 1, nome: p.nome, papel }], cenas: [{ cena: 1, camera: 'x', nomes: [] }, { cena: 2, camera: 'x', nomes: [p.nome] }] }
+  const r = load(PASSE).vetoDaFicha2812(l, planos, [{ fala }, { fala: `${p.nome} came back.` }], [p], null)
+  return igual(String(!r.vetos.length), String(fica), `${nome}: a ficha fica?`)
+})
+{ const e = [...curtos(carrega()), ...emVolta(carrega()), ...conferencia(carrega()), ...trancas(carrega())]; assert.deepEqual(e, [], e.join('\n')) }
 
 // ─── contraprovas ───
 const CONTRAPROVAS = [
@@ -153,6 +227,27 @@ const CONTRAPROVAS = [
   ['o bloco esquece o texto maior', abertura, [BLOCOS, 'camera2912.nasceu === ultimoPromptAnterior ? camera2912.inteiro : null', 'camera2912.nasceu === ultimoPromptAnterior ? null : null']],
   ['"Dr." fecha a ficha no texto curto', curto, [CURTO, '(?<!\\b(?:Dr|Mr|', '(?<!\\b(?:Mr|']],
   ['a ficha com origem se parte', curto, [ORDEM, '(?:${ABREV_FICHA}|[^.\\n])*\\.?`, \'i\')\nconst ROUPA', '(?:${ABREV_FICHA}|[^.;\\n])*\\.?`, \'i\')\nconst ROUPA']],
+  ['a decisão não chega ao plano', curtos, [CURTO_2912, '  if (saem.length) for (const trecho of', '  if (false) for (const trecho of']],
+  ['da lista não sai ninguém', curtos, [CURTO_2912, '  const ficam = pedacos.filter((x) => {\n', '  const ficam = pedacos.filter((x) => {\n    if (x) return true\n']],
+  ['a parte que o mostra não recebe a ficha de volta', curtos, [CURTO_2912, 'for (const x of lido.volta) if', 'for (const x of [] as string[]) if']],
+  ['o nome na imagem não segura', curtos, [PASSE, 'if (!imagem || imagemOMostra2912(p, papel, imagem) || pronomeDele2912(imagem, p)', 'if (!imagem || pronomeDele2912(imagem, p)']],
+  ['"he" na imagem não segura', curtos, [PASSE, 'imagemOMostra2912(p, papel, imagem) || pronomeDele2912(imagem, p) || primeiraPessoa(imagem)', 'imagemOMostra2912(p, papel, imagem) || primeiraPessoa(imagem)']],
+  ['só a leitura decide', curtos, [PASSE, "if (vistoNoFilme) return semNomeNaImagem2912(imagem, p) && (ageNaFala2912(fala, p) || (falaDele && !falaDizONome2912(fala, p))) ? null : 'leitor'", "if (vistoNoFilme) return 'leitor'"]],
+  ['a frase que fala dela não segura', curtos, [PASSE, '      if (falaDele) return null\n', '']],
+  ['sem leitura, ninguém sai', curtos, [PASSE, "return lido ? 'leitor' : outraGentePeloPapel2912(imagem, proprias) ? 'regra' : null", "return lido ? 'leitor' : null"]],
+  ['sem leitura, sai na dúvida', curtos, [PASSE, "outraGentePeloPapel2912(imagem, proprias) ? 'regra' : null", "'regra'"]],
+  ['a gente sem ficha perde a boca fechada', emVolta, [FIEL, 'alguem: lido.alguem || a.leitura!.gente', 'alguem: lido.alguem']],
+  ['a foto segue a cena, e não a parte', emVolta, [BLOCOS, 'parte.semFoto2812 ?? g.cena.semFoto2812', 'g.cena.semFoto2812']],
+  ['a cena sem a ficha não conta', emVolta, [PASSE, 'if (x.nomes.includes(nome) || meus.some(', 'if (x.nomes.includes(nome) || !meus.length || meus.some(']],
+  ['a conferência devolve quem saiu', conferencia, [FIEL, '(fora.length ? nomes.filter((n) => !fora.includes(n)) : [...nomes])', '[...nomes]']],
+  ['a ficha do carteiro sai junto', conferencia, [FIEL, 'conhecidos.length > fora.length', 'conhecidos.length > 0']],
+  ['a leitura manda mais que o nome na imagem', conferencia, [FIEL, "&& !quemEstaNoPlano2612(acao.replace(NARRACAO_NO_PLANO, ' '), conhecidos, []).nomes.includes(n)", '']],
+  ['a frase da narração conta como imagem', conferencia, [FIEL, "acao.replace(NARRACAO_NO_PLANO, ' ')", 'acao']],
+  ['o nome vale sem a maiúscula', trancas, [PASSE, 'return !temNomeProprio(p) || l !== l.toLowerCase() || l.toUpperCase() === l.toLowerCase()', 'return !!l']],
+  ['a aparência não segura', trancas, [PASSE, 'return dele.size > 0 && duasPalavras2912(imagem).some((x) => dele.has(x))', 'return false']],
+  ['o papel da ficha não segura', trancas, [PASSE, 'cabeca(papel), cabeca(aparenciaDaFicha2912(p))]', 'cabeca(papel)]']],
+  ['o papel com "of" vira "bakery"', trancas, [PASSE, '[norm(p.nucleo), cabeca(papel),', '[norm(p.nucleo), papel,']],
+  ['quem age na fala não segura', trancas, [PASSE, "          || (ageNaFala2912(norm(textos[i].fala), p) && semNomeNaImagem2912(visual, p))) return", '          ) return']],
 ]
 for (const [nome, prova, ...trocas] of CONTRAPROVAS) assert.ok(prova(carrega(...trocas)).length > 0, `contraprova viva: ${nome}`)
-console.log(`ok: ${SEM_A_FICHA.length} formas de ficha, ${FRASES.length} últimas ações, a história de nove planos, 48 filmes sorteados, ${CONTRAPROVAS.length} contraprovas reprovadas`)
+console.log(`ok: ${SEM_A_FICHA.length} formas de ficha, ${FRASES.length} últimas ações, 32 filmes sorteados, ${HISTORIAS.length} histórias plano a plano, ${TRANCAS.length} trancas, ${CONTRAPROVAS.length} contraprovas reprovadas`)

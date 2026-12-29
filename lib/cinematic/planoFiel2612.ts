@@ -6,6 +6,7 @@ import { cenasDoElenco, visualMostraAlguem, visualTemGenteDePapel } from '@/lib/
 import { semGenteNegada, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612'
 import { fimDaFicha2912 } from '@/lib/cinematic/fichaInteira2912' // KINEO-FICHA-INTEIRA-2912
+import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912'
 
 const limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
 const SEM_GENTE = /\s*No people, no human figures and no faces anywhere in this shot\./gu, BOCA = /\s*Mouth closed, no speaking\./gu
@@ -41,6 +42,8 @@ function vinculoDe(elenco: readonly FichaDoPlano2612[]): RegExp {
 
 /** O nome inteiro, nunca um pedaço: "Ana" não está em "Diana" nem em "bandana". */
 const temNome = (texto: string, nome: string): boolean => new RegExp('(?<![\\p{L}\\p{N}])' + nome.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(texto)
+/** A frase da narração que o pedido de 15 s leva junto do plano: diz o que a voz conta, não o que a imagem mostra. */
+const NARRACAO_NO_PLANO = /\s*Story beat \([^)]*\):\s*"[^"\n]*"/gu
 export type FichaDoPlano2612 = Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'tipo' | 'canonica' | 'genero' | 'protagonista' | 'origem'>
 /** A fala dentro do plano ("Depict this exact action…: … Surroundings: …"): "it is his own birthday" fala dele e não o mostra. O possessivo só, na fala, não põe ninguém. */
 const FALA_NO_PLANO = /(Depict this exact action and setting:\s)([\s\S]*?)(?=\s*Surroundings:|$)/u, POSSESSIVO = /(?<![\p{L}])(?:his|her|their)\s+(?:own\s+)?(?=\p{L})/giu
@@ -65,17 +68,19 @@ export function quemEstaNoPlano2612(acao: string, elenco: readonly FichaDoPlano2
 }
 
 /** Um plano (ou o texto de uma foto) com cada cláusula no lugar certo. */
-export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[], a: { foto: boolean; /** quem a foto de abertura já mostra: a ficha que nós inventamos não o descreve de novo */ naAbertura?: readonly string[]; /** KINEO-FOTO-COM-FICHA-2612 — a frase que amarra a folha segue a pessoa; só com a chave 'texto' */ amarra?: boolean }): string {
+export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[], a: { foto: boolean; /** quem a foto de abertura já mostra: a ficha que nós inventamos não o descreve de novo */ naAbertura?: readonly string[]; /** KINEO-FOTO-COM-FICHA-2612 — a frase que amarra a folha segue a pessoa; só com a chave 'texto' */ amarra?: boolean; /** QUEM-NO-PLANO-CURTO-2912 — quem a leitura do filme provou que não está aqui, e se há gente: a ficha dele não volta pela frase da narração nem no lugar da de outra pessoa */ leitura?: ForaDoPlano2912 | null }): string {
   const conhecidos = elenco.filter((f) => f.canonica.trim()), doElenco = conhecidos.map((f) => f.canonica), vinculo = a.amarra && conhecidos.length ? vinculoDe(conhecidos) : null, acao = acaoDe(vinculo ? texto.replace(vinculo, ' ') : texto, doElenco)
   const fichas: string[] = []
   trocarPessoas(texto, doElenco, (m) => { fichas.push(m); return m })
   const daFicha = (f: FichaDoPlano2612) => fichas.some((x) => temNome(x, f.nome) || x.includes(f.canonica))
   const antes = conhecidos.filter(daFicha).map((f) => f.nome), semNome = fichas.length > 0 && antes.length === 0 && conhecidos.length === 1 ? [conhecidos[0].nome] : antes
   const amarrados = vinculo ? conhecidos.filter((f) => (texto.match(vinculo) ?? []).some((m) => temNome(m, f.nome))).map((f) => f.nome) : [] // "Hands open a drawer.": alguém está ali sem nome, e a frase da folha diz quem
-  const quem = quemEstaNoPlano2612(acao, conhecidos, semNome.length ? semNome : amarrados)
+  const fora = a.leitura?.fora.length ? conhecidos.map((f) => f.nome).filter((n) => a.leitura!.fora.includes(n) && !quemEstaNoPlano2612(acao.replace(NARRACAO_NO_PLANO, ' '), conhecidos, []).nomes.includes(n)) : [] // a imagem que diz o nome dele manda mais que a leitura
+  const daqui = (nomes: readonly string[]) => (fora.length ? nomes.filter((n) => !fora.includes(n)) : [...nomes])
+  const lido = quemEstaNoPlano2612(acao, conhecidos, daqui(semNome.length ? semNome : amarrados)), quem = fora.length ? { nomes: daqui(lido.nomes), alguem: lido.alguem || a.leitura!.gente } : lido
   let t = texto
   // a ficha de quem não está no elenco (figura famosa trocada pelo papel, elenco vazio) não é nossa para mexer
-  const minhas = (x: string) => conhecidos.some((f) => temNome(x, f.nome) || x.includes(f.canonica)) || (conhecidos.length > 0 && !/\b\p{Lu}\p{Ll}+,/u.test(x.replace(/^\s*(?:Identity|Visible[^:]*|[^:]*consistent design):\s*/u, '')))
+  const minhas = (x: string) => conhecidos.some((f) => temNome(x, f.nome) || x.includes(f.canonica)) || (conhecidos.length > fora.length /* ninguém do elenco está aqui: "Visible: the postman, …" é a ficha do carteiro, e fica */ && !/\b\p{Lu}\p{Ll}+,/u.test(x.replace(/^\s*(?:Identity|Visible[^:]*|[^:]*consistent design):\s*/u, '')))
   t = trocarPessoas(t, doElenco, (m) => (minhas(m) ? ' \u0001' : quem.alguem ? m : ''))
   // o plano que já traz a pessoa em "Characters in this shot: …" não ganha uma segunda ficha dela
   const noElenco = /Characters? in this shot:\s([^\n]*?)\s—/u.exec(t)?.[1] ?? '', presentes = quem.nomes.filter((n) => !temNome(noElenco, n)).map((n) => conhecidos.find((f) => f.nome === n)).filter((f): f is FichaDoPlano2612 => !!f).slice(0, 2)
@@ -94,13 +99,15 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
 
 const LINHA = /^(\d+(?:\.\d+)?-\d+(?:\.\d+)?\s+s\s+\(shot\s+\d+,\s+hard\s+cut\):\s)(.*)$/u
 /** O pedido inteiro de um bloco: cada linha de plano por si; o cabeçalho não muda. Sem linhas de plano, o pedido é de um plano só. */
-export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612, /** o filme nasce de UMA foto, o primeiro quadro do plano 1 */ comAbertura = false, amarra = false): string {
+export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612, /** o filme nasce de UMA foto, o primeiro quadro do plano 1 */ comAbertura = false, amarra = false, /** QUEM-NO-PLANO-CURTO-2912 — um por linha de plano */ leituras?: readonly (ForaDoPlano2912 | null | undefined)[]): string {
   if (modo !== 'public' || !elenco.length || typeof prompt !== 'string') return prompt
   const linhas = prompt.split('\n'), planos = linhas.map((l) => LINHA.exec(l)), primeiro = planos.find(Boolean)
   if (!primeiro) return prompt
   // KINEO-ELENCO-DA-IDEIA-2612 (D9) — a foto manda: 40% dos filmes em que a ficha inventada só aparecia da cena 2 em diante trocaram de pessoa; sem ela, 8%
   const naAbertura = comAbertura ? quemEstaNoPlano2612(acaoDe(primeiro[2], elenco.map((f) => f.canonica)), elenco, []).nomes : []
-  return linhas.map((l, i) => { const m = planos[i]; return m ? m[1] + planoFiel2612(m[2], elenco, { foto: false, naAbertura, amarra }) : l }).join('\n')
+  const valem = leituras?.length === planos.filter(Boolean).length ? leituras : null // outro número de linhas: não se sabe de quem é cada leitura
+  let k = -1
+  return linhas.map((l, i) => { const m = planos[i]; if (!m) return l; k++; return m[1] + planoFiel2612(m[2], elenco, { foto: false, naAbertura, amarra, ...(valem?.[k] ? { leitura: valem[k] } : {}) }) }).join('\n')
 }
 /** O texto de uma foto de cena. A folha do personagem (a foto dele sozinho) não passa por aqui. */
 export function fotoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612, amarra = false): string {
