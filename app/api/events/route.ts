@@ -13,6 +13,8 @@ import { BUYER_RELATED_CLICK_EVENT, isBuyerClickSessionId, mayCollectBuyerRelate
 import { buyerRelatedDestination } from '@/lib/seo/buyerRelatedLinks'
 import { DOWNLOAD_UPSELL_CLEAN_VERSION } from '@/lib/growth/downloadUpsell'
 import { DELIVERY_OFFER_VIEWED } from '@/lib/growth/deliveryOfferEvents'
+import { eventoEspera2912, limparEspera2912 } from '@/lib/esperaDoFilme2912'
+import { velocidade2912 } from '@/lib/velocidade2912'
 import { deliveryImpressionId } from '@/lib/growth/cleanDownloadImpressionId'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
@@ -703,6 +705,22 @@ export async function POST(req: NextRequest) {
 
     // PORTA-2912. Preserve the legacy click when the door is off. Only the panel
     // may add the door stamp, never the server's second click at checkout.
+    if (name === eventoEspera2912) {
+      const ignorar = () => NextResponse.json({ ok: true, stored: false })
+      const id = metadata.video_id
+      if (!velocidade2912.medida || offerMeasurementBlocked() || !userId || typeof id !== 'string' || !FILM_ID_PATTERN.test(id)) return ignorar()
+      const video = id.toLowerCase()
+      const dados = limparEspera2912(metadata)
+      if (!('na_tela_ms' in dados)) return ignorar()
+      const dono = await admin.from('videos').select('id').eq('id', video).eq('user_id', userId).maybeSingle()
+      if (dono.error || dono.data?.id !== video) return ignorar()
+      const saved = await admin.from('events').upsert({
+        id: deliveryImpressionId(name, userId, video), name, user_id: userId, path: '/generate',
+        metadata: { ...dados, video_id: video },
+      }, { onConflict: 'id', ignoreDuplicates: true })
+      return NextResponse.json({ ok: true, stored: !saved.error })
+    }
+
     if ((fullOfferClick && metadata.door === true) || doorEvent) {
       const ignore = () => NextResponse.json({ ok: true, stored: false })
       const { source_video_id: id, video_id, photo_count, seconds } = metadata

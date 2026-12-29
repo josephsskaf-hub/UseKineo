@@ -5,10 +5,15 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { filmar, PESSOA } from './test-support/filme-com-ficha-2712.mjs'
 
 const rota = 'app/api/generate-video-cinematic/route.ts'
+const segunda = process.argv.includes('--dois')
 const base = new Map([rota, 'lib/cinematic/sujeitoTodosMotores.ts', 'lib/audioNoClique.ts'].map(f =>
-  [f, execFileSync('git', ['show', '6649a597a:' + f], { encoding: 'utf8', maxBuffer: 4e6 })]))
-const origem = modo => (f, t) => modo === 'base' ? base.get(f) ?? t :
-  modo === 'off' && f === 'lib/velocidade2912.ts' ? t.replaceAll(': true,', ': false,') : t
+  [f, execFileSync('git', ['show', (segunda ? '53a75fb61:' : '6649a597a:') + f], { encoding: 'utf8', maxBuffer: 4e6 })]))
+const origem = modo => (f, t) => {
+  if(modo === 'base') return base.get(f) ?? t
+  if(f !== 'lib/velocidade2912.ts') return t
+  if(modo === 'on') return t
+  return segunda ? t.replace(/(rota|entrega|medida): true/g, '$1: false') : t.replaceAll(': true,', ': false,')
+}
 const load = createOfflineLoader()
 const { planoDescartado2912 } = load('lib/create/planoDescartado2912.ts')
 const { deriveGlobalStyle } = load('lib/broll/visual-consistency.ts')
@@ -51,8 +56,8 @@ async function executar(i,modo,extra={}) {
   const f={review:false,mode:'cinematic_ai',engine:'seedance',clips:0,seconds:corpo.duration,script,scriptMode:corpo.script_mode,niche:corpo.vertical,especial:false}
   if(corpo.duration>15){
     const completa={globalStyle:deriveGlobalStyle(f.niche,'energetic',script),scenes:splitScriptToScenes(script).map((_,j)=>({sceneNumber:j+1,brollPrompt:'A cinematic picture of '+h.visuais[j],shotType:'wide',negativePrompt:'text'}))}
-    const plano=modo==='on' && planoDescartado2912(f) || completa
-    assert.equal(plano!==completa,modo==='on' && i===10)
+    const plano=(segunda || modo==='on') && planoDescartado2912(f) || completa
+    assert.equal(plano!==completa,(segunda || modo==='on') && i===10)
     Object.assign(corpo,{brollScenes:plano.scenes,globalStyle:plano.globalStyle})
   }
   const {r}=await filmar(h,{corpo,script,source:origem(modo),...(!pago?{perfil:{}}:{}),...extra})
@@ -66,6 +71,13 @@ async function executar(i,modo,extra={}) {
   if(i===10)assert.ok(r.evento('broll_plan_descartado').length)
   if(i===11)assert.equal(r.evento('broll_plan_descartado').length,0)
   const voz=r.mundo.registro.filter(x=>x.tipo==='voz').map(x=>x.corpo)
+  if (segunda) {
+    if (modo === 'on') {
+      const t = r.json.espera2912
+      assert.ok(t?.ate_envio_ms >= 0 && t?.rota_envio_ms >= 0, 'faltou o relógio do envio')
+      assert.equal(t.rota_ms, Object.entries(t).filter(([k])=>k.startsWith('rota_') && k!=='rota_ms').reduce((s,[,n])=>s+n,0))
+    } else assert.equal(r.json.espera2912, undefined)
+  }
   if (modo==='on' && i===1) console.log('ordem por serviço',envios.map(([url])=>url))
   return {motor,fotos,outros,fala:r.json.voiceover_script,voz,cobranca:[r.credito,r.json.credits_charged,r.saldo,r.tabelas.credit_debits.map(d=>[d.render_id,d.amount,d.cost,d.refunded_at])]}
 }
