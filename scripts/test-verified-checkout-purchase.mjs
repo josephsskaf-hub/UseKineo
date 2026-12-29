@@ -261,7 +261,8 @@ const page = load('app/checkout/success/page.tsx', {
   } },
 }, { window: { location: { search: `?session_id=${sessionId}&amount=99999999&currency=FAKE` }, fetch: async () => {} } })
 page.default()
-const cleanup = effects[1]()
+effects[1]()
+const cleanup = effects[2]()
 eq(observed.length, 1, 'actual page mounts verified observer')
 eq(observed[0].sessionId, sessionId, 'only ID comes from URL')
 eq(Object.keys(pageViews[0][1]).sort(), ['payment_evidence','stripe_session_id','version'], 'page view contains no forged money')

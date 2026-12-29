@@ -30,9 +30,9 @@ import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { CARD_ENTRY_RESUME_CONFIRMED_EVENT, SEM_INICIO_AUTOMATICO_VERSION } from '@/lib/growth/semInicioAutomatico'
-import { FILM60_ARRIVED_EVENT, FILM60_VERSION, FILM60_CAMPAIGN, FILM60_HANDOFF_KEY, readFilm60Handoff } from '@/lib/growth/filmReady60sHandoff'
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { consumirParada } from '@/lib/create/paradaNoEditor2812'
+import { sendFilmRequest } from '@/lib/create/pedidoNaAba2912'
 import { guardarPedidoDaCaixa, oQueParou } from '@/lib/create/saidaDaParede2712'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
@@ -420,29 +420,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const checkoutParam = CHECKOUT_EDITOR_RETURN_1112 && typeof window !== 'undefined' ? new URLSearchParams(window.location?.search).get('checkout_return') : null
     const checkoutId = checkoutParam ?? undefined
     const noFilm = typeof window !== 'undefined' && window.location?.pathname === '/create/film'
-    const volta = noFilm && actor !== undefined ? consumirParada(entry.visitor || typedInEditor.current ? null : actor) : null
+    // Explicit returns must never pick up a different film from this tab.
+    const emptyReceipt = noFilm && new URLSearchParams(window.location.search).get('intent_campaign') === 'checkout_empty'
+    if (!checkoutId && emptyReceipt && !typedInEditor.current) return
+    const volta = noFilm && !checkoutId && actor !== undefined ? consumirParada(entry.visitor || typedInEditor.current ? null : actor) : null
     const libraryReturn = !entry.visitor && actor && !typedInEditor.current && noFilm
       ? volta?.rascunho ?? takeLibraryFilmDraft(actor, checkoutId) : null
-    const campaign = noFilm && new URLSearchParams(window.location.search).get('intent_campaign')
-    if (!libraryReturn && campaign === FILM60_CAMPAIGN && actor && !trocou && !entry.visitor && !draftId && !ideiaInicial && !typedInEditor.current) {
-      try {
-        const film = readFilm60Handoff(sessionStorage.getItem(FILM60_HANDOFF_KEY), Date.now())
-        if (film?.prompt) {
-          sessionStorage.removeItem(FILM60_HANDOFF_KEY)
-          homeIdeaActor.current = actor
-          setTexto(film.prompt)
-          void trackEvent(FILM60_ARRIVED_EVENT, { version: FILM60_VERSION, surface: film.surface, video_id: film.videoId,
-            prompt_filled: true, prompt_words: film.prompt.split(/\s+/).filter(Boolean).length })
-          return
-        }
-      } catch { /* A ideia da aba ainda pode estar disponível. */ }
-    }
     // The Home handoff consumed its hash above. Discard the older Library return for this URL.
     if (libraryReturn && homeIdea.current && !checkoutId && !draftId) return
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && draftId && draftId === restoredDraft.current) return
     // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa tinha na caixa, com os ajustes dela. Texto vindo da home ou de Cartoons entra sozinho.
-    const daAba = !(entry.naCriacao?.aviso && ideiaInicial) && !libraryReturn && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
+    const daAba = !checkoutId && !(entry.naCriacao?.aviso && ideiaInicial) && !libraryReturn && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
       ? ideiaDaAba(actor, ideiaInicial, draftId) : null
     const comAjustes = daAba?.tela === 'film' && validEditorFilmDraft(daAba.ajustes as GuestFilmDraft) && (daAba.ajustes as GuestFilmDraft).text === daAba.texto ? daAba.ajustes as GuestFilmDraft : null
     if (daAba) { homeIdeaActor.current = actor; restoredDraft.current = daAba.retomada }
@@ -461,7 +450,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
     // ROTEIRO-LONGO-2312 — sem outro texto chegando, a caixa vazia abre a parte 2 do roteiro que a pessoa dividiu.
-    const caixaVazia = !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !naCaixa
+    const caixaVazia = !checkoutId && !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !naCaixa
     const parte2 = caixaVazia ? parte2Guardada(actor) : null, segunda = parte2 ?? (caixaVazia ? textoInteiroGuardado(actor) : null)
     if (segunda) {
       homeIdeaActor.current = actor
@@ -606,9 +595,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (!link || link.origin !== window.location.origin || (!toPricing && link.pathname !== '/library') || (link.target && link.target !== '_self')) return
       if (toPricing) clearEditorCheckout()
       if (toPricing && !texto.trim()) return
-      const checkoutId = toPricing ? crypto.randomUUID() : undefined
+      const checkoutId = crypto.randomUUID()
       const saved = leaveFilmForLibrary(actor, {
-        text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
+        ...(origem ? { origem } : {}), text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato, ...(hdNoRascunho ? { hd1080: true as const } : {}),
         language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
         dialogue: dialoguePreset && beforeDialogue ? {
           look: beforeDialogue.style?.chosen, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
@@ -616,8 +605,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         } : null,
       }, checkoutId)
       if (checkoutId && saved) {
-        rememberEditorCheckout('film', checkoutId)
         tagEditorCheckoutHistory('film', checkoutId)
+        if (!toPricing) return
+        rememberEditorCheckout('film', checkoutId)
         const plans = editorPlansHref(link.href, actor, 'film', checkoutId)
         if (plans !== link.href) {
           event.preventDefault()
@@ -866,14 +856,30 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         mode: 'cinematic_ai', quality: 'cinematic_ai', cost: preco, stage: 'studio_submit', version: SEM_INICIO_AUTOMATICO_VERSION })
     }
     const destino = pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem)
+    const referencia = actor && sendFilmRequest(actor, signupFilmDraft().draft, destino)
+    if (!referencia) {
+      enviado.current = { em: 0, texto: '' }
+      return recusar('Your browser could not save this draft. Allow session storage and try again.')
+    }
     // Na mesma rota, até o reenvio idêntico precisa de uma montagem limpa.
-    if (entry?.naCriacao) window.location.assign(destino)
-    else router.push(destino)
+    if (entry?.naCriacao) window.location.assign(referencia)
+    else router.push(referencia)
   }
 
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
   if (moldura) {
-    const escrever = (v: string) => { if (!v.trim()) esquecerParte2(actor, texto); if (dica !== 'medir') setDica(null); typedInEditor.current = true; setTexto(v); setAvisoDeVolta(''); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
+    const escrever = (v: string) => {
+      if (!typedInEditor.current && actor) {
+        try {
+          const url = new URL(window.location.href)
+          if (url.pathname === '/create/film' && (url.searchParams.has('checkout_return') || url.searchParams.get('intent_campaign') === 'checkout_empty')) {
+            url.searchParams.delete('checkout_return')
+            if (url.searchParams.get('intent_campaign') === 'checkout_empty') url.searchParams.delete('intent_campaign')
+            window.history.replaceState(window.history.state, '', url.pathname + url.search)
+          }
+        } catch { /* The in-memory field remains editable. */ }
+      }
+      if (!v.trim()) esquecerParte2(actor, texto); if (dica !== 'medir') setDica(null); typedInEditor.current = true; setTexto(v); setAvisoDeVolta(''); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
     // KINEO-MOTOR-OPCIONAL-1011 — depois de uma falha, reabrir tenta de novo. Até a resposta, só o padrão.
     const abrirMotores = () => {
       if (entry?.visitor) { setMotoresEstado('falhou'); return }

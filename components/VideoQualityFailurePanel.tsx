@@ -188,12 +188,26 @@ const COPY = {
   },
 }
 
-export default function VideoQualityFailurePanel({ failure, exit = null, onEdit, shorten = null }: { failure: VideoQualityFailure; exit?: QualityFailureExit | null; onEdit: () => void
+const draftUnavailable = {
+  en: { refunded: 'Your credits were returned.', noDebit: 'No credits were charged.', note: 'The draft for this film is unavailable on this device.' },
+  es: { refunded: 'Se devolvieron tus créditos.', noDebit: 'No se cobraron créditos.', note: 'El borrador de esta película no está disponible en este dispositivo.' },
+  de: { refunded: 'Deine Credits wurden zurückgebucht.', noDebit: 'Es wurden keine Credits berechnet.', note: 'Der Entwurf für diesen Film ist auf diesem Gerät nicht verfügbar.' },
+  fr: { refunded: 'Vos crédits ont été rendus.', noDebit: 'Aucun crédit n’a été débité.', note: 'Le brouillon de ce film est indisponible sur cet appareil.' },
+  it: { refunded: 'I tuoi crediti sono stati restituiti.', noDebit: 'Non è stato addebitato alcun credito.', note: 'La bozza di questo film non è disponibile su questo dispositivo.' },
+  ru: { refunded: 'Кредиты возвращены.', noDebit: 'Кредиты не списаны.', note: 'Черновик этого фильма недоступен на этом устройстве.' },
+  he: { refunded: 'הקרדיטים הוחזרו.', noDebit: 'לא חויבו קרדיטים.', note: 'הטיוטה של הסרט הזה אינה זמינה במכשיר הזה.' },
+  nl: { refunded: 'Je credits zijn teruggezet.', noDebit: 'Er zijn geen credits afgeschreven.', note: 'Het concept van deze film is niet beschikbaar op dit apparaat.' },
+  pl: { refunded: 'Kredyty zostały zwrócone.', noDebit: 'Nie pobrano kredytów.', note: 'Szkic tego filmu jest niedostępny na tym urządzeniu.' },
+  pt: { refunded: 'Seus créditos foram devolvidos.', noDebit: 'Nenhum crédito foi cobrado.', note: 'O rascunho deste filme não está disponível neste dispositivo.' },
+}
+
+export default function VideoQualityFailurePanel({ failure, exit = null, onEdit, shorten = null }: { failure: VideoQualityFailure; exit?: QualityFailureExit | null; onEdit?: () => void
   /** PEDIDO-FECHADO-2412 — a narração passou de 15 s: o encurtador, com o mesmo texto, a um clique. */
   shorten?: { label: string; onClick: () => void } | null }) {
   const language = useInterfaceLanguage('avisos')
   const overrun = shortNarrationExit(failure, language)
   const defaults = pickInterfaceCopy(COPY, language)
+  const unavailable = failure.canEdit && !onEdit ? pickInterfaceCopy(draftUnavailable, language) : null
   const copy = overrun ? { ...defaults, ...pickInterfaceCopy({
     en: { reference: 'Attempt reference', support: 'Contact support', history: 'Open Library' },
     es: { reference: 'Referencia del intento', support: 'Contactar con soporte', history: 'Abrir la biblioteca' },
@@ -215,6 +229,7 @@ export default function VideoQualityFailurePanel({ failure, exit = null, onEdit,
   const engineExit = exit?.guidance === 'engine_or_format'
   const wordsToAdd = exit?.guidance === 'add_words' ? exit.wordsToAdd : null
   const setAside = exit?.acceptedScenes ?? 0
+  const settlement = unavailable ?? copy
   return (
     <section role="alert" aria-labelledby="video-quality-failure-title" lang={language}
       style={{ background: '#181a20', border: '1px solid #756044', borderRadius: 16, padding: 24, marginBottom: 24, color: '#f5f5f7' }} data-legacy-block="falha">
@@ -223,7 +238,7 @@ export default function VideoQualityFailurePanel({ failure, exit = null, onEdit,
       <p style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{overrun ? overrun.detail : engineExit ? copy.engineDetail : wordsToAdd !== null ? copy.wordsDetail(wordsToAdd) : copy.detail}</p>
       {setAside > 0 ? <p data-quality-set-aside="" style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{copy.setAside(setAside)}</p> : null}
       <p style={{ margin: '0 0 18px', color: '#f5f5f7', fontSize: 14, lineHeight: 1.6 }}>
-        {overrun ? overrun.settled : failure.canEdit ? failure.noDebit ? copy.noDebit : copy.refunded : copy.pending}
+        {overrun ? overrun.settled : failure.canEdit ? failure.noDebit ? settlement.noDebit : settlement.refunded : copy.pending}
       </p>
       {failure.generationId ? <p style={{ margin: '0 0 16px', fontSize: 12, color: '#a9afbc', overflowWrap: 'anywhere' }}>
         {copy.reference}: <code>{failure.generationId}</code>
@@ -231,7 +246,8 @@ export default function VideoQualityFailurePanel({ failure, exit = null, onEdit,
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 20px', alignItems: 'center' }}>
         {overrun && shorten ? <button type="button" data-quality-shorten="" onClick={shorten.onClick}
           style={{ background: '#f5f5f3', color: '#111214', border: 0, borderRadius: 10, minHeight: 44, padding: '10px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{shorten.label}</button> : null}
-        {failure.canEdit ? <button type="button" onClick={onEdit}
+        {unavailable && <p role="status">{unavailable.note}</p>}
+        {failure.canEdit && onEdit ? <button type="button" onClick={onEdit}
           style={{ background: overrun && shorten ? '#2b2e36' : '#2997ff', color: '#fff', border: 0, borderRadius: 10, minHeight: 44, padding: '10px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{overrun ? overrun.edit : engineExit ? copy.changeEngine : wordsToAdd !== null ? copy.addWords : copy.edit}</button> : null}
         <a href={supportHref} style={linkStyle}>{copy.support}</a>
         <a href="/library" style={linkStyle}>{copy.history}</a>

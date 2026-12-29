@@ -1,6 +1,7 @@
 // Compra de créditos: volta para a tela de origem e conta da casa sem recarregar a página.
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const r = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 let ruins = 0
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHA ') + m); if (!c) ruins++ }
@@ -35,15 +36,74 @@ ok(m.includes('CREDIT_SLIDER_ATALHOS.map(') && !/\[100, 350/.test(m), 'os atalho
 ok(m.includes('sliderPriceUsdMinor(n)'), 'preço dos atalhos vem da fonte única')
 ok(!r('components/create/CreateMolduraTopo.tsx').includes("'inline'"), 'o botão do topo é o mesmo nas telas da moldura')
 const cc = r('components/billing/CompraConfirmada.tsx')
-const puro = cc.slice(cc.indexOf('export type CompraEstado'), cc.indexOf('const LEITURAS'))
+const puro = cc.slice(cc.indexOf('export function recusaDaCompra'), cc.indexOf('export default function'))
 const C = await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(puro, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64'))
-ok(C.semVoltaPaga('https://x.test/library?tab=clips&recarga=paid&session_id=cs_1') === '/library?tab=clips', 'volta paga: tira só os parâmetros da volta')
-ok(C.semVoltaPaga('https://x.test/library?recarga=paid') === null && C.semVoltaPaga('https://x.test/library?recarga=qa&session_id=a') === null, 'sem sessão ou em conferência: nenhum aviso')
-ok(C.compraTexto({ fase: 'pronto', entrou: 350, saldo: 1353 }) === '350 credits added. You now have 1,353.', 'o aviso diz o que entrou de verdade')
-ok(r('components/billing/SubscriberUpgradeNudge.tsx').includes("querySelector?.('[data-create-nav-account]')) return") && r('components/create/CreateNavConta.tsx').includes('data-create-nav-account'), 'com o cabeçalho novo na tela, o aviso antigo fica quieto')
+{
+  const id = 'cs_live_1234567890123456'
+  const url = 'https://x.test/library?tab=clips&recarga=paid&session_id=' + id
+  const relogio = new Map(), eventos = [], leituras = [], estados = []
+  let resposta
+  const helper = 'components/billing/useReciboDeRecarga.ts'
+  const load = createOfflineLoader({
+    mocks: { react: {}, '@/components/AccountActorContext': {} },
+    globals: {
+      AbortController, Event, window: { dispatchEvent: e => eventos.push(e.type) },
+      setTimeout: (fn, ms) => { relogio.set(fn, ms); return fn },
+      clearTimeout: fn => relogio.delete(fn),
+      fetch: async (url, op) => { leituras.push({ url, op }); return resposta },
+    },
+  })
+  const { voltarDaRecarga, acompanharRecarga, compraTexto } = load(helper)
+  const c = { confirming: 'Confirming your payment', balance: 'Your balance', confirmed: 'Checkout confirmed' }
+  const ler = ms => {
+    const [fn] = [...relogio].find(([, tempo]) => tempo === ms) ?? []
+    if (!fn) throw Error('Faltou leitura aos ' + ms + ' ms')
+    relogio.delete(fn)
+    return fn()
+  }
+  const corpo = receipt => ({ ok: true, status: 200, json: async () => ({ state: 'ineligible', receipt }) })
+  const pago = { sessionId: id, mode: 'payment', credits: 1353, deposit: 350 }
+  ok(voltarDaRecarga(url + '#filmes')?.caminho === '/library?tab=clips#filmes', 'volta paga: tira só os parâmetros da volta')
+  for (const ruim of ['https://x.test/library?recarga=paid', url.replace('paid', 'qa'), url + '&session_id=' + id, url.replace(id, 'fake')]) {
+    ok(voltarDaRecarga(ruim) === null, 'sem identificador único e válido ou em conferência: nenhum aviso')
+  }
+  const ouvir = () => acompanharRecarga(id, estado => estados.push(estado))
+  ouvir()
+  resposta = corpo({ ...pago, deposit: undefined })
+  await ler(0)
+  ok(compraTexto(estados.at(-1), c, 'en') === 'Confirming your payment · Your balance 1,353', 'o saldo observado não prova o depósito desta compra')
+  for (const mudanca of [{ sessionId: id + 'X' }, { mode: 'subscription' }, { deposit: 0 }, { deposit: '350' }, { credits: null }]) {
+    resposta = corpo({ ...pago, ...mudanca })
+    await ler(2500)
+  }
+  ok(eventos.length === 0 && estados.length === 1, 'outra compra, plano ou valores inválidos não confirmam nem fazem piscar o saldo')
+  resposta = corpo({ ...pago, credits: 0 })
+  await ler(2500)
+  ok(compraTexto(estados.at(-1), c, 'en') === 'Checkout confirmed · +350 · Your balance 0' && eventos.join() === 'creditsChanged' && !relogio.size, 'depósito comprovado uma vez, mesmo com saldo menor e pixel inelegível')
+  ok(leituras.every(({ url, op }) => url === '/api/stripe/checkout/verify?receipt=1&session_id=' + id && op.cache === 'no-store' && op.credentials === 'same-origin'), 'sonda só o recibo desta sessão')
+  ouvir()
+  await ler(0)
+  ok(eventos.length === 2 && !relogio.size, 'crédito que entra antes da volta também é contado')
+  resposta = corpo(null)
+  ouvir()
+  for (let i = 0; i < 12; i++) await ler(i === 0 ? 0 : 2500)
+  ok(!relogio.size && estados.at(-1).fase === 'demorou' && eventos.length === 2, 'a 12ª leitura encerra a espera sem fingir confirmação')
+  for (const desmontou of [false, true]) {
+    let liberar
+    resposta = new Promise(resolve => { liberar = resolve })
+    const parar = ouvir(), pendente = ler(0), antes = estados.length
+    if (desmontou) parar()
+    else ler(30000)
+    liberar(corpo(pago))
+    await pendente
+    ok(!relogio.size && leituras.at(-1).op.signal.aborted && estados.length === antes + Number(!desmontou) && eventos.length === 2, 'a resposta tardia não reabre o aviso após ' + (desmontou ? 'sair' : '30 s'))
+  }
+  const nudge = r('components/billing/SubscriberUpgradeNudge.tsx')
+  ok(cc.includes("useReciboDeRecarga('topo')") && nudge.includes("useReciboDeRecarga('aviso'") && r(helper).includes("querySelector?.('[data-create-nav-account]')) return") && r('components/create/CreateNavConta.tsx').includes('data-create-nav-account'), 'com o cabeçalho novo na tela, o aviso antigo fica quieto')
+  ok(nudge.includes('onDone?.(saldo)') && !/paidDone|paidLate|paidWaiting/.test(nudge), 'o aviso antigo usa o mesmo recibo e devolve o saldo')
+}
 const css = r('components/create/studio-panel.css')
 ok(/\.ct-buy-credits \{[^}]*color: var\(--rc-on-primary, var\(--on-accent, #0a0d0f\)\) !important/.test(css) && css.includes('.ct-buy-credits .kineo-bolt.kineo-bolt { color: currentColor !important; }'), 'letra e raio com o par de cor oficial, nos dois temas')
-ok(cc.includes('= saldoAntes()') && m.indexOf("setItem('kineo:saldo-antes-da-compra'") > 0 && m.indexOf("setItem('kineo:saldo-antes-da-compra'") < m.indexOf('void abrePagamento(`${recarga.go}'), 'crédito que entra antes da volta também é contado')
 { // COMPRA-DE-CREDITOS-2812 — a recusa aparece, com frase da casa.
   const pend = encodeURIComponent(encodeURIComponent('Your last payment is still being confirmed. The credits arrive as soon as it clears.'))
   ok(C.recusaDaCompra('?checkout_error=' + pend)?.startsWith('Your last payment is still'), 'pagamento anterior pendente: a frase certa')

@@ -55,6 +55,15 @@ function comTeto<T>(p: Promise<T>, ms: number): Promise<T | 'teto'> {
   return Promise.race([p, new Promise<'teto'>((resolve) => setTimeout(() => resolve('teto'), ms))])
 }
 
+let loginDoRecibo: string | null = null
+
+export function trocarContaDoRecibo(recibo: string) {
+  if (!saidaEmCurso && recibo.startsWith('/checkout/success?')) {
+    loginDoRecibo = '/login?redirect=' + encodeURIComponent(recibo)
+  }
+  return sairDaConta()
+}
+
 async function executarSaida(): Promise<void> {
   const clearDrafts = Promise.allSettled([
     import('@/lib/recreate/seuVideoDraft').then(module => module.clearSeuVideoDraftsOnLogout()),
@@ -90,7 +99,8 @@ async function executarSaida(): Promise<void> {
 
   // 4. Apaga no navegador (de novo, imediatamente antes de sair da página) e navega DURO.
   apagarSessaoNoNavegador()
-  window.location.replace(SAIR_DA_CONTA_DESTINO)
+  if (loginDoRecibo) window.location.replace(loginDoRecibo)
+  else window.location.replace(SAIR_DA_CONTA_DESTINO)
 }
 
 /** Sai da conta. Chamadas repetidas (duplo clique, dois botões) devolvem a mesma saída em curso. */
@@ -99,7 +109,8 @@ export function sairDaConta(): Promise<void> {
     saidaEmCurso = executarSaida().catch(() => {
       // Último recurso: nunca deixar a pessoa presa na conta por erro inesperado.
       apagarSessaoNoNavegador()
-      window.location.replace(SAIR_DA_CONTA_DESTINO)
+      if (loginDoRecibo) window.location.replace(loginDoRecibo)
+      else window.location.replace(SAIR_DA_CONTA_DESTINO)
     })
   }
   return saidaEmCurso

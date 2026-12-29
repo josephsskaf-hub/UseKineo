@@ -163,7 +163,7 @@ export default function GuestCheckoutPage() {
 
         {state === 'check_email' && reason === 'other_account_signed_in' && (
           <p style={{ marginTop: 12, color: 'var(--muted2)', lineHeight: 1.55 }}>
-            This browser is signed in to a different Kineo account. Sign out, then sign in with the email you paid with.
+            {c.buyer}
           </p>
         )}
 
@@ -212,8 +212,13 @@ export default function GuestCheckoutPage() {
             </button>
           )}
           {(state === 'check_email' || state === 'conflict' || state === 'unavailable') && (
+            reason === 'other_account_signed_in' && destinationRef.current ?
+            <button type="button" className="vp-botao" onClick={async () => {
+              const { trocarContaDoRecibo } = await import('@/lib/auth/sairDaContaCliente')
+              await trocarContaDoRecibo(destinationRef.current!)
+            }}>{c.switchAccount}</button> :
             <Link
-              href="/login?redirect=%2Fstudio"
+              replace href={'/login?redirect=' + encodeURIComponent(state === 'conflict' ? '/account?tab=billing' : destinationRef.current ?? '/account')}
               style={{
                 display: 'block',
                 textAlign: 'center',
@@ -227,7 +232,7 @@ export default function GuestCheckoutPage() {
                 border: '1px solid var(--border)',
               }}
             >
-              Sign in
+              {destinationRef.current && state !== 'conflict' ? c.login : c.account}
             </Link>
           )}
         </div>

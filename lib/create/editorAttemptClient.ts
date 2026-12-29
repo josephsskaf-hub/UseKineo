@@ -3,7 +3,7 @@ import { attemptParam, attemptPattern, individual, one, otherFlow } from '@/lib/
 import { readCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import { editorAttemptId, editorParam } from './editorAttempt'
 import { editorDraftPath } from './editorCheckoutReturn1112'
-import { hasFilmCheckoutDraft } from './libraryFilmDraft'
+import { editorForDraft, hasFilmCheckoutDraft, leaveFilmForLibrary, peekFilmDraft } from './libraryFilmDraft'
 
 type Ticket = { id: string; actor: string; surface: 'film' | 'cartoon' | 'clip'; draft: string; at: number }
 const key = 'kineo:editor-attempts:1912'
@@ -35,6 +35,18 @@ function issue(actor: string, surface: Ticket['surface'], draft: string, retryId
 // A faixa da prévia já está nos planos. Só a referência aleatória da tentativa sai da aba.
 export function filmCheckoutAttempt(actor: string, draft: string) {
   return CHECKOUT_EDITOR_RETURN_1112 ? issue(actor, 'film', draft) : ''
+}
+
+/** A fresh attempt on each click, including a second visit to the same film. */
+export function checkoutForLongFilm(href: string, actor: string | null | undefined, text: string) {
+  if (!actor || !text.trim()) return href
+  try {
+    const draft = crypto.randomUUID()
+    if (!leaveFilmForLibrary(actor, { text, duration: 60, engine: 'seedance', language: 'auto',
+      aspect: '9:16', verbatim: false, dialogue: null }, draft)) return href
+    const id = filmCheckoutAttempt(actor, draft)
+    return id ? href + '&' + editorParam + '=' + id : href
+  } catch { return href }
 }
 
 function lookup(q: URLSearchParams, actor: string) {
@@ -91,6 +103,18 @@ export function refreshCartoonRetry(href: string, actor: string | null | undefin
     const t = lookup(q, actor)
     if (t?.surface === 'cartoon') issue(actor, t.surface, t.draft, t.id)
   } catch { /* A local return marker must never block checkout. */ }
+}
+
+export function freeFilmAfterCheckout(q: URLSearchParams, actor: string, seconds: number, base: string) {
+  try {
+    const ticket = lookup(q, actor)
+    if (ticket?.surface !== 'film') return base
+    const draft = peekFilmDraft(actor, ticket.draft)
+    if (!draft) return base
+    // Keep the paid draft intact. Only the free copy follows the trial duration and engine.
+    return editorForDraft(actor, { ...draft, engine: 'seedance', duration: seconds,
+      hd1080: undefined, sugerida: undefined, dialogue: seconds === 15 ? draft.dialogue : null }, base) ?? base
+  } catch { return base }
 }
 
 export function purchasedEditorHref(q: URLSearchParams, actor: string | null | undefined) {

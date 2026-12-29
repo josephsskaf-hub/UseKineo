@@ -1,9 +1,11 @@
 import { trackEvent } from './analytics'
-import { ehTelaAntiga, rotaAntiga } from './telasAntigas2912'
+import { ehTelaAntiga, rotaAntiga, type TelaAntiga } from './telasAntigas2912'
 import { deviceClass } from './deviceClass'
 import { esteAparelho } from './ui/instalar'
 
 const marca = 'data-legacy-block', vistos = new Set<string>()
+
+const chaveDoAlarme = (codigo: TelaAntiga, rota: string) => 'legacy:' + codigo + ':' + rota
 
 function visivel(no: Element) {
   if (document.visibilityState !== 'visible' || !no.isConnected || no.closest('details:not([open]) > :not(summary)')) return false
@@ -22,23 +24,26 @@ function visivel(no: Element) {
 
 export function observarTelasAntigas() {
   try {
-    const naTela = new Map<Element, number | null>()
+    const naTela = new Map<Element, { chave: string; desde: number } | null>()
     let timer: number | undefined
     function conferir() {
       window.clearTimeout(timer)
+      const rota = rotaAntiga(location.pathname)
       for (const [no, inicio] of naTela) {
         try {
-          const codigo = no.getAttribute(marca), chave = 'legacy:' + codigo
-          if (!no.isConnected || !ehTelaAntiga(codigo) || vistos.has(chave)) { remover(no); continue }
+          const codigo = no.getAttribute(marca)
+          if (!no.isConnected || !ehTelaAntiga(codigo)) { remover(no); continue }
+          const chave = chaveDoAlarme(codigo, rota)
+          if (vistos.has(chave)) { remover(no); continue }
           if (!visivel(no)) { naTela.set(no, null); continue }
-          if (inicio === null) { naTela.set(no, performance.now()); continue }
-          if (performance.now() - inicio < 1000) continue
+          if (!inicio || inicio.chave !== chave) { naTela.set(no, { chave, desde: performance.now() }); continue }
+          if (performance.now() - inicio.desde < 1000) continue
           const a = esteAparelho(), aparelho = a.nativo || a.instalado ? 'app' : a.celular || deviceClass() === 'mobile' ? 'celular' : 'computador'
           const novo = !!document.querySelector('[data-fluxo-a-filme],[data-fluxo-a],[data-create-shell],[data-dashboard-moldura="nova"]')
           vistos.add(chave)
           remover(no)
           try { sessionStorage.setItem(chave, '1') } catch {}
-          void trackEvent('legacy_block_seen', { codigo, aparelho, novo }, rotaAntiga(location.pathname))
+          void trackEvent('legacy_block_seen', { codigo, aparelho, novo }, rota)
         } catch { naTela.delete(no) }
       }
       if (naTela.size && document.visibilityState === 'visible') timer = window.setTimeout(conferir, 200)
@@ -52,7 +57,9 @@ export function observarTelasAntigas() {
     }, { threshold: [0, Number.EPSILON] })
     function remover(no: Element) { naTela.delete(no); io.unobserve(no) }
     function marcar(no: Element) {
-      const chave = 'legacy:' + no.getAttribute(marca)
+      const codigo = no.getAttribute(marca)
+      if (!ehTelaAntiga(codigo)) return
+      const chave = chaveDoAlarme(codigo, rotaAntiga(location.pathname))
       try { if (sessionStorage.getItem(chave)) vistos.add(chave) } catch {}
       if (!vistos.has(chave)) io.observe(no)
     }

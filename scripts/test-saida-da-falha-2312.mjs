@@ -61,7 +61,7 @@ async function confere({ lib, tela, politica, rota }) {
   assert.match(cartao, /selectedCost > 0 && !sinalDaFalha\?\.semCobranca/)
   assert.match(tela, /if \(!showGenericFailure\) return\n\s*try \{ window\.dispatchEvent\(new Event\('creditsChanged'\)\)/, 'the balance is read again when the screen appears')
   const volta = tela.match(/ {2}function voltarAoTexto\(\) \{\n[\s\S]*?\n {2}\}\n/)[0]
-  assert.match(volta, /rotaDeMudarIdeia\(searchParams, textoDaPessoa\)/)
+  assert.match(volta, /voltarComRascunho\(textoDaPessoa\)/)
   assert.doesNotMatch(volta, /setPrompt|handleReset/, 'going back never clears the text')
   assert.match(tela, /textoDaPessoa && !sinalDaFalha\?\.freeFilmRefused \? null/, 'the button that clears the text is not next to it')
 }

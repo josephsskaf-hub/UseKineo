@@ -198,15 +198,18 @@ function mundo() {
     metadata: { codigo: 'falha', novo: true, aparelho: 'celular' }, path: '/go/…', session_id: '0000', politica: 'no-referrer' })
   assert.equal(m.timers.size, 0)
   window.location.pathname = '/studio/create'; window.celular = false; document.novo = false
+  const mesma = new Element('falha'); inserir(mesma); entrar(mesma); passar(1000)
+  assert.equal(disparos[1].path, '/studio/create')
+  assert.equal(disparos[1].metadata.codigo, 'falha')
   inserir(new Element('falha')); assert.equal(m.observados.size, 0)
   const outro = new Element('conta'); inserir(outro); entrar(outro); passar(1000)
-  assert.equal(disparos[1].metadata.aparelho, 'computador')
-  assert.equal(disparos[1].path, '/studio/create'); assert.equal(disparos[1].metadata.novo, false)
+  assert.equal(disparos[2].metadata.aparelho, 'computador')
+  assert.equal(disparos[2].path, '/studio/create'); assert.equal(disparos[2].metadata.novo, false)
   window.Capacitor = { isNativePlatform: () => true }
   const app = new Element('beta'); inserir(app); entrar(app); passar(1000)
-  assert.equal(disparos[2].metadata.aparelho, 'app')
+  assert.equal(disparos[3].metadata.aparelho, 'app')
   const sumiu = new Element('acervo'); inserir(sumiu); entrar(sumiu); sumiu.isConnected = false; passar(1500)
-  assert.equal(disparos.length, 3); assert.equal(m.leituras(), 1)
+  assert.equal(disparos.length, 4); assert.equal(m.leituras(), 1)
   parar(); document.body.filhos.push(no); m.montar()
   assert.equal(m.observados.size, 0)
 }
@@ -372,6 +375,6 @@ function banco() {
   await assert.rejects(lerPainel)
 }
 assert.match(ler('components/admin/painel/Painel.tsx'), /useBloco\('antigas'\)/)
-assert.match(ler('components/VisitPageSignal.tsx'), /useEffect\(observarTelasAntigas, \[\]\)/)
+assert.match(ler('components/VisitPageSignal.tsx'), /useEffect\(observarTelasAntigas, \[pathname\]\)/)
 console.log('Painel real, pessoas, janela, ordenação e exclusões OK')
 

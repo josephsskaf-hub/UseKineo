@@ -56,11 +56,11 @@ const copy = {
     failed: 'Film tamamlanamadı.', cancelled: 'Film iptal edildi.', wait: 'Henüz kesin sonuç yok.', refund: 'Kredileriniz iade edildi.', unknown: "İadeyi burada doğrulayamadık.",
     safe: "Ödeme yaptıysanız planınız güvende. Tekrar ödeme yapmayın. Kullandığınız e-postayla giriş yapın veya desteğe ulaşın.", youtube: "Kineo’nun yönetmesini istediğiniz YouTube kanalını bağlayın. Günlük yayınları açmadan önce konu, saat ve görünürlüğü seçin.",
     cartoon: "Çizgi filminize dönün", clip: "Klibinize dönün", long: "60 saniyelik sürümü oluşturun" },
-  he: { confirming: 'התשלום שלך בבדיקה', checking: 'אנחנו בודקים את הגישה שלך. אפשר להשאיר את הדף פתוח.', active: 'התוכנית שלך פעילה', credits: 'קרדיטים זמינים', balance: 'היתרה שלך', open: 'פתיחת העורך', resume: 'המשך עריכה', redirect: 'ייפתח בעוד {s} שניות',
+  he: { confirming: 'התשלום בבדיקה', checking: 'אנחנו בודקים את הגישה. אפשר להשאיר את הדף פתוח.', active: 'התוכנית פעילה', credits: 'קרדיטים זמינים', balance: 'היתרה', open: 'פתיחת העורך', resume: 'המשך עריכה', redirect: 'ייפתח בעוד {s} שניות',
     delay: 'האישור מתעכב. אין לשלם שוב. אפשר לבדוק שוב או לפנות לתמיכה מכתובת המייל ששימשה לרכישה.', retry: 'בדיקה חוזרת', account: 'לחשבון', support: 'פנייה לתמיכה', library: 'ספרייה', loading: 'בפתיחה…', confirmed: 'הרכישה אושרה', unavailable: 'לא הצלחנו לאמת את הרכישה',
-    failed: 'הסרט לא הושלם.', cancelled: 'הכנת הסרט בוטלה.', wait: 'עדיין אין תוצאה סופית.', refund: 'הקרדיטים שלך הוחזרו.', unknown: "לא הצלחנו לאשר כאן את ההחזר.",
+    failed: 'הסרט לא הושלם.', cancelled: 'הכנת הסרט בוטלה.', wait: 'עדיין אין תוצאה סופית.', refund: 'הקרדיטים הוחזרו.', unknown: "לא הצלחנו לאשר כאן את ההחזר.",
     safe: "אם שילמתם, התוכנית שלכם שמורה. אל תשלמו שוב. היכנסו עם כתובת המייל שבה השתמשתם או פנו לתמיכה.", youtube: "חברו את ערוץ YouTube שתרצו ש-Kineo תנהל. בחרו נושא, שעה ורמת חשיפה לפני הפעלת הפרסום היומי.",
-    cartoon: "חזרה לסרט המצויר שלך", clip: "חזרה לקליפ שלך", long: "יצירת גרסה של 60 שניות" },
+    cartoon: "חזרה לסרט המצויר", clip: "חזרה לקליפ", long: "יצירת גרסה של 60 שניות" },
   ar: { confirming: 'جارٍ تأكيد الدفع', checking: 'نتحقق من صلاحية الوصول. يمكنك إبقاء هذه الصفحة مفتوحة.', active: 'خطتك نشطة', credits: 'الأرصدة المتاحة', balance: 'رصيدك', open: 'فتح المحرر', resume: 'متابعة التحرير', redirect: 'سيفتح خلال {s} ث',
     delay: 'تأخر التأكيد. لا تدفع مجددًا. تحقق مرة أخرى أو تواصل مع الدعم باستخدام بريد الشراء.', retry: 'تحقق مجددًا', account: 'عرض الحساب', support: 'تواصل مع الدعم', library: 'المكتبة', loading: 'جارٍ الفتح…', confirmed: 'تم تأكيد الشراء', unavailable: 'تعذّر التحقق من الشراء',
     failed: 'لم يكتمل الفيلم.', cancelled: 'تم إلغاء الفيلم.', wait: 'لا توجد نتيجة نهائية بعد.', refund: 'أُعيد رصيدك.', unknown: "لم نتمكن من تأكيد رد الرصيد هنا.",
@@ -87,4 +87,33 @@ const copy = {
     safe: "Nếu bạn đã thanh toán, gói của bạn được bảo đảm. Đừng trả tiền lần nữa. Hãy đăng nhập bằng email đã dùng hoặc liên hệ hỗ trợ.", youtube: "Kết nối kênh YouTube bạn muốn Kineo quản lý. Chọn chủ đề, giờ đăng và chế độ hiển thị trước khi bật tính năng đăng hằng ngày.",
     cartoon: "Quay lại phim hoạt hình của bạn", clip: "Quay lại đoạn phim của bạn", long: "Tạo phiên bản 60 giây" },
 } satisfies Record<MenuLanguage, Record<string, string>>
-export const depoisDePagar = (language: MenuLanguage) => pickInterfaceCopy(copy, language)
+const receiptActions: Record<MenuLanguage, [string, string, string]> = {
+  uk: ['Увійти для перегляду квитанції', 'Змінити обліковий запис', 'Увійдіть з адресою, використаною для покупки.'],
+  tr: ['Makbuzu görmek için giriş yap', 'Hesap değiştir', 'Satın alırken kullandığın e-posta adresiyle giriş yap.'],
+  ar: ['تسجيل الدخول لعرض الإيصال', 'تبديل الحساب', 'يرجى تسجيل الدخول بالبريد الإلكتروني المستخدم في عملية الشراء.'],
+  ur: ['رسید دیکھنے کے لیے سائن ان کریں', 'اکاؤنٹ بدلیں', 'خریداری میں استعمال ہونے والے ای میل سے سائن ان کریں۔'],
+  hi: ['रसीद देखने के लिए साइन इन करें', 'खाता बदलें', 'खरीदारी में इस्तेमाल किए गए ईमेल से साइन इन करें।'],
+  id: ['Masuk untuk melihat tanda terima', 'Ganti akun', 'Masuk dengan email yang digunakan untuk pembelian ini.'],
+  vi: ['Đăng nhập để xem biên nhận', 'Đổi tài khoản', 'Đăng nhập bằng email đã dùng để mua hàng.'],
+  en: ['Sign in to view your receipt', 'Switch account', 'Sign in with the email used for this purchase.'],
+  pt: ['Entrar para ver o recibo', 'Trocar de conta', 'Entre com o e-mail usado na compra.'],
+  es: ['Iniciar sesión para ver el recibo', 'Cambiar de cuenta', 'Inicia sesión con el correo de la compra.'],
+  de: ['Anmelden und Beleg ansehen', 'Konto wechseln', 'Melde dich mit der beim Kauf verwendeten E-Mail-Adresse an.'],
+  fr: ['Se connecter pour voir le reçu', 'Changer de compte', 'Connectez-vous avec l’adresse utilisée pour cet achat.'],
+  it: ['Accedi per vedere la ricevuta', 'Cambia account', 'Accedi con l’indirizzo email usato per questo acquisto.'],
+  ru: ['Войти и посмотреть чек', 'Сменить аккаунт', 'Войдите с адресом электронной почты, указанным при покупке.'],
+  he: ['כניסה לצפייה בקבלה', 'החלפת חשבון', 'יש להיכנס עם כתובת הדוא״ל ששימשה לרכישה.'],
+  nl: ['Inloggen om het betaalbewijs te bekijken', 'Van account wisselen', 'Log in met het e-mailadres van deze aankoop.'],
+  pl: ['Zaloguj się, aby zobaczyć potwierdzenie', 'Zmień konto', 'Zaloguj się adresem e-mail użytym przy zakupie.'],
+}
+export function depoisDePagar(language: MenuLanguage) {
+  const existing = ({
+    uk: 'У вас уже є підписка', tr: 'Zaten bir aboneliğin var', ar: 'يوجد اشتراك بالفعل', ur: 'آپ کی رکنیت پہلے سے موجود ہے',
+    hi: 'आपके पास पहले से सदस्यता है', id: 'Anda sudah berlangganan', vi: 'Bạn đã có gói đăng ký',
+    en: 'You already have a subscription', pt: 'Você já tem uma assinatura', es: 'Ya tienes una suscripción',
+    de: 'Du hast bereits ein Abo', fr: 'Vous avez déjà un abonnement', it: 'Hai già un abbonamento',
+    ru: 'У вас уже есть подписка', he: 'כבר קיים מינוי בחשבון', nl: 'Je hebt al een abonnement', pl: 'Masz już subskrypcję',
+  } satisfies Record<MenuLanguage, string>)[language] ?? 'You already have a subscription'
+  const [login, switchAccount, buyer] = receiptActions[language] ?? receiptActions.en!
+  return { ...pickInterfaceCopy(copy, language), login, switchAccount, buyer, existing }
+}

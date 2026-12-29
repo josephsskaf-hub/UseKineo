@@ -9,6 +9,7 @@
 import Link from 'next/link'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
+import AtalhosDaMoldura from './AtalhosDaMoldura'
 import CreateTabs from './CreateTabs'
 import type { CreateTab } from '@/lib/create/tabs'
 import CreateNavConta from './CreateNavConta'
@@ -20,16 +21,17 @@ import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 
 export { MOLDURA_TOPO_ROTAS, usaMolduraNova } from '@/lib/create/molduraNova' // a regra mora num módulo puro (a casca e os guardiões leem sem montar componente)
 
-export default function CreateMolduraTopo({ showRecreate = true, showClip = true, surface = 'library_top', active = null, signedIn = true }: { showRecreate?: boolean; showClip?: boolean; surface?: string; active?: CreateTab | 'image' | null; signedIn?: boolean }) {
+export default function CreateMolduraTopo({ showRecreate = true, showClip = true, surface = 'library_top', active = null, signedIn = true, path }: { path?: string; showRecreate?: boolean; showClip?: boolean; surface?: string; active?: CreateTab | 'image' | null; signedIn?: boolean }) {
   const siteNovoActive = useSiteNovoActive()
   return <div className={siteNovoActive ? 'recreate ct-moldura-topo edition-palette site-film-edition' : 'recreate ct-moldura-topo'} data-create-moldura="topo" style={{ minHeight: 0 }}>
     {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
     <header className="rc-nav ct-nav">
       <Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
-      <CreateTabs active={active} showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} libraryActive={active === null && surface === 'library_top'} />
-      {signedIn && <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
-        {(active === null || surface === 'studio_top') && <BuyCreditsLink surface={surface} variant="header" />}{/* KINEO-STUDIO-NOVO-3011 — no fluxo do filme a compra de créditos da lateral antiga continua no topo */}
-        <CreateNavConta />
+      <CreateTabs active={active} currentAds={!!path && active === 'ads'} showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} libraryActive={active === null && surface === 'library_top'} />
+      {(signedIn || path) && <div className="ct-dashboard-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
+        {path && <AtalhosDaMoldura path={path} signedIn={signedIn} />}
+        {signedIn && (active === null || surface === 'studio_top' || path) && <BuyCreditsLink surface={surface} variant="header" />}{/* KINEO-STUDIO-NOVO-3011 — no fluxo do filme a compra de créditos da lateral antiga continua no topo */}
+        {signedIn && <CreateNavConta />}
       </div>}
     </header>
   </div>

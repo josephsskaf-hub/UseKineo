@@ -34,6 +34,8 @@
 //     GenerateClient (re-render limpo do vídeo). Só reage a `success=true`.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { depoisDePagar } from '@/lib/ui/interface/depoisDePagar'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 
 // Poll agressivo no começo (o caso comum é o webhook já ter rodado) e ralo
@@ -51,6 +53,7 @@ interface CreditsPayload {
 }
 
 export default function PaymentConfirmedToast() {
+  const c = depoisDePagar(useInterfaceLanguage('avisos'))
   const [visible, setVisible] = useState(false)
   const [credits, setCredits] = useState<number | null>(null)
   const [syncing, setSyncing] = useState(true)
@@ -179,11 +182,11 @@ export default function PaymentConfirmedToast() {
           fontWeight: 900,
         }}
       >
-        ✓
+        i
       </span>
       <span style={{ minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: '.9rem', fontWeight: 900, letterSpacing: '-.01em' }}>
-          Payment confirmed{planLabel ? ` · ${planLabel}` : ''}
+          {c.balance}{planLabel ? ` · ${planLabel}` : ''}
         </span>
         <span style={{ display: 'block', marginTop: 2, fontSize: '.78rem', color: 'var(--muted2, #a1a1aa)' }}>
           {credits !== null

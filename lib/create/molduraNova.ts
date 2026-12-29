@@ -1,23 +1,29 @@
-// KINEO-LIBRARY-MOLDURA-NOVA-1211 [fundador 12/11: "a Library está voltando no fluxo antigo"] — quais telas de app/(dashboard) abrem na
-// moldura da tela nova (cabeçalho da CreateShell, sem a lateral antiga). Library e Conta usam o cabeçalho de Film;
-// as outras seguem na casca de sempre até a decisão do dono sobre a C. Módulo puro (sem import).
-
-// KINEO-STUDIO-NOVO-3011 [dono 30/11: "teria que ser uma sequência da primeira tela... a partir do momento que tiver nas telas novas, a gente já
-// tira essas telas antigas"] — o /studio inteiro (o fluxo do filme depois do Generate em /studio/create, o Studio avançado e a prévia) entra
-// na moldura do /create/film: sem a lateral antiga, com a aba Film marcada.
+// Only these three route families include descendants. All other entries are
+// exact customer pages, so internal tools under /ads keep their own layout.
 export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account', '/studio']
+export const CLIENT_PAGES_2912 = [
+  '/referral', '/affiliate', '/my-videos', '/history', '/kids-cartoon',
+  '/audio', '/animate', '/avatar', '/video', '/thumbnail-generator',
+  '/templates', '/viral-now', '/channel', '/spaces', '/autopilot', '/v2',
+  '/ads/v2', '/ads/new', '/ads/team', '/ads/team/join',
+] as const
+const pages = new Set<string>(CLIENT_PAGES_2912)
+const within = (path: string, root: string) => path === root || path.startsWith(root + '/')
 
-/** Qual aba da barra de cima fica marcada na moldura (null = nenhuma, como na Library e na Conta). */
-export function abaDaMoldura(pathname: string): 'film' | null {
-  return pathname === '/studio' || pathname.startsWith('/studio/') ? 'film' : null
+export function abaDaMoldura(pathname: string): 'film' | 'cartoon' | 'ads' | null {
+  if (within(pathname, '/studio') || ['/video', '/avatar', '/v2'].includes(pathname)) return 'film'
+  if (pathname === '/kids-cartoon') return 'cartoon'
+  if (pages.has(pathname) && pathname.startsWith('/ads/')) return 'ads'
+  return null
 }
 
-/** A superfície de medição do cabeçalho (compra de créditos) em cada rota da moldura. */
 export function superficieDaMoldura(pathname: string): string {
-  return abaDaMoldura(pathname) === 'film' ? 'studio_top' : pathname === '/account' ? 'account_top' : 'library_top'
+  if (within(pathname, '/studio')) return 'studio_top'
+  if (within(pathname, '/library') || pathname === '/history' || pathname === '/my-videos') return 'library_top'
+  if (within(pathname, '/account') || pathname === '/referral') return 'account_top'
+  return pages.has(pathname) ? pathname.slice(1).replace(/[^a-z0-9]/g, '_') + '_top' : 'dashboard_top'
 }
 
-/** A rota mora na moldura nova (sem a lateral antiga)? */
 export function usaMolduraNova(pathname: string): boolean {
-  return MOLDURA_TOPO_ROTAS.some((r) => pathname === r || pathname.startsWith(r + '/'))
+  return pages.has(pathname) || MOLDURA_TOPO_ROTAS.some(r => within(pathname, r))
 }

@@ -63,3 +63,23 @@
 .create-shell.create-clip .ct-clip-gallery .fx-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-bottom:16px}
 .create-shell.create-clip .ct-clip-gallery .fx-media{max-height:220px}
 @media(max-width:640px){.create-shell.create-clip .ct-clip-stage{order:3}} /* celular: a caixa primeiro, depois a fileira, depois My clips */
+
+/* Shortcuts shared by the full-width and wrapped dashboard headers. */
+.ct-nav .ct-shortcuts { position: relative; flex: none; }
+.ct-nav .ct-shortcuts summary { display: grid; place-items: center; width: 36px; height: 38px; border-radius: 10px; color: var(--rc-text); cursor: pointer; list-style: none; letter-spacing: 2px; }
+.ct-nav .ct-shortcuts summary::-webkit-details-marker { display: none; }
+.ct-nav .ct-shortcuts summary:hover, .ct-nav .ct-shortcuts[open] summary { background: var(--rc-input); }
+.ct-nav .ct-shortcuts nav { position: absolute; z-index: 8; inset-block-start: calc(100% + 6px); inset-inline-end: 0; width: max-content; max-width: min(82vw, 260px); padding: 6px; border-radius: 14px; border: 1px solid var(--rc-border); background: var(--rc-card); color: var(--rc-text); box-shadow: 0 12px 36px #0002; }
+.ct-nav .ct-shortcuts nav a { display: block; padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+.ct-nav .ct-shortcuts nav a:is(:hover,:focus-visible,[aria-current]) { background: var(--rc-input); color: var(--rc-accent); }
+@media(max-width: 760px) {
+  .ct-nav .ct-dashboard-actions:has(.ct-shortcuts) { gap: 5px !important; }
+  .ct-nav .ct-shortcuts { position: static; }
+  .ct-nav .ct-shortcuts nav { inset-inline-end: 14px; inset-block-start: 54px; }
+}
+
+/* Avoid a second scroll container from the site's mobile body overflow rule. */
+@media (max-width: 640px) {
+  body:has([data-dashboard-moldura="nova"]) { height: auto; min-height: 100%; overflow-x: clip; }
+}
+[data-dashboard-moldura="nova"] .ct-nav .ct-library-tab:not([aria-current]) { color: var(--rc-muted); }

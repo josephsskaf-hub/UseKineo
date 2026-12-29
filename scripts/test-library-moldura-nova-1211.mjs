@@ -19,6 +19,7 @@ let passed = 0
 const ok = (c, m) => { assert(c, m); passed++ }
 const stubs = {
   'next/link': { __esModule: true, default: ({ href, children, prefetch, ...rest }) => React.createElement('a', { ...rest, href }, children) },
+  'next/navigation': { usePathname: () => '/library', useSearchParams: () => new URLSearchParams() },
   'react': React,
   '@/lib/auth/readServerVisibility': { readServerVisibility: async () => null },
   '@/components/billing/BuyCreditsEntry': { __esModule: true, default: ({ surface }) => React.createElement('button', { 'data-kineo': 'buy-credits-entry', 'data-surface': surface }, 'Buy credits') },
@@ -30,14 +31,20 @@ async function all(o = {}) {
   const src = p => (o[p] ?? read(p)).replace(/\r\n/g, '\n')
   const T = loader(stubs, o)(TOPO.replace(/\.tsx$/, ''))
   const R = loader(stubs, o)(ROTAS.replace(/\.ts$/, ''))
-  // 1) Quais rotas moram na moldura nova: a Library (e o que estiver dentro dela), nada mais por enquanto.
+  // 1) Library, Conta e Studio incluem descendentes. Nas outras páginas o endereço é exato.
   ok(R.usaMolduraNova('/library') && R.usaMolduraNova('/library/abc'), '/library na moldura nova')
   ok(R.usaMolduraNova('/account') && !R.usaMolduraNova('/accounting'), 'Conta usa a moldura sem pegar rotas vizinhas')
-  ok(!R.usaMolduraNova('/images') && !R.usaMolduraNova('/libraryx') && !R.usaMolduraNova('/'), 'as outras telas seguem na casca de sempre (decisão do dono para a C)')
+  ok(!R.usaMolduraNova('/images') && !R.usaMolduraNova('/libraryx') && !R.usaMolduraNova('/'), 'a moldura não captura rotas vizinhas')
+  for (const path of ['/history', '/my-videos', '/audio', '/kids-cartoon']) {
+    ok(R.usaMolduraNova(path) && !R.usaMolduraNova(path + '/other'), path + ' usa a moldura só no endereço exato')
+  }
+  ok(['/history', '/my-videos'].every(path => R.superficieDaMoldura(path) === 'library_top' && R.abaDaMoldura(path) === null), 'histórico e meus filmes usam a Library')
+  ok(R.superficieDaMoldura('/audio') === 'audio_top' && R.abaDaMoldura('/audio') === null, 'áudio não marca a Library')
+  ok(R.abaDaMoldura('/kids-cartoon') === 'cartoon', 'o editor Cartoon marca a aba correta')
   // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o /studio inteiro (caixa, /studio/create, Studio avançado) entra na moldura, com a aba Film marcada e
   // o "Buy credits" no topo (superfície studio_top); Library e Conta seguem sem aba marcada, cada uma com a sua superfície; vizinhas não entram.
   ok(R.usaMolduraNova('/studio') && R.usaMolduraNova('/studio/create') && !R.usaMolduraNova('/studiox') && !R.usaMolduraNova('/studios'), '/studio e /studio/* na moldura nova, sem rotas vizinhas')
-  ok(R.abaDaMoldura('/studio') === 'film' && R.abaDaMoldura('/studio/create') === 'film' && R.abaDaMoldura('/library') === null && R.abaDaMoldura('/account') === null && R.abaDaMoldura('/studiox') === null, 'aba marcada: Film só no /studio')
+  ok(R.abaDaMoldura('/studio') === 'film' && R.abaDaMoldura('/studio/create') === 'film' && R.abaDaMoldura('/library') === null && R.abaDaMoldura('/account') === null && R.abaDaMoldura('/studiox') === null, 'Film no Studio, sem aba de criação na Library ou na Conta')
   ok(R.superficieDaMoldura('/studio/create') === 'studio_top' && R.superficieDaMoldura('/account') === 'account_top' && R.superficieDaMoldura('/library') === 'library_top' && R.superficieDaMoldura('/library/abc') === 'library_top', 'superfície do Buy credits por rota')
   const htmlStudio = renderToStaticMarkup(React.createElement(T.default, { showRecreate: true, showClip: true, active: 'film', surface: 'studio_top' }))
   ok(/data-create-tab="film"[^>]*ct-tab-active|ct-tab-active[^>]*data-create-tab="film"/.test(htmlStudio) && htmlStudio.includes('data-kineo="buy-credits-entry"') && htmlStudio.includes('data-surface="studio_top"'), 'no /studio: aba Film marcada e o Buy credits no topo')
@@ -48,6 +55,10 @@ async function all(o = {}) {
   ok(html.includes('data-create-nav="videos"') && html.includes('href="/library"'), 'a aba Library leva à própria Library')
   ok(html.includes('data-kineo="buy-credits-entry"') && html.includes('data-surface="library_top"'), 'o assinante pago segue com "Buy credits"')
   ok(!/\$\d|US\$|Kling|Seedance|MiniMax|Veo/.test(html), 'sem preço e sem nome de motor no cabeçalho')
+  const audio = renderToStaticMarkup(React.createElement(T.default, { path: '/audio', active: R.abaDaMoldura('/audio'), surface: R.superficieDaMoldura('/audio') }))
+  ok(!/<a(?=[^>]*href="\/library")(?=[^>]*aria-current="page")[^>]*>/.test(audio) && audio.includes('data-surface="audio_top"'), 'Audio mantém o atalho de créditos sem acender a Library')
+  const guest = renderToStaticMarkup(React.createElement(T.default, { path: '/audio', signedIn: false, surface: 'audio_top' }))
+  ok(!guest.includes('data-create-nav="videos"') && !guest.includes('data-kineo="buy-credits-entry"') && !guest.includes('data-create-nav-account='), 'visitante não vê controles da conta')
   // 3) A casca: na Library, volta ANTES da lateral; leva as ofertas; não monta lateral nem barra de baixo.
   const s = src(SHELL)
   const ramo = s.match(/if \(usaMolduraNova\(pathname\)\) return \(([\s\S]*?)\n  \)\n/)
@@ -63,7 +74,7 @@ async function all(o = {}) {
   const visibilityRoute = src('app/api/account/create-visibility/route.ts')
   const sameRule = s.includes('useCreateNavigationVisibility(userEmail)') &&
     // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: a superfície e a aba vêm da régua pura (superficieDaMoldura / abaDaMoldura), conferida rota a rota acima
-    /<CreateMolduraTopo showRecreate=\{navigation\.showRecreate\} showClip=\{navigation\.showClip\} surface=\{superficieDaMoldura\(pathname\)\} active=\{abaDaMoldura\(pathname\)\} \/>/.test(ramo[1]) &&
+    /<CreateMolduraTopo showRecreate=\{navigation\.showRecreate\} showClip=\{navigation\.showClip\} surface=\{superficieDaMoldura\(pathname\)\} active=\{abaDaMoldura\(pathname\)\} signedIn=\{isLoggedIn\} path=\{pathname\} \/>/.test(ramo[1]) &&
     src('lib/create/useCreateNavigationVisibility.ts').includes("readServerVisibility('/api/account/create-visibility')") &&
     visibilityRoute.includes('abaRecreateVisivel(user?.email)') &&
     src('app/(dashboard)/ads/v2/AdsV2Workspace.tsx').includes('showRecreate: abaRecreateVisivel(user?.email)') &&
@@ -137,9 +148,12 @@ const mutants = [
   ['Library volta para a casca velha', ROTAS, r(ROTAS).replace("export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account', '/studio']", 'export const MOLDURA_TOPO_ROTAS: readonly string[] = []')],
   ['C sem decisão do dono (Images também)', ROTAS, r(ROTAS).replace("export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account', '/studio']", "export const MOLDURA_TOPO_ROTAS: readonly string[] = ['/library', '/account', '/studio', '/images']")],
   ['/studio volta para a lateral', ROTAS, r(ROTAS).replace("'/library', '/account', '/studio'", "'/library', '/account'")],
-  ['aba Film marcada na Library (régua)', ROTAS, r(ROTAS).replace("return pathname === '/studio' || pathname.startsWith('/studio/') ? 'film' : null", "return 'film'")],
-  ['Buy credits some do /studio', TOPO, r(TOPO).replace("(active === null || surface === 'studio_top') && <BuyCreditsLink", 'active === null && <BuyCreditsLink')],
-  ['casca ignora a aba do /studio', SHELL, r(SHELL).replace(' active={abaDaMoldura(pathname)} />', ' />')],
+  ['aba Film marcada na Library (régua)', ROTAS, r(ROTAS).replace(/export function abaDaMoldura[^\n]*\{/, "$&\n  if (pathname === '/library') return 'film'")],
+  ['Audio marca a Library', ROTAS, r(ROTAS).replace(/export function superficieDaMoldura[^\n]*\{/, "$&\n  if (pathname === '/audio') return 'library_top'")],
+  ['Buy credits some do /studio', TOPO, r(TOPO).replace(/<BuyCreditsLink surface=\{surface\}[^>]*\/>/, "<>{surface !== 'studio_top' && $&}</>")],
+  ['casca ignora a aba do /studio', SHELL, r(SHELL).replace(' active={abaDaMoldura(pathname)}', '')],
+  ['casca trata visitante como assinante', SHELL, r(SHELL).replace(' signedIn={isLoggedIn}', ' signedIn')],
+  ['atalhos sem o endereço desta tela', SHELL, r(SHELL).replace(' path={pathname}', '')],
   ['aba Film marcada na Library', TOPO, r(TOPO).replace('<CreateTabs active={active}', "<CreateTabs active={'film'}")],
   ['assinante perde o Buy credits', TOPO, r(TOPO).replace(/<BuyCreditsLink surface=\{surface\}[^>]*\/>/, '')],
   ['ramo monta a lateral', SHELL, r(SHELL).replace('<CreateMolduraTopo showRecreate', '<Sidebar /><CreateMolduraTopo showRecreate')],

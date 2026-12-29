@@ -19,10 +19,11 @@ import { createPortal } from 'react-dom'
 import CreditsTopupModal from '@/components/CreditsTopupModal'
 import { openFilmCheckout as abrePagamento } from '@/lib/growth/openFilmCheckout2312'
 import TrocaDePlano2712, { type PortaDaTroca } from '@/components/pricing/TrocaDePlano2712' // TROCA-BONITA-2712
-import { useUiCopy } from '@/components/InterfaceLanguage'
+import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
+import { depoisDePagar } from '@/lib/ui/interface/depoisDePagar'
+import { compraTexto, useReciboDeRecarga } from './useReciboDeRecarga'
 import { trackEvent } from '@/lib/analytics'
 import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
-import { RECARGA_ASSINANTE_1111 } from '@/lib/credits/creditSlider' // KINEO-RECARGA-ASSINANTE-1111 — o botão e a barra: uma fonte
 import { PLANS } from '@/lib/pricing'
 import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'
 import { PLAN_SWITCH_COPY, PLAN_SWITCH_EMPTY, confirmAndSwitchPlan, fetchPlanSwitchState, planSwitchErrorText, planSwitchNeedsRefresh, previewPlanSwitch, switchMoneyLabel, type PlanSwitchCredits, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
@@ -96,7 +97,12 @@ export default function SubscriberUpgradeNudge({
   const caixaDaTroca = useRef<PortaDaTroca | null>(null) // TROCA-BONITA-2712 — a pergunta da troca, desenhada. Sem ela, a do navegador
   // KINEO-RECARGA-ASSINANTE-1111 — a oferta da recarga (null = não há; o servidor decide) e a volta depois de pagar.
   const [recarga, setRecarga] = useState<RecargaAssinanteOffer | null>(null)
-  const [recargaPaid, setRecargaPaid] = useState<'waiting' | 'done' | 'late' | null>(null)
+  const idioma = useInterfaceLanguage('avisos')
+  const recibo = depoisDePagar(idioma)
+  const recargaPaid = useReciboDeRecarga('aviso', RECARGA_ASSINANTE_1111_RELEASE !== 'off', saldo => {
+    setRecarga(null)
+    onDone?.(saldo)
+  })
   const [recargaGoing, setRecargaGoing] = useState(false)
 
   useEffect(() => {
@@ -124,43 +130,6 @@ export default function SubscriberUpgradeNudge({
       .catch(() => { /* sem oferta: o aviso segue como antes */ })
     return () => { alive = false }
   }, [surface])
-
-  // KINEO-RECARGA-ASSINANTE-1111 — voltou da Stripe (?recarga=paid&session_id=): espera o webhook creditar (até ~30 s),
-  // avisa a tela pelo onDone/creditsChanged e diz a verdade se demorar. Nada é cobrado aqui.
-  useEffect(() => {
-    if (RECARGA_ASSINANTE_1111_RELEASE === 'off' || typeof window === 'undefined') return
-    const sp = new URLSearchParams(window.location.search)
-    if (sp.get('recarga') !== 'paid' || !sp.get('session_id')) return
-    // O cabeçalho novo já confirma a compra (CompraConfirmada): um aviso só, com o número certo.
-    if (typeof document !== 'undefined' && document.querySelector?.('[data-create-nav-account]')) return
-    setRecargaPaid('waiting')
-    let alive = true
-    let first: number | null = null
-    let tries = 0
-    const tick = async () => {
-      tries++
-      try {
-        const r = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })
-        const d = r.ok ? ((await r.json()) as { credits?: unknown }) : null
-        const c = typeof d?.credits === 'number' ? d.credits : null
-        if (c !== null && first === null) first = c
-        if (c !== null && first !== null && c > first) {
-          if (!alive) return
-          setRecargaPaid('done')
-          setRecarga(null)
-          try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* ignore */ }
-          try { onDone?.(c) } catch { /* ignore */ }
-          return
-        }
-      } catch { /* tenta de novo */ }
-      if (!alive) return
-      if (tries >= 12) { setRecargaPaid('late'); return }
-      setTimeout(() => { void tick() }, 2500)
-    }
-    void tick()
-    return () => { alive = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   const current = state ?? PLAN_SWITCH_EMPTY
   const plan = planFromSwitchState(current)
@@ -273,7 +242,8 @@ export default function SubscriberUpgradeNudge({
     >
       {recargaPaid !== null ? (
         <p role="status" data-kineo="recarga-assinante-paid" style={{ margin: 0, color: c.text, fontSize: '0.88rem', fontWeight: 800, lineHeight: 1.45 }}>
-          {recargaAssinanteFill(recargaPaid === 'waiting' ? RECARGA_ASSINANTE_COPY.paidWaiting : recargaPaid === 'done' ? RECARGA_ASSINANTE_COPY.paidDone : RECARGA_ASSINANTE_COPY.paidLate, { credits: recarga?.credits ?? RECARGA_ASSINANTE_1111.credits })}
+          {compraTexto(recargaPaid, recibo, idioma)}
+          {recargaPaid.fase === 'demorou' && <> · <a href="/account?tab=billing&checkout=verify" style={{ color: c.link }}>{recibo.account}</a></>}
         </p>
       ) : offer.kind === 'switch' && phase === 'done' ? (
         <>

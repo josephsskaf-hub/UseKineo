@@ -78,24 +78,9 @@ export function cabecalhoDaEtapa(s: {
   return { id: 'gerando', rotulo: 'Film · Filming', titulo: filme || 'Making your film', sub: 'If a render fails, the credits for it come back to your account.', passo: 2, semCobranca: null }
 }
 
-/** KINEO-UM-QUADRO-3011 [revisor] — "Change my idea" com a cortina do studio=1 travava a tela: volta à caixa do /create/film com a ideia
- *  da pessoa e só os parâmetros que a caixa aceita. Sem armazenamento, a ideia e os ajustes viajam no link. */
-export function rotaDeMudarIdeia(searchParams: { get(k: string): string | null; forEach?: (cb: (v: string, k: string) => void) => void } | null | undefined, ideia: string): string {
+/** Only carry non-private routing hints. The editor receives its draft by reference. */
+export function rotaDeMudarIdeia(searchParams: { get(k: string): string | null; forEach?: (cb: (v: string, k: string) => void) => void } | null | undefined, _ideia?: string): string {
   const q = new URLSearchParams()
-  const t = (ideia ?? '').trim()
-  if (t) {
-    // O servidor recusa endereço acima de uns 14 mil letras: texto maior que isso vai cortado, em vez de abrir uma página de erro.
-    let cabe = t
-    while (new URLSearchParams({ prompt: cabe }).toString().length > 11_000) cabe = cabe.slice(0, Math.floor(cabe.length * 0.9))
-    q.set('prompt', cabe)
-    for (const k of ['look', 'aspect', 'language', 'script_mode']) { const v = searchParams?.get(k); if (v) q.set(k, v) }
-    if (searchParams?.get('engine') === 'hollywood') q.set('engine', 'hollywood')
-    if (searchParams?.get('continuation_source') === 'next_episode_button' && searchParams.get('series_parent')) {
-      q.set('series', '1')
-      q.set('continuation_source', 'next_episode_button')
-      q.set('series_parent', searchParams.get('series_parent')!)
-    }
-  }
   for (const k of ['duration', 'voice_mode', 'intent_campaign', 'gclid']) { const v = searchParams?.get(k); if (v) q.set(k, v) }
   searchParams?.forEach?.((v, k) => { if (/^utm_[a-z_]+$/.test(k) && v) q.set(k, v) })
   const s = q.toString()

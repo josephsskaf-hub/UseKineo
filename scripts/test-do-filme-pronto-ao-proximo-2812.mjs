@@ -52,7 +52,7 @@ function lerVolta(a) {
   assert.equal(destino.pathname, '/create/film')
   assert.equal(destino.searchParams.has('prompt'), false)
   window.location.search = destino.search
-  return a.aba.m('lib/create/libraryFilmDraft').takeLibraryFilmDraft('u1')
+  return a.aba.m('lib/create/libraryFilmDraft').takeLibraryFilmDraft('u1', destino.searchParams.get('checkout_return'))
 }
 
 async function avisos() {
@@ -168,7 +168,7 @@ async function caixa() {
   assert.deepEqual([d.text, d.verbatim, d.language, d.duration, d.engine, d.look, d.aspect, d.origem.episodioDe],
     [longo, true, 'pt', 60, 'seedance', 'anime', '16:9', id])
   const semAba = rever.aba.m('lib/create/fluxoDoFilme').rotaDeMudarIdeia(new URLSearchParams(origem), longo)
-  assert.equal(new URL(semAba, 'https://example.test').searchParams.get('prompt'), longo)
+  assert.equal(new URL(semAba, 'https://example.test').searchParams.get('prompt'), null)
   const url = rever.idas.at(-1)
   await rever.aba.desmontar()
   const entry = rever.aba.m('lib/create/publicEditor').filmEntry(Object.fromEntries(new URL(url, 'https://example.test').searchParams), false, false)
