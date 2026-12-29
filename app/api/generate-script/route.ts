@@ -21,6 +21,7 @@ import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoi
 import { writeServerEvent } from '@/lib/serverEvents'
 import { frasesInteiras2712, encurtadorNovo2612, encurtarParaCaber, encurtarSoApagando, palavrasPedidas, type Parada, type VersaoCurta } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
 import { letrasDaFala2512 } from '@/lib/create/vozDeVerdade2512'
+import { lerNarracao2812, planoNarracao2812 } from '@/lib/create/planoNarracao2812'
 import { buildRefusalEvent } from '@/lib/stageRefusal'
 import {
   looksOpenAiQuotaDead,
@@ -371,12 +372,6 @@ export async function POST(req: NextRequest) {
       return await recusar(400, { error: 'topic is required' }, user.id)
     }
 
-    // Push #316 — language selection (en | pt | es), defaults to English.
-    // KINEO-LINGUA-DA-IDEIA-2612 — 'en' é o padrão da tela, não uma escolha: sem a escolha da pessoa (language_chosen), o roteiro nasce na língua da ideia,
-    // com o número de palavras dessa língua. A fala dos personagens segue só em inglês.
-    const pedida2612 = narrationLanguage(body.language) ?? 'en' // KINEO-IDIOMAS-15
-    const language: Language = pedida2612 === 'en' && body.language_chosen !== true && lerVoiceMode(body.voice_mode) !== 'characters' ? await linguaDoEscritor2612({ texto: topic, motor: body.engine, pedir: (corpo, opcoes) => openaiDoSite.chat.completions.create(corpo, opcoes) }) : pedida2612
-
     // ═══ KINEO-351 — DURAÇÃO PEDIDA E AUTORIA FORÇADA ═══════════════════════
     // `targetSeconds` só é aceito se for uma duração REAL do seletor. Qualquer
     // outra coisa (null, 47, "60", 9999) cai no comportamento histórico de 60s,
@@ -391,6 +386,7 @@ export async function POST(req: NextRequest) {
     // predicado do cobrador (getEffectiveEntitlement; memória: "predicado do cobrador não se redigita"), não
     // pelo cliente. Só o Kineo 1 (`engine: 'fast'`) tem cota de duração; falha aberta: sem perfil, nada muda.
     let cotaSegundos: number | null = null
+    let limiteDaConta: number | null = null
     if (typeof body.engine === 'string' && body.engine.toLowerCase() === 'fast') {
       try {
         const { data: prof } = await supabase
@@ -402,6 +398,7 @@ export async function POST(req: NextRequest) {
           const isFreePlan = !WRITER_PAID_PLANS.has(String((prof as { plan?: string }).plan ?? 'free').toLowerCase())
           const hasPaid = (prof as { has_paid?: boolean }).has_paid === true
           const ent = getEffectiveEntitlement(prof as Parameters<typeof getEffectiveEntitlement>[0], { isPaidAccount: !isFreePlan || hasPaid })
+          limiteDaConta = ent.maxDurationSeconds
           if (ent.maxDurationSeconds !== null && ent.maxDurationSeconds < alvoSegundos) {
             cotaSegundos = ent.maxDurationSeconds
             alvoSegundos = ent.maxDurationSeconds
@@ -411,6 +408,21 @@ export async function POST(req: NextRequest) {
         console.warn('[generate-script] cota de duração não lida (falha aberta):', err instanceof Error ? err.message : String(err))
       }
     }
+    // OBRA 34 — só dispense o escritor e a detecção de idioma se a fala render um plano.
+    const pronta2812 = lerNarracao2812(topic, body.como_cliente === true ? null : user.email)
+    const plano2812 = pronta2812 && planoNarracao2812(pronta2812, alvoSegundos, body.engine,
+      body.language_chosen ? narrationLanguage(body.language) ?? 'en' : resolveNarrationLanguage(body.language, pronta2812.fala).language,
+      body.duration_options, limiteDaConta)
+    if (plano2812) {
+      body.language = plano2812.resposta.narracaoPronta.language
+      body.language_chosen = true
+    }
+    // Push #316 — language selection (en | pt | es), defaults to English.
+    // KINEO-LINGUA-DA-IDEIA-2612 — 'en' é o padrão da tela, não uma escolha: sem a escolha da pessoa (language_chosen), o roteiro nasce na língua da ideia,
+    // com o número de palavras dessa língua. A fala dos personagens segue só em inglês.
+    const pedida2612 = narrationLanguage(body.language) ?? 'en' // KINEO-IDIOMAS-15
+    const language: Language = pedida2612 === 'en' && body.language_chosen !== true && lerVoiceMode(body.voice_mode) !== 'characters' ? await linguaDoEscritor2612({ texto: topic, motor: body.engine, pedir: (corpo, opcoes) => openaiDoSite.chat.completions.create(corpo, opcoes) }) : pedida2612
+
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — `engine` (fast | cinematic_* ) escolhe a régua: Kineo 1 = voz da
     // persona (~2,8 pal/s), clássicos = 3,1, hollywood = 2,3. Sem engine, régua histórica (2,3 × 0,95).
     // KINEO-RECUSA-ANTES-DE-COBRAR-2026-09-18 — sexo explícito não vira filme; recusa antes de qualquer OpenAI
@@ -421,6 +433,12 @@ export async function POST(req: NextRequest) {
     }
     const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topic, language }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
+    // OBRA 34 — depois das recusas e da cota, antes inclusive do encurtador e do diálogo.
+    if (plano2812) {
+      await writeServerEvent({ name: 'script_written', userId: user.id, path: '/api/generate-script',
+        metadata: { target_seconds: plano2812.resposta.targetSeconds, words: plano2812.resposta.words, narracao_pronta: plano2812.evento } })
+      return NextResponse.json(plano2812.resposta)
+    }
     // FALA-GRATIS-ANTES-2312 — "Shorten it for me": a pessoa pediu a própria fala mais curta e vai ler antes de filmar. Não passa pelo escritor, não cobra.
     const caber2312 = palavrasPedidas(body.shorten_to_words)
     if (caber2312 !== null) {

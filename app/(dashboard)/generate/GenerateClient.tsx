@@ -3171,7 +3171,7 @@ export default function GenerateClient({
   const structuredScriptRef = useRef<string | null>(null)
   // KINEO-K4-SUJEITO-0111 — a ideia que a pessoa digitou e o roteiro que o /api/generate-script escreveu a partir DELA. Vai ao servidor
   // (original_idea) só quando o roteiro despachado é exatamente esse: o sujeito obrigatório do Kling 4 sai do pedido, nunca do roteiro.
-  const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
+  const ideiaDoRoteiroRef = useRef<{ ideia: string; roteiro: string; segundos?: number; pronta?: boolean; inteira?: string; look?: FilmLook } | null>(null) // KINEO-FILME-GRATIS-COMECA-0211b: + a duração para a qual o escritor mediu o roteiro
 
   const [restoredPreview, setRestoredPreview] = useState<{ prompt: string; style?: PreviewStyle }>(() => ({ prompt: initialPrompt, style: previewStyle(searchParams.get('preview_style')) }))
   function resumedStyle(text: string) {
@@ -8665,12 +8665,14 @@ export default function GenerateClient({
           topic: ideia,
           language, ...inglesEscolhido2612,
           targetSeconds: alvo.targetSeconds,
+          duration_options: duracoesDaNarracao2812(alvo.targetSeconds),
           forceAuthoring: true,
           ...(mode === 'cinematic_ai' ? writerVoiceFields(alvo.targetSeconds, ideia) : {}),
           engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality, // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — writer uses the same speech ruler as the guard
         }),
       }), 75_000)
       if (staleIdea()) return
+      if (revisarNarracao2812(data, ideia)) return
       if (res.status === 401) {
         setExpandState({ kind: 'auth_required' })
         void trackEvent('script_authoring_failed', { http: 401, reason: 'auth_required' })
@@ -8870,10 +8872,58 @@ export default function GenerateClient({
   // ═══ ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe em nenhuma duração da tela ═══
   // A tela mostra o tempo real, o preço e duas saídas. Nenhum pedido sai antes do clique, e o texto inteiro continua com a pessoa.
   const roteiroCopy = useRoteiroCopy(), dicaDoRoteiro = useDicaDoRoteiro()
-  function medirRoteiro(texto: string, segundos: number, falaDoServidor?: number): LimiteDoRoteiro | null {
+  // OBRA 34 — só a resposta desta análise pode trocar o tempo, nunca uma leitura local do pedido.
+  function duracoesDaNarracao2812(alvo: number) {
+    const paga = contaPagaNaTela({ hasPaid, isStarter, isCreator, isStudio, planoLido: planTier !== null, provadoQueNaoPaga: activationAccountStatus === 'free' })
+    const gratis = alvo === SEEDANCE_SHORT_SECONDS && paga !== true && (freeFilmFrom !== null || paga === false)
+    return opcoesDeDuracao.map(o => o.value).filter(s => !gratis || s === SEEDANCE_SHORT_SECONDS)
+  }
+  function revisarNarracao2812(data: any, pedido: string): boolean {
+    const pronta = data?.narracaoPronta
+    if (!pronta) return false
+    const segundos = opcoesDeDuracao.find(o => o.value === data.targetSeconds)?.value
+    const lingua = narrationLanguage(pronta.language) ?? language
+    setLanguage(lingua)
+    setVoiceMode('narrator')
+    if (segundos && pronta.falaSegundos) {
+      const limite = medirRoteiro(data.script, segundos, pronta.falaSegundos, lingua)
+      if (limite) {
+        if (limite.tipo === 'divide') ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: limite.parte1, segundos: limite.segundos, pronta: true, look: pronta.look }
+        abrirRoteiroLongo(limite, data.script, 'studio_create')
+        return true
+      }
+    }
+    if (!segundos || !pronta.plano) {
+      pararNaCaixa(pronta.inteira ?? data.script)
+      setCaixaDoRoteiro(true)
+      return true
+    }
+    if (pronta.inteira && !guardarTextoInteiro(initialUserId, data.script, {
+      text: pronta.inteira, engine: aiEngine, duration: segundos, aspect: aspectRequested,
+      language: lingua, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}),
+    })) {
+      pararNaCaixa(pronta.inteira)
+      setCaixaDoRoteiro(true)
+      setError(roteiroCopy('semInteiro'))
+      return true
+    }
+    ideiaDoRoteiroRef.current = { ideia: pronta.direcao, roteiro: pronta.plano, segundos, pronta: true, inteira: pronta.inteira, look: pronta.look }
+    structuredScriptRef.current = pronta.plano
+    expandBaseRef.current = pronta.plano
+    ideiaDoPlanoRef.current = pedido
+    planoVistoRef.current = false
+    setDuration(segundos)
+    setPrompt(data.script)
+    setFilmPlanEdit(null)
+    setFilmPlanSaveError(false)
+    setExpandState(null)
+    setPhase('script_preview')
+    return true
+  }
+  function medirRoteiro(texto: string, segundos: number, falaDoServidor?: number, linguaDaFala?: typeof language): LimiteDoRoteiro | null {
     if (mode !== 'cinematic_ai' || !isPublicFilmEngine(aiEngine) || (aiEngine === 'hollywood' && (!kling4DispatchAvailability || kling4DispatchAvailability.paidLive))) return null // Kling 4.0 tem régua própria no servidor
-    if (voiceMode === 'characters' && voiceAvailableForFilm(segundos, texto)) return null
-    return limiteDoRoteiro({ script: texto, engine: aiEngine, language, vertical: analysis?.niche ?? null, duration: segundos,
+    if (!linguaDaFala && voiceMode === 'characters' && voiceAvailableForFilm(segundos, texto)) return null
+    return limiteDoRoteiro({ script: texto, engine: aiEngine, language: linguaDaFala ?? language, vertical: analysis?.niche ?? null, duration: segundos,
       opcoes: opcoesDeDuracao.map(o => o.value), saldo: credits, custo: s => costForDurationOption(s as Duration), falaDoServidor })
   }
   function pararNaCaixa(texto: string) {
@@ -9100,6 +9150,14 @@ export default function GenerateClient({
       return
     }
     setScriptLinkRejected(false)
+    // A confirmação (inclusive com cenas editadas) vale para o preço visto no plano, não para a duração da URL.
+    const aprovada = ideiaDoRoteiroRef.current
+    if (phase === 'script_preview' && opts?.skipPreview && aprovada?.pronta && aprovada.roteiro === structuredScriptRef.current) {
+      if (aprovada.segundos !== duration) return
+      duracaoConfirmadaRef.current = duration
+      opts = { ...opts, targetSeconds: duration, fixarDuracao: true, scriptModeOverride: 'verbatim' }
+      setScriptMode('verbatim')
+    }
     if (opts?.targetSeconds !== duracaoConfirmadaRef.current) duracaoConfirmadaRef.current = null // ROTEIRO-LONGO-2312 — outra análise: a escolha do aviso não vale para ela
     const duracaoPedida: Duration = opts?.targetSeconds ?? duration
     // KINEO-P0A-2026-08-26 — ideia NOVA começa com as rodadas de expansão
@@ -9476,6 +9534,7 @@ export default function GenerateClient({
           // nascido ("narração curta": 38 pessoas em 7 dias, 10 nunca fizeram filme).
           body: JSON.stringify({
             topic: rawSource, language, ...inglesEscolhido2612, targetSeconds: duracaoPedida,
+            duration_options: duracoesDaNarracao2812(duracaoPedida),
             engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality,
             ...(mode === 'cinematic_ai' && aiEngine === 'seedance' && duracaoPedida === 15 && alvoAnalise === 15 &&
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
@@ -9485,6 +9544,7 @@ export default function GenerateClient({
           }),
         }), 75_000)
         if (revision !== editorRevisionRef.current) return
+        if (revisarNarracao2812(sgData, rawSource)) return
         if (sgRes.ok && sgData?.dialogueUnavailable) { avisarSemDialogo(sgData.dialogueUnavailable, 'script', rawSource, duracaoPedida as Duration, 'ai'); return } // KINEO-DIALOGO-VIRA-FALA-2412
         if (sgRes.ok) {
           if (typeof sgData?.script === 'string' && sgData.script.trim()) {
@@ -10994,7 +11054,10 @@ export default function GenerateClient({
           brollScenes: cineBrollScenes,
           globalStyle: cineUsable ? cinePlan!.globalStyle : undefined,
           // KINEO-K4-SUJEITO-0111 — a ideia original só acompanha o roteiro que nasceu dela (par exato); qualquer outro texto vai sem ela.
-          ...(ideiaDoRoteiroRef.current && ideiaDoRoteiroRef.current.roteiro === trimmed ? { original_idea: castingIdea(ideiaDoRoteiroRef.current.ideia, trimmed) } : resumedStyle(trimmed) ? { original_idea: previewStyleCue(resumedStyle(trimmed)) } : {}),
+          ...(ideiaDoRoteiroRef.current && ideiaDoRoteiroRef.current.roteiro === trimmed
+            ? { original_idea: ideiaDoRoteiroRef.current.pronta ? ideiaDoRoteiroRef.current.ideia : castingIdea(ideiaDoRoteiroRef.current.ideia, trimmed),
+                ...(!filmLook && ideiaDoRoteiroRef.current.look ? { look: ideiaDoRoteiroRef.current.look } : {}) }
+            : resumedStyle(trimmed) ? { original_idea: previewStyleCue(resumedStyle(trimmed)) } : {}),
           ...(aiEngine === 'hollywood' && selectedCharacterId ? { characterId: selectedCharacterId } : {}),
           // KINEO-ESTRELA-DO-FILME-2026-09-29 — as fotos da estrela (caminhos + autorização) só num motor com âncora.
           ...(estrelaRef.current && estrelaDisponivelNoMotor(aiEngine) ? { estrela: estrelaRef.current } : {}),
@@ -15036,8 +15099,9 @@ export default function GenerateClient({
   const showScriptPreview = phase === 'script_preview'
   const showDialoguePlan = filmVoiceEnabled() && mode === 'cinematic_ai' && voiceForFilm(duration, prompt) === 'characters'
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
+  const narracaoDoPlano = ideiaDoRoteiroRef.current?.pronta && ideiaDoRoteiroRef.current.roteiro === filmPlanSource ? ideiaDoRoteiroRef.current : null
   const filmPlan = useMemo(() => cenasDoPlano(filmPlanSource, showDialoguePlan), [filmPlanSource, showDialoguePlan])
-  const showFilmPlan = showDialoguePlan ? filmPlan.length > 0 : filmPlan.length > 1
+  const showFilmPlan = showDialoguePlan || narracaoDoPlano ? filmPlan.length > 0 : filmPlan.length > 1
   const shortEditHint = shortEditReview && shortEditReview.script === filmPlanSource &&
       mode === 'cinematic_ai' && duration === 15 && showFilmPlan
     ? shortNarrationExit(shortEditReview.failure, capacityLocale) : null
@@ -15059,7 +15123,7 @@ export default function GenerateClient({
     pagante: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
     temFilmeGratis: trialActive === true || freeFilmFrom !== null,
     semCredito: showScriptPreview && outOfCredits(),
-    mexendo: filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null,
+    mexendo: filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null || narracaoDoPlano !== null,
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
   }
   const comecaSozinho = podeComecarSozinho(estadoDoComeco)
@@ -17819,6 +17883,7 @@ export default function GenerateClient({
           <div className="mb-4" ref={(el) => { if (el && !planoVistoRef.current) { planoVistoRef.current = true; void trackEvent(PLANO_EVENTOS.shown, { engine: aiEngine, mode, scenes: filmPlan.length, duration }) } }}>
             <div className="font-black text-base" style={{ color: 'var(--text)' }}>🎬 {planoCopy(capacityLocale).title}</div>
             <div className="text-xs mt-1" style={{ color: 'var(--muted)' }} data-comeca-sozinho={comecaSozinho ? '' : undefined}>{comecaSozinho ? planoCopy(capacityLocale).saiComeca : planoCopy(capacityLocale).sub}</div>
+            {narracaoDoPlano?.inteira && <p className="mt-2 text-sm" role="status">{roteiroCopy('gratisVersao')}</p>}
             {shortEditHint && <p role="status" data-short-speech-review="" className="mt-3 rounded-xl px-3 py-2 text-sm leading-relaxed"
               style={{ color: 'var(--text)', background: 'rgba(255,181,73,.1)', border: '1px solid rgba(255,181,73,.35)' }}>
               {!changedShortSpeech && <strong className="block">{shortEditHint.title}</strong>}
@@ -17899,7 +17964,7 @@ export default function GenerateClient({
           {/* KINEO-UM-QUADRO-3011 [dono 30/11: "daí a pessoa vira e fala change my idea, looks right, create my film"] — os dois botões e a
               garantia numa barra que gruda no pé da tela: com 10 cenas no celular eles continuam à vista sem rolar */}
           <div className="flex gap-3 flex-wrap ff-botoes">
-          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>✓ {comecaSozinho && !filmeGratisNaRevisao ? planoCopy(capacityLocale).teste.replace('{n}', String(selectedCost)) : linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}
+          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>{narracaoDoPlano && `${duration}s · `}✓ {comecaSozinho && !filmeGratisNaRevisao ? planoCopy(capacityLocale).teste.replace('{n}', String(selectedCost)) : linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}
             <button
               type="button"
               // KINEO-TSC-2026-07-26 — passar openOutOfCreditsModal direto no
