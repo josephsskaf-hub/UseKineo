@@ -154,7 +154,12 @@ ok(novas.length === 0, `4a. toda rota que gera ou guarda imagem/vídeo passa pel
 const velhas = Object.keys(EXCECOES).filter((p) => !semPorta.includes(p))
 ok(velhas.length === 0, `4b. a lista de exceções não guarda rota que já tem porta ou não existe mais: ${velhas.join(', ') || 'nenhuma'}`)
 const walk = (dir) => readdirSync(join(RAIZ, dir)).flatMap((f) => { const p = `${dir}/${f}`; return statSync(join(RAIZ, p)).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : [] })
-const imp = ['app', 'lib', 'components'].flatMap(walk).filter((p) => /from '@\/lib\/safety\/contentModeration'/.test(rd(p)))
+const imp = [], usaTerceiraFoto = []
+for (const p of ['app', 'lib', 'components'].flatMap(walk)) {
+  const fonte = rd(p)
+  if (/from '@\/lib\/safety\/contentModeration'/.test(fonte)) imp.push(p)
+  if (/[\/"'`]terceiraFoto2912(?:\.\w+)?["'`]/.test(fonte)) usaTerceiraFoto.push(p)
+}
 // 26/09: +1 importador de servidor, app/api/ads/auto-brief/route.ts (modo "a IA faz o anúncio").
 // 26/09: +1 importador de servidor, app/api/ads/from-link/route.ts (link → anúncio).
 // 29/09: +2 importadores de servidor, app/api/ads/v2/plan/route.ts e app/api/ads/v2/start/route.ts (anúncio v2 modera frase, frases de tela e prompts).
@@ -192,7 +197,8 @@ const imp = ['app', 'lib', 'components'].flatMap(walk).filter((p) => /from '@\/l
 const cenaTypeConsumers = ['lib/ads/cena/internal.ts', 'lib/ads/cena/moderation95.ts']
 const escolhaModerationRoute = 'app/api/ads/v2/cena/route.ts' // KINEO-ADS-ESCOLHA-2310 — +1 rota de servidor; a porta original e os dois importadores só de tipos continuam obrigatórios.
 // PORTA-DO-FILME-2912 — +1 importador de servidor, lib/filmComplete/fotoDeCena2912.ts (usado por fotosDaPorta2912.ts, só na rota app/api/film-complete/photos): cada foto passa pela moderação antes de ser guardada.
-ok(imp.length === 40 && imp.includes('lib/filmComplete/fotoDeCena2912.ts') && imp.includes('app/api/admin/ads-cena/route.ts') && imp.includes(escolhaModerationRoute) && cenaTypeConsumers.every(p => imp.includes(p) && !transpila(p).includes('require("@/lib/safety/contentModeration")')) && imp.every((p) => !/^\s*['"]use client['"]/.test(rd(p))), `4c. a porta (chave da OpenAI) só é importada por código de servidor (${imp.length} importadores)`) // KINEO-ADS-CENA-2110 — +1: a porta admin modera antes do plano; exige o caminho exato e preserva a proibição de use client. KINEO-META95-PERSONAGEM-AJUSTE-2010 KINEO-ADS-CENA-AJUSTE-2110 — preservar também a marca ancestral contada pelo guardião da folha.
+// DOIS-BICHOS-2912 — +1 importador de servidor. Só a rota do filme usa a terceira foto, que modera a saída antes de devolver a URL.
+ok(imp.length === 41 && imp.includes('lib/cinematic/terceiraFoto2912.ts') && usaTerceiraFoto.length === 1 && usaTerceiraFoto[0] === 'app/api/generate-video-cinematic/route.ts' && imp.includes('lib/filmComplete/fotoDeCena2912.ts') && imp.includes('app/api/admin/ads-cena/route.ts') && imp.includes(escolhaModerationRoute) && cenaTypeConsumers.every(p => imp.includes(p) && !transpila(p).includes('require("@/lib/safety/contentModeration")')) && imp.every((p) => !/^\s*['"]use client['"]/.test(rd(p))), `4c. a porta (chave da OpenAI) só é importada por código de servidor (${imp.length} importadores)`) // KINEO-ADS-CENA-2110 — +1: a porta admin modera antes do plano; exige o caminho exato e preserva a proibição de use client. KINEO-META95-PERSONAGEM-AJUSTE-2010 KINEO-ADS-CENA-AJUSTE-2110 — preservar também a marca ancestral contada pelo guardião da folha.
 
 // ── 5. upload: o tipo pelos bytes ──────────────────────────────────────────────────────────────────────
 const K = roda('lib/safety/mediaKind.ts')

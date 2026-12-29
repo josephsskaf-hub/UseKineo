@@ -150,7 +150,7 @@ for (const route of ['generate-script', 'analyze-idea', 'generate-video-cinemati
   const src = rd('app/api/' + route + '/route.ts')
   assert.match(src, /error: sexualContentRefusalMessage\((\w+)\.namedPerson, \1\.match\), reason: \1\.reason/)
   if (route !== 'generate-video-cinematic') assert.match(src, /detail: body.reason === 'sexual_content_refused' \? body.reason : body.error/)
-  else assert.match(src, /reason: pedidoSexual.reason, retryable: false, charged: false \}, \{ status: 400/)
+  else assert.match(src, /reason: pedidoSexual.reason, content_refused: true, retryable: false, charged: false \}, \{ status: 400/)
 }
 
 // Campo comprido: a linha está fora da área visível apesar de a caixa estar na tela.
