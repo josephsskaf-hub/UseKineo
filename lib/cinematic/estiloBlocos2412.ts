@@ -288,3 +288,57 @@ export function semAnimadoDeLegenda2712(texto: string, modo: ModoAnimadoDeLegend
   }
   return t
 }
+
+// 3D-ADULTO-2812 — nem todo 3D é desenho infantil.
+//
+// O caso (28/12, filme pago de 60 s): "mature cinematic 3D animation with realistic adult characters … muted desert colors", "the atmosphere should be serious, mysterious and suspenseful". O filme saiu com
+// "soft rounded shapes, bright saturated colors", e a abertura em foto. Em 60 dias, 145 dos 157 filmes em 3D usaram esse molde; uns oito tinham pedido outra coisa (documentário, jogo de corrida hiper-realista).
+//
+// Lê o PEDIDO ORIGINAL: o roteiro não repete "mature" nem "suspenseful". Só vale o que a pessoa diz do ESTILO do filme. "Realistic character movement" (o jeito de andar), "absolute horror" (a cara de um
+// personagem) e "suspenseful background music" (a trilha) não são estilo. Na dúvida, o molde de sempre. Módulo puro.
+
+export type Modo3dAdulto2812 = 'off' | 'public'
+/** 'off' = letra por letra o de antes. */
+export const TRES_D_ADULTO_2812: Modo3dAdulto2812 = 'public'
+
+export const LOOK_3D_ADULTO_2812 = 'cinematic 3D animated film look, realistic adult proportions and faces, detailed natural materials, natural light and colors, not photorealistic'
+export const GENTE_ADULTA_2812 = 'realistic adult proportions and faces'
+
+const re3d2812 = (s: string) => new RegExp('(?<![\\p{L}\\p{N}])(?:' + s + ')(?![\\p{L}\\p{N}])', 'giu')
+const FORTE_3D2812 = '(?:hyper|ultra|semi|photo)[- ]?realistic|hiper-?realista|semi-?realista|hyper-?réaliste|hyperrealistisch\\p{L}*|iperrealistic[ao]|mature|gritty|aaa(?:[- ](?:quality|level))?'
+const TRES_D_3D2812 = '3[- ]?d|cgi'
+/** Só estas palavras cabem entre a força e o 3D. "Hyper-realistic curly hair, 3D cartoon" fala do cabelo, não do estilo. */
+const ENTRE_3D_3D2812 = 'cinematic|cinematográfic[oa]|cinématographique|filmisch\\p{L}*|cinematografic[oa]|animated|animation|animación|animação|animazione|high[- ](?:quality|detail|end)|detailed|dark|moody|dramatic|epic|premium|serious|adult|vertical|style|film|movie|short|and|y|e|et|und'
+/** O realismo colado ao 3D: "hyper-realistic 3D", "mature cinematic 3D animation", "animación 3D realista", "realistische 3D-Animation". */
+const FORTE_RE_3D2812 = re3d2812('(?:' + FORTE_3D2812 + ')(?:[ ,/-]+(?:' + ENTRE_3D_3D2812 + ')(?![\\p{L}])){0,4}[ ,/-]+(?:' + TRES_D_3D2812 + ')|(?:' + TRES_D_3D2812 + ')(?:[ -]+(?:animation|animated|animación|animação|animazione|render|cgi))?[ -]+(?:' + FORTE_3D2812 + ')')
+const SIMPLES_RE_3D2812 = re3d2812('(?:realistic|realistische[rnms]?)[ ,/-]+(?:cinematic[ ,/-]+|adult[ ,/-]+)?(?:' + TRES_D_3D2812 + ')|(?:' + TRES_D_3D2812 + ')(?:[ ,/-]+(?:animation|animated|render|animación|animação|animazione))?[ ,/-]+(?:realistic|realista|réaliste|realistic[ao])|(?:animación|animação|animation|animazione)[ ,/-]+(?:' + TRES_D_3D2812 + ')[ ,/-]+(?:realista|réaliste|realistica)')
+/** A gente do filme, nunca o jeito dela andar. */
+const GENTE_RE_3D2812 = re3d2812('realistic(?:[- ]looking)?(?: (?:adult|human|grown-up))* (?:characters|humans|people|adults|proportions)|adult characters|personajes adultos(?: realistas)?|personagens adultos(?: realistas)?|personnages adultes(?: réalistes)?|erwachsene (?:figuren|charaktere)|personaggi adulti')
+const NAO_E_ESTILO_RE_3D2812 = /^\s+(?:movements?|motions?|animations?|expressions?|voices?|sound|dialogue|physics)(?![\p{L}])/iu
+const INFANTIL_RE_3D2812 = re3d2812('kids?|children|child|toddlers?|nursery|lullaby|bedtime|preschool|infantil|crianças?|niñ[oa]s?|enfants?|kinder|bambin[io]|pixar|disney|dreamworks|chibi|kawaii|cute|cartoons?|roblox|minecraft|lego')
+const NEGA_RE_3D2812 = /(?:^|[\s,(])(?:no|not|nothing|none|never|without|non|avoid|avoiding|isn't|don't|sem|sin|não|nao|nada|nunca|pas|sans|ohne|kein\p{L}*|senza|zero)(?:\s+\S+){0,2}\s*$/iu
+const antesDe_3D2812 = (t: string, i: number) => t.slice(Math.max(0, i - 44), i).split(/[.!?;:\n]/).pop() ?? ''
+const diz_3D2812 = (t: string, r: RegExp, serve: (m: RegExpMatchArray) => boolean = () => true): boolean => [...t.matchAll(r)].some((m) => !NEGA_RE_3D2812.test(antesDe_3D2812(t, m.index!)) && serve(m))
+
+/** A pessoa pede um 3D de gente grande? Pedido infantil ou de estúdio só com a palavra forte ("hyper-realistic 3D", "mature 3D"). */
+export function pede3dAdulto2812(pedido: unknown): boolean {
+  const t = typeof pedido === 'string' ? pedido.slice(0, 8000) : ''
+  if (!t.trim()) return false
+  if (diz_3D2812(t, FORTE_RE_3D2812)) return true
+  if (diz_3D2812(t, INFANTIL_RE_3D2812)) return false // "no children, no cartoons" não é pedido infantil
+  return diz_3D2812(t, SIMPLES_RE_3D2812) || diz_3D2812(t, GENTE_RE_3D2812, (m) => !NAO_E_ESTILO_RE_3D2812.test(t.slice(m.index! + m[0].length)))
+}
+
+const ESCURO_3D2812 = 'horror|creepy|scary|eerie|sinister|haunting|thriller|suspenseful|suspense|ominous|gloomy|gothic|terrifying|nightmarish|menacing|macabre|noir|terror|sombr[ií][oa]|assustador[a]?|macabr[oa]|siniestr[oa]|oscur[oa]|tenebros[oa]|horreur|effrayant\\p{L}*|angoissant\\p{L}*|sombre|gruselig\\p{L}*|unheimlich\\p{L}*|düster\\p{L}*|orrore|inquietante|cup[oa]|dark(?:er)?(?! (?:hair|haired|skin|skinned|eyes|eyed|blue|green|red|brown|room|street|night|forest)(?![\\p{L}]))'
+const TOM_3D2812 = 'atmosphere|tone|mood|genre|style|aesthetic|vibe|feel|atmosfera|atmósfera|ambiente|tom|tono|g[eéê]nero|estilo|ambiance|atmosphère|ton|stimmung|atmosphäre|stil|genere|stile'
+/** Entre o nome do tom e a palavra escura só cabe ligação ou outro adjetivo de tom: "style, a woman with dark hair" e "style: a boy finds a scary mask" contam a história, não o tom. */
+const LIGA_3D2812 = 'should|must|be|is|are|will|very|quite|overall|slightly|more|an?|the|and|of|with|sense|feeling|serious|mysterious|cinematic|moody|tense|emotional|cold|quiet|calm|slow|realistic|intense|dramatic|melancholic|psychological|crime|supernatural|gritty|atmospheric|immersive|mature|deep|strong|visual|story|deb[ea]|deve|ser|es|é|muy|muito|[ye]|de|una?|uma?|seri[oa]|séri[oa]|misterios[oa]|cinematográfic[oa]|psicológic[oa]|tens[oa]|dramátic[oa]|co[nm]|doit|être|est|et|très|une?|psychologique|mystérieu\\p{L}*|sérieu\\p{L}*|ist|und|sehr|soll|sein|ernst\\p{L}*|geheimnisvoll\\p{L}*|deve|essere|è|di|molto|psicologic[oa]'
+/** O tom do FILME: "the atmosphere should be serious, mysterious and suspenseful", "Genre: Psychological horror", "a dark, cinematic tone". A trilha e a cara do personagem não contam. */
+const TOM_RE_3D2812 = re3d2812('(?:' + TOM_3D2812 + ')(?:[ :,=-]+(?:' + LIGA_3D2812 + ')(?![\\p{L}])){0,7}[ :,=-]+(?:' + ESCURO_3D2812 + ')|(?:' + ESCURO_3D2812 + ')(?:[ ,-]+(?:' + LIGA_3D2812 + ')(?![\\p{L}])){0,4}[ ,-]+(?:' + TOM_3D2812 + ')')
+const GENERO_RE_3D2812 = re3d2812('true[- ]crime|crime documentary|(?:psychological|crime|murder|survival|supernatural) (?:horror|thriller|mystery)|horror (?:film|movie|story|short|tale|animation|series)|(?:película|cuento|historia|corto) de terror|(?:filme|conto|história|curta) de terror|film d’horreur|film d\'horreur|horrorfilm|film horror')
+export function tomDoFilmeEscuro2812(pedido: unknown): boolean {
+  const t = typeof pedido === 'string' ? pedido.slice(0, 8000) : ''
+  if (!t.trim()) return false
+  if (diz_3D2812(t, INFANTIL_RE_3D2812)) return false
+  return diz_3D2812(t, TOM_RE_3D2812) || diz_3D2812(t, GENERO_RE_3D2812)
+}

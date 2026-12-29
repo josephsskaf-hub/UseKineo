@@ -141,9 +141,10 @@ export function provaDeAdulto2812(raw: string, nome: string, pedido: string): bo
   try {
     const lista = (JSON.parse(raw) as { characters?: unknown }).characters, item = Array.isArray(lista) ? lista.find((c) => c && typeof c === 'object' && String((c as { name?: unknown }).name ?? '').trim().toLowerCase() === nome.toLowerCase()) as { adult_proof?: unknown } | undefined : undefined
     const trecho = typeof item?.adult_proof === 'string' ? plano2812(item.adult_proof) : ''
-    if (trecho.length < 4 || trecho === plano2812(nome)) return false
-    // língua sem espaço entre as palavras: o trecho basta; nas outras, palavra inteira
-    return /[\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF]/u.test(trecho) ? plano2812(pedido).includes(trecho) : ` ${plano2812(pedido)} `.includes(` ${trecho} `)
+    // tailandês, japonês, chinês e coreano ("25歳", "25세"): curto já diz, e a palavra vem grudada na partícula; nas outras línguas, palavra inteira
+    const grudada = /[\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/u.test(trecho)
+    if (trecho.length < (grudada ? 2 : 4) || trecho === plano2812(nome)) return false
+    return grudada ? plano2812(pedido).includes(trecho) : ` ${plano2812(pedido)} `.includes(` ${trecho} `)
   } catch { return false }
 }
 

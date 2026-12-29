@@ -27,7 +27,7 @@ const MARCA_DE_ESTILO_1311_RE = /^(?:pixar|disney|dreamworks|ghibli|illumination
 /** A palavra é nome de estúdio de estilo ("Pixar", "Пиксар", "Disney")? Nesse caso ela fala do LOOK, nunca de quem aparece no plano. */
 export const marcaDeEstilo = (palavra: string): boolean => MARCA_DE_ESTILO_1311_RE.test(String(palavra ?? '').trim())
 import { ESTILO_BLOCOS_2412, PEDE_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, pedeBoneco3d2612, semAnimadoDeLegenda2712 /* ANIMADO-DE-LEGENDA-2712 */, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
-import { GENTE_ADULTA_2812, LOOK_3D_ADULTO_2812, TRES_D_ADULTO_2812, pede3dAdulto2812, tomDoFilmeEscuro2812 } from '@/lib/cinematic/tresDAdulto2812' // 3D-ADULTO-2812
+import { GENTE_ADULTA_2812, LOOK_3D_ADULTO_2812, TRES_D_ADULTO_2812, pede3dAdulto2812, tomDoFilmeEscuro2812 } from '@/lib/cinematic/estiloBlocos2412' // 3D-ADULTO-2812
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
