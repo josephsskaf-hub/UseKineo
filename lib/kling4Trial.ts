@@ -1,3 +1,4 @@
+import { recusaDeConteudo } from '@/lib/cinematic/recusaDoMotor2812'
 import { alignVisualFacts } from '@/lib/cinematic/shotFidelity'
 // Trial only. Submit once and return the queue receipt; status polls rendering, never birth.
 import { KLING4_TRIAL_COST_USD } from '@/lib/kling4TrialBudget'
@@ -455,30 +456,36 @@ export async function submitKling4TrialVideo(
   return { requestId, model, submittedAt }
 }
 
-export type Kling4TrialPoll = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null }
+export type Kling4TrialPoll = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null; motivo?: 'conteudo' }
 
 /** One status/result cycle. Transient lookup errors wait for the durable eight-minute deadline. */
 export async function pollKling4TrialVideo(requestId: string, deps: NetworkDeps): Promise<Kling4TrialPoll> {
   const processing: Kling4TrialPoll = { status: 'processing', url: null }
   if (!deps.apiKey || !requestId) return processing
   const base = `https://queue.fal.run/kling/v4/requests/${encodeURIComponent(requestId)}`
-  const get = (url: string) => (deps.fetchImpl ?? fetch)(url, {
-    headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(8_000), cache: 'no-store',
-  })
+  // A mesma leitura do resultado também pode ocorrer na reconfirmação de uma queda.
+  const recusado: Kling4TrialPoll = { status: 'failed', url: null, motivo: 'conteudo' }
+  const get = async (url: string) => {
+    const r = await (deps.fetchImpl ?? fetch)(url, {
+      headers: { Authorization: `Key ${deps.apiKey}` }, signal: AbortSignal.timeout(8_000), cache: 'no-store',
+    })
+    if (url === base && (r.status === 400 || r.status === 422) && typeof r.json === 'function' && recusaDeConteudo(await r.json().catch(() => null), r.status)) throw recusado
+    return r
+  }
   try {
     const response = await get(`${base}/status`)
     if (!response.ok) return processing
     const state = await response.json() as { request_id?: unknown; status?: string; error?: unknown }
     if (state.request_id !== requestId) return processing
-    if (state.status === 'FAILED' || (state.status === 'COMPLETED' && state.error)) return { status: 'failed', url: null }
+    if (state.status === 'FAILED' || (state.status === 'COMPLETED' && state.error)) return recusaDeConteudo(state) ? recusado : { status: 'failed', url: null }
     if (state.status === 'IN_QUEUE') return { status: 'pending', url: null }
     if (state.status !== 'COMPLETED') return processing
     const result = await get(base)
     if (!result.ok) return result.status === 422 || result.status === 400 ? { status: 'failed', url: null } : processing
     const data = await result.json() as { video?: { url?: unknown }; error?: unknown }
     const url = typeof data.video?.url === 'string' && /^https:\/\//.test(data.video.url) ? data.video.url : null
-    return url && !data.error ? { status: 'done', url } : { status: 'failed', url: null }
-  } catch { return processing }
+    return url && !data.error ? { status: 'done', url } : recusaDeConteudo(data) ? recusado : { status: 'failed', url: null }
+  } catch (e) { return e === recusado ? recusado : processing }
 }
 
 export type Kling4TrialResult = {

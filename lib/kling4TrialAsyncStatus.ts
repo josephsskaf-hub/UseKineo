@@ -8,11 +8,12 @@ import { avancarGemini2511, filmeNoGemini2511, type DepsDoGemini } from '@/lib/c
 
 export const KLING4_TRIAL_FALLBACK_AFTER_MS = KLING4_TRIAL_TIMEOUT_MS
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim }
-type PollResult = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null }
+type PollResult = import('@/lib/kling4Trial').Kling4TrialPoll
 export type Kling4TrialAdvance = {
   kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' // KINEO-DIALOGO-VIRA-FALA-2412
   claim: CinematicClaim
   url?: string
+  motivo?: 'conteudo'
 }
 
 /** Call only with a verified owner claim. A former Kling ID authorizes only its signed fallback generation. */
@@ -63,6 +64,7 @@ export async function advanceKling4TrialStatus(
   const submittedAt = typeof marker.submitted_at === 'string' ? Date.parse(marker.submitted_at) : NaN
   if (marker.original_request_id !== requestId || !Number.isFinite(submittedAt)) return { kind: 'pending', claim }
   const now = args.now ?? Date.now()
+  let motivo: 'conteudo' | undefined
   let reason: 'provider_failed' | 'timeout' | null = storedMarker?.fallback_started === true
     ? storedMarker.fallback_reason === 'timeout' ? 'timeout' : 'provider_failed'
     : now - submittedAt >= KLING4_TRIAL_FALLBACK_AFTER_MS ? 'timeout' : null
@@ -74,7 +76,7 @@ export async function advanceKling4TrialStatus(
     const decisao = noPrazo ? decisaoNoPrazoDoKling4({ status: noPrazo.status, temUrl: typeof noPrazo.url === 'string' && noPrazo.url.startsWith('https://'), idadeMs: now - submittedAt, prazoMs: KLING4_TRIAL_FALLBACK_AFTER_MS }) : 'timeout'
     if (decisao === 'kling_done' && noPrazo?.url) return { kind: 'kling_done', claim, url: noPrazo.url }
     if (decisao === 'esperar') return { kind: 'pending', claim }
-    if (decisao === 'provider_failed') reason = 'provider_failed'
+    if (decisao === 'provider_failed') { reason = 'provider_failed'; motivo = noPrazo?.motivo }
   }
   if (!reason) {
     let result: PollResult
@@ -85,12 +87,16 @@ export async function advanceKling4TrialStatus(
     }
     if (result.status !== 'failed') return { kind: 'pending', claim }
     reason = 'provider_failed'
+    motivo = result.motivo
   }
   let fallback: Awaited<ReturnType<typeof ensureKling4TrialFallback>>
   try { fallback = await (deps.fallback ?? ensureKling4TrialFallback)({ ...args, reason }) }
   catch { return { kind: 'pending', claim } }
   if (!fallback.ok || fallback.pending) return { kind: 'pending', claim: fallback.claim }
-  if (fallback.noAccepted && !fallback.claim.authorizedCompletedUrls.some(Boolean)) return { kind: 'fallback_empty', claim: fallback.claim }
+  if (fallback.noAccepted && !fallback.claim.authorizedCompletedUrls.some(Boolean)) return {
+    kind: 'fallback_empty', claim: fallback.claim,
+    ...(motivo && !fallback.ambiguous && fallback.claim.falRequestIds[0] === requestId ? { motivo } : {}),
+  }
   // A simultaneous completed-URL authorization can win the fallback CAS.
   if (kling4TrialEngineFromClaim(fallback.claim.response) === 'kling4') {
     const url = fallback.claim.authorizedCompletedUrls[0] || kling4TrialVideoUrlFromClaim(fallback.claim.response)

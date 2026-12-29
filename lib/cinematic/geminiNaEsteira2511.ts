@@ -154,6 +154,7 @@ export function geminiDoGratis0212(modo: ModoTrialOmni0212, kling4Model: unknown
     : { model: GEMINI_OMNI_T2V_MODEL, entrada: { prompt, duration: 15, resolution: '720p', aspect_ratio: '9:16' } }
 }
 
+import { recusaDeConteudo } from '@/lib/cinematic/recusaDoMotor2812'
 /** O envio recusado de cara (4xx): nada aceito, nada cobrado; a rota manda o Kling 4 na hora, com a mesma entrada. */
 export class GeminiRecusadoNoEnvio extends Error { constructor(readonly http: number) { super('gemini_recusado_no_envio') } }
 /** `onRecusa` (KINEO-SALDO-GUARDA-FILME-2512): a recusa explícita com o texto do fornecedor, para a rota separar saldo de moderação e de formato. */
@@ -260,7 +261,7 @@ export function decisaoDoGemini(c: ConsultaDoGemini, idadeMs: number, modo: Modo
 }
 
 /** UM POST do Kling 4 reference com a entrada EXATA guardada no claim. Mesma disciplina do envio de hoje: recibo incerto nunca autoriza outro envio. */
-export class EnvioDoKling4Incerto extends Error { constructor(readonly ambiguo: boolean, readonly http: number | null) { super('kling4_da_queda_' + (ambiguo ? 'incerto' : 'recusado')) } }
+export class EnvioDoKling4Incerto extends Error { constructor(readonly ambiguo: boolean, readonly http: number | null, readonly conteudo = false) { super('kling4_da_queda_' + (ambiguo ? 'incerto' : 'recusado')) } }
 export async function submitKling4DaQueda(model: string, input: Record<string, unknown>, deps: Rede): Promise<string> {
   if (!deps.apiKey) throw new EnvioDoKling4Incerto(false, null)
   let r: Response
@@ -268,7 +269,10 @@ export async function submitKling4DaQueda(model: string, input: Record<string, u
     r = await (deps.fetchImpl ?? fetch)(`https://queue.fal.run/${model}`, { method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(input), signal: AbortSignal.timeout(10_000), cache: 'no-store' })
   } catch { throw new EnvioDoKling4Incerto(true, null) }
-  if (!r.ok) throw new EnvioDoKling4Incerto(r.status === 408 || r.status >= 500, r.status)
+  if (!r.ok) {
+    const conteudo = (r.status === 400 || r.status === 422) && typeof r.json === 'function' && recusaDeConteudo(await r.json().catch(() => null), r.status)
+    throw new EnvioDoKling4Incerto(r.status === 408 || r.status >= 500, r.status, conteudo)
+  }
   const recibo = await r.json().catch(() => null) as { request_id?: unknown } | null
   const id = typeof recibo?.request_id === 'string' ? recibo.request_id.trim() : ''
   if (!id || id.length > 512) throw new EnvioDoKling4Incerto(true, r.status)

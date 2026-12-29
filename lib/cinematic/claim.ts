@@ -1274,6 +1274,7 @@ export async function releaseCinematicClaim(args: {
   generationId: string
   reason: string
   reference?: string
+  motivo?: 'conteudo'
 }): Promise<CinematicClaimMutation> {
   const loaded = await loadVerifiedCinematicClaim(args)
   if (!loaded.ok || !loaded.claim) return { ok: false, error: loaded.ok ? 'claim not found' : loaded.error }
@@ -1298,8 +1299,12 @@ export async function releaseCinematicClaim(args: {
       return { ok: false, error: 'settled claim can only be released after its provider debit is refunded', conflict: true }
     }
   }
+  // Mesmo estorno, motivo público assinado junto com a transição terminal.
+  const resposta = args.motivo === 'conteudo' && current.response && current.status === 'settled'
+    ? { ...current.response, motivo: 'conteudo' } : null
   const next = withSignature(args.secret, {
     ...current,
+    ...(resposta ? { response: resposta, responseHash: cinematicValueHash(resposta) } : {}),
     status: 'released',
     resolutionReason: reason,
     resolutionReference: reference,
