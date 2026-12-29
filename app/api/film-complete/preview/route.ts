@@ -16,7 +16,8 @@ import { writeServerEvent } from '@/lib/serverEvents'
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 export const maxDuration = 60
-const LIMITE_MS = 50_000, CHAMADA_MS = 30_000, MINIMO_MS = 6_000
+// The writer usually takes 20 to 30 s. A 30 s ceiling cut one in six right before the answer, and the card lost the rest of the story.
+const LIMITE_MS = 52_000, CHAMADA_MS = 46_000, MINIMO_MS = 6_000
 
 export async function POST(req: NextRequest) {
   const inicio = Date.now()

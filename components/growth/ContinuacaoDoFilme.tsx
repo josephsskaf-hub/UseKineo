@@ -27,7 +27,7 @@ export function useContinuacao(videoId: string | null, freeSeconds: number | nul
       const scenes = Array.isArray(r?.scenes) ? r.scenes.filter((s): s is string => typeof s === 'string' && !!s.trim()) : []
       if (r?.state === 'ready' && scenes.length === 3) return setLido({ state: 'ready', scenes, videoId, actor })
       // Another tab is writing this same film: ask again instead of writing twice.
-      if (r?.state === 'writing' && pedidos < 6) { espera = setTimeout(() => { void pedir() }, 5_000); return }
+      if (r?.state === 'writing' && pedidos < 11) { espera = setTimeout(() => { void pedir() }, 5_000); return }
       setLido({ ...NADA, videoId, actor })
     }
     void pedir()
