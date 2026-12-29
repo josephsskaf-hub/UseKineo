@@ -221,7 +221,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
       <div className="hz-ideia" id={daPagina?.ancora} data-home-idea-box={daPagina ? undefined : ''} ref={box}
         onPointerEnter={home ? () => pausaHome('caixa') : undefined} onPointerLeave={home ? () => pausaHome(null) : undefined}>
         {daPagina?.topo}
-        <form action={daPagina?.acao} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
+        <form action={daPagina?.acao} method={daPagina?.acao ? 'post' : undefined} encType={daPagina?.acao ? 'multipart/form-data' : undefined} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
           <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>
           <div className="hz-campo" data-longo={idea.length > 420 ? '' : undefined} style={{ '--f': tamanho(idea.length) } as CSSProperties}>
             <Exemplo frase={daPagina?.dica ?? frase} escreve={movimento} texto={idea} apagada={foco} />
@@ -234,7 +234,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
           {daPagina?.escondidos}
           {error && <p role="alert" id="hz-erro" className="hz-erro">{error}</p>}
           <div className="hz-linha">
-            <button className="hz-vai" type="submit">{t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+            <button className="hz-vai" type="submit" formAction={daPagina?.acao ? '/create/film' : undefined}>{t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
             {!signedIn && daPagina?.gratis !== false && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}</p>}
             {controls}
           </div>

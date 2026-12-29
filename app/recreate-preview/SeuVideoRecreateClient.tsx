@@ -1,5 +1,7 @@
 'use client'
 
+import { useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import Link from 'next/link'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import CreateTabs from '@/components/create/CreateTabs'
@@ -60,8 +62,8 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
   const [photos,setPhotos]=useState<(File|null)[]>([])
   const [people,setPeople]=useState<1|2|3>(1)
   const [genders,setGenders]=useState<(SeuVideoGender|null)[]>([null])
-  const [prompt,setPrompt]=useState(()=>suggestedPrompt([],1))
-  const [promptEdited,setPromptEdited]=useState(false)
+  const [editorPrompt,setPrompt]=useState(()=>suggestedPrompt([],1))
+  const [editorEdited,setPromptEdited]=useState(false)
   const [clipPromptOpen,setClipPromptOpen]=useState(false)
   const [consent,setConsent]=useState(false)
   const [videoUrl,setVideoUrl]=useState(first.src)
@@ -77,6 +79,15 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
   const [clip,setClip]=useState<SeuVideoClip|null>(null)
   const [statusRetry,setStatusRetry]=useState(0)
   const [statusPaused,setStatusPaused]=useState(false)
+  // Automatic suggestions and recovered media stay in the existing editor.
+  const plainEntry=!signedIn&&!draftRef
+  const [typed,writePrompt,edited]=useTextoPublico(plainEntry?'recreate-prompt':'')
+  const prompt=plainEntry&&edited?typed:editorPrompt
+  const promptEdited=editorEdited||(plainEntry&&edited)
+  function editPrompt(value:string){
+    if(plainEntry)writePrompt(value)
+    else {setPrompt(value);setPromptEdited(true)}
+  }
   const keyRef=useRef<string|null>(null)
   const accountRef=useRef(accountKey)
   const lock=useRef(false)
@@ -318,7 +329,7 @@ export default function SeuVideoRecreateClient({signedIn,generationAllowed,accou
   }
   function recheck(){if(busy||uncertain||clip)return;setChecked(null);keyRef.current=null;setMessage('Your files and instruction are unchanged. Press Generate to check availability again.')}
   const canSubmit=!restoring&&!busy&&!recoveryOnly&&!localError&&cost!==null&&photos.filter(Boolean).length===people&&consent&&prompt.trim().length>0&&!(currentFlow&&checked&&genders.some(value=>value===null))
-  const instruction=<div><label className="sv-step" htmlFor="sv-prompt"><b>3</b>Prompt</label><textarea className="sv-prompt" id="sv-prompt" value={prompt} disabled={locked} maxLength={SEU_VIDEO_LIMITES.maxPrompt} onChange={e=>{if(!invalidate())return;setPrompt(e.target.value);setPromptEdited(true)}}/><p className="sv-prompt-count">{prompt.length} / {SEU_VIDEO_LIMITES.maxPrompt}</p></div>
+  const instruction=<div><label className="sv-step" htmlFor="sv-prompt"><b>3</b>Prompt</label><textarea className="sv-prompt" id="sv-prompt" value={prompt} disabled={locked} maxLength={SEU_VIDEO_LIMITES.maxPrompt} onChange={e=>{if(!invalidate())return;editPrompt(e.target.value)}}/><p className="sv-prompt-count">{prompt.length} / {SEU_VIDEO_LIMITES.maxPrompt}</p></div>
   const result=clip?<section className="sv-card sv-result" aria-live="polite" data-seu-video-result={clip.status}>
         <h2>{currentFlow&&clip.queued?'In line'+(clip.queue_position?' · position '+clip.queue_position:''):clip.status==='done'?(currentFlow&&!clip.video_url?'Loading your video…':'Your version is ready'):clip.status==='failed'?'This version could not be completed':'Creating your version'}</h2>
         {clip.status==='done'&&clip.video_url?<><video src={comPrimeiroQuadro(clip.video_url)} controls playsInline preload="metadata" aria-label="Your generated video"/><div className="sv-actions"><a className="sv-button" href={downloadHref(clip.video_url,'kineo-recreate-'+clip.id+'.mp4','recreate-preview')} download>Download</a><Link className="sv-button" href="/library">Library</Link></div></>:null}

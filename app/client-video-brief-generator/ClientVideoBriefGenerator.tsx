@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { agencyPacksHref } from '@/lib/agencyDistribution'
@@ -43,10 +45,10 @@ function currentEntry() {
 
 export default function ClientVideoBriefGenerator() {
   const entry = useRef<ClientShortBriefEntry>(currentEntry()).current
-  const [offer, setOffer] = useState('')
-  const [audience, setAudience] = useState('')
-  const [proof, setProof] = useState('')
-  const [cta, setCta] = useState('')
+  const [offer, setOffer, , owner] = useTextoPublico('brief-offer')
+  const [audience, setAudience] = useCampoDaAba('brief-audience', '')
+  const [proof, setProof] = useCampoDaAba('brief-proof', '')
+  const [cta, setCta] = useCampoDaAba('brief-cta', '')
   const [goal, setGoal] = useState<ClientShortGoal>('leads')
   const [submitted, setSubmitted] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -241,7 +243,7 @@ export default function ClientVideoBriefGenerator() {
               <button type="button" onClick={() => void copyBrief()} style={{ minHeight: 48, borderRadius: 12, border: '1px solid rgba(255,255,255,.15)', background: 'rgba(255,255,255,.05)', color: '#f5f5f7', fontWeight: 900, cursor: 'pointer' }}>
                 {copied ? 'Brief copied ✓' : 'Copy brief for the client'}
               </button>
-              <Link href={activationHref} onClick={() => void trackEvent('client_short_brief_activation_clicked', { version: CLIENT_SHORT_BRIEF_CAMPAIGN, surface: 'client_video_brief_generator', entry })} style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12, background: '#2997ff', color: '#fff', fontWeight: 900, textDecoration: 'none' }}>
+              <Link {...linkDoTexto(activationHref, owner)} onClick={() => void trackEvent('client_short_brief_activation_clicked', { version: CLIENT_SHORT_BRIEF_CAMPAIGN, surface: 'client_video_brief_generator', entry })} style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12, background: '#2997ff', color: '#fff', fontWeight: 900, textDecoration: 'none' }}>
                 Create this Short in Kineo →
               </Link>
             </div>

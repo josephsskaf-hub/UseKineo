@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // KINEO-PUBLIC-VIRALSCORE-2026-07-08 — free public grader UI. Calls the real
 // engine at /api/public/viral-score and funnels to signup with a strong CTA.
 import { useEffect, useRef, useState } from 'react'
@@ -42,7 +44,7 @@ function verdictColor(v: number): string {
 }
 
 export default function ViralScoreClient() {
-  const [idea, setIdea] = useState('')
+  const [idea, setIdea, , owner] = useTextoPublico('viral-score')
   const [loading, setLoading] = useState(false)
   const [res, setRes] = useState<Result | null>(null)
   const [err, setErr] = useState('')
@@ -214,19 +216,8 @@ export default function ViralScoreClient() {
           </div>
           <div className="vs-cta">
             <p>You&apos;ve got the idea. <b>Kineo turns it into a finished, faceless Short in a few minutes</b> — AI scenes, voiceover, captions and music, done for you.</p>
-            {/* KINEO-FERRAMENTAS-ORFAS-2026-08-14 — esta era a MENOS quebrada
-                das três órfãs (já emitia organic_cta_clicked e já carregava a
-                ideia), e por isso o conserto é pequeno e vale registrar por
-                escrito: era <a> cru (recarga completa do App Router) e mandava
-                a ideia por `?prompt=` solto, que o /signup trata como PREFILL —
-                a pessoa chegava ao /generate com o campo preenchido e um botão
-                ainda por apertar. O padrão da melhor porta da casa
-                (/free-script-generator, 67%) usa `redirect` + `autoanalyze`: a
-                análise já começa sozinha. Um passo a menos entre a prova e o
-                primeiro vídeo. Sem create_intent — analisar não gasta crédito,
-                renderizar gasta. */}
             <OrganicCtaLink
-              href={toolActivationHref({ prompt: idea, campaign: 'push22_viral_score' })}
+              {...linkDoTexto(toolActivationHref({ prompt: idea, campaign: 'push22_viral_score' }), owner)}
               source="push22_viral_score"
               placement="result"
             >

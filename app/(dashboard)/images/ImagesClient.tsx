@@ -1,5 +1,7 @@
 'use client'
 
+import { useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // KINEO-IMAGES-2026-08-17 — [STAGE] Kineo Images: a aba de imagens estilo
 // Higgsfield, vestida com o Studio Kit. Multi-motor (FLUX Schnell/Dev +
 // Recraft V3 pra texto perfeito), aspecto, geracao em grade com Download e
@@ -96,7 +98,12 @@ export default function ImagesClient({ publicEditor = false, visitor = false, re
   const [model, setModel] = useState<ImgModelKey>('dev')
   const [sample, setSample] = useState<{ src: string; name: string } | null>(null)
   const [size, setSize] = useState<ImgSize>('portrait_16_9')
-  const [prompt, setPrompt] = useState('')
+  // A return with files owns its prompt. The anonymous text-only entry can
+  // survive a reload before the person chooses to save files or sign in.
+  const plainEntry = publicEditor && visitor && !restoring
+  const publicText = useTextoPublico(plainEntry ? 'image-prompt' : '')
+  const editorText = useState('')
+  const [prompt, setPrompt] = plainEntry ? publicText : editorText
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [needsSignIn, setNeedsSignIn] = useState(false)

@@ -111,14 +111,14 @@ function monta(arquivo, props, { ligado = true } = {}) {
   const react = { ...React, useRef: v => ({ current: v }), useEffect: f => { if (!montou) efeitos.push(f) },
     useState: v => { const k = n++; if (!(k in estados)) estados[k] = v; return [estados[k], x => { estados[k] = typeof x === 'function' ? x(estados[k]) : x }] } }
   globalThis.sessionStorage = globalThis.localStorage = { getItem: k => guarda.get(k) ?? null, setItem: (k, v) => guarda.set(k, v), removeItem: k => guarda.delete(k) }
-  globalThis.window = { location: { assign: u => idas.push(new URL(u, 'https://example.invalid')) } }
+  globalThis.window = { addEventListener() {}, removeEventListener() {}, location: { pathname: '/tool', assign: u => idas.push(new URL(u, 'https://example.invalid')) } }
   globalThis.fetch = async () => ({ ok: true, json: async () => props.geo ?? null })
   const local = loader({ react, '@/components/AccountActorContext': { useAccountActor: () => null },
     '@/lib/analytics': { trackEvent: (nome, d) => eventos.push([nome, d]), trackClosedEvent() {}, rememberSignupCampaign() {}, editorSignupAttribution: () => new URLSearchParams('utm_source=chatgpt.com') } })
   const desenha = () => { n = 0; return local(arquivo).default(props) }
   desenha(); montou = true
   if (ligado) efeitos.forEach(f => f())
-  return { desenha, eventos, idas, rascunho: () => local('lib/create/publicEditor').restoreFilm(idas.at(-1).searchParams.get('draft')), local }
+  return { desenha, eventos, idas, rascunho: () => local('lib/create/publicEditor').restoreFilm(idas.at(-1).searchParams.get('draft'), false, null), local }
 }
 const toque = () => { const e = { parado: false, preventDefault() { e.parado = true } }; return e }
 {

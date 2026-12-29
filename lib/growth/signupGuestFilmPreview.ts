@@ -1,4 +1,4 @@
-import { homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
+import { homeFilmDraftFromPath, GUEST_FILM_DRAFT_KEY_PREFIX } from '@/lib/create/homeFilmSignupReceipt'
 import { buildSignupCreationPreview, type SignupCreationPreview } from '@/lib/growth/signupCreationPreview'
 
 // KINEO-CADASTRO-RASCUNHO-0812 — o visitante escreve em /create/film e vai ao
@@ -6,7 +6,7 @@ import { buildSignupCreationPreview, type SignupCreationPreview } from '@/lib/gr
 // (saveGuestFilmDraft em lib/create/publicEditor.ts). Sem esta leitura o cartão
 // "Your idea is waiting" sumia. Mesma chave e mesmo prazo de restoreFilm, para
 // o cartão nunca prometer um rascunho que o editor não vai reabrir.
-export const GUEST_FILM_DRAFT_KEY_PREFIX = 'kineo:guest-film:'
+export { GUEST_FILM_DRAFT_KEY_PREFIX }
 export const GUEST_FILM_SIGNUP_PREVIEW_MAX_AGE_MS = 2 * 3600_000
 
 type StorageReader = Pick<Storage, 'getItem'>

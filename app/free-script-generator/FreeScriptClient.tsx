@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // #484 — Interactive free script tool. Calls the public, rate-limited
 // /api/demo-script (no auth) and renders the structured result, then pushes the
 // visitor to signup to turn the script into a finished video. A shared idea uses
@@ -79,7 +81,7 @@ export default function FreeScriptClient({
   fromWebShareTarget = false,
   webShareStatus = null,
 }: Props) {
-  const [topic, setTopic] = useState(initialTopic)
+  const [topic, setTopic, , owner] = useTextoPublico('script-generator', initialTopic)
   const [lines, setLines] = useState<Line[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -158,7 +160,6 @@ export default function FreeScriptClient({
 
   useEffect(() => {
     if (!initialTopic) return
-    setTopic(initialTopic)
     setLines([])
     setError('')
   }, [initialTopic, sourceVideoId])
@@ -228,7 +229,7 @@ export default function FreeScriptClient({
           />
           {scriptMode ? (
             <>
-              <Link href={publicCreateCtaHref(citationFilmHref(scriptMode) ?? '#free-script-generator-tool')} prefetch={false}
+              <Link {...linkDoTexto(citationFilmHref(scriptMode) ?? '#free-script-generator-tool', owner)} prefetch={false}
                 aria-disabled={!citationFilmHref(scriptMode)}
                 onClick={event => {
                   if (!citationFilmHref(scriptMode)) { event.preventDefault(); return }
@@ -307,7 +308,7 @@ export default function FreeScriptClient({
             <div style={{ marginTop: 18, padding: '16px', borderRadius: 12, background: 'rgba(41,151,255,0.08)', border: '1px solid rgba(41,151,255,0.25)', textAlign: 'center' }}>
               <div style={{ fontWeight: 800, marginBottom: 4 }}>Now turn this into a finished video 🎬</div>
               <p style={{ color: '#86868b', fontSize: '0.88rem', margin: '0 0 12px' }}>AI adds the voiceover, footage and captions — a ready-to-post 9:16 Short in a few minutes. Your script comes with you after signup.</p>
-              <Link href={createShortHref} onClick={() => { void trackEvent('free_script_to_signup_clicked', { destination: '/create/film', autoanalyze: false, source: webShareAccepted ? WEB_SHARE_TARGET_CAMPAIGN : fromPublicVideo ? 'public_video_remix' : 'push22_script_generator' }); if (fromPublicVideo) void trackEvent('public_video_remix_signup_clicked', { source_video_id: sourceVideoId || null }); if (webShareAccepted) void trackClosedEvent('web_share_target_signup_clicked', { placement: 'result', surface: 'free_script_generator', version: WEB_SHARE_TARGET_CAMPAIGN }); void trackEvent('organic_cta_clicked', { source: webShareAccepted ? WEB_SHARE_TARGET_CAMPAIGN : fromPublicVideo ? 'public_video_remix' : 'push22_script_generator', placement: 'result' }) }} style={{ display: 'inline-block', background: '#2997ff', color: '#000', fontWeight: 900, padding: '12px 26px', borderRadius: 10, textDecoration: 'none' }}>Create this Short from my script →</Link>
+              <Link {...linkDoTexto(createShortHref, owner)} onClick={() => { void trackEvent('free_script_to_signup_clicked', { destination: '/create/film', autoanalyze: false, source: webShareAccepted ? WEB_SHARE_TARGET_CAMPAIGN : fromPublicVideo ? 'public_video_remix' : 'push22_script_generator' }); if (fromPublicVideo) void trackEvent('public_video_remix_signup_clicked', { source_video_id: sourceVideoId || null }); if (webShareAccepted) void trackClosedEvent('web_share_target_signup_clicked', { placement: 'result', surface: 'free_script_generator', version: WEB_SHARE_TARGET_CAMPAIGN }); void trackEvent('organic_cta_clicked', { source: webShareAccepted ? WEB_SHARE_TARGET_CAMPAIGN : fromPublicVideo ? 'public_video_remix' : 'push22_script_generator', placement: 'result' }) }} style={{ display: 'inline-block', background: '#2997ff', color: '#000', fontWeight: 900, padding: '12px 26px', borderRadius: 10, textDecoration: 'none' }}>Create this Short from my script →</Link>
             </div>
           </section>
         )}
@@ -320,12 +321,12 @@ export default function FreeScriptClient({
         </p>
           <h2 style={{ color: '#f5f5f7', fontSize: '1.15rem', fontWeight: 900, margin: '0 0 8px' }}>From script to finished Short</h2>
           <p style={{ margin: 0 }}>
-            A script is step one. Inside Kineo, the same idea becomes a finished, ready-to-post video — AI voiceover, matched footage and captions, rendered vertical (9:16), usually in 3–7 minutes. <Link href={createShortHref} onClick={() => { void trackEvent('free_script_to_signup_clicked', { destination: '/create/film', placement: 'explainer', autoanalyze: lines.length > 0 }); if (webShareAccepted) void trackClosedEvent('web_share_target_signup_clicked', { placement: 'explainer', surface: 'free_script_generator', version: WEB_SHARE_TARGET_CAMPAIGN }); void trackEvent('organic_cta_clicked', { source: webShareAccepted ? WEB_SHARE_TARGET_CAMPAIGN : 'push22_script_generator', placement: 'explainer' }) }} style={{ color: '#2997ff' }}>Create this Short →</Link>
+            A script is step one. Inside Kineo, the same idea becomes a finished, ready-to-post video — AI voiceover, matched footage and captions, rendered vertical (9:16), usually in 3–7 minutes. <Link {...linkDoTexto(createShortHref, owner)} onClick={() => { void trackEvent('free_script_to_signup_clicked', { destination: '/create/film', placement: 'explainer', autoanalyze: lines.length > 0 }); if (webShareAccepted) void trackClosedEvent('web_share_target_signup_clicked', { placement: 'explainer', surface: 'free_script_generator', version: WEB_SHARE_TARGET_CAMPAIGN }); void trackEvent('organic_cta_clicked', { source: webShareAccepted ? WEB_SHARE_TARGET_CAMPAIGN : 'push22_script_generator', placement: 'explainer' }) }} style={{ color: '#2997ff' }}>Create this Short →</Link>
           </p>
         </section>
       </div>
       <StickyFreeShortCTA
-        href={webShareAccepted ? createShortHref : undefined}
+        {...(webShareAccepted ? linkDoTexto(createShortHref, owner) : {})}
         onCtaClick={webShareAccepted ? () => {
           void trackClosedEvent('web_share_target_signup_clicked', {
             placement: 'sticky',

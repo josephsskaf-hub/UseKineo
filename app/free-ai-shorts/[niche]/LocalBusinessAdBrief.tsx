@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 // KINEO-PAGINAS-IA-CLARAS-2110 — cores em var(--kpl-*, <cor de antes>): claras só dentro de <main className="kpl"> (as páginas de entrada do ChatGPT); nas outras páginas, a cor de antes.
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -53,8 +55,8 @@ const FIELD_STYLE = {
 
 export default function LocalBusinessAdBrief() {
   const sectionRef = useRef<HTMLElement | null>(null)
-  const [input, setInput] = useState<LocalBusinessAdBriefInput>(EMPTY)
-  const [script, setScript] = useState('')
+  const [input, setInput] = useCampoDaAba<LocalBusinessAdBriefInput>('local-brief', EMPTY)
+  const [script, setScript, , owner] = useTextoPublico('local-script')
   const [draftSource, setDraftSource] = useState<LocalBusinessBriefDraftSource>('manual')
   const complete = localBusinessBriefIsComplete(input)
   const measurement = measureLocalBusinessAdScript(script)
@@ -222,7 +224,7 @@ export default function LocalBusinessAdBrief() {
             Review every claim. Kineo carries this exact draft into the editor in verbatim mode; you still approve the setup before any video starts.
           </p>
           <Link
-            href={continueHref}
+            {...linkDoTexto(continueHref, owner)}
             onClick={() => {
               void trackEvent(
                 'local_business_brief_activation_clicked',

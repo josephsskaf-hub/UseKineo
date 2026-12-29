@@ -68,6 +68,10 @@ registerHooks({
       const file = fs.existsSync(abs) && fs.statSync(abs).isFile() ? abs : `${abs}.ts`
       return { url: pathToFileURL(file).href, shortCircuit: true }
     }
+    if (specifier.startsWith('.') && context.parentURL?.startsWith('file:') && !path.extname(specifier)) {
+      const resolved = new URL(specifier + '.ts', context.parentURL)
+      if (fs.existsSync(resolved)) return { url: resolved.href, shortCircuit: true }
+    }
     return nextResolve(specifier, context)
   },
 })
@@ -161,7 +165,7 @@ console.log('\n(B) lib/gptHandoff.ts lida')
   // GPT-LOJA-2026-09-24 — reancorado com motivo: @/lib/textLanguage entrou (idioma do roteiro vai ao Studio); folha pura, zero import.
   // Reancorado 29/09 (revisão da E2b, achado 3): @/lib/scriptParser e @/lib/durationByEngine entraram (a régua e o teto de fala do
   // filme de 15 s) — folhas puras, zero import (test-gpt-handoff A0 prova a pureza das duas).
-  ok(libImports.every((s) => s === '@/lib/aspect' || s === '@/lib/narrationFit' || s === '@/lib/textLanguage' || s === '@/lib/scriptParser' || s === '@/lib/durationByEngine' || s === 'node:crypto'), `(B1) a lib continua importando só @/lib/aspect, @/lib/narrationFit, @/lib/textLanguage, @/lib/scriptParser, @/lib/durationByEngine e node:crypto (achados: ${libImports.join(', ')})`)
+  ok(libImports.every((s) => s === '@/lib/aspect' || s === '@/lib/narrationFit' || s === '@/lib/textLanguage' || s === '@/lib/scriptParser' || s === '@/lib/durationByEngine' || s === '@/lib/kling4PaidPolicy' || s === 'node:crypto'), `(B1) a lib continua importando só @/lib/aspect, @/lib/narrationFit, @/lib/textLanguage, @/lib/scriptParser, @/lib/durationByEngine, @/lib/kling4PaidPolicy e node:crypto (achados: ${libImports.join(', ')})`)
   // Reancorado 29/09 (KINEO-MCP-CLAUDE-2026-09-29): claude_connector entrou DEPOIS de paste_page; a ordem antiga fica.
   // KINEO-LEVA-2410: plugin ChatGPT aprovado em a78b466f foi acrescentado ao fim da lista fechada.
   ok(/export const HANDOFF_CHANNELS = \['gpt_store', 'assistant_link', 'paste_page', 'claude_connector', 'chatgpt_plugin'\] as const/.test(libCode), '(B2) cinco canais aprovados, em ordem, incluindo chatgpt_plugin')
@@ -228,8 +232,10 @@ console.log('\n(E) app/chatgpt/page.tsx + ChatgptPastePanel.tsx')
   ok(/assistants=\{PASTE_ASSISTANTS\.map\(/.test(page), '(E3) o select de assistente nasce de PASTE_ASSISTANTS')
   ok(/^'use client'/.test(read(PANEL)), "(E4) o painel é 'use client'")
   ok(!/from '@\/lib\/gptHandoff'/.test(panel), '(E4) o painel NÃO importa @/lib/gptHandoff (node:crypto quebraria o build da Vercel)')
+  const inputImports = [...stripComments(read('lib/create/useTextoPublico.ts')).matchAll(/from '([^']+)'/g)].map(m => m[1])
+  ok(inputImports.every(i => ['react','@/components/AccountActorContext','./ideiaDaAba2512'].includes(i)), '(E4) o campo público não carrega o editor')
   const panelImports = [...panel.matchAll(/from '([^']+)'/g)].map((m) => m[1])
-  ok(panelImports.every((i) => i === 'react' || i === '@/lib/analytics'), `(E4) o painel importa só react e @/lib/analytics (achados: ${panelImports.join(', ')})`)
+  ok(panelImports.every((i) => i === 'react' || i === '@/lib/analytics' || i === '@/lib/create/useTextoPublico'), `(E4) o painel importa só react, @/lib/analytics e @/lib/create/useTextoPublico (achados: ${panelImports.join(', ')})`)
   ok(!/^'use client'/.test(read(PAGE)) && /from '@\/lib\/gptHandoff'/.test(page), '(E4) a página é server component e importa a lib')
   ok(/import \{ trackEvent \} from '@\/lib\/analytics'/.test(panel), '(E5) evento pelo MESMO trackEvent das páginas públicas')
   ok(/export const PAGE_VIEWED_EVENT = 'chatgpt_page_viewed'/.test(panel) && /void trackEvent\(PAGE_VIEWED_EVENT/.test(panel), "(E5) chatgpt_page_viewed emitido")

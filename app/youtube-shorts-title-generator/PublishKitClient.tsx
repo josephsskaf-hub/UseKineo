@@ -1,5 +1,7 @@
 'use client'
 
+import { linkDoTexto, useCampoDaAba, useTextoPublico } from '@/lib/create/useTextoPublico'
+
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { trackEvent } from '@/lib/analytics'
@@ -36,8 +38,8 @@ function creationHref(topic: string): string {
 }
 
 export default function PublishKitClient() {
-  const [topic, setTopic] = useState('')
-  const [takeaway, setTakeaway] = useState('')
+  const [topic, setTopic, , owner] = useTextoPublico('title')
+  const [takeaway, setTakeaway] = useCampoDaAba('takeaway', '')
   const [tone, setTone] = useState<PublishKitTone>('curiosity')
   const [platform, setPlatform] = useState<PublishKitPlatform>('youtube')
   const [kit, setKit] = useState<ShortsPublishKit | null>(null)
@@ -236,7 +238,7 @@ export default function PublishKitClient() {
             <div className="publish-next-actions">
               <Link
                 className="publish-create-cta"
-                href={creationHref(generatedTopic)}
+                {...linkDoTexto(creationHref(generatedTopic), owner)}
                 onClick={showBusinessPath
                   ? () => void trackEvent(
                     'publish_kit_business_creator_clicked',
