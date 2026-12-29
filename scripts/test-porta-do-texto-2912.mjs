@@ -38,6 +38,8 @@ ok('tudo o que a pessoa mandou é conferido, em pedaços que se sobrepõem', () 
   // o pedido proibido nunca fica de fora, em qualquer posição de um texto longo
   for (const onde of [0, 7_590, 7_610, 11_900]) { const enche = 'x '.repeat(6_000), p = enche.slice(0, onde) + ' FORBIDDEN PHRASE ' + enche.slice(onde); assert.ok(T(p, 'y '.repeat(9_000)).some(x => x.includes('FORBIDDEN PHRASE')), 'posição ' + onde) }
   for (const x of T('x '.repeat(6_000), 'y '.repeat(9_000))) assert.ok(x.length <= 7_600)
+  // no limite de tudo: pedido 13.400, ideia 24.000, doze cenas de 1.200
+  assert.equal(T('x '.repeat(6_700), 'y '.repeat(P.IDEIA_MAXIMA_2912 / 2)).length + P.pedacos2912('c'.repeat(12 * 1_201)).length, 8)
 })
 const passou = { ok: true, mode: 'enforce', wouldBlock: [], unavailable: false, flagged: false }, barra = (category) => ({ ok: false, status: 422, reason: 'content_not_allowed', category, categories: [category], message: 'Reason: ' + category })
 const conferir = (p, regra) => { const vistos = []; return P.conferirPorta2912({ prompt: 'a story', ideia: null, cenas: [], userId: 'u', language: 'en', ...p }, async (a) => { vistos.push(a); return regra(a.text) }).then(r => ({ r, vistos })) }
@@ -67,6 +69,7 @@ const conferirRota = (t) => {
   const em = (s) => { const i = t.indexOf(s); assert.ok(i > 0, 'falta: ' + s); return i }
   const porta = em("await conferirPorta2912({ prompt, ideia: body.original_idea, cenas: planScenes.map("), escritor = em('await escreverIdeiaNoServidor('), recusa = em('const recusa2912 = recusaPorConteudo2912(escritaRecusada2912, marcado2912)'), debito = em('await debitVideoCredits(')
   assert.ok(porta < escritor && escritor < recusa && recusa < debito, 'ordem')
+  assert.ok(em("body.original_idea = body.original_idea.slice(0, IDEIA_MAXIMA_2912)\n") < em("const ideiaDaTela1311 = typeof body.original_idea === 'string'"), 'o que não é lido não chega ao filme')
   assert.match(t.slice(porta - 120, porta), /if \(julgar2912\) \{\n\s+const porta2912 = $/, 'só o pedido novo é julgado')
   assert.ok(t.includes('const reconexao2912 = !!pedido2412\n') && t.includes('const julgar2912 = !reconexao2912 && !isServiceJob && !pedidoDaCasa2912(req.headers.get(CABECALHO_DA_CASA_2912), user.id, generationId)\n'), 'reconexão, serviço e pedido da casa ficam de fora')
   assert.ok(em('const pedido2412 = await lerPedido2412(user.id, generationId)') < em('const reconexao2912'), 'o pedido anterior é lido antes')
