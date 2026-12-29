@@ -118,7 +118,7 @@ assert(violations(oldFallback).length >= 5, 'the old fallback leaks a full-versi
 assert(source.includes('!useUnifiedDeliveryOffer && planFitOfferEligible'))
 assert(source.includes('!useUnifiedDeliveryOffer && (REGION_PASS_OFFER_LIVE'))
 assert(source.includes('!useUnifiedDeliveryOffer && trialPostVideoPhase !== null'))
-assert(source.includes("!useUnifiedDeliveryOffer && !planFitOwnsRecurringSlot && planTier === 'free'"), 'legacy footer does not stack another offer')
+assert(!/<UpsellSection|<NextActionSection|Loved your Short[?]/.test(source), 'legacy footer does not stack another offer')
 assert(source.includes('askShown: useUnifiedDeliveryOffer || showTrialPostVideoOffer'), 'silence audit sees the slot')
 assert(source.includes('onClick={() => handleContinueSeries(episode2Seed'), 'existing episode continuation retains its context')
 console.log('delivery: one slot, 35 s boundary, existing checkout, actual next-film link, pricing and entitlement controls')

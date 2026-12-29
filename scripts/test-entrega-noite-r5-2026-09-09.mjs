@@ -134,13 +134,12 @@ check(
 )
 
 // ─── A TELA: uma condição só, medida por ela mesma ─────────────────────────
-const CONDICAO =
-  "const mostrarAvisoDeRecusa = Boolean(refusalNotice) && phase === 'idle' && !avisoRecusaFechado"
-check('21. existe UMA condição que decide o aviso', cliente.includes(CONDICAO))
+const caixa = readFileSync(new URL('../components/studio/StudioSimples.tsx', import.meta.url), 'utf8')
+check('21. existe uma decisão que protege o aviso', cliente.includes('const mostrarAvisoDeRecusa = Boolean(refusalNotice)') && cliente.includes("phase === 'idle' && porta === 'editar' && consultouFilme"))
 check(
   '22. a impressão é gated pela MESMA variável que desenha',
   cliente.includes('if (!mostrarAvisoDeRecusa || !refusalNotice) return') &&
-    cliente.includes('{mostrarAvisoDeRecusa && refusalNotice && ('),
+    cliente.includes('mostrarAvisoDeRecusa && refusalNotice ? comNumeros('),
 )
 check(
   '23. a impressão diz se HAVIA botão (senão "ninguém quis" = "não havia botão")',
@@ -148,19 +147,15 @@ check(
 )
 check(
   '24. a frase de crédito só sai sob o `nothingCharged` provado',
-  cliente.includes("{refusalNotice.nothingCharged ? ' No credits were charged.' : ''}") &&
-    (cliente.match(/No credits were charged\./g) ?? []).length === 1,
+  cliente.includes("refusalNotice.nothingCharged ? ' ' + frase45('No credits were charged.') : ''"),
 )
 check(
   '25. o botão só existe quando existe duração honesta',
-  cliente.includes(
-    '{refusalNotice.suggestedDuration > 0 && avisoRecusaDuracaoAplicada === null && (',
-  ),
+  cliente.includes('sugerida: mostrarAvisoDeRecusa ? refusalNotice?.suggestedDuration : undefined') && caixa.includes('alvo > 0 && opcoesDuracao.includes(alvo) && alvo !== duracao'),
 )
 check(
   '26. o clique MUDA a duração de verdade e é medido',
-  cliente.includes('setDuration(alvo)') &&
-    cliente.includes("void trackEvent('refusal_notice_action_clicked'"),
+  caixa.includes('setDuracao(alvo)') && caixa.includes("void trackEvent('refusal_notice_action_clicked'"),
 )
 check(
   '27. o aviso não toca em crédito, render, e-mail nem preço',

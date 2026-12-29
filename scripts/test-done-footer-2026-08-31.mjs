@@ -30,7 +30,7 @@ const ini = gen.indexOf(marca)
 const ast = ts.createSourceFile('GenerateClient.tsx', gen, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 const footerBranches = []
 function visit(node) {
-  if (ts.isConditionalExpression(node) && node.whenFalse.getFullText(ast).includes(marca)) footerBranches.push(node.whenFalse)
+  if (ts.isConditionalExpression(node) && node.condition.getText(ast) === "phase === 'done'" && node.whenTrue.getFullText(ast).includes(marca)) footerBranches.push(node.whenTrue)
   ts.forEachChild(node, visit)
 }
 visit(ast)
@@ -44,8 +44,7 @@ const codigo = bloco.split('\n').filter((l) => !l.trim().startsWith('//')).join(
 console.log('\n1) O ramo morto morreu')
 check('o ternario do rodape nao termina mais em null', !/\) : null\s*\n\s*\) : \(/.test(gen))
 check('o ramo novo existe no arquivo', ini > -1)
-check('o UpsellSection segue intacto (pista do Codex)', /<UpsellSection/.test(gen))
-check('o NextActionSection segue intacto', /<NextActionSection/.test(gen))
+check('o rodapé não monta nenhuma das ofertas antigas', !/<UpsellSection|<NextActionSection/.test(gen))
 check('o "Start over" dos outros phases segue intacto', /🔄 Start over/.test(gen))
 
 console.log('\n2) O rodape oferece o proximo episodio com o tema pronto')
@@ -53,7 +52,7 @@ check('fonte done_footer no union', /\|\s*'done_footer'/.test(series))
 check('CTA "Build next episode"', /Build next episode/.test(bloco))
 check('usa o handler que ja existe, sem duplicar mecanica', /handleContinueSeries\(analysis\?\.title \?\? prompt, 'done_footer', publicVideoId\)/.test(bloco))
 check('segunda saida: comecar algo novo', /Start something new/.test(bloco))
-check('a segunda saida usa handleReset', /handleReset\(\)/.test(bloco))
+check('a segunda saída começa do zero', /else handleReset[(][)]/.test(bloco))
 check('promete o que entrega', /the idea comes pre-written/.test(bloco))
 
 console.log('\n3) Nao invade a pista do Codex: e bloco de CRIACAO, nao de oferta')

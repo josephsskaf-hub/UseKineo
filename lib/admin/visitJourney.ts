@@ -18,7 +18,7 @@ const actions = new Map(Object.entries({
   image_to_video_clicked: 'Escolheu transformar imagem em vídeo',
   visit_credit_offer_visible: 'Oferta de créditos exibida',
   pricing_view: 'Viu preços', inline_pricing_checkout_clicked: 'Tocou para abrir checkout',
-  upgrade_modal_opened: 'Abriu opções de plano', mrr_idea_entered: 'Preencheu a ideia',
+  film_credit_plans_opened: 'Abriu os planos para filmar', second_film_plans_opened: 'Abriu os planos para o segundo filme', upgrade_modal_opened: 'Abriu opções de plano', mrr_idea_entered: 'Preencheu a ideia',
   generate_started: 'Iniciou geração', video_generation_started: 'Iniciou geração de vídeo',
   clip_generate_clicked: 'Pediu um clipe', next_episode_requested: 'Pediu outro episódio',
   video_downloaded: 'Pediu o download do vídeo', film_feedback: 'Avaliou o filme',

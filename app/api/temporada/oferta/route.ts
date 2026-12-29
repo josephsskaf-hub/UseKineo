@@ -8,6 +8,7 @@ import { LUGARES, type Lugar, type Oferta } from '@/lib/temporada2612/portas'
 import { portaAberta2612 } from '@/lib/temporada2612/portasAbertas'
 
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store' // rota só-GET no Next 14.2: sem isto, a leitura do banco fica guardada até a próxima publicação
 export const runtime = 'nodejs'
 
 export async function GET(req: NextRequest) {

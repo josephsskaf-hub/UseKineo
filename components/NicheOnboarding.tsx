@@ -175,7 +175,7 @@ export default function NicheOnboarding({ onPick, onClose }: Props) {
           background: '#131316',
           boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
           fontFamily: 'var(--font-sans), Arial, sans-serif',
-        }} data-legacy-block="inicio"
+        }}
       >
         <div style={{ marginBottom: 10, color: '#2997ff', fontSize: '0.72rem', fontWeight: 900, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
           {/* KINEO-PRIMEIRA-IMPRESSAO-2026-08-21 — era "Your first Fast
@@ -189,7 +189,7 @@ export default function NicheOnboarding({ onPick, onClose }: Props) {
           Your first video is ready to build.
         </h1>
         <p style={{ margin: '0 0 20px', color: '#a1a1a8', fontSize: '0.94rem', lineHeight: 1.55 }}>
-          We picked the topic and hook. One tap starts the build; you can change the goal or use your own idea below. <FreeTierCopy legacy="Free access includes up to 3 watermarked Fast videos every 24 hours, with no card." onKey="sentence" />
+          We picked the topic and hook. One tap starts the build; you can change the goal or use your own idea below.
         </p>
 
         <div
@@ -233,7 +233,7 @@ export default function NicheOnboarding({ onPick, onClose }: Props) {
             regimes e por isso fica de fora da troca. */}
         <p style={{ margin: '9px 0 16px', color: '#8f8f98', fontSize: '0.74rem', lineHeight: 1.45, textAlign: 'center' }}>
           This starts your first video.{' '}
-          {freeFilmAvailable ? 'No card needed; Kineo' : 'Kineo'} uses the best engine already available to this account.
+          Kineo uses the best engine already available to this account.
         </p>
 
         <style jsx>{`

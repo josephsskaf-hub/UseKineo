@@ -62,7 +62,7 @@ function LegacyEpisodePayment({ choice, reason, refundOnFailure, loading, error,
     : reason === 'trial_ended' ? 'Your trial has ended.' : 'You need more credits for this film.'
 
   return <dialog className="episode-credit-modal" ref={dialog} aria-labelledby="episode-credit-heading"
-    onCancel={event => { event.preventDefault(); onClose() }} data-legacy-block="episodio">
+    onCancel={event => { event.preventDefault(); onClose() }}>
     <div className="episode-credit-body">
       <div className="episode-credit-line"><small>Film series</small><button className="episode-credit-close" type="button" aria-label="Close" onClick={onClose}>×</button></div>
       <h2 id="episode-credit-heading">Make the next episode</h2><p>{subtitle}</p>

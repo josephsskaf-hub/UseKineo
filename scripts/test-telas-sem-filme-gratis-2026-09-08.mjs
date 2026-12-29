@@ -73,23 +73,13 @@ check('niche: le a oferta pelo hook do provider',
 // A condicao tem de ser o LIMITE, nao uma flag redigitada.
 check('niche: a condicao sai de .limit > 0',
   /const freeFilmAvailable\s*=\s*useFreeTierOffer\(\)\.limit\s*>\s*0/.test(niche))
-check('niche: "No card needed" so aparece sob a condicao',
-  /freeFilmAvailable\s*\?\s*'No card needed; Kineo'\s*:\s*'Kineo'/.test(niche))
-// Nenhum "No card" solto sobrou fora do ternario.
-const nicheCru = (nicheCode.match(/No card needed/g) || []).length
-check('niche: "No card needed" aparece exatamente 1x (dentro do ternario)',
-  nicheCru === 1)
+check('niche: sem No card needed mesmo com oferta disponível', !/No card needed/i.test(nicheCode))
 
 // ── 3. A CAIXA INLINE DO /generate: 175 pessoas em 7 dias ──────────────────
 check('generate: a condicao existe e sai de OFFER.limit',
   /const freeFilmAvailable\s*=\s*OFFER\.limit\s*>\s*0/.test(gen))
-check('generate: o botao da caixa inline e condicional',
-  /freeFilmAvailable\s*\?\s*'Create my free Short →'\s*:\s*'Create my Short →'/.test(gen))
-check('generate: a linha "no card" da caixa inline e condicional',
-  /freeFilmAvailable[\s\S]{0,120}?'Fast preview · no card · watermark[^']*'[\s\S]{0,80}?:\s*'Fast preview · watermark/.test(gen))
-// "no card" da caixa inline nao pode existir fora do ternario.
-check('generate: "Fast preview · no card" aparece exatamente 1x',
-  (genCode.match(/Fast preview · no card/g) || []).length === 1)
+check('generate: a antiga caixa grátis saiu', !/Create my free Short|Fast preview · no card|Your Fast previews are free/i.test(genCode))
+check('generate: sem banner de saída nem de boas-vindas', !/<ExitIntentOffer|<WelcomeBanner/.test(genCode))
 
 // ── 4. O ESPELHO QUE TINHA PARADO DE ESPELHAR ──────────────────────────────
 // firstFilmFreeAvailable promete responder "o servidor entregaria um Kineo 1

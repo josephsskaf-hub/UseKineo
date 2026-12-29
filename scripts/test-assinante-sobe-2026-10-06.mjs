@@ -155,24 +155,11 @@ function problems(over = {}) {
 
   // ── (5) as paredes ─────────────────────────────────────────────────────────────────────────────────────────────
   const gen = src(GEN)
-  if (!/^import SubscriberUpgradeNudge, \{ SUBSCRIBER_UPGRADE_ENABLED \} from '@\/components\/billing\/SubscriberUpgradeNudge'( \/\/.*)?$/m.test(gen)) p.push('GenerateClient não importa a peça e o interruptor')
-  const iModal = gen.indexOf('\nfunction UpgradeModal({')
-  const iUrgency = gen.indexOf('\nfunction UrgencyModal({')
-  if (iModal < 0 || iUrgency < iModal) p.push('não achei a função UpgradeModal inteira (reancore)')
-  else {
-    const modal = gen.slice(iModal, iUrgency)
-    const NUDGE_LINE = '{isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onSaldoNovo} />}' // Reancorado 27/12 (TROCA-BONITA-2712): fecha e continua com o saldo novo
-    const GUARD_LINE = 'if (!tier || (isSubscriber && SUBSCRIBER_UPGRADE_ENABLED)) return null'
-    if (lineCount(modal, NUDGE_LINE) !== 1) p.push('modal: o empurrão não está (uma vez) preso a isSubscriber')
-    if ((modal.match(/<SubscriberUpgradeNudge\b/g) || []).length !== 1) p.push('modal: mais de um empurrão (ou nenhum)')
-    const iMap = modal.indexOf('{PLAN_LIST.map((plan) => {')
-    const iGuard = lineIndex(modal, GUARD_LINE)
-    const iUpgrade = modal.indexOf('onUpgrade(tier)')
-    if (lineCount(modal, GUARD_LINE) !== 1 || iGuard < 0) p.push('modal: as linhas de plano não somem para o assinante (levariam ao /api/stripe/checkout?tier=)')
-    else if (iMap < 0 || iGuard < iMap || iUpgrade < iGuard) p.push('modal: a guarda do assinante não fica dentro das linhas de plano, antes do onUpgrade(tier)')
-    if ((modal.match(/onUpgrade\(tier\)/g) || []).length !== 1) p.push('modal: onUpgrade(tier) aparece fora das linhas de plano guardadas')
-    if (iMap >= 0 && lineIndex(modal, NUDGE_LINE) > iMap) p.push('modal: o empurrão devia ficar acima das linhas de plano')
-  }
+  const pricingPage = src('app/pricing/PricingClient.tsx')
+  if (/<UpgradeModal\b|<ConversionUpgrade\b|<SubscriberUpgradeNudge\b/.test(gen)) p.push('voltou a venda no formulário')
+  if (!gen.includes("withIntentCampaign('/pricing')") || !gen.includes('editorPlansHref(destino')) p.push('sem saída aos planos')
+  if (!/if \(planSwitch\.subscribed && \(tier === 'starter' \|\| tier === 'basic' \|\| tier === 'pro'\)\) \{[^}]*handleSwitchPlan\([^}]*return/.test(pricingPage)) p.push('assinante pode cair no checkout em vez da troca')
+  if (!pricingPage.includes('const result = await confirmAndSwitchPlan({') || !pricingPage.includes('if (planSwitch.tier === tier) return')) p.push('a troca deve ser confirmada sem recomprar o mesmo plano')
   const studio = src(STUDIO)
   if (!/^import SubscriberUpgradeNudge from '@\/components\/billing\/SubscriberUpgradeNudge'( \/\/.*)?$/m.test(studio)) p.push('StudioClient não importa a peça')
   if (lineCount(studio, "if (!r.ok || !j.render_id) { setClipState({ phase: 'failed', error: j.error || 'Could not start the clip.', noCredits: r.status === 402 }); return }") !== 1) {
@@ -236,8 +223,8 @@ const mutants = [
   ['M11 recarga por outra régua que a do cobrador', NUDGE, 'topupAllowed: canPurchaseCreditTopup(plan),', 'topupAllowed: true,'],
   ['M12 pinta sem assinatura confirmada', NUDGE, "const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)", 'const visible = true'],
   ['M13 troca sem confirmação', NUDGE, 'confirm: (text, asked) => caixaDaTroca.current?.pergunta(text, asked) ?? false,', 'confirm: () => true,'],
-  ['M14 modal: linhas de plano voltam para o assinante (checkout)', GEN, 'if (!tier || (isSubscriber && SUBSCRIBER_UPGRADE_ENABLED)) return null', 'if (!tier) return null'],
-  ['M15 modal: empurrão para todo mundo', GEN, '{isSubscriber && <SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onSaldoNovo} />}', '{<SubscriberUpgradeNudge surface="generate_upgrade_modal" tone="dark" onDone={onSaldoNovo} />}'],
+  ['M14 assinante cai no checkout', 'app/pricing/PricingClient.tsx', "if (planSwitch.subscribed && (tier === 'starter'", "if (false && (tier === 'starter'"],
+  ['M15 modal volta para todos', GEN, 'function openOutOfCreditsModal(', '<UpgradeModal />; function openOutOfCreditsModal('],
   ['M16 clipe: empurrão sem o 402', STUDIO, "{clipState.phase === 'failed' && clipState.noCredits && <SubscriberUpgradeNudge", "{clipState.phase === 'failed' && <SubscriberUpgradeNudge"],
   ['M17 tradução some em pt', COPYFILE, PT_KEY + '\n', ''],
   ['M18 tradução perde o marcador {plan}', COPYFILE, '"Mude para o {plan} agora — +{credits} créditos hoje"', '"Mude para o plano agora — +{credits} créditos hoje"'],

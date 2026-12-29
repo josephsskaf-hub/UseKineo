@@ -105,12 +105,9 @@ check('a folha declara a prop readyClips', () => {
   assert.match(doorBody, /export default function CardEntryDoor\(\{[\s\S]{0,200}readyClips,/, 'readyClips nao e desestruturada nos parametros')
 })
 
-check('o GenerateClient LIGA os clipes reais na porta (call site vivo)', () => {
-  const idx = generateSrc.indexOf('<CardEntryDoor')
-  assert.ok(idx > 0, 'a porta nao e montada em ' + GENERATE)
-  const bloco = generateSrc.slice(idx, idx + 900)
-  assert.match(bloco, /readyClips=\{clipUrls\}/, 'a porta e montada SEM readyClips — a folha nunca saberia do filme feito')
-  // clipUrls precisa ser o estado que guarda os clipes rodados, nao um nome solto.
+check('a porta de cartão saiu e os clipes permanecem no editor', () => {
+  assert.doesNotMatch(generateSrc, /<CardEntryDoor|<UpgradeModal/)
+  assert.ok(generateSrc.includes('clipUrls.length'))
   assert.match(generateSrc, /const \[clipUrls, setClipUrls\] = useState<string\[\]>/, 'clipUrls nao e o estado dos clipes')
 })
 

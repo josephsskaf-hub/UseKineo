@@ -318,6 +318,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         {c.proximo && <EtiquetaDoProximo {...c.proximo} />}
         {episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
         {c.avisoDeVolta && <p className="fa-aviso" role="alert">{t(c.avisoDeVolta)}</p>}
+        {c.recuperar}
         <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
           <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
           <Vai data-testid="studio-simple-generate" onClick={gerarOuDizer} disabled={advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>

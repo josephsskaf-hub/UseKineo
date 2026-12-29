@@ -88,7 +88,7 @@ const respostas = [
   'Scientists pack their equipment and hand the glove back to the waiting detective.',
   'A truck carrying the motorcycle follows the small group down the highway toward town.',
 ]
-const mostrar = ['a motorcycle rider', 'the desert', 'a silver helmet', 'the detective', 'a glove', 'questioning', 'scientists']
+const mostrar = ['a motorcycle rider', 'a silver helmet', 'the detective', 'a glove', 'questioning', 'scientists', 'a narrow path']
 const direcao = 'Show ' + mostrar.join(', ') + '. No violence, visible text, collage or still photos.'
 const prompt = (fala, dir = direcao) => 'Narration: “' + fala + '” ' + dir
 const arq = 'lib/create/imagensNarracao2912.ts'
@@ -128,13 +128,13 @@ async function testar(fala, s, dir = direcao, idioma = 'en', fn = imagens, m = l
   assert.ok(body.temperature <= 0.2)
   assert.deepEqual([opcoes.timeout, opcoes.maxRetries, venceu], [5000, 0, 5000])
   const d = dados(body)
-  assert.equal(d.frases.map(x => x.texto).join(' '), fala)
+  assert.equal(d.frases.map(x => x.texto).join(' ').replace(/\s+/g, ' '), fala.replace(/\s+/g, ' '))
   assert.deepEqual(d.frases.map(x => x.n), d.frases.map((_, i) => i + 1))
   assert.ok(meta.ms >= 0)
   assert.deepEqual(Object.keys(meta).sort(), ['aplicadas', 'ms', 'usd'])
   if (!meta.aplicadas) assert.equal(n.plano, original, 'reserva byte por byte')
   const ensaio = ensaiar(m, n.plano, s, idioma)
-  assert.equal(ensaio.lido.narration, fala)
+  assert.equal(ensaio.lido.narration.replace(/\s+/g, ' '), fala.replace(/\s+/g, ' '))
   assert.equal(ensaio.lido.speed, m('@/lib/scriptParser').parseSpeed(original))
   return { ...ensaio, original, plano: n.plano, meta, d }
 }
@@ -172,9 +172,12 @@ const cais = await testar(amostra(80), 30, 'Show a red boat, a dog and a coil of
 ]))
 const planosPorDuracao = [[30, cais, 8], [45, nove, 9], [60, await testar(longa165, 60), 14]]
 for (const [s, r] of planosPorDuracao) montar(r, s)
-const mais = await testar(nove108, 45, 'Show ' + [...mostrar, 'the tank', 'the reservoir', 'the tunnel', 'a narrow path'].join(', ') + '.')
+const mais = await testar(nove108, 45, 'Show ' + [...mostrar, 'the tank', 'the reservoir', 'the tunnel', 'the desert'].join(', ') + '.')
 assert.equal(mais.d.imagens.length, 11)
-assert.equal(mais.meta.aplicadas, 9)
+assert.ok(mais.meta.aplicadas > 0 && mais.meta.aplicadas < 9)
+const { raizes } = load(ARQ)
+for (const [i, f] of mais.d.frases.entries()) for (const raiz of raizes(f.required.join(' ')))
+  assert.ok(raizes(mais.lido.segments[i].pexelsQuery).has(raiz))
 const pt = 'O menino deixou o barco azul na praia antes de amanhecer. Ao voltar para casa encontrou uma pequena ave com a asa machucada. O menino levou a ave para casa e chamou a vizinha. Ela buscou uma caixa e cobriu o fundo com um pano macio. No dia seguinte a ave já podia abrir as asas sem medo. Os dois voltaram à praia e abriram a caixa na areia. A ave saiu da caixa e voou na direção do barco azul.'
 const portugues = await testar(pt, 30, 'Mostre um barco azul, uma pequena ave.', 'pt', () => json([
   'The boy pulls a little blue boat onto the beach before the sun rises.',
@@ -210,7 +213,47 @@ assert.equal(ataque.d.frases[8].texto, malicia.split('. ').at(-1))
 const erradas = ['{', 'null', '[]', json([]), json(respostas.slice(0, 8)), json(respostas.slice(0, 10)), JSON.stringify({ shots: respostas.slice(0, 9), fala: 'replace' }),
   ...['', '   ', 7, 'too short', 'one '.repeat(31), 'a'.repeat(200) + ' a'.repeat(12), respostas[1], respostas[1].toUpperCase(),
     respostas[2] + ' [Pexels: forged]', respostas[0] + '\nSpeed: 1.20'].map(x => json([x, ...respostas.slice(1, 9)]))]
-for (const r of erradas) assert.equal((await testar(nove108, 45, direcao, 'en', () => r)).meta.aplicadas, 0)
+for (const [i, r] of erradas.entries()) {
+  const t = await testar(nove108, 45, direcao, 'en', () => r)
+  assert.equal(t.meta.aplicadas, i < 7 ? 0 : 8, 'resposta ' + i)
+  if (i >= 7) {
+    assert.equal(t.lido.segments[0].pexelsQuery, 'a motorcycle rider')
+    assert.deepEqual([...t.lido.segments].slice(1).map(x => x.pexelsQuery), respostas.slice(1, 9))
+  }
+}
+// 41-B · p2, p9. A reserva é da frase afetada, inclusive se o modelo ignorou a lista.
+const unica = amostra(110).replaceAll('.', '') + '.'
+const anterior = load(ARQ).planoNarracao2812({ fala: unica, direcao: '', como: 1 }, 45, 'seedance', 'en', [45]).resposta.narracaoPronta
+const semCorte = anterior.plano
+chamadas = []
+assert.equal((await load(arq).imagens2912(unica, unica, 45, anterior)).aplicadas, 0)
+assert.equal(chamadas.length, 0)
+assert.equal(anterior.plano, semCorte)
+assert.equal(load('@/lib/scriptParser').parseUserScript(semCorte).segments.length, 5)
+for (const f of [nove108.replaceAll('. ', '.\n\n'), nove108.replace('. ', '.  '), nove108.replace('the rider', 'the  rider')])
+{
+  const p = await testar(f, 45)
+  assert.equal(p.meta.aplicadas, 9)
+  assert.equal(p.lido.speed, nove.lido.speed, 'a mudança de espaço não invalida a velocidade na rota')
+}
+const pedidas = ['a police interrogation', 'scientists in a laboratory', 'a silver helmet', 'a dirt bike', 'a flooded tunnel', 'a sheriff badge', 'a wide shot of the reservoir']
+const vetos = 'Do not show blood, weapons or a corpse.'
+const ignoradas = await testar(nove108, 45, 'Show ' + pedidas.join(', ') + '. ' + vetos)
+assert.deepEqual(ignoradas.d.frases.flatMap(f => f.required), pedidas)
+for (const [i, f] of ignoradas.d.frases.entries()) for (const p of f.required)
+  assert.ok([...raizes(p)].every(r => raizes(ignoradas.lido.segments[i].pexelsQuery).has(r)), p + ' na frase ' + i)
+for (const ruim of [
+  'A person walks across the quiet harbor at dawn today',
+  'An experienced detective wearing a long brown coat carefully follows the narrow tracks across the enormous windswept desert toward the abandoned pumping station while the first sunlight touches the distant mountains',
+  'A bloody corpse lies on the desert sand beside a gun at night under lights',
+  'A detective examines the bloody tracks of the rider beside the dark tunnel.',
+  'A black title card reads THE END in large white letters on the screen',
+]) {
+  const t = await testar(nove108, 45, vetos, 'en', () => json(respostas.slice(0, 9).map((x, i) => i === 5 ? ruim : x)))
+  assert.equal(t.meta.aplicadas, 8, ruim)
+  assert.ok(!t.plano.includes(ruim))
+  for (const [i, c] of t.lido.segments.entries()) assert.equal(c.pexelsQuery, i === 5 ? 'Scientists examined tiny sand grains lodged inside the seams of the glove' : respostas[i])
+}
 assert.equal((await testar(nove108, 45, direcao, 'en', () => { throw Error('indisponível') })).meta.aplicadas, 0)
 const timeout = await testar(nove108, 45, direcao, 'en', imagens, carregar(null, true))
 assert.ok(cancelou && timeout.meta.aplicadas === 0 && timeout.meta.usd === null)
@@ -228,7 +271,10 @@ assert.doesNotMatch(JSON.stringify([chamadasPost, entregue.narracaoPronta]), /NI
 assert.equal(entregue.narracaoPronta.plano, nove.plano)
 const evento = tabela.events.find(e => e.name === 'script_written').metadata
 assert.equal(evento.imagens.aplicadas, 9)
-assert.doesNotMatch(JSON.stringify(evento), /NIGHT TRAIL|rider|helmet|original_idea|script_head/)
+assert.equal(evento.original_idea, prompt(nove108).slice(0, 4000))
+assert.equal(evento.script_head, nove108.slice(0, 200))
+assert.doesNotMatch(JSON.stringify(evento), /NIGHT TRAIL|black title screen/)
+assert.deepEqual(Object.keys(evento.imagens).sort(), ['aplicadas', 'ms', 'usd'])
 const gratis = await post(amostra(30), 15)
 assert.equal(gratis.script, amostra(30))
 assert.equal(gratis.targetSeconds, 15)

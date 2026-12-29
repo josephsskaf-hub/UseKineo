@@ -109,11 +109,7 @@ function runChecks(over = {}) {
   )
 
   // Superfície 4: prop filmPass passada a TopupUnavailableNote
-  assert.match(
-    gc,
-    /<TopupUnavailableNote\s+fit=\{purchaseFit\}\s+filmPass=\{onFilmPass && !isSubscriber \? \(FILM_PASS_LIVE \? \{ onBuy: onFilmPass, disabled: loading, reason \} : null\) : null\}\s*\/>/,
-    'Surface 4 (TopupUnavailableNote filmPass prop) must be gated by FILM_PASS_LIVE',
-  )
+  assert.doesNotMatch(gc, /<TopupUnavailableNote|<UpgradeModal|filmPass=\{onFilmPass/)
 
   // ── 3. P1 em app/api/credits/route.ts (PGRST116 -> readConfirmedFreeOfferAccount) ───────────
   const pgrst116Payload = extractPgrst116Payload(src(CREDITS))
@@ -180,10 +176,10 @@ const mutants = [
     '{true && (\n                            <button\n                              type="button"\n                              onClick={() => {\n                                if (trialPrimaryUnlocksCurrentFilm) {',
   ],
   [
-    'M6: remover guarda FILM_PASS_LIVE na prop filmPass em GenerateClient (superfície 4)',
+    'M6: a antiga oferta voltou ao formulário',
     GC,
-    'filmPass={onFilmPass && !isSubscriber ? (FILM_PASS_LIVE ? { onBuy: onFilmPass, disabled: loading, reason } : null) : null}',
-    'filmPass={onFilmPass && !isSubscriber ? { onBuy: onFilmPass, disabled: loading, reason } : null}',
+    'function openOutOfCreditsModal(',
+    '<TopupUnavailableNote />; function openOutOfCreditsModal(',
   ],
   [
     'M7: remover defesa em profundidade FILM_PASS_LIVE em TopupUnavailableNote',

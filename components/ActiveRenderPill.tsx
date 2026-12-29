@@ -95,7 +95,7 @@ function probeIdentity(probe: Probe): string {
 }
 
 /** FILME-EM-ANDAMENTO-2812 — o que a sonda leu, para a tela de criar desenhar a linha dela. `filme` só troca quando chega outra leitura; `tocar` mede o toque, que nunca sai da página; `visto` = a pessoa viu o filme ali, e o aviso dele não repete. */
-export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'completed' }>; agora: number; tocar: () => void; visto: () => void }
+export type FilmeNaCriacao = { filme: Extract<Probe, { state: 'rendering' | 'completed' }>; agora: number; tocar: () => void; visto: () => void; episodio?: () => void }
 
 /** `naCriacao`: em /create/film e /create/cartoon a mesma sonda desenha uma linha dentro da tela, no lugar da pílula flutuante. null = nada a dizer. */
 export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeNaCriacao | null, failure?: VideoQualityFailure | null) => ReactNode }) {
@@ -111,7 +111,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // mudança, senão o card de resume e a pílula aparecem JUNTOS na mesma tela.
   // KINEO-ADS-CONSERTOS-1410 — QA 14/10: no /ads a pílula "Your video is ready / Next episode →" cobria os cartões e o
   // KINEO-ADS-CONSERTOS-1410 — player do anúncio. O Studio Ads tem a própria tela de progresso e entrega: lá ela não aparece.
-  const suppressed =
+  const suppressed = naTelaDeCriar ? false :
     (pathname ?? '').startsWith('/generate') || (pathname ?? '').startsWith('/studio/create') ||
     (pathname ?? '').startsWith('/ads') || (pathname ?? '').startsWith('/account') // KINEO-ADS-CONSERTOS-1410 · KINEO-SITE-NOVO-0812: não cobre a zona de perigo em /account
 
@@ -279,7 +279,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // condicao mora no `hidden` (e nao so no JSX) de proposito: senao o efeito
   // de impressao gravaria `active_render_pill_shown` para uma pilula que
   // ninguem viu, e a medicao do #9 mentiria na primeira tela consertada.
-  const renderNaPropriaTela =
+  const renderNaPropriaTela = !naTelaDeCriar &&
     probe?.state === 'rendering' &&
     mesmaTela(
       alvoDaPilula({ state: 'rendering', renderId: probe.renderId, resumable: probe.resumable }).href,
@@ -383,7 +383,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // vozes dizendo a mesma coisa na mesma tela, uma delas com um botao que
   // nao faz nada, e pior do que uma.
   const cliqueMudaDeTela = !mesmaTela(alvo.href, pathname)
-  if (naCriacao && probe.state !== 'failed') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction, visto: naoRepete })}</>
+  if (naCriacao && probe.state !== 'failed') return <>{naCriacao({ filme: probe, agora: tick, tocar: handleAction, visto: naoRepete, episodio: probe.state === 'completed' && probe.title ? () => handleNextEpisode(probe.title!, 'returning_ready_banner') : undefined })}</>
   if (isRendering && !cliqueMudaDeTela) return null
 
   function handleAction() {
@@ -407,7 +407,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
     // #10 — cinto e suspensorio: o ramo acima ja nao renderiza a pilula de
     // render na propria tela de destino, mas um push para a rota atual nunca
     // pode sair daqui em nenhum estado.
-    if (!cliqueMudaDeTela) return
+    if (naTelaDeCriar || !cliqueMudaDeTela) return
     router.push(alvo.href)
   }
 
@@ -435,9 +435,9 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
   // KINEO-SPRINT-V1V4-2026-08-31 (#3) — a terceira saida. "Watch" leva ao que
   // ja acabou; esta leva ao proximo, com o tema ja escrito. Mesmo helper do
   // /history, do /studio e da Library: uma unica definicao de "episodio 2".
-  function handleNextEpisode(seed: string) {
+  function handleNextEpisode(seed: string, source: 'render_pill' | 'returning_ready_banner' = 'render_pill') {
     void trackEvent('series_continue_clicked', {
-      source: 'render_pill',
+      source,
       seed_length: seed.length,
       video_id: probe && probe.state === 'completed' ? probe.videoId : null,
       path: pathname ?? null,
@@ -450,7 +450,7 @@ export default function ActiveRenderPill({ naCriacao }: { naCriacao?: (f: FilmeN
       /* private mode */
     }
     setDismissedId(probeIdentity(probe))
-    router.push(buildStudioSeriesReviewHref(seed, 'render_pill'))
+    router.push(buildStudioSeriesReviewHref(seed, source))
   }
 
   const nextSeed = probe.state === 'completed' ? probe.seriesSeed : null

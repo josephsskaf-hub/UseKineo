@@ -1,5 +1,6 @@
 /* As telas reais do filme dentro do fluxo em tela cheia. Só desenho: nada some, nada muda de função. */
 /* O saldo, a compra de créditos e a conta da casca ficam no mesmo lugar do fluxo; marca e abas saem porque o menu do fluxo entra. */
+[data-dashboard-moldura]:has(main[data-fa-tela=studio]) > [data-create-moldura=topo] { display:none!important; }
 [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) { position:relative; background:#050607!important; }
 [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > [data-create-moldura=topo] { --rc-accent:var(--luz); --accent:var(--luz); position:absolute; inset:0 0 auto; z-index:21; min-height:0!important; border:0!important; background:none!important; pointer-events:none; }
 [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > [data-create-moldura=topo] .rc-nav.ct-nav.ct-nav.ct-nav { display:flex; flex-flow:row nowrap!important; justify-content:flex-end; align-items:center; height:76px; min-height:0; margin:0; padding:0 clamp(20px,3.6vw,72px)!important; border:0!important; background:none!important; }

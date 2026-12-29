@@ -50,12 +50,10 @@ t('handleReset desarma a flag', /function handleReset\(\) \{[\s\S]{0,400}?anothe
 t('handleReset continua fazendo tudo que fazia', /setPhase\('idle'\)[\s\S]{0,300}setAnalysis\(null\)/.test(GC))
 
 // ── 5. Os dois botoes "another Short" foram religados, e SO eles ────────────
-t('UpsellSection usa o interceptador', /onAnother=\{handleAnotherShort\}/.test(GC))
-t('NextActionSection usa o interceptador', /<NextActionSection onAnother=\{handleAnotherShort\}/.test(GC))
+t('a barra mostra a prateleira sem apagar o filme', GC.includes('if (!anotherRoutedRef.current && nextIdeasCount > 0) return handleAnotherShort()'))
+t('nenhuma oferta voltou junto', !/<UpsellSection|<NextActionSection/.test(GC))
 t('nenhum onAnother sobrou com handleReset direto', !/onAnother=\{handleReset\}/.test(GC))
-t('"Start something new" continua sendo reset de verdade',
-  /onClick=\{\(\) => \{[\s\S]{0,400}?handleReset\(\)[\s\S]{0,600}?Start something new/.test(GC) ||
-  /handleReset\(\)[\s\S]{0,900}?Start something new/.test(GC))
+t('Start something new sempre recomeça, inclusive depois da prateleira', /if \(anotherRoutedRef\.current\) handleAnotherShort\(\)\s+else handleReset\(\)[\s\S]{0,600}?Start something new/.test(GC))
 t('"Start over" continua sendo reset de verdade', /onClick=\{handleReset\}[\s\S]{0,600}?Start over/.test(GC))
 
 // ── 6. Fronteira com o Codex: o diff nao toca preco/plano/SKU/oferta ────────

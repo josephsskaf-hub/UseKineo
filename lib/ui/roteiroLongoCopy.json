@@ -1,5 +1,10 @@
 {
   "en": {
+    "fora": "Not spoken:",
+    "incluir": "Add to narration",
+    "removerHash": "Remove # from the spoken text. Write “number one” for #1.",
+    "curta": "Add about {n} words for 15 s or let Kineo finish your script.",
+    "parteGrande": "Part 2 has {n} characters. Each saved script can have up to {max}. Split it into shorter parts.",
     "entre": "Preview a cut for 15 s or keep every word in 30 s with about {s} s of music after the narration.",
     "comMusica": "In a 30 s film, your full narration leaves about {s} s for music and moving images.",
     "fazer": "Make it {s} seconds",
@@ -55,6 +60,11 @@
     "falaEditar": "Change my idea"
   },
   "es": {
+    "fora": "No se narrará:",
+    "incluir": "Añadir a la narración",
+    "removerHash": "Quita el símbolo # del texto hablado. Escribe «número uno» en lugar de #1.",
+    "curta": "Para 15 s, añade unas {n} palabras o deja que Kineo termine el guion.",
+    "parteGrande": "La parte 2 tiene {n} caracteres. El límite por guion es de {max}. Divídelo en partes más cortas.",
     "entre": "Revisa el recorte de 15 s o conserva todo el texto en 30 s con unos {s} s de música al final.",
     "comMusica": "En 30 s, tras la narración completa quedan unos {s} s de imágenes con música.",
     "fazer": "Hacerlo de {s} segundos",
@@ -110,6 +120,11 @@
     "falaEditar": "Cambiar mi idea"
   },
   "de": {
+    "fora": "Nicht gesprochen:",
+    "incluir": "Zum Sprechertext hinzufügen",
+    "removerHash": "Entferne # aus dem Sprechertext. Schreibe „Nummer eins“ statt #1.",
+    "curta": "Ergänze für 15 s etwa {n} Wörter oder lass Kineo den Text fertig schreiben.",
+    "parteGrande": "Teil 2 hat {n} Zeichen. Pro Text sind {max} erlaubt. Teile ihn in kürzere Abschnitte.",
     "entre": "Prüfe die Kurzfassung für 15 s oder behalte in 30 s den ganzen Text mit etwa {s} s Musik am Ende.",
     "comMusica": "Im 30-Sekunden-Film bleiben nach dem ganzen Text etwa {s} s für Bilder mit Musik.",
     "fazer": "Auf {s} Sekunden setzen",
@@ -165,6 +180,11 @@
     "falaEditar": "Meine Idee ändern"
   },
   "fr": {
+    "fora": "Hors narration :",
+    "incluir": "Ajouter à la narration",
+    "removerHash": "Retirez le signe # du texte à lire. Écrivez « numéro un » à la place de #1.",
+    "curta": "Pour 15 s, ajoutez environ {n} mots ou laissez Kineo terminer le texte.",
+    "parteGrande": "La partie 2 contient {n} caractères. La limite par texte est de {max}. Découpez-le en parties plus courtes.",
     "entre": "Vérifiez la version courte de 15 s ou gardez tout le texte en 30 s avec environ {s} s de musique à la fin.",
     "comMusica": "Sur 30 s, votre texte entier laisse environ {s} s d’images en musique à la fin.",
     "fazer": "Choisir {s} secondes",
@@ -220,6 +240,11 @@
     "falaEditar": "Changer mon idée"
   },
   "it": {
+    "fora": "Non verrà letto:",
+    "incluir": "Aggiungi alla narrazione",
+    "removerHash": "Togli # dal testo parlato. Scrivi “numero uno” al posto di #1.",
+    "curta": "Per 15 s aggiungi circa {n} parole o lascia che Kineo completi il testo.",
+    "parteGrande": "La parte 2 ha {n} caratteri. Il limite per testo è {max}. Dividilo in parti più brevi.",
     "entre": "Rivedi il taglio da 15 s o mantieni il testo intero in 30 s con circa {s} s di musica alla fine.",
     "comMusica": "In 30 s, dopo la narrazione completa restano circa {s} s di immagini con musica.",
     "fazer": "Scegli {s} secondi",
@@ -275,6 +300,11 @@
     "falaEditar": "Cambia la mia idea"
   },
   "ru": {
+    "fora": "Не озвучено:",
+    "incluir": "Добавить в озвучку",
+    "removerHash": "Уберите знак # из текста. Вместо #1 напишите «номер один».",
+    "curta": "Для 15 с добавьте около {n} слов или поручите Kineo закончить текст.",
+    "parteGrande": "В части 2 содержится {n} знаков. Лимит на текст — {max}. Разделите его на более короткие части.",
     "entre": "Проверьте сокращённую версию на 15 с или оставьте весь текст на 30 с и около {s} с музыки в конце.",
     "comMusica": "В ролике на 30 с после всего текста останется около {s} с видео с музыкой.",
     "fazer": "Выбрать {s} с",
@@ -330,6 +360,11 @@
     "falaEditar": "Изменить идею"
   },
   "he": {
+    "fora": "לא יוקרא:",
+    "incluir": "הוספה לקריינות",
+    "removerHash": "יש להסיר את הסימן # מהקריינות. במקום #1 אפשר לכתוב ״מספר אחת״.",
+    "curta": "ל־15 שניות אפשר להוסיף כ־{n} מילים או לתת ל־Kineo להשלים את הטקסט.",
+    "parteGrande": "בחלק השני יש {n} תווים. אפשר לשמור עד {max} תווים בכל טקסט. יש לחלק אותו לחלקים קצרים יותר.",
     "entre": "אפשר לבדוק גרסה מקוצרת של 15 שניות או לשמור את כל הטקסט ב־30 שניות עם כ־{s} שניות מוזיקה בסוף.",
     "comMusica": "בסרט של 30 שניות יישארו אחרי הקריינות המלאה כ־{s} שניות של וידאו עם מוזיקה.",
     "fazer": "לבחור {s} שניות",
@@ -385,6 +420,11 @@
     "falaEditar": "לשנות את הרעיון"
   },
   "nl": {
+    "fora": "Niet uitgesproken:",
+    "incluir": "Toevoegen aan de vertelling",
+    "removerHash": "Haal # uit de gesproken tekst. Schrijf ‘nummer één’ in plaats van #1.",
+    "curta": "Voeg voor 15 s ongeveer {n} woorden toe of laat Kineo de tekst afmaken.",
+    "parteGrande": "Deel 2 heeft {n} tekens. Je kunt per tekst maximaal {max} tekens opslaan. Maak de delen korter.",
     "entre": "Bekijk de korte versie van 15 s of houd alle tekst in 30 s met aan het eind ongeveer {s} s muziek.",
     "comMusica": "In 30 s blijft er na je volledige tekst ongeveer {s} s beeld met muziek over.",
     "fazer": "Maak er {s} seconden van",
@@ -440,6 +480,11 @@
     "falaEditar": "Mijn idee aanpassen"
   },
   "pl": {
+    "fora": "Poza narracją:",
+    "incluir": "Dodaj do narracji",
+    "removerHash": "Usuń znak # z tekstu do odczytania. Zamiast #1 napisz „numer jeden”.",
+    "curta": "Aby wypełnić 15 s, dodaj około {n} słów lub pozwól Kineo dokończyć tekst.",
+    "parteGrande": "Część 2 ma {n} znaków. Limit na tekst wynosi {max}. Podziel tekst na krótsze części.",
     "entre": "Sprawdź skrót na 15 s lub zachowaj cały tekst w 30 s z około {s} s muzyki na końcu.",
     "comMusica": "W filmie na 30 s po całym tekście zostanie około {s} s obrazu z muzyką.",
     "fazer": "Wybierz {s} s",

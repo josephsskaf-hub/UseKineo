@@ -81,8 +81,14 @@ ok(component.includes("engine_selection: 'entitlement_aware'") && !component.inc
 
 ok(generate.includes('PUSH27_ONBOARDING_GOAL_SESSION_KEY'), 'goal survives async dispatch and reload boundary')
 ok(generate.includes('isOnboardingGoalId(stored)'), 'stored goal is allow-listed before use')
-ok(generate.includes('onboardingPick(goal: OnboardingGoal)'), 'caller accepts the executed goal contract')
-ok(generate.includes('handleAnalyze(goal.topic'), 'chosen topic reaches the existing analysis path')
+for (const goal of goals.ONBOARDING_GOALS) {
+  const q = new URL(goals.buildHomeWelcomeGoalHref(goal), 'https://fixture.invalid').searchParams
+  equal(q.get('onboarding_goal'), goal.id, 'goal survives the link')
+  equal(q.get('prompt'), goal.topic, 'chosen topic reaches the editor')
+  ok(!q.has('create_intent') && !q.has('autoanalyze'), 'choosing a goal cannot render a video')
+}
+ok(generate.includes("const goal = searchParams?.get('onboarding_goal')") && generate.includes('sessionStorage.setItem(PUSH27_ONBOARDING_GOAL_SESSION_KEY, goal)'), 'goal from the link is saved for dispatch')
+ok(generate.includes('<StudioNaMoldura entry=') && !generate.includes('<NicheOnboarding'), 'the new editor opens without the old onboarding overlay')
 ok(generate.includes('selected_goal: onboardingGoalId()'), 'dispatch records the selected goal')
 ok(generate.includes('first_video_generation_completed_from_viral_onboarding'), 'completion event remains wired')
 ok(generate.includes('selected_goal: selectedGoal'), 'terminal events preserve goal attribution')

@@ -51,9 +51,9 @@ export function historyReferralMissionCopy(
   return {
     eyebrow: `Give ${rewardCredits} credits · Get ${rewardCredits} credits`,
     headline: 'Invite one creator. Keep your video private.',
-    description: `Share only your Kineo invite link. If a qualifying friend signs up and finishes their first video, you can both receive ${rewardCredits} credits.`,
+    description: `Share only your Kineo invite link. When a friend signs up and buys a plan or credits, you both receive ${rewardCredits} credits.`,
     primaryAction: 'Invite on WhatsApp',
-    whatsappMessage: `I made a Short with Kineo. Want to try it? Sign up here and, after your first video qualifies, we can both receive ${rewardCredits} Kineo credits:`,
+    whatsappMessage: `I made a Short with Kineo. Want to try it? Sign up here, and if you buy a plan or credits we both receive ${rewardCredits} Kineo credits:`,
     privacyNote: 'This shares only your Kineo invite link. Your video stays private, and nothing is sent until you choose a person.',
   }
 }
@@ -80,7 +80,7 @@ export function privateFileShareReferral(input: {
     rewardCredits,
     eyebrow: `Private MP4 · ${rewardCredits} credits each`,
     headline: 'Share your MP4. Invite one creator too.',
-    description: `The video stays a direct file. Your Kineo invite goes in the message; after their first video qualifies, you can both receive ${rewardCredits} credits.`,
-    shareText: `I made this Short with Kineo. Want to try it? After your first video qualifies, we can both receive ${rewardCredits} Kineo credits: ${inviteUrl}`,
+    description: `The video stays a direct file. Your Kineo invite goes in the message; when they buy a plan or credits, you both receive ${rewardCredits} credits.`,
+    shareText: `I made this Short with Kineo. Want to try it? If you buy a plan or credits, we both receive ${rewardCredits} Kineo credits: ${inviteUrl}`,
   }
 }

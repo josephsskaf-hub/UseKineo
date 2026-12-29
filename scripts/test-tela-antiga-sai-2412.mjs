@@ -174,7 +174,7 @@ const MUTANTES = [
   ['texto longo perdido na caixa nova', 'regra', REGRA, "if (texto.length > analyzePromptMaxChars(um('script_mode') === 'verbatim' ? 'verbatim' : 'ai')) return intacta", ''],
   ['chave desligada não volta', 'regra', REGRA, "if (release !== 'public') return intacta", ''],
   ['atalho inválido aceito', 'regra', REGRA, 'if (escolha && isChatGptQuickstartChoice(escolha))', 'if (escolha)'],
-  ['origem não segue no pedido', 'episodio', TELA, ' }), origem))', ' }), null))'],
+  ['origem não segue no pedido', 'episodio', TELA, ' }), origem)', ' }), null)'],
   ['evento do episódio some', 'episodio', TELA, 'void trackEvent(NEXT_EPISODE_GENERATE_EVENT,', 'void (0,'],
   ['chegada do ChatGPT não é contada', 'chatgpt', TELA, "if (origem.chatgpt) void trackEvent('chatgpt_quickstart_studio_ready'", "if (false) void trackEvent('chatgpt_quickstart_studio_ready'"],
   ['filme grátis perde os 15 s', 'gratis', TELA, 'const touched = useRef(Boolean(entry?.resumed) && sugerida === null)', 'const touched = useRef(Boolean(entry?.resumed))'],

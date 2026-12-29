@@ -87,7 +87,7 @@ const SEED = 'The lake that turns animals to stone'
 // 1. POSICAO: A PORTA NASCE ANTES DA PRIMEIRA PERGUNTA DA TELA
 // ───────────────────────────────────────────────────────────────────────────
 const iStrip = client.indexOf('composerEpisodeVideo && (')
-const iCategoria = client.indexOf('1 · Choose a category')
+const iCategoria = client.indexOf('Category', client.indexOf('{showStep1 && ('))
 const iRecent = client.indexOf('{showStep1 && <RecentVideosSection')
 ok(iStrip > 0, '1.1 a porta da caixa vazia existe na tela')
 ok(iCategoria > 0 && iStrip < iCategoria,

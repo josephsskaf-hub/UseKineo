@@ -38,7 +38,7 @@ const OFERTA = /offer.*(viewed|shown)$/
 /** Viu uma oferta: qualquer aviso de oferta que apareceu na tela, ou a página de planos. */
 export const ehOferta = (nome: string) => nome === 'pricing_view' || OFERTA.test(nome)
 /** SEGUNDO-FILME-2512 — a pessoa pediu mais um filme ou desenho: apertou gerar, ou bateu no limite tentando. É o passo que anda junto com as vendas. */
-export const PEDIU_FILME = ['studio_simple_generate_clicked', 'analyze_idea_clicked', 'kids_cartoon_generate_clicked', 'kids_cartoon_plans_clicked', 'wall_before_script', 'upgrade_modal_opened', 'second_film_plans_opened',
+export const PEDIU_FILME = ['studio_simple_generate_clicked', 'analyze_idea_clicked', 'kids_cartoon_generate_clicked', 'kids_cartoon_plans_clicked', 'wall_before_script', 'upgrade_modal_opened', 'film_credit_plans_opened', 'second_film_plans_opened',
   // PEDIDOS-NOVOS-2712: o botão do próximo episódio e o convite da Library também são pedido de outro filme.
   'next_episode_button_clicked', 'next_episode_generate_clicked', 'library_ep2_hero_clicked'] as const
 export const ehPedidoDeFilme = (nome: string) => (PEDIU_FILME as readonly string[]).includes(nome)

@@ -25,7 +25,7 @@ function palco({ antes = null, conta: inicial = 'a', contaDepois = inicial, qual
   const visto = [], perguntas = [], gestos = {}, conta = { current: inicial }, naEspera = { current: false }
   // SEGUNDA-IDEIA-2812: tudo o que este guardião provava vale para a MESMA ideia; a ideia nova tem os casos dela no fim
   const c = { visto, SEGUNDA_IDEIA_2812: modo, SEGUNDA_IDEIA_EVENTO: 'next_idea_during_wait', ideiaNovaNaEsperaRef: naEspera, qualIdeia: (dono, texto) => { assert.equal(dono, inicial); assert.equal(typeof texto, 'string'); return qual }, notPaidProven: true, hasPaid: false, isStarter: false, isCreator: false, isStudio: false, ...plano, filmeEmCursoSeguraParede: regra.filmeEmCursoSeguraParede, paredePerguntaRef: { current: null }, serverActiveRenderRef: { current: antes }, currentUserIdRef: conta, searchParams: studio ? new URLSearchParams({ studio }) : null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15,
-    Date: { now: () => AGORA }, setAutoanalyzeSaldo: (v) => visto.push('saldo:' + v), setAutoWaitTick: () => visto.push('tick'), consumirAutoanalyze: (k) => visto.push('consumido:' + k), trackEvent: (n) => visto.push(n),
+    Date: { now: () => AGORA }, setAindaNoForno: f => visto.push('espera:' + f.motivo), setAutoanalyzeSaldo: (v) => visto.push('saldo:' + v), setAutoWaitTick: () => visto.push('tick'), consumirAutoanalyze: (k) => visto.push('consumido:' + k), trackEvent: (n) => visto.push(n),
     refreshServerActiveRender: () => new Promise((ok, erro) => perguntas.push({ ok, erro })), rotaDeMudarIdeia: (_, ideia) => '/create/film?prompt=' + ideia,
     window: { addEventListener: (n, f) => { gestos[n] = f }, removeEventListener: (n, f) => { if (gestos[n] === f) delete gestos[n] }, history: { replaceState: (_a, _b, u) => visto.push('guarda:' + u) }, location: { assign: (u) => visto.push('vai:' + u) } } }
   runInNewContext(abrir + trecho.replaceAll('openOutOfCreditsModal()', 'abrir()') + ';globalThis.passo = passo;globalThis.abrir = abrir', c)
@@ -45,9 +45,9 @@ async function volta(resposta, { vezes = 1, ...opcoes } = {}) {
   return p
 }
 for (const vezes of [1, 3]) {
-  const p = await volta(vivo(2), { vezes }), v = p.visto, guarda = v.indexOf('guarda:/create/film?prompt=ideia')
-  assert.ok(v.includes('vai:/library') && v.includes('wall_held_film_rendering'), 'com filme: vai ver o filme')
-  assert.ok(guarda >= 0 && guarda < v.indexOf('vai:/library'), 'a ideia fica guardada antes de sair')
+  const p = await volta(vivo(2), { vezes }), v = p.visto
+  assert.ok(v.includes('espera:rendering') && v.includes('wall_held_film_rendering'), 'espera pelo filme')
+  assert.ok(v.includes('consumido:ideia') && !v.some(x=>x.startsWith('vai:')), 'não perde a ideia nem sai da página')
   assert.ok(!v.includes('PLANOS') && !v.includes('wall_before_script'), 'com filme: planos fechados')
   p.passo('ideia')
   assert.equal(v.filter((x) => x === 'wall_held_film_rendering').length, 1, 'sai uma vez só')
@@ -85,14 +85,14 @@ for (const opcoes of [{}, { studio: '1' }]) {
   assert.ok(!v.some((x) => x.startsWith('vai:') || x.startsWith('guarda:')) && !v.includes('wall_held_film_rendering'), 'ideia nova: nada de Library')
   assert.equal(p.naEspera.current, false, 'a marca só vale para esta abertura')
 }
-{ const p = await volta(vivo(2), { qual: 'nova', modo: 'off' }); assert.ok(p.visto.includes('vai:/library') && !p.visto.some((x) => x.startsWith('PLANOS')), 'desligada: a tela de antes') }
+{ const p = await volta(vivo(2), { qual: 'nova', modo: 'off' }); assert.ok(p.visto.includes('espera:rendering') && !p.visto.some((x) => x.startsWith('PLANOS')), 'desligada: a tela de antes') }
 { const p = palco({ qual: 'nova' }); p.passo('ideia'); p.gestos.keydown(); p.perguntas[0].ok(vivo(2)); await pausa(); p.passo('ideia'); assert.ok(!p.visto.some((x) => x.startsWith('vai:') || x.startsWith('PLANOS')) && p.visto.includes('consumido:ideia'), 'escrevendo aqui, sem a cortina: fica na página') }
 { const p = palco({ qual: 'nova', studio: '1' }); p.passo('ideia'); p.gestos.pointerdown(); p.perguntas[0].ok(vivo(2)); await pausa(); p.passo('ideia'); assert.ok(p.visto.includes('PLANOS com o filme em andamento'), 'tocou na cortina: não há onde escrever, os planos abrem') }
 abrePlanos((await volta(null, { qual: 'nova' })).visto, 'ideia nova sem filme vivo')
 // não dá para saber se a ideia é nova (outro aparelho, janela anônima), ou a conta já pagou, ou não há prova de que nunca pagou: a tela de antes
 for (const opcoes of [{ qual: 'desconhecida' }, ...['hasPaid', 'isStarter', 'isCreator', 'isStudio'].map((k) => ({ qual: 'nova', plano: { [k]: true } })), { qual: 'nova', plano: { notPaidProven: false } }]) {
-  const v = (await volta(vivo(2), opcoes)).visto; assert.ok(v.includes('vai:/library') && !v.some((x) => x.startsWith('PLANOS')), 'como antes: ' + JSON.stringify(opcoes))
+  const v = (await volta(vivo(2), opcoes)).visto; assert.ok(v.includes('espera:rendering') && !v.some((x) => x.startsWith('PLANOS')), 'como antes: ' + JSON.stringify(opcoes))
 }
 const modal = tela.slice(tela.indexOf('  function openOutOfCreditsModal('))
-assert.ok(!modal.slice(0, modal.indexOf('setUpgradeReason(resolvedReason)')).includes('filmeEmCursoSeguraParede'), 'o clique em comprar não passa por esta regra')
+assert.ok(!modal.slice(0, modal.indexOf('function handleAnalyzeGuarded(')).includes('filmeEmCursoSeguraParede'), 'o clique em comprar não passa por esta regra')
 console.log('test-parede-filme-em-curso-2212: ok')

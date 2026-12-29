@@ -1,12 +1,13 @@
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { ANALYZE_PROMPT_MAX_CHARS } from '@/lib/analyzeLimits'
 import { frasesDaFala2712 } from '@/lib/cinematic/cortarPorFrases2712'
+import { resolveVerbatimSegments } from '@/lib/cinematic/verbatimBeats'
 import { duracoesDosBlocosOmni0612 } from '@/lib/cinematic/omniMultiBloco0612'
 import { visualCueValues } from '@/lib/growth/planoDoFilme'
 import { openaiDireto2512 } from '@/lib/openaiDireto2512'
 import { usdFromUsage } from '@/lib/regua95/coherenceV2'
 import { parseSpeed, parseUserScript } from '@/lib/scriptParser'
-import { pistas, raizes } from './planoNarracao2812'
+import { casarPistas2812, pistas, raizes, vetoVisual2912 } from './planoNarracao2812'
 import { vozIngles2912 } from './ritmoNarracao2912'
 import { segundosDaVoz2512 } from './vozDeVerdade2512'
 
@@ -52,8 +53,13 @@ export async function imagens2912(pedido: string, fala: string, s: number, n: { 
   try {
     const speed = parseSpeed(n.plano ?? '')
     const partes = partes2912(fala, n.language, s, speed ?? 1)
-    if (!partes.length || partes.join(' ') !== fala) return evento(0)
-    const dados = { pedido, imagens: pistas(n.direcao), frases: partes.map((texto, i) => ({ n: i + 1, texto })) }
+    const junta = (x: string) => x.replace(/\s+/gu, ' ').trim()
+    if (partes.length < Math.ceil(s / 9) || junta(partes.join(' ')) !== junta(fala)) return evento(0)
+    const ingles = n.language === 'en'
+    const veto = ingles ? vetoVisual2912(n.direcao) : () => false
+    const pedidos = pistas(n.direcao)
+    const casadas = casarPistas2812(pedidos, partes)
+    const dados = { pedido, imagens: pedidos, frases: partes.map((texto, i) => ({ n: i + 1, texto, ...(ingles && { required: casadas[i] }) })) }
     const resultado = await Promise.race([
       openaiDireto2512().chat.completions.create({
         model: AI_TEXT_MODELS.utility, temperature: 0.1, max_tokens: 64 * partes.length + 32,
@@ -68,15 +74,28 @@ export async function imagens2912(pedido: string, fala: string, s: number, n: { 
     if (Date.now() - inicio > 5000) return evento(0)
     const json = JSON.parse(resultado.choices[0].message.content ?? '')
     if (!Array.isArray(json.shots) || json.shots.length !== partes.length || Object.keys(json).length !== 1) return evento(0)
-    const imagens: string[] = json.shots.map((x: unknown) => visualCueValues([x])?.[0] ?? '')
-    if (imagens.some(x => !/\p{L}/u.test(x) || x.split(/\s+/).length < 12 || x.split(/\s+/).length > 30) ||
-        new Set(imagens.map(x => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''))).size !== partes.length) return evento(0)
+    const vistas = new Set<string>()
+    const imagens = partes.map((f, i) => {
+      const x = visualCueValues([json.shots[i]])?.[0] ?? ''
+      const quantidade = x.split(/\s+/).length, chave = x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+      const presentes = raizes(x)
+      const pedido = casadas[i].join(', ')
+      if (/\p{L}/u.test(x) && quantidade >= 12 && quantidade <= 30 && !vistas.has(chave) && !veto(x) &&
+          (!ingles || [...raizes(pedido)].every(p => presentes.has(p)))) {
+        vistas.add(chave)
+        return x
+      }
+      if (pedido) return pedido
+      const reserva = resolveVerbatimSegments({ segments: [], narration: f }, 1)[0].pexelsQuery
+      return veto(reserva) ? 'cinematic documentary scene' : reserva
+    })
+    if (!vistas.size || (!ingles && vistas.size !== partes.length) || imagens.some(x => !visualCueValues([x]))) return evento(0)
     const plano = (speed ? 'Speed: ' + speed + '\n' : '') + partes.map((f, i) => '[Pexels: ' + imagens[i] + '] ' + f).join('\n\n')
     const lido = parseUserScript(plano)
-    if (plano.length > ANALYZE_PROMPT_MAX_CHARS || lido.speed !== speed || lido.narration !== fala ||
-        lido.segments.length !== partes.length || lido.segments.some((c, i) => c.voiceover !== partes[i] || c.pexelsQuery !== imagens[i])) return evento(0)
+    if (plano.length > ANALYZE_PROMPT_MAX_CHARS || lido.speed !== speed || junta(lido.narration) !== junta(fala) ||
+        lido.segments.length !== partes.length || lido.segments.some((c, i) => junta(c.voiceover) !== junta(partes[i]) || c.pexelsQuery !== imagens[i])) return evento(0)
     n.plano = plano
-    return evento(partes.length)
+    return evento(vistas.size)
   } catch { return evento(0) }
   finally { clearTimeout(timer) }
 }

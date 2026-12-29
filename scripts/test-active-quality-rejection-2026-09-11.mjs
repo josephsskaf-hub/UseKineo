@@ -155,7 +155,7 @@ for (const pending of [false, true]) {
   const code = ts.transpileModule(`export ${functions.get('refreshServerActiveRender').getText(ast)}\nexport ${functions.get('resumeServerActiveRender').getText(ast)}`, { compilerOptions: { module: 1, target: 9 } }).outputText
   vm.runInNewContext(code, {
     exports, ...refs, fetch: async url => { eq(url, '/api/compose/active', 'Consumer only reads active probe'); return { ok: true, json: async () => r.reply.body } },
-    setServerActiveRender: value => selected.push(value), setServerActiveRenderTick() {}, trackEvent: forbidden,
+    setFilmeFalhou: value => eq(value, true, 'The terminal response offers editing, never a resume'), setServerActiveRender: value => selected.push(value), setServerActiveRenderTick() {}, trackEvent: forbidden,
   })
   eq(await exports.refreshServerActiveRender(), null, 'Actual consumer clears stale rendering probe for terminal response')
   eq(refs.serverActiveRenderRef.current, null, 'Terminal tombstone cannot offer resume')

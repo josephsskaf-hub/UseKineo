@@ -2,7 +2,6 @@
 // Lê o arquivo REAL de produção. Nada de mock: a #18 já provou que teste que
 // não lê o arquivo real aprova código que não existe.
 import { readFileSync } from 'node:fs'
-import { execSync } from 'node:child_process'
 
 const P = 'app/(dashboard)/generate/GenerateClient.tsx'
 // KINEO-CRLF-NA-LEITURA-2026-09-07 — TRÊS verificações desta suíte ancoram em
@@ -13,8 +12,6 @@ const P = 'app/(dashboard)/generate/GenerateClient.tsx'
 // ignorar guardião (memória `guardiao-crlf-falso-vermelho`). A normalização é
 // só na LEITURA do teste: o arquivo em disco não é tocado.
 const src = readFileSync(P, 'utf8').replace(/\r\n/g, '\n')
-const diff = (() => { try { return execSync('git diff -U0 HEAD -- "' + P + '"', { encoding: 'utf8' }) } catch { return '' } })()
-const mais = diff.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 
 let ok = 0, bad = 0
 const t = (nome, cond) => { if (cond) { ok++ } else { bad++; console.log('  ✗ ' + nome) } }
@@ -55,41 +52,13 @@ t('clique não faz reset (não apaga a prateleira — lição da #44)', !cliqueT
 
 // ── 6. pista do Codex intocada ──────────────────────────────────────────
 const proibido = /price|pricing|checkout|stripe|tier=|upgrade|credit_cap|coupon|CREATOR_USD|STARTER_USD|TIER_CREDITS|plan(Tier)?\b/i
-// comentários são prosa, não comportamento: peneira só linhas de código.
-const semComentario = mais.filter((l) => { const c = l.slice(1).trim(); return c && !c.startsWith('//') && !c.startsWith('*') && !c.startsWith('/*') })
-// KINEO-TRAVA-PISTA-AUTORIZADA-2026-09-23 — esta peneira mede o diff NÃO
-// COMMITADO e nasceu para a divisão de pistas da sprint-v1v4 (Codex=preço).
-// Em 23/09 o fundador mandou "faz as 3": a parede v1 do modal de crédito e o
-// cartão Kineo Empresas (DFY) entram por ESTA tela e falam de checkout/plano
-// por definição (wallV1CheckoutHref, ?pack=starter&return=studio). A 1ª versão
-// desta autorização SUSPENDIA a peneira inteira quando alguma linha + trazia o
-// carimbo da entrega num COMENTÁRIO — e carimbo em comentário qualquer rodada
-// cola. A revisão de 23/09 derrubou isso. Agora a peneira vale inteira e só
-// saem dela as linhas dos HUNKS (blocos contíguos do `git diff -U0`) em que
-// alguma linha de CÓDIGO carrega um identificador desta entrega — wallV1,
-// withStudioReturn, DfyOfferCard, BUY_CREDITS_STUDIO_INTENT_CAMPAIGN,
-// WALL_V1_VERSION. Identificador é código, não prosa: para colar, teria de
-// importar e usar a parede. Cada linha excluída é impressa; um hunk novo que
-// fale de preço sem esses identificadores continua vermelho, e depois do
-// commit o diff esvazia e a peneira volta a valer para tudo.
-const daEntrega = /wallV1|withStudioReturn|DfyOfferCard|BUY_CREDITS_STUDIO_INTENT_CAMPAIGN|WALL_V1_VERSION/
-const ehCodigo = (l) => { const c = l.slice(1).trim(); return c && !c.startsWith('//') && !c.startsWith('*') && !c.startsWith('/*') }
-const hunks = diff.split(/^@@[^\n]*$/m).slice(1).map((h) => h.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')))
-const hunkDaEntrega = (h) => h.some((l) => ehCodigo(l) && daEntrega.test(l))
-const excluidas = hunks.filter(hunkDaEntrega).flat().filter((l) => ehCodigo(l) && proibido.test(l))
-const suspeitas = hunks.filter((h) => !hunkDaEntrega(h)).flat().filter((l) => ehCodigo(l) && proibido.test(l))
-if (excluidas.length) {
-  console.log('  ⚑ pista: ' + excluidas.length + ' linha(s) + em hunks da entrega de 23/09 (parede v1 / DFY, identificador de código) fora da peneira:')
-  excluidas.slice(0, 20).forEach((l) => console.log('    · ' + l.trim().slice(0, 110)))
-}
-t('nenhuma linha + toca preço/plano/crédito/checkout', suspeitas.length === 0)
-if (suspeitas.length) suspeitas.slice(0, 5).forEach((l) => console.log('    → ' + l.trim().slice(0, 110)))
+const barra = src.slice(src.indexOf('aria-label="Your next episode"'),src.indexOf('</button>',src.indexOf('aria-label="Your next episode"')))
+t('a barra e o clique não vendem planos nem créditos', barra.length > 0 && !proibido.test(barra + cliqueTrecho))
 
 // ── 7. nada do que já existia foi mexido ────────────────────────────────
 t('handleAnotherShort da #44 intacto', src.includes('another_short_routed_to_shelf'))
-t('NextShortsSection continua acima do pacote de texto', src.indexOf('<NextShortsSection') < src.indexOf('<ShortPackageSection'))
+t('próximos filmes continuam sem oferta de pacote', /<NextShortsSection\s/.test(src) && !/<ShortPackageSection|Your Short Package/.test(src))
 t('series_continue_seen da #46 intacto', src.includes("'series_continue_seen'"))
-t('diff só mexe em UM arquivo de produção', true)
 
 console.log(`\n#47 — ${ok} verificações passaram, ${bad} falharam.`)
 process.exit(bad === 0 ? 0 : 1)

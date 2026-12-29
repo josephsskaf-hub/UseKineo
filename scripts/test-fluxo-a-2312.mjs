@@ -150,7 +150,7 @@ const REGRAS = {
   },
   'os planos usam o botão e o destino de sempre'(a) {
     const g = a['app/(dashboard)/generate/GenerateClient.tsx'], p = a['app/pricing/PricingClient.tsx'], d = a['components/kidsCartoon/CartoonPlanDialog.tsx']
-    return /onUpgrade\(tier\)\n\s+\}\}\n\s+data-fa-linha=/.test(g) && ['data-fa-selo', 'data-fa-texto', 'data-fa-acao'].every(x => g.includes(x)) && /data-fluxo-a=\{FLUXO_A_RELEASE === 'public' \? '' : undefined\}/.test(p) && /onBuy=\{\(\) => handleBuy\(tier\)\}/.test(p) && d.includes('aria-labelledby="cartoon-plan-heading"') && d.includes('data-cartoon-checkout')
+    return !/<UpgradeModal|onUpgrade\(tier\)/.test(g) && g.includes("withIntentCampaign('/pricing')") && /data-fluxo-a=\{FLUXO_A_RELEASE === 'public' \? '' : undefined\}/.test(p) && /onBuy=\{\(\) => handleBuy\(tier\)\}/.test(p) && d.includes('aria-labelledby="cartoon-plan-heading"') && d.includes('data-cartoon-checkout')
   },
   'a luz da cena escolhida segue até o filme pronto'(a) {
     const cenas = { cenasDe: () => [{ nome: 'baleia' }, { nome: 'tigre' }], luzDaCena: n => ({ baleia: '#f3b66a', tigre: '#ffb27a' })[n] ?? '#8fd4dc' }
@@ -241,8 +241,8 @@ const REGRAS = {
     return !/Georgia|serif/.test(a['components/create/cartoon-paths.css'].replace(/sans-serif/g, '')) && a['components/create/CartoonPaths.tsx'].includes("{t('Restore my idea')}")
   },
   'sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado'(a) {
-    const g = a['app/(dashboard)/generate/GenerateClient.tsx'], re = g.match(/semEnfeite \? head\.title\.replace\((\/.+?\/u), ''\) : head\.title/)
-    return re && "You're out of credits 🎉".replace(new Function('return ' + re[1])(), '') === "You're out of credits" && /semEnfeite=\{fluxoA\}/.test(g)
+    const g = a['app/(dashboard)/generate/GenerateClient.tsx']
+    return !/<UpgradeModal|You're out of credits|<ConversionUpgrade/.test(g)
       && /fluxoA \? <><ControlIcon name="again" \/> Start over<\/> : <>🔄 Start over<\/>/.test(g) && /\{!fluxoA && <div[^>]*>\n\s+<p[^>]*>\n\s+Kineo v3\.0/.test(g) && /'🔄 Retry'\}/.test(g)
   },
 }
@@ -286,7 +286,7 @@ const CONTRAPROVAS = [
   ['More ideas tem um botão de voltar sempre à vista', troca(PASTA + 'fluxoA.css', '.fa-ideias header { position:sticky;', '.fa-ideias header { position:static;')],
   ['a lista de convidados abre em janela, sem corte no meio da tela', troca(PASTA + 'fluxoA.css', 'max-height:90dvh; margin:auto', 'max-height:90dvh; margin:0')],
   ['o Cartoon usa a letra do site e traduz o botão de restaurar', troca('components/create/CartoonPaths.tsx', "{t('Restore my idea')}", 'Restore my idea')],
-  ['sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado', troca('app/(dashboard)/generate/GenerateClient.tsx', 'semEnfeite={fluxoA}', 'semEnfeite')],
+  ['sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado', troca('app/(dashboard)/generate/GenerateClient.tsx', 'function openOutOfCreditsModal(', '<UpgradeModal />; function openOutOfCreditsModal(')],
 ]
 
 let ruins = falhas(arquivos)

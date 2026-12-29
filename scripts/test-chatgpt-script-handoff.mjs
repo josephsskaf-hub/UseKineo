@@ -53,7 +53,10 @@ function count(source, needle) {
 }
 
 try {
-  execFileSync(process.execPath, [
+  if (process.argv.includes('--transpile-only')) {
+    const { transpileFixtures } = await import('./test-support/transpile-fixtures-45b.mjs')
+    transpileFixtures(join(root, 'lib'), out, ['creationHandoff.ts', 'organicFunnel.ts', 'growth/organicSignupTruth.ts'])
+  } else execFileSync(process.execPath, [
     tsc,
     join(root, 'lib', 'creationHandoff.ts'),
     join(root, 'lib', 'organicFunnel.ts'),

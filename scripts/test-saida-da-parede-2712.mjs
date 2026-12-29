@@ -1,14 +1,14 @@
 // SAIDA-DA-PAREDE-2712 — a pessoa pediu um filme na caixa, faltou crédito e ela fechou os planos sem pagar. Ela volta à caixa com o pedido inteiro e lê o que falta em uma linha.
 // As telas são as de verdade (a caixa, o gerador e a parede); o servidor e o navegador são de mentira. Sem rede. A prova de que "tudo voltou" é o pedido: gerar de novo manda o mesmo endereço, letra por letra.
-//   fecha:     fecha os planos, com vários jeitos de pedir um filme: nada é escrito, a tela não diz que escreve, e tudo volta;
+//   fecha:     abre os planos sem iniciar roteiro nem compra. A seta Voltar devolve todas as escolhas.
 //   volta:     aperta voltar no navegador, recarrega, ou vai à página de planos (quem já tem um filme) e volta;
 //   linha:     a linha acompanha: o crédito chegou, e ela sai; outra ideia, e ela sai também;
-//   assina:    quem assina vê a recarga, e fechar enquanto o pagamento abre não cancela nada;
+//   assina:    quem assina recupera a recarga ao voltar dos planos.
 //   episodio:  o próximo episódio continua ligado ao filme de onde veio;
 //   desenho:   a tela dos desenhos abre os planos por cima: fechar deixa o texto e as escolhas onde estavam, e a mesma linha;
 //   ninguem:   outra conta, visita, pedido velho e filme já aceito: nem texto nem linha;
 //   alto:      no celular, a marca, o botão de comprar, o saldo e a conta cabem na mesma linha; e a etiqueta que tem fundo da cor da ação leva a letra que se lê sobre ela;
-//   parada:    a cortina com o pedido gasto e nada andando leva de volta ao texto; o filme em curso leva à Library.
+//   parada:    a cortina com o pedido gasto leva de volta ao texto. O filme em curso tem a sua tela.
 // Rodar uma parte só: node scripts/test-saida-da-parede-2712.mjs <cena> [0 = sem contraprovas, ou 1/2 = a primeira metade delas]
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -46,7 +46,21 @@ async function caixa(conta, { url = '/create/film', sessao = [], entry = {}, tro
 }
 /** O gerador com o pedido da caixa. */
 const gerador = (conta, url, sessao, { troca, extra } = {}) => tela(pessoa(150), GERADOR, { initialViralPrompt: '', initialUserId: 'u1', initialChipSeed: .5, refusalNotice: null, kineo1Visible: null, fluxoA: true, seedance15: true, ...(new URL(url, 'https://x').searchParams.get('look') ? { filmLook: new URL(url, 'https://x').searchParams.get('look'), publicLookEntry: true } : {}), ...(new URL(url, 'https://x').searchParams.get('voice_mode') ? { initialVoiceMode: new URL(url, 'https://x').searchParams.get('voice_mode') } : {}) }, url, servidor(conta, extra), troca, sessao)
-const parede = (t) => t.acha((p) => p['data-conversion-upgrade'] !== undefined || p['aria-labelledby'] === 'upgrade-modal-title')[0], fechar = (t) => t.acha((p, tipo) => tipo === 'button' && (p['aria-label'] === 'Close upgrade' || /^Maybe later$/.test(t.texto({ props: p }))))[0]
+const parede = (t) => t.acha((p) => p['data-conversion-upgrade'] !== undefined || p['aria-labelledby'] === 'upgrade-modal-title')[0]
+function voltaDosPlanos(g, esperado = '/create/film') {
+  assert.equal(g.idas.length, 1)
+  const p = new URL(g.idas[0], 'https://www.usekineo.com')
+  assert.equal(p.pathname, '/pricing')
+  assert.ok(p.searchParams.has('editor_attempt'), 'a compra preserva o pedido')
+  assert.equal(p.searchParams.has('prompt'), false)
+  assert.equal(Boolean(parede(g)), false)
+  assert.equal(escritas(g), 0)
+  assert.equal(g.de('/api/stripe/checkout').length, 0)
+  const { pathname, search } = globalThis.window.location
+  assert.equal(pathname + search, esperado, 'a seta Voltar retorna ao editor com o mesmo endereço')
+  return esperado
+}
+const emCurso = t => t.acha(p => p['data-fluxo-a-filme'] === 'filming')[0]
 const escreve = (t) => /Writing your script|Directing your film/.test(t.texto({ props: { children: t.acha((_, tipo) => tipo === 'main') } })), escritas = (t) => t.de(ESCRITOR).length + t.de(ANALISE).length + t.de(FILMES).length
 /** O preço de verdade, da função que cobra. */
 const precoDe = (t, url) => { const q = new URL(url, 'https://x').searchParams, s = Number(q.get('duration')); return t.aba.m('lib/credits/engineCost').creditCostForDuration('cinematic_ai', true, s) * (q.get('hd') === '1080' ? 2 : 1) }
@@ -69,9 +83,9 @@ async function voltou(conta, { endereco, sessao, pedido, o, entry, troca, plano 
 const cenas = {
   fecha: async (troca) => {
     for (const [nome, o] of Object.entries({ 'só a ideia': {}, 'desenho, 35 s, deitado, em espanhol': { desenho: true, segundos: 35, formato: '16:9', lingua: 'es' }, 'câmera escolhida': { camera: true, segundos: 45 }, 'palavra por palavra': { texto: PRONTO, verbatim: true, segundos: 35 }, 'os personagens falam': { fala: true, texto: 'A fox tells a joke to the moon' } })) {
-      const conta = livre(o.fala ? 3 : 0), { pedido, g } = await ateAParede(conta, o, { troca }); assert.ok(parede(g), nome); await g.clica(fechar(g), 'fechar os planos')
-      assert.deepEqual([g.idas, escreve(g), escritas(g), Boolean(parede(g))], [['/create/film'], false, 0, false], nome + ': de volta à caixa, e nada foi escrito'); assert.match(g.texto(g.acha((_, tipo) => tipo === 'h1')[0]), /^Your text is saved$/)
-      await g.assenta(4); assert.equal(g.idas.length, 1, 'uma ida só'); g.fala(); await voltou(conta, { endereco: g.idas[0], sessao: aba(g), pedido, o, troca })
+      const conta = livre(o.fala ? 3 : 0), { pedido, g } = await ateAParede(conta, o, { troca }); const endereco = voltaDosPlanos(g)
+      assert.equal(Boolean(parede(g)), false, nome)
+      await g.assenta(4); assert.equal(g.idas.length, 1, 'uma ida só'); g.fala(); await voltou(conta, { endereco, sessao: aba(g), pedido, o, troca })
     }
   },
   volta: async (troca) => {
@@ -83,28 +97,28 @@ const cenas = {
     // já tem um filme: os planos são uma página. Voltar dela abre a mesma caixa
     { const jaViu = livre(0, 1), { pedido, g } = await ateAParede(jaViu, o, { troca }), aqui = globalThis.window.location; assert.deepEqual([g.idas, Boolean(parede(g)), aqui.pathname + aqui.search], [[PLANOS], false, '/create/film']); g.fala(); await voltou(jaViu, { endereco: '/create/film', sessao: aba(g), pedido, o, troca }) }
     // saiu da caixa com um texto no endereço e já o tinha mudado: volta o que ela mudou, no endereço de antes
-    { const url = '/create/film?ideia=' + encodeURIComponent('A link wrote this'), entry = { text: 'A link wrote this' }, { pedido, g } = await ateAParede(conta, {}, { url, entry, troca }); await g.clica(fechar(g), 'fechar'); assert.deepEqual(g.idas, [url]); g.fala(); await voltou(conta, { endereco: url, sessao: aba(g), pedido, o: {}, entry, troca }) }
+    { const url = '/create/film?ideia=' + encodeURIComponent('A link wrote this'), entry = { text: 'A link wrote this' }, { pedido, g } = await ateAParede(conta, {}, { url, entry, troca }); voltaDosPlanos(g, url); g.fala(); await voltou(conta, { endereco: url, sessao: aba(g), pedido, o: {}, entry, troca }) }
   },
   linha: async (troca) => {
     // com a foto de uma pessoa o preço é outro, e só o botão o sabe: a linha não diz número
     assert.ok(le(BOTAO, troca).includes('custo === null || advanced.starActive || advanced.surcharge ? { faltam: null } : c.parado'))
     // o crédito chegou com a caixa aberta: a linha sai sozinha. Trocou de ideia: também
-    { let conta = livre(0); const { g } = await ateAParede(conta, {}, { troca }); await g.clica(fechar(g), 'fechar'); g.fala(); const c = await caixa(conta, { sessao: aba(g), troca }); assert.ok(c.linha()); c.campo().props.onChange({ target: { value: TEXTO + ', alone' } }); await c.assenta(); assert.ok(c.linha(), 'um retoque continua o mesmo pedido')
+    { let conta = livre(0); const { g } = await ateAParede(conta, {}, { troca }); voltaDosPlanos(g); g.fala(); const c = await caixa(conta, { sessao: aba(g), troca }); assert.ok(c.linha()); c.campo().props.onChange({ target: { value: TEXTO + ', alone' } }); await c.assenta(); assert.ok(c.linha(), 'um retoque continua o mesmo pedido')
       // o texto pede outra duração: o botão esconde o preço, e a linha esconde o número. Tirou o pedido, os dois voltam
       const cheia = c.linha(); assert.match(cheia, /needs \d+ more credits/); c.campo().props.onChange({ target: { value: TEXTO + '. Make it 30 seconds' } }); await c.assenta(); assert.deepEqual([c.linha(), /credits/.test(c.gerarDiz())], ['Your text is saved.View plans', false]); c.campo().props.onChange({ target: { value: TEXTO } }); await c.assenta(); assert.deepEqual([c.linha(), /credits/.test(c.gerarDiz())], [cheia, true])
       c.campo().props.onChange({ target: { value: 'Something else entirely, about boats' } }); await c.assenta(); assert.equal(c.linha(), null, 'outra ideia'); c.campo().props.onChange({ target: { value: TEXTO } }); await c.assenta(); assert.ok(c.linha()); conta.credits = 300; globalThis.window.dispatchEvent(new Event('creditsChanged')); await c.assenta(8); assert.equal(c.linha(), null, 'o crédito chegou'); c.fala() }
   },
   assina: async (troca) => {
-    const conta = creator(5); for (const o of [{}, { hd: true, segundos: 35 }]) { const { pedido, g } = await ateAParede(conta, o, { troca }); if (o.hd) assert.match(pedido, /hd=1080/); assert.ok(parede(g)); await g.clica(fechar(g), 'fechar'); assert.deepEqual(g.idas, ['/create/film']); g.fala(); const c = await voltou(conta, { endereco: '/create/film', sessao: aba(g), pedido, o, troca, plano: false }); assert.deepEqual([c.acha((p) => p['data-kineo'] === 'buy-credits-entry').length >= 2, c.acha((p) => p['data-parede-planos'] !== undefined).length], [true, 0], 'quem assina compra créditos ali mesmo') }
-    // o pagamento está abrindo: fechar não o cancela, na compra do plano e na recarga
-    { const g = le(GERADOR, troca), a = g.indexOf('\nfunction UpgradeModal({'), modal = g.slice(a, g.indexOf('\n}\n', g.indexOf('Maybe later', a))); assert.ok(modal.includes('const fechar = () => { if (topupCheckout.pending === null) onClose() }')); assert.equal(modal.split('onClick={fechar}').length, 3, 'o fundo e o botão'); assert.ok(!modal.includes('onClick={onClose}')) }
-    { const { g } = await ateAParede(livre(0), {}, { troca }); const paga = g.acha((p, tipo) => tipo === 'button' && /^(Start|Get|Choose|Continue|Pay)/.test(g.texto({ props: p })))[0]; assert.ok(paga, 'o botão de pagar'); await g.clica(paga, 'pagar'); const foi = [...g.idas]; assert.equal(foi.length, 1); assert.match(foi[0], /checkout/); await g.clica(fechar(g), 'fechar'); assert.deepEqual(g.idas, foi, 'a ida ao pagamento segue'); g.fala() }
+    const conta = creator(5); for (const o of [{}, { hd: true, segundos: 35 }]) { const { pedido, g } = await ateAParede(conta, o, { troca }); if (o.hd) assert.match(pedido, /hd=1080/); voltaDosPlanos(g); g.fala(); const c = await voltou(conta, { endereco: '/create/film', sessao: aba(g), pedido, o, troca, plano: false }); assert.deepEqual([c.acha((p) => p['data-kineo'] === 'buy-credits-entry').length >= 2, c.acha((p) => p['data-parede-planos'] !== undefined).length], [true, 0], 'quem assina compra créditos ali mesmo') }
+    // A compra ocorre em /pricing. No gerador não há como abrir ou fechar a antiga parede.
+    assert.doesNotMatch(le(GERADOR, troca), /<UpgradeModal\b|<ConversionUpgrade\b/)
+
   },
   episodio: async (troca) => {
     const url = '/create/film?' + new URLSearchParams({ series: '1', continuation_source: 'next_episode_button', series_parent: FILME_DE_ANTES, prompt: 'The fox comes back to the moon' }), entry = { text: 'The fox comes back to the moon', origem: { episodioDe: FILME_DE_ANTES } }, o = { texto: 'The fox comes back to the moon', segundos: 35 }, conta = livre(0), { pedido, g } = await ateAParede(conta, o, { url, entry, troca })
-    assert.match(pedido, new RegExp('series_parent=' + FILME_DE_ANTES)); await g.clica(fechar(g), 'fechar'); assert.deepEqual(g.idas, [url], 'o endereço do episódio'); g.fala(); await voltou(conta, { endereco: g.idas[0], sessao: aba(g), pedido, o, entry, troca })
+    assert.match(pedido, new RegExp('series_parent=' + FILME_DE_ANTES)); voltaDosPlanos(g, url); g.fala(); await voltou(conta, { endereco: url, sessao: aba(g), pedido, o, entry, troca })
     // o botão de dentro do filme pronto abre o gerador direto, sem passar pela caixa: fechar os planos leva à caixa, ainda ligado ao mesmo filme
-    { const direto = '/studio/create?' + new URLSearchParams({ prompt: TEXTO, autoanalyze: '1', engine: 'seedance', duration: '35', series: '1', continuation_source: 'next_episode_button', series_parent: FILME_DE_ANTES }), d = await gerador(conta, direto, [], { troca }); await d.ate(() => parede(d), 'a parede'); await d.clica(fechar(d), 'fechar'); assert.deepEqual(d.idas, ['/create/film']); d.fala(); const c = await caixa(conta, { sessao: aba(d), troca }); assert.equal(c.valor(), TEXTO); assert.ok(c.linha()); const q = new URL(await c.gera(), 'https://x').searchParams; assert.deepEqual([q.get('series_parent'), q.get('duration')], [FILME_DE_ANTES, '35']); c.fala() }
+    { const direto = '/studio/create?' + new URLSearchParams({ studio: '1', prompt: TEXTO, autoanalyze: '1', engine: 'seedance', duration: '35', series: '1', continuation_source: 'next_episode_button', series_parent: FILME_DE_ANTES }), d = await gerador(conta, direto, [], { troca }); await d.ate(() => d.idas.length, 'os planos'); voltaDosPlanos(d); d.fala(); const c = await caixa(conta, { sessao: aba(d), troca }); assert.equal(c.valor(), TEXTO); assert.ok(c.linha()); const q = new URL(await c.gera(), 'https://x').searchParams; assert.deepEqual([q.get('series_parent'), q.get('duration')], [FILME_DE_ANTES, '35']); c.fala() }
   },
   desenho: async (troca) => {
     const TELA = 'A shy cloud learns to rain on a tiny garden', t = await tela(pessoa(150), DESENHO, { fluxoA: true, showRecreate: false, showClip: false, visitante: false, accountId: 'u1' }, '/create/cartoon', servidor(livre(0), (c) => (c === '/api/kids-venda/status' ? [{ cartoon_plan: false, free_film: false }] : null)), troca), campo = () => t.acha((p) => p.id === 'cx-ideia')[0], linha = () => { const l = t.acha((p) => p['data-parede'] !== undefined)[0]; return l ? t.texto(l) : null }, escolhas = () => t.acha((p) => p['data-cx-chip'] !== undefined).map(t.texto), sai = () => t.acha((p, tipo) => tipo === 'button' && /^Back to my cartoon$/.test(t.texto({ props: p })))[0]
@@ -112,7 +126,7 @@ const cenas = {
     assert.deepEqual([campo().props.value, escolhas(), sai(), linha(), t.de(FILMES).length, t.de('/api/kids-cartoon/story').length], [TELA, antes, undefined, 'Your text is saved. This one comes with a plan.View plans', 0, 0]); t.fala()
   },
   ninguem: async (troca) => {
-    const conta = livre(0), { g } = await ateAParede(conta, {}, { troca }); await g.clica(fechar(g), 'fechar'); const daAba = aba(g); g.fala()
+    const conta = livre(0), { g } = await ateAParede(conta, {}, { troca }); voltaDosPlanos(g); const daAba = aba(g); g.fala()
     { const c = await caixa(conta, { sessao: daAba, quem: 'u2', troca }); assert.deepEqual([c.valor(), c.linha()], ['', null], 'outra conta na mesma aba'); c.campo().props.onChange({ target: { value: TEXTO } }); await c.assenta(); assert.equal(c.linha(), null, 'nem escrevendo a mesma frase'); c.fala() }
     { const velho = daAba.map(([k, v]) => [k, k === GUARDADO || k === RECADO ? JSON.stringify({ ...JSON.parse(v), ...(k === GUARDADO ? { em: Date.now() - 2 * 3600_000 - 1 } : { at: Date.now() - 2 * 3600_000 - 1 }) }) : v]), c = await caixa(conta, { sessao: velho, troca }); assert.equal(c.linha(), null, 'duas horas depois, a linha não volta'); c.fala() }
     { const c = await caixa(conta, { quem: null, troca }); await c.pede({}); const foi = await c.gera(); assert.match(foi, /^\/signup\?/); assert.deepEqual([c.linha(), aba(c).some(([k]) => k === GUARDADO)], [null, false], 'visita: o cadastro de sempre, e nada guardado por esta peça'); c.fala() }
@@ -132,7 +146,7 @@ const cenas = {
     // o roteiro anda: a cortina fica o tempo que for
     { const t = await gerador(conta, pedido(TEXTO), [], { troca, extra: (c) => (c === ESCRITOR ? new Promise(() => {}) : null) }); await t.ate(() => t.de(ESCRITOR).length, 'o roteiro anda'); await new Promise((r) => setTimeout(r, 2600)); await t.assenta(2); assert.deepEqual([t.idas, escreve(t)], [[], true]); t.fala() }
     // SEGUNDA-IDEIA-2812 — a MESMA ideia, com o filme dela em curso, leva à Library, mesmo de quem tocou na tela enquanto esperava (a ideia nova está na cena "espera")
-    { let solta; const t = await gerador(livre(0), pedido(TEXTO), [], { troca, extra: (c) => (c === '/api/compose/active' ? new Promise((ok) => { solta = () => ok([{ state: 'rendering', started_at: new Date(Date.now() - 60_000).toISOString() }]) }) : null) }); globalThis.window.dispatchEvent(new Event('pointerdown')); marca(t, TEXTO); solta(); await t.ate(() => t.idas.length, 'sai'); assert.deepEqual([t.idas, Boolean(parede(t))], [['/library'], false]); t.fala() }
+    { let solta; const t = await gerador(livre(0), pedido(TEXTO), [], { troca, extra: (c) => (c === '/api/compose/active' ? new Promise((ok) => { solta = () => ok([{ state: 'rendering', started_at: new Date(Date.now() - 60_000).toISOString() }]) }) : null) }); globalThis.window.dispatchEvent(new Event('pointerdown')); marca(t, TEXTO); solta(); await t.ate(() => emCurso(t), 'espera pelo filme'); assert.deepEqual([t.idas, Boolean(parede(t)), escritas(t)], [[], false, 0]); t.fala() }
     // a tela congelada que o navegador traz de volta não fica parada
     { const t = await gerador(livre(0, 1), pedido(TEXTO), [], { troca }); await t.ate(() => t.idas.length, 'os planos'); assert.deepEqual(t.idas, [PLANOS]); await new Promise((r) => setTimeout(r, 2400)); assert.equal(t.idas.length, 1, 'a ida aos planos não é cancelada'); globalThis.window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })); await t.assenta(2); assert.deepEqual(t.idas, [PLANOS, '/create/film']); t.fala() }
   },
@@ -145,7 +159,7 @@ const cenas = {
       let solta; const g = await gerador(conta, pedido, aba(c), { troca, extra: (x) => (x === ESTADO ? new Promise((ok) => { solta = () => ok(fazendo(ESTADO)) }) : null) }); await g.ate(() => solta, 'pergunta ao servidor'); marca(g, 'Another story, already on its way'); solta(); await g.ate(() => g.idas.length, 'sai'); await g.assenta(4)
       assert.deepEqual([g.idas.map((u) => u.replace(/making=\d{10}$/, 'making=agora')), Boolean(parede(g)), escritas(g)], [[PLANOS + '&making=agora'], false, 0], 'a ideia nova vai aos planos'); g.fala(); await voltou(conta, { endereco: '/create/film', sessao: aba(g), pedido, o: {}, troca }) }
     // sem marca neste navegador (outro aparelho), ou conta que já paga: a tela de antes
-    for (const [nome, conta, outra] of [['outro aparelho', livre(0), false], ['assina', creator(0), true], ['a leitura do pagamento falhou', { ...livre(0), entitlementsResolved: false }, true]]) { let solta; const g = await gerador(conta, '/studio/create?engine=seedance&prompt=' + encodeURIComponent(TEXTO) + '&duration=15&script_mode=ai&autoanalyze=1&studio=1&intent_campaign=create_film', [], { troca, extra: (c) => (c === ESTADO ? new Promise((ok) => { solta = () => ok(fazendo(ESTADO)) }) : null) }); await g.ate(() => solta, 'pergunta'); if (outra) marca(g, 'Another story, already on its way'); solta(); await g.ate(() => g.idas.length, 'sai'); assert.deepEqual(g.idas, ['/library'], nome); g.fala() }
+    for (const [nome, conta, outra] of [['outro aparelho', livre(0), false], ['assina', creator(0), true], ['a leitura do pagamento falhou', { ...livre(0), entitlementsResolved: false }, true]]) { let solta; const g = await gerador(conta, '/studio/create?engine=seedance&prompt=' + encodeURIComponent(TEXTO) + '&duration=15&script_mode=ai&autoanalyze=1&studio=1&intent_campaign=create_film', [], { troca, extra: (c) => (c === ESTADO ? new Promise((ok) => { solta = () => ok(fazendo(ESTADO)) }) : null) }); await g.ate(() => solta, 'pergunta'); if (outra) marca(g, 'Another story, already on its way'); solta(); await g.ate(() => emCurso(g), nome); assert.deepEqual([g.idas, Boolean(parede(g)), escritas(g)], [[], false, 0], nome); g.fala() }
     // a mesma ideia: fica na caixa, com o texto, e lê que aquele filme já está sendo feito
     { const c = await caixa(livre(0), { troca, extra: fazendo }); await c.pede({}); marca(c, '  ' + TEXTO.toUpperCase() + ' '); const antes = c.de(ESTADO).length; await aperta(c) // a linha do filme em andamento também pergunta, ao abrir
       assert.deepEqual([c.aba.log.pushes.length, c.valor()], [0, TEXTO], 'a mesma ideia não sai da caixa'); assert.match(diz(c), SENDO_FEITO); assert.equal(c.de(ESTADO).length - antes, 1, 'uma pergunta só')
@@ -164,8 +178,8 @@ const textos = JSON.parse(fs.readFileSync('lib/ui/fluxoACopy.json', 'utf8')), ma
 for (const chave of ['This film is already being made. It will be in your Library in a few minutes. Write a new idea to make another one.', 'Your text is saved. This film needs {n} more credits.', 'Your text is saved. This film needs {n} more credit.', 'Your text is saved.']) for (const [l, d] of Object.entries(textos)) { assert.ok(d[chave], l + ': ' + chave); assert.equal(marcas(d[chave]), marcas(chave), l + ': ' + chave); assert.doesNotMatch(d[chave], /\d/) }
 
 const contraprovas = [
-  ['fechar só fecha', GERADOR, '    if (caixa) irParaACaixa(caixa)\n', '', 'fecha'],
-  ['a cortina volta a dizer que escreve', GERADOR, "if (voltandoACaixa) Object.assign(e, { titulo: 'Your text is saved', sub: '', semCobranca: null }); ", '', 'fecha'],
+  ['deixa a página antiga no histórico', GERADOR, "History.prototype.replaceState.call(window.history, window.history.state, '', caixaDoPedidoRef.current)", "History.prototype.replaceState.call(window.history, window.history.state, '', '/studio/create')", 'fecha'],
+  ['não chega aos planos', GERADOR, "const destino = withIntentCampaign('/pricing')", "const destino = '/library'", 'fecha'],
   ['a caixa não guarda o pedido', EDITOR, '      guardarPedidoDaCaixa(actor, t, ', '      void (actor, t, ', 'fecha'],
   ['volta sem os ajustes', VOLTA, "leaveFilmForLibrary(dono, base.rascunho, undefined, base.busca)", "leaveFilmForLibrary(dono, { ...base.rascunho, duration: 60, look: undefined }, undefined, base.busca)", 'fecha'],
   ['a linha some', EDITOR, "...(naFalta ? { parado:", "...(false ? { parado:", 'fecha'],
@@ -177,12 +191,12 @@ const contraprovas = [
   ['o endereço de antes se perde', VOLTA, "if (!/[?&]checkout_return=/.test(search)) return search", "return ''", 'volta'],
   ['a foto muda o preço e a linha não sabe', BOTAO, 'advanced.starActive || advanced.surcharge ?', 'false ?', 'linha'],
   ['a linha diz um número que o botão não confirma', BOTAO, 'const parado = c.parado && (custo === null || ', 'const parado = c.parado && (', 'fecha'],
-  ['fechar cancela a recarga', GERADOR, 'if (topupCheckout.pending === null) onClose()', 'onClose()', 'assina'],
+  ['a recarga antiga voltou', GERADOR, 'function openOutOfCreditsModal(', 'const antiga = <UpgradeModal />; function openOutOfCreditsModal(', 'assina'],
   ['a linha fica depois do crédito', EDITOR, "    window.addEventListener('creditsChanged', reler)\n", '', 'linha'],
   ['a linha persegue outra ideia', EDITOR, ' && aindaEhOProximo(texto, parou.texto)\n', '\n', 'linha'],
   ['quem assina é mandado aos planos', LINHA, 'c.contaPaga ? <BuyCreditsLink', 'false ? <BuyCreditsLink', 'assina'],
   ['o 1080p não volta', EDITOR, '    if (saved.hd1080) setHd1080Escolhido(true)', '    if (false) setHd1080Escolhido(true)', 'assina'],
-  ['fechar cancela o pagamento', GERADOR, '    if (upgradeModalCheckout.pending !== null) return // o pagamento', '    // o pagamento', 'assina'],
+  ['o pagamento perde o pedido', GERADOR, "editorPlansHref(destino, initialUserId, 'film', id)", 'destino', 'assina'],
   ['o episódio volta sem o endereço dele', VOLTA, 'CAIXA + base.busca : null', 'CAIXA : null', 'episodio'],
   ['o episódio aberto direto perde o filme de antes', GERADOR, '...(origem ? { origem } : {}) }, credits)', '...{} }, credits)', 'episodio'],
   ['fechar os planos do desenho não diz nada', DESENHISTA, '  function dismissPlans() {\n    setPlanOwner(null)\n    setFechouPlanos(true)\n', '  function dismissPlans() {\n    setPlanOwner(null)\n', 'desenho'],

@@ -263,7 +263,6 @@ const requiredReferences = {
   ],
   'app/(dashboard)/generate/GenerateClient.tsx': [
     "creditCostForDuration('cinematic_hollywood', true, duration)",
-    'videosForCredits(TOPUP_CREDITS.topup300',
     // 2026-09-28: the ready-screen credits line no longer divides by the fixed
     // Seedance 60s reference (seedanceReferenceCost, removed); it counts with
     // the engine + duration just used. Same intent — derived, never typed:
@@ -294,6 +293,10 @@ const requiredReferences = {
   'lib/comparisons.ts': ['KINEO_ENGINE_METERING', 'TIER_CREDITS.starter', 'creditsPerReferenceVideo'],
   'lib/kineoFacts.ts': ['creditsPerReferenceVideo', 'videosPerMonth'],
 }
+
+check('o modal de pacotes fixos saiu do editor', () => {
+  assert.doesNotMatch(source('app/(dashboard)/generate/GenerateClient.tsx'), /<UpgradeModal|TOPUP_CREDITS[.]topup300|Kling 4[.]0 films . best value/)
+})
 
 // Since 36273d3c1 H3 is an archive. Never reintroduce a per-plan sales claim.
 check('H3 and H3 Max stay out of purchasable monthly examples', () => {
