@@ -31,10 +31,21 @@ function formato(valor: unknown, modelo: unknown): boolean {
     Object.entries(modelo).every(([k, v]) => formato((valor as Record<string, unknown>)[k], v))
 }
 
-export function campoDaAba<T>(dono: string | null, nome: string, modelo: T): T | undefined {
+// Separate incoming links and history entries without storing the prompt in history.
+function entryId() {
+  const id = history.state?.kineoTextEntry
+  if (typeof id === 'string') return id
+  const fresh = crypto.randomUUID()
+  history.replaceState({ ...history.state, kineoTextEntry: fresh }, '')
+  return fresh
+}
+
+export function campoDaAba<T>(dono: string | null, nome: string, modelo: T, entryTTL?: number): T | undefined {
   try {
     const v = JSON.parse(sessionStorage.getItem(chaveCampo(nome)) ?? 'null')
     if (v?.dono !== dono || expirou(v)) return
+    if (!entryTTL && v.entry) return
+    if (entryTTL && (v.entry !== entryId() || Date.now() - v.em >= entryTTL)) return
     if (formato(v.valor, modelo)) return v.valor
   } catch { /* storage can be blocked */ }
 }
@@ -51,10 +62,10 @@ export function reativarCampoDaAba(dono: string | null, nome: string, texto: str
   } catch { /* armazenamento bloqueado */ }
 }
 
-export function guardarCampoDaAba(dono: string | null, nome: string, valor: unknown, texto?: string) {
+export function guardarCampoDaAba(dono: string | null, nome: string, valor: unknown, texto?: string, entryTTL?: number) {
   try {
     const campo = chaveCampo(nome)
-    const record = { dono, em: Date.now(), valor }
+    const record = { dono, em: Date.now(), valor, entry: entryTTL ? entryId() : undefined }
     sessionStorage.setItem(campo, JSON.stringify(record))
     if (texto !== undefined) {
       if (texto.trim()) sessionStorage.setItem(ativo(), campo)

@@ -27,7 +27,7 @@ async function check(overrides = {}) {
     globalThis.sessionStorage = storage()
     globalThis.localStorage = storage()
 
-    globalThis.window = { location: { assign: href => actions.push(new URL(href, 'https://example.invalid')) } }
+    globalThis.window = { addEventListener() {}, removeEventListener() {}, location: { assign: href => actions.push(new URL(href, 'https://example.invalid')) } }
     globalThis.fetch = async (path, options) => {
       assert.equal(path, '/api/geo')
       assert.equal(options.cache, 'no-store')
@@ -37,6 +37,7 @@ async function check(overrides = {}) {
     const effects = []
     const load = loader({
       react: { ...React,
+        useRef: init => states[next++] ??= { current: init },
         useState: init => {
           const index = next++
           if (!Object.hasOwn(states, index)) states[index] = init
@@ -79,7 +80,8 @@ async function check(overrides = {}) {
     assert.equal(url.searchParams.get('intent_campaign'), props.campaign)
     const editor = load('lib/create/publicEditor.ts')
     const entry = editor.filmEntry(Object.fromEntries(url.searchParams), !owner, !!allowed)
-    const draft = editor.restoreFilm(entry.draftId)
+    const draft = editor.restoreFilm(entry.draftId, !!owner, owner)
+    if (owner) assert.equal(editor.restoreFilm(entry.draftId, true, "other"), null)
     assert.equal(draft.text, reel ? props.example : edit, 'editable idea')
     assert.equal(draft.look, cartoon ? 'animated3d' : undefined, 'style')
     assert.equal(draft.duration, load('lib/freeTierOffer.ts').TRIAL_FREE_FILM_SECONDS)

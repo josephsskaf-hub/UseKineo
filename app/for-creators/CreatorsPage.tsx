@@ -25,7 +25,7 @@ const Seta = () => <svg className="ico-seta" viewBox="0 0 24 24" width="18" heig
 const Faisca = () => <svg className="ico-faisca" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10Z" /></svg>
 
 export default function CreatorsPage({ freeFilm, initialIdea }: { freeFilm: boolean; initialIdea: string }) {
-  const [idea, setIdea, , owner] = useTextoPublico('channel-idea', initialIdea)
+  const [idea, setIdea, , owner] = useTextoPublico('channel-idea', initialIdea, !!initialIdea)
   const tooShort = idea.length > 0 && idea.trim().length < 3
   const openEditor = publicCreateCtaHref('/studio').startsWith('/create/film')
   const redirect = openEditor ? null : buildAuthenticatedCreationRedirect({ prompt: idea, campaign, createIntent: 'trial_best' })

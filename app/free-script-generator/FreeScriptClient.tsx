@@ -81,7 +81,7 @@ export default function FreeScriptClient({
   fromWebShareTarget = false,
   webShareStatus = null,
 }: Props) {
-  const [topic, setTopic, , owner] = useTextoPublico('script-generator', initialTopic)
+  const [topic, setTopic, , owner] = useTextoPublico('script-generator', initialTopic, !!initialTopic || !!fromWebShareTarget)
   const [lines, setLines] = useState<Line[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -219,6 +219,7 @@ export default function FreeScriptClient({
   }
   const renderTool = (scriptMode?: 'ai' | 'verbatim') => (<section id="free-script-generator-tool" style={{ marginTop: 26, ...CARD, borderRadius: 16, padding: 18 }}>
           <textarea
+            {...(scriptMode ? { name: 'prompt', form: 'script-film-post', required: true, minLength: 3 } : {})}
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="e.g. The island humans are forbidden to enter"
@@ -229,7 +230,15 @@ export default function FreeScriptClient({
           />
           {scriptMode ? (
             <>
-              <Link {...linkDoTexto(citationFilmHref(scriptMode) ?? '#free-script-generator-tool', owner)} prefetch={false}
+              <noscript>
+                <style>{'#script-film-link{display:none}'}</style>
+                <form id="script-film-post" action="/create/film" method="post" encType="multipart/form-data">
+                  <input type="hidden" name="intent_campaign" value="push22_script_generator" />
+                  <input type="hidden" name="script_mode" value={scriptMode} />
+                  <button type="submit">Continue to my film →</button>
+                </form>
+              </noscript>
+              <Link id="script-film-link" {...linkDoTexto(citationFilmHref(scriptMode) ?? '#free-script-generator-tool', owner)} prefetch={false}
                 aria-disabled={!citationFilmHref(scriptMode)}
                 onClick={event => {
                   if (!citationFilmHref(scriptMode)) { event.preventDefault(); return }

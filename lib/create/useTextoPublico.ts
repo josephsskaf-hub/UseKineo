@@ -9,7 +9,7 @@ import { campoDaAba, guardarCampoDaAba, guardarIdeiaDaAba, ideiaDaAba, reativarC
  * creates a field. A cleared field is distinct from a never-edited one.
  * Multi-part forms choose which text, if any, is suitable for the Create menu.
  */
-export function useCampoDaAba<T>(name: string, initial: T, film?: (value: T) => string) {
+export function useCampoDaAba<T>(name: string, initial: T, film?: (value: T) => string, entryTTL?: number) {
   const owner = useAccountActor()
   const [edit, setEdit] = useState<{ name: string; owner: typeof owner; value: T }>()
   const pending = useRef<typeof edit>()
@@ -26,7 +26,7 @@ export function useCampoDaAba<T>(name: string, initial: T, film?: (value: T) => 
     last.current = next
     setEdit(record)
     if (owner === undefined) pending.current = record
-    else if (name) guardarCampoDaAba(owner, name, next, film?.(next))
+    else if (name) guardarCampoDaAba(owner, name, next, film?.(next), entryTTL)
   }
 
   useEffect(() => {
@@ -36,11 +36,11 @@ export function useCampoDaAba<T>(name: string, initial: T, film?: (value: T) => 
       const early = pending.current
       pending.current = undefined
       if (early?.name === name) {
-        guardarCampoDaAba(owner, name, early.value, film?.(early.value))
+        guardarCampoDaAba(owner, name, early.value, film?.(early.value), entryTTL)
         setEdit({ ...early, owner })
         return
       }
-      const saved = campoDaAba(owner, name, initial)
+      const saved = campoDaAba(owner, name, initial, entryTTL)
       if (film && saved !== undefined) reativarCampoDaAba(owner, name, film(saved))
       setEdit(saved === undefined ? undefined : { name, owner, value: saved })
     }
@@ -56,8 +56,8 @@ export function useCampoDaAba<T>(name: string, initial: T, film?: (value: T) => 
   return [value, change, !!current, account] as const
 }
 
-export function useTextoPublico(name: string, initial = '') {
-  return useCampoDaAba(name, initial, text => text)
+export function useTextoPublico(name: string, initial = '', incoming = false) {
+  return useCampoDaAba(name, initial, text => text, incoming ? 24 * 3600_000 : undefined)
 }
 
 type Actor = string | null

@@ -45,7 +45,7 @@ export default function StoryCharacterBuilder({ campaign, answer }: Props) {
   const viewed = useRef(false)
   const lastBuilt = useRef('')
   const [ready, setReady] = useState(false)
-  const [fields, setFields, , owner] = useCampoDaAba('story-parts', sample, v => buildStory(v)?.idea ?? '')
+  const [fields, setFields, , owner] = useCampoDaAba('story-parts', sample, v => buildStory(v)?.idea ?? '', 2 * 3600_000)
   const [status, setStatus] = useState('')
   const [preview, setPreview] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -80,7 +80,7 @@ export default function StoryCharacterBuilder({ campaign, answer }: Props) {
 
   function openFilm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!story || over > 0) return
+    if (!ready || !story || over > 0) return
     comContaDoTexto(event.currentTarget, owner, story.idea, new URLSearchParams({ intent_campaign: campaign }), confirmed => {
       try {
         const href = arrivalFilmHref(story.idea, campaign, false, undefined, confirmed)

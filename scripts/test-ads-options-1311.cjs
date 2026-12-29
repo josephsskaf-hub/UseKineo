@@ -28,8 +28,8 @@ function fixture({ moldura = false, source, busy = '' } = {}) {
       values[index] = typeof initial === 'function' ? initial() : initial
       // Initial state sequence is checked below; only the completed hydration and
       // an optional busy request are injected. All editable fields use real defaults.
-      if (formIndex >= 0 && index === formIndex + 11) { assert.equal(initial, false, 'ready fixture anchor'); values[index] = true }
-      if (formIndex >= 0 && index === formIndex + 10) { assert.equal(initial, '', 'busy fixture anchor'); values[index] = busy }
+      if (formIndex >= 0 && index === formIndex + 12) { assert.equal(initial, false, 'ready fixture anchor'); values[index] = true }
+      if (formIndex >= 0 && index === formIndex + 11) { assert.equal(initial, '', 'busy fixture anchor'); values[index] = busy }
     }
     return [values[index], value => { values[index] = typeof value === 'function' ? value(values[index]) : value }]
   } }

@@ -7,22 +7,30 @@ const T = 'A blue owl flies over a green lake at midnight.'
 const box = (p, tag) => tag === 'textarea' && !p.readOnly &&
   (window.location.pathname !== '/create/ads' || p.maxLength === 1200)
 const edit = async (t, v) => {
-  t.um(box, 'text').props.onChange({ target: { value: v }, currentTarget: { value: v } })
+  t.um(box, 'text').props.onChange({ target: { value: v }, currentTarget: { value: v, setCustomValidity() {} } })
   await t.assentar()
 }
 const value = t => t.um(box, 'text').props.value
 async function screen(path, file, props, sessao, actor = null, query = '') {
   const t = abrir({ sessao, caminho: path, conta: () => actor, comoNoNavegador: true,
     fontes: {
+      'components/PublicSiteHeader.tsx': 'export default function Header(){return null}',
+      'components/seo/CitationFilmExperiment.tsx': 'export function useCitationFilmExperiment(){return {enabled:false}}',
+      'components/StickyFreeShortCTA.tsx': 'export default function Sticky(p){return <a data-sticky="1" {...p}/>}',
+      'components/AffiliateLandingContext.tsx': 'export default function Affiliate(){return null}',
       'lib/recreate/seuVideoDraft.ts': 'export const restoreSeuVideoDraft = async () => null',
       'components/kidsCartoon/CartoonPlanDialog.tsx': 'export default function P() {return null}' } })
+  history.replaceState = state => { history.state = state }
   Object.assign(window.location, { pathname: path, search: query, href: 'https://x.test' + path + query, assign: url => t.log.pushes.push(url) })
   window.requestIdleCallback = f => { f(); return 1 }
   window.cancelIdleCallback = () => {}
   globalThis.location = window.location
   Object.assign(document, { body: { style: {}, dataset: {} }, documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, classList: { add() {}, remove() {}, contains: () => false } }, visibilityState: 'visible' })
   globalThis.fetch = async () => ({ ok: true, json: async () => ({ credits: 200, cartoon_plan: false, free_film: true }) })
-  if (file === 'components/create/StudioNaMoldura') props.entry = t.m('lib/create/publicEditor').filmEntry({}, actor === null, true)
+  if (file === 'components/create/StudioNaMoldura') {
+    props.entry = t.m('lib/create/publicEditor').filmEntry(Object.fromEntries(new URLSearchParams(query)), actor === null, true)
+    props.ideiaInicial = props.entry.text
+  }
   await t.montar(React.createElement(t.m(file).default, props))
   await t.assentar()
   return t
@@ -49,6 +57,47 @@ for (const [path, file, props] of [
   assert.ok(!JSON.stringify([...tab]).includes('blue owl'))
   console.log('OK', path)
 }
+// Incoming links must still win after hydration, even in an already edited tab.
+for (const actor of [null, 'signed']) {
+  const storage = new Map()
+  const old = await film(storage,actor)
+  await edit(old,'Earlier work')
+  await old.desmontar()
+  const get = await screen('/create/film','components/create/StudioNaMoldura',
+    {showFilmStyle:true,caixaNova:true,fluxoA:true,motor:'seedance',campanha:'create_film'},
+    storage,actor,'?' + new URLSearchParams({prompt:T,script_mode:'verbatim'}))
+  assert.equal(value(get), T, 'external GET prompt after hydration')
+  await get.desmontar()
+}
+for (const [path,file,field] of [
+  ['/free-script-generator','app/free-script-generator/FreeScriptClient','initialTopic'],
+  ['/for-creators','app/for-creators/CreatorsPage','initialIdea'],
+  ['/comment-to-video','app/comment-to-video/CommentToVideoClient','initialComment'],
+]) {
+  const storage = new Map()
+  const visit = text => screen(path,file,{[field]:text},storage)
+  const previous = await visit('')
+  await edit(previous,'Earlier work')
+  await previous.desmontar()
+  const incoming = await visit(T)
+  assert.equal(value(incoming),T,'new external input '+path)
+  await edit(incoming, 'Edited in this entry')
+  await incoming.desmontar()
+  const fresh = await visit('A different topic')
+  assert.equal(value(fresh),'A different topic','new entry '+path)
+  await fresh.desmontar()
+  if (field !== 'initialTopic') continue
+  const key = 'kineo_web_share_target_v1'
+  storage.set(key, JSON.stringify({topic:T,inputKind:'text',capturedAt:Date.now()}))
+  for (const received of [true,false]) {
+    const share = await screen(path,file,{fromWebShareTarget:true},storage)
+    assert.equal(value(share),received ? T : '', 'only the fresh share supplies a topic')
+    assert.equal(storage.has(key),false)
+    assert.equal(!!share.um(p=>p['data-sticky']==='1','sticky').props.onCtaClick,received)
+    await share.desmontar()
+  }
+}
+console.log('OK external GET visitor/account, feed, creator, comment, one-shot mobile share')
 const cartoon = (tab, owner = null, props = {}, query = '') => screen('/create/cartoon', 'components/create/KidsCartoonNaCaixa', { fluxoA: true, showClip: false, showRecreate: false, visitante: !owner, accountId: owner, gratisNoPais: true, falaNoDesenho: true, ...props }, tab, owner, query)
 const chip = key => p => p['data-cx-chip'] === key
 const tab = new Map()

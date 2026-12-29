@@ -312,7 +312,7 @@ export default function TopicGeneratorForm({
     >
       <form
         action={formAction}
-        method="post" encType="multipart/form-data"
+        method={publicEditor || reviewInStudio ? 'post' : 'get'} encType={publicEditor || reviewInStudio ? 'multipart/form-data' : undefined}
         onSubmit={submitTopic}
       >
         <label htmlFor={inputId} style={{ display: 'block', fontSize: 13, fontWeight: 800, color: 'var(--kpl-text, #f5f5f7)', marginBottom: 9 }}>
@@ -379,7 +379,7 @@ export default function TopicGeneratorForm({
         ) : null}
         {hiddenFields(topic)}
         <button
-          type="submit" formAction="/create/film"
+          type="submit" formAction={reviewInStudio ? '/create/film' : undefined}
           disabled={limit.over}
           style={{
             display: 'block',

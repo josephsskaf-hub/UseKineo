@@ -68,14 +68,14 @@ export default function OriginalityRecipeBuilder() {
 
       <form
         action={destination}
-        method="post" encType="multipart/form-data"
+        method={publicEditor ? 'post' : 'get'} encType={publicEditor ? 'multipart/form-data' : undefined}
         onSubmit={(event) => {
           if (!hasTopic) {
             event.preventDefault()
             setError('Add a topic with at least 3 characters.')
             return
           }
-          enviarTexto(event, owner, prompt)
+          if (publicEditor) enviarTexto(event, owner, prompt)
           rememberSignupCampaign(CAMPAIGN)
           const metadata = {
             source: CAMPAIGN,

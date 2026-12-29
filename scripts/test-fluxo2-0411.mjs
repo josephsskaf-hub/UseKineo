@@ -132,8 +132,8 @@ for (const e of erros) checa(e, false)
 checa('A a tela de verdade passa nas provas', erros.length === 0)
 
 const simples = ler('app/(dashboard)/ads/v2/AdsV2Simple.tsx'), cliente = ler('app/(dashboard)/ads/v2/AdsV2Client.tsx')
-checa('A a sessão entrega a confirmação à tela', simples.includes('<AdsV2Escolha onAskStartOver={props.onAskStartOver}'))
-checa('A o invólucro liga a sessão simples ao Start over de sempre', /<AdsV2SimpleSession[\s\S]{0,900}onAskStartOver=\{\(\) => setConfirmingReset\(true\)\}/.test(cliente))
+checa('A a sessão entrega a confirmação à tela', /<AdsV2Escolha\b[^>]*onAskStartOver=\{props.onAskStartOver\}/.test(simples))
+checa('A o invólucro liga a sessão simples ao Start over de sempre', /<AdsV2SimpleSession(?:(?!\/>)[\s\S])*?onAskStartOver=\{\(\) => setConfirmingReset\(true\)\}/.test(cliente))
 checa('A o servidor não mudou: Start over segue sendo a remontagem da sessão', cliente.includes('setSession((s) => s + 1)') && cliente.includes('onClick={startOver}'))
 
 // ── B: a regra pura e a fiação
@@ -174,9 +174,14 @@ const linha = carregar('lib/ui/homeCardLinha0411.ts'), copia = JSON.parse(ler('l
 checa('F o card UGC diz narração', /voiceover/.test(linha.homeCardLinha('ugc_ads')) && !FALSO.test(linha.homeCardLinha('ugc_ads')))
 checa('F os outros cards seguem iguais', linha.homeCardLinha('films') === carregar('lib/ui/homeThreeCards.ts').HOME_CARD_COPY.films.line && linha.homeCardLinha('product_ads') === carregar('lib/ui/homeThreeCards.ts').HOME_CARD_COPY.product_ads.line)
 checa('F a frase do card existe nas 16 línguas', Object.keys(copia).length === 16 && Object.values(copia).every((t) => typeof t[linha.HOME_CARD_LINHA_UGC] === 'string' && t[linha.HOME_CARD_LINHA_UGC].length > 10))
-checa('F o card usa a frase nova', ler('components/home/HomeThreeCards.tsx').includes('{copy(homeCardLinha(card))}'))
-const modal = ler('components/AuthModal.tsx')
-checa('F login: o crédito grátis leva a cláusula de país, como a barra lateral', modal.includes('credits${GRANT_COUNTRY_CLAUSE}`}') && ler('components/Sidebar.tsx').includes('free credits${GRANT_COUNTRY_CLAUSE}`}'))
+checa('F o card usa a frase nova', ler('components/home/HomeThreeCards.tsx').includes("{key === 'mars' ? mars.subtitle : copy(homeCardLinha(card))}"))
+const modal = ['components/AuthModal.tsx','components/auth/AuthQuadro.tsx','components/auth/AuthEmail.tsx'].map(ler).join('\n')
+// The current login has no credit promise. Reject any unqualified claim,
+// even when another line already carries the country qualifier.
+const qualified = src => src.replace(/\/\/[^\n]*/g,'').split('\n').every(line =>
+  !/\bcredits?\b/i.test(line) || line.includes('credits${GRANT_COUNTRY_CLAUSE}'))
+checa('F contraprova: oferta de créditos sem país', !qualified(modal + '\n<p>Free credits</p>'))
+checa('F login: o crédito grátis leva a cláusula de país, como a barra lateral', qualified(modal) && ler('components/Sidebar.tsx').includes('free credits${GRANT_COUNTRY_CLAUSE}`}'))
 checa('F a régua que torna a cláusula necessária segue valendo', carregar('lib/freeFilmPolicy.ts').filmeGratisPermitido('IN') === false)
 checa('F o motivo segue valendo: o público recebe narração', ler(UI).includes("...(!internalControls || sampleMode ? { voice_mode: 'narrated' } : {})") && ler('lib/ads/cena/internalEscolha.ts').includes("...(!internal || sampleMode ? { voice_mode: 'narrated' } : {})"))
 const mutF = (src) => FALSO.test(src)
@@ -200,12 +205,12 @@ async function telaPrevia({ aPedido, claim = [200, { ok: true }], mutar = {}, la
   }
   const windowG = { location: { href: 'https://offline.invalid/studio/previa', assign: (u) => navega.push(u), search: '' }, dispatchEvent: () => true }
   const load = createOfflineLoader({
-    mocks: { react: hooks, 'react/jsx-runtime': (await import('node:module')).createRequire(import.meta.url)('react/jsx-runtime'), '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lang, UiLabel: ({ children }) => children, useUiCopy: () => (s) => s }, '@/lib/analytics': { trackEvent: async (n, m) => { eventos.push([n, m]); return true } } },
-    globals: { fetch: fetchG, localStorage: { setItem: (k, v) => guardado.set(k, v), getItem: (k) => guardado.get(k) ?? null, removeItem: (k) => guardado.delete(k) }, window: windowG, Event: class {} },
+    mocks: { '@/components/PreviewPricingStrip': { __esModule: true, default: () => null }, react: hooks, 'react/jsx-runtime': (await import('node:module')).createRequire(import.meta.url)('react/jsx-runtime'), '@/components/InterfaceLanguage': { useInterfaceLanguage: () => lang, UiLabel: ({ children }) => children, useUiCopy: () => (s) => s }, '@/lib/analytics': { trackEvent: async (n, m) => { eventos.push([n, m]); return true } } },
+    globals: { fetch: fetchG, sessionStorage: {setItem() {}}, localStorage: { setItem: (k, v) => guardado.set(k, v), getItem: (k) => guardado.get(k) ?? null, removeItem: (k) => guardado.delete(k) }, window: windowG, Event: class {} },
     source: (rel, t) => { const m = mutar[rel] ? mutar[rel](lf(t)) : t; return rel === PREVIA ? ts.transpileModule(m, { fileName: 'previa.tsx', compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText : m },
   })
   const C = load(PREVIA).default
-  const desenha = () => { i = 0; efeitos.length = 0; tree = C({ initialIdea: '', from: '', aPedido }); return tree }
+  const desenha = () => { i = 0; efeitos.length = 0; tree = C({ initialIdea: '', from: '', ownerId: 'user-a', aPedido }); return tree }
   desenha()
   for (const f of efeitos.splice(0)) f()
   for (let n = 0; n < 12; n++) await Promise.resolve()
@@ -234,7 +239,7 @@ async function provaG(mutar = {}) {
   const p = await telaPrevia({ aPedido: true, mutar })
   p.no('scene-preview-plans')?.props.onClick({ preventDefault() {} }); await p.assenta()
   exige(String(p.windowG.location.href).includes('/pricing') || String(p.windowG.location.href).includes('from=scene_preview'), 'G o link leva aos planos, guardando o roteiro')
-  exige(p.guardado.size === 1 && !p.pedidos.some((x) => x.url === T.TRIAL_PEDIDO_CLAIM_PATH), 'G o link não pede o filme')
+  exige(p.guardado.size === 2 && [...p.guardado.entries()].some(([k,v]) => k.endsWith(':owner:user-a:draft:current') && JSON.parse(v).script === ULTIMA.script) && !p.pedidos.some((x) => x.url === T.TRIAL_PEDIDO_CLAIM_PATH), 'G o link não pede o filme')
   exige(p.pedidos.some((x) => x.url === '/api/scene-preview/cta'), 'G o link continua medido como ida aos planos')
   const o = await telaPrevia({ aPedido: false, mutar })
   exige(!!o.no('scene-preview-to-film') && !o.no('scene-preview-claim') && !o.no('scene-preview-plans'), 'G as outras contas: a tela de sempre')
@@ -258,7 +263,7 @@ checa('G a nota do desenho novo existe', ler('docs/DECISAO-TRIAL-A-PEDIDO-PREVIA
 for (const [nome, mutar, esperado] of [
   ['G botão volta aos planos', { [PREVIA]: (t) => t.replace('{aPedido ? (', '{false ? (') }, /pede o filme/],
   ['G todo mundo vê o pedido', { [PREVIA]: (t) => t.replace('{aPedido ? (', '{true ? (') }, /tela de sempre/],
-  ['G pedido sem voltar à geração', { [PREVIA]: (t) => t.replace('window.location.assign(previaResumeStudioHref({ t: Date.now(), idea: preview.idea || idea, script: preview.script, language: preview.language }))', "window.location.assign('/studio')") }, /com o roteiro/],
+  ['G pedido sem voltar à geração', { [PREVIA]: (t) => t.replace('window.location.assign(previaResumeStudioHref(filmDraft(preview)))', "window.location.assign('/studio')") }, /com o roteiro/],
   ['G clique sem evento', { [PREVIA]: (t) => t.replace('void trackEvent(TRIAL_PEDIDO_PREVIA_EVENT,', 'void (async (..._x: unknown[]) => {})(TRIAL_PEDIDO_PREVIA_EVENT,') }, /vira evento/],
   ['G recusa navega assim mesmo', { [PREVIA]: (t) => t.replace("if (!res.ok) throw new Error(String(res.status))\n      window.dispatchEvent", 'window.dispatchEvent') }, /recusa: fica na tela/],
   ['G planos somem', { [PREVIA]: (t) => t.replace('data-testid="scene-preview-plans"', 'data-testid="off"') }, /seguem como link/],

@@ -65,9 +65,9 @@ async function uiProof(){
  for(const formato of ['product_in_hand','unboxing']){
   const state=[],refs=[];let at=0,ref=0,requests=[]
   // Extra controls (e.g. a local photo) must never shift a fake into the wrong state slot.
-  const fields=[...read(UI).matchAll(/\[(\w+),\s*set\w+\]\s*=\s*useState\b/g)].map(m=>m[1])
-  for (const field of ['form','ready']) assert.equal(fields.filter(k=>k===field).length,1,field)
-  const hooks={...React,useContext:c=>c._currentValue,useState(value){const i=at++;if(!(i in state))state[i]=fields[i]==='form'?{...fixture('tea',formato),oferta:'',beneficios:'',cta:'',rota:'',presenter_id:'sofia',category:'tea',scenario_id:'tea_kitchen'}:fields[i]==='ready'?true:value;return[state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v}]},useEffect(){},useRef(value){return refs[ref++]??(refs[ref-1]={current:value})}}
+  const fields=[...read(UI).matchAll(/\[(\w+),\s*set\w+(?:,\s*edited)?\]\s*=\s*(?:useState|useCampoDaAba)\b/g)].map(m=>m[1])
+  for (const field of ['editorForm','ready']) assert.equal(fields.filter(k=>k===field).length,1,field)
+  const hooks={...React,useContext:c=>c._currentValue,useState(value){const i=at++;if(!(i in state))state[i]=fields[i]==='editorForm'?{...fixture('tea',formato),oferta:'',beneficios:'',cta:'',rota:'',presenter_id:'sofia',category:'tea',scenario_id:'tea_kitchen'}:fields[i]==='ready'?true:value;return[state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v}]},useEffect(){},useRef(value){return refs[ref++]??(refs[ref-1]={current:value})}}
   const jsx=await import('react/jsx-runtime'), jsxSource=(p,s)=>p.endsWith('.tsx')?ts.transpileModule(s,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText:s // KINEO-COMPRA-AVULSA-2410 — retain raw UI and compile actual TSX dependencies.
   const purchase=createOfflineLoader({mocks:{react:hooks,'react/jsx-runtime':jsx,'@/lib/analytics':{trackEvent:async()=>true},'@/lib/checkoutTelemetry':{useCheckoutLaunch(){throw Error('offline checkout not exercised')}}},source:jsxSource}) // KINEO-COMPRA-AVULSA-2410 — only IO boundaries are fakes; prices and credits remain real.
   const actualOffer=purchase('components/OneTimeItemOffer.tsx') // KINEO-COMPRA-AVULSA-2410 — explicit existing TSX path; no null component stub or historical undo.

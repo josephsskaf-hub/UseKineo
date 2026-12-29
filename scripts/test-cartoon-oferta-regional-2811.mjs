@@ -47,7 +47,7 @@ async function mount(response, overrides = {}, { failStorage = false, delayedAct
   globalThis.sessionStorage = storage()
   globalThis.localStorage = storage()
   if (failStorage) sessionStorage.setItem = () => { throw new Error('not available') }
-  globalThis.window = { location: { assign: href => actions.push(new URL(href, 'https://example.invalid')) } }
+  globalThis.window = { addEventListener() {}, removeEventListener() {}, location: { assign: href => actions.push(new URL(href, 'https://example.invalid')) } }
   globalThis.fetch = async (path, options) => {
     assert.equal(path, '/api/geo')
     assert.equal(options.cache, 'no-store')
@@ -57,6 +57,7 @@ async function mount(response, overrides = {}, { failStorage = false, delayedAct
   const effects = []
   const load = loader({
     react: { ...React,
+      useRef: init => states[next++] ??= { current: init },
       useState: init => {
         const index = next++
         if (!Object.hasOwn(states, index)) states[index] = init
@@ -364,8 +365,8 @@ await assert.rejects(regionCases(mutate(offer, 'planSettlementAmountMinor(tier, 
 await assert.rejects(handoffs(mutate(offer, "q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)", "q.delete('intent_campaign')")), /push63_niche_cartoon/)
 await assert.rejects(handoffs(mutate(offer, 'idea: text, ideaId:', "idea: '', ideaId:")), /Uma raposa/)
 await assert.rejects(handoffs(mutate(offer, "if (destination === 'plans' && draft) q.set('from', 'cartoon')", "if (destination === 'plans' && draft) { q.set('from', 'cartoon'); q.set('idea', idea) }")), /idea/)
-await assert.rejects(handoffs(mutate(offer, '(draftIdea.owner === undefined && actor === null)', 'false')), /same visitor/)
-await assert.rejects(handoffs(mutate(offer, 'draftIdea.owner === actor', 'true')), /no draft crosses|expected values to be strictly equal/i)
+await assert.rejects(handoffs(mutate('lib/create/useTextoPublico.ts', 'pending.current === edit', 'false')), /same visitor/)
+await assert.rejects(handoffs(mutate('lib/create/useTextoPublico.ts', 'edit.owner === owner', 'true')), /no draft crosses|expected values to be strictly equal/i)
 await assert.rejects(handoffs(mutate(offer, "q.set('billing', 'monthly')", "q.delete('billing')")), /CTA stays monthly/)
 await assert.rejects(handoffs(mutate(offer, 'cta_position: position', "cta_position: 'primary'")), /distinguish position/)
 console.log('Cartoon offer: 8 country inputs, shared SSR, settlement price + paid credits, editor before plans, CTA position, monthly handoff, private drafts, typed lengths, account isolation, no storage, scoped metadata, 12 mutants.')

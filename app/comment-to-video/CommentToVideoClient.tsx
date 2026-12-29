@@ -25,7 +25,7 @@ const CARD = {
 } as const
 
 export default function CommentToVideoClient({ initialComment = '' }: { initialComment?: string }) {
-  const [comment, setComment, , owner] = useTextoPublico('comment', initialComment)
+  const [comment, setComment, , owner] = useTextoPublico('comment', initialComment, !!initialComment)
   const [lines, setLines] = useState<CommentScriptLine[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')

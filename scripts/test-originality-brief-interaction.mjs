@@ -23,7 +23,16 @@ const jsx = (type, props) => ({ type, props })
 const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const real = loader({ '@/lib/analytics': {} })
 let publicEditor = true
+const tab = new Map(), urls = []
+globalThis.window = { location: { pathname: '/can-you-monetize-ai-videos', assign: url => urls.push(url) } }
+globalThis.sessionStorage = { getItem: key => tab.get(key), setItem: (k,v) => tab.set(k,v), removeItem: k => tab.delete(k) }
+const field = loader({
+  react: { useState: initial => { const i = cursor++; return [state[i] ?? initial, v => { state[i] = v }] },
+    useRef: value => state[cursor++] ??= {current:value}, useEffect() {} },
+  '@/components/AccountActorContext': {useAccountActor: () => null},
+})
 const Component = load('app/can-you-monetize-ai-videos/OriginalityRecipeBuilder.tsx', {
+  '@/lib/create/useTextoPublico': field('lib/create/useTextoPublico'),
   react: {
     useState(initial) { const i = cursor++; if (!(i in state)) state[i] = initial; return [state[i], (v) => { state[i] = v }] },
     useMemo: (fn) => fn(), useRef: () => ref,
@@ -77,10 +86,15 @@ assert.equal(focused && selected, true, 'clipboard denial enables native manual 
 assert.equal(events.length, eventCount, 'clipboard denial does not claim successful delivery')
 tree = render()
 assert.match(find(tree, n => n.props?.role === 'status').props.children, /Select and copy/)
-find(tree, n => n.type === 'form').props.onSubmit({ preventDefault() { throw Error('Valid submission blocked') } })
+prevented = false
+find(tree, n => n.type === 'form').props.onSubmit({ preventDefault() { prevented = true } })
+assert.equal(prevented, true, 'private navigation prevents a second native request')
 assert.equal(events.at(-1).meta.destination, '/create/film')
 const submitted = tree => Object.fromEntries(all(tree).filter(n => n.type === 'input' && n.props.type === 'hidden').map(n => [n.props.name, n.props.value]))
 const brief = byId(tree, 'originality-brief-preview').props.value
+assert.equal(urls.length, 1)
+assert.equal(new URL(urls[0], 'https://test.local').pathname, '/create/film')
+assert.equal(field('lib/create/ideiaDaAba2512').ideiaDaAba(null).texto, brief)
 assert.equal(find(tree, n => n.type === 'form').props.action, '/create/film')
 assert.equal(submitted(tree).create_intent, undefined)
 assert.equal(real('lib/create/entry').filmParamsSupported(submitted(tree), { arrival: true }), true)

@@ -173,7 +173,7 @@ ok(client.includes("couldn't carry the shared text"), 'blocked storage has an ho
 ok(client.includes('rememberSignupCampaign(WEB_SHARE_TARGET_CAMPAIGN)'), 'campaign survives signup without changing first-touch source')
 ok(client.indexOf('if (!payload)') < client.indexOf('rememberSignupCampaign(WEB_SHARE_TARGET_CAMPAIGN)'), 'campaign attribution is impossible before a fresh payload')
 ok(client.includes("trackClosedEvent('web_share_target_handoff_unavailable'"), 'missing POST payload is diagnostic only')
-ok(client.includes('href={webShareAccepted ? createShortHref : undefined}'), 'sticky campaign path requires a fresh POST payload')
+ok(client.includes('...(webShareAccepted ? linkDoTexto(createShortHref, owner) : {})'), 'sticky campaign path requires a fresh POST payload')
 ok(sticky.includes('onCtaClick?: () => void'), 'shared sticky component accepts an optional non-breaking callback')
 ok(sticky.includes('onClick={onCtaClick}'), 'sticky click executes the exact measurement callback')
 
