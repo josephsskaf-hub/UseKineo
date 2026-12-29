@@ -51,6 +51,7 @@ function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
     '@/lib/returningSeed':{escolherSementeDeRetorno:()=>null},'@/lib/lifecycle/emailReturnDoor':{arrivouDeEmailNosso:()=>false,escolherPortaDeAuth:()=>'/login'},
     '@/lib/entrega/refusalNoticeServer':{lerAvisoDeRecusa:noop},'../../generate/GenerateClient':clientModule(Generate),'@/components/growth/SameFilmReceiptReturn':clientModule(Receipt),
     '@/lib/proximoEpisodioLink':{origemDoEpisodioNaPagina:noop},'@/lib/previaDoEpisodio':{},'@/lib/scenePreview':{shouldRouteGenerateToPreview:()=>false},
+    '@/lib/navigation/studioEntry':product('lib/navigation/studioEntry.ts'),
     '@/lib/create/access':product('lib/create/access.ts'),
     '@/lib/credits/regraDaConta2701':{regraDaConta:async()=>'filme'}, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/credits/engineCost':{},'@/lib/growth/descidaFilmeGratis':{duracaoPedidaDaUrl:noop},'@/lib/durationByEngine':{},'@/lib/cinematic/bichoFala2412':{bichoFalaLigado2412:()=>false}, // KINEO-BICHO-FALA-2412

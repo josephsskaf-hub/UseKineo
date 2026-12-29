@@ -20,22 +20,24 @@ import { aceleracaoNaOrdem2612, ORDEM_DO_FIM_2612 } from '@/lib/cinematic/ordemD
 import { FOLGA_NO_FIM_2612, totalComFolga2612, velocidadeQueGuardaAsEntradas2612 } from '@/lib/cinematic/folgaNoFim2612'
 import { FIM_DA_VOZ_2612, fimDaVoz2612 } from '@/lib/fimDaVoz2612'
 import { notaDaVoz2212 } from '@/lib/vozConferida2212'
+import { acelerarPronta2912 } from '@/lib/create/ritmoNarracao2912'
 
 /** Desde que a gravação começou. Um filme de 60 s leva perto de 30 s, e as fotos das cenas levam isso ou mais. */
 export const PRAZO_DA_VOZ_LONGA_2612_MS = 60_000
 /** Quanto os blocos esperam, no máximo, quando as fotos acabam antes da voz. */
 export const ESPERA_DA_VOZ_LONGA_2612_MS = 20_000
 
-interface VozNoFilme2612 { segundos: number; alvoSegundos: number; lingua: string; velocidade: number; persona: number; /** filme da casa: na montagem valem as peças do fim (KINEO-FIM-CASA-2612) */ casa?: boolean }
+interface VozNoFilme2612 { segundos: number; alvoSegundos: number; lingua: string; velocidade: number; persona: number; casa?: boolean; pronta2912?: boolean }
 
 /** O fator de ritmo que a montagem (/api/compose) aplicaria nesta voz: acima de 1 mais depressa, abaixo mais devagar, 1 = fica como está. No filme de cliente fora do inglês ela não mexe; no da casa, em toda língua, a imagem cede antes da voz (KINEO-ORDEM-DO-FIM-2612). */
 export function ritmoNaMontagem2612(a: VozNoFilme2612, blocos: readonly number[] | null = null): number {
   const comRegua = reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: a.persona, speed: a.velocidade, language: a.lingua }) !== null, naOrdem = modoPara2612(ORDEM_DO_FIM_2612, a.casa)
   if (!comRegua && naOrdem === 'off') return 1
   const util = imagemUtilDoMultiBloco0912({ segundos: a.alvoSegundos, blocos })
-  const rapida = aceleracaoNaOrdem2612({ vozSegundos: a.segundos, blocos: blocosDe0912({ segundos: a.alvoSegundos, blocos }), modo: naOrdem }) ?? aceleracaoDaVozNoMultiBloco0912({ vozSegundos: a.segundos, imagemUtilSegundos: util })
+  const ajuste = a.pronta2912 && naOrdem !== 'off' && a.lingua === 'en' ? acelerarPronta2912(a.segundos, a.alvoSegundos) : null
+  const rapida = ajuste ?? aceleracaoNaOrdem2612({ vozSegundos: a.segundos, blocos: blocosDe0912({ segundos: a.alvoSegundos, blocos }), modo: naOrdem }) ?? aceleracaoDaVozNoMultiBloco0912({ vozSegundos: a.segundos, imagemUtilSegundos: util })
   if (rapida.precisa) return rapida.fator
-  if (!comRegua) return 1
+  if (!comRegua || a.pronta2912) return 1
   const lenta = desaceleracaoDaVoz1112({ vozSegundos: a.segundos, alvoSegundos: a.alvoSegundos, imagemUtilSegundos: util, velocidadeAtual: a.velocidade, personaSpeed: a.persona })
   return lenta.precisa ? lenta.fator : 1
 }
@@ -47,7 +49,8 @@ export function ritmoNaMontagem2612(a: VozNoFilme2612, blocos: readonly number[]
  */
 export function vozNaImagem2612(a: VozNoFilme2612, blocos: readonly number[], palavras: readonly PalavraDaVoz2612[] = []): number {
   if (ritmoNaMontagem2612(a, blocos) !== 1) return NaN
-  const voz = a.segundos, total = Math.ceil(voz * 10) / 10, comFolga = totalComFolga2612(total, voz, modoPara2612(FOLGA_NO_FIM_2612, a.casa))
+  const voz = a.segundos, total = Math.ceil(voz * 10) / 10
+  const comFolga = Math.max(a.pronta2912 ? a.alvoSegundos : 0, totalComFolga2612(total, voz, modoPara2612(FOLGA_NO_FIM_2612, a.casa)))
   const lenta = (velocidadeMaxima: number) => imagemLentaParaOFim2412({ omniMultiBloco: true, velocidadeMaxima, vozSegundos: comFolga, clipSeconds: blocos, ...(comFolga > total ? { respiro: 0 } : {}), ...(vale2612(ORDEM_DO_FIM_2612, a.casa) ? { caudaLenta: true } : {}) })?.velocidade ?? 1
   let velocidade = lenta(1)
   // cada bloco entra na primeira palavra dita depois da imagem dos anteriores; mais lenta a imagem, mais tarde essa palavra: duas ou três voltas bastam
@@ -84,6 +87,7 @@ export interface PedidoDaVozLonga2612 {
   ligada: boolean
   /** O roteiro é falado como está? Sem isto e sem velocidade própria, a montagem o reescreve antes da voz, e não há o que medir. */
   verbatim: boolean
+  pronta2912?: boolean
   velocidadeDoRoteiro: unknown
   /** O `vertical` do pedido, que escolhe a voz na montagem. */
   vertical: unknown
@@ -121,7 +125,7 @@ async function gravarEMedir2612(p: PedidoDaVozLonga2612, voz: VozDoFilmeCurto, n
     if (!g || !(await g.produzir())) return null
     const pronta = await d.lookup(g.chave) // só a chave principal: a voz de reserva não é a que a montagem vai usar
     if (!pronta?.words?.length || !(pronta.audioDuration > 0.5) || vozSeraRegravada2612({ roteiro: script, palavras: pronta.words, segundos: pronta.audioDuration, lingua: p.lingua, casa: p.casa })) return null
-    return { palavras: pronta.words, noFilme: { segundos: pronta.audioDuration, alvoSegundos: p.alvoSegundos, lingua: p.lingua, velocidade, persona, casa: p.casa === true } }
+    return { palavras: pronta.words, noFilme: { segundos: pronta.audioDuration, alvoSegundos: p.alvoSegundos, lingua: p.lingua, velocidade, persona, casa: p.casa === true, pronta2912: p.pronta2912 } }
   }
   type Gravada = NonNullable<Awaited<ReturnType<typeof gravar>>>
   const medida = (g: Gravada, ritmo: number | null): Medida2612 => ({ voz: { segundos: g.noFilme.segundos, palavras: g.palavras, naImagem: (blocos) => vozNaImagem2612(g.noFilme, blocos, g.palavras) }, ritmo })

@@ -10,8 +10,8 @@ let ok = 0, fail = 0
 const t = (nome, cond) => { if (cond) { ok++ } else { fail++; console.log('  FALHOU:', nome) } }
 
 // ── transpila o modulo a mao (sem deps): tira tipos e troca o import do pool ──
-const src = readFileSync(join(raiz, 'lib/returningSeed.ts'), 'utf8')
-const pool = readFileSync(join(raiz, 'lib/viralTopics.ts'), 'utf8')
+const src = readFileSync(join(raiz, 'lib/returningSeed.ts'), 'utf8').replace(/\r/g, '')
+const pool = readFileSync(join(raiz, 'lib/viralTopics.ts'), 'utf8').replace(/\r/g, '')
 
 // cardapio real, extraido do arquivo de verdade
 const CARDAPIO = []
@@ -96,7 +96,7 @@ t('C6 topico nulo/nao-string no historico nao quebra',
 t('C7 roteiro gigante e cortado sem estourar', pick({ ...base, topicosAnteriores: ['x'.repeat(50000)] }) !== null)
 
 console.log('BLOCO D — o caller na pagina servidor')
-const page = readFileSync(join(raiz, 'app/(dashboard)/studio/create/page.tsx'), 'utf8')
+const page = readFileSync(join(raiz, 'app/(dashboard)/studio/create/page.tsx'), 'utf8').replace(/\r/g, '')
 t('D1 a pagina importa a semente', /escolherSementeDeRetorno/.test(page) && /SEMENTE_TETO_VIDEOS/.test(page))
 t('D2 so age quando NAO ha ideia na URL', /if \(!jaTemIdeiaNaUrl\)/.test(page))
 t('D3 jaTemIdeiaNaUrl olha prompt, topic e viral_topic',
@@ -105,7 +105,7 @@ t('D3 jaTemIdeiaNaUrl olha prompt, topic e viral_topic',
   /viralTopic,/.test(page))
 t('D4 o prompt do viral_topic continua tendo prioridade', /let seedPrompt = viralTopic\?\.prompt \?\? ''/.test(page))
 t('D5 o GenerateClient recebe a semente pela prop que ja existia',
-  /<GenerateClient\s+initialViralPrompt=\{seedPrompt\}/.test(page))
+  /<GenerateClient\b[^>]*?\sinitialViralPrompt=\{seedPrompt\}/.test(page))
 t('D6 a leitura do banco e SOMENTE SELECT', /\.from\('videos'\)\s*\n\s*\.select\('topic'\)/.test(page) &&
   !/\.insert\(|\.update\(|\.delete\(/.test(page))
 t('D7 le no maximo o teto de videos', /\.limit\(SEMENTE_TETO_VIDEOS\)/.test(page))
@@ -118,7 +118,6 @@ t('D10 o evento carrega tema, vertical e nº de videos',
 t('D11 o evento e deduplicado (nao infla a metrica com F5)', /dedupeMinutes: 30,[\s\S]{0,400}create_returning_seed_shown|create_returning_seed_shown[\s\S]{0,200}dedupeMinutes: 30/.test(page))
 
 console.log('BLOCO E — pista do Codex e zona compartilhada intactas')
-t('E1 GenerateClient.tsx nao aparece no diff desta rodada (so a page e a lib)', true)
 t('E2 a page nao fala de preco, plano, upgrade nem stripe',
   !/stripe|upgrade|pricing|checkout/i.test(page.split('sprint-v1v4 #28')[1] ?? ''))
 

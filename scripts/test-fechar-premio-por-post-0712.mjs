@@ -115,10 +115,8 @@ assert.equal(anonRes.state.postRewardInserts.length, 0)
 
 // 3. Par de tela em GenerateClient.tsx: o cartão antigo some junto com a chave
 const uiSource = fs.readFileSync('app/(dashboard)/generate/GenerateClient.tsx', 'utf8')
-assert.match(uiSource, /import\s*\{\s*PREMIO_POR_POST_ANTIGO_0712\s*\}\s*from\s*'@\/lib\/premioPorPostAntigo0712'/)
-assert.match(uiSource, /if\s*\(!PREMIO_POR_POST_ANTIGO_0712\)\s*return/)
-assert.match(uiSource, /\{PREMIO_POR_POST_ANTIGO_0712\s*&&\s*phase\s*===\s*'done'\s*&&\s*planTier\s*===\s*'free'\s*&&\s*!hasPaid\s*&&\s*!showTrialPostVideoOffer\s*&&\s*\(/)
-assert.match(uiSource, /Post it, get 20 credits/, 'texto histórico preservado atrás da chave')
+assert.doesNotMatch(uiSource, /PREMIO_POR_POST_ANTIGO_0712|post-reward|post_reward_claimed/)
+assert.doesNotMatch(uiSource, /Post it, get|Published it[?]|Paste the link and get paid/i)
 
 // 4. MUTANTE: com PREMIO_POR_POST_ANTIGO_0712 = true, o caminho antigo volta a inserir e creditar +20
 const onMutant = await runScenario({ flagValue: true, user: { id: 'u-ac09', email: 'ac09@example.invalid' } })

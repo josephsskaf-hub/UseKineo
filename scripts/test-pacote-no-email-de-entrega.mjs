@@ -63,7 +63,7 @@ check('8. o orcamento e aplicado por Promise.race, e perder a corrida da null', 
 check('9. o timer do orcamento e limpo (nao vaza no serverless)', /finally \{\n\s*if \(budgetTimer\) clearTimeout\(budgetTimer\)/.test(status))
 check('10. o escritor recebe o id do filme e o tema real (topicFinal)', /\{ id: shareVideoId, title: null, topic: topicFinal \}/.test(status))
 
-// O bloco entra DEPOIS do download, e o resto do e-mail nao mexeu.
+// O pacote vem depois do download e do compartilhamento. Não há prêmio por avaliação.
 // KINEO-EMAIL-FILME-NA-PAGINA-1111 — o botão passou a vir de lib/growth/emailFilmePronto.ts (${filmeBotao.label}): ligado é
 // "▶ Watch your film" + a linha "or download the file" com o MP4; desligado, o "⬇ Download Your Short" de antes. A ordem segue a mesma.
 const iDownload = status.indexOf('${filmeBotao.label}') > 0 ? status.indexOf('${filmeBotao.label}') : status.indexOf('⬇ Download Your Short')
@@ -73,7 +73,7 @@ const iReview = status.indexOf('KINEO-REVIEW-NO-EMAIL-2026-08-24')
 check('11. o botao de download continua no e-mail', iDownload > 0)
 check('12. o bloco de compartilhar continua no e-mail', iShare > 0)
 check('13. o pacote entra DEPOIS do download e do compartilhar', iDownload < iPack && iShare < iPack)
-check('14. a oferta de review do TAAFT continua, depois do pacote', iReview > iPack && /theresanaiforthat\.com\/ai\/kineo\//.test(status))
+check('14. o e-mail não promete crédito por avaliação', iReview < 0 && !/theresanaiforthat|[+]25 credits/i.test(status))
 check('15. o assunto do e-mail de entrega NAO foi tocado', /subject: '⚡ Your Short is ready to download!'/.test(status))
 check('16. o rodape por situacao continua antes do pacote', status.indexOf('${readyFooter.html}') < iPack)
 

@@ -47,7 +47,10 @@ for (const [source, destination] of [
   writeFileSync(join(sourceDir, destination), content)
 }
 
-execFileSync(process.execPath, [
+if (process.argv.includes('--transpile-only')) {
+  const { transpileFixtures } = await import('./test-support/transpile-fixtures-45b.mjs')
+  transpileFixtures(sourceDir, outDir)
+} else execFileSync(process.execPath, [
   findTsc(root),
   join(sourceDir, 'limitPurchaseFit.ts'),
   join(sourceDir, 'topupEligibility.ts'),
@@ -137,16 +140,13 @@ check('first-purchase grant never exceeds recurring grant', ['starter', 'basic',
 check('starter first-purchase grant is canonical', fit.firstPurchaseCredits('starter') === Math.min(pricing.TIER_CREDITS.starter, pricing.INTRO_CREDITS.starter))
 check('creator first-purchase grant is canonical', fit.firstPurchaseCredits('basic') === Math.min(pricing.TIER_CREDITS.basic, pricing.INTRO_CREDITS.basic))
 check('Studio first-purchase grant is canonical', fit.firstPurchaseCredits('pro') === pricing.TIER_CREDITS.pro)
-
 const client = readFileSync(join(root, 'app/(dashboard)/generate/GenerateClient.tsx'), 'utf8')
 check('GenerateClient imports the executed fit helper', client.includes("from '@/lib/growth/limitPurchaseFit'"))
-check('modal receives verified plan for checkout eligibility', /<UpgradeModal[\s\S]*?plan=\{serverPlanName\}/.test(client))
-check('modal receives current balance', /<UpgradeModal[\s\S]*?balance=\{credits\}/.test(client))
-check('modal receives selected request cost', /<UpgradeModal[\s\S]*?requiredCredits=\{selectedCost\}/.test(client))
-check('view event is versioned', client.includes("trackEvent('limit_purchase_fit_viewed'"))
-check('click event is versioned', client.includes("trackEvent('limit_purchase_fit_clicked'"))
-check('plans and top-ups both report fits_request', (client.match(/fits_request:/g) ?? []).length >= 2)
-check('existing checkout launchers remain connected', client.includes("upgradeModalCheckout.launch(") && client.includes("topupCheckout.launch("))
+check('no sale in old modal', !/<UpgradeModal|upgradeModalCheckout\.launch|topupCheckout\.launch/.test(client))
+check('fit uses plan, balance and requested cost', /calculateLimitPurchaseFit\(\{[^}]*balance: credits,[^}]*requiredCredits: selectedCost,[^}]*plan: serverPlanName/.test(client))
+check('plans receive the current request', client.includes('editorPlansHref(destino') && client.includes("withIntentCampaign('/pricing')"))
+check('the transfer measures request and balance', /trackEvent\('film_credit_plans_opened', \{[^}]*credits: credits [^}]*required_credits: selectedCost/.test(client))
+check('no offer from the retired wall', !/trackEvent\('limit_purchase_fit_(viewed|clicked)|fits_request:/.test(client))
 
 console.log(`\n${total - failed}/${total} checks passed`)
 if (failed > 0) process.exit(1)

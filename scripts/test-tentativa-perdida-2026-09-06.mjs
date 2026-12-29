@@ -122,21 +122,17 @@ check('o unico POST continua sendo evento', !/method:\s*'POST'/.test(rotaCodigo)
 // medir — foi o erro que este ciclo ja pagou uma vez.
 check('o evento do servidor carrega a idade da tentativa', /last_attempt_minutes: tentativaMinutos/.test(rotaCodigo))
 check('a resposta expoe a idade da tentativa', /lastAttemptMinutes: tentativaMinutos/.test(rotaCodigo))
-check('a impressao da tela carrega o estado', /state: estado,/.test(cardCodigo))
+check('a impressao da tela carrega o estado', /state: falhou \? 'failed' : estado,/.test(cardCodigo))
 check('o clique tem nome proprio', /clicar\('retry_first_film', retomar\.href\)/.test(cardCodigo))
 check('o link do retomar e rastreavel na origem', /src=next_action_lost/.test(rotaCodigo))
 
 // ── (h) O CHAMADOR EXISTE, E E O QUE A COORTE ALCANCA ──────────────────────
-// Quem tem ZERO filmes nao passa pela tela de filme pronto (`phase === 'done'`)
-// nem pelo modal de saldo (ela TEM saldo). Sem esta terceira montagem, o
-// estado novo serviria zero pessoas — que e exatamente a armadilha que o
-// ciclo de 05/09 caiu.
-const montagens = telaCodigo.match(/<NextActionCard[^>]*\/>/g) || []
-check('a tela monta o cartao tres vezes', montagens.length === 3)
-check('a terceira montagem e o composer', /surface="generate_step_1"/.test(telaCodigo))
-check('a montagem do composer e presa a fase ociosa',
-  /\{phase === 'idle' && <NextActionCard surface="generate_step_1" \/>\}/.test(telaCodigo))
-check('a montagem e UMA linha, sem redesenho', !/NextActionCard[\s\S]{0,40}<div|<section[^>]*>\s*<NextActionCard/.test(telaCodigo))
+// A tentativa sem entrega precisa de uma volta no editor, antes do primeiro filme pronto.
+const montagens = telaCodigo.match(/<NextActionCard\b/g) || []
+check('o cartão aparece na edição e no fim', montagens.length === 2)
+check('nenhum cartão na parede retirada', !/surface="generate_upgrade_modal"/.test(telaCodigo))
+check('retomada na caixa nova', /<NextActionCard surface="generate_step_1"[\s\S]{0,700}<StudioNaMoldura/.test(telaCodigo))
+check('não cobre outro filme nem aviso', telaCodigo.includes('recuperar: !serverActiveRender && !aviso && <NextActionCard'))
 
 // ── (i) NADA BLOQUEIA QUEM QUER COMPRAR ────────────────────────────────────
 check('o cartao nao e overlay', !/position:\s*'fixed'|z-?[Ii]ndex/.test(cardCodigo))

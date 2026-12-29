@@ -62,7 +62,7 @@ async function avisos() {
     const aviso = t.acha(p => p['data-testid'] === 'autoanalyze-credits-hold')[0]
     assert.ok(aviso, 'aviso de saldo visível após HTTP ' + erro)
     assert.match(t.texto(aviso), /couldn't check your credits/)
-    assert.equal(t.classe('ff-cortina'), undefined)
+    assert.equal(t.classe('ff-cortina'), aviso); assert.equal(t.acha(p=>p.className==='ff-giro').length, 0)
     assert.deepEqual([t.de(ESCRITOR), t.de(ANALISE), t.de(FILMES)], [[], [], []])
     erro = proximo
     await t.clica(t.botao(/^Try again$/))

@@ -71,7 +71,7 @@ const FEZ: Record<string, string> = {
   region_paid_only_notice_shown: 'Viu o aviso: sem filme grátis no país', scene_preview_shown: 'Viu a prévia da cena',
   script_too_long_offer_shown: 'Viu o aviso: texto maior que o filme', wall_before_script: 'Os créditos não bastaram', film_voice_selected: 'Escolheu a voz',
   kids_cartoon_generate_clicked: 'Pediu o desenho', kids_cartoon_plans_clicked: 'Abriu os planos', second_film_plans_opened: 'Abriu os planos',
-  pricing_view: 'Olhou os planos', kids_cartoon_plans_viewed: 'Olhou os planos', upgrade_modal_opened: 'Abriu os planos', pricing_plan_selected: 'Escolheu um plano',
+  pricing_view: 'Olhou os planos', kids_cartoon_plans_viewed: 'Olhou os planos', film_credit_plans_opened: 'Abriu os planos para filmar', upgrade_modal_opened: 'Abriu os planos', pricing_plan_selected: 'Escolheu um plano',
   checkout_cta_clicked: 'Tocou em comprar', kids_cartoon_checkout_clicked: 'Tocou em comprar', affiliate_apply_succeeded: 'Entrou nos afiliados',
 }
 export const fraseDe = (nome: string) => (Object.hasOwn(FEZ, nome) ? FEZ[nome] : ehOferta(nome) ? 'Viu uma oferta' : null)

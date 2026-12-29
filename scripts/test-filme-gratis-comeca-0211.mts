@@ -1,16 +1,13 @@
-// KINEO-FILME-GRATIS-COMECA-0211 — guardião: "Make my free film" COMEÇA o filme, com o texto certo.
+// KINEO-FILME-GRATIS-COMECA-0211 — retirada da oferta e proteção do texto e da duração.
 // [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)]
 //
 // Casos reais (02/11): noroutine2026 clicou às 17:22:47 BRT e nada aconteceu (o clique só fechava a caixa e trocava o
 // motor); madsandreasen ficou com o roteiro de 197 palavras escrito pela IA para 60 s e o 15 s recusou ("reads for about
 // 79 seconds").
 //
-// Prova, EXECUTANDO os trechos reais do GenerateClient (o clique e os dois efeitos), nunca uma cópia da regra:
-//   A. a regra do texto (lib/growth/filmeGratisComeca): roteiro da IA sai, ideia original volta; roteiro dela nunca some;
-//   B. o clique chama a MESMA análise do Generate (handleAnalyze, sem prévia, 15 s) e o MESMO despacho (handleGenerateGuarded), UMA vez;
-//   C. qualquer motor de partida, qualquer língua; duplo clique não despacha dois; caixa vazia não começa nada;
-//   D. (0211b) a duração do botão vence: "Make a 35-second video…" com saldo 21+ continua 15 s / custo do 15 s;
-//      roteiro da IA já medido para a MESMA duração fica (não vira a ideia crua).
+// A. Texto da pessoa e roteiro correspondente à duração.
+// B/C. A oferta do modal saiu. O botão para reduzir a duração mantém análise, travas e envio único.
+// D. Uma diretiva colada não substitui a duração aceita.
 // Rodar: npx tsx scripts/test-filme-gratis-comeca-0211.mts   (sem rede, sem custo)
 import fs from 'node:fs'
 import ts from 'typescript'
@@ -88,132 +85,66 @@ if (helper) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('== B/C. o clique, executado ==')
-const cliqueSrc = trecho(GC, 'onFirstFilmFree={() => {', '\n          onClose={fecharParede}')
-checa('B0 o clique onFirstFilmFree foi achado no GenerateClient', cliqueSrc !== null)
-const corpoClique = cliqueSrc ? cliqueSrc.replace(/\}\}\s*$/, '') : ''
+checa('B0 modal e oferta antiga fora da tela', !/<UpgradeModal\b|onFirstFilmFree=|first_film_free_offer_clicked/.test(GC))
+const menor = trecho(GC, '  function duracaoMenorEmCurso()', '  // PUSH #38')
+const botao = trecho(GC, '{scriptTooShort.suggestedDuration > 0 && (', '</button>') ?? ''
+const cliqueSrc = trecho(botao, 'onClick={() => {', '\n                      }}')
+checa('B0a o botão de duração menor continua disponível', menor?.includes('function comecarNaDuracaoMenor(') && cliqueSrc?.includes('comecarNaDuracaoMenor(scriptTooShort.suggestedDuration)'))
 const efeitoAnalise = trecho(GC, 'useEffect(() => { // KINEO-FILME-GRATIS-COMECA-0211\n', '    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [filmeGratisTick])')
 const efeitoDespacho = trecho(GC, "useEffect(() => { // KINEO-FILME-GRATIS-COMECA-0211 — despacho único depois da análise do filme grátis\n", '    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [phase, error]) // KINEO-FILME-GRATIS-COMECA-0211')
 checa('B0b os dois efeitos (análise no render seguinte, despacho único) existem', efeitoAnalise !== null && efeitoDespacho !== null)
 
-const PROCESSANDO = ['scripting', 'analyzing', 'broll_planning', 'generating', 'fal_polling', 'avatar_polling', 'clips_ready', 'composing']
-interface Cena { prompt: string; estruturado: string | null; ideiaDoRoteiro: { ideia: string; roteiro: string } | null; scriptMode: 'ai' | 'verbatim'; trialActive: boolean | null; kineo1Shown: boolean; duration: number; language: string; mode: string; aiEngine: string }
-function simula(c: Cena) {
-  const s = {
-    eventos: [] as Array<[string, Record<string, unknown>]>, analises: [] as Array<{ texto: string; opts: Record<string, unknown>; mode: string; aiEngine: string; duration: number }>,
-    despachos: 0, analiseNoClique: false, ticks: 0, modal: true, prompt: c.prompt, scriptMode: c.scriptMode, mode: c.mode, aiEngine: c.aiEngine, duration: c.duration,
-  }
+function simula(prompt: string, roteiro: string | null = null, segundos = 15) {
   const refs = {
-    filmeGratisDespachoRef: { current: null as unknown }, generationInFlightRef: { current: false },
-    structuredScriptRef: { current: c.estruturado }, ideiaDoRoteiroRef: { current: c.ideiaDoRoteiro },
+    filmeGratisDespachoRef: { current: null }, generationInFlightRef: { current: false },
     studioOneClickFiredRef: { current: false }, studioAutoFirePendingRef: { current: true }, verbatimOrderHoldRef: { current: false },
   }
-  let resolveAnalise: () => void = () => {}
-  let dentroDoClique = false
-  const handleAnalyze = (texto: string, opts: Record<string, unknown>) => {
-    if (dentroDoClique) s.analiseNoClique = true
-    s.analises.push({ texto, opts, mode: s.mode, aiEngine: s.aiEngine, duration: s.duration })
-    return new Promise<void>((r) => { resolveAnalise = r })
-  }
-  const clique = () => {
-    dentroDoClique = true
-    try {
-      roda(corpoClique, {
-        ...refs, phase: 'options', isProcessingPhase: (p: string) => PROCESSANDO.includes(p),
-        trackEvent: (n: string, m: Record<string, unknown>) => { s.eventos.push([n, m]) }, upgradeReason: 'trial_spent', credits: 10,
-        trialActive: c.trialActive, kineo1Shown: c.kineo1Shown, SEEDANCE_SHORT_SECONDS: 15, duration: c.duration, language: c.language,
-        prompt: s.prompt, scriptMode: s.scriptMode,
-        setShowUpgradeModal: (v: boolean) => { s.modal = v }, setMode: (m: string) => { s.mode = m }, setAiEngine: (e: string) => { s.aiEngine = e },
-        setDuration: (d: number) => { s.duration = d }, setScriptMode: (m: 'ai' | 'verbatim') => { s.scriptMode = m }, setPrompt: (p: string) => { s.prompt = p },
-        setFilmeGratisTick: (f: (t: number) => number) => { s.ticks = f(s.ticks) },
-        textoDoFilmeGratis: helper?.textoDoFilmeGratis, roteiroCabeNoFilmeCurto,
-        handleAnalyze, handleGenerateGuarded: () => { s.despachos++ }, handleGenerate: () => { s.despachos++ },
-      })
-    } finally { dentroDoClique = false }
-  }
-  // O render seguinte: o efeito da análise enxerga motor/duração/modo novos (estado da simulação).
-  const renderSeguinte = () => {
-    if (!efeitoAnalise) return
-    roda(efeitoAnalise, { ...refs, filmeGratisTick: s.ticks, handleAnalyze })
-  }
-  const fase = (phase: string, error: string | null = null) => {
-    if (!efeitoDespacho) return
-    roda(efeitoDespacho, { ...refs, phase, error, isProcessingPhase: (p: string) => PROCESSANDO.includes(p), handleGenerateGuarded: () => { s.despachos++ } })
-  }
-  return { s, refs, clique, renderSeguinte, fase, terminaAnalise: () => resolveAnalise() }
+  const s = { duration: 60, despachos: 0, ticks: 0, analises: [] as { texto: string, opts: Record<string, unknown> }[] }
+  const isProcessingPhase = (p: string) => ['scripting', 'analyzing', 'generating'].includes(p)
+  const clique = () => roda('function duracaoMenorEmCurso()' + menor + '\n' + cliqueSrc, {
+    ...refs, prompt, structuredScriptRef: { current: roteiro }, duration: 60, scriptMode: 'ai', phase: 'options', isProcessingPhase,
+    scriptTooShort: { suggestedDuration: segundos }, sameFailureCount: 1, trackEvent() {}, setPhase() {}, setScriptTooShort() {}, setError() {},
+    setDuration: (n: number) => { s.duration = n }, setFilmeGratisTick: (fn: (n: number) => number) => { s.ticks = fn(s.ticks) },
+  })
+  const renderSeguinte = () => roda(efeitoAnalise!, {
+    ...refs, filmeGratisTick: s.ticks,
+    handleAnalyze: (texto: string, opts: Record<string, unknown>) => { s.analises.push({ texto, opts }); return Promise.resolve() },
+  })
+  const fase = (phase: string) => roda(efeitoDespacho!, {
+    ...refs, phase, isProcessingPhase, error: null, handleGenerateGuarded: () => { s.despachos++ },
+  })
+  return { s, refs, clique, renderSeguinte, fase }
 }
-
-// B — madsandreasen: Seedance 15 s do trial, roteiro de 60 s da IA guardado.
 {
-  const t = simula({ prompt: PREVIA, estruturado: ROTEIRO_60, ideiaDoRoteiro: { ideia: IDEIA, roteiro: ROTEIRO_60, segundos: 60 }, scriptMode: 'ai', trialActive: true, kineo1Shown: false, duration: 60, language: 'en', mode: 'cinematic_ai', aiEngine: 'seedance' })
-  t.clique()
-  checa('B1 o evento first_film_free_offer_clicked continua saindo (variant trial_seedance15)', t.s.eventos.length === 1 && t.s.eventos[0][0] === 'first_film_free_offer_clicked' && t.s.eventos[0][1].variant === 'trial_seedance15')
-  checa('B2 a caixa fecha e o motor vira Seedance 15 s', t.s.modal === false && t.s.mode === 'cinematic_ai' && t.s.aiEngine === 'seedance' && t.s.duration === 15)
-  checa('B3 o roteiro velho de 60 s sai (structuredScriptRef limpo) e a caixa volta à ideia original', t.refs.structuredScriptRef.current === null && t.s.prompt === IDEIA)
-  checa('B4 a análise NÃO roda dentro do clique (leria o motor antigo)', !t.s.analiseNoClique && t.s.analises.length === 0)
-  t.renderSeguinte()
-  const a = t.s.analises[0]
-  checa('B5 o clique começa o filme: handleAnalyze(ideia) com 15 s, modo IA, escritor primeiro, sem prévia, duração fixa', t.s.analises.length === 1 && a.texto === IDEIA && a.opts.targetSeconds === 15 && a.opts.scriptModeOverride === 'ai' && a.opts.structureFirst === true && a.opts.skipPreview === true && a.opts.fixarDuracao === true)
-  checa('B6 o texto analisado NÃO é o roteiro de 60 s (nem a prévia dele)', a && a.texto !== ROTEIRO_60 && a.texto !== PREVIA)
-  checa('B7 a análise roda já com Seedance 15 s no estado', a && a.mode === 'cinematic_ai' && a.aiEngine === 'seedance' && a.duration === 15)
-  t.renderSeguinte()
-  checa('B8 re-render não analisa de novo', t.s.analises.length === 1)
-  t.fase('options') // a fase de antes do clique ainda não conta
-  checa('B9 nada despacha antes de a análise começar', t.s.despachos === 0)
-  t.fase('scripting'); t.fase('analyzing'); t.fase('options')
-  checa('B10 análise chegou em options: o MESMO despacho do Generate (handleGenerateGuarded), uma vez', t.s.despachos === 1)
-  t.fase('options'); t.fase('generating'); t.fase('options')
-  checa('B11 nunca despacha duas vezes', t.s.despachos === 1)
-  checa('B12 o one-click do Studio não dispara por cima', t.refs.studioOneClickFiredRef.current === true && t.refs.studioAutoFirePendingRef.current === false)
-}
-
-// C1 — noroutine2026: duplo clique.
-{
-  const t = simula({ prompt: IDEIA, estruturado: null, ideiaDoRoteiro: null, scriptMode: 'ai', trialActive: true, kineo1Shown: false, duration: 35, language: 'en', mode: 'cinematic_ai', aiEngine: 'seedance' })
+  const t = simula(IDEIA)
   t.clique(); t.clique()
+  checa('B1 duplo clique agenda só uma vez sem análise antecipada', t.s.ticks === 1 && !t.s.analises.length)
   t.renderSeguinte(); t.renderSeguinte()
-  checa('C1 duplo clique: um evento, uma análise', t.s.eventos.length === 1 && t.s.analises.length === 1 && t.s.ticks === 1)
-  t.fase('scripting'); t.fase('options')
-  checa('C1b e um despacho só', t.s.despachos === 1)
-}
-// C2 — partindo do Kling 3, roteiro colado em português, longo, "as is".
-{
-  const t = simula({ prompt: ROTEIRO_PT_DELA, estruturado: null, ideiaDoRoteiro: null, scriptMode: 'verbatim', trialActive: true, kineo1Shown: false, duration: 60, language: 'pt', mode: 'cinematic_ai', aiEngine: 'hollywood' })
-  t.clique(); t.renderSeguinte()
   const a = t.s.analises[0]
-  checa('C2 de Kling 3 em pt: Seedance 15 s, o texto DELA vira a ideia em modo IA (sem recusa), nada apagado', a && a.texto === ROTEIRO_PT_DELA && a.opts.scriptModeOverride === 'ai' && a.opts.targetSeconds === 15 && a.aiEngine === 'seedance' && t.s.prompt === ROTEIRO_PT_DELA && t.s.scriptMode === 'ai')
+  checa('B2 uma análise de 15 s, sem prévia e sem outro envio automático', t.s.analises.length === 1 && a.texto === IDEIA &&
+    a.opts.skipPreview === true && a.opts.targetSeconds === 15 && t.refs.studioOneClickFiredRef.current && !t.refs.studioAutoFirePendingRef.current)
+  t.fase('options')
+  checa('B3 não despacha antes de analisar', !t.s.despachos)
+  t.fase('scripting'); t.fase('options'); t.fase('options')
+  checa('B4 um despacho', t.s.despachos === 1)
+  for (const u of [simula(''), simula(IDEIA, null, 60)]) {
+    u.clique(); u.renderSeguinte()
+    checa('C1 vazio ou a mesma duração não analisa', !u.s.analises.length)
+  }
+  const u = simula(IDEIA)
+  u.clique(); u.renderSeguinte(); u.fase('analyzing'); u.fase('failed')
+  checa('C2 falha libera outro clique sem despacho', !u.s.despachos && !u.refs.filmeGratisDespachoRef.current)
+  const v = simula(IDEIA)
+  v.clique(); v.renderSeguinte(); await new Promise(r => setTimeout(r, 0))
+  checa('C3 análise cancelada libera outro clique sem despacho', !v.s.despachos && !v.refs.filmeGratisDespachoRef.current)
+  const w = simula(IDEIA)
+  w.clique(); w.renderSeguinte(); w.refs.verbatimOrderHoldRef.current = true; w.fase('analyzing'); w.fase('options')
+  checa('C4 aviso da ordem colada segura o despacho', !w.s.despachos)
 }
-// C3 — Kineo 1 grátis (conta free): começa no Kineo 1, na duração da tela.
 {
-  const t = simula({ prompt: IDEIA, estruturado: null, ideiaDoRoteiro: null, scriptMode: 'ai', trialActive: false, kineo1Shown: true, duration: 35, language: 'es', mode: 'cinematic_ai', aiEngine: 'veo' })
-  t.clique(); t.renderSeguinte(); t.fase('analyzing'); t.fase('options')
-  const a = t.s.analises[0]
-  checa('C3 Kineo 1: evento variant free, mode fast, análise de 35 s e despacho', t.s.eventos[0]?.[1].variant === 'free' && a && a.mode === 'fast' && a.opts.targetSeconds === 35 && t.s.despachos === 1)
-}
-// C4 — caixa vazia: só deixa a tela no motor do filme grátis.
-{
-  const t = simula({ prompt: '', estruturado: null, ideiaDoRoteiro: null, scriptMode: 'ai', trialActive: true, kineo1Shown: false, duration: 35, language: 'en', mode: 'cinematic_ai', aiEngine: 'kling' })
-  t.clique(); t.renderSeguinte(); t.fase('options')
-  checa('C4 caixa vazia: Seedance 15 s na tela, nenhuma análise, nenhum despacho', t.s.aiEngine === 'seedance' && t.s.duration === 15 && t.s.analises.length === 0 && t.s.despachos === 0)
-}
-// C5 — a análise falha / para: não despacha, e o próximo clique é dela.
-{
-  const t = simula({ prompt: IDEIA, estruturado: null, ideiaDoRoteiro: null, scriptMode: 'ai', trialActive: true, kineo1Shown: false, duration: 35, language: 'en', mode: 'cinematic_ai', aiEngine: 'seedance' })
-  t.clique(); t.renderSeguinte(); t.fase('scripting'); t.fase('failed', 'boom')
-  checa('C5 análise falhou: nenhum despacho, pedido liberado', t.s.despachos === 0 && t.refs.filmeGratisDespachoRef.current === null)
-  const u = simula({ prompt: IDEIA, estruturado: null, ideiaDoRoteiro: null, scriptMode: 'ai', trialActive: true, kineo1Shown: false, duration: 35, language: 'en', mode: 'cinematic_ai', aiEngine: 'seedance' })
-  u.clique(); u.renderSeguinte(); u.terminaAnalise()
-  await new Promise((r) => setTimeout(r, 0))
-  checa('C5b análise parou antes de começar (portão/link): pedido liberado para o próximo clique', u.refs.filmeGratisDespachoRef.current === null && u.s.despachos === 0)
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-console.log('== D. a duração do botão vence (0211b) ==')
-{
-  // Kineo 1 com o roteiro da IA na mesma duração — o clique analisa o roteiro, sem escritor.
-  const k = simula({ prompt: PREVIA, estruturado: ROTEIRO_60, ideiaDoRoteiro: { ideia: IDEIA, roteiro: ROTEIRO_60, segundos: 35 }, scriptMode: 'ai', trialActive: false, kineo1Shown: true, duration: 35, language: 'en', mode: 'fast', aiEngine: 'seedance' })
+  const k = simula(PREVIA, ROTEIRO_60, 35)
   k.clique(); k.renderSeguinte()
-  const ka = k.s.analises[0]
-  checa('D1 Kineo 1 na mesma duração: analisa o roteiro aprovado (não a ideia crua), sem escritor, caixa intacta', ka && ka.texto === ROTEIRO_60 && ka.opts.structureFirst === false && k.refs.structuredScriptRef.current === ROTEIRO_60 && k.s.prompt === PREVIA)
+  checa('D1 o roteiro editado tem prioridade', k.s.analises[0].texto === ROTEIRO_60 && k.s.analises[0].opts.targetSeconds === 35)
 
   // O trecho REAL da diretiva colada dentro do handleAnalyze, executado com saldo 25 e "Make a 35-second video…".
   const bloco = trecho(GC, '    const leituraColada = readPastedDirectives(', '\n\n    // ═══ KINEO-ORDEM-NARRADA-2026-09-07')
@@ -235,8 +166,8 @@ console.log('== D. a duração do botão vence (0211b) ==')
   checa('D4 com fixarDuracao: continua 15 s (nenhum setDuration, alvo 15) — custo ' + custoSeedance(15) + ' cr, o do botão', preso.duracoes.length === 0 && preso.alvo === 15)
   checa('D5 a subida do autofit do verbatim também respeita a trava', /const sobeParaBruto = vereditoAnalise\?\.kind === 'up' && !opts\?\.fixarDuracao/.test(GC))
   checa('D6 o roteiro da IA guarda a duração que o escritor recebeu (segundos: duracaoPedida)', GC.includes('ideiaDoRoteiroRef.current = { ideia: rawSource, roteiro: source, segundos: duracaoPedida }'))
-  // fluxo inteiro: 35-second na ideia, saldo 25, trial Seedance → a análise vai a 15 s fixos.
-  const t = simula({ prompt: IDEIA35, estruturado: null, ideiaDoRoteiro: null, scriptMode: 'ai', trialActive: true, kineo1Shown: false, duration: 60, language: 'en', mode: 'cinematic_ai', aiEngine: 'kling' })
+  // A confirmação da duração menor também fixa os 15 s na análise.
+  const t = simula(IDEIA35)
   t.clique(); t.renderSeguinte()
   const a = t.s.analises[0]
   checa('D7 "35-second" na ideia, saldo 25: o clique pede 15 s fixos ao handleAnalyze', a && a.opts.targetSeconds === 15 && a.opts.fixarDuracao === true && t.s.duration === 15)

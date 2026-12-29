@@ -154,6 +154,20 @@ assert.equal(contar(trilha), 113)
 assert.equal(ler(moto, casa, 'off'), null)
 assert.equal(ler(moto, 'cliente@example.invalid'), null)
 assert.equal(ler(moto, 'cliente@example.invalid', 'public').fala, trilha)
+// 41-B · p10/p17. A regra depende do tamanho do resto, inclusive com uma direção longa fora das aspas.
+const gancho = "Your brain lies to you every single morning before you even open your eyes. Don't believe me? Try to remember the first dream you had last night. Most people remember nothing at all after five short minutes. That is because your brain deletes dreams to protect your real memories. Scientists in Geneva watched it happen live on a screen. The sleeping brain replays the day and then wipes the stage clean. So the next time you wake up with a strange feeling, write it down fast. In five minutes it will be gone forever."
+assert.equal(contar(gancho), 94)
+assert.equal(extrair('Narration: ' + gancho), null)
+assert.equal(extrair('Narration: “' + gancho + '” ' + cais.repeat(8)).fala, gancho)
+for (const inicio of ['Add', 'Use', 'Finish', '\nThe lesson:']) {
+  const fala = 'This three ingredient bread changed my mornings forever and it takes ten minutes. ' + inicio + ' ' + cais
+  assert.equal(extrair('Voiceover: ' + fala), null)
+}
+const comTempo = 'Narration:\n0:00 ' + cais + '\n0:15 ' + cais + '\n0:30 ' + cais
+assert.equal(extrair(comTempo), null)
+assert.equal(extrair('Narration: “0:00 ' + cais + '”'), null)
+assert.equal(local('@/lib/narracaoPronta2812').semTempos2812(comTempo).replace(/\s+/g, ' '), 'Narration: ' + [cais, cais, cais].join(' '))
+assert.equal(extrair('Narration: ' + cais + ' Show a boat.').fala, cais)
 console.log('Extração OK, 20 com fala e 20 sem fala.')
 
 const pedir = mundo(), antes = mundo(base)
@@ -190,7 +204,7 @@ for (const p of sim) {
   if (targetSeconds === 15) {
     assert.equal(meta.original_idea, p.topic.slice(0, 4000)); assert.equal(meta.script_head, script.slice(0, 200))
   } else {
-    assert.equal(meta.original_idea, undefined); assert.equal(meta.script_head, undefined)
+    assert.equal(meta.original_idea, p.topic.slice(0, 4000)); assert.equal(meta.script_head, script.slice(0, 200))
     assert.equal(meta.imagens.aplicadas, 0, 'JSON inválido volta ao plano original')
     assert.ok(meta.imagens.ms >= 0 && meta.imagens.usd > 0)
   }
@@ -207,11 +221,12 @@ for (const p of nao) {
 const externo = mundo(undefined, 'externo@example.invalid')
 assert.equal((await externo(sim[2])).texto, (await mundo(base, 'externo@example.invalid')(sim[2])).texto)
 assert.equal((await pedir(sim[2], { como_cliente: true })).texto, (await antes(sim[2], { como_cliente: true })).texto)
-const impossivel = await pedir({ ...sim[1], topic: 'Narration: "' + trilha.replaceAll('.', ',') + '"' })
+const indivisivel = { ...sim[1], topic: 'Narration: "' + trilha.replaceAll('.', ',') + '"' }
+const impossivel = await pedir(indivisivel)
 assert.equal(impossivel.status, 200)
-assert.equal(impossivel.json.script, trilha.replaceAll('.', ','))
-assert.equal(impossivel.json.narracaoPronta.plano, null)
-assert.equal(impossivel.escritores, 0)
+assert.equal(impossivel.texto, (await externo(indivisivel)).texto)
+assert.equal(impossivel.json.narracaoPronta, undefined)
+assert.ok(impossivel.escritores > 0)
 console.log('20 respostas sem fala idênticas à base em bytes. Conta de fora, simulação de cliente e frase indivisível OK.')
 
 const historia = 'On Sunday a young rider left the county jail on a dirt bike. His trip across the desert began before dawn. A deputy recognized the red helmet near the bridge. The rider turned east and took an old mining road. A dusty truck blocked his path at the next bend. He stopped and ran to a cabin on the hill. Police found him hiding inside with a bag of stolen smartphones. At trial the store clerk identified the serial numbers on the phones. The rider denied knowing where the phones came from. The jury found him guilty. The judge sentenced him on Tuesday to eight years in prison.'
@@ -258,7 +273,7 @@ assert.equal(parseSpeed(planeja(normal).narracaoPronta.plano), null)
 assert.equal(Math.round(segundos(fala43)), 43)
 assert.equal(Math.round(segundos(fala90)), 90)
 assert.equal(contar(nove), 9)
-assert.equal(planeja(curto).narracaoPronta.escolha.corte, null)
+assert.equal(planeja(curto).faltam, 21)
 const semPlano = await pedir(curto, { language_chosen: false })
 assert.equal(semPlano.status, 200)
 assert.equal(semPlano.escritores, 0)
@@ -277,7 +292,15 @@ assert.deepEqual(visuais(pistasPara(vazia)), visuais(pistasPara('')))
 for (const e of ['and', 'e', 'y', 'et', 'und']) soImagens(pistasPara(direcao.replace('and police', e + ' police')))
 
 // Tempo previsto antes da aceleração da montagem. A coluna final nunca esconde o veredito original.
-const tamanhos = [20, 30, 38, 43, 44, 50, 57, 60, 61, 70, 81, 90, 96, 99, 108, 122, 130, 140, 141, 150, 165, 188, 189, 230]
+for (const n of [8, 9, 15, 20]) {
+  const fala = amostra(30).split(' ').slice(0, n).join(' ') + '.'
+  const r = planeja(pedido(fala, 60))
+  assert.equal(r.script, fala)
+  assert.equal(r.faltam, 30 - n)
+  assert.equal(r.narracaoPronta.plano, null)
+  assert.equal(r.targetSeconds, 15)
+}
+const tamanhos = [30, 38, 43, 44, 50, 57, 60, 61, 70, 81, 90, 96, 99, 108, 122, 130, 140, 141, 150, 165, 188, 189, 230]
 const { vozIngles2912, ritmo2912, acelerarPronta2912 } = local('@/lib/create/ritmoNarracao2912')
 assert.deepEqual([44, 45, 49.12, 49.5, 49.6].map(t => acelerarPronta2912(t, 45)?.fator), [undefined, undefined, 1.092, 1.10, undefined])
 assert.equal(acelerarPronta2912(16, 15), null)
@@ -325,9 +348,9 @@ for (const n of tamanhos) {
     linha(n, r.targetSeconds, fala, pronta.plano, pronta.escolha ? 'escolha' : 'plano')
   }
 }
-assert.equal(tabela.length, 24)
-assert.deepEqual(tabela.map(r => r.s), [30,15,15,15,30,30,30,30,30,30,30,35,35,35,45,45,45,45,45,60,60,60,35,35])
-assert.deepEqual(tabela.filter(r => r.speed !== 1).map(r => [r.n, r.speed]), [[20,.88],[44,.88],[50,.88],[57,.88],[60,.88],[61,.88],[70,.88],[90,.95],[108,.96],[150,.92]])
+assert.equal(tabela.length, 23)
+assert.deepEqual(tabela.map(r => r.s), [15,15,15,30,30,30,30,30,30,30,35,35,35,45,45,45,45,45,60,60,60,35,35])
+assert.deepEqual(tabela.filter(r => r.speed !== 1).map(r => [r.n, r.speed]), [[44,.88],[50,.88],[57,.88],[60,.88],[61,.88],[70,.88],[90,.95],[108,.96],[150,.92]])
 assert.deepEqual(tabela.filter(r => r.ensaio === 'PASS').map(r => r.n), [38,43,96,122,150,165])
 console.table(tabela)
 async function tela(p, esperado, look, troca) {
@@ -439,6 +462,9 @@ async function tela(p, esperado, look, troca) {
     console.log('Plano e confirmação', p.alvo, '→', s, t.texto(aviso), look ?? '', parseSpeed(filme.prompt) ?? 'normal')
   } finally { t.fala() }
 }
+// Com o jogo aberto, os dois grupos podem rodar em processos separados.
+const grupo = process.argv[2]
+if (grupo !== 'planos') {
 await tela(caso, 45, 'animated3d')
 await tela(maior, 45, 'photoreal')
 await tela(gratis, 15, 'anime')
@@ -448,11 +474,12 @@ await tela(sim[0], 45)
 await tela(sim[1], 15)
 for (const alvo of [15, 30, 0]) await tela({ ...pedido(amostra(50), 60), beco: true }, alvo)
 
+}
 const arq = 'lib/create/planoNarracao2812.ts'
 const alterado = (l, p) => planeja(p, l(arq).planoNarracao2812)
 const contras = [
   ['aceitou sete palavras', 'lib/narracaoPronta2812.ts', 'length < 8', 'length < 7', l => assert.equal(l('@/lib/narracaoPronta2812').narracaoPronta2812(nao[4].topic), null)],
-  ['abriu para cliente', arq, "Modo = 'internal'", "Modo = 'public'", l => assert.equal(l(arq).lerNarracao2812(moto, 'cliente@example.invalid'), null)],
+  ['abriu para cliente', 'lib/create/ritmoNarracao2912.ts', "ModoNarracao = 'internal'", "ModoNarracao = 'public'", l => assert.equal(l(arq).lerNarracao2812(moto, 'cliente@example.invalid'), null)],
   ['inverteu direção', arq, 'const visuais = pistas(direcao)', 'const visuais = pistas(direcao).reverse()', l => ordem(l(arq).planoNarracao2812(extrair(moto), 60, 'seedance', 'en').resposta.narracaoPronta.plano, pistas)],
   ['perdeu a última frase', arq, 'script, targetSeconds, words, pastedScript', "script: script.split('. ')[0] + '.', targetSeconds, words, pastedScript", l => verificarCorte(trilha, l(arq).planoNarracao2812(extrair(moto), 15, 'seedance', 'en').resposta.script)],
   ['manteve 60 s', arq, 'script, targetSeconds, words, pastedScript', 'script, targetSeconds: alvo, words, pastedScript', l => assert.equal(l(arq).planoNarracao2812(extrair(moto), 60, 'seedance', 'en').resposta.targetSeconds, 45)],
@@ -461,14 +488,14 @@ const contras = [
   ['deixou a velocidade virar fala', arq, 'comRitmo(melhor.plano, melhor.speed)', "comRitmo(melhor.plano, melhor.speed).replace('] ', '] Read at speed 0.95. ')", l => velocidade(alterado(l, caso).narracaoPronta.plano)],
   ['impediu subir de 30 para 45', arq, 'opcoes.includes(s)', 's <= alvo && opcoes.includes(s)', l => assert.equal(alterado(l, maior).targetSeconds, 45)],
   ['perdeu a oferta de divisão', arq, 'maior.tempo : undefined', 'undefined : undefined', l => assert.ok(alterado(l, longo).narracaoPronta.falaSegundos > 60)],
-  ['perdeu a escolha de 30', arq, 'if (trinta?.plano)', 'if (false)', l => assert.ok(alterado(l, curto)?.narracaoPronta.escolha)],
+  ['perdeu a escolha de 30', arq, 'if (trinta?.plano)', 'if (false)', l => assert.ok(alterado(l, pedido(amostra(50), 60))?.narracaoPronta.escolha)],
   ['ignorou caracteres', 'lib/create/ritmoNarracao2912.ts', 'fala.length / 17', '0', l => assert.equal(parseSpeed(alterado(l, pedido(amostra(108), 60)).narracaoPronta.plano), 0.96)],
   ['voltou à régua de 13,5', 'lib/create/ritmoNarracao2912.ts', 'fala.length / 17', 'fala.length / 13.5', l => assert.equal(alterado(l, pedido(amostra(108), 60)).targetSeconds, 45)],
   ['fez cena de legendas e som', arq, 'TEXTO_OU_SOM.test(pista)', 'false', l => soImagens(alterado(l, caso).narracaoPronta.plano)],
   ['repetiu o deserto', arq, 'const chave = pista.toLowerCase()', 'const chave = pista', l => soImagens(alterado(l, caso).narracaoPronta.plano)],
-  ['mostrou cena proibida', arq, '^(?:show|include|display', '^(?:do not show|show|include|display', l => soImagens(alterado(l, caso).narracaoPronta.plano)],
+  ['mostrou cena proibida', arq, '^(?:show|include|display', '^(?:do not show|show|include|display', l => assert.deepEqual([...l(arq).pistas('Do not show the prison, a courtroom.')], [])],
 ]
-for (const [nome, arquivo, de, para, verifica] of contras) {
+if (grupo !== 'telas') for (const [nome, arquivo, de, para, verifica] of contras) {
   let mudou = false
   const mutante = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (f, codigo) => {
     if (f !== arquivo) return codigo
@@ -485,9 +512,9 @@ const contrasTela = [
   ['trocou animação por fotorreal', 'look: ideiaDoRoteiroRef.current.look', "look: 'photoreal'", /estilo no filme/],
   ['mostrou preço e duração antigos', 'setDuration(segundos)\n    setPrompt(data.script)', 'setPrompt(data.script)', /duração na revisão/],
 ]
-for (const [nome, de, para, motivo] of contrasTela) {
+if (grupo !== 'planos') for (const [nome, de, para, motivo] of contrasTela) {
   await assert.rejects(() => tela(caso, 45, 'animated3d', [nome, 'app/(dashboard)/generate/GenerateClient.tsx', de, para]), motivo)
   console.log('CAIU', nome)
 }
-console.log('OBRA 34 OK · 40 pedidos · 13 idiomas · casos de duração, direção e estilo ·', contras.length + contrasTela.length, 'contraprovas')
+console.log('OBRA 34 OK · 40 pedidos · 13 idiomas · casos de duração, direção e estilo ·', grupo === 'planos' ? contras.length : grupo === 'telas' ? contrasTela.length : contras.length + contrasTela.length, 'contraprovas')
 process.exit(0) // a simulação do navegador instala intervalos

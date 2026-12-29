@@ -71,7 +71,7 @@ export const EVENTOS_LINHA: readonly string[] = [
   'generation_stage_error', 'video_downloaded', 'video_rated', 'film_feedback',
   'ads_page_viewed', 'ads_v2_order_created', 'ads_v2_started', 'ads_v2_delivered', 'ads_v2_failed',
   'clip_generate_clicked', 'clip_completed', 'next_episode_requested',
-  'pricing_view', 'upgrade_modal_opened',
+  'pricing_view', 'upgrade_modal_opened', 'film_credit_plans_opened', 'second_film_plans_opened',
 ]
 
 /** Ruído que não entra nem na contagem de "outras ações" do dia. */
@@ -408,6 +408,8 @@ export function rotuloDoEvento(e: EventoPessoa): { rotulo: string; tom: TomItem;
     case 'clip_completed': return { rotulo: 'Clipe pronto', tom: 'marco', detalhe: null }
     case 'next_episode_requested': return { rotulo: 'Pediu o próximo episódio', tom: 'normal', detalhe: null }
     case 'pricing_view': return { rotulo: 'Viu os preços', tom: 'normal', detalhe: null }
+    case 'film_credit_plans_opened':
+    case 'second_film_plans_opened': return { rotulo: 'Abriu os planos para filmar', tom: 'normal', detalhe: null }
     case 'upgrade_modal_opened': return { rotulo: 'Abriu a janela de upgrade', tom: 'normal', detalhe: null }
     case 'checkout_started': case 'checkout_attempted': return { rotulo: `Abriu o checkout · ${nomeDoPlano(m.tier)}`, tom: 'dinheiro', detalhe: m.billing === 'annual' ? 'anual' : null }
     case 'checkout_cancelled': return { rotulo: 'Voltou do checkout sem pagar', tom: 'normal', detalhe: null }

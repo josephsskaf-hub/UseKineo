@@ -62,7 +62,7 @@ function auditar(overrides = {}) {
   if (!topupsLive) {
     exigir(/\{TOPUPS_LIVE\s*\?\s*<PricingCreditsBlock\s*\/>\s*:\s*null\}/.test(pricing), 'PricingClient expõe PricingCreditsBlock com TOPUPS_LIVE=false')
     exigir(/if\s*\(\s*!TOPUP_SALES_OPEN\s*\)\s*return\s+false/.test(topupElig), 'canPurchaseCreditTopup não trava quando TOPUP_SALES_OPEN=false')
-    exigir(/\{topupPurchasable\s*\?/.test(gen), 'GenerateClient expõe botões topup40..300 sem checar topupPurchasable')
+    exigir(!/<UpgradeModal\b|topup\d+|[?&]topup=|TOPUP_PACKS\.map/i.test(gen), 'GenerateClient voltou a vender recarga na parede antiga')
   }
 
   // 5. Superfícies de $1 card trial (?trial=1 / CARD_TRIAL_LIVE)
@@ -98,6 +98,7 @@ assert.deepEqual(base, [], `FAIL caminho-compra-e2e:\n  ${base.join('\n  ')}`)
 console.log('ok · caminho-compra-e2e estado atual limpo (todas as superfícies e e-mails alinhados às chaves do cobrador)')
 
 const MUTANTES = [
+  ['M7 recarga antiga no formulário', 'app/(dashboard)/generate/GenerateClient.tsx', 'function openOutOfCreditsModal(', '<a href="?topup=topup40" />; function openOutOfCreditsModal('],
   [
     'M1 DownloadUpsell remove guarda FILM_PASS_LIVE',
     'components/growth/DownloadUpsell.tsx',

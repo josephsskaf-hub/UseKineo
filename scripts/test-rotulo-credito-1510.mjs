@@ -84,7 +84,8 @@ function verificar(files) {
   ok((route.match(/rotuloCredito\(/g) ?? []).length === 1, 'R8: uma chamada só')
 
   // R9 — os nomes da regra são os que o código grava.
-  ok(L.EVENTOS_MODAL_CREDITO_ABERTO.includes('upgrade_modal_opened') && /trackEvent\('upgrade_modal_opened'/.test(src(GEN)), 'R9: upgrade_modal_opened é gravado pelo UpgradeModal do /generate')
+  ok(L.EVENTOS_MODAL_CREDITO_ABERTO.includes('upgrade_modal_opened') && !/trackEvent\('upgrade_modal_opened'/.test(src(GEN)), 'R9: histórico lido sem registrar um modal inexistente')
+  ok(L.EVENTOS_OFERTA_CREDITO_TOCADA.includes('film_credit_plans_opened') && /trackEvent\('film_credit_plans_opened'/.test(src(GEN)), 'R9: a saída aos planos é medida como clique')
   ok(L.EVENTOS_OFERTA_CREDITO_VISTA.includes('topup_eligibility_handoff_viewed') && /IntersectionObserver[\s\S]{0,600}recordTopupEventOnce\('topup_eligibility_handoff_viewed'\)/.test(src(SIDEBAR)), 'R9: o chip da barra grava topup_eligibility_handoff_viewed por VISIBILIDADE (impressão)')
   ok(L.EVENTOS_OFERTA_CREDITO_TOCADA.includes('topup_eligibility_handoff_clicked') && /recordTopupEventOnce\('topup_eligibility_handoff_clicked'\)[\s\S]{0,200}router\.push\('\/pricing'\)/.test(src(SIDEBAR)), 'R9: o chip tocado vai para /pricing (não abre modal)')
   ok(L.EVENTOS_OFERTA_CREDITO_VISTA.includes('topup_unavailable_note_shown') && /trackEvent\('topup_unavailable_note_shown'/.test(src(NOTE)), 'R9: a nota grava topup_unavailable_note_shown')

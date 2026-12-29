@@ -388,9 +388,13 @@ async function suite() {
   assert.equal(events(first, 'card_entry_resume_confirmed').length, 0)
   await first.aba.desmontar()
   const low = await generator(request, sent, 5)
-  await low.ate(() => low.acha(p => p['aria-labelledby'] === 'upgrade-modal-title' || p['data-conversion-upgrade'] !== undefined).length, 'planos')
-  await low.clica(low.acha((p, tag) => tag === 'button' && (p['aria-label'] === 'Close upgrade' || /^Maybe later$/.test(low.texto({ props:p }))))[0])
-  assert.equal(low.idas[0], empty + '&duration=60')
+  // A página de planos substituiu a janela. Voltar no navegador abre o pedido editável.
+  await low.ate(() => low.idas.length, 'planos')
+  assert.equal(low.idas.length, 1)
+  assert.equal(new URL(low.idas[0], location.origin).pathname, '/pricing')
+  assert.equal(low.acha(p => p['aria-labelledby'] === 'upgrade-modal-title' || p['data-conversion-upgrade'] !== undefined).length, 0)
+  assert.equal(location.pathname + location.search, empty + '&duration=60')
+  assert.equal(low.de(FILMES).length, 0)
   const closed = session(low)
   await low.aba.desmontar()
   for (const state of [reload, sent, closed]) {

@@ -40,7 +40,7 @@ export default function LegacyGeneratePage({ searchParams }: LegacyGeneratePageP
     const key = rawKey.slice(0, 64)
     const values = Array.isArray(rawValue) ? rawValue : [rawValue]
     for (const value of values) {
-      if (typeof value === 'string') params.append(key, value.slice(0, 2000))
+      if (typeof value === 'string') params.append(key, ['prompt', 'topic', 'ideia'].includes(key) ? value : value.slice(0, 2000))
     }
   }
   const query = params.toString()

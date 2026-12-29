@@ -96,7 +96,7 @@ export const REGUA: readonly DefPasso[] = [
   // KINEO-DOWNLOAD-CLIPE-3010 — só bytes recebidos contam (video_downloaded). Era também video_download_clicked: clique não é download
   // (o painel somava os dois). A partir de 30/10 o Clipe também emite video_downloaded; antes disso a ausência não prova que ninguém baixou.
   { chave: 'baixou', rotulo: 'baixou', eventos: ['video_downloaded'] },
-  { chave: 'planos', rotulo: 'viu planos/upgrade', eventos: ['pricing_view', 'upgrade_modal_opened', 'conversion_offer_viewed', 'ads_paywall_viewed'] },
+  { chave: 'planos', rotulo: 'viu planos/upgrade', eventos: ['pricing_view', 'upgrade_modal_opened', 'film_credit_plans_opened', 'second_film_plans_opened', 'conversion_offer_viewed', 'ads_paywall_viewed'] },
   { chave: 'checkout', rotulo: 'abriu checkout', eventos: ['checkout_started', 'checkout_attempted'] },
   { chave: 'pagou', rotulo: 'pagou', eventos: ['payment_success'] },
 ]

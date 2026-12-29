@@ -306,7 +306,7 @@ checa('5.5 o evento mostra o parametro que a tela recebe de fato',
 checa('5.6 o cartao continua medindo a alternativa pelo kind que a rota devolve',
   /has_alternative: dados\?\.secondary\?\.kind === 'continue_cheaper'/.test(cartao))
 checa('5.7 o cartao continua so aparecendo para quem bateu na parede',
-  /const visivel = seco \|\| perdida/.test(cartao))
+  /const visivel = (?:naCaixa \? [^\n]+ : )?seco \|\| perdida/.test(cartao))
 
 // -- 6. NADA DE PRECO, PLANO OU PROMESSA NOVA (limite do ciclo) ------------
 checa('6.1 o custo da alternativa continua vindo da fonte unica do cobrador',
