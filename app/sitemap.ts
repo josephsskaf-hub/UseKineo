@@ -1,4 +1,5 @@
 import { ROUNDUP_TEXT_LASTMOD, ROUNDUP_TEXT_PATH, ROUNDUP_TEXT_RELEASE } from '@/lib/seo/roundupText0612'
+import { STORY_VIDEO_UPDATED } from '@/lib/growth/storyVideoPage'
 import { CITATION_TOOL_DRAFT_SLUGS, CITATION_PAGES_RELEASE, CITATION_DRAFT_SLUGS, CITATION_PAGES_REVIEWED_ISO } from '@/lib/growth/citationPagesRelease'
 import type { MetadataRoute } from 'next'
 import { CITATION_FILM_REVIEW_LASTMOD, CITATION_FILM_REVIEW_PATHS } from '@/lib/seo/citationFilmReview0312'
@@ -584,7 +585,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     },
     {
       url: `${BASE}/ai-video-generator/for/story-videos`,
-      lastModified: new Date('2026-11-09T12:00:00.000Z'),
+      lastModified: new Date(STORY_VIDEO_UPDATED),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     },
