@@ -1,0 +1,752 @@
+execucao 52582767625 · tipos success · montagem success
+
+## RESUMO
+total 834 · verdes 484 · novos 21 · vermelhos nos dois 329 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-assistant-engine-refusal-2026-09-24.mjs
+test-ads-sprint16h-2026-09-27.mjs
+test-menu-recreate-1211.mjs
+test-recreate-flow-guardas-1411.mjs
+test-ads-porta-plano-2026-09-27.mjs
+test-chatgpt-app-contrato-2026-10-06.mjs
+test-gpt-v31-facts-2026-09-24.mjs
+test-mcp-claude-2026-09-29.mjs
+test-ads-aeo-2026-09-24.mjs
+test-invasor-de-campo-1511.mjs
+test-schema-2-paginas-1012.mjs
+test-chatgpt-paste-page.mjs
+test-credito-vitrine-2612.mjs
+test-home-pitch-1611.mjs
+test-clips-effect-pages-2026-10-06.mjs
+test-enquadramento-vitrine-0911.mjs
+test-recreate-ordem-1311.mjs
+test-watch-entry-1311.mjs
+test-assistant-deep-link.mjs
+test-recreate-current-flow-1411.mjs
+test-voz-que-cabe-3011.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-fiel-5-1510.mjs
+test-ads-simples-2810.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-c4-0612.mjs
+test-clips-tela-0511.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-demo-sob-medida-1510.mjs
+test-editorial-selo-15s-0312.mjs
+test-guardiao-2026-08-28.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-sujeito-final-0111.mts
+test-kling4-plano-por-secao-1111.mjs
+test-legenda-negacao-0911.mjs
+test-moderacao-1410.mjs
+test-parceiro-eyebible-1410.mjs
+test-plano-sem-lugar-2511.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-studio-novo-3011.mts
+test-veo-marcado-2026-09-29.mjs
+test-desenho-som-2110.mjs
+test-estilo-filme-ui-2511.mjs
+test-contador-voz-2026-09-28.mjs
+test-clipes-tres-2026-10-06.mjs
+test-banco-prova-2710.mjs
+test-bebe-que-fala-2010.mjs
+test-folha-pagante-0311.mjs
+test-ads-ator-2026-10-09.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-6-1610.mjs
+test-avatar-fora-2026-09-28.mjs
+test-business-depois-da-amostra.mjs
+test-cartoon-tracao.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-close-real-1910.mjs
+test-efeitos-novos-1310.mjs
+test-idiomas-2410.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kling-duracao-2026-09-15.mjs
+test-motores-pausados-2026-09-15.mjs
+test-narracao-degrau.mjs
+test-paginas-citaveis-1011.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-pessoa-falando-tela-1211.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-primeiro-filme-1310.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-romance-adulto-1310.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-cena-negacao-1510.mjs
+test-gemini-15s-publico-0212.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-clipes-2026-09-29.mjs
+test-galeria-home-2710.mjs
+test-ads-fiel-2-1510.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-cena-2110.mjs
+test-aeo-engine-destinations.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-caption-chunker.mjs
+test-citacoes-filme-2411.mjs
+test-clipe360-amostra-1410.mjs
+test-filme-recibo-motor-1811.mjs
+test-frente-0411.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-llms-commercial-truth.mjs
+test-meta95-personagem-2010.mjs
+test-muro-primeiro-filme-0311.mjs
+test-paginas-que-vendem-1210.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-recreate-seu-video-catalog-1311.cjs
+test-regua-do-escritor-2026-09-17.mjs
+test-revisor-d-1411.mjs
+test-script-preflight.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-topo-3-piores-0712.mjs
+test-trust-center.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-afiliados-40-2026-10-06.mjs
+test-avatar-preso-2010.mjs
+test-h3max-motor-2026-10-13.mjs
+test-h3-turbo-abre-0511.mjs
+test-h3-turbo-0511.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-apresentador-olhos-1910.mjs
+test-ads-cena-voz-2110.mjs
+test-ads-moldura-1311.cjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-answer-engine-hook-workbench.mjs
+test-b2b-bulk-page.mjs
+test-citacoes-compradores-2111.mjs
+test-close-real-v3-1910.mjs
+test-home-clipes-novos-2810.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-cabe-0211.mts
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-escrita-2010.mjs
+test-monumento-real-1310.mjs
+test-oferta-3h-0411.mjs
+test-paginas-lote1-1210.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recreate-poster-1011.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-selo-editorial-residuos-0312.mjs
+test-trial-watermark.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-watch-home-1311.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-contrato-classicos-1410.mjs
+test-filmes-f1f4-1910.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-clip-recreate-juntos-1511.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-7-1610.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-clip-na-moldura-1011.mjs
+test-close-real-ajuste-1910.mjs
+test-desenho-fala-publico-2412.mjs
+test-escritor-de-dialogo-2511.mjs
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-kids-sem-oferta-0411.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-leitor-seguro-1411.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parser-voice-1510.mjs
+test-quadro-real-2026-09-02.mjs
+test-restauracao-2026-09-09.mjs
+test-s25-nota95-2026-10-06.mjs
+test-seedance-sai-1111.mjs
+test-sujeito-cadeia-2411.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-vs-rivais-0311.mjs
+test-ficha-sem-nome-2511.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-filme15-rosto-2610.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-gancho-1q-2026-10-03.mjs
+test-clique-perdido.mjs
+test-fala-15s-gratis-0212.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-parede-2026-10-06.mjs
+test-aeo-business-offer.mjs
+test-apresentador-v2-1710.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-clipe-sem-letras-0111.mts
+test-credit-minutes-ui.mjs
+test-gpt-loja-2026-09-24.mjs
+test-home-clips-first-2026-10-05.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-pago-silencio-0211.mts
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-rtl-2710.mjs
+test-leva-rebase-2610.mjs
+test-meta95-ideia-1910.mjs
+test-multiformato-2026-09-02.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-plugin-motor-honesto-0312.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-regua-35-60-90-1410.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-saida-regiao-2026-10-07.mjs
+test-selo-filme15-0212.mjs
+test-tomada-do-motor-2511.mjs
+test-trilha-15s-1610.mjs
+test-velocidade-3011.mjs
+test-verbatim-scene-plan.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-watch-media-1311.cjs
+test-fim-inteiro-1112.mjs
+test-ancora-legenda-1410.mjs
+test-escritor-monumento-1310.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-botao-35s-0411.mjs
+test-ano-inventado-0211.mts
+test-h3-palavras-2026-09-15.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-decisoes-preco-3110.mjs
+test-idiomas-15-2026-09-17.mjs
+test-entradas-tela-nova-1011.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-aeo-trial-access.mjs
+test-apresentador-v2-ajuste-3-1710.mjs
+test-billing-drift.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-fluxo-leva1-3010.mts
+test-galeria-cheia-2810.mjs
+test-k4-despacho-0211.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-library-aba-b-0612.mjs
+test-llms-engine-availability.mjs
+test-mcp-studio-2010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-ugc-2010.mjs
+test-precos-clipes-kling25-1610.mjs
+test-reserva-h3-0611.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-stranded-ready-footer.mjs
+test-tela-nova-1011.mjs
+test-trafego-index-2310.mjs
+test-ugc-ajustes-2010.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-desenho-nota9-2110.mjs
+test-home-mosaico-2910.mjs
+test-fala-para-cliente-2611.mjs
+test-fala-no-ensaio-2611.mjs
+test-enche-silencio-2026-09-13.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-filme15-fiel-2610.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-apresentador-v2-libera-1910.mjs
+test-citacoes-formatos-2411.mjs
+test-exit-intent-diz-a-verdade-2026-09-27.mjs
+test-gratis-refaz-cena-0311.mjs
+test-home-remodela-2010.mjs
+test-juiz-estados-3010.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-protagonista-seedance-0111.mts
+test-recreate-auditoria-da-trava-1411.mjs
+test-recusa-botao-3110.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-rotulo-conector-h3-1411.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-temas-iguais-1811.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-video-ready-cron-ads-2026-09-27.mjs
+test-visual-contract-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-filmes-f1-virgula-1910.mjs
+test-filme15-elenco-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-escrita-em-objeto-1112.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-close-real-legenda-1910.mjs
+test-fim-nao-volta-0611.mjs
+test-k4-narracao-cabe-0111.mts
+test-kids-venda-2010.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-motores-saem-0511.mjs
+test-paginas-ia-claras-2110.mjs
+test-qualidade-camadas-2910.mjs
+test-repeticao-free15-1011.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-segunda-leitura-da-gente-1911.mjs
+test-serie-auto-etapa1-0111.mts
+test-sujeito-fala-seguinte-1711.mjs
+test-verbatim-intocavel-2010.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-filme-rapido-1710.mjs
+test-estorno-narracao-1310.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-gemini-ref-natural-3011.mjs
+test-h3-letreiro-0611.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-ads-mao-juiz-1610.mjs
+test-cena-com-acao-1112.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-servidor-2026-09-25.mjs
+test-cartoon-link-kids-stories-1012.mjs
+test-citacoes-paginas-2311.mjs
+test-google-brand-1012.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-juiz-ficha-2710.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-legenda-milhar-0211.mts
+test-llms-paginas-citadas.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-geo-2026-10-06.mjs
+test-personagens-falam-tela-2511.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-rotulo-porta-15s-0212.mjs
+test-studio-na-moldura-1011.mjs
+test-trending-1310.mjs
+test-veo-desligado-1711.mjs
+test-video-ready-footer.mjs
+test-vitrine-paginas-1011.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-checkout-clareza-1610.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-desenho-leo-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-editorial-selo-15s-0312.mjs
+   TypeError: Cannot read properties of null (reading 'url')
+test-paginas-citaveis-1011.mjs
+   Error: NEXT_REDIRECT
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-frente-0411.mjs
+   TypeError: Cannot read properties of null (reading 'includes')
+test-recreate-seu-video-catalog-1311.cjs
+   AssertionError [ERR_ASSERTION]: reference must have a public people/movement source
+test-selo-editorial-residuos-0312.mjs
+   TypeError: Cannot read properties of null (reading 'url')
+test-gpt-loja-2026-09-24.mjs
+   FAIL #b. o texto do botão diz "sem cartão" com o número do trial lido da fonte; a frase do cartão só existe no regime de cartão
+   FAIL #b. seção C e openapi (v#.#) dizem a MESMA faixa do Kineo # a # s (#-#)
+test-ads-fiel-3-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-apresentador-v2-libera-1910.mjs
+   FAIL L# o /plan decide pelo interruptor (as # chamadas usam o modo padrão = a constante; nenhuma trava interna à parte)
+   FAIL X# o padrão é o MESMO do Kling #/hollywood e do Kineo # (lib/compose.ts: enter_transition fade); o registro "o dissolve não sai em nenhum caminho medido — não inventar" está ao lado do close
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+test-verbatim-intocavel-2010.mjs
+   ✗ dino: ANTES (fonte sem a entrega) não cabia — o vermelho que trocava o verbatim por modo IA
+   ✗ ravan: ANTES (fonte sem a entrega) não cabia — o vermelho que trocava o verbatim por modo IA
+   ✗ moto: ANTES (fonte sem a entrega) não cabia — o vermelho que trocava o verbatim por modo IA
+   TypeError: EN_ANTES.roteiroCabeNoFilmeCurto is not a function
+
+## AUSENTES
+nenhum
+
+## test-assistant-engine-refusal-2026-09-24.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: closed refusal redirect
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-assistant-engine-refusal-2026-09-24.mjs:15:45)
+    at rejection (file:///home/runner/work/UseKineo/UseKineo/scripts/test-assistant-engine-refusal-2026-09-24.mjs:64:5)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-assistant-engine-refusal-2026-09-24.mjs:71:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-ads-sprint16h-2026-09-27.mjs
+test-ads-sprint16h-2026-09-27: 42 ok, 2 falha(s)
+
+  ✗ 1c. porta /ads: a revisão humana aparece só como do clássico, sem prazo, e o botão de pedido de mudança segue na entrega (DeliveryView)
+  ✗ 1f. o /llms.txt e o /api/facts herdam a copy (studioAdsFacts copia includes/excludes de adsPassCopy, não digita a promessa)
+
+## test-menu-recreate-1211.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: catálogo: as trocas aprovadas (sueter-aconchegante, selfie-confete, passarela, escolha-o-favorito)
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-menu-recreate-1211.mjs:49:33)
+    at checks (file:///home/runner/work/UseKineo/UseKineo/scripts/test-menu-recreate-1211.mjs:116:45)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-menu-recreate-1211.mjs:150:15
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-recreate-flow-guardas-1411.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-recreate-flow-guardas-1411.mjs:87
+  h.add = async () => { const target = nodes(h.tree, n => n.type === 'button' && /^(Add your photo|Change photo \d)$/.test(n.props['aria-label'] || ''))[0]; target.props.onPaste({ preventDefault() {}, clipboardData: { items: [{ kind: 'file', getAsFile: () => photo('face') }] } }); await h.flush() }
+                                                                                                                                                                    ^
+
+TypeError: Cannot read properties of undefined (reading 'props')
+    at h.add (file:///home/runner/work/UseKineo/UseKineo/scripts/test-recreate-flow-guardas-1411.mjs:87:165)
+    at guestSignup (file:///home/runner/work/UseKineo/UseKineo/scripts/test-recreate-flow-guardas-1411.mjs:114:13)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-recreate-flow-guardas-1411.mjs:319:53
+
+Node.js v24.24.0
+
+## test-ads-porta-plano-2026-09-27.mjs
+test-ads-porta-plano-2026-09-27: 21 ok, 1 falha(s)
+
+  ✗ 5c. MUTANTE a porta do Starter de volta fica vermelho
+
+## test-chatgpt-app-contrato-2026-10-06.mjs
+  FAIL (B1) despausar todos os motores não muda o tools/list do ChatGPT
+  FAIL (B2) pausar quase todos os motores não muda o tools/list do ChatGPT
+  ok  (B3) motor pausado NA HORA da chamada → erro legível com a alternativa da família, nada gravado ("MiniMax H3 (h3) is temporarily paused. Send engineHint hollywood instead.")
+  ok  (C1) os 15 valores do enum (motor, duração, formato) passam em validateHandoffInput (recusas: nenhuma)
+  ok  (C2) a exceção que a descrição anuncia (15 s só com seedance) é a mesma que o servidor cobra
+  ok  (D1) /api/mcp/chatgpt grava mcp_initialized e mcp_tool_called com channel/path próprios, await e try/catch, sem roteiro/argumentos/IP/subject (problemas: nenhum)
+  ok  (D2) a rota usa o writeServerEvent da casa (nunca lança)
+  ok  (M1) um espaço a mais na descrição do engineHint → vermelho
+  ok  (M2) motor some do enum → vermelho
+  ok  (M3) openWorldHint volta a false (o achado da revisão de 05/10) → vermelho
+  ok  (M4) instructions do initialize mudam → vermelho
+  ok  (M4b) lista da versão sem um motor, ou com o Omni de volta → vermelho
+  ok  (M5a) mutante de disco aplicou (âncora encontrada e texto novo presente)
+  ok  (M5b) listagem do ChatGPT volta a ler o interruptor vivo e o H3 é pausado → vermelho (create_video_handoff.inputSchema; tools (bytes))
+  ok  (M6a) mutante de disco aplicou (âncora encontrada e texto novo presente)
+  ok  (M6b) texto de parâmetro que o Claude compartilha muda em kineoMcp.ts → vermelho no ChatGPT (create_video_handoff.inputSchema; tools (bytes))
+  ok  (M7a) mutante de disco aplicou (âncora encontrada e texto novo presente)
+  FAIL (M7b) mudança SÓ do Claude (MCP_INSTRUCTIONS) → continua verde: o guardião não grita à toa
+  ok  (M8) record sem await (morre na Vercel) → vermelho
+  ok  (M9) evento passa a carregar o roteiro → vermelho
+  ok  (M10) mcp_tool_called sem channel (vira "uso do Claude" no SQL) → vermelho
+  ok  (M11) medição sem teto (Supabase lento seguraria o initialize do revisor) → vermelho
+  ok  (M12) teto de 20 s (o maxDuration inteiro) → vermelho
+
+25 verificações ok, 4 falhas
+
+## test-gpt-v31-facts-2026-09-24.mjs
+PASS kling 35s budget accepted by real estimator
+PASS veo 35s budget accepted by real estimator
+PASS classic 60s schema budget present
+PASS fast 60s budget accepted by real estimator
+PASS seedance 60s budget accepted by real estimator
+PASS kling 60s budget accepted by real estimator
+PASS veo 60s budget accepted by real estimator
+FAIL classic 90s schema budget present
+PASS fast 90s budget accepted by real estimator
+PASS seedance 90s budget accepted by real estimator
+PASS kling 90s budget accepted by real estimator
+PASS veo 90s budget accepted by real estimator
+PASS hollywood 35s schema budget present
+PASS hollywood 35s budget accepted by real estimator
+PASS h3 35s budget accepted by real estimator
+PASS omni 35s budget accepted by real estimator
+PASS hollywood 60s schema budget present
+PASS hollywood 60s budget accepted by real estimator
+PASS h3 60s budget accepted by real estimator
+PASS omni 60s budget accepted by real estimator
+FAIL hollywood 90s schema budget present
+PASS hollywood 90s budget accepted by real estimator
+PASS h3 90s budget accepted by real estimator
+PASS omni 90s budget accepted by real estimator
+PASS only one handoff POST and two read-only endpoints exist
+
+## test-mcp-claude-2026-09-29.mjs
+  ok  (C7) teto por IP fora da Anthropic + teto global para todos
+  ok  (C8) CHANNEL_TAGS.claude_connector escrito uma vez, na lib
+  ok  (C9) rota: POST + GET 405 + OPTIONS
+  ok  (C10) rota injeta os motores pausados e os fatos vivos (sem cópia)
+  ok  (C11) sem checagem estrita de Origin (derruba o initialize do Claude)
+  ok  (C12) adoção medida (mcp_initialized / mcp_tool_called), com await
+  ok  (M1) tool sem annotations → vermelho
+  ok  (M2) tool sem readOnlyHint/destructiveHint → vermelho
+  ok  (M3) tool sem title → vermelho
+  ok  (M4a) mutante de disco aplicou (a linha de anotação existe como o guardião espera)
+  ok  (M4b) arquivo com tool sem readOnlyHint/destructiveHint → vermelho
+  ok  (M5) pacote com preço diferente da fonte ($9 → $10.00) → vermelho
+  ok  (M6) fonte muda de preço e o pacote não → vermelho
+  ok  (M7) preço digitado no código do conector → vermelho
+  ok  (M8) crédito digitado no pacote → vermelho
+  ok  (M9) o verificador de (A20) enxerga uma chave de orientação quando ela aparece
+  ok  (D1) canal claude_connector → "Script from Claude"
+  ok  (D2) loja do GPT e linha antiga sem canal continuam "Script from ChatGPT"
+  ok  (D3) todo canal tem rótulo de origem
+  FAIL (D4) /go tira a origem do canal da linha, sem "Script from ChatGPT" fixo
+  ok  (M10) /go com o rótulo fixo de volta → vermelho
+  FAIL (D5) rodapé do Claude mantém a distinção entre abrir Studio e Generate
+  ok  (D6) public/kineo-icon-512.png = PNG 512×512 com alfa (URL de ícone da listagem)
+
+64 verificações ok, 2 falhas
+
+## test-ads-aeo-2026-09-24.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-ads-aeo-2026-09-24.mjs:77
+ok(f && f.credits === on.offer.ADS_PASS_CREDITS && f.accessDays === on.offer.ADS_PASS_ACCESS_DAYS && JSON.stringify(f.classic.includes) === JSON.stringify(copy.includes), '1k. créditos/dias do passe e benefícios classic vêm de offer.ts; não contam como benefícios v2')
+                                                                                                                              ^
+
+TypeError: Cannot read properties of null (reading 'includes')
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-ads-aeo-2026-09-24.mjs:77:127
+
+Node.js v24.24.0
+
+## test-invasor-de-campo-1511.mjs
+FALHA
+item 6: "Football play" fora da grade para TODOS (casa incluída), no catálogo para as linhas antigas; o Pitch invader no lugar dele; interruptor fechado: grade da casa: vendedor-de-ilusao,cachorro-craque-humano,basquete,cachorro-craque
+
+## test-schema-2-paginas-1012.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/gpt24h-offline-support.mjs:34
+      if (name === 'next/navigation') return { usePathname: () => '/', useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push() {}, replace() {}, refresh() {}, prefetch() {} }), notFound() { throw new Error('NEXT_NOT_FOUND') }, redirect(url) { throw new Error('NEXT_REDIRECT:' + url) } } // redirect: KINEO-PAGINAS-QUE-VENDEM-2026-10-12
+                                                                                                                                                                                                                                                                          ^
+
+Error: NEXT_REDIRECT:/recreate
+    at redirect (file:///home/runner/work/UseKineo/UseKineo/scripts/gpt24h-offline-support.mjs:34:267)
+    at EffectPage (app/effects/EffectPage.tsx:16:35)
+    at verify (file:///home/runner/work/UseKineo/UseKineo/scripts/test-schema-2-paginas-1012.mjs:49:27)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-schema-2-paginas-1012.mjs:103:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-chatgpt-paste-page.mjs
+  ok  (E4) a página é server component e importa a lib
+  ok  (E5) evento pelo MESMO trackEvent das páginas públicas
+  ok  (E5) chatgpt_page_viewed emitido
+  ok  (E5) …uma vez (ref guarda o modo estrito)
+  ok  (E5) chatgpt_prompt_copied emitido no botão Copy prompt
+  ok  (E5) copia o prompt (clipboard API, com fallback de seleção)
+  ok  (E5) botão "Copy prompt"
+  ok  (E6) link para https://chatgpt.com/
+  ok  (E6) link para https://claude.ai/
+  ok  (E6) link para https://gemini.google.com/
+  ok  (E6) links externos com target=_blank rel=noopener noreferrer
+  ok  (E7) a frase do trial vem de @/lib/freeTierOffer via ft(OFFER, …), byte a byte como as irmãs
+  ok  (E7) nenhum crédito/preço digitado na página nem no painel
+  ok  (E7) sem promessa de fila, 1080p ou vozes premium
+  ok  (E8) a página e o painel dizem que NADA renderiza sem o clique no Studio
+  ok  (E9) metadata: title + canonical /chatgpt
+  ok  (E9) force-static como a página-molde
+
+(F) migration
+  ok  (F1) supabase/migrations/20260907000500_gpt_handoffs_assistant.sql existe
+  ok  (F1) add column if not exists assistant text — idempotente
+  ok  (F1) sem policy/grant nova (a tabela continua deny-all)
+  ok  (F1) o cabeçalho aponta a lista fechada da lib
+
+130 ok, 7 falhas
+
+## test-credito-vitrine-2612.mjs
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: app/go/[token]/page.tsx
+    at Object.exame (/home/runner/work/UseKineo/UseKineo/scripts/test-credito-vitrine-2612.mjs:347:33)
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-credito-vitrine-2612.mjs:660:1) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: ' KineoSee plans → Script from ChatGPT · ready for Kineo Studio A story 60s videoStandard engine9:16 · Shorts · TikTok · Reels · YouTube Shortsen40 words This script is too short for a 60-second film — Kineo would refuse it. Add about 92 more words, or ask for a shorter video. Make this video Sign up to open your script. Eligible new accounts get 15 trial credits without a card. Otherwise, making a film requires payment. Full script A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. A story. Kineo directs, narrates and edits the film from this text. The button opens the Studio with it loaded; nothing is generated or charged until you press Generate there. This link stays open for 7 days.  {"title":"Your script is ready · Kineo","description":"Review your saved narration script and open it in Kineo Studio.","openGraph":{"title":"Your script is ready · Kineo","description":"Review your saved narration script and its duration assessment."},"twitter":{"title":"Your script is ready · Kineo","description":"Review your saved narration script and its duration assessment."},"robots":{"index":false,"follow":false,"nocache":true,"googleBot":{"index":false,"follow":false}}}',
+  expected: /Sign up free \(15 credits, no card\)/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+✗ parou em frases
+✓ assistentes · 10 contraprova(s) · 5.8 s · 518 MB
+✓ telas · 5 contraprova(s) · 2.6 s · 444 MB
+✓ emails · 16 contraprova(s) · 2.4 s · 383 MB
+✓ presente · 5 contraprova(s) · 1.5 s · 326 MB
+✓ cartas · 8 contraprova(s) · 3.3 s · 537 MB
+✓ rotas · 4 contraprova(s) · 1.3 s · 331 MB
+   a entrega não está na história: pulado
+✓ volta · 0 contraprova(s) · 0.1 s · 219 MB
+18 partes · 2 com erro · 50 s
+
+## test-home-pitch-1611.mjs
+  ok   M3 linha no registro de enquadramento com o MESMO foco do cartão
+  ok   V1 está no /made-with-kineo, com o mesmo link e o selo Recreate
+  ok   V2 o molde existe no catálogo do servidor e um cliente comum o vê
+  ok   V3 nenhum módulo do cartão importa o molde nem traz a receita
+  ok   O0 interruptor fechado: o Pitch invader e todo link ao Recreate saem da home e do /made-with-kineo (visitante e logado)
+  ok   OFF L1 visitante: abre o editor público e, com a chave fechada, conserva cadastro com retorno
+  ok   OFF L2 logado: abre direto o mesmo molde na home
+  ok   OFF V1 está no /made-with-kineo, com o mesmo link e o selo Recreate
+  ok   X o Pitch invader sai da frente do topo é pego por T2
+  ok   X o Pitch invader sai do topo (só na grade) é pego por T1
+  ok   X o 1º cartão do topo fica 2×2 (mais alto que a tela) é pego por T5
+  ok   X o Pitch invader aparece duas vezes na home é pego por T4
+  ok   X visitante encaminhado ao cadastro apesar da abertura do molde é pego por L1
+  ok   X conta logada encaminhada ao cadastro ao escolher o molde é pego por L2
+  ok   X o cartão perde o caminho do molde é pego por L1
+  ok   X visitante autorizado no Pitch mesmo com a chave fechada é pego por L5a
+  ok   X molde privado permitido pelo id do Pitch é pego por L5b
+  ok   X o selo Recreate some é pego por R2
+  ok   X número de views inventado é pego por R3
+  ok   X o foco do cartão muda sem conferir é pego por M3
+  ok   X o molde fecha ao público e o cartão continua é pego por V2
+  ok   X o cartão importa o molde do servidor é pego por V3
+  ok   X prévia com som é pega por M1
+  ok   X prévia acima de 600 KB é pega por M1
+FALHA home-pitch-1611: 40 ok, 1 falha(s)
+
+## test-clips-effect-pages-2026-10-06.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+26 !== 28
+
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-clips-effect-pages-2026-10-06.mjs:21:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-clips-effect-pages-2026-10-06.mjs:63:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 26,
+  expected: 28,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-enquadramento-vitrine-0911.mjs
+        E linha órfã no registro (a vitrine não mostra mais): /previews/efeito-restore_old_photo.mp4
+  FALHA 131 mídias da vitrine, 137 linhas no registro, 6 erro(s)
+  ok   a vitrine tem 131 mídias (≥ 100: a lista não encolheu por engano)
+  ok   o registro explica como entra mídia nova
+  ok   lib/clipesNos2Lugares.ts manda usar scripts/enquadra.mjs
+  ok   components/home/HomeMosaic.tsx manda usar scripts/enquadra.mjs
+
+(M) mutantes — cada um tem de ficar vermelho
+  ok   mutante "a grade perde a margem de 32 px" fica vermelho
+  ok   mutante "muda o focus do leão no código" fica vermelho
+  ok   mutante "volta a foto da poça para o centro" fica vermelho
+  ok   mutante "clipe novo entra sem conferência" fica vermelho
+  ok   mutante "foto nova entra sem conferência" fica vermelho
+  ok   mutante "estilo de anúncio muda de focus" fica vermelho
+  ok   mutante "efeito muda de focus" fica vermelho
+  FALHA mutante "clipe do topo muda de focus" fica vermelho
+  ok   mutante "registro com só 6 quadros" fica vermelho
+  ok   mutante "registro sem a janela grande de um clipe novo" fica vermelho
+  ok   mutante "a prévia do leão trocou de bytes" fica vermelho
+  ok   mutante "o pôster do cachorro barista trocou" fica vermelho
+  ok   mutante "linha órfã no registro" fica vermelho
+  ok   mutante "a grade do computador vira 5 colunas" fica vermelho
+  ok   mutante "a fileira da home muda de altura" fica vermelho
+
+18 ok, 2 falha(s)
+
+## test-recreate-ordem-1311.mjs
+ok  estado atual: 33 modelos datados pela história; grade pública começa por effect-product-360, effect-zoom-out-earth, effect-cinematic-slowmo, effect-color-burst
+ok  M1 troca nova sem data: vermelho ((1) selfie-confete sem data de entrada (desde=undefined))
+ok  M2 efeito novo sem data: vermelho ((1) effect-kiss sem data de entrada (desde=""))
+ok  M3 data chutada: vermelho ((2) sueter-aconchegante: desde 2026-11-12, a história diz 2026-11-13)
+ok  M4 ordem invertida: vermelho ((3) catálogo fora de ordem: effect-kiss (2026-11-09) antes de passarela (2026-11-10))
+ok  M5 ordenação removida: vermelho ((3) catálogo fora de ordem: elevador (2026-11-09) antes de passarela (2026-11-10))
+ok  M6 desempate instável: vermelho ((3) efeitos de 2026-11-09 fora da ordem de CLIP_EFFECTS (desempate instável))
+FALHA M7 grade pública reordenada: ficou verde
+ok  M8 sazonais voltam ao topo: vermelho ((3) grade pública fora de ordem: novidades antes dos sazonais, cada grupo por data)
+8 ok · 1 falha(s)
+
+## test-watch-entry-1311.mjs
+lib/home/watchEntry.ts:71
+    const canonical = clipesNos2Lugares_1.CLIPES_NOVOS.find(item => item.id === clip.id);
+                                                                                     ^
+
+TypeError: Cannot read properties of undefined (reading 'id')
+    at lib/home/watchEntry.ts:71:86
+    at Array.find (<anonymous>)
+    at Object.watchClipLabel (lib/home/watchEntry.ts:71:56)
+    at verify (file:///home/runner/work/UseKineo/UseKineo/scripts/test-watch-entry-1311.mjs:102:100)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-watch-entry-1311.mjs:170:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-assistant-deep-link.mjs
+❌ 2 REPROVAÇÃO(ÕES):
+
+   · (A4) querystring completa valida — Keep your original script. Shorten a copy to 60 seconds or split it into episodes of up to 60 seconds each.
+   · (A4) duration fora da régua → recusa
+
+   150 verificações passaram.
+
+## test-recreate-current-flow-1411.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-recreate-current-flow-1411.mjs:87
+ ok(nodes(h.tree,n=>n.type==='fixture-player')[0].props.src.startsWith('/previews/'),'guest uses public reference media')
+                                                 ^
+
+TypeError: Cannot read properties of undefined (reading 'props')
+    at guest (file:///home/runner/work/UseKineo/UseKineo/scripts/test-recreate-current-flow-1411.mjs:87:50)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-recreate-current-flow-1411.mjs:181:88
+
+Node.js v24.24.0
+
+## test-voz-que-cabe-3011.mjs
+FAIL
+V4 a porta da rota mudou de forma
