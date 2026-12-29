@@ -1,5 +1,5 @@
 // KINEO-FICHA-INTEIRA-2912 e QUEM-NO-PLANO-CURTO-2912 — o filme em planos, sem a rota e sem rede: as peças de verdade, na ordem em que a rota as chama, do roteiro com marcas até o pedido de cada bloco.
-// Histórias inventadas. `load` = o carregador (com ou sem contraprova); `h` = { ideia, look, partes: [[fala, imagem]], juntas: [[índices das partes de cada cena]], elenco }.
+// Histórias inventadas. `load` = o carregador (com ou sem contraprova); `h` = { ideia, look, partes: [[fala, imagem]], juntas: [[índices das partes de cada cena]], elenco, origem? (de onde é a gente do filme, como a leitura da origem a diz) }.
 export function cenasDoFilme(load, h) {
   const S = load('lib/cinematic/sceneStyle.ts'), F = load('lib/cinematic/folhaDePersonagem.ts'), J = load('lib/cinematic/juizFicha.ts'), T = load('lib/cinematic/elencoTrava.ts')
   const style = S.deriveStyleAnchor(h.ideia, undefined, h.look, h.ideia), segs = h.partes.map(([voiceover, pexelsQuery]) => ({ voiceover, pexelsQuery }))
@@ -7,7 +7,8 @@ export function cenasDoFilme(load, h) {
   let elenco = h.elenco.map((f) => ({ ...f }))
   let planos = visuais.map((v, i) => load('lib/cinematic/visualPromptPolicy.ts').buildClassicVisualPrompt(v, { mode: 'character_story', style, character: F.fichaDoProtagonista(elenco), elenco: F.elencoSecundario(elenco), aspect: '9:16', eraSuffix: '', opening: i === 0 }))
   planos = load('lib/cinematic/personagemAjuste.ts').ajustarPromptsDoElenco({ prompts: planos, visuals: visuais, falas, elenco }).prompts
-  planos = load('lib/cinematic/filmQuality.ts').prepararQualidadeDoFilme({ prompts: planos, falas, contextoOriginal: contexto, contextoFiltro: contexto, modo: 'character_story', tagFaceless: false, style, elenco, aplicarContrato: false }).prompts
+  planos = load('lib/cinematic/filmQuality.ts').prepararQualidadeDoFilme({ prompts: planos, falas, contextoOriginal: contexto, contextoFiltro: contexto, modo: 'character_story', tagFaceless: false, style, elenco, aplicarContrato: false,
+    ...(h.origem ? { origemDoElenco: load('lib/cinematic/origemDoElenco.ts').origemParaCenas({ usarGeral: true, texto: contexto, leitura: { geral: { origem: h.origem }, personagens: [] } }) } : {}) }).prompts
   planos = planos.map((p) => load('lib/cinematic/superficieSemTexto.ts').comSuperficieSemTexto(p))
   const trava = T.travarEstiloDoElenco(elenco, style, contexto), pares = T.trocasDaFicha(trava.trocas, style)
   elenco = trava.elenco; planos = planos.map((p) => J.trocarFichaNoPrompt(p, pares))

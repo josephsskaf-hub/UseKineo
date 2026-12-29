@@ -180,7 +180,9 @@ const LAGO = (troca = {}) => ({ ...CASO, juntas: [[0, 1], [2], [3, 4], [5]], par
   ['The tree above the lake was the only witness.', 'a lone twisted tree on a snowy hill at sunset']].map((p, i) => troca[i] ?? p) })
 const sóOwen = (x) => (/Owen Pike sits/.test(x) ? ['a man at a table', 'Owen Pike'] : ['nobody'])
 HISTORIAS.push(['a vítima só é citada, e a voz diz o nome dela', LAGO(), sóOwen, ['', '', '', 'Owen Pike', '', '']],
-  ['há uma mulher sem nome na imagem: pode ser ela, e a ficha fica', LAGO({ 1: ['Rita Valen left work at nine that night.', 'a woman waits alone at a bus stop in the snow'] }), sóOwen, ['', 'Rita Valen', '', 'Owen Pike', '', '']])
+  ['há uma mulher sem nome na imagem: pode ser ela, e a ficha fica', LAGO({ 1: ['Rita Valen left work at nine that night.', 'a woman waits alone at a bus stop in the snow'] }), sóOwen, ['', 'Rita Valen', '', 'Owen Pike', '', '']],
+  // o filme de verdade: todo plano sem ficha leva a frase da origem ("The main person, if one is shown in this shot, is American, … people."), "him" é o homem da imagem, e o sexo dela vinha errado de antes da ficha final
+  ['a frase da casa sobre a origem não é gente no plano', { ...LAGO({ 0: ['A hiker crossing the old quarry made a terrible discovery.', 'a bike rider in a red jacket follows a quarry road at dawn, with snow falling around him'] }), origem: 'American', elenco: [{ ...CASO.elenco[0], genero: 'man', canonica: CASO.elenco[0].canonica.split('; origin')[0] }, { ...CASO.elenco[1], canonica: CASO.elenco[1].canonica.split('; origin')[0] }] }, sóOwen, ['', '', '', 'Owen Pike', '', '']])
 const leitor = (diz) => diz && ((x) => { const [camera, ...nomes] = diz(x.marcador ?? x.plano); return { camera, nomes } })
 const donosDoPlano = (linha, elenco) => elenco.map((p) => p.nome).filter((n) => new RegExp(`(?:Identity|Visible|in this shot|consistent design): (?:[^\\n]*; )?${n},|the ${n.toLowerCase()} is `).test(linha)).join(' + ')
 /** Pedaço de ficha de alguém num plano em que ela não está: nem inteira, nem pela metade. */
@@ -188,7 +190,7 @@ const restos = (linha, elenco, donos) => elenco.filter((p) => !donos.includes(p.
 function curtos(load) {
   return HISTORIAS.flatMap(([nome, h, diz, quer]) => {
     const c = cenasDoFilme(load, h), d = decidirQuemAparece(load, h, c, leitor(diz)), linhas = blocosDoFilme(load, h, d).flatMap((b) => b.linhas), tem = linhas.map((l) => donosDoPlano(l, c.elenco))
-    return [...igual(tem.join(' | '), quer.join(' | '), `${nome}: quem tem ficha em cada plano`), ...d.curtos.flatMap((x, k) => (d.fora[k]?.fora ?? []).filter((n) => String(x.marcador ?? x.plano.split(/Identity:|Visible:/)[0]).includes(n)).map((n) => `${nome}: a decisão tirou ${n} do plano ${k + 1}, e a imagem diz o nome`)), ...linhas.flatMap((l, i) => restos(l, c.elenco, quer[i] ?? '').map((x) => `${nome}: o plano ${i + 1} ficou com um pedaço de ficha ("${x}")`))]
+    return [...igual(tem.join(' | '), quer.join(' | '), `${nome}: quem tem ficha em cada plano`), ...d.curtos.flatMap((x, k) => (d.fora[k]?.fora ?? []).filter((n) => String(x.marcador ?? h.partes[h.juntas[x.cena][0]][1]).includes(n)).map((n) => `${nome}: a decisão tirou ${n} do plano ${k + 1}, e a imagem diz o nome`)), ...linhas.flatMap((l, i) => restos(l, c.elenco, quer[i] ?? '').map((x) => `${nome}: o plano ${i + 1} ficou com um pedaço de ficha ("${x}")`))]
   })
 }
 /** O que não é ficha não muda: o cliente ('observa') recebe o filme de sempre, letra por letra; na casa, o plano da investigadora continua com a boca fechada e a roupa da época. */
@@ -269,6 +271,8 @@ const CONTRAPROVAS = [
   ['da lista não sai ninguém', curtos, [CURTO_2912, '  const ficam = pedacos.filter((x) => {\n', '  const ficam = pedacos.filter((x) => {\n    if (x) return true\n']],
   ['a parte que o mostra não recebe a ficha de volta', curtos, [CURTO_2912, 'for (const x of lido.volta) if', 'for (const x of [] as string[]) if']],
   ['quem é só citado ganha ficha', curtos, [PASSE, 'const citado = !!lido && soCitado2912(', 'const citado = false && soCitado2912(']],
+  ['a frase da casa sobre a origem vira gente', curtos, [PASSE, "FRASES_DA_CASA_2912.reduce((x, re) => x.replace(re, ' '), acaoDoPlano0312(plano, elenco))", 'acaoDoPlano0312(plano, elenco)']],
+  ['o sexo vem do palpite, e não da ficha', curtos, [PASSE, "return m ? (/^[wgl](?!uy)/iu.test(m[1]) ? 'woman' : 'man') : p.genero ?? null", 'return p.genero ?? null']],
   ['uma mulher sem nome na imagem não segura', curtos, [PASSE, ' || semNomeNaImagem2912(im, p))))', ')))']],
   ['o nome na imagem não segura', curtos, [PASSE, 'if (!imagem || imagemOMostra2912(p, papel, imagem) || pronomeDele2912(imagem, p)', 'if (!imagem || pronomeDele2912(imagem, p)']],
   ['"he" na imagem não segura', curtos, [PASSE, 'imagemOMostra2912(p, papel, imagem) || pronomeDele2912(imagem, p) || primeiraPessoa(imagem)', 'imagemOMostra2912(p, papel, imagem) || primeiraPessoa(imagem)']],
