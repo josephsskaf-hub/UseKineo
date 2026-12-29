@@ -19,7 +19,9 @@
 // Puro e determinístico; sem rede. Guardião com mutantes: scripts/test-ficha-so-onde-cita-3011.mjs. 'off' = byte a byte.
 import { semFichaDoPlano, trechosDaFichaDoPlano } from '@/lib/cinematic/fichaReprovada1911'
 import { ehCrianca2612 } from './fichaLimpa2612'
+import { DO_PEDIDO_2612 } from './fichaFielChave2612'
 import type { Leitura2812 } from './quemAparece2812'
+import type { ForaDoCurto2912, PlanoCurto2912 } from './quemNoPlanoCurto2912'
 import { descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis'
 import { ESPECIES_DA_FOLHA } from '@/lib/cinematic/folhaDePersonagem'
 import { PESSOA_AMPLA_0112_RE } from '@/lib/cinematic/elencoCanonico0112' // KINEO-UM-ROSTO-POR-PAPEL-1012
@@ -537,6 +539,26 @@ export function fichaSoOndeCita(a: { planos: readonly string[]; textos: readonly
   return { planos: relato.mudou ? saida : planos, relato }
 }
 
+const semAcentos2812 = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '')
+/** A fala diz o NOME dele: "Will Hart came back" diz, "he will open the door" não. Sem maiúscula, é palavra comum e a ficha fica. Escrita que não tem maiúscula vale como está. */
+const falaDizONome2912 = (fala: string, p: PersonagemDaFicha): boolean => chavesDoPersonagem(p).some((c) => [...fala.matchAll(new RegExp(palavra(c).source, 'giu'))].some((m) => { const l = m[0].charAt(0); return !temNomeProprio(p) || l !== l.toLowerCase() || l.toUpperCase() === l.toLowerCase() }))
+/** Como ele é, pela ficha: o que vem depois do nome, até as peças da casa. */
+export const aparenciaDaFicha2912 = (p: PersonagemDaFicha): string => norm(p.canonica).split(';')[0].replace(new RegExp(`^\\s*${escapa(norm(p.nome).trim())}\\s*,?\\s*`, 'iu'), '').replace(DO_PEDIDO_2612, '').replace(/^\s*:\s*/u, '').replace(/,?\s*exactly as the author wrote[\s\S]*$/iu, '').trim()
+const NAO_DESCREVE_2912 = /^(?:with|and|the|his|her|its|their|wearing|dressed|from|into|over|under|who|that|for)$/u
+const duasPalavras2912 = (t: string): string[] => { const w = semAcentos2812(t).toLowerCase().match(/[\p{L}-]+/gu) ?? []; return w.slice(1).flatMap((x, i) => ([x, w[i]].every((y) => y.length > 2 && !NAO_DESCREVE_2912.test(y)) ? [`${w[i]} ${x}`] : [])) }
+/** A imagem descreve alguém com as palavras da ficha dele ("a red beard", "a yellow parka"): pode ser ele, e a ficha fica. */
+const repeteAAparencia2912 = (p: PersonagemDaFicha, imagem: string): boolean => { const dele = new Set(duasPalavras2912(aparenciaDaFicha2912(p))); return dele.size > 0 && duasPalavras2912(imagem).some((x) => dele.has(x)) }
+/** As palavras do papel dele: o da história ("owner of a small bakery" = owner) e o que a ficha diz logo no começo ("a mountain guide with a red beard" = guide). "Man" e "woman" não são papel. */
+const papeisDele2912 = (p: PersonagemDaFicha, papel: string): string[] => { const cabeca = (t: string) => t.split(/,|\s(?:of|from|at|in|on|with|who|whose|for|wearing|dressed)\s/iu)[0]; return [norm(p.nucleo), cabeca(papel), cabeca(aparenciaDaFicha2912(p))].flatMap((nucleo) => formasDoNucleo0312({ nome: p.nome, nucleo })).filter((w) => !PESSOA_SEM_NOME_RE.test(w) && !/^(?:people|men|women|characters?|figures?)$/u.test(w)) }
+/** O nome ou o papel dele na imagem, ou a aparência dele: com um destes, a ficha fica, diga a leitura o que disser. */
+const imagemOMostra2912 = (p: PersonagemDaFicha, papel: string, imagem: string): boolean => [...chavesDoPersonagem(p), ...formasDoNucleo0312(p), ...papeisDele2912(p, papel)].map(semAcentos2812).some((c) => palavra(c).test(semAcentos2812(imagem))) || repeteAAparencia2912(p, imagem)
+const ELES_2812_RE = /\b(?:they|them|their|theirs|themselves)\b/iu
+/** Alguém sem nome na imagem que pode ser ele: "a man", "a pale figure", "a hand", "two people". O do outro sexo não é. */
+const semNomeNaImagem2912 = (imagem: string, p: PersonagemDaFicha): boolean => [...imagem.matchAll(new RegExp(`${PESSOA_SEM_NOME_RE.source}|${ALVO_PASSIVO_0312_RE.source}|(?<![\\p{L}])(?:hands?|fingers?|arms?|feet|face|eyes|people|couples?|pair|group)(?![\\p{L}])`, 'giu'))].some((m) => !(p.genero === 'woman' ? /^(?:m[ae]n|boys?|guys?|homem|menino|rapaz|hombre|chico|niño|homme|garçon|mann|junge)$/iu : p.genero === 'man' ? /^(?:wom[ae]n|girls?|lady|ladies|mulher|menina|moça|mujer|chica|niña|femme|fille|frau|mädchen)$/iu : /^$/u).test(m[0]))
+/** Na fala, ele é quem age: "Davi Leal ate alone". "Nobody forgot Davi Leal" e "Davi Leal's truck" não. */
+const ageNaFala2912 = (fala: string, p: PersonagemDaFicha): boolean => { const nome = nomeProprio2812(p).map(escapa).join('|'); return !!nome && new RegExp(`(?:^|[.!?…:;,]["”’]?\\s+|(?<![\\p{L}])(?:and|but|then|when|while|as|because|after|before|until|where|that|e|mas|quando|y|pero|cuando|et|mais|quand|und|aber|als)\\s+)(?:${nome})(?:\\s+(?:${nome}))*\\s+\\p{Ll}`, 'u').test(fala) }
+const criancaOuPapel2912 = (p: PersonagemDaFicha, papel: string): boolean => ehCrianca2612({ nome: p.nome, canonica: p.canonica || papel }) || ehCrianca2612({ nome: p.nome, canonica: papel })
+
 /** Etapa final de fichaSoOndeCita. Recebe os planos que SOBRARAM, inclusive quando a casa dispensou o passe antigo.
  * Uma ficha compartilhada não prova que podemos cortar o trecho inteiro. A outra cena tem de conservar a ficha de fato. */
 export function vetoDaFicha2812(l: Leitura2812, planos: readonly string[], textos: readonly TextoDoPlano[],
@@ -545,22 +567,18 @@ export function vetoDaFicha2812(l: Leitura2812, planos: readonly string[], texto
   const cenas = l.cenas
   const saida = [...planos]
   if (l.status === 'ok' && cenas && cenas.length === planos.length && planos.length === textos.length) {
-    const trechos = planos.map((plano) => trechosDaFichaDoPlano(plano).map((t) => ({ t, donos: donosDoTrecho(t, elenco) })))
+    const trechos = planos.map((plano) => trechosDaFichaDoPlano(plano, fichasDe2912(elenco)).map((t) => ({ t, donos: donosDoTrecho(t, elenco) })))
     for (const { indice, nome, papel } of l.elenco) {
       const p = elenco[indice - 1]
-      if (!p || p.nome !== nome || (p.tipo ?? 'humano') !== 'humano' || !temNomeProprio(p)
-        || ehCrianca2612({ nome, canonica: p.canonica || papel }) || ehCrianca2612({ nome, canonica: papel })) continue
+      if (!p || p.nome !== nome || (p.tipo ?? 'humano') !== 'humano' || !temNomeProprio(p) || criancaOuPapel2912(p, papel)) continue
       if (!cenas.some((x, i) => x.nomes.includes(nome) && trechos[i].some((t) => t.donos.includes(p)))) continue
-      const chaves = chavesDoPersonagem(p)
-      const semAcentos = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '')
-      const sinais = [...chaves, ...formasDoNucleo0312(p), ...formasDoNucleo0312({ nome, nucleo: papel })].map(semAcentos)
       cenas.forEach((x, i) => {
         const meus = trechos[i].filter((t) => t.donos.includes(p))
-        if (x.nomes.includes(nome) || !meus.length || meus.some(({ donos }) => donos.length !== 1)) return
-        const acao = acaoDoPlano0312(planos[i]), visual = norm(acao + ' ' + (textos[i].marcador ?? ''))
-        if (!acao || !chaves.some((c) => palavra(c).test(norm(textos[i].fala))) || sinais.some((c) => palavra(c).test(semAcentos(visual)))
-          || [PRIMEIRA_RE, SEGUNDA_RE, TERCEIRA_RE].some((re) => citaPorPronome(visual.replace(/['’]/gu, ' '), re))
-          || /\b(?:they|them|their|theirs|themselves)\b/iu.test(visual)) return
+        if (x.nomes.includes(nome) || meus.some(({ donos }) => donos.length !== 1)) return // sem ficha no plano também vale: a fala a poria depois, na foto e no pedido
+        const acao = acaoDoPlano0312(planos[i], elenco), visual = norm(acao + ' ' + (textos[i].marcador ?? ''))
+        if (!acao || !falaDizONome2912(norm(textos[i].fala), p) || imagemOMostra2912(p, papel, visual)
+          || [PRIMEIRA_RE, SEGUNDA_RE, TERCEIRA_RE].some((re) => citaPorPronome(visual.replace(/['’]/gu, ' '), re)) || ELES_2812_RE.test(visual)
+          || (ageNaFala2912(norm(textos[i].fala), p) && semNomeNaImagem2912(visual, p))) return // "Davi Leal ate alone" e um homem sem nome na imagem: pode ser ele, e só a leitura diz que não
         for (const { t } of meus) saida[i] = saida[i].replace(t, ' ')
         saida[i] = saida[i].replace(/\s{2,}/gu, ' ').trim()
         cortes.push({ plano: i + 1, nomes: [nome], motivo: 'leitor' })
@@ -574,6 +592,50 @@ export function vetoDaFicha2812(l: Leitura2812, planos: readonly string[], texto
     ...anterior, mudou: true, sem_ficha,
   } : anterior
   return { planos: aplica ? saida : planos, relato, sem_ficha, vetos: aplica ? cortes : [] }
+}
+
+// ═══ QUEM-NO-PLANO-CURTO-2912 — a cena que junta duas partes do roteiro vira dois planos curtos, e os dois levavam a ficha de todo mundo da cena: a investigadora saía com a ficha do suspeito. Aqui a
+// pergunta é feita plano a plano, com a imagem e a frase DELE. A pessoa só sai quando a imagem não a mostra de jeito nenhum (nome, papel, aparência, pronome) e:
+//   · a leitura do filme a vê noutro plano e não neste; ou
+//   · a leitura não a vê aqui, e a frase deste plano também não fala dela; ou
+//   · sem leitura, a frase não fala dela e a imagem mostra outra gente pelo papel ("two firefighters", "a nurse").
+// Na dúvida ela fica: alguém sem nome na imagem enquanto a voz diz que ela age, ou só "he"; e quem a história não traz em plano nenhum.
+const pronomeDele2912 = (texto: string, p: PersonagemDaFicha): boolean => {
+  const t = texto.replace(/['’]/gu, ' ')
+  if ((p.tipo ?? 'humano') !== 'humano') return citaPorPronome(t, TERCEIRA_RE) || /(?<![\p{L}])(?:it|its|itself)(?![\p{L}])/iu.test(t)
+  return citaPorPronome(t, TERCEIRA_RE) && (!p.genero || (MASCULINO_RE.test(t) && p.genero !== 'woman') || (FEMININO_RE.test(t) && p.genero !== 'man') || (!MASCULINO_RE.test(t) && !FEMININO_RE.test(t)))
+}
+/** A frase fala dele: o nome (e não só uma coisa dele: "Pike's truck"), o papel, ou um pronome que pode ser ele. */
+const fraseFalaDele2912 = (fala: string, p: PersonagemDaFicha, papel: string): boolean =>
+  (falaDizONome2912(fala, p) && !nomeSoDeAssunto2812(fala, p)) || [...formasDoNucleo0312(p), ...papeisDele2912(p, papel)].some((c) => palavra(c).test(fala)) || pronomeDele2912(fala, p) || primeiraPessoa(fala) || SEGUNDA_RE.test(fala) || ELES_2812_RE.test(fala)
+/** O que a leitura disse que a câmera vê: alguém, ou "nobody". */
+export const temGenteNaCamera2912 = (camera: string): boolean => !/^\W*(?:nobody|no[ -]?one|none|empty|no people)(?![\p{L}])/iu.test(camera)
+/** Outra gente, dita pelo papel e sem dúvida de que é outra: no plural, ou com "a", "an", "another", um número. "The detective" pode ser ele. */
+const outraGentePeloPapel2912 = (imagem: string, proprias: ReadonlySet<string>): boolean => {
+  const papeis = papeisDeOutros1012(imagem, proprias)
+  return papeis.length > 0 && !PESSOA_SEM_NOME_RE.test(imagem) && papeis.every((x) => plural1012(/^[\p{L}-]+/u.exec(imagem.slice(x.pos))?.[0].toLowerCase() ?? '') || /(?:^|[^\p{L}])(?:an?|another|one|two|three|four|five|\d+)\s+(?:(?!(?:the|this|that|his|her|their|our|my)\s)[\p{L}-]+\s+){0,3}$/iu.test(imagem.slice(Math.max(0, x.pos - 50), x.pos)))
+}
+/** Um por plano curto: quem do elenco não está nele, e se há gente nele. null = nada a mudar. */
+export function foraDosCurtos2912(l: Leitura2812 | null, curtos: readonly PlanoCurto2912[], elenco: readonly PersonagemDaFicha[]): (ForaDoCurto2912 | null)[] {
+  const lida = l?.status === 'ok' && l.cenas?.length === curtos.length ? l.cenas : null
+  const imagens = curtos.map((c) => norm(`${acaoDoPlano0312(c.plano, elenco)} ${c.marcador ?? ''}`).trim()), falas = curtos.map((c) => norm(c.fala))
+  const proprias = new Set(elenco.flatMap((p) => [...chavesDoPersonagem(p), ...formasDoNucleo0312(p)].map((w) => w.toLowerCase())))
+  const saem = curtos.map((): ForaDoCurto2912['quem'] => []), donos = curtos.map((c) => trechosDaFichaDoPlano(c.plano, fichasDe2912(elenco)).flatMap((t) => donosDoTrecho(t, elenco)))
+  elenco.forEach((p, k) => {
+    const lido = lida ? l!.elenco.find((x) => x.indice === k + 1 && x.nome === p.nome) : undefined, papel = lido?.papel ?? '', humano = (p.tipo ?? 'humano') === 'humano'
+    const vistoNoFilme = !!lido && humano && temNomeProprio(p) && !criancaOuPapel2912(p, papel) && lida!.some((x) => x.nomes.includes(p.nome))
+    const por = curtos.map((_c, i): 'leitor' | 'regra' | null => {
+      const imagem = imagens[i], fala = falas[i]
+      if (!imagem || imagemOMostra2912(p, papel, imagem) || pronomeDele2912(imagem, p) || primeiraPessoa(imagem) || SEGUNDA_RE.test(imagem) || ELES_2812_RE.test(imagem) || lida?.[i].nomes.includes(p.nome)) return null
+      const falaDele = fraseFalaDele2912(fala, p, papel)
+      if (vistoNoFilme) return semNomeNaImagem2912(imagem, p) && (ageNaFala2912(fala, p) || (falaDele && !falaDizONome2912(fala, p))) ? null : 'leitor'
+      if (falaDele) return null
+      return lido ? 'leitor' : outraGentePeloPapel2912(imagem, proprias) ? 'regra' : null
+    })
+    // quem a história não traz em plano nenhum fica como está: a ficha dele não some do filme por aqui
+    if (curtos.some((_c, i) => !por[i] && (imagemOMostra2912(p, papel, imagens[i]) || fraseFalaDele2912(falas[i], p, papel) || lida?.[i].nomes.includes(p.nome)))) por.forEach((r, i) => { if (r) saem[i].push({ nome: p.nome, indice: k + 1, por: r, comFicha: donos[i].includes(p) }) })
+  })
+  return curtos.map((_c, i) => (saem[i].length ? { fora: saem[i].map((x) => x.nome), quem: saem[i], gente: lida ? temGenteNaCamera2912(lida[i].camera) : PESSOA_SEM_NOME_RE.test(imagens[i]) || papeisDeOutros1012(imagens[i], new Set()).length > 0 } : null))
 }
 
 /** O elenco depois do passe: a comida personificada (o Kevin banana) passa a ter a ficha da coisa e o tipo criatura — a folha dela sai banana, e a

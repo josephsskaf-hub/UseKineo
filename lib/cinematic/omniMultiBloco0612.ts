@@ -35,6 +35,7 @@ import {
 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 — G1, G2, G3, G7 atrás de chaves próprias nascendo 'internal'
 import { omniLongoContinuidadeLigada0912, semPontoFinal0912, OMNI_LONGO_CLAUSULA_DESFECHO_0912 } from '@/lib/cinematic/omniLongoContinuidade0912' // KINEO-OMNI-LONGO-CONTINUIDADE-0912
 import { ultimaAcao2912 } from '@/lib/cinematic/ultimaAcao2912' // KINEO-ULTIMA-ACAO-2912
+import type { ForaDoPlano2912 } from '@/lib/cinematic/quemNoPlanoCurto2912' // QUEM-NO-PLANO-CURTO-2912
 import { FALA_X_IMAGEM_BLOCOS_0912, falaXImagemLigada0912, planejarFalaPorBloco0912, type ModoFalaXImagem0912, type PlanoFalado0912 } from '@/lib/cinematic/falaXImagemBlocos0912' // KINEO-FALA-X-IMAGEM-BLOCOS-0912
 import { corteNaFalaLongoVale2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
 import { BLOCO_NA_TROCA_DE_CENA_2812, planejarNaTrocaDeCena2812 } from '@/lib/cinematic/blocoNaTroca2812' // BLOCO-NA-TROCA-DE-CENA-2812
@@ -127,6 +128,8 @@ export function custoOmniMultiBloco0612(segundosAlvo: number, opts?: { comFolha?
 
 export interface CenaParaBlocoOmni0612 {
   semFoto2812?: readonly string[]
+  /** QUEM-NO-PLANO-CURTO-2912 — a leitura do filme viu gente nesta cena */
+  gente2912?: boolean
   prompt: string
   voiceover: string
   seconds?: number
@@ -135,7 +138,7 @@ export interface CenaParaBlocoOmni0612 {
   inteiro?: string | null
   /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala.
    *  PARTE-DO-AUTOR-2612 — `olhar` = mais um plano da parte anterior, que é longa: só entra se couber; `daCena` = o plano é o da própria cena. */
-  partes?: ReadonlyArray<{ prompt: string; voiceover: string; inteiro?: string | null; olhar?: number; daCena?: true }>
+  partes?: ReadonlyArray<{ prompt: string; voiceover: string; inteiro?: string | null; olhar?: number; daCena?: true; /** QUEM-NO-PLANO-CURTO-2912 — quem não está nesta parte; presente (mesmo vazio), vale no lugar do da cena */ semFoto2812?: readonly string[]; gente2912?: boolean }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
   /** KINEO-HORA-DO-DIA-2712 — a hora do dia de cada frase da cena. Ausente = o cabeçalho não fala de hora, como antes. */
@@ -177,6 +180,8 @@ export interface PlanoCurtoDoBloco0612 {
   confirmedSequenceBeat?: true
   /** PARTE-DO-AUTOR-2612 — o plano é de outra parte da cena, que a foto dela não mostra. */
   foraDaFoto?: true
+  /** QUEM-NO-PLANO-CURTO-2912 — quem a leitura tirou deste plano, para a última conferência não devolver */
+  leitura2912?: ForaDoPlano2912
   cenaIndice: number
   start: number
   end: number
@@ -342,6 +347,16 @@ const temAlguemDoElenco2812 = (texto: string, refs: readonly ReferenciaOmni0612[
 const SEM_ELENCO_2812_RE = /No people, no human figures and no faces anywhere in this shot|One rider (?:in riding gear|is on it)|One person paddles it/i
 const vetoDaFoto2812 = (r: ReferenciaOmni0612, vetos?: readonly string[]) =>
   !r.identityOnly && (!r.tipo || r.tipo === 'humano') && !!vetos?.includes(nomePrincipalDaRef0612(r)?.completo ?? '')
+/** QUEM-NO-PLANO-CURTO-2912 — o que a leitura decidiu do plano: o da parte (`ordem` = a posição dela na cena), quando a cena virou mais de um; na cena mostrada inteira, só quem está fora de todas as partes. */
+const leituraDoPlano2912 = (cena: CenaParaBlocoOmni0612 | undefined, ordem: number | null): { semFoto2812?: readonly string[]; gente2912?: boolean } => {
+  const partes = cena?.partes
+  if (!partes?.some((p) => p.semFoto2812)) return cena ?? {}
+  if (ordem !== null) return partes[ordem]?.semFoto2812 ? partes[ordem] : cena!
+  const [primeira, ...resto] = partes.map((p) => p.semFoto2812 ?? cena!.semFoto2812 ?? [])
+  return { semFoto2812: primeira.filter((n) => resto.every((r) => r.includes(n))), gente2912: partes.some((p) => p.gente2912) }
+}
+/** A frase diz o nome de quem a leitura tirou do plano: feita imagem, ela o traria de volta. */
+const nomeiaQuemSaiu2912 = (frase: string | null | undefined, saiu: readonly string[] | undefined): boolean => !!frase && !!saiu?.some((nome) => nomeNoTexto2812(frase, { url: '', tipo: 'humano', descricao: nome }))
 function fotosAposLeitor2812<T extends ReferenciaOmni0612>(refs: readonly T[], planos: ReadonlyArray<{ semFoto2812?: readonly string[] }>) {
   return planos.some((p) => p.semFoto2812?.length) ? refs.filter((r) => !planos.every((p) => vetoDaFoto2812(r, p.semFoto2812))) : refs
 }
@@ -509,7 +524,7 @@ function desdobrarGrupoPorFrase0612(
         const traduzidoParte = natural0812
           ? traduzirRefsNaturaisOmni0812(promptParte, refs, { casaExata: true, modo: 'public' })
           : traduzirRefsNoTexto(promptParte, refs.length)
-        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), ordem: origem[k + daVez.indexOf(Math.max(...daVez))], dita: parte.voiceover, ...comCamera(cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812, g.cena.semFoto2812)), parte.inteiro) })
+        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), ordem: origem[k + daVez.indexOf(Math.max(...daVez))], dita: parte.voiceover, ...comCamera(cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812, parte.semFoto2812 ?? g.cena.semFoto2812)), parte.inteiro) })
       }
       continue
     }
@@ -569,7 +584,7 @@ function promptDoPlanoFalado0912(
   // a frase da continuação entra antes do encaixe no teto: depois dele, o vínculo com a foto e "Mouth closed" caíam no corte
   const abre2612 = medido2612 && plano.continuacao ? `${CONTINUACAO_2612} ` : ''
   if (parte2612) {
-    corpo = vincularReferenciasNoPlano0612(traduz(abre2612 + preparaPlano(parte2612.prompt)), parte2612.voiceover, refs, natural0812, cena.semFoto2812)
+    corpo = vincularReferenciasNoPlano0612(traduz(abre2612 + preparaPlano(parte2612.prompt)), parte2612.voiceover, refs, natural0812, parte2612.semFoto2812 ?? cena.semFoto2812)
   } else if (plano.frasesNaCena <= 1 || !canDirect(plano.cena, plano.frase)) {
     corpo = vincularReferenciasNoPlano0612(traduz(naDataDaFrase2512(preparaPlano(cena.prompt), cena, plano.frase)), plano.frase, refs, natural0812, cena.semFoto2812)
     // A spoken phrase can straddle a cut. The second half should see the
@@ -1077,9 +1092,10 @@ export function montarBlocosOmni0612(args: {
     const grupo = grupos[b]
     const falado0912 = falaXImagem0912?.blocos[b] ?? null // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     // Antes de numerar as imagens. No bloco misto, o vínculo continua condicionado à cena.
-    const indices2812 = falado0912?.planos.map((p) => p.cena) ?? grupo.map((g) => g.indice)
-    const fotos2812 = fotosAposLeitor2812(refs, indices2812.map((i) => cenasValidas[i]))
-    const dirigir2812 = (i: number, frase: string) => !cenasValidas[i]?.semFoto2812?.length && canDirect(i, frase)
+    const lidos2912 = falado0912?.planos.map((p) => leituraDoPlano2912(cenasValidas[p.cena], args.manualShots && p.frasesNaCena > 1 ? p.ordem ?? 0 : null)) ?? grupo.map((g) => leituraDoPlano2912(cenasValidas[g.indice], null))
+    const fotos2812 = fotosAposLeitor2812(refs, lidos2912)
+    // a frase que diz o nome de quem saiu não vira plano; as outras, sim: sem elas, o mesmo plano ia duas vezes ao motor
+    const dirigir2812 = (i: number, frase: string) => canDirect(i, frase) && !nomeiaQuemSaiu2912(frase, cenasValidas[i]?.semFoto2812)
     const planosExpandidos = falado0912
       ? falado0912.planos.map((pl) => ({
           indice: pl.cena, peso: pl.end - pl.start, dita: pl.frase, segue: pl.continuacao === true, ...(args.manualShots && pl.ordem ? { ordem: pl.ordem } : {}), // PARTE-DO-AUTOR-2612
@@ -1120,7 +1136,7 @@ export function montarBlocosOmni0612(args: {
       // when it was narrated in another language. Do not add a second camera.
       const finalObservation = ult.indice === last && ultimaFrase0912 === limpaEspaco(lines[last]) &&
         visibleObservation(ult.indice, ult.prompt)
-      if (!heldScenes.has(ult.indice) && !finalObservation && !editorShots.has(ult.indice) && !cenasValidas[ult.indice]?.semFoto2812?.length) {
+      if (!heldScenes.has(ult.indice) && !finalObservation && !editorShots.has(ult.indice) && !nomeiaQuemSaiu2912(ultimaFrase0912, cenasValidas[ult.indice]?.semFoto2812)) {
         ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
       }
     }
@@ -1138,7 +1154,8 @@ export function montarBlocosOmni0612(args: {
       const ordem = 'ordem' in g && typeof g.ordem === 'number' ? g.ordem : 0, partes = cenasValidas[g.indice]?.partes, qual = qualParte2612(partes, ordem), fora = (daParte2612 || !!medido2612?.naTroca /* BLOCO-NA-TROCA-DE-CENA-2812 — a virada foi posta no começo desta parte: aberto pela foto da cena, que mostra a parte anterior, o bloco repetia a ação que acabou de passar */) && qual > 0
         || (idx === 0 && repeteFoto)
       vistas2612.add(`${g.indice}:${qual}`); if (partes?.[ordem]?.olhar) aMais2612++
-      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}) }
+      const lido2912 = falado0912 ? lidos2912[idx] : leituraDoPlano2912(cenasValidas[g.indice], 'ordem' in g ? ordem : null)
+      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...(fora ? { foraDaFoto: true as const } : {}), ...(lido2912.semFoto2812?.length ? { leitura2912: { fora: lido2912.semFoto2812, gente: lido2912.gente2912 === true } } : {}) }
       // Keep review from reintroducing a gesture on the corrected shot.
       if (editorShots.has(g.indice) || visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
       const gesture = gestures.get(g.indice)
@@ -1193,7 +1210,7 @@ export function montarBlocosOmni0612(args: {
       const ultima2912 = continuidade0912 ? ultimaAcao2912(ultimoPromptAnterior, { inteiro: ultimoInteiro2912, estilo }) : resumoContextoAnterior(ultimoPromptAnterior) // KINEO-ULTIMA-ACAO-2912 — a última AÇÃO, ou nada: nunca o estilo nem outra frase da casa
       if (ultima2912) cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultima2912) : ultima2912}${sufixoLugar}`)
     }
-    const refsDoBloco = fotosDoBloco2812(refs, planosCurtos.map((p) => ({ texto: p.prompt, semFoto2812: cenasValidas[p.cenaIndice]?.semFoto2812, cena: cenasValidas[p.cenaIndice]?.prompt ?? '' })), !!args.manualShots || !!cartoon?.editor || !!cartoon?.lead) // FOTO-SO-ONDE-APARECE-2812
+    const refsDoBloco = fotosDoBloco2812(refs, planosCurtos.map((p) => ({ texto: p.prompt, semFoto2812: p.leitura2912?.fora, cena: cenasValidas[p.cenaIndice]?.prompt ?? '' })), !!args.manualShots || !!cartoon?.editor || !!cartoon?.lead) // FOTO-SO-ONDE-APARECE-2812
     // Sem a foto, o resumo da parte anterior também não pode trazer a pessoa pelo nome.
     const antes2812 = refsDoBloco.length === refs.length ? -1 : cabecalhoPartes.findIndex((p) => p.startsWith('CONTINUING IMMEDIATELY AFTER:') && refs.some((r) => nomePrincipalDaRef0612(r)?.tokens.some((k) => semAcento2812(p).toLowerCase().includes(semAcento2812(k).toLowerCase()))))
     if (antes2812 >= 0) cabecalhoPartes.splice(antes2812, 1)

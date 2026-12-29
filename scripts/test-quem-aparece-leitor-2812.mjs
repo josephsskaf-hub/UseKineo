@@ -12,7 +12,8 @@ const load = createOfflineLoader({ env: {}, globals: {
   AbortController, clearTimeout, setTimeout: (fn, ms) => { teto = ms; return setTimeout(fn, expira ? 1 : ms) },
 } })
 const { lerQuemAparece2812, modoQuemAparece2812, eventoQuemAparece2812 } = load('lib/cinematic/quemAparece2812.ts')
-const { fichaSoOndeCita, vetoDaFicha2812, presencaSemUmRosto1012 } = load('lib/cinematic/fichaSoOndeCita3011.ts')
+const { fichaSoOndeCita, vetoDaFicha2812, presencaSemUmRosto1012, foraDosCurtos2912, temGenteNaCamera2912 } = load('lib/cinematic/fichaSoOndeCita3011.ts')
+const curto2912 = load('lib/cinematic/quemNoPlanoCurto2912.ts')
 const { AI_TEXT_MODELS } = load('lib/aiModels.ts')
 const { montarBlocosOmni0612, fotosDoBloco2812, vincularReferenciasNoPlano0612 } = load('lib/cinematic/omniMultiBloco0612.ts')
 const { buildKling4ReferenciaUnicaInput } = load('lib/kling4Trial.ts')
@@ -88,11 +89,17 @@ for (const [fala, acao] of pares) {
   assert.equal(req.model, AI_TEXT_MODELS.utility)
   assert.equal(req.temperature, 0)
   assert.equal(req.response_format.json_schema.strict, true)
-  same(dados.elenco, [{ nome: lia.nome, papel: lia.nucleo }])
+  same(dados.elenco, [{ nome: lia.nome, papel: lia.nucleo, aparencia: 'a woman wearing a violet jacket' }])
   same(dados.cenas[0], { cena: 1, FALA: fala, CENA: acao })
   assert.equal(dados.cenas.length, 2)
   assert.equal(r.evento.usd, 45 / 1e6)
   assert.doesNotMatch(JSON.stringify(r.evento), /Mota|Lia|keeper|violet|violinist|harbor/)
+}
+
+// Sem papel na história sobra o sobrenome, que não é papel; o nome que já é o papel ("the keeper") fica com ele.
+for (const [p, papel] of [[pessoa('Rui Vidal', 'Vidal'), ''], [pessoa('the keeper', 'keeper'), 'keeper']]) {
+  const r = await filme(historia('Someone saw ' + p.nome + ' at the pier.', 'A child flies a kite.', p), resposta([p.nome], [p.nome]))
+  same(JSON.parse(r.chamadas[0].messages[1].content).elenco.map((x) => x.papel), [papel])
 }
 
 const piloto = () => historia('Lia Mota had been found dead near the coast after a long search by a team of local volunteers.', 'A lighthouse keeper winds a brass clock.')
@@ -239,7 +246,7 @@ assert.doesNotMatch(selecionado.prompt, /Lia|violet|IMAGE_REF_1/)
 // A rota dispara uma vez antes dos dois juízes e só aguarda depois. Os nomes da leitura ficam no ensaio.
 const rota = readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
 const ordem = ['const lendo2812 =', 'let vFicha = await', 'const vBlocos2612 = await', 'const r3011 = fichaSoOndeCita({ planos: classicScenePrompts',
-  'const l2812 = await lendo2812', 'const r = vetoDaFicha2812(', 'const ensaioOmniMultiBloco0612 =', 'quem_aparece_2812: l2812']
+  'r = vetoDaFicha2812(', '(l2812 = await lendo2812)', 'const ensaioOmniMultiBloco0612 =', 'quem_aparece_2812: l2812']
 let i = -1
 for (const termo of ordem) { const k = rota.indexOf(termo); assert.ok(k > i, termo); i = k }
 assert.equal(rota.match(/lerQuemAparece2812\(/g)?.length, 1)
@@ -255,20 +262,23 @@ const trecho = (de, ate) => {
   assert.ok(inicio >= 0 && fim > inicio, de)
   return rota.slice(inicio, fim)
 }
-const fatia = createOfflineLoader({ globals: { vetoDaFicha2812, eventoQuemAparece2812, presencaSemUmRosto1012 },
-  source: () => `export async function aplicar(lendo2812, a, antes, q) {
+const avisos = []
+const fatia = createOfflineLoader({ globals: { vetoDaFicha2812, eventoQuemAparece2812, presencaSemUmRosto1012, foraDosCurtos2912, temGenteNaCamera2912, ...curto2912, setTimeout, console: { warn: (...x) => avisos.push(x.join(' ')) } },
+  source: () => `export async function aplicar(lendo2812, a, antes, q, modo2812 = 'vale', body = {}) {
+    const curtos2912 = curtosDoFilme2912(antes.planos.map((plano, i) => ({ fala: a.textos[i].fala, plano })), () => null), noPlanoCurto2912 = new Map()
     const classicScenePrompts = [...antes.planos], elencoDoAjuste = a.elenco, relato3011 = { cenas: antes.relato }
     const textosDoAutor3011 = () => a.textos, fichasDaQualidade = () => a.elenco, user = {}, generationId = 'offline'
     let evento
     const writeServerEvent = async (e) => { evento = e.metadata }
-    ${trecho('const l2812 = await lendo2812', 'const papelVisual2411 =')}
+    ${trecho('const vetos2812 = new Map<number, string[]>(), comGente2912', 'const papelVisual2411 =')}
+    await new Promise((pronto) => setTimeout(pronto, 5)) // o evento de 'observa' sai sem ninguém esperar
     const nomes = elencoDoAjuste.map(p => p.nome), referenciaUnica = { nomes: [nomes[0]], segundo: { nomes: [nomes[1]] } }
     const r = { timing: { referenciaUnica }, prompts: q ? q.grupos.flat() : classicScenePrompts }
     ${trecho("if (typeof vetos2812 !== 'undefined'", 'const r2 = { ...r, prompts:')}
     return { evento, planos: classicScenePrompts, ref: r.timing.referenciaUnica, folha: semVetados2812({ indice: 0, nomes }),
       critico: fichasDaCena2812(0, '', '').map(f => f.nome), foto: foto2812(0) }
   }` })('app/api/generate-video-cinematic/route.ts')
-const viva = await fatia.aplicar(seletivo.l, dois, seletivo.antes, { grupos: [[0, 1], [2]] })
+const viva = await fatia.aplicar(Promise.resolve(seletivo.l), dois, seletivo.antes, { grupos: [[0, 1], [2]] })
 same(viva.planos, seletivo.planos)
 same(viva.critico, [ivo.nome])
 same(viva.folha.nomes, [ivo.nome])
@@ -276,9 +286,20 @@ same(viva.foto.semFoto2812, [lia.nome])
 same(viva.ref.presenca, [false, false, null])
 assert.equal(viva.ref.segundo.presenca, undefined)
 same(viva.evento.tiraria, [[1, 1]])
-const observa = await fatia.aplicar({ ...seletivo.l, modo: 'observa' }, dois, seletivo.antes, null)
+const observa = await fatia.aplicar(Promise.resolve({ ...seletivo.l, modo: 'observa' }), dois, seletivo.antes, null, 'observa')
 same(observa.planos, seletivo.antes.planos)
 same(observa.critico, [lia.nome, ivo.nome])
 same(observa.foto, {})
 same(observa.evento.tiraria, [[1, 1]])
+// O cliente ('observa') não espera a leitura; quem muda o filme e o ensaio esperam. Leitura que quebra: o filme como estava, sem derrubar a rota.
+{
+  const nunca = new Promise(() => {}), parou = (p) => Promise.race([p.then(() => 'seguiu'), new Promise((r) => setTimeout(() => r('esperou'), 60))])
+  assert.equal(await parou(fatia.aplicar(nunca, dois, seletivo.antes, null, 'observa')), 'seguiu')
+  assert.equal(await parou(fatia.aplicar(nunca, dois, seletivo.antes, null, 'vale')), 'esperou')
+  assert.equal(await parou(fatia.aplicar(nunca, dois, seletivo.antes, null, 'observa', { dry_run: true })), 'esperou')
+  const torta = await fatia.aplicar(Promise.resolve({ ...seletivo.l, elenco: null }), dois, seletivo.antes, null)
+  same(torta.planos, seletivo.antes.planos)
+  same(torta.foto, {})
+  assert.ok(avisos.some((x) => /QUEM-APARECE-2812 falhou/.test(x)))
+}
 console.log('PASS · 14 pares com veto, 16 sem veto, contraprovas de formato, modos, evento, folhas, 15 s, blocos e ensaio')

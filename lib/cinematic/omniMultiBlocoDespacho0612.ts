@@ -1,4 +1,5 @@
 import { comTextoDaCamera2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
+import type { ForaDoPlano2912 } from './quemNoPlanoCurto2912' // QUEM-NO-PLANO-CURTO-2912
 import { comHoraNosPlanos2712 } from '@/lib/cinematic/horaDoDia2712' // KINEO-HORA-DO-DIA-2712
 import { blocosEmTodaCena2512, semBlocosEmTodaCena2512 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-BLOCOS-EM-TODA-CENA-2512
 import { comFolhaDoObjeto2612, comObjeto2512, semObjeto2512, type ObjetoDaHistoria2512 } from './objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512 · KINEO-FOTOS-QUE-COMBINAM-2612: a folha dele
@@ -389,7 +390,7 @@ export async function despacharOmniMultiBloco0612(args: {
   /** KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto que carrega a história. Ausente = o pedido de hoje. */
   objetoDaHistoria?: ObjetoDaHistoria2512 | null
   /** KINEO-FICHA-FIEL-2612 — a última conferência de cada plano (quem está nele). Vale no envio, no reenvio sem a referência, na conferência e no registro. Ausente = o pedido de hoje. */
-  conferirPlanos?: (prompt: string) => string
+  conferirPlanos?: (prompt: string, /** QUEM-NO-PLANO-CURTO-2912 — quem a leitura tirou, um por linha de plano */ leituras?: readonly (ForaDoPlano2912 | null)[]) => string
   /** KINEO-FOTOS-DAS-CENAS-2512 — a foto aprovada de cada cena vai ao motor junto da folha do personagem. */
   fotosDasCenas?: boolean
   /** KINEO-FOTOS-QUE-COMBINAM-2612 — a foto do objeto da história sozinho: vai nos blocos que o mostram, depois das pessoas e antes das fotos das cenas. Ausente = o pedido de antes. */
@@ -495,9 +496,9 @@ export async function despacharOmniMultiBloco0612(args: {
     const prompt = typeof input.prompt === 'string' ? comObjeto2512(blocosEmTodaCena2512(input.prompt, args.estiloVisual), args.objetoDaHistoria) : input.prompt // KINEO-OBJETO-DA-HISTORIA-2512 — a ficha do objeto entra depois do juiz, no pedido que vai de verdade
     return prompt === input.prompt ? input : { ...input, prompt }
   }
-  const conferido2612 = <T,>(prompt: T): T => (typeof prompt === 'string' && args.conferirPlanos ? args.conferirPlanos(prompt) as T & string : prompt) // KINEO-FICHA-FIEL-2612
+  const conferido2612 = <T,>(prompt: T, bloco: PlanoOmniMultiBloco0612['blocos'][number]): T => (typeof prompt === 'string' && args.conferirPlanos ? args.conferirPlanos(prompt, bloco.planosCurtos.map((p) => p.leitura2912 ?? null)) as T & string : prompt) // KINEO-FICHA-FIEL-2612 · QUEM-NO-PLANO-CURTO-2912
   // KINEO-PLANO-DO-GEMINI-2612 — o último passo: a linha que saiu do montador e que ninguém corrigiu ganha a ação inteira
-  const naCamera2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => { const comCamera = typeof input.prompt === 'string' && bloco.trocas2612 ? { ...input, prompt: comTextoDaCamera2612(input.prompt, bloco.trocas2612) } : input, fiel = conferido2612(comCamera.prompt); return fiel === comCamera.prompt ? comCamera : { ...comCamera, prompt: fiel } }
+  const naCamera2612 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => { const comCamera = typeof input.prompt === 'string' && bloco.trocas2612 ? { ...input, prompt: comTextoDaCamera2612(input.prompt, bloco.trocas2612) } : input, fiel = conferido2612(comCamera.prompt, bloco); return fiel === comCamera.prompt ? comCamera : { ...comCamera, prompt: fiel } }
   // KINEO-HORA-DO-DIA-2712 — bloco com mais de uma hora: a de cada plano entra no fim da linha, depois da câmera. A conferência lê o pedido sem ela
   const naHora2712 = (input: Record<string, unknown>, bloco: PlanoOmniMultiBloco0612['blocos'][number]): Record<string, unknown> => (typeof input.prompt === 'string' && bloco.etiquetasDaHora2712 ? { ...input, prompt: comHoraNosPlanos2712(input.prompt, bloco.etiquetasDaHora2712) } : input)
   // KINEO-FOTOS-DAS-CENAS-2512 — recusada a referência, o bloco volta ao pedido de antes, sem as fotos
