@@ -27,6 +27,8 @@ async function suite(f = {}) {
   // a criança do pedido continua criança: a resposta de criança entra, sem prova nenhuma
   const crianca = [{ name: 'the boy', description: 'a boy about ten years old with short black hair and brown eyes, wearing a green raincoat and yellow boots, a tiny gap between his front teeth' }]
   assert.match((await pede([MOCO], crianca, 'A man teaches his ten-year-old son to fish in the rain.')).elenco[0].canonica, /^the boy, a boy about ten/)
+  // 16 anos dito de outro jeito continua menor: a roupa nova entra sem prova de adulto
+  assert.match((await pede([MENINA], [{ name: 'the girl', description: 'a young woman aged 16 with wavy brown hair and brown eyes, wearing a long blue birthday dress and a silver bracelet, a small scar on her chin' }], 'Faça um vídeo da menina comemorando seus 16 anos com um vestido azul.')).elenco[0].canonica, /aged 16 .* blue birthday dress/)
   // quem já era adulto troca de roupa sem prova
   assert.match((await pede([MULHER], [{ name: 'Mara', description: 'a woman in her forties with short grey hair and green eyes, wearing a white wedding suit with pearl buttons, a silver ring on her thumb' }], 'Mara, a woman of forty, marries by the sea.')).elenco[0].canonica, /wedding suit/)
   // sem o pedido, a leitura de sempre: a troca de idade que o modelo fizesse sozinho segue como era

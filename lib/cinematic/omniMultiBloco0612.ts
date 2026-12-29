@@ -157,7 +157,7 @@ export interface CartoonCast {
 }
 
 /** 3D-ADULTO-2812 — no 3D de gente grande o elenco não se chama desenho. */
-export const ELENCO_DO_BLOCO_2812 = (look: string | null | undefined): string => (/realistic adult proportions/.test(look ?? '') ? 'CAST' : 'CARTOON CAST')
+export const ELENCO_DO_BLOCO_2812 = (look: string | null | undefined): string => (/realistic human proportions/.test(look ?? '') ? 'CAST' : 'CARTOON CAST')
 function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[], look?: string | null): string {
   const names = new Set(shots.flatMap(shot => shot.prompt.match(/[\p{L}\p{M}]+/gu) ?? []))
   const cards = cast.lead ? [cast.lead.sheet] : []
