@@ -11,6 +11,10 @@ const ARQ = 'lib/create/planoNarracao2812.ts', lf = fs.readFileSync(ARQ, 'utf8')
 const carrega = (f = {}) => createOfflineLoader({ source: (r, t) => f[r] ?? t.replace(/\r\n/g, '\n'), env: {}, mocks: { '@/lib/internalAccounts': { contaDaCasaExata: () => true } } })(ARQ).casarPistas2812
 // [imagens, fala por parte, o que cada parte recebe]
 const CASOS = [
+  // sete imagens em cinco partes: a que não divide palavra com a fala cobre a parte vazia entre as vizinhas
+  [['a rider on an old scooter', 'a dry valley', 'police searching', 'officers checking clues', 'a neighbor being questioned', 'botanists in a greenhouse', 'a wide shot of one silver tree'],
+    ['In June a rider crossed the valley and never came home.', 'Two officers found a glove.', 'He said he had seen nothing. Then they opened his trunk.', 'Botanists matched one leaf to a silver tree. With other clues, it was enough.', 'One leaf had told the whole story.'],
+    [[0, 1], [2, 3], [4], [5], [6]]],
   [['a rider on an old scooter', 'a dry valley', 'officers searching a barn', 'a neighbor being questioned', 'botanists in a greenhouse', 'a wide shot of one silver tree'],
     ['In June a rider crossed the valley and never came home.', 'Two officers searched the barn at dawn.', 'He said he had seen nothing. Then they opened his trunk.', 'Botanists matched one leaf to a silver tree on the hill.', 'One leaf had told the whole story.'],
     [[0, 1], [2], [3], [4], [5]]],
@@ -20,6 +24,10 @@ const CASOS = [
   [[], ['One.', 'Two.'], [[], []]],
   // a mesma palavra lá atrás não puxa a imagem de volta
   [['a storm at sea', 'a captain', 'the storm ends'], ['The storm hit the ship.', 'The captain shouted.', 'Silence.'], [[0], [1], [2]]],
+  // a palavra a mais no fim ("vermelha") não puxa a bicicleta por cima do policial e do ladrão
+  [['uma bicicleta vermelha', 'um policial', 'um ladrão'], ['Minha bicicleta sumiu na escola.', 'Um policial encontrou uma pista.', 'O ladrão fugiu na minha bicicleta vermelha.'], [[0], [1], [2]]],
+  [['a silver ring', 'an old jeweler', 'a drain'], ['She lost the ring at noon.', 'The jeweler shook his head.', 'The silver ring was in the drain all along.'], [[0], [1], [2]]],
+  [['a small red racing bicycle', 'an officer', 'a thief'], ['My bicycle was gone.', 'An officer found a clue.', 'The thief fell off the small red racing bicycle.'], [[0], [1], [2]]],
   // plural e singular são a mesma coisa
   [['two guards', 'a door'], ['The door opened.', 'Nobody came.', 'The guard slept by the door.'], [[], [0], [1]]],
   // a imagem que achou a fala dela não atravessa o filme para tapar buraco
@@ -43,7 +51,7 @@ function suite(f) {
 }
 suite()
 const muda = (de, para) => { assert.equal(lf.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 70)); return [de, { [ARQ]: lf.replace(de, () => para) }] }
-const MUTANTES = [muda('if (melhor >= 0) minimo = melhor', ''), muda('if (n > pontos) { pontos = n; melhor = i }', ''), muda("p.replace(/(?:ing|ed|es|s)$/u, '')", 'p'), muda('if ((partes[k - 1]?.length ?? 0) > 1) p.push(partes[k - 1].pop()!)', 'if (false) p.push(partes[k - 1].pop()!)'), muda('Math.round(de + (ate - de) * (k + 1) / (quantas + 1))', 'de'), muda('else if ((partes[k + 1]?.length ?? 0) > 1) p.push(partes[k + 1].shift()!)', '')]
+const MUTANTES = [muda('1 + 0.1 * Math.min(4, comuns - 1)', 'comuns'), muda('(comuns ? 1 + 0.1 * Math.min(4, comuns - 1) : 0)', '0'), muda("p.replace(/(?:ing|ed|es|s)$/u, '')", 'p'), muda('de[k] = i && mesma >= nova ? k : anterior', 'de[k] = anterior'), muda('melhor[anterior] + 0.3', 'melhor[anterior]'), muda(' - 0.01 * Math.abs(k - meio)', ''), muda('if ((partes[k - 1]?.length ?? 0) > 1) p.push(partes[k - 1].pop()!)', 'if (false) p.push(partes[k - 1].pop()!)')]
 const vivos = []
 for (const [de, f] of MUTANTES) { let caiu = false; try { suite(f) } catch { caiu = true } if (!caiu) vivos.push(de.slice(0, 80)) }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
