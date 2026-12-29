@@ -328,10 +328,13 @@ const citaPresente2812 = (texto: string, ref: ReferenciaOmni0612): boolean => te
 const semAcento2812 = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '')
 const nomeNoTexto2812 = (texto: string, ref: ReferenciaOmni0612): boolean => {
   const t = semAcento2812(texto)
-  return (nomePrincipalDaRef0612(ref)?.tokens ?? []).some((k) => new RegExp('(?<![\\p{L}\\p{N}])' + escapaRe(semAcento2812(k)) + '(?![\\p{L}\\p{N}])', 'iu').test(t)) && !nomeSoDeAssunto2812(t, { nome: semAcento2812(nomePrincipalDaRef0612(ref)?.completo ?? '') })
+  return (nomePrincipalDaRef0612(ref)?.tokens ?? []).some((k) => new RegExp('(?<![\\p{L}\\p{N}])' + escapaRe(semAcento2812(k)) + '(?![\\p{L}\\p{N}])', 'iu').test(t))
 }
+/** O plano feito só da frase narrada: aqui o nome pode ser assunto. Na descrição da cena, o nome de qualquer jeito é a pessoa. */
+const FRASE_NARRADA_2812_RE = /^\s*Depict this exact action and setting:/i
+const soAssunto2812 = (texto: string, ref: ReferenciaOmni0612): boolean => FRASE_NARRADA_2812_RE.test(texto) && nomeSoDeAssunto2812(semAcento2812(texto), { nome: semAcento2812(nomePrincipalDaRef0612(ref)?.completo ?? '') })
 const temAlguemDoElenco2812 = (texto: string, refs: readonly ReferenciaOmni0612[]): boolean =>
-  /<IMAGE_REF_\d|reference image|Identity:|main character|only person in this shot|protagonist/i.test(texto) || pronomeDePresenca2812(texto) || refs.some((r) => nomeNoTexto2812(texto, r))
+  /<IMAGE_REF_\d|reference image|Identity:|main character|only person in this shot|protagonist/i.test(texto) || pronomeDePresenca2812(texto) || refs.some((r) => nomeNoTexto2812(texto, r) && !soAssunto2812(texto, r))
 const SEM_ELENCO_2812_RE = /No people, no human figures and no faces anywhere in this shot|One rider (?:in riding gear|is on it)|One person paddles it/i
 /** FOTO-SO-ONDE-APARECE-2812 — a foto do elenco ia a todos os blocos do filme longo, e o motor punha a pessoa da foto até no plano "No people": um suspeito apareceu no
  *  fim, olhando a árvore. No bloco em que cada plano é sem gente ou é de outras pessoas, sem ninguém do elenco na frase nem na cena, a foto não vai: o bloco nasce da foto da
