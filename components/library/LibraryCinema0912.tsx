@@ -18,6 +18,8 @@ import { useRouter } from 'next/navigation'
 import { useSyncExternalStore } from 'react'
 import { libraryReadyStore, needsLibraryRefresh } from '@/lib/library/libraryReady1312'
 import { trackEvent } from '@/lib/analytics'
+import { readyFilmId, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
+import { parseConsentCookie } from '@/lib/consent'
 import { EMAIL_FILME_LANDED_EVENT, EMAIL_FILME_UTM_SOURCE, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
@@ -102,6 +104,9 @@ function filmStateLabel(f: CinemaFilm): string {
 const grupoDe = (f: CinemaFilm): ShelfStyle => shelfStyle(f) ?? 'Film'
 const estaPronto = (f: CinemaFilm) => f.status === 'completed' && Boolean(filmPlayableUrl(f))
 
+// The same document can remount the library. Never carry these plays into another tab.
+const playedInLibrary = new Set<string>()
+
 export default function LibraryCinema0912({
   films,
   episode2: proposedEpisode,
@@ -137,6 +142,7 @@ export default function LibraryCinema0912({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const player = useRef<() => void>(null)
   const [aberta, setAberta] = useState(false)
+  const playedInRoom = useRef<{ owner: string; id: string } | null>(null)
   const topoDaSala = useRef<() => void>(null)
   const volta = useRef<{ id: string | null; foco: Element | null }>({ id: null, foco: null })
   // Keep playback in the original tap (including mobile Safari). Never autoplay on arrival or refresh.
@@ -165,6 +171,10 @@ export default function LibraryCinema0912({
     setAberta(false)
     setTocando(false)
     setSelectedId(volta.current.id)
+    const played = playedInRoom.current
+    playedInRoom.current = null
+    // As in History, allow the trial notice only after the player closes.
+    if (played && played.owner === actor && played.owner === ownerId) rememberReadyView(played.owner, played.id)
     updateFilmLink()
     const { foco } = volta.current
     if (foco instanceof HTMLElement) requestAnimationFrame(() => foco.focus({ preventScroll: true }))
@@ -420,6 +430,7 @@ export default function LibraryCinema0912({
       filename: `kineo-film-${f.id.slice(0, 6)}.mp4`,
       exportType: 'current_asset',
       surface: 'library',
+      videoId: own && estaPronto(f) ? f.id : undefined,
     })
   }
 
@@ -484,6 +495,19 @@ export default function LibraryCinema0912({
   const activeSrc = activeFilm ? filmPlayableUrl(activeFilm) : null
   const activeHasEpisodeHero = Boolean(activeFilm && episode2?.parentVideoId === activeFilm.id && ep2Model)
   const concluido = Boolean(activeSrc && activeFilm?.status === 'completed')
+  function playingInRoom(film: CinemaFilm) {
+    setTocando(true)
+    if (!own || !ownerId || !estaPronto(film) || film.platform === 'Studio Ads' ||
+        !readyFilmId(film.id) || document.visibilityState !== 'visible') return
+    playedInRoom.current = { owner: ownerId, id: film.id }
+    const key = ownerId + ':' + film.id
+    if (playedInLibrary.has(key)) return
+    try {
+      if ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl || parseConsentCookie(document.cookie) === 'denied') return
+    } catch { return }
+    playedInLibrary.add(key)
+    void trackEvent('video_ready_viewed', { video_id: film.id, surface: 'library' })
+  }
   /** Motor, duração, data e língua: só no menu da carta e nos detalhes do filme aberto. */
   const detalhesDe = (f: CinemaFilm, lingua?: string) => [engineLabelFor(f.quality_mode, f.engine_used), f.duration ? `${f.duration}s` : '', f.enhanced_url ? 'HD' : '',
     formatRelativeDate(f.created_at, localDates, datas), lingua ? t('Audio') + ' ' + lingua.toUpperCase() : ''].filter(Boolean).join('\u00a0· ')
@@ -808,7 +832,7 @@ export default function LibraryCinema0912({
                   <video
                     key={activeFilm.id}
                     onPlay={() => setSelectedId(activeFilm.id)}
-                    onPlaying={() => setTocando(true)}
+                    onPlaying={() => playingInRoom(activeFilm)}
                     onPause={() => setTocando(false)}
                     onLoadedMetadata={e => medir(e.currentTarget)}
                     className="klib0912-stage-video"

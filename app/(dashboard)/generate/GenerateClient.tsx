@@ -33,6 +33,7 @@ import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { recentTrialFilm, submittedFilm } from '@/lib/create/resumeSubmittedFilm2912'
 import QualityRefundNotice2712 from '@/components/billing/QualityRefundNotice2712'
 import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, segundoFilmeNaEsperaHref, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
 import { SEGUNDA_IDEIA_2812, SEGUNDA_IDEIA_EVENTO, guardarIdeiaDoFilme, qualIdeia } from '@/lib/growth/segundaIdeia2812' // SEGUNDA-IDEIA-2812
@@ -2652,6 +2653,8 @@ export default function GenerateClient({
   const aoAbrirPlanos = useRef<() => void>(() => {})
   const siteNovoActive = useSiteNovoActive()
   const episodeActor = useAccountActor()
+  const liveActor = useRef(episodeActor)
+  liveActor.current = episodeActor
   const sameFilmImpression = useRef<SameFilmImpression | null>(null)
   const selectedInThisEditor = useRef<string | null>(null)
   const originalEpisodeText = useRef<string | null>(null)
@@ -10029,6 +10032,17 @@ export default function GenerateClient({
     if (porta !== 'pedido' || voltaDoPagamento || !auto || !sp.trim()) return
     const key = sp.trim()
     if (autoAnalyzeKeyRef.current === key) return
+    // A late credit response must not navigate away in the middle of Watch.
+    const returning = document.querySelector?.('dialog[data-return-film][open]')
+    if (returning?.parentNode) {
+      const observer = new MutationObserver(() => {
+        if (returning.isConnected) return
+        observer.disconnect()
+        setAutoWaitTick(t => t + 1)
+      })
+      observer.observe(returning.parentNode, { childList: true })
+      return () => observer.disconnect()
+    }
     // KINEO-PAREDE-NO-CLIQUE-2026-09-27 — medido 14 d: 48 de 48 paredes do trial passaram por analyze_idea_clicked
     // ANTES de abrir (2 chamadas OpenAI e mediana de 20 s de espera para depois ouvir "não"). A guarda de saldo
     // (outOfCredits, a mesma do botão) roda AQUI, antes do roteiro.
@@ -10931,6 +10945,63 @@ export default function GenerateClient({
           await new Promise((resolve) => setTimeout(resolve, delayMs))
           return true
         }
+        // A lost POST response is not a rejected film. Once the server confirms
+        // ownership, follow this exact job by GET until the regular player or
+        // compose poll can take over. Never submit it again on a flaky read.
+        async function followSubmission(gate?: Record<string, unknown>): Promise<boolean> {
+          if (!dispatchOwner) return false
+          const stale = () => editorDetachedRef.current || currentUserIdRef.current !== dispatchOwner ||
+            (liveActor.current !== undefined && liveActor.current !== dispatchOwner) ||
+            generationAttemptRef.current !== cinematicGenerationId
+          if (stale()) return true
+          let id = cinematicGenerationId
+          let job = await submittedFilm(id)
+          if (stale()) return true
+          if ((!job || job.state === 'failed') && gate) {
+            const recent = await recentTrialFilm(gate)
+            if (stale()) return true
+            if (!recent) return false
+            id = recent
+            // The account list already confirmed the job, even if the next GET drops.
+            job = await submittedFilm(id) ?? { state: 'waiting' }
+          }
+          if (stale()) return true
+          if (!job || job.state === 'failed') return false
+          setGenerationId(id)
+          setError(null)
+          while (!stale()) {
+            if (job?.state === 'done' || job?.state === 'composing') {
+              generationAttemptRef.current = id
+              setRenderId(job.render)
+              if (id !== cinematicGenerationId) {
+                dispatchedPromptRef.current = ''
+                setAnalysis(null)
+              }
+              if (job.state === 'done') {
+                setLinkParaTrocar(null); setCleanDeliveryEngineProven(false)
+                setPublicVideoId(job.video); setFinalVideoUrl(job.src); setRenderProgress(100)
+              }
+              setPhase(job.state)
+              return true
+            }
+            if (job?.state === 'failed') {
+              if (job.content) mostrarRecusaDoMotor('generating', id)
+              else {
+                setError(typeof job.error === 'string' ? job.error : GENERIC_ERROR)
+                setPhase('failed')
+              }
+              return true
+            }
+            if (Date.now() - cinematicDispatchStartedAt >= GENERATING_CINEMATIC_DEADLINE_MS) {
+              await reconnectOrGiveUp(0)
+              return true
+            }
+            await new Promise(resolve => setTimeout(resolve, 10000))
+            if (stale()) return true
+            job = await submittedFilm(id)
+          }
+          return true
+        }
         if (!leavingPage && primeiroFilmeAtivo && !primeiroFilmeStartedRef.current) {
           primeiroFilmeStartedRef.current = true
           void trackEvent('first_film_started', { version: PRIMEIRO_FILME_VERSION, engine: aiEngine, duration })
@@ -10972,6 +11043,7 @@ export default function GenerateClient({
             if (editorDetachedRef.current) return
             reconnectAttempt += 1
             if (!(await reconnectOrGiveUp(reconnectAttempt <= 4 ? 3000 : 10000))) return
+            if (await followSubmission()) return
             continue
           }
           if ((res.status === 409 || res.status === 503) && data.pending === true) {
@@ -10985,6 +11057,10 @@ export default function GenerateClient({
           break
         }
         if (reconnectAttempt > 0 && res.ok) setError(null)
+        // Preserve the explicit pending and unconfirmed-debit protocols above and below.
+        if (res.status === 402 && data?.resume_same_generation !== true && await followSubmission(data)) return
+        if ((res.ok && !data?.generationId || res.status >= 500 && !data?.queued && !data?.qualityCheckFailed) &&
+            await followSubmission()) return
         if (res.status === 422 && data?.motivo === 'conteudo' && data.generationId === cinematicGenerationId && data.refunded === true) {
           if (generationAttemptRef.current === cinematicGenerationId) mostrarRecusaDoMotor('generating', cinematicGenerationId)
           return

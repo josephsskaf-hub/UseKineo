@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import type { FreeTierOffer } from '@/lib/freeTierOffer'
 import { AccountMenuScopeProvider } from '@/components/AccountMenuScope'
+import ReturnFilm from '@/components/video/ReturnFilm2912'
 import { ACCOUNT_MENU_MAY_RENDER } from '@/lib/ui/unifiedAccountMenu'
 import SourceCapture from '@/components/SourceCapture'
 import VisitPageSignal from '@/components/VisitPageSignal'
@@ -34,7 +35,7 @@ export default function SiteClient({ offer, children }: { offer: FreeTierOffer; 
       <CheckoutStalledCta />
       <PerguntaSaidaCheckout origem="retorno" />
       <InstallAppBanner />
-      {ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}</AccountMenuScopeProvider> : children}
+      {ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}<ReturnFilm /></AccountMenuScopeProvider> : children}
       <CreditBalanceNotice />
     </FreeTierOfferProvider>
   )

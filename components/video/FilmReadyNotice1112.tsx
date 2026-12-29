@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { UiLabel } from '@/components/InterfaceLanguage'
+import { UiLabel, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { signalFilmReady } from '@/lib/filmReadySignal1312'
 import { inscreverAviso2712 } from '@/lib/inscricaoDoAviso2712' // AVISO-DE-PRONTO-2712
@@ -89,7 +89,7 @@ export function filmFacts(file: { duration: number; videoWidth: number; videoHei
   }
 }
 
-export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, onWatch, onDownload }: {
+export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, onWatch, onDownload, inline }: {
   src: string
   poster: string | null
   videoId: string
@@ -98,9 +98,13 @@ export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, on
   /** What the person can do after this film, already wired by the page. */
   next?: ReactNode
   onClose: () => void
-  onWatch: () => void
+  onWatch?: () => void
   onDownload: (event: MouseEvent<HTMLAnchorElement>) => void
+  /** A returning editor has no player underneath the notice. Use this same video. */
+  inline?: { canOpen: () => boolean; shown: () => void; playing: () => void }
 }) {
+  const t = useUiCopy()
+  const [watching, setWatching] = useState(false)
   const ref = useRef<HTMLDialogElement>(null)
   const preview = useRef<HTMLVideoElement>(null)
   const titleId = useId()
@@ -109,29 +113,54 @@ export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, on
   const name = title?.trim() || null
   useEffect(() => {
     const dialog = ref.current
-    if (!dialog) return
+    if (!dialog || (inline && !inline.canOpen())) return
+    const previous = document.activeElement
     if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal()
     else if (!dialog.open) dialog.setAttribute('open', '')
+    if (inline) {
+      dialog.querySelector<HTMLButtonElement>('.film-ready-watch')?.focus({ preventScroll: true })
+      inline.shown()
+    }
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => setMotion(!preference.matches)
     sync()
     preference.addEventListener('change', sync)
     // The file may have answered before this panel was listening.
     if (preview.current && preview.current.readyState > 0) setFacts(filmFacts(preview.current))
-    return () => preference.removeEventListener('change', sync)
+    const visible = () => {
+      const player = preview.current
+      if (player?.controls && !player.paused && !player.ended && player.readyState >= 3 && !document.hidden) inline?.playing()
+    }
+    if (inline) document.addEventListener('visibilitychange', visible)
+    return () => {
+      if (inline) document.removeEventListener('visibilitychange', visible)
+      preference.removeEventListener('change', sync)
+      if (inline && previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
   }, [])
 
   function watch() {
+    if (inline && preview.current) {
+      const player = preview.current
+      setWatching(true)
+      player.controls = true
+      player.muted = false
+      player.focus({ preventScroll: true })
+      void player.play().catch(() => { /* Native controls stay available. */ })
+      return
+    }
     void trackEvent('film_ready_notice_action', { action: 'watch', video_id: videoId })
     onClose()
-    onWatch()
+    onWatch?.()
   }
 
-  return <dialog ref={ref} className="film-ready-notice" aria-labelledby={titleId} data-wide={facts?.wide ? '' : undefined}
+  return <dialog ref={ref} className="film-ready-notice" aria-labelledby={titleId} data-return-film={inline ? '' : undefined} data-wide={facts?.wide ? '' : undefined}
     onCancel={event => { event.preventDefault(); onClose() }}>
-    <button className="film-ready-close" type="button" aria-label="Close" onClick={onClose}>×</button>
-    <div className="film-ready-notice-preview" onClick={watch}>
-      <video ref={preview} src={src} poster={poster ?? undefined} autoPlay={motion} muted loop playsInline preload="metadata" aria-hidden="true"
+    <button className="film-ready-close" type="button" aria-label={t('Close')} onClick={onClose}>×</button>
+    <div className="film-ready-notice-preview" onClick={watching ? undefined : watch}>
+      <video ref={preview} src={src} poster={poster ?? undefined} autoPlay={!inline && motion} muted={!watching} loop={!inline} playsInline preload="metadata"
+        aria-hidden={!watching} controls={watching} aria-label={watching ? name ?? t('Watch') : undefined}
+        onPlaying={event => { if (event.currentTarget.controls && !document.hidden) inline?.playing() }}
         onLoadedMetadata={event => setFacts(filmFacts(event.currentTarget))} />
     </div>
     <div className="film-ready-notice-content">
@@ -144,13 +173,15 @@ export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, on
         <button className="film-ready-watch" type="button" onClick={watch}><svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3.9v12.2c0 .8.9 1.3 1.6.9l9.3-6.1c.6-.4.6-1.3 0-1.7L7.6 3C6.9 2.6 6 3.1 6 3.9z" /></svg><UiLabel>Watch</UiLabel></button>
         <a className="film-ready-download" href={src} download data-ready-download=""
           onClick={event => {
-            void trackEvent('film_ready_notice_action', { action: 'download', video_id: videoId })
-            onClose()
+            if (!inline) {
+              void trackEvent('film_ready_notice_action', { action: 'download', video_id: videoId })
+              onClose()
+            }
             onDownload(event)
           }}><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3.2v9M6.2 8.7l3.8 3.8 3.8-3.8M4 16.6h12" /></svg><UiLabel>Download</UiLabel></a>
       </div>
       <a className="film-ready-saved" href={'/library?v=' + encodeURIComponent(videoId)}
-        onClick={() => { void trackEvent('film_ready_notice_action', { action: 'library', video_id: videoId }) }}><UiLabel>Saved in your Library</UiLabel></a>
+        onClick={() => { if (!inline) void trackEvent('film_ready_notice_action', { action: 'library', video_id: videoId }) }}><UiLabel>Saved in your Library</UiLabel></a>
       {next && <div className="film-ready-next">{next}</div>}
     </div>
   </dialog>

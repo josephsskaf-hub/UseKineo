@@ -388,7 +388,7 @@ export async function GET(req: NextRequest) {
   const candidateIds = Array.from(perUser.keys())
   const { data: signals, error: dlErr } = await readAll(() => admin
     .from('events')
-    .select('user_id, name, created_at')
+    .select('user_id, name, created_at, video_id:metadata->>video_id')
     .in('name', [...DOWNLOAD_EVENTS, SEEN_EVENT, ...READY_EMAIL_EVENTS])
     .in('user_id', candidateIds)
     .gte('created_at', oldest), { route: '/api/cron/send-video-ready', table: 'events' })
@@ -399,6 +399,7 @@ export async function GET(req: NextRequest) {
   }
 
   const sawIt = new Set<string>()
+  let uncertainView = false
   const lastReadyEmailMs = new Map<string, number>()
   const downloadSet = new Set<string>(DOWNLOAD_EVENTS)
   const readyEmailSet = new Set<string>(READY_EMAIL_EVENTS)
@@ -414,7 +415,13 @@ export async function GET(req: NextRequest) {
       continue
     }
     if (name === SEEN_EVENT) {
-      if (at >= entry.earliest) sawIt.add(id)
+      // Only the copy depends on a view. Download and notification suppression stay account-wide.
+      if (row.video_id != null && (!videoIdValido(row.video_id) || !videoIdValido(entry.id))) {
+        uncertainView = true
+        perUser.delete(id)
+        continue
+      }
+      if (at >= entry.earliest && (row.video_id == null || row.video_id === entry.id)) sawIt.add(id)
       continue
     }
     if (readyEmailSet.has(name)) {
@@ -424,7 +431,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (perUser.size === 0) {
-    return NextResponse.json({ sent: 0, skipped: 0, total: 0, all_downloaded: true })
+    return NextResponse.json({ sent: 0, skipped: 0, total: 0, all_downloaded: !uncertainView })
   }
 
   const { data: candidates, error } = await readAll(() => admin
