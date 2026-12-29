@@ -1,0 +1,652 @@
+execucao 52590939065 · tipos success · montagem success
+
+## RESUMO
+total 1581 · verdes 1065 · novos 2 · vermelhos nos dois 514 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-so-a-foto-que-vai-2712.mjs
+test-dupla-no-desenho-2812.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-recusa-ia-2011.mjs
+test-abandono-rapido-1610.mjs
+test-ads-ator-ajustes-2026-10-09.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-cena-voz-2110.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-lote-1310.mjs
+test-agencias-destino-2711.mjs
+test-ataque-checkout-3011.mts
+test-business-ads-navigation-2026-09-24.mjs
+test-centro-ads-gancho-1410.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-close-real-1910.mjs
+test-espera-retorno-1312.mjs
+test-juiz-still-1410.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-llms-engine-availability.mjs
+test-meta95-assunto-1910.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-regiao-paga-1011.mjs
+test-reserva-h3-0611.mjs
+test-rodape-planos-2812.mjs
+test-s25-clipes-2026-10-06.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-studio-film-more-consent-2711.mjs
+test-trafego-pages-2310.mjs
+test-trial-balance-bridge.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-vitrine-paginas-1011.mjs
+test-filmes-f1-virgula-1910.mjs
+test-gemini-15s-publico-0212.mjs
+test-fim-inteiro-1112.mjs
+test-fila-queda-fal-2810.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-banco-prova-2710.mjs
+test-bebe-que-fala-2010.mjs
+test-folha-pagante-0311.mjs
+test-idiomas-15-2026-09-17.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-clip-recreate-juntos-1511.mjs
+test-k4-narracao-cabe-0111.mts
+test-ads-amostra-anuncio-2410.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-link-lojas-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-ads-simples-acabamento-2026-09-29.mjs
+test-afiliado-por-post-1610.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-apresentador-v2-libera-1910.mjs
+test-black-friday-page-2810.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-dialogo-vira-fala-2412.mjs
+test-download-oferta-2810.mjs
+test-editores-visitante-2611.mjs
+test-film-ready-reveal-notif-0912.mts
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-juiz-plano-0111.mts
+test-k4-gratis-20s-1711.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-laco-viral-2026-09-17.mjs
+test-library-aba-b-0612.mjs
+test-llm-fallback-2026-09-28.mjs
+test-menu-ugc-2010.mjs
+test-narracao-degrau.mjs
+test-oferta-3h-0411.mjs
+test-parser-voice-1510.mjs
+test-pricing-enxuta-1711.cjs
+test-primeiro-filme-1310.mjs
+test-quando-nao-e-galinha-0911.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-reserva-do-lugar-0412.mjs
+test-s25-abre-2026-10-06.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-ux-complete.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-versao-60s-1310.mjs
+test-video-share-consent.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-watch-precos-1311.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-estorno-narracao-1310.mjs
+test-escritor-monumento-1310.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-filme15-fiel-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-ator-2026-10-09.mjs
+test-idiomas-2410.mjs
+test-ads-cena-95-2110.mjs
+test-ads-demo-universo-1410.mjs
+test-ads-fluxo-1310.mjs
+test-ads-packshot-1410.mjs
+test-ads-roteiros-1310.mjs
+test-bf-so-starter-2311.mjs
+test-caption-chunker.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-demo-sob-medida-1510.mjs
+test-fatos-conector-2512.mjs
+test-filme-recibo-motor-1811.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-home-3-cards-1910.mjs
+test-juiz-estados-3010.mjs
+test-k4-despacho-0211.mts
+test-k4-sujeito-final-0111.mts
+test-kit-bf-1910.mjs
+test-legenda-e-retomada-1012.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paginas-que-vendem-1210.mjs
+test-parede-mensal-1111.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-recarga-desenho-1211.mjs
+test-recreate-ordem-1311.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-script-preflight.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-studio-prompt-limit.mjs
+test-topo-3-piores-0712.mjs
+test-trial-watermark.mjs
+test-verbatim-intocavel-2010.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-voz-conferida-2212.mts
+test-ads-qualidade-2110.mjs
+test-cena-negacao-1510.mjs
+test-estilo-filme-ui-2511.mjs
+test-fala-para-cliente-2611.mjs
+test-fala-no-ensaio-2611.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-filme15-elenco-2610.mjs
+test-gemini-ref-natural-3011.mjs
+test-ads-fiel-2-1510.mjs
+test-atores-ia-1310.mjs
+test-admin-jornada-1510.mjs
+test-credito-vitrine-2612.mjs
+test-idiomas-ia-3010.mts
+test-portas-16-linguas-2026-09-20.mjs
+test-admin-painel-2312.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-cena-95-audio-2110.mjs
+test-ads-escolha-2310.mjs
+test-ads-palco-voltar-1410.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-avatar-appearance.mjs
+test-caixa-presente-0511.mjs
+test-citacoes-formatos-2411.mjs
+test-clips-effect-pages-2026-10-06.mjs
+test-close-real-v3-1910.mjs
+test-compra-sem-seedance-1111.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-depois-de-pagar-2912.mjs
+test-done-workspace.mjs
+test-fluxo-leva1-3010.mts
+test-google-landing-0111.mts
+test-home-pitch-1611.mjs
+test-juiz-ficha-2710.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kit-bf-contract-2810.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-links-ajuda-e-404-2512.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-refazer-1910.mjs
+test-motores-d1-2026-09-01.mjs
+test-paginas-ugc-2010.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-proximo-episodio-0111.mts
+test-recreate-rosto-2211.mjs
+test-repeticao-free15-1011.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-15s-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-cls-painel-1310.mjs
+test-studio-series-review.mjs
+test-temas-iguais-1811.mjs
+test-trilha-15s-1610.mjs
+test-video-ready-footer.mjs
+test-vs-rivais-0311.mjs
+test-desenho-nota9-2110.mjs
+test-home-limpa-1410.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-botao-35s-0411.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-filmes-f1f4-1910.mjs
+test-h3-turbo-0511.mjs
+test-em-alta-2610.mjs
+test-ads-refacao-ator-1410.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-avulso-unico-3110.mjs
+test-episodio2-no-assunto-1310.mjs
+test-ads-cena-1310.mjs
+test-ads-cena-ajuste-2110.mjs
+test-ads-consertos-tela-1410.mjs
+test-ads-fiel-6-1610.mjs
+test-ads-moldura-1311.cjs
+test-ads-refazer-cena-1410.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-anuncio-consertos-1210.mjs
+test-bf-campaign-2810.mjs
+test-cartoon-tracao.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citation-engine-source.mjs
+test-close-real-legenda-1910.mjs
+test-compra-avulsa-ui-2410.mjs
+test-exit-intent-diz-a-verdade-2026-09-27.mjs
+test-images-foto-referencia-2026-09-29.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-library-filme-completo-2412.mjs
+test-locale-readiness.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-meta95-ideia-1910.mjs
+test-moderacao-1410.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-muro-primeiro-filme-0311.mjs
+test-pais-na-visita-0312.mjs
+test-parede-episodio-0712.mjs
+test-pessoa-falando-tela-1211.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-private-file-share.mjs
+test-qualidade-camadas-2910.mjs
+test-quem-esta-na-cena-1411.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-revisor-d-1411.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-s25-nota95-2026-10-06.mjs
+test-serie-memoria-2026-09-04.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-studio-na-moldura-1011.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-tomada-do-motor-2511.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-voz-que-cabe-3011.mjs
+test-works-with-claude-2026-09-30.mjs
+test-ads-nota9-2110.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-enche-silencio-2026-09-13.mjs
+test-decisoes-preco-3110.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-apresentador-olhos-1910.mjs
+test-escrita-em-objeto-1112.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-porta-plano-2026-09-27.mjs
+test-ads-simples-2810.mjs
+test-afiliado-destino-1610.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-avatar-fora-2026-09-28.mjs
+test-brasil-volta-2026-10-03.mjs
+test-caixa-unica-0411.mjs
+test-estreia-download-1911.mjs
+test-frente-0411.mjs
+test-guardiao-2026-08-28.mjs
+test-home-clips-first-2026-10-05.mjs
+test-k4-faixa-teto-0511.mjs
+test-kids-venda-2010.mjs
+test-kling-duracao-2026-09-15.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-marca-kineo-2026-10-06.mjs
+test-monumento-real-1310.mjs
+test-motores-geo-2026-10-06.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paid-upgrade-reason.mjs
+test-parede-v1-2026-09-23.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-plano-sem-lugar-2511.mjs
+test-primeira-tela-home-0912.mjs
+test-reserva-com-imagem-2011.mjs
+test-retentar-cena-1410.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-shopify-app-1310.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-watch-media-1311.cjs
+test-caixa-nova-1511.mjs
+test-contador-voz-2026-09-28.mjs
+test-clipes-tres-2026-10-06.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-clique-perdido.mjs
+test-first-film-free-offer.mjs
+test-fala-15s-gratis-0212.mjs
+test-cena-com-acao-1112.mjs
+test-consentimento-1610.mjs
+test-ads-bola-2110.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-fiel-5-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-agency-appearance.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-apresentadores-voice-2410.mjs
+test-ator-sem-depoimento-1310.mjs
+test-caminho-da-compra-0312.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-cartoon-tela-0411.mjs
+test-citation-engine-metadata.mjs
+test-clip-na-moldura-1011.mjs
+test-close-real-ajuste-1910.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-credit-minutes-ui.mjs
+test-duas-portas-1310.mjs
+test-examples-gallery.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-five-improvements.mjs
+test-gpt-loja-2026-09-24.mjs
+test-home-welcome-goal-router.mjs
+test-idiomas-formatos-undo-2410.mjs
+test-juiz-still-2026-10-06.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-leitor-seguro-1411.mjs
+test-local-business-ad-brief.mjs
+test-mcp-studio-2010.mjs
+test-meta95-escrita-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-motores-saem-0511.mjs
+test-multiformato-2026-09-02.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-paginas-ia-claras-2110.mjs
+test-plugin-filma-2912.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-pricing-monthly-campaign.mjs
+test-quadro-real-2026-09-02.mjs
+test-recreate-current-flow-1411.mjs
+test-recusa-do-motor-2812.mjs
+test-regua-35-60-90-1410.mjs
+test-remix-paginas-3110.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-s25-foto-clipes-1610.mjs
+test-scene-repair-media-2012.mjs
+test-seedance-sai-1111.mjs
+test-sem-enchimento-2026-09-15.mjs
+test-serie-auto-etapa1-0111.mts
+test-sujeito-cadeia-2411.mjs
+test-tela-nova-1011.mjs
+test-trafego-undo-2310.mjs
+test-trial-best-activation.mjs
+test-ugc-ajustes-2010.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-welcome20-onde-anuncia.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-gancho-1q-2026-10-03.mjs
+test-entradas-tela-nova-1011.mjs
+test-copia-limpa-no-render-0712.mjs
+test-ads-reteste-1510.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-planos-botao-no-topo-0712.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-calibracao-2110.mjs
+test-ads-fiel-7-1610.mjs
+test-ads-render-fix-2310.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-chatgpt-paste-page.mjs
+test-citacoes-filme-2411.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-emails-regiao-1310.mjs
+test-escritor-de-dialogo-2511.mjs
+test-google-brand-1012.mjs
+test-gratis-refaz-cena-0311.mjs
+test-home-lupa-1012.mjs
+test-kineo1-imagem-v2-rota-2026-09-28.mjs
+test-legenda-rtl-2710.mjs
+test-meta95-personagem-2010.mjs
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-pais-sem-gratis-1310.mjs
+test-paypal-canonical-catalog.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-protagonista-seedance-0111.mts
+test-qualidade-classicos-2026-09-12.mjs
+test-romance-adulto-1310.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-sem-legenda-2026-10-06.mjs
+test-sonda-motores-2311.mjs
+test-studio-novo-3011.mts
+test-trial-repeat-before-checkout.mjs
+test-velocidade-3011.mjs
+test-veo-planos-2026-09-29.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-desenho-som-2110.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-ancora-legenda-1410.mjs
+test-checkout-clareza-1610.mjs
+test-avatar-preso-2010.mjs
+test-h3max-motor-2026-10-13.mjs
+test-h3-letreiro-0611.mjs
+test-ads-lista-1510.mjs
+test-ads-marcas-1510.mjs
+test-ads-consertos-1410.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-formatos-1410.mjs
+test-ads-parede-2026-10-06.mjs
+test-ads-servidor-2026-09-25.mjs
+test-aeo-engine-destinations.mjs
+test-app-blue-layout.mjs
+test-assistant-deep-link.mjs
+test-avatar-estorno-2010.mjs
+test-citacoes-paginas-2311.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-desenho-fala-publico-2412.mjs
+test-estreia-3110.mjs
+test-fluxo-leva2-3010.mts
+test-google-porta-1711.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-kids-sem-oferta-0411.mjs
+test-kit-bf-venda-2010.mjs
+test-leva-rebase-2610.mjs
+test-motores-dia-2026-09-22.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-precos-limpeza-1510.mjs
+test-pricing-confianca-3011.mts
+test-recarga-pagante-0111.mts
+test-refazer-cena-2710.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-roteiro-curto-undo-2210.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-selo-filme15-0212.mjs
+test-studio-duracao-saldo-1510.mjs
+test-superficie-fachada-folha-0612.mjs
+test-verbatim-scene-plan.mjs
+test-visual-contract-2026-09-11.mjs
+test-watch-home-1311.mjs
+test-anual-2mes-2026-10-08.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-ficha-sem-nome-2511.mjs
+test-filme15-rosto-2610.mjs
+test-ano-inventado-0211.mts
+test-h3-palavras-2026-09-15.mjs
+test-black-friday-2026.mts
+test-estrela-do-filme-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-ads-mao-juiz-1610.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-equipe-business-2026-10-10.mjs
+test-recreate-flow-guardas-1411.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-link-tela-1510.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-ads-sprint16h-2026-09-27.mjs
+test-anchors-quadro-em-pe-0612.mjs
+test-bloco-perdido-2612.mjs
+test-business-84-2026-10-09.mjs
+test-citacoes-c4-0612.mjs
+test-clips-visitante-2026-10-06.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-events-identity-stamp.mjs
+test-fim-filmavel-1112.mjs
+test-home-resume-studio.mjs
+test-k4-pago-cabe-0211.mts
+test-kling25-60s-teto-2026-09-28.mjs
+test-llms-commercial-truth.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-pausados-2026-09-15.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-parceiro-eyebible-1410.mjs
+test-recusa-botao-3110.mjs
+test-regiao-filme-199-1011.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-trafego-index-2310.mjs
+test-veo-desligado-1711.mjs
+test-vitrine-filmes-2610.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-afiliados-40-2026-10-06.mjs
+test-contrato-classicos-1410.mjs
+test-data-cache-no-store.mjs
+test-clipes-2026-09-29.mjs
+test-desenho-leo-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-ads-fiel-4-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-regiao-paga-1011.mjs
+   Error: VARREDURA-# sem alvo único:         {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-# m
+test-idiomas-15-2026-09-17.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-k4-narracao-cabe-0111.mts
+   SyntaxError: The requested module '../lib/textLanguage' does not provide an export named 'narrationWordCount'
+test-apresentador-v2-libera-1910.mjs
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+test-film-ready-reveal-notif-0912.mts
+   FALHA GenerateClient: filme pede som e mede; título com progresso só na espera; outros filmes no palco
+   FALHA mutante pego: filme sem som
+test-ads-demo-universo-1410.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-legenda-e-retomada-1012.mjs
+   FAIL D# envio: retomada com o Gemini aceito usa o job dele (nenhum H#)
+   FAIL D# débito e preço intocados: nenhuma linha de custo/débito da rota mudou
+test-next-shorts-placement-2026-09-01.mjs
+   FALHOU: prateleira so aparece com video pronto
+test-parede-mensal-1111.mjs
+   Error: mutante sem âncora em app/pricing/PricingClient.tsx: export default function PricingClient({ initialBilling = 'annual'
+test-cena-negacao-1510.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-ads-fiel-2-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-fiel-6-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-cartoon-tracao.mjs
+   Error: Unexpected import: next/navigation
+test-moderacao-1410.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-plano-sem-lugar-2511.mjs
+   AssertionError [ERR_ASSERTION]: as # montagens = a main
+test-sem-porteiro-2026-09-02.mjs
+   FAIL arquivos ainda mandando pelo porteiro: app/(dashboard)/affiliate/page.tsx, app/api/events/route.ts, components/TrialDowngradeModal.tsx, lib/billing/recargaAssinante.ts, lib/create/entry.ts, lib/esperaDoFilme#.ts, li
+test-ads-fiel-5-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-cartoon-tela-0411.mjs
+   FALHA a página de verdade decide certo em todos os caminhos (/ads/v# sem nada abre a tela nova (casa@example.org, internal); só utm também abre a tela nova; AI UGC Ads continua em ugc; entrada inválida cai no produto; li
+   Error: import inesperado: next/navigation
+test-local-business-ad-brief.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-remix-paginas-3110.mjs
+   FAIL B# cada língua nova é narrada com voz no catálogo (minimaxBoost)
+   FAIL mutante "língua sem voz no catálogo" não aplicável (âncora ausente em lib/textLanguage.ts)
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-entradas-tela-nova-1011.mjs
+   AssertionError [ERR_ASSERTION]: /create/film?intent_campaign=studio_simple: as duas páginas montam a caixa
+test-ads-fiel-7-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-next-shorts-affordance-2026-08-31.mjs
+   ✗ E#: condicao de render mudou
+test-qualidade-classicos-2026-09-12.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-precos-limpeza-1510.mjs
+   TypeError: Cannot destructure property 'children' of 'undefined' as it is undefined.
+test-ads-mao-ajuste-3-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-mao-juiz-1610.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-ads-fiel-3-1510.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+   Error: desfaz-idiomas-formatos-#: fonte divergente lib/textLanguage.ts
+test-voz-nativa-hollywood-0211.mjs
+   TypeError: narrationCatalog_#.NARRATION_LANGUAGES.map is not a function
+
+## AUSENTES
+nenhum
+
+## test-so-a-foto-que-vai-2712.mjs
+ok: o filme inteiro · semFolha
+ok: o filme inteiro · trocada
+ok: o filme inteiro · cliente
+ok: o filme inteiro · falado
+ok: o filme inteiro · blocos
+
+
+<--- Last few GCs --->
+
+[196807:0x1cae2000]    66644 ms: Mark-Compact (reduce) 3675.9 (3975.8) -> 3674.4 (3843.3) MB, pooled: 0 MB, 2251.80 / 0.00 ms  (average mu = 0.098, current mu = 0.000) last resort; GC in old space requested
+[196807:0x1cae2000]    68970 ms: Mark-Compact (reduce) 3674.4 (3843.3) -> 3673.5 (3837.0) MB, pooled: 0 MB, 2325.95 / 0.00 ms  (average mu = 0.050, current mu = 0.000) last resort; GC in old space requested
+
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x93a9b0  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 2: 0x75e586 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 3: 0xc9b860  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 4: 0xc9b94f  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 5: 0xf3fb65  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 6: 0xf3fb92  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 7: 0xf3fe82  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 8: 0xf5037a  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+ 9: 0xf54720  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+10: 0x19f3411  [/opt/hostedtoolcache/node/24.24.0/x64/bin/node]
+
+## test-dupla-no-desenho-2812.mjs
+d a brass dial; on the right, Baker, a 42-year-old female baker with dark hair and a yellow apron. In this shot Robot speaks and Baker listens. Main subject of this shot: Robot. Medium shot with both characters in frame throughout. Robot faces the camera while speaking. Setting: a bakery. Robot lifts the warm loaf, in the bakery, 3D animated film. Keep the exact character design of the character in the first reference image. Keep the exact character design of the person in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Robot speaks in a light metallic adult cartoon voice, precise, with an even, marked rhythm. Only Robot speaks, with the mouth or face moving in sync with the words; Baker stays silent with the mouth closed. Robot says: I will lift it with my metal hands.
+12-15 s (shot 4, hard cut): On the left, Robot, a robot with blue metal and a brass dial; on the right, Baker, a 42-year-old female baker with dark hair and a yellow apron. In this shot Baker speaks and Robot listens. Main subject of this shot: Baker. Medium shot with both characters in frame throughout. Baker faces the camera while speaking. Setting: a bakery. Baker cuts a slice, in the bakery, 3D animated film. Keep the exact character design of the character in the first reference image. Keep the exact character design of the person in the second reference image. No readable text, letters, numbers, labels or signage anywhere in the frame. Baker speaks in a clear, natural adult cartoon woman's voice. Only Baker speaks, with the mouth moving in sync with the words; Robot stays silent with the face still. Baker says: Here is your very first slice! This last line is fully spoken half a second before the film ends.
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: @/lib/cinematic/terceiraFoto2912
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:43:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:59:45)
+    at /home/runner/work/UseKineo/UseKineo/app/api/generate-video-cinematic/route.ts:83:28
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at Object.load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:58:8)
+    at pedirFilme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/rota-do-filme-2412.mjs:165:27)
+    at filme (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:44:73)
+    at legendaNaMontagem (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dupla-no-desenho-2812.mjs:606:19)
+
+Node.js v24.24.0
