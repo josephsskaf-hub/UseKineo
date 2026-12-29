@@ -1,0 +1,522 @@
+execucao 52502869487 · tipos success · montagem success
+
+## RESUMO
+total 439 · verdes 272 · novos 20 · vermelhos nos dois 147 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-volta-upi-2812.mjs
+test-film-short-edit-2112.mjs
+test-studio-fantasma-1510.mjs
+test-tela-antiga-sai-2412.mjs
+test-ms-uet-1111.mjs
+test-quality-failure-ui-2026-09-11.mjs
+test-sucesso-tempo-ads-2026-09-27.mjs
+test-quem-escreve-2812.mjs
+test-proximo-na-caixa-2612.mjs
+test-silencio-na-tela-2026-09-23.mjs
+test-motor-opcional-1011.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-cartao-chatgpt-fora-do-filme-2412.mjs
+test-studio-vivo-2412.mjs
+test-bicho-falando-2412.mjs
+test-cancelado-sem-motor-1211.mjs
+test-estilo-trocado-2712.mjs
+test-retorno-oferta-mesmo-filme-0712.mjs
+test-roteiro-longo-clique-2312.mjs
+test-scene-planning-1812.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-motores-dia-2026-09-22.mjs
+test-oferta-3h-0411.mjs
+test-recarga-desenho-1211.mjs
+test-regiao-filme-199-1011.mjs
+test-restauracao-2026-09-09.mjs
+test-studio-na-moldura-1011.mjs
+test-varredura-limites-2026-09-23.mjs
+test-estilo-filme-ui-2511.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-entradas-tela-nova-1011.mjs
+test-gpt-loja-2026-09-24.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-motores-d1-2026-09-01.mjs
+test-muro-primeiro-filme-0311.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-serie-memoria-2026-09-04.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-five-improvements.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-planos-botao-no-topo-0712.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-desenho-som-2110.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-engine-landing-intent.mjs
+test-film-ready-reveal-notif-0912.mts
+test-gpt-handoff.mjs
+test-k4-sujeito-final-0111.mts
+test-multiformato-2026-09-02.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-parede-v1-2026-09-23.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-private-file-share.mjs
+test-refazer-cena-2710.mjs
+test-roteiro-curto-undo-2210.mjs
+test-saida-regiao-2026-10-07.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-vitrine-filmes-2610.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contador-voz-2026-09-28.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-first-film-free-offer.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-v2-virada-2026-09-29.mjs
+test-compra-avulsa-ui-2410.mjs
+test-done-workspace.mjs
+test-fluxo-leva2-3010.mts
+test-idiomas-2410.mjs
+test-login-modal-1410.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-script-preflight.mjs
+test-studio-prompt-limit.mjs
+test-trial-balance-bridge.mjs
+test-afiliados-40-2026-10-06.mjs
+test-botao-35s-0411.mjs
+test-h3max-motor-2026-10-13.mjs
+test-caixa-unica-0411.mjs
+test-clips-tela-0511.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-home-welcome-goal-router.mjs
+test-library-aba-b-0612.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-trial-watermark.mjs
+test-versao-60s-1310.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-checkout-clareza-1610.mjs
+test-caixa-presente-0511.mjs
+test-clip-na-moldura-1011.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-estreia-download-1911.mjs
+test-frente-0411.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-motor-15s-1510.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-primeiro-filme-1310.mjs
+test-quadro-real-2026-09-02.mjs
+test-recusa-botao-3110.mjs
+test-remix-paginas-3110.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-selo-filme15-0212.mjs
+test-trial-repeat-before-checkout.mjs
+test-caixa-nova-1511.mjs
+test-bebe-que-fala-2010.mjs
+test-h3-turbo-abre-0511.mjs
+test-agencias-destino-2711.mjs
+test-cartoon-tela-0411.mjs
+test-duracao-colada-saldo-0411.mjs
+test-estreia-3110.mjs
+test-last-setup-memory.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-parede-episodio-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-seedance-15s-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-temas-iguais-1811.mjs
+test-verbatim-intocavel-2010.mjs
+test-desenho-nota9-2110.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ataque-checkout-3011.mts
+test-download-oferta-2810.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-fluxo2-0411.mjs
+test-laco-viral-2026-09-17.mjs
+test-motores-saem-0511.mjs
+test-pessoa-falando-tela-1211.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-series-review.mjs
+test-trial-best-activation.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-estorno-narracao-1310.mjs
+test-black-friday-2026.mts
+test-avulso-unico-3110.mjs
+test-avatar-fora-2026-09-28.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-espera-retorno-1312.mjs
+test-fluxo-leva1-3010.mts
+test-kineo1-hibrido-2026-09-16.mjs
+test-local-business-ad-brief.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-pausados-2026-09-15.mjs
+test-paid-upgrade-reason.mjs
+test-proximo-episodio-0111.mts
+test-recarga-pagante-0111.mts
+test-regiao-paga-1011.mjs
+test-studio-novo-3011.mts
+test-tela-nova-1011.mjs
+test-filme-rapido-1710.mjs
+test-estrela-do-filme-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-regiao-filme-199-1011.mjs
+   FAIL scenePreview: só os blobs exatos de transporte de estilo e voz podem mudar
+test-login-modal-1410.mjs
+   FAIL R# — o middleware preserva o redirect
+   FAIL M# o middleware perde o redirect: mutante não aplicou (texto ausente)
+test-personagens-falam-tela-2511.mjs
+   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+test-regiao-paga-1011.mjs
+   FAIL scenePreview: só os blobs exatos de transporte de estilo e voz podem mudar
+
+## AUSENTES
+nenhum
+
+## test-volta-upi-2812.mjs
+<anonymous_script>:139
+        const timer = window.setTimeout(() => { controller.abort(); setSubscribed(false); }, RESUME_TIMEOUT_MS);
+                             ^
+
+TypeError: window.setTimeout is not a function
+    at eval (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:139:30)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:15:247
+    at desenhar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:45:489)
+    at Object.montar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:52:35)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-upi-2812.mjs:18:13
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-film-short-edit-2112.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: undefined == true
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-short-edit-2112.mjs:12:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-studio-fantasma-1510.mjs
+  ok  mutante da fiação reprovado: análise só marca a chave (gatilho fica na URL)
+  ok  mutante da fiação reprovado: replaceState com o estado do Next
+  ok  mutante da fiação reprovado: marca da aba não lida
+  ok  mutante da fiação reprovado: falha de saldo segue
+  ok  mutante da fiação reprovado: fast_threw falha sem perguntar
+  ok  mutante da fiação reprovado: compose_threw falha sem perguntar
+  ok  mutante da fiação reprovado: aviso grava generation_stage_error
+  ok  mutante da fiação reprovado: pedido do Kineo 1 conta sem 200
+  ok  mutante da fiação reprovado: download volta só para baixo do player
+  ok  mutante da fiação reprovado: download sem texto
+  ok  mutante da fiação reprovado: sem trava de clique
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-studio-fantasma-1510.mjs:29
+const mut = (src, de, para) => { if (!src.includes(de)) throw new Error('mutante não aplicou: ' + de.slice(0, 90)); return src.replace(de, para) }
+                                                              ^
+
+Error: mutante não aplicou: window.location.replace(rotaDeMudarIdeia(searchParams, key))
+    at mut (file:///home/runner/work/UseKineo/UseKineo/scripts/test-studio-fantasma-1510.mjs:29:63)
+    at mutFonte (file:///home/runner/work/UseKineo/UseKineo/scripts/test-studio-fantasma-1510.mjs:231:36)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-studio-fantasma-1510.mjs:233:51
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-tela-antiga-sai-2412.mjs
+test-tela-antiga-sai-2412: FALHOU · 24/24 defeitos pegos
+  ✗ episódio: a série e o filme de origem seguem
+  ✗ episódio: motor, duração, modo e estilo do filme anterior
+  ✗ episódio em espanhol com palpite inglês no link sai em espanhol
+  ✗ série por assunto: a fonte segue, sem filme de origem inventado
+  ✗ ChatGPT: roteiro pronto sai palavra por palavra e em 35 s para quem paga
+  ✗ ChatGPT com filme grátis: abre em 15 s e o clique segue
+  ✗ depois do cadastro, sai o filme grátis de 15 s com o texto inteiro
+  ✗ assinante que estava deslogado volta com a duração do link
+  ✗ roteiro pronto de visitante: 15 s, palavra por palavra
+  ✗ Next film deslogado: também cai no filme grátis
+  ✗ episódio de quem estava deslogado: a série, o filme de origem, o objetivo e os 35 s voltam
+  ✗ episódio com sugestão enxertada no rascunho não encolhe
+
+## test-ms-uet-1111.mjs
+✗ M13 observador dispara sem verificar: âncora 0x em lib/growth/observeCheckoutPurchase.ts:       if (result.state === 'verified' && result.purchase?.se
+
+15 ok, 1 FALHA(S) — test-ms-uet-1111
+
+## test-quality-failure-ui-2026-09-11.mjs
+evalmachine.<anonymous>:37
+    const saved = lerIdeiaDoFilme(initialUserId, failed.generationId);
+                  ^
+
+ReferenceError: lerIdeiaDoFilme is not defined
+    at Object.run [as edit] (evalmachine.<anonymous>:37:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-failure-ui-2026-09-11.mjs:107:11
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-sucesso-tempo-ads-2026-09-27.mjs
+test-sucesso-tempo-ads-2026-09-27: 34 ok, 6 falha(s)
+
+  ✗ 1b. redirect intacto: "if (countdown <= 0) {" e "router.push(destination)" uma vez cada
+  ✗ 1h. o retry só aparece quando a espera expira sem confirmação
+  ✗ 2d. há uma soma, um decremento e uma retomada após a confirmação tardia
+  ✗ 2f. literal proibido = 0: nenhum reset do relógio (setCountdown(15|30|CONST), useState(30))
+  ✗ 5a. o auditor aprova o arquivo real e a simulação aprova o efeito real
+  ✗ 5e. MUTANTE efeito sem deps [adsBlockShown] fica vermelho
+
+## test-quem-escreve-2812.mjs
+6 · Log in, dono do rascunho, falha de armazenamento e limite
+7 · edição, estilo, proprietário, exclusão e outra volta
+8 · pedir confirmação, trocar de carta, voltar e aceitar
+15 · ajustes separados para os episódios 2 e 3 com a sugestão intacta
+1 · limite do topo, roteiro integral na aba e nenhum clique de compra
+2 · PedidoParado e BuyCreditsEntry, resposta negativa, elegível e indisponível
+21 · falha de rede, Retry, erro HTTP, reabertura e leitura já concluída
+
+Falha no item 9 AssertionError [ERR_ASSERTION]: /library
++ actual - expected
+
++ undefined
+- true
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-escreve-2812.mjs:138:12
+    at async caso (file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-escreve-2812.mjs:8:9)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-quem-escreve-2812.mjs:126:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+## test-proximo-na-caixa-2612.mjs
+FALHOU [
+  'criar leva o texto e o filme de origem',
+  'mudou um pouco: segue sendo o episódio',
+  'o texto dela sai sem o nosso filme de origem',
+  'uma frase a mais: a primeira conta volta e acha a edição',
+  'a primeira volta com a edição, a etiqueta e o filme dela (true)',
+  'a primeira volta com a edição, a etiqueta e o filme dela (false)',
+  'voltou de Cartoons: segue ligado ao filme de origem'
+]
+
+## test-silencio-na-tela-2026-09-23.mjs
+✗ editar depende de router, duração, modo e prompt atuais
+  ✗ silêncio não entra na edição curta de narração longa
+  ✗ chegada do studio (?studio=1) volta para /studio
+  ✗ a volta leva texto, motor, duração, modo, língua e formato
+  ✗ fora do studio continua voltando a idle
+12 ok · 5 falhas
+
+## test-motor-opcional-1011.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: C sem abrir, o pedido sai em seedance
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:18:29)
+    at telaChecks (file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:95:3)
+    at async all (file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:178:65)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:179:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-sucesso-studio-ads-2026-09-27.mjs
+test-sucesso-studio-ads-2026-09-27: 48 ok, 1 falha(s)
+
+  ✗ 4g. pack avulso fica fora: packPurchase lê ?pack= da URL no mount, e a success_url do pack (route.ts, só leitura) carrega pack=
+
+## test-cartao-chatgpt-fora-do-filme-2412.mjs
+ok ao entrar na criação ele some já no primeiro desenho
+ok a criação não dispensa o cartão: ele volta na Library
+ok a exibição é contada uma vez só
+ok contraprova: sem a regra o cartão aparece sobre o filme
+ok contraprova: sem a prévia na regra o cartão volta a ela
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: o plano mantém "Change my idea" com o texto da pessoa
+    at prova (file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartao-chatgpt-fora-do-filme-2412.mjs:11:38)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartao-chatgpt-fora-do-filme-2412.mjs:68:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-studio-vivo-2412.mjs
+test-studio-vivo-2412: FALHOU · 30/30 defeitos pegos
+  ✗ um clique gera, uma vez, com o texto inteiro
+  ✗ e gera pelo teclado
+
+## test-bicho-falando-2412.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: o pedido
++ actual - expected
+
++ '[null,null,null,null]'
+- '["characters","animated3d","15","en"]'
+
+    at igual (file:///home/runner/work/UseKineo/UseKineo/scripts/test-bicho-falando-2412.mjs:12:35)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-bicho-falando-2412.mjs:165:5)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-bicho-falando-2412.mjs:195:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '[null,null,null,null]',
+  expected: '["characters","animated3d","15","en"]',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-cancelado-sem-motor-1211.mjs
+FAIL
+  o link do filme incluído mudou
+mutantes: 5/5 mortos
+FAIL
+
+## test-estilo-trocado-2712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 1
+
+    at envia (file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-trocado-2712.mjs:107:186)
+    at tela (file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-trocado-2712.mjs:112:20)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-trocado-2712.mjs:129:76 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-retorno-oferta-mesmo-filme-0712.mjs
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected import in app/(dashboard)/studio/create/page.tsx: ./PedidoLocal
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:33:25)
+    at app/(dashboard)/studio/create/page.tsx:82:39
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at module (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:32:6)
+    at studio (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:59:14)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:113:35)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:157:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-roteiro-longo-clique-2312.mjs
+test-roteiro-longo-clique-2312: 24 ok, 12 falhas
+  ✗ 79 s: 60 s, palavra por palavra
+  ✗ 79 s: o começo do texto da pessoa, até um fim de frase
+  ✗ 79 s: o disparo automático recebe o mesmo texto
+  ✗ 79 s: a parte 2 abre na caixa vazia, sem perder nada
+  ✗ 84 s: 60 s, palavra por palavra
+  ✗ 84 s: o começo do texto da pessoa, até um fim de frase
+  ✗ 84 s: o disparo automático recebe o mesmo texto
+  ✗ 84 s: a parte 2 abre na caixa vazia, sem perder nada
+  ✗ 88 s: 60 s, palavra por palavra
+  ✗ 88 s: o começo do texto da pessoa, até um fim de frase
+  ✗ 88 s: o disparo automático recebe o mesmo texto
+  ✗ 88 s: a parte 2 abre na caixa vazia, sem perder nada
+
+## test-scene-planning-1812.mjs
+PASS 12 previous-job checks with terminal, malformed, unresponsive and active results
+PASS 75 writer, suggestion and scene tests with reset, timeout, late response and success
+PASS 6 duration restore cases including old 90 s projects
+PASS 8 idea analysis waits with one shared deadline, one network retry and cancellation
+PASS 60 main script and optional shortening cases with real network retry logic
+PASS 254 isolated cases with no render transport
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: navigate
+
+0 !== 1
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:526:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
