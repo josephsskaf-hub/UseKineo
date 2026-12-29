@@ -122,7 +122,10 @@ function checkLetterC({ readySrc, failSrc, eveSrc, baseReady, baseFail, baseEve 
   )
 
   if (baseReady) assert(stripHelperAndFooterUtms(semCreditoVitrine2612(readySrc, 'app/api/cron/send-video-ready/route.ts')) === stripHelperAndFooterUtms(semCreditoVitrine2612(baseReady, 'app/api/cron/send-video-ready/route.ts')), 'send-video-ready alterou algo além do href lifecycleUrl')
-  if (baseFail) assert(stripHelperAndFooterUtms(semCreditoVitrine2612(failSrc, 'app/api/cron/send-failure-recovery/route.ts')) === stripHelperAndFooterUtms(semCreditoVitrine2612(baseFail, 'app/api/cron/send-failure-recovery/route.ts')), 'send-failure-recovery alterou algo além dos 5 hrefs composerUrl')
+  // CARTA-NAO-MENTE-2912: as cinco linhas que escolhem quem recebe a carta de defeito; o texto e os links seguem iguais
+  const daCarta2912 = failSrc.split('\n').filter((l) => /CARTA-NAO-MENTE-2912|defeitoNosso2912|semDefeito/.test(l))
+  assert(daCarta2912.length === 5, `esperava 5 linhas da CARTA-NAO-MENTE-2912, veio ${daCarta2912.length}`)
+  if (baseFail) assert(stripHelperAndFooterUtms(semCreditoVitrine2612(failSrc.split('\n').filter((l) => !daCarta2912.includes(l)).join('\n'), 'app/api/cron/send-failure-recovery/route.ts')) === stripHelperAndFooterUtms(semCreditoVitrine2612(baseFail, 'app/api/cron/send-failure-recovery/route.ts')), 'send-failure-recovery alterou algo além dos 5 hrefs composerUrl')
   if (baseEve) assert(stripHelperAndFooterUtms(eveSrc) === stripHelperAndFooterUtms(baseEve), 'send-trial-eve-notice alterou algo além do helper e do href')
 
   return errs
