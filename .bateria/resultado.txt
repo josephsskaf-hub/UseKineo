@@ -1,0 +1,22 @@
+execucao 52485638510 · tipos failure · montagem success
+
+## RESUMO
+total 7 · verdes 7 · novos 0 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## TIPOS
+lib/cinematic/fichaSoOndeCita3011.ts(556,299): error TS2322: Type 'string | null' is not assignable to type '"man" | "woman" | null'.
