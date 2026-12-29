@@ -22,7 +22,7 @@ function suite(f = {}) {
   for (const t of [...NAO_ESCURO, '', null, undefined]) assert.equal(escuro(t), false, 'C não ' + t)
   // D — a âncora: o roteiro não repete o tom; quem traz é o pedido
   const ROTEIRO = 'In 1987 a silver violin left a locked room in Vermont. The guard heard nothing.\n3D animation, animated film', doc = ancora(ROTEIRO, ', natural', 'animated3d', DOC)
-  assert.equal(doc.look, 'animated3d'); assert.ok(/low-key lighting/.test(doc.lookPhrase) && /realistic human proportions/.test(doc.lookPhrase) && !/rounded|bright saturated/.test(doc.lookPhrase), doc.lookPhrase); assert.ok(/suspenseful, moody/.test(doc.suffix) && /natural/.test(doc.suffix))
+  assert.equal(doc.look, 'animated3d'); assert.ok(/low-key lighting/.test(doc.lookPhrase) && /lifelike proportions/.test(doc.lookPhrase) && !/rounded|bright saturated/.test(doc.lookPhrase), doc.lookPhrase); assert.ok(/suspenseful, moody/.test(doc.suffix) && /natural/.test(doc.suffix))
   const corrida = ancora('The car takes the last corner in the rain.', undefined, 'animated3d', ADULTO[1]); assert.equal(corrida.lookPhrase, LOOK); assert.ok(corrida.suffix.startsWith(', same 3D animated art style in every scene'))
   // sem o pedido, ou com pedido alegre: letra por letra o de hoje
   for (const p of [undefined, null, '', 'A 3D animated duck learns to bake.', ...NAO_ADULTO.filter((x) => typeof x === 'string' && !escuro(x)), ...NAO_ESCURO.filter((x) => !adulto(x))]) assert.deepEqual({ ...ancora('A duck bakes bread. 3D animation', ', energetic', undefined, p) }, { ...ancora('A duck bakes bread. 3D animation', ', energetic') }, String(p))

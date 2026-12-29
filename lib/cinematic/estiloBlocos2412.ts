@@ -301,9 +301,9 @@ export type Modo3dAdulto2812 = 'off' | 'public'
 /** 'off' = letra por letra o de antes. */
 export const TRES_D_ADULTO_2812: Modo3dAdulto2812 = 'public'
 
-/** "Human", nunca "adult": realismo não é idade. Um bebê em 3D realista continua bebê. */
-export const LOOK_3D_ADULTO_2812 = 'cinematic 3D animated film look, realistic human proportions and faces, detailed natural materials, natural light and colors, not photorealistic'
-export const GENTE_ADULTA_2812 = 'realistic human proportions and faces'
+/** "Lifelike", nunca "adult" nem "human": realismo não é idade nem espécie. Um bebê ou um gato em 3D realista continua o que é. */
+export const LOOK_3D_ADULTO_2812 = 'cinematic 3D animated film look, lifelike proportions and faces, detailed natural materials, natural light and colors, not photorealistic'
+export const GENTE_ADULTA_2812 = 'lifelike proportions and faces'
 
 const re3d2812 = (s: string) => new RegExp('(?<![\\p{L}\\p{N}])(?:' + s + ')(?![\\p{L}\\p{N}])', 'giu')
 const FORTE_3D2812 = '(?:hyper|ultra|semi|photo)[- ]?realistic|hiper-?realista|semi-?realista|hyper-?réaliste|hyperrealistisch\\p{L}*|iperrealistic[ao]|mature|gritty|aaa(?:[- ](?:quality|level))?'
