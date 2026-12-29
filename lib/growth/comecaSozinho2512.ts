@@ -13,7 +13,7 @@ export type ComecaSozinhoModo = 'on' | 'off'
 /** Ligado em 25/12/2026 pelo Joseph ("Sim 14 dolares por mes liga"), por 30 dias, com teto perto de 10 filmes por mês. 'off' = a tela de antes, byte a byte. */
 export const COMECA_SOZINHO_2512 = 'on' as ComecaSozinhoModo
 export const COMECA_SOZINHO_ESPERA_MS = 25_000
-/** O roteiro chegou com a pessoa já fora da aba. */
+/** O roteiro chegou com a pessoa já fora da aba, e ela ainda não o viu nesta página. Só vale enquanto ela segue fora: na volta, a conta é a de cima. */
 export const COMECA_SOZINHO_JA_FORA_MS = 8_000
 /** Um por começo. Só números: quantos segundos fora, e se a pessoa já tinha voltado. Nunca o texto. */
 export const COMECA_SOZINHO_EVENTO = 'film_plan_autostarted' as const
@@ -50,36 +50,47 @@ export interface Relogio {
   agora: () => number
   /** agenda; devolve o cancelar */
   depois: (f: () => void, ms: number) => () => void
+  /** a pessoa já viu o roteiro nesta página (a tela pode desligar e religar o vigia no meio) */
+  jaViu?: () => boolean
+  viu?: () => void
 }
 
 /**
  * Conta o tempo fora da aba e chama `comecar` UMA vez. Voltou antes da espera = zera. No celular o relógio da aba para enquanto ela está
- * escondida: por isso a conta é refeita na volta. O roteiro que já nasce com a aba escondida conta desde aí, com a espera menor; depois de uma volta, vale a de sempre. Devolve o desligar.
+ * escondida: por isso a conta é refeita na volta. O roteiro que já nasce com a aba escondida conta desde aí, com a espera menor; quem volta antes de 25 s lê em paz. Devolve o desligar.
  */
 export function vigiarSaida(r: Relogio, comecar: (foraMs: number) => void, esperaMs: number = COMECA_SOZINHO_ESPERA_MS, jaForaMs: number = COMECA_SOZINHO_JA_FORA_MS): () => void {
-  let espera = r.escondida() ? Math.min(esperaMs, jaForaMs) : esperaMs
+  let espera = r.escondida() && !r.jaViu?.() ? Math.min(esperaMs, jaForaMs) : esperaMs
   let saiuEm: number | null = null
   let cancelar: (() => void) | null = null
   let acabou = false
   let desligarOuvinte: () => void = () => {}
   const parar = () => { acabou = true; cancelar?.(); cancelar = null; desligarOuvinte() }
-  const conferir = () => {
+  const conferir = (minimo: number) => {
     if (acabou || saiuEm === null) return
     const fora = r.agora() - saiuEm
-    if (!(fora >= espera)) return
+    if (!(fora >= minimo)) return
     parar()
     comecar(fora)
+  }
+  const bateu = () => {
+    if (acabou || saiuEm === null) return
+    const fora = r.agora() - saiuEm
+    // Bateu muito depois da hora: o celular estava congelado e a pessoa pode estar voltando neste instante. Aí vale a espera inteira.
+    if (fora > espera + 3_000 && fora < esperaMs) { cancelar = r.depois(bateu, esperaMs - fora); return }
+    conferir(espera)
   }
   const mudou = () => {
     if (acabou) return
     if (r.escondida()) {
       if (saiuEm !== null) return
       saiuEm = r.agora()
-      cancelar = r.depois(conferir, espera)
+      cancelar = r.depois(bateu, espera)
       return
     }
-    conferir()
+    conferir(esperaMs)
     if (acabou) return
+    r.viu?.()
     cancelar?.(); cancelar = null; saiuEm = null; espera = esperaMs
   }
   desligarOuvinte = r.ouvir(mudou)
@@ -87,6 +98,7 @@ export function vigiarSaida(r: Relogio, comecar: (foraMs: number) => void, esper
   return parar
 }
 
+const JA_VIU = new WeakSet<Document>()
 /** O relógio da página de verdade. */
 export function relogioDaPagina(doc: Document): Relogio {
   return {
@@ -94,5 +106,7 @@ export function relogioDaPagina(doc: Document): Relogio {
     ouvir: (mudou) => { doc.addEventListener('visibilitychange', mudou); return () => doc.removeEventListener('visibilitychange', mudou) },
     agora: () => Date.now(),
     depois: (f, ms) => { const t = setTimeout(f, ms); return () => clearTimeout(t) },
+    jaViu: () => JA_VIU.has(doc),
+    viu: () => { JA_VIU.add(doc) },
   }
 }

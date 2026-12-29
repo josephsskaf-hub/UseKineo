@@ -24,18 +24,21 @@ caso('a chave só conhece dois valores', () => assert(['on', 'off'].includes(m.C
 
 // 2. quando: relógio de mentira. `congela` = celular, em que o relógio da aba para enquanto ela está escondida
 function pagina({ escondida = false, congela = false } = {}) {
-  let t = 1_000, mudou = null, timer = null
+  let t = 1_000, mudou = null, timer = null, viu = false
   const p = {
     comecos: [], ligado: () => mudou !== null, timer: () => timer,
     relogio: {
       escondida: () => escondida, agora: () => t,
       ouvir: (f) => { mudou = f; return () => { mudou = null } },
       depois: (f, ms) => { timer = { f, em: t + ms }; const meu = timer; return () => { if (timer === meu) timer = null } },
+      jaViu: () => viu, viu: () => { viu = true },
     },
     passa(ms) { t += ms; if (timer && !(congela && escondida) && t >= timer.em) { const f = timer.f; timer = null; f() } },
     sai() { escondida = true; mudou?.() }, volta() { escondida = false; mudou?.() },
+    acorda() { if (timer && t >= timer.em) { const f = timer.f; timer = null; f() } escondida = false; mudou?.() }, // o relógio congelado bate antes do aviso de volta
   }
-  p.para = m.vigiarSaida(p.relogio, (fora) => p.comecos.push(fora))
+  p.liga = () => { p.para = m.vigiarSaida(p.relogio, (fora) => p.comecos.push(fora)) }
+  p.liga()
   return p
 }
 const S = 1000
@@ -47,7 +50,13 @@ caso('no celular começa na volta', () => { const p = pagina({ congela: true });
 caso('duas saídas curtas não somam', () => { const p = pagina(); for (let i = 0; i < 4; i++) { p.sai(); p.passa(20 * S); p.volta(); p.passa(3 * S) } assert.deepEqual(p.comecos, []) })
 caso('o caso real 2b9d8829: 61 s fora, no celular, começa na primeira volta', () => { const p = pagina({ congela: true }); p.passa(9 * S); p.sai(); p.passa(61 * S); p.volta(); assert.deepEqual(p.comecos, [61 * S]) })
 caso('o roteiro que nasce com a aba escondida espera só 8 s', () => { const p = pagina({ escondida: true }); p.passa(7 * S); assert.deepEqual(p.comecos, []); p.passa(1 * S); assert.deepEqual(p.comecos, [8 * S]) })
-caso('nasceu escondido, a pessoa voltou antes: a próxima saída vale 25 s', () => { const p = pagina({ escondida: true }); p.passa(5 * S); p.volta(); p.passa(60 * S); assert.deepEqual(p.comecos, []); p.sai(); p.passa(24 * S); assert.deepEqual(p.comecos, []); p.passa(1 * S); assert.deepEqual(p.comecos, [25 * S]) })
+caso('nasceu escondido, a pessoa voltou antes: a próxima saída vale 25 s', () => { const p = pagina({ escondida: true }); p.passa(5 * S); p.volta(); p.passa(60 * S); assert.deepEqual(p.comecos, []); p.sai(); p.passa(8 * S); assert.deepEqual(p.comecos, []); p.passa(16 * S); assert.deepEqual(p.comecos, []); p.passa(1 * S); assert.deepEqual(p.comecos, [25 * S]) })
+caso('nasceu escondido no celular e voltou em 12 ou 24 s: a pessoa lê em paz', () => { for (const s of [9, 12, 24]) { const p = pagina({ escondida: true, congela: true }); p.passa(s * S); p.volta(); p.passa(300 * S); assert.deepEqual(p.comecos, []) } })
+caso('o celular acorda com 12 s e o relógio bate antes do aviso de volta: não começa', () => { const p = pagina({ escondida: true, congela: true }); p.passa(12 * S); p.acorda(); p.passa(300 * S); assert.deepEqual(p.comecos, []); assert.equal(p.timer(), null) })
+caso('o celular acorda com 40 s: começa', () => { const p = pagina({ escondida: true, congela: true }); p.passa(40 * S); p.acorda(); assert.deepEqual(p.comecos, [40 * S]) })
+caso('relógio atrasado com a pessoa ainda fora: espera os 25 s e começa', () => { const p = pagina({ escondida: true }); p.passa(12 * S); assert.deepEqual(p.comecos, []); p.passa(13 * S); assert.deepEqual(p.comecos, [25 * S]) })
+caso('já viu o roteiro, o vigia foi religado com a aba escondida: vale 25 s, não 8', () => { const p = pagina(); p.sai(); p.passa(5 * S); p.para(); p.liga(); p.passa(24 * S); assert.deepEqual(p.comecos, []); p.passa(1 * S); assert.deepEqual(p.comecos, [25 * S]) })
+caso('nasceu escondido, voltou, saiu e o vigia foi religado: vale 25 s', () => { const p = pagina({ escondida: true }); p.passa(4 * S); p.volta(); p.passa(3 * S); p.sai(); p.para(); p.liga(); p.passa(10 * S); assert.deepEqual(p.comecos, []); p.passa(15 * S); assert.deepEqual(p.comecos, [25 * S]) })
 caso('nasceu escondido no celular: começa na volta', () => { const p = pagina({ escondida: true, congela: true }); p.passa(53 * S); assert.deepEqual(p.comecos, []); p.volta(); assert.deepEqual(p.comecos, [53 * S]) })
 caso('começa uma vez só', () => { const p = pagina(); p.sai(); p.passa(25 * S); p.volta(); p.sai(); p.passa(500 * S); p.volta(); assert.equal(p.comecos.length, 1) })
 caso('abriu a edição (o vigia é desligado): nunca começa', () => { const p = pagina(); p.sai(); p.passa(20 * S); p.para(); p.passa(500 * S); p.volta(); assert.deepEqual(p.comecos, []); assert.equal(p.timer(), null); assert.equal(p.ligado(), false) })
@@ -56,6 +65,7 @@ caso('o relógio de verdade ouve a aba e desliga', () => {
   const ouvintes = []
   const doc = { visibilityState: 'hidden', addEventListener: (n, f) => ouvintes.push([n, f]), removeEventListener: (n, f) => { const i = ouvintes.findIndex(([a, b]) => a === n && b === f); if (i >= 0) ouvintes.splice(i, 1) } }
   const r = m.relogioDaPagina(doc), desliga = r.ouvir(() => {})
+  assert.equal(r.jaViu(), false); r.viu(); assert.equal(m.relogioDaPagina(doc).jaViu(), true); assert.equal(m.relogioDaPagina({ ...doc }).jaViu(), false)
   assert.equal(r.escondida(), true); assert.equal(ouvintes[0][0], 'visibilitychange'); desliga(); assert.equal(ouvintes.length, 0)
 })
 
