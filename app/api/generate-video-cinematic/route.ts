@@ -9102,7 +9102,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         })?.map((nasceu2912) => {
           if (nasceu2912.daCena) return nasceu2912 // o plano é o da cena: quem monta o bloco usa o dela, com os últimos toques
           const lido2912 = typeof noPlanoCurto2912 === 'undefined' ? undefined : noPlanoCurto2912.get(chaveDoCurto2912(i, nasceu2912)) // QUEM-NO-PLANO-CURTO-2912 — sai a ficha de quem não está neste plano, antes do corte das 512
-          const p = lido2912 ? { ...nasceu2912, prompt: planoDoCurto2912(nasceu2912.prompt, lido2912, elencoDoAjuste), semFoto2812: lido2912.fora, gente2912: lido2912.gente } : nasceu2912
+          const p = lido2912 ? { ...nasceu2912, prompt: planoDoCurto2912(nasceu2912.prompt, lido2912, elencoDoAjuste), semFoto2812: lido2912.fora, gente2912: lido2912.gente, presentes2912: lido2912.presentes } : nasceu2912
           const eixo2612 = i + 4 * (p.olhar ?? 0), so2612 = soBichos0112 && !semGente0112 // PARTE-DO-AUTOR-2612 — o segundo plano da mesma parte não repete o enquadramento; a frase do filme de bicho, ou do filme sem gente, só entra depois do corte dos 512
           const daParte = promptDaCenaKling4(so2612 ? semFraseSoDeBichos0112(p.prompt) : semFraseSemGente2612(p.prompt), styleAnchor, eixo2612), inteiro = typeof embalagem2612 === 'function' ? embalagem2612(daParte, KLING4_PROMPT_MAX) : daParte // KINEO-EMBALAGEM-DO-MATERIAL-2612
           const curto = typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(inteiro, epocas2512.partes[p.parte] ?? '') : inteiro // KINEO-EPOCA-POR-CENA-2512
@@ -9252,10 +9252,12 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const vetos2812 = new Map<number, string[]>(), comGente2912 = new Set<number>(), foraDaCena2912 = new Map<number, readonly string[]>() // FOTO-SO-DE-QUEM-APARECE-2912 — a cena de um plano só: quem não está nela, com ficha a tirar ou não
     const semFolha2912 = new Set<string>()
     let l2812: Leitura2812 | null = null
+    const presentesDaCena2912 = new Map<number, readonly string[]>()
     const aplicarLeitura2912 = async (modo2812: Leitura2812['modo'], curtos2912: ReturnType<typeof curtosDoFilme2912>, lendo2812: Promise<Leitura2812 | null>, noEnvio = false) => {
       const antes2912 = { planos: [...classicScenePrompts], elenco: [...elencoDoAjuste], relato: relato3011.cenas }
       const decidir2812 = (l: Leitura2812, anota = true) => {
-        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i), marcador: imagens2912.get(i) ?? t.marcador })), antes2912.elenco, antes2912.relato), fora = foraDosCurtos2912(l, curtos2912, antes2912.elenco)
+        const deixas = vaiEmBlocos2612 ? curtos2912.map(c => c.parte === null ? marcas2912[c.cena] : escritas2912[c.parte]?.pexelsQuery) : []
+        const lida = leituraDasCenas2912(l, curtos2912), r = vetoDaFicha2812(lida, antes2912.planos, textosDoAutor3011(null).map((t, i) => ({ ...t, imagem: imagemDaCena2912(i), marcador: imagens2912.get(i) ?? t.marcador })), antes2912.elenco, antes2912.relato), fora = foraDosCurtos2912(l, curtos2912, antes2912.elenco, deixas)
         if (anota) void writeServerEvent({ name: 'quem_aparece_2812', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: eventoQuemAparece2812(lida, r.sem_ficha, { curtos: curtos2912, fora }) }).catch(() => false)
         return { lida, r, fora }
       }
@@ -9273,9 +9275,13 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           relato3011.cenas = r.relato
           if (modo2812 === 'vale') {
             // Mesmo sem uma ficha textual, uma foto ou o juiz poderiam recolocar a pessoa.
-            if (lida.status === 'ok' && typeof vaiEmBlocos2612 !== 'undefined' && vaiEmBlocos2612) curtos2912.forEach((c, k) => {
+            if (vaiEmBlocos2612) curtos2912.forEach((c, k) => {
               if (k && curtos2912[k - 1].cena === c.cena) return
               const f = fora[k]
+              if (f?.presentes) {
+                presentesDaCena2912.set(c.cena, f.presentes)
+                comGente2912.add(c.cena)
+              } else if (lida.status !== 'ok') return
               if (!f?.fora.length) return
               const i = c.cena
               vetos2812.set(i, [...new Set([...(vetos2812.get(i) ?? []), ...f.fora])])
@@ -9283,7 +9289,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             })
             lida.cenas?.forEach((c, i) => { if (temGenteNaCamera2912(c.camera)) comGente2912.add(i) })
             // a cena perdeu a ficha de quem não está na primeira parte; a parte que o mostra a recebe de volta
-            curtos2912.forEach((c, k) => { if (c.parte !== null) noPlanoCurto2912.set(chaveDoCurto2912(c.cena, c), { fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, volta: (perdeu2912.get(c.cena) ?? []).flatMap((x) => (fora[k]?.fora.includes(x.nome) ? [] : x.fichas)) }); else if (fora[k]) foraDaCena2912.set(c.cena, fora[k]!.fora) })
+            curtos2912.forEach((c, k) => { if (c.parte !== null) noPlanoCurto2912.set(chaveDoCurto2912(c.cena, c), { fora: fora[k]?.fora ?? [], gente: fora[k]?.gente ?? true, presentes: fora[k]?.presentes, volta: (perdeu2912.get(c.cena) ?? []).flatMap((x) => (fora[k]?.fora.includes(x.nome) ? [] : x.fichas)) }); else if (fora[k]) foraDaCena2912.set(c.cena, fora[k]!.fora) })
             // FOTO-SO-DE-QUEM-APARECE-2912 — quem não está em plano nenhum (a vítima que a história só cita) não ganha foto: ela ia a todos os blocos, e o gerador punha a pessoa na cena, até de outro papel
             if (!noEnvio && fora.length) fichaCortada1311.trechos.push(...elencoDoAjuste.filter((p) => fora.every((f) => f?.fora.includes(p.nome))).map((p) => {
               semFolha2912.add(p.nome)
@@ -9313,7 +9319,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const veto = vetos2812.get(c.indice)
       return veto ? { ...c, nomes: c.nomes.filter((nome) => !veto.includes(nome)) } : c
     }
-    const foto2812 = (i: number) => { const sem = [...new Set([...(vetos2812.get(i) ?? []), ...(foraDaCena2912.get(i) ?? [])])]; return sem.length ? { semFoto2812: sem, gente2912: comGente2912.has(i) } : {} }
+    const foto2812 = (i: number) => {
+      const sem = [...new Set([...(vetos2812.get(i) ?? []), ...(foraDaCena2912.get(i) ?? [])])], presentes2912 = presentesDaCena2912.get(i)
+      return sem.length || presentes2912 ? { semFoto2812: sem, gente2912: comGente2912.has(i), presentes2912 } : {}
+    }
     /** QUEM-NO-PLANO-CURTO-2912 — o pedido de um plano só por cena (15 s): quem a leitura tirou, um por linha. `cenas` = de que cena é cada linha */
     const leiturasDoEnvio2912 = (cenas: readonly number[]): (ForaDoPlano2912 | null)[] | undefined => (vetos2812.size ? cenas.map((c) => (vetos2812.has(c) ? { fora: vetos2812.get(c)!, gente: comGente2912.has(c) } : null)) : undefined)
     const fichasDaCena2812 = (i: number, plano: string, fala: string) =>

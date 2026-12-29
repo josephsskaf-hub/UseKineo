@@ -78,6 +78,12 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
   const fora = a.leitura?.fora.length ? conhecidos.map((f) => f.nome).filter((n) => a.leitura!.fora.includes(n) && !quemEstaNoPlano2612(acao.replace(NARRACAO_NO_PLANO, ' '), conhecidos, []).nomes.includes(n)) : [] // a imagem que diz o nome dele manda mais que a leitura
   const daqui = (nomes: readonly string[]) => (fora.length ? nomes.filter((n) => !fora.includes(n)) : [...nomes])
   const lido = quemEstaNoPlano2612(acao, conhecidos, daqui(semNome.length ? semNome : amarrados)), quem = fora.length ? { nomes: daqui(lido.nomes), alguem: lido.alguem || a.leitura!.gente } : lido
+  // A ficha e a voz podem citar outra pessoa. A deixa já resolveu a quem o pronome ou papel se refere.
+  if (a.leitura?.presentes) {
+    const outros = quem.nomes.filter(n => conhecidos.some(f => f.nome === n && f.tipo !== 'humano'))
+    quem.nomes = [...a.leitura.presentes, ...outros]
+    quem.alguem = true
+  }
   let t = texto
   // a ficha de quem não está no elenco (figura famosa trocada pelo papel, elenco vazio) não é nossa para mexer
   const minhas = (x: string) => conhecidos.some((f) => temNome(x, f.nome) || x.includes(f.canonica)) || (conhecidos.length > fora.length /* ninguém do elenco está aqui: "Visible: the postman, …" é a ficha do carteiro, e fica */ && !/\b\p{Lu}\p{Ll}+,/u.test(x.replace(/^\s*(?:Identity|Visible[^:]*|[^:]*consistent design):\s*/u, '')))
