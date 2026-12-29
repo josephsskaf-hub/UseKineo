@@ -61,6 +61,7 @@ const FRASES = [
   ['"Same street" é da história', `Photoreal film. Same street, an hour later, the lamps are lit.${NADA}`, {}, 'Same street, an hour later, the lamps are lit.'],
   ['língua sem espaço entre as palavras', `Photoreal film. 霧に包まれた静かな漁村の通り。${NADA}`, {}, '霧に包まれた静かな漁村の通り。'],
   ['a ordem do autor não é ação', `Photoreal film. Do not show his face. Camera slowly pushes in. The baker lights the oven.${NADA}`, {}, 'The baker lights the oven.'],
+  ['a câmera que acompanha alguém conta o que acontece', `Photoreal film. The camera follows Ana as she opens the door.${NADA}`, {}, 'The camera follows Ana as she opens the door.'],
   ['só ordens do autor', `Photoreal film. No text on screen. The camera pans left.${NADA}`, {}, null],
   ['um plano da câmera que mostra algo fica', `Photoreal film. Close-up of Marcus removing his helmet.${NADA}`, {}, 'Close-up of Marcus removing his helmet.'],
 ]
@@ -99,6 +100,7 @@ const ABERTURA = { ...CASO, juntas: [[0], [1], [2]], partes: [
 const abertura = (load) => { const c = cenasDoFilme(load, ABERTURA), b = blocosDoFilme(load, ABERTURA, c, { segundos: 35, marcado: false, doEnsaio: true }); return igual(b.map((x) => x.continua).join(' | '), ' | a foggy harbor town at dawn with empty fishing boats rocking at the pier. | a blue jacket half buried in snow beside an abandoned quarry road.', 'a abertura sozinha no primeiro bloco') }
 
 // ─── 4 · nome com ponto no texto curto, e a ficha com origem que se partia no ponto e vírgula ───
+const ACAO_COMPRIDA = 'She kneels in the wet soil of a long glass house, brushes the dirt away with two fingers and lifts one small red seed up to the pale morning light above her head.'
 function curto(load) {
   const h = { ...CASO, ideia: 'A documentary about an old garden.', look: 'photoreal', juntas: [[0], [1], [2]], partes: [['Dr. Rose Hale opened the door at noon.', 'Dr. Rose Hale opens a rusty door in a quiet laboratory'], ['The tree is still there.', 'a lone tree on a hill'], ['Dr. Rose Hale walked home.', 'Dr. Rose Hale walks along a pier']],
     elenco: [{ ...CASO.elenco[0], nome: 'Dr. Rose Hale', nucleo: 'botanist', canonica: `Dr. Rose Hale, a botanist with short grey hair, wearing a green coat${origem('woman')}` }] }
@@ -108,6 +110,9 @@ function curto(load) {
   const partida = 'Photoreal film. Identity: the baker, a baker with a wool cap; origin: an American man, with the natural features of American people; a real person filmed in photorealistic live action. the baker opens a rusty door. Mouth closed, no speaking.'
   return [...igual(/Identity: (.*?) Dr\. Rose Hale opens/.exec(p)?.[1]?.slice(0, 74), 'Dr. Rose Hale, a botanist with short grey hair, wearing a green coat; orig', 'a ficha da Dr. Rose no texto curto'),
     ...igual(acaoDaCena(cena), 'She kneels by a broken pot and gathers the seeds', 'a ação da cena, depois da ficha com "Dr."'),
+    ...igual(acaoDaCena('Photoreal film. Identity: Rose, a doctor from the U.S. She opens the red envelope. no readable text'), 'She opens the red envelope', 'o ponto de "U.S." fecha a ficha quando outra frase começa'),
+    ...(promptDaSecao('Photoreal film. Identity: Agent X. Mouth closed, no speaking.', { voiceover: 'He waits.', pexelsQuery: 'a dark hall', descricao: 'He waits in a dark hall' }).includes('Identity: Agent X.') ? [] : ['a ficha do "Agent X." sumiu']),
+    ...(promptDaSecao(cena.replace('She kneels by a broken pot and gathers the seeds. ', ''), { voiceover: 'She found it.', pexelsQuery: 'red seed', acaoPronta: ACAO_COMPRIDA }, { objetoConcreto: true }).includes(ACAO_COMPRIDA) ? [] : ['com a ficha comprida, a ação pronta foi trocada pela etiqueta']),
     ...(metade.includes('Identity: Dr. Rose Hale, a botanist in a green coat') && metade.includes('She lifts one seed to the light') ? [] : [`a metade do plano com "Dr.": ${metade}`]),
     ...igual(acaoAntesDaIdentidade0912(partida), 'Photoreal film. the baker opens a rusty door. Identity: the baker, a baker with a wool cap; origin: an American man, with the natural features of American people; a real person filmed in photorealistic live action. Mouth closed, no speaking.', 'a ficha com origem vai inteira para depois da ação')]
 }
@@ -179,8 +184,10 @@ function curtos(load) {
 function emVolta(load) {
   const c = cenasDoFilme(load, CASO), ler = leitor(HISTORIAS[0][2]), sem = blocosDoFilme(load, CASO, c, { fotos: true }), observa = decidirQuemAparece(load, CASO, c, ler, 'observa'), vale = decidirQuemAparece(load, CASO, c, ler), com = blocosDoFilme(load, CASO, vale, { fotos: true }), dela = com.flatMap((b) => b.linhas)[4], daCaixa = vale.evento
   const [, h7, diz7] = DIVISA, c7 = cenasDoFilme(load, h7), [b7] = blocosDoFilme(load, h7, decidirQuemAparece(load, h7, c7, leitor(diz7)), { fotos: true })
+  const { temGenteNaCamera2912 } = load(PASSE)
   const outroJeito = decidirQuemAparece(load, CASO, c, leitor((x) => { const d = HISTORIAS[0][2](x); return d[0] === 'nobody' ? ['an empty place in winter'] : d }))
   return [...igual(JSON.stringify(blocosDoFilme(load, CASO, observa, { fotos: true })), JSON.stringify(sem), 'observa muda o filme'),
+    ...igual(['an empty-handed man enters', 'a man in an empty street', 'an empty street', 'Nobody.', 'no one'].map(temGenteNaCamera2912).join(), 'true,true,false,false,false', 'quem a câmera vê'),
     ...igual(JSON.stringify(blocosDoFilme(load, CASO, outroJeito, { fotos: true })), JSON.stringify(com), 'o lugar vazio dito de outro jeito ("an empty place in winter") ganhou gente'),
     ...igual(donosDoPlano(sem.flatMap((b) => b.linhas)[4], c.elenco), 'Owen Pike', 'o caso tem de mostrar o defeito: sem a decisão, a investigadora leva a ficha do suspeito'),
     ...igual(JSON.stringify(daCaixa.tiraria), '[[2,2],[5,2]]', 'a cena que ainda não tem a ficha dele, e que a fala poria depois, também conta'),
@@ -224,6 +231,9 @@ const CONTRAPROVAS = [
   ['qualquer frase é da ficha', regra, [FICHA, 'if (noPlano === naFicha || noPlano.startsWith(`${naFicha};`)) return true', 'return true']],
   ['a ação que continua a ficha some', regra, [FICHA, 'noPlano.startsWith(`${naFicha};`)', 'noPlano.startsWith(naFicha)']],
   ['"Dr." fecha a ficha na metade do plano', curto, ['lib/kling4QuatroPlanos.ts', '(?:Dr|Mr|', '(?:Mr|']],
+  ['a ficha acaba em qualquer inicial', curto, ['lib/kling4QuatroPlanos.ts', '(?!${OUTRA_FRASE})', '']],
+  ['a cláusula do lugar vale mais que a ação', curto, ['lib/kling4QuatroPlanos.ts', 'reserva ? [reserva, 0] : [0]', '[reserva]']],
+  ['toda câmera é ordem', acao, [CABECALHO, '(?!.*\\s(?:as|while|until|when|where|and)\\s)', '']],
   ['sem espaço não é ação', acao, [CABECALHO, '.length >= 8', '.length >= 800']],
   ['a ordem do autor vira ação', acao, [CABECALHO, ' || ORDEM_DO_AUTOR.test(f)', '']],
   ['a leitura cega manda', curtos, [PASSE, 'veio && (!comNome.length || comNome.some((x) => veio[x.i].nomes.includes(x.nome))) ? veio : null', 'veio']],

@@ -609,7 +609,7 @@ const pronomeDele2912 = (texto: string, p: PersonagemDaFicha): boolean => {
 const fraseFalaDele2912 = (fala: string, p: PersonagemDaFicha, papel: string): boolean =>
   (falaDizONome2912(fala, p) && !nomeSoDeAssunto2812(fala, p)) || [...formasDoNucleo0312(p), ...papeisDele2912(p, papel)].some((c) => palavra(c).test(fala)) || pronomeDele2912(fala, p) || primeiraPessoa(fala) || SEGUNDA_RE.test(fala) || ELES_2812_RE.test(fala)
 /** O que a leitura disse que a câmera vê: alguém, ou "nobody". "An empty place in winter" também é ninguém. */
-export const temGenteNaCamera2912 = (camera: string): boolean => !/^\W*(?:(?:an?|the)\s+)?(?:nobody|no[ -]?one|none|nothing|no (?:people|person|humans?)|empty|deserted|uninhabited)(?![\p{L}])/iu.test(camera)
+export const temGenteNaCamera2912 = (camera: string): boolean => !/^\W*(?:(?:an?|the)\s+)?(?:nobody|no[ -]?one|none|nothing|no (?:people|person|humans?)|empty|deserted|uninhabited)(?![\p{L}-])/iu.test(camera)
 /** Outra gente, dita pelo papel e sem dúvida de que é outra: no plural, ou com "a", "an", "another", um número. "The detective" pode ser ele. */
 const outraGentePeloPapel2912 = (imagem: string, proprias: ReadonlySet<string>): boolean => {
   const papeis = papeisDeOutros1012(imagem, proprias)

@@ -96,8 +96,10 @@ export function falaDividida(fala: string, secoes: readonly SecaoDoRoteiro[]): s
 // descritor da cena + a fala; nunca o molde da pista. Interruptor e chamada ao descritor: lib/kling4PlanoDaFala1911.ts. Aqui só o texto, puro.
 /** Teto do plano da metade (code points) antes da referência "Scene N: …" (até 63), da escala e da superfície: o envio fica ≤ 512 sem cortar a proteção. */
 export const PLANO_DA_FALA_TETO = 430
-/** O ponto que fecha a ficha: o de "Dr. Rose" e o de "J. R. Stone" não fecham. Sem isto a metade saía só "Identity: Dr." e a conferência do fim levava a ação junto. */
-const FECHA_A_FICHA = String.raw`(?<!(?<![\p{L}])(?:Dr|Mr|Mrs|Ms|Mx|St|Jr|Sr|Prof|Mt|Sgt|Capt|Gen|Lt|Col|Rev|Fr|Sra|Dra|\p{Lu}))\.`
+/** O ponto que fecha a ficha: o de "Dr. Rose" e o de "J. R. Stone" não fecham; o de "Agent X." e o de "from the U.S." fecham, porque depois deles começa outra frase.
+ *  Sem isto a metade saía só "Identity: Dr." e a conferência do fim levava a ação junto. */
+const OUTRA_FRASE = '(?:The|An?|He|She|It|They|His|Her|Its|Their|In|On|At|As|When|While|After|Before|Then|And|But|Mouth closed|Setting:|Light:|Period setting:|People|Everyone|Shot focus|This shot|Main subject)(?![\\p{L}])'
+const FECHA_A_FICHA = String.raw`(?<!(?<![\p{L}])(?:Dr|Mr|Mrs|Ms|Mx|St|Jr|Sr|Prof|Mt|Sgt|Capt|Gen|Lt|Col|Rev|Fr|Sra|Dra))(?!(?<=(?<![\p{L}])\p{Lu})\.\s(?!${OUTRA_FRASE})\p{Lu}[\p{Ll}.])\.`
 /** A ação que o DESCRITOR escreveu para a cena (do pedido e da fala da cena inteira), lida da estrutura do NOSSO prompt: sem o meio, a moldura de
  *  câmera, luz, época, origem, ficha, lugar e a cauda de estilo/proteção. Nunca lê o texto do cliente como regra; só tira as nossas peças.
  *  Ex.: o grifo (b1ffe3ad) — "The Griffin soars upward towards the towering Mount Meru…" — que o molde da pista trocava por "starry night sky". */
@@ -227,8 +229,9 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
     // KINEO-ACAO-DA-METADE-2312 — antes do molde só com a etiqueta: a ação que o descritor já escreveu para ESTA seção (quem, fazendo o quê, onde), inteira ou
     // cortada em fim de frase, com a mesma ficha, luz, época, lugar e proteção de sempre. Sem ela, ou sem espaço para uma frase: o molde de hoje, byte a byte.
     const pronta = norm(secao.acaoPronta)
-    if (pronta.length >= 12) for (const [q, inteira] of [[quem, true], [quemSemEstilo(quem), true], [quemSemEstilo(quem), false]] as const) {
-      const m = montarCom(q), espaco = PLANO_DA_FALA_TETO - cp1911(m('')) - 1 - reserva
+    // com a ficha comprida ("Dr. …" inteira) a frase pode não caber junto com a cláusula do lugar: a ação vale mais que ela, e tenta de novo sem guardar o espaço
+    if (pronta.length >= 12) for (const folga of reserva ? [reserva, 0] : [0]) for (const [q, inteira] of [[quem, true], [quemSemEstilo(quem), true], [quemSemEstilo(quem), false]] as const) {
+      const m = montarCom(q), espaco = PLANO_DA_FALA_TETO - cp1911(m('')) - 1 - folga
       const c = inteira ? (cp1911(fecha(pronta)) <= espaco ? pronta : null) : cortaInteiro(pronta, espaco - 1, true)
       if (c) return m(fecha(c))
     }

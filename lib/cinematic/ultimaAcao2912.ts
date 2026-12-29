@@ -25,8 +25,8 @@ const FIM_DE_FICHA = /;\s*(?:origin:|appearance anchors:|period look:|pronoun fr
 const FRASE_SEM_ESPACO = /^([^。！？]{6,}[。！？])/u
 const LETRA_SEM_ESPACO = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/gu
 const semEspaco = (s: string): boolean => (s.match(LETRA_SEM_ESPACO) ?? []).length >= 8
-/** O autor falando com quem filma: "Do not show his face.", "No text on screen.", "Camera slowly pushes in." */
-const ORDEM_DO_AUTOR = /^(?:(?:do not|don['’]t|avoid|no (?:text|people|humans?|visible|readable|words?|captions?|subtitles?|logos?|music|dialogue|faces?))(?![\p{L}])|(?:the )?camera (?:[a-z]+ly )?(?:push|pull|pan|tilt|track|move|follow|doll|zoom|glide|drift|orbit|hold|stay|circle|rise|descend))/iu
+/** O autor falando com quem filma: "Do not show his face.", "No text on screen.", "Camera slowly pushes in." A câmera que acompanha alguém ("…follows Ana as she opens the door") conta o que acontece. */
+const ORDEM_DO_AUTOR = /^(?:(?:do not|don['’]t|avoid|no (?:text|people|humans?|visible|readable|words?|captions?|subtitles?|logos?|music|dialogue|faces?))(?![\p{L}])|(?:the )?camera (?:[a-z]+ly )?(?:push|pull|pan|tilt|track|move|follow|doll|zoom|glide|drift|orbit|hold|stay|circle|rise|descend)(?!.*\s(?:as|while|until|when|where|and)\s))/iu
 const palavrasDe = (s: string): string => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')
 /** Os enquadramentos que a casa escreve, inteiros: no plano vão os dois primeiros pedaços. */
 const EIXOS = [...KLING25_SHOT_AXES, ...PLANOS_DO_FILME_GRATIS.map(([, frase]) => frase)].map(palavrasDe)
