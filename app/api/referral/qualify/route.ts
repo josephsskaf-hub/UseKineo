@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
+import { premioDaIndicacao } from '@/lib/referralPrize2912'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,7 +48,7 @@ export async function POST() {
     // Load the referred (calling) user's profile.
     const { data: me, error: meErr } = await admin
       .from('profiles')
-      .select('id, referred_by, referral_reward_granted, video_credits')
+      .select('id, referred_by, referral_reward_granted, video_credits, has_paid')
       .eq('id', user.id)
       .single()
     if (meErr || !me) {
@@ -84,7 +85,7 @@ export async function POST() {
     // Load the referrer.
     const { data: referrer, error: rErr } = await admin
       .from('profiles')
-      .select('id, video_credits, referral_count')
+      .select('id, video_credits, referral_count, created_at, has_paid')
       .eq('id', me.referred_by)
       .single()
     if (rErr || !referrer) {
@@ -94,6 +95,19 @@ export async function POST() {
     if (referrer.id === me.id) {
       return NextResponse.json({ ok: false, reason: 'self_referral' })
     }
+
+    // Guard: while neither side has paid, the referrer needs a finished film and a 7-day-old account. The reward waits; the next visit checks again.
+    const { count: referrerFilms, error: rvErr } = await admin
+      .from('videos')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', referrer.id)
+      .eq('status', 'completed')
+    if (rvErr) {
+      console.error('[referral qualify] referrer video count error:', rvErr.code, rvErr.message)
+      return NextResponse.json({ ok: false, reason: 'video_check_failed' })
+    }
+    const prize = premioDaIndicacao({ convidou: referrer, convidado: me, filmesDeQuemConvidou: referrerFilms ?? 0 })
+    if (prize !== 'ok') return NextResponse.json({ ok: false, reason: prize })
 
     // ── Grant the REFERRED user's bonus (idempotent) ──
     // Flip the flag AND add credits in ONE update, conditioned on the flag

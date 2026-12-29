@@ -2,6 +2,7 @@
 
 // O convite com o link da pessoa. Só lê /api/referral; quem registra e confere a indicação é o ReferralAutoTrigger, no layout.
 // Mora na seção "Refer and earn" da conta e na página /referral.
+import { REFERRAL_ACCOUNT_AGE_DAYS } from '@/lib/referralPrize2912'
 import { useEffect, useState } from 'react'
 import { useContaCopy } from '@/components/conta/useContaCopy'
 import '@/components/conta/conta.css'
@@ -54,6 +55,7 @@ export default function ReferralCard() {
   return <div className="account-convite">
     <p className="account-grande" data-frase="true">{c('You both get {n} free credits', { n })}</p>
     <p className="account-texto">{c('Your friend creates the first video and each of you receives {n} credits. You can earn on up to 20 friends.', { n })}</p>
+    <p className="account-texto">{c('Credits arrive once you have a finished video and your account is {d} days old. With a paid plan, they arrive right away.', { d: REFERRAL_ACCOUNT_AGE_DAYS })}</p>
     <div className="account-copiar">
       <input readOnly dir="ltr" value={referral.url} aria-label={c('Your invite link')} onFocus={(e) => e.currentTarget.select()} />
       <button type="button" className="account-botao" data-forte="true" onClick={() => void copyReferral()}>{c(refCopied ? 'Copied' : 'Copy link')}</button>
