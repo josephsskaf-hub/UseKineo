@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { REFERRAL_PURCHASE_SINCE } from '@/lib/referralPrize2912'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
 
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
     // Already attributed — no-op (first-touch wins, never overwrite).
     const { data: me, error: meError } = await admin
       .from('profiles')
-      .select('id, referred_by')
+      .select('id, referred_by, created_at')
       .eq('id', user.id)
       .maybeSingle()
     if (meError) {
@@ -55,6 +56,9 @@ export async function POST(req: NextRequest) {
     if (me.referred_by) {
       return NextResponse.json({ ok: true, already: true })
     }
+
+    // An account from before the purchase rule was never invited: it does not become someone's friend now. ok:true so the browser drops the stored code.
+    if (!(Date.parse(String(me.created_at ?? '')) >= Date.parse(REFERRAL_PURCHASE_SINCE))) return NextResponse.json({ ok: true, ignored: 'not_new' })
 
     // Codes are stored normalized in uppercase, so an exact lookup is enough.
     const { data: referrer } = await admin

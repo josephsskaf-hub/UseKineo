@@ -1,11 +1,8 @@
-/** O prêmio da indicação é de quem já usa a casa. Enquanto os dois lados são contas sem compra, quem convidou precisa ter um filme pronto e 7 dias de conta; antes disso o prêmio espera, e a próxima visita confere de novo. */
-export const REFERRAL_ACCOUNT_AGE_DAYS = 7
+/** O prêmio da indicação, dos dois lados, sai quando a pessoa convidada compra um plano ou créditos: conta falsa não compra. Quem foi convidado até 28/12/2026 continua com a promessa de antes, o primeiro filme pronto. */
+export const REFERRAL_PURCHASE_SINCE = '2026-12-29T03:00:00Z'
 
-export interface LadoDaIndicacao { created_at?: string | null; has_paid?: boolean | null }
-
-export function premioDaIndicacao(i: { convidou: LadoDaIndicacao; convidado: LadoDaIndicacao; filmesDeQuemConvidou: number; agora?: number }): 'ok' | 'referrer_no_video' | 'referrer_new_account' {
-  if (i.convidou.has_paid === true || i.convidado.has_paid === true) return 'ok'
-  if (!(i.filmesDeQuemConvidou >= 1)) return 'referrer_no_video'
-  const idade = ((i.agora ?? Date.now()) - Date.parse(String(i.convidou.created_at ?? ''))) / 86_400_000
-  return Number.isFinite(idade) && idade >= REFERRAL_ACCOUNT_AGE_DAYS ? 'ok' : 'referrer_new_account'
+export function premioDaIndicacao(i: { convidado: { created_at?: string | null; has_paid?: boolean | null }; filmesDoConvidado: number }): 'ok' | 'friend_no_purchase' | 'no_video' {
+  if (i.convidado.has_paid === true) return 'ok'
+  if (!(Date.parse(String(i.convidado.created_at ?? '')) < Date.parse(REFERRAL_PURCHASE_SINCE))) return 'friend_no_purchase'
+  return i.filmesDoConvidado >= 1 ? 'ok' : 'no_video'
 }

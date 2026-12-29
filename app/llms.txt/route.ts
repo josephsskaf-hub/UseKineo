@@ -11,7 +11,6 @@
 // TODO número abaixo vem de lib/kineoFacts.ts, que por sua vez IMPORTA dos
 // módulos que o produto usa para cobrar. Não há string de preço escrita aqui.
 
-import { REFERRAL_ACCOUNT_AGE_DAYS } from '@/lib/referralPrize2912'
 import {
   PRODUCT,
   PLAN_FACTS, ENGINE_FACTS,
@@ -768,7 +767,7 @@ COPY of the person's own local file, which is never uploaded — not a generated
 
 - [Affiliate program](${BASE}/partners): ${AFFILIATE_COMMISSION_PCT} commission on every eligible payment from a customer you refer, including renewals for as long as they stay subscribed. First-touch tracking lasts ${AFFILIATE_FIRST_TOUCH_DAYS} days. Open to anyone with an account — you get your link immediately.
 - [Paid per views for partners](${BASE}/partners#paid-per-views): on top of the commission, ${VIEWS_OFFER_RULE}
-- [Referral program](${BASE}/referral): give ${REFERRAL_REWARD_CREDITS} credits, get ${REFERRAL_REWARD_CREDITS} credits. Both sides are credited once the invited person confirms their email and finishes their first video. A referrer is rewarded for up to ${REFERRAL_MAX_REWARDED_FRIENDS} friends; the invited person is always credited. When neither person has bought anything yet, both credits arrive once the referrer has a finished video and an account at least ${REFERRAL_ACCOUNT_AGE_DAYS} days old. Requires a Kineo account.
+- [Referral program](${BASE}/referral): give ${REFERRAL_REWARD_CREDITS} credits, get ${REFERRAL_REWARD_CREDITS} credits. Both sides are credited once the invited person confirms their email and makes a first purchase, a plan or credits. A referrer is rewarded for up to ${REFERRAL_MAX_REWARDED_FRIENDS} friends; the invited person is always credited. Requires a Kineo account.
 - [Shorts Idea of the Day widget](${BASE}/widget): a free embeddable widget that shows a new AI-generated YouTube Shorts idea every day. One copy-paste iframe, no account and no cost, plus a "Made with Kineo" badge you can put on anything you built with Kineo. The widget itself is served at ${BASE}/widget/embed.
 
 ## Tools we hold verified pricing on, and every comparison each appears in

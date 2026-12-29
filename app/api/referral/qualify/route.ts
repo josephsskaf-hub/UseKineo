@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
-import { premioDaIndicacao } from '@/lib/referralPrize2912'
+import { premioDaIndicacao, REFERRAL_PURCHASE_SINCE } from '@/lib/referralPrize2912'
+import { writeServerEvent } from '@/lib/serverEvents'
 
 export const dynamic = 'force-dynamic'
 
 // ── Referral reward config (easy to change) ──────────────────────────────
 // Credits granted to BOTH the referrer and the referred user when the
-// referred user qualifies (email confirmed + first video made).
+// referred user qualifies (email confirmed + first purchase; see lib/referralPrize2912).
 const REFERRAL_REWARD_CREDITS = 30
 // Abuse cap: a referrer is only rewarded for this many successful referrals.
 // When the cap is reached the referred user STILL gets their bonus; only the
@@ -30,7 +31,7 @@ type Admin = ReturnType<typeof getAdminClient>
 async function rewardReferral(admin: Admin, referredId: string): Promise<string> {
   const { data: me, error: meErr } = await admin
     .from('profiles')
-    .select('id, referred_by, referral_reward_granted, has_paid')
+    .select('id, referred_by, referral_reward_granted, has_paid, created_at')
     .eq('id', referredId)
     .single()
   if (meErr || !me) {
@@ -43,7 +44,7 @@ async function rewardReferral(admin: Admin, referredId: string): Promise<string>
 
   const { data: referrer, error: rErr } = await admin
     .from('profiles')
-    .select('id, referral_count, referred_by, created_at, has_paid')
+    .select('id, referral_count, referred_by')
     .eq('id', me.referred_by)
     .single()
   if (rErr || !referrer) {
@@ -52,19 +53,16 @@ async function rewardReferral(admin: Admin, referredId: string): Promise<string>
   }
   if (referrer.referred_by === me.id) return 'mutual_referral'
 
-  // Finished videos only, on both sides.
-  const films = async (id: string) => {
-    const { count, error } = await admin.from('videos').select('id', { count: 'exact', head: true }).eq('user_id', id).eq('status', 'completed')
-    if (error) console.error('[referral qualify] video count error:', error.code, error.message)
-    return error ? null : count ?? 0
+  let films = 0
+  if (me.has_paid !== true) {
+    const { count, error } = await admin.from('videos').select('id', { count: 'exact', head: true }).eq('user_id', me.id).eq('status', 'completed')
+    if (error) {
+      console.error('[referral qualify] video count error:', error.code, error.message)
+      return 'video_check_failed'
+    }
+    films = count ?? 0
   }
-  const mine = await films(me.id)
-  if (mine === null) return 'video_check_failed'
-  if (mine < 1) return 'no_video'
-  const theirs = await films(referrer.id)
-  if (theirs === null) return 'video_check_failed'
-  // While neither side has paid, the referrer needs a finished film and a 7-day-old account.
-  const prize = premioDaIndicacao({ convidou: referrer, convidado: me, filmesDeQuemConvidou: theirs })
+  const prize = premioDaIndicacao({ convidado: me, filmesDoConvidado: films })
   if (prize !== 'ok') return prize
 
   // Claim first: only the request that flips the flag pays, so a retry or a second tab never pays twice.
@@ -93,10 +91,9 @@ async function rewardReferral(admin: Admin, referredId: string): Promise<string>
   // Cap reached: the referred person keeps the bonus; the referrer is not rewarded again.
   const count = referrer.referral_count ?? 0
   if (count >= MAX_REFERRALS_PER_USER) return 'granted'
-  let paid = false
-  for (let i = 0; i < 3 && !paid; i++) paid = await add(referrer.id)
-  if (!paid) {
-    console.error(`[referral qualify] referrer ${referrer.id} not credited for ${me.id}`)
+  // One attempt: a lost answer may hide a credit that did go in, so a person checks it instead of a second try.
+  if (!(await add(referrer.id))) {
+    await writeServerEvent({ name: 'referral_referrer_credit_failed', userId: referrer.id, path: '/api/referral/qualify', metadata: { credits: REFERRAL_REWARD_CREDITS } }).catch(() => false)
     return 'granted_referred_only'
   }
   await admin.from('profiles').update({ referral_count: count + 1 }).eq('id', referrer.id)
@@ -114,7 +111,7 @@ export async function POST() {
     const reason = user.email_confirmed_at ? await rewardReferral(admin, user.id) : 'email_unconfirmed'
 
     let friends = 0
-    const { data: waiting } = await admin.from('profiles').select('id').eq('referred_by', user.id).eq('referral_reward_granted', false).limit(5)
+    const { data: waiting } = await admin.from('profiles').select('id').eq('referred_by', user.id).eq('referral_reward_granted', false).or(`has_paid.eq.true,created_at.lt.${REFERRAL_PURCHASE_SINCE}`).limit(20)
     for (const friend of waiting ?? []) {
       const { data } = await admin.auth.admin.getUserById(friend.id)
       if (data?.user?.email_confirmed_at && (await rewardReferral(admin, friend.id)).startsWith('granted')) friends++
